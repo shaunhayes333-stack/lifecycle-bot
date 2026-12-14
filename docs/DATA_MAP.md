@@ -9803,3 +9803,11 @@ HeldHotMarkAuthority7419.reserveFirst8486 asks OnChainDepth8038.requestHeld9512 
 ## 5.0.9512. One growth objective for every brain, layer and gate
 
 GrowthObjective9512 holds the R135 maths. EconomicScorecard9037 prints `money9512 7 days`: the balance's log-growth per close walked back from the equity now, and the same closes at a $25 balance's stake fraction (median live stake × SOL price ÷ $25), with trades per doubling and to $1,000,000. PipelineHealthCollector prints `Door growth (§9512)` from GateOutcome8418's per-door sums (second-order log-growth at that fraction) and `Refused coin paths (§9512)` from RefusedPath9512: each refused coin's first refusal reason and lane, its move at 1/5/15/60 minutes and its peak, fed by ForwardReturnLabeler7731's accepted marks. LaunchFacts8840 re-asks a pump coin's create each time it is judged without one (`reAskedWhenJudged9512`). Nothing sizes, admits or refuses from these lines.
+
+## 5.0.9513. Fluid stake replay on the phone
+
+FluidSize9513 reads the last 7 days of live closes from CanonicalFinalizedTradeBus6464 (realised SOL, realised %, lane, exit reason) and CostMeter8151's fixed round trip. Each close's stake is realised SOL / realised %; its return before fixed cost is (SOL + fixed) / stake. EconomicScorecard9037 prints `money9513 7 days fluidSize9513`: a walk forward from $25 where each close is sized only from its own lane's earlier closes (STRICT: the growth stake S_q or skip; PROBE: the fixed-cost wall, fixed / 5 %, when STRICT skips), set beside the bot's own trades from $25, and each lane's fluid stake now. Nothing sizes from this line.
+
+## 5.0.9513. Every run told, and a red floor sale named red
+
+RunCapture9513 prints `money9513 7 days runs9513`: each live close of the window whose best excursion (mfePct) reached +20 %, with lane, coin, peak, banked %, share kept, SOL, hold and exit family, and the same closes grouped by exit family. LiveProfitLock9499 adds `_RED_9513` after the epoch of a profit-floor sale whose own trigger read a red net, and prints `honest9513[greenOffers redOffers blindMsBeforeSale firstRedToSaleMs]` beside liveFloor9499 (the time since the position's previous fresh mark, and since its first red mark with the floor armed).

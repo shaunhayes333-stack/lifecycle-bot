@@ -4495,6 +4495,56 @@
           "approval": "Owner 14 December Brisbane, “it needs to speed up the point from where a decision is made to landing” and “start all 3” (faster sell decisions)."
         }
       ]
+    },
+    {
+      "id": "R137_FLUID_STAKE_9513",
+      "rule": "A live stake follows the growth measure and the balance; a size too small for its fixed cost to leave growth is skipped, not lifted to a route minimum. Until the binding change ships with the owner's approval (R135), every report prints the fluid rule's walk-forward replay over the live closes from $25 beside the bot's own trades, and each lane's fluid stake now.",
+      "owner": "Owner 14 December Brisbane, “buy size is meant to be fluid not locked” and 7127 “the live floor trade size is meant to be fluid and balance aware!”.",
+      "evidence": "22:01 9511 capture: binding8136 ROUTE_MIN_PROMOTED=73 of 76 opens while Kelly8365 asked 0 in every lane. Aate9513FluidSizeTest.",
+      "datamap": "## 5.0.9513. Fluid stake replay on the phone",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/FluidSize9513.kt",
+          "contains": "fun replay9513(closes: List<Close9513>, fixedSol: Double, solUsd: Double)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/EconomicScorecard9037.kt",
+          "contains": "FluidSize9513.block9513(closes, now, fixed, solUsd9512())"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9513",
+          "change": "Fluid stake replay printed on the phone.",
+          "datamap": "## 5.0.9513. Fluid stake replay on the phone",
+          "approval": "Owner 14 December Brisbane, “buy size is meant to be fluid not locked” and 7127 “the live floor trade size is meant to be fluid and balance aware!”."
+        }
+      ]
+    },
+    {
+      "id": "R138_HONEST_FLOOR_LABEL_9513",
+      "rule": "A profit-floor sale whose own trigger read a red net carries _RED_9513 and is counted apart with its blind time; the sale itself is unchanged (R130). Every live close that reached +20 % is printed with its peak, banked share and exit.",
+      "owner": "Owner 14 December Brisbane, “dynamics stop loss/fluid profit locks are built and are meant to slide up if the token gains” and “all evidence and all faults per build”.",
+      "evidence": "22:01 9511 capture: SI-01 sold under the green-floor label at -1.6 % after 2,173 polls without a usable price; 33 runs reached +20 % with only a median printed. Aate9513FluidSizeTest.",
+      "datamap": "## 5.0.9513. Every run told, and a red floor sale named red",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/LiveProfitLock9499.kt",
+          "contains": "key.substringAfterLast('|') + tail9513(p.pnlPct)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/EconomicScorecard9037.kt",
+          "contains": "RunCapture9513.block9513(runs)"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9513",
+          "change": "Red floor sales named red; every +20 % run printed.",
+          "datamap": "## 5.0.9513. Every run told, and a red floor sale named red",
+          "approval": "Owner 14 December Brisbane, “dynamics stop loss/fluid profit locks are built and are meant to slide up if the token gains” and “all evidence and all faults per build”."
+        }
+      ]
     }
   ]
 }

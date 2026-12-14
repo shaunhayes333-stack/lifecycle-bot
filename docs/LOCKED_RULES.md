@@ -430,3 +430,15 @@ Every brain, layer and gate of the meme trader is scored on one shared objective
 Owner, 14 December Brisbane: “it needs to speed up the point from where a decision is made to landing” and “start all 3” (faster sell decisions).
 
 A held live position's reserve read is asked for again once it is 1.5 s old (`HELD_RESERVE_TOPUP_MS_9512`), queued ahead of background reads on a 250 ms flush (`PoolBatch8418.enqueueHeld9512`), and its exit quote follows each new read (`HeldExitQuote8189.reAsk9512`). Stops and trails decide on that price. Other callers keep their cadence. Evidence: 9510 trust and BCAT exit marks 12.5 s and 12.1 s apart; Aate9512HeldMarkFreshnessTest.
+
+## R137. Buy size is fluid and balance-aware
+
+Owner, 14 December Brisbane: "buy size is meant to be fluid not locked" (and 7127: "the live floor trade size is meant to be fluid and balance aware!").
+
+A live stake follows the growth measure and the balance; a size too small for its fixed cost to leave growth is skipped, not lifted. Until the binding change ships with the owner's approval (R135), every report prints the fluid rule's own replay over the live closes from $25 (`fluidSize9513` STRICT and PROBE beside actual) and each lane's fluid stake now. Evidence: 22:01 9511 capture, route minimum set 73 of 76 stakes while Kelly8365 asked 0 in every lane; Aate9513FluidSizeTest.
+
+## R138. A floor sale is labelled by what it realised
+
+Owner, 14 December Brisbane: "dynamics stop loss/fluid profit locks are built and are meant to slide up if the token gains" and "all evidence and all faults per build".
+
+A profit-floor sale whose own trigger read a red net carries `_RED_9513` and is counted apart (`honest9513`), with the blind time before it. The sale itself is unchanged (R130). Every live close that reached +20 % is printed with its peak, banked share and exit (`runs9513`), so a floor change can be backtested on the bot's own trades. Evidence: SI-01 sold under the green-floor label at -1.6 % after 2,173 polls without a usable price.

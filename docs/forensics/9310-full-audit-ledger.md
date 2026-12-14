@@ -840,3 +840,14 @@ Owner 14 December: "start all 3. this work actually has to have an end resulting
 | N286 | P1 pump launch facts | 548 pump launches waited on missing facts (UNSEEN); NO_CREATE_HEARD_9348=1,425 and walkBusy=138 dropped first-print asks for good. | SOURCE 9512. A coin judged without its create re-asks within the existing queue cap. Phone share open. |
 | N287 | P1 small-balance costs | Fixed round-trip cost 0.000756 SOL (1.47 % of a 0.0515 SOL ticket); every entry and full exit tips 200,000 lamports; PumpPortal launch subscriptions skipped for the 0.10 SOL/day budget 1,441 times. | OPEN. Tip and subscription budget changes spend money and need the owner's approval. |
 | N288 | P0 entry quality | 76 % of live admits never reached +5 %; bought coins were old, high-mcap or past their peak while runners were launch-minute pump coins. | OPEN. Entry tightening waits on refusedPath9512 data; no lane sidelined. |
+
+### 5.0.9513 fluid stake replay, every run told, honest floor label
+
+Owner 14 December: "still appears to be not following our goals, set rules or design intent", "buy size is meant to be fluid not locked" and "we have to lift everything". 22:01 Brisbane 9511 capture: live sales 2.2-3.8 s decision to landing; today 24 closes, 7 wins all under +25 %, net -0.1322 SOL.
+
+| ID | Priority and area | Fault and evidence | Action and closure evidence |
+|---|---|---|---|
+| N289 | P0 stake size | Route minimum set 73 of 76 live stakes while Kelly8365 asked 0 in every lane; the pure fluid rule would have taken 0 of 307 closes (read-only backtest on group averages; no per-trade sizer rows exist). | SOURCE 9513. fluidSize9513 replays STRICT and PROBE from $25 over the live closes on the phone (R137). Binding change waits on that replay and owner approval. |
+| N290 | P0 exit capture | Bot exits: avg win +8.19 %, 3 of 48 wins in +25..200 %; 33 runs over +20 % banked a median 46 % with no per-run rows, so R130's backtest cannot run. | SOURCE 9513. runs9513 prints each +20 % run with peak, banked share and exit (R138). Floor change waits on that data and owner approval. |
+| N291 | P1 floor label | SI-01 sold under PROFIT_LOCK_GREEN_FLOOR at -1.6 % after 2,173 polls without a usable price. | SOURCE 9513. Red-trigger floor sale carries _RED_9513; honest9513 counts it with blind time. Price freshness from 9512 (R136). |
+| N292 | P1 pump.fun data | The Helius program-log tape is about 1,084 MiB/h and 77.7 % of its frames carry no decoded event; CURVE_PHYSICS refused 2,174 tape prints under a fixed 20 SOL cap floor; LaunchFacts8840 evicts creates in hash order. | OPEN. Handed to the pump.fun data-cost work. |

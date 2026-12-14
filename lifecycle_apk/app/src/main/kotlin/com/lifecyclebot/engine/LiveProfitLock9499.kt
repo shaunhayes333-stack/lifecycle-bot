@@ -5,6 +5,9 @@ import com.lifecyclebot.engine.truth.ExitReturnBasis9465
 import com.lifecyclebot.engine.truth.PositionDisplayTruth8078
 import com.lifecyclebot.engine.truth.PositionDisplayTruth8078.ProfitReturn9465
 import com.lifecyclebot.v3.scoring.FluidLearningAI
+import com.lifecyclebot.engine.truth.SellLane9511
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.ConcurrentLinkedDeque
 import java.util.concurrent.atomic.AtomicLong
 
 /**
@@ -22,6 +25,27 @@ internal object LiveProfitLock9499 {
     private val invalidated = AtomicLong()
     private val changes = ExitAudit9497.Events(16)
 
+    // V5.0.9513 §HONEST_FLOOR. SI-01 (22:01 report) sold under the green-floor label for -1.6 %: the floor read its first
+    // usable price after 2,173 polls without one, and that price was already red. The sale stands; the label and the
+    // blind time are now told. RunCapture9513.RED_9513 follows the epoch, so the trigger and epoch reads are unchanged.
+    private const val KEYS_9513 = 2_000
+    private const val KEEP_9513 = 200
+    private val lastFresh9513 = ConcurrentHashMap<String, Long>()
+    private val firstRed9513 = ConcurrentHashMap<String, Long>()
+    private val greenSales9513 = AtomicLong()
+    private val redSales9513 = AtomicLong()
+    private val blindMs9513 = ConcurrentLinkedDeque<Long>()
+    private val redToSaleMs9513 = ConcurrentLinkedDeque<Long>()
+
+    private fun keep9513(q: ConcurrentLinkedDeque<Long>, v: Long) {
+        if (v < 0L) return
+        q.addLast(v)
+        while (q.size > KEEP_9513) q.pollFirst()
+    }
+
+    /** Pure: the label tail of a floor sale whose own trigger read [netPct]. */
+    internal fun tail9513(netPct: Double): String = if (netPct < 0.0) com.lifecyclebot.engine.truth.RunCapture9513.RED_9513 else ""
+
     fun failed() { errors.incrementAndGet() }
 
     fun saved(p: ProfitReturn9465, now: Long): Double? =
@@ -38,6 +62,9 @@ internal object LiveProfitLock9499 {
         }
         val key = p.comparisonKey
         val before = book.saved(key)
+        if (lastFresh9513.size > KEYS_9513) { lastFresh9513.clear(); firstRed9513.clear() }
+        val prevFresh9513 = lastFresh9513.put(key, p.markAtMs)
+        if (before != null && p.pnlPct < 0.0) firstRed9513.putIfAbsent(key, p.markAtMs)
         val candidate = if (book.seen(key, p.markAtMs) || p.peakPct <= 0.0) Double.NaN else {
             val lane = RunnerDoctrine8584.entryLane8630(ts)
             val sliding = ExitStyle9175.slidesLive9499(lot.positionId, ts.mint, lane) ||
@@ -71,9 +98,13 @@ internal object LiveProfitLock9499 {
             return
         }
         offers.incrementAndGet()
+        if (p.pnlPct < 0.0) redSales9513.incrementAndGet() else greenSales9513.incrementAndGet()
+        if (prevFresh9513 != null) keep9513(blindMs9513, p.markAtMs - prevFresh9513)
+        firstRed9513.remove(key)?.let { keep9513(redToSaleMs9513, now - it) }
+        lastFresh9513.remove(key)
         // Two lots can cross in one millisecond. Bind the dispatch to
         // the process-unique verified cost epoch, as well as the mark.
-        sell(ts, 1.0, PREFIX + trigger + "_" + key.substringAfterLast('|'))
+        sell(ts, 1.0, PREFIX + trigger + "_" + key.substringAfterLast('|') + tail9513(p.pnlPct))
     }
 
     // A queued lock cannot follow a recovery, another buy, an expired price
@@ -97,6 +128,13 @@ internal object LiveProfitLock9499 {
         return ok
     }
 
+    private fun q9513(q: ConcurrentLinkedDeque<Long>): String {
+        val v = q.toList()
+        return if (v.isEmpty()) "-" else "p50=${SellLane9511.quantile9511(v, 0.5)} p90=${SellLane9511.quantile9511(v, 0.9)} max=${v.maxOrNull()} n=${v.size}"
+    }
+
     fun report() = "liveFloor9499[waitingPolls=${waiting.get()} offers=${offers.get()} " +
-        "invalidated=${invalidated.get()} errors=${errors.get()} ${changes.report()}] ${RunnerBank9499.report()}"
+        "invalidated=${invalidated.get()} errors=${errors.get()} ${changes.report()}] " +
+        "honest9513[greenOffers=${greenSales9513.get()} redOffers=${redSales9513.get()} " +
+        "blindMsBeforeSale{${q9513(blindMs9513)}} firstRedToSaleMs{${q9513(redToSaleMs9513)}}] ${RunnerBank9499.report()}"
 }
