@@ -18480,11 +18480,13 @@ class Executor(
     private fun releaseBuyMutex8330(acquired: Boolean, spend9514: Long) {
         if (!acquired) return
         if (spend9514 < 0L) {
+            // V5.0.9514 — the second slot holds no mutex: release its reservation, then resume mutex-held tickets.
             try { WalletSpend9514.release9514(-spend9514, true) } catch (_: Throwable) {}
-        } else {
-            try { WalletSpend9514.release9514(spend9514, false) } catch (_: Throwable) {}
-            try { MEME_LIVE_BUY_MUTEX.release() } catch (_: Throwable) {}
+            try { TicketRetry8327.onMutexReleased8330() } catch (_: Throwable) {}
+            return
         }
+        try { WalletSpend9514.release9514(spend9514, false) } catch (_: Throwable) {}
+        try { MEME_LIVE_BUY_MUTEX.release() } catch (_: Throwable) {}
         try { TicketRetry8327.onMutexReleased8330() } catch (_: Throwable) {}
     }
 

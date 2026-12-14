@@ -3528,7 +3528,9 @@ class GoldenTapeRegressionTest {
         val exec = java.io.File("src/main/kotlin/com/lifecyclebot/engine/Executor.kt").readText()
         val gate = java.io.File("src/main/kotlin/com/lifecyclebot/engine/ExecutableOpenGate.kt").readText()
         val lease = java.io.File("src/main/kotlin/com/lifecyclebot/engine/ExecutionAttemptLease.kt").readText()
-        val mutexIdx = exec.indexOf("MEME_LIVE_BUY_MUTEX.tryAcquire")
+        // superseded by V5.0.9514 (R139) — the mutex is taken inside acquireWalletSpend9514; liveBuy's busy branch starts there.
+        val mutexIdx = exec.indexOf("spend9514 = acquireWalletSpend9514(ts, effectiveSol)")
+        assertTrue(mutexIdx >= 0 && exec.contains("if (MEME_LIVE_BUY_MUTEX.tryAcquire(MEME_LIVE_BUY_MUTEX_WAIT_MS, java.util.concurrent.TimeUnit.MILLISECONDS)) {"))
         val busyBlock = exec.substring(mutexIdx, exec.indexOf("liveBuyMutexAcquired = true", mutexIdx))
         assertTrue("mutex busy must be visible as a non-terminal deferred attempt", busyBlock.contains("liveBuyDeferred") && busyBlock.contains("MUTEX_BUSY_DEFERRED"))
         assertFalse("mutex busy must not poison BUY_FAILED/backoff telemetry", busyBlock.contains("emitLiveBuyFail") || busyBlock.contains("buyTerminalFail") || busyBlock.contains("LIVE_BUY_TIMEOUT"))
