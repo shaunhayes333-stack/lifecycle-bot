@@ -1,7 +1,7 @@
 {
-  "version": "5.0.9514",
+  "version": "5.0.9515",
   "baseline": "044a48d8169274422f95e770979caf319cc970b1",
-  "hypothesis": "The 22:01 Brisbane 9511 capture, read coin by coin: AUGHHH's buy sat 9.3 s between call and send, 6.6 s of it waiting on the one-buy wallet mutex while another buy built, sent and confirmed; 47 of 101 buys landed within 5 s. Coins first heard by a live print waited p50 141.6 s for a first lane decision because intake parks them in probation at price 0 and no writer prices them there, so the +5 % promotion never fires; 30 of 85 runner-hunter picks across three reports got no lane decision inside the 30 s window (E3iqzP was decided 104 s after its pick and then ran +310 %). 9514 lets one more buy go at once when the cached balance covers every buy in flight plus a fee buffer (otherwise it defers as before), and prices a parked coin from its own witnessed prints. Sizes, scores, safety checks and exits are unchanged.",
+  "hypothesis": "Coin by coin from the 14 Dec reports: Moonshot's learnt score floor (32) was lifted to 38 by lane win-rate nudges and refused 6LfDEx +5,644 % at 36, 2uiRvp +5,517 % at 35 and 8 more runners; six runners (pew pew, TRUE, Funny, RICK, $NVX, LOWBATT) were refused on a live curve under a fixed 0.5 real SOL exit bar whatever the stake. 9515 (owner 14 Dec) makes the learnt floor bind and the curve exit bar 4x the live stake. Plus 9514: a funded second buy goes at once; parked coins are priced by their prints.",
   "latency_target": {
     "strict_less_than_ms": 5000,
     "clock": "A held live position's paired exit marks (pairGapMs) and, per R133, a sell rule's decision through confirmation.",
@@ -17,9 +17,12 @@
     "fluid stake replay": "FluidSize9513 and EconomicScorecard9037 money9513 fluidSize9513. Report-only: LiveRiskPolicy7807's route-minimum promotion is unchanged until the owner approves a binding change (R135, R137).",
     "run capture": "RunCapture9513 prints runs9513 from the live census. LiveProfitLock9499 appends _RED_9513 after the epoch of a red-trigger floor sale and prints honest9513; the sale, its trigger and validRequest's trigger and epoch reads are unchanged (R130, R138).",
     "funded second buy": "Executor.acquireWalletSpend9514 and WalletSpend9514 at the wallet-spend boundary. The mutex still takes the first buy; the second slot is granted only when the cached balance covers every reservation, this stake and max(0.01 SOL, stake). Defers otherwise exactly as before (R139).",
-    "probation print price": "ProbationPrice9514 feeds GlobalTradeRegistry.updateProbationPrice from TradeTape8100's witnessed prints; acceptProbationPrice8847's freshness and the +5 % promotion rule are unchanged."
+    "probation print price": "ProbationPrice9514 feeds GlobalTradeRegistry.updateProbationPrice from TradeTape8100's witnessed prints; acceptProbationPrice8847's freshness and the +5 % promotion rule are unchanged.",
+    "learnt bars": "LearntBars9515: curve exit bar from WalletSpend9514's last live stake and CostMeter8151 (R15 as modified); MoonshotTraderAI's learnt floor binds (R140). Safety, trading-now, graduated and stale checks unchanged."
   },
   "regression_risks": [
+    "Curves between 4x the stake and 0.5 real SOL now pass the curve-amount checks when quiet; R15's 4 Dec average read quiet empty curves negative. learntBars9515 counts each such pass so the coins can be graded.",
+    "Moonshot scores between the learnt floor and the nudged bar now pass Moonshot's own check; every later gate still applies.",
     "A birth read on the main thread no longer asks for a walk; the scanners' threads ask for the same mint. Re-asks wait 5 s per mint (9512 smoke 13:06 ANR on the walk queue's lock).",
     "Two live buys can be in flight at once; if the cached balance is stale-high the second could fail on chain for insufficient funds (a failed, unspent transaction). The buffer is max(0.01 SOL, stake) and only one extra slot exists.",
     "A wallet balance delta logged around a buy can include the other buy in flight; balance-delta logging was already confounded by concurrent sells.",

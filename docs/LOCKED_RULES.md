@@ -51,7 +51,7 @@ approval.
 | R12 | A lane's first look at a pump.fun coin replays the coin's whole witnessed history on the phone into the lanes' tape. | 4 Dec "grading tokens in real time on board" | features missing on 79 % of evaluations (9244) |
 | R13 | In SNIPER / MOONSHOT / CORE a forming run passes the chase rule in paper; live once its passes paid. | 4 Dec "paper first" | 8113 +1,238 % on the pass |
 | R14 | A live trade's account reads are hedged across three RPCs inside 2.5 s before any full ladder. | 29-30 Nov "5 seconds" | local builds 2.3-11.8 s to build |
-| R15 | An open pump.fun curve (under 0.5 real SOL) trading now (3+ prints in a minute) passes the curve-amount checks; quiet empty curves and 0.5-3 SOL stay refused. | 4 Dec "both" | +3.71 % ±0.80, 12/13 days, n18,627 |
+| R15 | An open pump.fun curve trading now (3+ prints in a minute) passes the curve-amount checks. Otherwise the curve's real SOL must cover 4x the live stake (never under 4x the fixed-cost wall; 0.5 SOL before any live stake), not a fixed 0.5 SOL (modified 5.0.9515). | 4 Dec "both"; 14 Dec "yes" (scale with the stake), "any locked rules that no longer make sense modify" | +3.71 % ±0.80, 12/13 days, n18,627; 14 Dec: pew pew, TRUE, Funny, RICK, $NVX, LOWBATT ran while refused on a live curve |
 | R16 | A held position is rotated out only for a successor whose measured lower bound beats the victim's forfeit (4.99) plus cost (3). | Nov rotation; 4 Dec report | victims sold -4.51 % vs held +0.48 % |
 | R09 | A proven local pump.fun build sends without a pre-send simulation, and the proof survives restarts. | 4 Dec "not simulated unless needed" | 4-18 s sell delays |
 | R17 | A bot meant to run that has made no lane decision for 10 minutes (up 20 min+) restarts itself like a crash, at most once per 30 minutes. | 5 Dec "do everything that will fix it" | 5 Dec 03:00-05:43 frozen; Ym25nycT held through it, -97 % |
@@ -448,3 +448,9 @@ A profit-floor sale whose own trigger read a red net carries `_RED_9513` and is 
 Owner, 14 December Brisbane: "it needs to speed up the point from where a decision is made to landing" (R133).
 
 When a live buy is in flight, one more live buy goes at once if the cached wallet balance covers every buy in flight, this one, and a buffer of the larger of 0.01 SOL and this stake; one that does not fit defers as before. The one-buy mutex still guards the first buy, so two buys never spend the same SOL. A coin parked in probation is priced by its own witnessed prints, so the existing +5 % promotion can fire. Evidence: 22:01 9511 capture, AUGHHH lost 6.6 s of its 9.3 s call to send waiting on the mutex while another buy finished; print-heard coins p50 141.6 s heard to decision; Aate9514BuysFillTest.
+
+## R140. Moonshot's score bar is the learnt one
+
+Owner, 14 December Brisbane: "the score is meant to be fluid and learnt not locked" and "any locked rules that no longer make sense modify".
+
+MoonshotTraderAI's bar is the learnt floor (NativeScoreFloor8528, per score band from each closed trade's realised return). The two nudges read from the lane's whole recent win rate (personality, MoonshotAdaptiveGate) may lower it and never raise it. Evidence, coin by coin from the 14 Dec reports (learnt 32 nudged to 38, or 25 to 31, or 30 to 36): 6LfDEx +5,644 % at 36, 2uiRvp +5,517 % at 35, 5w8HCe +934 % at 36, FREAKY +715 % at 36, 4iVRRx +696 % at 36, 2MQKK2 +598 % at 33, 4hDXev +481 % at 29, HtNXc6 +418 % at 31, LMAO +365 % at 29, CAr5GQ +344 % at 31. Coins that did not run at those scores are not in the reports; refusedPath9512 prints them from 9512 on. Aate9515LearntBarsTest.

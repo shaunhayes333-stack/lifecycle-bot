@@ -832,8 +832,10 @@ object MoonshotTraderAI {
             val gooseBias=gooseEdge?.scoreBias?:0
             if(gooseBias!=0)score=(score+gooseBias).coerceAtLeast(0)
         }
-        val effectiveMinScore = (maxOf(minScore, wrFloor) + personalityFloorBias + moonshotAdaptiveBias)
-            .coerceAtLeast(0)
+        // V5.0.9515 — the learnt floor binds; the lane win-rate nudges may lower it, never raise it (LearntBars9515)
+        val nudgedMinScore9515 = (maxOf(minScore, wrFloor) + personalityFloorBias + moonshotAdaptiveBias).coerceAtLeast(0)
+        val effectiveMinScore = com.lifecyclebot.engine.truth.LearntBars9515.scoreBar9515(maxOf(minScore, wrFloor), personalityFloorBias + moonshotAdaptiveBias)
+        try { com.lifecyclebot.engine.truth.LearntBars9515.noteScore9515(score, effectiveMinScore, nudgedMinScore9515) } catch (_: Throwable) {}
         if (score < effectiveMinScore) {
             val gateTag = try { com.lifecyclebot.engine.MoonshotAdaptiveGate.phaseTag() } catch (_: Throwable) { "gate_off" }
             val gooseTag = gooseEdge?.tag ?: "no_goose"

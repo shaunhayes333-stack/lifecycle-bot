@@ -21,6 +21,10 @@ object WalletSpend9514 {
     @Volatile private var concurrent = 0L
     @Volatile private var noFunds = 0L
     @Volatile private var primaryNoFunds = 0L
+    @Volatile private var lastStakeSol = Double.NaN
+
+    /** V5.0.9515 — the stake the wallet last reserved for a live buy (LearntBars9515's curve bar); NaN before any. */
+    fun lastStake9515(): Double = lastStakeSol
 
     /** Pure: does [sizeSol] fit beside [reservedSol] already in flight, from [balanceSol], with the fee buffer? */
     fun fits9514(balanceSol: Double, reservedSol: Double, sizeSol: Double): Boolean =
@@ -36,7 +40,7 @@ object WalletSpend9514 {
     fun onPrimary9514(mint: String, sizeSol: Double, balanceSol: Double): Long = synchronized(lock) {
         if (inFlight > 0 && !fits9514(balanceSol, reservedLamports / 1e9, sizeSol)) { primaryNoFunds++; return 0L }
         val l = lamports(sizeSol).coerceAtLeast(1L)
-        reservedLamports += l; inFlight++; holderMint = mint
+        reservedLamports += l; inFlight++; holderMint = mint; lastStakeSol = sizeSol
         l
     }
 
@@ -46,7 +50,7 @@ object WalletSpend9514 {
         synchronized(lock) {
             if (!fits9514(balanceSol, reservedLamports / 1e9, sizeSol)) { noFunds++; slot.release(); return 0L }
             val l = lamports(sizeSol).coerceAtLeast(1L)
-            reservedLamports += l; inFlight++; concurrent++
+            reservedLamports += l; inFlight++; concurrent++; lastStakeSol = sizeSol
             return l
         }
     }
