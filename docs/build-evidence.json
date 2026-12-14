@@ -1,6 +1,6 @@
 {
   "version": "5.0.9517",
-  "baseline": "044a48d8169274422f95e770979caf319cc970b1",
+  "baseline": "ed4820a9237e9361805907e6cfddd881181e22dc",
   "hypothesis": "Owner 14 December Brisbane chose “Small stake”: when the learnt stake says skip, buy at the 0.0151 SOL fee wall instead of the 0.05 SOL route minimum. In the 22:01 9511 capture the $3 route minimum set 73 of 76 live stakes at 0.0515 SOL (BEAT, SCRAP, AUGHHH, SI-01, TWO, HOGE, Pikku) while the growth sizer asked 0 in every lane; 9517 makes the fee wall the route minimum and seals each live buy at the lane's learnt stake, or the wall when it says skip (R142, renumbered from R137).",
   "latency_target": {
     "strict_less_than_ms": 5000,
@@ -101,7 +101,7 @@
     "tools/test_build_evidence.py"
   ],
   "controlled_comparison": {
-    "baseline": "Main 044a48d8169274422f95e770979caf319cc970b1 (5.0.9511); the 20:49 Brisbane 9510 capture for held mark gaps.",
+    "baseline": "Main ed4820a9237e9361805907e6cfddd881181e22dc (5.0.9512, which this build already carried); the 20:49 Brisbane 9510 capture for held mark gaps.",
     "candidate": "A held reserve read 1.5 s old is asked for again (9510: 8 s); held reads drain on a 250 ms flush (background 2 s). Growth tests: one +300 % and four -60 % closes average +12 % yet shrink the balance at f 0.5; a 0.0515 SOL stake is f 0.118 of $25 at $57.27. The 7-day replay at f 0.118 gives -6.16 %/trade, so the balance shrinks; +5 %/trade would need about 118 trades per doubling and 1,802 to $1,000,000."
   }
 }
