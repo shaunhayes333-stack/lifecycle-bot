@@ -20,6 +20,7 @@ import java.util.concurrent.atomic.AtomicReference
  */
 object HeardClock9075 {
     internal const val TARGET_MS_9075 = 5_000L
+    internal const val TARGET_MS_9508 = 10_000L
     internal const val EXPIRE_MS_9075 = 10L * 60_000L
     private const val KEEP_9075 = 2_000
     private const val OPEN_CAP_9075 = 20_000
@@ -153,7 +154,7 @@ object HeardClock9075 {
     @Volatile var nudge9079: ((Nudge9321) -> Unit)? = null
     private val nudges9079 = AtomicLong(0L)
 
-    /** One pending handoff for this exact heard episode; only a returned full pass consumes its chance. */
+    /** One pending handoff for this exact heard episode; a returned pass may still have no lane verdict. */
     class Nudge9321 internal constructor(val mint: String, private val heard: Heard) {
         private val finished = AtomicBoolean(false)
 
@@ -161,10 +162,15 @@ object HeardClock9075 {
             !finished.get() && open[mint] === heard && heard.nudge9321.get() === this &&
                 !resolved.containsKey(mint) && nudgeDue9079(nowMs - heard.atMs)
 
-        /** A refusal/cancellation releases only this claim. This never publishes a first decision. */
+        /**
+         * A returned pass can stop before every lane (pending data, dedupe or a pre-lane gate).
+         * Keep the original episode eligible until its real decision callback resolves it. The
+         * existing sweep budget, first-attempt priority and original thirty-second window still
+         * govern retries; completing work never publishes a first decision or renews that window.
+         */
         fun finish9321(completedPass: Boolean) {
             if (!finished.compareAndSet(false, true)) return
-            if (!completedPass) heard.nudge9321.compareAndSet(this, null)
+            if (!completedPass || open[mint] === heard) heard.nudge9321.compareAndSet(this, null)
         }
     }
 
@@ -176,6 +182,10 @@ object HeardClock9075 {
     internal fun pulse9478(expected: (Nudge9321) -> Unit, nowMs: Long) {
         if (nudge9079 === expected && open.isNotEmpty()) sweep9075(nowMs)
     }
+
+    /** V5.0.9509 — retries go in attempt order; attempts made in the same sweep go in heard order, never map order. */
+    private fun retryBefore9509(h: Heard, current: Heard?): Boolean = current == null ||
+        h.attemptedAt9499 < current.attemptedAt9499 || (h.attemptedAt9499 == current.attemptedAt9499 && h.atMs < current.atMs)
 
     internal fun sweep9075(nowMs: Long, force: Boolean = false) {
         val last = lastSweep.get()
@@ -212,11 +222,11 @@ object HeardClock9075 {
                     oldest = entry
                 } else if (h.atMs < (nextOldest?.value?.atMs ?: Long.MAX_VALUE)) nextOldest = entry
             } else {
-                if (age <= TARGET_MS_9075 && h.attemptedAt9499 < (retryTimely?.value?.attemptedAt9499 ?: Long.MAX_VALUE)) retryTimely = entry
-                if (h.attemptedAt9499 < (retryOldest?.value?.attemptedAt9499 ?: Long.MAX_VALUE)) {
+                if (age <= TARGET_MS_9075 && retryBefore9509(h, retryTimely?.value)) retryTimely = entry
+                if (retryBefore9509(h, retryOldest?.value)) {
                     retryNextOldest = retryOldest
                     retryOldest = entry
-                } else if (h.attemptedAt9499 < (retryNextOldest?.value?.attemptedAt9499 ?: Long.MAX_VALUE)) retryNextOldest = entry
+                } else if (retryBefore9509(h, retryNextOldest?.value)) retryNextOldest = entry
             }
         }
         // One slot before the five-second deadline and one for the oldest eligible waiting mint.
@@ -264,6 +274,19 @@ object HeardClock9075 {
             "never=${done.count { it == NEVER_9075 }} waitingPast5s=${late.size}"
     }
 
+    /** Strict owner target, alongside the unchanged five-second view. Pending coins cannot count as successes. */
+    internal fun figures9508(done: List<Long>, waiting: List<Long>): String {
+        val inside = done.count { it in 0L until TARGET_MS_9508 }
+        val late = done.count { it >= TARGET_MS_9508 && it != NEVER_9075 }
+        val never = done.count { it == NEVER_9075 }
+        val overdue = waiting.count { it >= TARGET_MS_9508 }
+        val pending = waiting.size - overdue
+        val total = done.size + waiting.size
+        val percent = if (total == 0) "-" else "${100 * inside / total}%"
+        return "n=$total within10s=$percent passed=$inside failed=${late + never + overdue} " +
+            "lateDecided=$late never=$never waitingPast10s=$overdue pendingUnder10s=$pending"
+    }
+
     private fun snapshot9075(nowMs: Long): Map<String, Pair<List<Long>, List<Long>>> {
         val out = HashMap<String, Pair<List<Long>, List<Long>>>()
         val waiting = open.values.groupBy({ it.src }, { nowMs - it.atMs })
@@ -295,9 +318,11 @@ object HeardClock9075 {
         val all = figures9075(s.values.flatMap { it.first }, s.values.flatMap { it.second })
         val per = s.entries.filter { it.value.first.isNotEmpty() || it.value.second.isNotEmpty() }
             .joinToString(" ") { (k, v) -> "$k{${figures9075(v.first, v.second)} heard=${heardN[k]?.get() ?: 0}}" }
+        val ten = figures9508(s.values.flatMap { it.first }, s.values.flatMap { it.second })
         return "heardToDecision9075{ALL $all · ${per.ifBlank { "-" }} open=${open.size} overflow=${overflow.get()} nudged9079=${nudges9079.get()}} " +
             "target=p90<=5s rule=from the first create frame, live print or watchlist entry to the first lane decision, per coin; " +
-            "undecided ${EXPIRE_MS_9075 / 60_000} min after = never"
+            "undecided ${EXPIRE_MS_9075 / 60_000} min after = never " +
+            "heardUnder10s9508{$ten overflowUnknown=${overflow.get()} target=each<10s scope=retained_decisions_plus_all_waiting}"
     }
 
     // ── V5.0.9080 §FROM_THE_DECISION_TO_THE_FILL — the spec's entry build: the 5 s acceptance is heard -> decision; what the

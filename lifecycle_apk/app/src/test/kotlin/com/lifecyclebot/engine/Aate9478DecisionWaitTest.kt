@@ -28,7 +28,7 @@ class Aate9478DecisionWaitTest {
             assertEquals(2, claims.size)
             claims.last().finish9321(true)
             clock.pulse9478(listener, t + 4000)
-            assertEquals(2, claims.size)
+            assertEquals("a returned pass is not a lane verdict", 3, claims.size)
             assertNull(clock.timing9087(mint))
             clock.decided9075(mint, t + 4100, 0L)
             assertArrayEquals(longArrayOf(t, t + 4100), clock.timing9087(mint))

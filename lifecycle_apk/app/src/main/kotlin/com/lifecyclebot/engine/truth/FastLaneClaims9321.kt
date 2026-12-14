@@ -19,6 +19,11 @@ internal data class HeardNudgeDispatch9321(
 
 /** Existing fast-lane deduplication, with release even when a launched body never starts. */
 internal class FastLaneClaims9321 {
+    companion object {
+        /** Heard claims end at an actual decision or their original deadline, never a generic cooldown. */
+        internal fun cooldownAfterPass9508(replay: Boolean, heardNudge: Boolean): Boolean = !replay && !heardNudge
+    }
+
     class Claim internal constructor(internal val key: String) {
         private val completed = AtomicBoolean(false)
         fun completedPass9321() { completed.set(true) }

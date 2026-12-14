@@ -125,13 +125,25 @@ class Aate7807EconomicIntegrityTest {
 
     @Test fun `live executor resolves positionId only after the canonical commit and passes the real lane`() {
         val ex = src("com/lifecyclebot/engine/Executor.kt")
-        val block = ex.substringAfter("val canonicalOpen6486 = com.lifecyclebot.engine.truth.ExecutorCanonicalMirror6442.mirrorBuyFill(")
-            .substringBefore("LIVE_BUY_CANONICAL_COMMIT_REJECTED_6486")
+        val block = ex.substringAfter("val committedReceipt9508 = VerifiedEntryHandoff9508.Receipt(")
+            .substringBefore("val entryForSeal9508 =")
+        assertTrue(ex.contains("val committedReceipt9508 = VerifiedEntryHandoff9508.Receipt("))
+        assertTrue(block.contains("sealedIntent7835.candidateVersion, canonicalAttemptPosition7863)"))
         // V5.0.7835 — the real lane comes from the sealed execution intent.
         assertTrue(block.contains("recoveryLane = requireNotNull(sealedIntent7835).canonicalLane"))
-        assertTrue(block.contains("val pidLive6486 = com.lifecyclebot.engine.truth.ExecutorCanonicalMirror6442.positionIdOf(verifyMint, false)"))
+        val commit = block.indexOf("ExecutorCanonicalMirror6442.mirrorBuyFill(")
+        val resolve = block.indexOf("val pidLive6486 = if (canonicalOpen6486) committedReceipt9508.positionId")
+        assertTrue(commit >= 0 && resolve > commit)
+        assertTrue(block.contains("committedReceipt9508 = committedReceipt9508"))
+        assertTrue(block.contains("val canonicalOpen6486 = committedReceipt9508.positionId.isNotBlank()"))
         val mirror = src("com/lifecyclebot/engine/truth/ExecutorCanonicalMirror6442.kt")
         assertTrue(mirror.contains("CANONICAL_STALE_ACTIVE_POSITION_ID_REALLOCATED_7807"))
+        val mirrorCommit = mirror.substringAfter("fun mirrorBuyFill(").substringBefore("private fun recoverLiveBuyCommit7807(")
+        assertTrue(mirrorCommit.contains("val requestedPositionId7807 = committedReceipt9508?.expectedRequestedPositionId ?: positionIdOf(mint, paperMode)"))
+        val applied = mirrorCommit.indexOf("if (result == CanonicalPositionAuthority6441.MutateResult.APPLIED)")
+        val receipt = mirrorCommit.indexOf("committedReceipt9508?.recordCommitted(positionId, mint, paperMode, candidateVersion7863)")
+        val diagnostic = mirrorCommit.indexOf("PipelineHealthCollector.onCanonicalBuyCommitted7863(positionId, paperMode)")
+        assertTrue(applied >= 0 && receipt > applied && diagnostic > receipt)
     }
 
     // ── #7 paper ledger realized replay uses ledger semantics ────────────

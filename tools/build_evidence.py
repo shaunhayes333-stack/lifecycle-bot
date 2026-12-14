@@ -56,6 +56,21 @@ def read_capture(path, commit):
                     raise ValueError("Repeated decision population")
                 result["sources"][k] = dict(heard=int(m[2]), within5_pct=int(m[3]), p50=m[4], p90=m[5],
                                              never=int(m[6]), waiting_past5=int(m[7]), line=i)
+        m = re.search(r'heardUnder10s9508\{n=(\d+) within10s=(\d+%|-) passed=(\d+) failed=(\d+) '
+                      r'lateDecided=(\d+) never=(\d+) waitingPast10s=(\d+) pendingUnder10s=(\d+) '
+                      r'overflowUnknown=(\d+) target=each<10s scope=retained_decisions_plus_all_waiting\}', line)
+        if m:
+            values = dict(zip(("population", "passed", "failed", "late_decided", "never", "waiting_past10",
+                               "pending_under10", "overflow_unknown"),
+                              [int(m[n]) for n in (1, 3, 4, 5, 6, 7, 8, 9)]))
+            if (values["passed"] + values["failed"] + values["pending_under10"] != values["population"] or
+                    values["late_decided"] + values["never"] + values["waiting_past10"] != values["failed"]):
+                raise ValueError("Inconsistent strict-under-ten-second population")
+            values.update(strict_less_than_ms=10000, scope="retained decisions plus all waiting",
+                          status=("FAILED" if values["failed"] else "UNPROVEN" if
+                                  values["pending_under10"] or values["overflow_unknown"] or not values["population"]
+                                  else "OBSERVED_RETAINED_DECISIONS_PASSED"))
+            put("heard_under10", values, i)
         if "liveFill9080{" in line:
             m = re.search(r'heard (\d+) .*?decided (\d+) ', line)
             if m:

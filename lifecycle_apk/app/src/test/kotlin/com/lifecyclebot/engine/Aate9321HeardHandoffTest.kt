@@ -74,7 +74,7 @@ class Aate9321HeardHandoffTest {
         assertTrue(first.current9321(t0 + 2_000))
         first.finish9321(true)
         clock.sweep9075(t0 + 3_000, true)
-        assertEquals(0, repeated)
+        assertEquals("a returned pre-lane pass leaves the original episode eligible", 1, repeated)
         assertFalse(first.current9321(t0 + 3_000))
         assertEquals(0L, clock.decidedTotal9075())
         assertNull(clock.timing9087(mint))
@@ -335,14 +335,18 @@ class Aate9321HeardHandoffTest {
         assertTrue(next.current9321(t0 + 2_000))
         val newScope = CoroutineScope(SupervisorJob() + dispatcher)
         try {
-            owner.launch(newScope, dispatcher, "new|$mint", true, next::finish9321) { completedPass9321() }
+            owner.launch(newScope, dispatcher, "new|$mint", true, next::finish9321) {
+                clock.decided9075(mint, t0 + 2_000, t0)
+                completedPass9321()
+            }
             runCurrent()
             assertFalse(next.current9321(t0 + 2_000))
             var duplicates = 0
             clock.nudge9079 = { duplicates++ }
             clock.sweep9075(t0 + 3_000, true)
             assertEquals(0, duplicates)
-            assertEquals(0L, clock.decidedTotal9075())
+            assertEquals(1L, clock.decidedTotal9075())
+            assertArrayEquals(longArrayOf(t0, t0 + 2_000), clock.timing9087(mint))
         } finally { newScope.cancel() }
     }
 

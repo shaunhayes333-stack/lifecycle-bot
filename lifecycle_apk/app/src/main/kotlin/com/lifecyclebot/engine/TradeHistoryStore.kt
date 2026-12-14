@@ -1670,7 +1670,8 @@ object TradeHistoryStore {
      * for the current session; disk-persist is best-effort via the
      * standard async writer path. Returns the number of rows touched.
      */
-    fun backfillLastBuyEntryQty6311(mint: String, walletVerifiedQty: Double, walletDecimals: Int = -1): Int {
+    fun backfillLastBuyEntryQty6311(mint: String, walletVerifiedQty: Double, walletDecimals: Int = -1,
+                                   expectedSignature9508: String = "", expectedPositionId9508: String = ""): Int {
         if (mint.isBlank() || walletVerifiedQty <= 0.0 || !walletVerifiedQty.isFinite()) return 0
         var touched = 0
         var updatedTradeTs = 0L
@@ -1679,6 +1680,10 @@ object TradeHistoryStore {
                 val t = trades[i]
                 if (t.mint != mint) continue
                 if (!t.side.equals("BUY", true)) continue
+                if (expectedSignature9508.isNotBlank() && t.sig != expectedSignature9508) continue
+                // Legacy rows may lack a position ID; an exact signature still identifies their fill.
+                if (expectedPositionId9508.isNotBlank() && t.positionId != expectedPositionId9508 &&
+                    !(t.positionId.isBlank() && expectedSignature9508.isNotBlank())) continue
                 if (t.entryQtyToken == walletVerifiedQty) return@synchronized
                 val entryDelta = if (t.entryQtyToken > 0.0) walletVerifiedQty / t.entryQtyToken else 0.0
                 val fixedRemaining = if (t.remainingQtyToken > 0.0 && entryDelta > 0.0)
@@ -1710,11 +1715,22 @@ object TradeHistoryStore {
                         put("entry_qty_token", walletVerifiedQty)
                         if (walletDecimals >= 0) put("entry_decimals", walletDecimals)
                     }
+                    val identityWhere9508 = if (expectedSignature9508.isNotBlank()) " AND sig=?" else ""
+                    val positionWhere9508 = when {
+                        expectedPositionId9508.isBlank() -> ""
+                        expectedSignature9508.isNotBlank() -> " AND (position_id=? OR position_id='')"
+                        else -> " AND position_id=?"
+                    }
+                    val identityArgs9508 = buildList {
+                        add(tsForUpdate.toString()); add(mint)
+                        if (expectedSignature9508.isNotBlank()) add(expectedSignature9508)
+                        if (expectedPositionId9508.isNotBlank()) add(expectedPositionId9508)
+                    }.toTypedArray()
                     db?.update(
                         TradeDbHelper.TABLE,
                         cv,
-                        "ts=? AND mint=? AND side='BUY'",
-                        arrayOf(tsForUpdate.toString(), mint),
+                        "ts=? AND mint=? AND side='BUY'$identityWhere9508$positionWhere9508",
+                        identityArgs9508,
                     )
                 } catch (e: Exception) {
                     ErrorLogger.error("TradeHistoryStore", "backfill6311 SQLite update failed: ${e.message}")

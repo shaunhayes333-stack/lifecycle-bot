@@ -1901,7 +1901,10 @@ class GoldenTapeRegressionTest {
         assertTrue(exec.contains("entrySolUsdWitness6637"))
         assertFalse(exec.contains("SOL_USD_COLD_FALLBACK"))
         assertTrue(exec.contains("trustedEntry6405?.source ?: \"LIVE_PROOF_COST_BASIS\""))
-        assertTrue(exec.contains("entrySupplyAssumed = 0.0"))
+        val handoff9508 = java.io.File("src/main/kotlin/com/lifecyclebot/engine/VerifiedEntryHandoff9508.kt").readText()
+        assertTrue(handoff9508.contains("entrySupplyAssumed = 0.0"))
+        assertTrue(handoff9508.contains("entry.entryMcap, entry.entryPrice, base.entryPrice"))
+        assertTrue(exec.contains("val entryForSeal9508 = VerifiedEntryHandoff9508.forSeal(capturedEntry9508, committedReceipt9508)"))
         assertTrue(exec.contains("priceBasisRescaled = true"))
         assertTrue(exec.contains("entryPrice = ts.position.entryPrice.takeIf { it > 0.0 && it.isFinite() } ?: price"))
     }
@@ -2775,11 +2778,13 @@ class GoldenTapeRegressionTest {
         assertTrue("BleederMemoryRouter must use live-only recent closed rows", bleeder.contains("mode.equals(\"live\"") && bleeder.contains("n20") && bleeder.contains("n50") && bleeder.contains("n100") && bleeder.contains("deepLosses50") && bleeder.contains("failedBasisCount") && bleeder.contains("orphanCount"))
         assertTrue("liveBuy must emit decision before lease/quote, record pivot size against the sealed intent (V5.0.7835), and bucket style-pivot advisory reasons", exec.contains("LIVE_ENTRY_DECISION") && exec.contains("LiveStylePivotRouter.route") && exec.contains("sizeAuthority=SEALED_INTENT_7835") && exec.contains("STYLE_PIVOT_ADVISORY") && exec.contains("STYLE_PIVOT_ADVISORY_REASON_"))
         assertTrue(
-            "proof-finalized live journal must preserve the pivoted lane stamped on the provisional position",
+            "proof-finalized live journal must preserve the pivoted lane from its own committed entry",
             exec.contains("tradingMode  = routedLaneTag") &&
-                exec.contains("tradingMode = ts.position.tradingMode.ifBlank") &&
+                exec.contains("tradingMode = entryPosition9508.tradingMode.ifBlank") &&
                 exec.contains("routedLaneTag.ifBlank"),
         )
+        assertTrue(exec.contains("entryPosition9508 = entry9508, isCurrentLot9508 = isCurrentLot9508"))
+        assertTrue(exec.contains("val entry9508 = VerifiedEntryHandoff9508.forSeal(capturedEntry9508, committedReceipt9508)"))
     }
 
 
@@ -9162,7 +9167,11 @@ class GoldenTapeRegressionTest {
         val exec = java.io.File("src/main/kotlin/com/lifecyclebot/engine/Executor.kt").readText()
         val tactic = java.io.File("src/main/kotlin/com/lifecyclebot/engine/learning/TacticSwitcher.kt").readText()
         val bot = java.io.File("src/main/kotlin/com/lifecyclebot/engine/BotService.kt").readText()
-        assertTrue(exec.contains("LIVE_ENTRY_POLICY_SNAPSHOT_CANONICAL_6568") && exec.contains("entryThresholdSnapshot = ts.position.entryPolicySnapshot"))
+        assertTrue(exec.contains("LIVE_ENTRY_POLICY_SNAPSHOT_CANONICAL_6568") && exec.contains("entryThresholdSnapshot = entryForSeal9508.entryPolicySnapshot"))
+        assertTrue(exec.contains("val entryForSeal9508 = VerifiedEntryHandoff9508.forSeal(capturedEntry9508, committedReceipt9508)"))
+        val handoff9508 = java.io.File("src/main/kotlin/com/lifecyclebot/engine/VerifiedEntryHandoff9508.kt").readText()
+        assertTrue(handoff9508.contains("captured.attemptId == receipt.attemptId && captured.candidateVersion == receipt.candidateVersion"))
+        assertTrue(handoff9508.contains("internal fun snapshot(): Position = frozen.copy()"))
         assertTrue(exec.contains("entryTactic=" + "$" + "electedTactic6568") && exec.contains("brainConsensus=" + "$" + "brainVerdict6568") && exec.contains("policyPWin=" + "$" + "{policyPWin6568.fmt(3)}"))
         assertTrue(tactic.contains("TACTIC_HISTORICAL_OUTCOME_ATTRIBUTED_6568") && tactic.contains("if (elected.name == current) onTradeClosed"))
         assertFalse(tactic.contains("entered.isBlank() || entered == current"))
@@ -15959,7 +15968,11 @@ class GoldenTapeRegressionTest {
         assertTrue(rec.contains("private const val PERSIST_KEY_8500 = \"ENTRY_RECEIPT_8500\""))
         assertTrue(rec.contains("if (!restored) return   // never overwrite the stored book with an unrestored one"))
         val ex = java.io.File(root, "Executor.kt").readText()
-        assertTrue(ex.contains("com.lifecyclebot.engine.truth.EntryReceipt8500.onLiveBuy8500(ts, entryEvidence7863.receipt8506, pidLive6486)"))  // V5.0.8510
+        assertTrue(ex.contains("com.lifecyclebot.engine.truth.EntryReceipt8500.onLiveBuy8500("))
+        val buyReceipt9508 = ex.substringAfter("com.lifecyclebot.engine.truth.EntryReceipt8500.onLiveBuy8500(").substringBefore("} catch")
+        assertTrue(buyReceipt9508.contains("ts, entryEvidence7863.receipt8506, pidLive6486, bindCurrentStyle9508 = isCurrentLot9508"))
+        assertTrue(ex.contains("val pidLive6486 = if (canonicalOpen6486) committedReceipt9508.positionId"))
+        assertTrue(rec.contains("if (bindCurrentStyle9508()) try"))
         val cap = java.io.File(root, "truth/RunnerCapture8017.kt").readText()
         assertTrue(cap.contains("EntryReceipt8500.onLiveClose8500(env.mint, env.mode, env.terminal, env.realizedReturnPct, env.mfePct, env.positionId, env.atMs, env.holdingTimeMs, env.lane, env.assetClassTag)"))  // V5.0.8522
         val router = java.io.File(root, "TokenMetricStageRouter.kt").readText()
@@ -16087,7 +16100,10 @@ class GoldenTapeRegressionTest {
         assertTrue(g.contains("expiredLaunch8510(mint, lane, mode, attemptId)?.let { return it }"))
         assertTrue(g.contains("expiredLaunch8510(ts.mint, lane, mode, attemptId)?.let { return it }"))
         val x = java.io.File("src/main/kotlin/com/lifecyclebot/engine/Executor.kt").readText()
-        assertTrue(x.contains("EntryReceipt8500.onLiveBuy8500(ts, entryEvidence7863.receipt8506, pidLive6486)"))
+        assertTrue(x.contains("com.lifecyclebot.engine.truth.EntryReceipt8500.onLiveBuy8500("))
+        val fillReceipt9508 = x.substringAfter("com.lifecyclebot.engine.truth.EntryReceipt8500.onLiveBuy8500(").substringBefore("} catch")
+        assertTrue(fillReceipt9508.contains("ts, entryEvidence7863.receipt8506, pidLive6486, bindCurrentStyle9508 = isCurrentLot9508"))
+        assertTrue(x.contains("val pidLive6486 = if (canonicalOpen6486) committedReceipt9508.positionId"))
     }
 
     @Test

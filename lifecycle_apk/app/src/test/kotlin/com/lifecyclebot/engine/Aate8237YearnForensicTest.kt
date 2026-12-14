@@ -56,6 +56,8 @@ class Aate8237YearnForensicTest {
         assertTrue(src.contains("if (emit) emitRewrite(row, v)\n") && !src.contains("row.copy(reason = v.canonicalReason"))
         val exe = java.io.File("src/main/kotlin/com/lifecyclebot/engine/Executor.kt").readText()
         assertTrue(exe.contains("EntryMcapReconcile8237.reconciled8237(entryMarketSnapshot.marketCapUsd, entryMarketSnapshot.priceUsd, verifiedEntryPrice)"))
-        assertTrue(exe.contains("entryMcap = com.lifecyclebot.engine.truth.EntryMcapReconcile8237.reconciled8237(ts.position.entryMcap, oldEntry, proofEntryUsd)"))
+        val handoff = java.io.File("src/main/kotlin/com/lifecyclebot/engine/VerifiedEntryHandoff9508.kt").readText()
+        assertTrue(handoff.contains("entryMcap = com.lifecyclebot.engine.truth.EntryMcapReconcile8237.reconciled8237("))
+        assertTrue(handoff.contains("entry.entryMcap, entry.entryPrice, base.entryPrice"))
     }
 }

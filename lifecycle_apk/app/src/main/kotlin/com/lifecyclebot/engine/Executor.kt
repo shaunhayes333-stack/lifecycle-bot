@@ -9033,16 +9033,16 @@ class Executor(
         return SettleProfitInputs9465(current, peak)
     }
 
-    /** V5.0.9508 — dead-feed age counted from this bot session's start at the earliest, so a position restored
-     *  after the app was down is repriced before a dead-feed sell (StaleFeedAnchor9508). */
-    private fun staleFeedAge9508(ts: TokenState, nowMs: Long): Long? {
+    /** V5.0.9509 — dead-feed age counted from this bot session's start at the earliest, so a position restored
+     *  after the app was down is repriced before a dead-feed sell (StaleFeedAnchor9509). */
+    private fun staleFeedAge9509(ts: TokenState, nowMs: Long): Long? {
         // V5.0.3843 — an unknown price timestamp is not a stale feed; eviction waits for a real tick.
         val feedAnchorMs = ts.lastPriceUpdate.takeIf { it > 0L } ?: return null
         val start = BotService.botStartTimeMs
-        val age = com.lifecyclebot.engine.truth.StaleFeedAnchor9508.feedAgeMs(feedAnchorMs, ts.position.entryTime, start, nowMs)
-        if (com.lifecyclebot.engine.truth.StaleFeedAnchor9508.heldForSession(feedAnchorMs, ts.position.entryTime, start, nowMs) &&
+        val age = com.lifecyclebot.engine.truth.StaleFeedAnchor9509.feedAgeMs(feedAnchorMs, ts.position.entryTime, start, nowMs)
+        if (com.lifecyclebot.engine.truth.StaleFeedAnchor9509.heldForSession(feedAnchorMs, ts.position.entryTime, start, nowMs) &&
             nowMs - maxOf(feedAnchorMs, ts.position.entryTime) >= 10L * 60_000L && (age ?: 0L) < 10L * 60_000L) {
-            try { PipelineHealthCollector.labelInc("STALE_FEED_EVICT_HELD_FOR_SESSION_9508") } catch (_: Throwable) {}
+            try { PipelineHealthCollector.labelInc("STALE_FEED_EVICT_HELD_FOR_SESSION_9509") } catch (_: Throwable) {}
         }
         return age
     }
@@ -9107,7 +9107,7 @@ class Executor(
                 // stale feed. Do not let Long.MAX_VALUE become an exit trigger or
                 // journal reason. Restored positions stamp lastPriceUpdate; if a
                 // legacy row still has none, stale-feed eviction waits for a real tick.
-                val feedAgeMs = staleFeedAge9508(ts, nowMs)   // V5.0.9508 — silent time counts from this session at the earliest
+                val feedAgeMs = staleFeedAge9509(ts, nowMs)   // V5.0.9509 — silent time counts from this session at the earliest
                 // V5.9.1264 — FAST-EVICT TIER for genuinely-dead paper micros.
                 // Runtime evidence (build 3228, 21:52): 20/20 slots pinned by
                 // pump.fun micros with vol1h=$0 that NEVER tick → PnL stuck at
@@ -21742,7 +21742,9 @@ class Executor(
                 extra = "decision=${liveEntryDecision.decision};attempt=${recoveredLiveAttemptId.ifBlank { finalityVerdict?.attemptId ?: "" }}",
             )
             ts.lastPolicySnapshot = livePolicySnapshot
-            ts.position = if (ts.position.isOpen) ts.position.copy(
+            val previousPosition9508 = ts.position
+            val provisionalPosition9508 = if (previousPosition9508.isOpen &&
+                previousPosition9508.positionId == canonicalAttemptPosition7863 && !previousPosition9508.isPaperPosition) previousPosition9508.copy(
                 tradingMode = requireNotNull(sealedIntent7835).canonicalLane,
                 entryScore = score,
                 entryPolicySnapshot = livePolicySnapshot,
@@ -21803,6 +21805,10 @@ class Executor(
                     liveEntryDecision.expectedEdgePct.takeIf { it.isFinite() && it > 0.0 } ?: 0.0
                 } catch (_: Throwable) { 0.0 },
             )
+            // Freeze this invocation's policy before asynchronous verification/recovery
+            // can replace the runtime row. Fill price and quantity remain canonical.
+            val capturedEntry9508 = VerifiedEntryHandoff9508.installProvisional(ts, previousPosition9508, provisionalPosition9508,
+                canonicalAttemptPosition7863, requireNotNull(sealedIntent7835).attemptId, sealedIntent7835.candidateVersion)
             // V5.0.6637 — signature confirmation creates a provisional
             // wallet liability only. Journal, learning, alerts, sounds, and fee
             // accrual are committed by promoteVerifiedLiveBuy after finalized
@@ -21825,33 +21831,37 @@ class Executor(
                 decimals: Int,
                 actualRawQty: java.math.BigInteger,
                 canonicalPositionId: String,
+                entryPosition9508: Position,
+                isCurrentLot9508: () -> Boolean,
             ) {
-                val proofKey = sig.ifBlank { "${ts.mint}:${ts.position.entryTime}:$actualCostSol" }
+                val proofKey = sig.ifBlank { "${ts.mint}:${entryPosition9508.entryTime}:$actualCostSol" }
                 if (!liveBuyProofSideEffects6637.add(proofKey)) {
                     try { PipelineHealthCollector.labelInc("LIVE_BUY_PROOF_SIDE_EFFECT_DUP_6637") } catch (_: Throwable) {}
                     return
                 }
 
-                PerformanceFees8391.bind(canonicalPositionId, wallet.publicKeyB58, "live", ts.mint, ts.position.entryTime)
-                val verifiedEntryPrice = verifiedFillEntryPrice7875(ts, actualCostSol, qtyUi)
+                PerformanceFees8391.bind(canonicalPositionId, wallet.publicKeyB58, "live", ts.mint, entryPosition9508.entryTime)
+                // The receipt's committed basis survives close/reentry. Never re-price or mutate a later ts.position.
+                val verifiedEntryPrice = entryPosition9508.entryPrice
+                val accountingToken9508 = VerifiedBuyContinuation9508.accountingToken(ts, entryPosition9508, qtyUi, actualCostSol)
                 val verifiedTrade = Trade(
                     side = "BUY",
                     mode = "live",
                     sol = actualCostSol,
                     price = verifiedEntryPrice,
-                    ts = ts.position.entryTime.takeIf { it > 0L } ?: System.currentTimeMillis(),
+                    ts = entryPosition9508.entryTime.takeIf { it > 0L } ?: System.currentTimeMillis(),
                     score = score,
                     sig = sig,
-                    tradingMode = ts.position.tradingMode.ifBlank {
+                    tradingMode = entryPosition9508.tradingMode.ifBlank {
                         routedLaneTag.ifBlank { if (layerTag.isNotBlank()) layerTag else currentMode.name }
                     },
-                    tradingModeEmoji = ts.position.tradingModeEmoji.ifBlank {
+                    tradingModeEmoji = entryPosition9508.tradingModeEmoji.ifBlank {
                         if (layerTagEmoji.isNotBlank()) layerTagEmoji else currentMode.emoji
                     },
                     mint = ts.mint,
                     proofState = "LIVE_FINALIZED",
                     positionId = canonicalPositionId,
-                    entryTsMs = ts.position.entryTime,
+                    entryTsMs = entryPosition9508.entryTime,
                     entryPriceSnapshot = verifiedEntryPrice,
                     // V5.0.8237 — the cap is the snapshot's own supply priced at the PROVEN fill, never the pre-buy cap beside the fill price.
                     entryMcapUsd = com.lifecyclebot.engine.truth.EntryMcapReconcile8237.reconciled8237(entryMarketSnapshot.marketCapUsd, entryMarketSnapshot.priceUsd, verifiedEntryPrice)
@@ -21864,13 +21874,13 @@ class Executor(
                     entryRawQty = actualRawQty,
                     remainingRawQty = actualRawQty,
                     tokenDecimals = decimals,
-                    entryPriceSource = ts.position.entryPriceSource,
-                    entryPoolAddress = ts.position.entryPoolAddress,
+                    entryPriceSource = entryPosition9508.entryPriceSource,
+                    entryPoolAddress = entryPosition9508.entryPoolAddress,
                 )
 
                 val journalKey = sig.ifBlank { "${ts.mint}:${verifiedTrade.ts}:${verifiedTrade.sol}" }
                 if (liveBuyJournaledSigs4576.add(journalKey)) {
-                    recordTrade(ts, verifiedTrade)
+                    recordTrade(accountingToken9508, verifiedTrade)
                     security.recordTrade(verifiedTrade)
                     liveStage("JOURNAL_WRITE_OK", "proof=LIVE_FINALIZED signature=${sig.take(16)} lane=${verifiedTrade.tradingMode}")
                     buyPhase("BUY_JOURNALED")
@@ -21884,40 +21894,42 @@ class Executor(
                 }
 
                 tradeId.executed(verifiedEntryPrice, actualCostSol, isPaper = false, signature = sig)
-                tradeId.monitoring()
-                TradeLifecycle.executed(tradeId.mint, verifiedEntryPrice, actualCostSol)
-                TradeLifecycle.monitoring(tradeId.mint, 0.0)
+                if (isCurrentLot9508()) {
+                    tradeId.monitoring()
+                    TradeLifecycle.executed(tradeId.mint, verifiedEntryPrice, actualCostSol)
+                    TradeLifecycle.monitoring(tradeId.mint, 0.0)
 
-                EdgeLearning.recordEntry(
-                    mint = tradeId.mint,
-                    symbol = tradeId.symbol,
-                    buyPct = ts.meta.pressScore,
-                    volumeScore = ts.meta.volScore,
-                    phase = ts.phase,
-                    edgeQuality = quality,
-                    wasVetoed = false,
-                    vetoReason = null,
-                    entryPrice = verifiedEntryPrice,
-                    isPaperMode = false,
-                )
+                    EdgeLearning.recordEntry(
+                        mint = tradeId.mint,
+                        symbol = tradeId.symbol,
+                        buyPct = ts.meta.pressScore,
+                        volumeScore = ts.meta.volScore,
+                        phase = ts.phase,
+                        edgeQuality = quality,
+                        wasVetoed = false,
+                        vetoReason = null,
+                        entryPrice = verifiedEntryPrice,
+                        isPaperMode = false,
+                    )
 
-                val entryConditionsLive = EntryIntelligence.EntryConditions(
-                    buyPressure = ts.meta.pressScore,
-                    volumeScore = ts.meta.volScore,
-                    priceVsEma = ts.meta.posInRange - 50.0,
-                    rsi = ts.meta.rsi,
-                    momentum = ts.entryScore,
-                    hourOfDay = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"))
-                        .get(java.util.Calendar.HOUR_OF_DAY),
-                    volatility = ts.meta.avgAtr,
-                    liquidityUsd = ts.lastLiquidityUsd,
-                    topHolderPct = ts.safety.topHolderPct,
-                    isNearSupport = ts.meta.posInRange < 25.0,
-                    isNearResistance = ts.meta.posInRange > 75.0,
-                    candlePattern = "none",
-                )
-                EntryIntelligence.recordEntry(tradeId.mint, entryConditionsLive)
-                LiquidityDepthAI.recordEntryLiquidity(tradeId.mint, ts.lastLiquidityUsd)
+                    val entryConditionsLive = EntryIntelligence.EntryConditions(
+                        buyPressure = ts.meta.pressScore,
+                        volumeScore = ts.meta.volScore,
+                        priceVsEma = ts.meta.posInRange - 50.0,
+                        rsi = ts.meta.rsi,
+                        momentum = ts.entryScore,
+                        hourOfDay = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"))
+                            .get(java.util.Calendar.HOUR_OF_DAY),
+                        volatility = ts.meta.avgAtr,
+                        liquidityUsd = ts.lastLiquidityUsd,
+                        topHolderPct = ts.safety.topHolderPct,
+                        isNearSupport = ts.meta.posInRange < 25.0,
+                        isNearResistance = ts.meta.posInRange > 75.0,
+                        candlePattern = "none",
+                    )
+                    EntryIntelligence.recordEntry(tradeId.mint, entryConditionsLive)
+                    LiquidityDepthAI.recordEntryLiquidity(tradeId.mint, ts.lastLiquidityUsd)
+                }
 
                 sounds?.playBuySound()
                 // V5.0.8418 — the app's 0.5% BUY fee on the confirmed cost, booked into the canonical fees and split 50/50.
@@ -21938,13 +21950,13 @@ class Executor(
                     actualCostSol,
                     score,
                     walletSol,
-                    ts.position.tradingMode,
+                    entryPosition9508.tradingMode,
                     isPaper = false,
                 )
 
-                try {
+                if (isCurrentLot9508()) try {
                     val reason = buildString {
-                        append(ts.position.tradingMode.ifBlank { "LIVE" })
+                        append(entryPosition9508.tradingMode.ifBlank { "LIVE" })
                         if (ts.phase.isNotBlank()) {
                             append("|phase=")
                             append(ts.phase)
@@ -21958,7 +21970,7 @@ class Executor(
                     }
                     com.lifecyclebot.v3.scoring.EducationSubLayerAI.recordEntryReason(
                         mint = tradeId.mint,
-                        traderSource = ts.position.tradingMode.ifEmpty { "MEME" },
+                        traderSource = entryPosition9508.tradingMode.ifEmpty { "MEME" },
                         reason = reason,
                         scoreHint = score,
                     )
@@ -21978,7 +21990,7 @@ class Executor(
                             "Volume" to "${ts.meta.volScore.toInt()}%",
                         )
                         val reasoning = GeminiCopilot.explainTrade(
-                            ts = ts,
+                            ts = accountingToken9508,
                             action = "BUY",
                             entryScore = score,
                             exitScore = ts.exitScore,
@@ -22123,6 +22135,7 @@ class Executor(
                         )
                     }
                 }
+                var verifiedCurrentLot9508: () -> Boolean = { false }
                 fun promoteVerifiedLiveBuy(
                     qtyUi: Double,
                     stage: String,
@@ -22130,135 +22143,86 @@ class Executor(
                     actualCostSol6486: Double,
                     actualRawQty6637: java.math.BigInteger,
                     canonicalPositionId6636: String,
+                    capturedEntry9508: VerifiedEntryHandoff9508.Captured?,
+                    committedReceipt9508: VerifiedEntryHandoff9508.Receipt,
                 ) {
-                    // V5.0.6311 → 6320 — WALLET-VERIFIED FILL LATCH.
+                    val entry9508 = VerifiedEntryHandoff9508.forSeal(capturedEntry9508, committedReceipt9508)
+                    val priorOwnedQty9508 = capturedEntry9508?.takeIf {
+                        it.mint == committedReceipt9508.mint && it.paper == committedReceipt9508.paper &&
+                            it.attemptId == committedReceipt9508.attemptId &&
+                            it.candidateVersion == committedReceipt9508.candidateVersion
+                    }?.snapshot()?.qtyToken ?: 0.0
+                    val isCurrentLot9508 = {
+                        VerifiedBuyContinuation9508.currentPosition(ts, committedReceipt9508) != null
+                    }
+                    VerifiedEntryHandoff9508.publish(ts, capturedEntry9508, committedReceipt9508)
                     if (decimals >= 0) {
                         try { walletDecimalsByMint6311[verifyMint] = decimals } catch (_: Throwable) {}
                     }
-
-                    // V5.0.6320 — CANONICAL BUY FILL LATCH (§8). Store the
-                    // on-chain-proven entry snapshot in the mint-keyed
-                    // registry. Downstream SELL journal / position card /
-                    // MFE tracker override their stale ts.position readings
-                    // with the canonical record so the multi-source-of-
-                    // truth divergence (Pilly journal e=$0.00009761 vs
-                    // position card $0.00000587 vs sell toast −31%) stops.
+                    val entryPxSol9508 = if (qtyUi > 0.0 && actualCostSol6486 > 0.0) actualCostSol6486 / qtyUi else 0.0
+                    val entryPxUsd9508 = entry9508.entryPrice.takeIf { it.isFinite() && it > 0.0 } ?: 0.0
+                    // Exact-signature accounting is independent of whether this lot is still held.
+                    // The registry checks ownership again at its mint-cache write, while its immutable lot always records.
                     try {
-                        val entryPxSol = if (qtyUi > 0.0 && actualCostSol6486 > 0.0) actualCostSol6486 / qtyUi else 0.0
-                        val entryPxUsd = ts.position.entryPrice
-                            .takeIf { it.isFinite() && it > 0.0 }
-                            ?: 0.0
                         com.lifecyclebot.engine.CanonicalBuyFillRegistry.record(
                             com.lifecyclebot.engine.CanonicalBuyFillRegistry.CanonicalBuyFill(
-                                mint = verifyMint,
-                                walletVerifiedQty = qtyUi,
-                                decimals = decimals,
-                                entryPriceSol = entryPxSol,
-                                entryPriceUsd = entryPxUsd,
-                                solSpentNet = actualCostSol6486,
-                                entryTsMs = ts.position.entryTime,
-                                buySignature = try { verifySig } catch (_: Throwable) { "" },
-                                fillIndex = 0,
+                                mint = verifyMint, walletVerifiedQty = qtyUi, decimals = decimals,
+                                entryPriceSol = entryPxSol9508, entryPriceUsd = entryPxUsd9508,
+                                solSpentNet = actualCostSol6486, entryTsMs = entry9508.entryTime,
+                                buySignature = verifySig, fillIndex = 0,
                                 lane = com.lifecyclebot.engine.LaneAlias.normalize(layerTag).ifBlank { layerTag },
-                            )
+                            ),
+                            mayPublishLatest9508 = isCurrentLot9508,
                         )
                     } catch (_: Throwable) {}
-
-                    // V5.0.6344 — APPEND to immutable FillLotLedger6344.
-                    // Primary key = walletAddress + mintAddress + confirmedBuyTxSig.
-                    // First write wins; reconciliation and top-ups create new
-                    // rows via new signatures. This is the authoritative cost-
-                    // basis feed for [CanonicalPnLAuthority6343] via
-                    // [RealizedPnlConduit6344].
                     try {
-                        val entryPxSol6344 = if (qtyUi > 0.0 && actualCostSol6486 > 0.0) actualCostSol6486 / qtyUi else 0.0
-                        val entryPxUsd6344 = ts.position.entryPrice
-                            .takeIf { it.isFinite() && it > 0.0 }
-                            ?: 0.0
                         com.lifecyclebot.engine.FillLotLedger6344.appendBuy(
-                            walletAddress = verifyWallet.publicKeyB58,
-                            mintAddress = verifyMint,
-                            buyTxSig = verifySig,
-                            entryCostSol = SolAmount.of(actualCostSol6486),
-                            entryQty = TokenQuantity.of(qtyUi),
-                            entryPriceSolPerToken = PriceSolPerToken.of(entryPxSol6344),
-                            entryPriceUsdPerToken = PriceUsdPerToken.of(entryPxUsd6344),
+                            walletAddress = verifyWallet.publicKeyB58, mintAddress = verifyMint, buyTxSig = verifySig,
+                            entryCostSol = SolAmount.of(actualCostSol6486), entryQty = TokenQuantity.of(qtyUi),
+                            entryPriceSolPerToken = PriceSolPerToken.of(entryPxSol9508),
+                            entryPriceUsdPerToken = PriceUsdPerToken.of(entryPxUsd9508),
                             decimals = decimals,
                             laneCanonical = com.lifecyclebot.engine.LaneAlias.normalize(layerTag).ifBlank { layerTag },
-                            entryTsMs = ts.position.entryTime,
+                            entryTsMs = entry9508.entryTime,
                         )
                     } catch (_: Throwable) {}
-
-                    // V5.0.6311 — journaled-BUY qty backfill. The BUY row was
-                    // recorded 15-45s ago with ts.position.qtyToken set from
-                    // rawTokenAmountToUiAmount (heuristic if decimals unknown).
-                    // Wallet-verify has now proven the true qty. If the two
-                    // differ by >10% we retro-fix the last BUY row in
-                    // TradeHistoryStore so downstream MFE/PnL/learning read
-                    // the truth, not the pre-verify heuristic. This closes
-                    // the WADDLE loop at the journal source (P0-A of 6311).
+                    commitVerifiedLiveBuySideEffects6637(
+                        qtyUi = qtyUi, actualCostSol = actualCostSol6486, decimals = decimals,
+                        actualRawQty = actualRawQty6637, canonicalPositionId = canonicalPositionId6636,
+                        entryPosition9508 = entry9508, isCurrentLot9508 = isCurrentLot9508,
+                    )
+                    // A later close/reentry is successful fill accounting, not permission to restore an old open position.
+                    if (!isCurrentLot9508()) return
                     try {
-                        val stalePos = ts.position.qtyToken
-                        val stale = if (stalePos > 0.0) stalePos else -1.0
-                        if (qtyUi > 0.0 && stale > 0.0) {
+                        val stale = priorOwnedQty9508
+                        if (VerifiedBuyContinuation9508.currentPosition(ts, committedReceipt9508, actualRawQty6637) != null &&
+                            qtyUi > 0.0 && stale > 0.0) {
                             val ratio = maxOf(qtyUi, stale) / minOf(qtyUi, stale)
-                            if (ratio > 1.10) {
-                                val backfilled = TradeHistoryStore.backfillLastBuyEntryQty6311(verifyMint, qtyUi, decimals)
-                                try {
-                                    ForensicLogger.lifecycle(
-                                        "BUY_QTY_BACKFILL_WALLET_VERIFIED_6311",
-                                        "mint=${verifyMint.take(10)} sym=$verifySymbol stage=$stage staleQty=${stale.fmt(6)} walletQty=${qtyUi.fmt(6)} ratio=${ratio.fmt(2)}× backfilledRows=$backfilled decimals=$decimals",
-                                    )
-                                    PipelineHealthCollector.labelInc("BUY_QTY_BACKFILL_WALLET_VERIFIED_6311")
-                                } catch (_: Throwable) {}
+                            if (ratio > 1.10 && isCurrentLot9508()) {
+                                val backfilled = TradeHistoryStore.backfillLastBuyEntryQty6311(verifyMint, qtyUi, decimals,
+                                    expectedSignature9508 = verifySig, expectedPositionId9508 = canonicalPositionId6636)
+                                ForensicLogger.lifecycle("BUY_QTY_BACKFILL_WALLET_VERIFIED_6311",
+                                    "mint=${verifyMint.take(10)} sym=$verifySymbol stage=$stage staleQty=${stale.fmt(6)} walletQty=${qtyUi.fmt(6)} ratio=${ratio.fmt(2)}× backfilledRows=$backfilled decimals=$decimals")
+                                PipelineHealthCollector.labelInc("BUY_QTY_BACKFILL_WALLET_VERIFIED_6311")
                             }
                         }
                     } catch (_: Throwable) {}
-
-                    val promoted = ts.position.copy(
-                        qtyToken = com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441
-                            .getPosition(canonicalPositionId6636)?.let {
-                                it.remainingQtyRaw.toBigDecimal().movePointLeft(it.quantityScale).toDouble()
-                            } ?: qtyUi,
-                        pendingVerify = false,
-                        positionId = canonicalPositionId6636,
-                    )
-                    ts.position = promoted
-                    // Native lanes own the pending attempt, then acquire this exact finalized lot's USD basis.
-                    try { com.lifecyclebot.engine.truth.NativeEntryProjection9320.refreshVerified(ts, requireNotNull(sealedIntent7835).attemptId) }
-                    catch (_: Throwable) {}
-                    // V5.0.3686 — SOURCE FIX: every verified live-buy promotion must
-                    // atomically restore the TokenState into BotService.status.tokens.
-                    // 3501 worked because the TokenState generally survived the verify
-                    // window. Later watchlist/source reapers can evict it while the
-                    // side-effect verifier is sleeping. If promotion happens after that,
-                    // the wallet holds the token but UI/exits iterate status.tokens and
-                    // never see it. This helper is used by ALL promotion branches:
-                    // direct tx-parse, last-chance ATA rescue, and TradeVerifier rescue.
-                    try {
-                        synchronized(com.lifecyclebot.engine.BotService.status.tokens) {
-                            com.lifecyclebot.engine.BotService.status.tokens[verifyMint] = ts
-                        }
+                    if (isCurrentLot9508()) try {
+                        com.lifecyclebot.engine.truth.NativeEntryProjection9320.refreshVerified(ts, requireNotNull(sealedIntent7835).attemptId)
                     } catch (_: Throwable) {}
-                    try { PositionPersistence.savePosition(ts) } catch (e: Exception) {
+                    // Restore an evicted row, but never replace a different TokenState now owning this mint.
+                    if (isCurrentLot9508()) try {
+                        com.lifecyclebot.engine.BotService.status.tokens.putIfAbsent(verifyMint, ts)
+                    } catch (_: Throwable) {}
+                    if (isCurrentLot9508()) try { PositionPersistence.savePosition(ts) } catch (e: Exception) {
                         ErrorLogger.error("Executor", "💾 persist after $stage failed: ${e.message}", e)
                     }
-                    try { WalletTokenMemory.recordBuy(ts) } catch (_: Exception) {}
-                    commitVerifiedLiveBuySideEffects6637(
-                        qtyUi = qtyUi,
-                        actualCostSol = actualCostSol6486,
-                        decimals = decimals,
-                        actualRawQty = actualRawQty6637,
-                        canonicalPositionId = canonicalPositionId6636,
-                    )
-                    try {
-                        ForensicLogger.lifecycle(
-                            "LIVE_POSITION_PROMOTED_VISIBLE",
-                            "stage=$stage symbol=${verifySymbol} mint=${verifyMint.take(10)} qty=${qtyUi.fmt(4)} inStatusTokens=${try { com.lifecyclebot.engine.BotService.status.tokens.containsKey(verifyMint) } catch (_: Throwable) { false }}"
-                        )
+                    if (isCurrentLot9508()) try { WalletTokenMemory.recordBuy(ts) } catch (_: Exception) {}
+                    if (isCurrentLot9508()) try {
+                        ForensicLogger.lifecycle("LIVE_POSITION_PROMOTED_VISIBLE",
+                            "stage=$stage symbol=${verifySymbol} mint=${verifyMint.take(10)} qty=${qtyUi.fmt(4)} inStatusTokens=${com.lifecyclebot.engine.BotService.status.tokens[verifyMint] === ts}")
                     } catch (_: Throwable) {}
                 }
-
                 fun buildOwnerAccountProof(amount: com.lifecyclebot.engine.truth.CanonicalTokenAmount, stage: String): com.lifecyclebot.engine.sell.BalanceProof? {
                     if (amount.raw.signum() <= 0) return null
                     return com.lifecyclebot.engine.sell.BalanceProof(
@@ -22353,25 +22317,16 @@ class Executor(
                             knownSolUsd = entrySolUsdWitness6637,
                         )
                     val proofEntryUsd = trustedEntry6405?.usdPerToken ?: 0.0
+                    val entryMetadata9508 = capturedEntry9508?.snapshot()
                     if (proofEntryUsd > 0.0 && proofEntryUsd.isFinite()) {
-                        val oldEntry = ts.position.entryPrice
+                        val oldEntry = entryMetadata9508?.entryPrice ?: 0.0
                         val divergent = com.lifecyclebot.engine.truth
                             .EntryPriceIntegrityAuthority6405.detectBasisDivergence(
                                 stampedEntryUsd = oldEntry,
                                 trustedEntryUsd = proofEntryUsd,
                             )
-                        ts.position = ts.position.copy(
-                            entryPrice = proofEntryUsd,
-                            // V5.0.8237 — the position's entry cap follows the proven fill (same implied supply as its own stamp).
-                            entryMcap = com.lifecyclebot.engine.truth.EntryMcapReconcile8237.reconciled8237(ts.position.entryMcap, oldEntry, proofEntryUsd),
-                            highestPrice = proofEntryUsd,
-                            lowestPrice = if (ts.position.lowestPrice > 0.0) minOf(ts.position.lowestPrice, proofEntryUsd) else proofEntryUsd,
-                            costSol = actualCostSol6486,
-                            entryPriceSource = trustedEntry6405?.source ?: "LIVE_PROOF_COST_BASIS",
-                            entrySupplyAssumed = 0.0,
-                            priceBasisRescaled = true,
-                            priceBasisRescaleFactor = if (oldEntry > 0.0) proofEntryUsd / oldEntry else 1.0,
-                        )
+                        // Canonical fill owns this proof. Do not rewrite a runtime row
+                        // that wallet recovery/protection may already have advanced.
                         try {
                             com.lifecyclebot.engine.ForensicLogger.lifecycle(
                                 "LIVE_ENTRY_PRICE_FROM_PROOF",
@@ -22381,7 +22336,7 @@ class Executor(
                                 PipelineHealthCollector.labelInc("ENTRY_PRICE_BASIS_DIVERGENCE_6405")
                                 com.lifecyclebot.engine.ForensicLogger.lifecycle(
                                     "ENTRY_PRICE_BASIS_DIVERGENCE_6405",
-                                    "mint=${verifyMint.take(10)} sym=$verifySymbol oldEntry=$oldEntry trusted=$proofEntryUsd ratio=${if (oldEntry > 0.0) proofEntryUsd / oldEntry else 0.0} — stale provisional entry OVERWRITTEN with tx-derived truth",
+                                    "mint=${verifyMint.take(10)} sym=$verifySymbol oldEntry=$oldEntry trusted=$proofEntryUsd ratio=${if (oldEntry > 0.0) proofEntryUsd / oldEntry else 0.0} — tx-derived basis passed to canonical fill",
                                 )
                             }
                         } catch (_: Throwable) {}
@@ -22400,34 +22355,45 @@ class Executor(
                     // commit under a different positionId; the id is resolved AFTER the
                     // commit so every downstream hop carries the committed identity
                     // (Field Manual L252). The real lane is passed for the recovery seal.
-                    val canonicalOpen6486 = com.lifecyclebot.engine.truth.ExecutorCanonicalMirror6442.mirrorBuyFill(
+                    val committedReceipt9508 = VerifiedEntryHandoff9508.Receipt(verifyMint, false,
+                        requireNotNull(sealedIntent7835).attemptId, sealedIntent7835.candidateVersion, canonicalAttemptPosition7863)
+                    com.lifecyclebot.engine.truth.ExecutorCanonicalMirror6442.mirrorBuyFill(
                         mint = verifyMint,
                         actualQtyRaw = proof.amountRaw,
                         actualCostSol = actualCostSol6486,
                         actualFeesSol = actualFeeSol6486,
                         tokenDecimals = proof.decimals,
                         paperMode = false,
-                        actualEntryPriceUsd = ts.position.entryPrice,
-                        actualEntryPriceSource = ts.position.entryPriceSource,
-                        actualEntryPoolAddress = ts.position.entryPoolAddress,
-                        actualEntryDex = ts.position.entryDex,
+                        actualEntryPriceUsd = proofEntryUsd,
+                        actualEntryPriceSource = trustedEntry6405?.source ?: "LIVE_PROOF_COST_BASIS",
+                        actualEntryPoolAddress = entryMetadata9508?.entryPoolAddress.orEmpty(),
+                        actualEntryDex = entryMetadata9508?.entryDex.orEmpty(),
                         recoveryLane = requireNotNull(sealedIntent7835).canonicalLane,
                         recoverySymbol = verifySymbol,
                         candidateVersion7863 = sealedIntent7835.candidateVersion,
+                        committedReceipt9508 = committedReceipt9508,
                     )
-                    val pidLive6486 = com.lifecyclebot.engine.truth.ExecutorCanonicalMirror6442.positionIdOf(verifyMint, false)
+                    // APPLIED is recorded before diagnostic hooks. A later logging failure
+                    // cannot turn this exact confirmed fill into a mint-latest retry.
+                    val canonicalOpen6486 = committedReceipt9508.positionId.isNotBlank()
+                    val pidLive6486 = if (canonicalOpen6486) committedReceipt9508.positionId
+                        else canonicalAttemptPosition7863
                     if (canonicalOpen6486) com.lifecyclebot.engine.truth.EpisodeTrace8395.fillSafe8395("LIVE", verifyMint, sealedIntent7835.candidateVersion, sealedIntent7835.canonicalLane, pidLive6486, actualCostSol6486, attemptId)
                     if (!canonicalOpen6486) {
                         try { ForensicLogger.lifecycle("LIVE_BUY_CANONICAL_COMMIT_REJECTED_6486", "mint=${verifyMint.take(10)} pid=${pidLive6486.take(18)} sig=${verifySig.take(16)}") } catch (_: Throwable) {}
                         lastLiveBuyStop8252[verifyMint] = "CANONICAL_COMMIT_REJECTED_6486"   // V5.0.8496 — the ticket names this stop (was UNNAMED_8330)
-                        protectLandedLiveBuy7807(ts, pidLive6486, proof, actualCostSol6486, ts.position.entryPrice, verifySig, "CANONICAL_COMMIT_REJECTED_6486", sealedIntent7835, verifyWallet)
+                        if (VerifiedEntryHandoff9508.mayProtectUncommitted(ts, capturedEntry9508, committedReceipt9508)) {
+                            protectLandedLiveBuy7807(ts, pidLive6486, proof, actualCostSol6486, proofEntryUsd, verifySig, "CANONICAL_COMMIT_REJECTED_6486", sealedIntent7835, verifyWallet)
+                        }
                         return false
                     }
+                    val entryForSeal9508 = VerifiedEntryHandoff9508.forSeal(capturedEntry9508, committedReceipt9508)
+                    VerifiedEntryHandoff9508.publish(ts, capturedEntry9508, committedReceipt9508)
                     val sealedLiveIntent6613 = sealedIntent7835
                     val sealedLiveDecision6613 = com.lifecyclebot.engine.truth.ExecutionDecisionSnapshot6510.currentForMint(tradeId.mint, tradeId.fdgCandidateVersion, "LIVE")
                     val liveEntryLane6568 = sealedLiveIntent6613?.canonicalLane
                         ?: sealedLiveDecision6613?.executionLane
-                        ?: ts.position.tradingMode.uppercase().ifBlank { "STANDARD" }
+                        ?: entryForSeal9508.tradingMode.uppercase().ifBlank { "STANDARD" }
                     if (sealedLiveIntent6613 == null || !sealedLiveIntent6613.canonicalLane.equals(liveEntryLane6568, true)) try {
                         ToolkitSignalSheet.recordCausalIssue6600("LANE_EXEC_WITHOUT_SAME_LANE_CANONICAL_INTENT", liveEntryLane6568, "mint=${tradeId.mint.take(10)} positionId=${pidLive6486.take(18)}")
                         if (sealedLiveDecision6613 == null) ToolkitSignalSheet.recordCausalIssue6600("LANE_EXEC_WITHOUT_SEALED_FDG_PROVENANCE", liveEntryLane6568, "mint=${tradeId.mint.take(10)}")
@@ -22441,39 +22407,39 @@ class Executor(
                             candidateVersion8090 = requireNotNull(sealedLiveIntent6613).candidateVersion, mode8090 = "LIVE",
                             copyEntry9311 = sealedLiveIntent6613.copyEntry9311,
                             hunterPickAtMs = sealedLiveIntent6613.admissionProof?.hunterPick?.atMs ?: 0L, launchEdge9278 = sealedLiveIntent6613.admissionProof?.launchEdge9278 == true, runnerEntry = sealedLiveIntent6613.runnerEntry, decisionChart9099 = sealedLiveIntent6613.decisionChart9099,
-                            entryStrategyPid = "", entryTactic = policyField6568(ts.position.entryPolicySnapshot, "entryTactic").ifBlank {
-                                try { com.lifecyclebot.engine.learning.TacticSwitcher.tacticForToken8050(ts, liveEntryLane6568, ts.position.entryScore.toInt()).name } catch (_: Throwable) { "UNKNOWN" }
+                            entryStrategyPid = "", entryTactic = policyField6568(entryForSeal9508.entryPolicySnapshot, "entryTactic").ifBlank {
+                                try { com.lifecyclebot.engine.learning.TacticSwitcher.tacticForToken8050(ts, liveEntryLane6568, entryForSeal9508.entryScore.toInt()).name } catch (_: Throwable) { "UNKNOWN" }
                             },
                             entryRiskProfile = liveDeskHypothesis6599?.let { "size=${it.sizeMult};hold=${it.holdMult};setup=${it.setup.name}" }.orEmpty(),
                             entryExitProfile = liveDeskHypothesis6599?.let { "style=${it.exitStyle};tp=${it.tpMult};hold=${it.holdMult}" }.orEmpty(), entrySource = entryEvidence7863.source,
-                            entryScore = ts.position.entryScore.toInt(), entryLiquiditySol = 0.0,
-                            entryMarketCapUsd = ts.position.entryMcap, entryTimestampMs = ts.position.entryTime,
-                            entryThresholdSnapshot = ts.position.entryPolicySnapshot,
+                            entryScore = entryForSeal9508.entryScore.toInt(), entryLiquiditySol = 0.0,
+                            entryMarketCapUsd = entryForSeal9508.entryMcap, entryTimestampMs = entryForSeal9508.entryTime,
+                            entryThresholdSnapshot = entryForSeal9508.entryPolicySnapshot,
                             entryMarketRegime = entryEvidence7863.regime,
                             entryPolicySnapshotId = "$pidLive6486:6568", entryTacticVersion = "6568",
                             educationScores8491 = entryEvidence7863.educationScores8491,
                             v4EntryContext8491 = entryEvidence7863.v4EntryContext8491,
                             v3Components = entryEvidence7863.v3,
-                            brainConsensusVerdict = policyField6568(ts.position.entryPolicySnapshot, "brainConsensus"),
+                            brainConsensusVerdict = policyField6568(entryForSeal9508.entryPolicySnapshot, "brainConsensus"),
                             brainConsensusConfidence = entryEvidence7863.consensusConfidence,
                             brainConsensusObjections = entryEvidence7863.objections,
-                            policyAuthority = policyField6568(ts.position.entryPolicySnapshot, "policyAuthority"),
-                            policyProbability = policyField6568(ts.position.entryPolicySnapshot, "policyPWin").toDoubleOrNull() ?: 0.5,
+                            policyAuthority = policyField6568(entryForSeal9508.entryPolicySnapshot, "policyAuthority"),
+                            policyProbability = policyField6568(entryForSeal9508.entryPolicySnapshot, "policyPWin").toDoubleOrNull() ?: 0.5,
                             metaPolicyContext = entryEvidence7863.meta,
                             specialistContributions = entryEvidence7863.contributions,
-                            entryLiquidityUsd = ts.position.entryLiquidityUsd, entryVolumeVelocity = entryEvidence7863.velocity,
+                            entryLiquidityUsd = entryForSeal9508.entryLiquidityUsd, entryVolumeVelocity = entryEvidence7863.velocity,
                             entryBuyPressurePct = entryEvidence7863.buyPressure, entrySellPressurePct = entryEvidence7863.sellPressure,
                             entryHolderConcentrationPct = entryEvidence7863.holderPct,
                             entryRugEvidence = entryEvidence7863.rug,
-                            entryTokenAgeMs = (ts.position.entryTime - ts.addedToWatchlistAt).coerceAtLeast(0L), entryPriceUsd = ts.position.entryPrice,
-                            forwardPWin = policyField6568(ts.position.entryPolicySnapshot, "policyPWin").toDoubleOrNull() ?: 0.5,
-                            sizingMultipliers = ts.position.entryPolicySnapshot.substringAfter("sizeMult=", "").take(240),
-                            authorizationReason = policyField6568(ts.position.entryPolicySnapshot, "reasons"),
-                            entryTradeType = policyField6568(ts.position.entryPolicySnapshot, "tradeType7427"),
-                            entrySetup = policyField6568(ts.position.entryPolicySnapshot, "setup7427"),
-                            entryStyle = policyField6568(ts.position.entryPolicySnapshot, "style"),
-                            entryEntryStyle = liveDeskHypothesis6599?.entryStyle ?: policyField6568(ts.position.entryPolicySnapshot, "entryStyle7427"),
-                            entryExitStyle = liveDeskHypothesis6599?.exitStyle ?: policyField6568(ts.position.entryPolicySnapshot, "exitStyle7427"),
+                            entryTokenAgeMs = (entryForSeal9508.entryTime - ts.addedToWatchlistAt).coerceAtLeast(0L), entryPriceUsd = entryForSeal9508.entryPrice,
+                            forwardPWin = policyField6568(entryForSeal9508.entryPolicySnapshot, "policyPWin").toDoubleOrNull() ?: 0.5,
+                            sizingMultipliers = entryForSeal9508.entryPolicySnapshot.substringAfter("sizeMult=", "").take(240),
+                            authorizationReason = policyField6568(entryForSeal9508.entryPolicySnapshot, "reasons"),
+                            entryTradeType = policyField6568(entryForSeal9508.entryPolicySnapshot, "tradeType7427"),
+                            entrySetup = policyField6568(entryForSeal9508.entryPolicySnapshot, "setup7427"),
+                            entryStyle = policyField6568(entryForSeal9508.entryPolicySnapshot, "style"),
+                            entryEntryStyle = liveDeskHypothesis6599?.entryStyle ?: policyField6568(entryForSeal9508.entryPolicySnapshot, "entryStyle7427"),
+                            entryExitStyle = liveDeskHypothesis6599?.exitStyle ?: policyField6568(entryForSeal9508.entryPolicySnapshot, "exitStyle7427"),
                             entryStrategyVariantId = com.lifecyclebot.engine.StrategyHypothesisEngine.bindExecutedPosition7428(pidLive6486, verifyMint, requireNotNull(sealedLiveIntent6613).candidateVersion, liveEntryLane6568, mode7863 = "LIVE"),
                         )
                     )
@@ -22492,136 +22458,112 @@ class Executor(
                         filledQty = proof.amountRaw,
                         // Typed durable field is USD/token; SOL/token belongs
                         // only in CanonicalBuyFillRegistry.entryPriceSol.
-                        fillPrice = ts.position.entryPrice,
+                        fillPrice = entryForSeal9508.entryPrice,
                         tokenDecimals = proof.decimals,
                         quantityScale = proof.decimals,
                     )
-                    com.lifecyclebot.engine.truth.CanonicalMintOccupancyRegistry6464.markOpen("live", verifyMint, verifySymbol, "TradeVerifier.LANDED.6486")
                     try { PipelineHealthCollector.labelInc("LIVE_BUY_CANONICAL_TX_TRUTH_COMMITTED_6486") } catch (_: Throwable) {}
                     promoteVerifiedLiveBuy(
                         qtyUi, stage, proof.decimals, actualCostSol6486,
                         actualRawQty6637 = proof.amountRaw,
                         canonicalPositionId6636 = pidLive6486,
+                        capturedEntry9508 = capturedEntry9508,
+                        committedReceipt9508 = committedReceipt9508,
                     )
-                    // V5.0.6325 — CANONICAL POSITION AUTHORITY WIRE-IN. Upsert
-                    // the WALLET_TX_DELTA into CanonicalPositionRegistry so
-                    // downstream sell qty, learning eligibility, and health
-                    // report all read one authoritative record. Also emits
-                    // BUY_EXECUTED_6324 for the buy-telemetry split.
+                    val isCurrentLot9508 = {
+                        VerifiedBuyContinuation9508.currentPosition(ts, committedReceipt9508) != null
+                    }
+                    val isUnspentCurrentLot9508 = {
+                        VerifiedBuyContinuation9508.currentPosition(ts, committedReceipt9508, proof.amountRaw) != null
+                    }
+                    verifiedCurrentLot9508 = isUnspentCurrentLot9508
+                    // Exact-ID receipts and generation-keyed accounting survive a late close/reentry.
+                    try { PipelineHealthCollector.labelInc("BUY_EXECUTED_6324") } catch (_: Throwable) {}
                     try {
-                        com.lifecyclebot.engine.CanonicalPositionRegistry.upsertQuantity(
-                            mint = verifyMint,
-                            rawAmount = proof.amountRaw,
-                            decimals = proof.decimals,
-                            newAuthority = com.lifecyclebot.engine.CanonicalPositionRegistry.QuantityAuthority.WALLET_TX_DELTA,
-                            signature = verifySig,
-                            source = proof.source.name,
-                        )
-                        PipelineHealthCollector.labelInc("BUY_EXECUTED_6324")
+                        com.lifecyclebot.engine.truth.EntryReceipt8500.onLiveBuy8500(
+                            ts, entryEvidence7863.receipt8506, pidLive6486, bindCurrentStyle9508 = isCurrentLot9508)
                     } catch (_: Throwable) {}
-                    val beforeOpen = try { HostWalletTokenTracker.getOpenCount() } catch (_: Throwable) { -1 }
-                    try { HostWalletTokenTracker.recordBuyConfirmedWithProof(ts, proof, verifySig) } catch (e: Throwable) {
-                        ErrorLogger.error("Executor", "🚨 HOST_TRACKER_RECORD_WITH_PROOF_FAILED: $verifySymbol — ${e.javaClass.simpleName}: ${e.message?.take(120)}", e)
-                        try { HostWalletTokenTracker.recordBuyPending(verifyMint, verifySymbol, verifySig) } catch (_: Throwable) {}
-                        lastLiveBuyStop8252[verifyMint] = "HOST_TRACKER_RECORD_WITH_PROOF_FAILED"   // V5.0.8496 — the ticket names this stop (was UNNAMED_8330)
-                        return false
-                    }
-                    val afterOpen = try { HostWalletTokenTracker.getOpenCount() } catch (_: Throwable) { -1 }
-                    val opened = try { HostWalletTokenTracker.hasOpenPosition(verifyMint) } catch (_: Throwable) { false }
-                    if (!opened) {
-                        try { com.lifecyclebot.engine.ForensicLogger.lifecycle("BUY_PENDING_BALANCE_PROOF", "mint=${verifyMint.take(10)} symbol=$verifySymbol stage=$stage reason=TRACKER_NOT_OPEN_AFTER_PROOF source=${proof.source}") } catch (_: Throwable) {}
-                        lastLiveBuyStop8252[verifyMint] = "BUY_PENDING_BALANCE_PROOF"   // V5.0.8496 — the ticket names this stop (was UNNAMED_8330)
-                        return false
-                    }
-                    try { com.lifecyclebot.engine.ForensicLogger.lifecycle("TOKEN_TRACKER_BUY_CONFIRMED_WITH_PROOF", "mint=${verifyMint.take(10)} symbol=$verifySymbol source=${proof.source} rawAmount=${proof.amountRaw} decimals=${proof.decimals} open=$beforeOpen->$afterOpen") } catch (_: Throwable) {}
-                    LiveTradeLogStore.log(
-                        verifyTradeKey, verifyMint, verifySymbol, "BUY",
-                        LiveTradeLogStore.Phase.BUY_VERIFIED_LANDED,
-                        "LIVE_BUY_LANDED — proof=${proof.source} raw=${proof.amountRaw} decimals=${proof.decimals} host_tracker open=$beforeOpen→$afterOpen | mint_tracked=$opened",
-                        tokenAmount = ts.position.qtyToken, sig = verifySig, traderTag = "MEME",
-                    )
+                    val positionGen9508 = entryForSeal9508.entryTime.takeIf { it > 0L } ?: System.currentTimeMillis()
+                    val walletAddr9508 = try { verifyWallet.publicKeyB58 } catch (_: Throwable) { "" }
+                    val entryLamports9508 = java.math.BigInteger.valueOf(
+                        (actualCostSol6486.coerceAtLeast(0.0) * 1_000_000_000.0).toLong())
                     try {
-                        if (canonicalOpen6486) ExitStyle9175.bindLive9499(pidLive6486, verifyMint, sealedIntent7835.canonicalLane,
+                        com.lifecyclebot.engine.truth.DecimalIntegrityAuthority6405.recordEntryRaw(
+                            mint = verifyMint, positionGeneration = positionGen9508, entryRaw = proof.amountRaw)
+                        com.lifecyclebot.engine.truth.CanonicalEventStream6405.append(
+                            wallet = walletAddr9508, mint = verifyMint, positionGeneration = positionGen9508,
+                            type = com.lifecyclebot.engine.truth.CanonicalEventStream6405.Type.BUY_VERIFIED,
+                            rawQty = proof.amountRaw, lamports = entryLamports9508,
+                            source = "LIVE_BUY_LANDED", note = "sig=${verifySig.take(16)} decimals=${proof.decimals}")
+                        com.lifecyclebot.engine.truth.PortfolioStore6405.appendEvent(
+                            wallet = walletAddr9508, mint = verifyMint, positionGeneration = positionGen9508,
+                            kind = "BUY_VERIFIED", rawQty = proof.amountRaw, lamports = entryLamports9508,
+                            source = "LIVE_BUY_LANDED", note = "sig=${verifySig}")
+                    } catch (_: Throwable) {}
+                    // These sinks represent currently held inventory. A buy delta must not rewind a partial exit.
+                    if (isCurrentLot9508()) try {
+                        com.lifecyclebot.engine.truth.CanonicalMintOccupancyRegistry6464.markOpen(
+                            "live", verifyMint, verifySymbol, "TradeVerifier.LANDED.6486")
+                        com.lifecyclebot.engine.truth.PositionGenerationBridge6405.set(verifyMint, positionGen9508)
+                    } catch (_: Throwable) {}
+                    if (isUnspentCurrentLot9508()) try {
+                        com.lifecyclebot.engine.CanonicalPositionRegistry.upsertQuantity(
+                            mint = verifyMint, rawAmount = proof.amountRaw, decimals = proof.decimals,
+                            newAuthority = com.lifecyclebot.engine.CanonicalPositionRegistry.QuantityAuthority.WALLET_TX_DELTA,
+                            signature = verifySig, source = proof.source.name)
+                    } catch (_: Throwable) {}
+                    if (isUnspentCurrentLot9508()) {
+                        val beforeOpen = try { HostWalletTokenTracker.getOpenCount() } catch (_: Throwable) { -1 }
+                        try { HostWalletTokenTracker.recordBuyConfirmedWithProof(ts, proof, verifySig) } catch (e: Throwable) {
+                            // A replacement during this best-effort sink is not a failed transaction or a new pending buy.
+                            if (isUnspentCurrentLot9508()) {
+                                ErrorLogger.error("Executor", "🚨 HOST_TRACKER_RECORD_WITH_PROOF_FAILED: $verifySymbol — ${e.javaClass.simpleName}: ${e.message?.take(120)}", e)
+                                try { HostWalletTokenTracker.recordBuyPending(verifyMint, verifySymbol, verifySig) } catch (_: Throwable) {}
+                                lastLiveBuyStop8252[verifyMint] = "HOST_TRACKER_RECORD_WITH_PROOF_FAILED"
+                                return false
+                            }
+                        }
+                        val afterOpen = try { HostWalletTokenTracker.getOpenCount() } catch (_: Throwable) { -1 }
+                        val opened = try { HostWalletTokenTracker.hasOpenPosition(verifyMint) } catch (_: Throwable) { false }
+                        if (!opened && isUnspentCurrentLot9508()) {
+                            try { ForensicLogger.lifecycle("BUY_PENDING_BALANCE_PROOF", "mint=${verifyMint.take(10)} symbol=$verifySymbol stage=$stage reason=TRACKER_NOT_OPEN_AFTER_PROOF source=${proof.source}") } catch (_: Throwable) {}
+                            lastLiveBuyStop8252[verifyMint] = "BUY_PENDING_BALANCE_PROOF"
+                            return false
+                        }
+                        try { ForensicLogger.lifecycle("TOKEN_TRACKER_BUY_CONFIRMED_WITH_PROOF", "mint=${verifyMint.take(10)} symbol=$verifySymbol source=${proof.source} rawAmount=${proof.amountRaw} decimals=${proof.decimals} open=$beforeOpen->$afterOpen") } catch (_: Throwable) {}
+                    }
+                    if (isCurrentLot9508()) try {
+                        ExitStyle9175.bindLive9499(pidLive6486, verifyMint, sealedIntent7835.canonicalLane,
                             sealedIntent7835.candidateVersion, sealedIntent7835.admissionProof)
                     } catch (_: Exception) { PipelineHealthCollector.labelInc("EXIT_STYLE_BIND_FAILED_9499") }
-                    if (canonicalOpen6486) try {
+                    if (isCurrentLot9508()) try {
                         AICrossTalk.bindLanded(pidLive6486, verifyMint, sealedIntent7835)
                     } catch (_: Exception) { PipelineHealthCollector.labelInc("CROSS_TALK_BIND_FAILED") }
-                    try { com.lifecyclebot.engine.truth.EntryReceipt8500.onLiveBuy8500(ts, entryEvidence7863.receipt8506, pidLive6486) } catch (_: Throwable) {}  // V5.0.8500 — the door and chart position of this live buy
-                    try { com.lifecyclebot.engine.ForensicLogger.lifecycle("LIVE_BUY_LANDED", "mint=${verifyMint.take(10)} symbol=$verifySymbol source=${proof.source} rawAmount=${proof.amountRaw} decimals=${proof.decimals} sig=${verifySig.take(16)}") } catch (_: Throwable) {}
-                    // V5.0.6405 §5/§7/§1+§2 — canonical buy-verified wire.
-                    // Stamps the raw-qty entry ledger, the position-generation
-                    // bridge, the canonical event stream, and the durable
-                    // portfolio store in one atomic hop. All calls are
-                    // best-effort — the authorities own their own no-op paths
-                    // when unattached.
-                    try {
-                        val positionGen = ts.position.entryTime.takeIf { it > 0L }
-                            ?: System.currentTimeMillis()
-                        com.lifecyclebot.engine.truth.PositionGenerationBridge6405.set(
-                            verifyMint, positionGen,
-                        )
-                        com.lifecyclebot.engine.truth.DecimalIntegrityAuthority6405.recordEntryRaw(
-                            mint = verifyMint,
-                            positionGeneration = positionGen,
-                            entryRaw = proof.amountRaw,
-                        )
-                        val walletAddr = try { verifyWallet.publicKeyB58 } catch (_: Throwable) { "" }
-                        val entryLamports = java.math.BigInteger.valueOf(
-                            (ts.position.costSol.coerceAtLeast(0.0) * 1_000_000_000.0).toLong(),
-                        )
-                        com.lifecyclebot.engine.truth.CanonicalEventStream6405.append(
-                            wallet = walletAddr,
-                            mint = verifyMint,
-                            positionGeneration = positionGen,
-                            type = com.lifecyclebot.engine.truth
-                                .CanonicalEventStream6405.Type.BUY_VERIFIED,
-                            rawQty = proof.amountRaw,
-                            lamports = entryLamports,
-                            source = "LIVE_BUY_LANDED",
-                            note = "sig=${verifySig.take(16)} decimals=${proof.decimals}",
-                        )
-                        com.lifecyclebot.engine.truth.PortfolioStore6405.appendEvent(
-                            wallet = walletAddr,
-                            mint = verifyMint,
-                            positionGeneration = positionGen,
-                            kind = "BUY_VERIFIED",
-                            rawQty = proof.amountRaw,
-                            lamports = entryLamports,
-                            source = "LIVE_BUY_LANDED",
-                            note = "sig=${verifySig}",
-                        )
+                    if (isUnspentCurrentLot9508()) try {
                         com.lifecyclebot.engine.truth.PortfolioStore6405.upsertPosition(
                             com.lifecyclebot.engine.truth.PortfolioStore6405.PositionRow(
-                                wallet = walletAddr,
-                                mint = verifyMint,
-                                positionGeneration = positionGen,
-                                entryRaw = proof.amountRaw,
-                                soldRaw = java.math.BigInteger.ZERO,
-                                entryLamports = entryLamports,
-                                isPaper = ts.position.isPaperPosition,
-                                terminal = null,
-                                terminalAtMs = null,
-                            ),
-                        )
+                                wallet = walletAddr9508, mint = verifyMint, positionGeneration = positionGen9508,
+                                entryRaw = proof.amountRaw, soldRaw = java.math.BigInteger.ZERO,
+                                entryLamports = entryLamports9508, isPaper = false, terminal = null, terminalAtMs = null))
+                    } catch (_: Throwable) {}
+                    if (isUnspentCurrentLot9508()) try {
                         com.lifecyclebot.engine.truth.CheckpointRecoveryAuthority6405.upsert(
                             com.lifecyclebot.engine.truth.CheckpointRecoveryAuthority6405.OpenPosition(
-                                wallet = walletAddr,
-                                mint = verifyMint,
-                                positionGeneration = positionGen,
-                                entryRaw = proof.amountRaw,
-                                soldRaw = java.math.BigInteger.ZERO,
-                                entryLamports = entryLamports,
-                                isPaper = ts.position.isPaperPosition,
-                            ),
-                        )
+                                wallet = walletAddr9508, mint = verifyMint, positionGeneration = positionGen9508,
+                                entryRaw = proof.amountRaw, soldRaw = java.math.BigInteger.ZERO,
+                                entryLamports = entryLamports9508, isPaper = false))
                     } catch (_: Throwable) {}
+                    LiveTradeLogStore.log(
+                        verifyTradeKey, verifyMint, verifySymbol, "BUY", LiveTradeLogStore.Phase.BUY_VERIFIED_LANDED,
+                        "LIVE_BUY_LANDED — proof=${proof.source} raw=${proof.amountRaw} decimals=${proof.decimals} currentLot=${isCurrentLot9508()}",
+                        tokenAmount = qtyUi, sig = verifySig, traderTag = "MEME")
+                    try { ForensicLogger.lifecycle("LIVE_BUY_LANDED", "mint=${verifyMint.take(10)} symbol=$verifySymbol source=${proof.source} rawAmount=${proof.amountRaw} decimals=${proof.decimals} sig=${verifySig.take(16)}") } catch (_: Throwable) {}
                     buyAttemptTrace4576("WALLET_PROOF_OK", "stage=$stage proof=${proof.source} qty=$qtyUi cost=$actualCostSol6486 fee=$actualFeeSol6486 sig=${verifySig.take(16)}")
                     return true
                 }
 
                 if (verifiedQty > 0.0) {
-                    if (ts.position.pendingVerify) {
+                    if (VerifiedBuyContinuation9508.ownsProofCompletion(ts, capturedEntry9508)) {
                         val proof = verifiedProof
                         if (proof == null || !proof.authoritative || proof.amountRaw.signum() <= 0) {
                             try { HostWalletTokenTracker.recordBuyPending(verifyMint, verifySymbol, verifySig) } catch (_: Throwable) {}
@@ -22643,7 +22585,7 @@ class Executor(
                         // LIVE ownership is canonical + wallet-proven. The legacy
                         // EmergentGuardrails registry is PAPER-only and opening it
                         // here also falsely marked PAPER occupancy as OPEN.
-                        try {
+                        if (verifiedCurrentLot9508()) try {
                             com.lifecyclebot.engine.GlobalTradeRegistry.registerPosition(
                                 mint = verifyTradeMint,
                                 symbol = verifyTradeSymbol,
@@ -22651,14 +22593,14 @@ class Executor(
                                 sizeSol = sol,
                             )
                         } catch (_: Exception) { /* non-critical */ }
-                        try {
+                        if (verifiedCurrentLot9508()) try {
                             com.lifecyclebot.v3.scoring.SellOptimizationAI.registerPosition(
                                 mint = verifyTradeMint,
                                 entryPrice = ts.position.entryPrice.takeIf { it > 0.0 && it.isFinite() } ?: price,
                                 sizeSol = sol
                             )
                         } catch (_: Exception) {}
-                        try {
+                        if (verifiedCurrentLot9508()) try {
                             com.lifecyclebot.v4.meta.PortfolioHeatAI.addPosition(
                                 id = verifyTradeMint,
                                 symbol = verifyTradeSymbol.ifBlank { verifyTradeMint.take(6) },
@@ -22671,8 +22613,8 @@ class Executor(
                             )
                             PipelineHealthCollector.labelInc("PORTFOLIO_HEAT_MEME_POSITION_REGISTERED_4212")
                         } catch (_: Throwable) {}
-                        try { TokenLifecycleTracker.onTokenLanded(verifyMint, verifiedQty) } catch (_: Throwable) {}
-                        try {
+                        if (verifiedCurrentLot9508()) try { TokenLifecycleTracker.onTokenLanded(verifyMint, verifiedQty) } catch (_: Throwable) {}
+                        if (verifiedCurrentLot9508()) try {
                             val decimals = proof.decimals
                             val entryRaw = proof.amountRaw
                             val priceSolPerToken = if (verifiedQty > 0.0) sol / verifiedQty else 0.0
@@ -22758,7 +22700,7 @@ class Executor(
                             "🛟 PHANTOM RESCUE: late-indexed buy salvaged with proof=${lastChanceProof.source} | qty=${lastChanceQty.fmt(4)}",
                             tokenAmount = lastChanceQty, sig = verifySig, traderTag = "MEME",
                         )
-                        try { TokenLifecycleTracker.onTokenLanded(verifyMint, lastChanceQty) } catch (_: Throwable) {}
+                        if (verifiedCurrentLot9508()) try { TokenLifecycleTracker.onTokenLanded(verifyMint, lastChanceQty) } catch (_: Throwable) {}
                         return@launch
                     }
                     if (lastChanceMapEmpty || lastChanceBalances == null) {

@@ -67,6 +67,25 @@ class BuildEvidenceTest(unittest.TestCase):
         self.assertEqual(result["receipts"]["confirmed"]["neither"],1)
         self.assertIsNone(result["paired"][0]["paired_closed_cash_delta_sol"])
 
+    def test_strict_ten_seconds_keeps_failures_pending_and_unknown_overflow(self):
+        prefix = "heardUnder10s9508{"
+        suffix = " target=each<10s scope=retained_decisions_plus_all_waiting}"
+        cases = [
+            ("n=8 within10s=25% passed=2 failed=5 lateDecided=2 never=1 waitingPast10s=2 pendingUnder10s=1 overflowUnknown=0", "FAILED"),
+            ("n=1 within10s=0% passed=0 failed=0 lateDecided=0 never=0 waitingPast10s=0 pendingUnder10s=1 overflowUnknown=0", "UNPROVEN"),
+            ("n=1 within10s=100% passed=1 failed=0 lateDecided=0 never=0 waitingPast10s=0 pendingUnder10s=0 overflowUnknown=1", "UNPROVEN"),
+            ("n=1 within10s=100% passed=1 failed=0 lateDecided=0 never=0 waitingPast10s=0 pendingUnder10s=0 overflowUnknown=0", "OBSERVED_RETAINED_DECISIONS_PASSED"),
+            ("n=0 within10s=- passed=0 failed=0 lateDecided=0 never=0 waitingPast10s=0 pendingUnder10s=0 overflowUnknown=0", "UNPROVEN"),
+        ]
+        for body, expected in cases:
+            self.x.write_text(self.raw + prefix + body + suffix + "\n")
+            observed = read_capture(self.x, self.a)["measured"]["heard_under10"]["value"]
+            self.assertEqual(expected, observed["status"])
+            self.assertEqual(10000, observed["strict_less_than_ms"])
+        self.x.write_text(self.raw + prefix + cases[0][0].replace("failed=5", "failed=4") + suffix + "\n")
+        with self.assertRaises(ValueError):
+            read_capture(self.x, self.a)
+
     def test_reverse(self):
         self.r.update(fdg=116,allowed=117,ticket=118,sent=119,confirmed=120,position_id="lot")
         result = self.compare()

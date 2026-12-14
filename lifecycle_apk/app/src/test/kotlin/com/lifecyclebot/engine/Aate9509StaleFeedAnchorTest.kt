@@ -1,6 +1,6 @@
 package com.lifecyclebot.engine
 
-import com.lifecyclebot.engine.truth.StaleFeedAnchor9508
+import com.lifecyclebot.engine.truth.StaleFeedAnchor9509
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -14,7 +14,7 @@ import org.junit.Test
  * 24 s before the sell decision, the largest uptime the report allows.
  * These tests check the dead-feed clock only; they do not claim the sells would have been profitable.
  */
-class Aate9508StaleFeedAnchorTest {
+class Aate9509StaleFeedAnchorTest {
     private val deadMs = 10L * 60_000L
 
     private data class Row(val symbol: String, val entry: Long, val lastTick: Long, val decided: Long)
@@ -27,19 +27,19 @@ class Aate9508StaleFeedAnchorTest {
 
     @Test
     fun oldClockReproducesTheReportedFeedAges() {
-        val minutes = restored.map { (StaleFeedAnchor9508.feedAgeMs(it.lastTick, it.entry, 0L, it.decided)!! / 60_000L) }
+        val minutes = restored.map { (StaleFeedAnchor9509.feedAgeMs(it.lastTick, it.entry, 0L, it.decided)!! / 60_000L) }
         assertEquals(listOf(349L, 348L, 349L), minutes)
-        restored.forEach { assertTrue(StaleFeedAnchor9508.feedAgeMs(it.lastTick, it.entry, 0L, it.decided)!! >= deadMs) }
+        restored.forEach { assertTrue(StaleFeedAnchor9509.feedAgeMs(it.lastTick, it.entry, 0L, it.decided)!! >= deadMs) }
     }
 
     @Test
     fun restoredPositionsAreNotEvictedSecondsAfterARestart() {
         restored.forEach {
             val start = it.decided - 24_000L
-            val age = StaleFeedAnchor9508.feedAgeMs(it.lastTick, it.entry, start, it.decided)!!
+            val age = StaleFeedAnchor9509.feedAgeMs(it.lastTick, it.entry, start, it.decided)!!
             assertEquals(24_000L, age)
             assertTrue(age < deadMs)
-            assertTrue(StaleFeedAnchor9508.heldForSession(it.lastTick, it.entry, start, it.decided))
+            assertTrue(StaleFeedAnchor9509.heldForSession(it.lastTick, it.entry, start, it.decided))
         }
     }
 
@@ -48,7 +48,7 @@ class Aate9508StaleFeedAnchorTest {
         restored.forEach {
             val start = it.decided - 24_000L
             val later = start + deadMs
-            assertEquals(deadMs, StaleFeedAnchor9508.feedAgeMs(it.lastTick, it.entry, start, later))
+            assertEquals(deadMs, StaleFeedAnchor9509.feedAgeMs(it.lastTick, it.entry, start, later))
         }
     }
 
@@ -58,18 +58,18 @@ class Aate9508StaleFeedAnchorTest {
         val entry = start + 60_000L
         val tick = start + 120_000L
         val now = tick + 11 * 60_000L
-        assertEquals(now - tick, StaleFeedAnchor9508.feedAgeMs(tick, entry, start, now))
-        assertEquals(now - tick, StaleFeedAnchor9508.feedAgeMs(tick, entry, 0L, now))
-        assertFalse(StaleFeedAnchor9508.heldForSession(tick, entry, start, now))
+        assertEquals(now - tick, StaleFeedAnchor9509.feedAgeMs(tick, entry, start, now))
+        assertEquals(now - tick, StaleFeedAnchor9509.feedAgeMs(tick, entry, 0L, now))
+        assertFalse(StaleFeedAnchor9509.heldForSession(tick, entry, start, now))
     }
 
     @Test
     fun unknownTickAndUnknownOrFutureSessionKeepThePreviousRule() {
-        assertNull(StaleFeedAnchor9508.feedAgeMs(0L, 5L, 10L, 100L))
-        assertFalse(StaleFeedAnchor9508.heldForSession(0L, 5L, 10L, 100L))
-        assertEquals(90L, StaleFeedAnchor9508.feedAgeMs(10L, 5L, 0L, 100L))
-        assertEquals(90L, StaleFeedAnchor9508.feedAgeMs(10L, 5L, 500L, 100L))
-        assertFalse(StaleFeedAnchor9508.heldForSession(10L, 5L, 500L, 100L))
-        assertEquals(0L, StaleFeedAnchor9508.feedAgeMs(200L, 5L, 0L, 100L))
+        assertNull(StaleFeedAnchor9509.feedAgeMs(0L, 5L, 10L, 100L))
+        assertFalse(StaleFeedAnchor9509.heldForSession(0L, 5L, 10L, 100L))
+        assertEquals(90L, StaleFeedAnchor9509.feedAgeMs(10L, 5L, 0L, 100L))
+        assertEquals(90L, StaleFeedAnchor9509.feedAgeMs(10L, 5L, 500L, 100L))
+        assertFalse(StaleFeedAnchor9509.heldForSession(10L, 5L, 500L, 100L))
+        assertEquals(0L, StaleFeedAnchor9509.feedAgeMs(200L, 5L, 0L, 100L))
     }
 }

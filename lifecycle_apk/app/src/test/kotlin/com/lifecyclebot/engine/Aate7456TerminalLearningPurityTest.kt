@@ -20,7 +20,9 @@ class Aate7456TerminalLearningPurityTest {
         assertFalse(e.contains("entryTactic = entryDeskHypothesis6599?.entryStyle"))
         assertFalse(e.contains("entryTactic = liveDeskHypothesis6599?.entryStyle"))
         assertTrue(e.contains("policyField6568(paperPolicySnapshot, \"entryTactic\")"))
-        assertTrue(e.contains("policyField6568(ts.position.entryPolicySnapshot, \"entryTactic\")"))
+        assertTrue(e.contains("policyField6568(entryForSeal9508.entryPolicySnapshot, \"entryTactic\")"))
+        assertTrue(e.contains("val entryForSeal9508 = VerifiedEntryHandoff9508.forSeal(capturedEntry9508, committedReceipt9508)"))
+        assertFalse(e.contains("policyField6568(ts.position.entryPolicySnapshot, \"entryTactic\")"))
     }
 
     @Test fun mathematical_edge_drops_forensic_terminal_provenance() {

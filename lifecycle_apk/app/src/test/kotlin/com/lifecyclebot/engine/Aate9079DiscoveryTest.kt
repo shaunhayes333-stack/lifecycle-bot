@@ -41,8 +41,12 @@ class Aate9079DiscoveryTest {
         c.resetForTest9075()
         try {
             val nudged = ArrayList<String>()
-            c.nudge9079 = { nudged += it.mint; it.finish9321(true) }
             val t0 = 1_800_000_000_000L
+            c.nudge9079 = {
+                nudged += it.mint
+                c.decided9075(it.mint, t0 + 1_000L, t0)
+                it.finish9321(true)
+            }
             val m = "Nudge${"0".repeat(34)}"
             c.heard9075(m, t0, "CREATE")
             c.sweep9075(t0 + 999L, force = true)

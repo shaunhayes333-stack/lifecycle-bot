@@ -1,7 +1,7 @@
 package com.lifecyclebot.engine.truth
 
 /**
- * V5.0.9508 — a dead-feed clock that starts no earlier than this bot session.
+ * V5.0.9509 — a dead-feed clock that starts no earlier than this bot session.
  *
  * 14 Dec (9504 start, 11:18 Brisbane): three live positions restored after the app had been
  * down for about six hours (LOOKSMAX, EU5eoL, UOX) were sold within 24 s of start as
@@ -16,7 +16,7 @@ package com.lifecyclebot.engine.truth
  * gets a fresh tick is handled by its ordinary stops, locks and the startup hard-floor sweep.
  * With no known session start (0) the result is the previous calculation unchanged.
  */
-object StaleFeedAnchor9508 {
+object StaleFeedAnchor9509 {
     /**
      * Pure: milliseconds the price feed has been silent during this session, or null when the
      * position has no price timestamp yet (unknown is not stale, V5.0.3843).

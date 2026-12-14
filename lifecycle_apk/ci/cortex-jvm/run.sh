@@ -31,6 +31,8 @@ artifacts=(
   junit/junit/4.13.2/junit-4.13.2.jar
   org/hamcrest/hamcrest-core/1.3/hamcrest-core-1.3.jar
   org/json/json/20250517/json-20250517.jar
+  org/jetbrains/kotlinx/kotlinx-coroutines-core-jvm/1.8.1/kotlinx-coroutines-core-jvm-1.8.1.jar
+  org/jetbrains/kotlinx/kotlinx-coroutines-test-jvm/1.8.1/kotlinx-coroutines-test-jvm-1.8.1.jar
 )
 for artifact in "${artifacts[@]}"; do
   target="$deps_dir/${artifact##*/}"
@@ -57,6 +59,9 @@ for artifact in "${artifacts[@]}"; do
 done
 python3 "$apk_dir/ci/test_fdg_startup_9505.py" --deps-dir "$deps_dir"
 python3 "$apk_dir/ci/test_executable_floor_9507.py" --deps-dir "$deps_dir"
+python3 "$apk_dir/ci/test_heard_progress_9508.py" --deps-dir "$deps_dir"
+python3 "$apk_dir/ci/test_pass_attribution_9508.py" --deps-dir "$deps_dir"
+python3 "$apk_dir/../ci/run_canonical_exit_projection_9508.py" --deps-dir "$deps_dir"
 if [[ -z "$output_dir" ]]; then
   output_dir="$(mktemp -d "${TMPDIR:-/tmp}/aate-cortex-jvm.XXXXXX")"
 else
@@ -68,7 +73,7 @@ classpath="$deps_dir/kotlin-stdlib-1.9.24.jar:$deps_dir/annotations-13.0.jar:$de
 python3 "$script_dir/extract_field_manual.py" "$sources/truth/FieldManual7715.kt" "$output_dir/FieldManual7715.kt"
 python3 "$script_dir/extract_strategy_rank.py" "$sources/truth/StrategyRank8153.kt" "$output_dir/StrategyRank8153.kt"
 production=(
-  "$sources/truth/StaleFeedAnchor9508.kt"
+  "$sources/truth/StaleFeedAnchor9509.kt"
   "$apk_dir/app/src/main/kotlin/com/lifecyclebot/v3/scoring/ApprovalPatternMatch9507.kt"
   "$sources/PassFrame9499.kt"
   "$sources/FdgBrainChain.kt"
@@ -173,7 +178,8 @@ printf 'Compiling tests against the separate production module (Gradle-style fri
 java -Xmx1536m -cp "$deps_dir/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler \
   -jvm-target 17 -no-stdlib -no-reflect -classpath "$classpath:$output_dir/production.jar" \
   -Xfriend-paths="$output_dir/production.jar" -d "$output_dir/tests.jar" \
-  "$tests/Aate9508StaleFeedAnchorTest.kt" \
+  "$tests/Aate9509StaleFeedAnchorTest.kt" \
+  "$tests/Aate9508BuyerFlowAllocationTest.kt" \
   "$tests/Aate9507ApprovalPatternAllocationTest.kt" \
   "$tests/Aate8418FdgEvaluateTextTest.kt" "$tests/AateCyclicGateEvidenceTest.kt" "$tests/AateForwardLabelCostTest.kt" "$tests/AateBuildEvidenceTest.kt" "$tests/Aate9499OfferWorkerTest.kt" \
   "$tests/Aate9499ReceiptsTest.kt" \
@@ -211,7 +217,8 @@ java -Xmx1536m -cp "$deps_dir/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler \
 printf 'Running pure-model behavior tests (not Android/service integration).\n'
 cd -- "$apk_dir/app"
 java -cp "$output_dir/tests.jar:$output_dir/production.jar:$classpath:$apk_dir/app/src/test/resources" org.junit.runner.JUnitCore \
-  com.lifecyclebot.engine.Aate9508StaleFeedAnchorTest \
+  com.lifecyclebot.engine.Aate9509StaleFeedAnchorTest \
+  com.lifecyclebot.engine.Aate9508BuyerFlowAllocationTest \
   com.lifecyclebot.engine.Aate9507ApprovalPatternAllocationTest \
   com.lifecyclebot.engine.Aate8418FdgEvaluateTextTest com.lifecyclebot.engine.AateCyclicGateEvidenceTest com.lifecyclebot.engine.AateForwardLabelCostTest com.lifecyclebot.engine.AateBuildEvidenceTest com.lifecyclebot.engine.Aate9499OfferWorkerTest \
   com.lifecyclebot.engine.Aate9499ReceiptsTest \
