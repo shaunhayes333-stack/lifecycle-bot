@@ -1,12 +1,12 @@
 {
-  "version": "5.0.9536",
-  "baseline": "13605bde4e4be13154802b40bb8d9238367efc0a",
-  "hypothesis": "Reject 9535 because the unchanged 120-second runtime witness sampled 4,096 restored BUYs but only about 2,160 restored SELLs: each of 8,192 historical legs used an independent SQLite transaction. Persist each existing bounded 32-row unit in one transaction, stamp journal durability only after commit, and retry a ledger-stamped SELL unless its exact journal event is durable. Keep every event, exact order, timeout and fail-closed prefix fence. No accounting tolerance, witness extension, production protection, risk, financial limit, order, wallet, live-mode, sizing, stop, floor or route authority changes.",
+  "version": "5.0.9537",
+  "baseline": "c661635d4938f8e63aaab9989ff136d81821eaa2",
+  "hypothesis": "Reject 9536 because its required Android suite omitted its new transaction test and two affected contract tests, while the full suite exposed three stale source contracts. Repair all three contracts without changing a financial golden result, require all affected classes, stop a held forward-label bit from being printed as a captured runner without terminal after-cost cash, and let a full 128-row finalized-learning repair continue in a bounded eight-pass yielding burst instead of sleeping 30 seconds with a measured 1,702-row backlog. Preserve the 9536 atomic history result and every safety, risk, capital, wallet, mode, sizing, stop, floor, sender and route authority.",
   "latency_target": {
     "strict_less_than_ms": 10000,
     "clock": "Original first heard / signal, first lane verdict, qualification, sealed ticket, send and confirmation separately. Preserve original timestamps across retries and existing five-second decision-to-landing measurements.",
     "population": "Every applicable candidate and attempt, including late, expired, never-decided, waiting, unknown and unfilled. Label legitimate setup waiting without removing it from the original-clock population.",
-    "status": "FAILED on the 9530 emulator population: 321/600 (53%) were strictly below ten seconds and 279 failed. ALL p50 improved to 7.9 s, but CREATE p50 was 93.9 s and p90 485.5 s. This is contradictory partial improvement, not target achievement. No 9531 device observation exists."
+    "status": "FAILED on the 9536 runtime population: 545 applicable observations, 320 passed, 224 failed, 199 were late, 25 were waiting and one was pending. The target is not achieved and 9537 has no device observation."
   },
   "authority": {
     "entry": "NetEdge8030 passes through StrategyMove8153 for all proof states. The pre-cut target is a historical diagnostic. PerCoinTruth proof and independent setup or runner authority remain intact.",
@@ -14,17 +14,21 @@
     "growth_math": "Reporting only: exact ln(1+f*r) from individual outcomes, explicit ruin and missing values, no clipping, pooled-moment substitute or silent resizing. Repeated samples are scenarios, not forecasts.",
     "cash_join": "Read-only exact mode, position, full mint and lane join across buys, partials and terminal sale. Reconcile raw quantity, basis, recorded fees, canonical net and return; separate manual, mixed, eligible non-manual and unknown lots.",
     "history_repair": "Historical paper projections remain bounded to 32 exact FIFO rows. Each bound is now one SQLite transaction rather than 32 independent transactions. Validation and ledger stamps precede persistence; durable ids, journal stamps, memory rows and deferred upload follow a successful commit. A timeout or transaction failure resets retry ownership and exits before orphan reconstruction, replay or publication. A ledger-stamped SELL retires only when its exact journal event is durable.",
+    "learning_catchup": "A finalized-learning repair call retains its 128-row and 2.5-second limits. A full result may continue on the same IO owner for at most eight passes with a suspending 250 ms pause; the full reconciler callback remains once per outer cycle. Exact pass, repaired-row, burst and yield counters are diagnostic. No economic event is replayed and no trade authority changes.",
+    "runner_audit": "RunnerFunnel8535 reports a held-at-forward-label bit as HELD_UNVERIFIED. CAPTURED is reserved for a future exact position, terminal economic event, proceeds and reconciled after-cost cash join. The observed peak and explicitly hypothetical ladder remain diagnostic and have no entry, exit, learning or sizing authority.",
     "heard_retry": "HEARD retains the original episode/source clock, immediate first attempt, two-new-episode fairness, thirty-second deadline and causal InputLanded reruns. Only unchanged fallback retries move to three seconds and the unrelated generic second full pass is removed. Runtime counters retain handoff, first, retry, full-pass, no-full-pass and in-flight denominators.",
     "protective_exit": "Existing RUNNER_GREEN_FLOOR and LIFECYCLE_GREEN_FLOOR reasons remain never-held once breached. Their thresholds, route selection, stop doctrine, sizing and exposure are unchanged; ordinary rapid trails retain launch-rider ownership.",
     "conflict_trace": "Episode replay retains a bounded exact identity for contradictory fill/net/percentage rows and excludes every conflict from payoff windows. Growth cash independently refuses the 2X2Nitaj denominator mismatch rather than choosing a basis.",
     "preservation": "Keep all 9529 R151/R152 per-token economics, landed input receipt, exact-parent scope, 144 entry controls and no-regression gate. Preserve safety, capital limits, live/paper separation, dynamic stops, sliding floors, runner ladders and send authority except for the reproduced protective-floor collision.",
-    "release": "Require actual parent 13605bde4e4be13154802b40bb8d9238367efc0a, current source stamp, dead-code guard integrity tests, all retained controls plus the 9536 batch/retry tests, complete Android suites, unchanged 120-second max-history runtime accounting, all screens, restart, signing, predecessor upgrade, release gate and accepted artifact for one exact commit. Evidence never authorizes extra capital."
+    "release": "Require actual parent c661635d4938f8e63aaab9989ff136d81821eaa2, current source stamp, dead-code guard integrity tests, all retained controls plus the 9536 and 9537 tests in the required selector, complete Android suites, unchanged 120-second max-history accounting, finalized-bus convergence, all screens, restart, signing, predecessor upgrade, release gate and accepted artifact for one exact commit. Evidence never authorizes extra capital."
   },
   "regression_risks": [
     "Genuine runners can extend past mandate. Track rejected moves separately including positive held and simulated outcomes.",
     "Demanding measured upside can reduce volume. Preserve early, measured-hour, supported strategy and pullback controls independently per lane.",
     "Missing, ambiguous or evicted facts must never be attached to another lot, override admission or interrupt learning.",
     "Strict real-clock target and after-cost growth remain unproven for this candidate. Preserve failures, unknowns and pending attempts.",
+    "A bounded learning catch-up can compete for IO or expose a nonconverging poison row. Retain the 2.5-second per-call cap, suspending pause, eight-pass burst ceiling, exact counters and runtime screen/restart/GC checks.",
+    "A held flag can represent exposure at one later observation, not achieved cash. Preserve the trace and observed peak, but require an exact terminal receipt before any captured-runner claim.",
     "Historical replay can create false current-session activity or extreme allocation pressure unless all 8,192 projected rows remain durable while per-row fanout, authority refresh and settlement wakes are bounded.",
     "A protective classification error can either suppress a breached floor or release an ordinary trail too early. Preserve the ALON floor case, lifecycle equivalent and rapid-trail negative control.",
     "Conflicting fills, percentages and cash cannot be repaired from one another. Keep all four historical conflicts unresolved until independent signed entry cash, every fee and sale leg and terminal receipt agree.",
@@ -38,40 +42,40 @@
       "missing": "No synchronized full source tape or candidate phone coverage."
     },
     "buys": {
-      "mechanism": "Remove unearned full target at the cost test. Preserve independent approvals.",
+      "mechanism": "No entry or order change. Preserve all per-coin approvals, lane ownership, V3/V4, FDG, sizing and execution controls while requiring the affected Android contract tests.",
       "measure": "Actual-production failed-lane-A then eligible-lane-B witness; owner/mode/version/race/late-fill/reentry controls. Phone joins full mint, attempt, lane, lot and fill.",
       "acceptance": "Preserve all supported cases and forbid all adverse or deferred controls from becoming economic passes. Resolve actual fills by exact lot.",
-      "missing": "No phone trade has been executed by this verification. A cost pass is not an order."
+      "missing": "9536 verified zero LIVE fills or closes in its measured window. No 9537 phone trade exists; a contract pass is not an order."
     },
     "decision_delay": {
       "mechanism": "Preserve the immediate HEARD pass and evidence-triggered reruns; pace only unchanged fallback retries at three seconds and remove the generic duplicate full pass.",
       "measure": "First heard to verdict, qualification, ticket and fill separately, including all late/never/waiting cases, plus handoff/first/retry/full/no-full/in-flight retry denominators.",
       "acceptance": "All applicable signals strictly below ten seconds with no waiting or expired observations silently omitted.",
-      "missing": "9535 failed accounting and therefore cannot be a behavior acceptance baseline. No measured 9536 device timing exists."
+      "missing": "9536 failed the strict target: 320 passed, 224 failed and one remained pending of 545 applicable observations. No measured 9537 timing exists."
     },
     "buy_delay": {
       "mechanism": "Seal the input once at ADMIT and observe the existing confirmation callback. No change to sender, ticket or fees.",
       "measure": "Per attempt original decision, queue, send, confirmation and total including expired/unfilled/unknown.",
       "acceptance": "Strictly under five seconds from decision to landing and under ten seconds from signal. No unfilled cases.",
-      "missing": "No repaired live fills or device timing."
+      "missing": "9536 had no verified LIVE fill or close. No 9537 execution timing or signed receipt exists."
     },
     "speed": {
-      "mechanism": "Persist each existing 32-row historical FIFO bound in one SQLite transaction, propagate any incomplete transaction as retry, forbid orphan SELL repair on a partial prefix, and retire ledger-stamped rows only after exact journal durability.",
-      "measure": "Exact 8,192-row restore and accounting witness; transaction count and peak bound; completion/retry counters; allocation, heap, PSS, GC, queue ages, screens and restart.",
-      "acceptance": "All 8,192 projected rows durable and ordered inside the unchanged 120-second window, zero in-flight event, current/reconciled cash, basis, realised and raw quantity, and no false publication.",
-      "missing": "9535 committed 6,255/6,256 observed events at the witness and left seed_sell_2135 in flight; cash and realised remained divergent. The 256-transaction source/model prediction, device allocation/GC and completion time are unverified."
+      "mechanism": "Preserve 9536's bounded atomic history transaction. When finalized learning repairs exactly 128 rows, continue at most eight IO passes with a suspending 250 ms pause and exact pass/row/burst/yield telemetry; never repeat the full callback inside the burst.",
+      "measure": "Exact 8,192-row accounting witness plus finalized closed/published/missing counts, repair passes and rows, allocation, heap, PSS, GC, queue ages, screens and restart.",
+      "acceptance": "All 8,192 projected rows remain current and ordered; the measured durable learning backlog converges without duplicate publication, accounting divergence, scheduler starvation, screen/restart failure or blocking-work regression.",
+      "missing": "9536 accounting passed, but 1,702 durable finalized rows still lacked publication after restart. Heap peak was 82%, PSS 561 MB, with 668 GCs/309 s and 16 blocking GCs/38.8 s. The 14-pass/two-burst catch-up is a deterministic model, not device proof."
     },
     "profit_capture": {
-      "mechanism": "Preserve dynamic stops, profit locks, exits and partials; correct only the reproduced launch-rider ownership collision after a green floor has breached.",
+      "mechanism": "Preserve dynamic stops, profit locks, exits and partials. Correct only the diagnostic claim: a held-at-peak bit becomes HELD_UNVERIFIED until an exact terminal after-cost receipt exists.",
       "measure": "Per exact lot: entry cash, fresh executable marks, peak, moving floor, trigger, dispatch, partial proceeds, terminal cash and all recorded costs; manual and mixed-authority sales separated.",
-      "acceptance": "ALON's breached +7% runner floor and the lifecycle equivalent dispatch protectively, while the ordinary rapid-trail control remains launch-rider-held and every supported setup is preserved.",
-      "missing": "No matched device counterfactual or 9531 terminal receipt; the historical ALON path proves the collision, not prospective profit."
+      "acceptance": "No held-only trace is called captured; existing protective floor and rapid-trail controls remain unchanged and every realized claim has an exact terminal cash receipt.",
+      "missing": "9536 runner Edward was observed at +494% after entering at +315.92% but reconciled at -36.59%; runner lock reported floorFired=0/slidingHeld=0. This disproves a captured-runner claim and does not prove the stop/floor cause. No 9537 lot receipt exists."
     },
     "net_equity": {
       "mechanism": "Compute scenario growth from exact individual after-cost returns and reconcile whole-lot recorded cash without changing trading authority or exposure.",
       "measure": "Same-currency end liquid plus verified open equity less start and net external transfers after all costs; exact mode/mint/position/lane joins reconcile buys, partials, terminal sales, fees, manual activity and denominator conflicts.",
       "acceptance": "Positive reconciled automatic net equity with no matched after-cost regression.",
-      "missing": "Four historical cash conflicts, including 2X2Nitaj, lack independent signed cash/fee/sale receipts. No complete transfer/open-risk reconciliation or prospective candidate result."
+      "missing": "9536 PAPER closed 5W/38L for -0.5528 SOL, profit factor 0.10; train was -0.145122 SOL and validation -0.302708 SOL, with zero verified LIVE outcomes. Four historical cash conflicts, including 2X2Nitaj, still lack independent signed cash/fee/sale receipts. No complete transfer/open-risk reconciliation or prospective 9537 result."
     }
   },
   "sources": [
@@ -89,7 +93,9 @@
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/GrowthObjective9512.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/GrowthReplayEvidence9528.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeardClock9075.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PaperEconomicAtomicCommit6632.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PaperEconomicAtomicCommit6632.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/IndependentReconcilerScheduler6431.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerFunnel8535.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -113,6 +119,11 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9533HeardRetryBudgetTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9533HistoryRepairCompletionTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9536HistoricalRepairBatchTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9537AuditTruthAndCatchupTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate6659CryptoRoundTripReconciliationTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7516HistoryRepairDurableReuseTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8535StrategyAuthorityTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/GoldenTapeRegressionTest.kt",
     "lifecycle_apk/ci/test_growth_objective_9528.py",
     "lifecycle_apk/ci/test_history_repair_pressure_9528.py",
     "lifecycle_apk/ci/test_new_dead_code.py",
@@ -123,11 +134,11 @@
     "tools/preflight_9529.sh"
   ],
   "non_regression": {
-    "tested_change": "e443267000e5248d8993c92fdada9432f5461a9d920ad9f87d2f42b33bf8803f",
+    "tested_change": "f48cc7facd5c6dcb6e076d876f58511e4c897ce3b089dcc9ad338477efa947ca",
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TradeHistoryStore.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9536HistoricalRepairBatchTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalPaperTransaction6486.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9536HistoricalRepairBatchTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/IndependentReconcilerScheduler6431.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9537AuditTruthAndCatchupTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerFunnel8535.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9537AuditTruthAndCatchupTest.kt"
     },
     "phone_status": "unproven",
     "controls": 144,
@@ -136,11 +147,11 @@
   },
   "controlled_comparison": {
     "arms": [
-      "13605bde4e4be13154802b40bb8d9238367efc0a",
+      "c661635d4938f8e63aaab9989ff136d81821eaa2",
       "current tree"
     ],
-    "boundary": "Exact parent 9535 controls remain mandatory. Added controls require one atomic SQLite transaction per existing 32-row bound, journal stamps only after commit, incomplete history to stop before orphan reconstruction, and ledger-stamped undurable SELLs to retry. All prior entry, cash, protective-floor, timing and conflict controls remain. No order route or wallet is invoked.",
-    "phone": "9535 runtime 49402885345 is rejected: 6,256 economic events were observed, 6,255 committed, seed_sell_2135 remained in flight, cash differed by 0.401408 SOL and realised by 0.409600 SOL, and no completed passing current window existed. Functional screen/restart checks passed. Four cash conflicts remain unresolved; 2X2Nitaj stays a negative control.",
-    "downside": "No prospective profit claim. Existing 9529 entry outcomes must remain byte-for-byte within its locked controls; the added changes can be accepted only if exact lot accounting, history durability, exit ownership and all Android/runtime release gates pass without a matched regression."
+    "boundary": "Exact parent 9536 controls remain mandatory. The affected Android source contracts must describe the atomic batch rather than the removed row writer, and the required selector must execute them. Diagnostic held peaks cannot become realized capture. Learning catch-up keeps the original per-call row and time ceilings and adds an eight-pass suspending burst only after an exact full result. No order, route, wallet, size, risk, stop or floor authority changes.",
+    "phone": "9536 runtime 49412170686 passed 8,192-row accounting but failed the strict latency target, showed negative PAPER train/validation and zero LIVE outcomes, retained a 1,702-row learning-bus deficit, mislabeled one held peak as captured, and remained memory-heavy. Build 49412170533 is rejected on three exact full-suite XML failures and missing required coverage. Four cash conflicts remain unresolved; 2X2Nitaj stays a negative control.",
+    "downside": "No prospective profit claim. Catch-up may add IO contention or meet a poison row; held-unverified can lower reported capture without changing actual behavior. Accept only if exact Android suites, runtime backlog convergence, accounting, GC/memory, screens/restart and every release gate pass without a matched regression."
   }
 }

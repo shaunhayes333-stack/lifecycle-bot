@@ -8,7 +8,8 @@ class Aate7617FinalizedLearningCatchupBudgetTest {
     @Test fun durableRepairHasHigherCountCeilingButSameWallClockBudget() {
         val s=File("src/main/kotlin/com/lifecyclebot/engine/truth/IndependentReconcilerScheduler6431.kt").readText()
         val block=s.substringAfter("repairDurableBusPublishFailures7459(").substringBefore("if (n7459 > 0)")
-        assertTrue(block.contains("limit = 128"))
+        assertTrue(s.contains("FINALIZED_REPAIR_LIMIT_9537 = 128"))
+        assertTrue(block.contains("limit = FINALIZED_REPAIR_LIMIT_9537"))
         assertTrue(block.contains("maxWorkMs7514 = 2_500L"))
     }
 

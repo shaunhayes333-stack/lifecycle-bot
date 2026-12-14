@@ -22,6 +22,9 @@ class Aate7516HistoryRepairDurableReuseTest {
         val fn = src().substringAfter("fun repairCryptoHistory6659(): Boolean").substringBefore("fun open(")
         assertTrue(fn.contains("FillLotLedger6504.recordSellFill"))
         assertTrue(fn.contains("PaperEconomicAtomicCommit6632.stampLedger"))
-        assertTrue(fn.contains("TradeHistoryStore.recordTrade"))
+        assertTrue(fn.contains("durableBatch9536.add(Trade("))
+        assertTrue(fn.contains("TradeHistoryStore.recordHistoricalRepairBatch9536("))
+        assertTrue(fn.contains("durableBatch9536.clear()"))
+        assertFalse("repair must not fall back to one SQLite transaction per row", fn.contains("TradeHistoryStore.recordTrade("))
     }
 }

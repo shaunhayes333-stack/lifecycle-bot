@@ -176,7 +176,7 @@ class Aate8535StrategyAuthorityTest {
         val filledLate = trace(held = true, downstream = "FILLED@+140 SOLD@+250")
         assertEquals(RunnerFunnel8535.Bucket.FILLED_LATE, RunnerFunnel8535.bucketOf8535(filledLate, AdmissionRunnerTrace8144.classify8144(filledLate)))
         val captured = trace(held = true, downstream = "FILLED@+10 SOLD@+180")
-        assertEquals(RunnerFunnel8535.Bucket.CAPTURED, RunnerFunnel8535.bucketOf8535(captured, AdmissionRunnerTrace8144.classify8144(captured)))
+        assertEquals(RunnerFunnel8535.Bucket.HELD_UNVERIFIED, RunnerFunnel8535.bucketOf8535(captured, AdmissionRunnerTrace8144.classify8144(captured)))
         val elected = trace(binding = "ELECTION_SHADOWED:CORE")
         assertEquals(RunnerFunnel8535.Bucket.ELECTED_OUT, RunnerFunnel8535.bucketOf8535(elected, AdmissionRunnerTrace8144.classify8144(elected)))
         val late = trace(detectedAt = 1_000L + RunnerFunnel8535.LATE_MS_8535 + 1L, nativeAt = 0L, qualified = "")
@@ -192,7 +192,9 @@ class Aate8535StrategyAuthorityTest {
         assertEquals(0.0, RunnerFunnel8535.bankablePct8535(Double.NaN, 4.4), 0.0)
         val line = RunnerFunnel8535.line8535(listOf(never, noBuy, soldEarly, captured))
         assertTrue(line, line.startsWith("funnel8535{never_detected=1"))
-        assertTrue(line.contains("no_buy_attempt=1") && line.contains("sold_prematurely=1") && line.contains("captured=1") && line.contains("bankableMissedPctOfTicket="))
+        assertTrue(line.contains("no_buy_attempt=1") && line.contains("sold_prematurely=1") &&
+            line.contains("held_unverified=1") && line.contains("captured=0") && line.contains("bankableMissedPctOfTicket="))
+        assertTrue(line.contains("capturedBasis=EXACT_REALIZED_RECEIPT_REQUIRED") && line.contains("realizedEvidence=false"))
         assertTrue(AdmissionRunnerTrace8144.summary8144(listOf(noBuy)).contains("funnel8535{"))
         assertEquals("funnel8535{runners=0}", RunnerFunnel8535.line8535(emptyList()))
     }

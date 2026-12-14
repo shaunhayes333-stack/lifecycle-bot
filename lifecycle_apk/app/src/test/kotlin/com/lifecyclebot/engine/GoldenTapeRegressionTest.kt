@@ -11904,7 +11904,10 @@ class GoldenTapeRegressionTest {
         assertTrue(r.contains("publishLedgerDivergence7343(memo7343.cashSol, memo7343.paperRows, memo7343.paperBuys, memo7343.paperSells, memo7343.paperPartialSells)"))
         val h = java.io.File("src/main/kotlin/com/lifecyclebot/engine/TradeHistoryStore.kt").readText()
         assertTrue(h.contains("fun journalRevision7343(): Long = journalRevision7343.get()"))
-        assertEquals(9, Regex("journalRevision7343\\.incrementAndGet\\(\\)").findAll(h).count())
+        // 9536 adds one post-transaction invalidation for a whole durable
+        // historical batch. The batch test pins that it occurs only after the
+        // SQLite commit; this count keeps every mutation site visible.
+        assertEquals(10, Regex("journalRevision7343\\.incrementAndGet\\(\\)").findAll(h).count())
         assertTrue(h.contains("private fun rawRowsFrame9324(): RawRowsFrame9324 = synchronized(lock) {"))
         assertTrue(h.contains("java.util.Collections.unmodifiableList(ArrayList(trades))"))
         assertTrue(h.contains("val built = ValidRowsMemo7346(raw.revision, cfgBits, out)"))
