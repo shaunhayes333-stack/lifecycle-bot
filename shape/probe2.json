@@ -1,0 +1,258 @@
+[
+ {
+  "name": "t0",
+  "url": "https://frontend-api-v3.pump.fun/trades/all/6LfDExcrN6Z64AXnwYzgmC3HLofpXxx7iavaUT6bpump?limit=100&offset=0&minimumSize=0",
+  "code": 400,
+  "len": 363,
+  "head": "{\"statusCode\":400,\"timestamp\":\"2026-12-14T13:50:22.299Z\",\"path\":\"/trades/all/6LfDExcrN6Z64AXnwYzgmC3HLofpXxx7iavaUT6bpump?limit=100&minimumSize=0&offset=0\",\"message\":[\"chainId must match /^(solana:[1-9A-HJ-NP-Za-km-z]{32}|eip155:[0-9]{1,20})$|^hlcore:mainnet$|^ton:-239$|^near:mainnet$|^starknet:SN_MAIN$|^sui:mainnet$/ regular expression\"],\"error\":\"Bad Request\"}",
+  "tail": ""
+ },
+ {
+  "name": "t100",
+  "url": "https://frontend-api-v3.pump.fun/trades/all/6LfDExcrN6Z64AXnwYzgmC3HLofpXxx7iavaUT6bpump?limit=100&offset=100&minimumSize=0",
+  "code": 400,
+  "len": 365,
+  "head": "{\"statusCode\":400,\"timestamp\":\"2026-12-14T13:50:23.333Z\",\"path\":\"/trades/all/6LfDExcrN6Z64AXnwYzgmC3HLofpXxx7iavaUT6bpump?limit=100&minimumSize=0&offset=100\",\"message\":[\"chainId must match /^(solana:[1-9A-HJ-NP-Za-km-z]{32}|eip155:[0-9]{1,20})$|^hlcore:mainnet$|^ton:-239$|^near:mainnet$|^starknet:SN_MAIN$|^sui:mainnet$/ regular expression\"],\"error\":\"Bad Request\"}",
+  "tail": ""
+ },
+ {
+  "name": "t5000",
+  "url": "https://frontend-api-v3.pump.fun/trades/all/6LfDExcrN6Z64AXnwYzgmC3HLofpXxx7iavaUT6bpump?limit=100&offset=5000&minimumSize=0",
+  "code": 400,
+  "len": 366,
+  "head": "{\"statusCode\":400,\"timestamp\":\"2026-12-14T13:50:24.371Z\",\"path\":\"/trades/all/6LfDExcrN6Z64AXnwYzgmC3HLofpXxx7iavaUT6bpump?limit=100&minimumSize=0&offset=5000\",\"message\":[\"chainId must match /^(solana:[1-9A-HJ-NP-Za-km-z]{32}|eip155:[0-9]{1,20})$|^hlcore:mainnet$|^ton:-239$|^near:mainnet$|^starknet:SN_MAIN$|^sui:mainnet$/ regular expression\"],\"error\":\"Bad Request\"}",
+  "tail": ""
+ },
+ {
+  "name": "t50000",
+  "url": "https://frontend-api-v3.pump.fun/trades/all/6LfDExcrN6Z64AXnwYzgmC3HLofpXxx7iavaUT6bpump?limit=100&offset=50000&minimumSize=0",
+  "code": 400,
+  "len": 367,
+  "head": "{\"statusCode\":400,\"timestamp\":\"2026-12-14T13:50:25.405Z\",\"path\":\"/trades/all/6LfDExcrN6Z64AXnwYzgmC3HLofpXxx7iavaUT6bpump?limit=100&minimumSize=0&offset=50000\",\"message\":[\"chainId must match /^(solana:[1-9A-HJ-NP-Za-km-z]{32}|eip155:[0-9]{1,20})$|^hlcore:mainnet$|^ton:-239$|^near:mainnet$|^starknet:SN_MAIN$|^sui:mainnet$/ regular expression\"],\"error\":\"Bad Request\"}",
+  "tail": ""
+ },
+ {
+  "name": "tcount",
+  "url": "https://frontend-api-v3.pump.fun/trades/count/6LfDExcrN6Z64AXnwYzgmC3HLofpXxx7iavaUT6bpump?minimumSize=0",
+  "code": 400,
+  "len": 346,
+  "head": "{\"statusCode\":400,\"timestamp\":\"2026-12-14T13:50:26.436Z\",\"path\":\"/trades/count/6LfDExcrN6Z64AXnwYzgmC3HLofpXxx7iavaUT6bpump?minimumSize=0\",\"message\":[\"chainId must match /^(solana:[1-9A-HJ-NP-Za-km-z]{32}|eip155:[0-9]{1,20})$|^hlcore:mainnet$|^ton:-239$|^near:mainnet$|^starknet:SN_MAIN$|^sui:mainnet$/ regular expression\"],\"error\":\"Bad Request\"}",
+  "tail": ""
+ },
+ {
+  "name": "tasc",
+  "url": "https://frontend-api-v3.pump.fun/trades/all/6LfDExcrN6Z64AXnwYzgmC3HLofpXxx7iavaUT6bpump?limit=100&offset=0&minimumSize=0&order=ASC&sort=timestamp",
+  "code": 400,
+  "len": 388,
+  "head": "{\"statusCode\":400,\"timestamp\":\"2026-12-14T13:50:27.467Z\",\"path\":\"/trades/all/6LfDExcrN6Z64AXnwYzgmC3HLofpXxx7iavaUT6bpump?limit=100&minimumSize=0&offset=0&order=ASC&sort=timestamp\",\"message\":[\"chainId must match /^(solana:[1-9A-HJ-NP-Za-km-z]{32}|eip155:[0-9]{1,20})$|^hlcore:mainnet$|^ton:-239$|^near:mainnet$|^starknet:SN_MAIN$|^sui:mainnet$/ regular expression\"],\"error\":\"Bad Request\"}",
+  "tail": ""
+ },
+ {
+  "name": "tlatest",
+  "url": "https://frontend-api-v3.pump.fun/trades/latest",
+  "code": 404,
+  "len": 139,
+  "head": "{\"statusCode\":404,\"timestamp\":\"2026-12-14T13:50:28.524Z\",\"path\":\"/trades/latest\",\"message\":\"Cannot GET /trades/latest\",\"error\":\"Not Found\"}",
+  "tail": ""
+ },
+ {
+  "name": "coin_v2",
+  "url": "https://frontend-api-v3.pump.fun/coins-v2/6LfDExcrN6Z64AXnwYzgmC3HLofpXxx7iavaUT6bpump",
+  "code": 404,
+  "len": 219,
+  "head": "{\"statusCode\":404,\"timestamp\":\"2026-12-14T03:44:38.724Z\",\"path\":\"/coins-v2/6LfDExcrN6Z64AXnwYzgmC3HLofpXxx7iavaUT6bpump\",\"message\":\"Cannot GET /coins-v2/6LfDExcrN6Z64AXnwYzgmC3HLofpXxx7iavaUT6bpump\",\"error\":\"Not Found\"}",
+  "tail": ""
+ },
+ {
+  "name": "coin_search",
+  "url": "https://frontend-api-v3.pump.fun/coins/search?searchTerm=6LfDExcrN6Z64AXnwYzgmC3HLofpXxx7iavaUT6bpump&limit=1&offset=0&sort=market_cap&order=DESC&includeNsfw=true",
+  "code": 404,
+  "len": 371,
+  "head": "{\"statusCode\":404,\"timestamp\":\"2026-12-14T13:50:30.588Z\",\"path\":\"/coins/search?includeNsfw=true&limit=1&offset=0&order=DESC&searchTerm=6LfDExcrN6Z64AXnwYzgmC3HLofpXxx7iavaUT6bpump&sort=market_cap\",\"message\":\"Cannot GET /coins/search?includeNsfw=true&limit=1&offset=0&order=DESC&searchTerm=6LfDExcrN6Z64AXnwYzgmC3HLofpXxx7iavaUT6bpump&sort=market_cap\",\"error\":\"Not Found\"}",
+  "tail": ""
+ },
+ {
+  "name": "candles_v2",
+  "url": "https://frontend-api-v3.pump.fun/candlesticks-v2/6LfDExcrN6Z64AXnwYzgmC3HLofpXxx7iavaUT6bpump?offset=0&limit=1000&timeframe=1",
+  "code": 404,
+  "len": 297,
+  "head": "{\"statusCode\":404,\"timestamp\":\"2026-12-14T13:50:31.620Z\",\"path\":\"/candlesticks-v2/6LfDExcrN6Z64AXnwYzgmC3HLofpXxx7iavaUT6bpump?limit=1000&offset=0&timeframe=1\",\"message\":\"Cannot GET /candlesticks-v2/6LfDExcrN6Z64AXnwYzgmC3HLofpXxx7iavaUT6bpump?limit=1000&offset=0&timeframe=1\",\"error\":\"Not Found\"}",
+  "tail": ""
+ },
+ {
+  "name": "coins_latest",
+  "url": "https://frontend-api-v3.pump.fun/coins/latest",
+  "code": 404,
+  "len": 209,
+  "head": "{\"statusCode\":404,\"timestamp\":\"2026-12-14T04:40:27.091Z\",\"path\":\"/coins/latest?limit=30&offset=0&includeNsfw=false\",\"message\":\"Cannot GET /coins/latest?limit=30&offset=0&includeNsfw=false\",\"error\":\"Not Found\"}",
+  "tail": ""
+ },
+ {
+  "name": "coins_for_you",
+  "url": "https://frontend-api-v3.pump.fun/coins/for-you?offset=0&limit=50&includeNsfw=true",
+  "code": 404,
+  "len": 209,
+  "head": "{\"statusCode\":404,\"timestamp\":\"2026-12-14T13:50:33.673Z\",\"path\":\"/coins/for-you?includeNsfw=true&limit=50&offset=0\",\"message\":\"Cannot GET /coins/for-you?includeNsfw=true&limit=50&offset=0\",\"error\":\"Not Found\"}",
+  "tail": ""
+ },
+ {
+  "name": "coins_cur",
+  "url": "https://frontend-api-v3.pump.fun/coins/currently-live?offset=0&limit=50&includeNsfw=true",
+  "code": 200,
+  "len": 84484,
+  "head": "[{\"mint\":\"3VkUe5T9uAuU6EqmEMqQcuTRqEcqU86NAfwbFZKxpump\",\"initialized\":true,\"name\":\"elchef\",\"symbol\":\"elchef\",\"description\":\"el chef de sol\",\"image_uri\":\"https://ipfs.io/ipfs/bafkreigvt2fukhjmmuyvxxg22lye7ci46qoisu7gzf4epl2lvzw3rlbuzm\",\"metadata_uri\":\"https://ipfs.io/ipfs/bafkreihhr2fayq4vxvbyw3oj3bc3bsfml45kaj5zzwx7tttn7bctdcr3be\",\"twitter\":\"https://x.com/elchefdesol\",\"telegram\":\"https://t.me/moedegenroom\",\"bonding_curve\":\"B143JU4BRESdxSn878uRRzW6C6ZteegWF6vSZKsX7b1M\",\"associated_bonding_curve\":\"3pgqs5vfBnLjGsEUCFQRL9uA4Q1ZcvNErWSaYBkMQwkG\",\"creator\":\"uGuTB2QsYQbJXSVBYCYmA2GtmjaAcw27q8UvWMdQ3pe\",\"created_timestamp\":1756652467048,\"complete\":true,\"hidden\":false,\"total_supply\":936383849377994,\"website\":\"https://www.twitch.tv/novellol\",\"show_name\":true,\"last_trade_timestamp\":1797252829000,\"market_cap\":471.3248054374753,\"nsfw\":false,\"is_banned\":false,\"pump_swap_pool\":\"DwzRr47yKMAxm5LYdneyrBMLe3Fo2r4DhHUsJyYJw54f\",\"livestream_ban_expiry\":1767552040734,\"is_currently_live\":true,\"ath_market_cap\":1128951.4835434705,\"ath_market_cap_timestamp\":1782781272000,\"hide_banner\":false,\"program\":\"pump\",\"base_decimals\":6,\"pool_address\":\"DwzRr47yKMAxm5LYdneyrBMLe3Fo2r4DhHUsJyYJw54f\",\"is_cashback_enabled\":false,\"indexed_by_pump\":false,\"tokenized_agent\":false,\"chain_id\":\"solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp\",\"multichain_family\":1,\"protocol\":\"pump\",\"is_charity\":false,\"total_supply_str\":\"936383849377994\",\"market_cap_usd\":27023.855478322806,\"market_cap_quote\":471.3248054374753,\"canonical_pool_liquidity_usd\":6845.3290827495175,\"boost_mode\":\"NONE\",\"verified\":false,\"is_holder_reward\":false,\"depth\":0,\"marked_timestamp\":1797252829000,\"moderation_version\":0,\"ath_market_cap_native\":14229.78445452223,\"ath_market_cap_native_timestamp\":1782777600000,\"security_verdict\":{\"verdict\":\"allow\",\"scope\":\"all\",\"reasons\":[\"benign\"],\"decided_by\":\"default\",\"provider\":\"none\",\"version\":11,\"updated_at\":1797252542086,\"source\":\"\"},\"usd_market_cap\":27023.855478322806,\"is_validated_mint\":false,\"creator_signed_launch\":null,\"thumbnail\":\"https://clips.pump.fun/3VkUe5T9uAuU6EqmEMqQcuTRqEcqU86NAfwbFZKxpump/2662085_20261214_130435/thumb.jpg\",\"thumbnail_updated_at\":1797253570015,\"num_participants\":0,\"livestream_title\":\"$1,",
+  "tail": "\ud83d\udd34 RED PILL \u2014 Wake Up 24/7\",\"playlist_url\":\"https://clips.pump.fun/4z8wVAjwKg5obUPHi3j1bXiLMSgc2LA4eSbUaSjLpump/2659677_20261213_225851/playlist_20261213_225851_1_live.m3u8\",\"playlist_url_high\":\"https://clips.pump.fun/4z8wVAjwKg5obUPHi3j1bXiLMSgc2LA4eSbUaSjLpump/2659677_20261213_225851/playlist_20261213_225851_0_live.m3u8\",\"playlist_url_low\":\"https://clips.pump.fun/4z8wVAjwKg5obUPHi3j1bXiLMSgc2LA4eSbUaSjLpump/2659677_20261213_225851/playlist_20261213_225851_2_live.m3u8\",\"vod_playlist_url\":\"https://clips.pump.fun/4z8wVAjwKg5obUPHi3j1bXiLMSgc2LA4eSbUaSjLpump/2659677_20261213_225851/master_playlist_20261213_225851.m3u8\",\"playlist_status\":\"ENDED\",\"playlist_updated_at\":\"2026-12-14T06:47:44.718Z\"}]"
+ },
+ {
+  "name": "coins_list2",
+  "url": "https://frontend-api-v3.pump.fun/coins?offset=0&limit=50&sort=created_timestamp&order=DESC&includeNsfw=true&complete=false",
+  "code": 404,
+  "len": 291,
+  "head": "{\"statusCode\":404,\"timestamp\":\"2026-12-14T13:50:35.739Z\",\"path\":\"/coins?complete=false&includeNsfw=true&limit=50&offset=0&order=DESC&sort=created_timestamp\",\"message\":\"Cannot GET /coins?complete=false&includeNsfw=true&limit=50&offset=0&order=DESC&sort=created_timestamp\",\"error\":\"Not Found\"}",
+  "tail": ""
+ },
+ {
+  "name": "t0",
+  "url": "https://frontend-api-v3.pump.fun/trades/all/CUfWcpV5Hb2zJaFk8YbrNmqSqFhnwFZ6vJ1ZMxegpump?limit=100&offset=0&minimumSize=0",
+  "code": 400,
+  "len": 363,
+  "head": "{\"statusCode\":400,\"timestamp\":\"2026-12-14T13:50:36.777Z\",\"path\":\"/trades/all/CUfWcpV5Hb2zJaFk8YbrNmqSqFhnwFZ6vJ1ZMxegpump?limit=100&minimumSize=0&offset=0\",\"message\":[\"chainId must match /^(solana:[1-9A-HJ-NP-Za-km-z]{32}|eip155:[0-9]{1,20})$|^hlcore:mainnet$|^ton:-239$|^near:mainnet$|^starknet:SN_MAIN$|^sui:mainnet$/ regular expression\"],\"error\":\"Bad Request\"}",
+  "tail": ""
+ },
+ {
+  "name": "t100",
+  "url": "https://frontend-api-v3.pump.fun/trades/all/CUfWcpV5Hb2zJaFk8YbrNmqSqFhnwFZ6vJ1ZMxegpump?limit=100&offset=100&minimumSize=0",
+  "code": 400,
+  "len": 365,
+  "head": "{\"statusCode\":400,\"timestamp\":\"2026-12-14T13:50:37.807Z\",\"path\":\"/trades/all/CUfWcpV5Hb2zJaFk8YbrNmqSqFhnwFZ6vJ1ZMxegpump?limit=100&minimumSize=0&offset=100\",\"message\":[\"chainId must match /^(solana:[1-9A-HJ-NP-Za-km-z]{32}|eip155:[0-9]{1,20})$|^hlcore:mainnet$|^ton:-239$|^near:mainnet$|^starknet:SN_MAIN$|^sui:mainnet$/ regular expression\"],\"error\":\"Bad Request\"}",
+  "tail": ""
+ },
+ {
+  "name": "t5000",
+  "url": "https://frontend-api-v3.pump.fun/trades/all/CUfWcpV5Hb2zJaFk8YbrNmqSqFhnwFZ6vJ1ZMxegpump?limit=100&offset=5000&minimumSize=0",
+  "code": 400,
+  "len": 366,
+  "head": "{\"statusCode\":400,\"timestamp\":\"2026-12-14T13:50:38.844Z\",\"path\":\"/trades/all/CUfWcpV5Hb2zJaFk8YbrNmqSqFhnwFZ6vJ1ZMxegpump?limit=100&minimumSize=0&offset=5000\",\"message\":[\"chainId must match /^(solana:[1-9A-HJ-NP-Za-km-z]{32}|eip155:[0-9]{1,20})$|^hlcore:mainnet$|^ton:-239$|^near:mainnet$|^starknet:SN_MAIN$|^sui:mainnet$/ regular expression\"],\"error\":\"Bad Request\"}",
+  "tail": ""
+ },
+ {
+  "name": "t50000",
+  "url": "https://frontend-api-v3.pump.fun/trades/all/CUfWcpV5Hb2zJaFk8YbrNmqSqFhnwFZ6vJ1ZMxegpump?limit=100&offset=50000&minimumSize=0",
+  "code": 400,
+  "len": 367,
+  "head": "{\"statusCode\":400,\"timestamp\":\"2026-12-14T13:50:39.903Z\",\"path\":\"/trades/all/CUfWcpV5Hb2zJaFk8YbrNmqSqFhnwFZ6vJ1ZMxegpump?limit=100&minimumSize=0&offset=50000\",\"message\":[\"chainId must match /^(solana:[1-9A-HJ-NP-Za-km-z]{32}|eip155:[0-9]{1,20})$|^hlcore:mainnet$|^ton:-239$|^near:mainnet$|^starknet:SN_MAIN$|^sui:mainnet$/ regular expression\"],\"error\":\"Bad Request\"}",
+  "tail": ""
+ },
+ {
+  "name": "tcount",
+  "url": "https://frontend-api-v3.pump.fun/trades/count/CUfWcpV5Hb2zJaFk8YbrNmqSqFhnwFZ6vJ1ZMxegpump?minimumSize=0",
+  "code": 400,
+  "len": 346,
+  "head": "{\"statusCode\":400,\"timestamp\":\"2026-12-14T13:50:40.937Z\",\"path\":\"/trades/count/CUfWcpV5Hb2zJaFk8YbrNmqSqFhnwFZ6vJ1ZMxegpump?minimumSize=0\",\"message\":[\"chainId must match /^(solana:[1-9A-HJ-NP-Za-km-z]{32}|eip155:[0-9]{1,20})$|^hlcore:mainnet$|^ton:-239$|^near:mainnet$|^starknet:SN_MAIN$|^sui:mainnet$/ regular expression\"],\"error\":\"Bad Request\"}",
+  "tail": ""
+ },
+ {
+  "name": "tasc",
+  "url": "https://frontend-api-v3.pump.fun/trades/all/CUfWcpV5Hb2zJaFk8YbrNmqSqFhnwFZ6vJ1ZMxegpump?limit=100&offset=0&minimumSize=0&order=ASC&sort=timestamp",
+  "code": 400,
+  "len": 388,
+  "head": "{\"statusCode\":400,\"timestamp\":\"2026-12-14T13:50:41.965Z\",\"path\":\"/trades/all/CUfWcpV5Hb2zJaFk8YbrNmqSqFhnwFZ6vJ1ZMxegpump?limit=100&minimumSize=0&offset=0&order=ASC&sort=timestamp\",\"message\":[\"chainId must match /^(solana:[1-9A-HJ-NP-Za-km-z]{32}|eip155:[0-9]{1,20})$|^hlcore:mainnet$|^ton:-239$|^near:mainnet$|^starknet:SN_MAIN$|^sui:mainnet$/ regular expression\"],\"error\":\"Bad Request\"}",
+  "tail": ""
+ },
+ {
+  "name": "tlatest",
+  "url": "https://frontend-api-v3.pump.fun/trades/latest",
+  "code": 404,
+  "len": 139,
+  "head": "{\"statusCode\":404,\"timestamp\":\"2026-12-14T13:50:42.989Z\",\"path\":\"/trades/latest\",\"message\":\"Cannot GET /trades/latest\",\"error\":\"Not Found\"}",
+  "tail": ""
+ },
+ {
+  "name": "coin_v2",
+  "url": "https://frontend-api-v3.pump.fun/coins-v2/CUfWcpV5Hb2zJaFk8YbrNmqSqFhnwFZ6vJ1ZMxegpump",
+  "code": 404,
+  "len": 219,
+  "head": "{\"statusCode\":404,\"timestamp\":\"2026-12-13T16:39:38.215Z\",\"path\":\"/coins-v2/CUfWcpV5Hb2zJaFk8YbrNmqSqFhnwFZ6vJ1ZMxegpump\",\"message\":\"Cannot GET /coins-v2/CUfWcpV5Hb2zJaFk8YbrNmqSqFhnwFZ6vJ1ZMxegpump\",\"error\":\"Not Found\"}",
+  "tail": ""
+ },
+ {
+  "name": "coin_search",
+  "url": "https://frontend-api-v3.pump.fun/coins/search?searchTerm=CUfWcpV5Hb2zJaFk8YbrNmqSqFhnwFZ6vJ1ZMxegpump&limit=1&offset=0&sort=market_cap&order=DESC&includeNsfw=true",
+  "code": 404,
+  "len": 371,
+  "head": "{\"statusCode\":404,\"timestamp\":\"2026-12-14T13:50:45.052Z\",\"path\":\"/coins/search?includeNsfw=true&limit=1&offset=0&order=DESC&searchTerm=CUfWcpV5Hb2zJaFk8YbrNmqSqFhnwFZ6vJ1ZMxegpump&sort=market_cap\",\"message\":\"Cannot GET /coins/search?includeNsfw=true&limit=1&offset=0&order=DESC&searchTerm=CUfWcpV5Hb2zJaFk8YbrNmqSqFhnwFZ6vJ1ZMxegpump&sort=market_cap\",\"error\":\"Not Found\"}",
+  "tail": ""
+ },
+ {
+  "name": "candles_v2",
+  "url": "https://frontend-api-v3.pump.fun/candlesticks-v2/CUfWcpV5Hb2zJaFk8YbrNmqSqFhnwFZ6vJ1ZMxegpump?offset=0&limit=1000&timeframe=1",
+  "code": 404,
+  "len": 297,
+  "head": "{\"statusCode\":404,\"timestamp\":\"2026-12-14T13:50:46.104Z\",\"path\":\"/candlesticks-v2/CUfWcpV5Hb2zJaFk8YbrNmqSqFhnwFZ6vJ1ZMxegpump?limit=1000&offset=0&timeframe=1\",\"message\":\"Cannot GET /candlesticks-v2/CUfWcpV5Hb2zJaFk8YbrNmqSqFhnwFZ6vJ1ZMxegpump?limit=1000&offset=0&timeframe=1\",\"error\":\"Not Found\"}",
+  "tail": ""
+ },
+ {
+  "name": "coins_latest",
+  "url": "https://frontend-api-v3.pump.fun/coins/latest",
+  "code": 404,
+  "len": 209,
+  "head": "{\"statusCode\":404,\"timestamp\":\"2026-12-14T04:40:27.091Z\",\"path\":\"/coins/latest?limit=30&offset=0&includeNsfw=false\",\"message\":\"Cannot GET /coins/latest?limit=30&offset=0&includeNsfw=false\",\"error\":\"Not Found\"}",
+  "tail": ""
+ },
+ {
+  "name": "coins_for_you",
+  "url": "https://frontend-api-v3.pump.fun/coins/for-you?offset=0&limit=50&includeNsfw=true",
+  "code": 404,
+  "len": 209,
+  "head": "{\"statusCode\":404,\"timestamp\":\"2026-12-14T13:50:48.173Z\",\"path\":\"/coins/for-you?includeNsfw=true&limit=50&offset=0\",\"message\":\"Cannot GET /coins/for-you?includeNsfw=true&limit=50&offset=0\",\"error\":\"Not Found\"}",
+  "tail": ""
+ },
+ {
+  "name": "coins_cur",
+  "url": "https://frontend-api-v3.pump.fun/coins/currently-live?offset=0&limit=50&includeNsfw=true",
+  "code": 200,
+  "len": 84490,
+  "head": "[{\"mint\":\"3VkUe5T9uAuU6EqmEMqQcuTRqEcqU86NAfwbFZKxpump\",\"initialized\":true,\"name\":\"elchef\",\"symbol\":\"elchef\",\"description\":\"el chef de sol\",\"image_uri\":\"https://ipfs.io/ipfs/bafkreigvt2fukhjmmuyvxxg22lye7ci46qoisu7gzf4epl2lvzw3rlbuzm\",\"metadata_uri\":\"https://ipfs.io/ipfs/bafkreihhr2fayq4vxvbyw3oj3bc3bsfml45kaj5zzwx7tttn7bctdcr3be\",\"twitter\":\"https://x.com/elchefdesol\",\"telegram\":\"https://t.me/moedegenroom\",\"bonding_curve\":\"B143JU4BRESdxSn878uRRzW6C6ZteegWF6vSZKsX7b1M\",\"associated_bonding_curve\":\"3pgqs5vfBnLjGsEUCFQRL9uA4Q1ZcvNErWSaYBkMQwkG\",\"creator\":\"uGuTB2QsYQbJXSVBYCYmA2GtmjaAcw27q8UvWMdQ3pe\",\"created_timestamp\":1756652467048,\"complete\":true,\"hidden\":false,\"total_supply\":936383849377994,\"website\":\"https://www.twitch.tv/novellol\",\"show_name\":true,\"last_trade_timestamp\":1797252829000,\"market_cap\":471.3248054374753,\"nsfw\":false,\"is_banned\":false,\"pump_swap_pool\":\"DwzRr47yKMAxm5LYdneyrBMLe3Fo2r4DhHUsJyYJw54f\",\"livestream_ban_expiry\":1767552040734,\"is_currently_live\":true,\"ath_market_cap\":1128951.4835434705,\"ath_market_cap_timestamp\":1782781272000,\"hide_banner\":false,\"program\":\"pump\",\"base_decimals\":6,\"pool_address\":\"DwzRr47yKMAxm5LYdneyrBMLe3Fo2r4DhHUsJyYJw54f\",\"is_cashback_enabled\":false,\"indexed_by_pump\":false,\"tokenized_agent\":false,\"chain_id\":\"solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp\",\"multichain_family\":1,\"protocol\":\"pump\",\"is_charity\":false,\"total_supply_str\":\"936383849377994\",\"market_cap_usd\":27023.855478322806,\"market_cap_quote\":471.3248054374753,\"canonical_pool_liquidity_usd\":6845.3290827495175,\"boost_mode\":\"NONE\",\"verified\":false,\"is_holder_reward\":false,\"depth\":0,\"marked_timestamp\":1797252829000,\"moderation_version\":0,\"ath_market_cap_native\":14229.78445452223,\"ath_market_cap_native_timestamp\":1782777600000,\"security_verdict\":{\"verdict\":\"allow\",\"scope\":\"all\",\"reasons\":[\"benign\"],\"decided_by\":\"default\",\"provider\":\"none\",\"version\":11,\"updated_at\":1797252542086,\"source\":\"\"},\"usd_market_cap\":27023.855478322806,\"is_validated_mint\":false,\"creator_signed_launch\":null,\"thumbnail\":\"https://clips.pump.fun/3VkUe5T9uAuU6EqmEMqQcuTRqEcqU86NAfwbFZKxpump/2662085_20261214_130435/thumb.jpg\",\"thumbnail_updated_at\":1797253570015,\"num_participants\":0,\"livestream_title\":\"$1,",
+  "tail": "\ud83d\udd34 RED PILL \u2014 Wake Up 24/7\",\"playlist_url\":\"https://clips.pump.fun/4z8wVAjwKg5obUPHi3j1bXiLMSgc2LA4eSbUaSjLpump/2659677_20261213_225851/playlist_20261213_225851_1_live.m3u8\",\"playlist_url_high\":\"https://clips.pump.fun/4z8wVAjwKg5obUPHi3j1bXiLMSgc2LA4eSbUaSjLpump/2659677_20261213_225851/playlist_20261213_225851_0_live.m3u8\",\"playlist_url_low\":\"https://clips.pump.fun/4z8wVAjwKg5obUPHi3j1bXiLMSgc2LA4eSbUaSjLpump/2659677_20261213_225851/playlist_20261213_225851_2_live.m3u8\",\"vod_playlist_url\":\"https://clips.pump.fun/4z8wVAjwKg5obUPHi3j1bXiLMSgc2LA4eSbUaSjLpump/2659677_20261213_225851/master_playlist_20261213_225851.m3u8\",\"playlist_status\":\"ENDED\",\"playlist_updated_at\":\"2026-12-14T06:47:44.718Z\"}]"
+ },
+ {
+  "name": "coins_list2",
+  "url": "https://frontend-api-v3.pump.fun/coins?offset=0&limit=50&sort=created_timestamp&order=DESC&includeNsfw=true&complete=false",
+  "code": 404,
+  "len": 291,
+  "head": "{\"statusCode\":404,\"timestamp\":\"2026-12-14T13:50:50.224Z\",\"path\":\"/coins?complete=false&includeNsfw=true&limit=50&offset=0&order=DESC&sort=created_timestamp\",\"message\":\"Cannot GET /coins?complete=false&includeNsfw=true&limit=50&offset=0&order=DESC&sort=created_timestamp\",\"error\":\"Not Found\"}",
+  "tail": ""
+ },
+ {
+  "name": "gt_trades",
+  "url": "https://api.geckoterminal.com/api/v2/networks/solana/pools/FJgefZqW7bTBkFqbMY8XQLnNhSP8RpGd8UHBzSoPXr9H/trades",
+  "code": 200,
+  "len": 89570,
+  "head": "{\"data\":[{\"id\":\"solana_481280958_sbZcnFWieJb1eDCxxfZ7zNWEHonDMXESPEiQ36CBwSpzEZRYeb5tBxrHzgkij6GFEfrB3hZeYXNeMbsxzYF79m1_6_1797223561\",\"type\":\"trade\",\"attributes\":{\"block_number\":481280958,\"block_timestamp\":\"2026-12-14T04:45:59Z\",\"tx_hash\":\"sbZcnFWieJb1eDCxxfZ7zNWEHonDMXESPEiQ36CBwSpzEZRYeb5tBxrHzgkij6GFEfrB3hZeYXNeMbsxzYF79m1\",\"tx_from_address\":\"BKMdJs3XuSfA4RFkzZAX4UHPEmd3uXSbh6ZEL3q3nnPD\",\"kind\":\"sell\",\"from_token_address\":\"6LfDExcrN6Z64AXnwYzgmC3HLofpXxx7iavaUT6bpump\",\"to_token_address\":\"So11111111111111111111111111111111111111112\",\"from_token_amount\":\"10399448.765454\",\"to_token_amount\":\"0.000424608\",\"price_from_in_usd\":\"0.0000000023640957985223150555937024936653993584829946187217248383899088\",\"price_to_in_usd\":\"57.90115384862715259737370912652540648196489768\",\"price_from_in_currency_token\":\"0.0000000000408298564257087\",\"price_to_in_currency_token\":\"1.0\",\"volume_in_usd\":\"0.0245852931333578776223639667747655986139318619699185668061634247352516505952\",\"is_anomalous\":false}},{\"id\":\"solana_481264169_5wqrjTAiCKQCFiscpGAjbUtfsTZKgxHaDfjr6Bn3AAoNrp6YSxFZtuFjBzEG4kQgjp7TrEFLszcEVd2bvvEanRy6_30_1797219968\",\"type\":\"trade\",\"attributes\":{\"block_number\":481264169,\"block_timestamp\":\"2026-12-14T03:45:58Z\",\"tx_hash\":\"5wqrjTAiCKQCFiscpGAjbUtfsTZKgxHaDfjr6Bn3AAoNrp6YSxFZtuFjBzEG4kQgjp7TrEFLszcEVd2bvvEanRy6\",\"tx_from_address\":\"5w8xtjc649Z628jVvJkwQE5p9aMhV2cUSWr8RVV9BieU\",\"kind\":\"sell\",\"from_token_address\":\"6LfDExcrN6Z64AXnwYzgmC3HLofpXxx7iavaUT6bpump\",\"to_token_address\":\"So11111111111111111111111111111111111111112\",\"from_token_amount\":\"41752331.216722\",\"to_token_amount\":\"0.001762092\",\"price_from_in_usd\":\"0.0000000024364258355311040789451647589246471420636892251301935507833878\",\"price_to_in_usd\":\"57.73050355490706313502995704529148301199579702\",\"price_from_in_currency_token\":\"0.0000000000422034398715029\",\"price_to_in_currency_token\":\"1.0\",\"volume_in_usd\":\"0.1017264584700732982275405880613110684173145535310962154750391234398391707916\",\"is_anomalous\":false}},{\"id\":\"solana_481264163_27DispAGUqB2LRkmsfvmwCrMuLHafy2ftysoM7agDLLyUheUWeChS9EyKvrhmSnnBHbteU6VZSDiJmGkAkXv4EG3_40_1797219964\",\"type\":\"trade\",\"attributes\":{\"block_number\":481264163,\"block_timestamp\":\"2026-12-14T03:45:57Z\",\"",
+  "tail": "P9HGNBk9m4zTDqzn9eYZro6chdHgae11JXzHidrtWLyA9cAU74fkJtspzNt6XaFRx\",\"tx_from_address\":\"3bTp27XSojkUFPa79PeH9ic4ctVpRoNDVp4SHMdNNs3V\",\"kind\":\"buy\",\"from_token_address\":\"So11111111111111111111111111111111111111112\",\"to_token_address\":\"6LfDExcrN6Z64AXnwYzgmC3HLofpXxx7iavaUT6bpump\",\"from_token_amount\":\"0.058401517\",\"to_token_amount\":\"2084769.123643\",\"price_from_in_usd\":\"57.651028179247717825427490584970688105640415824\",\"price_to_in_usd\":\"0.0000016150025746708875775803564229978546502301848355829039360648088\",\"price_from_in_currency_token\":\"1.0\",\"price_to_in_currency_token\":\"0.0000000280134218881499\",\"volume_in_usd\":\"3.366907502277814639792906623665505585903256540632405008\",\"is_anomalous\":false}}]}"
+ },
+ {
+  "name": "gt_ohlcv_1m",
+  "url": "https://api.geckoterminal.com/api/v2/networks/solana/pools/FJgefZqW7bTBkFqbMY8XQLnNhSP8RpGd8UHBzSoPXr9H/ohlcv/minute?aggregate=1&limit=1000&currency=usd",
+  "code": 200,
+  "len": 752,
+  "head": "{\"data\":{\"id\":\"3abb9a9f-b7d7-4346-b69e-2524c9f59a65\",\"type\":\"ohlcv_request_response\",\"attributes\":{\"ohlcv_list\":[[1797223500,2.436425835531104e-09,2.436425835531104e-09,2.364095798522315e-09,2.364095798522315e-09,0.024585293133357878],[1797219900,2.953863499284219e-08,4.331590098815187e-08,2.436425835531104e-09,2.436425835531104e-09,51.302424203953834],[1797219840,1.6150025746708874e-06,1.616709378302745e-06,1.6757047557712444e-08,2.953863499284219e-08,60.36098378584346]]}},\"meta\":{\"base\":{\"name\":\"34percent\",\"symbol\":\"34%\",\"coingecko_coin_id\":null,\"address\":\"6LfDExcrN6Z64AXnwYzgmC3HLofpXxx7iavaUT6bpump\"},\"quote\":{\"name\":\"Wrapped SOL\",\"symbol\":\"SOL\",\"coingecko_coin_id\":\"wrapped-solana\",\"address\":\"So11111111111111111111111111111111111111112\"}}}",
+  "tail": ""
+ },
+ {
+  "name": "gt_ohlcv_1s",
+  "url": "https://api.geckoterminal.com/api/v2/networks/solana/pools/FJgefZqW7bTBkFqbMY8XQLnNhSP8RpGd8UHBzSoPXr9H/ohlcv/second?aggregate=1&limit=1000&currency=usd",
+  "code": 401,
+  "len": 247,
+  "head": "{\"errors\":[{\"status\":\"401\",\"title\":\"timeframe=second is exclusive to Paid plan subscribers only. Upgrade to Analyst plan \\u0026 above to access: https://www.coingecko.com/en/api/pricing.\"}],\"meta\":{\"ref_id\":\"985f8f2e-5d51-404b-a7b2-3bf0257aa891\"}}",
+  "tail": ""
+ },
+ {
+  "name": "gt_ohlcv_15s",
+  "url": "https://api.geckoterminal.com/api/v2/networks/solana/pools/FJgefZqW7bTBkFqbMY8XQLnNhSP8RpGd8UHBzSoPXr9H/ohlcv/second?aggregate=15&limit=1000&currency=usd",
+  "code": 401,
+  "len": 247,
+  "head": "{\"errors\":[{\"status\":\"401\",\"title\":\"timeframe=second is exclusive to Paid plan subscribers only. Upgrade to Analyst plan \\u0026 above to access: https://www.coingecko.com/en/api/pricing.\"}],\"meta\":{\"ref_id\":\"66eb7b50-d849-46dc-9943-863f77774d51\"}}",
+  "tail": ""
+ }
+]
