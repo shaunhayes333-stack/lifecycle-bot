@@ -55,8 +55,6 @@ object VerifiedBuyContinuation9508 {
             it.decisionCharts9097 = token.decisionCharts9097
             it.mintSupply8418 = token.mintSupply8418
             it.facts8551.putAll(token.facts8551)
-            it.buyPressureObservedAtMs8084 = token.buyPressureObservedAtMs8084
-            it.priceChangeObservedAtMs8084 = token.priceChangeObservedAtMs8084
-            it.hourChangeObservedAtMs8506 = token.hourChangeObservedAtMs8506
+            com.lifecyclebot.engine.truth.TokenFacts.carryObservedClocks9509(it, token)
         }
 }

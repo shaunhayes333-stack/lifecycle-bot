@@ -9033,6 +9033,20 @@ class Executor(
         return SettleProfitInputs9465(current, peak)
     }
 
+    /** V5.0.9509 — dead-feed age counted from this bot session's start at the earliest, so a position restored
+     *  after the app was down is repriced before a dead-feed sell (StaleFeedAnchor9509). */
+    private fun staleFeedAge9509(ts: TokenState, nowMs: Long): Long? {
+        // V5.0.3843 — an unknown price timestamp is not a stale feed; eviction waits for a real tick.
+        val feedAnchorMs = ts.lastPriceUpdate.takeIf { it > 0L } ?: return null
+        val start = BotService.botStartTimeMs
+        val age = com.lifecyclebot.engine.truth.StaleFeedAnchor9509.feedAgeMs(feedAnchorMs, ts.position.entryTime, start, nowMs)
+        if (com.lifecyclebot.engine.truth.StaleFeedAnchor9509.heldForSession(feedAnchorMs, ts.position.entryTime, start, nowMs) &&
+            nowMs - maxOf(feedAnchorMs, ts.position.entryTime) >= 10L * 60_000L && (age ?: 0L) < 10L * 60_000L) {
+            try { PipelineHealthCollector.labelInc("STALE_FEED_EVICT_HELD_FOR_SESSION_9509") } catch (_: Throwable) {}
+        }
+        return age
+    }
+
     fun runManageOnly(ts: TokenState, wallet: SolanaWallet?, walletSol: Double) {
         // V5.0.7146 — this is the ONLY caller of STRICT_SL, partial sells and
         // profit-lock. Gating it on Position.isOpen hid every position whose
@@ -9093,8 +9107,7 @@ class Executor(
                 // stale feed. Do not let Long.MAX_VALUE become an exit trigger or
                 // journal reason. Restored positions stamp lastPriceUpdate; if a
                 // legacy row still has none, stale-feed eviction waits for a real tick.
-                val feedAnchorMs = ts.lastPriceUpdate.takeIf { it > 0L }
-                val feedAgeMs = feedAnchorMs?.let { (nowMs - maxOf(it, ts.position.entryTime)).coerceAtLeast(0L) }
+                val feedAgeMs = staleFeedAge9509(ts, nowMs)   // V5.0.9509 — silent time counts from this session at the earliest
                 // V5.9.1264 — FAST-EVICT TIER for genuinely-dead paper micros.
                 // Runtime evidence (build 3228, 21:52): 20/20 slots pinned by
                 // pump.fun micros with vol1h=$0 that NEVER tick → PnL stuck at

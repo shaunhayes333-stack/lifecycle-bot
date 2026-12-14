@@ -476,6 +476,9 @@ object TokenFacts {
         try { synchronized(live.facts8551) { frozen.facts8551.putAll(live.facts8551) } } catch (_: Throwable) {}
     }
 
+    /** V5.0.9509 — a journal/accounting copy keeps the observation clocks of the row it copies; the store stays their one writer (8553). */
+    fun carryObservedClocks9509(copy: TokenState, live: TokenState) { copy.buyPressureObservedAtMs8084 = live.buyPressureObservedAtMs8084; copy.priceChangeObservedAtMs8084 = live.priceChangeObservedAtMs8084; copy.hourChangeObservedAtMs8506 = live.hourChangeObservedAtMs8506 }
+
     /** The one top-holder share reader (DATA_MAP D3: five call sites read the two fields in different orders). */
     fun topHolderPct(ts: TokenState): Double? = snapshotFact(ts, Field.TOP_HOLDER_PCT)?.value
 

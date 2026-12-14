@@ -183,6 +183,10 @@ object HeardClock9075 {
         if (nudge9079 === expected && open.isNotEmpty()) sweep9075(nowMs)
     }
 
+    /** V5.0.9509 — retries go in attempt order; attempts made in the same sweep go in heard order, never map order. */
+    private fun retryBefore9509(h: Heard, current: Heard?): Boolean = current == null ||
+        h.attemptedAt9499 < current.attemptedAt9499 || (h.attemptedAt9499 == current.attemptedAt9499 && h.atMs < current.atMs)
+
     internal fun sweep9075(nowMs: Long, force: Boolean = false) {
         val last = lastSweep.get()
         if (!force && nowMs - last < SWEEP_EVERY_MS_9075) return
@@ -218,11 +222,11 @@ object HeardClock9075 {
                     oldest = entry
                 } else if (h.atMs < (nextOldest?.value?.atMs ?: Long.MAX_VALUE)) nextOldest = entry
             } else {
-                if (age <= TARGET_MS_9075 && h.attemptedAt9499 < (retryTimely?.value?.attemptedAt9499 ?: Long.MAX_VALUE)) retryTimely = entry
-                if (h.attemptedAt9499 < (retryOldest?.value?.attemptedAt9499 ?: Long.MAX_VALUE)) {
+                if (age <= TARGET_MS_9075 && retryBefore9509(h, retryTimely?.value)) retryTimely = entry
+                if (retryBefore9509(h, retryOldest?.value)) {
                     retryNextOldest = retryOldest
                     retryOldest = entry
-                } else if (h.attemptedAt9499 < (retryNextOldest?.value?.attemptedAt9499 ?: Long.MAX_VALUE)) retryNextOldest = entry
+                } else if (retryBefore9509(h, retryNextOldest?.value)) retryNextOldest = entry
             }
         }
         // One slot before the five-second deadline and one for the oldest eligible waiting mint.

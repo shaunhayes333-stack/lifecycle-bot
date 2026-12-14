@@ -76,7 +76,8 @@ def generate(source: Path, fixtures: Path, write, read, between) -> dict:
 
     facts = read("com/lifecyclebot/engine/truth/TokenFacts.kt")
     fact_members = "\n".join(line for line in facts.splitlines()
-                               if "enum class Field " in line or "data class Fact(" in line) + "\n"
+                               if "enum class Field " in line or "data class Fact(" in line
+                               or "fun carryObservedClocks9509(" in line) + "\n"
     supply = read("com/lifecyclebot/engine/truth/MintSupply8418.kt")
     supply_types = between(supply, "    enum class Source8418(", "    const val SPL_TOKEN_PROGRAM_8418")
     write("SupplyCopyTypes.kt", "package com.lifecyclebot.engine.truth\nimport java.math.BigInteger\n" +

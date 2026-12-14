@@ -34526,16 +34526,18 @@ if (hotExitHandledSweep) {
                 mint, origin ?: "SUPERVISOR", key.generation, key.paper, System.currentTimeMillis()))
             cycleTrace8869.set(trace)
             val inputs9414 = PassInputs9414.fingerprint9414(status.tokens[mint], System.currentTimeMillis())   // V5.0.9414 — measurement only
-            try { CopySignalAttribution9311.withSignal(copySignal9311) {
-                CycleClock9238.withPass9508(trace.pass9238) {
+            // V5.0.9509 — the 9508 pass binding encloses the 8869 trace boundary, so the attributed cycle still runs
+            // directly inside its own try/finally (Aate8869ForecastAnswersTest) and the binding is restored after it.
+            CycleClock9238.withPass9508(trace.pass9238) {
+                try { CopySignalAttribution9311.withSignal(copySignal9311) {
                     processTokenCycle(mint, cfg, wallet, lastSuccessfulPollMs)
+                } } finally {
+                    try { CycleClock9238.record9238(trace.pass9238, if (fastLanePass9238.get() == true) "FAST_LANE" else "OTHER") } catch (_: Throwable) {}   // V5.0.9238
+                    cycleTrace8869.set(prev)
+                    val gate = trace.gate ?: if (trace.lanesReached) null else "RETURNED_BEFORE_LANES"
+                    if (gate != null) OwnershipChain8364.onCycleExit8869(mint, gate)
+                    PassInputs9414.completed9414(mint, if (fastLanePass9238.get() == true) "FAST_LANE" else (origin ?: "SUPERVISOR"), inputs9414, gate)
                 }
-            } } finally {
-                try { CycleClock9238.record9238(trace.pass9238, if (fastLanePass9238.get() == true) "FAST_LANE" else "OTHER") } catch (_: Throwable) {}   // V5.0.9238
-                cycleTrace8869.set(prev)
-                val gate = trace.gate ?: if (trace.lanesReached) null else "RETURNED_BEFORE_LANES"
-                if (gate != null) OwnershipChain8364.onCycleExit8869(mint, gate)
-                PassInputs9414.completed9414(mint, if (fastLanePass9238.get() == true) "FAST_LANE" else (origin ?: "SUPERVISOR"), inputs9414, gate)
             }
             return true
         } finally {
