@@ -4545,6 +4545,35 @@
           "approval": "Owner 14 December Brisbane, “dynamics stop loss/fluid profit locks are built and are meant to slide up if the token gains” and “all evidence and all faults per build”."
         }
       ]
+    },
+    {
+      "id": "R139_FUNDED_SECOND_BUY_9514",
+      "rule": "With a live buy in flight, one more live buy goes at once when the cached balance covers every buy in flight, this one and max(0.01 SOL, stake); otherwise it defers as before. A probation coin is priced by its own witnessed prints.",
+      "owner": "Owner 14 December Brisbane, “it needs to speed up the point from where a decision is made to landing” (R133).",
+      "evidence": "22:01 9511 capture: AUGHHH 6.6 s of 9.3 s call to send on the wallet mutex; PRINT heard to decision p50 141.6 s. Aate9514BuysFillTest.",
+      "datamap": "## 5.0.9514. A second funded buy and a parked coin priced by its prints",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
+          "contains": "WalletSpend9514.tryConcurrent9514(sizeSol, balance)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/WalletSpend9514.kt",
+          "contains": "balanceSol - reservedSol - sizeSol - maxOf(MIN_BUFFER_SOL_9514, sizeSol) >= 0.0"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt",
+          "contains": "ProbationPrice9514.onPrint9514(mint, eventMs, priceSol)"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9514",
+          "change": "Funded second buy; probation coins priced by their prints.",
+          "datamap": "## 5.0.9514. A second funded buy and a parked coin priced by its prints",
+          "approval": "Owner 14 December Brisbane, “it needs to speed up the point from where a decision is made to landing” (R133)."
+        }
+      ]
     }
   ]
 }

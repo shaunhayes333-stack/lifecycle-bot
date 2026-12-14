@@ -442,3 +442,9 @@ A live stake follows the growth measure and the balance; a size too small for it
 Owner, 14 December Brisbane: "dynamics stop loss/fluid profit locks are built and are meant to slide up if the token gains" and "all evidence and all faults per build".
 
 A profit-floor sale whose own trigger read a red net carries `_RED_9513` and is counted apart (`honest9513`), with the blind time before it. The sale itself is unchanged (R130). Every live close that reached +20 % is printed with its peak, banked share and exit (`runs9513`), so a floor change can be backtested on the bot's own trades. Evidence: SI-01 sold under the green-floor label at -1.6 % after 2,173 polls without a usable price.
+
+## R139. A funded second buy does not wait for the first
+
+Owner, 14 December Brisbane: "it needs to speed up the point from where a decision is made to landing" (R133).
+
+When a live buy is in flight, one more live buy goes at once if the cached wallet balance covers every buy in flight, this one, and a buffer of the larger of 0.01 SOL and this stake; one that does not fit defers as before. The one-buy mutex still guards the first buy, so two buys never spend the same SOL. A coin parked in probation is priced by its own witnessed prints, so the existing +5 % promotion can fire. Evidence: 22:01 9511 capture, AUGHHH lost 6.6 s of its 9.3 s call to send waiting on the mutex while another buy finished; print-heard coins p50 141.6 s heard to decision; Aate9514BuysFillTest.

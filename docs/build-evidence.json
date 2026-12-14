@@ -1,12 +1,12 @@
 {
-  "version": "5.0.9513",
-  "baseline": "47d4d6f5357be61b1f6f0be32d58439cd9bd7027",
-  "hypothesis": "The 22:01 Brisbane 9511 capture: 9511's sell lane landed live sales 2.2 to 3.8 s after decision, but the 7-day bot exits banked an average win of +8.19 % with only 3 wins in +25..200 % (the owner's manual sales made 8 of 11), 33 runs that reached +20 % banked a median 46 % and printed nothing per run, SI-01 sold under the green-floor label at -1.6 % after 2,173 polls without a usable price, and the route minimum set 73 of 76 live stakes while Kelly8365 asked 0 in every lane. A read-only backtest found the pure fluid rule (trade the growth stake or skip) would have taken 0 of 307 closes, and that no report carries per-trade sizer or peak rows. 9513 prints the fluid rule's walk-forward replay from $25 over the live closes (STRICT and PROBE beside actual), each lane's fluid stake now, every +20 % run with peak, banked share and exit, and names a red floor sale red with its blind time. Report-only: no size, stop, floor or admission changes.",
+  "version": "5.0.9514",
+  "baseline": "33b70be3ef8d1d65f75ef05524093c4046ad14a8",
+  "hypothesis": "The 22:01 Brisbane 9511 capture, read coin by coin: AUGHHH's buy sat 9.3 s between call and send, 6.6 s of it waiting on the one-buy wallet mutex while another buy built, sent and confirmed; 47 of 101 buys landed within 5 s. Coins first heard by a live print waited p50 141.6 s for a first lane decision because intake parks them in probation at price 0 and no writer prices them there, so the +5 % promotion never fires; 30 of 85 runner-hunter picks across three reports got no lane decision inside the 30 s window (E3iqzP was decided 104 s after its pick and then ran +310 %). 9514 lets one more buy go at once when the cached balance covers every buy in flight plus a fee buffer (otherwise it defers as before), and prices a parked coin from its own witnessed prints. Sizes, scores, safety checks and exits are unchanged.",
   "latency_target": {
     "strict_less_than_ms": 5000,
     "clock": "A held live position's paired exit marks (pairGapMs) and, per R133, a sell rule's decision through confirmation.",
     "population": "Every exact live held position with a pool or curve reserve read.",
-    "status": "9511 live sales 2.2-3.8 s decision to landing (22:01). Held pairGapMs 12,412 ms on 9511; 9512 candidate UNPROVEN."
+    "status": "9511 live sales 2.2-3.8 s decision to landing; buys 47 of 101 within 5 s, AUGHHH 6.6 s on the mutex (22:01). 9514 candidate UNPROVEN."
   },
   "authority": {
     "held exit price": "HeldHotMarkAuthority7419 asks OnChainDepth8038.requestHeld9512 for exact live holdings; PoolBatch8418 drains those first; HeldExitQuote8189 re-asks on a newer read. No stop, trail, floor, size or permission changes.",
@@ -15,9 +15,14 @@
     "pump launch facts": "LaunchFacts8840 re-asks a missing create through the existing TokenBirthHydrator7441 queue cap; LaunchEdge9275's verdicts are unchanged.",
     "release": "Retain signing/security, required and historical regressions, oversized-method budgets, in-place upgrade and runtime acceptance.",
     "fluid stake replay": "FluidSize9513 and EconomicScorecard9037 money9513 fluidSize9513. Report-only: LiveRiskPolicy7807's route-minimum promotion is unchanged until the owner approves a binding change (R135, R137).",
-    "run capture": "RunCapture9513 prints runs9513 from the live census. LiveProfitLock9499 appends _RED_9513 after the epoch of a red-trigger floor sale and prints honest9513; the sale, its trigger and validRequest's trigger and epoch reads are unchanged (R130, R138)."
+    "run capture": "RunCapture9513 prints runs9513 from the live census. LiveProfitLock9499 appends _RED_9513 after the epoch of a red-trigger floor sale and prints honest9513; the sale, its trigger and validRequest's trigger and epoch reads are unchanged (R130, R138).",
+    "funded second buy": "Executor.acquireWalletSpend9514 and WalletSpend9514 at the wallet-spend boundary. The mutex still takes the first buy; the second slot is granted only when the cached balance covers every reservation, this stake and max(0.01 SOL, stake). Defers otherwise exactly as before (R139).",
+    "probation print price": "ProbationPrice9514 feeds GlobalTradeRegistry.updateProbationPrice from TradeTape8100's witnessed prints; acceptProbationPrice8847's freshness and the +5 % promotion rule are unchanged."
   },
   "regression_risks": [
+    "Two live buys can be in flight at once; if the cached balance is stale-high the second could fail on chain for insufficient funds (a failed, unspent transaction). The buffer is max(0.01 SOL, stake) and only one extra slot exists.",
+    "A wallet balance delta logged around a buy can include the other buy in flight; balance-delta logging was already confounded by concurrent sells.",
+    "Parked coins now promote on +5 % from their first print, so more print-heard coins reach the lanes; every gate after promotion is unchanged.",
     "A red floor sale's reason gains _RED_9513 after its epoch digits; SellLane9511.decidedAt9511 and LiveProfitLock9499.validRequest read only the leading digits, and 30-character report labels may not show the tail.",
     "The fluid replay walks 7 days of closes with a 61-point grid per close and lane at report time; bounded by the census size.",
     "Held reads at 1.5 s raise keyless RPC getMultipleAccounts calls for held mints (at most 60 per 250 ms drain); background reads keep their 2 s flush and order.",
@@ -31,43 +36,43 @@
       "mechanism": "No source change. Pump coins without a heard create re-ask for it when judged.",
       "measure": "launchFacts8840 sniperUnread9340 NO_CREATE_HEARD_9348 and creates9436 reAskedWhenJudged9512.",
       "acceptance": "NO_CREATE_HEARD_9348 falls as a share of judgements; no rise in walk failures.",
-      "missing": "No 9513 phone capture yet. Unit tests establish the mechanism only; the 7-day record replays negative, so profitable doubling is unproven until a phone run shows positive reconciled growth per trade."
+      "missing": "No 9514 phone capture yet. Unit tests establish the mechanism only; the 7-day record replays negative, so profitable doubling is unproven until a phone run shows positive reconciled growth per trade."
     },
     "buys": {
-      "mechanism": "No buy size, risk, score, safety or permission change. money9513 fluidSize9513 replays the fluid stake rule over the live closes.",
-      "measure": "fluidSize9513 replay: actual vs STRICT vs PROBE end balance from $25; lanes now fluid stake or SKIP.",
+      "mechanism": "A funded second buy goes at once (WalletSpend9514); sizes unchanged. fluidSize9513 replay stays.",
+      "measure": "walletSpend9514 secondBuys / secondNoFunds; exec5s9115 BUY within 5 s and call -> send; buy path WALLET_BUSY_9514 count.",
       "acceptance": "No duplicate or unauthorised buy.",
-      "missing": "No 9513 phone capture yet. Unit tests establish the mechanism only; the 7-day record replays negative, so profitable doubling is unproven until a phone run shows positive reconciled growth per trade."
+      "missing": "No 9514 phone capture yet. Unit tests establish the mechanism only; the 7-day record replays negative, so profitable doubling is unproven until a phone run shows positive reconciled growth per trade."
     },
     "decision_delay": {
-      "mechanism": "Unchanged; watching a coin before its buy signal is intended.",
-      "measure": "Heard to decision stays reported.",
+      "mechanism": "Parked coins are priced by their prints, so the existing +5 % promotion can fire.",
+      "measure": "heardToDecision9075 PRINT within 5 s and p50; probationPrintPrice9514 fed / accepted.",
       "acceptance": "No new waiting rule.",
-      "missing": "No 9513 phone capture yet. Unit tests establish the mechanism only; the 7-day record replays negative, so profitable doubling is unproven until a phone run shows positive reconciled growth per trade."
+      "missing": "No 9514 phone capture yet. Unit tests establish the mechanism only; the 7-day record replays negative, so profitable doubling is unproven until a phone run shows positive reconciled growth per trade."
     },
     "buy_delay": {
       "mechanism": "Unchanged.",
       "measure": "Ticket to confirmed p50/p90 under 5 s.",
       "acceptance": "Every live buy under 5 s decision to landing.",
-      "missing": "No 9513 phone capture yet. Unit tests establish the mechanism only; the 7-day record replays negative, so profitable doubling is unproven until a phone run shows positive reconciled growth per trade."
+      "missing": "No 9514 phone capture yet. Unit tests establish the mechanism only; the 7-day record replays negative, so profitable doubling is unproven until a phone run shows positive reconciled growth per trade."
     },
     "speed": {
       "mechanism": "Held exit prices refresh from a 1.5 s old read on a 250 ms held flush.",
       "measure": "trailReport9497 pairGapMs per held coin; batch8418 held9512{queued drains}; reserveFirst8486 heldTopUps9512.",
       "acceptance": "pairGapMs under 3 s for held coins with a pool or curve read.",
-      "missing": "No 9513 phone capture yet. Unit tests establish the mechanism only; the 7-day record replays negative, so profitable doubling is unproven until a phone run shows positive reconciled growth per trade."
+      "missing": "No 9514 phone capture yet. Unit tests establish the mechanism only; the 7-day record replays negative, so profitable doubling is unproven until a phone run shows positive reconciled growth per trade."
     },
     "profit_capture": {
       "mechanism": "Report-only: runs9513 per +20 % run and honest9513 red floor sales with blind time.",
       "measure": "runs9513 by exit (peak, banked); honest9513 redOffers, blindMsBeforeSale p50/p90.",
       "acceptance": "Average live loss within 3 points of its stop.",
-      "missing": "No 9513 phone capture yet. Unit tests establish the mechanism only; the 7-day record replays negative, so profitable doubling is unproven until a phone run shows positive reconciled growth per trade."
+      "missing": "No 9514 phone capture yet. Unit tests establish the mechanism only; the 7-day record replays negative, so profitable doubling is unproven until a phone run shows positive reconciled growth per trade."
     },
     "net_equity": {
       "mechanism": "R135 prints balance log-growth per trade, the same at a $25 stake fraction, trades per doubling and trades to $1,000,000. The 7-day replay (n302, wr 19.5 %, -6.16 %/trade at f 0.118) shrinks the balance; break-even needs average loss of -3.5 % or less, or average win of +46 % or more.",
       "measure": "money9512 logGrowth/trade at $25 and tradesPerDoubling, reconciled by money9040.",
       "acceptance": "Positive logGrowth/trade at $25 with its standard error above zero over at least 100 live closes, with reconciled equity growth.",
-      "missing": "No 9513 phone capture yet. Unit tests establish the mechanism only; the 7-day record replays negative, so profitable doubling is unproven until a phone run shows positive reconciled growth per trade."
+      "missing": "No 9514 phone capture yet. Unit tests establish the mechanism only; the 7-day record replays negative, so profitable doubling is unproven until a phone run shows positive reconciled growth per trade."
     }
   },
   "sources": [

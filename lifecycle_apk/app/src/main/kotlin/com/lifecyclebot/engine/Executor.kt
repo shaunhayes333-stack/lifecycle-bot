@@ -18477,10 +18477,33 @@ class Executor(
         return null
     }
 
-    private fun releaseBuyMutex8330(acquired: Boolean) {
+    private fun releaseBuyMutex8330(acquired: Boolean, spend9514: Long) {
         if (!acquired) return
-        try { MEME_LIVE_BUY_MUTEX.release() } catch (_: Throwable) {}
+        if (spend9514 < 0L) {
+            try { WalletSpend9514.release9514(-spend9514, true) } catch (_: Throwable) {}
+        } else {
+            try { WalletSpend9514.release9514(spend9514, false) } catch (_: Throwable) {}
+            try { MEME_LIVE_BUY_MUTEX.release() } catch (_: Throwable) {}
+        }
         try { TicketRetry8327.onMutexReleased8330() } catch (_: Throwable) {}
+    }
+
+    /**
+     * V5.0.9514 — the wallet-spend boundary: the one-buy mutex, or the one second slot WalletSpend9514 grants when the
+     * cached balance covers every buy in flight, this one and the fee buffer. Returns the reservation (negative for the
+     * second slot) or 0 to defer as before.
+     */
+    private fun acquireWalletSpend9514(ts: TokenState, sizeSol: Double): Long {
+        val balance = try { WalletManager.cachedSolBalance() } catch (_: Throwable) { 0.0 }
+        if (MEME_LIVE_BUY_MUTEX.tryAcquire(MEME_LIVE_BUY_MUTEX_WAIT_MS, java.util.concurrent.TimeUnit.MILLISECONDS)) {
+            val r = try { WalletSpend9514.onPrimary9514(ts.mint, sizeSol, balance) } catch (_: Throwable) { 1L }
+            if (r > 0L) return r
+            try { MEME_LIVE_BUY_MUTEX.release() } catch (_: Throwable) {}
+            return 0L
+        }
+        val c = try { WalletSpend9514.tryConcurrent9514(sizeSol, balance) } catch (_: Throwable) { 0L }
+        if (c > 0L) try { PipelineHealthCollector.labelInc("LIVE_BUY_SECOND_SLOT_9514") } catch (_: Throwable) {}
+        return -c
     }
 
     private fun unexecutedTicket7948(layerTag: String, attemptId: String, reason: String) {
@@ -20844,6 +20867,7 @@ class Executor(
         // rejects and converted contention into fake failed buys. The mutex is now
         // acquired only at the final wallet-spend boundary below.
         var liveBuyMutexAcquired = false
+        var spend9514 = 0L   // V5.0.9514 — the wallet-spend reservation; negative: the funded second slot
         // V5.0.6518 — keep this arithmetic out of the ~7,800-line liveBuy DEX
         // method. Android ART rejected the prior register allocation at 0x2BB5:
         // the denominator of `(avgWin - 20.0) / 100.0` was merged with a scalar
@@ -21427,7 +21451,9 @@ class Executor(
         // V5.0.3910 — final wallet-spend mutex boundary. Every cheap/non-wallet
         // rejection has already run. If the wallet is busy now, this candidate is
         // deferred, not failed: no LIVE_BUY_FAIL, no terminal failure/backoff.
-        if (!MEME_LIVE_BUY_MUTEX.tryAcquire(MEME_LIVE_BUY_MUTEX_WAIT_MS, java.util.concurrent.TimeUnit.MILLISECONDS)) {
+        spend9514 = acquireWalletSpend9514(ts, effectiveSol)
+        if (spend9514 == 0L) {
+            liveStage("WALLET_BUSY_9514", "holder=${WalletSpend9514.holder9514().take(10)}")
             ErrorLogger.warn("Executor", "[LIVE_BUY_MUTEX_BUSY] ${ts.symbol} — wallet spend in flight; deferring, not failing")
             try {
                 ForensicLogger.exec("LIVE_BUY_DEFERRED", ts.symbol,
@@ -21565,7 +21591,7 @@ class Executor(
                 // V5.0.9116 — the wallet spend is confirmed on chain: the one-buy-at-a-time wallet mutex is released NOW, not
                 //    after this buy's token-arrival poll, journal and book work (17:08: CONFIRMED->VERIFY_POLL avg 2.1 s,
                 //    VERIFY_POLL->VERIFIED_LANDED avg 3.7 s), so the next cleared buy is not deferred behind them.
-                releaseBuyMutex8330(liveBuyMutexAcquired); liveBuyMutexAcquired = false
+                releaseBuyMutex8330(liveBuyMutexAcquired, spend9514); liveBuyMutexAcquired = false
                 buyPhase("TX_SIGNED")
                 try { ForensicLogger.lifecycle("BUY_TX_SUBMITTED", "attemptId=${execCtx.attemptId} mint=${ts.mint.take(10)} symbol=${ts.symbol} route=$directVenue7325 sig=${sig.take(16)}") } catch (_: Throwable) {}
                 liveStage("TX_SUBMITTED", "route=$directVenue7325 signature=${sig.take(16)}")
@@ -21616,7 +21642,7 @@ class Executor(
                 // V5.0.9116 — the wallet spend is confirmed on chain: the one-buy-at-a-time wallet mutex is released NOW, not
                 //    after this buy's token-arrival poll, journal and book work (17:08: CONFIRMED->VERIFY_POLL avg 2.1 s,
                 //    VERIFY_POLL->VERIFIED_LANDED avg 3.7 s), so the next cleared buy is not deferred behind them.
-                releaseBuyMutex8330(liveBuyMutexAcquired); liveBuyMutexAcquired = false
+                releaseBuyMutex8330(liveBuyMutexAcquired, spend9514); liveBuyMutexAcquired = false
                 buyPhase("TX_SIGNED")
                 try { ForensicLogger.lifecycle("BUY_TX_SUBMITTED", "attemptId=${execCtx.attemptId} mint=${ts.mint.take(10)} symbol=${ts.symbol} route=${q.router} sig=${sig.take(16)}") } catch (_: Throwable) {}
                 liveStage("TX_SUBMITTED", "route=${q.router} signature=${sig.take(16)}")
@@ -22911,7 +22937,7 @@ class Executor(
             }
             // V5.9.778/V5.0.3910 — release MEME_LIVE_BUY_MUTEX only if this
             // invocation actually acquired it at the wallet-spend boundary.
-            releaseBuyMutex8330(liveBuyMutexAcquired)  // V5.0.8330 — release, then resume mutex-held tickets
+            releaseBuyMutex8330(liveBuyMutexAcquired, spend9514)  // V5.0.8330 — release, then resume mutex-held tickets
         }
     }
 
