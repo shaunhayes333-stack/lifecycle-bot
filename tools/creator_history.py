@@ -178,6 +178,235 @@ def probe(mints, out):
         print(m, "creator", e.get("creator"), {k: (v.get("status") if isinstance(v, dict) else None) for k, v in e.items() if isinstance(v, dict)})
 
 
+# ───────────────────────── fetch: every named coin's creator and that creator's other coins ─────────────────────────
+
+_last_rpc = [0.0]
+_stats = {"rpc_calls": 0, "rpc_retries": 0, "rpc_failed": 0, "dex_calls": 0, "dex_failed": 0}
+RPC_GAP_S = 0.30
+
+
+def rpc_ok(method, params, tries=7):
+    """A public-RPC call with back-off. Returns the result, or None after [tries] (counted, never hidden)."""
+    for i in range(tries):
+        gap = RPC_GAP_S - (time.time() - _last_rpc[0])
+        if gap > 0:
+            time.sleep(gap)
+        st, tx = rpc(method, params)
+        _last_rpc[0] = time.time()
+        _stats["rpc_calls"] += 1
+        if st == 200:
+            try:
+                j = json.loads(tx)
+            except Exception:
+                j = None
+            if isinstance(j, dict) and "result" in j:
+                return j["result"]
+        _stats["rpc_retries"] += 1
+        time.sleep(min(40.0, 1.5 * (2 ** i)))
+    _stats["rpc_failed"] += 1
+    return None
+
+
+def decode_curve(raw):
+    """The pump.fun curve account: 8 tag, virtual token, virtual SOL, real token, real SOL, supply (u64 each), complete, creator."""
+    if len(raw) < 81:
+        return None
+    u = lambda o: int.from_bytes(raw[o:o + 8], "little")  # noqa: E731
+    return {"vtr": u(8), "vsr": u(16), "rtr": u(24), "rsr": u(32), "complete": raw[48], "creator": b58encode(raw[49:81])}
+
+
+def chunks(xs, n):
+    for i in range(0, len(xs), n):
+        yield xs[i:i + n]
+
+
+def save(state, out):
+    state["stats"] = dict(_stats)
+    state["saved_at"] = int(time.time())
+    tmp = os.path.join(out, "creator_history.json.tmp")
+    with open(tmp, "w") as f:
+        json.dump(state, f, separators=(",", ":"))
+    os.replace(tmp, os.path.join(out, "creator_history.json"))
+
+
+def fetch(job, out):
+    import base64
+    os.makedirs(out, exist_ok=True)
+    t0 = time.time()
+    budget_s = float(job.get("budget_min", 75)) * 60.0
+    cap_sig = int(job.get("sig_cap_per_creator", 250))
+    left = lambda: budget_s - (time.time() - t0)  # noqa: E731
+    path = os.path.join(out, "creator_history.json")
+    state = json.load(open(path)) if os.path.exists(path) else {}
+    coins = state.setdefault("coins", {})
+    creators = state.setdefault("creators", {})
+    listed = json.load(open(job["coins"]))["coins"]
+
+    # A. each coin's curve account -> its creator
+    todo = [c["mint"] for c in listed if c["mint"] not in coins]
+    for part in chunks(todo, 100):
+        addrs = [curve_address(m) for m in part]
+        vals = (rpc_ok("getMultipleAccounts", [addrs, {"encoding": "base64"}]) or {}).get("value")
+        if vals is None:
+            continue
+        for m, a, v in zip(part, addrs, vals):
+            e = {"curve": a}
+            if v and v.get("owner") == PUMP_PROGRAM:
+                d = decode_curve(base64.b64decode(v["data"][0]))
+                if d:
+                    e.update(creator=d["creator"], creator_source="curve", complete=d["complete"])
+            coins[m] = e
+    for m, e in coins.items():   # not a pump.fun curve: RugCheck's public report names the creator
+        if e.get("creator") or e.get("rugcheck_asked"):
+            continue
+        st, tx = http("https://api.rugcheck.xyz/v1/tokens/%s/report" % m)
+        e["rugcheck_asked"] = st
+        try:
+            j = json.loads(tx)
+            if j.get("creator"):
+                e.update(creator=j["creator"], creator_source="rugcheck", launchpad=(j.get("launchpad") or {}).get("name") if isinstance(j.get("launchpad"), dict) else j.get("launchpad"))
+        except Exception:
+            pass
+        time.sleep(1.0)
+    save(state, out)
+    print("A coins", len(coins), "with creator", sum(1 for e in coins.values() if e.get("creator")), flush=True)
+
+    # B. every curve the creator opened (one filtered read per creator)
+    want = sorted({e["creator"] for e in coins.values() if e.get("creator")})
+    for cr in want:
+        if cr in creators and creators[cr].get("curves") is not None:
+            continue
+        if left() < 120:
+            break
+        res = rpc_ok("getProgramAccounts", [PUMP_PROGRAM, {"encoding": "base64", "dataSlice": {"offset": 8, "length": 41},
+                                                           "filters": [{"memcmp": {"offset": 49, "bytes": cr}}]}])
+        if res is None:
+            creators[cr] = {"curves": None}
+            continue
+        cv = {}
+        for r in res:
+            raw = base64.b64decode(r["account"]["data"][0])
+            if len(raw) < 41:
+                continue
+            u = lambda o: int.from_bytes(raw[o:o + 8], "little")  # noqa: E731
+            cv[r["pubkey"]] = {"vtr": u(0), "vsr": u(8), "rsr": u(24), "c": raw[40]}
+        creators[cr] = {"curves": cv}
+    save(state, out)
+    print("B creators", len(creators), "curves", sum(len(c["curves"] or {}) for c in creators.values()), "left_s", int(left()), flush=True)
+
+    # C1. Dexscreener: a pump.fun curve address is its pair address -> mint, symbol, created time, cap now (30 per call)
+    ask = [a for c in creators.values() for a, v in (c["curves"] or {}).items() if "dx" not in v]
+    by_addr = {a: v for c in creators.values() for a, v in (c["curves"] or {}).items()}
+    n = 0
+    for part in chunks(ask, 30):
+        if left() < 600:
+            break
+        st, tx = http("https://api.dexscreener.com/latest/dex/pairs/solana/%s" % ",".join(part))
+        _stats["dex_calls"] += 1
+        if st != 200:
+            _stats["dex_failed"] += 1
+            time.sleep(5.0 if st == 429 else 1.0)
+            continue
+        try:
+            pairs = json.loads(tx).get("pairs") or []
+        except Exception:
+            _stats["dex_failed"] += 1
+            continue
+        got = {}
+        for p in pairs:
+            got[p.get("pairAddress")] = p
+        for a in part:
+            p = got.get(a)
+            if p is None:
+                by_addr[a]["dx"] = 0
+                continue
+            by_addr[a]["dx"] = 1
+            by_addr[a].update(mint=(p.get("baseToken") or {}).get("address"), sym=(p.get("baseToken") or {}).get("symbol"),
+                              t=p.get("pairCreatedAt"), fdv=p.get("fdv"), v24=(p.get("volume") or {}).get("h24"), dex=p.get("dexId"))
+        n += 1
+        if n % 200 == 0:
+            save(state, out)
+        time.sleep(0.22)
+    save(state, out)
+    print("C1 dex calls", _stats["dex_calls"], "failed", _stats["dex_failed"], "left_s", int(left()), flush=True)
+
+    # C2. the chain itself for what Dexscreener does not list: a curve's signatures (oldest = its creation when under 1,000)
+    order = sorted(creators.items(), key=lambda kv: len(kv[1]["curves"] or {}))
+    for cr, c in order:
+        done = 0
+        for a, v in (c["curves"] or {}).items():
+            if left() < 300:
+                break
+            if v.get("t") or "ns" in v:
+                continue
+            if done >= cap_sig:
+                break
+            sigs = rpc_ok("getSignaturesForAddress", [a, {"limit": 1000}], tries=5)
+            done += 1
+            if sigs is None:
+                continue
+            v["ns"] = len(sigs)
+            if sigs:
+                v["last"] = sigs[0].get("blockTime")
+                if len(sigs) < 1000 and sigs[-1].get("blockTime"):
+                    v["t"] = sigs[-1]["blockTime"] * 1000
+                    v["tsrc"] = "chain"
+                elif sigs[-1].get("blockTime"):
+                    v["t_before"] = sigs[-1]["blockTime"] * 1000   # created at or before this (1,000+ transactions)
+        if left() < 300:
+            break
+    save(state, out)
+    print("C2 rpc", _stats, "left_s", int(left()), flush=True)
+
+    # C3. a completed curve Dexscreener no longer lists as a pump.fun pair: its token account names the mint
+    for cr, c in order:
+        for a, v in (c["curves"] or {}).items():
+            if left() < 120:
+                break
+            if not v.get("c") or v.get("mint") or v.get("mint_asked"):
+                continue
+            v["mint_asked"] = 1
+            for prog in ("TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb", "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"):
+                r = rpc_ok("getTokenAccountsByOwner", [a, {"programId": prog}, {"encoding": "jsonParsed"}], tries=4)
+                try:
+                    v["mint"] = r["value"][0]["account"]["data"]["parsed"]["info"]["mint"]
+                    break
+                except Exception:
+                    continue
+    save(state, out)
+    # C4. the graduated coins' pools: when the pool opened (= when the curve completed), symbol, cap now
+    grads = [(a, v) for c in creators.values() for a, v in (c["curves"] or {}).items() if v.get("c") and v.get("mint") and "gt" not in v]
+    for part in chunks(grads, 30):
+        if left() < 60:
+            break
+        st, tx = http("https://api.dexscreener.com/tokens/v1/solana/%s" % ",".join(v["mint"] for _, v in part))
+        _stats["dex_calls"] += 1
+        if st != 200:
+            _stats["dex_failed"] += 1
+            time.sleep(3.0)
+            continue
+        try:
+            pairs = json.loads(tx)
+        except Exception:
+            continue
+        first = {}
+        for p in pairs if isinstance(pairs, list) else []:
+            mt = (p.get("baseToken") or {}).get("address")
+            if p.get("dexId") == "pumpfun" or not p.get("pairCreatedAt"):
+                continue
+            if mt not in first or p["pairCreatedAt"] < first[mt]["pairCreatedAt"]:
+                first[mt] = p
+        for a, v in part:
+            p = first.get(v["mint"])
+            v["gt"] = p["pairCreatedAt"] if p else 0
+            if p:
+                v.setdefault("sym", (p.get("baseToken") or {}).get("symbol"))
+                v["gfdv"] = p.get("fdv")
+        time.sleep(0.25)
+    save(state, out)
+    print("done", _stats, "left_s", int(left()), flush=True)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--job", required=True, help="JSON file: {mode, mints|corpus}")
@@ -186,6 +415,8 @@ def main():
     job = json.load(open(a.job))
     if job["mode"] == "probe":
         probe(job["mints"], a.out)
+    elif job["mode"] == "fetch":
+        fetch(job, a.out)
     else:
         sys.exit("unknown mode %r" % job["mode"])
 

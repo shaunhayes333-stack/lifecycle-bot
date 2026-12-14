@@ -1,11 +1,6 @@
 {
- "mode": "probe",
- "mints": [
-  "6LfDExcrN6Z64AXnwYzgmC3HLofpXxx7iavaUT6bpump",
-  "CUfWcpV5Hb2zJaFk8YbrNmqSqFhnwFZ6vJ1ZMxegpump",
-  "Gx1k9SUCk2fA7KhPwyzApvPmCw4jnqZiYUww6S8opump",
-  "eQpkpuXZwsXBSzqpNGN5rRbWvjABhHfaH31ESjVpump",
-  "Eg6aUaMhtKT9Ac7Cr3TTWaD5UgpFxxASCPy4MVN4FQ1w",
-  "AcAZp9LeEPqByapw5aAdQTHsJubQ2ZqzGgRTboXiEyJt"
- ]
+ "mode": "fetch",
+ "coins": "ci/creator_history/coins_20261214.json",
+ "budget_min": 80,
+ "sig_cap_per_creator": 250
 }
