@@ -1124,8 +1124,13 @@ class BotService : Service() {
             PipelineHealthCollector.labelInc(if (immediate) "MODE_EXIT_IMMEDIATE_ACTED_7744" else "MODE_EXIT_URGENT_ACTED_7744")
             ForensicLogger.lifecycle("MODE_EXIT_ACTED_7744", "mint=${ts.mint.take(10)} symbol=${ts.symbol} urgency=${rec.urgency} exitPct=${rec.exitPct.toInt()} reason=${rec.reason.take(120)}")
             if (rec.exitPct in 1.0..98.9) {
-                scope.launch(Dispatchers.IO) {
-                    try { executor.requestPartialSellConfirmed6566(ts, rec.exitPct / 100.0, reason, wallet, walletSol) } catch (_: Throwable) {}
+                // V5.0.9511 — a live sale starts on its own threads (LiveSellLane9511); paper keeps the IO launch.
+                val sale9511: suspend () -> Boolean = {
+                    val r9511: Any? = try { executor.requestPartialSellConfirmed6566(ts, rec.exitPct / 100.0, reason, wallet, walletSol) } catch (_: Throwable) {}
+                    (r9511 as? Executor.PartialSellReceipt6566)?.applied == true
+                }
+                if (!LiveSellLane9511.launch9511(scope, ts.position.isPaperPosition, ts.mint, reason, sale9511)) scope.launch(Dispatchers.IO) {
+                    sale9511()
                 }
             } else {
                 requestSellOffLoop7288(ts, reason, wallet, walletSol)
@@ -1674,8 +1679,13 @@ class BotService : Service() {
             val walletP = walletManager.getWallet()
             val balP = status.getEffectiveBalance(cfgP.paperMode)
             if (exit.kind == com.lifecyclebot.engine.truth.TradePlan7739.ExitKind.HALF) {
-                scope.launch(Dispatchers.IO) {
-                    try { executor.requestPartialSellConfirmed6566(ts, 0.5, exit.reason, walletP, balP) } catch (_: Throwable) {}
+                // V5.0.9511 — a live sale starts on its own threads (LiveSellLane9511); paper keeps the IO launch.
+                val sale9511: suspend () -> Boolean = {
+                    val r9511: Any? = try { executor.requestPartialSellConfirmed6566(ts, 0.5, exit.reason, walletP, balP) } catch (_: Throwable) {}
+                    (r9511 as? Executor.PartialSellReceipt6566)?.applied == true
+                }
+                if (!LiveSellLane9511.launch9511(scope, ts.position.isPaperPosition, ts.mint, exit.reason, sale9511)) scope.launch(Dispatchers.IO) {
+                    sale9511()
                 }
             } else {
                 requestSellOffLoop7288(ts, exit.reason, walletP, balP)
@@ -26176,7 +26186,7 @@ if (hotExitHandledSweep) {
      */
     private fun sellIntoSpike7943(ts: com.lifecyclebot.data.TokenState, fraction: Double, reason: String) {
         val offer8397 = RungDispatch8397.capture8397(ts, reason)
-        scope.launch(Dispatchers.IO) {
+        val sale9511: suspend () -> Boolean = {
             try {
                 RungDispatch8397.dispatch8397(ts, reason, offer8397) {
                     val paper = ts.position.isPaperPosition
@@ -26195,8 +26205,13 @@ if (hotExitHandledSweep) {
             } catch (t: Throwable) {
                 if (t is kotlinx.coroutines.CancellationException) throw t
                 try { ErrorLogger.warn("BotService", "SPIKE_CAPTURE_7943 sell failed: ${t.message}") } catch (_: Throwable) {}
+                false
             }
         }
+        // V5.0.9511 — a live exit sale starts on its own threads the moment its rule decides (LiveSellLane9511), never
+        // behind the shared IO pool; paper keeps the IO launch below.
+        if (LiveSellLane9511.launch9511(scope, ts.position.isPaperPosition, ts.mint, reason, sale9511)) return
+        scope.launch(Dispatchers.IO) { sale9511() }
     }
 
     /** V5.0.7921 — LaunchTape7921 promotion: re-admit if needed, then evaluate now. */

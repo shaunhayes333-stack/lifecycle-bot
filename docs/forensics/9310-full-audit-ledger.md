@@ -814,4 +814,16 @@ For N266, fifteen current retained rows reach plain 0.05 SOL inside the former c
 | N278 | P0 exit attribution | The same QUALITY lot's earlier protective deferrals, own-stop venue checks, retries and final send are distinct. A full fraction routed through the partial door returns only FAILED_RETRYABLE without the full path's refusing reason. | SOURCE 9510; exact phone attribution OPEN. Immutable attempt/mint/lot/mode/clocks and explicit worker context report actual ownership, basis, venue wait/refutation and close-lease reasons. Thirteen focused tests preserve returned authority, canonical receipt and context isolation; canonical inventory extraction is byte-exact. Unknown downstream causes stay unknown. No inferred earlier fill, changed stop or recovered profit. |
 | N279 | P1 research pressure | A queued batch can pass its pressure check at NORMAL, wait behind another batch and start under newer HARD pressure. Shared research own-thread allocation is 4,089 MB; async lane-pocket and retained-grade child work also escape the scanner thread's lifetime. | SOURCE 9510 for post-acquire pressure recheck; wider workload OPEN. Recheck the existing LIVE rule after acquiring, before work; release exactly once on defer. Test real queue/mode authority and mandatory seed/PAPER behavior. Preserve child writer order pending a separately verified lifetime repair; do not claim their allocation is removed. |
 
+
+### 5.0.9511 decision to landing
+
+The 20:49 Brisbane 9510 capture (129c963) reports no crash, 14 closes (3 wins averaging +4.95 %, 11 losses averaging -21.84 %) and buy legs landing 1.7-5.1 s after their ticket on 8 of 9 legs. Owner 14 December: the speed target runs from a decision to landing; watching a coin before its buy signal is intended.
+
+| ID | Priority and area | Fault and evidence | Action and closure evidence |
+|---|---|---|---|
+| N280 | P0 live exit latency | Coin-exit, profit-floor, rung and mode/plan partial sales launched on shared Dispatchers.IO, the only live exit path off a dedicated pool. CHROME's floor decided at -7.04 % (mark 1797245107211), the executor reserved it 3.08 s later and it banked -22.87 %. | SOURCE 9511; phone outcome OPEN. LiveSellLane9511 starts each live sale on an 8-thread lane. With every IO thread blocked the lane sale starts within 1 s while an IO launch stays queued. All existing sale checks unchanged. |
+| N281 | P1 sell attribution | 14 of 23 timed sells were CALL_FALLBACK, so decided->call read 0.0 s and the delay was invisible. | SOURCE 9511. Each lane sale stamps its rule's decision (the floor's own mark when 0-60 s old) and withdraws it if not applied; exec line adds queueMs p50/p90/max. |
+| N282 | P2 position UI | RISK SETTLE and SETTLING stayed on rows minutes after the 45 s settle window because cached rows never rebuilt. Positions were managed. | SOURCE 9511. Rows rebuild once on leaving the window. |
+| N283 | P1 mark cadence | Held trust and BCAT show about 12 s between paired marks, slowing exit decisions themselves. | OPEN. Not changed in 9511. |
+
 Every earlier unresolved audit, original-clock latency, timely fill, dynamic profit-lock, runner capture, per-token learning and reconciled after-cost equity obligation remains active. Software acceptance and controlled output parity cannot close operational or financial requirements.

@@ -572,6 +572,7 @@ object ExecTrace9087 {
         val legs = tail9487(n)
         return "exec5s9115{${budget9115(legs, "BUY")} ${budget9115(legs, "SELL")} unfilledBuyLegs9201=${refusedLegs9201.get()} rule=decision (buy ticket / sell trigger) -> confirmed on chain, target <= 5 s; segment values are p50, call->send ends at first send, missing sell triggers use call time} " +
             sellCoverage9497(legs) + " " +
+            try { com.lifecyclebot.engine.LiveSellLane9511.statusLine9511() } catch (_: Throwable) { "liveSellLane9511{-}" } + " " +   // V5.0.9511
             try { SellProof9115.statusLine9115() } catch (_: Throwable) { "sellProof9115{-}" } + " " +
             try { com.lifecyclebot.network.QuoteHedge9116.statusLine9116() } catch (_: Throwable) { "quoteHedge9116{-}" } + " " +
             try { com.lifecyclebot.network.PumpLocalProof9117.statusLine9117() } catch (_: Throwable) { "localPump9117{-}" } + " " +

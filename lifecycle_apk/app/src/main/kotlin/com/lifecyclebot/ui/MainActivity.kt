@@ -6126,7 +6126,10 @@ for legal compliance.
                 pos.isPaperPosition.hashCode() * 5 +
                 invariantBroken6500.hashCode() * 11 +
                 (if (duplicateSymbols.contains(ts.symbol.uppercase())) 1 else 0) * 3 +
-                (if (pos.entryTime > 0L) 0 else 1)
+                (if (pos.entryTime > 0L) 0 else 1) +
+                // V5.0.9511 — the RISK SETTLE chip and SETTLING state are built with the row; leaving the 45 s window
+                // rebuilds it once, so a managed position no longer reads as settling for its whole life.
+                (if (com.lifecyclebot.engine.truth.OpenPositionPanel7807.settling9511(pos.entryTime, System.currentTimeMillis())) 41 else 0)
             )
             val cached = openPosCardCache[ts.mint]
             if (cached != null && cached.staticHash == staticHash) {

@@ -66,6 +66,9 @@ object OpenPositionPanel7807 {
         return if (ageSecs >= STALE_MARK_SECS_7807) "mark STALE ${ageSecs}s" else "mark ${ageSecs}s"
     }
 
+    /** V5.0.9511 — inside the 45 s post-buy settle window (the chip and SETTLING read the same clock). */
+    fun settling9511(entryTimeMs: Long, nowMs: Long): Boolean = entryTimeMs > 0L && nowMs - entryTimeMs in 0L..SETTLE_MS_7807
+
     fun managementState7807(
         pendingVerify: Boolean, entryTimeMs: Long, nowMs: Long,
         basis: BasisState7807 = BasisState7807.VERIFIED_BASIS,
