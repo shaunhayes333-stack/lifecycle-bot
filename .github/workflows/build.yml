@@ -313,6 +313,7 @@ jobs:
           watchdog_pid=$!
           trap 'pkill -P "$watchdog_pid" 2>/dev/null || true; kill "$watchdog_pid" 2>/dev/null || true; wait "$watchdog_pid" 2>/dev/null || true' EXIT
           ./gradlew --init-script "$GITHUB_WORKSPACE/unit_diagnostics/test-events.init.gradle" testReleaseUnitTest \
+            --tests '*Aate9513*' \
             --tests '*Aate9511*' \
             --tests '*Aate9510*' \
             --tests '*Aate9509*' \

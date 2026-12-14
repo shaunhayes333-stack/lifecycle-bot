@@ -4433,6 +4433,47 @@
           "approval": "Owner 14 December Brisbane, “also dont forget we fix and then tune forward. locked goal is $25 starting balsnce to $1,000,000 plus. no exceptions”."
         }
       ]
+    },
+    {
+      "id": "R137_PUMP_DATA_FREE_CARE_PROVEN_LIGHTER_STREAM_9513",
+      "rule": "Every pump.fun launch is read on the free program tape for its first 6 minutes whatever PumpPortal's paid frame budget says. The program tape moves to the pump.fun event-authority mention only after a side-by-side trial shows at least 300 compared event-carrying signatures, at most 0.5 % missed and at most 80 % of the bytes; otherwise the program mention stays and the trial repeats every 6 hours. The pump.fun stream stays on (R93). A pump.fun birth is read first from one short signature page, keyless first, before the 100-credit oldest-first read. Each report prints launches heard today and tape bytes, Helius credits and PumpPortal frames per launch. Sources stay inside their published terms; the PumpPortal 0.10 SOL day cap is unchanged.",
+      "owner": "Owner 14 December Brisbane, “the pumped is insanely heavy on data. surely we can back door something and get tbe same data free and heaps less data heavy” and “its about fixing what we have and building on it at the same time. we have to lift everything”.",
+      "evidence": "22:01 Brisbane 9511 capture: program tape 16.9 MB a minute, 75,286 of 96,918 logs frames with no event, 1,388 launches skipped for PumpPortal budget, getTransactionsForAddress 217.0k of 450,882 credits. Aate9513PumpDataCostTest.",
+      "datamap": "## 5.0.9513. pump.fun data per launch: free care, a lighter stream proven side by side, the short birth page",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/PumpFunWS.kt",
+          "contains": "PumpDataCost9513.careLaunch9513(mint)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/PumpFunWS.kt",
+          "contains": "PumpDataCost9513.freeCare9513(mint, nowMs)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/HeliusCurveTape8354.kt",
+          "contains": "put(\"mentions\", JSONArray().put(PUMP_PROGRAM_8354))"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/PumpDataCost9513.kt",
+          "contains": "internal const val MAX_MISS_PCT_9513 = 0.5"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/TokenBirthHydrator7441.kt",
+          "contains": "shortPage9513(mint, state)) return"
+        },
+        {
+          "file": "../docs/LOCKED_RULES.md",
+          "contains": "R137. pump.fun data: every launch read free, the lighter stream only when proven"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9513",
+          "change": "Free launch care on the program tape, event-authority mention adopted only on a side-by-side proof, short birth page before the 100-credit read, cost per launch on the report.",
+          "datamap": "## 5.0.9513. pump.fun data per launch: free care, a lighter stream proven side by side, the short birth page",
+          "approval": "Owner 14 December Brisbane, “the pumped is insanely heavy on data. surely we can back door something and get tbe same data free and heaps less data heavy” and “its about fixing what we have and building on it at the same time. we have to lift everything”."
+        }
+      ]
     }
   ]
 }

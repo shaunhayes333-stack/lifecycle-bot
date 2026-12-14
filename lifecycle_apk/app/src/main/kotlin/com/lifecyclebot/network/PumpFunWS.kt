@@ -434,7 +434,8 @@ object PumpFunWS {
     /** HeliusCurveTape8354's keep filter: a mint this socket's bookkeeping cares about (held, launch, setup watch, subscribed). */
     fun caresAbout8354(mint: String, nowMs: Long = System.currentTimeMillis()): Boolean =
         mint in heldMints8192 || tradeSubscriptions7278.contains(mint) || setupWatched8191(mint, nowMs) ||
-            (lifecycleMints7420[mint]?.let { nowMs - it <= LIFECYCLE_TTL_MS_7420 } ?: false)
+            (lifecycleMints7420[mint]?.let { nowMs - it <= LIFECYCLE_TTL_MS_7420 } ?: false) ||
+            PumpDataCost9513.freeCare9513(mint, nowMs)   // V5.0.9513 — a launch the paid budget skipped is still read free
 
     /** BotService's mark callback: the source of the print being emitted on this thread (PumpPortal unless a Helius curve print). */
     fun currentMarkSource8354(): String = markSource8354.get() ?: "PUMP_PORTAL_TRADE_WS_7278"
@@ -821,6 +822,12 @@ object PumpFunWS {
         try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("PUMP_TRADE_LAUNCH_CAP_UNSUB_8192") } catch (_: Throwable) {}
     }
 
+    /** V5.0.9513 — PumpDataCost9513's per-launch line: PumpPortal frames today, launch subscriptions asked, launches skipped for budget. */
+    internal fun launchCost9513(): LongArray {
+        rollDay8192(System.currentTimeMillis())
+        return longArrayOf(framesToday8192.get(), subRequested7420.get(), launchSubsSkippedBudget8192.get())
+    }
+
     fun costLine8192(): String {
         rollDay8192(System.currentTimeMillis())
         val f = framesToday8192.get()
@@ -859,6 +866,9 @@ object PumpFunWS {
 
     private fun registerFreshLifecycle7420(mint: String) {
         if (mint.isBlank()) return
+        // V5.0.9513 — every launch joins the free program tape's care first: PumpPortal's paid frame budget and per-launch
+        // cap below decide only the paid trade subscription, never whether the bot reads the launch's prints.
+        PumpDataCost9513.careLaunch9513(mint)
         rollDay8192(System.currentTimeMillis())
         if ((framesByMint8192[mint]?.get() ?: 0L) >= LAUNCH_FRAME_CAP_8192) return  // V5.0.8193 — capped today: stays off
         if (!launchSubAllowed8192(framesToday8192.get())) {
@@ -1258,6 +1268,7 @@ object PumpFunWS {
                         }
                         // V5.0.8118 — remembered for a later admission when the launch enters the proven $10k-$100k band.
                         try { com.lifecyclebot.engine.truth.PumpBandEntry8118.noteCreate8118(mint, symbol, name) } catch (_: Throwable) {}
+                        PumpDataCost9513.heard9513(mint, PumpDataCost9513.Heard9513.PUMPPORTAL)   // V5.0.9513 — launches heard today
                         if (!com.lifecyclebot.engine.PumpPortalThrottle.allowCreate(marketCapSol)) return
                         createStreamObserved7432.set(true)
                         registerFreshLifecycle7420(mint)

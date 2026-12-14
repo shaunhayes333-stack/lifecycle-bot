@@ -352,6 +352,9 @@ object TokenBirthHydrator7441 {
                 try { PipelineHealthCollector.labelInc("TOKEN_BIRTH_PROOF_RETRY_8527") } catch (_: Throwable) {}
                 proveAndPublish8418(rpc, mint, ready)
             }) return
+        // V5.0.9513 — one short newest-first signature page (keyless rungs first: free, or 1 credit on Helius) before the
+        // 100-credit oldest-first read: a young launch's whole history fits on it, and its oldest row is proven exactly as below.
+        if (!state.first8951 && state.pages == 0 && state.before.isNullOrBlank() && shortPage9513(mint, state)) return
         // V5.0.8951 — the mint's first successful transaction, read from the chain in ONE call before any page walk
         if (!state.first8951) {
             state.first8951 = true
@@ -472,8 +475,50 @@ object TokenBirthHydrator7441 {
     private val firstFound8951 = java.util.concurrent.atomic.AtomicLong(0L)
     private val firstMissed8951 = java.util.concurrent.atomic.AtomicLong(0L)
 
-    private fun fetchPage(rpc: String, mint: String, before: String?): JSONArray? {
-        val opts = JSONObject().put("limit", PAGE_LIMIT).put("commitment", "confirmed")
+    // ── V5.0.9513 §SHORT_PAGE_BEFORE_THE_100_CREDIT_READ ──
+    // 14 Dec 22:01 report (5.0.9511): the day's Helius credits 450,882, getTransactionsForAddress 217.0k of them (2,170 calls at
+    // 100 credits each, this hydrator's oldest-first read), birthHydrator oldestFirst8951=162/794. A pump.fun launch read in its
+    // first minutes has a short history: one newest-first getSignaturesForAddress page of [SHORT_PAGE_9513] rows, asked of the
+    // keyless rungs first, holds all of it. When the page is shorter than its limit the history is complete and its oldest
+    // successful row is proven by the same InitializeMint check (proveAndPublish8418); a full page (an older or busy coin) or
+    // no answer falls through to the 100-credit read unchanged. The walk's own cursor and page count are not touched.
+    internal const val SHORT_PAGE_9513 = 200
+    private val shortAsked9513 = java.util.concurrent.atomic.AtomicLong(0L)
+    private val shortComplete9513 = java.util.concurrent.atomic.AtomicLong(0L)
+    private val shortNotEnded9513 = java.util.concurrent.atomic.AtomicLong(0L)
+    private val shortNoAnswer9513 = java.util.concurrent.atomic.AtomicLong(0L)
+
+    /** Pure (V5.0.9513): may a short page's [scan] end the birth read (complete history, a successful oldest row with a time)? */
+    internal fun shortPageEnds9513(scan: PageScan8144): Boolean =
+        scan.complete && scan.oldestOkSignature8418.isNotBlank() && scan.oldestOkSlotNoTime == 0L && scan.oldestBlockMs != Long.MAX_VALUE
+
+    /** True when the short page answered the birth (proof run); false falls through to the oldest-first read. */
+    private fun shortPage9513(mint: String, state: Progress): Boolean {
+        val rpcs = try { RuntimeProviderAuthority6685.marketReadCandidates8359(null, "getSignaturesForAddress") } catch (_: Throwable) { emptyList() }
+        for (rpc in rpcs) {
+            shortAsked9513.incrementAndGet()
+            val page = fetchPage(rpc, mint, null, SHORT_PAGE_9513) ?: continue
+            val scan = scanPage8144(rows8144(page), SHORT_PAGE_9513)
+            if (!shortPageEnds9513(scan)) { shortNotEnded9513.incrementAndGet(); return false }
+            shortComplete9513.incrementAndGet()
+            state.first8951 = true   // the oldest row is in hand: the 100-credit oldest-first read is not owed
+            state.oldestOkSig8418 = scan.oldestOkSignature8418
+            state.oldestBlockMs = minOf(state.oldestBlockMs, scan.oldestBlockMs)
+            state.lastTouchedMs = System.currentTimeMillis()
+            try { PipelineHealthCollector.labelInc("TOKEN_BIRTH_SHORT_PAGE_9513") } catch (_: Throwable) {}
+            proveAndPublish8418(rpc, mint, state)
+            return true
+        }
+        shortNoAnswer9513.incrementAndGet()
+        return false
+    }
+
+    /** PumpDataCost9513's line: short pages asked / complete (birth answered without the 100-credit read) / not ended (full, empty or untimed) / no rung answered. */
+    fun shortPageLine9513(): String = "shortPage9513{asked=${shortAsked9513.get()} complete=${shortComplete9513.get()} " +
+        "notEnded=${shortNotEnded9513.get()} noAnswer=${shortNoAnswer9513.get()} rows=$SHORT_PAGE_9513}"
+
+    private fun fetchPage(rpc: String, mint: String, before: String?, limit: Int = PAGE_LIMIT): JSONArray? {
+        val opts = JSONObject().put("limit", limit).put("commitment", "confirmed")
         if (!before.isNullOrBlank()) opts.put("before", before)
         val body = JSONObject()
             .put("jsonrpc", "2.0")

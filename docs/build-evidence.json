@@ -1,86 +1,87 @@
 {
-  "version": "5.0.9511",
-  "baseline": "129c963013e082c50866590073e810e611bc2b63",
-  "hypothesis": "The 20:49 Brisbane 9510 capture shows buy decision-to-confirmed of 1.7-5.1 s on 8 of 9 legs (12.4 s with 11.5 s on chain), but SELL exec5s p90 80.8 s with 14 of 23 timed sells on CALL_FALLBACK, so their decision time is unmeasured. CHROME (EoyU9N) shows why: its profit floor decided at mark 1797245107211 (-7.04 %), the executor reserved the sale at 1797245110294 (3.08 s later) and it landed at 1797245112313 for -22.87 %. Coin-exit, profit-floor, rung and mode/plan partial sales launched on the shared Dispatchers.IO pool, the only live exit path not on a dedicated exit pool. 9511 starts every live exit sale from those paths on its own 8-thread lane and stamps its decision time, so decision -> landing is measured and the queue wait is removed.",
+  "version": "5.0.9513",
+  "baseline": "044a48d8169274422f95e770979caf319cc970b1",
+  "hypothesis": "The 22:01 Brisbane 9511 capture shows the pump.fun program tape at 16.9 MB a minute (about 24 GB a day at that pace against the owner's 10 GB day) with 75,286 of 96,918 logs frames (78 %) carrying no event; PumpPortal's paid trade stream at 96,373 of 100,000 frames with 1,388 launch subscriptions skipped for budget, and those launches also dropped by the free tape's keep filter; and getTransactionsForAddress at 217.0k of 450,882 Helius credits today. 9513 reads every launch free on the program tape whatever the paid budget, proves the pump.fun event-authority mention side by side before letting it replace the program mention (same events for fewer bytes), and answers young births from one short signature page before the 100-credit read.",
   "latency_target": {
     "strict_less_than_ms": 5000,
-    "clock": "A live buy ticket or sell rule's decision through signed send and on-chain confirmation (owner 14 Dec: 'speed up the point from where a decision is made to landing'). Watching a coin before its buy signal is intended and is not this clock.",
-    "population": "Every live sale from coin exit, profit floor, rung, mode partial and plan HALF, including not-applied and refused attempts; queue wait reported as liveSellLane9511 queueMs.",
-    "status": "NOT_MET on 9510: CHROME floor sale 5.10 s decision -> landing with 3.08 s before the executor; SELL p90 80.8 s. Candidate phone outcome UNPROVEN."
+    "clock": "Unchanged from 9511: a live buy ticket or sell rule's decision through signed send and on-chain confirmation. This build changes data cost, not the trading clock; the event-authority mention may only replace the program mention when it delivers the same events.",
+    "population": "Every live sale and buy as 9511; tape latency (LaunchSniper8748 tapeLag, logsHandoff9247) compared before and after the feed changes.",
+    "status": "Unchanged by 9513; candidate phone outcome UNPROVEN."
   },
   "authority": {
-    "live exit lane": "SellLane9511/LiveSellLane9511 own the thread a live exit sale starts on. They do not decide, size, price or permit a sale; RungDispatch8397, executor.requestPartialSellConfirmed6566 and the full-exit door keep every existing check.",
-    "decision clock": "ExecTrace9087.sellTrigger9087 receives the floor's own breach mark when the reason carries it (0-60 s old) or the offer time otherwise; a sale that does not apply withdraws it.",
-    "paper": "Paper sales keep the existing Dispatchers.IO launch unchanged.",
-    "position UI": "MainActivity rebuilds an open-position row once when it leaves the 45 s settle window, so RISK SETTLE and SETTLING no longer stay on screen after settling. No trading effect.",
+    "free launch care": "PumpDataCost9513.careLaunch9513 / freeCare9513 decide only whether the free program tape keeps a launch's prints for 6 minutes. PumpPortal's paid subscription, frame budget and caps keep their own decisions.",
+    "event-authority mention": "PumpDataCost9513.mentions9513 decides which logs mention(s) HeliusCurveTape8354 subscribes and which one feeds the tape; it adopts the event-authority mention only on its verdict (300+ compared, at most 0.5 % missed, at most 80 % bytes) and keeps the program mention otherwise. Decoding, care, dedup and fan-out are unchanged.",
+    "birth short page": "TokenBirthHydrator7441.shortPage9513 may end a birth read only with a complete, timed page, proven by the existing proveAndPublish8418 InitializeMint check; otherwise the existing 8951 read and page walk run unchanged.",
+    "report": "pumpData9513 prints counts only; it decides nothing.",
     "release": "Retain signing/security, required and historical regressions, oversized-method budgets, in-place upgrade and runtime acceptance."
   },
   "regression_risks": [
-    "Eight dedicated threads can run more live sales at once than the IO queue let through. Each sale still passes RungDispatch8397's entry check, the executor's close lease and venue proof, so a duplicate lot sale is refused as before.",
-    "A floor reason's embedded mark is used only when it is 0-60 s old; a wrong or missing mark falls back to the offer time, never earlier.",
-    "Lane threads are daemon threads with core timeout; a stuck sale holds one of eight threads, and the unbounded queue keeps later sales rather than dropping them.",
-    "The settle-window row rebuild happens once per position; it must not change the row's trading state.",
+    "Free care keeps up to 512 more launches in the tape's fan-out (marks, candles, band entry) for 6 minutes each. The 9511 tape already kept 12,187 of 13,825 prints; the added fan-out is the 1,638 dropped ones. Watch logsHandoff9247 wait and tape lag.",
+    "The event-authority mention could miss transactions whose event authority is loaded from a lookup table or omitted. The trial compares event-carrying signatures and refuses adoption at more than 0.5 % missed; the program mention is the fallback and the trial repeats every 6 hours.",
+    "During a trial both subscriptions stream for 3 minutes, roughly doubling tape bytes for that window; it is counted as measuredOnlyBytes and kept out of the tape governor so it cannot step the tape down.",
+    "A subscription the server acknowledges after it is no longer wanted is released on the next sync (about 10 s) rather than at once.",
+    "The short birth page adds one 200-row read for older coins before the existing 100-credit read; notEnded counts it.",
     "Rollback condition: any production-output, safety, lifecycle, signing, upgrade, startup or required regression mismatch stops acceptance."
   ],
   "metrics": {
     "discovery": {
-      "mechanism": "No source, sampling or retention change.",
-      "measure": "Same as 9510.",
-      "acceptance": "No change in discovered coins.",
-      "missing": "No 9511 phone capture yet. The CHROME timeline and the runner tests establish the mechanism only; financial outcomes remain unproven."
+      "mechanism": "Launches skipped for PumpPortal's budget keep their free program-tape prints for 6 minutes.",
+      "measure": "pumpData9513 launchesToday heard/freeCared/ppSkippedBudget; curveTape8354 kept vs dropped.",
+      "acceptance": "dropped falls toward precare-only launches; no launch is lost that 9511 kept.",
+      "missing": "No 9513 phone capture yet. The 9511 capture and the unit tests establish the mechanism only; the event-authority trial verdict, bytes a minute and credits per launch are unproven, and financial outcomes remain unproven."
     },
     "buys": {
-      "mechanism": "No buy size, risk, score, safety or permission change. 9510 buy legs already land in 1.7-5.1 s from the ticket.",
-      "measure": "Per buy leg: ticket, send, confirmation.",
+      "mechanism": "No size, risk, score, safety or permission change. Sizing belongs to the 9512 build.",
+      "measure": "Per buy leg as 9511.",
       "acceptance": "No duplicate or unauthorised buy.",
-      "missing": "No 9511 phone capture yet. The CHROME timeline and the runner tests establish the mechanism only; financial outcomes remain unproven."
+      "missing": "No 9513 phone capture yet. The 9511 capture and the unit tests establish the mechanism only; the event-authority trial verdict, bytes a minute and credits per launch are unproven, and financial outcomes remain unproven."
     },
     "decision_delay": {
-      "mechanism": "Watching a coin before its buy signal is intended (owner 14 Dec) and is unchanged.",
-      "measure": "Heard to decision stays reported, not targeted.",
+      "mechanism": "Unchanged; launches the paid budget skipped reach the lanes with their tape prints.",
+      "measure": "heardToDecision as 9511.",
       "acceptance": "No new waiting rule.",
-      "missing": "No 9511 phone capture yet. The CHROME timeline and the runner tests establish the mechanism only; financial outcomes remain unproven."
+      "missing": "No 9513 phone capture yet. The 9511 capture and the unit tests establish the mechanism only; the event-authority trial verdict, bytes a minute and credits per launch are unproven, and financial outcomes remain unproven."
     },
     "buy_delay": {
-      "mechanism": "Unchanged; the decision -> landing rule now names the buy ticket to confirmation target of 5 s.",
-      "measure": "Ticket to confirmed p50/p90 under 5 s.",
-      "acceptance": "Every live buy under 5 s decision to landing, with failures kept.",
-      "missing": "No 9511 phone capture yet. The CHROME timeline and the runner tests establish the mechanism only; financial outcomes remain unproven."
+      "mechanism": "Unchanged.",
+      "measure": "Ticket to confirmed as 9511.",
+      "acceptance": "Every live buy under 5 s decision to landing, failures kept.",
+      "missing": "No 9513 phone capture yet. The 9511 capture and the unit tests establish the mechanism only; the event-authority trial verdict, bytes a minute and credits per launch are unproven, and financial outcomes remain unproven."
     },
     "speed": {
-      "mechanism": "Live exit sales start on an 8-thread lane instead of the shared 64-thread IO pool shared with provider reads.",
-      "measure": "liveSellLane9511 queueMs p50/p90/max and sellTiming9497 exact/within5s/callFallback.",
-      "acceptance": "queueMs p90 under 100 ms and callFallback near zero for lane sales.",
-      "missing": "No 9511 phone capture yet. The CHROME timeline and the runner tests establish the mechanism only; financial outcomes remain unproven."
+      "mechanism": "If adopted, the event-authority mention removes most eventless frames before they reach the phone; the short page replaces a 100-credit read for young coins.",
+      "measure": "curveTape8354 bytes/min, pumpData9513 perLaunchToday tapeKB/heliusCredits, shortPage9513 complete/notEnded, trial last{}.",
+      "acceptance": "Same events (miss at most 0.5 %) and at most 80 % of the bytes before adoption; credits per launch lower than 9511.",
+      "missing": "No 9513 phone capture yet. The 9511 capture and the unit tests establish the mechanism only; the event-authority trial verdict, bytes a minute and credits per launch are unproven, and financial outcomes remain unproven."
     },
     "profit_capture": {
-      "mechanism": "The floor, coin exit, rung and partial sales start when their rule decides. CHROME lost 3.08 s between a -7.04 % floor decision and the executor and banked -22.87 %.",
-      "measure": "Per sale: rule decision, executor reserve, signed send, confirmation and net vs decision mark.",
-      "acceptance": "Decision -> landing under 5 s for every live sale; no duplicate lot sale.",
-      "missing": "No 9511 phone capture yet. The CHROME timeline and the runner tests establish the mechanism only; financial outcomes remain unproven."
+      "mechanism": "No exit change.",
+      "measure": "As 9511.",
+      "acceptance": "No exit regression.",
+      "missing": "No 9513 phone capture yet. The 9511 capture and the unit tests establish the mechanism only; the event-authority trial verdict, bytes a minute and credits per launch are unproven, and financial outcomes remain unproven."
     },
     "net_equity": {
-      "mechanism": "No accounting, exposure or sizing change. Faster exits toward the owner's $25 to $1,000,000+ goal, fix first then tune forward.",
+      "mechanism": "No accounting, exposure or sizing change. Lower data and credit cost per launch keeps the bot's eyes on every launch toward the owner's $25 to $1,000,000+ goal, fix first then tune forward.",
       "measure": "End minus start liquid plus verified open equity less deposits after all fees.",
       "acceptance": "Positive reconciled automatic equity before any financial claim.",
-      "missing": "No 9511 phone capture yet. The CHROME timeline and the runner tests establish the mechanism only; financial outcomes remain unproven."
+      "missing": "No 9513 phone capture yet. The 9511 capture and the unit tests establish the mechanism only; the event-authority trial verdict, bytes a minute and credits per launch are unproven, and financial outcomes remain unproven."
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SellLane9511.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LiveSellLane9511.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ExecTrace9087.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/OpenPositionPanel7807.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/ui/MainActivity.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/PumpDataCost9513.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusCurveTape8354.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/PumpFunWS.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TokenBirthHydrator7441.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TradePath9074.kt"
   ],
   "tests": [
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9511DecisionToLandingTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8331RunnerTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9513PumpDataCostTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9420EventlessFramesTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8354CurveTapeTest.kt",
     "tools/test_build_evidence.py"
   ],
   "controlled_comparison": {
-    "baseline": "Main 129c963013e082c50866590073e810e611bc2b63 (5.0.9510), the build in the 20:49 Brisbane capture.",
-    "candidate": "With all 64+ Dispatchers.IO threads blocked, a SellLane9511 sale starts within 1 s while an IO launch stays queued; CHROME's floor reason yields its 1797245107211 decision, so the reported decided->call becomes 3083 ms instead of 0.0 s. All 364 JVM runner tests pass."
+    "baseline": "Main 044a48d8169274422f95e770979caf319cc970b1 (5.0.9511), the build in the 22:01 Brisbane capture.",
+    "candidate": "Unit witnesses: a 400-signature trial with eventless frames on the program side adopts the event-authority mention; one missed in ten keeps the program mention; an unacknowledged subscription ends the trial on the program mention; a launch is cared for exactly 6 minutes and the 513th oldest leaves first; a short page ends a birth only when complete and timed. Phone outcome UNPROVEN."
   }
 }
