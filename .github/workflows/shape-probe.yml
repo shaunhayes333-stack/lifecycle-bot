@@ -1,0 +1,27 @@
+# Pattern matcher: read the answer shapes of free per-trade sources (stored on the data branch aate-shape-data).
+name: AATE shape source probe
+permissions:
+  contents: write
+on:
+  push:
+    branches: [ 'aate-shape-match*' ]
+    paths: [ 'tools/shape_probe.py', '.github/workflows/shape-probe.yml' ]
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          git config user.name "aate-ci"
+          git config user.email "aate-ci@users.noreply.github.com"
+          python3 tools/shape_probe.py out/shape
+          for k in 1 2 3 4; do
+            git fetch --depth=1 origin aate-shape-data && rm -rf data && git worktree prune && git worktree add data FETCH_HEAD
+            mkdir -p data/shape && cp out/shape/probe2.json data/shape/
+            (cd data && git add -A shape && git commit -qm "shape paths: per-trade source probe" && git push origin HEAD:refs/heads/aate-shape-data) && break
+            sleep 7
+          done
