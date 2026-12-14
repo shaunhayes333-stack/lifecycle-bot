@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: aate-shape-paths-v2
+  group: aate-shape-paths-v3
   cancel-in-progress: false
 
 jobs:
@@ -39,7 +39,7 @@ jobs:
         run: |
           save() {
             cd data
-            git add -A shape
+            git add -A shape3
             git commit -qm "shape paths: $1" || true
             for k in 1 2 3; do
               git fetch -q --depth=50 origin aate-shape-data && git rebase -q FETCH_HEAD || true
@@ -48,15 +48,15 @@ jobs:
             done
             cd ..
           }
-          python3 tools/shape_paths.py snapshot ci/shape_match/coins_20261214.json data/shape
+          python3 tools/shape_paths.py snapshot ci/shape_match/coins_20261214.json data/shape3
           save "control snapshot"
           for round in $(seq 1 40); do
-            SHAPE_BUDGET_S=6000 python3 tools/shape_paths.py fetch ci/shape_match/coins_20261214.json data/shape 10 | tee fetch.log
+            SHAPE_BUDGET_S=6000 python3 tools/shape_paths.py fetch ci/shape_match/coins_20261214.json data/shape3 10 | tee fetch.log
             save "round $round"
             if grep -q "^fetched 0$" fetch.log; then break; fi
           done
           for round in $(seq 1 12); do
-            SHAPE_BUDGET_S=6000 python3 tools/shape_paths.py controls ci/shape_match/coins_20261214.json data/shape 20 | tee fetch.log
+            SHAPE_BUDGET_S=6000 python3 tools/shape_paths.py controls ci/shape_match/coins_20261214.json data/shape3 20 | tee fetch.log
             save "controls $round"
             if grep -q "^fetched 0$" fetch.log; then break; fi
             if grep -q "too young" fetch.log; then sleep 240; fi

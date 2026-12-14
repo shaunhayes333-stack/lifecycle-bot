@@ -123,21 +123,24 @@ def iso_s(v):
 
 
 def gt_trades(pool, mint):
-    """Last trades of one pool (free tier: up to 300 from the past 24 h). Row: [sec, buy 1/0, price SOL per token, SOL, usd, trader]."""
+    """Last trades of one pool (free tier: up to 300 from the past 24 h), oldest first IN THE PROVIDER'S OWN ORDER (trades
+    inside one second keep their order). Row: [sec, buy 1/0, price in quote token per coin, quote amount, usd, trader]."""
     code, text = gt_get(f"{GT}/networks/solana/pools/{pool}/trades")
     out = []
     for d in ((js(text) or {}).get("data") or []):
         a = d.get("attributes") or {}
         t = iso_s(a.get("block_timestamp"))
-        buy = 1 if a.get("kind") == "buy" else 0
-        if a.get("to_token_address") == mint:
-            px, sol = num(a.get("price_to_in_currency_token")), num(a.get("from_token_amount"))
+        if a.get("to_token_address") == mint:      # the coin was received: a buy of the coin
+            buy, px, amt = 1, num(a.get("price_to_in_currency_token")), num(a.get("from_token_amount"))
+        elif a.get("from_token_address") == mint:  # the coin was given: a sell
+            buy, px, amt = 0, num(a.get("price_from_in_currency_token")), num(a.get("to_token_amount"))
         else:
-            px, sol = num(a.get("price_from_in_currency_token")), num(a.get("to_token_amount"))
+            continue
         if t is None or px is None or px <= 0:
             continue
-        out.append([t, buy, px, sol or 0.0, num(a.get("volume_in_usd")) or 0.0, (a.get("tx_from_address") or "")[:10]])
-    out.sort()
+        out.append([t, buy, px, amt or 0.0, num(a.get("volume_in_usd")) or 0.0, (a.get("tx_from_address") or "")[:10]])
+    out.reverse()                     # the provider lists newest first
+    out.sort(key=lambda r: r[0])      # stable: same-second trades keep the provider's order
     return code, out
 
 
@@ -180,7 +183,11 @@ def gt_path(mint, decision_ms):
                              "created_at": a.get("pool_created_at"), "code": code2, "n": n, "trades_code": tcode,
                              "trades_n": len(trades), "h24_buys": tx.get("buys"), "h24_sells": tx.get("sells"),
                              "h24_traders": tx.get("unique_traders"), "h24_usd": num((a.get("volume_usd") or {}).get("h24"))})
-    rec["trades"].sort()
+    rec["trades"].sort(key=lambda r: r[0])
+    code3, text3 = gt_get(f"{GT}/networks/solana/tokens/{mint}")
+    ta = ((js(text3) or {}).get("data") or {}).get("attributes") or {}
+    rec["token"] = {"code": code3, "name": ta.get("name"), "symbol": ta.get("symbol"), "supply": num(ta.get("normalized_total_supply")),
+                    "launchpad": ta.get("launchpad_details")}
     return sorted(allbars.values()), rec
 
 
@@ -249,7 +256,7 @@ def fetch(coins, out_dir, limit=None):
         if os.path.exists(fp):
             try:
                 old = json.load(open(fp))
-                if "gt_trades" in old and (old.get("gt_bars") or old.get("gt_trades") or old.get("tries", 0) >= 2):
+                if old.get("ord") == 1 and (old.get("gt_bars") or old.get("gt_trades") or old.get("tries", 0) >= 2):
                     continue
             except Exception:
                 old = {}
@@ -258,7 +265,7 @@ def fetch(coins, out_dir, limit=None):
         if time.time() - T0 > BUDGET_S or (limit and done >= limit):
             break
         rec = {"mint": m, "symbol": c.get("symbol"), "kind": c.get("kind"), "decision_ms": c.get("decision_ms"),
-               "peak_pct": c.get("peak_pct"), "fetched_at": int(time.time()), "tries": old.get("tries", 0) + 1}
+               "peak_pct": c.get("peak_pct"), "fetched_at": int(time.time()), "tries": old.get("tries", 0) + 1, "ord": 1}
         # pump.fun candle routes answered 410 / 404 / 530 on 14 Dec 2026 (probe.json), so they are not called per coin
         gbars, grec = gt_path(m, c.get("decision_ms") or int(time.time() * 1000))
         rec["gt_bars"], rec["gt"] = gbars, grec
@@ -314,6 +321,8 @@ def controls(out_dir, min_age_s=2400, limit=None):
         if time.time() - T0 > BUDGET_S or (limit and done >= limit):
             break
         tcode, trades = gt_trades(p["pool"], p["mint"])
+        code3, text3 = gt_get(f"{GT}/networks/solana/tokens/{p['mint']}")
+        ta = ((js(text3) or {}).get("data") or {}).get("attributes") or {}
         code2, text2 = gt_get(f"{GT}/networks/solana/pools/{p['pool']}/ohlcv/minute?aggregate=1&limit=1000&currency=usd")
         rows = (((js(text2) or {}).get("data") or {}).get("attributes") or {}).get("ohlcv_list") or []
         bars = []
@@ -325,7 +334,8 @@ def controls(out_dir, min_age_s=2400, limit=None):
         bars.sort()
         rec = dict(p)
         rec.update({"kind": "control", "snapshot_at": snap["at"], "fetched_at": int(time.time()), "trades_code": tcode,
-                    "gt_trades": trades, "ohlcv_code": code2, "gt_bars": bars})
+                    "gt_trades": trades, "ohlcv_code": code2, "gt_bars": bars, "ord": 1, "symbol": ta.get("symbol"),
+                    "token": {"code": code3, "supply": num(ta.get("normalized_total_supply")), "launchpad": ta.get("launchpad_details")}})
         with open(out, "w") as f:
             json.dump(rec, f, separators=(",", ":"))
         done += 1
