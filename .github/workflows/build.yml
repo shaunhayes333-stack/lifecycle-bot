@@ -158,6 +158,7 @@ jobs:
       - name: New dead-code guard
         run: |
           git fetch --deepen=2 --quiet || true
+          python3 -m unittest ci.test_new_dead_code
           python3 ci/new_dead_code.py HEAD~1
 
       # V5.0.9254 — owner, 4 Dec 18:33: "lock in things as rules and standards ... too many attempts at improvements

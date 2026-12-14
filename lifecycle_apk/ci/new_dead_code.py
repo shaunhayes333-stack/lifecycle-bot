@@ -126,20 +126,24 @@ EXEMPT = {
 
 
 def changed_files_and_decls(base):
-    """Returns (declarations, diff_ok). diff_ok is False when the base commit
-    is unavailable — CI checks out shallow, so HEAD~1 may genuinely not exist.
+    """Returns (declarations, diff_state). ``unavailable`` means the base
+    cannot be resolved; ``invalid_utf8`` means the compared source is corrupt.
 
     The two cases are returned separately ON PURPOSE. Collapsing "the diff
     could not run" into "the diff found nothing" would make this gate report
     success while doing no work, which is the same defect it exists to catch.
     """
     try:
-        diff = subprocess.run(
+        raw = subprocess.run(
             ["git", "diff", "-U0", base, "--", "lifecycle_apk/app/src/main"],
-            cwd=REPO, capture_output=True, text=True, check=True,
+            cwd=REPO, capture_output=True, check=True,
         ).stdout
     except subprocess.CalledProcessError:
-        return [], False
+        return [], "unavailable"
+    try:
+        diff = raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return [], "invalid_utf8"
     out, cur = [], None
     for line in diff.splitlines():
         if line.startswith("+++ b/"):
@@ -152,7 +156,7 @@ def changed_files_and_decls(base):
         m = DECL.match(line)
         if m:
             out.append((cur, m.group(1)))
-    return out, True
+    return out, "ok"
 
 
 def referenced_outside(name, declaring_file):
@@ -170,14 +174,18 @@ def referenced_outside(name, declaring_file):
 
 def main():
     base = sys.argv[1] if len(sys.argv) > 1 else "HEAD~1"
-    decls, diff_ok = changed_files_and_decls(base)
-    if not diff_ok:
+    decls, diff_state = changed_files_and_decls(base)
+    if diff_state == "unavailable":
         # Shallow checkout without the base commit. Say so rather than
         # reporting a pass: a silent no-op gate is worse than no gate,
         # because it is mistaken for coverage.
         print("new_dead_code: SKIPPED — base '%s' unavailable "
               "(shallow clone?); no check performed" % base)
         return 0
+    if diff_state == "invalid_utf8":
+        print("new_dead_code: FAIL — production diff against '%s' is not UTF-8; "
+              "source or transfer corruption prevents a valid declaration audit" % base)
+        return 1
     if not decls:
         print("new_dead_code: no new declarations in this change")
         return 0
