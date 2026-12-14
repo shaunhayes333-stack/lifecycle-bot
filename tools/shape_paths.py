@@ -114,8 +114,35 @@ def gt_get(url):
     return code, text
 
 
+def iso_s(v):
+    try:
+        import datetime
+        return int(datetime.datetime.strptime(v, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=datetime.timezone.utc).timestamp())
+    except Exception:
+        return None
+
+
+def gt_trades(pool, mint):
+    """Last trades of one pool (free tier: up to 300 from the past 24 h). Row: [sec, buy 1/0, price SOL per token, SOL, usd, trader]."""
+    code, text = gt_get(f"{GT}/networks/solana/pools/{pool}/trades")
+    out = []
+    for d in ((js(text) or {}).get("data") or []):
+        a = d.get("attributes") or {}
+        t = iso_s(a.get("block_timestamp"))
+        buy = 1 if a.get("kind") == "buy" else 0
+        if a.get("to_token_address") == mint:
+            px, sol = num(a.get("price_to_in_currency_token")), num(a.get("from_token_amount"))
+        else:
+            px, sol = num(a.get("price_from_in_currency_token")), num(a.get("to_token_amount"))
+        if t is None or px is None or px <= 0:
+            continue
+        out.append([t, buy, px, sol or 0.0, num(a.get("volume_in_usd")) or 0.0, (a.get("tx_from_address") or "")[:10]])
+    out.sort()
+    return code, out
+
+
 def gt_path(mint, decision_ms):
-    rec = {"pools": [], "code": None}
+    rec = {"pools": [], "code": None, "trades": []}
     code, text = gt_get(f"{GT}/networks/solana/tokens/{mint}/pools?page=1")
     rec["code"] = code
     j = js(text) or {}
@@ -124,7 +151,7 @@ def gt_path(mint, decision_ms):
     # the curve pool (pump.fun) first when present: it holds the launch
     data.sort(key=lambda p: 0 if "pump-fun" in json.dumps(p.get("relationships", {})) and "pumpswap" not in json.dumps(p.get("relationships", {})) else 1)
     allbars = {}
-    for p in data[:3]:
+    for p in data[:2]:
         a = p.get("attributes") or {}
         dex = (((p.get("relationships") or {}).get("dex") or {}).get("data") or {}).get("id")
         before = int(decision_ms / 1000) + 900 * 60
@@ -144,8 +171,16 @@ def gt_path(mint, decision_ms):
             cur = allbars.get(t)
             if cur is None or v > cur[5]:
                 allbars[t] = [t, o, h, l, c, v]
+        tcode, trades = (None, [])
+        if len(rec["pools"]) < 2:
+            tcode, trades = gt_trades(a.get("address"), mint)
+            rec["trades"] += trades
+        tx = (a.get("transactions") or {}).get("h24") or {}
         rec["pools"].append({"address": a.get("address"), "dex": dex, "reserve_usd": num(a.get("reserve_in_usd")),
-                             "created_at": a.get("pool_created_at"), "code": code2, "n": n})
+                             "created_at": a.get("pool_created_at"), "code": code2, "n": n, "trades_code": tcode,
+                             "trades_n": len(trades), "h24_buys": tx.get("buys"), "h24_sells": tx.get("sells"),
+                             "h24_traders": tx.get("unique_traders"), "h24_usd": num((a.get("volume_usd") or {}).get("h24"))})
+    rec["trades"].sort()
     return sorted(allbars.values()), rec
 
 
@@ -214,7 +249,7 @@ def fetch(coins, out_dir, limit=None):
         if os.path.exists(fp):
             try:
                 old = json.load(open(fp))
-                if old.get("pump_bars") or old.get("gt_bars") or old.get("tries", 0) >= 2:
+                if "gt_trades" in old and (old.get("gt_bars") or old.get("gt_trades") or old.get("tries", 0) >= 2):
                     continue
             except Exception:
                 old = {}
@@ -224,23 +259,89 @@ def fetch(coins, out_dir, limit=None):
             break
         rec = {"mint": m, "symbol": c.get("symbol"), "kind": c.get("kind"), "decision_ms": c.get("decision_ms"),
                "peak_pct": c.get("peak_pct"), "fetched_at": int(time.time()), "tries": old.get("tries", 0) + 1}
-        if m.endswith("pump"):
-            bars, tried, route = pump_candles(m)
-            rec["pump_bars"], rec["pump_tried"], rec["pump_route"] = bars, tried, route
+        # pump.fun candle routes answered 410 / 404 / 530 on 14 Dec 2026 (probe.json), so they are not called per coin
         gbars, grec = gt_path(m, c.get("decision_ms") or int(time.time() * 1000))
         rec["gt_bars"], rec["gt"] = gbars, grec
+        rec["gt_trades"] = grec.pop("trades", [])
         with open(fp, "w") as f:
             json.dump(rec, f, separators=(",", ":"))
         done += 1
-        print(f"{done} {m[:6]} {c.get('kind')} pump={len(rec.get('pump_bars') or [])} gt={len(gbars)} gtcode={grec['code']} t={int(time.time()-T0)}s", flush=True)
+        print(f"{done} {m[:6]} {c.get('kind')} gt={len(gbars)} trades={len(rec['gt_trades'])} gtcode={grec['code']} t={int(time.time()-T0)}s", flush=True)
     return done
+
+
+def snapshot(out_dir, pages=5):
+    """Newest Solana pools right now, whatever they turn into: the natural mix to test against (no runner label)."""
+    fp = os.path.join(out_dir, "controls_snapshot.json")
+    if os.path.exists(fp):
+        return
+    pools = []
+    for pg in range(1, pages + 1):
+        code, text = gt_get(f"{GT}/networks/solana/new_pools?page={pg}")
+        for d in ((js(text) or {}).get("data") or []):
+            a = d.get("attributes") or {}
+            rel = d.get("relationships") or {}
+            base = (((rel.get("base_token") or {}).get("data") or {}).get("id") or "").replace("solana_", "")
+            dex = (((rel.get("dex") or {}).get("data") or {}).get("id"))
+            pools.append({"pool": a.get("address"), "mint": base, "dex": dex, "created_at": a.get("pool_created_at"), "name": a.get("name")})
+    seen, uniq = set(), []
+    for p in pools:
+        if p["pool"] and p["pool"] not in seen:
+            seen.add(p["pool"])
+            uniq.append(p)
+    with open(fp, "w") as f:
+        json.dump({"at": int(time.time()), "pools": uniq}, f, indent=1)
+    print("snapshot", len(uniq), flush=True)
+
+
+def controls(out_dir, min_age_s=2400, limit=None):
+    """Read each snapshot pool's own trades and minute bars once it is at least min_age_s old."""
+    fp = os.path.join(out_dir, "controls_snapshot.json")
+    if not os.path.exists(fp):
+        print("fetched 0")
+        return
+    snap = json.load(open(fp))
+    if time.time() - snap["at"] < min_age_s:
+        print("controls too young", int(time.time() - snap["at"]))
+        return
+    cdir = os.path.join(out_dir, "controls")
+    os.makedirs(cdir, exist_ok=True)
+    done = 0
+    for p in snap["pools"]:
+        out = os.path.join(cdir, p["pool"] + ".json")
+        if os.path.exists(out):
+            continue
+        if time.time() - T0 > BUDGET_S or (limit and done >= limit):
+            break
+        tcode, trades = gt_trades(p["pool"], p["mint"])
+        code2, text2 = gt_get(f"{GT}/networks/solana/pools/{p['pool']}/ohlcv/minute?aggregate=1&limit=1000&currency=usd")
+        rows = (((js(text2) or {}).get("data") or {}).get("attributes") or {}).get("ohlcv_list") or []
+        bars = []
+        for r in rows:
+            try:
+                bars.append([int(r[0]) * 1000] + [float(x) for x in r[1:6]])
+            except Exception:
+                pass
+        bars.sort()
+        rec = dict(p)
+        rec.update({"kind": "control", "snapshot_at": snap["at"], "fetched_at": int(time.time()), "trades_code": tcode,
+                    "gt_trades": trades, "ohlcv_code": code2, "gt_bars": bars})
+        with open(out, "w") as f:
+            json.dump(rec, f, separators=(",", ":"))
+        done += 1
+        print(f"control {done} {p['mint'][:6]} trades={len(trades)} bars={len(bars)} t={int(time.time()-T0)}s", flush=True)
+    print("fetched", done)
 
 
 def main():
     mode, coins_file, out_dir = sys.argv[1], sys.argv[2], sys.argv[3]
     os.makedirs(out_dir, exist_ok=True)
     coins = json.load(open(coins_file))["coins"]
-    if mode == "probe":
+    if mode == "snapshot":
+        snapshot(out_dir)
+    elif mode == "controls":
+        controls(out_dir, limit=int(sys.argv[4]) if len(sys.argv) > 4 else None)
+    elif mode == "probe":
         pick = [c for c in order(coins) if c["mint"].endswith("pump")][:2] + [c for c in coins if c["kind"] == "scanned"][:1]
         probe(pick, out_dir)
     elif mode == "fetch":
