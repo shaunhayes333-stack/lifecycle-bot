@@ -41,7 +41,7 @@ jobs:
             git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" data:refs/heads/aate-creator-history-data || true
             cd ..
           }
-          for round in 1 2 3 4 5 6 7 8; do
+          for round in $(seq 1 22); do
             python3 tools/creator_history.py --job ci/creator_history/job.json --out out || true
             publish
             if python3 -c "import json,sys; sys.exit(0 if json.load(open('out/creator_history.json')).get('complete') else 1)"; then break; fi
