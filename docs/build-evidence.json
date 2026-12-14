@@ -20,6 +20,7 @@
     "probation print price": "ProbationPrice9514 feeds GlobalTradeRegistry.updateProbationPrice from TradeTape8100's witnessed prints; acceptProbationPrice8847's freshness and the +5 % promotion rule are unchanged."
   },
   "regression_risks": [
+    "A birth read on the main thread no longer asks for a walk; the scanners' threads ask for the same mint. Re-asks wait 5 s per mint (9512 smoke 13:06 ANR on the walk queue's lock).",
     "Two live buys can be in flight at once; if the cached balance is stale-high the second could fail on chain for insufficient funds (a failed, unspent transaction). The buffer is max(0.01 SOL, stake) and only one extra slot exists.",
     "A wallet balance delta logged around a buy can include the other buy in flight; balance-delta logging was already confounded by concurrent sells.",
     "Parked coins now promote on +5 % from their first print, so more print-heard coins reach the lanes; every gate after promotion is unchanged.",

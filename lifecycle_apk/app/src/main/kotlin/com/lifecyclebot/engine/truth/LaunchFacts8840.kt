@@ -437,7 +437,22 @@ object LaunchFacts8840 {
         } catch (_: Throwable) {}
     }
     private val reAsked9512 = AtomicLong()
-    private fun reAsk9512(mint: String) { reAsked9512.incrementAndGet(); preAsk9436(mint) }
+    private val reAskCooled9512 = AtomicLong()
+    private val lastReAsk9512 = java.util.concurrent.ConcurrentHashMap<String, Long>()
+    internal const val RE_ASK_GAP_MS_9512 = 5_000L
+    /**
+     * Pure: a re-ask is due when this mint was not re-asked within [RE_ASK_GAP_MS_9512]. 9512 smoke (13:06): asked on every
+     * judgement, each one took the walk queue's lock (its size, then the offer) and the main thread's birth read waited on
+     * that lock past 5 s (ANR). One ask per mint per gap reaches the same walk.
+     */
+    internal fun reAskDue9512(lastMs: Long?, nowMs: Long): Boolean = lastMs == null || nowMs - lastMs !in 0L until RE_ASK_GAP_MS_9512
+    private fun reAsk9512(mint: String) {
+        val now = System.currentTimeMillis()
+        if (!reAskDue9512(lastReAsk9512[mint], now)) { reAskCooled9512.incrementAndGet(); return }
+        if (lastReAsk9512.size > 4_000) lastReAsk9512.clear()
+        lastReAsk9512[mint] = now
+        reAsked9512.incrementAndGet(); preAsk9436(mint)
+    }
 
     private fun preAsk9436(mint: String) {
         try {
@@ -541,7 +556,7 @@ object LaunchFacts8840 {
     fun statusLine8840(): String {
         return "launchFacts8840[creates=${creates.get()} prints=${printsSeen.get()} live=${live.size}/$MAX_LIVE full=${full.get()} retired=${retired.get()} " +
             "creatorsKnown=${DevHistory8840.size()} lateCreateAttached9340=${attached9340.get()} evictedDead9340=${evictedDead9340.get()} " +
-            "creates9436{restored=${restored9436.get()} saves=${savedCreates9436.get()} askedOnFirstPrint=${preAsked9436.get()} walkBusy=${preAskBusy9436.get()} reAskedWhenJudged9512=${reAsked9512.get()}} " +
+            "creates9436{restored=${restored9436.get()} saves=${savedCreates9436.get()} askedOnFirstPrint=${preAsked9436.get()} walkBusy=${preAskBusy9436.get()} reAskedWhenJudged9512=${reAsked9512.get()} reAskCooled9512=${reAskCooled9512.get()}} " +
             "sniperUnread9340{${unseenWhy9340.entries.sortedByDescending { it.value.get() }.joinToString(",") { "${it.key}=${it.value.get()}" }.ifEmpty { "-" }}} rule=creator, dev buy/hold/sell, creation-second bundle, 2 s snipers, top holders, distinct buyers — " +
             "from the decoded pump.fun create and trade events; a creator's history as of the launch's birth]"
     }
