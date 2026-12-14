@@ -1,6 +1,6 @@
 {
   "version": "5.0.9514",
-  "baseline": "33b70be3ef8d1d65f75ef05524093c4046ad14a8",
+  "baseline": "044a48d8169274422f95e770979caf319cc970b1",
   "hypothesis": "The 22:01 Brisbane 9511 capture, read coin by coin: AUGHHH's buy sat 9.3 s between call and send, 6.6 s of it waiting on the one-buy wallet mutex while another buy built, sent and confirmed; 47 of 101 buys landed within 5 s. Coins first heard by a live print waited p50 141.6 s for a first lane decision because intake parks them in probation at price 0 and no writer prices them there, so the +5 % promotion never fires; 30 of 85 runner-hunter picks across three reports got no lane decision inside the 30 s window (E3iqzP was decided 104 s after its pick and then ran +310 %). 9514 lets one more buy go at once when the cached balance covers every buy in flight plus a fee buffer (otherwise it defers as before), and prices a parked coin from its own witnessed prints. Sizes, scores, safety checks and exits are unchanged.",
   "latency_target": {
     "strict_less_than_ms": 5000,
