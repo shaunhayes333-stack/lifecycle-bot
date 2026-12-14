@@ -1,0 +1,102 @@
+# R150: every AATE build gets a $25 growth grade from true prices, coin by coin.
+# The owner's goal is $25 to $1,000,000 by doubling. This job replays the coins the phone's reports name with the exit
+# this build ships and with its parent's, on the same true 1-minute prices, after measured costs, and fails when this
+# build grows $25 slower than its parent (tools/growth_replay.py, docs/forensics/growth-replay.md).
+# Prices: GeckoTerminal public API (free tier, about 30 calls a minute). Data provided by GeckoTerminal.
+# Prices are cached and kept as a short-lived artifact; they are not committed.
+name: AATE growth grade (R150)
+
+permissions:
+  contents: read
+  actions: read
+
+on:
+  push:
+    branches: [ main, master, 'aate-growth-replay*' ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+concurrency:
+  group: aate-growth-grade-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  grade:
+    runs-on: ubuntu-latest
+    timeout-minutes: 170
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Harness tests
+        run: python3 tools/test_growth_replay.py
+
+      - name: Corpus hash
+        id: corpus
+        run: echo "hash=$(sha256sum ci/growth_replay/corpus_*.json | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore true prices
+        uses: actions/cache/restore@v4
+        with:
+          path: growth-prices
+          key: aate-growth-prices-${{ steps.corpus.outputs.hash }}-v1
+          restore-keys: aate-growth-prices-
+
+      - name: Fetch true prices for every corpus coin
+        run: |
+          mkdir -p growth-prices
+          for c in ci/growth_replay/corpus_*.json; do
+            n=$(basename "$c" .json)
+            python3 -u tools/growth_replay.py fetch --corpus "$c" --out "growth-prices/${n}.prices.json"
+          done
+
+      - name: Save true prices
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: growth-prices
+          key: aate-growth-prices-${{ steps.corpus.outputs.hash }}-v1-${{ github.run_id }}
+
+      - name: Parent build's exit
+        run: |
+          parent=$(git rev-parse HEAD~1 2>/dev/null || true)
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            git fetch --depth=1 origin "${{ github.base_ref }}"
+            parent=$(git rev-parse FETCH_HEAD)
+          fi
+          mkdir -p parent
+          if [ -n "$parent" ]; then
+            git archive "$parent" lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine | tar -x -C parent || true
+          fi
+
+      - name: Grade
+        run: |
+          mkdir -p growth-grade
+          status=0
+          for c in ci/growth_replay/corpus_*.json; do
+            n=$(basename "$c" .json)
+            python3 tools/growth_replay.py grade --corpus "$c" --prices "growth-prices/${n}.prices.json" \
+              --apk-root lifecycle_apk --parent-apk-root parent/lifecycle_apk \
+              --out-json "growth-grade/${n}.grade.json" --out-md "growth-grade/${n}.grade.md" \
+              --paths-dir "growth-grade/paths" --print-rows || status=$?
+            cat "growth-grade/${n}.grade.md" >> "$GITHUB_STEP_SUMMARY"
+            python3 tools/growth_replay.py grade --corpus "$c" --prices "growth-prices/${n}.prices.json" \
+              --apk-root lifecycle_apk --best-case --out-md "growth-grade/${n}.bestcase.md" > /dev/null || true
+          done
+          exit $status
+
+      - name: Keep prices and grade (3 days)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: growth-grade-${{ github.sha }}
+          path: |
+            growth-grade
+            growth-prices
+          retention-days: 3

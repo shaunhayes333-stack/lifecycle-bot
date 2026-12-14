@@ -4495,6 +4495,39 @@
           "approval": "Owner 14 December Brisbane, “it needs to speed up the point from where a decision is made to landing” and “start all 3” (faster sell decisions)."
         }
       ]
+    },
+    {
+      "id": "R150_GROWTH_GRADE_EVERY_BUILD",
+      "rule": "Every push and pull request replays the coins the phone's reports name on true 1-minute prices with this build's exit and its parent's, after measured costs, and scores mean ln(1 + f*r) at the $25 stake (R135). The job fails when this build grows $25 slower than its parent on the same coins and prices, or when under 60 % of coins are priced. Runners are read coin by coin first. The grade decides nothing on the phone (R130).",
+      "owner": "Owner 14 December Brisbane, “start all 3. this work actually has to have an end resulting in actual profitable doubling!!! no exceptions”.",
+      "evidence": "tools/test_growth_replay.py; ci/growth_replay/corpus_20261214.json (282 coins); docs/forensics/growth-replay.md.",
+      "datamap": "## Growth grade for every build (R150)",
+      "checks": [
+        {
+          "file": "../docs/LOCKED_RULES.md",
+          "contains": "R150. Every build gets a $25 growth grade from true prices"
+        },
+        {
+          "file": "../.github/workflows/growth-grade.yml",
+          "contains": "--parent-apk-root parent/lifecycle_apk"
+        },
+        {
+          "file": "../tools/growth_replay.py",
+          "contains": "R150 REGRESSION"
+        },
+        {
+          "file": "../tools/growth_replay.py",
+          "contains": "def growth_stats(rets_pct, f=STAKE_FRACTION)"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9512",
+          "change": "Lock a growth grade from true prices for every build.",
+          "datamap": "## Growth grade for every build (R150)",
+          "approval": "Owner 14 December Brisbane, “start all 3. this work actually has to have an end resulting in actual profitable doubling!!! no exceptions”."
+        }
+      ]
     }
   ]
 }

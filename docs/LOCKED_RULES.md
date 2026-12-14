@@ -430,3 +430,9 @@ Every brain, layer and gate of the meme trader is scored on one shared objective
 Owner, 14 December Brisbane: “it needs to speed up the point from where a decision is made to landing” and “start all 3” (faster sell decisions).
 
 A held live position's reserve read is asked for again once it is 1.5 s old (`HELD_RESERVE_TOPUP_MS_9512`), queued ahead of background reads on a 250 ms flush (`PoolBatch8418.enqueueHeld9512`), and its exit quote follows each new read (`HeldExitQuote8189.reAsk9512`). Stops and trails decide on that price. Other callers keep their cadence. Evidence: 9510 trust and BCAT exit marks 12.5 s and 12.1 s apart; Aate9512HeldMarkFreshnessTest.
+
+## R150. Every build gets a $25 growth grade from true prices
+
+Owner, 14 December Brisbane: “start all 3. this work actually has to have an end resulting in actual profitable doubling!!! no exceptions”.
+
+Every push and pull request runs `.github/workflows/growth-grade.yml`. It replays every coin the phone's pipeline reports name (each 4x runner, each live buy, each scanner pick) on true 1-minute prices from GeckoTerminal's public API, with the exit this build ships, its constants read from its own Kotlin source, after measured fixed costs (0.000756 SOL a round trip), the 0.5 % app fee, venue fees, price impact and 5 % rung slip. It scores the R135 objective, mean ln(1 + f·r) per trade at the $25 stake fraction, then grades the parent build's exit on the same coins and prices. The job fails when this build grows $25 slower than its parent, or when fewer than 60 % of the coins are priced (ungraded). A change that lowers the grade needs a backtest and owner approval. Runners are read coin by coin first, then the same doors on coins that did not run; no grade is an average over every coin seen. The grade decides nothing on the phone (R130). Method and limits: [growth replay](forensics/growth-replay.md).
