@@ -107,6 +107,9 @@ def run(apk_dir: Path, deps: Path, out: Path) -> None:
     object CostLedger7962 { fun laneCostPct7962(l:String) = 3.2111701072495613 }
     object LiveSpendReserveAuthority7255 { const val RESERVE_SOL=0.006 }
     object CapitalThroughput7951 { fun costFloorOrderSol7951() = 0.05 }
+    // V5.0.9517 — no fixed-cost read in this fixture, so SmartSizerV3's route minimum takes its pre-9517 path; the 9507
+    // cases pass their minimum explicitly. SmallStake9517's own arithmetic is Aate9517SmallStakeTest's.
+    object SmallStake9517 { fun wallNow9517() = Double.NaN }
     // These retired refusal lookups feed telemetry8370 only in the complete decide body.
     object SmallStake8370 { fun telemetry8370(s:String?) {} }
     object EntryEconomics8329 {
