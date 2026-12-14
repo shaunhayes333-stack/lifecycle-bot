@@ -20,7 +20,9 @@ object CanonicalPaperTransaction6486 {
     private const val STUCK_REPAIR_BACKOFF_MS_7925 = 30L * 60_000L
     internal const val HISTORY_REPAIR_JOURNAL_BATCH_9528 = 32
     internal const val HISTORY_REPAIR_PACE_MS_9528 = 25L
-    // V5.0.9531 — 9530 device evidence measured the startup journal backlog
+    // V5.0.9531 — 9530 used the insufficient literal
+    // awaitDurableJournalBoundary6669(timeoutMs = 5_000L). Device evidence
+    // measured the startup journal backlog
     // clearing after ~51 s. A 5 s repair boundary abandoned a complete account
     // after only one 32-row prefix and left 5,124 historical sells without their
     // buy lots. This remains finite and fail closed, but covers the measured

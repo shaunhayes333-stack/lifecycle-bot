@@ -1,7 +1,7 @@
 {
-  "version": "5.0.9531",
-  "baseline": "682c21dfc8e430e330f744edb00726e5b224356b",
-  "hypothesis": "Preserve 9530's exact individual-return math, whole-lot cash joins, bounded historical repair, protective-floor ownership and per-conflict evidence, then repair the exact runtime regression observed on that commit. Its five-second history boundary abandoned an accounting cohort after a 32-row prefix while the cold-start FIFO needed about 51 seconds to clear, leaving 5,124 sells without projected buy lots and failing cash and realized conservation. A finite 60-second boundary matched to that measured backlog plus receipt-driven historical-key retirement should complete or fail closed as one coherent cohort without raising risk, changing trade authority, weakening the witness or treating a green build as growth evidence.",
+  "version": "5.0.9532",
+  "baseline": "59966ff257d0025e9ae540537a767b921d1ec2c3",
+  "hypothesis": "Recover the exact 9531 history-cohort repair after its 1.48 MB GoldenTape test file was truncated by the publication transport. Restore that test byte-for-byte from 9530, retain the 60-second measured-backlog boundary and receipt-driven key retirement, and add an explicit source-history note so the unchanged historical literal assertion remains meaningful. The measured behavior baseline remains 9530 commit 682c21dfc8e430e330f744edb00726e5b224356b; immediate parent 59966ff is a rejected transfer artifact, not a performance comparator. No production protection, risk, trade authority or financial limit changes.",
   "latency_target": {
     "strict_less_than_ms": 10000,
     "clock": "Original first heard / signal, first lane verdict, qualification, sealed ticket, send and confirmation separately. Preserve original timestamps across retries and existing five-second decision-to-landing measurements.",
@@ -116,11 +116,10 @@
     "tools/preflight_9529.sh"
   ],
   "non_regression": {
-    "tested_change": "89f6ae772ef6dca4d98b7a5766fe61e9dfe2d20110964d0153e14c30d0a642c4",
+    "tested_change": "0511756884c78368ef0d3cb4a9912cbcd7e43056108f59b08f9a102d1c2a59c7",
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalPaperTransaction6486.kt": "lifecycle_apk/ci/test_history_repair_pressure_9528.py",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PaperEconomicAtomicCommit6632.kt": "lifecycle_apk/ci/test_history_repair_pressure_9528.py"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalPaperTransaction6486.kt": "lifecycle_apk/ci/test_history_repair_pressure_9528.py"
     },
     "phone_status": "unproven",
     "controls": 144,
