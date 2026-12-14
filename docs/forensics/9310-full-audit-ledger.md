@@ -884,3 +884,13 @@ Frozen repair parent: `fc2c24beb05d462398701e83eb2fa829eec73dba`; retain version
 | N313 | P1 release source contract | Build49339585730 completed 6,015 required tests (6,014 passed) and 13,348 historical tests (13,347 passed). Both fail only Aate8952QuoteTruthTest.aPumpSwapPoolPricesOnItsEffectiveQuote at line150: a pre-9527 effectiveSol8952 literal no longer describes the response-local quote path. All preceding numeric assertions and new9527 effective-quote behavior tests pass. Historical delta is one new, zero missing, zero skipped. | REPAIR9527; exact-commit acceptance OPEN. Strengthen the source fixture and host preflight with actual SOL/paired acceptance controls while retaining numeric checks, test identity, the full population and all gates. Production price formulas and trading authority remain unchanged. Repeat required/history, signing/security, upgrade/ART and runtime for the repair commit before accepting an artifact or releasing held9528. |
 
 The separate fc2c24b runtime49339585689 passed its functional gate but its original-clock census remains FAILED: 252 passed, 226 failed and two pending, with no LIVE fills. Build upgrade/ART steps were skipped after the failed suite and no accepted artifact exists. Functional acceptance cannot close strict latency, owner-phone behavior or after-cost equity; every earlier unresolved item remains active.
+
+## 5.0.9529 entry regression follow-up
+
+| ID | Priority | Finding and work | Closure still required |
+| --- | --- | --- | --- |
+| N321 | P0 | 9526 restored a full lane target after the remaining move failed cost. Preserve the smaller forecast and exercise all four arms under R151 and R152. | OPEN. Compare actual per-token early entries, spent rejections and missed runners, including independent setups, against matched opportunities. |
+| N322 | P0 | The later ten terminal lots have no exact original spent input. Bind a receipt to an admitted proof and capture sealed economics on confirmation. | OPEN. Verify joins, absence and bounded loss on phone, then reconcile automatic full lots after all costs separately from manual exits. |
+| N323 | P0 | Earlier winner preservation and late decisions cannot be judged by a green package. The latest phone census fails the original clock target. Parent runtime also encountered a launch ANR. | OPEN. Require exact-commit functional acceptance and original-clock observations from discovery through confirmed fills, with waiting, expired, unfilled and failed attempts retained. |
+
+All previous issues, including work held for 9528, remain assigned and open until their own evidence supports closure. See DATA_MAP and the seven-outcome plan.

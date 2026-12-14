@@ -19,6 +19,7 @@ if [[ "$fetch" == true ]]; then
   python3 "$apk_dir/../tools/build_evidence.py" --release-check
   python3 -m unittest discover -s "$apk_dir/../tools" -p 'test_build_evidence.py'
 fi
+python3 -m unittest discover -s "$apk_dir/../tools" -p 'test_no_regression.py'
 # Pinned coordinates from the official compiler POM and app/build.gradle.kts.
 artifacts=(
   org/jetbrains/kotlin/kotlin-compiler-embeddable/1.9.24/kotlin-compiler-embeddable-1.9.24.jar
@@ -57,9 +58,14 @@ for artifact in "${artifacts[@]}"; do
     mv -- "$temporary" "$target"
   fi
 done
+if [[ -z "$output_dir" ]]; then
+  output_dir="$(mktemp -d "${TMPDIR:-/tmp}/aate-cortex-jvm.XXXXXX")"
+else
+  mkdir -p -- "$output_dir"
+fi
 python3 "$apk_dir/ci/test_live_entry_reservation_9527.py" --deps-dir "$deps_dir"
 python3 "$apk_dir/ci/test_held_pool_priority_9527.py" --deps-dir "$deps_dir"
-python3 "$apk_dir/ci/test_spent_move_9527.py" --deps-dir "$deps_dir"
+python3 "$apk_dir/ci/test_spent_move_9527.py" --deps-dir "$deps_dir" --output-dir "$output_dir/move"
 python3 "$apk_dir/ci/test_fdg_startup_9505.py" --deps-dir "$deps_dir"
 python3 "$apk_dir/ci/test_executable_floor_9507.py" --deps-dir "$deps_dir"
 python3 "$apk_dir/ci/test_heard_progress_9508.py" --deps-dir "$deps_dir"
@@ -70,11 +76,6 @@ python3 "$apk_dir/ci/test_authority_batch_9510.py" --deps-dir "$deps_dir"
 python3 "$apk_dir/../ci/run_whale_flow_9510.py" --deps-dir "$deps_dir"
 python3 "$apk_dir/../ci/run_full_exit_refusal_9510.py" --deps-dir "$deps_dir"
 python3 "$apk_dir/../ci/run_batch_pressure_9510.py" --deps-dir "$deps_dir"
-if [[ -z "$output_dir" ]]; then
-  output_dir="$(mktemp -d "${TMPDIR:-/tmp}/aate-cortex-jvm.XXXXXX")"
-else
-  mkdir -p -- "$output_dir"
-fi
 sources="$apk_dir/app/src/main/kotlin/com/lifecyclebot/engine"
 tests="$apk_dir/app/src/test/kotlin/com/lifecyclebot/engine"
 classpath="$deps_dir/kotlinx-coroutines-core-jvm-1.8.1.jar:$deps_dir/kotlin-stdlib-1.9.24.jar:$deps_dir/annotations-13.0.jar:$deps_dir/json-20250517.jar:$deps_dir/junit-4.13.2.jar:$deps_dir/hamcrest-core-1.3.jar"
@@ -84,6 +85,7 @@ production=(
   "$sources/truth/PoolReadQueue9527.kt"
   "$sources/truth/PoolReadOrder9527.kt"
   "$sources/truth/SpentMove9526.kt"
+  "$output_dir/move/Proof8198.kt"
   "$sources/truth/PerCoinBind9520.kt"
   "$sources/truth/SellLane9511.kt"
   "$sources/truth/StaleFeedAnchor9509.kt"

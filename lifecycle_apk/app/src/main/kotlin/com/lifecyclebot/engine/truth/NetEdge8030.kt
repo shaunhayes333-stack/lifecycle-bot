@@ -420,10 +420,7 @@ object NetEdge8030 {
             bars.minOf { minOf(it.lowUsd.takeIf { l -> l > 0.0 } ?: it.priceUsd, it.priceUsd) },
             maxOf(bars.maxOf { maxOf(it.highUsd, it.priceUsd) }, ts.lastPrice.takeIf { it.isFinite() } ?: 0.0),
             ts.lastPrice.takeIf { it.isFinite() && it > 0.0 } ?: bars.maxByOrNull { it.ts }!!.priceUsd)
-        // V5.0.9526 — one read carries the move after the spent-move cut and the move before it (Move8153.uncutGrossPct). On
-        // the lane's fixed mandate the cut was used as it came: the coin's own run was subtracted from the lane's number and a
-        // coin at its high was scored 0 % on every lane, proven or not (SpentMove9526: 27 named 4x runners). The cut on that
-        // basis now goes through the coin's own graded record before it can refuse the entry.
+        // Freeze both numbers from this observation. The unspent target is a shadow comparison only.
         val read = StrategyMove8153.expected8153(
             mandatePct = mandatePct, rangePct = range, rangeDense = StrategyMove8153.dense8153(bars.size, spanMs), h1Pct = h1,
             strategyN = rec?.get(0)?.toInt() ?: 0, strategyMeanPct = rec?.get(1) ?: Double.NaN, strategySePct = rec?.get(2) ?: Double.NaN,
@@ -443,11 +440,9 @@ object NetEdge8030 {
     }
 
     /**
-     * V5.0.9526 §THE_MANDATE_MINUS_THE_RUN_IS_A_LEARNED_VERDICT (SpentMove9526). [read] is the expected move with the spent-move
-     * cut applied and the number before the cut beside it. When it is priced on the lane's fixed mandate and the cut is what
-     * stops it clearing [costPct], the coin is filed under SpentMove9526.DOOR_9526 and graded on its own path; the cut stands
-     * once that record binds (PerCoinTruth9256.binds9256), and until then the coin is priced on the mandate. Any other read
-     * is returned untouched. Never throws into the entry path.
+     * A sparse launch and a measured move capped at the lane mandate can both carry basis MANDATE.
+     * Preserve the original spent read in both cases. Continue to grade missed runners on a separate path.
+     * A missing refusal record cannot turn a target into an after-cost forecast.
      */
     private fun spentCutGraded9526(ts: TokenState, lane: String, setup: String?, costPct: Double, read: StrategyMove8153.Move8153,
                                    pos: Pair<Double, Double>?, nowMs: Long): StrategyMove8153.Move8153 {
@@ -460,16 +455,16 @@ object NetEdge8030 {
             val laneGraded = LaneGrade9077.DESIGNS_9077.containsKey(l)
             val proof = if (!laneGraded) SpentMove9526.Proof9527.LANE_NOT_GRADED else
                 PerCoinTruth9256.bindingState9527(SpentMove9526.DOOR_9526, ts.mint, l, nowMs, setup)
-            val stands = proof.binds
+            val shadowGross = SpentMoveDecision9527.shadowGross9529(read, proof)
             SpentMove9526.note9526(ts.mint, ts.symbol, l, pos.first, pos.second, read.uncutGrossPct, read.expectedGrossPct,
-                costPct, stands, nowMs, PerCoinBind9520.Facts9526(ts.lastPrice, ts.lastLiquidityUsd, ts.lastMcap,
+                costPct, true, nowMs, PerCoinBind9520.Facts9526(ts.lastPrice, ts.lastLiquidityUsd, ts.lastMcap,
                     ts.lastPricePoolAddr.ifBlank { ts.pairAddress }, ts.lastPriceDex.ifBlank { ts.source }),
                 setup9527 = setup, proof9527 = proof, margin9527 = margin,
-                watchlistMs9527 = ts.addedToWatchlistAt, lastExitMs9527 = ts.lastExitTs)
-            if (!stands) {
-                try { PipelineHealthCollector.labelInc("MANDATE_MOVE_SPENT_ADVISORY_9526_${l.take(16)}") } catch (_: Throwable) {}
+                watchlistMs9527 = ts.addedToWatchlistAt, lastExitMs9527 = ts.lastExitTs, shadowGross9529 = shadowGross)
+            if (!proof.binds) {
+                try { PipelineHealthCollector.labelInc("MANDATE_SHADOW_ONLY_9529_${l.take(16)}") } catch (_: Throwable) {}
             }
-            SpentMoveDecision9527.select9527(read, costPct, margin, positionKnown = true, proof = proof)
+            read
         } catch (_: Throwable) { read }
     }
 

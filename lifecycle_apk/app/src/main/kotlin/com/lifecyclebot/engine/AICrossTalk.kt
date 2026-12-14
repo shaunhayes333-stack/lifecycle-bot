@@ -1,5 +1,7 @@
 package com.lifecyclebot.engine
 
+import com.lifecyclebot.engine.truth.SpentMove9526
+
 import com.lifecyclebot.BuildConfig
 import com.lifecyclebot.engine.truth.CanonicalFinalizedTradeBus6464
 import com.lifecyclebot.engine.truth.ExitEvidence9483
@@ -875,6 +877,16 @@ object AICrossTalk {
 
     internal fun bindLanded(positionId: String, mint: String, ticket: ExecutableOpenGate.ExecutionIntent) {
         if (ticket.mint != mint || !ticket.fdgAllowed || ticket.mode != "LIVE") return
+        // Independent receipt at the existing current-lot callback. No signal or learning credit required.
+        try {
+            val p = ticket.admissionProof
+            if (p != null && p.mint == mint && p.mode == ticket.mode && p.lane == ticket.canonicalLane &&
+                p.candidateVersion == ticket.candidateVersion && p.atMs <= ticket.createdAt) {
+                SpentMove9526.record9529(SpentMove9526.Landed9529(positionId, mint, p.lane, p.candidateVersion,
+                    ticket.attemptId.substringBefore(':').toLongOrNull() ?: -1L, p.atMs, p.chosenSetup,
+                    p.expectedGrossPct, p.costPct, p.basis, p.spentInput9529))
+            }
+        } catch (_: Exception) { /* a diagnostic can never interrupt learning */ }
         if (lotCredits.bind(positionId, mint, ticket.canonicalLane, ticket.mode, ticket.candidateVersion,
                 ticket.attemptId, ticket.createdAt, ticket.crossTalkEntry)) {
             PipelineHealthCollector.labelInc("CROSSTALK_ENTRY_STAMP_4380")

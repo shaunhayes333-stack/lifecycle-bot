@@ -103,10 +103,7 @@ object StrategyMove8153 {
      * the hour's move minus the part already run from the hour's low, and never less than the room back to the hour's high.
      * A setup with its own supported record (basis STRATEGY) and a coin inside its launch window keep their reads.
      * Null (no change) when either price position is unknown.
-     * V5.0.9526 — on the coin's own hour (RANGE / H1 / RANGE_SPARSE) this is the coin's own chart and applies as it is. On the
-     * lane's fixed mandate (MANDATE) the hour move is one number for every coin in the lane, so there the cut is a learned
-     * verdict: NetEdge8030.executableMove8153 files the coin under SpentMove9526.DOOR_9526 and the cut refuses an entry only
-     * once the coins it refuses are graded losers on their own paths (22:01 report: 27 named 4x runners scored 0 % here).
+     * The uncut mandate remains available for shadow grading. Economic comparisons use the remaining move.
      */
     fun remaining8529(expectedPct: Double, runupFromLowPct: Double?, roomToHighPct: Double?): Double? {
         if (!expectedPct.isFinite() || runupFromLowPct == null || roomToHighPct == null) return null

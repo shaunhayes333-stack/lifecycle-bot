@@ -40,15 +40,16 @@ class Aate9526SpentMoveTest {
     }
 
     @Test
-    fun the_cut_stands_until_lifted_by_the_coins_own_graded_record_and_only_on_a_graded_lane() {
-        // the cut is not what decides: untouched
-        assertTrue(SpentMove9526.cutStands9526(decides = false, laneGraded = true, recordBinds = false))
-        // a lane with no grading design could never confirm or lift the cut: it stays
-        assertTrue(SpentMove9526.cutStands9526(decides = true, laneGraded = false, recordBinds = false))
-        // the record proves the coins it refuses lose: it binds
-        assertTrue(SpentMove9526.cutStands9526(decides = true, laneGraded = true, recordBinds = true))
-        // unproven: advisory, the coin is priced on the mandate and walks on
-        assertFalse(SpentMove9526.cutStands9526(decides = true, laneGraded = true, recordBinds = false))
+    fun shadow_value_is_separate_from_live_economics_even_for_ungraded_reads() {
+        for (proof in SpentMove9526.Proof9527.values()) {
+            SpentMove9526.reset9526()
+            SpentMove9526.note9526("mint","test","EXPRESS",99.0,0.3,30.0,0.3,6.0,true,10L,
+                proof9527=proof, shadowGross9529=if (proof.binds) 0.3 else 30.0)
+            val row=SpentMove9526.receipts9527().single().first
+            assertEquals(0.3,row.leftPct,0.0)
+            assertEquals(if (proof.binds) 0.3 else 30.0,row.shadowGross9529,0.0)
+            assertTrue(row.bound)
+        }
     }
 
     @Test

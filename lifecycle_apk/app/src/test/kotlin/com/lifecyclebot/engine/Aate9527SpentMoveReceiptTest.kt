@@ -103,4 +103,42 @@ class Aate9527SpentMoveReceiptTest {
         assertEquals(100L, record.first.atMs)
         assertEquals(90L, record.latest.atMs)
     }
+
+    @Test fun exact_admission_survives_pressure_and_never_lends_its_facts_to_a_second_lot() {
+        fun freeze(mode:String="LIVE", coin:String="caseSensitive", v:Long=17L, g:Long=2L,
+                   setup:String="BASE", time:Long=90L, lane:String="CORE") =
+            SpentMove9526.freeze9529(mode,coin,lane,v,setup,time,g)
+        SpentMove9526.withEpisode9527("caseSensitive","CORE","LIVE",17L,90L,2L) {
+            SpentMove9526.note9526("caseSensitive","XYZ","CORE",99.0,0.3,30.0,0.3,6.0,true,91L,
+                setup9527="BASE",shadowGross9529=30.0)
+        }
+        val frozen = requireNotNull(freeze())
+        val authorized = com.lifecyclebot.engine.truth.AdmissionEdge8180.Proof8198(
+            "LIVE", "caseSensitive", "CORE", 17L, "POCKET", "BASE", 90L)
+        val current = authorized.copy().withSpentInput9529(frozen)
+        assertTrue(current.spentInput9529 === frozen)
+        assertTrue(current.copy().spentInput9529 == null)
+        assertEquals(authorized, current)
+        assertEquals(authorized.hashCode(), current.hashCode())
+        assertEquals(authorized.toString(), current.toString())
+        assertFalse(authorized == current.copy(candidateVersion=18L))
+        assertTrue(listOf(freeze("PAPER"),freeze(coin="casesensitive"),freeze(v=18L),freeze(g=3L),
+            freeze(setup="CHASE"),freeze(time=91L),freeze(lane="QUALITY")).all { it == null })
+        repeat(380) { SpentMove9526.note9526("m$it","Z","CORE",99.0,0.0,30.0,0.0,6.0,true,999L) }
+        assertTrue(freeze()==null)
+        val lot = SpentMove9526.Landed9529("lot","caseSensitive","CORE",17L,2L,90L,"BASE",12.0,6.0,"POCKET",frozen)
+        assertFalse(SpentMove9526.record9529(lot.copy(generation=3L)))
+        assertFalse(SpentMove9526.record9529(lot.copy(version=15L)))
+        assertFalse(SpentMove9526.record9529(lot.copy(mint="CaseSensitive")))
+        assertTrue(SpentMove9526.record9529(lot))
+        assertFalse(SpentMove9526.record9529(lot.copy(gross=50.0)))
+        val report=SpentMove9526.landedLine9529()
+        assertTrue(report.contains("spentInput=EXACT observedMs=91 left=0.3"))
+        assertTrue(report.contains("sealedGross=12.0"))
+        repeat(33) { assertTrue(SpentMove9526.record9529(lot.copy(pid="unjoined$it",read=null))) }
+        val after=SpentMove9526.landedLine9529()
+        assertTrue(after.contains("rows=32/32 evicted=2"))
+        assertTrue(after.contains("spentInput=UNKNOWN"))
+        assertFalse(after.contains("spentInput=EXACT"))
+    }
 }

@@ -57,7 +57,7 @@ object SpentBoundary9527 {
         com.lifecyclebot.engine.PipelineHealthCollector.fail=false
     }
 }
-object LaneGrade9077 { val DESIGNS_9077=mapOf("EXPRESS" to 1,"MOONSHOT" to 1,"CORE" to 1) }
+object LaneGrade9077 { val DESIGNS_9077="EXPRESS MOONSHOT CORE SHITCOIN QUALITY CYCLIC CASHGEN DIP_HUNTER BLUECHIP MANIPULATED PROJECT_SNIPER TREASURY".split(" ").associateWith { 1 } }
 '''
 PROOF_BOUNDARY = '''
     private val bound=java.util.concurrent.ConcurrentHashMap<String,java.util.concurrent.atomic.AtomicLong>()
@@ -122,14 +122,16 @@ class ActualSpentMove9527Test {
     }
     @Test fun controlled_same_token_table_executes_all_three_sources() {
         for (proof in listOf("LIVE_UNGRADED","CERTIFIED","MISSING_CONTEXT","NO_APP","STORE_NOT_READY")) {
-            state(proof)
+            state(proof);SpentMove9526.reset9526()
             val accepted=AcceptedStrategyMove9512.expected8153(30.0,null,false,null,0,Double.NaN,Double.NaN,6.0,true,
                 inLaunchWindow8418=true,runupFromHourLowPct8529=99.0,roomToHourHighPct8529=0.3)
             val before=installed()
             val after=current()
-            same(before,after)
             assertEquals(0.3,accepted.expectedGrossPct,0.0)
-            assertEquals(if(proof=="CERTIFIED"||proof=="NO_APP")0.3 else 30.0,after.expectedGrossPct,0.0)
+            assertEquals(if(proof=="CERTIFIED"||proof=="NO_APP")0.3 else 30.0,before.expectedGrossPct,0.0)
+            assertEquals(accepted.expectedGrossPct,after.expectedGrossPct,0.0)
+            assertEquals(before.expectedGrossPct,SpentMove9526.receipts9527().last().first.shadowGross9529,0.0)
+            assertTrue(SpentMove9526.receipts9527().last().first.bound)
             println("SPENT9527_TABLE\\t$proof\\t${accepted.expectedGrossPct}\\t${before.expectedGrossPct}\\t${after.expectedGrossPct}"+
                 "\\t${AcceptedNetEdge9512.entryClears8030(accepted.expectedGrossPct,6.0,1.5)}"+
                 "\\t${InstalledNetEdge9526.entryClears8030(before.expectedGrossPct,6.0,1.5)}"+
@@ -147,7 +149,7 @@ class ActualSpentMove9527Test {
                 "\\t${before.expectedGrossPct}\\t${after.expectedGrossPct}\\tfalse")
         }
     }
-    @Test fun current_final_transform_preserves_installed_behavior_across_proof_and_cost_boundaries() {
+    @Test fun current_final_transform_restores_reference_but_preserves_proof_calls_across_cost_boundaries() {
         for (proof in listOf("LIVE_UNGRADED","CERTIFIED","MISSING_CONTEXT","NO_APP","STORE_NOT_READY","STORE_FAILURE")) {
             for (cost in listOf(-1.0,0.0,6.0,20.0,20.00001,104.1,Double.NaN,Double.POSITIVE_INFINITY)) {
                 for(margin in listOf(0.5,1.0,1.5,Double.NaN,Double.POSITIVE_INFINITY)) {
@@ -156,7 +158,11 @@ class ActualSpentMove9527Test {
                     val beforeCounts=listOf(SpentBoundary9527.notes,SpentBoundary9527.recordNotes,SpentBoundary9527.protects)
                     state(proof);SpentBoundary9527.margin=margin
                     val after=current(cost=cost)
-                    same(before,after)
+                    if (before.basis=="MANDATE_RUN_ADVISORY_9526") {
+                        assertEquals(30.0,before.expectedGrossPct,0.0)
+                        assertEquals(0.3,after.expectedGrossPct,0.0)
+                        assertFalse(NetEdge8030.entryClears8030(after.expectedGrossPct,cost,margin))
+                    } else same(before,after)
                     assertEquals(beforeCounts,listOf(SpentBoundary9527.notes,SpentBoundary9527.recordNotes,SpentBoundary9527.protects))
                 }
             }
@@ -201,10 +207,10 @@ class ActualSpentMove9527Test {
             StrategyMove8153.Move8153(0.0,"MANDATE",false,Double.NaN),
             StrategyMove8153.Move8153(-5.0,"MANDATE",false,-1.0),
             StrategyMove8153.Move8153(30.0,"MANDATE",false,30.0))
-        for(read in rows) assertSame(read,SpentMoveDecision9527.select9527(read,6.0,1.5,true,SpentMove9526.Proof9527.LIVE_UNGRADED))
+        for(read in rows) assertSame(read,NetEdge8030.spentCutGraded9526(ts,"EXPRESS","TEST",6.0,read,99.0 to 0.3,100L))
         val cut=StrategyMove8153.Move8153(0.3,"MANDATE",false,30.0)
         for(cost in listOf(-1.0,20.00001,104.1,Double.NaN,Double.POSITIVE_INFINITY))
-            assertSame(cut,SpentMoveDecision9527.select9527(cut,cost,1.5,true,SpentMove9526.Proof9527.LIVE_UNGRADED))
+            assertSame(cut,NetEdge8030.spentCutGraded9526(ts,"EXPRESS","TEST",cost,cut,99.0 to 0.3,100L))
         assertEquals(0,SpentBoundary9527.notes)
     }
     @Test fun a_binding_negative_proof_and_a_proof_store_failure_preserve_the_cut() {
@@ -219,6 +225,9 @@ class ActualSpentMove9527Test {
         ts.lastPrice=2.0
         SpentMove9526.withEpisode9527(mint,"EXPRESS","LIVE",7L,900L,2L) { current() }
         val retained=SpentMove9526.receipts9527().single()
+        assertTrue(retained.first.bound)
+        assertEquals(30.0,retained.first.shadowGross9529,0.0)
+        assertEquals(0.3,retained.first.leftPct,0.0)
         assertEquals(90L,retained.first.episode9527!!.candidateAtMs)
         assertEquals(1.0,retained.first.facts.priceUsd,0.0);assertEquals(2.0,retained.latest.facts.priceUsd,0.0)
         assertEquals("BREAKOUT_RUNNER",retained.first.setup9527)
@@ -306,6 +315,29 @@ def run(deps, out, mint):
         "InstalledSpentMove9526.kt": old_spent.replace("SpentMove9526", "InstalledSpentMove9526"),
         "ActualSpentMove9527Test.kt": TESTS,
     }
+    # Replay the actual declared parent as well as the pinned good and broken controls.
+    parent = json.loads((ROOT / "docs/build-evidence.json").read_text())["baseline"]
+    def parent_source(name):
+        return git_source(parent, "truth/" + name + ".kt")
+    names = {"StrategyMove8153":"ParentMove", "NetEdge8030":"ParentNet", "PerCoinTruth9256":"ParentProof",
+             "SpentMove9526":"ParentBook", "SpentMoveDecision9527":"ParentDecision"}
+    def parent_copy(s):
+        for old, new in names.items():
+            s = s.replace(old,new)
+        return s
+    # Use the actual proof class for the same equality contract EntryContinuity8418 checks.
+    proof_type = section(read("truth/RunnerAdmission8180.kt"), "    data class Proof8198(", "    private data class Terminal(")
+    generated.update({
+        "Proof8198.kt": ("package com.lifecyclebot.engine.truth\n"
+                         "object TokenFacts { class Fact }\nobject RunnerHunter9230 { class EntryPick }\n"
+                         "object AdmissionEdge8180 {\n" + proof_type + "}\n"),
+        "ParentNet.kt": parent_copy(net_adapter(parent_source("NetEdge8030"),"NetEdge8030")),
+        "ParentMove.kt": parent_copy(strategy(parent_source("StrategyRunner8153"), "StrategyMove8153")),
+        "ParentProof.kt": parent_copy(proof_adapter(parent_source("PerCoinTruth9256"), "PerCoinTruth9256")),
+        "ParentBook.kt": parent_copy(parent_source("SpentMove9526")),
+        "ParentDecision.kt": parent_copy(parent_source("SpentMoveDecision9527")),
+        "EntryReplay9529.kt": (ROOT / "lifecycle_apk/ci/EntryReplay9529.kt.inc").read_text(),
+    })
     for name, content in generated.items():
         (out / name).write_text(content)
     sources = [out / name for name in generated] + [ROOT / SOURCE / p for p in (
@@ -331,12 +363,12 @@ def run(deps, out, mint):
     for line in result.stdout.splitlines():
         if "SPENT9527_TABLE\t" in line:
             fields = line.split("SPENT9527_TABLE\t", 1)[1].split("\t")
-            table.append(dict(zip(("proof", "accepted9512_gross", "installed9526_gross", "candidate9527_gross",
-                "accepted9512_cost_clears", "installed9526_cost_clears", "candidate9527_cost_clears"), fields)))
+            table.append(dict(zip(("proof", "accepted9512_gross", "installed9526_gross", "candidate_gross",
+                "accepted9512_cost_clears", "installed9526_cost_clears", "candidate_cost_clears"), fields)))
         if "SPENT9527_COST\t" in line:
             fields = line.split("SPENT9527_COST\t", 1)[1].split("\t")
             cost_controls.append(dict(zip(("scenario", "cost_pct", "margin", "accepted9512_gross", "installed9526_gross",
-                "candidate9527_gross", "candidate9527_cost_clears"), fields)))
+                "candidate_gross", "candidate_cost_clears"), fields)))
     manifest = {"accepted_reference": ACCEPTED, "installed_reference": INSTALLED,
         "installed_source_reference": INSTALLED_SOURCE, "installed_source_sha256": INSTALLED_SHA256, "scope": __doc__,
         "mint": mint, "input": {"run_pct": 99.0, "room_pct": 0.3, "cost_pct": 6.0, "mandate_pct": 30.0, "margin": 1.5},
@@ -350,6 +382,8 @@ def run(deps, out, mint):
         raise SystemExit(result.returncode)
     if len(table) != 5 or len(cost_controls) != 4:
         raise ValueError("Missing executed comparison rows")
+    from entry_guard_9529 import exercise
+    exercise(out, cp, parent)
     print(f"Spent-move comparison: {out / 'spent-move-9527-comparison.json'}")
 
 

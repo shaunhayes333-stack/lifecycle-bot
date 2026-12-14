@@ -72,6 +72,16 @@ object AdmissionEdge8180 {
         val hunterPick: RunnerHunter9230.EntryPick? = null,
         val exitForecast9499: Double = Double.NaN,
     ) {
+        // EntryContinuity8418 compares proofs. Diagnostic inputs must not affect equality,
+        // hashing, component order, serialization or a copy made for a different admission.
+        @Transient internal var spentInput9529: SpentMove9526.Row9526? = null
+            private set
+
+        internal fun withSpentInput9529(input: SpentMove9526.Row9526?): Proof8198 {
+            if (spentInput9529 == null) spentInput9529 = input
+            return this
+        }
+
         /** The admission's expected GROSS (%) — net plus the round trip it was charged; NaN when either is unknown. */
         val expectedGrossPct: Double get() =
             if (expectedNetPct.isFinite() && costPct.isFinite()) expectedNetPct + costPct else Double.NaN
@@ -106,7 +116,12 @@ object AdmissionEdge8180 {
             launchEdge9278 = d.trace.any { it == "launchEdge9275 verdict=PASS" || it.startsWith("launchEdge9277 ") },
             hunterPick = hunterPick?.takeIf { mode.equals("LIVE", true) && it.mint == mint && marketKind9162 == RunnerHunter9230.KIND_9230 },
             exitForecast9499 = exitForecast9499,
-            marketKind9162 = marketKind9162, strong9162 = d.trace.any { it.startsWith("perTokenStrong9144 verdict=STRONG ") })
+            marketKind9162 = marketKind9162, strong9162 = d.trace.any { it.startsWith("perTokenStrong9144 verdict=STRONG ") }).withSpentInput9529(
+            if (mode != "LIVE") null else try {
+                SpentMove9526.freeze9529(mode, mint, k.substringAfterLast('|'), candidateVersion, d.chosenSetup,
+                    nowMs, com.lifecyclebot.engine.BotRuntimeController.currentGeneration())
+            } catch (_: Exception) { null },
+        )
         synchronized(terminals) {
             val prior = terminals[k]
             if (prior != null && (prior.version > candidateVersion ||

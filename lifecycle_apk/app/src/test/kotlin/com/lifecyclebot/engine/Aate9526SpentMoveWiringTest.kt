@@ -64,7 +64,22 @@ class Aate9526SpentMoveWiringTest {
     }
 
     @Test
-    fun the_entry_read_asks_the_coins_own_record_before_the_cut_refuses() {
+    fun sealed_spent_receipt_is_separate_from_signal_learning() {
+        val admission = src("engine/truth/RunnerAdmission8180.kt")
+        assertTrue(admission.contains(".withSpentInput9529("))
+        assertTrue(admission.contains("if (mode != \"LIVE\") null else try {"))
+        assertTrue(admission.contains("SpentMove9526.freeze9529(mode, mint, k.substringAfterLast('|'), candidateVersion, d.chosenSetup,"))
+        val live = src("engine/AICrossTalk.kt").substringAfter("internal fun bindLanded(")
+            .substringBefore("internal fun recordStampedEntryOutcome(")
+        assertTrue(live.contains("p.lane == ticket.canonicalLane"))
+        assertTrue(live.contains("p.candidateVersion == ticket.candidateVersion && p.atMs <= ticket.createdAt"))
+        assertTrue(live.contains("p.expectedGrossPct, p.costPct, p.basis, p.spentInput9529"))
+        val record = live.indexOf("SpentMove9526.record9529(")
+        assertTrue(record >= 0 && record < live.indexOf("lotCredits.bind("))
+    }
+
+    @Test
+    fun the_spent_read_retains_negative_proof_but_never_grants_the_target() {
         val net = src("engine/truth/NetEdge8030.kt")
         val body = net.substringAfter("private fun spentCutGraded9526(").substringBefore("private val moves8153")
         assertTrue(body.contains("if (pos == null || !costPct.isFinite()) return read"))
@@ -72,10 +87,11 @@ class Aate9526SpentMoveWiringTest {
         assertTrue(body.contains("PerCoinTruth9256.bindingState9527(SpentMove9526.DOOR_9526, ts.mint, l, nowMs, setup)"))
         assertTrue(body.contains("LaneGrade9077.DESIGNS_9077.containsKey(l)"))
         assertTrue(body.contains("SpentMove9526.note9526(ts.mint, ts.symbol, l, pos.first, pos.second, read.uncutGrossPct, read.expectedGrossPct,"))
-        assertTrue(body.contains("if (!stands) {"))
-        assertTrue(body.contains("SpentMoveDecision9527.select9527(read, costPct, margin, positionKnown = true, proof = proof)"))
-        assertTrue(src("engine/truth/SpentMoveDecision9527.kt")
-            .contains("read.copy(expectedGrossPct = read.uncutGrossPct, basis = SpentMove9526.ADVISORY_BASIS_9526)"))
+        assertTrue(body.contains("SpentMoveDecision9527.shadowGross9529(read, proof)"))
+        assertTrue(body.contains("shadowGross9529 = shadowGross"))
+        assertTrue(body.contains("if (!proof.binds) {"))
+        assertFalse(body.contains("read.copy("))
+        assertFalse(src("engine/truth/SpentMoveDecision9527.kt").contains("expectedGrossPct = read.uncutGrossPct"))
         assertTrue(body.contains("} catch (_: Throwable) { read }"))
         assertTrue(net.contains("val m = spentCutGraded9526(ts, lane, setup, costPct, read, pos8529, nowMs)"))
         // the read is taken once: no second pass over the coin for the uncut number
@@ -83,7 +99,7 @@ class Aate9526SpentMoveWiringTest {
         assertTrue(src("engine/truth/StrategyRunner8153.kt").contains("return m.copy(expectedGrossPct = left, uncutGrossPct = m.expectedGrossPct)"))
         assertTrue(src("engine/TradePath9074.kt").contains("com.lifecyclebot.engine.truth.SpentMove9526.line9526()"))
         // both refused-coin rows carry the coin's own facts at the decision, in the decision-census shape
-        assertTrue(body.contains("costPct, stands, nowMs, PerCoinBind9520.Facts9526(ts.lastPrice, ts.lastLiquidityUsd, ts.lastMcap,"))
+        assertTrue(body.contains("costPct, true, nowMs, PerCoinBind9520.Facts9526(ts.lastPrice, ts.lastLiquidityUsd, ts.lastMcap,"))
         assertTrue(src("engine/BotService.kt").contains("com.lifecyclebot.engine.truth.PerCoinBind9520.Facts9526(ts.lastPrice, ts.lastLiquidityUsd, ts.lastMcap,"))
     }
 

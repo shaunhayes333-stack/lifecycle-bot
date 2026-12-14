@@ -20,15 +20,8 @@ import java.util.concurrent.atomic.AtomicLong
  * buying a coin that already ran, the same family as MEME_BUYS_THE_HIGH_8582 and CHASING_SPIKE_8065, which 9461 made learned
  * doors; this one stayed bound on every coin because it sits inside the cost arithmetic (EXECUTION_ECONOMICS_8136).
  *
- * The rule now. When the cut is what refuses the entry (the lane mandate clears the coin's cost and the cut number does not),
- * the coin is filed under [DOOR_9526] and graded on its own path (PerCoinTruth9256.binds9256, the record every learned door
- * uses). The cut applies once that record proves the coins it refuses lose; until then the coin is priced on the mandate and
- * walks on to the checks that read the coin itself (safety, structure, the chase rule, the buy-the-high door, the final
- * decision gate, sizing). A lane with no grading design keeps the cut, because nothing could ever lift or confirm it there.
- *
- * What stays: a move priced on the coin's own hour (basis RANGE / H1 / RANGE_SPARSE) keeps its spent-move read unchanged: that
- * is the coin's own chart. The cost itself is never changed. No test process and no paper decision changes (binds9256 binds
- * without the app). Nothing is admitted by this object.
+ * From 5.0.9529 the pre-cut figure is a shadow projection only. A negative test with no proof cannot
+ * give the original lane target economic authority. Track subsequent outcomes including missed runners.
  *
  * Each coin the cut refused is kept on its own row in the decision-census shape (PerCoinBind9520.census9526: full mint, the
  * decision time, verdict, door, the coin's price, liquidity, market cap, pool and venue), then its run from its low, room to
@@ -36,9 +29,7 @@ import java.util.concurrent.atomic.AtomicLong
  */
 object SpentMove9526 {
     const val DOOR_9526 = "MANDATE_MOVE_SPENT_9526"
-    const val ADVISORY_BASIS_9526 = "MANDATE_RUN_ADVISORY_9526"
-    private const val RULE_9526 = "the lane mandate minus the coin's own run refuses an entry only once the coins it refuses " +
-        "are graded losers on their own paths; until then the coin is priced on the mandate and walks on to the coin's own checks"
+    private const val RULE_9526 = "remaining move priced at cost. Full mandate comparison is shadow only"
 
     /** The existing proof result, with its absence reason retained. No state here grants an admission or an order. */
     enum class Proof9527(val binds: Boolean) {
@@ -68,19 +59,13 @@ object SpentMove9526 {
     fun cutDecides9526(basis: String, uncutPct: Double, leftPct: Double, uncutClears: Boolean, leftClears: Boolean): Boolean =
         basis == "MANDATE" && uncutPct.isFinite() && leftPct.isFinite() && leftPct < uncutPct && uncutClears && !leftClears
 
-    /**
-     * Pure. Does the cut number stand for this coin? Yes when the cut is not what decides, when the lane has no grading
-     * design (its record could never be read), or when the coin's own graded record binds the door.
-     */
-    fun cutStands9526(decides: Boolean, laneGraded: Boolean, recordBinds: Boolean): Boolean =
-        !decides || !laneGraded || recordBinds
-
     data class Row9526(
         val mint: String, val symbol: String, val lane: String, val runFromLowPct: Double, val roomToHighPct: Double,
         val mandatePct: Double, val leftPct: Double, val costPct: Double, val bound: Boolean, val atMs: Long,
         val facts: PerCoinBind9520.Facts9526 = PerCoinBind9520.Facts9526(),
         val setup9527: String? = null, val proof9527: Proof9527? = null, val margin9527: Double = Double.NaN,
         val episode9527: Episode9527? = null, val watchlistMs9527: Long = 0L, val lastExitMs9527: Long = 0L,
+        val shadowGross9529: Double = Double.NaN,
     )
 
     /** First observed cost decision and its latest reread; neither receipt is a ticket, fill or profitable forecast. */
@@ -112,14 +97,14 @@ object SpentMove9526 {
                  leftPct: Double, costPct: Double, bound: Boolean, atMs: Long,
                  facts: PerCoinBind9520.Facts9526 = PerCoinBind9520.Facts9526(),
                  setup9527: String? = null, proof9527: Proof9527? = null, margin9527: Double = Double.NaN,
-                 watchlistMs9527: Long = 0L, lastExitMs9527: Long = 0L) {
+                 watchlistMs9527: Long = 0L, lastExitMs9527: Long = 0L, shadowGross9529: Double = Double.NaN) {
         if (mint.isBlank()) return
         val key = "$lane|$mint"
         val episode = episodeContext9527.get()?.takeIf {
             it.mint == mint && it.lane == lane && it.candidateVersion > 0L && (it.mode == "LIVE" || it.mode == "PAPER")
         }
         val row = Row9526(mint, symbol.take(16), lane, runFromLowPct, roomToHighPct, mandatePct, leftPct, costPct, bound,
-            atMs, facts, setup9527?.takeIf { it.isNotBlank() }, proof9527, margin9527, episode, watchlistMs9527, lastExitMs9527)
+            atMs, facts, setup9527?.takeIf { it.isNotBlank() }, proof9527, margin9527, episode, watchlistMs9527, lastExitMs9527, shadowGross9529)
         val receiptKey = ReceiptKey9527(mint, lane, row.setup9527, episode?.mode, episode?.candidateVersion ?: 0L,
             episode?.runtimeGeneration ?: -1L, if (episode == null) watchlistMs9527 else 0L,
             if (episode == null) lastExitMs9527 else 0L, bound)
@@ -152,6 +137,65 @@ object SpentMove9526 {
         }
     }
 
+    // Lookup only on admission. The row is immutable and follows the proof through a re-seal.
+    // Never pick the last price for a mint when the exact candidate cannot be found.
+    internal fun freeze9529(mode: String, mint: String, lane: String, version: Long, setup: String?,
+                            atMs: Long, generation: Long): Row9526? {
+        if (mode != "LIVE" || mint.isBlank() || lane.isBlank() || version <= 0L ||
+            setup.isNullOrBlank() || atMs <= 0L || generation <= 0L) return null
+        val key = ReceiptKey9527(mint, lane, setup, mode, version, generation, 0L, 0L, true)
+        return synchronized(rows) {
+            val pair = receipts9527[key] ?: return@synchronized null
+            val a = pair.first.takeIf { it.episode9527?.candidateAtMs == atMs }
+            val b = pair.latest.takeIf { it.episode9527?.candidateAtMs == atMs }
+            // Same clock with contradictory economic facts is ambiguous.
+            if (a != null && b != null && (a.leftPct != b.leftPct || a.costPct != b.costPct ||
+                    a.mandatePct != b.mandatePct || a.facts != b.facts)) null else a ?: b
+        }
+    }
+
+    internal data class Landed9529(val pid: String, val mint: String, val lane: String, val version: Long,
+        val generation: Long, val at: Long, val setup: String?, val gross: Double, val cost: Double,
+        val decisionBasis: String, val read: Row9526?)
+    private val landed9529 = LinkedHashMap<String, Landed9529>()
+    private var evicted9529 = 0L
+
+    internal fun record9529(item: Landed9529): Boolean {
+        if (item.pid.isBlank() || item.mint.isBlank() || item.lane.isBlank() || item.version <= 0 ||
+            item.at <= 0 || item.generation <= 0) return false
+        item.read?.let { r ->
+            val e = r.episode9527 ?: return false
+            if (e.mode != "LIVE" || e.mint != item.mint || e.lane != item.lane ||
+                e.candidateVersion != item.version || e.candidateAtMs != item.at ||
+                e.runtimeGeneration != item.generation || r.setup9527 != item.setup) return false
+        }
+        return synchronized(landed9529) {
+            if (item.pid in landed9529) return@synchronized false
+            if (landed9529.size >= 32) {
+                landed9529.remove(landed9529.keys.first())
+                evicted9529++
+            }
+            landed9529[item.pid] = item
+            true
+        }
+    }
+
+    /** Export only. The sealed gross can differ from the move input when another proven setup supplied it. */
+    internal fun landedLine9529(): String {
+        val (snapshot, evicted) = synchronized(landed9529) { landed9529.values.toList() to evicted9529 }
+        val body = snapshot.joinToString(" · ") { lot ->
+            val r = lot.read
+            "pid=${word9527(lot.pid)} mint=${lot.mint} lane=${lot.lane} v=${lot.version} gen=${lot.generation}" +
+                " admissionMs=${lot.at} setup=${word9527(lot.setup)} sealedGross=${lot.gross} cost=${lot.cost}" +
+                " basis=${word9527(lot.decisionBasis)}" +
+                if (r == null) " spentInput=UNKNOWN" else
+                    " spentInput=EXACT observedMs=${r.atMs} left=${r.leftPct} mandate=${r.mandatePct}" +
+                    " run=${r.runFromLowPct} room=${r.roomToHighPct} margin=${r.margin9527} inputCost=${r.costPct}" +
+                    " shadowGross=${r.shadowGross9529} proof=${r.proof9527} px=${r.facts.priceUsd} pool=${word9527(r.facts.pool)}"
+        }
+        return "landedMove9529[processOnly=true rows=${snapshot.size}/32 evicted=$evicted lots{$body}]"
+    }
+
     fun rows9526(): List<Row9526> = synchronized(rows) { rows.values.toList() }
 
     internal fun receipts9527(): List<Receipt9527> = synchronized(rows) {
@@ -160,7 +204,7 @@ object SpentMove9526 {
 
     internal fun reset9526() { synchronized(rows) {
         rows.clear(); receipts9527.clear(); evictedReceipts9527 = 0L; advisory.set(0L); bound.set(0L)
-    }; episodeContext9527.remove() }
+    }; synchronized(landed9529) { landed9529.clear(); evicted9529 = 0L }; episodeContext9527.remove() }
 
     private fun pct(v: Double) = if (v.isFinite()) "%+.1f".format(java.util.Locale.US, v) else "-"
     private fun word9527(value: String?) = value?.takeIf { it.isNotBlank() }?.map {
@@ -186,7 +230,7 @@ object SpentMove9526 {
                 " join=${if (e == null) "UNJOINED" else "ADMISSION_INPUT"} watchlistMs=${r.watchlistMs9527} lastExitMs=${r.lastExitMs9527}" +
                 " run=${pct(r.runFromLowPct)}% room=${pct(r.roomToHighPct)}% mandate=${pct(r.mandatePct)}%" +
                 " left=${pct(r.leftPct)}% cost=${pct(r.costPct)}% margin=${pct(r.margin9527)}" +
-                " selected=${pct(if (r.bound) r.leftPct else r.mandatePct)}%" +
+                " selected=${pct(r.leftPct)}% shadowGross=${pct(r.shadowGross9529)}%" +
                 " lastReadMs=${receipt.latest.atMs} reads=${receipt.reads}"
         }.ifBlank { "none yet" }
         return "retainedMove9527[rows=${all.size}/$MAX_RECEIPTS_9527 printed=${shown.size}" +
@@ -203,6 +247,6 @@ object SpentMove9526 {
                 "left=${pct(r.leftPct)}% cost=${pct(r.costPct)}%"
         }
         return "spentMove9526[advisoryCoins=${advisory.get()} boundCoins=${bound.get()} rows=${all.size}/$MAX_ROWS_9526 " +
-            "printed=${shown.size} door=$DOOR_9526 rule=$RULE_9526 coins{$coins}] " + receiptLine9527()
+            "printed=${shown.size} door=$DOOR_9526 rule=$RULE_9526 coins{$coins}] " + receiptLine9527() + " " + landedLine9529()
     }
 }

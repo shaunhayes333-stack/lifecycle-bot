@@ -4549,7 +4549,7 @@
     },
     {
       "id": "R151_MANDATE_SPENT_CUT_IS_A_GRADED_DOOR_9526",
-      "rule": "When a coin's expected move is priced on the lane's fixed mandate, subtracting the coin's own run from that number refuses the entry only once the coins it refuses are graded losers on their own paths (door MANDATE_MOVE_SPENT_9526 through PerCoinTruth9256). Until then the coin is priced on the mandate, kept on its own row with its full mint, and walks on to the checks that read the coin itself. A move priced on the coin's own hour keeps its cut. A lane with no grading design keeps the cut. The cost is never changed, and no safety, structure, creator, data, sizing or exit check is removed.",
+      "rule": "Keep the per-coin spent-move record and shadow comparison. Never add consumed lane upside to live economics solely because a refusal lacks a graded sample. Preserve genuine early and independently supported continuation forecasts.",
       "owner": "Owner 14 December Brisbane, “any l9cked rules that no longer make sense modify”; “youve made it read, scan, judge and score and trade on aggregate data”; 13 December 00:33, “everything is meant to be built from a first trade mindset and then self improve from there. we seem to be locking in behaviour instead of it staying fluid.”",
       "evidence": "22:01 Brisbane 9511 capture, runner rows coin by coin: 27 of 141 named 4x runners were scored at exactly 0.0 % on the lane mandate. 10 show no safety, structure or creator refusal beside it (JEMO +909 %, EED2GB +795 %, 29U4x7 +734 %, HhRJEB +626 %, 9Rnuds +613 %, the coin printed as a diamond +428 %, GyUL6h +428 %, AUGMENTE +322 %, 2q7Wap +322 %, 645w4D +312 %). The other 17 also carry one of those refusals, which stays in force (XRPUP +2124 %, J9uZ6p +1433 %, Gx1k9S +1268 %, 9C1hbW +658 %, 2Srcoh +541 %, WANGCAI +478 %, NASA +471 %, EJ7t1v +417 %, FUCKOFF +401 %, C1c97C +354 %, AJUT41 +331 %, D1tg1t +322 %, 4gnUKL +313 %, HLha3C +311 %, 2yYaeR +306 %, GPQLys +305 %, HoACWq +304 %). The capture names no coin refused this way that did not run, so that side is unmeasured and is graded forward by the door's own record.",
       "datamap": "## 5.0.9526. The lane mandate minus a coin's run is a graded door, and the forming-run trial fills on a live phone",
@@ -4560,7 +4560,7 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/SpentMove9526.kt",
-          "contains": "!decides || !laneGraded || recordBinds"
+          "contains": "val shadowGross9529: Double = Double.NaN"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/StrategyRunner8153.kt",
@@ -4584,7 +4584,7 @@
         },
         {
           "file": "../docs/LOCKED_RULES.md",
-          "contains": "R151. The lane mandate minus a coin's run refuses an entry only once its own record proves it"
+          "contains": "R151. Remaining upside governs entry economics"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/PerCoinTruth9256.kt",
@@ -4592,7 +4592,7 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/SpentMoveDecision9527.kt",
-          "contains": "if (!cutDecides9527(read, costPct, margin, positionKnown) || proof.binds) return read"
+          "contains": "if (proof.binds) read.expectedGrossPct else read.uncutGrossPct"
         }
       ],
       "history": [
@@ -4607,6 +4607,85 @@
           "change": "Preserve the same binding rule and side effects through an enum proof adapter, pin the Boolean compatibility wrapper and actual final move selector, and test the live/no-app/missing-context branches. No forecast, threshold or cost change.",
           "datamap": "## 5.0.9527. Exact unsigned entry ownership, held read scheduling and original entry receipts",
           "approval": "Owner 15 December Brisbane: “brother you have msin branch build authority. each build must be a case of fixing whats there plus building towards our targets of turning $25 balance into $1,000,000”; continuing authorization for additive defect repair; rule semantics preserved."
+        },
+        {
+          "version": "5.0.9529",
+          "change": "Keep the uncut mandate in shadow diagnostics only. Preserve actual per-token remaining forecasts at the cost test and the independent graded record. Historical pressure and observed decisions in the data map.",
+          "datamap": "## 5.0.9529. Remaining move, exact lot evidence and enforced entry regression tests",
+          "approval": "Owner on 15 December Brisbane requested “bro fix it properly. replay the winners and losers from before and after 9526, find exactly where trading broke and make no regressions an enforced build rule before pushing another additive apk to main”"
+        }
+      ]
+    },
+    {
+      "id": "R152_NO_UNEXPLAINED_TRADING_REGRESSION_9529",
+      "rule": "Block an additive release with a stale parent, missing changed-file coverage, unexplained regression or failed per-case replay. Require positive and adverse controls, preserve historical failures and record uncertain or missing live evidence separately.",
+      "owner": "Owner on 15 December Brisbane requested “bro fix it properly. replay the winners and losers from before and after 9526, find exactly where trading broke and make no regressions an enforced build rule before pushing another additive apk to main”",
+      "evidence": "144 deterministic Kotlin cases. Preserve all 60 supported passes, 84 cost refusals or waits and reproduce 36 historical failures. No real-world return claim.",
+      "datamap": "## 5.0.9529. Remaining move, exact lot evidence and enforced entry regression tests",
+      "checks": [
+        {
+          "file": "ci/cortex-jvm/run.sh",
+          "contains": "python3 \"$apk_dir/../tools/build_evidence.py\" --release-check"
+        },
+        {
+          "file": "ci/cortex-jvm/run.sh",
+          "contains": "python3 \"$apk_dir/ci/test_spent_move_9527.py\" --deps-dir \"$deps_dir\""
+        },
+        {
+          "file": "ci/test_spent_move_9527.py",
+          "contains": "exercise(out, cp, parent)"
+        },
+        {
+          "file": "ci/entry_guard_9529.py",
+          "contains": "if digest != \"bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db\":"
+        },
+        {
+          "file": "ci/entry_guard_9529.py",
+          "contains": "verify(rows,result)"
+        },
+        {
+          "file": "ci/EntryReplay9529.kt.inc",
+          "contains": "cPass == refPass)"
+        },
+        {
+          "file": "ci/EntryReplay9529.kt.inc",
+          "contains": "check(!cPass || parentPass)"
+        },
+        {
+          "file": "../tools/build_evidence.py",
+          "contains": "release_scope(plan, *source_stamp(parent))"
+        },
+        {
+          "file": "../tools/build_evidence.py",
+          "contains": "strict_pairs(data[\"replay\"])"
+        },
+        {
+          "file": "../tools/no_regression.py",
+          "contains": "if guard.get(\"unexplained_changes\") != []:"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerAdmission8180.kt",
+          "contains": "SpentMove9526.freeze9529("
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/AICrossTalk.kt",
+          "contains": "SpentMove9526.record9529(SpentMove9526.Landed9529("
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/SpentMove9526.kt",
+          "contains": "if (item.pid in landed9529) return@synchronized false"
+        },
+        {
+          "file": "../docs/LOCKED_RULES.md",
+          "contains": "R152. No unexplained trading regression ships"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9529",
+          "change": "Require the matched entry regression suite before packaging. Freeze economics at admission for exact landed-lot diagnostics.",
+          "datamap": "## 5.0.9529. Remaining move, exact lot evidence and enforced entry regression tests",
+          "approval": "Owner on 15 December Brisbane requested “bro fix it properly. replay the winners and losers from before and after 9526, find exactly where trading broke and make no regressions an enforced build rule before pushing another additive apk to main”"
         }
       ]
     }

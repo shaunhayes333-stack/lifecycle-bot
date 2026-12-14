@@ -148,11 +148,16 @@ def main():
         parent = subprocess.check_output(["git","rev-parse","HEAD^1"], cwd=ROOT,text=True).strip()
         if parent != plan["baseline"]:
             raise ValueError("Update build-evidence.json for the actual parent and repeat the comparison")
+        from no_regression import release_scope, source_stamp
+        release_scope(plan, *source_stamp(parent))
     base = read_capture(*a.reference) if a.reference else None
     after = read_capture(a.candidate, head) if a.candidate else None
     data = report(plan, head, base, after)
     if a.replays:
         data["replay"] = paired(*a.replays, plan["baseline"], head)
+        if a.release_check:
+            from no_regression import strict_pairs
+            strict_pairs(data["replay"])
         print("Replayed stage transitions", data["replay"]["receipts"])
     if a.out:
         a.out.write_text(json.dumps(data, ensure_ascii=False, indent=2, allow_nan=False)+"\n")

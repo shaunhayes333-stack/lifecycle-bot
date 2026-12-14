@@ -449,7 +449,9 @@ After: on a live phone a forming coin the chase rule refused is measured as a sh
 
 Coins that show why: none could be named, which is the fault. The trial held 0 members while 141 coins ran 4x past the bot in the same capture.
 
-## R151. The lane mandate minus a coin's run refuses an entry only once its own record proves it
+## R151. Remaining upside governs entry economics
+
+Historical record of the 9526 implementation superseded below.
 
 Owner, 14 December Brisbane: “any l9cked rules that no longer make sense modify”; “youve made it read, scan, judge and score and trade on aggregate data”; 13 December 00:33, “everything is meant to be built from a first trade mindset and then self improve from there. we seem to be locking in behaviour instead of it staying fluid.”
 
@@ -462,3 +464,11 @@ Coins that show why (22:01 capture, named 4x runners scored at exactly 0.0 % on 
 ## R151 implementation in 5.0.9527. Preserve proof behavior while testing the live branch
 
 The original binding rule, grading thresholds, cost and downstream authority are unchanged. `PerCoinTruth9256.bindingState9527` exposes the existing result and its absence reason; `binds9256` remains its Boolean wrapper with the same side effects. `SpentMoveDecision9527` is the tested final selection used by NetEdge. No-app and certified states keep the cut; the existing ungraded or missing-context behavior remains advisory. Unknown candidate joins remain explicit. Owner 15 December confirms additive main build authority and the $25-to-$1,000,000 after-cost goal. See the 9527 DATA_MAP section for the controlled comparison and its live-evidence limits.
+
+## R151 correction in 5.0.9529
+
+Use the token's remaining estimate for economics. An unavailable or ungraded rejection record supplies no price forecast. Retain the old target as a shadow observation and continue grading missed runners. Preserve independent setup evidence, the separate sniper rule, safety and capital controls. The earlier 9526 and 9527 descriptions are historical.
+
+## R152. No unexplained trading regression ships
+
+Every additive release must survive the exact-parent scope check and the mandatory pre-package regression suite. Require the historical failure to reproduce, preserve supported entries and adverse controls and reject missing or changed observations. Test the live proof branch in isolation. Real captures, counterfactual tests, manual exits and bot cash have different meanings. Any demonstrated candidate regression blocks the release. Incomplete live coverage keeps the operational outcome open. See the 9529 DATA_MAP entry and BUILD_EVIDENCE for scope.
