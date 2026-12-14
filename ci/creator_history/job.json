@@ -1,6 +1,6 @@
 {
  "mode": "fetch",
  "coins": "ci/creator_history/coins_20261214.json",
- "budget_min": 80,
+ "budget_min": 11,
  "sig_cap_per_creator": 250
 }

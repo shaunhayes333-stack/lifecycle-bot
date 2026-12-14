@@ -32,14 +32,17 @@ jobs:
         run: |
           mkdir -p out
           git fetch --depth=1 origin aate-creator-history-data 2>/dev/null && git archive FETCH_HEAD | tar -x -C out || true
-      - name: Ask the public sources
-        run: python3 tools/creator_history.py --job ci/creator_history/job.json --out out
-      - name: Keep the answers on the data branch
-        if: always()
+      - name: Ask the public sources, keeping the answers on the data branch every round
         run: |
-          cd out
-          git init -q
-          git checkout -q -b data
-          git add -A
-          git -c user.name="aate-ci" -c user.email="aate-ci@users.noreply.github.com" commit -q -m "creator history answers for ${GITHUB_SHA}" || exit 0
-          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" data:refs/heads/aate-creator-history-data
+          publish() {
+            rm -rf pub && mkdir pub && cp -r out/. pub/ && cd pub
+            git init -q && git checkout -q -b data && git add -A
+            git -c user.name="aate-ci" -c user.email="aate-ci@users.noreply.github.com" commit -q -m "creator history answers for ${GITHUB_SHA}" || true
+            git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" data:refs/heads/aate-creator-history-data || true
+            cd ..
+          }
+          for round in 1 2 3 4 5 6 7 8; do
+            python3 tools/creator_history.py --job ci/creator_history/job.json --out out || true
+            publish
+            if python3 -c "import json,sys; sys.exit(0 if json.load(open('out/creator_history.json')).get('complete') else 1)"; then break; fi
+          done

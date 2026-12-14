@@ -235,7 +235,17 @@ def fetch(job, out):
     t0 = time.time()
     budget_s = float(job.get("budget_min", 75)) * 60.0
     cap_sig = int(job.get("sig_cap_per_creator", 250))
-    left = lambda: budget_s - (time.time() - t0)  # noqa: E731
+    short = [False]
+
+    def left():
+        r = budget_s - (time.time() - t0)
+        return r
+
+    def out_of_time(need):
+        if left() < need:
+            short[0] = True
+            return True
+        return False
     path = os.path.join(out, "creator_history.json")
     state = json.load(open(path)) if os.path.exists(path) else {}
     coins = state.setdefault("coins", {})
@@ -276,7 +286,7 @@ def fetch(job, out):
     for cr in want:
         if cr in creators and creators[cr].get("curves") is not None:
             continue
-        if left() < 120:
+        if out_of_time(120):
             break
         res = rpc_ok("getProgramAccounts", [PUMP_PROGRAM, {"encoding": "base64", "dataSlice": {"offset": 8, "length": 41},
                                                            "filters": [{"memcmp": {"offset": 49, "bytes": cr}}]}])
@@ -299,7 +309,7 @@ def fetch(job, out):
     by_addr = {a: v for c in creators.values() for a, v in (c["curves"] or {}).items()}
     n = 0
     for part in chunks(ask, 30):
-        if left() < 600:
+        if out_of_time(600):
             break
         st, tx = http("https://api.dexscreener.com/latest/dex/pairs/solana/%s" % ",".join(part))
         _stats["dex_calls"] += 1
@@ -335,7 +345,7 @@ def fetch(job, out):
     for cr, c in order:
         done = 0
         for a, v in (c["curves"] or {}).items():
-            if left() < 300:
+            if out_of_time(300):
                 break
             if v.get("t") or "ns" in v:
                 continue
@@ -353,7 +363,7 @@ def fetch(job, out):
                     v["tsrc"] = "chain"
                 elif sigs[-1].get("blockTime"):
                     v["t_before"] = sigs[-1]["blockTime"] * 1000   # created at or before this (1,000+ transactions)
-        if left() < 300:
+        if out_of_time(300):
             break
     save(state, out)
     print("C2 rpc", _stats, "left_s", int(left()), flush=True)
@@ -361,7 +371,7 @@ def fetch(job, out):
     # C3. a completed curve Dexscreener no longer lists as a pump.fun pair: its token account names the mint
     for cr, c in order:
         for a, v in (c["curves"] or {}).items():
-            if left() < 120:
+            if out_of_time(120):
                 break
             if not v.get("c") or v.get("mint") or v.get("mint_asked"):
                 continue
@@ -377,7 +387,7 @@ def fetch(job, out):
     # C4. the graduated coins' pools: when the pool opened (= when the curve completed), symbol, cap now
     grads = [(a, v) for c in creators.values() for a, v in (c["curves"] or {}).items() if v.get("c") and v.get("mint") and "gt" not in v]
     for part in chunks(grads, 30):
-        if left() < 60:
+        if out_of_time(60):
             break
         st, tx = http("https://api.dexscreener.com/tokens/v1/solana/%s" % ",".join(v["mint"] for _, v in part))
         _stats["dex_calls"] += 1
@@ -403,8 +413,9 @@ def fetch(job, out):
                 v.setdefault("sym", (p.get("baseToken") or {}).get("symbol"))
                 v["gfdv"] = p.get("fdv")
         time.sleep(0.25)
+    state["complete"] = not short[0]
     save(state, out)
-    print("done", _stats, "left_s", int(left()), flush=True)
+    print("done", _stats, "complete", state["complete"], "left_s", int(left()), flush=True)
 
 
 def main():
