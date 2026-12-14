@@ -1,88 +1,127 @@
 {
-  "version": "5.0.9507",
-  "baseline": "44cb0ce76c9c2ad1134946a784c611fdd490b545",
-  "hypothesis": "The 9505 phone capture has zero live fills, a false executable-minimum refusal caused by optional 3% headroom, and 51% blocking GC. Bound optional headroom by the unchanged risk position cap so the ordinary route floor can reach the complete risk decision. Remove repeated learned-signature splitting without caching or changing scores. Correct episode-unit labels so provisional FDG allowances cannot be mistaken for sealed orders or fills.",
+  "version": "5.0.9508",
+  "baseline": "7de8773944d9df42456f053360190b9af131240b",
+  "hypothesis": "The 9507 owner capture starts successfully and records one confirmed live buy, but first-lane decisions remain far outside the owner's strict under-10-second target. A returned heard-nudge pass can consume its claim without a lane decision and then impose a 60-second cooldown; repair that scheduling dead end without restarting the original clock. Reduce repeated buyer-flow allocation with exactly equivalent per-token arithmetic. Prevent an earlier lot's entry basis, peaks and management state from contaminating a new canonical position.",
+  "latency_target": {
+    "strict_less_than_ms": 10000,
+    "clock": "Original first hearing through the actual decision and execution receipts; retries do not reset it.",
+    "population": "Retain late decisions, expired signals, never-decided tokens, pending attempts and unfilled orders in their applicable populations. Preserve existing five-second measurements.",
+    "status": "NOT_MET in the 9507 phone reference. Controlled tests establish only the mechanisms they exercise; new phone-wide and complete fill-path evidence is required."
+  },
   "authority": {
-    "FDG": "Select optional seal headroom only when the existing wallet, cash and risk position caps fund it. Otherwise retain the original configured/route floor. Complete admission, risk, fee, depth, sealed-economics and finality checks remain binding. The evaluate body remains byte-identical to 9506.",
-    "native scorer": "Read current counts and expectancy on every call. Preserve exact precedence, minimum samples, longest-subset preference, tie order, score conversion and bootstrap rules. No vote or selected pattern is cached.",
-    "diagnostics": "Relabel existing evidence counters as candidate episodes and FDG results, not unique mints or sealed orders. Do not change counter keys, values, authority or bounded-record semantics.",
-    "release gate": "Keep required and full historical tests, signing/security, in-place upgrade, Android35 release ART/bootstrap/first loop and exact-commit runtime acceptance. Retain the 391-declaration ceiling and startup extraction."
+    "scheduler": "A heard episode is resolved by its real first-lane callback, not by an arbitrary worker return. A still-undecided returned pass releases only its own claim and is not held by the generic 60-second cooldown. Original two-per-sweep budget, first-attempt priority, retry ordering, expiry, generation, coalescing, safety and admission remain.",
+    "buyer_flow": "Replace repeated temporary collections with encounter-order accumulation. Keep every delivered print, buyer identity, concentration, clock boundary, publication rule, cached-read identity and arithmetic result. No evidence sampling or stale answer reuse.",
+    "protective_projection": "Use the selected canonical position's amount, remaining cost, fill basis and route identity. Preserve management state only for the same nonblank position ID, mint and mode. A different lot starts with clean state and only exact sealed profile metadata; unknown basis remains unknown while funded protective scope remains.",
+    "release": "One additive successor of accepted 9507. Preserve all required/historical tests, signed release upgrade/startup/first-loop checks, runtime/restart validation and the protected FDG method. Do not infer trading acceptance from a passing software build.",
+    "confirmation_continuity": "Freeze this exact invocation’s provisional entry metadata before projection can replace it. Use the successful mirror’s exact committed-ID receipt, including APPLIED followed by diagnostic failure. Preserve exact-signature fill, journal, fee and event accounting through a late close; only current exact live-lot ownership may update mint-keyed open-state stores. An original buy quantity cannot rewind a partial sale.",
+    "timing_attribution": "Attach one immutable full-mint, mode, generation, origin, start time and generated pass ID to the existing non-suspending cycle. Join manual native/post child durations using bounded primitive slots and monotonic intervals; preserve existing global rings, allocation windows and original hearing clocks. Timing remains diagnostic, without order authority."
   },
   "regression_risks": [
-    "A fallback route minimum must still fit every actual risk, liquidity, fee, cash and lane-envelope constraint. Replay below-floor and CAP+LOSS cases; never infer an eventual fill from a passed size gate.",
-    "The earlier headroom equity read may differ from the later complete risk read. The complete risk decision and execution-time wallet/price controls remain authoritative; no earlier read grants permission.",
-    "Literal signature splitting has empty-segment, duplicate, Unicode and first-encounter semantics. Compare the new selector with the exact old expression over randomized and adversarial books and changed records.",
-    "A JVM allocation benchmark does not establish total phone allocation, GC or latency. Keep the full workload, owner history, queue loss and missed opportunities open until a new capture.",
-    "Candidate episode counts are not unique mints and provisional FDG results are not sealed tickets. Keep exact identity joins and canonical fills separate.",
-    "Actual release ART and in-place upgrade must pass; package verification or debug startup cannot substitute. Preserve PIN and data without reset.",
-    "No change to capital limits, dynamic stops, sliding profit locks, runner reserve, executor economics or realized accounting. Existing open audit obligations remain open."
+    "Retries must not restart hearing, consume a replacement claim, monopolize the two-claim budget or change other sources' cooldowns. Real decisions must stop retry, and cancellation/mode changes must preserve ownership.",
+    "The strict under-10-second diagnostic must count only actual decisions below 10,000 ms as timely; late, never and overdue waiting remain failures. Younger waiting remains explicit.",
+    "Buyer-flow reduction must retain exact floating-point operation order, all windows, walletless concentration, identity repair, undated evidence and publication cutoffs. JVM allocation evidence does not establish the whole-phone gain.",
+    "Same-lot partials, peaks, locks, strikes and witnesses must survive. Different lots/modes cannot inherit them. Canonical unknown basis cannot borrow a latest same-mint journal row. Funded quarantines must remain in the existing protective path.",
+    "Current 9507 PERPS has a matched wallet/canonical quantity and an unarmed exact-lot floor. The projection defect is reproduced in production-code fixtures; this does not prove it affected that live position.",
+    "No risk threshold, capital cap, entry score, profit-lock rung, runner reserve, wallet action or execution economics is loosened. All prior open audit obligations remain.",
+    "Provisional guide prices and guessed supply must not become confirmed basis or false peaks. Existing canonical same-lot profit locks and paired witnesses must survive wallet/metadata handoff. Capture publication and recovery must use short RAM-only sections, never provider or disk work under the token monitor.",
+    "Confirmed-fill accounting must run even if the exact lot closes during the callback. Re-entry, mode change, replaced token objects and sold partials must not receive old quantities, entry metadata or mint-scoped lifecycle writes. A different recovered ID before an exact receipt is an ownership gap, not permission to infer equivalence from mint/time.",
+    "Timing attribution must restore nested thread-local scopes after exceptions, reject wrong-thread/pass marks, preserve actual allocation-window counts, avoid double-counting timed+metered stages, retain largest concurrent worst atomically and expose bounded child overflow. Parent/child intervals overlap and cannot be summed."
   ],
   "metrics": {
     "discovery": {
-      "mechanism": "No feed, hunter or discovery eligibility change. Reduced scorer allocation may give existing lane processing more useful time; verify exact timely offers and misses.",
-      "measure": "Unique launches heard by source, age, lane and setup, plus qualified offers reaching FDG before expiry.",
-      "acceptance": "No reduction in matched intake. Recover more timely receipts than lost under load. List later runners missed on both arms.",
-      "missing": "9505 owner-phone reference only: zero live fills, one sealed attempt, no subsequent 9507 capture or matched executable outcome. Local controlled tests establish software behavior; Android acceptance and forward after-cost outcomes remain separate."
+      "mechanism": "Return an unresolved heard episode to its existing bounded review schedule after a pre-lane pass, preserving original discovery time and all intake evidence.",
+      "measure": "Full-mint first hearing, first eligible attempt, retries, lane verdict, expiry and never-decided state by source/lane/setup.",
+      "acceptance": "The old consumed-claim plus 60-second cooldown control misses a second eligible pass; the repaired actual scheduler reaches a real callback in the controlled seven-second sequence. Unattempted coins retain priority and original deadlines.",
+      "missing": "Whole-phone timely coverage and exact attribution of the retained 107.809-second runner miss to this branch remain unproven."
     },
     "buys": {
-      "mechanism": "Remove false CAP rejection when optional 3% padding exceeds the unchanged position cap but the ordinary executable floor fits. All actual risk and send-time constraints still run.",
-      "measure": "Matched offer, gate, allowed, ticket, sent, confirmed and failed or pending legs by version.",
-      "acceptance": "The exact cap-bound fixture chooses 0.05 instead of 0.0515 and passes the complete existing risk decision. Below-floor, cash, fee, liquidity, lane and stop-loss failures remain refused. Require exact automatic ticket/send/fill receipts before claiming restored trading.",
-      "missing": "9505 owner-phone reference only: zero live fills, one sealed attempt, no subsequent 9507 capture or matched executable outcome. Local controlled tests establish software behavior; Android acceptance and forward after-cost outcomes remain separate."
+      "mechanism": "Restore timely eligibility for another real pass; keep every admission, safety, quote, size and finality authority.",
+      "measure": "Qualified offer, FDG result, immutable ticket, send and confirmed position by full mint, lane, version and original clock.",
+      "acceptance": "No duplicate ticket or entry authority follows from a retry. Require observed automatic ticket/send/fill continuity on the successor; do not count a worker return as a buy.",
+      "missing": "9507 contains one PERPS live fill; 9508 has no owner-phone fills at preparation."
     },
     "decision_delay": {
-      "mechanism": "Avoid allocating signature lists for every learned pattern on native fallback lookups. No cached verdict, slower cadence, shortened study window or freshness relaxation.",
-      "measure": "First heard to first decisive verdict p50 and p90, within five seconds and no decision by horizon.",
-      "acceptance": "Improve timely coverage and p90 on the same population. Show never and censored rows.",
-      "missing": "9505 owner-phone reference only: zero live fills, one sealed attempt, no subsequent 9507 capture or matched executable outcome. Local controlled tests establish software behavior; Android acceptance and forward after-cost outcomes remain separate."
+      "mechanism": "Remove an accidental 60-second scheduling hold after an unresolved first pass; reduce per-pass buyer-flow allocations without changing opinions.",
+      "measure": "Original heard-to-first-lane latency, strict-under-10-second success, late/never/overdue waiting, existing within-five-second metric and per-token reasons.",
+      "acceptance": "Strictly below 10,000 ms; no late or absent result excluded. Keep the controlled old/new scheduler comparison and every unchanged decision/input field. Global outcome stays failed/unproven until observed.",
+      "missing": "9507 reference median is 107.8 seconds, p90 never, 21% within five seconds; no matched successor phone window. The two-claim/second heard-recovery budget and long active native passes still require capacity evidence under bursts; this candidate does not establish a global throughput guarantee."
     },
     "buy_delay": {
-      "mechanism": "No executor, RPC, send or confirmation changes. Measure any additional eligible attempt separately from quote refusal and confirmed fill.",
-      "measure": "Decision to sent, sent to confirmed, decision to confirmed and heard to confirmed p50 and p90 with unfilled count.",
-      "acceptance": "Lower end-to-end p90 with no increased unfilled share in comparable conditions.",
-      "missing": "9505 owner-phone reference only: zero live fills, one sealed attempt, no subsequent 9507 capture or matched executable outcome. Local controlled tests establish software behavior; Android acceptance and forward after-cost outcomes remain separate."
+      "mechanism": "Earlier actual review can shorten time before the ticket. The sealed economics, wallet/quote/send authority remains. Confirmation projection and accounting use the callback’s exact committed lot rather than a later mint-scoped position.",
+      "measure": "First heard to first verdict, qualification, ticket, send and chain confirmation separately, retaining unfilled/expired attempts.",
+      "acceptance": "Strictly under 10 seconds for the applicable signal-to-execution path, with no clock restart. A first lane verdict is not necessarily entry qualification. Preserve sealed economics and prevent duplicate orders.",
+      "missing": "The one 9507 PERPS receipt has 105.5s heard-to-fill and a 2.9s final executor trace; its complete pre-ticket sequence is not retained. No successor complete-path proof yet."
     },
     "speed": {
-      "mechanism": "Preserve the startup fix and reduce one measured scorer allocation source. Compare actual old/new selection and allocation, then release startup and sustained phone GC independently.",
-      "measure": "Release ART verification, PIN to dashboard/service bootstrap and first loop, crash or VerifyError count; report seeded restart retention, heap and GC independently.",
-      "acceptance": "Require unchanged selection across 5,000 randomized books and materially lower allocated bytes in the fixed 513-pattern fallback workload. The exact signed 9507 APK must pass all release upgrade/ART/bootstrap/first-loop gates and same-commit runtime; confirm phone behavior separately.",
-      "missing": "9505 owner-phone reference only: zero live fills, one sealed attempt, no subsequent 9507 capture or matched executable outcome. Local controlled tests establish software behavior; Android acceptance and forward after-cost outcomes remain separate."
+      "mechanism": "Avoid repeated filter/map/group collections in the same buyer-flow calculation; preserve the startup repair and all learning evidence. Retain the exact slow-pass identity and child timings to identify remaining native work without inferring token delay from aggregate allocation totals.",
+      "measure": "Actual-owner raw-output parity, allocation and CPU on fixed inputs; current-build phone GC, heap, queue age, decision latency, OOM and startup separately.",
+      "acceptance": "Every controlled output and learning field matches accepted 9507, including raw double bits and publication boundaries; allocation materially falls without retention or cache expansion. Require signed startup and complete release/runtime gates.",
+      "missing": "Controlled full-learning allocation falls 59–71% across tested fixtures. Phone-wide contribution and strict-under-10-second coverage remain unmeasured. Independent 9507 reference reports 35% blocked GC and 4,365 MB/min."
     },
     "profit_capture": {
-      "mechanism": "Entry sizing correction can allow an otherwise refused candidate to continue. No exit policy change. Preserve dynamic stops, sliding locks, partial ownership and runner reserve; no modeled peak is realized profit.",
-      "measure": "Bot-only realised after-cost SOL and percent by whole lot, 25–200%, over 200%, extreme runners, missed runners and fee-adjusted peak giveback.",
-      "acceptance": "Require no lost sliding-floor rungs or runner reserve and improved automatic realized net capture on matched trials. Report no-fill opportunities, losses, manual exits, giveback and uncertainty rather than counting later highs as attainable proceeds.",
-      "missing": "9505 owner-phone reference only: zero live fills, one sealed attempt, no subsequent 9507 capture or matched executable outcome. Local controlled tests establish software behavior; Android acceptance and forward after-cost outcomes remain separate."
+      "mechanism": "Prevent stale entry prices, peaks, partials and lock state from another lot or mode from influencing a new position; preserve same-lot management state and exact profile ownership. Bind verification to the exact committed lot and preserve confirmed economic records through late-close/re-entry interleavings.",
+      "measure": "Same-position basis, quantity, route, peak, partials, floor triggers and signed realised proceeds, with re-entries/manual activity separate.",
+      "acceptance": "A flat new lot cannot inherit the old lot's false +100% basis, 900% peak, 75% sold state or locks. Existing same-lot controls and funded protective management remain. Require successor real after-cost exit evidence before claiming better capture.",
+      "missing": "Current PERPS exact-lot peak is only about +1.92%, below its 25% arm. No 9508 realised outcomes; the separate clipped 136% rung event cannot be joined to a full position."
     },
     "net_equity": {
-      "mechanism": "No accounting, deposit, exposure or risk-budget changes. A corrected sizing decision and lower allocations do not establish after-cost account growth.",
-      "measure": "End minus start wallet and marked open inventory less external net deposits after all fees, drawdown and exposure.",
-      "acceptance": "Require positive net improvement with unchanged risk on held-out runs and independently reconciled live windows. Report both absolute and relative change.",
-      "missing": "9505 owner-phone reference only: zero live fills, one sealed attempt, no subsequent 9507 capture or matched executable outcome. Local controlled tests establish software behavior; Android acceptance and forward after-cost outcomes remain separate."
+      "mechanism": "Keep canonical account/position truth and unchanged exposure while improving timely decisions and preventing cross-lot economic contamination.",
+      "measure": "Matched automatic whole-lot net SOL and account equity after all fees, open marks and independently reconciled external flows.",
+      "acceptance": "Build toward $25-to-$1,000,000 after-cost equity through demonstrated timely profitable opportunities, runner capture and retained capital controls. No simulation, later peak or wallet balance change alone is a realised gain.",
+      "missing": "No matched successor trading/equity comparison. The change in the two phone wallet balances has not been independently attributed to trades versus external flows."
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LiveRiskPolicy7807.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/EducationSubLayerAI.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/ApprovalPatternMatch9507.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DecisionEpisode8535.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TradePath9074.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/data/CanonicalProtectiveLot9508.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/data/Models.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/AllocMeter9261.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CanonicalBuyFillRegistry.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CanonicalExitProjection9508.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CycleClock9238.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TradeHistoryStore.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/VerifiedBuyContinuation9508.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/VerifiedEntryHandoff9508.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/market/BuyerFlow8666.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EntryReceipt8500.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ExecutorCanonicalMirror6442.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/FastLaneClaims9321.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeardClock9075.kt"
   ],
   "tests": [
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9507ExecutableFloorTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9507ApprovalPatternAllocationTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9074WiringAuditTest.kt",
-    "lifecycle_apk/ci/test_executable_floor_9507.py",
-    "lifecycle_apk/ci/test_fdg_startup_9505.py",
+    "ci/run_canonical_exit_projection_9508.py",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7427ExactStrategyIdentityTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7456TerminalLearningPurityTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7807EconomicIntegrityTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7875VerifiedFillBasisTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8049LaneTacticSeedTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8080TradeFirstTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8237YearnForensicTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8418FdgEvaluateTextTest.kt",
-    "ci/test_release_startup_failure.py",
-    "ci/test_upgrade_data_access_8418.py",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8500EntryReceiptTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8942LaunchPrintsTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9079DiscoveryTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9320MoonshotEntryContextTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9321HeardHandoffTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9478DecisionWaitTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9508BuyerFlowAllocationTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9508CanonicalExitProjectionTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9508HeardProgressTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9508PassAttributionTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/GoldenTapeRegressionTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Repair6513AuthorityFinalityAcceptanceTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/V5_0_6568AcceptanceTest.kt",
+    "lifecycle_apk/ci/test_heard_progress_9508.py",
+    "lifecycle_apk/ci/test_pass_attribution_9508.py",
     "tools/test_build_evidence.py"
   ],
   "controlled_comparison": {
-    "baseline": "Code parent 9506 44cb0ce76c9c2ad1134946a784c611fdd490b545. Latest owner evidence is 9505 d566b1766, captured 14 Dec 2026 12:38 Brisbane, SHA256 72a767c66febcbc667b8f7ef1d4441ba14b35c618e7db4a507ffe9c7851475e4. 1,118s uptime, zero live fills, one sealed executor attempt, 51% blocking GC. The old 9499 heap-map subsection is not current 9505 evidence.",
-    "candidate": "Actual selector and complete risk-decision tests replay the numerical cap boundary and preserved refusal walls; a negative control with the old selector fails two cases. Approval selection matches the exact old algorithm on 5,000 randomized books. A warmed 513-pattern/100-read run allocated 23,060,808 bytes before and 100,048 after. That workload is not a phone-memory forecast. Keep all release acceptance gates.",
-    "financial_status": "No 9507 phone outcomes or restored trading/profit claim. The one identified 9505 executor attempt failed the current sealed economics check; no change to that guard is justified by this capture."
+    "reference": "Accepted 9507 7de8773944d9df42456f053360190b9af131240b. Owner capture aate_pipeline_20261214_135154_324.txt SHA256 143a4efb8b0608ac79bac985599ea5418940bc069d4d8fc30094be2aa64c0f24; header 13:51:49 Brisbane 14 December 2026, 703s uptime. Later sections are sampled later; the whole report is not atomic.",
+    "scheduler": "Actual HeardClock and FastLaneClaims sequence, unchanged budget/order/deadline controls and real first-decision callback. Historical tests must call decided9075 when claiming a decision occurred.",
+    "flow": "Actual baseline/candidate owners pass 60,727 comparisons per benchmark fork with zero mismatches. Full learning allocation: 27,512→8,096 bytes for repeated wallets, 64,624→21,600 for unique wallets, 18,976→7,392 for walletless, 21,432→7,536 for mixed timed/undated. These controlled scopes overlap with native parent scopes.",
+    "projection": "76 integrated actual-production tests pass: complete current/frozen-parent snapshot, mirror and private recovery, actual Position/projector/handoff and basis guards, full actual confirmed-fill accounting/promotion/continuation, actual latest-fill cache and exact-ID receipt, actual RAM and queued-SQL backfill selector. Boundary stores/providers/disk are observable adapters. Parent controls reproduce old lot carryover; the rejected repair-draft control shows skipped accounting plus stale outer tracker continuation. Final fixtures cover already-canonical callback capture, foreign funded installation ownership and close-during-promote recovery; scoped fresh-open fallback cannot revive the closed requested lot.",
+    "financial_status": "No claim that all latency is below ten seconds, profitability improved or the research equity goal is attainable. Preserve and report every remaining failure.",
+    "timing_attribution": "Actual complete CycleClock9238 and AllocMeter9261 pass 23 tests (15 new, eight preserved), with only the Android Debug boundary adapted. Both open and closed allocation windows, nested/exception/thread boundaries, double-count prevention, fixed capacity and concurrent worst ownership are covered. No whole-phone speed claim follows."
   }
 }

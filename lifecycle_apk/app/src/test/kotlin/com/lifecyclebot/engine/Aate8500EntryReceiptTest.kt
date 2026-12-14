@@ -44,7 +44,12 @@ class Aate8500EntryReceiptTest {
     @Test fun theReceiptIsWiredAtAdmissionBuyLandedAndClose() {
         assertTrue(src("engine/truth/EntryReceipt8500.kt").contains("AdmissionEdge8180.proof8198(\"LIVE\", ts.mint, lane, version, nowMs)"))
         val ex = src("engine/Executor.kt")
-        assertTrue(ex.indexOf("EntryReceipt8500.onLiveBuy8500(ts, entryEvidence7863.receipt8506, pidLive6486)") in 1 until ex.indexOf("\"LIVE_BUY_LANDED\", \"mint="))
+        val landedReceipt = ex.indexOf("com.lifecyclebot.engine.truth.EntryReceipt8500.onLiveBuy8500(")
+        assertTrue(landedReceipt in 1 until ex.indexOf("\"LIVE_BUY_LANDED\", \"mint="))
+        val receiptCall = ex.substring(landedReceipt).substringBefore("} catch")
+        assertTrue(receiptCall.contains("ts, entryEvidence7863.receipt8506, pidLive6486, bindCurrentStyle9508 = isCurrentLot9508"))
+        assertTrue(ex.contains("val pidLive6486 = if (canonicalOpen6486) committedReceipt9508.positionId"))
+        assertTrue(src("engine/truth/EntryReceipt8500.kt").contains("if (bindCurrentStyle9508()) try"))
         val cap = src("engine/truth/RunnerCapture8017.kt")
         assertTrue(cap.contains("EntryReceipt8500.onLiveClose8500(env.mint, env.mode, env.terminal, env.realizedReturnPct, env.mfePct, env.positionId, env.atMs, env.holdingTimeMs, env.lane, env.assetClassTag)"))
         assertTrue(cap.contains("EntryReceipt8500.line8500()"))

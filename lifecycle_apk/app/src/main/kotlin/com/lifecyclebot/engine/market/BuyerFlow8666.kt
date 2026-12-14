@@ -245,48 +245,96 @@ object BuyerFlow8666 {
         }.sortedByDescending { it.second }.take(limit).map { it.first }
     }
 
+    private class WalletTotals9508(val identified: Boolean) {
+        var buys = 0
+        var newBuyer15 = false
+        var bought15 = 0.0
+    }
+
     /** Pure window arithmetic, also used by executable regression tests. */
     internal fun calculate(rows: List<Print>, nowMs: Long): View? {
-        val recent = rows.filter { nowMs - it.atMs in 0L..WINDOW_MS && it.sol.isFinite() && it.sol > 0.0 }
-        if (recent.isEmpty()) return null
-        val last = recent.maxOf { it.atMs }
-        if (nowMs - last > FRESH_MS) return null
-        val buys = recent.filter { it.buy }
-        val wallets = buys.map { it.wallet }.filter { it.isNotBlank() }.distinct()
-        val span = (nowMs - recent.minOf { it.atMs }).coerceAtLeast(15_000L).coerceAtMost(WINDOW_MS)
-        val recent15 = recent.filter { nowMs - it.atMs < 15_000L }
-        val prior15 = recent.filter { nowMs - it.atMs in 15_000L..29_999L }
-        val newBuyers = buys.filter { it.firstSeenBuyer && it.wallet.isNotBlank() && nowMs - it.atMs in 0L..14_999L }
-            .map { it.wallet }.distinct().size
-        val total = recent.sumOf { it.sol }
-        val bought = buys.sumOf { it.sol }
+        var count = 0
+        var first = Long.MAX_VALUE
+        var last = Long.MIN_VALUE
+        // Establish freshness before allocating wallet state, including on an expired book.
+        for (row in rows) {
+            if (nowMs - row.atMs !in 0L..WINDOW_MS || !row.sol.isFinite() || row.sol <= 0.0) continue
+            count++
+            first = minOf(first, row.atMs)
+            last = maxOf(last, row.atMs)
+        }
+        if (count == 0 || nowMs - last > FRESH_MS) return null
+
+        val wallets = HashMap<String, WalletTotals9508>()
+        var distinctBuyers = 0
+        var repeatBuyers = 0
+        var newBuyers = 0
+        var priorCount = 0
+        var buyTx15 = 0
+        var buyTxPrev15 = 0
+        var total = 0.0
+        var bought = 0.0
+        var recentVolume = 0.0
+        var priorVolume = 0.0
+        var recentNet = 0.0
+        var priorNet = 0.0
+        var recentBought = 0.0
+        var largestRecentBuyer = 0.0
+        // Each sum sees exactly the same rows in encounter order as its former filtered list.
+        for (row in rows) {
+            val age = nowMs - row.atMs
+            if (age !in 0L..WINDOW_MS || !row.sol.isFinite() || row.sol <= 0.0) continue
+            total += row.sol
+            if (age < 15_000L) {
+                recentVolume += row.sol
+                recentNet += if (row.buy) row.sol else -row.sol
+                if (row.buy) { buyTx15++; recentBought += row.sol }
+            } else if (age <= 29_999L) {
+                priorCount++
+                priorVolume += row.sol
+                priorNet += if (row.buy) row.sol else -row.sol
+                if (row.buy) buyTxPrev15++
+            }
+            if (row.buy) {
+                bought += row.sol
+                val wallet = wallets.getOrPut(row.wallet) { WalletTotals9508(row.wallet.isNotBlank()) }
+                wallet.buys++
+                if (wallet.identified) {
+                    if (wallet.buys == 1) distinctBuyers++
+                    else if (wallet.buys == 2) repeatBuyers++
+                    if (age < 15_000L && row.firstSeenBuyer && !wallet.newBuyer15) {
+                        wallet.newBuyer15 = true
+                        newBuyers++
+                    }
+                }
+                if (age < 15_000L) {
+                    // Walletless buys still participate in concentration, exactly as before.
+                    wallet.bought15 += row.sol
+                    largestRecentBuyer = maxOf(largestRecentBuyer, wallet.bought15)
+                }
+            }
+        }
+        val span = (nowMs - first).coerceAtLeast(15_000L).coerceAtMost(WINDOW_MS)
         val sold = total - bought
-        val recentVolume = recent15.sumOf { it.sol }
-        val priorVolume = prior15.sumOf { it.sol }
         // One prior dust trade cannot establish an acceleration baseline; NaN remains unknown.
-        val accel = if (prior15.size >= 2 && priorVolume > 0.0) {
+        val accel = if (priorCount >= 2 && priorVolume > 0.0) {
             ((recentVolume / priorVolume - 1.0) * 200.0).coerceIn(0.0, 100.0)
         } else Double.NaN
         return View(
             atMs = last,
-            distinctBuyers60s = wallets.size,
+            distinctBuyers60s = distinctBuyers,
             newBuyers15s = newBuyers,
-            buyersPerMin = wallets.size * 60_000.0 / span,
-            buySharePct = if (recent.size >= 3 && total > 0.0) bought / total * 100.0 else Double.NaN,
+            buyersPerMin = distinctBuyers * 60_000.0 / span,
+            buySharePct = if (count >= 3 && total > 0.0) bought / total * 100.0 else Double.NaN,
             netSol60s = bought - sold,
-            buyTx15s = recent15.count { it.buy },
-            buyTxPrev15s = prior15.count { it.buy },
-            repeatBuyers60s = buys.filter { it.wallet.isNotBlank() }.groupingBy { it.wallet }.eachCount().count { it.value > 1 },
-            txPerMin = recent.size.toDouble(), // actual swaps in the trailing minute
+            buyTx15s = buyTx15,
+            buyTxPrev15s = buyTxPrev15,
+            repeatBuyers60s = repeatBuyers,
+            txPerMin = count.toDouble(), // actual swaps in the trailing minute
             volumeAccelScore = accel,
-            // V5.0.8681 — "sustained" means demand present in BOTH windows, not "a seller appeared first". The old
-            // prior15.any { !it.buy } term made a pure two-window buy run ineligible: the 8680 session recorded zero
-            // sustained-demand reads. A real baseline (two or more prior prints, net bought) is the requirement now.
-            sustainedDemand = newBuyers >= 2 && prior15.size >= 2 &&
-                prior15.sumOf { if (it.buy) it.sol else -it.sol } > 0.0 &&
-                recent15.sumOf { if (it.buy) it.sol else -it.sol } > 0.0 &&
-                recent15.filter { it.buy }.groupBy { it.wallet }.values.maxOfOrNull { group -> group.sumOf { it.sol } }
-                    ?.let { it <= recent15.filter { p -> p.buy }.sumOf { p -> p.sol } * 0.5 } == true,
+            // Preserve both net-bought windows, two new identified buyers and the 50% concentration limit.
+            sustainedDemand = newBuyers >= 2 && priorCount >= 2 && priorNet > 0.0 && recentNet > 0.0 &&
+                largestRecentBuyer <= recentBought * 0.5,
         )
     }
 

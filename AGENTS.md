@@ -9,3 +9,9 @@ For AATE work, read `memory/AATE_ROLLING_AUDIT.md` and its linked full audit reg
 ## Owner's build evidence rule
 
 For every main build, read docs/BUILD_EVIDENCE.md. Update docs/build-evidence.json for the actual parent SHA, version, engineering hypothesis, changed authorities, test paths, regression risks and all seven outcomes. Run python3 tools/build_evidence.py and the tests. After committing run python3 tools/build_evidence.py --release-check. Refresh after rebasing. Report before and after by token and lot. Distinguish source changes, controlled tests, replay and live results. Preserve missing evidence explicitly. Keep private evidence outside Git. Continue the rolling audit of data origin and timing across every brain, hunter, oracle, cross-talk, V3/V4, FDG and execution path.
+
+## Owner's 14 December latency and preservation requirement
+
+The signal-to-execution acceptance target is strictly under 10 seconds, with no late, expired, waiting or unfilled attempt removed from the applicable population. Preserve the original first-heard clock across retries. Retain the existing five-second measurements as well. Show first lane verdict, qualification, sealed ticket, send and confirmation separately; a returned worker, timeout or unknown result is not a completed lane decision or fill.
+
+Build additively from the current accepted source and preserve the working per-token entry, stop, sliding profit lock, runner and learning paths. A successor must improve the system toward the $25-to-$1,000,000 after-cost account-equity research goal; parameter changes or a green build alone do not establish progress. Compare each changed mechanism against the frozen parent, retain regression cases and all open outcome requirements, and wait for the current candidate's release acceptance before stacking another release. The target grants no additional exposure or order authority. Report any unproven or failed latency and financial outcome explicitly.

@@ -258,9 +258,16 @@ object ExecutorCanonicalMirror6442 {
         recoveryLane: String = "",
         recoverySymbol: String = "",
         candidateVersion7863: Long = 0L,
+        committedReceipt9508: com.lifecyclebot.engine.VerifiedEntryHandoff9508.Receipt? = null,
     ): Boolean {
         return try {
-            val requestedPositionId7807 = positionIdOf(mint, paperMode)
+            val requestedPositionId7807 = committedReceipt9508?.expectedRequestedPositionId ?: positionIdOf(mint, paperMode)
+            if (committedReceipt9508?.expectedRequestedPositionId != null) {
+                val requested9508 = CanonicalPositionAuthority6441.getPosition(requestedPositionId7807)
+                if (requested9508 != null && (requested9508.mint != canonicalMint(mint) ||
+                        requested9508.mode.equals("paper", true) != paperMode ||
+                        requested9508.lifecycle == CanonicalPositionAuthority6441.Lifecycle.CLOSED)) return false
+            }
             val promoted7807 = CanonicalPositionAuthority6441.promotePendingToOpen(
                 positionId = requestedPositionId7807,
                 actualQtyRaw = actualQtyRaw,
@@ -289,10 +296,13 @@ object ExecutorCanonicalMirror6442 {
                 actualEntryPriceSource = actualEntryPriceSource, actualEntryPoolAddress = actualEntryPoolAddress,
                 actualEntryDex = actualEntryDex, recoveryLane = recoveryLane, recoverySymbol = recoverySymbol,
                 originalResult = promoted7807, candidateVersion7863 = candidateVersion7863,
+                expectedRequestedPositionId9508 = committedReceipt9508?.expectedRequestedPositionId,
             ) else null
             val positionId = recovered7807?.second ?: requestedPositionId7807
             val result = recovered7807?.first ?: promoted7807
             if (result == CanonicalPositionAuthority6441.MutateResult.APPLIED) {
+                // Exact invocation result, before diagnostics. No mint-latest lookup or user callback.
+                committedReceipt9508?.recordCommitted(positionId, mint, paperMode, candidateVersion7863)
                 try { IdempotencyKeyStore6437.markTerminal(buyIdempotencyKey(positionId), "BUY_CONFIRMED") } catch (_: Throwable) {}
                 try { PipelineHealthCollector.labelInc("CANONICAL_BUY_CONFIRMED_OPEN_6448") } catch (_: Throwable) {}
                 PipelineHealthCollector.onCanonicalBuyCommitted7863(positionId, paperMode)
@@ -345,6 +355,7 @@ object ExecutorCanonicalMirror6442 {
         recoverySymbol: String,
         originalResult: CanonicalPositionAuthority6441.MutateResult,
         candidateVersion7863: Long,
+        expectedRequestedPositionId9508: String? = null,
     ): Pair<CanonicalPositionAuthority6441.MutateResult, String> {
         val cm = canonicalMint(mint)
         val key = modeKey(cm, false)
@@ -365,7 +376,7 @@ object ExecutorCanonicalMirror6442 {
             } catch (_: Throwable) {}
         }
         // (1) live pending reservation under a different id.
-        val pending7807 = try {
+        val pending7807 = if (expectedRequestedPositionId9508 != null) null else try {
             CanonicalPositionAuthority6441.pendingEntryPositions6461().firstOrNull {
                 it.mode.equals("live", true) && it.mint == cm && it.positionId != staleId
             }
@@ -389,7 +400,8 @@ object ExecutorCanonicalMirror6442 {
         val quarantined7807 = try {
             CanonicalPositionAuthority6441.quarantinedLivePositions7454(cm)
                 .filter {
-                    it.quarantineReason == "PENDING_ENTRY_TTL_CANCELLED_6461" &&
+                    (expectedRequestedPositionId9508 == null || it.positionId == expectedRequestedPositionId9508) &&
+                        it.quarantineReason == "PENDING_ENTRY_TTL_CANCELLED_6461" &&
                         it.soldCostBasisSol <= 1e-12 && it.realizedProceedsSol <= 1e-12
                 }
                 .sortedWith(compareByDescending<CanonicalPositionAuthority6441.Position> { it.positionId == staleId }
@@ -412,6 +424,12 @@ object ExecutorCanonicalMirror6442 {
                 return r to quarantined7807.positionId
             }
         }
+        // An exact row that became forbidden (including a close after the caller's
+        // precheck) cannot be replaced by a fresh lot from this older buy proof.
+        // Exact quarantine recovery above remains available; missing reservations
+        // may still recover a fresh owner under the canonical same-mint guard.
+        if (expectedRequestedPositionId9508 != null &&
+            originalResult != CanonicalPositionAuthority6441.MutateResult.UNKNOWN_POSITION) return originalResult to staleId
         // (3) seal a fresh canonical OPEN from the finalized buy proof.
         val freshId = allocatePositionId(cm, false)
         val r = CanonicalPositionAuthority6441.openPosition(

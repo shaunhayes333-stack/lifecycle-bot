@@ -154,16 +154,33 @@ object AllocMeter9261 {
     // refresh 6.7 %, learning ticks 4.0 % (shadow proof, the labeler, exit regret), shadow evidence 1.3 %; library tops
     // regex, String building, upper-casing, Telegram HTML parsing, SQLite cursors. Each of those jobs is now metered by name
     // in the same windows (a job that hops threads mid-way is not counted).
-    class Mark9263(val threadId: Long, val bytes: Long)
+    class Mark9263(val threadId: Long, val bytes: Long,
+                   val allocationEnabled9508: Boolean = true,
+                   val activePass9508: CycleClock9238.Pass9238? = null,
+                   val startedNs9508: Long = 0L,
+                   val wrappedStage9508: String? = null)
     private val jobBytes = ConcurrentHashMap<String, AtomicLong>()
     private val jobRuns = ConcurrentHashMap<String, AtomicLong>()
 
-    /** Start metering a job on this thread; null while the window is closed. */
-    fun begin9263(): Mark9263? = if (open9261()) Mark9263(Thread.currentThread().id, threadBytes9261()) else null
+    /** Bytes keep their existing window. A bound pipeline pass also retains this child's wall time. */
+    fun begin9263(): Mark9263? {
+        val allocation = open9261()
+        val pass = CycleClock9238.currentPass9508()
+        if (!allocation && pass == null) return null
+        return Mark9263(Thread.currentThread().id, if (allocation) threadBytes9261() else 0L,
+            allocation, pass, if (pass == null) 0L else System.nanoTime(), pass?.timedStage9508)
+    }
 
     /** End a job begun with [begin9263]; counted only on the same thread with a non-negative delta. */
     fun end9263(job: String, m: Mark9263?) {
         if (m == null || Thread.currentThread().id != m.threadId) return
+        // part9367 already wraps its allocation meter in timed9238 with the same name.
+        // Keep one child record there, while manual native/POST/SHEET_REST boundaries
+        // gain timing even outside an allocation window. Never manufacture byte runs.
+        if (m.activePass9508 != null && job != m.wrappedStage9508) {
+            CycleClock9238.recordChild9508(m.activePass9508, job, (System.nanoTime() - m.startedNs9508) / 1_000_000L)
+        }
+        if (!m.allocationEnabled9508) return
         val d = threadBytes9261() - m.bytes
         if (d < 0L) return
         jobBytes.computeIfAbsent(job) { AtomicLong(0L) }.addAndGet(d)

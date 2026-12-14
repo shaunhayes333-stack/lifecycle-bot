@@ -250,6 +250,11 @@ data class Position(
     // Blank means a legacy/native MemeTrader row. Cross-asset rows carry their
     // explicit canonical class so the Solana dashboard cannot render them.
     val canonicalAssetClassTag: String = "",
+    // V5.0.9508 — exact canonical protective projection has proved positive remaining
+    // quantity. A fractional funded remainder is managed even after a partial sell;
+    // wallet, route and finality checks still decide whether it can execute a sale.
+    // Default absent keeps unrelated legacy dust under its existing heuristic.
+    val canonicalProtectiveLot9508: CanonicalProtectiveLot9508? = null,
     // V5.0.9465 — optional immutable comparison proof; only ratchetPeak8080 writes it. Existing checkpoints persist
     // it without any additional mark-loop I/O. Position.copy keeps the record; exact-lot validation rejects a re-entry.
     @Volatile var profitWitness9465: PositionProfitWitness9465? = null,
@@ -335,7 +340,8 @@ data class Position(
         // hasTokens below already guarded this with `qtyToken > 0.0`; isOpen
         // did not, and I did not check the empty case because I was reasoning
         // about the dust case.
-        if (qtyToken <= 0.0) return false
+        if (!qtyToken.isFinite() || qtyToken <= 0.0) return false
+        if (canonicalProtectiveLot9508?.matches(positionId, isPaperPosition) == true) return true
         if (qtyToken <= 1.0 && partialSoldPct > 1.0) return false
         // V5.0.3760 — confirmed live buys must be visible/sell-managed while
         // wallet token indexing catches up. pendingVerify means qty authority is
@@ -349,7 +355,8 @@ data class Position(
     // V5.0.7195 — same correction, same reason. A 1.3628 SOL CRYPTO_SPOT
     // position has tokens and has exposure; reporting otherwise understated
     // capital at risk on exactly the positions holding the most of it.
-    val hasTokens get() = qtyToken > 1.0 || (qtyToken > 0.0 && partialSoldPct <= 1.0)
+    val hasTokens get() = qtyToken.isFinite() && qtyToken > 0.0 &&
+        (canonicalProtectiveLot9508?.matches(positionId, isPaperPosition) == true || qtyToken > 1.0 || partialSoldPct <= 1.0)
     val initialCostSol get() = costSol - topUpCostSol  // original entry size
     val avgEntryCost get() = if (qtyToken > 0) costSol else 0.0
     val isFullyBuilt get() = buildPhase >= 3 || targetBuildSol <= 0 || costSol >= targetBuildSol * 0.95

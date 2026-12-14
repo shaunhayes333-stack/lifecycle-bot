@@ -119,19 +119,23 @@ object CanonicalBuyFillRegistry {
      * fillIndex increments. First write wins the initial canonical
      * "acquisition" event.
      */
-    fun record(fill: CanonicalBuyFill) {
+    fun record(fill: CanonicalBuyFill, mayPublishLatest9508: () -> Boolean = { true }) {
         if (fill.mint.isBlank() || fill.walletVerifiedQty <= 0.0) return
-        val existing = fills[fill.mint]
-        val toStore = if (existing == null) fill
-            else fill.copy(fillIndex = existing.fillIndex + 1)
-        fills[fill.mint] = toStore
-        try {
+        // The immutable signature lot is always recorded below. A late callback
+        // must not replace the mint's current fill after close/reentry.
+        val published9508 = mayPublishLatest9508()
+        if (published9508) {
+            val existing = fills[fill.mint]
+            val toStore = if (existing == null) fill else fill.copy(fillIndex = existing.fillIndex + 1)
+            fills[fill.mint] = toStore
+            try {
             ForensicLogger.lifecycle(
                 "CANONICAL_BUY_FILL_RECORDED_6320",
                 "mint=${fill.mint.take(10)} sym=${fill.mint.take(6)} qty=${fill.walletVerifiedQty} decimals=${fill.decimals} entryPxSol=${fill.entryPriceSol} entryPxUsd=${fill.entryPriceUsd} solSpent=${fill.solSpentNet} sig=${fill.buySignature.take(12)} lane=${fill.lane} fillIndex=${toStore.fillIndex}",
             )
             PipelineHealthCollector.labelInc("CANONICAL_BUY_FILL_RECORDED_6320")
-        } catch (_: Throwable) {}
+            } catch (_: Throwable) {}
+        }
         // V5.0.6386 — DUAL-WRITE MIGRATION (directive Section 6).
         // Also open an IMMUTABLE FillLot6386 keyed by (wallet, mint, buySig).
         // Top-ups on the same signature are forbidden (openLot throws); this
@@ -179,7 +183,7 @@ object CanonicalBuyFillRegistry {
         } catch (t: Throwable) {
             try { ErrorLogger.warn(TAG, "FillLotLedger6386 dual-write failed: ${t.message}") } catch (_: Throwable) {}
         }
-        persistToDisk()
+        if (published9508) persistToDisk()
     }
 
     fun get(mint: String): CanonicalBuyFill? {

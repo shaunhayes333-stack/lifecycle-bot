@@ -21,7 +21,9 @@ class Aate7427ExactStrategyIdentityTest {
         assertFalse(e.contains("entryTactic = entryDeskHypothesis6599?.entryStyle"))
         assertFalse(e.contains("entryTactic = liveDeskHypothesis6599?.entryStyle"))
         assertTrue(e.contains("entryTactic = policyField6568(paperPolicySnapshot, \"entryTactic\")"))
-        assertTrue(e.contains("entryTactic = policyField6568(ts.position.entryPolicySnapshot, \"entryTactic\")"))
+        assertTrue(e.contains("entryTactic = policyField6568(entryForSeal9508.entryPolicySnapshot, \"entryTactic\")"))
+        assertTrue(e.contains("val entryForSeal9508 = VerifiedEntryHandoff9508.forSeal(capturedEntry9508, committedReceipt9508)"))
+        assertFalse(e.contains("entryTactic = policyField6568(ts.position.entryPolicySnapshot, \"entryTactic\")"))
         assertTrue(e.contains("tradeType7427="))
         assertTrue(e.contains("setup7427="))
         // V5.0.7428 — the variant is bound to the executed position, not read from a mint-keyed pending map.

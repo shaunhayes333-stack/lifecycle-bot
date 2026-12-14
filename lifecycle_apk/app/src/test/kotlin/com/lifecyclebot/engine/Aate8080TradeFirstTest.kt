@@ -125,7 +125,9 @@ class Aate8080TradeFirstTest {
         val br = java.io.File("src/main/kotlin/com/lifecyclebot/engine/truth/FinalizedBusConsumerBridge6465.kt").readText()
         assertTrue(br.contains("ExactStrategyPerformance7429.record(env)"))
         val ex = java.io.File("src/main/kotlin/com/lifecyclebot/engine/Executor.kt").readText()
-        assertTrue(ex.contains("entrySetup = policyField6568(ts.position.entryPolicySnapshot, \"setup7427\")"))
+        assertTrue(ex.contains("entrySetup = policyField6568(entryForSeal9508.entryPolicySnapshot, \"setup7427\")"))
+        assertTrue(ex.contains("val entryForSeal9508 = VerifiedEntryHandoff9508.forSeal(capturedEntry9508, committedReceipt9508)"))
+        assertFalse(ex.contains("entrySetup = policyField6568(ts.position.entryPolicySnapshot, \"setup7427\")"))
     }
 
     @Test fun paperApprovesWhatLiveApprovesAtTheEconomicStep() {

@@ -25259,20 +25259,15 @@ if (hotExitHandledSweep) {
         } catch (_: Throwable) { emptyList() }
         if (canonical.isEmpty()) return emptyList()
         val tokenByMint = try { synchronized(status.tokens) { status.tokens.values.associateBy { it.mint } } } catch (_: Throwable) { emptyMap() }
-        val latestBuyByMint6513 = try { TradeHistoryStore.getLatestBuyByMintSnapshot() } catch (_: Throwable) { emptyMap() }
         var missingState = 0; var missingMark = 0; var projected = 0; var cacheHydrated = 0
-        val out = canonical.map { cp ->
-            val qty = try { cp.remainingQtyRaw.toBigDecimal().movePointLeft(cp.quantityScale).toDouble() } catch (_: Throwable) { 0.0 }
-            val basis = (cp.entryCostSol - cp.soldCostBasisSol).coerceAtLeast(0.0)
+        val out = canonical.mapNotNull { cp ->
             val existing = tokenByMint[cp.mint]
             val ts = existing ?: com.lifecyclebot.data.TokenState(mint = cp.mint, symbol = cp.symbol).also {
                 try { synchronized(status.tokens) { status.tokens.putIfAbsent(cp.mint, it) } } catch (_: Throwable) { missingState++ }
             }
-            val journalBuy6513 = latestBuyByMint6513[cp.mint]
-            val canonicalEntryPrice6513 = cp.entryPriceUsd.takeIf { it > 0.0 }
-                ?: journalBuy6513?.entryPriceSnapshot?.takeIf { it > 0.0 }
-                ?: journalBuy6513?.price?.takeIf { it > 0.0 }
-                ?: 0.0
+            // A mint's latest journal buy can belong to another entry. The selected
+            // canonical lot owns its fill basis; an unavailable fill remains unknown.
+            val canonicalEntryPrice6513 = cp.entryPriceUsd.takeIf { it.isFinite() && it > 0.0 } ?: 0.0
             val cached = try { TokenMapAuthority.cachedForExit6513(cp.mint) } catch (_: Throwable) { null }
             // V5.0.7273 — a route-derived cache price is a fallback for a mark that
             // is missing or old; it is not allowed to place a position more than
@@ -25300,21 +25295,24 @@ if (hotExitHandledSweep) {
                 com.lifecyclebot.engine.truth.TokenFacts.mirror(ts)
                 cacheHydrated++
             }
-            val old = ts.position
-            if (!old.isOpen || old.positionId != cp.positionId || kotlin.math.abs(old.qtyToken - qty) > 1e-12 || !old.tradingMode.equals(cp.lane, true) || old.entryPrice <= 0.0) {
-                ts.position = old.copy(
-                    qtyToken = qty,
-                    entryPrice = old.entryPrice.takeIf { it > 0.0 } ?: canonicalEntryPrice6513,
-                    entryTime = cp.openedAtMs, costSol = basis,
-                    isPaperPosition = cp.mode.equals("paper", true), tradingMode = cp.lane,
-                    positionId = cp.positionId,
-                    entryPriceSource = old.entryPriceSource.ifBlank { cp.entryPriceSource },
-                    entryPoolAddress = old.entryPoolAddress.ifBlank { cp.entryPoolAddress },
-                    entryDex = old.entryDex.ifBlank { cp.entryDex },
-                    highestPrice = maxOf(old.highestPrice, old.entryPrice.takeIf { it > 0.0 } ?: canonicalEntryPrice6513),
-                )
-                projected++
+            val projectedCurrent9508 = synchronized(ts) {
+                if (com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.getPosition(cp.positionId) !== cp)
+                    return@synchronized false
+                val old = ts.position
+                val profile9508 = try {
+                    com.lifecyclebot.engine.truth.EntryStrategySnapshot6450.cachedManagement8384(cp.positionId)
+                } catch (_: Throwable) { null }
+                val restored9508 = CanonicalExitProjection9508.project(ts.mint, old, cp, profile9508)
+                if (ts.position !== old ||
+                    com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.getPosition(cp.positionId) !== cp)
+                    return@synchronized false
+                if (restored9508 != null && restored9508 !== old) {
+                    ts.position = restored9508
+                    projected++
+                }
+                restored9508 != null
             }
+            if (!projectedCurrent9508) return@mapNotNull null
             // V5.0.6651 — a positive price is not necessarily an executable
             // mark. The old gate refreshed only zero prices, allowing a
             // positive 3-4 minute-old value to flow into stale-feed eviction.
@@ -26764,8 +26762,12 @@ if (hotExitHandledSweep) {
             return true
         }
         if (!valid9054()) { heardNudge9321?.finish9321(false); curveAnswer9327?.finish(false); return }
+        // A heard pass can return before a lane decision. Its original heard claim owns retry;
+        // the generic sixty-second cooldown would outlive the whole thirty-second heard window.
         val scheduled9321 = fastLaneOnce7277.launch(scope, Dispatchers.IO + CoroutineName("fast-lane-7277"), key9054,
-            cooldownAfterPass = replayKey9302 == null, onFinished = { heardNudge9321?.finish9321(it); curveAnswer9327?.finish(it) }) {
+            cooldownAfterPass = com.lifecyclebot.engine.truth.FastLaneClaims9321.cooldownAfterPass9508(
+                replayKey9302 != null, heardNudge9321 != null),
+            onFinished = { heardNudge9321?.finish9321(it); curveAnswer9327?.finish(it) }) {
             val t0 = System.currentTimeMillis()
             try {
                 val dispatchNs9478 = System.nanoTime()
@@ -34490,7 +34492,10 @@ if (hotExitHandledSweep) {
     // named return) names its gate on every open, unjudged candidate of the token (onCycleExit8869). Bookkeeping only.
     // The trace lives in a wrapper, never in processTokenCycle itself (oversized_method_budget_7809: a named return
     // replaces its bare `return` with `return cycleExit8869(gate)`, nothing else is added to the method).
-    private class CycleTrace8869 { var lanesReached = false; var gate: String? = null; val pass9238 = CycleClock9238.Pass9238() }
+    private class CycleTrace8869(identity: CycleClock9238.Identity9508) {
+        var lanesReached = false; var gate: String? = null
+        val pass9238 = CycleClock9238.Pass9238(identity9508 = identity)
+    }
     /** V5.0.9238 — closes the current pass's stage at this point (CycleClock9238). */
     private fun cycleMark9238(stage: String) { try { cycleTrace8869.get()?.pass9238?.mark(stage) } catch (_: Throwable) {} }
     private val cycleTrace8869 = ThreadLocal<CycleTrace8869?>()
@@ -34517,11 +34522,14 @@ if (hotExitHandledSweep) {
             if (entry === DecisionCycleQueue9302.Untracked) PipelineHealthCollector.labelInc("DECISION_CYCLE_CAPACITY_FALLBACK_9302")
             if (entry is DecisionCycleQueue9302.Lease && entry.replayed) PipelineHealthCollector.labelInc("DECISION_CYCLE_REPLAY_STARTED_9302")
             val prev = cycleTrace8869.get()
-            val trace = CycleTrace8869()
+            val trace = CycleTrace8869(CycleClock9238.Identity9508(
+                mint, origin ?: "SUPERVISOR", key.generation, key.paper, System.currentTimeMillis()))
             cycleTrace8869.set(trace)
             val inputs9414 = PassInputs9414.fingerprint9414(status.tokens[mint], System.currentTimeMillis())   // V5.0.9414 — measurement only
             try { CopySignalAttribution9311.withSignal(copySignal9311) {
-                processTokenCycle(mint, cfg, wallet, lastSuccessfulPollMs)
+                CycleClock9238.withPass9508(trace.pass9238) {
+                    processTokenCycle(mint, cfg, wallet, lastSuccessfulPollMs)
+                }
             } } finally {
                 try { CycleClock9238.record9238(trace.pass9238, if (fastLanePass9238.get() == true) "FAST_LANE" else "OTHER") } catch (_: Throwable) {}   // V5.0.9238
                 cycleTrace8869.set(prev)
