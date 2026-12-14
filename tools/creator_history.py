@@ -181,8 +181,9 @@ def probe(mints, out):
 # ───────────────────────── fetch: every named coin's creator and that creator's other coins ─────────────────────────
 
 _last_rpc = [0.0]
-_stats = {"rpc_calls": 0, "rpc_retries": 0, "rpc_failed": 0, "dex_calls": 0, "dex_failed": 0}
+_stats = {"rpc_calls": 0, "rpc_retries": 0, "rpc_failed": 0, "rpc_cut_short": 0, "dex_calls": 0, "dex_failed": 0}
 RPC_GAP_S = 0.30
+_deadline = [float("inf")]   # the round's end: a back-off never waits past it
 
 
 def rpc_ok(method, params, tries=7):
@@ -202,7 +203,11 @@ def rpc_ok(method, params, tries=7):
             if isinstance(j, dict) and "result" in j:
                 return j["result"]
         _stats["rpc_retries"] += 1
-        time.sleep(min(40.0, 1.5 * (2 ** i)))
+        wait = min(40.0, 1.5 * (2 ** i))
+        if time.time() + wait > _deadline[0]:
+            _stats["rpc_cut_short"] += 1
+            return None
+        time.sleep(wait)
     _stats["rpc_failed"] += 1
     return None
 
@@ -236,6 +241,7 @@ def fetch(job, out):
     budget_s = float(job.get("budget_min", 75)) * 60.0
     cap_sig = int(job.get("sig_cap_per_creator", 250))
     short = [False]
+    _deadline[0] = t0 + budget_s
 
     def left():
         r = budget_s - (time.time() - t0)
@@ -283,6 +289,7 @@ def fetch(job, out):
 
     # B. every curve the creator opened (one filtered read per creator)
     want = sorted({e["creator"] for e in coins.values() if e.get("creator")})
+    nb = [0]
     for cr in want:
         if cr in creators and creators[cr].get("curves") is not None:
             continue
@@ -291,7 +298,8 @@ def fetch(job, out):
         res = rpc_ok("getProgramAccounts", [PUMP_PROGRAM, {"encoding": "base64", "dataSlice": {"offset": 8, "length": 41},
                                                            "filters": [{"memcmp": {"offset": 49, "bytes": cr}}]}])
         if res is None:
-            creators[cr] = {"curves": None}
+            creators[cr] = {"curves": None, "failed": (creators.get(cr) or {}).get("failed", 0) + 1}
+            short[0] = True
             continue
         cv = {}
         for r in res:
@@ -301,6 +309,9 @@ def fetch(job, out):
             u = lambda o: int.from_bytes(raw[o:o + 8], "little")  # noqa: E731
             cv[r["pubkey"]] = {"vtr": u(0), "vsr": u(8), "rsr": u(24), "c": raw[40]}
         creators[cr] = {"curves": cv}
+        nb[0] += 1
+        if nb[0] % 10 == 0:
+            save(state, out)
     save(state, out)
     print("B creators", len(creators), "curves", sum(len(c["curves"] or {}) for c in creators.values()), "left_s", int(left()), flush=True)
 
