@@ -26,7 +26,7 @@ class Aate9134RungRefusalTest {
     @Test fun wired() {
         assertTrue(src("engine/Executor.kt").contains("try { RungRefusal9134.door9134(door) } catch (_: Throwable) {}"))
         val bot = src("engine/BotService.kt")
-        assertTrue(bot.contains("if (!receipt9134.applied && !paper) try { RungRefusal9134.refused9134(ts.symbol, reason, receipt9134.authorityResult) }"))
+        assertTrue(bot.contains("if (!receipt9134.applied && !paper) try { RungRefusal9134.refused9134(ts.symbol, reason, receipt9134.authorityResult, refusal9510 = receipt9134.refusal9510) }"))
         assertTrue(bot.indexOf("RungRefusal9134.begin9134()") < bot.indexOf("val receipt9134 = executor.requestPartialSellConfirmed6566"))
         assertTrue(src("engine/truth/ExecTrace9087.kt").contains("RungRefusal9134.statusLine9134()"))
     }

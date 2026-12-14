@@ -13,9 +13,23 @@ class Aate7867TokenSelectionTest {
 
     @Test fun creatorSeedBuyIsNotBuyerConcentration() {
         val w = File("src/main/kotlin/com/lifecyclebot/engine/WhaleDetector.kt").readText()
-        assertTrue(w.contains("val crowdBuys7867 = buys.filter { it.wallet.isNotBlank() && it.wallet != dev }"))
-        assertTrue(w.contains("distinctBuyers60s = crowdBuys7867.map { it.wallet }.toSet().size"))
         assertTrue(w.contains("OperatorRegistry.getDevWallet(mint)"))
+        val mint = "aate7867-creator-exclusion"
+        val now = 1_000_000L
+        WhaleDetector.clearToken(mint)
+        try {
+            WhaleDetector.recordLaunchOnly8190(mint, "creator", 50.0, true, now - 3_000L)
+            var flow = WhaleDetector.launchFlow7401(mint, "creator", now)
+            assertEquals(0, flow.distinctBuyers60s)
+            assertEquals(0.0, flow.largestBuyerSharePct60s, 0.0)
+            assertEquals(1, flow.devBuyTx60s)
+            WhaleDetector.recordLaunchOnly8190(mint, " ", 10.0, true, now - 2_000L)
+            WhaleDetector.recordLaunchOnly8190(mint, "alice", 1.0, true, now - 1_000L)
+            flow = WhaleDetector.launchFlow7401(mint, "creator", now)
+            assertEquals(1, flow.distinctBuyers60s)
+            assertEquals(100.0, flow.largestBuyerSharePct60s, 0.0)
+            assertEquals(61.0, flow.buySol60s, 0.0)
+        } finally { WhaleDetector.clearToken(mint) }
         // With the creator excluded, a launch whose only buyer is the creator has no crowd: CONC_NA.
         assertEquals("CONC_NA", FreshLaunchSelector7737.concentrationBucket(0.0, 0))
         assertEquals("cells_7867", FreshLaunchSelector7737.CELLS_KEY_7867)

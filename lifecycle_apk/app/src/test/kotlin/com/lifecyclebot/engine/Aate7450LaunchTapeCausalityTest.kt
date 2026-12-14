@@ -12,7 +12,22 @@ class Aate7450LaunchTapeCausalityTest {
         assertTrue(s.contains("largestBuyerSharePct60s"))
         assertTrue(s.contains("top3BuyerSharePct60s"))
         assertTrue(s.contains("repeatBuyerWallets60s"))
-        assertTrue(s.contains("groupBy { it.wallet }"))
+        // Exercise the per-wallet grouping contract, independent of its allocation strategy.
+        val mint = "aate7450-flow-contract"
+        val now = 1_000_000L
+        WhaleDetector.clearToken(mint)
+        try {
+            WhaleDetector.recordLaunchOnly8190(mint, "alice", 3.0, true, now - 5_000L)
+            WhaleDetector.recordLaunchOnly8190(mint, "alice", 1.0, true, now - 4_000L)
+            WhaleDetector.recordLaunchOnly8190(mint, "bob", 2.0, true, now - 3_000L)
+            WhaleDetector.recordLaunchOnly8190(mint, "carol", 1.0, true, now - 2_000L)
+            WhaleDetector.recordLaunchOnly8190(mint, "dave", 1.0, true, now - 1_000L)
+            val flow = WhaleDetector.launchFlow7401(mint, "creator", now)
+            assertEquals(4, flow.distinctBuyers60s)
+            assertEquals(1, flow.repeatBuyerWallets60s)
+            assertEquals(50.0, flow.largestBuyerSharePct60s, 0.0)
+            assertEquals(87.5, flow.top3BuyerSharePct60s, 0.0)
+        } finally { WhaleDetector.clearToken(mint) }
     }
 
     @Test fun launch_phase_carries_smart_money_and_coordination_evidence() {

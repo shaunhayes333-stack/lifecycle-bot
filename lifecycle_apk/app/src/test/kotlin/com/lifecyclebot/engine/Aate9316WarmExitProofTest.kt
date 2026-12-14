@@ -202,7 +202,7 @@ class Aate9316WarmExitProofTest {
         val guard = request.substring(lease, check)
         assertTrue(guard.contains("CloseLease.Lot(expectedLot.positionId, expectedLot.entryTime)"))
         val noLease = guard.substringAfter("if (lease == null) {", "").substringBefore("}")
-        assertTrue(noLease.contains("return SellResult.FAILED_RETRYABLE"))
+        assertTrue(noLease.contains("return FullExitRefusal9510.result(ts, SellResult.FAILED_RETRYABLE, \"CLOSE_LEASE_UNAVAILABLE\")"))
         assertTrue(request.substring(execution).substringBefore("\n").contains("expectedLot = expectedLot"))
         assertTrue(guard.contains("if (!com.lifecyclebot.engine.sell.ProtectiveExitClass7807.isEmergency(reason))"))
         val zeroBranch = request.substring(check, execution)

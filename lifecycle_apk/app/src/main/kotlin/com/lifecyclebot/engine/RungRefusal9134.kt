@@ -29,11 +29,14 @@ object RungRefusal9134 {
         door?.takeIf { it.isNotBlank() } ?: authorityResult.ifBlank { "NOT_APPLIED" }
 
     /** The rung sale [reason] on [symbol] came back not applied with [authorityResult]. */
-    fun refused9134(symbol: String, reason: String, authorityResult: String, nowMs: Long = System.currentTimeMillis()) {
-        val cause = cause9134(door.get(), authorityResult)
+    fun refused9134(symbol: String, reason: String, authorityResult: String, nowMs: Long = System.currentTimeMillis(),
+                    refusal9510: FullExitRefusal9510.Receipt? = null) {
+        val full9510 = refusal9510?.takeIf { it.reason == reason && it.authorityResult == authorityResult }
+        val cause = cause9134(full9510?.door ?: door.get(), authorityResult)
         door.remove()
         byDoor.computeIfAbsent(cause.take(48)) { AtomicLong() }.incrementAndGet()
-        val line = "${java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US).format(java.util.Date(nowMs))} ${symbol.take(10)} ${reason.take(40)} $cause"
+        val line = "${java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US).format(java.util.Date(nowMs))} ${symbol.take(10)} ${reason.take(40)} $cause" +
+            (full9510?.let { " {${it.line()}}" } ?: "")
         synchronized(last) { last.addLast(line); while (last.size > 12) last.removeFirst() }
     }
 

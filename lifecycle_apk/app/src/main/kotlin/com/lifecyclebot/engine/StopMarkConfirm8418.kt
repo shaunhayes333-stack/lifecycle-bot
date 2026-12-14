@@ -348,6 +348,8 @@ object StopMarkConfirm8418 {
         }
         try {
             PipelineHealthCollector.labelInc("STOP_REFUTED_BY_VENUE_8489")
+            if (FullExitRefusal9510.current() != null) FullExitRefusal9510.note(ts, "STOP_REFUTED_BY_VENUE_8489",
+                "venuePnl=$pnl depth=$depth markSource=${ts.lastPriceSource}", nowMs)
             ForensicLogger.lifecycle("STOP_REFUTED_BY_VENUE_8489",
                 "mint=${ts.mint.take(10)} reason=${reason.take(60)} venuePnl=${"%.1f".format(pnl)} depth=${depth ?: "-"} markSource=${ts.lastPriceSource} action=hold_bad_mark_reask")
         } catch (_: Throwable) {}
@@ -438,6 +440,9 @@ object StopMarkConfirm8418 {
         val fires = unreadStopFires8706(first, nowMs, markPnlPct8706(ts), onVenue)
         // V5.0.8759 — a fired breach keeps its clock: the sell-time check reads the same wait (was: removed on fire).
         try {
+            if (!fires && FullExitRefusal9510.current() != null) FullExitRefusal9510.note(ts,
+                if (nowMs - first < NO_READ_HOLD_MS_8631) "STOP_HELD_AWAITING_VENUE_READ_8631" else "STOP_HELD_OFF_VENUE_MARK_UNREAD_8706",
+                "firstAskMs=$first unreadMs=${nowMs - first} markOnVenue=$onVenue depth=$depthPct", nowMs)
             PipelineHealthCollector.labelInc(when {
                 fires -> "STOP_FIRED_NO_VENUE_READ_8631"
                 nowMs - first < NO_READ_HOLD_MS_8631 -> "STOP_HELD_AWAITING_VENUE_READ_8631"

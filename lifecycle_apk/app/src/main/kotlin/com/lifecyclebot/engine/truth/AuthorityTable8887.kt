@@ -194,7 +194,9 @@ object AuthorityTable8887 {
                 cuts8887(first.map { when (f) { "v3" -> it.v3; "pred" -> it.pred; "mcap" -> it.mcap; else -> it.liq } })
             }
             cuts.forEach { (f, c) -> if (c != null) cutsOut["$lane|$f"] = c }
+            var rowIndex9510 = 0
             for (r in laneRows) {
+                if ((rowIndex9510++ and 31) == 0) JobCost8813.cooperate9043()
                 val coinId = coinIds.getValue(r.mint)
                 fun add(factor: String, value: String?) {
                     if (value.isNullOrBlank()) return
@@ -221,8 +223,12 @@ object AuthorityTable8887 {
         // V5.0.9154 — each lane's own runner rate, the base its cells' runner proof is measured against
         val laneRate9154 = byCell.filterKeys { it.second == "lane" }.mapKeys { it.key.first }.mapValues { (_, nets) ->
             RunnerProof9154.rate9154(nets.map { if (it.isFinite()) it else TOTAL_LOSS_8887 }) }
-        return byCell.map { (key, nets) -> grade8887(horizonMs, key.first, key.second, key.third, nets, z,
-            quarantined[key] ?: 0, laneRate9154[key.first] ?: Double.NaN) } to cutsOut
+        var cellIndex9510 = 0
+        return byCell.map { (key, nets) ->
+            if ((cellIndex9510++ and 31) == 0) JobCost8813.cooperate9043()
+            grade8887(horizonMs, key.first, key.second, key.third, nets, z,
+                quarantined[key] ?: 0, laneRate9154[key.first] ?: Double.NaN)
+        } to cutsOut
     }
 
     // ── state ──
@@ -255,29 +261,31 @@ object AuthorityTable8887 {
         try {
             val f = ResearchRows8877.file8877()
             if (f == null || !f.exists()) { status = "no research rows yet"; return }
-            val byHorizon = HashMap<Long, ArrayList<Row8887>>()
-            val pool9218 = HashMap<String, String>()   // V5.0.9218 — one String per distinct label for the pass
+            // Keep retained rows, grading and publication inside the same background memory turn.
             JobCost8813.measureBackground8817("authorityTable8887") {
+                val byHorizon = HashMap<Long, ArrayList<Row8887>>()
+                val pool9218 = HashMap<String, String>()   // V5.0.9218 — one String per distinct label for the pass
                 ResearchLineReader9291.forEach(f, nowMs - WINDOW_MS_8887) forEachLine@{ line ->
                     val (t, h) = head8887(line) ?: return@forEachLine
                     if (h !in HORIZONS_8887 || t < nowMs - WINDOW_MS_8887 || t + h > nowMs) return@forEachLine
                     val r = try { row8887(JSONObject(line)) } catch (_: Throwable) { null } ?: return@forEachLine
                     if (inWindow8887(r, nowMs)) byHorizon.getOrPut(h) { ArrayList() }.add(pooled9218(r, pool9218))
                 }
+                val built = HashMap<Long, Table>()
+                for (h in HORIZONS_8887) {
+                    JobCost8813.cooperate9043()
+                    val rows = byHorizon.remove(h).orEmpty()
+                    val (cells, cuts) = table8887(h, rows)
+                    val k = cells.count { it.n >= MIN_N_8887 }
+                    built[h] = Table(nowMs, rows.size, k, com.lifecyclebot.perps.CryptoTrend8886.familyZ8886(k),
+                        cells.associateBy { key(it.lane, it.factor, it.value) }, cuts)
+                }
+                tables = built
+                lastRunMs = nowMs
+                runs.incrementAndGet()
+                status = "ran"
+                save8887(built)
             }
-            val built = HashMap<Long, Table>()
-            for (h in HORIZONS_8887) {
-                val rows = byHorizon.remove(h).orEmpty()
-                val (cells, cuts) = table8887(h, rows)
-                val k = cells.count { it.n >= MIN_N_8887 }
-                built[h] = Table(nowMs, rows.size, k, com.lifecyclebot.perps.CryptoTrend8886.familyZ8886(k),
-                    cells.associateBy { key(it.lane, it.factor, it.value) }, cuts)
-            }
-            tables = built
-            lastRunMs = nowMs
-            runs.incrementAndGet()
-            status = "ran"
-            save8887(built)
         } catch (t: Throwable) {
             failures.incrementAndGet(); status = "failed:${t.javaClass.simpleName}"
         } finally { running.set(false) }
@@ -290,7 +298,9 @@ object AuthorityTable8887 {
             val root = JSONObject()
             for ((h, t) in built) {
                 val cells = JSONArray()
+                var savedCells9510 = 0
                 t.cells.values.filter { it.n >= MIN_N_8887 }.sortedWith(compareBy({ it.lane }, { it.factor }, { it.value })).forEach { c ->
+                    if ((savedCells9510++ and 31) == 0) JobCost8813.cooperate9043()
                     fun n(v: Double): Any = if (v.isFinite()) v else JSONObject.NULL
                     cells.put(JSONObject().put("lane", c.lane).put("factor", c.factor).put("value", c.value).put("n", c.n).put("unpriced", c.unpriced)
                         .put("mean", n(c.mean)).put("median", n(c.median)).put("exTop3", n(c.exTop3)).put("se", n(c.se))

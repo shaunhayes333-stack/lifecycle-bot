@@ -1,92 +1,103 @@
 {
-  "version": "5.0.9509",
-  "baseline": "f4aad84728eb5d4a042c39ee48adeadb2bc64abe",
-  "hypothesis": "Two corrections. (1) The 9507 capture shows three live positions restored after about six hours with the app not running (LOOKSMAX, EU5eoL, UOX) sold within 24 s of the 9504 start as data_quality_stale_feed_evict_feedAge348-349m, priceAge 20,930-20,946 s: the dead-feed clock counted outage time, so the sell preceded any current price and the confirmed startup sweep. Count feed silence from this bot session at the earliest. (2) The 9508 parent failed CI on three tests: retries attempted in the same sweep ran in hash-map order instead of heard order, an accounting copy wrote observation clocks outside the TokenFacts store, and the 9508 pass binding moved the attributed cycle out of the 8869 trace try/finally shape. Fix each in production without weakening a test.",
+  "version": "5.0.9510",
+  "baseline": "ba6a3c9c465f0e5d62819aa067b30e08d228eced",
+  "hypothesis": "The 9509 phone capture shows first-verdict p50 58.2 seconds, 405 failed strict-under-ten-second cases among 447 retained decisions and waiting coins, and one first-heard-to-fill interval of 294.6 seconds. Fix three traced sources of unnecessary work: repeated launch-flow collection trees on native reads; a telemetry-only L7 branch synchronously rebuilding the historical leaderboard on entry workers; and authority-table grading/save escaping the exclusive background memory permit. Preserve exact inputs, clocks, numerical outputs, safety and order authority. Add exact lot/attempt refusal receipts to resolve the protective-exit wait without assigning unrelated aggregate failures to a trade. Close the batch-admission race where memory pressure changes while a job waits for the turn: recheck the existing LIVE deferral policy after acquisition before any work starts.",
   "latency_target": {
     "strict_less_than_ms": 10000,
-    "clock": "Original first hearing through the actual decision and execution receipts; retries do not reset it.",
-    "population": "Retain late decisions, expired signals, never-decided tokens, pending attempts and unfilled orders in their applicable populations. Preserve existing five-second measurements.",
-    "status": "NOT_MET in the 9507 phone reference; no 9508 or 9509 phone capture yet."
+    "clock": "Original first hearing through first lane verdict, qualification, sealed ticket, send and actual confirmation; retries never reset it.",
+    "population": "Retain late, expired, never-decided, waiting and unfilled cases in the applicable populations. Preserve five-second measurements.",
+    "status": "NOT_MET in the 9509 phone reference: 40 passed, 405 failed, 2 pending under ten seconds. Candidate phone outcome UNPROVEN."
   },
   "authority": {
-    "dead-feed eviction": "Executor reads silent time from StaleFeedAnchor9509 via staleFeedAge9509: the latest of the last tick, the entry and BotService.botStartTimeMs. Thresholds, the paper fast tier, the 6651 refresh hold, runner bypass and provenance guard, settle-in, 9188 pool-gone booking and the V5.0.3843 unknown-timestamp guard are unchanged.",
-    "heard retries": "HeardClock9075 orders released retries by attempt time, then by heard time on a tie. First-attempt coverage, the two-slot budget, expiry and all decisions are unchanged.",
-    "fact store": "TokenFacts.carryObservedClocks9509 is the one writer of the three observation clocks on the 9508 accounting copy; the copied values are identical.",
-    "pass attribution": "CycleClock9238.withPass9508 encloses the 8869 trace try/finally instead of sitting inside withSignal; the binding is restored after the finally. The same pass is bound for the whole cycle.",
-    "release gate": "Keep required and full historical tests, signing/security, in-place upgrade, Android35 release ART/bootstrap/first loop and exact-commit runtime acceptance. FinalDecisionGate is untouched."
+    "launch-flow features": "WhaleDetector reads the same detached per-mint tape and creator at each call. Encounter-order accumulators replace intermediate collections; fields, windows, source clocks, retention and freshness are unchanged.",
+    "lane diagnostic observation": "BotService L7 labels read one immutable completed observation. They cannot trigger a leaderboard scan. Actual LiveLayerGateRelaxer policy consumers retain the original refresh path and values. A cold observation is absent.",
+    "background grading": "AuthorityTable8887 retains the existing real JobCost8813 memory permit and background priority through parsing, grading, RAM publication and save, with cooperative checkpoints. Formulas, authority cells, missing/quarantine classifications and publication order are unchanged.",
+    "exit diagnostics": "Per-call immutable lot identity and refusal context report the exact observed full-exit failure. No receipt authorises, prevents or changes an order. Unknown downstream causes remain unknown.",
+    "release": "Retain signing/security, required and full historical regressions, in-place upgrade, actual API35 release ART/bootstrap/first loop and exact-commit runtime acceptance. Do not grow oversized methods or weaken their budgets.",
+    "queued batch admission": "JobCost8813 rechecks the same LIVE HARD/CRITICAL research deferral policy after acquiring its turn. On refusal release exactly once before throwing the existing retry exception. PAPER and mandatory datasetSeed behavior are preserved."
   },
   "regression_risks": [
-    "A restored position whose feed is really dead and cannot be priced stays open up to ten more minutes after a restart; eviction still fires at ten session minutes.",
-    "botStartTimeMs is set in startBot after the deferred sweep launches. A pass before it is set reads 0 and uses the previous clock.",
-    "The finally block of a traced cycle now runs with its own pass bound, so timing or allocation recorded there is attributed to that pass rather than to none.",
-    "The heard-order tie-break changes only which of two equally old retries runs first.",
-    "No change to entries, gates, sizing, FDG, exit thresholds, runner reserve, accounting or learning exclusions. The three 11:18 sells were real chain fills; no claim they would have closed higher."
+    "Collection replacement must preserve floating-point summation order, creator/wallet exclusions, exact timestamp boundaries and fresh tape visibility. Frozen complete-owner differential comparisons gate it.",
+    "Diagnostic labels may describe the last completed historical observation, including an old one; they have no trading authority. A failed scan must not fabricate a completed observation.",
+    "Keeping the background permit through grading delays the next batch. The actual job keeps its retained heap while waiting or yielding; no second heavy scan may overlap this phase.",
+    "Cooperative checkpoints do not bound all grouping, sorting, serialization or IO work. Phone-wide CPU, allocation and blocked GC need a new capture.",
+    "Authority RAM publication still precedes save, with the prior save-error behavior. An interruption before publication keeps the prior table; a save failure does not roll back RAM.",
+    "Exit diagnostics must stay bounded, restore nested worker context and never attribute a previous retry or another lot to this attempt. The existing executor inventory extraction must preserve its branch order and return values.",
+    "Rollback condition: any production-output, safety, lifecycle, signing, upgrade, startup or required regression mismatch stops acceptance. Revert the offending implementation while retaining the failing regression and evidence; do not lower the gate.",
+    "Research child work that runs on the lane-pocket executor or retained-grade importer is still outside the scanner thread's cooperative context. This build preserves those writer sequences and does not claim to eliminate their allocation."
   ],
   "metrics": {
     "discovery": {
-      "mechanism": "No feed or discovery change; retry order among equal attempts follows heard order.",
-      "measure": "Unique launches heard by source, age, lane and setup, and qualified offers reaching FDG before expiry.",
-      "acceptance": "No reduction in matched intake.",
-      "missing": "No 9509 phone capture. The 9508 parent never produced an accepted APK: its build run 49217124518 failed three tests. Controlled JVM tests establish the clock, tie order and source contracts only; restart outcomes and after-cost results remain open."
+      "mechanism": "No source, sampling or retention change. Reduced native feature work may free time to review existing discoveries.",
+      "measure": "Same-mint source/birth/first-heard, native readiness and FDG receipt coverage; include all absent and expired decisions.",
+      "acceptance": "Exact launch-flow outputs and source clocks match the frozen parent; no input is dropped to improve timing.",
+      "missing": "No 9510 phone capture or matched live trial yet. Controlled production-owner comparisons establish the named mechanisms only. The 9509 strict-under-ten-second requirement fails; financial outcomes remain unproven."
     },
     "buys": {
-      "mechanism": "No entry change. Restored positions keep their slot until repriced or ten session minutes pass.",
-      "measure": "Matched offer, gate, allowed, ticket, sent, confirmed and failed or pending legs by version.",
-      "acceptance": "No buy capacity lost to held restored slots beyond ten minutes after start.",
-      "missing": "No 9509 phone capture. The 9508 parent never produced an accepted APK: its build run 49217124518 failed three tests. Controlled JVM tests establish the clock, tie order and source contracts only; restart outcomes and after-cost results remain open."
+      "mechanism": "No size, risk, score, safety, quote or order-permission change. Remove non-decision history work and unnecessary allocation ahead of admission.",
+      "measure": "Per mint/lane/setup/episode: offer, qualification, FDG result, sealed ticket, send, confirmation and explicit non-fill cause.",
+      "acceptance": "No duplicate or unauthorised buy; no loss of a valid parent outcome on a matched replay. More confirmed eligible buys requires live evidence.",
+      "missing": "No 9510 phone capture or matched live trial yet. Controlled production-owner comparisons establish the named mechanisms only. The 9509 strict-under-ten-second requirement fails; financial outcomes remain unproven."
     },
     "decision_delay": {
-      "mechanism": "Deterministic retry order; no other verdict-path change.",
-      "measure": "First heard to first decisive verdict p50 and p90, within five and ten seconds, and never.",
-      "acceptance": "No worse than 9508 on the same population.",
-      "missing": "No 9509 phone capture. The 9508 parent never produced an accepted APK: its build run 49217124518 failed three tests. Controlled JVM tests establish the clock, tie order and source contracts only; restart outcomes and after-cost results remain open."
+      "mechanism": "Entry diagnostic reads become constant-time completed observations; launch-flow computation avoids collection trees; background graders keep their exclusive memory turn.",
+      "measure": "Original first-heard to first decisive verdict, qualification and ticket with p50/p90, each under 5/10 seconds, late, never and overdue waiting.",
+      "acceptance": "Strictly less than 10000ms for every applicable case, with failures retained. Local removal of history blocking does not satisfy the phone outcome.",
+      "missing": "No 9510 phone capture or matched live trial yet. Controlled production-owner comparisons establish the named mechanisms only. The 9509 strict-under-ten-second requirement fails; financial outcomes remain unproven."
     },
     "buy_delay": {
-      "mechanism": "No executor, RPC, send or confirmation change.",
-      "measure": "Decision to sent, sent to confirmed and heard to confirmed p50 and p90 with unfilled count.",
-      "acceptance": "Unchanged.",
-      "missing": "No 9509 phone capture. The 9508 parent never produced an accepted APK: its build run 49217124518 failed three tests. Controlled JVM tests establish the clock, tie order and source contracts only; restart outcomes and after-cost results remain open."
+      "mechanism": "Reduced pre-execution contention is the intended effect. First-heard, retry, route and confirmation clocks remain unchanged.",
+      "measure": "Heard to confirmed, verdict to sealed ticket, ticket to send, and send to confirm, including every pending or unfilled attempt.",
+      "acceptance": "Strict original-heard-to-execution deadline; no late case excluded or clock restarted. 9509 reference one fill at 294.6 seconds remains a failed case.",
+      "missing": "No 9510 phone capture or matched live trial yet. Controlled production-owner comparisons establish the named mechanisms only. The 9509 strict-under-ten-second requirement fails; financial outcomes remain unproven."
     },
     "speed": {
-      "mechanism": "Two pure comparisons per held position per exit pass; no added allocation.",
-      "measure": "Release ART verification, bootstrap, first loop, crash or VerifyError count, heap and GC.",
-      "acceptance": "The signed 9509 APK passes every release upgrade/ART/bootstrap/first-loop gate and same-commit runtime.",
-      "missing": "No 9509 phone capture. The 9508 parent never produced an accepted APK: its build run 49217124518 failed three tests. Controlled JVM tests establish the clock, tie order and source contracts only; restart outcomes and after-cost results remain open."
+      "mechanism": "Launch-flow full-owner fixtures allocate 82-91 percent less. Authority grading/save retain the real batch permit; telemetry no longer performs a synchronous history scan.",
+      "measure": "Actual-owner allocation and CPU, exact outputs, background overlap, phone loop/stage latency, blocked GC, peak heap, low-memory exits, startup and ART verifier.",
+      "acceptance": "Exact parent-output parity and all release gates pass. Phone-wide allocation, GC and latency must be measured independently.",
+      "missing": "No 9510 phone capture or matched live trial yet. Controlled production-owner comparisons establish the named mechanisms only. The 9509 strict-under-ten-second requirement fails; financial outcomes remain unproven."
     },
     "profit_capture": {
-      "mechanism": "A restored position is repriced, then its dynamic stop, sliding lock, runner logic and the confirmed startup sweep decide; dead-feed eviction still fires ten session minutes in.",
-      "measure": "Per restored position after each restart: first fresh price age, exit reason, seconds from start to exit and after-cost result, separating STALE_FEED_EVICT_HELD_FOR_SESSION_9509 rows.",
-      "acceptance": "No restored live position sold as data_quality_stale_feed_evict in the first ten minutes of a session; every restored exit names a priced reason.",
-      "missing": "No 9509 phone capture. The 9508 parent never produced an accepted APK: its build run 49217124518 failed three tests. Controlled JVM tests establish the clock, tie order and source contracts only; restart outcomes and after-cost results remain open."
+      "mechanism": "Trading stops, sliding floor, partial quantities, runner reserve and learning remain in force; exact full-exit refusal context makes retries attributable to their lot.",
+      "measure": "Automatic whole-position net after all partials and fees, executable peak/floor/trigger/send/fill clocks, refused retries and manual/mixed separation.",
+      "acceptance": "Preserve existing protective/runner paths and no false attribution. A later high or diagnostic refusal cannot be booked as recovered profit.",
+      "missing": "No 9510 phone capture or matched live trial yet. Controlled production-owner comparisons establish the named mechanisms only. The 9509 strict-under-ten-second requirement fails; financial outcomes remain unproven."
     },
     "net_equity": {
-      "mechanism": "No accounting, deposit, exposure or risk-budget change.",
-      "measure": "End minus start wallet and marked open inventory less external net deposits after all fees.",
-      "acceptance": "Positive net improvement on held-out reconciled live windows before any claim.",
-      "missing": "No 9509 phone capture. The 9508 parent never produced an accepted APK: its build run 49217124518 failed three tests. Controlled JVM tests establish the clock, tie order and source contracts only; restart outcomes and after-cost results remain open."
+      "mechanism": "No accounting, exposure, capital-limit or reward change. Work removes execution delay causes toward the owner after-cost research objective.",
+      "measure": "End minus start liquid plus verified open equity less net external deposits after all fees; chronological held-out periods and drawdown.",
+      "acceptance": "Positive reconciled automatic equity improvement before any financial claim; the 40000x objective is not a forecast or sizing input.",
+      "missing": "No 9510 phone capture or matched live trial yet. Controlled production-owner comparisons establish the named mechanisms only. The 9509 strict-under-ten-second requirement fails; financial outcomes remain unproven."
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/StaleFeedAnchor9509.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/WhaleDetector.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LiveLayerGateRelaxer.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeardClock9075.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TokenFacts.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/VerifiedBuyContinuation9508.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/AuthorityTable8887.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/FullExitRefusal9510.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RungRefusal9134.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/StopMarkConfirm8418.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/JobCost8813.kt"
   ],
   "tests": [
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9509StaleFeedAnchorTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9508HeardProgressTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8553DataBundleTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8869ForecastAnswersTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9508PassAttributionTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/GoldenTapeRegressionTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9510WhaleFlowTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7450LaunchTapeCausalityTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7867TokenSelectionTest.kt",
+    "ci/run_whale_flow_9510.py",
+    "lifecycle_apk/ci/test_lane_observation_9510.py",
+    "lifecycle_apk/ci/test_authority_batch_9510.py",
     "ci/run_canonical_exit_projection_9508.py",
-    "tools/test_build_evidence.py"
+    "tools/test_build_evidence.py",
+    "ci/run_full_exit_refusal_9510.py",
+    "ci/run_batch_pressure_9510.py",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9510BatchPressureAdmissionTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9510FullExitRefusalTest.kt"
   ],
   "controlled_comparison": {
-    "baseline": "Code parent 9508 f4aad84728eb5d4a042c39ee48adeadb2bc64abe; its build run 49217124518 failed Aate9508HeardProgressTest (retry order A,B,D,C), Aate8553DataBundleTest (VerifiedBuyContinuation9508.kt:58-60) and Aate8869ForecastAnswersTest (trace boundary). Owner evidence: 9507 capture aate_pipeline_20261214_135154, 14 Dec 2026 13:51 Brisbane, with the 11:18 restart sells of LOOKSMAX, EU5eoL and UOX.",
-    "candidate": "Aate9509StaleFeedAnchorTest replays the three restart rows: the previous clock gives 349, 348 and 349 minutes; the session clock gives 24 s; a feed still silent ten session minutes later evicts; in-session, unknown-tick and unset-session cases are unchanged. The three 9508 failures are fixed in production code with the tests unchanged.",
-    "financial_status": "No 9509 phone outcome. The capture holds no price for the three restored coins after 11:18; no profit claim."
+    "baseline": "Accepted 9509 ba6a3c9c465f0e5d62819aa067b30e08d228eced. The phone tag 2e90e0c116b7fe1edbbd71b39dca88c184e916d6 is the test merge with the identical source tree e9d2e81e29fbb8a9d11c9243f8da682ce93d6ff6. Parent build 49237568026 and runtime 49237568068 passed.",
+    "candidate": "Complete launch-flow owners: 12094 parity comparisons in each of two JVM forks, 8 behavior tests; L7 complete owner/caller: 6 pass vs exactly 2 frozen-parent failures; complete authority owner/real batch semaphore: parent overlap reproduced, candidate exclusion and whole saved/published output parity, failed grading preserves prior state and releases permit. Full-exit diagnostics: 13 tests compare the actual full-door path with frozen9509, preserve returned authority and canonical receipt, and isolate lot/mode/worker identity; canonical inventory guard extraction is byte-exact. Queued pressure: real semaphore and actual RuntimeModeAuthority, five tests / six queue scenarios pass in three candidate JVM forks; frozen parent fails exactly the two newer-LIVE-pressure cases. PAPER, mandatory decision seed and reusable permit checks pass.",
+    "financial_status": "No 9510 phone capture or matched live trial yet. Controlled production-owner comparisons establish the named mechanisms only. The 9509 strict-under-ten-second requirement fails; financial outcomes remain unproven."
   }
 }

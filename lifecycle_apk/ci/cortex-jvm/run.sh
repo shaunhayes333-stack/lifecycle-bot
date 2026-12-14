@@ -62,6 +62,11 @@ python3 "$apk_dir/ci/test_executable_floor_9507.py" --deps-dir "$deps_dir"
 python3 "$apk_dir/ci/test_heard_progress_9508.py" --deps-dir "$deps_dir"
 python3 "$apk_dir/ci/test_pass_attribution_9508.py" --deps-dir "$deps_dir"
 python3 "$apk_dir/../ci/run_canonical_exit_projection_9508.py" --deps-dir "$deps_dir"
+python3 "$apk_dir/ci/test_lane_observation_9510.py" --deps-dir "$deps_dir"
+python3 "$apk_dir/ci/test_authority_batch_9510.py" --deps-dir "$deps_dir"
+python3 "$apk_dir/../ci/run_whale_flow_9510.py" --deps-dir "$deps_dir"
+python3 "$apk_dir/../ci/run_full_exit_refusal_9510.py" --deps-dir "$deps_dir"
+python3 "$apk_dir/../ci/run_batch_pressure_9510.py" --deps-dir "$deps_dir"
 if [[ -z "$output_dir" ]]; then
   output_dir="$(mktemp -d "${TMPDIR:-/tmp}/aate-cortex-jvm.XXXXXX")"
 else

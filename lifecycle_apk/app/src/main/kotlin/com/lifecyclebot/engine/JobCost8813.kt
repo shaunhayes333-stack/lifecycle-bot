@@ -245,6 +245,14 @@ object JobCost8813 {
         } catch (e: InterruptedException) { Thread.currentThread().interrupt(); throw e }
         turnWaitedMs9033.addAndGet((System.nanoTime() - t0) / 1_000_000L)
         if (!got) { deferredTurns9043.incrementAndGet(); throw BatchDeferred9043(name) }
+        // V5.0.9510 — the heap may have filled while this job waited behind another batch. The earlier
+        // headroom check does not authorize starting into that newer LIVE pressure. No job has begun and
+        // no thread-local ownership is installed yet: give the acquired turn back before the normal retry.
+        if (deferUnderPressure9437(headroom9042, try { RuntimeModeAuthority.isLive() } catch (_: Throwable) { false }, pressureName9033())) {
+            heavyTurn9033.release()
+            deferredTurns9043.incrementAndGet(); liveDeferred9437.incrementAndGet()
+            throw BatchDeferred9043(name)
+        }
         heavyDepth9033.set(1)
         nextYield9043.set(System.nanoTime() + 8_000_000L)
         turnParkedMs9353.set(0L); turnDecisionInput9353.set(name in DECISION_INPUTS_9042)   // V5.0.9353

@@ -51,7 +51,9 @@ class Aate7948ExitLatencyTest {
         assertTrue(direct.contains("    requestSellOffSupervisor7948(ts, reason, wallet, walletSol, receiptCapture8527, expectedLot)"))
         val offSupervisor = ex.substringAfter("private fun requestSellOffSupervisor7948(")
             .substringBefore("private fun retireClosedRuntimePosition8094(")
-        assertTrue(offSupervisor.contains("Callable { requestSellCore7948(ts, reason, wallet, walletSol, receiptCapture8527, expectedLot) }"))
+        assertTrue(offSupervisor.contains("val refusal9510 = FullExitRefusal9510.current()"))
+        assertTrue(offSupervisor.contains("Callable { FullExitRefusal9510.within(refusal9510) {"))
+        assertTrue(offSupervisor.contains("requestSellCore7948(ts, reason, wallet, walletSol, receiptCapture8527, expectedLot)"))
         assertTrue(offSupervisor.contains("return requestSellCore7948(ts, reason, wallet, walletSol, receiptCapture8527, expectedLot)"))
     }
 

@@ -24186,9 +24186,12 @@ class Executor(
     private fun requestSellOffSupervisor7948(ts: TokenState, reason: String, wallet: SolanaWallet?, walletSol: Double,
                                              receiptCapture8527: com.lifecyclebot.engine.truth.CanonicalPartialReceipt8527.Capture8527? = null,
                     expectedLot: com.lifecyclebot.data.Position): SellResult {
+        val refusal9510 = FullExitRefusal9510.current()
         val future7948 = try {
             com.lifecyclebot.engine.sell.ExitDispatchLatency7948.supervisorSellExecutor.submit(
-                java.util.concurrent.Callable { requestSellCore7948(ts, reason, wallet, walletSol, receiptCapture8527, expectedLot) },
+                java.util.concurrent.Callable { FullExitRefusal9510.within(refusal9510) {
+                    requestSellCore7948(ts, reason, wallet, walletSol, receiptCapture8527, expectedLot)
+                } },
             )
         } catch (_: Throwable) {
             return requestSellCore7948(ts, reason, wallet, walletSol, receiptCapture8527, expectedLot)
@@ -24197,11 +24200,11 @@ class Executor(
             future7948.get(com.lifecyclebot.engine.sell.ExitDispatchLatency7948.SUPERVISOR_SELL_WAIT_MS_7948, java.util.concurrent.TimeUnit.MILLISECONDS)
         } catch (_: java.util.concurrent.TimeoutException) {
             try { PipelineHealthCollector.labelInc("SELL_CONTINUES_OFF_SUPERVISOR_7948") } catch (_: Throwable) {}
-            SellResult.FAILED_RETRYABLE
+            FullExitRefusal9510.result(ts, SellResult.FAILED_RETRYABLE, "SUPERVISOR_WAIT_TIMEOUT_CONTINUES", expectedLot)
         } catch (_: InterruptedException) {
             Thread.currentThread().interrupt()
             try { PipelineHealthCollector.labelInc("SELL_SURVIVED_SUPERVISOR_INTERRUPT_7948") } catch (_: Throwable) {}
-            SellResult.FAILED_RETRYABLE
+            FullExitRefusal9510.result(ts, SellResult.FAILED_RETRYABLE, "SUPERVISOR_INTERRUPTED_CONTINUES", expectedLot)
         } catch (e: java.util.concurrent.ExecutionException) {
             throw (e.cause ?: e)
         }
@@ -24277,19 +24280,19 @@ class Executor(
         if (!own9452 && (try { CoinExit9452.defer9452(ts, reason) } catch (_: Throwable) { null }) != null) {
             try { DecisionReasons8031.hold8031(ts, "COINEXIT_OWNS_9452", reason) } catch (_: Throwable) {}
             try { com.lifecyclebot.engine.truth.ExitTelemetryStamper6732.withdrawDeferred7809(ts.mint, ts.position.positionId) } catch (_: Throwable) {}
-            return SellResult.FAILED_RETRYABLE
+            return FullExitRefusal9510.result(ts, SellResult.FAILED_RETRYABLE, "COINEXIT_OWNS_9452")
         }
         // V5.0.8065 — a lifecycle hold holds through every ordinary exit above its floor (LifecycleHold8065).
         if (try { LifecycleHold8065.defer8065(ts, reason) } catch (_: Throwable) { null } != null) {
             try { DecisionReasons8031.hold8031(ts, "LIFECYCLE_HOLD_8065", reason) } catch (_: Throwable) {}
             try { com.lifecyclebot.engine.truth.ExitTelemetryStamper6732.withdrawDeferred7809(ts.mint, ts.position.positionId) } catch (_: Throwable) {}
-            return SellResult.FAILED_RETRYABLE
+            return FullExitRefusal9510.result(ts, SellResult.FAILED_RETRYABLE, "LIFECYCLE_HOLD_8065")
         }
         // V5.0.8379 — a coin in its launch window is not stopped out on noise above the window floor (LaunchWindow8379).
         if (!own9452 && try { LaunchWindow8379.defer8379(ts, reason) } catch (_: Throwable) { null } != null) {
             try { DecisionReasons8031.hold8031(ts, LaunchWindow8379.HOLD_LABEL_8379, reason) } catch (_: Throwable) {}
             try { com.lifecyclebot.engine.truth.ExitTelemetryStamper6732.withdrawDeferred7809(ts.mint, ts.position.positionId) } catch (_: Throwable) {}
-            return SellResult.FAILED_RETRYABLE
+            return FullExitRefusal9510.result(ts, SellResult.FAILED_RETRYABLE, "LAUNCH_WINDOW_8379")
         }
         // V5.0.7967 — a grabbed runner holds through soft exits while its 1m structure stands.
         // V5.0.8020 — a deliberate hold / refusal withdraws the trigger stamp: 8018's NORMAL_STOP "queue" of 232 s
@@ -24297,20 +24300,20 @@ class Executor(
         if (!own9452 && try { RunnerGrab7967.deferSell7967(ts, reason) } catch (_: Throwable) { null } != null) {
             try { DecisionReasons8031.hold8031(ts, "RUNNER_HOLD_7967", reason) } catch (_: Throwable) {}
             try { com.lifecyclebot.engine.truth.ExitTelemetryStamper6732.withdrawDeferred7809(ts.mint, ts.position.positionId) } catch (_: Throwable) {}
-            return SellResult.FAILED_RETRYABLE
+            return FullExitRefusal9510.result(ts, SellResult.FAILED_RETRYABLE, "RUNNER_HOLD_7967")
         }
         // V5.0.8019 — a price-driven exit on a mark 1000x from the entry is a broken basis, not a move.
         if (try { BasisBreak8019.refuses8019(ts, reason, getActualPrice(ts)) } catch (_: Throwable) { false }) {
             try { DecisionReasons8031.hold8031(ts, "BASIS_BREAK_8019", reason) } catch (_: Throwable) {}
             try { com.lifecyclebot.engine.truth.ExitTelemetryStamper6732.withdrawDeferred7809(ts.mint, ts.position.positionId) } catch (_: Throwable) {}
-            return SellResult.FAILED_RETRYABLE
+            return FullExitRefusal9510.result(ts, SellResult.FAILED_RETRYABLE, "BASIS_BREAK_8019")
         }
         // V5.0.8489 — a price-based loss stop whose fresh pool / curve read prices the bag well above its trigger is a bad
         // mark (8488: STRICT_SL_-4 sold at +2.7 %, RUNNER_HARD_STOP -99 % on a coin at -7 %): it holds this tick.
         if (try { StopMarkConfirm8418.stopRefutedByVenue8489(ts, reason) } catch (_: Throwable) { false }) {
             try { DecisionReasons8031.hold8031(ts, "STOP_REFUTED_BY_VENUE_8489", reason) } catch (_: Throwable) {}
             try { com.lifecyclebot.engine.truth.ExitTelemetryStamper6732.withdrawDeferred7809(ts.mint, ts.position.positionId) } catch (_: Throwable) {}
-            return SellResult.FAILED_RETRYABLE
+            return FullExitRefusal9510.result(ts, SellResult.FAILED_RETRYABLE, "STOP_VENUE_CHECK_8489")
         }
         // V5.0.7768 — a bag an on-chain read just proved to be unroutable dust is
         // answered from that proof, not re-sold every tick (DustBagLatch7768).
@@ -24322,14 +24325,14 @@ class Executor(
         if (!own9452 && try { com.lifecyclebot.engine.truth.NetEdge8030.exitRefusal8030(ts, reason, getActualPrice(ts), partial = false) } catch (_: Throwable) { false }) {
             try { DecisionReasons8031.hold8031(ts, "NET_PROFIT_8030", reason) } catch (_: Throwable) {}
             try { com.lifecyclebot.engine.truth.ExitTelemetryStamper6732.withdrawDeferred7809(ts.mint, ts.position.positionId) } catch (_: Throwable) {}
-            return SellResult.FAILED_RETRYABLE
+            return FullExitRefusal9510.result(ts, SellResult.FAILED_RETRYABLE, "NET_PROFIT_8030")
         }
         // V5.0.8964 — a time exit reassesses first: a coin whose own fresh metrics support holding is not sold on the clock
         // (HoldSupport8964; stops, safety, target and trail exits are not time exits and never reach this hold).
         if (try { com.lifecyclebot.engine.truth.HoldSupport8964.holdMeme8964(ts, reason) } catch (_: Throwable) { false }) {
             try { DecisionReasons8031.hold8031(ts, "HOLD_SUPPORTED_8964", reason) } catch (_: Throwable) {}
             try { com.lifecyclebot.engine.truth.ExitTelemetryStamper6732.withdrawDeferred7809(ts.mint, ts.position.positionId) } catch (_: Throwable) {}
-            return SellResult.FAILED_RETRYABLE
+            return FullExitRefusal9510.result(ts, SellResult.FAILED_RETRYABLE, "HOLD_SUPPORTED_8964")
         }
         // V5.0.7715 — §10 exit discipline: every exit request is classified
         // (structural / integrity / target / time / regime / operational) so
@@ -24341,98 +24344,7 @@ class Executor(
         // this exit bypasses every hold gate below (Field Manual L248, L311).
         val bypass7807 = protectiveEmergencyAdmit7807(ts, reason)
         sellRouteTrigger8144(ts, reason, wallet)  // V5.0.8144 — the sell spine opens (TRIGGER)
-        // V5.0.6501 §4 — CANONICAL EXISTENCE GATE. Operator's 6500 dump
-        // showed 140 PAPER_CLOSE_FAILED + 140 SELL_BLOCKED_NO_CANONICAL_POSITION_6373
-        // + 141 TERMINAL_SELL_ABANDONED_6454 rows from stale exit requests
-        // for positions that no longer exist in canonical authority.
-        // Refuse the sell UPSTREAM before executor invocation.
-        // Skip the gate for INVARIANT_QUARANTINE_6500 sweeps and other
-        // authority-driven paths where the canonical entry may already
-        // have been cleared as part of the same transaction.
-        val skip6501 = reason.contains("INVARIANT_QUARANTINE_6500") ||
-            reason.contains("ORPHAN_RECONCIL") ||
-            reason.contains("BOOTUP_RESURRECT") ||
-            reason.contains("MANUAL_TP_TRIGGERED_") ||
-            reason.contains("STARTUP_SWEEP")
-        if (!skip6501) {
-            val exitEligibility6570 = try {
-                com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.exitEligibility6570(
-                    mint = ts.mint,
-                    expectedMode = if (ts.position.isPaperPosition) "paper" else "live",
-                )
-            } catch (_: Throwable) { null }
-            if (exitEligibility6570 != null && !exitEligibility6570.eligible) {
-                // V5.0.7128 — A MISSING RECORD IS NOT A CLOSED POSITION.
-                //
-                // Operator: "a round trip means from discovery to sell thru the
-                // aate system on a token dude... it shouldn't be blocking sells."
-                //
-                // This branch refused the exit and returned ALREADY_CLOSED, which
-                // tells every caller the position is gone. For a mint the WALLET
-                // STILL HOLDS that is not merely wrong, it is unsellable: the
-                // protective path declines, reports the position closed, and the
-                // tokens sit on chain with no exit the bot will take.
-                //
-                // That is precisely the set of tokens this session has been
-                // chasing. LiveCanonicalRecovery6686 skips a wallet mint whose
-                // basis it cannot prove — 126 to 159 skips per snapshot — so those
-                // mints have no canonical position, and every one of them was
-                // landing here and being refused. Real money, bought by the bot,
-                // held by the bot, with the stop-loss path answering "already
-                // closed".
-                //
-                // The eligibility check is still right for its real job: refusing
-                // a duplicate or phantom exit on something the wallet does NOT
-                // hold. So the refusal is now conditioned on that, and on-chain
-                // holding is the deciding evidence rather than the ledger's
-                // ability to explain itself.
-                //
-                // DIRECTION OF THE ASYMMETRY. Wrongly allowing an exit on a token
-                // we hold sells something we own — recoverable, and the executor's
-                // own quantity and route guards still apply downstream. Wrongly
-                // refusing strands the position permanently. On real money the
-                // safe failure is to let the protective exit proceed.
-                //
-                // This does not widen anything else: the bypass list immediately
-                // above already lets ORPHAN_RECONCIL / BOOTUP_RESURRECT /
-                // STARTUP_SWEEP exits through this same gate, so the downstream
-                // path is already required to cope with an exit that has no
-                // canonical position. This build stops that tolerance from
-                // depending on which reason string the caller happened to use.
-                val walletStillHolds7128 = try {
-                    val held7128 = HostWalletTokenTracker.getEntry(ts.mint)
-                    // V5.0.7807 — a funded LIVE quarantine is held inventory: quarantine
-                    // never refuses its protective exit (Field Manual L407).
-                    (held7128 != null && held7128.uiAmount > 0.0) ||
-                        (!ts.position.isPaperPosition && com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.hasFundedProtectiveQuarantine7807(ts.mint))
-                } catch (_: Throwable) { false }
-                // V5.0.7807 — an emergency on a funded LIVE QUARANTINED row is a held
-                // position, not a phantom: never answer it ALREADY_CLOSED.
-                if (walletStillHolds7128 || (bypass7807 && fundedQuarantine7807(ts.mint))) {
-                    try {
-                        com.lifecyclebot.engine.ForensicLogger.lifecycle(
-                            "EXIT_ALLOWED_WALLET_HOLDS_NO_CANONICAL_7128",
-                            "mint=${ts.mint.take(10)} symbol=${ts.symbol ?: "?"} reason=$reason eligibility=${exitEligibility6570?.reason} uiAmount=${HostWalletTokenTracker.getEntry(ts.mint)?.uiAmount} action=allow_protective_exit_wallet_holds_tokens",
-                        )
-                        com.lifecyclebot.engine.PipelineHealthCollector.labelInc("EXIT_ALLOWED_WALLET_HOLDS_NO_CANONICAL_7128")
-                    } catch (_: Throwable) {}
-                } else {
-                    try {
-                        com.lifecyclebot.engine.ForensicLogger.lifecycle(
-                            "EXIT_REJECTED_NO_CANONICAL_POSITION_6501",
-                            "mint=${ts.mint.take(10)} symbol=${ts.symbol ?: "?"} reason=$reason eligibility=${exitEligibility6570?.reason} walletHolds=false action=refuse_before_executor",
-                        )
-                        com.lifecyclebot.engine.PipelineHealthCollector.labelInc("EXIT_REJECTED_NO_CANONICAL_POSITION_6501")
-                        ExitAudit9497.noInventory9499.add("at=${System.currentTimeMillis()} mint=${ts.mint} " +
-                            "id=${ts.position.positionId} paper=${ts.position.isPaperPosition} reason=${reason.take(80)} " +
-                            "eligibility=${exitEligibility6570?.reason} walletHolds=false")
-                    } catch (_: Throwable) {}
-                    // V5.0.7948 — nothing to sell: this request's trigger is not a pending exit.
-                    com.lifecyclebot.engine.truth.ExitTelemetryStamper6732.clearTrigger7807(ts.mint)
-                    return SellResult.ALREADY_CLOSED
-                }
-            }
-        }
+        canonicalSellRefusal9510(ts, reason, bypass7807)?.let { return it }
         val requestReason = if (reason.isBlank() || reason.equals("exit", ignoreCase = true)) {
             val trackerStatus = try { HostWalletTokenTracker.getEntry(ts.mint)?.status?.name ?: "UNKNOWN" } catch (_: Throwable) { "UNKNOWN" }
             val closeState = try { com.lifecyclebot.engine.sell.LivePositionCloseAuthority.stateOf(ts.mint)?.name ?: "OPEN" } catch (_: Throwable) { "OPEN" }
@@ -24615,7 +24527,7 @@ class Executor(
             if (lease == null) {
                 // A fresh close is already in flight for this mint — suppress the
                 // duplicate. The owning close job will complete or terminally fail.
-                return SellResult.FAILED_RETRYABLE
+                return FullExitRefusal9510.result(ts, SellResult.FAILED_RETRYABLE, "CLOSE_LEASE_UNAVAILABLE")
             }
             com.lifecyclebot.engine.sell.SellRouteSpine8144.mark8144(ts.mint, com.lifecyclebot.engine.sell.SellRouteSpine8144.Stage8144.CLOSE_LEASE)
             // V5.9.1539 — ROOT FIX (operator spec item C): before retrying a sell
@@ -24707,6 +24619,103 @@ class Executor(
         return doSell(ts, requestReason, wallet, walletSol, receiptCapture8527 = receiptCapture8527, expectedLot = expectedLot)
     }
 
+    /** Same canonical inventory authority, separated to keep the request method bounded. */
+    private fun canonicalSellRefusal9510(ts: TokenState, reason: String, bypass7807: Boolean): SellResult? {
+        // V5.0.6501 §4 — CANONICAL EXISTENCE GATE. Operator's 6500 dump
+        // showed 140 PAPER_CLOSE_FAILED + 140 SELL_BLOCKED_NO_CANONICAL_POSITION_6373
+        // + 141 TERMINAL_SELL_ABANDONED_6454 rows from stale exit requests
+        // for positions that no longer exist in canonical authority.
+        // Refuse the sell UPSTREAM before executor invocation.
+        // Skip the gate for INVARIANT_QUARANTINE_6500 sweeps and other
+        // authority-driven paths where the canonical entry may already
+        // have been cleared as part of the same transaction.
+        val skip6501 = reason.contains("INVARIANT_QUARANTINE_6500") ||
+            reason.contains("ORPHAN_RECONCIL") ||
+            reason.contains("BOOTUP_RESURRECT") ||
+            reason.contains("MANUAL_TP_TRIGGERED_") ||
+            reason.contains("STARTUP_SWEEP")
+        if (!skip6501) {
+            val exitEligibility6570 = try {
+                com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.exitEligibility6570(
+                    mint = ts.mint,
+                    expectedMode = if (ts.position.isPaperPosition) "paper" else "live",
+                )
+            } catch (_: Throwable) { null }
+            if (exitEligibility6570 != null && !exitEligibility6570.eligible) {
+                // V5.0.7128 — A MISSING RECORD IS NOT A CLOSED POSITION.
+                //
+                // Operator: "a round trip means from discovery to sell thru the
+                // aate system on a token dude... it shouldn't be blocking sells."
+                //
+                // This branch refused the exit and returned ALREADY_CLOSED, which
+                // tells every caller the position is gone. For a mint the WALLET
+                // STILL HOLDS that is not merely wrong, it is unsellable: the
+                // protective path declines, reports the position closed, and the
+                // tokens sit on chain with no exit the bot will take.
+                //
+                // That is precisely the set of tokens this session has been
+                // chasing. LiveCanonicalRecovery6686 skips a wallet mint whose
+                // basis it cannot prove — 126 to 159 skips per snapshot — so those
+                // mints have no canonical position, and every one of them was
+                // landing here and being refused. Real money, bought by the bot,
+                // held by the bot, with the stop-loss path answering "already
+                // closed".
+                //
+                // The eligibility check is still right for its real job: refusing
+                // a duplicate or phantom exit on something the wallet does NOT
+                // hold. So the refusal is now conditioned on that, and on-chain
+                // holding is the deciding evidence rather than the ledger's
+                // ability to explain itself.
+                //
+                // DIRECTION OF THE ASYMMETRY. Wrongly allowing an exit on a token
+                // we hold sells something we own — recoverable, and the executor's
+                // own quantity and route guards still apply downstream. Wrongly
+                // refusing strands the position permanently. On real money the
+                // safe failure is to let the protective exit proceed.
+                //
+                // This does not widen anything else: the bypass list immediately
+                // above already lets ORPHAN_RECONCIL / BOOTUP_RESURRECT /
+                // STARTUP_SWEEP exits through this same gate, so the downstream
+                // path is already required to cope with an exit that has no
+                // canonical position. This build stops that tolerance from
+                // depending on which reason string the caller happened to use.
+                val walletStillHolds7128 = try {
+                    val held7128 = HostWalletTokenTracker.getEntry(ts.mint)
+                    // V5.0.7807 — a funded LIVE quarantine is held inventory: quarantine
+                    // never refuses its protective exit (Field Manual L407).
+                    (held7128 != null && held7128.uiAmount > 0.0) ||
+                        (!ts.position.isPaperPosition && com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.hasFundedProtectiveQuarantine7807(ts.mint))
+                } catch (_: Throwable) { false }
+                // V5.0.7807 — an emergency on a funded LIVE QUARANTINED row is a held
+                // position, not a phantom: never answer it ALREADY_CLOSED.
+                if (walletStillHolds7128 || (bypass7807 && fundedQuarantine7807(ts.mint))) {
+                    try {
+                        com.lifecyclebot.engine.ForensicLogger.lifecycle(
+                            "EXIT_ALLOWED_WALLET_HOLDS_NO_CANONICAL_7128",
+                            "mint=${ts.mint.take(10)} symbol=${ts.symbol ?: "?"} reason=$reason eligibility=${exitEligibility6570?.reason} uiAmount=${HostWalletTokenTracker.getEntry(ts.mint)?.uiAmount} action=allow_protective_exit_wallet_holds_tokens",
+                        )
+                        com.lifecyclebot.engine.PipelineHealthCollector.labelInc("EXIT_ALLOWED_WALLET_HOLDS_NO_CANONICAL_7128")
+                    } catch (_: Throwable) {}
+                } else {
+                    try {
+                        com.lifecyclebot.engine.ForensicLogger.lifecycle(
+                            "EXIT_REJECTED_NO_CANONICAL_POSITION_6501",
+                            "mint=${ts.mint.take(10)} symbol=${ts.symbol ?: "?"} reason=$reason eligibility=${exitEligibility6570?.reason} walletHolds=false action=refuse_before_executor",
+                        )
+                        com.lifecyclebot.engine.PipelineHealthCollector.labelInc("EXIT_REJECTED_NO_CANONICAL_POSITION_6501")
+                        ExitAudit9497.noInventory9499.add("at=${System.currentTimeMillis()} mint=${ts.mint} " +
+                            "id=${ts.position.positionId} paper=${ts.position.isPaperPosition} reason=${reason.take(80)} " +
+                            "eligibility=${exitEligibility6570?.reason} walletHolds=false")
+                    } catch (_: Throwable) {}
+                    // V5.0.7948 — nothing to sell: this request's trigger is not a pending exit.
+                    com.lifecyclebot.engine.truth.ExitTelemetryStamper6732.clearTrigger7807(ts.mint)
+                    return SellResult.ALREADY_CLOSED
+                }
+            }
+        }
+        return null
+    }
+
     /** A quote-refuted stop never enters provider retry/backoff or escalates slippage. A new stop may re-arm. */
     private fun invalidateExitSignal8521(ts: TokenState, reason: String, lease: com.lifecyclebot.engine.sell.CloseLease.Lease) {
         // Serialize cancellation with partial/full signing; checking isLocked alone leaves a check-then-clear race.
@@ -24751,6 +24760,7 @@ class Executor(
         val confirmedConsumedRaw8527: java.math.BigInteger? = null,
         val confirmedRemainingRaw8527: java.math.BigInteger? = null,
         val canonicalSlice8527: com.lifecyclebot.engine.truth.CanonicalPartialReceipt8527? = null,
+        val refusal9510: FullExitRefusal9510.Receipt? = null,
     )
 
     fun requestPartialSellConfirmed6566(
@@ -24761,6 +24771,7 @@ class Executor(
         walletBalance: Double,
         onConfirmedSlice8527: ((com.lifecyclebot.engine.truth.CanonicalPartialReceipt8527?) -> Boolean)? = null,
     ): PartialSellReceipt6566 {
+        RungRefusal9134.begin9134()
         val delivery8527 = onConfirmedSlice8527?.let { projection ->
             com.lifecyclebot.engine.truth.CanonicalPartialReceipt8527.Delivery8527 { projection(it) }
         }
@@ -24795,10 +24806,14 @@ class Executor(
                                             delivery8527: com.lifecyclebot.engine.truth.CanonicalPartialReceipt8527.Delivery8527?,
                                             receipt6566: ((PartialSellReceipt6566) -> Unit)?) {
         val capture8769 = com.lifecyclebot.engine.truth.CanonicalPartialReceipt8527.Capture8527(delivery8527)
-        val full8769 = requestSell(ts, reason, wallet, walletBalance, receiptCapture8527 = capture8769)
+        val lot9510 = ts.position
+        val attempt9510 = FullExitRefusal9510.begin(ts, lot9510, reason)
+        val full8769 = FullExitRefusal9510.within(attempt9510) {
+            requestSell(ts, reason, wallet, walletBalance, receiptCapture8527 = capture8769, expectedLot = lot9510)
+        }
         val done8769 = full8769 in setOf(SellResult.CONFIRMED, SellResult.PAPER_CONFIRMED, SellResult.ALREADY_CLOSED)
         receipt6566?.invoke(PartialSellReceipt6566(applied = done8769, terminal = done8769, authorityResult = full8769.name,
-            canonicalSlice8527 = capture8769.receipt))
+            canonicalSlice8527 = capture8769.receipt, refusal9510 = if (done8769) null else attempt9510.receipt(full8769.name)))
         try { PipelineHealthCollector.labelInc("PARTIAL_DOOR_FULL_EXIT_ROUTED_8769") } catch (_: Throwable) {}
     }
 

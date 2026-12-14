@@ -228,16 +228,35 @@ object WhaleDetector {
             while (q.isNotEmpty() && nowMs - q.first().ts > 90_000L) q.removeFirst()
             q.toList()
         }
-        val r60 = rows.filter { it.ts > 0L && nowMs - it.ts in 0L..60_000L }
-        val r15 = r60.filter { nowMs - it.ts <= 15_000L }
-        val prev15 = r60.filter { nowMs - it.ts in 15_001L..30_000L }
-        val buys = r60.filter { it.isBuy }
-        val sells = r60.filterNot { it.isBuy }
-        val buySol = buys.sumOf { it.sol }
-        val sellSol = sells.sumOf { it.sol }
-        val totalSol = buySol + sellSol
         val dev = (devWallet ?: try { OperatorRegistry.getDevWallet(mint) } catch (_: Throwable) { null })
             ?.takeIf { it.isNotBlank() }
+        return launchFlowRows9510(rows, dev, nowMs)
+    }
+
+    private class WalletFlow9510 {
+        var sol = 0.0
+        var buys = 0
+    }
+
+    /**
+     * V5.0.9510 — native setup/forecast readers ask this flow repeatedly. Keep the
+     * same detached tape and decision clock without rebuilding time windows, buy
+     * and sell lists, per-wallet lists, distinct sets and a sorted wallet list.
+     * Every sum keeps its original encounter order. No result is cached across
+     * calls: a new print, repaired creator or expired window is read immediately.
+     */
+    internal fun launchFlowRows9510(rows: List<LaunchTrade>, dev: String?, nowMs: Long): LaunchFlow {
+        var buyTx60 = 0
+        var sellTx60 = 0
+        var buySol = 0.0
+        var sellSol = 0.0
+        var buyTx15 = 0
+        var buyTxPrev15 = 0
+        var devBuys = 0
+        var devSells = 0
+        var observedAt = 0L
+        var crowdBuySol7867 = 0.0
+        var walletBuySol7450: HashMap<String, WalletFlow9510>? = null
         // V5.0.7867 — buyer concentration is measured over buyers OTHER than the
         // creator. On a pump.fun launch the creator's own seed buy is most of the
         // first minute's volume, so counting it labelled ordinary launches
@@ -246,37 +265,73 @@ object WhaleDetector {
         // ev15=+17.5%, and 37 live refusals). The creator's risk is a dev SELL,
         // read separately (devSellTx60s). Field Manual L201: verify the
         // market structure — here, who besides the creator is buying.
-        val crowdBuys7867 = buys.filter { it.wallet.isNotBlank() && it.wallet != dev }
-        val crowdBuySol7867 = crowdBuys7867.sumOf { it.sol }
-        val walletBuySol7450 = crowdBuys7867.asSequence()
-            .groupBy { it.wallet }
-            .mapValues { (_, rows) -> rows.sumOf { it.sol } }
-        val rankedWalletSol7450 = walletBuySol7450.values.sortedDescending()
+        for (row in rows) {
+            val age = nowMs - row.ts
+            if (row.ts <= 0L || age !in 0L..60_000L) continue
+            if (row.ts > observedAt) observedAt = row.ts
+            if (row.isBuy) {
+                buyTx60++
+                buySol += row.sol
+                if (age <= 15_000L) buyTx15++
+                else if (age <= 30_000L) buyTxPrev15++
+                if (dev != null && row.wallet == dev) devBuys++
+                if (row.wallet.isNotBlank() && row.wallet != dev) {
+                    crowdBuySol7867 += row.sol
+                    val wallets = walletBuySol7450 ?: HashMap<String, WalletFlow9510>().also { walletBuySol7450 = it }
+                    val wallet = wallets.getOrPut(row.wallet) { WalletFlow9510() }
+                    wallet.sol += row.sol
+                    wallet.buys++
+                }
+            } else {
+                sellTx60++
+                sellSol += row.sol
+                if (dev != null && row.wallet == dev) devSells++
+            }
+        }
+        var first = 0.0
+        var second = 0.0
+        var third = 0.0
+        var ranked = 0
+        var repeatBuyerWallets7450 = 0
+        walletBuySol7450?.values?.forEach { wallet ->
+            val value = wallet.sol
+            // Double's total ordering is the same as sortedDescending, including
+            // signed zero and overflow; the final top-three sum has the same order.
+            if (ranked == 0 || value.compareTo(first) > 0) {
+                third = second; second = first; first = value
+            } else if (ranked == 1 || value.compareTo(second) > 0) {
+                third = second; second = value
+            } else if (ranked == 2 || value.compareTo(third) > 0) third = value
+            ranked++
+            if (wallet.buys >= 2) repeatBuyerWallets7450++
+        }
+        var top3 = 0.0
+        if (ranked > 0) top3 += first
+        if (ranked > 1) top3 += second
+        if (ranked > 2) top3 += third
         val largestBuyerShare7450 = if (crowdBuySol7867 > 0.0)
-            ((rankedWalletSol7450.firstOrNull() ?: 0.0) / crowdBuySol7867 * 100.0).coerceIn(0.0, 100.0)
+            (first / crowdBuySol7867 * 100.0).coerceIn(0.0, 100.0)
         else 0.0
         val top3BuyerShare7450 = if (crowdBuySol7867 > 0.0)
-            (rankedWalletSol7450.take(3).sum() / crowdBuySol7867 * 100.0).coerceIn(0.0, 100.0)
+            (top3 / crowdBuySol7867 * 100.0).coerceIn(0.0, 100.0)
         else 0.0
-        val repeatBuyerWallets7450 = crowdBuys7867.asSequence()
-            .groupingBy { it.wallet }.eachCount().values.count { it >= 2 }
-
+        val totalSol = buySol + sellSol
         return LaunchFlow(
-            buyTx60s = buys.size,
-            sellTx60s = sells.size,
+            buyTx60s = buyTx60,
+            sellTx60s = sellTx60,
             buySol60s = buySol,
             sellSol60s = sellSol,
-            distinctBuyers60s = crowdBuys7867.map { it.wallet }.toSet().size,
-            devBuyTx60s = if (dev == null) 0 else buys.count { it.wallet == dev },
-            devSellTx60s = if (dev == null) 0 else sells.count { it.wallet == dev },
-            buyTx15s = r15.count { it.isBuy },
-            buyTxPrev15s = prev15.count { it.isBuy },
-            accelerationRising = r15.count { it.isBuy } >= 3 && r15.count { it.isBuy } > prev15.count { it.isBuy },
+            distinctBuyers60s = walletBuySol7450?.size ?: 0,
+            devBuyTx60s = devBuys,
+            devSellTx60s = devSells,
+            buyTx15s = buyTx15,
+            buyTxPrev15s = buyTxPrev15,
+            accelerationRising = buyTx15 >= 3 && buyTx15 > buyTxPrev15,
             buySharePct = if (totalSol > 0.0) buySol / totalSol * 100.0 else 50.0,
             largestBuyerSharePct60s = largestBuyerShare7450,
             top3BuyerSharePct60s = top3BuyerShare7450,
             repeatBuyerWallets60s = repeatBuyerWallets7450,
-            observedAtMs9047 = r60.maxOfOrNull { it.ts } ?: 0L,
+            observedAtMs9047 = observedAt,
         )
     }
 

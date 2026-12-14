@@ -313,6 +313,15 @@ object LiveLayerGateRelaxer {
     @Volatile private var liveWrCacheStampMs: Long = 0L
     private const val LIVE_WR_CACHE_TTL_MS = 30_000L
 
+    /** Completed historical observation for diagnostics only; an absent value is not a cold-start win rate. */
+    internal data class LiveObservation9510(val winRatePct: Double, private val terminalCount: Int, val observedAtMs: Long) {
+        fun currentLiveTerminalCount(): Int = terminalCount
+    }
+    @Volatile private var publishedLiveObservation9510: LiveObservation9510? = null
+
+    /** No refresh, lock, disk read or policy decision. Policy consumers still use the original refresh path below. */
+    internal fun cachedLiveObservation9510(): LiveObservation9510? = publishedLiveObservation9510
+
     private fun refreshLiveWrCache(): Double {
         val now = System.currentTimeMillis()
         if (now - liveWrCacheStampMs <= LIVE_WR_CACHE_TTL_MS) return cachedLiveWrPct
@@ -327,18 +336,22 @@ object LiveLayerGateRelaxer {
     }
 
     private fun computeLiveWr8119(): Double {
+        var completedObservation9510: LiveObservation9510? = null
         val wr = try {
             val leaderboard = StrategyTelemetry.computeCleanLiveTerminalLeaderboard(limit = 2_500)
             val allLive = leaderboard.filter { it.isStatisticallyMeaningful }
             val totalTrades = allLive.sumOf { it.trades }
             cachedLiveTerminalCount = totalTrades
-            if (allLive.isEmpty()) 100.0  // no data → don't choke cold start
+            val value = if (allLive.isEmpty()) 100.0  // no data → don't choke cold start
             else {
                 val totalWins = allLive.sumOf { it.wins }
                 if (totalTrades > 0) (totalWins.toDouble() / totalTrades) * 100.0 else 100.0
             }
+            completedObservation9510 = LiveObservation9510(value, totalTrades, System.currentTimeMillis())
+            value
         } catch (_: Throwable) { 100.0 }
         cachedLiveWrPct = wr
+        completedObservation9510?.let { publishedLiveObservation9510 = it }
         return wr
     }
 

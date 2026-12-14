@@ -1,0 +1,197 @@
+#!/usr/bin/env python3
+"""Exercise the production full-fraction routing and immutable refusal receipts.
+
+Compiles the actual current full-exit method, receipt and fraction-1 dispatch
+prefix beside the frozen 9509 full-exit method. Only downstream sell authority,
+canonical delivery, logging and TokenState/Position data are boundary adapters.
+The authority's outcome and canonical slice are invariant; the old method is a
+negative control for missing door/lot evidence. This does not execute a trade.
+"""
+import argparse
+import hashlib
+import json
+import os
+import re
+from pathlib import Path
+import subprocess
+import tempfile
+
+REQUEST_CORE_9509_SHA256 = '1d72d194b2478daacc60262b66d3641d8981656e086ec5a9ab4951db8e162509'
+FROZEN = {
+    'FullExitDoor9509.kt.inc': '5afe728e06e90042e85bc002c7740abc163745db8ba99540d59f6ec42571914f',
+    'CanonicalGuard9509.kt.inc': 'de32693483b2635c8449168b53efbc6ec989f583ee5d457a3d2f2f1e19761514',
+}
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument('--deps-dir', required=True, type=Path)
+    ap.add_argument('--output-dir', type=Path)
+    args = ap.parse_args()
+    root = Path(__file__).resolve().parents[1]
+    src = root / 'lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine'
+    test = root / 'lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine'
+    fixtures = root / 'ci/fixtures/full_exit_refusal_9510'
+    out = args.output_dir or Path(tempfile.mkdtemp(prefix='aate-full-exit-9510-'))
+    out.mkdir(parents=True, exist_ok=True)
+    hashes = {}
+    generated = []
+
+    def cut(text, start, end):
+        a = text.index(start)
+        return text[a:text.index(end, a)]
+
+    def put(name, content):
+        path = out / (name + '.kt')
+        path.write_text(content)
+        generated.append(path)
+
+    def read(name):
+        content = (src / name).read_text()
+        hashes[name] = hashlib.sha256(content.encode()).hexdigest()
+        return content
+
+    frozen = {}
+    for name, sha in FROZEN.items():
+        frozen[name] = (fixtures / name).read_text()
+        assert hashlib.sha256(frozen[name].encode()).hexdigest() == sha, 'Frozen parent changed: ' + name
+    executor = read('Executor.kt')
+    canonical = cut(executor, '    private fun canonicalSellRefusal9510(', '    /** A quote-refuted stop')
+    assert canonical.count(frozen['CanonicalGuard9509.kt.inc']) == 1, 'Canonical authority extraction changed'
+    body = cut(executor, '    private fun requestSellCore7948(', '    /** Same canonical inventory authority')
+    assert 'canonicalSellRefusal9510(ts, reason, bypass7807)?.let { return it }' in body
+    assert len(body.splitlines()) < 443, 'The oversized request owner must shrink'
+    authority = body.replace('        canonicalSellRefusal9510(ts, reason, bypass7807)?.let { return it }\n',
+                             frozen['CanonicalGuard9509.kt.inc'])
+    authority = re.sub(r'FullExitRefusal9510\.result\(ts, (SellResult\.\w+), "[^"]+"\)', r'\1', authority)
+    assert hashlib.sha256(authority.encode()).hexdigest() == REQUEST_CORE_9509_SHA256, 'Request authority/order changed'
+    for name in ['FullExitRefusal9510.kt', 'RungRefusal9134.kt']:
+        put(name[:-3], read(name))
+    for name in ['Aate9510FullExitRefusalTest', 'Aate9134RungRefusalTest']:
+        put(name, (test / (name + '.kt')).read_text())
+    put('DataBoundary', '''package com.lifecyclebot.data
+data class Position(val positionId: String = "", val entryTime: Long = 0L,
+    val isPaperPosition: Boolean = false, val qtyToken: Double = 0.0)
+data class TokenState(val mint: String, val position: Position)
+''')
+    put('CanonicalBoundary', '''package com.lifecyclebot.engine.truth
+class CanonicalPartialReceipt8527 {
+    class Delivery8527
+    class Capture8527(val delivery: Delivery8527?) { var receipt: CanonicalPartialReceipt8527? = null }
+}
+''')
+    put('SellBoundary', '''package com.lifecyclebot.engine
+import com.lifecyclebot.data.*
+class SolanaWallet
+object PipelineHealthCollector { fun labelInc(name: String) {} }
+object RunnerBank9499 {
+    fun bank(reason: String) = false
+    fun valid(ts: TokenState, reason: String, fraction: Double) = true
+}
+data class BoundaryReceipt(val applied: Boolean, val terminal: Boolean, val authority: String,
+    val refusal: FullExitRefusal9510.Receipt?, val slice: com.lifecyclebot.engine.truth.CanonicalPartialReceipt8527?)
+''')
+    put('SellResult', 'package com.lifecyclebot.engine\n' + cut(executor, '    enum class SellResult {', '    // ═══ V5.0.7362'))
+    receipt = cut(executor, '    data class PartialSellReceipt6566(', '    fun requestPartialSellConfirmed6566(')
+    full = cut(executor, '    private fun fullExitFromPartialDoor8769(', '    private fun recordUnpricedPartial(')
+    # Execute the production fraction-one branch and all preceding guards. The
+    # partial-only remainder is intentionally an observed boundary, not a fake sale.
+    prefix = cut(executor, '    private fun requestPartialSellWithDelivery8527(', '        // V5.0.8584')
+    prefix += '        partialReached = true\n    }\n'
+    boundary = '''
+    var expectedResult = SellResult.FAILED_RETRYABLE
+    var expectedDoor = "CLOSE_LEASE_UNAVAILABLE"
+    var suppliedSlice: com.lifecyclebot.engine.truth.CanonicalPartialReceipt8527? = null
+    var calls = 0
+    var partialReached = false
+    var submittedReason = ""
+    var submittedLot: Position? = null
+    private fun requestSell(ts: TokenState, reason: String, wallet: SolanaWallet?, balance: Double,
+        receiptCapture8527: com.lifecyclebot.engine.truth.CanonicalPartialReceipt8527.Capture8527?,
+        expectedLot: Position = ts.position): SellResult {
+        calls++; submittedReason = reason; submittedLot = expectedLot
+        receiptCapture8527?.receipt = suppliedSlice
+        return FullExitRefusal9510.result(ts, expectedResult, expectedDoor, expectedLot)
+    }
+    fun route(ts: TokenState, fraction: Double, reason: String): BoundaryReceipt? {
+        var result: BoundaryReceipt? = null
+        requestPartialSellWithDelivery8527(ts, fraction, reason, null, 1.0, null) {
+            result = BoundaryReceipt(it.applied, it.terminal, it.authorityResult, it.refusal9510, it.canonicalSlice8527)
+        }
+        return result
+    }
+'''
+    for name, method in [('CurrentFullExit9510', full), ('FrozenFullExit9509', frozen['FullExitDoor9509.kt.inc'])]:
+        put(name, 'package com.lifecyclebot.engine\nimport com.lifecyclebot.data.*\nclass ' + name + ' {\n' +
+            receipt + method + prefix + boundary + '\n}\n')
+    put('FullDoorRouting9510Test', '''package com.lifecyclebot.engine
+import com.lifecyclebot.data.*
+import org.junit.Assert.*
+import org.junit.Test
+class FullDoorRouting9510Test {
+    private val reason = "COINEXIT_9452_HARD_STOP_R8_-8PCT"
+    private val ts = TokenState("full-mint-9510", Position("LIVE:full-mint-9510:lot", 10L, false))
+    @Test fun fractionOneKeepsTheOriginalAuthorityAndAddsTheMissingExactDoor() {
+        val before = FrozenFullExit9509(); val after = CurrentFullExit9510()
+        val old = requireNotNull(before.route(ts, 1.0, reason))
+        val now = requireNotNull(after.route(ts, 1.0, reason))
+        assertEquals(old.applied, now.applied); assertEquals(old.terminal, now.terminal); assertEquals(old.authority, now.authority)
+        assertNull("the accepted parent lost this evidence", old.refusal)
+        val refusal = requireNotNull(now.refusal)
+        assertEquals("CLOSE_LEASE_UNAVAILABLE", refusal.door)
+        assertEquals(ts.mint, refusal.mint); assertEquals(ts.position.positionId, refusal.positionId)
+        assertSame(ts.position, after.submittedLot); assertEquals(reason, after.submittedReason)
+        assertEquals(1, after.calls); assertFalse(after.partialReached)
+    }
+    @Test fun partialFractionsNeverReachTheFullDoor() {
+        for (fraction in listOf(0.0, 0.25, 0.999999)) {
+            val after = CurrentFullExit9510()
+            assertNull(after.route(ts, fraction, reason))
+            assertEquals(0, after.calls); assertTrue(after.partialReached)
+        }
+    }
+    @Test fun everyAuthorityResultAndCanonicalReceiptIsPreserved() {
+        for (result in SellResult.values()) {
+            val before = FrozenFullExit9509(); val after = CurrentFullExit9510()
+            val slice = com.lifecyclebot.engine.truth.CanonicalPartialReceipt8527()
+            before.expectedResult = result; after.expectedResult = result
+            before.suppliedSlice = slice; after.suppliedSlice = slice
+            val old = requireNotNull(before.route(ts, 1.0, reason))
+            val now = requireNotNull(after.route(ts, 1.0, reason))
+            assertEquals(old.applied, now.applied); assertEquals(old.terminal, now.terminal); assertEquals(old.authority, now.authority)
+            assertSame(slice, now.slice)
+            if (now.applied) assertNull(now.refusal) else assertNotNull(now.refusal)
+        }
+    }
+}
+''')
+    jars = list(args.deps_dir.glob('*.jar'))
+    compiler = os.pathsep.join(str(p) for p in jars)
+    runtime = os.pathsep.join(str(args.deps_dir / p) for p in [
+        'kotlin-stdlib-1.9.24.jar', 'annotations-13.0.jar', 'junit-4.13.2.jar', 'hamcrest-core-1.3.jar'])
+    jar = out / 'full-exit-refusal-9510.jar'
+    command = ['java', '-cp', compiler, 'org.jetbrains.kotlin.cli.jvm.K2JVMCompiler',
+               '-no-stdlib', '-no-reflect', '-jvm-target', '17', '-classpath', runtime, '-d', str(jar)]
+    compile_run = subprocess.run(command + list(map(str, generated)), text=True, capture_output=True)
+    (out / 'compile.log').write_text(compile_run.stdout + compile_run.stderr)
+    evidence = {'scope': __doc__, 'parent_commit': 'ba6a3c9c465f0e5d62819aa067b30e08d228eced',
+                'source_sha256': hashes, 'canonical_guard_unchanged': True, 'request_authority_unchanged': True,
+                'request_core_lines_before': 443, 'request_core_lines_after': len(body.splitlines()),
+                'compile_exit': compile_run.returncode}
+    if compile_run.returncode:
+        print(compile_run.stdout + compile_run.stderr)
+    else:
+        run = subprocess.run(['java', '-cp', str(jar) + os.pathsep + runtime, 'org.junit.runner.JUnitCore',
+                              'com.lifecyclebot.engine.Aate9510FullExitRefusalTest',
+                              'com.lifecyclebot.engine.Aate9134RungRefusalTest',
+                              'com.lifecyclebot.engine.FullDoorRouting9510Test'],
+                             cwd=root / 'lifecycle_apk/app', text=True, capture_output=True)
+        evidence.update(test_exit=run.returncode, test_result=run.stdout + run.stderr)
+        (out / 'result.log').write_text(run.stdout + run.stderr)
+        print(run.stdout + run.stderr)
+    (out / 'source-witness.json').write_text(json.dumps(evidence, indent=2))
+    return compile_run.returncode or evidence.get('test_exit', 1)
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

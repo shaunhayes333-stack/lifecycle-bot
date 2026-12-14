@@ -15434,6 +15434,20 @@ class BotService : Service() {
         try { PipelineHealthCollector.labelInc("LANE_GATE_${reason}_${lane.uppercase()}") } catch (_: Throwable) {}
     }
 
+    /** The L7 labels observe a published record; bookkeeping cannot rebuild trade history on an entry worker. */
+    private fun recordLaneEdgeObservation9510(l: String) {
+        try {
+            val observation = LiveLayerGateRelaxer.cachedLiveObservation9510() ?: return
+            val wr = observation.winRatePct
+            val liveN = observation.currentLiveTerminalCount()
+            if (liveN >= 40 && wr < 45.0) {
+                PipelineHealthCollector.labelInc("L7_LANE_NEGATIVE_EDGE_OBSERVED_6876_$l")
+            } else if (liveN < 40 && wr < 45.0) {
+                PipelineHealthCollector.labelInc("L7_LANE_SOFT_START_ALLOWED_4300_$l")
+            }
+        } catch (_: Throwable) {}
+    }
+
     private val RESCUE_EXCLUDED_8031 = setOf("CORE", "CYCLIC")
 
     /**
@@ -15598,15 +15612,7 @@ class BotService : Service() {
         // time. The counters now say what they are and name where the shaping lives.
         if (l in setOf("SHITCOIN", "EXPRESS", "MANIPULATED", "DIP_HUNTER")
             && !l.equals(primaryLane, ignoreCase = true)) {
-            try {
-                val wr = com.lifecyclebot.engine.LiveLayerGateRelaxer.currentLiveWrPct()
-                val liveN = com.lifecyclebot.engine.LiveLayerGateRelaxer.currentLiveTerminalCount()
-                if (liveN >= 40 && wr < 45.0) {
-                    PipelineHealthCollector.labelInc("L7_LANE_NEGATIVE_EDGE_OBSERVED_6876_$l")
-                } else if (liveN < 40 && wr < 45.0) {
-                    PipelineHealthCollector.labelInc("L7_LANE_SOFT_START_ALLOWED_4300_$l")
-                }
-            } catch (_: Throwable) {}
+            recordLaneEdgeObservation9510(l)
         }
         val metricFit = try { TokenMetricStageRouter.laneFit(ts, l) } catch (_: Throwable) { TokenMetricStageRouter.LaneFit(true, l, TokenMetricStageRouter.Stage.UNKNOWN, "fit_error") }
         if (RuntimeModeAuthority.isLive() && !metricFit.allowed) {
@@ -26182,7 +26188,7 @@ if (hotExitHandledSweep) {
                         try { RungRefusal9134.begin9134() } catch (_: Throwable) {}
                         val receipt9134 = executor.requestPartialSellConfirmed6566(ts, fraction, reason, wallet, bal)
                         if (RunnerBank9499.bank(reason)) RunnerBank9499.result(reason, receipt9134.applied)
-                        if (!receipt9134.applied && !paper) try { RungRefusal9134.refused9134(ts.symbol, reason, receipt9134.authorityResult) } catch (_: Throwable) {}
+                        if (!receipt9134.applied && !paper) try { RungRefusal9134.refused9134(ts.symbol, reason, receipt9134.authorityResult, refusal9510 = receipt9134.refusal9510) } catch (_: Throwable) {}
                         receipt9134.applied
                     }
                 }

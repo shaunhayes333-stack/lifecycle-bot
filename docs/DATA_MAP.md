@@ -9779,3 +9779,11 @@ The complete 9501 suite also identified the held-quote regression inherited from
 ## 5.0.9509. A restored position is priced before a dead-feed sell
 
 Owner capture 14 Dec 13:51 (9507): at the 9504 start (11:18 Brisbane, under 24 s uptime) restored LOOKSMAX, EU5eoL and UOX sold as data_quality_stale_feed_evict with feed ages of 348-349 minutes that were outage time (priceAge 20,930-20,946 s). StaleFeedAnchor9508 counts feed silence from the bot session start at the earliest. Thresholds, the paper fast tier, the runner bypass and the confirmed startup sweep are unchanged. See docs/forensics/9509-restart-stale-feed.md.
+
+## 5.0.9510. Preserve observations while removing repeated work
+
+The 18:51 Brisbane 9509 capture is the current phone reference. Its test-merge tag and accepted main have the same complete source tree. Keep its 40 timely, 405 failed and two pending-under-ten-second cases visible; the one original-heard-to-fill interval is 294.6 seconds. The next build's controlled tests are not phone measurements.
+
+WhaleDetector retains the same detached tape and recomputes current launch flow in encounter order without intermediate window/group/sort collections. Creator, walletless, timestamp, retention and observation-clock semantics are unchanged. LiveLayerGateRelaxer's actual policy readers still refresh history; the diagnostic-only L7 branch reads one completed immutable observation and cannot trigger that refresh. AuthorityTable8887 keeps parsed rows, grading, publication and save inside its real exclusive background memory turn. Preserve all numerical output, missing/quarantine treatment and publication order.
+
+Full-exit refusal evidence is keyed to the immutable actual attempt and lot. Distinguish ownership deferral, missing venue proof, fresh venue refutation, close-lease refusal, send and confirmation. An unrecorded downstream failure stays unknown. No receipt changes the stop or authorises a trade. See docs/forensics/9510-latency-regression-repair.md and the private evidence for complete per-token clocks. Keep the earlier audit and financial requirements open.
