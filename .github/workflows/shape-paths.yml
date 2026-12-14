@@ -1,0 +1,48 @@
+# Pattern matcher test data: each named coin's own one-minute path from free public sources, coin by coin.
+# The paths are public market data, kept on the data branch aate-shape-data (never on main, never in the APK).
+# GeckoTerminal answers are used under its free tier. Data provided by GeckoTerminal.
+name: AATE shape paths (pattern matcher test data)
+
+permissions:
+  contents: write
+
+on:
+  push:
+    branches: [ 'aate-shape-match*' ]
+    paths: [ 'tools/shape_paths.py', 'ci/shape_match/**', '.github/workflows/shape-paths.yml' ]
+  workflow_dispatch:
+
+concurrency:
+  group: aate-shape-paths
+  cancel-in-progress: false
+
+jobs:
+  paths:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Data branch
+        run: |
+          git config user.name "aate-ci"
+          git config user.email "aate-ci@users.noreply.github.com"
+          if git fetch --depth=1 origin aate-shape-data 2>/dev/null; then
+            git worktree add data FETCH_HEAD
+          else
+            git worktree add --detach data
+            cd data && git checkout --orphan aate-shape-data && git rm -rfq . && cd ..
+          fi
+      - name: Probe sources
+        run: |
+          python3 tools/shape_paths.py probe ci/shape_match/coins_20261214.json data/shape
+          cd data && git add -A shape && git commit -qm "shape paths: source probe" && git push origin HEAD:refs/heads/aate-shape-data || true
+      - name: Fetch paths coin by coin
+        run: |
+          for round in 1 2 3 4 5 6 7 8 9 10 11 12; do
+            SHAPE_BUDGET_S=3300 python3 tools/shape_paths.py fetch ci/shape_match/coins_20261214.json data/shape 25 | tee fetch.log
+            (cd data && git add -A shape && git commit -qm "shape paths: round $round" && git push origin HEAD:refs/heads/aate-shape-data) || true
+            if grep -q "^fetched 0$" fetch.log; then break; fi
+          done
