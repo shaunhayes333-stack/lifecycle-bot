@@ -147,6 +147,7 @@ object TradePath9074 {
         { com.lifecyclebot.network.HeliusCurveTape8354.statusLine8354() },
         { com.lifecyclebot.network.HeliusCurveTape8354.readerLine9208() + " " + com.lifecyclebot.engine.truth.LaunchSniper8748.lagHistLine9208() },
         { com.lifecyclebot.network.HeliusCurveTape8354.handoffLine9247() },   // V5.0.9247 — network lag apart from tape lag
+        { com.lifecyclebot.network.PumpDataCost9513.line9513() },   // V5.0.9513 — pump.fun data per launch: free care, lighter mention trial, birth short page
         { com.lifecyclebot.network.HeliusEnhancedWS.socketLine9246() },
         { HeapLog8618.gcLine9246() },
         { com.lifecyclebot.engine.truth.EdgeTruth9248.statusLine9248() },   // V5.0.9248 — the edge model graded on real paths
