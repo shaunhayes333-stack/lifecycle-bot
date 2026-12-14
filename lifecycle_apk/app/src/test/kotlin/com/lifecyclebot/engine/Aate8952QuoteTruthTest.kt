@@ -4,7 +4,10 @@ import com.lifecyclebot.network.ChainLaunchFeed8179
 import com.lifecyclebot.network.PoolVirtualQuote8952
 import com.lifecyclebot.network.PumpFunWS
 import com.lifecyclebot.network.QuoteTruth8952
+import com.lifecyclebot.engine.truth.OnChainDepth8038
 import io.github.novacrypto.base58.Base58
+import org.json.JSONArray
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -147,7 +150,58 @@ class Aate8952QuoteTruthTest {
         PoolVirtualQuote8952.note8952(pool, 3e9)
         assertEquals(8.0, PoolVirtualQuote8952.effectiveSol8952(pool, 5.0)!!, 1e-12)
         val d = src("engine/truth/OnChainDepth8038.kt")
-        assertTrue(d.contains("if (owner8418 == PUMP_AMM) com.lifecyclebot.network.PoolVirtualQuote8952.effectiveSol8952(p, sides.first)"))
+        // The immutable observation now owns this read's virtual reserves; the economic quote is unchanged.
+        assertTrue(d.contains("quoteForRead9527(p, sameResponseVirtual9527, observedAt)"))
+        assertTrue(d.contains("effectiveRead9527(sides.first, it, 9)"))
+        assertTrue(d.contains("effectiveRead9527(cross9105.second, virtualRead9527, dec)"))
+        fun vault(m: String, units: String, decimals: Int) = JSONObject().put("data", JSONObject()
+            .put("parsed", JSONObject().put("info", JSONObject().put("mint", m)
+                .put("tokenAmount", JSONObject().put("uiAmountString", units).put("decimals", decimals)))))
+        fun account(raw: Long): JSONObject {
+            val bytes = ByteArray(301)
+            intArrayOf(241, 154, 109, 4, 17, 177, 109, 188).forEachIndexed { i, n -> bytes[i] = n.toByte() }
+            val encoded = java.math.BigInteger.valueOf(raw).toByteArray()
+            for (i in 0 until 16) bytes[245 + i] =
+                if (i < encoded.size) encoded[encoded.size - 1 - i] else if (raw < 0L) (-1).toByte() else 0
+            return JSONObject().put("data", JSONArray().put(java.util.Base64.getEncoder().encodeToString(bytes)).put("base64"))
+        }
+        for ((i, case) in listOf(3_000_000_000L to 8.0, 0L to 5.0, -2_000_000_000L to 3.0,
+            -6_000_000_000L to null).withIndex()) {
+            val coin = "${i + 1}" + mint.drop(1)
+            val ownPool = pool.dropLast(1) + "${i + 1}"
+            // A newer swap cannot replace the virtual value decoded beside these older vaults.
+            PoolVirtualQuote8952.note8952(ownPool, 20e9, 2_000L)
+            val result = OnChainDepth8038.accept8418(coin, ownPool, OnChainDepth8038.PUMP_AMM,
+                vault(coin, "2", 6), vault(OnChainDepth8038.WSOL, "5", 9), account(case.first), 1_000L)
+            val read = OnChainDepth8038.freshRead8198(coin, 5_000L, 2_001L)
+            if (case.second == null) {
+                assertEquals(OnChainDepth8038.Accept8418.NOT_COIN_SOL, result)
+                assertNull(read)
+            } else {
+                assertEquals(OnChainDepth8038.Accept8418.CONSTANT_PRODUCT, result)
+                assertEquals(case.second!!, read!!.quoteSol, 1e-12)
+                assertEquals(2.0, read.baseTokens, 0.0)
+                assertEquals(case.second!! / 2.0, read.quoteSol / read.baseTokens, 1e-12)
+                assertEquals(1_000L, read.atMs)
+            }
+            assertEquals(25.0, PoolVirtualQuote8952.effectiveSol8952(ownPool, 5.0)!!, 1e-12)
+        }
+        val pairedCoin = "5" + mint.drop(1)
+        val pairedPool = pool.dropLast(1) + "5"
+        val priorRate = OnChainDepth8038.rateFor9105
+        try {
+            OnChainDepth8038.rateFor9105 = { _, _, _ -> 0.5 }
+            PoolVirtualQuote8952.note8952(pairedPool, 3e6, 2_000L) // Three units of the six-decimal paired quote.
+            fun accept(at: Long) = OnChainDepth8038.accept8418(pairedCoin, pairedPool, OnChainDepth8038.PUMP_AMM,
+                vault(pairedCoin, "2", 6), vault(pumpQuote, "5", 6), null, at)
+            assertEquals(OnChainDepth8038.Accept8418.OBSERVATION_UNSYNCED_9527, accept(1_000L))
+            assertNull(OnChainDepth8038.freshRead8198(pairedCoin, 5_000L, 2_001L))
+            assertEquals(OnChainDepth8038.Accept8418.CONSTANT_PRODUCT, accept(2_001L))
+            val paired = OnChainDepth8038.freshRead8198(pairedCoin, 5_000L, 2_002L)!!
+            assertEquals(4.0, paired.quoteSol, 1e-12) // (Five vault + three virtual) quote units at 0.5 SOL each.
+            assertEquals(2.0, paired.quoteSol / paired.baseTokens, 1e-12)
+            assertEquals(2_001L, paired.atMs)
+        } finally { OnChainDepth8038.rateFor9105 = priorRate }
         assertTrue(src("network/HeliusWebSocket.kt").contains("virtualQuoteReserves8870(b, buy)?.let { PoolVirtualQuote8952.note8952(pool, it.toDouble()) }"))
     }
 

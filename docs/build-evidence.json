@@ -1,20 +1,21 @@
 {
   "version": "5.0.9527",
-  "baseline": "ed4820a9237e9361805907e6cfddd881181e22dc",
-  "hypothesis": "The current 9526 capture and actual-production witnesses show failed unsigned reservations contaminating a later same-mint buy with an earlier lane, and held reserve reads blocked by background RPC on one scheduler. Exact sealed-attempt ownership and independent bounded held scheduling address those causes. Carry authorized 9520/9526 entry changes forward, test the actual final expected-move transformation, preserve first decision facts separately from rereads, and restore the historical allocation-report footer. These corrections build toward the owner's $25-to-$1,000,000 after-cost equity research goal; live improvement remains unproven.",
+  "baseline": "fc2c24beb05d462398701e83eb2fa829eec73dba",
+  "hypothesis": "Repair the failed 5.0.9527 candidate at fc2c24b before releasing held 9528 work. Build49339585730 completed required and full historical suites with the same sole failure: Aate8952QuoteTruthTest.aPumpSwapPoolPricesOnItsEffectiveQuote still required the pre-9527 effectiveSol8952 source literal. Preserve every numeric assertion and require the actual 9527 response-local effective-quote path plus its behavioral controls. Only the fixture, host preflight and evidence change; production pricing, scheduling, entry, exits and authority remain byte-identical to the frozen candidate. This restores meaningful release verification without claiming a latency, fill or financial improvement.",
   "latency_target": {
     "strict_less_than_ms": 10000,
     "clock": "Original first heard / signal, first lane verdict, qualification, sealed ticket, send and confirmation separately. Preserve original timestamps across retries and existing five-second decision-to-landing measurements.",
     "population": "Every applicable candidate and attempt, including late, expired, never-decided, waiting, unknown and unfilled. Label legitimate setup waiting without removing it from the original-clock population.",
-    "status": "FAILED in supplied 9526 capture. No 9527 phone result. This repair does not claim to close all original-clock latency."
+    "status": "FAILED in the supplied 9526 phone reference and in the separate fc2c24b emulator original-clock census (252 passed, 226 failed, 2 pending). Runtime49339585689 passed its functional gate but had no LIVE fills. No repaired-candidate phone result; functional runtime success does not close timing or equity."
   },
   "authority": {
+    "repair scope": "Test/source-contract and host-preflight coverage only. Keep version 5.0.9527 and compare against fc2c24b. Preserve all production authority below; repair this candidate's acceptance before releasing the held 9528 successor.",
     "reservation": "Exact full-mint/mode/lane/attempt/candidateVersion/position owner. Only its unchanged, zero-quantity pending row can retire with positive process-local proof that signing never started. Sent, uncertain, restored, changed, open, partial and foreign lots remain.",
     "held reads": "Independent bounded held scheduling, atomic queued promotion, one active request per mint, pending retained on rejection, and monotonic accepted reserve timestamps. Prices, reserve formulas, safety and exit policies keep authority. Paired vault/virtual-reserve pricing uses the same response, or a cache observation no newer than that vault read; shared caches independently retain their newest valid observation.",
     "expected move": "Keep authorized 9526 semantics. Execute actual NetEdge selection for explicit proof states. Compare accepted9512, installed9526 and candidate9527 separately; an advisory retained mandate is not proven upside.",
     "receipts": "Bounded first decision facts and exact observable candidate context remain separate from later rereads. Missing identity remains unknown; diagnostics grant no entry authority.",
     "preservation": "Stops, sliding profit locks, runner reserves, sizing, wallet limits, chain safety and live/paper separation remain. The growth goal grants no new exposure or order authority.",
-    "release": "Required and full historical tests, method budgets, signing/security, signed upgrade and exact-commit runtime acceptance all remain mandatory. Restore 9449 footer without weakening its assertion."
+    "release": "Required and complete historical suites, historical identity comparison, method budgets, signing/security, signed upgrade, ART and exact-commit runtime gates remain mandatory. The 8952 assertion must verify the actual response-local effective-quote path with all original numeric checks retained. No exclusions, skipped cases or relaxed gate. Build49339585730 failed; upgrade/ART were skipped and no accepted artifact exists."
   },
   "regression_risks": [
     "Missing/uncertain reservations refuse execution instead of allowing a blank position ID; verify no valid fresh attempt is stranded and every refusal releases its exact ticket.",
@@ -24,50 +25,52 @@
     "Bounded first-receipt tracking cannot invent ticket identity or let later reads replace decision facts. Direct calls remain explicitly unjoined.",
     "Executor is oversized; preserve budgets and require compiled Android release startup. Source checks alone are insufficient.",
     "Any ownership, duplicate-order, cash, safety, successful-path, test, signing, upgrade or runtime regression blocks accepted publication. Latency and financial outcomes remain open.",
-    "This prevents new incorrect reservation ownership; it does not invent no-send proof for legacy pending rows or rewrite already finalized historical lots. Historical ownership contamination and forward phone outcomes remain open."
+    "This prevents new incorrect reservation ownership; it does not invent no-send proof for legacy pending rows or rewrite already finalized historical lots. Historical ownership contamination and forward phone outcomes remain open.",
+    "A source-only fixture can pass without proving effective pricing. Retain every 8952 numeric assertion and execute the existing 9527 same-response, future-cache, negative-reserve and cross-asset unit controls in host preflight and release tests.",
+    "The correction must not reintroduce a direct latest-cache read into an older vault observation, change production price code, reduce the historical population or label a functional runtime pass as latency/financial acceptance."
   ],
   "metrics": {
     "discovery": {
-      "mechanism": "No scanner/source inclusion or retention change; retain authorized sniper and shadow-learning work.",
+      "mechanism": "Preserved from fc2c24b; this test-only repair has no direct production effect. No scanner/source inclusion or retention change; retain authorized sniper and shadow-learning work.",
       "measure": "Per full mint/source/episode discovery, qualification, final gate and terminal reason; repeated evaluations separate.",
       "acceptance": "No candidate loss or hidden refusal population; retain all scanner regressions.",
-      "missing": "No candidate phone capture or matched market replay. Screenshot counters cannot establish a unique-token funnel."
+      "missing": "No repaired-candidate phone capture or matched market replay. The earlier emulator functional pass does not establish discovery quality; screenshot counters cannot establish a unique-token funnel."
     },
     "buys": {
-      "mechanism": "Exact unsigned reservation retirement prevents old lane/clock ownership passing to a later buy.",
+      "mechanism": "Preserved from fc2c24b; this test-only repair has no direct production effect. Exact unsigned reservation retirement prevents old lane/clock ownership passing to a later buy.",
       "measure": "Actual-production failed-lane-A then eligible-lane-B witness; owner/mode/version/race/late-fill/reentry controls. Phone joins full mint, attempt, lane, lot and fill.",
       "acceptance": "Later buy owns its sealed identity; sent/uncertain/open/partial/foreign rows and cash remain; fresh valid paths pass.",
-      "missing": "No candidate live fills. Host lifecycle tests do not establish on-chain execution or positive expectancy."
+      "missing": "No repaired-candidate LIVE fills; the separate fc2c24b runtime recorded no LIVE fills. Existing host lifecycle tests do not establish chain execution or positive expectancy."
     },
     "decision_delay": {
-      "mechanism": "Original clocks retained; no new waiting rule. Diagnostic work stays bounded.",
+      "mechanism": "Preserved from fc2c24b; this test-only repair has no direct production effect. Original clocks retained; no new waiting rule. Diagnostic work stays bounded.",
       "measure": "First heard to verdict, qualification, ticket and fill separately, including all late/never/waiting cases and five-second measures.",
       "acceptance": "Every applicable signal-to-execution attempt strictly under 10000 ms with no excluded failures.",
-      "missing": "Baseline fails. This scope does not resolve all waiting; candidate phone timing is unproven."
+      "missing": "The fc2c24b emulator original-clock census is FAILED: 252 passed, 226 failed, 2 pending. Preserve all 480 cases and existing five-second measures; no repaired-candidate or phone timing outcome."
     },
     "buy_delay": {
-      "mechanism": "Correct reservation ownership without sender, fee or confirmation policy changes.",
+      "mechanism": "Preserved from fc2c24b; this test-only repair has no direct production effect. Correct reservation ownership without sender, fee or confirmation policy changes.",
       "measure": "Per attempt original decision, queue, send, confirmation and total including expired/unfilled/unknown.",
       "acceptance": "Retain under-five-second decision-to-landing target and strict under-ten-second full-path requirement.",
-      "missing": "No candidate live timings; RPC and chain confirmation remain unproven."
+      "missing": "No LIVE fills in the fc2c24b runtime and no repaired-candidate live timings. Queue, send, RPC and chain confirmation acceptance remain unproven."
     },
     "speed": {
-      "mechanism": "Independent bounded held worker; queued promotion, rejection preservation and monotonic accepted reads.",
+      "mechanism": "Preserved from fc2c24b; this test-only repair has no direct production effect. Independent bounded held worker; queued promotion, rejection preservation and monotonic accepted reads.",
       "measure": "Actual PoolBatch blocked-background latch witness, promotion/capacity/rejection/concurrency controls; then phone mark gaps, allocation, GC, queue ages and restarts.",
       "acceptance": "Held read starts while background RPC remains blocked; no duplicate active mint, lost pending work or stale overwrite.",
-      "missing": "Host timing is controlled evidence only. Current phone allocation/GC problems and whole-device latency remain open."
+      "missing": "Existing controlled scheduling evidence remains; this fixture repair does not improve runtime speed. The fc2c24b functional runtime pass coexists with failed original-clock latency. Phone allocation, GC and whole-device timing remain open."
     },
     "profit_capture": {
-      "mechanism": "Timely held reserve access supports existing exits; exact lane ownership preserves the proper contract. Exit policies remain.",
+      "mechanism": "Preserved from fc2c24b; this test-only repair has no direct production effect. Timely held reserve access supports existing exits; exact lane ownership preserves the proper contract. Exit policies remain.",
       "measure": "Per automatic whole lot: entry, executable marks, peak, floor, exit time/rule, partial proceeds and all costs; manual sales separated.",
       "acceptance": "Preserve successful exit, partial, stop and runner cases and exact-lot state. Fresh matched evidence required for capture improvement.",
-      "missing": "Existing profitable receipts lack complete entry/exit replay inputs. Earlier manual wins do not establish bot exit skill; no candidate live outcome."
+      "missing": "No repaired-candidate live outcome or matched whole-lot replay. Existing profitable receipts lack complete entry/exit replay inputs; earlier manual wins do not establish automatic exit skill."
     },
     "net_equity": {
-      "mechanism": "Repair lot identity, stale scheduling and decision evidence toward $25-to-$1,000,000 after-cost equity without risk expansion.",
+      "mechanism": "Preserved from fc2c24b; this test-only repair has no direct production effect. Repair lot identity, stale scheduling and decision evidence toward $25-to-$1,000,000 after-cost equity without risk expansion.",
       "measure": "Same-currency end liquid plus verified open equity less start and net external transfers after all costs; reconcile lots, partials and manual activity.",
       "acceptance": "Positive reconciled automatic equity and forward evidence before any profitability claim.",
-      "missing": "No candidate money result or complete matched equity ledger. Gross proceeds/basis differences are not fully reconciled all-cost account growth."
+      "missing": "No repaired-candidate money result or complete matched equity ledger. The fc2c24b runtime had no LIVE fills. Gross proceeds/basis differences and functional tests do not establish after-cost account growth."
     }
   },
   "sources": [
@@ -112,13 +115,44 @@
     "lifecycle_apk/ci/test_held_pool_priority_9527.py",
     "lifecycle_apk/ci/test_spent_move_9527.py",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9527PoolFreshnessIntegrationTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9527ObservationSinksTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9527ObservationSinksTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8952QuoteTruthTest.kt"
   ],
   "controlled_comparison": {
-    "baseline": "Accepted main9512 ed4820a9237e9361805907e6cfddd881181e22dc; installed9526 synthetic10824997afff1739cf3dc6078a985e107ecad81a includes c9d56465195b40f5af9542ab004b93af34480b73. Reservation and scheduler failures reproduce in shared unchanged methods. 9526 Build49304661772 failed one historical footer assertion; Runtime49304661516 passed. Main9512 Build49301421259 and Runtime49301421244 passed.",
-    "candidate": "9527 preserves 9526 entry semantics while repairing reservation ownership and held scheduling, testing actual transformation and causal receipts, restoring report footer. Record controlled witness and release results separately; no phone/financial acceptance claimed.",
+    "baseline": "Failed candidate 5.0.9527 fc2c24beb05d462398701e83eb2fa829eec73dba. Build49339585730: required 6,015 tests, 6,014 passed and one failure; complete historical 13,348 tests, 13,347 passed and the same sole failure. Historical delta: one new, zero missing, zero skipped. Previous accepted9512 and installed9526 comparisons remain separately recorded.",
+    "candidate": "Same-version 5.0.9527 release repair atop fc2c24b. Strengthen the obsolete 8952 source assertion to follow the actual response-local effective quote while keeping numeric assertions and production behavior. Include this fixture in host preflight. Successor release acceptance is pending; held 9528 cannot be published first.",
     "held_reads": "Installed 9526 fails four expected production witness conditions: held one-second deadline behind blocked analytics, queued promotion, exact held cache-miss priority and stale reserve overwrite. Candidate passes all five conditions including ACTIVE single ownership; final controlled held completion261 ms with analytics blocked. Nine acceptance/sink cases and eleven queue/order tests pass. Same-response virtual reserves, no-future cache reads, negative virtual reserves, raw-unit conversion, invalid-newer rejection and equal-time replacement are covered. Controlled scheduling only; phone performance unproven.",
     "expected_move": "Controlled rounded-input comparison, not a recovered full-precision historical replay: 99% run, 0.3% remaining room, 6% cost and 30% mandate. Accepted 9512 selects 0.3%; installed 9526 and candidate 9527 select 30% while proof stands aside (ungraded, missing context or store not ready). Certified/no-app keep 0.3%. Twenty-three actual branch/receipt tests pass, including 240 installed-equivalence combinations and invalid cost/margin controls. Four source blobs are pinned to reachable c9d and matched to installed108.",
-    "reservation": "Sixteen focused production-method tests pass: frozen installed-9526 wrong-lane defect, two actual Executor admission-handler tests including duplicate-finish/resume interleaving, and thirteen reservation/canonical/receipt cases. Changed-before-sign never enters the wallet callback; sent, uncertain, delayed and funded cases remain. Oversized method budgets pass unchanged. Controlled lifecycle evidence only."
+    "reservation": "Sixteen focused production-method tests pass: frozen installed-9526 wrong-lane defect, two actual Executor admission-handler tests including duplicate-finish/resume interleaving, and thirteen reservation/canonical/receipt cases. Changed-before-sign never enters the wallet callback; sent, uncertain, delayed and funded cases remain. Oversized method budgets pass unchanged. Controlled lifecycle evidence only.",
+    "historical_source_baselines": "Accepted main9512 ed4820a9237e9361805907e6cfddd881181e22dc; installed9526 synthetic10824997afff1739cf3dc6078a985e107ecad81a includes c9d56465195b40f5af9542ab004b93af34480b73. Reservation and scheduler failures reproduce in shared unchanged methods. 9526 Build49304661772 failed one historical footer assertion; Runtime49304661516 passed. Main9512 Build49301421259 and Runtime49301421244 passed.",
+    "initial9527_candidate": "9527 preserves 9526 entry semantics while repairing reservation ownership and held scheduling, testing actual transformation and causal receipts, restoring report footer. Record controlled witness and release results separately; no phone/financial acceptance claimed.",
+    "release_repair": {
+      "failure": "Aate8952QuoteTruthTest.aPumpSwapPoolPricesOnItsEffectiveQuote line150 requires a retired effectiveSol8952 call string; all preceding numeric assertions and the new 9527 effective-quote behavior controls passed.",
+      "build_run": 49339585730,
+      "required_suite": {
+        "tests": 6015,
+        "passed": 6014,
+        "failures": 1
+      },
+      "historical_suite": {
+        "tests": 13348,
+        "passed": 13347,
+        "failures": 1,
+        "errors": 0,
+        "skipped": 0
+      },
+      "historical_delta": {
+        "new": 1,
+        "missing": 0,
+        "skipped": 0
+      },
+      "runtime_run": 49339585689,
+      "runtime_scope": "Separate fc2c24b emulator functional gate passed; original-clock census 252 passed, 226 failed, 2 pending; no LIVE fills. This is not repaired-candidate or owner-phone acceptance.",
+      "acceptance": "OPEN. Build upgrade/ART steps were skipped after the failure. No accepted artifact. Repeat every mandatory release gate for the repair commit; retain all original financial and operational outcome requirements.",
+      "controls": "Retain the original numeric results 12, 8, null, 5 and 8. Require quoteForRead9527 and both SOL/paired effectiveRead9527 wiring. Execute actual accept8418 with a 5 SOL vault and own virtual reserves +3/0/-2 producing 8/5/3 SOL, own -6 refusing, and a newer +20 cache remaining intact. For six-decimal paired reserves, reject future cache and preserve the aligned (5+3)*0.5=4 SOL conversion. The exact historical method joins the existing acceptance/sink host preflight; final execution receipt belongs to the repair commit.",
+      "fixture": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8952QuoteTruthTest.kt",
+      "host_preflight": "lifecycle_apk/ci/test_held_pool_priority_9527.py"
+    },
+    "repair_validation": "The unchanged historical method reproduces the original1/1 source-literal failure locally against9527. The corrected same method retains all numeric values and adds actual positive/zero/negative/invalid SOL and paired-quote observation controls. All10 historical+acceptance/sink tests and5 scheduler witnesses pass (controlled held262ms while background blocked). Installed9526 still shows the4 expected scheduler and6 acceptance defects, while its original historical method passes. No production code or version changed."
   }
 }

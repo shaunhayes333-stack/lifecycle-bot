@@ -8,6 +8,8 @@ concentrated-price stores are compiled whole with their actual behavioral tests.
 Their unused Base58 decode boundary refuses calls. No network, wallet,
 orders, phone timing, or profitable-trade claim. --ref runs the same witness
 against a Git parent; --expect-regression requires the four known failures.
+The historical 8952 effective-quote method is compiled verbatim with captured
+source files for its wiring assertions, so it remains part of the host preflight.
 """
 from pathlib import Path
 import argparse
@@ -263,7 +265,7 @@ fun main() {
 def run(args, out: Path) -> None:
     def read(name: str) -> str:
         path = SOURCE + name
-        if name == "PoolVirtualQuote8952.kt":
+        if name in {"PoolVirtualQuote8952.kt", "HeliusWebSocket.kt"}:
             path = "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/" + name
         if args.ref:
             return subprocess.run(["git", "show", args.ref + ":" + path], cwd=REPO,
@@ -321,6 +323,32 @@ def run(args, out: Path) -> None:
         body = (APK / "app/src/test/kotlin/com/lifecyclebot/engine" / (name + ".kt")).read_text()
         tests[name] = body
         write(name + ".kt", body)
+    historical_path = "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8952QuoteTruthTest.kt"
+    historical = subprocess.run(["git", "show", args.ref + ":" + historical_path], cwd=REPO,
+                                text=True, capture_output=True, check=True).stdout if args.ref else (REPO / historical_path).read_text()
+    historical_method = function(historical, "aPumpSwapPoolPricesOnItsEffectiveQuote")
+    historical_fields = [next(line for line in historical.splitlines() if line.startswith(prefix))
+                         for prefix in ["    private fun src(", "    private val mint =", "    private val pumpQuote ="]]
+    historical_name = "Aate8952EffectiveQuoteHostTest"
+    write(historical_name + ".kt", """package com.lifecyclebot.engine
+import com.lifecyclebot.engine.truth.OnChainDepth8038
+import com.lifecyclebot.network.PoolVirtualQuote8952
+import org.json.JSONArray
+import org.json.JSONObject
+import org.junit.Assert.*
+import org.junit.Test
+import java.io.File
+class Aate8952EffectiveQuoteHostTest {
+""" + "\n".join(historical_fields) + "\n" + historical_method + "\n}\n")
+    tests["Aate8952QuoteTruthTest"] = historical
+    test_names.append(historical_name)
+    wiring_sources = {"engine/truth/OnChainDepth8038.kt": bodies["OnChainDepth8038.kt"],
+                      "network/HeliusWebSocket.kt": read("HeliusWebSocket.kt")}
+    wiring_root = out / "historical-source"
+    for name, body in wiring_sources.items():
+        target = wiring_root / "src/main/kotlin/com/lifecyclebot" / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(body)
     deps = args.deps_dir.resolve()
     cp = os.pathsep.join(str(deps / name) for name in ["kotlin-stdlib-1.9.24.jar", "json-20250517.jar",
                                                    "junit-4.13.2.jar", "hamcrest-core-1.3.jar"])
@@ -334,13 +362,15 @@ def run(args, out: Path) -> None:
     (out / "result.log").write_text(result.stdout)
     sink_tests = subprocess.run(["java", "-cp", str(jar) + os.pathsep + cp, "org.junit.runner.JUnitCore",
                                  *("com.lifecyclebot.engine." + name for name in test_names)], text=True,
-                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=30)
+                                cwd=wiring_root, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=30)
     (out / "sink-tests.log").write_text(sink_tests.stdout)
     manifest = {"source_ref": args.ref or "working-tree", "production_sha256": {
         name: hashlib.sha256(body.encode()).hexdigest() for name, body in bodies.items()},
         "verbatim_methods": {"OnChainDepth8038": depth_methods + ["freshRead8198", "usableRead", "parsedDecimals8418"],
                              "HeldHotMarkAuthority7419": hot_methods},
         "test_sha256": {name: hashlib.sha256(body.encode()).hexdigest() for name, body in tests.items()},
+        "historical_method_sha256": hashlib.sha256(historical_method.encode()).hexdigest(),
+        "wiring_source_sha256": {name: hashlib.sha256(body.encode()).hexdigest() for name, body in wiring_sources.items()},
         "exit_code": result.returncode, "sink_tests_exit_code": sink_tests.returncode, "scope": __doc__}
     (out / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
     print(result.stdout, flush=True)
@@ -350,7 +380,7 @@ def run(args, out: Path) -> None:
         actual = {line.split("=", 1)[0] for line in result.stdout.splitlines() if "=FAIL" in line}
         if result.returncode == 0 or actual != required:
             raise RuntimeError("Expected exactly the four installed-parent failures; got " + repr(actual))
-        if sink_tests.returncode == 0 or "Tests run: 9,  Failures: 6" not in sink_tests.stdout:
+        if sink_tests.returncode == 0 or "Tests run: 10,  Failures: 6" not in sink_tests.stdout:
             raise RuntimeError("Expected the six installed-parent freshness/sink test failures")
     elif result.returncode or sink_tests.returncode:
         raise RuntimeError("Held-read production witness failed")

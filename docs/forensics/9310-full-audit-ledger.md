@@ -874,3 +874,13 @@ Reference: current9526 capture and actual-production witnesses; accepted parent 
 | N309 | P1 release acceptance | Build49304661772 failed Aate9449OneReadForEveryPocketTest.theMeteredJobsReachTheReportUnclipped after new rows displaced its final allocation footer; 13,307 tests, one failure. | SOURCE9527: retain additive rows before final unclipped allocation section. Original assertion unchanged; required and complete suite execution required. Exact candidate release acceptance remains required. |
 
 Every earlier unresolved item remains active. Source corrections, host witnesses and accepted APKs do not close phone timing, entry quality, capture, learning, runner or after-cost equity requirements.
+
+### 5.0.9527 same-candidate acceptance repair
+
+Frozen repair parent: `fc2c24beb05d462398701e83eb2fa829eec73dba`; retain version 5.0.9527. N310–N312 remain assigned to the held 9528 growth continuation and are not shipped by this repair.
+
+| ID | Priority and area | Fault and evidence | Action and closure evidence |
+|---|---|---|---|
+| N313 | P1 release source contract | Build49339585730 completed 6,015 required tests (6,014 passed) and 13,348 historical tests (13,347 passed). Both fail only Aate8952QuoteTruthTest.aPumpSwapPoolPricesOnItsEffectiveQuote at line150: a pre-9527 effectiveSol8952 literal no longer describes the response-local quote path. All preceding numeric assertions and new9527 effective-quote behavior tests pass. Historical delta is one new, zero missing, zero skipped. | REPAIR9527; exact-commit acceptance OPEN. Strengthen the source fixture and host preflight with actual SOL/paired acceptance controls while retaining numeric checks, test identity, the full population and all gates. Production price formulas and trading authority remain unchanged. Repeat required/history, signing/security, upgrade/ART and runtime for the repair commit before accepting an artifact or releasing held9528. |
+
+The separate fc2c24b runtime49339585689 passed its functional gate but its original-clock census remains FAILED: 252 passed, 226 failed and two pending, with no LIVE fills. Build upgrade/ART steps were skipped after the failed suite and no accepted artifact exists. Functional acceptance cannot close strict latency, owner-phone behavior or after-cost equity; every earlier unresolved item remains active.
