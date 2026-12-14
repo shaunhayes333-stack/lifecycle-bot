@@ -6380,6 +6380,22 @@ object FinalDecisionGate {
             d.expectedNetPct.isFinite() && d.expectedNetPct > 0.0 && d.costPct.isFinite() && d.costPct >= 0.0 &&
             d.costSizeSol.isFinite() && d.costSizeSol > 0.0
 
+    /** V5.0.9507: optional 3% headroom must fit the same position cap that the risk decision will enforce. */
+    private fun sealHeadroomRiskCap9507(cash: Double, lane: String): Double {
+        val equity = com.lifecyclebot.engine.truth.LiveRiskPolicy7807.liveEquitySol(cash)
+        return com.lifecyclebot.engine.truth.LiveRiskPolicy7807.executableMinimumCap9507(
+            equity * com.lifecyclebot.engine.truth.LiveRiskPolicy7807.budgetFor(lane).maxPositionEquityFrac, equity)
+    }
+
+    internal fun sealMinimum9507(configuredMinimum7835: Double, currentRoutableMinimum7835: Double,
+                                 routeFloorBinds8079: Boolean, headroomMin8079: Double,
+                                 tradeable8079: Double, cap8079: Double, riskCap9507: Double): Double =
+        if (routeFloorBinds8079 && tradeable8079 >= headroomMin8079 && cap8079 >= headroomMin8079 - 1e-12 &&
+            riskCap9507 >= headroomMin8079 - 1e-12) {
+            try { PipelineHealthCollector.labelInc("FDG_SEAL_FLOOR_HEADROOM_8079") } catch (_: Throwable) {}
+            headroomMin8079
+        } else maxOf(configuredMinimum7835, currentRoutableMinimum7835)
+
     private fun resolveExecutableSize7835(ts: TokenState, lane: String, requested: Double, config: BotConfig,
                                           candidateVersion8198: Long, originalProposalSol9320: Double,
                                           sizingReceipt9320: com.lifecyclebot.engine.truth.ResolvedSizingProposal9320.Receipt?): Double {
@@ -6427,10 +6443,9 @@ object FinalDecisionGate {
                 maxLiveBuySol = config.maxLiveBuySol, walletSharePct = walletShare8094,
             ).maxSpendableSol
         } catch (_: Throwable) { 0.0 } else 0.0
-        val minimum = if (routeFloorBinds8079 && tradeable8079 >= headroomMin8079 && cap8079 >= headroomMin8079 - 1e-12) {
-            try { PipelineHealthCollector.labelInc("FDG_SEAL_FLOOR_HEADROOM_8079") } catch (_: Throwable) {}
-            headroomMin8079
-        } else maxOf(configuredMinimum7835, currentRoutableMinimum7835)
+        val minimum = sealMinimum9507(configuredMinimum7835, currentRoutableMinimum7835,
+            routeFloorBinds8079, headroomMin8079, tradeable8079, cap8079,
+            if (routeFloorBinds8079) try { sealHeadroomRiskCap9507(cash, lane) } catch (_: Throwable) { 0.0 } else 0.0)
         // V5.0.7951 — an approved live entry the wallet cannot fund (SIZE_NOT_EXECUTABLE_7835):
         // when the chart reader says BUY it is real demand that capital rotation may serve.
         MemeChokes7951.noteCapitalStarved7951(ts.mint, lane, cash - com.lifecyclebot.engine.truth.LiveSpendReserveAuthority7255.RESERVE_SOL, minimum, config.paperMode)

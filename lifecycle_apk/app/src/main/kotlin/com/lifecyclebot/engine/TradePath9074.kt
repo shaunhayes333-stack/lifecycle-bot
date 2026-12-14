@@ -15,8 +15,10 @@ import com.lifecyclebot.engine.truth.HeardClock9075
  */
 object TradePath9074 {
     internal val ORDER_9074 = listOf("COINS", "ADMIT", "FDG_ALLOW", "TICKET", "EXEC", "CLOSE")
-    private val LABEL_9074 = mapOf("COINS" to "evidence coins", "ADMIT" to "admitted", "FDG_ALLOW" to "final gate allowed",
-        "TICKET" to "ticket", "EXEC" to "bought", "CLOSE" to "closed")
+    // 9507: these counters belong to candidate episodes. A mint can have several
+    // lanes/versions, and an FDG result precedes immutable execution sealing.
+    private val LABEL_9074 = mapOf("COINS" to "evidence episodes", "ADMIT" to "admitted", "FDG_ALLOW" to "FDG result allowed",
+        "TICKET" to "ticket receipt", "EXEC" to "execution receipt", "CLOSE" to "close receipt")
 
     /** Pure: the path line from the summed funnel [steps]. */
     internal fun pathLine9074(steps: Map<String, Long>): String =
@@ -66,11 +68,11 @@ object TradePath9074 {
                 else "%.1f s".format(java.util.Locale.US, p90 / 1000.0)) + " over $timed coins, the target is 5 s -> the 0 ACCEPTANCE line names the slow source " +
                 "(CREATE = PumpPortal creates, PRINT = the launch tape, WATCHLIST = scanner entries)")
         val (steps, why) = try { DecisionEpisode8535.totals9074() } catch (_: Throwable) { emptyMap<String, Long>() to emptyList() }
-        sb.append("  0 TRADE PATH ").append(pathLine9074(steps)).append("  (LIVE coins carrying market-cell evidence, each counted once per step)\n")
+        sb.append("  0 TRADE PATH ").append(pathLine9074(steps)).append("  (candidate episodes carrying market-cell evidence, once per recorded step; not unique mints, sealed orders or canonical fills)\n")
         sb.append("               stops: ").append(stopsLine9074(why)).append('\n')
-        // V5.0.9081 — every admitted coin not bought, by the step it stopped at (one per coin)
+        // Latest retained admitted episode per mint without an EXEC/CLOSE receipt.
         val stops9081 = try { DecisionEpisode8535.stops9081(nowMs) } catch (_: Throwable) { emptyMap() }
-        sb.append("               admitted, not bought (coins): ").append(stops9081.entries.sortedByDescending { it.value }
+        sb.append("               latest admitted episode without execution receipt (mints): ").append(stops9081.entries.sortedByDescending { it.value }
             .joinToString(" · ") { "${it.key}=${it.value}" }.ifBlank { "-" }).append('\n')
         val proofs = try { PreTradeHardGate.pendingProofLine9010() } catch (_: Throwable) { "-" }
         sb.append("               buy door waits on: ").append(proofs).append('\n')
@@ -95,7 +97,7 @@ object TradePath9074 {
         try { com.lifecyclebot.engine.truth.FilterLedger9078.fixes9078(fixes) } catch (_: Throwable) {}   // V5.0.9078
         try { com.lifecyclebot.engine.truth.LaneGrade9077.fixes9080(fixes) } catch (_: Throwable) {}   // V5.0.9080
         if (admittedNotBought9074(steps)) fixes += DiagnosisBrief8438.Fix8438(8_000.0, "FAULT",
-            "${steps["ADMIT"]} evidence coins admitted, none bought: the commonest stops after admission are ${stopsLine9074(why.filter { it.first.startsWith("FDG_BLOCK:") }, 3)}")
+            "${steps["ADMIT"]} evidence episodes admitted, no execution receipt in this cohort: the commonest recorded gate stops are ${stopsLine9074(why.filter { it.first.startsWith("FDG_BLOCK:") }, 3)}; reconcile exact mint/lane/version with sealed tickets and canonical fills")
         return sb.toString()
     }
 

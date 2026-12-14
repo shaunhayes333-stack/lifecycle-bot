@@ -390,7 +390,7 @@ object DecisionEpisode8535 {
         }
     }
 
-    /** The brief: per evidence kind, how many coins reached each step and the commonest refusals / blocks. */
+    /** The brief: per evidence kind, candidate episodes reaching each step and their recorded refusals / blocks. */
     @Synchronized fun funnelLine8876(): String {
         val order = listOf("COINS", "ADMIT", "REFUSE", "DEFER_DATA", "FDG_ALLOW", "FDG_BLOCK", "OWNER", "INTENT", "TICKET", "EXEC", "CLOSE")
         val body = funnels8876.entries.sortedByDescending { it.value.steps["COINS"] ?: 0L }.joinToString(" ") { (kind, f) ->
@@ -406,7 +406,7 @@ object DecisionEpisode8535 {
             "$kind{$steps why{$why}${if (wait.isBlank()) "" else " wait{$wait}"}${if (safety.isBlank()) "" else " safety8943{$safety}"}" +
                 "${if (fdg.isBlank()) "" else " fdg9008{$fdg}"}}"
         }.ifBlank { "-" }
-        return "evidenceFunnel8876[$body rule=coins that carried market-cell evidence, once per candidate at each step they reached]"
+        return "evidenceFunnel8876[$body rule=candidate episodes carrying market-cell evidence, once per recorded step; COINS is the legacy episode key, not unique mints; FDG_ALLOW does not establish a sealed order or fill]"
     }
 
     /** V5.0.9074 — TradePath9074: every evidence kind's steps summed, and the commonest refusals / blocks across them. */
@@ -446,7 +446,7 @@ object DecisionEpisode8535 {
         else -> "FDG_ALLOW_NO_OWNER"
     }
 
-    /** The brief: admitted, unbought coins (one per coin, its latest episode, settled [settleMs]) by the step they stopped at. */
+    /** Latest admitted episode per mint, settled [settleMs], lacking an EXEC/CLOSE receipt; not canonical unbought inventory. */
     @Synchronized fun stops9081(nowMs: Long, settleMs: Long = 60_000L): Map<String, Int> {
         val latest = HashMap<String, Episode>()
         for (e in ring.values) if (e.admission.startsWith("ADMIT")) {

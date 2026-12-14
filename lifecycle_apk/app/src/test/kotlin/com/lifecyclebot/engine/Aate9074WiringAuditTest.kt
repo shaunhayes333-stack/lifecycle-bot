@@ -63,7 +63,7 @@ class Aate9074WiringAuditTest {
 
     @Test fun theTradePathOpensTheBrief() {
         val steps = mapOf("COINS" to 512L, "ADMIT" to 138L, "FDG_ALLOW" to 3L, "TICKET" to 2L, "EXEC" to 1L)
-        assertEquals("evidence coins 512 -> admitted 138 -> final gate allowed 3 -> ticket 2 -> bought 1 -> closed 0", TradePath9074.pathLine9074(steps))
+        assertEquals("evidence episodes 512 -> admitted 138 -> FDG result allowed 3 -> ticket receipt 2 -> execution receipt 1 -> close receipt 0", TradePath9074.pathLine9074(steps))
         val why = listOf("DEFER_DATA:DATA_INCOMPLETE_DEFER_8136" to 258L, "OWNER:x" to 200L, "REFUSE:SAFETY_REFUSED_8136" to 62L, "FDG_BLOCK:NO_PLAN_WAIT_7739" to 26L)
         assertEquals("DEFER_DATA:DATA_INCOMPLETE_DEFER_8136=258 · REFUSE:SAFETY_REFUSED_8136=62 · FDG_BLOCK:NO_PLAN_WAIT_7739=26", TradePath9074.stopsLine9074(why))
         assertFalse(TradePath9074.admittedNotBought9074(steps))

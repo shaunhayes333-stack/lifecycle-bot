@@ -1637,27 +1637,11 @@ object EducationSubLayerAI {
     fun approvalBoostFor(entryScores: Map<String, Int>?): Pair<Int, String> {
         val signature = buildApprovalSignature(entryScores) ?: return 0 to "NO_SIG"
 
-        // Exact match first.
-        val exact = approvalPatterns[signature]?.takeIf { it.count >= 5 }
-        val (rec, matched) = if (exact != null) {
-            exact to signature
-        } else {
-            // Fallback: largest subset that is also a known winning sig.
-            val bullishSet = signature.split("+").toSet()
-            var best: ApprovalRecord? = null
-            var bestSig: String = ""
-            approvalPatterns.forEach { (sig, r) ->
-                if (r.count < 5) return@forEach
-                val parts = sig.split("+")
-                if (parts.size > bullishSet.size) return@forEach
-                if (!parts.all { it in bullishSet }) return@forEach
-                val isBetter = best == null ||
-                    parts.size > bestSig.split("+").size ||
-                    (parts.size == bestSig.split("+").size && r.expectancyPct > (best?.expectancyPct ?: -1e9))
-                if (isBetter) { best = r; bestSig = sig }
-            }
-            (best ?: return 0 to "NO_MATCH") to bestSig
-        }
+        // V5.0.9507 — compare signature segments without splitting every learned
+        // pattern on every native score. Exact precedence, iteration-order ties,
+        // minimum samples and each record's current expectancy are unchanged.
+        val (rec, matched) = ApprovalPatternMatch9507.select9507(signature, approvalPatterns,
+            { it.count }, { it.expectancyPct }) ?: return 0 to "NO_MATCH"
 
         // Convert expectancy → integer score nudge.
         // V5.9.143 — softened negative arm so approval-memory can't

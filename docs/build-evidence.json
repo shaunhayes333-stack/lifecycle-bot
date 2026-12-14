@@ -1,80 +1,88 @@
 {
-  "version": "5.0.9506",
-  "baseline": "d566b17669de500400c5723fe4dd079904c81c38",
-  "hypothesis": "The 9505 startup repair compiled and passed 5,838 required tests, but one of 13,176 historical tests still required the former 484 declaration limit. Enforcing the tighter positive ceiling <= 391 in that test and executing the actual historical guard before the Android build removes the stale fixture failure without changing production startup code or relaxing any acceptance gate.",
+  "version": "5.0.9507",
+  "baseline": "44cb0ce76c9c2ad1134946a784c611fdd490b545",
+  "hypothesis": "The 9505 phone capture has zero live fills, a false executable-minimum refusal caused by optional 3% headroom, and 51% blocking GC. Bound optional headroom by the unchanged risk position cap so the ordinary route floor can reach the complete risk decision. Remove repeated learned-signature splitting without caching or changing scores. Correct episode-unit labels so provisional FDG allowances cannot be mistaken for sealed orders or fills.",
   "authority": {
-    "FDG": "The 9505 production extractions and all trading policy remain byte-identical. The historical test now enforces a positive declaration ceiling no larger than 391 and retains every original field-manual/return/workflow assertion.",
-    "startup": "Same PIN, service readiness, upgrade identity and data preservation. No wallet or learning reset and no authority to start live trading from CI.",
-    "release gate": "Keep every existing required regression, full-history, signing, upgrade, release ART and runtime acceptance gate. Print bounded app-scoped verifier/bootstrap evidence on failure; do not accept a debug pass as a release pass."
+    "FDG": "Select optional seal headroom only when the existing wallet, cash and risk position caps fund it. Otherwise retain the original configured/route floor. Complete admission, risk, fee, depth, sealed-economics and finality checks remain binding. The evaluate body remains byte-identical to 9506.",
+    "native scorer": "Read current counts and expectancy on every call. Preserve exact precedence, minimum samples, longest-subset preference, tie order, score conversion and bootstrap rules. No vote or selected pattern is cached.",
+    "diagnostics": "Relabel existing evidence counters as candidate episodes and FDG results, not unique mints or sealed orders. Do not change counter keys, values, authority or bounded-record semantics.",
+    "release gate": "Keep required and full historical tests, signing/security, in-place upgrade, Android35 release ART/bootstrap/first loop and exact-commit runtime acceptance. Retain the 391-declaration ceiling and startup extraction."
   },
   "regression_risks": [
-    "The corrected fixture must reject increases above 391, and the actual historical method must execute in the fast gate. No skipped test or baseline update may hide a failure.",
-    "Method extraction could change evaluation order, exception fallbacks or an output; compare the moved sizing body exactly and exercise neutral, blocked, successful and exceptional orthogonal reads.",
-    "Source size is a guard, not proof of DEX validity. Only the actual signed release must pass Android35 ART and startup after in-place upgrade.",
-    "An emulator does not reproduce the owner phone history or all Android16 behavior. Retain phone acceptance as missing until reported.",
-    "No change to existing live safety, capital limits, dynamic stops, sliding profit locks or runner reserve. Any changed trading result requires exact-lot evidence."
+    "A fallback route minimum must still fit every actual risk, liquidity, fee, cash and lane-envelope constraint. Replay below-floor and CAP+LOSS cases; never infer an eventual fill from a passed size gate.",
+    "The earlier headroom equity read may differ from the later complete risk read. The complete risk decision and execution-time wallet/price controls remain authoritative; no earlier read grants permission.",
+    "Literal signature splitting has empty-segment, duplicate, Unicode and first-encounter semantics. Compare the new selector with the exact old expression over randomized and adversarial books and changed records.",
+    "A JVM allocation benchmark does not establish total phone allocation, GC or latency. Keep the full workload, owner history, queue loss and missed opportunities open until a new capture.",
+    "Candidate episode counts are not unique mints and provisional FDG results are not sealed tickets. Keep exact identity joins and canonical fills separate.",
+    "Actual release ART and in-place upgrade must pass; package verification or debug startup cannot substitute. Preserve PIN and data without reset.",
+    "No change to capital limits, dynamic stops, sliding profit locks, runner reserve, executor economics or realized accounting. Existing open audit obligations remain open."
   ],
   "metrics": {
     "discovery": {
-      "mechanism": "Startup recovery makes existing discovery workers reachable. No feed or hunter policy changes.",
+      "mechanism": "No feed, hunter or discovery eligibility change. Reduced scorer allocation may give existing lane processing more useful time; verify exact timely offers and misses.",
       "measure": "Unique launches heard by source, age, lane and setup, plus qualified offers reaching FDG before expiry.",
       "acceptance": "No reduction in matched intake. Recover more timely receipts than lost under load. List later runners missed on both arms.",
-      "missing": "No candidate owner-phone capture, matched token/lot replay or reconciled live outcomes yet. Emulator startup is software acceptance only."
+      "missing": "9505 owner-phone reference only: zero live fills, one sealed attempt, no subsequent 9507 capture or matched executable outcome. Local controlled tests establish software behavior; Android acceptance and forward after-cost outcomes remain separate."
     },
     "buys": {
-      "mechanism": "Restore loading of the existing FDG class. Keep exact source ordering, checks, sealed economics and attribution; no extra admission permission.",
+      "mechanism": "Remove false CAP rejection when optional 3% padding exceeds the unchanged position cap but the ordinary executable floor fits. All actual risk and send-time constraints still run.",
       "measure": "Matched offer, gate, allowed, ticket, sent, confirmed and failed or pending legs by version.",
-      "acceptance": "No duplicate opens, no bypass. Report gained and lost confirmed automatic positions and their cash outcomes.",
-      "missing": "No candidate owner-phone capture, matched token/lot replay or reconciled live outcomes yet. Emulator startup is software acceptance only."
+      "acceptance": "The exact cap-bound fixture chooses 0.05 instead of 0.0515 and passes the complete existing risk decision. Below-floor, cash, fee, liquidity, lane and stop-loss failures remain refused. Require exact automatic ticket/send/fill receipts before claiming restored trading.",
+      "missing": "9505 owner-phone reference only: zero live fills, one sealed attempt, no subsequent 9507 capture or matched executable outcome. Local controlled tests establish software behavior; Android acceptance and forward after-cost outcomes remain separate."
     },
     "decision_delay": {
-      "mechanism": "Reduce the size of the method verified at class load. No provider reads, scheduling budgets or decision thresholds change.",
+      "mechanism": "Avoid allocating signature lists for every learned pattern on native fallback lookups. No cached verdict, slower cadence, shortened study window or freshness relaxation.",
       "measure": "First heard to first decisive verdict p50 and p90, within five seconds and no decision by horizon.",
       "acceptance": "Improve timely coverage and p90 on the same population. Show never and censored rows.",
-      "missing": "No candidate owner-phone capture, matched token/lot replay or reconciled live outcomes yet. Emulator startup is software acceptance only."
+      "missing": "9505 owner-phone reference only: zero live fills, one sealed attempt, no subsequent 9507 capture or matched executable outcome. Local controlled tests establish software behavior; Android acceptance and forward after-cost outcomes remain separate."
     },
     "buy_delay": {
-      "mechanism": "No change to executor, transaction building, RPC routing, send or confirmation. Startup must first be proven.",
+      "mechanism": "No executor, RPC, send or confirmation changes. Measure any additional eligible attempt separately from quote refusal and confirmed fill.",
       "measure": "Decision to sent, sent to confirmed, decision to confirmed and heard to confirmed p50 and p90 with unfilled count.",
       "acceptance": "Lower end-to-end p90 with no increased unfilled share in comparable conditions.",
-      "missing": "No candidate owner-phone capture, matched token/lot replay or reconciled live outcomes yet. Emulator startup is software acceptance only."
+      "missing": "9505 owner-phone reference only: zero live fills, one sealed attempt, no subsequent 9507 capture or matched executable outcome. Local controlled tests establish software behavior; Android acceptance and forward after-cost outcomes remain separate."
     },
     "speed": {
-      "mechanism": "Split the oversized FDG method and remove its invalid nullable register merge. Check ART, first loop, restart, heap and GC separately.",
+      "mechanism": "Preserve the startup fix and reduce one measured scorer allocation source. Compare actual old/new selection and allocation, then release startup and sustained phone GC independently.",
       "measure": "Release ART verification, PIN to dashboard/service bootstrap and first loop, crash or VerifyError count; report seeded restart retention, heap and GC independently.",
-      "acceptance": "The exact signed 9506 APK upgrades over the accepted 9497 APK, preserves PIN/data, verifies on Android35 and reaches SERVICE_BOOTSTRAP_READY_6516 and BOT_LOOP_TICK. Runtime smoke must pass for the same commit. Owner-phone acceptance remains separate.",
-      "missing": "No candidate owner-phone capture, matched token/lot replay or reconciled live outcomes yet. Emulator startup is software acceptance only."
+      "acceptance": "Require unchanged selection across 5,000 randomized books and materially lower allocated bytes in the fixed 513-pattern fallback workload. The exact signed 9507 APK must pass all release upgrade/ART/bootstrap/first-loop gates and same-commit runtime; confirm phone behavior separately.",
+      "missing": "9505 owner-phone reference only: zero live fills, one sealed attempt, no subsequent 9507 capture or matched executable outcome. Local controlled tests establish software behavior; Android acceptance and forward after-cost outcomes remain separate."
     },
     "profit_capture": {
-      "mechanism": "Preserve every sizing expression and the exact final economic block. Exits, dynamic stops, sliding locks and runner reserve are unchanged.",
-      "measure": "Bot-only realised after-cost SOL and percent by whole lot, 25\u2013200%, over 200%, extreme runners, missed runners and fee-adjusted peak giveback.",
-      "acceptance": "Reject the first unknown 90x reading without suppressing the mint. Accept later exact provenance while refusing a lone jump. Retain suppression for conflicting pools. Require no lost rungs and improved automatic realized net capture on matched trials before claiming economic benefit.",
-      "missing": "No candidate owner-phone capture, matched token/lot replay or reconciled live outcomes yet. Emulator startup is software acceptance only."
+      "mechanism": "Entry sizing correction can allow an otherwise refused candidate to continue. No exit policy change. Preserve dynamic stops, sliding locks, partial ownership and runner reserve; no modeled peak is realized profit.",
+      "measure": "Bot-only realised after-cost SOL and percent by whole lot, 25–200%, over 200%, extreme runners, missed runners and fee-adjusted peak giveback.",
+      "acceptance": "Require no lost sliding-floor rungs or runner reserve and improved automatic realized net capture on matched trials. Report no-fill opportunities, losses, manual exits, giveback and uncertainty rather than counting later highs as attainable proceeds.",
+      "missing": "9505 owner-phone reference only: zero live fills, one sealed attempt, no subsequent 9507 capture or matched executable outcome. Local controlled tests establish software behavior; Android acceptance and forward after-cost outcomes remain separate."
     },
     "net_equity": {
-      "mechanism": "No accounting or exposure-policy changes. A restored startup is not evidence of profitable account growth.",
+      "mechanism": "No accounting, deposit, exposure or risk-budget changes. A corrected sizing decision and lower allocations do not establish after-cost account growth.",
       "measure": "End minus start wallet and marked open inventory less external net deposits after all fees, drawdown and exposure.",
       "acceptance": "Require positive net improvement with unchanged risk on held-out runs and independently reconciled live windows. Report both absolute and relative change.",
-      "missing": "No candidate owner-phone capture, matched token/lot replay or reconciled live outcomes yet. Emulator startup is software acceptance only."
+      "missing": "9505 owner-phone reference only: zero live fills, one sealed attempt, no subsequent 9507 capture or matched executable outcome. Local controlled tests establish software behavior; Android acceptance and forward after-cost outcomes remain separate."
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/GoldenTapeRegressionTest.kt",
-    "lifecycle_apk/ci/test_fdg_startup_9505.py",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LiveRiskPolicy7807.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/EducationSubLayerAI.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/ApprovalPatternMatch9507.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DecisionEpisode8535.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TradePath9074.kt"
   ],
   "tests": [
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9507ExecutableFloorTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9507ApprovalPatternAllocationTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9074WiringAuditTest.kt",
+    "lifecycle_apk/ci/test_executable_floor_9507.py",
     "lifecycle_apk/ci/test_fdg_startup_9505.py",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8418FdgEvaluateTextTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateGateSignalReceiptTest.kt",
     "ci/test_release_startup_failure.py",
     "ci/test_upgrade_data_access_8418.py",
-    "tools/test_build_evidence.py",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/GoldenTapeRegressionTest.kt"
+    "tools/test_build_evidence.py"
   ],
   "controlled_comparison": {
-    "baseline": "9505 d566b17669de500400c5723fe4dd079904c81c38 run 49191977296: compile and release signing passed; required 5,838 / 0 failures; historical 13,176 / 1 failure (stale 484 assertion),0 errors or skips. Debug runtime passed; release ART/upgrade skipped; no accepted APK.",
-    "candidate": "Run the actual historical guard against the stricter 391 maximum before Android compilation and retain all 13 actual producer cases. Production FinalDecisionGate bytes remain identical to 9505. Repeat required/full tests, signing, actual release upgrade/startup and runtime for the exact 9506 commit.",
-    "financial_status": "No changed trading authority, signed live outcomes or measured economic improvement."
+    "baseline": "Code parent 9506 44cb0ce76c9c2ad1134946a784c611fdd490b545. Latest owner evidence is 9505 d566b1766, captured 14 Dec 2026 12:38 Brisbane, SHA256 72a767c66febcbc667b8f7ef1d4441ba14b35c618e7db4a507ffe9c7851475e4. 1,118s uptime, zero live fills, one sealed executor attempt, 51% blocking GC. The old 9499 heap-map subsection is not current 9505 evidence.",
+    "candidate": "Actual selector and complete risk-decision tests replay the numerical cap boundary and preserved refusal walls; a negative control with the old selector fails two cases. Approval selection matches the exact old algorithm on 5,000 randomized books. A warmed 513-pattern/100-read run allocated 23,060,808 bytes before and 100,048 after. That workload is not a phone-memory forecast. Keep all release acceptance gates.",
+    "financial_status": "No 9507 phone outcomes or restored trading/profit claim. The one identified 9505 executor attempt failed the current sealed economics check; no change to that guard is justified by this capture."
   }
 }

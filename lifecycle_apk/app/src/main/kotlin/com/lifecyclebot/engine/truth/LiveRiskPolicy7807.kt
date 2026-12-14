@@ -481,6 +481,10 @@ object LiveRiskPolicy7807 {
         return 0.30 - 0.15 * t
     }
 
+    /** The existing position cap for an executable minimum; also bounds optional FDG seal headroom. */
+    fun executableMinimumCap9507(laneCapSol: Double, equitySol: Double): Double =
+        maxOf(laneCapSol, equitySol * smallAccountMinShare7987(equitySol))
+
     fun executableMinRiskOk(execMinSol: Double, stopPct: Double, costPct: Double, equitySol: Double): Boolean {
         if (!execMinSol.isFinite() || execMinSol <= 0.0) return true
         if (!equitySol.isFinite() || equitySol <= 0.0) return false
@@ -826,7 +830,7 @@ object LiveRiskPolicy7807 {
             // lane's 20% position cap refused EVERY meme order below 0.137 SOL equity (5.0.7985: equity
             // 0.1215, cap 0.0243 < min 0.0273, 177 refusals, runner grabs included). The minimum may use
             // up to [smallAccountMinShare7987] of equity; the hard per-trade loss cap below still binds.
-            val minCap7987 = maxOf(laneCap, i.equitySol * smallAccountMinShare7987(i.equitySol))
+            val minCap7987 = executableMinimumCap9507(laneCap, i.equitySol)
             val minFundable7840 = executableFloor8269 <= minCap7987 + 1e-12 && executableFloor8269 <= liqCap + 1e-12
             val minRiskSafe7840 = minFundable7840 &&
                 executableMinRiskOk(executableFloor8269, stop, minCost7840, i.equitySol)
