@@ -1,96 +1,68 @@
 {
-  "version": "5.0.9546",
-  "baseline": "99c7e852baae23202080b271cad6f4ade8b65230",
-  "hypothesis": "Repair the exact rejected 5.0.9546 main candidate 99c7e852baae23202080b271cad6f4ade8b65230 without changing production behavior. Build 49469306213 compiled and signed the APK, but the required regression population never ran because Aate9545PaperExecutionBoundaryTest.kt read reservation.position repeatedly after a non-null assertion; Kotlin correctly refuses that cross-module public-property smart cast. Bind the position once with requireNotNull and assert the same fresh remaining quantity and cost basis through the stable local. This is a test-compilation/release-evidence repair only. The production candidate remains the five-defect 9546 repair measured against 5.0.9545 ac7106089e212e256516ac4f911205b553c0004e: module-scoped PAPER refusal constants, embedded V3 proposal-only authority, once-only late CryptoAlt convergence, LearningCounter destroyed-thread protection and exact runtime funnel identities. Preserve wallet, LIVE mode, order, exposure, size, risk, slippage, route, stop, profit-floor, catastrophe and manual-trade authorities. Neither the compile repair nor the mechanically successful smoke establishes profitable trading or progress toward 40,000x growth.",
-  "latency_target": {
-    "strict_less_than_ms": 10000,
-    "clock": "Original first-heard or signal through verdict, qualification, sealed ticket, send and confirmation; retries retain the original clock.",
-    "population": "Every applicable candidate and attempt, including late, waiting, expired, never-decided, unknown and unfilled observations.",
-    "status": "FAILED on exact 5.0.9546 smoke 49469306218: of 390 completed pre-restart first-heard observations, 165 were strictly under ten seconds and 224 failed (207 late plus 17 still waiting beyond ten seconds), with one additional pending observation under ten seconds. First-decision p50 was 16.6 seconds and p90 225.3 seconds. No LIVE fill was observed."
-  },
+  "version": "5.0.9547",
+  "baseline": "1e807d7164bc1b1026244f91b16cccefd555e8e0",
+  "hypothesis": "Correct the release evidence omitted from the immediate parent. No Kotlin or test changes in this follow-up. The comparison to 89c2c9557b2e1e6918cd5772b16dddace4b97a77 remains the substantive per-token entry comparison; see docs/forensics/per-token-entry-authority-candidate.md.",
   "authority": {
-    "embedded_v3": "BotService's embedded V3 produces an immutable scored proposal and returns before TradeExecutor. Existing canonical owner election and FinalDecisionGate remain the only path to a sealed execution intent. Direct/standalone V3 retains its historic executor default and BotService retains the missing-ticket refusal before doBuy.",
-    "crypto_init": "One once-only readiness receipt distinguishes started from ready. Within-budget and exact-boundary completion apply the same plan once; a genuinely late completion re-reads current config and applies that same plan once. Disabled/off still stops. The 12-second bootstrap bound is unchanged.",
-    "learning_ui": "A running prewarm captures a lifecycle generation and rechecks refreshing, destroyed, generation equality and HandlerThread liveness immediately before repost. Pause/destroy invalidate before queued removal and quit.",
-    "paper_refusal": "PAPER malformed-receipt and sealed-decision-window refusal constants become internal, remain behaviorally distinct and receive no dead-code exemption.",
-    "runtime_evidence": "Proposal emissions are not fills. Full mint/version is unavailable in proposal logs and owner-offer identity is uninstrumented, so both limitations are printed. Exact attempt/receipt identifiers are deduplicated separately.",
-    "preservation": "No wallet, live-mode, order, transfer, exposure, capital, size, risk, safety, slippage, route, stop, profit-floor, catastrophe or manual-trade authority changes.",
-    "release": "Exact 9546 build 49469306213 passed APK compilation and signing/security but failed step 34 before running regressions: Aate9545PaperExecutionBoundaryTest.kt:155 did not compile because reservation.position is a public property across a module boundary. Build artifact unit-regression-diag-99c7e852, digest sha256:945f33188675ce5a867c896353fc371e8ccec55ee16e6657accf739a961811d7, is retained. Smoke 49469306218 passed its mechanical gates but cannot make the candidate installable. The repaired exact tree requires the complete Android, XML, signing, upgrade, runtime-dependency and release gates anew."
+    "entry": "Carry forward same-token move scoring and shadow-only measured pocket override. Candidate cost proof remains binding.",
+    "preservation": "No changes to risk, hard safety rules, route, orders, wallets, exits or test gates."
   },
   "regression_risks": [
-    "Returning a V3 proposal before TradeExecutor could lose a standalone execution user. The constructor default remains direct execution; only the manager-created embedded orchestrator opts into proposal-only mode.",
-    "Proposal-only V3 could be mistaken for an FDG allow or fill. Runtime evidence names proposals separately and leaves owner offers censored rather than inferred.",
-    "A late CryptoAlt receipt could double-apply start or use stale config. Both completion paths call one shared plan; the late path re-reads ConfigStore; once-only initialization and boundary controls are required.",
-    "An interrupted CryptoAlt init can publish failure. Failure never starts the trader and remains a named not-ready receipt; no timeout or safety guard is weakened.",
-    "A stale LearningCounter callback can race after the final guard. Device teardown must show no dead-thread Handler signature; source tests alone are insufficient.",
-    "Narrowing constant visibility could hide a refusal. Behavioral tests exercise malformed receipt and out-of-band decision separately, and the dead-code guard remains unchanged.",
-    "The new funnel can reduce apparent execution counts because previous counts included unrelated strings. This is intended truth correction; historical comparisons must use exact identities and explicitly retain censored populations.",
-    "Strict timing, memory/OOM/GC, quote/cost conflicts, dynamic stop/fluid-floor receipts and verified LIVE after-cost growth remain open and cannot be inferred from these repairs."
+    "Pooled priors might previously have carried real early winners through admission. Frozen same-input tests are not matched live or historical fill evidence. Check missed winners as well as avoided losers.",
+    "Existing configured lane fallback and other learned authorities remain outside this patch.",
+    "Passing metadata, host tests or Android smoke does not prove handset or live performance."
   ],
   "metrics": {
     "discovery": {
-      "mechanism": "No scanner, hunter, oracle, birth, source, lane qualification or discovery filter changes. Embedded V3 proposal identity is separated from downstream owner/FDG identity.",
-      "measure": "Per full mint, source, birth, setup and episode: first sight, proposal, owner offer, FDG verdict, ticket, confirmation or exact terminal refusal; report censored and unanswered identities.",
-      "acceptance": "No matched candidate loses a canonical owner/FDG evaluation because the false direct callback was removed; no reference discovery/qualification is lost.",
-      "missing": "The 9546 smoke provides 390 completed first-heard timing observations but no matched chronological baseline/candidate cohort, no LIVE fill and no complete owner-offer identity. Proposal logs still expose only prefixes. Discovery quality and realised opportunity capture remain unanswered."
+      "mechanism": "No source, hunter or discovery changes.",
+      "measure": "Join first sight, qualification and verdict by full mint, episode and candidate version.",
+      "acceptance": "No lost eligible discovery or qualification on matched replay.",
+      "missing": "No independently matched before/after handset and executable whole-position evidence for this candidate. No performance improvement is claimed."
     },
     "buys": {
-      "mechanism": "Embedded V3 stops making an impossible pre-FDG executor callback; canonical lane election, FDG, sizing and the sealed ticket remain unchanged. PAPER refusal reasons remain executable and distinct.",
-      "measure": "Unique full-mint candidate versions, sealed intent attempt IDs, executor request attempt IDs, committed ticket IDs, confirmed lots and exact refusal causes by mode/lane/setup.",
-      "acceptance": "Zero embedded pre-FDG executor callbacks; every executor request has sealed provenance; direct missing-ticket calls still refuse; no weakened buy protection or duplicate fill.",
-      "missing": "The 9546 smoke contains 46 committed PAPER buy-ticket identities and 13 PAPER terminal-cash identities, but zero verified LIVE fills. PAPER counts do not establish executable LIVE quality, frequency or growth."
+      "mechanism": "Two pooled inputs no longer supply the binding move: selected strategy cohort and measured pocket gross substitution.",
+      "measure": "Compare exact mint, version, decision gross, full cost, terminal reason, ticket and fill; retain unknowns.",
+      "acceptance": "Supported independent token moves still qualify; pooled inputs alone cannot turn a below-cost candidate into an allow.",
+      "missing": "No independently matched before/after handset and executable whole-position evidence for this candidate. No performance improvement is claimed."
     },
     "decision_delay": {
-      "mechanism": "Remove false V3 callback work and preserve original clocks; no scheduler, concurrency, cooldown or gate threshold changes.",
-      "measure": "Original heard to proposal, owner, verdict, qualification and ticket with n, p50, p90, under-ten, late, never, waiting, unknown and censored cases.",
-      "acceptance": "Every applicable signal strictly under ten seconds, zero hidden exceptions and no slower matched episode.",
-      "missing": "9546 failed the target: 165/390 completed pre-restart observations were under ten seconds; 207 were late, 17 were waiting beyond ten seconds and one remained pending under ten seconds. First-decision p50=16.6 seconds and p90=225.3 seconds. Exact matched baseline episodes remain absent."
+      "mechanism": "No deadline or scheduling changes.",
+      "measure": "Compare original first-heard to verdict and ticket including late, missing and waiting episodes.",
+      "acceptance": "Strictly under ten seconds for each applicable episode with no hidden exclusions.",
+      "missing": "No independently matched before/after handset and executable whole-position evidence for this candidate. No performance improvement is claimed."
     },
     "buy_delay": {
-      "mechanism": "No LIVE quote, sender, fee, route, ticket or finality change. Evidence now separates executor request from committed receipt.",
-      "measure": "Per exact attempt: decision, call, send, confirmation, expiry, refusal and unfilled state; never substitute request count for fill count.",
-      "acceptance": "Under five seconds decision-to-confirmation and under ten seconds original signal-to-confirmation, with zero unfilled applicable tickets and no duplicate send.",
-      "missing": "No 9546 signed LIVE buy receipt exists. Its PAPER ticket and terminal identities cannot establish LIVE decision-to-send or confirmation timing."
+      "mechanism": "No sender, route, fee, or confirmation changes.",
+      "measure": "Join ticket, call, send and confirmation by exact attempt ID, including unfilled attempts.",
+      "acceptance": "No slower matched eligible attempt; original decision and fill deadlines still apply.",
+      "missing": "No independently matched before/after handset and executable whole-position evidence for this candidate. No performance improvement is claimed."
     },
     "speed": {
-      "mechanism": "Eliminate false embedded V3 callback work, converge a late CryptoAlt init without repeating initialization, prevent LearningCounter dead-thread repost and remove misleading generic grep accounting. No worker capacity is raised.",
-      "measure": "V3 proposal/callback counts, CryptoAlt init/start invocations at before/at/after boundary, dead-thread Handler signatures, loop/worker timing, heap/PSS, GC/blocking, OOM, screens and restart.",
-      "acceptance": "Zero ticketless embedded callbacks, one CryptoAlt init/plan/start when enabled, zero start when disabled, zero dead-thread callback, no loop/heap/GC/ANR regression.",
-      "missing": "9546 smoke showed no OOM, VerifyError, ANR or process death, but pre-restart heap reached 304/325 MB with PSS 596 MB, 599 GCs consumed 353.9 seconds in 612 seconds and 22 blocking GCs consumed 53.8 seconds. After restart heap reached 433/512 MB and PSS 747 MB in 26 seconds. The build's required regression tests did not compile, so no release claim is available."
+      "mechanism": "No changes to workers, concurrency or storage.",
+      "measure": "Compare on-device runtime, heap/PSS, GC blocking and process restarts.",
+      "acceptance": "No measured resource or stability regression.",
+      "missing": "No independently matched before/after handset and executable whole-position evidence for this candidate. No performance improvement is claimed."
     },
     "profit_capture": {
-      "mechanism": "No dynamic stop, fluid floor, peak, trigger, sell quantity, route, partial, terminal or runner-tail behavior changes. Runtime terminal-cash IDs are reported separately from proposals and buys.",
-      "measure": "Per exact lot: fresh net quote, peak, moving floor, trigger, dispatch, partial/final receipt, costs and continued tail; manual, PAPER, shadow and LIVE separated.",
-      "acceptance": "No matched automatic exit or receipt is lost; exact 25-200% and above-200% automatic LIVE results reconcile after costs without manual attribution.",
-      "missing": "9546 smoke recorded PAPER only: 19 completed positions, 18 graded and one scratch; six nominal 25-200% results and zero above 200%, with no verified LIVE lot. Exact per-lot receipts were not available in the summarized smoke. WAHA/RETURN, CARDS/VOICES/MASK and the four 9493 conflicts including 2X2Nitaj remain open."
+      "mechanism": "No change to stop, profit-lock, partial or terminal exit authority.",
+      "measure": "Match automatic full positions and partial receipts; identify missed winners as well as avoided losers.",
+      "acceptance": "No loss of supported runner capture on held-out replay.",
+      "missing": "No independently matched before/after handset and executable whole-position evidence for this candidate. No performance improvement is claimed."
     },
     "net_equity": {
-      "mechanism": "No accounting formula, transfer, wallet or exposure change. Evidence correction prevents proposal text from being presented as economic conversion.",
-      "measure": "Same-currency ending liquid plus verified open equity less starting equity and net external transfers, after all costs, reconciled to exact automatic lots and separate manual/PAPER/shadow populations.",
-      "acceptance": "Positive reconciled automatic LIVE net equity without matched regression, with 25-200%, above-200%, losses, drawdown, open risk, frequency and censored inventory reported.",
-      "missing": "9546 produced zero verified LIVE fills and no independent matched replay or reconciled automatic LIVE equity window. The $25-to-$1,000,000 objective remains unproven; four 9493 cost conflicts lack independent signed cash/fee/sale proof."
+      "mechanism": "No accounting or exposure-policy changes.",
+      "measure": "Reconcile exact automatic live positions and equity after all costs; separate manual and paper.",
+      "acceptance": "No matched after-cost regression; positive verified equity is not assumed.",
+      "missing": "No independently matched before/after handset and executable whole-position evidence for this candidate. No performance improvement is claimed."
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PaperQuote9189.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/perps/CryptoAltTrader.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/ui/LearningCounterActivity.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/V3EngineManager.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/core/BotOrchestrator.kt",
-    "ci/runtime-test.sh",
-    "ci/runtime_evidence.py"
+    "AATE_VERSION",
+    "lifecycle_apk/AATE_VERSION",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/NetEdge8030.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/StrategyRunner8153.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt"
   ],
   "tests": [
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9545PaperExecutionBoundaryTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9546CryptoAltInitBoundaryTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9546LearningCounterLifecycleTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9546V3ProposalAuthorityTest.kt",
-    "lifecycle_apk/ci/test_crypto_alt_init_boundary_9546.py",
-    "lifecycle_apk/ci/test_learning_counter_lifecycle_9546.py",
-    "lifecycle_apk/ci/test_v3_proposal_authority_9546.py",
-    "lifecycle_apk/ci/test_runner_trail_landing_9542.py",
-    "ci/test_runtime_evidence.py",
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
     "lifecycle_apk/ci/entry_guard_9529.py",
     "lifecycle_apk/ci/test_spent_move_9527.py",
@@ -98,10 +70,14 @@
     "tools/test_no_regression.py",
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
-    "lifecycle_apk/ci/cortex-jvm/run.sh"
+    "lifecycle_apk/ci/cortex-jvm/run.sh",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8153StrategyTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8872PaperOffInLiveTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9177MeasuredPocketAuthorityTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9328BasePocketEconomicsTest.kt"
   ],
   "non_regression": {
-    "tested_change": "3e2d08c3a9c181b25e38f89e55289019f3d1377431f7ec0554d47a5266f7ab23",
+    "tested_change": "b1b93f1bd7020e2736ba40094c018a8619eac39c6d553f8528e1769184dda685",
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
     "coverage": {},
     "phone_status": "unproven",
@@ -110,10 +86,10 @@
     "unexplained_changes": []
   },
   "controlled_comparison": {
-    "named_baseline": "Immediate release-repair baseline: rejected 5.0.9546 main 99c7e852baae23202080b271cad6f4ade8b65230, build 49469306213 and smoke 49469306218. Production-behavior baseline remains 5.0.9545 ac7106089e212e256516ac4f911205b553c0004e; runtime fault evidence also uses rejected 5.0.9544 bad7ded87211ce1c54c93a90bde9dadc0d651ac4 because 9545 had no accepted runtime result.",
-    "before": "Build 49469306213 compiled and signed AATE_v5.0.9546.apk, then :app:compileReleaseUnitTestKotlin failed at Aate9545PaperExecutionBoundaryTest.kt:155. Kotlin could not smart-cast reservation.position after !! because the public API property is declared in a different module; therefore none of the required regression assertions ran. Independent smoke 49469306218 mechanically passed but failed the behavioral target: 165/390 completed first-heard observations under ten seconds, zero LIVE fills, heavy GC, 17/17 acceptance-audit failures and PAPER-only outcomes.",
-    "after_prediction": "A stable requireNotNull local compiles across the module boundary and preserves the exact remaining-quantity and remaining-cost assertions. No production byte, authority, threshold or financial behavior changes. The same 9546 production candidate must rerun every release gate; smoke latency, memory, acceptance and LIVE-outcome failures remain open.",
-    "after_measured": "Repository-local build-evidence validation and 11 build-evidence unit tests pass; git diff --check passes. The focused Gradle invocation was attempted but this executor has no Gradle 8.7 distribution and network policy blocks services.gradle.org, so local Android compilation remains explicitly unverified. Exact GitHub Android/XML/regression/signing/upgrade/runtime/release gates are mandatory. The prior 9546 smoke is retained as adverse evidence, not reused as acceptance for the repaired tree.",
-    "rollback": "Reject the repaired candidate if the release-unit tests still fail to compile, any assertion fails, or any Android compilation/XML/signing/upgrade/runtime/release gate fails. Also reject if production tree content differs from 99c7e852 beyond the already-specified 9546 production changes. Do not weaken, exempt or skip a test."
+    "named_baseline": "Immediate Git parent 1e807d7; substantive per-token repair baseline 89c2c955.",
+    "before": "Build 49491414717 stopped at the parent check before APK compilation.",
+    "after_prediction": "Exact-parent evidence reaches unmodified mandatory behavioral and Android gates.",
+    "after_measured": "The prior candidate recorded 400 host tests and 144 controls, with 36 expected historical flips. These do not establish matched executable fills or production performance. Android package, signing, upgrade and runtime acceptance are unverified.",
+    "rollback": "Reject the APK if any mandatory check fails. Do not disable a test or publish an unaccepted artifact."
   }
 }
