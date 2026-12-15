@@ -9581,11 +9581,36 @@ class Executor(
                         PipelineHealthCollector.labelInc("QUICK_RUNNER_EMERGENCY_BANK_95PCT")
                     } catch (_: Throwable) {}
                     onLog("🚀 QUICK RUNNER 6x BANK: ${ts.symbol} +${bestPnl.toInt()}% — dual-source confirmed, banking 95%", ts.mint)
-                    // Use standard doSell (full path) — the sell size fraction is
-                    // applied inside the executor's normal sell handler based on
-                    // remaining position. This is treated as effectively-full
-                    // for the purposes of unlocking the runner.
-                    doSell(ts, "QUICK_RUNNER_6X_BANK_95PCT", wallet, walletSol)
+                    // V5.0.9538 — this is a slice, not a labelled full exit.
+                    // 5.0.9537 sent it through doSell; runner doctrine held that
+                    // request, then a later floor sold 100% and left no tail.
+                    // PAPER reports synchronously; LIVE reports only from its
+                    // confirmed partial finalizer through this callback.
+                    requestPartialSell(
+                        ts = ts,
+                        sellPercentage = RunnerExitContract8136.QUICK_RUNNER_6X_BANK_FRACTION_9538,
+                        reason = RunnerExitContract8136.QUICK_RUNNER_6X_BANK_REASON_9538,
+                        wallet = wallet,
+                        walletBalance = walletSol,
+                    ) { receipt9538 ->
+                        try {
+                            if (receipt9538.applied && !receipt9538.terminal) {
+                                PipelineHealthCollector.labelInc("QUICK_RUNNER_6X_BANK_CONFIRMED_9538")
+                                ForensicLogger.lifecycle(
+                                    "QUICK_RUNNER_6X_BANK_CONFIRMED_9538",
+                                    "mint=${ts.mint.take(10)} sym=${ts.symbol} operationId=${receipt9538.operationId} " +
+                                        "remainingRaw=${receipt9538.confirmedRemainingRaw8527} terminal=false",
+                                )
+                            } else {
+                                PipelineHealthCollector.labelInc("QUICK_RUNNER_6X_BANK_REFUSED_9538")
+                                ForensicLogger.lifecycle(
+                                    "QUICK_RUNNER_6X_BANK_REFUSED_9538",
+                                    "mint=${ts.mint.take(10)} sym=${ts.symbol} applied=${receipt9538.applied} " +
+                                        "terminal=${receipt9538.terminal} authority=${receipt9538.authorityResult}",
+                                )
+                            }
+                        } catch (_: Throwable) {}
+                    }
                     return
                 }
             }
@@ -20171,12 +20196,12 @@ class Executor(
                         val losers6312 = com.lifecyclebot.engine.LiveWinDNAStore.losingSetupFrequency(minCount = 8, lane = layerTag, mode = LiveWinDNAStore.runtimeMode8418())
                         val loserRow6312 = losers6312.firstOrNull { it.first.equals(setupKey6312, ignoreCase = true) }
                         if (loserRow6312 != null && loserRow6312.second >= 8 && loserRow6312.third <= -20.0) {
-                            // Journal-authority escape: if the LANE itself is
-                            // journal-profitable, defer to the full veto (which
-                            // has the lane-authority override at line ~12648).
+                            // V5.0.9538 — only automatic, clean LIVE terminal
+                            // receipts can excuse the lane. PAPER and a manual
+                            // owner save do not prove the bot can repeat it.
                             val laneJournalProfitable6312 = try {
                                 val laneStats = com.lifecyclebot.engine.StrategyTelemetry
-                                    .computeLeaderboard(environment = null, includePartials = false, limit = 2_500)
+                                    .computeAutomaticCleanLiveTerminalLeaderboard(limit = 2_500)
                                     .firstOrNull { it.strategy.equals(layerTag, ignoreCase = true) }
                                 laneStats != null && laneStats.trades >= 15 &&
                                     laneStats.totalSolPnl > 0.0 && laneStats.meanPnlPct > 0.0
@@ -20274,11 +20299,13 @@ class Executor(
                 // V5.0.6286 — Lowered trades floor 40 → 15 so newer lanes
                 //             (or those tagged with different names in the
                 //             layerTag vs journal strategy field) still
-                //             receive the escape hatch. Journal truth
-                //             outranks tiny DNA slices.
+                //             receive the escape hatch. V5.0.9538 narrows
+                //             journal truth to automatic clean LIVE terminal
+                //             receipts: manual/PAPER outcomes cannot excuse a
+                //             bot setup whose own DNA is losing.
                 val laneJournalProfitable = try {
                     val laneStats = com.lifecyclebot.engine.StrategyTelemetry
-                        .computeLeaderboard(environment = null, includePartials = false, limit = 2_500)
+                        .computeAutomaticCleanLiveTerminalLeaderboard(limit = 2_500)
                         .firstOrNull { it.strategy.equals(layerTag, ignoreCase = true) }
                     laneStats != null && laneStats.trades >= 15 &&
                         laneStats.totalSolPnl > 0.0 && laneStats.meanPnlPct > 0.0
@@ -24888,8 +24915,15 @@ class Executor(
             return
         }
         val pct = RunnerExitLive8136.budget8136(ts, sellPercentage.coerceIn(0.0, 1.0), reason)  // V5.0.8136 — one residual share budget
-        if (pct <= 0) { spikeRefused8337(reason, "SHARE_BUDGET_OR_TICKET_8502"); return }
-        if (bank9499 && pct != RunnerBank9499.FRACTION) return
+        if (pct <= 0) {
+            spikeRefused8337(reason, "SHARE_BUDGET_OR_TICKET_8502")
+            receipt6566?.invoke(PartialSellReceipt6566(false, authorityResult = "SHARE_BUDGET_OR_TICKET_8502"))
+            return
+        }
+        if (bank9499 && pct != RunnerBank9499.FRACTION) {
+            receipt6566?.invoke(PartialSellReceipt6566(false, authorityResult = "RUNNER_BANK_FRACTION_MISMATCH_9499"))
+            return
+        }
         // V5.0.8034 — a moonbag tail sells no ordinary slice (only its own TAIL_ milestones or a structural exit).
         if (try { TailBag8034.partialHeld8034(ts, reason) } catch (_: Throwable) { false }) {
             spikeRefused8337(reason, "TAILBAG")
@@ -25983,7 +26017,6 @@ class Executor(
             if (guard.blocked) {
                 return SellResult.ALREADY_CLOSED
             }
-            PaperPositionCloseAuthority.markCloseRequested("PAPER", ts.mint, ts.symbol, reason)
         }
         ExecutionRootCauseTrace.sell("DO_SELL_ENTRY", ts, "reason=$reason walletLoaded=${wallet != null} walletSol=$walletSol identity=${identity?.source ?: "-"} posQty=${ts.position.qtyToken} entry=${ts.position.entryPrice} high=${ts.position.highestPrice}")
         // V5.0.7693 — name the trigger of every early runner-lane live exit.
@@ -26036,7 +26069,6 @@ class Executor(
                 return SellResult.ALREADY_CLOSED
             }
             if (shouldDelayPaperSoftLossExit(ts, reason)) {
-                try { PaperPositionCloseAuthority.releaseDeferredRequest7330("PAPER", ts.mint) } catch (_: Throwable) {}
                 return SellResult.FAILED_RETRYABLE
             }
         } else {
@@ -26135,17 +26167,16 @@ class Executor(
         }
         
         if (isPaper) {
-            // V5.0.7349 — paper keeps a moonbag too. The close stamp set at the
-            // top of doSell is released first so the bank partial (and later
-            // exits) are not blocked by it, and restored if the gate passes.
+            // V5.0.9538 — CLOSE_REQUESTED is a boundary stamp, not an intent
+            // prediction. Every defer/duplicate/hold above leaves the authority
+            // OPEN. Stamp only immediately before paperSell owns the attempt.
             if (moonbagWouldAct7349(ts, reason)) {
-                PaperPositionCloseAuthority.releaseDeferredRequest7330("PAPER", ts.mint)
                 moonbagGate7322(ts, reason, wallet, walletSol)?.let {
                     try { PipelineHealthCollector.labelInc("PAPER_MOONBAG_GATE_ACTED_7349") } catch (_: Throwable) {}
                     return it
                 }
-                PaperPositionCloseAuthority.markCloseRequested("PAPER", ts.mint, ts.symbol, reason)
             }
+            PaperPositionCloseAuthority.markCloseRequested("PAPER", ts.mint, ts.symbol, reason)
             onLog("📄 Routing to paperSell (paperMode=$isPaper)", tradeId.mint)
             return paperSell(ts, reason, tradeId, freshnessChecked7836 = true, expectedPositionId8521 = expectedPositionId8521)
         } else if (wallet == null) {

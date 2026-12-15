@@ -39,6 +39,42 @@ internal object UnifiedPositionRegistry {
         val lane: String,
     )
 
+    data class EntryConflict9538(
+        val exactMint: Boolean,
+        val family: Boolean,
+        val familyRoot: String,
+        val censusSize: Int,
+    )
+
+    private fun familyRoot9538(symbol: String): String =
+        symbol.uppercase().replace(Regex("[^A-Z0-9]"), "").take(4)
+
+    /**
+     * V5.0.9538 — one immutable census answers both entry-dedup questions.
+     * 5.0.9537 rebuilt all eight lane snapshots once for the exact mint and
+     * immediately again for the family check on every candidate.
+     */
+    internal fun conflictInCensus9538(
+        census: List<OpenSnapshot>,
+        mint: String,
+        symbol: String,
+        excludeLane: String? = null,
+    ): EntryConflict9538 {
+        val root = familyRoot9538(symbol)
+        var exact = false
+        var family = false
+        for (snap in census) {
+            if (snap.lane == excludeLane) continue
+            if (mint.isNotBlank() && snap.mint == mint) exact = true
+            if (!family && root.length >= 3 && snap.mint != mint && familyRoot9538(snap.symbol) == root) family = true
+            if (exact && (family || root.length < 3)) break
+        }
+        return EntryConflict9538(exact, family, root, census.size)
+    }
+
+    fun entryConflict9538(mint: String, symbol: String, excludeLane: String? = null): EntryConflict9538 =
+        conflictInCensus9538(snapshotAllOpen(), mint, symbol, excludeLane)
+
     fun snapshotAllOpen(): List<OpenSnapshot> {
         val out = ArrayList<OpenSnapshot>(64)
 
@@ -128,11 +164,11 @@ internal object UnifiedPositionRegistry {
      */
     fun isFamilyHeldAnywhere(symbol: String, excludeMint: String): Boolean {
         if (symbol.isBlank()) return false
-        val root = symbol.uppercase().replace(Regex("[^A-Z0-9]"), "").take(4)
+        val root = familyRoot9538(symbol)
         if (root.length < 3) return false
         return snapshotAllOpen().any { snap ->
             if (snap.mint == excludeMint) return@any false
-            val otherRoot = snap.symbol.uppercase().replace(Regex("[^A-Z0-9]"), "").take(4)
+            val otherRoot = familyRoot9538(snap.symbol)
             otherRoot.length >= 3 && otherRoot == root
         }
     }

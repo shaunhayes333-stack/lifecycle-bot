@@ -28532,9 +28532,16 @@ if (hotExitHandledSweep) {
     // even if the symbol root differs.
     // ═══════════════════════════════════════════════════════════════════
     if (!ts.position.isOpen) {
+        // V5.0.9538 — one union census answers both guards. Previously these
+        // adjacent calls each rebuilt all eight lane snapshots per candidate.
+        val heldConflict9538 = try {
+            UnifiedPositionRegistry.entryConflict9538(identity.mint, identity.symbol)
+        } catch (_: Throwable) {
+            UnifiedPositionRegistry.EntryConflict9538(false, false, "", 0)
+        }
         // V5.9.923 — same-mint guard across every lane store.
         try {
-            if (UnifiedPositionRegistry.isMintHeldAnywhere(identity.mint, excludeLane = null)) {
+            if (heldConflict9538.exactMint) {
                 ErrorLogger.debug("BotService",
                     "⏭️ CROSS_LANE_MINT_DEDUP: ${identity.symbol} | ${identity.mint.take(8)} already held by another lane → skip")
                 try {
@@ -28549,14 +28556,14 @@ if (hotExitHandledSweep) {
 
         // V5.9.923 — family dedup now scans the union of all lane stores.
         try {
-            if (UnifiedPositionRegistry.isFamilyHeldAnywhere(identity.symbol, identity.mint)) {
-                val thisRoot = identity.symbol.uppercase().replace(Regex("[^A-Z0-9]"), "").take(4)
+            if (heldConflict9538.family) {
+                val thisRoot = heldConflict9538.familyRoot
                 ErrorLogger.debug("BotService",
                     "⏭️ SYMBOL_FAMILY_DEDUP: ${identity.symbol} | root=$thisRoot | same-family already open in some lane → skip")
                 try {
                     ForensicLogger.lifecycle(
                         "SYMBOL_FAMILY_DEDUP",
-                        "mint=${identity.mint.take(10)} symbol=${identity.symbol} root=$thisRoot",
+                        "mint=${identity.mint.take(10)} symbol=${identity.symbol} root=$thisRoot census=${heldConflict9538.censusSize}",
                     )
                 } catch (_: Throwable) {}
                 return cycleExit8869("SYMBOL_FAMILY_DEDUP")   // V5.0.8869

@@ -4059,3 +4059,11 @@ LIVE. This gate closes that loop without disabling anything.
 - **Fixed**: Bug fixes
 - **Removed**: Removed features
 - **Security**: Security-related changes
+## 5.0.9538 — combined runner and authority repair
+
+- Exact 6x bank now uses a confirmed 95% partial and retains a 5% tail; ordinary partial reserves and full protective exits are unchanged.
+- Invalid PAPER identity cannot ratchet peak/excursion authority.
+- PAPER close ownership begins only when `paperSell` owns the attempt.
+- Entry exact-mint/family dedup shares one registry census.
+- LIVE DNA escapes use automatic clean LIVE terminal evidence, excluding PAPER and manual closes.
+- This release changes no financial limits or safeguards. Outcome improvement remains unproved pending exact device receipts.

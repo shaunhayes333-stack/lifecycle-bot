@@ -3,12 +3,12 @@ package com.lifecyclebot.engine
 import com.lifecyclebot.data.Trade
 
 /**
- * V5.9.806 — Operator-only telemetry: per-strategy expectancy aggregator.
+ * V5.9.806 / V5.0.9538 — per-strategy expectancy aggregator.
  *
  * Read-only summary of which `tradingMode` strategies are profitable and
  * which are bleeding. Reads exclusively from bounded TradeHistoryStore close snapshots
- * — no new hooks in hot trading paths, no new fields on trade records,
- * nothing that can affect entry/exit decisions or trading volume.
+ * — no new fields on trade records. Some explicitly named clean boards are
+ * decision inputs; callers must choose the correct mode and authority boundary.
  *
  * Aggregation is performed lazily on each call (no background tasks, no
  * memoised cache that could go stale and silently lie). At journal sizes
@@ -20,9 +20,9 @@ import com.lifecyclebot.data.Trade
  *   • the bottom 5 bleeding strategies (negative EV)
  *   • absolute trade counts so a "good EV on 3 trades" doesn't fool anyone
  *
- * NO trading decision consults this object. It exists purely so the
- * operator can answer "which of my strategies is making me money?" without
- * having to dump the journal CSV and pivot it manually.
+ * The mixed board remains an operator/accounting view. Decision callers use
+ * clean mode-specific boards; automatic LIVE policy must additionally exclude
+ * manual/operator outcomes.
  */
 object StrategyTelemetry {
 
@@ -351,6 +351,10 @@ object StrategyTelemetry {
     // V5.0.6327 — per-key cache mirror of computeLeaderboard so multi-
     // limit callers (1_500 vs 2_500) don't thrash each other.
     private val cleanLiveLeaderboardCacheMap: java.util.concurrent.ConcurrentHashMap<Int, Pair<Long, List<StrategyMetric>>> = java.util.concurrent.ConcurrentHashMap()
+    // V5.0.9538 — decision-only twin. A manual/operator close proves what the
+    // owner achieved, not what the automatic lane can repeat. Keep it out of
+    // the DNA loser escape without changing the operator/accounting board.
+    private val automaticCleanLiveLeaderboardCacheMap: java.util.concurrent.ConcurrentHashMap<Int, Pair<Long, List<StrategyMetric>>> = java.util.concurrent.ConcurrentHashMap()
     @Volatile private var cleanLiveLeaderboardCacheMs: Long = 0L
     @Volatile private var cleanLiveLeaderboardCacheLimit: Int = 0
     private const val CLEAN_LIVE_LEADERBOARD_TTL_MS = 30_000L // V5.0.6417 — 10s→30s: cut cache-miss recompute rate 3× to relieve loop choke
@@ -388,7 +392,71 @@ object StrategyTelemetry {
         val raw = try { TradeHistoryStore.getRecentValidClosedTradesRaw(limit = limit, includePartials = true) } catch (_: Throwable) { emptyList() }
         val cleanRows = try { StrategyTruthLedger.clean(raw, limit).rows } catch (_: Throwable) { raw }
             .filter { it.mode.equals("live", true) && it.side.equals("SELL", true) }
-        val result = if (cleanRows.isEmpty()) emptyList() else cleanRows
+        val result = cleanTerminalMetrics9538(cleanRows)
+        cleanLiveLeaderboardCache = result
+        cleanLiveLeaderboardCacheMs = now
+        cleanLiveLeaderboardCacheLimit = limit
+        cleanLiveLeaderboardCacheMap[limit] = now to result
+        if (cleanLiveLeaderboardCacheMap.size > 16) {
+            try {
+                val toDrop = cleanLiveLeaderboardCacheMap.entries.sortedBy { it.value.first }.take(cleanLiveLeaderboardCacheMap.size - 12)
+                for (e in toDrop) cleanLiveLeaderboardCacheMap.remove(e.key, e.value)
+            } catch (_: Throwable) {}
+        }
+        try { PipelineHealthCollector.labelInc("STRATEGY_CLEAN_LIVE_LEADERBOARD_CACHE_MISS_6327") } catch (_: Throwable) {}
+        return result
+    }
+
+    /**
+     * V5.0.9538 — repeatable automatic lane evidence for decision-facing DNA.
+     *
+     * The general clean-LIVE board intentionally includes manual closes for
+     * accounting and operator reporting. It must not excuse a setup with a
+     * proved automatic loss record: an operator sale is not evidence that the
+     * bot's own stop/profit path can reproduce the result. This keeps only
+     * clean, terminal LIVE rows whose original and normalized reasons are both
+     * non-manual. PAPER, partials and shadow rows were already excluded by the
+     * clean terminal boundary above.
+     */
+    fun computeAutomaticCleanLiveTerminalLeaderboard(limit: Int = 2_500): List<StrategyMetric> {
+        val now = System.currentTimeMillis()
+        val entry = automaticCleanLiveLeaderboardCacheMap[limit]
+        if (entry != null && (now - entry.first) < CLEAN_LIVE_LEADERBOARD_TTL_MS) {
+            emitCacheHit7411("live-auto:$limit:exact", "STRATEGY_AUTOMATIC_CLEAN_LIVE_CACHE_HIT_9538", now)
+            return entry.second
+        }
+        val larger = automaticCleanLiveLeaderboardCacheMap.entries.firstOrNull {
+            it.key >= limit && (now - it.value.first) < CLEAN_LIVE_LEADERBOARD_TTL_MS
+        }?.value
+        if (larger != null) {
+            emitCacheHit7411("live-auto:$limit:larger", "STRATEGY_AUTOMATIC_CLEAN_LIVE_CACHE_HIT_9538", now)
+            return larger.second
+        }
+        val raw = try {
+            TradeHistoryStore.getRecentValidClosedTradesRaw(limit = limit, includePartials = true)
+        } catch (_: Throwable) { emptyList() }
+        val cleanRows = try { StrategyTruthLedger.clean(raw, limit).rows } catch (_: Throwable) { raw }
+            .filter { automaticCleanLiveTerminalRow9538(it) }
+        val result = cleanTerminalMetrics9538(cleanRows)
+        automaticCleanLiveLeaderboardCacheMap[limit] = now to result
+        if (automaticCleanLiveLeaderboardCacheMap.size > 16) {
+            try {
+                val toDrop = automaticCleanLiveLeaderboardCacheMap.entries.sortedBy { it.value.first }
+                    .take(automaticCleanLiveLeaderboardCacheMap.size - 12)
+                for (e in toDrop) automaticCleanLiveLeaderboardCacheMap.remove(e.key, e.value)
+            } catch (_: Throwable) {}
+        }
+        try { PipelineHealthCollector.labelInc("STRATEGY_AUTOMATIC_CLEAN_LIVE_CACHE_MISS_9538") } catch (_: Throwable) {}
+        return result
+    }
+
+    internal fun automaticCleanLiveTerminalRow9538(t: Trade): Boolean =
+        t.mode.equals("live", true) && t.side.equals("SELL", true) &&
+            !com.lifecyclebot.engine.truth.ExitEvidence9483.manual(t.originalExitReason) &&
+            !com.lifecyclebot.engine.truth.ExitEvidence9483.manual(t.reason)
+
+    private fun cleanTerminalMetrics9538(cleanRows: List<Trade>): List<StrategyMetric> =
+        if (cleanRows.isEmpty()) emptyList() else cleanRows
             .groupBy {
                 val rawMode = it.tradingMode.ifBlank { "STANDARD" }
                 val norm = try { TradeHistoryStore.normalizeTradeModeName(rawMode) } catch (_: Throwable) { rawMode }
@@ -426,19 +494,6 @@ object StrategyTelemetry {
                     avgLossPct = if (lossPcts.isNotEmpty()) lossPcts.sum() / lossPcts.size else 0.0,
                 )
             }
-        cleanLiveLeaderboardCache = result
-        cleanLiveLeaderboardCacheMs = now
-        cleanLiveLeaderboardCacheLimit = limit
-        cleanLiveLeaderboardCacheMap[limit] = now to result
-        if (cleanLiveLeaderboardCacheMap.size > 16) {
-            try {
-                val toDrop = cleanLiveLeaderboardCacheMap.entries.sortedBy { it.value.first }.take(cleanLiveLeaderboardCacheMap.size - 12)
-                for (e in toDrop) cleanLiveLeaderboardCacheMap.remove(e.key, e.value)
-            } catch (_: Throwable) {}
-        }
-        try { PipelineHealthCollector.labelInc("STRATEGY_CLEAN_LIVE_LEADERBOARD_CACHE_MISS_6327") } catch (_: Throwable) {}
-        return result
-    }
 
     /** Decision-facing live authority: LIVE terminal SELL rows only, no partials, no paper. */
     fun computeLiveTerminalLeaderboard(limit: Int = 2_500): List<StrategyMetric> =
@@ -608,12 +663,9 @@ object StrategyTelemetry {
      * to be useful (so the dump doesn't sprout an empty header at boot).
      */
     fun formatForPipelineDump(): String {
-        // V5.0.6875 — report what the bot actually decides on. This used the default
-        // includePartials = true while every decision consumer uses false, so the
-        // operator's dump described a different leaderboard from the one driving
-        // behaviour: partial rungs counted as separate closes and inflated both the
-        // trade count and the mean. An operator cannot reconcile a dump against
-        // behaviour when the two are computed differently.
+        // V5.0.6875 — terminal rows only. V5.0.9538: this is intentionally a
+        // mixed-mode operator/accounting view; it is not the automatic LIVE
+        // authority, which uses computeAutomaticCleanLiveTerminalLeaderboard.
         val all = computeLeaderboard(includePartials = false)
         val meaningful = all.filter { it.isStatisticallyMeaningful }
         if (meaningful.isEmpty()) return ""

@@ -206,6 +206,19 @@ object PositionDisplayTruth8078 {
         val pos = ts.position
         if (!pos.isOpen || !candidatePnlPct.isFinite()) return null
         if (pos.isPaperPosition) {
+            // V5.0.9538 — PAPER has no chain quote, but it still must not turn a
+            // mark that the shared identity authorities rejected into a peak,
+            // trail arm, learner excursion or later profit-floor trigger.
+            val identitySuppressed = try { MarkIdentityExecutionGate7230.isExecutionSuppressed7243(ts.mint) } catch (_: Throwable) { true }
+            val markInvalid = try { MarkAuthorityInvalidLatch6499.isInvalid(ts.mint) } catch (_: Throwable) { true }
+            if (identitySuppressed || markInvalid) {
+                try {
+                    com.lifecyclebot.engine.PipelineHealthCollector.labelInc(
+                        if (identitySuppressed) "PAPER_PEAK_IDENTITY_SUPPRESSED_9538" else "PAPER_PEAK_MARK_INVALID_9538",
+                    )
+                } catch (_: Throwable) {}
+                return null
+            }
             try { PositionExcursion8082.observe(pos.positionId, candidatePnlPct, "PAPER_MARK_$writer", denominator9465 = pos.entryPrice) } catch (_: Throwable) {}
             if (candidatePnlPct > pos.peakGainPct) pos.peakGainPct = candidatePnlPct
             return candidatePnlPct

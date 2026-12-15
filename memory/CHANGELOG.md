@@ -6223,3 +6223,11 @@ operator directive that drove the change.
 
 Coverage: Aate6753ThroughputAndAutonomyEarlyTest.
 Build AATE APK ✅ GREEN at V5.0.6755 (2562/2562 unit tests).
+## 5.0.9538 — combined runner and authority repair (15 December 2026 Brisbane)
+
+- From accepted 5.0.9537 `ef950ad5b2ab89d04c1a97f240ec06e7e0cff1d1`, route the named dual-confirmed 6x bank through the exact 95% partial authority and require a non-terminal receipt before success. The generic 95% control still preserves the established 20% residual.
+- Refuse PAPER peak mutation while mint identity or mark authority is invalid; valid repaired marks retain the existing ratchet.
+- Publish PAPER `CLOSE_REQUESTED` only at the actual settlement boundary, after duplicate, deferral, lot and runner/moonbag holds.
+- Replace adjacent exact-mint and family checks with one immutable position census.
+- Stop LIVE DNA profitability overrides from reading PAPER or manual results; use only clean automatic LIVE terminal receipts.
+- No risk, size, wallet, route, stop, hard-floor, catastrophe or live-mode change. Android/device and financial results remain unproved until the exact release gates and successor receipts exist.
