@@ -1912,6 +1912,11 @@ class BotService : Service() {
         val retryMs7392 = when {
             com.lifecyclebot.engine.sell.ProtectiveExitClass7807.isEmergency(reason) ->
                 com.lifecyclebot.engine.sell.ProtectiveExitClass7807.emergencyRetryDelayMs(1)
+            // V5.0.9542 — use the same exact urgent-profit authority as CloseLease and Executor. This changes only
+            // the no-duplicate coalesce clock: CloseLease still owns one attempt and the reason remains a normal
+            // PROFIT_PROTECTION exit under the existing 500 bps slippage cap.
+            com.lifecyclebot.engine.sell.CloseLease.urgentProfitCapture7965(reason) ->
+                com.lifecyclebot.engine.sell.ProtectiveExitClass7807.emergencyRetryDelayMs(1)
             reason.contains("PROFIT_LOCK") || reason.contains("PEAK") -> 10_000L
             else -> com.lifecyclebot.engine.sell.ProtectiveExitClass7807.capNormalWindowMs(OFF_LOOP_SELL_RETRY_MS_7288)
         }

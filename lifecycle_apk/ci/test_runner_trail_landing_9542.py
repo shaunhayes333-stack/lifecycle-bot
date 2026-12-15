@@ -1,0 +1,74 @@
+#!/usr/bin/env python3
+"""Frozen-parent proof for the 9542 runner-trail landing classification.
+
+This proves a narrow source behavior only: four already-fired automatic profit
+floors enter the existing urgent-profit execution class without becoming
+emergency exits or changing sell slippage policy. It is not a fill-price or
+after-cost improvement claim.
+"""
+from pathlib import Path
+import subprocess
+
+
+ROOT = Path(__file__).resolve().parents[2]
+BASELINE = "b64a3ac532a4bfed61179e3cf6f40a5918334983"
+CLOSE = "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/sell/CloseLease.kt"
+BOT = "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt"
+SAFETY = "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/sell/SellSafetyPolicy.kt"
+PROTECTIVE = "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/sell/ProtectiveExitClass7807.kt"
+REASONS = (
+    ("TRAIL_REASON_8630", "RUNNER_DOCTRINE_TRAIL_8630"),
+    ("TRAIL_REASON_9230", "RUNNER_HUNTER_TRAIL_9230"),
+    ("TRAIL_REASON_9278", "RUNNER_DOCTRINE_LAUNCH_TRAIL_9278"),
+    ('r == "RAPID_TRAILING_STOP"', "RAPID_TRAILING_STOP"),
+)
+
+
+def git(*args: str) -> str:
+    return subprocess.check_output(["git", *args], cwd=ROOT, text=True)
+
+
+def current(path: str) -> str:
+    return (ROOT / path).read_text()
+
+
+def baseline(path: str) -> str:
+    return git("show", f"{BASELINE}:{path}")
+
+
+def urgent_body(text: str) -> str:
+    return text.split("fun urgentProfitCapture7965", 1)[1].split("\n    }", 1)[0]
+
+
+def main() -> None:
+    # Before the local candidate commit HEAD is the baseline; after it, the exact
+    # first parent must be the baseline. This prevents comparison drift.
+    head = git("rev-parse", "HEAD").strip()
+    compared_parent = head if head == BASELINE else git("rev-parse", "HEAD^1").strip()
+    assert compared_parent == BASELINE, (compared_parent, BASELINE)
+
+    before = urgent_body(baseline(CLOSE))
+    after = urgent_body(current(CLOSE))
+    for symbol, reason in REASONS:
+        assert symbol not in before, f"frozen parent unexpectedly classifies {reason}"
+        assert symbol in after, f"candidate does not classify {reason}"
+
+    bot = current(BOT)
+    urgent = bot.index("CloseLease.urgentProfitCapture7965(reason) ->")
+    ordinary = bot.index('reason.contains("PROFIT_LOCK") || reason.contains("PEAK")')
+    assert urgent < ordinary
+    assert "ProtectiveExitClass7807.emergencyRetryDelayMs(1)" in bot[urgent:ordinary]
+
+    # The production safety and emergency authorities are byte-identical to the
+    # frozen parent: urgent execution must not acquire emergency slippage.
+    assert current(SAFETY) == baseline(SAFETY)
+    assert current(PROTECTIVE) == baseline(PROTECTIVE)
+    print(
+        "runnerTrailLanding9542 "
+        f"baseline={BASELINE} reasons={len(REASONS)} "
+        "urgent=0->4 safety=unchanged protective=unchanged"
+    )
+
+
+if __name__ == "__main__":
+    main()

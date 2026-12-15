@@ -587,6 +587,19 @@ object CloseLease {
         val r = reason.orEmpty().uppercase()
         return r.startsWith("SPIKE_CAPTURE_7943") || r.contains("RAPID_DRAWDOWN_FROM_PEAK") || r.contains("MONSTER_LOCK") ||
             r.startsWith("CHART_CAPTURE_TOP_7950") || r.contains("PEAK_CAPTURE") ||
+            // V5.0.9542 — these three reasons are emitted only after their own two-mark runner floor has fired.
+            // WAHA (7upa3Z.../LIVE:...:17893:1) triggered RUNNER_DOCTRINE_TRAIL_8630 at +15.14 %, but the
+            // omitted reason took the ordinary route/coalesce path and the exact signed whole-position receipt kept
+            // only +0.391 %. Execution urgency does not make the trail an emergency: ProtectiveExitClass7807 still
+            // classifies it as PROFIT_PROTECTION, so its 500 bps slippage cap, quantity and trigger are unchanged.
+            r == com.lifecyclebot.engine.RunnerDoctrine8584.TRAIL_REASON_8630 ||
+            r == com.lifecyclebot.engine.truth.RunnerHunter9230.TRAIL_REASON_9230 ||
+            r == com.lifecyclebot.engine.truth.LaunchEdge9275.TRAIL_REASON_9278 ||
+            // RETURN (DdLy7G.../LIVE:...:66691:3) proves the rapid monitor's positive fluid floor is the
+            // same already-fired profit-protection event: peak +10.8 %, exact signed terminal +3.817058 %,
+            // decision->confirmation 15.407 s. Match the exact positive-floor label only; RAPID_FLUID_STOP
+            // remains the loss-side stop and does not enter this profit-capture class.
+            r == "RAPID_TRAILING_STOP" ||
             // V5.0.8048 — a profit lock is protecting a gain on a falling print: it lands at the fast-land tip and cadence.
             r.startsWith("TICK_PROFIT_LOCK") || r.startsWith("LIFECYCLE_PROFIT_")
     }

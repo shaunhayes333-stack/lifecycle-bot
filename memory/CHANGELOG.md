@@ -1,3 +1,22 @@
+## V5.0.9542 — fired runner and positive-fluid floors use the urgent-profit landing path
+
+- Named the WAHA automatic SHITCOIN counterexample by full mint and position: +37.8% peak, +15.14% retained trigger,
+  +0.391089% exact whole-position receipt, 21.6-second trigger-to-fill and one failed broadcast before the landed send.
+- Named RETURN as a separate automatic EXPRESS counterexample: +10.8% peak, positive fluid-floor
+  `RAPID_TRAILING_STOP`, +3.817058% exact signed close and 15.407-second decision-to-confirmation.
+- Reproduced the frozen-parent omission: all three exact automatic runner-floor reasons and exact positive-fluid-floor
+  reason bypassed the shared urgent
+  profit classifier used by the lease, local-first/prebuild and fast-land consumers.
+- Added those four exact reasons and made the off-loop coalesce clock consume the same classifier. This changes execution
+  urgency after a floor already fires; it does not change the floor, quantity, wallet, exposure or safety authority.
+- Locked `ProtectiveExitClass7807` and `SellSafetyPolicy` byte-identical to 9541. Runner trails remain ordinary
+  `PROFIT_PROTECTION` under the existing 500-bps maximum; loss-side `RAPID_FLUID_STOP`, stale-cull and manual stay out.
+- 9541 remains rejected. Its build correctly failed on the corrupt-parent UTF-8 diff before Android tests; 9542 is
+  based on the clean exact 9541 tree so the guard can evaluate the real one-parent change without being weakened.
+- No fill-price, strict-under-10, OOM or financial improvement is claimed pending exact release and later device receipts.
+
+---
+
 ## V5.0.9541 — restore the complete tested Executor and fail closed on publication truncation
 
 - Rejected remote 5.0.9540 after its build receipt exposed that `Executor.kt` was published as 786,440 bytes/12,150 lines instead of the tested 2,232,188 bytes/33,780 lines. No Android XML test ran; zero XML failures were available.
