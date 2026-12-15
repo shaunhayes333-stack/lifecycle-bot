@@ -6238,3 +6238,10 @@ Build AATE APK ✅ GREEN at V5.0.6755 (2562/2562 unit tests).
 - Keep 9538's exact 6x bank and refusal callbacks, but move their formatting/construction out of `runManageOnly` and `requestPartialSellWithDelivery8527` so both methods stay within device-proven limits.
 - Label the general strategy leaderboard as the mixed-mode operator/accounting view; automatic LIVE DNA continues to use the separate clean LIVE terminal board.
 - No trading authority or financial safeguard changes. Android/device and all behavioral/financial outcomes remain unproved pending exact-candidate acceptance and receipts.
+
+## 5.0.9540 — compile recovery and bounded finalized retry (15 December 2026 Brisbane)
+
+- Reject 9539 after build `49436680230` and smoke `49436680045` both proved its extracted partial-refusal expression returned nullable `Unit`. Use an explicit `Unit` block body without changing callback or refusal semantics.
+- Replace the finalized bus retry's retained-history × consumer sweep with exact per-consumer unresolved IDs, a 32-ID fair batch, exact ACK/exclusion settlement and failed-ID tail reinsertion. ModeLearning keeps its existing eligibility/priority rules over the bounded unresolved set.
+- At the captured 5,494 terminals / 29 consumers, the source-backed retry comparison changes 159,326 possible delivery visits per pass to at most 928 (99.42% fewer) while a failure-tail control reaches 101/101 identities. This is model/source evidence only.
+- No trading or financial authority changes. Android/device, heap/OOM and all behavioral/financial results remain unproved pending the exact release chain and successor receipts.

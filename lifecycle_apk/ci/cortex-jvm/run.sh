@@ -69,6 +69,7 @@ python3 -m unittest discover -s "$apk_dir/../tools" -p 'test_entry_growth_compar
 python3 "$apk_dir/../tools/test_entry_growth_comparison.py" --production --deps-dir "$deps_dir" --output-dir "${TMPDIR:-/tmp}/aate-entry-growth-production-9528"
 python3 "$apk_dir/ci/test_live_entry_reservation_9527.py" --deps-dir "$deps_dir"
 python3 "$apk_dir/ci/test_history_repair_pressure_9528.py"
+python3 "$apk_dir/ci/test_finality_retry_pressure_9540.py"
 python3 "$apk_dir/ci/test_held_pool_priority_9527.py" --deps-dir "$deps_dir"
 python3 "$apk_dir/ci/test_spent_move_9527.py" --deps-dir "$deps_dir" --output-dir "$output_dir/move"
 python3 "$apk_dir/ci/test_fdg_startup_9505.py" --deps-dir "$deps_dir"

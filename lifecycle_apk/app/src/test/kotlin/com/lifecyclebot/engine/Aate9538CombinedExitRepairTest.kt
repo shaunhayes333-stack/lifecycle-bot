@@ -46,6 +46,8 @@ class Aate9538CombinedExitRepairTest {
         val body = executor.substringAfter("private fun requestPartialSellWithDelivery8527(")
             .substringBefore("private fun rehydratePositionFromSubTraders(")
         assertTrue(executor.contains("private fun rejectPartial9539("))
+        assertTrue(executor.contains("): Unit {\n        receipt6566?.invoke(PartialSellReceipt6566("))
+        assertFalse(executor.contains(") = receipt6566?.invoke(PartialSellReceipt6566("))
         assertTrue(body.contains("return rejectPartial9539(receipt6566, \"SHARE_BUDGET_OR_TICKET_8502\")"))
         assertTrue(body.contains("return rejectPartial9539(receipt6566, \"RUNNER_BANK_FRACTION_MISMATCH_9499\")"))
     }

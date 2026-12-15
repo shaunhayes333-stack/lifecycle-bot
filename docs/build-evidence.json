@@ -1,12 +1,12 @@
 {
-  "version": "5.0.9539",
-  "baseline": "5a06de55f4a9bc5a0f3da33e567181516ce2b3c3",
-  "hypothesis": "Against accepted behavioral baseline 5.0.9537 and rejected source parent 5.0.9538, preserve the five reproduced authority repairs while correcting 9538's deterministic ART verifier failure: extract receipt formatting and callback construction from runManageOnly and requestPartialSellWithDelivery8527 without raising, rebaselining or skipping the pinned budget. Correct the mixed-mode operator leaderboard label so it no longer claims automatic decision authority. Preserve every risk, size, wallet, route, stop, hard-floor and catastrophe authority. This repairs release structure only and remains financially unproven until exact successor receipts and reconciled equity exist.",
+  "version": "5.0.9540",
+  "baseline": "f3f5e3b0f0c9309302fc333c760b0abbb8df53e0",
+  "hypothesis": "Against accepted behavioral baseline 5.0.9537 and rejected exact parent 5.0.9539, repair the deterministic nullable-Unit Kotlin compile failure without changing callback semantics, and replace the finalized-bus retained-history x consumer retry sweep with exact per-consumer unresolved identities, bounded fair batches and exact ACK/exclusion settlement. Preserve ModeLearning eligibility and priority ordering and every risk, size, wallet, route, stop, hard-floor and catastrophe authority. This predicts lower retry allocation/CPU pressure only and remains device-, OOM- and financially unproven until exact successor evidence exists.",
   "latency_target": {
     "strict_less_than_ms": 10000,
     "clock": "Original first heard or signal through first verdict, qualification, sealed ticket, send and confirmation; retries retain the original clock.",
     "population": "Every applicable candidate and attempt, including late, waiting, expired, never-decided, unknown and unfilled observations.",
-    "status": "FAILED on accepted 5.0.9537: n=408, passed=157, failed=249, pending=2. Rejected 5.0.9538 cannot establish a successor result; no 5.0.9539 device observation exists."
+    "status": "FAILED on accepted 5.0.9537: n=408, passed=157, failed=249, pending=2. Rejected 5.0.9539 did not compile and cannot establish a successor result; no 5.0.9540 device observation exists."
   },
   "authority": {
     "runner_bank": "Only QUICK_RUNNER_6X_BANK_95PCT requests exact 0.95 through confirmed partial settlement. Success requires an applied non-terminal receipt. Ordinary partial reserve and every full protective exit remain unchanged.",
@@ -14,10 +14,11 @@
     "paper_close": "Read-only duplicate, settle, lot and hold checks run before CLOSE_REQUESTED. The stamp is written immediately before paperSell; the existing terminal CAS remains the single-winner authority.",
     "position_dedup": "One immutable open-position union answers the existing exact-mint and family predicates. No admission meaning changes.",
     "dna_evidence": "The two LIVE lane-profit escapes read deduplicated automatic LIVE terminal SELLs only. Manual, operator, user, PAPER and partial rows remain in accounting/reporting but cannot excuse automatic loser DNA.",
-    "art_verifier": "9538 failed because requestPartialSellWithDelivery8527 crossed 600 lines and runManageOnly grew past its pinned token budget. Receipt behavior is extracted; the guard baseline and threshold are unchanged.",
+    "art_verifier": "9538's method-size failure remains repaired without rebaseline. 9539 then failed Kotlin compilation because the extracted optional callback inferred Unit?; 9540 explicitly returns Unit with a block body and pins that source shape.",
+    "finality_retry": "Canonical immutable envelopes remain in canonicalSeen. One de-duplicated unresolved-ID set per consumer drives at most 32 due retries; ACK, explicit exclusion and durable terminal discovery settle the exact identity, while refusal returns it to the tail. ModeLearning retains its existing eligibility and priority ordering.",
     "report_truth": "The general leaderboard is explicitly a mixed-mode operator/accounting view. It does not claim to be the automatic LIVE decision path; those two readers use the clean LIVE terminal board.",
     "preservation": "No live-mode, order, wallet, size, capital, safety, route, slippage, stop, profit-floor, catastrophe or manual-trade authority changes.",
-    "release": "Require exact-parent scope, focused and complete Android XML, current runtime smoke, signing/security, predecessor upgrade, release gate and one accepted artifact for the same commit."
+    "release": "9539 build 49436680230 and smoke 49436680045 failed compilation and produced no candidate. Require exact-parent scope, focused and complete Android XML, current runtime smoke, signing/security, predecessor upgrade, release gate and one accepted artifact for the same 9540 commit."
   },
   "regression_risks": [
     "A 95 percent slice can become a full exit or a false success if receipt or raw-quantity continuity is lost. Require an applied non-terminal receipt and retained remainder.",
@@ -26,39 +27,40 @@
     "A combined census can change family semantics if exclusions differ. Compare exact mint, family, unrelated and excluded-lane controls.",
     "Automatic-only LIVE evidence can remove a prior profitable escape and reduce entries. This is intended only where the old evidence was PAPER or manual; require exact automatic LIVE terminal controls.",
     "The duplicate census correction may be too small to improve whole-phone allocation or latency. Report it as a scoped source reduction until measured.",
-    "Strict timing, OOM/finality pressure, after-cost sweep conflicts and four historical cash conflicts remain open and cannot be inferred fixed from this release.",
-    "A structural extraction can accidentally lose an exact refusal authority or callback outcome. Source controls retain both reasons and the applied non-terminal success rule while the unchanged verifier guard measures the actual method bodies."
+    "Strict timing, device heap/PSS/GC/OOM, after-cost sweep conflicts and four historical cash conflicts remain open and cannot be inferred fixed from the bounded retry source model.",
+    "A structural extraction can accidentally lose an exact refusal authority or callback outcome. Source controls retain both reasons and the applied non-terminal success rule while the unchanged verifier guard measures the actual method bodies.",
+    "A bounded retry index can lose a publication/register race, starve later identities, or falsely settle a refusal. Tests require both race sides to seed unresolved IDs, 101/101 failure fairness, and exact ACK/exclusion settlement; device restart and durable convergence remain missing proof."
   ],
   "metrics": {
     "discovery": {
       "mechanism": "No scanner, hunter, oracle, lane score or discovery filter change. One existing position census replaces two adjacent scans after discovery.",
       "measure": "Per full mint, source, birth, setup and episode: discovery, qualification, FDG, ticket, confirmation or exact terminal refusal; count registry census calls and preserve decisions.",
       "acceptance": "No reference discovery or qualification is lost and exact/family dedup decisions are identical while the named path uses one census.",
-      "missing": "No synchronized 5.0.9539 candidate tape or phone census/allocation measurement."
+      "missing": "No synchronized 5.0.9540 candidate tape or phone discovery/qualification measurement."
     },
     "buys": {
       "mechanism": "No buy authority change. LIVE DNA can no longer use PAPER or manual profitability as an escape from proven loser evidence.",
       "measure": "Named chronological candidates by full mint, setup, lane, mode and terminal evidence, including protected refusals, allows, tickets and fills.",
       "acceptance": "PAPER/manual-only profitability cannot excuse LIVE loser DNA; qualifying automatic clean LIVE terminal evidence preserves the intended escape; no safety control weakens.",
-      "missing": "No 5.0.9538 LIVE candidate/fill cohort and no per-candidate baseline actuation count for the old escape."
+      "missing": "No 5.0.9540 LIVE candidate/fill cohort and no per-candidate baseline actuation count."
     },
     "decision_delay": {
       "mechanism": "Remove one duplicate open-position census only. Do not alter clocks, queues, waiting, retry, FDG or worker authority.",
       "measure": "Original heard to verdict/qualification/ticket separately, plus census count, allocation, GC and all late/never/waiting observations.",
       "acceptance": "Every applicable signal strictly under ten seconds with no omitted failure and no slower matched episode.",
-      "missing": "5.0.9537 failed 249 of 408 with two pending. The scoped census reduction has no phone timing proof."
+      "missing": "5.0.9537 failed 249 of 408 with two pending. 9540 changes no decision clock or authority and has no phone timing proof."
     },
     "buy_delay": {
       "mechanism": "No sender, quote, route, ticket, fee or finality change.",
       "measure": "Per exact attempt: original decision, call, send, confirmation, expiry and unfilled state.",
       "acceptance": "Under five seconds decision-to-confirmation and under ten seconds original signal-to-confirmation, with zero unfilled applicable tickets.",
-      "missing": "Accepted 5.0.9537 smoke had no LIVE fill; 5.0.9539 has no signed receipt."
+      "missing": "Accepted 5.0.9537 smoke had no LIVE fill; rejected 5.0.9539 did not compile; 5.0.9540 has no signed receipt."
     },
     "speed": {
-      "mechanism": "Preserve 9538's one-census and automatic-LIVE cache changes. Extract 6x receipt formatting and partial-refusal receipt construction from ART-sensitive methods without changing the pinned verifier budget.",
-      "measure": "Registry census calls, allocation, heap/PSS, GC/blocking duration, thread count, loop timing, finalized-bus backlog, screens and restart.",
-      "acceptance": "Pinned oversized-method guard passes without rebaseline; named census calls halve with identical decisions and no heap, GC, backlog, screen or restart regression.",
-      "missing": "5.0.9537 heap was 449/512 MB, PSS 757 MB and blocking GC 279.567 s; finalized learning still missed 2969/4063. 5.0.9539 does not claim to solve those totals."
+      "mechanism": "Preserve 9538's one-census and automatic-LIVE cache changes, explicitly repair 9539's nullable-Unit compile failure, and drive finalized retry from exact unresolved IDs with at most 32 due identities per consumer instead of retained history x consumers.",
+      "measure": "Compile result; retry identities visited/selected/pending; delivery fairness; allocation; heap/PSS; GC/blocking duration; thread count; loop timing; finalized-bus convergence; screens and restart.",
+      "acceptance": "Exact Android compilation passes; pinned ART guard remains unchanged; under the captured 5,494-terminal/29-consumer population a pass selects at most 928 IDs rather than 159,326 pairs; 101/101 failure fairness and exact ACK/exclusion settlement hold; device heap, GC, backlog, screen and restart do not regress.",
+      "missing": "The 99.42 percent retry-pass reduction is deterministic source/model evidence. 5.0.9537 heap was 449/512 MB, PSS 757 MB and blocking GC 279.567 s; finalized learning missed 2969/4063. No 5.0.9540 device heap, GC, OOM, restart or convergence result exists."
     },
     "profit_capture": {
       "mechanism": "Use exact confirmed partial settlement for the 6x 95 percent bank, reject invalid PAPER peak authority, and defer PAPER terminal ownership until settlement owns the attempt.",
@@ -80,10 +82,13 @@
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RunnerExitContract8136.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/StrategyTelemetry.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/UnifiedPositionRegistry.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PositionDisplayTruth8078.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PositionDisplayTruth8078.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalFinalizedTradeBus6464.kt"
   ],
   "tests": [
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9538CombinedExitRepairTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/truth/Aate9540FinalityRetryBudgetTest.kt",
+    "lifecycle_apk/ci/test_finality_retry_pressure_9540.py",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9537AuditTruthAndCatchupTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/GoldenTapeRegressionTest.kt",
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -97,11 +102,11 @@
     "tools/preflight_9529.sh"
   ],
   "non_regression": {
-    "tested_change": "a08241f99f16691cfc54ad53799e0d43b2663e454e5f458ad51a69158ccb8dbd",
+    "tested_change": "be2e47c83635dac5d0143b2b8258b4d9b2496e86d395d44f47f54f0891d28b37",
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
     "coverage": {
       "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9538CombinedExitRepairTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/StrategyTelemetry.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9538CombinedExitRepairTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalFinalizedTradeBus6464.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/truth/Aate9540FinalityRetryBudgetTest.kt"
     },
     "phone_status": "unproven",
     "controls": 144,
@@ -111,11 +116,11 @@
   "controlled_comparison": {
     "arms": [
       "ef950ad5b2ab89d04c1a97f240ec06e7e0cff1d1",
-      "5a06de55f4a9bc5a0f3da33e567181516ce2b3c3 rejected 5.0.9538 source parent",
-      "current staged 5.0.9539 tree"
+      "f3f5e3b0f0c9309302fc333c760b0abbb8df53e0 rejected 5.0.9539 exact parent",
+      "current staged 5.0.9540 tree"
     ],
-    "boundary": "Preserve 9538's five reproduced source repairs and correct only its ART method shape plus one reporting-authority label. Exact 6x bank, PAPER identity peak, PAPER close ownership, registry census and automatic LIVE DNA semantics remain unchanged. Every financial limit and protective authority is preserved.",
+    "boundary": "Preserve 9538's five reproduced authority repairs and 9539's ART/reporting repair; correct only 9539's nullable-Unit compiler defect and finalized retry work ownership. Exact 6x bank, PAPER identity peak, PAPER close ownership, registry census and automatic LIVE DNA semantics remain unchanged. Every financial limit and protective authority is preserved.",
     "baseline_phone": "5.0.9537 runtime 49423001113: under-ten 157/408 passed, heap 449/512 MB, PSS 757 MB, finalized missing 2969/4063 after restart, no LIVE outcome; PAPER train -0.075711 SOL and validation +0.422780 SOL.",
-    "downside": "No prospective profit claim. Stricter automatic evidence can reduce entries; invalid-peak refusal can reduce reported runners; later close ownership relies on the existing terminal CAS; scoped census reduction may not move whole-phone pressure. Accept only after exact suites and release gates, and keep all financial outcomes unproven without receipts."
+    "downside": "No prospective profit claim. A retry index can lose a race or starve an identity if its exact settlement contract is wrong; deterministic tests cover bounded fairness and ACK/exclusion but not Android restart/durability. The scoped retry reduction may not move whole-phone pressure. Accept only after exact suites and release gates, and keep OOM/device and all financial outcomes unproven without receipts."
   }
 }

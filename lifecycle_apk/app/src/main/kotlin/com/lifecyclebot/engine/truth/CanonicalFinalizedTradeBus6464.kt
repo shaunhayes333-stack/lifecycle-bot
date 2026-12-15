@@ -83,6 +83,13 @@ object CanonicalFinalizedTradeBus6464 {
     private val canonicalSeen = ConcurrentHashMap<String, Envelope>()
     private val consumerAcks = ConcurrentHashMap<String, MutableSet<String>>() // consumer -> actually processed tradeIds
     private val consumerExcluded = ConcurrentHashMap<String, MutableSet<String>>() // consumer -> intentionally not mutated
+    // V5.0.9540 — exact unresolved identities, not a second envelope/history store.
+    // The former retry pass walked canonicalSeen x every consumer every 31 s (5,494 x 29 in the
+    // 9446/9494 evidence) and pending() allocated the complete missing list before taking 32.
+    // A LinkedHashSet keeps only unresolved IDs, de-duplicates publication/replay, and provides a
+    // fair rotation after a failed/backed-off attempt. Immutable envelopes remain authoritative in
+    // canonicalSeen; ACK/exclusion durability remains authoritative in 6486 persistence.
+    private val pendingRetries9540 = ConcurrentHashMap<String, MutableSet<String>>()
     private val exclusionReasons = ConcurrentHashMap<String, String>() // consumer|tradeId -> reason
     internal class ConsumerHydration8076 {
         private val loaded = HashSet<String>()
@@ -102,9 +109,26 @@ object CanonicalFinalizedTradeBus6464 {
     private val canonicalRevision7493 = AtomicLong(0L)
     // V5.0.7494 — ACK/exclusion population revision for exact parity caching.
     private val consumerParityRevision7494 = AtomicLong(0L)
+    private val retryIdsVisited9540 = AtomicLong(0L)
+    private val retryIdsSelected9540 = AtomicLong(0L)
+    private const val RETRY_BATCH_9540 = 32
 
     fun canonicalRevision7493(): Long = canonicalRevision7493.get()
     private val retryRunning6486 = AtomicBoolean(false)
+
+    private fun retrySet9540(consumer: String): MutableSet<String> =
+        pendingRetries9540.computeIfAbsent(consumer) {
+            java.util.Collections.synchronizedSet(LinkedHashSet())
+        }
+
+    private fun rememberPending9540(consumer: String, tradeId: String) {
+        if (consumer.isNotBlank() && tradeId.isNotBlank()) retrySet9540(consumer).add(tradeId)
+    }
+
+    private fun settlePending9540(consumer: String, tradeId: String) {
+        pendingRetries9540[consumer]?.remove(tradeId)
+        retryAfter7863.remove(consumer to tradeId)
+    }
 
     private val CANONICAL_CONSUMERS_6485 = listOf(
         "RewardPurity", "LearnerRewardBridge", "LosingStreakReflex", "GrowthRewardShaper", "TacticSwitcher",
@@ -128,6 +152,7 @@ object CanonicalFinalizedTradeBus6464 {
 
     /** Consumers register once at startup. Registration is idempotent. */
     fun registerConsumer(name: String) {
+        val firstRegistration9540 = !consumerAcks.containsKey(name)
         val beforeAck7494 = consumerAcks[name]?.size ?: -1
         val beforeEx7494 = consumerExcluded[name]?.size ?: -1
         val acks = consumerAcks.computeIfAbsent(name) { java.util.Collections.synchronizedSet(HashSet()) }
@@ -138,6 +163,22 @@ object CanonicalFinalizedTradeBus6464 {
         hydration8076.once(name, CanonicalFinalityPersistence6486.isReady8076()) {
             exclusions.addAll(CanonicalFinalityPersistence6486.excludedIds6734(name))
             acks.addAll(CanonicalFinalityPersistence6486.ackedIds6486(name).filterNot { isExcluded(name, it) })
+        }
+        val pending9540 = retrySet9540(name)
+        // A consumer registered after replay still receives every unresolved immutable envelope.
+        // The publish/register race is closed from both sides: publish adds to all existing names;
+        // a newly inserted name seeds every already-published ID here.
+        if (firstRegistration9540) {
+            for (id in canonicalSeen.keys) {
+                if (id !in acks && id !in exclusions && !CanonicalFinalityPersistence6486.hasAck6486(name, id) &&
+                    !CanonicalFinalityPersistence6486.hasExclusion8858(name, id)) pending9540.add(id)
+            }
+        }
+        // Registration before persistence readiness may have provisionally queued durable terminals.
+        // Once hydration becomes ready, remove those exact identities without dropping real misses.
+        if (acks.isNotEmpty() || exclusions.isNotEmpty()) synchronized(pending9540) {
+            pending9540.removeAll(acks)
+            pending9540.removeAll(exclusions)
         }
         if (beforeAck7494 != acks.size || beforeEx7494 != (consumerExcluded[name]?.size ?: 0)) {
             consumerParityRevision7494.incrementAndGet()
@@ -153,6 +194,7 @@ object CanonicalFinalizedTradeBus6464 {
         val addedEx7494 = consumerExcluded[consumer]?.add(tradeId) == true
         val removedAck7494 = consumerAcks[consumer]?.remove(tradeId) == true
         exclusionReasons["$consumer|$tradeId"] = reason
+        settlePending9540(consumer, tradeId)
         if (addedEx7494 || removedAck7494) consumerParityRevision7494.incrementAndGet()
         CanonicalFinalityPersistence6486.recordExclusion6734(consumer, tradeId, reason)
         try {
@@ -223,6 +265,9 @@ object CanonicalFinalizedTradeBus6464 {
             return false
         }
         canonicalRevision7493.incrementAndGet()
+        // Publication owns the unresolved identity until a real ACK or explicit exclusion settles it.
+        // deliverToConsumers normally settles it immediately; a crash/refusal remains retryable.
+        for (name in consumerAcks.keys) rememberPending9540(name, env.tradeId)
         try { PipelineHealthCollector.labelInc("FINALIZED_BUS_PUBLISHED_6464") } catch (_: Throwable) {}
         // V5.0.7955 — the realised close (peak, exit, hold) teaches its (lane, setup) exit profile.
         try { com.lifecyclebot.engine.ExitProfile7955.onClose7955(env) } catch (_: Throwable) {}
@@ -359,31 +404,49 @@ object CanonicalFinalizedTradeBus6464 {
         // Pending remains on the same immutable bus until requestRetry6486 drives this consumer.
         // Pressure/quota deferral is not a delivery failure. Check before even the durable ACK lookup;
         // every other consumer keeps its original path, and a real attempted failure retains its backoff.
+        if (name == "ModeLearning9465" && !modeLearningWorkerEligible9465()) rememberPending9540(name, env.tradeId)
         if (name == "ModeLearning9465" && !modeLearningWorkerEligible9465()) return
         // Most of a replay is already terminal. Avoid a Pair, in-flight node and
         // persistence lookups for each settled consumer. Pending work still rechecks
         // under the delivery claim, including persisted exclusions before ACKs.
-        if (isExcluded(name, env.tradeId) || consumerAcks[name]?.contains(env.tradeId) == true) return
+        if (isExcluded(name, env.tradeId) || consumerAcks[name]?.contains(env.tradeId) == true) {
+            settlePending9540(name, env.tradeId)
+            return
+        }
         val key = name to env.tradeId
-        if ((retryAfter7863[key] ?: 0L) > System.currentTimeMillis()) return
-        if (!deliveryInFlight6734.add(key)) return
+        if ((retryAfter7863[key] ?: 0L) > System.currentTimeMillis()) {
+            rememberPending9540(name, env.tradeId)
+            return
+        }
+        if (!deliveryInFlight6734.add(key)) {
+            rememberPending9540(name, env.tradeId)
+            return
+        }
         try {
-            val acks = consumerAcks[name] ?: return
-            if (isExcluded(name, env.tradeId)) return
+            val acks = consumerAcks[name] ?: run {
+                rememberPending9540(name, env.tradeId)
+                return
+            }
+            if (isExcluded(name, env.tradeId)) {
+                settlePending9540(name, env.tradeId)
+                return
+            }
             // V5.0.8858 — an exclusion already on disk is terminal, exactly as a durable ACK is on the next line.
             if (CanonicalFinalityPersistence6486.hasExclusion8858(name, env.tradeId)) {
                 if (consumerExcluded[name]?.add(env.tradeId) == true) consumerParityRevision7494.incrementAndGet()
+                settlePending9540(name, env.tradeId)
                 return
             }
             if (env.tradeId in acks || CanonicalFinalityPersistence6486.hasAck6486(name, env.tradeId)) {
                 acks.add(env.tradeId)
+                settlePending9540(name, env.tradeId)
                 return
             }
             val ok = try { deliver(name, env) } catch (_: Throwable) { false }
             when {
-                isExcluded(name, env.tradeId) -> { retryAfter7863.remove(key); acks.remove(env.tradeId) }
+                isExcluded(name, env.tradeId) -> { settlePending9540(name, env.tradeId); acks.remove(env.tradeId) }
                 ok -> {
-                    retryAfter7863.remove(key)
+                    settlePending9540(name, env.tradeId)
                     acks.add(env.tradeId)
                     CanonicalFinalityPersistence6486.recordAck6486(name, env.tradeId)
                     try { PipelineHealthCollector.labelInc("FINALIZED_BUS_CONSUMER_ACKED_${name}_6475") } catch (_: Throwable) {}
@@ -391,6 +454,9 @@ object CanonicalFinalizedTradeBus6464 {
                 else -> {
                     retryAfter7863[key] = System.currentTimeMillis() + 30_000L
                     acks.remove(env.tradeId)
+                    // Reinsert at the tail. A permanently failing consumer cannot starve later
+                    // immutable terminals, while its own identity remains retryable after backoff.
+                    rememberPending9540(name, env.tradeId)
                     try { PipelineHealthCollector.labelInc("FINALIZED_BUS_CONSUMER_DELIVERY_FAILED_${name}_6465") } catch (_: Throwable) {}
                 }
             }
@@ -406,13 +472,48 @@ object CanonicalFinalizedTradeBus6464 {
         for (name in consumerAcks.keys) deliverOne6734(name, canonical, deliver)
     }
 
-    fun redeliverPending6486() {
-        for (env in canonicalSeen.values) {
-            for (name in consumerAcks.keys) {
-                // Other consumers preserve their existing order. Mode has its own bounded part of THIS pass.
-                if (name == "ModeLearning9465") continue
-                deliverOne6734(name, env, FinalizedBusConsumerBridge6465::deliver)
+    /**
+     * Remove at most [limit] due identities from one consumer's unresolved queue.
+     * Selection is round-robin and allocation is proportional to the batch, never retained history.
+     * Delivery either settles the ID or puts a refusal at the tail.
+     */
+    internal fun retryBatch9540(name: String, now: Long = System.currentTimeMillis(), limit: Int = RETRY_BATCH_9540): List<Envelope> {
+        if (limit <= 0) return emptyList()
+        val pending = pendingRetries9540[name] ?: return emptyList()
+        val batchLimit = minOf(limit, RETRY_BATCH_9540)
+        val selected = ArrayList<Envelope>(batchLimit)
+        synchronized(pending) {
+            val population = pending.size
+            var visited = 0
+            while (visited < population && selected.size < batchLimit) {
+                val iterator = pending.iterator()
+                if (!iterator.hasNext()) break
+                val id = iterator.next()
+                iterator.remove()
+                visited++
+                retryIdsVisited9540.incrementAndGet()
+                val env = canonicalSeen[id]
+                val settled = env == null || isExcluded(name, id) || consumerAcks[name]?.contains(id) == true
+                when {
+                    settled -> retryAfter7863.remove(name to id)
+                    (retryAfter7863[name to id] ?: 0L) > now -> pending.add(id)
+                    else -> {
+                        selected.add(env!!)
+                        retryIdsSelected9540.incrementAndGet()
+                    }
+                }
             }
+        }
+        return selected
+    }
+
+    fun redeliverPending6486() {
+        for (name in consumerAcks.keys) {
+            // Mode preserves its owner-priority/budget ordering below. Every other consumer receives
+            // a fair bounded queue slice instead of the former complete history cross-product.
+            if (name == "ModeLearning9465") continue
+            for (env in retryBatch9540(name))
+                deliverOne6734(name, env, FinalizedBusConsumerBridge6465::deliver)
         }
         if (retryWorker9465.get()?.held == false) {
             for (env in modeRetryBatch9465())
@@ -425,41 +526,55 @@ object CanonicalFinalizedTradeBus6464 {
     /** Same 32-attempt scale as pending(); only one may mutate the Mode book. No retained queue or dropped row. */
     private fun modeRetryBatch9465(): List<Envelope> {
         val acks = consumerAcks["ModeLearning9465"] ?: return emptyList()
+        val pending = pendingRetries9540["ModeLearning9465"] ?: return emptyList()
         val now = System.currentTimeMillis()
         val batch = ArrayList<ModeRetryCandidate9465>(32)
-        for (env in canonicalSeen.values) {
-            if (env.tradeId in acks || isExcluded("ModeLearning9465", env.tradeId)) continue
-            val due = retryAfter7863["ModeLearning9465" to env.tradeId] ?: 0L
-            if (due > now) continue
-            // Use this owner's existing pure eligibility, not return sign or a new admission policy.
-            val excluded = !env.learningEligible || LearningEpoch8164.preEpoch8164(env.atMs) ||
-                com.lifecyclebot.engine.ModeLearning.terminalExclusion9465(env) != null
-            var at = 0
-            while (at < batch.size) {
-                val earlier = batch[at]
-                val comesFirst = when {
-                    earlier.excludedByOwner != excluded -> !earlier.excludedByOwner
-                    earlier.due != due -> earlier.due < due // Untried/oldest retry progresses past temporary failures.
-                    earlier.env.atMs != env.atMs -> earlier.env.atMs > env.atMs // New current-epoch terminals reach the next batch.
-                    else -> earlier.env.tradeId <= env.tradeId
+        synchronized(pending) {
+            val iterator = pending.iterator()
+            while (iterator.hasNext()) {
+                val id = iterator.next()
+                val env = canonicalSeen[id]
+                if (env == null || id in acks || isExcluded("ModeLearning9465", id)) {
+                    iterator.remove()
+                    retryAfter7863.remove("ModeLearning9465" to id)
+                    continue
                 }
-                if (!comesFirst) break
-                at++
-            }
-            if (at < 32) {
-                if (batch.size == 32) batch.removeAt(31)
-                batch.add(at, ModeRetryCandidate9465(env, due, excluded))
+                val due = retryAfter7863["ModeLearning9465" to id] ?: 0L
+                if (due > now) continue
+                // Use this owner's existing pure eligibility, not return sign or a new admission policy.
+                val excluded = !env.learningEligible || LearningEpoch8164.preEpoch8164(env.atMs) ||
+                    com.lifecyclebot.engine.ModeLearning.terminalExclusion9465(env) != null
+                var at = 0
+                while (at < batch.size) {
+                    val earlier = batch[at]
+                    val comesFirst = when {
+                        earlier.excludedByOwner != excluded -> !earlier.excludedByOwner
+                        earlier.due != due -> earlier.due < due
+                        earlier.env.atMs != env.atMs -> earlier.env.atMs > env.atMs
+                        else -> earlier.env.tradeId <= env.tradeId
+                    }
+                    if (!comesFirst) break
+                    at++
+                }
+                if (at < 32) {
+                    if (batch.size == 32) batch.removeAt(31)
+                    batch.add(at, ModeRetryCandidate9465(env, due, excluded))
+                }
             }
         }
         return batch.map { it.env }
     }
 
     private fun modeRetryPending9465(): Boolean {
-        val acks = consumerAcks["ModeLearning9465"] ?: return false
-        return canonicalSeen.keys.any { id ->
-            !isExcluded("ModeLearning9465", id) && id !in acks &&
-                !CanonicalFinalityPersistence6486.hasAck6486("ModeLearning9465", id)
+        val pending = pendingRetries9540["ModeLearning9465"] ?: return false
+        return synchronized(pending) { pending.isNotEmpty() }
+    }
+
+    private fun retryPending9540(): Boolean {
+        for (pending in pendingRetries9540.values) {
+            if (synchronized(pending) { pending.isNotEmpty() }) return true
         }
+        return false
     }
 
     fun requestRetry6486() {
@@ -471,15 +586,13 @@ object CanonicalFinalizedTradeBus6464 {
                     // consumer backoff, permanently stranding recoverable outcomes.
                     kotlinx.coroutines.delay(31_000L)
                     withRetryWorker9465 { redeliverPending6486() }
-                } while (canonicalSeen.keys.any { id -> consumerAcks.keys.any { name ->
-                    !isExcluded(name, id) && id !in consumerAcks[name].orEmpty() &&
-                        !CanonicalFinalityPersistence6486.hasAck6486(name, id)
-                } })
+                } while (retryPending9540())
             } finally {
                 retryRunning6486.set(false)
                 // V5.0.9465: a Mode terminal can arrive after the last scan but before this reset.
                 // Handoff through the same CAS/scheduled 31-second worker; never redeliver inline or spin.
                 if (modeRetryPending9465()) requestRetry6486()
+                if (!modeRetryPending9465() && retryPending9540()) requestRetry6486()
             }
         }
     }
@@ -491,16 +604,15 @@ object CanonicalFinalizedTradeBus6464 {
         exclusionReasons.remove("$consumer|$tradeId")
         val addedAck7494 = consumerAcks[consumer]?.add(tradeId) == true
         if (removedEx7494 || addedAck7494) consumerParityRevision7494.incrementAndGet()
+        settlePending9540(consumer, tradeId)
         CanonicalFinalityPersistence6486.recordAck6486(consumer, tradeId)
     }
 
     /** Trade IDs the bus has seen but this consumer has neither processed nor explicitly excluded. */
     fun pending(consumer: String, limit: Int = 32): List<String> {
-        val acks = consumerAcks[consumer] ?: emptySet<String>()
-        val excluded = consumerExcluded[consumer] ?: emptySet<String>()
-        return canonicalSeen.keys.filter {
-            it !in acks && it !in excluded && !CanonicalFinalityPersistence6486.hasAck6486(consumer, it)
-        }.take(limit)
+        if (limit <= 0 || consumer !in consumerAcks) return emptyList()
+        val pending = pendingRetries9540[consumer] ?: return emptyList()
+        return synchronized(pending) { pending.take(limit) }
     }
 
     fun canonicalUnique(): Int = canonicalSeen.size
@@ -718,17 +830,23 @@ object CanonicalFinalizedTradeBus6464 {
 
     fun statusLine(): String {
         val p = parity()
+        val pending9540 = pendingRetries9540.values.sumOf { pending ->
+            synchronized(pending) { pending.size }
+        }
         return "canonical=${p.canonicalUnique} publishes=${publishes.get()} duplicates=${duplicates.get()} duplicatePositions8136=${positionDuplicates8136.get()} " +
             "processed=${p.perConsumer.entries.joinToString(",") { "${it.key}=${it.value}" }} " +
             "excluded=${p.excludedByConsumer.entries.joinToString(",") { "${it.key}=${it.value}" }} " +
+            "retry9540[pending=$pending9540 visited=${retryIdsVisited9540.get()} selected=${retryIdsSelected9540.get()} batch=$RETRY_BATCH_9540] " +
             "zeroConsumers=${p.zeroConsumers.joinToString(",")} recentLiveExclusions8167=[${recentExclusions8167()}]"
     }
 
     internal fun resetForTest() {
         hydration8076.clear()
         retryAfter7863.clear()
+        pendingRetries9540.clear()
         canonicalSeen.clear(); consumerAcks.clear(); consumerExcluded.clear(); exclusionReasons.clear()
         publishes.set(0L); duplicates.set(0L); canonicalRevision7493.set(0L)
+        retryIdsVisited9540.set(0L); retryIdsSelected9540.set(0L)
         positionTerminals8136.clear(); positionDuplicates8136.set(0L)
         consumerParityRevision7494.set(0L); parityCache7494.set(null); canonicalProjectionCache7497.set(null); terminals9026.clear()
         reportTerminals9330.clear()
