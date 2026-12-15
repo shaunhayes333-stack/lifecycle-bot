@@ -1,5 +1,6 @@
 package com.lifecyclebot.engine
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -52,29 +53,14 @@ class Aate6748CausalOwnerExitPolicyAndOutcomeDedupeTest {
     // ─── §6 EXIT_TUNER_RESOLVED_AUTHORITY ───────────────────────────
 
     @Test
-    fun `LaneExitTuner resolves closed-loop OR replay bias, never both simultaneously`() {
+    fun `LaneExitTuner keeps pooled stop and profit research out of serving`() {
         val src = File("src/main/kotlin/com/lifecyclebot/engine/learning/LaneExitTuner.kt").readText()
-        // Closed-loop maturity is the switch between the two authorities.
-        assertTrue(
-            "getTpMult MUST branch on closed-loop maturity",
-            src.contains("closedLoopMature") &&
-                src.contains("laneSt.window.size >= MIN_SAMPLE"),
-        )
-        // The regression: the previous impl multiplied both sources.
-        // Assert the multiply chain no longer exists in the getters.
-        val tpGetterIdx = src.indexOf("fun getTpMult(")
-        val slGetterIdx = src.indexOf("fun getSlMult(")
-        val tpGetterBody = src.substring(tpGetterIdx, kotlin.math.min(tpGetterIdx + 700, src.length))
-        val slGetterBody = src.substring(slGetterIdx, kotlin.math.min(slGetterIdx + 700, src.length))
-        val forbiddenPattern = "(lanes[key]?.tpMult ?: 1.0) * (replayBiasByLane[key]?.tpMult ?: 1.0)"
-        assertTrue(
-            "getTpMult MUST NOT multiply closed-loop × replay (they are two authorities, not two factors)",
-            !tpGetterBody.contains(forbiddenPattern),
-        )
-        assertTrue(
-            "getSlMult MUST NOT multiply closed-loop × replay",
-            !slGetterBody.contains(forbiddenPattern.replace("tpMult", "slMult")),
-        )
+        assertTrue(src.contains("fun getTpMult(lane: String): Double = 1.0"))
+        assertTrue(src.contains("fun getSlMult(lane: String): Double = 1.0"))
+        for (lane in listOf("MOONSHOT", "EXPRESS", "CORE", "QUALITY")) {
+            assertEquals(lane, 1.0, com.lifecyclebot.engine.learning.LaneExitTuner.getTpMult(lane), 0.0)
+            assertEquals(lane, 1.0, com.lifecyclebot.engine.learning.LaneExitTuner.getSlMult(lane), 0.0)
+        }
     }
 
     // ─── §7 PER_CANDIDATE_LEARNING_COALESCE ─────────────────────────

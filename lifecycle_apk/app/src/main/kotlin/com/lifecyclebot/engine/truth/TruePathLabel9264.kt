@@ -39,16 +39,36 @@ object TruePathLabel9264 {
         val entry = replay.entryPrice
         val peak = entry?.let { (after.maxOf { it.second } / it - 1.0) * 100.0 }
         val low = entry?.let { (after.minOf { it.second } / it - 1.0) * 100.0 }
+        // A future chart high is not a profit the modeled position could have
+        // protected. Distinguish before/after without guessing the order of
+        // prints sharing the exit timestamp. Open and ambiguous paths have
+        // no exit boundary and cannot assert a before/after comparison.
+        val exitAt = replay.quoteMs.takeIf { replay.completedNet?.isFinite() == true }
+        data class PeakClock(val at: Long, val pct: Double)
+        var beforeExit: PeakClock? = null
+        var afterExit: PeakClock? = null
+        if (exitAt != null && entry != null) for ((at, price) in after) {
+            if (at < replay.entryMs || at == exitAt) continue
+            val pct = (price / entry - 1.0) * 100.0
+            if (!pct.isFinite()) continue
+            if (at < exitAt && pct > (beforeExit?.pct ?: Double.NEGATIVE_INFINITY)) beforeExit = PeakClock(at, pct)
+            if (at > exitAt && pct > (afterExit?.pct ?: Double.NEGATIVE_INFINITY)) afterExit = PeakClock(at, pct)
+        }
+
         fun n(v: Double) = "%.6g".format(java.util.Locale.US, v)
         if (listOfNotNull(peak, low, replay.markedNet).any { !it.isFinite() }) return ""
         val source9320 = (prints as? PerCoinTruth9256.ObservedPath9320)?.let {
             ",\"tpSource9320\":\"${it.source9320}\",\"tpDenomination9320\":\"${it.denomination9320}\",\"tpTapeState9320\":\"${it.tapeState9320}\""
         }.orEmpty()
+        val scopedPeak = ",\"tpPreExitPeakPct$tag\":${beforeExit?.pct?.let(::n) ?: "null"}" +
+            ",\"tpPreExitPeakMs$tag\":${beforeExit?.at ?: "null"}" +
+            ",\"tpPostExitPeakPct$tag\":${afterExit?.pct?.let(::n) ?: "null"}" +
+            ",\"tpPostExitPeakMs$tag\":${afterExit?.at ?: "null"}"
         return ",\"tpBasis$tag\":\"FROM_FILL_9278\",\"tpPathBasis9308\":\"${EdgeTruth9248.PATH_BASIS_9308}\"," +
             "\"tpNet$tag\":${replay.completedNet?.let(::n) ?: "null"},\"tpMarkedNet9308\":${replay.markedNet?.let(::n) ?: "null"}," +
             "\"tpCompletion9308\":\"${replay.status}\",\"tpEntryMs9308\":${replay.entryMs},\"tpDeadlineMs9308\":${replay.deadlineMs}," +
             "\"tpQuoteMs9308\":${replay.quoteMs},\"tpWitnessMs9308\":${replay.witnessMs ?: "null"},\"tpMaxGapMs9308\":${replay.maxGapMs}," +
-            "\"tpPeak$tag\":${peak?.let(::n) ?: "null"},\"tpLow$tag\":${low?.let(::n) ?: "null"},\"tpPrints$tag\":${after.size}$source9320"
+            "\"tpPeak$tag\":${peak?.let(::n) ?: "null"},\"tpLow$tag\":${low?.let(::n) ?: "null"},\"tpPrints$tag\":${after.size}$source9320$scopedPeak"
     }
 
     /** The columns for [mint]'s decision at [atMs] from the phone's record (IO thread only). */

@@ -854,9 +854,12 @@ object CandidateAdmission8136 {
         val chosenRec = c.setups.firstOrNull { it.id == chosen }
         // V5.0.8316 — edge assembly (the SUPPORT tests) reads every record past the realised shortfall: the shifted twins.
         val chosenProof8316 = c.setupsProof8290.firstOrNull { it.id == chosen }
+        val cohort8290 = LiveAdmissionProof8290.shift8290(c.cortexStrong8200, c.pooledShortfall9001)
+        if (c.live && cohort8290 != null) trace += "cortexCohortResearchOnly=${cohort8290.compact}"
         val edge = listOfNotNull(bestSetup ?: chosenProof8316?.takeIf { supported8136(it, c.costPct) }, liveCellProof8290?.takeIf { cellSupported },
-            // V5.0.8290 — the Cortex cohort is read past the same realised shortfall as every other label record.
-            LiveAdmissionProof8290.shift8290(c.cortexStrong8200, c.pooledShortfall9001)?.takeIf { supported8136(it, c.costPct) && !losing8136(cellLoss) },  // V5.0.8200
+            // A pooled STRONG export can annotate a live mint but cannot award it
+            // a specific buy permit or downstream timing/sizing authority on its own.
+            cohort8290.takeIf { !c.live }?.takeIf { supported8136(it, c.costPct) && !losing8136(cellLoss) },
             LiveAdmissionProof8290.shift8290(c.runnerGrab8245, c.pooledShortfall9001)?.takeIf { grabSupported8245(it) && !losing8136(cellLoss) },   // V5.0.8245 / 8316
             market8723?.takeIf { !losing8136(cellLoss) || pocketAnswersCell8971 })   // V5.0.8723; 8971: a proven pocket answers the cell
             .maxByOrNull { it.lowerPct }

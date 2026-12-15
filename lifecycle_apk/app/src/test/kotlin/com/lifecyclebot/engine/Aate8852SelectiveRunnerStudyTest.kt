@@ -17,6 +17,30 @@ class Aate8852SelectiveRunnerStudyTest {
 
     @After fun clear() = book.resetForTest()
 
+    @Test fun laterReadyCannotRewriteFirstConvictionIncludingAfterRestart() {
+        val mint = "mint_early"
+        fun episode() = org.json.JSONObject(book.encode()).getJSONArray("active").getJSONObject(0)
+        assertTrue(book.nominate(mint, "MOONSHOT", "first", 46.0, at))
+        assertTrue(book.nominate(mint, "EXPRESS", "later", 92.0, at + 2000))
+        val saved = org.json.JSONObject(book.encode())
+        assertEquals(46.0, episode().getDouble("firstC"), 0.0)
+        assertEquals(92.0, episode().getDouble("c"), 0.0)
+        assertEquals(at, episode().getLong("t"))
+        book.resetForTest()
+        book.restore(saved.toString(), at + 3000)
+        assertTrue(book.nominate(mint, "CORE", "latest", 99.0, at + 4000))
+        assertEquals(46.0, episode().getDouble("firstC"), 0.0)
+        assertEquals(99.0, episode().getDouble("c"), 0.0)
+
+        val legacy = org.json.JSONObject(book.encode())
+        legacy.getJSONArray("active").getJSONObject(0).remove("firstC")
+        book.resetForTest()
+        book.restore(legacy.toString(), at + 5000)
+        assertTrue(book.nominate(mint, "CORE", "after restore", 100.0, at + 6000))
+        assertTrue(episode().isNull("firstC"))
+        assertEquals(100.0, episode().getDouble("c"), 0.0)
+    }
+
     @Test fun onlyNativeOrCryptoReadyMayNominateLongResearch() {
         val mint = "mint_not_selected"
         book.observe(mint, mark(mint, 1.0, at + 1_000), at + 1_000, 4.0, true)

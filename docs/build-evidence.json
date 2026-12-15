@@ -1,15 +1,15 @@
 {
-  "version": "5.0.9554",
-  "baseline": "dbbb616798ae94d7302f746810dd46a08c55c3d1",
-  "hypothesis": "Current sweep structure must earn its own reward; an exact canonical protective stop is handed off without waiting for another exit rule.",
+  "version": "5.0.9555",
+  "baseline": "2a73bcce9f393b257f420ca7a6a30f02fb7a3f95",
+  "hypothesis": "Prevent seller-led false breakout authority, separate pooled Cortex history from live mint-specific approval, and preserve causal runner evidence without changing live exit floors.",
   "authority": {
-    "entry": "Recent observed support and resistance own sweep-reclaim room. Mark/quote evidence, per-lot risk and existing FDG rules still bind.",
-    "exit": "A fired, matching protective scheduler stop for the same funded LIVE lot may cross CoinExit ownership. Quote revalidation and exclusive sale lease still bind."
+    "entry": "Current mint evidence and costs still decide. A pooled Cortex STRONG record remains research, not a live stage carry or specific-edge approval.",
+    "exit": "No profit threshold or execution path change. Replay reports pre-exit and post-exit peaks separately. Automatic learner credit requires exact sealed and funded entry identity."
   },
   "regression_risks": [
-    "Verify current reclaim still qualifies; a spent previous spike must not inflate projected reward.",
-    "Validate both sell doors on exact same-lot stop, and reject foreign, unknown, stale-basis or discretionary requests.",
-    "No alpha, profit, latency or signed APK claim without appropriate replay and independent runtime evidence."
+    "Known buyer-led early breakouts must still qualify; independent setup and PAPER controls must still pass.",
+    "A later chart peak or later nomination score is not available at the original decision; retain missing and unsequenced observations.",
+    "A missing, manual, wrong-book or duplicate finalized outcome must not update the exact Meta or Forward learner."
   ],
   "metrics": {
     "discovery": {
@@ -19,7 +19,7 @@
       "missing": "No independently matched before/after handset and executable whole-position evidence for this candidate. No performance improvement is claimed."
     },
     "buys": {
-      "mechanism": "A stale spike outside the active sweep cannot make its reward pass.",
+      "mechanism": "Buyer-led setup activation and current mint authority remain; pooled Cortex alone cannot make a live stage carry or specific permit.",
       "measure": "Compare exact mint, version, decision gross, full cost, terminal reason, ticket and fill; retain unknowns.",
       "acceptance": "Supported independent token moves still qualify; pooled inputs alone cannot turn a below-cost candidate into an allow.",
       "missing": "No independently matched before/after handset and executable whole-position evidence for this candidate. No performance improvement is claimed."
@@ -43,7 +43,7 @@
       "missing": "No independently matched before/after handset and executable whole-position evidence for this candidate. No performance improvement is claimed."
     },
     "profit_capture": {
-      "mechanism": "No target or runner cap changed. An already fired same-lot protective stop is not treated as a discretionary hold.",
+      "mechanism": "Time-tagged modeled peaks distinguish the holding window from post-exit runner discovery. Existing thresholds stay in place.",
       "measure": "Match automatic full positions and partial receipts; identify missed winners as well as avoided losers.",
       "acceptance": "No loss of supported runner capture on held-out replay.",
       "missing": "No independently matched before/after handset and executable whole-position evidence for this candidate. No performance improvement is claimed."
@@ -56,11 +56,14 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradePlan7739.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/SetupAuthority8535.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerAdmission8180.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerStudy8852.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TruePathLabel9264.kt",
     "AATE_VERSION",
     "lifecycle_apk/AATE_VERSION",
-    "docs/forensics/9554-current-reclaim-protective-handoff.md"
+    "docs/forensics/after-9554-token-selection-direction.md"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -71,14 +74,22 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9554CurrentSweepAndStopTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8200CortexCarryTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8852SelectiveRunnerStudyTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateNearHighEntryDirectionTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateRunnerPeakTimingTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Repair6512ExecutionAuthorityTest.kt",
+    "tools/test_early_runner_bank_audit.py"
   ],
   "non_regression": {
-    "tested_change": "ed8f3fe904da80797be71ebc1b666dfb8a5f50dbbaf3d8c3db4aba9923172fb8",
+    "tested_change": "1176c01208212cc9875138b0b640c9e06427394c099a56601465902d4344aac8",
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9554CurrentSweepAndStopTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradePlan7739.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9554CurrentSweepAndStopTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/SetupAuthority8535.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateNearHighEntryDirectionTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8200CortexCarryTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerAdmission8180.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8200CortexCarryTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerStudy8852.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8852SelectiveRunnerStudyTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TruePathLabel9264.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateRunnerPeakTimingTest.kt"
     },
     "phone_status": "unproven",
     "controls": 144,
@@ -86,9 +97,9 @@
     "unexplained_changes": []
   },
   "controlled_comparison": {
-    "before": "Local sweep could borrow distant resistance. Same-lot risk-clock stop was treated as an ordinary competing exit.",
-    "after_prediction": "Recent resistance owns sweep reward while still allowing local reclaim. Same-lot verified protective stop crosses CoinExit without weakening downstream proof.",
-    "after_measured": "Focused Kotlin fixtures cover both paths using actual source excerpts. No Android, phone or live economic improvement claimed.",
-    "rollback": "Do not accept if an established valid reclaim, downstream exclusive lease, or any hard protection regresses."
+    "before": "Unsigned activity could create a breakout; a pooled record could grant a specific LIVE edge. Runner research could associate later conviction or peaks with earlier ownership.",
+    "after_prediction": "Identical live mint facts give identical results when only the STRONG historical record changes; independently qualified setups are unchanged.",
+    "after_measured": "Focused host tests proved the narrow behaviors. Full Android and matched handset outcome evidence remain pending.",
+    "rollback": "Block promotion if required regressions fail or a supported control changes without evidence."
   }
 }

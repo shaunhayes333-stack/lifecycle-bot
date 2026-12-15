@@ -38,6 +38,15 @@ class Aate8200CortexCarryTest {
         assertTrue(d.trace.any { it.contains("carried by cortex") })
     }
 
+    @Test fun changingOnlyThePooledRecordCannotCarryTheSameLiveCandidate() {
+        val base = candidate().copy(live = true)
+        val prior = CandidateAdmission8136.decide8136(base)
+        val strongOnly = CandidateAdmission8136.decide8136(base.copy(cortexStrong8200 = strong))
+        assertEquals(prior.terminal, strongOnly.terminal)
+        assertEquals(prior.reason, strongOnly.reason)
+        assertFalse(strongOnly.admitted)
+    }
+
     @Test fun aThinOrLosingStrongCohortCarriesNothing() {
         val thin = strong.copy(n = 10)
         assertEquals("STAGE_PROVEN_LOSING_8136", CandidateAdmission8136.decide8136(candidate(cortex = thin)).reason)

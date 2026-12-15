@@ -66,16 +66,21 @@ class Aate8325LiveLossTest {
         assertFalse(clear.contains("missedRunnerPts8324"))
     }
 
-    @Test fun aCortexStrongCohortAdmitsALiveBuyOnlyWithThePositiveSetupRecordOrTheAdvisoryBand() {
+    @Test fun aCortexStrongCohortStaysAdvisoryOnLiveBuys() {
         val cortex = ev("STRONG@X", 60, 30.0, 4.0, kind = CandidateAdmission8136.KIND_CORTEX_8200)
         val losingSetup = ev("S", 14, -1.0, 4.0)       // a thin one-SE loser: advisory on its own, not a clear loss
         val positiveSetup = ev("S", 14, 4.0, 4.0)
         for (lane in lanes) {
             // paper: unchanged (the cohort read supports)
             assertTrue(lane, CandidateAdmission8136.decide8136(cand(lane, losingSetup, cortex = cortex)).admitted)
-            // superseded by V5.0.8328 — the thin one-SE live loss stays advisory under the 8316 directive; the cohort read supports it
-            assertTrue(lane, CandidateAdmission8136.decide8136(cand(lane, losingSetup, live = true, cortex = cortex)).admitted)
-            assertTrue(lane, CandidateAdmission8136.decide8136(cand(lane, positiveSetup, live = true, cortex = cortex)).admitted)
+            for (setup in listOf(losingSetup, positiveSetup)) {
+                val base = cand(lane, setup, live = true)
+                val b = CandidateAdmission8136.decide8136(base)
+                val c = CandidateAdmission8136.decide8136(base.copy(cortexStrong8200 = cortex))
+                assertEquals(lane, b.terminal, c.terminal)
+                assertEquals(lane, b.reason, c.reason)
+                assertEquals(lane, b.specific, c.specific)
+            }
         }
     }
 

@@ -54,12 +54,17 @@ object SetupAuthority8535 {
     const val WITNESS_MAX_RUNUP_PCT_8535 = 150.0
 
     /**
-     * Pure: a fresh breakout witness for a near-high read — buyers observed and an OBSERVED acceleration (volume, tx
+     * Pure: a fresh breakout witness for a near-high read — buyer-led and non-contradictory observed acceleration (volume, tx
      * velocity or the 5-minute leg) with upside still available (the run from the low not already past
      * [WITNESS_MAX_RUNUP_PCT_8535]). An unknown acceleration is not a witness.
      */
     fun breakoutWitness8535(bp: Double, volAccel: Double, txVelocity: Double, chg5m: Double, runup: Double): Boolean {
-        if (!bp.isFinite()) return false
+        // Turnover and transaction velocity count sells too. Near-high setup
+        // names do not turn seller-led activity or a measured falling leg
+        // into a new breakout. A missing five-minute candle is not itself
+        // a refusal: early launches can still prove buyer-led acceleration.
+        if (!bp.isFinite() || bp <= 50.0 || bp > 100.0) return false
+        if (chg5m.isFinite() && chg5m < 0.0) return false
         if (runup.isFinite() && runup > WITNESS_MAX_RUNUP_PCT_8535) return false
         return (volAccel.isFinite() && volAccel >= WITNESS_VOL_ACCEL_8535) ||
             (txVelocity.isFinite() && txVelocity >= WITNESS_TX_VELOCITY_8535) ||
