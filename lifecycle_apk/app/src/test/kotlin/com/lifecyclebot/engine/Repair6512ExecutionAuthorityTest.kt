@@ -105,10 +105,14 @@ class Repair6512ExecutionAuthorityTest {
             economicEventId = "paper-close-$mint",
         )
         assertNull("Mint-only stamp is not entry attribution", ForecastEntryCredit9553.fromTerminal(env))
-        ledger.openPosition("paper-open-$mint", pid, mint, "RWD", lane, "test", 0.05,
-            java.math.BigInteger.valueOf(50_000_000L), 6, 0.0, paperMode = true,
-            entryPriceUsd = 0.05, candidateVersion7863 = cv)
+        val previousPaperCash = ledger.paperCashSol()
         try {
+            ledger.setPaperCash(0.10, "TEST_6512_FORECAST_ENTRY")
+            assertEquals("The canonical paper lot must exist before freezing its entry stamp",
+                com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.MutateResult.APPLIED,
+                ledger.openPosition("paper-open-$mint", pid, mint, "RWD", lane, "test", 0.05,
+                    java.math.BigInteger.valueOf(50_000_000L), 6, 0.0, paperMode = true,
+                    entryPriceUsd = 0.05, candidateVersion7863 = cv))
             val bound = requireNotNull(ForecastEntryCredit9553.freeze(ticket, pid, mint, "PAPER"))
             assertTrue(com.lifecyclebot.engine.truth.EntryStrategySnapshot6450.setEntry(
                 com.lifecyclebot.engine.truth.EntryStrategySnapshot6450.Snapshot(pid, mint, lane, "test",
@@ -126,7 +130,8 @@ class Repair6512ExecutionAuthorityTest {
             assertTrue(com.lifecyclebot.engine.truth.AateDecisionFabric6512.statusLine().contains("rewards=1"))
             assertEquals(metaBefore + 1, AutonomousMetaPolicy.totalUpdateCount6512())
         } finally {
-            ledger.abortEntry6485(pid, refundPaperFacade = false, reason = "TEST_CLEANUP")
+            try { ledger.abortEntry6485(pid, refundPaperFacade = false, reason = "TEST_CLEANUP") }
+            finally { ledger.setPaperCash(previousPaperCash, "TEST_6512_RESTORE") }
         }
     }
 

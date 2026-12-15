@@ -2,6 +2,7 @@ package com.lifecyclebot.engine.market
 
 import com.lifecyclebot.engine.PipelineHealthCollector
 import com.lifecyclebot.engine.truth.RunnerStudy8852
+import com.lifecyclebot.engine.truth.RunnerPreReady9555
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -112,6 +113,7 @@ internal object SpecialistCandidateBooks7803 {
         if (lane !in LANES || mint.isBlank()) return null
         val now = System.currentTimeMillis()
         val book = books.getValue(lane)
+        var published9555 = false
         val next = book.compute(mint) { _, old ->
             if (!generationNotRefused8527(lane, mint, candidateVersion, now)) return@compute old
             // Discovery repeats carry no evaluation evidence. They must not erase a
@@ -122,6 +124,7 @@ internal object SpecialistCandidateBooks7803 {
             }
             val first = old?.firstSeenMs ?: now
             val cv = candidateVersion.takeIf { it > 0L } ?: old?.candidateVersion ?: 0L
+            published9555 = true
             Entry(
                 lane = lane,
                 mint = mint,
@@ -140,6 +143,11 @@ internal object SpecialistCandidateBooks7803 {
             )
         } ?: return null
         pruneLane(lane, now)
+        if (published9555 && book[mint] === next) try {
+            RunnerPreReady9555.onPublished(next.lane, next.mint, next.state.name, next.source, next.reason, next.updatedAtMs) {
+                book[mint] === next
+            }
+        } catch (_: Throwable) {}
         try {
             PipelineHealthCollector.labelInc("SPECIALIST_RESIDENT_${state.name}_7803")
             PipelineHealthCollector.labelInc("SPECIALIST_RESIDENT_${state.name}_7803_$lane")

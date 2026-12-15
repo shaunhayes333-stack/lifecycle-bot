@@ -4694,6 +4694,64 @@
           "approval": "Owner on 15 December Brisbane requested “bro fix it properly. replay the winners and losers from before and after 9526, find exactly where trading broke and make no regressions an enforced build rule before pushing another additive apk to main”"
         }
       ]
+    },
+    {
+      "id": "R153_CURRENT_MINT_PHASE_WITNESS_9556",
+      "rule": "The live runner phase shortcut requires fresh current-mint executed prints and candidate-specific evidence; a pooled tape return cannot grant or withhold the shortcut. Risk and executable data continue to bind.",
+      "owner": "16 December Brisbane: \"fix all of it\" after reproduction of the pooled phase-gate flip.",
+      "evidence": "29 focused host controls on current production helpers; frozen parent fails cohort invariance. No phone claim.",
+      "datamap": "## Current-mint runner phase witness (9556)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
+          "contains": "conservativeNetFastTrack8520(c.expectedGrossPct, c.costPct)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
+          "contains": "c.stage !in setOf(\"DUMPING\", \"PEAK_EXHAUSTION\", \"RUG_PRONE\")"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9556",
+          "change": "locked",
+          "datamap": "## Current-mint runner phase witness (9556)",
+          "approval": "16 December Brisbane: \"fix all of it\""
+        }
+      ]
+    },
+    {
+      "id": "R154_LIVE_PREQUOTE_ESTIMATE_ADVISORY_9555",
+      "rule": "A generic predicted extra slippage cutoff cannot by itself veto a sealed LIVE entry. Keep existing actual execution protections and after-cost arithmetic.",
+      "owner": "Owner's 16 December Brisbane S11 entry-cost standard.",
+      "evidence": "Aate9555PrequoteCostObservationTest exercises the paired estimate, quote-floor and after-cost controls; no market fill or return claim.",
+      "datamap": "## Prequote predicted slip is not a LIVE route veto (9556)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
+          "contains": "PrequoteCostObservation9555.classify(sealedDispatch9555.mode, expectedSlipPct)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/PrequoteCostObservation9555.kt",
+          "contains": "sealedMode.equals(\"LIVE\", ignoreCase = true) -> Action.LIVE_ADVISORY"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
+          "contains": "security.validateQuote(BuyImpact9228.forGuard9228("
+        },
+        {
+          "file": "app/src/test/kotlin/com/lifecyclebot/engine/Aate9555PrequoteCostObservationTest.kt",
+          "contains": "sameQualifiedMintAndSizeKeepLookingAtHighModeledCostButRejectAnInvalidRoute"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9556",
+          "change": "Make the generic prequote extra-slip cutoff advisory for LIVE, no change to actual quote safety.",
+          "datamap": "## Prequote predicted slip is not a LIVE route veto (9556)",
+          "approval": "Owner directed that fees/slippage do not mean a trade cannot be profitable, and must not block on that signal alone (16 December Brisbane)."
+        }
+      ]
     }
   ]
 }

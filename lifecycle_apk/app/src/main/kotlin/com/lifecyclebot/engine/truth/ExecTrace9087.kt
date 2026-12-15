@@ -104,6 +104,41 @@ object ExecTrace9087 {
     private const val LEG_MAX_MS_9087 = 10L * 60_000L
     private val triggers = ConcurrentHashMap<String, Pair<Long, String>>()
     private val open = ConcurrentHashMap<String, Leg9087>()   // "SIDE|mint"
+    private const val MAX_SIGNED_BUY_LEGS_9555 = 512
+    private const val SIGNED_BUY_LEG_TTL_MS_9555 = 30L * 60_000L
+    private val buyByAttempt9555 = LinkedHashMap<Pair<String, String>, Leg9087>()
+
+    private fun rememberBuyAttempt9555(leg: Leg9087) {
+        if (leg.attemptId9311.isBlank()) return
+        synchronized(buyByAttempt9555) {
+            val key = leg.mint to leg.attemptId9311
+            buyByAttempt9555.remove(key)
+            while (buyByAttempt9555.isNotEmpty()) {
+                val first = buyByAttempt9555.entries.first()
+                if (buyByAttempt9555.size < MAX_SIGNED_BUY_LEGS_9555 &&
+                    leg.callMs - first.value.callMs <= SIGNED_BUY_LEG_TTL_MS_9555) break
+                buyByAttempt9555.remove(first.key)
+            }
+            buyByAttempt9555[key] = leg
+        }
+    }
+
+    private fun signedBuyLeg9555(mint: String, attemptId: String, nowMs: Long): Leg9087? {
+        val current = open["BUY|$mint"]
+        if (attemptId.isBlank()) return current?.takeIf { it.attemptId9311.isBlank() }
+        return synchronized(buyByAttempt9555) {
+            buyByAttempt9555[mint to attemptId]?.takeIf { nowMs - it.callMs in 0L..SIGNED_BUY_LEG_TTL_MS_9555 }
+        } ?: current?.takeIf { it.attemptId9311 == attemptId && nowMs - it.callMs in 0L..SIGNED_BUY_LEG_TTL_MS_9555 }
+    }
+
+    private fun forgetBuyAttempt9555(leg: Leg9087) {
+        if (leg.side != "BUY" || leg.attemptId9311.isBlank()) return
+        synchronized(buyByAttempt9555) {
+            val key = leg.mint to leg.attemptId9311
+            if (buyByAttempt9555[key] === leg) buyByAttempt9555.remove(key)
+        }
+    }
+
     private val done = java.util.ArrayDeque<Leg9087>()
     private val loaded = AtomicBoolean(false)
 
@@ -186,6 +221,7 @@ object ExecTrace9087 {
         ).also {
             it.firstDecidedMs = t?.get(1) ?: 0L; it.stages9114 = stages9114.take(200); it.latestCallReason9465 = lane
             if (ownTicket?.canonicalLane == "MOONSHOT") it.hunter9498 = HunterTrace9498.take(ownTicket)
+            rememberBuyAttempt9555(it)
         }
     }
 
@@ -201,8 +237,13 @@ object ExecTrace9087 {
     private val refusedLegs9201 = java.util.concurrent.atomic.AtomicLong(0L)
 
     /** SignedTxLedger8085.transition: a signed [side] transaction of [mint] reached [state] on [route]. */
-    fun onTx9087(mint: String, side: String, state: String, route: String, nowMs: Long, signature: String = "") {
-        val leg = open["${side.uppercase()}|$mint"] ?: return
+    fun onTx9087(mint: String, side: String, state: String, route: String, nowMs: Long, signature: String = "",
+                 signedAttemptId9555: String? = null) {
+        val normalizedSide = side.uppercase()
+        // The ledger explicitly supplies intentId (possibly blank). Only unsigned
+        // legacy callers omit the field; a signed BUY may not borrow a newer ticket.
+        val leg = (if (normalizedSide == "BUY" && signedAttemptId9555 != null)
+            signedBuyLeg9555(mint, signedAttemptId9555, nowMs) else open["$normalizedSide|$mint"]) ?: return
         synchronized(leg) {
             if (leg.confirmMs != 0L) return
             when (state) {
@@ -229,6 +270,7 @@ object ExecTrace9087 {
                         leg.confirmedCallReason9465 = sent.callReason9465
                     }
                     open.remove("${leg.side}|$mint", leg)
+                    forgetBuyAttempt9555(leg)
                     close9087(leg)
                 }
             }
@@ -598,5 +640,5 @@ object ExecTrace9087 {
         return sorted[kotlin.math.ceil((sorted.size - 1) * 0.9).toInt()] > BUDGET_MS_9115
     }
 
-    internal fun resetForTest9087() { HunterTrace9498.clear(); triggers.clear(); open.clear(); synchronized(done) { done.clear() }; loaded.set(true) }
+    internal fun resetForTest9087() { HunterTrace9498.clear(); triggers.clear(); open.clear(); synchronized(buyByAttempt9555) { buyByAttempt9555.clear() }; synchronized(done) { done.clear() }; loaded.set(true) }
 }

@@ -1,37 +1,38 @@
 {
-  "version": "5.0.9555",
-  "baseline": "2a73bcce9f393b257f420ca7a6a30f02fb7a3f95",
-  "hypothesis": "Prevent seller-led false breakout authority, separate pooled Cortex history from live mint-specific approval, and preserve causal runner evidence without changing live exit floors.",
+  "version": "5.0.9556",
+  "baseline": "10c3f673b4254a3578d65468036377978753d107",
+  "hypothesis": "Make the soft runner phase witness invariant to pooled returns, observe early specialist candidates independently, retain exact signed order provenance and remove the standalone LIVE prequote slippage-estimate veto.",
   "authority": {
-    "entry": "Current mint evidence and costs still decide. A pooled Cortex STRONG record remains research, not a live stage carry or specific-edge approval.",
-    "exit": "No profit threshold or execution path change. Replay reports pre-exit and post-exit peaks separately. Automatic learner credit requires exact sealed and funded entry identity."
+    "entry": "Fresh same-mint tape and the current candidate gross may answer four soft waits. Existing hard facts bind. Prequote estimated slip is advisory for sealed LIVE only; actual quote, depth, wallet, size, safety and financial limits remain.",
+    "exit": "No exit/stop or capital-policy changes. Chain confirmation evidence remains exact-signed and attempt-specific."
   },
   "regression_risks": [
-    "Known buyer-led early breakouts must still qualify; independent setup and PAPER controls must still pass.",
-    "A later chart peak or later nomination score is not available at the original decision; retain missing and unsequenced observations.",
-    "A missing, manual, wrong-book or duplicate finalized outcome must not update the exact Meta or Forward learner."
+    "Good fresh setups survive unknown pooled history, weak/unknown mint evidence and danger cannot borrow the shortcut.",
+    "Pre-READY observation cannot change native or provider behavior. Preserve independent lane slots and report missing outcomes.",
+    "Never count a wrong-book, wrong-signature, prior-branch or out-of-window callback as the latest fill.",
+    "Actual min-out, invalid/stale quote refusal and after-cost arithmetic remain intact."
   ],
   "metrics": {
     "discovery": {
-      "mechanism": "No intake or scanner rules changed; time spent watching unqualified mints is intentional.",
-      "measure": "Join first sight, qualification and verdict by full mint, episode and candidate version.",
+      "mechanism": "Bounded four-per-lane pre-READY research follows already-observed tape only.",
+      "measure": "Compare WATCHING/QUALIFIED and READY with same mint/lane and timestamp; retain missing marks/capacity.",
       "acceptance": "No lost eligible discovery or qualification on matched replay.",
       "missing": "No independently matched before/after handset and executable whole-position evidence for this candidate. No performance improvement is claimed."
     },
     "buys": {
-      "mechanism": "Buyer-led setup activation and current mint authority remain; pooled Cortex alone cannot make a live stage carry or specific permit.",
+      "mechanism": "Current candidate phase witness and LIVE prequote advisory; actual safety remains.",
       "measure": "Compare exact mint, version, decision gross, full cost, terminal reason, ticket and fill; retain unknowns.",
-      "acceptance": "Supported independent token moves still qualify; pooled inputs alone cannot turn a below-cost candidate into an allow.",
+      "acceptance": "Matched high-forecast-cost supported candidate can reach quote, while invalid route remains rejected.",
       "missing": "No independently matched before/after handset and executable whole-position evidence for this candidate. No performance improvement is claimed."
     },
     "decision_delay": {
-      "mechanism": "Observability only; a watch that has not committed to BUY is not a failed order.",
+      "mechanism": "Trace original intent and mode rather than ambient runtime or later same-mint candidate.",
       "measure": "Record watch duration separately from buy-decision-to-chain timing; include unfilled tickets.",
       "acceptance": "No misclassification of intentional watching as late order execution.",
       "missing": "No independently matched before/after handset and executable whole-position evidence for this candidate. No performance improvement is claimed."
     },
     "buy_delay": {
-      "mechanism": "No route changes or sender changes.",
+      "mechanism": "Exact signed callback references original BUY leg. No route timing or sender changes.",
       "measure": "Match the exact sealed buy decision to chain landing; report missing and unfilled separately from watch time.",
       "acceptance": "Each matched buy should land in under five seconds; do not exclude late or unknown outcomes.",
       "missing": "No independently matched before/after handset and executable whole-position evidence for this candidate. No performance improvement is claimed."
@@ -43,27 +44,32 @@
       "missing": "No independently matched before/after handset and executable whole-position evidence for this candidate. No performance improvement is claimed."
     },
     "profit_capture": {
-      "mechanism": "Time-tagged modeled peaks distinguish the holding window from post-exit runner discovery. Existing thresholds stay in place.",
+      "mechanism": "No sell/stop settings changed; distinguish measured early marks, executable quotes and reconciled whole lots.",
       "measure": "Match automatic full positions and partial receipts; identify missed winners as well as avoided losers.",
       "acceptance": "No loss of supported runner capture on held-out replay.",
       "missing": "No independently matched before/after handset and executable whole-position evidence for this candidate. No performance improvement is claimed."
     },
     "net_equity": {
-      "mechanism": "No order-risk changes, new leverage, FX conversion or dollar profit claim.",
+      "mechanism": "No risk, leverage or size limits changed. Continue accounting actual costs even when prequote predictor is advisory.",
       "measure": "Reconcile exact automatic live positions and equity after all costs; separate manual and paper.",
       "acceptance": "No matched after-cost regression; positive verified equity is not assumed.",
       "missing": "No independently matched before/after handset and executable whole-position evidence for this candidate. No performance improvement is claimed."
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/SetupAuthority8535.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PipelineHealthCollector.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PrequoteCostObservation9555.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TicketExec8304.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/market/SpecialistCandidateBooks7803.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerAdmission8180.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerStudy8852.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TruePathLabel9264.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ExecTrace9087.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ForwardReturnLabeler7731.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerPreReady9555.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/SignedTxLedger8085.kt",
     "AATE_VERSION",
     "lifecycle_apk/AATE_VERSION",
-    "docs/forensics/after-9554-token-selection-direction.md"
+    "docs/forensics/live-entry-causal-chain-9556.md"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -79,17 +85,27 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateNearHighEntryDirectionTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateRunnerPeakTimingTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Repair6512ExecutionAuthorityTest.kt",
-    "tools/test_early_runner_bank_audit.py"
+    "tools/test_early_runner_bank_audit.py",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9555PrequoteCostObservationTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9555PreReadyRunnerObservationTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9555TicketBookTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8511StageWaitOrderTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9311DecisionReferenceTest.kt"
   ],
   "non_regression": {
-    "tested_change": "1176c01208212cc9875138b0b640c9e06427394c099a56601465902d4344aac8",
+    "tested_change": "24bd218331cc503f4b80616d69c457329e58ea4823e2ff4191dd75e4dc2bf9b2",
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/SetupAuthority8535.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateNearHighEntryDirectionTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8200CortexCarryTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerAdmission8180.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8200CortexCarryTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerStudy8852.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8852SelectiveRunnerStudyTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TruePathLabel9264.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateRunnerPeakTimingTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9555PrequoteCostObservationTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PipelineHealthCollector.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9555PreReadyRunnerObservationTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PrequoteCostObservation9555.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9555PrequoteCostObservationTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TicketExec8304.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9555TicketBookTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/market/SpecialistCandidateBooks7803.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9555PreReadyRunnerObservationTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8511StageWaitOrderTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ExecTrace9087.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9311DecisionReferenceTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ForwardReturnLabeler7731.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9555PreReadyRunnerObservationTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerPreReady9555.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9555PreReadyRunnerObservationTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/SignedTxLedger8085.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9311DecisionReferenceTest.kt"
     },
     "phone_status": "unproven",
     "controls": 144,
@@ -97,9 +113,9 @@
     "unexplained_changes": []
   },
   "controlled_comparison": {
-    "before": "Unsigned activity could create a breakout; a pooled record could grant a specific LIVE edge. Runner research could associate later conviction or peaks with earlier ownership.",
-    "after_prediction": "Identical live mint facts give identical results when only the STRONG historical record changes; independently qualified setups are unchanged.",
-    "after_measured": "Focused host tests proved the narrow behaviors. Full Android and matched handset outcome evidence remain pending.",
-    "rollback": "Block promotion if required regressions fail or a supported control changes without evidence."
+    "before": "Pooled history could flip a mint phase, runner samples began at READY, signed callbacks borrowed ambient or newer state, and a generic >=18% estimate could veto a sealed LIVE ticket.",
+    "after_prediction": "Independently observed mint, lane, mode, attempt and real quote retain their own authority.",
+    "after_measured": "Focused source/helper controls reproduce the changes. Android acceptance and matched live per-mint economics remain unknown.",
+    "rollback": "Stop publication on any safety, proof, mode or lineage regression or failed Android gate."
   }
 }

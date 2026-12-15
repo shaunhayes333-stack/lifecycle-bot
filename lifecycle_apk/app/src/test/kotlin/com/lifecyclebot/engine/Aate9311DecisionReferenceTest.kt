@@ -167,6 +167,31 @@ class Aate9311DecisionReferenceTest {
         assertNull(x.journalLeg9278(mint, "BUY", "second"))
     }
 
+    @Test fun aResealedMintRetainsLateConfirmationOnItsSignedOriginalAttempt() {
+        val first = ticket()
+        val second = first.copy(attemptId = "${first.attemptId}-second", candidateVersion = first.candidateVersion + 1,
+            createdAt = t + 1_300L, executableMarkPriceUsd6613 = .000030)
+        x.buyStart9087(mint, "REF", "MOONSHOT", .000024, t + 100, t + 1_000L, t, intent9311 = first)
+        x.noteQuote9190(mint, "BUY", .000025, .000024)
+        x.onTx9087(mint, "BUY", "SUBMIT_ATTEMPTED", "JUPITER", t + 1_100L, "sig1", first.attemptId)
+        x.buyStart9087(mint, "REF", "MOONSHOT", .000030, t + 1_400L, t + 1_500L, second.createdAt, intent9311 = second)
+        x.noteQuote9190(mint, "BUY", .000031, .000030)
+        x.onTx9087(mint, "BUY", "SUBMIT_ATTEMPTED", "PUMP_LOCAL", t + 1_600L, "sig2", second.attemptId)
+        x.onTx9087(mint, "BUY", "CONFIRMED", "JUPITER", t + 1_900L, "sig1", second.attemptId)
+        assertNull(x.journalLeg9278(mint, "BUY", "sig1"))
+        x.onTx9087(mint, "BUY", "CONFIRMED", "JUPITER", t + 2_000L, "sig1", first.attemptId)
+        val a = requireNotNull(x.journalLeg9278(mint, "BUY", "sig1"))
+        assertEquals(first.attemptId, a.attemptId9311)
+        assertEquals(t + 1_100L, a.submitMs)
+        assertEquals(.000025, a.quote9190, 0.0)
+        assertNull(x.journalLeg9278(mint, "BUY", "sig2"))
+        x.onTx9087(mint, "BUY", "CONFIRMED", "PUMP_LOCAL", t + 2_100L, "sig2", second.attemptId)
+        val b = requireNotNull(x.journalLeg9278(mint, "BUY", "sig2"))
+        assertEquals(second.attemptId, b.attemptId9311)
+        assertEquals(t + 1_600L, b.submitMs)
+        assertEquals(.000031, b.quote9190, 0.0)
+    }
+
     @Test fun productionWiringKeepsTheImmutableReferenceAndCallObservationSeparate() {
         val root = File("src/main/kotlin/com/lifecyclebot")
         val executor = File(root, "engine/Executor.kt").readText()

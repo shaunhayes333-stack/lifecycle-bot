@@ -9921,3 +9921,11 @@ adding open rows after an incomplete pass. Durable rows are reused on the next p
 60-second boundary, ledger/journal equality and acceptance tolerances are unchanged. `HISTORY_REPAIR_INCOMPLETE_RETRY_9533`
 counts the state. The successor must show all 8,192 events durably paired and a current accounting witness before the
 result can be called complete. A green suite alone does not establish cash reconciliation or account growth.
+
+## Current-mint runner phase witness (9556)
+
+On exact 9555 source the 8520 phase fast-track changed when the shared 30-minute tape cohort changed, despite the same current mint, directional prints, fresh native witness, expected gross and cost. On the 9556 candidate, compiled production helper bodies pass 29 controls, including cohort invariance, locally weak move, stale executable facts and danger-stage exclusion. The frozen parent fails the first cohort-invariance assertion. This is a controlled source comparison, not evidence of better fills or realized profit. See [the exact comparison and limitations](forensics/live-entry-causal-chain-9556.md).
+
+## Prequote predicted slip is not a LIVE route veto (9556)
+
+At parent af2cde6, the prequote executor returned whenever the liquidity-based predictor reported at least 18% extra slip, even with an otherwise sealed LIVE ticket and no executable quote yet. The same estimate is now a named advisory for LIVE only; PAPER remains unchanged. Matched offline controls exercise an identical mint/size with high estimated slip, valid and invalid minimum-output quotes, a stale observation and net modeled after-cost economics. Existing quote validation, price/depth limits, funded notional, safety and realized-cost accounting are unchanged. The other cost-related doors remain inventoried separately. Handset/route fills, historical blocked-winner/avoided-loser replay and live outcomes remain unverified.

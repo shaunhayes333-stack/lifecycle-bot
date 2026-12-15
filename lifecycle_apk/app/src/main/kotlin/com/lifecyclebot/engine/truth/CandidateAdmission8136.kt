@@ -121,6 +121,7 @@ object CandidateAdmission8136 {
         /** Executed-print velocity witness, current for at most 20 seconds (RunTape8293). */
         val highVelocityTape8520: Boolean = false,
         /** Conservative 30m GROSS executed-tape cohort lower bound; NaN when evidence is thin. */
+        // Retained for research/replay compatibility; never phase authority.
         val tapeLowerGross8520: Double = Double.NaN,
         /**
          * V5.0.8507 — the coin is a watchlist re-check (TokenState.source WATCHLIST: re-hydrated by the pair poll, no live
@@ -522,13 +523,16 @@ object CandidateAdmission8136 {
      * V5.0.8520 — use observed extreme tape velocity as a candidate-specific phase witness.
      * This clears only the auxiliary chart/phase/reclaim wait. It never overrides missing
      * price, quote, token-map, sellability, safety, structural risk, losing evidence or
-     * the lane's own score and sized executable cost margin.
+     * the lane's own score and sized executable cost margin. The material-headroom
+     * witness belongs to this mint; the global tape cohort is not its phase.
      */
     internal fun highVelocityFastTrack8520(c: Candidate8136): Boolean =
         c.live && c.highVelocityTape8520 && !c.watchlistRecheck8507 &&
             c.lane.uppercase() in setOf("MOONSHOT", "SHITCOIN", "EXPRESS") &&
+            c.entryWait8506 in setOf("FLOW_UNOBSERVED", "STAGE_UNRESOLVED", "NO_PHASE_TRIGGER", "NO_RECLAIM") &&
+            c.stage !in setOf("DUMPING", "PEAK_EXHAUSTION", "RUG_PRONE") &&
             optionalNativeContextClears8213(c, c.expectedGrossPct) &&
-            com.lifecyclebot.engine.RunTape8293.conservativeNetFastTrack8520(c.tapeLowerGross8520, c.costPct)
+            com.lifecyclebot.engine.RunTape8293.conservativeNetFastTrack8520(c.expectedGrossPct, c.costPct)
 
     /** A generic chart classifier's no-match cannot erase a named strategy that actually fired.
      * This settles only NO_PHASE_TRIGGER; it grants no statistical edge and skips no later check.
@@ -2627,7 +2631,6 @@ object CandidateAdmission8136 {
             stage = fit?.stage?.name.orEmpty(),
             entryWait8506 = entry?.second,
             highVelocityTape8520 = try { com.lifecyclebot.engine.RunTape8293.freshHighVelocity8520(ts.mint, nowMs) } catch (_: Throwable) { false },
-            tapeLowerGross8520 = try { com.lifecyclebot.engine.RunTape8293.conservativeForwardGross8520() } catch (_: Throwable) { Double.NaN },
             priceAgeMs = priceAge,
             admissionPrice9067 = TokenFacts.priceFact(ts)?.takeIf {
                 live8290 && it.rank == TokenFacts.Rank.CHAIN && it.value == inputPrice9067 &&

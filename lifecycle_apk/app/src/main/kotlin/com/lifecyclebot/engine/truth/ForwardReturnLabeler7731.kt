@@ -4247,6 +4247,17 @@ object ForwardReturnLabeler7731 {
         } catch (_: Throwable) {
             try { PipelineHealthCollector.labelInc("RUNNER_STUDY_TICK_FAILED_8852") } catch (_: Throwable) {}
         }
+        // Separate from READY study and quote sidecar: existing marks only, with no refresh requests.
+        try {
+            RunnerPreReady9555.expire(nowMs)
+            for (mint in RunnerPreReady9555.activeMints()) {
+                // Do not call typedMark8386 here: it publishes native evidence and can
+                // ask for an FX refresh. Read only evidence collected by existing work.
+                NativePriceEvidence9062.markFor(mint, nowMs)?.let { RunnerPreReady9555.observe(mint, it, nowMs) }
+            }
+        } catch (_: Throwable) {
+            try { PipelineHealthCollector.labelInc("PRE_READY_RUNNER_TICK_FAILED_9555") } catch (_: Throwable) {}
+        }
         // Dedicated capped quote witness. Missing provider capacity never interrupts the price/metric study.
         try { RunnerRouteQuotes8853.tick(nowMs) }
         catch (_: Throwable) { try { PipelineHealthCollector.labelInc("RUNNER_ROUTE_TICK_FAILED_8853") } catch (_: Throwable) {} }

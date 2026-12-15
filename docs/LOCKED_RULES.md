@@ -472,3 +472,20 @@ Use the token's remaining estimate for economics. An unavailable or ungraded rej
 ## R152. No unexplained trading regression ships
 
 Every additive release must survive the exact-parent scope check and the mandatory pre-package regression suite. Require the historical failure to reproduce, preserve supported entries and adverse controls and reject missing or changed observations. Test the live proof branch in isolation. Real captures, counterfactual tests, manual exits and bot cash have different meanings. Any demonstrated candidate regression blocks the release. Incomplete live coverage keeps the operational outcome open. See the 9529 DATA_MAP entry and BUILD_EVIDENCE for scope.
+
+## S11. Entry costs are not standalone vetoes
+
+Owner direction, 16 December 2026 (Brisbane): fees and slippage do not mean a trade cannot be profitable; do not block a trade on that signal alone.
+
+- Keep fees and estimated slippage in the same-mint, size-matched calculation of net upside and downside. A generic cost cutoff, a pooled estimate, or a cost estimate by itself cannot veto an otherwise qualified mint.
+- Keep hard execution protections: a valid fresh quote, sellability and exit depth, route validity, enforced execution slippage and minimum proceeds, wallet budgets and position-risk limits. If the quote cannot safely execute, refuse that route or size and keep the token eligible for normal watch/re-evaluation. Do not label it a loss.
+- R151's spend and remaining-upside evidence is separate from a cost-only signal. A trade may still be refused for evidence from its own setup, price path or executable route; do not assume profit from an unknown price, missing data, or a hindsight peak.
+- When changing an existing gate, pin the implemented behavior in the machine-checked locked rules. Require matched point-in-time tests for an independently supported mint surviving a high cost estimate, a genuinely non-executable route still refusing, and realized after-cost accounting remaining unchanged.
+
+## R153. A runner's optional phase shortcut uses its own evidence
+
+Fresh buyer-led executed prints and a current native candidate may answer a soft phase wait. The unrelated tape cohort cannot grant or revoke that shortcut. Hard risk and critical executable data remain binding; the shortcut is neither order nor profit authority.
+
+## R154. The prequote cost estimate is advisory for a sealed live ticket
+
+An estimate of extra slippage does not establish that a route is unsafe or a mint will lose. Keep actual execution checks and cost accounting; do not change PAPER behavior based on this live result.

@@ -15014,28 +15014,28 @@ class Executor(
             try { ExecutableOpenGate.terminalizeAttempt6514(attemptId, ts.mint, laneTag) } catch (_: Throwable) {}
             return
         }
-        val effSol = requireNotNull(dispatchIntent7835).resolvedSize
-        // Execution checks the sealed order against current hard constraints.
-        // Learned sizing is resolved by FDG before this ticket exists.
+        val sealedDispatch9555 = requireNotNull(dispatchIntent7835)
+        val effSol = sealedDispatch9555.resolvedSize
+        // Modelled extra slip is cost evidence, not a route quote or a standalone LIVE veto.
         val expectedSlipPct = try {
             com.lifecyclebot.v3.scoring.ExecutionCostPredictorAI.expectedExtraSlipPct(ts.lastLiquidityUsd)
-        } catch (_: Throwable) { 0.0 }
-        if (expectedSlipPct >= 18.0) {
-            try { ForensicLogger.lifecycle("F1_SLIP_HARD_REJECT", "mint=${ts.mint.take(10)} symbol=${ts.symbol} expectedSlip=${expectedSlipPct.fmt(1)}% liq=${ts.lastLiquidityUsd.toInt()} action=hard_reject reason=BUY_REJECTED_PREDICTED_SLIP_${expectedSlipPct.toInt()}PCT") } catch (_: Throwable) {}
-            try { PipelineHealthCollector.labelInc("F1_SLIP_HARD_REJECT") } catch (_: Throwable) {}
-            // V5.0.4184 — VISIBILITY (operator V5.0.4183 dump: 188 EXEC attempts,
-            // 0 BUY ok, ZERO trades because F1_SLIP_HARD_REJECT was silent in
-            // the in-app log stream. Forensic-only rejections meant operator
-            // couldn't see WHY buys never happened). Surface to the live
-            // addLog + label increment per liq band so a future choke is
-            // immediately visible without grepping forensics.
-            try { onLog("🚫 F1_SLIP_REJECT ${ts.symbol} expectedSlip=${expectedSlipPct.fmt(1)}% liq=\$${ts.lastLiquidityUsd.toInt()} — predictor data poisoned? See PHANTOM_SLIP_BAND_PURGE", ts.mint) } catch (_: Throwable) {}
-            try { PipelineHealthCollector.labelInc("F1_SLIP_HARD_REJECT_LIQ_${if (ts.lastLiquidityUsd < 5_000) "0_5K" else if (ts.lastLiquidityUsd < 25_000) "5_25K" else if (ts.lastLiquidityUsd < 100_000) "25_100K" else "100K_PLUS"}") } catch (_: Throwable) {}
-            // V5.0.4179b — buyTerminalFail is a local fun declared later in
-            // this 2.7K-line method (line ~10369) so it's not in scope here.
-            // Early-return without calling it; the forensic event + counter
-            // above carry the rejection reason.
-            return
+        } catch (_: Throwable) { Double.NaN }
+        when (PrequoteCostObservation9555.classify(sealedDispatch9555.mode, expectedSlipPct)) {
+            PrequoteCostObservation9555.Action.LIVE_ADVISORY -> {
+                try {
+                    PipelineHealthCollector.labelInc("F1_PREDICTED_SLIP_LIVE_ADVISORY_9555")
+                    ForensicLogger.lifecycle("F1_PREDICTED_SLIP_LIVE_ADVISORY_9555",
+                        "mint=${ts.mint.take(10)} symbol=${ts.symbol} expectedSlip=${expectedSlipPct.fmt(1)}% liq=${ts.lastLiquidityUsd.toInt()} action=continue_to_existing_execution_controls")
+                } catch (_: Throwable) {}
+            }
+            PrequoteCostObservation9555.Action.KEEP_PAPER_REFUSAL -> {
+                try { ForensicLogger.lifecycle("F1_SLIP_HARD_REJECT", "mint=${ts.mint.take(10)} symbol=${ts.symbol} expectedSlip=${expectedSlipPct.fmt(1)}% liq=${ts.lastLiquidityUsd.toInt()} action=hard_reject reason=BUY_REJECTED_PREDICTED_SLIP_${expectedSlipPct.toInt()}PCT") } catch (_: Throwable) {}
+                try { PipelineHealthCollector.labelInc("F1_SLIP_HARD_REJECT") } catch (_: Throwable) {}
+                try { onLog("🚫 F1_SLIP_REJECT ${ts.symbol} expectedSlip=${expectedSlipPct.fmt(1)}% liq=\$${ts.lastLiquidityUsd.toInt()} — predictor data poisoned? See PHANTOM_SLIP_BAND_PURGE", ts.mint) } catch (_: Throwable) {}
+                try { PipelineHealthCollector.labelInc("F1_SLIP_HARD_REJECT_LIQ_${if (ts.lastLiquidityUsd < 5_000) "0_5K" else if (ts.lastLiquidityUsd < 25_000) "5_25K" else if (ts.lastLiquidityUsd < 100_000) "25_100K" else "100K_PLUS"}") } catch (_: Throwable) {}
+                return
+            }
+            PrequoteCostObservation9555.Action.NO_HIGH_ESTIMATE -> Unit
         }
 
         val gooseVerdict4129 = try {

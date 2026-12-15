@@ -65,8 +65,16 @@ class Aate8511StageWaitOrderTest {
         assertNotEquals("DATA_INCOMPLETE_DEFER_8136", d.reason)
         assertEquals(true, d.trace.any { it.contains("fastTrack8520=FLOW_UNOBSERVED") })
         assertEquals(false, CandidateAdmission8136.highVelocityFastTrack8520(run.copy(highVelocityTape8520 = false)))
-        assertEquals(false, CandidateAdmission8136.highVelocityFastTrack8520(run.copy(tapeLowerGross8520 = Double.NaN)))
-        assertEquals(false, CandidateAdmission8136.highVelocityFastTrack8520(run.copy(tapeLowerGross8520 = 8.0)))
+        for (pool in listOf(Double.NaN, 8.0, 30.0)) {
+            assertEquals(true, CandidateAdmission8136.highVelocityFastTrack8520(run.copy(tapeLowerGross8520 = pool)))
+            assertEquals(false, CandidateAdmission8136.highVelocityFastTrack8520(
+                run.copy(tapeLowerGross8520 = pool, expectedGrossPct = 8.0)))
+        }
+        assertEquals(false, CandidateAdmission8136.highVelocityFastTrack8520(run.copy(expectedGrossPct = Double.NaN)))
+        for (risk in listOf("DUMPING", "PEAK_EXHAUSTION", "RUG_PRONE")) {
+            assertEquals(false, CandidateAdmission8136.highVelocityFastTrack8520(run.copy(stage = risk)))
+        }
+        assertEquals(false, CandidateAdmission8136.highVelocityFastTrack8520(run.copy(entryWait8506 = "RUG_PRONE")))
         assertEquals(false, CandidateAdmission8136.highVelocityFastTrack8520(run.copy(missingInputs = listOf("quote:UNKNOWN"))))
         assertEquals(false, CandidateAdmission8136.highVelocityFastTrack8520(run.copy(costPct = Double.NaN)))
         assertEquals(false, CandidateAdmission8136.highVelocityFastTrack8520(run.copy(priceAgeMs = 90_000L, hotLaunch = true)))

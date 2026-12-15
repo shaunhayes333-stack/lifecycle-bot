@@ -130,7 +130,7 @@ class Aate9087ExecTraceTest {
 
     @Test fun wired() {
         assertTrue(src("engine/truth/ExitTelemetryStamper6732.kt").contains("ExecTrace9087.sellTrigger9087(mint, reason, stamp.atMs)"))
-        assertTrue(src("network/SignedTxLedger8085.kt").contains("ExecTrace9087.onTx9087(e.mint, e.side, to.name, e.route, nowMs, e.signature)"))
+        assertTrue(src("network/SignedTxLedger8085.kt").contains("ExecTrace9087.onTx9087(e.mint, e.side, to.name, e.route, nowMs, e.signature, e.intentId)"))
         val ex = src("engine/Executor.kt")
         assertTrue(ex.contains("ExecTrace9087.sellStart9087(ts.mint, ts.symbol, reason, ts.lastPrice, ts.lastPriceUpdate, System.currentTimeMillis())"))
         // superseded by V5.0.9114 — the buy call carries its sealed ticket's time
