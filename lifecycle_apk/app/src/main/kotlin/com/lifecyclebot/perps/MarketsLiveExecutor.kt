@@ -1641,19 +1641,28 @@ object MarketsLiveExecutor {
                 }
             }
         }
+        val isFlashLot9549 = pos.mint.startsWith("flash:")
+        val flashOwner9549 = wallet.publicKeyB58.orEmpty()
+        val flashCloseKey9549 = if (isFlashLot9549) {
+            if (flashOwner9549.isBlank()) return@withContext MarketsClose6486(false, positionId, null, 0.0,
+                java.math.BigInteger.ZERO, "FLASH_ACCOUNT_PROOF_UNAVAILABLE")
+            val closeSymbol9549 = cryptoSymbolOverride?.takeIf { it.isNotBlank() } ?: market.symbol
+            flashPositionKey?.takeIf { it.isNotBlank() } ?: findFlashPositionKey(flashOwner9549, closeSymbol9549, direction)
+                ?: return@withContext MarketsClose6486(false, positionId, null, 0.0,
+                    java.math.BigInteger.ZERO, "FLASH_CLOSE_KEY_UNVERIFIED")
+        } else flashPositionKey
         val core = closeLivePositionCore6486(positionId, market, direction, sizeSol, leverage, traderType,
-            flashPositionKey, cryptoTargetMintOverride, cryptoSymbolOverride)
+            flashCloseKey9549, cryptoTargetMintOverride, cryptoSymbolOverride)
         val sig = core.second
         if (!core.first || sig.isNullOrBlank()) return@withContext MarketsClose6486(false, positionId, sig, 0.0,
             java.math.BigInteger.ZERO, "EXECUTION_FAILED")
         kotlinx.coroutines.delay(1_500L)
-        var flashGone = true
-        if (pos.mint.startsWith("flash:")) {
-            flashGone = false
-            repeat(4) { attempt ->
+        var flashProof9549 = if (isFlashLot9549) FlashAccountProof9549.UNKNOWN else FlashAccountProof9549.ABSENT
+        if (isFlashLot9549) {
+            for (attempt in 0 until 4) {
                 if (attempt > 0) kotlinx.coroutines.delay(1_500L * attempt)
-                flashGone = findFlashPositionKey(wallet.publicKeyB58 ?: "", market.symbol, direction).isNullOrBlank()
-                if (flashGone) return@repeat
+                flashProof9549 = flashAccountProof9549(fetchFlashPositions(flashOwner9549), flashCloseKey9549)
+                if (flashProof9549 == FlashAccountProof9549.ABSENT) break
             }
         }
         // V5.0.8418 — proceeds from THIS close transaction's receipt (owner lamport + USDC deltas), never a whole-wallet
@@ -1668,10 +1677,14 @@ object MarketsLiveExecutor {
         }
         val proceedsSol = com.lifecyclebot.engine.Settlement8418.closeProceedsSol8418(
             closeParse8418, USDC_MINT, solPrice8418 ?: Double.NaN) ?: 0.0
-        if (!flashGone || proceedsSol <= 0.0) {
+        if (flashProof9549 != FlashAccountProof9549.ABSENT || proceedsSol <= 0.0) {
             try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("MARKETS_CLOSE_PENDING_PROOF_6486") } catch (_: Throwable) {}
             return@withContext MarketsClose6486(false, positionId, sig, proceedsSol, java.math.BigInteger.ZERO,
-                if (!flashGone) "FLASH_ACCOUNT_STILL_OPEN" else "NO_POSITIVE_RETURN_DELTA")
+                when (flashProof9549) {
+                    FlashAccountProof9549.UNKNOWN -> "FLASH_ACCOUNT_PROOF_UNAVAILABLE"
+                    FlashAccountProof9549.PRESENT -> "FLASH_ACCOUNT_STILL_OPEN"
+                    FlashAccountProof9549.ABSENT -> "NO_POSITIVE_RETURN_DELTA"
+                })
         }
         val soldQty = pos.remainingQtyRaw
         val basis = (pos.entryCostSol - pos.soldCostBasisSol).coerceAtLeast(0.0)
@@ -1790,9 +1803,12 @@ object MarketsLiveExecutor {
                 ErrorLogger.info(TAG, "✅ Flash leveraged close success: ${closeSymbol}")
                 return@withContext Pair(true, flashSig)
             }
+            if (canonicalPos6486.mint.startsWith("flash:")) return@withContext Pair(false, flashSig)
             ErrorLogger.warn(TAG, "⚠️ Flash close failed for ${closeSymbol} — falling through to Jupiter SPOT close")
             // Fall through to Jupiter close if Flash fails
         }
+
+        if (canonicalPos6486.mint.startsWith("flash:")) return@withContext Pair(false, null)
 
         // V5.9.600 BUG-3 FIX: SHORT positions were opened via SOL→USDC bridge (not
         // into the target token). On close we therefore swap USDC→SOL, not targetMint→SOL.

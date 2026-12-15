@@ -1,5 +1,6 @@
 package com.lifecyclebot.engine
 
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -16,7 +17,9 @@ class Aate9240PickIsGrabEvidenceTest {
         val s = File("src/main/kotlin/com/lifecyclebot/engine/RunnerGrabLane8343.kt").readText()
         val leg = s.substringAfter("private fun evidenceLeg(ts: TokenState, nowMs: Long): String? {").substringBefore("\n    }\n")
         assertTrue(leg.indexOf("RunnerHunter9230.liveFire9230(ts.mint, nowMs)") in 0 until leg.indexOf("RunnerGrab7967.grab7967(ts.mint, nowMs)"))
-        assertTrue(s.contains("val gross = if (evidence == EVIDENCE_HUNTER_9240) (try { com.lifecyclebot.engine.truth.RunnerHunter9230.fireRecord9230(mint, nowMs) }"))
+        assertTrue(s.contains("val gross = try { NetEdge8030.expectedGrossFor8153(ts, l, SETUP_8343, cost) }"))
+        assertFalse(s.contains("RunnerHunter9230.fireRecord9230"))
+        assertFalse(s.contains("pickMargin9341"))
         assertTrue(RunnerGrabLane8343.EVIDENCE_HUNTER_9240 == "HUNTER_9230")
         assertTrue(File("../../docs/DATA_MAP.md").readText().contains("## 345. A runner pick is forming-run evidence (9240)"))
     }

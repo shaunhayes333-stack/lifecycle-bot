@@ -1,66 +1,74 @@
 {
-  "version": "5.0.9548",
-  "baseline": "8a554446609e35009af8abc3c6afd9e2472a8247",
-  "hypothesis": "Keep the candidate's own gross and costs binding when a positive stage or setup record answers an advisory refusal. Remove repeat OHLC boxing/flattening from the three token-range reads without changing their print selection or arithmetic. Correct the 9547 spent-move source regression to require one token-only read before the unchanged spent cut.",
+  "version": "5.0.9549",
+  "baseline": "944613432d51e2fdac94d169942426eacb75bb56",
+  "hypothesis": "Use source-time discovery, independent mint economics, book-local counters, and exact terminal evidence instead of proxy clocks, pooled authority, or mark-only settlement.",
   "authority": {
-    "entry": "The chosen setup's candidate-local move and current cost margin must independently clear; a different setup's move and pooled net cannot be borrowed by this role promotion.",
-    "preserved": "No new bypass of hard safety, auction/router checks, cost, position sizes, exit rules or cash accounting. Other move fallback and model/fire authorities are unchanged and not claimed fixed.",
-    "allocation": "Same snapshot, candle filter, six-value minimum and bit-exact range. No cross-mint cache or data discard."
+    "entry": "A role or armed rule may answer an advisory only with a separately supported mint/setup move and original cost margin. Runner Grab keeps its existing safety, route, and sizing checks.",
+    "learning": "Do not transfer cash/streaks across books or let paper shadow rates affect candidate confidence. PROJECT_SNIPER terminal training uses exact settled whole-lot cash.",
+    "exits": "Keep native projections until exact settlement. Flash requires its account absence as well as the existing return delta; no substitute spot close for that canonical Flash lot."
   },
   "regression_risks": [
-    "Candidates relying only on cohort returns no longer get this role promotion. Replay qualified runners, missed winners and losses rather than counting refusals alone.",
-    "The local branch witness covers role economics, not a full live FDG or handset trace. Required Android, signing, upgrade and runtime gates still bind.",
-    "Allocation measurements are JVM method measurements, not live trading latency or OOM evidence."
+    "Early runner signals without independently quoted economics may defer. Compare missed winners as well as losses and never treat a group move as candidate proof.",
+    "Flash feed ambiguity leaves the canonical lot open for reconciliation rather than recording a false close.",
+    "These are scoped repairs. No post-build phone, route provider, timing or realized profit evidence is claimed."
   ],
   "metrics": {
     "discovery": {
-      "mechanism": "No source, hunter or discovery changes.",
+      "mechanism": "Preserve the selected market-cap observation timestamp; source selection unchanged.",
       "measure": "Join first sight, qualification and verdict by full mint, episode and candidate version.",
       "acceptance": "No lost eligible discovery or qualification on matched replay.",
       "missing": "No independently matched before/after handset and executable whole-position evidence for this candidate. No performance improvement is claimed."
     },
     "buys": {
-      "mechanism": "Existing exact setup move, not pooled net, prices the role re-admission. Reject insufficient gross against current cost margin.",
+      "mechanism": "Remove cohort-gross substitution from Runner Grab and require independent setup economics on armed-fire overrides.",
       "measure": "Compare exact mint, version, decision gross, full cost, terminal reason, ticket and fill; retain unknowns.",
       "acceptance": "Supported independent token moves still qualify; pooled inputs alone cannot turn a below-cost candidate into an allow.",
       "missing": "No independently matched before/after handset and executable whole-position evidence for this candidate. No performance improvement is claimed."
     },
     "decision_delay": {
-      "mechanism": "No deadline or scheduling changes.",
+      "mechanism": "No timeout change; selected provider timestamp represents its actual observation.",
       "measure": "Compare original first-heard to verdict and ticket including late, missing and waiting episodes.",
       "acceptance": "Strictly under ten seconds for each applicable episode with no hidden exclusions.",
       "missing": "No independently matched before/after handset and executable whole-position evidence for this candidate. No performance improvement is claimed."
     },
     "buy_delay": {
-      "mechanism": "No sender, route, fee, or confirmation changes.",
+      "mechanism": "No route or confirmation policy changed for meme buys.",
       "measure": "Join ticket, call, send and confirmation by exact attempt ID, including unfilled attempts.",
       "acceptance": "No slower matched eligible attempt; original decision and fill deadlines still apply.",
       "missing": "No independently matched before/after handset and executable whole-position evidence for this candidate. No performance improvement is claimed."
     },
     "speed": {
-      "mechanism": "Remove OHLC boxing/flattening from three reads; retain history selection and snapshot clock.",
+      "mechanism": "No handset speed claim; Flash confirmation polling now stops at proven absence.",
       "measure": "Compare on-device runtime, heap/PSS, GC blocking and process restarts.",
       "acceptance": "No measured resource or stability regression.",
       "missing": "No independently matched before/after handset and executable whole-position evidence for this candidate. No performance improvement is claimed."
     },
     "profit_capture": {
-      "mechanism": "No change to stop, profit-lock, partial or terminal exit authority.",
+      "mechanism": "Protect native close tracking until an exact settled lot and require Flash account and transaction proof.",
       "measure": "Match automatic full positions and partial receipts; identify missed winners as well as avoided losers.",
       "acceptance": "No loss of supported runner capture on held-out replay.",
       "missing": "No independently matched before/after handset and executable whole-position evidence for this candidate. No performance improvement is claimed."
     },
     "net_equity": {
-      "mechanism": "No accounting or exposure-policy changes.",
+      "mechanism": "Separate PAPER and LIVE counters; learn whole exact position cash, not mark-only or final-slice P&L.",
       "measure": "Reconcile exact automatic live positions and equity after all costs; separate manual and paper.",
       "acceptance": "No matched after-cost regression; positive verified equity is not assumed.",
       "missing": "No independently matched before/after handset and executable whole-position evidence for this candidate. No performance improvement is claimed."
     }
   },
   "sources": [
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RunnerGrabLane8343.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/DiscoveryCapture8400.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaneAuthority8577.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/NetEdge8030.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/perps/FlashAccountProof9549.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/perps/MarketsLiveExecutor.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/decision/DecisionEngine.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/CashGenerationAI.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/ProjectSniperAI.kt",
     "AATE_VERSION",
-    "lifecycle_apk/AATE_VERSION"
+    "lifecycle_apk/AATE_VERSION",
+    "docs/forensics/9549-audit-implementation.md"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -71,21 +79,29 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8153StrategyTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8872PaperOffInLiveTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9177MeasuredPocketAuthorityTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9328BasePocketEconomicsTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8035CoinMoveTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9221EachLaneTradesItsRoleTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9227The8114DoorPerCoinTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9526SpentMoveWiringTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8527ConfirmedPartialProjectionTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9340LaunchSeenTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8533HeliusFirstTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9025LaunchSecondsTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9549FlashAccountProofTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9549V3ShadowAuthorityTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9549CashgenModeAccountingTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9213EdgeModelDoesNotVetoAFireTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9240PickIsGrabEvidenceTest.kt"
   ],
   "non_regression": {
-    "tested_change": "21bb1685235523faa7a95378370f4a7b0cbedc5502d31cee34d867dd69b19d3b",
+    "tested_change": "a9fe6339ce11c02be5c8aeb1fcd5eefc1a5cd768ee51c90429833b5ec43c1aff",
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaneAuthority8577.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9221EachLaneTradesItsRoleTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/NetEdge8030.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8035CoinMoveTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8527ConfirmedPartialProjectionTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RunnerGrabLane8343.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9340LaunchSeenTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/DiscoveryCapture8400.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8533HeliusFirstTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaneAuthority8577.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9025LaunchSecondsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/perps/FlashAccountProof9549.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9549FlashAccountProofTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/perps/MarketsLiveExecutor.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9549FlashAccountProofTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/decision/DecisionEngine.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9549V3ShadowAuthorityTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/CashGenerationAI.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9549CashgenModeAccountingTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/ProjectSniperAI.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8527ConfirmedPartialProjectionTest.kt"
     },
     "phone_status": "unproven",
     "controls": 144,
@@ -93,9 +109,9 @@
     "unexplained_changes": []
   },
   "controlled_comparison": {
-    "before": "9547 passed runtime smoke but signed build reported one source regression out of 13,432 tests because the old assertion required the pooled-strategy read to be called once. Proved the actual previous role promotion can use +40% group net against 1% candidate gross and 4% cost.",
-    "after_prediction": "Require exactly one token move reader before spent cut. The cheap/unsupported token stays refused; passing token keeps its own after-cost economics. Same candle facts should require fewer allocations.",
-    "after_measured": "Isolated source-body replay retains +8% net of the supported token and rejects below-cost/unknown/mismatched evidence; 4,096 bit-exact range fixtures; host microbench 123680000 to 240000 allocated bytes over 10000 60-bar reads; no trading return inferred.",
-    "rollback": "Do not publish if exact Android regression, signed upgrade, runtime or artifact acceptance fails."
+    "before": "Rule expected net could override token economics; cash mode switches copied paper counters; native close handling could learn before terminal proof.",
+    "after_prediction": "Mint-local margins determine the affected authority paths, while proposal signals and hard protection remain. Confirmed lot and mode determine the affected close and accounting outputs.",
+    "after_measured": "Focused offline source methods reject under-cost and mismatched evidence; distinct book controls and canonical settlement witnesses retain exact cash identity. The complete Android and signing pipeline is a separate acceptance step.",
+    "rollback": "Reject the candidate if exact source, Android regression, release signing, upgrade or runtime acceptance fails."
   }
 }

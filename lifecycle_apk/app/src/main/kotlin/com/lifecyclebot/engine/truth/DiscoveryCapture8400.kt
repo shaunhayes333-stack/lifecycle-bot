@@ -45,11 +45,19 @@ object DiscoveryCapture8400 {
      * that on every decision), so a lane can read the coin instead of deferring on an empty field.
      */
     fun providerCap8533(sweepCap: Double?, sweepAtMs: Long?, pairFdv: Double?, pairAtMs: Long?, nowMs: Long,
-                        maxAgeMs: Long = PROVIDER_CAP_MAX_AGE_MS_8533): Double? {
-        fun ok(v: Double?, at: Long?) = v != null && v.isFinite() && v > 0.0 && at != null && at > 0L && nowMs - at in 0L..maxAgeMs
-        if (ok(sweepCap, sweepAtMs)) return sweepCap
-        if (ok(pairFdv, pairAtMs)) return pairFdv
-        return null
+                        maxAgeMs: Long = PROVIDER_CAP_MAX_AGE_MS_8533): Double? =
+        providerCapFact8533(sweepCap, sweepAtMs, pairFdv, pairAtMs, nowMs, maxAgeMs)?.value
+
+    internal data class ProviderCapFact8533(val value: Double, val observedAtMs: Long)
+
+    internal fun providerCapFact8533(sweepCap: Double?, sweepAtMs: Long?, pairFdv: Double?, pairAtMs: Long?, nowMs: Long,
+                                     maxAgeMs: Long = PROVIDER_CAP_MAX_AGE_MS_8533): ProviderCapFact8533? {
+        fun fact(value: Double?, at: Long?): ProviderCapFact8533? {
+            if (value == null || !value.isFinite() || value <= 0.0 ||
+                at == null || at <= 0L || nowMs - at !in 0L..maxAgeMs) return null
+            return ProviderCapFact8533(value, at)
+        }
+        return fact(sweepCap, sweepAtMs) ?: fact(pairFdv, pairAtMs)
     }
 
     private val resolved = AtomicLong(0)
@@ -94,8 +102,12 @@ object DiscoveryCapture8400 {
                 val now8533 = System.currentTimeMillis()
                 val row8533 = try { com.lifecyclebot.engine.market.MarketSweep7297.rowFor8169(ts.mint, now8533) } catch (_: Throwable) { null }
                 val pair8533 = try { PairFlow8169.peek8169(ts.mint) } catch (_: Throwable) { null }
-                val v8533 = providerCap8533(row8533?.mcapUsd, row8533?.observedAtMs8169, pair8533?.fdvUsd8533, pair8533?.atMs, now8533)
-                if (v8533 != null && TokenFacts.writeSnapshot(ts, TokenFacts.Field.MCAP_USD, v8533, "PROVIDER_CAP_8533", TokenFacts.Rank.PROVIDER, row8533?.observedAtMs8169 ?: pair8533?.atMs ?: now8533)) { how = PROVIDER_CAP; providerCap8533.incrementAndGet() }
+                val cap8533 = providerCapFact8533(row8533?.mcapUsd, row8533?.observedAtMs8169, pair8533?.fdvUsd8533, pair8533?.atMs, now8533)
+                if (cap8533 != null && TokenFacts.writeSnapshot(ts, TokenFacts.Field.MCAP_USD, cap8533.value,
+                        "PROVIDER_CAP_8533", TokenFacts.Rank.PROVIDER, cap8533.observedAtMs)) {
+                    how = PROVIDER_CAP
+                    providerCap8533.incrementAndGet()
+                }
             }
         }
         // superseded by V5.0.8418 — step 4 (CURVE_FROM_LIQUIDITY: cap = (realSol + 30)^2 / 32.19 from ts.lastLiquidityUsd) is

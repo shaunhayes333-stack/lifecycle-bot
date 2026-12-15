@@ -31976,7 +31976,7 @@ if (hotExitHandledSweep) {
                                         wallet = wallet,
                                         walletSol = effectiveBalance,
                                     )
-                                    com.lifecyclebot.v3.scoring.ProjectSniperAI.completeMission(ts.mint, ts.ref, exitSignal)
+                                    // Only the Executor's terminal receipt may complete or train the mission.
                                 }
                             }
                             
@@ -33892,15 +33892,18 @@ if (hotExitHandledSweep) {
                 if (priceFreshness >= 10L * 60_000L && moonshotHoldMins >= 20) {
                     ErrorLogger.warn("BotService",
                         "🌙⏱️ MOONSHOT STALE-PRICE EXIT: ${ts.symbol} | feed age=${priceFreshness/60_000}min held=${moonshotHoldMins}min")
-                    executor.requestSell(
+                    val closingLot9549 = ts.position.let { it.positionId to it.isPaperPosition }
+                    val entryMark9549 = ts.position.entryPrice
+                    val result9549 = executor.requestSell(
                         ts = ts,
                         reason = "MOONSHOT_STALE_PRICE",
                         wallet = wallet,
                         walletSol = effectiveBalance
                     )
-                    com.lifecyclebot.v3.scoring.MoonshotTraderAI.closePosition(ts.mint, ts.position.entryPrice,
-                        com.lifecyclebot.v3.scoring.MoonshotTraderAI.ExitSignal.STOP_LOSS)
-                    com.lifecyclebot.v3.V3EngineManager.onPositionClosed(ts.mint)
+                    if (!result9549.settled8521() || !specialistCloseConfirmed8521(ts.mint, closingLot9549)) return
+                    com.lifecyclebot.v3.scoring.MoonshotTraderAI.closePosition(ts.mint, entryMark9549,
+                        com.lifecyclebot.v3.scoring.MoonshotTraderAI.ExitSignal.STOP_LOSS, isPaper = closingLot9549.second)
+                    releaseSharedSpecialist8521(ts.mint)
                     addLog("⏱️ MOONSHOT STALE-PRICE: ${ts.symbol} | price feed stale ${priceFreshness/60_000}min, forced SL", ts.mint)
                     return
                 }
@@ -33979,14 +33982,17 @@ if (hotExitHandledSweep) {
                 ErrorLogger.warn("BotService",
                     "⭐💀 QUALITY DEAD-PRICE EXIT: ${ts.symbol} | ref=0 lastPrice=0 held=${qualityHoldMins}min → forcing SL")
                 val deadExitSignal = com.lifecyclebot.v3.scoring.QualityTraderAI.ExitSignal.STOP_LOSS
-                executor.requestSell(
+                val closingLot9549 = ts.position.let { it.positionId to it.isPaperPosition }
+                val entryMark9549 = ts.position.entryPrice
+                val result9549 = executor.requestSell(
                     ts = ts,
                     reason = "QUALITY_DEAD_PRICE",
                     wallet = wallet,
                     walletSol = effectiveBalance
                 )
-                com.lifecyclebot.v3.scoring.QualityTraderAI.closePosition(ts.mint, ts.position.entryPrice, deadExitSignal)
-                com.lifecyclebot.v3.V3EngineManager.onPositionClosed(ts.mint)
+                if (!result9549.settled8521() || !specialistCloseConfirmed8521(ts.mint, closingLot9549)) return
+                com.lifecyclebot.v3.scoring.QualityTraderAI.closePosition(ts.mint, entryMark9549, deadExitSignal, isPaper = closingLot9549.second)
+                releaseSharedSpecialist8521(ts.mint)
                 addLog("💀 QUALITY DEAD-PRICE: ${ts.symbol} | price feed gone >5min, forced SL", ts.mint)
                 return
             }
@@ -34005,14 +34011,17 @@ if (hotExitHandledSweep) {
                 ErrorLogger.warn("BotService",
                     "⭐⏱️ QUALITY STALE-PRICE EXIT: ${ts.symbol} | feed age=${priceFreshness/60_000}min held=${qualityHoldMins}min → forcing SL")
                 val staleExitSignal = com.lifecyclebot.v3.scoring.QualityTraderAI.ExitSignal.STOP_LOSS
-                executor.requestSell(
+                val closingLot9549 = ts.position.let { it.positionId to it.isPaperPosition }
+                val entryMark9549 = ts.position.entryPrice
+                val result9549 = executor.requestSell(
                     ts = ts,
                     reason = "QUALITY_STALE_PRICE",
                     wallet = wallet,
                     walletSol = effectiveBalance
                 )
-                com.lifecyclebot.v3.scoring.QualityTraderAI.closePosition(ts.mint, ts.position.entryPrice, staleExitSignal)
-                com.lifecyclebot.v3.V3EngineManager.onPositionClosed(ts.mint)
+                if (!result9549.settled8521() || !specialistCloseConfirmed8521(ts.mint, closingLot9549)) return
+                com.lifecyclebot.v3.scoring.QualityTraderAI.closePosition(ts.mint, entryMark9549, staleExitSignal, isPaper = closingLot9549.second)
+                releaseSharedSpecialist8521(ts.mint)
                 addLog("⏱️ QUALITY STALE-PRICE: ${ts.symbol} | price feed stale ${priceFreshness/60_000}min, forced SL", ts.mint)
                 return
             }
@@ -34126,18 +34135,16 @@ if (hotExitHandledSweep) {
                 
                 ErrorLogger.info("BotService", "⭐ [QUALITY EXIT] ${ts.symbol} | signal=$exitSignal | price=$currentPrice")
                 
-                executor.requestSell(
+                val closingLot9549 = ts.position.let { it.positionId to it.isPaperPosition }
+                val result9549 = executor.requestSell(
                     ts = ts,
                     reason = "QUALITY_${exitSignal.name}",
                     wallet = wallet,
                     walletSol = effectiveBalance
                 )
-                
-                com.lifecyclebot.v3.scoring.QualityTraderAI.closePosition(ts.mint, currentPrice, exitSignal)
-                
-                // V5.6.8 FIX: Release exposure slot
-                com.lifecyclebot.v3.V3EngineManager.onPositionClosed(ts.mint)
-                
+                if (!result9549.settled8521() || !specialistCloseConfirmed8521(ts.mint, closingLot9549)) return
+                com.lifecyclebot.v3.scoring.QualityTraderAI.closePosition(ts.mint, currentPrice, exitSignal, isPaper = closingLot9549.second)
+                releaseSharedSpecialist8521(ts.mint)
                 addLog("$exitEmoji QUALITY SELL: ${ts.symbol} | ${exitSignal.name} | " +
                     "${if (cfg.paperMode) "PAPER" else "LIVE"}", ts.mint)
                 

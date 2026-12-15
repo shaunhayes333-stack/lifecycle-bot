@@ -877,29 +877,28 @@ object ProjectSniperAI {
         mint: String,
         exitPrice: Double,
         exitSignal: ExitSignal,
-        canonicalSlice8527: com.lifecyclebot.engine.truth.CanonicalPartialReceipt8527? = null,
+        canonicalSlice8527: com.lifecyclebot.engine.truth.CanonicalPartialReceipt8527?,
         expectedMission8527: SniperMission? = null,
     ) {
+        // An exit signal (or a failed/pending send) has no settled economics.
+        val receipt8527 = canonicalSlice8527 ?: return
         val candidate8527 = expectedMission8527 ?: activeMissions[mint] ?: return
-        var wholeReturnPct8527: Double? = null
-        if (canonicalSlice8527 != null) {
-            val row8527 = com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441
-                .getPosition(canonicalSlice8527.positionId) ?: return
-            if (!com.lifecyclebot.engine.truth.CanonicalLaneIdentity6506.canonical(row8527.lane).equals("PROJECT_SNIPER", true)) return
-            if (!canonicalSlice8527.terminal || canonicalSlice8527.mint != mint ||
-                candidate8527.mint != mint || !canonicalSlice8527.belongsToHistory8527(row8527)) return
-            // Legacy missions have no mode or position ID. A unique canonical lifetime is evidence;
-            // an overlapping PAPER/LIVE lot is ambiguous and must retain the mission.
-            val authority8527 = com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441
-            if (authority8527.openPositions().any { it.mint == mint } ||
-                authority8527.protectiveInventory7807("live").any { it.mint == mint }) return
-            val matching8527 = authority8527.closedPositions().filter {
-                it.mint == mint && candidate8527.entryTime in it.openedAtMs..it.lastMutationMs
-            }.singleOrNull() ?: return
-            if (matching8527.positionId != canonicalSlice8527.positionId ||
-                matching8527.mode != canonicalSlice8527.mode) return
-            wholeReturnPct8527 = com.lifecyclebot.engine.truth.WholePositionEconomics7835.from(row8527).returnPct
-        }
+        val authority8527 = com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441
+        val row8527 = authority8527.getPosition(receipt8527.positionId) ?: return
+        if (!com.lifecyclebot.engine.truth.CanonicalLaneIdentity6506.canonical(row8527.lane).equals("PROJECT_SNIPER", true)) return
+        if (!receipt8527.terminal || receipt8527.mint != mint ||
+            candidate8527.mint != mint || !receipt8527.belongsToHistory8527(row8527)) return
+        // Legacy missions have no mode or position ID. Require an unambiguous lifetime.
+        if (authority8527.openPositions().any { it.mint == mint } ||
+            authority8527.protectiveInventory7807("live").any { it.mint == mint }) return
+        val matching8527 = authority8527.closedPositions().filter {
+            it.mint == mint && candidate8527.entryTime in it.openedAtMs..it.lastMutationMs
+        }.singleOrNull() ?: return
+        if (matching8527.positionId != receipt8527.positionId || matching8527.mode != receipt8527.mode) return
+        val outcome8527 = runCatching {
+            com.lifecyclebot.engine.truth.WholePositionEconomics7835.from(row8527)
+        }.getOrNull() ?: return
+        if (!outcome8527.netSol.isFinite() || !outcome8527.returnPct.isFinite()) return
         // No provider or canonical mutation runs inside this per-key native-map operation.
         var claimed8527: SniperMission? = null
         activeMissions.computeIfPresent(mint) { _, current8527 ->
@@ -907,16 +906,14 @@ object ProjectSniperAI {
         }
         val mission = claimed8527 ?: return
         
-        val pnlPct = canonicalSlice8527?.realizedPnlPct
-            ?: ((exitPrice - mission.entryPrice) / mission.entryPrice * 100)
-        // extractedPct never shrinks entrySol: only the exact final slice can supply its cash increment.
-        val pnlSol = canonicalSlice8527?.realizedPnlSol ?: mission.entrySol * (pnlPct / 100)
-        val outcomePnlPct8527 = wholeReturnPct8527 ?: pnlPct
+        val pnlPct = outcome8527.returnPct
+        val pnlSol = outcome8527.netSol
+        val outcomePnlPct8527 = pnlPct
         try { com.lifecyclebot.engine.UltimateEdgeEngine.enqueueRefresh(mission.mint, mission.symbol, "PROJECT_SNIPER", "SNIPER_CLOSE", outcomePnlPct8527.toInt().coerceIn(-100, 100), "exit_${exitSignal.reason.take(40)}_pnl_${pnlPct.fmt(2)}") } catch (_: Throwable) {}
         
 
         // Native mission state is a projection. Executor already booked the one profit split
-        // after confirmed accounting; neither a receipt callback nor a mark-only cleanup may book it again.
+        // after confirmed accounting; this receipt callback must not book it again.
         try {
             com.lifecyclebot.engine.SentienceHooks.recordEngineOutcome("MEME", pnlSol, pnlSol > 0.0)
         } catch (_: Exception) {}

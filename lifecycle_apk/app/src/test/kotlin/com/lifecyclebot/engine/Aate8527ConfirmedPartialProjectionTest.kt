@@ -525,6 +525,34 @@ class Aate8527ConfirmedPartialProjectionTest {
         }
     }
 
+    @Test fun sniperMissionLearnsWholeSettledNetAndIgnoresNoReceiptOrPartial() {
+        val kills = Sniper::class.java.getDeclaredField("dailyKills").apply { isAccessible = true }
+            .get(Sniper) as java.util.concurrent.atomic.AtomicInteger
+        val pnl = Sniper::class.java.getDeclaredField("dailyPnlLamports8527").apply { isAccessible = true }
+            .get(Sniper) as java.util.concurrent.atomic.AtomicLong
+        val beforeKills = kills.get()
+        val beforePnl = pnl.get()
+        val ts = lot("sniper-no-receipt", lane = "PROJECT_SNIPER")
+        val mission = sniper(ts)
+        Sniper.restoreMission(mission)
+        try {
+            Sniper.completeMission(ts.mint, 20.0, sniperExit(), canonicalSlice8527 = null)
+            assertSame(mission, Sniper.getMission(ts.mint))
+            val partial = fill(ts, 50L, 0.99)
+            Sniper.completeMission(ts.mint, 20.0, sniperExit(), canonicalSlice8527 = partial)
+            assertSame(mission, Sniper.getMission(ts.mint))
+            assertEquals(beforeKills, kills.get())
+            assertEquals(beforePnl, pnl.get())
+            val terminal = fill(ts, 50L, 0.20) // terminal slice -0.30 SOL; whole position +0.19 SOL
+            repeat(2) { Sniper.completeMission(ts.mint, 0.1, sniperExit(), canonicalSlice8527 = terminal) }
+            assertFalse(Sniper.hasMission(ts.mint))
+            assertEquals(beforeKills + 1, kills.get())
+            assertEquals(beforePnl + 190_000_000L, pnl.get())
+        } finally {
+            kills.set(beforeKills); pnl.set(beforePnl)
+        }
+    }
+
     @Test fun anotherLanesTerminalReceiptCannotCompleteASniperMission() {
         val ts = lot("sniper-wrong-owner", lane = "SHITCOIN")
         val mission = sniper(ts)

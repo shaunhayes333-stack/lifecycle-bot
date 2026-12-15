@@ -73,9 +73,9 @@ class ConfidenceEngine {
         // Payoff ratio
         score += ((metrics.payoffRatio - 1.0) * 10.0).toInt().coerceIn(-10, 10)
         
-        // Penalize false blocks and missed winners
-        score -= (metrics.falseBlockRatePct / 10.0).toInt().coerceIn(0, 10)
-        score -= (metrics.missedWinnerRatePct / 10.0).toInt().coerceIn(0, 10)
+        // Shadow pass/block aggregates are research diagnostics. They carry
+        // neither this token's identity nor a settled same-mode outcome, and
+        // cannot add or subtract confidence on a current candidate.
         
         return score.coerceIn(0, 100)
     }

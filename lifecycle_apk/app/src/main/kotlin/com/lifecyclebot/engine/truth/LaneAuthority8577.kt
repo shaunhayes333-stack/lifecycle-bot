@@ -516,6 +516,15 @@ object LaneAuthority8577 {
         if (roles9221.size < 256 || roles9221.containsKey(k)) roles9221.computeIfAbsent(k) { AtomicLong() }.incrementAndGet()
     }
 
+    // A verified rule record qualifies the setup for consideration. Pricing
+    // that decision still needs independent evidence for this mint and setup.
+    private fun candidateNet9549(c: CandidateAdmission8136.Candidate8136, d: CandidateAdmission8136.Decision8136): Double? {
+        val chosen = d.chosenSetup ?: c.selectedSetup ?: return null
+        val gross = if (chosen == c.selectedSetup) c.expectedGrossPct else c.expectedGrossBySetup[chosen] ?: return null
+        val net = gross - c.costPct
+        return net.takeIf { it.isFinite() && it > 0.0 && NetEdge8030.entryClears8030(gross, c.costPct, c.costMargin8391) }
+    }
+
     /** The decision a LIVE role pick ([stageRecord]: the lane's own record at the candidate's stage) leaves the admission with. */
     internal fun roleDecision9221(c: CandidateAdmission8136.Candidate8136, d: CandidateAdmission8136.Decision8136,
                                   stageRecord: ForwardReturnLabeler7731.CellStat? = try {
@@ -535,12 +544,10 @@ object LaneAuthority8577 {
                 // The role record can answer an advisory; it cannot quote
                 // the move for this mint or borrow another setup's move.
                 val chosen = d.chosenSetup ?: c.selectedSetup
-                val gross = if (chosen == null) Double.NaN else if (chosen == c.selectedSetup)
-                    c.expectedGrossPct else c.expectedGrossBySetup[chosen] ?: Double.NaN
-                val net = gross - c.costPct
-                if (!NetEdge8030.entryClears8030(gross, c.costPct, c.costMargin8391) || !net.isFinite() || net <= 0.0) {
+                val net = candidateNet9549(c, d)
+                if (net == null) {
                     noteRole9221(c.lane, "${k9227}TOKEN_ECONOMICS_REQUIRED", d.reason)
-                    return d.copy(trace = d.trace + "roleTokenEconomicsRequired setup=${chosen ?: "-"} gross=$gross")
+                    return d.copy(trace = d.trace + "roleTokenEconomicsRequired setup=${chosen ?: "-"}")
                 }
                 noteRole9221(c.lane, "${k9227}ADMITTED_PAST", d.reason)
                 d.copy(terminal = CandidateAdmission8136.Terminal8136.ADMIT, reason = "SPECIFIC_EDGE_PROVEN_8136",
@@ -697,10 +704,17 @@ object LaneAuthority8577 {
         if (!c.live || fire9074 == null || !fire9074.isFinite() || fire9074 <= 0.0) return d
         val fireNetPct = fire9074
         if (d.trace.any { it.startsWith(PICK_TRACE_9022) }) return d   // already carried as the model's pick
-        val net = if (d.expectedNetPct.isFinite()) maxOf(d.expectedNetPct, fireNetPct) else fireNetPct
         return when {
-            d.admitted -> { noteFire9025("ADMITTED", null); d.copy(trace = d.trace + "$FIRE_TRACE_9025 rec=$fireNetPct") }
-            fireAdvisory9025(d.reason) -> {
+            d.admitted || fireAdvisory9025(d.reason) -> {
+                val net = candidateNet9549(c, d)
+                if (net == null) {
+                    noteFire9025("TOKEN_ECONOMICS_REQUIRED", d.reason)
+                    return d
+                }
+                if (d.admitted) {
+                    noteFire9025("ADMITTED", null)
+                    return d.copy(trace = d.trace + "$FIRE_TRACE_9025 rec=$fireNetPct")
+                }
                 noteFire9025("ADMITTED_PAST", d.reason)
                 d.copy(terminal = CandidateAdmission8136.Terminal8136.ADMIT, reason = "SPECIFIC_EDGE_PROVEN_8136",
                     specific = true, expectedNetPct = net, trace = d.trace + "$FIRE_TRACE_9025 rec=$fireNetPct advisory=${d.reason}")
@@ -711,7 +725,7 @@ object LaneAuthority8577 {
 
     /** LiveEdgeGate7877: the gate's learned refusal [reason] does not stop an admitted armed fire; counted either way. */
     fun firePassesAtGate9025(reason: String?, admission: CandidateAdmission8136.Decision8136?): Boolean {
-        if (admission == null || admission.trace.none { it.startsWith(FIRE_TRACE_9025) }) return false
+        if (admission == null || !admission.admitted || admission.trace.none { it.startsWith(FIRE_TRACE_9025) }) return false
         val pass = fireAdvisory9025(reason)
         noteFire9025(if (pass) "GATE_PASSED" else "GATE_STOPPED", reason)
         return pass
