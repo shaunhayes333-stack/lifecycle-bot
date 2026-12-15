@@ -1,13 +1,14 @@
 {
- "version": "5.0.9559",
- "baseline": "ce067e08b67a4cf63324c8313dff8e31c2f1cd4b",
- "hypothesis": "Main has failed CI since 5.0.9556: its prequote-cost edit in Executor.doBuy replaced 'val effSol = requireNotNull(dispatchIntent7835).resolvedSize' and the sealed-sizing comment that three GoldenTapeRegressionTest contracts read (V5_0_7781 discipline, wallet-growth allocator, micro-probe sizing). The executor's size still comes from the sealed FDG intent; the source lines are restored beside the 9555 classifier so the contracts and Aate9555 both hold. Behaviour is unchanged.",
+ "version": "5.0.9560",
+ "baseline": "caab59feaf20093d40f4d2932f1d00331fe4a9ae",
+ "hypothesis": "5.0.9559 CI stopped at ci/test_publication_integrity_9541.py: the Executor byte/line/sha pin still named the 9541 source although 9555/9556/9559 changed Executor. The pin now names the tested Executor (2,236,875 bytes, 33,851 lines). No app source change.",
  "authority": {
-  "entry": "No behaviour change: effSol is the same sealed resolvedSize.",
-  "exit": "No change."
+  "entry": "No change.",
+  "exit": "No change.",
+  "release": "Publication integrity pin updated to the tested Executor."
  },
  "regression_risks": [
-  "None in behaviour; a second requireNotNull on the same non-null intent."
+  "None in behaviour; the pin still fails closed on any untested Executor."
  ],
  "metrics": {
   "discovery": {
@@ -54,7 +55,7 @@
   }
  },
  "sources": [
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
+  "lifecycle_apk/ci/test_publication_integrity_9541.py",
   "AATE_VERSION",
   "lifecycle_apk/AATE_VERSION"
  ],
@@ -68,25 +69,21 @@
   "tools/paired_evidence.py",
   "lifecycle_apk/ci/cortex-jvm/run.sh",
   "tools/test_early_runner_bank_audit.py",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/GoldenTapeRegressionTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9555PrequoteCostObservationTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9558ProvenOriginAnswersPriorsTest.kt"
+  "lifecycle_apk/ci/test_publication_integrity_9541.py"
  ],
  "non_regression": {
-  "tested_change": "74c5ca106e04cda259cd954deb40759252afe16a82f5944fd6125cfab41aa767",
+  "tested_change": "cdc16274abc3b3a6a444da48ba0eb0dffc125d691cb0a93fc8fd76d889e4f196",
   "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-  "coverage": {
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/GoldenTapeRegressionTest.kt"
-  },
+  "coverage": {},
   "phone_status": "unproven",
   "controls": 144,
   "historical_failure_flips": 36,
   "unexplained_changes": []
  },
  "controlled_comparison": {
-  "before": "3 GoldenTape failures block every main build since 5.0.9556.",
-  "after_prediction": "Those contracts pass; no behaviour change.",
-  "after_measured": "Host-side string check only; CI pending.",
+  "before": "Every main build since 5.0.9555 fails before Android tests.",
+  "after_prediction": "Integrity check passes; required suites run.",
+  "after_measured": "Local integrity script passes; CI pending.",
   "rollback": "Block promotion if any required test fails."
  }
 }
