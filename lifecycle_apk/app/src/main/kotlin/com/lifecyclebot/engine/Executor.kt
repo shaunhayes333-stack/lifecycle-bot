@@ -15014,8 +15014,10 @@ class Executor(
             try { ExecutableOpenGate.terminalizeAttempt6514(attemptId, ts.mint, laneTag) } catch (_: Throwable) {}
             return
         }
+        val effSol = requireNotNull(dispatchIntent7835).resolvedSize
         val sealedDispatch9555 = requireNotNull(dispatchIntent7835)
-        val effSol = sealedDispatch9555.resolvedSize
+        // Execution checks the sealed order against current hard constraints.
+        // Learned sizing is resolved by FDG before this ticket exists.
         // Modelled extra slip is cost evidence, not a route quote or a standalone LIVE veto.
         val expectedSlipPct = try {
             com.lifecyclebot.v3.scoring.ExecutionCostPredictorAI.expectedExtraSlipPct(ts.lastLiquidityUsd)

@@ -1,66 +1,60 @@
 {
- "version": "5.0.9558",
- "baseline": "0fc9be6220ff877d6206af1701d71317c38b83e9",
- "hypothesis": "The 5.0.9555 capture's 60-minute forward labels (executable marks, net of cost) prove two origin cohorts positive while every pump.fun cohort loses: OTHER_FRESH 5K_20K n323 +75.4 % (74 % won) and 20K_100K n763 +34.1 % (81 % won); the 8712, 8893 and 8895 datasets showed the same split. That proof only cleared the unproven-edge door: the lane-wide stage, buys-the-high, stage-unread, origin and no-setup priors still refused these coins, because only pocket kinds answer them. A coin whose own origin cohort is proven with mean minus two SE above zero now answers those priors like a proven pocket; its narrower chart and named-setup refusals, safety, economics, sizing and every later door still bind. A live funnel line reports where each such candidate ends.",
+ "version": "5.0.9559",
+ "baseline": "ce067e08b67a4cf63324c8313dff8e31c2f1cd4b",
+ "hypothesis": "Main has failed CI since 5.0.9556: its prequote-cost edit in Executor.doBuy replaced 'val effSol = requireNotNull(dispatchIntent7835).resolvedSize' and the sealed-sizing comment that three GoldenTapeRegressionTest contracts read (V5_0_7781 discipline, wallet-growth allocator, micro-probe sizing). The executor's size still comes from the sealed FDG intent; the source lines are restored beside the 9555 classifier so the contracts and Aate9555 both hold. Behaviour is unchanged.",
  "authority": {
-  "entry": "LaneAuthority8577.memeEntryRefusal8626: pocket8874 also true when MarketCohort8701.answersPriors9558 (cohortProvenPositive7948 and mean-2SE>0) for CELL_ANSWERS_8724 priors and the no-setup residual. No other door changes.",
-  "exit": "No exit, stop, trail or sell path change.",
-  "telemetry": "MarketCohort8701.noteLive9558 / funnelLine9558 in the diagnosis brief."
+  "entry": "No behaviour change: effSol is the same sealed resolvedSize.",
+  "exit": "No change."
  },
  "regression_risks": [
-  "A cohort proof that is a mark artifact would admit coins the lane-wide priors refused; the cohort record is live and stops answering once mean-2SE<=0.",
-  "Coins of unproven, losing or unread-pool cohorts are decided exactly as before.",
-  "One extra labeler stat read per live admission of a Solana coin with a priced pool."
+  "None in behaviour; a second requireNotNull on the same non-null intent."
  ],
  "metrics": {
   "discovery": {
    "mechanism": "No intake or scanner change.",
    "measure": "marketCohort8701 OTHER_FRESH counts on matched windows.",
    "acceptance": "No drop in OTHER_FRESH labels.",
-   "missing": "No independently matched before/after handset and executable whole-position evidence for this candidate. No performance improvement is claimed."
+   "missing": "Source-contract repair only; no trading outcome is claimed."
   },
   "buys": {
    "mechanism": "Proven-cohort coins are no longer refused by lane-wide priors.",
    "measure": "provenOrigin9558{cohort|terminal:reason} admitted vs refused and the forward net of each.",
    "acceptance": "More proven-cohort admissions with forward net staying positive; no change for other coins.",
-   "missing": "No independently matched before/after handset and executable whole-position evidence for this candidate. No performance improvement is claimed."
+   "missing": "Source-contract repair only; no trading outcome is claimed."
   },
   "decision_delay": {
    "mechanism": "No scheduling change.",
    "measure": "heardToDecision9075, heardUnder10s9508.",
    "acceptance": "No regression against 5.0.9555.",
-   "missing": "No independently matched before/after handset and executable whole-position evidence for this candidate. No performance improvement is claimed."
+   "missing": "Source-contract repair only; no trading outcome is claimed."
   },
   "buy_delay": {
    "mechanism": "No route or sender change.",
    "measure": "exec5s9115 BUY decision->confirmed.",
    "acceptance": "No regression against 5.0.9555.",
-   "missing": "No independently matched before/after handset and executable whole-position evidence for this candidate. No performance improvement is claimed."
+   "missing": "Source-contract repair only; no trading outcome is claimed."
   },
   "speed": {
    "mechanism": "One cached stat read per live admission.",
    "measure": "cycleClock9238, gc9246, heap.",
    "acceptance": "No measured resource regression.",
-   "missing": "No independently matched before/after handset and executable whole-position evidence for this candidate. No performance improvement is claimed."
+   "missing": "Source-contract repair only; no trading outcome is claimed."
   },
   "profit_capture": {
    "mechanism": "Entries move toward the only cohorts with proven positive forward net.",
    "measure": "Realised whole-position net of provenOrigin9558 admits vs their forward labels.",
    "acceptance": "Realised net of these entries positive after costs on a matched window.",
-   "missing": "No independently matched before/after handset and executable whole-position evidence for this candidate. No performance improvement is claimed."
+   "missing": "Source-contract repair only; no trading outcome is claimed."
   },
   "net_equity": {
    "mechanism": "No sizing or fee change.",
    "measure": "Reconciled live equity after all costs.",
    "acceptance": "No matched after-cost regression; positive equity is not assumed.",
-   "missing": "No independently matched before/after handset and executable whole-position evidence for this candidate. No performance improvement is claimed."
+   "missing": "Source-contract repair only; no trading outcome is claimed."
   }
  },
  "sources": [
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/MarketCohort8701.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaneAuthority8577.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DiagnosisBrief8438.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
   "AATE_VERSION",
   "lifecycle_apk/AATE_VERSION"
  ],
@@ -74,21 +68,15 @@
   "tools/paired_evidence.py",
   "lifecycle_apk/ci/cortex-jvm/run.sh",
   "tools/test_early_runner_bank_audit.py",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8701MarketCohortTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8874AgreementPocketTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8895SelectionTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8582BuyThePullbackTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8577LaneAuthorityTest.kt",
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/GoldenTapeRegressionTest.kt",
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9555PrequoteCostObservationTest.kt",
   "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9558ProvenOriginAnswersPriorsTest.kt"
  ],
  "non_regression": {
-  "tested_change": "dc52c7c1d17c939798a752172c8746d95438402770c056e35084565a4ca5dfca",
+  "tested_change": "74c5ca106e04cda259cd954deb40759252afe16a82f5944fd6125cfab41aa767",
   "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
   "coverage": {
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/MarketCohort8701.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9558ProvenOriginAnswersPriorsTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaneAuthority8577.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9558ProvenOriginAnswersPriorsTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9558ProvenOriginAnswersPriorsTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DiagnosisBrief8438.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9558ProvenOriginAnswersPriorsTest.kt"
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/GoldenTapeRegressionTest.kt"
   },
   "phone_status": "unproven",
   "controls": 144,
@@ -96,9 +84,9 @@
   "unexplained_changes": []
  },
  "controlled_comparison": {
-  "before": "Proven OTHER_FRESH cohort coins cleared only the unproven-edge door; lane-wide priors still refused them.",
-  "after_prediction": "Those coins answer the lane-wide priors; all other coins unchanged.",
-  "after_measured": "Host-side source and evidence checks only. Android tests, CI and handset outcomes pending.",
-  "rollback": "Block promotion if required regressions fail or a non-proven cohort answers the priors."
+  "before": "3 GoldenTape failures block every main build since 5.0.9556.",
+  "after_prediction": "Those contracts pass; no behaviour change.",
+  "after_measured": "Host-side string check only; CI pending.",
+  "rollback": "Block promotion if any required test fails."
  }
 }
