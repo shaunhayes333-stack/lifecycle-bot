@@ -1,5 +1,6 @@
 package com.lifecyclebot.engine.truth
 
+import com.lifecyclebot.data.Candle
 import com.lifecyclebot.data.TokenState
 import com.lifecyclebot.engine.PipelineHealthCollector
 import java.util.concurrent.atomic.AtomicLong
@@ -404,7 +405,7 @@ object NetEdge8030 {
     fun executableMove8153(ts: TokenState, lane: String, mandatePct: Double, costPct: Double, setup: String? = null): StrategyMove8153.Move8153 {
         val nowMs = System.currentTimeMillis()
         val bars = synchronized(ts.history) { ts.history.filter { !it.synthetic && nowMs - it.ts in 0L..3_600_000L }.toList() }
-        val range = rangePct8035(bars.flatMap { listOf(it.priceUsd, it.highUsd, it.lowUsd) })
+        val range = rangeBars8035(bars)
         val spanMs = if (bars.size >= 2) bars.maxOf { it.ts } - bars.minOf { it.ts } else 0L
         // V5.0.8399 — the same dated hour move the setup classifier resolved (LanePlaybook7907.features: the row's reading
         // only while OBSERVED, else the tape / DexScreener pair / sweep fallback). 5.0.8398 read the raw row scalar here:
@@ -680,10 +681,31 @@ object NetEdge8030 {
         return (p.max() / p.min() - 1.0) * 100.0
     }
 
+    /** Same valid OHLC prints and density, without boxing and flattening every bar. */
+    internal fun rangeBars8035(bars: List<Candle>): Double? {
+        var count = 0
+        var low = Double.POSITIVE_INFINITY
+        var high = Double.NEGATIVE_INFINITY
+        for (bar in bars) {
+            for (field in 0..2) {
+                val price = when (field) {
+                    0 -> bar.priceUsd
+                    1 -> bar.highUsd
+                    else -> bar.lowUsd
+                }
+                if (!price.isFinite() || price <= 0.0) continue
+                count++
+                low = minOf(low, price)
+                high = maxOf(high, price)
+            }
+        }
+        return if (count >= 6) (high / low - 1.0) * 100.0 else null
+    }
+
     /** V5.0.8535 §P1-06 — the coin's DENSE last-hour high-low range (either direction); null when sparse / unobserved. */
     private fun denseRangePct8535(ts: TokenState, nowMs: Long = System.currentTimeMillis()): Double? {
         val bars = synchronized(ts.history) { ts.history.filter { !it.synthetic && nowMs - it.ts in 0L..3_600_000L }.toList() }
-        val range = rangePct8035(bars.flatMap { listOf(it.priceUsd, it.highUsd, it.lowUsd) }) ?: return null
+        val range = rangeBars8035(bars) ?: return null
         val spanMs = if (bars.size >= 2) bars.maxOf { it.ts } - bars.minOf { it.ts } else 0L
         return if (StrategyMove8153.dense8153(bars.size, spanMs)) range else null
     }
@@ -691,7 +713,7 @@ object NetEdge8030 {
     /** The coin's own recent move: the last hour's high-low range from its real candles, or its 1h change; null if unknown. */
     private fun realizedMovePct8035(ts: TokenState, nowMs: Long = System.currentTimeMillis()): Double? {
         val bars = synchronized(ts.history) { ts.history.filter { !it.synthetic && nowMs - it.ts in 0L..3_600_000L }.toList() }
-        val range = rangePct8035(bars.flatMap { listOf(it.priceUsd, it.highUsd, it.lowUsd) })
+        val range = rangeBars8035(bars)
         val spanMs = if (bars.size >= 2) bars.maxOf { it.ts } - bars.minOf { it.ts } else 0L
         val h1 = StrategyMove8153.positiveHour8153(com.lifecyclebot.engine.cortex.LanePlaybook7907.resolvedChg1h8399(ts, nowMs))   // V5.0.8399 — same dated reading
         return realizedMove8418(range, StrategyMove8153.dense8153(bars.size, spanMs), h1)

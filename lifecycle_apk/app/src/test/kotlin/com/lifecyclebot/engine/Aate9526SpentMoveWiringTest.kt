@@ -95,7 +95,11 @@ class Aate9526SpentMoveWiringTest {
         assertTrue(body.contains("} catch (_: Throwable) { read }"))
         assertTrue(net.contains("val m = spentCutGraded9526(ts, lane, setup, costPct, read, pos8529, nowMs)"))
         // the read is taken once: no second pass over the coin for the uncut number
-        assertEquals(1, Regex("StrategyMove8153\\.expected8153\\(").findAll(net).count())
+        val move = net.substringAfter("fun executableMove8153(").substringBefore("private fun spentCutGraded9526(")
+        assertEquals(1, Regex("StrategyMove8153\\.expectedFromToken8153\\(").findAll(move).count())
+        assertFalse(move.contains("StrategyMove8153.expected8153("))
+        assertFalse(move.contains("LanePlaybook7907.selectedRecord8153("))
+        assertTrue(move.indexOf("StrategyMove8153.expectedFromToken8153(") < move.indexOf("spentCutGraded9526("))
         assertTrue(src("engine/truth/StrategyRunner8153.kt").contains("return m.copy(expectedGrossPct = left, uncutGrossPct = m.expectedGrossPct)"))
         assertTrue(src("engine/TradePath9074.kt").contains("com.lifecyclebot.engine.truth.SpentMove9526.line9526()"))
         // both refused-coin rows carry the coin's own facts at the decision, in the decision-census shape

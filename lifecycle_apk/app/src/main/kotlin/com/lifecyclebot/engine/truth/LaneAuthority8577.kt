@@ -526,13 +526,22 @@ object LaneAuthority8577 {
         val stageRec = stageRecord?.let { roleRecord9221(c.stage, it.n60, it.meanNet60Pct, it.stderr60Pct) }
         val setup9227 = if (stageRec == null) setupPick9227(c) else null   // V5.0.9227 — the 8114 door: the coin's proven setup
         val rec = stageRec ?: setup9227?.meanPct ?: return d
-        val net = if (d.expectedNetPct.isFinite()) maxOf(d.expectedNetPct, rec) else rec
         val what = if (stageRec != null) c.stage.trim().uppercase() else "$SETUP_TAG_9227${setup9227!!.id}"
         val tag = "$ROLE_TRACE_9221 $what rec=${"%.1f".format(java.util.Locale.US, rec)}"
         val k9227 = if (stageRec != null) "" else SETUP_TAG_9227.dropLast(1) + "_"   // V5.0.9227 — setup picks counted apart
         return when {
             d.admitted -> { noteRole9221(c.lane, "${k9227}ADMITTED", null); d.copy(trace = d.trace + tag) }
             fireAdvisory9025(d.reason) -> {
+                // The role record can answer an advisory; it cannot quote
+                // the move for this mint or borrow another setup's move.
+                val chosen = d.chosenSetup ?: c.selectedSetup
+                val gross = if (chosen == null) Double.NaN else if (chosen == c.selectedSetup)
+                    c.expectedGrossPct else c.expectedGrossBySetup[chosen] ?: Double.NaN
+                val net = gross - c.costPct
+                if (!NetEdge8030.entryClears8030(gross, c.costPct, c.costMargin8391) || !net.isFinite() || net <= 0.0) {
+                    noteRole9221(c.lane, "${k9227}TOKEN_ECONOMICS_REQUIRED", d.reason)
+                    return d.copy(trace = d.trace + "roleTokenEconomicsRequired setup=${chosen ?: "-"} gross=$gross")
+                }
                 noteRole9221(c.lane, "${k9227}ADMITTED_PAST", d.reason)
                 d.copy(terminal = CandidateAdmission8136.Terminal8136.ADMIT, reason = "SPECIFIC_EDGE_PROVEN_8136",
                     specific = true, expectedNetPct = net, trace = d.trace + "$tag advisory=${d.reason}")

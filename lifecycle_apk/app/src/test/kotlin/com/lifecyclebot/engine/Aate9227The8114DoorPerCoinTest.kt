@@ -20,7 +20,7 @@ class Aate9227The8114DoorPerCoinTest {
         CandidateAdmission8136.Evidence8136("SETUP", id, n, mean, se, suspect8290 = suspect)
     private fun cand(setups: List<CandidateAdmission8136.Evidence8136>, stage: String = "BASE_START", live: Boolean = true) =
         CandidateAdmission8136.Candidate8136(mint = "Door9227AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAApump", lane = "EXPRESS",
-            selectedSetup = "LAUNCH_CONTINUATION", costPct = 4.0, live = live, stage = stage, genericScore = 60.0, genericFloor = 40.0,
+            selectedSetup = "LAUNCH_CONTINUATION", expectedGrossPct = 12.0, costPct = 4.0, live = live, stage = stage, genericScore = 60.0, genericFloor = 40.0,
             nativeQualified8213 = true, nativeSetup8213 = "LAUNCH_CONTINUATION", setups = setups)
     private fun refused(reason: String) =
         CandidateAdmission8136.Decision8136(CandidateAdmission8136.Terminal8136.REFUSE, reason, true, "LAUNCH_CONTINUATION", -1.0, listOf("t"))
@@ -40,7 +40,7 @@ class Aate9227The8114DoorPerCoinTest {
         val d = LaneAuthority8577.roleDecision9221(cand(listOf(proven)), refused("EDGE_MODEL_NEGATIVE_8537"), null)
         assertTrue(d.admitted)
         assertTrue(d.trace.any { it.startsWith("${LaneAuthority8577.ROLE_TRACE_9221} SETUP:LAUNCH_CONTINUATION") && it.contains("advisory=EDGE_MODEL_NEGATIVE_8537") })
-        assertEquals(12.7, d.expectedNetPct, 1e-9)
+        assertEquals("the token owns the expected net", 8.0, d.expectedNetPct, 0.0)
         // the never-list still binds; paper and an unproven setup change nothing
         assertFalse(LaneAuthority8577.roleDecision9221(cand(listOf(proven)), refused("SAFETY_REFUSED_8136"), null).admitted)
         val d0 = refused("EDGE_MODEL_NEGATIVE_8537")

@@ -1,15 +1,16 @@
 {
-  "version": "5.0.9547",
-  "baseline": "1e807d7164bc1b1026244f91b16cccefd555e8e0",
-  "hypothesis": "Correct the release evidence omitted from the immediate parent. No Kotlin or test changes in this follow-up. The comparison to 89c2c9557b2e1e6918cd5772b16dddace4b97a77 remains the substantive per-token entry comparison; see docs/forensics/per-token-entry-authority-candidate.md.",
+  "version": "5.0.9548",
+  "baseline": "8a554446609e35009af8abc3c6afd9e2472a8247",
+  "hypothesis": "Keep the candidate's own gross and costs binding when a positive stage or setup record answers an advisory refusal. Remove repeat OHLC boxing/flattening from the three token-range reads without changing their print selection or arithmetic. Correct the 9547 spent-move source regression to require one token-only read before the unchanged spent cut.",
   "authority": {
-    "entry": "Carry forward same-token move scoring and shadow-only measured pocket override. Candidate cost proof remains binding.",
-    "preservation": "No changes to risk, hard safety rules, route, orders, wallets, exits or test gates."
+    "entry": "The chosen setup's candidate-local move and current cost margin must independently clear; a different setup's move and pooled net cannot be borrowed by this role promotion.",
+    "preserved": "No new bypass of hard safety, auction/router checks, cost, position sizes, exit rules or cash accounting. Other move fallback and model/fire authorities are unchanged and not claimed fixed.",
+    "allocation": "Same snapshot, candle filter, six-value minimum and bit-exact range. No cross-mint cache or data discard."
   },
   "regression_risks": [
-    "Pooled priors might previously have carried real early winners through admission. Frozen same-input tests are not matched live or historical fill evidence. Check missed winners as well as avoided losers.",
-    "Existing configured lane fallback and other learned authorities remain outside this patch.",
-    "Passing metadata, host tests or Android smoke does not prove handset or live performance."
+    "Candidates relying only on cohort returns no longer get this role promotion. Replay qualified runners, missed winners and losses rather than counting refusals alone.",
+    "The local branch witness covers role economics, not a full live FDG or handset trace. Required Android, signing, upgrade and runtime gates still bind.",
+    "Allocation measurements are JVM method measurements, not live trading latency or OOM evidence."
   ],
   "metrics": {
     "discovery": {
@@ -19,7 +20,7 @@
       "missing": "No independently matched before/after handset and executable whole-position evidence for this candidate. No performance improvement is claimed."
     },
     "buys": {
-      "mechanism": "Two pooled inputs no longer supply the binding move: selected strategy cohort and measured pocket gross substitution.",
+      "mechanism": "Existing exact setup move, not pooled net, prices the role re-admission. Reject insufficient gross against current cost margin.",
       "measure": "Compare exact mint, version, decision gross, full cost, terminal reason, ticket and fill; retain unknowns.",
       "acceptance": "Supported independent token moves still qualify; pooled inputs alone cannot turn a below-cost candidate into an allow.",
       "missing": "No independently matched before/after handset and executable whole-position evidence for this candidate. No performance improvement is claimed."
@@ -37,7 +38,7 @@
       "missing": "No independently matched before/after handset and executable whole-position evidence for this candidate. No performance improvement is claimed."
     },
     "speed": {
-      "mechanism": "No changes to workers, concurrency or storage.",
+      "mechanism": "Remove OHLC boxing/flattening from three reads; retain history selection and snapshot clock.",
       "measure": "Compare on-device runtime, heap/PSS, GC blocking and process restarts.",
       "acceptance": "No measured resource or stability regression.",
       "missing": "No independently matched before/after handset and executable whole-position evidence for this candidate. No performance improvement is claimed."
@@ -56,11 +57,10 @@
     }
   },
   "sources": [
-    "AATE_VERSION",
-    "lifecycle_apk/AATE_VERSION",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaneAuthority8577.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/NetEdge8030.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/StrategyRunner8153.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt"
+    "AATE_VERSION",
+    "lifecycle_apk/AATE_VERSION"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -74,22 +74,28 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8153StrategyTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8872PaperOffInLiveTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9177MeasuredPocketAuthorityTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9328BasePocketEconomicsTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9328BasePocketEconomicsTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8035CoinMoveTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9221EachLaneTradesItsRoleTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9227The8114DoorPerCoinTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9526SpentMoveWiringTest.kt"
   ],
   "non_regression": {
-    "tested_change": "b1b93f1bd7020e2736ba40094c018a8619eac39c6d553f8528e1769184dda685",
+    "tested_change": "21bb1685235523faa7a95378370f4a7b0cbedc5502d31cee34d867dd69b19d3b",
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "coverage": {},
+    "coverage": {
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaneAuthority8577.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9221EachLaneTradesItsRoleTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/NetEdge8030.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8035CoinMoveTest.kt"
+    },
     "phone_status": "unproven",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": []
   },
   "controlled_comparison": {
-    "named_baseline": "Immediate Git parent 1e807d7; substantive per-token repair baseline 89c2c955.",
-    "before": "Build 49491414717 stopped at the parent check before APK compilation.",
-    "after_prediction": "Exact-parent evidence reaches unmodified mandatory behavioral and Android gates.",
-    "after_measured": "The prior candidate recorded 400 host tests and 144 controls, with 36 expected historical flips. These do not establish matched executable fills or production performance. Android package, signing, upgrade and runtime acceptance are unverified.",
-    "rollback": "Reject the APK if any mandatory check fails. Do not disable a test or publish an unaccepted artifact."
+    "before": "9547 passed runtime smoke but signed build reported one source regression out of 13,432 tests because the old assertion required the pooled-strategy read to be called once. Proved the actual previous role promotion can use +40% group net against 1% candidate gross and 4% cost.",
+    "after_prediction": "Require exactly one token move reader before spent cut. The cheap/unsupported token stays refused; passing token keeps its own after-cost economics. Same candle facts should require fewer allocations.",
+    "after_measured": "Isolated source-body replay retains +8% net of the supported token and rejects below-cost/unknown/mismatched evidence; 4,096 bit-exact range fixtures; host microbench 123680000 to 240000 allocated bytes over 10000 60-bar reads; no trading return inferred.",
+    "rollback": "Do not publish if exact Android regression, signed upgrade, runtime or artifact acceptance fails."
   }
 }

@@ -1,5 +1,6 @@
 package com.lifecyclebot.engine
 
+import com.lifecyclebot.data.Candle
 import com.lifecyclebot.engine.truth.NetEdge8030
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -21,6 +22,21 @@ class Aate8035CoinMoveTest {
         assertTrue(NetEdge8030.expectedMove8035(50.0, null).isNaN())
         // Never more than the mandate.
         assertEquals(20.0, NetEdge8030.expectedMove8035(20.0, 80.0), 1e-9)
+    }
+
+    @Test fun candleRangeKeepsTheSameFinitePrintsAndSixPrintMinimum() {
+        val values = listOf(Double.NaN, Double.POSITIVE_INFINITY, -1.0, -0.0, 0.0, 1.0, 2.0, 7.0)
+        val random = kotlin.random.Random(8035)
+        val fixtures = List(256) { size ->
+            List(size % 29) { i ->
+                Candle(i.toLong(), values.random(random), 0.0, 0.0, 0.0,
+                    highUsd = values.random(random), lowUsd = values.random(random))
+            }
+        }
+        for (bars in fixtures) {
+            val prior = NetEdge8030.rangePct8035(bars.flatMap { listOf(it.priceUsd, it.highUsd, it.lowUsd) })
+            assertEquals(prior?.toBits(), NetEdge8030.rangeBars8035(bars)?.toBits())
+        }
     }
 
     @Test fun theRangeNeedsEnoughPrints() {
