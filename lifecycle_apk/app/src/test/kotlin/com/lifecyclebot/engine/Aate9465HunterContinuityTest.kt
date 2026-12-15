@@ -111,9 +111,11 @@ class Aate9465HunterContinuityTest {
         val a = self("A",30.0);val b=self("B",70.0)
         val score=receipt(source=a.producer9465,lag=1000L)
         H.pickForTest9230("mint",H.Pick9230(100000L,.001,20.0,0,35.0,receipt9465=score))
-        S.installForTest9465(a);assertEquals(30.0,H.fireRecord9230("mint",100001L)!!,0.0)
-        S.installForTest9465(b);assertEquals(30.0,H.fireRecord9230("mint",100001L)!!,0.0)
-        S.installForTest9465(null);assertEquals(30.0,H.fireRecord9230("mint",100001L)!!,0.0)
+        // superseded by V5.0.9561 (R155) — the pick's expected net is its own coin's score (20.0); its producer keeps the spread
+        S.installForTest9465(a);assertEquals(20.0,H.fireRecord9230("mint",100001L)!!,0.0)
+        S.installForTest9465(b);assertEquals(20.0,H.fireRecord9230("mint",100001L)!!,0.0)
+        S.installForTest9465(null);assertEquals(20.0,H.fireRecord9230("mint",100001L)!!,0.0)
+        assertEquals(H.recordProducer9465(a.producer9465)[2],H.recordFor9231("mint")[2],0.0)
         repeat(H.MIN_FORWARD_N_9230) { i -> H.gradeStateForTest9465(saved("coin-$i",listOf(receipt("a-$i",lag=1000L,source=a.producer9465))),100000L) }
         assertFalse(H.armedProducer9465(a.producer9465));assertTrue(H.armedProducer9465(b.producer9465));assertTrue(H.armed9230())
         assertEquals(60,H.forwardForTest9465(a.producer9465).first);assertEquals(0,H.forwardForTest9465(b.producer9465).first)

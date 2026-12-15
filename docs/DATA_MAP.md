@@ -9929,3 +9929,11 @@ On exact 9555 source the 8520 phase fast-track changed when the shared 30-minute
 ## Prequote predicted slip is not a LIVE route veto (9556)
 
 At parent af2cde6, the prequote executor returned whenever the liquidity-based predictor reported at least 18% extra slip, even with an otherwise sealed LIVE ticket and no executable quote yet. The same estimate is now a named advisory for LIVE only; PAPER remains unchanged. Matched offline controls exercise an identical mint/size with high estimated slip, valid and invalid minimum-output quotes, a stale observation and net modeled after-cost economics. Existing quote validation, price/depth limits, funded notional, safety and realized-cost accounting are unchanged. The other cost-related doors remain inventoried separately. Handset/route fills, historical blocked-winner/avoided-loser replay and live outcomes remain unverified.
+
+## Runner hunter picks stand on their own coin (9561)
+
+Owner, 16 December 2026 Brisbane: "your grading off aggregate data which breaks chat rules. the runner hunter is to find and identify 2x or better trading opportunities"; chose "Only that coin's own live evidence" and "Keep today's exit".
+
+Before (5.0.9557-9560): a hunter pick reached the buy flow only while the pooled pick book (shipped or forward, n36 -31.0 +/-7.5 % in the 5.0.9555 capture) or the paired / SELF producer book was not proven losing, and the pick carried that pooled book's mean as its expected net. 5.0.9557 tightened that pooled switch to n30. 5.0.9558 let a pooled origin x pool cohort (OTHER_FRESH 5K-100K) answer lane-wide priors. Both judged a coin by other coins.
+
+After (5.0.9561): a pick is live when its own score on its own bars cleared the cut (positive, finite), inside its own window and price band; its expected net is that score; the producer's record supplies only the spread. Pooled books keep grading and printing. 9557's n30 switch and all of 9558 are removed. Kill switch, safety, data, structure, sizing, the trail and every later door are unchanged. Not backtested here: the owner's launch-hour exports are needed for the 2x retrain; live outcome unproven.

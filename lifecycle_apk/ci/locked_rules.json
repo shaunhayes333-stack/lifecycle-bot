@@ -4752,6 +4752,35 @@
           "approval": "Owner directed that fees/slippage do not mean a trade cannot be profitable, and must not block on that signal alone (16 December Brisbane)."
         }
       ]
+    },
+    {
+      "id": "R155_HUNTER_PICK_OWN_COIN_9561",
+      "rule": "A runner hunter pick is live on its own coin's positive score inside its window and band; pooled books never switch it.",
+      "owner": "Owner 16 December 2026 Brisbane: only that coin's own live evidence.",
+      "evidence": "Aate9561HunterPerCoinTest; no market fill or return claim.",
+      "datamap": "## Runner hunter picks stand on their own coin (9561)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHunter9230.kt",
+          "contains": "if (pick.shadow9377 == null && !ownScore9561(pick.score)) return null"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHunter9230.kt",
+          "contains": "return if (p != null && ownScore9561(p.score)) doubleArrayOf(model[0], p.score, model[2], model[3]) else model"
+        },
+        {
+          "file": "app/src/test/kotlin/com/lifecyclebot/engine/Aate9561HunterPerCoinTest.kt",
+          "contains": "aLosingPooledBookNoLongerSwitchesOffAnotherCoinsPick"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9561",
+          "change": "Pooled arming and the pooled expected net removed from hunter picks; 9557 and 9558 withdrawn.",
+          "datamap": "## Runner hunter picks stand on their own coin (9561)",
+          "approval": "Owner directed 16 December 2026 Brisbane"
+        }
+      ]
     }
   ]
 }

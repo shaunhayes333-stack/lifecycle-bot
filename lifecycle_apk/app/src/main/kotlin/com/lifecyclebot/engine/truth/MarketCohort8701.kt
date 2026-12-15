@@ -122,39 +122,6 @@ object MarketCohort8701 {
             stat.meanNet60Pct.isFinite() && stat.meanNet60Pct + 2.0 * stat.stderr60Pct < 0.0
 
     /**
-     * V5.0.9558 §THE_PROVEN_ORIGIN_ANSWERS_THE_LANE_PRIORS — 5.0.9555 capture: OTHER_FRESH 5K_20K n323 +75.4 % (74 % won) and
-     * 20K_100K n763 +34.1 % (81 % won) at 60 min, net of cost at executable marks, while every PUMP cohort is LOSING; the
-     * 8712 / 8895 / 8893 datasets read the same split. A coin of such a cohort is a narrower, proven group than the lane-wide
-     * stage / high / origin priors, so it answers them as a proven pocket does. Bar: the cohort is proven ([cohortProvenPositive7948])
-     * AND its mean clears two standard errors. Reads held fields only. Safety, economics, named losing setups still refuse.
-     */
-    fun answersPriors9558(ts: TokenState, nowMs: Long): String? {
-        if (!solana(ts)) return null
-        val liq = ts.lastLiquidityUsd
-        if (!(liq.isFinite() && liq > 0.0)) return null
-        val cohort = cohortAt8717(ts.mint, liq, ageMin8717(ts, nowMs))
-        val stat = try { ForwardReturnLabeler7731.laneStatFor7737(cohort) } catch (_: Throwable) { null }
-        return if (answersStat9558(stat)) cohort else null
-    }
-
-    /** Pure (V5.0.9558). */
-    internal fun answersStat9558(stat: ForwardReturnLabeler7731.CellStat?): Boolean =
-        LiveEdgeGate7877.cohortProvenPositive7948(stat) && stat != null && stat.meanNet60Pct - 2.0 * stat.stderr60Pct > 0.0
-
-    private val live9558 = ConcurrentHashMap<String, java.util.concurrent.atomic.AtomicLong>()
-
-    /** CandidateAdmission8136 (LIVE): where each live candidate of a prior-answering cohort ended (measurement only). */
-    fun noteLive9558(ts: TokenState, terminal: String, reason: String?, nowMs: Long) {
-        val cohort = answersPriors9558(ts, nowMs) ?: return
-        val k = cohort.removePrefix(PREFIX_8701) + "|" + terminal + ":" + reason.orEmpty().substringBefore(':').take(40)
-        if (live9558.size < 64 || live9558.containsKey(k)) live9558.computeIfAbsent(k) { java.util.concurrent.atomic.AtomicLong(0L) }.incrementAndGet()
-    }
-
-    fun funnelLine9558(): String = "provenOrigin9558{" + live9558.entries.sortedByDescending { it.value.get() }
-        .joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" } +
-        " rule=a coin of an origin cohort proven at mean-2SE>0 answers the lane-wide stage/high/origin priors}"
-
-    /**
      * V5.0.8703 — LaneAuthority8577: [ts]'s cohort when its own forward record is proven LOSING, else null. Live capital is
      * steered by the same record that can grant an edge: a coin from a cohort the bot has watched lose 100+ times (net of
      * cost, at executable marks) is bought LIVE only on proven evidence of its own. The record is live — a cohort that

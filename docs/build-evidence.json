@@ -1,61 +1,65 @@
 {
- "version": "5.0.9560",
- "baseline": "caab59feaf20093d40f4d2932f1d00331fe4a9ae",
- "hypothesis": "5.0.9559 CI stopped at ci/test_publication_integrity_9541.py: the Executor byte/line/sha pin still named the 9541 source although 9555/9556/9559 changed Executor. The pin now names the tested Executor (2,236,875 bytes, 33,851 lines). No app source change.",
+ "version": "5.0.9561",
+ "baseline": "7779280045a7b6270ee90c74dffa06645192e364",
+ "hypothesis": "Owner 16 Dec (R145, R155): coins must be judged on their own live evidence. 5.0.9557 switched every hunter pick off on the pooled pick book and 5.0.9558 admitted coins on a pooled origin cohort; both are withdrawn. A hunter pick is now live on its own coin's model score over its own bars (positive, cleared the cut), inside its own 30 s window and -10/+40 % band, and it carries that score as its expected net. Pooled books keep grading and printing. Next: retrain the hunter on a 2x target from the owner's launch-hour exports.",
  "authority": {
-  "entry": "No change.",
-  "exit": "No change.",
-  "release": "Publication integrity pin updated to the tested Executor."
+  "entry": "RunnerHunter9230.activePick9311: no pooled arming (shadow fires unchanged); recordFor9231 mean = the coin's own score. LaneAuthority8577 / MarketCohort8701 / CandidateAdmission8136 / DiagnosisBrief8438 return to 5.0.9556 source.",
+  "exit": "No change (R10 trail, lane stops)."
  },
  "regression_risks": [
-  "None in behaviour; the pin still fails closed on any untested Executor."
+  "More hunter picks reach admission while the pooled forward book reads n36 -31 %; every safety, data, structure, sizing and later door still binds.",
+  "Expected net per pick is the model's own score, which can be above the realised mean; rotation and fire economics read it."
  ],
  "metrics": {
   "discovery": {
-   "mechanism": "No intake or scanner change.",
-   "measure": "marketCohort8701 OTHER_FRESH counts on matched windows.",
-   "acceptance": "No drop in OTHER_FRESH labels.",
-   "missing": "Source-contract repair only; no trading outcome is claimed."
+   "mechanism": "No scanner change.",
+   "measure": "runnerHunter9230 live{tracked scored picks}.",
+   "acceptance": "No drop.",
+   "missing": "No matched before/after handset or executable whole-position evidence; live outcome unproven. The 5.0.9555 forward pick record (n36 -31.0 %) is a pooled report, kept visible, and is a downside risk."
   },
   "buys": {
-   "mechanism": "Proven-cohort coins are no longer refused by lane-wide priors.",
-   "measure": "provenOrigin9558{cohort|terminal:reason} admitted vs refused and the forward net of each.",
-   "acceptance": "More proven-cohort admissions with forward net staying positive; no change for other coins.",
-   "missing": "Source-contract repair only; no trading outcome is claimed."
+   "mechanism": "Hunter picks no longer switched off by other coins' outcomes.",
+   "measure": "runnerHunter9230 evidenceServed, admitted, pickToFill9416 by full mint.",
+   "acceptance": "More picks reach a terminal verdict; each traced by mint.",
+   "missing": "No matched before/after handset or executable whole-position evidence; live outcome unproven. The 5.0.9555 forward pick record (n36 -31.0 %) is a pooled report, kept visible, and is a downside risk."
   },
   "decision_delay": {
    "mechanism": "No scheduling change.",
    "measure": "heardToDecision9075, heardUnder10s9508.",
-   "acceptance": "No regression against 5.0.9555.",
-   "missing": "Source-contract repair only; no trading outcome is claimed."
+   "acceptance": "No regression vs 5.0.9555.",
+   "missing": "No matched before/after handset or executable whole-position evidence; live outcome unproven. The 5.0.9555 forward pick record (n36 -31.0 %) is a pooled report, kept visible, and is a downside risk."
   },
   "buy_delay": {
-   "mechanism": "No route or sender change.",
-   "measure": "exec5s9115 BUY decision->confirmed.",
-   "acceptance": "No regression against 5.0.9555.",
-   "missing": "Source-contract repair only; no trading outcome is claimed."
+   "mechanism": "No route change.",
+   "measure": "exec5s9115 BUY and pickToFill9416 in10s.",
+   "acceptance": "No regression.",
+   "missing": "No matched before/after handset or executable whole-position evidence; live outcome unproven. The 5.0.9555 forward pick record (n36 -31.0 %) is a pooled report, kept visible, and is a downside risk."
   },
   "speed": {
-   "mechanism": "One cached stat read per live admission.",
-   "measure": "cycleClock9238, gc9246, heap.",
-   "acceptance": "No measured resource regression.",
-   "missing": "Source-contract repair only; no trading outcome is claimed."
+   "mechanism": "Constant-time check.",
+   "measure": "cycleClock9238, gc9246.",
+   "acceptance": "No regression.",
+   "missing": "No matched before/after handset or executable whole-position evidence; live outcome unproven. The 5.0.9555 forward pick record (n36 -31.0 %) is a pooled report, kept visible, and is a downside risk."
   },
   "profit_capture": {
-   "mechanism": "Entries move toward the only cohorts with proven positive forward net.",
-   "measure": "Realised whole-position net of provenOrigin9558 admits vs their forward labels.",
-   "acceptance": "Realised net of these entries positive after costs on a matched window.",
-   "missing": "Source-contract repair only; no trading outcome is claimed."
+   "mechanism": "Picks ride the unchanged hunter trail.",
+   "measure": "Per-mint realised net and peak of every hunter buy.",
+   "acceptance": "Realised after-cost net per hunter buy reported by mint.",
+   "missing": "No matched before/after handset or executable whole-position evidence; live outcome unproven. The 5.0.9555 forward pick record (n36 -31.0 %) is a pooled report, kept visible, and is a downside risk."
   },
   "net_equity": {
-   "mechanism": "No sizing or fee change.",
-   "measure": "Reconciled live equity after all costs.",
-   "acceptance": "No matched after-cost regression; positive equity is not assumed.",
-   "missing": "Source-contract repair only; no trading outcome is claimed."
+   "mechanism": "No sizing change.",
+   "measure": "Reconciled live equity after costs.",
+   "acceptance": "No matched regression; positive equity not assumed.",
+   "missing": "No matched before/after handset or executable whole-position evidence; live outcome unproven. The 5.0.9555 forward pick record (n36 -31.0 %) is a pooled report, kept visible, and is a downside risk."
   }
  },
  "sources": [
-  "lifecycle_apk/ci/test_publication_integrity_9541.py",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHunter9230.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/MarketCohort8701.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaneAuthority8577.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DiagnosisBrief8438.kt",
   "AATE_VERSION",
   "lifecycle_apk/AATE_VERSION"
  ],
@@ -69,21 +73,32 @@
   "tools/paired_evidence.py",
   "lifecycle_apk/ci/cortex-jvm/run.sh",
   "tools/test_early_runner_bank_audit.py",
-  "lifecycle_apk/ci/test_publication_integrity_9541.py"
+  "lifecycle_apk/ci/test_publication_integrity_9541.py",
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9230RunnerHunterTest.kt",
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9231PairedMarketAndStrongTrailTest.kt",
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9465HunterContinuityTest.kt",
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9377ShadowFiresLiveTest.kt",
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9561HunterPerCoinTest.kt"
  ],
  "non_regression": {
-  "tested_change": "cdc16274abc3b3a6a444da48ba0eb0dffc125d691cb0a93fc8fd76d889e4f196",
+  "tested_change": "5ec03b2513b1e3c3f1f4d3b7092fa8ea281af3df64a736cd97cb7c75863df8b8",
   "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-  "coverage": {},
+  "coverage": {
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DiagnosisBrief8438.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9561HunterPerCoinTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9561HunterPerCoinTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaneAuthority8577.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9561HunterPerCoinTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/MarketCohort8701.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9561HunterPerCoinTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHunter9230.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9561HunterPerCoinTest.kt"
+  },
   "phone_status": "unproven",
   "controls": 144,
   "historical_failure_flips": 36,
   "unexplained_changes": []
  },
  "controlled_comparison": {
-  "before": "Every main build since 5.0.9555 fails before Android tests.",
-  "after_prediction": "Integrity check passes; required suites run.",
-  "after_measured": "Local integrity script passes; CI pending.",
-  "rollback": "Block promotion if any required test fails."
+  "before": "5.0.9560: pooled arming plus 9558 cohort priors.",
+  "after_prediction": "Picks stand on their own score; 9558 gone.",
+  "after_measured": "Host-side checks only; CI and handset pending.",
+  "rollback": "Block promotion if required tests fail."
  }
 }

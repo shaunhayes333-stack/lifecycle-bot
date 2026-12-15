@@ -121,7 +121,6 @@ object DiagnosisBrief8438 {
             "\n               " + (try { com.lifecyclebot.engine.market.BuyerFlow8666.statusLine8790() } catch (_: Throwable) { "buyerFlow8790[read failed]" }) +
             " " + (try { com.lifecyclebot.engine.cortex.LanePlaybook7907.sweepLine8555() } catch (_: Throwable) { "laneSweep8555{?}" }) +  // V5.0.8555
             "\n               " + (try { com.lifecyclebot.engine.truth.MarketCohort8701.statusLine8701() } catch (_: Throwable) { "marketCohort8701[?]" }) +   // V5.0.8701
-            " " + (try { com.lifecyclebot.engine.truth.MarketCohort8701.funnelLine9558() } catch (_: Throwable) { "provenOrigin9558{?}" }) +   // V5.0.9558
             " " + (try { com.lifecyclebot.engine.truth.MemePaperTrader8544.jumpLine8559() } catch (_: Throwable) { "markJumps8559{?}" }) +
             "\n               " + (try { com.lifecyclebot.engine.truth.LaneAuthority8577.statusLine8577() } catch (_: Throwable) { "laneAuthority8577[?]" }) +   // V5.0.8577
             " " + (try { com.lifecyclebot.engine.truth.PaperMirror8757.statusLine8757() + " " + com.lifecyclebot.engine.truth.CryptoSpotPaperBacking8788.statusLine8788() } catch (_: Throwable) { "paperMirror8757[?]" }) +   // V5.0.8757

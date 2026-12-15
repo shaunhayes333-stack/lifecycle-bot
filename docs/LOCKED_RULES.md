@@ -489,3 +489,7 @@ Fresh buyer-led executed prints and a current native candidate may answer a soft
 ## R154. The prequote cost estimate is advisory for a sealed live ticket
 
 An estimate of extra slippage does not establish that a route is unsafe or a mint will lose. Keep actual execution checks and cost accounting; do not change PAPER behavior based on this live result.
+
+## R155. A runner hunter pick stands on its own coin
+
+Owner, 16 December 2026 Brisbane: "your grading off aggregate data which breaks chat rules. the runner hunter is to find and identify 2x or better trading opportunities". A pick is live on its own coin's score, window and band; pooled pick, paired, SELF and origin-cohort books report and never switch another coin's pick on or off. Exit unchanged (R10). See the 9561 DATA_MAP entry.

@@ -39,12 +39,13 @@ class Aate9231PairedMarketAndStrongTrailTest {
         val mint = "Pair9231AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAApump"
         val now = System.currentTimeMillis()
         RunnerHunter9230.pairedPickForTest9231(mint, RunnerHunter9230.Pick9230(now, 1.0e-5, 30.0, 1, 120.0))
-        assertFalse("shadow until proven", RunnerHunter9230.liveFire9230(mint, now))
-        assertNull(RunnerHunter9230.fireRecord9230(mint, now))
+        // superseded by V5.0.9561 (R155) — was "shadow until proven" on the pooled paired book; the pick stands on its own score
+        assertTrue(RunnerHunter9230.liveFire9230(mint, now))
+        assertEquals(30.0, RunnerHunter9230.fireRecord9230(mint, now)!!, 1e-9)
         repeat(RunnerHunter9230.MIN_FORWARD_N_9230) { RunnerHunter9230.gradePairedForTest9231(if (it % 2 == 0) 40.0 else -10.0, 0.5) }
         assertTrue(RunnerHunter9230.pairedArmed9231())
-        assertTrue(RunnerHunter9230.liveFire9230(mint, now))
-        assertEquals("the paired record, not the SOL one", 15.0, RunnerHunter9230.fireRecord9230(mint, now)!!, 1e-9)
+        assertEquals("the paired book supplies the spread only", 30.0, RunnerHunter9230.fireRecord9230(mint, now)!!, 1e-9)
+        assertEquals(RunnerHunter9230.MIN_FORWARD_N_9230.toDouble(), RunnerHunter9230.recordFor9231(mint)[0], 0.0)
         RunnerHunter9230.resetForTest9230()
         val s = src("engine/truth/RunnerHunter9230.kt")
         assertFalse("paired coins are no longer skipped", s.contains("{ nonSol.incrementAndGet(); return }"))

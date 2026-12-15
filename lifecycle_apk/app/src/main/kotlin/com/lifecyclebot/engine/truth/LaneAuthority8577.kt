@@ -153,9 +153,6 @@ object LaneAuthority8577 {
     /** CandidateAdmission8136.assess8136 (LIVE): the refusal of a meme entry at the high or at a losing stage, else null. */
     fun memeEntryRefusal8626(ts: com.lifecyclebot.data.TokenState, lane: String, stage: String?, nowMs: Long, pocket8874: Boolean = false): String? {
         val first8724 = memeEntryState8696(ts, lane, stage, nowMs) ?: return null
-        // V5.0.9558 — a coin of a proven origin cohort carries pocket-grade evidence (MarketCohort8701.answersPriors9558)
-        @Suppress("NAME_SHADOWING") val pocket8874 = pocket8874 || (first8724 in CELL_ANSWERS_8724 || first8724 == LIVE_SETUP_LOSES_8714) &&
-            (try { MarketCohort8701.answersPriors9558(ts, nowMs) } catch (_: Throwable) { null }) != null
         // V5.0.8723 / 8724 — the lane's own record of the coin's market cell (PayingCell8723) answers the lane-wide and broader
         // entry-state priors ([CELL_ANSWERS_8724]). The coin's own chart shapes and the losing record of the setup it trades
         // as are narrower evidence: they are read again and still refuse.
