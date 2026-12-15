@@ -547,9 +547,32 @@ class Aate8527ConfirmedPartialProjectionTest {
             repeat(2) { Sniper.completeMission(ts.mint, 0.1, sniperExit(), canonicalSlice8527 = terminal) }
             assertFalse(Sniper.hasMission(ts.mint))
             assertEquals(beforeKills + 1, kills.get())
-            assertEquals(beforePnl + 190_000_000L, pnl.get())
+            // Whole-lot win classification must remain separate from the final cash increment.
+            assertEquals(beforePnl - 300_000_000L, pnl.get())
         } finally {
             kills.set(beforeKills); pnl.set(beforePnl)
+        }
+    }
+
+    @Test fun sniperPositiveTerminalSliceCannotRelabelAWholePositionLoss() {
+        val kia = Sniper::class.java.getDeclaredField("dailyKIA").apply { isAccessible = true }
+            .get(Sniper) as java.util.concurrent.atomic.AtomicInteger
+        val pnl = Sniper::class.java.getDeclaredField("dailyPnlLamports8527").apply { isAccessible = true }
+            .get(Sniper) as java.util.concurrent.atomic.AtomicLong
+        val beforeKia = kia.get()
+        val beforePnl = pnl.get()
+        try {
+            val ts = lot("sniper-terminal-win-whole-loss", lane = "PROJECT_SNIPER")
+            Sniper.restoreMission(sniper(ts))
+            fill(ts, 50L, 0.35)
+            val terminal = fill(ts, 50L, 0.55) // +0.05 terminal, -0.10 whole position.
+            repeat(2) { Sniper.completeMission(ts.mint, 20.0, sniperExit(), canonicalSlice8527 = terminal) }
+            assertFalse(Sniper.hasMission(ts.mint))
+            assertEquals(beforeKia + 1, kia.get())
+            assertEquals(beforePnl + 50_000_000L, pnl.get())
+        } finally {
+            kia.set(beforeKia)
+            pnl.set(beforePnl)
         }
     }
 
@@ -622,7 +645,7 @@ class Aate8527ConfirmedPartialProjectionTest {
         assertTrue(express.contains("activeRides[mint] !== candidate8527"))
         val sniper = File("src/main/kotlin/com/lifecyclebot/v3/scoring/ProjectSniperAI.kt").readText()
         assertTrue(sniper.contains("current8527 === candidate8527"))
-        assertTrue(sniper.contains("matching8527.mode != canonicalSlice8527.mode"))
+        assertTrue(sniper.contains("matching8527.mode != receipt8527.mode"))
     }
 
     @Test fun executorAndEveryNativeCallerUseTheSameCanonicalReceipt() {

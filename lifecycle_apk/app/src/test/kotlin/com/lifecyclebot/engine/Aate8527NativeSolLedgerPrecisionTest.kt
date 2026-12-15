@@ -286,8 +286,14 @@ class Aate8527NativeSolLedgerPrecisionTest {
         for (name in listOf("ShitCoinExpress", "ProjectSniperAI")) {
             val source = java.io.File(root + "v3/scoring/$name.kt").readText()
             assertFalse(name, source.contains("TreasuryManager.contributeFromMemeSell("))
-            assertTrue(name, source.contains("canonicalSlice8527?.realizedPnlSol"))
-            assertTrue(name, source.contains("canonicalSlice8527?.realizedPnlPct"))
+            if (name == "ProjectSniperAI") {
+                assertTrue(name, source.contains("val sliceNetSol = receipt8527.realizedPnlSol"))
+                assertTrue(name, source.contains("dailyPnlLamports8527.addAndGet(settledSlicePnlLamports8527)"))
+                assertTrue(name, source.contains("val pnlPct = outcome8527.returnPct"))
+            } else {
+                assertTrue(name, source.contains("canonicalSlice8527?.realizedPnlSol"))
+                assertTrue(name, source.contains("canonicalSlice8527?.realizedPnlPct"))
+            }
         }
         val executor = java.io.File(root + "engine/Executor.kt").readText()
         val partial = executor.substringAfter("private fun requestPartialSellWithDelivery8527(")

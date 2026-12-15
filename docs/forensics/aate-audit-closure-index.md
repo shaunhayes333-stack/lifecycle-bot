@@ -14,7 +14,7 @@ The A-prefixed IDs here belong to the 9548 trading audit and are distinct from i
 | A02 | CASHGEN, TREASURY, CYCLIC, DIP_HUNTER, EXPRESS | Open; integration design | Carry exact attempt and immutable cash policy through paper/live, pending and restart; include CYCLIC, DIP and EXPRESS. |
 | A03 | QUALITY, MOONSHOT | 9549 CI pending | Check four confirmed-lot close branches and preserve protection on failed/pending exits. |
 | A04 | CASHGEN, TREASURY, SHITCOIN, QUALITY, MOONSHOT, BLUECHIP | Open | Require destination adoption acknowledgement before removing or relabeling the same lot. |
-| A05 | PROJECT_SNIPER | 9549 CI pending | Verify whole-position learning once; stale cleanup and mode partitioning remain under A24. |
+| A05 | PROJECT_SNIPER | 9552 source tested; Android pending | Separate terminal cash for daily sizing from whole-position learning. Stale cleanup and book migration remain open. |
 | A06 | DIP_HUNTER | Open | Bind DIP owner and learning to the exact mode and settled cash. |
 | A07 | MOONSHOT | Local focused tests passed | Resolve the held book and exact lot in Moonshot stop calculations; verify Android runtime and existing protective thresholds. |
 | A08 | Shared V3, PAPER and LIVE | Partial; 9549 CI pending | Two shadow metrics no longer alter V3 confidence; remaining same-mode and inherited authority checks open. |

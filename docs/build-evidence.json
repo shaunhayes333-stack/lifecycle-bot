@@ -1,64 +1,65 @@
 {
-  "version": "5.0.9551",
-  "baseline": "af8e8051208e9c8874eda7ed5b545278efb42cca",
-  "hypothesis": "Keep the exact pre-admission mint revision and pricing while moving route-degradation diagnostics out of the verifier-limited evaluator.",
+  "version": "5.0.9552",
+  "baseline": "d62bc6daf26860f960e65f937db9d950f99361ea",
+  "hypothesis": "Use terminal slice cash for the native Sniper daily sizing counter and the complete after-cost lot for outcome and learning.",
   "authority": {
-    "entry": "Same verdict inputs, pre-assessment feature stamp, candidate generation, receipt-aware cache, and cost authority. No hardware, route, or risk setting changes.",
-    "runtime": "Move existing Helius soft route reporting out of evaluate(); preserve its exact condition, tag and check. Keep both verifier limits unchanged."
+    "daily_sizing": "Keep the existing loss multiplier and exact final-slice settlement basis; no mark or historical partial can substitute.",
+    "learning": "One settled terminal position, including prior partials. Same lot and mode proof and exact native owner, with Executor still the only profit split writer."
   },
   "regression_risks": [
-    "This fixes source verifier rejection, not proof that Android started. Gate on exact signed build, upgrade and emulator runtime.",
-    "No combined later audit patches in this recovery revision."
+    "Daily cash and whole-position outcomes may have opposite signs; each must reach the correct consumer once.",
+    "No new loss limits, change to cash movement, capital allocation, live/paper modes or risk settings; still require the full Android suite and prior-signer upgrade."
   ],
   "metrics": {
     "discovery": {
-      "mechanism": "Verifier-only extraction with no strategy or policy change relative to the exact parent.",
+      "mechanism": "No discovery, quote, exit-trigger or route logic change relative to the exact parent.",
       "measure": "Join first sight, qualification and verdict by full mint, episode and candidate version.",
       "acceptance": "No lost eligible discovery or qualification on matched replay.",
       "missing": "No independently matched before/after handset and executable whole-position evidence for this candidate. No performance improvement is claimed."
     },
     "buys": {
-      "mechanism": "Verifier-only extraction with no strategy or policy change relative to the exact parent.",
+      "mechanism": "No discovery, quote, exit-trigger or route logic change relative to the exact parent.",
       "measure": "Compare exact mint, version, decision gross, full cost, terminal reason, ticket and fill; retain unknowns.",
       "acceptance": "Supported independent token moves still qualify; pooled inputs alone cannot turn a below-cost candidate into an allow.",
       "missing": "No independently matched before/after handset and executable whole-position evidence for this candidate. No performance improvement is claimed."
     },
     "decision_delay": {
-      "mechanism": "Verifier-only extraction with no strategy or policy change relative to the exact parent.",
+      "mechanism": "No discovery, quote, exit-trigger or route logic change relative to the exact parent.",
       "measure": "Compare original first-heard to verdict and ticket including late, missing and waiting episodes.",
       "acceptance": "Strictly under ten seconds for each applicable episode with no hidden exclusions.",
       "missing": "No independently matched before/after handset and executable whole-position evidence for this candidate. No performance improvement is claimed."
     },
     "buy_delay": {
-      "mechanism": "Verifier-only extraction with no strategy or policy change relative to the exact parent.",
+      "mechanism": "No discovery, quote, exit-trigger or route logic change relative to the exact parent.",
       "measure": "Join ticket, call, send and confirmation by exact attempt ID, including unfilled attempts.",
       "acceptance": "No slower matched eligible attempt; original decision and fill deadlines still apply.",
       "missing": "No independently matched before/after handset and executable whole-position evidence for this candidate. No performance improvement is claimed."
     },
     "speed": {
-      "mechanism": "Verifier-only extraction with no strategy or policy change relative to the exact parent.",
+      "mechanism": "No discovery, quote, exit-trigger or route logic change relative to the exact parent.",
       "measure": "Compare on-device runtime, heap/PSS, GC blocking and process restarts.",
       "acceptance": "No measured resource or stability regression.",
       "missing": "No independently matched before/after handset and executable whole-position evidence for this candidate. No performance improvement is claimed."
     },
     "profit_capture": {
-      "mechanism": "Verifier-only extraction with no strategy or policy change relative to the exact parent.",
+      "mechanism": "Separates the confirmed terminal-slice cash increment from complete position after-cost outcome and learning.",
       "measure": "Match automatic full positions and partial receipts; identify missed winners as well as avoided losers.",
       "acceptance": "No loss of supported runner capture on held-out replay.",
       "missing": "No independently matched before/after handset and executable whole-position evidence for this candidate. No performance improvement is claimed."
     },
     "net_equity": {
-      "mechanism": "Verifier-only extraction with no strategy or policy change relative to the exact parent.",
+      "mechanism": "Separates the confirmed terminal-slice cash increment from complete position after-cost outcome and learning.",
       "measure": "Reconcile exact automatic live positions and equity after all costs; separate manual and paper.",
       "acceptance": "No matched after-cost regression; positive verified equity is not assumed.",
       "missing": "No independently matched before/after handset and executable whole-position evidence for this candidate. No performance improvement is claimed."
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/ProjectSniperAI.kt",
     "AATE_VERSION",
     "lifecycle_apk/AATE_VERSION",
-    "docs/forensics/9551-verifier-recovery.md"
+    "docs/forensics/9552-sniper-ledger-recovery.md",
+    "docs/forensics/aate-audit-closure-index.md"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -69,17 +70,16 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7417FinalDecisionGateVerifierRegressionTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7623PinnedFdgCandidateVersionTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateAuditFdgEvidenceCacheTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8527ConfirmedPartialProjectionTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8527NativeSolLedgerPrecisionTest.kt",
     "lifecycle_apk/ci/fdg_evaluate_budget_scan.py",
     "lifecycle_apk/ci/oversized_method_budget_7809.py"
   ],
   "non_regression": {
-    "tested_change": "0e27f872dff5f832c2d3c8bd23eb2e85b07a4b1782e6c4dde24f065b3963c4a9",
+    "tested_change": "c14f3afd7d34626b517e770fbfb57c9913abb35eb51fc5aee2e4e57f3afcbac2",
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7417FinalDecisionGateVerifierRegressionTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/ProjectSniperAI.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8527ConfirmedPartialProjectionTest.kt"
     },
     "phone_status": "unproven",
     "controls": 144,
@@ -87,9 +87,9 @@
     "unexplained_changes": []
   },
   "controlled_comparison": {
-    "before": "9550's signed workflow failed at 392 declarations versus 391. The separate unchanged oversized method guard also reproduces 23 tokens of disallowed growth.",
-    "after_prediction": "Retain all cache identity and route degradation behavior below unchanged verifier limits.",
-    "after_measured": "Both actual repository verifier scanners pass; static source tests pin helper, candidate version and feature revision. No Android APK accepted yet.",
-    "rollback": "Reject if exact signed build, upgrade or runtime smoke fails."
+    "before": "9549 Android regressions observed the daily counter substitute +0.010 SOL whole outcome for the +0.002 SOL terminal slice. Two other failures enforce ownership and accounting source contracts.",
+    "after_prediction": "Terminal cash and whole-position signs can differ without misclassifying the trade, skipping the native daily loss multiplier, or paying Treasury twice.",
+    "after_measured": "Two divergent-sign Kotlin replays using production closure and outcome math with peripheral adapters fail on the prior source and pass on this candidate. Full Android and handset behavior not established by that replay.",
+    "rollback": "Reject on any new required Android regression, signing, runtime or prior-signer upgrade failure."
   }
 }

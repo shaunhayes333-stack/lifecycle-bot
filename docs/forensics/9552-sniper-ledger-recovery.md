@@ -1,0 +1,6 @@
+# 5.0.9552 candidate: restore Sniper cash and outcome boundaries
+
+- Audit A05: 9549's completed Android report found three new failures, including +0.010 SOL whole position replacing the expected +0.002 SOL terminal recovery-sizing increment.
+- Preserve fee-inclusive whole-position return for learning and mission classification. Use only the final terminal receipt's cash increment for the existing daily counter; neither a mark nor historic partial cash can be booked in that increment. No second Treasury split, risk multiplier or threshold change.
+- Kotlin replay on extracted production closure and full-position net arithmetic with peripheral adapters rejects paper-mode, missing and partial receipts, preserves an ambiguous live/paper owner and does not count duplicate terminal callbacks. Baseline fails two divergent-sign examples; this candidate passes both. Existing positive slice/Treasury-once Android contract remains, and the reverse-sign case is added to the Android suite.
+- This does not reconcile earlier partial cash across UTC days or supply independent per-book historical accounting; those remain open. Publication, signed Android regression, prior-signer upgrade and runtime checks are separate from local verification. There is no handset or performance claim.

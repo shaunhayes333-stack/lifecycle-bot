@@ -898,6 +898,7 @@ object ProjectSniperAI {
         val outcome8527 = runCatching {
             com.lifecyclebot.engine.truth.WholePositionEconomics7835.from(row8527)
         }.getOrNull() ?: return
+        val settledSlicePnlLamports8527 = sniperTerminalSliceLamports9552(receipt8527) ?: return
         if (!outcome8527.netSol.isFinite() || !outcome8527.returnPct.isFinite()) return
         // No provider or canonical mutation runs inside this per-key native-map operation.
         var claimed8527: SniperMission? = null
@@ -919,8 +920,9 @@ object ProjectSniperAI {
         } catch (_: Exception) {}
 
         // Update stats
-        // Keep sub-centi-SOL closes in the same exact units as the daily recovery-sizing reader.
-        dailyPnlLamports8527.addAndGet(Math.round(pnlSol * 1_000_000_000.0))
+        // The legacy daily recovery-sizing counter books this terminal slice only.
+        // Prior partials may precede today's UTC boundary; whole-lot net is for outcome/learning.
+        dailyPnlLamports8527.addAndGet(settledSlicePnlLamports8527)
         
         if (outcomePnlPct8527 >= 0) {
             dailyKills.incrementAndGet()
@@ -950,6 +952,14 @@ object ProjectSniperAI {
             "${pnlSol.fmt(4)}◎ | hold=${(System.currentTimeMillis() - mission.entryTime)/1000}s")
     }
     
+    private fun sniperTerminalSliceLamports9552(
+        receipt8527: com.lifecyclebot.engine.truth.CanonicalPartialReceipt8527,
+    ): Long? {
+        val sliceNetSol = receipt8527.realizedPnlSol
+        if (!receipt8527.terminal || !sliceNetSol.isFinite()) return null
+        return Math.round(sliceNetSol * 1_000_000_000.0)
+    }
+
     /**
      * V5.0.7669 - cumulative canonical partial projection.
      *
