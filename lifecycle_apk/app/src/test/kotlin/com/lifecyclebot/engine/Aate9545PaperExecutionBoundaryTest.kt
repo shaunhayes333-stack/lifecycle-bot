@@ -151,8 +151,9 @@ class Aate9545PaperExecutionBoundaryTest {
         )
         val reservation = CanonicalPaperTerminalBridge6469.reserveTerminalSnapshot9545(p.positionId, "STOP_9545")
         assertEquals(PositionStateLedger6454.ReserveResult.RESERVED, reservation.result)
-        assertEquals(BigInteger.valueOf(750L), reservation.position!!.remainingQtyRaw)
-        assertEquals(0.075, reservation.position.entryCostSol - reservation.position.soldCostBasisSol, 1e-12)
+        val reservedPosition = requireNotNull(reservation.position)
+        assertEquals(BigInteger.valueOf(750L), reservedPosition.remainingQtyRaw)
+        assertEquals(0.075, reservedPosition.entryCostSol - reservedPosition.soldCostBasisSol, 1e-12)
     }
 
     @Test fun terminalFirstRefusesAConcurrentDirectPartialBeforeCanonicalMutation() {
