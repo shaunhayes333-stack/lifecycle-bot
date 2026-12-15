@@ -75,6 +75,8 @@ object RunnerHunter9230 {
     internal const val STOP_FRAC_9230 = 0.15
     internal const val COST_PCT_9230 = 3.0
     const val MIN_FORWARD_N_9230 = 60
+    // V5.0.9557 — 9555 capture: forward picks n36 -31.0 ±7.5 % (without best -34.1 %) stayed ARMED behind the n60 bar.
+    const val DECISIVE_LOSS_N_9557 = 30
     /** The shipped walk-forward record of the picks (filled 20 s after the decision): n, mean %, SE %, 2x share. */
     internal const val SHIPPED_N_9230 = 1_914   // V5.0.9251 (was 683 / +15.49 / 4.13 / 0.253 on the 60..1,100 levels, 5 days)
     const val SHIPPED_MEAN_9230 = 15.35
@@ -1029,7 +1031,14 @@ object RunnerHunter9230 {
     internal fun gradePairedForTest9231(net: Double, peak: Double) { synchronized(this) { pairedPickRec.add(net, peak) } }
 
     /** Armed unless its own picks are proven losing. */
-    fun armed9230(): Boolean = synchronized(this) { shippedBook9468().let { !(it.n >= MIN_FORWARD_N_9230 && it.mean + 2.0 * it.se < 0.0) } }
+    fun armed9230(): Boolean = synchronized(this) {
+        !decisiveLoss9557(pickRec.n, pickRec.mean, pickRec.se) &&
+            shippedBook9468().let { !(it.n >= MIN_FORWARD_N_9230 && it.mean + 2.0 * it.se < 0.0) }
+    }
+
+    /** Pure (V5.0.9557): its own live picks lose by two standard errors on [DECISIVE_LOSS_N_9557]+ grades; no prior book outranks that. */
+    internal fun decisiveLoss9557(n: Int, mean: Double, se: Double): Boolean =
+        n >= DECISIVE_LOSS_N_9557 && mean.isFinite() && se.isFinite() && mean + 2.0 * se < 0.0
 
     /** The record a pick carries: its own once it has [MIN_FORWARD_N_9230] picks, else the shipped walk-forward one. */
     // superseded by V5.0.9465 — record9230 consulted today's serving9462() and the pooled SELF book for yesterday's pick.
@@ -1051,7 +1060,7 @@ object RunnerHunter9230 {
     internal fun armedProducer9465(producer: HunterTape9384.Model9465?): Boolean = synchronized(this) {
         when (producer?.source) {
             HunterTape9384.Source9465.SELF -> modelRecs9465[modelKey9465(producer)]?.record?.let {
-                !(it.n >= MIN_FORWARD_N_9230 && it.mean + 2.0 * it.se < 0.0)
+                !(it.n >= MIN_FORWARD_N_9230 && it.mean + 2.0 * it.se < 0.0) && !decisiveLoss9557(it.n, it.mean, it.se)
             } ?: true // the generation already passed the existing validation gate; no new live veto
             HunterTape9384.Source9465.PAIRED -> pairedArmed9231()
             else -> armed9230()

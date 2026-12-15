@@ -1,121 +1,94 @@
 {
-  "version": "5.0.9556",
-  "baseline": "10c3f673b4254a3578d65468036377978753d107",
-  "hypothesis": "Make the soft runner phase witness invariant to pooled returns, observe early specialist candidates independently, retain exact signed order provenance and remove the standalone LIVE prequote slippage-estimate veto.",
-  "authority": {
-    "entry": "Fresh same-mint tape and the current candidate gross may answer four soft waits. Existing hard facts bind. Prequote estimated slip is advisory for sealed LIVE only; actual quote, depth, wallet, size, safety and financial limits remain.",
-    "exit": "No exit/stop or capital-policy changes. Chain confirmation evidence remains exact-signed and attempt-specific."
+ "version": "5.0.9557",
+ "baseline": "328bb397e522d112566068df451bda9552d7f5b1",
+ "hypothesis": "The 5.0.9555 capture shows runnerHunter9230 ARMED while its own forward picks read n36 -31.0 +/-7.5 % (without best -34.1 %): the n60 disarm bar let a pre-upgrade prior book outrank a decisively losing live record, and an armed pick looks past host-lane floors (pickFloors9249=14) and answers stage/origin priors. A hunter whose own picks lose by two standard errors on 30+ grades is disarmed; picks stay in shadow and the module re-arms when its record recovers.",
+ "authority": {
+  "entry": "RunnerHunter9230.armed9230 and armedProducer9465 (SELF) also refuse on decisiveLoss9557 (n>=30, mean+2SE<0). No threshold for any other door, size, route or safety check changes.",
+  "exit": "No exit, stop, trail or sell path change."
+ },
+ "regression_risks": [
+  "A winning or statistically undecided hunter record (mean+2SE>=0) must stay armed exactly as before.",
+  "Shadow-proven fires (pick.shadow9377) and paired-market arming keep their own records unchanged.",
+  "Fewer live runner-hunter entries while disarmed; missed runners from a disarmed hunter must be visible in the funnel, not hidden."
+ ],
+ "metrics": {
+  "discovery": {
+   "mechanism": "No intake or scanner change; the hunter still scores and records picks while disarmed.",
+   "measure": "runnerHunter9230 live{prints tracked scored picks} before/after on matched windows.",
+   "acceptance": "No drop in scored or recorded picks.",
+   "missing": "No independently matched before/after handset and executable whole-position evidence for this candidate. No performance improvement is claimed."
   },
-  "regression_risks": [
-    "Good fresh setups survive unknown pooled history, weak/unknown mint evidence and danger cannot borrow the shortcut.",
-    "Pre-READY observation cannot change native or provider behavior. Preserve independent lane slots and report missing outcomes.",
-    "Never count a wrong-book, wrong-signature, prior-branch or out-of-window callback as the latest fill.",
-    "Actual min-out, invalid/stale quote refusal and after-cost arithmetic remain intact."
-  ],
-  "metrics": {
-    "discovery": {
-      "mechanism": "Bounded four-per-lane pre-READY research follows already-observed tape only.",
-      "measure": "Compare WATCHING/QUALIFIED and READY with same mint/lane and timestamp; retain missing marks/capacity.",
-      "acceptance": "No lost eligible discovery or qualification on matched replay.",
-      "missing": "No independently matched before/after handset and executable whole-position evidence for this candidate. No performance improvement is claimed."
-    },
-    "buys": {
-      "mechanism": "Current candidate phase witness and LIVE prequote advisory; actual safety remains.",
-      "measure": "Compare exact mint, version, decision gross, full cost, terminal reason, ticket and fill; retain unknowns.",
-      "acceptance": "Matched high-forecast-cost supported candidate can reach quote, while invalid route remains rejected.",
-      "missing": "No independently matched before/after handset and executable whole-position evidence for this candidate. No performance improvement is claimed."
-    },
-    "decision_delay": {
-      "mechanism": "Trace original intent and mode rather than ambient runtime or later same-mint candidate.",
-      "measure": "Record watch duration separately from buy-decision-to-chain timing; include unfilled tickets.",
-      "acceptance": "No misclassification of intentional watching as late order execution.",
-      "missing": "No independently matched before/after handset and executable whole-position evidence for this candidate. No performance improvement is claimed."
-    },
-    "buy_delay": {
-      "mechanism": "Exact signed callback references original BUY leg. No route timing or sender changes.",
-      "measure": "Match the exact sealed buy decision to chain landing; report missing and unfilled separately from watch time.",
-      "acceptance": "Each matched buy should land in under five seconds; do not exclude late or unknown outcomes.",
-      "missing": "No independently matched before/after handset and executable whole-position evidence for this candidate. No performance improvement is claimed."
-    },
-    "speed": {
-      "mechanism": "No device speed claim; verify concurrency under real event pressure.",
-      "measure": "Compare on-device runtime, heap/PSS, GC blocking and process restarts.",
-      "acceptance": "No measured resource or stability regression.",
-      "missing": "No independently matched before/after handset and executable whole-position evidence for this candidate. No performance improvement is claimed."
-    },
-    "profit_capture": {
-      "mechanism": "No sell/stop settings changed; distinguish measured early marks, executable quotes and reconciled whole lots.",
-      "measure": "Match automatic full positions and partial receipts; identify missed winners as well as avoided losers.",
-      "acceptance": "No loss of supported runner capture on held-out replay.",
-      "missing": "No independently matched before/after handset and executable whole-position evidence for this candidate. No performance improvement is claimed."
-    },
-    "net_equity": {
-      "mechanism": "No risk, leverage or size limits changed. Continue accounting actual costs even when prequote predictor is advisory.",
-      "measure": "Reconcile exact automatic live positions and equity after all costs; separate manual and paper.",
-      "acceptance": "No matched after-cost regression; positive verified equity is not assumed.",
-      "missing": "No independently matched before/after handset and executable whole-position evidence for this candidate. No performance improvement is claimed."
-    }
+  "buys": {
+   "mechanism": "Hunter-originated live buys stop while its own record is decisively losing.",
+   "measure": "Hunter-served admissions and fills versus their graded forward net, by full mint.",
+   "acceptance": "No hunter-served live buy while forward n>=30 and mean+2SE<0.",
+   "missing": "No independently matched before/after handset and executable whole-position evidence for this candidate. No performance improvement is claimed."
   },
-  "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PipelineHealthCollector.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PrequoteCostObservation9555.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TicketExec8304.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/market/SpecialistCandidateBooks7803.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ExecTrace9087.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ForwardReturnLabeler7731.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerPreReady9555.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/SignedTxLedger8085.kt",
-    "AATE_VERSION",
-    "lifecycle_apk/AATE_VERSION",
-    "docs/forensics/live-entry-causal-chain-9556.md"
-  ],
-  "tests": [
-    "lifecycle_apk/ci/EntryReplay9529.kt.inc",
-    "lifecycle_apk/ci/entry_guard_9529.py",
-    "lifecycle_apk/ci/test_spent_move_9527.py",
-    "tools/no_regression.py",
-    "tools/test_no_regression.py",
-    "tools/build_evidence.py",
-    "tools/paired_evidence.py",
-    "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8200CortexCarryTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8852SelectiveRunnerStudyTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateNearHighEntryDirectionTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateRunnerPeakTimingTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Repair6512ExecutionAuthorityTest.kt",
-    "tools/test_early_runner_bank_audit.py",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9555PrequoteCostObservationTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9555PreReadyRunnerObservationTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9555TicketBookTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8511StageWaitOrderTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9311DecisionReferenceTest.kt"
-  ],
-  "non_regression": {
-    "tested_change": "24bd218331cc503f4b80616d69c457329e58ea4823e2ff4191dd75e4dc2bf9b2",
-    "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9555PrequoteCostObservationTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PipelineHealthCollector.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9555PreReadyRunnerObservationTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PrequoteCostObservation9555.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9555PrequoteCostObservationTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TicketExec8304.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9555TicketBookTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/market/SpecialistCandidateBooks7803.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9555PreReadyRunnerObservationTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8511StageWaitOrderTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ExecTrace9087.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9311DecisionReferenceTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ForwardReturnLabeler7731.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9555PreReadyRunnerObservationTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerPreReady9555.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9555PreReadyRunnerObservationTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/SignedTxLedger8085.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9311DecisionReferenceTest.kt"
-    },
-    "phone_status": "unproven",
-    "controls": 144,
-    "historical_failure_flips": 36,
-    "unexplained_changes": []
+  "decision_delay": {
+   "mechanism": "No change to heard-to-decision scheduling.",
+   "measure": "heardToDecision9075 and heardUnder10s9508 on the next capture.",
+   "acceptance": "No regression against 5.0.9555 (p50 87.2 s, within10s 18 %); target each < 10 s remains open.",
+   "missing": "No independently matched before/after handset and executable whole-position evidence for this candidate. No performance improvement is claimed."
   },
-  "controlled_comparison": {
-    "before": "Pooled history could flip a mint phase, runner samples began at READY, signed callbacks borrowed ambient or newer state, and a generic >=18% estimate could veto a sealed LIVE ticket.",
-    "after_prediction": "Independently observed mint, lane, mode, attempt and real quote retain their own authority.",
-    "after_measured": "Focused source/helper controls reproduce the changes. Android acceptance and matched live per-mint economics remain unknown.",
-    "rollback": "Stop publication on any safety, proof, mode or lineage regression or failed Android gate."
+  "buy_delay": {
+   "mechanism": "No route or sender change.",
+   "measure": "exec5s9115 BUY decision->confirmed.",
+   "acceptance": "No regression against 5.0.9555 BUY p50 4.7 s p90 22.2 s.",
+   "missing": "No independently matched before/after handset and executable whole-position evidence for this candidate. No performance improvement is claimed."
+  },
+  "speed": {
+   "mechanism": "One extra arithmetic check per armed read.",
+   "measure": "cycleClock9238, gc9246, heap.",
+   "acceptance": "No measured resource regression.",
+   "missing": "No independently matched before/after handset and executable whole-position evidence for this candidate. No performance improvement is claimed."
+  },
+  "profit_capture": {
+   "mechanism": "Disarming a losing selector removes entries graded at -31 % forward; runner capture from other heads unchanged.",
+   "measure": "Forward net of hunter picks taken vs refused while disarmed.",
+   "acceptance": "Refused hunter picks keep a losing forward record; if they turn positive the module re-arms by its own rule.",
+   "missing": "No independently matched before/after handset and executable whole-position evidence for this candidate. No performance improvement is claimed."
+  },
+  "net_equity": {
+   "mechanism": "No sizing, leverage or fee change.",
+   "measure": "Reconciled live equity after all costs, automatic positions only.",
+   "acceptance": "No matched after-cost regression; positive equity is not assumed.",
+   "missing": "No independently matched before/after handset and executable whole-position evidence for this candidate. No performance improvement is claimed."
   }
+ },
+ "sources": [
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHunter9230.kt",
+  "AATE_VERSION",
+  "lifecycle_apk/AATE_VERSION"
+ ],
+ "tests": [
+  "lifecycle_apk/ci/EntryReplay9529.kt.inc",
+  "lifecycle_apk/ci/entry_guard_9529.py",
+  "lifecycle_apk/ci/test_spent_move_9527.py",
+  "tools/no_regression.py",
+  "tools/test_no_regression.py",
+  "tools/build_evidence.py",
+  "tools/paired_evidence.py",
+  "lifecycle_apk/ci/cortex-jvm/run.sh",
+  "tools/test_early_runner_bank_audit.py",
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9230RunnerHunterTest.kt",
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9465HunterContinuityTest.kt",
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9557RunnerHunterDecisiveLossTest.kt"
+ ],
+ "non_regression": {
+  "tested_change": "2ef81e4dccf773b1ababf7bda58d97583bea5e2f60e3c960ab61be3c93acc7ba",
+  "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
+  "coverage": {
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHunter9230.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9557RunnerHunterDecisiveLossTest.kt"
+  },
+  "phone_status": "unproven",
+  "controls": 144,
+  "historical_failure_flips": 36,
+  "unexplained_changes": []
+ },
+ "controlled_comparison": {
+  "before": "Forward picks n36 -31.0 +/-7.5 % kept the hunter ARMED (n60 bar, prior book outranked the live record).",
+  "after_prediction": "The same record disarms the hunter; records with n<30 or mean+2SE>=0 are unchanged.",
+  "after_measured": "Host-side source and evidence checks only. Android unit tests, CI and handset outcome evidence pending.",
+  "rollback": "Block promotion if required regressions fail or an undecided or winning record disarms."
+ }
 }
