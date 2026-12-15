@@ -42,7 +42,12 @@ class BotOrchestrator(
     private val finalDecisionEngine: FinalDecisionEngine,
     private val smartSizer: SmartSizerV3,
     private val tradeExecutor: TradeExecutor = TradeExecutor(),
-    private val shadowTracker: ShadowTracker = ShadowTracker()
+    private val shadowTracker: ShadowTracker = ShadowTracker(),
+    // V5.0.9546 — BotService owns lane election, sealed FDG provenance and the
+    // only canonical execution callback.  Its embedded V3 pass is therefore a
+    // proposal producer, not a second executor.  Direct/standalone V3 users
+    // keep the historical default and still invoke TradeExecutor.
+    private val canonicalProposalOnly9546: Boolean = false,
 ) {
 
     fun processCandidate(
@@ -529,6 +534,26 @@ class BotOrchestrator(
             return ProcessResult.Rejected("SIZE_ZERO")
         }
 
+        val breakdown = scoreCard.components.joinToString(" ") { "${it.name}=${it.value}" }
+
+        if (canonicalProposalOnly9546) {
+            // Do not call the callback with V3ExecutionTicket8418's sentinel
+            // attempt id.  That path can never carry a sealed FDG ticket and
+            // previously emitted MEME_ENTRY_BLOCKED/EXECUTOR_FAILED for every
+            // proposal before the real lane authority evaluated it.
+            com.lifecyclebot.engine.MemePipelineTracer.stage(
+                "V3_PROPOSAL_READY", candidate.mint, candidate.symbol,
+                "band=${decision.band} score=${decision.finalScore} conf=$confidenceEffective action=canonical_lane_fdg_required",
+            )
+            return ProcessResult.ExecuteProposal(
+                band = decision.band,
+                sizeSol = size.sizeSol,
+                score = decision.finalScore,
+                confidence = confidenceEffective,
+                breakdown = breakdown,
+            )
+        }
+
         com.lifecyclebot.engine.MemePipelineTracer.stage(
             "EXECUTOR_START", candidate.mint, candidate.symbol,
             "size=${"%.4f".format(size.sizeSol)} SOL",
@@ -548,8 +573,6 @@ class BotOrchestrator(
                 detail = "err=${execResult.error?.take(80) ?: "?"}",
             )
         }
-
-        val breakdown = scoreCard.components.joinToString(" ") { "${it.name}=${it.value}" }
 
         return ProcessResult.Executed(
             band = decision.band,
@@ -574,6 +597,15 @@ class BotOrchestrator(
 }
 
 sealed class ProcessResult {
+    /** Canonical BotService proposal; no executor callback has run. */
+    data class ExecuteProposal(
+        val band: DecisionBand,
+        val sizeSol: Double,
+        val score: Int,
+        val confidence: Int,
+        val breakdown: String = "",
+    ) : ProcessResult()
+
     data class Executed(
         val band: DecisionBand,
         val sizeSol: Double,

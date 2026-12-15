@@ -542,6 +542,20 @@ object V3EngineManager {
             )
 
             when (result) {
+                is ProcessResult.ExecuteProposal -> {
+                    val log = "V3 PROPOSAL: ${ts.symbol} | band=${result.band} | size=${result.sizeSol.fmt(4)} SOL | conf=${result.confidence}% | canonical lane/FDG required"
+                    onLogCallback?.invoke(log, ts.mint)
+                    ErrorLogger.info(TAG, log)
+
+                    V3Decision.execute(
+                        sizeSol = result.sizeSol,
+                        band = result.band.name,
+                        confidence = result.confidence.toDouble(),
+                        score = result.score,
+                        breakdown = result.breakdown,
+                    )
+                }
+
                 is ProcessResult.Executed -> {
                     val log = "V3 EXECUTE: ${ts.symbol} | band=${result.band} | size=${result.sizeSol.fmt(4)} SOL | conf=${result.confidence}%"
                     onLogCallback?.invoke(log, ts.mint)
@@ -1042,7 +1056,8 @@ object V3EngineManager {
             eligibilityGate = EligibilityGate(localConfig, localCooldown, localExposure),
             fatalRiskChecker = FatalRiskChecker(localConfig),
             finalDecisionEngine = FinalDecisionEngine(localConfig),
-            smartSizer = SmartSizerV3(localConfig)
+            smartSizer = SmartSizerV3(localConfig),
+            canonicalProposalOnly9546 = true,
         )
     }
 

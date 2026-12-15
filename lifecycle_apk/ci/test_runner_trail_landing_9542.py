@@ -41,6 +41,14 @@ def urgent_body(text: str) -> str:
     return text.split("fun urgentProfitCapture7965", 1)[1].split("\n    }", 1)[0]
 
 
+def bot_urgent_region(text: str) -> str:
+    """Exact 9542 BotService consumer, not unrelated later service code."""
+    request = text.split("private fun requestSellOffLoop7288(", 1)[1]
+    return request.split("val owner = offLoopSellsInFlight7288.compute", 1)[0].split(
+        "val retryMs7392 = when {", 1
+    )[1]
+
+
 def main() -> None:
     # Keep the original frozen source comparison usable by test-only release
     # descendants. The production implementation must remain in the candidate's
@@ -51,8 +59,14 @@ def main() -> None:
     subprocess.check_call(
         ["git", "merge-base", "--is-ancestor", IMPLEMENTATION, head], cwd=ROOT
     )
-    for path in (CLOSE, BOT, SAFETY, PROTECTIVE):
+    for path in (CLOSE, SAFETY, PROTECTIVE):
         assert current(path) == git("show", f"{IMPLEMENTATION}:{path}"), path
+    # BotService legitimately changes in later releases. Pin the complete
+    # urgent-profit coalesce classifier introduced by 9542 rather than making
+    # unrelated startup/authority/UI edits fail this runner proof.
+    assert bot_urgent_region(current(BOT)) == bot_urgent_region(
+        git("show", f"{IMPLEMENTATION}:{BOT}")
+    ), BOT
 
     before = urgent_body(baseline(CLOSE))
     after = urgent_body(current(CLOSE))

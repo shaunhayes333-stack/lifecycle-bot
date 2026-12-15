@@ -24,6 +24,12 @@ def inspect_log(text: str) -> dict[str, Any]:
     starts: list[int] = []
     witnesses: dict[tuple[str, str, str], dict[str, str]] = {}
     buys: set[str] = set()
+    proposals: set[tuple[str, str, str]] = set()
+    proposal_emissions = 0
+    fdg_intents: set[str] = set()
+    executor_calls: set[str] = set()
+    terminal_cash: set[str] = set()
+    pending_terminal_cash: set[str] = set()
     malformed_receipts = 0
     for line in text.splitlines():
         fields = dict(FIELD.findall(line))
@@ -35,6 +41,17 @@ def inspect_log(text: str) -> dict[str, Any]:
                 buys.add(ticket)
             else:
                 malformed_receipts += 1
+        if "MEME_V3_PROPOSAL_READY" in line or "MEME_V3_EXECUTE_READY" in line:
+            proposal_emissions += 1
+            proposals.add((fields.get("mint", "?"), fields.get("band", "?"), fields.get("score", "?")))
+        if "EXEC_INTENT_CREATED" in line and fields.get("attemptId"):
+            fdg_intents.add(fields["attemptId"])
+        if "EXEC_OPEN_REQUEST" in line and fields.get("attemptId"):
+            executor_calls.add(fields["attemptId"])
+        if "REWARD_PURITY_FINAL_6441" in line and fields.get("positionId"):
+            terminal_cash.add(fields["positionId"])
+        if "ACCOUNTING_RECONCILIATION_PENDING_6635" in line and fields.get("economicEventId"):
+            pending_terminal_cash.add(fields["economicEventId"])
         # Direct tag is the dedicated witness; forensic copies are diagnostic,
         # but may still be parsed for older builds and duplicate harmlessly.
         verdict = "FAIL" if FAIL in line else "OK" if OK in line else None
@@ -59,6 +76,17 @@ def inspect_log(text: str) -> dict[str, Any]:
         "passed": not reasons,
         "latest_window_start_ms": latest,
         "canonical_paper_buys": len(buys),
+        # V5.0.9546 — keep proposal emissions separate from exact canonical
+        # attempt/receipt identities. Proposal logs expose only a printed mint
+        # prefix, so they cannot be promoted to unique candidates or fills.
+        "v3_proposal_emissions": proposal_emissions,
+        "v3_proposal_printed_identities": len(proposals),
+        "owner_offers": None,
+        "owner_offer_status": "UNINSTRUMENTED_IN_RUNTIME_LOG",
+        "fdg_intent_ids": len(fdg_intents),
+        "executor_attempt_ids": len(executor_calls),
+        "terminal_cash_position_ids": len(terminal_cash),
+        "pending_terminal_cash_event_ids": len(pending_terminal_cash),
         "unidentified_committed_receipts": malformed_receipts,
         "acceptance_witnesses": list(witnesses.values()),
         "failures": reasons,
@@ -80,11 +108,17 @@ def main() -> int:
     except OSError as exc:
         result = {"passed": False, "failures": [f"LOG_UNAVAILABLE:{exc}"], "canonical_paper_buys": 0}
     args.output.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
-    report = ("===== Canonical runtime evidence (receipt-derived) =====\n"
+    report = ("===== Canonical runtime evidence (identity-derived) =====\n"
+              f"V3 proposal emissions / printed identities: {result.get('v3_proposal_emissions', 0)} / {result.get('v3_proposal_printed_identities', 0)} (prefix evidence; not fills)\n"
+              f"Owner offers: {result.get('owner_offer_status', 'UNAVAILABLE')}\n"
+              f"Unique sealed FDG intent IDs: {result.get('fdg_intent_ids', 0)}\n"
+              f"Unique executor request IDs: {result.get('executor_attempt_ids', 0)}\n"
               f"Unique committed PAPER buy tickets: {result['canonical_paper_buys']}\n"
+              f"Unique terminal cash position IDs: {result.get('terminal_cash_position_ids', 0)}\n"
+              f"Pending terminal cash event IDs: {result.get('pending_terminal_cash_event_ids', 0)}\n"
               f"Current acceptance window passed: {result['passed']}\n"
               f"Failures: {' | '.join(result['failures']) or 'none'}\n"
-              "Legacy PAPER_BUY_OK and PAPER_TICKET_COMMITTED label counts are not fill proof.\n")
+              "Censored: proposal logs lack full mint/version; owner-offer IDs are absent. Legacy PAPER_BUY_OK/PAPER_TICKET_COMMITTED counts are not fill proof.\n")
     print(report, end="")
     if args.summary:
         with args.summary.open("a", encoding="utf-8") as handle:

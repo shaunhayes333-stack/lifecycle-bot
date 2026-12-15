@@ -472,7 +472,8 @@ FN_SAFETY=$(grep -c "SAFETY\]"      "$WS/logcat_full.txt" || true)
 FN_V3=$(    grep -c "V3\]"          "$WS/logcat_full.txt" || true)
 FN_LANE=$(  grep -c "LANE_EVAL\]"   "$WS/logcat_full.txt" || true)
 FN_NOPAIR=$(grep -c "NO_PAIR_NO_FALLBACK" "$WS/logcat_full.txt" || true)
-FN_BUY=$(   grep -cE "EXECUTE|DynScan EXECUTE|paperBuy|liveBuy" "$WS/logcat_full.txt" || true)
+FN_V3_PROPOSAL=$(grep -cE "MEME_V3_(PROPOSAL_READY|EXECUTE_READY)" "$WS/logcat_full.txt" || true)
+FN_EXEC_REQUEST=$(grep -c "EXEC_OPEN_REQUEST" "$WS/logcat_full.txt" || true)
 FN_SELL=$(  grep -cE "liveSell|paperSell|EXIT_FILLED" "$WS/logcat_full.txt" || true)
 FN_LOOP=$(python3 "$WS/ci/runtime_liveness.py" count-loop "$WS/logcat_full.txt")
 FN_SCANCB=$(  grep -c "SCAN_CB"       "$WS/logcat_full.txt" || true)
@@ -484,7 +485,7 @@ FN_UI_STOP=$( grep -c "LIFECYCLE_STOP_COMPLETE" "$WS/logcat_full.txt" || true)
 FN_TICKET_DISPATCHED=$(grep -c "PAPER_TICKET_DISPATCHED_6514"  "$WS/logcat_full.txt" || true)
 FN_TICKET_RESUMED=$(   grep -c "PAPER_TICKET_RESUMED_6548"     "$WS/logcat_full.txt" || true)
 FN_TICKET_RETRY=$(     grep -c "PAPER_TICKET_RETRY_PENDING_6548" "$WS/logcat_full.txt" || true)
-FN_TICKET_COMMITTED=$( grep -c "PAPER_TICKET_COMMITTED_6548"   "$WS/logcat_full.txt" || true)
+FN_TICKET_COMMITTED_LEGACY=$(grep -c "PAPER_TICKET_COMMITTED_6548" "$WS/logcat_full.txt" || true)
 FN_PAPER_BUY_OK=$(     grep -c "PAPER_BUY_OK"                  "$WS/logcat_full.txt" || true)
 FN_PAPER_SELL_OK=$(    grep -c "PAPER_SELL_OK"                 "$WS/logcat_full.txt" || true)
 FN_MARK_BLOCK_WS=$(    grep -c "SOURCE_NOT_WHITELISTED:DEXSCREENER" "$WS/logcat_full.txt" || true)
@@ -498,7 +499,8 @@ cat > "$WS/funnel_summary.txt" <<SUMMARY
   V3:                    $FN_V3
   LANE_EVAL:             $FN_LANE
   NO_PAIR_NO_FALLBACK:   $FN_NOPAIR
-  EXECUTE/BUY:           $FN_BUY
+  V3_PROPOSAL_EMISSIONS: $FN_V3_PROPOSAL (not unique candidates, executor calls or fills)
+  EXEC_OPEN_REQUESTS:    $FN_EXEC_REQUEST (raw emissions; exact IDs reported below)
   SELL:                  $FN_SELL
   TRADEJRNL_REC:         $FN_JRNL      (V5.9.658 journal write hits)
   UI_TOGGLE_TAPS:        $FN_UI_TAP    (must prove Start → Stop → Start)
@@ -508,7 +510,7 @@ cat > "$WS/funnel_summary.txt" <<SUMMARY
   PAPER_TICKET_DISPATCHED_6514:    $FN_TICKET_DISPATCHED
   PAPER_TICKET_RETRY_PENDING_6548: $FN_TICKET_RETRY       (defers that keep ownership)
   PAPER_TICKET_RESUMED_6548:       $FN_TICKET_RESUMED     (same attemptId re-picked)
-  PAPER_TICKET_COMMITTED_6548:     $FN_TICKET_COMMITTED   (terminal OPEN, cash mutated)
+  LEGACY_PAPER_TICKET_COMMITTED:   $FN_TICKET_COMMITTED_LEGACY (diagnostic label only; not fill proof)
   PAPER_BUY_OK:                    $FN_PAPER_BUY_OK
   PAPER_SELL_OK:                   $FN_PAPER_SELL_OK
   SOURCE_NOT_WHITELISTED_DEX*:     $FN_MARK_BLOCK_WS      (must be ≈0 after 6548 P0-B)
@@ -519,11 +521,10 @@ cat > "$WS/funnel_summary.txt" <<SUMMARY
   SCAN_CB>0 SAFETY=0  -> processTokenCycle running but rejecting all tokens early
   SAFETY=0 V3=0       -> processTokenCycle skipping or timing out
   V3>0 LANE_EVAL=0    -> V3 disabled or short-circuiting
-  EXECUTE=0           -> all gates pass but Executor not invoked
-  EXECUTE>0 JRNL=0    -> Executor running but TradeHistoryStore not writing
-  DISPATCHED>0 COMMITTED=0 RETRY_PENDING>0 -> owned but async metadata missing
-  DISPATCHED>0 COMMITTED=0 RETRY_PENDING=0 -> hard reject path — check terminal blocks
-  DISPATCHED==COMMITTED (roughly) -> ✅ end-to-end paper buy pipeline is committing
+  PROPOSAL>0 EXEC_REQUEST=0 -> V3 proposed, but no sealed canonical executor request was emitted
+  EXEC_REQUEST>0 JRNL=0 -> executor requests exist, but no journal emission was observed
+  Exact proposal / FDG intent / executor request / committed ticket / terminal-cash populations
+  are appended by runtime_evidence.py. Unknown owner-offer identity remains explicitly censored.
 SUMMARY
 FN_CANON_READY=$(grep -c "CANONICAL_BOOTSTRAP_READY_6515" "$WS/logcat_full.txt" || true)
 FN_SERVICE_READY=$(grep -c "SERVICE_BOOTSTRAP_READY_6516" "$WS/logcat_full.txt" || true)

@@ -4843,29 +4843,64 @@ class BotService : Service() {
         // meme-lane fanout. Matches the V5.0.3744 escape inside
         // CryptoAltTrader.runtimeDisabledReason.
         try {
-            check(traderStep7447("CRYPTO_ALT_INIT", 12_000L) {
+            // V5.0.9546 — apply mode/enable/start only after the once-only init
+            // receipt. The same lambda owns both the within-budget and late
+            // completion paths, so a deadline race cannot apply mode or start
+            // twice. It re-reads config on a late receipt; a toggle changed
+            // while initialization was running is therefore obeyed.
+            val applyCryptoAltPlan9546: suspend (com.lifecyclebot.data.BotConfig, String) -> Unit = { cryptoCfg9546, source9546 ->
+                val cryptoPlan6526 = com.lifecyclebot.engine.truth.TraderRuntimePlan6526.from(
+                    cfg = cryptoCfg9546, marketsKill = MARKET_TRADER_KILL_SWITCH,
+                    marketsLaneOnFn = { isMarketsLaneEnabled(it) },
+                )
+                val cryptoUniverseOn = cryptoPlan6526.cryptoUniverseOn
+                com.lifecyclebot.perps.CryptoAltTrader.setLiveMode(!cryptoCfg9546.paperMode)
+                com.lifecyclebot.perps.CryptoAltTrader.setEnabled(cryptoUniverseOn)
+                if (cryptoUniverseOn) {
+                    check(traderStep7447("CRYPTO_ALT_START", 12_000L) {
+                        com.lifecyclebot.perps.CryptoAltTrader.start()
+                    }) { "CRYPTO_ALT_START_NOT_READY_7447" }
+                    ErrorLogger.info("BotService", "🪙 TRADER_GATE CRYPTO_ALT enabled=true started=true source=$source9546 explicitMode=${!isMarketsLaneEnabled(cryptoCfg9546)}")
+                } else {
+                    // Make sure any stale instance from a prior run is stopped.
+                    try { com.lifecyclebot.perps.CryptoAltTrader.stop() } catch (_: Exception) {}
+                    ErrorLogger.info("BotService", "CRYPTO_RUNTIME_DISABLED reason=MEME_ONLY_MODE source=$source9546 cryptoToggle=${cryptoCfg9546.cryptoAltsEnabled} tradingMode=${cryptoCfg9546.tradingMode} markets=${cryptoCfg9546.marketsTraderEnabled}")
+                }
+            }
+
+            val cryptoInitWithinBudget9546 = traderStep7447("CRYPTO_ALT_INIT", 12_000L) {
                 com.lifecyclebot.perps.CryptoAltTrader.init(applicationContext)
-                com.lifecyclebot.perps.CryptoAltTrader.setLiveMode(!cfg.paperMode)
-            }) { "CRYPTO_ALT_INIT_NOT_READY_7447" }
-            // V5.0.6015 — startup should follow the same isolated crypto-sidecar
-            // doctrine as EnabledTraderAuthority publishing: MEME can run crypto
-            // universe without enabling stocks/forex/perps/markets fanout.
-            // V5.0.6526 — one derivation via TraderRuntimePlan6526.
-            val cryptoPlan6526 = com.lifecyclebot.engine.truth.TraderRuntimePlan6526.from(
-                cfg = cfg, marketsKill = MARKET_TRADER_KILL_SWITCH,
-                marketsLaneOnFn = { isMarketsLaneEnabled(it) },
-            )
-            val cryptoUniverseOn = cryptoPlan6526.cryptoUniverseOn
-            com.lifecyclebot.perps.CryptoAltTrader.setEnabled(cryptoUniverseOn)
-            if (cryptoUniverseOn) {
-                check(traderStep7447("CRYPTO_ALT_START", 12_000L) {
-                    com.lifecyclebot.perps.CryptoAltTrader.start()
-                }) { "CRYPTO_ALT_START_NOT_READY_7447" }
-                ErrorLogger.info("BotService", "🪙 TRADER_GATE CRYPTO_ALT enabled=true started=true (explicitMode=${!isMarketsLaneEnabled(cfg)})")
-            } else {
-                // Make sure any stale instance from a prior run is stopped.
-                try { com.lifecyclebot.perps.CryptoAltTrader.stop() } catch (_: Exception) {}
-                ErrorLogger.info("BotService", "CRYPTO_RUNTIME_DISABLED reason=MEME_ONLY_MODE cryptoToggle=${cfg.cryptoAltsEnabled} tradingMode=${cfg.tradingMode} markets=${cfg.marketsTraderEnabled}")
+                check(com.lifecyclebot.perps.CryptoAltTrader.initializationReady9546()) {
+                    "CRYPTO_ALT_INIT_RECEIPT_PENDING_9546"
+                }
+            }
+            when (com.lifecyclebot.perps.CryptoAltTrader.initBoundaryAction9546(
+                cryptoInitWithinBudget9546,
+                com.lifecyclebot.perps.CryptoAltTrader.initializationReady9546(),
+            )) {
+                com.lifecyclebot.perps.CryptoAltTrader.InitBoundaryAction9546.APPLY -> {
+                    applyCryptoAltPlan9546(cfg, "WITHIN_OR_AT_BUDGET_9546")
+                }
+                com.lifecyclebot.perps.CryptoAltTrader.InitBoundaryAction9546.AWAIT_RECEIPT -> {
+                    scope.launch(kotlinx.coroutines.CoroutineName("crypto-alt-late-init-9546")) {
+                        val lateReady9546 = try {
+                            com.lifecyclebot.perps.CryptoAltTrader.awaitInitialization9546()
+                        } catch (_: Throwable) { false }
+                        if (!lateReady9546 || !kotlinx.coroutines.currentCoroutineContext().isActive) {
+                            try { PipelineHealthCollector.labelInc("CRYPTO_ALT_LATE_INIT_NOT_READY_9546") } catch (_: Throwable) {}
+                            return@launch
+                        }
+                        val currentCfg9546 = ConfigStore.load(applicationContext)
+                        applyCryptoAltPlan9546(currentCfg9546, "LATE_RECEIPT_9546")
+                        try {
+                            PipelineHealthCollector.labelInc("CRYPTO_ALT_LATE_INIT_CONVERGED_9546")
+                            ForensicLogger.lifecycle(
+                                "CRYPTO_ALT_LATE_INIT_CONVERGED_9546",
+                                "paper=${currentCfg9546.paperMode} enabled=${currentCfg9546.cryptoAltsEnabled}",
+                            )
+                        } catch (_: Throwable) {}
+                    }
+                }
             }
         } catch (e: Exception) {
             ErrorLogger.error("BotService", "CryptoAltTrader start error: ${e.message}", e)
@@ -6280,17 +6315,14 @@ class BotService : Service() {
     // V5.9.669: V3 EXECUTION BRIDGE
     // ═══════════════════════════════════════════════════════════════════════════
     /**
-     * Routes V3 engine execution decisions into the real executor.doBuy
-     * pipeline. V3 is a MAIN TRADER wired to the learning loop; previously
-     * its onExecute was null, so V3 decisions silently failed and legacy
-     * traders executed instead (at a fraction of V3's sizing and without
-     * feeding V3's outcome tracker).
+     * Guarded compatibility bridge for a direct/standalone V3 executor.
      *
-     * Reuses the same wallet/walletSol resolution as manualBuy() (V5.9.495o
-     * cached-balance fallback pattern).
-     *
-     * Returns ExecuteResult so V3's TradeExecutor.executeCallback can
-     * register the entry, track for outcomes, and learn from the trade.
+     * V5.0.8418 made a sealed FinalDecisionGate ticket mandatory before
+     * executor.doBuy.  V5.0.9546 therefore makes BotService's embedded V3
+     * pass proposal-only; its V3Decision.Execute continues into canonical
+     * lane election and FDG instead of calling this bridge first.  Keep this
+     * bridge for direct users, but never manufacture provenance here: the
+     * missing-ticket refusal below remains authoritative.
      */
     fun runV3Execution(req: com.lifecyclebot.v3.ExecuteRequest): com.lifecyclebot.v3.ExecuteResult {
         if (!req.isBuy) {
@@ -9499,28 +9531,11 @@ class BotService : Service() {
             try {
                 com.lifecyclebot.v3.V3EngineManager.initialize(
                     botCfg = cfg,
-                    // V5.9.669 — operator regression fix.
-                    //   V3 is a MAIN TRADER (wired to the learning loop)
-                    //   and was previously passed onExecute=null with the
-                    //   wrong assumption that 'V3 doesn't execute directly'.
-                    //   Result: every V3 EXECUTE_AGGRESSIVE decision threw
-                    //   'No execution callback configured' and trades fell
-                    //   back to legacy traders (ShitCoinAI / MoonshotAI)
-                    //   which execute at a fraction of V3's intended size
-                    //   and are NOT wired into the V3 learning loop. V3
-                    //   was learning nothing because nothing was reaching
-                    //   its outcome tracker.
-                    //
-                    //   Now: route V3's execution requests to the real
-                    //   executor.doBuy() at V3's chosen size. The same
-                    //   wallet/walletSol resolution used by manualBuy
-                    //   (V5.9.495o pattern) so live mode picks the cached
-                    //   balance and paper mode reads CashGenerationAI.
-                    //   Legacy traders continue feeding signals INTO V3's
-                    //   scoring matrix as designed, but V3 owns the
-                    //   execution side. Existing V3_EXECUTE_SAME_TICK
-                    //   guards prevent legacy from double-trading the
-                    //   same token in the same tick.
+                    // V5.0.9546 — compatibility callback only. The embedded
+                    // manager's orchestrator is proposal-only and does not
+                    // invoke it. A direct/standalone caller that does invoke
+                    // it must still present the sealed 8418 FDG ticket or the
+                    // bridge refuses before executor.doBuy.
                     onExecute = { req ->
                         runV3Execution(req)
                     },

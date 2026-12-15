@@ -955,13 +955,38 @@ object CryptoAltTrader {
     // LIFECYCLE
     // ═══════════════════════════════════════════════════════════════════════════
 
-    @Volatile private var altInited = false
+    // V5.0.9546 — initialization STARTED is not the same as READY.  The
+    // rejected-9544 first bootstrap timed out at 12,001 ms while this method
+    // completed at the same clock. Its caller took the timeout branch and
+    // skipped setEnabled/start even though the mutation finished. Publish one
+    // completion receipt so that caller can converge after the deadline.
+    private val initReceipt9546 = kotlinx.coroutines.CompletableDeferred<Boolean>()
+    private val initStarted9546 = java.util.concurrent.atomic.AtomicBoolean(false)
+    @Volatile private var initReady9546 = false
+
+    internal fun initializationReady9546(): Boolean = initReady9546
+
+    internal suspend fun awaitInitialization9546(): Boolean = initReceipt9546.await()
+
+    internal enum class InitBoundaryAction9546 { APPLY, AWAIT_RECEIPT }
+
+    /** Pure deadline classification used by BotService and boundary tests. */
+    internal fun initBoundaryAction9546(
+        completedWithinBudget: Boolean,
+        receiptReady: Boolean,
+    ): InitBoundaryAction9546 = if (completedWithinBudget || receiptReady) {
+        InitBoundaryAction9546.APPLY
+    } else {
+        InitBoundaryAction9546.AWAIT_RECEIPT
+    }
+
     fun init(context: Context) {
-        if (altInited) {
-            ErrorLogger.debug(TAG, "🪙 init: already inited — skipping to preserve running state")
+        if (!initStarted9546.compareAndSet(false, true)) {
+            ErrorLogger.debug(TAG, "🪙 init: already started — ready=$initReady9546")
             return
         }
-        altInited = true
+        var completed9546 = false
+        try {
         ctx   = context.applicationContext
         prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         loadFromSharedPrefs()
@@ -1014,6 +1039,16 @@ object CryptoAltTrader {
             }
         }
         ErrorLogger.info(TAG, "🪙 CryptoAltTrader INITIALIZED | paper=$initPaper7803 | balance=${"%.2f".format(paperBalance)} SOL | trades=${totalTrades.get()}")
+        completed9546 = true
+        } finally {
+            initReady9546 = completed9546
+            initReceipt9546.complete(completed9546)
+            try {
+                PipelineHealthCollector.labelInc(
+                    if (completed9546) "CRYPTO_ALT_INIT_RECEIPT_READY_9546" else "CRYPTO_ALT_INIT_RECEIPT_FAILED_9546",
+                )
+            } catch (_: Throwable) {}
+        }
     }
 
     // V5.0.8045 — owner: "yeah thats not good missing that!!" — TON (+1,448%) was a Solana coin the crypto brain picked;

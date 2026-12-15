@@ -30,6 +30,26 @@ class RuntimeEvidenceTest(unittest.TestCase):
         self.assertEqual(1, result['canonical_paper_buys'])
         self.assertFalse(result['passed'])
 
+    def test_proposals_intents_executor_receipts_and_cash_are_separate_populations(self):
+        proposal = 'MEME_V3_PROPOSAL_READY mint=mint… band=EXECUTE_STANDARD score=34'
+        intent = 'EXEC_INTENT_CREATED attemptId=2:PAPER:fullmint:BUY:QUALITY:99:56 candidateId=fullmint:99'
+        request = 'EXEC_OPEN_REQUEST attemptId=2:PAPER:fullmint:BUY:QUALITY:99:56 candidateVersion=99'
+        receipt = 'PAPER_TICKET_TERMINAL_OPEN_6514 ticketId=2:PAPER:fullmint:BUY:QUALITY:99:56 paper=true committed=true'
+        cash = 'REWARD_PURITY_FINAL_6441 positionId=PAPER:fullmint:1 outcome=WIN realizedPnlSol=0.1'
+        pending = 'ACCOUNTING_RECONCILIATION_PENDING_6635 economicEventId=paper_full_missing flags=pos=true'
+        result = inspect_log('\n'.join([
+            proposal, proposal, intent, intent, request, request, receipt, receipt, cash, cash, pending,
+        ]))
+        self.assertEqual(2, result['v3_proposal_emissions'])
+        self.assertEqual(1, result['v3_proposal_printed_identities'])
+        self.assertIsNone(result['owner_offers'])
+        self.assertEqual('UNINSTRUMENTED_IN_RUNTIME_LOG', result['owner_offer_status'])
+        self.assertEqual(1, result['fdg_intent_ids'])
+        self.assertEqual(1, result['executor_attempt_ids'])
+        self.assertEqual(1, result['canonical_paper_buys'])
+        self.assertEqual(1, result['terminal_cash_position_ids'])
+        self.assertEqual(1, result['pending_terminal_cash_event_ids'])
+
     def test_uncommitted_or_live_rows_never_count_as_paper_buys(self):
         row = 'PAPER_TICKET_TERMINAL_OPEN_6514 ticketId=1:LIVE:mint:BUY:QUALITY:1:1 paper=false committed=true'
         self.assertEqual(0, inspect_log(row)['canonical_paper_buys'])

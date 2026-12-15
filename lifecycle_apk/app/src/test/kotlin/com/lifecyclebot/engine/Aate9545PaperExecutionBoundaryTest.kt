@@ -85,6 +85,28 @@ class Aate9545PaperExecutionBoundaryTest {
         ))
     }
 
+    @Test fun malformedReceiptAndDecisionWindowKeepDistinctRefusalReasons() {
+        val mint = "mint-refusal-9545"
+        val now = 80_000L
+        val valid = PaperQuote9189.receipt9545(
+            PaperQuote9189.Side9545.BUY, mint, 1_000_000L, 6, 50.0,
+            SwapQuote(
+                JSONObject(), outAmount = 1_000_000_000L, priceImpactPct = 0.0,
+                inputMint = solMint, outputMint = mint, inAmount = 1_000_000L,
+                receivedAtMs8521 = now,
+            ),
+            now,
+        )!!
+        val malformed = valid.copy(inAmountRaw = valid.inAmountRaw - 1L)
+        assertEquals(PaperQuote9189.QUOTE_INVALID_9545, PaperQuote9189.buyRefusal9545(
+            malformed, now - 1_000L, valid.priceUsd, now,
+        ))
+        val outside = PaperQuote9189.buyRefusal9545(
+            valid.copy(priceUsd = valid.priceUsd * 1.10), now - 1_000L, valid.priceUsd, now,
+        )
+        assertTrue(outside?.startsWith("${PaperQuote9189.BUY_DECISION_9545}:") == true)
+    }
+
     @Test fun sellReceiptPricesTheExactCanonicalRawAndIdentity() {
         val mint = "mint-sell-9545"
         val now = 60_000L

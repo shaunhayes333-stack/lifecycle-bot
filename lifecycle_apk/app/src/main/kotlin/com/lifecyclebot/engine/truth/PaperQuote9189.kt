@@ -23,9 +23,9 @@ import java.util.concurrent.atomic.AtomicLong
  */
 object PaperQuote9189 {
     const val NO_QUOTE_9197 = "PAPER_NO_QUOTE_9197"
-    const val QUOTE_INVALID_9545 = "PAPER_QUOTE_INVALID_9545"
+    internal const val QUOTE_INVALID_9545 = "PAPER_QUOTE_INVALID_9545"
     const val BUY_IMPACT_9545 = "PAPER_BUY_IMPACT_OVER_CAP_9545"
-    const val BUY_DECISION_9545 = "PAPER_BUY_QUOTE_OUTSIDE_DECISION_9545"
+    internal const val BUY_DECISION_9545 = "PAPER_BUY_QUOTE_OUTSIDE_DECISION_9545"
     private val buyRefused9197 = AtomicLong(0L)
     private const val SOL_MINT_9189 = "So11111111111111111111111111111111111111112"
     internal const val BUY_SLIP_BPS_9189 = 200
