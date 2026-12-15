@@ -1,6 +1,8 @@
 package com.lifecyclebot.engine
 
 import com.lifecyclebot.data.TokenState
+import com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441
+import com.lifecyclebot.engine.truth.ProtectiveExitScheduler6450
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 
@@ -198,9 +200,37 @@ object CoinExit9452 {
 
     // ── the sell doors ──
 
+    private const val LATCHED_STOP_REASON = "PROTECTIVE_EXIT_STOP_LOSS_6450_RISKCLOCK"
+
+    /** This is a handoff to an already fired scheduler stop, not a new stop scorer. */
+    internal fun matchingStopLatch(reason: String, positionId: String, entryMs: Long, nowMs: Long,
+                                   latch: ProtectiveExitScheduler6450.Latch?): Boolean {
+        if (reason != LATCHED_STOP_REASON || positionId.isBlank() || entryMs <= 0L || latch == null) return false
+        val threshold = latch.thresholdPrice8521 ?: return false
+        return latch.positionId == positionId && latch.kind == ProtectiveExitScheduler6450.TriggerKind.STOP_LOSS &&
+            latch.exitEpoch == latch.triggerTimestamp && latch.triggerTimestamp in entryMs..nowMs &&
+            latch.quoteAge in 0L..60_000L && latch.triggerPrice.isFinite() && latch.triggerPrice > 0.0 &&
+            threshold.isFinite() && threshold > 0.0
+    }
+
+    private fun hasOwnedProtectiveStop(ts: TokenState, reason: String): Boolean {
+        if (reason != LATCHED_STOP_REASON) return false
+        val pos = ts.position
+        if (!pos.isOpen || pos.isPaperPosition || pos.positionId.isBlank()) return false
+        val canonical = CanonicalPositionAuthority6441.getPosition(pos.positionId) ?: return false
+        if (canonical.positionId != pos.positionId || canonical.mint != ts.mint || !canonical.mode.equals("LIVE", true) ||
+            canonical.remainingQtyRaw.signum() <= 0 ||
+            canonical.lifecycle !in setOf(CanonicalPositionAuthority6441.Lifecycle.OPEN,
+                CanonicalPositionAuthority6441.Lifecycle.PARTIALLY_CLOSED)) return false
+        return pos === ts.position && matchingStopLatch(reason, pos.positionId, pos.entryTime, System.currentTimeMillis(),
+            ProtectiveExitScheduler6450.latch(pos.positionId))
+    }
+
     /** Executor.requestSellCore7948 / doSell: non-null when [reason] is held because this exit owns the position. */
     fun defer9452(ts: TokenState, reason: String): String? {
         if (passes9452(reason) || !ownsRunning9456(ts)) return null
+        // Retain lifecycle, executable quote, exact-lot and CloseLease checks in Executor.
+        if (hasOwnedProtectiveStop(ts, reason)) return null
         if (doctrineExit9456(reason) && ladderRides9456(ts)) return null   // V5.0.9456 — the doctrine sells the green side
         held.incrementAndGet()
         try { PipelineHealthCollector.labelInc("COINEXIT_HELD_9452") } catch (_: Throwable) {}

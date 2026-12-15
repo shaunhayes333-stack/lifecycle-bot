@@ -64,6 +64,8 @@ object TradePlan7739 {
     private const val WINDOW_MS_7739 = 30L * 60_000L
     private const val MIN_BARS_7739 = 5
     private const val MIN_R_7739 = 2.0
+    private const val RECENT_STRUCTURE_BARS = 12
+    private const val SWEEP_STALE_RANGE_9554 = "SWEEP_STALE_RANGE_REWARD_9554"
     private const val UNDERWATER_MS_7739 = 45L * 60_000L
     private const val PLAN_ENTRY_WINDOW_MS_7739 = 10L * 60_000L
     private const val PLAN_TTL_MS_7739 = 8L * 60L * 60_000L
@@ -374,7 +376,7 @@ object TradePlan7739 {
     fun baseBreakout(bars: List<Bar>, tier: Tier, chop: Boolean, minBars: Int = MIN_BARS_7739): Read {
         val n = bars.size
         if (n < minBars + 1) return Read(null, "TOO_FEW_BARS")
-        val baseBars = bars.subList(maxOf(0, n - 12), n - 2)
+        val baseBars = bars.subList(maxOf(0, n - RECENT_STRUCTURE_BARS), n - 2)
         if (baseBars.size < 4) return Read(null, "NO_BASE")
         val rh = baseBars.maxOf { it.high }
         val rl = baseBars.minOf { it.low }
@@ -395,7 +397,9 @@ object TradePlan7739 {
     fun sweepReclaim(bars: List<Bar>, tier: Tier, minBars: Int = MIN_BARS_7739): Read {
         val n = bars.size
         if (n < minBars + 1) return Read(null, "TOO_FEW_BARS")
-        val prior = bars.subList(0, n - 3)
+        // Same recent-structure horizon as baseBreakout. A long provider
+        // window can contain a completed pump; its peak is not this reclaim's room.
+        val prior = bars.subList(maxOf(0, n - RECENT_STRUCTURE_BARS), n - 3)
         val support = prior.minOf { it.low }
         val rangeHigh = prior.maxOf { it.high }
         val recent = bars.subList(n - 3, n)
@@ -405,7 +409,17 @@ object TradePlan7739 {
         if (cur <= support * 1.01) return Read(null, "NO_RECLAIM")
         if (cur < bars[n - 2].close) return Read(null, "NOT_TURNING_UP")
         val mid = (support + rangeHigh) / 2.0
-        return planned(Setup.SWEEP_RECLAIM, cur, sweepLow * 0.98, mid, rangeHigh, tier)
+        val local = planned(Setup.SWEEP_RECLAIM, cur, sweepLow * 0.98, mid, rangeHigh, tier)
+        if (local.why == "SWEEP_RECLAIM_REWARD_UNDER_2R" && n > RECENT_STRUCTURE_BARS) {
+            // Report a positive observation: the plan only clears 2R if it
+            // borrows an older high. Do not let optional-plan fallback turn
+            // this observed exhaustion of room into LAUNCH_EARLY authority.
+            val olderHigh = bars.subList(0, n - RECENT_STRUCTURE_BARS).maxOf { it.high }
+            if (olderHigh.isFinite() && olderHigh > rangeHigh &&
+                planned(Setup.SWEEP_RECLAIM, cur, sweepLow * 0.98, mid, olderHigh, tier).setup != null)
+                return Read(null, SWEEP_STALE_RANGE_9554)
+        }
+        return local
     }
 
     /**
@@ -447,7 +461,7 @@ object TradePlan7739 {
             return "UNRETRACED_IMPULSE"
         return when (read.why) {
             "STILL_FALLING", "NOT_TURNING_UP", "NO_RECLAIM", "PULLBACK_TOO_DEEP",
-            "CHASING_THE_HIGH", "EXTENDED_PAST_BASE" -> read.why
+            "CHASING_THE_HIGH", "EXTENDED_PAST_BASE", SWEEP_STALE_RANGE_9554 -> read.why
             else -> null
         }
     }
@@ -477,6 +491,7 @@ object TradePlan7739 {
         val reads = listOf(pullbackReclaim(bars, tier, minBars), baseBreakout(bars, tier, chop, minBars), sweepReclaim(bars, tier, minBars))
         val best = reads.filter { it.setup != null }.maxByOrNull { it.r }
         if (best != null) return best
+        reads.firstOrNull { it.why == SWEEP_STALE_RANGE_9554 }?.let { return it }
         // Report the most advanced miss, so the wait reason says how close the tape came.
         return reads.firstOrNull { !it.why.endsWith("TOO_FEW_BARS") && !it.why.startsWith("NO_") } ?: reads.first()
     }
