@@ -69,8 +69,19 @@ class Aate9538CombinedExitRepairTest {
             .substringBefore("// V5.0.4585")
         assertTrue(quick.contains("requestPartialSell("))
         assertTrue(quick.contains("QUICK_RUNNER_6X_BANK_FRACTION_9538"))
-        assertTrue(quick.contains("QUICK_RUNNER_6X_BANK_CONFIRMED_9538"))
+        assertTrue(quick.contains("reportSixXBankReceipt9539(ts, it)"))
         assertFalse(quick.contains("doSell(ts, \"QUICK_RUNNER_6X_BANK_95PCT\""))
+
+        // 5.0.9539 moved the receipt formatting out of runManageOnly to stay
+        // inside the pinned ART verifier budget. Pin both halves of the
+        // contract: the exact slice callback above and the confirmed-finality
+        // condition here. A request is never reported as banked before its
+        // applied, non-terminal partial receipt exists.
+        val receipt = executorSource().substringAfter("private fun reportSixXBankReceipt9539(")
+            .substringBefore("fun runManageOnly(")
+        assertTrue(receipt.contains("receipt.applied && !receipt.terminal"))
+        assertTrue(receipt.contains("QUICK_RUNNER_6X_BANK_CONFIRMED_9538"))
+        assertTrue(receipt.contains("QUICK_RUNNER_6X_BANK_REFUSED_9538"))
     }
 
     @Test fun rejectedPaperIdentityCannotRatchetPeakOrExcursionAuthority() {
