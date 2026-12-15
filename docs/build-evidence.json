@@ -1,65 +1,59 @@
 {
- "version": "5.0.9561",
- "baseline": "7779280045a7b6270ee90c74dffa06645192e364",
- "hypothesis": "Owner 16 Dec (R145, R155): coins must be judged on their own live evidence. 5.0.9557 switched every hunter pick off on the pooled pick book and 5.0.9558 admitted coins on a pooled origin cohort; both are withdrawn. A hunter pick is now live on its own coin's model score over its own bars (positive, cleared the cut), inside its own 30 s window and -10/+40 % band, and it carries that score as its expected net. Pooled books keep grading and printing. Next: retrain the hunter on a 2x target from the owner's launch-hour exports.",
+ "version": "5.0.9562",
+ "baseline": "d6d195eb42e7cef444564e99bd48d83c85b8c20b",
+ "hypothesis": "Release repair only. Replace the stale test that called removed 9558 cohort shortcut APIs with a regression check that the retired shortcut stays removed and research attribution remains. No trading code change.",
  "authority": {
-  "entry": "RunnerHunter9230.activePick9311: no pooled arming (shadow fires unchanged); recordFor9231 mean = the coin's own score. LaneAuthority8577 / MarketCohort8701 / CandidateAdmission8136 / DiagnosisBrief8438 return to 5.0.9556 source.",
-  "exit": "No change (R10 trail, lane stops)."
+  "entry": "Unchanged from 9561. Preserve R155: do not restore the retired 9558 origin-cohort shortcut.",
+  "exit": "Unchanged from 9561."
  },
  "regression_risks": [
-  "More hunter picks reach admission while the pooled forward book reads n36 -31 %; every safety, data, structure, sizing and later door still binds.",
-  "Expected net per pick is the model's own score, which can be above the realised mean; rotation and fire economics read it."
+  "Test-only release fix; no trading lift or handset upgrade claimed before evidence."
  ],
  "metrics": {
   "discovery": {
-   "mechanism": "No scanner change.",
+   "mechanism": "No runtime code change from 9561.",
    "measure": "runnerHunter9230 live{tracked scored picks}.",
-   "acceptance": "No drop.",
-   "missing": "No matched before/after handset or executable whole-position evidence; live outcome unproven. The 5.0.9555 forward pick record (n36 -31.0 %) is a pooled report, kept visible, and is a downside risk."
+   "acceptance": "Same runtime logic; verify Android release and upgrade independently.",
+   "missing": "No matched 9562 handset or live ledger evidence."
   },
   "buys": {
-   "mechanism": "Hunter picks no longer switched off by other coins' outcomes.",
+   "mechanism": "No runtime code change from 9561.",
    "measure": "runnerHunter9230 evidenceServed, admitted, pickToFill9416 by full mint.",
-   "acceptance": "More picks reach a terminal verdict; each traced by mint.",
-   "missing": "No matched before/after handset or executable whole-position evidence; live outcome unproven. The 5.0.9555 forward pick record (n36 -31.0 %) is a pooled report, kept visible, and is a downside risk."
+   "acceptance": "Same runtime logic; verify Android release and upgrade independently.",
+   "missing": "No matched 9562 handset or live ledger evidence."
   },
   "decision_delay": {
-   "mechanism": "No scheduling change.",
+   "mechanism": "No runtime code change from 9561.",
    "measure": "heardToDecision9075, heardUnder10s9508.",
-   "acceptance": "No regression vs 5.0.9555.",
-   "missing": "No matched before/after handset or executable whole-position evidence; live outcome unproven. The 5.0.9555 forward pick record (n36 -31.0 %) is a pooled report, kept visible, and is a downside risk."
+   "acceptance": "Same runtime logic; verify Android release and upgrade independently.",
+   "missing": "No matched 9562 handset or live ledger evidence."
   },
   "buy_delay": {
-   "mechanism": "No route change.",
+   "mechanism": "No runtime code change from 9561.",
    "measure": "exec5s9115 BUY and pickToFill9416 in10s.",
-   "acceptance": "No regression.",
-   "missing": "No matched before/after handset or executable whole-position evidence; live outcome unproven. The 5.0.9555 forward pick record (n36 -31.0 %) is a pooled report, kept visible, and is a downside risk."
+   "acceptance": "Same runtime logic; verify Android release and upgrade independently.",
+   "missing": "No matched 9562 handset or live ledger evidence."
   },
   "speed": {
-   "mechanism": "Constant-time check.",
+   "mechanism": "No runtime code change from 9561.",
    "measure": "cycleClock9238, gc9246.",
-   "acceptance": "No regression.",
-   "missing": "No matched before/after handset or executable whole-position evidence; live outcome unproven. The 5.0.9555 forward pick record (n36 -31.0 %) is a pooled report, kept visible, and is a downside risk."
+   "acceptance": "Same runtime logic; verify Android release and upgrade independently.",
+   "missing": "No matched 9562 handset or live ledger evidence."
   },
   "profit_capture": {
-   "mechanism": "Picks ride the unchanged hunter trail.",
+   "mechanism": "No runtime code change from 9561.",
    "measure": "Per-mint realised net and peak of every hunter buy.",
-   "acceptance": "Realised after-cost net per hunter buy reported by mint.",
-   "missing": "No matched before/after handset or executable whole-position evidence; live outcome unproven. The 5.0.9555 forward pick record (n36 -31.0 %) is a pooled report, kept visible, and is a downside risk."
+   "acceptance": "Same runtime logic; verify Android release and upgrade independently.",
+   "missing": "No matched 9562 handset or live ledger evidence."
   },
   "net_equity": {
-   "mechanism": "No sizing change.",
+   "mechanism": "No runtime code change from 9561.",
    "measure": "Reconciled live equity after costs.",
-   "acceptance": "No matched regression; positive equity not assumed.",
-   "missing": "No matched before/after handset or executable whole-position evidence; live outcome unproven. The 5.0.9555 forward pick record (n36 -31.0 %) is a pooled report, kept visible, and is a downside risk."
+   "acceptance": "Same runtime logic; verify Android release and upgrade independently.",
+   "missing": "No matched 9562 handset or live ledger evidence."
   }
  },
  "sources": [
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHunter9230.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/MarketCohort8701.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaneAuthority8577.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DiagnosisBrief8438.kt",
   "AATE_VERSION",
   "lifecycle_apk/AATE_VERSION"
  ],
@@ -78,27 +72,22 @@
   "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9231PairedMarketAndStrongTrailTest.kt",
   "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9465HunterContinuityTest.kt",
   "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9377ShadowFiresLiveTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9561HunterPerCoinTest.kt"
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9561HunterPerCoinTest.kt",
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9558ProvenOriginAnswersPriorsTest.kt"
  ],
  "non_regression": {
-  "tested_change": "5ec03b2513b1e3c3f1f4d3b7092fa8ea281af3df64a736cd97cb7c75863df8b8",
+  "tested_change": "d4176a75194efc2e6daa1556b1214dc27e9b41636c9703685f0b71c3ae1f8e1c",
   "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-  "coverage": {
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DiagnosisBrief8438.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9561HunterPerCoinTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9561HunterPerCoinTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaneAuthority8577.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9561HunterPerCoinTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/MarketCohort8701.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9561HunterPerCoinTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHunter9230.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9561HunterPerCoinTest.kt"
-  },
+  "coverage": {},
   "phone_status": "unproven",
   "controls": 144,
   "historical_failure_flips": 36,
   "unexplained_changes": []
  },
  "controlled_comparison": {
-  "before": "5.0.9560: pooled arming plus 9558 cohort priors.",
-  "after_prediction": "Picks stand on their own score; 9558 gone.",
-  "after_measured": "Host-side checks only; CI and handset pending.",
-  "rollback": "Block promotion if required tests fail."
+  "before": "9561 unit tests would not compile: binaries for the retired 9558 APIs were removed, but the test still invoked them.",
+  "after_prediction": "Replacement test guards the intended removal without changing trading logic.",
+  "after_measured": "Local guard tests against exact 9561 production source; full release CI and Android upgrade pending.",
+  "rollback": "Do not deliver an APK unless release CI, upgrade and runtime checks pass."
  }
 }
