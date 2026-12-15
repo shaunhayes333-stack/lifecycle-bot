@@ -411,7 +411,6 @@ object NetEdge8030 {
         // a stale or defaulted negative hour became FALLING_HOUR_UNPROVEN on a coin whose fresh pair reading was positive.
         val hour8399 = com.lifecyclebot.engine.cortex.LanePlaybook7907.resolvedChg1h8399(ts, nowMs)
         val h1 = StrategyMove8153.positiveHour8153(hour8399)
-        val rec = try { com.lifecyclebot.engine.cortex.LanePlaybook7907.selectedRecord8153(ts, lane, setup, nowMs) } catch (_: Throwable) { null }
         // V5.0.8535 §P1-07 — the strategy this move is costed for decides whether a falling hour is adverse (EntryClock8535).
         val strategy8535 = setup ?: try { com.lifecyclebot.engine.cortex.LanePlaybook7907.selectedSetup8094(ts, lane, nowMs) } catch (_: Throwable) { null }
         val age = try { CanonicalTokenBirthTime7440.resolvedAgeMinutes(ts, nowMs) } catch (_: Throwable) { null }
@@ -421,9 +420,8 @@ object NetEdge8030 {
             maxOf(bars.maxOf { maxOf(it.highUsd, it.priceUsd) }, ts.lastPrice.takeIf { it.isFinite() } ?: 0.0),
             ts.lastPrice.takeIf { it.isFinite() && it > 0.0 } ?: bars.maxByOrNull { it.ts }!!.priceUsd)
         // Freeze both numbers from this observation. The unspent target is a shadow comparison only.
-        val read = StrategyMove8153.expected8153(
+        val read = StrategyMove8153.expectedFromToken8153(
             mandatePct = mandatePct, rangePct = range, rangeDense = StrategyMove8153.dense8153(bars.size, spanMs), h1Pct = h1,
-            strategyN = rec?.get(0)?.toInt() ?: 0, strategyMeanPct = rec?.get(1) ?: Double.NaN, strategySePct = rec?.get(2) ?: Double.NaN,
             costPct = costPct, freshLaunch = StrategyMove8153.fresh8153(age),
             signedHourPct = hour8399, momentumEntry = StrategyMove8153.momentumEntry8535(lane, strategy8535),
             inLaunchWindow8418 = FallingHourCohort8418.inLaunchWindow8418(age),

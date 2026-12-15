@@ -89,6 +89,20 @@ object StrategyMove8153 {
         return m.copy(expectedGrossPct = left, uncutGrossPct = m.expectedGrossPct)
     }
 
+    /**
+     * Trading entry economics uses this mint's observations, never a pooled
+     * setup return. Research callers can compare the older estimate separately.
+     */
+    internal fun expectedFromToken8153(
+        mandatePct: Double, rangePct: Double?, rangeDense: Boolean, h1Pct: Double?,
+        costPct: Double, freshLaunch: Boolean, signedHourPct: Double?, momentumEntry: Boolean,
+        inLaunchWindow8418: Boolean, runupFromHourLowPct8529: Double?, roomToHourHighPct8529: Double?,
+    ): Move8153 = expected8153(
+        mandatePct, rangePct, rangeDense, h1Pct, 0, Double.NaN, Double.NaN, costPct,
+        freshLaunch, signedHourPct, momentumEntry, inLaunchWindow8418,
+        runupFromHourLowPct8529, roomToHourHighPct8529,
+    )
+
     /** An in-window run from the low that counts as consumed move (below it, the coin's first move is not a spent hour). */
     const val LAUNCH_SPENT_MIN_PCT_8535 = 25.0
 
