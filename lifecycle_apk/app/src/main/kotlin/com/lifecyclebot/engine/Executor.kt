@@ -9051,6 +9051,27 @@ class Executor(
         return age
     }
 
+    /** 5.0.9539: exact 6x-bank receipt reporting kept outside runManageOnly's pinned ART budget. */
+    private fun reportSixXBankReceipt9539(ts: TokenState, receipt: PartialSellReceipt6566) {
+        try {
+            if (receipt.applied && !receipt.terminal) {
+                PipelineHealthCollector.labelInc("QUICK_RUNNER_6X_BANK_CONFIRMED_9538")
+                ForensicLogger.lifecycle(
+                    "QUICK_RUNNER_6X_BANK_CONFIRMED_9538",
+                    "mint=${ts.mint.take(10)} sym=${ts.symbol} operationId=${receipt.operationId} " +
+                        "remainingRaw=${receipt.confirmedRemainingRaw8527} terminal=false",
+                )
+            } else {
+                PipelineHealthCollector.labelInc("QUICK_RUNNER_6X_BANK_REFUSED_9538")
+                ForensicLogger.lifecycle(
+                    "QUICK_RUNNER_6X_BANK_REFUSED_9538",
+                    "mint=${ts.mint.take(10)} sym=${ts.symbol} applied=${receipt.applied} " +
+                        "terminal=${receipt.terminal} authority=${receipt.authorityResult}",
+                )
+            }
+        } catch (_: Throwable) {}
+    }
+
     fun runManageOnly(ts: TokenState, wallet: SolanaWallet?, walletSol: Double) {
         // V5.0.7146 — this is the ONLY caller of STRICT_SL, partial sells and
         // profit-lock. Gating it on Position.isOpen hid every position whose
@@ -9592,25 +9613,7 @@ class Executor(
                         reason = RunnerExitContract8136.QUICK_RUNNER_6X_BANK_REASON_9538,
                         wallet = wallet,
                         walletBalance = walletSol,
-                    ) { receipt9538 ->
-                        try {
-                            if (receipt9538.applied && !receipt9538.terminal) {
-                                PipelineHealthCollector.labelInc("QUICK_RUNNER_6X_BANK_CONFIRMED_9538")
-                                ForensicLogger.lifecycle(
-                                    "QUICK_RUNNER_6X_BANK_CONFIRMED_9538",
-                                    "mint=${ts.mint.take(10)} sym=${ts.symbol} operationId=${receipt9538.operationId} " +
-                                        "remainingRaw=${receipt9538.confirmedRemainingRaw8527} terminal=false",
-                                )
-                            } else {
-                                PipelineHealthCollector.labelInc("QUICK_RUNNER_6X_BANK_REFUSED_9538")
-                                ForensicLogger.lifecycle(
-                                    "QUICK_RUNNER_6X_BANK_REFUSED_9538",
-                                    "mint=${ts.mint.take(10)} sym=${ts.symbol} applied=${receipt9538.applied} " +
-                                        "terminal=${receipt9538.terminal} authority=${receipt9538.authorityResult}",
-                                )
-                            }
-                        } catch (_: Throwable) {}
-                    }
+                    ) { reportSixXBankReceipt9539(ts, it) }
                     return
                 }
             }
@@ -24873,6 +24876,15 @@ class Executor(
             r.contains("RUNNER") || r.contains("LOCK")
     }
 
+    // V5.0.9539 — keep callback construction outside the already-large partial
+    // settlement method. 9538 crossed ART's pinned 600-line verifier budget by
+    // one line while adding exact refusal receipts; this preserves the receipt
+    // and authority reason instead of weakening or skipping the verifier guard.
+    private fun rejectPartial9539(
+        receipt6566: ((PartialSellReceipt6566) -> Unit)?,
+        authorityResult: String,
+    ) = receipt6566?.invoke(PartialSellReceipt6566(false, authorityResult = authorityResult))
+
     private fun requestPartialSellWithDelivery8527(
         ts: TokenState,
         sellPercentage: Double,
@@ -24917,12 +24929,10 @@ class Executor(
         val pct = RunnerExitLive8136.budget8136(ts, sellPercentage.coerceIn(0.0, 1.0), reason)  // V5.0.8136 — one residual share budget
         if (pct <= 0) {
             spikeRefused8337(reason, "SHARE_BUDGET_OR_TICKET_8502")
-            receipt6566?.invoke(PartialSellReceipt6566(false, authorityResult = "SHARE_BUDGET_OR_TICKET_8502"))
-            return
+            return rejectPartial9539(receipt6566, "SHARE_BUDGET_OR_TICKET_8502")
         }
         if (bank9499 && pct != RunnerBank9499.FRACTION) {
-            receipt6566?.invoke(PartialSellReceipt6566(false, authorityResult = "RUNNER_BANK_FRACTION_MISMATCH_9499"))
-            return
+            return rejectPartial9539(receipt6566, "RUNNER_BANK_FRACTION_MISMATCH_9499")
         }
         // V5.0.8034 — a moonbag tail sells no ordinary slice (only its own TAIL_ milestones or a structural exit).
         if (try { TailBag8034.partialHeld8034(ts, reason) } catch (_: Throwable) { false }) {

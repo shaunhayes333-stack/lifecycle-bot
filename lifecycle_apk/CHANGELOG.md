@@ -4067,3 +4067,9 @@ LIVE. This gate closes that loop without disabling anything.
 - Entry exact-mint/family dedup shares one registry census.
 - LIVE DNA escapes use automatic clean LIVE terminal evidence, excluding PAPER and manual closes.
 - This release changes no financial limits or safeguards. Outcome improvement remains unproved pending exact device receipts.
+
+## 5.0.9539 — ART verifier and evidence-label repair
+
+- Extracts 9538 receipt handling from the two ART-sensitive methods that failed the pinned verifier budget; the budget is unchanged.
+- Preserves exact bank/refusal behavior and corrects a mixed-mode leaderboard label that falsely claimed decision-path authority.
+- Changes no entry, size, wallet, route, stop, floor, catastrophe, live-mode or manual-trade authority.

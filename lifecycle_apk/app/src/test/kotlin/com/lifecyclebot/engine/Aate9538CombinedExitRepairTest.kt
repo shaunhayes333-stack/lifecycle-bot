@@ -35,6 +35,19 @@ class Aate9538CombinedExitRepairTest {
         val executor = File("src/main/kotlin/com/lifecyclebot/engine/Executor.kt").readText()
         assertEquals(2, "computeAutomaticCleanLiveTerminalLeaderboard".toRegex().findAll(executor).count())
         assertFalse(executor.contains("computeLeaderboard(environment = null, includePartials = false, limit = 2_500)"))
+
+        val telemetry = File("src/main/kotlin/com/lifecyclebot/engine/StrategyTelemetry.kt").readText()
+        assertTrue(telemetry.contains("mixed-mode operator/accounting view"))
+        assertFalse(telemetry.contains("sorted by mean PnL% — matches the decision path"))
+    }
+
+    @Test fun partialRefusalReceiptsStayOutsideThePinnedArtBudget() {
+        val executor = executorSource()
+        val body = executor.substringAfter("private fun requestPartialSellWithDelivery8527(")
+            .substringBefore("private fun rehydratePositionFromSubTraders(")
+        assertTrue(executor.contains("private fun rejectPartial9539("))
+        assertTrue(body.contains("return rejectPartial9539(receipt6566, \"SHARE_BUDGET_OR_TICKET_8502\")"))
+        assertTrue(body.contains("return rejectPartial9539(receipt6566, \"RUNNER_BANK_FRACTION_MISMATCH_9499\")"))
     }
     private fun executorSource() = File("src/main/kotlin/com/lifecyclebot/engine/Executor.kt").readText()
 

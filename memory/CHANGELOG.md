@@ -6231,3 +6231,10 @@ Build AATE APK ✅ GREEN at V5.0.6755 (2562/2562 unit tests).
 - Replace adjacent exact-mint and family checks with one immutable position census.
 - Stop LIVE DNA profitability overrides from reading PAPER or manual results; use only clean automatic LIVE terminal receipts.
 - No risk, size, wallet, route, stop, hard-floor, catastrophe or live-mode change. Android/device and financial results remain unproved until the exact release gates and successor receipts exist.
+
+## 5.0.9539 — ART verifier and evidence-label repair (15 December 2026 Brisbane)
+
+- Reject 9538 after build `49433900382` proved its partial settlement method crossed the pinned ART method budget. Extract the exact receipt handling without changing or rebaselining the guard.
+- Keep 9538's exact 6x bank and refusal callbacks, but move their formatting/construction out of `runManageOnly` and `requestPartialSellWithDelivery8527` so both methods stay within device-proven limits.
+- Label the general strategy leaderboard as the mixed-mode operator/accounting view; automatic LIVE DNA continues to use the separate clean LIVE terminal board.
+- No trading authority or financial safeguard changes. Android/device and all behavioral/financial outcomes remain unproved pending exact-candidate acceptance and receipts.

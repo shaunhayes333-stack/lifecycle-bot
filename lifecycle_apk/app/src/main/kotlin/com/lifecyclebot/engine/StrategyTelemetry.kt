@@ -672,7 +672,7 @@ object StrategyTelemetry {
 
         val sb = StringBuilder()
         sb.append("\n===== Strategy expectancy (V5.9.806) =====\n")
-        sb.append("  (terminal SELL closes only, ≥5 trainable, sorted by mean PnL% — matches the decision path)\n\n")
+        sb.append("  (terminal SELL closes only, ≥5 trainable, sorted by mean PnL% — mixed-mode operator/accounting view)\n\n")
 
         val winners = meaningful.sortedByDescending { it.meanPnlPct }.take(5)
         sb.append("  Top 5 winners:\n")
