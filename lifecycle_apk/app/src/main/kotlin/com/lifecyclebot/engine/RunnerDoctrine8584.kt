@@ -248,7 +248,7 @@ object RunnerDoctrine8584 {
             val lane = entryLane8630(ts)
             if (pos.isPaperPosition) {
                 if (!rides8584(lane)) return null
-                val moonshotStop = if (foldLane8630(lane) == "MOONSHOT") try { com.lifecyclebot.v3.scoring.MoonshotTraderAI.stopFor(ts.mint) } catch (_: Throwable) { null } else null
+                val moonshotStop = if (foldLane8630(lane) == "MOONSHOT") try { com.lifecyclebot.v3.scoring.MoonshotTraderAI.stopFor(ts, pos) } catch (_: Throwable) { null } else null
                 return lockText8979(lane, launchRider8941(ts), pnlPct, peakPct, stopFor8719(lane), moonshotStop)
             }
             val profit = com.lifecyclebot.engine.truth.PositionDisplayTruth8078.cardProfit9495(ts, view)
@@ -270,7 +270,7 @@ object RunnerDoctrine8584 {
             }
             if (label != null && stop.isFinite() && stop > 0.0 && !label.startsWith("trail +")) {
                 val nativeStop = if (foldLane8630(lane) == "MOONSHOT")
-                    com.lifecyclebot.v3.scoring.MoonshotTraderAI.stopFor(ts.mint) else null
+                    com.lifecyclebot.v3.scoring.MoonshotTraderAI.stopFor(ts, pos) else null
                 val sl = nativeStop?.takeIf { it.isFinite() && it < 0.0 } ?: -stop
                 "SL ${sl.toInt()}% · $label"
             } else label

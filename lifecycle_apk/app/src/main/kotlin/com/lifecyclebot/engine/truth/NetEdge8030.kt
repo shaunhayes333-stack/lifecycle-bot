@@ -377,9 +377,11 @@ object NetEdge8030 {
      * has no mandate. V5.0.8153 — of [setup] (the strategy the admission selected), at [costPct]; NaN while a fresh launch's
      * sparse history defers the move (the admission then defers on economics, never refuses on two candles).
      */
-    fun expectedGrossFor8153(ts: TokenState, lane: String, setup: String?, costPct: Double): Double {
+    fun expectedGrossFor8153(
+        ts: TokenState, lane: String, setup: String?, costPct: Double, ticketSol: Double = entryTicket8151(),
+    ): Double {
         val m = expectedMove8418(ts, lane, setup, costPct) ?: return Double.NaN
-        return if (StrategyMove8153.needsDefer8153(m, costPct, margin8391(lane, entryTicket8151(), costPct))) Double.NaN else m.expectedGrossPct
+        return if (StrategyMove8153.needsDefer8153(m, costPct, margin8391(lane, ticketSol, costPct))) Double.NaN else m.expectedGrossPct
     }
 
     /**

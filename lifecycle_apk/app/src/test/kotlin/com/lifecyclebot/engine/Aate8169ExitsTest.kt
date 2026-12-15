@@ -189,7 +189,7 @@ class Aate8169ExitsTest {
         assertTrue(ex.contains("ExitDoctrine8169.recommendedSlPct8169("))
         val moon = src("v3/scoring/MoonshotTraderAI.kt")
         assertEquals(2, Regex(Regex.escape("ExitDoctrine8169.recommendedSlPct8169(")).findAll(moon).count())
-        assertTrue(moon.contains("ExitDoctrine8169.earlyRunnerStopMag8169(mint)"))
+        assertTrue(moon.contains("ExitDoctrine8169.earlyRunnerStopMag8169(ts, held)"))
         val adm = src("engine/truth/CandidateAdmission8136.kt")
         assertTrue(adm.contains("lossEpochAware8169 = true,"))
         assertTrue(adm.contains("ForwardReturnLabeler7731.freshCellStatFor8169(ts, lane, nowMs)"))

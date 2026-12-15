@@ -28,12 +28,27 @@ object SellBalanceProof8237 {
         proofs[mint]?.let { p ->
             if (usable8237(p.atMs, p.generation, nowMs, gen) && p.accounts[mint] != null) {
                 try { PipelineHealthCollector.labelInc("SELL_BALANCE_PROOF_REUSED_8237") } catch (_: Throwable) {}
-                return p.accounts
+                // Invalidation after the lookup must take precedence over reuse.
+                return p.accounts.takeIf { (generations[mint] ?: 0L) == gen }
             }
         }
         val fresh = read() ?: return null
-        if (fresh[mint] != null) proofs[mint] = Proof(fresh, nowMs, gen)
+        if ((generations[mint] ?: 0L) != gen) return null
+        val candidate = if (fresh[mint] == null) null else Proof(fresh, nowMs, gen)
+        if (candidate != null) proofs.compute(mint) { _, prior ->
+            when {
+                // Never displace a snapshot belonging to a later generation
+                // or a newer read completing first in this generation.
+                prior != null && (prior.generation > gen || prior.generation == gen && prior.atMs > nowMs) -> prior
+                (generations[mint] ?: 0L) == gen -> candidate
+                else -> prior
+            }
+        }
         if (proofs.size > 500) proofs.entries.removeIf { nowMs - it.value.atMs > 60_000L }
+        if ((generations[mint] ?: 0L) != gen) {
+            if (candidate != null) proofs.remove(mint, candidate)
+            return null
+        }
         return fresh
     }
 

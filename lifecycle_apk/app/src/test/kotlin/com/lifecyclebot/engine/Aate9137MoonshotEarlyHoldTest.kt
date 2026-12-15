@@ -23,7 +23,7 @@ class Aate9137MoonshotEarlyHoldTest {
         assertTrue(moon.contains("if (modeStopActive9137(holdMinutes) && pnlPct <= pos.stopLossPct) {"))
         assertFalse("the -10 breather that let -10..-12 mode stops through is gone", moon.contains("pos.stopLossPct > -10.0"))
         // The 8030 runner stop and the early hard floor stay.
-        assertTrue(moon.contains("if (holdMinutes <= 12) stop = maxOf(stop, -com.lifecyclebot.engine.ExitDoctrine8169.earlyRunnerStopMag8169(mint))"))
+        assertTrue(moon.contains("if (holdMinutes <= 12) stop = maxOf(stop, -com.lifecyclebot.engine.ExitDoctrine8169.earlyRunnerStopMag8169(ts, held))"))
         assertTrue(moon.contains("if (holdMinutes <= 12 && pnlPct <= HARD_FLOOR_STOP) {"))
     }
 }

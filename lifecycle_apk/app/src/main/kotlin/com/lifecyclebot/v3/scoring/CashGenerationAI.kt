@@ -103,12 +103,14 @@ object CashGenerationAI {
     // ═══════════════════════════════════════════════════════════════════════════
 
     private val paperDailyPnlSolBps = AtomicLong(0)
+    private val paperDailyPnlLamports9550 = AtomicLong(0)
     private val paperDailyWins = AtomicInteger(0)
     private val paperDailyLosses = AtomicInteger(0)
     private val paperDailyTradeCount = AtomicInteger(0)
     private val paperTreasuryBalanceBps = AtomicLong(0)  // V5.9.495p — operator: treasury defaults to $0 (paper+live), only credited on realized profit
 
     private val liveDailyPnlSolBps = AtomicLong(0)
+    private val liveDailyPnlLamports9550 = AtomicLong(0)
     private val liveDailyWins = AtomicInteger(0)
     private val liveDailyLosses = AtomicInteger(0)
     private val liveDailyTradeCount = AtomicInteger(0)
@@ -139,6 +141,44 @@ object CashGenerationAI {
 
     private val dailyPnlSolBps: AtomicLong
         get() = if (isPaperMode) paperDailyPnlSolBps else liveDailyPnlSolBps
+
+    private fun dailyLamports9550(paper: Boolean): AtomicLong =
+        if (paper) paperDailyPnlLamports9550 else liveDailyPnlLamports9550
+
+    private fun dailyExactSol9550(paper: Boolean): Double =
+        CashDeskDailyCash9550.sol(dailyLamports9550(paper).get())
+
+    private fun saveDailyCash9550(out: JSONObject, paper: Boolean) {
+        val key = if (paper) "paper" else "live"
+        val rounded = if (paper) paperDailyPnlSolBps else liveDailyPnlSolBps
+        synchronized(rounded) {
+            out.put("${key}_daily_pnl_bps", rounded.get())
+            out.put("${key}_daily_pnl_lamports_9550", dailyLamports9550(paper).get())
+        }
+    }
+
+    private fun restoreDailyCash9550(input: JSONObject, paper: Boolean) {
+        val key = if (paper) "paper" else "live"
+        val rounded = if (paper) paperDailyPnlSolBps else liveDailyPnlSolBps
+        val legacy = input.optLong("${key}_daily_pnl_bps", 0L)
+        val exact = when (val value = input.opt("${key}_daily_pnl_lamports_9550")) {
+            is Long -> value
+            is Int -> value.toLong()
+            else -> null
+        }
+        synchronized(rounded) {
+            rounded.set(legacy)
+            dailyLamports9550(paper).set(CashDeskDailyCash9550.exactOrLegacy(exact, legacy))
+        }
+    }
+
+    private fun resetDailyCash9550(paper: Boolean) {
+        val rounded = if (paper) paperDailyPnlSolBps else liveDailyPnlSolBps
+        synchronized(rounded) {
+            rounded.set(0L)
+            dailyLamports9550(paper).set(0L)
+        }
+    }
 
     private val dailyWins: AtomicInteger
         get() = if (isPaperMode) paperDailyWins else liveDailyWins
@@ -305,11 +345,11 @@ object CashGenerationAI {
                 put("live_treasury_bps", liveTreasuryBalanceBps.get())
                 put("paper_win_streak", paperWinStreak.get())
                 put("live_win_streak", liveWinStreak.get())
-                put("paper_daily_pnl_bps", paperDailyPnlSolBps.get())
+                saveDailyCash9550(this, paper = true)
                 put("paper_daily_wins", paperDailyWins.get())
                 put("paper_daily_losses", paperDailyLosses.get())
                 put("paper_daily_trades", paperDailyTradeCount.get())
-                put("live_daily_pnl_bps", liveDailyPnlSolBps.get())
+                saveDailyCash9550(this, paper = false)
                 put("live_daily_wins", liveDailyWins.get())
                 put("live_daily_losses", liveDailyLosses.get())
                 put("live_daily_trades", liveDailyTradeCount.get())
@@ -373,11 +413,11 @@ object CashGenerationAI {
             val currentDay = java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_YEAR)
             
             if (savedDay == currentDay) {
-                paperDailyPnlSolBps.set(obj.optLong("paper_daily_pnl_bps", 0L))
+                restoreDailyCash9550(obj, paper = true)
                 paperDailyWins.set(obj.optInt("paper_daily_wins", 0))
                 paperDailyLosses.set(obj.optInt("paper_daily_losses", 0))
                 paperDailyTradeCount.set(obj.optInt("paper_daily_trades", 0))
-                liveDailyPnlSolBps.set(obj.optLong("live_daily_pnl_bps", 0L))
+                restoreDailyCash9550(obj, paper = false)
                 liveDailyWins.set(obj.optInt("live_daily_wins", 0))
                 liveDailyLosses.set(obj.optInt("live_daily_losses", 0))
                 liveDailyTradeCount.set(obj.optInt("live_daily_trades", 0))
@@ -848,8 +888,9 @@ object CashGenerationAI {
             // Old code added treasuryBalance * 0.5 * conf per trade: with 6 SOL treasury
             // this inflated every trade by 2+ SOL (38% of wallet). Runaway sizing.
             // Now only incremental profits of the day feed back into sizing.
-            if (dailyPnl > 0) {
-                val dailyCompound = dailyPnl * COMPOUNDING_RATIO * (treasuryConfidence / 100.0)
+            val compoundable9550 = CashDeskDailyCash9550.compoundable(dailyPnl, dailyExactSol9550(isPaperMode))
+            if (compoundable9550 > 0) {
+                val dailyCompound = compoundable9550 * COMPOUNDING_RATIO * (treasuryConfidence / 100.0)
                 positionSol += dailyCompound
                 ErrorLogger.debug(TAG, "💰 DAILY COMPOUND: +${dailyCompound.fmt(3)}SOL from today's profits")
             }
@@ -1555,7 +1596,7 @@ object CashGenerationAI {
             ErrorLogger.debug(TAG, "FluidLearning update failed: ${e.message}")
         }
 
-        val dailyPnl = (if (isPaper) paperDailyPnlSolBps else liveDailyPnlSolBps).get() / 100.0
+        val dailyPnl = dailyExactSol9550(isPaper)
         val wins = (if (isPaper) paperDailyWins else liveDailyWins).get()
         val losses = (if (isPaper) paperDailyLosses else liveDailyLosses).get()
         val winRate = if (wins + losses > 0) wins.toDouble() / (wins + losses) * 100 else 0.0
@@ -1580,7 +1621,10 @@ object CashGenerationAI {
         val wins = if (isPaper) paperDailyWins else liveDailyWins
         val losses = if (isPaper) paperDailyLosses else liveDailyLosses
         val streak = if (isPaper) paperWinStreak else liveWinStreak
-        pnl.addAndGet(Math.round(pnlSol * 100)) // Preserve the existing rounding contract.
+        synchronized(pnl) {
+            pnl.addAndGet(Math.round(pnlSol * 100)) // Compatibility and an upper bound on prior sizing.
+            dailyLamports9550(isPaper).addAndGet(CashDeskDailyCash9550.lamports(pnlSol))
+        }
         if (pnlSol > 0) {
             wins.incrementAndGet()
             streak.incrementAndGet()
@@ -1595,7 +1639,8 @@ object CashGenerationAI {
     // ═══════════════════════════════════════════════════════════════════════════
 
     fun getCurrentMode(): TreasuryMode {
-        val dailyPnl = dailyPnlSolBps.get() / 100.0
+        val paper = isPaperMode
+        val dailyPnl = (if (paper) paperDailyPnlSolBps else liveDailyPnlSolBps).get() / 100.0
 
         // V5.0.6828 §TREASURY_MARTINGALE — this is the only place a TreasuryMode is
         // produced (there is no setter), so `dailyPnl < 0 -> AGGRESSIVE` meant the
@@ -1613,16 +1658,11 @@ object CashGenerationAI {
         // PnL rather than re-pointed at a winning branch — its 1.5x multiplier has
         // never been validated against a real edge signal, and guessing a new trigger
         // would just move the hazard. Do not wire it back to the losing branch.
-        return when {
-            dailyPnl <= -DAILY_MAX_LOSS_SOL -> TreasuryMode.PAUSED
-            dailyPnl < 0 -> TreasuryMode.DEFENSIVE
-            dailyPnl > 0.5 -> TreasuryMode.CRUISE
-            else -> TreasuryMode.HUNT
-        }
+        return CashDeskDailyCash9550.guardedMode(dailyPnl, dailyExactSol9550(paper), DAILY_MAX_LOSS_SOL)
     }
 
     fun getStats(): TreasuryStats {
-        val dailyPnl = dailyPnlSolBps.get() / 100.0
+        val dailyPnl = dailyExactSol9550(isPaperMode)
         val learningProgress = FluidLearningAI.getLearningProgress()
 
         return TreasuryStats(
@@ -1680,7 +1720,7 @@ object CashGenerationAI {
     }
 
     fun resetDaily() {
-        dailyPnlSolBps.set(0)
+        resetDailyCash9550(isPaperMode)
         dailyWins.set(0)
         dailyLosses.set(0)
         dailyTradeCount.set(0)
@@ -1688,12 +1728,12 @@ object CashGenerationAI {
     }
 
     fun resetAll() {
-        paperDailyPnlSolBps.set(0)
+        resetDailyCash9550(paper = true)
         paperDailyWins.set(0)
         paperDailyLosses.set(0)
         paperDailyTradeCount.set(0)
 
-        liveDailyPnlSolBps.set(0)
+        resetDailyCash9550(paper = false)
         liveDailyWins.set(0)
         liveDailyLosses.set(0)
         liveDailyTradeCount.set(0)
@@ -1719,7 +1759,7 @@ object CashGenerationAI {
     }
 
     fun getDailyPnlSol(): Double {
-        return dailyPnlSolBps.get() / 100.0
+        return dailyExactSol9550(isPaperMode)
     }
 
     private fun Double.fmt(decimals: Int): String = String.format("%.${decimals}f", this)

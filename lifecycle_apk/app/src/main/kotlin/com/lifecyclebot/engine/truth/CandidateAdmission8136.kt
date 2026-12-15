@@ -862,10 +862,9 @@ object CandidateAdmission8136 {
         // +20% and manufacture an economics approval. The historical record
         // selects a setup, but only the setup's own current quote/move may
         // clear execution economics (8153). Restore the original contract.
-        // V5.0.8171 — when BOTH current and original move forecasts are
-        // missing, retain the separate proven-net fallback. A known weak
-        // observed move always wins over a historical mean.
-        if (!decisionGross.isFinite() && !c.expectedGrossPct.isFinite() && edge != null && edge.netOfCost &&
+        // V5.0.8171 — historical fallbacks are retained only for paper research.
+        // A missing live token forecast is a named data wait, never an invented profitable trade.
+        if (!c.live && !decisionGross.isFinite() && !c.expectedGrossPct.isFinite() && edge != null && edge.netOfCost &&
             edge.lowerPct.isFinite() && edge.lowerPct > 0.0 &&
             c.costPct.isFinite() && c.costPct >= 0.0) {
             decisionGross = edge.lowerPct + c.costPct
@@ -875,9 +874,9 @@ object CandidateAdmission8136 {
         // V5.0.8868 — the same fallback from the learned model's proven call when no setup record stands: both moves
         // missing, the call POSITIVE, its record's lower bound above zero. A known current move still wins (8846 doctrine);
         // the economics check below judges the proven bound exactly as it judges any move.
-        val modelLower8868 = EdgeModel8537.provenLower8868(c.edge8537)
+        val modelLower8868 = if (c.live) Double.NaN else EdgeModel8537.provenLower8868(c.edge8537)
         var grossFromModel8868 = false
-        if (!decisionGross.isFinite() && !c.expectedGrossPct.isFinite() && edgePick8868 &&
+        if (!c.live && !decisionGross.isFinite() && !c.expectedGrossPct.isFinite() && edgePick8868 &&
             modelLower8868.isFinite() && modelLower8868 > 0.0 && c.costPct.isFinite() && c.costPct >= 0.0) {
             decisionGross = modelLower8868 + c.costPct
             net = modelLower8868
@@ -895,7 +894,7 @@ object CandidateAdmission8136 {
         // falling hour's proven-losing refusal below still binds; the economics check judges this bound like any move.
         var grossFromCell8965 = false
         // 8966: never where the edge assembly keeps the cell out (the lane's own cell record losing).
-        if (!decisionGross.isFinite() && !c.expectedGrossPct.isFinite() && market8723 != null && (!losing8136(cellLoss) || pocketAnswersCell8971) &&
+        if (!c.live && !decisionGross.isFinite() && !c.expectedGrossPct.isFinite() && market8723 != null && (!losing8136(cellLoss) || pocketAnswersCell8971) &&
             market8723.lowerPct.isFinite() && market8723.lowerPct > 0.0 && c.costPct.isFinite() && c.costPct >= 0.0) {
             // a net-of-cost record's bound is a net; a gross record's bound is already the gross move (never counted twice)
             decisionGross = if (market8723.netOfCost) market8723.lowerPct + c.costPct else market8723.lowerPct
@@ -905,23 +904,11 @@ object CandidateAdmission8136 {
             noteCellGross8965(c.lane)
         }
 
-        // V5.0.9223 §A_ROLE_PICK_IS_PRICED_BY_ITS_LANES_STAGE_RECORD — 3 Dec 14:36 (5.0.9220): deferCause8700
-        //    MOONSHOT|FALLING_HOUR=460, MOONSHOT|MOVE_UNREAD=458, SHITCOIN|FALLING_HOUR=162, SHITCOIN|MOVE_UNREAD=64. Neither is a
-        //    fetch: an unread move is a setup with no expected-move record, and the falling hour waits for the hour to turn, so
-        //    both deferred again every cycle. A LIVE coin its own lane qualified, at a stage that lane's own record proves
-        //    (LaneAuthority8577.roleRecord9221: n >= 60, mean - 2 SE > 0), takes that record's lower bound (mean - 2 SE, a net of
-        //    cost) as its move, as a carrying market cell does (8965). A known move wins; the falling hour's proven-losing
-        //    refusal and every other door still bind (DATA_MAP section 329).
-        var grossFromRole9223 = false
-        if (!decisionGross.isFinite() && !c.expectedGrossPct.isFinite() && c.live && specialistQualified8539(c) &&
-            c.costPct.isFinite() && c.costPct >= 0.0) {
-            val lower9223 = roleLower9223(c.lane, c.stage)
-            if (lower9223 != null) {
-                decisionGross = lower9223 + c.costPct
-                net = lower9223
-                grossFromRole9223 = true
-                trace += "grossFromRoleStage9223=${fmt8136(lower9223)} stage=${c.stage} cost=${fmt8136(c.costPct)}"
-                try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("ROLE_STAGE_GROSS_9223_${c.lane.uppercase()}") } catch (_: Throwable) {}
+        // Historical role-stage estimates no longer supply a missing live gross.
+        // Research can still compare the role record via roleLower9223.
+        if (c.live && !decisionGross.isFinite() && specialistQualified8539(c)) {
+            roleLower9223(c.lane, c.stage)?.let { shadow ->
+                trace += "shadowGrossFromRoleStage9223=${fmt8136(shadow)} stage=${c.stage}"
             }
         }
 
@@ -934,7 +921,7 @@ object CandidateAdmission8136 {
         //    is re-judged when the hour turns (the hour is part of its identity, so a held defer is not reused across it).
         // V5.0.8868 — a move supplied by the model's proven call still meets the falling hour's own proven-losing refusal;
         //    only the unproven hour's wait (a defer, not evidence) gives way to it.
-        if ((!decisionGross.isFinite() || grossFromModel8868 || grossFromCell8965 || grossFromRole9223) && moveWaitChosen8418 == NetEdge8030.MOVE_WAIT_FALLING_8418 && !paperExplore8539) {
+        if ((!decisionGross.isFinite() || grossFromModel8868 || grossFromCell8965) && moveWaitChosen8418 == NetEdge8030.MOVE_WAIT_FALLING_8418 && !paperExplore8539) {
             val proof8418 = c.fallingHourProof8418
             // V5.0.9256 — the falling hour's cohort is a pooled record: it binds only once graded on the coins it refused
             if (FallingHourCohort8418.provenLosing8418(proof8418) && doorBinds8393(FALLING_HOUR_PROVEN_LOSING_8418) &&
@@ -945,10 +932,8 @@ object CandidateAdmission8136 {
             }
             if (grossFromModel8868) {
                 trace += "fallingHour8418 setup=${chosen ?: "-"} unproven=${proof8418?.compact ?: "n0"} edgeModelProven8868"
-            } else if (grossFromRole9223) {   // V5.0.9223 — the lane's own stage record answers the unproven hour's wait
-                trace += "fallingHour8418 setup=${chosen ?: "-"} unproven=${proof8418?.compact ?: "n0"} roleStageProven9223"
             } else {
-            if (carried8723) {
+            if (!c.live && carried8723) {
                 // V5.0.8918 — a proven market cell (8723: the base pocket, the agreement pocket) is a record of coins decided in
                 // every hour, falling ones included: the unproven falling hour's wait is not a question it leaves open. 21 Nov
                 // (5.0.8917): 8 of 34 base-pocket coins deferred DATA_DEFER_FALLING_HOUR_8418 on a record n73 lower +20.7 %.
@@ -982,9 +967,9 @@ object CandidateAdmission8136 {
         val econKnown = decisionGross.isFinite() && c.costPct.isFinite()
         if (econKnown && !NetEdge8030.entryClears8030(decisionGross, c.costPct, c.costMargin8391) && paperExplore8539) {
             trace += "paperExplore8539 economicsAdvisory gross=${fmt8136(decisionGross)} cost=${fmt8136(c.costPct)}"
-        } else if (econKnown && !NetEdge8030.entryClears8030(decisionGross, c.costPct, c.costMargin8391) &&
+        } else if (!c.live && econKnown && !NetEdge8030.entryClears8030(decisionGross, c.costPct, c.costMargin8391) &&
             (try { TuningReport8618.refusedPays9338(c.lane, "EXECUTION_ECONOMICS_8136") } catch (_: Throwable) { false })) {
-            // V5.0.9338 — this desk's own traded record of the coins this test refused pays: the test does not bind this desk
+            // V5.0.9338 — retain the desk's historic refusal study for paper exploration only.
             trace += "economicsRefusedPays9338 lane=${c.lane} gross=${fmt8136(decisionGross)} cost=${fmt8136(c.costPct)}"
             try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("ECONOMICS_REFUSED_PAYS_9338_${c.lane.uppercase()}") } catch (_: Throwable) {}
         } else if (econKnown && !NetEdge8030.entryClears8030(decisionGross, c.costPct, c.costMargin8391)) {

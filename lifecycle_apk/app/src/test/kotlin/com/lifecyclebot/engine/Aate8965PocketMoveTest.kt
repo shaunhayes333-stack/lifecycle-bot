@@ -9,7 +9,7 @@ import org.junit.Test
 import java.io.File
 
 /**
- * V5.0.8965 / 8966 — a pocket coin whose own move is unread is priced by its proven pocket (8171 already does it when the cell
+ * V5.0.8965 / 8966 — a PAPER pocket coin whose own move is unread is priced by its proven pocket (8171 already does it when the cell
  * is the strongest net record; 8965 covers the rest); a known move and every door still bind; a coin that still waits names why.
  */
 class Aate8965PocketMoveTest {
@@ -25,12 +25,17 @@ class Aate8965PocketMoveTest {
     private fun pricedByCell(d: CandidateAdmission8136.Decision8136) =
         d.trace.any { it.startsWith("grossFromProvenNetLower8171=") || it.startsWith("grossFromMarketCellLower8965=") }
 
-    @Test fun anUnreadMoveOnAProvenPocketCoinTakesThePocketsLowerBound() {
+    @Test fun aPaperPocketMayExploreAnUnreadMoveButTheSameLiveCandidateWaits() {
         val withoutCell = adm.decide8136(cand(null))
         assertEquals(CandidateAdmission8136.Terminal8136.DEFER_DATA, withoutCell.terminal)
         assertFalse(pricedByCell(withoutCell))
 
-        val carried = adm.decide8136(cand(basePocket))
+        val live = adm.decide8136(cand(basePocket))
+        assertEquals(CandidateAdmission8136.Terminal8136.DEFER_DATA, live.terminal)
+        assertTrue(live.expectedNetPct.isNaN())
+        assertFalse(pricedByCell(live))
+
+        val carried = adm.decide8136(cand(basePocket).copy(live = false))
         assertTrue(carried.trace.joinToString("\n"), pricedByCell(carried))
         assertFalse(carried.trace.any { it.startsWith("missing=") && it.contains("economics") })
         assertEquals(42.1 - 5.3, carried.expectedNetPct, 1e-9)
@@ -65,8 +70,7 @@ class Aate8965PocketMoveTest {
     @Test fun theFallingHoursProvenLosingRefusalStillBinds() {
         val src = File("src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt").readText()
         val fallback = src.indexOf("var grossFromCell8965 = false")
-        // superseded by V5.0.9223 — a role-priced move (grossFromRole9223) meets the same falling-hour block; was "... || grossFromCell8965) && ..."
-        val falling = src.indexOf("if ((!decisionGross.isFinite() || grossFromModel8868 || grossFromCell8965 || grossFromRole9223) && moveWaitChosen8418 == NetEdge8030.MOVE_WAIT_FALLING_8418")
+        val falling = src.indexOf("if ((!decisionGross.isFinite() || grossFromModel8868 || grossFromCell8965) && moveWaitChosen8418 == NetEdge8030.MOVE_WAIT_FALLING_8418")
         assertTrue(fallback > 0 && falling > fallback)
         assertTrue(src.indexOf("return done(Terminal8136.REFUSE, FALLING_HOUR_PROVEN_LOSING_8418, true, chosen)") > falling)
         assertTrue(src.indexOf("return done(Terminal8136.REFUSE, \"SAFETY_REFUSED_8136\", true, c.selectedSetup)") in 1 until fallback)

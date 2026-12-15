@@ -198,7 +198,28 @@ object FinalDecisionGate {
     private fun sizingAwareCacheKey9320(
         key: String,
         receipt: com.lifecyclebot.engine.truth.ResolvedSizingProposal9320.Receipt?,
-    ): String = key + "|priorShape9320=${receipt?.cacheKey ?: "NONE"}"
+        featureRevision8283: Long,
+        admission: com.lifecyclebot.engine.truth.CandidateAdmission8136.Decision8136?,
+    ): String = key + "|priorShape9320=${receipt?.cacheKey ?: "NONE"}" +
+        fdgEvidenceKey9550(featureRevision8283, admission)
+
+    internal fun fdgEvidenceKey9550(
+        revision: Long,
+        decision: com.lifecyclebot.engine.truth.CandidateAdmission8136.Decision8136?,
+    ): String = buildString {
+        append("|ev9550=").append(revision)
+        if (decision == null) { append("|NONE"); return@buildString }
+        append('|').append(decision.terminal.name).append('|').append(decision.specific)
+        // Length-prefix semantic text; no debug trace is copied into hot cache keys.
+        for (value in listOf(decision.reason, decision.chosenSetup, decision.basis,
+            decision.evaluatedStage, decision.evaluatedEntryWait)) {
+            if (value == null) append("|-") else append('|').append(value.length).append(':').append(value)
+        }
+        append('|').append(decision.expectedNetPct).append('|').append(decision.costPct)
+        append('|').append(decision.costSizeSol).append('|').append(decision.costMargin8391)
+        append('|').append(decision.nativePhaseWitness8528).append('|').append(decision.strategyClockWitness8535)
+        append('|').append(decision.laneQualified8577)
+    }
 
     private fun cachedFdgVerdict(key: String): FinalDecision? {
         val now = System.currentTimeMillis()
@@ -1951,6 +1972,9 @@ object FinalDecisionGate {
         // V5.0.8198 P0-B — the record is built AFTER the authoritative score is known and reads this snapshot's score and
         // fluid floor as its generic prior, so a candidate with no SUPPORTED edge terminates on GENERIC_PRIOR_CLEARS /
         // GENERIC_SCORE_FLOOR with the real numbers in its trace instead of NO_SUPPORTED_EDGE (unreachable branch before).
+        // Stamp the evidence before assessment. A concurrent newer print must
+        // not make an earlier assessment reusable under the newer revision.
+        val fdgFeatureRevision9550 = com.lifecyclebot.engine.truth.FeatureRevision8283.revision8283(ts.mint)
         val candidateAdmission8136 = try {
             com.lifecyclebot.engine.truth.CandidateAdmission8136.assess8136(
                 ts, floorLane7266, candidateVersion = candidateVersion7623,
@@ -2033,7 +2057,8 @@ object FinalDecisionGate {
         val laneName = canonicalPrimaryLane6658
         val fdgSide = candidateSide9320(candidate)
         val fdgCacheKey = sizingAwareCacheKey9320(
-            fdgCacheKey(ts, candidate, canonicalPrimaryLane6658, fdgSide, laneScore, candidateVersion7623, proposedSizeSol), sizingReceipt9320)
+            fdgCacheKey(ts, candidate, canonicalPrimaryLane6658, fdgSide, laneScore, candidateVersion7623, proposedSizeSol),
+            sizingReceipt9320, fdgFeatureRevision9550, candidateAdmission8136)
         cachedFdgVerdict(fdgCacheKey)?.let { return it }
 
         if (mode == TradeMode.LIVE && !KeyValidator.isLive("helius")) {

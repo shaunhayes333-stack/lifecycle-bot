@@ -99,48 +99,42 @@ class Aate8868ConvictionTest {
         conviction8868 = 15.0, convictionLower8868 = lower)
     private val unproven = EdgeModel8537.Verdict(25.0, false, "MIND8842", 900L, 345, -1.7, 2.3, -6.9)
 
-    @Test fun aProvenForecastIsNotParkedOnAReadTheBotCouldNotTake() {
-        val d = CandidateAdmission8136.decide8136(base.copy(entryWait8506 = "FLOW_UNOBSERVED", edge8537 = proven()))
-        assertEquals(d.trace.joinToString(" | "), Terminal8136.ADMIT, d.terminal)
-        assertEquals(CandidateAdmission8136.EDGE_MODEL_PROVEN_8537, d.reason)
-        assertTrue(d.trace.any { it == "edgeModelProven8868 optionalFlow=swaps,bp,chg" })
-        assertTrue(d.trace.any { it == "entryWait8506=FLOW_UNOBSERVED overriddenBy=EDGE_MODEL_8868" })
-        assertTrue(d.trace.any { it.startsWith("grossFromEdgeModelLower8868=+6.9 cost=+4.5") })
-        assertEquals(6.9, d.expectedNetPct, 1e-9)
-        // the same coin without a proven call waits, as before
-        val w = CandidateAdmission8136.decide8136(base.copy(entryWait8506 = "FLOW_UNOBSERVED", edge8537 = unproven))
-        assertEquals(Terminal8136.DEFER_DATA, w.terminal)
-        assertEquals("DATA_INCOMPLETE_DEFER_8136", w.reason)
+    @Test fun aProvenForecastCanAnswerOptionalFlowButNotPriceTheLiveMint() {
+        val c = base.copy(entryWait8506 = "FLOW_UNOBSERVED", edge8537 = proven())
+        val unread = CandidateAdmission8136.decide8136(c)
+        assertEquals(unread.trace.joinToString(" | "), Terminal8136.DEFER_DATA, unread.terminal)
+        assertTrue(unread.trace.any { it == "edgeModelProven8868 optionalFlow=swaps,bp,chg" })
+        assertTrue(unread.expectedNetPct.isNaN())
+        val local = CandidateAdmission8136.decide8136(c.copy(expectedGrossPct = 12.0))
+        assertEquals(local.trace.joinToString(" | "), Terminal8136.ADMIT, local.terminal)
+        assertEquals(CandidateAdmission8136.EDGE_MODEL_PROVEN_8537, local.reason)
+        assertEquals(7.5, local.expectedNetPct, 1e-9)
+        val paper = CandidateAdmission8136.decide8136(c.copy(live = false))
+        assertEquals(Terminal8136.ADMIT, paper.terminal)
+        assertTrue(paper.trace.any { it.startsWith("grossFromEdgeModelLower8868=+6.9 cost=+4.5") })
+        assertEquals(6.9, paper.expectedNetPct, 1e-9)
     }
 
-    @Test fun economicsJudgeTheProvenBoundAsAnyMove() {
-        // +2.0 net on a 4.5 % trip: gross 6.5 < 1.5 x 4.5
-        val d = CandidateAdmission8136.decide8136(base.copy(edge8537 = proven(lower = 2.0)))
-        assertEquals(Terminal8136.REFUSE, d.terminal)
-        assertEquals("EXECUTION_ECONOMICS_8136", d.reason)
-        // a known current move is never replaced by the record (8846)
-        val k = CandidateAdmission8136.decide8136(base.copy(expectedGrossPct = 5.0, edge8537 = proven()))
-        assertEquals("EXECUTION_ECONOMICS_8136", k.reason)
-        assertFalse(k.trace.any { it.startsWith("grossFromEdgeModelLower8868") })
-        // a proven loss to zero never supplies a move
-        val z = CandidateAdmission8136.decide8136(base.copy(edge8537 = proven(lower = -1.0)))
-        assertEquals(Terminal8136.DEFER_DATA, z.terminal)
+    @Test fun aCohortBoundCannotReplaceKnownWeakLiveEconomics() {
+        val paper = CandidateAdmission8136.decide8136(base.copy(live = false, edge8537 = proven(lower = 2.0)))
+        assertEquals(Terminal8136.REFUSE, paper.terminal)
+        assertEquals("EXECUTION_ECONOMICS_8136", paper.reason)
+        val weak = CandidateAdmission8136.decide8136(base.copy(expectedGrossPct = 5.0, edge8537 = proven()))
+        assertEquals("EXECUTION_ECONOMICS_8136", weak.reason)
+        assertEquals(0.5, weak.expectedNetPct, 1e-9)
+        assertFalse(weak.trace.any { it.startsWith("grossFromEdgeModelLower8868") })
+        val noPrediction = CandidateAdmission8136.decide8136(base.copy(edge8537 = unproven))
+        assertEquals(Terminal8136.DEFER_DATA, noPrediction.terminal)
     }
 
-    @Test fun anUnprovenFallingHourGivesWayAProvenLosingOneStillRefuses() {
-        val falling = base.copy(moveWait8418 = NetEdge8030.MOVE_WAIT_FALLING_8418)
-        val d = CandidateAdmission8136.decide8136(falling.copy(edge8537 = proven()))
-        assertEquals(d.trace.joinToString(" | "), Terminal8136.ADMIT, d.terminal)
-        assertTrue(d.trace.any { it.contains("edgeModelProven8868") && it.startsWith("fallingHour8418") })
-        val w = CandidateAdmission8136.decide8136(falling.copy(edge8537 = unproven))
-        assertEquals(CandidateAdmission8136.FALLING_HOUR_DEFER_8418, w.reason)
-        val a = src("engine/truth/CandidateAdmission8136.kt")
-        // V5.0.8965: a cell-priced move (grossFromCell8965) meets the same falling-hour block.
-        // superseded by V5.0.9223 — a role-priced move (grossFromRole9223) meets the same falling-hour block; was "... || grossFromCell8965) && ..."
-        assertTrue(a.contains("if ((!decisionGross.isFinite() || grossFromModel8868 || grossFromCell8965 || grossFromRole9223) && moveWaitChosen8418 == NetEdge8030.MOVE_WAIT_FALLING_8418 && !paperExplore8539) {"))
-        // the proven-losing refusal sits before the model's way through
-        assertTrue(a.indexOf("return done(Terminal8136.REFUSE, FALLING_HOUR_PROVEN_LOSING_8418, true, chosen)") <
-            a.indexOf("trace += \"fallingHour8418 setup=\${chosen ?: \"-\"} unproven=\${proof8418?.compact ?: \"n0\"} edgeModelProven8868\""))
+    @Test fun fallingHourWaitRemainsLiveAndPaperResearchStillAnswersIt() {
+        val falling = base.copy(moveWait8418 = NetEdge8030.MOVE_WAIT_FALLING_8418, edge8537 = proven())
+        val live = CandidateAdmission8136.decide8136(falling)
+        assertEquals(CandidateAdmission8136.FALLING_HOUR_DEFER_8418, live.reason)
+        assertTrue(live.expectedNetPct.isNaN())
+        val paper = CandidateAdmission8136.decide8136(falling.copy(live = false))
+        assertEquals(paper.trace.joinToString(" | "), Terminal8136.ADMIT, paper.terminal)
+        assertTrue(paper.trace.any { it.contains("edgeModelProven8868") && it.startsWith("fallingHour8418") })
     }
 
     @Test fun theTiersPersistSeedOnceAndShowInTheStatusLine() {

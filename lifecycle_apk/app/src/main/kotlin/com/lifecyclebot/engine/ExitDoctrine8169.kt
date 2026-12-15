@@ -317,12 +317,12 @@ object ExitDoctrine8169 {
     }
 
     /** MoonshotTraderAI.stopFor: the first-12-minute stop (positive) — the position's ordinary stop, 15..25%. */
-    fun earlyRunnerStopMag8169(mint: String): Double {
-        val ts = try { BotService.status.tokens[mint] } catch (_: Throwable) { null }
-        val ord = if (ts != null && ts.position.isOpen) ordinaryStopMag(ts) else Double.NaN
+    fun earlyRunnerStopMag8169(ts: TokenState, held: com.lifecyclebot.data.Position): Double {
+        if (ts.position !== held) return 15.0
+        val ord = if (held.isOpen) ordinaryStopMag(ts) else Double.NaN
         val widened = if (ord.isFinite() && ord > 0.0) ord.coerceIn(15.0, STOP_MAX_PCT_8169) else 15.0
         // V5.0.8298 — 8114 (8030) held MOONSHOT's first 12 minutes at 15%; wider only on the lane's earned realised record.
-        return if (ts == null) widened else restored8298(ts, widened, com.lifecyclebot.engine.truth.RegressionRestore8298.BACKSTOP_PCT_8298, "EARLY_RUNNER_STOP")
+        return restored8298(ts, widened, com.lifecyclebot.engine.truth.RegressionRestore8298.BACKSTOP_PCT_8298, "EARLY_RUNNER_STOP")
     }
 
     /**

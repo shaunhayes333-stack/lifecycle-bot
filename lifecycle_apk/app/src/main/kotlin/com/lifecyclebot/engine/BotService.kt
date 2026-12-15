@@ -13787,7 +13787,7 @@ class BotService : Service() {
                                 // (early -5 before +8% peak, -10 inside 12 min, hard floor after)
                                 // on the tick, instead of sitting until the generic -15 floor.
                                 val moonshotStop7389: Double? = if (laneName4588.startsWith("MOONSHOT")) try {
-                                    com.lifecyclebot.v3.scoring.MoonshotTraderAI.stopFor(ts.mint)
+                                    com.lifecyclebot.v3.scoring.MoonshotTraderAI.stopFor(ts, pos)
                                 } catch (_: Throwable) { null } else null
                                 val moonshotLaneStop7389 = !phantomRead && moonshotStop7389 != null && pnlPctNow <= moonshotStop7389
                                 // V5.0.7369 — a runner lane's floor is its own -15%, not the

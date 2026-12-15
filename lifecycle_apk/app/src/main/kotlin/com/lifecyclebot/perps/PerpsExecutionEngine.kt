@@ -438,7 +438,7 @@ object PerpsExecutionEngine {
             }
             
             // Check max positions (allow up to 30 in paper mode)
-            val currentPositions = PerpsTraderAI.getActivePositions().size
+            val currentPositions = PerpsTraderAI.paperRiskPositionCount9550()
             if (currentPositions >= 30) {
                 ErrorLogger.debug(TAG, "⚡ SKIP ${signal.market.symbol}: Max positions reached ($currentPositions)")
                 return false
@@ -453,20 +453,11 @@ object PerpsExecutionEngine {
             return false
         }
         
-        // Check daily limits
-        val dailyTrades = PerpsTraderAI.getDailyTrades()
-        if (dailyTrades >= 30) {
-            ErrorLogger.debug(TAG, "Daily trade limit reached")
+        PerpsTraderAI.liveRiskRefusal9550(maxTrades = 30)?.let { reason ->
+            ErrorLogger.debug(TAG, "⚡ LIVE RISK SKIP ${signal.market.symbol}: $reason")
             return false
         }
-        
-        // Check daily P&L
-        val dailyPnlPct = PerpsTraderAI.getDailyPnlPct()
-        if (dailyPnlPct <= -15.0) {
-            ErrorLogger.debug(TAG, "Daily loss limit reached")
-            return false
-        }
-        
+
         return true
     }
     

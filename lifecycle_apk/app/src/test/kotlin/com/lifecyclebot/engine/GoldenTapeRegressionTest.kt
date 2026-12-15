@@ -12691,7 +12691,7 @@ class GoldenTapeRegressionTest {
         val bot = java.io.File("src/main/kotlin/com/lifecyclebot/engine/BotService.kt").readText()
         assertTrue(bot.contains("CORE_ENSEMBLE_ELECTED_7389"))
         assertTrue(bot.contains("CoreNativeDispatch8527.currentCore8527(") && bot.contains("LaneExecutionCoordinator.laneCanOwnExecution6910(\"CORE\")") && bot.contains("intent.canonicalLane != \"CORE\""))
-        assertTrue(bot.contains("com.lifecyclebot.v3.scoring.MoonshotTraderAI.stopFor(ts.mint)"))
+        assertTrue(bot.contains("com.lifecyclebot.v3.scoring.MoonshotTraderAI.stopFor(ts, pos)"))
         assertTrue(bot.contains("laneName4588 == \"CORE\""))
         assertTrue(bot.contains("ts.position.tradingMode.uppercase() in setOf(\"BLUE_CHIP\", \"BLUECHIP\")"))
         assertTrue(bot.contains("TREASURY_V3_SCORE_REJECT_NOT_BINDING_7389"))
@@ -12714,7 +12714,7 @@ class GoldenTapeRegressionTest {
         assertTrue(ex.contains("private const val MAX_POSITION_SOL = 0.25"))
         assertTrue(ex.contains("currentMomentum < -2.0 && com.lifecyclebot.engine.truth.LaneSweep8555.profitExitAllowed(pnlPct) && ride.partialRungsTaken == 0")) // superseded by V5.0.8555 §LANE_SWEEP: LIVE keeps pnl > 0
         val moon = java.io.File("src/main/kotlin/com/lifecyclebot/v3/scoring/MoonshotTraderAI.kt").readText()
-        assertTrue(moon.contains("ExitDoctrine8169.earlyRunnerStopMag8169(mint)"))
+        assertTrue(moon.contains("ExitDoctrine8169.earlyRunnerStopMag8169(ts, held)"))
         // CORE's score is blended with its voters; V3 position/cooldown holds still bind TREASURY.
         assertTrue(bot.contains("laneScoredBase7389(base, native.score.toDouble(), native.confidence.toDouble())"))
         assertTrue(bot.contains("v3RejectReason7389 in setOf(\"TOO_OLD\", \"SCORE_TOO_LOW\", \"SIZE_ZERO\")"))
@@ -13035,10 +13035,10 @@ class GoldenTapeRegressionTest {
         assertFalse(src.contains("com.lifecyclebot.engine.ChopFilter"))
         // stopFor (fast tick path): no sub-60s gate narrows `stop` below the
         // -5/hard-floor band computed just above it.
-        val stopForBody = src.substringAfter("fun stopFor(mint: String): Double? {")
+        val stopForBody = src.substringAfter("fun stopFor(ts: com.lifecyclebot.data.TokenState, held: com.lifecyclebot.data.Position): Double? {")
             .substringBefore("fun restorePosition(")
         // Unified Moonshot doctrine owns the first-phase stop in fast tick and checkExit.
-        assertTrue(stopForBody.contains("if (holdMinutes <= 12) stop = maxOf(stop, -com.lifecyclebot.engine.ExitDoctrine8169.earlyRunnerStopMag8169(mint))"))
+        assertTrue(stopForBody.contains("if (holdMinutes <= 12) stop = maxOf(stop, -com.lifecyclebot.engine.ExitDoctrine8169.earlyRunnerStopMag8169(ts, held))"))
         assertFalse(stopForBody.contains("holdSeconds < 60"))
         // No separate death-cutoff return may precede the peak update.
         val hardFloorExitAt = src.indexOf("if (pnlPct <= effectiveHardFloor)")
@@ -13309,7 +13309,7 @@ class GoldenTapeRegressionTest {
         assertFalse(moon.contains("EARLY_TIGHT_STOP_PCT_7696"))
         assertFalse(moon.contains("minOf(-5.0, effectiveHardFloor)"))
         // V5.0.8030 — the ≤12-minute tier holds a runner floor; V5.0.8169 — it is the position's own doctrine stop (15-25%).
-        assertTrue(moon.contains("if (holdMinutes <= 12) stop = maxOf(stop, -com.lifecyclebot.engine.ExitDoctrine8169.earlyRunnerStopMag8169(mint))"))
+        assertTrue(moon.contains("if (holdMinutes <= 12) stop = maxOf(stop, -com.lifecyclebot.engine.ExitDoctrine8169.earlyRunnerStopMag8169(ts, held))"))
         assertTrue(moon.contains("private const val HARD_FLOOR_STOP = -20.0"))
 
         val bot = java.io.File("src/main/kotlin/com/lifecyclebot/engine/BotService.kt").readText()

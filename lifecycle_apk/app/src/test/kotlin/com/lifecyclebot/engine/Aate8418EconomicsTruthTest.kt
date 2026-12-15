@@ -133,6 +133,10 @@ class Aate8418EconomicsTruthTest {
         val proven = CandidateAdmission8136.decide8136(base(NetEdge8030.MOVE_WAIT_FALLING_8418, Evidence8136("CELL", "c", 60, 10.0, 2.0)))
         assertTrue(proven.compact, proven.admitted)
         assertTrue(proven.compact, proven.trace.any { it.startsWith("grossFromProvenNetLower8171") })
+        val live = CandidateAdmission8136.decide8136(
+            base(NetEdge8030.MOVE_WAIT_FALLING_8418, Evidence8136("CELL", "c", 60, 10.0, 2.0)).copy(live = true))
+        assertEquals(CandidateAdmission8136.FALLING_HOUR_DEFER_8418, live.reason)
+        assertTrue(live.expectedNetPct.isNaN())
     }
 
     @Test fun aSparseHistoryDefersOnTheFeatureItsFetchAnswers() {

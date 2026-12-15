@@ -1208,8 +1208,13 @@ object MoonshotTraderAI {
         return true
     }
 
-    fun stopFor(mint: String): Double? {
-        val pos = posOf8083(mint) ?: return null
+    fun stopFor(ts: com.lifecyclebot.data.TokenState, held: com.lifecyclebot.data.Position): Double? {
+        if (ts.position !== held) return null
+        val book = if (held.isPaperPosition) paperPositions else livePositions
+        val pos = book[ts.mint]?.takeIf { it.isPaperMode == held.isPaperPosition } ?: return null
+        // Same book is necessary; an exact native ID must also match when both IDs are known.
+        val nativeId9550 = pos.entryContext9320?.positionId
+        if (!nativeId9550.isNullOrBlank() && held.positionId.isNotBlank() && nativeId9550 != held.positionId) return null
         val predictiveSlPct: Double? = if (!pos.entryScore.isFinite()) null else try {
             com.lifecyclebot.engine.ExitDoctrine8169.recommendedSlPct8169(  // V5.0.8169 — never inside the lane's 15% invalidation
                 tradingMode = "MOONSHOT",
@@ -1223,10 +1228,10 @@ object MoonshotTraderAI {
         // V5.0.8030 — one stop per lane: the first 12 minutes hold the runner floor (StopAuthority7887, 15%), not a
         // tick-path -10% that contradicted checkExit's -20 floor and cut STRONG coins on the dip before their run.
         // V5.0.8169 — the position's own ordinary stop (StopAuthority7887: lane doctrine, round trip + measured 1m noise), 15..25%.
-        if (holdMinutes <= 12) stop = maxOf(stop, -com.lifecyclebot.engine.ExitDoctrine8169.earlyRunnerStopMag8169(mint))
+        if (holdMinutes <= 12) stop = maxOf(stop, -com.lifecyclebot.engine.ExitDoctrine8169.earlyRunnerStopMag8169(ts, held))
         // V5.0.9137 — the position's mode stop (ORBITAL -10, LUNAR -12 x tuner) waits for the 12-minute hold to end.
         if (modeStopActive9137(holdMinutes) && pos.stopLossPct < 0.0) stop = maxOf(stop, pos.stopLossPct)
-        return stop
+        return if (ts.position === held && book[ts.mint] === pos) stop else null
     }
 
     /**
@@ -1248,10 +1253,11 @@ object MoonshotTraderAI {
         ErrorLogger.warn(TAG, "🌙 MOONSHOT RESTORED: ${position.symbol} | mode=${position.spaceMode.name} | entry=${position.entryPrice.fmt(8)} | ${if (position.isPaperMode) "PAPER" else "LIVE"}")
     }
 
-    /** V5.9.398 — Push a live price (no exit logic). See ShitCoinTraderAI.updateLivePrice. */
+    /** Market marks are shared, but a mark never copies either book's basis, peak or stop. */
     fun updateLivePrice(mint: String, price: Double) {
-        if (price <= 0) return
-        posOf8083(mint)?.lastSeenPrice = price
+        if (!price.isFinite() || price <= 0.0) return
+        paperPositions[mint]?.lastSeenPrice = price
+        livePositions[mint]?.lastSeenPrice = price
     }
 
     // V5.0.6826 §MOONSHOT_LADDER_SELF_TERMINATION — fraction of the REMAINING
@@ -1318,15 +1324,6 @@ object MoonshotTraderAI {
         return out.values.toList()
     }
 
-    /**
-     * V5.0.8083 §ONE_POSITION_BOOK — the position for [mint] from the per-mode books addPosition / onPartialSell
-     * write (legacy restored map last). getPartialSellPct, stopFor and updateLivePrice read the legacy map only, so
-     * every rung sold as rung 1 (10%) and the Moonshot stop / live mark never reached a fresh position.
-     */
-    private fun posOf8083(mint: String): MoonshotPosition? =
-        synchronized(paperPositions) { paperPositions[mint] } ?: synchronized(livePositions) { livePositions[mint] }
-            ?: synchronized(activePositions) { activePositions[mint] }
-    
     fun getActivePositionsForMode(isPaper: Boolean): List<MoonshotPosition> {
         val positions = if (isPaper) paperPositions else livePositions
         return synchronized(positions) {

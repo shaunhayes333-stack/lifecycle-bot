@@ -35,6 +35,46 @@ class Aate9320MoonshotEntryContextTest {
         requireNotNull(Entry.confirmed(p, s, p.positionId, p.mint, false, at, "attempt-N48"))
     private fun pending() = requireNotNull(Entry.pending(mint, false, "attempt-N48", at, lane = "MOONSHOT"))
 
+    @Test fun tickStopAndDisplayMarkKeepSameMintPaperAndLiveBooksSeparate() {
+        val id = "MOONSHOT-stop-two-books-${System.nanoTime()}"
+        val started = System.currentTimeMillis() - 25 * 60_000L
+        fun view(paper: Boolean, pid: String, opened: Long) = com.lifecyclebot.data.TokenState(mint = id,
+            symbol = "MOON", position = com.lifecyclebot.data.Position(positionId = pid, isPaperPosition = paper,
+                entryTime = opened, entryPrice = 1.0, qtyToken = 10.0, tradingMode = "MOONSHOT"))
+        fun native(ts: com.lifecyclebot.data.TokenState, stop: Double): Moon.MoonshotPosition {
+            val p = ts.position
+            return Moon.MoonshotPosition(id, "MOON", p.entryPrice, 0.1, p.entryTime, 50.0, stop,
+                50_000.0, 10_000.0, Double.NaN, Moon.SpaceMode.ORBITAL, p.isPaperPosition,
+                entryContext9320 = Entry.Context(p.positionId, id, p.isPaperPosition, "a", p.entryTime,
+                    p.entryTime, true, lane = "MOONSHOT"))
+        }
+        val live = view(false, "LIVE:$id", started)
+        val paper = view(true, "PAPER:$id", started + 5 * 60_000L)
+        val liveNative = native(live, -11.0)
+        val paperNative = native(paper, -6.0)
+        try {
+            Moon.restorePosition(paperNative)
+            assertNull(Moon.stopFor(live, live.position))
+            Moon.restorePosition(liveNative)
+            assertEquals(-11.0, requireNotNull(Moon.stopFor(live, live.position)), 0.0)
+            assertEquals(-6.0, requireNotNull(Moon.stopFor(paper, paper.position)), 0.0)
+            val replacement = view(false, "LIVE:replacement:$id", System.currentTimeMillis())
+            assertNull(Moon.stopFor(replacement, replacement.position))
+            assertNull(Moon.stopFor(replacement, live.position))
+            Moon.updateLivePrice(id, 1.23)
+            assertEquals(1.23, paperNative.lastSeenPrice, 0.0)
+            assertEquals(1.23, liveNative.lastSeenPrice, 0.0)
+            assertEquals(1.0, paperNative.highWaterMark, 0.0)
+            assertEquals(1.0, liveNative.highWaterMark, 0.0)
+        } finally {
+            Moon.evictGhost(id, true)
+            Moon.evictGhost(id, false)
+            val alias = Moon::class.java.getDeclaredField("activePositions").apply { isAccessible = true }.get(Moon)
+            @Suppress("UNCHECKED_CAST")
+            (alias as MutableMap<String, Moon.MoonshotPosition>).remove(id)
+        }
+    }
+
     @Test fun fillUsesCanonicalUsdPerTokenAndActualSolCostWithoutCurrencySubstitution() {
         val e = confirmed()
         assertEquals(0.02, requireNotNull(e.entryPriceUsd), 0.0)
