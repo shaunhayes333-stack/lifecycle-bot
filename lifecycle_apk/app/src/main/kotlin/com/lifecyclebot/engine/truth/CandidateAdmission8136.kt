@@ -2371,6 +2371,7 @@ object CandidateAdmission8136 {
             // V5.0.8544 — a LIVE meme candidate is also decided the PAPER way for the separate paper book beside live
             // V5.0.8618 — the tuning report files the paper close under what LIVE decided on this same candidate.
             if (mode == "LIVE") try { TuningReport8618.noteLiveVerdict8618(ts.mint, candidate.lane, it.admitted, it.reason, nowMs) } catch (_: Throwable) {}
+            if (mode == "LIVE") try { MarketCohort8701.noteLive9558(ts, it.terminal.name, it.reason, nowMs) } catch (_: Throwable) {}   // V5.0.9558
             // V5.0.9018 — PAPER mode: a candidate the paper decision admits is also decided the LIVE way (same coin, live's
             // inputs), so its paper close can be filed by whether live would have taken it. A what-if: nothing is bought on it.
             if (mode != "LIVE" && it.admitted && !FdgGate8365.shadowOnly8393()) try {

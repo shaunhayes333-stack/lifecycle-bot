@@ -1,62 +1,66 @@
 {
- "version": "5.0.9557",
- "baseline": "328bb397e522d112566068df451bda9552d7f5b1",
- "hypothesis": "The 5.0.9555 capture shows runnerHunter9230 ARMED while its own forward picks read n36 -31.0 +/-7.5 % (without best -34.1 %): the n60 disarm bar let a pre-upgrade prior book outrank a decisively losing live record, and an armed pick looks past host-lane floors (pickFloors9249=14) and answers stage/origin priors. A hunter whose own picks lose by two standard errors on 30+ grades is disarmed; picks stay in shadow and the module re-arms when its record recovers.",
+ "version": "5.0.9558",
+ "baseline": "0fc9be6220ff877d6206af1701d71317c38b83e9",
+ "hypothesis": "The 5.0.9555 capture's 60-minute forward labels (executable marks, net of cost) prove two origin cohorts positive while every pump.fun cohort loses: OTHER_FRESH 5K_20K n323 +75.4 % (74 % won) and 20K_100K n763 +34.1 % (81 % won); the 8712, 8893 and 8895 datasets showed the same split. That proof only cleared the unproven-edge door: the lane-wide stage, buys-the-high, stage-unread, origin and no-setup priors still refused these coins, because only pocket kinds answer them. A coin whose own origin cohort is proven with mean minus two SE above zero now answers those priors like a proven pocket; its narrower chart and named-setup refusals, safety, economics, sizing and every later door still bind. A live funnel line reports where each such candidate ends.",
  "authority": {
-  "entry": "RunnerHunter9230.armed9230 and armedProducer9465 (SELF) also refuse on decisiveLoss9557 (n>=30, mean+2SE<0). No threshold for any other door, size, route or safety check changes.",
-  "exit": "No exit, stop, trail or sell path change."
+  "entry": "LaneAuthority8577.memeEntryRefusal8626: pocket8874 also true when MarketCohort8701.answersPriors9558 (cohortProvenPositive7948 and mean-2SE>0) for CELL_ANSWERS_8724 priors and the no-setup residual. No other door changes.",
+  "exit": "No exit, stop, trail or sell path change.",
+  "telemetry": "MarketCohort8701.noteLive9558 / funnelLine9558 in the diagnosis brief."
  },
  "regression_risks": [
-  "A winning or statistically undecided hunter record (mean+2SE>=0) must stay armed exactly as before.",
-  "Shadow-proven fires (pick.shadow9377) and paired-market arming keep their own records unchanged.",
-  "Fewer live runner-hunter entries while disarmed; missed runners from a disarmed hunter must be visible in the funnel, not hidden."
+  "A cohort proof that is a mark artifact would admit coins the lane-wide priors refused; the cohort record is live and stops answering once mean-2SE<=0.",
+  "Coins of unproven, losing or unread-pool cohorts are decided exactly as before.",
+  "One extra labeler stat read per live admission of a Solana coin with a priced pool."
  ],
  "metrics": {
   "discovery": {
-   "mechanism": "No intake or scanner change; the hunter still scores and records picks while disarmed.",
-   "measure": "runnerHunter9230 live{prints tracked scored picks} before/after on matched windows.",
-   "acceptance": "No drop in scored or recorded picks.",
+   "mechanism": "No intake or scanner change.",
+   "measure": "marketCohort8701 OTHER_FRESH counts on matched windows.",
+   "acceptance": "No drop in OTHER_FRESH labels.",
    "missing": "No independently matched before/after handset and executable whole-position evidence for this candidate. No performance improvement is claimed."
   },
   "buys": {
-   "mechanism": "Hunter-originated live buys stop while its own record is decisively losing.",
-   "measure": "Hunter-served admissions and fills versus their graded forward net, by full mint.",
-   "acceptance": "No hunter-served live buy while forward n>=30 and mean+2SE<0.",
+   "mechanism": "Proven-cohort coins are no longer refused by lane-wide priors.",
+   "measure": "provenOrigin9558{cohort|terminal:reason} admitted vs refused and the forward net of each.",
+   "acceptance": "More proven-cohort admissions with forward net staying positive; no change for other coins.",
    "missing": "No independently matched before/after handset and executable whole-position evidence for this candidate. No performance improvement is claimed."
   },
   "decision_delay": {
-   "mechanism": "No change to heard-to-decision scheduling.",
-   "measure": "heardToDecision9075 and heardUnder10s9508 on the next capture.",
-   "acceptance": "No regression against 5.0.9555 (p50 87.2 s, within10s 18 %); target each < 10 s remains open.",
+   "mechanism": "No scheduling change.",
+   "measure": "heardToDecision9075, heardUnder10s9508.",
+   "acceptance": "No regression against 5.0.9555.",
    "missing": "No independently matched before/after handset and executable whole-position evidence for this candidate. No performance improvement is claimed."
   },
   "buy_delay": {
    "mechanism": "No route or sender change.",
    "measure": "exec5s9115 BUY decision->confirmed.",
-   "acceptance": "No regression against 5.0.9555 BUY p50 4.7 s p90 22.2 s.",
+   "acceptance": "No regression against 5.0.9555.",
    "missing": "No independently matched before/after handset and executable whole-position evidence for this candidate. No performance improvement is claimed."
   },
   "speed": {
-   "mechanism": "One extra arithmetic check per armed read.",
+   "mechanism": "One cached stat read per live admission.",
    "measure": "cycleClock9238, gc9246, heap.",
    "acceptance": "No measured resource regression.",
    "missing": "No independently matched before/after handset and executable whole-position evidence for this candidate. No performance improvement is claimed."
   },
   "profit_capture": {
-   "mechanism": "Disarming a losing selector removes entries graded at -31 % forward; runner capture from other heads unchanged.",
-   "measure": "Forward net of hunter picks taken vs refused while disarmed.",
-   "acceptance": "Refused hunter picks keep a losing forward record; if they turn positive the module re-arms by its own rule.",
+   "mechanism": "Entries move toward the only cohorts with proven positive forward net.",
+   "measure": "Realised whole-position net of provenOrigin9558 admits vs their forward labels.",
+   "acceptance": "Realised net of these entries positive after costs on a matched window.",
    "missing": "No independently matched before/after handset and executable whole-position evidence for this candidate. No performance improvement is claimed."
   },
   "net_equity": {
-   "mechanism": "No sizing, leverage or fee change.",
-   "measure": "Reconciled live equity after all costs, automatic positions only.",
+   "mechanism": "No sizing or fee change.",
+   "measure": "Reconciled live equity after all costs.",
    "acceptance": "No matched after-cost regression; positive equity is not assumed.",
    "missing": "No independently matched before/after handset and executable whole-position evidence for this candidate. No performance improvement is claimed."
   }
  },
  "sources": [
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHunter9230.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/MarketCohort8701.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaneAuthority8577.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DiagnosisBrief8438.kt",
   "AATE_VERSION",
   "lifecycle_apk/AATE_VERSION"
  ],
@@ -70,15 +74,21 @@
   "tools/paired_evidence.py",
   "lifecycle_apk/ci/cortex-jvm/run.sh",
   "tools/test_early_runner_bank_audit.py",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9230RunnerHunterTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9465HunterContinuityTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9557RunnerHunterDecisiveLossTest.kt"
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8701MarketCohortTest.kt",
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8874AgreementPocketTest.kt",
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8895SelectionTest.kt",
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8582BuyThePullbackTest.kt",
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8577LaneAuthorityTest.kt",
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9558ProvenOriginAnswersPriorsTest.kt"
  ],
  "non_regression": {
-  "tested_change": "2ef81e4dccf773b1ababf7bda58d97583bea5e2f60e3c960ab61be3c93acc7ba",
+  "tested_change": "dc52c7c1d17c939798a752172c8746d95438402770c056e35084565a4ca5dfca",
   "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
   "coverage": {
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHunter9230.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9557RunnerHunterDecisiveLossTest.kt"
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/MarketCohort8701.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9558ProvenOriginAnswersPriorsTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaneAuthority8577.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9558ProvenOriginAnswersPriorsTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9558ProvenOriginAnswersPriorsTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DiagnosisBrief8438.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9558ProvenOriginAnswersPriorsTest.kt"
   },
   "phone_status": "unproven",
   "controls": 144,
@@ -86,9 +96,9 @@
   "unexplained_changes": []
  },
  "controlled_comparison": {
-  "before": "Forward picks n36 -31.0 +/-7.5 % kept the hunter ARMED (n60 bar, prior book outranked the live record).",
-  "after_prediction": "The same record disarms the hunter; records with n<30 or mean+2SE>=0 are unchanged.",
-  "after_measured": "Host-side source and evidence checks only. Android unit tests, CI and handset outcome evidence pending.",
-  "rollback": "Block promotion if required regressions fail or an undecided or winning record disarms."
+  "before": "Proven OTHER_FRESH cohort coins cleared only the unproven-edge door; lane-wide priors still refused them.",
+  "after_prediction": "Those coins answer the lane-wide priors; all other coins unchanged.",
+  "after_measured": "Host-side source and evidence checks only. Android tests, CI and handset outcomes pending.",
+  "rollback": "Block promotion if required regressions fail or a non-proven cohort answers the priors."
  }
 }
