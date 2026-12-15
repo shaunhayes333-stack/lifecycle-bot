@@ -49,7 +49,8 @@ class AateAuditPerpsDailyRiskTest {
         assertTrue(brain.contains("if (!position.isPaper) updateLiveRisk9550"))
         assertTrue(brain.contains("legacyUnattributed = savedDay == currentDay"))
         assertTrue(!brain.substringAfter("fun resetDaily()").substringBefore("fun generateSignal(").contains("liveRisk9550"))
-        assertTrue(executor.contains("liveRiskRefusal9550(maxTrades = 30)"))
+        assertTrue(executor.contains("liveRiskRefusal9550(maxTrades = maxTrades)"))
+        assertTrue(executor.contains("entryBookRiskRefusalA09(isPaper)"))
         assertTrue(executor.contains("paperRiskPositionCount9550()"))
     }
 }

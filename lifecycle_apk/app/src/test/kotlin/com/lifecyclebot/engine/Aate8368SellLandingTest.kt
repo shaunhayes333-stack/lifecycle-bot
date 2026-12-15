@@ -76,7 +76,7 @@ class Aate8368SellLandingTest {
 
     @Test fun stopRescueAndCanonicalFallbackAreClampedToTheWallet() {
         val exits = src("engine/Exits8363.kt")
-        assertTrue(exits.contains("eligible8363(ts, reason, nowMs)?.let { SellLanding8368.clampToWallet8368(ts.mint, it, mutatedAt8368(ts)) }"))
+        assertTrue(exits.contains("eligible8363(ts, reason, nowMs)?.let { SellLanding8368.clampToWallet8368(owner, ts.mint, it, mutatedAt8368(ts), nowMs) }"))
         val wiring = src("engine/sell/StopLatencyWiring8153.kt")
         assertTrue(wiring.contains("val lastSellTouch = com.lifecyclebot.engine.SellLanding8368.lastMovingSellAt8368(rows)"))
         assertTrue(wiring.contains("// superseded by V5.0.8368"))

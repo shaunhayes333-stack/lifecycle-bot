@@ -63,7 +63,7 @@ class Aate9065SlotInventoryTest {
             assertEquals(2, Express.getActiveRides().count { it.mint.startsWith(prefix) })
         } finally {
             for (suffix in listOf("paper", "live")) {
-                Dip.evictGhost("$prefix-dip-$suffix"); Express.evictGhost("$prefix-express-$suffix")
+                Dip.evictGhost("$prefix-dip-$suffix"); Express.evictGhost("$prefix-express-$suffix", suffix == "paper")
             }
         }
     }

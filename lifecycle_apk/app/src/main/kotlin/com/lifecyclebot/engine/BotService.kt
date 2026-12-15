@@ -1498,8 +1498,10 @@ class BotService : Service() {
      * through. A helper because processTokenCycle sits at the JVM method-size
      * limit (5.0.7754 CI: MethodTooLargeException) and may not grow.
      */
-    private fun moonshotExitSignal7755(ts: com.lifecyclebot.data.TokenState, currentPrice: Double): com.lifecyclebot.v3.scoring.MoonshotTraderAI.ExitSignal {
-        val sig = com.lifecyclebot.v3.scoring.MoonshotTraderAI.checkExit(ts.mint, currentPrice, isPaper = ts.position.isPaperPosition)
+    private fun moonshotExitSignal7755(ts: com.lifecyclebot.data.TokenState, currentPrice: Double, heldLotA07: com.lifecyclebot.data.Position): com.lifecyclebot.v3.scoring.MoonshotTraderAI.ExitSignal {
+        val sig = com.lifecyclebot.v3.scoring.MoonshotTraderAI.checkExit(ts.mint, currentPrice,
+            isPaper = heldLotA07.isPaperPosition, heldLotA07 = heldLotA07)
+        if (ts.position !== heldLotA07) return com.lifecyclebot.v3.scoring.MoonshotTraderAI.ExitSignal.HOLD
         val hold = com.lifecyclebot.v3.scoring.MoonshotTraderAI.ExitSignal.HOLD
         if (sig == hold) return sig
         val protective = sig == com.lifecyclebot.v3.scoring.MoonshotTraderAI.ExitSignal.STOP_LOSS ||
@@ -12924,7 +12926,7 @@ class BotService : Service() {
                         try { com.lifecyclebot.v3.scoring.ManipulatedTraderAI.getActivePositions().forEach { subPositions.add(it.mint to it.entryPrice) } } catch (_: Throwable) {}
                         try { com.lifecyclebot.v3.scoring.DipHunterAI.getActiveDips().forEach { subPositions.add(it.mint to it.entryPrice) } } catch (_: Throwable) {}
                         try { com.lifecyclebot.v3.scoring.ProjectSniperAI.getActiveMissions().forEach { subPositions.add(it.mint to it.entryPrice) } } catch (_: Throwable) {}
-                        try { com.lifecyclebot.v3.scoring.ShitCoinExpress.getActiveRides().forEach { subPositions.add(it.mint to it.entryPrice) } } catch (_: Throwable) {}
+                        try { com.lifecyclebot.v3.scoring.ShitCoinExpress.getActiveRides(cfg.paperMode).forEach { subPositions.add(it.mint to it.entryPrice) } } catch (_: Throwable) {}
 
                         for ((mint, nativeEntryPrice) in subPositions) {
                             val ts = synchronized(status.tokens) { status.tokens[mint] } ?: continue
@@ -31876,14 +31878,16 @@ if (hotExitHandledSweep) {
                                 // while isOpen=false. Board Express state for both paper
                                 // qty opens and live proof-pending opens so checkExit() is
                                 // not blind after a successful live buy.
-                                if (ts.position.qtyToken > 0.0 || ts.position.pendingVerify || ts.position.isOpen) com.lifecyclebot.v3.scoring.ShitCoinExpress.boardRide(
+                                val expressPositionA24 = ts.position
+                                if (expressPositionA24.qtyToken > 0.0 || expressPositionA24.pendingVerify || expressPositionA24.isOpen) com.lifecyclebot.v3.scoring.ShitCoinExpress.boardRide(
                                     mint = ts.mint,
                                     symbol = ts.symbol,
-                                    entryPrice = ts.position.entryPrice.takeIf { it > 0.0 } ?: ts.ref,
+                                    entryPrice = expressPositionA24.entryPrice.takeIf { it > 0.0 } ?: ts.ref,
                                     entrySol = expressFinalSize,
                                     momentum = ts.momentum ?: 0.0,
                                     buyPressure = ts.lastBuyPressurePct,
-                                    isPaper = com.lifecyclebot.engine.RuntimeModeAuthority.isPaper(),  // V5.9.1563 — runtime authority, not stale cfg
+                                    isPaper = expressPositionA24.isPaperPosition,
+                                    positionIdA24 = expressPositionA24.positionId,
                                 )
                                 
                                 addLog("💩🚂 EXPRESS: ${ts.symbol} | ${expressSignal.rideType.emoji} | " +
@@ -32414,6 +32418,7 @@ if (hotExitHandledSweep) {
                                     return
                                 }
 
+                                val dipOwnerA06 = ts.position
                                 com.lifecyclebot.v3.scoring.DipHunterAI.openDip(
                                     mint = ts.mint,
                                     symbol = ts.symbol,
@@ -32423,7 +32428,8 @@ if (hotExitHandledSweep) {
                                     dipDepthPct = dipSignal.dipDepthPct,
                                     marketCapUsd = ts.lastMcap,
                                     liquidityUsd = ts.lastLiquidityUsd,
-                                    isPaper = com.lifecyclebot.engine.RuntimeModeAuthority.isPaper(),  // V5.9.1563 — runtime authority, not stale cfg
+                                    isPaper = dipOwnerA06.isPaperPosition,
+                                    positionIdA06 = dipOwnerA06.positionId,
                                     // V5.0.7744 — the bounce low the entry was confirmed on is the stop.
                                     bounceLow = com.lifecyclebot.v3.scoring.DipHunterAI.bounceLowOf7744(ts),
                                 )
@@ -33752,12 +33758,14 @@ if (hotExitHandledSweep) {
         // ═══════════════════════════════════════════════════════════════════
         // 💩🚂 SHITCOIN EXPRESS EXIT CHECK
         // ═══════════════════════════════════════════════════════════════════
-        if (com.lifecyclebot.v3.scoring.ShitCoinExpress.hasRide(ts.mint)) {
+        val expressBookA24 = ts.position.isPaperPosition
+        val expressRideA24 = com.lifecyclebot.v3.scoring.ShitCoinExpress.activeRideA24(ts.mint, expressBookA24)
+        if (expressRideA24 != null) {
             val currentPrice = resolveLivePrice(ts)
             val currentMomentum = ts.momentum ?: 0.0
             
             val exitSignal = com.lifecyclebot.v3.scoring.ShitCoinExpress.checkExit(
-                ts.mint, currentPrice, currentMomentum
+                ts.mint, currentPrice, currentMomentum, isPaper = expressBookA24
             )
             // V5.9.170 — firehose learning feedback.
             try { com.lifecyclebot.v3.scoring.EducationSubLayerAI.recordHoldReason(ts.mint, "ShitExpress:${exitSignal.name}") } catch (_: Exception) {}
@@ -33808,9 +33816,7 @@ if (hotExitHandledSweep) {
                 
                 // Retain the specialist until the captured canonical lot has closed.
                 if (!sellResult.settled8521() || !specialistCloseConfirmed8521(ts.mint, closingLot8521)) return
-                if (com.lifecyclebot.v3.scoring.ShitCoinExpress.getActiveRides().any { it.mint == ts.mint && it.isPaper == closingLot8521.second }) {
-                    com.lifecyclebot.v3.scoring.ShitCoinExpress.exitRide(ts.mint, currentPrice, exitSignal)
-                }
+                // Canonical Executor settlement owns receipt-backed EXPRESS accounting, not the trigger mark.
                 releaseSharedSpecialist8521(ts.mint)
                 addLog("$exitEmoji EXPRESS SELL: ${ts.symbol} | ${exitSignal.name} | " +
                     "${if (cfg.paperMode) "PAPER" else "LIVE"} | result=$sellResult", ts.mint)
@@ -33861,7 +33867,8 @@ if (hotExitHandledSweep) {
                 
                 // Retain the specialist until the captured canonical lot has closed.
                 if (!sellResult.settled8521() || !specialistCloseConfirmed8521(ts.mint, closingLot8521)) return
-                com.lifecyclebot.v3.scoring.ManipulatedTraderAI.closePosition(ts.mint, currentPrice, exitSignal, isPaper = closingLot8521.second)
+                com.lifecyclebot.v3.scoring.ManipulatedTraderAI.closePosition(ts.mint, currentPrice, exitSignal, isPaper = closingLot8521.second,
+                    settledPositionId = closingLot8521.first)
                 releaseSharedSpecialist8521(ts.mint)
                 addLog("☠️ MANIP EXIT: ${ts.symbol} | ${exitSignal.name} | " +
                     "${if (cfg.paperMode) "PAPER" else "LIVE"} | result=$sellResult", ts.mint)
@@ -33875,6 +33882,7 @@ if (hotExitHandledSweep) {
         // ═══════════════════════════════════════════════════════════════════
         if (com.lifecyclebot.v3.scoring.MoonshotTraderAI.hasPosition(ts.mint) || 
             ts.position.tradingMode?.startsWith("MOONSHOT") == true) {
+            val evaluatedLotA03 = ts.position
             val currentPrice = resolveLivePrice(ts)
             
             // V5.9.204: MOONSHOT RECOVERY — after restart activePositions is empty
@@ -33882,23 +33890,24 @@ if (hotExitHandledSweep) {
             // Re-register from persisted data so exits fire correctly.
             // V5.9.293: Include pendingVerify positions (live buys within 120s window).
             adoptMoonshot9088(ts, cfg)   // V5.0.9088 — the restart recovery, now one helper the fallback uses too
-            val exitSignal = moonshotExitSignal7755(ts, currentPrice)
+            val exitSignal = moonshotExitSignal7755(ts, currentPrice, evaluatedLotA03)
             // V5.9.362 — Moonshot stale-price exit: same fix as Quality. Without
             // this, a stuck price feed pins pnl=0% and Moonshot's checkExit
             // returns HOLD forever (positions sit 5–8h unchanged in the UI).
             run {
-                val moonshotHoldMins = (System.currentTimeMillis() - ts.position.entryTime) / 60_000
+                val moonshotHoldMins = (System.currentTimeMillis() - evaluatedLotA03.entryTime) / 60_000
                 val priceFreshness = if (ts.lastPriceUpdate > 0) System.currentTimeMillis() - ts.lastPriceUpdate else Long.MAX_VALUE
                 if (priceFreshness >= 10L * 60_000L && moonshotHoldMins >= 20) {
                     ErrorLogger.warn("BotService",
                         "🌙⏱️ MOONSHOT STALE-PRICE EXIT: ${ts.symbol} | feed age=${priceFreshness/60_000}min held=${moonshotHoldMins}min")
-                    val closingLot9549 = ts.position.let { it.positionId to it.isPaperPosition }
-                    val entryMark9549 = ts.position.entryPrice
+                    val closingLot9549 = evaluatedLotA03.let { it.positionId to it.isPaperPosition }
+                    val entryMark9549 = evaluatedLotA03.entryPrice
                     val result9549 = executor.requestSell(
                         ts = ts,
                         reason = "MOONSHOT_STALE_PRICE",
                         wallet = wallet,
-                        walletSol = effectiveBalance
+                        walletSol = effectiveBalance,
+                        expectedLot = evaluatedLotA03
                     )
                     if (!result9549.settled8521() || !specialistCloseConfirmed8521(ts.mint, closingLot9549)) return
                     com.lifecyclebot.v3.scoring.MoonshotTraderAI.closePosition(ts.mint, entryMark9549,
@@ -33942,12 +33951,13 @@ if (hotExitHandledSweep) {
                 }
 
                 // V5.9.705 FIX: only close sub-trader position if sell confirmed
-                val closingLot8521 = ts.position.let { it.positionId to it.isPaperPosition }
+                val closingLot8521 = evaluatedLotA03.let { it.positionId to it.isPaperPosition }
                 val moonshotSellResult = executor.requestSell(
                     ts = ts,
                     reason = "MOONSHOT_${exitSignal.name}",
                     wallet = wallet,
-                    walletSol = effectiveBalance
+                    walletSol = effectiveBalance,
+                    expectedLot = evaluatedLotA03
                 )
                 if (!moonshotSellResult.settled8521() || !specialistCloseConfirmed8521(ts.mint, closingLot8521)) return
 
@@ -33969,6 +33979,7 @@ if (hotExitHandledSweep) {
         // ═══════════════════════════════════════════════════════════════════
         if (com.lifecyclebot.v3.scoring.QualityTraderAI.hasPosition(ts.mint) || 
             ts.position.tradingMode == "QUALITY") {
+            val evaluatedLotA03 = ts.position
             val currentPrice = resolveLivePrice(ts)
             val currentMcap = ts.lastMcap.takeIf { it > 0 } ?: 0.0
             
@@ -33976,19 +33987,20 @@ if (hotExitHandledSweep) {
             // silent (ref=0, lastPrice=0, no history) the token has likely rugged.
             // Rather than showing -100% on UI indefinitely, force a STOP_LOSS exit
             // after 5 minutes of dead price so the position is cleaned up.
-            val qualityHoldMins = (System.currentTimeMillis() - ts.position.entryTime) / 60_000
+            val qualityHoldMins = (System.currentTimeMillis() - evaluatedLotA03.entryTime) / 60_000
             val isPriceDead = ts.ref <= 0.0 && ts.lastPrice <= 0.0 && (ts.history.lastOrNull()?.priceUsd ?: 0.0) <= 0.0
             if (isPriceDead && qualityHoldMins >= 5) {
                 ErrorLogger.warn("BotService",
                     "⭐💀 QUALITY DEAD-PRICE EXIT: ${ts.symbol} | ref=0 lastPrice=0 held=${qualityHoldMins}min → forcing SL")
                 val deadExitSignal = com.lifecyclebot.v3.scoring.QualityTraderAI.ExitSignal.STOP_LOSS
-                val closingLot9549 = ts.position.let { it.positionId to it.isPaperPosition }
-                val entryMark9549 = ts.position.entryPrice
+                val closingLot9549 = evaluatedLotA03.let { it.positionId to it.isPaperPosition }
+                val entryMark9549 = evaluatedLotA03.entryPrice
                 val result9549 = executor.requestSell(
                     ts = ts,
                     reason = "QUALITY_DEAD_PRICE",
                     wallet = wallet,
-                    walletSol = effectiveBalance
+                    walletSol = effectiveBalance,
+                    expectedLot = evaluatedLotA03
                 )
                 if (!result9549.settled8521() || !specialistCloseConfirmed8521(ts.mint, closingLot9549)) return
                 com.lifecyclebot.v3.scoring.QualityTraderAI.closePosition(ts.mint, entryMark9549, deadExitSignal, isPaper = closingLot9549.second)
@@ -34011,13 +34023,14 @@ if (hotExitHandledSweep) {
                 ErrorLogger.warn("BotService",
                     "⭐⏱️ QUALITY STALE-PRICE EXIT: ${ts.symbol} | feed age=${priceFreshness/60_000}min held=${qualityHoldMins}min → forcing SL")
                 val staleExitSignal = com.lifecyclebot.v3.scoring.QualityTraderAI.ExitSignal.STOP_LOSS
-                val closingLot9549 = ts.position.let { it.positionId to it.isPaperPosition }
-                val entryMark9549 = ts.position.entryPrice
+                val closingLot9549 = evaluatedLotA03.let { it.positionId to it.isPaperPosition }
+                val entryMark9549 = evaluatedLotA03.entryPrice
                 val result9549 = executor.requestSell(
                     ts = ts,
                     reason = "QUALITY_STALE_PRICE",
                     wallet = wallet,
-                    walletSol = effectiveBalance
+                    walletSol = effectiveBalance,
+                    expectedLot = evaluatedLotA03
                 )
                 if (!result9549.settled8521() || !specialistCloseConfirmed8521(ts.mint, closingLot9549)) return
                 com.lifecyclebot.v3.scoring.QualityTraderAI.closePosition(ts.mint, entryMark9549, staleExitSignal, isPaper = closingLot9549.second)
@@ -34028,7 +34041,7 @@ if (hotExitHandledSweep) {
             
             val exitSignal = com.lifecyclebot.v3.scoring.QualityTraderAI.checkExit(
                 ts.mint, currentPrice, currentMcap,
-                isPaper = ts.position.isPaperPosition,
+                isPaper = evaluatedLotA03.isPaperPosition,
             )
             // V5.9.170 — firehose learning feedback.
             try { com.lifecyclebot.v3.scoring.EducationSubLayerAI.recordHoldReason(ts.mint, "Quality:${exitSignal.name}") } catch (_: Exception) {}
@@ -34135,12 +34148,13 @@ if (hotExitHandledSweep) {
                 
                 ErrorLogger.info("BotService", "⭐ [QUALITY EXIT] ${ts.symbol} | signal=$exitSignal | price=$currentPrice")
                 
-                val closingLot9549 = ts.position.let { it.positionId to it.isPaperPosition }
+                val closingLot9549 = evaluatedLotA03.let { it.positionId to it.isPaperPosition }
                 val result9549 = executor.requestSell(
                     ts = ts,
                     reason = "QUALITY_${exitSignal.name}",
                     wallet = wallet,
-                    walletSol = effectiveBalance
+                    walletSol = effectiveBalance,
+                    expectedLot = evaluatedLotA03
                 )
                 if (!result9549.settled8521() || !specialistCloseConfirmed8521(ts.mint, closingLot9549)) return
                 com.lifecyclebot.v3.scoring.QualityTraderAI.closePosition(ts.mint, currentPrice, exitSignal, isPaper = closingLot9549.second)
@@ -34258,7 +34272,7 @@ if (hotExitHandledSweep) {
                     walletSol = effectiveBalance
                 )
                 if (!dipSellResult8527.settled8521() || !specialistCloseConfirmed8521(ts.mint, closingLot8527)) return
-                com.lifecyclebot.v3.scoring.DipHunterAI.closeDip(ts.mint, currentPrice, exitSignal)
+                // Canonical settlement owns DIP accounting; this waiter has only the trigger mark.
                 releaseSharedSpecialist8521(ts.mint)
                 
                 addLog("$exitEmoji DIP SELL: ${ts.symbol} | ${exitSignal.name} | " +
@@ -35486,7 +35500,9 @@ if (hotExitHandledSweep) {
 
             // ── MoonshotTraderAI delegation ─────────────────────────────
             if (com.lifecyclebot.v3.scoring.MoonshotTraderAI.hasPosition(ts.mint)) {
-                val sig = com.lifecyclebot.v3.scoring.MoonshotTraderAI.checkExit(ts.mint, price, isPaper = ts.position.isPaperPosition)
+                val evaluatedLotA03 = ts.position
+                val sig = com.lifecyclebot.v3.scoring.MoonshotTraderAI.checkExit(ts.mint, price, isPaper = evaluatedLotA03.isPaperPosition, heldLotA07 = evaluatedLotA03)
+                if (ts.position !== evaluatedLotA03) return
                 if (sig != com.lifecyclebot.v3.scoring.MoonshotTraderAI.ExitSignal.HOLD) {
                     ErrorLogger.warn("BotService",
                         "🛡️ [FALLBACK_EXIT][MOONSHOT] ${ts.symbol} | signal=$sig | price=$price (DexScreener down)")
@@ -35502,11 +35518,12 @@ if (hotExitHandledSweep) {
                         if (!partialReceipt6566.applied) { try { PipelineHealthCollector.labelInc("MEME_PARTIAL_NOT_APPLIED_6566_FALLBACK_MOONSHOT") } catch (_: Throwable) {}; return }
                         com.lifecyclebot.engine.PositionPersistence.savePosition(ts)                    // V5.9.705
                     } else {
-                        val closingLot8521 = ts.position.let { it.positionId to it.isPaperPosition }
+                        val closingLot8521 = evaluatedLotA03.let { it.positionId to it.isPaperPosition }
                         val fbMsResult = executor.requestSell(
                             ts = ts,
                             reason = "FALLBACK_MOONSHOT_${sig.name}",
                             wallet = wallet, walletSol = effectiveBalance,
+                            expectedLot = evaluatedLotA03,
                         )
                         // Retain the specialist until the captured canonical lot has closed.
                         if (fbMsResult.settled8521() && specialistCloseConfirmed8521(ts.mint, closingLot8521)) {

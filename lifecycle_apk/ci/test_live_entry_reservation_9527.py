@@ -107,6 +107,13 @@ object SlotHealthGate {
 object LiveCanonicalRecovery6686 {
  fun recoveryHoldingCurrent8527(m:String,a:CanonicalTokenAmount,h:WalletHoldingRead8527?) = h != null
 }
+object ToolkitSignalSheet {
+ val terminalized = mutableSetOf<String>()
+ fun terminalizeUnexecutedTicket7948(lane:String, attemptId:String, reason:String) {
+  check(ExecutableOpenGate.executionTickets[attemptId]?.canonicalLane == lane)
+  terminalized.add(attemptId)
+ }
+}
 object ExecutableOpenGate {
  data class ExecutionIntent(val attemptId:String,val candidateKey:String,val candidateVersion:Long,
     val mint:String,val mode:String,val canonicalLane:String,val action:String,val allowed:Boolean,
@@ -145,6 +152,10 @@ object IdempotencyKeyStore6437 {
 }
 ''')
     write('WalletExceptions.kt', '''package com.lifecyclebot.network
+object SignedTxLedger8085 {
+ val pending = mutableSetOf<String>()
+ fun unresolvedAttempt8198(attemptId:String):String? = attemptId.takeIf(pending::contains)
+}
 class SolanaWallet {
  class SentButUnconfirmed7733(val signature:String,cause:Throwable):RuntimeException(cause)
  class OnChainFailed8085(val signature:String,reason:String):RuntimeException(reason)
@@ -189,6 +200,26 @@ import com.lifecyclebot.engine.truth.*
 import org.junit.Assert.*
 import org.junit.Test
 class ActualReservationCallerTest {
+ @Test fun terminalIsNamedWhileExactSealExistsButUnresolvedSignatureIsNotCalledFailed() {
+  val mint = "fill-terminal-9563"
+  val old = ExecutableOpenGate.ExecutionIntent("old-cashgen-9563","candidate",7L,mint,"LIVE","CASHGEN","BUY",true,1L,0.05,1L,"TEST")
+  val pending = old.copy(attemptId="pending-cashgen-9563")
+  val next = old.copy(attemptId="new-cashgen-9563", candidateVersion=8L)
+  for (ticket in listOf(old,pending,next)) ExecutableOpenGate.executionTickets[ticket.attemptId]=ticket
+  com.lifecyclebot.network.SignedTxLedger8085.pending.add(pending.attemptId)
+  try {
+   ExecutableOpenGate.releaseFailedBuy8475(old.attemptId,mint,"EDGE_CONSUMED")
+   ExecutableOpenGate.releaseFailedBuy8475(old.attemptId,mint,"DUPLICATE")
+   ExecutableOpenGate.releaseFailedBuy8475(pending.attemptId,mint,"SIGNATURE_PENDING")
+   assertTrue(ToolkitSignalSheet.terminalized.contains(old.attemptId))
+   assertFalse(ToolkitSignalSheet.terminalized.contains(pending.attemptId))
+   assertSame(next,ExecutableOpenGate.executionTickets[next.attemptId])
+  } finally {
+   com.lifecyclebot.network.SignedTxLedger8085.pending.remove(pending.attemptId)
+   ExecutableOpenGate.executionTickets.remove(next.attemptId)
+  }
+ }
+
  @Test fun capturedInFlightCannotCancelLaterResumeOfTheSameTicket() {
   CanonicalPositionAuthority6441.resetForTest()
   val mint="interleaved-caller9527"

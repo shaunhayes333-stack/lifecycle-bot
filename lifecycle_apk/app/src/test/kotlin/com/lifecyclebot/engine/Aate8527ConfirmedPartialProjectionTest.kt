@@ -345,7 +345,7 @@ class Aate8527ConfirmedPartialProjectionTest {
         repeat(3) {
             assertEquals(Quality.ExitSignal.PARTIAL_TAKE, Quality.checkExit(q.mint, 1.31, isPaper = false))
             assertEquals(Blue.ExitSignal.PARTIAL_TAKE, Blue.checkExit(b.mint, 1.31, isPaper = false))
-            assertEquals(Express.ExitSignal.TAKE_PROFIT_30, Express.checkExit(e.mint, 1.31, 5.0))
+            assertEquals(Express.ExitSignal.TAKE_PROFIT_30, Express.checkExit(e.mint, 1.31, 5.0, isPaper = false))
         }
         val qa = Quality.partialProjection8527(q)
         val ba = Blue.partialProjection8527(b)
@@ -355,7 +355,7 @@ class Aate8527ConfirmedPartialProjectionTest {
         assertTrue(ea(fill(e, 20L, 0.25)))
         assertEquals(Quality.ExitSignal.HOLD, Quality.checkExit(q.mint, 1.31, isPaper = false))
         assertEquals(Blue.ExitSignal.HOLD, Blue.checkExit(b.mint, 1.31, isPaper = false))
-        assertEquals(Express.ExitSignal.HOLD, Express.checkExit(e.mint, 1.31, 5.0))
+        assertEquals(Express.ExitSignal.HOLD, Express.checkExit(e.mint, 1.31, 5.0, isPaper = false))
     }
 
     @Test fun invalidMarkDoesNotInventZeroPnlOrOverwriteARealPeak() {
@@ -372,14 +372,14 @@ class Aate8527ConfirmedPartialProjectionTest {
             10.0, 50.0, 50_000.0, 1_000.0, false, recoveryHighPct = 500.0))
         for (bad in listOf(Double.NaN, 0.0, Double.POSITIVE_INFINITY)) {
             assertEquals(Blue.ExitSignal.HOLD, Blue.checkExit(b.mint, bad, false))
-            assertEquals(Express.ExitSignal.HOLD, Express.checkExit(e.mint, bad, 5.0))
+            assertEquals(Express.ExitSignal.HOLD, Express.checkExit(e.mint, bad, 5.0, isPaper = false))
             assertEquals(Dip.DipExitSignal.HOLD, Dip.checkExit(d.mint, bad, 1_000.0))
         }
         assertEquals(500.0, blue.peakPnlPct, 0.0)
         assertEquals(1.0, blue.lastSeenPrice, 0.0)
         assertEquals(500.0, ride.peakPnlPct, 0.0)
         assertEquals(Dip.DipExitSignal.DEATH_SPIRAL, Dip.checkExit(d.mint, Double.NaN, 400.0))
-        assertEquals(Express.ExitSignal.STOP_LOSS, Express.checkExit(e.mint, 0.80, 5.0))
+        assertEquals(Express.ExitSignal.STOP_LOSS, Express.checkExit(e.mint, 0.80, 5.0, isPaper = false))
     }
 
     @Test fun dipBanksActualCanonicalNetOnceAndKeepsItsActualRemainder() {
@@ -404,22 +404,24 @@ class Aate8527ConfirmedPartialProjectionTest {
     @Test fun rejectedOrQueuedFullCloseCannotEraseDipOwnershipOrBankAnUnsettledMark() {
         val ts = lot("dip-full-proof", lane = "DIP_HUNTER")
         Dip.restoreDip(Dip.DipPosition(ts.mint, ts.symbol, 1.0, 1.0, ts.position.entryTime,
-            10.0, 50.0, 50_000.0, 1_000.0, false))
+            10.0, 50.0, 50_000.0, 1_000.0, false, positionIdA06 = ts.position.positionId))
         repeat(2) { Dip.closeDip(ts.mint, 1.10, Dip.DipExitSignal.RECOVERY_TARGET) }
         assertTrue(Dip.hasDip(ts.mint))
         assertEquals(0.0, Dip.getDailyPnlSol(), 0.0)
-        fill(ts, 100L, 1.10, "actually-closed")
+        val receipt = fill(ts, 100L, 0.90, "actually-closed")
         Dip.closeDip(ts.mint, 1.10, Dip.DipExitSignal.RECOVERY_TARGET)
+        assertTrue(Dip.hasDip(ts.mint))  // Canonical terminal alone does not identify this callback's applied slice.
+        assertEquals(0.0, Dip.getDailyPnlSol(), 0.0)
+        repeat(2) { Dip.closeDip(ts.mint, 1.10, Dip.DipExitSignal.RECOVERY_TARGET, receipt) }
         assertFalse(Dip.hasDip(ts.mint))
-        assertEquals(0.10, Dip.getDailyPnlSol(), 1e-12)
-        Dip.closeDip(ts.mint, 1.10, Dip.DipExitSignal.RECOVERY_TARGET)
-        assertEquals(0.10, Dip.getDailyPnlSol(), 1e-12)
+        assertEquals(-0.10, Dip.getDailyPnlSol(), 1e-12)
+        assertEquals(1, Dip.getStats().dailyLosses)
     }
 
     @Test fun dipFinalSliceUsesExactNetWithoutLosingEarlierPartialsOrMisclassifyingTheWholeLot() {
         val ts = lot("dip-final-accounting", lane = "DIP_HUNTER")
         Dip.restoreDip(Dip.DipPosition(ts.mint, ts.symbol, 1.0, 1.0, ts.position.entryTime,
-            10.0, 50.0, 50_000.0, 1_000.0, false))
+            10.0, 50.0, 50_000.0, 1_000.0, false, positionIdA06 = ts.position.positionId))
         val firstProjection = Dip.partialProjection8527(ts)
         assertTrue(firstProjection(fill(ts, 25L, 0.35, "profitable-first")))
         assertEquals(0.10, Dip.getDailyPnlSol(), 1e-12)
@@ -614,7 +616,7 @@ class Aate8527ConfirmedPartialProjectionTest {
     @Test fun expressTerminalClaimBindsCapturedGenerationAndReceiptModeAtomically() {
         val ts = lot("express-terminal-generation", lane = "EXPRESS")
         val expected = Express.ExpressRide(ts.mint, ts.symbol, 1.0, 1.0, ts.position.entryTime,
-            5.0, 75.0, false)
+            5.0, 75.0, false, positionIdA24 = ts.position.positionId)
         Express.restoreRide(expected)
         val receipt = fill(ts, 100L, 1.10)
         val replacement = expected.copy() // Equality is not sufficient for an ownership claim.
@@ -627,8 +629,10 @@ class Aate8527ConfirmedPartialProjectionTest {
         Express.restoreRide(paper)
         Express.exitRide(ts.mint, 1.10, Express.ExitSignal.TAKE_PROFIT_30,
             canonicalSlice8527 = receipt, expectedRide8527 = paper)
-        assertSame(paper, Express.getActiveRides().single())
+        assertSame(paper, Express.getActiveRides(true).single())
+        assertSame(replacement, Express.getActiveRides(false).single())
         assertTrue(com.lifecyclebot.engine.truth.NativeTerminalClose8527.close8527(receipt, 1.10))
+        assertTrue(Express.getActiveRides(false).isEmpty())
         assertSame(paper, Express.getActiveRides().single())
     }
 
@@ -642,7 +646,7 @@ class Aate8527ConfirmedPartialProjectionTest {
         assertTrue(source.contains("canonicalSlice8527 = receipt, expectedRide8527 = expectedRide8527"))
         assertTrue(source.contains("canonicalSlice8527 = receipt, expectedMission8527 = expectedMission8527"))
         val express = File("src/main/kotlin/com/lifecyclebot/v3/scoring/ShitCoinExpress.kt").readText()
-        assertTrue(express.contains("activeRides[mint] !== candidate8527"))
+        assertTrue(express.contains("bookA24[mint] !== candidate8527"))
         val sniper = File("src/main/kotlin/com/lifecyclebot/v3/scoring/ProjectSniperAI.kt").readText()
         assertTrue(sniper.contains("current8527 === candidate8527"))
         assertTrue(sniper.contains("matching8527.mode != receipt8527.mode"))

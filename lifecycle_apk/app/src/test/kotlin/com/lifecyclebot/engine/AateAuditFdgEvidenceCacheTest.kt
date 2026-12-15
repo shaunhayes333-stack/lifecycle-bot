@@ -25,7 +25,10 @@ class AateAuditFdgEvidenceCacheTest {
         val s = File("src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt").readText()
         val stamp = s.indexOf("val fdgFeatureRevision9550 =")
         assertTrue(stamp >= 0 && stamp < s.indexOf("val candidateAdmission8136 = try"))
-        assertTrue(s.substring(stamp).substringBefore("cachedFdgVerdict(fdgCacheKey)?.let").contains(
+        assertTrue(s.substring(stamp).substringBefore("cachedFdgVerdict(fdgCacheKey, ts.mint, fdgFeatureRevision9550)?.let").contains(
             "sizingReceipt9320, fdgFeatureRevision9550, candidateAdmission8136"))
+        val lookup = s.substringAfter("private fun cachedFdgVerdict(").substringBefore("private fun rememberFdgVerdict(")
+        val reread = lookup.indexOf("FeatureRevision8283.revision8283(mint) != pinnedRevision9550")
+        assertTrue(reread >= 0 && reread < lookup.indexOf("return e.verdict"))
     }
 }

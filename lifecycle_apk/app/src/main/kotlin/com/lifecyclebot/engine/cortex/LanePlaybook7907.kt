@@ -1805,7 +1805,7 @@ object LanePlaybook7907 {
         LaneCheatSheet8323.refresh8323(nowMs)
         val memo8323 = HashMap<String, LaneCheatSheet8323.Verdict8323>()
         LaneCheatSheet8323.pickWith8323(com.lifecyclebot.engine.truth.StrategyRank8153.select8153(default8323, opts8323, Double.NaN),
-            default8323, opts8323) { id -> memo8323.getOrPut(id) { LaneCheatSheet8323.effectiveVerdict8323(lane, id, ts.mint, nowMs) } }
+            default8323, opts8323) { id -> memo8323.getOrPut(id) { LaneCheatSheet8323.rankingVerdict8323(lane, id, ts.mint, nowMs) } }
     } catch (_: Throwable) { null }
 
     /*

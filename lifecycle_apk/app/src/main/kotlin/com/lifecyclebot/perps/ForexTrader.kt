@@ -859,6 +859,7 @@ positionMap[position.id] = position
                 v3Score = signal.score,
                 entryReason = signal.reasons.take(6).joinToString("|").ifBlank { "Forex:${signal.direction.name}" },
                 traderSource = "Forex",
+                entryOwnerKeyA11 = ForexLiveOutcomeA11.entryKey(position.id, position.isPaper),
             )
         } catch (_: Exception) {}
         
@@ -1008,17 +1009,7 @@ positionMap[position.id] = position
         // V5.9.171 — clear local orphan record (paper capital being returned).
         try { com.lifecyclebot.collective.LocalOrphanStore.clear(position.id) } catch (_: Exception) {}
 
-        // V5.9.130: close V3 learning loop → real-accuracy update on 41 layers.
-        // V5.9.170: forward real exit reason for education firehose.
-        try {
-            PerpsUnifiedScorerBridge.recordClose(
-                symbol = position.market.symbol,
-                assetClass = "FOREX",
-                pnlPct = pnlPct,
-                exitReason = reason.ifBlank { "forex_close" },
-                lossReason = if (pnlPct < -2.0) reason else "",
-            )
-        } catch (_: Exception) {}
+        var scorerReturnA11: Double? = if (position.isPaper) pnlPct else null
 
         // V5.7.7 FIX: Execute live on-chain close — MUST wait for result.
         // V5.9.740 — route on position.isPaper, NOT the global isPaperMode
@@ -1043,6 +1034,9 @@ positionMap[position.id] = position
                         exitReason = reason,
                         entryTactic = "FOREX",
                     )
+                    if (close6486.confirmed && close6486.positionId == position.id) {
+                        scorerReturnA11 = close6486.exactForexReturnPctA11
+                    }
                     close6486.confirmed
                 }
             } catch (e: Exception) {
@@ -1063,6 +1057,23 @@ positionMap[position.id] = position
             if (isWin) winningTrades.incrementAndGet() else losingTrades.incrementAndGet()
             saveState()
         }
+        val scorerKeyA11 = ForexLiveOutcomeA11.entryKey(position.id, position.isPaper)
+        val exactReturnA11 = scorerReturnA11?.takeIf { it.isFinite() }
+        try {
+            if (exactReturnA11 == null) {
+                PerpsUnifiedScorerBridge.discardScopedEntryA11(scorerKeyA11)
+            } else {
+                PerpsUnifiedScorerBridge.recordClose(
+                    symbol = position.market.symbol,
+                    assetClass = "FOREX",
+                    pnlPct = exactReturnA11,
+                    exitReason = reason.ifBlank { "forex_close" },
+                    lossReason = if (exactReturnA11 < -2.0) reason else "",
+                    entryOwnerKeyA11 = scorerKeyA11,
+                )
+            }
+        } catch (_: Exception) {}
+
         positionMap.remove(position.id)
         // V5.9.178 — persist close.
         persistForexPositions()

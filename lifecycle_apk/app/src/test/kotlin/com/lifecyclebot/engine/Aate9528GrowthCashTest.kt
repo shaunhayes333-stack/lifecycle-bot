@@ -140,6 +140,21 @@ class Aate9528GrowthCashTest {
         unknown(G.Reason.NO_EVENTS, es = emptyList())
     }
 
+    @Test fun everyLiveSellLegHasIndependentSignatureProof() {
+        // Identical arithmetic and final receipt cannot cure a missing partial proof.
+        val unsigned = listOf(buy, part.copy(confirmedSignature8422 = ""), last)
+        unknown(G.Reason.UNCONFIRMED_PARTIAL_RECEIPT, es = unsigned)
+        unknown(G.Reason.UNCONFIRMED_PARTIAL_RECEIPT,
+            es = listOf(buy, part.copy(confirmedSignature8422 = " " + part.confirmedSignature8422), last))
+        // Same settled signature, distinct storage keys and quantities: still not two settlements.
+        unknown(G.Reason.DUPLICATE_LIVE_SELL_SIGNATURE,
+            es = listOf(buy, part, last.copy(confirmedSignature8422 = part.confirmedSignature8422)))
+        assertEquals(0.21, known().netAfterCostSol, 1e-12)
+        val paper = listOf(buy.copy(mode = "paper"), part.copy(mode = "paper", confirmedSignature8422 = ""),
+            last.copy(mode = "paper", confirmedSignature8422 = ""))
+        assertEquals(0.21, known(lot.copy(mode = "paper"), paper).netAfterCostSol, 1e-12)
+    }
+
     @Test fun clockTiesFutureReceiptsAndEventsAfterFinalAreNotReorderedIntoProof() {
         unknown(G.Reason.AMBIGUOUS_EVENT_TIME, es = listOf(buy, part.copy(atMs = buy.atMs), last))
         unknown(G.Reason.INVALID_EVENT_TIME, es = listOf(buy.copy(atMs = 0), part, last))

@@ -145,22 +145,28 @@ class FinalDecisionEngine(
 ) {
     // V5.8: Anti-starvation — relax floors by 2-4 pts if no trades execute over a window
     companion object {
-        @Volatile private var consecutiveNonExecute = 0
+        // A decision in one execution book cannot relax or reset the other book's floors.
+        private val paperNonExecute = java.util.concurrent.atomic.AtomicInteger()
+        private val liveNonExecute = java.util.concurrent.atomic.AtomicInteger()
         private const val STARVATION_WINDOW = 50
         private const val STARVATION_RELIEF_SMALL = 2
         private const val STARVATION_RELIEF_LARGE = 4
 
-        fun getStarvationRelief(): Int = when {
-            consecutiveNonExecute >= 100 -> STARVATION_RELIEF_LARGE
-            consecutiveNonExecute >= STARVATION_WINDOW -> STARVATION_RELIEF_SMALL
+        private fun nonExecute(isPaperMode: Boolean) = if (isPaperMode) paperNonExecute else liveNonExecute
+
+        fun getStarvationRelief(isPaperMode: Boolean): Int = when {
+            nonExecute(isPaperMode).get() >= 100 -> STARVATION_RELIEF_LARGE
+            nonExecute(isPaperMode).get() >= STARVATION_WINDOW -> STARVATION_RELIEF_SMALL
             else -> 0
         }
 
         internal fun freshLaunchProbe8527(ageMinutes: Double): Boolean =
             ageMinutes.isFinite() && ageMinutes in 0.0..15.0
 
-        fun recordExecute() { consecutiveNonExecute = 0 }
-        fun recordNonExecute() { consecutiveNonExecute++ }
+        fun recordExecute(isPaperMode: Boolean) { nonExecute(isPaperMode).set(0) }
+        fun recordNonExecute(isPaperMode: Boolean) {
+            nonExecute(isPaperMode).updateAndGet { if (it >= 100) 100 else it + 1 }
+        }
 
         // V5.9.1516 — P1 FIX 4: PRE_RUNNER soft-shape telemetry. A PRE_RUNNER is
         // a token that landed just BELOW the execute floor (WATCH range) but shows
@@ -465,7 +471,7 @@ class FinalDecisionEngine(
         // EXECUTE_SMALL / EXECUTE_STANDARD bands during learning so the
         // brain can graduate. Floored at -10 so a tier-MICRO bootstrap token
         // doesn't drive minScore negative.
-        val starvationRelief = getStarvationRelief()
+        val starvationRelief = getStarvationRelief(isPaperMode)
         val sparseLayerRelief = try {
             com.lifecyclebot.v3.scoring.FluidLearningAI.getSparseLayerRelief()
         } catch (_: Throwable) { 0 }
@@ -544,9 +550,9 @@ class FinalDecisionEngine(
         } else rawBand
 
         if (band == DecisionBand.EXECUTE_AGGRESSIVE || band == DecisionBand.EXECUTE_STANDARD || band == DecisionBand.EXECUTE_SMALL) {
-            recordExecute()
+            recordExecute(isPaperMode)
         } else {
-            recordNonExecute()
+            recordNonExecute(isPaperMode)
         }
 
         return DecisionResult(

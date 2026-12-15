@@ -147,12 +147,16 @@ object LaneRealisedProbe8424 {
      * sealed ticket ends unexecuted ([releaseTicket9551], TicketExec8304.onDrop8304). One probe at a time is unchanged: an
      * open position occupies the lane, and a live admission still claims it.
      */
-    fun release9024(lane: String, mint: String, reason: String? = null): Boolean {
-        if (lane.isBlank() || mint.isBlank() || !releasable9024(reason)) return false
+    fun release9024(lane: String, mint: String, mode: String, candidateVersion: Long, reason: String? = null): Boolean {
+        // An FDG/authorizer refusal owns only its LIVE, exact, unsealed candidate. A sealed probe
+        // may be ended only by the ticket's own attempt, never by another evaluation of that mint.
+        if (!mode.equals("LIVE", true) || lane.isBlank() || mint.isBlank() ||
+            candidateVersion <= 0L || !releasable9024(reason)) return false
         var freed = false
         for (k in setOf(lane, try { CanonicalLaneIdentity6506.desk8392(lane) } catch (_: Throwable) { lane })) {
             val c = claims[k] ?: continue
-            if (c.mint == mint && claims.remove(k, c)) freed = true
+            if (c.mint == mint && c.candidateVersion == candidateVersion && c.attemptId.isBlank() &&
+                claims.remove(k, c)) freed = true
         }
         if (freed) {
             released9024.incrementAndGet()

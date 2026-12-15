@@ -36,14 +36,28 @@ object DecisionWindow9145 {
     private val lateInBand = AtomicLong(0L)
     private val late = AtomicLong(0L)
     private val moved = AtomicLong(0L)
+    private val expiredBeforeRoute9562 = AtomicLong(0L)
     private val lateMs = ConcurrentHashMap<String, Long>()
+
+    internal fun timeRefusal9562(createdAtMs: Long, nowMs: Long): String? =
+        if (createdAtMs <= 0L || nowMs < createdAtMs || nowMs - createdAtMs > MAX_AGE_MS_9158) LATE_9145 else null
+
+    /** A decision already beyond its send ceiling must never occupy the wallet route. */
+    internal fun checkBeforeRoute9562(mint: String, createdAtMs: Long, nowMs: Long): String? {
+        val reason = timeRefusal9562(createdAtMs, nowMs) ?: return null
+        late.incrementAndGet()
+        expiredBeforeRoute9562.incrementAndGet()
+        noteLate(mint, nowMs - createdAtMs)
+        try { PipelineHealthCollector.labelInc("BUY_DECISION_EXPIRED_BEFORE_ROUTE_9562") } catch (_: Throwable) {}
+        return reason
+    }
 
     /**
      * Pure: why a buy sealed at [createdAtMs] at decision price [decisionPx] may not be sent at [nowMs] at [execPx], or null.
      * [impactPct] is the quote's own reported price impact (NaN / unknown = none netted).
      */
     fun refusal9145(createdAtMs: Long, nowMs: Long, execPx: Double, decisionPx: Double, impactPct: Double = Double.NaN): String? {
-        if (createdAtMs <= 0L || nowMs - createdAtMs !in 0L..MAX_AGE_MS_9158) return LATE_9145
+        timeRefusal9562(createdAtMs, nowMs)?.let { return it }
         if (!(execPx.isFinite() && execPx > 0.0 && decisionPx.isFinite() && decisionPx > 0.0)) return MOVED_9145
         val impact = if (impactPct.isFinite()) impactPct.coerceIn(0.0, MAX_IMPACT_NETTED_PCT_9158) / 100.0 else 0.0
         val move = execPx / (decisionPx * (1.0 + impact)) - 1.0
@@ -76,7 +90,7 @@ object DecisionWindow9145 {
     private fun noteLate(mint: String, ageMs: Long) { if (lateMs.size < 200) lateMs[mint.take(8)] = ageMs }
 
     fun line9145(): String =
-        "decisionWindow9145[sent=${passed.get()} lateInBand=${lateInBand.get()} tooOld=${late.get()} moved=${moved.get()} lastLateMs{" +
+        "decisionWindow9145[sent=${passed.get()} lateInBand=${lateInBand.get()} tooOld=${late.get()} moved=${moved.get()} expiredBeforeRoute=${expiredBeforeRoute9562.get()} lastLateMs{" +
             lateMs.entries.toList().takeLast(6).joinToString(",") { "${it.key}=${it.value}" }.ifBlank { "-" } +
             "} rule=a live buy is sent only within ${(BAND_FRAC_9145 * 100).toInt()}% of its decision price (net of the quote's own impact) and within ${MAX_AGE_MS_9158 / 1000}s of its sealed decision; target ${WINDOW_MS_9145 / 1000}s; buy slippage capped at ${MAX_BUY_SLIPPAGE_BPS_9145}bps / ${MAX_BUY_SLIP_PCT_9145}%]"
 }

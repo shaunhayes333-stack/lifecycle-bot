@@ -1208,13 +1208,17 @@ object MoonshotTraderAI {
         return true
     }
 
+    private fun matchesHeldStopLotA07(pos: MoonshotPosition, held: com.lifecyclebot.data.Position): Boolean {
+        if (pos.isPaperMode != held.isPaperPosition) return false
+        val nativeId = pos.entryContext9320?.positionId
+        // Keep legacy rows usable when one side has no ID; decline only a known mismatch.
+        return nativeId.isNullOrBlank() || held.positionId.isBlank() || nativeId == held.positionId
+    }
+
     fun stopFor(ts: com.lifecyclebot.data.TokenState, held: com.lifecyclebot.data.Position): Double? {
         if (ts.position !== held) return null
         val book = if (held.isPaperPosition) paperPositions else livePositions
-        val pos = book[ts.mint]?.takeIf { it.isPaperMode == held.isPaperPosition } ?: return null
-        // Same book is necessary; an exact native ID must also match when both IDs are known.
-        val nativeId9550 = pos.entryContext9320?.positionId
-        if (!nativeId9550.isNullOrBlank() && held.positionId.isNotBlank() && nativeId9550 != held.positionId) return null
+        val pos = book[ts.mint]?.takeIf { matchesHeldStopLotA07(it, held) } ?: return null
         val predictiveSlPct: Double? = if (!pos.entryScore.isFinite()) null else try {
             com.lifecyclebot.engine.ExitDoctrine8169.recommendedSlPct8169(  // V5.0.8169 — never inside the lane's 15% invalidation
                 tradingMode = "MOONSHOT",
@@ -1620,9 +1624,15 @@ object MoonshotTraderAI {
     // EXIT CHECKING - LET WINNERS RIDE!
     // ═══════════════════════════════════════════════════════════════════════════
     
-    fun checkExit(mint: String, currentPrice: Double, isPaper: Boolean = isPaperMode): ExitSignal {
+    fun checkExit(
+        mint: String,
+        currentPrice: Double,
+        isPaper: Boolean = isPaperMode,
+        heldLotA07: com.lifecyclebot.data.Position? = null,
+    ): ExitSignal {
         val exitPositions7858 = if (isPaper) paperPositions else livePositions
         val pos = synchronized(exitPositions7858) { exitPositions7858[mint] } ?: return ExitSignal.HOLD
+        if (heldLotA07 != null && !matchesHeldStopLotA07(pos, heldLotA07)) return ExitSignal.HOLD
         val pnlVerdict = com.lifecyclebot.engine.OpenPnlSanity.inspect(entryPrice = pos.entryPrice, currentPrice = currentPrice, context = "MoonshotTraderAI.checkExit/${pos.symbol}/${mint.take(8)}")
         if (!pnlVerdict.ok) return ExitSignal.HOLD
         // V5.9.392 — stash latest trusted price so the unified open-positions card

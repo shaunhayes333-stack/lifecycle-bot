@@ -61,7 +61,8 @@ object StopLatencyCore8153 {
     /** Same dust floor as SellAmountAuthority.SELL_DUST_RAW (1 raw unit): at or below it nothing is sellable. */
     private val DUST_RAW_8153: BigInteger = BigInteger.ONE
 
-    data class HeldProof8153(val raw: BigInteger, val decimals: Int, val source: String, val atMs: Long)
+    data class HeldProof8153(val raw: BigInteger, val decimals: Int, val source: String, val atMs: Long,
+                             val owner: String = "", val mint: String = "")
 
     enum class BalanceRoute8153 { PROVEN_HOLDING, PARALLEL_READ, LEGACY_READ }
 
@@ -139,31 +140,40 @@ object StopLatencyCore8153 {
 
     // ── proof cache ─────────────────────────────────────────────────────────
 
-    private val proofs8153 = ConcurrentHashMap<String, HeldProof8153>()
-    private val refreshedAt8153 = ConcurrentHashMap<String, Long>()
+    private data class WalletMintA13(val owner: String, val mint: String)
+    private val proofs8153 = ConcurrentHashMap<WalletMintA13, HeldProof8153>()
+    private val refreshedAt8153 = ConcurrentHashMap<WalletMintA13, Long>()
 
-    /** Keep the newest positive proof for [mint]. */
-    fun record8153(mint: String, p: HeldProof8153) {
-        if (mint.isBlank() || !positive8153(p)) return
-        proofs8153.merge(mint, p) { old, new -> if (new.atMs >= old.atMs) new else old }
-        refreshedAt8153.merge(mint, p.atMs) { a, b -> maxOf(a, b) }
+    /** Only a positive observation with an explicit owner and mint may enter the wallet proof book. */
+    fun record8153(p: HeldProof8153) {
+        if (p.owner.isBlank() || p.mint.isBlank() || p.atMs <= 0L || !positive8153(p)) return
+        val key = WalletMintA13(p.owner, p.mint)
+        proofs8153.merge(key, p) { old, new -> if (new.atMs >= old.atMs) new else old }
+        noteRefresh8153(p.owner, p.mint, p.atMs)
         if (proofs8153.size > 2_000) {
             val cutoff = p.atMs - HOT_PROOF_TTL_MS_8153
             proofs8153.entries.removeIf { it.value.atMs < cutoff }
         }
     }
 
-    fun proof8153(mint: String): HeldProof8153? = proofs8153[mint]
+    fun proof8153(owner: String, mint: String, nowMs: Long): HeldProof8153? =
+        if (owner.isBlank() || mint.isBlank()) null else proofs8153[WalletMintA13(owner, mint)]
+            ?.takeIf { nowMs >= it.atMs && nowMs - it.atMs <= HOT_PROOF_TTL_MS_8153 }
 
-    /** A prewarm read was started for [mint] (a failing read is not re-asked every tick). */
-    fun noteRefresh8153(mint: String, nowMs: Long) { refreshedAt8153.merge(mint, nowMs) { a, b -> maxOf(a, b) } }
+    /** Prewarm throttle for this owner's read attempt, not another wallet's observation. */
+    fun noteRefresh8153(owner: String, mint: String, nowMs: Long) {
+        if (owner.isBlank() || mint.isBlank()) return
+        refreshedAt8153.merge(WalletMintA13(owner, mint), nowMs) { a, b -> maxOf(a, b) }
+    }
 
-    fun refreshedAt8153(): Map<String, Long> = HashMap(refreshedAt8153)
+    fun refreshedAt8153(owner: String): Map<String, Long> =
+        refreshedAt8153.entries.asSequence().filter { it.key.owner == owner }.associate { it.key.mint to it.value }
 
-    /** Drop bookkeeping for mints that are no longer open live positions. */
-    fun retain8153(openMints: Set<String>) {
-        proofs8153.keys.retainAll(openMints)
-        refreshedAt8153.keys.retainAll(openMints)
+    /** Drop bookkeeping outside this wallet's current live inventory. An older in-flight read retains its own key. */
+    fun retain8153(owner: String, openMints: Set<String>) {
+        if (owner.isBlank()) return
+        proofs8153.keys.removeIf { it.owner != owner || it.mint !in openMints }
+        refreshedAt8153.keys.removeIf { it.owner != owner || it.mint !in openMints }
     }
 
     // ── lanes ───────────────────────────────────────────────────────────────

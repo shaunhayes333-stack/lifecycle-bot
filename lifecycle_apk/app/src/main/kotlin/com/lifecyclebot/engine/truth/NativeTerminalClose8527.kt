@@ -41,7 +41,7 @@ object NativeTerminalClose8527 {
         val paper = receipt.mode == "paper"
         val win = WholePositionEconomics7835.from(row).returnPct > 0.0
         try {
-            val expectedRide8527 = Express.getActiveRides().firstOrNull { it.mint == mint && it.isPaper == paper }
+            val expectedRide8527 = Express.activeRideA24(mint, paper)
             if (CanonicalLaneIdentity6506.canonical(row.lane).equals("EXPRESS", true) && expectedRide8527 != null)
                 Express.exitRide(mint, exitPriceUsd, if (win) Express.ExitSignal.TAKE_PROFIT_30 else Express.ExitSignal.STOP_LOSS,
                     canonicalSlice8527 = receipt, expectedRide8527 = expectedRide8527)

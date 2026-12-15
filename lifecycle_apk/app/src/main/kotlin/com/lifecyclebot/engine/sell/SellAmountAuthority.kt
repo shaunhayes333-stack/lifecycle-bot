@@ -65,8 +65,8 @@ object SellAmountAuthority {
      * (SellRouteProbe8144). Not single-use like the poller's proof-ready entry: every processor plan of the same
      * sell (PumpPortal, Jupiter, Raydium, rescue) may size from it while it is fresh.
      */
-    private fun multiProviderHeld8144(mint: String): Resolution.Confirmed? {
-        val v = try { SellRouteProbe8144.cachedBalance8144(mint) } catch (_: Throwable) { null } ?: return null
+    private fun multiProviderHeld8144(mint: String, wallet: SolanaWallet?): Resolution.Confirmed? {
+        val v = try { SellRouteProbe8144.cachedBalance8144(wallet?.publicKeyB58.orEmpty(), mint) } catch (_: Throwable) { null } ?: return null
         if (!SellRouteProbe8144.held8144(v)) return null
         return Resolution.Confirmed(v.raw, v.decimals, Source.MULTI_PROVIDER_8144)
     }
@@ -439,15 +439,15 @@ object SellAmountAuthority {
         if (emergency7815) {
             consumeProofReady(mint)?.let { return it }
             emergencyWalletSnapshotBalance7730(mint, reason)?.let { return it }
-            multiProviderHeld8144(mint)?.let { return it }
+            multiProviderHeld8144(mint, wallet)?.let { return it }
         }
 
         // V5.0.8488 — the warm proven holding (no read issued) for every exit class before the whole-wallet read: a proof
         // wait polled that read on backoff while the same mint's holding was proven seconds earlier.
-        warmHolding8488(mint)?.let { return it }
+        warmHolding8488(mint, wallet?.publicKeyB58.orEmpty())?.let { return it }
         val normal = resolve(mint, wallet)
         if (normal is Resolution.Confirmed || normal is Resolution.Zero) return normal
-        multiProviderHeld8144(mint)?.let { return it }   // V5.0.8144
+        multiProviderHeld8144(mint, wallet)?.let { return it }   // V5.0.8144
         if (!emergency7815) consumeProofReady(mint)?.let { return it }
 
         val tracked = try { com.lifecyclebot.engine.HostWalletTokenTracker.getEntry(mint) } catch (_: Throwable) { null }
@@ -493,12 +493,12 @@ object SellAmountAuthority {
      * one-shot ready proof or resolve fallback quantities that the execution owner still needs.
      */
     fun isConfirmedZeroForExit(mint: String, wallet: SolanaWallet?): Boolean =
-        warmHolding8488(mint) == null && resolve(mint, wallet) is Resolution.Zero
+        warmHolding8488(mint, wallet?.publicKeyB58.orEmpty()) == null && resolve(mint, wallet) is Resolution.Zero
 
-    private fun warmHolding8488(mint: String): Resolution.Confirmed? {
+    private fun warmHolding8488(mint: String, owner: String): Resolution.Confirmed? {
         return try {
             if (com.lifecyclebot.engine.truth.WalletTokenAccountStateAuthority7253.isFrozen(mint)) return null
-            val p = StopLatencyWiring8153.provenHolding8153(mint) ?: return null
+            val p = StopLatencyWiring8153.provenHolding8153(mint, owner = owner) ?: return null
             try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("BALANCE_PROOF_WARM_HOLDING_8488") } catch (_: Throwable) {}
             Resolution.Confirmed(p.raw, p.decimals, Source.BALANCE_PROOF_POLLER)
         } catch (_: Throwable) { null }

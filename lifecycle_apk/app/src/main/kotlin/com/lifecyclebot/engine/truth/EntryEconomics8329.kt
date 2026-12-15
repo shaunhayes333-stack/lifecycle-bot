@@ -192,6 +192,24 @@ object EntryEconomics8329 {
         return "EDGE_CONSUMED"
     }
 
+    /**
+     * The sealed LIVE buy already passed admission. A real adverse move can spend
+     * its remaining edge; a fresh recheck must not apply a higher hurdle just
+     * because the sealed forecast started out stronger. Order/price/route guards
+     * are checked independently; this helper never authorizes a submission.
+     */
+    internal fun sealedMoveRefusal9563(
+        movePct: Double, capPct: Double, expectedGrossPct: Double, costPct: Double,
+    ): String? {
+        if (!movePct.isFinite()) return "ECONOMICS_UNAVAILABLE"
+        if (movePct > 0.0 && !capPct.isFinite()) return "EXHAUSTED_RALLY"
+        if (movePct > capPct) return "OVER_CAP"
+        if (!expectedGrossPct.isFinite() || !costPct.isFinite() || costPct < 0.0) return "ECONOMICS_UNAVAILABLE"
+        val chase = movePct.coerceAtLeast(0.0)
+        val remainingPct = (expectedGrossPct - chase) / (1.0 + chase / 100.0)
+        return if (remainingPct > costPct) null else "EDGE_CONSUMED"
+    }
+
     /** Pure: the USD price one UI token costs at a quote of [outRaw] raw tokens for [inSol] SOL; NaN when unknown. */
     fun quotePxUsd8329(inSol: Double, outRaw: Long, decimals: Int?, solUsd: Double): Double {
         if (decimals == null || decimals < 0 || decimals > 18 || outRaw <= 0L || !(inSol > 0.0) || !(solUsd > 0.0)) return Double.NaN
@@ -293,7 +311,7 @@ object EntryEconomics8329 {
         }
         if (source != "PUMPPORTAL") {
             val approvedPrice = approvedPrice9067(intent) ?: Double.NaN
-            ExecTrace9087.noteQuote9190(ts.mint, "BUY", px, approvedPrice)
+            ExecTrace9087.noteSealedBuyQuote9190(intent, px, approvedPrice, nowMs)
             DecisionWindow9145.check9145(ts.mint, intent.createdAt, nowMs, px, approvedPrice,
                 impactPct, intent.admissionProof?.hunterPick)?.let { reason ->
                 if (lastChase8726.size > 400) lastChase8726.clear()
@@ -326,8 +344,15 @@ object EntryEconomics8329 {
         val cap = if (!setupCap.isFinite() || chaseCapBinds8723(missed8723?.n60 ?: 0, missed8723?.meanNet60Pct ?: Double.NaN, missed8723?.stderr60Pct ?: Double.NaN)) setupCap
             else UNCAPPED_8723.also { labelInc("ENTRY_CHASE_CAP_UNPROVEN_8723_$lane") }
         val hunterBand = RunnerHunter9230.bandAnswer9230(intent.admissionProof?.hunterPick, ts.mint, px, nowMs)
-        val why = if (hunterBand == false) "RUNNER_PICK_OUTSIDE_BAND"
-            else consumed8329(move, if (hunterBand == true) UNCAPPED_8723 else cap, expected, cost, NetEdge8030.margin8391(lane, sizeSol, cost))
+        val quoteCap9563 = if (hunterBand == true) UNCAPPED_8723 else cap
+        val sealedGross9563 = intent.admissionProof?.expectedGrossPct
+        val why = when {
+            hunterBand == false -> "RUNNER_PICK_OUTSIDE_BAND"
+            intent.mode == "LIVE" && intent.fdgAllowed && intent.fdgVerdict == "BUY" &&
+                intent.hardNoReasons.isEmpty() && sealedGross9563 != null && sealedGross9563.isFinite() && sealedGross9563 > 0.0 ->
+                sealedMoveRefusal9563(move, quoteCap9563, sealedGross9563, cost)
+            else -> consumed8329(move, quoteCap9563, expected, cost, NetEdge8030.margin8391(lane, sizeSol, cost))
+        }
         synchronized(book) {
             book.checked.incrementAndGet()
             book.moves.addLast(move)
@@ -340,7 +365,7 @@ object EntryEconomics8329 {
         // V5.0.8726 — the numbers this refusal was made on, kept for the failed-buy record (ExecutionAttemptLease).
         if (lastChase8726.size > 400) lastChase8726.clear()
         lastChase8726[ts.mint] = "why=$why move=${"%.2f".format(move)}% cap=${if (cap.isFinite() && cap < UNCAPPED_8723) "%.1f".format(cap) else "none"}% " +
-            "expected=${"%.2f".format(expected)}% cost=${"%.2f".format(cost)}% setup=${setup?.name ?: sel ?: "-"} latencyMs=${nowMs - observedAt} source=$source"
+            "expected=${"%.2f".format(expected)}% cost=${"%.2f".format(cost)}% setup=${setup?.name ?: sel ?: "-"} latencyMs=${nowMs - observedAt} decisionToQuoteMs=${(nowMs - intent.createdAt).takeIf { intent.createdAt > 0L && it >= 0L } ?: "-"} source=$source"
         labelInc(label)
         labelInc("${label}_$why")
         try {

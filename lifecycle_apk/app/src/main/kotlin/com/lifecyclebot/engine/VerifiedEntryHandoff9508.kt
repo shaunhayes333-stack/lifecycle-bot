@@ -60,6 +60,15 @@ object VerifiedEntryHandoff9508 {
         captured
     }
 
+    /** Restart evidence reads the callback's own frozen draft, never the ambient host position. */
+    internal fun forPendingEvidence(captured: Captured?, mint: String, reservedId: String, attemptId: String,
+                                   candidateVersion: Long): Position? {
+        if (captured == null || reservedId.isBlank() || attemptId.isBlank() || candidateVersion <= 0L ||
+            captured.paper || captured.mint != mint || captured.reservedPositionId != reservedId ||
+            captured.attemptId != attemptId || captured.candidateVersion != candidateVersion) return null
+        return captured.snapshot()
+    }
+
     private fun matches(captured: Captured, receipt: Receipt): Boolean =
         receipt.positionId.isNotBlank() && captured.mint == receipt.mint && captured.paper == receipt.paper &&
             captured.attemptId == receipt.attemptId && captured.candidateVersion == receipt.candidateVersion

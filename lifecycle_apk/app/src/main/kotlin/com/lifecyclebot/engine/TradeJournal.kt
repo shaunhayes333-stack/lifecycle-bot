@@ -658,7 +658,7 @@ class TradeJournal(private val ctx: Context) {
                 "Entry Price Source",
                 "Entry Pool"
             ).plus(com.lifecyclebot.engine.truth.ExecTrace9087.COLUMNS_9087).plus(com.lifecyclebot.engine.truth.AfterExit9088.COLUMNS_9088)
-                .plus(listOf("Transaction Signature", "Economic Event ID", "Proceeds (SOL)", "Approved Buy Price (USD)", "Pre-send Buy Quote (USD)", "Finalized Whole Position Net (SOL)")).plus(com.lifecyclebot.engine.truth.PositionExcursion8082.HOLD_COLUMNS_9397).plus(com.lifecyclebot.engine.truth.PositionExcursion8082.PATH_COLUMNS_9428).plus(com.lifecyclebot.engine.truth.StopFill9441.COLUMNS_9441).joinToString(",") + "," + com.lifecyclebot.engine.truth.ExecTrace9087.COLUMNS_9465.joinToString(",") + "," + (receiptColumns9465 + clocks9499).joinToString(",")   // V5.0.9465 — append provenance after all 81 original columns.
+                .plus(listOf("Transaction Signature", "Economic Event ID", "Proceeds (SOL)", "Approved Buy Price (USD)", "Pre-send Buy Quote (USD)", "Finalized Whole Position Net (SOL)")).plus(com.lifecyclebot.engine.truth.PositionExcursion8082.HOLD_COLUMNS_9397).plus(com.lifecyclebot.engine.truth.PositionExcursion8082.PATH_COLUMNS_9428).plus(com.lifecyclebot.engine.truth.StopFill9441.COLUMNS_9441).joinToString(",") + "," + com.lifecyclebot.engine.truth.ExecTrace9087.COLUMNS_9465.joinToString(",") + "," + (receiptColumns9465 + clocks9499 + com.lifecyclebot.engine.truth.ExecTrace9087.SHEET_FENCE_COLUMNS8323).joinToString(",")   // V5.0.9465 — append provenance after all 81 original columns.
         )
 
         // Canonical row emission. Each row uses deriveRowAccounting; rows that
@@ -758,7 +758,8 @@ class TradeJournal(private val ctx: Context) {
                         leg?.takeIf { it.side == "BUY" && it.approvedPrice9294 > 0 }?.approvedPrice9294?.toString().orEmpty(),
                         leg?.takeIf { it.side == "BUY" && it.approvedPrice9294 > 0 }?.quote9190?.toString().orEmpty(),
                         finalizedPositionNet9295(e))).plus(hold9397(e)).joinToString(",") + "," + stopFill9441(e, leg).joinToString(",") + "," + exec9465(leg).joinToString(",") + "," +
-                        (receiptColumns9465(e, slices9465[receiptScope9465(e)].orEmpty()) + clockCells9499(e, leg)).joinToString(",") { it.csvEscape() }   // V5.0.9397 — the hold; 9441 — trigger vs fill
+                        (receiptColumns9465(e, slices9465[receiptScope9465(e)].orEmpty()) + clockCells9499(e, leg) +
+                            com.lifecyclebot.engine.truth.ExecTrace9087.sheetFenceColumns8323(leg)).joinToString(",") { it.csvEscape() }   // V5.0.9397 — the hold; 9441 — trigger vs fill
             )
             if (acct.invariantViolations.isEmpty() && !legacyInvalid) {
                 emitted += EmittedRow(e, acct)

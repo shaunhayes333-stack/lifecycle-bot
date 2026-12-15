@@ -4625,6 +4625,7 @@ class Executor(
         sizeSol: Double,
         score: Double,
         lane: String,
+        sealedMode9563: String,
     ): Boolean {
         if (sizeSol <= 0.0) return false
         if (RuntimeModeAuthority.isLive() && movedSinceDecisionRefused8094(ts, lane) &&
@@ -4740,6 +4741,15 @@ class Executor(
                 }
             }
             val blocked = expected < required * COST_EDGE_MARGIN_7162
+            if (blocked && sealedMode9563.equals("LIVE", ignoreCase = true)) {
+                // This pooled lane forecast is neither this mint's path nor an executable quote.
+                try {
+                    PipelineHealthCollector.labelInc("POOLED_COST_EDGE_LIVE_ADVISORY_9563")
+                    ForensicLogger.lifecycle("POOLED_COST_EDGE_LIVE_ADVISORY_9563",
+                        "mint=${ts.mint.take(10)} lane=$laneKey expected=$expected required=$required sizeSol=$sizeSol")
+                } catch (_: Throwable) {}
+                return false
+            }
             if (blocked) {
                 try {
                     PipelineHealthCollector.labelInc("COST_EXCEEDS_EDGE_REFUSED_7162")
@@ -9284,6 +9294,8 @@ class Executor(
         // -25% bag through a quote outage is correct behaviour.
         run {
             val pos = ts.position
+            val observedQuickRunnerLot9562 = pos.positionId
+            val observedQuickRunnerEntry9562 = pos.entryTime
             if (!pos.isOpen || pos.entryPrice <= 0.0) return@run
             val livePnlVerdict6038 = if (currentPrice > 0.0) OpenPnlSanity.inspectPosition(pos, currentPrice, "Executor.quote_outage_live_6038/${ts.symbol}/${ts.mint.take(8)}", emit = true, mint = ts.mint) else OpenPnlSanity.Verdict(false, reason = "NO_LIVE_PRICE")
             val livePnl = if (livePnlVerdict6038.ok) livePnlVerdict6038.pnlPct else Double.NaN
@@ -9505,6 +9517,9 @@ class Executor(
                 // give-back exits) and the moonbag rides on the lane's own exits;
                 // once banked this block stands aside. Non-runner lanes unchanged.
                 // V5.0.8468 — a fast contract lane banks a moonbag only once promoted (RunnerExitProfile7277.runnerExits8468).
+                // A fresh position for the same mint cannot inherit a previous holding's profit shortcut.
+                if (ts.position !== pos || pos.positionId != observedQuickRunnerLot9562 ||
+                    pos.entryTime != observedQuickRunnerEntry9562) return@quickRunner
                 val runnerLane7349 = try { RunnerTrail8419.runnerPosition8521(ts) } catch (_: Throwable) { false }
                 val runnerKey7349 = ts.position.positionId.ifBlank { ts.mint }
                 val runnerBanked7349 = runnerLane7349 && MoonbagRunner7322.bankedPeakFor8769(ts) != null   // V5.0.8769
@@ -9533,10 +9548,11 @@ class Executor(
                         onLog("🚀 RUNNER BANKED: ${ts.symbol} +${bestPnl.toInt()}% — ${(bankFraction7349 * 100).toInt()}% banked, moonbag rides", ts.mint)
                         return
                     }
-                    // The partial did not apply: fall through to the original full exit.
+                    // The partial did not apply. A refused (or still pending) slice does not
+                    // delegate authority over the remainder to the non-runner 6x/10x exits.
                 }
-                if (runnerBanked7349) {
-                    // Moonbag already banked: the lane's own exits run the rest.
+                if (runnerLane7349) {
+                    // Whether banked or not, this lane's ladder and protective exits own the rest.
                 } else if (bestPnl >= 500.0 && !bothConfirm10x && !bothConfirm6x) {
                     try {
                         ForensicLogger.lifecycle(
@@ -14331,12 +14347,13 @@ class Executor(
      * later proves the fill (TradeVerifier LANDED or wallet promotion 7133) stamps
      * EXEC/OPEN on the specialist record that holds the TICKET.
      */
-    private fun pendingProofBind7868(intent: ExecutableOpenGate.ExecutionIntent?, positionId: String) {
+    private fun pendingProofBind7868(intent: ExecutableOpenGate.ExecutionIntent?, positionId: String,
+                                     captured: VerifiedEntryHandoff9508.Captured?) {
         buyPhase("BUY_PENDING_BALANCE_PROOF")
         if (intent != null && intent.mode.equals("LIVE", true)) {
             val lane7871 = intent.canonicalLane.ifBlank { intent.lane }
             LivePendingAttempt7868.bind(intent.mint, intent.attemptId, lane7871, positionId,
-                entry7871 = pendingEntrySnapshot7871(intent, lane7871), candidateVersion7876 = intent.candidateVersion)
+                entry7871 = pendingEntrySnapshot7871(intent, lane7871, positionId, captured), candidateVersion7876 = intent.candidateVersion)
             WalletCapacitySeal7868.release(intent.mint, attemptId = intent.attemptId)
         }
     }
@@ -14388,34 +14405,44 @@ class Executor(
     private fun pendingEntrySnapshot7871(
         intent: ExecutableOpenGate.ExecutionIntent,
         lane: String,
-    ): com.lifecyclebot.engine.truth.EntryStrategySnapshot6450.Snapshot? = try {
-        val ts = try { BotService.status.tokens[intent.mint] } catch (_: Throwable) { null }
-        val policy = ts?.position?.entryPolicySnapshot.orEmpty()
-        com.lifecyclebot.engine.truth.EntryStrategySnapshot6450.Snapshot(
-            entryDeployer = ts?.tokenMap?.creatorOrDevWallet.orEmpty(),
-            positionId = "", mint = intent.mint, entryLane = lane, entryStrategyPid = "",
-            candidateVersion8090 = intent.candidateVersion, mode8090 = intent.mode,
-            copyEntry9311 = intent.copyEntry9311,
-            entryTactic = policyField6568(policy, "entryTactic").ifBlank { "UNKNOWN" },
-            entryRiskProfile = "", entryExitProfile = "",
-            entrySource = ts?.source.orEmpty(),
-            entryScore = intent.effectiveEntryScore7256.takeIf { it >= 0 } ?: (ts?.position?.entryScore?.toInt() ?: 0),
-            entryLiquiditySol = 0.0,
-            entryMarketCapUsd = ts?.lastMcap ?: 0.0,
-            entryTimestampMs = ts?.position?.entryTime ?: 0L,
-            entryThresholdSnapshot = policy,
-            entryPolicySnapshotId = "${intent.attemptId}:7871", entryTacticVersion = "6568",
-            educationScores8491 = com.lifecyclebot.v3.scoring.EducationSubLayerAI.entryScoresJson8491(intent.mint, intent.mode),
-            v4EntryContext8491 = com.lifecyclebot.v4.meta.TradeLessonRecorder.captureMemeEntry8491(intent.mint, ts?.symbol.orEmpty(), lane, intent.mode, ts?.lastPrice ?: 0.0),
-            v3Components = "score=${ts?.lastV3Score ?: intent.effectiveEntryScore7256};phase=${ts?.phase.orEmpty()}",
-            policyAuthority = policyField6568(policy, "policyAuthority").ifBlank { "BOOTSTRAP" },
-            entryLiquidityUsd = intent.liquidityUsd.takeIf { it > 0.0 } ?: (ts?.lastLiquidityUsd ?: 0.0),
-            entryRugEvidence = "rug=${intent.rugScore};safety=${intent.safetyVerdict}",
-            entryPriceUsd = ts?.lastPrice ?: 0.0,
-            authorizationReason = "FDG:${intent.fdgVerdict};attempt=${intent.attemptId}" + EntryContinuity8418.summary8418(intent.attemptId),  // V5.0.8418 — approved vs executed
-            hunterPickAtMs = intent.admissionProof?.hunterPick?.atMs ?: 0L, launchEdge9278 = intent.admissionProof?.launchEdge9278 == true, runnerEntry = intent.runnerEntry, decisionChart9099 = intent.decisionChart9099,
-        )
-    } catch (_: Throwable) { null }
+        reservedId: String,
+        captured: VerifiedEntryHandoff9508.Captured?,
+    ): com.lifecyclebot.engine.truth.EntryStrategySnapshot6450.Snapshot? {
+        // The ambient mint row may have stayed on a different funded lot or already moved on.
+        val entry = VerifiedEntryHandoff9508.forPendingEvidence(captured, intent.mint, reservedId,
+            intent.attemptId, intent.candidateVersion) ?: return null
+        return try {
+            val ts = try { BotService.status.tokens[intent.mint]?.takeIf {
+                val owner = it.position
+                owner.positionId == reservedId && owner.pendingVerify && !owner.isPaperPosition
+            } } catch (_: Throwable) { null }
+            val policy = entry.entryPolicySnapshot
+            com.lifecyclebot.engine.truth.EntryStrategySnapshot6450.Snapshot(
+                entryDeployer = ts?.tokenMap?.creatorOrDevWallet.orEmpty(),
+                positionId = reservedId, mint = intent.mint, entryLane = lane, entryStrategyPid = "",
+                candidateVersion8090 = intent.candidateVersion, mode8090 = intent.mode,
+                copyEntry9311 = intent.copyEntry9311,
+                entryTactic = policyField6568(policy, "entryTactic").ifBlank { "UNKNOWN" },
+                entryRiskProfile = "", entryExitProfile = "",
+                entrySource = ts?.source.orEmpty(),
+                entryScore = intent.effectiveEntryScore7256.takeIf { it >= 0 } ?: entry.entryScore.toInt(),
+                entryLiquiditySol = 0.0,
+                entryMarketCapUsd = entry.entryMcap,
+                entryTimestampMs = entry.entryTime,
+                entryThresholdSnapshot = policy,
+                entryPolicySnapshotId = "${intent.attemptId}:7871", entryTacticVersion = "6568",
+                educationScores8491 = if (ts != null) com.lifecyclebot.v3.scoring.EducationSubLayerAI.entryScoresJson8491(intent.mint, intent.mode) else "",
+                v4EntryContext8491 = com.lifecyclebot.v4.meta.TradeLessonRecorder.captureMemeEntry8491(intent.mint, intent.symbol, lane, intent.mode, entry.entryPrice),
+                v3Components = "score=${intent.effectiveEntryScore7256};phase=${entry.entryPhase}",
+                policyAuthority = policyField6568(policy, "policyAuthority").ifBlank { "BOOTSTRAP" },
+                entryLiquidityUsd = intent.liquidityUsd.takeIf { it > 0.0 } ?: entry.entryLiquidityUsd,
+                entryRugEvidence = "rug=${intent.rugScore};safety=${intent.safetyVerdict}",
+                entryPriceUsd = entry.entryPrice,
+                authorizationReason = "FDG:${intent.fdgVerdict};attempt=${intent.attemptId}" + EntryContinuity8418.summary8418(intent.attemptId),  // V5.0.8418 — approved vs executed
+                hunterPickAtMs = intent.admissionProof?.hunterPick?.atMs ?: 0L, launchEdge9278 = intent.admissionProof?.launchEdge9278 == true, runnerEntry = intent.runnerEntry, decisionChart9099 = intent.decisionChart9099,
+            )
+        } catch (_: Throwable) { null }
+    }
 
     /**
      * V5.0.7868 — the live meme intent is the sealed ExecutableOpenGate intent.
@@ -15050,14 +15077,13 @@ class Executor(
             onLog("🛑 Rug-blacklist veto: ${ts.symbol} (rugged ≤24h ago)", "discipline")
             return
         }
-        // V5.0.7162 — refuse a trade whose forecast edge cannot clear its own
-        // round-trip cost, rather than shrinking it to dust and paying the
-        // fixed leg anyway. See costExceedsEdge7162.
+        // The same-token move refusal still binds. The older pooled round-trip
+        // comparison remains a diagnostic on a sealed live order, not a route veto.
         // (costExceedsEdge7162 logs the full comparison itself; no local
         // trace helper here — buyAttemptTrace4576 is scoped to liveBuy.)
         // doBuy returns Unit, and its header requires every early return to
         // bump FDG_BUY_TO_AUTH_DROP_<reason>, so this one does.
-        if (costExceedsEdge7162(ts, effSol, score, laneTag)) {
+        if (costExceedsEdge7162(ts, effSol, score, laneTag, sealedDispatch9555.mode)) {
             try { PipelineHealthCollector.labelInc("FDG_BUY_TO_AUTH_DROP_COST_EXCEEDS_EDGE_7162") } catch (_: Throwable) {}
             return
         }
@@ -20756,7 +20782,8 @@ class Executor(
                 // leave with it, so the next lane FDG approved takes the coin on its next pass instead of reading
                 // OWNED_BY_<lane>_7868 until the version turns (8471: SHITCOIN lost 18 approvals to a MOONSHOT that bought none).
                 try {
-                    val failed8475 = attemptId.ifBlank { ExecutableOpenGate.recentAllowedAttemptIdAnyLane(ts.mint, "LIVE").orEmpty() }
+                    // A terminal belongs to the attempted seal, never a newer owner looked up by mint.
+                    val failed8475 = recoveredLiveAttemptId
                     ExecutableOpenGate.releaseFailedBuy8475(failed8475, ts.mint, reason)
                 } catch (_: Throwable) {}
             }
@@ -20810,6 +20837,10 @@ class Executor(
             } catch (_: Throwable) {}
             if (exhausted8080) buyTerminalFail(reason8080) else buyTerminalRecorded = true
             return true
+        }
+        DecisionWindow9145.checkBeforeRoute9562(ts.mint, sealedIntent7835.createdAt, System.currentTimeMillis())?.let {
+            buyTerminalFail("BUY_TERMINAL_${EntryContinuity8418.PREFIX}$it")
+            return false
         }
         liveStage("TOKEN_MAP_START", "source=${ts.source.take(80)}")
         try { TokenMapAuthority.ensureDiscoveryTokenMap(ts, ts.source) } catch (_: Throwable) {}
@@ -21530,6 +21561,11 @@ class Executor(
             return false
         }
         liveBuyMutexAcquired = true
+        // Preflight may have run while a competing fill held the wallet. Use the original seal, not a new clock.
+        DecisionWindow9145.checkBeforeRoute9562(ts.mint, sealedIntent7835.createdAt, System.currentTimeMillis())?.let {
+            buyTerminalFail("BUY_TERMINAL_${EntryContinuity8418.PREFIX}$it")
+            return false
+        }
 
         val lamports = (effectiveSol * 1_000_000_000L).toLong()
         val tradeKey = LiveTradeLogStore.keyFor(ts.mint, System.currentTimeMillis())
@@ -21904,7 +21940,7 @@ class Executor(
             } catch (_: Throwable) {}
             liveStage("POSITION_PENDING_PROOF", "signature=${sig.take(16)} qty=$finalQty")
             buyAttemptTrace4576("POSITION_PENDING_PROOF", "route=$routerLabel signature=${sig.take(16)}")
-            pendingProofBind7868(sealedIntent7835, canonicalAttemptPosition7863)
+            pendingProofBind7868(sealedIntent7835, canonicalAttemptPosition7863, capturedEntry9508)
             
             fun commitVerifiedLiveBuySideEffects6637(
                 qtyUi: Double,
@@ -24555,7 +24591,7 @@ class Executor(
             val emergency8094 = com.lifecyclebot.engine.sell.ProtectiveExitClass7807.isEmergency(reason)
             // V5.0.8488 — nor does any exit whose holding is already proven warm (positive, newer than every order for the
             // mint): the guard's wallet read only looks for a zero, which that proof rules out.
-            val warm8488 = !emergency8094 && (try { com.lifecyclebot.engine.sell.StopLatencyWiring8153.provenHolding8153(ts.mint) != null } catch (_: Throwable) { false })
+            val warm8488 = !emergency8094 && (try { com.lifecyclebot.engine.sell.StopLatencyWiring8153.provenHolding8153(ts.mint, owner = wallet?.publicKeyB58.orEmpty()) != null } catch (_: Throwable) { false })
             val closeGuard = try { com.lifecyclebot.engine.sell.LivePositionCloseAuthority.preSellGuard(ts.mint, ts.symbol ?: "?", if (emergency8094 || warm8488) null else wallet) } catch (_: Throwable) { null }
             if (closeGuard?.blocked == true) {
                 try { ForensicLogger.lifecycle("REQUEST_SELL_SUPPRESSED_CLOSE_AUTHORITY", "mint=${ts.mint.take(10)} symbol=${ts.symbol} guard=${closeGuard.reason} state=${closeGuard.state}") } catch (_: Throwable) {}
@@ -27643,7 +27679,8 @@ class Executor(
             try {
                 val manEx = if (isWin) com.lifecyclebot.v3.scoring.ManipulatedTraderAI.ManipExitSignal.TAKE_PROFIT
                             else com.lifecyclebot.v3.scoring.ManipulatedTraderAI.ManipExitSignal.STOP_LOSS
-                com.lifecyclebot.v3.scoring.ManipulatedTraderAI.closePosition(ts.mint, price, manEx, isPaper = true)
+                com.lifecyclebot.v3.scoring.ManipulatedTraderAI.closePosition(ts.mint, price, manEx, isPaper = true,
+                    settledPositionId = terminalPid6455)
             } catch (_: Exception) {}
             // The receipt-bound terminal callback below owns DIP_HUNTER, PROJECT_SNIPER and EXPRESS.
 
@@ -28311,7 +28348,8 @@ class Executor(
         try {
             val manEx = if (isProfit6) com.lifecyclebot.v3.scoring.ManipulatedTraderAI.ManipExitSignal.TAKE_PROFIT
                         else com.lifecyclebot.v3.scoring.ManipulatedTraderAI.ManipExitSignal.STOP_LOSS
-            com.lifecyclebot.v3.scoring.ManipulatedTraderAI.closePosition(tradeId.mint, price, manEx, isPaper = true)
+            com.lifecyclebot.v3.scoring.ManipulatedTraderAI.closePosition(tradeId.mint, price, manEx, isPaper = true,
+                settledPositionId = terminalPid6455)
         } catch (_: Exception) {}
         if (pos.tradingMode == "EXPRESS" || pos.tradingMode == "PROJECT_SNIPER" || pos.tradingMode == "DIP_HUNTER") {
             val closed = com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.getPosition(terminalPid6455)
@@ -28578,6 +28616,7 @@ class Executor(
         val protective8739 = try { com.lifecyclebot.engine.sell.SellAmountAuthority.isEmergencyExitReason(reason) } catch (_: Throwable) { false }
         val one = try {
             wallet.getSingleMintBalanceRead8527(ts.mint, if (protective8739) PROTECTIVE_BALANCE_MS_8739 else 2_500L)
+                ?.takeIf { it.owner == wallet.publicKeyB58 && it.mint == ts.mint }
                 ?.also { com.lifecyclebot.engine.sell.StopLatencyWiring8153.rememberExitRead9290(wallet, it) }?.amount
         } catch (_: Throwable) { null }
         if (one != null) {
@@ -29106,7 +29145,7 @@ class Executor(
                         }
                     }
                 }
-                val stop8363 = StopBroadcast8363.rescue8363(ts, reason, recovered, walletReadIndeterminate)  // V5.0.8363 — a stop broadcasts on the canonical qty
+                val stop8363 = StopBroadcast8363.rescue8363(ts, reason, recovered, walletReadIndeterminate, owner = wallet.publicKeyB58)  // V5.0.8363 — a stop broadcasts on the canonical qty
                 if (stop8363 != null) { tokenData = stop8363; mapEmpty = false; recovered = true }
                 if (!recovered) {
                     // V5.0.3762 — strict live balance authority. Wallet-token read
@@ -29762,6 +29801,11 @@ class Executor(
                                 "Re-quote ${currentSlip}bps FAILED: ${qex.message?.take(80) ?: "?"}",
                                 slippageBps = currentSlip, traderTag = "MEME",
                             )
+                            if (com.lifecyclebot.engine.sell.ExitProviderHealth.rotateAfterJupiterRequoteFailure9551(qex.message)) {
+                                // Resolve any already-signed liability before a venue rotation builds another route.
+                                if (sig == null) sig = adoptUnresolvedSignedSell8087(ts.mint, sellTradeKey)
+                                break
+                            }
                             continue
                         }
                     }
@@ -31081,7 +31125,8 @@ class Executor(
             try {
                 val manEx = if (isWin) com.lifecyclebot.v3.scoring.ManipulatedTraderAI.ManipExitSignal.TAKE_PROFIT
                             else com.lifecyclebot.v3.scoring.ManipulatedTraderAI.ManipExitSignal.STOP_LOSS
-                com.lifecyclebot.v3.scoring.ManipulatedTraderAI.closePosition(tradeId.mint, exitPrice, manEx, isPaper = false)
+                com.lifecyclebot.v3.scoring.ManipulatedTraderAI.closePosition(tradeId.mint, exitPrice, manEx, isPaper = false,
+                    settledPositionId = nativeCompletion8527.receipt?.takeIf { it.terminal }?.positionId)
             } catch (_: Exception) {}
             try {
                 val dipEx = if (isWin) com.lifecyclebot.v3.scoring.DipHunterAI.DipExitSignal.RECOVERY_TARGET

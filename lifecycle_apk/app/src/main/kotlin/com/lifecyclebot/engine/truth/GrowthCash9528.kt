@@ -7,6 +7,7 @@ import java.math.MathContext
 /**
  * Reporting-only cash witness for one exact closed lot. The caller groups the journal once by exact mode and
  * position ID; it must not filter by mint and hide a conflicting receipt. No identity is repaired or inferred here.
+ * Every live sale needs its own recorded finalized signature, including partials.
  * Recorded fees (including historical defaults of zero) are journal evidence, not independent wallet reconciliation.
  * NON_MANUAL classifies sale reasons only; it does not prove automatic entry or grant any trading/learning authority.
  */
@@ -20,7 +21,8 @@ internal object GrowthCash9528 {
         MODE_MISMATCH, POSITION_MISMATCH, MINT_MISMATCH, LANE_MISMATCH,
         MISSING_RECEIPT_ID, DUPLICATE_RECEIPT_ID, INVALID_EVENT_TIME, EVENT_AFTER_CLOSE,
         AMBIGUOUS_EVENT_TIME, EVENT_AFTER_FINAL, NO_BUY_RECEIPT, MISSING_FINAL_RECEIPT,
-        UNCONFIRMED_FINAL_RECEIPT, INVALID_BUY, QUANTITY_SCALE_MISMATCH, INVALID_SELL,
+        UNCONFIRMED_PARTIAL_RECEIPT, UNCONFIRMED_FINAL_RECEIPT, DUPLICATE_LIVE_SELL_SIGNATURE,
+        INVALID_BUY, QUANTITY_SCALE_MISMATCH, INVALID_SELL,
         BASIS_DERIVED_RECEIPT, QUANTITY_MISMATCH, BASIS_MISMATCH, FEE_MISMATCH,
         LEG_PNL_MISMATCH, CANONICAL_NET_MISMATCH, CANONICAL_RETURN_MISMATCH, ARITHMETIC_INVALID
     }
@@ -69,6 +71,7 @@ internal object GrowthCash9528 {
 
     private class State(val lot: Lot) {
         val ids = HashSet<String>()
+        val liveSellSignatures = HashSet<String>()
         var previousAt = 0L
         var firstBuyAt = 0L
         var principal = 0.0
@@ -120,6 +123,13 @@ internal object GrowthCash9528 {
         fun sell(e: EconomicEventSchema6464.Sell): Reason? {
             if (buys == 0) return Reason.NO_BUY_RECEIPT
             if (e.basisDerived8418) return Reason.BASIS_DERIVED_RECEIPT
+            if (lot.mode == "live") {
+                val sig = e.confirmedSignature8422
+                if (sig.isBlank() || sig != sig.trim())
+                    return if (e.partial) Reason.UNCONFIRMED_PARTIAL_RECEIPT else Reason.UNCONFIRMED_FINAL_RECEIPT
+                // A different persistence key cannot make one signed settlement into two cash legs.
+                if (!liveSellSignatures.add(sig)) return Reason.DUPLICATE_LIVE_SELL_SIGNATURE
+            }
             if (e.soldQty.signum() <= 0 || e.remainingQty.signum() < 0 ||
                 !e.grossProceedsSol.isFinite() || e.grossProceedsSol < 0.0 ||
                 !e.netProceedsSol.isFinite() || e.netProceedsSol < 0.0) return Reason.INVALID_SELL
@@ -156,8 +166,6 @@ internal object GrowthCash9528 {
 
         fun finish(): Result {
             val last = terminal ?: return Result.Unknown(Reason.MISSING_FINAL_RECEIPT)
-            if (lot.mode == "live" && last.confirmedSignature8422.isBlank())
-                return Result.Unknown(Reason.UNCONFIRMED_FINAL_RECEIPT, last.idempotencyKey)
             if (bought != sold || !agrees(unallocated, 0.0)) return Result.Unknown(Reason.QUANTITY_MISMATCH)
             val capital = principal + entryFees
             val net = proceeds - capital

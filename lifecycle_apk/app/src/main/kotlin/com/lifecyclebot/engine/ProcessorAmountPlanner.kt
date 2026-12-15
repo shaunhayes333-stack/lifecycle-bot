@@ -232,11 +232,11 @@ object ProcessorAmountPlanner {
         // serial whole-wallet read + re-read held the balance stage 66 s on average. Same downstream sizing and checks.
         val warm8488 = try {
             if (com.lifecyclebot.engine.truth.WalletTokenAccountStateAuthority7253.isFrozen(ts.mint)) null
-            else com.lifecyclebot.engine.sell.StopLatencyWiring8153.provenHolding8153(ts.mint)
+            else com.lifecyclebot.engine.sell.StopLatencyWiring8153.provenHolding8153(ts.mint, owner = wallet.publicKeyB58)
                 ?.let { mapOf(ts.mint to com.lifecyclebot.engine.truth.CanonicalTokenAmount(it.raw, it.decimals)) }
         } catch (_: Throwable) { null }
         if (warm8488 != null) try { PipelineHealthCollector.labelInc("SELL_BALANCE_WARM_PROOF_8488") } catch (_: Throwable) {}
-        val first8020 = warm8488 ?: SellBalanceProof8237.accounts8237(ts.mint, System.currentTimeMillis()) {
+        val first8020 = warm8488 ?: SellBalanceProof8237.accounts8237(ts.mint, wallet.publicKeyB58, System.currentTimeMillis()) {
             try { wallet.getTokenAccountsWithDecimalsBounded() } catch (e: Exception) {
                 ErrorLogger.warn("ProcessorAmountPlanner", "BALANCE_UNKNOWN ${ts.symbol}: token-account read failed: ${e.message}")
                 null

@@ -382,18 +382,25 @@ object HeardClock9075 {
         timing9080[m]?.consumed = true
         if (!filled9080.add(m)) return
         if (filled9080.size > 20_000) filled9080.clear()
-        val t = timing9087(m) ?: run { fillUntimed9080.incrementAndGet(); return }
-        synchronized(decisionToFill9080) { decisionToFill9080.ms[(decisionToFill9080.n % KEEP_9075).toInt()] = (atMs - t[1]).coerceAtLeast(0L); decisionToFill9080.n++ }
-        synchronized(heardToFill9080) { heardToFill9080.ms[(heardToFill9080.n % KEEP_9075).toInt()] = (atMs - t[0]).coerceAtLeast(0L); heardToFill9080.n++ }
+        val t = timing9087(m)
+        val gap = discoveryFillSpans9564(t?.get(0) ?: 0L, t?.get(1) ?: 0L, atMs)
+            ?: run { fillUntimed9080.incrementAndGet(); return }
+        synchronized(decisionToFill9080) { decisionToFill9080.ms[(decisionToFill9080.n % KEEP_9075).toInt()] = gap.first; decisionToFill9080.n++ }
+        synchronized(heardToFill9080) { heardToFill9080.ms[(heardToFill9080.n % KEEP_9075).toInt()] = gap.second; heardToFill9080.n++ }
     }
+
+    /** Clock inversions do not become zero-latency fills. */
+    internal fun discoveryFillSpans9564(heard: Long, firstDecision: Long, confirmed: Long): Pair<Long, Long>? =
+        if (heard > 0L && heard <= firstDecision && firstDecision <= confirmed)
+            (confirmed - firstDecision) to (confirmed - heard) else null
 
     private fun ringValues9080(r: Ring): List<Long> = synchronized(r) { (0 until minOf(r.n, KEEP_9075.toLong()).toInt()).map { r.ms[it] } }
 
-    /** Brief: decision -> fill and heard -> fill for live buys, p50 / p90. */
+    /** Discovery context only: first lane decision -> fill and heard -> fill; not sealed buy latency. */
     fun fillLine9080(): String {
         fun s(ms: Long) = if (ms < 0L) "-" else "%.1fs".format(java.util.Locale.US, ms / 1000.0)
         val d = ringValues9080(decisionToFill9080); val h = ringValues9080(heardToFill9080)
-        return "liveFill9080{n=${d.size} decision->fill p50=${s(quantile9075(d, 0.5))} p90=${s(quantile9075(d, 0.9))} " +
+        return "liveFill9080{n=${d.size} firstLaneDecision->fill p50=${s(quantile9075(d, 0.5))} p90=${s(quantile9075(d, 0.9))} " +
             "heard->fill p50=${s(quantile9075(h, 0.5))} p90=${s(quantile9075(h, 0.9))} untimed=${fillUntimed9080.get()}}"
     }
 

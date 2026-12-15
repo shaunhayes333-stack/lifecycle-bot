@@ -28,7 +28,10 @@ class Aate9316WarmExitProofTest {
     private var previousPersister: ((List<SignedTxLedger8085.Entry>) -> Unit)? = null
     private fun mint(tag: String) = "zero9316-$tag-${System.nanoTime()}"
     private fun raw(value: Long) = BigInteger.valueOf(value)
-    private fun wallet() = mock(SolanaWallet::class.java)
+    private val owner = "wallet-9316-fixture"
+    private fun wallet() = mock(SolanaWallet::class.java).also {
+        `when`(it.publicKeyB58).thenReturn(owner)
+    }
 
     @Before fun reset() {
         previousPersister = SignedTxLedger8085.persister
@@ -51,7 +54,7 @@ class Aate9316WarmExitProofTest {
     }
 
     private fun proof(mint: String, amount: Long = 100_000L, at: Long = System.currentTimeMillis() - 1L): HeldProof8153 =
-        HeldProof8153(raw(amount), 6, "9316_TEST_WALLET_READ", at).also { StopLatencyCore8153.record8153(mint, it) }
+        HeldProof8153(raw(amount), 6, "9316_TEST_WALLET_READ", at, owner, mint).also(StopLatencyCore8153::record8153)
 
     private fun answer(wallet: SolanaWallet, mint: String, amount: Long) {
         `when`(wallet.getTokenAccountsWithDecimalsBounded()).thenReturn(mapOf(mint to CanonicalTokenAmount(raw(amount), 6)))
@@ -71,11 +74,11 @@ class Aate9316WarmExitProofTest {
         answer(w, m, 100_000L)
         val held = proof(m)
         assertFalse(ProtectiveExitClass7807.isEmergency(reason))
-        assertEquals(held, StopLatencyWiring8153.provenHolding8153(m))
+        assertEquals(held, StopLatencyWiring8153.provenHolding8153(m, owner = owner))
 
         assertFalse(SellAmountAuthority.isConfirmedZeroForExit(m, w))
         verify(w, never()).getTokenAccountsWithDecimalsBounded()
-        assertSame(held, StopLatencyCore8153.proof8153(m))
+        assertSame(held, StopLatencyCore8153.proof8153(owner, m, System.currentTimeMillis()))
         val execution = SellAmountAuthority.resolveForExit(m, w, reason) as Resolution.Confirmed
         assertEquals(held.raw, execution.rawAmount)
         assertEquals(held.decimals, execution.decimals)
@@ -91,7 +94,7 @@ class Aate9316WarmExitProofTest {
                 "expired" -> proof(m, at = System.currentTimeMillis() - StopLatencyCore8153.HOT_PROOF_TTL_MS_8153 - 1_000L)
                 "future" -> proof(m, at = System.currentTimeMillis() + 60_000L)
             }
-            assertNull(StopLatencyWiring8153.provenHolding8153(m))
+            assertNull(StopLatencyWiring8153.provenHolding8153(m, owner = owner))
             assertTrue("$state proof cannot suppress confirmed zero", SellAmountAuthority.isConfirmedZeroForExit(m, w))
             verify(w, times(1)).getTokenAccountsWithDecimalsBounded()
         }
@@ -102,10 +105,10 @@ class Aate9316WarmExitProofTest {
         val w = wallet()
         answer(w, m, 0L)
         proof(m, at = System.currentTimeMillis() - 1_000L)
-        assertNotNull("earlier preSellGuard could use this proof", StopLatencyWiring8153.provenHolding8153(m))
+        assertNotNull("earlier preSellGuard could use this proof", StopLatencyWiring8153.provenHolding8153(m, owner = owner))
 
         signed(m, "BUY", System.currentTimeMillis(), terminal = true)
-        assertNull(StopLatencyWiring8153.provenHolding8153(m))
+        assertNull(StopLatencyWiring8153.provenHolding8153(m, owner = owner))
         assertTrue(SellAmountAuthority.isConfirmedZeroForExit(m, w))
         verify(w, times(1)).getTokenAccountsWithDecimalsBounded()
     }
@@ -116,7 +119,7 @@ class Aate9316WarmExitProofTest {
         answer(w, m, 75_000L)
         signed(m, "SELL", System.currentTimeMillis() - 2_000L)
         proof(m, at = System.currentTimeMillis() - 1_000L)
-        assertNull(StopLatencyWiring8153.provenHolding8153(m))
+        assertNull(StopLatencyWiring8153.provenHolding8153(m, owner = owner))
 
         assertFalse(SellAmountAuthority.isConfirmedZeroForExit(m, w))
         verify(w, times(1)).getTokenAccountsWithDecimalsBounded()
@@ -127,7 +130,7 @@ class Aate9316WarmExitProofTest {
         val w = wallet()
         answer(w, m, 100_000L)
         proof(m)
-        assertNotNull(StopLatencyWiring8153.provenHolding8153(m))
+        assertNotNull(StopLatencyWiring8153.provenHolding8153(m, owner = owner))
         WalletTokenAccountStateAuthority7253.applyParsedSnapshot(setOf(m), setOf(m))
 
         assertFalse(SellAmountAuthority.isConfirmedZeroForExit(m, w))
@@ -166,7 +169,7 @@ class Aate9316WarmExitProofTest {
         val now = System.currentTimeMillis()
         proof(m, 100_000L, now - 3_000L)
         signed(m, "SELL", now - 2_000L, terminal = true)
-        assertNull(StopLatencyWiring8153.provenHolding8153(m))
+        assertNull(StopLatencyWiring8153.provenHolding8153(m, owner = owner))
         proof(m, 75_000L, now - 1_000L)
 
         assertFalse(SellAmountAuthority.isConfirmedZeroForExit(m, w))

@@ -581,20 +581,43 @@ object LaneCheatSheet8323 {
      * Runtime: an avoided ([lane], [setup]) re-probes for [mint] on the lane's exploration slot (paper: always free; live:
      * MinPromotion8188.explorationSlotFree8316). [slotFree] overrides the slot read (tests).
      */
-    fun reprobe8323(lane: String, setup: String, mint: String, nowMs: Long = System.currentTimeMillis(), slotFree: Boolean? = null): Boolean {
+    fun reprobe8323(lane: String, setup: String, mint: String, nowMs: Long = System.currentTimeMillis(), slotFree: Boolean? = null): Boolean =
+        reprobeWithSlot8323(lane, setup, mint, nowMs) { slotFree ?: reprobeSlotFree8323(lane) }
+
+    internal fun reprobeWithSlot8323(lane: String, setup: String, mint: String, nowMs: Long, readSlotFree: () -> Boolean): Boolean {
         val k = "${key8323(lane)}|$setup"
         val last = reprobes[k]
         if (last != null && last.mint == mint && nowMs - last.atMs in 0L..REPROBE_HOLD_MS_8323) return true
         if (last != null && nowMs - last.atMs in 0L until REPROBE_GAP_MS_8323) return false  // the gap first: no slot read
-        val free = slotFree ?: try {
-            com.lifecyclebot.engine.RuntimeModeAuthority.isPaper() ||
-                com.lifecyclebot.engine.truth.MinPromotion8188.explorationSlotFree8316(key8323(lane))
-        } catch (_: Throwable) { false }
+        val free = readSlotFree()
         if (!reprobeDecision8323(last, mint, nowMs, free)) return false
-        reprobes[k] = Grant8323(mint, nowMs)
+        val proposed = Grant8323(mint, nowMs)
+        val claimed = if (last == null) reprobes.putIfAbsent(k, proposed) == null else reprobes.replace(k, last, proposed)
+        if (!claimed) {
+            // A co-entrant changed this key after our eligibility read. Do not retry as a clock rollback
+            // when its candidate timestamp is newer. The same mint can observe its already-held grant.
+            val committed = reprobes[k]
+            return committed != null && committed.mint == mint &&
+                nowMs - committed.atMs in -REPROBE_HOLD_MS_8323..REPROBE_HOLD_MS_8323
+        }
         reprobeCount.incrementAndGet()
         try { PipelineHealthCollector.labelInc("SHEET_AVOID_REPROBE_8323_${key8323(lane)}") } catch (_: Throwable) {}
         return true
+    }
+
+    private fun reprobeSlotFree8323(lane: String): Boolean = try {
+        com.lifecyclebot.engine.RuntimeModeAuthority.isPaper() ||
+            com.lifecyclebot.engine.truth.MinPromotion8188.explorationSlotFree8316(key8323(lane))
+    } catch (_: Throwable) { false }
+
+    /** Ranking may preview the same coin's eligibility, but only admission may take the grant. */
+    internal fun rankingVerdict8323(lane: String, setup: String, mint: String, nowMs: Long, slotFree: Boolean? = null): Verdict8323 {
+        val v = verdictOf8323(lane, setup)
+        if (v != Verdict8323.AVOID || mint.isBlank()) return v
+        val last = reprobes["${key8323(lane)}|$setup"]
+        if (last != null && last.mint == mint && nowMs - last.atMs in 0L..REPROBE_HOLD_MS_8323) return Verdict8323.NEUTRAL
+        if (last != null && nowMs - last.atMs in 0L until REPROBE_GAP_MS_8323) return Verdict8323.AVOID
+        return if (reprobeDecision8323(last, mint, nowMs, slotFree ?: reprobeSlotFree8323(lane))) Verdict8323.NEUTRAL else v
     }
 
     /** The verdict a decision for [mint] acts on: AVOID reads NEUTRAL while the setup holds its re-probe grant. */

@@ -59,6 +59,43 @@ class Aate8144ElectionTest {
         }
     }
 
+    @Test fun rejectedLineageCannotReplaceCurrentPrimaryRefusalInRescueLookup() {
+        val m = "mint-stale-refusal-a33"
+        val primary = "CASHGEN"
+        val receiver = "EXPRESS"
+        val opinions = mapOf(primary to view(60.0), receiver to view(74.0))
+        e.registerNative8136(m, 100L, t0, opinions, t0)
+        e.cyclePrimary8136(m, 100L, primary, false, null, t0)
+        // No refused primary, rescue or named yield to carry the old bucket.
+        e.registerNative8136(m, 101L, t0 + 1, opinions, t0 + 1)
+        e.cyclePrimary8136(m, 101L, primary, false, null, t0 + 1)
+        e.onFdgVerdict8136(m, primary, 101L, false, "LANE_FIT", false, true, 60.0, t0 + 2)
+        assertEquals("LANE_FIT", e.lastFdgRefusal8136(m, primary, t0 + 2))
+        e.onFdgVerdict8136(m, primary, 100L, false, "LIQUIDITY", true, true, 60.0, t0 + 3)
+        val reason = e.lastFdgRefusal8136(m, primary, t0 + 3).orEmpty()
+        assertEquals("LANE_FIT", reason)
+        assertFalse(e.fdgWall8136(reason))
+        assertEquals(ClaimOutcome8144.GRANTED, e.claimRescueOutcome8144(
+            m, receiver, primary, fdg, reason, e.fdgWall8136(reason), listOf(c(receiver, 74.0)), null, t0 + 4))
+        assertTrue(e.holdsRescue8136(m, receiver))
+    }
+
+    @Test fun currentAndCarriedLineageRefusalsStillPublishTheirWalls() {
+        val m = "mint-carried-refusal-a33"
+        val primary = "CASHGEN"
+        val opinions = mapOf(primary to view(60.0), "EXPRESS" to view(74.0))
+        e.registerNative8136(m, 201L, t0, opinions, t0)
+        e.cyclePrimary8136(m, 201L, primary, false, null, t0)
+        e.onFdgVerdict8136(m, primary, 201L, false, "LANE_FIT", false, true, 60.0, t0 + 2)
+        // Unconcluded fit refusal keeps the old bucket in the current lineage.
+        e.registerNative8136(m, 202L, t0 + 3, opinions, t0 + 3)
+        e.onFdgVerdict8136(m, primary, 201L, false, "LIQUIDITY", true, true, 60.0, t0 + 4)
+        assertEquals("LIQUIDITY", e.lastFdgRefusal8136(m, primary, t0 + 4))
+        e.onFdgVerdict8136(m, primary, 202L, false, "SELLABILITY", true, true, 60.0, t0 + 5)
+        assertEquals("SELLABILITY", e.lastFdgRefusal8136(m, primary, t0 + 5))
+        assertFalse(e.executableRescue8144(m, "EXPRESS", t0 + 6))
+    }
+
     // ── 1. an exception in arbitration never executes ──
 
     @Test fun anExceptionInRescueArbitrationIsANamedDeferralNeverAnExecutableClaim() {

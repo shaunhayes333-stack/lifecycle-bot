@@ -3,7 +3,7 @@ import unittest
 
 import pandas as pd
 
-from runner_replay import NUMERIC, features, split, summarize
+from runner_replay import NUMERIC, bankable_targets, features, score_bankable_heads, split, summarize
 
 
 class RunnerReplayTest(unittest.TestCase):
@@ -50,6 +50,36 @@ class RunnerReplayTest(unittest.TestCase):
         self.assertEqual(2,row.population)
         self.assertEqual(1,row.missing_prediction)
         self.assertEqual(1,row.n)
+
+
+    def test_terminal_targets_keep_runner_rewards_and_missing_cash_separate(self):
+        r = bankable_targets(pd.Series([-101, -30, 24.99, 25, 150, 199.9, 200, 400, None, float("inf")]))
+        self.assertEqual([3, 4, 5], list(r["bankable_25_200"].fillna(False).loc[lambda x: x].index))
+        self.assertEqual([6, 7], list(r["bankable_200_plus"].fillna(False).loc[lambda x: x].index))
+        self.assertEqual([0, 8, 9], list(r["bankable_200_plus"].loc[lambda x: x.isna()].index))
+
+    def test_two_heads_fit_different_terminal_classes(self):
+        import numpy as np
+        from threadpoolctl import threadpool_limits
+        groups = np.repeat([0, 1, 2], 120)
+        train = pd.DataFrame(dict(mint=[f"M{i}" for i in range(len(groups))],
+                                  net=np.array([-25., 45., 260.])[groups]))
+        x = pd.DataFrame(dict(signal=groups))
+        z = pd.DataFrame(dict(signal=[0, 1, 2]))
+        test = pd.DataFrame(index=z.index)
+        with threadpool_limits(limits=1):
+            score_bankable_heads(train, test, x, z, pd.Series(1., index=x.index))
+        self.assertEqual(1, int(test.bankable_25_200.idxmax()))
+        self.assertEqual(2, int(test.bankable_200_plus.idxmax()))
+
+    def test_unfitted_tail_head_selects_nothing_even_when_forecast_and_peak_exist(self):
+        a = self.rows.assign(forecast=0.45, candidate=0.6, downside_trial=1,
+                             bankable_25_200=None, bankable_200_plus=None, tie=["a", "b"], peak=300)
+        table = summarize(a)
+        selected = table[(table.lane == "ALL_UNIQUE") & (table.method == "bankable_200_plus")].iloc[0]
+        self.assertEqual(0, selected.n)
+        self.assertEqual(0, selected.sim_terminal_200_plus)
+
 
 
 if __name__ == "__main__":

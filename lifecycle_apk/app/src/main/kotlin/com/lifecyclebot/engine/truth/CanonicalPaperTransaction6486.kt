@@ -942,10 +942,16 @@ object CanonicalPaperTransaction6486 {
               soldQtyRaw: BigInteger? = null, soldCostBasisSol: Double? = null,
               sellFeeSol: Double = 0.0, exitReason: String, terminalSequence: Long,
               expectedRealizedPnlSol6569: Double? = null, leveragedReturnPct6569: Double? = null,
-              exitMarkUsd: Double = 0.0): Result = lock.withLock {
+              exitMarkUsd: Double = 0.0,
+              expectedOwnerA12: PaperTerminalOwnerA12? = null): Result = lock.withLock {
+        if (expectedOwnerA12 != null &&
+            !expectedOwnerA12.matches(CanonicalPositionAuthority6441.getPosition(positionId)))
+            return@withLock Result(false, positionId, "PAPER_TERMINAL_OWNER_MISMATCH_A12")
         val eligibility6570 = CanonicalPositionAuthority6441.exitEligibility6570(positionId, mint, expectedMode = "paper")
         val pos = eligibility6570.position
             ?: return@withLock Result(false, positionId, eligibility6570.reason)
+        if (expectedOwnerA12 != null && !expectedOwnerA12.matches(pos))
+            return@withLock Result(false, positionId, "PAPER_TERMINAL_OWNER_MISMATCH_A12")
         if (!eligibility6570.eligible) return@withLock Result(false, positionId, eligibility6570.reason)
         val qty = soldQtyRaw ?: pos.remainingQtyRaw
         val basis = soldCostBasisSol ?: (pos.entryCostSol - pos.soldCostBasisSol).coerceAtLeast(0.0)

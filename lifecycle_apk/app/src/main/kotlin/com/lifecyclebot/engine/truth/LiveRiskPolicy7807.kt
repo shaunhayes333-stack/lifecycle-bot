@@ -1047,7 +1047,6 @@ object LiveRiskPolicy7807 {
         val solUsd = try { com.lifecyclebot.engine.WalletManager.lastKnownSolPrice } catch (_: Throwable) { 0.0 }
         // V5.0.8153 — the economics at the size: the selected edge's record, its gross, the realistic round trip.
         val ts8153 = try { com.lifecyclebot.engine.BotService.status.tokens[mint] } catch (_: Throwable) { null }
-        val rec8153 = ts8153?.let { edgeRecordFor8153(it, effectiveLane7811) }
         // V5.0.8232 §ONE_ECONOMIC_BASIS — the gross this candidate was ADMITTED on (AdmissionEdge8180.Proof8198: the
         // chosen setup's expected net plus the round trip it was costed at) is the gross the sizer nets at the size.
         // 8231 forensic: admission8136 ADMIT=174 and NET_EV_NONPOSITIVE_AT_SIZE_8153=15 of 18 sized — the sizer re-read
@@ -1087,13 +1086,15 @@ object LiveRiskPolicy7807 {
             partialProviderEvidence = partialProviderEvidence,
             oracleUnproven = ll.closes < MIN_LIVE_SAMPLE_DEEP_SHRINK_7807 && plan == null,
             laneOpenLive = laneOpenLive(effectiveLane7811),
-            // V5.0.8094 — one proof per decision: the FDG's own Kelly read is used as-is (no second token snapshot).
-            edgeKellyFrac8057 = edgeKellyFracFromFdg8094?.takeIf { it.isFinite() && it >= 0.0 }
-                ?: try { com.lifecyclebot.engine.BotService.status.tokens[mint]?.let { edgeKellyFracFor8057(it, effectiveLane7811) } ?: 0.0 } catch (_: Throwable) { 0.0 },
-            compoundingCeilingSol8094 = compoundingCeilingSol8094,
+            // Cohort Kelly can bound weight only after the current mint supplied its own gross.
+            edgeKellyFrac8057 = grossQualifiedKellyA29(gross8153) {
+                edgeKellyFracFromFdg8094?.takeIf { it.isFinite() && it >= 0.0 }
+                    ?: try { ts8153?.let { edgeKellyFracFor8057(it, effectiveLane7811) } ?: 0.0 } catch (_: Throwable) { 0.0 }
+            },
+            compoundingCeilingSol8094 = if (gross8153.isFinite() && gross8153 > 0.0) compoundingCeilingSol8094 else 0.0,
             edgeMaturity8136 = laneMaturity8136(effectiveLane7811, nowMs),
             setupExpectedGrossPct8153 = gross8153,
-            edgeRecord8153 = rec8153,
+            edgeRecord8153 = if (gross8153.isFinite() && gross8153 > 0.0) ts8153?.let { edgeRecordFor8153(it, effectiveLane7811) } else null,
             costAtSizePct8153 = cost8153,
             // FDG passes wallet cash already net of other candidates' sealed reservations (WalletCapacitySeal7868.freeCashFor).
             tradeableSol8153 = if (walletSol.isFinite() && walletSol > 0.0)
@@ -1150,6 +1151,10 @@ object LiveRiskPolicy7807 {
         if (!candidateCost.isFinite() || candidateCost < 0.0) return Double.NaN
         return mintMove(size, candidateCost).takeIf { it.isFinite() } ?: Double.NaN
     }
+
+    /** Historical weight cannot replace missing current mint evidence or waive its base drawdown shrink. */
+    internal fun grossQualifiedKellyA29(grossPct: Double, historyShare: () -> Double): Double =
+        if (grossPct.isFinite() && grossPct > 0.0) historyShare().takeIf { it.isFinite() && it > 0.0 } ?: 0.0 else 0.0
 
     /** V5.0.8153 — principal deployed in [lane]'s open live positions (the rows that take a lane slot). NaN on a fault. */
     fun laneDeployedSol8153(lane: String): Double = try {

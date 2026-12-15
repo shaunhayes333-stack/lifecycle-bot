@@ -247,10 +247,12 @@ object FinalDecisionGate {
         }
     }
 
-    private fun cachedFdgVerdict(key: String): FinalDecision? {
+    private fun cachedFdgVerdict(key: String, mint: String, pinnedRevision9550: Long): FinalDecision? {
         val now = System.currentTimeMillis()
         val e = fdgVerdictCache[key] ?: return null
         if (now - e.tsMs <= FDG_VERDICT_CACHE_TTL_MS) {
+            // A coalesced producer can advance the mint after pinning the key, without invalidating this map.
+            if (com.lifecyclebot.engine.truth.FeatureRevision8283.revision8283(mint) != pinnedRevision9550) return null
             try { PipelineHealthCollector.labelInc("FDG_VERDICT_CACHE_HIT") } catch (_: Throwable) {}
             return e.verdict
         }
@@ -265,7 +267,7 @@ object FinalDecisionGate {
             blockReason = econ8418, blockLevel = BlockLevel.EDGE, sizeSol = 0.0)
         fdgVerdictCache[key] = FdgVerdictCacheEntry(verdict, System.currentTimeMillis())
         // V5.0.7951 — a lane block ends before authorize(): name it; a capital-only block is still owner + intent.
-        try { SpecialistOwnership7951.onFdgVerdict7951(verdict.mint, verdict.canonicalLane7835, verdict.candidateVersion7835, verdict.shouldTrade, verdict.blockReason) } catch (_: Throwable) {}
+        try { SpecialistOwnership7951.onFdgVerdict7951(verdict.mint, verdict.canonicalLane7835, verdict.candidateVersion7835, verdict.shouldTrade, verdict.blockReason, mode = verdict.mode.name) } catch (_: Throwable) {}
         try { com.lifecyclebot.engine.truth.StrongTrail9231.onFdg9231(verdict.mint, verdict.shouldTrade, verdict.blockReason) } catch (_: Throwable) {}   // V5.0.9231
         if (fdgVerdictCache.size > 4096) {
             val cutoff = System.currentTimeMillis() - FDG_VERDICT_CACHE_TTL_MS
@@ -2085,7 +2087,7 @@ object FinalDecisionGate {
         val fdgCacheKey = sizingAwareCacheKey9320(
             fdgCacheKey(ts, candidate, canonicalPrimaryLane6658, candidateSide9320(candidate), laneScore, candidateVersion7623, proposedSizeSol),
             sizingReceipt9320, fdgFeatureRevision9550, candidateAdmission8136)
-        cachedFdgVerdict(fdgCacheKey)?.let { return it }
+        cachedFdgVerdict(fdgCacheKey, ts.mint, fdgFeatureRevision9550)?.let { return it }
 
         noteDegradedHelius9551(mode, ts, laneName, candidate, tags, checks)
         // V5.0.6025 — single source of truth for FDG score gates.

@@ -33,3 +33,15 @@ internal class PerpsLiveDailyRisk9550(initial: Snapshot) {
         }
     }
 }
+
+
+/** Existing scanner caps shared by every admission source, without importing scanner-only score rules. */
+internal object PerpsEntryBookRiskA09 {
+    private const val PAPER_POSITION_LIMIT = 30
+    private const val LIVE_DAILY_OPEN_LIMIT = 30
+
+    fun refusal(isPaper: Boolean, paperCount: () -> Int, liveRefusal: (Int) -> String?): String? =
+        if (isPaper) {
+            if (paperCount() >= PAPER_POSITION_LIMIT) "PAPER_POSITION_LIMIT" else null
+        } else liveRefusal(LIVE_DAILY_OPEN_LIMIT)
+}

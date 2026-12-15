@@ -28,4 +28,10 @@ class Aate9549CashgenModeAccountingTest {
         assertTrue(counters.contains("if (isPaper) paperWinStreak else liveWinStreak"))
         assertFalse(counters.contains("isPaperMode"))
     }
+    @Test fun openingCountAndLogFollowTheRegisteredMode() {
+        val open = source().substringAfter("fun openPosition(").substringBefore("fun hasPosition(")
+        assertTrue(open.contains("(if (isPaper) paperDailyTradeCount else liveDailyTradeCount).incrementAndGet()"))
+        assertFalse(open.contains("dailyTradeCount.incrementAndGet()"))
+        assertFalse(open.contains("if (isPaperMode)"))
+    }
 }

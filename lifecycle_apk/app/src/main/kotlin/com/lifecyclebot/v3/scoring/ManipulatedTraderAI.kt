@@ -621,7 +621,8 @@ object ManipulatedTraderAI {
         return null
     }
 
-    fun closePosition(mint: String, exitPrice: Double, reason: ManipExitSignal, isPaper: Boolean = isPaperMode) {
+    fun closePosition(mint: String, exitPrice: Double, reason: ManipExitSignal, isPaper: Boolean = isPaperMode,
+                      settledPositionId: String? = null) {
         val closePositions7858 = if (isPaper) paperPositions else livePositions
         val pos = synchronized(closePositions7858) { closePositions7858[mint] } ?: return
         if (!com.lifecyclebot.engine.SpecialistCloseProjection7858.mayClose(mint, isPaper, pos.entryTime)) return
@@ -630,10 +631,9 @@ object ManipulatedTraderAI {
         // Canonical settlement owns wallet, treasury and learning. This native
         // inventory projection may display the receipt, never fabricate a second
         // outcome from exitPrice or publish another reward.
-        val receipt = com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.closedPositions()
-            .filter { it.mint == mint && it.mode.equals(if (isPaper) "PAPER" else "LIVE", true) &&
-                it.lastMutationMs >= pos.entryTime && it.remainingQtyRaw.signum() == 0 }
-            .singleOrNull()
+        val receipt = ManipulatedCloseReceiptA25.select(mint, isPaper, pos.entryTime, settledPositionId) {
+            com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.getPosition(it)
+        }
         if (receipt != null) {
             val pnlSol = receipt.realizedProceedsSol - receipt.soldCostBasisSol - receipt.feesSol
             if (pnlSol.isFinite()) {

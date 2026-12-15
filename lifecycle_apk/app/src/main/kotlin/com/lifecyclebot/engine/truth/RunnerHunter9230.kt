@@ -279,7 +279,7 @@ object RunnerHunter9230 {
     @Volatile private var lastSweepMs = 0L
 
     private val printsIn = AtomicLong(); private val notPump = AtomicLong(); private val nonSol = AtomicLong(); private val noBirth = AtomicLong()
-    private val scoredN = AtomicLong(); private val picksN = AtomicLong(); private val disarmedSkips = AtomicLong(); private val llmSkips = AtomicLong()
+    private val scoredN = AtomicLong(); private val picksN = AtomicLong(); private val producerOutlookAdvisory9564 = AtomicLong(); private val llmSkips = AtomicLong()
 
     /**
      * V5.0.9460 §THE_PICK_RUNS_ON_THE_CHAIN_CLOCK — owner, 12 Dec 23:31: "rebuild the fucking runner hunter and scanners"; R104: a
@@ -460,7 +460,7 @@ object RunnerHunter9230 {
             if (isPick && !late9460 && pick == null) {
                 c.picked = true
                 val solUsd = solUsd9465 ?: com.lifecyclebot.engine.WalletManager.lastKnownSolPrice
-                pick = Pick9230(observedAtMs9465, close * (if (solUsd > 0.0) solUsd else Double.NaN), score, t, cap, receipt9465 = receipt)
+                pick = Pick9230(observedAtMs9465, close * (if (solUsd > 0.0) solUsd else Double.NaN), actualScore9465, t, cap, receipt9465 = receipt)
                 c.pick9465 = pick
             }
         }
@@ -502,7 +502,12 @@ object RunnerHunter9230 {
             if (!pairedArmed9231()) { pairedShadowPicks.incrementAndGet(); return }
             pairedPickMints.add(mint)
             if (pairedPickMints.size > 5_000) pairedPickMints.clear()
-        } else if (!armedProducer9465(p.receipt9465?.producer9465)) { disarmedSkips.incrementAndGet(); return }
+        } else {
+            // R155 must apply at seating as well as activePick9311. The pooled
+            // producer book is a diagnostic, not another coin's dispatch veto.
+            if (!ownScore9561(p.score)) return
+            if (!armedProducer9465(p.receipt9465?.producer9465)) producerOutlookAdvisory9564.incrementAndGet()
+        }
         if (RunnerLlm9230.filters9230(mint)) { llmSkips.incrementAndGet(); return }
         dispatchPick9377(mint, p)
     }
@@ -755,8 +760,14 @@ object RunnerHunter9230 {
         else for (x in s.scored) c.scored.add(Scored(x[0].toInt(), x[1].toInt(), x[2], x[3] != 0.0))
         s.pick9465?.let { p ->
             c.scored.firstOrNull { it.receipt9465 == p.receipt }?.let { score ->
-                if (score.producer9465 != null) c.pick9465 = Pick9230(p.atMs, p.priceUsd, p.score, p.thrIdx, p.capSol,
-                    receipt9465 = score, savedIdentity9465 = p.dispatchIdentity)
+                // Older tape snapshots duplicated the shipped comparator in p.score. Only the
+                // bound scored receipt knows which model actually selected this pick.
+                val selectedScore = score.actualScore9465
+                if (score.pick && score.thrIdx == p.thrIdx && score.producer9465 != null &&
+                    selectedScore != null && selectedScore.isFinite()) {
+                    c.pick9465 = Pick9230(p.atMs, p.priceUsd, selectedScore, p.thrIdx, p.capSol,
+                        receipt9465 = score, savedIdentity9465 = p.dispatchIdentity)
+                }
             }
         }
         return c
@@ -1318,7 +1329,7 @@ object RunnerHunter9230 {
         return "runnerHunter9230[${if (armed9230()) "ARMED" else "DISARMED"} model=${if (m != null) "${m.trees}trees cut=${"%.1f".format(java.util.Locale.US, m.cut)}" else if (modelFailed.get() > 0) "UNREADABLE" else "NOT_LOADED"} " +
             "shipped{picks n$SHIPPED_N_9230/${f(SHIPPED_MEAN_9230)}±${"%.1f".format(java.util.Locale.US, SHIPPED_SE_9230)}% 2x ${(SHIPPED_2X_9230 * 100).toInt()}% walk-forward, filled 20 s after} " +
             "forward{picks n${pr.first}/${f(pr.second)}±${f(pr.third)}% withoutBest ${f(synchronized(this) { pickRec.exBest })}% of every first cross n${ar.first}/${f(ar.second)}±${f(ar.third)}%} " +
-            "tape9384{saves=${tapeSaves9384.get()} restored=${tapeRestored9384.get()} staleDropped=${tapeStale9384.get()}} live{prints=${printsIn.get()} tracked=${coins.size} scored=${scoredN.get()} picks=${picksN.get()} disarmedSkips=${disarmedSkips.get()} llmSkips=${llmSkips.get()} " +
+            "tape9384{saves=${tapeSaves9384.get()} restored=${tapeRestored9384.get()} staleDropped=${tapeStale9384.get()}} live{prints=${printsIn.get()} tracked=${coins.size} scored=${scoredN.get()} picks=${picksN.get()} producerOutlookAdvisory=${producerOutlookAdvisory9564.get()} llmSkips=${llmSkips.get()} " +
             "seated{${seatedBy.entries.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" }}} evidenceServed=${served.get()} admitted=${admitted.get()} firstGate{$gates} countersStage=FIRST_LABELER_VERDICT_NOT_FDG_OR_FILL " +
             "band{in=${bandIn.get()} out=${bandOut.get()}} trailSells=${trails.get()} skipped{notPump=${notPump.get()} noBirth=${noBirth.get()}} " + line9416() + " " +
             "dispatched9234=${dispatched9234.get()} undispatched9234=${undispatched9234.get()}} " + lagLine9460() + " " +

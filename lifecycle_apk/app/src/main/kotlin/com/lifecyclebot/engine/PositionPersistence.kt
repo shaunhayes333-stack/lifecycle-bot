@@ -552,13 +552,14 @@ object PositionPersistence {
                             entryMcap = saved.entryMcap.takeIf { it > 0.0 } ?: saved.lastKnownMcap,
                             entryLiquidity = saved.entryLiquidityUsd.takeIf { it > 0.0 } ?: saved.lastKnownLiquidity,
                             isPaper = saved.isPaperPosition,
+                            positionIdA06 = saved.positionId8384,
                             recoveryHighPct = nativePeak9465(saved.entryPrice, restoredHigh),
                         )
                     )
                     PipelineHealthCollector.labelInc("DIP_HUNTER_RESTORED_ACTIVE_DIP_4221")
                 }
                 if (restoredLayer.equals("EXPRESS", ignoreCase = true) &&
-                    !com.lifecyclebot.v3.scoring.ShitCoinExpress.hasRide(mint)) {
+                    !com.lifecyclebot.v3.scoring.ShitCoinExpress.hasRide(mint, saved.isPaperPosition)) {
                     val expressEntry = saved.entryPrice.takeIf { it > 0.0 } ?: saved.lastKnownPrice
                     val expressHigh = saved.highestPrice.takeIf { it > expressEntry } ?: expressEntry
                     com.lifecyclebot.v3.scoring.ShitCoinExpress.restoreRide(
@@ -571,6 +572,7 @@ object PositionPersistence {
                             entryMomentum = 0.0,
                             entryBuyPressure = 0.0,
                             isPaper = saved.isPaperPosition,
+                            positionIdA24 = saved.positionId8384,
                             highWaterMark = expressHigh,
                             peakPnlPct = nativePeak9465(expressEntry, expressHigh),
                         )

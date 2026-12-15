@@ -4,6 +4,7 @@ import com.lifecyclebot.engine.truth.HeardClock9075
 import com.lifecyclebot.engine.truth.LaneGrade9077
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -27,10 +28,17 @@ class Aate9080EntryTimingTest {
             c.filled9080(m, t0 + 60_000L)   // a second fill of the coin is not its entry
             c.filled9080("Untimed${"0".repeat(33)}", t0)
             val line = c.fillLine9080()
-            assertTrue(line, line.contains("n=1 decision->fill p50=4.5s p90=4.5s heard->fill p50=7.5s p90=7.5s untimed=1"))
+            assertTrue(line, line.contains("n=1 firstLaneDecision->fill p50=4.5s p90=4.5s heard->fill p50=7.5s p90=7.5s untimed=1"))
         } finally { c.resetForTest9075() }
         assertTrue(src("engine/TradeVerifier.kt").contains("HeardClock9075.filled9080(mint, System.currentTimeMillis())"))
         assertTrue(src("engine/TradePath9074.kt").contains("clock.fillLine9080()"))
+    }
+
+    @Test fun missingOrInvertedDiscoveryClockIsNeverAnInstantFill() {
+        val c = HeardClock9075
+        assertNull(c.discoveryFillSpans9564(t0, t0 + 5000L, t0 + 1L))
+        assertNull(c.discoveryFillSpans9564(0L, t0 + 1L, t0 + 5000L))
+        assertEquals(0L to 1L, c.discoveryFillSpans9564(t0, t0 + 1L, t0 + 1L))
     }
 
     @Test fun lateLaunchEntriesAreSetOutByAge() {

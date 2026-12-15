@@ -1115,6 +1115,15 @@ object ExecutableOpenGate {
         if (attemptId.isBlank()) return
         val hadIntent = activeExecutionIntents6519.values.any { it.attemptId == attemptId }
         val hadClaim = executableBuyClaim6487.values.any { it == attemptId || it.startsWith("$attemptId:") }
+        val failedTicket9563 = executionTickets[attemptId]
+        // Name the terminal before revoking its ticket. The treasury wrapper
+        // can return false without running a specialist terminal backstop.
+        // A signed unresolved fill still belongs to reconciliation, not here.
+        if (failedTicket9563?.mode == "LIVE" && failedTicket9563.mint == mint) try {
+            if (com.lifecyclebot.network.SignedTxLedger8085.unresolvedAttempt8198(attemptId) == null) {
+                ToolkitSignalSheet.terminalizeUnexecutedTicket7948(failedTicket9563.canonicalLane, attemptId, reason)
+            }
+        } catch (_: Throwable) {}
         revokeAttempt6514(attemptId, mint, "")
         if (hadIntent || hadClaim) try {
             PipelineHealthCollector.labelInc("LIVE_FAILED_BUY_RELEASED_8475")

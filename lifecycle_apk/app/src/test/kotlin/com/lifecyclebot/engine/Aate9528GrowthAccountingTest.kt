@@ -45,7 +45,8 @@ class Aate9528GrowthAccountingTest {
         val part = sell().copy(atMs = 20, idempotencyKey = "part", partial = true,
             soldQty = BigInteger.valueOf(4), allocatedCostBasisSol = .04, grossProceedsSol = .08,
             exitFeesSol = .005, netProceedsSol = .075, realizedPnlSol = .04, realizedReturnPct = 100.0,
-            remainingQty = BigInteger.valueOf(6), remainingCostBasisSol = .06, exitReason8422 = "USER_PARTIAL")
+            remainingQty = BigInteger.valueOf(6), remainingCostBasisSol = .06,
+            confirmedSignature8422 = "confirmed-part", exitReason8422 = "USER_PARTIAL")
         val last = sell().copy(soldQty = BigInteger.valueOf(6), allocatedCostBasisSol = .06,
             grossProceedsSol = .08, exitFeesSol = .005, netProceedsSol = .075,
             realizedPnlSol = .02, realizedReturnPct = 100.0 / 3.0)
@@ -54,6 +55,23 @@ class Aate9528GrowthAccountingTest {
         assertNotNull(r.rows.single().cash)
         assertEquals(1, r.allCloses().size)
         assertTrue(r.nonManualCloses().isEmpty())
+    }
+
+    @Test fun unconfirmedCashRemainsUnknownEvenIfExactFinalLotAgrees() {
+        val part = sell().copy(atMs = 20, idempotencyKey = "part", partial = true,
+            soldQty = BigInteger.valueOf(4), allocatedCostBasisSol = .04, grossProceedsSol = .08,
+            exitFeesSol = .005, netProceedsSol = .075, realizedPnlSol = .04, realizedReturnPct = 100.0,
+            remainingQty = BigInteger.valueOf(6), remainingCostBasisSol = .06, confirmedSignature8422 = "")
+        val last = sell().copy(soldQty = BigInteger.valueOf(6), allocatedCostBasisSol = .06,
+            grossProceedsSol = .08, exitFeesSol = .005, netProceedsSol = .075,
+            realizedPnlSol = .02, realizedReturnPct = 100.0 / 3.0)
+        val unresolved = Accounting.read(listOf(row()), listOf(buy(), part, last))
+        assertEquals("UNCONFIRMED_PARTIAL_RECEIPT", unresolved.rows.single().status)
+        assertEquals("UNRESOLVED", unresolved.rows.single().group)
+        assertTrue(unresolved.nonManualCloses().single().pct.isNaN())
+        val known = Accounting.read(listOf(row()), listOf(buy(), part.copy(confirmedSignature8422 = "part-signature"), last))
+        assertEquals("ELIGIBLE_NON_MANUAL", known.rows.single().group)
+        assertEquals(.04, known.rows.single().cash!!.netAfterCostSol, 1e-12)
     }
 
     @Test fun foreignMintContaminationIsVisibleInsideThePositionGroup() {

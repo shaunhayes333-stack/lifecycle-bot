@@ -221,12 +221,14 @@ object SpecialistOwnership7951 {
      * every policy gate and was refused only for capital: it is recorded as
      * OWNER_SELECTED + BUY_INTENT + FDG_BLOCK with a named capital refusal.
      */
-    internal fun onFdgVerdict7951(mint: String, lane: String, candidateVersion: Long, shouldTrade: Boolean, blockReason: String?, nowMs: Long = System.currentTimeMillis()) {
+    internal fun onFdgVerdict7951(mint: String, lane: String, candidateVersion: Long, shouldTrade: Boolean, blockReason: String?, nowMs: Long = System.currentTimeMillis(), mode: String = "") {
         val receipt8397 = FdgReceipt8397.outcome(shouldTrade, blockReason)
         // An FDG attempt can be deferred. The same typed meaning reaches the election, task and ledger.
         noteFdgVerdict8136(mint, lane, candidateVersion, shouldTrade, blockReason, nowMs)
         // V5.0.9024 — a candidate the gate did not send to a buy stops holding its lane's one probe slot
-        if (!shouldTrade) try { com.lifecyclebot.engine.truth.LaneRealisedProbe8424.release9024(lane, mint, blockReason) } catch (_: Throwable) {}
+        if (!shouldTrade) try {
+            com.lifecyclebot.engine.truth.LaneRealisedProbe8424.release9024(lane, mint, mode, candidateVersion, blockReason)
+        } catch (_: Throwable) {}
         try { com.lifecyclebot.engine.truth.LaunchSniper8748.noteGate9025(mint, shouldTrade, blockReason, nowMs, lane, candidateVersion) } catch (_: Throwable) {}   // V5.0.9043 — exact decision, not latest fire by mint
         try { HandoffReceiverTasks8153.onFdgVerdict8153(mint, lane7951(lane), shouldTrade, blockReason, nowMs, candidateVersion, receipt8397) } catch (_: Throwable) {}
         try { com.lifecyclebot.engine.truth.AdmissionHandoff8144.onFdgVerdict8144(mint, lane, shouldTrade, blockReason, nowMs, receipt8397, candidateVersion) } catch (_: Throwable) {}

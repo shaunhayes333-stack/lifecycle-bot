@@ -1176,18 +1176,19 @@ object CashGenerationAI {
             try { com.lifecyclebot.engine.UltimateEdgeEngine.enqueueRefresh(mint, symbol, ownerLane, "${ownerLane}_OPEN", entryScore.coerceIn(0, 100), "open_size_${positionSol.fmt(4)}") } catch (_: Throwable) {}
             ErrorLogger.info(
                 TAG,
-                "💰 TREASURY MAP: Added $symbol | activePositions.size=${activePositions.size} | " +
-                    "mints=${activePositions.keys.map { it.take(8) }}",
+                "💰 TREASURY MAP: Added $symbol | activePositions.size=${entryPositions7858.size} | " +
+                    "mints=${entryPositions7858.keys.map { it.take(8) }}",
             )
         }
 
-        dailyTradeCount.incrementAndGet()
+        // The opening belongs to the same book as the registered position, even after a UI mode switch.
+        (if (isPaper) paperDailyTradeCount else liveDailyTradeCount).incrementAndGet()
 
         ErrorLogger.info(
             TAG,
             "💰 TREASURY OPENED: $symbol | " +
                 "entry=$entryPrice | TP=$targetPrice (+$takeProfitPct%) | SL=$stopPrice ($stopLossPct%) | " +
-                "size=$positionSol SOL | ${if (isPaperMode) "PAPER" else "LIVE"}",
+                "size=$positionSol SOL | ${if (isPaper) "PAPER" else "LIVE"}",
         )
     }
 

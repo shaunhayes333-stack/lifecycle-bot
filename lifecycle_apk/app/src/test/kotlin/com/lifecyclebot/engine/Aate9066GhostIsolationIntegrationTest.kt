@@ -26,7 +26,7 @@ class Aate9066GhostIsolationIntegrationTest {
         } finally {
             for (paper in listOf(true, false)) {
                 Dip.evictGhost("$prefix-$paper")
-                Express.evictGhost("$prefix-$paper")
+                Express.evictGhost("$prefix-$paper", paper)
             }
         }
     }

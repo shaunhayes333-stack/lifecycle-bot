@@ -1956,7 +1956,7 @@ class GoldenTapeRegressionTest {
         // superseded by V5.0.8363 — the indeterminate-read refusal moved into StopBroadcast8363.rescue8363 (same forensic for
         // every non-stop exit); only a stop-class sell broadcasts on the confirmed canonical quantity, never a stale tracker.
         assertTrue(java.io.File("src/main/kotlin/com/lifecyclebot/engine/Exits8363.kt").readText().contains("SELL_RPC_EMPTY_RESCUE_BLOCKED_INDETERMINATE"))
-        assertTrue(exec.contains("StopBroadcast8363.rescue8363(ts, reason, recovered, walletReadIndeterminate)"))
+        assertTrue(exec.contains("StopBroadcast8363.rescue8363(ts, reason, recovered, walletReadIndeterminate, owner = wallet.publicKeyB58)"))
         assertTrue(exec.contains("walletReadIndeterminate = true"))
         assertFalse("wallet timeout must not be described as proceeding via RPC-empty rescue",
             exec.contains("SELL RPC EMPTY/TIMEOUT: getTokenAccountsWithDecimals — proceeding via RPC-EMPTY rescue"))
@@ -11990,6 +11990,11 @@ class GoldenTapeRegressionTest {
         val ex = java.io.File("src/main/kotlin/com/lifecyclebot/engine/Executor.kt").readText()
         assertTrue(ex.contains("if (!runnerBanked7349 && runnerLane7349 && (bothConfirm10x || bothConfirm6x)) {"))
         assertTrue(ex.contains("reason = \"QUICK_RUNNER_MOONBAG_BANK_7349_\${bestPnl.toInt()}PCT\","))
+        val quick = ex.substringAfter("run quickRunner@{").substringBefore("run laneHardCap@{")
+        assertTrue(quick.contains("if (runnerLane7349) {"))
+        assertFalse(quick.contains("if (runnerBanked7349) {\n                    // Moonbag already banked"))
+        assertTrue(quick.indexOf("if (runnerLane7349) {") < quick.indexOf("else if (bothConfirm10x)"))
+        assertTrue(quick.indexOf("if (runnerLane7349) {") < quick.indexOf("else if (bothConfirm6x)"))
         assertFalse(ex.contains("        if (ts.position.isPaperPosition) return null\n        val mbKey7322"))
         assertTrue(ex.contains("if (moonbagWouldAct7349(ts, reason)) {"))
         assertFalse(ex.contains("pct(pos.entryPrice, effectivePrice).coerceIn(-100.0, PAPER_GAIN_CLAMP_PCT_7271)"))
@@ -14920,7 +14925,7 @@ class GoldenTapeRegressionTest {
         val bot = java.io.File("src/main/kotlin/com/lifecyclebot/engine/BotService.kt").readText()
         val helper = bot.substringAfter("private fun planOwnsExit7754(").substringBefore("\n    }\n")
         assertTrue(helper.contains("if (runner && (stopSide || plan.firstTargetTaken)) return false"))
-        assertTrue(bot.contains("val exitSignal = moonshotExitSignal7755(ts, currentPrice)"))
+        assertTrue(bot.contains("val exitSignal = moonshotExitSignal7755(ts, currentPrice, evaluatedLotA03)"))
         assertTrue(bot.contains("sig == com.lifecyclebot.v3.scoring.MoonshotTraderAI.ExitSignal.TRAILING_STOP"))
         // V5.0.7955 — the lane's runner flag now reaches exitFor through the learned exit profile.
         assertTrue(bot.contains("ExitProfile7955.runnerExits7955(plan7955, RunnerExitProfile7277.isRunnerLane(pos.tradingMode)),"))
@@ -14932,7 +14937,7 @@ class GoldenTapeRegressionTest {
     fun V5_0_7756_process_token_cycle_reads_moonshot_exits_through_one_helper_call() {
         val bot = java.io.File("src/main/kotlin/com/lifecyclebot/engine/BotService.kt").readText()
         val cycle = bot.substringAfter("private fun processTokenCycle(").substringBefore("\n    private fun ")
-        assertTrue(cycle.contains("val exitSignal = moonshotExitSignal7755(ts, currentPrice)"))
+        assertTrue(cycle.contains("val exitSignal = moonshotExitSignal7755(ts, currentPrice, evaluatedLotA03)"))
         assertFalse(cycle.contains("planOwnsExit7754("))
         assertFalse(cycle.contains("com.lifecyclebot.v3.scoring.MoonshotTraderAI.checkExit(ts.mint, currentPrice)"))
         assertEquals(java.io.File("../../AATE_VERSION").readText().trim(), java.io.File("../AATE_VERSION").readText().trim())

@@ -198,6 +198,25 @@ class Aate9465HunterContinuityTest {
         assertEquals(11000L,scored.scored9465.first().decisionMs9465);assertEquals(1000L,scored.scored9465.first().lagMs9461)
     }
 
+    @Test fun selfPickPublishesSelectingScoreAndLegacyTapeRestoresTheSameScore() {
+        H.installForTest9230(H.parseModel9230("""{"names":[],"base":-12,"cut":10,"trees":[]}"""))
+        S.installForTest9465(self("producer-score-identity", 30.0))
+        val state = T.Saved("full-mint", 1000L, false, 0, false, 0, false, 11001L, 0L,
+            listOf(bars().first()), emptyList())
+        val scored = H.scoreStateForTest9465(state, 12000L)
+        val selected = scored.scored9465.single { it.pick }
+        val pick = requireNotNull(scored.pick9465)
+        assertEquals(-12.0, selected.score, 0.0) // shipped comparator did not select
+        assertEquals(50.0, selected.actualScore9465!!, 0.0)
+        assertEquals(50.0, pick.score, 0.0)
+        val legacy = T.Saved(scored.mint, scored.bornMs, scored.paired, scored.crossed, scored.picked, scored.copyBits,
+            scored.graded15m, scored.lastSeen, scored.openBucket, scored.bars, scored.scored, scored.scored9465,
+            scored.cutIdx9465, scored.cuts9465, scored.dev9465, scored.open9465, pick.copy(score = selected.score))
+        val restored = requireNotNull(H.roundTripStateForTest9465(decoded(legacy)).pick9465)
+        assertEquals(50.0, restored.score, 0.0)
+        assertEquals(pick.copy(score = 50.0), restored) // no time, identity, or mark refresh
+    }
+
     @Test fun futureScoreUsesSameLosslessClosedBarsCutsAndDevAfterRestore() {
         H.installForTest9230(H.parseModel9230("{\"names\":[],\"base\":20,\"cut\":10,\"trees\":[]}"))
         val base=saved(score=emptyList(),b=bars().take(3))

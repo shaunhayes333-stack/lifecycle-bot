@@ -1550,6 +1550,9 @@ object MarketsLiveExecutor {
         // Exact values committed by this close's canonical reducer, distinct from prior partials.
         val soldCostBasisSol: Double = Double.NaN,
         val feesSol: Double = Double.NaN,
+        val exactMetalReturnPctA11: Double? = null,
+        val exactForexReturnPctA11: Double? = null,
+        val exactStockReturnPctA11: Double? = null,
     )
 
     suspend fun closeLivePositionProof6486(
@@ -1721,7 +1724,22 @@ object MarketsLiveExecutor {
                 (System.currentTimeMillis() - closed.openedAtMs).coerceAtLeast(0L),
                 "CONFIRMED_WALLET_RETURN_DELTA", "ROUTE_VERIFIED_SELLABLE", "live", System.currentTimeMillis()))
         MarketsClose6486(true, positionId, sig, proceedsSol, soldQty, "INPUT_BURN_AND_RETURN_DELTA_CONFIRMED",
-            soldCostBasisSol = basis, feesSol = 0.0)
+            soldCostBasisSol = basis, feesSol = 0.0,
+            exactMetalReturnPctA11 = if (traderType == "Metals") MetalLiveOutcomeA11.confirmedPercent(
+                positionId, market.symbol,
+                mutation == com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.MutateResult.APPLIED,
+                sig, pos, closed, closeParse8418?.tokenDeltas?.get(pos.mint)?.rawDelta, proceedsSol,
+            ) else null,
+            exactForexReturnPctA11 = if (traderType == "Forex") ForexLiveOutcomeA11.confirmedPercent(
+                positionId, market.symbol,
+                mutation == com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.MutateResult.APPLIED,
+                sig, pos, closed, closeParse8418?.tokenDeltas?.get(pos.mint)?.rawDelta, proceedsSol,
+            ) else null,
+            exactStockReturnPctA11 = if (traderType == "TokenizedStocks") StockLiveOutcomeA11.confirmedPercent(
+                positionId, market.symbol,
+                mutation == com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.MutateResult.APPLIED,
+                sig, pos, closed, closeParse8418?.tokenDeltas?.get(pos.mint)?.rawDelta, proceedsSol,
+            ) else null)
     }
 
     @Deprecated("Use closeLivePositionProof6486 with canonical positionId")

@@ -119,14 +119,30 @@ object AdmissionBirth8144 {
     // V5.0.8169 — distinct mints a launch lane had to defer as UNKNOWN, keyed by feed and pump suffix.
     private val unknownMints8169 = ConcurrentHashMap<String, String>()
 
-    private fun putEarliest8144(map: ConcurrentHashMap<String, Long>, mint: String, ms: Long) {
-        val m = mint.trim()
-        if (m.length !in 32..44 || !plausible8144(ms, System.currentTimeMillis())) return
-        if (map.size >= CAP_8144 && !map.containsKey(m)) {
+    private fun makeRoom8144(map: ConcurrentHashMap<String, Long>, mint: String) {
+        if (map.size >= CAP_8144 && !map.containsKey(mint)) {
             // The oldest births matter least to a launch window; an evicted one is re-proven old by its history floor.
             try { map.entries.sortedBy { it.value }.take(CAP_8144 / 10).forEach { map.remove(it.key) } } catch (_: Throwable) {}
         }
+    }
+
+    private fun putEarliest8144(map: ConcurrentHashMap<String, Long>, mint: String, ms: Long) {
+        val m = mint.trim()
+        if (m.length !in 32..44 || !plausible8144(ms, System.currentTimeMillis())) return
+        makeRoom8144(map, m)
         map.merge(m, ms) { a, b -> minOf(a, b) }
+    }
+
+    private fun firstReadablePumpRecord8144(mint: String, ms: Long, now: Long): Boolean {
+        if (mint.length !in 32..44 || !plausible8144(ms, now)) return false
+        makeRoom8144(pumpRecords, mint)
+        // The map update, not a prior containsKey read, owns the first usable publication.
+        var newlyReadable = false
+        pumpRecords.compute(mint) { _, prior ->
+            newlyReadable = ms <= now && (prior == null || prior > now)
+            if (prior == null) ms else minOf(prior, ms)
+        }
+        return newlyReadable
     }
 
     private fun count8144(label: String) {
@@ -174,7 +190,18 @@ object AdmissionBirth8144 {
         if (ms > 0L) {
             if (!pumpRecords.containsKey(mint.trim())) try { MarketEvidence8346.noteBirthPumpCreate8346() } catch (_: Throwable) {}   // V5.0.8346
             LaunchHour8628.birth(mint.trim(), ms)
-            putEarliest8144(pumpRecords, mint, ms)
+            val m = mint.trim()
+            val now = System.currentTimeMillis()
+            if (firstReadablePumpRecord8144(m, ms, now)) {
+                // Like the completed RPC walk, notify only after the witness is readable.
+                // A repeated scan, a stale/future age or a record displaced by chain proof cannot reopen this lane.
+                if (now - ms in 0L..LaunchChase7280.FRESH_WINDOW_MS) {
+                    val birth = LaunchBirth8169.launchBirth8169(m, now)
+                    if (birth?.source == "PUMP_COIN_RECORD" && birth.birthMs == ms) {
+                        InputLanded9411.landed9411(m, InputLanded9411.BIRTH_9411, now)
+                    }
+                }
+            }
         }
     }
 

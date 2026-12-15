@@ -99,7 +99,7 @@ class Aate8527NativeSolLedgerPrecisionTest {
         val row = Cpa.getPosition(pid)!!
         if (sniper) Sniper.restoreMission(Sniper.SniperMission(mint, mint, 1.0, 0.05, row.openedAtMs,
             30, 50_000.0, 50_000.0, 75.0, 1.0))
-        else Express.restoreRide(Express.ExpressRide(mint, mint, 1.0, 0.05, row.openedAtMs, 5.0, 75.0, false))
+        else Express.restoreRide(Express.ExpressRide(mint, mint, 1.0, 0.05, row.openedAtMs, 5.0, 75.0, false, positionIdA24 = pid))
         val capture = Receipt.Capture8527()
         assertEquals(Cpa.MutateResult.APPLIED, Cpa.partialSell("sell:$pid", pid,
             BigInteger.valueOf(100L), 0.045, 0.05, 0.0, false, receiptCapture8527 = capture))
@@ -156,11 +156,22 @@ class Aate8527NativeSolLedgerPrecisionTest {
     @Test fun expressCompoundsHalfOfASubCentProfitInExactLamports() {
         val values = preferencesAtToday(0L).apply { put("expressBalanceBps", 50L) }
         withLedger(Express, values) {
-            // Existing terminal owner, not a fake partial callback; 0.05 SOL at +10% earns 0.005.
             val mint = "express-micro-profit8527-${System.nanoTime()}"
+            val pid = "LIVE:$mint"
+            val quantity = BigInteger.valueOf(100L)
+            assertEquals(Cpa.MutateResult.APPLIED, Cpa.openPosition("open:$pid", pid, mint, mint,
+                "EXPRESS", "8527", 0.05, quantity, 0, 0.0, false,
+                entryPriceUsd = 1.0, entryPriceSource = "LIVE_FINALIZED"))
+            val openedAt = requireNotNull(Cpa.getPosition(pid)).openedAtMs
             Express.restoreRide(Express.ExpressRide(mint, mint, 1.0, 0.05,
-                System.currentTimeMillis(), 5.0, 75.0, false))
-            Express.exitRide(mint, 1.10, Express.ExitSignal.TAKE_PROFIT_30)
+                openedAt, 5.0, 75.0, false, positionIdA24 = pid))
+            val capture = Receipt.Capture8527()
+            assertEquals(Cpa.MutateResult.APPLIED, Cpa.partialSell("sell:$pid", pid,
+                quantity, 0.055, 0.05, 0.0, false, receiptCapture8527 = capture))
+            // Mark values do not fund the Express ledger; only the exact terminal receipt does.
+            Express.exitRide(mint, 1.10, Express.ExitSignal.TAKE_PROFIT_30, isPaper = false)
+            assertEquals(0.0, Express.getDailyPnlSol(), 0.0)
+            Express.exitRide(mint, 2.00, Express.ExitSignal.TAKE_PROFIT_30, canonicalSlice8527 = requireNotNull(capture.receipt))
             assertEquals(0.005, Express.getDailyPnlSol(), 1e-12)
             Express.save(force = true)
             assertEquals(5_000_000L, values["dailyPnlLamports8527"])
@@ -251,7 +262,7 @@ class Aate8527NativeSolLedgerPrecisionTest {
                 val ts = TokenState(mint = mint, symbol = mint, position = Position(positionId = pid,
                     qtyToken = 100.0, costSol = 0.05, entryPrice = 1.0, entryTime = row.openedAtMs,
                     isPaperPosition = true, tradingMode = "EXPRESS"))
-                Express.restoreRide(Express.ExpressRide(mint, mint, 1.0, 0.05, row.openedAtMs, 5.0, 75.0, true))
+                Express.restoreRide(Express.ExpressRide(mint, mint, 1.0, 0.05, row.openedAtMs, 5.0, 75.0, true, positionIdA24 = pid))
                 val project = Express.partialProjection8527(ts)
                 val first = Receipt.Capture8527()
                 assertEquals(Cpa.MutateResult.APPLIED, Cpa.partialSell("first:$pid", pid,

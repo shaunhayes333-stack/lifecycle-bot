@@ -13,7 +13,7 @@ import java.util.concurrent.ConcurrentHashMap
 object SellBalanceProof8237 {
     private const val FRESH_MS_8237 = 4_000L
 
-    private class Proof(val accounts: Map<String, CanonicalTokenAmount>, val atMs: Long, val generation: Long)
+    private class Proof(val owner: String, val accounts: Map<String, CanonicalTokenAmount>, val atMs: Long, val generation: Long)
 
     private val proofs = ConcurrentHashMap<String, Proof>()
     private val generations = ConcurrentHashMap<String, Long>()
@@ -22,11 +22,12 @@ object SellBalanceProof8237 {
     fun usable8237(readAtMs: Long, readGen: Long, nowMs: Long, gen: Long, freshMs: Long = FRESH_MS_8237): Boolean =
         readGen == gen && nowMs - readAtMs in 0L..freshMs
 
-    /** The fresh proof for [mint] or the result of [read] (stored). Null when the read failed. */
-    fun accounts8237(mint: String, nowMs: Long, read: () -> Map<String, CanonicalTokenAmount>?): Map<String, CanonicalTokenAmount>? {
+    /** The fresh proof for [owner] and [mint] or the result of [read] (stored). Null when the read failed. */
+    fun accounts8237(mint: String, owner: String, nowMs: Long, read: () -> Map<String, CanonicalTokenAmount>?): Map<String, CanonicalTokenAmount>? {
+        if (mint.isBlank() || owner.isBlank()) return null
         val gen = generations[mint] ?: 0L
         proofs[mint]?.let { p ->
-            if (usable8237(p.atMs, p.generation, nowMs, gen) && p.accounts[mint] != null) {
+            if (p.owner == owner && usable8237(p.atMs, p.generation, nowMs, gen) && p.accounts[mint] != null) {
                 try { PipelineHealthCollector.labelInc("SELL_BALANCE_PROOF_REUSED_8237") } catch (_: Throwable) {}
                 // Invalidation after the lookup must take precedence over reuse.
                 return p.accounts.takeIf { (generations[mint] ?: 0L) == gen }
@@ -34,7 +35,7 @@ object SellBalanceProof8237 {
         }
         val fresh = read() ?: return null
         if ((generations[mint] ?: 0L) != gen) return null
-        val candidate = if (fresh[mint] == null) null else Proof(fresh, nowMs, gen)
+        val candidate = if (fresh[mint] == null) null else Proof(owner, fresh, nowMs, gen)
         if (candidate != null) proofs.compute(mint) { _, prior ->
             when {
                 // Never displace a snapshot belonging to a later generation

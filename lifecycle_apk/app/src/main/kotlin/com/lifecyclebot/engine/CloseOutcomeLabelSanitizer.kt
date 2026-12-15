@@ -31,6 +31,10 @@ object CloseOutcomeLabelSanitizer {
         // V5.0.9304 — labels no longer rewrite the trigger below. A silent
         // canonical read needs the corrected return, not a discarded label verdict.
         if (!emit) return row
+        verifiedGreenFloorNetPct9562(row)?.let { net ->
+            val bucket = if (net < -0.5) "LOSS" else if (net > 0.5) "WIN" else "SCRATCH"
+            try { PipelineHealthCollector.labelInc("SIGNED_GREEN_FLOOR_REALIZED_9562_$bucket") } catch (_: Throwable) {}
+        }
         val v = inspect(row)
         if (!v.dirty || v.canonicalReason == row.reason) return row
         if (emit) emitRewrite(row, v)
@@ -38,6 +42,31 @@ object CloseOutcomeLabelSanitizer {
         // to replace it (pipeline report: CLOSE_OUTCOME_LABEL_REWRITTEN=28); learners already exclude the row through
         // [inspect] / [isDirtyForTraining], so the rewrite only hid which trigger sold at the wrong side of the entry.
         return row
+    }
+
+    private const val EXACT_GREEN_FLOOR_9562 = "COINEXIT_9452_PROFIT_LOCK_GREEN_FLOOR_8363_9499_"
+
+    /**
+     * Green is the armed floor, not the realized payout. Only a complete signed terminal
+     * witness may turn an apparent label conflict into a measured protective outcome.
+     * Trigger order binds the same lot but elapsed time is not a sell veto or a freshness proof.
+     */
+    internal fun verifiedGreenFloorNetPct9562(t: Trade): Double? {
+        if (t.mint.isBlank() || !t.reason.startsWith(EXACT_GREEN_FLOOR_9562) ||
+            !LiveTerminalJournal9325.hasAppliedTerminalWitness(t) ||
+            t.economicEventId != "CHAIN_SELL_8422|${t.mint}|${t.sig}" ||
+            t.entryTsMs <= 0L || !t.entryPriceSnapshot.isFinite() || t.entryPriceSnapshot <= 0.0) return null
+        val proof = t.reason.substring(EXACT_GREEN_FLOOR_9562.length)
+        val split = proof.indexOf('_')
+        if (split <= 0) return null
+        val trigger = proof.substring(0, split).toLongOrNull() ?: return null
+        val epoch = proof.substring(split + 1).toLongOrNull() ?: return null
+        if (epoch <= 0L || trigger !in t.entryTsMs..t.ts || !t.grossProceedsSol.isFinite() ||
+            t.grossProceedsSol < 0.0 || !t.feeSol.isFinite() || t.feeSol < 0.0 ||
+            !t.netPnlSol.isFinite()) return null
+        val netFromReceipt = t.grossProceedsSol - t.soldCostBasisSol - t.feeSol
+        if (kotlin.math.abs(netFromReceipt - t.netPnlSol) > 1e-9) return null
+        return (t.netPnlSol / t.soldCostBasisSol * 100.0).takeIf { it.isFinite() }
     }
 
     fun inspect(t: Trade): LabelVerdict {
@@ -66,6 +95,11 @@ object CloseOutcomeLabelSanitizer {
                 else -> "SCRATCH"
             }
             return LabelVerdict(true, "PARTIAL_BELOW_PROFIT_FLOOR_$bucket", "PARTIAL_BELOW_PROFIT_FLOOR")
+        }
+
+        if (r.startsWith(EXACT_GREEN_FLOOR_9562)) {
+            return if (!isPartial && verifiedGreenFloorNetPct9562(t) != null) LabelVerdict(false, reason)
+                else LabelVerdict(true, "UNVERIFIED_GREEN_FLOOR_OUTCOME_9562", "GREEN_FLOOR_SIGNED_WITNESS_MISSING_9562")
         }
 
         if (looksProfit && pnl <= -2.0) {

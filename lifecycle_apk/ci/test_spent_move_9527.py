@@ -328,6 +328,7 @@ def run(deps, out, mint):
     # Use the actual proof class for the same equality contract EntryContinuity8418 checks.
     proof_type = section(read("truth/RunnerAdmission8180.kt"), "    data class Proof8198(", "    private data class Terminal(")
     generated.update({
+        "SheetFence8323.kt": read("truth/SheetFence8323.kt"),
         "Proof8198.kt": ("package com.lifecyclebot.engine.truth\n"
                          "object TokenFacts { class Fact }\nobject RunnerHunter9230 { class EntryPick }\n"
                          "object AdmissionEdge8180 {\n" + proof_type + "}\n"),

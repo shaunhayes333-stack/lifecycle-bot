@@ -33,6 +33,7 @@ object ExecTrace9087 {
         // null = pre-9497 or not a sell. A missing trigger used callMs as the legacy clock origin.
         internal var observedTrigger9497: Boolean? = null
         internal var hunter9498: HunterTrace9498.Read? = null
+        internal var sheetFence8323: SheetFence8323.Read? = null
         internal fun hunterKey9498() = HunterTrace9498.Key(mint, attemptId9311, candidateVersion9311, decidedMs)
         var confirmedSignature9278 = ""
         internal val sendsBySignature = HashMap<String, SubmittedQuote>()
@@ -75,6 +76,7 @@ object ExecTrace9087 {
             put("confirmedSignature9278", confirmedSignature9278)
             observedTrigger9497?.let { put("observedTrigger9497", it) }
             hunter9498?.let { put("hunter9498", HunterTrace9498.encode(it, hunterKey9498())) }
+            sheetFence8323?.let { put("sheetFence8323", JSONObject().put("setup", it.setup).put("use", it.use.name)) }
             put("signatureClockRecorded9465", signatureClockRecorded9465)
             put("confirmedSubmitMs9465", confirmedSubmitMs9465); put("confirmedCallMs9465", confirmedCallMs9465)
             put("confirmedCallReason9465", confirmedCallReason9465); put("calls9465", calls9465)
@@ -221,8 +223,19 @@ object ExecTrace9087 {
         ).also {
             it.firstDecidedMs = t?.get(1) ?: 0L; it.stages9114 = stages9114.take(200); it.latestCallReason9465 = lane
             if (ownTicket?.canonicalLane == "MOONSHOT") it.hunter9498 = HunterTrace9498.take(ownTicket)
+            it.sheetFence8323 = ownTicket?.let(::boundSheetFence8323)
             rememberBuyAttempt9555(it)
         }
+    }
+
+    private fun boundSheetFence8323(intent: com.lifecyclebot.engine.ExecutableOpenGate.ExecutionIntent): SheetFence8323.Read? {
+        val proof = intent.admissionProof ?: return null
+        if (!intent.fdgAllowed || intent.attemptId.isBlank() || intent.candidateVersion <= 0L ||
+            intent.mode != "LIVE" || proof.mode != intent.mode || proof.mint != intent.mint ||
+            proof.candidateVersion != intent.candidateVersion || proof.atMs <= 0L ||
+            intent.createdAt - proof.atMs !in 0L..AdmissionEdge8180.TTL_MS_8180 ||
+            CanonicalLaneIdentity6506.canonical(proof.lane) != CanonicalLaneIdentity6506.canonical(intent.canonicalLane)) return null
+        return proof.sheetFence8323
     }
 
     /**
@@ -359,6 +372,11 @@ object ExecTrace9087 {
                     s.optDouble("quote", 0.0), s.optDouble("approvedPrice", 0.0), s.optLong("submitMs", 0L),
                     s.optLong("callMs", 0L), s.optString("reason", "")))
             }
+            o.optJSONObject("sheetFence8323")?.let { read ->
+                if (sheetReceiptSigned8323(it)) {
+                    it.sheetFence8323 = SheetFence8323.decode(read.optString("setup"), read.optString("use"))
+                }
+            }
             if (it.side == "BUY" && it.reason == "MOONSHOT" && o.has("hunter9498") &&
                 it.decidedMs in 1L..it.callMs && it.confirmedSignature9278.isNotBlank() &&
                 it.sendsBySignature[it.confirmedSignature9278]?.submitMs9465 == it.confirmedSubmitMs9465 &&
@@ -467,6 +485,16 @@ object ExecTrace9087 {
             .minByOrNull { kotlin.math.abs(it.confirmMs - rowTs) }
     }
 
+    /** Trace-only: a quote from a sealed LIVE attempt may update only that attempt's own leg. */
+    internal fun noteSealedBuyQuote9190(intent: com.lifecyclebot.engine.ExecutableOpenGate.ExecutionIntent,
+                                       value: Double, approvedPrice: Double, nowMs: Long) {
+        if (intent.mode != "LIVE" || intent.attemptId.isBlank() || intent.candidateVersion <= 0L ||
+            intent.createdAt <= 0L || !value.isFinite() || value <= 0.0) return
+        val leg = signedBuyLeg9555(intent.mint, intent.attemptId, nowMs) ?: return
+        if (leg.candidateVersion9311 != intent.candidateVersion || leg.decidedMs != intent.createdAt) return
+        recordQuote9190(leg, value, approvedPrice)
+    }
+
     /**
      * V5.0.9190 §EVERY_FILL_IS_READ_AGAINST_ITS_QUOTE — owner, 2 Dec 15:07: "all buys and sells need to land at the prices they
      * are quoted at". Each live leg keeps the last quote before its send (a BUY's implied price from the pre-broadcast check,
@@ -475,11 +503,30 @@ object ExecTrace9087 {
     fun noteQuote9190(mint: String, side: String, value: Double, approvedPrice: Double = 0.0) {
         if (mint.isBlank() || !(value > 0.0) || !value.isFinite()) return
         val leg = open["${if (side.uppercase().contains("SELL")) "SELL" else "BUY"}|$mint"] ?: return
+        // Legacy mint/side data is not authorized to write a known sealed buy leg.
+        if (leg.side == "BUY" && leg.attemptId9311.isNotBlank()) return
+        recordQuote9190(leg, value, approvedPrice)
+    }
+
+    private fun recordQuote9190(leg: Leg9087, value: Double, approvedPrice: Double) {
         synchronized(leg) {
             if (leg.confirmMs != 0L) return
             leg.quote9190 = value
             leg.approvedPrice9294 = approvedPrice.takeIf { it.isFinite() && it > 0.0 } ?: 0.0
         }
+    }
+
+    internal val SHEET_FENCE_COLUMNS8323 = listOf("Effective Admission Sheet Checked Setup", "Admission Sheet Fence Outcome")
+
+    private fun sheetReceiptSigned8323(leg: Leg9087): Boolean =
+        leg.side == "BUY" && leg.attemptId9311.isNotBlank() && leg.candidateVersion9311 > 0L &&
+            leg.confirmedSignature9278.isNotBlank() && sendClockBasis9465(leg) == "EXACT_CONFIRMED_SIGNATURE" &&
+            leg.sendsBySignature[leg.confirmedSignature9278]?.submitMs9465 == leg.confirmedSubmitMs9465
+
+    internal fun sheetFenceColumns8323(leg: Leg9087?): List<String> {
+        val read = leg?.sheetFence8323
+        if (read == null || !sheetReceiptSigned8323(leg)) return listOf("", "")
+        return listOf(read.setup, read.use.name)
     }
 
     /** Pure: a BUY's fill price against its quoted price, a SELL's SOL received against its quoted SOL out, in %; "" unknown. */
@@ -608,12 +655,32 @@ object ExecTrace9087 {
             "send->confirmed=${q(seg({ confirmedSendAt9465(it) }, { it.confirmMs }), 0.5)} firstSend->confirmed=${q(seg({ it.submitMs }, { it.confirmMs }), 0.5)}}"
     }
 
+    /** Exact retained confirmed legs only. Call-time fallbacks are never accepted as trigger/ticket proof. */
+    internal fun strictFillSpan9564(l: Leg9087): Long? {
+        if (l.side == "SELL") return span9497(l)?.total
+        if (l.side != "BUY" || l.attemptId9311.isBlank() || l.candidateVersion9311 <= 0L ||
+            sendClockBasis9465(l) != "EXACT_CONFIRMED_SIGNATURE" ||
+            l.decidedMs <= 0L || l.decidedMs > l.callMs || l.callMs > l.confirmedSubmitMs9465 ||
+            l.confirmedSubmitMs9465 > l.confirmMs) return null
+        return l.confirmMs - l.decidedMs
+    }
+
+    internal fun strictFillLine9564(legs: List<Leg9087>): String {
+        fun part(side: String): String {
+            val matching = legs.filter { it.side == side }
+            val exact = matching.mapNotNull(::strictFillSpan9564)
+            return "$side{retained=${matching.size} exact=${exact.size} " +
+                "under10s=${exact.count { it < 10_000L }} atOrOver10s=${exact.count { it >= 10_000L }} unknown=${matching.size - exact.size}}"
+        }
+        return "strictFillClock9564{${part("BUY")} ${part("SELL")} scope=retained_confirmed_legs_not_all_qualified_attempts}"
+    }
+
     /** Brief: the 5-second record of the newest live legs (both sides). */
     fun line9115(n: Int = 200): String {
         ensureLoaded9087()
         val legs = tail9487(n)
         return "exec5s9115{${budget9115(legs, "BUY")} ${budget9115(legs, "SELL")} unfilledBuyLegs9201=${refusedLegs9201.get()} rule=decision (buy ticket / sell trigger) -> confirmed on chain, target <= 5 s; segment values are p50, call->send ends at first send, missing sell triggers use call time} " +
-            sellCoverage9497(legs) + " " +
+            strictFillLine9564(legs) + " " + sellCoverage9497(legs) + " " +
             try { com.lifecyclebot.engine.LiveSellLane9511.statusLine9511() } catch (_: Throwable) { "liveSellLane9511{-}" } + " " +   // V5.0.9511
             try { SellProof9115.statusLine9115() } catch (_: Throwable) { "sellProof9115{-}" } + " " +
             try { com.lifecyclebot.network.QuoteHedge9116.statusLine9116() } catch (_: Throwable) { "quoteHedge9116{-}" } + " " +
@@ -634,9 +701,8 @@ object ExecTrace9087 {
     /** Brief: true when [side]'s p90 decision->confirmed over the newest legs is past 5 s (at least 3 timed legs). */
     fun budgetMissed9115(side: String, n: Int = 200): Boolean {
         ensureLoaded9087()
-        val l = tail9487(n).filter { it.side == side && it.decidedMs > 0L && it.confirmMs >= it.decidedMs }
-        if (l.size < 3) return false
-        val sorted = l.map { it.confirmMs - it.decidedMs }.sorted()
+        val sorted = tail9487(n).asSequence().filter { it.side == side }.mapNotNull(::strictFillSpan9564).sorted().toList()
+        if (sorted.size < 3) return false
         return sorted[kotlin.math.ceil((sorted.size - 1) * 0.9).toInt()] > BUDGET_MS_9115
     }
 

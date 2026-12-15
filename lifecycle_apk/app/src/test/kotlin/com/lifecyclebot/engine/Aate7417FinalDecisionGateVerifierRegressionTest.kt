@@ -11,11 +11,11 @@ class Aate7417FinalDecisionGateVerifierRegressionTest {
         // evaluate() now does one cache lookup and the key/lookup logic stays in
         // helpers outside the giant evaluate method.
         val eval = s.substringAfter("fun evaluate(")
-        assertTrue(eval.contains("cachedFdgVerdict(fdgCacheKey)?.let { return it }"))
+        assertTrue(eval.contains("cachedFdgVerdict(fdgCacheKey, ts.mint, fdgFeatureRevision9550)?.let { return it }"))
         assertFalse(eval.contains("fdgCacheLane7410"))
         assertFalse(eval.contains("fdgSide7410"))
         assertTrue(s.contains("internal fun fdgCacheKey("))
-        assertTrue(s.contains("private fun cachedFdgVerdict(key: String): FinalDecision?"))
+        assertTrue(s.contains("private fun cachedFdgVerdict(key: String, mint: String, pinnedRevision9550: Long): FinalDecision?"))
         assertTrue(s.indexOf("private fun cachedFdgVerdict(") < s.indexOf("fun evaluate("))
     }
 

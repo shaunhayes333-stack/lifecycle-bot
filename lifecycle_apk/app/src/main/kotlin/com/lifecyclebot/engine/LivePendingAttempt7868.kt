@@ -117,6 +117,8 @@ internal class PendingAttemptBook9311(
         val e = b.entry7871 ?: return true
         return e.mint == b.mint && (e.positionId.isBlank() || e.positionId == b.positionId) &&
             e.mode8090.equals("LIVE", true) && e.candidateVersion8090 == b.candidateVersion7876 &&
+            com.lifecyclebot.engine.truth.CanonicalLaneIdentity6506.sameLane(e.entryLane, b.lane) &&
+            e.entryPolicySnapshotId == "${b.attemptId}:7871" &&
             (e.copyEntry9311 == null || e.copyEntry9311.matches(b.mint, "LIVE", b.candidateVersion7876))
     }
 

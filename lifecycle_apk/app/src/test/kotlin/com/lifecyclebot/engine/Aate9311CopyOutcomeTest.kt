@@ -277,10 +277,10 @@ class Aate9311CopyOutcomeTest {
     @Test fun pendingRecoveryRestoresByPositionAndKeepsTheOriginalCandidateAcrossReentry() {
         val disk = HashMap<String, String>()
         fun book() = PendingAttemptBook9311({ disk[it] }, { k, v -> disk[k] = v; true })
-        val first = LivePendingAttempt7868.Binding("attempt1", "MOONSHOT", 1_000L, snapshot().copy(positionId = ""), 7, "LIVE:control:1", mint)
+        val first = LivePendingAttempt7868.Binding("attempt1", "MOONSHOT", 1_000L, snapshot().copy(positionId = "", entryPolicySnapshotId = "attempt1:7871"), 7, "LIVE:control:1", mint)
         val b = book(); assertTrue(b.bind(first))
         val next = first.copy(attemptId = "attempt2", positionId = "LIVE:control:2",
-            candidateVersion7876 = 8, entry7871 = snapshot().copy(positionId = "", candidateVersion8090 = 8, copyEntry9311 = evidence(version = 8)))
+            candidateVersion7876 = 8, entry7871 = snapshot().copy(positionId = "", candidateVersion8090 = 8, copyEntry9311 = evidence(version = 8), entryPolicySnapshotId = "attempt2:7871"))
         assertTrue(b.bind(next))
         val restored = book()
         assertEquals(first, restored.forPosition(mint, first.positionId, 3_000))
@@ -301,7 +301,7 @@ class Aate9311CopyOutcomeTest {
     @Test fun pendingPersistenceRetriesAndRejectsCrossMintSnapshot() {
         val disk = HashMap<String, String>(); var succeeds = false
         val book = PendingAttemptBook9311({ disk[it] }, { k, v -> if (succeeds) { disk[k] = v; true } else false })
-        val b = LivePendingAttempt7868.Binding("attempt", "MOONSHOT", 1_000L, snapshot().copy(positionId = ""), 7, "LIVE:control:1", mint)
+        val b = LivePendingAttempt7868.Binding("attempt", "MOONSHOT", 1_000L, snapshot().copy(positionId = "", entryPolicySnapshotId = "attempt:7871"), 7, "LIVE:control:1", mint)
         assertFalse(book.bind(b)); assertTrue(disk.isEmpty())
         assertEquals(b, book.forPosition(mint, b.positionId, 2_000))
         succeeds = true
@@ -313,7 +313,7 @@ class Aate9311CopyOutcomeTest {
 
     @Test fun unreadablePendingRecordNeverBecomesPermissionToReplaceItsIdentity() {
         val disk = HashMap<String, String>()
-        val first = LivePendingAttempt7868.Binding("attempt", "MOONSHOT", 1_000L, snapshot().copy(positionId = ""), 7, "LIVE:control:1", mint)
+        val first = LivePendingAttempt7868.Binding("attempt", "MOONSHOT", 1_000L, snapshot().copy(positionId = "", entryPolicySnapshotId = "attempt:7871"), 7, "LIVE:control:1", mint)
         val seed = PendingAttemptBook9311({ disk[it] }, { k, v -> disk[k] = v; true })
         assertTrue(seed.bind(first))
         val key = disk.keys.single()
@@ -345,7 +345,7 @@ class Aate9311CopyOutcomeTest {
         fun book() = PendingAttemptBook9311({ pendingDisk[it] }, { k, v -> pendingDisk[k] = v; true })
         fun readEntry(pid: String) = entryDisk[pid]?.let { EntryStrategySnapshot6450.decodeSnapshot(it, pid) }
         val pid = "LIVE:control:1"
-        val frozen = snapshot().copy(positionId = "")
+        val frozen = snapshot().copy(positionId = "", entryPolicySnapshotId = "sealed-attempt:7871")
         val binding = LivePendingAttempt7868.Binding("sealed-attempt", "MOONSHOT", 1_000L, frozen, 7, pid, mint)
         val beforeCrash = book()
         assertTrue(beforeCrash.bind(binding))

@@ -51,7 +51,7 @@ object FdgOutcomeContinuity8197 {
             val reason = result.blockReason ?: result.approvalReason.ifBlank { "FDG_EARLY_RETURN_UNSPECIFIED_8197" }
             try {
                 SpecialistOwnership7951.onFdgVerdict7951(mint, lane, version,
-                    false, reason, nowMs)
+                    false, reason, nowMs, mode = result.mode.name)
                 PipelineHealthCollector.labelInc(if (FdgReceipt8397.outcome(false, reason) == FdgReceipt8397.Outcome.DEFER_DATA)
                     "FDG_EARLY_DATA_PENDING_8397_$lane" else "FDG_EARLY_TERMINAL_ACCOUNTED_8197_$lane")
             } catch (_: Throwable) {}

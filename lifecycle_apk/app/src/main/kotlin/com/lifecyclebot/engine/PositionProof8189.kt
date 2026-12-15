@@ -70,7 +70,7 @@ object PositionProof8189 {
     private fun walletRead8189(mint: String, nowMs: Long): Pair<BigInteger, Long>? {
         // Same post-signature freshness contract as the execution path. A pre-sell
         // positive proof cannot resurrect inventory in the operator report.
-        return com.lifecyclebot.engine.sell.StopLatencyWiring8153.provenHolding8153(mint, nowMs)
+        return com.lifecyclebot.engine.sell.StopLatencyWiring8153.provenHolding8153(mint, nowMs, WalletManager.currentPubkey())
             ?.let { it.raw to it.atMs }
     }
 

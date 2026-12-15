@@ -94,6 +94,7 @@ production=(
   "$sources/truth/PoolReadOrder9527.kt"
   "$sources/truth/SpentMove9526.kt"
   "$output_dir/move/Proof8198.kt"
+  "$sources/truth/SheetFence8323.kt"
   "$sources/truth/EpisodeReturns9496.kt"
   "$sources/truth/PerCoinBind9520.kt"
   "$sources/truth/SellLane9511.kt"

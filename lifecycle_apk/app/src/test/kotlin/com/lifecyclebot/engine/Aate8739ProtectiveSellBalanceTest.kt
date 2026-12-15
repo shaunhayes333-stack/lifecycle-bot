@@ -16,6 +16,6 @@ class Aate8739ProtectiveSellBalanceTest {
         assertTrue(ex.contains("?: sellWalletBalances7868(wallet, ts, reason)"))
         assertTrue(ex.contains("private val PROTECTIVE_BALANCE_MS_8739 = 1_500L"))
         // the indeterminate read hands the stop to the canonical-quantity rescue, which is unchanged
-        assertTrue(ex.contains("val stop8363 = StopBroadcast8363.rescue8363(ts, reason, recovered, walletReadIndeterminate)"))
+        assertTrue(ex.contains("val stop8363 = StopBroadcast8363.rescue8363(ts, reason, recovered, walletReadIndeterminate, owner = wallet.publicKeyB58)"))
     }
 }

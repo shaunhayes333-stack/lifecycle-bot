@@ -420,6 +420,10 @@ object PerpsExecutionEngine {
      * Determine if we should take a trade based on current conditions
      * V5.7.5: Simplified for paper mode - minimal filtering for maximum learning
      */
+    private fun entryBookRiskRefusalA09(isPaper: Boolean): String? =
+        PerpsEntryBookRiskA09.refusal(isPaper, { PerpsTraderAI.paperRiskPositionCount9550() },
+            { maxTrades -> PerpsTraderAI.liveRiskRefusal9550(maxTrades = maxTrades) })
+
     private fun shouldTakeTrade(signal: PerpsSignal): Boolean {
         // Check if we already have a position in this market
         if (PerpsTraderAI.hasPosition(signal.market)) {
@@ -437,13 +441,11 @@ object PerpsExecutionEngine {
                 return false
             }
             
-            // Check max positions (allow up to 30 in paper mode)
-            val currentPositions = PerpsTraderAI.paperRiskPositionCount9550()
-            if (currentPositions >= 30) {
-                ErrorLogger.debug(TAG, "⚡ SKIP ${signal.market.symbol}: Max positions reached ($currentPositions)")
+            entryBookRiskRefusalA09(isPaper)?.let { reason ->
+                ErrorLogger.debug(TAG, "⚡ PAPER RISK SKIP ${signal.market.symbol}: $reason")
                 return false
             }
-            
+
             ErrorLogger.info(TAG, "⚡ TRADE OK: ${signal.market.symbol} | score=${signal.score} conf=${signal.confidence}")
             return true
         }
@@ -453,7 +455,7 @@ object PerpsExecutionEngine {
             return false
         }
         
-        PerpsTraderAI.liveRiskRefusal9550(maxTrades = 30)?.let { reason ->
+        entryBookRiskRefusalA09(isPaper)?.let { reason ->
             ErrorLogger.debug(TAG, "⚡ LIVE RISK SKIP ${signal.market.symbol}: $reason")
             return false
         }
@@ -498,6 +500,13 @@ object PerpsExecutionEngine {
     ): PerpsPosition? {
         executionCount.incrementAndGet()
         
+        // Automated scans, manual UI and manual-open network signals all use this execution boundary.
+        entryBookRiskRefusalA09(isPaper)?.let { reason ->
+            ErrorLogger.warn(TAG, "PERPS_ENTRY_BOOK_REFUSED_A09 ${signal.market.symbol}: $reason")
+            failedExecutions.incrementAndGet()
+            return null
+        }
+
         try {
             // Get current price
             val marketData = PerpsMarketDataFetcher.getMarketData(signal.market)
@@ -560,6 +569,12 @@ object PerpsExecutionEngine {
             if (!canonicalPerpsSize6570.isFinite() || canonicalPerpsSize6570 <= 0.0) {
                 com.lifecyclebot.engine.truth.CanonicalEntryAuthority6551.markFailed(sealedPerpIntent6570, "INVALID_SEALED_SIZE_6570")
                 failedExecutions.incrementAndGet(); return null
+            }
+            // A book can change while quotes or admission are in flight. Retire the ticket without opening if so.
+            entryBookRiskRefusalA09(isPaper)?.let { reason ->
+                com.lifecyclebot.engine.truth.CanonicalEntryAuthority6551.markFailed(sealedPerpIntent6570, reason)
+                failedExecutions.incrementAndGet()
+                return null
             }
             try { com.lifecyclebot.engine.truth.CanonicalEntryAuthority6540.markAdapterDispatchFor6551(com.lifecyclebot.engine.truth.AssetClass.PERPS, signal.market.symbol) } catch (_: Throwable) {}
             
