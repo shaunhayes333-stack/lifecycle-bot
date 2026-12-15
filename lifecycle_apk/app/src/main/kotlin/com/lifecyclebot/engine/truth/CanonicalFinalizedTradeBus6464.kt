@@ -610,7 +610,9 @@ object CanonicalFinalizedTradeBus6464 {
 
     /** Trade IDs the bus has seen but this consumer has neither processed nor explicitly excluded. */
     fun pending(consumer: String, limit: Int = 32): List<String> {
-        if (limit <= 0 || consumer !in consumerAcks) return emptyList()
+        // ConcurrentHashMap's inherited contains() has ambiguous value semantics in Kotlin.
+        // Ask for the key explicitly so release compilation and pending ownership agree.
+        if (limit <= 0 || !consumerAcks.containsKey(consumer)) return emptyList()
         val pending = pendingRetries9540[consumer] ?: return emptyList()
         return synchronized(pending) { pending.take(limit) }
     }

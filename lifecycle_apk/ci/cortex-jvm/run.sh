@@ -15,6 +15,7 @@ while (($#)); do
   esac
 done
 # Compare each release to the actual parent. Missing receipts cannot become a profit claim.
+python3 "$apk_dir/ci/test_publication_integrity_9541.py"
 if [[ "$fetch" == true ]]; then
   python3 "$apk_dir/../tools/build_evidence.py" --release-check
   python3 -m unittest discover -s "$apk_dir/../tools" -p 'test_build_evidence.py'

@@ -1,3 +1,14 @@
+## V5.0.9541 — restore the complete tested Executor and fail closed on publication truncation
+
+- Rejected remote 5.0.9540 after its build receipt exposed that `Executor.kt` was published as 786,440 bytes/12,150 lines instead of the tested 2,232,188 bytes/33,780 lines. No Android XML test ran; zero XML failures were available.
+- Restored the complete intended Executor, including the explicit-`Unit` 9539 compiler repair.
+- Added `test_publication_integrity_9541.py`, executed before the release receipt, pinning exact bytes, lines, SHA-256 and required tail markers.
+- Repaired the independent Android compiler failure exposed by smoke `49441840156`: finalized-bus pending ownership now uses explicit `ConcurrentHashMap.containsKey(consumer)` rather than Kotlin's rejected ambiguous `in` expression, with a source regression for both forms.
+- Carried the 9540 finalized-bus unresolved-ID batching and its fairness/settlement semantics unchanged. No trading authority, safety, wallet, sizing, route, stop or financial limit changed.
+- Runtime, OOM, strict-under-10 timing and after-cost growth remain unproven until exact 9541 release/device evidence.
+
+---
+
 ## V5.0.6741 — §1 owner-lane restore + §2 SOL/token USD fabrication removed (PENDING CI)
 
 Directive Section 1 and Section 2 landed at the actual code source.

@@ -28,6 +28,7 @@ def main() -> None:
         "for (env in retryBatch9540(name))",
         "val pending = pendingRetries9540[\"ModeLearning9465\"]",
         "settlePending9540(consumer, tradeId)",
+        "!consumerAcks.containsKey(consumer)",
         "retry9540[pending=$pending9540",
     ):
         require(source, needle)
@@ -41,6 +42,7 @@ def main() -> None:
         "fun canonicalUnique()", 1
     )[0]
     assert "canonicalSeen.keys.filter" not in pending
+    assert "consumer !in consumerAcks" not in pending
 
     baseline = CAPTURED_TERMINALS * REGISTERED_CONSUMERS
     bounded = RETRY_BATCH * REGISTERED_CONSUMERS
