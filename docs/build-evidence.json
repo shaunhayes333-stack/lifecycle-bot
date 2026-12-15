@@ -1,81 +1,64 @@
 {
-  "version": "5.0.9550",
-  "baseline": "dbf7f7867239c873fda4f9dff4493fa9a8633c0b",
-  "hypothesis": "A changed mint observation, exact holding identity or actual settled book takes precedence over cached verdicts, group forecasts, mixed modes and rounded cash.",
+  "version": "5.0.9551",
+  "baseline": "af8e8051208e9c8874eda7ed5b545278efb42cca",
+  "hypothesis": "Keep the exact pre-admission mint revision and pricing while moving route-degradation diagnostics out of the verifier-limited evaluator.",
   "authority": {
-    "entry": "Only affected LIVE admission and unsealed sizing paths need candidate-specific forecast; PAPER study and existing early local mandate path remain separate.",
-    "exits": "Originating held lot and book only. A balance read that loses its proof generation cannot become fresh evidence.",
-    "risk": "Existing real-money caps preserved; CASHGEN compounding cannot exceed its old allowance. Existing perps mixed-day migration stays fail-closed for new automatic live entries without blocking closes."
+    "entry": "Same verdict inputs, pre-assessment feature stamp, candidate generation, receipt-aware cache, and cost authority. No hardware, route, or risk setting changes.",
+    "runtime": "Move existing Helius soft route reporting out of evaluate(); preserve its exact condition, tag and check. Keep both verifier limits unchanged."
   },
   "regression_risks": [
-    "Missing valid mint evidence can defer an early order; count those that would have qualified as well as expected under-cost refusals.",
-    "Fresh feature revisions cost extra FDG rechecks; verify Android runtime, allocations, original signal clocks, and retained exact-lot exits.",
-    "CASHGEN compatibility precision and perps legacy migration need Android saved-state and runtime verification. Submitted sources do not prove handset outcomes."
+    "This fixes source verifier rejection, not proof that Android started. Gate on exact signed build, upgrade and emulator runtime.",
+    "No combined later audit patches in this recovery revision."
   ],
   "metrics": {
     "discovery": {
-      "mechanism": "Accepted feature revision modifies cache reuse; intake sources unchanged.",
+      "mechanism": "Verifier-only extraction with no strategy or policy change relative to the exact parent.",
       "measure": "Join first sight, qualification and verdict by full mint, episode and candidate version.",
       "acceptance": "No lost eligible discovery or qualification on matched replay.",
       "missing": "No independently matched before/after handset and executable whole-position evidence for this candidate. No performance improvement is claimed."
     },
     "buys": {
-      "mechanism": "Mint-local forecast at executable requested size; no cash caps waived.",
+      "mechanism": "Verifier-only extraction with no strategy or policy change relative to the exact parent.",
       "measure": "Compare exact mint, version, decision gross, full cost, terminal reason, ticket and fill; retain unknowns.",
       "acceptance": "Supported independent token moves still qualify; pooled inputs alone cannot turn a below-cost candidate into an allow.",
       "missing": "No independently matched before/after handset and executable whole-position evidence for this candidate. No performance improvement is claimed."
     },
     "decision_delay": {
-      "mechanism": "Additional FDG rechecks for updated evidence; no timing claim.",
+      "mechanism": "Verifier-only extraction with no strategy or policy change relative to the exact parent.",
       "measure": "Compare original first-heard to verdict and ticket including late, missing and waiting episodes.",
       "acceptance": "Strictly under ten seconds for each applicable episode with no hidden exclusions.",
       "missing": "No independently matched before/after handset and executable whole-position evidence for this candidate. No performance improvement is claimed."
     },
     "buy_delay": {
-      "mechanism": "No buy route changes or landing policy changes.",
+      "mechanism": "Verifier-only extraction with no strategy or policy change relative to the exact parent.",
       "measure": "Join ticket, call, send and confirmation by exact attempt ID, including unfilled attempts.",
       "acceptance": "No slower matched eligible attempt; original decision and fill deadlines still apply.",
       "missing": "No independently matched before/after handset and executable whole-position evidence for this candidate. No performance improvement is claimed."
     },
     "speed": {
-      "mechanism": "Measure cost of refreshed gates and fallback proof reads; no device result.",
+      "mechanism": "Verifier-only extraction with no strategy or policy change relative to the exact parent.",
       "measure": "Compare on-device runtime, heap/PSS, GC blocking and process restarts.",
       "acceptance": "No measured resource or stability regression.",
       "missing": "No independently matched before/after handset and executable whole-position evidence for this candidate. No performance improvement is claimed."
     },
     "profit_capture": {
-      "mechanism": "Stops refer to the actual held book and exact lot; no threshold change.",
+      "mechanism": "Verifier-only extraction with no strategy or policy change relative to the exact parent.",
       "measure": "Match automatic full positions and partial receipts; identify missed winners as well as avoided losers.",
       "acceptance": "No loss of supported runner capture on held-out replay.",
       "missing": "No independently matched before/after handset and executable whole-position evidence for this candidate. No performance improvement is claimed."
     },
     "net_equity": {
-      "mechanism": "Book-local cash precision and risk; no live equity extrapolated.",
+      "mechanism": "Verifier-only extraction with no strategy or policy change relative to the exact parent.",
       "measure": "Reconcile exact automatic live positions and equity after all costs; separate manual and paper.",
       "acceptance": "No matched after-cost regression; positive verified equity is not assumed.",
       "missing": "No independently matched before/after handset and executable whole-position evidence for this candidate. No performance improvement is claimed."
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ExitDoctrine8169.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RunnerDoctrine8584.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SellBalanceProof8237.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LiveRiskPolicy7807.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/MinPromotion8188.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/NetEdge8030.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/perps/PerpsExecutionEngine.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/perps/PerpsLiveDailyRisk9550.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/perps/PerpsTraderAI.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/CashDeskDailyCash9550.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/CashGenerationAI.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/MoonshotTraderAI.kt",
     "AATE_VERSION",
     "lifecycle_apk/AATE_VERSION",
-    "docs/forensics/9550-audit-repair-candidate.md",
-    "docs/forensics/aate-audit-closure-index.md"
+    "docs/forensics/9551-verifier-recovery.md"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -86,42 +69,17 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9320MoonshotEntryContextTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8169ExitsTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7417FinalDecisionGateVerifierRegressionTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7623PinnedFdgCandidateVersionTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateAuditFdgEvidenceCacheTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8030NetEdgeTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateAuditSellBalanceBookTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8868ConvictionTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateAuditMintSizingGrossTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8223ParityTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateAuditPerpsDailyRiskTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateAuditCashDeskPrecisionTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8171IntegratedRepairTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8418EconomicsTruthTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8965PocketMoveTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9223MissingDataIsAnsweredTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9137MoonshotEarlyHoldTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/GoldenTapeRegressionTest.kt"
+    "lifecycle_apk/ci/fdg_evaluate_budget_scan.py",
+    "lifecycle_apk/ci/oversized_method_budget_7809.py"
   ],
   "non_regression": {
-    "tested_change": "3d83fe3316eabd8d730f4cc1fb311a900c1983133eb02280cbb56906b26bdd23",
+    "tested_change": "0e27f872dff5f832c2d3c8bd23eb2e85b07a4b1782e6c4dde24f065b3963c4a9",
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9320MoonshotEntryContextTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ExitDoctrine8169.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8169ExitsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateAuditFdgEvidenceCacheTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RunnerDoctrine8584.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8030NetEdgeTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SellBalanceProof8237.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateAuditSellBalanceBookTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8868ConvictionTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LiveRiskPolicy7807.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateAuditMintSizingGrossTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/MinPromotion8188.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8223ParityTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/NetEdge8030.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8223ParityTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/perps/PerpsExecutionEngine.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateAuditPerpsDailyRiskTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/perps/PerpsLiveDailyRisk9550.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateAuditPerpsDailyRiskTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/perps/PerpsTraderAI.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateAuditPerpsDailyRiskTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/CashDeskDailyCash9550.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateAuditCashDeskPrecisionTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/CashGenerationAI.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateAuditCashDeskPrecisionTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/MoonshotTraderAI.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9320MoonshotEntryContextTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7417FinalDecisionGateVerifierRegressionTest.kt"
     },
     "phone_status": "unproven",
     "controls": 144,
@@ -129,9 +87,9 @@
     "unexplained_changes": []
   },
   "controlled_comparison": {
-    "before": "Affected runtime paths could use a stale quote/feature verdict, a different operating book, or a group return as this mint\u2019s forecast.",
-    "after_prediction": "Reject mismatched proofs without discarding valid candidate forecasts, exact owned holdings, or genuine live limits.",
-    "after_measured": "Focused offline exact-method and helper tests pass for admission, proof generation, freshness, book-specific stops and risk, settlement precision and sizing-cost provenance. Android/service behavior and performance are separate.",
-    "rollback": "Do not publish until the exact parent and candidate regression controls are verified. Never present an APK before signed upgrade/runtime acceptance."
+    "before": "9550's signed workflow failed at 392 declarations versus 391. The separate unchanged oversized method guard also reproduces 23 tokens of disallowed growth.",
+    "after_prediction": "Retain all cache identity and route degradation behavior below unchanged verifier limits.",
+    "after_measured": "Both actual repository verifier scanners pass; static source tests pin helper, candidate version and feature revision. No Android APK accepted yet.",
+    "rollback": "Reject if exact signed build, upgrade or runtime smoke fails."
   }
 }

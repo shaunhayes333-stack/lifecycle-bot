@@ -221,6 +221,25 @@ object FinalDecisionGate {
         append('|').append(decision.laneQualified8577)
     }
 
+    /** Preserves route-degradation telemetry without expanding the hot evaluator's verifier frame. */
+    private fun noteDegradedHelius9551(
+        mode: TradeMode, ts: TokenState, laneName: String, candidate: CandidateDecision,
+        tags: MutableList<String>, checks: MutableList<GateCheck>,
+    ) {
+        if (mode == TradeMode.LIVE && !KeyValidator.isLive("helius")) {
+            // V5.0.3861 — Helius is one RPC/proof provider, not global trading authority.
+            // A 429 here must not hard-block buys while Jupiter/PumpPortal/Dex routes and
+            // wallet-local checks can still operate. Surface degraded finality so sizing,
+            // route telemetry, sell authority, and reconciler can be conservative; do not
+            // set blockReason/shouldTrade=false at FDG. True hard safety still lives in
+            // rug/liquidity/mint/freeze/blacklist gates and the executor choke point.
+            try { PipelineHealthCollector.labelInc("FDG_LIVE_HELIUS_DEGRADED_SOFTSHAPE") } catch (_: Throwable) {}
+            try { ForensicLogger.lifecycle("FDG_LIVE_HELIUS_DEGRADED_SOFTSHAPE", "mint=${ts.mint.take(10)} symbol=${ts.symbol} lane=$laneName side=${candidateSide9320(candidate)}") } catch (_: Throwable) {}
+            tags.add("helius_degraded_softshape")
+            checks.add(GateCheck("helius_live_finality_degraded", true, "Helius unhealthy; continue via route/wallet proof fallbacks, no FDG hard block"))
+        }
+    }
+
     private fun cachedFdgVerdict(key: String): FinalDecision? {
         val now = System.currentTimeMillis()
         val e = fdgVerdictCache[key] ?: return null
@@ -2055,24 +2074,12 @@ object FinalDecisionGate {
         val canonicalPrimaryLane6658 = com.lifecyclebot.engine.truth.CanonicalLaneIdentity6506.canonical(
             specialistLane?.takeIf { it.isNotBlank() } ?: tradingModeTag?.name ?: "CORE")
         val laneName = canonicalPrimaryLane6658
-        val fdgSide = candidateSide9320(candidate)
         val fdgCacheKey = sizingAwareCacheKey9320(
-            fdgCacheKey(ts, candidate, canonicalPrimaryLane6658, fdgSide, laneScore, candidateVersion7623, proposedSizeSol),
+            fdgCacheKey(ts, candidate, canonicalPrimaryLane6658, candidateSide9320(candidate), laneScore, candidateVersion7623, proposedSizeSol),
             sizingReceipt9320, fdgFeatureRevision9550, candidateAdmission8136)
         cachedFdgVerdict(fdgCacheKey)?.let { return it }
 
-        if (mode == TradeMode.LIVE && !KeyValidator.isLive("helius")) {
-            // V5.0.3861 — Helius is one RPC/proof provider, not global trading authority.
-            // A 429 here must not hard-block buys while Jupiter/PumpPortal/Dex routes and
-            // wallet-local checks can still operate. Surface degraded finality so sizing,
-            // route telemetry, sell authority, and reconciler can be conservative; do not
-            // set blockReason/shouldTrade=false at FDG. True hard safety still lives in
-            // rug/liquidity/mint/freeze/blacklist gates and the executor choke point.
-            try { PipelineHealthCollector.labelInc("FDG_LIVE_HELIUS_DEGRADED_SOFTSHAPE") } catch (_: Throwable) {}
-            try { ForensicLogger.lifecycle("FDG_LIVE_HELIUS_DEGRADED_SOFTSHAPE", "mint=${ts.mint.take(10)} symbol=${ts.symbol} lane=$laneName side=$fdgSide") } catch (_: Throwable) {}
-            tags.add("helius_degraded_softshape")
-            checks.add(GateCheck("helius_live_finality_degraded", true, "Helius unhealthy; continue via route/wallet proof fallbacks, no FDG hard block"))
-        }
+        noteDegradedHelius9551(mode, ts, laneName, candidate, tags, checks)
         // V5.0.6025 — single source of truth for FDG score gates.
         // laneScore is the lane/Toolkit/brain consensus score. candidate.entryScore is
         // often stale V3/core score. Use a bounded effective score for score/quality
