@@ -10,9 +10,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 EXECUTOR = ROOT / "app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt"
-EXPECTED_BYTES = 2_232_188
-EXPECTED_LINES = 33_780
-EXPECTED_SHA256 = "bc447e78beceacecb78b8a9ad94b603857f2a663561157e25e4511a585564ef6"
+EXPECTED_BYTES = 2_236_304
+EXPECTED_LINES = 33_843
+EXPECTED_SHA256 = "d6d452bc0c2bce1dcfd62ec13d2b5629f52515c50b06419236a2a61156289a61"
 
 
 def main() -> None:
@@ -29,6 +29,8 @@ def main() -> None:
         b"private fun rejectPartial9539(",
         b"private fun requestPartialSellWithDelivery8527(",
         b"private fun Double.fmtPct()",
+        b"PAPER_BUY_QUOTE_ACCEPTED_9545",
+        b"PAPER_SELL_PRICE_RECEIPT_9545",
     ):
         if marker not in raw:
             raise AssertionError(f"published Executor lost required marker {marker!r}")

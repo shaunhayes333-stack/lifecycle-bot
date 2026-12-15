@@ -17246,12 +17246,45 @@ class Executor(
         // superseded by V5.0.9197 — a paper buy with no quote is not bought (a live buy cannot send without one); was
         //   the model price times 9187's measured live drift (see Aate9187PaperFillDriftTest for the old line).
         //   simulatedSlippagePct above stays as the model's impact, logged beside the quote.
-        val quoted9197 = com.lifecyclebot.engine.truth.PaperQuote9189.buy9189(ts.mint, actualSol, ts.tokenMap.decimals, solUsdForImpact7287)
-        if (quoted9197 == null) {
+        val quoteReceipt9545 = com.lifecyclebot.engine.truth.PaperQuote9189.buy9189(
+            ts.mint, actualSol, ts.tokenMap.decimals, solUsdForImpact7287,
+        )
+        if (quoteReceipt9545 == null) {
             markPaperBuyNotOpened(com.lifecyclebot.engine.truth.PaperQuote9189.NO_QUOTE_9197)
             return
         }
-        val effectivePrice = quoted9197
+        val sealedPaperIntent9545 = requireNotNull(sealedIntent7835)
+        val paperDecisionPrice9545 = com.lifecyclebot.engine.truth.EntryEconomics8329
+            .approvedPrice9067(sealedPaperIntent9545) ?: Double.NaN
+        val paperQuoteRefusal9545 = com.lifecyclebot.engine.truth.PaperQuote9189.buyRefusal9545(
+            quoteReceipt9545, sealedPaperIntent9545.createdAt, paperDecisionPrice9545, System.currentTimeMillis(),
+        )
+        if (paperQuoteRefusal9545 != null) {
+            com.lifecyclebot.engine.truth.PaperQuote9189.noteAdmissionRefused9545(paperQuoteRefusal9545)
+            try {
+                ForensicLogger.lifecycle(
+                    "PAPER_BUY_QUOTE_REFUSED_9545",
+                    "mint=${ts.mint.take(10)} symbol=${ts.symbol} reason=$paperQuoteRefusal9545 " +
+                        "decision=$paperDecisionPrice9545 quote=${quoteReceipt9545.priceUsd} " +
+                        "impact=${quoteReceipt9545.impactPct} requestedRaw=${quoteReceipt9545.requestedRaw} " +
+                        "inRaw=${quoteReceipt9545.inAmountRaw} outRaw=${quoteReceipt9545.outAmountRaw} " +
+                        "router=${quoteReceipt9545.router} rfq=${quoteReceipt9545.isRfqRoute}",
+                )
+            } catch (_: Throwable) {}
+            markPaperBuyNotOpened(paperQuoteRefusal9545)
+            return
+        }
+        try {
+            ForensicLogger.lifecycle(
+                "PAPER_BUY_QUOTE_ACCEPTED_9545",
+                "mint=${ts.mint.take(10)} symbol=${ts.symbol} decision=$paperDecisionPrice9545 " +
+                    "quote=${quoteReceipt9545.priceUsd} impact=${quoteReceipt9545.impactPct} " +
+                    "requestedRaw=${quoteReceipt9545.requestedRaw} inRaw=${quoteReceipt9545.inAmountRaw} " +
+                    "outRaw=${quoteReceipt9545.outAmountRaw} receivedAt=${quoteReceipt9545.receivedAtMs} " +
+                    "router=${quoteReceipt9545.router} rfq=${quoteReceipt9545.isRfqRoute}",
+            )
+        } catch (_: Throwable) {}
+        val effectivePrice = quoteReceipt9545.priceUsd
         // V5.0.6911 §THE_FINGERPRINTS_WERE_POST_SLIPPAGE_AND_THE_GUARD_RAN_PRE_SLIPPAGE.
         //
         // OPERATOR EVIDENCE (5.0.6909 snapshot, last 30 paper buys):
@@ -26881,7 +26914,7 @@ class Executor(
             com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.openPositions()
                 .filter { it.mode == "paper" }
         } catch (_: Throwable) { emptyList() }
-        val canonicalTerminalPosition6492 = if (requestedPidForSell6635.isNotBlank()) {
+        val canonicalTerminalCandidate6492 = if (requestedPidForSell6635.isNotBlank()) {
             val byPid6635 = allOpenPapers6635.firstOrNull { it.positionId == requestedPidForSell6635 }
             if (byPid6635 != null) {
                 try { PipelineHealthCollector.labelInc("PAPER_SELL_RESOLVED_BY_POSITIONID_6635") } catch (_: Throwable) {}
@@ -26922,7 +26955,7 @@ class Executor(
             try { PipelineHealthCollector.labelInc("PAPER_SELL_LOOKUP_MISSING_PID_6635") } catch (_: Throwable) {}
             allOpenPapers6635.filter { it.mint == ts.mint }.singleOrNull()
         }
-        if (canonicalTerminalPosition6492 == null) {
+        if (canonicalTerminalCandidate6492 == null) {
             if (reconcileCanonicalClosedPaper7836(ts, reason)) return SellResult.ALREADY_CLOSED
             try {
                 ForensicLogger.lifecycle("PAPER_SELL_CANONICAL_POSITION_MISSING_6498", "mint=${ts.mint.take(10)} symbol=${ts.symbol} reason=$reason action=retry_no_projection_mutation")
@@ -26935,23 +26968,25 @@ class Executor(
             try { com.lifecyclebot.engine.sell.SellExecutionLocks.forceRelease(ts.mint) } catch (_: Throwable) {}
             return SellResult.FAILED_RETRYABLE
         }
-        val terminalPid6455 = canonicalTerminalPosition6492.positionId
+        val terminalPid6455 = canonicalTerminalCandidate6492.positionId
         try { com.lifecyclebot.engine.truth.PositionStateLedger6454.onEntry(terminalPid6455) } catch (_: Throwable) {}
         try {
             com.lifecyclebot.engine.truth.SellQtyBoundaryClamp6427.syncAuthoritativeRaw(
-                terminalPid6455, canonicalTerminalPosition6492.originalQtyRaw, canonicalTerminalPosition6492.remainingQtyRaw,
+                terminalPid6455, canonicalTerminalCandidate6492.originalQtyRaw, canonicalTerminalCandidate6492.remainingQtyRaw,
             )
         } catch (_: Throwable) {}
-        // V5.0.6567 — PAPER lot integers use canonical quantityScale, which is
-        // independent of on-chain mint decimals. Using tokenDecimals here produced
-        // exact ×10^12 SELL journal corruption when paper scale=12 and mint metadata=0.
-        val terminalDecimals6492 = canonicalTerminalPosition6492.quantityScale.coerceIn(0, 18)
-        val terminalRemainingRaw6492 = canonicalTerminalPosition6492.remainingQtyRaw
-        val terminalRemainingCost6492 = (canonicalTerminalPosition6492.entryCostSol -
-            canonicalTerminalPosition6492.soldCostBasisSol).coerceAtLeast(0.0)
-        val reserveResult6455 = com.lifecyclebot.engine.truth.PositionStateLedger6454
-            .reserveTerminalSell(terminalPid6455, reason)
-        if (reserveResult6455 != com.lifecyclebot.engine.truth.PositionStateLedger6454.ReserveResult.RESERVED) {
+        // V5.0.9545 — reserve and read the canonical remainder under the same
+        // monitor used by partial finalization.  Previously the executor read
+        // remainingRaw/cost first and reserved later, while a concurrent peak
+        // partial could cut the lot between those operations.  The terminal
+        // then submitted the stale original remainder and split position from
+        // ledger/journal receipt truth.
+        val terminalReservation9545 = com.lifecyclebot.engine.truth.CanonicalPaperTerminalBridge6469
+            .reserveTerminalSnapshot9545(terminalPid6455, reason)
+        val reserveResult6455 = terminalReservation9545.result
+        if (reserveResult6455 != com.lifecyclebot.engine.truth.PositionStateLedger6454.ReserveResult.RESERVED ||
+            terminalReservation9545.position == null
+        ) {
             try {
                 ForensicLogger.lifecycle(
                     "PAPER_SELL_TERMINAL_RESERVE_REJECTED_6455",
@@ -26965,6 +27000,14 @@ class Executor(
             try { releasePaperSellLock(ts.mint) } catch (_: Throwable) {}
             return SellResult.ALREADY_CLOSED
         }
+        val canonicalTerminalPosition6492 = requireNotNull(terminalReservation9545.position)
+        // V5.0.6567 — PAPER lot integers use canonical quantityScale, which is
+        // independent of on-chain mint decimals. Using tokenDecimals here produced
+        // exact ×10^12 SELL journal corruption when paper scale=12 and mint metadata=0.
+        val terminalDecimals6492 = canonicalTerminalPosition6492.quantityScale.coerceIn(0, 18)
+        val terminalRemainingRaw6492 = canonicalTerminalPosition6492.remainingQtyRaw
+        val terminalRemainingCost6492 = (canonicalTerminalPosition6492.entryCostSol -
+            canonicalTerminalPosition6492.soldCostBasisSol).coerceAtLeast(0.0)
         // V5.9.719: acquire paper sell lock to prevent double-exit race.
         // If another sell request is already in-flight for this mint, reject this one.
         if (!acquirePaperSellLock(ts.mint)) {
@@ -27042,9 +27085,24 @@ class Executor(
         )
         val slippageMultiplier = 1.0 - (simulatedSlippagePct / 100.0)
         // V5.0.9189 — at the real Jupiter quote for the position's remaining size when one answers (a pulled pool keeps 9188's price)
-        var effectivePrice = (if (reason.startsWith(POOL_GONE_9188)) null
-            else com.lifecyclebot.engine.truth.PaperQuote9189.sell9189(ts.mint, pos.qtyToken, ts.tokenMap.decimals, solUsdForImpact7287))
+        val sellQuoteReceipt9545 = if (reason.startsWith(POOL_GONE_9188)) null
+            else com.lifecyclebot.engine.truth.PaperQuote9189.sell9189(
+                ts.mint, terminalRemainingRaw6492, terminalDecimals6492, solUsdForImpact7287,
+            )
+        var effectivePrice = sellQuoteReceipt9545?.priceUsd
             ?: (executablePrice8223 * slippageMultiplier)
+        try {
+            ForensicLogger.lifecycle(
+                "PAPER_SELL_PRICE_RECEIPT_9545",
+                "mint=${ts.mint.take(10)} symbol=${ts.symbol} reason=$reason source=" +
+                    (if (sellQuoteReceipt9545 != null) "JUPITER_QUOTE" else "MODEL_FALLBACK") +
+                    " trigger=$price latencyFill=$executablePrice8223 effective=$effectivePrice " +
+                    "requestedRaw=$terminalRemainingRaw6492 scale=$terminalDecimals6492 " +
+                    "quoteIn=${sellQuoteReceipt9545?.inAmountRaw ?: 0L} quoteOut=${sellQuoteReceipt9545?.outAmountRaw ?: 0L} " +
+                    "receivedAt=${sellQuoteReceipt9545?.receivedAtMs ?: 0L} impact=${sellQuoteReceipt9545?.impactPct ?: Double.NaN} " +
+                    "router=${sellQuoteReceipt9545?.router ?: "model"} rfq=${sellQuoteReceipt9545?.isRfqRoute ?: false}",
+            )
+        } catch (_: Throwable) {}
 
         // V5.0.6734 — a stop reason describes the decision, not an executable price.
         // Retired PAPER_EXIT_PRICE_CLAMPED / PAPER_EXIT_BAND_NO_ENTRY: they could
@@ -27131,7 +27189,10 @@ class Executor(
             // "98% loss in seconds for no reason". It also fed cost basis
             // into CanonicalLearning.exitSol = trade.sol — corrupt learning.
             sol = value,
-            price = price,
+            // V5.0.9545 — money, journal/export and learning must name the
+            // same executable fill. `price` is the trigger; the canonical
+            // quote/model receipt above is what close8418 actually settled.
+            price = effectivePrice,
             ts = System.currentTimeMillis(),
             reason = reason,
             pnlSol = pnl,
@@ -27243,6 +27304,8 @@ class Executor(
                 terminal = true,
                 suppressLearningFanout6490 = reason.contains("stale_feed", ignoreCase = true) ||
                     reason.contains("data_quality", ignoreCase = true),
+                exitPriceUsd7032 = effectivePrice,
+                solUsdAtExit7032 = solUsdForImpact7287,
             )
             canonicalPaperSellCommitted6474 = close6474.applied
             paperBridgeWhy8872 = close6474.reason

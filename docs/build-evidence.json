@@ -1,7 +1,7 @@
 {
-  "version": "5.0.9544",
-  "baseline": "674530c4ab0b355d3fcdc7d4b43d6130afd6905b",
-  "hypothesis": "Repair the exact fail-closed host-guard rejection of 5.0.9543 commit 674530c4ab0b355d3fcdc7d4b43d6130afd6905b without changing production or weakening the frozen behavior comparison. The 9542 runner-trail source proof assumed its candidate would remain exactly one commit after frozen baseline b64a3ac532a4bfed61179e3cf6f40a5918334983, so 9543's necessary test-only descendant changed HEAD^1 to 82bcea9e5dd43bf229f4e366e8c0043597e6dbf0 and aborted Cortex/source-model step 6 before Android setup. Replace that transient topology assertion with two stronger durable conditions: exact 9542 implementation 82bcea9e5dd43bf229f4e366e8c0043597e6dbf0 must remain an ancestor, and CloseLease, BotService, SellSafetyPolicy and ProtectiveExitClass7807 must remain byte-identical to that implementation. Continue comparing the actual 0-to-4 classifier delta against frozen source b64a3ac532a4bfed61179e3cf6f40a5918334983. Retain 9543's exact 0.95 split-receipt test and every unresolved device/financial outcome. This is a release-verification correction, not a trading-performance claim.",
+  "version": "5.0.9545",
+  "baseline": "bad7ded87211ce1c54c93a90bde9dadc0d651ac4",
+  "hypothesis": "Repair the exact runtime execution-spine rejection of 5.0.9544 commit bad7ded87211ce1c54c93a90bde9dadc0d651ac4. Its Android suite, signing, signer continuity and predecessor upgrade passed, but runtime acceptance failed: 64 unique PAPER buys reconciled at aggregate level while the exact Bf8jtQqWvNHkxVPfXcasxKkFkbrvuMNVbaq6EDxnpump/tetsuo lot retained a pending terminal receipt. The buy path reduced Jupiter's exact receipt to a Double and discarded raw identity, age and 88.32 percent impact, sealing an entry about 9.9 times its approved decision price. A full catastrophe close then reserved from a stale whole-lot snapshot while a concurrent protective partial mutated the same canonical lot. The terminal submitted stale original raw, failed the quantity boundary and later found an already-closed position without a ledger/journal/lot receipt. A second lot, 6p6, reproduced the same race. CLANKER independently proves the sell cash used an unprinted executable quote while its journal/export retained the earlier trigger price. Carry one immutable quote receipt through PAPER admission, apply the existing LIVE impact-answer and sealed decision window before economic mutation, quote sells from exact canonical raw and scale, serialize direct partial mutation with terminal reservation, capture the post-partial canonical remainder under that reservation, and bind the same executable sell price to cash, canonical event, journal/export and learning. Preserve all LIVE order, wallet, risk, size, stop, floor, route and safety authorities. This repairs reproducible PAPER evidence/accounting corruption; it does not establish improved LIVE growth.",
   "latency_target": {
     "strict_less_than_ms": 10000,
     "clock": "Original first heard or signal through first verdict, qualification, sealed ticket, send and confirmation; retries retain the original clock.",
@@ -19,7 +19,8 @@
     "runner_trail_landing": "Only the three exact automatic runner-floor reasons and exact positive-fluid-floor label RAPID_TRAILING_STOP enter the existing urgent-profit execution class after their independent trigger has fired. Negative loss-side RAPID_FLUID_STOP remains excluded. CloseLease retains one attempt owner; Executor retains the same local-first/prebuild and fast-land consumers. BotService uses the same class for its coalesce clock. ProtectiveExitClass7807 and SellSafetyPolicy are byte-identical to the parent, so these reasons remain non-emergency PROFIT_PROTECTION under the existing 500-bps maximum.",
     "report_truth": "The general leaderboard is explicitly a mixed-mode operator/accounting view. It does not claim to be the automatic LIVE decision path; those two readers use the clean LIVE terminal board.",
     "preservation": "No live-mode, order, wallet, size, capital, safety, route, slippage, stop, profit-floor, catastrophe or manual-trade authority changes.",
-    "release": "9543 build 49457435358 is rejected before Android setup. Cortex/source-model step 6 failed because test_runner_trail_landing_9542.py compared HEAD^1 to its original source baseline instead of verifying the retained implementation; no Android XML, APK, signing/security, predecessor upgrade, release gate or accepted artifact exists. 9544 changes only that fail-closed host guard and must repeat host checks, focused and complete Android XML, signing/security, predecessor upgrade, runtime dependency, release gate and one accepted artifact for the exact successor commit."
+    "paper_execution": "PAPER buy admission now retains exact input/output raw, mint identity, quote receipt clock, router, RFQ flag and impact. The existing LIVE impact answer and sealed decision band are applied before opening. PAPER terminal reservation and direct partial finalization share one monitor; whichever owns first completes atomically, and a terminal snapshots the fresh canonical remainder only after owning CLOSING. A sell's exact executable quote or named model fallback supplies one price to cash, canonical provenance, journal/export and learning; the trigger remains separately logged.",
+    "release": "9544 build 49458596089 passed APK compilation, required and complete Android tests, signing/security, signer continuity, fallback checks and predecessor upgrade. Runtime smoke 49458596168 failed the strict 120-second execution-spine witness, so the release gate failed and 9544 is rejected. 9545 must repeat host controls, exact required and complete Android XML, signing/security, predecessor upgrade, runtime dependency, release gate and accepted artifact for its exact commit."
   },
   "regression_risks": [
     "A 95 percent slice can become a full exit or a false success if receipt or raw-quantity continuity is lost. Require an applied non-terminal receipt and retained remainder.",
@@ -37,49 +38,54 @@
     ,"Promoting execution urgency can retry a returned runner-floor sell sooner and increase route work. One-lease and unresolved-signature ownership must still prevent duplicate quantity and fees; exact Android tests and runtime evidence are required."
     ,"A generic TRAIL match could incorrectly promote ordinary exits. The candidate names only three constants plus exact positive-floor label RAPID_TRAILING_STOP and retains negative loss-side RAPID_FLUID_STOP, stale-cull and MANUAL controls."
     ,"Urgency must not acquire emergency slippage. Frozen-parent comparison requires ProtectiveExitClass7807 and SellSafetyPolicy byte identity, while Android tests require PROFIT_PROTECTION, non-emergency and <=500-bps results."
+    ,"A stricter PAPER receipt can reduce simulated volume. This is intentional only for quotes that LIVE would refuse; compare exact admitted/refused fixtures and retain every refusal reason."
+    ,"Serializing PAPER partial and terminal ownership can change the winning operation. Tests require partial-first to expose its fresh remainder and terminal-first to refuse the partial before any canonical, cash or journal mutation."
+    ,"A quote clock sampled before network return can classify an honest receipt as future-dated. Runtime validation samples after the response and exact tests retain future/stale refusal boundaries."
+    ,"Canonical raw larger than Long cannot be quoted by the current Jupiter API. The sell path falls back to the existing model rather than rounding through Double; exact raw accounting remains authoritative."
+    ,"Correcting PAPER Trade.price from trigger to executable fill can change downstream simulated learning. This is the intended provenance correction; exact cash is unchanged and trigger, latency fill, executable quote/fallback and source clock remain separately logged."
   ],
   "metrics": {
     "discovery": {
       "mechanism": "No scanner, hunter, oracle, lane score, discovery filter or buy authority change. Runner-floor landing begins only after an owned LIVE position has triggered an existing exit.",
       "measure": "Per full mint, source, birth, setup and episode: discovery, qualification, FDG, ticket, confirmation or exact terminal refusal; count registry census calls and preserve decisions.",
       "acceptance": "No reference discovery or qualification is lost and exact/family dedup decisions are identical while the named path uses one census.",
-      "missing": "9542 device evidence is an independent descriptive window, not a synchronized 9544 comparison. 9543 stopped before Android setup. No 9544 phone discovery/qualification measurement exists."
+      "missing": "9544 runtime observed 64 unique PAPER buys but supplied no synchronized LIVE discovery comparison. Bf8 first sight to decision was about 34.2 seconds, so strict under-ten remains failed. 9545 has no device discovery result."
     },
     "buys": {
-      "mechanism": "No buy, FDG, sizing, wallet, sender or admission authority change. Existing 9541 automatic-LIVE evidence separation is retained.",
+      "mechanism": "LIVE buy, FDG, sizing, wallet, sender and admission authority are unchanged. PAPER now retains Jupiter's exact receipt and must pass the existing LIVE impact-answer and sealed decision window before opening, preventing the 9544 88.32-percent-impact/9.9x entry corruption.",
       "measure": "Named chronological candidates by full mint, setup, lane, mode and terminal evidence, including protected refusals, allows, tickets and fills.",
-      "acceptance": "PAPER/manual-only profitability cannot excuse LIVE loser DNA; qualifying automatic clean LIVE terminal evidence preserves the intended escape; no safety control weakens.",
-      "missing": "9542 produced no LIVE fill in the captured window and 9543 never reached Android setup. No 9544 LIVE candidate/fill cohort or per-candidate baseline actuation count exists."
+      "acceptance": "The exact Bf8 fixture is refused before mutation; exact in-band, amount-, identity- and clock-matched receipts pass. PAPER/manual-only profitability cannot excuse LIVE loser DNA and no safety control weakens.",
+      "missing": "9544 produced no verified LIVE growth cohort. Candidate device counts of admitted/refused PAPER quotes and any effect on confirmed buys are unknown until runtime."
     },
     "decision_delay": {
       "mechanism": "No discovery-to-decision mechanism changes. Preserve original heard, verdict, qualification and ticket clocks and all waiting/never observations.",
       "measure": "Original heard to verdict/qualification/ticket separately, plus census count, allocation, GC and all late/never/waiting observations.",
       "acceptance": "Every applicable signal strictly under ten seconds with no omitted failure and no slower matched episode.",
-      "missing": "9542 failed 214 of 531 original-clock observations: 195 late, one never and 18 waiting overdue; CREATE p50/p90 was 15.5/323.9 seconds. 9543 stopped before Android setup. 9544 changes no entry-decision clock or authority and has no phone timing proof."
+      "missing": "9544 Bf8 was first heard about 34.2 seconds before decision, already failing strict under-ten before the repaired quote boundary. 9545 changes no discovery-to-decision scheduler and has no phone timing proof."
     },
     "buy_delay": {
-      "mechanism": "No sender, quote, route, ticket, fee or finality change.",
+      "mechanism": "No LIVE sender, quote, route, ticket, fee or finality change. PAPER records the quote's exact local receipt clock and raw identity instead of a Double-only price.",
       "measure": "Per exact attempt: original decision, call, send, confirmation, expiry and unfilled state.",
       "acceptance": "Under five seconds decision-to-confirmation and under ten seconds original signal-to-confirmation, with zero unfilled applicable tickets.",
-      "missing": "Accepted 5.0.9537 and rejected 5.0.9542 smoke had no LIVE fill in their captured windows. 9543 stopped before Android setup. 9544 has no signed buy receipt."
+      "missing": "9544 has no signed LIVE buy receipt. Candidate PAPER quote-call latency and confirmed LIVE timing remain unmeasured."
     },
     "speed": {
-      "mechanism": "After one of four exact automatic profit floors fires, use the existing urgent-profit local-first/prebuild and fast-land consumers, and use their existing one-second no-duplicate coalesce cadence rather than the ordinary 5/10-second clock. Retain 9541's bounded finalized retry and exact Executor publication guard unchanged.",
+      "mechanism": "Retain the 9542 automatic-profit fast-land path and 9541 bounded finalized retry unchanged. For PAPER only, serialize partial finalization against terminal reservation and snapshot the exact post-partial remainder under the same bridge monitor.",
       "measure": "For each exact position: trigger, dispatch, route build, first send, each failure, landed send and confirmation; count coalesced, unresolved and duplicate-prevented attempts. Also measure heap/PSS, GC/blocking duration, thread count, loop timing, finalized-bus convergence, screens and restart.",
-      "acceptance": "Frozen parent classifies 0/4 exact reasons and candidate 4/4; every matched profit-floor episode is strictly under ten seconds trigger-to-confirmation with no omitted failure, no duplicate quantity/fee and no slower control. Existing Executor digest, bounded retry fairness, ART guard, device heap, GC, screens and restart do not regress.",
-      "missing": "9542 classified 4/4 reasons in source but supplied no LIVE runner-floor actuation. Its device window had heap 246/512 MB at report time, 99 percent peak, PSS 811 MB, 337 GCs consuming 495060 ms, 57 blocking GCs consuming 242163 ms and 28230 MB allocated over 649 seconds. ModeLearning processed 19 to 20 while pending moved 424 to 418 across restart, which is not convergence. 9543 stopped before Android setup. 9544 changes no production speed path and has no device result."
+      "acceptance": "Partial-first captures exact fresh raw/cost; terminal-first refuses a direct partial before mutation; no duplicate quantity, fee or receipt loss. Existing fast-land, bounded retry, ART guard, device heap, GC, screens and restart do not regress.",
+      "missing": "9544 runtime reproduced two PAPER race lots and one pending exact receipt. Candidate contention/latency under device load, heap/GC and LIVE runner-floor actuation remain unknown."
     },
     "profit_capture": {
-      "mechanism": "Preserve every existing peak/floor calculation and exact settlement rule. Only after one of three automatic runner floors or the exact positive rapid fluid floor fires, give its sell the existing urgent-profit landing treatment and shared fast coalesce clock. Negative RAPID_FLUID_STOP remains unchanged.",
+      "mechanism": "Preserve every LIVE peak/floor calculation and landing rule. PAPER direct partials cannot mutate after terminal ownership; if the partial owns first, the full close sells only the exact remainder at its canonical scale. The exact executable sell receipt, rather than the trigger mark, supplies canonical provenance, journal/export and learning price.",
       "measure": "Per lot: fresh net quote, identity, peak, floor, trigger, partial dispatch, exact raw consumed/remainder, terminal receipt, costs and subsequent tail path; manual/PAPER/LIVE separated.",
-      "acceptance": "No exact profit-floor trigger loses execution priority; negative fluid-stop/manual/stale controls remain unchanged; exact signed receipts reconcile without duplicate quantity or fee and improve matched automatic retained return without worse losses or drawdown.",
-      "missing": "WAHA and RETURN remain historical adverse receipts. 9542 had zero LIVE closes in the captured window and no exact candidate actuation; 9543 stopped before Android setup. No 9544 signed slice, automatic 25-200 percent close, larger-runner close or whole-position LIVE cash exists. CARDS/VOICES/MASK and 2X2Nitaj conflicts remain open."
+      "acceptance": "No exact profit-floor trigger loses execution priority; negative/manual/stale controls remain unchanged; exact raw partial plus terminal receipts reconcile without duplicate quantity or fee; trigger, quote/fallback, cash, journal/export and learner prices do not contradict.",
+      "missing": "9544 had zero verified automatic LIVE 25-200-percent or larger-runner outcomes. Candidate has no signed LIVE close. CLANKER is a PAPER provenance counterexample, not a growth result. WAHA/RETURN, CARDS/VOICES/MASK and the four 9493 conflicts including 2X2Nitaj remain open."
     },
     "net_equity": {
-      "mechanism": "No accounting formula, exposure or transfer change. Preserve exact partial and terminal receipts and keep manual outcomes outside automatic strategy authority.",
+      "mechanism": "No exposure, transfer or LIVE accounting formula changes. PAPER ledger refusals retain exact attempt-keyed cause evidence, and partial/terminal ownership prevents canonical quantity from diverging from ledger/journal receipts.",
       "measure": "Same-currency ending liquid plus verified open equity less start and net external transfers after all costs, reconciled to exact lots, partials and terminal receipts.",
       "acceptance": "Positive reconciled automatic net equity without matched regression, alongside 25-200 percent and above-200 percent frequencies, losses, drawdown and open risk.",
-      "missing": "9542 has no verified LIVE outcome in the captured window. Its PAPER train cohort had seven losses, two under-25-percent winners, one 25-200-percent winner, zero above-200-percent winners and net -0.026166 SOL; validation had six losses, one under-25-percent winner, two 25-200-percent winners, zero above-200-percent winners and net +0.153472 SOL. These are separate PAPER cohorts and not account-growth proof. Four 9493 conflicts including 2X2Nitaj lack independent signed cash/fee/sale proof."
+      "missing": "9544's aggregate PAPER totals reconciled but one exact Bf8 receipt remained pending, so aggregate agreement is insufficient. No verified LIVE growth outcome exists. Four 9493 conflicts including 2X2Nitaj lack independent signed cash/fee/sale proof."
     }
   },
   "sources": [
@@ -91,7 +97,10 @@
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/StrategyTelemetry.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/UnifiedPositionRegistry.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PositionDisplayTruth8078.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalFinalizedTradeBus6464.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalFinalizedTradeBus6464.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalPaperTerminalBridge6469.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PaperAccountLedger6430.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PaperQuote9189.kt"
   ],
   "tests": [
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9542RunnerTrailLandingTest.kt",
@@ -110,12 +119,19 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "tools/preflight_9529.sh"
+    "tools/preflight_9529.sh",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9189PaperQuoteFillTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9545PaperExecutionBoundaryTest.kt"
   ],
   "non_regression": {
-    "tested_change": "c32ee59b73b02aa31cc7b056813adc74fbd0243b81780a5ba37fb97b0127a3bc",
+    "tested_change": "2c588848162034fe1ed5a1ca7ab7a3d1d1b61de79a75acf5f4193d8eae790e55",
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "coverage": {},
+    "coverage": {
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9545PaperExecutionBoundaryTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalPaperTerminalBridge6469.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9545PaperExecutionBoundaryTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PaperAccountLedger6430.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9545PaperExecutionBoundaryTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PaperQuote9189.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9545PaperExecutionBoundaryTest.kt"
+    },
     "phone_status": "unproven",
     "controls": 144,
     "historical_failure_flips": 36,
@@ -126,10 +142,11 @@
       "ef950ad5b2ab89d04c1a97f240ec06e7e0cff1d1",
       "82bcea9e5dd43bf229f4e366e8c0043597e6dbf0 rejected 5.0.9542 exact release baseline",
       "674530c4ab0b355d3fcdc7d4b43d6130afd6905b rejected 5.0.9543 exact release baseline",
-      "current staged 5.0.9544 durable frozen-source guard repair"
+      "bad7ded87211ce1c54c93a90bde9dadc0d651ac4 rejected 5.0.9544 exact baseline",
+      "current staged 5.0.9545 exact PAPER quote and lot-boundary repair"
     ],
-    "boundary": "Production and the 9543 split-receipt test remain byte-identical. The only change makes the 9542 frozen-source host proof durable across test-only descendants: exact implementation 82bcea9e5dd43bf229f4e366e8c0043597e6dbf0 must be an ancestor, and all four governed production files must be byte-identical to it, while classifier before-state still comes from b64a3ac532a4bfed61179e3cf6f40a5918334983. 9542's exact four urgent reasons, negative controls, safety byte identity, trigger, quantity, one-lease, wallet, slippage, stop and risk authorities remain unchanged.",
+    "boundary": "Against exact 9544 parent bad7ded, LIVE trading authority is unchanged. PAPER buy quote evidence expands from one Double to an immutable exact receipt and is refused before mutation when the existing LIVE impact/decision rules fail. PAPER partial and terminal operations share one serialization boundary and exact raw remainder. PAPER sell cash, canonical event, journal/export and learning name the same exact quote or explicit model fallback while trigger and latency marks remain separate. Exact Bf8, CLANKER provenance and partial-first/terminal-first fixtures define the changed cases; all earlier runner-fast-land and negative controls remain.",
     "baseline_phone": "Exact rejected 5.0.9542 smoke 49450118833: functional witness passed with 52 unique PAPER buys and 23 screens, but original-clock timing passed 317/531 and failed 214; no LIVE fill/close or exact runner-floor actuation existed. Heap was 246/512 MB with 99 percent peak, PSS 811 MB, 337 GCs/495060 ms, 57 blocking GCs/242163 ms and 28230 MB allocated over 649 seconds. PAPER train was -0.026166 SOL and validation +0.153472 SOL with separate cohorts and zero above-200-percent winners. Accepted 5.0.9537 runtime 49423001113: under-ten 157/408 passed, heap 449/512 MB, PSS 757 MB, finalized missing 2969/4063 after restart, no LIVE outcome. Separate WAHA receipt: +37.8 percent peak, +15.14 percent automatic trigger, +0.391089 percent exact whole close, 21.6 seconds trigger-to-fill, first broadcast failed. Separate RETURN receipt: +10.8 percent peak, RAPID_TRAILING_STOP, +3.817058 percent exact whole close, 15.407 seconds decision-to-confirmation.",
-    "downside": "No prospective profit claim and no production behavior change. A weak topology repair could allow unnoticed production drift, so the successor fails unless exact implementation ancestry and byte identity hold for all four governed files; the original b64a 0-to-4 comparison and 9543 exact fraction/callback/finality assertions remain. Keep OOM/device, strict timing and all financial outcomes unproven without receipts."
+    "downside": "No prospective profit claim. PAPER volume can fall where old simulation admitted a quote LIVE would reject. Serialization can choose the competing partial or terminal but must never apply both against stale raw. Keep OOM/device, strict timing, LIVE profit capture, 9493 cost conflicts and all account-growth outcomes unproven without exact receipts."
   }
 }
