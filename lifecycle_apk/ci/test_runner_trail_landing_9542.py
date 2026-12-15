@@ -12,6 +12,7 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parents[2]
 BASELINE = "b64a3ac532a4bfed61179e3cf6f40a5918334983"
+IMPLEMENTATION = "82bcea9e5dd43bf229f4e366e8c0043597e6dbf0"
 CLOSE = "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/sell/CloseLease.kt"
 BOT = "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt"
 SAFETY = "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/sell/SellSafetyPolicy.kt"
@@ -41,11 +42,17 @@ def urgent_body(text: str) -> str:
 
 
 def main() -> None:
-    # Before the local candidate commit HEAD is the baseline; after it, the exact
-    # first parent must be the baseline. This prevents comparison drift.
+    # Keep the original frozen source comparison usable by test-only release
+    # descendants. The production implementation must remain in the candidate's
+    # ancestry and every file covered by this proof must still be byte-identical
+    # to that exact implementation. A later production edit therefore fails
+    # closed until this comparison is deliberately refreshed.
     head = git("rev-parse", "HEAD").strip()
-    compared_parent = head if head == BASELINE else git("rev-parse", "HEAD^1").strip()
-    assert compared_parent == BASELINE, (compared_parent, BASELINE)
+    subprocess.check_call(
+        ["git", "merge-base", "--is-ancestor", IMPLEMENTATION, head], cwd=ROOT
+    )
+    for path in (CLOSE, BOT, SAFETY, PROTECTIVE):
+        assert current(path) == git("show", f"{IMPLEMENTATION}:{path}"), path
 
     before = urgent_body(baseline(CLOSE))
     after = urgent_body(current(CLOSE))
@@ -65,7 +72,7 @@ def main() -> None:
     assert current(PROTECTIVE) == baseline(PROTECTIVE)
     print(
         "runnerTrailLanding9542 "
-        f"baseline={BASELINE} reasons={len(REASONS)} "
+        f"baseline={BASELINE} implementation={IMPLEMENTATION} reasons={len(REASONS)} "
         "urgent=0->4 safety=unchanged protective=unchanged"
     )
 
