@@ -169,7 +169,7 @@ object FinalizedBusConsumerBridge6465 {
             "ExactStrategyPerformance7429" -> deliverToExactStrategyPerformance7429(env)
             "MemeCausalLearning6568" -> deliverToMemeCausalLearning6568(env)
             "ForwardOutcomeModel" -> deliverToForwardOutcomeModel6696(env)
-            "UnifiedExitPolicyHead" -> com.lifecyclebot.engine.UnifiedExitPolicyHead.withClose9473(env) { deliverToUnifiedExitPolicyHead6696(env) }
+            "UnifiedExitPolicyHead" -> deliverToUnifiedExitPolicyHead6696(env)
             "CausalFeedback6715"  -> deliverToCausalFeedback6715(env)
             "SuperIntelligenceCalibration7636" -> deliverToSuperIntelligenceCalibration7636(env)
             "QuantMetrics7665" -> deliverToQuantMetrics7665(env)
@@ -618,8 +618,8 @@ object FinalizedBusConsumerBridge6465 {
                 if (env.realizedReturnPct.isFinite()) {
                     try { com.lifecyclebot.engine.ScoreExpectancyTracker.record(env.lane, env.entryScore, scoreReturn) } catch (_: Throwable) {}
                 }
-                try { com.lifecyclebot.engine.HoldDurationTracker.record(env.lane, holdMinutes6707, pnlPctLearn6707) } catch (_: Throwable) {}
-                try { com.lifecyclebot.engine.ExitReasonTracker.record(env.lane, env.exitReason, pnlPctLearn6707) } catch (_: Throwable) {}
+                try { com.lifecyclebot.engine.HoldDurationTracker.record(env.lane, holdMinutes6707, pnlPctLearn6707, mode = env.mode) } catch (_: Throwable) {}
+                try { com.lifecyclebot.engine.ExitReasonTracker.record(env.lane, env.exitReason, pnlPctLearn6707, mode = env.mode) } catch (_: Throwable) {}
                 try {
                     com.lifecyclebot.engine.learning.LaneExitTuner.recordClose(
                         lane = env.lane,
@@ -655,37 +655,26 @@ object FinalizedBusConsumerBridge6465 {
     // permanently dropped valid samples. 6465 runs only after the exact-event
     // check above succeeds and retries until durability is visible.
     private fun deliverToForwardOutcomeModel6696(env: CanonicalFinalizedTradeBus6464.Envelope): Boolean = try {
-        com.lifecyclebot.engine.ForwardOutcomeModel.recordOutcome(env.mint, env.realizedReturnPct, env.tradeId, env.mode)
-        // Close the prediction-quality loop from the same canonical terminal.
-        com.lifecyclebot.engine.SignalQualityTracker.recordOutcome(env.mint, env.realizedReturnPct)
-        true
+        val stamp9553 = com.lifecyclebot.engine.ForecastEntryCredit9553.fromTerminal(env)
+        if (stamp9553 == null) {
+            CanonicalFinalizedTradeBus6464.exclude("ForwardOutcomeModel", env.tradeId, "FORWARD_OUTCOME_EXACT_ENTRY_UNAVAILABLE_9553")
+            false
+        } else {
+            if (com.lifecyclebot.engine.ForwardOutcomeModel.recordExactOutcome9553(stamp9553, env.realizedReturnPct, env.tradeId)) {
+                com.lifecyclebot.engine.SignalQualityTracker.recordExact9553(
+                    "${stamp9553.mode}:${stamp9553.lane}", stamp9553.predictedPWin, stamp9553.expectedPnl, env.realizedReturnPct)
+            }
+            true
+        }
     } catch (t: Throwable) { threw7154(t) }
 
-    private fun deliverToUnifiedExitPolicyHead6696(env: CanonicalFinalizedTradeBus6464.Envelope): Boolean { return try {
-        // V5.0.8387 — a finite MFE <= 0 is an observed path (never above entry): the exit captured the best available
-        // mark when it closed within 2 pp of it. Only an unknown MFE is unobservable (8385: 2 of 3 live closes excluded).
-        val exitWasOptimal = env.mfePct.isFinite() && env.realizedReturnPct.isFinite() &&
-            (if (env.mfePct > 0.0) env.realizedReturnPct >= env.mfePct * 0.70 else env.realizedReturnPct >= env.mfePct - 2.0)
-        if (!env.mfePct.isFinite() || !env.realizedReturnPct.isFinite()) {
-            com.lifecyclebot.engine.UnifiedExitPolicyHead.discardOutcome7835(env.mint)
-            CanonicalFinalizedTradeBus6464.exclude("UnifiedExitPolicyHead", env.tradeId, "EXIT_TIMING_LABEL_UNOBSERVABLE_7835")
-            return false
-        }
-        val credited9473 = com.lifecyclebot.engine.UnifiedExitPolicyHead.recordOutcome(env.mint, exitWasOptimal)
-        if (!credited9473) {
-            CanonicalFinalizedTradeBus6464.exclude("UnifiedExitPolicyHead", env.tradeId, "EXIT_FORECAST_NOT_CREDITED_9473")
-            return false
-        }
-        try {
-            PipelineHealthCollector.labelInc("UNIFIED_EXIT_POLICY_POST_COMMIT_CREDIT_6696")
-            ForensicLogger.lifecycle(
-                "UNIFIED_EXIT_POLICY_POST_COMMIT_CREDIT_6696",
-                "positionId=${env.positionId.take(18)} lane=${env.lane} mint=${env.mint.take(10)} pnl=${env.realizedReturnPct} exit=${env.exitReason.take(80)} optimal=$exitWasOptimal",
-            )
-        } catch (_: Throwable) {}
-        true
+    private fun deliverToUnifiedExitPolicyHead6696(env: CanonicalFinalizedTradeBus6464.Envelope): Boolean = try {
+        // Neither MFE nor a raw post-exit print prices the exact residual alternative.
+        // Keep this a terminal exclusion, not a successful learning acknowledgement.
+        com.lifecyclebot.engine.UnifiedExitPolicyHead.archiveUnlabeledClose9553(env)
+        CanonicalFinalizedTradeBus6464.exclude("UnifiedExitPolicyHead", env.tradeId, "EXIT_TIMING_EXECUTABLE_ALTERNATIVE_UNOBSERVED_9553")
+        false
     } catch (t: Throwable) { threw7154(t) }
-    }
 
     private fun deliverToSuperIntelligenceCalibration7636(env: CanonicalFinalizedTradeBus6464.Envelope): Boolean = try {
         com.lifecyclebot.engine.SuperIntelligenceCalibration7636.onFinalized(env)

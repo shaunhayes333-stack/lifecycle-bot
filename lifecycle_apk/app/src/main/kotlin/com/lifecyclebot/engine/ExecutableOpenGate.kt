@@ -164,6 +164,7 @@ object ExecutableOpenGate {
         val sealPriceSource9311: String = "",
         val copyEntry9311: CopyEntryEvidence9311? = null,
         val crossTalkEntry: EntrySignalCredit.Stamp? = null,
+        val forecastCredit9553: ForecastEntryCredit9553.Stamp? = null,
     ) {
         /** V5.0.8418 — the SOL notional the executor may submit and record for this ticket. */
         val sealedSpotNotionalSol8418: Double get() = resolvedSize * spotScaleLeverage8418
@@ -2534,6 +2535,9 @@ object ExecutableOpenGate {
                             crossTalkEntry = if (exactFdgBuy7858 && !paperRuntime && winner.candidateVersion == candidateVersion &&
                                 canonicalLane6519 == authoritativeFdgDecision7858?.canonicalLane7835)
                                 authoritativeFdgDecision7858?.crossTalkEntry else null,
+                            forecastCredit9553 = if (exactFdgBuy7858 && winner.candidateVersion == candidateVersion &&
+                                canonicalLane6519 == authoritativeFdgDecision7858?.canonicalLane7835)
+                                authoritativeFdgDecision7858?.forecastCredit9553 else null,
                             runnerEntry = admissionProof?.let { it.specificEdge && it.basis.startsWith("RUNNER_GRAB:") } == true,
                             expiresAtMs6613 = System.currentTimeMillis() + if (paperRuntime)
                                 // V5.0.6626 §RUNTIME_LOOP_UNCHOKE §2 — adaptive TTL on fresh ticket seal.

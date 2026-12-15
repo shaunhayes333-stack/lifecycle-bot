@@ -282,7 +282,10 @@ object LaneExecutionCoordinator {
         val verdicts = try {
             com.lifecyclebot.engine.truth.StrategyElection8243.verdictsFor8243(ts, qualified, candidateVersion)
         } catch (_: Throwable) { emptyMap() }
-        val owner = com.lifecyclebot.engine.truth.StrategyElection8243.ownerOrder8243(scores, verdicts) ?: convictionWinner
+        val tokenScores9553 = qualified.mapNotNull { lane ->
+            (ready[lane.uppercase()] ?: q[lane.uppercase()])?.let { lane to it }
+        }.toMap()
+        val owner = com.lifecyclebot.engine.truth.StrategyElection8243.ownerOrder8243(scores, verdicts, tokenScores9553) ?: convictionWinner
         com.lifecyclebot.engine.truth.StrategyElection8243.noteElection8243(owner, convictionWinner, verdicts)
         return owner
     }

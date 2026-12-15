@@ -77,10 +77,13 @@ object TicketExec8304 {
     }
 
     /** ToolkitSignalSheet.terminalizeUnexecutedTicket7948: one sealed ticket ended unexecuted, by name. */
-    fun onDrop8304(lane: String, attemptId: String, reason: String) {
+    fun onDrop8304(
+        lane: String, attemptId: String, reason: String, ticketMint: String? = null,
+        ticketMode: String? = null, candidateVersion: Long = 0L,
+    ) {
         val l = lane8304(lane)
         if (l.isBlank()) return
-        val mode = mode8304()
+        val mode = ticketMode?.uppercase()?.takeIf { it == "LIVE" || it == "PAPER" } ?: mode8304()
         val b = book8304(mode, l)
         val r = reasonKey8304(reason)
         if (b.drops.size > 64) b.drops.clear()
@@ -88,7 +91,8 @@ object TicketExec8304 {
         if (attemptId.isNotBlank() && ticketed8304.remove("$mode|$l|$attemptId") != null) b.dropped.incrementAndGet()
         if (attemptId.isNotBlank()) try { TicketRetry8327.onTerminal8327(attemptId) } catch (_: Throwable) {}  // V5.0.8327
         try { TicketCause8330.onDrop8330(l, reason) } catch (_: Throwable) {}  // V5.0.8330 — LIVE_BUY_NOT_OPENED cause split per lane
-        try { com.lifecyclebot.engine.truth.LaneRealisedProbe8424.releaseLane9024(l) } catch (_: Throwable) {}   // V5.0.9024 — a buy that did not open frees the lane
+        try { com.lifecyclebot.engine.truth.LaneRealisedProbe8424.releaseTicket9551(
+            l, ticketMint.orEmpty(), ticketMode.orEmpty(), candidateVersion, attemptId) } catch (_: Throwable) {}
         try { PipelineHealthCollector.labelInc("TICKET_DROPPED_8304_$l") } catch (_: Throwable) {}
     }
 

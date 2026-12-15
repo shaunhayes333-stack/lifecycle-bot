@@ -35,12 +35,14 @@ class Aate8387LiveCloseTruthTest {
         assertTrue(c.contains("it.lifecycle == Lifecycle.PENDING_ENTRY && it.mode.equals(\"live\", true) && nowMs - it.lastMutationMs <= maxAgeMs"))
     }
 
-    @Test fun aFiniteNonPositiveMfeIsAnObservedExitTimingLabel() {
+    @Test fun neitherPositiveNorNegativeMfeCanLabelAnOptimalExit() {
         val b = src("engine/truth/FinalizedBusConsumerBridge6465.kt")
-        val head = b.substringAfter("private fun deliverToUnifiedExitPolicyHead6696(").substringBefore("UnifiedExitPolicyHead.recordOutcome(env.mint, exitWasOptimal)")
-        assertTrue(head.contains("if (env.mfePct > 0.0) env.realizedReturnPct >= env.mfePct * 0.70 else env.realizedReturnPct >= env.mfePct - 2.0"))
-        assertTrue(head.contains("if (!env.mfePct.isFinite() || !env.realizedReturnPct.isFinite()) {"))
-        assertFalse(head.contains("|| env.mfePct <= 0.0) {"))
+        val head = b.substringAfter("private fun deliverToUnifiedExitPolicyHead6696(")
+            .substringBefore("private fun deliverToSuperIntelligenceCalibration7636(")
+        assertTrue(head.contains("archiveUnlabeledClose9553(env)"))
+        assertTrue(head.contains("EXIT_TIMING_EXECUTABLE_ALTERNATIVE_UNOBSERVED_9553"))
+        assertFalse(head.contains("env.mfePct"))
+        assertFalse(head.contains("recordOutcome("))
     }
 
     @Test fun aQueuedEmergencySellWakesItsOwnRetryAndTakeAdvancesTheAttempt() {

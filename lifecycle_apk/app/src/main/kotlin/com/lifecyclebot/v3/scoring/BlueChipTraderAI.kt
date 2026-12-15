@@ -459,7 +459,7 @@ object BlueChipTraderAI {
         // V5.9.318: Feed outcome into TradingCopilot for life-coach state.
         try { com.lifecyclebot.engine.TradingCopilot.recordTradeForAsset(pnlPct, pos.isPaper, assetClass = "BLUECHIP") } catch (_: Exception) {}
         // V5.0.4160 — feed shared ScratchStreakRegistry (butterfly sweep).
-        try { com.lifecyclebot.engine.ScratchStreakRegistry.recordOutcome("BLUECHIP", pnlPct) } catch (_: Throwable) {}
+        try { com.lifecyclebot.engine.ScratchStreakRegistry.recordOutcome("BLUECHIP", pnlPct, isPaper = isPaper) } catch (_: Throwable) {}
         // V5.9.1437 — ROUTE LANE CLOSES INTO BehaviorAI. V3 sub-traders
         // bypass Executor.recordTrade (V5.9.434), so the BehaviorAI fanout
         // at Executor:2465 NEVER fired for lane trades → Neural Personality
@@ -591,7 +591,7 @@ object BlueChipTraderAI {
         // V5.0.4160 — scratch-trap suppression now lives inside OutcomeGates
         // itself (centralised across all lanes), so per-caller checks removed.
         if (com.lifecyclebot.engine.OutcomeGates.earlyExitByHoldBucket(
-                layer = "BLUECHIP", holdMinutes = holdMinutes, pnlPct = pnlPct)) {
+                layer = "BLUECHIP", holdMinutes = holdMinutes, pnlPct = pnlPct, isPaper = isPaper)) {
             ErrorLogger.info(TAG, "🔵🧠 HOLD-BUCKET EARLY EXIT: ${pos.symbol} | ${pnlPct.toInt()}% after ${holdMinutes}min — history bleeds")
             return ExitSignal.TIME_EXIT
         }
@@ -617,7 +617,7 @@ object BlueChipTraderAI {
         // 3. TIME EXIT - max hold exceeded and not significantly profitable
         // V5.9.437 — extend window for winners when TIME_EXIT historically bleeds this lane.
         val timeExitExt = com.lifecyclebot.engine.OutcomeGates.timeExitExtensionMult(
-            layer = "BLUECHIP", exitReason = "TIME_EXIT", pnlPct = pnlPct)
+            layer = "BLUECHIP", exitReason = "TIME_EXIT", pnlPct = pnlPct, isPaper = isPaper)
         val effectiveMaxHold = (MAX_HOLD_MINUTES * timeExitExt).toLong()
         if (holdMinutes >= effectiveMaxHold && pnlPct < 8.0) {
             ErrorLogger.info(TAG, "🔵 TIME: ${pos.symbol} | ${pnlPct.toInt()}% after ${holdMinutes}min")

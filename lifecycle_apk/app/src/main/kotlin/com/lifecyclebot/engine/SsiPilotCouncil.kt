@@ -8,18 +8,16 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
-import java.util.concurrent.ConcurrentHashMap
+import com.lifecyclebot.engine.truth.AssetClass
+import com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441
+import com.lifecyclebot.engine.truth.WholePositionEconomics7835
 
 /**
  * V5.0.6073 — SSI PILOT COUNCIL. The LLM becomes the PILOT; the operator is
  * the CONTROL TOWER.
  *
- * Fuses the previously-disconnected intelligence stack into ONE actuated hand:
- *   • SentienceOrchestrator symbolic state (risk / conf / health / edge / mood)
- *   • MetaCognitionAI layer trust
- *   • Live lane truth from TradeHistoryStore clean terminal closes
- *   • LaneAutoPauseGuard + LaneQuarantineController state
- *   • LLM Lab strategy summary
+ * Uses canonical whole-position results and the wallet view for exactly one runtime book.
+ * Combined Lab, symbolic, and journal streams cannot attest provenance for that book.
  * ...and asks the multi-provider LLM council (Gemini→Emergent→OpenRouter→
  * Groq→Cerebras→Mistral failover via GeminiCopilot) for a bounded PILOT
  * DIRECTIVE every cycle.
@@ -38,33 +36,38 @@ import java.util.concurrent.ConcurrentHashMap
  */
 object SsiPilotCouncil {
     const val VERSION = "V5.0.6073_SSI_PILOT"
-    private const val PERSIST_KEY = "SSI_PILOT_DIRECTIVE"
     private const val CYCLE_MS = 5 * 60_000L
     private const val WARMUP_MS = 3 * 60_000L
     private const val DIRECTIVE_TTL_MS = 45 * 60_000L
     private const val KNOWN_LANES = "MOONSHOT,SHITCOIN,EXPRESS,QUALITY,BLUECHIP,TREASURY,CASHGEN,MANIPULATED,DIP_HUNTER,PRESALE_SNIPE,STANDARD"
 
-    data class Directive(
+    internal data class Scope9553(val paper: Boolean, val generation: Long, val epoch: Long)
+    internal data class Closed9553(val book: String, val lane: String, val closedAt: Long, val afterCostsPct: Double)
+    private data class Directive(
         val sizeBias: Double,
         val laneFocus: Set<String>,
         val laneAvoid: Set<String>,
         val exitPatience: Double,
         val note: String,
         val atMs: Long,
+        val scope9553: Scope9553,
+        val resumeLane: String,
     )
 
     @Volatile private var directive: Directive? = null
     @Volatile private var running = false
     @Volatile private var lastError: String? = null
     private var job: Job? = null
+    private val lifecycleEpoch9553 = java.util.concurrent.atomic.AtomicLong(0L)
     private val cycleCount = java.util.concurrent.atomic.AtomicLong(0L)
-    private val laneAgg = ConcurrentHashMap<String, String>()
+    private val knownLaneSet9553 = KNOWN_LANES.split(',').toSet()
 
     @Synchronized
     fun start() {
         if (running) return
+        lifecycleEpoch9553.incrementAndGet()
         running = true
-        restore()
+        directive = null  // Runtime-scoped advice is never restored across process or session.
         job = GlobalScope.launch(Dispatchers.IO) {
             delay(WARMUP_MS)
             ErrorLogger.info("SsiPilotCouncil", "🧭 $VERSION started — LLM pilot loop every ${CYCLE_MS / 60_000}min")
@@ -79,64 +82,100 @@ object SsiPilotCouncil {
     }
 
     @Synchronized
-    fun stop() { running = false; job?.cancel(); job = null }
+    fun stop() { lifecycleEpoch9553.incrementAndGet(); running = false; directive = null; job?.cancel(); job = null }
 
     // ── ACTUATION READS ────────────────────────────────────────────────────
 
     /** Bounded pilot sizing hand consumed by Executor's sizing stack. */
-    fun sizeMultiplierForLane(lane: String?): Double {
-        val d = freshDirective() ?: return 1.0
+    fun sizeMultiplierForLane(lane: String?, paper: Boolean): Double {
+        val d = freshDirective(paper) ?: return 1.0
         val l = (lane ?: "").uppercase()
         var m = d.sizeBias
         if (l.isNotBlank()) {
-            if (d.laneAvoid.any { l.contains(it) }) m *= 0.45
-            else if (d.laneFocus.any { l.contains(it) }) m *= 1.25
+            if (l in d.laneAvoid) m *= 0.45
+            else if (l in d.laneFocus) m *= 1.25
         }
-        val paper = try { GlobalTradeRegistry.isPaperMode } catch (_: Throwable) { true }
         return if (paper) m.coerceIn(0.40, 2.25) else m.coerceIn(0.45, 1.90)
     }
 
-    /** Exposed for exit layers (runner hold patience shaping). */
-    fun exitPatience(): Double = freshDirective()?.exitPatience ?: 1.0
+    /** Management advice is scoped to the actual canonical held lot, never an ambient book. */
+    internal fun exitPatience(mint: String, positionId: String, paper: Boolean,
+                               readLot: (String) -> CanonicalPositionAuthority6441.Position? = CanonicalPositionAuthority6441::getPosition): Double {
+        val d = freshDirective(paper) ?: return 1.0
+        if (positionId.isBlank() || mint.isBlank()) return 1.0
+        val lot = readLot(positionId) ?: return 1.0
+        if (lot.positionId != positionId || lot.assetClass != AssetClass.SOLANA_TOKEN || lot.mint != mint || !lot.mode.equals(if (paper) "paper" else "live", true) ||
+            lot.remainingQtyRaw.signum() <= 0 ||
+            (lot.lifecycle != CanonicalPositionAuthority6441.Lifecycle.OPEN &&
+             lot.lifecycle != CanonicalPositionAuthority6441.Lifecycle.PARTIALLY_CLOSED)) return 1.0
+        return d.exitPatience
+    }
 
     fun pilotNote(): String = freshDirective()?.note ?: ""
 
     fun statusLine(): String {
-        val d = directive
+        val d = freshDirective()
         return if (d == null) "$VERSION: no directive yet err=${lastError ?: "-"}"
         else "$VERSION: bias=${"%.2f".format(d.sizeBias)} focus=${d.laneFocus.joinToString("+").ifEmpty { "-" }} " +
             "avoid=${d.laneAvoid.joinToString("+").ifEmpty { "-" }} patience=${"%.2f".format(d.exitPatience)} " +
             "ageMin=${(System.currentTimeMillis() - d.atMs) / 60_000} cycles=${cycleCount.get()} note=${d.note.take(90)}"
     }
 
-    private fun freshDirective(): Directive? {
+    private fun currentScope9553(): Scope9553? {
+        val mode = RuntimeModeAuthority.current()
+        val generation = BotRuntimeController.currentGeneration()
+        if (!BotRuntimeController.isLiveGeneration(generation)) return null
+        return Scope9553(mode.authority == RuntimeModeAuthority.Mode.PAPER, generation, mode.bookEpoch9553)
+    }
+
+    internal fun usable9553(origin: Scope9553, current: Scope9553?, expectedPaper: Boolean?,
+                             capturedAt: Long, now: Long): Boolean =
+        current != null && origin == current && (expectedPaper == null || origin.paper == expectedPaper) &&
+            capturedAt > 0L && now >= capturedAt && now - capturedAt <= DIRECTIVE_TTL_MS
+
+    private fun freshDirective(paper: Boolean? = null): Directive? {
         val d = directive ?: return null
-        return if (System.currentTimeMillis() - d.atMs <= DIRECTIVE_TTL_MS) d else null
+        return d.takeIf { usable9553(it.scope9553, currentScope9553(), paper, it.atMs, System.currentTimeMillis()) }
     }
 
     // ── CYCLE ──────────────────────────────────────────────────────────────
 
-    private fun runOneCycle() {
+    internal fun runOneCycle(
+        closes: (Boolean) -> Sequence<Closed9553> = ::canonicalCloses9553,
+        ask: (String) -> String? = { state ->
+            GeminiCopilot.rawText(userPrompt = state, systemPrompt = SYSTEM_PROMPT, temperature = 0.65, maxTokens = 500)
+        },
+        now: () -> Long = System::currentTimeMillis,
+    ) {
+        val scope = currentScope9553() ?: return
+        val lifecycleEpoch = lifecycleEpoch9553.get()
+        val capturedAt = now()
+        val exactRows = sameBookCloses9553(closes(scope.paper), scope.paper, capturedAt)
+        if (exactRows.isEmpty()) return
         cycleCount.incrementAndGet()
-        val state = harvestState()
-        val raw = GeminiCopilot.rawText(
-            userPrompt = state,
-            systemPrompt = SYSTEM_PROMPT,
-            temperature = 0.65,
-            maxTokens = 500,
-        ) ?: run {
+        val state = harvestState(scope, exactRows)
+        val raw = ask(state) ?: run {
             lastError = "llm_chain_unavailable"
             try { PipelineHealthCollector.labelInc("SSI_PILOT_LLM_UNAVAILABLE_6073") } catch (_: Throwable) {}
             return
         }
-        val parsed = parseDirective(raw) ?: run {
+        val parsed = parseDirective(raw, scope, capturedAt) ?: run {
             lastError = "parse_failed"
             try { PipelineHealthCollector.labelInc("SSI_PILOT_PARSE_FAILED_6073") } catch (_: Throwable) {}
             return
         }
-        directive = parsed
-        lastError = null
-        persist(parsed)
+        synchronized(this) {
+            if (lifecycleEpoch != lifecycleEpoch9553.get() ||
+                !usable9553(scope, currentScope9553(), scope.paper, capturedAt, now())) {
+                lastError = "expired_or_superseded_scope"
+                return
+            }
+            directive = parsed
+            lastError = null
+        }
+        // A paper pilot never seeds the global re-proof queue. Live still requests
+        // a separate Lab proof; the directive never resumes a lane itself.
+        if (!scope.paper && freshDirective(false) === parsed) handleResumeRequest(parsed.resumeLane, paper = false)
         try {
             ForensicLogger.lifecycle(
                 "SSI_PILOT_DIRECTIVE_6073",
@@ -147,36 +186,39 @@ object SsiPilotCouncil {
         try { SentienceOrchestrator.noteRuntimeEvent("SSI_PILOT", parsed.note.take(200), "INFO") } catch (_: Throwable) {}
     }
 
-    private fun harvestState(): String = buildString {
-        val paper = try { GlobalTradeRegistry.isPaperMode } catch (_: Throwable) { true }
-        append("MODE=${if (paper) "PAPER" else "LIVE"}\n")
+    internal fun sameBookCloses9553(rows: Sequence<Closed9553>, paper: Boolean, capturedAt: Long): List<Closed9553> {
+        val book = if (paper) "paper" else "live"
+        return rows.filter { it.book.equals(book, true) && it.closedAt in 1L..capturedAt && it.afterCostsPct.isFinite() }
+            .sortedByDescending { it.closedAt }
+            .take(300).toList()
+    }
+
+    private fun canonicalCloses9553(paper: Boolean): Sequence<Closed9553> {
+        val book = if (paper) "paper" else "live"
+        return CanonicalPositionAuthority6441.closedPositions().asSequence()
+            .filter { it.assetClass == AssetClass.SOLANA_TOKEN && it.mode.equals(book, true) &&
+                it.lane.trim().uppercase() in knownLaneSet9553 }
+            .mapNotNull { lot ->
+                try { Closed9553(lot.mode, lot.lane.trim().uppercase(), lot.lastMutationMs,
+                    WholePositionEconomics7835.from(lot).returnPct) } catch (_: IllegalArgumentException) { null }
+            }
+    }
+
+    private fun harvestState(scope: Scope9553, closes: List<Closed9553>): String = buildString {
+        append("MODE=${if (scope.paper) "PAPER" else "LIVE"}\n")
         try {
-            append("SYMBOLIC risk=${"%.2f".format(SymbolicContext.overallRisk)} conf=${"%.2f".format(SymbolicContext.overallConfidence)} ")
-            append("health=${"%.2f".format(SymbolicContext.marketHealth)} edge=${"%.2f".format(SymbolicContext.edgeStrength)} mood=${SymbolicContext.emotionalState}\n")
-        } catch (_: Throwable) {}
-        try {
-            laneAgg.clear()
-            val closes = TradeHistoryStore.getRecentCleanStrategyTerminalTrades(limit = 300)
-            val byLane = closes.groupBy { it.tradingMode.trim().uppercase().ifBlank { "STANDARD" } }
-            append("LANES(last300 closes):\n")
-            byLane.entries.sortedByDescending { it.value.size }.take(10).forEach { (lane, ts) ->
-                val wins = ts.count { it.pnlPct >= 5.0 }
-                val ev = if (ts.isNotEmpty()) ts.sumOf { it.pnlPct } / ts.size else 0.0
-                val line = "n=${ts.size} wr=${if (ts.isNotEmpty()) wins * 100 / ts.size else 0}% ev=${"%.1f".format(ev)}%"
-                laneAgg[lane] = line
-                append("  $lane $line\n")
+            val byLane = closes.groupBy { it.lane }
+            append("LANES(last300 exact book closures, net of fees):\n")
+            byLane.entries.sortedByDescending { it.value.size }.take(10).forEach { (lane, rows) ->
+                val wins = rows.count { it.afterCostsPct >= 5.0 }
+                append("  $lane n=${rows.size} wr=${wins * 100 / rows.size}% ev=${"%.1f".format(rows.map { it.afterCostsPct }.average())}%\n")
             }
         } catch (_: Throwable) {}
-        try { append("PAUSED=${LaneAutoPauseGuard.pausedLanes().joinToString(",").ifEmpty { "-" }}\n") } catch (_: Throwable) {}
-        try { append("QUARANTINE=${LaneQuarantineController.statusLine().take(200)}\n") } catch (_: Throwable) {}
-        try { append("LAB=${com.lifecyclebot.engine.lab.LlmLabEngine.statusLine().take(300)}\n") } catch (_: Throwable) {}
-        try { append("RESULTS6078=${com.lifecyclebot.engine.lab.LlmLabEngine.externalOutcomeSummary6078().take(240)}\n") } catch (_: Throwable) {}
-        try { append("METACOG trades_analyzed=${com.lifecyclebot.v3.scoring.MetaCognitionAI.getTotalTradesAnalyzed()}\n") } catch (_: Throwable) {}
-        try { append("WALLET sol=${"%.4f".format(if (paper) BotService.status.paperWalletSol else BotService.status.walletSol)}\n") } catch (_: Throwable) {}
+        try { append("WALLET sol=${"%.4f".format(if (scope.paper) BotService.status.paperWalletSol else BotService.status.walletSol)}\n") } catch (_: Throwable) {}
     }
 
     private val SYSTEM_PROMPT = """
-You are the SSI PILOT of an autonomous Solana meme trading engine. The human operator is your control tower; you fly the plane between checkpoints. You receive the fused state of the sentience layer (symbolic risk/confidence/mood), live lane truth (win rates and expectancy per trading lane), paused/quarantined lanes, and the strategy-lab summary.
+You are the SSI PILOT of an autonomous Solana meme trading engine. The human operator is your control tower; you fly the plane between checkpoints. You receive canonical whole-position closes for the explicitly named book, net of fees, and its wallet balance. Only advise that book; if data is absent return neutral sizing and patience.
 
 Your job: issue ONE bounded flight directive that maximizes expectancy. Push size into proven-edge lanes, starve bleeders, and stay calm in chop. Be decisive, not timid — but respect that every number you output is clamped by hard guardrails.
 
@@ -193,21 +235,20 @@ Respond ONLY with JSON:
 
     // ── PARSE + CONTROL-TOWER GOVERNANCE ──────────────────────────────────
 
-    private fun parseDirective(raw: String): Directive? {
+    private fun parseDirective(raw: String, scope: Scope9553, capturedAt: Long): Directive? {
         val jsonStart = raw.indexOf('{')
         val jsonEnd = raw.lastIndexOf('}')
         if (jsonStart < 0 || jsonEnd <= jsonStart) return null
         return try {
             val o = JSONObject(raw.substring(jsonStart, jsonEnd + 1))
-            val paper = try { GlobalTradeRegistry.isPaperMode } catch (_: Throwable) { true }
+            val paper = scope.paper
             val bias = o.optDouble("sizeBias", 1.0).let { if (it.isFinite()) it else 1.0 }
                 .coerceIn(if (paper) 0.45 else 0.55, if (paper) 2.10 else 1.80)
             val focus = readLanes(o.optJSONArray("laneFocus"))
             val avoid = readLanes(o.optJSONArray("laneAvoid")) - focus
             val patience = o.optDouble("exitPatience", 1.0).let { if (it.isFinite()) it else 1.0 }.coerceIn(0.65, 1.55)
             val note = o.optString("note", "").take(240)
-            handleResumeRequest(o.optString("resumeLane", ""), paper)
-            Directive(bias, focus, avoid, patience, note, System.currentTimeMillis())
+            Directive(bias, focus, avoid, patience, note, capturedAt, scope, o.optString("resumeLane", ""))
         } catch (_: Throwable) { null }
     }
 
@@ -216,7 +257,7 @@ Respond ONLY with JSON:
         val out = HashSet<String>()
         for (i in 0 until minOf(arr.length(), 3)) {
             val l = arr.optString(i, "").trim().uppercase()
-            if (l.isNotBlank() && KNOWN_LANES.contains(l)) out.add(l)
+            if (l.isNotBlank() && l in knownLaneSet9553) out.add(l)
         }
         return out
     }
@@ -224,7 +265,7 @@ Respond ONLY with JSON:
     /** V5.0.6684 — SSI may nominate re-proof, never bypass it. */
     private fun handleResumeRequest(laneRaw: String, paper: Boolean) {
         val lane = laneRaw.trim().uppercase()
-        if (lane.isBlank() || !KNOWN_LANES.contains(lane)) return
+        if (lane.isBlank() || lane !in knownLaneSet9553) return
         try {
             if (lane !in LaneAutoPauseGuard.pausedLanes()) return
             AdaptiveLaneReproof6684.requestReproof(
@@ -239,39 +280,4 @@ Respond ONLY with JSON:
         } catch (_: Throwable) {}
     }
 
-    // ── PERSISTENCE ────────────────────────────────────────────────────────
-
-    private fun persist(d: Directive) {
-        try {
-            LearningPersistence.save(
-                PERSIST_KEY,
-                JSONObject()
-                    .put("sizeBias", d.sizeBias)
-                    .put("laneFocus", JSONArray(d.laneFocus.toList()))
-                    .put("laneAvoid", JSONArray(d.laneAvoid.toList()))
-                    .put("exitPatience", d.exitPatience)
-                    .put("note", d.note)
-                    .put("atMs", d.atMs)
-                    .toString(),
-            )
-        } catch (_: Throwable) {}
-    }
-
-    private fun restore() {
-        try {
-            val blob = LearningPersistence.load(PERSIST_KEY) ?: return
-            val o = JSONObject(blob)
-            val focus = HashSet<String>(); val avoid = HashSet<String>()
-            o.optJSONArray("laneFocus")?.let { for (i in 0 until it.length()) focus.add(it.optString(i)) }
-            o.optJSONArray("laneAvoid")?.let { for (i in 0 until it.length()) avoid.add(it.optString(i)) }
-            directive = Directive(
-                sizeBias = o.optDouble("sizeBias", 1.0),
-                laneFocus = focus,
-                laneAvoid = avoid,
-                exitPatience = o.optDouble("exitPatience", 1.0),
-                note = o.optString("note", ""),
-                atMs = o.optLong("atMs", 0L),
-            )
-        } catch (_: Throwable) {}
-    }
 }

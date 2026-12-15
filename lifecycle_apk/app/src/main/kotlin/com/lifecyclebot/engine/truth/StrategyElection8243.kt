@@ -28,7 +28,8 @@ object StrategyElection8243 {
     /** One lane's candidate-specific admission read for the election. */
     data class Verdict8243(val lane: String, val terminal: CandidateAdmission8136.Terminal8136?, val specific: Boolean,
                            val netPct: Double, val setup: String?, val reason: String,
-                           val entryWitness: Boolean = false) {
+                           val entryWitness: Boolean = false,
+                           val tokenNetAtSizedCost9553: Double? = null) {
         val provenAdmit: Boolean get() = terminal == CandidateAdmission8136.Terminal8136.ADMIT && specific
         val nativeAdmit: Boolean get() = terminal == CandidateAdmission8136.Terminal8136.ADMIT &&
             reason == "NATIVE_QUALIFIED_ADMIT_8259" && !setup.isNullOrBlank() && setup != "NO_TRIGGER" && netPct.isFinite() && netPct > 0.0
@@ -63,15 +64,18 @@ object StrategyElection8243 {
         ready + qualified.filter { verdicts[it]?.let { v -> v.provenAdmit || v.nativeAdmit } == true }
 
     /** Pure: the lane that owns the candidate — best tier, then (ADMIT tier) best net of cost, then conviction, then name. */
-    fun ownerOrder8243(scores: Map<String, Double>, verdicts: Map<String, Verdict8243?>): String? {
+    fun ownerOrder8243(scores: Map<String, Double>, verdicts: Map<String, Verdict8243?>,
+                       currentTokenScores9553: Map<String, Double> = scores): String? {
         if (scores.isEmpty()) return null
         fun v(l: String) = verdicts[l] ?: verdicts[l.uppercase()]
         fun net(l: String): Double = v(l)?.netPct?.takeIf { it.isFinite() } ?: Double.NEGATIVE_INFINITY
         return scores.keys.sortedWith(
             compareBy<String> { tier8243(v(it)) }
-                .thenByDescending { if (tier8243(v(it)) == TIER_ADMIT) net(it) else 0.0 }
-                .thenByDescending { v(it)?.nativeAdmit == true }
-                .thenByDescending { v(it)?.let { candidate -> candidate.nativeAdmit && candidate.entryWitness } == true }
+                .thenByDescending { tier8243(v(it)) != TIER_ADMIT && v(it)?.nativeAdmit == true }
+                .thenByDescending { tier8243(v(it)) != TIER_ADMIT && v(it)?.let { candidate -> candidate.nativeAdmit && candidate.entryWitness } == true }
+                .thenByDescending { v(it)?.tokenNetAtSizedCost9553?.takeIf(Double::isFinite) ?: Double.NEGATIVE_INFINITY }
+                .thenByDescending { if (tier8243(v(it)) == TIER_ADMIT && v(it)?.tokenNetAtSizedCost9553 == null) net(it) else 0.0 }
+                .thenByDescending { currentTokenScores9553[it]?.takeIf(Double::isFinite) ?: Double.NEGATIVE_INFINITY }
                 .thenByDescending { scores[it] ?: Double.NEGATIVE_INFINITY }
                 .thenBy { it },
         ).firstOrNull()
@@ -96,7 +100,7 @@ object StrategyElection8243 {
         memos8243[key]?.takeIf { it.featureRevision == revision && nowMs - it.atMs in 0L..MEMO_MS_8243 }?.let { return it.verdict }
         val d = try { CandidateAdmission8136.assess8136(ts, l, nowMs, candidateVersion) } catch (_: Throwable) { null }
         val v = d?.let { Verdict8243(l, it.terminal, it.specific, it.expectedNetPct, it.chosenSetup, it.reason,
-            it.nativePhaseWitness8528 || it.strategyClockWitness8535) }
+            it.nativePhaseWitness8528 || it.strategyClockWitness8535, it.tokenNetAtSizedCost9553) }
         if (memos8243.size > MAX_MEMO_8243) memos8243.entries.removeIf { nowMs - it.value.atMs > MEMO_MS_8243 }
         memos8243[key] = Memo8243(nowMs, revision, v)
         if (v?.provenAdmit == true) try { com.lifecyclebot.engine.SpecialistElection8136.noteStrategyAdmit8243(ts.mint, l) } catch (_: Throwable) {}

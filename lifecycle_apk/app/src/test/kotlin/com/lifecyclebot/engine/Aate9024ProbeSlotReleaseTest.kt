@@ -34,11 +34,30 @@ class Aate9024ProbeSlotReleaseTest {
     @Test fun aTicketThatEndedUnexecutedFreesTheLane() {
         LaneRealisedProbe8424.resetForTests8424()
         val lane = "ZZ_PROBE_9024B"
-        LaneRealisedProbe8424.claim8424(lane, "mintA", t0)
-        assertTrue(LaneRealisedProbe8424.releaseLane9024(lane))
-        assertNull(LaneRealisedProbe8424.probe8424(lane, "mintB", closes, t0 - 30_000L, t0 + 1_000L))
-        assertFalse(LaneRealisedProbe8424.releaseLane9024(lane)); assertFalse(LaneRealisedProbe8424.release9024("", "mintA"))
+        val probe = LaneRealisedProbe8424
+        probe.claim8424(lane, "mintA", t0, 7L)
+        probe.bindTicket9551(lane, "mintA", "LIVE", 7L, "old", t0 + 1L)
+        probe.bindTicket9551(lane, "mintA", "LIVE", 7L, "current", t0 + 2L)
+        probe.bindTicket9551(lane, "mintA", "LIVE", 7L, "old", t0 + 1L)
+        assertFalse(probe.releaseTicket9551(lane, "mintA", "LIVE", 7L, "old"))
+        assertFalse(probe.releaseTicket9551(lane, "mintA", "PAPER", 7L, "current"))
+        assertFalse(probe.releaseTicket9551(lane, "mintB", "LIVE", 7L, "current"))
+        assertFalse(probe.releaseTicket9551(lane, "mintA", "LIVE", 6L, "current"))
+        assertNotNull(probe.probe8424(lane, "mintB", closes, t0 - 30_000L, t0 + 500L))
+        assertTrue(probe.releaseTicket9551(lane, "mintA", "LIVE", 7L, "current"))
+        assertNull(probe.probe8424(lane, "mintB", closes, t0 - 30_000L, t0 + 1_000L))
+        assertFalse(probe.releaseTicket9551(lane, "mintA", "LIVE", 7L, "current"))
         LaneRealisedProbe8424.resetForTests8424()
+    }
+
+    @Test fun refreshingTheSameEvaluationCannotResetTheProbeClock() {
+        val probe = LaneRealisedProbe8424
+        probe.resetForTests8424()
+        val lane = "ZZ_PROBE_CLOCK"
+        probe.claim8424(lane, "mintA", t0, 44L)
+        probe.claim8424(lane, "mintA", t0 + probe.CLAIM_MS_8424 - 1L, 44L)
+        assertNull(probe.probe8424(lane, "mintB", closes, t0 - 30_000L, t0 + probe.CLAIM_MS_8424))
+        probe.resetForTests8424()
     }
 
     @Test fun theVerdictAndTheDroppedTicketAreWhereItIsFreed() {
@@ -47,9 +66,9 @@ class Aate9024ProbeSlotReleaseTest {
         assertTrue(LaneRealisedProbe8424.releasable9024("SIZE_NOT_EXECUTABLE_7835")); assertTrue(LaneRealisedProbe8424.releasable9024(null))
         assertFalse("its own buy is under way: the claim stands", LaneRealisedProbe8424.releasable9024("BUY_IN_FLIGHT_7948"))
         assertFalse(LaneRealisedProbe8424.releasable9024("DUPLICATE_TICKET_8198"))
-        assertTrue(File("src/main/kotlin/com/lifecyclebot/engine/TicketExec8304.kt").readText().contains("LaneRealisedProbe8424.releaseLane9024(l)"))
+        assertTrue(File("src/main/kotlin/com/lifecyclebot/engine/TicketExec8304.kt").readText().contains("LaneRealisedProbe8424.releaseTicket9551("))
         val gate = File("src/main/kotlin/com/lifecyclebot/engine/truth/LiveEdgeGate7877.kt").readText()
-        assertTrue("a live admission still claims the lane", gate.contains("LaneRealisedProbe8424.claim8424(l, ts.mint, nowMs)"))
+        assertTrue("a live admission still claims the lane", gate.contains("LaneRealisedProbe8424.claim8424(l, ts.mint, nowMs, candidateVersion)"))
         val probe = File("src/main/kotlin/com/lifecyclebot/engine/truth/LaneRealisedProbe8424.kt").readText()
         assertTrue("an open position still occupies it", probe.contains("if (openInLane > 0 || claimedAgoMs in 0L until CLAIM_MS_8424) return Verdict8424.OCCUPIED"))
     }

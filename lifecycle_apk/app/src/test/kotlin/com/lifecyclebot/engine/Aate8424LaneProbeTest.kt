@@ -90,7 +90,7 @@ class Aate8424LaneProbeTest {
         assertTrue(eco.contains("fun laneRealisedRefusal8329(lane: String, nowMs: Long = System.currentTimeMillis(), mint: String = \"\", ageMin: Double = Double.NaN): String?"))
         val gate = File("src/main/kotlin/com/lifecyclebot/engine/truth/LiveEdgeGate7877.kt").readText()
         assertTrue(gate.contains("EntryEconomics8329.laneRealisedRefusal8329(l, nowMs, ts.mint, AgeProof9001.ageOf9004(ts, nowMs))"))   // superseded by V5.0.9004: read at the coin's age
-        assertTrue("the slot is claimed on the live admission only", gate.contains("if (!paper && final == null) try { LaneRealisedProbe8424.claim8424(l, ts.mint, nowMs) } catch (_: Throwable) {}"))
+        assertTrue("the slot is claimed on the live admission only", gate.contains("if (!paper && final == null) try { LaneRealisedProbe8424.claim8424(l, ts.mint, nowMs, candidateVersion) } catch (_: Throwable) {}"))
         val adm = File("src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt").readText()
         assertTrue(adm.contains("tailRefuted8295(c.laneRealised8325) && !c.laneProbe8424) return LIVE_LANE_LOSING_8325"))
         assertTrue(adm.contains("laneProbe8424 = live8290 && (try { EntryEconomics8329.laneRealisedRefusal8329(lane, nowMs, ts.mint, AgeProof9001.ageOf9004(ts, nowMs)) == null } catch (_: Throwable) { false })"))

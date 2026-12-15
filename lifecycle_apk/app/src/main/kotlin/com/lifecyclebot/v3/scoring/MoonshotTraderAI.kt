@@ -1556,7 +1556,7 @@ object MoonshotTraderAI {
         // the gate from the canonical VERIFIED LIVE close, once per positionId.
         // V5.0.4160 — feed the shared ScratchStreakRegistry so the FLAT_EXIT
         // gate can detect the scratch-loop trap and extend its window.
-        try { com.lifecyclebot.engine.ScratchStreakRegistry.recordOutcome("MOONSHOT", pnlPct) } catch (_: Throwable) {}
+        try { com.lifecyclebot.engine.ScratchStreakRegistry.recordOutcome("MOONSHOT", pnlPct, isPaper = isPaper) } catch (_: Throwable) {}
         // V5.0.4126 — also feed LayerBrain so any per-layer brain that stamped
         // this mint gets trained (Moonshot sub-trader bypasses Executor.recordTrade,
         // so its LayerBrain feedback would otherwise never fire).
@@ -1814,7 +1814,7 @@ object MoonshotTraderAI {
         // itself (centralised across all lanes), so per-caller check removed.
         if (holdMinutes >= 180L &&
             !goldenExitProtected && com.lifecyclebot.engine.OutcomeGates.earlyExitByHoldBucket(
-                layer = "MOONSHOT", holdMinutes = holdMinutes, pnlPct = pnlPct)) {
+                layer = "MOONSHOT", holdMinutes = holdMinutes, pnlPct = pnlPct, isPaper = isPaper)) {
             // V5.0.7695 — a LIVE position that is still fresh (or ever showed
             // upside) is not flat-exited by a learned hold bucket. 5.0.7693:
             // Janes MOONSHOT closed FALLBACK_MOONSHOT_FLAT_EXIT at 226s / -3.9%.
@@ -1841,7 +1841,7 @@ object MoonshotTraderAI {
         // 6. TIMEOUT - only if not significantly profitable
         // V5.9.437 — extend for winners when TIMEOUT historically bleeds this lane.
         val timeoutExt = com.lifecyclebot.engine.OutcomeGates.timeExitExtensionMult(
-            layer = "MOONSHOT", exitReason = "TIMEOUT", pnlPct = pnlPct)
+            layer = "MOONSHOT", exitReason = "TIMEOUT", pnlPct = pnlPct, isPaper = isPaper)
         // V5.0.7795 — runner incubation floor. The same file documents that the
         // #1941-era 500%+ winners often spent 2-3h flat before expansion, so a
         // 45-minute ORBITAL timeout is logically incompatible with the strategy.

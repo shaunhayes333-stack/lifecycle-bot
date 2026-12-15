@@ -678,7 +678,7 @@ object QualityTraderAI {
         // V5.9.437 — LIVE HOLD-BUCKET GATE. Cut flat stale Quality bags
         // whose hold-duration bucket has proven net-losing expectancy.
         if (com.lifecyclebot.engine.OutcomeGates.earlyExitByHoldBucket(
-                layer = "QUALITY", holdMinutes = holdMinutes, pnlPct = pnlPct)) {
+                layer = "QUALITY", holdMinutes = holdMinutes, pnlPct = pnlPct, isPaper = isPaper)) {
             ErrorLogger.info(TAG, "⭐🧠 HOLD-BUCKET EARLY EXIT: ${pos.symbol} | ${pnlPct.fmt(1)}% after ${holdMinutes}min — history bleeds")
             return ExitSignal.TIME_EXIT
         }
@@ -756,7 +756,7 @@ object QualityTraderAI {
         // Max hold time - only exit if not profitable
         // V5.9.437 — extend max-hold for winners when TIME_EXIT historically bleeds this lane.
         val qualityTimeExt = com.lifecyclebot.engine.OutcomeGates.timeExitExtensionMult(
-            layer = "QUALITY", exitReason = "TIME_EXIT", pnlPct = pnlPct)
+            layer = "QUALITY", exitReason = "TIME_EXIT", pnlPct = pnlPct, isPaper = isPaper)
         val effectiveQualityMaxHold = (MAX_HOLD_MINUTES * qualityTimeExt).toLong()
         if (holdMinutes >= effectiveQualityMaxHold && pnlPct < 5) {
             ErrorLogger.info(TAG, "⏰ QUALITY TIME: ${pos.symbol} | ${pnlPct.toInt()}% after ${holdMinutes.toInt()}min")
@@ -860,7 +860,7 @@ object QualityTraderAI {
         // V5.9.318: Feed outcome into TradingCopilot for life-coach state.
         try { com.lifecyclebot.engine.TradingCopilot.recordTradeForAsset(pnlPct, isPaperMode, assetClass = "QUALITY") } catch (e: Exception) { com.lifecyclebot.engine.ErrorLogger.debug("QualityTraderAI", "copilot skip: ${e.message}") }
         // V5.0.4160 — feed shared ScratchStreakRegistry (butterfly sweep).
-        try { com.lifecyclebot.engine.ScratchStreakRegistry.recordOutcome("QUALITY", pnlPct) } catch (_: Throwable) {}
+        try { com.lifecyclebot.engine.ScratchStreakRegistry.recordOutcome("QUALITY", pnlPct, isPaper = isPaper) } catch (_: Throwable) {}
         // V5.9.1437 — ROUTE LANE CLOSES INTO BehaviorAI. V3 sub-traders
         // bypass Executor.recordTrade (V5.9.434), so the BehaviorAI fanout
         // at Executor:2465 NEVER fired for lane trades → Neural Personality

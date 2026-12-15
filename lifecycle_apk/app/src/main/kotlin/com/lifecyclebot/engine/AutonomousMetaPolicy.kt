@@ -334,6 +334,21 @@ object AutonomousMetaPolicy {
         } catch (_: Throwable) {}
     }
 
+    internal fun recordExactOutcome9553(stamp: ForecastEntryCredit9553.Stamp, pnlPct: Double, tradeId: String): Boolean {
+        if (!pnlPct.isFinite() || tradeId.isBlank() ||
+            !com.lifecyclebot.engine.truth.LearnerAttribution8418.admit8418("AutonomousMetaPolicy.close", tradeId, stamp.mode)) return false
+        val arm = arms.getOrPut(contextKey(stamp.lane, stamp.score, stamp.regime, stamp.mode)) { Arm() }
+        synchronized(arm) {
+            if (pnlPct > 0.0) arm.alpha += 1.0 else arm.beta += 1.0
+            arm.samples += 1
+            arm.pnlSum += pnlPct.coerceIn(-95.0, StrategyTelemetry.LEARNABLE_GAIN_CEILING_PCT_7349)
+        }
+        totalUpdates += 1
+        if (totalUpdates % DECAY_EVERY == 0L) decayAll()
+        requestSave8144()
+        return true
+    }
+
     private fun decayAll() {
         try {
             arms.values.forEach { arm ->

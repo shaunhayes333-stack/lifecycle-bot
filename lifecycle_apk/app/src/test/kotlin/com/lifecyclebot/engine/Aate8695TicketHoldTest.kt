@@ -17,7 +17,7 @@ class Aate8695TicketHoldTest {
         assertFalse(LifecycleEvidence8189.holds8189(Evidence8189.UNPROVEN))
         val e = src("engine/LifecycleEvidence8189.kt")
         val read = e.substringAfter("fun evidenceFor8189(").substringBefore("private fun sealedRunner8189(")
-        assertTrue(read.indexOf("RunnerTicket8073.isTicket8073(ts.mint, nowMs)") in 1 until read.indexOf("if (!sealedRunner8189(ts))"))
+        assertTrue(read.indexOf("RunnerTicket8073.confirmedForHeldLot9553(ts)") in 1 until read.indexOf("if (!sealedRunner8189(ts))"))
     }
 
     @Test fun aTicketThatNeverRanStillTakesItsStops() {

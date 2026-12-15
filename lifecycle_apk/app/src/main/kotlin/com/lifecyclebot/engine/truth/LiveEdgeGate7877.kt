@@ -636,7 +636,7 @@ object LiveEdgeGate7877 {
         if (!paper && final == null) LiveTruth8064.noteLiveAdmit8083(ts.mint, l,
             provisional?.setup ?: candidateAdmission?.chosenSetup, nowMs)
         // V5.0.8428 — a shut lane's probe slot is claimed by the coin the FDG ADMITS, not by every coin it evaluates.
-        if (!paper && final == null) try { LaneRealisedProbe8424.claim8424(l, ts.mint, nowMs) } catch (_: Throwable) {}
+        if (!paper && final == null) try { LaneRealisedProbe8424.claim8424(l, ts.mint, nowMs, candidateVersion) } catch (_: Throwable) {}
         observeTail7996(ts, l, doors8577, nowMs)   // V5.0.8577 — the door's own answer keeps its forward record (advisory or not)
         FdgGate8365.noteFinal8365(doors8577, l)
         if (basis == FdgGate8365.BASIS_EXCEPTION_8418) FdgGate8365.noteException8418(doors8577, l)   // V5.0.8418 — where the 100x door's candidates end

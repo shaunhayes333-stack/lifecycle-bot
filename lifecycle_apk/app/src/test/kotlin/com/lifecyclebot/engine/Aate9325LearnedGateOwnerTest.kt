@@ -36,8 +36,8 @@ class Aate9325LearnedGateOwnerTest {
     private lateinit var savedLanes: Map<String, TradeShapeLearner7883.Stat>
     private lateinit var savedCells: Map<String, ForwardReturnLabeler7731.Tally>
     private var oldLoaded = false
-    private lateinit var tickets: ConcurrentHashMap<String, Long>
-    private lateinit var savedTickets: Map<String, Long>
+    private lateinit var tickets: ConcurrentHashMap<String, RunnerTicket8073.Claim9553>
+    private lateinit var savedTickets: Map<String, RunnerTicket8073.Claim9553>
     private var oldCoverageAt = 0L
     private var oldCoverage = true
     private lateinit var positives: ConcurrentHashMap<String, Long>
@@ -66,7 +66,7 @@ class Aate9325LearnedGateOwnerTest {
         oldLoaded = field(TradeShapeLearner7883, "loaded").getBoolean(TradeShapeLearner7883)
         field(TradeShapeLearner7883, "loaded").setBoolean(TradeShapeLearner7883, true)
         @Suppress("UNCHECKED_CAST")
-        tickets = field(RunnerTicket8073, "tickets").get(RunnerTicket8073) as ConcurrentHashMap<String, Long>
+        tickets = field(RunnerTicket8073, "tickets").get(RunnerTicket8073) as ConcurrentHashMap<String, RunnerTicket8073.Claim9553>
         savedTickets = tickets.toMap(); tickets.clear()
         oldCoverageAt = field(LiveEdgeGate7877, "bookCoveredAt8505").getLong(LiveEdgeGate7877)
         oldCoverage = field(LiveEdgeGate7877, "bookCoveredVal8505").getBoolean(LiveEdgeGate7877)
@@ -257,7 +257,7 @@ class Aate9325LearnedGateOwnerTest {
             java.lang.Boolean::class.java).apply { isAccessible = true }.invoke(LiveEdgeGate7877, ts, lane, now, 7L, d, paper) as String?
 
     @Test fun watchFirstTicketCannotEraseItsCurrentCompatibleDurableNegative() {
-        val ts = token(); val cohort = seedCell(ts); tickets[ts.mint] = now
+        val ts = token(); val cohort = seedCell(ts); tickets[ts.mint] = RunnerTicket8073.Claim9553(now)
         assertNull("cold negative totals remain advisory and the pending ticket keeps its existing path", watch(ts))
         val door = "WATCH_FIRST_7994_CELL_NEGATIVE@CTX9325:$cohort"
         prove(door)
@@ -267,7 +267,7 @@ class Aate9325LearnedGateOwnerTest {
     }
 
     @Test fun watchFirstDoesNotTurnAStaleNegativeCertificateIntoAnUnconditionalBan() {
-        val ts = token(); val cohort = seedCell(ts); tickets[ts.mint] = now
+        val ts = token(); val cohort = seedCell(ts); tickets[ts.mint] = RunnerTicket8073.Claim9553(now)
         prove("WATCH_FIRST_7994_CELL_NEGATIVE@CTX9325:$cohort")
         cells[cohort]!!.apply { sum60 = 2_000.0; sumSq60 = 20_000.0 }
         assertNull("the current measured cell is positive, so the old negative rule is not firing", watch(ts))
@@ -285,7 +285,7 @@ class Aate9325LearnedGateOwnerTest {
         cells[cohort]!!.apply { sum60 = Double.NaN; sumSq60 = Double.NaN }
         assertNull("invalid current estimate also abstains", watch(ts))
         assertFalse(LiveEdgeGate7877.positiveAdmit7975(ts.mint, now))
-        tickets[ts.mint] = now
+        tickets[ts.mint] = RunnerTicket8073.Claim9553(now)
         assertNull(watch(ts))
         assertTrue("the independent pending ticket keeps its explicit positive path", LiveEdgeGate7877.positiveAdmit7975(ts.mint, now))
         tickets.clear(); positives.clear(); cells.clear()

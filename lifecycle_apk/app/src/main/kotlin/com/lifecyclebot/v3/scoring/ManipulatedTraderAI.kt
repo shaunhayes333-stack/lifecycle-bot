@@ -589,7 +589,7 @@ object ManipulatedTraderAI {
         // Manipulated is very time-sensitive (manipulators dump fast) so
         // this acts as an extra safety catch.
         if (com.lifecyclebot.engine.OutcomeGates.earlyExitByHoldBucket(
-                layer = "MANIPULATED", holdMinutes = holdMinutes.toLong(), pnlPct = pnlPct)) {
+                layer = "MANIPULATED", holdMinutes = holdMinutes.toLong(), pnlPct = pnlPct, isPaper = isPaper)) {
             ErrorLogger.info(TAG, "☠️🧠 HOLD-BUCKET EARLY EXIT: ${pos.symbol} | ${"%.1f".format(pnlPct)}% — bucket bleeds")
             return ManipExitSignal.TIME_EXIT
         }
@@ -597,7 +597,7 @@ object ManipulatedTraderAI {
         // 3. Hard time exit — manipulators have already left
         // V5.9.437 — extend for winners when TIME_EXIT historically bleeds this lane.
         val manipTimeExt = com.lifecyclebot.engine.OutcomeGates.timeExitExtensionMult(
-            layer = "MANIPULATED", exitReason = "TIME_EXIT", pnlPct = pnlPct)
+            layer = "MANIPULATED", exitReason = "TIME_EXIT", pnlPct = pnlPct, isPaper = isPaper)
         if (holdMinutes >= FORCE_EXIT_MINUTES * manipTimeExt) return ManipExitSignal.TIME_EXIT
 
         return ManipExitSignal.HOLD

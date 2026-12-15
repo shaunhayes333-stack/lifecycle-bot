@@ -644,7 +644,7 @@ object ShitCoinTraderAI {
         try { com.lifecyclebot.engine.TradingCopilot.recordTradeForAsset(pnlPct, pos.isPaper, assetClass = "SHITCOIN") } catch (_: Exception) {}
         // V5.0.4160 — feed shared ScratchStreakRegistry so the timeExitMaxHold
         // gate can extend its window when this lane falls into a scratch loop.
-        try { com.lifecyclebot.engine.ScratchStreakRegistry.recordOutcome("SHITCOIN", pnlPct) } catch (_: Throwable) {}
+        try { com.lifecyclebot.engine.ScratchStreakRegistry.recordOutcome("SHITCOIN", pnlPct, isPaper = isPaper) } catch (_: Throwable) {}
         // V5.9.1437 — ROUTE LANE CLOSES INTO BehaviorAI. V3 sub-traders
         // bypass Executor.recordTrade (V5.9.434), so the BehaviorAI fanout
         // at Executor:2465 NEVER fired for lane trades → Neural Personality
@@ -1924,7 +1924,7 @@ object ShitCoinTraderAI {
         // has proven net-losing expectancy (≥25 closes μ<-2%) and we're
         // flat, cut now. Never fires in SL or TP zones.
         if (com.lifecyclebot.engine.OutcomeGates.earlyExitByHoldBucket(
-                layer = "SHITCOIN", holdMinutes = holdMinutes, pnlPct = pnlPct)) {
+                layer = "SHITCOIN", holdMinutes = holdMinutes, pnlPct = pnlPct, isPaper = isPaper)) {
             ErrorLogger.info(TAG, "💩🧠 HOLD-BUCKET EARLY EXIT: ${pos.symbol} | ${pnlPct.fmt(1)}% after ${holdMinutes}min — history says this bucket bleeds")
             return ExitSignal.TIME_EXIT
         }
@@ -1966,13 +1966,13 @@ object ShitCoinTraderAI {
         // the 35min cap by 50% so winners get more runway. Never extends
         // the loss-side branches.
         val timeExitMaxMult = com.lifecyclebot.engine.OutcomeGates.timeExitExtensionMult(
-            layer = "SHITCOIN", exitReason = "TIME_EXIT", pnlPct = pnlPct,
+            layer = "SHITCOIN", exitReason = "TIME_EXIT", pnlPct = pnlPct, isPaper = isPaper,
         )
         // V5.0.4160 — Scratch-streak butterfly sweep. If SHITCOIN has logged
         // ≥4 consecutive scratches, double the 60-min flat-cap so trades get
         // a chance to actually find direction instead of being chopped at the
         // ceiling. Self-resets on any clear win or loss.
-        val scratchStreakSc4160 = com.lifecyclebot.engine.ScratchStreakRegistry.streakFor("SHITCOIN")
+        val scratchStreakSc4160 = com.lifecyclebot.engine.ScratchStreakRegistry.streakFor("SHITCOIN", isPaper = isPaper)
         val scratchMult4160 = if (scratchStreakSc4160 >= com.lifecyclebot.engine.ScratchStreakRegistry.TRAP_STREAK_THRESHOLD) 2.0 else 1.0
         // V5.0.8555 — PAPER (until proven): -5 % / -6 % time cuts sit inside cost + noise; paper cuts at -10 % after 10 min
         // V5.0.9155 — LIVE takes the paper cuts too (was 7 min / -5 %, 5 min / -6 %: inside the round trip + noise)

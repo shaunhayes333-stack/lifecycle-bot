@@ -8,14 +8,14 @@ package com.lifecyclebot.engine
  *
  * Two gentle, fail-open biases — both additive, never loss-crystallising:
  *
- *   1. earlyExitByHoldBucket(layer, holdMinutes, pnlPct)
+ *   1. earlyExitByHoldBucket(layer, holdMinutes, pnlPct, isPaper)
  *      If this lane's current hold-bucket has proven net-losing
  *      expectancy AND the position is currently flat (-3% < pnl < +3%),
  *      exit NOW. "History says this doesn't work — take what we have."
  *      Never fires outside the flat zone so SL / TP still handle winners
  *      and real losers.
  *
- *   2. timeExitExtensionMult(layer, exitReason, pnlPct)
+ *   2. timeExitExtensionMult(layer, exitReason, pnlPct, isPaper)
  *      If this lane+exit-reason has proven net-losing AND the position
  *      is currently in profit, *extend* the time-exit deadline by 50%
  *      so winners get more runway. Only extends positive-pnl trades —
@@ -70,10 +70,12 @@ object OutcomeGates {
         layer: String,
         holdMinutes: Long,
         pnlPct: Double,
+        isPaper: Boolean,
     ): Boolean {
         if (pnlPct <= FLAT_LO || pnlPct >= FLAT_HI) return false
-        if (ScratchStreakRegistry.isInTrap(layer)) return false
-        val mean = HoldDurationTracker.bucketMean(layer, holdMinutes) ?: return false
+        if (ScratchStreakRegistry.isInTrap(layer, isPaper)) return false
+        if (!pnlPct.isFinite()) return false
+        val mean = HoldDurationTracker.bucketMean(layer, holdMinutes, ExitHistoryBook9551.label(isPaper)) ?: return false
         return mean < LOSING_BUCKET_PNL
     }
 
@@ -89,9 +91,10 @@ object OutcomeGates {
         layer: String,
         exitReason: String,
         pnlPct: Double,
+        isPaper: Boolean,
     ): Double {
-        if (pnlPct <= 0.0) return 1.0
-        val mean = ExitReasonTracker.reasonMean(layer, exitReason) ?: return 1.0
+        if (!pnlPct.isFinite() || pnlPct <= 0.0) return 1.0
+        val mean = ExitReasonTracker.reasonMean(layer, exitReason, ExitHistoryBook9551.label(isPaper)) ?: return 1.0
         return if (mean < LOSING_BUCKET_PNL) WINNER_EXTENSION_MULT else 1.0
     }
 }

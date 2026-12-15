@@ -710,12 +710,8 @@ object PredictiveEntryOracle6915 {
             }
         } catch (_: Throwable) {}
 
-        // Has this lane's signal ever actually predicted anything?
-        try {
-            if (!com.lifecyclebot.engine.SignalQualityTracker.isPredictive(lane)) {
-                out += BrainRead("laneSignalNotPredictive", -6.0)
-            }
-        } catch (_: Throwable) {}
+        // Signal quality is book-scoped calibration. Unknown history is not
+        // adverse mint evidence; even a weak lane diagnostic isn't a token veto.
 
         // Token-name/symbol pattern edge learned from realised outcomes.
         try {
@@ -1262,9 +1258,9 @@ object PredictiveEntryOracle6915 {
             if (kotlin.math.abs(d) >= 0.5) { adjust += d; contributions += "pattern(${"%+.1f".format(d)})" }
         } catch (_: Throwable) {}
         try {
-            val ssi = com.lifecyclebot.engine.SsiPilotCouncil.sizeMultiplierForLane(laneKey)
+            val ssi = com.lifecyclebot.engine.SsiPilotCouncil.sizeMultiplierForLane(laneKey, com.lifecyclebot.engine.RuntimeModeAuthority.isPaper())
             val d = (ssi - 1.0) * 10.0
-            if (kotlin.math.abs(d) >= 0.5) { adjust += d; contributions += "ssi(${"%+.1f".format(d)})" }
+            if (kotlin.math.abs(d) >= 0.5) contributions += "ssi_advisory(${"%+.1f".format(d)})"
         } catch (_: Throwable) {}
         try {
             val src = com.lifecyclebot.engine.SourceFamilyOpportunityScorecard

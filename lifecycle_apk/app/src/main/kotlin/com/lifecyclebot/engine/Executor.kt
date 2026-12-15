@@ -16242,14 +16242,18 @@ class Executor(
         identity: TradeIdentity?, score: Double, finalMode: String, effectivePrice: Double,
         executionAttemptId6514: String,
         copyEntry9311: CopyEntryEvidence9311?,
+        committedPid9553: String,
+        committedTicket9553: ExecutableOpenGate.ExecutionIntent,
     ) {
         // V5.0.6450 §P0 — IMMUTABLE ENTRY STRATEGY SNAPSHOT. Persist the
         // entry lane / strategy pid / tactic exactly once at BUY so any
         // subsequent exit path is FORBIDDEN from inferring lane from
         // current scanner state, latest tactic, or watchlist ownership.
         try {
-            val pid6450 = com.lifecyclebot.engine.truth.ExecutorCanonicalMirror6442.positionIdOf(tradeId.mint)
-            val sealedIntent6613 = ExecutableOpenGate.activeExecutionIntent6519("PAPER", tradeId.mint, tradeId.fdgCandidateVersion)
+            val pid6450 = committedPid9553
+            val sealedIntent6613 = committedTicket9553.takeIf {
+                it.mode == "PAPER" && it.mint == tradeId.mint && it.candidateVersion == tradeId.fdgCandidateVersion
+            }
             val sealedDecision6613 = com.lifecyclebot.engine.truth.ExecutionDecisionSnapshot6510.currentForMint(tradeId.mint, tradeId.fdgCandidateVersion, "PAPER")
             val entryLane6450 = sealedIntent6613?.canonicalLane
                 ?: sealedDecision6613?.executionLane
@@ -16265,6 +16269,7 @@ class Executor(
                     entryDeployer = ts.tokenMap.creatorOrDevWallet.orEmpty(),
                     positionId = pid6450, candidateVersion8090 = tradeId.fdgCandidateVersion, mode8090 = "PAPER",
                     copyEntry9311 = copyEntry9311,
+                    forecastCredit9553 = ForecastEntryCredit9553.freeze(sealedIntent6613, pid6450, tradeId.mint, "PAPER"),
                     hunterPickAtMs = sealedIntent6613?.admissionProof?.hunterPick?.atMs ?: 0L, launchEdge9278 = sealedIntent6613?.admissionProof?.launchEdge9278 == true, runnerEntry = sealedIntent6613?.runnerEntry == true, decisionChart9099 = sealedIntent6613?.decisionChart9099.orEmpty(),
                     mint = tradeId.mint,
                     entryLane = entryLane6450,
@@ -17845,7 +17850,7 @@ class Executor(
         // The receipt now owns reconciliation exclusion until its durable journal leg lands.
         com.lifecyclebot.engine.truth.PaperAccountLedger6430.finishPendingBuy9065(entryFinalityId6497)
         persistPaperEntrySnapshot8253(ts, tradeId, layerTag, paperPolicySnapshot, identity,
-            score, finalMode, effectivePrice, executionAttemptId6514, sealedIntent7835?.copyEntry9311)
+            score, finalMode, effectivePrice, executionAttemptId6514, sealedPaperIntent9545.copyEntry9311, pid6485, sealedPaperIntent9545)
         // V5.9.123 — register in CorrelationHedgeAI so other new-entry scoring
         // sees this position as cluster peer pressure.
         try {
@@ -22480,6 +22485,7 @@ class Executor(
                             positionId = pidLive6486, mint = verifyMint, entryLane = liveEntryLane6568,
                             candidateVersion8090 = requireNotNull(sealedLiveIntent6613).candidateVersion, mode8090 = "LIVE",
                             copyEntry9311 = sealedLiveIntent6613.copyEntry9311,
+                            forecastCredit9553 = ForecastEntryCredit9553.freeze(sealedLiveIntent6613, pidLive6486, verifyMint, "LIVE"),
                             hunterPickAtMs = sealedLiveIntent6613.admissionProof?.hunterPick?.atMs ?: 0L, launchEdge9278 = sealedLiveIntent6613.admissionProof?.launchEdge9278 == true, runnerEntry = sealedLiveIntent6613.runnerEntry, decisionChart9099 = sealedLiveIntent6613.decisionChart9099,
                             entryStrategyPid = "", entryTactic = policyField6568(entryForSeal9508.entryPolicySnapshot, "entryTactic").ifBlank {
                                 try { com.lifecyclebot.engine.learning.TacticSwitcher.tacticForToken8050(ts, liveEntryLane6568, entryForSeal9508.entryScore.toInt()).name } catch (_: Throwable) { "UNKNOWN" }

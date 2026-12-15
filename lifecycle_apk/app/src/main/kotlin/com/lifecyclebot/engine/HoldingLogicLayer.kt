@@ -190,7 +190,7 @@ object HoldingLogicLayer {
             // V5.0.6091 — SSI pilot exit authority finally actuated. Patience >1 lets
             // conviction runners breathe; patience <1 banks faster. Hard stop-loss and
             // AEM hard-safety exits above remain untouched.
-            val ssiExitPatience6091 = try { SsiPilotCouncil.exitPatience().coerceIn(0.65, 1.55) } catch (_: Throwable) { 1.0 }
+            val ssiExitPatience6091 = try { SsiPilotCouncil.exitPatience(ts.mint, position.positionId, position.isPaperPosition).coerceIn(0.65, 1.55) } catch (_: Throwable) { 1.0 }
             // V5.0.6684 — exact promoted Lab strategy becomes this lane's
             // TP/SL/hold profile. It cannot loosen the existing hard stop.
             val labExit6684 = try { AdaptiveLaneReproof6684.exitStrategy(learningLane8384) } catch (_: Throwable) { null }

@@ -361,12 +361,12 @@ object ForwardOutcomeModel {
 
     /** Predict the outcome distribution for a candidate (no side effects). */
     fun forecast(
-        lane: String, score: Int, quality: String, regime: String, edgePhase: String
+        lane: String, score: Int, quality: String, regime: String, edgePhase: String,
+        isPaper: Boolean = currentIsPaper6869(),
     ): Forecast {
         return try {
             // V5.0.7857 — LIVE evidence is account-scoped. Cross-mode and legacy
             // cells remain available as PAPER priors only.
-            val isPaper = currentIsPaper6869()
             val fc = fine[fineKey(lane, score, quality, regime, edgePhase, isPaper)]
             val cc = coarse[coarseKey(lane, score, regime, isPaper)]
             val ofc = fine[fineKey(lane, score, quality, regime, edgePhase, !isPaper)]
@@ -496,6 +496,21 @@ object ForwardOutcomeModel {
             if (totalUpdates % DECAY_EVERY == 0L) decayAll()
             if (totalUpdates % 25L == 0L) appContext?.let { save(it) }
         } catch (_: Throwable) {}
+    }
+
+    internal fun recordExactOutcome9553(stamp: ForecastEntryCredit9553.Stamp, pnlPct: Double, tradeId: String): Boolean {
+        if (!pnlPct.isFinite() || tradeId.isBlank() ||
+            !com.lifecyclebot.engine.truth.LearnerAttribution8418.admit8418("ForwardOutcomeModel.close", tradeId, stamp.mode)) return false
+        val paper = stamp.mode == "PAPER"
+        val f = fineKey(stamp.lane, stamp.score, stamp.quality, stamp.regime, stamp.phase, paper)
+        val c = coarseKey(stamp.lane, stamp.score, stamp.regime, paper)
+        val pnl = pnlPct.coerceIn(-95.0, StrategyTelemetry.LEARNABLE_GAIN_CEILING_PCT_7349)
+        update(fine.getOrPut(f) { Cell() }, pnl)
+        update(coarse.getOrPut(c) { Cell() }, pnl)
+        totalUpdates += 1
+        if (totalUpdates % DECAY_EVERY == 0L) decayAll()
+        if (totalUpdates % 25L == 0L) appContext?.let { save(it) }
+        return true
     }
 
     private fun update(c: Cell, pnl: Double) {

@@ -5845,7 +5845,7 @@ object CryptoAltTrader {
                 // V5.0.4160 — feed shared ScratchStreakRegistry (butterfly sweep).
                 // Lane tags CRYPTO_SPOT / CRYPTO_LEV never collide with meme
                 // lane tags, so isolation is preserved by key-space partition.
-                com.lifecyclebot.engine.ScratchStreakRegistry.recordOutcome(lane4151, pnlPctForWin)
+                com.lifecyclebot.engine.ScratchStreakRegistry.recordOutcome(lane4151, pnlPctForWin, isPaper = false)
             } catch (_: Throwable) {}
         }
 

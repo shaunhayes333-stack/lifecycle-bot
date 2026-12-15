@@ -501,3 +501,7 @@ The index preserves 448 source row occurrences across 447 identifiers at the pin
 ## Earlier linked registers
 
 The [recovery ledger](../RECOVERY_LEDGER.md) remains in scope. Its 20 stable IDs are D1–D13 and O1–O7. Also retain the scenario contracts in the [8521 full-stack audit](../AATE_8521_FULL_STACK_AUDIT.md) and [8837 learning/price audit](../AATE_8837_LEARNING_PRICE_AUDIT.md). Cross-references do not replace the originals.
+
+### 9553 staged checkpoint
+
+Runner ticket exits, A03/A08/A24 exit-book partitioning, A30 probe ownership and A33 monotonic feature order are staged for verification. The local guards passed; Android and execution outcomes remain open. See [exact release scope](9553-exit-authority-candidate.md).

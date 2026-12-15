@@ -911,7 +911,7 @@ object ShitCoinExpress {
         dailyPnlLamports8527.addAndGet(Math.round(pnlSol * 1_000_000_000.0))
 
         // V5.0.4160 — feed shared ScratchStreakRegistry (butterfly sweep).
-        try { com.lifecyclebot.engine.ScratchStreakRegistry.recordOutcome("EXPRESS", outcomePnlPct8527) } catch (_: Throwable) {}
+        try { com.lifecyclebot.engine.ScratchStreakRegistry.recordOutcome("EXPRESS", outcomePnlPct8527, isPaper = ride.isPaper) } catch (_: Throwable) {}
 
         // Confirmed Executor accounting owns the single Treasury split. This native close is
         // projection/counter maintenance only; a mark or duplicate terminal callback is not new profit.

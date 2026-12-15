@@ -64,7 +64,13 @@ object SignalQualityTracker {
     fun recordOutcome(mint: String, pnlPct: Double) {
         try {
             val triple = pending.remove(mint) ?: return
-            val lane = triple.first; val pWin = triple.second; val ePnl = triple.third
+            recordExact9553(triple.first, triple.second, triple.third, pnlPct)
+        } catch (_: Throwable) {}
+    }
+
+    internal fun recordExact9553(lane: String, pWin: Double, ePnl: Double, pnlPct: Double) {
+        if (pWin !in 0.0..1.0 || !ePnl.isFinite() || !pnlPct.isFinite() || (pWin == 0.5 && ePnl == 0.0)) return
+        try {
             val won = pnlPct > 0.0
             val outcome = if (won) 1.0 else 0.0
             val predictedWin = pWin > 0.5

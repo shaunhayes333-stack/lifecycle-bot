@@ -150,6 +150,10 @@ data class TokenState(val mint: String, val symbol: String = "", val name: Strin
     exit_scope = between(canonical, "    internal fun exitScopeOf7809(", "    /**\n     * V5.0.7809 — quarantined-row audit")
     strategy = read("com/lifecyclebot/engine/truth/EntryStrategySnapshot6450.kt")
     strategy_type = between(strategy, "    data class Snapshot(", "    private val snapshots")
+    # This exit harness treats optional forecast metadata as opaque. Entry
+    # ticket identity and codec behavior are covered by Aate9553ForecastCreditTest.
+    write("ForecastCreditBoundary.kt",
+          "package com.lifecyclebot.engine\nobject ForecastEntryCredit9553 { class Bound }\n")
     write("TruthBoundary.kt", """package com.lifecyclebot.engine.truth
 import com.lifecyclebot.data.TokenState
 import java.math.BigInteger

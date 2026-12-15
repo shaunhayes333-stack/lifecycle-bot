@@ -126,28 +126,32 @@ class Aate8527SummaryReplayAuthorityTest {
         assertTrue(supported.decorrelatedUtility > 0.0)
     }
 
-    @Test fun paperTunerKeepsMatureCanonicalLearningWithoutSummaryBootstrapActuation() {
+    @Test fun historicalTunerWeightsNeverServeFromSummaryOrMfe() {
         seedResearch()
         LearningEnvironment7835.withMode("PAPER") {
             assertEquals(1.0, LaneExitTuner.getTpMult("MOONSHOT"), 0.0)
             assertEquals(1.0, LaneExitTuner.getSlMult("MOONSHOT"), 0.0)
         }
-        // Persisted canonical evidence still controls the base after the unchanged eight-close maturity rule.
+        // Historical canonical rewards are still readable in the shadow book, never serving.
         val window = JSONArray()
         repeat(8) { window.put(JSONObject().put("p", 20.0).put("k", 25.0).put("w", true).put("s", false)) }
         val state = JSONObject().put("PAPER|MOONSHOT",
             JSONObject().put("v", 7835).put("tp", 1.2).put("sl", 1.1).put("life", 8).put("win", window))
         LaneExitTuner.importState(state.toString())
         LearningEnvironment7835.withMode("PAPER") {
-            assertEquals(1.2, LaneExitTuner.getTpMult("MOONSHOT"), 0.0)
-            assertEquals(1.1, LaneExitTuner.getSlMult("MOONSHOT"), 0.0)
+            assertEquals(1.0, LaneExitTuner.getTpMult("MOONSHOT"), 0.0)
+            assertEquals(1.0, LaneExitTuner.getSlMult("MOONSHOT"), 0.0)
+            val retained = JSONObject(LaneExitTuner.exportState()).getJSONObject("PAPER|MOONSHOT")
+            assertEquals(1.2, retained.getDouble("tp"), 0.0)
+            assertEquals(1.1, retained.getDouble("sl"), 0.0)
         }
     }
 
-    @Test fun canonicalDeliveriesStillTrainTheTuner() {
+    @Test fun canonicalDeliveriesStillPopulateShadowWithoutChangingLiveAuthority() {
         LearningEnvironment7835.withMode("PAPER", canonical = true) {
             repeat(10) { LaneExitTuner.recordClose("MOONSHOT", 20.0, 120.0, "TAKE_PROFIT") }
-            assertTrue("Real canonical give-back evidence must still tune exits", LaneExitTuner.getTpMult("MOONSHOT") > 1.0)
+            assertEquals(1.0, LaneExitTuner.getTpMult("MOONSHOT"), 0.0)
+            assertEquals(1.0, LaneExitTuner.getSlMult("MOONSHOT"), 0.0)
         }
         val trained = JSONObject(LaneExitTuner.exportState()).getJSONObject("PAPER|MOONSHOT")
         assertEquals(10, trained.getJSONArray("win").length())

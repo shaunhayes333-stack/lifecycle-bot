@@ -254,6 +254,8 @@ object CandidateAdmission8136 {
         val strategyClockWitness8535: Boolean = false,
         /** V5.0.8577 — a LIVE candidate its own lane qualified: the gate's learned doors are advisory for it (LaneAuthority8577). */
         val laneQualified8577: Boolean = false,
+        /** This setup’s current projected move less the same decision’s sized cost; not a fill. */
+        val tokenNetAtSizedCost9553: Double? = null,
     ) {
         val admitted: Boolean get() = terminal == Terminal8136.ADMIT
         val compact: String get() = "${terminal.name}:$reason${chosenSetup?.let { " setup=$it" } ?: ""} [${trace.joinToString("; ")}]"
@@ -557,6 +559,13 @@ object CandidateAdmission8136 {
 
     // ── the decision ──
 
+    private fun ownNetAtSizedCost9553(c: Candidate8136, setup: String?): Double? {
+        if (setup.isNullOrBlank() || !c.costSizeSol.isFinite() || c.costSizeSol <= 0.0 ||
+            !c.costPct.isFinite() || c.costPct < 0.0) return null
+        val gross = if (setup == c.selectedSetup) c.expectedGrossPct else c.expectedGrossBySetup[setup] ?: return null
+        return (gross - c.costPct).takeIf { it.isFinite() }
+    }
+
     /** Pure: the one terminal admission for [c]. Order: safety, structure, loss patterns, timing, economics, data, edge, prior. */
     fun decide8136(c: Candidate8136, doorBinds8393: (String) -> Boolean = { true }): Decision8136 {
         val trace = ArrayList<String>(10)
@@ -577,7 +586,8 @@ object CandidateAdmission8136 {
                 costPct = c.costPct, costSizeSol = c.costSizeSol, costBreakdown = c.costBreakdown, costMargin8391 = c.costMargin8391,
                 evaluatedStage = c.stage, evaluatedEntryWait = c.entryWait8506,
                 nativePhaseWitness8528 = t == Terminal8136.ADMIT && setup == c.selectedSetup && nativePhaseWitness8528(c, sheetAvoidBinds9465),
-                strategyClockWitness8535 = t == Terminal8136.ADMIT && setup == c.selectedSetup && strategyClockWitness8535(c, sheetAvoidBinds9465))
+                strategyClockWitness8535 = t == Terminal8136.ADMIT && setup == c.selectedSetup && strategyClockWitness8535(c, sheetAvoidBinds9465),
+                tokenNetAtSizedCost9553 = if (t == Terminal8136.ADMIT) ownNetAtSizedCost9553(c, setup) else null)
 
         // V5.0.8868 §A_PROVEN_FORECAST_IS_NOT_PARKED_ON_AN_OPTIONAL_READ — the learned model's proven call (its lane's
         // picks, or since 8868 the conviction tier the forecast sits in) is candidate-specific evidence. It was read only at

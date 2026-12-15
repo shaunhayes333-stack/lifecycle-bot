@@ -193,14 +193,9 @@ object LiveRiskPolicy7807 {
     /** V5.0.8057 — the proven-edge quarter-Kelly share for [ts] in [lane], or 0. */
     fun edgeKellyFracFor8057(ts: com.lifecyclebot.data.TokenState, lane: String): Double = try {
         val l = canonicalLane(lane)
-        val st = com.lifecyclebot.engine.cortex.LanePlaybook7907.provenSetupStat8057(ts, l)
-        // V5.0.8365 — the setup's LIVE realised closes (8+) or its label record, read as a log-optimal Kelly (Kelly8365).
-        val share8365 = Kelly8365.setupShare8365(ts, l, st)
-        val setupFrac0 = share8365.frac
-        // V5.0.8094 — confidence at THIS point of the move: once the setup's record in the coin's current timing band has
-        // 12+ labels, the size is the smaller of the two quarter-Kelly shares (timing can only lower it).
-        val tim8094 = try { com.lifecyclebot.engine.cortex.LanePlaybook7907.timingStat8094(ts, l) } catch (_: Throwable) { null }
-        val setupFrac = if (share8365.src == "live") setupFrac0 else timingCappedFrac8094(setupFrac0, tim8094)
+        // Setup authority uses only exact LIVE positions, not a synthetic distribution.
+        val share8365 = Kelly8365.setupShare8365(ts, l)
+        val setupFrac = share8365.frac
         // V5.0.8062 — or the coin's own proven cell (5.0.8059: PUMP_PORTAL_WS|SHITCOIN|MC_10K_100K|AGE_LT15M live book
         // n19 +124.7%, label book n33 +474%): the best measured edge the bot has gets the compounding size too.
         val c = try { ForwardReturnLabeler7731.cellStatFor(ts, l) } catch (_: Throwable) { null }

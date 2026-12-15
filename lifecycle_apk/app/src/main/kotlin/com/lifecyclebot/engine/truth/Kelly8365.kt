@@ -186,8 +186,10 @@ object Kelly8365 {
                 .filter { it.learningEligible && LiveRiskPolicy7807.canonicalLane(it.lane) == key }
                 .take(200)
                 .filter { e ->
-                    val snap = try { EntryStrategySnapshot6450.latestFor8085(e.mint, e.lane) } catch (_: Throwable) { null }
-                    snap != null && snap.entryTimestampMs <= e.atMs && primarySetup8365(snap.cortexSetupTag8085) == setup
+                    val snap = try { EntryStrategySnapshot6450.snapshot(e.positionId) } catch (_: Throwable) { null }
+                    snap != null && e.positionId == snap.positionId && e.mint == snap.mint &&
+                        snap.mode8090.equals("LIVE", true) && LiveRiskPolicy7807.canonicalLane(snap.entryLane) == key &&
+                        snap.entryTimestampMs in 1L..e.atMs && primarySetup8365(snap.cortexSetupTag8085) == setup
                 }
                 .map { it.realizedReturnPct }
         } catch (_: Throwable) { emptyList() }
@@ -196,23 +198,14 @@ object Kelly8365 {
         return v
     }
 
-    /**
-     * The selected setup's share: its LIVE realised closes when there are [LIVE_MIN_N_8365]+, else its label record
-     * [labelStat] ([mean %, variance %², n], as LanePlaybook7907.provenSetupStat8057) read with the setup's runner rate.
-     */
-    fun setupShare8365(ts: com.lifecyclebot.data.TokenState, lane: String, labelStat: DoubleArray?, nowMs: Long = System.currentTimeMillis()): Share8365 {
+    /** The selected setup’s share from exact LIVE closes; label moments cannot authorize it. */
+    fun setupShare8365(ts: com.lifecyclebot.data.TokenState, lane: String, nowMs: Long = System.currentTimeMillis()): Share8365 {
         val l = LiveRiskPolicy7807.canonicalLane(lane)
         val setup = try { com.lifecyclebot.engine.cortex.LanePlaybook7907.selectedSetup8094(ts, l, nowMs) } catch (_: Throwable) { null }
         val live = if (setup.isNullOrBlank()) emptyList() else liveSetupReturnsPct8365(l, setup, nowMs)
-        val share = if (live.size >= LIVE_MIN_N_8365) shareFromReturnsPct8365(live, "live")
-        else if (labelStat == null || labelStat.size < 3) Share8365("label", 0, 0.0, 0.0, 0.0)
-        else {
-            val runner = if (setup.isNullOrBlank()) Double.NaN else try {
-                com.lifecyclebot.engine.cortex.LanePlaybook7907.firedSetupRecords8136(ts, l, nowMs)
-                    .firstOrNull { it.first == setup }?.second?.getOrNull(3) ?: Double.NaN
-            } catch (_: Throwable) { Double.NaN }
-            shareFromMoments8365(labelStat[0], labelStat[1], labelStat[2], runner, "label")
-        }
+        // Distribution fitted to label moments isn't a closed lot or a stake
+        // authorization. Keep the moments math available for offline research.
+        val share = if (live.size >= LIVE_MIN_N_8365) shareFromReturnsPct8365(live, "live") else Share8365.NONE
         noteShare8365(l, share)
         return share
     }

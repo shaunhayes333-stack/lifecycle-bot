@@ -49,6 +49,12 @@ object FinalDecisionGate {
                     ?.takeIf { it.mint == mint && it.lane == canonicalLane7835 && it.version == candidateVersion7835 &&
                         it.mode == mode.name }
 
+        internal val forecastCredit9553: ForecastEntryCredit9553.Stamp?
+            get() = if (!shouldTrade || candidateVersion7835 <= 0L) null else
+                gateChecks.lastOrNull { it.name == "forecast_entry_credit_9553" && it.passed }?.forecastCredit9553
+                    ?.takeIf { it.mint == mint && it.lane == canonicalLane7835 && it.mode == mode.name &&
+                        it.version == candidateVersion7835 }
+
         // V5.9.1368 — PROBE_ONLY is an APPROVED dust-size buy, NOT a veto. The lane
         // wait-override path (BotService ~7616/7640) deliberately returns
         // shouldTrade=true with blockReason="PROBE_ONLY" + qualityPenalty=DUST size to
@@ -143,6 +149,7 @@ object FinalDecisionGate {
         val passed: Boolean,
         val reason: String?,
         val crossTalkEntry: EntrySignalCredit.Stamp?,
+        val forecastCredit9553: ForecastEntryCredit9553.Stamp? = null,
     ) {
         // Keep the three-argument constructor at the other call sites in evaluate().
         constructor(name: String, passed: Boolean, reason: String?) : this(name, passed, reason, null)
@@ -1607,7 +1614,6 @@ object FinalDecisionGate {
             // non-lane callers are identical.
             val mpScore = laneScoreBanded  // V5.9.1299 reuse hoisted banded lane score
             val conv = AutonomousMetaPolicy.conviction(learningOwnerLane7534, mpScore, mpRegime, mode.name)
-            AutonomousMetaPolicy.stampDecision(ts.mint, learningOwnerLane7534, mpScore, mpRegime, mode.name)
             if (conv != 1.0) {
                 val before = finalSize
                 finalSize = (finalSize * conv).coerceAtLeast(0.01)
@@ -1636,10 +1642,12 @@ object FinalDecisionGate {
             // settled trades keyed by lane×band×quality×regime×edgePhase.
             // The nudge plans against the predicted distribution. Soft-shape,
             // stamped for closed-loop credit. Fail-open.
-            val fwd = ForwardOutcomeModel.forecast(learningOwnerLane7534, mpScore, candidate.setupQuality, mpRegime, candidate.edgePhase)
-            ForwardOutcomeModel.stamp(ts.mint, learningOwnerLane7534, mpScore, candidate.setupQuality, mpRegime, candidate.edgePhase)
-            // V5.9.1271 — grade the predictor: stamp pWin+E[pnl] so the close can score accuracy.
-            try { com.lifecyclebot.engine.SignalQualityTracker.stamp(ts.mint, learningOwnerLane7534, fwd.pWin, fwd.expectedPnl) } catch (_: Throwable) {}
+            val fwd = ForwardOutcomeModel.forecast(learningOwnerLane7534, mpScore, candidate.setupQuality, mpRegime,
+                candidate.edgePhase, isPaper = mode == TradeMode.PAPER)
+            checks.add(GateCheck("forecast_entry_credit_9553", true, null, null,
+                ForecastEntryCredit9553.Stamp(ts.mint, learningOwnerLane7534, mode.name, candidateVersion7623,
+                    System.currentTimeMillis(), mpScore, mpRegime, candidate.setupQuality, candidate.edgePhase,
+                    fwd.pWin, fwd.expectedPnl)))
             try { com.lifecyclebot.engine.MomentumPredictorAI.stampEntryPrediction7441(ts.mint) } catch (_: Throwable) {}
 
             // V5.9.1358 — DUAL-BRAIN VETO → SIZE-SHAPE (operator mandate:
@@ -5214,12 +5222,7 @@ object FinalDecisionGate {
                         val oracleDegenerate7380 = try {
                             com.lifecyclebot.engine.truth.PredictiveEntryOracle6915.isDegenerateNow7120()
                         } catch (_: Throwable) { true }
-                        val evidenceObjections7380 = report.objections.count {
-                            it.startsWith("FORWARD_COMPONENT_NEGATIVE") || it.startsWith("FUSED_LIVE_NEGATIVE") ||
-                                it.startsWith("REALISED_LIVE_NEGATIVE") || it.startsWith("META_POLICY_NEGATIVE") ||
-                                it.startsWith("LOSING_PATTERN_DANGER_ZONE") || it.startsWith("PROVEN_DEAD_CONTEXT") ||
-                                it.startsWith("LEARNED_TOXIC_LANE")
-                        }
+                        val evidenceObjections7380 = BrainConsensusGate.independentSoftEvidence9553(report.objections)
                         // V5.0.7548 — proven consensus evidence is mode-neutral authority.
                         if (oracleProven7263 && !oracleDegenerate7380 && evidenceObjections7380 >= 2) {
                             shouldTradeFinal = false

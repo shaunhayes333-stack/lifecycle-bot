@@ -3633,7 +3633,7 @@ class GoldenTapeRegressionTest {
         assertTrue("V5.0.4194: AdvancedExitManager must be wired as advisory severity input, not a parallel direct sell authority", exec.contains("advancedExitAdvisory") && exec.contains("AdvancedExitManager.evaluateExit") && exec.contains("ADVANCED_EXIT_MANAGER_ADVISORY_4194") && exec.contains("advancedHardSafety") && exec.contains("advancedRunnerProtect"))
         val bot = java.io.File("src/main/kotlin/com/lifecyclebot/engine/BotService.kt").readText()
         assertTrue("V5.0.4195: ScannerSourceBrain must shape protected intake admission, not only reports/sizing", bot.contains("ScannerSourceQuality8292.admissionMultFor8292(source, allSources)") /* superseded by V5.0.8292: real-source brain read */ && bot.contains("sourceBrainProbationOnly") && bot.contains("sourceBrainHotRescue") && bot.contains("SCANNER_SOURCE_BRAIN_ADMISSION_SHAPED_4195"))
-        assertTrue("V5.0.4196: UnifiedExitPolicyHead must shape live exit severity instead of report-only learning", exec.contains("unifiedExitSignalsFor") && exec.contains("UnifiedExitPolicyHead.stamp") && exec.contains("UnifiedExitPolicyHead.exitBias") && exec.contains("UNIFIED_EXIT_POLICY_HEAD_SHAPED_4196") && exec.contains("exitPolicyBankSoon") && exec.contains("exitPolicyLetRun"))
+        assertTrue("Legacy exit-head observer remains wired, but historical bias must not shape runtime severity", exec.contains("unifiedExitSignalsFor") && exec.contains("UnifiedExitPolicyHead.stamp") && exec.contains("UnifiedExitPolicyHead.exitBias") && exec.contains("UNIFIED_EXIT_POLICY_HEAD_SHAPED_4196") && exec.contains("exitPolicyBankSoon") && exec.contains("exitPolicyLetRun"))
         assertTrue("Native CORE must use its measured score/confidence without legacy LLM veto", bot.contains("NativeCandidateValues8527.apply8527(base, laneScore, laneConfidence)") && bot.contains("CoreNativeDispatch8527.currentCore8527(") && !bot.contains("V3_PERSONALITY_VETO_PREBUY"))
         val safety4199 = java.io.File("src/main/kotlin/com/lifecyclebot/engine/TokenSafetyChecker.kt").readText()
         assertTrue("V5.0.4199: live risk overlay must hard-block LP-unlocked + low-liq/holder/provider rug sheets even when numeric lpLockedPct is missing", safety4199.contains("LIVE_RUG_OVERLAY_BLOCK_4199") && safety4199.contains("lpUnlockedRugCombo") && safety4199.contains("lpLockPct = 0.0") && safety4199.contains("""hard.add("LP unlocked with low liquidity/holder/provider risk"""))
@@ -6652,9 +6652,9 @@ class GoldenTapeRegressionTest {
         // losses as "optimal exits", so the brain learned to paper-hand every winner.
         // Correct: real banked win only (>= 2%) OR managed TP/trailing exit; SL never.
         // superseded by V5.0.8418 — ForwardOutcomeModel.recordOutcome also takes the close id and its book (one admit per id per book)
-        assertTrue("V5.0.4514/6696: canonical fanout must feed all policy heads", bridge.contains("ForwardOutcomeModel.recordOutcome(env.mint, env.realizedReturnPct, env.tradeId, env.mode)") && envelope.contains("UnifiedPolicyHead.recordOutcome6681(env.positionId, env.mint, env.lane, env.realizedReturnPct)") && bridge.contains("UnifiedExitPolicyHead.recordOutcome(env.mint, exitWasOptimal)"))
+        assertTrue("Canonical fanout trains entry heads and archives unlabeled exit forecasts", bridge.contains("ForwardOutcomeModel.recordExactOutcome9553(stamp9553, env.realizedReturnPct, env.tradeId)") && envelope.contains("UnifiedPolicyHead.recordOutcome6681(env.positionId, env.mint, env.lane, env.realizedReturnPct)") && bridge.contains("UnifiedExitPolicyHead.archiveUnlabeledClose9553(env)"))
         // V5.0.6696/7835 superseded the 6009 reason/pnl label: optimal = realized captured >= 70% of an observed MFE; unobservable MFE is excluded.
-        assertTrue("V5.0.7835: exit-brain label must credit only observed peak capture and exclude unobservable timing labels", bridge.contains("env.realizedReturnPct >= env.mfePct * 0.70") && bridge.contains("EXIT_TIMING_LABEL_UNOBSERVABLE_7835"))
+        assertTrue("MFE is descriptive, not an optimal-action label", !bridge.contains("env.realizedReturnPct >= env.mfePct * 0.70") && bridge.contains("EXIT_TIMING_EXECUTABLE_ALTERNATIVE_UNOBSERVED_9553"))
     }
 
 
@@ -6931,7 +6931,7 @@ class GoldenTapeRegressionTest {
         val exec = java.io.File("src/main/kotlin/com/lifecyclebot/engine/Executor.kt").readText()
         // V5.0.6696: the single training choke moved from Executor.recordTrade to the canonical finalized-trade bus consumer.
         val bridge = java.io.File("src/main/kotlin/com/lifecyclebot/engine/truth/FinalizedBusConsumerBridge6465.kt").readText()
-        assertTrue("V5.0.4542/6696: policy heads must still train at the single canonical finalized-trade choke point", exec.contains("Canonical FinalizedTradeBus is the sole meta-policy outcome") && bridge.contains("ForwardOutcomeModel.recordOutcome(env.mint") && bridge.contains("UnifiedExitPolicyHead.recordOutcome(env.mint"))
+        assertTrue("Exit forecasts must still be observed at the canonical finalized-trade choke point", exec.contains("Canonical FinalizedTradeBus is the sole meta-policy outcome") && bridge.contains("ForwardOutcomeModel.recordExactOutcome9553(stamp9553") && bridge.contains("UnifiedExitPolicyHead.archiveUnlabeledClose9553(env)"))
         assertTrue("V5.0.4542: legacy paper/live sell callbacks must suppress direct policy-head fanout", exec.contains("POLICY_HEAD_DIRECT_FANOUT_SUPPRESSED_4542") && exec.contains("do NOT train ForwardOutcomeModel/UnifiedPolicyHead"))
         assertEquals("V5.0.4542: no direct ts.mint policy-head recordOutcome calls may survive outside recordTrade", 0, Regex("""(ForwardOutcomeModel|UnifiedPolicyHead|UnifiedExitPolicyHead)\.recordOutcome\(ts\.mint""").findAll(exec).count())
     }
@@ -7270,7 +7270,7 @@ class GoldenTapeRegressionTest {
         assertTrue("V5.0.6092: Diamond Hands lane must have main UI visibility plus expansion status", mainUi6092.contains("diamondOpen") && mainUi6092.contains("DIAMOND open=") && mainUi6092.contains("expand=3x/70%") && mainUi6092.contains("diamondCount") && mainUi6092.contains("diamondCount") && mainUi6092.contains("expand=3x"))
         val laneExitTuner6093 = java.io.File("src/main/kotlin/com/lifecyclebot/engine/learning/LaneExitTuner.kt").readText()
         val tuningUi6093 = java.io.File("src/main/kotlin/com/lifecyclebot/ui/TuningActivity.kt").readText()
-        assertTrue("V5.0.6093: Lane Strategy Replay must actuate bounded LaneExitTuner TP/SL bias, not remain UI-only", laneExitTuner6093.contains("Summary-only exit-shape research is advisory; it does not set TP/SL.") && laneExitTuner6093.contains("Live source-timed ExitRegret") && laneExitTuner6093.contains("getTpMult") && laneExitTuner6093.contains("getSlMult") && !laneExitTuner6093.contains("ReplayBias"))
+        assertTrue("Summary exit-shape diagnostics must not actuate live TP/SL", laneExitTuner6093.contains("Summary-only exit-shape research is advisory; it does not set TP/SL.") && laneExitTuner6093.contains("Live source-timed ExitRegret") && laneExitTuner6093.contains("getTpMult") && laneExitTuner6093.contains("getSlMult") && !laneExitTuner6093.contains("ReplayBias"))
         assertTrue("V5.0.8527: UI must disclose summary research is read-only while retaining warming lanes", tuningUi6093.contains("unordered peak/drawdown summaries do not set TP/SL or planner confidence. This screen is read-only.") && tuningUi6093.contains("Warming — below the statistical threshold, but these lanes are contributing.") && tuningUi6093.contains("rawBoard.take(12)"))
         val fdgRoute6094 = java.io.File("src/main/kotlin/com/lifecyclebot/engine/learning/FdgRouteVerdict.kt").readText()
         assertTrue("V5.0.6094: live paper-micro bleeder buckets must be paper-only, not escalated to live reduced-size", fdgRoute6094.contains("BLOCK_LIVE_BLEEDER_PAPER_ONLY") && fdgRoute6094.contains("LIVE_BLEEDER_PAPER_ONLY_BLOCK_6094") && fdgRoute6094.contains("RuntimeModeAuthority.isLive()") && !fdgRoute6094.contains("LIVE_PAPER_MICRO_ESCALATED_TO_REDUCED_4526"))
@@ -7504,7 +7504,7 @@ class GoldenTapeRegressionTest {
                 main.contains("val RENDER_CAP = OPENPOS_ROW_CAP"),
         )
         assertTrue("V5.0.6078: Runtime report export button must always copy an observable unified-report fallback", err.contains("UNIFIED_REPORT_EXPORT_CLICK_6078") && err.contains("fullShareNote8198(") && err.contains("PipelineHealthCollector.dumpText()") && !err.contains("dumpText().take(24_000)") && err.contains("ReportCopyDialog8198.show("))
-        assertTrue("V5.0.6078: all sell-like results must feed LLM/SSI context with accepted/trainable flags while policy heads remain clean-gated", exec.contains("ALL_RESULT_CONTEXT_OBSERVED_6078") && exec.contains("recordExternalOutcome6078") && lab.contains("externalOutcomeSummary6078") && ssi.contains("RESULTS6078"))
+        assertTrue("V5.0.6078: mixed result context remains a Lab report; the actuating SSI must use exact-book terminal results", exec.contains("ALL_RESULT_CONTEXT_OBSERVED_6078") && exec.contains("recordExternalOutcome6078") && lab.contains("externalOutcomeSummary6078") && ssi.contains("canonicalCloses9553") && !ssi.contains("RESULTS6078"))
         assertTrue("V5.0.6078: live positions must preserve AgenticStyleRouter style surface instead of collapsing to generic lane emoji", exec.contains("preserve the full AgenticStyleRouter style surface") && exec.contains("tradingModeEmoji = listOf") && exec.contains("routedStyleTag.ifBlank"))
     }
 
@@ -14086,7 +14086,7 @@ class GoldenTapeRegressionTest {
         assertTrue(amp.contains("AUTONOMOUS_META_CREDIT_LANE_STAMP_7723"))
         assertTrue(amp.contains("AUTONOMOUS_META_PENDING_PRUNED_7723"))
         val envSrc = java.io.File("src/main/kotlin/com/lifecyclebot/engine/truth/AateDecisionEnvelope6512.kt").readText()
-        assertTrue(envSrc.contains("AutonomousMetaPolicy.recordOutcome(env.mint, env.realizedReturnPct, env.lane, env.mode)"))
+        assertTrue(envSrc.contains("AutonomousMetaPolicy.recordExactOutcome9553(it, env.realizedReturnPct, env.tradeId)"))
         assertFalse(java.io.File("src/main/kotlin/com/lifecyclebot/engine/Executor.kt").readText().contains("AutonomousMetaPolicy.recordOutcome("))
         val mp = com.lifecyclebot.engine.AutonomousMetaPolicy
         assertEquals(mp.contextKey("MOONSHOT", 57, "NORMAL", "LIVE"), mp.contextKey("MOONSHOT", 57, "NORMAL", "LIVE"))

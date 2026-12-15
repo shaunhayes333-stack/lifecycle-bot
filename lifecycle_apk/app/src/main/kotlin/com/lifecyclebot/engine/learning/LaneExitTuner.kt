@@ -436,44 +436,13 @@ object LaneExitTuner {
     /**
      * One executable base: the mature, environment-specific canonical closed-loop learner.
      * Before the existing sample floor, retain the lane's designed base. Unordered MFE/MAE hypotheses cannot
-     * invent fills and supply a bootstrap multiplier. Live source-timed ExitRegret overlays remain unchanged.
+     * invent fills and supply a bootstrap multiplier. Live source-timed ExitRegret remains descriptive in this tuner.
      */
-    fun getTpMult(lane: String): Double = try {
-        val key = "${com.lifecyclebot.engine.LearningEnvironment7835.mode()}|${canon(lane)}"
-        val laneSt = lanes[key]
-        val closedLoopMature = laneSt != null && laneSt.window.size >= MIN_SAMPLE
-        val base7888 = if (closedLoopMature) {
-            laneSt!!.tpMult
-        } else {
-            1.0
-        }
-        // V5.0.7888 — in LIVE, profit exits that were followed by the price running on
-        // widen the targets (ExitRegret7752.profitMultFor7888), as 7877 did for stops.
-        // V5.0.8584 — a meme lane's targets may widen, never shrink (RunnerDoctrine8584: the goal is 5x / 10x).
-        com.lifecyclebot.engine.RunnerDoctrine8584.tunerFloor8584(lane,
-            if (com.lifecyclebot.engine.LearningEnvironment7835.mode() == "PAPER") base7888
-            else (base7888 * com.lifecyclebot.engine.truth.ExitRegret7752.profitMultFor7888(lane)).coerceIn(TP_MIN, TP_REGRET_MAX_7888))
-    } catch (_: Throwable) { 1.0 }
+    // Historical terminal peaks and post-exit marks are research inputs, not exact
+    // same-lot, after-cost hold-vs-bank evidence. Neither may set serving TP/SL.
+    fun getTpMult(lane: String): Double = 1.0
 
-    fun getSlMult(lane: String): Double = try {
-        val mode7877 = com.lifecyclebot.engine.LearningEnvironment7835.mode()
-        val key = "$mode7877|${canon(lane)}"
-        val laneSt = lanes[key]
-        val closedLoopMature = laneSt != null && laneSt.window.size >= MIN_SAMPLE
-        val base = if (closedLoopMature) {
-            laneSt!!.slMult
-        } else {
-            1.0
-        }
-        // V5.0.7877 — the closed loop above only sees how a stop exit ended, not
-        // what the price did next, so a lane whose stops cut runners (5.0.7876
-        // HARD_STOP: realised -5.2%, price +24.9% after) was TIGHTENED to 0.75.
-        // ExitRegret7752 measures the after; in LIVE it now overrules that.
-        // V5.0.8584 — nor are a meme lane's stops tightened by the tuner (MOONSHOT slMult 0.91 on the 485eacbd log).
-        com.lifecyclebot.engine.RunnerDoctrine8584.tunerFloor8584(lane,
-            if (mode7877 == "PAPER") base
-            else (base * com.lifecyclebot.engine.truth.ExitRegret7752.stopMultFor(lane)).coerceIn(SL_MIN, SL_REGRET_MAX_7877))
-    } catch (_: Throwable) { 1.0 }
+    fun getSlMult(lane: String): Double = 1.0
 
     fun formatForPipelineDump(): String {
       return try {
@@ -488,8 +457,8 @@ object LaneExitTuner {
                     "  %-12s tpMult=%.2f  slMult=%.2f  lifetime=%d%s\n",
                     lane, st.tpMult, st.slMult, st.lifetimeCloses, tag))
             }
-            append("  Read: tpMult>1 => lane lets winners run further; <1 => banks sooner.\n")
-            append("        slMult>1 => wider stop (still clamped to -15%); <1 => tighter.\n")
+            append("  Shadow TP/SL only. Serving multipliers are neutral until exact executable alternatives exist.\n")
+            append("        Static lane stops, locks, and exact-lot runner exits are unchanged.\n")
             append("  Summary-only exit-shape research is advisory; it does not set TP/SL.\n")
 
         }

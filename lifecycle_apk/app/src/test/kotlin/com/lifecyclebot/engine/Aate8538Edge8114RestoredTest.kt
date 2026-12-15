@@ -56,7 +56,7 @@ class Aate8538Edge8114RestoredTest {
             backstop.indexOf("RunnerTicket8073.admits8073(ts, nowMs)") > backstop.indexOf("edge8114Live8538(ts, l, nowMs, ticket = false)"))
         val ticket = src("engine/RunnerTicket8073.kt")
         assertTrue(ticket.contains("fun wouldAdmit8538(ts: TokenState, nowMs: Long = System.currentTimeMillis()): Boolean = admitsOrIssues8538(ts, nowMs, issue = false)"))
-        assertTrue("a check never issues", ticket.contains("if (!issue) return true\n        tickets[ts.mint] = nowMs"))
+        assertTrue("a check never issues", ticket.contains("if (!issue) return true\n        if (tickets.putIfAbsent(ts.mint, Claim9553(nowMs))"))
     }
 
     @Test fun live_runners_in_born_runner_lanes_ride_the_runner_ladder_from_entry() {
