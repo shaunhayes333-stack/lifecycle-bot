@@ -50,7 +50,7 @@ class Aate9562StaleLivePreflightTest {
         assertTrue(live.lastIndexOf(hook) < live.indexOf("prepareJupiterBuy8090("))
         assertTrue(live.contains("ExecutableOpenGate.releaseFailedBuy8475("))
         assertTrue(live.substringAfter(hook).substringBefore("TOKEN_MAP_START").contains("buyTerminalFail("))
-        assertTrue(live.contains("releaseBuyMutex8330(liveBuyMutexAcquired, spend9514)")   // 9514: the release also returns the spend reservation)
+        assertTrue(live.contains("releaseBuyMutex8330(liveBuyMutexAcquired, spend9514)"))   // 9514: the release also returns the spend reservation
         assertTrue(ex.contains("EntryContinuity8418.jupiterRefusal8418(ts, intent8198, jq7325, executionQuote7688, buyBaseSlippage)"))
     }
 }

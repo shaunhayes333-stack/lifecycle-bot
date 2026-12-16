@@ -10244,3 +10244,7 @@ Downside, stated plainly: on a position that has peaked past the level, a pullba
 Test: `Aate9593LossRecoveryTest`.
 
 Also in 5.0.9593, screen only: the 17 Dec screenshot showed a held position at -170 %. Cause: on a small remaining lot the fixed sell fee is larger than the remaining cost, so (proceeds - fee - cost) / cost falls below -100 %. The position screen now stops the percentage at -100 %; the SOL figure and every engine value used by exits are unchanged. Test: `Aate9593DisplayFloorTest`.
+
+## 5.0.9594. The test file that stopped 5.0.9589 from compiling
+
+Build AATE APK for 5.0.9589 failed at `compileReleaseUnitTestKotlin`: `Aate9562StaleLivePreflightTest.kt:54` had its closing bracket inside a trailing comment (carried in with 5.0.9585). No test ran, so 5.0.9585 to 5.0.9593 have no test result from that run. This build moves the bracket; no production source changes. Every claim made for 9589 to 9593 stays unproven until this build's tests run.

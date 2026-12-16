@@ -1,17 +1,13 @@
 {
-  "version": "5.0.9593",
-  "baseline": "a00bf44a7e6341f6a2c7fd6bce773617c4fa11d1",
-  "hypothesis": "The profit floor ignored what the previous loss cost, so a position could peak past the level that would have repaid it and then be sold near flat. Holding the floor at that level once the peak is clear of it should turn more of those positions into wins that cover the last loss, without changing size, stops or upside.",
+  "version": "5.0.9594",
+  "baseline": "e142552667e9059e2417481ccbe16bea9915f935",
+  "hypothesis": "5.0.9589's unit tests did not compile because one test line closed its bracket inside a comment. Moving the bracket lets the suite compile and run, giving the first test results for 5.0.9585 to 5.0.9593.",
   "authority": {
     "entry": "Unchanged.",
-    "exit": "LiveProfitLock9499's floor candidate is raised to the loss-repaying level (LossRecovery9593) once the position's peak is clear of it; never lowered; no new sale path. Downside: a pullback to that level sells where the old floor sat lower, so a larger later run can be missed. Owner 17 Dec: \"I want a mechanism that tries to cover the last bot's loss by the bot's next win if possible.\""
+    "exit": "Unchanged."
   },
   "regression_risks": [
-    "A position past the level is sold on a pullback to it and may then run (EQ1Rknyb ran +43.5 % after its floor sale).",
-    "The debt is in memory only; a restart forgets it.",
-    "Only the last loss is carried, not the sum; a string of losses is not recovered by this.",
-    "A raised floor on a sliding-lock position is saved on the position checkpoint like any other floor.",
-    "LiveProfitLock9499.kt, LossRecovery9593.kt and the close bus were not compiled locally.",
+    "Tests added in 9589 to 9593 have never run; they may fail once the suite compiles.",
     "Do not treat source contract checks as full Android or live behavior proof."
   ],
   "metrics": {
@@ -19,51 +15,47 @@
       "mechanism": "No change claimed in this metric.",
       "measure": "Same inputs before and after; no change claimed in this metric.",
       "acceptance": "No unexpected change on the adjacent controls.",
-      "missing": "No live before/after capture for 5.0.9593 yet."
+      "missing": "No live before/after capture for 5.0.9594 yet."
     },
     "buys": {
       "mechanism": "No change claimed in this metric.",
       "measure": "Same inputs before and after; no change claimed in this metric.",
       "acceptance": "No unexpected change on the adjacent controls.",
-      "missing": "No live before/after capture for 5.0.9593 yet."
+      "missing": "No live before/after capture for 5.0.9594 yet."
     },
     "decision_delay": {
       "mechanism": "No change claimed in this metric.",
       "measure": "Same inputs before and after; no change claimed in this metric.",
       "acceptance": "No unexpected change on the adjacent controls.",
-      "missing": "No live before/after capture for 5.0.9593 yet."
+      "missing": "No live before/after capture for 5.0.9594 yet."
     },
     "buy_delay": {
       "mechanism": "No change claimed in this metric.",
       "measure": "Same inputs before and after; no change claimed in this metric.",
       "acceptance": "No unexpected change on the adjacent controls.",
-      "missing": "No live before/after capture for 5.0.9593 yet."
+      "missing": "No live before/after capture for 5.0.9594 yet."
     },
     "speed": {
       "mechanism": "No change claimed in this metric.",
       "measure": "Same inputs before and after; no change claimed in this metric.",
       "acceptance": "No unexpected change on the adjacent controls.",
-      "missing": "No live before/after capture for 5.0.9593 yet."
+      "missing": "No live before/after capture for 5.0.9594 yet."
     },
     "profit_capture": {
-      "mechanism": "The profit floor is not below the level repaying the last automatic live loss once the peak is clear of it.",
-      "measure": "lossRecovery9593 debtSol, floorsRaised, winsPaidDown; per position: debt, level, peak, floor sale, net SOL, 60 min after-exit path.",
-      "acceptance": "Listed per position, covering wins and missed runs together; unproven until then.",
-      "missing": "No phone capture on 5.0.9593."
+      "mechanism": "No change claimed in this metric.",
+      "measure": "Same inputs before and after; no change claimed in this metric.",
+      "acceptance": "No unexpected change on the adjacent controls.",
+      "missing": "No live before/after capture for 5.0.9594 yet."
     },
     "net_equity": {
-      "mechanism": "Unproven.",
-      "measure": "Wallet equity after all costs with each floor-raised position listed.",
-      "acceptance": "Not claimed.",
-      "missing": "No live result; financial improvement is unproven."
+      "mechanism": "No change claimed in this metric.",
+      "measure": "Same inputs before and after; no change claimed in this metric.",
+      "acceptance": "No unexpected change on the adjacent controls.",
+      "missing": "No live before/after capture for 5.0.9594 yet."
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LossRecovery9593.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LiveProfitLock9499.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalFinalizedTradeBus6464.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DiagnosisBrief8438.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/ui/MainActivity.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9562StaleLivePreflightTest.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -124,24 +116,18 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9593DisplayFloorTest.kt"
   ],
   "non_regression": {
-    "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LossRecovery9593.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9593LossRecoveryTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LiveProfitLock9499.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9593LossRecoveryTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalFinalizedTradeBus6464.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9593LossRecoveryTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DiagnosisBrief8438.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9593LossRecoveryTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/ui/MainActivity.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9593DisplayFloorTest.kt"
-    },
+    "coverage": {},
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "58b3da015c2e778145699c36e089a9539bcc8e0741f3e9b75462920fd8743439",
+    "tested_change": "659410d96a6beb08ddb25de100be0f7288c6bf07ddeded18a0cfd83c90f97692",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": {
-    "before": "17 Dec journal, 5.0.9582 automatic positions: 1 positive, 17 negative, net -0.0902 SOL; EQ1Rknyb sold by the floor at +0.37 % after about +12 %.",
-    "after_prediction": "A position that peaks clear of the repaying level keeps at least that level.",
-    "after_measured": "Pure cases reasoned in Aate9593LossRecoveryTest; not compiled or run locally. No Android or phone result.",
-    "rollback": "Block the candidate if required checks fail; remove the candidate9593 line if raised floors cut runners."
+    "before": "5.0.9589 run 49866218862: compileReleaseUnitTestKotlin FAILED at Aate9562StaleLivePreflightTest.kt:54.",
+    "after_prediction": "The unit tests compile.",
+    "after_measured": "Not compiled locally.",
+    "rollback": "None needed; test-only."
   }
 }
