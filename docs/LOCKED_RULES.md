@@ -497,3 +497,7 @@ Owner, 16 December 2026 Brisbane: "your grading off aggregate data which breaks 
 ## R156. A deep pool, graded per token, is its own admission door
 
 Owner, 16 December 2026: "grade per Token. then eliminate the trash and build a logic set in code the purely looks for trades that will deliver over 25% base profit average and returns uncapped beyond". A Solana meme coin off pump.fun with liquidity >= $10k and >= 1.5x its market cap, cap under $20k, carries DeepPool9569 evidence (58 % of 173 coins reached +25 %, 6 % lost 25 %). It is judged on its own live door; safety and every live-money door still bind. See the 9569 DATA_MAP entry.
+
+## R161. A runner row keeps the number each gate read
+
+Owner, 14 December 2026: "bro you have to make it read the data correctly too. youve made it read, scan, judge and score and trade on aggregate data!!!!". Every runner's row in the report keeps, for that coin alone, the reading and the floor of each lane refusal, the coin's own price, liquidity, market cap and route at its first lane read (`unread` when it had none, never 0), and the shares a holder refusal read with their source and age, on the persisted trace. Measurement only. The 15 Dec 16:29 report (5.0.9546) had cut these from all 18 liquidity-floor rows and all 33 holder rows (GAZ +4,086 %, pruple +3,599 %, Elves +7,458 %, inu +7,011 %). See the 9577 DATA_MAP entry.
