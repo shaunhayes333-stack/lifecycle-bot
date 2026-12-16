@@ -10216,3 +10216,15 @@ Correction to the audit list in the 5.0.9590 section: the open-curve exemption c
 Limits: nothing forces a fresh curve read when this wait fires; an active coin's next frame refreshes it, a dead coin simply stays waiting. No phone record yet of how many refusals become waits or what those coins then did.
 
 Owner, 17 Dec: "I need you to do a deep audit first all defects like this that are causing the bot to make the wrong trades ... blocking trades due to badly written/misfired data". Test: `Aate9591StaleCurveReadTest`.
+
+## 5.0.9592. A stale buy decision is not a failed coin
+
+Before (source audit; 5.0.9568/9582 reports): `DecisionWindow9145` ends a sealed buy when its decision is older than 30 s (`DECISION_OLDER_THAN_30S_9158`) or the executable price is outside 2 % of the decision price (`PRICE_OUTSIDE_2PCT_9145`). `Executor` ends the ticket through `ExecutionAttemptLease.terminalFail`, which counted a failure and set the buy backoff: 5 s, 15 s, 45 s, then 300 s. Nothing had been sent. Fourteen of the last 16 failed buys on 5.0.9568 ended at this door or its neighbours, and on the 17 Dec journal the tickets that did fill came 20 to 68 minutes after the lane first decided (DMR 4,105 s, WEIGHTS 2,129 s, BdHTkB 1,212 s). How much of that delay is this backoff is not recorded per coin.
+
+After: a BUY ending whose reason carries either of those two labels clears the lease with no backoff and no failure counted (`BUY_TERMINAL_STALE_DECISION_NO_BACKOFF_9592`), so the coin is decided again on its current price on the next cycle by every lane, safety check, admission and FDG as for any coin. Bounded to three such endings a minute per coin; the fourth takes the ordinary backoff. A failure the coin already carries keeps its count. The chase anchor (`RefusalAnchor9131`) is still noted first. Adverse controls kept: route, quote, safety and economics failures keep their backoff; SELL endings are untouched; the 30 s and 2 % limits themselves are unchanged, so nothing is sent on an old decision or outside the band.
+
+Not changed: a missing decision price is still labelled as a price move at this door (it now also sets no backoff, since the decision was unusable either way); the band is skipped on the PUMPPORTAL route as before.
+
+Downside: a coin whose price keeps leaving the band is re-decided up to three times a minute, adding passes (about 3.2 MB each) and, if the lanes keep qualifying it, a buy higher up a move.
+
+Owner, 17 Dec: late buys "should be fixed by ... watching the coin or a relook or a combo of every thing"; deep-audit instruction. Test: `Aate9592StaleDecisionTest`.

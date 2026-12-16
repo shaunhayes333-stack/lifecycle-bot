@@ -1,16 +1,16 @@
 {
-  "version": "5.0.9591",
-  "baseline": "87edfc03b698678551a7193edef37afad171a262",
-  "hypothesis": "An ungraduated pump.fun coin was refused as below the lane liquidity floor on a curve reading up to 60 minutes old (often the create frame). Treating a reading older than 30 s as unread, which already waits, should stop launch-lane coins being refused on liquidity they no longer have.",
+  "version": "5.0.9592",
+  "baseline": "6f283384d5f9d5f76efb71506551fb28a753de25",
+  "hypothesis": "A buy ended by the 30 s / 2 % decision window set a 5 to 300 s backoff although nothing was sent, so the coin could not be decided again while it ran. Clearing that ending without a backoff should bring the next decision, on the current price, on the following cycle.",
   "authority": {
-    "entry": "LANE_LIQ_BELOW_FLOOR_8140 becomes the existing unhydrated wait for an ungraduated pump.fun coin whose curve reading is absent or older than 30 s. Fresh readings, graduated and off-pump coins, and the exit-safe and learned floors are unchanged. Downside: a thin coin with a stale reading waits instead of being refused and can be bought once a fresh read clears the floor or the exemption. Owner 17 Dec deep-audit instruction.",
+    "entry": "ExecutionAttemptLease.terminalFail sets no backoff and counts no failure for a BUY ending carrying DecisionWindow9145's two labels, at most three a minute per coin. No gate, limit, size or send rule changes. Downside: more re-decisions and possibly a buy higher up a move. Owner 17 Dec late-buy instruction.",
     "exit": "Unchanged."
   },
   "regression_risks": [
-    "A genuinely thin curve whose reading is stale is no longer refused at this door until a fresh read arrives.",
-    "Waits consume the data-defer budget (40 re-checks or 10 minutes) for coins that never print again.",
-    "Nothing forces the fresh curve read.",
-    "LaneAgeLiquidityTruth8140.kt was not compiled locally.",
+    "A running coin can be re-decided three times a minute, adding passes and allocation.",
+    "A re-decision can buy higher than the first decision would have; the lanes and RefusalAnchor9131 still decide.",
+    "The 300 s backoff also protected against a coin that repeatedly fails this door; after three a minute it applies again.",
+    "ExecutionAttemptLease.kt was not compiled locally.",
     "Do not treat source contract checks as full Android or live behavior proof."
   ],
   "metrics": {
@@ -18,47 +18,48 @@
       "mechanism": "No change claimed in this metric.",
       "measure": "Same inputs before and after; no change claimed in this metric.",
       "acceptance": "No unexpected change on the adjacent controls.",
-      "missing": "No live before/after capture for 5.0.9591 yet."
+      "missing": "No live before/after capture for 5.0.9592 yet."
     },
     "buys": {
-      "mechanism": "A stale curve reading no longer refuses a launch-lane coin at the liquidity floor.",
-      "measure": "LANE_LIQ_STALE_CURVE_READ_DEFER_9591 and LANE_LIQ_BELOW_FLOOR_8140 per lane; per waited coin its next fresh reading, verdict and result.",
-      "acceptance": "Runner rows no longer show a below-floor refusal with a curve reading older than 30 s; fresh sub-floor readings still refuse.",
-      "missing": "No phone capture on 5.0.9591."
+      "mechanism": "A coin whose first ticket aged out can be ticketed again without waiting out a backoff.",
+      "measure": "Fills that follow a stale ending, per coin, with result.",
+      "acceptance": "Listed per coin; unproven until then.",
+      "missing": "No phone capture on 5.0.9592."
     },
     "decision_delay": {
       "mechanism": "No change claimed in this metric.",
       "measure": "Same inputs before and after; no change claimed in this metric.",
       "acceptance": "No unexpected change on the adjacent controls.",
-      "missing": "No live before/after capture for 5.0.9591 yet."
+      "missing": "No live before/after capture for 5.0.9592 yet."
     },
     "buy_delay": {
-      "mechanism": "No change claimed in this metric.",
-      "measure": "Same inputs before and after; no change claimed in this metric.",
-      "acceptance": "No unexpected change on the adjacent controls.",
-      "missing": "No live before/after capture for 5.0.9591 yet."
+      "mechanism": "No backoff after a stale-decision ending.",
+      "measure": "staleDecision9592 noBackoff; per coin: stale ending time, next decision time and price, ticket, send, confirmation, each shown separately; first-heard clock preserved.",
+      "acceptance": "The next decision follows a stale ending within one cycle; no late, expired or unfilled attempt is removed from the population. Under 10 s signal-to-execution is not claimed.",
+      "missing": "No phone capture on 5.0.9592."
     },
     "speed": {
       "mechanism": "No change claimed in this metric.",
       "measure": "Same inputs before and after; no change claimed in this metric.",
       "acceptance": "No unexpected change on the adjacent controls.",
-      "missing": "No live before/after capture for 5.0.9591 yet."
+      "missing": "No live before/after capture for 5.0.9592 yet."
     },
     "profit_capture": {
       "mechanism": "No change claimed in this metric.",
       "measure": "Same inputs before and after; no change claimed in this metric.",
       "acceptance": "No unexpected change on the adjacent controls.",
-      "missing": "No live before/after capture for 5.0.9591 yet."
+      "missing": "No live before/after capture for 5.0.9592 yet."
     },
     "net_equity": {
       "mechanism": "No change claimed in this metric.",
       "measure": "Same inputs before and after; no change claimed in this metric.",
       "acceptance": "No unexpected change on the adjacent controls.",
-      "missing": "No live before/after capture for 5.0.9591 yet."
+      "missing": "No live before/after capture for 5.0.9592 yet."
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LaneAgeLiquidityTruth8140.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ExecutionAttemptLease.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DiagnosisBrief8438.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -113,23 +114,25 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9590OwnReadingsTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8711StageUnreadTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8463LaneCostTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9591StaleCurveReadTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9591StaleCurveReadTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9592StaleDecisionTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LaneAgeLiquidityTruth8140.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9591StaleCurveReadTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ExecutionAttemptLease.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9592StaleDecisionTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DiagnosisBrief8438.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9592StaleDecisionTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "b917e9124b37933caec54c235ae2d04f3453d662176f5f17700196f51ed1e833",
+    "tested_change": "ebfcfa3230d17a0781039072cea3f8eafa0ca48bdc37e0251eca02feafab18d9",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": {
-    "before": "5.0.9568 runner study: a quarter of 129 4x runners read $2 or less against the $500 lane floor; curve readings served for up to 60 minutes.",
-    "after_prediction": "Those coins wait at the liquidity floor until a fresh curve read; fresh thin curves still refuse.",
+    "before": "5.0.9568: 14 of the last 16 failed buys ended at the decision window or its neighbours, each setting a 5/15/45/300 s backoff. 17 Dec journal: tickets 1,212 to 4,105 s after first lane decision.",
+    "after_prediction": "A stale ending is followed by a new decision on the next cycle.",
     "after_measured": "Source and fast scans only. No Android or phone result.",
-    "rollback": "Block the candidate if required checks fail or waited coins lose once bought."
+    "rollback": "Block the candidate if required checks fail or re-decided buys lose."
   }
 }

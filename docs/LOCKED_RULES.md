@@ -593,3 +593,7 @@ An unread lifecycle stage is counted and never returned as an entry refusal. A c
 ## R169. A stale curve reading is not the coin's liquidity
 
 When the lane liquidity floor would refuse an ungraduated pump.fun coin and its curve reading is absent or older than 30 s, the verdict is the unhydrated wait, not a below-floor refusal. The exit-safe curve exemption is checked first; a fresh reading under the floor still refuses; graduated and off-pump coins are unchanged. Owner 17 Dec: "blocking trades due to badly written/misfired data". Evidence: 17 Dec audit; a quarter of the 129 4x runners read $2 or less against the $500 floor on 5.0.9568. Aate9591StaleCurveReadTest.
+
+## R170. A stale buy decision is not a failed coin
+
+A BUY ended by `DecisionWindow9145` (decision older than 30 s, or price outside the 2 % band) clears its lease with no backoff and no failure counted, at most three times a minute per coin; the coin is decided again on its current price by every gate. Nothing is sent on the old decision. Every other ending keeps its backoff. Owner 17 Dec: late buys to be fixed by "watching the coin or a relook or a combo". Evidence: 14 of the last 16 failed buys on 5.0.9568 ended at this door or its neighbours; backoff 5/15/45/300 s. Aate9592StaleDecisionTest.
