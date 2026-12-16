@@ -130,7 +130,12 @@ object LaunchHour8628 {
             record("INSERT OR IGNORE INTO decision VALUES(?,?,?,?,?,?)", mint, at, lane, setup, if (admit) 1 else 0, cost)
     }
 
+    /** V5.0.9521 — where the 48 h tape lives, for RunnerChartStore9521's read-only connection (the name stays in one place). */
+    internal fun dbFile9521(): File? = AATEApp.appContextOrNull()?.getDatabasePath(NAME)
+
     private fun drain() {
+        // V5.0.9521 — the runner chart recorder runs only where this tape is written, on its own lowest-priority thread
+        try { RunnerChartStore9521.start9521() } catch (_: Throwable) {}
         var db: SQLiteDatabase? = null
         var lastTrim = 0L
         var gapTable9492 = false

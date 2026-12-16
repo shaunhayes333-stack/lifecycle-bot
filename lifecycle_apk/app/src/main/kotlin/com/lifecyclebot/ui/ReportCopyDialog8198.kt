@@ -190,8 +190,15 @@ object ReportCopyDialog8198 {
                     finally { file.delete() }
                 } ?: "no runner-study observations yet"
             } catch (_: Exception) { "runner-study export failed" }
+            // V5.0.9521 (R146) — every kept runner chart (price, volume, buys / sells per coin), one small file that can be uploaded
+            val charts9521 = if (where.startsWith("FAILED")) "" else try {
+                com.lifecyclebot.engine.truth.RunnerChartStore9521.export9521(app.cacheDir, System.currentTimeMillis())?.let { file ->
+                    try { saveDataset(app, file, "aate_runner_charts_${System.currentTimeMillis()}.jsonl") ?: "runner charts export failed" }
+                    finally { file.delete() }
+                } ?: "no runner charts yet"
+            } catch (_: Exception) { "runner charts export failed" }
             activity.runOnUiThread {
-                Toast.makeText(app, if (where.startsWith("FAILED")) "Save failed ($where); use Share" else "Saved complete report (${fullText.length} chars) to $where" + (dataset8537?.let { " + $it" } ?: "") + (research8877?.let { " + $it" } ?: "") + (coins9286?.let { " + $it" } ?: "") + (truePath9266?.let { " + $it" } ?: "") + (table8887?.let { " + $it" } ?: "") + " · $hour · $runnerStudy", Toast.LENGTH_LONG).show()
+                Toast.makeText(app, if (where.startsWith("FAILED")) "Save failed ($where); use Share" else "Saved complete report (${fullText.length} chars) to $where" + (dataset8537?.let { " + $it" } ?: "") + (research8877?.let { " + $it" } ?: "") + (coins9286?.let { " + $it" } ?: "") + (truePath9266?.let { " + $it" } ?: "") + (table8887?.let { " + $it" } ?: "") + " · $hour · $runnerStudy · $charts9521", Toast.LENGTH_LONG).show()
             }
         }, "AATE-ReportSave-8381").start()
     }
