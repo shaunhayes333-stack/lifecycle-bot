@@ -25,10 +25,10 @@ object ExitReasonTracker {
 
     private val windows = ConcurrentHashMap<String, ArrayDeque<Double>>()
 
-    private fun keyOf(layer: String, exitReason: String): String =
-        "${layer.uppercase()}:${exitReason.uppercase()}"
+    private fun keyOf(layer: String, exitReason: String, mode: String?): String =
+        "${ExitHistoryBook9551.qualify(layer, mode)}:${exitReason.uppercase()}"
 
-    fun record(layer: String, exitReason: String, pnlPct: Double) {
+    fun record(layer: String, exitReason: String, pnlPct: Double, mode: String? = null) {
         try {
             // V5.9.1355 P1 — EXIT-REASON SANITY. A STOP_LOSS bucket showing big
             // positive PnL (or TAKE_PROFIT showing big negative) means the exit
@@ -42,7 +42,8 @@ object ExitReasonTracker {
                 try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("EXIT_REASON_MISMATCH_NOT_TRAINED") } catch (_: Throwable) {}
                 return
             }
-            val key = keyOf(layer, exitReason)
+            if (!pnlPct.isFinite()) return
+            val key = keyOf(layer, exitReason, mode)
             val w = windows.computeIfAbsent(key) { ArrayDeque(WINDOW + 1) }
             synchronized(w) {
                 w.addLast(pnlPct)
@@ -54,8 +55,8 @@ object ExitReasonTracker {
         }
     }
 
-    fun reasonMean(layer: String, exitReason: String): Double? {
-        val w = windows[keyOf(layer, exitReason)] ?: return null
+    fun reasonMean(layer: String, exitReason: String, mode: String? = null): Double? {
+        val w = windows[keyOf(layer, exitReason, mode)] ?: return null
         synchronized(w) {
             if (w.size < 25) return null
             return w.sum() / w.size
@@ -65,7 +66,7 @@ object ExitReasonTracker {
     fun snapshot(layer: String? = null): String {
         val parts = mutableListOf<String>()
         windows.toSortedMap().forEach { (key, w) ->
-            if (layer != null && !key.startsWith("${layer.uppercase()}:")) return@forEach
+            if (layer != null && !ExitHistoryBook9551.belongsToLayer(key, layer)) return@forEach
             synchronized(w) {
                 if (w.isNotEmpty()) {
                     val mean = w.sum() / w.size

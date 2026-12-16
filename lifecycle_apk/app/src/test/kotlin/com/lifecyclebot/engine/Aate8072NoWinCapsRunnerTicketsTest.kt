@@ -35,6 +35,6 @@ class Aate8072NoWinCapsRunnerTicketsTest {
         val g = src("engine/truth/LiveEdgeGate7877.kt")
         assertTrue(g.contains("RunnerTicket8073.admits8073(ts, nowMs)"))
         assertTrue(g.contains("RunnerTicket8073.isTicket8073(ts.mint, nowMs)"))
-        assertTrue(src("engine/LifecycleHold8065.kt").contains("RunnerTicket8073.isTicket8073(ts.mint)"))
+        assertTrue(src("engine/LifecycleHold8065.kt").contains("RunnerTicket8073.confirmedForHeldLot9553(ts)"))
     }
 }

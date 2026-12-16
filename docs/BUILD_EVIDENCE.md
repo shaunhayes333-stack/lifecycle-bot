@@ -74,3 +74,17 @@ The initial archive supplied 1,352 training mints. There were 1,918 later mints 
 | Downside-aware trial | 48 | 7 | 41 | 128 | −2.994% |
 
 The second objective was explored after seeing initial results. Both alternatives require a fresh unseen window and an executable, after-cost exit replay. None has established positive net equity. The sample contains no held 10,000% moves in the common population. Inspect the individual losses, censored launches, missing forecasts and cross-lane disagreements before judging any lane.
+
+## 9529 preflight and regression contract
+
+Read the current parent and the full audit. Build a dated engineering comparison for each release with seven outcomes. Give each modified production path an actual test path. Include the mandatory comparison sources in tests. Never publish user histories to Git.
+
+Stage the production files and checks first. Compute the scope from the staged tree with this command.
+
+```sh
+PYTHONPATH=tools python3 -c 'import subprocess as s, no_regression as n; print(n.source_stamp(*(s.check_output(["git",*a],text=True).strip() for a in (["rev-parse","HEAD"],["write-tree"]))))'
+```
+
+Enter the returned digest in non_regression.tested_change. Stage the plan, run python3 tools/build_evidence.py, commit locally and run tools/preflight_9529.sh with CORTEX_JVM_DEPENDENCIES pointing at the pinned Kotlin dependencies. Fetch the current main ref first. A changed parent requires a fresh comparison and stamp. In GitHub the mandatory Cortex host step runs the release check, mutation tests and Kotlin comparisons before packaging. Preserve all downstream release gates. A failed candidate must be repaired before release. A functional pass cannot be reported as a financial pass.
+
+Guard scope covers the actual app production changes, the comparison sources, the exact parent and the 144 fixed economics controls. A hash proves input identity only. Kotlin must reproduce the 9512 positive and adverse cases, the historical 9526 failure and any allowed parent differences. Changed-file declarations require human review of test adequacy. Core checks are deterministic. For independent matched replays use tools/build_evidence.py --release-check --replays REFERENCE_JSONL CANDIDATE_JSONL in a private workspace, with whole cash, bot-only evidence and original clocks. The additional comparison rejects missing or mismatched episodes, lost stages, late or slower results, unfilled tickets, and lower net automatic cash. Without these inputs the result stays unproven. Do not submit live results in the source plan as matched. Report unknowns, unfilled observations, pending clocks and costs beside the result.

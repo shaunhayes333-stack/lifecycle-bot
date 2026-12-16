@@ -12,7 +12,7 @@ class Aate7441PredictiveCausalityTest {
         val alias = s.substringAfter("private fun deliverToEvEstimator").substringBefore("private fun", "")
         assertFalse(alias.contains("ForwardOutcomeModel.recordOutcome"))
         assertTrue(s.contains("EV_ESTIMATOR_ALIAS_ACK_ONLY_7441"))
-        assertTrue(s.contains("SignalQualityTracker.recordOutcome(env.mint, env.realizedReturnPct)"))
+        assertTrue(s.contains("SignalQualityTracker.recordExact9553("))
     }
 
     @Test fun momentum_grades_only_frozen_entry_prediction() {
@@ -27,7 +27,7 @@ class Aate7441PredictiveCausalityTest {
 
     @Test fun fdg_freezes_momentum_when_it_freezes_forward_signal() {
         val s = src("engine/FinalDecisionGate.kt")
-        assertTrue(s.contains("SignalQualityTracker.stamp"))
+        assertTrue(s.contains("ForecastEntryCredit9553.Stamp"))
         assertTrue(s.contains("MomentumPredictorAI.stampEntryPrediction7441"))
     }
 

@@ -84,11 +84,13 @@ object FeatureRevision8283 {
     fun advance8283(mint: String, kinds: Set<FeatureKind8283>, nowMs: Long): Long {
         if (mint.isBlank()) return 0L
         if (kinds.isEmpty()) return revision8283(mint)
-        val next = seq.incrementAndGet()
-        revs.compute(mint) { _, prev ->
+        val updated = revs.compute(mint) { _, prev ->
+            // Publish revisions in same-mint write order, not in the order
+            // workers reached the map. A delayed publisher must not rewind it.
+            val next = seq.incrementAndGet()
             val per = prev?.perKind?.copyOf() ?: LongArray(FeatureKind8283.values().size)
             for (k in kinds) per[k.ordinal] = next
-            Rev8283(next, per, nowMs)
+            Rev8283(next, per, maxOf(nowMs, prev?.atMs ?: nowMs))
         }
         advanced.incrementAndGet()
         for (k in kinds) byKind[k.ordinal].incrementAndGet()
@@ -96,7 +98,7 @@ object FeatureRevision8283 {
             revs.entries.removeIf { nowMs - it.value.atMs > KEEP_MS_8283 }
             if (revs.size > CAP_8283) revs.entries.sortedBy { it.value.atMs }.take(revs.size - CAP_8283 * 9 / 10).forEach { revs.remove(it.key, it.value) }
         }
-        return next
+        return requireNotNull(updated).revision
     }
 
     /** [mint]'s current revision (0 = no evidence noted). Part of the setup-cache identity. */

@@ -62,7 +62,7 @@ class Aate9027GateDecidedTest {
         val auth = src("engine/TradeAuthorizer.kt")
         assertTrue(auth.contains("AdmissionEdge8180.waitAfterGate9027(\n                mint, requestedBook.name, candidateVersion7624, fit.stage.name, observedWait, now)"))
         assertFalse("the authorizer no longer re-imposes the wait as a wall", auth.contains("AdmissionEdge8180.remainingLiveWait("))
-        assertTrue(auth.contains("LaneRealisedProbe8424.release9024(requestedBook.name, mint, reason)"))
+        assertTrue(auth.contains("probe.release9024(requestedBook.name, mint, \"LIVE\", candidateVersion7624, reason)"))
         assertTrue(src("engine/LiveEntryEvidence7863.kt").contains("AdmissionEdge8180.waitAfterGate9027(ts.mint, lane, intent.candidateVersion, it.stage.name, observed, now, intent.admissionProof)"))
         assertTrue(src("engine/DiagnosisBrief8438.kt").contains("AdmissionEdge8180.waitLine9027()"))
     }

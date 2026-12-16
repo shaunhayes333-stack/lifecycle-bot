@@ -96,6 +96,8 @@ class Aate9508CanonicalExitProjectionTest {
                 String::class.java -> field.set(old, "old-${field.name}")
                 PositionProfitWitness9465::class.java -> Unit // already non-null, scoped to the old lot
                 CanonicalProtectiveLot9508::class.java -> field.set(old, CanonicalProtectiveLot9508("foreign", true))
+                com.lifecyclebot.data.PositionSlidingLock9565::class.java -> field.set(old,
+                    com.lifecyclebot.data.PositionSlidingLock9565("foreign-mint", "foreign-lot", 17L, "MOONSHOT", true, 12.0, 18L, 0.0001))
                 else -> fail("Add a non-default prior-lot fixture for Position.${field.name}")
             }
         }

@@ -15,10 +15,13 @@ while (($#)); do
   esac
 done
 # Compare each release to the actual parent. Missing receipts cannot become a profit claim.
+python3 "$apk_dir/ci/test_publication_integrity_9541.py"
+python3 "$apk_dir/ci/test_runner_trail_landing_9542.py"
 if [[ "$fetch" == true ]]; then
   python3 "$apk_dir/../tools/build_evidence.py" --release-check
   python3 -m unittest discover -s "$apk_dir/../tools" -p 'test_build_evidence.py'
 fi
+python3 -m unittest discover -s "$apk_dir/../tools" -p 'test_no_regression.py'
 # Pinned coordinates from the official compiler POM and app/build.gradle.kts.
 artifacts=(
   org/jetbrains/kotlin/kotlin-compiler-embeddable/1.9.24/kotlin-compiler-embeddable-1.9.24.jar
@@ -57,6 +60,21 @@ for artifact in "${artifacts[@]}"; do
     mv -- "$temporary" "$target"
   fi
 done
+if [[ -z "$output_dir" ]]; then
+  output_dir="$(mktemp -d "${TMPDIR:-/tmp}/aate-cortex-jvm.XXXXXX")"
+else
+  mkdir -p -- "$output_dir"
+fi
+python3 "$apk_dir/ci/test_mint_watch_boundary_9565.py" --deps-dir "$deps_dir"
+python3 "$apk_dir/ci/test_stop_route_order_9528.py" --deps-dir "$deps_dir"
+python3 "$apk_dir/ci/test_growth_objective_9528.py" --deps-dir "$deps_dir"
+python3 -m unittest discover -s "$apk_dir/../tools" -p 'test_entry_growth_comparison.py'
+python3 "$apk_dir/../tools/test_entry_growth_comparison.py" --production --deps-dir "$deps_dir" --output-dir "${TMPDIR:-/tmp}/aate-entry-growth-production-9528"
+python3 "$apk_dir/ci/test_live_entry_reservation_9527.py" --deps-dir "$deps_dir"
+python3 "$apk_dir/ci/test_history_repair_pressure_9528.py"
+python3 "$apk_dir/ci/test_finality_retry_pressure_9540.py"
+python3 "$apk_dir/ci/test_held_pool_priority_9527.py" --deps-dir "$deps_dir"
+python3 "$apk_dir/ci/test_spent_move_9527.py" --deps-dir "$deps_dir" --output-dir "$output_dir/move"
 python3 "$apk_dir/ci/test_fdg_startup_9505.py" --deps-dir "$deps_dir"
 python3 "$apk_dir/ci/test_executable_floor_9507.py" --deps-dir "$deps_dir"
 python3 "$apk_dir/ci/test_heard_progress_9508.py" --deps-dir "$deps_dir"
@@ -67,17 +85,19 @@ python3 "$apk_dir/ci/test_authority_batch_9510.py" --deps-dir "$deps_dir"
 python3 "$apk_dir/../ci/run_whale_flow_9510.py" --deps-dir "$deps_dir"
 python3 "$apk_dir/../ci/run_full_exit_refusal_9510.py" --deps-dir "$deps_dir"
 python3 "$apk_dir/../ci/run_batch_pressure_9510.py" --deps-dir "$deps_dir"
-if [[ -z "$output_dir" ]]; then
-  output_dir="$(mktemp -d "${TMPDIR:-/tmp}/aate-cortex-jvm.XXXXXX")"
-else
-  mkdir -p -- "$output_dir"
-fi
 sources="$apk_dir/app/src/main/kotlin/com/lifecyclebot/engine"
 tests="$apk_dir/app/src/test/kotlin/com/lifecyclebot/engine"
 classpath="$deps_dir/kotlinx-coroutines-core-jvm-1.8.1.jar:$deps_dir/kotlin-stdlib-1.9.24.jar:$deps_dir/annotations-13.0.jar:$deps_dir/json-20250517.jar:$deps_dir/junit-4.13.2.jar:$deps_dir/hamcrest-core-1.3.jar"
 python3 "$script_dir/extract_field_manual.py" "$sources/truth/FieldManual7715.kt" "$output_dir/FieldManual7715.kt"
 python3 "$script_dir/extract_strategy_rank.py" "$sources/truth/StrategyRank8153.kt" "$output_dir/StrategyRank8153.kt"
 production=(
+  "$sources/truth/PoolReadQueue9527.kt"
+  "$sources/truth/PoolReadOrder9527.kt"
+  "$sources/truth/SpentMove9526.kt"
+  "$output_dir/move/Proof8198.kt"
+  "$sources/truth/SheetFence8323.kt"
+  "$sources/truth/EpisodeReturns9496.kt"
+  "$sources/truth/PerCoinBind9520.kt"
   "$sources/truth/SellLane9511.kt"
   "$sources/truth/StaleFeedAnchor9509.kt"
   "$apk_dir/app/src/main/kotlin/com/lifecyclebot/v3/scoring/ApprovalPatternMatch9507.kt"
@@ -176,6 +196,7 @@ printf 'Compiling %s production files; outputs: %s\n' "${#production[@]}" "$outp
 java -Xmx1536m -cp "$deps_dir/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler \
   -jvm-target 17 -no-stdlib -no-reflect -classpath "$classpath" -d "$output_dir/production.jar" \
   "${production[@]}" "$output_dir/FieldManual7715.kt" "$script_dir/ServiceAdapters.kt" "$script_dir/RunnerAdapter.kt" \
+  "$script_dir/EpisodeTraceAdapter.kt" \
   "$script_dir/AndroidPreferenceAdapters.kt" "$script_dir/ScannerAdapters.kt" \
   "$script_dir/ScannerHunterAdapter.kt" "$script_dir/FirstSightModelAdapters.kt" \
   "$script_dir/FirstSightEngineAdapters.kt" "$script_dir/FirstSightTruthAdapters.kt" \
@@ -184,6 +205,12 @@ printf 'Compiling tests against the separate production module (Gradle-style fri
 java -Xmx1536m -cp "$deps_dir/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler \
   -jvm-target 17 -no-stdlib -no-reflect -classpath "$classpath:$output_dir/production.jar" \
   -Xfriend-paths="$output_dir/production.jar" -d "$output_dir/tests.jar" \
+  "$tests/Aate9527HeldPoolQueueTest.kt" \
+  "$tests/Aate9527PoolReadOrderTest.kt" \
+  "$tests/Aate9527SpentMoveReceiptTest.kt" \
+  "$tests/Aate9526SpentMoveTest.kt" \
+  "$tests/Aate9496EpisodeReturnsTest.kt" \
+  "$tests/Aate9520PerCoinBindTest.kt" \
   "$tests/Aate9511DecisionToLandingTest.kt" \
   "$tests/Aate9509StaleFeedAnchorTest.kt" \
   "$tests/Aate9508BuyerFlowAllocationTest.kt" \
@@ -224,6 +251,12 @@ java -Xmx1536m -cp "$deps_dir/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler \
 printf 'Running pure-model behavior tests (not Android/service integration).\n'
 cd -- "$apk_dir/app"
 java -cp "$output_dir/tests.jar:$output_dir/production.jar:$classpath:$apk_dir/app/src/test/resources" org.junit.runner.JUnitCore \
+  com.lifecyclebot.engine.Aate9527HeldPoolQueueTest \
+  com.lifecyclebot.engine.Aate9527PoolReadOrderTest \
+  com.lifecyclebot.engine.Aate9527SpentMoveReceiptTest \
+  com.lifecyclebot.engine.Aate9526SpentMoveTest \
+  com.lifecyclebot.engine.Aate9496EpisodeReturnsTest \
+  com.lifecyclebot.engine.Aate9520PerCoinBindTest \
   com.lifecyclebot.engine.Aate9511DecisionToLandingTest \
   com.lifecyclebot.engine.Aate9509StaleFeedAnchorTest \
   com.lifecyclebot.engine.Aate9508BuyerFlowAllocationTest \

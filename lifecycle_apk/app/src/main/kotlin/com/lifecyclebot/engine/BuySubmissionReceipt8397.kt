@@ -9,11 +9,20 @@ import com.lifecyclebot.network.SolanaWallet
  * Several safe route fallbacks remain one entry attempt and are charged once.
  */
 internal class BuySubmissionReceipt8397(val attemptId: String) {
+    private var reservation9527: com.lifecyclebot.engine.truth.LiveEntryReservation9527? = null
+
+    internal fun bindReservation9527(reservation: com.lifecyclebot.engine.truth.LiveEntryReservation9527) {
+        check(reservation.owner.attemptId == attemptId && reservation9527 == null)
+        reservation9527 = reservation
+    }
     @Volatile var signature: String? = null
         private set
 
     @Synchronized private fun record(signature: String?) {
-        if (this.signature == null && !signature.isNullOrBlank()) this.signature = signature
+        if (!signature.isNullOrBlank()) {
+            reservation9527?.noteSubmitted9527()
+            if (this.signature == null) this.signature = signature
+        }
     }
 
     companion object {
@@ -25,7 +34,13 @@ internal class BuySubmissionReceipt8397(val attemptId: String) {
         }
 
         /** The actual send boundary. Preserve the original return/throw for route and liability policy. */
-        fun <T : String?> observe8397(receipt: BuySubmissionReceipt8397?, send: () -> T): T = try {
+        fun <T : String?> observe8397(receipt: BuySubmissionReceipt8397?, send: () -> T): T {
+            receipt?.reservation9527?.beforeSigning9527(receipt.attemptId)
+            return observeRoute9527(receipt, send)
+        }
+
+        /** A multi-transaction route observes outcomes here; its per-transaction observer owns signing. */
+        fun <T : String?> observeRoute9527(receipt: BuySubmissionReceipt8397?, send: () -> T): T = try {
             send().also { receipt?.record(it) }
         } catch (error: Throwable) {
             receipt?.record(submittedSignature8397(error))

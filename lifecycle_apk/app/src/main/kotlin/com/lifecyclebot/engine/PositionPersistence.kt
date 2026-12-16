@@ -155,6 +155,7 @@ object PositionPersistence {
         val treasuryEntryPrice: Double = 0.0,
         // V5.0.9465 — optional typed proof; legacy records remain unknown until fresh accepted marks rebuild.
         val profitWitness9465: com.lifecyclebot.data.PositionProfitWitness9465? = null,
+        val slidingLock9565: com.lifecyclebot.data.PositionSlidingLock9565? = null,
     )
     
     /**
@@ -312,6 +313,7 @@ object PositionPersistence {
                 lowestPrice = saved.lowestPrice,
                 peakGainPct = saved.peakGainPct,
                 profitWitness9465 = saved.profitWitness9465,
+                slidingLock9565 = saved.slidingLock9565,
                 entryPhase = saved.entryPhase,
                 entryScore = saved.entryScore,
                 entryLiquidityUsd = saved.entryLiquidityUsd,
@@ -552,13 +554,14 @@ object PositionPersistence {
                             entryMcap = saved.entryMcap.takeIf { it > 0.0 } ?: saved.lastKnownMcap,
                             entryLiquidity = saved.entryLiquidityUsd.takeIf { it > 0.0 } ?: saved.lastKnownLiquidity,
                             isPaper = saved.isPaperPosition,
+                            positionIdA06 = saved.positionId8384,
                             recoveryHighPct = nativePeak9465(saved.entryPrice, restoredHigh),
                         )
                     )
                     PipelineHealthCollector.labelInc("DIP_HUNTER_RESTORED_ACTIVE_DIP_4221")
                 }
                 if (restoredLayer.equals("EXPRESS", ignoreCase = true) &&
-                    !com.lifecyclebot.v3.scoring.ShitCoinExpress.hasRide(mint)) {
+                    !com.lifecyclebot.v3.scoring.ShitCoinExpress.hasRide(mint, saved.isPaperPosition)) {
                     val expressEntry = saved.entryPrice.takeIf { it > 0.0 } ?: saved.lastKnownPrice
                     val expressHigh = saved.highestPrice.takeIf { it > expressEntry } ?: expressEntry
                     com.lifecyclebot.v3.scoring.ShitCoinExpress.restoreRide(
@@ -571,6 +574,7 @@ object PositionPersistence {
                             entryMomentum = 0.0,
                             entryBuyPressure = 0.0,
                             isPaper = saved.isPaperPosition,
+                            positionIdA24 = saved.positionId8384,
                             highWaterMark = expressHigh,
                             peakPnlPct = nativePeak9465(expressEntry, expressHigh),
                         )
@@ -828,6 +832,7 @@ object PositionPersistence {
             lowestPrice = pos.lowestPrice,
             peakGainPct = pos.peakGainPct,
             profitWitness9465 = pos.profitWitness9465,
+            slidingLock9565 = LiveProfitLock9499.checkpoint9565(ts, pos),
             entryPhase = pos.entryPhase,
             entryScore = pos.entryScore,
             entryLiquidityUsd = pos.entryLiquidityUsd,
@@ -914,6 +919,7 @@ object PositionPersistence {
                 putPrice("lowestPrice", pos.lowestPrice)
                 putPrice("peakGainPct", pos.peakGainPct)
                 pos.profitWitness9465?.toJson9465()?.let { put("profitWitness9465", it) }
+                pos.slidingLock9565?.toJson9565()?.let { put("slidingLock9565", it) }
                 put("entryPhase", pos.entryPhase)
                 putPrice("entryScore", pos.entryScore)
                 putPrice("entryLiquidityUsd", pos.entryLiquidityUsd)
@@ -1016,6 +1022,7 @@ object PositionPersistence {
                 lowestPrice = obj.getPrice("lowestPrice"),
                 peakGainPct = obj.getPrice("peakGainPct"),
                 profitWitness9465 = com.lifecyclebot.data.PositionProfitWitness9465.fromJson9465(obj.optJSONObject("profitWitness9465")),
+                slidingLock9565 = com.lifecyclebot.data.PositionSlidingLock9565.fromJson9565(obj.optJSONObject("slidingLock9565")),
                 entryPhase = obj.optString("entryPhase", ""),
                 entryScore = obj.getPrice("entryScore"),
                 entryLiquidityUsd = obj.getPrice("entryLiquidityUsd"),

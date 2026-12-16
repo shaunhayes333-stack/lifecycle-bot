@@ -116,7 +116,10 @@ class Aate8316ShortfallOneWayTest {
         assertTrue(decide.contains("val cellSupported = supported8136(liveCellProof8290, c.costPct)"))
         assertTrue(decide.contains("if (losing8136(selectedRec))"))
         assertTrue(decide.contains("bestSetup ?: chosenProof8316?.takeIf { supported8136(it, c.costPct) }, liveCellProof8290?.takeIf { cellSupported }"))
-        assertTrue(a.substringAfter("internal fun bestSetup8153(").substringBefore("const val KIND_SETUP").contains("val setups8316 = c.setupsProof8290"))
+        val rank = a.substringAfter("internal fun bestSetup8153(").substringBefore("const val KIND_SETUP")
+        assertTrue(rank.contains("val proof8316 = c.setupsProof8290"))
+        assertTrue(rank.contains("val setups8316 = if (!protectLiveNative) proof8316 else proof8316.filter"))
+        assertTrue(rank.contains("StrategyRank8153.bestSupported8153(options, c.costPct)"))
     }
 
     // ── the stage a young coin's own prints name (owner: "are we hitting tokens early as they build, not dumping?") ──

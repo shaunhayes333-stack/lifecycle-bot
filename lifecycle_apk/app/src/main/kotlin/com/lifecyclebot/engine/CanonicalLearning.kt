@@ -887,7 +887,8 @@ object CanonicalOutcomeBus {
         } else trade.tradingMode
         var mode = CanonicalOutcomeNormalizer.normalizeMode(effectiveModeName)
         val env = if (trade.mode.equals("paper", true)) TradeEnvironment.PAPER else TradeEnvironment.LIVE
-        val pnlPct = trade.pnlPct
+        val verifiedGreenFloorNet9562 = CloseOutcomeLabelSanitizer.verifiedGreenFloorNetPct9562(trade)
+        val pnlPct = verifiedGreenFloorNet9562 ?: trade.pnlPct
         val isSyntheticBadPartial = isPartialSide && trade.price <= 0.0 && kotlin.math.abs(trade.pnlSol) > 0.0000001
         // V5.9.1236 — ROOT-CAUSE FIX for the learning-vs-trade-count gap.
         // Real executed closes with an unresolved lane (e.g. blank tradingMode +
@@ -985,7 +986,9 @@ object CanonicalOutcomeBus {
         val (liteCandidate, liteIncomplete) = buildLiteLegacyCandidate(trade, mode, source, assetClass, env)
 
         val legacyEntrySizeSol = (trade.entryCostSol.takeIf { it > 0.0 } ?: trade.sol.takeIf { it > 0.0 })
-        val legacyRealizedPnlSol = trade.netPnlSol.takeIf { it != 0.0 } ?: trade.pnlSol
+        val legacyRealizedPnlSol = if (verifiedGreenFloorNet9562 != null) trade.netPnlSol
+            else trade.netPnlSol.takeIf { it != 0.0 } ?: trade.pnlSol
+        val legacyRealizedPnlPct = verifiedGreenFloorNet9562 ?: learningPnlVerdict.pnlPct
         val outcome = CanonicalTradeOutcome(
             tradeId = tradeId,
             mint = trade.mint,
@@ -1009,10 +1012,10 @@ object CanonicalOutcomeBus {
             entrySol = legacyEntrySizeSol,
             entrySizeSol = legacyEntrySizeSol,
             sizeBucket = CanonicalSizeContext.bucket(legacyEntrySizeSol),
-            solWeightedReturn = CanonicalSizeContext.solWeightedReturn(legacyEntrySizeSol, legacyRealizedPnlSol, learningPnlVerdict.pnlPct),
+            solWeightedReturn = CanonicalSizeContext.solWeightedReturn(legacyEntrySizeSol, legacyRealizedPnlSol, legacyRealizedPnlPct),
             exitSol = trade.sol,
             realizedPnlSol = legacyRealizedPnlSol,
-            realizedPnlPct = learningPnlVerdict.pnlPct,
+            realizedPnlPct = legacyRealizedPnlPct,
             maxGainPct = null,
             maxDrawdownPct = null,
             holdSeconds = null,
@@ -1024,8 +1027,9 @@ object CanonicalOutcomeBus {
             isPartial = isPartialSide,
             partialIndex = if (isPartialSide) trade.reason.filter { it.isDigit() }.toIntOrNull() ?: 1 else 0,
             parentPositionId = trade.mint.takeIf { isPartialSide },
-            costBasisSol = trade.sol.takeIf { it > 0.0 },
-            proceedsSol = (trade.sol + (trade.netPnlSol.takeIf { it != 0.0 } ?: trade.pnlSol)).coerceAtLeast(0.0),
+            costBasisSol = if (verifiedGreenFloorNet9562 != null) trade.soldCostBasisSol else trade.sol.takeIf { it > 0.0 },
+            proceedsSol = if (verifiedGreenFloorNet9562 != null) trade.grossProceedsSol
+                else (trade.sol + legacyRealizedPnlSol).coerceAtLeast(0.0),
             feesSol = trade.feeSol,
             isTrainable = !isSyntheticBadPartial && paperVerdict.ok,
             invalidReason = when {

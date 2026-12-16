@@ -124,7 +124,7 @@ class Aate8288StopLatencyTest {
         StopFast8288.rememberFallback8288("M8288B", proof(1_000, now))
         assertNull("too old", StopFast8288.cachedFallback8288("M8288B", now + StopFast8288.FALLBACK_TTL_MS_8288 + 1L, 0L))
         // the canonical answer is never written as a wallet proof (reconcile / PositionProof8189 read those)
-        assertNull(StopLatencyCore8153.proof8153("M8288A"))
+        assertNull(StopLatencyCore8153.proof8153("wallet", "M8288A", 30_000L))
         assertTrue(src("engine/sell/StopLatencyWiring8153.kt").contains("StopFast8288.rememberFallback8288(mint, proof)"))
         assertTrue(src("engine/sell/StopLatencyWiring8153.kt").contains("fun stopHolding8288(wallet: SolanaWallet, mint: String)"))
     }

@@ -122,10 +122,24 @@ class Aate8872PaperOffInLiveTest {
             val at = fn.indexOf(unmoved)
             assertTrue(unmoved, at > 0 && fn.substring((at - 260).coerceAtLeast(0), at).contains("releaseUnmovedClaim8872("))
         }
-        for (moved in listOf("reason = \"SELL_QTY_COMMIT_FAILED_6498\")", "\"LEDGER_COMMIT_FAILED\")", "\"FILL_LOT_COMMIT_FAILED\")")) {
-            val at = fn.indexOf(moved)
-            val stmt = fn.substring(fn.lastIndexOf("if (", at), at)
-            assertFalse("after the position moved the claim is kept: $moved", stmt.contains("releaseUnmovedClaim8872"))
+        // Keep post-mutation claims for reconciliation, even when the ledger
+        // failure carries the precise refusal cause instead of a fixed reason.
+        val committedPosition = fn.indexOf("CanonicalEconomicEvent6635.Store.POSITION")
+        assertTrue("canonical position commit is present", committedPosition >= 0)
+        var previous = committedPosition
+        for ((guard, result) in listOf(
+                "if (!SellQtyBoundaryClamp6427.commitRaw(" to "reason = \"SELL_QTY_COMMIT_FAILED_6498\")",
+                "if (!ledgerApplied6486)" to "return Result(false, true, false, \"LEDGER_COMMIT_FAILED_\$ledgerWhy9545\")",
+                "if (sellLotRow6641 <= 0L)" to "return Result(false, true, false, \"FILL_LOT_COMMIT_FAILED\")",
+        )) {
+            val start = fn.indexOf(guard, previous)
+            assertTrue("missing post-mutation guard: $guard", start > previous)
+            val resultAt = fn.indexOf(result, start)
+            val branchEnd = fn.indexOf("\n            }", start)
+            assertTrue("missing guarded refusal: $result", branchEnd >= 0 && resultAt in start until branchEnd)
+            assertFalse("after the position moved the claim is kept: $result",
+                fn.substring(start, branchEnd).contains("releaseUnmovedClaim8872"))
+            previous = branchEnd
         }
         assertTrue("the unapplied fee is still voided", fn.contains("if (!feePositionApplied8391) com.lifecyclebot.engine.PerformanceFees8391.abortUnappliedPaper(positionId)"))
         val ex = src("engine/Executor.kt")

@@ -1611,6 +1611,8 @@ object PipelineHealthCollector {
         sb.append("  Refused coin paths (§9512): ").append(try { com.lifecyclebot.engine.truth.RefusedPath9512.report9512() } catch (_: Throwable) { "unavailable" }).append("\n")
         sb.append("  Door growth (§9512): ").append(try { com.lifecyclebot.engine.truth.GrowthObjective9512.doorLine9512(
             com.lifecyclebot.engine.truth.GateOutcome8418.ledger8438(), com.lifecyclebot.engine.truth.EconomicScorecard9037.fractionAt25_9512()) } catch (_: Throwable) { "unavailable" }).append("\n")
+        sb.append("  ").append(try { com.lifecyclebot.engine.truth.BlueChipRealizedCashA17.report() }
+            catch (_: Throwable) { "BLUECHIP exact whole-lot cash UNAVAILABLE" }).append("\n")
         sb.append("  Exit census (§8747): ").append(try { com.lifecyclebot.engine.truth.ExitCensus8747.statusLine8747() } catch (_: Throwable) { "unavailable" }).append("\n")
         sb.append("  Mind (§8746): ").append(try { com.lifecyclebot.engine.truth.Mind8746.statusLine8746() } catch (_: Throwable) { "unavailable" }).append("\n")
         sb.append("  LLM analyst (§8746): ").append(try { com.lifecyclebot.engine.truth.LlmAnalyst8746.statusLine8746() } catch (_: Throwable) { "unavailable" }).append("\n")
@@ -1771,6 +1773,9 @@ object PipelineHealthCollector {
         // V5.0.9395 — every runner of the day on its own line (RunnerCapture8017.coinSection9395)
         sb.append("\n===== RUNNERS, COIN BY COIN (§9395) — every 4x+ runner of the last 24 h: what each lane said, what stopped it, what was banked =====\n")
         try { sb.append(com.lifecyclebot.engine.truth.RunnerCapture8017.coinSection9395()) } catch (t: Throwable) { sb.append("  RUNNERS FAILED ").append(t.javaClass.simpleName).append('\n') }
+        sb.append("\n===== PRE-READY RUNNER WATCH — independent marks only; not orders, fills or returns =====\n")
+        try { sb.append(com.lifecyclebot.engine.truth.RunnerPreReady9555.section()) }
+        catch (t: Throwable) { sb.append("  PRE-READY WATCH FAILED ").append(t.javaClass.simpleName).append('\n') }
         sb.append("\n===== HEAP LOG (§8618) =====\n")
         try { sb.append(HeapLog8618.section8618()) } catch (t: Throwable) { sb.append("  HEAP LOG FAILED ").append(t.javaClass.simpleName).append('\n') }
         // V5.0.8866 — what holds the heap, from the last memory map the owner took (HeapMap8866)

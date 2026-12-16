@@ -164,19 +164,18 @@ object SellLanding8368 {
      * StopBroadcast8363.rescue8363: [canonical] bounded by the newest wallet observation (the stop's recorded proof or
      * the wallet snapshot, 10 min) after the last landed sell. Null = not provable: the stop waits for the proof.
      */
-    fun clampToWallet8368(mint: String, canonical: com.lifecyclebot.engine.truth.CanonicalTokenAmount, canonicalMutatedAtMs: Long): com.lifecyclebot.engine.truth.CanonicalTokenAmount? {
+    fun clampToWallet8368(owner: String, mint: String, canonical: com.lifecyclebot.engine.truth.CanonicalTokenAmount,
+                          canonicalMutatedAtMs: Long, nowMs: Long): com.lifecyclebot.engine.truth.CanonicalTokenAmount? {
         return try {
             val rows = com.lifecyclebot.network.SignedTxLedger8085.historyFor8090(mint).filter { it.side == "SELL" }
-            val proof = com.lifecyclebot.engine.sell.StopLatencyCore8153.proof8153(mint)
-            val snapAt = WalletAccountCache.snapshotAtMs8094()
-            val snap = WalletAccountCache.snapshot(ttlMs = 10L * 60_000L)?.get(mint)
-            // newest observation wins (a zero / absent read in a newer snapshot is not invented: only a held entry counts)
-            val obsRaw: BigInteger?
-            val obsDec: Int
-            val obsAt: Long
-            if (proof != null && (snap == null || proof.atMs >= snapAt)) { obsRaw = proof.raw; obsDec = proof.decimals; obsAt = proof.atMs }
-            else if (snap != null) { obsRaw = snap.raw; obsDec = snap.decimals; obsAt = snapAt }
-            else { obsRaw = null; obsDec = canonical.decimals; obsAt = 0L }
+            if (owner.isBlank()) return null
+            val proof = com.lifecyclebot.engine.sell.StopLatencyCore8153.proof8153(owner, mint, nowMs)
+            val snap = com.lifecyclebot.engine.sell.StopLatencyWiring8153.snapshotHolding8527(owner, mint, nowMs, 10L * 60_000L)
+            // Newest owner-bound positive read wins. Missing/foreign evidence is not an absence proof.
+            val observed = listOfNotNull(proof, snap).maxByOrNull { it.atMs }
+            val obsRaw = observed?.raw
+            val obsDec = observed?.decimals ?: canonical.decimals
+            val obsAt = observed?.atMs ?: 0L
             val raw = clampRaw8368(canonical.raw, canonical.decimals, obsRaw, obsDec, obsAt, lastMovingSellAt8368(rows),
                 canonicalMutatedAtMs, rows.any { it.unresolved })
             if (raw == null) {

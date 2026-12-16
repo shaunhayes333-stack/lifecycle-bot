@@ -3,6 +3,7 @@ package com.lifecyclebot.engine
 import com.lifecyclebot.engine.truth.CandidateAdmission8136 as A
 import com.lifecyclebot.engine.truth.FdgGate8365
 import com.lifecyclebot.engine.truth.GateOutcome8418
+import com.lifecyclebot.engine.truth.SheetFence8323 as Sheet
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -25,6 +26,7 @@ class Aate9465SetupAuthorityTest {
             }
             assertEquals(A.Terminal8136.ADMIT, d.terminal)
             assertEquals("PRE_IGNITION_BASE", d.chosenSetup)
+            assertEquals(Sheet.Use.AVOID_ADVISORY, d.sheetFence8323?.use)
             assertEquals(1, reads)
         }
     }
@@ -33,7 +35,9 @@ class Aate9465SetupAuthorityTest {
         val c = candidate().copy(setups = listOf(evidence("PRE_IGNITION_BASE", 40.0), evidence("LAUNCH_CONTINUATION")),
             expectedGrossBySetup = mapOf("LAUNCH_CONTINUATION" to 8.0))
         assertEquals("PRE_IGNITION_BASE", A.decide8136(c) { it != "SHEET_AVOID_8323" }.chosenSetup)
-        assertEquals("LAUNCH_CONTINUATION", A.decide8136(c) { true }.chosenSetup)
+        val pivot = A.decide8136(c) { true }
+        assertEquals("LAUNCH_CONTINUATION", pivot.chosenSetup)
+        assertEquals(Sheet.read("PRE_IGNITION_BASE", Sheet.Use.AVOID_PIVOT), pivot.sheetFence8323)
     }
 
     @Test fun boundAvoidHasOneAuthorityReadAndStillRefusesWithoutAlternative() {
@@ -41,7 +45,19 @@ class Aate9465SetupAuthorityTest {
         val d = A.decide8136(candidate()) { if (it == "SHEET_AVOID_8323") reads++; true }
         assertEquals(A.Terminal8136.REFUSE, d.terminal)
         assertEquals("SHEET_AVOID_8323", d.reason)
+        assertEquals(Sheet.Use.AVOID_REFUSAL, d.sheetFence8323?.use)
         assertEquals(1, reads)
+    }
+
+    @Test fun aSuccessfulNeutralReadIsNotTheSameAsMissingSheetData() {
+        val missing = candidate().copy(sheet8323 = emptyMap())
+        assertNull(A.decide8136(missing).sheetFence8323)
+        assertEquals(Sheet.read("PRE_IGNITION_BASE", Sheet.Use.CHECKED_NEUTRAL),
+            A.decide8136(missing.copy(sheetReadSucceeded8323 = true, sheetNeutralOrigins8323 = mapOf(
+                "PRE_IGNITION_BASE" to com.lifecyclebot.engine.cortex.LaneCheatSheet8323.NeutralOrigin8323.RECORD))).sheetFence8323)
+        assertEquals(Sheet.Use.NO_SHEET_RECORD, A.decide8136(missing.copy(sheetReadSucceeded8323 = true)).sheetFence8323?.use)
+        val hardBlock = missing.copy(sheetReadSucceeded8323 = true, safetyRefusal = "FREEZE_AUTHORITY")
+        assertNull(A.decide8136(hardBlock).sheetFence8323)
     }
 
     @Test fun nativePhaseAndReclaimWitnessesUseThatSameAuthority() {
@@ -61,6 +77,7 @@ class Aate9465SetupAuthorityTest {
             var reads = 0
             val safety = A.decide8136(candidate(mint).copy(safetyRefusal = "FREEZE_AUTHORITY")) { reads++; false }
             assertEquals("SAFETY_REFUSED_8136", safety.reason)
+            assertNull(safety.sheetFence8323)
             assertEquals(0, reads)
             val missing = A.decide8136(candidate(mint).copy(missingInputs = listOf("PRICE:UNKNOWN"))) { false }
             assertEquals(A.Terminal8136.DEFER_DATA, missing.terminal)

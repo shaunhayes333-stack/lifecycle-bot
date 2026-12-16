@@ -66,6 +66,23 @@ object BrainConsensusGate {
         return action
     }
 
+    /**
+     * A forecast and its forward component share one evidence family. The meta
+     * objection is emitted only when the fused forecast is already negative.
+     * Cohort-only diagnostics do not substitute for verified realised evidence.
+     */
+    internal fun independentSoftEvidence9553(objections: List<String>): Int {
+        var forecast = false
+        var realised = false
+        for (objection in objections) {
+            when (objection.substringBefore('=')) {
+                "FORWARD_COMPONENT_NEGATIVE", "FUSED_LIVE_NEGATIVE" -> forecast = true
+                "REALISED_LIVE_NEGATIVE" -> realised = true
+            }
+        }
+        return (if (forecast) 1 else 0) + (if (realised) 1 else 0)
+    }
+
     private const val MIN_MATURE_SAMPLES_6782 = 8L
     private const val MIN_STRONG_SAMPLES_6782 = 15L
     private const val REJECT_PWIN_6782 = 0.30

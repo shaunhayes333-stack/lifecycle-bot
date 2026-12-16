@@ -16,7 +16,7 @@ import java.io.File
  */
 class Aate9213EdgeModelDoesNotVetoAFireTest {
     private fun cand() = CandidateAdmission8136.Candidate8136(mint = "Fire9213AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAApump", lane = "MOONSHOT",
-        selectedSetup = "IGNITION_5M", costPct = 4.0, live = true)
+        selectedSetup = "IGNITION_5M", expectedGrossPct = 12.0, costPct = 4.0, live = true)
     private fun refused(reason: String) =
         CandidateAdmission8136.Decision8136(CandidateAdmission8136.Terminal8136.REFUSE, reason, true, "IGNITION_5M", -1.0, listOf("t"))
 
@@ -26,7 +26,7 @@ class Aate9213EdgeModelDoesNotVetoAFireTest {
             assertTrue(r, LaneAuthority8577.fireAdvisory9025(r))
             val d = LaneAuthority8577.fireDecision9025(cand(), refused(r), 6.3)
             assertTrue(r, d.admitted); assertEquals("SPECIFIC_EDGE_PROVEN_8136", d.reason)
-            assertEquals("the fire's own record is the expected net", 6.3, d.expectedNetPct, 0.0)
+            assertEquals("the mint's own estimate minus cost is the expected net", 8.0, d.expectedNetPct, 0.0)
             assertTrue(d.trace.any { it.startsWith(LaneAuthority8577.FIRE_TRACE_9025) && it.contains("advisory=$r") })
         }
     }

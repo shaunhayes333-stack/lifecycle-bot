@@ -49,7 +49,7 @@ approval.
 | R10 | **Superseded live by R100 (9452).** Was: the runner exit stays stop 15 % / arm +25 % / give 15 % until an exit beats it on the fair harness; the constants remain the shadow book's R10 arm. | 4 Dec "not about loosening"; 12 Dec "just replace it" | structure exit -1.80 ±0.44 with delay |
 | R11 | A refusal resting on a pooled record is graded per coin on the coins' own prints; with 50+ graded coins a side it refuses while its refused coins do worse than the admitted coins and stands aside while they do as well or better; under 50 it keeps its authority (9267; 9265 bound until proven wrong; 9256 stood aside until graded). | 4 Dec "per coin grading"; 5 Dec "yes do everything that will fix it", "its over blocking again tho" | 9265 phone grades 12:03: admitted -4.2 %; refused PER_TOKEN_RANK_LOW -3.5, LIVE_SETUP -2.8, LIVE_STAGE -1.5, CELL_PROVEN -2.8 (better) vs SETUP_RECORD -5.7, FALLING_HOUR -7.7 (worse) | **9286** See the permanent-coin-decision revision below.
 | R12 | A lane's first look at a pump.fun coin replays the coin's whole witnessed history on the phone into the lanes' tape. | 4 Dec "grading tokens in real time on board" | features missing on 79 % of evaluations (9244) |
-| R13 | In SNIPER / MOONSHOT / CORE a forming run passes the chase rule in paper; live once its passes paid. | 4 Dec "paper first" | 8113 +1,238 % on the pass |
+| R13 | In SNIPER / MOONSHOT / CORE a forming run passes the chase rule in paper; live once the forming runs measured in that lane paid. Measured: paper passes, and on a live phone the forming coins the chase rule refused (not bought, 9526). | 4 Dec "paper first"; 14 Dec "any locked rules that no longer make sense modify" | 8113 +1,238 % on the pass; 22:01 capture: trial entries 0 of 20,000 on a live-only phone |
 | R14 | A live trade's account reads are hedged across three RPCs inside 2.5 s before any full ladder. | 29-30 Nov "5 seconds" | local builds 2.3-11.8 s to build |
 | R15 | An open pump.fun curve trading now (3+ prints in a minute) passes the curve-amount checks. Otherwise the curve's real SOL must cover 4x the live stake (never under 4x the fixed-cost wall; 0.5 SOL before any live stake), not a fixed 0.5 SOL (modified 5.0.9515). | 4 Dec "both"; 14 Dec "yes" (scale with the stake), "any locked rules that no longer make sense modify" | +3.71 % ±0.80, 12/13 days, n18,627; 14 Dec: pew pew, TRUE, Funny, RICK, $NVX, LOWBATT ran while refused on a live curve |
 | R16 | A held position is rotated out only for a successor whose measured lower bound beats the victim's forfeit (4.99) plus cost (3). | Nov rotation; 4 Dec report | victims sold -4.51 % vs held +0.48 % |
@@ -456,3 +456,65 @@ Owner, 14 December Brisbane, choosing between "Small stake: when the learnt stak
 A live stake is the coin's lane's learnt stake (FluidSize9513, from that lane's last 7 days of live closes at the current balance) when it is above 0. When the learnt stake says skip, the bot buys at the fee wall: the smallest order whose fixed round trip is 5 % of it, 0.0151 SOL at the measured 0.000756 SOL, plus the 3 % seal headroom. The fee wall is the live route minimum; the old $3 / 2.5 % cost floor / 0.05 SOL minimum is used only when no fixed cost can be read. The stake never exceeds the risk sizer's safe size (loss at the stop, lane cap, depth, tradeable cash), and every money-safety check stays. Every report prints `smallStake9517` and the replay `fluidSize9513` (its PROBE book is this rule).
 
 Evidence, coin by coin: in the 22:01 9511 capture the $3 route minimum (0.05 ceiling at SOL $57.21) set 73 of 76 live stakes at 0.0515 SOL, among them BEAT, SCRAP, AUGHHH, SI-01, TWO, HOGE and Pikku, while the growth sizer asked 0 in every lane. Over the 7 days' 307 live closes (-1.0182 SOL at about 0.0515) no lane earns a learnt stake, so each would have bought at 0.0156 SOL: the same % move, about 30 % of the SOL won or lost. Aate9517SmallStakeTest.
+## R145. A pooled forecast binds one coin only once its own calls are proven
+
+Owner, 14 December Brisbane: “you keep working on aggregate data which ive banned you from”; “youve made it read, scan, judge and score and trade on aggregate data”; “any l9cked rules that no longer make sense modify”.
+
+A forecast built from a lane's or the book's pooled record (`PredictiveEntryOracle6915`) cancels a coin's buy only when the refusal is a recorded hard-safety fact (serial-rug creator, tier-B risk read), or when the forecast's own graded calls are PROVEN (`OracleEdgeProof7263`) and the estimator is not degenerate. Otherwise its no is advisory: it is counted, the coin is kept on its own row with its full mint (`PerCoinBind9520`), and the coin walks on to the final decision gate and the candidate admission, which read the coin itself. This rule admits nothing and removes no safety, data, sizing or exit check.
+
+Before 9520: in PROJECT_SNIPER any REFUSE from the forecast zeroed the buy. After: the same test every other caller uses. Coins that show why: the 22:01 capture's 46 sniper attempts, all refused by the forecast while its proof had 0 graded calls (their mints are not printed in that capture).
+
+## R13 changed in 5.0.9526. The forming-run trial fills on a live phone
+
+Owner, 14 December Brisbane: “any l9cked rules that no longer make sense modify”. 4 December “Paper first” still holds: live takes the pass only once the measured forming runs paid.
+
+Before: a coin joined the trial only on a paper pass (`laneListed && forming && (paper || proven)`). The phone runs live only, so no coin ever joined: the 22:01 capture prints `formingRunProof9302` entries 0 of 20,000 and n=0 for CORE, MOONSHOT and PROJECT_SNIPER. The pass could not be proven, and it could not be disproven either.
+
+After: on a live phone a forming coin the chase rule refused is measured as a shadow member (`PerCoinTruth9256.noteFormingShadow9526`). It is not bought and gets no pass itself. It is one member per coin and lane and is graded on its own prints 33 minutes on, like a paper member. The pass rule and its threshold (100 graded members, mean - 2 SE above zero after cost) are unchanged.
+
+Coins that show why: none could be named, which is the fault. The trial held 0 members while 141 coins ran 4x past the bot in the same capture.
+
+## R151. Remaining upside governs entry economics
+
+Historical record of the 9526 implementation superseded below.
+
+Owner, 14 December Brisbane: “any l9cked rules that no longer make sense modify”; “youve made it read, scan, judge and score and trade on aggregate data”; 13 December 00:33, “everything is meant to be built from a first trade mindset and then self improve from there. we seem to be locking in behaviour instead of it staying fluid.”
+
+The entry test compares a coin's expected move with its round-trip cost. When the move is priced on the lane's fixed mandate (one number per lane, the same for every coin in it), `StrategyMove8153.remaining8529` subtracts the coin's own run from its low. That subtraction refuses the entry only once the coins it refuses are graded losers on their own paths (door `MANDATE_MOVE_SPENT_9526`, graded by `PerCoinTruth9256` like every learned door). Until then the coin is priced on the mandate, kept on its own row with its full mint (`SpentMove9526`), and walks on to the checks that read the coin itself. A move priced on the coin's own hour (RANGE, H1, RANGE_SPARSE) keeps its cut: that is the coin's own chart. A lane with no grading design keeps the cut. The cost is never changed. No safety, structure, creator, data, sizing or exit check is removed.
+
+Before 9526: a coin that had run as far as its lane's number and sat at its high was scored 0 % on every lane and refused as `EXECUTION_ECONOMICS_8136`, proven or not. After: the same number goes through the coin's own graded record first.
+
+Coins that show why (22:01 capture, named 4x runners scored at exactly 0.0 % on the lane mandate, 27 rows). With no safety, structure or creator refusal beside it, 10 rows: JEMO +909 %, EED2GB +795 %, 29U4x7 +734 %, HhRJEB +626 %, 9Rnuds +613 %, the coin printed as a diamond +428 %, GyUL6h +428 %, AUGMENTE +322 %, 2q7Wap +322 %, 645w4D +312 %. With one of those refusals as well, which stays in force, 17 rows: XRPUP +2124 %, J9uZ6p +1433 %, Gx1k9S +1268 %, 9C1hbW +658 %, 2Srcoh +541 %, WANGCAI +478 %, NASA +471 %, EJ7t1v +417 %, FUCKOFF +401 %, C1c97C +354 %, AJUT41 +331 %, D1tg1t +322 %, 4gnUKL +313 %, HLha3C +311 %, 2yYaeR +306 %, GPQLys +305 %, HoACWq +304 %. The capture names no coin refused this way that did not run; that side is graded forward by the door's own record.
+
+## R151 implementation in 5.0.9527. Preserve proof behavior while testing the live branch
+
+The original binding rule, grading thresholds, cost and downstream authority are unchanged. `PerCoinTruth9256.bindingState9527` exposes the existing result and its absence reason; `binds9256` remains its Boolean wrapper with the same side effects. `SpentMoveDecision9527` is the tested final selection used by NetEdge. No-app and certified states keep the cut; the existing ungraded or missing-context behavior remains advisory. Unknown candidate joins remain explicit. Owner 15 December confirms additive main build authority and the $25-to-$1,000,000 after-cost goal. See the 9527 DATA_MAP section for the controlled comparison and its live-evidence limits.
+
+## R151 correction in 5.0.9529
+
+Use the token's remaining estimate for economics. An unavailable or ungraded rejection record supplies no price forecast. Retain the old target as a shadow observation and continue grading missed runners. Preserve independent setup evidence, the separate sniper rule, safety and capital controls. The earlier 9526 and 9527 descriptions are historical.
+
+## R152. No unexplained trading regression ships
+
+Every additive release must survive the exact-parent scope check and the mandatory pre-package regression suite. Require the historical failure to reproduce, preserve supported entries and adverse controls and reject missing or changed observations. Test the live proof branch in isolation. Real captures, counterfactual tests, manual exits and bot cash have different meanings. Any demonstrated candidate regression blocks the release. Incomplete live coverage keeps the operational outcome open. See the 9529 DATA_MAP entry and BUILD_EVIDENCE for scope.
+
+## S11. Entry costs are not standalone vetoes
+
+Owner direction, 16 December 2026 (Brisbane): fees and slippage do not mean a trade cannot be profitable; do not block a trade on that signal alone.
+
+- Keep fees and estimated slippage in the same-mint, size-matched calculation of net upside and downside. A generic cost cutoff, a pooled estimate, or a cost estimate by itself cannot veto an otherwise qualified mint.
+- Keep hard execution protections: a valid fresh quote, sellability and exit depth, route validity, enforced execution slippage and minimum proceeds, wallet budgets and position-risk limits. If the quote cannot safely execute, refuse that route or size and keep the token eligible for normal watch/re-evaluation. Do not label it a loss.
+- R151's spend and remaining-upside evidence is separate from a cost-only signal. A trade may still be refused for evidence from its own setup, price path or executable route; do not assume profit from an unknown price, missing data, or a hindsight peak.
+- When changing an existing gate, pin the implemented behavior in the machine-checked locked rules. Require matched point-in-time tests for an independently supported mint surviving a high cost estimate, a genuinely non-executable route still refusing, and realized after-cost accounting remaining unchanged.
+
+## R153. A runner's optional phase shortcut uses its own evidence
+
+Fresh buyer-led executed prints and a current native candidate may answer a soft phase wait. The unrelated tape cohort cannot grant or revoke that shortcut. Hard risk and critical executable data remain binding; the shortcut is neither order nor profit authority.
+
+## R154. The prequote cost estimate is advisory for a sealed live ticket
+
+An estimate of extra slippage does not establish that a route is unsafe or a mint will lose. Keep actual execution checks and cost accounting; do not change PAPER behavior based on this live result.
+
+## R155. A runner hunter pick stands on its own coin
+
+Owner, 16 December 2026 Brisbane: "your grading off aggregate data which breaks chat rules. the runner hunter is to find and identify 2x or better trading opportunities". A pick is live on its own coin's score, window and band; pooled pick, paired, SELF and origin-cohort books report and never switch another coin's pick on or off. Exit unchanged (R10). See the 9561 DATA_MAP entry.

@@ -234,6 +234,55 @@ object AdmissionHandoff8144 {
     private val ledger = ConcurrentHashMap<String, Handoff8144>()
     private val counts = ConcurrentHashMap<String, AtomicLong>()
 
+    // Observation only. These rows never schedule a receiver, replace a task, or grant an entry.
+    // The phase clock is the first lifecycle evidence read (not the chain migration timestamp).
+    // A later ledger emission is not a receiver admission, a ticket, or a fill.
+    internal data class HeldMigration8144(
+        val phaseEvidenceAtMs: Long, val firstSignalAtMs: Long, val predecessorVersion: Long,
+        val predecessorCreatedAtMs: Long, val laterEmissionAtMs: Long? = null,
+    )
+    private val heldMigration8144 = LinkedHashMap<String, HeldMigration8144>()
+    private const val MAX_HELD_MIGRATION_OBSERVATIONS = 512
+
+    private fun noteHeldMigration8144(h: Handoff8144, sourceAt: Long?, now: Long) {
+        if (sourceAt == null || sourceAt <= 0L || now - sourceAt !in 0L..HANDOFF_TTL_MS_8144 ||
+            h.from != "PROJECT_SNIPER" || stageOf8153(h.reason) != LaunchLifecycle8136.Stage8136.EXPANDING) return
+        val task = com.lifecyclebot.engine.HandoffReceiverTasks8153.taskOf8153(h.mint, now) ?: return
+        if (!task.pending || task.version <= 0L || task.from != h.from || task.lane != "MOONSHOT" ||
+            (h.receiver ?: h.named) != task.lane || task.createdAtMs > now || task.createdAtMs + SAME_READ_SLACK_MS_8144 < h.emittedAtMs ||
+            stageOf8153(task.reason) != LaunchLifecycle8136.Stage8136.EXPANDING) return
+        synchronized(heldMigration8144) {
+            val prior = heldMigration8144[h.mint]
+            // A repeat cannot overwrite the original clocks, even if its predecessor version rolls.
+            if (prior != null && now - prior.phaseEvidenceAtMs <= HANDOFF_TTL_MS_8144) return
+            heldMigration8144.remove(h.mint)
+            if (heldMigration8144.size >= MAX_HELD_MIGRATION_OBSERVATIONS)
+                heldMigration8144.remove(heldMigration8144.keys.first())
+            heldMigration8144[h.mint] = HeldMigration8144(sourceAt, now, task.version, task.createdAtMs)
+        }
+    }
+
+    internal fun heldMigrationOf8144(mint: String, now: Long): HeldMigration8144? = synchronized(heldMigration8144) {
+        heldMigration8144[mint]?.takeIf { now >= it.firstSignalAtMs && now - it.phaseEvidenceAtMs in 0L..HANDOFF_TTL_MS_8144 }
+    }
+
+    private fun noteLaterMigrationEmission8144(mint: String, sourceAt: Long?, emittedAt: Long) {
+        synchronized(heldMigration8144) {
+            val held = heldMigration8144[mint] ?: return
+            if (sourceAt == held.phaseEvidenceAtMs && emittedAt >= held.firstSignalAtMs &&
+                emittedAt - held.phaseEvidenceAtMs in 0L..HANDOFF_TTL_MS_8144 && held.laterEmissionAtMs == null)
+                heldMigration8144[mint] = held.copy(laterEmissionAtMs = emittedAt)
+        }
+    }
+
+    /** A retained older launch-stage task cannot speak for the next phase, even within same-read slack. */
+    private fun migrationPredecessor8144(h: Handoff8144, t: com.lifecyclebot.engine.HandoffReceiverTasks8153.Task8153): Boolean {
+        val stage = stageOf8153(h.reason)
+        val taskStage = stageOf8153(t.reason)
+        return stage == LaunchLifecycle8136.Stage8136.MIGRATION && taskStage != null && taskStage.ordinal < stage.ordinal &&
+            t.from == h.from
+    }
+
     /**
      * V5.0.8153 — expiry while a receiver task carries the hand-off: a live task keeps it open (its own clock, refreshed
      * only by valid evidence and capped, decides); an evaluated task is the arrival; a task that ended deferred or refused
@@ -242,7 +291,9 @@ object AdmissionHandoff8144 {
     private fun expireLive8153(h: Handoff8144, nowMs: Long): Handoff8144 {
         if (!h.open) return h
         val t = try { com.lifecyclebot.engine.HandoffReceiverTasks8153.taskOf8153(h.mint, nowMs) } catch (_: Throwable) { null }
-        if (t == null || t.createdAtMs + SAME_READ_SLACK_MS_8144 < h.emittedAtMs || (h.receiver != null && t.lane != h.receiver)) return expire8144(h, nowMs)
+        if (t == null || migrationPredecessor8144(h, t) ||
+            t.createdAtMs + SAME_READ_SLACK_MS_8144 < h.emittedAtMs || (h.receiver != null && t.lane != h.receiver))
+            return expire8144(h, nowMs)
         return when (t.outcome) {
             com.lifecyclebot.engine.HandoffReceiverTasks8153.Outcome8153.PENDING -> h
             com.lifecyclebot.engine.HandoffReceiverTasks8153.Outcome8153.EVALUATED ->
@@ -341,7 +392,8 @@ object AdmissionHandoff8144 {
     }
 
     /** ProjectSniperAI / LaunchLifecycle8136.noteRoute8136: the sniper handed [mint] on to [named] for [reason]. */
-    fun emitHandoff8144(mint: String, from: String, named0: String?, reason0: String, nowMs: Long = System.currentTimeMillis()) {
+    fun emitHandoff8144(mint: String, from: String, named0: String?, reason0: String, nowMs: Long = System.currentTimeMillis(),
+                       phaseEvidenceAtMs8136: Long? = null) {
         if (mint.isBlank()) return
         // V5.0.8180 — a crypto-desk identity has no meme TokenState or cycle to receive it (211 DEFERRED_NO_TOKEN_STATE).
         if (com.lifecyclebot.engine.HandoffRoute8180.deskIdentity8180(mint)) { count8144("DESK_IDENTITY_SKIPPED_8180"); return }
@@ -353,11 +405,18 @@ object AdmissionHandoff8144 {
         val prior = ledger[mint]
         val prev = prior?.let { expireLive8153(it, nowMs) }
         if (prior != null && prev != null && prev !== prior) { ledger[mint] = prev; settled8144(prior, prev) }
-        if (prev != null && prev.open) return  // V5.0.8153 — an open hand-off (its receiver task live) is not overwritten
+        val migration = canon8144(from) == "PROJECT_SNIPER" && canon8144(named) == "EXPRESS" &&
+            stageOf8153(reason) == LaunchLifecycle8136.Stage8136.MIGRATION
+        if (prev != null && prev.open) {
+            // Do not change which owner can act. Preserve the first blocked observation as evidence only.
+            if (migration) noteHeldMigration8144(prev, phaseEvidenceAtMs8136, nowMs)
+            return
+        }
         val next = emit8144(prev, mint, from, named, reason, nowMs)
         if (next === prev) return
         if (ledger.size >= MAX_MINTS_8144) sweep8144(nowMs)
         ledger[mint] = next
+        if (migration) noteLaterMigrationEmission8144(mint, phaseEvidenceAtMs8136, next.emittedAtMs)
         count8144("EMITTED")
         count8144(com.lifecyclebot.engine.HandoffStatus8185.routeCounter8185(named0, named))  // V5.0.8185 — receiver by floors vs as named
         try { AdmissionRunnerTrace8144.noteHandoff8144(mint, "EMITTED:${next.named ?: "-"}:${reason.take(50)}") } catch (_: Throwable) {}
@@ -387,6 +446,8 @@ object AdmissionHandoff8144 {
         if (candidateVersion > 0L && task != null && task.version > 0L && task.version != candidateVersion) return
         try { AdmissionRunnerTrace8144.noteFdg8144(mint, lane, allow, reason, nowMs) } catch (_: Throwable) {}
         val prior = ledger[mint] ?: return
+        if (stageOf8153(prior.reason) == LaunchLifecycle8136.Stage8136.MIGRATION && task != null &&
+            (migrationPredecessor8144(prior, task) || canon8144(lane) != task.lane)) return
         val next = onFdg8144(expireLive8153(prior, nowMs), lane, allow, reason, nowMs, outcome)
         if (next === prior) return
         ledger[mint] = next
@@ -397,7 +458,18 @@ object AdmissionHandoff8144 {
     fun handoffOf8144(mint: String, nowMs: Long = System.currentTimeMillis()): Handoff8144? = ledger[mint]?.let { expireLive8153(it, nowMs) }
 
     internal fun installForTest8397(h: Handoff8144) { ledger[h.mint] = h }
-    internal fun resetForTest8397() { ledger.clear(); counts.clear(); verdicts8169.clear() }
+    internal fun resetForTest8397() {
+        ledger.clear(); counts.clear(); verdicts8169.clear()
+        synchronized(heldMigration8144) { heldMigration8144.clear() }
+    }
+
+    private fun heldMigrationLine8144(now: Long): String = synchronized(heldMigration8144) {
+        heldMigration8144.entries.removeIf { now - it.value.phaseEvidenceAtMs > HANDOFF_TTL_MS_8144 }
+        heldMigration8144.entries.filter { now >= it.value.firstSignalAtMs }.takeLast(4).joinToString(";", prefix = " migrationHeld[", postfix = "]") { (m, h) ->
+            "$m phaseEvidenceMs=${h.phaseEvidenceAtMs} firstSignalMs=${h.firstSignalAtMs} predecessorV=${h.predecessorVersion} " +
+                "predecessorCreatedMs=${h.predecessorCreatedAtMs} laterHandoffEmittedMs=${h.laterEmissionAtMs ?: "-"}"
+        }
+    }
 
     private fun sweep8144(nowMs: Long) {
         try {
@@ -419,7 +491,7 @@ object AdmissionHandoff8144 {
             // V5.0.8185 — the 8180 routing (desk identities skipped, receiver chosen by floors) and target retention, counted.
             com.lifecyclebot.engine.HandoffStatus8185.line8185(counts.mapValues { it.value.get() }, com.lifecyclebot.engine.HandoffRetention8185.counts8185()) +
             // V5.0.8169 — each settled hand-off's verdict, by state: who judged it and how (a refusal is named, a loss is visible).
-            verdictLine8169() + "]"
+            verdictLine8169() + "]" + heldMigrationLine8144(System.currentTimeMillis())
     }
 
     /** V5.0.8169 — "arrivedBy8169{..} expiredBy8169{..} noReceiverBy8169{..}". */

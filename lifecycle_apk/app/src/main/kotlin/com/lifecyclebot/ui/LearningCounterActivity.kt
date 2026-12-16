@@ -55,6 +55,13 @@ class LearningCounterActivity : Activity() {
     // value instead of issuing a fresh DB scan.
     private val ioThread = HandlerThread("LearningCounter-IO").apply { start() }
     private val ioHandler = Handler(ioThread.looper)
+    // V5.0.9546 — invalidate an already-running prewarm across pause/resume
+    // and destruction. removeCallbacks() only removes queued work; it cannot
+    // stop a callback that already passed its first refreshing check. The
+    // rejected-9544 device capture caught that callback reposting after
+    // quitSafely(), producing "Handler ... on a dead thread".
+    @Volatile private var prewarmGeneration9546: Long = 0L
+    @Volatile private var destroyed9546: Boolean = false
     @Volatile private var cachedTradeHistorySize: String = "loading…"
     // V5.0.8069 — the Cortex panel's data, read off the UI thread (the Cortex locks its books while it reads them).
     @Volatile private var cachedCortex8069: com.lifecyclebot.engine.cortex.Cortex7885.Ui8069? = null
@@ -64,7 +71,8 @@ class LearningCounterActivity : Activity() {
 
     private val backgroundPrewarm = object : Runnable {
         override fun run() {
-            if (!refreshing) return
+            val generation = prewarmGeneration9546
+            if (!refreshing || destroyed9546) return
             cachedTradeHistorySize = try {
                 TradeHistoryStore.getStatsCached().totalStoredTrades.toString()
             } catch (_: Throwable) { "?" }
@@ -76,7 +84,18 @@ class LearningCounterActivity : Activity() {
                 "Lifecycle holds (§8065)" to (try { com.lifecyclebot.engine.LifecycleHold8065.statusLine() } catch (_: Throwable) { "unavailable" }),
                 "Helius credits (§8066)" to (try { com.lifecyclebot.engine.truth.HeliusCreditEconomy7881.statusLine().lineSequence().firstOrNull()?.trim().orEmpty() } catch (_: Throwable) { "unavailable" }),
             )
-            ioHandler.postDelayed(this, 2_000L)
+            // A pause, resume or destroy may have happened while the Cortex
+            // snapshots above held their books. Never let that stale pass
+            // become the next owner of the refresh loop, and never enqueue
+            // work after this HandlerThread has been asked to quit.
+            if (
+                refreshing &&
+                !destroyed9546 &&
+                generation == prewarmGeneration9546 &&
+                ioThread.isAlive
+            ) {
+                ioHandler.postDelayed(this, 2_000L)
+            }
         }
     }
 
@@ -108,6 +127,7 @@ class LearningCounterActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        prewarmGeneration9546 += 1L
         refreshing = true
         handler.post(refreshRunnable)
         ioHandler.post(backgroundPrewarm)   // V5.9.868
@@ -116,11 +136,17 @@ class LearningCounterActivity : Activity() {
     override fun onPause() {
         super.onPause()
         refreshing = false
+        prewarmGeneration9546 += 1L
         handler.removeCallbacks(refreshRunnable)
         ioHandler.removeCallbacks(backgroundPrewarm)   // V5.9.868
     }
 
     override fun onDestroy() {
+        destroyed9546 = true
+        refreshing = false
+        prewarmGeneration9546 += 1L
+        handler.removeCallbacks(refreshRunnable)
+        ioHandler.removeCallbacks(backgroundPrewarm)
         super.onDestroy()
         try { ioThread.quitSafely() } catch (_: Throwable) {}   // V5.9.868
     }

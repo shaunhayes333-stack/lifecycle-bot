@@ -174,8 +174,8 @@
   },
   {
     "path": "com/lifecyclebot/engine/UnifiedExitPolicyHead.kt",
-    "classification": "EXIT_LEARNED_UPSTREAM",
-    "reason": "Exit decisions are stamped by Executor and canonical finalized consumer delivers outcomes.",
+    "classification": "EXIT_FORECAST_RESEARCH_ONLY",
+    "reason": "Executor still stamps the forecast and canonical settlement archives the terminal without an optimality label. Historical timing weights have no exit authority.",
     "consumers": [
       {
         "path": "com/lifecyclebot/engine/Executor.kt",
@@ -183,7 +183,7 @@
       },
       {
         "path": "com/lifecyclebot/engine/truth/FinalizedBusConsumerBridge6465.kt",
-        "call": "UnifiedExitPolicyHead.recordOutcome("
+        "call": "UnifiedExitPolicyHead.archiveUnlabeledClose9553("
       }
     ]
   }

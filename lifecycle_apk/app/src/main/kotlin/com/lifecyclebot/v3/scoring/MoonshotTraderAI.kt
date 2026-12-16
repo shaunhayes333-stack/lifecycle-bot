@@ -1210,8 +1210,17 @@ object MoonshotTraderAI {
         return true
     }
 
-    fun stopFor(mint: String): Double? {
-        val pos = posOf8083(mint) ?: return null
+    private fun matchesHeldStopLotA07(pos: MoonshotPosition, held: com.lifecyclebot.data.Position): Boolean {
+        if (pos.isPaperMode != held.isPaperPosition) return false
+        val nativeId = pos.entryContext9320?.positionId
+        // Keep legacy rows usable when one side has no ID; decline only a known mismatch.
+        return nativeId.isNullOrBlank() || held.positionId.isBlank() || nativeId == held.positionId
+    }
+
+    fun stopFor(ts: com.lifecyclebot.data.TokenState, held: com.lifecyclebot.data.Position): Double? {
+        if (ts.position !== held) return null
+        val book = if (held.isPaperPosition) paperPositions else livePositions
+        val pos = book[ts.mint]?.takeIf { matchesHeldStopLotA07(it, held) } ?: return null
         val predictiveSlPct: Double? = if (!pos.entryScore.isFinite()) null else try {
             com.lifecyclebot.engine.ExitDoctrine8169.recommendedSlPct8169(  // V5.0.8169 — never inside the lane's 15% invalidation
                 tradingMode = "MOONSHOT",
@@ -1225,10 +1234,10 @@ object MoonshotTraderAI {
         // V5.0.8030 — one stop per lane: the first 12 minutes hold the runner floor (StopAuthority7887, 15%), not a
         // tick-path -10% that contradicted checkExit's -20 floor and cut STRONG coins on the dip before their run.
         // V5.0.8169 — the position's own ordinary stop (StopAuthority7887: lane doctrine, round trip + measured 1m noise), 15..25%.
-        if (holdMinutes <= 12) stop = maxOf(stop, -com.lifecyclebot.engine.ExitDoctrine8169.earlyRunnerStopMag8169(mint))
+        if (holdMinutes <= 12) stop = maxOf(stop, -com.lifecyclebot.engine.ExitDoctrine8169.earlyRunnerStopMag8169(ts, held))
         // V5.0.9137 — the position's mode stop (ORBITAL -10, LUNAR -12 x tuner) waits for the 12-minute hold to end.
         if (modeStopActive9137(holdMinutes) && pos.stopLossPct < 0.0) stop = maxOf(stop, pos.stopLossPct)
-        return stop
+        return if (ts.position === held && book[ts.mint] === pos) stop else null
     }
 
     /**
@@ -1250,10 +1259,11 @@ object MoonshotTraderAI {
         ErrorLogger.warn(TAG, "🌙 MOONSHOT RESTORED: ${position.symbol} | mode=${position.spaceMode.name} | entry=${position.entryPrice.fmt(8)} | ${if (position.isPaperMode) "PAPER" else "LIVE"}")
     }
 
-    /** V5.9.398 — Push a live price (no exit logic). See ShitCoinTraderAI.updateLivePrice. */
+    /** Market marks are shared, but a mark never copies either book's basis, peak or stop. */
     fun updateLivePrice(mint: String, price: Double) {
-        if (price <= 0) return
-        posOf8083(mint)?.lastSeenPrice = price
+        if (!price.isFinite() || price <= 0.0) return
+        paperPositions[mint]?.lastSeenPrice = price
+        livePositions[mint]?.lastSeenPrice = price
     }
 
     // V5.0.6826 §MOONSHOT_LADDER_SELF_TERMINATION — fraction of the REMAINING
@@ -1320,15 +1330,6 @@ object MoonshotTraderAI {
         return out.values.toList()
     }
 
-    /**
-     * V5.0.8083 §ONE_POSITION_BOOK — the position for [mint] from the per-mode books addPosition / onPartialSell
-     * write (legacy restored map last). getPartialSellPct, stopFor and updateLivePrice read the legacy map only, so
-     * every rung sold as rung 1 (10%) and the Moonshot stop / live mark never reached a fresh position.
-     */
-    private fun posOf8083(mint: String): MoonshotPosition? =
-        synchronized(paperPositions) { paperPositions[mint] } ?: synchronized(livePositions) { livePositions[mint] }
-            ?: synchronized(activePositions) { activePositions[mint] }
-    
     fun getActivePositionsForMode(isPaper: Boolean): List<MoonshotPosition> {
         val positions = if (isPaper) paperPositions else livePositions
         return synchronized(positions) {
@@ -1433,14 +1434,20 @@ object MoonshotTraderAI {
         } catch (_: Throwable) {}
     }
     
-    fun closePosition(mint: String, exitPrice: Double, exitReason: ExitSignal, isPaper: Boolean = isPaperMode) {
+    fun closePosition(
+        mint: String, exitPrice: Double, exitReason: ExitSignal, isPaper: Boolean = isPaperMode,
+        expectedLotA03: com.lifecyclebot.data.Position? = null,
+    ) {
         // Close only the account identified by the confirmed sell.
         val closePositions7858 = if (isPaper) paperPositions else livePositions
         val pos = synchronized(closePositions7858) { closePositions7858[mint] } ?: return
+        if (expectedLotA03 != null && !com.lifecyclebot.engine.SpecialistCloseProjection7858.matchesExpectedLotA03(
+                expectedLotA03, isPaper, pos.isPaperMode, pos.entryContext9320?.positionId, pos.entryTime,
+            )) return
         if (!com.lifecyclebot.engine.SpecialistCloseProjection7858.mayClose(mint, isPaper, pos.entryTime)) return
         if (!closePositions7858.remove(mint, pos)) return
         // V5.0.8083 — the legacy restored row leaves with it (no ghost in getActivePositions after close).
-        synchronized(activePositions) { activePositions.remove(mint) }
+        activePositions.remove(mint, pos)
 
         // ═══════════════════════════════════════════════════════════════════
         // V5.2 FIX: RELEASE TRADE AUTHORIZER LOCK
@@ -1561,7 +1568,7 @@ object MoonshotTraderAI {
         // the gate from the canonical VERIFIED LIVE close, once per positionId.
         // V5.0.4160 — feed the shared ScratchStreakRegistry so the FLAT_EXIT
         // gate can detect the scratch-loop trap and extend its window.
-        try { com.lifecyclebot.engine.ScratchStreakRegistry.recordOutcome("MOONSHOT", pnlPct) } catch (_: Throwable) {}
+        try { com.lifecyclebot.engine.ScratchStreakRegistry.recordOutcome("MOONSHOT", pnlPct, isPaper = isPaper) } catch (_: Throwable) {}
         // V5.0.4126 — also feed LayerBrain so any per-layer brain that stamped
         // this mint gets trained (Moonshot sub-trader bypasses Executor.recordTrade,
         // so its LayerBrain feedback would otherwise never fire).
@@ -1625,9 +1632,15 @@ object MoonshotTraderAI {
     // EXIT CHECKING - LET WINNERS RIDE!
     // ═══════════════════════════════════════════════════════════════════════════
     
-    fun checkExit(mint: String, currentPrice: Double, isPaper: Boolean = isPaperMode): ExitSignal {
+    fun checkExit(
+        mint: String,
+        currentPrice: Double,
+        isPaper: Boolean = isPaperMode,
+        heldLotA07: com.lifecyclebot.data.Position? = null,
+    ): ExitSignal {
         val exitPositions7858 = if (isPaper) paperPositions else livePositions
         val pos = synchronized(exitPositions7858) { exitPositions7858[mint] } ?: return ExitSignal.HOLD
+        if (heldLotA07 != null && !matchesHeldStopLotA07(pos, heldLotA07)) return ExitSignal.HOLD
         val pnlVerdict = com.lifecyclebot.engine.OpenPnlSanity.inspect(entryPrice = pos.entryPrice, currentPrice = currentPrice, context = "MoonshotTraderAI.checkExit/${pos.symbol}/${mint.take(8)}")
         if (!pnlVerdict.ok) return ExitSignal.HOLD
         // V5.9.392 — stash latest trusted price so the unified open-positions card
@@ -1819,7 +1832,7 @@ object MoonshotTraderAI {
         // itself (centralised across all lanes), so per-caller check removed.
         if (holdMinutes >= 180L &&
             !goldenExitProtected && com.lifecyclebot.engine.OutcomeGates.earlyExitByHoldBucket(
-                layer = "MOONSHOT", holdMinutes = holdMinutes, pnlPct = pnlPct)) {
+                layer = "MOONSHOT", holdMinutes = holdMinutes, pnlPct = pnlPct, isPaper = isPaper)) {
             // V5.0.7695 — a LIVE position that is still fresh (or ever showed
             // upside) is not flat-exited by a learned hold bucket. 5.0.7693:
             // Janes MOONSHOT closed FALLBACK_MOONSHOT_FLAT_EXIT at 226s / -3.9%.
@@ -1846,7 +1859,7 @@ object MoonshotTraderAI {
         // 6. TIMEOUT - only if not significantly profitable
         // V5.9.437 — extend for winners when TIMEOUT historically bleeds this lane.
         val timeoutExt = com.lifecyclebot.engine.OutcomeGates.timeExitExtensionMult(
-            layer = "MOONSHOT", exitReason = "TIMEOUT", pnlPct = pnlPct)
+            layer = "MOONSHOT", exitReason = "TIMEOUT", pnlPct = pnlPct, isPaper = isPaper)
         // V5.0.7795 — runner incubation floor. The same file documents that the
         // #1941-era 500%+ winners often spent 2-3h flat before expansion, so a
         // 45-minute ORBITAL timeout is logically incompatible with the strategy.

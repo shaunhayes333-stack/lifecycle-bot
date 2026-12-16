@@ -25,6 +25,13 @@ object HeardClock9075 {
     private const val KEEP_9075 = 2_000
     private const val OPEN_CAP_9075 = 20_000
     private const val SWEEP_EVERY_MS_9075 = 1_000L
+    // 9533: one completed pipeline pass is not new market evidence. 9530 emitted 741
+    // HEARD handoffs for 89 CREATE episodes while the causal input owners already
+    // re-run the exact mint when birth, supply, reserves or proof arrive. Preserve
+    // two first-attempt slots per sweep, but do not re-run the same unchanged
+    // episode every sweep. Three seconds still gives attempts at 1/4/7 s inside the
+    // strict ten-second window and retains the original thirty-second deadline.
+    internal const val RETRY_EVERY_MS_9533 = 3_000L
     internal const val NEVER_9075 = Long.MAX_VALUE
     private val SOURCES_9075 = listOf("CREATE", "PRINT", "WATCHLIST")
 
@@ -153,6 +160,10 @@ object HeardClock9075 {
     //    the fast lane, its own key per coin): at most two a sweep, only while it is under 30 s old.
     @Volatile var nudge9079: ((Nudge9321) -> Unit)? = null
     private val nudges9079 = AtomicLong(0L)
+    private val firstNudges9533 = AtomicLong(0L)
+    private val retryNudges9533 = AtomicLong(0L)
+    private val fullPassNudges9533 = AtomicLong(0L)
+    private val noFullPassNudges9533 = AtomicLong(0L)
 
     /** One pending handoff for this exact heard episode; a returned pass may still have no lane verdict. */
     class Nudge9321 internal constructor(val mint: String, private val heard: Heard) {
@@ -170,6 +181,7 @@ object HeardClock9075 {
          */
         fun finish9321(completedPass: Boolean) {
             if (!finished.compareAndSet(false, true)) return
+            if (completedPass) fullPassNudges9533.incrementAndGet() else noFullPassNudges9533.incrementAndGet()
             if (!completedPass || open[mint] === heard) heard.nudge9321.compareAndSet(this, null)
         }
     }
@@ -222,6 +234,11 @@ object HeardClock9075 {
                     oldest = entry
                 } else if (h.atMs < (nextOldest?.value?.atMs ?: Long.MAX_VALUE)) nextOldest = entry
             } else {
+                // A released worker means only that a pass returned, not that new
+                // causal input landed. InputLanded9411 owns immediate evidence
+                // wakes; this clock supplies a bounded fallback on the original
+                // heard episode without restarting or hiding its latency.
+                if (nowMs - h.attemptedAt9499 < RETRY_EVERY_MS_9533) continue
                 if (age <= TARGET_MS_9075 && retryBefore9509(h, retryTimely?.value)) retryTimely = entry
                 if (retryBefore9509(h, retryOldest?.value)) {
                     retryNextOldest = retryOldest
@@ -235,8 +252,10 @@ object HeardClock9075 {
             if (entry == null || listener == null) return
             val claim = Nudge9321(entry.key, entry.value)
             var owned = false
+            var retry = false
             open.computeIfPresent(entry.key) { _, current ->
                 if (current === entry.value && !resolved.containsKey(entry.key) && current.nudge9321.compareAndSet(null, claim)) {
+                    retry = current.attempted9321
                     current.attemptedAt9499 = nowMs
                     current.attempted9321 = true
                     owned = true
@@ -246,6 +265,7 @@ object HeardClock9075 {
             if (!owned) return
             if (listener !== nudge9079) { claim.finish9321(false); return }
             nudges9079.incrementAndGet()
+            if (retry) retryNudges9533.incrementAndGet() else firstNudges9533.incrementAndGet()
             try { listener(claim) } catch (_: Throwable) { claim.finish9321(false) }
         }
         // Preserve the original first-attempt coverage. Released attempts fill otherwise unused
@@ -319,10 +339,15 @@ object HeardClock9075 {
         val per = s.entries.filter { it.value.first.isNotEmpty() || it.value.second.isNotEmpty() }
             .joinToString(" ") { (k, v) -> "$k{${figures9075(v.first, v.second)} heard=${heardN[k]?.get() ?: 0}}" }
         val ten = figures9508(s.values.flatMap { it.first }, s.values.flatMap { it.second })
+        val handoffs9533 = nudges9079.get()
+        val finished9533 = fullPassNudges9533.get() + noFullPassNudges9533.get()
         return "heardToDecision9075{ALL $all · ${per.ifBlank { "-" }} open=${open.size} overflow=${overflow.get()} nudged9079=${nudges9079.get()}} " +
             "target=p90<=5s rule=from the first create frame, live print or watchlist entry to the first lane decision, per coin; " +
             "undecided ${EXPIRE_MS_9075 / 60_000} min after = never " +
-            "heardUnder10s9508{$ten overflowUnknown=${overflow.get()} target=each<10s scope=retained_decisions_plus_all_waiting}"
+            "heardUnder10s9508{$ten overflowUnknown=${overflow.get()} target=each<10s scope=retained_decisions_plus_all_waiting} " +
+            "heardRetry9533{handoffs=$handoffs9533 first=${firstNudges9533.get()} retry=${retryNudges9533.get()} " +
+            "fullPass=${fullPassNudges9533.get()} noFullPass=${noFullPassNudges9533.get()} inFlight=${(handoffs9533 - finished9533).coerceAtLeast(0L)} " +
+            "scope=original_heard_episode}"
     }
 
     // ── V5.0.9080 §FROM_THE_DECISION_TO_THE_FILL — the spec's entry build: the 5 s acceptance is heard -> decision; what the
@@ -357,25 +382,33 @@ object HeardClock9075 {
         timing9080[m]?.consumed = true
         if (!filled9080.add(m)) return
         if (filled9080.size > 20_000) filled9080.clear()
-        val t = timing9087(m) ?: run { fillUntimed9080.incrementAndGet(); return }
-        synchronized(decisionToFill9080) { decisionToFill9080.ms[(decisionToFill9080.n % KEEP_9075).toInt()] = (atMs - t[1]).coerceAtLeast(0L); decisionToFill9080.n++ }
-        synchronized(heardToFill9080) { heardToFill9080.ms[(heardToFill9080.n % KEEP_9075).toInt()] = (atMs - t[0]).coerceAtLeast(0L); heardToFill9080.n++ }
+        val t = timing9087(m)
+        val gap = discoveryFillSpans9564(t?.get(0) ?: 0L, t?.get(1) ?: 0L, atMs)
+            ?: run { fillUntimed9080.incrementAndGet(); return }
+        synchronized(decisionToFill9080) { decisionToFill9080.ms[(decisionToFill9080.n % KEEP_9075).toInt()] = gap.first; decisionToFill9080.n++ }
+        synchronized(heardToFill9080) { heardToFill9080.ms[(heardToFill9080.n % KEEP_9075).toInt()] = gap.second; heardToFill9080.n++ }
     }
+
+    /** Clock inversions do not become zero-latency fills. */
+    internal fun discoveryFillSpans9564(heard: Long, firstDecision: Long, confirmed: Long): Pair<Long, Long>? =
+        if (heard > 0L && heard <= firstDecision && firstDecision <= confirmed)
+            (confirmed - firstDecision) to (confirmed - heard) else null
 
     private fun ringValues9080(r: Ring): List<Long> = synchronized(r) { (0 until minOf(r.n, KEEP_9075.toLong()).toInt()).map { r.ms[it] } }
 
-    /** Brief: decision -> fill and heard -> fill for live buys, p50 / p90. */
+    /** Discovery context only: first lane decision -> fill and heard -> fill; not sealed buy latency. */
     fun fillLine9080(): String {
         fun s(ms: Long) = if (ms < 0L) "-" else "%.1fs".format(java.util.Locale.US, ms / 1000.0)
         val d = ringValues9080(decisionToFill9080); val h = ringValues9080(heardToFill9080)
-        return "liveFill9080{n=${d.size} decision->fill p50=${s(quantile9075(d, 0.5))} p90=${s(quantile9075(d, 0.9))} " +
+        return "liveFill9080{n=${d.size} firstLaneDecision->fill p50=${s(quantile9075(d, 0.5))} p90=${s(quantile9075(d, 0.9))} " +
             "heard->fill p50=${s(quantile9075(h, 0.5))} p90=${s(quantile9075(h, 0.9))} untimed=${fillUntimed9080.get()}}"
     }
 
     internal fun resetForTest9075() {
         timing9080.clear(); filled9080.clear(); fillUntimed9080.set(0L)
         synchronized(decisionToFill9080) { decisionToFill9080.n = 0L }; synchronized(heardToFill9080) { heardToFill9080.n = 0L }
-        nudges9079.set(0L); nudge9079 = null
+        nudges9079.set(0L); firstNudges9533.set(0L); retryNudges9533.set(0L)
+        fullPassNudges9533.set(0L); noFullPassNudges9533.set(0L); nudge9079 = null
         open.clear(); resolved.clear(); rings.clear(); heardN.clear(); decidedN.set(0L); neverN.set(0L); overflow.set(0L); lastSweep.set(0L)
     }
 }

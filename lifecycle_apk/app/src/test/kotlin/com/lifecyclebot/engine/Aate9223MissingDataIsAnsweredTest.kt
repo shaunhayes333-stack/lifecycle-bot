@@ -20,19 +20,18 @@ class Aate9223MissingDataIsAnsweredTest {
     private fun src(p: String) = File("src/main/kotlin/com/lifecyclebot/$p").readText()
     private fun stat(n: Int, mean: Double, se: Double) = ForwardReturnLabeler7731.CellStat("STAGE|MOONSHOT|BASE_START", n, mean, 0.2, 0.19, se, 0)
 
-    @Test fun aRolePickIsPricedByTheLowerBoundOfItsLanesOwnStageRecord() {
+    @Test fun aRoleStageLowerBoundRemainsVisibleButDoesNotPriceTheLiveMint() {
         assertEquals(14.9 - 2 * 1.8, CandidateAdmission8136.roleLower9223("MOONSHOT", "BASE_START", stat(1173, 14.9, 1.8))!!, 1e-9)
         assertNull("not proven", CandidateAdmission8136.roleLower9223("MOONSHOT", "BASE_START", stat(1173, 3.0, 1.6)))
         assertNull("too few", CandidateAdmission8136.roleLower9223("MOONSHOT", "BASE_START", stat(59, 20.0, 1.0)))
         assertNull("a danger stage", CandidateAdmission8136.roleLower9223("MOONSHOT", "DUMPING", stat(1300, 20.0, 1.0)))
         assertNull("no record", CandidateAdmission8136.roleLower9223("MOONSHOT", "BASE_START", null))
         val a = src("engine/truth/CandidateAdmission8136.kt")
-        val role = a.indexOf("var grossFromRole9223 = false")
-        val falling = a.indexOf("if ((!decisionGross.isFinite() || grossFromModel8868 || grossFromCell8965 || grossFromRole9223) && moveWaitChosen8418")
-        assertTrue("priced before the falling hour is read", role in 1 until falling)
-        assertTrue("the proven-losing hour still refuses first", a.indexOf("return done(Terminal8136.REFUSE, FALLING_HOUR_PROVEN_LOSING_8418, true, chosen)") in falling until
-            a.indexOf("roleStageProven9223"))
-        assertTrue(a.contains("if (!decisionGross.isFinite() && !c.expectedGrossPct.isFinite() && c.live && specialistQualified8539(c) &&"))
+        val role = a.substringAfter("if (c.live && !decisionGross.isFinite() && specialistQualified8539(c))")
+            .substringBefore("val moveWaitChosen8418")
+        assertTrue(role.contains("shadowGrossFromRoleStage9223"))
+        assertFalse(role.contains("decisionGross ="))
+        assertFalse(role.contains("net ="))
     }
 
     @Test fun aPumpCoinsCandidateIsBuiltOnItsNewestTapePrint() {

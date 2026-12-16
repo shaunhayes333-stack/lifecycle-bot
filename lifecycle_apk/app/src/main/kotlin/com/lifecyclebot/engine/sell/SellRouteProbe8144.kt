@@ -34,8 +34,7 @@ object SellRouteProbe8144 {
     private const val MAX_PROVIDERS_8144 = 3
 
     private val firstSeenMs8144 = ConcurrentHashMap<String, Long>()
-    private data class Cached8144(val verdict: BalanceVerdict8144, val atMs: Long)
-    private val balanceCache8144 = ConcurrentHashMap<String, Cached8144>()
+    private val balanceCache8144 = OwnerMintVerdictCache(BALANCE_TTL_MS_8144)
     private val jsonMt8144 = "application/json".toMediaType()
 
     private val pool8144: java.util.concurrent.ExecutorService by lazy {
@@ -112,22 +111,17 @@ object SellRouteProbe8144 {
         return status
     }
 
-    /** V5.0.8153 — the cached multi-provider verdict for [mint] with its read time, or null. */
-    fun cachedBalanceAt8153(mint: String, nowMs: Long = System.currentTimeMillis()): Pair<BalanceVerdict8144, Long>? {
-        val c = balanceCache8144[mint] ?: return null
-        return if (nowMs - c.atMs <= BALANCE_TTL_MS_8144) c.verdict to c.atMs else null
-    }
+    /** Exact owner and mint only. The returned time is the start of the observed read. */
+    fun cachedBalanceAt8153(owner: String, mint: String, nowMs: Long = System.currentTimeMillis()): Pair<BalanceVerdict8144, Long>? =
+        balanceCache8144.get(owner, mint, nowMs)
 
-    /** The cached multi-provider verdict for [mint], or null. */
-    fun cachedBalance8144(mint: String, nowMs: Long = System.currentTimeMillis()): BalanceVerdict8144? {
-        val c = balanceCache8144[mint] ?: return null
-        return if (nowMs - c.atMs <= BALANCE_TTL_MS_8144) c.verdict else null
-    }
+    fun cachedBalance8144(owner: String, mint: String): BalanceVerdict8144? =
+        cachedBalanceAt8153(owner, mint)?.first
 
     /** Multi-provider balance verdict for (owner, mint), bounded at ~2.5 s. Never throws. */
     fun balance8144(wallet: SolanaWallet?, mint: String): BalanceVerdict8144 {
-        val now = System.currentTimeMillis()
-        cachedBalance8144(mint, now)?.let { return it }
+        val owner = try { wallet?.publicKeyB58.orEmpty() } catch (_: Throwable) { "" }
+        cachedBalance8144(owner, mint)?.let { return it }
         return balanceFresh8153(wallet, mint)
     }
 
@@ -142,6 +136,7 @@ object SellRouteProbe8144 {
         val endpoints = distinctProviders8144(try {
             com.lifecyclebot.engine.RuntimeProviderAuthority6685.rpcCandidates(w.rpcUrl)
         } catch (_: Throwable) { listOf(w.rpcUrl) })
+        val readStartedAt = System.currentTimeMillis()
         val futures = endpoints.map { ep ->
             ep to try { pool8144.submit(java.util.concurrent.Callable { readOne8144(ep, owner, mint) }) } catch (_: Throwable) { null }
         }
@@ -157,8 +152,7 @@ object SellRouteProbe8144 {
             }
         }
         val verdict = SellRouteFinality8144.classifyBalance8144(reads, SellAmountAuthority.SELL_DUST_RAW)
-        balanceCache8144[mint] = Cached8144(verdict, System.currentTimeMillis())
-        if (balanceCache8144.size > 2_000) balanceCache8144.entries.removeIf { System.currentTimeMillis() - it.value.atMs > BALANCE_TTL_MS_8144 }
+        balanceCache8144.put(owner, mint, verdict, readStartedAt, System.currentTimeMillis())
         try {
             com.lifecyclebot.engine.PipelineHealthCollector.labelInc("SELL_ROUTE_BALANCE_${verdict.verdict.name}_8144")
             com.lifecyclebot.engine.ForensicLogger.lifecycle(

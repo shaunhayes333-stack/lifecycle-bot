@@ -30,11 +30,15 @@ class Aate6659CryptoRoundTripReconciliationTest {
 
     @Test
     fun `cross asset paper buy projects one stable event to fill lot and journal`() {
-        assertTrue(transaction.contains("fun ensureOpenProjection6659(position:"))
+        assertTrue(transaction.contains("fun ensureOpenProjection6659("))
+        assertTrue(transaction.contains("position: CanonicalPositionAuthority6441.Position,"))
+        assertTrue(transaction.contains("historicalBatch9536: MutableList<Trade>? = null,"))
         assertTrue(transaction.contains("val eventId = \"PAPER6486:OPEN:\${position.positionId}\""))
         assertTrue(transaction.contains("FillLotLedger6504.recordBuyFill("))
         assertTrue(transaction.contains("lotId = eventId"))
         assertTrue(transaction.contains("economicEventId = eventId"))
+        assertTrue(transaction.contains("if (historicalBatch9536 != null) historicalBatch9536.add(journalRow9536)"))
+        assertTrue(transaction.contains("else TradeHistoryStore.recordTrade(journalRow9536)"))
         assertTrue(transaction.contains("positionId = position.positionId"))
         assertTrue(transaction.contains("entryRawQty = position.originalQtyRaw"))
         assertTrue(transaction.contains("PaperAccountLedger6430.onBuyAtomic6632(costSol, feeSol, mint, idem)"))
@@ -54,7 +58,7 @@ class Aate6659CryptoRoundTripReconciliationTest {
             .substringBefore("private fun persistAltPositions")
         // V5.0.8812 — the repair and each open paper position's projection run through repairCryptoAtStartup8812
         assertTrue(rehydrate.contains("CanonicalPaperTransaction6486.repairCryptoAtStartup8812(canonicalOpen, 2_000L)"))
-        val startup8812 = transaction.substringAfter("fun repairCryptoAtStartup8812(").substringBefore("fun repairCryptoHistory6659()")
+        val startup8812 = transaction.substringAfter("fun repairCryptoAtStartup8812(").substringBefore("fun repairCryptoHistory6659(): Boolean")
         assertTrue(startup8812.contains("repairCryptoHistory6659()"))
         assertTrue(startup8812.contains("open.filter { it.mode.equals(\"paper\", true) }.forEach { ensureOpenProjection6659(it) }"))
         assertTrue(transaction.contains("EconomicEventSchema6464.snapshot()"))

@@ -636,7 +636,7 @@ object LiveEdgeGate7877 {
         if (!paper && final == null) LiveTruth8064.noteLiveAdmit8083(ts.mint, l,
             provisional?.setup ?: candidateAdmission?.chosenSetup, nowMs)
         // V5.0.8428 — a shut lane's probe slot is claimed by the coin the FDG ADMITS, not by every coin it evaluates.
-        if (!paper && final == null) try { LaneRealisedProbe8424.claim8424(l, ts.mint, nowMs) } catch (_: Throwable) {}
+        if (!paper && final == null) try { LaneRealisedProbe8424.claim8424(l, ts.mint, nowMs, candidateVersion) } catch (_: Throwable) {}
         observeTail7996(ts, l, doors8577, nowMs)   // V5.0.8577 — the door's own answer keeps its forward record (advisory or not)
         FdgGate8365.noteFinal8365(doors8577, l)
         if (basis == FdgGate8365.BASIS_EXCEPTION_8418) FdgGate8365.noteException8418(doors8577, l)   // V5.0.8418 — where the 100x door's candidates end
@@ -1151,6 +1151,13 @@ object LiveEdgeGate7877 {
         if (pass) {
             try { PerCoinTruth9256.noteFormingPass9302(mint, lane, nowMs, paper) } catch (_: Throwable) {}
             try { PipelineHealthCollector.labelInc("${FORMING_RUN_PASS_9257}_${if (paper) "PAPER" else "LIVE"}_$lane") } catch (_: Throwable) {}
+        } else if (!paper) {
+            // V5.0.9526 §R13_TRIAL_FILLS_ON_A_LIVE_PHONE — the trial took members only from PAPER passes, and a phone in LIVE mode
+            // makes none (22:01 report, build 9511: mode=LIVE, the paper book refused 9,277 times, trial entries 0 of 20,000, CORE /
+            // MOONSHOT / PROJECT_SNIPER n=0). Live could never earn the pass it was promised. A forming coin the live chase rule
+            // still refuses is now enrolled as a shadow member: not bought, no pass given here, graded on its own prints by the
+            // same worker under the same n >= 100 and mean - 2 SE > 0 test. The pass itself is unchanged (`pass` above).
+            try { PerCoinTruth9256.noteFormingShadow9526(mint, lane, nowMs) } catch (_: Throwable) {}
         }
         return pass
     }

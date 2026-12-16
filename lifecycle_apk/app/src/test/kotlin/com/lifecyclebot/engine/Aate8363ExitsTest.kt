@@ -156,7 +156,7 @@ class Aate8363ExitsTest {
         val core = exec.substringAfter("private fun requestSellCore7948(")
         assertTrue(core.indexOf("if (isLivePositionEarly) StopBroadcast8363.releaseWait8363(ts, requestReason)") in 0 until
             core.indexOf("if (isLivePositionEarly && com.lifecyclebot.engine.sell.BalanceProofWaitState.isWaiting(ts.mint)) {"))
-        assertTrue(exec.contains("val stop8363 = StopBroadcast8363.rescue8363(ts, reason, recovered, walletReadIndeterminate)"))
+        assertTrue(exec.contains("val stop8363 = StopBroadcast8363.rescue8363(ts, reason, recovered, walletReadIndeterminate, owner = wallet.publicKeyB58)"))
         assertTrue(exec.contains("if (stop8363 != null) { tokenData = stop8363; mapEmpty = false; recovered = true }"))
         assertTrue(src("engine/Exits8363.kt").contains("STOP_BROADCAST_WITHOUT_PROOF_WAIT_8363"))
         // The indeterminate-read forensic still exists for every other exit.

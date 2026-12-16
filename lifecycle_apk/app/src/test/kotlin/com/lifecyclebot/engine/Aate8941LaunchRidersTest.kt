@@ -33,6 +33,12 @@ class Aate8941LaunchRidersTest {
         assertFalse("at the stop it sells", held("TAKE_PROFIT", -30.0, 60.0, rider = true))
         assertFalse("a stop always sells", held("STOP_LOSS", 15.0, 60.0, rider = true))
         assertFalse("a rug exit always sells", held("RUG_DETECTED", 15.0, 60.0, rider = true))
+        // 5.0.9528 device receipt ALON: the independent runner floor fired after a +47 % peak at +7 %, but the
+        // launch-rider hold swallowed the sell until DEEP_CATASTROPHE_NET booked -45.56 %. A floor is the
+        // position's existing capital-protection authority, not an ordinary early take-profit.
+        assertFalse("the runner's breached green floor sells", held("RUNNER_GREEN_FLOOR_8363_47PK_7PCT", 7.0, 47.0, rider = true))
+        assertFalse("the lifecycle green floor also remains protective", held("LIFECYCLE_GREEN_FLOOR_8363_47PK_7PCT", 7.0, 47.0, rider = true))
+        assertTrue("ordinary rapid profit exits still ride above the stop", held("RAPID_TRAILING_STOP", 7.0, 47.0, rider = true))
         // superseded by V5.0.9011 — the rider's own rule runs below a 2x peak (was 10x), so the hour is shown on a +80 % peak
         // (was a +120 % peak, which now reads the doctrine line: 1.5x, so +40 % is under it and passes either side of the hour)
         assertTrue("a time exit inside the hour is held", held("MAX_HOLD_TIME", 40.0, 80.0, rider = true, heldMin = 30L))

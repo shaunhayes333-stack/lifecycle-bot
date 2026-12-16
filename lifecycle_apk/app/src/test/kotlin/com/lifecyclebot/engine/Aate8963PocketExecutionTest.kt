@@ -35,7 +35,7 @@ class Aate8963PocketExecutionTest {
         assertTrue("the rerun reads the new price", publish < depth.lastIndexOf("ChainConfirm8950.marketObserved8959(mint, observedAt)"))
         assertTrue("a concentrated vault ratio is depth: never a price",
             publish > depth.indexOf("return Accept8418.CONCENTRATED"))
-        assertTrue(depth.contains("if (owner8418 == PUMP_AMM && !com.lifecyclebot.network.PoolVirtualQuote8952.known8952(p)) {"))
+        assertTrue(depth.contains("if (owner8418 == PUMP_AMM && virtualRead9527?.known != true) {"))
     }
 
     @Test fun aCausalRevalidationComesBackOnTheNextPass() {

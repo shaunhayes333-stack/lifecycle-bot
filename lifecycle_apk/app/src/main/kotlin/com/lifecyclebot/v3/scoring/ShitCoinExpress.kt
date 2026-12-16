@@ -104,7 +104,10 @@ object ShitCoinExpress {
     private val dailyLosses = AtomicInteger(0)
     private val expressBalanceLamports8527 = AtomicLong(500_000_000L)  // Start with 0.5 SOL
     
-    private val activeRides = ConcurrentHashMap<String, ExpressRide>()
+    private val liveRidesA24 = ConcurrentHashMap<String, ExpressRide>()
+    private val paperRidesA24 = ConcurrentHashMap<String, ExpressRide>()
+    private fun rideBookA24(isPaper: Boolean) = if (isPaper) paperRidesA24 else liveRidesA24
+    internal fun activeRideA24(mint: String, isPaper: Boolean): ExpressRide? = rideBookA24(isPaper)[mint]
     
     // Track "hot" tokens we've already tried to avoid re-entry
     private val recentRides = ConcurrentHashMap<String, Long>()
@@ -179,6 +182,7 @@ object ShitCoinExpress {
         // V5.9.168 — shared laddered profit-lock
         var peakPnlPct: Double = 0.0,
         var partialRungsTaken: Int = 0,
+        val positionIdA24: String = "",
     )
     
     enum class RidePhase(val emoji: String) {
@@ -323,10 +327,10 @@ object ShitCoinExpress {
         
         // V5.0.7552 — activeRides is exit/UI projection state only.
         // Canonical occupancy and execution slot authorities own open eligibility.
-        if (activeRides.size >= MAX_CONCURRENT_RIDES) try {
+        if (rideBookA24(isPaperMode).size >= MAX_CONCURRENT_RIDES) try {
             com.lifecyclebot.engine.PipelineHealthCollector.labelInc("EXPRESS_LOCAL_CAP_OBSERVED_7552")
         } catch (_: Throwable) {}
-        if (activeRides.containsKey(mint)) try {
+        if (hasRide(mint, isPaperMode)) try {
             com.lifecyclebot.engine.PipelineHealthCollector.labelInc("EXPRESS_LOCAL_OCCUPANCY_OBSERVED_7552")
         } catch (_: Throwable) {}
         
@@ -721,6 +725,7 @@ object ShitCoinExpress {
         momentum: Double,
         buyPressure: Double,
         isPaper: Boolean,
+        positionIdA24: String = "",
     ) {
         val ride = ExpressRide(
             mint = mint,
@@ -731,11 +736,10 @@ object ShitCoinExpress {
             entryMomentum = momentum,
             entryBuyPressure = buyPressure,
             isPaper = isPaper,
+            positionIdA24 = positionIdA24,
         )
         
-        synchronized(activeRides) {
-            activeRides[mint] = ride
-        }
+        bindRideA24(ride)
         dailyRides.incrementAndGet()
         recentRides[mint] = System.currentTimeMillis()
 
@@ -754,13 +758,18 @@ object ShitCoinExpress {
             "mom=${momentum.fmt(1)}% buy=${buyPressure.toInt()}%")
     }
 
+    private fun bindRideA24(ride: ExpressRide) {
+        val book = rideBookA24(ride.isPaper)
+        synchronized(book) { book[ride.mint] = ride }
+    }
+
     fun restoreRide(ride: ExpressRide) {
-        synchronized(activeRides) { activeRides[ride.mint] = ride }
+        bindRideA24(ride)
         ErrorLogger.warn(TAG, "💩🚂 EXPRESS RESTORED: ${ride.symbol} | entry=${ride.entryPrice.fmtPrice()} | mode=${if (ride.isPaper) "PAPER" else "LIVE"}")
     }
     
-    fun checkExit(mint: String, currentPrice: Double, currentMomentum: Double): ExitSignal {
-        val ride = synchronized(activeRides) { activeRides[mint] } ?: return ExitSignal.HOLD
+    fun checkExit(mint: String, currentPrice: Double, currentMomentum: Double, isPaper: Boolean): ExitSignal {
+        val ride = activeRideA24(mint, isPaper) ?: return ExitSignal.HOLD
 
         val mark8527 = com.lifecyclebot.engine.OpenPnlSanity.inspect(ride.entryPrice, currentPrice,
             context = "ShitCoinExpress_6038/${ride.symbol}/${mint.take(8)}", emit = true)
@@ -866,39 +875,39 @@ object ShitCoinExpress {
         return ExitSignal.HOLD
     }
     
+    internal fun ownsTerminalRideA24(ride: ExpressRide, positionId: String, mint: String, mode: String, terminal: Boolean): Boolean =
+        terminal && positionId.isNotBlank() && ride.positionIdA24 == positionId &&
+            ride.mint == mint && mode == (if (ride.isPaper) "paper" else "live")
+
+    @Suppress("UNUSED_PARAMETER") // Trigger mark and caller mode are not terminal accounting evidence.
     fun exitRide(
         mint: String,
         exitPrice: Double,
         exitSignal: ExitSignal,
         canonicalSlice8527: com.lifecyclebot.engine.truth.CanonicalPartialReceipt8527? = null,
         expectedRide8527: ExpressRide? = null,
+        isPaper: Boolean = isPaperMode,
     ) {
-        val candidate8527 = expectedRide8527 ?: synchronized(activeRides) { activeRides[mint] } ?: return
-        var wholeReturnPct8527: Double? = null
-        if (canonicalSlice8527 != null) {
-            val row8527 = com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441
-                .getPosition(canonicalSlice8527.positionId) ?: return
-            if (!com.lifecyclebot.engine.truth.CanonicalLaneIdentity6506.canonical(row8527.lane).equals("EXPRESS", true)) return
-            if (!canonicalSlice8527.terminal || canonicalSlice8527.mint != mint ||
-                candidate8527.mint != mint ||
-                candidate8527.isPaper != (canonicalSlice8527.mode == "paper") ||
-                !canonicalSlice8527.belongsToHistory8527(row8527) ||
-                candidate8527.entryTime !in row8527.openedAtMs..row8527.lastMutationMs ||
-                !com.lifecyclebot.engine.SpecialistCloseProjection7858.mayClose(
-                    mint, candidate8527.isPaper, candidate8527.entryTime)) return
-            wholeReturnPct8527 = com.lifecyclebot.engine.truth.WholePositionEconomics7835.from(row8527).returnPct
-        }
-        // The new terminal receipt path may not remove an opposite-mode or replacement generation.
-        // Capture/validation stays outside the native lock; the removal itself binds reference identity.
-        val ride = synchronized(activeRides) {
-            if (activeRides[mint] !== candidate8527) null
-            else { activeRides.remove(mint); candidate8527 }
+        val receipt = canonicalSlice8527 ?: return
+        val paperA24 = receipt.mode == "paper"
+        val bookA24 = rideBookA24(paperA24)
+        val candidate8527 = expectedRide8527 ?: bookA24[mint] ?: return
+        if (receipt.mint != mint ||
+            !ownsTerminalRideA24(candidate8527, receipt.positionId, receipt.mint, receipt.mode, receipt.terminal)) return
+        val row8527 = com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.getPosition(receipt.positionId) ?: return
+        if (!receipt.belongsToHistory8527(row8527) ||
+            !com.lifecyclebot.engine.truth.CanonicalLaneIdentity6506.canonical(row8527.lane).equals("EXPRESS", true) ||
+            !com.lifecyclebot.engine.SpecialistCloseProjection7858.mayClose(mint, paperA24, candidate8527.entryTime)) return
+        val outcomePnlPct8527 = com.lifecyclebot.engine.truth.WholePositionEconomics7835.from(row8527).returnPct
+        val pnlPct = receipt.realizedPnlPct
+        val pnlSol = receipt.realizedPnlSol
+        if (!outcomePnlPct8527.isFinite() || !pnlSol.isFinite()) return
+        // The terminal receipt owns this lot; the reference also protects a replaced native projection.
+        val ride = synchronized(bookA24) {
+            if (bookA24[mint] !== candidate8527) null
+            else { bookA24.remove(mint); candidate8527 }
         } ?: return
-        
-        val pnlPct = canonicalSlice8527?.realizedPnlPct ?: (exitPrice - ride.entryPrice) / ride.entryPrice * 100
-        val pnlSol = canonicalSlice8527?.realizedPnlSol ?: ride.entrySol * pnlPct / 100
-        val outcomePnlPct8527 = wholeReturnPct8527 ?: pnlPct
-        val outcomeWin8527 = if (canonicalSlice8527 != null) outcomePnlPct8527 > 0.0 else pnlSol > 0.0
+        val outcomeWin8527 = outcomePnlPct8527 > 0.0
 
         // V5.9.447 — UNIVERSAL JOURNAL COVERAGE. Every Express exit now
         // writes a SELL row so the user can see all Express closes with
@@ -911,7 +920,7 @@ object ShitCoinExpress {
         dailyPnlLamports8527.addAndGet(Math.round(pnlSol * 1_000_000_000.0))
 
         // V5.0.4160 — feed shared ScratchStreakRegistry (butterfly sweep).
-        try { com.lifecyclebot.engine.ScratchStreakRegistry.recordOutcome("EXPRESS", outcomePnlPct8527) } catch (_: Throwable) {}
+        try { com.lifecyclebot.engine.ScratchStreakRegistry.recordOutcome("EXPRESS", outcomePnlPct8527, isPaper = ride.isPaper) } catch (_: Throwable) {}
 
         // Confirmed Executor accounting owns the single Treasury split. This native close is
         // projection/counter maintenance only; a mark or duplicate terminal callback is not new profit.
@@ -992,10 +1001,17 @@ object ShitCoinExpress {
     // ═══════════════════════════════════════════════════════════════════════════
     
     fun getActiveRides(): List<ExpressRide> {
-        return synchronized(activeRides) { activeRides.values.toList() }
+        return getActiveRides(false) + getActiveRides(true)
     }
     
-    fun hasRide(mint: String): Boolean = activeRides.containsKey(mint)
+    fun getActiveRides(isPaper: Boolean): List<ExpressRide> = rideBookA24(isPaper).let { book ->
+        synchronized(book) { book.values.toList() }
+    }
+
+    /** Only cross-book inventory checks use the unscoped query. */
+    fun hasRide(mint: String): Boolean = hasRide(mint, false) || hasRide(mint, true)
+
+    fun hasRide(mint: String, isPaper: Boolean): Boolean = activeRideA24(mint, isPaper) != null
 
     /**
      * V5.9.1498 — GHOST EVICTION. Drop a stale ride whose position is already
@@ -1005,13 +1021,15 @@ object ShitCoinExpress {
      * outcome (that is precisely why this mint is a ghost). Returns true if it
      * removed something.
      */
-    fun evictGhost(mint: String): Boolean =
-        synchronized(activeRides) { activeRides.remove(mint) != null }
+    fun evictGhost(mint: String, isPaper: Boolean, expectedRide: ExpressRide? = null): Boolean {
+        val book = rideBookA24(isPaper)
+        return synchronized(book) {
+            val current = book[mint] ?: return@synchronized false
+            if (expectedRide != null && current !== expectedRide) return@synchronized false
+            book.remove(mint) != null
+        }
+    }
 
-    /** Account-scoped cleanup must not remove the other account or a replacement. */
-    fun evictGhost(mint: String, isPaper: Boolean): Boolean =
-        com.lifecyclebot.engine.ModeScopedRemoval9066.remove(activeRides, mint, isPaper) { it.isPaper }
-    
     /**
      * V5.9.705 — Reduce sub-trader tracked entrySol after a confirmed partial sell.
      */
@@ -1019,7 +1037,7 @@ object ShitCoinExpress {
     fun partialProjection8527(ts: com.lifecyclebot.data.TokenState):
         (com.lifecyclebot.engine.truth.CanonicalPartialReceipt8527?) -> Boolean {
         return com.lifecyclebot.engine.truth.NativePartialProjection8527.capture8527(
-            activeRides, ts, { it.isPaper }, { ride, receipt ->
+            rideBookA24(ts.position.isPaperPosition), ts, { it.isPaper }, { ride, receipt ->
                 ride.copy(entrySol = receipt.remainingCostSol, partialRungsTaken = ride.partialRungsTaken + 1)
             },
         )
@@ -1031,11 +1049,12 @@ object ShitCoinExpress {
      * V5.2: Force clear all rides on bot stop
      */
     fun clearAllRides() {
-        synchronized(activeRides) {
-            val count = activeRides.size
-            activeRides.clear()
-            ErrorLogger.info(TAG, "💩🚂 CLEARED $count Express rides on shutdown")
+        var count = 0
+        for (book in listOf(liveRidesA24, paperRidesA24)) synchronized(book) {
+            count += book.size
+            book.clear()
         }
+        ErrorLogger.info(TAG, "💩🚂 CLEARED $count Express rides on shutdown")
     }
     
     fun getDailyPnlSol(): Double = dailyPnlLamports8527.get() / 1_000_000_000.0
@@ -1063,7 +1082,7 @@ object ShitCoinExpress {
             dailyWins = dailyWins.get(),
             dailyLosses = dailyLosses.get(),
             dailyPnlSol = dailyPnlLamports8527.get() / 1_000_000_000.0,
-            activeRides = activeRides.size,
+            activeRides = rideBookA24(isPaperMode).size,
             winRate = if (totalTrades > 0) dailyWins.get().toDouble() / totalTrades * 100 else 0.0,
             isPaperMode = isPaperMode,
         )

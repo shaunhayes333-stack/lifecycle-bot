@@ -7,6 +7,21 @@ import org.junit.Test
 import java.io.File
 
 class Aate8522V3ScorerParityTest {
+    @Test fun exactSolanaCandidatesDoNotInheritGlobalLayerTrust() {
+        val s = com.lifecyclebot.v3.scoring.UnifiedScorer
+        val src = com.lifecyclebot.v3.scanner.SourceType.DEX_TRENDING
+        assertTrue(s.usesMintScore9553("MOONSHOT", src))
+        assertTrue(s.usesMintScore9553("CASHGEN", src))
+        assertTrue(s.usesMintScore9553("", com.lifecyclebot.v3.scanner.SourceType.PUMP_FUN_NEW))
+        assertFalse(s.usesMintScore9553("FOREX", com.lifecyclebot.v3.scanner.SourceType.PUMP_FUN_NEW))
+        assertFalse(s.usesMintScore9553("UNKNOWN", src))
+        val code = java.io.File("src/main/kotlin/com/lifecyclebot/v3/scoring/UnifiedScorer.kt").readText()
+        assertTrue(code.contains("if (mintScore9553) return@map comp"))
+        assertTrue(code.contains("if (usesMintScore9553(candidate)) preTrust else"))
+        assertTrue(code.contains("if (mintScore9553 || c.value == 0) return c"))
+        assertTrue(code.contains("value = if (advisory) 0 else nudge"))
+    }
+
     @Test fun candidateCarriesTheExactV3StrategyLaneKey() {
         val ts = TokenState("11111111111111111111111111111112")
         com.lifecyclebot.engine.truth.AdmissionBirth8144.noteChainMintInit8179(ts.mint, System.currentTimeMillis() - 60_000L)

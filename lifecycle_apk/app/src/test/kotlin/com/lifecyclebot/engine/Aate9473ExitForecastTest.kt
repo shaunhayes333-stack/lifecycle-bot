@@ -5,6 +5,36 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class Aate9473ExitForecastTest {
+    @Test fun matureLegacyWeightsAndHighMfeCannotTrainOrServeExitTiming() {
+        val original = UnifiedExitPolicyHead.exportState()
+        val signals = UnifiedExitPolicyHead.ExitSignals(0.9, 0.9, 0.9, 0.9, 0.9, 0.9)
+        fun model(bias: Double) = JSONObject().put("modelVersion", 6009).put("trained", 200L)
+            .put("bias", bias).put("lanes", JSONObject().put("MOONSHOT",
+                JSONObject().put("trained", 200L).put("bias", bias).put("brierN", 100L)))
+        try {
+            UnifiedExitPolicyHead.importState(JSONObject().put("environmentSchema", 7835)
+                .put("LIVE", model(5.0)).put("PAPER", model(-5.0)).toString())
+            val before = UnifiedExitPolicyHead.exportState()
+            for (mode in listOf("LIVE", "PAPER")) LearningEnvironment7835.withMode(mode, canonical = true) {
+                assertEquals(1.0, UnifiedExitPolicyHead.exitBias("MOONSHOT", signals), 0.0)
+                assertEquals(UnifiedExitPolicyHead.VetoDecision.HONOR,
+                    UnifiedExitPolicyHead.shouldVetoStopLoss("MOONSHOT", -8.0, signals))
+                val mint = "exit-unlabeled-$mode-${System.nanoTime()}"
+                val now = System.currentTimeMillis()
+                UnifiedExitPolicyHead.forecast9473(mint, "lot", now - 1_000, mode, "MOONSHOT", signals, null)
+                val env = com.lifecyclebot.engine.truth.CanonicalFinalizedTradeBus6464.Envelope(
+                    "trade", now + 1_000, 0.01, 10.0, mint, "MOONSHOT", positionId = "lot", mode = mode, mfePct = 500.0)
+                UnifiedExitPolicyHead.archiveUnlabeledClose9553(env.copy(positionId = "other"))
+                UnifiedExitPolicyHead.archiveUnlabeledClose9553(env)
+                UnifiedExitPolicyHead.archiveUnlabeledClose9553(env)
+            }
+            assertEquals(before, UnifiedExitPolicyHead.exportState())
+        } finally {
+            UnifiedExitPolicyHead.importState(JSONObject().toString())
+            UnifiedExitPolicyHead.importState(original)
+        }
+    }
+
     private val key = ExitForecast9473.Key("ExactMint", "LIVE", "CORE", "p1")
     private val mark = ExitForecast9473.Economic("NET_SOL_ON_COST", "scope1", -11.0, 502.0, 150)
     private val s = ExitForecast9473.Stamp(200, 100, DoubleArray(6) { 0.25 }, 0.63, 7, mark)

@@ -49,6 +49,12 @@ object FinalDecisionGate {
                     ?.takeIf { it.mint == mint && it.lane == canonicalLane7835 && it.version == candidateVersion7835 &&
                         it.mode == mode.name }
 
+        internal val forecastCredit9553: ForecastEntryCredit9553.Stamp?
+            get() = if (!shouldTrade || candidateVersion7835 <= 0L) null else
+                gateChecks.lastOrNull { it.name == "forecast_entry_credit_9553" && it.passed }?.forecastCredit9553
+                    ?.takeIf { it.mint == mint && it.lane == canonicalLane7835 && it.mode == mode.name &&
+                        it.version == candidateVersion7835 }
+
         // V5.9.1368 — PROBE_ONLY is an APPROVED dust-size buy, NOT a veto. The lane
         // wait-override path (BotService ~7616/7640) deliberately returns
         // shouldTrade=true with blockReason="PROBE_ONLY" + qualityPenalty=DUST size to
@@ -143,6 +149,7 @@ object FinalDecisionGate {
         val passed: Boolean,
         val reason: String?,
         val crossTalkEntry: EntrySignalCredit.Stamp?,
+        val forecastCredit9553: ForecastEntryCredit9553.Stamp? = null,
     ) {
         // Keep the three-argument constructor at the other call sites in evaluate().
         constructor(name: String, passed: Boolean, reason: String?) : this(name, passed, reason, null)
@@ -198,12 +205,54 @@ object FinalDecisionGate {
     private fun sizingAwareCacheKey9320(
         key: String,
         receipt: com.lifecyclebot.engine.truth.ResolvedSizingProposal9320.Receipt?,
-    ): String = key + "|priorShape9320=${receipt?.cacheKey ?: "NONE"}"
+        featureRevision8283: Long,
+        admission: com.lifecyclebot.engine.truth.CandidateAdmission8136.Decision8136?,
+    ): String = key + "|priorShape9320=${receipt?.cacheKey ?: "NONE"}" +
+        fdgEvidenceKey9550(featureRevision8283, admission)
 
-    private fun cachedFdgVerdict(key: String): FinalDecision? {
+    internal fun fdgEvidenceKey9550(
+        revision: Long,
+        decision: com.lifecyclebot.engine.truth.CandidateAdmission8136.Decision8136?,
+    ): String = buildString {
+        append("|ev9550=").append(revision)
+        if (decision == null) { append("|NONE"); return@buildString }
+        append('|').append(decision.terminal.name).append('|').append(decision.specific)
+        // Length-prefix semantic text; no debug trace is copied into hot cache keys.
+        for (value in listOf(decision.reason, decision.chosenSetup, decision.basis,
+            decision.evaluatedStage, decision.evaluatedEntryWait)) {
+            if (value == null) append("|-") else append('|').append(value.length).append(':').append(value)
+        }
+        append('|').append(decision.expectedNetPct).append('|').append(decision.costPct)
+        append('|').append(decision.costSizeSol).append('|').append(decision.costMargin8391)
+        append('|').append(decision.nativePhaseWitness8528).append('|').append(decision.strategyClockWitness8535)
+        append('|').append(decision.laneQualified8577)
+    }
+
+    /** Preserves route-degradation telemetry without expanding the hot evaluator's verifier frame. */
+    private fun noteDegradedHelius9551(
+        mode: TradeMode, ts: TokenState, laneName: String, candidate: CandidateDecision,
+        tags: MutableList<String>, checks: MutableList<GateCheck>,
+    ) {
+        if (mode == TradeMode.LIVE && !KeyValidator.isLive("helius")) {
+            // V5.0.3861 — Helius is one RPC/proof provider, not global trading authority.
+            // A 429 here must not hard-block buys while Jupiter/PumpPortal/Dex routes and
+            // wallet-local checks can still operate. Surface degraded finality so sizing,
+            // route telemetry, sell authority, and reconciler can be conservative; do not
+            // set blockReason/shouldTrade=false at FDG. True hard safety still lives in
+            // rug/liquidity/mint/freeze/blacklist gates and the executor choke point.
+            try { PipelineHealthCollector.labelInc("FDG_LIVE_HELIUS_DEGRADED_SOFTSHAPE") } catch (_: Throwable) {}
+            try { ForensicLogger.lifecycle("FDG_LIVE_HELIUS_DEGRADED_SOFTSHAPE", "mint=${ts.mint.take(10)} symbol=${ts.symbol} lane=$laneName side=${candidateSide9320(candidate)}") } catch (_: Throwable) {}
+            tags.add("helius_degraded_softshape")
+            checks.add(GateCheck("helius_live_finality_degraded", true, "Helius unhealthy; continue via route/wallet proof fallbacks, no FDG hard block"))
+        }
+    }
+
+    private fun cachedFdgVerdict(key: String, mint: String, pinnedRevision9550: Long): FinalDecision? {
         val now = System.currentTimeMillis()
         val e = fdgVerdictCache[key] ?: return null
         if (now - e.tsMs <= FDG_VERDICT_CACHE_TTL_MS) {
+            // A coalesced producer can advance the mint after pinning the key, without invalidating this map.
+            if (com.lifecyclebot.engine.truth.FeatureRevision8283.revision8283(mint) != pinnedRevision9550) return null
             try { PipelineHealthCollector.labelInc("FDG_VERDICT_CACHE_HIT") } catch (_: Throwable) {}
             return e.verdict
         }
@@ -218,7 +267,7 @@ object FinalDecisionGate {
             blockReason = econ8418, blockLevel = BlockLevel.EDGE, sizeSol = 0.0)
         fdgVerdictCache[key] = FdgVerdictCacheEntry(verdict, System.currentTimeMillis())
         // V5.0.7951 — a lane block ends before authorize(): name it; a capital-only block is still owner + intent.
-        try { SpecialistOwnership7951.onFdgVerdict7951(verdict.mint, verdict.canonicalLane7835, verdict.candidateVersion7835, verdict.shouldTrade, verdict.blockReason) } catch (_: Throwable) {}
+        try { SpecialistOwnership7951.onFdgVerdict7951(verdict.mint, verdict.canonicalLane7835, verdict.candidateVersion7835, verdict.shouldTrade, verdict.blockReason, mode = verdict.mode.name) } catch (_: Throwable) {}
         try { com.lifecyclebot.engine.truth.StrongTrail9231.onFdg9231(verdict.mint, verdict.shouldTrade, verdict.blockReason) } catch (_: Throwable) {}   // V5.0.9231
         if (fdgVerdictCache.size > 4096) {
             val cutoff = System.currentTimeMillis() - FDG_VERDICT_CACHE_TTL_MS
@@ -1567,7 +1616,6 @@ object FinalDecisionGate {
             // non-lane callers are identical.
             val mpScore = laneScoreBanded  // V5.9.1299 reuse hoisted banded lane score
             val conv = AutonomousMetaPolicy.conviction(learningOwnerLane7534, mpScore, mpRegime, mode.name)
-            AutonomousMetaPolicy.stampDecision(ts.mint, learningOwnerLane7534, mpScore, mpRegime, mode.name)
             if (conv != 1.0) {
                 val before = finalSize
                 finalSize = (finalSize * conv).coerceAtLeast(0.01)
@@ -1596,10 +1644,12 @@ object FinalDecisionGate {
             // settled trades keyed by lane×band×quality×regime×edgePhase.
             // The nudge plans against the predicted distribution. Soft-shape,
             // stamped for closed-loop credit. Fail-open.
-            val fwd = ForwardOutcomeModel.forecast(learningOwnerLane7534, mpScore, candidate.setupQuality, mpRegime, candidate.edgePhase)
-            ForwardOutcomeModel.stamp(ts.mint, learningOwnerLane7534, mpScore, candidate.setupQuality, mpRegime, candidate.edgePhase)
-            // V5.9.1271 — grade the predictor: stamp pWin+E[pnl] so the close can score accuracy.
-            try { com.lifecyclebot.engine.SignalQualityTracker.stamp(ts.mint, learningOwnerLane7534, fwd.pWin, fwd.expectedPnl) } catch (_: Throwable) {}
+            val fwd = ForwardOutcomeModel.forecast(learningOwnerLane7534, mpScore, candidate.setupQuality, mpRegime,
+                candidate.edgePhase, isPaper = mode == TradeMode.PAPER)
+            checks.add(GateCheck("forecast_entry_credit_9553", true, null, null,
+                ForecastEntryCredit9553.Stamp(ts.mint, learningOwnerLane7534, mode.name, candidateVersion7623,
+                    System.currentTimeMillis(), mpScore, mpRegime, candidate.setupQuality, candidate.edgePhase,
+                    fwd.pWin, fwd.expectedPnl)))
             try { com.lifecyclebot.engine.MomentumPredictorAI.stampEntryPrediction7441(ts.mint) } catch (_: Throwable) {}
 
             // V5.9.1358 — DUAL-BRAIN VETO → SIZE-SHAPE (operator mandate:
@@ -1951,6 +2001,9 @@ object FinalDecisionGate {
         // V5.0.8198 P0-B — the record is built AFTER the authoritative score is known and reads this snapshot's score and
         // fluid floor as its generic prior, so a candidate with no SUPPORTED edge terminates on GENERIC_PRIOR_CLEARS /
         // GENERIC_SCORE_FLOOR with the real numbers in its trace instead of NO_SUPPORTED_EDGE (unreachable branch before).
+        // Stamp the evidence before assessment. A concurrent newer print must
+        // not make an earlier assessment reusable under the newer revision.
+        val fdgFeatureRevision9550 = com.lifecyclebot.engine.truth.FeatureRevision8283.revision8283(ts.mint)
         val candidateAdmission8136 = try {
             com.lifecyclebot.engine.truth.CandidateAdmission8136.assess8136(
                 ts, floorLane7266, candidateVersion = candidateVersion7623,
@@ -2031,23 +2084,12 @@ object FinalDecisionGate {
         val canonicalPrimaryLane6658 = com.lifecyclebot.engine.truth.CanonicalLaneIdentity6506.canonical(
             specialistLane?.takeIf { it.isNotBlank() } ?: tradingModeTag?.name ?: "CORE")
         val laneName = canonicalPrimaryLane6658
-        val fdgSide = candidateSide9320(candidate)
         val fdgCacheKey = sizingAwareCacheKey9320(
-            fdgCacheKey(ts, candidate, canonicalPrimaryLane6658, fdgSide, laneScore, candidateVersion7623, proposedSizeSol), sizingReceipt9320)
-        cachedFdgVerdict(fdgCacheKey)?.let { return it }
+            fdgCacheKey(ts, candidate, canonicalPrimaryLane6658, candidateSide9320(candidate), laneScore, candidateVersion7623, proposedSizeSol),
+            sizingReceipt9320, fdgFeatureRevision9550, candidateAdmission8136)
+        cachedFdgVerdict(fdgCacheKey, ts.mint, fdgFeatureRevision9550)?.let { return it }
 
-        if (mode == TradeMode.LIVE && !KeyValidator.isLive("helius")) {
-            // V5.0.3861 — Helius is one RPC/proof provider, not global trading authority.
-            // A 429 here must not hard-block buys while Jupiter/PumpPortal/Dex routes and
-            // wallet-local checks can still operate. Surface degraded finality so sizing,
-            // route telemetry, sell authority, and reconciler can be conservative; do not
-            // set blockReason/shouldTrade=false at FDG. True hard safety still lives in
-            // rug/liquidity/mint/freeze/blacklist gates and the executor choke point.
-            try { PipelineHealthCollector.labelInc("FDG_LIVE_HELIUS_DEGRADED_SOFTSHAPE") } catch (_: Throwable) {}
-            try { ForensicLogger.lifecycle("FDG_LIVE_HELIUS_DEGRADED_SOFTSHAPE", "mint=${ts.mint.take(10)} symbol=${ts.symbol} lane=$laneName side=$fdgSide") } catch (_: Throwable) {}
-            tags.add("helius_degraded_softshape")
-            checks.add(GateCheck("helius_live_finality_degraded", true, "Helius unhealthy; continue via route/wallet proof fallbacks, no FDG hard block"))
-        }
+        noteDegradedHelius9551(mode, ts, laneName, candidate, tags, checks)
         // V5.0.6025 — single source of truth for FDG score gates.
         // laneScore is the lane/Toolkit/brain consensus score. candidate.entryScore is
         // often stale V3/core score. Use a bounded effective score for score/quality
@@ -5182,12 +5224,7 @@ object FinalDecisionGate {
                         val oracleDegenerate7380 = try {
                             com.lifecyclebot.engine.truth.PredictiveEntryOracle6915.isDegenerateNow7120()
                         } catch (_: Throwable) { true }
-                        val evidenceObjections7380 = report.objections.count {
-                            it.startsWith("FORWARD_COMPONENT_NEGATIVE") || it.startsWith("FUSED_LIVE_NEGATIVE") ||
-                                it.startsWith("REALISED_LIVE_NEGATIVE") || it.startsWith("META_POLICY_NEGATIVE") ||
-                                it.startsWith("LOSING_PATTERN_DANGER_ZONE") || it.startsWith("PROVEN_DEAD_CONTEXT") ||
-                                it.startsWith("LEARNED_TOXIC_LANE")
-                        }
+                        val evidenceObjections7380 = BrainConsensusGate.independentSoftEvidence9553(report.objections)
                         // V5.0.7548 — proven consensus evidence is mode-neutral authority.
                         if (oracleProven7263 && !oracleDegenerate7380 && evidenceObjections7380 >= 2) {
                             shouldTradeFinal = false

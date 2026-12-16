@@ -28,7 +28,11 @@ class Aate8212AdmissionRecoveryTest {
 
     @Test fun quoteUsesAffordableRoutableFloorButNeverPromisesAnUnaffordableSize() {
         val normalized = NetEdge8030.admissionQuoteSize8212(0.0100, 0.3690, 104.03)
-        assertTrue("subroute quote must be costed on a actually routable size", normalized > 0.027)
+        // superseded by V5.0.9573 (R142, owner "Small stake"): the routable size is the fee wall (fixed round trip / 5 %),
+        // not the $3 minimum (0.0288 at $104.03). A sub-wall request is still costed at the routable size, never below it.
+        val wall = com.lifecyclebot.engine.truth.SmallStake9517.wallNow9517()
+        val routable = if (wall.isFinite() && wall > 0.0) wall.coerceIn(0.010, 0.05) else 0.0288
+        assertEquals("subroute quote must be costed on a actually routable size", maxOf(0.0100, routable), normalized, 1e-12)
         assertTrue(normalized < 0.04)
         assertEquals(0.05, NetEdge8030.admissionQuoteSize8212(0.05, 0.3690, 104.03), 0.0)
         assertEquals(0.01, NetEdge8030.admissionQuoteSize8212(0.01, 0.006, 104.03), 0.0)

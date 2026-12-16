@@ -72,6 +72,20 @@ object ExitProviderHealth {
             TIMEOUT_WORD_7310.containsMatchIn(m)
     }
 
+    /**
+     * Requotes use the same two-failure circuit as initial quotes. Only the
+     * policy class is logged here; keep raw provider responses out of this path.
+     */
+    fun rotateAfterJupiterRequoteFailure9551(message: String?): Boolean {
+        if (!isProviderClassFailure(message)) return false
+        val rotate = try {
+            recordJupiterProviderFailure("SELL_REQUOTE_PROVIDER_FAILURE")
+            isJupiterExitDegraded()
+        } catch (_: Exception) { false }
+        if (rotate) try { PipelineHealthCollector.labelInc("SELL_REQUOTE_PROVIDER_ROTATE") } catch (_: Exception) {}
+        return rotate
+    }
+
     @Volatile private var jupiterLastFailMs7310: Long = 0L
     @Volatile private var pumpLastFailMs7310: Long = 0L
     private val pumpFailHistory7310 = ConcurrentLinkedDeque<Long>()

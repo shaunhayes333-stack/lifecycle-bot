@@ -22,7 +22,7 @@ import java.util.concurrent.atomic.AtomicInteger
  * to find direction. Self-correcting: any non-scratch close resets the
  * counter and the gate reverts to normal cadence.
  *
- * ISOLATION: state is keyed on lane-tag string. Meme lanes (MOONSHOT,
+ * ISOLATION: state is keyed on both the settled trading book and lane tag. Meme lanes (MOONSHOT,
  * SHITCOIN, EXPRESS, BLUECHIP, QUALITY, MANIPULATED) and crypto lanes
  * (CRYPTO_SPOT, CRYPTO_LEV) never collide because their tags differ. Zero
  * persistence — counters reset on bot restart, which is the correct
@@ -36,7 +36,10 @@ object ScratchStreakRegistry {
     /** Streak threshold at which callers should extend their exit windows. */
     const val TRAP_STREAK_THRESHOLD = 4
 
-    private val streaks = ConcurrentHashMap<String, AtomicInteger>()
+    private val liveStreaks = ConcurrentHashMap<String, AtomicInteger>()
+    private val paperStreaks = ConcurrentHashMap<String, AtomicInteger>()
+
+    private fun book(isPaper: Boolean) = if (isPaper) paperStreaks else liveStreaks
 
     private fun key(lane: String): String = lane.uppercase().ifBlank { "UNKNOWN" }
 
@@ -44,10 +47,10 @@ object ScratchStreakRegistry {
      * Feed one closed-trade outcome. Increments the lane's streak if the
      * close is in the scratch zone; resets to 0 on any clear win or loss.
      */
-    fun recordOutcome(lane: String, pnlPct: Double) {
+    fun recordOutcome(lane: String, pnlPct: Double, isPaper: Boolean) {
         try {
             if (pnlPct.isNaN() || pnlPct.isInfinite()) return
-            val counter = streaks.getOrPut(key(lane)) { AtomicInteger(0) }
+            val counter = book(isPaper).getOrPut(key(lane)) { AtomicInteger(0) }
             if (kotlin.math.abs(pnlPct) < SCRATCH_PNL_MAGNITUDE_PCT) {
                 counter.incrementAndGet()
             } else {
@@ -57,13 +60,13 @@ object ScratchStreakRegistry {
     }
 
     /** Current consecutive-scratch count for the lane. */
-    fun streakFor(lane: String): Int = streaks[key(lane)]?.get() ?: 0
+    fun streakFor(lane: String, isPaper: Boolean): Int = book(isPaper)[key(lane)]?.get() ?: 0
 
     /** True when the lane has crossed the trap threshold. */
-    fun isInTrap(lane: String): Boolean = streakFor(lane) >= TRAP_STREAK_THRESHOLD
+    fun isInTrap(lane: String, isPaper: Boolean): Boolean = streakFor(lane, isPaper) >= TRAP_STREAK_THRESHOLD
 
     /** Manual reset (operator override / new session). */
-    fun reset(lane: String) {
-        streaks[key(lane)]?.set(0)
+    fun reset(lane: String, isPaper: Boolean) {
+        book(isPaper)[key(lane)]?.set(0)
     }
 }

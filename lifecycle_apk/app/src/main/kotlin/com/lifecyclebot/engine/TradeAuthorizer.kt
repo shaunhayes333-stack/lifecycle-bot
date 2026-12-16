@@ -394,7 +394,13 @@ object TradeAuthorizer {
             try { ToolkitSignalSheet.recordPreSizeRefusal7809(requestedBook.name, "AUTH_$reason") } catch (_: Throwable) {}
             // V5.0.9027 — an allowed candidate the authorizer then refuses frees its lane's probe slot (9024 freed it on the
             // gate's refusal and on a dropped ticket; this third ending held it 90 s: 93 PROBE_OCCUPIED in 10.5 min on 9026)
-            try { com.lifecyclebot.engine.truth.LaneRealisedProbe8424.release9024(requestedBook.name, mint, reason) } catch (_: Throwable) {}
+            if (!isPaperMode) try {
+                val probe = com.lifecyclebot.engine.truth.LaneRealisedProbe8424
+                if (sealedTicketAttempt7948.isBlank())
+                    probe.release9024(requestedBook.name, mint, "LIVE", candidateVersion7624, reason)
+                else if (probe.releasable9024(reason))
+                    probe.releaseTicket9551(requestedBook.name, mint, "LIVE", candidateVersion7624, sealedTicketAttempt7948)
+            } catch (_: Throwable) {}
             try {
                 com.lifecyclebot.engine.market.SpecialistCandidateBooks7803.markLost(
                     requestedBook.name, mint, candidateVersion7624, reason,

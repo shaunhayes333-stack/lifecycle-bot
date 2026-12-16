@@ -26,6 +26,21 @@ class Aate8198HeldReserveMarkTest {
         assertNull(h.cpSellOutSol8198(Double.NaN, 1e9, 1e6, 0.01))
     }
 
+    @Test fun heldQuantityFastPathMatchesOriginalDecimalBits() {
+        val random = java.util.Random(8198L)
+        val boundary = BigInteger.ONE.shiftLeft(53)
+        val quantities = listOf(BigInteger.ONE, BigInteger.valueOf(10), BigInteger.valueOf(1_000_000_001),
+            boundary - BigInteger.ONE, boundary, boundary + BigInteger.ONE,
+            BigInteger.valueOf(Long.MAX_VALUE), BigInteger.ONE.shiftLeft(127))
+        for (decimals in 0..18) {
+            for (raw in quantities + List(1024) { BigInteger.valueOf((random.nextLong() ushr 11) + 1L) }) {
+                val exact = java.math.BigDecimal(raw).movePointLeft(decimals).toDouble()
+                assertEquals("raw=$raw decimals=$decimals", exact.toRawBits(),
+                    h.scaledHeldQuantity9567(raw, decimals).toRawBits())
+            }
+        }
+    }
+
     @Test fun noFreshReserveMeansNoMarkNeverAGuess() {
         assertNull(h.venueReserveSellPriceUsd8198("UnknownMint8198xxxxxxxxxxxxxxxxxxxxxx", BigInteger.valueOf(1_000_000_000L), 6, 150.0))
         assertNull(h.venueReserveSellPriceUsd8198("UnknownMint8198xxxxxxxxxxxxxxxxxxxxxx", BigInteger.valueOf(1_000_000_000L), 6, 0.0))

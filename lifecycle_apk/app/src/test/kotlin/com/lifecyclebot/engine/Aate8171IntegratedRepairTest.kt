@@ -67,6 +67,9 @@ class Aate8171IntegratedRepairTest {
         assertEquals(CandidateAdmission8136.Terminal8136.ADMIT, admitted.terminal)
         assertTrue(admitted.trace.any { it.startsWith("grossFromProvenNetLower8171=") })
         assertEquals(17.0, admitted.expectedNetPct, 1e-9)
+        val live = c.decide8136(base.copy(live = true))
+        assertEquals(CandidateAdmission8136.Terminal8136.DEFER_DATA, live.terminal)
+        assertTrue(live.expectedNetPct.isNaN())
     }
 
     @Test fun theUnknownStageRoutesOnlyGenuinelyEstablishedNativeFits() {

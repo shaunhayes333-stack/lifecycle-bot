@@ -45,7 +45,7 @@ class Aate8030NetEdgeTest {
     @Test fun oneStopPerLaneAndScalpsClearTheirCost() {
         assertTrue(src("engine/Executor.kt").contains("val rawSL = com.lifecyclebot.engine.cortex.StopAuthority7887.stopMagFor(ts)"))
         // V5.0.8169 — the first-12-minute stop is the position's own ordinary stop (15..25%), not a flat -15.
-        assertTrue(src("v3/scoring/MoonshotTraderAI.kt").contains("if (holdMinutes <= 12) stop = maxOf(stop, -com.lifecyclebot.engine.ExitDoctrine8169.earlyRunnerStopMag8169(mint))"))
+        assertTrue(src("v3/scoring/MoonshotTraderAI.kt").contains("if (holdMinutes <= 12) stop = maxOf(stop, -com.lifecyclebot.engine.ExitDoctrine8169.earlyRunnerStopMag8169(ts, held))"))
         val size = 0.001
         for (owner in listOf("TREASURY", "CASHGEN")) {
             val cost = NetEdge8030.costPct8030(owner, size, 0.0)

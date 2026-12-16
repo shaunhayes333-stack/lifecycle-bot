@@ -50,6 +50,47 @@ object CanonicalPaperTerminalBridge6469 {
         val canonicalSlice8527: CanonicalPartialReceipt8527? = null,
     )
 
+    data class TerminalReservation9545(
+        val result: PositionStateLedger6454.ReserveResult,
+        val position: CanonicalPositionAuthority6441.Position?,
+        val reason: String,
+    )
+
+    /**
+     * V5.0.9545 — one monitor owns PAPER partial finalization and terminal
+     * reservation + canonical remainder capture.  This closes the interval in
+     * which Executor used to snapshot the whole lot, a peak partial cut it,
+     * and the terminal then attempted the stale pre-partial raw quantity.
+     */
+    @Synchronized
+    fun reserveTerminalSnapshot9545(positionId: String, reason: String): TerminalReservation9545 {
+        val reserved = PositionStateLedger6454.reserveTerminalSell(positionId, reason)
+        if (reserved != PositionStateLedger6454.ReserveResult.RESERVED) {
+            return TerminalReservation9545(reserved, null, "RESERVE_$reserved")
+        }
+        val position = CanonicalPositionAuthority6441.getPosition(positionId)
+        val valid = position != null && position.mode.equals("paper", true) &&
+            position.remainingQtyRaw > BigInteger.ZERO &&
+            position.lifecycle in setOf(
+                CanonicalPositionAuthority6441.Lifecycle.OPEN,
+                CanonicalPositionAuthority6441.Lifecycle.PARTIALLY_CLOSED,
+            )
+        if (!valid) {
+            PositionStateLedger6454.abandonTerminalSell(positionId, "reserve_snapshot_invalid_9545")
+            try { PipelineHealthCollector.labelInc("PAPER_TERMINAL_RESERVATION_NO_OPEN_SNAPSHOT_9545") } catch (_: Throwable) {}
+            return TerminalReservation9545(
+                PositionStateLedger6454.ReserveResult.REJECTED_UNKNOWN, null, "NO_OPEN_CANONICAL_SNAPSHOT_9545",
+            )
+        }
+        val openPosition = requireNotNull(position)
+        try {
+            SellQtyBoundaryClamp6427.syncAuthoritativeRaw(
+                positionId, openPosition.originalQtyRaw, openPosition.remainingQtyRaw,
+            )
+        } catch (_: Throwable) {}
+        return TerminalReservation9545(reserved, openPosition, "RESERVED_WITH_FRESH_CANONICAL_SNAPSHOT_9545")
+    }
+
     private data class Claim(
         val idKey: String,
         val granted: Boolean,
@@ -152,6 +193,26 @@ object CanonicalPaperTerminalBridge6469 {
         solUsdAtExit7032: Double = 0.0,
         basisDerivedProceeds8083: Boolean = false,
     ): Result {
+        // V5.0.9545 — direct partial operations share this object's monitor
+        // with terminal reservation. If the terminal got CLOSING first, refuse
+        // before claims, canonical quantity, cash, journal or tier state can
+        // move. If the partial got this monitor first it completes atomically;
+        // the later terminal reservation captures its new exact remainder.
+        if (directPositionMutation6486) {
+            val lifecycle9545 = PositionStateLedger6454.lifecycle(positionId)
+            if (lifecycle9545 == PositionStateLedger6454.Lifecycle.CLOSING ||
+                lifecycle9545 == PositionStateLedger6454.Lifecycle.CLOSED
+            ) {
+                try {
+                    PipelineHealthCollector.labelInc("PAPER_PARTIAL_REFUSED_TERMINAL_OWNER_9545")
+                    ForensicLogger.lifecycle(
+                        "PAPER_PARTIAL_REFUSED_TERMINAL_OWNER_9545",
+                        "positionId=${positionId.take(18)} lifecycle=$lifecycle9545 soldRaw=$soldQtyRaw terminal=$terminal action=no_mutation",
+                    )
+                } catch (_: Throwable) {}
+                return Result(false, false, false, "PARTIAL_TERMINAL_OWNER_$lifecycle9545")
+            }
+        }
         val canonicalBefore6522 = CanonicalPositionAuthority6441.getPosition(positionId)
         val sellDecimals6522 = canonicalBefore6522?.quantityScale ?: -1
         val qtyValidation6522 = CanonicalSellQuantityGuard6522.validate(
@@ -376,8 +437,17 @@ object CanonicalPaperTerminalBridge6469 {
                 positionId8585 = positionId,
             )
             if (!ledgerApplied6486) {
-                try { PipelineHealthCollector.labelInc("PAPER_TERMINAL_LEDGER_COMMIT_FAILED_6486") } catch (_: Throwable) {}
-                return Result(false, true, false, "LEDGER_COMMIT_FAILED")
+                val ledgerWhy9545 = PaperAccountLedger6430.consumeSellAtomicRefusal9545(sellSig)
+                try {
+                    PipelineHealthCollector.labelInc("PAPER_TERMINAL_LEDGER_COMMIT_FAILED_6486")
+                    PipelineHealthCollector.labelInc("PAPER_TERMINAL_LEDGER_COMMIT_FAILED_9545_${ledgerWhy9545.take(64)}")
+                    ForensicLogger.lifecycle(
+                        "PAPER_TERMINAL_LEDGER_COMMIT_FAILED_9545",
+                        "positionId=${positionId.take(18)} mint=${mint.take(10)} event=${sellSig.take(48)} " +
+                            "terminal=$terminal reason=$ledgerWhy9545 gross=$grossProceedsSol basis=$soldCostBasisSol fee=$settlementFees8391 action=receipt_pending_exact_cause",
+                    )
+                } catch (_: Throwable) {}
+                return Result(false, true, false, "LEDGER_COMMIT_FAILED_$ledgerWhy9545")
             }
             CanonicalEconomicEvent6635.markCommitted(sellSig, CanonicalEconomicEvent6635.Store.LEDGER, "CanonicalPaperTerminalBridge6469")
 

@@ -164,6 +164,7 @@ object ExecutableOpenGate {
         val sealPriceSource9311: String = "",
         val copyEntry9311: CopyEntryEvidence9311? = null,
         val crossTalkEntry: EntrySignalCredit.Stamp? = null,
+        val forecastCredit9553: ForecastEntryCredit9553.Stamp? = null,
     ) {
         /** V5.0.8418 — the SOL notional the executor may submit and record for this ticket. */
         val sealedSpotNotionalSol8418: Double get() = resolvedSize * spotScaleLeverage8418
@@ -1114,6 +1115,15 @@ object ExecutableOpenGate {
         if (attemptId.isBlank()) return
         val hadIntent = activeExecutionIntents6519.values.any { it.attemptId == attemptId }
         val hadClaim = executableBuyClaim6487.values.any { it == attemptId || it.startsWith("$attemptId:") }
+        val failedTicket9563 = executionTickets[attemptId]
+        // Name the terminal before revoking its ticket. The treasury wrapper
+        // can return false without running a specialist terminal backstop.
+        // A signed unresolved fill still belongs to reconciliation, not here.
+        if (failedTicket9563?.mode == "LIVE" && failedTicket9563.mint == mint) try {
+            if (com.lifecyclebot.network.SignedTxLedger8085.unresolvedAttempt8198(attemptId) == null) {
+                ToolkitSignalSheet.terminalizeUnexecutedTicket7948(failedTicket9563.canonicalLane, attemptId, reason)
+            }
+        } catch (_: Throwable) {}
         revokeAttempt6514(attemptId, mint, "")
         if (hadIntent || hadClaim) try {
             PipelineHealthCollector.labelInc("LIVE_FAILED_BUY_RELEASED_8475")
@@ -2534,6 +2544,9 @@ object ExecutableOpenGate {
                             crossTalkEntry = if (exactFdgBuy7858 && !paperRuntime && winner.candidateVersion == candidateVersion &&
                                 canonicalLane6519 == authoritativeFdgDecision7858?.canonicalLane7835)
                                 authoritativeFdgDecision7858?.crossTalkEntry else null,
+                            forecastCredit9553 = if (exactFdgBuy7858 && winner.candidateVersion == candidateVersion &&
+                                canonicalLane6519 == authoritativeFdgDecision7858?.canonicalLane7835)
+                                authoritativeFdgDecision7858?.forecastCredit9553 else null,
                             runnerEntry = admissionProof?.let { it.specificEdge && it.basis.startsWith("RUNNER_GRAB:") } == true,
                             expiresAtMs6613 = System.currentTimeMillis() + if (paperRuntime)
                                 // V5.0.6626 §RUNTIME_LOOP_UNCHOKE §2 — adaptive TTL on fresh ticket seal.

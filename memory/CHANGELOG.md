@@ -1,3 +1,33 @@
+## V5.0.9542 — fired runner and positive-fluid floors use the urgent-profit landing path
+
+- Named the WAHA automatic SHITCOIN counterexample by full mint and position: +37.8% peak, +15.14% retained trigger,
+  +0.391089% exact whole-position receipt, 21.6-second trigger-to-fill and one failed broadcast before the landed send.
+- Named RETURN as a separate automatic EXPRESS counterexample: +10.8% peak, positive fluid-floor
+  `RAPID_TRAILING_STOP`, +3.817058% exact signed close and 15.407-second decision-to-confirmation.
+- Reproduced the frozen-parent omission: all three exact automatic runner-floor reasons and exact positive-fluid-floor
+  reason bypassed the shared urgent
+  profit classifier used by the lease, local-first/prebuild and fast-land consumers.
+- Added those four exact reasons and made the off-loop coalesce clock consume the same classifier. This changes execution
+  urgency after a floor already fires; it does not change the floor, quantity, wallet, exposure or safety authority.
+- Locked `ProtectiveExitClass7807` and `SellSafetyPolicy` byte-identical to 9541. Runner trails remain ordinary
+  `PROFIT_PROTECTION` under the existing 500-bps maximum; loss-side `RAPID_FLUID_STOP`, stale-cull and manual stay out.
+- 9541 remains rejected. Its build correctly failed on the corrupt-parent UTF-8 diff before Android tests; 9542 is
+  based on the clean exact 9541 tree so the guard can evaluate the real one-parent change without being weakened.
+- No fill-price, strict-under-10, OOM or financial improvement is claimed pending exact release and later device receipts.
+
+---
+
+## V5.0.9541 — restore the complete tested Executor and fail closed on publication truncation
+
+- Rejected remote 5.0.9540 after its build receipt exposed that `Executor.kt` was published as 786,440 bytes/12,150 lines instead of the tested 2,232,188 bytes/33,780 lines. No Android XML test ran; zero XML failures were available.
+- Restored the complete intended Executor, including the explicit-`Unit` 9539 compiler repair.
+- Added `test_publication_integrity_9541.py`, executed before the release receipt, pinning exact bytes, lines, SHA-256 and required tail markers.
+- Repaired the independent Android compiler failure exposed by smoke `49441840156`: finalized-bus pending ownership now uses explicit `ConcurrentHashMap.containsKey(consumer)` rather than Kotlin's rejected ambiguous `in` expression, with a source regression for both forms.
+- Carried the 9540 finalized-bus unresolved-ID batching and its fairness/settlement semantics unchanged. No trading authority, safety, wallet, sizing, route, stop or financial limit changed.
+- Runtime, OOM, strict-under-10 timing and after-cost growth remain unproven until exact 9541 release/device evidence.
+
+---
+
 ## V5.0.6741 — §1 owner-lane restore + §2 SOL/token USD fabrication removed (PENDING CI)
 
 Directive Section 1 and Section 2 landed at the actual code source.
@@ -6223,3 +6253,25 @@ operator directive that drove the change.
 
 Coverage: Aate6753ThroughputAndAutonomyEarlyTest.
 Build AATE APK ✅ GREEN at V5.0.6755 (2562/2562 unit tests).
+## 5.0.9538 — combined runner and authority repair (15 December 2026 Brisbane)
+
+- From accepted 5.0.9537 `ef950ad5b2ab89d04c1a97f240ec06e7e0cff1d1`, route the named dual-confirmed 6x bank through the exact 95% partial authority and require a non-terminal receipt before success. The generic 95% control still preserves the established 20% residual.
+- Refuse PAPER peak mutation while mint identity or mark authority is invalid; valid repaired marks retain the existing ratchet.
+- Publish PAPER `CLOSE_REQUESTED` only at the actual settlement boundary, after duplicate, deferral, lot and runner/moonbag holds.
+- Replace adjacent exact-mint and family checks with one immutable position census.
+- Stop LIVE DNA profitability overrides from reading PAPER or manual results; use only clean automatic LIVE terminal receipts.
+- No risk, size, wallet, route, stop, hard-floor, catastrophe or live-mode change. Android/device and financial results remain unproved until the exact release gates and successor receipts exist.
+
+## 5.0.9539 — ART verifier and evidence-label repair (15 December 2026 Brisbane)
+
+- Reject 9538 after build `49433900382` proved its partial settlement method crossed the pinned ART method budget. Extract the exact receipt handling without changing or rebaselining the guard.
+- Keep 9538's exact 6x bank and refusal callbacks, but move their formatting/construction out of `runManageOnly` and `requestPartialSellWithDelivery8527` so both methods stay within device-proven limits.
+- Label the general strategy leaderboard as the mixed-mode operator/accounting view; automatic LIVE DNA continues to use the separate clean LIVE terminal board.
+- No trading authority or financial safeguard changes. Android/device and all behavioral/financial outcomes remain unproved pending exact-candidate acceptance and receipts.
+
+## 5.0.9540 — compile recovery and bounded finalized retry (15 December 2026 Brisbane)
+
+- Reject 9539 after build `49436680230` and smoke `49436680045` both proved its extracted partial-refusal expression returned nullable `Unit`. Use an explicit `Unit` block body without changing callback or refusal semantics.
+- Replace the finalized bus retry's retained-history × consumer sweep with exact per-consumer unresolved IDs, a 32-ID fair batch, exact ACK/exclusion settlement and failed-ID tail reinsertion. ModeLearning keeps its existing eligibility/priority rules over the bounded unresolved set.
+- At the captured 5,494 terminals / 29 consumers, the source-backed retry comparison changes 159,326 possible delivery visits per pass to at most 928 (99.42% fewer) while a failure-tail control reaches 101/101 identities. This is model/source evidence only.
+- No trading or financial authority changes. Android/device, heap/OOM and all behavioral/financial results remain unproved pending the exact release chain and successor receipts.

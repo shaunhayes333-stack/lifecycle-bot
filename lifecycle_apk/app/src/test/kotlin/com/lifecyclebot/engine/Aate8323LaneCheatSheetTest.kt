@@ -210,6 +210,84 @@ class Aate8323LaneCheatSheetTest {
         assertEquals("the probing coin reads NEUTRAL", Verdict8323.NEUTRAL, LaneCheatSheet8323.effectiveVerdict8323(lane, id, "mintA", t + 3_000L))
     }
 
+    @Test fun rankingDoesNotReserveAnAvoidedAlternativeForTheWrongMint() {
+        val lane = "DIP_HUNTER"
+        val id = "TEST_RANK_PREVIEW_8323"
+        val t = 18_000_000L
+        LaneCheatSheet8323.applyRecords8323(lane, listOf(rec(id, 40.0, -6.0, 1.5)))
+        assertEquals(Verdict8323.NEUTRAL, LaneCheatSheet8323.rankingVerdict8323(lane, id, "watch-only", t, true))
+        assertEquals(Verdict8323.AVOID, LaneCheatSheet8323.rankingVerdict8323(lane, id, "selected", t, false))
+        assertTrue(LaneCheatSheet8323.reprobe8323(lane, id, "selected", t + 1, slotFree = true))
+        assertEquals(Verdict8323.NEUTRAL, LaneCheatSheet8323.rankingVerdict8323(lane, id, "selected", t + 2, false))
+        assertEquals(Verdict8323.AVOID, LaneCheatSheet8323.rankingVerdict8323(lane, id, "watch-only", t + 2, true))
+        assertEquals(Verdict8323.NEUTRAL, LaneCheatSheet8323.effectiveVerdict8323(lane, id, "selected", t + 2))
+        assertEquals(Verdict8323.AVOID, LaneCheatSheet8323.effectiveVerdict8323(lane, id, "watch-only", t + 2))
+        assertTrue(src("engine/cortex/LanePlaybook7907.kt").contains("memo8323.getOrPut(id) { LaneCheatSheet8323.rankingVerdict8323("))
+    }
+
+    @Test fun twoSimultaneousSelectedMintsCannotBothReserveTheSameSetup() {
+        val sheet = LaneCheatSheet8323
+        val lane = "DIP_HUNTER"
+        val t = 19_000_000L
+        val pool = java.util.concurrent.Executors.newFixedThreadPool(2)
+        try {
+            fun race(setup: String, first: String, second: String, secondAt: Long): List<Boolean> {
+                val ready = java.util.concurrent.CyclicBarrier(2)
+                fun enter(mint: String, at: Long) = pool.submit(java.util.concurrent.Callable {
+                    sheet.reprobeWithSlot8323(lane, setup, mint, at) {
+                        ready.await(5, java.util.concurrent.TimeUnit.SECONDS)
+                        true
+                    }
+                })
+                val left = enter(first, t)
+                val right = enter(second, secondAt)
+                return listOf(left, right).map { it.get(6, java.util.concurrent.TimeUnit.SECONDS) }
+            }
+
+            val setup = "TEST_CONCURRENT_REPROBE_8323"
+            val outcomes = race(setup, "left", "right", t + 1)
+            assertEquals(1, outcomes.count { it })
+            val winner = if (outcomes[0]) "left" else "right"
+            val other = if (outcomes[0]) "right" else "left"
+            assertTrue(sheet.reprobe8323(lane, setup, winner, t + 2, slotFree = false))
+            assertFalse(sheet.reprobe8323(lane, setup, other, t + 2, slotFree = true))
+            assertTrue(sheet.reprobe8323(lane, setup, other, t + sheet.REPROBE_GAP_MS_8323 + 2, slotFree = true))
+            assertTrue(race("TEST_CONCURRENT_SAME_REPROBE_8323", "same", "same", t + 1).all { it })
+        } finally {
+            pool.shutdownNow()
+        }
+    }
+
+    @Test fun hardSafetyDoesNotConsumeTheNextSelectedCoinsReprobe() {
+        val sheet = LaneCheatSheet8323
+        val mode = RuntimeModeAuthority.current()
+        val lane = "DIP_HUNTER"
+        val id = "TEST_PRE_SAFETY_REPROBE_8323"
+        val t = System.currentTimeMillis()
+        try {
+            RuntimeModeAuthority.publishConfig(paperMode = true, autoTrade = false)
+            sheet.applyRecords8323(lane, listOf(rec(id, 40.0, -6.0, 1.5)))
+            assertEquals(Verdict8323.AVOID, sheet.verdictOf8323(lane, id))
+            val hardRefusal = "FREEZE_AUTHORITY"
+            val blocked = CandidateAdmission8136.readAdmissionSheet8323(
+                com.lifecyclebot.data.TokenState("freeze"), lane, listOf(id), id, t, hardRefusal)
+            val blockedDecision = CandidateAdmission8136.decide8136(
+                Candidate8136("freeze", lane, selectedSetup = id, safetyRefusal = hardRefusal,
+                    sheet8323 = blocked.first, sheetReadSucceeded8323 = blocked.second))
+            assertEquals("SAFETY_REFUSED_8136", blockedDecision.reason)
+            assertFalse(blocked.second)
+            val next = CandidateAdmission8136.readAdmissionSheet8323(
+                com.lifecyclebot.data.TokenState("eligible"), lane, listOf(id), id, t + 1, null)
+            assertTrue(next.second)
+            assertFalse("next eligible selected mint receives the grant", next.first.containsKey(id))
+            val other = CandidateAdmission8136.readAdmissionSheet8323(
+                com.lifecyclebot.data.TokenState("other"), lane, listOf(id), id, t + 2, null)
+            assertEquals("AVOID", other.first[id])
+        } finally {
+            RuntimeModeAuthority.publishConfig(mode.authority == RuntimeModeAuthority.Mode.PAPER, mode.autoTrade)
+        }
+    }
+
     // ── consumers read the sheet ──
 
     @Test fun thePlaybookChoiceAndStrategyPickPutFavourFirstAndDropAvoid() {

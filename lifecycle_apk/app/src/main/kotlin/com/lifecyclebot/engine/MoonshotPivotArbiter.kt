@@ -27,6 +27,8 @@ object MoonshotPivotArbiter {
         val reasons: List<String>,
         val cleanWrPct: Double,
         val cleanPnlSol: Double,
+        // A lane-history warning alone must not block a mint with its own proof.
+        val mintWatchOnly: Boolean = false,
     )
 
     fun decide(
@@ -90,13 +92,14 @@ object MoonshotPivotArbiter {
         if (!routeProof || !basisTrusted || !rugProof) {
             emit("MOONSHOT_DUMP_REJECTED_TO_WATCH")
             reasons += "MOONSHOT_ROUTE_OR_BASIS_PROOF_REQUIRED"
-            return Decision(PivotMode.WATCH_PROBATION, "MOONSHOT", "WATCH_PROBATION", null, false, reasons, cleanWr, cleanPnl)
+            return Decision(PivotMode.WATCH_PROBATION, "MOONSHOT", "WATCH_PROBATION", null, false, reasons, cleanWr, cleanPnl, mintWatchOnly = true)
         }
 
         if (dangerBucket && !(goldenGoose && routeProof && (runnerProof7403 || reclaimProof))) {
             emit("MOONSHOT_DANGER_BUCKET_WATCH_7403")
             reasons += "MOONSHOT_DANGER_BUCKET_REQUIRES_RUNNER_OR_RECLAIM_PROOF_7403"
-            return Decision(PivotMode.WATCH_PROBATION, "MOONSHOT", "WATCH_PROBATION", null, false, reasons, cleanWr, cleanPnl)
+            val mintWatchOnly = (!runnerProof7403 && !reclaimProof) || (dump && !reclaimProof)
+            return Decision(PivotMode.WATCH_PROBATION, "MOONSHOT", "WATCH_PROBATION", null, false, reasons, cleanWr, cleanPnl, mintWatchOnly)
         }
 
         val normalAllowed = cleanWr >= 35.0 && cleanPnl >= 0.0 && pWin >= 0.35 &&
@@ -110,13 +113,16 @@ object MoonshotPivotArbiter {
         if (dump && !reclaimProof) {
             emit("MOONSHOT_DUMP_REJECTED_TO_WATCH")
             reasons += "MOONSHOT_DUMP_REJECTED_TO_WATCH"
-            return Decision(PivotMode.WATCH_PROBATION, "MOONSHOT", "WATCH_PROBATION", null, false, reasons, cleanWr, cleanPnl)
+            return Decision(PivotMode.WATCH_PROBATION, "MOONSHOT", "WATCH_PROBATION", null, false, reasons, cleanWr, cleanPnl, mintWatchOnly = true)
         }
 
         if (liquidityUsd < 5_000.0 || buyPressure < 45.0 || !runnerProof7403) {
             emit("MOONSHOT_WEAK_CONTEXT_WATCH_7403")
             reasons += "MOONSHOT_FAILED_THESIS_STAYS_MOONSHOT_7403"
-            return Decision(PivotMode.WATCH_PROBATION, "MOONSHOT", "WATCH_PROBATION", null, false, reasons, cleanWr, cleanPnl)
+            // Preserve the previous advisory path for a supported thesis. Depth
+            // and actual executable size are still checked downstream.
+            val mintWatchOnly = !runnerProof7403 && !reclaimProof
+            return Decision(PivotMode.WATCH_PROBATION, "MOONSHOT", "WATCH_PROBATION", null, false, reasons, cleanWr, cleanPnl, mintWatchOnly)
         }
 
         if (runnerProof7403 || reclaimProof) {
@@ -126,7 +132,7 @@ object MoonshotPivotArbiter {
         }
         emit("MOONSHOT_WATCH_NO_STRUCTURE_7403")
         reasons += "MOONSHOT_AWAIT_RUNNER_STRUCTURE_7403"
-        return Decision(PivotMode.WATCH_PROBATION, "MOONSHOT", "WATCH_PROBATION", null, false, reasons, cleanWr, cleanPnl)
+        return Decision(PivotMode.WATCH_PROBATION, "MOONSHOT", "WATCH_PROBATION", null, false, reasons, cleanWr, cleanPnl, mintWatchOnly = true)
     }
 
     private fun pass(lane: String): Decision = Decision(PivotMode.NORMAL_MOONSHOT, lane, lane, null, true, emptyList(), 100.0, 0.0)

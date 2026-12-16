@@ -424,11 +424,24 @@ object HeldHotMarkAuthority7419 {
     private val execAttempt7876 = java.util.concurrent.ConcurrentHashMap<String, Long>()
     private val quoteApi7876 by lazy { com.lifecyclebot.network.JupiterApi("", observationOnly7397 = true) }
 
+    // 10^0..10^18 and integers up to 2^53 are exactly representable in binary64.
+    // One correctly rounded division equals the decimal conversion in that range.
+    // Larger raw quantities retain the decimal path to avoid rounding the numerator first.
+    private val heldQuantityScales9567 = doubleArrayOf(
+        1e0, 1e1, 1e2, 1e3, 1e4, 1e5, 1e6, 1e7, 1e8, 1e9,
+        1e10, 1e11, 1e12, 1e13, 1e14, 1e15, 1e16, 1e17, 1e18,
+    )
+
+    internal fun scaledHeldQuantity9567(rawQty: java.math.BigInteger, decimals: Int): Double =
+        if (rawQty.signum() > 0 && rawQty.bitLength() <= 53 && decimals in 0..18)
+            rawQty.toLong().toDouble() / heldQuantityScales9567[decimals]
+        else java.math.BigDecimal(rawQty).movePointLeft(decimals).toDouble()
+
     /** Pure: USD per token from a sell quote of [rawQty] at [decimals] returning [outLamports]. */
     internal fun sellQuotePriceUsd7876(outLamports: Long, rawQty: java.math.BigInteger, decimals: Int, solUsd: Double): Double? {
         if (outLamports <= 0L || rawQty.signum() <= 0 || decimals !in 0..18) return null
         if (!solUsd.isFinite() || solUsd <= 20.0 || solUsd >= 5_000.0) return null
-        val tokens = java.math.BigDecimal(rawQty).movePointLeft(decimals).toDouble()
+        val tokens = scaledHeldQuantity9567(rawQty, decimals)
         if (!tokens.isFinite() || tokens <= 0.0) return null
         val px = (outLamports / 1e9 * solUsd) / tokens
         return px.takeIf { it.isFinite() && it > 0.0 }
@@ -461,9 +474,7 @@ object HeldHotMarkAuthority7419 {
         // A missing reserve never reached the old refresh-on-hit branch. Request
         // a batched refill without blocking this quote or inventing a reserve price.
         if (exactLive9499) try {
-            val ts = synchronized(BotService.status.tokens) { BotService.status.tokens[bare] }
-            if (ts != null) OnChainDepth8038.request8038(ts, RESERVE_TOPUP_MS_8486)
-            else OnChainDepth8038.requestMint8540(bare, RESERVE_TOPUP_MS_8486)
+            OnChainDepth8038.requestHeld9512(bare, HELD_RESERVE_TOPUP_MS_9512)
         } catch (_: Exception) { }
         var jup8435 = "JUP_NULL"
         val q = try {
@@ -487,7 +498,7 @@ object HeldHotMarkAuthority7419 {
             // refused as a broken basis and the "stuck exit" froze every other live buy. The venue's own reserves (the curve
             // account / the pool, read on chain) price the holding; a quote under a tenth of that estimate is replaced by it,
             // and with no reserve read a quote under a twentieth of the fresh venue risk mark is refused outright.
-            val reserve8475 = venueReserveSellEstimate(bare, rawQty, decimals, solUsd)
+            val reserve8475 = venueReserveSellEstimate(bare, rawQty, decimals, solUsd, heldLive9527 = exactLive9499)
             if (reserve8475 != null && dustRouteQuote8475(px, reserve8475.priceUsd, DUST_ROUTE_VS_RESERVE_8475)) {
                 dustRouteReplaced8475.incrementAndGet()
                 try { PipelineHealthCollector.labelInc("HELD_QUOTE_DUST_ROUTE_REPLACED_BY_RESERVE_8475") } catch (_: Throwable) {}
@@ -507,13 +518,14 @@ object HeldHotMarkAuthority7419 {
                 observedAt, "JUPITER_HELD_SELL_QUOTE_8189")
         }
         if (q != null) jup8435 = "JUP_QTY_MISMATCH"
-        return venueReserveSellEstimate(bare, rawQty, decimals, solUsd) ?: run { miss8435(mint, "${jup8435}_NO_FRESH_RESERVE"); null }
+        return venueReserveSellEstimate(bare, rawQty, decimals, solUsd, heldLive9527 = exactLive9499) ?: run { miss8435(mint, "${jup8435}_NO_FRESH_RESERVE"); null }
     }
 
     /** Reserve-first leg of [quoteSellEstimate]: a fresh pool / curve read (no miss counted — Jupiter is still to be asked). */
     private fun reserveFirst8486(mint: String, rawQty: java.math.BigInteger, decimals: Int, solUsd: Double, nowMs: Long,
                                  heldLive9512: Boolean = false): SellEstimate? {
-        val est = venueReserveSellEstimate(mint, rawQty, decimals, solUsd, nowMs, countMiss = false) ?: return null
+        val est = venueReserveSellEstimate(mint, rawQty, decimals, solUsd, nowMs, countMiss = false,
+            heldLive9527 = heldLive9512) ?: return null
         reserveFirst8486.incrementAndGet()
         try { PipelineHealthCollector.labelInc("HELD_MARK_RESERVE_FIRST_8486") } catch (_: Throwable) {}
         // V5.0.9512 — the exact live holding keeps a read in flight from 1.5 s old, ahead of analytics reads, so its exit
@@ -577,9 +589,10 @@ object HeldHotMarkAuthority7419 {
         venueReserveSellEstimate(mint, rawQty, decimals, solUsd, nowMs)?.priceUsd
 
     internal fun venueReserveSellEstimate(mint: String, rawQty: java.math.BigInteger, decimals: Int, solUsd: Double,
-                                          nowMs: Long = System.currentTimeMillis(), countMiss: Boolean = true): SellEstimate? {
+                                          nowMs: Long = System.currentTimeMillis(), countMiss: Boolean = true,
+                                          heldLive9527: Boolean = false): SellEstimate? {
         if (decimals !in 0..18 || rawQty.signum() <= 0 || !solUsd.isFinite() || solUsd <= 20.0 || solUsd >= 5_000.0) return null
-        val tokens = java.math.BigDecimal(rawQty).movePointLeft(decimals).toDouble()
+        val tokens = scaledHeldQuantity9567(rawQty, decimals)
         if (!tokens.isFinite() || tokens <= 0.0) return null
         val pool = try { OnChainDepth8038.freshRead8198(mint, RESERVE_MARK_MAX_AGE_MS_8198, nowMs) } catch (_: Throwable) { null }
         val curve = if (pool == null) try { CurveReserves7951.activeExitObservation(mint, nowMs, RESERVE_MARK_MAX_AGE_MS_8198) } catch (_: Throwable) { null } else null
@@ -594,7 +607,10 @@ object HeldHotMarkAuthority7419 {
                 reserveMisses8198.incrementAndGet()
                 try { PipelineHealthCollector.labelInc("HELD_MARK_NO_ROUTE_NO_RESERVE_8198") } catch (_: Throwable) {}
             }
-            try { com.lifecyclebot.engine.BotService.status.tokens[mint]?.let { OnChainDepth8038.request8038(it, RESERVE_MARK_MAX_AGE_MS_8198) } } catch (_: Throwable) {}
+            try {
+                if (heldLive9527) OnChainDepth8038.requestHeld9512(mint, HELD_RESERVE_TOPUP_MS_9512)
+                else com.lifecyclebot.engine.BotService.status.tokens[mint]?.let { OnChainDepth8038.request8038(it, RESERVE_MARK_MAX_AGE_MS_8198) }
+            } catch (_: Throwable) {}
             return null
         }
         val venue = if (pool != null) "POOL" else "CURVE"

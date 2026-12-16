@@ -9823,3 +9823,136 @@ LearntBars9515 holds both bars. The curve exit bar is 4 times the stake WalletSp
 ## 5.0.9517. Small stake: the fee wall when the learnt stake says skip
 
 Owner 14 December Brisbane: "Small stake" (R142, renumbered from R137). `SmallStake9517.wallNow9517()` is the fixed round trip (CostMeter8151, else CapitalThroughput7951's planned legs) / 5 % (CostLanding8169). `SmartSizerV3.routableMinSol7951` returns it, clamped to 0.010-0.05 SOL, so every reader of the route minimum (FDG seal floor, Executor's pre-ticket risk check, capacity, rotation, dust) uses the same number. `FinalDecisionGate.resolveExecutableSize7835` (live only) caps the risk sizer's size at `SmallStake9517.seal9517`: the lane's learnt stake (`FluidSize9513.size9513` over that lane's 7-day live closes, re-read at most once a minute from `CanonicalFinalizedTradeBus6464.reportTerminalCensus9330`) when above 0, otherwise the wall; never below the sealed minimum, never above the risk size. Report: `smallStake9517{wall atWall atLearnt keptRiskSize last lanes}`. Backtest: `fluidSize9513` PROBE over the 7 days' live closes; Aate9517SmallStakeTest.
+## 5.0.9520. A pooled forecast binds one coin only once its own calls are proven
+
+The 22:01 Brisbane 9511 capture is the reference. PROJECT_SNIPER: discovered 54, qualified 5, offered 5, seen by the final decision gate 0, buy intents 0. The lane's buy block ran 46 times and `SNIPER_ORACLE_REFUSE_BINDING_7406` counted 46. The forecast (`PredictiveEntryOracle6915`) ran 83 evaluations: 0 admit, 83 refuse; its verdict is a blend of the lane's and the book's past results, so a lane whose pooled record is negative is refused coin after coin whatever each coin shows. Its proof (`OracleEdgeProof7263`) read ADVISORY with 0 admitted and 0 refused calls graded. Every other caller binds that refusal only when the proof is PROVEN and the estimator is not degenerate, or when it is a recorded hard-safety fact; the sniper block bound on any refusal.
+
+Coin by coin: the report counts the 46 attempts and does not name their mints, so no named coin can be shown bought or paid by this change. Seven PROJECT_SNIPER runners are named in the same report with another stop: pew pew, DOG and 28qJcq (sniper terminal stage), Gx1k9S (nobody bought the curve), EED2GB, 9Rnuds and 2Srcoh (expected-move test). 9520 keeps each forecast refusal on its own row (`PerCoinBind9520`: full mint, lane, score, the forecast's reason, the pooled number it used, bound or advisory) so the next capture names them. The non-runner side is unmeasured until that capture; the final decision gate, the candidate admission with its per-coin record doors, the trade authorizer, sizing and exit safety still judge each coin.
+
+## 5.0.9526. The lane mandate minus a coin's run is a graded door, and the forming-run trial fills on a live phone
+
+The 22:01 Brisbane 9511 capture is the reference, read runner row by runner row (138 of the 141 named 4x runners parse into a row).
+
+Expected-move test. `NetEdge8030.executableMove8153` prices a coin's expected move and compares it with the coin's round-trip cost. With thin history, or when the coin's hour range is at least the lane's number, the move is the lane's fixed mandate (`FieldManual7715.mandateFor(lane).expectedGrossPct`, basis MANDATE). `StrategyMove8153.remaining8529` then subtracts the coin's run from its low. 27 runner rows print `move=MANDATE:0.0`. Row by row:
+
+- No safety, structure or creator refusal on the row (10): JEMO +909 %, EED2GB +795 %, 29U4x7 +734 %, HhRJEB +626 %, 9Rnuds +613 %, the coin printed as a diamond +428 %, GyUL6h +428 %, AUGMENTE +322 %, 2q7Wap +322 %, 645w4D +312 %.
+- Another refusal on the row as well (17), unchanged by this build: XRPUP +2124 %, J9uZ6p +1433 %, Gx1k9S +1268 %, 9C1hbW +658 %, 2Srcoh +541 %, WANGCAI +478 %, NASA +471 %, EJ7t1v +417 %, FUCKOFF +401 %, C1c97C +354 %, AJUT41 +331 %, D1tg1t +322 %, 4gnUKL +313 %, HLha3C +311 %, 2yYaeR +306 %, GPQLys +305 %, HoACWq +304 %.
+
+Some of the 10 also show a later data-incomplete defer, so no coin can be shown bought or paid by this change. The capture names no coin refused this way that did not run, so the non-runner side is unmeasured. 9526 files each coin the cut refuses under `MANDATE_MOVE_SPENT_9526`; `PerCoinTruth9256` grades it on its own prints, and the cut binds for that lane once the refused coins are proven losers beside the admitted ones (the rule every learned door uses since 9461). `spentMove9526[...]` and `perCoinBind9520[...]` print each coin on its own row in the decision-census shape the growth replay asked for (key=value: full mint, sym, lane, decisionMs, verdict REFUSE or WALKED_ON, door, priceUsd, liqUsd, mcapUsd, pool, venue), then the row's own numbers (run from low, room to high, mandate, what the cut left, cost; or score, reason, pooled number). Counts of rows only.
+
+What a 9526 capture must show, coin by coin: each `spentMove9526` row, the door the same coin met next (safety, structure, chase rule, buy-the-high door, final gate), whether it was bought, and its own path afterwards. A coin on the row that was bought and lost is the evidence against this rule; it is graded by the door's record.
+
+Forming-run trial (R13). `formingRunProof9302` prints state LOADED, entries 0 of 20,000, n=0 for CORE, MOONSHOT and PROJECT_SNIPER. `LiveEdgeGate7877.formingRunTrial9302` enrolled a coin only on a pass, a pass needs paper or a proven record, and the phone is live only. 9526 enrols a live-refused forming coin as a shadow member (not bought). What a 9526 capture must show: entries above 0, each member's mint and lane, and its graded outcome 33 minutes after enrolment.
+
+
+## 5.0.9527. Exact unsigned entry ownership, held read scheduling and original entry receipts
+
+The 15 December 01:40 Brisbane 9526 capture is a reference, not a candidate result. Compare accepted main9512 (`ed4820a9237e9361805907e6cfddd881181e22dc`), installed9526 (`10824997afff1739cf3dc6078a985e107ecad81a`, branch `c9d56465195b40f5af9542ab004b93af34480b73`), and this successor separately. Carry authorized 9520/9526 work forward. Private exact mint/lot receipts remain outside Git.
+
+1. Live entry reserves with the sealed attempt, full mint, mode, lane and candidate version. Only the exact process-local owner can retire its original unfunded pending row before any signing boundary. A later same-mint buy receives a new position and its own lane/time. Restored, changed, funded, sent, uncertain and foreign positions cannot supply a no-send proof. Reservation failure has an explicit refusal and exact ticket cleanup.
+2. Held reserve requests use an independent bounded scheduler. Promotion affects queued background work only. Capacity/rejection preserve existing work and completion ownership. Exact held cache misses use the same priority route. A per-mint publication guard rejects older responses without holding a lock through RPC. A vault read uses the virtual reserve from the same pool response, or a time-compatible cached value; it cannot import a newer event into an older vault observation. Reserve formulas, safety, stop, sliding lock and runner rules retain authority.
+3. NetEdge calls a pure production final-move transformation with explicit proof states. Its authorized 9526 behavior is preserved. A synchronous candidate scope provides actual identity; direct calls remain unjoined. Bounded first receipts preserve original setup/time/facts beside latest rereads. An advisory mandate is not proven upside.
+4. The complete allocation report remains the final unclipped section. The inherited 9449 assertion failed in the 9526 historical suite; it stays unchanged and is added to required tests.
+
+Controlled tests execute actual production mechanisms with adapter boundaries declared. Android compile, full history, signing, upgrade and runtime acceptance remain separate gates. Original-clock strictly-under-ten-second coverage, five-second measures, after-cost equity, profitable entry quality, runner capture and all unresolved audit items remain open. See docs/build-evidence.json and the full audit register.
+
+## 5.0.9527. Repair the failed candidate's effective-quote fixture
+
+Freeze `fc2c24beb05d462398701e83eb2fa829eec73dba` as the repair parent and retain version 5.0.9527. Build `49339585730` completed 6,015 required tests with 6,014 passing and 13,348 historical tests with 13,347 passing. Both suites failed only `Aate8952QuoteTruthTest.aPumpSwapPoolPricesOnItsEffectiveQuote` at line 150: a literal still named the pre-9527 latest-cache call. Its numeric assertions and the 9527 effective-quote behavior tests passed. The historical comparison retains one new test, zero missing and zero skipped.
+
+N313 strengthens that fixture around `quoteForRead9527` and the SOL/paired `effectiveRead9527` paths, executes the actual acceptance controls and includes the exact method in `test_held_pool_priority_9527.py`. Production reserve formulas, observation ordering, scheduling and trading authority remain unchanged. Keep every numeric assertion and release gate. The separate runtime `49339585689` passed its functional gate, but the original-clock census still has 252 passed, 226 failed and two pending, with no LIVE fills. Build upgrade/ART steps were skipped after failure; no accepted artifact exists. Complete this repaired candidate's acceptance before releasing the held 9528 work. Phone timing, profitable capture and after-cost equity remain open.
+
+## 5.0.9529. Remaining move, exact lot evidence and enforced entry regression tests
+
+The owner on 15 December requested a replay on both sides of 9526 and an enforced no-regression rule before another additive release. Compare accepted 9512 ed4820a9, installed 9526 10824997 (identical tree to c9d56465), installed 9527 fc2c24be and its fixture-only successor 58b6f81e. The first divergence is in NetEdge8030.spentCutGraded9526 after StrategyMove8153 computes remaining upside, before the admission economics and final decision gate. A fresh sparse launch and a measured hour capped at the mandate can both have MANDATE basis. A run that consumes that mandate can leave less than required cost coverage. 9526 restored the full target for an ungraded record. 9527 retained that selection in the live and missing-context paths. The no-app path could miss this change. A retained target can also recover real continuations, which makes removing that assumption a material trade-off.
+
+R151 now preserves the remaining estimate through the economic test. The uncut projection is observation only. Positive early, pullback, measured and independently supported strategy controls stay eligible. Other admission authorities can still change the final decision. Cap, safety, funded ownership, exits, trailing locks, sizing and learning authority do not change.
+
+R152 exercises the four production calculations in the host harness with controlled provider state. Across twelve lanes, each reference has five supported and seven adverse or deferred cases. All 60 supported cases and all 84 adverse cases must survive. The three spent cases per lane must flip on the frozen 9526 code. A current parent difference requires that same historical restoration. Missing outputs, mutated economics or a lost positive fail the build. The full source, test scope and historical inputs are checked separately. These are economics controls, not whole-market replays.
+
+The private record includes 11 earlier and ten later terminal positions. No later close retains a matching original decision tuple. Cost-step reconstruction on printed inputs only found 57 unambiguous differences among 60 recent 9526 observations, with three rounding cases, and 60 among 60 printed first 9527 observations representing five assets. The latest rereads overlap. The observations were selected for this door and cannot estimate prevalence. A separate earlier archive using local peak and run as proxies for missing hourly candles shows both losses and missed winners. In the later split, 100 of 115 first-per-mint changed cases have a negative simulated label and 12 have at least +25%. This is sensitivity evidence only. A held gain, possible fill or manual sale gives no automatic exit credit. No statement of whole-account growth follows.
+
+A live ADMIT can freeze a matching spent input on Proof8198 by exact case-sensitive mint, lane, setup, version, generation and candidate timestamp. AICrossTalk.bindLanded records the sealed economics at the existing current-lot callback independent of signal learning. Export landedMove9529 with position ID, admission time, basis, cost and gross. Missing, ambiguous or evicted input remains unknown. The separate process-local store holds 32 lots, counts eviction, and grants no entry authority. Same-process repeated confirmation cannot replace a retained lot. Refusals, unsealed decisions and process restarts can still lack receipts.
+
+EntryContinuity8418 compares approved and current proofs structurally. The diagnostic record is transient and outside the data class constructor. The host comparison compiles the production proof and checks equality, hash, string and copy with and without the observation. A different candidate version still compares unequal.
+
+## 5.0.9528. Exact growth and attributable whole-lot cash
+
+Owner, 15 December Brisbane: “keep building while you wait. specially just the $25 to $1,000,000 target”. Actual release parent `58b6f81e0a19a19652556803e2896064df620476` (corrected 9527). The frozen arithmetic and entry controls remain pinned to `fc2c24beb05d462398701e83eb2fa829eec73dba`; the two 9527 production trees are byte-identical, with only repair documentation, the historical fixture and its host preflight changed. Prepare separately; publish only after corrected 9527 completes release acceptance. This is a correction of growth evidence and arithmetic. It gives no new trading, sizing or risk authority.
+
+### Proven defects and corrected readers
+
+`GrowthObjective9512.doorGrowth9512` estimated log growth from the first two pooled return moments. For one +10,000% outcome at fraction 0.12 it returned −60, while the exact individual result is `ln(13) = 2.564949357`. The approximation can reverse the sign of a runner. Those two moments do not determine exact log growth: return samples `[0, 0, 300]` and `[-100, 200, 200]` have equal sums and squared sums but different growth, including ruin at full allocation in the latter. The legacy moment API now returns unknown. Exact per-receipt values replace that proxy in the report.
+
+`atFraction9512` no longer clips returns to −99.9%, drops unknowns, or silently accepts a leveraged fraction. Zero or negative remaining account factors are explicit ruin. Unknown outcomes remain in coverage and cannot produce a finite repeated-sample goal calculation. A stake above $25 leaves the unlevered scenario unavailable; it is not silently resized. An impossible or missing realised-only reconstruction step leaves that step and all earlier steps unknown. The reconstruction is explicitly not actual balance growth: transfers, open valuations and the SOL/USD path have not been removed. Repeated-sample arithmetic is a scenario, not a forecast.
+
+`EconomicScorecard9037.Row9037` now carries the canonical full mint, mode, owning lane, setup, position, trade and entry source. `GrowthAccounting9528` indexes the existing retained economic journal once per read by exact mode and position, deliberately retaining foreign-mint conflicts inside a lot. `GrowthCash9528` checks all buys, top-ups, partials and the terminal sale, unique receipt IDs, causal clocks, raw quantities, allocated and remaining basis, gross leg fields, recorded fees and canonical whole-lot net/return. A zero-proceeds total loss remains a loss; large finite winners are not capped. Acquisition cash includes recorded entry fees, and the percentage used with its stake fraction has the same denominator.
+
+Manual and mixed sale legs have separate cohorts. A manual partial cannot become a bot win because the final sale was automatic. Unknown or ineligible non-manual observations remain unknown in the candidate growth population. Sale reasons do not establish automatic entry. Recorded/default journal fees do not independently prove wallet costs, external flows or account equity. Missing pruned history stays missing. Full identity and coverage are exported with at most 16 lot rows (32 maximum).
+
+`GrowthReplayEvidence9528` holds at most 256 existing durable target receipts in process memory and exports at most 32. It observes only acknowledged commits or the stored outcome when a lost acknowledgement is resolved. It preserves original decision/cutoff/availability times, full mint, lane, recipe and frozen provenance; setup and position remain unknown when absent. Modelled recipe costs and target replay results are separate from paid lots. Duplicates, conflicts, invalid records, omissions and evictions are visible. No disk scan, new worker, network access, grade, gate or order authority is introduced.
+
+The actual LIVE producer convention was traced through `SellFinalizationCoordinator` → `WholePositionEconomics7835` → `CanonicalTradeFinalizedBus6450` → the envelope: all gross sale proceeds less all principal and recorded fees, with the percentage over entry principal. The BUY sidecar carries principal plus network/app entry fees separately; SELL sidecars carry gross proceeds and settlement fees. Legacy final-leg-only `LIVE_RECONCILED` repairs stay unresolved in this stricter report.
+
+### Causal entry comparison
+
+`tools/entry_growth_comparison.py` compiles the actual final expected-move selection for a frozen source and a candidate, applying the same observed move, priced cost, margin and proof state. It verifies original identity and timing, queried proof context, cost snapshot, horizon and closed, reconciled lot. It retains unjoined/no-fill/unknown cases and separates bot/manual/mixed/paper and live/replay populations. Cash and stake convention fields must state that buy and sell fees are included once. It never reconstructs equity from an ending balance. The result is fixed-observed-path sensitivity, not a full admission/market/execution/exit replay or attainable portfolio return.
+
+The private 9526 capture contains 60 exported later spent-move reads and eight uniquely identified sale lots, but zero complete causal after-cost joins. All 68 rows are retained as excluded evidence. This does not justify changing the authorized live expected-move selector. Seven actual frozen9527/current controls match; seven actual9512/current historical and proof-state controls exercise the expected differences. Fourteen causal/accounting-boundary tests pass. The source-backed growth witness additionally compiles actual math, cash/event models and committed-receipt methods against a pinned frozen-parent negative control.
+
+### Preservation and remaining acceptance
+
+All 9527 entry reservation, held-read scheduling, first-receipt and footer repairs remain. Live selectors, cost margins, fees, exposure, stops, sliding locks and runner policy are unchanged. Add the 9528 tests to required CI; the complete historical suite and exact-commit signed APK/upgrade/ART/runtime gates remain mandatory. Keep strict original-clock under-ten-second and five-second timing populations intact. Phone timing, allocation, capture, all-cost wallet reconciliation and positive automated equity remain open. N310–N312 extend the rolling ledger; no older unresolved item is closed by this change.
+
+Pre-rebase 9528 local verification (`d48a1e3978ee32be112db815eea88586dc4ac8fc`): all25 source gates pass (138 locked rules,0 broken; oversized budgets unchanged),57 focused actual-source/frozen-parent/transaction controls pass,14 comparator boundary tests pass,7 same-parent and7 historical production selector controls pass, and the full Cortex script finishes with396 pure-model tests passed. Fifteen entry/exit/sizing/risk/scheduling authority files match9527 byte-for-byte. These software receipts do not close phone or financial outcomes.
+
+## 5.0.9533. One unchanged heard episode does not run the whole pipeline twice every second
+
+The rejected 9530 runtime artifact retained 89 CREATE episodes but reported 741 `HeardClock9075` nudges and 676 full
+`HEARD_NUDGE_9079` passes. `DecisionWait9478` shows the same full mints repeatedly returning `PASS_RETURNED` without a
+first verdict. The clock released a returned claim and offered it again at the next one-second sweep; BotService then
+ran the generic second full pass after 1.5 seconds. Neither return represented new market evidence.
+
+The first attempt remains immediate and two never-attempted mints retain priority each sweep. A returned unchanged
+episode is eligible for fallback every three seconds, on the original source time and original 30-second expiry. Its
+HEARD callback performs one complete pass. Exact causal arrivals still wake the mint immediately through
+`InputLanded9411`, whose once-per-input and per-mint bounds are unchanged. No decision, admission, safety, sizing, order,
+wallet, stop, floor or exit authority reads the retry interval.
+
+The source upper bound for one unresolved episode is 60 to 10 full passes (attempts at 1/4/7/.../28 seconds). This is a
+causal prediction only. The successor phone must retain every late, never, waiting, failed and unfilled case and compare
+full-mint discovery, original-clock timing, `heardRetry9533` handoffs/first/retry/full/no-full/in-flight populations,
+allocation, GC, heap/PSS and provider/birth
+answers against the named 9530 artifact. See `docs/AATE_9533_HEARD_RETRY_SPEC.md`.
+
+## 5.0.9533. An incomplete historical BUY prefix cannot authorize orphan SELL reconstruction
+
+The exact 9532 runtime `49388405120` passed the functional device checks but failed accounting at 6,474 of the seeded
+8,192 economic events. Its replay named 2,157 `SELL_WITHOUT_MATCHING_BUY_LOT` rows. Source trace found that
+`CanonicalPaperTransaction6486.repairCryptoHistory6659` could abandon a 32-row journal boundary and return `Unit`;
+`reconcileJournalAuthority6663` then continued into `JournalEconomicReplay6619.repairOrphanedOpenLots6662` as though
+the complete BUY/SELL cohort were durable. Receipt repair therefore created SELL journal rows against a partial BUY
+prefix. The resulting cash/realised split is a moving incomplete projection, not verified missing wallet money.
+
+The repair now returns explicit completion. A failed boundary resets the exact retry owner and exits the reconciliation
+lock before orphan reconstruction, replay or authority publication. The deferred crypto-startup path likewise stops
+adding open rows after an incomplete pass. Durable rows are reused on the next pass; no history is dropped and the
+60-second boundary, ledger/journal equality and acceptance tolerances are unchanged. `HISTORY_REPAIR_INCOMPLETE_RETRY_9533`
+counts the state. The successor must show all 8,192 events durably paired and a current accounting witness before the
+result can be called complete. A green suite alone does not establish cash reconciliation or account growth.
+
+## Current-mint runner phase witness (9556)
+
+On exact 9555 source the 8520 phase fast-track changed when the shared 30-minute tape cohort changed, despite the same current mint, directional prints, fresh native witness, expected gross and cost. On the 9556 candidate, compiled production helper bodies pass 29 controls, including cohort invariance, locally weak move, stale executable facts and danger-stage exclusion. The frozen parent fails the first cohort-invariance assertion. This is a controlled source comparison, not evidence of better fills or realized profit. See [the exact comparison and limitations](forensics/live-entry-causal-chain-9556.md).
+
+## Prequote predicted slip is not a LIVE route veto (9556)
+
+At parent af2cde6, the prequote executor returned whenever the liquidity-based predictor reported at least 18% extra slip, even with an otherwise sealed LIVE ticket and no executable quote yet. The same estimate is now a named advisory for LIVE only; PAPER remains unchanged. Matched offline controls exercise an identical mint/size with high estimated slip, valid and invalid minimum-output quotes, a stale observation and net modeled after-cost economics. Existing quote validation, price/depth limits, funded notional, safety and realized-cost accounting are unchanged. The other cost-related doors remain inventoried separately. Handset/route fills, historical blocked-winner/avoided-loser replay and live outcomes remain unverified.
+
+## Runner hunter picks stand on their own coin (9561)
+
+Owner, 16 December 2026 Brisbane: "your grading off aggregate data which breaks chat rules. the runner hunter is to find and identify 2x or better trading opportunities"; chose "Only that coin's own live evidence" and "Keep today's exit".
+
+Before (5.0.9557-9560): a hunter pick reached the buy flow only while the pooled pick book (shipped or forward, n36 -31.0 +/-7.5 % in the 5.0.9555 capture) or the paired / SELF producer book was not proven losing, and the pick carried that pooled book's mean as its expected net. 5.0.9557 tightened that pooled switch to n30. 5.0.9558 let a pooled origin x pool cohort (OTHER_FRESH 5K-100K) answer lane-wide priors. Both judged a coin by other coins.
+
+After (5.0.9561): a pick is live when its own score on its own bars cleared the cut (positive, finite), inside its own window and price band; its expected net is that score; the producer's record supplies only the spread. Pooled books keep grading and printing. 9557's n30 switch and all of 9558 are removed. Kill switch, safety, data, structure, sizing, the trail and every later door are unchanged. Not backtested here: the owner's launch-hour exports are needed for the 2x retrain; live outcome unproven.

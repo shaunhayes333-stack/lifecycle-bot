@@ -91,7 +91,7 @@ object LifecycleEvidence8189 {
         // The ticket is bounded by its own budget (<= 10 % of equity) and record door (SelectionDoors8310), and the hold
         // still releases a ticket that never ran (LifecycleHold8065.unprovenLoser8109: -20 %, or red for 45 minutes), whose
         // metrics collapsed, or that hits a tier-1 / structural exit.
-        if (try { RunnerTicket8073.isTicket8073(ts.mint, nowMs) } catch (_: Throwable) { false }) return Evidence8189.RUNNER_TICKET
+        if (try { RunnerTicket8073.confirmedForHeldLot9553(ts) } catch (_: Throwable) { false }) return Evidence8189.RUNNER_TICKET
         if (!sealedRunner8189(ts)) return Evidence8189.UNPROVEN
         if (setupProven8189(ts, lane, nowMs)) return Evidence8189.SEALED_RUNNER_PROVEN_SETUP
         // 8114 allowed runner-lane protection from entry. 8189 correctly removed it for unproven

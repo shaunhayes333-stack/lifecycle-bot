@@ -169,6 +169,11 @@ object TradePath9074 {
         // V5.0.9449 — the metered jobs in full (the clip above cut the 14:57 report's list mid-way)
         listOf<() -> String>({ try { LiveHeadroom9464.line9464() } catch (_: Throwable) { "liveHeadroom9464[-]" } },   // V5.0.9464
             { try { AllocOwner9462.line9462() } catch (_: Throwable) { "allocOwner9462[-]" } },   // V5.0.9462
+            // V5.0.9520 — each coin a pooled forecast said no to, on its own row, and whether that no bound
+            { try { com.lifecyclebot.engine.truth.PerCoinBind9520.line9520() } catch (_: Throwable) { "perCoinBind9520[-]" } },
+            // V5.0.9526 — each coin the lane-mandate-minus-run cut refused, on its own row, and whether the cut bound
+            { try { com.lifecyclebot.engine.truth.SpentMove9526.line9526() } catch (_: Throwable) { "spentMove9526[-]" } },
+            // V5.0.9527 — retain the complete allocation footer after additive diagnostic sections (9449 contract).
             { try { AllocMeter9261.jobsLine9449() } catch (_: Throwable) { "allocJobs9449[-]" } })
 
     internal const val NEWEST_CLIP_9245 = 900

@@ -22,8 +22,11 @@ import java.util.concurrent.atomic.AtomicInteger
  */
 object HistoryRepairHive8339 {
     const val REPAIR_REASON_8339 = "CROSS_ASSET_HISTORY_REPAIR_6660"
+    const val OPEN_REPAIR_REASON_9528 = "CROSS_ASSET_CANONICAL_OPEN_6659"
     const val DRAIN_DELAY_MS_8339 = 120_000L
-    const val MAX_QUEUE_8339 = 8_192
+    const val MAX_QUEUE_8339 = 16_384
+    const val DRAIN_BATCH_9528 = 8
+    const val DRAIN_PACE_MS_9528 = 1_000L
 
     private val queue = ConcurrentLinkedQueue<Trade>()
     private val queued = AtomicInteger(0)
@@ -32,7 +35,10 @@ object HistoryRepairHive8339 {
 
     /** Pure: is a journal row with this [reason] a bootstrap history-repair re-projection? */
     fun isRepairRow8339(reason: String?): Boolean =
-        reason != null && reason.contains(REPAIR_REASON_8339, ignoreCase = true)
+        reason != null && (
+            reason.contains(REPAIR_REASON_8339, ignoreCase = true) ||
+                reason.contains(OPEN_REPAIR_REASON_9528, ignoreCase = true)
+            )
 
     /** Pure over the queue: take a repair row off the record path. False when [trade] is not a repair row (upload now). */
     fun enqueue8339(trade: Trade): Boolean {
@@ -78,9 +84,33 @@ object HistoryRepairHive8339 {
         try {
             kotlinx.coroutines.GlobalScope.launch(com.lifecyclebot.util.AppDispatchers.sideEffect) {
                 try { kotlinx.coroutines.delay(DRAIN_DELAY_MS_8339) } catch (_: Throwable) {}
-                drainScheduled.set(false)
                 val upload = pendingUpload
-                if (upload != null) try { drain8339(upload) } catch (_: Throwable) {}
+                if (upload != null) {
+                    // V5.0.9528 — never fan 8,192 restored history rows into 8,192
+                    // upload coroutines at once. 5.0.9527 reached 256/256 MB with
+                    // 366 threads and 132 s of blocking GC after the old all-at-once
+                    // drain. Preserve every row and its original uploader, but hand
+                    // over only a small bounded batch per second.
+                    while (queued.get() > 0) {
+                        var handed = 0
+                        while (handed < DRAIN_BATCH_9528) {
+                            val t = queue.poll() ?: break
+                            queued.decrementAndGet()
+                            try { upload(t) } catch (_: Throwable) {}
+                            handed++
+                        }
+                        if (handed > 0) try {
+                            PipelineHealthCollector.labelInc("HISTORY_REPAIR_HIVE_UPLOAD_DRAINED_8339")
+                        } catch (_: Throwable) {}
+                        if (queued.get() > 0) try {
+                            kotlinx.coroutines.delay(DRAIN_PACE_MS_9528)
+                        } catch (_: Throwable) {}
+                    }
+                }
+                drainScheduled.set(false)
+                // A row can arrive after the drain observed zero but before the
+                // flag is released. Re-arm it rather than strand that exact row.
+                if (queued.get() > 0) scheduleDrain8339()
             }
         } catch (_: Throwable) {
             drainScheduled.set(false)

@@ -3,8 +3,10 @@ package com.lifecyclebot.v3.scoring
 import com.lifecyclebot.engine.ErrorLogger
 import com.lifecyclebot.engine.EfficiencyLayer
 import com.lifecyclebot.engine.TradeHistoryStore
+import com.lifecyclebot.engine.RuntimeModeAuthority
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * FluidLearningAI - Layer 23: Centralized Fluidity Control
@@ -113,8 +115,14 @@ object FluidLearningAI {
     // simultaneously → old formula counted each session close twice.
     // Fix: lock lifetime anchor at session start; only add session delta on top.
     @Volatile private var sessionLifetimeBaseline: Int = 0
-    private val lastProgressUpdate = AtomicLong(0)
-    private var cachedProgress = 0.0
+    private class ProgressReadA08(
+        val book: RuntimeModeAuthority.Mode? = null,
+        val epoch: Long = -1L,
+        val atMs: Long = 0L,
+        val value: Double = 0.0,
+    )
+    private val progressReadA08 = AtomicReference(ProgressReadA08())
+    private fun invalidateProgressA08() { progressReadA08.set(ProgressReadA08()) }
     
     // MARKETS MODE counters (used by TokenizedStockTrader, CommoditiesTrader, etc.)
     private val marketsSessionTrades = AtomicInteger(0)
@@ -195,8 +203,7 @@ object FluidLearningAI {
             sessionBiggestWinPct = 0.0
             sessionWorstLossPct = 0.0
         }
-        cachedProgress = 0.0
-        lastProgressUpdate.set(0)
+        invalidateProgressA08()
         
         // Reset behavior modifier
         behaviorModifier = 0.0
@@ -634,24 +641,26 @@ object FluidLearningAI {
      */
     fun getLearningProgress(): Double {
         val now = System.currentTimeMillis()
-        if (now - lastProgressUpdate.get() < 10_000 && cachedProgress > 0) {
-            return cachedProgress
-        }
+        val mode = RuntimeModeAuthority.current()
+        val isPaper = mode.authority == RuntimeModeAuthority.Mode.PAPER
+        val cache = progressReadA08.get()
+        if (cache.book == mode.authority && cache.epoch == mode.bookEpoch9553 &&
+            now - cache.atMs in 0L until 10_000L && cache.value > 0.0) return cache.value
         
         // Get historical + session trades
         // V5.9.115: Use lifetime stats so journal clears don't wipe progress.
         val lifetime = try {
             com.lifecyclebot.engine.truth.DeskPerformanceAuthority6648.snapshot(
                 com.lifecyclebot.engine.truth.DeskPerformanceAuthority6648.Book.MEME,
-                if (com.lifecyclebot.engine.RuntimeModeAuthority.isPaper()) "paper" else "live",
+                if (isPaper) "paper" else "live",
             )
         } catch (_: Exception) { null }
 
-        val liveProof8093 = if (!com.lifecyclebot.engine.RuntimeModeAuthority.isPaper())
+        val liveProof8093 = if (!isPaper)
             com.lifecyclebot.engine.RunTracker30D.getLiveLaneStats("MEME") else emptyMap()
-        val historicalTrades = if (com.lifecyclebot.engine.RuntimeModeAuthority.isPaper()) lifetime?.trades ?: 0
+        val historicalTrades = if (isPaper) lifetime?.trades ?: 0
             else (liveProof8093["trades"] as? Int) ?: 0
-        val historicalWinRate = if (com.lifecyclebot.engine.RuntimeModeAuthority.isPaper()) lifetime?.winRate ?: 0.0
+        val historicalWinRate = if (isPaper) lifetime?.winRate ?: 0.0
             else (liveProof8093["winRate"] as? Double) ?: 0.0
         
         // V5.9.1117 — Journal is source of truth. Do NOT add sessionTrades on
@@ -664,7 +673,7 @@ object FluidLearningAI {
         } else historicalWinRate
         
         // Blend historical and session win rates
-        val blendedWinRate = if (!com.lifecyclebot.engine.RuntimeModeAuthority.isPaper()) {
+        val blendedWinRate = if (!isPaper) {
             // Never blend PAPER-mode session updates into a LIVE progress estimate.
             historicalWinRate
         } else if (historicalTrades > 0 && sessionTrades.get() > 0) {
@@ -754,8 +763,11 @@ object FluidLearningAI {
             }
         }.coerceAtMost(MAX_LEARNING_PROGRESS)  // V5.9: Hard cap at 1.0 (full expert)
 
-        cachedProgress = progress
-        lastProgressUpdate.set(now)
+        // A switched book or newly written outcome must not be repopulated by a late calculation.
+        val current = RuntimeModeAuthority.current()
+        if (current.authority == mode.authority && current.bookEpoch9553 == mode.bookEpoch9553) {
+            progressReadA08.compareAndSet(cache, ProgressReadA08(mode.authority, mode.bookEpoch9553, now, progress))
+        }
         
         return progress
     }
@@ -790,7 +802,7 @@ object FluidLearningAI {
     fun recordTradeStart() {
         // V5.9.9: Do NOT increment sessionTrades here — only closed trades count
         // Trade opens are counted by TradeHistoryStore via recordTradeStart intent
-        lastProgressUpdate.set(0)  // Force progress recalculation
+        invalidateProgressA08()  // Force progress recalculation
         ErrorLogger.debug(TAG, "📊 Trade started | total=${getTotalTradeCount()} | progress=${(getLearningProgress()*100).toInt()}%")
     }
     
@@ -873,7 +885,7 @@ object FluidLearningAI {
                 if (clamped < sessionWorstLossPct)  sessionWorstLossPct  = clamped
             }
         }
-        lastProgressUpdate.set(0)
+        invalidateProgressA08()
     }
     
     /**
@@ -914,7 +926,7 @@ object FluidLearningAI {
                 if (clamped < sessionWorstLossPct)  sessionWorstLossPct  = clamped
             }
         }
-        lastProgressUpdate.set(0)
+        invalidateProgressA08()
     }
 
     // V5.9.841 — session expectancy diagnostics accessor.
@@ -978,7 +990,7 @@ object FluidLearningAI {
                 shadowTradeAccumulator -= 1.0
             }
             
-            cachedProgress = 0.0  // Force recalculation
+            invalidateProgressA08()  // Force recalculation
         }
         
         ErrorLogger.debug(TAG, "🧠 SHADOW trade recorded (${SHADOW_LEARNING_WEIGHT}x weight) | " +

@@ -6,6 +6,7 @@ import com.lifecyclebot.engine.truth.ReadyPocket9161
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertFalse
 import org.junit.Test
 import java.io.File
 
@@ -31,12 +32,13 @@ class Aate9328BasePocketEconomicsTest {
         assertTrue(CandidateAdmission8136.pocketGross9177(base.copy(kind = ReadyPocket9161.KIND_9161), 4.3, 6.4) != null)
     }
 
-    @Test fun onlyAFullProofServesBaseEvidenceAndTheAnswerComesBeforeTheEconomicsTest() {
+    @Test fun onlyAFullProofServesBaseEvidenceAndTheShadowReadDoesNotCountAnAnswer() {
         val pocket = File("src/main/kotlin/com/lifecyclebot/engine/truth/BasePocket8904.kt").readText()
         assertTrue(pocket.contains("!= ProofBar8947.FULL_8947) null"))
         val adm = File("src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt").readText()
-        val answer = adm.indexOf("BasePocket8904.noteEconomicsAnswered9328(c.lane, quiet = !c.live)")
-        assertTrue(answer > 0 && answer < adm.indexOf("// 4. execution economics"))
+        val shadow = adm.indexOf("shadowGrossFromBasePocket9328")
+        assertTrue(shadow > 0 && shadow < adm.indexOf("// 4. execution economics"))
+        assertFalse(adm.contains("BasePocket8904.noteEconomicsAnswered9328(c.lane, quiet = !c.live)"))
         assertTrue("read past the live shortfall", adm.contains("val market8723 = LiveAdmissionProof8290.shift8290(c.marketCell8723, c.liveShortfall8290)?.takeIf { supported8136(it, c.costPct) }"))
     }
 }

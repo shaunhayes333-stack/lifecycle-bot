@@ -1500,6 +1500,7 @@ fun isLiveReady(): Boolean = totalTrades.get() >= 5000 && getWinRate() >= 50.0
                 v3Score = signal.score,
                 entryReason = signal.reasons.take(6).joinToString("|").ifBlank { "Stocks:${signal.direction.name}" },
                 traderSource = "Stocks",
+                entryOwnerKeyA11 = StockLiveOutcomeA11.entryKey(position.id, position.isPaper),
             )
         } catch (_: Exception) {}
 
@@ -1631,6 +1632,8 @@ fun isLiveReady(): Boolean = totalTrades.get() >= 5000 && getWinRate() >= 50.0
         val netPnlSol = grossPnlSol - totalFeeSol
         val netPnlPct = if (position.sizeSol > 0) (netPnlSol / position.sizeSol) * 100 else 0.0
         val isWin = netPnlPct > 0
+        // Keep existing PAPER scoring convention; LIVE only learns from exact settlement.
+        var scorerReturnA11: Double? = if (position.isPaper) position.getUnrealizedPnlPct() else null
         if (position.isPaper) {
             val canonicalClose6486 = com.lifecyclebot.engine.truth.CanonicalPaperTransaction6486.close(
                 exitMarkUsd = position.currentPrice,
@@ -1655,11 +1658,15 @@ fun isLiveReady(): Boolean = totalTrades.get() >= 5000 && getWinRate() >= 50.0
         } else {
             val closeSuccess6486 = try {
                 kotlinx.coroutines.runBlocking(kotlinx.coroutines.Dispatchers.IO) {
-                    MarketsLiveExecutor.closeLivePositionProof6486(
+                    val receipt = MarketsLiveExecutor.closeLivePositionProof6486(
                         positionId = position.id, market = position.market, direction = position.direction,
                         sizeSol = position.sizeSol, leverage = position.leverage, traderType = "TokenizedStocks",
                         exitReason = reason, entryTactic = if (position.isSpot) "SPOT" else "SPOT_SCALE",
-                    ).confirmed
+                    )
+                    if (receipt.confirmed && receipt.positionId == position.id) {
+                        scorerReturnA11 = receipt.exactStockReturnPctA11
+                    }
+                    receipt.confirmed
                 }
             } catch (e: Exception) { ErrorLogger.warn(TAG, "Live close failed: ${e.message}"); false }
             if (!closeSuccess6486) return
@@ -1699,20 +1706,23 @@ fun isLiveReady(): Boolean = totalTrades.get() >= 5000 && getWinRate() >= 50.0
             )
         } catch (_: Throwable) {}
 
-        // V5.9.130: close V3 learning loop → drives real accuracy update on
-        // every one of the 41 AI layers based on how this stock trade resolved
-        // vs what each layer predicted.
-        // V5.9.170: include real exit reason so the education firehose
-        // captures WHY the stock exited, not just the pct.
+        val scorerKeyA11 = StockLiveOutcomeA11.entryKey(position.id, position.isPaper)
+        val exactReturnA11 = scorerReturnA11?.takeIf { it.isFinite() }
         try {
-            PerpsUnifiedScorerBridge.recordClose(
-                symbol = position.market.symbol,
-                assetClass = "STOCK",
-                pnlPct = position.getUnrealizedPnlPct(),
-                exitReason = reason.ifBlank { "stock_close" },
-                lossReason = if (position.getUnrealizedPnlPct() < -2.0) reason else "",
-            )
+            if (exactReturnA11 == null) {
+                PerpsUnifiedScorerBridge.discardScopedEntryA11(scorerKeyA11)
+            } else {
+                PerpsUnifiedScorerBridge.recordClose(
+                    symbol = position.market.symbol,
+                    assetClass = "STOCK",
+                    pnlPct = exactReturnA11,
+                    exitReason = reason.ifBlank { "stock_close" },
+                    lossReason = if (exactReturnA11 < -2.0) reason else "",
+                    entryOwnerKeyA11 = scorerKeyA11,
+                )
+            }
         } catch (_: Exception) {}
+
 
         // V5.0.6564 — Stocks previously learned only in local specialist stores.
         // Publish the settled, event-local outcome to the shared causal bus so

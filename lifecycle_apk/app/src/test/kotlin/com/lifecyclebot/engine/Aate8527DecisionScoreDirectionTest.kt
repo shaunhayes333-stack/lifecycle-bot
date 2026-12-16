@@ -14,8 +14,8 @@ import org.junit.Before
 import org.junit.Test
 
 class Aate8527DecisionScoreDirectionTest {
-    @Before fun before() { FinalDecisionEngine.recordExecute() }
-    @After fun after() { FinalDecisionEngine.recordExecute() }
+    @Before fun before() { FinalDecisionEngine.recordExecute(isPaperMode = false) }
+    @After fun after() { FinalDecisionEngine.recordExecute(isPaperMode = false) }
 
     private val confidence = ConfidenceBreakdown(100, 100, 100, 100)
     private fun card(total: Int) = ScoreCard(listOf(
@@ -30,7 +30,7 @@ class Aate8527DecisionScoreDirectionTest {
     @Test fun negativeStandardFloorNeverExecutesANegativeFinalScoreInEitherAgePath() {
         val engine = FinalDecisionEngine(TradingConfigV3(executeStandardMin = 0, watchScoreMin = -100))
         for (age in listOf(1.0, 60.0)) for (score in -10..-1) {
-            FinalDecisionEngine.recordExecute()
+            FinalDecisionEngine.recordExecute(isPaperMode = false)
             val result = engine.decide(card(score), confidence, FatalRiskResult(false),
                 marketCapUsd = 20_000.0, ageMinutes = age)
             assertFalse("score=$score age=$age band=" + result.band, isExecute(result.band))

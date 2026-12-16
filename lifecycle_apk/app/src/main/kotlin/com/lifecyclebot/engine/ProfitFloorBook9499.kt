@@ -20,6 +20,13 @@ internal class ProfitFloorBook9499(private val capacity: Int = 2_000) {
     @Synchronized fun saved(key: String): Double? = windows[key]?.floor?.takeIf { it.isFinite() }
     @Synchronized fun seen(key: String, at: Long): Boolean = (windows[key]?.at ?: 0L) >= at
 
+    /** Restore only a level, never a trigger or an offer timestamp. Call after fresh exact-lot validation. */
+    @Synchronized fun restoreLevel9565(key: String, floor: Double) {
+        if (key.isBlank() || !floor.isFinite() || floor <= 0.0) return
+        val w = windows.getOrPut(key) { Window() }
+        if (!w.floor.isFinite() || floor > w.floor) w.floor = floor
+    }
+
     /** Returns the triggering quote clock only when this floor should offer its exit. */
     @Synchronized fun observe(key: String, at: Long, now: Long, current: Double, peak: Double,
                               candidate: Double, retryMs: Long): Long? {

@@ -37,7 +37,7 @@ internal object RunnerStudy8852 {
     )
 
     private class Episode(val mint: String, val lane: String, val selectedBy: String,
-                          val selectedAt: Long, var conviction: Double) {
+                          val selectedAt: Long, var conviction: Double, val firstConviction: Double) {
         var lanes = lane
         var entry: LabelMark8386? = null
         var last: LabelMark8386? = null
@@ -63,7 +63,7 @@ internal object RunnerStudy8852 {
         var entryMetricLiquidity = Double.NaN
         var entryMetricPool = ""
         fun encode() = JSONObject().put("m", mint).put("l", lane).put("by", selectedBy)
-            .put("t", selectedAt).put("c", conviction).put("lanes", lanes)
+            .put("t", selectedAt).put("c", conviction).put("firstC", firstConviction.takeIf { it.isFinite() } ?: JSONObject.NULL).put("lanes", lanes)
             .put("entry", entry?.json()).put("last", last?.json())
             .put("peak", peakRatio).put("peakAt", peakAtMs)
             .put("remain", remaining).put("banked", bankedRatio)
@@ -143,7 +143,7 @@ internal object RunnerStudy8852 {
             try { PipelineHealthCollector.labelInc("RUNNER_STUDY_CAPACITY_8852") } catch (_: Throwable) {}
             return false
         }
-        active[mint] = Episode(mint, lane, source.take(96), nowMs, conviction)
+        active[mint] = Episode(mint, lane, source.take(96), nowMs, conviction, conviction)
         selected++
         byLane.getOrPut(lane) { Cell() }.selected++
         try { RunnerRouteQuotes8853.nominate(mint, lane, nowMs) } catch (_: Throwable) {}
@@ -280,7 +280,10 @@ internal object RunnerStudy8852 {
             val row = JSONObject().put("kind", "RUNNER_STUDY_8852").put("mint", e.mint)
                 .put("lane", e.lane).put("supportingLanes", e.lanes)
                 .put("selectedMs", e.selectedAt).put("selectedBy", e.selectedBy)
-                .put("conviction", e.conviction).put("state", state.name)
+                .put("conviction", e.conviction).put("convictionBasis", "MAX_OF_READY_READS")
+                .put("firstReadyConviction", e.firstConviction.takeIf { it.isFinite() } ?: JSONObject.NULL)
+                .put("firstReadyConvictionBasis", if (e.firstConviction.isFinite()) "FROZEN_AT_SELECTED_MS" else "LEGACY_UNAVAILABLE")
+                .put("state", state.name)
                 .put("observedMarks", e.marks).put("maxGapMs", e.maxGapMs)
                 .put("entryMs", e.entry?.observedAtMs ?: JSONObject.NULL)
                 .put("entryUsdPerToken", e.entry?.usd ?: JSONObject.NULL)
@@ -448,7 +451,7 @@ internal object RunnerStudy8852 {
                 val x = arr.optJSONObject(i) ?: continue
                 val mint = x.optString("m"); val at = x.optLong("t")
                 if (mint.isBlank() || at <= 0L || nowMs - at !in 0L..(SIX_HOURS_MS + 2 * EXIT_GRACE_MS)) continue
-                val e = Episode(mint, x.optString("l"), x.optString("by"), at, x.optDouble("c"))
+                val e = Episode(mint, x.optString("l"), x.optString("by"), at, x.optDouble("c"), x.optDouble("firstC", Double.NaN))
                 e.lanes = x.optString("lanes", e.lane)
                 e.entry = x.optJSONObject("entry")?.let { LabelMark8386.decode(it) }
                 e.last = x.optJSONObject("last")?.let { LabelMark8386.decode(it) }

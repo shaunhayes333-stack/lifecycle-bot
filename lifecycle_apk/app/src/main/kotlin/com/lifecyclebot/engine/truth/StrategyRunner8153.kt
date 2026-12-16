@@ -18,7 +18,13 @@ package com.lifecyclebot.engine.truth
  *    nobody read ([probeSizeUsd8153]), as NetEdge8030.costPct8030 already does for the entry.
  */
 object StrategyMove8153 {
-    data class Move8153(val expectedGrossPct: Double, val basis: String, val deferForHistory: Boolean)
+    /**
+     * [expectedGrossPct] is the move the entry test uses. [uncutGrossPct] (V5.0.9526) is the same read before the spent-move
+     * cut ([remaining8529]) lowered it; the two are equal when nothing was cut. One read carries both, so the caller can see
+     * whether the cut is the thing refusing an entry without reading the coin twice.
+     */
+    data class Move8153(val expectedGrossPct: Double, val basis: String, val deferForHistory: Boolean,
+                        val uncutGrossPct: Double = expectedGrossPct)
 
     internal const val DENSE_MIN_BARS_8153 = 6
     internal const val DENSE_MIN_SPAN_MS_8153 = 15L * 60_000L
@@ -80,8 +86,22 @@ object StrategyMove8153 {
         // low of at least [LAUNCH_SPENT_MIN_PCT_8535] is consumed move like any other. A first-block base (run ~0) keeps its read.
         if (inLaunchWindow8418 && !launchRunDocumented8535(runupFromHourLowPct8529)) return m
         val left = remaining8529(m.expectedGrossPct, runupFromHourLowPct8529, roomToHourHighPct8529) ?: return m
-        return m.copy(expectedGrossPct = left)
+        return m.copy(expectedGrossPct = left, uncutGrossPct = m.expectedGrossPct)
     }
+
+    /**
+     * Trading entry economics uses this mint's observations, never a pooled
+     * setup return. Research callers can compare the older estimate separately.
+     */
+    internal fun expectedFromToken8153(
+        mandatePct: Double, rangePct: Double?, rangeDense: Boolean, h1Pct: Double?,
+        costPct: Double, freshLaunch: Boolean, signedHourPct: Double?, momentumEntry: Boolean,
+        inLaunchWindow8418: Boolean, runupFromHourLowPct8529: Double?, roomToHourHighPct8529: Double?,
+    ): Move8153 = expected8153(
+        mandatePct, rangePct, rangeDense, h1Pct, 0, Double.NaN, Double.NaN, costPct,
+        freshLaunch, signedHourPct, momentumEntry, inLaunchWindow8418,
+        runupFromHourLowPct8529, roomToHourHighPct8529,
+    )
 
     /** An in-window run from the low that counts as consumed move (below it, the coin's first move is not a spent hour). */
     const val LAUNCH_SPENT_MIN_PCT_8535 = 25.0
@@ -97,6 +117,7 @@ object StrategyMove8153 {
      * the hour's move minus the part already run from the hour's low, and never less than the room back to the hour's high.
      * A setup with its own supported record (basis STRATEGY) and a coin inside its launch window keep their reads.
      * Null (no change) when either price position is unknown.
+     * The uncut mandate remains available for shadow grading. Economic comparisons use the remaining move.
      */
     fun remaining8529(expectedPct: Double, runupFromLowPct: Double?, roomToHighPct: Double?): Double? {
         if (!expectedPct.isFinite() || runupFromLowPct == null || roomToHighPct == null) return null

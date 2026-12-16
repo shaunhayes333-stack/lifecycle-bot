@@ -115,6 +115,26 @@ object PerpsTraderAI {
     private val dailyWins = AtomicInteger(0)
     private val dailyLosses = AtomicInteger(0)
     private val dailyPnlBps = AtomicLong(0)
+    private val liveRiskLock9550 = Any()
+    private val utcDayMs9550 = 86_400_000L
+    private fun day9550(ms: Long = System.currentTimeMillis()): Long = ms / utcDayMs9550
+    private var liveRisk9550: PerpsLiveDailyRisk9550? = null
+
+    private fun updateLiveRisk9550(change: (PerpsLiveDailyRisk9550, Long) -> PerpsLiveDailyRisk9550.Snapshot) {
+        synchronized(liveRiskLock9550) {
+            val book = liveRisk9550 ?: return
+            val risk = change(book, day9550())
+            prefs?.edit()?.putLong("liveRiskDay9550", risk.day)
+                ?.putInt("liveRiskOpens9550", risk.opens)
+                ?.putLong("liveRiskNetBps9550", risk.realizedBps)
+                ?.putBoolean("liveRiskUnattributed9550", risk.legacyUnattributed)?.apply()
+        }
+    }
+
+    internal fun liveRiskRefusal9550(maxTrades: Int? = null): String? = synchronized(liveRiskLock9550) {
+        val risk = liveRisk9550?.snapshot(day9550()) ?: return@synchronized "LIVE_DAILY_RISK_UNRESTORED"
+        PerpsLiveDailyRisk9550.refusal(risk, liveBalanceBps.get(), maxTrades, DAILY_MAX_LOSS_PCT)
+    }
     
     // Lifetime stats
     private val lifetimeTrades = AtomicInteger(0)
@@ -280,6 +300,17 @@ object PerpsTraderAI {
             consecutiveLosses.set(p.getInt("consecutiveLosses", 0))
         }
         
+        synchronized(liveRiskLock9550) {
+            val initial = if (p.contains("liveRiskDay9550")) PerpsLiveDailyRisk9550.Snapshot(
+                p.getLong("liveRiskDay9550", currentDay), p.getInt("liveRiskOpens9550", 0),
+                p.getLong("liveRiskNetBps9550", 0L), p.getBoolean("liveRiskUnattributed9550", false),
+            ) else PerpsLiveDailyRisk9550.Snapshot(currentDay,
+                legacyUnattributed = savedDay == currentDay && (dailyTrades.get() != 0 || dailyWins.get() != 0 ||
+                    dailyLosses.get() != 0 || dailyPnlBps.get() != 0L))
+            liveRisk9550 = PerpsLiveDailyRisk9550(initial)
+            updateLiveRisk9550 { book, day -> book.snapshot(day) }
+        }
+
         ErrorLogger.info(TAG, "📊 RESTORED: trades=${lifetimeTrades.get()} | " +
             "wins=${lifetimeWins.get()} | losses=${lifetimeLosses.get()} | " +
             "pnl=${lifetimePnlBps.get()/10000.0}◎ | learning=${learningProgress.get()}%")
@@ -429,12 +460,7 @@ object PerpsTraderAI {
         
         // V5.9.611 — paper is training for live: no live-only daily quota or
         // position-count block. Keep the live drawdown stop as real-money safety.
-        if (!isPaperMode) {
-            val dailyPnlPct = getDailyPnlPct()
-            if (dailyPnlPct <= -DAILY_MAX_LOSS_PCT) {
-                return noTradeSignal(market, "DAILY_LOSS_LIMIT", reasons)
-            }
-        }
+        if (!isPaper) liveRiskRefusal9550()?.let { return noTradeSignal(market, it, reasons) }
         if (!isPaperMode && activePositions.size >= MAX_CONCURRENT_POSITIONS_LIVE) {
             ErrorLogger.info(TAG, "♻️ LIVE PARITY: ignoring legacy perps position cap ${activePositions.size}/$MAX_CONCURRENT_POSITIONS_LIVE")
         }
@@ -750,6 +776,7 @@ object PerpsTraderAI {
     fun getPosition(market: PerpsMarket): PerpsPosition? = activePositions.values.find { it.market == market }
     
     fun getActivePositions(): List<PerpsPosition> = activePositions.values.toList()
+    internal fun paperRiskPositionCount9550(): Int = paperPositions.size
     
     fun getPositionCount(): Int = activePositions.size
     
@@ -922,7 +949,8 @@ object PerpsTraderAI {
         
         // Update stats
         dailyTrades.incrementAndGet()
-        
+        if (!isPaper) updateLiveRisk9550 { book, day -> book.opened(day, false) }
+
         // Deduct margin from balance
         val balanceRef = if (isPaper) paperBalanceBps else liveBalanceBps
         val marginBps = (sizeSol6855 * 10000).toLong()
@@ -1042,10 +1070,11 @@ object PerpsTraderAI {
      * refunds the margin deducted from the balance — exactly undoes openPosition.
      */
     fun rollbackPosition(positionId: String, sizeSol: Double, isPaper: Boolean) {
-        activePositions.remove(positionId)
-        paperPositions.remove(positionId)
-        livePositions.remove(positionId)
+        val removed = activePositions[positionId] ?: return
+        if (removed.isPaper != isPaper || !activePositions.remove(positionId, removed)) return
+        if (isPaper) paperPositions.remove(positionId, removed) else livePositions.remove(positionId, removed)
         dailyTrades.decrementAndGet()
+        if (!isPaper) updateLiveRisk9550 { book, day -> book.rolledBack(day, day9550(removed.entryTime), false) }
         // Refund margin
         val balanceRef = if (isPaper) paperBalanceBps else liveBalanceBps
         balanceRef.addAndGet((sizeSol * 10000).toLong())
@@ -1095,8 +1124,9 @@ object PerpsTraderAI {
         if (!pnlSol.isFinite()) return null
         val pnlPct = outcome.returnPct
         val pnlUsd = if (position.sizeSol > 0.0) pnlSol * position.sizeUsd / position.sizeSol else 0.0
-        activePositions.remove(positionId)
-        if (position.isPaper) paperPositions.remove(positionId) else livePositions.remove(positionId)
+        if (!activePositions.remove(positionId, position)) return null
+        if (position.isPaper) paperPositions.remove(positionId, position) else livePositions.remove(positionId, position)
+        if (!position.isPaper) updateLiveRisk9550 { book, day -> book.closed(day, false, (pnlSol * 10000).toLong()) }
         
         val isWin = pnlPct >= 1.0  // V5.9.225: 1% floor — fee washes not counted as wins
         

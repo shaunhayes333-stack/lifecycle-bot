@@ -2,6 +2,8 @@ package com.lifecyclebot.engine
 
 import com.lifecyclebot.engine.market.BuyerFlow8666
 import com.lifecyclebot.engine.truth.FeatureKind8283
+import com.lifecyclebot.engine.truth.RunnerHunter9230
+import com.lifecyclebot.engine.truth.TokenFacts
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -38,31 +40,54 @@ object MovingTokenRecheck8847 {
         return climbedSinceAssessment || climbingOnChart || buyerIgnition
     }
 
-    /** Called after a producer actually accepted price/flow/shape evidence, before the DEFER_DATA-only early return. */
+    /** A genuine, current depth answer may wake a watched runner. It is not approval of that depth. */
+    internal fun depthWake9562(watched: Boolean, depth: TokenFacts.Fact?, eventAtMs: Long, nowMs: Long): Boolean =
+        watched && depth != null && depth.rank >= TokenFacts.Rank.CHAIN &&
+            depth.value.isFinite() && depth.value >= 500.0 &&
+            depth.observedAtMs > 0L && nowMs - depth.observedAtMs in 0L..15_000L &&
+            eventAtMs > 0L && nowMs - eventAtMs in 0L..15_000L &&
+            // Some producers pass event time and others receive time; never borrow an earlier depth.
+            depth.observedAtMs <= eventAtMs && eventAtMs - depth.observedAtMs <= 2_000L
+
+    /** Called after a producer actually accepted price/flow/shape/depth evidence. */
     fun onEvidence8847(mint: String, kinds: Set<FeatureKind8283>, nowMs: Long): Boolean {
-        if (mint.isBlank() || kinds.none { it == FeatureKind8283.PRICE || it == FeatureKind8283.POOL_FLOW ||
-                    it == FeatureKind8283.TAPE || it == FeatureKind8283.SHAPE }) return false
+        if (mint.isBlank()) return false
+        val ordinary = kinds.any { it == FeatureKind8283.PRICE || it == FeatureKind8283.POOL_FLOW ||
+            it == FeatureKind8283.TAPE || it == FeatureKind8283.SHAPE }
+        val depthOnly = !ordinary && FeatureKind8283.LIQUIDITY in kinds
+        if (!ordinary && !depthOnly) return false
         val ts = try { BotService.status.tokens[mint] } catch (_: Throwable) { null } ?: return false
-        if (ts.position.isOpen) return false // held assets have their own higher-priority exit supervision
+        if (ts.mint != mint || ts.position.isOpen) return false
+        val reevaluateAt = if (depthOnly) System.currentTimeMillis() else nowMs
+        val depth9562 = if (depthOnly) TokenFacts.fact(ts, TokenFacts.Field.LIQUIDITY_USD) else null
+        if (depthOnly && (ts.safety.isBlocked || ts.safety.tier == SafetyTier.HARD_BLOCK ||
+            ts.safety.hardBlockReasons.isNotEmpty() || !depthWake9562(
+                RunnerHunter9230.watching9374(mint, reevaluateAt), depth9562, nowMs, reevaluateAt))) return false
+        val depthUsd = depth9562?.value ?: ts.lastLiquidityUsd
         if (!ts.lastPrice.isFinite() || ts.lastPrice <= 0.0 || ts.lastPriceUpdate <= 0L ||
-            nowMs - ts.lastPriceUpdate !in 0L..15_000L || ts.lastLiquidityUsd < 500.0 || ts.lastMcap < 2_000.0)
+            reevaluateAt - ts.lastPriceUpdate !in 0L..15_000L || depthUsd < 500.0 || ts.lastMcap < 2_000.0)
             return false
-        val previous = anchors[mint]?.takeIf { nowMs - it.observedMs in 0L..KEEP_MS_8847 }
-        if (previous != null && nowMs - previous.lastPriorityMs in 0L until RECHECK_GAP_MS_8847) return false
-        // Read the signed wallet tape only for an accepted TAPE event; a price-only tick has no buyers to invent.
-        val buyers = if (FeatureKind8283.TAPE in kinds) try { BuyerFlow8666.read(mint, nowMs) } catch (_: Throwable) { null } else null
-        val promoted = due8847(ts.lastPrice, ts.lastPriceUpdate, ts.lastLiquidityUsd, ts.lastMcap,
-            ts.lastPriceChange5m, previous?.price, buyers?.newBuyers15s, buyers?.buySharePct,
-            buyers?.netSol60s, previous?.lastPriorityMs ?: 0L, nowMs)
-        anchors[mint] = if (promoted || previous == null) Anchor8847(ts.lastPrice, nowMs,
-            if (promoted) nowMs else previous?.lastPriorityMs ?: 0L) else previous
+        val previous = anchors[mint]?.takeIf { reevaluateAt - it.observedMs in 0L..KEEP_MS_8847 }
+        if (previous != null && reevaluateAt - previous.lastPriorityMs in 0L until RECHECK_GAP_MS_8847) return false
+        // An explicit depth answer can pair with current, already-observed signed tape.
+        // A plain price-only update still does not fetch or invent buyer evidence.
+        val buyers = if (FeatureKind8283.TAPE in kinds || depthOnly) try { BuyerFlow8666.read(mint, reevaluateAt) } catch (_: Throwable) { null } else null
+        val change = if (!depthOnly || (ts.priceChangeObservedAtMs8084 > 0L &&
+            reevaluateAt - ts.priceChangeObservedAtMs8084 in 0L..15_000L)) ts.lastPriceChange5m else Double.NaN
+        val promoted = due8847(ts.lastPrice, ts.lastPriceUpdate, depthUsd, ts.lastMcap,
+            change, previous?.price, buyers?.newBuyers15s, buyers?.buySharePct,
+            buyers?.netSol60s, previous?.lastPriorityMs ?: 0L, reevaluateAt)
+        if (depthOnly && TokenFacts.fact(ts, TokenFacts.Field.LIQUIDITY_USD) !== depth9562) return false
+        anchors[mint] = if (promoted || previous == null) Anchor8847(ts.lastPrice, reevaluateAt,
+            if (promoted) reevaluateAt else previous?.lastPriorityMs ?: 0L) else previous
         if (promoted) {
-            active[mint] = nowMs + PRIORITY_TTL_MS_8847
-            DataPipeline8191.noteNearDecision8191(mint, nowMs)
+            active[mint] = reevaluateAt + PRIORITY_TTL_MS_8847
+            DataPipeline8191.noteNearDecision8191(mint, reevaluateAt)
             PipelineHealthCollector.labelInc("MOVING_TOKEN_REASSESSMENT_8847")
-            if (active.size > CAP_8847) active.entries.removeIf { it.value < nowMs }
+            if (depthOnly) PipelineHealthCollector.labelInc("WATCHED_RUNNER_DEPTH_RECHECK_9562")
+            if (active.size > CAP_8847) active.entries.removeIf { it.value < reevaluateAt }
         }
-        if (anchors.size > CAP_8847) anchors.entries.removeIf { nowMs - it.value.observedMs > KEEP_MS_8847 }
+        if (anchors.size > CAP_8847) anchors.entries.removeIf { reevaluateAt - it.value.observedMs > KEEP_MS_8847 }
         return promoted
     }
 

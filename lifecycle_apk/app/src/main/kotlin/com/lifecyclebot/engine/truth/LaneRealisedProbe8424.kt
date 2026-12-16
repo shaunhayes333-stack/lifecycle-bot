@@ -64,7 +64,7 @@ object LaneRealisedProbe8424 {
     }
 
     // ── runtime ──
-    private class Claim8424(val mint: String, val atMs: Long)
+    private data class Claim8424(val mint: String, val atMs: Long, val candidateVersion: Long, val attemptId: String = "", val sealedAt: Long = 0L)
     private val claims = ConcurrentHashMap<String, Claim8424>()
     private val probes = AtomicLong(0)
     private val occupied = AtomicLong(0)
@@ -119,10 +119,15 @@ object LaneRealisedProbe8424 {
      * buy is in flight (an open position then keeps the lane occupied; a failed buy frees it). Cheap on an open lane: the
      * claim is only ever read while the lane is shut.
      */
-    fun claim8424(lane: String, mint: String, nowMs: Long) {
+    fun claim8424(lane: String, mint: String, nowMs: Long, candidateVersion: Long = 0L) {
         if (lane.isBlank() || mint.isBlank()) return
-        val prior = claims.put(lane, Claim8424(mint, nowMs))
-        if (prior?.mint == mint && nowMs - prior.atMs in 0L until CLAIM_MS_8424) return   // the same admission re-noted
+        var recorded = false
+        claims.compute(lane) { _, prior ->
+            // Re-reads of the same open proof never extend its original clock.
+            if (prior?.mint == mint && prior.candidateVersion == candidateVersion && nowMs - prior.atMs in 0L until CLAIM_MS_8424) prior
+            else Claim8424(mint, nowMs, candidateVersion).also { recorded = true }
+        }
+        if (!recorded) return
         probes.incrementAndGet()
         try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("LANE_REALISED_PROBE_ADMITTED_8424_$lane") } catch (_: Throwable) {}
         try {
@@ -139,15 +144,19 @@ object LaneRealisedProbe8424 {
      * LANE_REALISED_LOSING_PROBE_OCCUPIED; MOONSHOT 11, EXPRESS 14; 91 pocket-evidence coins in all; 18 gate passes were then
      * sized to zero (RISK_SIZE_BELOW_EXECUTABLE_MINIMUM_7835), each holding its lane for [CLAIM_MS_8424]. A claim now ends
      * when its own candidate's gate verdict is not a buy ([release9024], SpecialistOwnership7951.onFdgVerdict7951) or its
-     * sealed ticket ends unexecuted ([releaseLane9024], TicketExec8304.onDrop8304). One probe at a time is unchanged: an
+     * sealed ticket ends unexecuted ([releaseTicket9551], TicketExec8304.onDrop8304). One probe at a time is unchanged: an
      * open position occupies the lane, and a live admission still claims it.
      */
-    fun release9024(lane: String, mint: String, reason: String? = null): Boolean {
-        if (lane.isBlank() || mint.isBlank() || !releasable9024(reason)) return false
+    fun release9024(lane: String, mint: String, mode: String, candidateVersion: Long, reason: String? = null): Boolean {
+        // An FDG/authorizer refusal owns only its LIVE, exact, unsealed candidate. A sealed probe
+        // may be ended only by the ticket's own attempt, never by another evaluation of that mint.
+        if (!mode.equals("LIVE", true) || lane.isBlank() || mint.isBlank() ||
+            candidateVersion <= 0L || !releasable9024(reason)) return false
         var freed = false
         for (k in setOf(lane, try { CanonicalLaneIdentity6506.desk8392(lane) } catch (_: Throwable) { lane })) {
             val c = claims[k] ?: continue
-            if (c.mint == mint && claims.remove(k, c)) freed = true
+            if (c.mint == mint && c.candidateVersion == candidateVersion && c.attemptId.isBlank() &&
+                claims.remove(k, c)) freed = true
         }
         if (freed) {
             released9024.incrementAndGet()
@@ -162,11 +171,23 @@ object LaneRealisedProbe8424 {
         return listOf("IN_FLIGHT", "INFLIGHT", "DUPLICATE", "ALREADY_", "LEASE", "TICKET_", "POSITION_OPEN", "PENDING_BUY").none { r.contains(it) }
     }
 
-    /** The lane's sealed ticket ended unexecuted: its claim (whichever coin's) ends with it. */
-    fun releaseLane9024(lane: String): Boolean {
-        if (lane.isBlank()) return false
+    fun bindTicket9551(lane: String, mint: String, mode: String, candidateVersion: Long, attemptId: String, sealedAt: Long) {
+        if (!mode.equals("LIVE", true) || lane.isBlank() || mint.isBlank() || candidateVersion <= 0L || attemptId.isBlank()) return
+        val key = CanonicalLaneIdentity6506.desk8392(lane)
+        claims.computeIfPresent(key) { _, claim ->
+            if (claim.mint == mint && claim.candidateVersion == candidateVersion && sealedAt > claim.sealedAt)
+                claim.copy(attemptId = attemptId, sealedAt = sealedAt) else claim
+        }
+    }
+
+    /** A sealed terminal must own the exact LIVE probe, not a later replacement. */
+    fun releaseTicket9551(lane: String, mint: String, mode: String, candidateVersion: Long, attemptId: String): Boolean {
+        if (!mode.equals("LIVE", true) || lane.isBlank() || mint.isBlank() || candidateVersion <= 0L || attemptId.isBlank()) return false
         var freed = false
-        for (k in setOf(lane, try { CanonicalLaneIdentity6506.desk8392(lane) } catch (_: Throwable) { lane })) if (claims.remove(k) != null) freed = true
+        for (k in setOf(lane, CanonicalLaneIdentity6506.desk8392(lane))) {
+            val claim = claims[k] ?: continue
+            if (claim.mint == mint && claim.candidateVersion == candidateVersion && claim.attemptId == attemptId && claims.remove(k, claim)) freed = true
+        }
         if (freed) released9024.incrementAndGet()
         return freed
     }

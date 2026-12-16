@@ -139,7 +139,7 @@ class Aate8189ExitBankingTest {
         val gate = holding.indexOf("LifecycleEvidence8189.holds8189(LifecycleEvidence8189.evidenceFor8189(ts, laneOf(ts)))")
         assertTrue(gate > 0)
         assertTrue("evidence before lane / ticket / once-held", gate < holding.indexOf("lifecycleLane8065(laneOf(ts))"))
-        assertTrue(gate < holding.indexOf("RunnerTicket8073.isTicket8073(ts.mint)"))
+        assertTrue(gate < holding.indexOf("RunnerTicket8073.confirmedForHeldLot9553(ts)"))
         val defer = l.substringAfter("fun defer8065(").substringBefore("fun partialHeld8065(")
         assertTrue(defer.contains("LifecycleEvidence8189.noteDeferral8189(key(ts), named8189, g)"))
         assertTrue(defer.contains("LifecycleEvidence8189.noteRelease8189(key(ts), gross(ts, null))"))

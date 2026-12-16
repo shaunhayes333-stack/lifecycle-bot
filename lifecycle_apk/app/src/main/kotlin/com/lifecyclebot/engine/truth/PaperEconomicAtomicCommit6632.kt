@@ -94,6 +94,24 @@ object PaperEconomicAtomicCommit6632 {
     private val ledgerOnlyExpired = AtomicLong(0L)
     private val journalOnlyExpired = AtomicLong(0L)
     private val lastCommitKey = AtomicReference<String>("")
+    private val historicalRepairKeys9528 = ConcurrentHashMap.newKeySet<String>()
+
+    /**
+     * A restored receipt is accounting history, not a new settlement in this
+     * process. The repair owner marks its exact stable key before either leg is
+     * stamped. Each key is cleared only after both its ledger stamp and durable
+     * journal stamp pair; the repair owner also clears any duplicate/no-op keys
+     * after the cohort boundary. Counters remain exact; per-row wakeups,
+     * forensic lines and authority rebuilds are coalesced by
+     * CanonicalPaperTransaction6486.
+     */
+    fun markHistoricalRepairKey9528(key: String) {
+        if (key.isNotBlank()) historicalRepairKeys9528.add(key)
+    }
+
+    fun finishHistoricalRepairKeys9528(keys: Collection<String>) {
+        keys.forEach { historicalRepairKeys9528.remove(it) }
+    }
 
     /** V5.0.7407 — journal durability may only follow a witnessed ledger mutation. */
     fun hasLedgerStamp7407(key: String): Boolean =
@@ -218,12 +236,14 @@ object PaperEconomicAtomicCommit6632 {
             duplicateLedger.incrementAndGet()
             try {
                 PipelineHealthCollector.labelInc("PAPER_ATOMIC_COMMIT_LEDGER_DUPLICATE_6632")
-                ForensicLogger.lifecycle(
-                    "PAPER_ATOMIC_COMMIT_LEDGER_DUPLICATE_6632",
-                    "key=${key.take(48)} mint=${mint.take(10)} side=$side " +
-                        "firstCallSite=${entry.ledgerCall} newCallSite=$callSite " +
-                        "ageMs=${System.currentTimeMillis() - entry.ledgerAtMs}",
-                )
+                if (key !in historicalRepairKeys9528) {
+                    ForensicLogger.lifecycle(
+                        "PAPER_ATOMIC_COMMIT_LEDGER_DUPLICATE_6632",
+                        "key=${key.take(48)} mint=${mint.take(10)} side=$side " +
+                            "firstCallSite=${entry.ledgerCall} newCallSite=$callSite " +
+                            "ageMs=${System.currentTimeMillis() - entry.ledgerAtMs}",
+                    )
+                }
             } catch (_: Throwable) {}
             return Verdict.DUPLICATE_IGNORED
         }
@@ -281,12 +301,14 @@ object PaperEconomicAtomicCommit6632 {
             duplicateJournal.incrementAndGet()
             try {
                 PipelineHealthCollector.labelInc("PAPER_ATOMIC_COMMIT_JOURNAL_DUPLICATE_6632")
-                ForensicLogger.lifecycle(
-                    "PAPER_ATOMIC_COMMIT_JOURNAL_DUPLICATE_6632",
-                    "key=${key.take(48)} mint=${mint.take(10)} side=$side " +
-                        "firstCallSite=${entry.journalCall} newCallSite=$callSite " +
-                        "ageMs=${System.currentTimeMillis() - entry.journalAtMs}",
-                )
+                if (key !in historicalRepairKeys9528) {
+                    ForensicLogger.lifecycle(
+                        "PAPER_ATOMIC_COMMIT_JOURNAL_DUPLICATE_6632",
+                        "key=${key.take(48)} mint=${mint.take(10)} side=$side " +
+                            "firstCallSite=${entry.journalCall} newCallSite=$callSite " +
+                            "ageMs=${System.currentTimeMillis() - entry.journalAtMs}",
+                    )
+                }
             } catch (_: Throwable) {}
             return Verdict.DUPLICATE_IGNORED
         }
@@ -299,27 +321,35 @@ object PaperEconomicAtomicCommit6632 {
 
     private fun maybeMarkCommitted(e: Entry) {
         if (e.bothStamped() && e.committedAtMs == 0L) {
+            val historicalRepair9528 = e.key in historicalRepairKeys9528
             e.committedAtMs = System.currentTimeMillis()
             commits.incrementAndGet()
             lastCommitKey.set(e.key)
-            SettlementWake9472.paper.settled()
+            if (!historicalRepair9528) SettlementWake9472.paper.settled()
             try {
                 PipelineHealthCollector.labelInc("PAPER_ATOMIC_COMMIT_OK_6632")
                 PipelineHealthCollector.labelInc("PAPER_ATOMIC_COMMIT_OK_${e.side.name}_6632")
-                ForensicLogger.lifecycle(
-                    "PAPER_ATOMIC_COMMIT_OK_6632",
-                    "key=${e.key.take(48)} mint=${e.mint.take(10)} side=${e.side} " +
-                        "ledgerAgeMs=${e.committedAtMs - e.ledgerAtMs} " +
-                        "journalAgeMs=${e.committedAtMs - e.journalAtMs} " +
-                        "ledgerCall=${e.ledgerCall} journalCall=${e.journalCall}",
-                )
+                if (!historicalRepair9528) {
+                    ForensicLogger.lifecycle(
+                        "PAPER_ATOMIC_COMMIT_OK_6632",
+                        "key=${e.key.take(48)} mint=${e.mint.take(10)} side=${e.side} " +
+                            "ledgerAgeMs=${e.committedAtMs - e.ledgerAtMs} " +
+                            "journalAgeMs=${e.committedAtMs - e.journalAtMs} " +
+                            "ledgerCall=${e.ledgerCall} journalCall=${e.journalCall}",
+                    )
+                }
             } catch (_: Throwable) {}
             // Bump snapshot revision so hero surfaces reading the next
             // tick observe both sides atomically. Defensive: journal
             // authority may not be initialised in early boot.
-            try {
+            if (!historicalRepair9528) try {
                 JournalEconomicAuthority6616.notifyEconomicMutationAsync8077("ATOMIC_${e.side.name}")
             } catch (_: Throwable) {}
+            // V5.0.9531 — a timed-out 9530 repair pass returned before its
+            // cohort cleanup, so keys whose FIFO journal rows later became
+            // durable stayed resident indefinitely. Capture suppression above,
+            // then retire this exact key only after both stamps are paired.
+            if (historicalRepair9528) historicalRepairKeys9528.remove(e.key)
         }
     }
 

@@ -92,6 +92,7 @@ object EntryStrategySnapshot6450 {
         val hunterPickAtMs: Long = 0L,
         val copyEntry9311: com.lifecyclebot.engine.CopyEntryEvidence9311? = null,
         val metaForecast9320: String = "",
+        val forecastCredit9553: com.lifecyclebot.engine.ForecastEntryCredit9553.Bound? = null,
     )
 
     private val snapshots = ConcurrentHashMap<String, Snapshot>() // positionId -> Snapshot
@@ -183,6 +184,7 @@ object EntryStrategySnapshot6450 {
                 .put("snapshotId", snap.entryPolicySnapshotId).put("tacticVersion", snap.entryTacticVersion)
                 .put("educationScores8491", snap.educationScores8491)
                 .put("metaForecast9320", snap.metaForecast9320)
+                .put("forecastCredit9553", snap.forecastCredit9553?.let { com.lifecyclebot.engine.ForecastEntryCredit9553.encode(it) })
                 .put("v4EntryContext8491", snap.v4EntryContext8491)
                 .put("adaptiveEntry8527", snap.adaptiveEntry8527)
                 .put("v3", snap.v3Components).put("brain", snap.brainConsensusVerdict)
@@ -347,6 +349,7 @@ object EntryStrategySnapshot6450 {
             entryPolicySnapshotId = j.optString("snapshotId", positionId), entryTacticVersion = j.optString("tacticVersion", ""),
             educationScores8491 = j.optString("educationScores8491", ""),
             metaForecast9320 = j.optString("metaForecast9320", ""),
+            forecastCredit9553 = com.lifecyclebot.engine.ForecastEntryCredit9553.decode(j.optJSONObject("forecastCredit9553")),
             v4EntryContext8491 = j.optString("v4EntryContext8491", ""),
             adaptiveEntry8527 = j.optString("adaptiveEntry8527", ""),
             v3Components = j.optString("v3", ""), brainConsensusVerdict = j.optString("brain", "UNKNOWN"),

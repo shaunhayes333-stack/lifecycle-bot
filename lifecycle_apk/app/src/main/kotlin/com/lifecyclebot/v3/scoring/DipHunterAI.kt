@@ -172,6 +172,7 @@ object DipHunterAI {
         var recoveryHighPct: Double = 0.0,  // Best recovery so far
         var recoveryBanked: Boolean = false, // V5.0.7389 — target partial taken, remainder rides
         var remainingFrac: Double = 1.0,     // V5.0.7389 — share of entrySol still held
+        val positionIdA06: String = "",     // Exact native lot for canonical close attribution.
         val bounceLow: Double = 0.0,         // V5.0.7744 — the confirmed bounce low; a close under it ends the thesis
     )
     
@@ -613,6 +614,7 @@ object DipHunterAI {
         liquidityUsd: Double,
         isPaper: Boolean,
         bounceLow: Double = 0.0,
+        positionIdA06: String = "",
     ) {
         val position = DipPosition(
             mint = mint,
@@ -625,6 +627,7 @@ object DipHunterAI {
             entryMcap = marketCapUsd,
             entryLiquidity = liquidityUsd,
             isPaper = isPaper,
+            positionIdA06 = positionIdA06,
             bounceLow = if (bounceLow.isFinite() && bounceLow > 0.0 && bounceLow < entryPrice && bounceLow >= entryPrice * 0.5) bounceLow else 0.0,
         )
         
@@ -750,29 +753,26 @@ object DipHunterAI {
         return DipExitSignal.HOLD
     }
     
+    internal fun ownsTerminalDipA06(pos: DipPosition, receiptPositionId: String, mint: String, mode: String, terminal: Boolean): Boolean =
+        terminal && pos.positionIdA06.isNotBlank() && pos.positionIdA06 == receiptPositionId &&
+            pos.mint == mint && mode == (if (pos.isPaper) "paper" else "live")
+
+    @Suppress("UNUSED_PARAMETER") // Mark is retained for caller compatibility; never a settled sale input.
     fun closeDip(mint: String, exitPrice: Double, exitSignal: DipExitSignal,
                  canonicalSlice8527: com.lifecyclebot.engine.truth.CanonicalPartialReceipt8527? = null) {
+        val receipt = canonicalSlice8527 ?: return
         val pos = synchronized(activeDips) { activeDips[mint] } ?: return
+        if (!ownsTerminalDipA06(pos, receipt.positionId, receipt.mint, receipt.mode, receipt.terminal)) return
         if (!com.lifecyclebot.engine.SpecialistCloseProjection7858.mayClose(mint, pos.isPaper, pos.entryTime)) return
-        
-        val settled8527 = canonicalSlice8527?.takeIf { receipt ->
-            receipt.terminal && receipt.mint == mint && receipt.mode == (if (pos.isPaper) "paper" else "live")
-        }?.takeIf { receipt ->
-            val row = com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.getPosition(receipt.positionId)
-            row != null && receipt.belongsToHistory8527(row) &&
-                com.lifecyclebot.engine.truth.CanonicalLaneIdentity6506.canonical(row.lane).equals("DIP_HUNTER", true) &&
-                pos.entryTime in row.openedAtMs..row.lastMutationMs
-        }
-        if (canonicalSlice8527 != null && settled8527 == null) return
+        val row = com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.getPosition(receipt.positionId) ?: return
+        if (!receipt.belongsToHistory8527(row) ||
+            !com.lifecyclebot.engine.truth.CanonicalLaneIdentity6506.canonical(row.lane).equals("DIP_HUNTER", true)) return
+        val whole8527 = com.lifecyclebot.engine.truth.WholePositionEconomics7835.from(row)
+        if (!whole8527.returnPct.isFinite() || !receipt.realizedPnlSol.isFinite()) return
         if (!activeDips.remove(mint, pos)) return
-        val whole8527 = settled8527?.let { receipt ->
-            com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.getPosition(receipt.positionId)
-                ?.let { com.lifecyclebot.engine.truth.WholePositionEconomics7835.from(it) }
-        }
-        // Final-slice cash and whole-position classification are distinct: a losing tail may finish a winning lot.
-        val pnlPct = whole8527?.returnPct ?: ((exitPrice - pos.entryPrice) / pos.entryPrice * 100)
-        // Earlier actual partial net was already banked. Add only this final canonical slice, not the whole lot again.
-        val pnlSol = settled8527?.realizedPnlSol ?: (pos.entrySol * pos.remainingFrac * pnlPct / 100)
+        // Prior actual partial cash was already banked; classify with whole net, but only add this terminal slice.
+        val pnlPct = whole8527.returnPct
+        val pnlSol = receipt.realizedPnlSol
         try { com.lifecyclebot.engine.UltimateEdgeEngine.enqueueRefresh(pos.mint, pos.symbol, "DIP_HUNTER", "DIP_CLOSE", pnlPct.toInt().coerceIn(-100, 100), "exit_${exitSignal.name}_pnl_${pnlPct.fmt(2)}") } catch (_: Throwable) {}
         
         // Lamport precision: ordinary 0.001 SOL slices must not disappear at a 0.01 SOL rounding boundary.

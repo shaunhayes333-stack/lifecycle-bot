@@ -858,3 +858,92 @@ Owner 14 December: "still appears to be not following our goals, set rules or de
 | N297 | P0 score bar | Moonshot's learnt floor 32 lifted to 38 by lane win-rate nudges: 6LfDEx +5,644 % refused at 36, 2uiRvp +5,517 % at 35, 8 more runners. | SOURCE 9515. Learnt floor binds; nudges may only lower it (R140). |
 | N298 | P0 curve bar | Fixed 0.5 real SOL curve exit bar whatever the stake: pew pew, TRUE, Funny, RICK, $NVX, LOWBATT refused on a live curve, then ran. | SOURCE 9515. Bar is 4x the live stake (R15 modified, owner "yes"). |
 | N299 | P0 stake size | The $3 route minimum (0.05 ceiling) set 73 of 76 live stakes at 0.0515 SOL while every lane's learnt stake said skip (BEAT, SCRAP, AUGHHH, SI-01, TWO, HOGE, Pikku). | SOURCE 9517. Owner "Small stake": learnt stake, or the 0.0151 SOL fee wall (R142). |
+### 5.0.9520 pooled forecast and the sniper lane
+
+The 22:01 Brisbane 9511 capture (044a48d): PROJECT_SNIPER discovered 54, qualified 5, final-gate seen 0. Owner 14 December: "youve made it read, scan, judge and score and trade on aggregate data".
+
+| ID | Priority and area | Fault and evidence | Action and closure evidence |
+|---|---|---|---|
+| N300 | P0 lane liveness, pooled authority | The sniper buy block zeroed the buy on any REFUSE from PredictiveEntryOracle6915, a blend of lane and book records. 46 of 46 block runs refused; OracleEdgeProof7263 ADVISORY with 0 graded calls. Every other caller requires PROVEN and not degenerate, or hard safety. | SOURCE 9520 (R145); phone outcome OPEN. PerCoinBind9520.forecastBinds9520 is the one test; hard-safety refusals still bind. |
+| N301 | P1 per-coin evidence | The capture counts the 46 refusals and names no mint, so no coin can be checked. | SOURCE 9520. perCoinBind9520 prints each refused coin on its own row with its full mint, the forecast's reason and whether it bound. |
+| N302 | P1 expected-move test | Recount over every runner row: 27 of 141 named runners were scored at exactly MANDATE:0.0 (the lane's fixed target less the coin's run from its low, StrategyMove8153.remaining8529); 10 show no safety, structure or creator refusal beside it, 17 do. (9520 wrote 47 rows naming EXECUTION_ECONOMICS_8136 and 24 at zero; a non-zero mandate value does not prove a cut, so only the exact zeros are counted.) The rule came from recorded top-buy losses (8529, 8535). | SOURCE 9526. The cut on the lane mandate is the graded door MANDATE_MOVE_SPENT_9526 (R151); each refused coin on its own spentMove9526 row. Phone closure: a capture with rows, the door each coin met next and its own path. |
+| N303 | P1 loss-limit pivot | LivePivotAuthority7876 sent QUALITY to paper 137 times on the lane's record during a DAILY_LOSS breach, with no read of the coin (3vWQUNi1 95/100 buyers dominating; BCAT). | OPEN. Not changed in 9520. |
+
+### 5.0.9526 lane-mandate cut and the forming-run trial
+
+Owner 14 December: "any l9cked rules that no longer make sense modify"; "nithing gets updated in full just passed over". Old code replaced, by file: StrategyRunner8153.kt (the expected-move read returned only the number after the cut; it now carries the number before it too, one pass), NetEdge8030.kt (the cut on the lane mandate was used as it came; it now asks the coin's own graded record), LiveEdgeGate7877.kt (trial enrolment only on a pass), Aate9302FormingRunProofTest.kt (the test that pinned live refusals never enrolling).
+
+| ID | Priority and area | Fault and evidence | Action and closure evidence |
+|---|---|---|---|
+| N304 | P0 forming-run trial | R13's trial enrolled a coin only on a paper pass; the phone is live only, so formingRunProof9302 read entries 0 of 20,000 and the live pass could never open or be disproven. | SOURCE 9526. A live-refused forming coin is a shadow member (not bought), graded on its own prints; pass rule unchanged. R13 rewritten. Phone closure: entries above 0 with each member's mint. |
+| N305 | P1 non-runner side | The capture names no coin the mandate cut refused that did not run, so the cut's own record cannot be read from it. | OPEN. Graded forward by the door's record; the corrective build's refused-coin paths (9512) are the per-coin source once a capture holds them. |
+
+
+### 5.0.9527 exact entry ownership and held-read scheduling
+
+Reference: current9526 capture and actual-production witnesses; accepted parent main9512 `ed4820a9237e9361805907e6cfddd881181e22dc`. Carry authorized9520/9526 work forward. Owner reaffirms additive main builds toward $25-to-$1,000,000 after-cost equity. Private full-mint/lot evidence remains outside Git.
+
+| ID | Priority and area | Fault and evidence | Action and closure evidence |
+|---|---|---|---|
+| N306 | P0 canonical entry ownership | Failed unsigned lane-A attempt leaves a pending canonical row; later lane-B attempt reuses its ID and recovery promotes old lane/time. Actual-method witness reproduces this. | SOURCE9527: exact attempt/mint/mode/lane/version/position owner; retirement only for original unfunded pending object with positive no-signing proof. Uncertain/sent/changed/funded/foreign/restored lots survive. Race/late-fill/resume/cash controls required. Phone ownership and profit OPEN. |
+| N307 | P0 held scheduling; N283 | The 250 ms held flush shares a scheduler with blocking background RPC; queued promotion and capacity rejection also lose priority/work. | SOURCE9527: independent bounded held worker, atomic queued promotion, active-mint ownership, rejection preservation, held-miss priority and monotonic publication. Actual blocked-background and queue/freshness tests required. Phone timing/GC OPEN. |
+| N308 | P1 causal entry evidence; N302/N305 | Pure cut tests omitted final live NetEdge behavior; latest rows could overwrite original facts and lacked candidate identity. | SOURCE9527: actual final-move seam, explicit unchanged proof states, synchronous candidate context and bounded first receipts. Execute9512/9526/9527 controls; unknown joins stay unknown. Forward loser/non-runner and equity OPEN. |
+| N309 | P1 release acceptance | Build49304661772 failed Aate9449OneReadForEveryPocketTest.theMeteredJobsReachTheReportUnclipped after new rows displaced its final allocation footer; 13,307 tests, one failure. | SOURCE9527: retain additive rows before final unclipped allocation section. Original assertion unchanged; required and complete suite execution required. Exact candidate release acceptance remains required. |
+
+Every earlier unresolved item remains active. Source corrections, host witnesses and accepted APKs do not close phone timing, entry quality, capture, learning, runner or after-cost equity requirements.
+
+### 5.0.9527 same-candidate acceptance repair
+
+Frozen repair parent: `fc2c24beb05d462398701e83eb2fa829eec73dba`; retain version 5.0.9527. N310–N312 remain assigned to the held 9528 growth continuation and are not shipped by this repair.
+
+| ID | Priority and area | Fault and evidence | Action and closure evidence |
+|---|---|---|---|
+| N313 | P1 release source contract | Build49339585730 completed 6,015 required tests (6,014 passed) and 13,348 historical tests (13,347 passed). Both fail only Aate8952QuoteTruthTest.aPumpSwapPoolPricesOnItsEffectiveQuote at line150: a pre-9527 effectiveSol8952 literal no longer describes the response-local quote path. All preceding numeric assertions and new9527 effective-quote behavior tests pass. Historical delta is one new, zero missing, zero skipped. | REPAIR9527; exact-commit acceptance OPEN. Strengthen the source fixture and host preflight with actual SOL/paired acceptance controls while retaining numeric checks, test identity, the full population and all gates. Production price formulas and trading authority remain unchanged. Repeat required/history, signing/security, upgrade/ART and runtime for the repair commit before accepting an artifact or releasing held9528. |
+
+The separate fc2c24b runtime49339585689 passed its functional gate but its original-clock census remains FAILED: 252 passed, 226 failed and two pending, with no LIVE fills. Build upgrade/ART steps were skipped after the failed suite and no accepted artifact exists. Functional acceptance cannot close strict latency, owner-phone behavior or after-cost equity; every earlier unresolved item remains active.
+
+## 5.0.9529 entry regression follow-up
+
+| ID | Priority | Finding and work | Closure still required |
+| --- | --- | --- | --- |
+| N321 | P0 | 9526 restored a full lane target after the remaining move failed cost. Preserve the smaller forecast and exercise all four arms under R151 and R152. | OPEN. Compare actual per-token early entries, spent rejections and missed runners, including independent setups, against matched opportunities. |
+| N322 | P0 | The later ten terminal lots have no exact original spent input. Bind a receipt to an admitted proof and capture sealed economics on confirmation. | OPEN. Verify joins, absence and bounded loss on phone, then reconcile automatic full lots after all costs separately from manual exits. |
+| N323 | P0 | Earlier winner preservation and late decisions cannot be judged by a green package. The latest phone census fails the original clock target. Parent runtime also encountered a launch ANR. | OPEN. Require exact-commit functional acceptance and original-clock observations from discovery through confirmed fills, with waiting, expired, unfilled and failed attempts retained. |
+
+All previous issues, including work held for 9528, remain assigned and open until their own evidence supports closure. See DATA_MAP and the seven-outcome plan.
+
+### 5.0.9528 exact growth and whole-lot attribution
+
+Owner15DecemberBrisbane: continue building toward the $25-to-$1,000,000 after-cost equity research goal. Actual parent corrected9527 `58b6f81e0a19a19652556803e2896064df620476`; successor publication waits for its complete acceptance. Frozen negative controls remain at `fc2c24beb05d462398701e83eb2fa829eec73dba`, whose production sources are byte-identical to corrected9527. Preserve the complete N313 repair and N310–N312 growth work.
+
+| ID | Priority and area | Fault and evidence | Action and closure evidence |
+|---|---|---|---|
+| N310 | P1 growth math and pooled interpretation | The Taylor proxy returns −60 for +10,000% at f=.12; exact log growth is ln13. Total losses were clipped to −99.9%, unknown returns dropped, impossible equity walks truncated, contradictory cash/return signs made positive by abs, and over-$25 tickets capped to1. | SOURCE9528: exact individual math, explicit ruin/unknown, no pooled-moment growth proxy or silent resize, labelled scenarios. Actual frozen-parent controls and current tests required. Observed profitable account growth remains OPEN. |
+| N311 | P1 recorded cash and action attribution | The growth block lost full lot identity and pooled manual/partial/control outcomes with automatic closes; implied stake did not establish all-cost capital. | SOURCE9528: exact mode/position/full-mint/lane journal join, every buy/partial/final and recorded fee, actual acquisition cash denominator, manual/mixed/unknown populations and zero-proceeds losses. Source tests required. Missing history, fee provenance, independent wallet reconciliation, entry authority and phone growth remain OPEN. |
+| N312 | P1 causal policy comparison | Later expected-move rereads and gross sale summaries cannot establish the entry inputs or after-cost effect of a selector. Private9526 inventory has60 rereads+8 lots and0 complete causal joins. | SOURCE9528: actual-source expected-move comparator with immutable identity/time/proof/cost/whole-lot joins and all68 exclusions retained; no live selector changed. Fourteen boundary tests plus7 same-parent/7 historical controls. Fresh causal losers, runners, no-fills and net-equity outcome remain OPEN. |
+
+Every previous unresolved requirement remains active. Correct software arithmetic, an accepted build and a paper/runtime witness cannot establish live profits, strict phone latency or achievement of the account goal.
+
+## 5.0.9544 runtime rejection and 5.0.9545 PAPER execution boundary
+
+Reference: rejected main `bad7ded87211ce1c54c93a90bde9dadc0d651ac4`. Build `49458596089` passed Android, signing/security, signer continuity and upgrade, but its runtime dependency failed and release gate was skipped. Smoke `49458596168` failed its execution-spine witness. No 9544 APK is accepted or installable.
+
+| ID | Priority and area | Fault and complete evidence | Action and closure evidence |
+|---|---|---|---|
+| N335 | P0 PAPER quote and terminal receipt integrity | Bf8/tetsuo first sight to decision was about 34.2 seconds. A 0.107333334-SOL Jupiter receipt returned 6,077,609,246 raw and 88.32% reported impact, but `PaperQuote9189` reduced it to a price and discarded amount, identity, time, impact and route. PAPER opened around 9.9x the approved decision price. Its full catastrophe close read the whole lot before terminal ownership; a protective partial then mutated canonical quantity, so the full close submitted stale raw, failed quantity continuity and left exact position/ledger/journal/lot/terminal evidence split. 6p6 independently shows the same race. Aggregate reconciliation did not answer the pending exact receipt. CLANKER independently settled cash on an unprinted executable quote while journal/export retained the trigger price. | SOURCE9545 pending release. Carry an immutable exact receipt through the existing LIVE impact answer and sealed decision band before PAPER open. Quote a sell from canonical raw/scale and bind its exact executable price to cash, canonical provenance, journal/export and learning while retaining trigger/latency clocks separately. Serialize direct PAPER partial finalization with terminal reservation and read the post-partial canonical remainder only after ownership. Retain attempt-keyed ledger refusal cause. Exact Bf8, valid buy/sell, wrong identity/amount, stale/future, partial-first and terminal-first controls required. Closure still requires complete Android XML, signing/security, predecessor upgrade, runtime/release acceptance, exact lot receipts and no regression. This is not a LIVE performance result. |
+
+N332–N334 remain retained exactly as described in the rolling audit: automatic profit-floor landing has no accepted device actuation; 9542 failed one Android source-contract check; 9543 failed a separate host topology guard. 9544 proved those source/test repairs could pass Android and upgrade, but runtime rejection prevents release acceptance. Every earlier lane, discovery, strict-under-ten, OOM/GC, cost-conflict, automated 25–200%, runner and reconciled-equity obligation remains open.
+
+## 5.0.9545 rejection and combined 5.0.9546 authority/runtime evidence repair
+
+Exact source baseline: 5.0.9545 `ac7106089e212e256516ac4f911205b553c0004e`. Runtime fault evidence: rejected 5.0.9544 `bad7ded87211ce1c54c93a90bde9dadc0d651ac4`. Do not mix those evidence states: 9545 supplied the release-gate failure; 9544 supplied the complete device faults.
+
+| ID | Priority and area | Fault and complete evidence | Action and closure evidence |
+|---|---|---|---|
+| N336 | P0 release integrity | Build `49465435371`/job `152272588990` failed `New dead-code guard` on `PaperQuote9189.kt :: QUOTE_INVALID_9545` and `BUY_DECISION_9545`. All Android compile/XML/signing/upgrade/runtime/release steps were skipped. | SOURCE9546: module-private constants plus behavioral malformed-receipt and decision-window tests; no exemption. OPEN for exact Android and complete release acceptance. |
+| N337 | P0 V3 execution authority | 9544 full log has 562 generic V3 execute-ready callbacks, 562/562 missing-sealed-ticket failures, 152 printed identities and zero callback completions. Bf8 generic callback failed before the canonical sealed QUALITY ticket. | SOURCE9546: only manager-created embedded V3 opts into proposal-only; it returns before executor and hands the immutable score to the existing canonical path. Direct default and missing-ticket refusal remain. OPEN for device zero-false-callback and canonical handoff proof. |
+| N338 | P1 CryptoAlt startup convergence | First bootstrap timed out at 12,001 ms, then logged initialized/mode at the same timestamp and not-ready at the caller. Later bootstrap recovered; the first completion was lost at the deadline boundary. | SOURCE9546: once-only readiness receipt, pure before/at/after boundary action and one shared current-config apply/start/stop plan. Deadline unchanged. OPEN for one init/plan/start when enabled and zero start disabled on device. |
+| N339 | P1 UI lifecycle/runtime | Capture records `Handler ... sending message to a Handler on a dead thread` at `LearningCounterActivity.kt:79`. A running prewarm passed its first flag check and reposted after `quitSafely`. | SOURCE9546: destroyed/generation/liveness revalidation immediately before repost and invalidation before remove/quit. OPEN for teardown device log without the signature. |
+| N340 | P0 evidence truth | `runtime-test.sh` called any EXECUTE/paperBuy/liveBuy text a buy and interpreted a stale legacy committed label despite exact receipts. Recomputed 9544 populations are proposals 156/109 printed prefixes, owner offers unknown, sealed intents 93, executor requests 82, committed PAPER tickets 64, terminal cash 21, pending terminal cash 1. | SOURCE9546: report each identity population separately and print censorship. OPEN for exact candidate runtime comparison; no conversion or growth inference from raw emissions. |
+
+Focused local source/model checks pass 23 assertions plus shell syntax and diff validation. The inherited 9542 runner proof was deliberately refreshed from whole-BotService byte identity to exact byte identity of its complete urgent-profit consumer region; CloseLease, SellSafetyPolicy and ProtectiveExitClass7807 remain frozen and the four-reason proof passes. This permits unrelated 9546 startup/authority changes without exempting runner behavior. Android compilation is unanswered locally. Preserve all prior issues and require exact current-head required/full XML, signing, upgrade, smoke, release gate and accepted artifact before installability. No LIVE order, wallet, exposure, risk, size, slippage, route, stop, floor or manual-sale authority changes. No verified LIVE winner or account-growth result exists.

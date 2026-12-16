@@ -158,6 +158,7 @@ jobs:
       - name: New dead-code guard
         run: |
           git fetch --deepen=2 --quiet || true
+          python3 -m unittest ci.test_new_dead_code
           python3 ci/new_dead_code.py HEAD~1
 
       # V5.0.9254 — owner, 4 Dec 18:33: "lock in things as rules and standards ... too many attempts at improvements
@@ -313,6 +314,42 @@ jobs:
           watchdog_pid=$!
           trap 'pkill -P "$watchdog_pid" 2>/dev/null || true; kill "$watchdog_pid" 2>/dev/null || true; wait "$watchdog_pid" 2>/dev/null || true' EXIT
           ./gradlew --init-script "$GITHUB_WORKSPACE/unit_diagnostics/test-events.init.gradle" testReleaseUnitTest \
+            --tests '*AateA03SafetyProjectionTest*' \
+            --tests '*AateFieldManualCandidateVersionTest*' \
+            --tests '*AateMoonshotMintWatchTest*' \
+            --tests '*AateSheetFenceReceiptTest*' \
+            --tests '*AateSlidingLockRestart9565Test*' \
+            --tests '*AateSpecialistMintWatchTest*' \
+            --tests '*Aate8527DecisionScoreDirectionTest*' \
+            --tests '*Aate9561*' \
+            --tests '*Aate9567*' \
+            --tests '*Aate8185RemainingGaps*' \
+            --tests '*Aate8322TailCaps*' \
+            --tests '*Aate8290PredictiveAudit*' \
+            --tests '*Aate9462HeapOwnersAndFluidExits*' \
+            --tests '*Aate8701MarketCohort*' \
+            --tests '*Aate8874AgreementPocket*' \
+            --tests '*Aate8895Selection*' \
+            --tests '*Aate8627StaleCoin*' \
+            --tests '*Aate8582BuyThePullback*' \
+            --tests '*Aate8577LaneAuthority*' \
+            --tests '*Aate9231PairedMarket*' \
+            --tests '*Aate9377ShadowFiresLive*' \
+            --tests '*Aate9230RunnerHunter*' \
+            --tests '*Aate9465HunterContinuity*' \
+            --tests '*Aate9546*' \
+            --tests '*Aate9545*' \
+            --tests '*Aate9542*' \
+            --tests '*Aate9540*' \
+            --tests '*Aate9538*' \
+            --tests '*Aate9533*' \
+            --tests '*Aate9536*' \
+            --tests '*Aate9537*' \
+            --tests '*Aate9528*' \
+            --tests '*Aate9527*' \
+            --tests '*Aate9449OneReadForEveryPocketTest' \
+            --tests '*Aate9526*' \
+            --tests '*Aate9520*' \
             --tests '*Aate9512*' \
             --tests '*Aate9513*' \
             --tests '*Aate9514*' \
@@ -343,6 +380,8 @@ jobs:
             --tests '*Aate9317*' \
             --tests '*Aate9318*' \
             --tests '*Aate9319*' \
+            --tests '*Aate6659CryptoRoundTripReconciliationTest' \
+            --tests '*Aate7516HistoryRepairDurableReuseTest' \
             --tests '*Aate9320*' \
             --tests '*Aate9321*' \
             --tests '*Aate9322*' \

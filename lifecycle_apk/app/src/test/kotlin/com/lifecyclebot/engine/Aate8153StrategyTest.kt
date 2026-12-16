@@ -282,7 +282,34 @@ class Aate8153StrategyTest {
         assertFalse(launch.deferForHistory)
         val ne = src("engine/truth/NetEdge8030.kt")
         assertTrue(ne.contains("val move = executableMove8153(ts, lane, mandate, cost)"))
-        assertTrue(ne.contains("LanePlaybook7907.selectedRecord8153(ts, lane, setup, nowMs)"))
+        val authority = ne.substringAfter("fun executableMove8153(").substringBefore("private fun spentCutGraded9526(")
+        assertTrue(authority.contains("StrategyMove8153.expectedFromToken8153("))
+        assertFalse(authority.contains("selectedRecord8153("))
+        assertFalse(authority.contains("StrategyMove8153.expected8153("))
+    }
+
+    @Test fun entryCostCannotBorrowUpsideFromAPooledSetup() {
+        // Same late token, same quote cost, and same clock in both calculations.
+        val old = StrategyMove8153.expected8153(25.0, 22.0, true, null, 60, 6.0, 1.0, 4.0, false,
+            -20.0, false, false, 31.0, 1.0)
+        assertEquals("STRATEGY", old.basis)
+        assertTrue(NetEdge8030.entryClears8030(old.expectedGrossPct, 4.0))
+
+        val late = StrategyMove8153.expectedFromToken8153(25.0, 22.0, true, null, 4.0, false,
+            -20.0, false, false, 31.0, 1.0)
+        assertEquals(1.0, late.expectedGrossPct, 1e-9)
+        assertFalse(NetEdge8030.entryClears8030(late.expectedGrossPct, 4.0))
+
+        val early = StrategyMove8153.expectedFromToken8153(25.0, 22.0, true, 12.0, 4.0, false,
+            12.0, false, false, 2.0, 18.0)
+        assertEquals(20.0, early.expectedGrossPct, 1e-9)
+        assertTrue(NetEdge8030.entryClears8030(early.expectedGrossPct, 4.0))
+        assertFalse(NetEdge8030.entryClears8030(early.expectedGrossPct, Double.NaN))
+
+        val unobserved = StrategyMove8153.expectedFromToken8153(25.0, null, false, null, 4.0, false,
+            null, false, false, null, null)
+        assertTrue(unobserved.expectedGrossPct.isNaN())
+        assertTrue(StrategyMove8153.needsDefer8153(unobserved, 4.0))
     }
 
     @Test fun aFreshLaunchWithSparseHistoryDefersInsteadOfBeingRefused() {

@@ -155,7 +155,10 @@ class Aate8223ParityTest {
         assertTrue(s.contains("AdmissionEdge8180.proof8198(\"LIVE\", mint, l, version)"))
         // V5.0.8232 — the sizer nets the admission's own gross at the size and costs it with the same component model.
         val risk = src("engine/truth/LiveRiskPolicy7807.kt")
-        assertTrue(risk.contains("val gross8153 = proofGross8232 ?: ts8153?.let { setupExpectedGrossPct8153(it, effectiveLane7811, rec8153) } ?: Double.NaN"))
+        assertTrue(risk.contains("val gross8153 = mintGrossForSizing9550(proofGross8232, upstreamSol, execMinSol, cost8153)"))
+        assertTrue(risk.contains("NetEdge8030.expectedGrossFor8153(it, effectiveLane7811, null, quoteCost, sizedTicket)"))
+        assertTrue(s.contains("mintGrossForSizing9550(admissionGross8224, requestedSol, promotedSol, ::cost)"))
+        assertFalse(risk.contains("fun setupExpectedGrossPct8153("))
         assertTrue(risk.contains("return if (real.isFinite() && real > 0.0) real else model"))
     }
 

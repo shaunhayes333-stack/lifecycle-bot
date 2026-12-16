@@ -29,6 +29,10 @@ import com.lifecyclebot.engine.truth.PositionDisplayTruth8078
  */
 object RunnerExitContract8136 {
 
+    /** Exact dual-confirmed 6x bank contract; ordinary 95% slices keep the general reserve. */
+    const val QUICK_RUNNER_6X_BANK_REASON_9538 = "QUICK_RUNNER_6X_BANK_95PCT"
+    const val QUICK_RUNNER_6X_BANK_FRACTION_9538 = 0.95
+
     // ── 1. runner eligibility ──────────────────────────────────────────────
 
     /** The corroborated peak a position must reach before it is promoted to runner by proof. */
@@ -189,6 +193,8 @@ object RunnerExitContract8136 {
         val req = requestedOfCurrent.coerceAtMost(1.0)
         if (req >= 1.0 - 1e-9) return req
         val r = reason.orEmpty().uppercase()
+        // V5.0.9538 — the named dual-confirmed operator bank retains exactly 5%; do not broaden this exemption.
+        if (r == QUICK_RUNNER_6X_BANK_REASON_9538) return req
         if (r.startsWith("TAIL_MILESTONE") || r.startsWith("LIFECYCLE_")) return req
         if (tierOf8136(r).rank <= Tier8136.RUNNER_CONTINUATION.rank) return req
         if (!reserveShare.isFinite() || reserveShare <= 0.0 || !remainingShare.isFinite() || remainingShare <= 0.0) return req

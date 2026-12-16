@@ -25,9 +25,9 @@ import java.util.concurrent.atomic.AtomicLong
  * telemetry shows canonical == legacy for one full trading window,
  * V5.0.6443 will delete the legacy sibling stores.
  *
- * All helpers are FAILURE-TOLERANT. A canonical mirror error must
- * never break the legacy execution path — the mirror is telemetry
- * first.
+ * Legacy mirrors remain failure-tolerant. The V5.0.9527 live reservation
+ * contract additionally requires an exact owned pending lot before signing;
+ * an unavailable lot ends that invocation without a wallet submission.
  */
 object ExecutorCanonicalMirror6442 {
 
@@ -43,6 +43,7 @@ object ExecutorCanonicalMirror6442 {
     // can cross-promote or cross-close real capital.
     private val activePositionIdByModeMint = ConcurrentHashMap<String, String>()
     private val lastClosedPositionIdByModeMint = ConcurrentHashMap<String, String>()
+    private val activeLiveInvocations9527 = ConcurrentHashMap<LiveEntryReservation9527.Owner, LiveEntryReservation9527>()
 
     private fun modeName(paperMode: Boolean): String = if (paperMode) "paper" else "live"
     private fun modeKey(mint: String, paperMode: Boolean): String =
@@ -145,6 +146,36 @@ object ExecutorCanonicalMirror6442 {
     fun sellIdempotencyKey(positionId: String, generation: Long): String =
         "SELL:$runIdHash:$positionId:$generation"
 
+    /** A live caller must own the exact pending lot before it can enter any signing route. */
+    @Synchronized
+    fun reserveLiveAttempt9527(mint: String, symbol: String,
+                              intent: com.lifecyclebot.engine.ExecutableOpenGate.ExecutionIntent): LiveEntryReservation9527.Admission {
+        val owner = LiveEntryReservation9527.Owner(intent.attemptId, canonicalMint(mint), "live",
+            intent.canonicalLane, intent.candidateVersion)
+        if (!owner.valid() || intent.mint != owner.mint || intent.mode != "LIVE") return LiveEntryReservation9527.Admission.Unavailable
+        if (activeLiveInvocations9527.containsKey(owner)) return LiveEntryReservation9527.Admission.InFlight
+        if (!mirrorBuyAttempt(mint = owner.mint, symbol = symbol, lane = owner.lane,
+                estimatedCostSol = intent.resolvedSize, estimatedFeesSol = 0.0, paperMode = false,
+                attemptId = owner.attemptId, candidateVersion7863 = owner.candidateVersion, pendingOwner9527 = owner))
+            return LiveEntryReservation9527.Admission.Unavailable
+        val positionId = activePositionIdByModeMint[modeKey(owner.mint, false)] ?: return LiveEntryReservation9527.Admission.Unavailable
+        val reservation = CanonicalPositionAuthority6441.entryReservation9527(owner, positionId)
+            ?: return LiveEntryReservation9527.Admission.Unavailable
+        activeLiveInvocations9527[owner] = reservation
+        return LiveEntryReservation9527.Admission.Reserved(reservation)
+    }
+
+    /** An unsigned return/throw releases only its own pending row; a resumed ticket may reserve afresh. */
+    @Synchronized
+    fun finishLiveAttempt9527(reservation: LiveEntryReservation9527, reason: String): Boolean {
+        try {
+            if (!CanonicalPositionAuthority6441.retireUnsentPending9527(reservation, reason)) return false
+            activePositionIdByModeMint.remove(modeKey(reservation.owner.mint, false), reservation.positionId)
+            try { IdempotencyKeyStore6437.markTerminal(buyIdempotencyKey(reservation.positionId), "BUY_UNSENT_RETIRED_9527") } catch (_: Throwable) {}
+            return true
+        } finally { activeLiveInvocations9527.remove(reservation.owner, reservation) }
+    }
+
     /**
      * Mirror a BUY attempt/reservation. Called at buy attempt BEFORE fill —
      * qtyRaw is not known yet, so a PENDING_ENTRY row is created. On fill,
@@ -170,6 +201,8 @@ object ExecutorCanonicalMirror6442 {
         entryPoolAddress: String = "",
         entryDex: String = "",
         quantityScale: Int = tokenDecimals,
+        candidateVersion7863: Long = 0L,
+        pendingOwner9527: LiveEntryReservation9527.Owner? = null,
     ): Boolean {
         return try {
             if (SlotHealthGate.isMemeLane6689(lane)) {
@@ -227,6 +260,8 @@ object ExecutorCanonicalMirror6442 {
                 entryPriceSource = entryPriceSource,
                 entryPoolAddress = entryPoolAddress,
                 entryDex = entryDex,
+                candidateVersion7863 = candidateVersion7863,
+                pendingOwner9527 = pendingOwner9527,
             )
             buysMirrored.incrementAndGet()
             if (result == CanonicalPositionAuthority6441.MutateResult.APPLIED || result == CanonicalPositionAuthority6441.MutateResult.DUPLICATE) {

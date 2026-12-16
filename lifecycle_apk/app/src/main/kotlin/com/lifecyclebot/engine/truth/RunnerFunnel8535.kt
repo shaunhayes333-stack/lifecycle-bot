@@ -13,13 +13,15 @@ package com.lifecyclebot.engine.truth
  *   NO_BUY_ATTEMPT   the FDG allowed and nothing downstream reached a ticket / execution
  *   FILLED_LATE      filled (downstream `FILLED@+x%`) after a large part of the run
  *   SOLD_PREMATURELY held, then sold (`SOLD@+x%`) far below the observed peak
- *   CAPTURED / CORRECT_AT_DECISION / DATA_GAP / NOT_EVALUATED  as the 8144 verdict says
+ *   HELD_UNVERIFIED a held-at-peak flag without an exact realised receipt
+ *   CAPTURED         reserved for an exact realised receipt (not presently supplied by Trace8144)
+ *   CORRECT_AT_DECISION / DATA_GAP / NOT_EVALUATED  as the 8144 verdict says
  * Pure; the downstream tokens are optional evidence (absent = not attributed to those two buckets).
  */
 object RunnerFunnel8535 {
 
     enum class Bucket { NEVER_DETECTED, DETECTED_LATE, WRONGLY_REFUSED, ELECTED_OUT, NO_BUY_ATTEMPT, FILLED_LATE, SOLD_PREMATURELY,
-        CAPTURED, CORRECT_AT_DECISION, DATA_GAP, NOT_EVALUATED }
+        HELD_UNVERIFIED, CAPTURED, CORRECT_AT_DECISION, DATA_GAP, NOT_EVALUATED }
 
     const val LATE_MS_8535 = 5L * 60_000L
     const val FILLED_LATE_PCT_8535 = 100.0
@@ -39,7 +41,13 @@ object RunnerFunnel8535 {
         if (t.held || v.miss == AdmissionRunnerTrace8144.Miss8144.CAPTURED) {
             if (soldAt.isFinite() && t.peakPct.isFinite() && t.peakPct > 0.0 && soldAt < t.peakPct * SOLD_EARLY_SHARE_8535) return Bucket.SOLD_PREMATURELY
             if (filledAt.isFinite() && filledAt >= FILLED_LATE_PCT_8535) return Bucket.FILLED_LATE
-            return Bucket.CAPTURED
+            // V5.0.9537 — Trace8144's held bit says only that the wallet held
+            // the mint at the forward-label observation. It has no position id,
+            // terminal economic event, proceeds or reconciled after-cost cash.
+            // Calling that CAPTURED promoted an observed peak into an achieved
+            // runner. Keep the observation, but reserve CAPTURED for a future
+            // exact realised-receipt join.
+            return Bucket.HELD_UNVERIFIED
         }
         if (t.detectedAtMs <= 0L && t.nativeAtMs <= 0L) return Bucket.NEVER_DETECTED
         val g = v.gate.uppercase()
@@ -51,7 +59,7 @@ object RunnerFunnel8535 {
             AdmissionRunnerTrace8144.Miss8144.DATA_GAP -> Bucket.DATA_GAP
             AdmissionRunnerTrace8144.Miss8144.NOT_EVALUATED ->
                 if (t.detectedAtMs > 0L && t.firstSeenMs > 0L && t.detectedAtMs - t.firstSeenMs > LATE_MS_8535) Bucket.DETECTED_LATE else Bucket.NOT_EVALUATED
-            AdmissionRunnerTrace8144.Miss8144.CAPTURED -> Bucket.CAPTURED
+            AdmissionRunnerTrace8144.Miss8144.CAPTURED -> Bucket.HELD_UNVERIFIED
         }
     }
 
@@ -80,6 +88,7 @@ object RunnerFunnel8535 {
         // The historical peak ladder is a scenario. It has no entry, chronology, landed slices or capital series.
         val scenario = rows.filter { it.second != Bucket.CAPTURED }.sumOf { bankablePct8535(it.first.peakPct, costPct).coerceAtLeast(0.0) }
         return "funnel8535{$counts bankableMissedPctOfTicket=UNKNOWN peakScenarioSumPct=${"%.0f".format(scenario)} " +
-            "basis=hindsight_ladder25/25/25+trail30 assumedCostPct=${"%.1f".format(costPct)} capturedBasis=HELD_FLAG realizedEvidence=false}"
+            "basis=hindsight_ladder25/25/25+trail30 assumedCostPct=${"%.1f".format(costPct)} " +
+            "capturedBasis=EXACT_REALIZED_RECEIPT_REQUIRED realizedEvidence=false}"
     }
 }

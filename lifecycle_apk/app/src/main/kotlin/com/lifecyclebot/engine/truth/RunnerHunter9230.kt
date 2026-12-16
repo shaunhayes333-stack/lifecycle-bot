@@ -279,7 +279,7 @@ object RunnerHunter9230 {
     @Volatile private var lastSweepMs = 0L
 
     private val printsIn = AtomicLong(); private val notPump = AtomicLong(); private val nonSol = AtomicLong(); private val noBirth = AtomicLong()
-    private val scoredN = AtomicLong(); private val picksN = AtomicLong(); private val disarmedSkips = AtomicLong(); private val llmSkips = AtomicLong()
+    private val scoredN = AtomicLong(); private val picksN = AtomicLong(); private val producerOutlookAdvisory9564 = AtomicLong(); private val llmSkips = AtomicLong()
 
     /**
      * V5.0.9460 §THE_PICK_RUNS_ON_THE_CHAIN_CLOCK — owner, 12 Dec 23:31: "rebuild the fucking runner hunter and scanners"; R104: a
@@ -460,7 +460,7 @@ object RunnerHunter9230 {
             if (isPick && !late9460 && pick == null) {
                 c.picked = true
                 val solUsd = solUsd9465 ?: com.lifecyclebot.engine.WalletManager.lastKnownSolPrice
-                pick = Pick9230(observedAtMs9465, close * (if (solUsd > 0.0) solUsd else Double.NaN), score, t, cap, receipt9465 = receipt)
+                pick = Pick9230(observedAtMs9465, close * (if (solUsd > 0.0) solUsd else Double.NaN), actualScore9465, t, cap, receipt9465 = receipt)
                 c.pick9465 = pick
             }
         }
@@ -502,7 +502,12 @@ object RunnerHunter9230 {
             if (!pairedArmed9231()) { pairedShadowPicks.incrementAndGet(); return }
             pairedPickMints.add(mint)
             if (pairedPickMints.size > 5_000) pairedPickMints.clear()
-        } else if (!armedProducer9465(p.receipt9465?.producer9465)) { disarmedSkips.incrementAndGet(); return }
+        } else {
+            // R155 must apply at seating as well as activePick9311. The pooled
+            // producer book is a diagnostic, not another coin's dispatch veto.
+            if (!ownScore9561(p.score)) return
+            if (!armedProducer9465(p.receipt9465?.producer9465)) producerOutlookAdvisory9564.incrementAndGet()
+        }
         if (RunnerLlm9230.filters9230(mint)) { llmSkips.incrementAndGet(); return }
         dispatchPick9377(mint, p)
     }
@@ -755,8 +760,14 @@ object RunnerHunter9230 {
         else for (x in s.scored) c.scored.add(Scored(x[0].toInt(), x[1].toInt(), x[2], x[3] != 0.0))
         s.pick9465?.let { p ->
             c.scored.firstOrNull { it.receipt9465 == p.receipt }?.let { score ->
-                if (score.producer9465 != null) c.pick9465 = Pick9230(p.atMs, p.priceUsd, p.score, p.thrIdx, p.capSol,
-                    receipt9465 = score, savedIdentity9465 = p.dispatchIdentity)
+                // Older tape snapshots duplicated the shipped comparator in p.score. Only the
+                // bound scored receipt knows which model actually selected this pick.
+                val selectedScore = score.actualScore9465
+                if (score.pick && score.thrIdx == p.thrIdx && score.producer9465 != null &&
+                    selectedScore != null && selectedScore.isFinite()) {
+                    c.pick9465 = Pick9230(p.atMs, p.priceUsd, selectedScore, p.thrIdx, p.capSol,
+                        receipt9465 = score, savedIdentity9465 = p.dispatchIdentity)
+                }
             }
         }
         return c
@@ -1029,6 +1040,7 @@ object RunnerHunter9230 {
     internal fun gradePairedForTest9231(net: Double, peak: Double) { synchronized(this) { pairedPickRec.add(net, peak) } }
 
     /** Armed unless its own picks are proven losing. */
+    // superseded by V5.0.9561 (R155) — the pooled pick record is reported, never a live switch for another coin.
     fun armed9230(): Boolean = synchronized(this) { shippedBook9468().let { !(it.n >= MIN_FORWARD_N_9230 && it.mean + 2.0 * it.se < 0.0) } }
 
     /** The record a pick carries: its own once it has [MIN_FORWARD_N_9230] picks, else the shipped walk-forward one. */
@@ -1069,8 +1081,12 @@ object RunnerHunter9230 {
         val pick = picks[mint] ?: return null
         if (nowMs - pick.atMs !in 0L..FIRE_WINDOW_MS_9230) return null
         // superseded by V5.0.9465 — val armed = pick.shadow9377 != null || if (mint in pairedPickMints) pairedArmed9231() else armed9230()
-        val armed = pick.shadow9377 != null || if (mint in pairedPickMints) pairedArmed9231() else armedProducer9465(pick.receipt9465?.producer9465)
-        return pick.takeIf { armed && picks[mint] === pick }
+        // superseded by V5.0.9561 (R155, owner 16 Dec: "only that coin's own live evidence") — was
+        //   val armed = pick.shadow9377 != null || if (mint in pairedPickMints) pairedArmed9231() else armedProducer9465(pick.receipt9465?.producer9465)
+        // A pick stands on its own coin: its score on its own bars cleared the cut, inside its own window and band. The
+        // pooled pick books still grade and print (statusLine9230) but never switch another coin's pick on or off.
+        if (pick.shadow9377 == null && !ownScore9561(pick.score)) return null
+        return pick.takeIf { picks[mint] === pick }
     }
 
     internal fun activePickAt(mint: String, nowMs: Long): Long? = activePick9311(mint, nowMs)?.atMs
@@ -1098,11 +1114,19 @@ object RunnerHunter9230 {
     }
 
     /** V5.0.9231: the record [mint]'s pick carries: the paired market's own for a paired pick, else [record9230]. */
-    internal fun recordFor9231(mint: String): DoubleArray =
-        picks[mint]?.shadow9377?.let { s -> doubleArrayOf(s.n.toDouble(), s.mean, s.se, s.runRate) } ?:   // V5.0.9377 — a shadow fire's own cell
-        if (mint in pairedPickMints) synchronized(this) {
+    internal fun recordFor9231(mint: String): DoubleArray {
+        val p = picks[mint]
+        val shadow = picks[mint]?.shadow9377?.let { s -> doubleArrayOf(s.n.toDouble(), s.mean, s.se, s.runRate) }   // V5.0.9377 — a shadow fire's own cell
+        if (shadow != null) return shadow
+        val model = if (mint in pairedPickMints) synchronized(this) {
             doubleArrayOf(pairedPickRec.n.toDouble(), pairedPickRec.mean, pairedPickRec.se, if (pairedPickRec.n > 0) pairedPickRec.twoX.toDouble() / pairedPickRec.n else 0.0)
-        } else recordProducer9465(picks[mint]?.receipt9465?.producer9465)
+        } else recordProducer9465(p?.receipt9465?.producer9465)
+        // V5.0.9561 (R155) — the expected net a pick carries is its own coin's score; the model's record supplies only the spread.
+        return if (p != null && ownScore9561(p.score)) doubleArrayOf(model[0], p.score, model[2], model[3]) else model
+    }
+
+    /** Pure (V5.0.9561): a coin's own model score that can carry a live pick (finite and positive, % net of cost). */
+    internal fun ownScore9561(score: Double): Boolean = score.isFinite() && score > 0.0
 
     /** LaneAuthority8577.fireDecision9025: the pick's expected net (net of cost) inside its window, else null. */
     fun fireRecord9230(mint: String, nowMs: Long = System.currentTimeMillis()): Double? {
@@ -1305,7 +1329,7 @@ object RunnerHunter9230 {
         return "runnerHunter9230[${if (armed9230()) "ARMED" else "DISARMED"} model=${if (m != null) "${m.trees}trees cut=${"%.1f".format(java.util.Locale.US, m.cut)}" else if (modelFailed.get() > 0) "UNREADABLE" else "NOT_LOADED"} " +
             "shipped{picks n$SHIPPED_N_9230/${f(SHIPPED_MEAN_9230)}±${"%.1f".format(java.util.Locale.US, SHIPPED_SE_9230)}% 2x ${(SHIPPED_2X_9230 * 100).toInt()}% walk-forward, filled 20 s after} " +
             "forward{picks n${pr.first}/${f(pr.second)}±${f(pr.third)}% withoutBest ${f(synchronized(this) { pickRec.exBest })}% of every first cross n${ar.first}/${f(ar.second)}±${f(ar.third)}%} " +
-            "tape9384{saves=${tapeSaves9384.get()} restored=${tapeRestored9384.get()} staleDropped=${tapeStale9384.get()}} live{prints=${printsIn.get()} tracked=${coins.size} scored=${scoredN.get()} picks=${picksN.get()} disarmedSkips=${disarmedSkips.get()} llmSkips=${llmSkips.get()} " +
+            "tape9384{saves=${tapeSaves9384.get()} restored=${tapeRestored9384.get()} staleDropped=${tapeStale9384.get()}} live{prints=${printsIn.get()} tracked=${coins.size} scored=${scoredN.get()} picks=${picksN.get()} producerOutlookAdvisory=${producerOutlookAdvisory9564.get()} llmSkips=${llmSkips.get()} " +
             "seated{${seatedBy.entries.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" }}} evidenceServed=${served.get()} admitted=${admitted.get()} firstGate{$gates} countersStage=FIRST_LABELER_VERDICT_NOT_FDG_OR_FILL " +
             "band{in=${bandIn.get()} out=${bandOut.get()}} trailSells=${trails.get()} skipped{notPump=${notPump.get()} noBirth=${noBirth.get()}} " + line9416() + " " +
             "dispatched9234=${dispatched9234.get()} undispatched9234=${undispatched9234.get()}} " + lagLine9460() + " " +

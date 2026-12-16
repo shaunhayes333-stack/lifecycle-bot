@@ -50,6 +50,27 @@ class Aate8243StrategyElectionTest {
             mapOf("MOONSHOT" to admit("MOONSHOT", 9.0), "SHITCOIN" to admit("SHITCOIN", 9.0))))
     }
 
+    @Test fun currentMintNetBeatsHistoryAndRefusalCannotBuyAuthority() {
+        val rank = mapOf("CASHGEN" to 95.0, "MOONSHOT" to 20.0)
+        val verdicts = mapOf(
+            "CASHGEN" to admit("CASHGEN", 80.0).copy(tokenNetAtSizedCost9553 = 8.0),
+            "MOONSHOT" to admit("MOONSHOT", 1.0).copy(tokenNetAtSizedCost9553 = 24.0),
+        )
+        assertEquals("MOONSHOT", StrategyElection8243.ownerOrder8243(rank, verdicts))
+        assertEquals("CASHGEN", StrategyElection8243.ownerOrder8243(rank, verdicts +
+            ("MOONSHOT" to refuse("MOONSHOT").copy(tokenNetAtSizedCost9553 = 240.0))))
+    }
+
+    @Test fun candidateConvictionWinsBeforeHistoricalModifiersOnEqualOwnNet() {
+        val verdicts = mapOf(
+            "CASHGEN" to admit("CASHGEN", 90.0).copy(tokenNetAtSizedCost9553 = 12.0),
+            "MOONSHOT" to admit("MOONSHOT", 10.0).copy(tokenNetAtSizedCost9553 = 12.0),
+        )
+        val historic = mapOf("CASHGEN" to 97.0, "MOONSHOT" to 88.0)
+        val current = mapOf("CASHGEN" to 55.0, "MOONSHOT" to 59.0)
+        assertEquals("MOONSHOT", StrategyElection8243.ownerOrder8243(historic, verdicts, current))
+    }
+
     @Test fun aLaneThatWouldRefuseAtTheFdgDoesNotOwnTheVersionWhileAnotherIsUnjudged() {
         val scores = mapOf("CASHGEN" to 90.0, "QUALITY" to 40.0)
         assertEquals("QUALITY", StrategyElection8243.ownerOrder8243(scores, mapOf("CASHGEN" to refuse("CASHGEN"), "QUALITY" to null)))
@@ -78,7 +99,7 @@ class Aate8243StrategyElectionTest {
 
     @Test fun theElectionTheSpikeRuleAndTheLaunchPriorCarryTheContract() {
         val coord = java.io.File("src/main/kotlin/com/lifecyclebot/engine/LaneExecutionCoordinator.kt").readText()
-        assertTrue(coord.contains("StrategyElection8243.ownerOrder8243(scores, verdicts) ?: convictionWinner"))
+        assertTrue(coord.contains("StrategyElection8243.ownerOrder8243(scores, verdicts, tokenScores9553) ?: convictionWinner"))
         val gate = java.io.File("src/main/kotlin/com/lifecyclebot/engine/truth/LiveEdgeGate7877.kt").readText()
         // Superseded by V5.0.8290/8298: a specific ADMIT stands the spike-chase rule down only on the lane's earned realised
         // record (RegressionRestore8298); otherwise the chase names the admitted terminal.

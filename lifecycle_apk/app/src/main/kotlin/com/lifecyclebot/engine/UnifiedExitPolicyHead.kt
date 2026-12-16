@@ -203,40 +203,10 @@ object UnifiedExitPolicyHead {
         return raw
     }
 
-    /**
-     * Returns an exit-bias multiplier the rule stack should apply to its
-     * hold-duration / TP / SL multipliers. >1.0 = let runner run further;
-     * <1.0 = bank profits / stop sooner. Returns 1.0 (neutral) when the
-     * lane brain is still in BOOTSTRAP. Per-lane authority-aware.
-     */
-    fun exitBias(lane: String, s: ExitSignals): Double {
-        return try {
-            val laneKey = normalizeLane(lane)
-            val auth = currentAuthority(laneKey)
-            if (auth == AuthorityTier.BOOTSTRAP) return 1.0
-            val h = laneHeads[laneKey]
-            val p = if (h != null && h.trained >= 8L) rawProbLane(h, s.toArray()) else rawProbGlobal(s.toArray())
-            // p high → "exit now" was the right move historically → BIAS DOWN
-            // (shorten hold). p low → hold was right → BIAS UP (extend hold).
-            // Invert direction: bias = 1 - (p - 0.5) * slope.
-            val slope = if (auth == AuthorityTier.AUTHORITATIVE) 2.4 else 1.5
-            val (floor, cap) = if (auth == AuthorityTier.AUTHORITATIVE)
-                MULT_FLOOR_AUTH to MULT_CAP_AUTH
-            else MULT_FLOOR to MULT_CAP
-            val bias = 1.0 - (p - 0.5) * slope
-            if (auth == AuthorityTier.AUTHORITATIVE) authHits.incrementAndGet() else advisoryHits.incrementAndGet()
-            bias.coerceIn(floor, cap)
-        } catch (_: Throwable) { 1.0 }
-    }
+    /** Legacy MFE-trained preferences remain visible in forecasts, not in order decisions. */
+    fun exitBias(lane: String, s: ExitSignals): Double = 1.0
 
     private val forecasts9473 = ExitForecast9473()
-    private val delivery9473 = ThreadLocal<com.lifecyclebot.engine.truth.CanonicalFinalizedTradeBus6464.Envelope?>()
-
-    internal fun <T> withClose9473(env: com.lifecyclebot.engine.truth.CanonicalFinalizedTradeBus6464.Envelope, block: () -> T): T {
-        val old = delivery9473.get()
-        delivery9473.set(env)
-        return try { block() } finally { if (old == null) delivery9473.remove() else delivery9473.set(old) }
-    }
 
     internal fun forecast9473(mint: String, position: String, entry: Long, mode: String, lane: String,
                               signals: ExitSignals, mark: com.lifecyclebot.engine.truth.PositionDisplayTruth8078.ProfitReturn9465?) {
@@ -313,86 +283,26 @@ object UnifiedExitPolicyHead {
     }
 
     /**
-     * Train on settled outcome. exitWasOptimal=true means the actual exit
-     * was the right call (good fill, banked profits, dodged a dump).
-     * Heuristic for "right call" set by caller — typically pnlAtExit
-     * vs peakPnl (banked >70% of peak = right call).
+     * Terminal settlement proves the chosen action's cash, not that an unchosen hold or
+     * bank would have been worse. Archive the exact forecast and descriptive outcomes
+     * but never update logits, Brier, or execution authority from this record.
      */
-    fun discardOutcome7835(mint: String) {
-        val env = delivery9473.get()
-        if (env != null && env.positionId.isNotBlank()) matched9473(env) else pending.remove(mint)
-    }
-
-    fun recordOutcome(mint: String, exitWasOptimal: Boolean): Boolean {
-        if (!LearningEnvironment7835.isCanonical()) return false
+    internal fun archiveUnlabeledClose9553(env: com.lifecyclebot.engine.truth.CanonicalFinalizedTradeBus6464.Envelope) {
+        if (env.positionId.isBlank()) {
+            pending.remove(env.mint)
+            return
+        }
+        val forecast = matched9473(env) ?: return
         try {
-            val env = delivery9473.get()
-            val forecast = if (env != null && env.positionId.isNotBlank()) matched9473(env) else null
-            val rec = if (env != null && env.positionId.isNotBlank()) {
-                if (forecast == null || env.mint != mint) {
-                    PipelineHealthCollector.labelInc("EXIT_FORECAST_UNMATCHED_9473")
-                    return false
-                }
-                normalizeLane(env.lane) to forecast.x
-            } else pending.remove(mint) ?: return false
-            // V5.0.8418 — one weight set serves the runtime: it learns from the runtime's own book (the canonical scope's
-            // mode). Once per close: the pending stamp is consumed by the first delivery.
-            if (!com.lifecyclebot.engine.truth.LearnerAttribution8418.admitRuntimeBook8418("UnifiedExitPolicyHead", env?.tradeId.orEmpty(),
-                    LearningEnvironment7835.mode())) return false
-            val (lane, x) = rec
-            val y = if (exitWasOptimal) 1.0 else 0.0
-
-            val pG = rawProbGlobal(x); val errG = pG - y
-            for (i in 0 until NF) {
-                val g = errG * (x[i] - featMean[i]) + L2 * w[i]
-                w[i] -= LR * g; featMean[i] += 0.01 * (x[i] - featMean[i])
-            }
-            bias -= LR * errG; trained += 1
-
-            val h = getOrCreateLaneHead(lane)
-            val pL = rawProbLane(h, x); val errL = pL - y
-            for (i in 0 until NF) {
-                val g = errL * (x[i] - h.featMean[i]) + L2 * h.w[i]
-                h.w[i] -= LR * g; h.featMean[i] += 0.01 * (x[i] - h.featMean[i])
-            }
-            h.bias -= LR * errL; h.trained += 1
-            // V5.0.4096 — AGI ↔ SENTIENCE SYMBIOSIS for the EXIT brain. Same
-            // lifecycle wiring as the entry brain — graduations + demotes
-            // become observable events for SentienceOrchestrator + thoughts
-            // for SentientPersonality so the AI cross-talk family sees the
-            // exit brain's growth in real time.
-            if (h.trained == AUTHORITY_ADVISORY || h.trained == AUTHORITY_LEARNED || h.trained == AUTHORITY_AUTHORITATIVE) {
-                val tierName = when (h.trained) {
-                    AUTHORITY_ADVISORY      -> "ADVISORY"
-                    AUTHORITY_LEARNED       -> "LEARNED"
-                    AUTHORITY_AUTHORITATIVE -> "AUTHORITATIVE"
-                    else                     -> "?"
-                }
-                try { com.lifecyclebot.engine.SentienceOrchestrator.noteRuntimeEvent(
-                    "AGI_BRAIN_TIER_GRADUATED",
-                    "lane=$lane tier=$tierName n=${h.trained} brain=exit",
-                    "INFO"
-                ) } catch (_: Throwable) {}
-                try { com.lifecyclebot.engine.SentientPersonality.injectAutonomousThought(
-                    "Exit-timing on $lane just clicked. Tier=$tierName at n=${h.trained}. I know when to bank and when to ride now."
-                ) } catch (_: Throwable) {}
-            }
-            // Score a keyed close using the probability frozen before its outcome. Gradients still use current weights.
-            val scored = forecast?.laneProbability ?: pL
-            h.brierSum += (scored - y) * (scored - y); h.brierN += 1
-            if (env != null && forecast != null) try {
-                val key = com.lifecyclebot.engine.truth.CoinGrades9286.Key(mint, env.mode.uppercase(), lane, env.entrySetup.ifBlank { "UNKNOWN" })
-                val detail = forecast.receipt().put("positionId", env.positionId).put("tradeId", env.tradeId)
-                    .put("closed", env.atMs).put("legacyOptimal", exitWasOptimal)
-                    .put("terminalPct", env.realizedReturnPct).put("mfePct", env.mfePct)
-                com.lifecyclebot.engine.truth.CoinGrades9286.note(com.lifecyclebot.engine.truth.CoinGrades9286.Event(
-                    key, forecast.time, "EXIT_FORECAST_9473", env.tradeId, env.atMs, detail.toString()))
-            } catch (_: Exception) { PipelineHealthCollector.labelInc("EXIT_FORECAST_ARCHIVE_MISS_9473") }
-            if (h.brierN > 200L) { h.brierSum *= (200.0 / h.brierN); h.brierN = 200L }
-
-            if (trained % 25L == 0L) appContext?.let { save(it) }
-            return true
-        } catch (_: Throwable) { return false }
+            val key = com.lifecyclebot.engine.truth.CoinGrades9286.Key(env.mint, env.mode.uppercase(),
+                normalizeLane(env.lane), env.entrySetup.ifBlank { "UNKNOWN" })
+            val detail = forecast.receipt().put("positionId", env.positionId).put("tradeId", env.tradeId)
+                .put("closed", env.atMs).put("timingLabel", "UNOBSERVED_EXECUTABLE_ALTERNATIVE")
+            if (env.realizedReturnPct.isFinite()) detail.put("terminalPct", env.realizedReturnPct)
+            if (env.mfePct.isFinite()) detail.put("mfePct", env.mfePct)
+            com.lifecyclebot.engine.truth.CoinGrades9286.note(com.lifecyclebot.engine.truth.CoinGrades9286.Event(
+                key, forecast.time, "EXIT_FORECAST_9473", env.tradeId, env.atMs, detail.toString()))
+        } catch (_: Exception) { PipelineHealthCollector.labelInc("EXIT_FORECAST_ARCHIVE_MISS_9473") }
     }
 
     fun attachContext(context: Context) { try { appContext = context.applicationContext; load(context) } catch (_: Throwable) {} }
@@ -482,10 +392,10 @@ object UnifiedExitPolicyHead {
         return try {
             if (trained < 1 && laneHeads.isEmpty()) return ""
             val names = listOf("pnlPct","maxPnlPct","ageNorm","momentumDn","liqErode","sellPressure")
-            val sb = StringBuilder("\n===== Unified Exit Policy Head (V5.0.4095) — per-lane learned exit-timing brain =====\n")
+            val sb = StringBuilder("\n===== Unified Exit Policy Head — historical MFE weights, no execution authority =====\n")
             sb.append("  global: trained=$trained  bias=${"%+.2f".format(bias)}\n  ")
             for (i in 0 until NF) sb.append("${names[i]}=${"%+.2f".format(w[i])}  ")
-            sb.append("\n  authority hits: advisory=${advisoryHits.get()}  authoritative=${authHits.get()}  calibrationDemotes=${calibrationDemotes.get()}\n")
+            sb.append("\n  historical hits: advisory=${advisoryHits.get()}  authoritative=${authHits.get()}  calibrationDemotes=${calibrationDemotes.get()}\n")
             if (laneHeads.isNotEmpty()) {
                 sb.append("  per-lane exit brains:\n")
                 laneHeads.entries.sortedByDescending { it.value.trained }.forEach { (lane, h) ->
@@ -496,7 +406,7 @@ object UnifiedExitPolicyHead {
                         brier <= BRIER_DRIFTING_MAX -> "(monitoring)"
                         else                     -> "(drifting → demoted)"
                     }
-                    sb.append("    $lane  n=${h.trained}  auth=${currentAuthority(lane).name}  bias=${"%+.2f".format(h.bias)}  brier=${"%.3f".format(brier)} $tag\n")
+                    sb.append("    $lane  n=${h.trained}  historicalTier=${currentAuthority(lane).name}  bias=${"%+.2f".format(h.bias)}  brier=${"%.3f".format(brier)} $tag\n")
                 }
             }
             sb.toString()

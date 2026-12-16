@@ -45,11 +45,20 @@ class Aate9507ExecutableFloorTest {
         assertFalse(padded.toString(), padded.open)
         assertEquals("RISK_SIZE_BELOW_EXECUTABLE_MINIMUM_7835", padded.reason)
         assertEquals(0.05, minimum(), 1e-12)
+        // superseded by V5.0.9573 (R142, owner "Small stake"): the route minimum is the fee wall, so this wallet holds
+        // more routable slots and its per-position doctrine budget no longer funds a promotion to the old 0.05 floor
+        // (CI on 202e699: ROUTE_MIN_PROMOTION_REFUSED_LOSS_BUDGET_8188). The candidate buys at the wall instead.
         val plain = LiveRiskPolicy7807.decide(observed(minimum()))
-        assertTrue(plain.toString(), plain.open)
-        assertEquals("OPEN_RISK_SAFE_MIN_PROMOTED_7840", plain.reason)
-        assertEquals(0.05, plain.sizeSol, 1e-12)
-        assertTrue(plain.sizeSol <= cap)
+        assertFalse(plain.toString(), plain.open)
+        assertEquals("ROUTE_MIN_PROMOTION_REFUSED_LOSS_BUDGET_8188", plain.reason)
+        val wall = com.lifecyclebot.engine.truth.SmallStake9517.wallNow9517()
+        if (wall.isFinite() && wall > 0.0) {
+            val wallMin = FinalDecisionGate.sealMinimum9507(0.01, wall.coerceIn(0.010, 0.05), false, 0.0515, tradeable, 0.06703, cap)
+            val atWall = LiveRiskPolicy7807.decide(observed(wallMin))
+            assertTrue(atWall.toString(), atWall.open)
+            assertTrue(atWall.sizeSol < 0.05)
+            assertTrue(atWall.sizeSol <= cap)
+        }
     }
 
     @Test fun smallerAccountStillCannotBuyThePlainFloor() {

@@ -116,7 +116,7 @@ object MinPromotion8188 {
      * ledger over components over the venue base) CandidateAdmission8136 costed the candidate with; the legacy
      * roundTripCostPct7766 max was a second estimator that refused promotions admission had never priced. The expected
      * gross is the admission's OWN (AdmissionEdge8180.Proof8198: its setup's net plus the round trip it was charged) when
-     * this generation holds a proof, else the sizer's record as before.
+     * this generation holds a proof, else the mint's own move at the promoted size.
      */
     fun runtimeRefusal8188(mint: String, lane: String, requestedSol: Double, promotedSol: Double, liquidityUsd: Double): String? {
         if (!(requestedSol < promotedSol)) return null
@@ -135,7 +135,9 @@ object MinPromotion8188 {
             } catch (_: Throwable) { null } else null
             val admissionGross8224 = proof8224?.expectedGrossPct?.takeIf { it.isFinite() }
             if (admissionGross8224 != null) try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("ROUTE_MIN_PROMOTION_ADMISSION_BASIS_8224") } catch (_: Throwable) {}
-            val gross = admissionGross8224 ?: ts?.let { LiveRiskPolicy7807.setupExpectedGrossForPromotion8188(it, l) } ?: Double.NaN
+            val gross = LiveRiskPolicy7807.mintGrossForSizing9550(admissionGross8224, requestedSol, promotedSol, ::cost) { sizedTicket, quoteCost ->
+                ts?.let { NetEdge8030.expectedGrossFor8153(it, l, null, quoteCost, sizedTicket) } ?: Double.NaN
+            }
             // V5.0.8234 §LOSS_BUDGET_IS_THE_DOCTRINE — a lane's allocation on a small wallet (QUALITY 0.0199, CASHGEN 0.0193
             // on 0.32 SOL) sits under the routable minimum (0.0285); the "requested" ticket was never executable, so a loss
             // budget read from it refused EVERY promotion to the only size that routes (8233 forensic: 25 of 34 sized

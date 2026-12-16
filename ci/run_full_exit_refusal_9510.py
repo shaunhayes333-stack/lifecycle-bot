@@ -64,6 +64,12 @@ def main():
     authority = body.replace('        canonicalSellRefusal9510(ts, reason, bypass7807)?.let { return it }\n',
                              frozen['CanonicalGuard9509.kt.inc'])
     authority = re.sub(r'FullExitRefusal9510\.result\(ts, (SellResult\.\w+), "[^"]+"\)', r'\1', authority)
+    # A13 intentionally narrows the warm proof to the attempt wallet. Pin this
+    # exact replacement once; all remaining authority and ordering stay frozen.
+    attempt_wallet_proof = 'StopLatencyWiring8153.provenHolding8153(ts.mint, owner = wallet?.publicKeyB58.orEmpty())'
+    historical_proof = 'StopLatencyWiring8153.provenHolding8153(ts.mint)'
+    assert authority.count(attempt_wallet_proof) == 1, 'Warm proof no longer belongs to the attempt wallet'
+    authority = authority.replace(attempt_wallet_proof, historical_proof, 1)
     assert hashlib.sha256(authority.encode()).hexdigest() == REQUEST_CORE_9509_SHA256, 'Request authority/order changed'
     for name in ['FullExitRefusal9510.kt', 'RungRefusal9134.kt']:
         put(name[:-3], read(name))

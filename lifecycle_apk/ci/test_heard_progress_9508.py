@@ -23,7 +23,7 @@ PRODUCTION = [
 ]
 TESTS = [
     "Aate9508HeardProgressTest", "Aate9321HeardHandoffTest", "Aate9309HeardClockTest",
-    "Aate9478DecisionWaitTest", "Aate9479RunnerWindowTest",
+    "Aate9478DecisionWaitTest", "Aate9479RunnerWindowTest", "Aate9533HeardRetryBudgetTest",
 ]
 DEPENDENCIES = [
     "kotlin-stdlib-1.9.24.jar", "annotations-13.0.jar", "json-20250517.jar",

@@ -76,4 +76,14 @@ class Aate8533HeliusFirstTest {
         assertEquals("marketCap wins over fdv when both are served", 99.0, m.fdvUsd8533, 0.0)
         assertTrue(PairFlow8169.fromJson8169(JSONObject("""{"priceUsd":"0.001"}"""), 1_000L).fdvUsd8533.isNaN())
     }
+    @Test fun fallbackCapKeepsTheClockOfThePairThatSuppliedIt() {
+        val now = 2_000_000L
+        val pair = DiscoveryCapture8400.providerCapFact8533(Double.NaN, now, 40_000.0, now - 60_000L, now)
+        assertEquals(40_000.0, pair!!.value, 0.0)
+        assertEquals(now - 60_000L, pair.observedAtMs)
+        val sweep = DiscoveryCapture8400.providerCapFact8533(40_000.0, now - 90_000L, 40_000.0, now, now)
+        assertEquals(now - 90_000L, sweep!!.observedAtMs)
+        assertNull(DiscoveryCapture8400.providerCapFact8533(40_000.0, now + 1, 40_000.0, now - 1_000_000, now))
+    }
+
 }

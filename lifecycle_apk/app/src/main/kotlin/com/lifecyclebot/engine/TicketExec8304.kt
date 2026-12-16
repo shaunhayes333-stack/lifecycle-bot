@@ -36,11 +36,39 @@ object TicketExec8304 {
         val tickets = AtomicLong(0L)
         val exec = AtomicLong(0L)
         val dropped = AtomicLong(0L)
+        val coverageEvicted = AtomicLong(0L)
         val drops = ConcurrentHashMap<String, AtomicLong>()
     }
 
     private val books8304 = ConcurrentHashMap<String, LaneBook8304>()
-    private val ticketed8304 = ConcurrentHashMap<String, Long>()
+    private data class OpenTicket9555(val mode: String, val lane: String, val atMs: Long)
+    private val ticketed8304 = LinkedHashMap<String, OpenTicket9555>()
+
+    /** The immutable sealed attempt book wins over the ambient UI/runtime book. */
+    private fun sealedBook9555(attemptId: String, lane: String, legacy: String): String? {
+        if (attemptId.isBlank()) return legacy
+        val parts = attemptId.split(':', limit = 8)
+        if (parts.size != 7) return legacy
+        if (parts[0].toLongOrNull()?.let { it >= 0L } != true || parts[2].isBlank() || parts[3] != "BUY" ||
+            parts[5].toLongOrNull() == null || parts[6].toLongOrNull() == null || lane8304(parts[4]) != lane) return null
+        return parts[1].takeIf { it == "LIVE" || it == "PAPER" }
+    }
+
+    @Synchronized private fun retain9555(key: String, row: OpenTicket9555): Boolean {
+        if (ticketed8304.containsKey(key)) return false
+        while (ticketed8304.isNotEmpty()) {
+            val first = ticketed8304.entries.first()
+            val aged = row.atMs - first.value.atMs > TICKET_MEMORY_MS_8304
+            if (!aged && ticketed8304.size < MAX_TICKETED_8304) break
+            book8304(first.value.mode, first.value.lane).coverageEvicted.incrementAndGet()
+            ticketed8304.remove(first.key)
+        }
+        ticketed8304[key] = row
+        book8304(row.mode, row.lane).tickets.incrementAndGet()
+        return true
+    }
+
+    @Synchronized private fun removeTracked9555(key: String): Boolean = ticketed8304.remove(key) != null
 
     private fun mode8304(): String = try { RuntimeModeAuthority.authority().name } catch (_: Throwable) { "PAPER" }
 
@@ -62,49 +90,62 @@ object TicketExec8304 {
         if (st != "TICKET" && st != "EXEC") return
         val l = lane8304(lane)
         if (l.isBlank()) return
-        val mode = mode8304()
+        val mode = sealedBook9555(attemptId, l, mode8304()) ?: return
         val key = "$mode|$l|$attemptId"
         if (st == "TICKET") {
-            if (ticketed8304.size > MAX_TICKETED_8304) ticketed8304.entries.removeIf { nowMs - it.value > TICKET_MEMORY_MS_8304 }
-            if (ticketed8304.putIfAbsent(key, nowMs) == null) book8304(mode, l).tickets.incrementAndGet()
-        } else if (ticketed8304.remove(key) != null) {
-            book8304(mode, l).exec.incrementAndGet()
-            try { TicketRetry8327.onExec8327(attemptId) } catch (_: Throwable) {}  // V5.0.8327
-            try { PipelineHealthCollector.labelInc("TICKET_EXECUTED_8304_$l") } catch (_: Throwable) {}
+            retain9555(key, OpenTicket9555(mode, l, nowMs))
         } else {
-            try { PipelineHealthCollector.labelInc("EXEC_WITHOUT_TRACKED_TICKET_8304_$l") } catch (_: Throwable) {}
+            val tracked = removeTracked9555(key)
+            // Exact execution ends its own retry even if the diagnostic ring evicted it.
+            // Legacy IDs have no sealed book/attempt identity and retain old handling.
+            if (tracked || attemptId.count { it == ':' } == 6) try { TicketRetry8327.onExec8327(attemptId) } catch (_: Throwable) {}
+            if (tracked) {
+                book8304(mode, l).exec.incrementAndGet()
+                try { PipelineHealthCollector.labelInc("TICKET_EXECUTED_8304_$l") } catch (_: Throwable) {}
+            } else {
+                try { PipelineHealthCollector.labelInc("EXEC_WITHOUT_TRACKED_TICKET_8304_$l") } catch (_: Throwable) {}
+            }
         }
     }
 
     /** ToolkitSignalSheet.terminalizeUnexecutedTicket7948: one sealed ticket ended unexecuted, by name. */
-    fun onDrop8304(lane: String, attemptId: String, reason: String) {
+    fun onDrop8304(
+        lane: String, attemptId: String, reason: String, ticketMint: String? = null,
+        ticketMode: String? = null, candidateVersion: Long = 0L,
+    ) {
         val l = lane8304(lane)
         if (l.isBlank()) return
-        val mode = mode8304()
-        val b = book8304(mode, l)
-        val r = reasonKey8304(reason)
-        if (b.drops.size > 64) b.drops.clear()
-        b.drops.computeIfAbsent(r) { AtomicLong(0L) }.incrementAndGet()
-        if (attemptId.isNotBlank() && ticketed8304.remove("$mode|$l|$attemptId") != null) b.dropped.incrementAndGet()
+        val legacy = ticketMode?.uppercase()?.takeIf { it == "LIVE" || it == "PAPER" } ?: mode8304()
+        val mode = sealedBook9555(attemptId, l, legacy)
+        if (mode != null) {
+            val b = book8304(mode, l)
+            val r = reasonKey8304(reason)
+            if (b.drops.size > 64) b.drops.clear()
+            b.drops.computeIfAbsent(r) { AtomicLong(0L) }.incrementAndGet()
+            if (attemptId.isNotBlank() && removeTracked9555("$mode|$l|$attemptId")) b.dropped.incrementAndGet()
+        }
         if (attemptId.isNotBlank()) try { TicketRetry8327.onTerminal8327(attemptId) } catch (_: Throwable) {}  // V5.0.8327
         try { TicketCause8330.onDrop8330(l, reason) } catch (_: Throwable) {}  // V5.0.8330 — LIVE_BUY_NOT_OPENED cause split per lane
-        try { com.lifecyclebot.engine.truth.LaneRealisedProbe8424.releaseLane9024(l) } catch (_: Throwable) {}   // V5.0.9024 — a buy that did not open frees the lane
+        try { com.lifecyclebot.engine.truth.LaneRealisedProbe8424.releaseTicket9551(
+            l, ticketMint.orEmpty(), ticketMode.orEmpty(), candidateVersion, attemptId) } catch (_: Throwable) {}
         try { PipelineHealthCollector.labelInc("TICKET_DROPPED_8304_$l") } catch (_: Throwable) {}
     }
 
     /** Pure: the report line for one lane, or null when the lane saw no ticket and no drop. */
-    fun formatLine8304(lane: String, tickets: Long, exec: Long, dropped: Long, drops: Map<String, Long>): String? {
+    fun formatLine8304(lane: String, tickets: Long, exec: Long, dropped: Long, drops: Map<String, Long>, coverageEvicted: Long = 0L): String? {
         if (tickets <= 0L && drops.isEmpty()) return null
-        val inFlight = (tickets - exec - dropped).coerceAtLeast(0L)
+        val inFlight = (tickets - exec - dropped - coverageEvicted).coerceAtLeast(0L)
         val conv = if (tickets > 0L) "%.0f%%".format(100.0 * exec / tickets) else "-"
         val top = drops.entries.sortedByDescending { it.value }.take(6).joinToString(",") { "${it.key}=${it.value}" }
-        return "$lane ticketExec8304 tickets=$tickets exec=$exec droppedAfterTicket=$dropped inFlight=$inFlight conv=$conv drops=[${top.ifBlank { "NONE" }}]"
+        return "$lane ticketExec8304 tickets=$tickets exec=$exec droppedAfterTicket=$dropped inFlight=$inFlight conv=$conv drops=[${top.ifBlank { "NONE" }}]" + (if (coverageEvicted > 0L) " coverageEvicted=$coverageEvicted" else "")
     }
 
     /** The current runtime mode's ticket -> exec line for [lane] (ToolkitSignalSheet causal funnel). */
-    fun line8304(lane: String): String? {
-        val b = books8304["${mode8304()}|${lane8304(lane)}"] ?: return null
-        return formatLine8304(lane8304(lane), b.tickets.get(), b.exec.get(), b.dropped.get(), b.drops.mapValues { it.value.get() })
+    fun line8304(lane: String): String? = lineForBook9555(lane, mode8304())
+
+    internal fun lineForBook9555(lane: String, mode: String): String? {
+        val b = books8304["$mode|${lane8304(lane)}"] ?: return null
+        return formatLine8304(lane8304(lane), b.tickets.get(), b.exec.get(), b.dropped.get(), b.drops.mapValues { it.value.get() }, b.coverageEvicted.get())
             ?.plus(TicketRetry8327.suffix8327(lane8304(lane)))  // V5.0.8327 — held / retried / expired transient defers
             ?.plus(TicketCause8330.suffix8330(lane8304(lane)))  // V5.0.8330 — LIVE_BUY_NOT_OPENED causes
     }
@@ -266,5 +307,5 @@ object TicketExec8304 {
         return ok
     }
 
-    internal fun resetForTests8304() { books8304.clear(); ticketed8304.clear() }
+    @Synchronized internal fun resetForTests8304() { books8304.clear(); ticketed8304.clear() }
 }

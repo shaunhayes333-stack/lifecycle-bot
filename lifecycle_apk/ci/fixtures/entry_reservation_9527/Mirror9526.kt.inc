@@ -1,0 +1,244 @@
+package com.lifecyclebot.engine.truth
+
+import com.lifecyclebot.engine.ForensicLogger
+import com.lifecyclebot.engine.PipelineHealthCollector
+import com.lifecyclebot.engine.SlotHealthGate
+import java.math.BigInteger
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicLong
+
+/**
+ * V5.0.6442 — EXECUTOR → CANONICAL MIGRATION MIRROR.
+ *
+ * OPERATOR MANDATE (V5.0.6441 next actions):
+ *   "Migrate Executor Writers: Retrofit Executor paper/live BUY/SELL/
+ *    PARTIAL paths to write through CanonicalPositionAuthority6441 and
+ *    delete the sibling mutable stores."
+ *
+ * SAFE MIGRATION PATTERN (V5.0.6442 phase 1)
+ * ───────────────────────────────────────────
+ * Rather than surgically re-thread every writer in the 24k line
+ * Executor.kt in a single ship, this module is the **shared mirror
+ * helper** that lives right next to the existing writer sites. Each
+ * call site keeps its legacy writes AND additively mirrors into the
+ * canonical authority through the helpers below. Once acceptance
+ * telemetry shows canonical == legacy for one full trading window,
+ * V5.0.6443 will delete the legacy sibling stores.
+ *
+ * All helpers are FAILURE-TOLERANT. A canonical mirror error must
+ * never break the legacy execution path — the mirror is telemetry
+ * first.
+ */
+object ExecutorCanonicalMirror6442 {
+
+    private val bootMs = System.currentTimeMillis()
+    private val runIdHash = (bootMs % 100_000L).toString()
+
+    private val buysMirrored = AtomicLong(0L)
+    private val sellsMirrored = AtomicLong(0L)
+    private val mirrorFailures = AtomicLong(0L)
+    private val positionSeq = AtomicLong(0L)
+    // V5.0.6686 — canonical identity is mode + mint. PAPER shadow trades and
+    // LIVE trades may legally coexist for the same mint; a mint-only cache
+    // can cross-promote or cross-close real capital.
+    private val activePositionIdByModeMint = ConcurrentHashMap<String, String>()
+    private val lastClosedPositionIdByModeMint = ConcurrentHashMap<String, String>()
+
+    private fun modeName(paperMode: Boolean): String = if (paperMode) "paper" else "live"
+    private fun modeKey(mint: String, paperMode: Boolean): String =
+        "${modeName(paperMode)}|${canonicalMint(mint)}"
+
+    fun canonicalMint(mint: String): String = mint.trim()
+
+    /**
+     * Canonical positionId derivation: "$mint#$runIdShort". Stable per
+     * run — matches the operator's mandate §3 "runId + positionId +
+     * side" idempotency-key structure.
+     */
+    fun positionIdOf(mint: String, paperMode: Boolean? = null): String {
+        val cm = canonicalMint(mint)
+        val opens = try {
+            // V5.0.8082 — the meme Executor's id for a mint never resolves to a CryptoAltTrader-owned row.
+            CanonicalPositionAuthority6441.openPositions().filter { it.mint == cm && !CanonicalPositionAuthority6441.isCryptoAltTraderOwned8082(it) }
+        } catch (_: Throwable) {
+            emptyList()
+        }
+
+        if (paperMode != null) {
+            val mode = modeName(paperMode)
+            val key = modeKey(cm, paperMode)
+            val restored = opens.firstOrNull { it.mode.equals(mode, ignoreCase = true) }?.positionId
+            if (!restored.isNullOrBlank()) activePositionIdByModeMint[key] = restored
+            return activePositionIdByModeMint[key]
+                ?: lastClosedPositionIdByModeMint[key]
+                ?: "${mode.uppercase()}:$cm:$runIdHash"
+        }
+
+        // Compatibility for older callers that do not carry mode yet. If one
+        // canonical position exists, it is unambiguous. If both modes exist,
+        // prefer LIVE and emit a forensic marker rather than silently selecting
+        // a PAPER shadow position for a real-capital path.
+        if (opens.size == 1) {
+            val only = opens.first()
+            val isPaper = only.mode.equals("paper", ignoreCase = true)
+            activePositionIdByModeMint[modeKey(cm, isPaper)] = only.positionId
+            return only.positionId
+        }
+        if (opens.size > 1) {
+            val live = opens.firstOrNull { it.mode.equals("live", ignoreCase = true) }
+            if (live != null) {
+                activePositionIdByModeMint[modeKey(cm, false)] = live.positionId
+                try {
+                    ForensicLogger.lifecycle(
+                        "CANONICAL_POSITION_MODE_AMBIGUITY_6686",
+                        "mint=${cm.take(10)} opens=${opens.size} action=compat_prefer_live",
+                    )
+                    PipelineHealthCollector.labelInc("CANONICAL_POSITION_MODE_AMBIGUITY_6686")
+                } catch (_: Throwable) {}
+                return live.positionId
+            }
+            return opens.first().positionId
+        }
+
+        val liveKey = modeKey(cm, false)
+        val paperKey = modeKey(cm, true)
+        return activePositionIdByModeMint[liveKey]
+            ?: activePositionIdByModeMint[paperKey]
+            ?: lastClosedPositionIdByModeMint[liveKey]
+            ?: lastClosedPositionIdByModeMint[paperKey]
+            ?: "PAPER:$cm:$runIdHash"
+    }
+
+    private fun allocatePositionId(mint: String, paperMode: Boolean): String {
+        val cm = canonicalMint(mint)
+        val key = modeKey(cm, paperMode)
+        val existing = activePositionIdByModeMint[key]
+        if (!existing.isNullOrBlank()) {
+            // V5.0.7807 — STALE ACTIVE POSITION-ID. Field Manual L252: held
+            // positions reconcile against authoritative fills. The active map
+            // is cleared only by mirrorSell/abortBuy6485; a position closed or
+            // quarantined by any other canonical path left its id here, and the
+            // next BUY reused it — openPosition() then saw the already-used
+            // idempotency key (DUPLICATE, no PENDING_ENTRY row) and the landed
+            // fill was later refused (LIVE_BUY_CANONICAL_COMMIT_REJECTED_6486).
+            // Reuse only an id whose canonical row is still live-cycle.
+            val lc7807 = try { CanonicalPositionAuthority6441.getPosition(existing)?.lifecycle } catch (_: Throwable) { null }
+            if (lc7807 == CanonicalPositionAuthority6441.Lifecycle.PENDING_ENTRY ||
+                lc7807 == CanonicalPositionAuthority6441.Lifecycle.OPEN ||
+                lc7807 == CanonicalPositionAuthority6441.Lifecycle.PARTIALLY_CLOSED
+            ) return existing
+            activePositionIdByModeMint.remove(key, existing)
+            try {
+                PipelineHealthCollector.labelInc("CANONICAL_STALE_ACTIVE_POSITION_ID_REALLOCATED_7807")
+                ForensicLogger.lifecycle(
+                    "CANONICAL_STALE_ACTIVE_POSITION_ID_REALLOCATED_7807",
+                    "mode=${modeName(paperMode)} mint=${cm.take(10)} staleId=${existing.take(28)} lifecycle=${lc7807?.name ?: "ABSENT"}",
+                )
+            } catch (_: Throwable) {}
+        }
+        val id = "${if (paperMode) "PAPER" else "LIVE"}:$cm:$runIdHash:${positionSeq.incrementAndGet()}"
+        activePositionIdByModeMint[key] = id
+        return id
+    }
+
+    fun buyIdempotencyKey(positionId: String): String = "BUY:$runIdHash:$positionId"
+    fun sellIdempotencyKey(positionId: String, generation: Long): String =
+        "SELL:$runIdHash:$positionId:$generation"
+
+    /**
+     * Mirror a BUY attempt/reservation. Called at buy attempt BEFORE fill —
+     * qtyRaw is not known yet, so a PENDING_ENTRY row is created. On fill,
+     * call [mirrorBuyFill] to promote to OPEN with the actual qty + cost.
+     *
+     * V5.0.6689 — this function is synchronized because the Meme turnover
+     * ceiling has to cover OPEN + PENDING_ENTRY as one atomic admission domain.
+     * Without the writer lock, multiple specialist lanes can all observe 23
+     * opens and concurrently manufacture several pending entries past the cap.
+     */
+    @Synchronized
+    fun mirrorBuyAttempt(
+        mint: String,
+        symbol: String,
+        lane: String,
+        estimatedCostSol: Double,
+        estimatedFeesSol: Double,
+        paperMode: Boolean,
+        tokenDecimals: Int = 9,
+        attemptId: String = "",
+        entryPriceUsd: Double = 0.0,
+        entryPriceSource: String = "",
+        entryPoolAddress: String = "",
+        entryDex: String = "",
+        quantityScale: Int = tokenDecimals,
+    ): Boolean {
+        return try {
+            if (SlotHealthGate.isMemeLane6689(lane)) {
+                val mode6689 = modeName(paperMode)
+                val open6689 = SlotHealthGate.canonicalMemeOpenCount6689(mode6689).coerceAtLeast(0)
+                val pending6689 = try {
+                    CanonicalPositionAuthority6441.pendingEntryPositions6461().count { p ->
+                        p.mode.equals(mode6689, ignoreCase = true) && SlotHealthGate.isMemeLane6689(p.lane)
+                    }
+                } catch (_: Throwable) { 0 }
+                val totalReserved6689 = open6689 + pending6689
+                if (totalReserved6689 >= SlotHealthGate.memeTurnoverAbsoluteCap6689()) {
+                    try {
+                        PipelineHealthCollector.labelInc("MEME_CANONICAL_ADMISSION_CAP_6689")
+                        PipelineHealthCollector.labelInc(
+                            if (paperMode) "MEME_CANONICAL_ADMISSION_CAP_PAPER_6689"
+                            else "MEME_CANONICAL_ADMISSION_CAP_LIVE_6689",
+                        )
+                        ForensicLogger.lifecycle(
+                            "MEME_CANONICAL_ADMISSION_CAP_6689",
+                            "mode=${mode6689.uppercase()} mint=${mint.take(10)} lane=$lane open=$open6689 pending=$pending6689 " +
+                                "reserved=$totalReserved6689 cap=${SlotHealthGate.memeTurnoverAbsoluteCap6689()} " +
+                                "action=refuse_new_pending_entry_until_confirmed_exit",
+                        )
+                    } catch (_: Throwable) {}
+                    return false
+                }
+            }
+
+            val positionId = allocatePositionId(mint, paperMode)
+            val idem = buyIdempotencyKey(positionId)
+            // Reserve in the SQLite idempotency store first so a mid-tx restart
+            // cannot resubmit; if the reserve returns DUPLICATE, skip the mirror.
+            val reserve = try {
+                IdempotencyKeyStore6437.checkAndReserve(idem, if (paperMode) "PAPER" else "LIVE", "buy_attempt:$attemptId")
+            } catch (_: Throwable) { IdempotencyKeyStore6437.InsertResult.NEW }
+            if (reserve == IdempotencyKeyStore6437.InsertResult.DUPLICATE) {
+                try { PipelineHealthCollector.labelInc("EXECUTOR_MIRROR_BUY_DUP_6442") } catch (_: Throwable) {}
+                return false
+            }
+            val result = CanonicalPositionAuthority6441.openPosition(
+                idempotencyKey = idem,
+                positionId = positionId,
+                mint = mint,
+                symbol = symbol,
+                lane = lane,
+                runId = runIdHash,
+                entryCostSol = estimatedCostSol,
+                openedQtyRaw = BigInteger.ZERO,   // pending fill
+                tokenDecimals = tokenDecimals,     // actual mint metadata; may be -1 for PAPER
+                quantityScale = quantityScale,       // decimal-neutral accounting representation
+                feesSol = estimatedFeesSol,
+                paperMode = paperMode,
+                entryPriceUsd = entryPriceUsd,
+                entryPriceSource = entryPriceSource,
+                entryPoolAddress = entryPoolAddress,
+                entryDex = entryDex,
+            )
+            buysMirrored.incrementAndGet()
+            if (result == CanonicalPositionAuthority6441.MutateResult.APPLIED || result == CanonicalPositionAuthority6441.MutateResult.DUPLICATE) {
+                try { LaneAttributionLedger6427.recordEntry(positionId, lane, strategy = lane, profile = lane) } catch (_: Throwable) {}
+                try { PositionStateLedger6427.registerOpen(canonicalMint(mint)) } catch (_: Throwable) {}
+            }
+            try { PipelineHealthCollector.labelInc("EXECUTOR_MIRROR_BUY_$result".take(60)) } catch (_: Throwable) {}
+            result == CanonicalPositionAuthority6441.MutateResult.APPLIED
+        } catch (t: Throwable) {
+            mirrorFailures.incrementAndGet()
+            try { ForensicLogger.lifecycle("EXECUTOR_MIRROR_BUY_FAIL_6442", "mint=${mint.take(10)} err=${t.message?.take(80)}") } catch (_: Throwable) {}
+            false
+        }
+    }
+

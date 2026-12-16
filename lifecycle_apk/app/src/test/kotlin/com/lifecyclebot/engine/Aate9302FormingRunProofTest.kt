@@ -83,10 +83,14 @@ class Aate9302FormingRunProofTest {
         assertFalse(live())
     }
 
-    @Test fun aNonformingPaperCandidateAndLiveRefusalNeverEnrollInThePaperTrial() {
+    // superseded by V5.0.9526 — this test was `aNonformingPaperCandidateAndLiveRefusalNeverEnrollInThePaperTrial` and also
+    // asserted that 100 LIVE refusals of forming coins enrolled nothing. A phone in LIVE mode makes no paper passes (22:01
+    // report: trial entries 0 of 20,000), so R13's trial could never fill; a live-refused forming coin is now a shadow member
+    // (Aate9526SpentMoveWiringTest). A candidate that is not forming still never enrolls, in either mode.
+    @Test fun aNonformingCandidateNeverEnrollsInTheTrial() {
         repeat(100) { i ->
             assertFalse(LiveEdgeGate7877.formingRunTrial9302(mint(i + 1), lane, at, paper = true, forming = false))
-            assertFalse(LiveEdgeGate7877.formingRunTrial9302(mint(i + 1), lane, at, paper = false, forming = true))
+            assertFalse(LiveEdgeGate7877.formingRunTrial9302(mint(i + 1), lane, at, paper = false, forming = false))
         }
         PerCoinTruth9256.gradeDue9256(due) { _, a, _ -> path(a) }
         assertFalse(live())

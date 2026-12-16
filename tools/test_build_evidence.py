@@ -92,6 +92,19 @@ class BuildEvidenceTest(unittest.TestCase):
         self.assertEqual(result["receipts"]["confirmed"]["lost"],1)
         self.assertEqual(result["paired"][0]["timing_ms"]["heard_decision"],[6,10,4])
 
+    def test_heard_retry_population_keeps_first_retry_and_completion_denominators(self):
+        line = ("heardRetry9533{handoffs=10 first=1 retry=9 fullPass=7 noFullPass=2 inFlight=1 "
+                "scope=original_heard_episode}\n")
+        self.x.write_text(self.raw + line)
+        observed = read_capture(self.x, self.a)["measured"]["heard_retry"]["value"]
+        self.assertEqual(10, observed["handoffs"])
+        self.assertEqual(9, observed["retry"])
+        self.assertEqual(1, observed["in_flight"])
+        for broken in (line.replace("retry=9", "retry=8"), line.replace("noFullPass=2", "noFullPass=1")):
+            self.x.write_text(self.raw + broken)
+            with self.assertRaises(ValueError):
+                read_capture(self.x, self.a)
+
     def test_lookahead_and_unpriced(self):
         for change in (dict(fdg=1001),dict(fdg=111),dict(cost_model="free"),dict(tape="other"),
                        dict(confirmed=121),dict(net_after_cost_sol=0.03)):

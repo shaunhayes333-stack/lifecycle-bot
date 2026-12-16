@@ -54,7 +54,8 @@ object LaunchLifecycle8136 {
     }
 
     /** PROJECT_SNIPER's phase verdict: assess, or an explicit alternate-lane handoff / refusal, never a silent drop. */
-    data class SniperRoute8136(val eligible: Boolean, val code: String, val handoffLane: String?, val reason: String)
+    data class SniperRoute8136(val eligible: Boolean, val code: String, val handoffLane: String?, val reason: String,
+                               val phaseEvidenceAtMs8136: Long? = null)
 
     internal const val EARLY_INTEREST_MAX_AGE_MS = 120_000L
     internal const val LAUNCH_WINDOW_MS = 180_000L
@@ -132,7 +133,8 @@ object LaunchLifecycle8136 {
                 else SniperRoute8136(false, "HANDOFF_IGNITION", runner,
                     "PHASE_HANDOFF_8136_IGNITION_TO_${runner}_${if (!swaps) "FLOW_UNKNOWN" else "SETUP_UNPROVEN"}")
             Stage8136.EXPANDING -> SniperRoute8136(false, "HANDOFF_EXPANDING", runner, "PHASE_HANDOFF_8136_EXPANDING_TO_$runner")
-            Stage8136.MIGRATION -> SniperRoute8136(false, "HANDOFF_MIGRATION", "EXPRESS", "PHASE_HANDOFF_8136_MIGRATION_TO_EXPRESS")
+            Stage8136.MIGRATION -> SniperRoute8136(false, "HANDOFF_MIGRATION", "EXPRESS", "PHASE_HANDOFF_8136_MIGRATION_TO_EXPRESS",
+                state.enteredAt8136(Stage8136.MIGRATION))
             Stage8136.CONTINUATION -> SniperRoute8136(false, "HANDOFF_CONTINUATION", runner, "PHASE_HANDOFF_8136_CONTINUATION_TO_$runner")
             Stage8136.DISTRIBUTION -> SniperRoute8136(false, "TERMINAL_DISTRIBUTION", null, "SNIPER_TERMINAL_8136_DISTRIBUTION")
         }
@@ -157,7 +159,8 @@ object LaunchLifecycle8136 {
         handoffs[mint] = route
         if (handoffs.size > MAX_MINTS) handoffs.keys.take(MAX_MINTS / 10).forEach { handoffs.remove(it) }
         // V5.0.8144 — the emitted name is not the hand-off: the ledger records it as done only when a receiver has judged it.
-        if (route.handoffLane != null) try { AdmissionHandoff8144.emitHandoff8144(mint, "PROJECT_SNIPER", route.handoffLane, route.reason) } catch (_: Throwable) {}
+        if (route.handoffLane != null) try { AdmissionHandoff8144.emitHandoff8144(mint, "PROJECT_SNIPER", route.handoffLane, route.reason,
+            phaseEvidenceAtMs8136 = route.phaseEvidenceAtMs8136) } catch (_: Throwable) {}
     }
 
     /** Pure (V5.0.8144): the runner lane a sniper hand-off names — the same rule as [sniperRoute8136] (MOONSHOT at/above its floor). */

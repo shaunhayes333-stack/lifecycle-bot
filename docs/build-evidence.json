@@ -1,107 +1,100 @@
 {
-  "version": "5.0.9517",
-  "baseline": "ed4820a9237e9361805907e6cfddd881181e22dc",
-  "hypothesis": "Owner 14 December Brisbane chose “Small stake”: when the learnt stake says skip, buy at the 0.0151 SOL fee wall instead of the 0.05 SOL route minimum. In the 22:01 9511 capture the $3 route minimum set 73 of 76 live stakes at 0.0515 SOL (BEAT, SCRAP, AUGHHH, SI-01, TWO, HOGE, Pikku) while the growth sizer asked 0 in every lane; 9517 makes the fee wall the route minimum and seals each live buy at the lane's learnt stake, or the wall when it says skip (R142, renumbered from R137).",
-  "latency_target": {
-    "strict_less_than_ms": 5000,
-    "clock": "A held live position's paired exit marks (pairGapMs) and, per R133, a sell rule's decision through confirmation.",
-    "population": "Every exact live held position with a pool or curve reserve read.",
-    "status": "9511 live sales 2.2-3.8 s decision to landing; buys 47 of 101 within 5 s, AUGHHH 6.6 s on the mutex (22:01). 9514 candidate UNPROVEN."
-  },
+  "version": "5.0.9568",
+  "baseline": "d4ab6903cf5189a1336740bebc12adb356ddcfbb",
+  "hypothesis": "Required LIVE data hydration must outrank a provisional economics veto; priced economic and safety refusals remain authoritative. Held-quantity conversion reduces common allocation while reproducing exact price inputs. Restore stale release-test anchors to the same or stricter invariants.",
   "authority": {
-    "held exit price": "HeldHotMarkAuthority7419 asks OnChainDepth8038.requestHeld9512 for exact live holdings; PoolBatch8418 drains those first; HeldExitQuote8189 re-asks on a newer read. No stop, trail, floor, size or permission changes.",
-    "growth objective": "GrowthObjective9512, EconomicScorecard9037 money9512 and PipelineHealthCollector Door growth print R135. Report-only: nothing admits, refuses or sizes from them.",
-    "refused paths": "RefusedPath9512 records refused observations from ForwardReturnLabeler7731's accepted marks. Report-only, bounded at 2,000 coins.",
-    "pump launch facts": "LaunchFacts8840 re-asks a missing create through the existing TokenBirthHydrator7441 queue cap; LaunchEdge9275's verdicts are unchanged.",
-    "release": "Retain signing/security, required and historical regressions, oversized-method budgets, in-place upgrade and runtime acceptance.",
-    "fluid stake replay": "FluidSize9513 and EconomicScorecard9037 money9513 fluidSize9513 (its PROBE book is R142).",
-    "run capture": "RunCapture9513 prints runs9513 from the live census. LiveProfitLock9499 appends _RED_9513 after the epoch of a red-trigger floor sale and prints honest9513; the sale, its trigger and validRequest's trigger and epoch reads are unchanged (R130, R138).",
-    "funded second buy": "Executor.acquireWalletSpend9514 and WalletSpend9514 at the wallet-spend boundary. The mutex still takes the first buy; the second slot is granted only when the cached balance covers every reservation, this stake and max(0.01 SOL, stake). Defers otherwise exactly as before (R139).",
-    "probation print price": "ProbationPrice9514 feeds GlobalTradeRegistry.updateProbationPrice from TradeTape8100's witnessed prints; acceptProbationPrice8847's freshness and the +5 % promotion rule are unchanged.",
-    "learnt bars": "LearntBars9515: curve exit bar from WalletSpend9514's last live stake and CostMeter8151 (R15 as modified); MoonshotTraderAI's learnt floor binds (R140). Safety, trading-now, graduated and stale checks unchanged.",
-    "small stake": "SmallStake9517: the fee wall is SmartSizerV3's route minimum; FinalDecisionGate seals live buys at the learnt stake or the wall, never above the risk size (R142)."
+    "entry": "Existing required-LIVE-data waiting authority only; safety, paper and authoritative economics unchanged.",
+    "exit": "Exactly the same held quantities, fees and economics; no trigger or order change."
   },
   "regression_risks": [
-    "Live buys are about 0.0156 SOL instead of 0.0515 while no lane has a learnt stake; wins and losses in SOL are about 30 % of before, the fixed fees about 5 % of each buy instead of 1.5 %.",
-    "The route minimum fell from 0.05 to about 0.0151 SOL for every reader: more capacity slots, smaller dust threshold, rotation fires later. A 0.0062 SOL Jupiter ROUTE_FAILED is the only recorded routing failure; the 0.010 SOL sanity floor stays.",
-    "Curves between 4x the stake and 0.5 real SOL now pass the curve-amount checks when quiet; R15's 4 Dec average read quiet empty curves negative. learntBars9515 counts each such pass so the coins can be graded.",
-    "Moonshot scores between the learnt floor and the nudged bar now pass Moonshot's own check; every later gate still applies.",
-    "A birth read on the main thread no longer asks for a walk; the scanners' threads ask for the same mint. Re-asks wait 5 s per mint (9512 smoke 13:06 ANR on the walk queue's lock).",
-    "Two live buys can be in flight at once; if the cached balance is stale-high the second could fail on chain for insufficient funds (a failed, unspent transaction). The buffer is max(0.01 SOL, stake) and only one extra slot exists.",
-    "A wallet balance delta logged around a buy can include the other buy in flight; balance-delta logging was already confounded by concurrent sells.",
-    "Parked coins now promote on +5 % from their first print, so more print-heard coins reach the lanes; every gate after promotion is unchanged.",
-    "A red floor sale's reason gains _RED_9513 after its epoch digits; SellLane9511.decidedAt9511 and LiveProfitLock9499.validRequest read only the leading digits, and 30-character report labels may not show the tail.",
-    "The fluid replay walks 7 days of closes with a 61-point grid per close and lane at report time; bounded by the census size.",
-    "Held reads at 1.5 s raise keyless RPC getMultipleAccounts calls for held mints (at most 60 per 250 ms drain); background reads keep their 2 s flush and order.",
-    "Held and background drains share PoolBatch8418's one scheduler thread, so a held read can still wait behind a running background call.",
-    "The exit quote re-ask is a local reserve computation at most every 400 ms; the Jupiter fallback keeps its 2.5 s debounce.",
-    "Re-asking a missing create on each judgement is bounded by the hydrator's queue cap of 8 and its own dedupe.",
-    "Rollback condition: any production-output, safety, lifecycle, signing, upgrade, startup or required regression mismatch stops acceptance."
+    "Wrong missing-data classification could defer binding economics; complete and optional-only controls are required.",
+    "Early rounding must not change a held quote; retain exact fallback for large raw balances.",
+    "Do not treat source contract checks as full Android or live behavior proof."
   ],
   "metrics": {
     "discovery": {
-      "mechanism": "No source change. Pump coins without a heard create re-ask for it when judged.",
-      "measure": "launchFacts8840 sniperUnread9340 NO_CREATE_HEARD_9348 and creates9436 reAskedWhenJudged9512.",
-      "acceptance": "NO_CREATE_HEARD_9348 falls as a share of judgements; no rise in walk failures.",
-      "missing": "No 9514 phone capture yet. Unit tests establish the mechanism only; the 7-day record replays negative, so profitable doubling is unproven until a phone run shows positive reconciled growth per trade."
+      "mechanism": "No change claimed in this metric; required LIVE data wait and held-mark quantization are scoped repairs.",
+      "measure": "Original watch, signal observation, candidate version and actual entry path without merging stages.",
+      "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
+      "missing": "No matched before/after handset evidence; no trading outcome claimed."
     },
     "buys": {
-      "mechanism": "A funded second buy goes at once (WalletSpend9514); sizes unchanged. fluidSize9513 replay stays.",
-      "measure": "walletSpend9514 secondBuys / secondNoFunds; exec5s9115 BUY within 5 s and call -> send; buy path WALLET_BUSY_9514 count.",
-      "acceptance": "No duplicate or unauthorised buy.",
-      "missing": "No 9514 phone capture yet. Unit tests establish the mechanism only; the 7-day record replays negative, so profitable doubling is unproven until a phone run shows positive reconciled growth per trade."
+      "mechanism": "No change claimed in this metric; required LIVE data wait and held-mark quantization are scoped repairs.",
+      "measure": "Matched per-mint quote, size, costs and signature; count deadline and refusal separately.",
+      "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
+      "missing": "No matched before/after handset evidence; no trading outcome claimed."
     },
     "decision_delay": {
-      "mechanism": "Parked coins are priced by their prints, so the existing +5 % promotion can fire.",
-      "measure": "heardToDecision9075 PRINT within 5 s and p50; probationPrintPrice9514 fed / accepted.",
-      "acceptance": "No new waiting rule.",
-      "missing": "No 9514 phone capture yet. Unit tests establish the mechanism only; the 7-day record replays negative, so profitable doubling is unproven until a phone run shows positive reconciled growth per trade."
+      "mechanism": "No change claimed in this metric; required LIVE data wait and held-mark quantization are scoped repairs.",
+      "measure": "Same sealed candidate into exact executor invocation/confirmed signature, and count missing executions.",
+      "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
+      "missing": "No matched before/after handset evidence; no trading outcome claimed."
     },
     "buy_delay": {
-      "mechanism": "Unchanged.",
-      "measure": "Ticket to confirmed p50/p90 under 5 s.",
-      "acceptance": "Every live buy under 5 s decision to landing.",
-      "missing": "No 9514 phone capture yet. Unit tests establish the mechanism only; the 7-day record replays negative, so profitable doubling is unproven until a phone run shows positive reconciled growth per trade."
+      "mechanism": "No change claimed in this metric; required LIVE data wait and held-mark quantization are scoped repairs.",
+      "measure": "Original sealed clock through provider, signing and confirmation, preserving unfilled legs.",
+      "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
+      "missing": "No matched before/after handset evidence; no trading outcome claimed."
     },
     "speed": {
-      "mechanism": "Held exit prices refresh from a 1.5 s old read on a 250 ms held flush.",
-      "measure": "trailReport9497 pairGapMs per held coin; batch8418 held9512{queued drains}; reserveFirst8486 heldTopUps9512.",
-      "acceptance": "pairGapMs under 3 s for held coins with a pool or curve read.",
-      "missing": "No 9514 phone capture yet. Unit tests establish the mechanism only; the 7-day record replays negative, so profitable doubling is unproven until a phone run shows positive reconciled growth per trade."
+      "mechanism": "Common held raw-quantity conversion avoids BigDecimal with bit-equivalent results; no device throughput claim.",
+      "measure": "Compare same-input route/call/landing windows; keep retry, partial and missing facts.",
+      "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
+      "missing": "No matched before/after handset evidence; no trading outcome claimed."
     },
     "profit_capture": {
-      "mechanism": "Report-only: runs9513 per +20 % run and honest9513 red floor sales with blind time.",
-      "measure": "runs9513 by exit (peak, banked); honest9513 redOffers, blindMsBeforeSale p50/p90.",
-      "acceptance": "Average live loss within 3 points of its stop.",
-      "missing": "No 9514 phone capture yet. Unit tests establish the mechanism only; the 7-day record replays negative, so profitable doubling is unproven until a phone run shows positive reconciled growth per trade."
+      "mechanism": "No change claimed in this metric; required LIVE data wait and held-mark quantization are scoped repairs.",
+      "measure": "Same position and after-cost receipts including partials, unpriced, pending and manual outcomes.",
+      "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
+      "missing": "No matched before/after handset evidence; no trading outcome claimed."
     },
     "net_equity": {
-      "mechanism": "R135 prints balance log-growth per trade, the same at a $25 stake fraction, trades per doubling and trades to $1,000,000. The 7-day replay (n302, wr 19.5 %, -6.16 %/trade at f 0.118) shrinks the balance; break-even needs average loss of -3.5 % or less, or average win of +46 % or more.",
-      "measure": "money9512 logGrowth/trade at $25 and tradesPerDoubling, reconciled by money9040.",
-      "acceptance": "Positive logGrowth/trade at $25 with its standard error above zero over at least 100 live closes, with reconciled equity growth.",
-      "missing": "No 9514 phone capture yet. Unit tests establish the mechanism only; the 7-day record replays negative, so profitable doubling is unproven until a phone run shows positive reconciled growth per trade."
+      "mechanism": "No change claimed in this metric; required LIVE data wait and held-mark quantization are scoped repairs.",
+      "measure": "Original $25 after-cost account equity path net of flows, with actual executable results and independent comparison.",
+      "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
+      "missing": "No matched before/after handset evidence; no trading outcome claimed."
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeldHotMarkAuthority7419.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PoolBatch8418.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/OnChainDepth8038.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeldExitQuote8189.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/GrowthObjective9512.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RefusedPath9512.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EconomicScorecard9037.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ForwardReturnLabeler7731.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchFacts8840.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PipelineHealthCollector.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeldHotMarkAuthority7419.kt"
   ],
   "tests": [
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9512HeldMarkFreshnessTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9512GrowthObjectiveTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9511DecisionToLandingTest.kt",
-    "tools/test_build_evidence.py"
+    "lifecycle_apk/ci/EntryReplay9529.kt.inc",
+    "lifecycle_apk/ci/cortex-jvm/run.sh",
+    "lifecycle_apk/ci/entry_guard_9529.py",
+    "lifecycle_apk/ci/test_mint_watch_boundary_9565.py",
+    "lifecycle_apk/ci/test_publication_integrity_9541.py",
+    "lifecycle_apk/ci/test_spent_move_9527.py",
+    "tools/build_evidence.py",
+    "tools/no_regression.py",
+    "tools/paired_evidence.py",
+    "tools/test_dual_capture_evidence.py",
+    "tools/test_no_regression.py",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8185RemainingGapsTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8322TailCapsTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8290PredictiveAuditTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9462HeapOwnersAndFluidExitsTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9567BugHuntTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9562SetupEconomicsRankTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8198HeldReserveMarkTest.kt"
   ],
+  "non_regression": {
+    "coverage": {
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9562SetupEconomicsRankTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeldHotMarkAuthority7419.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8198HeldReserveMarkTest.kt"
+    },
+    "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
+    "tested_change": "03c4ddc4d38676f5659bbbb9cff3c69d0764c059ec826af2629159b4e2733b7e",
+    "controls": 144,
+    "historical_failure_flips": 36,
+    "unexplained_changes": [],
+    "phone_status": "unproven"
+  },
   "controlled_comparison": {
-    "baseline": "Main ed4820a9237e9361805907e6cfddd881181e22dc (5.0.9512, which this build already carried); the 20:49 Brisbane 9510 capture for held mark gaps.",
-    "candidate": "A held reserve read 1.5 s old is asked for again (9510: 8 s); held reads drain on a 250 ms flush (background 2 s). Growth tests: one +300 % and four -60 % closes average +12 % yet shrink the balance at f 0.5; a 0.0515 SOL stake is f 0.118 of $25 at $57.27. The 7-day replay at f 0.118 gives -6.16 %/trade, so the balance shrinks; +5 %/trade would need about 118 trades per doubling and 1,802 to $1,000,000."
+    "before": "Provisional economics refused unresolved LIVE data; original decimal conversion allocated.",
+    "after_prediction": "Missing critical LIVE data waits; identical held quantity bits with fewer common allocations.",
+    "after_measured": "Focused JVM replay only; shipping depends on exact Android release and runtime checks. No live profit claim.",
+    "rollback": "Block candidate if required checks fail."
   }
 }

@@ -848,6 +848,27 @@ object CryptoAltTrader {
     }
 
     /**
+     * One exact funded lot owns the hot projection. Keep the strategy's absolute chart levels and
+     * mark evidence; replace only entry economics. The selected route's exact mint is the binding
+     * here (the original signal may identify a static market or a bridged asset, not its fill mint).
+     */
+    internal fun projectConfirmedOpenA23(
+        draft: AltPosition,
+        cp: com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.Position?,
+        receiptMint: String,
+        receiptSignature: String,
+    ): AltPosition? {
+        if (draft.isPaper || cp == null || cp.positionId != draft.id || !cp.mode.equals("live", true) ||
+            cp.assetClass != com.lifecyclebot.engine.truth.AssetClass.CRYPTO_ALT ||
+            receiptMint.isBlank() || cp.mint != receiptMint || receiptSignature.isBlank() || cp.runId != receiptSignature ||
+            cp.lifecycle != com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.Lifecycle.OPEN ||
+            cp.remainingQtyRaw.signum() <= 0 || cp.remainingQtyRaw != cp.originalQtyRaw ||
+            !cp.entryPriceUsd.isFinite() || cp.entryPriceUsd <= 0.0 ||
+            !cp.entryCostSol.isFinite() || cp.entryCostSol <= 0.0) return null
+        return draft.copy(entryPrice = cp.entryPriceUsd, sizeSol = cp.entryCostSol, openTime = cp.openedAtMs)
+    }
+
+    /**
      * V5.0.7255 — canonical Crypto inventory must not disappear merely because
      * the optional CryptoAlt presentation JSON missed a write. Wallet recovery
      * can restore a canonical LIVE position after this trader's startup pass;
@@ -955,13 +976,38 @@ object CryptoAltTrader {
     // LIFECYCLE
     // ═══════════════════════════════════════════════════════════════════════════
 
-    @Volatile private var altInited = false
+    // V5.0.9546 — initialization STARTED is not the same as READY.  The
+    // rejected-9544 first bootstrap timed out at 12,001 ms while this method
+    // completed at the same clock. Its caller took the timeout branch and
+    // skipped setEnabled/start even though the mutation finished. Publish one
+    // completion receipt so that caller can converge after the deadline.
+    private val initReceipt9546 = kotlinx.coroutines.CompletableDeferred<Boolean>()
+    private val initStarted9546 = java.util.concurrent.atomic.AtomicBoolean(false)
+    @Volatile private var initReady9546 = false
+
+    internal fun initializationReady9546(): Boolean = initReady9546
+
+    internal suspend fun awaitInitialization9546(): Boolean = initReceipt9546.await()
+
+    internal enum class InitBoundaryAction9546 { APPLY, AWAIT_RECEIPT }
+
+    /** Pure deadline classification used by BotService and boundary tests. */
+    internal fun initBoundaryAction9546(
+        completedWithinBudget: Boolean,
+        receiptReady: Boolean,
+    ): InitBoundaryAction9546 = if (completedWithinBudget || receiptReady) {
+        InitBoundaryAction9546.APPLY
+    } else {
+        InitBoundaryAction9546.AWAIT_RECEIPT
+    }
+
     fun init(context: Context) {
-        if (altInited) {
-            ErrorLogger.debug(TAG, "🪙 init: already inited — skipping to preserve running state")
+        if (!initStarted9546.compareAndSet(false, true)) {
+            ErrorLogger.debug(TAG, "🪙 init: already started — ready=$initReady9546")
             return
         }
-        altInited = true
+        var completed9546 = false
+        try {
         ctx   = context.applicationContext
         prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         loadFromSharedPrefs()
@@ -1014,6 +1060,16 @@ object CryptoAltTrader {
             }
         }
         ErrorLogger.info(TAG, "🪙 CryptoAltTrader INITIALIZED | paper=$initPaper7803 | balance=${"%.2f".format(paperBalance)} SOL | trades=${totalTrades.get()}")
+        completed9546 = true
+        } finally {
+            initReady9546 = completed9546
+            initReceipt9546.complete(completed9546)
+            try {
+                PipelineHealthCollector.labelInc(
+                    if (completed9546) "CRYPTO_ALT_INIT_RECEIPT_READY_9546" else "CRYPTO_ALT_INIT_RECEIPT_FAILED_9546",
+                )
+            } catch (_: Throwable) {}
+        }
     }
 
     // V5.0.8045 — owner: "yeah thats not good missing that!!" — TON (+1,448%) was a Solana coin the crypto brain picked;
@@ -2030,7 +2086,7 @@ object CryptoAltTrader {
 
                 // ── Express sub-AI (high-momentum tokens) ────────────────────────────
                 if (kotlin.math.abs(change) > 5.0 && vol > 100_000.0) {
-                    if (!ShitCoinExpress.hasRide(tok.mint)) {
+                    if (!ShitCoinExpress.hasRide(tok.mint, authoritativePaperMode7425())) {
                         try {
                             val sig = ShitCoinExpress.evaluate(
                                 mint            = tok.mint,
@@ -4393,7 +4449,7 @@ object CryptoAltTrader {
             return
         }
         // V5.0.8883 — one construction for the live / paper position and the crypto twin's (entryPosition8883)
-        val position = entryPosition8883("ALT:${canonicalCryptoIntent6565.attemptId}", signal, isSpot, candidate, mktSym,
+        var position = entryPosition8883("ALT:${canonicalCryptoIntent6565.attemptId}", signal, isSpot, candidate, mktSym,
             canonicalFinalSize6570, lev, tp8110, sl, paper7803, trend8886?.key.orEmpty())
         // V5.0.8883 — LIVE: the decision opened this position; its twin is managed by the same exits with a virtual fill
         if (!paper7803) try { CryptoTwin8883.open8883(position, candidate.selectedLane) } catch (_: Throwable) {}
@@ -4589,6 +4645,14 @@ object CryptoAltTrader {
                 terminalDisposition6613("CANONICAL_LIVE_OPEN_FAILED", "AUTHORITY")
                 return
             }
+            val openedA23 = liveResult7434 as? LiveCryptoOpenResult7434.Opened ?: return
+            val canonicalA23 = com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.getPosition(position.id)
+            position = projectConfirmedOpenA23(position, canonicalA23, openedA23.mint, openedA23.signature) ?: run {
+                // Signature/quantity may exist but a duplicate ledger response need not belong to this ID.
+                // Leave the dispatched intent and chain reconciliation intact; do not open/learn a synthetic lot.
+                try { PipelineHealthCollector.labelInc("CRYPTO_CONFIRMED_PROJECTION_MISMATCH_A23") } catch (_: Throwable) {}
+                return
+            }
             com.lifecyclebot.engine.truth.CanonicalEntryAuthority6551.markConfirmed(canonicalCryptoIntent6565, position.id)
             ErrorLogger.info(TAG, "🪙 LIVE trade success: ${mktSym} (paper-sized ${canonicalFinalSize6570.fmt(4)}◎)")
         }
@@ -4663,7 +4727,7 @@ object CryptoAltTrader {
                 symbol = mktSym,
                 assetClass = "ALT",
                 direction = signal.direction.name,
-                entryPrice = signal.price,
+                entryPrice = position.entryPrice,
                 // V5.0.6095 — feed V3 bridge realistic Crypto Universe liquidity
                 // instead of a stale fixed 500k. This makes the new/outer layers
                 // visible and trainable on actual crypto-tier context, matching
@@ -4714,7 +4778,7 @@ object CryptoAltTrader {
     // Signed-but-unverified is not OPEN and not a failed order. Keep three
     // distinct outcomes until the canonical wallet and lot authority agree.
     private sealed class LiveCryptoOpenResult7434 {
-        data object Opened : LiveCryptoOpenResult7434()
+        data class Opened(val signature: String, val mint: String) : LiveCryptoOpenResult7434()
         data class Pending(val signature: String, val mint: String, val proofState: String) : LiveCryptoOpenResult7434()
         data class Deferred(val reason: String) : LiveCryptoOpenResult7434()
         data class Failed(val reason: String) : LiveCryptoOpenResult7434()
@@ -4833,7 +4897,7 @@ object CryptoAltTrader {
                     } catch (_: Throwable) {}
                     ErrorLogger.info(TAG, "🪙 LIVE TRADE EXECUTED: ${signal.marketSymbol} tx=${outcome.txSig ?: "ok"}")
                     try { updateLiveBalance(wallet.getSolBalance()) } catch (_: Exception) {}
-                    LiveCryptoOpenResult7434.Opened
+                    LiveCryptoOpenResult7434.Opened(outcome.txSig, outcome.mint)
                 }
                 is com.lifecyclebot.perps.crypto.CryptoUniverseExecutor.Outcome.VerifyPending -> {
                     try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("CRYPTO_DISPATCH_TERMINAL_7432_VERIFY_PENDING") } catch (_: Throwable) {}
@@ -5810,7 +5874,7 @@ object CryptoAltTrader {
                 // V5.0.4160 — feed shared ScratchStreakRegistry (butterfly sweep).
                 // Lane tags CRYPTO_SPOT / CRYPTO_LEV never collide with meme
                 // lane tags, so isolation is preserved by key-space partition.
-                com.lifecyclebot.engine.ScratchStreakRegistry.recordOutcome(lane4151, pnlPctForWin)
+                com.lifecyclebot.engine.ScratchStreakRegistry.recordOutcome(lane4151, pnlPctForWin, isPaper = false)
             } catch (_: Throwable) {}
         }
 

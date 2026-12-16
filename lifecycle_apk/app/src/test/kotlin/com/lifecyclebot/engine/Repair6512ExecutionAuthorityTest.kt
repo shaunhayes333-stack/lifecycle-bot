@@ -73,6 +73,8 @@ class Repair6512ExecutionAuthorityTest {
     @Test fun sealed_envelope_links_position_and_credits_real_learners_once() {
         reset(); com.lifecyclebot.engine.truth.AateDecisionFabric6512.resetForTest()
         val mint = "Reward6512${System.nanoTime()}"; val lane = "PROJECT_SNIPER"; val cv = 88L
+        val pid = "PAPER:$mint:$cv"
+        val attempt = "attempt-$mint"
         val signals = UnifiedPolicyHead.Signals(0.7, 0.8, 0.7, 0.65, 0.75, 0.8)
         UnifiedPolicyHead.stamp(mint, lane, signals)
         AutonomousMetaPolicy.stampDecision(mint, lane, 82, "NORMAL")
@@ -87,20 +89,50 @@ class Repair6512ExecutionAuthorityTest {
                 emptyList(), listOf(com.lifecyclebot.engine.truth.AateBrainContribution6512("UnifiedPolicyHead", "CONTRIBUTOR", 0.8, 0.4, pWin = 0.75, expectedPnlPct = 18.0)), "LEARNED",
             )
         )
-        assertNotNull(com.lifecyclebot.engine.truth.AateDecisionFabric6512.sealForExecution("attempt-$cv", "PAPER", mint, cv, lane))
-        assertTrue(com.lifecyclebot.engine.truth.AateDecisionFabric6512.attachPosition("position-$cv", "paper", mint, lane))
+        assertNotNull(com.lifecyclebot.engine.truth.AateDecisionFabric6512.sealForExecution(attempt, "PAPER", mint, cv, lane))
+        val ledger = com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441
+        val sealedAt = System.currentTimeMillis()
+        val stamp = ForecastEntryCredit9553.Stamp(mint, lane, "PAPER", cv, sealedAt - 1L,
+            82, "NORMAL", "SAFE", "IGNITION")
+        val ticket = ExecutableOpenGate.ExecutionIntent(attempt, "$mint:$cv", cv, mint, "PAPER", lane,
+            "ALLOW", true, 1L, 0.05, sealedAt, "RWD", forecastCredit9553 = stamp)
+        assertNull(ForecastEntryCredit9553.freeze(ticket, pid, mint, "PAPER"))
         val env = com.lifecyclebot.engine.truth.CanonicalFinalizedTradeBus6464.Envelope(
-            tradeId = "trade-$cv", positionId = "position-$cv", atMs = System.currentTimeMillis(),
+            tradeId = "trade-$mint", positionId = pid, atMs = sealedAt + 60_000L,
             realizedPnlSol = 0.02, realizedReturnPct = 40.0, mint = mint, lane = lane,
             mode = "paper", proofState = "SELL_CONFIRMED", holdingTimeMs = 60_000L,
-            entryScore = 82, entryTactic = "RUNNER",
+            entryScore = 82, entryTactic = "RUNNER", exitReason = "RAPID_TRAILING_STOP",
+            economicEventId = "paper-close-$mint",
         )
-        assertTrue(com.lifecyclebot.engine.truth.AateDecisionFabric6512.onFinalized(env))
-        assertTrue(UnifiedPolicyHead.trainedCount() > uphBefore)
-        assertTrue(AutonomousMetaPolicy.totalUpdateCount6512() > metaBefore)
-        assertTrue(SemanticPatternGraph.nodeCount6512() > graphBefore)
-        assertTrue(com.lifecyclebot.engine.truth.AateDecisionFabric6512.onFinalized(env))
-        assertTrue(com.lifecyclebot.engine.truth.AateDecisionFabric6512.statusLine().contains("rewards=1"))
+        assertNull("Mint-only stamp is not entry attribution", ForecastEntryCredit9553.fromTerminal(env))
+        val previousPaperCash = ledger.paperCashSol()
+        try {
+            ledger.setPaperCash(0.10, "TEST_6512_FORECAST_ENTRY")
+            assertEquals("The canonical paper lot must exist before freezing its entry stamp",
+                com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.MutateResult.APPLIED,
+                ledger.openPosition("paper-open-$mint", pid, mint, "RWD", lane, "test", 0.05,
+                    java.math.BigInteger.valueOf(50_000_000L), 6, 0.0, paperMode = true,
+                    entryPriceUsd = 0.05, candidateVersion7863 = cv))
+            val bound = requireNotNull(ForecastEntryCredit9553.freeze(ticket, pid, mint, "PAPER"))
+            assertTrue(com.lifecyclebot.engine.truth.EntryStrategySnapshot6450.setEntry(
+                com.lifecyclebot.engine.truth.EntryStrategySnapshot6450.Snapshot(pid, mint, lane, "test",
+                    "RUNNER", "TEST", "RUNNER", "TEST", 82, 100.0, 30_000.0, sealedAt, "",
+                    candidateVersion8090 = cv, mode8090 = "paper", forecastCredit9553 = bound)))
+            assertEquals(stamp, ForecastEntryCredit9553.fromTerminal(env))
+            assertNull(ForecastEntryCredit9553.fromTerminal(env.copy(mode = "live", proofState = "LIVE_FINALIZED")))
+            assertNull(ForecastEntryCredit9553.fromTerminal(env.copy(exitReason = "MANUAL")))
+            assertTrue(com.lifecyclebot.engine.truth.AateDecisionFabric6512.attachPosition(pid, "paper", mint, lane))
+            assertTrue(com.lifecyclebot.engine.truth.AateDecisionFabric6512.onFinalized(env))
+            assertTrue(UnifiedPolicyHead.trainedCount() > uphBefore)
+            assertEquals(metaBefore + 1, AutonomousMetaPolicy.totalUpdateCount6512())
+            assertTrue(SemanticPatternGraph.nodeCount6512() > graphBefore)
+            assertTrue(com.lifecyclebot.engine.truth.AateDecisionFabric6512.onFinalized(env))
+            assertTrue(com.lifecyclebot.engine.truth.AateDecisionFabric6512.statusLine().contains("rewards=1"))
+            assertEquals(metaBefore + 1, AutonomousMetaPolicy.totalUpdateCount6512())
+        } finally {
+            try { ledger.abortEntry6485(pid, refundPaperFacade = false, reason = "TEST_CLEANUP") }
+            finally { ledger.setPaperCash(previousPaperCash, "TEST_6512_RESTORE") }
+        }
     }
 
     @Test fun canonical_exit_feed_replaces_mutable_open_filter_without_fake_marks() {

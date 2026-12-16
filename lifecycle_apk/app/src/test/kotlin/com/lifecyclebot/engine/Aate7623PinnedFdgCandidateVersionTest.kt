@@ -16,7 +16,7 @@ class Aate7623PinnedFdgCandidateVersionTest {
         assertTrue(evaluate.contains("LaneExecutionCoordinator.candidateVersionFor(ts.mint)"))
         // The FDG fanout causal root (7232) no longer exists inside evaluate; the
         // cache key now also carries the canonical primary lane and proposed size.
-        assertTrue(evaluate.contains("fdgCacheKey(ts, candidate, canonicalPrimaryLane6658, fdgSide, laneScore, candidateVersion7623, proposedSizeSol)"))
+        assertTrue(evaluate.contains("fdgCacheKey(ts, candidate, canonicalPrimaryLane6658, candidateSide9320(candidate), laneScore, candidateVersion7623, proposedSizeSol)"))
         assertTrue(evaluate.contains("\${ts.mint}:\$candidateVersion7623"))
         assertTrue(evaluate.contains("candidateVersion = candidateVersion7623"))
         assertEquals(

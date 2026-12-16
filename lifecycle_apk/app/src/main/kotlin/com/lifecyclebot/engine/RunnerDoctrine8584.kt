@@ -32,7 +32,7 @@ object RunnerDoctrine8584 {
         "HARD_FLOOR", "CATASTROPH", "RUG", "STOP_LOSS", "STRICT_SL", "HARD_STOP", "MANUAL", "EMERGENCY", "DRAIN", "LIQUIDAT",
         "KILL", "HONEYPOT", "CANNOT_SELL", "UNSELLABLE", "RECONCIL", "INVARIANT", "ORPHAN", "COLLAPS", "FROZEN", "FREEZE",
         "LIQUIDITY_PULLED", "LIQ_PULL", "DEAD_TOKEN", "SAFETY", "MAYHEM", "HALT", "SHUTDOWN", "QUARANT", "DUST", "WALLET",
-        "STOP_FLOOR", "STRUCTURE_STOP", "INVALIDAT", "BASE_BROKE", "DEV_DUMP", "DEV_SELL", "DEV_SOLD",
+        "STOP_FLOOR", "RUNNER_GREEN_FLOOR", "LIFECYCLE_GREEN_FLOOR", "STRUCTURE_STOP", "INVALIDAT", "BASE_BROKE", "DEV_DUMP", "DEV_SELL", "DEV_SOLD",
     )
     private val TIME_EXIT_8584 = listOf("TIME", "MAX_HOLD", "STALE", "EXPIRED", "TIMEOUT", "FLAT")
 
@@ -248,7 +248,7 @@ object RunnerDoctrine8584 {
             val lane = entryLane8630(ts)
             if (pos.isPaperPosition) {
                 if (!rides8584(lane)) return null
-                val moonshotStop = if (foldLane8630(lane) == "MOONSHOT") try { com.lifecyclebot.v3.scoring.MoonshotTraderAI.stopFor(ts.mint) } catch (_: Throwable) { null } else null
+                val moonshotStop = if (foldLane8630(lane) == "MOONSHOT") try { com.lifecyclebot.v3.scoring.MoonshotTraderAI.stopFor(ts, pos) } catch (_: Throwable) { null } else null
                 return lockText8979(lane, launchRider8941(ts), pnlPct, peakPct, stopFor8719(lane), moonshotStop)
             }
             val profit = com.lifecyclebot.engine.truth.PositionDisplayTruth8078.cardProfit9495(ts, view)
@@ -270,7 +270,7 @@ object RunnerDoctrine8584 {
             }
             if (label != null && stop.isFinite() && stop > 0.0 && !label.startsWith("trail +")) {
                 val nativeStop = if (foldLane8630(lane) == "MOONSHOT")
-                    com.lifecyclebot.v3.scoring.MoonshotTraderAI.stopFor(ts.mint) else null
+                    com.lifecyclebot.v3.scoring.MoonshotTraderAI.stopFor(ts, pos) else null
                 val sl = nativeStop?.takeIf { it.isFinite() && it < 0.0 } ?: -stop
                 "SL ${sl.toInt()}% · $label"
             } else label
@@ -278,7 +278,12 @@ object RunnerDoctrine8584 {
     }
 
     /** Pure: is [reason] one of the doctrine's own exits (never held, deferred or banked as a partial by another door)? */
-    fun ownExit8630(reason: String?): Boolean = reason == com.lifecyclebot.engine.truth.RunnerHunter9230.TRAIL_REASON_9230 || reason?.trim()?.uppercase()?.startsWith("RUNNER_DOCTRINE_") == true
+    fun ownExit8630(reason: String?): Boolean {
+        val exact = reason?.trim()?.uppercase()
+        return exact == com.lifecyclebot.engine.truth.RunnerHunter9230.TRAIL_REASON_9230 ||
+            exact == RunnerExitContract8136.QUICK_RUNNER_6X_BANK_REASON_9538 ||
+            exact?.startsWith("RUNNER_DOCTRINE_") == true
+    }
 
     /**
      * V5.0.8630 — profit-taking on a doctrine position is owned by the doctrine (ladder + trail). Executor.checkProfitLock

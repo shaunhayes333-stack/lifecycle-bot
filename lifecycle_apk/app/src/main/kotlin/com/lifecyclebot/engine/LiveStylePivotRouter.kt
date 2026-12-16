@@ -31,6 +31,7 @@ object LiveStylePivotRouter {
         val pivotApplied: Boolean,
         val reasons: List<String>,
         val decision: String, // BUY / DEFER only. No defensive live probes.
+        val mintWatchOnly: Boolean = false,
     )
 
     fun route(
@@ -50,6 +51,7 @@ object LiveStylePivotRouter {
         var mult = 1.0
         var confirm = "QUALITY_ROUTE_LIQ_HOLDER_RUG_BASIS_PROOF"
         var decision = "BUY"
+        var mintWatchOnly = false
 
         val providerProof = ts.lastPriceSource.isNotBlank() || ts.source.isNotBlank()
         // V5.0.3984 — align style-router proof with MintEntryMarketSnapshot.
@@ -320,6 +322,7 @@ object LiveStylePivotRouter {
                     (launch.accelerationRising || launch.buySharePct >= 58.0)
                 val manipProof7403 = toolProof || causalManip
                 if (!manipProof7403) {
+                    mintWatchOnly = true // This setup is absent on this mint; not a lane-history warning.
                     defer("MANIPULATED_AWAIT_CAUSAL_MANIPULATION_PROOF_7403")
                 } else if (bleeder.provenBleeder || (bleeder.n50 >= 5 && bleeder.wr50 < 25.0)) {
                     mult = minOf(mult, 0.55)
@@ -349,6 +352,7 @@ object LiveStylePivotRouter {
                         }
                     } catch (_: Throwable) { false })
                 if (!reclaim7403) {
+                    mintWatchOnly = true // This setup is absent on this mint; not a lane-history warning.
                     defer("DIP_HUNTER_AWAIT_ACTUAL_RECLAIM_7403")
                 } else if (bleeder.provenBleeder || (bleeder.n50 >= 5 && bleeder.wr50 < 25.0)) {
                     if (highQualityProof) promoteQuality("PULLBACK_RECLAIM", "PULLBACK_RECLAIM", 0.70, "DIP_HUNTER_RECLAIM_RETRAIN_7403")
@@ -406,6 +410,7 @@ object LiveStylePivotRouter {
             reasons += "MOONSHOT_CLEAN_PNL=${"%+.4f".format(arb.cleanPnlSol)}"
             finalLane = arb.finalLane
             finalStyle = arb.finalStyle
+            mintWatchOnly = arb.mintWatchOnly
             if (!arb.allowBuy) {
                 decision = "DEFER"
                 mult = 0.0
@@ -430,7 +435,8 @@ object LiveStylePivotRouter {
             )
             PipelineHealthCollector.labelInc("LIVE_BREAK_EVEN_CHECK")
         } catch (_: Throwable) {}
-        if (!be.pass) {
+        // Recheck this mint on future evaluations, not via a generic edge/size fallback now.
+        if (!be.pass && !mintWatchOnly) {
             val adaptiveRelease = canLiveAdaptiveRelease(finalLane) &&
                 be.expectedEdgePct >= (be.requiredEdgePct * 0.55) &&
                 (score >= 61.0 || liq >= 5_000.0 || finalStyle.contains("CONFIRMED", true) || finalStyle.contains("REEDUCATE", true))
@@ -451,7 +457,7 @@ object LiveStylePivotRouter {
                 reasons += "BREAK_EVEN_DEFER_QUALITY_EDGE_NOT_CONFIRMED"
             }
         }
-        return finish(lane, style, finalLane, finalStyle, mult, confirm, be, basisTrusted, routeTrusted, holderProof, rugProof, liq, providerProof, reasons.ifEmpty { listOf("NATIVE_QUALITY_ALLOWED") }, decision)
+        return finish(lane, style, finalLane, finalStyle, mult, confirm, be, basisTrusted, routeTrusted, holderProof, rugProof, liq, providerProof, reasons.ifEmpty { listOf("NATIVE_QUALITY_ALLOWED") }, decision, mintWatchOnly)
     }
 
     fun scoreBand(score: Double): String = when {
@@ -466,13 +472,13 @@ object LiveStylePivotRouter {
         originalLane: String, originalStyle: String, finalLane: String, finalStyle: String,
         mult: Double, confirm: String, be: LiveBreakEvenGuard.Result,
         basisTrusted: Boolean, routeTrusted: Boolean, holderProof: Boolean, rugProof: Boolean,
-        liq: Double, providerProof: Boolean, reasons: List<String>, decision: String,
+        liq: Double, providerProof: Boolean, reasons: List<String>, decision: String, mintWatchOnly: Boolean,
     ) = Decision(
         originalLane, originalStyle, finalLane, finalStyle,
         if (decision == "DEFER") 0.0 else mult.coerceIn(0.001, 1.25),
         confirm, be.expectedEdgePct, be.requiredEdgePct, basisTrusted, routeTrusted,
         holderProof, rugProof, liq, providerProof,
         finalLane != originalLane || finalStyle != originalStyle || mult < 0.999 || reasons.any { it.contains("PROMOTION", true) || it.contains("PIVOT", true) },
-        reasons.distinct(), decision,
+        reasons.distinct(), decision, mintWatchOnly,
     )
 }

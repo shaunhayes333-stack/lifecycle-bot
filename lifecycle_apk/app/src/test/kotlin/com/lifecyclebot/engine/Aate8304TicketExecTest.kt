@@ -103,7 +103,9 @@ class Aate8304TicketExecTest {
         TicketExec8304.resetForTests8304()
         val sheet = src("engine/ToolkitSignalSheet.kt")
         assertTrue(sheet.contains("TicketExec8304.onStage8304(l, st, eventId)"))
-        assertTrue(sheet.contains("TicketExec8304.onDrop8304(l, attemptId, reason)"))
+        val drop = sheet.substringAfter("TicketExec8304.onDrop8304(l, attemptId, reason,").substringBefore("} catch")
+        assertTrue(drop.contains("ticket9551?.mint ?: lineage9551?.mint"))
+        assertTrue(drop.contains("eventMode8198, ticket9551?.candidateVersion ?: lineage9551?.candidateVersion ?: 0L"))
         assertTrue(sheet.contains("TicketExec8304.line8304(lane)?.let { appendLine(it) }"))
     }
 

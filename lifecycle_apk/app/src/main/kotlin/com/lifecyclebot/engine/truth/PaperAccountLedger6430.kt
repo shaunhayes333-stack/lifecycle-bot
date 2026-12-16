@@ -33,6 +33,21 @@ import java.util.concurrent.atomic.AtomicLong
  */
 object PaperAccountLedger6430 {
 
+    // V5.0.9545 — a Boolean erased the only fact needed to diagnose a
+    // post-position ledger refusal. Keep the exact attempt-keyed refusal until
+    // the canonical bridge consumes it; no economics or acceptance behavior is
+    // changed by this evidence channel.
+    private val sellAtomicRefusal9545 = java.util.concurrent.ConcurrentHashMap<String, String>()
+
+    private fun rejectSellAtomic9545(attemptKey: String, reason: String): Boolean {
+        if (attemptKey.isNotBlank()) sellAtomicRefusal9545[attemptKey] = reason
+        try { PipelineHealthCollector.labelInc("PAPER_SELL_LEDGER_EXACT_REFUSAL_9545_${reason.take(64)}") } catch (_: Throwable) {}
+        return false
+    }
+
+    fun consumeSellAtomicRefusal9545(attemptKey: String): String =
+        if (attemptKey.isBlank()) "UNKEYED" else sellAtomicRefusal9545.remove(attemptKey) ?: "UNRECORDED"
+
     data class LedgerSnapshot6643(
         val startingCashSol: Double,
         val cashSol: Double,
@@ -620,7 +635,8 @@ object PaperAccountLedger6430 {
         enforceSolanaMintQuarantine: Boolean = true,
         positionId8585: String = "",
     ): Boolean {
-        if (!grossProceedsSol.isFinite() || !costBasisSoldSol.isFinite()) return false
+        if (!grossProceedsSol.isFinite() || !costBasisSoldSol.isFinite())
+            return rejectSellAtomic9545(attemptKey, "NONFINITE_GROSS_OR_BASIS")
         // V5.0.6502 §1 — LEDGER QUARANTINE REJECT. Positions whose qty
         // invariant was violated (compassSOL-class phantom) or whose
         // mint is in the historical economic quarantine MUST NOT
@@ -641,13 +657,13 @@ object PaperAccountLedger6430 {
                     )
                     PipelineHealthCollector.labelInc("LEDGER_REJECTED_QUARANTINED_CLOSE_6502")
                 } catch (_: Throwable) {}
-                return false
+                return rejectSellAtomic9545(attemptKey, why)
             }
         }
         // V5.0.8585 — the economic refusal is the same function the canonical bridge pre-checks with (no second copy).
         economicRefusal8576(grossProceedsSol, costBasisSoldSol, feeSol)?.let { why ->
             try { PipelineHealthCollector.labelInc("PAPER_SELL_LEDGER_REFUSED_8585_$why") } catch (_: Throwable) {}
-            return false
+            return rejectSellAtomic9545(attemptKey, "ECONOMIC_$why")
         }
         val fee = if (feeSol.isFinite()) feeSol.coerceAtLeast(0.0) else 0.0
         // V5.0.6461 §P0-#1 FI4FAM FIREWALL — catch percent-into-SOL leaks
@@ -659,7 +675,7 @@ object PaperAccountLedger6430 {
             .assertSolPlausible(costBasisSoldSol.coerceAtLeast(0.0), "PaperAccountLedger6430.onSell.basis")
         if (!canApplySell6486(basis) || gross + 1e-9 < fee) {
             try { PipelineHealthCollector.labelInc("PAPER_SELL_LEDGER_REJECTED_6486") } catch (_: Throwable) {}
-            return false
+            return rejectSellAtomic9545(attemptKey, "BASIS_OR_FEE_REFUSED")
         }
         // V5.0.6632 §P0-A — atomic-commit witness. Stamp the LEDGER
         // side under an attempt-keyed idempotency slot. A duplicate
@@ -682,7 +698,7 @@ object PaperAccountLedger6430 {
             )
             if (v == PaperEconomicAtomicCommit6632.Verdict.DUPLICATE_IGNORED) {
                 try { PipelineHealthCollector.labelInc("PAPER_LEDGER_SELL_ATOMIC_DUP_SKIPPED_6632") } catch (_: Throwable) {}
-                return false
+                return rejectSellAtomic9545(attemptKey, "ATOMIC_LEDGER_DUPLICATE")
             }
         }
         cashPico.addAndGet(toPico(gross - fee))
@@ -691,6 +707,7 @@ object PaperAccountLedger6430 {
         feesPico.addAndGet(toPico(fee))
         recordMutation8674()
         persistCurrent6487()
+        if (attemptKey.isNotBlank()) sellAtomicRefusal9545.remove(attemptKey)
         // V5.0.6616 §JOURNAL_BALANCE_HERO_SINGLE_AUTHORITY_REPAIR —
         //   Sell is the primary mutation that must fan out one causal
         //   chain to every hero surface. Increment revision + republish

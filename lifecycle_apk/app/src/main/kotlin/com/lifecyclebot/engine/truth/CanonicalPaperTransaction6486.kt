@@ -18,6 +18,16 @@ object CanonicalPaperTransaction6486 {
     private val lastCanonicalHistoryRepair6692Ms = AtomicLong(0L)
     private const val CANONICAL_HISTORY_REPAIR_CADENCE_6692_MS = 60_000L
     private const val STUCK_REPAIR_BACKOFF_MS_7925 = 30L * 60_000L
+    internal const val HISTORY_REPAIR_JOURNAL_BATCH_9528 = 32
+    internal const val HISTORY_REPAIR_PACE_MS_9528 = 25L
+    // V5.0.9531 — 9530 used the insufficient literal
+    // awaitDurableJournalBoundary6669(timeoutMs = 5_000L). Device evidence
+    // measured the startup journal backlog
+    // clearing after ~51 s. A 5 s repair boundary abandoned a complete account
+    // after only one 32-row prefix and left 5,124 historical sells without their
+    // buy lots. This remains finite and fail closed, but covers the measured
+    // cold-start writer window instead of treating normal startup work as loss.
+    internal const val HISTORY_REPAIR_JOURNAL_BOUNDARY_MS_9531 = 60_000L
     @Volatile private var lastRepairDivergence7925 = Double.NaN
 
     /** Background startup reconciliation. Scalars move only after durable
@@ -43,7 +53,17 @@ object CanonicalPaperTransaction6486 {
             lastCanonicalHistoryRepair6692Ms.compareAndSet(lastRepair6692, nowRepair6692)
         ) {
             lastRepairDivergence7925 = divergence6692
-            repairCryptoHistory6659()
+            if (!repairCryptoHistory6659()) {
+                // V5.0.9533 — a bounded repair pass may stop at a durable
+                // journal boundary. 9532 treated that partial prefix as a
+                // completed account and immediately rebuilt terminal SELLs
+                // against it, producing SELL_WITHOUT_MATCHING_BUY_LOT and a
+                // false cash/realised split. Retry the exact durable suffix;
+                // never expose the prefix to orphan repair or publication.
+                lastCanonicalHistoryRepair6692Ms.compareAndSet(nowRepair6692, 0L)
+                try { PipelineHealthCollector.labelInc("HISTORY_REPAIR_INCOMPLETE_RETRY_9533") } catch (_: Throwable) {}
+                return@withLock false
+            }
             if (!awaitJournalBoundary6669("post_canonical_history_reprojection_6692")) return@withLock false
         }
         JournalEconomicReplay6619.repairOrphanedOpenLots6662()
@@ -218,7 +238,10 @@ object CanonicalPaperTransaction6486 {
      * open and rehydrate repairs already-funded legacy positions without a
      * second debit or a duplicate journal row.
      */
-    fun ensureOpenProjection6659(position: CanonicalPositionAuthority6441.Position): String = lock.withLock {
+    fun ensureOpenProjection6659(
+        position: CanonicalPositionAuthority6441.Position,
+        historicalBatch9536: MutableList<Trade>? = null,
+    ): String = lock.withLock {
         if (!position.mode.equals("paper", true) || position.positionId.isBlank() ||
             position.mint.isBlank() || position.entryCostSol <= 0.0 ||
             position.originalQtyRaw <= BigInteger.ZERO
@@ -290,8 +313,7 @@ object CanonicalPaperTransaction6486 {
         val qtyToken = try {
             position.originalQtyRaw.toBigDecimal().movePointLeft(position.quantityScale.coerceIn(0, 18)).toDouble()
         } catch (_: Throwable) { 0.0 }
-        TradeHistoryStore.recordTrade(
-            Trade(
+        val journalRow9536 = Trade(
                 side = "BUY", mode = "paper", sol = position.entryCostSol,
                 price = position.entryPriceUsd, ts = position.openedAtMs,
                 reason = "CROSS_ASSET_CANONICAL_OPEN_6659",
@@ -310,7 +332,8 @@ object CanonicalPaperTransaction6486 {
                 entryPoolAddress = position.entryPoolAddress,
                 economicEventId = eventId,
             )
-        )
+        if (historicalBatch9536 != null) historicalBatch9536.add(journalRow9536)
+        else TradeHistoryStore.recordTrade(journalRow9536)
         try { PipelineHealthCollector.labelInc("CROSS_ASSET_OPEN_JOURNAL_PROJECTED_6659") } catch (_: Throwable) {}
         return eventId
     }
@@ -343,7 +366,7 @@ object CanonicalPaperTransaction6486 {
      */
     fun repairCryptoAtStartup8812(open: List<CanonicalPositionAuthority6441.Position>, waitMs: Long): Boolean {
         fun work() {
-            repairCryptoHistory6659()
+            if (!repairCryptoHistory6659()) return
             open.filter { it.mode.equals("paper", true) }.forEach { ensureOpenProjection6659(it) }
         }
         if (lock.tryLock(waitMs, java.util.concurrent.TimeUnit.MILLISECONDS)) {
@@ -358,7 +381,7 @@ object CanonicalPaperTransaction6486 {
         return false
     }
 
-    fun repairCryptoHistory6659() {
+    fun repairCryptoHistory6659(): Boolean {
         // V5.0.6697 — this is CROSS-ASSET history repair only. 6696 selected
         // every PAPER position, including SOLANA_TOKEN meme positions, and
         // projected a second CROSS_ASSET_CANONICAL_OPEN_6659 BUY over their
@@ -369,7 +392,7 @@ object CanonicalPaperTransaction6486 {
             CanonicalPositionAuthority6441.closedPositions())
             .filter { it.mode.equals("paper", true) && it.assetClass != AssetClass.SOLANA_TOKEN }
             .associateBy { it.positionId }
-        if (positions.isEmpty()) return
+        if (positions.isEmpty()) return true
 
         // V5.0.7521 — do not create an OPEN journal basis for an historical
         // CLOSED cross-asset row until durable terminal economics prove that basis
@@ -384,6 +407,9 @@ object CanonicalPaperTransaction6486 {
         val positionsWithDurableSell7521 = typedEvents
             .filterIsInstance<EconomicEventSchema6464.Sell>()
             .mapTo(HashSet()) { it.positionId }
+        var projectedRows9528 = 0
+        val durableBatch9536 = ArrayList<Trade>(HISTORY_REPAIR_JOURNAL_BATCH_9528)
+        val historicalAtomicKeys9528 = HashSet<String>()
         positions.values.forEach { p ->
             if (p.lifecycle != CanonicalPositionAuthority6441.Lifecycle.CLOSED ||
                 p.positionId in positionsWithDurableSell7521
@@ -393,7 +419,19 @@ object CanonicalPaperTransaction6486 {
                 val entryFees8077 = historicalEntryFees8077(p.entryCostSol, p.originalQtyRaw,
                     p.feesSol, p.soldCostBasisSol, p.originalQtyRaw - p.remainingQtyRaw,
                     buys8077[p.positionId].orEmpty(), sells8077[p.positionId].orEmpty())
-                if (entryFees8077 != null) ensureOpenProjection6659(p.copy(feesSol = entryFees8077))
+                if (entryFees8077 != null) {
+                    val eventId9528 = "PAPER6486:OPEN:${p.positionId}"
+                    val wasDurable9528 = TradeHistoryStore.isDurableEconomicEvent7371(eventId9528)
+                    if (!wasDurable9528) {
+                        historicalAtomicKeys9528.add(eventId9528)
+                        PaperEconomicAtomicCommit6632.markHistoricalRepairKey9528(eventId9528)
+                    }
+                    ensureOpenProjection6659(p.copy(feesSol = entryFees8077), durableBatch9536)
+                    if (!wasDurable9528) {
+                        projectedRows9528++
+                        if (!paceHistoryRepairJournal9528(projectedRows9528, durableBatch9536)) return false
+                    }
+                }
                 else PipelineHealthCollector.labelInc("HISTORY_ENTRY_FEE_UNPROVEN_8077")
             } else try {
                 PipelineHealthCollector.labelInc("HISTORY_OPEN_PROJECTION_WITHHELD_NO_TERMINAL_7521")
@@ -420,6 +458,8 @@ object CanonicalPaperTransaction6486 {
                 } catch (_: Throwable) {}
                 return@forEach
             }
+            historicalAtomicKeys9528.add(eventId)
+            PaperEconomicAtomicCommit6632.markHistoricalRepairKey9528(eventId)
             val scale = position.quantityScale.coerceIn(0, 18)
             val soldQty = try { sell.soldQty.toBigDecimal().movePointLeft(scale).toDouble() } catch (_: Throwable) { 0.0 }
             val remainingQty = try { sell.remainingQty.toBigDecimal().movePointLeft(scale).toDouble() } catch (_: Throwable) { 0.0 }
@@ -473,12 +513,21 @@ object CanonicalPaperTransaction6486 {
                     "CanonicalPaperTransaction6486.historyProjection6660",
                 ) == PaperEconomicAtomicCommit6632.Verdict.DUPLICATE_IGNORED
             ) {
-                try { PipelineHealthCollector.labelInc("ATOMIC_COMMIT_REPAIR_SKIPPED_ALREADY_STAMPED_7050") } catch (_: Throwable) {}
-                return@forEach
+                // V5.0.9536 — a ledger stamp precedes the asynchronous journal
+                // write. If that write was rejected, timed out or the process
+                // died before SQLite committed it, the old branch skipped this
+                // SELL forever on every retry. Only a durable journal leg may
+                // retire the exact repair row; otherwise reuse the stamp and
+                // submit the same immutable receipt again.
+                if (TradeHistoryStore.isDurableEconomicEvent7371(eventId)) {
+                    try { PipelineHealthCollector.labelInc("ATOMIC_COMMIT_REPAIR_SKIPPED_ALREADY_STAMPED_7050") } catch (_: Throwable) {}
+                    return@forEach
+                }
+                try { PipelineHealthCollector.labelInc("HISTORY_REPAIR_LEDGER_STAMP_RETRY_9536") } catch (_: Throwable) {}
             }
             val buy = buyByPosition[sell.positionId]
             val grossPnl = sell.grossProceedsSol - sell.allocatedCostBasisSol
-            TradeHistoryStore.recordTrade(Trade(
+            durableBatch9536.add(Trade(
                 side = if (sell.partial) "PARTIAL_SELL" else "SELL", mode = "paper",
                 sol = sell.grossProceedsSol, price = exitPrice, ts = sell.atMs,
                 reason = "CROSS_ASSET_HISTORY_REPAIR_6660", pnlSol = grossPnl,
@@ -494,12 +543,75 @@ object CanonicalPaperTransaction6486 {
                 partialSequence = sequence, soldCostBasisSol = sell.allocatedCostBasisSol,
                 grossProceedsSol = sell.grossProceedsSol, economicEventId = eventId,
             ))
+            projectedRows9528++
+            if (!paceHistoryRepairJournal9528(projectedRows9528, durableBatch9536)) return false
         }
+        // Flush a short final batch as well. This leaves no large writer tail for
+        // the screen/restart phase even when the row count is not a multiple of 32.
+        if (projectedRows9528 % HISTORY_REPAIR_JOURNAL_BATCH_9528 != 0 &&
+            !paceHistoryRepairJournal9528(projectedRows9528, durableBatch9536, force = true)
+        ) return false
+        if (projectedRows9528 > 0) {
+            // The account is intentionally incomplete between repair batches.
+            // Publishing there produced thousands of false split-ledger
+            // divergences and repeatedly rebuilt the same growing history in
+            // 9527. Publish once, only after every projected leg is durable.
+            try { JournalEconomicAuthority6616.refreshAfterDurableJournal() } catch (_: Throwable) {}
+            try { SettlementWake9472.paper.settled() } catch (_: Throwable) {}
+            try { PipelineHealthCollector.labelInc("HISTORY_REPAIR_AUTHORITY_PUBLISHED_ONCE_9528") } catch (_: Throwable) {}
+        }
+        PaperEconomicAtomicCommit6632.finishHistoricalRepairKeys9528(historicalAtomicKeys9528)
         try {
             PipelineHealthCollector.labelInc("CRYPTO_HISTORY_REPROJECTED_6659")
             PipelineHealthCollector.labelInc("CROSS_ASSET_HISTORY_REPROJECTED_6660")
             PipelineHealthCollector.labelInc("PAPER_CANONICAL_HISTORY_REPROJECTED_6692")
         } catch (_: Throwable) {}
+        return true
+    }
+
+    /**
+     * V5.0.9528 — cap the max-history repair's durable writer tail. 5.0.9527
+     * enqueued 8,192 journal rows in one burst; the emulator reached 256/256 MB,
+     * 366 threads and 132 s of blocking GC before MainActivity could inflate.
+     * Every batch remains exact and FIFO. A failed boundary stops this pass so
+     * the existing reconciler retry resumes from durable event ids instead of
+     * manufacturing success or allowing an unbounded queue. The timeout covers
+     * the measured cold-start writer backlog; it is not an acceptance grace.
+     */
+    private fun paceHistoryRepairJournal9528(
+        projected: Int,
+        durableBatch9536: MutableList<Trade>,
+        force: Boolean = false,
+    ): Boolean {
+        if (projected <= 0 || (!force && projected % HISTORY_REPAIR_JOURNAL_BATCH_9528 != 0)) return true
+        // V5.0.9536 — the 9535 device witness persisted 4,096 BUYs and only
+        // ~2,160 SELLs in 120 seconds because every restored row was its own
+        // SQLite transaction. The acceptance report therefore observed a
+        // moving half-account (seed_sell_2135 OPEN), not a reconciled cohort.
+        // Commit the existing bounded 32-row unit as one SQLite transaction.
+        // The method returns only after all rows are durable and journal-stamped;
+        // it neither drops rows nor lengthens the witness timeout.
+        val reached = TradeHistoryStore.recordHistoricalRepairBatch9536(
+            durableBatch9536.toList(),
+            timeoutMs = HISTORY_REPAIR_JOURNAL_BOUNDARY_MS_9531,
+        )
+        try {
+            PipelineHealthCollector.labelInc(
+                if (reached) "HISTORY_REPAIR_JOURNAL_BATCH_DURABLE_9528"
+                else "HISTORY_REPAIR_JOURNAL_BATCH_TIMEOUT_9528"
+            )
+        } catch (_: Throwable) {}
+        if (reached) {
+            durableBatch9536.clear()
+            // Per-row and per-batch authority refresh are deliberately
+            // suppressed. repairCryptoHistory6659 publishes once after every
+            // projected leg has crossed an exact durable boundary.
+            try { Thread.sleep(HISTORY_REPAIR_PACE_MS_9528) } catch (_: InterruptedException) {
+                Thread.currentThread().interrupt()
+                return false
+            }
+        }
+        return reached
     }
 
     internal fun historicalEntryFees8077(
@@ -830,10 +942,16 @@ object CanonicalPaperTransaction6486 {
               soldQtyRaw: BigInteger? = null, soldCostBasisSol: Double? = null,
               sellFeeSol: Double = 0.0, exitReason: String, terminalSequence: Long,
               expectedRealizedPnlSol6569: Double? = null, leveragedReturnPct6569: Double? = null,
-              exitMarkUsd: Double = 0.0): Result = lock.withLock {
+              exitMarkUsd: Double = 0.0,
+              expectedOwnerA12: PaperTerminalOwnerA12? = null): Result = lock.withLock {
+        if (expectedOwnerA12 != null &&
+            !expectedOwnerA12.matches(CanonicalPositionAuthority6441.getPosition(positionId)))
+            return@withLock Result(false, positionId, "PAPER_TERMINAL_OWNER_MISMATCH_A12")
         val eligibility6570 = CanonicalPositionAuthority6441.exitEligibility6570(positionId, mint, expectedMode = "paper")
         val pos = eligibility6570.position
             ?: return@withLock Result(false, positionId, eligibility6570.reason)
+        if (expectedOwnerA12 != null && !expectedOwnerA12.matches(pos))
+            return@withLock Result(false, positionId, "PAPER_TERMINAL_OWNER_MISMATCH_A12")
         if (!eligibility6570.eligible) return@withLock Result(false, positionId, eligibility6570.reason)
         val qty = soldQtyRaw ?: pos.remainingQtyRaw
         val basis = soldCostBasisSol ?: (pos.entryCostSol - pos.soldCostBasisSol).coerceAtLeast(0.0)

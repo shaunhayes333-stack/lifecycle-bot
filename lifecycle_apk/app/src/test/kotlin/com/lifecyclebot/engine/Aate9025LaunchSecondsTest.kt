@@ -21,7 +21,7 @@ class Aate9025LaunchSecondsTest {
     private fun src(p: String) = File("src/main/kotlin/com/lifecyclebot/$p").readText()
     private fun cand(live: Boolean = true) =
         CandidateAdmission8136.Candidate8136(mint = "Fire9025AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAApump", lane = "MOONSHOT", selectedSetup = "IGNITION_5M",
-            costPct = 4.0, live = live)
+            expectedGrossPct = 12.0, costPct = 4.0, live = live)
     private fun refused(reason: String, net: Double = -1.0, trace: List<String> = listOf("t")) =
         CandidateAdmission8136.Decision8136(CandidateAdmission8136.Terminal8136.REFUSE, reason, true, "IGNITION_5M", net, trace)
 
@@ -30,10 +30,25 @@ class Aate9025LaunchSecondsTest {
             "LANE_REALISED_LOSING_PROBE_OCCUPIED_8424", "NO_PLAN_WAIT_7739:CURRENT_STAGE_PULLBACK_TOO_DEEP", "CANONICAL_V3_SCORE_FLOOR_7243")) {
             val d = LaneAuthority8577.fireDecision9025(cand(), refused(r), 6.3)
             assertTrue(r, d.admitted); assertEquals("SPECIFIC_EDGE_PROVEN_8136", d.reason)
-            assertEquals("the fire's record, net of cost, is the expected net", 6.3, d.expectedNetPct, 0.0)
+            assertEquals("the mint's gross less its own modeled cost is the expected net", 8.0, d.expectedNetPct, 0.0)
             assertTrue(d.trace.any { it.startsWith(LaneAuthority8577.FIRE_TRACE_9025) && it.contains("advisory=$r") })
         }
-        assertEquals("a better own figure is kept", 9.0, LaneAuthority8577.fireDecision9025(cand(), refused("CHASING_SPIKE_8065", 9.0), 6.3).expectedNetPct, 0.0)
+        assertEquals("an unverified refusal estimate is not a price", 8.0, LaneAuthority8577.fireDecision9025(cand(), refused("CHASING_SPIKE_8065", 9.0), 6.3).expectedNetPct, 0.0)
+    }
+
+    @Test fun pooledFireCannotReplaceUnknownSpentOrWrongSetupEvidence() {
+        val r = refused("EXECUTION_ECONOMICS_8136", 99.0)
+        for (gross in listOf(Double.NaN, Double.POSITIVE_INFINITY, 1.0, 5.9)) {
+            val d = LaneAuthority8577.fireDecision9025(cand().copy(expectedGrossPct = gross), r, 40.0)
+            assertEquals(r, d)
+            assertFalse(LaneAuthority8577.firePassesAtGate9025("CHASING_SPIKE_8065", d))
+        }
+        val alternate = r.copy(chosenSetup = "OTHER")
+        assertEquals(alternate, LaneAuthority8577.fireDecision9025(cand(), alternate, 40.0))
+        val exactAlternate = cand().copy(expectedGrossBySetup = mapOf("OTHER" to 7.0))
+        assertEquals(3.0, LaneAuthority8577.fireDecision9025(exactAlternate, alternate, 40.0).expectedNetPct, 0.0)
+        val alreadyAdmitted = r.copy(terminal = CandidateAdmission8136.Terminal8136.ADMIT)
+        assertEquals(alreadyAdmitted, LaneAuthority8577.fireDecision9025(cand().copy(expectedGrossPct = 1.0), alreadyAdmitted, 40.0))
     }
 
     @Test fun safetyTheDoorsProofsTheHighAndDataStillStopIt() {

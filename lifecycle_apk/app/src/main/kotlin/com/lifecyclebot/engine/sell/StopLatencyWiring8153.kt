@@ -20,9 +20,6 @@ import java.util.concurrent.atomic.AtomicBoolean
  */
 object StopLatencyWiring8153 {
 
-    /** The 8144 multi-provider cache is stamped at the end of its (<= 3 s) read. */
-    private const val MULTI_PROVIDER_READ_SPAN_MS_8153 = 3_000L
-
     /** True when the exit for [mint] is an emergency (its reason, or the open sell spine). */
     fun emergencyNow8153(mint: String, reason: String?): Boolean =
         (try { ProtectiveExitClass7807.isEmergency(reason) } catch (_: Throwable) { false }) ||
@@ -36,16 +33,16 @@ object StopLatencyWiring8153 {
     } catch (_: Throwable) { Long.MAX_VALUE to true }
 
     /** The newest usable proven holding for [mint], or null. Never reads the network. */
-    fun provenHolding8153(mint: String, nowMs: Long = System.currentTimeMillis()): HeldProof8153? {
-        if (mint.isBlank()) return null
+    fun provenHolding8153(mint: String, nowMs: Long = System.currentTimeMillis(), owner: String): HeldProof8153? {
+        if (owner.isBlank() || mint.isBlank()) return null
         val (lastTouch, unresolved) = ledgerState8153(mint)
         if (unresolved) return null
         val multi = try {
-            SellRouteProbe8144.cachedBalanceAt8153(mint, nowMs)?.takeIf { SellRouteProbe8144.held8144(it.first) }
-                ?.let { HeldProof8153(it.first.raw, it.first.decimals, "MULTI_PROVIDER_8144", it.second - MULTI_PROVIDER_READ_SPAN_MS_8153) }
+            SellRouteProbe8144.cachedBalanceAt8153(owner, mint, nowMs)?.takeIf { SellRouteProbe8144.held8144(it.first) }
+                ?.let { HeldProof8153(it.first.raw, it.first.decimals, "MULTI_PROVIDER_8144", it.second, owner, mint) }
         } catch (_: Throwable) { null }
-        val snap = snapshotHolding8527(mint, nowMs, StopLatencyCore8153.HOT_PROOF_TTL_MS_8153)
-        return StopLatencyCore8153.newestUsable8153(listOf(StopLatencyCore8153.proof8153(mint), multi, snap), nowMs, lastTouch, false)
+        val snap = snapshotHolding8527(owner, mint, nowMs, StopLatencyCore8153.HOT_PROOF_TTL_MS_8153)
+        return StopLatencyCore8153.newestUsable8153(listOf(StopLatencyCore8153.proof8153(owner, mint, nowMs), multi, snap), nowMs, lastTouch, false)
     }
 
     /** A missed wallet-wide balance gets one owner-and-mint read with its original observation clock. */
@@ -55,26 +52,24 @@ object StopLatencyWiring8153 {
         if (read.owner != wallet.publicKeyB58 || read.mint != mint ||
             com.lifecyclebot.engine.truth.WalletTokenAccountStateAuthority7253.isFrozen(mint)) return null
         val (lastTouch, unresolved) = ledgerState8153(mint)
-        val proof = HeldProof8153(read.amount.raw, read.amount.decimals, "SINGLE_MINT_7868", read.observedAtMs)
+        val proof = walletProofA13(wallet.publicKeyB58, mint, read, "SINGLE_MINT_7868") ?: return null
         return read.amount.takeIf { StopLatencyCore8153.usable8153(proof, System.currentTimeMillis(), lastTouch, unresolved) }
     }
 
-    internal fun rememberExitRead9290(wallet: SolanaWallet, read: com.lifecyclebot.engine.truth.WalletHoldingRead8527) {
-        if (read.owner != wallet.publicKeyB58 || read.mint.isBlank() || read.amount.raw.signum() <= 0) return
-        noteHolding8153(read.mint, read.amount.raw, read.amount.decimals, "SINGLE_MINT_7868", read.observedAtMs)
-    }
+    internal fun walletProofA13(owner: String, mint: String,
+        read: com.lifecyclebot.engine.truth.WalletHoldingRead8527?, source: String): HeldProof8153? =
+        read?.takeIf { owner.isNotBlank() && mint.isNotBlank() && it.owner == owner && it.mint == mint }
+            ?.let { HeldProof8153(it.amount.raw, it.amount.decimals, source, it.observedAtMs, it.owner, it.mint) }
 
-    /** Keep a live owner+mint read as a proof (stamped at the read's START, so a sell signed meanwhile spends it). */
-    private fun noteHolding8153(mint: String, raw: java.math.BigInteger, decimals: Int, source: String, readStartedAtMs: Long) {
-        try { StopLatencyCore8153.record8153(mint, HeldProof8153(raw, decimals, source, readStartedAtMs)) } catch (_: Throwable) {}
+    internal fun rememberExitRead9290(wallet: SolanaWallet, read: com.lifecyclebot.engine.truth.WalletHoldingRead8527) {
+        walletProofA13(wallet.publicKeyB58, read.mint, read, "SINGLE_MINT_7868")?.let(StopLatencyCore8153::record8153)
     }
 
     /** WalletAccountCache already stores the read START; never subtract an invented second read span. */
-    internal fun snapshotHolding8527(mint: String, nowMs: Long, maxAgeMs: Long): HeldProof8153? = try {
-        com.lifecyclebot.engine.truth.WalletHoldingFreshness8527.fromSnapshot(
-            com.lifecyclebot.engine.WalletAccountCache.evidence(), mint,
-            com.lifecyclebot.engine.WalletManager.currentPubkey(), nowMs, maxAgeMs,
-        )?.let { HeldProof8153(it.amount.raw, it.amount.decimals, "WALLET_SNAPSHOT", it.observedAtMs) }
+    internal fun snapshotHolding8527(owner: String, mint: String, nowMs: Long, maxAgeMs: Long): HeldProof8153? = try {
+        walletProofA13(owner, mint, com.lifecyclebot.engine.truth.WalletHoldingFreshness8527.fromSnapshot(
+            com.lifecyclebot.engine.WalletAccountCache.evidence(), mint, owner, nowMs, maxAgeMs,
+        ), "WALLET_SNAPSHOT")
     } catch (_: Throwable) { null }
 
     /** Accounting quarantine is not a loss of exit ownership. One current protective row per mint. */
@@ -87,17 +82,17 @@ object StopLatencyWiring8153 {
      * The two independent owner+mint reads an emergency races: the wallet's single-mint ladder and a cache-free
      * multi-provider read. An answer whose data may predate the last order touching the mint is discarded.
      */
-    private fun readers8153(wallet: SolanaWallet, mint: String, startedAtMs: Long, lastTouchMs: Long): List<() -> HeldProof8153?> {
+    private fun readers8153(wallet: SolanaWallet, owner: String, mint: String, startedAtMs: Long, lastTouchMs: Long): List<() -> HeldProof8153?> {
         fun fresh(p: HeldProof8153?): HeldProof8153? =
             p?.takeIf { StopLatencyCore8153.usable8153(it, System.currentTimeMillis(), lastTouchMs, false) }
         return listOf(
             {
-                fresh(wallet.getSingleMintBalanceRead8527(mint, StopLatencyCore8153.EMERGENCY_READ_BUDGET_MS_8153)
-                    ?.let { HeldProof8153(it.amount.raw, it.amount.decimals, "SINGLE_MINT_7868", it.observedAtMs) })
+                fresh(walletProofA13(owner, mint, wallet.getSingleMintBalanceRead8527(mint,
+                    StopLatencyCore8153.EMERGENCY_READ_BUDGET_MS_8153), "SINGLE_MINT_7868"))
             },
             {
                 fresh(SellRouteProbe8144.balanceFresh8153(wallet, mint).takeIf { SellRouteProbe8144.held8144(it) }
-                    ?.let { HeldProof8153(it.raw, it.decimals, "MULTI_PROVIDER_8144", startedAtMs) })
+                    ?.let { HeldProof8153(it.raw, it.decimals, "MULTI_PROVIDER_8144", startedAtMs, owner, mint) })
             },
         )
     }
@@ -115,17 +110,18 @@ object StopLatencyWiring8153 {
         val none = StopFast8288.Answer8288(null, StopFast8288.Route8288.NONE, 0L, 0)
         val (lastTouch, unresolved) = ledgerState8153(mint)
         // A signed sell still unresolved: its own confirmation decides (pendingSellSigToReuse8144); no new sizing here.
-        if (unresolved) return none
+        val owner = wallet.publicKeyB58
+        if (owner.isBlank() || unresolved) return none
         if (try { com.lifecyclebot.engine.truth.WalletTokenAccountStateAuthority7253.isFrozen(mint) } catch (_: Throwable) { true }) return none
         val a = StopFast8288.holdingForStop8288(
-            proven = { provenHolding8153(mint, started) ?: StopFast8288.cachedFallback8288(mint, started, lastTouch) },
-            readers = readers8153(wallet, mint, started, lastTouch),
-            absentNow = { absentSince8288(mint, started) },
-            fallback = { canonicalFallback8288(mint, started) },
-            onLate = { p -> if (p.atMs > ledgerState8153(mint).first) StopLatencyCore8153.record8153(mint, p) },
+            proven = { provenHolding8153(mint, started, owner) ?: StopFast8288.cachedFallback8288(mint, started, lastTouch) },
+            readers = readers8153(wallet, owner, mint, started, lastTouch),
+            absentNow = { absentSince8288(owner, mint, started) },
+            fallback = { canonicalFallback8288(owner, mint, started) },
+            onLate = { p -> if (p.atMs > ledgerState8153(mint).first) StopLatencyCore8153.record8153(p) },
         )
         val proof = a.proof
-        if (proof != null && a.route == StopFast8288.Route8288.PARALLEL_READ) StopLatencyCore8153.record8153(mint, proof)
+        if (proof != null && a.route == StopFast8288.Route8288.PARALLEL_READ) StopLatencyCore8153.record8153(proof)
         if (proof != null && a.route == StopFast8288.Route8288.CANONICAL_FALLBACK) StopFast8288.rememberFallback8288(mint, proof)
         try {
             val legacy = when (a.route) {
@@ -146,13 +142,13 @@ object StopLatencyWiring8153 {
     }
 
     /** V5.0.8288 — true when two providers proved [mint]'s token account absent in a read started at/after [sinceMs]. */
-    private fun absentSince8288(mint: String, sinceMs: Long): Boolean {
-        val c = try { SellRouteProbe8144.cachedBalanceAt8153(mint) } catch (_: Throwable) { null } ?: return false
+    private fun absentSince8288(owner: String, mint: String, sinceMs: Long): Boolean {
+        val c = try { SellRouteProbe8144.cachedBalanceAt8153(owner, mint) } catch (_: Throwable) { null } ?: return false
         return c.first.verdict == SellRouteFinality8144.Balance8144.CONFIRMED_ABSENT && c.second >= sinceMs
     }
 
     /** V5.0.8288 — the canonical held quantity of [mint] (min the newest wallet read), when safe to size a stop with. */
-    private fun canonicalFallback8288(mint: String, nowMs: Long): HeldProof8153? {
+    private fun canonicalFallback8288(owner: String, mint: String, nowMs: Long): HeldProof8153? {
         val canonical = try {
             liveExitInventory8527().firstOrNull { it.mint == mint }
         } catch (_: Throwable) { null } ?: return null
@@ -161,8 +157,8 @@ object StopLatencyWiring8153 {
         // older wallet read; an expired / failed sell no longer discards it and leaves the stop on the bare canonical qty.
         val lastSellTouch = com.lifecyclebot.engine.SellLanding8368.lastMovingSellAt8368(rows)
         val lastConfirmed = rows.filter { it.state == SignedTxLedger8085.State.CONFIRMED }.maxOfOrNull { it.updatedAtMs } ?: 0L
-        val snap = snapshotHolding8527(mint, nowMs, 10L * 60_000L)
-        val observed = listOfNotNull(StopLatencyCore8153.proof8153(mint), snap)
+        val snap = snapshotHolding8527(owner, mint, nowMs, 10L * 60_000L)
+        val observed = listOfNotNull(StopLatencyCore8153.proof8153(owner, mint, nowMs), snap)
             .filter { StopLatencyCore8153.positive8153(it) }.maxByOrNull { it.atMs }
         return StopFast8288.fallbackProof8288(
             canonicalRaw = canonical.remainingQtyRaw, canonicalScale = canonical.quantityScale,
@@ -185,7 +181,7 @@ object StopLatencyWiring8153 {
             // V5.0.8487 — a non-emergency sell takes the warm proven holding when one is usable (no read issued; spent by any
             // order signed for the mint since), else its legacy read as before.
             if (try { com.lifecyclebot.engine.truth.WalletTokenAccountStateAuthority7253.isFrozen(mint) } catch (_: Throwable) { true }) return null
-            val p = provenHolding8153(mint) ?: return null
+            val p = provenHolding8153(mint, owner = wallet.publicKeyB58) ?: return null
             try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("STOP_LATENCY_NORMAL_PROVEN_HOLDING_8487") } catch (_: Throwable) {}
             return try { mapOf(mint to CanonicalTokenAmount(p.raw, p.decimals)) } catch (_: Throwable) { null }
         }
@@ -221,9 +217,10 @@ object StopLatencyWiring8153 {
         if (active8153?.invoke() != true) return
         if (try { com.lifecyclebot.engine.RuntimeModeAuthority.isPaper() } catch (_: Throwable) { true }) return
         val w = walletSource8153?.invoke() ?: return
+        val owner = w.publicKeyB58.takeIf { it.isNotBlank() } ?: return
         val now = System.currentTimeMillis()
         val open = liveExitInventory8527()
-        StopLatencyCore8153.retain8153(open.map { it.mint }.toSet())
+        StopLatencyCore8153.retain8153(owner, open.map { it.mint }.toSet())
         if (open.isEmpty()) return
         val targets = open.map {
             StopLatencyCore8153.PrewarmTarget8153(it.mint,
@@ -239,18 +236,16 @@ object StopLatencyWiring8153 {
         }
         // A young snapshot's positive entries are proofs at no RPC cost; only the rest are read.
         for (t in targets) {
-            val p = provenHolding8153(t.mint, now) ?: continue
-            if (p.source == "WALLET_SNAPSHOT") StopLatencyCore8153.record8153(t.mint, p)
+            val p = provenHolding8153(t.mint, now, owner) ?: continue
+            if (p.source == "WALLET_SNAPSHOT") StopLatencyCore8153.record8153(p)
         }
-        val picks = StopLatencyCore8153.prewarmPick8153(targets, StopLatencyCore8153.refreshedAt8153(), now, budget)
+        val picks = StopLatencyCore8153.prewarmPick8153(targets, StopLatencyCore8153.refreshedAt8153(owner), now, budget)
         for (mint in picks) {
-            StopLatencyCore8153.noteRefresh8153(mint, now)
+            StopLatencyCore8153.noteRefresh8153(owner, mint, now)
             try {
                 lane.execute(Runnable {
                     val one = try { w.getSingleMintBalanceRead8527(mint) } catch (_: Throwable) { null }
-                    if (one != null) {
-                        noteHolding8153(mint, one.amount.raw, one.amount.decimals, "PREWARM_SINGLE_MINT", one.observedAtMs)
-                    }
+                    walletProofA13(owner, mint, one, "PREWARM_SINGLE_MINT")?.let(StopLatencyCore8153::record8153)
                 })
             } catch (_: Throwable) {}
         }

@@ -73,6 +73,15 @@ class UnifiedScorer(
             classicMode -> "CLASSIC (20-layer build ~1920)"
             else        -> "MODERN (V5.9.325 outer-ring)"
         }
+
+        /** Explicit on-chain identity, not a guess from the token's symbol or an unknown lane. */
+        internal fun usesMintScore9553(lane: String, source: com.lifecyclebot.v3.scanner.SourceType): Boolean {
+            val asset = com.lifecyclebot.engine.truth.AssetClass.fromLane(lane)
+            return asset.isSolanaOnChain || (asset == com.lifecyclebot.engine.truth.AssetClass.UNKNOWN &&
+                (source == com.lifecyclebot.v3.scanner.SourceType.PUMP_FUN_NEW ||
+                 source == com.lifecyclebot.v3.scanner.SourceType.PUMP_FUN_GRADUATE ||
+                 source == com.lifecyclebot.v3.scanner.SourceType.RAYDIUM_NEW_POOL))
+        }
     }
 
     /**
@@ -81,6 +90,8 @@ class UnifiedScorer(
      *
      * V5.9.326: routes to classicScore() or modernScore() based on classicMode flag.
      */
+    private fun usesMintScore9553(c: CandidateSnapshot) = usesMintScore9553(c.extraString("tradingMode"), c.source)
+
     /** Shared, realised-outcome soft correction for both MODERN and production UNIFIED scoring.
      * Only mature, observed profit/loss cohorts contribute; this never makes an executable verdict.
      */
@@ -91,8 +102,9 @@ class UnifiedScorer(
             val nudge = com.lifecyclebot.engine.LosingPatternMemory.recommendedBandNudge(tradingMode, preTotal)
             if (nudge == 0) null else {
                 val band = com.lifecyclebot.engine.LosingPatternMemory.scoreBand(preTotal)
-                ScoreComponent(name = "band_expectancy", value = nudge,
-                    reason = "BAND $tradingMode|$band realised-PnL reshaper ${if (nudge > 0) "boost" else "damp"} ($nudge)")
+                val advisory = usesMintScore9553(candidate)
+                ScoreComponent(name = "band_expectancy", value = if (advisory) 0 else nudge,
+                    reason = "${if (advisory) "ADVISORY " else ""}BAND $tradingMode|$band realised-PnL reshaper ${if (nudge > 0) "boost" else "damp"} ($nudge)")
             }
         }
     } catch (_: Exception) { null }
@@ -191,7 +203,9 @@ class UnifiedScorer(
         // Applied to all 20 inner-ring classic components AFTER the soft
         // penalty cap but BEFORE meta/behavior/fresh bonuses.
         // ═══════════════════════════════════════════════════════════════════
+        val mintScore9553 = usesMintScore9553(candidate)
         val weightedComponents = allComponents.map { comp ->
+            if (mintScore9553) return@map comp
             val layerName = try { EducationSubLayerAI.componentNameToLayer(comp.name) } catch (_: Exception) { comp.name }
             // V5.9.1274 — read the ASSET-CLASS-SCOPED accuracy so each universe
             // (MEME / ALT / STOCK / ...) weights layers by its own learned edge,
@@ -554,7 +568,7 @@ class UnifiedScorer(
         val preTrust = innerRingScaled + outerRingScaled
 
         // AITrustNetworkAI: apply during bootstrap too (needs early data to learn)
-        val preBaseComponents = preTrust.map { c ->
+        val preBaseComponents = if (usesMintScore9553(candidate)) preTrust else preTrust.map { c ->
             if (c.value > 0) {
                 val w = AITrustNetworkAI.getTrustWeight(c.name)
                 c.copy(value = (c.value * w).toInt())
@@ -965,8 +979,9 @@ class UnifiedScorer(
         //
         // Minimum samples=20 inner / 50 outer before any adjustment (per
         // AITrustNetworkAI's existing two-tier rule).
+        val mintScore9553 = usesMintScore9553(candidate)
         fun symmetricTrust(c: ScoreComponent, isOuter: Boolean): ScoreComponent {
-            if (c.value == 0) return c
+            if (mintScore9553 || c.value == 0) return c
             val layerName = try { EducationSubLayerAI.componentNameToLayer(c.name) } catch (_: Exception) { c.name }
             val maturity = try { EducationSubLayerAI.getLayerMaturity(layerName) } catch (_: Exception) { null }
             val minSamples = if (isOuter) 50 else 20

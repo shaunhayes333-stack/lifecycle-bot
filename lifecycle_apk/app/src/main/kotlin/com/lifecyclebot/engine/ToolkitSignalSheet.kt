@@ -1429,7 +1429,9 @@ object ToolkitSignalSheet {
         val candidateVersion6647 = if (boundLineage7807 != null) boundLineage7807.candidateVersion
             else sealedIntent7471?.candidateVersion ?: parsedCandidateVersion7471
         if (stage == "TICKET" && sealedIntent7471 != null && boundLineage7807 == null) {
-            bindTicketLineage7807(attemptId, sealedIntent7471.candidateVersion, lane, resolvedMode7471)
+            bindTicketLineage7807(attemptId, sealedIntent7471.candidateVersion, lane, resolvedMode7471, sealedIntent7471.mint)
+            try { com.lifecyclebot.engine.truth.LaneRealisedProbe8424.bindTicket9551(
+                lane, sealedIntent7471.mint, sealedIntent7471.mode, sealedIntent7471.candidateVersion, attemptId, sealedIntent7471.createdAt) } catch (_: Throwable) {}
         }
         // V5.0.7790 — executable size is a lifecycle stage, not advisory math.
         // If no immutable intent owns this exact mode/mint/version/lane, do not
@@ -1676,14 +1678,14 @@ object ToolkitSignalSheet {
      * stage is created here (Field Manual L337: one stamped evidence snapshot
      * per candidate, shared by every specialist stage).
      */
-    private data class TicketLineage7807(val candidateVersion: Long, val lane: String, val mode: String)
+    private data class TicketLineage7807(val candidateVersion: Long, val lane: String, val mode: String, val mint: String)
     private val ticketLineage7807 = object : java.util.LinkedHashMap<String, TicketLineage7807>(256, 0.75f, false) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, TicketLineage7807>?): Boolean = size > 4096
     }
 
-    private fun bindTicketLineage7807(attemptId: String, candidateVersion: Long, lane: String, mode: String) {
+    private fun bindTicketLineage7807(attemptId: String, candidateVersion: Long, lane: String, mode: String, mint: String) {
         if (attemptId.isBlank() || candidateVersion <= 0L || lane.isBlank()) return
-        synchronized(ticketLineage7807) { ticketLineage7807[attemptId] = TicketLineage7807(candidateVersion, lane, mode.uppercase()) }
+        synchronized(ticketLineage7807) { ticketLineage7807[attemptId] = TicketLineage7807(candidateVersion, lane, mode.uppercase(), mint) }
     }
 
     private fun boundTicketLineage7807(attemptId: String, stage: String): TicketLineage7807? {
@@ -1819,11 +1821,13 @@ object ToolkitSignalSheet {
             deskStageOnce7481["$l|$st|$attemptId"]?.let { now - it <= DESK_STAGE_TTL_MS_7481 } == true
         }
         if (terminated) return false
-        val eventMode8198 = ExecutableOpenGate.ticketForAttempt(attemptId)?.mode
-            ?: attemptTicketLineage7809(attemptId)?.mode
+        val ticket9551 = ExecutableOpenGate.ticketForAttempt(attemptId)
+        val lineage9551 = attemptTicketLineage7809(attemptId)
+        val eventMode8198 = ticket9551?.mode ?: lineage9551?.mode
         if (nameRefusal) recordPreSizeRefusal7809(l, reason, eventMode8198)
         recordDeskStage(l, "EXEC_REFUSED", attemptId)
-        try { TicketExec8304.onDrop8304(l, attemptId, reason) } catch (_: Throwable) {}  // V5.0.8304
+        try { TicketExec8304.onDrop8304(l, attemptId, reason, ticket9551?.mint ?: lineage9551?.mint,
+            eventMode8198, ticket9551?.candidateVersion ?: lineage9551?.candidateVersion ?: 0L) } catch (_: Throwable) {}  // V5.0.8304
         try { PipelineHealthCollector.labelInc("TICKET_UNEXECUTED_TERMINALIZED_7948_$l") } catch (_: Throwable) {}
         return true
     }

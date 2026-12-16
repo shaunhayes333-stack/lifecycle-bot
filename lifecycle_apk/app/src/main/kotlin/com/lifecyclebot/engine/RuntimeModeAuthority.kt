@@ -35,6 +35,7 @@ object RuntimeModeAuthority {
         val pipeline: Mode?,
         val autoTrade: Boolean,
         val updatedAtMs: Long,
+        val bookEpoch9553: Long = 0L,
     )
 
     data class Desync(
@@ -61,6 +62,7 @@ object RuntimeModeAuthority {
         state.updateAndGet {
             it.copy(
                 authority = mode(paperMode),
+                bookEpoch9553 = it.bookEpoch9553 + if (it.authority != mode(paperMode)) 1L else 0L,
                 autoTrade = autoTrade,
                 updatedAtMs = System.currentTimeMillis(),
             )
@@ -90,7 +92,7 @@ object RuntimeModeAuthority {
      */
     fun publishRuntimeStart(paperMode: Boolean, autoTrade: Boolean) {
         val m = mode(paperMode)
-        state.set(
+        state.updateAndGet { previous ->
             Snapshot(
                 authority = m,
                 ui = m,
@@ -98,8 +100,9 @@ object RuntimeModeAuthority {
                 pipeline = m,
                 autoTrade = autoTrade,
                 updatedAtMs = System.currentTimeMillis(),
+                bookEpoch9553 = previous.bookEpoch9553 + 1L,
             )
-        )
+        }
     }
 
     fun current(): Snapshot = state.get()

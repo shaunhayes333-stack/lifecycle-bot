@@ -29,7 +29,7 @@ object PositionDisplayTruth8078 {
      * hold; it cannot suppress a stop or safety exit. */
     internal data class ProfitScope9465(val mint: String, val positionId: String, val entryTime: Long, val generation: Long)
     data class ProfitReturn9465(val pnlPct: Double, val peakPct: Double, val markAtMs: Long, val comparisonKey: String,
-                               val returnBasis: String)
+                               val returnBasis: String, val unitCost9565: Double = Double.NaN)
     private data class ProfitWitness9465(val basis: String, val denominator: Double, val peak: Double,
                                         val observedAtMs: Long, val epoch: Long,
                                         val rawEntryUsd: Double, val rawHighUsd: Double)
@@ -161,7 +161,7 @@ object PositionDisplayTruth8078 {
         val at = nowMs - v.markAgeMs
         if (at < scope.entryTime || at < w.observedAtMs) return null
         return ProfitReturn9465(v.pnlPct, w.peak, at,
-            "${scope.mint}|${scope.positionId}|${scope.entryTime}|${scope.generation}|${w.epoch}", basis)
+            "${scope.mint}|${scope.positionId}|${scope.entryTime}|${scope.generation}|${w.epoch}", basis, denominator)
     }
 
     internal fun resetProfitWitnessForTest9465() = synchronized(profitWitness9465) { profitWitness9465.clear() }
@@ -206,6 +206,19 @@ object PositionDisplayTruth8078 {
         val pos = ts.position
         if (!pos.isOpen || !candidatePnlPct.isFinite()) return null
         if (pos.isPaperPosition) {
+            // V5.0.9538 — PAPER has no chain quote, but it still must not turn a
+            // mark that the shared identity authorities rejected into a peak,
+            // trail arm, learner excursion or later profit-floor trigger.
+            val identitySuppressed = try { MarkIdentityExecutionGate7230.isExecutionSuppressed7243(ts.mint) } catch (_: Throwable) { true }
+            val markInvalid = try { MarkAuthorityInvalidLatch6499.isInvalid(ts.mint) } catch (_: Throwable) { true }
+            if (identitySuppressed || markInvalid) {
+                try {
+                    com.lifecyclebot.engine.PipelineHealthCollector.labelInc(
+                        if (identitySuppressed) "PAPER_PEAK_IDENTITY_SUPPRESSED_9538" else "PAPER_PEAK_MARK_INVALID_9538",
+                    )
+                } catch (_: Throwable) {}
+                return null
+            }
             try { PositionExcursion8082.observe(pos.positionId, candidatePnlPct, "PAPER_MARK_$writer", denominator9465 = pos.entryPrice) } catch (_: Throwable) {}
             if (candidatePnlPct > pos.peakGainPct) pos.peakGainPct = candidatePnlPct
             return candidatePnlPct

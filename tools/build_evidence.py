@@ -71,6 +71,16 @@ def read_capture(path, commit):
                                   values["pending_under10"] or values["overflow_unknown"] or not values["population"]
                                   else "OBSERVED_RETAINED_DECISIONS_PASSED"))
             put("heard_under10", values, i)
+        m = re.search(r'heardRetry9533\{handoffs=(\d+) first=(\d+) retry=(\d+) '
+                      r'fullPass=(\d+) noFullPass=(\d+) inFlight=(\d+) scope=original_heard_episode\}', line)
+        if m:
+            values = dict(zip(("handoffs", "first", "retry", "full_pass", "no_full_pass", "in_flight"),
+                              map(int, m.groups())))
+            if (values["first"] + values["retry"] != values["handoffs"] or
+                    values["full_pass"] + values["no_full_pass"] + values["in_flight"] != values["handoffs"]):
+                raise ValueError("Inconsistent heard retry population")
+            values["scope"] = "original heard episode"
+            put("heard_retry", values, i)
         if "liveFill9080{" in line:
             m = re.search(r'heard (\d+) .*?decided (\d+) ', line)
             if m:
@@ -148,11 +158,16 @@ def main():
         parent = subprocess.check_output(["git","rev-parse","HEAD^1"], cwd=ROOT,text=True).strip()
         if parent != plan["baseline"]:
             raise ValueError("Update build-evidence.json for the actual parent and repeat the comparison")
+        from no_regression import release_scope, source_stamp
+        release_scope(plan, *source_stamp(parent))
     base = read_capture(*a.reference) if a.reference else None
     after = read_capture(a.candidate, head) if a.candidate else None
     data = report(plan, head, base, after)
     if a.replays:
         data["replay"] = paired(*a.replays, plan["baseline"], head)
+        if a.release_check:
+            from no_regression import strict_pairs
+            strict_pairs(data["replay"])
         print("Replayed stage transitions", data["replay"]["receipts"])
     if a.out:
         a.out.write_text(json.dumps(data, ensure_ascii=False, indent=2, allow_nan=False)+"\n")

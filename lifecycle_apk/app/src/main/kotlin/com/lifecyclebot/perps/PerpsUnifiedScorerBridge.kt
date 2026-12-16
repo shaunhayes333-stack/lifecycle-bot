@@ -273,10 +273,11 @@ object PerpsUnifiedScorerBridge {
         entryReason: String = "",
         traderSource: String = "",
         canonicalAssetId6493: String? = null,
+        entryOwnerKeyA11: String? = null,
     ) {
         val key = canonicalAssetId6493?.takeIf { it.isNotBlank() } ?: makeMintKey(assetClass, symbol)
         val source = traderSource.ifBlank { assetClass.uppercase() }
-        openEntries[key] = EntrySnapshot(
+        openEntries[entryOwnerKeyA11 ?: key] = EntrySnapshot(
             mintKey = key,
             symbol = symbol,
             direction = direction,
@@ -320,9 +321,10 @@ object PerpsUnifiedScorerBridge {
         exitReason: String = "perps_close",
         lossReason: String = "",
         canonicalAssetId6493: String? = null,
+        entryOwnerKeyA11: String? = null,
     ) {
         val key = canonicalAssetId6493?.takeIf { it.isNotBlank() } ?: makeMintKey(assetClass, symbol)
-        val snap = openEntries.remove(key) ?: return
+        val snap = openEntries.remove(entryOwnerKeyA11 ?: key) ?: return
         try {
             val holdMin = ((System.currentTimeMillis() - snap.timestamp) / 60_000.0)
                 .coerceIn(0.0, 10080.0)  // guard against restored/stale entries
@@ -415,6 +417,8 @@ object PerpsUnifiedScorerBridge {
         "v3bridge:${assetClass.uppercase()}:${symbol.uppercase()}"
 
     /** For SentienceOrchestrator — visibility into what the bridge is tracking. */
+    internal fun discardScopedEntryA11(entryOwnerKey: String) { openEntries.remove(entryOwnerKey) }
+
     fun openEntryCount(): Int = openEntries.size
     fun openEntrySymbols(n: Int = 20): List<String> =
         openEntries.values.map { "${it.symbol}(${it.direction})@${it.v3Score}" }.take(n)

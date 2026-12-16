@@ -323,7 +323,8 @@ object GateOutcome8418 {
         override fun save(blobs: Map<String, String>) = LearningPersistence.saveTogetherVerified8386(blobs)
     }
 
-    private data class UncertainTarget9465(val receipt: String, val changes: Map<String, Stat8418>, val store: TargetStore9465)
+    private data class UncertainTarget9465(val receipt: String, val changes: Map<String, Stat8418>, val store: TargetStore9465,
+        val identity9528: TargetId9465)
     private var uncertainTarget9465: UncertainTarget9465? = null
     /** A DB acknowledgment can fail after commit. Resolve that receipt before any later book writer can overwrite it. */
     private fun resolveUncertain9465(): Boolean {
@@ -333,6 +334,12 @@ object GateOutcome8418 {
             if (u.store.read(u.receipt) != null) {
                 u.changes.forEach { (k, st) -> book[k] = st }
                 if (u.changes.isNotEmpty()) targetBooked9462.incrementAndGet()
+                // Reporting reads the committed outcome, never a newer replay after an uncertain acknowledgement.
+                try {
+                    val outcome = u.store.read(u.receipt + "|outcome")
+                    if (outcome == null) GrowthReplayEvidence9528.unavailableReceipt9528()
+                    else publishGrowth9528(u.identity9528, outcome)
+                } catch (_: Exception) { GrowthReplayEvidence9528.unavailableReceipt9528() }
             }
             uncertainTarget9465 = null
             true
@@ -426,16 +433,23 @@ object GateOutcome8418 {
                     keep.add(id.atMs); require(keep.size <= 16)
                     blobs[coinKey] = JSONArray(keep).toString()
                 }
-                uncertainTarget9465 = UncertainTarget9465(receipt, changes, store)
+                uncertainTarget9465 = UncertainTarget9465(receipt, changes, store, id)
                 val ack = store.commit(receipt, blobs)
                 if (ack == LearningPersistence.Commit8090.COMMITTED) {
                     changes.forEach { (k, st) -> book[k] = st }
                     if (net != null) targetBooked9462.incrementAndGet()
+                    publishGrowth9528(id, result)
                 }
                 if (ack != LearningPersistence.Commit8090.RETRY) uncertainTarget9465 = null
                 ack
             } catch (_: Exception) { LearningPersistence.Commit8090.RETRY }
         }
+
+    /** A bounded diagnostic observer cannot change the existing aggregate commit or its authority. */
+    private fun publishGrowth9528(id: TargetId9465, result: String) {
+        try { GrowthReplayEvidence9528.committed9528(id.gate, id.lane, id.mint, id.atMs, id.recipe, id.provenance, result) }
+        catch (_: Exception) { /* The durable receipt remains the source of truth. */ }
+    }
 
     private const val COIN_WINDOW_MS_8717 = 15L * 60_000L
     private val coinSeen8717 = ConcurrentHashMap<String, Long>()

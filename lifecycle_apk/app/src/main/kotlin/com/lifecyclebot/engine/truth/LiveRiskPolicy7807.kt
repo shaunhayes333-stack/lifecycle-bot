@@ -193,14 +193,9 @@ object LiveRiskPolicy7807 {
     /** V5.0.8057 — the proven-edge quarter-Kelly share for [ts] in [lane], or 0. */
     fun edgeKellyFracFor8057(ts: com.lifecyclebot.data.TokenState, lane: String): Double = try {
         val l = canonicalLane(lane)
-        val st = com.lifecyclebot.engine.cortex.LanePlaybook7907.provenSetupStat8057(ts, l)
-        // V5.0.8365 — the setup's LIVE realised closes (8+) or its label record, read as a log-optimal Kelly (Kelly8365).
-        val share8365 = Kelly8365.setupShare8365(ts, l, st)
-        val setupFrac0 = share8365.frac
-        // V5.0.8094 — confidence at THIS point of the move: once the setup's record in the coin's current timing band has
-        // 12+ labels, the size is the smaller of the two quarter-Kelly shares (timing can only lower it).
-        val tim8094 = try { com.lifecyclebot.engine.cortex.LanePlaybook7907.timingStat8094(ts, l) } catch (_: Throwable) { null }
-        val setupFrac = if (share8365.src == "live") setupFrac0 else timingCappedFrac8094(setupFrac0, tim8094)
+        // Setup authority uses only exact LIVE positions, not a synthetic distribution.
+        val share8365 = Kelly8365.setupShare8365(ts, l)
+        val setupFrac = share8365.frac
         // V5.0.8062 — or the coin's own proven cell (5.0.8059: PUMP_PORTAL_WS|SHITCOIN|MC_10K_100K|AGE_LT15M live book
         // n19 +124.7%, label book n33 +474%): the best measured edge the bot has gets the compounding size too.
         val c = try { ForwardReturnLabeler7731.cellStatFor(ts, l) } catch (_: Throwable) { null }
@@ -1052,7 +1047,6 @@ object LiveRiskPolicy7807 {
         val solUsd = try { com.lifecyclebot.engine.WalletManager.lastKnownSolPrice } catch (_: Throwable) { 0.0 }
         // V5.0.8153 — the economics at the size: the selected edge's record, its gross, the realistic round trip.
         val ts8153 = try { com.lifecyclebot.engine.BotService.status.tokens[mint] } catch (_: Throwable) { null }
-        val rec8153 = ts8153?.let { edgeRecordFor8153(it, effectiveLane7811) }
         // V5.0.8232 §ONE_ECONOMIC_BASIS — the gross this candidate was ADMITTED on (AdmissionEdge8180.Proof8198: the
         // chosen setup's expected net plus the round trip it was costed at) is the gross the sizer nets at the size.
         // 8231 forensic: admission8136 ADMIT=174 and NET_EV_NONPOSITIVE_AT_SIZE_8153=15 of 18 sized — the sizer re-read
@@ -1066,9 +1060,11 @@ object LiveRiskPolicy7807 {
             AdmissionEdge8180.proof8198("LIVE", mint, effectiveLane7811, version)?.expectedGrossPct?.takeIf { it.isFinite() }
         } catch (_: Throwable) { null }
         if (proofGross8232 != null) try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("SIZING_GROSS_FROM_ADMISSION_PROOF_8232") } catch (_: Throwable) {}
-        val gross8153 = proofGross8232 ?: ts8153?.let { setupExpectedGrossPct8153(it, effectiveLane7811, rec8153) } ?: Double.NaN
         val mcap8153 = ts8153?.lastMcap ?: 0.0
         val cost8153: (Double) -> Double = { s -> NetEdge8030.preTradeCostPct8329(effectiveLane7811, s, liquidityUsd, mint, mcap8153) }  // V5.0.8329 — measured lane median lifts the model
+        val gross8153 = mintGrossForSizing9550(proofGross8232, upstreamSol, execMinSol, cost8153) { sizedTicket, quoteCost ->
+            ts8153?.let { NetEdge8030.expectedGrossFor8153(it, effectiveLane7811, null, quoteCost, sizedTicket) } ?: Double.NaN
+        }
         return Inputs(
             gapPct9359 = try { NetEdge8030.gapPct9359(effectiveLane7811, liquidityUsd, mint) } catch (_: Throwable) { 0.0 },
             lane = effectiveLane7811,
@@ -1090,13 +1086,15 @@ object LiveRiskPolicy7807 {
             partialProviderEvidence = partialProviderEvidence,
             oracleUnproven = ll.closes < MIN_LIVE_SAMPLE_DEEP_SHRINK_7807 && plan == null,
             laneOpenLive = laneOpenLive(effectiveLane7811),
-            // V5.0.8094 — one proof per decision: the FDG's own Kelly read is used as-is (no second token snapshot).
-            edgeKellyFrac8057 = edgeKellyFracFromFdg8094?.takeIf { it.isFinite() && it >= 0.0 }
-                ?: try { com.lifecyclebot.engine.BotService.status.tokens[mint]?.let { edgeKellyFracFor8057(it, effectiveLane7811) } ?: 0.0 } catch (_: Throwable) { 0.0 },
-            compoundingCeilingSol8094 = compoundingCeilingSol8094,
+            // Cohort Kelly can bound weight only after the current mint supplied its own gross.
+            edgeKellyFrac8057 = grossQualifiedKellyA29(gross8153) {
+                edgeKellyFracFromFdg8094?.takeIf { it.isFinite() && it >= 0.0 }
+                    ?: try { ts8153?.let { edgeKellyFracFor8057(it, effectiveLane7811) } ?: 0.0 } catch (_: Throwable) { 0.0 }
+            },
+            compoundingCeilingSol8094 = if (gross8153.isFinite() && gross8153 > 0.0) compoundingCeilingSol8094 else 0.0,
             edgeMaturity8136 = laneMaturity8136(effectiveLane7811, nowMs),
             setupExpectedGrossPct8153 = gross8153,
-            edgeRecord8153 = rec8153,
+            edgeRecord8153 = if (gross8153.isFinite() && gross8153 > 0.0) ts8153?.let { edgeRecordFor8153(it, effectiveLane7811) } else null,
             costAtSizePct8153 = cost8153,
             // FDG passes wallet cash already net of other candidates' sealed reservations (WalletCapacitySeal7868.freeCashFor).
             tradeableSol8153 = if (walletSol.isFinite() && walletSol > 0.0)
@@ -1139,21 +1137,24 @@ object LiveRiskPolicy7807 {
             ?.takeIf { kellyFrac8057(it.meanNetPct, it.variancePct2, it.n) > 0.0 }
     } catch (_: Throwable) { null }
 
-    /**
-     * V5.0.8153 — the selected setup's expected GROSS return per trade (%): the proven record's net mean when one sized
-     * the trade, else the classified setup's shrunk expectation, plus the round trip those labels were charged.
-     * NaN when the setup has no record (the target test alone then judges cost).
-     */
-    fun setupExpectedGrossPct8153(ts: com.lifecyclebot.data.TokenState, lane: String, rec: SizingNetEdge8153.EdgeRecord8153?): Double = try {
-        val l = canonicalLane(lane)
-        val net = rec?.meanNetPct ?: com.lifecyclebot.engine.cortex.LanePlaybook7907.classifiedExpected7962(ts, l)
-        if (net == null || !net.isFinite()) Double.NaN
-        else net + (rec?.labelCostPct ?: CostLedger7962.labelChargedCostPct8153(l))
-    } catch (_: Throwable) { Double.NaN }
+    /** Use the exact admitted gross, or re-price this mint at the intended ticket size.
+     * A historical edge record still bounds weight, but cannot supply a missing gross. */
+    internal fun mintGrossForSizing9550(
+        admitted: Double?, requested: Double, routeMin: Double,
+        cost: (Double) -> Double, mintMove: (Double, Double) -> Double,
+    ): Double {
+        if (admitted != null && admitted.isFinite()) return admitted
+        val size = maxOf(requested.takeIf { it.isFinite() && it > 0.0 } ?: 0.0,
+            routeMin.takeIf { it.isFinite() && it > 0.0 } ?: 0.0)
+        if (size <= 0.0) return Double.NaN
+        val candidateCost = cost(size)
+        if (!candidateCost.isFinite() || candidateCost < 0.0) return Double.NaN
+        return mintMove(size, candidateCost).takeIf { it.isFinite() } ?: Double.NaN
+    }
 
-    /** V5.0.8188 — the selected setup's expected gross (%) for a route-minimum promotion test outside decide (MinPromotion8188). */
-    fun setupExpectedGrossForPromotion8188(ts: com.lifecyclebot.data.TokenState, lane: String): Double =
-        try { setupExpectedGrossPct8153(ts, lane, edgeRecordFor8153(ts, lane)) } catch (_: Throwable) { Double.NaN }
+    /** Historical weight cannot replace missing current mint evidence or waive its base drawdown shrink. */
+    internal fun grossQualifiedKellyA29(grossPct: Double, historyShare: () -> Double): Double =
+        if (grossPct.isFinite() && grossPct > 0.0) historyShare().takeIf { it.isFinite() && it > 0.0 } ?: 0.0 else 0.0
 
     /** V5.0.8153 — principal deployed in [lane]'s open live positions (the rows that take a lane slot). NaN on a fault. */
     fun laneDeployedSol8153(lane: String): Double = try {

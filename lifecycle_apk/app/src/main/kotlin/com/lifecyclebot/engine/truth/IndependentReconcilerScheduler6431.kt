@@ -9,6 +9,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * V5.0.6431 §K — INDEPENDENT RECONCILER SCHEDULER.
@@ -37,11 +38,18 @@ object IndependentReconcilerScheduler6431 {
 
     private const val QUICK_CADENCE_MS = 5_000L
     private const val FULL_CADENCE_MS = 30_000L
+    private const val FINALIZED_REPAIR_LIMIT_9537 = 128
+    private const val MAX_REPAIR_BATCHES_PER_BURST_9537 = 8
+    private const val REPAIR_CATCHUP_PAUSE_MS_9537 = 250L
 
     private val started = AtomicBoolean(false)
     private var scope: CoroutineScope? = null
     private var quickJob: Job? = null
     private var fullJob: Job? = null
+    private val repairPasses9537 = AtomicLong(0L)
+    private val repairRows9537 = AtomicLong(0L)
+    private val repairCatchupBursts9537 = AtomicLong(0L)
+    private val repairCatchupYields9537 = AtomicLong(0L)
 
     /**
      * Starts the two independent tickers. Idempotent — repeated calls
@@ -73,19 +81,41 @@ object IndependentReconcilerScheduler6431 {
                 // V5.0.7459 — bounded finality projection repair belongs on
                 // the independent reconciliation clock, never the bot loop.
                 try {
-                    val n7459 = FinalizedLearningReconciler7423
-                        .repairDurableBusPublishFailures7459(
-                            // V5.0.7617 — 7607 had 2,783 repairable historical
-                            // finals and repaired exactly 4×32 in four full passes.
-                            // The count ceiling, not the existing wall-clock guard,
-                            // was the limiter. Raise the scan/output ceiling while
-                            // preserving the SAME 2.5s background work budget.
-                            limit = 128,
-                            maxWorkMs7514 = 2_500L,
-                        )
-                    if (n7459 > 0) {
+                    // V5.0.9537 — 9536 restored 1,702 BUS_PUBLISH_FAILED rows,
+                    // but one 128-row pass followed by a 30-second sleep could
+                    // not converge during the acceptance window. A full-sized
+                    // result is explicit evidence that the count ceiling, not
+                    // an empty queue, ended the pass. Continue a bounded burst
+                    // on the same IO owner with a suspending pause. Each call
+                    // retains its original 2.5-second wall budget; the full
+                    // reconciler callback above still runs only once per 30s.
+                    var repairBatch9537 = 0
+                    var n7459: Int
+                    do {
+                        n7459 = FinalizedLearningReconciler7423
+                            .repairDurableBusPublishFailures7459(
+                                limit = FINALIZED_REPAIR_LIMIT_9537,
+                                maxWorkMs7514 = 2_500L,
+                            )
+                        repairBatch9537++
+                        repairPasses9537.incrementAndGet()
+                        repairRows9537.addAndGet(n7459.toLong())
+                        if (n7459 > 0) {
+                            com.lifecyclebot.engine.PipelineHealthCollector
+                                .labelInc("FINALIZED_BUS_REPAIR_BATCH_7459")
+                        }
+                        if (n7459 == FINALIZED_REPAIR_LIMIT_9537 &&
+                            repairBatch9537 < MAX_REPAIR_BATCHES_PER_BURST_9537 && isActive
+                        ) {
+                            if (repairBatch9537 == 1) repairCatchupBursts9537.incrementAndGet()
+                            delay(REPAIR_CATCHUP_PAUSE_MS_9537)
+                        }
+                    } while (isActive && n7459 == FINALIZED_REPAIR_LIMIT_9537 &&
+                        repairBatch9537 < MAX_REPAIR_BATCHES_PER_BURST_9537)
+                    if (n7459 == FINALIZED_REPAIR_LIMIT_9537) {
+                        repairCatchupYields9537.incrementAndGet()
                         com.lifecyclebot.engine.PipelineHealthCollector
-                            .labelInc("FINALIZED_BUS_REPAIR_BATCH_7459")
+                            .labelInc("FINALIZED_BUS_REPAIR_CATCHUP_YIELD_9537")
                     }
                 } catch (_: Throwable) {}
                 delay(FULL_CADENCE_MS)
@@ -102,5 +132,8 @@ object IndependentReconcilerScheduler6431 {
     fun isRunning(): Boolean = started.get()
 
     fun statusLine(): String =
-        "running=${started.get()} quickCadenceMs=$QUICK_CADENCE_MS fullCadenceMs=$FULL_CADENCE_MS"
+        "running=${started.get()} quickCadenceMs=$QUICK_CADENCE_MS fullCadenceMs=$FULL_CADENCE_MS " +
+            "repairCatchup9537[passes=${repairPasses9537.get()} rows=${repairRows9537.get()} " +
+            "bursts=${repairCatchupBursts9537.get()} " +
+            "yields=${repairCatchupYields9537.get()} max=$MAX_REPAIR_BATCHES_PER_BURST_9537]"
 }

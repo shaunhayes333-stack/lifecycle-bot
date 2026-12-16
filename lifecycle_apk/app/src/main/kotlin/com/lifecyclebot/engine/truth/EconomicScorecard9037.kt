@@ -87,7 +87,9 @@ object EconomicScorecard9037 {
     }
 
     data class Row9037(val atMs: Long, val sol: Double, val pct: Double, val mfePct: Double, val proof: String,
-                       val reason: String = "", val trainable: Boolean = false)
+                       val reason: String = "", val trainable: Boolean = false,
+                       val mint: String = "", val lane: String = "", val positionId: String = "", val tradeId: String = "",
+                       val mode: String = "unknown", val setup: String = "", val entrySource: String = "")
 
     /** Pure: the growth the trading made over the day, in percent of the opening equity; NaN without an opening. */
     fun tradingGrowthPct9037(openSol: Double, nowSol: Double, externalFlowsSol: Double): Double =
@@ -114,7 +116,9 @@ object EconomicScorecard9037 {
     }
 
     private fun rows9037(sinceMs: Long): List<Row9037>? = try {
-        CanonicalFinalizedTradeBus6464.reportTerminalCensus9330("live", sinceMs).map { Row9037(it.atMs, it.realizedPnlSol, it.realizedReturnPct, it.mfePct, it.proofState, it.exitReason, it.learningEligible) }
+        CanonicalFinalizedTradeBus6464.reportTerminalCensus9330("live", sinceMs).map { Row9037(it.atMs, it.realizedPnlSol, it.realizedReturnPct,
+            it.mfePct, it.proofState, it.exitReason, it.learningEligible, it.mint, it.lane, it.positionId, it.tradeId,
+            it.mode, it.entrySetup, it.entrySource) }
     } catch (_: Throwable) { null }
 
     // ── V5.0.9040 §THE_GROWTH_IS_RECONCILED — the first 9039 report printed tradingGrowth=+92.31 % (open 0.1951, now 0.3752,
@@ -188,11 +192,11 @@ object EconomicScorecard9037 {
 
     private fun solUsd9512(): Double = try { com.lifecyclebot.engine.WalletManager.lastKnownSolPrice } catch (_: Throwable) { Double.NaN }
 
-    /** V5.0.9512 — the stake fraction of a $25 balance at the last 7 days' typical live stake; NaN unread. */
+    /** Report-only $25 scenario: actual acquisition cash of matched non-manual lots, including recorded buy fees. */
     fun fractionAt25_9512(nowMs: Long = System.currentTimeMillis()): Double {
-        val week = rows9037(nowMs - 7L * DAY_MS_9037) ?: return Double.NaN
-        return GrowthObjective9512.fractionAt25_9512(
-            GrowthObjective9512.medianStake9512(week.map { GrowthObjective9512.Close9512(it.atMs, it.sol, it.pct) }), solUsd9512())
+        val week = rows9037(nowMs - 7L * DAY_MS_9037)?.filter { it.atMs <= nowMs } ?: return Double.NaN
+        return try { GrowthAccounting9528.read(week, EconomicEventSchema6464.snapshot()).fractionAt25(solUsd9512()) }
+        catch (_: Exception) { Double.NaN }
     }
 
     /** The report's money block (DiagnosisBrief8438, section A). */
@@ -224,9 +228,11 @@ object EconomicScorecard9037 {
             sb.append("               money9037 ").append(cardLine9037("today", card9037(all.filter { it.atMs >= dayStart }))).append('\n')
             sb.append("               money9037 ").append(cardLine9037("7 days", card9037(all.filter { it.atMs >= nowMs - 7L * DAY_MS_9037 }))).append('\n')
             sb.append("               money9037 ").append(cardLine9037("all kept", card9037(all))).append('\n')
-            // V5.0.9512 — R135: the balance's log-growth per trade, and the same closes at a $25 balance's stake fraction.
-            val week = all.filter { it.atMs >= nowMs - 7L * DAY_MS_9037 }.map { GrowthObjective9512.Close9512(it.atMs, it.sol, it.pct) }
-            sb.append("               money9512 7 days ").append(GrowthObjective9512.block9512(week, now, solUsd9512())).append('\n')
+            // V9528: one exact closed lot includes every buy/partial/final and recorded fee. Unknowns remain in the census.
+            val week = all.filter { it.atMs in (nowMs - 7L * DAY_MS_9037)..nowMs }
+            val growth = try { GrowthAccounting9528.read(week, EconomicEventSchema6464.snapshot()).report(now, solUsd9512()) }
+                catch (_: Exception) { "growthAccounting9528 UNAVAILABLE (canonical/event join failed)" }
+            sb.append("               money9512 7 days ").append(growth).append('\n')
             // V5.0.9513 — the fluid-size replay and every run that reached +20 %, from the same 7 days of live closes.
             val census = census9513(nowMs - 7L * DAY_MS_9037)
             if (census != null) {

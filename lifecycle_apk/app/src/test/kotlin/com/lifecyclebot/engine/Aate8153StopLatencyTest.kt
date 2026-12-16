@@ -309,13 +309,13 @@ class Aate8153StopLatencyTest {
         assertTrue(StopLatencyCore8153.fastPlanEligible8153(false, null, "JUPITER_ULTRA_METIS"))
         assertFalse(StopLatencyCore8153.fastPlanEligible8153(false, 0.5, "JUPITER_ULTRA_METIS"))
         // The proof cache keeps the newest positive read only.
-        StopLatencyCore8153.record8153(mint, proof(5, atMs = 1_000L))
-        StopLatencyCore8153.record8153(mint, proof(3, atMs = 500L))
-        assertEquals(bi(5), StopLatencyCore8153.proof8153(mint)!!.raw)
-        StopLatencyCore8153.record8153(mint, proof(1, atMs = 2_000L))   // dust is not recorded
-        assertEquals(bi(5), StopLatencyCore8153.proof8153(mint)!!.raw)
-        StopLatencyCore8153.retain8153(emptySet())
-        assertNull(StopLatencyCore8153.proof8153(mint))
+        StopLatencyCore8153.record8153(proof(5, atMs = 1_000L).copy(owner = "wallet", mint = mint))
+        StopLatencyCore8153.record8153(proof(3, atMs = 500L).copy(owner = "wallet", mint = mint))
+        assertEquals(bi(5), StopLatencyCore8153.proof8153("wallet", mint, 2_000L)!!.raw)
+        StopLatencyCore8153.record8153(proof(1, atMs = 2_000L).copy(owner = "wallet", mint = mint))   // dust is not recorded
+        assertEquals(bi(5), StopLatencyCore8153.proof8153("wallet", mint, 2_000L)!!.raw)
+        StopLatencyCore8153.retain8153("wallet", emptySet())
+        assertNull(StopLatencyCore8153.proof8153("wallet", mint, 2_000L))
     }
 
     // ── 7. never two unverified sells; an inconclusive verification is not waited out ──

@@ -787,6 +787,7 @@ positionMap[position.id] = position
                 v3Score = signal.score,
                 entryReason = signal.reasons.take(6).joinToString("|").ifBlank { "Metals:${signal.direction.name}" },
                 traderSource = "Metals",
+                entryOwnerKeyA11 = MetalLiveOutcomeA11.entryKey(position.id, position.isPaper),
             )
         } catch (_: Exception) {}
         
@@ -903,18 +904,24 @@ positionMap[position.id] = position
         val pnlPct = position.getPnlPercent() - (totalFeeSol / position.size * 100)
         val isWin = pnl >= 0
         if (position.isPaper) {
+            val ownerA12 = com.lifecyclebot.engine.truth.PaperTerminalOwnerA12(
+                position.id, position.market.symbol, "METALS", com.lifecyclebot.engine.truth.AssetClass.METAL,
+            )
             val canonicalClose6486 = com.lifecyclebot.engine.truth.CanonicalPaperTransaction6486.close(
                 exitMarkUsd = position.currentPrice,
                 positionId = position.id, mint = position.market.symbol, symbol = position.market.symbol,
                 grossProceedsSol = (position.size + grossPnl).coerceAtLeast(0.0),
                 sellFeeSol = position.size * feePercent, exitReason = reason,
                 terminalSequence = System.currentTimeMillis(),
+                expectedOwnerA12 = ownerA12,
             )
             if (!canonicalClose6486.applied) {
                 // V5.0.9017 — only a lot already terminal in the canonical book (closed, or retired as unsellable) loses its copy here
-                if (com.lifecyclebot.engine.PaperStopLifecycle8521.confirmedClosed(position.id)) {
-                    spotPositions.remove(position.id)
-                    leveragePositions.remove(position.id)
+                val row = com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.getPosition(position.id)
+                if (ownerA12.mayRetire(row)) {
+                    positionMap.computeIfPresent(position.id) { _, observed ->
+                        if (observed === position) null else observed
+                    }
                     persistMetalPositions()
                 }
                 ErrorLogger.warn(TAG, "PAPER CLOSE REJECTED: ${position.market.symbol} ${canonicalClose6486.reason}")
@@ -938,17 +945,7 @@ positionMap[position.id] = position
         // V5.9.171 — clear local orphan record (paper capital being returned).
         try { com.lifecyclebot.collective.LocalOrphanStore.clear(position.id) } catch (_: Exception) {}
 
-        // V5.9.130: close V3 learning loop → real accuracy on 41 layers.
-        // V5.9.170: carry the real exit reason into the education firehose.
-        try {
-            PerpsUnifiedScorerBridge.recordClose(
-                symbol = position.market.symbol,
-                assetClass = "METAL",
-                pnlPct = pnlPct,
-                exitReason = reason.ifBlank { "metals_close" },
-                lossReason = if (pnlPct < -2.0) reason else "",
-            )
-        } catch (_: Exception) {}
+        var scorerReturnA11: Double? = if (position.isPaper) pnlPct else null
 
         // V5.7.7 FIX: Execute live on-chain close — MUST wait for result.
         // V5.9.742 — route on position.isPaper, not the global flag. See
@@ -967,6 +964,9 @@ positionMap[position.id] = position
                         exitReason = reason,
                         entryTactic = "METALS",
                     )
+                    if (close6486.confirmed && close6486.positionId == position.id) {
+                        scorerReturnA11 = close6486.exactMetalReturnPctA11
+                    }
                     close6486.confirmed
                 }
             } catch (e: Exception) {
@@ -987,6 +987,25 @@ positionMap[position.id] = position
             if (isWin) winningTrades.incrementAndGet() else losingTrades.incrementAndGet()
             saveState()
         }
+        // V5.9.130: close V3 learning loop → real accuracy on 41 layers.
+        // V5.9.170: carry the real exit reason into the education firehose.
+        val scorerKeyA11 = MetalLiveOutcomeA11.entryKey(position.id, position.isPaper)
+        val exactReturnA11 = scorerReturnA11?.takeIf { it.isFinite() }
+        try {
+            if (exactReturnA11 == null) {
+                PerpsUnifiedScorerBridge.discardScopedEntryA11(scorerKeyA11)
+            } else {
+                PerpsUnifiedScorerBridge.recordClose(
+                    symbol = position.market.symbol,
+                    assetClass = "METAL",
+                    pnlPct = exactReturnA11,
+                    exitReason = reason.ifBlank { "metals_close" },
+                    lossReason = if (exactReturnA11 < -2.0) reason else "",
+                    entryOwnerKeyA11 = scorerKeyA11,
+                )
+            }
+        } catch (_: Exception) {}
+
         positionMap.remove(position.id)
         // V5.9.178 — persist the close so reopening app doesn't restore a closed trade.
         persistMetalPositions()

@@ -34,10 +34,10 @@ class Aate7871EntryShapingTest {
         // Superseded by 9311: a different mint snapshot must never attach to this reserved position.
         assertEquals(false, book.bind(LivePendingAttempt7868.Binding("attempt-wrong", "CASHGEN", 1_000L, frozen(), positionId = "LIVE:MINT_S:1", mint = "MINT_S")))
         assertNull(book.forPosition("MINT_S", "LIVE:MINT_S:1", nowMs = 2_000L))
-        assertTrue(book.bind(LivePendingAttempt7868.Binding("attempt-9", "CASHGEN", 1_000L, frozen(), positionId = "LIVE:MINT_P:1", mint = "MINT_P")))
+        assertTrue(book.bind(LivePendingAttempt7868.Binding("attempt-9", "CASHGEN", 1_000L, frozen().copy(entryLane = "CASHGEN", entryPolicySnapshotId = "attempt-9:7871"), positionId = "LIVE:MINT_P:1", mint = "MINT_P")))
         assertEquals("MINT_P", book.forPosition("MINT_P", "LIVE:MINT_P:1", nowMs = 2_000L)?.entry7871?.mint)
         val exec = src("engine/Executor.kt")
-        assertTrue(exec.contains("entry7871 = pendingEntrySnapshot7871(intent, lane7871)"))
+        assertTrue(exec.contains("entry7871 = pendingEntrySnapshot7871(intent, lane7871, positionId, captured)"))
         assertTrue(src("engine/LiveCanonicalRecovery6686.kt").contains("ENTRY_SNAPSHOT_FROM_WALLET_PROMOTION_7871"))
     }
 

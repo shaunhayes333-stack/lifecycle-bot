@@ -112,7 +112,7 @@ object HeldExitQuote8189 {
 
     /** The last owner+mint wallet read of [mint] (StopLatencyCore8153 proof), if recent: (raw, decimals). */
     fun walletRead8189(mint: String, nowMs: Long): Pair<BigInteger, Int>? {
-        val p = com.lifecyclebot.engine.sell.StopLatencyWiring8153.provenHolding8153(bare8189(mint), nowMs)
+        val p = com.lifecyclebot.engine.sell.StopLatencyWiring8153.provenHolding8153(bare8189(mint), nowMs, com.lifecyclebot.engine.WalletManager.currentPubkey())
             ?: return null
         return p.raw to p.decimals
     }

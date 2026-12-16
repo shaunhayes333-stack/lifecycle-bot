@@ -229,7 +229,7 @@ object LifecycleHold8065 {
         if (!LifecycleEvidence8189.holds8189(LifecycleEvidence8189.evidenceFor8189(ts, laneOf(ts)))) return false
         if (lifecycleLane8065(laneOf(ts))) return true
         // V5.0.8072 — a runner ticket is held for its lifecycle whatever lane bought it.
-        if (try { RunnerTicket8073.isTicket8073(ts.mint) } catch (_: Throwable) { false }) return true
+        if (try { RunnerTicket8073.confirmedForHeldLot9553(ts) } catch (_: Throwable) { false }) return true
         // V5.0.8066 — once held, always held: a lane transfer (LaneTransitionManager, by market cap) never releases it.
         return states[key(ts)] != null
     }

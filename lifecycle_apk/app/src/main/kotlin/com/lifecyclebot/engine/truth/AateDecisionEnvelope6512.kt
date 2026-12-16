@@ -378,7 +378,11 @@ object AateDecisionFabric6512 {
         try { CausalFeedbackAuthority6715.markLearned(env.positionId) } catch (_: Throwable) {}
         if (policyAck6713 && UnifiedPolicyHead.trainedCount() > uphBefore) updated += "UnifiedPolicyHead"
         val metaBefore = AutonomousMetaPolicy.totalUpdateCount6512()
-        try { AutonomousMetaPolicy.recordOutcome(env.mint, env.realizedReturnPct, env.lane, env.mode) } catch (_: Throwable) {}
+        try {
+            com.lifecyclebot.engine.ForecastEntryCredit9553.fromTerminal(env)?.let {
+                AutonomousMetaPolicy.recordExactOutcome9553(it, env.realizedReturnPct, env.tradeId)
+            }
+        } catch (_: Throwable) {}
         if (AutonomousMetaPolicy.totalUpdateCount6512() > metaBefore) updated += "AutonomousMetaPolicy"
         // V5.0.7445 — StrategyHypothesis terminal credit is position-bound
         // exclusively via FinalizedBusConsumerBridge6465. Mint-only credit can

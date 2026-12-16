@@ -51,6 +51,22 @@ class Aate8395EpisodeTraceTest {
         assertEquals(0, ep.orderViolations)
     }
 
+    @Test fun onlyTheCurrentExactTicketMayStampAnEnteredSubmission() {
+        val e = EpisodeTrace8395
+        val m = "MintSubmissionEpisodeIdentity"
+        val live = e.onElection("LIVE", m, 17L, "EXPRESS", 1_000L, null, null, "BUY")!!
+        e.onTicket("old", "LIVE", m, 17L, "EXPRESS", 1_100L, 0.05)
+        e.onTicket("new", "LIVE", m, 17L, "EXPRESS", 1_200L, 0.05)
+        e.onSubmission("old", "LIVE", m, 17L, "EXPRESS", 1_300L, 0.05)
+        e.onSubmission("new", "PAPER", m, 17L, "EXPRESS", 1_400L, 0.05)
+        e.onSubmission("new", "LIVE", m, 18L, "EXPRESS", 1_500L, 0.05)
+        e.onSubmission("new", "LIVE", m + "-other", 17L, "EXPRESS", 1_600L, 0.05)
+        e.onSubmission("unbound", "LIVE", m, 17L, "EXPRESS", 1_700L, 0.05)
+        assertFalse(live.has(Stage.SUBMISSION))
+        e.onSubmission("new", "LIVE", m, 17L, "EXPRESS", 1_800L, 0.05)
+        assertEquals(listOf(1_800L), live.snapshot().filter { it.stage == Stage.SUBMISSION }.map { it.atMs })
+    }
+
     @Test fun anUnboundPaperRefusalCannotBecomeALiveElectionEvent() {
         val m = "SameMintDifferentModes"
         EpisodeTrace8395.noteForLatest("PAPER", m, "EXPRESS", Stage.FDG, "REFUSE", "paper refusal", 100)

@@ -37,9 +37,9 @@ object StageCarry8180 {
             valid8180(e, c.costPct) && !CandidateAdmission8136.losing8136(c.setupTimings[e.id])
         }.maxByOrNull { it.meanPct - StrategyRank8153.VALID_SE_MULT_8153 * it.sePct }
         if (setup != null) return setup
-        // V5.0.8200 — else the Cortex's STRONG read on this candidate, at the same VALID margin on its executable-net record.
+        // Pooled STRONG history cannot stand in for the live mint's own stage proof.
         return (if (c.lossEpochAware8169) c.cellLoss8169 else c.cell)?.takeIf { valid8180(it, c.costPct) }
-            ?: c.cortexStrong8200?.takeIf { valid8180(it, c.costPct) }
+            ?: c.cortexStrong8200?.takeIf { !c.live && valid8180(it, c.costPct) }
     }
 }
 
@@ -72,6 +72,24 @@ object AdmissionEdge8180 {
         val hunterPick: RunnerHunter9230.EntryPick? = null,
         val exitForecast9499: Double = Double.NaN,
     ) {
+        // EntryContinuity8418 compares proofs. Diagnostic inputs must not affect equality,
+        // hashing, component order, serialization or a copy made for a different admission.
+        @Transient internal var spentInput9529: SpentMove9526.Row9526? = null
+            private set
+
+        internal fun withSpentInput9529(input: SpentMove9526.Row9526?): Proof8198 {
+            if (spentInput9529 == null) spentInput9529 = input
+            return this
+        }
+
+        @Transient internal var sheetFence8323: SheetFence8323.Read? = null
+            private set
+
+        internal fun withSheetFence8323(read: SheetFence8323.Read?): Proof8198 {
+            sheetFence8323 = read
+            return this
+        }
+
         /** The admission's expected GROSS (%) — net plus the round trip it was charged; NaN when either is unknown. */
         val expectedGrossPct: Double get() =
             if (expectedNetPct.isFinite() && costPct.isFinite()) expectedNetPct + costPct else Double.NaN
@@ -107,6 +125,12 @@ object AdmissionEdge8180 {
             hunterPick = hunterPick?.takeIf { mode.equals("LIVE", true) && it.mint == mint && marketKind9162 == RunnerHunter9230.KIND_9230 },
             exitForecast9499 = exitForecast9499,
             marketKind9162 = marketKind9162, strong9162 = d.trace.any { it.startsWith("perTokenStrong9144 verdict=STRONG ") })
+            .withSheetFence8323(d.sheetFence8323).withSpentInput9529(
+            if (mode != "LIVE") null else try {
+                SpentMove9526.freeze9529(mode, mint, k.substringAfterLast('|'), candidateVersion, d.chosenSetup,
+                    nowMs, com.lifecyclebot.engine.BotRuntimeController.currentGeneration())
+            } catch (_: Exception) { null },
+        )
         synchronized(terminals) {
             val prior = terminals[k]
             if (prior != null && (prior.version > candidateVersion ||

@@ -103,12 +103,14 @@ object CashGenerationAI {
     // ═══════════════════════════════════════════════════════════════════════════
 
     private val paperDailyPnlSolBps = AtomicLong(0)
+    private val paperDailyPnlLamports9550 = AtomicLong(0)
     private val paperDailyWins = AtomicInteger(0)
     private val paperDailyLosses = AtomicInteger(0)
     private val paperDailyTradeCount = AtomicInteger(0)
     private val paperTreasuryBalanceBps = AtomicLong(0)  // V5.9.495p — operator: treasury defaults to $0 (paper+live), only credited on realized profit
 
     private val liveDailyPnlSolBps = AtomicLong(0)
+    private val liveDailyPnlLamports9550 = AtomicLong(0)
     private val liveDailyWins = AtomicInteger(0)
     private val liveDailyLosses = AtomicInteger(0)
     private val liveDailyTradeCount = AtomicInteger(0)
@@ -139,6 +141,44 @@ object CashGenerationAI {
 
     private val dailyPnlSolBps: AtomicLong
         get() = if (isPaperMode) paperDailyPnlSolBps else liveDailyPnlSolBps
+
+    private fun dailyLamports9550(paper: Boolean): AtomicLong =
+        if (paper) paperDailyPnlLamports9550 else liveDailyPnlLamports9550
+
+    private fun dailyExactSol9550(paper: Boolean): Double =
+        CashDeskDailyCash9550.sol(dailyLamports9550(paper).get())
+
+    private fun saveDailyCash9550(out: JSONObject, paper: Boolean) {
+        val key = if (paper) "paper" else "live"
+        val rounded = if (paper) paperDailyPnlSolBps else liveDailyPnlSolBps
+        synchronized(rounded) {
+            out.put("${key}_daily_pnl_bps", rounded.get())
+            out.put("${key}_daily_pnl_lamports_9550", dailyLamports9550(paper).get())
+        }
+    }
+
+    private fun restoreDailyCash9550(input: JSONObject, paper: Boolean) {
+        val key = if (paper) "paper" else "live"
+        val rounded = if (paper) paperDailyPnlSolBps else liveDailyPnlSolBps
+        val legacy = input.optLong("${key}_daily_pnl_bps", 0L)
+        val exact = when (val value = input.opt("${key}_daily_pnl_lamports_9550")) {
+            is Long -> value
+            is Int -> value.toLong()
+            else -> null
+        }
+        synchronized(rounded) {
+            rounded.set(legacy)
+            dailyLamports9550(paper).set(CashDeskDailyCash9550.exactOrLegacy(exact, legacy))
+        }
+    }
+
+    private fun resetDailyCash9550(paper: Boolean) {
+        val rounded = if (paper) paperDailyPnlSolBps else liveDailyPnlSolBps
+        synchronized(rounded) {
+            rounded.set(0L)
+            dailyLamports9550(paper).set(0L)
+        }
+    }
 
     private val dailyWins: AtomicInteger
         get() = if (isPaperMode) paperDailyWins else liveDailyWins
@@ -200,10 +240,8 @@ object CashGenerationAI {
 
     fun setTradingMode(isPaper: Boolean) {
         if (isPaperMode != isPaper) {
-            // V5.6.11: When switching from PAPER to LIVE, transfer learned stats
-            if (!isPaper && isPaperMode) {
-                transferPaperLearningToLive()
-            }
+            // Changing the viewed book cannot create today's live gains or wins.
+            // Pattern learning is separate from this desk's realised counters.
             ErrorLogger.info(
                 TAG,
                 "💰 TREASURY MODE SWITCH: ${if (isPaper) "PAPER" else "LIVE"} | " +
@@ -211,53 +249,6 @@ object CashGenerationAI {
             )
         }
         isPaperMode = isPaper
-    }
-    
-    /**
-     * V5.6.11: Transfer paper learning stats to live mode
-     * This ensures LIVE mode starts with all the patterns learned in PAPER mode
-     */
-    private fun transferPaperLearningToLive() {
-        try {
-            // Transfer win streak if paper had a positive streak
-            val paperStreak = paperWinStreak.get()
-            if (paperStreak > liveWinStreak.get()) {
-                liveWinStreak.set(paperStreak)
-                ErrorLogger.info(TAG, "💰 TRANSFER: Win streak $paperStreak from PAPER to LIVE")
-            }
-            
-            // Transfer daily PnL if paper was profitable today
-            val paperPnl = paperDailyPnlSolBps.get()
-            if (paperPnl > 0 && liveDailyPnlSolBps.get() == 0L) {
-                // Only transfer if live hasn't started trading yet today
-                liveDailyPnlSolBps.set(paperPnl)
-                ErrorLogger.info(TAG, "💰 TRANSFER: Daily PnL ${paperPnl/100.0} SOL from PAPER to LIVE")
-            }
-            
-            // Transfer daily wins/losses counts
-            if (liveDailyWins.get() == 0 && liveDailyLosses.get() == 0) {
-                liveDailyWins.set(paperDailyWins.get())
-                liveDailyLosses.set(paperDailyLosses.get())
-                liveDailyTradeCount.set(paperDailyTradeCount.get())
-                ErrorLogger.info(TAG, "💰 TRANSFER: Daily stats W=${paperDailyWins.get()} L=${paperDailyLosses.get()} from PAPER to LIVE")
-            }
-            
-            // V5.9.306: BUG FIX — DO NOT TRANSFER TREASURY BALANCE FROM PAPER → LIVE.
-            // Treasury balance represents REAL locked SOL; copying paper balance into
-            // live made the UI show 14,107 SOL (~$1.2M) phantom balance the moment a
-            // user switched modes. Live treasury must ONLY grow from real on-chain
-            // trade profits via addToTreasury(isPaper=false).
-            //
-            // We DO transfer the LEARNED stats above (daily wins/losses/trade counts),
-            // because those are knowledge metrics, not real money. The compounded
-            // balance is real money and stays separate.
-            val paperBalanceForLog = paperTreasuryBalanceBps.get() / 100.0
-            ErrorLogger.info(TAG, "💰 TRANSFER: paper treasury ${paperBalanceForLog.fmt(4)} SOL retained in PAPER only (NOT copied to LIVE)")
-            
-            ErrorLogger.info(TAG, "💰 PAPER→LIVE TRANSFER COMPLETE: stats transferred, live balance untouched")
-        } catch (e: Exception) {
-            ErrorLogger.error(TAG, "💰 TRANSFER ERROR: ${e.message}")
-        }
     }
     
     // V5.6.6: Update wallet balance for proper position scaling
@@ -354,11 +345,11 @@ object CashGenerationAI {
                 put("live_treasury_bps", liveTreasuryBalanceBps.get())
                 put("paper_win_streak", paperWinStreak.get())
                 put("live_win_streak", liveWinStreak.get())
-                put("paper_daily_pnl_bps", paperDailyPnlSolBps.get())
+                saveDailyCash9550(this, paper = true)
                 put("paper_daily_wins", paperDailyWins.get())
                 put("paper_daily_losses", paperDailyLosses.get())
                 put("paper_daily_trades", paperDailyTradeCount.get())
-                put("live_daily_pnl_bps", liveDailyPnlSolBps.get())
+                saveDailyCash9550(this, paper = false)
                 put("live_daily_wins", liveDailyWins.get())
                 put("live_daily_losses", liveDailyLosses.get())
                 put("live_daily_trades", liveDailyTradeCount.get())
@@ -422,11 +413,11 @@ object CashGenerationAI {
             val currentDay = java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_YEAR)
             
             if (savedDay == currentDay) {
-                paperDailyPnlSolBps.set(obj.optLong("paper_daily_pnl_bps", 0L))
+                restoreDailyCash9550(obj, paper = true)
                 paperDailyWins.set(obj.optInt("paper_daily_wins", 0))
                 paperDailyLosses.set(obj.optInt("paper_daily_losses", 0))
                 paperDailyTradeCount.set(obj.optInt("paper_daily_trades", 0))
-                liveDailyPnlSolBps.set(obj.optLong("live_daily_pnl_bps", 0L))
+                restoreDailyCash9550(obj, paper = false)
                 liveDailyWins.set(obj.optInt("live_daily_wins", 0))
                 liveDailyLosses.set(obj.optInt("live_daily_losses", 0))
                 liveDailyTradeCount.set(obj.optInt("live_daily_trades", 0))
@@ -897,8 +888,9 @@ object CashGenerationAI {
             // Old code added treasuryBalance * 0.5 * conf per trade: with 6 SOL treasury
             // this inflated every trade by 2+ SOL (38% of wallet). Runaway sizing.
             // Now only incremental profits of the day feed back into sizing.
-            if (dailyPnl > 0) {
-                val dailyCompound = dailyPnl * COMPOUNDING_RATIO * (treasuryConfidence / 100.0)
+            val compoundable9550 = CashDeskDailyCash9550.compoundable(dailyPnl, dailyExactSol9550(isPaperMode))
+            if (compoundable9550 > 0) {
+                val dailyCompound = compoundable9550 * COMPOUNDING_RATIO * (treasuryConfidence / 100.0)
                 positionSol += dailyCompound
                 ErrorLogger.debug(TAG, "💰 DAILY COMPOUND: +${dailyCompound.fmt(3)}SOL from today's profits")
             }
@@ -1184,18 +1176,19 @@ object CashGenerationAI {
             try { com.lifecyclebot.engine.UltimateEdgeEngine.enqueueRefresh(mint, symbol, ownerLane, "${ownerLane}_OPEN", entryScore.coerceIn(0, 100), "open_size_${positionSol.fmt(4)}") } catch (_: Throwable) {}
             ErrorLogger.info(
                 TAG,
-                "💰 TREASURY MAP: Added $symbol | activePositions.size=${activePositions.size} | " +
-                    "mints=${activePositions.keys.map { it.take(8) }}",
+                "💰 TREASURY MAP: Added $symbol | activePositions.size=${entryPositions7858.size} | " +
+                    "mints=${entryPositions7858.keys.map { it.take(8) }}",
             )
         }
 
-        dailyTradeCount.incrementAndGet()
+        // The opening belongs to the same book as the registered position, even after a UI mode switch.
+        (if (isPaper) paperDailyTradeCount else liveDailyTradeCount).incrementAndGet()
 
         ErrorLogger.info(
             TAG,
             "💰 TREASURY OPENED: $symbol | " +
                 "entry=$entryPrice | TP=$targetPrice (+$takeProfitPct%) | SL=$stopPrice ($stopLossPct%) | " +
-                "size=$positionSol SOL | ${if (isPaperMode) "PAPER" else "LIVE"}",
+                "size=$positionSol SOL | ${if (isPaper) "PAPER" else "LIVE"}",
         )
     }
 
@@ -1350,14 +1343,14 @@ object CashGenerationAI {
 
         // V5.9.437 — LIVE HOLD-BUCKET GATE (paper).
         if (com.lifecyclebot.engine.OutcomeGates.earlyExitByHoldBucket(
-                layer = pos.ownerLane, holdMinutes = holdMinutes, pnlPct = pnlPct)) {
+                layer = pos.ownerLane, holdMinutes = holdMinutes, pnlPct = pnlPct, isPaper = pos.isPaper)) {
             return ExitSignal.TIME_EXIT
         }
 
         // V5.9.204: was pnlPct < 0 — flat 0% positions held FOREVER. Now exit if below TP floor too.
         // V5.9.437 — extend for winners when TIME_EXIT historically bleeds this lane.
         val cgTimeExt = com.lifecyclebot.engine.OutcomeGates.timeExitExtensionMult(
-            layer = pos.ownerLane, exitReason = "TIME_EXIT", pnlPct = pnlPct)
+            layer = pos.ownerLane, exitReason = "TIME_EXIT", pnlPct = pnlPct, isPaper = pos.isPaper)
         if (holdMinutes >= (MAX_HOLD_MINUTES * cgTimeExt).toLong() && pnlPct < TAKE_PROFIT_PCT_PAPER) {
             return ExitSignal.TIME_EXIT
         }
@@ -1470,7 +1463,7 @@ object CashGenerationAI {
 
         // V5.9.437 — LIVE HOLD-BUCKET GATE (live).
         if (com.lifecyclebot.engine.OutcomeGates.earlyExitByHoldBucket(
-                layer = pos.ownerLane, holdMinutes = holdMinutes, pnlPct = pnlPct)) {
+                layer = pos.ownerLane, holdMinutes = holdMinutes, pnlPct = pnlPct, isPaper = pos.isPaper)) {
             ErrorLogger.info(TAG, "💰🧠 HOLD-BUCKET EARLY EXIT: ${pos.symbol} | ${pnlPct.fmt(1)}% after ${holdMinutes}min — bucket bleeds")
             return ExitSignal.TIME_EXIT
         }
@@ -1478,7 +1471,7 @@ object CashGenerationAI {
         // V5.9.204: was pnlPct < 0 — flat 0% positions held FOREVER. Exit if below TP floor.
         // V5.9.437 — extend for winners when TIME_EXIT historically bleeds this lane.
         val cgTimeExtLive = com.lifecyclebot.engine.OutcomeGates.timeExitExtensionMult(
-            layer = pos.ownerLane, exitReason = "TIME_EXIT", pnlPct = pnlPct)
+            layer = pos.ownerLane, exitReason = "TIME_EXIT", pnlPct = pnlPct, isPaper = pos.isPaper)
         if (holdMinutes >= (MAX_HOLD_MINUTES * cgTimeExtLive).toLong() && pnlPct < TAKE_PROFIT_PCT_LIVE) {
             ErrorLogger.info(TAG, "💰 TREASURY TIME EXIT: ${pos.symbol} | ${pnlPct.fmt(1)}% after ${holdMinutes}min")
             return ExitSignal.TIME_EXIT
@@ -1582,8 +1575,7 @@ object CashGenerationAI {
         val oneMinuteAgo = System.currentTimeMillis() - 60_000
         recentExits.entries.removeIf { it.value < oneMinuteAgo }
 
-        val pnlBps = Math.round(pnlSol * 100)  // round, don't truncate toward zero (V5.0.6828)
-        dailyPnlSolBps.addAndGet(pnlBps)
+        recordSettledDeskCounters(isPaper, pnlSol)
 
         // V5.0.8527: The canonical Executor books the confirmed fill and the
         // treasury split once. This native close only updates lane-local
@@ -1593,26 +1585,6 @@ object CashGenerationAI {
             com.lifecyclebot.engine.SentienceHooks.recordEngineOutcome("MEME", pnlSol, pnlSol > 0.0)
         } catch (_: Exception) {}
 
-
-        if (pnlSol > 0) {
-            dailyWins.incrementAndGet()
-            // V5.6.7 FIX: DON'T add to treasury here - Executor.paperSell() handles
-            // profit distribution via AutoCompoundEngine (50/50 split to wallet/treasury)
-            // Adding here caused DOUBLE-COUNTING: treasury got profit twice!
-            // Treasury allocation is now handled in: Executor.kt line ~4137
-            // addToTreasury(pnlSol, pos.isPaper) // REMOVED - caused double counting
-            
-            // V5.6.6: Increment win streak on profitable exit
-            winStreak.incrementAndGet()
-            ErrorLogger.debug(TAG, "💰🔥 WIN STREAK: ${winStreak.get()} consecutive wins!")
-        } else {
-            dailyLosses.incrementAndGet()
-            // V5.6.6: Reset win streak on loss
-            val previousStreak = winStreak.getAndSet(0)
-            if (previousStreak > 0) {
-                ErrorLogger.debug(TAG, "💰❄️ WIN STREAK BROKEN: was $previousStreak, now 0")
-            }
-        }
 
         try {
             val isWin = pnlPct > 0.0  // V5.9.408: restored pre-225 win-threshold
@@ -1625,12 +1597,10 @@ object CashGenerationAI {
             ErrorLogger.debug(TAG, "FluidLearning update failed: ${e.message}")
         }
 
-        val dailyPnl = dailyPnlSolBps.get() / 100.0
-        val winRate = if (dailyWins.get() + dailyLosses.get() > 0) {
-            dailyWins.get().toDouble() / (dailyWins.get() + dailyLosses.get()) * 100
-        } else {
-            0.0
-        }
+        val dailyPnl = dailyExactSol9550(isPaper)
+        val wins = (if (isPaper) paperDailyWins else liveDailyWins).get()
+        val losses = (if (isPaper) paperDailyLosses else liveDailyLosses).get()
+        val winRate = if (wins + losses > 0) wins.toDouble() / (wins + losses) * 100 else 0.0
 
         val cycleLabel = if (pnlPct > 0) " [CYCLE OK in ${REENTRY_COOLDOWN_MS / 1000}s]" else ""
         val modeLabel = if (pos.isPaper) "PAPER" else "LIVE"
@@ -1646,12 +1616,32 @@ object CashGenerationAI {
         )
     }
 
+    /** The exact settled receipt's book, not the mutable UI/runtime mode. */
+    private fun recordSettledDeskCounters(isPaper: Boolean, pnlSol: Double) {
+        val pnl = if (isPaper) paperDailyPnlSolBps else liveDailyPnlSolBps
+        val wins = if (isPaper) paperDailyWins else liveDailyWins
+        val losses = if (isPaper) paperDailyLosses else liveDailyLosses
+        val streak = if (isPaper) paperWinStreak else liveWinStreak
+        synchronized(pnl) {
+            pnl.addAndGet(Math.round(pnlSol * 100)) // Compatibility and an upper bound on prior sizing.
+            dailyLamports9550(isPaper).addAndGet(CashDeskDailyCash9550.lamports(pnlSol))
+        }
+        if (pnlSol > 0) {
+            wins.incrementAndGet()
+            streak.incrementAndGet()
+        } else {
+            losses.incrementAndGet()
+            streak.set(0)
+        }
+    }
+
     // ═══════════════════════════════════════════════════════════════════════════
     // MODE DETERMINATION
     // ═══════════════════════════════════════════════════════════════════════════
 
     fun getCurrentMode(): TreasuryMode {
-        val dailyPnl = dailyPnlSolBps.get() / 100.0
+        val paper = isPaperMode
+        val dailyPnl = (if (paper) paperDailyPnlSolBps else liveDailyPnlSolBps).get() / 100.0
 
         // V5.0.6828 §TREASURY_MARTINGALE — this is the only place a TreasuryMode is
         // produced (there is no setter), so `dailyPnl < 0 -> AGGRESSIVE` meant the
@@ -1669,16 +1659,11 @@ object CashGenerationAI {
         // PnL rather than re-pointed at a winning branch — its 1.5x multiplier has
         // never been validated against a real edge signal, and guessing a new trigger
         // would just move the hazard. Do not wire it back to the losing branch.
-        return when {
-            dailyPnl <= -DAILY_MAX_LOSS_SOL -> TreasuryMode.PAUSED
-            dailyPnl < 0 -> TreasuryMode.DEFENSIVE
-            dailyPnl > 0.5 -> TreasuryMode.CRUISE
-            else -> TreasuryMode.HUNT
-        }
+        return CashDeskDailyCash9550.guardedMode(dailyPnl, dailyExactSol9550(paper), DAILY_MAX_LOSS_SOL)
     }
 
     fun getStats(): TreasuryStats {
-        val dailyPnl = dailyPnlSolBps.get() / 100.0
+        val dailyPnl = dailyExactSol9550(isPaperMode)
         val learningProgress = FluidLearningAI.getLearningProgress()
 
         return TreasuryStats(
@@ -1736,7 +1721,7 @@ object CashGenerationAI {
     }
 
     fun resetDaily() {
-        dailyPnlSolBps.set(0)
+        resetDailyCash9550(isPaperMode)
         dailyWins.set(0)
         dailyLosses.set(0)
         dailyTradeCount.set(0)
@@ -1744,12 +1729,12 @@ object CashGenerationAI {
     }
 
     fun resetAll() {
-        paperDailyPnlSolBps.set(0)
+        resetDailyCash9550(paper = true)
         paperDailyWins.set(0)
         paperDailyLosses.set(0)
         paperDailyTradeCount.set(0)
 
-        liveDailyPnlSolBps.set(0)
+        resetDailyCash9550(paper = false)
         liveDailyWins.set(0)
         liveDailyLosses.set(0)
         liveDailyTradeCount.set(0)
@@ -1775,7 +1760,7 @@ object CashGenerationAI {
     }
 
     fun getDailyPnlSol(): Double {
-        return dailyPnlSolBps.get() / 100.0
+        return dailyExactSol9550(isPaperMode)
     }
 
     private fun Double.fmt(decimals: Int): String = String.format("%.${decimals}f", this)

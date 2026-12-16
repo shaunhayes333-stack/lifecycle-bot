@@ -1956,7 +1956,7 @@ class GoldenTapeRegressionTest {
         // superseded by V5.0.8363 — the indeterminate-read refusal moved into StopBroadcast8363.rescue8363 (same forensic for
         // every non-stop exit); only a stop-class sell broadcasts on the confirmed canonical quantity, never a stale tracker.
         assertTrue(java.io.File("src/main/kotlin/com/lifecyclebot/engine/Exits8363.kt").readText().contains("SELL_RPC_EMPTY_RESCUE_BLOCKED_INDETERMINATE"))
-        assertTrue(exec.contains("StopBroadcast8363.rescue8363(ts, reason, recovered, walletReadIndeterminate)"))
+        assertTrue(exec.contains("StopBroadcast8363.rescue8363(ts, reason, recovered, walletReadIndeterminate, owner = wallet.publicKeyB58)"))
         assertTrue(exec.contains("walletReadIndeterminate = true"))
         assertFalse("wallet timeout must not be described as proceeding via RPC-empty rescue",
             exec.contains("SELL RPC EMPTY/TIMEOUT: getTokenAccountsWithDecimals — proceeding via RPC-EMPTY rescue"))
@@ -3635,7 +3635,7 @@ class GoldenTapeRegressionTest {
         assertTrue("V5.0.4194: AdvancedExitManager must be wired as advisory severity input, not a parallel direct sell authority", exec.contains("advancedExitAdvisory") && exec.contains("AdvancedExitManager.evaluateExit") && exec.contains("ADVANCED_EXIT_MANAGER_ADVISORY_4194") && exec.contains("advancedHardSafety") && exec.contains("advancedRunnerProtect"))
         val bot = java.io.File("src/main/kotlin/com/lifecyclebot/engine/BotService.kt").readText()
         assertTrue("V5.0.4195: ScannerSourceBrain must shape protected intake admission, not only reports/sizing", bot.contains("ScannerSourceQuality8292.admissionMultFor8292(source, allSources)") /* superseded by V5.0.8292: real-source brain read */ && bot.contains("sourceBrainProbationOnly") && bot.contains("sourceBrainHotRescue") && bot.contains("SCANNER_SOURCE_BRAIN_ADMISSION_SHAPED_4195"))
-        assertTrue("V5.0.4196: UnifiedExitPolicyHead must shape live exit severity instead of report-only learning", exec.contains("unifiedExitSignalsFor") && exec.contains("UnifiedExitPolicyHead.stamp") && exec.contains("UnifiedExitPolicyHead.exitBias") && exec.contains("UNIFIED_EXIT_POLICY_HEAD_SHAPED_4196") && exec.contains("exitPolicyBankSoon") && exec.contains("exitPolicyLetRun"))
+        assertTrue("Legacy exit-head observer remains wired, but historical bias must not shape runtime severity", exec.contains("unifiedExitSignalsFor") && exec.contains("UnifiedExitPolicyHead.stamp") && exec.contains("UnifiedExitPolicyHead.exitBias") && exec.contains("UNIFIED_EXIT_POLICY_HEAD_SHAPED_4196") && exec.contains("exitPolicyBankSoon") && exec.contains("exitPolicyLetRun"))
         assertTrue("Native CORE must use its measured score/confidence without legacy LLM veto", bot.contains("NativeCandidateValues8527.apply8527(base, laneScore, laneConfidence)") && bot.contains("CoreNativeDispatch8527.currentCore8527(") && !bot.contains("V3_PERSONALITY_VETO_PREBUY"))
         val safety4199 = java.io.File("src/main/kotlin/com/lifecyclebot/engine/TokenSafetyChecker.kt").readText()
         assertTrue("V5.0.4199: live risk overlay must hard-block LP-unlocked + low-liq/holder/provider rug sheets even when numeric lpLockedPct is missing", safety4199.contains("LIVE_RUG_OVERLAY_BLOCK_4199") && safety4199.contains("lpUnlockedRugCombo") && safety4199.contains("lpLockPct = 0.0") && safety4199.contains("""hard.add("LP unlocked with low liquidity/holder/provider risk"""))
@@ -3708,7 +3708,7 @@ class GoldenTapeRegressionTest {
         val express4223 = java.io.File("src/main/kotlin/com/lifecyclebot/v3/scoring/ShitCoinExpress.kt").readText()
         val botService4223 = java.io.File("src/main/kotlin/com/lifecyclebot/engine/BotService.kt").readText()
         val positionPersistence4223 = java.io.File("src/main/kotlin/com/lifecyclebot/engine/PositionPersistence.kt").readText()
-        assertTrue("V5.0.8527: Express recovery sizing reads canonical measured daily P&L and preserves active ride ownership", express4223.contains("EXPRESS_DAILY_LOSS_RECOVERY_PROBE_4223") && express4223.contains("positionSol *= dailyLossSizeMult8527") && express4223.contains("fun restoreRide(ride: ExpressRide)") && !express4223.contains("return noRide(\"DAILY_LOSS_LIMIT") && botService4223.contains("ts.position.qtyToken > 0.0 || ts.position.pendingVerify || ts.position.isOpen) com.lifecyclebot.v3.scoring.ShitCoinExpress.boardRide") && positionPersistence4223.contains("EXPRESS_RESTORED_ACTIVE_RIDE_4223"))
+        assertTrue("V5.0.8527: Express recovery sizing reads canonical measured daily P&L and preserves active ride ownership", express4223.contains("EXPRESS_DAILY_LOSS_RECOVERY_PROBE_4223") && express4223.contains("positionSol *= dailyLossSizeMult8527") && express4223.contains("fun restoreRide(ride: ExpressRide)") && !express4223.contains("return noRide(\"DAILY_LOSS_LIMIT") && botService4223.contains("expressPositionA24.qtyToken > 0.0 || expressPositionA24.pendingVerify || expressPositionA24.isOpen) com.lifecyclebot.v3.scoring.ShitCoinExpress.boardRide") && positionPersistence4223.contains("EXPRESS_RESTORED_ACTIVE_RIDE_4223"))
         val blueChip4224 = java.io.File("src/main/kotlin/com/lifecyclebot/v3/scoring/BlueChipTraderAI.kt").readText()
         val cashGen4224 = java.io.File("src/main/kotlin/com/lifecyclebot/v3/scoring/CashGenerationAI.kt").readText()
         assertTrue("V5.0.4224: BlueChip/CashGen PAUSED must probe-size instead of hard-zeroing entries", blueChip4224.contains("BLUECHIP_DAILY_LOSS_RECOVERY_PROBE_4224") && blueChip4224.contains("if (dailyLossRecoveryProbe) positionSol *= 0.35") && !blueChip4224.contains("reason = \"PAUSED: Daily loss limit reached\"") && cashGen4224.contains("TREASURY_DAILY_LOSS_RECOVERY_PROBE_4224") && cashGen4224.contains("TreasuryMode.PAUSED -> 0.35") && !cashGen4224.contains("PAUSED: Daily loss limit"))
@@ -5340,7 +5340,9 @@ class GoldenTapeRegressionTest {
         assertTrue("V5.0.4329: Manipulated must consume cached UltimateEdge cards as bounded soft shaping", manip.contains("ULTIMATE_EDGE_MANIP_CACHE_SHAPE_4329") && manip.contains("UltimateEdgeEngine.cached(mint, \"MANIPULATED\")") && manip.contains("edgeCard4329.sizeMult.coerceIn(0.90, 1.08)"))
         assertTrue("MANIPULATED open still warms cached cards", manip.contains("MANIP_OPEN"))
         val close = manip.substringAfter("fun closePosition(").substringBefore("// STATS")
-        assertTrue(close.contains("CanonicalPositionAuthority6441.closedPositions()"))
+        assertTrue(close.contains("ManipulatedCloseReceiptA25.select(mint, isPaper, pos.entryTime, settledPositionId)"))
+        assertTrue(close.contains("CanonicalPositionAuthority6441.getPosition(it)"))
+        assertFalse(close.contains("CanonicalPositionAuthority6441.closedPositions()"))
         assertFalse("canonical settlement owns outcome publication", close.contains("recordTrade("))
     }
 
@@ -6654,9 +6656,9 @@ class GoldenTapeRegressionTest {
         // losses as "optimal exits", so the brain learned to paper-hand every winner.
         // Correct: real banked win only (>= 2%) OR managed TP/trailing exit; SL never.
         // superseded by V5.0.8418 — ForwardOutcomeModel.recordOutcome also takes the close id and its book (one admit per id per book)
-        assertTrue("V5.0.4514/6696: canonical fanout must feed all policy heads", bridge.contains("ForwardOutcomeModel.recordOutcome(env.mint, env.realizedReturnPct, env.tradeId, env.mode)") && envelope.contains("UnifiedPolicyHead.recordOutcome6681(env.positionId, env.mint, env.lane, env.realizedReturnPct)") && bridge.contains("UnifiedExitPolicyHead.recordOutcome(env.mint, exitWasOptimal)"))
+        assertTrue("Canonical fanout trains entry heads and archives unlabeled exit forecasts", bridge.contains("ForwardOutcomeModel.recordExactOutcome9553(stamp9553, env.realizedReturnPct, env.tradeId)") && envelope.contains("UnifiedPolicyHead.recordOutcome6681(env.positionId, env.mint, env.lane, env.realizedReturnPct)") && bridge.contains("UnifiedExitPolicyHead.archiveUnlabeledClose9553(env)"))
         // V5.0.6696/7835 superseded the 6009 reason/pnl label: optimal = realized captured >= 70% of an observed MFE; unobservable MFE is excluded.
-        assertTrue("V5.0.7835: exit-brain label must credit only observed peak capture and exclude unobservable timing labels", bridge.contains("env.realizedReturnPct >= env.mfePct * 0.70") && bridge.contains("EXIT_TIMING_LABEL_UNOBSERVABLE_7835"))
+        assertTrue("MFE is descriptive, not an optimal-action label", !bridge.contains("env.realizedReturnPct >= env.mfePct * 0.70") && bridge.contains("EXIT_TIMING_EXECUTABLE_ALTERNATIVE_UNOBSERVED_9553"))
     }
 
 
@@ -6933,7 +6935,7 @@ class GoldenTapeRegressionTest {
         val exec = java.io.File("src/main/kotlin/com/lifecyclebot/engine/Executor.kt").readText()
         // V5.0.6696: the single training choke moved from Executor.recordTrade to the canonical finalized-trade bus consumer.
         val bridge = java.io.File("src/main/kotlin/com/lifecyclebot/engine/truth/FinalizedBusConsumerBridge6465.kt").readText()
-        assertTrue("V5.0.4542/6696: policy heads must still train at the single canonical finalized-trade choke point", exec.contains("Canonical FinalizedTradeBus is the sole meta-policy outcome") && bridge.contains("ForwardOutcomeModel.recordOutcome(env.mint") && bridge.contains("UnifiedExitPolicyHead.recordOutcome(env.mint"))
+        assertTrue("Exit forecasts must still be observed at the canonical finalized-trade choke point", exec.contains("Canonical FinalizedTradeBus is the sole meta-policy outcome") && bridge.contains("ForwardOutcomeModel.recordExactOutcome9553(stamp9553") && bridge.contains("UnifiedExitPolicyHead.archiveUnlabeledClose9553(env)"))
         assertTrue("V5.0.4542: legacy paper/live sell callbacks must suppress direct policy-head fanout", exec.contains("POLICY_HEAD_DIRECT_FANOUT_SUPPRESSED_4542") && exec.contains("do NOT train ForwardOutcomeModel/UnifiedPolicyHead"))
         assertEquals("V5.0.4542: no direct ts.mint policy-head recordOutcome calls may survive outside recordTrade", 0, Regex("""(ForwardOutcomeModel|UnifiedPolicyHead|UnifiedExitPolicyHead)\.recordOutcome\(ts\.mint""").findAll(exec).count())
     }
@@ -7272,7 +7274,7 @@ class GoldenTapeRegressionTest {
         assertTrue("V5.0.6092: Diamond Hands lane must have main UI visibility plus expansion status", mainUi6092.contains("diamondOpen") && mainUi6092.contains("DIAMOND open=") && mainUi6092.contains("expand=3x/70%") && mainUi6092.contains("diamondCount") && mainUi6092.contains("diamondCount") && mainUi6092.contains("expand=3x"))
         val laneExitTuner6093 = java.io.File("src/main/kotlin/com/lifecyclebot/engine/learning/LaneExitTuner.kt").readText()
         val tuningUi6093 = java.io.File("src/main/kotlin/com/lifecyclebot/ui/TuningActivity.kt").readText()
-        assertTrue("V5.0.6093: Lane Strategy Replay must actuate bounded LaneExitTuner TP/SL bias, not remain UI-only", laneExitTuner6093.contains("Summary-only exit-shape research is advisory; it does not set TP/SL.") && laneExitTuner6093.contains("Live source-timed ExitRegret") && laneExitTuner6093.contains("getTpMult") && laneExitTuner6093.contains("getSlMult") && !laneExitTuner6093.contains("ReplayBias"))
+        assertTrue("Summary exit-shape diagnostics must not actuate live TP/SL", laneExitTuner6093.contains("Summary-only exit-shape research is advisory; it does not set TP/SL.") && laneExitTuner6093.contains("Live source-timed ExitRegret") && laneExitTuner6093.contains("getTpMult") && laneExitTuner6093.contains("getSlMult") && !laneExitTuner6093.contains("ReplayBias"))
         assertTrue("V5.0.8527: UI must disclose summary research is read-only while retaining warming lanes", tuningUi6093.contains("unordered peak/drawdown summaries do not set TP/SL or planner confidence. This screen is read-only.") && tuningUi6093.contains("Warming — below the statistical threshold, but these lanes are contributing.") && tuningUi6093.contains("rawBoard.take(12)"))
         val fdgRoute6094 = java.io.File("src/main/kotlin/com/lifecyclebot/engine/learning/FdgRouteVerdict.kt").readText()
         assertTrue("V5.0.6094: live paper-micro bleeder buckets must be paper-only, not escalated to live reduced-size", fdgRoute6094.contains("BLOCK_LIVE_BLEEDER_PAPER_ONLY") && fdgRoute6094.contains("LIVE_BLEEDER_PAPER_ONLY_BLOCK_6094") && fdgRoute6094.contains("RuntimeModeAuthority.isLive()") && !fdgRoute6094.contains("LIVE_PAPER_MICRO_ESCALATED_TO_REDUCED_4526"))
@@ -7506,7 +7508,7 @@ class GoldenTapeRegressionTest {
                 main.contains("val RENDER_CAP = OPENPOS_ROW_CAP"),
         )
         assertTrue("V5.0.6078: Runtime report export button must always copy an observable unified-report fallback", err.contains("UNIFIED_REPORT_EXPORT_CLICK_6078") && err.contains("fullShareNote8198(") && err.contains("PipelineHealthCollector.dumpText()") && !err.contains("dumpText().take(24_000)") && err.contains("ReportCopyDialog8198.show("))
-        assertTrue("V5.0.6078: all sell-like results must feed LLM/SSI context with accepted/trainable flags while policy heads remain clean-gated", exec.contains("ALL_RESULT_CONTEXT_OBSERVED_6078") && exec.contains("recordExternalOutcome6078") && lab.contains("externalOutcomeSummary6078") && ssi.contains("RESULTS6078"))
+        assertTrue("V5.0.6078: mixed result context remains a Lab report; the actuating SSI must use exact-book terminal results", exec.contains("ALL_RESULT_CONTEXT_OBSERVED_6078") && exec.contains("recordExternalOutcome6078") && lab.contains("externalOutcomeSummary6078") && ssi.contains("canonicalCloses9553") && !ssi.contains("RESULTS6078"))
         assertTrue("V5.0.6078: live positions must preserve AgenticStyleRouter style surface instead of collapsing to generic lane emoji", exec.contains("preserve the full AgenticStyleRouter style surface") && exec.contains("tradingModeEmoji = listOf") && exec.contains("routedStyleTag.ifBlank"))
     }
 
@@ -7928,7 +7930,7 @@ class GoldenTapeRegressionTest {
         assertFalse("6485 metadata close ledger cannot publish terminal learning events", closeLedger.contains("CanonicalTradeFinalizedBus6450.publish") || closeLedger.contains("CanonicalFinalizedTradeBus6464.publish"))
         assertTrue("6485 canonical paper terminal reducer publishes the rich bus", paperBridge.contains("CanonicalTradeFinalizedBus6450.publish"))
         assertTrue("6485 rich bus centrally gates quarantine and forwards parity once", bus.contains("LearningQuarantineGate6470.shouldDropForLearning") && bus.contains("ensureCanonicalConsumers6485"))
-        assertTrue("6485 all named consumers invoke real APIs", consumers.contains("LearnerRewardBridge6440.acceptFinalized6486") && consumers.contains("GrowthAlignedRewardShaper6439.shape") && consumers.contains("TacticSwitcher.onCanonicalTradeClosed6486") && consumers.contains("LiveLaneGovernor.recordBypassOutcome") && consumers.contains("CapitalPreservationCreed6439.recordFinalized6486") && consumers.contains("ForwardOutcomeModel.recordOutcome") && consumers.contains("DashboardDataProvider.onCanonicalTradeFinalized6485"))
+        assertTrue("6485 all named consumers invoke real APIs", consumers.contains("LearnerRewardBridge6440.acceptFinalized6486") && consumers.contains("GrowthAlignedRewardShaper6439.shape") && consumers.contains("TacticSwitcher.onCanonicalTradeClosed6486") && consumers.contains("LiveLaneGovernor.recordBypassOutcome") && consumers.contains("CapitalPreservationCreed6439.recordFinalized6486") && consumers.contains("ForwardOutcomeModel.recordExactOutcome9553(stamp9553, env.realizedReturnPct, env.tradeId)") && consumers.contains("ForecastEntryCredit9553.fromTerminal(env)") && consumers.contains("DashboardDataProvider.onCanonicalTradeFinalized6485"))
     }
 
 
@@ -11906,7 +11908,10 @@ class GoldenTapeRegressionTest {
         assertTrue(r.contains("publishLedgerDivergence7343(memo7343.cashSol, memo7343.paperRows, memo7343.paperBuys, memo7343.paperSells, memo7343.paperPartialSells)"))
         val h = java.io.File("src/main/kotlin/com/lifecyclebot/engine/TradeHistoryStore.kt").readText()
         assertTrue(h.contains("fun journalRevision7343(): Long = journalRevision7343.get()"))
-        assertEquals(9, Regex("journalRevision7343\\.incrementAndGet\\(\\)").findAll(h).count())
+        // 9536 adds one post-transaction invalidation for a whole durable
+        // historical batch. The batch test pins that it occurs only after the
+        // SQLite commit; this count keeps every mutation site visible.
+        assertEquals(10, Regex("journalRevision7343\\.incrementAndGet\\(\\)").findAll(h).count())
         assertTrue(h.contains("private fun rawRowsFrame9324(): RawRowsFrame9324 = synchronized(lock) {"))
         assertTrue(h.contains("java.util.Collections.unmodifiableList(ArrayList(trades))"))
         assertTrue(h.contains("val built = ValidRowsMemo7346(raw.revision, cfgBits, out)"))
@@ -11989,6 +11994,11 @@ class GoldenTapeRegressionTest {
         val ex = java.io.File("src/main/kotlin/com/lifecyclebot/engine/Executor.kt").readText()
         assertTrue(ex.contains("if (!runnerBanked7349 && runnerLane7349 && (bothConfirm10x || bothConfirm6x)) {"))
         assertTrue(ex.contains("reason = \"QUICK_RUNNER_MOONBAG_BANK_7349_\${bestPnl.toInt()}PCT\","))
+        val quick = ex.substringAfter("run quickRunner@{").substringBefore("run laneHardCap@{")
+        assertTrue(quick.contains("if (runnerLane7349) {"))
+        assertFalse(quick.contains("if (runnerBanked7349) {\n                    // Moonbag already banked"))
+        assertTrue(quick.indexOf("if (runnerLane7349) {") < quick.indexOf("else if (bothConfirm10x)"))
+        assertTrue(quick.indexOf("if (runnerLane7349) {") < quick.indexOf("else if (bothConfirm6x)"))
         assertFalse(ex.contains("        if (ts.position.isPaperPosition) return null\n        val mbKey7322"))
         assertTrue(ex.contains("if (moonbagWouldAct7349(ts, reason)) {"))
         assertFalse(ex.contains("pct(pos.entryPrice, effectivePrice).coerceIn(-100.0, PAPER_GAIN_CLAMP_PCT_7271)"))
@@ -12690,7 +12700,7 @@ class GoldenTapeRegressionTest {
         val bot = java.io.File("src/main/kotlin/com/lifecyclebot/engine/BotService.kt").readText()
         assertTrue(bot.contains("CORE_ENSEMBLE_ELECTED_7389"))
         assertTrue(bot.contains("CoreNativeDispatch8527.currentCore8527(") && bot.contains("LaneExecutionCoordinator.laneCanOwnExecution6910(\"CORE\")") && bot.contains("intent.canonicalLane != \"CORE\""))
-        assertTrue(bot.contains("com.lifecyclebot.v3.scoring.MoonshotTraderAI.stopFor(ts.mint)"))
+        assertTrue(bot.contains("com.lifecyclebot.v3.scoring.MoonshotTraderAI.stopFor(ts, pos)"))
         assertTrue(bot.contains("laneName4588 == \"CORE\""))
         assertTrue(bot.contains("ts.position.tradingMode.uppercase() in setOf(\"BLUE_CHIP\", \"BLUECHIP\")"))
         assertTrue(bot.contains("TREASURY_V3_SCORE_REJECT_NOT_BINDING_7389"))
@@ -12713,11 +12723,18 @@ class GoldenTapeRegressionTest {
         assertTrue(ex.contains("private const val MAX_POSITION_SOL = 0.25"))
         assertTrue(ex.contains("currentMomentum < -2.0 && com.lifecyclebot.engine.truth.LaneSweep8555.profitExitAllowed(pnlPct) && ride.partialRungsTaken == 0")) // superseded by V5.0.8555 §LANE_SWEEP: LIVE keeps pnl > 0
         val moon = java.io.File("src/main/kotlin/com/lifecyclebot/v3/scoring/MoonshotTraderAI.kt").readText()
-        assertTrue(moon.contains("ExitDoctrine8169.earlyRunnerStopMag8169(mint)"))
+        assertTrue(moon.contains("ExitDoctrine8169.earlyRunnerStopMag8169(ts, held)"))
         // CORE's score is blended with its voters; V3 position/cooldown holds still bind TREASURY.
         assertTrue(bot.contains("laneScoredBase7389(base, native.score.toDouble(), native.confidence.toDouble())"))
         assertTrue(bot.contains("v3RejectReason7389 in setOf(\"TOO_OLD\", \"SCORE_TOO_LOW\", \"SIZE_ZERO\")"))
-        assertTrue("Receipt-backed DIP close P&L must outrank a hypothetical percent projection", dip.contains("val pnlSol = settled8527?.realizedPnlSol ?: (pos.entrySol * pos.remainingFrac * pnlPct / 100)"))
+        val dipClose9568 = dip.substringAfter("fun closeDip(").substringBefore("val isWin = pnlPct > 0.0")
+        val dipRequiredReceipt9568 = dipClose9568.indexOf("val receipt = canonicalSlice8527 ?: return")
+        val dipVerifiedReceipt9568 = dipClose9568.indexOf("receipt.belongsToHistory8527(row)")
+        val dipSliceNet9568 = dipClose9568.indexOf("val pnlSol = receipt.realizedPnlSol")
+        assertTrue("DIP may book only a verified terminal receipt, not a mark projection",
+            dipRequiredReceipt9568 >= 0 && dipRequiredReceipt9568 < dipVerifiedReceipt9568 &&
+                dipVerifiedReceipt9568 < dipSliceNet9568)
+        assertTrue(dipClose9568.contains("val pnlPct = whole8527.returnPct"))
         assertTrue(dip.contains("FluidLearningAI.fluidProfitFloor(pos.recoveryHighPct, holdSeconds = dipHoldSec7389, lane = \"DIP_HUNTER\")"))
         assertTrue(bot.contains("DIP_TARGET_PARTIAL_TAKE_PROFIT_50PCT"))
         assertTrue(com.lifecyclebot.engine.sell.SellReasonClassifier.fromString("DIP_TARGET_PARTIAL_TAKE_PROFIT_50PCT") == com.lifecyclebot.engine.sell.ExitReason.PARTIAL_TAKE_PROFIT)
@@ -13034,10 +13051,10 @@ class GoldenTapeRegressionTest {
         assertFalse(src.contains("com.lifecyclebot.engine.ChopFilter"))
         // stopFor (fast tick path): no sub-60s gate narrows `stop` below the
         // -5/hard-floor band computed just above it.
-        val stopForBody = src.substringAfter("fun stopFor(mint: String): Double? {")
+        val stopForBody = src.substringAfter("fun stopFor(ts: com.lifecyclebot.data.TokenState, held: com.lifecyclebot.data.Position): Double? {")
             .substringBefore("fun restorePosition(")
         // Unified Moonshot doctrine owns the first-phase stop in fast tick and checkExit.
-        assertTrue(stopForBody.contains("if (holdMinutes <= 12) stop = maxOf(stop, -com.lifecyclebot.engine.ExitDoctrine8169.earlyRunnerStopMag8169(mint))"))
+        assertTrue(stopForBody.contains("if (holdMinutes <= 12) stop = maxOf(stop, -com.lifecyclebot.engine.ExitDoctrine8169.earlyRunnerStopMag8169(ts, held))"))
         assertFalse(stopForBody.contains("holdSeconds < 60"))
         // No separate death-cutoff return may precede the peak update.
         val hardFloorExitAt = src.indexOf("if (pnlPct <= effectiveHardFloor)")
@@ -13308,7 +13325,7 @@ class GoldenTapeRegressionTest {
         assertFalse(moon.contains("EARLY_TIGHT_STOP_PCT_7696"))
         assertFalse(moon.contains("minOf(-5.0, effectiveHardFloor)"))
         // V5.0.8030 — the ≤12-minute tier holds a runner floor; V5.0.8169 — it is the position's own doctrine stop (15-25%).
-        assertTrue(moon.contains("if (holdMinutes <= 12) stop = maxOf(stop, -com.lifecyclebot.engine.ExitDoctrine8169.earlyRunnerStopMag8169(mint))"))
+        assertTrue(moon.contains("if (holdMinutes <= 12) stop = maxOf(stop, -com.lifecyclebot.engine.ExitDoctrine8169.earlyRunnerStopMag8169(ts, held))"))
         assertTrue(moon.contains("private const val HARD_FLOOR_STOP = -20.0"))
 
         val bot = java.io.File("src/main/kotlin/com/lifecyclebot/engine/BotService.kt").readText()
@@ -14085,7 +14102,7 @@ class GoldenTapeRegressionTest {
         assertTrue(amp.contains("AUTONOMOUS_META_CREDIT_LANE_STAMP_7723"))
         assertTrue(amp.contains("AUTONOMOUS_META_PENDING_PRUNED_7723"))
         val envSrc = java.io.File("src/main/kotlin/com/lifecyclebot/engine/truth/AateDecisionEnvelope6512.kt").readText()
-        assertTrue(envSrc.contains("AutonomousMetaPolicy.recordOutcome(env.mint, env.realizedReturnPct, env.lane, env.mode)"))
+        assertTrue(envSrc.contains("AutonomousMetaPolicy.recordExactOutcome9553(it, env.realizedReturnPct, env.tradeId)"))
         assertFalse(java.io.File("src/main/kotlin/com/lifecyclebot/engine/Executor.kt").readText().contains("AutonomousMetaPolicy.recordOutcome("))
         val mp = com.lifecyclebot.engine.AutonomousMetaPolicy
         assertEquals(mp.contextKey("MOONSHOT", 57, "NORMAL", "LIVE"), mp.contextKey("MOONSHOT", 57, "NORMAL", "LIVE"))
@@ -14919,7 +14936,7 @@ class GoldenTapeRegressionTest {
         val bot = java.io.File("src/main/kotlin/com/lifecyclebot/engine/BotService.kt").readText()
         val helper = bot.substringAfter("private fun planOwnsExit7754(").substringBefore("\n    }\n")
         assertTrue(helper.contains("if (runner && (stopSide || plan.firstTargetTaken)) return false"))
-        assertTrue(bot.contains("val exitSignal = moonshotExitSignal7755(ts, currentPrice)"))
+        assertTrue(bot.contains("val exitSignal = moonshotExitSignal7755(ts, currentPrice, evaluatedLotA03)"))
         assertTrue(bot.contains("sig == com.lifecyclebot.v3.scoring.MoonshotTraderAI.ExitSignal.TRAILING_STOP"))
         // V5.0.7955 — the lane's runner flag now reaches exitFor through the learned exit profile.
         assertTrue(bot.contains("ExitProfile7955.runnerExits7955(plan7955, RunnerExitProfile7277.isRunnerLane(pos.tradingMode)),"))
@@ -14931,7 +14948,7 @@ class GoldenTapeRegressionTest {
     fun V5_0_7756_process_token_cycle_reads_moonshot_exits_through_one_helper_call() {
         val bot = java.io.File("src/main/kotlin/com/lifecyclebot/engine/BotService.kt").readText()
         val cycle = bot.substringAfter("private fun processTokenCycle(").substringBefore("\n    private fun ")
-        assertTrue(cycle.contains("val exitSignal = moonshotExitSignal7755(ts, currentPrice)"))
+        assertTrue(cycle.contains("val exitSignal = moonshotExitSignal7755(ts, currentPrice, evaluatedLotA03)"))
         assertFalse(cycle.contains("planOwnsExit7754("))
         assertFalse(cycle.contains("com.lifecyclebot.v3.scoring.MoonshotTraderAI.checkExit(ts.mint, currentPrice)"))
         assertEquals(java.io.File("../../AATE_VERSION").readText().trim(), java.io.File("../AATE_VERSION").readText().trim())

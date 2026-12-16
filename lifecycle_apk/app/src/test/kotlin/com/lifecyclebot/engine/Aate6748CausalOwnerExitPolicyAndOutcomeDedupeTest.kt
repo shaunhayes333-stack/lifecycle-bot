@@ -1,5 +1,9 @@
 package com.lifecyclebot.engine
 
+import org.json.JSONArray
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -13,10 +17,9 @@ import java.io.File
  *      definitive owner-lane stamp and drive UnifiedPolicyHead
  *      bindDecisionFallback6713 so specialist learning still fires
  *      against the real owner.
- *   §6 EXIT_TUNER_RESOLVED_AUTHORITY — LaneExitTuner's closed-loop
- *      output and LaneStrategyReplay's replay-bias output no longer
- *      multiply. Closed-loop is authoritative once matured
- *      (n >= MIN_SAMPLE); replay is only consulted during bootstrap.
+ *   §6 EXIT_TUNER_RESOLVED_AUTHORITY — Neither pooled closed-loop state
+ *      nor the retired summary-replay adapter may set serving TP/SL.
+ *      The historical JUnit name is kept for the baseline inventory.
  *   §7 PER_CANDIDATE_LEARNING_COALESCE — a settled mint counts as
  *      exactly one hypothesis-engine sample; duplicate settlement
  *      events (recovery replay, terminal reconstruction) are deduped.
@@ -54,27 +57,36 @@ class Aate6748CausalOwnerExitPolicyAndOutcomeDedupeTest {
     @Test
     fun `LaneExitTuner resolves closed-loop OR replay bias, never both simultaneously`() {
         val src = File("src/main/kotlin/com/lifecyclebot/engine/learning/LaneExitTuner.kt").readText()
-        // Closed-loop maturity is the switch between the two authorities.
-        assertTrue(
-            "getTpMult MUST branch on closed-loop maturity",
-            src.contains("closedLoopMature") &&
-                src.contains("laneSt.window.size >= MIN_SAMPLE"),
-        )
-        // The regression: the previous impl multiplied both sources.
-        // Assert the multiply chain no longer exists in the getters.
-        val tpGetterIdx = src.indexOf("fun getTpMult(")
-        val slGetterIdx = src.indexOf("fun getSlMult(")
-        val tpGetterBody = src.substring(tpGetterIdx, kotlin.math.min(tpGetterIdx + 700, src.length))
-        val slGetterBody = src.substring(slGetterIdx, kotlin.math.min(slGetterIdx + 700, src.length))
-        val forbiddenPattern = "(lanes[key]?.tpMult ?: 1.0) * (replayBiasByLane[key]?.tpMult ?: 1.0)"
-        assertTrue(
-            "getTpMult MUST NOT multiply closed-loop × replay (they are two authorities, not two factors)",
-            !tpGetterBody.contains(forbiddenPattern),
-        )
-        assertTrue(
-            "getSlMult MUST NOT multiply closed-loop × replay",
-            !slGetterBody.contains(forbiddenPattern.replace("tpMult", "slMult")),
-        )
+        assertFalse("Summary replay must not re-enter the tuner", src.contains("replayBiasByLane"))
+        val tuner = com.lifecyclebot.engine.learning.LaneExitTuner
+        val saved = tuner.exportState()
+        try {
+            tuner.reset()
+            val state = JSONObject()
+            for (mode in listOf("LIVE", "PAPER")) {
+                val window = JSONArray()
+                repeat(12) { window.put(JSONObject().put("p", 20.0).put("k", 45.0).put("w", true).put("s", false)) }
+                state.put("$mode|MOONSHOT",
+                    JSONObject().put("v", 7835).put("tp", 1.23).put("sl", 0.85).put("life", 12).put("win", window))
+            }
+            tuner.importState(state.toString())
+            val retained = JSONObject(tuner.exportState())
+            for (mode in listOf("LIVE", "PAPER")) {
+                val book = retained.getJSONObject("$mode|MOONSHOT")
+                assertEquals(1.23, book.getDouble("tp"), 0.0)
+                assertEquals(0.85, book.getDouble("sl"), 0.0)
+                assertEquals(12, book.getJSONArray("win").length())
+                LearningEnvironment7835.withMode(mode) {
+                    for (lane in listOf("MOONSHOT", "EXPRESS", "CORE", "QUALITY")) {
+                        assertEquals("$mode $lane", 1.0, tuner.getTpMult(lane), 0.0)
+                        assertEquals("$mode $lane", 1.0, tuner.getSlMult(lane), 0.0)
+                    }
+                }
+            }
+        } finally {
+            tuner.reset()
+            tuner.importState(saved)
+        }
     }
 
     // ─── §7 PER_CANDIDATE_LEARNING_COALESCE ─────────────────────────

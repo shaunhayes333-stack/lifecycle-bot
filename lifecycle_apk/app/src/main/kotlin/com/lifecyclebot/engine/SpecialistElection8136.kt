@@ -854,9 +854,11 @@ object SpecialistElection8136 {
             noteFdgDataDefer8397(mint, l, version, why, qualified, normalised, nowMs)
             return
         }
-        if (!shouldTrade) fdgRefusals8136["$l|$mint"] = why to nowMs
         synchronized(lock8136) {
             val r = recordFor8136(mint, version, nowMs) ?: return
+            // Rescue reads this reason to distinguish token-wide walls from lane fit refusals.
+            // Only a verdict accepted by the current election lineage can publish it.
+            if (!shouldTrade) fdgRefusals8136["$l|$mint"] = why to nowMs
             if (l == r.primary) r.primaryVerdictSeen = true
             val s = r.slots[l] ?: if (qualified) slotFor8136(r, l, normalised, nowMs) else { unqualifiedFdg8136++; return }
             if (r.primary.isEmpty()) { setPrimary8136(r, l, nowMs); r.primaryVerdictSeen = true }

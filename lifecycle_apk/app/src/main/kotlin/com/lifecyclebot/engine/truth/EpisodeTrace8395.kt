@@ -164,9 +164,18 @@ object EpisodeTrace8395 {
     }
 
     fun onSubmission(attemptId: String, mode: String, mint: String, version: Long, lane: String, atMs: Long, sizeSol: Double) {
-        val ep = byAttempt[attemptId]?.let { episodes[it] } ?: locate(mode, mint, version, lane)
+        val gen = generation()
+        val exactKey = episodeKey(mode, mint, version, lane, gen)
+        val ep = byAttempt[attemptId]?.let { episodes[it] } ?: episodes[exactKey]
             ?: run { inc("EPISODE_TRACE_SUBMISSION_UNBOUND_8395"); return }
-        add(ep, Event(Stage.SUBMISSION, "ENTERED", attemptId.take(40), Basis.DECISION, atMs, sizeSol, ep.lane))
+        synchronized(ep) {
+            // An old attempt index survives a rebound; it points at the episode, not its current ticket.
+            if (ep.key != exactKey || ep.attemptId != attemptId || attemptId.isBlank()) {
+                inc("EPISODE_TRACE_SUBMISSION_UNBOUND_8395")
+                return
+            }
+            add(ep, Event(Stage.SUBMISSION, "ENTERED", attemptId.take(40), Basis.DECISION, atMs, sizeSol, ep.lane))
+        }
     }
 
     /** The confirmed fill: actual cost is realised money (paper canonical ledger or the verified live receipt). */

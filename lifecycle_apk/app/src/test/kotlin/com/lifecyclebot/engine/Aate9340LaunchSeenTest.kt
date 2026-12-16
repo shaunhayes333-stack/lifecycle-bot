@@ -71,14 +71,16 @@ class Aate9340LaunchSeenTest {
         assertTrue(s.contains("pickStops9341{"))
     }
 
-    @Test fun aPickIsNotChargedItsCostTwice() {
+    @Test fun aPickDoesNotReplaceTheMintsOwnGrossOrRelaxItsMargin() {
         val g = RunnerGrabLane8343
-        assertEquals(1.0, g.pickMargin9341(g.EVIDENCE_HUNTER_9240, 1.5), 0.0)
-        assertEquals(1.5, g.pickMargin9341("TAPE", 1.5), 0.0)
-        assertEquals(1.5, g.pickMargin9341(null, 1.5), 0.0)
-        // record +10.4 net -> gross 13.4: at a 9.5 % round trip the old 1.5x test refused, the pick still pays +3.9 % after cost
-        assertFalse(com.lifecyclebot.engine.truth.NetEdge8030.entryClears8030(13.4, 9.5, 1.5))
-        assertTrue(com.lifecyclebot.engine.truth.NetEdge8030.entryClears8030(13.4, 9.5, g.pickMargin9341(g.EVIDENCE_HUNTER_9240, 1.5)))
-        assertFalse("a cost above the whole move still refuses", com.lifecyclebot.engine.truth.NetEdge8030.entryClears8030(13.4, 14.0, 1.0))
+        val ticket = RunnerGrabLane8343.Legs8343(
+            false, null, false, g.VENUE_CURVE_8343, g.EVIDENCE_HUNTER_9240,
+            4.3, 8.0, 0.0, 0, null, 1.5,
+        )
+        assertEquals("ECONOMICS_1_5X_COST", g.refusal8343(ticket))
+        assertEquals("MOVE_UNVERIFIED", g.refusal8343(ticket.copy(expectedGrossPct = Double.NaN)))
+        assertEquals("ECONOMICS_1_5X_COST", g.refusal8343(ticket.copy(expectedGrossPct = 10.4)))
+        assertEquals(null, g.refusal8343(ticket.copy(expectedGrossPct = 15.0)))
+        assertEquals("SAFETY_HARD_BLOCK", g.refusal8343(ticket.copy(expectedGrossPct = 15.0, safety = "SAFETY_HARD_BLOCK")))
     }
 }

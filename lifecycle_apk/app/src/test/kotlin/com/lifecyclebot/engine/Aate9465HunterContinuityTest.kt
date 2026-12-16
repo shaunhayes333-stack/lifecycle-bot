@@ -111,9 +111,11 @@ class Aate9465HunterContinuityTest {
         val a = self("A",30.0);val b=self("B",70.0)
         val score=receipt(source=a.producer9465,lag=1000L)
         H.pickForTest9230("mint",H.Pick9230(100000L,.001,20.0,0,35.0,receipt9465=score))
-        S.installForTest9465(a);assertEquals(30.0,H.fireRecord9230("mint",100001L)!!,0.0)
-        S.installForTest9465(b);assertEquals(30.0,H.fireRecord9230("mint",100001L)!!,0.0)
-        S.installForTest9465(null);assertEquals(30.0,H.fireRecord9230("mint",100001L)!!,0.0)
+        // superseded by V5.0.9561 (R155) — the pick's expected net is its own coin's score (20.0); its producer keeps the spread
+        S.installForTest9465(a);assertEquals(20.0,H.fireRecord9230("mint",100001L)!!,0.0)
+        S.installForTest9465(b);assertEquals(20.0,H.fireRecord9230("mint",100001L)!!,0.0)
+        S.installForTest9465(null);assertEquals(20.0,H.fireRecord9230("mint",100001L)!!,0.0)
+        assertEquals(H.recordProducer9465(a.producer9465)[2],H.recordFor9231("mint")[2],0.0)
         repeat(H.MIN_FORWARD_N_9230) { i -> H.gradeStateForTest9465(saved("coin-$i",listOf(receipt("a-$i",lag=1000L,source=a.producer9465))),100000L) }
         assertFalse(H.armedProducer9465(a.producer9465));assertTrue(H.armedProducer9465(b.producer9465));assertTrue(H.armed9230())
         assertEquals(60,H.forwardForTest9465(a.producer9465).first);assertEquals(0,H.forwardForTest9465(b.producer9465).first)
@@ -194,6 +196,25 @@ class Aate9465HunterContinuityTest {
         assertEquals(self.producer9465,scored.scored9465.first().producer9465)
         assertEquals(20.0,scored.scored9465.first().score,0.0);assertEquals(50.0,scored.scored9465.first().actualScore9465!!,0.0)
         assertEquals(11000L,scored.scored9465.first().decisionMs9465);assertEquals(1000L,scored.scored9465.first().lagMs9461)
+    }
+
+    @Test fun selfPickPublishesSelectingScoreAndLegacyTapeRestoresTheSameScore() {
+        H.installForTest9230(H.parseModel9230("""{"names":[],"base":-12,"cut":10,"trees":[]}"""))
+        S.installForTest9465(self("producer-score-identity", 30.0))
+        val state = T.Saved("full-mint", 1000L, false, 0, false, 0, false, 11001L, 0L,
+            listOf(bars().first()), emptyList())
+        val scored = H.scoreStateForTest9465(state, 12000L)
+        val selected = scored.scored9465.single { it.pick }
+        val pick = requireNotNull(scored.pick9465)
+        assertEquals(-12.0, selected.score, 0.0) // shipped comparator did not select
+        assertEquals(50.0, selected.actualScore9465!!, 0.0)
+        assertEquals(50.0, pick.score, 0.0)
+        val legacy = T.Saved(scored.mint, scored.bornMs, scored.paired, scored.crossed, scored.picked, scored.copyBits,
+            scored.graded15m, scored.lastSeen, scored.openBucket, scored.bars, scored.scored, scored.scored9465,
+            scored.cutIdx9465, scored.cuts9465, scored.dev9465, scored.open9465, pick.copy(score = selected.score))
+        val restored = requireNotNull(H.roundTripStateForTest9465(decoded(legacy)).pick9465)
+        assertEquals(50.0, restored.score, 0.0)
+        assertEquals(pick.copy(score = 50.0), restored) // no time, identity, or mark refresh
     }
 
     @Test fun futureScoreUsesSameLosslessClosedBarsCutsAndDevAfterRestore() {

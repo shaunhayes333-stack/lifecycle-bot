@@ -22,8 +22,36 @@ class Aate9465HunterValidationTest {
     private fun cohort()=(0..2).flatMap { d -> (0 until 300).flatMap { i -> (0..2).map { t -> row("day$d-mint$i",d,i,t) } } }
     private fun now()=start+4*day
 
+    private fun withRunner(data: List<S.Row9462>, ordinaryWin: Float = 45f): List<S.Row9462> = data.map { r ->
+        val o = requireNotNull(r.observation9465)
+        if (r.y <= 0f) r else {
+            val value = if (o.mint.endsWith("-mint0")) 250f else ordinaryWin
+            S.Row9462(r.x, value, r.bornMs, o.copy(lineNet9470 = value.toDouble()))
+        }
+    }
+
+    @Test fun neitherAnOrdinaryOnlyFitNorATailWithTinyOrdinaryWinsCanReplaceShipped() {
+        val ordinaryOnly = requireNotNull(S.fitCausal9465(cohort(), now()) { false })
+        assertTrue(ordinaryOnly.picks.won25 > 0)
+        assertEquals(0, ordinaryOnly.picks.won200)
+        assertFalse(ordinaryOnly.serving)
+
+        val tinyOrdinary = requireNotNull(S.fitCausal9465(withRunner(cohort(), 10f), now()) { false })
+        assertTrue(tinyOrdinary.picks.won200 > 0)
+        assertEquals(10.0, tinyOrdinary.picks.ordinaryWinMean, 0.0)
+        assertFalse(tinyOrdinary.serving)
+    }
+
+    @Test fun allPositiveOrdinaryExitsCountAndExactly200IsNotARunner() {
+        val stats = S.stat9462(listOf(-10.0, 5.0, 15.0, 200.0, 201.0))
+        assertEquals(220.0 / 3, stats.ordinaryWinMean, 1e-9)
+        assertEquals(1, stats.won25)
+        assertEquals(1, stats.won200)
+        assertTrue(S.stat9462(listOf(-10.0, 250.0)).ordinaryWinMean.isNaN())
+    }
+
     @Test fun fullMintDayValidationHasNoFutureLabelsAndCountsOnlyTheFirstTimelyPick() {
-        val fit=requireNotNull(S.fitCausal9465(cohort(),now()){false});val v=requireNotNull(fit.validation9465)
+        val fit=requireNotNull(S.fitCausal9465(withRunner(cohort()),now()){false});val v=requireNotNull(fit.validation9465)
         assertEquals(600,v.trainMints);assertEquals(300,v.testMints)
         assertTrue(v.lastTrainLabelMs<v.firstTestDecisionMs)
         assertTrue(v.trainDays.intersect(v.testDays.toSet()).isEmpty())

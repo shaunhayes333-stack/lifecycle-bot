@@ -1,5 +1,6 @@
 package com.lifecyclebot.engine.truth
 
+import com.lifecyclebot.engine.cortex.LaneCheatSheet8323.NeutralOrigin8323
 import com.lifecyclebot.data.TokenState
 import com.lifecyclebot.engine.PipelineHealthCollector
 import java.util.concurrent.ConcurrentHashMap
@@ -121,6 +122,7 @@ object CandidateAdmission8136 {
         /** Executed-print velocity witness, current for at most 20 seconds (RunTape8293). */
         val highVelocityTape8520: Boolean = false,
         /** Conservative 30m GROSS executed-tape cohort lower bound; NaN when evidence is thin. */
+        // Retained for research/replay compatibility; never phase authority.
         val tapeLowerGross8520: Double = Double.NaN,
         /**
          * V5.0.8507 — the coin is a watchlist re-check (TokenState.source WATCHLIST: re-hydrated by the pair poll, no live
@@ -214,6 +216,8 @@ object CandidateAdmission8136 {
         val sourceExitAt9043: Long = 0L,
         val admissionPrice9067: TokenFacts.Fact? = null,
         val edgeDecisionAt9470: Long = 0L,
+        val sheetReadSucceeded8323: Boolean = false,
+        val sheetNeutralOrigins8323: Map<String, NeutralOrigin8323> = emptyMap(),
     ) {
         val launchOpportunity9043: Pair<String, Long>? get() = launchFire9043?.let { LaunchSniper8748.opportunity9043(it) }
         /** V5.0.9001 — what comes off a record POOLED over every age (setup, timing, Cortex cohort, runner grab) at a support test. */
@@ -254,6 +258,9 @@ object CandidateAdmission8136 {
         val strategyClockWitness8535: Boolean = false,
         /** V5.0.8577 — a LIVE candidate its own lane qualified: the gate's learned doors are advisory for it (LaneAuthority8577). */
         val laneQualified8577: Boolean = false,
+        /** This setup’s current projected move less the same decision’s sized cost; not a fill. */
+        val tokenNetAtSizedCost9553: Double? = null,
+        val sheetFence8323: SheetFence8323.Read? = null,
     ) {
         val admitted: Boolean get() = terminal == Terminal8136.ADMIT
         val compact: String get() = "${terminal.name}:$reason${chosenSetup?.let { " setup=$it" } ?: ""} [${trace.joinToString("; ")}]"
@@ -520,13 +527,16 @@ object CandidateAdmission8136 {
      * V5.0.8520 — use observed extreme tape velocity as a candidate-specific phase witness.
      * This clears only the auxiliary chart/phase/reclaim wait. It never overrides missing
      * price, quote, token-map, sellability, safety, structural risk, losing evidence or
-     * the lane's own score and sized executable cost margin.
+     * the lane's own score and sized executable cost margin. The material-headroom
+     * witness belongs to this mint; the global tape cohort is not its phase.
      */
     internal fun highVelocityFastTrack8520(c: Candidate8136): Boolean =
         c.live && c.highVelocityTape8520 && !c.watchlistRecheck8507 &&
             c.lane.uppercase() in setOf("MOONSHOT", "SHITCOIN", "EXPRESS") &&
+            c.entryWait8506 in setOf("FLOW_UNOBSERVED", "STAGE_UNRESOLVED", "NO_PHASE_TRIGGER", "NO_RECLAIM") &&
+            c.stage !in setOf("DUMPING", "PEAK_EXHAUSTION", "RUG_PRONE") &&
             optionalNativeContextClears8213(c, c.expectedGrossPct) &&
-            com.lifecyclebot.engine.RunTape8293.conservativeNetFastTrack8520(c.tapeLowerGross8520, c.costPct)
+            com.lifecyclebot.engine.RunTape8293.conservativeNetFastTrack8520(c.expectedGrossPct, c.costPct)
 
     /** A generic chart classifier's no-match cannot erase a named strategy that actually fired.
      * This settles only NO_PHASE_TRIGGER; it grants no statistical edge and skips no later check.
@@ -557,6 +567,13 @@ object CandidateAdmission8136 {
 
     // ── the decision ──
 
+    private fun ownNetAtSizedCost9553(c: Candidate8136, setup: String?): Double? {
+        if (setup.isNullOrBlank() || !c.costSizeSol.isFinite() || c.costSizeSol <= 0.0 ||
+            !c.costPct.isFinite() || c.costPct < 0.0) return null
+        val gross = if (setup == c.selectedSetup) c.expectedGrossPct else c.expectedGrossBySetup[setup] ?: return null
+        return (gross - c.costPct).takeIf { it.isFinite() }
+    }
+
     /** Pure: the one terminal admission for [c]. Order: safety, structure, loss patterns, timing, economics, data, edge, prior. */
     fun decide8136(c: Candidate8136, doorBinds8393: (String) -> Boolean = { true }): Decision8136 {
         val trace = ArrayList<String>(10)
@@ -566,6 +583,7 @@ object CandidateAdmission8136 {
             c.sheet8323.values.none { it == SHEET_AVOID_8323 } || doorBinds8393("SHEET_AVOID_8323")
         }
         trace += "lane=${c.lane} version=${c.candidateVersion} setup=${c.selectedSetup ?: "-"} regime=${c.regime.ifBlank { "-" }} stage=${c.stage.ifBlank { "-" }}${if (c.hotLaunch) " hot" else ""}"
+        var sheetFence8323: SheetFence8323.Read? = null
         var decisionGross = c.expectedGrossPct
         var net = if (decisionGross.isFinite() && c.costPct.isFinite()) decisionGross - c.costPct else Double.NaN
         trace += "gross=${fmt8136(decisionGross)} cost=${fmt8136(c.costPct)} net=${fmt8136(net)} downside=${fmt8136(c.downsidePct)}" +
@@ -577,7 +595,9 @@ object CandidateAdmission8136 {
                 costPct = c.costPct, costSizeSol = c.costSizeSol, costBreakdown = c.costBreakdown, costMargin8391 = c.costMargin8391,
                 evaluatedStage = c.stage, evaluatedEntryWait = c.entryWait8506,
                 nativePhaseWitness8528 = t == Terminal8136.ADMIT && setup == c.selectedSetup && nativePhaseWitness8528(c, sheetAvoidBinds9465),
-                strategyClockWitness8535 = t == Terminal8136.ADMIT && setup == c.selectedSetup && strategyClockWitness8535(c, sheetAvoidBinds9465))
+                strategyClockWitness8535 = t == Terminal8136.ADMIT && setup == c.selectedSetup && strategyClockWitness8535(c, sheetAvoidBinds9465),
+                tokenNetAtSizedCost9553 = if (t == Terminal8136.ADMIT) ownNetAtSizedCost9553(c, setup) else null,
+                sheetFence8323 = sheetFence8323)
 
         // V5.0.8868 §A_PROVEN_FORECAST_IS_NOT_PARKED_ON_AN_OPTIONAL_READ — the learned model's proven call (its lane's
         // picks, or since 8868 the conviction tier the forecast sits in) is candidate-specific evidence. It was read only at
@@ -755,18 +775,38 @@ object CandidateAdmission8136 {
         }
         // V5.0.8323 — the lane's cheat sheet: an AVOIDED strategy (a clear loss on its labels or live closes, and not on its
         //    re-probe slot) trades only as a supported / favoured alternative; with none it refuses. NEUTRAL falls through.
-        if (chosen?.let { c.sheet8323[it] } == SHEET_AVOID_8323) {
+        val checkedSetup8323 = chosen
+        if (checkedSetup8323?.let { c.sheet8323[it] } == SHEET_AVOID_8323) {
             // superseded by V5.0.9465 — the old alternative pivot ran even when the final AVOID door was advisory.
             if (!sheetAvoidBinds9465) {
                 trace += "sheetAvoid8323=$chosen advisory9465"
+                sheetFence8323 = SheetFence8323.read(checkedSetup8323, SheetFence8323.Use.AVOID_ADVISORY)
             } else if (bestSetup != null && bestSetup.id != chosen) {
                 trace += "sheetAvoid8323=$chosen altSetup=${bestSetup.compact}"
+                sheetFence8323 = SheetFence8323.read(checkedSetup8323, SheetFence8323.Use.AVOID_PIVOT)
                 chooseSetup(bestSetup.id)
             } else {
                 trace += "sheetAvoid8323=$chosen"
                 try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("SHEET_AVOID_REFUSED_8323_${c.lane.uppercase()}") } catch (_: Throwable) {}
                 // superseded by V5.0.9465 — the same doorBinds8393("SHEET_AVOID_8323") result was already used upstream.
-                if (!probe8429(c, trace, "SHEET_AVOID_8323")) return done(Terminal8136.REFUSE, "SHEET_AVOID_8323", true, chosen)
+                if (!probe8429(c, trace, "SHEET_AVOID_8323")) {
+                    sheetFence8323 = SheetFence8323.read(checkedSetup8323, SheetFence8323.Use.AVOID_REFUSAL)
+                    return done(Terminal8136.REFUSE, "SHEET_AVOID_8323", true, chosen)
+                }
+                sheetFence8323 = SheetFence8323.read(checkedSetup8323, SheetFence8323.Use.AVOID_PROBE)
+            }
+        } else if (checkedSetup8323 != null) {
+            val read = c.sheet8323[checkedSetup8323]
+            if (read == SHEET_FAVOUR_8323) {
+                sheetFence8323 = SheetFence8323.read(checkedSetup8323, SheetFence8323.Use.FAVOUR_CHECKED)
+            } else if (c.sheetReadSucceeded8323 && read == null &&
+                (checkedSetup8323 == c.selectedSetup || c.setups.any { it.id == checkedSetup8323 })) {
+                val use = when (c.sheetNeutralOrigins8323[checkedSetup8323]) {
+                    NeutralOrigin8323.RECORD -> SheetFence8323.Use.CHECKED_NEUTRAL
+                    NeutralOrigin8323.AVOID_REPROBE -> SheetFence8323.Use.CHECKED_NEUTRAL_AFTER_SHEET_REPROBE
+                    NeutralOrigin8323.MISSING, null -> SheetFence8323.Use.NO_SHEET_RECORD
+                }
+                sheetFence8323 = SheetFence8323.read(checkedSetup8323, use)
             }
         }
         // V5.0.8169 — a loss pattern refuses on the record graded since the epoch; an older one is noted and decays to
@@ -844,9 +884,12 @@ object CandidateAdmission8136 {
         val chosenRec = c.setups.firstOrNull { it.id == chosen }
         // V5.0.8316 — edge assembly (the SUPPORT tests) reads every record past the realised shortfall: the shifted twins.
         val chosenProof8316 = c.setupsProof8290.firstOrNull { it.id == chosen }
+        val cohort8290 = LiveAdmissionProof8290.shift8290(c.cortexStrong8200, c.pooledShortfall9001)
+        if (c.live && cohort8290 != null) trace += "cortexCohortResearchOnly=${cohort8290.compact}"
         val edge = listOfNotNull(bestSetup ?: chosenProof8316?.takeIf { supported8136(it, c.costPct) }, liveCellProof8290?.takeIf { cellSupported },
-            // V5.0.8290 — the Cortex cohort is read past the same realised shortfall as every other label record.
-            LiveAdmissionProof8290.shift8290(c.cortexStrong8200, c.pooledShortfall9001)?.takeIf { supported8136(it, c.costPct) && !losing8136(cellLoss) },  // V5.0.8200
+            // A pooled STRONG export can annotate a live mint but cannot award it
+            // a specific buy permit or downstream timing/sizing authority on its own.
+            cohort8290.takeIf { !c.live }?.takeIf { supported8136(it, c.costPct) && !losing8136(cellLoss) },
             LiveAdmissionProof8290.shift8290(c.runnerGrab8245, c.pooledShortfall9001)?.takeIf { grabSupported8245(it) && !losing8136(cellLoss) },   // V5.0.8245 / 8316
             market8723?.takeIf { !losing8136(cellLoss) || pocketAnswersCell8971 })   // V5.0.8723; 8971: a proven pocket answers the cell
             .maxByOrNull { it.lowerPct }
@@ -862,10 +905,9 @@ object CandidateAdmission8136 {
         // +20% and manufacture an economics approval. The historical record
         // selects a setup, but only the setup's own current quote/move may
         // clear execution economics (8153). Restore the original contract.
-        // V5.0.8171 — when BOTH current and original move forecasts are
-        // missing, retain the separate proven-net fallback. A known weak
-        // observed move always wins over a historical mean.
-        if (!decisionGross.isFinite() && !c.expectedGrossPct.isFinite() && edge != null && edge.netOfCost &&
+        // V5.0.8171 — historical fallbacks are retained only for paper research.
+        // A missing live token forecast is a named data wait, never an invented profitable trade.
+        if (!c.live && !decisionGross.isFinite() && !c.expectedGrossPct.isFinite() && edge != null && edge.netOfCost &&
             edge.lowerPct.isFinite() && edge.lowerPct > 0.0 &&
             c.costPct.isFinite() && c.costPct >= 0.0) {
             decisionGross = edge.lowerPct + c.costPct
@@ -875,9 +917,9 @@ object CandidateAdmission8136 {
         // V5.0.8868 — the same fallback from the learned model's proven call when no setup record stands: both moves
         // missing, the call POSITIVE, its record's lower bound above zero. A known current move still wins (8846 doctrine);
         // the economics check below judges the proven bound exactly as it judges any move.
-        val modelLower8868 = EdgeModel8537.provenLower8868(c.edge8537)
+        val modelLower8868 = if (c.live) Double.NaN else EdgeModel8537.provenLower8868(c.edge8537)
         var grossFromModel8868 = false
-        if (!decisionGross.isFinite() && !c.expectedGrossPct.isFinite() && edgePick8868 &&
+        if (!c.live && !decisionGross.isFinite() && !c.expectedGrossPct.isFinite() && edgePick8868 &&
             modelLower8868.isFinite() && modelLower8868 > 0.0 && c.costPct.isFinite() && c.costPct >= 0.0) {
             decisionGross = modelLower8868 + c.costPct
             net = modelLower8868
@@ -895,7 +937,7 @@ object CandidateAdmission8136 {
         // falling hour's proven-losing refusal below still binds; the economics check judges this bound like any move.
         var grossFromCell8965 = false
         // 8966: never where the edge assembly keeps the cell out (the lane's own cell record losing).
-        if (!decisionGross.isFinite() && !c.expectedGrossPct.isFinite() && market8723 != null && (!losing8136(cellLoss) || pocketAnswersCell8971) &&
+        if (!c.live && !decisionGross.isFinite() && !c.expectedGrossPct.isFinite() && market8723 != null && (!losing8136(cellLoss) || pocketAnswersCell8971) &&
             market8723.lowerPct.isFinite() && market8723.lowerPct > 0.0 && c.costPct.isFinite() && c.costPct >= 0.0) {
             // a net-of-cost record's bound is a net; a gross record's bound is already the gross move (never counted twice)
             decisionGross = if (market8723.netOfCost) market8723.lowerPct + c.costPct else market8723.lowerPct
@@ -905,23 +947,11 @@ object CandidateAdmission8136 {
             noteCellGross8965(c.lane)
         }
 
-        // V5.0.9223 §A_ROLE_PICK_IS_PRICED_BY_ITS_LANES_STAGE_RECORD — 3 Dec 14:36 (5.0.9220): deferCause8700
-        //    MOONSHOT|FALLING_HOUR=460, MOONSHOT|MOVE_UNREAD=458, SHITCOIN|FALLING_HOUR=162, SHITCOIN|MOVE_UNREAD=64. Neither is a
-        //    fetch: an unread move is a setup with no expected-move record, and the falling hour waits for the hour to turn, so
-        //    both deferred again every cycle. A LIVE coin its own lane qualified, at a stage that lane's own record proves
-        //    (LaneAuthority8577.roleRecord9221: n >= 60, mean - 2 SE > 0), takes that record's lower bound (mean - 2 SE, a net of
-        //    cost) as its move, as a carrying market cell does (8965). A known move wins; the falling hour's proven-losing
-        //    refusal and every other door still bind (DATA_MAP section 329).
-        var grossFromRole9223 = false
-        if (!decisionGross.isFinite() && !c.expectedGrossPct.isFinite() && c.live && specialistQualified8539(c) &&
-            c.costPct.isFinite() && c.costPct >= 0.0) {
-            val lower9223 = roleLower9223(c.lane, c.stage)
-            if (lower9223 != null) {
-                decisionGross = lower9223 + c.costPct
-                net = lower9223
-                grossFromRole9223 = true
-                trace += "grossFromRoleStage9223=${fmt8136(lower9223)} stage=${c.stage} cost=${fmt8136(c.costPct)}"
-                try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("ROLE_STAGE_GROSS_9223_${c.lane.uppercase()}") } catch (_: Throwable) {}
+        // Historical role-stage estimates no longer supply a missing live gross.
+        // Research can still compare the role record via roleLower9223.
+        if (c.live && !decisionGross.isFinite() && specialistQualified8539(c)) {
+            roleLower9223(c.lane, c.stage)?.let { shadow ->
+                trace += "shadowGrossFromRoleStage9223=${fmt8136(shadow)} stage=${c.stage}"
             }
         }
 
@@ -934,7 +964,7 @@ object CandidateAdmission8136 {
         //    is re-judged when the hour turns (the hour is part of its identity, so a held defer is not reused across it).
         // V5.0.8868 — a move supplied by the model's proven call still meets the falling hour's own proven-losing refusal;
         //    only the unproven hour's wait (a defer, not evidence) gives way to it.
-        if ((!decisionGross.isFinite() || grossFromModel8868 || grossFromCell8965 || grossFromRole9223) && moveWaitChosen8418 == NetEdge8030.MOVE_WAIT_FALLING_8418 && !paperExplore8539) {
+        if ((!decisionGross.isFinite() || grossFromModel8868 || grossFromCell8965) && moveWaitChosen8418 == NetEdge8030.MOVE_WAIT_FALLING_8418 && !paperExplore8539) {
             val proof8418 = c.fallingHourProof8418
             // V5.0.9256 — the falling hour's cohort is a pooled record: it binds only once graded on the coins it refused
             if (FallingHourCohort8418.provenLosing8418(proof8418) && doorBinds8393(FALLING_HOUR_PROVEN_LOSING_8418) &&
@@ -945,10 +975,8 @@ object CandidateAdmission8136 {
             }
             if (grossFromModel8868) {
                 trace += "fallingHour8418 setup=${chosen ?: "-"} unproven=${proof8418?.compact ?: "n0"} edgeModelProven8868"
-            } else if (grossFromRole9223) {   // V5.0.9223 — the lane's own stage record answers the unproven hour's wait
-                trace += "fallingHour8418 setup=${chosen ?: "-"} unproven=${proof8418?.compact ?: "n0"} roleStageProven9223"
             } else {
-            if (carried8723) {
+            if (!c.live && carried8723) {
                 // V5.0.8918 — a proven market cell (8723: the base pocket, the agreement pocket) is a record of coins decided in
                 // every hour, falling ones included: the unproven falling hour's wait is not a question it leaves open. 21 Nov
                 // (5.0.8917): 8 of 34 base-pocket coins deferred DATA_DEFER_FALLING_HOUR_8418 on a record n73 lower +20.7 %.
@@ -970,36 +998,28 @@ object CandidateAdmission8136 {
             }
         }
 
-        // V5.0.9177 — the measured READY pocket's after-cost lower bound answers a weaker hand-built move (ReadyPocket9161 doc).
-        // V5.0.9328 §A_BASE_IS_FLAT_BY_DEFINITION — owner, 8 Dec: "sniper, moonshot entries need to be rapid and in a developing
-        // move". 8 Dec 02:31 stage records (5-min net, per lane): BASE pays in every meme lane (MOONSHOT n1235 +15.9 % run 20 %,
-        // EXPRESS n1239 +16.6 %, SHITCOIN n1234 +16.0 %, PROJECT_SNIPER n583 +31.0 %); LAUNCH, BREAKOUT, PULLBACK, PEAK and DUMP
-        // all lose. The base pocket (BASE_START, pool $5k-$100k, off pump.fun) is FULL-proven: n200 +38.6 % lower +27.4 %, each
-        // coin at its worst read under the lane's own exits, both halves positive. Yet 6 Dec: 12 of 12 and 3 of 3 base-pocket
-        // coins were refused, 13 of those 15 by this economics test: a coin at its base has, by definition, a small current
-        // move, and the weak hand-built move outranked the pocket's own record (8846). The pocket's after-cost lower bound,
-        // read past the live shortfall, now answers that weaker move exactly as the measured READY pocket's does (9177).
-        // Only a FULL proof serves base evidence (8947). Safety, holders, data, the buy door and sizing are untouched.
-        val pocket9177 = pocketGross9177(market8723, decisionGross, c.costPct)
-        if (pocket9177 != null) {
+        // Keep the old pooled READY/BASE forecast for comparison only. It may
+        // not replace this candidate's already-computed move or net return.
+        val pooledPocketShadow9177 = pocketGross9177(market8723, decisionGross, c.costPct)
+        if (pooledPocketShadow9177 != null) {
             val base9328 = market8723?.kind == BasePocket8904.KIND_8904
-            trace += "${if (base9328) "grossFromBasePocket9328" else "grossFromReadyPocket9177"}=${fmt8136(pocket9177)} over=${fmt8136(decisionGross)} lower=${fmt8136(market8723?.lowerPct ?: Double.NaN)} cost=${fmt8136(c.costPct)}"
-            decisionGross = pocket9177
-            net = pocket9177 - c.costPct
-            if (base9328) BasePocket8904.noteEconomicsAnswered9328(c.lane, quiet = !c.live)
-            else ReadyPocket9161.noteAnswered9177("ECONOMICS", quiet = !c.live)
+            trace += "${if (base9328) "shadowGrossFromBasePocket9328" else "shadowGrossFromReadyPocket9177"}=${fmt8136(pooledPocketShadow9177)} retained=${fmt8136(decisionGross)} cost=${fmt8136(c.costPct)}"
         }
 
         // 4. execution economics: the expected executable move must clear NetEdge8030.EDGE_MULT x the round trip.
+        // A missing critical LIVE input means the current executable economics are not ready.
+        // Do not terminally refuse on a lower-ranked setup's provisional move while hydration is still due.
+        val criticalMissing8170 = c.missingInputs.filter(::criticalMissing8170)
         val econKnown = decisionGross.isFinite() && c.costPct.isFinite()
         if (econKnown && !NetEdge8030.entryClears8030(decisionGross, c.costPct, c.costMargin8391) && paperExplore8539) {
             trace += "paperExplore8539 economicsAdvisory gross=${fmt8136(decisionGross)} cost=${fmt8136(c.costPct)}"
-        } else if (econKnown && !NetEdge8030.entryClears8030(decisionGross, c.costPct, c.costMargin8391) &&
+        } else if (!c.live && econKnown && !NetEdge8030.entryClears8030(decisionGross, c.costPct, c.costMargin8391) &&
             (try { TuningReport8618.refusedPays9338(c.lane, "EXECUTION_ECONOMICS_8136") } catch (_: Throwable) { false })) {
-            // V5.0.9338 — this desk's own traded record of the coins this test refused pays: the test does not bind this desk
+            // V5.0.9338 — retain the desk's historic refusal study for paper exploration only.
             trace += "economicsRefusedPays9338 lane=${c.lane} gross=${fmt8136(decisionGross)} cost=${fmt8136(c.costPct)}"
             try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("ECONOMICS_REFUSED_PAYS_9338_${c.lane.uppercase()}") } catch (_: Throwable) {}
-        } else if (econKnown && !NetEdge8030.entryClears8030(decisionGross, c.costPct, c.costMargin8391)) {
+        } else if (econKnown && (!c.live || criticalMissing8170.isEmpty()) &&
+            !NetEdge8030.entryClears8030(decisionGross, c.costPct, c.costMargin8391)) {
             // V5.0.8204 — the refusal names its evidence: expected gross, round-trip cost at the ticket it was costed at
             // (CostMeter8151 last ticket / default), and the cost breakdown. 5.0.8202: 319 economic refusals, no record of
             // which notional or liquidity they were judged at.
@@ -1013,7 +1033,6 @@ object CandidateAdmission8136 {
         // V5.0.8283 — history the token is too young to have is recorded here, never waited for (LifecycleData8283).
         if (c.historyUnavailable8283.isNotEmpty()) trace += "historyUnavailable8283=${c.historyUnavailable8283.joinToString(",")} judgedOnLaunchEvidence"
         val stale = priceStale8136(c.priceAgeMs, c.hotLaunch, c.live, feedPeriodMs8855(c.lane))
-        val criticalMissing8170 = c.missingInputs.filter(::criticalMissing8170)
         val nativeOptional8213 = c.missingInputs.isNotEmpty() && edge == null &&
             optionalNativeContextClears8213(c, decisionGross)
         // V5.0.8279 — the native admit sits behind the generic V3 floor again (8114 doctrine, 7843 second floor).
@@ -1165,7 +1184,18 @@ object CandidateAdmission8136 {
      */
     internal fun bestSetup8153(c: Candidate8136, sheetAvoidBinds9465: Boolean = true): Evidence8136? {
         // V5.0.8316 — a SUPPORT test: ranked on the records past the realised shortfall (Candidate8136.setupsProof8290).
-        val setups8316 = c.setupsProof8290
+        // A proved current native route must not be displaced by a pooled winner whose own current move cannot trade.
+        // This narrows setup selection only; all typed refusals still grade the selected setup downstream.
+        val protectLiveNative = c.live && !c.selectedSetup.isNullOrBlank() &&
+            c.selectedSetup == c.nativeSetup8213 && c.selectedSetup in c.firedSetups8528 &&
+            c.costSizeSol.isFinite() && c.costSizeSol > 0.0 && nativeQualifiedClears8259(c, c.expectedGrossPct)
+        val proof8316 = c.setupsProof8290
+        val setups8316 = if (!protectLiveNative) proof8316 else proof8316.filter { e ->
+            e.id == c.selectedSetup ||
+                (e.id in c.firedSetups8528 && c.expectedGrossBySetup[e.id]?.let { gross ->
+                    NetEdge8030.entryClears8030(gross, c.costPct, c.costMargin8391)
+                } == true)
+        }
         val timings8316 = c.setupTimingsProof8290
         // superseded by V5.0.9465 — V5.0.8323 excluded every AVOID before the door could stand aside under R109.
         // Was: val options = setups8316.filter { !it.suspect8290 && c.sheet8323[it.id] != SHEET_AVOID_8323 }.map { e ->
@@ -1173,6 +1203,13 @@ object CandidateAdmission8136 {
             val t = timings8316[e.id]
             StrategyRank8153.Option8153(e.id, e.n, e.meanPct, e.sePct, e.runnerRate, e.netOfCost,
                 t?.n ?: 0, t?.meanPct ?: Double.NaN, t?.sePct ?: Double.NaN)
+        }
+        // Current fire + current economics identify this setup. Another supported history may not displace it by rank alone.
+        // Do not manufacture support: the named record/timing/AVOID checks still have to permit the native setup.
+        if (protectLiveNative) {
+            val native = options.firstOrNull { it.id == c.selectedSetup }
+            if (native != null && StrategyRank8153.tier8153(native, c.costPct) == StrategyRank8153.Tier8153.SUPPORTED)
+                return setups8316.firstOrNull { it.id == native.id }
         }
         val best = StrategyRank8153.bestSupported8153(options, c.costPct) ?: return sheetFavour8323(c, setups8316, timings8316)
         return setups8316.firstOrNull { it.id == best.id }
@@ -2291,7 +2328,12 @@ object CandidateAdmission8136 {
         val evidenceRevision8870 = FeatureRevision8283.revision8283(ts.mint)
         val sourceContext9326 = ts.source
         val scannerContext9326 = ts.tokenMap.sourceScanner
-        val built = candidateFor8136(ts, laneRaw, nowMs, sizeForQuote8223)
+        // The builder and its net-edge reads are synchronous. Retain only this supplied admission identity; direct
+        // candidate builders remain unjoined, and a nested/failing build restores the previous diagnostic context.
+        val built = SpentMove9526.withEpisode9527(ts.mint, laneKey8223, mode, version, nowMs,
+            try { com.lifecyclebot.engine.BotRuntimeController.currentGeneration() } catch (_: Throwable) { -1L }) {
+            candidateFor8136(ts, laneRaw, nowMs, sizeForQuote8223)
+        }
         val rawCandidate = if (prior8223 != null) built.copy(genericScore = prior8223.score, genericFloor = prior8223.floor) else built
         val candidate = withCryptoNative8871(rawCandidate.copy(candidateVersion = version, live = mode == "LIVE"), cryptoNative8871, nowMs)
         try { PriceAge8549.noteDecision8549(candidate.lane, candidate.priceAgeMs) } catch (_: Throwable) {}   // V5.0.8549
@@ -2595,6 +2637,9 @@ object CandidateAdmission8136 {
         val edge8874 = EdgeModel8537.verdict(ts, lane, cost8153, nowMs)
         LanePocket8934.noteHuntDecision8961(ts, lane, fit?.stage?.name.orEmpty(), edge8874?.predPct, nowMs, selected.orEmpty())
         val launchFire9043 = if (live8290) LaunchSniper8748.capturedFire9043(ts.mint, nowMs) else null
+        var sheetReadSucceeded8323 = false
+        val sheetNeutralOrigins8323 = HashMap<String, NeutralOrigin8323>()
+        val safetyRefusal8323: String?
         return Candidate8136(
             mint = ts.mint,
             lane = lane,
@@ -2636,7 +2681,6 @@ object CandidateAdmission8136 {
             stage = fit?.stage?.name.orEmpty(),
             entryWait8506 = entry?.second,
             highVelocityTape8520 = try { com.lifecyclebot.engine.RunTape8293.freshHighVelocity8520(ts.mint, nowMs) } catch (_: Throwable) { false },
-            tapeLowerGross8520 = try { com.lifecyclebot.engine.RunTape8293.conservativeForwardGross8520() } catch (_: Throwable) { Double.NaN },
             priceAgeMs = priceAge,
             admissionPrice9067 = TokenFacts.priceFact(ts)?.takeIf {
                 live8290 && it.rank == TokenFacts.Rank.CHAIN && it.value == inputPrice9067 &&
@@ -2667,7 +2711,8 @@ object CandidateAdmission8136 {
             stageRecord = stageRecord,
             losingTactic = try { com.lifecyclebot.engine.learning.TacticSwitcher.losingTacticFor8094(ts, lane, selected ?: nativeIdentity8650) } catch (_: Throwable) { null },
             hotLaunch = launch != null && launch.verdict != FreshLaunchSelector7737.LaunchVerdict.NOT_FRESH,
-            safetyRefusal = ReadyPocket9161.answerHolder9177(ReadyPocket9161.answerLpBand9178(safety, ts.safety.hardBlockReasons, ts.mint, nowMs), ts.mint, nowMs),   // V5.0.9177 / 9178 — read after marketCell8723 (argument order)
+            safetyRefusal = ReadyPocket9161.answerHolder9177(ReadyPocket9161.answerLpBand9178(safety, ts.safety.hardBlockReasons, ts.mint, nowMs), ts.mint, nowMs)
+                .also { safetyRefusal8323 = it },   // V5.0.9177 / 9178 — preserve the original safety read order
             structuralRisk = if (fit?.stage == com.lifecyclebot.engine.TokenMetricStageRouter.Stage.RUG_PRONE)
                 "STAGE_RUG_PRONE" + ((try { com.lifecyclebot.engine.TokenMetricStageRouter.snapshot(ts).reason } catch (_: Throwable) { "" }).substringAfter("why8500=", "").substringBefore(' ').takeIf { it.isNotBlank() }?.let { "_$it" } ?: "")   // V5.0.8500 — names its trigger
                 else launch?.takeIf { it.verdict == FreshLaunchSelector7737.LaunchVerdict.REFUSED }?.why,
@@ -2689,12 +2734,10 @@ object CandidateAdmission8136 {
             // with no breakout witness, a quality condition or a partial fire no longer re-enters as the native strategy
             // (8535 live: BREAKOUT_RUNNER -15.6 %, TURNOVER_SPIKE -23.4 % came in this way).
             nativeSetup8213 = nativeIdentity8650,
-            sheet8323 = (try { com.lifecyclebot.engine.cortex.LaneCheatSheet8323.admissionVerdicts8323(lane, setups.map { it.id }, selected, ts.mint, nowMs) } catch (_: Throwable) { emptyMap() }).let { sheet ->
-                // V5.0.9342 — each fired setup's own buy band at this coin's cap (SetupBand9342) laid over the lane's sheet
-                try { SetupBand9342.overlay(lane.trim().uppercase(), sheet, (setups.map { it.id } + listOfNotNull(selected)).distinct(), ts.lastMcap,
-                    ts.lastLiquidityUsd, try { EdgeModel8537.rawFor8610(ts, lane, nowMs).ageMin } catch (_: Throwable) { Double.NaN },
-                    SetupBand9342.modeOf9347(ts, nowMs)) } catch (_: Throwable) { sheet }
-            },
+            sheet8323 = readAdmissionSheet8323(ts, lane, setups.map { it.id }, selected, nowMs, safetyRefusal8323, sheetNeutralOrigins8323)
+                .also { sheetReadSucceeded8323 = it.second }.first,
+            sheetReadSucceeded8323 = sheetReadSucceeded8323,
+            sheetNeutralOrigins8323 = sheetNeutralOrigins8323,
             tailLaneRate8324 = pond8324?.pBook ?: Double.NaN,
             tailPremium8324 = pond8324?.premium ?: Double.NaN,
             laneRealised8325 = if (live8290) (try { com.lifecyclebot.engine.cortex.Cortex7885.laneRealised8295(lane) } catch (_: Throwable) { null }) else null,
@@ -2704,4 +2747,22 @@ object CandidateAdmission8136 {
             recordProbe8429 = live8290 && (try { LaneRealisedProbe8424.slotOpen8429(lane, ts.mint, nowMs) } catch (_: Throwable) { false }),
         )
     }
+    internal fun readAdmissionSheet8323(ts: TokenState, lane: String, setupIds: List<String>, selected: String?,
+                                      nowMs: Long, finalSafetyRefusal8323: String?,
+                                      neutralOrigins: MutableMap<String, NeutralOrigin8323>? = null): Pair<Map<String, String>, Boolean> {
+        // This exact safety result unconditionally refuses before any sheet lookup in decide8136.
+        // Do not let its already-refused snapshot reserve the next mint's selected re-probe.
+        if (finalSafetyRefusal8323 != null) return emptyMap<String, String>() to false
+        val read = try {
+            com.lifecyclebot.engine.cortex.LaneCheatSheet8323.admissionVerdicts8323(lane, setupIds, selected, ts.mint, nowMs, neutralOrigins)
+        } catch (_: Throwable) { null }
+        val sheet = read ?: emptyMap()
+        // The same effective candidate sheet, including the preexisting per-setup band overlay.
+        val effective = try { SetupBand9342.overlay(lane.trim().uppercase(), sheet,
+            (setupIds + listOfNotNull(selected)).distinct(), ts.lastMcap, ts.lastLiquidityUsd,
+            try { EdgeModel8537.rawFor8610(ts, lane, nowMs).ageMin } catch (_: Throwable) { Double.NaN },
+            SetupBand9342.modeOf9347(ts, nowMs)) } catch (_: Throwable) { sheet }
+        return effective to (read != null)
+    }
+
 }

@@ -70,17 +70,17 @@ class Aate8723PayingCellTest {
         for (binding in listOf(
             "if (clearlyLosing8136(selectedRec) && doorBinds8393(\"SETUP_RECORD_LOSING_8136\") && !probe8429(c, trace, \"SETUP_RECORD_LOSING_8136\")) return",
             // 9465 resolves this door once; its advisory branch precedes this earned-refusal branch.
-            "if (!probe8429(c, trace, \"SHEET_AVOID_8323\")) return done(Terminal8136.REFUSE, \"SHEET_AVOID_8323\", true, chosen)",
+            "return done(Terminal8136.REFUSE, \"SHEET_AVOID_8323\", true, chosen)",
             "if (!probe8429(c, trace, \"CELL_PROVEN_LOSING_8136\")) return",
             "if (clearlyLosing8136(timingLoss8324) && doorBinds8393(\"TIMING_ADVERSE_8136\") && !probe8429(c, trace, \"TIMING_ADVERSE_8136\")) return",
             "if (doorBinds8393(why)) return done(Terminal8136.REFUSE, why, true, chosen)"))
             assertTrue(binding, adm.contains(binding))
         assertTrue(adm.contains("val sheetAvoidBinds9465 by lazy(LazyThreadSafetyMode.NONE)"))
         assertTrue(adm.contains("c.sheet8323.values.none { it == SHEET_AVOID_8323 } || doorBinds8393(\"SHEET_AVOID_8323\")"))
-        val sheet = adm.substringAfter("if (chosen?.let { c.sheet8323[it] } == SHEET_AVOID_8323) {")
+        val sheet = adm.substringAfter("if (checkedSetup8323?.let { c.sheet8323[it] } == SHEET_AVOID_8323) {")
             .substringBefore("val cellLoss =")
         assertTrue(sheet.indexOf("if (!sheetAvoidBinds9465) {") in 0 until
-            sheet.indexOf("if (!probe8429(c, trace, \"SHEET_AVOID_8323\")) return"))
+            sheet.indexOf("if (!probe8429(c, trace, \"SHEET_AVOID_8323\")) {"))
         assertFalse("the cell supplies no economics of its own beyond the proven-net rule every edge has", adm.contains("grossFromMarketCell8723"))
         // 5/6. it answers the lane-wide stage record and is an admitting edge
         assertTrue(adm.contains("if (provenLosing8136(stageLoss) && !cellSupported && !carried8723 && !stageLatePays8198(stageLoss) && doorBinds8393(\"STAGE_PROVEN_LOSING_8136\")) {"))

@@ -35,8 +35,13 @@ object RunnerTicket8073 {
     const val POCKET_LANE_8681 = "MOONSHOT"
     private val pocketKind8681 = AtomicLong(0)
 
-    /** mint -> when its ticket was issued. */
-    private val tickets = ConcurrentHashMap<String, Long>()
+    /** Pending admission and confirmed exit authority are not interchangeable. */
+    internal data class Claim9553(val issuedAtMs: Long, val positionId: String? = null) {
+        fun binds9553(openedAtMs: Long, confirmedAtMs: Long): Boolean =
+            positionId == null && confirmedAtMs - issuedAtMs in 0L..PENDING_MS &&
+                openedAtMs in issuedAtMs..confirmedAtMs
+    }
+    private val tickets = ConcurrentHashMap<String, Claim9553>()
     @Volatile private var lastIssuedMs = 0L
     private val issued = AtomicLong(0)
     /** V5.0.8092 — tickets that actually CONFIRMED a live fill (attempts that never filled are not economic tickets). */
@@ -94,7 +99,7 @@ object RunnerTicket8073 {
 
     private fun openTicketSol(): Double = try {
         com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.openPositions()
-            .filter { it.mode.equals("live", true) && tickets.containsKey(it.mint) }
+            .filter { it.mode.equals("live", true) && tickets[it.mint]?.positionId == it.positionId }
             .sumOf { (it.entryCostSol - it.soldCostBasisSol).coerceAtLeast(0.0) }
     } catch (_: Throwable) { Double.POSITIVE_INFINITY }
 
@@ -107,7 +112,7 @@ object RunnerTicket8073 {
     private fun admitsOrIssues8538(ts: TokenState, nowMs: Long, issue: Boolean): Boolean {
         ensureSubscribed()
         if (ts.mint.isBlank()) return false
-        if (isTicket8073(ts.mint)) return true
+        if (isTicket8073(ts.mint, nowMs)) return true
         val curve = try { com.lifecyclebot.engine.truth.CurveReserves7951.realSolIfActive8046(ts.mint) != null } catch (_: Throwable) { false }
         val dex = ts.lastPriceDex.ifBlank { try { ts.tokenMap.dexId } catch (_: Throwable) { "" } }
         val venue = com.lifecyclebot.engine.truth.ForwardReturnLabeler7731.memeVenue8063(ts.mint, dex, curve)
@@ -125,7 +130,7 @@ object RunnerTicket8073 {
         // V5.0.8310 — the ticket door reads its own verified live record (SelectionDoors8310 D1): suspended while it loses.
         if (!com.lifecyclebot.engine.truth.SelectionDoors8310.ticketMayIssue8310(nowMs)) { if (issue) refusedRecord8310.incrementAndGet(); return false }
         if (!issue) return true
-        tickets[ts.mint] = nowMs
+        if (tickets.putIfAbsent(ts.mint, Claim9553(nowMs)) != null) return isTicket8073(ts.mint, nowMs)
         lastIssuedMs = nowMs
         issued.incrementAndGet()
         if (cohort8695) cohortKind8695.incrementAndGet() else if (!legacyGroup) pocketKind8681.incrementAndGet()
@@ -147,23 +152,48 @@ object RunnerTicket8073 {
         val pos = try {
             com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.getPosition(positionId)
         } catch (_: Throwable) { null } ?: return
-        if (pos.mint != mint || !pos.mode.equals("live", true) || !(pos.entryCostSol > 0.0)) return
-        try {
-            tickets.putIfAbsent(mint, nowMs)
+        if (pos.mint != mint || !pos.mode.equals("live", true) || !(pos.entryCostSol > 0.0) ||
+            pos.lifecycle != com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.Lifecycle.OPEN) return
+        var bound9553 = false
+        tickets.computeIfPresent(mint) { _, claim ->
+            if (!claim.binds9553(pos.openedAtMs, nowMs)) claim
+            else {
+                bound9553 = true
+                claim.copy(positionId = positionId)
+            }
+        }
+        if (bound9553) {
             confirmed8092.incrementAndGet()
             PipelineHealthCollector.labelInc("RUNNER_TICKET_CONFIRMED_8092")
-        } catch (_: Throwable) {}
+        }
     }
 
-    /** Is [mint] a runner ticket (issued and either still pending its buy or now an open position)? */
+    /** Entry uses pending tickets; a held position may only use its own confirmed ticket. */
     fun isTicket8073(mint: String, nowMs: Long = System.currentTimeMillis()): Boolean {
-        val at = tickets[mint] ?: return false
-        if (nowMs - at <= PENDING_MS) return true
-        val open = try {
-            com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.openPositions().any { it.mint == mint && it.mode.equals("live", true) }
-        } catch (_: Throwable) { true }
-        if (!open) tickets.remove(mint)
-        return open
+        val claim = tickets[mint] ?: return false
+        val id = claim.positionId
+        if (id == null) {
+            if (nowMs - claim.issuedAtMs in 0L..PENDING_MS) return true
+            if (nowMs >= claim.issuedAtMs) tickets.remove(mint, claim)
+            return false
+        }
+        val row = try {
+            com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.getPosition(id)
+        } catch (_: Throwable) { return false } // An unavailable ledger does not invalidate ownership.
+        if (row == null) return false // Do not discard a bound claim before the exact close event.
+        if (row.mint != mint || !row.mode.equals("live", true)) return false
+        // Give the exact terminal bus time to claim it; do not keep a known-closed mint forever.
+        if (row.lifecycle == com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.Lifecycle.CLOSED &&
+            nowMs - row.lastMutationMs > PENDING_MS) tickets.remove(mint, claim)
+        return row.remainingQtyRaw.signum() > 0 &&
+            (row.lifecycle == com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.Lifecycle.OPEN ||
+                row.lifecycle == com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.Lifecycle.PARTIALLY_CLOSED)
+    }
+
+    internal fun confirmedForHeldLot9553(ts: TokenState): Boolean {
+        val pos = ts.position
+        return pos.isOpen && !pos.isPaperPosition && pos.positionId.isNotBlank() &&
+            tickets[ts.mint]?.positionId == pos.positionId
     }
 
     @Volatile private var subscribed = false
@@ -173,16 +203,19 @@ object RunnerTicket8073 {
         subscribed = true
         try {
             com.lifecyclebot.engine.truth.CanonicalTradeFinalizedBus6450.subscribe { e ->
-                if (e.mode.equals("live", true) && onClose8073(e.mint, e.netRealizedPnlSol))
+                if (e.mode.equals("live", true) && onClose8073(e.positionId, e.mint, e.exitReason, e.netRealizedPnlSol))
                     com.lifecyclebot.engine.truth.SelectionDoors8310.noteTicketClose8310(e.positionId, e.mode, e.economicFinality, e.netRealizedPnlSol, e.settledAtMs)  // V5.0.8310
             }
         } catch (_: Throwable) { subscribed = false }
     }
 
     /** A ticket's live position closed: was it paid or did it die? */
-    private fun onClose8073(mint: String, realizedPnlSol: Double): Boolean {
-        if (tickets.remove(mint) == null) return false
-        if (realizedPnlSol.isFinite() && realizedPnlSol > 0.0) paid.incrementAndGet() else died.incrementAndGet()
+    private fun onClose8073(positionId: String, mint: String, reason: String, realizedPnlSol: Double): Boolean {
+        val claim = tickets[mint] ?: return false
+        if (claim.positionId != positionId || !tickets.remove(mint, claim)) return false
+        // Manual intervention closes the position, not an autonomous ticket trial.
+        if (reason.isBlank() || com.lifecyclebot.engine.truth.ExitEvidence9483.manual(reason) || !realizedPnlSol.isFinite()) return false
+        if (realizedPnlSol > 0.0) paid.incrementAndGet() else died.incrementAndGet()
         return true
     }
 

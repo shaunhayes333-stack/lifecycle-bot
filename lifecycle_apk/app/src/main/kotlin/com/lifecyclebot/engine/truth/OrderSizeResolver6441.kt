@@ -306,7 +306,7 @@ object OrderSizeResolver6441 {
         // V5.0.6684 restores the severed SSI sizing hand and exact Lab-proven
         // replacement at the ONE mandatory size authority.
         val ssiMult6684 = try {
-            com.lifecyclebot.engine.SsiPilotCouncil.sizeMultiplierForLane(laneName)
+            com.lifecyclebot.engine.SsiPilotCouncil.sizeMultiplierForLane(laneName, paperMode)
         } catch (_: Throwable) { 1.0 }
         val labMult6684 = try {
             com.lifecyclebot.engine.AdaptiveLaneReproof6684.sizeMultiplierForLane(laneName)

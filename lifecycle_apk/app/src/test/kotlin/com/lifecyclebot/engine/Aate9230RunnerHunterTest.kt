@@ -69,7 +69,8 @@ class Aate9230RunnerHunterTest {
         assertTrue(RunnerHunter9230.liveFire9230(mint, now))
         assertEquals(now, RunnerHunter9230.activePickAt(mint, now))
         assertNull(RunnerHunter9230.activePickAt(mint, now + RunnerHunter9230.FIRE_WINDOW_MS_9230 + 1))
-        assertEquals(RunnerHunter9230.SHIPPED_MEAN_9230, RunnerHunter9230.fireRecord9230(mint, now)!!, 1e-9)
+        // superseded by V5.0.9561 (R155) — the pick carries its own coin's score, not the shipped book's mean
+        assertEquals(30.0, RunnerHunter9230.fireRecord9230(mint, now)!!, 1e-9)
         val pick = RunnerHunter9230.evidence9230(mint, now)!!.hunterPick!!
         assertNull(RunnerHunter9230.bandAnswer9230(null, mint, 1.3e-5, now))
         assertEquals(true, RunnerHunter9230.bandAnswer9230(pick, mint, 1.3e-5, now))
@@ -91,14 +92,16 @@ class Aate9230RunnerHunterTest {
         RunnerHunter9230.resetForTest9230()
         assertTrue(RunnerHunter9230.armed9230())
         repeat(RunnerHunter9230.MIN_FORWARD_N_9230) { RunnerHunter9230.gradeForTest9230(if (it % 5 == 0) 2.0 else -12.0, 0.1) }
-        assertFalse(RunnerHunter9230.armed9230())
+        assertFalse("the pooled book still reports its loss", RunnerHunter9230.armed9230())
         val mint = "Hunt9230BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBpump"
         RunnerHunter9230.pickForTest9230(mint, RunnerHunter9230.Pick9230(System.currentTimeMillis(), 1.0e-5, 30.0, 1, 120.0))
-        assertNull("a disarmed module fires nothing", RunnerHunter9230.fireRecord9230(mint))
+        // superseded by V5.0.9561 (R155) — was assertNull("a disarmed module fires nothing"): other coins' record switches no pick
+        assertEquals("the coin's own score", 30.0, RunnerHunter9230.fireRecord9230(mint)!!, 1e-9)
         RunnerHunter9230.resetForTest9230()
         repeat(RunnerHunter9230.MIN_FORWARD_N_9230) { RunnerHunter9230.gradeForTest9230(if (it % 2 == 0) 40.0 else -15.0, 1.0) }
         RunnerHunter9230.pickForTest9230(mint, RunnerHunter9230.Pick9230(System.currentTimeMillis(), 1.0e-5, 30.0, 1, 120.0))
-        assertEquals("its own record replaces the shipped one", 12.5, RunnerHunter9230.fireRecord9230(mint)!!, 1e-9)
+        // superseded by V5.0.9561 — was 12.5 (the pooled forward mean)
+        assertEquals("its own score, not the pooled book", 30.0, RunnerHunter9230.fireRecord9230(mint)!!, 1e-9)
         RunnerHunter9230.resetForTest9230()
     }
 

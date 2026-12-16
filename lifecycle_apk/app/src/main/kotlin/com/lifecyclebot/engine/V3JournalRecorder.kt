@@ -295,8 +295,8 @@ object V3JournalRecorder {
             } catch (_: Throwable) {}
             if (strategyEligible6568) {
                 try { ScoreExpectancyTracker.record(layer, entryScore, pnlPctLearn) } catch (_: Exception) {}
-                try { HoldDurationTracker.record(layer, holdMinutes, pnlPctLearn) } catch (_: Exception) {}
-                try { ExitReasonTracker.record(layer, exitReason, pnlPctLearn) } catch (_: Exception) {}
+                try { HoldDurationTracker.record(layer, holdMinutes, pnlPctLearn, mode = ExitHistoryBook9551.label(isPaper)) } catch (_: Exception) {}
+                try { ExitReasonTracker.record(layer, exitReason, pnlPctLearn, mode = ExitHistoryBook9551.label(isPaper)) } catch (_: Exception) {}
                 try {
                     val peakSane = when {
                         peakGainPct.isNaN() || peakGainPct.isInfinite() -> 0.0

@@ -21,8 +21,9 @@ internal object PaperStopLaneRegistry8521 {
         MoonshotTraderAI.evictGhost(mint, isPaper = true)
         if (DipHunterAI.getActiveDips().any { it.mint == mint && it.isPaper && it.entryTime <= p.lastMutationMs })
             DipHunterAI.evictGhost(mint)
-        if (ShitCoinExpress.getActiveRides().any { it.mint == mint && it.isPaper && it.entryTime <= p.lastMutationMs })
-            ShitCoinExpress.evictGhost(mint)
+        ShitCoinExpress.activeRideA24(mint, isPaper = true)?.takeIf { it.entryTime <= p.lastMutationMs }?.let {
+            ShitCoinExpress.evictGhost(mint, isPaper = true, expectedRide = it)
+        }
         ProjectSniperAI.retireClosedPaperStop8521(positionId)
     }
 }

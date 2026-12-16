@@ -175,15 +175,6 @@ object RunnerGrabLane8343 {
     fun chaseLeg8343(movePct: Double, expectedGrossPct: Double, costPct: Double, margin: Double = NetEdge8030.EDGE_MULT): String? =
         EntryEconomics8329.consumed8329(movePct, EntryEconomics8329.CAP_LAUNCH_PCT_8329, expectedGrossPct, costPct, margin)
 
-    /**
-     * V5.0.9341 §A_PICK_IS_NOT_CHARGED_ITS_COST_TWICE — 9 Dec reports: runner-hunter picks 83 -> 9 admitted (9335), 10 -> 1 (9339),
-     * the grab lane's own refusals led by ECONOMICS_1_5X_COST. A pick's expected move is its walk-forward record, already net
-     * of a round trip, with that round trip added back; asking it to clear 1.5x the modelled cost charged the cost again.
-     * LaneAuthority8577 (9022 / 9025) already treats EXECUTION_ECONOMICS as advisory for a pick at admission. Here a pick
-     * clears when its record still pays after THIS coin's actual cost (margin 1.0); every other evidence keeps its margin.
-     */
-    internal fun pickMargin9341(evidence: String?, margin: Double): Double = if (evidence == EVIDENCE_HUNTER_9240) 1.0 else margin
-
     /** Pure: why the legs refuse, else null (admit). Nothing here reads a mandate. */
     fun refusal8343(l: Legs8343): String? {
         if (l.positionOpen) return "POSITION_OPEN"
@@ -365,11 +356,10 @@ object RunnerGrabLane8343 {
         val size = grabSizeSol8343()
         val liq = try { com.lifecyclebot.engine.truth.LiquidityTruth8037.hydrate8037(ts) } catch (_: Throwable) { ts.lastLiquidityUsd }
         val cost = try { NetEdge8030.preTradeCostPct8329(l, size, liq, mint, ts.lastMcap) } catch (_: Throwable) { Double.NaN }
-        // V5.0.9240 — a pick's expected gross is its own record (net of the 3 % cost it was graded on) plus this size's cost
-        val gross = if (evidence == EVIDENCE_HUNTER_9240) (try { com.lifecyclebot.engine.truth.RunnerHunter9230.fireRecord9230(mint, nowMs) } catch (_: Throwable) { null })
-                ?.let { it + 3.0 }?.takeIf { it.isFinite() } ?: Double.NaN
-            else try { NetEdge8030.expectedGrossFor8153(ts, l, SETUP_8343, cost) } catch (_: Throwable) { Double.NaN }
-        val legs = Legs8343(false, safety, mayhem, venue, evidence, gross, cost, movePct(ts, nowMs), openGrabs8343(nowMs, !live), null, pickMargin9341(evidence, NetEdge8030.margin8391(l, size, cost)))
+        // A hunter pick supplies formation evidence, not an executable price forecast.
+        // Its walk-forward return stays in research; both paths price this mint at this ticket's cost.
+        val gross = try { NetEdge8030.expectedGrossFor8153(ts, l, SETUP_8343, cost) } catch (_: Throwable) { Double.NaN }
+        val legs = Legs8343(false, safety, mayhem, venue, evidence, gross, cost, movePct(ts, nowMs), openGrabs8343(nowMs, !live), null, NetEdge8030.margin8391(l, size, cost))
         var why = refusal8343(legs)
         if (why == "MOVE_UNVERIFIED") {
             try { com.lifecyclebot.engine.cortex.LanePlaybook7907.requestEvidence8153(ts, listOf("shape:HISTORY_SPARSE", "chg:UNOBSERVED")) } catch (_: Throwable) {}

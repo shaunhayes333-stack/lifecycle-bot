@@ -35,12 +35,13 @@ object HoldDurationTracker {
         return BUCKET_EDGES.size
     }
 
-    private fun keyOf(layer: String, holdMinutes: Long): String =
-        "${layer.uppercase()}:${bucketIndex(holdMinutes)}"
+    private fun keyOf(layer: String, holdMinutes: Long, mode: String?): String =
+        "${ExitHistoryBook9551.qualify(layer, mode)}:${bucketIndex(holdMinutes)}"
 
-    fun record(layer: String, holdMinutes: Long, pnlPct: Double) {
+    fun record(layer: String, holdMinutes: Long, pnlPct: Double, mode: String? = null) {
         try {
-            val key = keyOf(layer, holdMinutes)
+            if (!pnlPct.isFinite()) return
+            val key = keyOf(layer, holdMinutes, mode)
             val w = windows.computeIfAbsent(key) { ArrayDeque(WINDOW + 1) }
             synchronized(w) {
                 w.addLast(pnlPct)
@@ -52,8 +53,8 @@ object HoldDurationTracker {
         }
     }
 
-    fun bucketMean(layer: String, holdMinutes: Long): Double? {
-        val w = windows[keyOf(layer, holdMinutes)] ?: return null
+    fun bucketMean(layer: String, holdMinutes: Long, mode: String? = null): Double? {
+        val w = windows[keyOf(layer, holdMinutes, mode)] ?: return null
         synchronized(w) {
             // V5.9.441 — raised from 25 to 100 samples. Same rationale as
             // ScoreExpectancyTracker: 25 samples is too few to justify
@@ -66,7 +67,7 @@ object HoldDurationTracker {
     fun snapshot(layer: String? = null): String {
         val parts = mutableListOf<String>()
         windows.toSortedMap().forEach { (key, w) ->
-            if (layer != null && !key.startsWith("${layer.uppercase()}:")) return@forEach
+            if (layer != null && !ExitHistoryBook9551.belongsToLayer(key, layer)) return@forEach
             synchronized(w) {
                 if (w.isNotEmpty()) {
                     val mean = w.sum() / w.size

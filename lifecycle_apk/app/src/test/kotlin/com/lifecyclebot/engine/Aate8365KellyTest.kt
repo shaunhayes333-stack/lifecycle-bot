@@ -107,7 +107,7 @@ class Aate8365KellyTest {
     @Test fun wired() {
         val rp = src("engine/truth/LiveRiskPolicy7807.kt")
         assertTrue(rp.contains("Kelly8365.shareFromMoments8365(meanPct, variancePct2, n).frac"))
-        assertTrue(rp.contains("val share8365 = Kelly8365.setupShare8365(ts, l, st)"))
+        assertTrue(rp.contains("val share8365 = Kelly8365.setupShare8365(ts, l)"))
         assertTrue(rp.contains("Kelly8365.oneShrink8365(shrink, admMult, ddMult, moonMult, costMult) * growth"))
         assertTrue(rp.contains("val dampMult8094 = Kelly8365.oneShrink8365(ddMult, dailyMult, gov)"))
         assertTrue(rp.contains("Kelly8365.statusLine8365()"))
@@ -115,6 +115,10 @@ class Aate8365KellyTest {
         assertTrue(src("engine/SmartSizer.kt").contains("if (!isPaperMode) size *= com.lifecyclebot.engine.truth.Kelly8365.undoStackedShrink8365("))
         val k = src("engine/truth/Kelly8365.kt")
         assertTrue(k.contains("if (live.size >= LIVE_MIN_N_8365) shareFromReturnsPct8365(live, \"live\")"))
+        assertTrue(k.contains("EntryStrategySnapshot6450.snapshot(e.positionId)"))
+        assertTrue(k.contains("snap.mode8090.equals(\"LIVE\", true)"))
+        assertTrue(k.contains("else Share8365.NONE"))
+        assertTrue(!k.contains("latestFor8085(e.mint"))
         assertTrue(Kelly8365.statusLine8365().startsWith("size8365["))
     }
 }
