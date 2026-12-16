@@ -518,3 +518,7 @@ An estimate of extra slippage does not establish that a route is unsafe or a min
 ## R155. A runner hunter pick stands on its own coin
 
 Owner, 16 December 2026 Brisbane: "your grading off aggregate data which breaks chat rules. the runner hunter is to find and identify 2x or better trading opportunities". A pick is live on its own coin's score, window and band; pooled pick, paired, SELF and origin-cohort books report and never switch another coin's pick on or off. Exit unchanged (R10). See the 9561 DATA_MAP entry.
+
+## R156. A deep pool, graded per token, is its own admission door
+
+Owner, 16 December 2026: "grade per Token. then eliminate the trash and build a logic set in code the purely looks for trades that will deliver over 25% base profit average and returns uncapped beyond". A Solana meme coin off pump.fun with liquidity >= $10k and >= 1.5x its market cap, cap under $20k, carries DeepPool9569 evidence (58 % of 173 coins reached +25 %, 6 % lost 25 %). It is judged on its own live door; safety and every live-money door still bind. See the 9569 DATA_MAP entry.

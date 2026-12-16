@@ -9956,3 +9956,21 @@ Owner, 16 December 2026 Brisbane: "your grading off aggregate data which breaks 
 Before (5.0.9557-9560): a hunter pick reached the buy flow only while the pooled pick book (shipped or forward, n36 -31.0 +/-7.5 % in the 5.0.9555 capture) or the paired / SELF producer book was not proven losing, and the pick carried that pooled book's mean as its expected net. 5.0.9557 tightened that pooled switch to n30. 5.0.9558 let a pooled origin x pool cohort (OTHER_FRESH 5K-100K) answer lane-wide priors. Both judged a coin by other coins.
 
 After (5.0.9561): a pick is live when its own score on its own bars cleared the cut (positive, finite), inside its own window and price band; its expected net is that score; the producer's record supplies only the spread. Pooled books keep grading and printing. 9557's n30 switch and all of 9558 are removed. Kill switch, safety, data, structure, sizing, the trail and every later door are unchanged. Not backtested here: the owner's launch-hour exports are needed for the 2x retrain; live outcome unproven.
+
+## The deep pool is graded per token and admits on its own door (9569)
+
+Owner, 16 December 2026: "all im asking for is a bot that uses that data it sees and finds profitable ways to trade that data"; "we have to stop looking at averages. grade per Token. then eliminate the trash and build a logic set in code the purely looks for trades that will deliver over 25% base profit average and returns uncapped beyond".
+
+Data: the owner's aate_edge_dataset_8537 export (12-16 Dec, 85,229 decisions, 13,145 mints). One row per coin per day (its first decision), meme lanes, features as read at the decision. Each coin is graded on its own: HIT = net after cost >= +25 % under the labelled exit; TRASH = net <= -25 %.
+
+| Group | Coins | Hit | Trash | Median |
+|---|---:|---:|---:|---:|
+| Every coin | 14,160 | 6 % | 27 % | -3.5 % |
+| Bot admitted | 1,879 | 9 % | 35 % | -6.5 % |
+| Deep pool (this rule) | 173 | 58 % | 6 % | +33.5 % |
+
+Deep pool by day (hit / trash): 13 Dec 48 / 5 % (n42), 14 Dec 61 / 4 % (n49), 15 Dec 68 / 10 % (n41), 16 Dec 59 / 8 % (n37); 12 Dec n4. First three days n95 hit 54 %, last two n78 hit 64 %. 9 % reached +100 %, best +1,188 %. Filled rows only: hit 64 %. A depth-4 HIT classifier trained on 12-14 Dec over 24 decision-time features split on liquidity / market cap > 1.09 and liquidity > $7.3k first; its two hit leaves held on 15-16 Dec (58 %, 52 %). The bot admitted only 36 % of these coins.
+
+Rule: a Solana coin off pump.fun, in a meme lane, with pool liquidity >= $10k, liquidity >= 1.5x market cap, market cap < $20k. Pump.fun mints of the same shape did not hold (n17, median +7.6 %), nor did caps of $20k and up (hit 30 %). Top-10 wallets held a median 4.6 %, so MicroCapHolders9138 passes them.
+
+Code: DeepPool9569 is market-cell evidence (n173, mean +38.6 % per token, clipped at +500 %, two standard errors 9.6). It answers the lane priors as a proven pocket does, answers a weaker hand-built economics move with its lower bound, and is judged on its own live door (LiveDiscipline8985), so its own live losses hold it. Safety, holders, sellability, fresh price, sizing and every live-money door after admission are unchanged. Exit: CoinExit9452, which takes half at +2R and trails the rest with no cap. Live outcome is not proven yet; watch `deepPool9569[...]` in the brief and the DEEP_POOL_9569 door's closes.

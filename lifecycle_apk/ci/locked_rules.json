@@ -4793,6 +4793,39 @@
       ]
     },
     {
+      "id": "R156_DEEP_POOL_PER_TOKEN_9569",
+      "rule": "A Solana meme coin off pump.fun with liquidity >= $10k and >= 1.5x market cap, cap under $20k, carries DeepPool9569 evidence and is judged on its own live door.",
+      "owner": "Owner 16 December 2026: grade per Token, eliminate the trash, look for trades over 25% base profit, wins uncapped.",
+      "evidence": "Edge dataset 12-16 Dec, first decision per coin per day: 173 coins, 58% hit >= +25%, 6% <= -25%, median +33.5%; every day positive. Aate9569DeepPoolTest.",
+      "datamap": "## The deep pool is graded per token and admits on its own door (9569)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/DeepPool9569.kt",
+          "contains": "liqUsd >= MIN_LIQ_USD_9569 && liqUsd >= MIN_LIQ_TO_MCAP_9569 * mcapUsd"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
+          "contains": "yield(try { DeepPool9569.evidence9569(ts, lane, nowMs) } catch (_: Throwable) { null })"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LiveDiscipline8985.kt",
+          "contains": "kind == DeepPool9569.KIND_9569"
+        },
+        {
+          "file": "app/src/test/kotlin/com/lifecyclebot/engine/Aate9569DeepPoolTest.kt",
+          "contains": "itsRecordSupportsAdmissionAndIsJudgedOnItsOwnDoor"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9569",
+          "change": "DeepPool9569 added as market-cell evidence, its own live door, prior and economics answers.",
+          "datamap": "## The deep pool is graded per token and admits on its own door (9569)",
+          "approval": "Owner directed 16 December 2026"
+        }
+      ]
+    },
+    {
       "id": "R142_SMALL_STAKE_9517",
       "rule": "A live stake is the coin's lane's learnt stake (FluidSize9513 from that lane's last 7 days of live closes at the current balance) when it is above 0; when the learnt stake says skip, the bot buys at the fee wall, the smallest order whose fixed round trip is 5 % of it (0.0151 SOL at the measured 0.000756 SOL), plus the 3 % seal headroom. The fee wall is the live route minimum; the $3 / 2.5 % cost floor / 0.05 SOL minimum applies only when no fixed cost can be read. The stake never exceeds the risk sizer's safe size (loss at the stop, lane cap, depth, tradeable cash); every money-safety check stays. Every report prints the stake line (smallStake9517) and the replay (fluidSize9513 PROBE is this rule).",
       "owner": "Owner 14 December Brisbane, choosing between “Small stake: when the learnt stake says skip, buy at the 0.0151 SOL minimum” and “Keep 0.05 SOL”: “Small stake”; earlier “buy size is meant to be fluid not locked” and “any locked rules that no longer make sense modify”.",

@@ -342,7 +342,8 @@ object CandidateAdmission8136 {
      */
     internal fun pocketGross9177(market: Evidence8136?, gross: Double, costPct: Double): Double? {
         // V5.0.9328 — the FULL-proven base pocket answers the same way (see the call site)
-        if (market == null || (market.kind != ReadyPocket9161.KIND_9161 && market.kind != BasePocket8904.KIND_8904) || !gross.isFinite()) return null
+        if (market == null || (market.kind != ReadyPocket9161.KIND_9161 && market.kind != BasePocket8904.KIND_8904 &&
+                market.kind != DeepPool9569.KIND_9569) || !gross.isFinite()) return null   // V5.0.9569 — the deep pool's per-token bound too
         val lower = market.lowerPct
         if (!lower.isFinite() || lower <= 0.0 || !costPct.isFinite() || costPct < 0.0) return null
         val g = if (market.netOfCost) lower + costPct else lower
@@ -2079,7 +2080,8 @@ object CandidateAdmission8136 {
         CatchHead9069.KIND_9069,   // V5.0.9069: the catch head, armed on its held-out coins (which the lane's cells also hold)
         LaunchAge9073.KIND_9073,   // V5.0.9073: the launch-age head, armed on its held-out launches
         ReadyPocket9161.KIND_9161,   // V5.0.9161: the READY pocket, proven per lane on its own labels
-        RunnerHunter9230.KIND_9230)  // V5.0.9230: the runner hunter's pick, walk-forward graded and disarmed on its own losing record
+        RunnerHunter9230.KIND_9230,  // V5.0.9230: the runner hunter's pick, walk-forward graded and disarmed on its own losing record
+        DeepPool9569.KIND_9569)      // V5.0.9569: the deep pool, graded per token  // V5.0.9230: the runner hunter's pick, walk-forward graded and disarmed on its own losing record
 
     /*
      * V5.0.8999 §A_PROVEN_LAUNCH_RULE_ANSWERS_THE_CELL_PRIOR — owner, 25 Nov 14:54, on runners of +1,000 % to +22,000 % the bot
@@ -2654,6 +2656,8 @@ object CandidateAdmission8136 {
             marketCell8723 = selectMarketEvidence8961(sequence {
                 // V5.0.9230 — a runner-hunter pick inside its window is the most specific record a launch can carry
                 yield(try { RunnerHunter9230.evidence9230(ts.mint, nowMs) } catch (_: Throwable) { null })
+                // V5.0.9569 — the deep pool, graded per token on the owner's 12-16 Dec dataset (58 % reach +25 %, 6 % lose 25 %)
+                yield(try { DeepPool9569.evidence9569(ts, lane, nowMs) } catch (_: Throwable) { null })
                 // V5.0.9177 — the measured READY pocket is read first: a carried coin is judged on the record the hour measured
                 if (nativeOpinionId8650 != null || nativeSetupBook8217 != null) yield(ReadyPocket9161.evidence9161(ts, lane, edge8874?.predPct, nowMs))   // V5.0.9161 — the READY pocket's proven lane record
                 yield(marketPocket9336(lane, ts.lastMcap, PayingCell8723.evidence8723(ts, lane, nowMs)))

@@ -110,7 +110,7 @@ object LiveDiscipline8985 {
      * 1 win of 11), so 9162 refused 675 admissions LIVE_DOOR_PROVEN_LOSING_8985 and the pocket's own door never earned a close.
      * Every other door keeps the fine-then-coarse rule.
      */
-    fun ownDoorOnly9177(kind: String?): Boolean = kind == ReadyPocket9161.KIND_9161
+    fun ownDoorOnly9177(kind: String?): Boolean = kind == ReadyPocket9161.KIND_9161 || kind == DeepPool9569.KIND_9569   // V5.0.9569
 
     // A complete portfolio reconciliation can establish occupancy without supplying a realised return.
     // Keep the original receipt available to the finality listener, including after a restart.
