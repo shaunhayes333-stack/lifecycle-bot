@@ -577,3 +577,7 @@ A live price-loss stop held for its venue is answered only by a read taken at or
 Evidence, coin by coin: 6Hwpem (15 Dec, 9546) held 10.9 s on its own pool's marks past the -8 % line and filled -17.2 %, and its unread waits were logged as refutations. CHROME (EoyU9N, 14 Dec, 9512) had a -16 % stop refuted by a read from 2.7 s before the fall and sold at -22.87 %. BEAT (3yEaii, 14 Dec) shows why off-pool marks still wait: its venue read at -5.4 % refuted -11/-13 % marks. Aate9580StopVenueReadTest.
 
 **9587 addition.** R103: the running window is the coin's own: 4x the median gap between its last observed marks, 15 s at least, 120 s at most, 45 s until three gaps exist (`MarkCadence9587`). A pool coin marked every 15-16 s stays the per-coin exit's; a silent coin is still released. Owner 17 Dec: "Stops cutting coins that then ran"; "we need to allow pins to be held long term".
+
+## R166. Heap pressure is judged on the level a collection leaves
+
+`MemoryGuard7977` judges pressure, trims and trim outcomes on the lowest used-heap sample of the last 20 s (`HeapFloor9588`, one sample a second), not on one instantaneous reading. An instantaneous reading at 97 % of the limit or over stands as it is, as does any reading before five samples exist; a failed allocation still trims at once. The report prints both figures. Owner 17 Dec: "now fix the memory churn". 17 Dec 02:43: heap read 84 % with 103 MB in the census and a 38 MB floor; 4 hard trims and 1,867 held fast-lane runs followed.

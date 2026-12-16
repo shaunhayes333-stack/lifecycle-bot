@@ -46,6 +46,7 @@ object MemoryGuard7977 {
 
     fun start7977() {
         if (!started.compareAndSet(false, true)) return
+        HeapFloor9588.start9588()   // V5.0.9588 — one sample a second; the guard judges the level left after a collection
         Thread({
             while (true) {
                 try {
@@ -63,9 +64,10 @@ object MemoryGuard7977 {
         val max = rt.maxMemory()
         val used = rt.totalMemory() - rt.freeMemory()
         if (max <= 0L) return
-        val frac = used.toDouble() / max
-        lastFrac = frac; lastUsedMb = used / (1 shl 20); maxMb = max / (1 shl 20)
-        if (frac > peakFrac) peakFrac = frac
+        // V5.0.9588 — the report keeps the instantaneous reading; pressure and trims are judged on the post-collection floor
+        lastFrac = used.toDouble() / max; lastUsedMb = used / (1 shl 20); maxMb = max / (1 shl 20)
+        if (lastFrac > peakFrac) peakFrac = lastFrac
+        val frac = HeapFloor9588.judgedUsed9588(used, max).toDouble() / max
         // V5.0.8144 — the previous hard trim is judged now, a tick later. It used to be judged right after
         // System.gc(), which Android honours only every other call, so a trim that had freed its stores could read
         // as "ineffective" because nothing had been collected yet.
@@ -771,7 +773,7 @@ object MemoryGuard7977 {
             "coldCandlesTrimmed8087=${candlesTrimmed8087.get()} | ${census8031()}"
 
     fun statusLine7977(): String =
-        "heap=${lastUsedMb}/${maxMb}MB (${"%.0f".format(lastFrac * 100)}%) peak=${"%.0f".format(peakFrac * 100)}% " +
+        "heap=${lastUsedMb}/${maxMb}MB (${"%.0f".format(lastFrac * 100)}%) peak=${"%.0f".format(peakFrac * 100)}% ${HeapFloor9588.line9588()} " +
             "softTrims=${softTrims.get()} hardTrims=${hardTrims.get()} " +
             "pressure8136=$pressure8136 escalation8136=$escalation8136 pressurePruned8136=${pressurePruned8136.get()} " +
             "ineffectiveHardTrims8136=${ineffectiveHardTrims8136.get()} lastRecoveredMb8136=$lastRecoveredMb8136 tapesFreed8136=${tapesFreed8136.get()} " +
