@@ -3,5 +3,8 @@
  "coins": "ci/creator_history/coins_20261215.json",
  "budget_min": 4,
  "sig_cap_per_creator": 250,
- "birth_pages": 12
+ "birth_pages": 12,
+ "shards": 8,
+ "sample_per_creator": 40,
+ "date_all_up_to": 60
 }

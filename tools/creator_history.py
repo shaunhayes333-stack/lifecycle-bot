@@ -227,7 +227,12 @@ def chunks(xs, n):
         yield xs[i:i + n]
 
 
+_saver = [None]   # a shard saves only its own answers (a small delta), the base job saves the whole record
+
+
 def save(state, out):
+    if _saver[0] is not None:
+        return _saver[0](state, out)
     state["stats"] = dict(_stats)
     state["saved_at"] = int(time.time())
     tmp = os.path.join(out, "creator_history.json.tmp")
@@ -236,8 +241,16 @@ def save(state, out):
     os.replace(tmp, os.path.join(out, "creator_history.json"))
 
 
-def fetch(job, out):
+def fetch(job, out, shard=None, base=None):
+    """shard None: everything in one job. shard "base": creators and their curves only (A, B).
+    shard k (1..shards): the per-coin and per-curve reads (D, C2, C3, C4) for its share of the keys, on the base job's record."""
     import base64
+    import hashlib as _hh
+    nsh = int(job.get("shards", 1))
+    do_base = shard in (None, "base")
+
+    def mine(key):
+        return shard in (None, "base") or int.from_bytes(_hh.sha256(key.encode()).digest()[:4], "big") % nsh == shard - 1
     os.makedirs(out, exist_ok=True)
     t0 = time.time()
     budget_s = float(job.get("budget_min", 75)) * 60.0
@@ -254,14 +267,39 @@ def fetch(job, out):
             short[0] = True
             return True
         return False
-    path = os.path.join(out, "creator_history.json")
+    path = base if isinstance(shard, int) else os.path.join(out, "creator_history.json")
     state = json.load(open(path)) if os.path.exists(path) else {}
     coins = state.setdefault("coins", {})
     creators = state.setdefault("creators", {})
+    BIRTH_KEYS = ("birth", "birth_cursor", "birth_pages", "birth_oldest")
+    CURVE_KEYS = ("ns", "last", "t", "tsrc", "t_before", "mint", "mint_asked", "gt", "sym", "gfdv")
+    if isinstance(shard, int):
+        base_complete = bool(state.get("complete"))
+        dpath = os.path.join(out, "delta_%d.json" % shard)
+        delta = json.load(open(dpath)) if os.path.exists(dpath) else {}
+        for m, b in (delta.get("births") or {}).items():
+            if m in coins:
+                coins[m].update(b)
+        idx = {a: v for c in creators.values() for a, v in (c.get("curves") or {}).items()}
+        for a, f in (delta.get("curves") or {}).items():
+            if a in idx:
+                idx[a].update(f)
+
+        def save_delta(st, o):
+            d = {"shard": shard, "shards": nsh, "saved_at": int(time.time()), "stats": dict(_stats),
+                 "base_saved_at": st.get("saved_at"), "complete": bool(st.get("shard_complete")),
+                 "births": {m: {k: e[k] for k in BIRTH_KEYS if k in e} for m, e in coins.items() if mine(m) and any(k in e for k in BIRTH_KEYS)},
+                 "curves": {a: {k: v[k] for k in CURVE_KEYS if k in v} for c in creators.values() for a, v in (c.get("curves") or {}).items()
+                            if mine(a) and any(k in v for k in CURVE_KEYS)}}
+            tmp = dpath + ".tmp"
+            with open(tmp, "w") as f:
+                json.dump(d, f, separators=(",", ":"))
+            os.replace(tmp, dpath)
+        _saver[0] = save_delta
     listed = json.load(open(job["coins"]))["coins"]
 
     # A. each coin's curve account -> its creator
-    todo = [c["mint"] for c in listed if c["mint"] not in coins]
+    todo = [c["mint"] for c in listed if c["mint"] not in coins] if do_base else []
     for part in chunks(todo, 100):
         addrs = [curve_address(m) for m in part]
         vals = (rpc_ok("getMultipleAccounts", [addrs, {"encoding": "base64"}]) or {}).get("value")
@@ -277,7 +315,7 @@ def fetch(job, out):
                 elif d:
                     e.update(creator=d["creator"], creator_source="curve", complete=d["complete"])
             coins[m] = e
-    for m, e in coins.items():   # not a pump.fun curve: RugCheck's public report names the creator
+    for m, e in (coins.items() if do_base else []):   # not a pump.fun curve: RugCheck's public report names the creator
         if e.get("creator") or e.get("rugcheck_asked"):
             continue
         st, tx = http("https://api.rugcheck.xyz/v1/tokens/%s/report" % m)
@@ -293,7 +331,7 @@ def fetch(job, out):
     print("A coins", len(coins), "with creator", sum(1 for e in coins.values() if e.get("creator")), flush=True)
 
     # B. every curve the creator opened (one filtered read per creator)
-    want = sorted({e["creator"] for e in coins.values() if e.get("creator") and e["creator"] != ZERO_KEY})
+    want = sorted({e["creator"] for e in coins.values() if e.get("creator") and e["creator"] != ZERO_KEY}) if do_base else []
     nb = [0]
     for cr in want:
         if cr in creators and creators[cr].get("curves") is not None:
@@ -324,6 +362,12 @@ def fetch(job, out):
     save(state, out)
     print("B creators", len(creators), "curves", sum(len(c["curves"] or {}) for c in creators.values()), "left_s", int(left()),
           "biggest", sorted(((len(c["curves"] or {}) or c.get("mass", 0)), k[:6]) for k, c in creators.items())[-6:], flush=True)
+
+    if shard == "base":
+        state["complete"] = (not short[0]) and all(c in creators and creators[c].get("curves") is not None for c in want)
+        save(state, out)
+        print("base done", _stats, "complete", state["complete"], flush=True)
+        return
 
     # D. each named coin's own creation transaction: who signed it and who it named as creator AT BIRTH (the curve's
     #    creator field can be changed later, so the birth event is the proof of who launched the coin)
@@ -395,7 +439,7 @@ def fetch(job, out):
 
     for c in sorted(listed, key=lambda c: -(c.get("peak_pct") or 0)):
         e = coins.get(c["mint"])
-        if not e or not e.get("curve") or e.get("birth") or e.get("creator_source") not in ("curve", "curve_has_no_creator"):
+        if not e or not e.get("curve") or e.get("birth") or e.get("creator_source") not in ("curve", "curve_has_no_creator") or not mine(c["mint"]):
             continue
         if out_of_time(15):
             break
@@ -431,12 +475,12 @@ def fetch(job, out):
     def want_passes():
         for cr, c in order:   # 1: graduated curves
             for a, v in (c["curves"] or {}).items():
-                if v.get("c") and "ns" not in v:
+                if v.get("c") and "ns" not in v and mine(a):
                     yield a, v
         for cr, c in order:   # 2: every curve of a creator with few coins
             if len(c["curves"] or {}) <= small_n:
                 for a, v in (c["curves"] or {}).items():
-                    if "ns" not in v:
+                    if "ns" not in v and mine(a):
                         yield a, v
         for cr, c in order:   # 3: a fixed sample of a big creator's curves
             cv = c["curves"] or {}
@@ -444,7 +488,7 @@ def fetch(job, out):
                 pick = sorted(cv, key=lambda a: _h.sha256(a.encode()).digest())[:sample_n]
                 c["sample"] = pick
                 for a in pick:
-                    if "ns" not in cv[a]:
+                    if "ns" not in cv[a] and mine(a):
                         yield a, cv[a]
 
     n = 0
@@ -464,7 +508,7 @@ def fetch(job, out):
         for a, v in (c["curves"] or {}).items():
             if out_of_time(10):
                 break
-            if not v.get("c") or v.get("mint") or v.get("mint_asked"):
+            if not v.get("c") or v.get("mint") or v.get("mint_asked") or not mine(a):
                 continue
             v["mint_asked"] = 1
             for prog in ("TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb", "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"):
@@ -476,7 +520,7 @@ def fetch(job, out):
                     continue
     save(state, out)
     # C4. the graduated coins' pools: when the pool opened (= when the curve completed), symbol, cap now
-    grads = [(a, v) for c in creators.values() for a, v in (c["curves"] or {}).items() if v.get("c") and v.get("mint") and "gt" not in v]
+    grads = [(a, v) for c in creators.values() for a, v in (c["curves"] or {}).items() if v.get("c") and v.get("mint") and "gt" not in v and mine(a)]
     for part in chunks(grads, 30):
         if out_of_time(5):
             break
@@ -505,6 +549,8 @@ def fetch(job, out):
                 v["gfdv"] = p.get("fdv")
         time.sleep(0.25)
     state["complete"] = not short[0]
+    if isinstance(shard, int):
+        state["shard_complete"] = (not short[0]) and base_complete
     save(state, out)
     print("done", _stats, "complete", state["complete"], "left_s", int(left()), flush=True)
 
@@ -513,12 +559,15 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--job", required=True, help="JSON file: {mode, mints|corpus}")
     ap.add_argument("--out", required=True)
+    ap.add_argument("--shard", default=None, help='"base" or 1..shards')
+    ap.add_argument("--base", default=None, help="the base job's creator_history.json (read only) for a numbered shard")
     a = ap.parse_args()
     job = json.load(open(a.job))
     if job["mode"] == "probe":
         probe(job["mints"], a.out)
     elif job["mode"] == "fetch":
-        fetch(job, a.out)
+        sh = None if a.shard is None else ("base" if a.shard == "base" else int(a.shard))
+        fetch(job, a.out, sh, a.base)
     else:
         sys.exit("unknown mode %r" % job["mode"])
 

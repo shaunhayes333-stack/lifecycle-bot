@@ -22,27 +22,45 @@ concurrency:
 jobs:
   fetch:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [base, 1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Restore earlier answers
+      - name: Ask the public sources, keeping the answers on a data branch every round
+        env:
+          SHARD: ${{ matrix.shard }}
         run: |
-          mkdir -p out
-          git fetch --depth=1 origin aate-creator-history-data 2>/dev/null && git archive FETCH_HEAD | tar -x -C out || true
-      - name: Ask the public sources, keeping the answers on the data branch every round
-        run: |
+          REPO="https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
+          if [ "$SHARD" = "base" ]; then BRANCH=aate-creator-history-data; else BRANCH=aate-creator-history-data-s$SHARD; fi
+          restore() {   # $1 branch, $2 directory
+            mkdir -p "$2"
+            git fetch -q --depth=1 origin "$1" 2>/dev/null && git archive FETCH_HEAD | tar -x -C "$2" || true
+          }
           publish() {
             rm -rf pub && mkdir pub && cp -r out/. pub/ && cd pub
+            find . -type f -size +90M -delete
             git init -q && git checkout -q -b data && git add -A
-            git -c user.name="aate-ci" -c user.email="aate-ci@users.noreply.github.com" commit -q -m "creator history answers for ${GITHUB_SHA}" || true
-            git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" data:refs/heads/aate-creator-history-data || true
+            git -c user.name="aate-ci" -c user.email="aate-ci@users.noreply.github.com" commit -q -m "creator history answers ($SHARD) for ${GITHUB_SHA}" || true
+            git push -q -f "$REPO" data:refs/heads/$BRANCH || true
             cd ..
           }
-          for round in $(seq 1 22); do
-            python3 tools/creator_history.py --job ci/creator_history/job.json --out out || true
-            publish
-            if python3 -c "import json,sys; sys.exit(0 if json.load(open('out/creator_history.json')).get('complete') else 1)"; then break; fi
+          restore $BRANCH out
+          for round in $(seq 1 30); do
+            if [ "$SHARD" = "base" ]; then
+              python3 tools/creator_history.py --job ci/creator_history/job.json --out out --shard base || true
+              publish
+              if python3 -c "import json,sys; sys.exit(0 if json.load(open('out/creator_history.json')).get('complete') else 1)"; then break; fi
+            else
+              rm -rf base && restore aate-creator-history-data base
+              if [ ! -f base/creator_history.json ]; then sleep 60; continue; fi
+              python3 tools/creator_history.py --job ci/creator_history/job.json --out out --shard $SHARD --base base/creator_history.json || true
+              publish
+              if python3 -c "import json,sys; sys.exit(0 if json.load(open('out/delta_$SHARD.json')).get('complete') else 1)"; then break; fi
+            fi
           done
