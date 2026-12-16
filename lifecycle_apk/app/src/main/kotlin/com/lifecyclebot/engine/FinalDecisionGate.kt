@@ -6579,6 +6579,8 @@ object FinalDecisionGate {
         // convexity and funding checks, or refuses; never seal unsafe dust.
         val sealedMinimum8269 = com.lifecyclebot.engine.truth.LiveSizeTarget8094.sealedCostViableMinimum8269(
             minimum, risk8094?.reason, risk8094?.sizeSol ?: 0.0)
+        // V5.0.9578 R162 — Growth ladder: the minimum until the account's own closes earn the risk authority's size back.
+        if (!config.paperMode) riskSized = com.lifecyclebot.engine.truth.GrowthLadderLive9578.seal9578(ts.mint, lane, riskSized, sealedMinimum8269, cash, solUsd)
         val ceiling8552 = TicketExec8304.sealCeiling8552(config.paperMode, riskSized, depthCap, curveCap, sealedMinimum8269)  // V5.0.8552 paper = live parity
         val priorShaping9320 = com.lifecyclebot.engine.truth.ResolvedSizingProposal9320.applied(
             sizingReceipt9320, ts.mint, lane, config.paperMode, candidateVersion8198, originalProposalSol9320)

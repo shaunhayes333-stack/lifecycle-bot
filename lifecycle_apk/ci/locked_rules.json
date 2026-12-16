@@ -4814,6 +4814,47 @@
           "approval": "Owner directed 16 December 2026"
         }
       ]
+    },
+    {
+      "id": "R162_GROWTH_LADDER_9578",
+      "rule": "$25 to $1,000,000 is 16 doubling rungs. The live stake for a coin is the sealed executable minimum plus the share of the risk authority's size the account's own closes have earned: 0 at the start or after a halving, all of it after one doubling by trades. Never above the risk size, never under the minimum; on an active curve the lift keeps 4x the stake in the curve. No lane record, no average over coins.",
+      "owner": "Owner 14 December 2026 Brisbane: \"give me something specifically around the $25 starting balance to $1,000,000 target\"; \"start it but actually make it work!!!! no aggregate data bullshit\".",
+      "evidence": "Aate9578GrowthLadderTest: the bot's 12 named live trades of 14-15 December walked from $25 coin by coin (ends $23.59 at the 0.0515 SOL minimum, $24.23 at 0.0151). No price-path replay and no live outcome claimed.",
+      "datamap": "## The growth ladder: 16 rungs from $25 to $1,000,000, live size earned by the account's own closes (9578)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt",
+          "contains": "if (!config.paperMode) riskSized = com.lifecyclebot.engine.truth.GrowthLadderLive9578.seal9578(ts.mint, lane, riskSized, sealedMinimum8269, cash, solUsd)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/GrowthLadder9578.kt",
+          "contains": "return baseSol + (riskSol - baseSol) * earned.coerceIn(0.0, 1.0)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/GrowthLadder9578.kt",
+          "contains": "return Index9578(idx, minOf(maxOf(i.anchor, idx / 2.0), idx))"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/GrowthLadder9578.kt",
+          "contains": "return minOf(stakeSol, maxOf(baseSol, realSol / EXIT_DEPTH_MULT_9578))"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/GrowthLadderLive9578.kt",
+          "contains": "CanonicalTradeFinalizedBus6450.subscribe { e -> if (e.mode.equals(\"live\", ignoreCase = true)) closed9578(e) }"
+        },
+        {
+          "file": "app/src/test/kotlin/com/lifecyclebot/engine/Aate9578GrowthLadderTest.kt",
+          "contains": "the ladder seals the live size in one place and reads no lane record"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9578",
+          "change": "Growth ladder added: rung tracker, earned live size, curve depth cut, per-coin report rows; GrowthObjective9512 reads the ladder's $25 and $1,000,000.",
+          "datamap": "## The growth ladder: 16 rungs from $25 to $1,000,000, live size earned by the account's own closes (9578)",
+          "approval": "Owner directed 14 December 2026 Brisbane: \"start it but actually make it work!!!! no aggregate data bullshit\""
+        }
+      ]
     }
   ]
 }
