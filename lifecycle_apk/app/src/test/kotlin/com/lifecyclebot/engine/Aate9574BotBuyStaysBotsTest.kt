@@ -37,7 +37,7 @@ class Aate9574BotBuyStaysBotsTest {
         assertEquals(setOf("twoSig"), ev.lotSignatures)
     }
 
-    @Test fun `a refused or failed buy is no evidence; a sent one is`() {
+    @Test fun `a refused or failed buy is no evidence, a sent one is`() {
         assertTrue(OwnerManualHoldings7976.signedBuyCounts9574("BUY", SignedTxLedger8085.State.CONFIRMED))
         assertTrue(OwnerManualHoldings7976.signedBuyCounts9574("BUY", SignedTxLedger8085.State.SUBMIT_ATTEMPTED))
         assertFalse(OwnerManualHoldings7976.signedBuyCounts9574("BUY", SignedTxLedger8085.State.SUBMIT_REJECTED))
