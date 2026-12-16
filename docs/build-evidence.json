@@ -1,100 +1,102 @@
 {
-  "version": "5.0.9569",
-  "baseline": "c25bda2bc093d5cb5d97fc8e5c1f4d60157a0044",
-  "hypothesis": "A Solana meme coin off pump.fun whose pool liquidity is >= $10k and >= 1.5x its market cap, cap under $20k, is admitted on DeepPool9569 evidence: graded per token on the owner's 12-16 Dec edge dataset, 58% of 173 coins reached +25% after cost and 6% lost 25%, every day positive. Only the evidence and its own live door are added; safety and live-money doors unchanged.",
-  "authority": {
-    "entry": "DeepPool9569 is one more market-cell evidence kind: it answers lane priors and a weaker hand-built economics move, and is judged on its own live door. Hard safety, holders, sellability, fresh price, sizing and every post-admission live-money door unchanged.",
-    "exit": "Unchanged: CoinExit9452 (half at +2R, the rest trailed without a cap)."
+ "version": "5.0.9573",
+ "baseline": "a49f0d9bdc59b204c9b46c6874c66cfa11a52805",
+ "hypothesis": "The runner miner (SmartMoneyDiscovery7277) read the oldest 40 successful of a runner's newest 1,000 transactions as its earliest buyers, because its pager dropped failed rows and stopped at the first short page. Reading the phone's own launch record first, and paging the chain on raw rows only until the coin's start, yields true first buyers. Keeping every coin a hit wallet bought afterwards, runner or not, lets each wallet be judged coin by coin. Whether such wallets repeat or pay is unmeasured: the book is shadow and prints rows.",
+ "authority": {
+  "entry": "None added. The book, its flags and the launch-record pass admit, size, refuse and promote nothing. The miner's existing promotion rule (two runners the bot itself observed, cap 40) is unchanged and now counts true first buyers.",
+  "exit": "No exit trigger, order, quantity or economics changed."
+ },
+ "regression_risks": [
+  "The miner's existing promotion now counts different wallets (true first buyers); a promoted wallet joins the copy list under the unchanged copy-tier proof. The roughly 7,500 wallets the old read stored are no longer counted.",
+  "The launch-record pass reads SQLite on a background thread; it must stay in short slices and stand down under HARD or CRITICAL memory pressure.",
+  "The print hook runs for every witnessed print; for a wallet without a hit it must stay two comparisons and one set lookup.",
+  "Source and JVM checks are not Android or live behaviour proof."
+ ],
+ "metrics": {
+  "discovery": {
+   "mechanism": "Shadow only: a coin a hit wallet buys early is counted and printed as a row; it creates no candidate and no watch.",
+   "measure": "Original watch, signal observation, candidate version and actual entry path without merging stages.",
+   "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
+   "missing": "Not run on a phone; no matched before/after handset evidence; no trading outcome claimed."
   },
-  "regression_risks": [
-    "The record comes from 15-minute labels on five days; live fills, slippage and venue may differ, so the door's own live closes must hold it if it loses.",
-    "Liquidity read wrong on a new pool could admit a coin outside the measured shape; the pool test needs both liquidity and market cap read.",
-    "Do not treat source contract checks as full Android or live behavior proof."
-  ],
-  "metrics": {
-    "discovery": {
-      "mechanism": "More admissions of deep-pool coins (about 35 coins a day in the dataset; the bot admitted 36% of them).",
-      "measure": "Original watch, signal observation, candidate version and actual entry path without merging stages.",
-      "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
-      "missing": "No live before/after evidence yet; dataset backtest only (per token, day split)."
-    },
-    "buys": {
-      "mechanism": "More admissions of deep-pool coins (about 35 coins a day in the dataset; the bot admitted 36% of them).",
-      "measure": "Matched per-mint quote, size, costs and signature; count deadline and refusal separately.",
-      "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
-      "missing": "No live before/after evidence yet; dataset backtest only (per token, day split)."
-    },
-    "decision_delay": {
-      "mechanism": "No change claimed in this metric.",
-      "measure": "Same sealed candidate into exact executor invocation/confirmed signature, and count missing executions.",
-      "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
-      "missing": "No live before/after evidence yet; dataset backtest only (per token, day split)."
-    },
-    "buy_delay": {
-      "mechanism": "No change claimed in this metric.",
-      "measure": "Original sealed clock through provider, signing and confirmation, preserving unfilled legs.",
-      "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
-      "missing": "No live before/after evidence yet; dataset backtest only (per token, day split)."
-    },
-    "speed": {
-      "mechanism": "No change claimed in this metric.",
-      "measure": "Compare same-input route/call/landing windows; keep retry, partial and missing facts.",
-      "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
-      "missing": "No live before/after evidence yet; dataset backtest only (per token, day split)."
-    },
-    "profit_capture": {
-      "mechanism": "More admissions of deep-pool coins (about 35 coins a day in the dataset; the bot admitted 36% of them).",
-      "measure": "Same position and after-cost receipts including partials, unpriced, pending and manual outcomes.",
-      "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
-      "missing": "No live before/after evidence yet; dataset backtest only (per token, day split)."
-    },
-    "net_equity": {
-      "mechanism": "More admissions of deep-pool coins (about 35 coins a day in the dataset; the bot admitted 36% of them).",
-      "measure": "Original $25 after-cost account equity path net of flows, with actual executable results and independent comparison.",
-      "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
-      "missing": "No live before/after evidence yet; dataset backtest only (per token, day split)."
-    }
+  "buys": {
+   "mechanism": "No change claimed in this metric; the runner miner's read and its shadow wallet book do not reach entry, sizing, routing or exit.",
+   "measure": "Matched per-mint quote, size, costs and signature; count deadline and refusal separately.",
+   "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
+   "missing": "Not run on a phone; no matched before/after handset evidence; no trading outcome claimed."
   },
-  "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/DeepPool9569.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LiveDiscipline8985.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaneAuthority8577.kt"
-  ],
-  "tests": [
-    "lifecycle_apk/ci/EntryReplay9529.kt.inc",
-    "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/ci/entry_guard_9529.py",
-    "lifecycle_apk/ci/test_mint_watch_boundary_9565.py",
-    "lifecycle_apk/ci/test_publication_integrity_9541.py",
-    "lifecycle_apk/ci/test_spent_move_9527.py",
-    "tools/build_evidence.py",
-    "tools/no_regression.py",
-    "tools/paired_evidence.py",
-    "tools/test_dual_capture_evidence.py",
-    "tools/test_no_regression.py",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8185RemainingGapsTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8322TailCapsTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8290PredictiveAuditTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9462HeapOwnersAndFluidExitsTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9567BugHuntTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9562SetupEconomicsRankTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8198HeldReserveMarkTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9569DeepPoolTest.kt"
-  ],
-  "non_regression": {
-    "coverage": {},
-    "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "85076b7378efbc8c2d4f2bba349702027ec88d16a56998b702a30af82010698c",
-    "controls": 144,
-    "historical_failure_flips": 36,
-    "unexplained_changes": [],
-    "phone_status": "unproven"
+  "decision_delay": {
+   "mechanism": "No change claimed in this metric; the runner miner's read and its shadow wallet book do not reach entry, sizing, routing or exit.",
+   "measure": "Same sealed candidate into exact executor invocation/confirmed signature, and count missing executions.",
+   "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
+   "missing": "Not run on a phone; no matched before/after handset evidence; no trading outcome claimed."
   },
-  "controlled_comparison": {
-    "before": "Provisional economics refused unresolved LIVE data; original decimal conversion allocated.",
-    "after_prediction": "Missing critical LIVE data waits; identical held quantity bits with fewer common allocations.",
-    "after_measured": "Focused JVM replay only; shipping depends on exact Android release and runtime checks. No live profit claim.",
-    "rollback": "Block candidate if required checks fail."
+  "buy_delay": {
+   "mechanism": "No change claimed in this metric; the runner miner's read and its shadow wallet book do not reach entry, sizing, routing or exit.",
+   "measure": "Original sealed clock through provider, signing and confirmation, preserving unfilled legs.",
+   "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
+   "missing": "Not run on a phone; no matched before/after handset evidence; no trading outcome claimed."
+  },
+  "speed": {
+   "mechanism": "One set lookup per witnessed buy print; the launch-record pass runs off the decision path at minimum priority in 12-second slices. No device throughput claim.",
+   "measure": "Compare same-input route/call/landing windows; keep retry, partial and missing facts.",
+   "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
+   "missing": "Not run on a phone; no matched before/after handset evidence; no trading outcome claimed."
+  },
+  "profit_capture": {
+   "mechanism": "No change claimed in this metric; the runner miner's read and its shadow wallet book do not reach entry, sizing, routing or exit.",
+   "measure": "Same position and after-cost receipts including partials, unpriced, pending and manual outcomes.",
+   "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
+   "missing": "Not run on a phone; no matched before/after handset evidence; no trading outcome claimed."
+  },
+  "net_equity": {
+   "mechanism": "No change claimed in this metric; the runner miner's read and its shadow wallet book do not reach entry, sizing, routing or exit.",
+   "measure": "Original $25 after-cost account equity path net of flows, with actual executable results and independent comparison.",
+   "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
+   "missing": "Not run on a phone; no matched before/after handset evidence; no trading outcome claimed."
   }
+ },
+ "sources": [
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SmartMoneyDiscovery7277.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PipelineHealthCollector.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EarlyBuyerBook9573.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EarlyBuyers9573.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchHour8628.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchReplay8744.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SmartMoney8756.kt"
+ ],
+ "tests": [
+  "lifecycle_apk/ci/EntryReplay9529.kt.inc",
+  "lifecycle_apk/ci/cortex-jvm/run.sh",
+  "lifecycle_apk/ci/entry_guard_9529.py",
+  "lifecycle_apk/ci/test_spent_move_9527.py",
+  "tools/build_evidence.py",
+  "tools/no_regression.py",
+  "tools/paired_evidence.py",
+  "tools/test_no_regression.py",
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9573EarlyBuyersTest.kt"
+ ],
+ "non_regression": {
+  "coverage": {
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SmartMoneyDiscovery7277.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9573EarlyBuyersTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PipelineHealthCollector.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9573EarlyBuyersTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EarlyBuyerBook9573.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9573EarlyBuyersTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EarlyBuyers9573.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9573EarlyBuyersTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchHour8628.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9573EarlyBuyersTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchReplay8744.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9573EarlyBuyersTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SmartMoney8756.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9573EarlyBuyersTest.kt"
+  },
+  "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
+  "tested_change": "a87b44f377a3a3d1297d17403ce57f521c08015fe52d9181d8c3e1442536c847",
+  "controls": 144,
+  "historical_failure_flips": 36,
+  "unexplained_changes": [],
+  "phone_status": "unproven"
+ },
+ "controlled_comparison": {
+  "before": "The miner parsed the oldest 40 successful of a runner's newest 1,000 transactions, kept runner mints per wallet only, and printed counts (five 14 and 15 December captures: minedRunners 500 to 501, walletsSeen 7443 to 7499, promoted 0).",
+  "after_prediction": "Runners the phone witnessed are read from its own record at no cost; chain reads that do not reach the start take no wallets; each flagged coin and each hit wallet prints a row with its own outcome.",
+  "after_measured": "Wallet-book JVM tests and source scans only. Shipping depends on the exact Android release and runtime checks. No runner's early buyers have been read yet; no live profit claim.",
+  "rollback": "Block candidate if required checks fail."
+ }
 }

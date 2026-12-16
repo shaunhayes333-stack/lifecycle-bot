@@ -1680,6 +1680,9 @@ object PipelineHealthCollector {
         sb.append("  Explore live buys (§8733): ").append(try { com.lifecyclebot.engine.truth.ExploreLive8733.statusLine8733() } catch (_: Throwable) { "unavailable" }).append("\n")
         sb.append("  Paying-cell waits (§8732): ").append(try { com.lifecyclebot.engine.truth.LpStateRecord8725.waitLine8732() } catch (_: Throwable) { "unavailable" }).append("\n")
         sb.append("  Smart-money miner (§7277): ").append(try { SmartMoneyDiscovery7277.statusLine() } catch (_: Throwable) { "unavailable" }).append("\n")   // V5.0.8713
+        // V5.0.9573 — the miner's book, coin by coin: runners with their early buyers, flagged coins with what followed, wallets
+        sb.append("  Early buyers (§9573): ").append(try { com.lifecyclebot.engine.truth.EarlyBuyers9573.statusLine9573() } catch (_: Throwable) { "unavailable" }).append("\n")
+        try { for (row in com.lifecyclebot.engine.truth.EarlyBuyers9573.rows9573()) sb.append("    ").append(row).append("\n") } catch (_: Throwable) {}
         sb.append("  Lane participation (§8029): ").append(
             try { LaneParticipation8029.statusLine() } catch (_: Throwable) { "unavailable" }
         ).append("\n")

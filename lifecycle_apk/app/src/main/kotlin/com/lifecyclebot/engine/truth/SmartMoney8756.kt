@@ -226,6 +226,8 @@ object SmartMoney8756 {
 
     /** TradeTape8100.launchEvidence8750: a witnessed live print of [mint] by [wallet]. Cheap for an unproven wallet. */
     fun onPrint8756(mint: String, wallet: String, eventMs: Long, isBuy: Boolean, sol: Double, recvMs: Long) {
+        // V5.0.9573 — the same print tells the runner miner's book when a wallet with a runner hit buys (shadow: a counted row)
+        try { EarlyBuyers9573.onPrint9573(mint, wallet, eventMs, isBuy, sol, recvMs) } catch (_: Throwable) {}
         if (!isBuy || !(sol >= MIN_BUY_SOL)) return
         restore8756()
         val set = live
