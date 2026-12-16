@@ -186,6 +186,10 @@ object EconomicScorecard9037 {
              else "tradingGrowth=${if (trading.isFinite()) "%+.2f%%".format(trading) else "-"} from trades only; the equity change is NOT reconciled: the opening or a balance moved without a recorded trade or flow")
     }
 
+    private fun census9513(sinceMs: Long): List<CanonicalFinalizedTradeBus6464.Envelope>? = try {
+        CanonicalFinalizedTradeBus6464.reportTerminalCensus9330("live", sinceMs)
+    } catch (_: Throwable) { null }
+
     private fun solUsd9512(): Double = try { com.lifecyclebot.engine.WalletManager.lastKnownSolPrice } catch (_: Throwable) { Double.NaN }
 
     /** Report-only $25 scenario: actual acquisition cash of matched non-manual lots, including recorded buy fees. */
@@ -229,6 +233,17 @@ object EconomicScorecard9037 {
             val growth = try { GrowthAccounting9528.read(week, EconomicEventSchema6464.snapshot()).report(now, solUsd9512()) }
                 catch (_: Exception) { "growthAccounting9528 UNAVAILABLE (canonical/event join failed)" }
             sb.append("               money9512 7 days ").append(growth).append('\n')
+            // V5.0.9513 — the fluid-size replay and every run that reached +20 %, from the same 7 days of live closes.
+            val census = census9513(nowMs - 7L * DAY_MS_9037)
+            if (census != null) {
+                val fixed = try { com.lifecyclebot.engine.CostMeter8151.roundTripFixedSol8151() } catch (_: Throwable) { Double.NaN }
+                val closes = census.map { FluidSize9513.Close9513(it.atMs, LiveRiskPolicy7807.canonicalLane(it.lane),
+                    FluidSize9513.stake9513(it.realizedPnlSol, it.realizedReturnPct), it.realizedPnlSol, ExitEvidence9483.manual(it.exitReason)) }
+                sb.append("               money9513 7 days ").append(FluidSize9513.block9513(closes, now, fixed, solUsd9512())).append('\n')
+                val runs = census.map { RunCapture9513.Run9513(it.atMs, LiveRiskPolicy7807.canonicalLane(it.lane), it.mint, it.mfePct,
+                    it.realizedReturnPct, it.realizedPnlSol, it.exitReason, it.holdingTimeMs, ExitEvidence9483.manual(it.exitReason)) }
+                sb.append("               money9513 7 days ").append(RunCapture9513.block9513(runs)).append('\n')
+            }
         }
         val missed = try { Regex("funnel8297\\{[^}]*\\}").find(RunnerCapture8017.statusLine())?.value } catch (_: Throwable) { null }
         sb.append("               money9037 missed runners by the stage that lost them: ").append(missed ?: "-").append('\n')

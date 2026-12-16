@@ -54,9 +54,10 @@ class Aate9116HedgedQuoteTest {
         assertTrue(j.contains("val left9116 = ExitQuoteBudget7863.leftMs9116()"))
         assertTrue(j.contains("try { return if (scoped9116) ExitHttpScope7314.run { f() } else f() } finally { budget?.close() }"))
         val ex = src("engine/Executor.kt")
+        // superseded by V5.0.9514 (R139 funded second buy) — the release also frees the buy's wallet reservation.
         assertEquals("released at both confirmed buy sends", 2,
-            Regex(Regex.escape("releaseBuyMutex8330(liveBuyMutexAcquired); liveBuyMutexAcquired = false")).findAll(ex).count())
-        assertTrue(ex.contains("releaseBuyMutex8330(liveBuyMutexAcquired)  // V5.0.8330"))
+            Regex(Regex.escape("releaseBuyMutex8330(liveBuyMutexAcquired, spend9514); liveBuyMutexAcquired = false")).findAll(ex).count())
+        assertTrue(ex.contains("releaseBuyMutex8330(liveBuyMutexAcquired, spend9514)  // V5.0.8330"))
         assertTrue(src("engine/truth/ExecTrace9087.kt").contains("QuoteHedge9116.statusLine9116()"))
     }
 }

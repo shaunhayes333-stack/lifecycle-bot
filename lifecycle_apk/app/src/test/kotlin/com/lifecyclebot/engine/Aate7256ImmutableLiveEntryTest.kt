@@ -18,13 +18,13 @@ class Aate7256ImmutableLiveEntryTest {
         assertTrue(executor.contains("private fun resolveLiveEntryScorePreLease7257"))
         assertTrue(
             executor.indexOf("private fun resolveLiveEntryScorePreLease7257") <
-                executor.indexOf("private fun liveBuy(ts:"),
+                executor.indexOf("private fun liveBuyBody9574(ts:"),
         )
         assertTrue(executor.contains("LIVE_EFFECTIVE_SCORE_SEALED_7256"))
         assertTrue(executor.contains("LIVE_BUY_REFUSED_PRELEASE_SCORE_7256"))
         assertTrue(
             executor.indexOf("LIVE_BUY_REFUSED_PRELEASE_SCORE_7256") <
-                executor.indexOf("val buyLease = ExecutionAttemptLease.acquire", startIndex = executor.indexOf("private fun liveBuy(ts:")),
+                executor.indexOf("val buyLease = ExecutionAttemptLease.acquire", startIndex = executor.indexOf("private fun liveBuyBody9574(ts:")),
         )
         assertTrue(executor.contains("ROUTE_PLAN_OK_7256"))
         assertFalse(executor.contains("stage=preplan_route_quote"))

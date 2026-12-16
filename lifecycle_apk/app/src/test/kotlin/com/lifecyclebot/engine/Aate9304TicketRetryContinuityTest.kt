@@ -364,7 +364,7 @@ class Aate9304TicketRetryContinuityTest {
         assertTrue(notOpened.contains("return false"))
         assertEquals(1, Regex("registerResume8330\\(").findAll(v3).count())
         assertEquals(1, Regex("unexecutedTicket7948\\(").findAll(v3).count())
-        val buy = source.substringAfter("    private fun liveBuy(").substringBefore("    // ── sell")
+        val buy = source.substringAfter("    private fun liveBuyBody9574(").substringBefore("    // ── sell")
         assertTrue(buy.indexOf("val buyLeaseGeneration = liveBuyGeneration9304(ts.mint) ?: return false") in
             0 until buy.indexOf("val buyLease = ExecutionAttemptLease.acquire("))
         val send = source.substringAfter("    private fun buySend8085(").substringBefore("\n    /**")

@@ -351,6 +351,12 @@ jobs:
             --tests '*Aate9526*' \
             --tests '*Aate9520*' \
             --tests '*Aate9512*' \
+            --tests '*Aate9513*' \
+            --tests '*Aate9514*' \
+            --tests '*Aate9515*' \
+            --tests '*Aate9517*' \
+            --tests '*Aate9574*' \
+            --tests '*Aate9580*' \
             --tests '*Aate9511*' \
             --tests '*Aate9510*' \
             --tests '*Aate9509*' \

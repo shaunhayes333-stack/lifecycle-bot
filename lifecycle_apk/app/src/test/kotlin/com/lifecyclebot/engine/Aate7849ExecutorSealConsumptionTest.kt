@@ -9,7 +9,7 @@ class Aate7849ExecutorSealConsumptionTest {
     private fun src(path: String) = File("src/main/kotlin/com/lifecyclebot/$path").readText()
 
     @Test fun live_executor_does_not_redecide_entry_after_seal() {
-        val live = src("engine/Executor.kt").substringAfter("private fun liveBuy(")
+        val live = src("engine/Executor.kt").substringAfter("private fun liveBuyBody9574(")
         assertTrue(live.contains("LIVE_ENTRY_AUTH_CONSUMED_SEALED_7849"))
         val pre = live.substringBefore("// V5.0.7310 — no new live entries")
         assertFalse(pre.contains("ExecutableEntryAuthority6450.gate("))
