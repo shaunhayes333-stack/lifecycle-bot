@@ -1,65 +1,72 @@
 {
-  "version": "5.0.9569",
-  "baseline": "a49f0d9bdc59b204c9b46c6874c66cfa11a52805",
-  "hypothesis": "A Solana meme coin off pump.fun whose pool liquidity is >= $10k and >= 1.5x its market cap, cap under $20k, is admitted on DeepPool9569 evidence: graded per token on the owner's 12-16 Dec edge dataset, 58% of 173 coins reached +25% after cost and 6% lost 25%, every day positive. Only the evidence and its own live door are added; safety and live-money doors unchanged.",
+  "version": "5.0.9581",
+  "baseline": "08dfa34d9834c223dda756149c2083561c294d81",
+  "hypothesis": "Two parts, one build. First, the launch replay's only start was its own status line, so it ran only after the operator opened a report: the five saved reports of 14 and 15 December (build 5.0.9504, taken 371 to 804 seconds after start) each read launchReplay8744[not-run. The bot's loop now starts it every cycle a pass is due, the report calls the same start, a due pass is held while memory pressure is HARD or CRITICAL, and a pass that found no SOL price is due again a minute later. Second, the chart library could not read a coin before its 21st candle, while the runners of the 14 December 22:01 report were decided at 2 to 70 seconds of life. A path shelf inside ChartLibrary7950 and ChartReader7950, fed by the launch replay's existing pass, reads each new coin from its first seconds against named coins whose hour was already over, never against itself, and prints one row per coin with what that coin then made under five give-back exits. It is shadow: it admits, sizes and exits nothing. On 120 fetched on-chain paths the read cleared its bar on 31 coins, of which 13 made money and 18 lost, so it is not proven; this build exists to collect its forward record on the phone's own launches, coin by coin.",
   "authority": {
-    "entry": "DeepPool9569 is one more market-cell evidence kind: it answers lane priors and a weaker hand-built economics move, and is judged on its own live door. Hard safety, holders, sellability, fresh price, sizing and every post-admission live-money door unchanged.",
-    "exit": "Unchanged: CoinExit9452 (half at +2R, the rest trailed without a cap)."
+    "entry": "The rules that arm an entry are unchanged, but the proofs LaunchSniper8748 reads (proven8748, shadow8748, attention8825) and LaunchAge9073's test are now refreshed every half hour while the bot runs instead of once after a report, so a launch lane can arm or disarm without a report being opened. Owner, 17 December 2026 01:20 Brisbane, asked whether the replay should run by itself: \"Merge it\" (locked rule R164). The path read itself changes nothing: ChartReader7950.buySignal and admitsLive do not look at the path read; no file outside the library, its reader, the replay pass, the report and the engine schedule references it (Aate9575ChartPathShadowTest.thePathReadReachesNoDecision, locked rule R147).",
+    "exit": "Unchanged. ChartReader7950.exitFor does not look at the path read; the give-back exits are labels on stored coins, printed only."
   },
   "regression_risks": [
-    "The record comes from 15-minute labels on five days; live fills, slippage and venue may differ, so the door's own live closes must hold it if it loses.",
-    "Liquidity read wrong on a new pool could admit a coin outside the measured shape; the pool test needs both liquidity and market cap read.",
+    "The launch replay now runs every half hour on its own (one pass was measured at 67 s of CPU over 1,127 s of wall at the lowest priority, 5.0.9352). Roll back the loop call if the job-cost line or cycle times rise in the report; it is held while memory is HARD or CRITICAL.",
+    "A launch lane whose proof was only ever published after a report can now arm, or disarm, on its own schedule. The arming rules are untouched; watch the launch sniper's and launch-age head's lines in the first reports.",
+    "BotService.botLoop gains one call; the loop was once split to stay under the JVM method size limit. A compile failure there blocks the build rather than the phone.",
+    "Memory and GC on the phone: one shelf of at most 24,000 anchors (about 2.4 MB) is rebuilt on each launch replay pass and each stored launch is folded once per pass; held back when memory pressure is HARD or CRITICAL. Roll back if the replay's run time or GC share rises in the report.",
+    "The launch replay now reads its cost and landing delay before the launch loop instead of after it; the values are the same, but a slow delay read would now sit before the loop.",
+    "A printed row can be misread as a signal. The read lost on 18 of the 31 coins it cleared in replay; it must stay shadow until its forward rows clear the owner's bar coin by coin and the owner says yes.",
     "Do not treat source contract checks as full Android or live behavior proof."
   ],
   "metrics": {
     "discovery": {
-      "mechanism": "More admissions of deep-pool coins (about 35 coins a day in the dataset; the bot admitted 36% of them).",
+      "mechanism": "No change claimed in this metric: the path read is shadow and sits on no decision, buy or sell path, and the launch replay computes and publishes what it did before; only its start changed.",
       "measure": "Original watch, signal observation, candidate version and actual entry path without merging stages.",
       "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
-      "missing": "No live before/after evidence yet; dataset backtest only (per token, day split)."
+      "missing": "No phone run of this build yet. Replay of 120 fetched on-chain paths only, coin by coin: the read cleared its bar on 31 coins, 13 made money and 18 lost. Unproven."
     },
     "buys": {
-      "mechanism": "More admissions of deep-pool coins (about 35 coins a day in the dataset; the bot admitted 36% of them).",
+      "mechanism": "No change claimed in this metric: the path read is shadow and sits on no decision, buy or sell path, and the launch replay computes and publishes what it did before; only its start changed.",
       "measure": "Matched per-mint quote, size, costs and signature; count deadline and refusal separately.",
       "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
-      "missing": "No live before/after evidence yet; dataset backtest only (per token, day split)."
+      "missing": "No phone run of this build yet. Replay of 120 fetched on-chain paths only, coin by coin: the read cleared its bar on 31 coins, 13 made money and 18 lost. Unproven."
     },
     "decision_delay": {
-      "mechanism": "No change claimed in this metric.",
+      "mechanism": "No change claimed: the shelf is built and read on the launch replay's own thread, off the decision loop, cooperating between coins.",
       "measure": "Same sealed candidate into exact executor invocation/confirmed signature, and count missing executions.",
       "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
-      "missing": "No live before/after evidence yet; dataset backtest only (per token, day split)."
+      "missing": "No phone run of this build yet. Replay of 120 fetched on-chain paths only, coin by coin: the read cleared its bar on 31 coins, 13 made money and 18 lost. Unproven."
     },
     "buy_delay": {
-      "mechanism": "No change claimed in this metric.",
+      "mechanism": "No change claimed in this metric: the path read is shadow and sits on no decision, buy or sell path, and the launch replay computes and publishes what it did before; only its start changed.",
       "measure": "Original sealed clock through provider, signing and confirmation, preserving unfilled legs.",
       "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
-      "missing": "No live before/after evidence yet; dataset backtest only (per token, day split)."
+      "missing": "No phone run of this build yet. Replay of 120 fetched on-chain paths only, coin by coin: the read cleared its bar on 31 coins, 13 made money and 18 lost. Unproven."
     },
     "speed": {
-      "mechanism": "No change claimed in this metric.",
+      "mechanism": "The loop pays two reads per cycle for the replay's start; a pass runs on the replay's own lowest-priority thread in the batch turn. Watch the launch replay's run time and GC share in the report.",
       "measure": "Compare same-input route/call/landing windows; keep retry, partial and missing facts.",
       "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
-      "missing": "No live before/after evidence yet; dataset backtest only (per token, day split)."
+      "missing": "No phone run of this build yet. Replay of 120 fetched on-chain paths only, coin by coin: the read cleared its bar on 31 coins, 13 made money and 18 lost. Unproven."
     },
     "profit_capture": {
-      "mechanism": "More admissions of deep-pool coins (about 35 coins a day in the dataset; the bot admitted 36% of them).",
+      "mechanism": "No change claimed in this metric: the path read is shadow and sits on no decision, buy or sell path, and the launch replay computes and publishes what it did before; only its start changed.",
       "measure": "Same position and after-cost receipts including partials, unpriced, pending and manual outcomes.",
       "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
-      "missing": "No live before/after evidence yet; dataset backtest only (per token, day split)."
+      "missing": "No phone run of this build yet. Replay of 120 fetched on-chain paths only, coin by coin: the read cleared its bar on 31 coins, 13 made money and 18 lost. Unproven."
     },
     "net_equity": {
-      "mechanism": "More admissions of deep-pool coins (about 35 coins a day in the dataset; the bot admitted 36% of them).",
+      "mechanism": "No change claimed in this metric: the path read is shadow and sits on no decision, buy or sell path, and the launch replay computes and publishes what it did before; only its start changed.",
       "measure": "Original $25 after-cost account equity path net of flows, with actual executable results and independent comparison.",
       "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
-      "missing": "No live before/after evidence yet; dataset backtest only (per token, day split)."
+      "missing": "No phone run of this build yet. Replay of 120 fetched on-chain paths only, coin by coin: the read cleared its bar on 31 coins, 13 made money and 18 lost. Unproven."
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/DeepPool9569.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LiveDiscipline8985.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaneAuthority8577.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/EngineBudget9133.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PipelineHealthCollector.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/chart/ChartLibrary7950.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/chart/ChartReader7950.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/chart/PathShape9575.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchReplay8744.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -73,29 +80,36 @@
     "tools/paired_evidence.py",
     "tools/test_dual_capture_evidence.py",
     "tools/test_no_regression.py",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8185RemainingGapsTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8322TailCapsTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8290PredictiveAuditTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9462HeapOwnersAndFluidExitsTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9567BugHuntTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9562SetupEconomicsRankTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8198HeldReserveMarkTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9569DeepPoolTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9017PaperLotLeavesTheBooksTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9575ChartPathTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9575ChartPathShadowTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9581ReplayStartsItselfTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9357ReplayGapFromTheEndTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9171LiveLearnersRunTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9133EngineBudgetTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8822LaunchChartsTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7950ChartReaderTest.kt"
   ],
   "non_regression": {
-    "coverage": {},
+    "coverage": {
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/chart/PathShape9575.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9575ChartPathTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/chart/ChartReader7950.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9575ChartPathShadowTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/chart/ChartLibrary7950.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9575ChartPathShadowTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchReplay8744.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9581ReplayStartsItselfTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9581ReplayStartsItselfTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PipelineHealthCollector.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9575ChartPathShadowTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/EngineBudget9133.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9171LiveLearnersRunTest.kt"
+    },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "c14fa16850eba561c63e92e80301106ba49f34ffa2d0d9d9f65c20917d56d66e",
+    "tested_change": "120efbd5b63dbc8787f418b744981455f0b58376f405e5e39fda122b0b68fc19",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": {
-    "before": "Provisional economics refused unresolved LIVE data; original decimal conversion allocated.",
-    "after_prediction": "Missing critical LIVE data waits; identical held quantity bits with fewer common allocations.",
-    "after_measured": "Focused JVM replay only; shipping depends on exact Android release and runtime checks. No live profit claim.",
-    "rollback": "Block candidate if required checks fail."
+    "before": "The launch replay read not-run in every saved report and ran only after a report was opened. A coin with fewer than 21 candles had no chart read (counted as short); the report showed no per-coin shape row.",
+    "after_prediction": "The first report after this build reads start9581{byLoop=1 ...} instead of not-run. Each newly finished launch prints one row: its nearest named coins at the same second of life, what they made, and what the coin itself then made under each give-back. No admission, size or exit rule changes.",
+    "after_measured": "Pure JVM tests and a replay of 120 fetched coins only. No Android or phone run; no live profit claim.",
+    "rollback": "Block the candidate if required checks fail; remove the replay hook if the launch replay's run time or GC share rises on the phone."
   }
 }

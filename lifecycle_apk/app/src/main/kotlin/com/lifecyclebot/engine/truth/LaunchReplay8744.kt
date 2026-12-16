@@ -2,6 +2,7 @@ package com.lifecyclebot.engine.truth
 
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * V5.0.8744 §THE_LAUNCH_REPLAY — owner, 14 Nov: "we need the bot to see these developing at 10k. even if it gets out at
@@ -576,14 +577,65 @@ object LaunchReplay8744 {
      */
     internal fun nextGapStart9357(startedMs: Long, endedMs: Long): Long = maxOf(startedMs, endedMs)
 
-    /** Re-run in the background when due; never blocks the caller. */
-    private fun maybeRun8744(nowMs: Long = System.currentTimeMillis()) {
-        if (nowMs - lastRunMs < RUN_EVERY_MS || !running.compareAndSet(false, true)) return
+    /**
+     * V5.0.9581 §THE_REPLAY_STARTS_ITSELF — the replay's only start was [statusLine8744], i.e. the operator opening the
+     * report. The five saved reports of 14 and 15 Dec (each taken 6 to 13 minutes after the app started) all read
+     * `launchReplay8744[not-run` and `runnerModel8861[not-run`: in a process nobody opened a report in, no launch was ever
+     * replayed, so everything fed from here (the runner model's rows, the launch-age head, each lane's exit grade, the chart
+     * library's path shelf, the proofs the launch sniper reads) learnt only after a report, from that one pass.
+     *
+     * The bot's loop now calls [tick9581] every cycle (BotService.botLoop), and the report calls the same function: one
+     * start, two callers. Between runs it costs the loop two reads. A run is due [RUN_EVERY_MS] after the last one ended
+     * (§9357), and is held, not spent, while memory pressure is HARD or CRITICAL (the rule the live learners are held by,
+     * EngineBudget9133.memoryHard9581) — the report used to start it whatever the heap. What a run computes and publishes is
+     * unchanged. Pure: null = start now, else why not.
+     */
+    internal fun holdReason9581(sinceLastMs: Long, running: Boolean, memoryHard: Boolean): String? = when {
+        running -> "running"
+        sinceLastMs < RUN_EVERY_MS -> "not due"
+        memoryHard -> "memory"
+        else -> null
+    }
+
+    /**
+     * V5.0.9581 — a pass that found no SOL price replayed nothing, yet spent the whole [RUN_EVERY_MS] gap (the loop's first
+     * cycles come before the first price, which the report, opened minutes later, never met). Such a pass is due again
+     * [RETRY_NO_PRICE_MS_9581] after it ended; a pass that replayed keeps §9357's gap. Pure: [gapStartMs] is §9357's answer.
+     */
+    internal fun retryAfterNoPrice9581(gapStartMs: Long): Long = gapStartMs - RUN_EVERY_MS + RETRY_NO_PRICE_MS_9581
+    internal const val RUN_EVERY_MS_9581 = RUN_EVERY_MS
+    internal const val RETRY_NO_PRICE_MS_9581 = 60_000L
+
+    @Volatile private var startedMs9581 = 0L
+    @Volatile private var endedMs9581 = 0L
+    private val loopStarts9581 = AtomicLong(); private val readerStarts9581 = AtomicLong(); private val heldForMemory9581 = AtomicLong()
+
+    /** Start a pass when one is due; never blocks the caller. [byReader] = the report's status line asked, not the loop. */
+    fun tick9581(nowMs: Long = System.currentTimeMillis(), byReader: Boolean = false) {
+        if (running.get() || nowMs - lastRunMs < RUN_EVERY_MS) return
+        val hard = try { com.lifecyclebot.engine.EngineBudget9133.memoryHard9581() } catch (_: Throwable) { false }
+        if (holdReason9581(nowMs - lastRunMs, false, hard) != null) { heldForMemory9581.incrementAndGet(); return }
+        if (start8744(nowMs)) (if (byReader) readerStarts9581 else loopStarts9581).incrementAndGet()
+    }
+
+    /** Pure: the start's own words on the status line. */
+    internal fun startLine9581(nowMs: Long, running: Boolean, startedMs: Long, endedMs: Long, loop: Long, reader: Long, held: Long): String =
+        "start9581{byLoop=$loop byReport=$reader heldForMemory=$held " + when {
+            running -> "running=${((nowMs - startedMs) / 1000L).coerceAtLeast(0L)}s"
+            endedMs > 0L -> "lastEnded=${((nowMs - endedMs) / 1000L).coerceAtLeast(0L)}s ago"
+            else -> "never ended"
+        } + "}"
+
+    /** One pass on the replay's own thread. False when one is already running or none is due. */
+    private fun start8744(nowMs: Long): Boolean {
+        if (nowMs - lastRunMs < RUN_EVERY_MS || !running.compareAndSet(false, true)) return false
         lastRunMs = nowMs
+        startedMs9581 = nowMs
         exec.execute {
+            var replayed9581 = true
             try {
                 val solUsd = try { com.lifecyclebot.engine.WalletManager.lastKnownSolPrice } catch (_: Throwable) { 0.0 }
-                if (!(solUsd > 0.0)) { status = "no SOL price"; return@execute }
+                if (!(solUsd > 0.0)) { status = "no SOL price"; replayed9581 = false; return@execute }
                 // V5.0.9035 — the 30 s CPU sample taken with the 26 Nov 23:38 report: this thread used 6.6 s of CPU, more than any
                 // job the meter knew (it trains the runner model's trees, 3.7 s, and replays 1,750 launches against 1,509 rules),
                 // and it was neither measured nor in the batch turn (§9033). It is now both: it runs when no other batch job
@@ -597,6 +649,11 @@ object LaunchReplay8744 {
                     val mints8888 = ArrayList<String>()   // V5.0.8888 — the launch each path is, for the lane exit grade
                     var spikes = 0L; var liveN = 0
                     val walletNames = ArrayList<String>()
+                    // V5.0.9575 — the cost and the delay are read before the launches (they depend on neither), so the chart library's
+                    // path shelf labels each launch with them as it passes
+                    val cost = FieldManual7715.roundTripCostPct7766(SIZE_SOL_8748, SIZE_SOL_8748 * solUsd, 2.0 * CURVE_SOL_8748 * solUsd)
+                    val need = try { LaunchSniper8748.requiredDelayMs8749() } catch (_: Throwable) { ARM_MIN_DELAY_MS_8748 }
+                    val pathOn9575 = budget.mayRun9133("pathShelf9575")
                     LaunchHour8628.forEachLaunch8756(nowMs, MAX_LAUNCHES, LIVE_LAG_MS_8748, walletNames) { r ->
                         com.lifecyclebot.engine.JobCost8813.cooperate9043()
                         val x = clean8748(r.t, r.p, r.buy, r.live, r.sol, r.wallet, r.bornMs); spikes += x.spikes
@@ -608,9 +665,10 @@ object LaunchReplay8744 {
                         if (ageOn9133) try { LaunchAge9073.onLaunch9073(r, x, nowMs) } catch (_: Throwable) {}
                         // V5.0.8822 — every completed launch hour is also one chart for the colour/shape setup learner
                         if (shapeOn9133) try { com.lifecyclebot.engine.chart.ColourShape8807.learnLaunch8822(r.mint, r.bornMs, x.t, x.p, x.sol, nowMs) } catch (_: Throwable) {}
+                        // V5.0.9575 — and one named coin on the chart library's path shelf, read from its first seconds
+                        if (pathOn9575) try { com.lifecyclebot.engine.chart.ChartReader7950.learnLaunch9575(r.mint, r.bornMs, x.t, x.p, x.buy, x.sol, cost, need, SIZE_SOL_8748, nowMs) } catch (_: Throwable) {}
                     }
-                    val cost = FieldManual7715.roundTripCostPct7766(SIZE_SOL_8748, SIZE_SOL_8748 * solUsd, 2.0 * CURVE_SOL_8748 * solUsd)
-                    val need = try { LaunchSniper8748.requiredDelayMs8749() } catch (_: Throwable) { ARM_MIN_DELAY_MS_8748 }
+                    if (pathOn9575) try { com.lifecyclebot.engine.chart.ChartReader7950.finishPass9575(cost, need, SIZE_SOL_8748) } catch (_: Throwable) {}
                     val res = evaluate8748(set, solUsd, cost, rulesFor8829(need))   // V5.0.8829 — and at the latency the bot has
                     val watched = shadowOf8748(res, need)
                     last = res; attention = attentionOf8825(res)
@@ -640,9 +698,12 @@ object LaunchReplay8744 {
                 }
             } catch (t: Throwable) { status = "failed:${t.javaClass.simpleName}" } finally {
                 lastRunMs = nextGapStart9357(lastRunMs, System.currentTimeMillis())   // V5.0.9357 — the gap runs from the END of a run
+                if (!replayed9581) lastRunMs = retryAfterNoPrice9581(lastRunMs)   // V5.0.9581 — a pass with no SOL price replayed nothing
+                endedMs9581 = System.currentTimeMillis()
                 running.set(false)
             }
         }
+        return true
     }
 
     /** V5.0.8788 — one ladder against DOCTRINE on the same launches: entries, mean per-launch difference (points), its SE. */
@@ -731,13 +792,15 @@ object LaunchReplay8744 {
             "win${(r.win * 100).toInt()}% 2x+${(r.twoX * 100).toInt()}% 10x+${"%.1f".format(r.tenX * 100)}% 50x+${"%.1f".format(r.fiftyX * 100)}%"
 
     fun statusLine8744(): String {
-        maybeRun8744()
+        val now9581 = System.currentTimeMillis()
+        tick9581(now9581, byReader = true)   // V5.0.9581 — the same start the loop calls; the report is no longer the only one
+        val start9581 = startLine9581(now9581, running.get(), startedMs9581, endedMs9581, loopStarts9581.get(), readerStarts9581.get(), heldForMemory9581.get())
         val need = LaunchSniper8748.requiredDelayMs8749()
         val proofs = publishedProofs9047
         val proven = proofs.provenAt(need)
         val shadow = proofs.shadowAt(need)
         val top = last.take(5).joinToString(" · ") { line(it) }.ifBlank { "-" }
-        return "launchReplay8744[$status rules=${GRID.size} proven{${proven?.let { line(it) } ?: "none"}} ${ladderLine8756(last)} ${pairedLine8788()} ${pairedBroadLine9360()} " +
+        return "launchReplay8744[$status rules=${GRID.size} $start9581 proven{${proven?.let { line(it) } ?: "none"}} ${ladderLine8756(last)} ${pairedLine8788()} ${pairedBroadLine9360()} " +
             "${totalLine8824(last)} ${forwardLine8856(need)} " +
             "shadow{${shadow?.let { line(it) } ?: "none"}} best{$top} rule=live prints only, spikes dropped, fills at the curve after " +
             "the latency, ranked by the mean without each rule's 3 best launches; proven = DOCTRINE ladder, >=${ARM_MIN_DELAY_MS_8748 / 1000}s, " +
