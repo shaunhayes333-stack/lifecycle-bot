@@ -1,0 +1,575 @@
+{
+ "at": 1797255962,
+ "mints": {
+  "6LfDExcrN6Z64AXnwYzgmC3HLofpXxx7iavaUT6bpump": {
+   "pump_coin": {
+    "status": 404,
+    "body": "{\"statusCode\":404,\"timestamp\":\"2026-12-14T03:44:38.730Z\",\"path\":\"/coins/6LfDExcrN6Z64AXnwYzgmC3HLofpXxx7iavaUT6bpump\",\"message\":\"Cannot GET /coins/6LfDExcrN6Z64AXnwYzgmC3HLofpXxx7iavaUT6bpump\",\"error\":\"Not Found\"}"
+   },
+   "rugcheck_report": {
+    "status": 200,
+    "len": 5101,
+    "body": "{\"mint\":\"6LfDExcrN6Z64AXnwYzgmC3HLofpXxx7iavaUT6bpump\",\"tokenProgram\":\"TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb\",\"creator\":\"3bTp27XSojkUFPa79PeH9ic4ctVpRoNDVp4SHMdNNs3V\",\"creatorBalance\":0,\"token\":{\"mintAuthority\":null,\"supply\":2000000000000000,\"decimals\":6,\"isInitialized\":true,\"freezeAuthority\":null},\"token_extensions\":{\"nonTransferable\":false,\"transferFeeConfig\":null,\"defaultAccountState\":null,\"permanentDelegate\":null,\"metadataPointer\":{\"authority\":null,\"metadataAddress\":\"6LfDExcrN6Z64AXnwYzgmC3HLofpXxx7iavaUT6bpump\"},\"groupPointer\":null,\"groupMemberPointer\":null,\"tokenMetadata\":{\"authority\":null,\"mint\":\"6LfDExcrN6Z64AXnwYzgmC3HLofpXxx7iavaUT6bpump\",\"name\":\"34percent\",\"symbol\":\"34%\",\"uri\":\"https://ipfs.io/ipfs/QmfAhGzXQmZwF1dKZ68RXuyGZxx6T2vyT2YK2A8Hkarh7J\",\"additionalMetadata\":{}},\"mintCloseAuthority\":null,\"confidentialTransferMint\":null,\"interestBearingConfig\":null,\"transferHook\":null,\"confidentialTransferFeeConfig\":null,\"tokenGroup\":null,\"tokenGroupMember\":null,\"scaledUiAmountConfig\":null,\"pausableConfig\":null},\"tokenMeta\":{\"name\":\"34percent\",\"symbol\":\"34%\",\"uri\":\"https://ipfs.io/ipfs/QmfAhGzXQmZwF1dKZ68RXuyGZxx6T2vyT2YK2A8Hkarh7J\",\"mutable\":false,\"updateAuthority\":\"11111111111111111111111111111111\"},\"topHolders\":[{\"address\":\"6roE4mvNyLCfuXTiahzmE5SW6hfuqxkJDH6GGuTeWibv\",\"amount\":1529410204092237,\"decimals\":6,\"pct\":76.47051020461186,\"uiAmount\":1529410204.092237,\"uiAmountString\":\"1529410204.092237\",\"owner\":\"FJgefZqW7bTBkFqbMY8XQLnNhSP8RpGd8UHBzSoPXr9H\",\"insider\":false},{\"address\":\"DRYkZBJ1Z8bJX4HtXvegsjMvmGqcZrpgmiRNPwQwSUyg\",\"amount\":470589795907763,\"decimals\":6,\"pct\":23.52948979538815,\"uiAmount\":470589795.907763,\"uiAmountString\":\"470589795.907763\",\"owner\":\"BwWK17cbHxwWBKZkUYvzxLcNQ1YVyaFezduWbtm2de6s\",\"insider\":false},{\"address\":\"8nT6TFnLmv9KA5rQ6JEiV1teJdyAd5k3i8QHXnVvWNc2\",\"amount\":0,\"decimals\":6,\"pct\":0,\"uiAmount\":0,\"uiAmountString\":\"0\",\"owner\":\"fH6L7ZNFeCDrJjPf39u2Qwp8CWac1b4h9hGYJR6jQAY\",\"insider\":false}],\"freezeAuthority\":null,\"mintAuthority\":null,\"risks\":[{\"name\":\"Single holder ownership\",\"level\":\"warn\",\"value\":\"23.53%\",\"description\":\"One user holds a large amount of the token supply\",\"score\":2352}],\"score\":2353,\"score_normalised\":31,\"fileMeta\":{\"description\":\"\",\"name\":\"34percent\",\"symbol\":\"34%\",\"image\":\"https://i.degencdn.com/ipfs/bafkreieaputko7bukpqogtlhb3p56bg7rhbjk7rcxmegvldjshn3rlr6zu\"},\"lockerOwners\":{},\"lockers\":{},\"lockerScanStatus\":\"none\",\"markets\":[{\"pubkey\":\"FJgefZqW7bTBkFqbMY8XQLnNhSP8RpGd8UHBzSoPXr9H\",\"marketType\":\"pump_fun\",\"mintA\":\"6LfDExcrN6Z64AXnwYzgmC3HLofpXxx7iavaUT6bpump\",\"mintB\":\"So11111111111111111111111111111111111111112\",\"mintLP\":\"11111111111111111111111111111111\",\"liquidityA\":\"7cJ1yKQZCeueC47w5pAFXn1hFXUe29iVopJfmJzSqFxL\",\"liquidityB\":\"FJgefZqW7bTBkFqbMY8XQLnNhSP8RpGd8UHBzSoPXr9H\",\"mintAAccount\":{\"mintAuthority\":null,\"supply\":2000000000000000,\"decimals\":6,\"isInitialized\":true,\"freezeAuthority\":null},\"mintBAccount\":{\"mintAuthority\":null,\"supply\":0,\"decimals\":9,\"isInitialized\":false,\"freezeAuthority\":null},...[+2101]"
+   },
+   "rugcheck_keys": [
+    "creator",
+    "creatorBalance",
+    "creatorTokens",
+    "deployPlatform",
+    "detectedAt",
+    "events",
+    "fileMeta",
+    "freezeAuthority",
+    "graphInsidersDetected",
+    "insiderNetworks",
+    "knownAccounts",
+    "launchpad",
+    "lockerOwners",
+    "lockerScanStatus",
+    "lockers",
+    "markets",
+    "mint",
+    "mintAuthority",
+    "price",
+    "risks",
+    "rugged",
+    "score",
+    "score_normalised",
+    "token",
+    "tokenMeta",
+    "tokenProgram",
+    "tokenType",
+    "token_extensions",
+    "topHolders",
+    "totalHolders",
+    "totalLPProviders",
+    "totalMarketLiquidity",
+    "totalStableLiquidity",
+    "transferFee",
+    "validation",
+    "verification"
+   ],
+   "rugcheck_creator": "3bTp27XSojkUFPa79PeH9ic4ctVpRoNDVp4SHMdNNs3V",
+   "rugcheck_creatorTokens": null,
+   "curve": "FJgefZqW7bTBkFqbMY8XQLnNhSP8RpGd8UHBzSoPXr9H",
+   "rpc_curve": {
+    "status": 200,
+    "body": "{\"jsonrpc\":\"2.0\",\"result\":{\"context\":{\"apiVersion\":\"4.5.0-rc.1\",\"slot\":481430912},\"value\":{\"data\":[\"F7f4N2DYrGBN1/8yYrEFALfY3wMAAAAATT/t5tCyBAAFAAAAAAAAAACAxqR+jQMAACaLb7CePXd4EdFO0djPOfK/IYBAvQJ2Dh1YWpm21HuwAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACsI/wGAAAAAAAAAAAAAAAAAAAAAAAAALmArxwAAAAAJotvsJ49d3gR0U7R2M858r8hgEC9AnYOHVhambbUe7A=\",\"base64\"],\"executable\":false,\"lamports\":860055,\"owner\":\"6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P\",\"rentEpoch\":18446744073709551615,\"space\":206}},\"id\":1}\n"
+   },
+   "curve_owner": "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P",
+   "curve_len": 206,
+   "curve_complete": 0,
+   "curve_creator": "3bTp27XSojkUFPa79PeH9ic4ctVpRoNDVp4SHMdNNs3V",
+   "creator": "3bTp27XSojkUFPa79PeH9ic4ctVpRoNDVp4SHMdNNs3V",
+   "dexscreener": {
+    "status": 200,
+    "body": "[{\"chainId\":\"solana\",\"dexId\":\"pumpfun\",\"url\":\"https://dexscreener.com/solana/fjgefzqw7btbkfqbmy8xqlnnhsp8rpgd8uhbzsopxr9h\",\"pairAddress\":\"FJgefZqW7bTBkFqbMY8XQLnNhSP8RpGd8UHBzSoPXr9H\",\"baseToken\":{\"address\":\"6LfDExcrN6Z64AXnwYzgmC3HLofpXxx7iavaUT6bpump\",\"name\":\"34percent\",\"symbol\":\"34%\"},\"quoteToken\":{\"address\":\"So11111111111111111111111111111111111111112\",\"name\":\"Wrapped SOL\",\"symbol\":\"SOL\"},\"priceNative\":\"0.00000000004056\",\"priceUsd\":\"0.000000002345\",\"txns\":{\"m5\":{\"buys\":0,\"sells\":0},\"h1\":{\"buys\":0,\"sells\":0},\"h6\":{\"buys\":0,\"sells\":0},\"h24\":{\"buys\":38,\"sells\":52}},\"volume\":{\"h24\":102.47},\"priceChange\":{\"h24\":-99.85},\"fdv\":2.35,\"marketCap\":2.35,\"pairCreatedAt\":1797219878000}]"
+   },
+   "gecko_token": {
+    "status": 200,
+    "body": "{\"data\":{\"id\":\"solana_6LfDExcrN6Z64AXnwYzgmC3HLofpXxx7iavaUT6bpump\",\"type\":\"token\",\"attributes\":{\"address\":\"6LfDExcrN6Z64AXnwYzgmC3HLofpXxx7iavaUT6bpump\",\"name\":\"34percent\",\"symbol\":\"34%\",\"decimals\":6,\"image_url\":\"https://assets.geckoterminal.com/oa7sqt76mgt5jv7t8h813p665xvn\",\"coingecko_coin_id\":null,\"total_supply\":\"2000000000000000.0\",\"normalized_total_supply\":\"2000000000.0\",\"price_usd\":\"0.000000002364095799\",\"fdv_usd\":\"4.728191597\",\"total_reserve_in_usd\":\"3.1265408169973605182089787968\",\"volume_usd\":{\"h24\":\"111.6879932829\"},\"market_cap_usd\":null,\"launchpad_details\":{\"graduation_percentage\":-66.75,\"completed\":false,\"completed_at\":null,\"migrated_destination_pool_address\":null}},\"relationships\":{\"top_pools\":{\"data\":[{\"id\":\"solana_FJgefZqW7bTBkFqbMY8XQLnNhSP8RpGd8UHBzSoPXr9H\",\"type\":\"pool\"}]}}}}"
+   },
+   "pump_user_created": {
+    "status": 404,
+    "len": 321,
+    "body": "{\"statusCode\":404,\"timestamp\":\"2026-12-14T13:46:04.294Z\",\"path\":\"/coins/user-created-coins/3bTp27XSojkUFPa79PeH9ic4ctVpRoNDVp4SHMdNNs3V?includeNsfw=true&limit=50&offset=0\",\"message\":\"Cannot GET /coins/user-created-coins/3bTp27XSojkUFPa79PeH9ic4ctVpRoNDVp4SHMdNNs3V?includeNsfw=true&limit=50&offset=0\",\"error\":\"Not Found\"}"
+   },
+   "pump_user_created_v2": {
+    "status": 403,
+    "len": 117,
+    "body": "{\n  \"error\": \"access_denied\",\n  \"rule_id\": \"0.18\",\n  \"host\": \"pump.fun\",\n  \"message\": \"request cannot be processed\"\n}"
+   },
+   "pump_user": {
+    "status": 200,
+    "len": 807,
+    "body": "{\"address\":\"3bTp27XSojkUFPa79PeH9ic4ctVpRoNDVp4SHMdNNs3V\",\"userId\":\"a0994b35-a4c2-42ec-8251-1ce5ec1980ad\",\"is_pump_user\":true,\"is_banned\":false,\"username\":\"mruneak\",\"profile_image\":\"https://pump.mypinata.cloud/ipfs/bafkreigxuh6zeeijfsl66qtmefqsjrwiu2n5lon6hvyx75ypnnnr4ycma4\",\"header_image_url\":\"https://socialimages.pump.fun/profile-images/a0994b35-a4c2-42ec-8251-1ce5ec1980ad/704a6e64-c7e8-4096-a051-907ff27cfd0b\",\"avatar_decoration\":\"epic\",\"resolved_avatar_decoration\":\"epic\",\"kind\":\"person\",\"member_count\":0,\"active_competition_entry\":null,\"last_username_update_timestamp\":1794995094850,\"following\":42,\"followers\":870,\"bio\":null,\"x_username\":null,\"canonical_svm_wallet\":\"3bTp27XSojkUFPa79PeH9ic4ctVpRoNDVp4SHMdNNs3V\",\"canonical_evm_wallet\":\"0xad8819c3534b3273d0aeff9038af63025d5bd8bb\",\"group_badges\":[]}"
+   },
+   "rpc_creator_sigs": {
+    "status": 200,
+    "n": 1000,
+    "newest": 1797255953,
+    "oldest": 1797249536
+   },
+   "rpc_gpa_by_creator": {
+    "status": 200,
+    "len": 482731,
+    "body": "{\"jsonrpc\":\"2.0\",\"result\":[{\"pubkey\":\"191ACASKXj46u4ZkaPnzqJgcKzFbaU4qvqkviUrxeLa\",\"account\":{\"lamports\":860051,\"data\":[\"\",\"base64\"],\"owner\":\"6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P\",\"executable\":false,\"rentEpoch\":18446744073709551615,\"space\":206}},{\"pubkey\":\"1GRAAS77hw8mKp2rYsgjnerc6Bm7E3xYLWXDZdLfaQs\",\"account\":{\"lamports\":860051,\"data\":[\"\",\"base64\"],\"owner\":\"6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P\",\"executable\":false,\"rentEpoch\":18446744073709551615,\"space\":206}},{\"pubkey\":\"1xHuo27FnAaXLZkLVFap2hkdaVbwCUfdnL2FC4KuSNx\",\"account\":{\"lamports\":894253,\"data\":[\"\",\"base64\"],\"owner\":\"6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P\",\"executable\":false,\"rentEpoch\":18446744073709551615,\"space\":206}},{\"pubkey\":\"12SSeLFiZJ7VxXzniRoafi6mUEkeNHn1YLbtpwMxv9hW\",\"account\":{\"lamports\":860051,\"data\":[\"\",\"base64\"],\"owner\":\"6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P\",\"executable\":false,\"rentEpoch\":18446744073709551615,\"space\":206}},{\"pubkey\":\"13eWjZs9Yv1dj15atxPHv2PhNbJssNy5JW9SsUFhhnaD\",\"account\":{\"lamports\":860051,\"data\":[\"\",\"base64\"],\"owner\":\"6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P\",\"executable\":false,\"rentEpoch\":18446744073709551615,\"space\":206}},{\"pubkey\":\"13jzsDngeDgkJ9FZSmG4ctMjSsP3ftSguqdMSpH5Eb56\",\"account\":{\"lamports\":860052,\"data\":[\"\",\"base64\"],\"owner\":\"6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P\",\"executable\":false,\"rentEpoch\":18446744073709551615,\"space\":206}},{\"pubkey\":\"13xLixfcfD9rMcW9h9NmDRnQn7i634GHGxMnhmx6zPK8\",\"account\":{\"lamports\":1696722,\"data\":[\"\",\"base64\"],\"owner\":\"6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P\",\"executable\":false,\"rentEpoch\":18446744073709551615,\"space\":206}},{\"pubkey\":\"14WtBSo5iWoCMY5gEnw4UwTtd1jMvScCgY5yuXELctbm\",\"account\":{\"lamports\":860051,\"data\":[\"\",\"base64\"],\"owner\":\"6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P\",\"executable\":false,\"rentEpoch\":18446744073709551615,\"space\":206}},{\"pubkey\":\"7eXAHThcFFukGJa2C4iFXnBK6en9kmqziXqgw6Z1dbM\",\"account\":{\"lamports\":91532570,\"data\":[\"\",\"base64\"],\"owner\":\"6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P\",\"executable\":false,\"rentEpoch\":18446744073709551615,\"space\":166}},{\"pubkey\":\"83SVYJyDoUCb5e4RGRnwtBSvZT8V3MY2SY5rQozYy1i\",\"account\":{\"lamports\":1532099,\"data\":[\"\",\"base64\"],\"owner\":\"6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P\",\"executable\":false,\"rentEpoch\":18446744073709551615,\"space\":166}},{\"pubkey\":\"8tbs88SFAomuZvjGx9G4SJzRjrAdaZyBgzDxDYRi6zX\",\"account\":{\"lamports\":1696722,\"data\":[\"\",\"base64\"],\"owner\":\"6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P\",\"executable\":false,\"rentEpoch\":184467440737...[+480231]"
+   }
+  },
+  "CUfWcpV5Hb2zJaFk8YbrNmqSqFhnwFZ6vJ1ZMxegpump": {
+   "pump_coin": {
+    "status": 404,
+    "body": "{\"statusCode\":404,\"timestamp\":\"2026-12-13T16:39:38.267Z\",\"path\":\"/coins/CUfWcpV5Hb2zJaFk8YbrNmqSqFhnwFZ6vJ1ZMxegpump\",\"message\":\"Cannot GET /coins/CUfWcpV5Hb2zJaFk8YbrNmqSqFhnwFZ6vJ1ZMxegpump\",\"error\":\"Not Found\"}"
+   },
+   "rugcheck_report": {
+    "status": 200,
+    "len": 5464,
+    "body": "{\"mint\":\"CUfWcpV5Hb2zJaFk8YbrNmqSqFhnwFZ6vJ1ZMxegpump\",\"tokenProgram\":\"TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb\",\"creator\":\"32yFjEPpuQcuLmG4vgnzAHYyynoTqHzwNcyCnDUDiSFv\",\"creatorBalance\":0,\"token\":{\"mintAuthority\":null,\"supply\":1999999999993866,\"decimals\":6,\"isInitialized\":true,\"freezeAuthority\":null},\"token_extensions\":{\"nonTransferable\":false,\"transferFeeConfig\":null,\"defaultAccountState\":null,\"permanentDelegate\":null,\"metadataPointer\":{\"authority\":null,\"metadataAddress\":\"CUfWcpV5Hb2zJaFk8YbrNmqSqFhnwFZ6vJ1ZMxegpump\"},\"groupPointer\":null,\"groupMemberPointer\":null,\"tokenMetadata\":{\"authority\":null,\"mint\":\"CUfWcpV5Hb2zJaFk8YbrNmqSqFhnwFZ6vJ1ZMxegpump\",\"name\":\"XRPUP\",\"symbol\":\"XRPUP\",\"uri\":\"https://ipfs.io/ipfs/bafkreife6hmzlf2mutrq3r4irivy5dbx7r4t5tk75ph6cd4nu5hrvnzcye\",\"additionalMetadata\":{}},\"mintCloseAuthority\":null,\"confidentialTransferMint\":null,\"interestBearingConfig\":null,\"transferHook\":null,\"confidentialTransferFeeConfig\":null,\"tokenGroup\":null,\"tokenGroupMember\":null,\"scaledUiAmountConfig\":null,\"pausableConfig\":null},\"tokenMeta\":{\"name\":\"XRPUP\",\"symbol\":\"XRPUP\",\"uri\":\"https://ipfs.io/ipfs/bafkreife6hmzlf2mutrq3r4irivy5dbx7r4t5tk75ph6cd4nu5hrvnzcye\",\"mutable\":false,\"updateAuthority\":\"11111111111111111111111111111111\"},\"topHolders\":[{\"address\":\"vafWfdaqXyLXs7gNTCezjkwY9QJEiceMWJyXdzjfVPJ\",\"amount\":1081246506149680,\"decimals\":6,\"pct\":54.06232530764981,\"uiAmount\":1081246506.14968,\"uiAmountString\":\"1081246506.14968\",\"owner\":\"BwWK17cbHxwWBKZkUYvzxLcNQ1YVyaFezduWbtm2de6s\",\"insider\":false},{\"address\":\"4nwhBU3bkehqTWL7fCh22HAJLLiHTcWuV2QiXuuG8Tsj\",\"amount\":918753493844186,\"decimals\":6,\"pct\":45.937674692350186,\"uiAmount\":918753493.844186,\"uiAmountString\":\"918753493.844186\",\"owner\":\"CbKVJZd5SwawmoyJF4DuP2wZtDHQ4fNyw2UrJkgtYuHB\",\"insider\":false},{\"address\":\"8DJe1zr3p4GbXEnL75xkrAVTfkezAZeXMG5txXn25j4L\",\"amount\":0,\"decimals\":6,\"pct\":0,\"uiAmount\":0,\"uiAmountString\":\"0\",\"owner\":\"EBCUXDMHn4FRYHPsab4SjEvT89xpPAfGzV8c6XfNLHuw\",\"insider\":false},{\"address\":\"FnzMG2Wcgcd5ah863jKCL8QcBMzciE77NYfmjzJjGNKV\",\"amount\":0,\"decimals\":6,\"pct\":0,\"uiAmount\":0,\"uiAmountString\":\"0\",\"owner\":\"32yFjEPpuQcuLmG4vgnzAHYyynoTqHzwNcyCnDUDiSFv\",\"insider\":false}],\"freezeAuthority\":null,\"mintAuthority\":null,\"risks\":[{\"name\":\"Single holder ownership\",\"level\":\"danger\",\"value\":\"54.06%\",\"description\":\"One user holds a large amount of the token supply\",\"score\":5406},{\"name\":\"High holder concentration\",\"level\":\"warn\",\"value\":\"\",\"description\":\"The top 10 users hold more than 50% token supply\",\"score\":1040}],\"score\":6447,\"score_normalised\":44,\"fileMeta\":{\"description\":\"\",\"name\":\"XRPUP\",\"symbol\":\"XRPUP\",\"image\":\"https://i.degencdn.com/ipfs/bafybeiftcts2iccpnemfawop4atwec2mo6olaxhbgvt32elbwiq4y65wxu\"},\"lockerOwners\":{},\"lockers\":{},\"lockerScanStatus\":\"none\",\"markets\":[{\"pubkey\":\"CbKVJZd5SwawmoyJF4DuP2wZtDHQ4fNyw2UrJkgtYuHB\",\"marketType\":\"pump_fun\",\"mintA\":\"CUfWcpV5Hb2zJaFk8YbrNmqSqFhnwFZ6vJ1ZMxegpump\",\"mintB\":\"So11111111111111111111111111111111111111112\",\"mintLP\":\"111111111111111111111111...[+2464]"
+   },
+   "rugcheck_keys": [
+    "creator",
+    "creatorBalance",
+    "creatorTokens",
+    "deployPlatform",
+    "detectedAt",
+    "events",
+    "fileMeta",
+    "freezeAuthority",
+    "graphInsidersDetected",
+    "insiderNetworks",
+    "knownAccounts",
+    "launchpad",
+    "lockerOwners",
+    "lockerScanStatus",
+    "lockers",
+    "markets",
+    "mint",
+    "mintAuthority",
+    "price",
+    "risks",
+    "rugged",
+    "score",
+    "score_normalised",
+    "token",
+    "tokenMeta",
+    "tokenProgram",
+    "tokenType",
+    "token_extensions",
+    "topHolders",
+    "totalHolders",
+    "totalLPProviders",
+    "totalMarketLiquidity",
+    "totalStableLiquidity",
+    "transferFee",
+    "validation",
+    "verification"
+   ],
+   "rugcheck_creator": "32yFjEPpuQcuLmG4vgnzAHYyynoTqHzwNcyCnDUDiSFv",
+   "rugcheck_creatorTokens": null,
+   "curve": "CbKVJZd5SwawmoyJF4DuP2wZtDHQ4fNyw2UrJkgtYuHB",
+   "rpc_curve": {
+    "status": 200,
+    "body": "{\"jsonrpc\":\"2.0\",\"result\":{\"context\":{\"apiVersion\":\"4.5.0-rc.1\",\"slot\":481430937},\"value\":{\"data\":[\"F7f4N2DYrGDakLSa/oUDAI7SJgUSAAAA2vihTm2HAgACAAAAAAAAAACAxqR+jQMAAB44j6nun7PQ2yE3NmZ/JKim7mU1vN+zZZvGTCEKfzNtAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACsI/wGAAAAAAAAAAAAAAAAAAAAAAAAAOaqrBwAAAAAHjiPqe6fs9DbITc2Zn8kqKbuZTW837Nlm8ZMIQp/M20=\",\"base64\"],\"executable\":false,\"lamports\":860052,\"owner\":\"6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P\",\"rentEpoch\":18446744073709551615,\"space\":206}},\"id\":1}\n"
+   },
+   "curve_owner": "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P",
+   "curve_len": 206,
+   "curve_complete": 0,
+   "curve_creator": "32yFjEPpuQcuLmG4vgnzAHYyynoTqHzwNcyCnDUDiSFv",
+   "creator": "32yFjEPpuQcuLmG4vgnzAHYyynoTqHzwNcyCnDUDiSFv",
+   "dexscreener": {
+    "status": 200,
+    "body": "[{\"chainId\":\"solana\",\"dexId\":\"pumpfun\",\"url\":\"https://dexscreener.com/solana/cbkvjzd5swawmoyjf4dup2wztdhq4fnyw2urjkgtyuhb\",\"pairAddress\":\"CbKVJZd5SwawmoyJF4DuP2wZtDHQ4fNyw2UrJkgtYuHB\",\"baseToken\":{\"address\":\"CUfWcpV5Hb2zJaFk8YbrNmqSqFhnwFZ6vJ1ZMxegpump\",\"name\":\"XRPUP\",\"symbol\":\"XRPUP\"},\"quoteToken\":{\"address\":\"So11111111111111111111111111111111111111112\",\"name\":\"Wrapped SOL\",\"symbol\":\"SOL\"},\"priceNative\":\"0.00000007803\",\"priceUsd\":\"0.000004484\",\"txns\":{\"m5\":{\"buys\":0,\"sells\":0},\"h1\":{\"buys\":0,\"sells\":0},\"h6\":{\"buys\":0,\"sells\":0},\"h24\":{\"buys\":49,\"sells\":35}},\"volume\":{\"h24\":1006.84},\"priceChange\":{\"h24\":162},\"fdv\":4484.14,\"marketCap\":4484.14,\"pairCreatedAt\":1797179978000}]"
+   },
+   "gecko_token": {
+    "status": 200,
+    "body": "{\"data\":{\"id\":\"solana_CUfWcpV5Hb2zJaFk8YbrNmqSqFhnwFZ6vJ1ZMxegpump\",\"type\":\"token\",\"attributes\":{\"address\":\"CUfWcpV5Hb2zJaFk8YbrNmqSqFhnwFZ6vJ1ZMxegpump\",\"name\":\"XRPUP\",\"symbol\":\"XRPUP\",\"decimals\":6,\"image_url\":\"https://assets.geckoterminal.com/l1576ixgfkt37yxohm06s2wfcvnd\",\"coingecko_coin_id\":null,\"total_supply\":\"1999999999993866.0\",\"normalized_total_supply\":\"1999999999.99387\",\"price_usd\":\"0.000004472500043\",\"fdv_usd\":\"8945.0000865269\",\"total_reserve_in_usd\":\"3183.76478202513367172372947548\",\"volume_usd\":{\"h24\":\"1038.0819142593\"},\"market_cap_usd\":null,\"launchpad_details\":{\"graduation_percentage\":10.24,\"completed\":false,\"completed_at\":null,\"migrated_destination_pool_address\":null}},\"relationships\":{\"top_pools\":{\"data\":[{\"id\":\"solana_CbKVJZd5SwawmoyJF4DuP2wZtDHQ4fNyw2UrJkgtYuHB\",\"type\":\"pool\"}]}}}}"
+   },
+   "pump_user_created": {
+    "status": 404,
+    "len": 321,
+    "body": "{\"statusCode\":404,\"timestamp\":\"2026-12-14T13:46:09.831Z\",\"path\":\"/coins/user-created-coins/32yFjEPpuQcuLmG4vgnzAHYyynoTqHzwNcyCnDUDiSFv?includeNsfw=true&limit=50&offset=0\",\"message\":\"Cannot GET /coins/user-created-coins/32yFjEPpuQcuLmG4vgnzAHYyynoTqHzwNcyCnDUDiSFv?includeNsfw=true&limit=50&offset=0\",\"error\":\"Not Found\"}"
+   },
+   "pump_user_created_v2": {
+    "status": 403,
+    "len": 117,
+    "body": "{\n  \"error\": \"access_denied\",\n  \"rule_id\": \"0.18\",\n  \"host\": \"pump.fun\",\n  \"message\": \"request cannot be processed\"\n}"
+   },
+   "pump_user": {
+    "status": 403,
+    "len": 149,
+    "body": "{\"statusCode\":403,\"timestamp\":\"2026-12-14T13:46:10.880Z\",\"path\":\"/users/32yFjEPpuQcuLmG4vgnzAHYyynoTqHzwNcyCnDUDiSFv\",\"message\":\"Client not allowed\"}"
+   },
+   "rpc_creator_sigs": {
+    "status": 200,
+    "n": 1000,
+    "newest": 1797221062,
+    "oldest": 1794540542
+   },
+   "rpc_gpa_by_creator": {
+    "status": 200,
+    "len": 29871,
+    "body": "{\"jsonrpc\":\"2.0\",\"result\":[{\"pubkey\":\"1WwMuzUCFkSEZ32yFUhAtW2vHeJ8XCqq2nWzdXK97CT\",\"account\":{\"lamports\":1493522,\"data\":[\"\",\"base64\"],\"owner\":\"6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P\",\"executable\":false,\"rentEpoch\":18446744073709551615,\"space\":166}},{\"pubkey\":\"KLqcyvTTG7q2ZEA1ymPHYRvx2QMBrYA5J8YdNGA3z85\",\"account\":{\"lamports\":1523728,\"data\":[\"\",\"base64\"],\"owner\":\"6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P\",\"executable\":false,\"rentEpoch\":18446744073709551615,\"space\":166}},{\"pubkey\":\"YQpprt9Qccs2KnDtxv2Kf9LCF2en8UCeEeDEsqRjAxW\",\"account\":{\"lamports\":1493521,\"data\":[\"\",\"base64\"],\"owner\":\"6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P\",\"executable\":false,\"rentEpoch\":18446744073709551615,\"space\":166}},{\"pubkey\":\"dBRKU2NCQMHXyuiVuRCRvhaAJ2YdZ6TB2nQ4vCe4Krb\",\"account\":{\"lamports\":1493520,\"data\":[\"\",\"base64\"],\"owner\":\"6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P\",\"executable\":false,\"rentEpoch\":18446744073709551615,\"space\":166}},{\"pubkey\":\"drbbXryxcaPxm5MfwhpFNjYz47ficr84XxAm4U5nXY8\",\"account\":{\"lamports\":1493524,\"data\":[\"\",\"base64\"],\"owner\":\"6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P\",\"executable\":false,\"rentEpoch\":18446744073709551615,\"space\":166}},{\"pubkey\":\"eMkvhJffmrKgXnBhwMV6hNm54h96Q59bEzhHVUSxuti\",\"account\":{\"lamports\":1493529,\"data\":[\"\",\"base64\"],\"owner\":\"6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P\",\"executable\":false,\"rentEpoch\":18446744073709551615,\"space\":166}},{\"pubkey\":\"hgjXwpYiaPJkUkXaM7YqgrNQBKgqSy4nJjo2g41wZ5z\",\"account\":{\"lamports\":1493521,\"data\":[\"\",\"base64\"],\"owner\":\"6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P\",\"executable\":false,\"rentEpoch\":18446744073709551615,\"space\":166}},{\"pubkey\":\"qeob8CJMrqMuDFowHk5q79DXTJSrVZqCSdbrUg2GZFE\",\"account\":{\"lamports\":1641798,\"data\":[\"\",\"base64\"],\"owner\":\"6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P\",\"executable\":false,\"rentEpoch\":18446744073709551615,\"space\":166}},{\"pubkey\":\"tbBmj2fQKmRhvXTxbywQr68JgkUDF4NuyyfZSVPovhi\",\"account\":{\"lamports\":1493526,\"data\":[\"\",\"base64\"],\"owner\":\"6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P\",\"executable\":false,\"rentEpoch\":18446744073709551615,\"space\":166}},{\"pubkey\":\"yQdiydMv7Eqbmef4JxTjTKpNjfb6U4LieLBj3AsXFh1\",\"account\":{\"lamports\":1493523,\"data\":[\"\",\"base64\"],\"owner\":\"6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P\",\"executable\":false,\"rentEpoch\":18446744073709551615,\"space\":166}},{\"pubkey\":\"z6KgxKNi8M59A4seXi8FqCT4Dz1M8MptCm3h4KpXUi4\",\"account\":{\"lamports\":860050,\"data\":[\"\",\"base64\"],\"owner\":\"6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P\",\"executable\":false,\"rentEpoch\":184467440737...[+27371]"
+   }
+  },
+  "Gx1k9SUCk2fA7KhPwyzApvPmCw4jnqZiYUww6S8opump": {
+   "pump_coin": {
+    "status": 404,
+    "body": "{\"statusCode\":404,\"timestamp\":\"2026-12-14T02:32:46.131Z\",\"path\":\"/coins/Gx1k9SUCk2fA7KhPwyzApvPmCw4jnqZiYUww6S8opump\",\"message\":\"Cannot GET /coins/Gx1k9SUCk2fA7KhPwyzApvPmCw4jnqZiYUww6S8opump\",\"error\":\"Not Found\"}"
+   },
+   "rugcheck_report": {
+    "status": 200,
+    "len": 5283,
+    "body": "{\"mint\":\"Gx1k9SUCk2fA7KhPwyzApvPmCw4jnqZiYUww6S8opump\",\"tokenProgram\":\"TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb\",\"creator\":\"QX9mQm7WAqBRUU69rxy7YMr86FDZapU64x7XRUZuMZn\",\"creatorBalance\":0,\"token\":{\"mintAuthority\":null,\"supply\":2000000000000000,\"decimals\":6,\"isInitialized\":true,\"freezeAuthority\":null},\"token_extensions\":{\"nonTransferable\":false,\"transferFeeConfig\":null,\"defaultAccountState\":null,\"permanentDelegate\":null,\"metadataPointer\":{\"authority\":null,\"metadataAddress\":\"Gx1k9SUCk2fA7KhPwyzApvPmCw4jnqZiYUww6S8opump\"},\"groupPointer\":null,\"groupMemberPointer\":null,\"tokenMetadata\":{\"authority\":null,\"mint\":\"Gx1k9SUCk2fA7KhPwyzApvPmCw4jnqZiYUww6S8opump\",\"name\":\"$HAVE A GOOD DAY\",\"symbol\":\"$LA BEAST\",\"uri\":\"https://ipfs.io/ipfs/QmdaepiR3tLibgdLQEorobCuCwq4UfUGBk3NV2j7f9ofGq\",\"additionalMetadata\":{}},\"mintCloseAuthority\":null,\"confidentialTransferMint\":null,\"interestBearingConfig\":null,\"transferHook\":null,\"confidentialTransferFeeConfig\":null,\"tokenGroup\":null,\"tokenGroupMember\":null,\"scaledUiAmountConfig\":null,\"pausableConfig\":null},\"tokenMeta\":{\"name\":\"$HAVE A GOOD DAY\",\"symbol\":\"$LA BEAST\",\"uri\":\"https://ipfs.io/ipfs/QmdaepiR3tLibgdLQEorobCuCwq4UfUGBk3NV2j7f9ofGq\",\"mutable\":false,\"updateAuthority\":\"11111111111111111111111111111111\"},\"topHolders\":[{\"address\":\"GkzQ89tBxavVRsoH46CVtwLTCHse9SeRz6xnQ7n39hhL\",\"amount\":1023136234859157,\"decimals\":6,\"pct\":51.156811742957856,\"uiAmount\":1023136234.859157,\"uiAmountString\":\"1023136234.859157\",\"owner\":\"BwWK17cbHxwWBKZkUYvzxLcNQ1YVyaFezduWbtm2de6s\",\"insider\":false},{\"address\":\"CCUsn8aAiCAU5Zq2onKxjWLFSszceDBrupH6A2rkU62U\",\"amount\":976863765140843,\"decimals\":6,\"pct\":48.84318825704215,\"uiAmount\":976863765.140843,\"uiAmountString\":\"976863765.140843\",\"owner\":\"9xDwHqGV4QMb6MXKhmrtYV4zFgxgJKnwcUgZf5nnMhVE\",\"insider\":false},{\"address\":\"FoppM3dEG89NQfeVXc5kvJc4nyUpHFtqdCH3s1jNDamv\",\"amount\":0,\"decimals\":6,\"pct\":0,\"uiAmount\":0,\"uiAmountString\":\"0\",\"owner\":\"4RbEJmtk8984crh4NSm7Xjkn5BLWpp4xCN7QYSWN6yuH\",\"insider\":false}],\"freezeAuthority\":null,\"mintAuthority\":null,\"risks\":[{\"name\":\"Single holder ownership\",\"level\":\"danger\",\"value\":\"51.16%\",\"description\":\"One user holds a large amount of the token supply\",\"score\":5115},{\"name\":\"High holder concentration\",\"level\":\"warn\",\"value\":\"\",\"description\":\"The top 10 users hold more than 50% token supply\",\"score\":1011}],\"score\":6127,\"score_normalised\":43,\"fileMeta\":{\"description\":\"\",\"name\":\"$HAVE A GOOD DAY\",\"symbol\":\"$LA BEAST\",\"image\":\"https://i.degencdn.com/ipfs/bafkreiety3y35weg3uoo6xk5uafi66tkh2ggdyfgudua4je3c4l2ruv27m\"},\"lockerOwners\":{},\"lockers\":{},\"lockerScanStatus\":\"none\",\"markets\":[{\"pubkey\":\"9xDwHqGV4QMb6MXKhmrtYV4zFgxgJKnwcUgZf5nnMhVE\",\"marketType\":\"pump_fun\",\"mintA\":\"Gx1k9SUCk2fA7KhPwyzApvPmCw4jnqZiYUww6S8opump\",\"mintB\":\"So11111111111111111111111111111111111111112\",\"mintLP\":\"11111111111111111111111111111111\",\"liquidityA\":\"3ZfQSqqk2Eby2Vnc7w4KJAB9RdWzM3bAWYSeUY1fFMJ3\",\"liquidityB\":\"9xDwHqGV4QMb6MXKhmrtYV4zFgxgJKnwcUgZf5nnMhVE\",\"mintAAccount\":{\"mintAuthority\":null,\"supply\"...[+2283]"
+   },
+   "rugcheck_keys": [
+    "creator",
+    "creatorBalance",
+    "creatorTokens",
+    "deployPlatform",
+    "detectedAt",
+    "events",
+    "fileMeta",
+    "freezeAuthority",
+    "graphInsidersDetected",
+    "insiderNetworks",
+    "knownAccounts",
+    "launchpad",
+    "lockerOwners",
+    "lockerScanStatus",
+    "lockers",
+    "markets",
+    "mint",
+    "mintAuthority",
+    "price",
+    "risks",
+    "rugged",
+    "score",
+    "score_normalised",
+    "token",
+    "tokenMeta",
+    "tokenProgram",
+    "tokenType",
+    "token_extensions",
+    "topHolders",
+    "totalHolders",
+    "totalLPProviders",
+    "totalMarketLiquidity",
+    "totalStableLiquidity",
+    "transferFee",
+    "validation",
+    "verification"
+   ],
+   "rugcheck_creator": "QX9mQm7WAqBRUU69rxy7YMr86FDZapU64x7XRUZuMZn",
+   "rugcheck_creatorTokens": null,
+   "curve": "9xDwHqGV4QMb6MXKhmrtYV4zFgxgJKnwcUgZf5nnMhVE",
+   "rpc_curve": {
+    "status": 200,
+    "body": "{\"jsonrpc\":\"2.0\",\"result\":{\"context\":{\"apiVersion\":\"4.5.0-rc.1\",\"slot\":481430961},\"value\":{\"data\":[\"F7f4N2DYrGBrpch02LoDAMsTiZVhAAAAaw22KEe8AgABAAAAAAAAAACAxqR+jQMAAAYGc1q2VM6uzG8r5iAKAT7E9qKYIt/gKhItvEoVDbk9AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACsI/wGAAAAAAAAAAAAAAAAAAAAAAAAAEkyrxwAAAAABgZzWrZUzq7MbyvmIAoBPsT2opgi3+AqEi28ShUNuT0=\",\"base64\"],\"executable\":false,\"lamports\":860051,\"owner\":\"6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P\",\"rentEpoch\":18446744073709551615,\"space\":206}},\"id\":1}\n"
+   },
+   "curve_owner": "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P",
+   "curve_len": 206,
+   "curve_complete": 0,
+   "curve_creator": "QX9mQm7WAqBRUU69rxy7YMr86FDZapU64x7XRUZuMZn",
+   "creator": "QX9mQm7WAqBRUU69rxy7YMr86FDZapU64x7XRUZuMZn",
+   "dexscreener": {
+    "status": 200,
+    "body": "[{\"chainId\":\"solana\",\"dexId\":\"pumpfun\",\"url\":\"https://dexscreener.com/solana/9xdwhqgv4qmb6mxkhmrtyv4zfgxgjknwcugzf5nnmhve\",\"pairAddress\":\"9xDwHqGV4QMb6MXKhmrtYV4zFgxgJKnwcUgZf5nnMhVE\",\"baseToken\":{\"address\":\"Gx1k9SUCk2fA7KhPwyzApvPmCw4jnqZiYUww6S8opump\",\"name\":\"$HAVE A GOOD DAY\",\"symbol\":\"$LA BEAST\"},\"quoteToken\":{\"address\":\"So11111111111111111111111111111111111111112\",\"name\":\"Wrapped SOL\",\"symbol\":\"SOL\"},\"priceNative\":\"0.0000003992\",\"priceUsd\":\"0.00002305\",\"txns\":{\"m5\":{\"buys\":0,\"sells\":0},\"h1\":{\"buys\":0,\"sells\":0},\"h6\":{\"buys\":0,\"sells\":0},\"h24\":{\"buys\":39,\"sells\":24}},\"volume\":{\"h24\":289.38},\"priceChange\":{\"h24\":1305},\"fdv\":23054.63,\"marketCap\":23054.63,\"pairCreatedAt\":1797215566000}]"
+   },
+   "gecko_token": {
+    "status": 200,
+    "body": "{\"data\":{\"id\":\"solana_Gx1k9SUCk2fA7KhPwyzApvPmCw4jnqZiYUww6S8opump\",\"type\":\"token\",\"attributes\":{\"address\":\"Gx1k9SUCk2fA7KhPwyzApvPmCw4jnqZiYUww6S8opump\",\"name\":\"$HAVE A GOOD DAY\",\"symbol\":\"$LA BEAST\",\"decimals\":6,\"image_url\":\"https://assets.geckoterminal.com/a3mx8riqppu33pkwtcbj7ovoighl\",\"coingecko_coin_id\":null,\"total_supply\":\"2000000000000000.0\",\"normalized_total_supply\":\"2000000000.0\",\"price_usd\":\"0.00002313184763\",\"fdv_usd\":\"46263.6952669516\",\"total_reserve_in_usd\":\"17810.6844985353258206286320994\",\"volume_usd\":{\"h24\":\"339.2441645465\"},\"market_cap_usd\":null,\"launchpad_details\":{\"graduation_percentage\":2.92,\"completed\":false,\"completed_at\":null,\"migrated_destination_pool_address\":null}},\"relationships\":{\"top_pools\":{\"data\":[{\"id\":\"solana_9xDwHqGV4QMb6MXKhmrtYV4zFgxgJKnwcUgZf5nnMhVE\",\"type\":\"pool\"}]}}}}"
+   },
+   "pump_user_created": {
+    "status": 404,
+    "len": 319,
+    "body": "{\"statusCode\":404,\"timestamp\":\"2026-12-14T13:46:15.489Z\",\"path\":\"/coins/user-created-coins/QX9mQm7WAqBRUU69rxy7YMr86FDZapU64x7XRUZuMZn?includeNsfw=true&limit=50&offset=0\",\"message\":\"Cannot GET /coins/user-created-coins/QX9mQm7WAqBRUU69rxy7YMr86FDZapU64x7XRUZuMZn?includeNsfw=true&limit=50&offset=0\",\"error\":\"Not Found\"}"
+   },
+   "pump_user_created_v2": {
+    "status": 403,
+    "len": 117,
+    "body": "{\n  \"error\": \"access_denied\",\n  \"rule_id\": \"0.18\",\n  \"host\": \"pump.fun\",\n  \"message\": \"request cannot be processed\"\n}"
+   },
+   "pump_user": {
+    "status": 403,
+    "len": 148,
+    "body": "{\"statusCode\":403,\"timestamp\":\"2026-12-14T13:46:16.544Z\",\"path\":\"/users/QX9mQm7WAqBRUU69rxy7YMr86FDZapU64x7XRUZuMZn\",\"message\":\"Client not allowed\"}"
+   },
+   "rpc_creator_sigs": {
+    "status": 200,
+    "n": 1000,
+    "newest": 1797225366,
+    "oldest": 1796993721
+   },
+   "rpc_gpa_by_creator": {
+    "status": 200,
+    "len": 106521,
+    "body": "{\"jsonrpc\":\"2.0\",\"result\":[{\"pubkey\":\"12BHM32LmHfdhgScxq96pqs5c6jzbkrd2aBxaowrqKNH\",\"account\":{\"lamports\":860051,\"data\":[\"\",\"base64\"],\"owner\":\"6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P\",\"executable\":false,\"rentEpoch\":18446744073709551615,\"space\":206}},{\"pubkey\":\"12ik1gu6zWm3Zsk5LDAVoK9PUoNDJqLV6YpA2Rttvz3z\",\"account\":{\"lamports\":860051,\"data\":[\"\",\"base64\"],\"owner\":\"6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P\",\"executable\":false,\"rentEpoch\":18446744073709551615,\"space\":206}},{\"pubkey\":\"13tJNggShncZmsbGPGZczdRG1u1jm4Fedx1YLSYNYEt6\",\"account\":{\"lamports\":860052,\"data\":[\"\",\"base64\"],\"owner\":\"6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P\",\"executable\":false,\"rentEpoch\":18446744073709551615,\"space\":206}},{\"pubkey\":\"14SwEf2BCafdXLtbtgTiKomcAfU3nc9bSMRwct9782fQ\",\"account\":{\"lamports\":860052,\"data\":[\"\",\"base64\"],\"owner\":\"6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P\",\"executable\":false,\"rentEpoch\":18446744073709551615,\"space\":206}},{\"pubkey\":\"83t56pRZU3cw8m3rUaDxDz6fFTUve6aVUB1jcD7GfAN\",\"account\":{\"lamports\":957234,\"data\":[\"\",\"base64\"],\"owner\":\"6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P\",\"executable\":false,\"rentEpoch\":18446744073709551615,\"space\":206}},{\"pubkey\":\"95tJtRFVnu9a6q3LWmQGgWrkkoVuGR3HrjcJCmdsvCV\",\"account\":{\"lamports\":932666,\"data\":[\"\",\"base64\"],\"owner\":\"6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P\",\"executable\":false,\"rentEpoch\":18446744073709551615,\"space\":206}},{\"pubkey\":\"GiXwiyfSZfvYQpkfWPpDyiypSd9iah4GbBrgjfdBjzT\",\"account\":{\"lamports\":860051,\"data\":[\"\",\"base64\"],\"owner\":\"6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P\",\"executable\":false,\"rentEpoch\":18446744073709551615,\"space\":206}},{\"pubkey\":\"K3edauWmpCHsoamTZ6GQrJBwNUtBR8QGqWApuqnap8z\",\"account\":{\"lamports\":860051,\"data\":[\"\",\"base64\"],\"owner\":\"6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P\",\"executable\":false,\"rentEpoch\":18446744073709551615,\"space\":206}},{\"pubkey\":\"L68BBTDYtc44ZNsanbWaUpb8BCPZiRSVsLvzjSGehmL\",\"account\":{\"lamports\":1389388,\"data\":[\"\",\"base64\"],\"owner\":\"6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P\",\"executable\":false,\"rentEpoch\":18446744073709551615,\"space\":206}},{\"pubkey\":\"NuwrMtEwPrgZVnLncg3o3VisNrkC1nZrFG6gpPLrn6u\",\"account\":{\"lamports\":860051,\"data\":[\"\",\"base64\"],\"owner\":\"6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P\",\"executable\":false,\"rentEpoch\":18446744073709551615,\"space\":206}},{\"pubkey\":\"SyobaMc26SnTkZwHP2BtiJwtJ1WZz9vXLPHoWM5pLgB\",\"account\":{\"lamports\":860052,\"data\":[\"\",\"base64\"],\"owner\":\"6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P\",\"executable\":false,\"rentEpoch\":18446744073709551...[+104021]"
+   }
+  },
+  "eQpkpuXZwsXBSzqpNGN5rRbWvjABhHfaH31ESjVpump": {
+   "pump_coin": {
+    "status": 404,
+    "body": "{\"statusCode\":404,\"timestamp\":\"2026-12-13T15:33:12.540Z\",\"path\":\"/coins/eQpkpuXZwsXBSzqpNGN5rRbWvjABhHfaH31ESjVpump\",\"message\":\"Cannot GET /coins/eQpkpuXZwsXBSzqpNGN5rRbWvjABhHfaH31ESjVpump\",\"error\":\"Not Found\"}"
+   },
+   "rugcheck_report": {
+    "status": 200,
+    "len": 10312,
+    "body": "{\"mint\":\"eQpkpuXZwsXBSzqpNGN5rRbWvjABhHfaH31ESjVpump\",\"tokenProgram\":\"TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb\",\"creator\":\"482JV8SrUVtZmuEFYAaHAruo77EhRL9XsKvPtnXoQNyZ\",\"creatorBalance\":0,\"token\":{\"mintAuthority\":null,\"supply\":929032562383022,\"decimals\":6,\"isInitialized\":true,\"freezeAuthority\":null},\"token_extensions\":{\"nonTransferable\":false,\"transferFeeConfig\":null,\"defaultAccountState\":null,\"permanentDelegate\":null,\"metadataPointer\":{\"authority\":null,\"metadataAddress\":\"eQpkpuXZwsXBSzqpNGN5rRbWvjABhHfaH31ESjVpump\"},\"groupPointer\":null,\"groupMemberPointer\":null,\"tokenMetadata\":{\"authority\":null,\"mint\":\"eQpkpuXZwsXBSzqpNGN5rRbWvjABhHfaH31ESjVpump\",\"name\":\"Norovirus\",\"symbol\":\"NoV\",\"uri\":\"https://meta.uxento.io/data/2b1f6faa-4765-467f-ac5a-c3ac1ff30f53\",\"additionalMetadata\":{}},\"mintCloseAuthority\":null,\"confidentialTransferMint\":null,\"interestBearingConfig\":null,\"transferHook\":null,\"confidentialTransferFeeConfig\":null,\"tokenGroup\":null,\"tokenGroupMember\":null,\"scaledUiAmountConfig\":null,\"pausableConfig\":null},\"tokenMeta\":{\"name\":\"Norovirus\",\"symbol\":\"NoV\",\"uri\":\"https://meta.uxento.io/data/2b1f6faa-4765-467f-ac5a-c3ac1ff30f53\",\"mutable\":false,\"updateAuthority\":\"11111111111111111111111111111111\"},\"topHolders\":[{\"address\":\"4AVviXfo4zH5QBg4LqfiBrrdWpJfSG8SufguCmdcNjNd\",\"amount\":773280402496968,\"decimals\":6,\"pct\":83.23501605944352,\"uiAmount\":773280402.496968,\"uiAmountString\":\"773280402.496968\",\"owner\":\"B4SXJW43A6fUHv6WPB9511ejLiWqEjPHxnfqN7o1cx3g\",\"insider\":false},{\"address\":\"J3aaq16goAaVWdiVJs1teqmeSS5yhZ1gpxknARQ5bHb9\",\"amount\":31022994858717,\"decimals\":6,\"pct\":3.339279602766692,\"uiAmount\":31022994.858717,\"uiAmountString\":\"31022994.858717\",\"owner\":\"BorFAqKDpKHymWQWBeprufFa2Rkd5HXhg2nFEzoVDHk6\",\"insider\":false},{\"address\":\"AKmk8KKGtzkK8qmJHX3jpGuen34KHRCk9iDAbcji3aK2\",\"amount\":28613630053180,\"decimals\":6,\"pct\":3.0799383371218325,\"uiAmount\":28613630.05318,\"uiAmountString\":\"28613630.05318\",\"owner\":\"Gbs3rT9ctrFuQyejDfF39M8teahWxUSmqxFcHgzMG7P4\",\"insider\":false},{\"address\":\"8mHUhG8QMX9ScvgST7nNkXaHfRfGDh2GdAMhxan3HJwk\",\"amount\":27524430757393,\"decimals\":6,\"pct\":2.962698173548541,\"uiAmount\":27524430.757393,\"uiAmountString\":\"27524430.757393\",\"owner\":\"BeHWcmPK3vrYmGx8dr2uwxz8PpBseXtFNPmJiiCV63MU\",\"insider\":false},{\"address\":\"G4DoAEMkYdEBV93N9sq2fumH2w7tnLQpakTmzwAx9VBR\",\"amount\":19379002337193,\"decimals\":6,\"pct\":2.0859335960716754,\"uiAmount\":19379002.337193,\"uiAmountString\":\"19379002.337193\",\"owner\":\"9ACiVx59p85Tkb8usPpRdvo6CHhnWyHkipzGcMz3LNVN\",\"insider\":false},{\"address\":\"28Gq9QcCxctCJwke1WypNjFauzCPxXMAuLF2W7e7dtsB\",\"amount\":10000000000000,\"decimals\":6,\"pct\":1.076388536301615,\"uiAmount\":10000000,\"uiAmountString\":\"10000000\",\"owner\":\"GR1eU2ntL1SDrTzHEfL3yoZ99pVjbTKFVjGz4T6bvGrv\",\"insider\":false},{\"address\":\"7nAgfe478TfCcMe7sTd1zTBR6qRQgtRxarVg5pHogvpc\",\"amount\":5805854954241,\"decimals\":6,\"pct\":0.6249355716174951,\"uiAmount\":5805854.954241,\"uiAmountString\":\"5805854.954241\",\"owner\":\"7x3cpVKVyA1yGuEsN85PXfkPa3C8AEagBJpfysTZ7hCh\",\"insider\":false},{\"address\"...[+7312]"
+   },
+   "rugcheck_keys": [
+    "creator",
+    "creatorBalance",
+    "creatorTokens",
+    "deployPlatform",
+    "detectedAt",
+    "events",
+    "fileMeta",
+    "freezeAuthority",
+    "graphInsidersDetected",
+    "insiderNetworks",
+    "knownAccounts",
+    "launchpad",
+    "lockerOwners",
+    "lockerScanStatus",
+    "lockers",
+    "markets",
+    "mint",
+    "mintAuthority",
+    "price",
+    "risks",
+    "rugged",
+    "score",
+    "score_normalised",
+    "token",
+    "tokenMeta",
+    "tokenProgram",
+    "tokenType",
+    "token_extensions",
+    "topHolders",
+    "totalHolders",
+    "totalLPProviders",
+    "totalMarketLiquidity",
+    "totalStableLiquidity",
+    "transferFee",
+    "validation",
+    "verification"
+   ],
+   "rugcheck_creator": "482JV8SrUVtZmuEFYAaHAruo77EhRL9XsKvPtnXoQNyZ",
+   "rugcheck_creatorTokens": null,
+   "curve": "fFq2DpFhuHqWhNmz3bvBmo862bcLPqCW1VBAsHKoJMV",
+   "rpc_curve": {
+    "status": 200,
+    "body": "{\"jsonrpc\":\"2.0\",\"result\":{\"context\":{\"apiVersion\":\"4.5.0-rc.1\",\"slot\":481430988},\"value\":{\"data\":[\"F7f4N2DYrGAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAxqR+jQMAAS5fmRdufdzmqvDIz9TevoBj9onloY09njFsWHsEY7y8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACsI/wGAAAAnx3uUigEAADO4HNyAAAAAIVirBwAAAAAum/7YC59/ZHrGIoHtvA5hXL4jvT3yLrdwTuz4n4TBfg=\",\"base64\"],\"executable\":false,\"lamports\":860050,\"owner\":\"6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P\",\"rentEpoch\":18446744073709551615,\"space\":206}},\"id\":1}\n"
+   },
+   "curve_owner": "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P",
+   "curve_len": 206,
+   "curve_complete": 1,
+   "curve_creator": "482JV8SrUVtZmuEFYAaHAruo77EhRL9XsKvPtnXoQNyZ",
+   "creator": "482JV8SrUVtZmuEFYAaHAruo77EhRL9XsKvPtnXoQNyZ",
+   "dexscreener": {
+    "status": 200,
+    "body": "[{\"chainId\":\"solana\",\"dexId\":\"pumpswap\",\"url\":\"https://dexscreener.com/solana/b4sxjw43a6fuhv6wpb9511ejliwqejphxnfqn7o1cx3g\",\"pairAddress\":\"B4SXJW43A6fUHv6WPB9511ejLiWqEjPHxnfqN7o1cx3g\",\"baseToken\":{\"address\":\"eQpkpuXZwsXBSzqpNGN5rRbWvjABhHfaH31ESjVpump\",\"name\":\"Norovirus\",\"symbol\":\"NoV\"},\"quoteToken\":{\"address\":\"So11111111111111111111111111111111111111112\",\"name\":\"Wrapped SOL\",\"symbol\":\"SOL\"},\"priceNative\":\"0.00000002929\",\"priceUsd\":\"0.000001674\",\"txns\":{\"m5\":{\"buys\":0,\"sells\":0},\"h1\":{\"buys\":0,\"sells\":2},\"h6\":{\"buys\":0,\"sells\":4},\"h24\":{\"buys\":906,\"sells\":974}},\"volume\":{\"h24\":33989.6,\"h6\":11.36,\"h1\":10.06},\"priceChange\":{\"h1\":-0.99,\"h6\":-2.47,\"h24\":-93.14},\"liquidity\":{\"base\":773280402,\"quote\":5.2246,\"usd\":1593.63},\"fdv\":1673,\"marketCap\":1673,\"pairCreatedAt\":1797176903000,\"info\":{\"imageUrl\":\"https://cdn.dexscreener.com/cms/images/oif5c-VGMln8oBbN?width=800&height=800&quality=95&format=auto\",\"header\":\"https://cdn.dexscreener.com/cms/images/wDQJWTVsKp1AQSH0?width=1500&height=500&quality=95&format=auto\",\"openGraph\":\"https://cdn.dexscreener.com/token-images/og/solana/eQpkpuXZwsXBSzqpNGN5rRbWvjABhHfaH31ESjVpump?timestamp=1797255900000\",\"websites\":[],\"socials\":[{\"url\":\"https://x.com/exitliquid1ty/status/2132136696913289708\",\"type\":\"twitter\"}]}}]"
+   },
+   "gecko_token": {
+    "status": 200,
+    "body": "{\"data\":{\"id\":\"solana_eQpkpuXZwsXBSzqpNGN5rRbWvjABhHfaH31ESjVpump\",\"type\":\"token\",\"attributes\":{\"address\":\"eQpkpuXZwsXBSzqpNGN5rRbWvjABhHfaH31ESjVpump\",\"name\":\"Norovirus\",\"symbol\":\"NoV\",\"decimals\":6,\"image_url\":\"https://assets.geckoterminal.com/igujyuw37a4f82cscc8zney5zvhj\",\"coingecko_coin_id\":null,\"total_supply\":\"929032562383022.0\",\"normalized_total_supply\":\"929032562.383022\",\"price_usd\":\"0.00002349454973\",\"fdv_usd\":\"21827.2017406131\",\"total_reserve_in_usd\":\"1230.6202790107300982234817856\",\"volume_usd\":{\"h24\":\"108324.637768117\"},\"market_cap_usd\":null,\"launchpad_details\":{\"graduation_percentage\":100.0,\"completed\":true,\"completed_at\":\"2026-12-13T15:48:23.000Z\",\"migrated_destination_pool_address\":\"B4SXJW43A6fUHv6WPB9511ejLiWqEjPHxnfqN7o1cx3g\"}},\"relationships\":{\"top_pools\":{\"data\":[{\"id\":\"solana_fFq2DpFhuHqWhNmz3bvBmo862bcLPqCW1VBAsHKoJMV\",\"type\":\"pool\"},{\"id\":\"solana_B4SXJW43A6fUHv6WPB9511ejLiWqEjPHxnfqN7o1cx3g\",\"type\":\"pool\"}]}}}}"
+   },
+   "pump_user_created": {
+    "status": 404,
+    "len": 321,
+    "body": "{\"statusCode\":404,\"timestamp\":\"2026-12-14T13:46:21.026Z\",\"path\":\"/coins/user-created-coins/482JV8SrUVtZmuEFYAaHAruo77EhRL9XsKvPtnXoQNyZ?includeNsfw=true&limit=50&offset=0\",\"message\":\"Cannot GET /coins/user-created-coins/482JV8SrUVtZmuEFYAaHAruo77EhRL9XsKvPtnXoQNyZ?includeNsfw=true&limit=50&offset=0\",\"error\":\"Not Found\"}"
+   },
+   "pump_user_created_v2": {
+    "status": 403,
+    "len": 117,
+    "body": "{\n  \"error\": \"access_denied\",\n  \"rule_id\": \"0.18\",\n  \"host\": \"pump.fun\",\n  \"message\": \"request cannot be processed\"\n}"
+   },
+   "pump_user": {
+    "status": 403,
+    "len": 149,
+    "body": "{\"statusCode\":403,\"timestamp\":\"2026-12-14T13:46:22.078Z\",\"path\":\"/users/482JV8SrUVtZmuEFYAaHAruo77EhRL9XsKvPtnXoQNyZ\",\"message\":\"Client not allowed\"}"
+   },
+   "rpc_creator_sigs": {
+    "status": 200,
+    "n": 425,
+    "newest": 1797194309,
+    "oldest": 1797175992
+   },
+   "rpc_gpa_by_creator": {
+    "status": 200,
+    "len": 261,
+    "body": "{\"jsonrpc\":\"2.0\",\"result\":[{\"pubkey\":\"fFq2DpFhuHqWhNmz3bvBmo862bcLPqCW1VBAsHKoJMV\",\"account\":{\"lamports\":860050,\"data\":[\"\",\"base64\"],\"owner\":\"6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P\",\"executable\":false,\"rentEpoch\":18446744073709551615,\"space\":206}}],\"id\":1}"
+   }
+  },
+  "Eg6aUaMhtKT9Ac7Cr3TTWaD5UgpFxxASCPy4MVN4FQ1w": {
+   "pump_coin": {
+    "status": 404,
+    "body": "{\"statusCode\":404,\"timestamp\":\"2026-12-14T03:55:07.007Z\",\"path\":\"/coins/Eg6aUaMhtKT9Ac7Cr3TTWaD5UgpFxxASCPy4MVN4FQ1w\",\"message\":\"Cannot GET /coins/Eg6aUaMhtKT9Ac7Cr3TTWaD5UgpFxxASCPy4MVN4FQ1w\",\"error\":\"Not Found\"}"
+   },
+   "rugcheck_report": {
+    "status": 200,
+    "len": 9375,
+    "body": "{\"mint\":\"Eg6aUaMhtKT9Ac7Cr3TTWaD5UgpFxxASCPy4MVN4FQ1w\",\"tokenProgram\":\"TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb\",\"creator\":\"BjVtSxhC2KS7UGBCv7FqLF5ytH5TdeYUgUtXyAMmhp8n\",\"creatorBalance\":0,\"token\":{\"mintAuthority\":null,\"supply\":999995862594050,\"decimals\":6,\"isInitialized\":true,\"freezeAuthority\":null},\"token_extensions\":{\"nonTransferable\":false,\"transferFeeConfig\":null,\"defaultAccountState\":null,\"permanentDelegate\":null,\"metadataPointer\":{\"authority\":null,\"metadataAddress\":\"Eg6aUaMhtKT9Ac7Cr3TTWaD5UgpFxxASCPy4MVN4FQ1w\"},\"groupPointer\":null,\"groupMemberPointer\":null,\"tokenMetadata\":{\"authority\":null,\"mint\":\"Eg6aUaMhtKT9Ac7Cr3TTWaD5UgpFxxASCPy4MVN4FQ1w\",\"name\":\"1 Bit\",\"symbol\":\"BIT\",\"uri\":\"https://ipfs.io/ipfs/bafkreidvh5mesyavkqezz5mta3ru56on74ufaikdje443yeqw2dzl4dfv4\",\"additionalMetadata\":{}},\"mintCloseAuthority\":null,\"confidentialTransferMint\":null,\"interestBearingConfig\":null,\"transferHook\":null,\"confidentialTransferFeeConfig\":null,\"tokenGroup\":null,\"tokenGroupMember\":null,\"scaledUiAmountConfig\":null,\"pausableConfig\":null},\"tokenMeta\":{\"name\":\"1 Bit\",\"symbol\":\"BIT\",\"uri\":\"https://ipfs.io/ipfs/bafkreidvh5mesyavkqezz5mta3ru56on74ufaikdje443yeqw2dzl4dfv4\",\"mutable\":false,\"updateAuthority\":\"11111111111111111111111111111111\"},\"topHolders\":[{\"address\":\"A4TRxFkgGi1aZj1SRGDLLLaecvA1dYBx6eRoNvjdGo2C\",\"amount\":700449141517453,\"decimals\":6,\"pct\":70.04520395718892,\"uiAmount\":700449141.517453,\"uiAmountString\":\"700449141.517453\",\"owner\":\"4dHzyxcyy37t2aNboJxQuqnXUbWXx3uYF7ztyqR57rmc\",\"insider\":false},{\"address\":\"6R5X1tnxJttdMQWbVeZo6Eqjj9dJLMTLZuLY3yaZphp4\",\"amount\":45025831139531,\"decimals\":6,\"pct\":4.502601743044342,\"uiAmount\":45025831.139531,\"uiAmountString\":\"45025831.139531\",\"owner\":\"2X4Hr458pD2F5vpasJurgRGjCGZGDnQhZZZXQP28EeUV\",\"insider\":false},{\"address\":\"6bkYfWctVL1q57PXHkVuazkU6HVkxQcNPrfZ5r6NCdho\",\"amount\":33054816464615,\"decimals\":6,\"pct\":3.3054953226375154,\"uiAmount\":33054816.464615,\"uiAmountString\":\"33054816.464615\",\"owner\":\"CE44oKS3wpUerx8afyeii56u5oQjBLZknzm4Q2CYHUz9\",\"insider\":false},{\"address\":\"CTijqcTW7FhjXhU78qCaNtCNqNJtg822qFVdyYJikp2U\",\"amount\":23597795939980,\"decimals\":6,\"pct\":2.3597893574045283,\"uiAmount\":23597795.93998,\"uiAmountString\":\"23597795.93998\",\"owner\":\"7NPLMWgrFWEADvHu4BwzgpAKcyD42TWdgJAHWW2iYTJS\",\"insider\":false},{\"address\":\"5K2Ajmw451mptk24emJbSQyKx4WXsuUSJQUXqo354jyM\",\"amount\":23418629508643,\"decimals\":6,\"pct\":2.3418726401420957,\"uiAmount\":23418629.508643,\"uiAmountString\":\"23418629.508643\",\"owner\":\"2vPHdjQSgnd2bWFJMr4NTja1EqmzQtUmPco8mCkxytWN\",\"insider\":false},{\"address\":\"HnNcNs654G3n9EzdFPboNk3cqqmqcCzmfPoKSipuwXuZ\",\"amount\":21868348603468,\"decimals\":6,\"pct\":2.1868439082077975,\"uiAmount\":21868348.603468,\"uiAmountString\":\"21868348.603468\",\"owner\":\"76yEXoVXV5GU2xs7LFRhz29LoRyxJcinXBcQuQXf8wGj\",\"insider\":false},{\"address\":\"8egTTHhRcD3okG1XG6uZCn4QsZAYynxMtHg6Cr72raJE\",\"amount\":15123892884295,\"decimals\":6,\"pct\":1.51239554582383,\"uiAmount\":15123892.884295,\"uiAmountString\":\"15123892.884295\",\"owner\":\"EgdePuRtgG2CHoCmnKjn23Kkjbrzn...[+6375]"
+   },
+   "rugcheck_keys": [
+    "creator",
+    "creatorBalance",
+    "creatorTokens",
+    "deployPlatform",
+    "detectedAt",
+    "events",
+    "fileMeta",
+    "freezeAuthority",
+    "graphInsidersDetected",
+    "insiderNetworks",
+    "knownAccounts",
+    "launchpad",
+    "lockerOwners",
+    "lockerScanStatus",
+    "lockers",
+    "markets",
+    "mint",
+    "mintAuthority",
+    "price",
+    "risks",
+    "rugged",
+    "score",
+    "score_normalised",
+    "token",
+    "tokenMeta",
+    "tokenProgram",
+    "tokenType",
+    "token_extensions",
+    "topHolders",
+    "totalHolders",
+    "totalLPProviders",
+    "totalMarketLiquidity",
+    "totalStableLiquidity",
+    "transferFee",
+    "validation",
+    "verification"
+   ],
+   "rugcheck_creator": "BjVtSxhC2KS7UGBCv7FqLF5ytH5TdeYUgUtXyAMmhp8n",
+   "rugcheck_creatorTokens": null,
+   "curve": "4dHzyxcyy37t2aNboJxQuqnXUbWXx3uYF7ztyqR57rmc",
+   "rpc_curve": {
+    "status": 200,
+    "body": "{\"jsonrpc\":\"2.0\",\"result\":{\"context\":{\"apiVersion\":\"4.5.0-rc.1\",\"slot\":481431012},\"value\":{\"data\":[\"F7f4N2DYrGCN/FSpcr8CACmkkQAAAAAAjWRCXeHAAQC9rSgAAAAAAACAxqR+jQMAAJ937Qh73rMHExPFwcIPcfAmHnuh1GkXVbHULD8LEPUfAAAjPOpHTWy1E9rUIcguaB+A7XUSRV37kfxoNjuZ2RVlgmQAAAAAAAAAAACmAAAAAAAAAFAAAAAAAAAAAGz2aAAAAAAAAAAAAAAAAAAAAAAAAAAAACGMrxwAAAAACXOMrVKyngyzYZ5woVlzYTkANNGs9VJodD3M+ncab1w=\",\"base64\"],\"executable\":false,\"lamports\":860050,\"owner\":\"6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P\",\"rentEpoch\":18446744073709551615,\"space\":206}},\"id\":1}\n"
+   },
+   "curve_owner": "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P",
+   "curve_len": 206,
+   "curve_complete": 0,
+   "curve_creator": "BjVtSxhC2KS7UGBCv7FqLF5ytH5TdeYUgUtXyAMmhp8n",
+   "creator": "BjVtSxhC2KS7UGBCv7FqLF5ytH5TdeYUgUtXyAMmhp8n",
+   "dexscreener": {
+    "status": 200,
+    "body": "[{\"chainId\":\"solana\",\"dexId\":\"pumpfun\",\"url\":\"https://dexscreener.com/solana/4dhzyxcyy37t2anbojxquqnxubwxx3uyf7ztyqr57rmc\",\"pairAddress\":\"4dHzyxcyy37t2aNboJxQuqnXUbWXx3uYF7ztyqR57rmc\",\"baseToken\":{\"address\":\"Eg6aUaMhtKT9Ac7Cr3TTWaD5UgpFxxASCPy4MVN4FQ1w\",\"name\":\"1 Bit\",\"symbol\":\"BIT\"},\"quoteToken\":{\"address\":\"3NZ9JMVBmGAqocybic2c7LQCJScmgsAZ6vQqTDzcqmJh\",\"name\":\"Wrapped BTC (Wormhole)\",\"symbol\":\"WBTC\"},\"priceNative\":\"0.0000000001234\",\"priceUsd\":\"0.000005787\",\"txns\":{\"m5\":{\"buys\":0,\"sells\":1},\"h1\":{\"buys\":2,\"sells\":6},\"h6\":{\"buys\":39,\"sells\":51},\"h24\":{\"buys\":1805,\"sells\":1362}},\"volume\":{\"h24\":126704.09,\"h6\":2737.4,\"h1\":46.85,\"m5\":6.36},\"priceChange\":{\"m5\":-0.28,\"h1\":-0.78,\"h6\":-36.04,\"h24\":23.63},\"fdv\":5787.78,\"marketCap\":5787.78,\"pairCreatedAt\":1797220506000}]"
+   },
+   "gecko_token": {
+    "status": 200,
+    "body": "{\"data\":{\"id\":\"solana_Eg6aUaMhtKT9Ac7Cr3TTWaD5UgpFxxASCPy4MVN4FQ1w\",\"type\":\"token\",\"attributes\":{\"address\":\"Eg6aUaMhtKT9Ac7Cr3TTWaD5UgpFxxASCPy4MVN4FQ1w\",\"name\":\"1 Bit\",\"symbol\":\"BIT\",\"decimals\":6,\"image_url\":\"https://assets.geckoterminal.com/n4y0kbk3m1nrgnbwe52cohzzgbbc\",\"coingecko_coin_id\":null,\"total_supply\":\"999995862594050.0\",\"normalized_total_supply\":\"999995862.59405\",\"price_usd\":\"0.000005817060657\",\"fdv_usd\":\"5817.0365898681\",\"total_reserve_in_usd\":\"2866.6487217439184785026804886\",\"volume_usd\":{\"h24\":\"146346.637278315\"},\"market_cap_usd\":null,\"launchpad_details\":{\"graduation_percentage\":null,\"completed\":false,\"completed_at\":null,\"migrated_destination_pool_address\":null}},\"relationships\":{\"top_pools\":{\"data\":[{\"id\":\"solana_4dHzyxcyy37t2aNboJxQuqnXUbWXx3uYF7ztyqR57rmc\",\"type\":\"pool\"}]}}}}"
+   },
+   "pump_user_created": {
+    "status": 404,
+    "len": 321,
+    "body": "{\"statusCode\":404,\"timestamp\":\"2026-12-14T13:46:26.564Z\",\"path\":\"/coins/user-created-coins/BjVtSxhC2KS7UGBCv7FqLF5ytH5TdeYUgUtXyAMmhp8n?includeNsfw=true&limit=50&offset=0\",\"message\":\"Cannot GET /coins/user-created-coins/BjVtSxhC2KS7UGBCv7FqLF5ytH5TdeYUgUtXyAMmhp8n?includeNsfw=true&limit=50&offset=0\",\"error\":\"Not Found\"}"
+   },
+   "pump_user_created_v2": {
+    "status": 403,
+    "len": 117,
+    "body": "{\n  \"error\": \"access_denied\",\n  \"rule_id\": \"0.18\",\n  \"host\": \"pump.fun\",\n  \"message\": \"request cannot be processed\"\n}"
+   },
+   "pump_user": {
+    "status": 403,
+    "len": 149,
+    "body": "{\"statusCode\":403,\"timestamp\":\"2026-12-14T13:46:27.606Z\",\"path\":\"/users/BjVtSxhC2KS7UGBCv7FqLF5ytH5TdeYUgUtXyAMmhp8n\",\"message\":\"Client not allowed\"}"
+   },
+   "rpc_creator_sigs": {
+    "status": 200,
+    "n": 220,
+    "newest": 1797251271,
+    "oldest": 1797220506
+   },
+   "rpc_gpa_by_creator": {
+    "status": 200,
+    "len": 262,
+    "body": "{\"jsonrpc\":\"2.0\",\"result\":[{\"pubkey\":\"4dHzyxcyy37t2aNboJxQuqnXUbWXx3uYF7ztyqR57rmc\",\"account\":{\"lamports\":860050,\"data\":[\"\",\"base64\"],\"owner\":\"6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P\",\"executable\":false,\"rentEpoch\":18446744073709551615,\"space\":206}}],\"id\":1}"
+   }
+  },
+  "AcAZp9LeEPqByapw5aAdQTHsJubQ2ZqzGgRTboXiEyJt": {
+   "pump_coin": {
+    "status": 404,
+    "body": "{\"statusCode\":404,\"timestamp\":\"2026-12-14T12:04:40.058Z\",\"path\":\"/coins/AcAZp9LeEPqByapw5aAdQTHsJubQ2ZqzGgRTboXiEyJt\",\"message\":\"Cannot GET /coins/AcAZp9LeEPqByapw5aAdQTHsJubQ2ZqzGgRTboXiEyJt\",\"error\":\"Not Found\"}"
+   },
+   "rugcheck_report": {
+    "status": 200,
+    "len": 6076,
+    "body": "{\"mint\":\"AcAZp9LeEPqByapw5aAdQTHsJubQ2ZqzGgRTboXiEyJt\",\"tokenProgram\":\"TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb\",\"creator\":\"GmNyx4xLwT67BoqFf4b7bH9grYaNRQC7HfyEitxkPexJ\",\"creatorBalance\":0,\"token\":{\"mintAuthority\":null,\"supply\":1000000000000000,\"decimals\":6,\"isInitialized\":true,\"freezeAuthority\":null},\"token_extensions\":{\"nonTransferable\":false,\"transferFeeConfig\":null,\"defaultAccountState\":null,\"permanentDelegate\":null,\"metadataPointer\":{\"authority\":null,\"metadataAddress\":\"AcAZp9LeEPqByapw5aAdQTHsJubQ2ZqzGgRTboXiEyJt\"},\"groupPointer\":null,\"groupMemberPointer\":null,\"tokenMetadata\":{\"authority\":null,\"mint\":\"AcAZp9LeEPqByapw5aAdQTHsJubQ2ZqzGgRTboXiEyJt\",\"name\":\"\u304b\u307c\u3059\u30b3\u30a4\u30f3\",\"symbol\":\"KABOSU\",\"uri\":\"https://j7m.io/metadata/4d26ff11484d40bc.json\",\"additionalMetadata\":{}},\"mintCloseAuthority\":null,\"confidentialTransferMint\":null,\"interestBearingConfig\":null,\"transferHook\":null,\"confidentialTransferFeeConfig\":null,\"tokenGroup\":null,\"tokenGroupMember\":null,\"scaledUiAmountConfig\":null,\"pausableConfig\":null},\"tokenMeta\":{\"name\":\"\u304b\u307c\u3059\u30b3\u30a4\u30f3\",\"symbol\":\"KABOSU\",\"uri\":\"https://j7m.io/metadata/4d26ff11484d40bc.json\",\"mutable\":false,\"updateAuthority\":\"11111111111111111111111111111111\"},\"topHolders\":[{\"address\":\"Fjqyzj32fXprc9LRwJbF1A5aZn3tAP7VwZXC35GBCuhS\",\"amount\":1000000000000000,\"decimals\":6,\"pct\":100,\"uiAmount\":1000000000,\"uiAmountString\":\"1000000000\",\"owner\":\"EUkTovJgMZ17F7Rfgxd8Ggrj6pbTsVzRjZdKtiZAS7vz\",\"insider\":false},{\"address\":\"3D5VXV1jWhKbAUSG2inm4ykU6hU3W9gdHssfJiTjKyUW\",\"amount\":0,\"decimals\":6,\"pct\":0,\"uiAmount\":0,\"uiAmountString\":\"0\",\"owner\":\"CjG2zZxA9xB879h2jucVBUVSxEiz14gWD2HZndkvcRBM\",\"insider\":false},{\"address\":\"4BL26C8sByRBcPTkryMRoyozVNAXSv8f59Zwnkeq1J71\",\"amount\":0,\"decimals\":6,\"pct\":0,\"uiAmount\":0,\"uiAmountString\":\"0\",\"owner\":\"BJjthVyU314iCj6HfbC25raW8hpKRXXa8hwxWsMqDmh9\",\"insider\":false},{\"address\":\"85pRQsN8AkJB1vU3kxjokht3taMSbLhhcrVP5H6Mezbb\",\"amount\":0,\"decimals\":6,\"pct\":0,\"uiAmount\":0,\"uiAmountString\":\"0\",\"owner\":\"2jjfHSRexryj7yqWD5qsgJNYowbWQghVS3whZ75wsBm7\",\"insider\":false},{\"address\":\"BEEbJmbhsXKKHTWKyG26Y2STxcTr4qdzZgvyAEow1uNg\",\"amount\":0,\"decimals\":6,\"pct\":0,\"uiAmount\":0,\"uiAmountString\":\"0\",\"owner\":\"sssssgTJcAnJH8MW2cFZD8NSakzyQspeZimeDYN5iTb\",\"insider\":false},{\"address\":\"CJGtvNjMTbpkU1MA9BCjsZKrs8wboG4bNNTQG8G4DJta\",\"amount\":0,\"decimals\":6,\"pct\":0,\"uiAmount\":0,\"uiAmountString\":\"0\",\"owner\":\"4PLea6xQ8sBc27DteaYeD5nq2X5XANathWLGVS1iV3uc\",\"insider\":false},{\"address\":\"FzP7TPcDar59n1KK9VrrntbAWKZFGXP1a2bV1HTsTwHd\",\"amount\":0,\"decimals\":6,\"pct\":0,\"uiAmount\":0,\"uiAmountString\":\"0\",\"owner\":\"96jSA3sWfNSzrEGaXjsPqsCLVw1fE94cPAaDD1t8BVUG\",\"insider\":false},{\"address\":\"G4Af4KnCbQ12ema2NtKWYqQR1H3EtcjF1rcFvSkHMmn2\",\"amount\":0,\"decimals\":6,\"pct\":0,\"uiAmount\":0,\"uiAmountString\":\"0\",\"owner\":\"3JD7zrZVXfGozgaSrnn3GzAcGsHCM5ATazX8EqwJqZWY\",\"insider\":false},{\"address\":\"HskXDioo6eDLTDkv5HU3xmedaXqsquPV1Aa9D49dDJMC\",\"amount\":0,\"decimals\":6,\"pct\":0,\"uiAmount\":0,\"uiAmountString\":\"0\",\"owner\":\"4vcBDGhj9cVe3sswAaF6Af6igdY3YUkxQXV8vkEBUD6m\",\"insider\":false}],\"fr...[+3076]"
+   },
+   "rugcheck_keys": [
+    "creator",
+    "creatorBalance",
+    "creatorTokens",
+    "deployPlatform",
+    "detectedAt",
+    "events",
+    "fileMeta",
+    "freezeAuthority",
+    "graphInsidersDetected",
+    "insiderNetworks",
+    "knownAccounts",
+    "launchpad",
+    "lockerOwners",
+    "lockerScanStatus",
+    "lockers",
+    "markets",
+    "mint",
+    "mintAuthority",
+    "price",
+    "risks",
+    "rugged",
+    "score",
+    "score_normalised",
+    "token",
+    "tokenMeta",
+    "tokenProgram",
+    "tokenType",
+    "token_extensions",
+    "topHolders",
+    "totalHolders",
+    "totalLPProviders",
+    "totalMarketLiquidity",
+    "totalStableLiquidity",
+    "transferFee",
+    "validation",
+    "verification"
+   ],
+   "rugcheck_creator": "GmNyx4xLwT67BoqFf4b7bH9grYaNRQC7HfyEitxkPexJ",
+   "rugcheck_creatorTokens": null,
+   "curve": "EUkTovJgMZ17F7Rfgxd8Ggrj6pbTsVzRjZdKtiZAS7vz",
+   "rpc_curve": {
+    "status": 200,
+    "body": "{\"jsonrpc\":\"2.0\",\"result\":{\"context\":{\"apiVersion\":\"4.5.0-rc.1\",\"slot\":481431037},\"value\":{\"data\":[\"F7f4N2DYrGAAENhH488DAIQqw+Y6BgAAAHjF+1HRAgA7AAAAAAAAAACAxqR+jQMAAOo9tukMzSPCCcn76onPwQ476hHfdVMF225eUiiQTqt7AAC+Ji8Lgb1T0e8lYyuumbrm9DZhnlNDUL7GcICS9RBPZB4AAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAEkqw+Y6BgAAAAAAAAAAAAAAAAAAAAAAAH21rBwAAAAAbXZajfxsPhNHCYXsvSf76B2BggW8AK5204IWue4IZR8=\",\"base64\"],\"executable\":false,\"lamports\":860050,\"owner\":\"6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P\",\"rentEpoch\":18446744073709551615,\"space\":206}},\"id\":1}\n"
+   },
+   "curve_owner": "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P",
+   "curve_len": 206,
+   "curve_complete": 0,
+   "curve_creator": "GmNyx4xLwT67BoqFf4b7bH9grYaNRQC7HfyEitxkPexJ",
+   "creator": "GmNyx4xLwT67BoqFf4b7bH9grYaNRQC7HfyEitxkPexJ",
+   "dexscreener": {
+    "status": 200,
+    "body": "[{\"chainId\":\"solana\",\"dexId\":\"pumpfun\",\"url\":\"https://dexscreener.com/solana/euktovjgmz17f7rfgxd8ggrj6pbtsvzrjzdktizas7vz\",\"pairAddress\":\"EUkTovJgMZ17F7Rfgxd8Ggrj6pbTsVzRjZdKtiZAS7vz\",\"baseToken\":{\"address\":\"AcAZp9LeEPqByapw5aAdQTHsJubQ2ZqzGgRTboXiEyJt\",\"name\":\"\u304b\u307c\u3059\u30b3\u30a4\u30f3\",\"symbol\":\"KABOSU\"},\"quoteToken\":{\"address\":\"DoGEV7LASBkQbibMc5k5vKnTZoMg423GpJ5QtJEGfm7R\",\"name\":\"Dogecoin\",\"symbol\":\"DOGE\"},\"priceNative\":\"0.00006384\",\"priceUsd\":\"0.000003057\",\"txns\":{\"m5\":{\"buys\":0,\"sells\":0},\"h1\":{\"buys\":0,\"sells\":0},\"h6\":{\"buys\":0,\"sells\":0},\"h24\":{\"buys\":48,\"sells\":51}},\"volume\":{\"h24\":5697.38},\"priceChange\":{\"h24\":-15.14},\"fdv\":3057.3,\"marketCap\":3057.3,\"pairCreatedAt\":1797180562000}]"
+   },
+   "gecko_token": {
+    "status": 429,
+    "body": "{\"status\":{\"error_code\":429,\"error_message\":\"You've exceeded the Rate Limit. Please visit https://www.coingecko.com/en/api/pricing to subscribe to our API plans for higher rate limits and use the onchain endpoints: https://docs.coingecko.com/reference/endpoint-overview\"}}"
+   },
+   "pump_user_created": {
+    "status": 404,
+    "len": 321,
+    "body": "{\"statusCode\":404,\"timestamp\":\"2026-12-14T13:46:32.114Z\",\"path\":\"/coins/user-created-coins/GmNyx4xLwT67BoqFf4b7bH9grYaNRQC7HfyEitxkPexJ?includeNsfw=true&limit=50&offset=0\",\"message\":\"Cannot GET /coins/user-created-coins/GmNyx4xLwT67BoqFf4b7bH9grYaNRQC7HfyEitxkPexJ?includeNsfw=true&limit=50&offset=0\",\"error\":\"Not Found\"}"
+   },
+   "pump_user_created_v2": {
+    "status": 403,
+    "len": 117,
+    "body": "{\n  \"error\": \"access_denied\",\n  \"rule_id\": \"0.18\",\n  \"host\": \"pump.fun\",\n  \"message\": \"request cannot be processed\"\n}"
+   },
+   "pump_user": {
+    "status": 403,
+    "len": 149,
+    "body": "{\"statusCode\":403,\"timestamp\":\"2026-12-14T13:46:33.159Z\",\"path\":\"/users/GmNyx4xLwT67BoqFf4b7bH9grYaNRQC7HfyEitxkPexJ\",\"message\":\"Client not allowed\"}"
+   },
+   "rpc_creator_sigs": {
+    "status": 200,
+    "n": 263,
+    "newest": 1797182462,
+    "oldest": 1797180578
+   },
+   "rpc_gpa_by_creator": {
+    "status": 200,
+    "len": 262,
+    "body": "{\"jsonrpc\":\"2.0\",\"result\":[{\"pubkey\":\"EUkTovJgMZ17F7Rfgxd8Ggrj6pbTsVzRjZdKtiZAS7vz\",\"account\":{\"lamports\":860050,\"data\":[\"\",\"base64\"],\"owner\":\"6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P\",\"executable\":false,\"rentEpoch\":18446744073709551615,\"space\":206}}],\"id\":1}"
+   }
+  }
+ }
+}
