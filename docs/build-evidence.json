@@ -1,84 +1,103 @@
 {
-  "version": "5.0.9571",
-  "baseline": "08dfa34d9834c223dda756149c2083561c294d81",
-  "hypothesis": "The 22:01 Brisbane 9511 capture shows the pump.fun program tape at 16.9 MB a minute (about 24 GB a day at that pace against the owner's 10 GB day) with 75,286 of 96,918 logs frames (78 %) carrying no event; PumpPortal's paid trade stream at 96,373 of 100,000 frames with 1,388 launch subscriptions skipped for budget, and those launches also dropped by the free tape's keep filter; and getTransactionsForAddress at 217.0k of 450,882 Helius credits today. This build (code names carry 9513, first built as 5.0.9513 on ed4820a and now moved onto main 5.0.9569) reads every launch free on the program tape whatever the paid budget, proves the pump.fun event-authority mention side by side before letting it replace the program mention (same events for fewer bytes), and answers young births from one short signature page before the 100-credit read.",
+  "version": "5.0.9572",
+  "baseline": "6d804aa2886c8f762bef6390a7421a0fcde5d0c5",
+  "hypothesis": "The 22:01 Brisbane 9511 capture refused 2,174 paired curve prints that agreed with their own curve (3,911 of 3,914), refused at least 1,068 prints stamped ahead of arrival, dropped every print quoted in three pump.fun coins (0/533, 0/493, 0/143), re-queued 2,899 saved births to the paid hydrator while 1,069 heard creates sat unread, denied graduated stream asks at STREAM_CAP_8 99 times, sent 1,148 RugCheck calls against 768 through its back-off door, counted 385 backfill prints as late live prints and left 703 of 1,038 truePath rows with one undivided noTape count. 5.0.9572 rewrites each of those parts so every coin is judged on its own prints, births and stream, on its own chain clock, and nothing is dropped silently.",
   "latency_target": {
     "strict_less_than_ms": 5000,
-    "clock": "Unchanged from 9511: a live buy ticket or sell rule's decision through signed send and on-chain confirmation. This build changes data cost, not the trading clock; the event-authority mention may only replace the program mention when it delivers the same events.",
-    "population": "Every live sale and buy as 9511; tape latency (LaunchSniper8748 tapeLag, logsHandoff9247) compared before and after the feed changes.",
+    "clock": "Unchanged: a live buy ticket or sell rule's decision through signed send and on-chain confirmation. This build changes which prints and births reach the lanes, not the trading clock.",
+    "population": "Every live buy and sale as 9511; tape lag and backfillLag9515 reported separately.",
     "status": "Unchanged by this build; candidate phone outcome UNPROVEN."
   },
   "authority": {
-    "free launch care": "PumpDataCost9513.careLaunch9513 / freeCare9513 decide only whether the free program tape keeps a launch's prints for 6 minutes. PumpPortal's paid subscription, frame budget and caps keep their own decisions.",
-    "event-authority mention": "PumpDataCost9513.mentions9513 decides which logs mention(s) HeliusCurveTape8354 subscribes and which one feeds the tape; it adopts the event-authority mention only on its verdict (300+ compared, at most 0.5 % missed, at most 80 % bytes) and keeps the program mention otherwise. Decoding, care, dedup and fan-out are unchanged.",
-    "birth short page": "TokenBirthHydrator7441.shortPage9513 may end a birth read only with a complete, timed page, proven by the existing proveAndPublish8418 InitializeMint check; otherwise the existing 8951 read and page walk run unchanged.",
-    "report": "pumpData9513 prints counts only; it decides nothing.",
+    "births": "CanonicalTokenBirthTime7440.savedCreateOf9515 / storesProven9515 date a pump.fun coin from its heard create (R122); StoredBirth8418 and TokenBirthHydrator7441.requestRecheck9515 re-ask only coins without one.",
+    "stamps": "TradeTape8100.admitStamp9515 decides a print's time; HeliusCurveTape8354 uses it. Backfill9515 keeps REST history out of live consumers.",
+    "paired pricing": "PrintWitness8750.pairedCurveOk9515 admits a paired curve print; PumpSwapTape8307.witnessedRate9515 prices a pump.fun quote; HeliusCurveTape8354 keeps and replays an unpriced paired event once.",
+    "stream slots": "GradStream9447.slotRank9515 / victim9515 / releasable9515 decide which coin holds a mint stream; HeliusSocketShare8191 meters shared frames under their own stream.",
+    "rugcheck": "RugcheckScore8399.summary9515 is the one door for every RugCheck summary caller; verdicts that use the score are unchanged.",
+    "truepath and follow": "TruePathLabel9264 names an empty row's cause and venue and marks a quiet-curve entry; VaultFollow9076 paces from the latest decision. Labels only; nothing admits or sizes from them.",
     "release": "Retain signing/security, required and historical regressions, oversized-method budgets, in-place upgrade and runtime acceptance."
   },
   "regression_risks": [
-    "Free care keeps up to 512 more launches in the tape's fan-out (marks, candles, band entry) for 6 minutes each. The 9511 tape already kept 12,187 of 13,825 prints; the added fan-out is the 1,638 dropped ones. Watch logsHandoff9247 wait and tape lag.",
-    "The event-authority mention could miss transactions whose event authority is loaded from a lookup table or omitted. The trial compares event-carrying signatures and refuses adoption at more than 0.5 % missed; the program mention is the fallback and the trial repeats every 6 hours.",
-    "During a trial both subscriptions stream for 3 minutes, roughly doubling tape bytes for that window; it is counted as measuredOnlyBytes and kept out of the tape governor so it cannot step the tape down.",
-    "A subscription the server acknowledges after it is no longer wanted is released on the next sync (about 10 s) rather than at once.",
-    "The short birth page adds one 200-row read for older coins before the existing 100-credit read; notEnded counts it.",
+    "Paired curve prints now reach marks and candles; a paired curve whose own curve read is stale stays refused.",
+    "A print up to 5 s ahead takes its arrival time, which can move its candle by one bucket.",
+    "Kept paired events are bounded and replayed once; a quote that never gets a rate drops them after the buffer window.",
+    "Stream slot ranking can evict a promoted launch for a coin under decision; held coins are never evicted.",
+    "The shared RugCheck answer is up to 60 s old for a second caller.",
     "Rollback condition: any production-output, safety, lifecycle, signing, upgrade, startup or required regression mismatch stops acceptance."
   ],
   "metrics": {
     "discovery": {
-      "mechanism": "Launches skipped for PumpPortal's budget keep their free program-tape prints for 6 minutes.",
-      "measure": "pumpData9513 launchesToday heard/freeCared/ppSkippedBudget; curveTape8354 kept vs dropped.",
-      "acceptance": "dropped falls toward precare-only launches; no launch is lost that 9511 kept.",
-      "missing": "No 5.0.9571 phone capture yet. The 9511 capture and the unit tests establish the mechanism only; the event-authority trial verdict, bytes a minute and credits per launch are unproven, and financial outcomes remain unproven."
+      "mechanism": "Heard creates date births free; paired and pump.fun-quoted coins keep their prints.",
+      "measure": "savedCreate9515, storedBirth8418 requeueSaved9515, quoteRateBy9515, pairedMints9515 per coin.",
+      "acceptance": "Fewer paid birth walks per launch; no paired coin dropped unpriced.",
+      "missing": "No 5.0.9572 phone capture yet. The 22:01 (9511) and 23:49 (9514) captures and the unit tests establish the mechanism only; per-coin outcomes and financial results are unproven."
     },
     "buys": {
-      "mechanism": "No size, risk, score, safety or permission change. Sizing belongs to the 9512 build.",
+      "mechanism": "No size, risk, score, safety or permission change.",
       "measure": "Per buy leg as 9511.",
       "acceptance": "No duplicate or unauthorised buy.",
-      "missing": "No 5.0.9571 phone capture yet. The 9511 capture and the unit tests establish the mechanism only; the event-authority trial verdict, bytes a minute and credits per launch are unproven, and financial outcomes remain unproven."
+      "missing": "No 5.0.9572 phone capture yet. The 22:01 (9511) and 23:49 (9514) captures and the unit tests establish the mechanism only; per-coin outcomes and financial results are unproven."
     },
     "decision_delay": {
-      "mechanism": "Unchanged; launches the paid budget skipped reach the lanes with their tape prints.",
-      "measure": "heardToDecision as 9511.",
-      "acceptance": "No new waiting rule.",
-      "missing": "No 5.0.9571 phone capture yet. The 9511 capture and the unit tests establish the mechanism only; the event-authority trial verdict, bytes a minute and credits per launch are unproven, and financial outcomes remain unproven."
+      "mechanism": "Coins under decision get a stream slot by rank.",
+      "measure": "gradStream9447 slot ring, STREAM_CAP denials per coin.",
+      "acceptance": "No graduated coin under decision denied a slot while a lower rank holds one.",
+      "missing": "No 5.0.9572 phone capture yet. The 22:01 (9511) and 23:49 (9514) captures and the unit tests establish the mechanism only; per-coin outcomes and financial results are unproven."
     },
     "buy_delay": {
       "mechanism": "Unchanged.",
       "measure": "Ticket to confirmed as 9511.",
       "acceptance": "Every live buy under 5 s decision to landing, failures kept.",
-      "missing": "No 5.0.9571 phone capture yet. The 9511 capture and the unit tests establish the mechanism only; the event-authority trial verdict, bytes a minute and credits per launch are unproven, and financial outcomes remain unproven."
+      "missing": "No 5.0.9572 phone capture yet. The 22:01 (9511) and 23:49 (9514) captures and the unit tests establish the mechanism only; per-coin outcomes and financial results are unproven."
     },
     "speed": {
-      "mechanism": "If adopted, the event-authority mention removes most eventless frames before they reach the phone; the short page replaces a 100-credit read for young coins.",
-      "measure": "curveTape8354 bytes/min, pumpData9513 perLaunchToday tapeKB/heliusCredits, shortPage9513 complete/notEnded, trial last{}.",
-      "acceptance": "Same events (miss at most 0.5 %) and at most 80 % of the bytes before adoption; credits per launch lower than 9511.",
-      "missing": "No 5.0.9571 phone capture yet. The 9511 capture and the unit tests establish the mechanism only; the event-authority trial verdict, bytes a minute and credits per launch are unproven, and financial outcomes remain unproven."
+      "mechanism": "Backfill no longer counts as late live prints; stamps ahead are held, not refused.",
+      "measure": "futureStamp9515, backfillLag9515, LaunchSniper8748 tapeLag per coin.",
+      "acceptance": "Late prints counted only from live sources.",
+      "missing": "No 5.0.9572 phone capture yet. The 22:01 (9511) and 23:49 (9514) captures and the unit tests establish the mechanism only; per-coin outcomes and financial results are unproven."
     },
     "profit_capture": {
       "mechanism": "No exit change.",
       "measure": "As 9511.",
       "acceptance": "No exit regression.",
-      "missing": "No 5.0.9571 phone capture yet. The 9511 capture and the unit tests establish the mechanism only; the event-authority trial verdict, bytes a minute and credits per launch are unproven, and financial outcomes remain unproven."
+      "missing": "No 5.0.9572 phone capture yet. The 22:01 (9511) and 23:49 (9514) captures and the unit tests establish the mechanism only; per-coin outcomes and financial results are unproven."
     },
     "net_equity": {
-      "mechanism": "No accounting, exposure or sizing change. Lower data and credit cost per launch keeps the bot's eyes on every launch toward the owner's $25 to $1,000,000+ goal, fix first then tune forward.",
+      "mechanism": "No accounting, exposure or sizing change. Truer per-coin prints and births feed the owner's $25 to $1,000,000+ goal, fix first then tune forward.",
       "measure": "End minus start liquid plus verified open equity less deposits after all fees.",
       "acceptance": "Positive reconciled automatic equity before any financial claim.",
-      "missing": "No 5.0.9571 phone capture yet. The 9511 capture and the unit tests establish the mechanism only; the event-authority trial verdict, bytes a minute and credits per launch are unproven, and financial outcomes remain unproven."
+      "missing": "No 5.0.9572 phone capture yet. The 22:01 (9511) and 23:49 (9514) captures and the unit tests establish the mechanism only; per-coin outcomes and financial results are unproven."
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/PumpDataCost9513.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusCurveTape8354.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/PumpFunWS.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DataPipeline.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RugcheckScore8399.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SolanaMarketScanner.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TokenSafetyChecker.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalTokenBirthTime7440.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeliusSwapCandles7819.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchFacts8840.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchSniper8748.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PrintWitness8750.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/StoredBirth8418.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TokenBirthHydrator7441.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TradePath9074.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TruePathLabel9264.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/VaultFollow9076.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/ChainLaunchFeed8179.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/GradStream9447.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusCreatorHistory.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusCurveTape8354.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusSocketShare8191.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusWebSocket.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/PumpSwapTape8307.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/QuoteTruth8952.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v4/meta/ExternalAlphaFeeds.kt"
   ],
   "tests": [
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9513PumpDataCostTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9420EventlessFramesTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8354CurveTapeTest.kt",
-    "tools/test_build_evidence.py",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8191DataPipelineTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8773IntakeAndSocketsTest.kt",
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
     "lifecycle_apk/ci/entry_guard_9529.py",
     "lifecycle_apk/ci/test_spent_move_9527.py",
@@ -88,25 +107,43 @@
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh"
   ],
-  "controlled_comparison": {
-    "before": "Parent 1fd655681 (5.0.9569): the free pump.fun program tape keeps a launch's prints only while PumpPortal's paid subscription holds it, only the program mention is subscribed, and every pump.fun birth read starts with the 100-credit oldest-first call.",
-    "after_prediction": "Every launch keeps 6 minutes of free tape prints; the event-authority mention feeds the tape only after it proves the same events for at most 80 % of the bytes; young births end on one 200-row page. Lower tape bytes and Helius credits per launch, no lost launch.",
-    "after_measured": "Unit witnesses only (Aate9513PumpDataCostTest): a 400-signature trial with eventless program frames adopts the event-authority mention; one missed in ten keeps the program mention; an unacknowledged subscription ends the trial on the program mention; a launch is cared for exactly 6 minutes and the oldest leaves first; a short page ends a birth only when complete and timed. Phone outcome UNPROVEN.",
-    "rollback": "Block the candidate if required checks fail or a phone capture shows a lost launch, a rise in tape lag or more credits per launch than 5.0.9569."
-  },
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TradePath9074.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9513PumpDataCostTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TokenBirthHydrator7441.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9513PumpDataCostTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusCurveTape8354.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9513PumpDataCostTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/PumpDataCost9513.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9513PumpDataCostTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/PumpFunWS.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9513PumpDataCostTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DataPipeline.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RugcheckScore8399.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SolanaMarketScanner.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TokenSafetyChecker.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalTokenBirthTime7440.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeliusSwapCandles7819.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchFacts8840.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchSniper8748.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PrintWitness8750.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/StoredBirth8418.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TokenBirthHydrator7441.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TruePathLabel9264.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/VaultFollow9076.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/ChainLaunchFeed8179.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/GradStream9447.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusCreatorHistory.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusCurveTape8354.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusSocketShare8191.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusWebSocket.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/PumpSwapTape8307.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/QuoteTruth8952.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v4/meta/ExternalAlphaFeeds.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "59c493aed7a0c97d6c17fa3b3ce02757053289012a3005ed303df28bd408b70f",
+    "tested_change": "22b3da2127436a151c52c064f55324b1b6437d694287a1e03c4e5072d41113f0",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
+  },
+  "controlled_comparison": {
+    "before": "Parent 5.0.9571: the faults listed in the hypothesis, as read in the 22:01 and 23:49 captures.",
+    "after_prediction": "Each listed coin's prints, birth, stream slot and RugCheck answer are its own and on its own clock; nothing is dropped without a count.",
+    "after_measured": "Unit witnesses only (Aate9572FeedFaultsTest). Phone outcome UNPROVEN.",
+    "rollback": "Block the candidate if required checks fail or a capture shows a lost coin, a slower tape or more paid birth walks than 5.0.9569."
   }
 }

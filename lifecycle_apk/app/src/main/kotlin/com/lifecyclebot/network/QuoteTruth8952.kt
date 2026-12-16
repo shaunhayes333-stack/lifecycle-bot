@@ -318,9 +318,21 @@ object QuoteTruth8952 {
             val age = if (q.rateAt > 0L) "${(nowMs - q.rateAt) / 1000}s" else "-"
             "${m.take(6)}..${m.takeLast(4)}{${kind8952(m)} coins=${q.coins.size} priced=${q.priced.get()} unpriced=${q.unpriced.get()} " +
                 "noDecimals=${q.noDecimals.get()} rate=${if (q.rate.isFinite()) "%.6g".format(java.util.Locale.US, q.rate) else "-"}SOL age=$age}"
-        }.ifBlank { "-" } + " rule=a paired coin's trades are converted at its quote asset's own chain price (its SOL pool, else its " +
+        }.ifBlank { "-" } + " " + fullMints9515(rows.take(12).map { it.key to it.value.coins }) + " " +
+            (try { PumpSwapTape8307.pairedLine9515() } catch (_: Throwable) { "quoteRateBy9515{-}" }) +
+            " rule=a paired coin's trades are converted at its quote asset's own chain price (its SOL pool, else its " +
             "USDC / USDT pool x SOL/USD); unpriced = no rate under 60 s old or an event over 15 s old]"
     }
+
+    /**
+     * V5.0.9515 — pure: each listed quote asset by its full mint with its coins' full mints (the first [FULL_BASES_9515]),
+     * so a paired coin can be read coin by coin from the report.
+     */
+    private const val FULL_BASES_9515 = 4
+    internal fun fullMints9515(rows: List<Pair<String, Collection<String>>>): String =
+        "pairedMints9515{" + rows.joinToString(" ; ") { (quote, coins) ->
+            "$quote=[${coins.take(FULL_BASES_9515).joinToString(",")}${if (coins.size > FULL_BASES_9515) ",+${coins.size - FULL_BASES_9515}" else ""}]"
+        }.ifBlank { "-" } + "}"
 
     fun statusLine8952(): String =
         "quoteTruth8952[events{quoteLayout=${quoteLayout.get()} legacyLayout=${legacyLayout.get()}} nonSol{" +

@@ -27,7 +27,9 @@ class Aate8773IntakeAndSocketsTest {
     @Test fun error_responses_are_closed() {
         val sc = File("src/main/kotlin/com/lifecyclebot/engine/SolanaMarketScanner.kt").readText()
         assertTrue(sc.contains("        resp.use {\n        if (resp.isSuccessful) {"))
-        assertTrue(sc.contains("resp.close()   // V5.0.8773"))
+        // V5.0.9572: the scanner's RugCheck read goes through the one RugCheck door, whose response closes on every path
+        assertTrue(sc.contains("RugcheckScore8399.summary9515(mint, \"SCANNER\", fast = true)"))
+        assertTrue(File("src/main/kotlin/com/lifecyclebot/engine/RugcheckScore8399.kt").readText().contains(".newCall(req).execute().use { r ->"))
         assertTrue(File("src/main/kotlin/com/lifecyclebot/network/BirdeyeApi.kt").readText().contains("}.also { try { resp.close() } catch (_: Throwable) {} }"))
         assertTrue(File("src/main/kotlin/com/lifecyclebot/network/CoinGeckoSolanaTopMcap.kt").readText().contains("resp.use { if (it.isSuccessful) it.body?.string() else null }"))
     }

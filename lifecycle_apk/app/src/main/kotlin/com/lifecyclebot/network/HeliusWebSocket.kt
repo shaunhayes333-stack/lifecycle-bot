@@ -214,6 +214,46 @@ class HeliusWebSocket(
         if (removed.isNotEmpty()) try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("HELIUS_WS_TRIMMED_TO_HELD_9390") } catch (_: Throwable) {}
     }
 
+    /** V5.0.9515 — a stream slot's rank for [mint] now (GradStream9447.slotRank9515); held mints never reach this. */
+    private fun slotRankOf9515(mint: String, nowMs: Long): Int {
+        val grad = try { PumpFunWS.pumpSwapMint8307(mint) } catch (_: Throwable) { false }
+        val near = try { com.lifecyclebot.engine.DataPipeline8191.seedPriority8191(mint, nowMs) } catch (_: Throwable) { false }
+        val promoted = try { com.lifecyclebot.engine.market.LaunchTape7921.promoted(mint) } catch (_: Throwable) { false }
+        return GradStream9447.slotRank9515(false, grad, near, promoted)
+    }
+
+    // V5.0.9515 — once a minute, a graduated coin's stream that is past its observation lease and neither held nor near a
+    //    decision (GradStream9447.releasable9515) is released, so the slot it took by rank goes back.
+    @Volatile private var gradReleaseAt9515 = 0L
+    private fun releaseGraduatedIfDue9515(nowMs: Long) {
+        if (nowMs - gradReleaseAt9515 < 60_000L) return
+        gradReleaseAt9515 = nowMs
+        val removed = ArrayList<Pair<String, Int?>>()
+        val pinned = pinnedMints7807()
+        synchronized(subscriptions) {
+            val iter = subscriptions.entries.iterator()
+            while (iter.hasNext()) {
+                val entry = iter.next()
+                val m = entry.key
+                if (m in pinned || observationLeaseActive(subscriptionStartedAt[m], nowMs)) continue
+                val grad = try { PumpFunWS.pumpSwapMint8307(m) } catch (_: Throwable) { false }
+                if (!grad) continue
+                val near = try { com.lifecyclebot.engine.DataPipeline8191.seedPriority8191(m, nowMs) } catch (_: Throwable) { true }
+                if (!GradStream9447.releasable9515(grad, near)) continue
+                subscriptionStartedAt.remove(m)
+                removed.add(m to entry.value)
+                iter.remove()
+            }
+        }
+        for ((mint, serverId) in removed) {
+            decisionTape8397.release(mint)
+            subscriptionToMint7765.entries.removeIf { it.value == mint }
+            serverId?.let { sendUnsubscribe7803("logsUnsubscribe", it) }
+        }
+        GradStream9447.noteReleased9515(removed.size)
+        if (removed.isNotEmpty()) publishGauges7807()
+    }
+
     private fun trimSubscriptions8666() {
         val removed = ArrayList<Pair<String, Int?>>()
         val pinned = pinnedMints7807()
@@ -469,13 +509,13 @@ class HeliusWebSocket(
         if (mint.isBlank()) return
         // V5.0.9447 — owner 12 Dec: a graduated coin the bot is deciding on or holding streams outside the data budget
         val grad9447 = try { PumpFunWS.pumpSwapMint8307(mint) } catch (_: Throwable) { false }
-        if (grad9447) GradStream9447.noteAsk()
+        if (grad9447) GradStream9447.noteAsk(mint)
         // V5.0.9448 — the 11:37 report: asks=119 denied{DATA_BUDGET=118}: the near-decision seed (DataPipeline8191.seedPriority8191)
         //    and the decision's tape-input refresh asked without a decision flag. [decisionAsk9448] carries it; the credit
         //    leases still read [decisionEvidence8397] alone.
         val exempt9447 = GradStream9447.exempt9447(grad9447, decisionEvidence8397 || decisionAsk9448 || mint in pinnedMints7807())
         val budgetShut9448 = DataBudget9369.spent9369() || (DataBudget9369.streamsHeld9390() && mint !in pinnedMints7807())
-        if (grad9447 && budgetShut9448) { if (exempt9447) GradStream9447.noteExempted() else GradStream9447.noteDenied("DATA_BUDGET") }
+        if (grad9447 && budgetShut9448) { if (exempt9447) GradStream9447.noteExempted() else GradStream9447.noteDenied("DATA_BUDGET", mint) }
         if (!exempt9447) {   // V5.0.9447 — only a graduated coin under decision or held passes the day's budget
             if (DataBudget9369.spent9369()) return   // V5.0.9369 — the day's 2 GB is spent: no new per-mint stream
             if (DataBudget9369.streamsHeld9390() && mint !in pinnedMints7807()) return   // V5.0.9390 — from 3 GB only a held position streams
@@ -507,9 +547,15 @@ class HeliusWebSocket(
                 val evictable7921 = subscriptions.keys.filter {
                     it !in pinned && (mint in pinned || !observationLeaseActive(subscriptionStartedAt[it], now8397))
                 }
-                // A promoted or in-grace launch is never the fallback victim of a non-held mint.
+                // V5.0.9515 — when LaunchTape7921 names no cold launch, the slot goes by rank (GradStream9447.slotRank9515):
+                //    held > graduated under decision > curve under decision > promoted launch > discovery. The asker takes
+                //    the lowest-ranked slot below its own rank (the eldest of equals). This replaces the held-only fallback
+                //    (`if (mint in pinned) evictable7921.firstOrNull() else null`), under which a graduated coin under decision
+                //    found no victim once every slot held a promoted launch (14 Dec 22:01: denied STREAM_CAP_8=99, STREAM_CAP_12=17).
+                val askerRank9515 = GradStream9447.slotRank9515(mint in pinned, grad9447, decisionEvidence8397 || decisionAsk9448, false)
                 val victim = (try { com.lifecyclebot.engine.market.LaunchTape7921.evictionVictim(evictable7921) } catch (_: Throwable) { null })
-                    ?: if (mint in pinned) evictable7921.firstOrNull() else null
+                    ?: GradStream9447.victim9515(evictable7921.map { it to slotRankOf9515(it, now8397) }, askerRank9515)
+                if (grad9447) GradStream9447.noteSlot9515(victim != null)
                 if (victim != null) {
                     evictedMint = victim
                     evictedServerId = subscriptions.remove(victim)
@@ -528,10 +574,10 @@ class HeliusWebSocket(
         }
         if (deferred) {
             try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("HELIUS_WS_DISCOVERY_SUB_DEFERRED_ALL_HELD_7807") } catch (_: Throwable) {}
-            if (grad9447) GradStream9447.noteDenied("STREAM_CAP_${adaptiveTokenCap8666}")   // V5.0.9447 — every slot taken (the cap falls with the heap)
+            if (grad9447) GradStream9447.noteDenied("STREAM_CAP_${adaptiveTokenCap8666}", mint)   // V5.0.9447 — every slot taken (the cap falls with the heap)
             return
         }
-        if (grad9447) GradStream9447.noteOpened()
+        if (grad9447) GradStream9447.noteOpened(mint)
         if (overCap) try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("HELIUS_WS_HELD_SUB_OVER_CAP_7807") } catch (_: Throwable) {}
         evictedMint?.let { old ->
             // V5.0.7807 — the pending request for `old` is deliberately KEPT: its ACK
@@ -663,15 +709,21 @@ class HeliusWebSocket(
 
             override fun onMessage(webSocket: WebSocket, text: String) {
                 val m9453 = com.lifecyclebot.engine.AllocMeter9261.begin9263(); try {   // V5.0.9453 — this handler's own allocation, metered
-                try { com.lifecyclebot.engine.truth.HeliusCreditEconomy7881.meterWs("MINT_LOGS", text.length) } catch (_: Throwable) {}
                 // V5.0.7807 — a late frame from a replaced socket carries that socket's
                 // ids; never let it touch the current socket's maps.
                 val current = ws
                 if (current != null && current !== webSocket) return
-                if (inboundLoad8666(text.length, System.currentTimeMillis())) trimSubscriptions8666()
+                val nowMs9515 = System.currentTimeMillis()
+                lastInboundMs7819 = nowMs9515
+                // V5.0.9515 — a frame a shared consumer claims (the curve tape, the chain launch feed) is metered under that
+                //    consumer's own stream by HeliusSocketShare8191 and is not per-coin load: it was metered as MINT_LOGS and
+                //    counted by inboundLoad8666, so the curve tape's 16.9 MB/min (14 Dec 22:01) held the per-coin cap at 8.
+                val shared9515 = HeliusSocketShare8191.offer8191(text)   // V5.0.8191 — the chain launch feed's own reply / stream
+                if (!shared9515) try { com.lifecyclebot.engine.truth.HeliusCreditEconomy7881.meterWs("MINT_LOGS", text.length) } catch (_: Throwable) {}
+                if (inboundLoad8666(if (shared9515) 0 else text.length, nowMs9515)) trimSubscriptions8666()
                 trimToHeldIfDue9390(System.currentTimeMillis())   // V5.0.9390
-                lastInboundMs7819 = System.currentTimeMillis()
-                if (HeliusSocketShare8191.offer8191(text)) return   // V5.0.8191 — the chain launch feed's own reply / stream
+                releaseGraduatedIfDue9515(nowMs9515)
+                if (shared9515) return
                 lastFrameBytes8096 = text.length
                 parseMessage(text)
                 } finally { com.lifecyclebot.engine.AllocMeter9261.end9263("WS_HELIUS_9453", m9453) }   // V5.0.9453
