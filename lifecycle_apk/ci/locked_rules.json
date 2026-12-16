@@ -5241,6 +5241,35 @@
           "approval": "Owner, 14 December Brisbane: \"it needs to speed up the point from where a decision is made to landing\"; 23:54 \"its still full of badly built code built on misinterpreted and old logic. nithing gets updated in full just passed over\"; 16 December: \"brother this is fucking bullshit!!!\" on the 15 Dec report (6Hwpem stop sold at -17 %)."
         }
       ]
+    },
+    {
+      "id": "R166_HEAP_PRESSURE_ON_POST_COLLECTION_FLOOR_9588",
+      "rule": "MemoryGuard7977 judges heap pressure, trims and trim outcomes on the lowest used-heap sample of the last 20 s (HeapFloor9588, one sample a second). An instantaneous reading at 97 % of the limit or over, or any reading before five samples exist, stands as it is. A failed allocation still runs the emergency trim. The report prints the instantaneous and the judged figure.",
+      "owner": "Owner, 17 December: \"i meant wins, now fix the memory churn\".",
+      "evidence": "17 Dec 02:43 (5.0.9582, 646 s): heap=432/512MB (84%) with censusMb=103, unattributedMb=329 and a 38 MB floor; softTrims=5 hardTrims=4; heapHeld9350=1867; heard to decision p50 189 s. Aate9588HeapFloorTest.",
+      "datamap": "## 5.0.9588. Heap pressure is judged on what survives a collection",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/MemoryGuard7977.kt",
+          "contains": "val frac = HeapFloor9588.judgedUsed9588(used, max).toDouble() / max"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/HeapFloor9588.kt",
+          "contains": "if (c < MIN_SAMPLES_9588 || max <= 0L || instant >= (max * INSTANT_FRAC_9588).toLong()) return instant"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/MemoryGuard7977.kt",
+          "contains": "fun emergencyTrim8305(reason: String): Boolean"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9588",
+          "change": "New.",
+          "datamap": "## 5.0.9588. Heap pressure is judged on what survives a collection",
+          "approval": "Owner 17 December: “i meant wins, now fix the memory churn”."
+        }
+      ]
     }
   ]
 }

@@ -1,17 +1,17 @@
 {
-  "version": "5.0.9587",
-  "baseline": "1873a27ff3856774399f3cadd7a592dfada8d7de",
-  "hypothesis": "CoinExit9452 was built to own every live meme position, but it counted itself not running whenever a coin's marks were more than 15 s apart, and a PumpSwap pool coin is marked every 15-16 s. On the 17 Dec journal (5.0.9582) the exits it replaced sold six positions; WEIGHTS was cut by a -4 % structure stop at -6.67 % having never marked above -4.6 %, then peaked +145 % in the hour. The running window now follows each coin's own mark cadence (4x its median gap, 15 s floor, 120 s cap), so a normally-marked position stays under its per-coin stop (-15 % on runner lanes) and is not sold by time exits, culls or tighter legacy stops.",
+  "version": "5.0.9588",
+  "baseline": "ed1555861a4b4da8d969b3b60a6884f3605add4c",
+  "hypothesis": "The memory guard read one instantaneous used-heap figure every 15 s. With more than one collection a second that figure is mostly garbage awaiting collection (17 Dec: 432 MB read, 103 MB in the census, 38 MB floor), so the guard published SOFT/HARD pressure, ran hard trims with forced collections and the fast decision lane was cut from 25 slots to 6 (1,867 held runs) while decisions took p50 189 s. Judging on the lowest of the last 20 one-second samples removes the false pressure and should return the fast lane's slots, without changing the allocation rate.",
   "authority": {
-    "entry": "Unchanged.",
-    "exit": "R103 amended: CoinExit9452 holds other ordinary exits for a position while its last observed mark is inside the coin's own cadence window instead of a fixed 15 s. Its own stop, the doctrine ladder and trails, integrity, catastrophe, manual, rotation and latched protective stops are unchanged and never held by this."
+    "entry": "No entry rule changes. FastLane8962 gives its full 25 event slots whenever the judged heap is under HARD, which the false reading denied.",
+    "exit": "Unchanged."
   },
   "regression_risks": [
-    "A position held past a legacy exit can lose more: yVbdSW4R was sold at -5.92 % by a time exit and its after-exit low was -19.7 %; under this rule it would have met the -15 % stop.",
-    "For up to 120 s without a fresh mark the per-coin exit cannot act and the other ordinary exits are held; catastrophe, rug, liquidity and latched stops still pass.",
-    "Positions are held longer, so capital is tied up longer and fewer new buys may be funded.",
-    "Whether each of the six journal exits was released by the 15 s window or passed another way is not recorded; the benefit on those coins is an inference from the counter (241 releases in 646 s) and the 15-16 s mark cadence.",
-    "CoinExit9452.kt was not compiled locally (Android dependencies); MarkCadence9587 and its test were compiled and run locally.",
+    "If the heap is really filling and the floor lags, a trim comes up to 20 s later than before; an instantaneous reading at 97 % or over and a failed allocation still act at once. 9564 died of out-of-memory at 100 min: long runs must be watched.",
+    "More fast-lane slots mean more passes at about 3.2 MB each, so allocation and collection time can rise.",
+    "Fewer trims keep more learning stores and token rows resident, raising the real live heap over hours.",
+    "The allocation rate (5.3 GB a minute) is not reduced by this build; collection time may stay as high.",
+    "MemoryGuard7977.kt was not compiled locally; HeapFloor9588 and its pure tests were compiled and run locally.",
     "Do not treat source contract checks as full Android or live behavior proof."
   ],
   "metrics": {
@@ -19,48 +19,48 @@
       "mechanism": "No change claimed in this metric.",
       "measure": "Same inputs before and after; no change claimed in this metric.",
       "acceptance": "No unexpected change on the adjacent controls.",
-      "missing": "No live before/after capture for 5.0.9587 yet."
+      "missing": "No live before/after capture for 5.0.9588 yet."
     },
     "buys": {
       "mechanism": "No change claimed in this metric.",
       "measure": "Same inputs before and after; no change claimed in this metric.",
       "acceptance": "No unexpected change on the adjacent controls.",
-      "missing": "No live before/after capture for 5.0.9587 yet."
+      "missing": "No live before/after capture for 5.0.9588 yet."
     },
     "decision_delay": {
-      "mechanism": "No change claimed in this metric.",
-      "measure": "Same inputs before and after; no change claimed in this metric.",
-      "acceptance": "No unexpected change on the adjacent controls.",
-      "missing": "No live before/after capture for 5.0.9587 yet."
+      "mechanism": "False heap pressure no longer withholds 19 of the fast lane's 25 event slots.",
+      "measure": "heapHeld9350, fastLane8962 ran/noSlot, heard to decision within 5 s and p50, per report; heapFloor9588 judged vs instantaneous.",
+      "acceptance": "heapHeld9350 near zero while the judged heap is under 88 %; heard to decision improves on 11 % inside 5 s / p50 189 s; no out-of-memory.",
+      "missing": "No phone capture on 5.0.9588."
     },
     "buy_delay": {
       "mechanism": "No change claimed in this metric.",
       "measure": "Same inputs before and after; no change claimed in this metric.",
       "acceptance": "No unexpected change on the adjacent controls.",
-      "missing": "No live before/after capture for 5.0.9587 yet."
+      "missing": "No live before/after capture for 5.0.9588 yet."
     },
     "speed": {
+      "mechanism": "Fewer forced collections (hard trims) and no trim of stores on garbage readings.",
+      "measure": "softTrims / hardTrims, GC count, time and blocking time per minute of uptime.",
+      "acceptance": "Hard trims only when the judged heap is at 88 % or over; blocking GC time per minute not higher than 9582 (213 s in 646 s).",
+      "missing": "No phone capture on 5.0.9588."
+    },
+    "profit_capture": {
       "mechanism": "No change claimed in this metric.",
       "measure": "Same inputs before and after; no change claimed in this metric.",
       "acceptance": "No unexpected change on the adjacent controls.",
-      "missing": "No live before/after capture for 5.0.9587 yet."
-    },
-    "profit_capture": {
-      "mechanism": "A position whose marks arrive at its own normal cadence stays under CoinExit9452's stop and the doctrine's green side; legacy stops, time exits and culls are held for it.",
-      "measure": "Per closed live position: exit reason, realised %, hold peak, 60 min after-exit peak and low; ownCadenceKept9587 and notRunningReleased9456.",
-      "acceptance": "No live position with marks inside its cadence window is closed by STRUCTURE_STOP_7739, THESIS_TIME_STOP_7739, DEAD_MONEY_CULL_7388 or a fallback time exit; adverse cases (held then stopped lower) are listed beside the winners.",
-      "missing": "No live capture on 5.0.9587. Journal replay covers 6 positions with one after-exit path each; WEIGHTS is the only one with a large after-exit rise."
+      "missing": "No live before/after capture for 5.0.9588 yet."
     },
     "net_equity": {
       "mechanism": "No change claimed in this metric.",
       "measure": "Same inputs before and after; no change claimed in this metric.",
       "acceptance": "No unexpected change on the adjacent controls.",
-      "missing": "No live result. The 17 Dec journal's automatic exits were 1 win and 17 losses (-0.090 SOL); this build makes no measured claim on that."
+      "missing": "No live before/after capture for 5.0.9588 yet."
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/MarkCadence9587.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/HeapFloor9588.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/MemoryGuard7977.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -108,24 +108,26 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8020ExitTruthTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8728StopReadDecidesTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9587MarkCadenceTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9456TargetBehaviourTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9456TargetBehaviourTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9588HeapFloorTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8144MemoryTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9587MarkCadenceTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/MarkCadence9587.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9587MarkCadenceTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/HeapFloor9588.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9588HeapFloorTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/MemoryGuard7977.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9588HeapFloorTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "d2d98c24a5200c9747348eb9083ca06d92664a121ef3d4501c08ee213b555ecd",
+    "tested_change": "84852ae6322b67e9124530058422c2f61201fb01bb6d72659be728948fd13af9",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": {
-    "before": "17 Dec journal, 5.0.9582: WEIGHTS sold by STRUCTURE_STOP_7739 at -6.67 % (after-exit peak +145.4 %, low +9.4 %); five other positions sold by legacy time exits, culls or stops at -1.9 % to -6.8 %; notRunningReleased9456=241 in 646 s.",
-    "after_prediction": "Those exits are held while the coin's marks keep their own cadence; the position stays under its per-coin stop. WEIGHTS-shape positions stay open; yVbdSW4R-shape positions lose more (to the stop).",
-    "after_measured": "Aate9587MarkCadenceTest 6/6 locally (WEIGHTS gaps give a 64 s window; fast curve coins keep 15 s; 78-143 s gaps cap at 120 s). No Android, phone or profit result.",
+    "before": "17 Dec 02:43, 5.0.9582: heap=432/512MB (84%), census 103 MB, floor 38 MB; softTrims=5 hardTrims=4; heapHeld9350=1867; heard to decision 11 % inside 5 s, p50 189 s; GC 511.7 s of 646 s, 213.1 s blocking.",
+    "after_prediction": "Judged heap near the census figure early in a session; no trims on garbage; fast lane at 25 slots; allocation rate unchanged.",
+    "after_measured": "Aate9588HeapFloorTest pure cases 6/6 locally (the 17 Dec reading judges at 103 MB, level 0; a really full heap still reads level 2). No Android or phone result.",
     "rollback": "Block the candidate if required checks fail or heap/GC worsens on the phone."
   }
 }

@@ -10135,3 +10135,13 @@ After: `MarkCadence9587.windowMs9587` (pure, no allocation) gives each position 
 Not changed, and why: Matrioshka (CORE, -13.43 %, then +249.5 %) was sold by the latched protective stop on three marks at -18/-19/-20 %; no venue wait would have held it. FrdrprK3 (SHITCOIN, +93.4 % at 24 s, sold -49.79 % at 89 s) kept one hold-path point, so what the exit saw between is missing. EQ1Rknyb (+0.37 %, then +43.5 %) was the green floor. Sell build times of 6.5-14.8 s (WEIGHTS, 2nZNHm3L, HODL) and the 20-68 min from first lane decision to ticket are not addressed here.
 
 Owner, 17 Dec: "Stops cutting coins that then ran" (priority list); "we need to allow pins to be held long term". Test: `Aate9587MarkCadenceTest`.
+
+## 5.0.9588. Heap pressure is judged on what survives a collection
+
+Before (17 Dec 02:43 report, 5.0.9582, 646 s up, LIVE): 59,379 MB allocated, 58,971 MB freed, 700 collections taking 511.7 s, 74 of them blocking for 213.1 s. `MemoryGuard7977` read `heap=432/512MB (84%) peak=100%` with `censusMb=103 unattributedMb=329`; the heap log's floor over 37 samples was 38 MB. The guard takes one reading of used heap every 15 s. On it: `softTrims=5 hardTrims=4` (each hard trim calls `System.gc()`), `tapesFreed8136=760`, `pressurePruned8136=385`, pressure SOFT; `FastLane8962` gives 6 of its 25 event slots at HARD / CRITICAL and counted `heapHeld9350=1867`. Heard to decision in the same capture: 11 % inside 5 s, p50 189 s. Allocation in the meter's windows (24,131 MB by thread): DefaultDispatcher workers 14,764 MB (fast-lane passes 4,390 MB), AATE-Entry 4,518 MB (supervisor passes), a metered pass about 3.2 MB (LANE_ELECTION_9361 2,131 KB, TAIL_LANES_AND_GATES 1,183 KB).
+
+After: `HeapFloor9588` samples used heap once a second on its own lowest-priority thread (two longs read, a 20-slot ring, nothing allocated) and `MemoryGuard7977.tick` judges pressure, trims and the hard-trim outcome on the lowest of the last 20 samples; under five samples, or with the instantaneous reading at 97 % of the limit or over, the instantaneous reading stands. The report line keeps the instantaneous `heap=` and `peak=` and adds `heapFloor9588[judgedMb onFloor onInstant samples]`. `emergencyTrim8305` (a failed allocation) is unchanged.
+
+Not changed: how much the app allocates. The per-pass allocation (about 3.2 MB a metered pass) and the 14.8 GB on dispatcher workers are untouched and still drive collection time; this build stops that garbage from being read as a full heap. 9564's out-of-memory crash (heap map 484.8 MB of real objects at 6,012 s up) is a heap that reads high on every sample and is judged as before.
+
+Owner, 17 Dec: "now fix the memory churn". Test: `Aate9588HeapFloorTest`.
