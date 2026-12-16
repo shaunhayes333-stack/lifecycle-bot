@@ -292,6 +292,10 @@ object HunterShadow9375 {
     /** Pure: a book proves when armed on its whole record AND its recent ring is not losing by two SE (the regime check). */
     internal fun proves9377(n: Int, mean: Double, se: Double, recent: DoubleArray): Boolean {
         if (!armed9375(n, mean, se)) return false
+        // V5.0.9570 R55 amended (owner 14 Dec: "the average needs to sit at 25%-200%! no exceptions"; 13:12 "any locked rules
+        //   that no longer make sense modify"): a cell fires live only when its average per trade after live costs is at least
+        //   the owner's 25 % floor. The armed W+1 cells averaged +3.1 % to +5.9 % in the 22:01 report and could fire live.
+        if (!(mean >= LIVE_FIRE_MIN_AVG_PCT_9570)) return false
         if (recent.size < 60) return true
         val m = recent.average(); val s = kotlin.math.sqrt(recent.sumOf { (it - m) * (it - m) } / (recent.size - 1) / recent.size)
         return !(m + 2.0 * s < 0.0)
@@ -361,6 +365,8 @@ object HunterShadow9375 {
         p[0] >= PAYOFF_MIN_N_9451 && p[4] >= PAYOFF_TARGET_9451 && mean.isFinite() && mean > 0.0
 
     /** Pure: the hunter's own arming bar — n >= 60 and mean - 2 SE > 0. */
+    /** V5.0.9570 R55: the owner's floor on a live-firing cell's average per trade after live costs (25 % to 200 %). */
+    internal const val LIVE_FIRE_MIN_AVG_PCT_9570 = 25.0
     internal fun armed9375(n: Int, mean: Double, se: Double): Boolean = n >= 60 && mean.isFinite() && se.isFinite() && mean - 2.0 * se > 0.0
 
     // ── persistence: the books' sums survive a restart (the rings refill from new coins) ──

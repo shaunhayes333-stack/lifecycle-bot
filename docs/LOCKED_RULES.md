@@ -92,7 +92,7 @@ approval.
 | R52 | Pockets prove with runners counted, read top-10 holders and venue, re-mine every 20 min | Owner 10 Dec 19:48 | 10 Dec dataset: out-of-sample cells in ten lanes; old proof dropped the best three coins |
 | R53 | Runner-hunter watched coins get the cheap curve stream first; 120 watched curves | Owner 10 Dec 19:48/19:56 | curve account ~0.45 KB/trade vs 1.4 KB logs vs 27 KB parsed tx |
 | R54 | Every hunter-tracked coin is shadow-traded from its first bar; all entry/exit arms and copy moments graded at live costs | Owner 10 Dec 19:56 | 10 Dec report: hunter kept sums only; live fills +2.2 % / -1.9 % |
-| R55 | Shadow-proven entry arms and copy cells fire live picks (own record, 2/min); peak trail never sells below entry | Owner 10 Dec 20:13 | 10 Dec report; peak0_now-9 trail exits |
+| R55 | **Amended 9570:** a shadow cell fires a live pick only when proven (n >= 60, mean - 2 SE > 0, recent ring not losing) AND its average per trade after live costs is at least 25 %. Was: proven on mean - 2 SE > 0 alone. Own record, 2/min; peak trail never sells below entry | Owner 10 Dec 20:13; 14 Dec 12:24 "the average needs to sit at 25%-200%! no exceptions", 13:12 "any locked rules that no longer make sense modify" | 10 Dec report; 22:01 14 Dec report: armed W+1 cells n5,798 to n5,932 at +3.1 % to +5.9 % could fire live |
 | R56 | Shadow book scores ladder + widening trail + moonbag exits beside the trails | Owner 10 Dec 21:44/21:52 | Runner research: tails move over days |
 | R57 | LP-only stamps/bans/blocks lifted for proven pump.fun coins (not Mayhem); own pool proves a graduate | Owner 10 Dec LP rebuild | Code map of pump.fun drops |
 | R58 | Shadow book scores wider-stop ladder / 2x take-profit arms | Owner 10 Dec 21:44/21:52 | Tape: -15 % stop loses 47 % of runners before +25 % |
@@ -497,3 +497,13 @@ Owner, 16 December 2026 Brisbane: "your grading off aggregate data which breaks 
 ## R156. A deep pool, graded per token, is its own admission door
 
 Owner, 16 December 2026: "grade per Token. then eliminate the trash and build a logic set in code the purely looks for trades that will deliver over 25% base profit average and returns uncapped beyond". A Solana meme coin off pump.fun with liquidity >= $10k and >= 1.5x its market cap, cap under $20k, carries DeepPool9569 evidence (58 % of 173 coins reached +25 %, 6 % lost 25 %). It is judged on its own live door; safety and every live-money door still bind. See the 9569 DATA_MAP entry.
+
+## R157. The hunter's coins are read row by row
+
+Owner, 14 December Brisbane: “because you keep working on aggregate data which ive banned you from”; 12 December: start from the coins that ran, coin by coin, then test those signals on the coins that did not run, trade by trade.
+
+Every coin the runner hunter grades leaves its own row (`HunterCoins9570`): its 15 s chain facts, creator history, ticker origin, 35 SOL time, the hunter's score and pick, and two trades on its own bars at live costs. The report prints the row beside every runner and in its own section, with totals only as counts of rows. A trade on a coin that went quiet is booked at its last print only when the curve's own reserves prove it stood there (`CurveContinuity8859.quietThrough9570`); an unproven or broken quiet end is printed as such and never booked. The rows decide nothing: no buy, refusal, size or exit reads them.
+
+**Pick rows (9570).** Every hunter pick, on time or late, and every shadow fire is its own row in "HUNTER PICKS, ONE ROW EACH": full mint, its bar's close on the chain clock, when it was scored, the lag and the learned allowance it was held to, score and cut, cap and price, and what became of it (NOT_SENT_LATE, NOT_SENT, SENT with the pipeline's own trace, or LANDED). The 9460 pick-lag line counts those rows; its unnamed histogram and counter are gone. Reason: the 23:49 Brisbane report on 14 December counted 19 picks and 18 late and named none.
+
+**9570 change.** R55 amended: a shadow cell needs an average per trade of at least 25 % after live costs before it fires a live pick (`HunterShadow9375.LIVE_FIRE_MIN_AVG_PCT_9570`). The 22:01 report on 14 December showed six W+1 cells armed at +3.1 % to +5.9 % averages over every coin the hunter graded, the kind of read the owner has banned, and those cells could fire live under the old proof. The shadow book still grades every cell; nothing is removed. The report prints no shadow-fire coin by name, so the named coins for this change come from the R157 rows on the next capture.
