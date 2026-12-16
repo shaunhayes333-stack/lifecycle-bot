@@ -40,7 +40,7 @@ class Aate8079SetupSelectionTest {
         assertTrue(f.contains("private const val SEAL_FLOOR_HEADROOM_8079 = 0.03"))
         assertTrue(f.contains("cap8079 >= headroomMin8079 - 1e-12"))
         val cap = com.lifecyclebot.engine.truth.LiveRiskPolicy7807.routeAwareSpendCap7842(
-            walletSol = 0.2113, solUsd = 120.85, maxLiveBuySol = 2.0, walletSharePct = 0.10,
+            walletSol = 0.2113, solUsd = 120.85, maxLiveBuySol = 2.0, walletSharePct = 0.04,   // superseded by V5.0.9517: fee-wall minimum
         )
         assertTrue(cap.routeFloorLifted)
         assertTrue(cap.maxSpendableSol >= cap.routableMinSol * 1.03 - 1e-9 || cap.maxSpendableSol >= cap.tradeableSol - 1e-9)

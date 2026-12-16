@@ -10,7 +10,7 @@ class Repair6518ExecutorVerifyErrorTest {
     @Test
     fun `wide DNA arithmetic is isolated from giant liveBuy dex frame`() {
         val helper = source.indexOf("private fun dnaProvenWinnerSizeBoost6518")
-        val liveBuy = source.indexOf("private fun liveBuy(", helper)
+        val liveBuy = source.indexOf("private fun liveBuyBody9574(", helper)
         val call = source.indexOf("dnaProvenWinnerSizeBoost6518(ts, layerTag)", liveBuy)
         val extractedHelper = source.substring(helper, liveBuy)
         assertTrue(helper > 0 && liveBuy > helper && call > liveBuy)
@@ -23,7 +23,7 @@ class Repair6518ExecutorVerifyErrorTest {
     fun `extracted helper preserves proven winner thresholds and exact boost formula`() {
         val helper = source.substring(
             source.indexOf("private fun dnaProvenWinnerSizeBoost6518"),
-            source.indexOf("private fun liveBuy(")
+            source.indexOf("private fun liveBuyBody9574(")
         )
         // superseded by V5.0.8418 — the size-boost readers also name the runtime mode (paper settlements never size live).
         assertTrue(helper.contains("setupFrequency(minCount = 3, lane = layerTag, mode = LiveWinDNAStore.runtimeMode8418())"))

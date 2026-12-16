@@ -45,7 +45,7 @@ class Aate7513PaperQualityShadowEvidenceTest {
 
     @Test fun live_shadow_observation_has_one_shared_executor_seam() {
         val s = src()
-        val fn = s.substringAfter("private fun liveBuy(")
+        val fn = s.substringAfter("private fun liveBuyBody9574(")
         assertTrue(fn.contains("runShadowPaperBuy(ts, sol, score, quality, \"live_prebroadcast_observation\")"))
         assertFalse("the outer doBuy path must not double-record the common live seam", s.contains("runShadowPaperBuy(ts, effSol, score, quality, \"parallel\""))
     }

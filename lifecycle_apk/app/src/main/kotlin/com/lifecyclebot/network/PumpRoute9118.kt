@@ -287,8 +287,12 @@ object PumpRoute9118 {
         //    canonical SOL pool the coin migrates to.
         val wsol = PumpLocalTx9117.WSOL_9117
         val solPool = canonicalPool9118(mint, wsol)
+        // V5.0.9574 R159 — the SOL pool's two vaults are its associated token accounts: asked in the same read, so a migrated
+        //    coin's route is one chain read (was two: the pool, then its vaults). [poolVaultsInRead9574] keeps them only when
+        //    they are exactly the vaults the pool account names.
+        val vaultKeys9574 = poolVaultKeys9574(solPool, mint, wsol)
         val first = accounts(wallet, listOf(curveKey, mint, PumpLocalTx9117.ata9117(curveKey, mint, PumpLocalTx9117.TOKEN_PROGRAM_9117),
-            PumpLocalTx9117.ata9117(curveKey, mint, PumpLocalTx9117.TOKEN_2022_9117), solPool))
+            PumpLocalTx9117.ata9117(curveKey, mint, PumpLocalTx9117.TOKEN_2022_9117), solPool) + vaultKeys9574)
         val program = first[1]?.optString("owner").orEmpty().takeIf { it == PumpLocalTx9117.TOKEN_PROGRAM_9117 || it == PumpLocalTx9117.TOKEN_2022_9117 } ?: return null
         val curve = first[0]?.takeIf { it.optString("owner") == PumpLocalTx9117.PUMP_PROGRAM_9117 }
             ?.let { data(it) }?.let { PumpLocalTx9117.decodeCurve9117(it) }
@@ -305,11 +309,38 @@ object PumpRoute9118 {
             ?.let { decodePool9118(it) }?.takeIf { it.baseMint == mint && it.quoteMint == quote }
             ?: run { if (curve == null) noRoute9206.set(true); return null }   // the chain answered: no curve account and no canonical pool (a complete curve awaiting its pool is asked again)
         PumpMints9105.confirm9105(mint, "CANONICAL_POOL_ACCOUNT", nowMs)
-        val vaults = accounts(wallet, listOf(pool.baseVault, pool.quoteVault))
+        val vaults = (if (quote == wsol) poolVaultsInRead9574(pool, vaultKeys9574, first.drop(5)) else null)
+            ?.also { vaultsInRead9574.incrementAndGet() }
+            ?: accounts(wallet, listOf(pool.baseVault, pool.quoteVault)).also { vaultsReadAgain9574.incrementAndGet() }
         val base = tokenAmount9118(data(vaults[0])); val q = tokenAmount9118(data(vaults[1]))
         if (base <= 0L || q < 0L) return null
         return program to Hop9118.Pool(mint, pool.quoteMint, poolKey, pool, base, q, program)
     }
+
+    /** V5.0.9574 R159 — the SOL pool's vault candidates: its base-coin account under either token program, then its wrapped-SOL account. */
+    internal fun poolVaultKeys9574(pool: String, mint: String, wsol: String): List<String> = listOf(
+        PumpLocalTx9117.ata9117(pool, mint, PumpLocalTx9117.TOKEN_PROGRAM_9117),
+        PumpLocalTx9117.ata9117(pool, mint, PumpLocalTx9117.TOKEN_2022_9117),
+        PumpLocalTx9117.ata9117(pool, wsol, PumpLocalTx9117.TOKEN_PROGRAM_9117))
+
+    /**
+     * Pure (V5.0.9574): the [pool]'s base and quote vault accounts out of the same read, in that order, only when the pool
+     * account names exactly the keys asked ([keys] from [poolVaultKeys9574], [read] the three answers) and the chain
+     * answered both; null sends the route to today's separate vault read.
+     */
+    internal fun poolVaultsInRead9574(pool: Pool9118, keys: List<String>, read: List<org.json.JSONObject?>): List<org.json.JSONObject?>? {
+        if (keys.size != 3 || read.size < 3) return null
+        val baseAt = when (pool.baseVault) { keys[0] -> 0; keys[1] -> 1; else -> return null }
+        if (pool.quoteVault != keys[2]) return null
+        val base = read[baseAt] ?: return null
+        val q = read[2] ?: return null
+        return listOf(base, q)
+    }
+
+    private val vaultsInRead9574 = java.util.concurrent.atomic.AtomicLong()
+    private val vaultsReadAgain9574 = java.util.concurrent.atomic.AtomicLong()
+    /** V5.0.9574 — how many migrated-coin routes took their vaults from the first read, and how many read them again. */
+    fun line9574(): String = "poolVaults9574{inFirstRead=${vaultsInRead9574.get()} readAgain=${vaultsReadAgain9574.get()}}"
 
     private val noRoute9206 = ThreadLocal<Boolean>()
     /** V5.0.9206 — did this thread's last [resolve9118] end because the chain shows no live curve and no canonical pool for the coin? */

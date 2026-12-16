@@ -1,101 +1,145 @@
 {
-  "version": "5.0.9569",
-  "baseline": "a49f0d9bdc59b204c9b46c6874c66cfa11a52805",
-  "hypothesis": "A Solana meme coin off pump.fun whose pool liquidity is >= $10k and >= 1.5x its market cap, cap under $20k, is admitted on DeepPool9569 evidence: graded per token on the owner's 12-16 Dec edge dataset, 58% of 173 coins reached +25% after cost and 6% lost 25%, every day positive. Only the evidence and its own live door are added; safety and live-money doors unchanged.",
-  "authority": {
-    "entry": "DeepPool9569 is one more market-cell evidence kind: it answers lane priors and a weaker hand-built economics move, and is judged on its own live door. Hard safety, holders, sellability, fresh price, sizing and every post-admission live-money door unchanged.",
-    "exit": "Unchanged: CoinExit9452 (half at +2R, the rest trailed without a cap)."
+ "version": "5.0.9574",
+ "baseline": "08dfa34d9834c223dda756149c2083561c294d81",
+ "hypothesis": "A live buy whose signed transaction was sent is held past the 15 s worker budget until it confirms and is booked, and every buy the bot signed stays the bot's (BOWIE was filed as the owner's after its worker was cut). A migrated coin's local buy needs one chain read fewer. 9517's small stake, funded second buy, learnt Moonshot bar, honest floor label and stake-scaled exit check are carried onto main's sliding floor in full.",
+ "authority": {
+  "entry": "Unchanged entry doors. R142 small stake sizes at the fee wall when the learnt stake says skip; R140 Moonshot bar is the learnt one.",
+  "exit": "Unchanged CoinExit9452 and main's 9565 sliding floor; R138 only changes the sale label and adds measurement; R15 exit check scales to 4x stake."
+ },
+ "regression_risks": [
+  "A worker held for a sent buy blocks that coin's next cycle for up to 90 s more.",
+  "A signed-tx row whose state is unknown counts as the bot's, so a real hand buy of the same mint in that window would be treated as the bot's.",
+  "Two sizing test pins changed for R142 (superseded the 0.05 SOL route-minimum pins).",
+  "Do not treat source contract checks as full Android or live behavior proof."
+ ],
+ "metrics": {
+  "discovery": {
+   "mechanism": "No change claimed in this metric.",
+   "measure": "Same inputs before and after; no change claimed in this metric.",
+   "acceptance": "No unexpected change on the adjacent controls.",
+   "missing": "No live before/after capture for 5.0.9574 yet."
   },
-  "regression_risks": [
-    "The record comes from 15-minute labels on five days; live fills, slippage and venue may differ, so the door's own live closes must hold it if it loses.",
-    "Liquidity read wrong on a new pool could admit a coin outside the measured shape; the pool test needs both liquidity and market cap read.",
-    "Do not treat source contract checks as full Android or live behavior proof."
-  ],
-  "metrics": {
-    "discovery": {
-      "mechanism": "More admissions of deep-pool coins (about 35 coins a day in the dataset; the bot admitted 36% of them).",
-      "measure": "Original watch, signal observation, candidate version and actual entry path without merging stages.",
-      "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
-      "missing": "No live before/after evidence yet; dataset backtest only (per token, day split)."
-    },
-    "buys": {
-      "mechanism": "More admissions of deep-pool coins (about 35 coins a day in the dataset; the bot admitted 36% of them).",
-      "measure": "Matched per-mint quote, size, costs and signature; count deadline and refusal separately.",
-      "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
-      "missing": "No live before/after evidence yet; dataset backtest only (per token, day split)."
-    },
-    "decision_delay": {
-      "mechanism": "No change claimed in this metric.",
-      "measure": "Same sealed candidate into exact executor invocation/confirmed signature, and count missing executions.",
-      "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
-      "missing": "No live before/after evidence yet; dataset backtest only (per token, day split)."
-    },
-    "buy_delay": {
-      "mechanism": "No change claimed in this metric.",
-      "measure": "Original sealed clock through provider, signing and confirmation, preserving unfilled legs.",
-      "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
-      "missing": "No live before/after evidence yet; dataset backtest only (per token, day split)."
-    },
-    "speed": {
-      "mechanism": "No change claimed in this metric.",
-      "measure": "Compare same-input route/call/landing windows; keep retry, partial and missing facts.",
-      "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
-      "missing": "No live before/after evidence yet; dataset backtest only (per token, day split)."
-    },
-    "profit_capture": {
-      "mechanism": "More admissions of deep-pool coins (about 35 coins a day in the dataset; the bot admitted 36% of them).",
-      "measure": "Same position and after-cost receipts including partials, unpriced, pending and manual outcomes.",
-      "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
-      "missing": "No live before/after evidence yet; dataset backtest only (per token, day split)."
-    },
-    "net_equity": {
-      "mechanism": "More admissions of deep-pool coins (about 35 coins a day in the dataset; the bot admitted 36% of them).",
-      "measure": "Original $25 after-cost account equity path net of flows, with actual executable results and independent comparison.",
-      "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
-      "missing": "No live before/after evidence yet; dataset backtest only (per token, day split)."
-    }
+  "buys": {
+   "mechanism": "A buy sent past the 15 s worker budget is held until it confirms and is booked (WorkerBudget9574); the bot's signed and confirmed buys stay its own (OwnerManualHoldings7976). R142 small stake buys at the fee wall instead of skipping; R139 a funded second buy does not wait.",
+   "measure": "Per coin: BUY rows confirmed on chain vs fill lots booked; OWNER_MANUAL_7976 entries with a bot signature; workerBudget9574 boughtPastBudget and cutWhileSent.",
+   "acceptance": "Every bot-signed confirmed buy is booked and under an exit; cutWhileSent stays 0; no owner-manual row carries a bot signature.",
+   "missing": "No live capture yet. BOWIE (23:49 report, 9514) is the named case: confirmed in 6.4 s, cut once, filed as the owner's."
   },
-  "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/DeepPool9569.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LiveDiscipline8985.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaneAuthority8577.kt"
-  ],
-  "tests": [
-    "lifecycle_apk/ci/EntryReplay9529.kt.inc",
-    "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/ci/entry_guard_9529.py",
-    "lifecycle_apk/ci/test_mint_watch_boundary_9565.py",
-    "lifecycle_apk/ci/test_publication_integrity_9541.py",
-    "lifecycle_apk/ci/test_spent_move_9527.py",
-    "tools/build_evidence.py",
-    "tools/no_regression.py",
-    "tools/paired_evidence.py",
-    "tools/test_dual_capture_evidence.py",
-    "tools/test_no_regression.py",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8185RemainingGapsTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8322TailCapsTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8290PredictiveAuditTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9462HeapOwnersAndFluidExitsTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9567BugHuntTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9562SetupEconomicsRankTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8198HeldReserveMarkTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9569DeepPoolTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9017PaperLotLeavesTheBooksTest.kt"
-  ],
-  "non_regression": {
-    "coverage": {},
-    "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "c14fa16850eba561c63e92e80301106ba49f34ffa2d0d9d9f65c20917d56d66e",
-    "controls": 144,
-    "historical_failure_flips": 36,
-    "unexplained_changes": [],
-    "phone_status": "unproven"
+  "decision_delay": {
+   "mechanism": "No change claimed in this metric.",
+   "measure": "Same inputs before and after; no change claimed in this metric.",
+   "acceptance": "No unexpected change on the adjacent controls.",
+   "missing": "No live before/after capture for 5.0.9574 yet."
   },
-  "controlled_comparison": {
-    "before": "Provisional economics refused unresolved LIVE data; original decimal conversion allocated.",
-    "after_prediction": "Missing critical LIVE data waits; identical held quantity bits with fewer common allocations.",
-    "after_measured": "Focused JVM replay only; shipping depends on exact Android release and runtime checks. No live profit claim.",
-    "rollback": "Block candidate if required checks fail."
+  "buy_delay": {
+   "mechanism": "A migrated pump coin's local route reads its pool vaults in the pool's read and skips the [curve, mint] read (PumpRoute9118, Executor.localPumpBuildInner9206).",
+   "measure": "Per coin quote-to-built time and chain reads per build; poolVaults9574 inFirstRead vs readAgain; poolNoCurveRead9574.",
+   "acceptance": "One chain read fewer on a migrated coin's local buy; TWO/TWENIGHT shape (2.3 s over three reads) not repeated.",
+   "missing": "No live capture yet."
+  },
+  "speed": {
+   "mechanism": "No change claimed in this metric.",
+   "measure": "Same inputs before and after; no change claimed in this metric.",
+   "acceptance": "No unexpected change on the adjacent controls.",
+   "missing": "No live before/after capture for 5.0.9574 yet."
+  },
+  "profit_capture": {
+   "mechanism": "R138: a floor sale is labelled by what it realised, measured on main's 9565 sliding floor (green/red counts, blind and red-to-sale times). R15 exit check at 4x stake; R140 learnt Moonshot bar.",
+   "measure": "Per closed trade: floor armed peak, realised pct, label, red-to-sale ms.",
+   "acceptance": "No floor sale labelled green while realised red.",
+   "missing": "No live capture yet."
+  },
+  "net_equity": {
+   "mechanism": "No change claimed in this metric.",
+   "measure": "Same inputs before and after; no change claimed in this metric.",
+   "acceptance": "No unexpected change on the adjacent controls.",
+   "missing": "No live before/after capture for 5.0.9574 yet."
   }
+ },
+ "sources": [
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LaneAgeLiquidityTruth8140.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LiquidityOwnership8522.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LiveProfitLock9499.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/OwnerManualHoldings7976.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RunnerGrabLane8343.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TradePath9074.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/WalletSpend9514.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EconomicScorecard9037.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ExecTrace9087.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/FluidSize9513.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LearntBars9515.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ProbationPrice9514.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ReconcileLineageLedger8144.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunCapture9513.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SmallStake9517.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/WorkerBudget9574.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/PumpRoute9118.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/SignedTxLedger8085.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/MoonshotTraderAI.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/sizing/SmartSizerV3.kt"
+ ],
+ "tests": [
+  "lifecycle_apk/ci/EntryReplay9529.kt.inc",
+  "lifecycle_apk/ci/entry_guard_9529.py",
+  "lifecycle_apk/ci/test_spent_move_9527.py",
+  "tools/no_regression.py",
+  "tools/test_no_regression.py",
+  "tools/build_evidence.py",
+  "tools/paired_evidence.py",
+  "lifecycle_apk/ci/cortex-jvm/run.sh",
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9513FluidSizeTest.kt",
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9514BuysFillTest.kt",
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9515LearntBarsTest.kt",
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9517SmallStakeTest.kt",
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9574BotBuyStaysBotsTest.kt",
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9574OneReadRouteTest.kt",
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8212AdmissionRecoveryTest.kt",
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9507ExecutableFloorTest.kt",
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9562StaleLivePreflightTest.kt",
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8418RuntimeHealthTest.kt",
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9569DeepPoolTest.kt"
+ ],
+ "non_regression": {
+  "coverage": {
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9574BotBuyStaysBotsTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9574BotBuyStaysBotsTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9517SmallStakeTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LaneAgeLiquidityTruth8140.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9515LearntBarsTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LiquidityOwnership8522.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9515LearntBarsTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LiveProfitLock9499.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9513FluidSizeTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/OwnerManualHoldings7976.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9574BotBuyStaysBotsTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RunnerGrabLane8343.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9515LearntBarsTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TradePath9074.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9514BuysFillTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/WalletSpend9514.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9514BuysFillTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EconomicScorecard9037.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9513FluidSizeTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ExecTrace9087.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9574BotBuyStaysBotsTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/FluidSize9513.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9513FluidSizeTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LearntBars9515.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9515LearntBarsTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ProbationPrice9514.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9514BuysFillTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ReconcileLineageLedger8144.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9574BotBuyStaysBotsTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunCapture9513.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9513FluidSizeTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SmallStake9517.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9517SmallStakeTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9514BuysFillTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/WorkerBudget9574.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9574BotBuyStaysBotsTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/PumpRoute9118.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9574OneReadRouteTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/SignedTxLedger8085.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9574BotBuyStaysBotsTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/MoonshotTraderAI.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9515LearntBarsTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/sizing/SmartSizerV3.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9517SmallStakeTest.kt"
+  },
+  "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
+  "tested_change": "9069c166ff6a80e32c2ecb3c9ccdad4bfb86572a9a50cc7fcf91c61f3830c9bc",
+  "controls": 144,
+  "historical_failure_flips": 36,
+  "unexplained_changes": [],
+  "phone_status": "unproven"
+ },
+ "controlled_comparison": {
+  "before": "Worker cut at 15 s even with a sent buy; owner-manual scan read fill lots only; migrated local buy read curve, pool and vaults in turn; 9517 not on main.",
+  "after_prediction": "A sent buy confirms and books on its worker; bot-signed buys never filed as the owner's; one read fewer per migrated local buy.",
+  "after_measured": "Local standalone JVM run of WorkerBudget (cut, sent, fast) only; Android unit tests run in CI."
+ }
 }

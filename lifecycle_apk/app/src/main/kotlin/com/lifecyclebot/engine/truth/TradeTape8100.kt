@@ -177,6 +177,7 @@ object TradeTape8100 {
             BaseBreakout8995.onPrint8995(mint, eventMs, recvMs, priceSol, isBuy, sol)   // V5.0.8995 — the base breakout past the first hour, every venue
             lap9209 = FanoutClock9209.lap(FanoutClock9209.BASE_BREAKOUT, lap9209)
             LaunchPrints8942.onPrint8942(mint, eventMs)   // V5.0.8942 — feature publication precedes the milestone wake
+            try { ProbationPrice9514.onPrint9514(mint, eventMs, priceSol) } catch (_: Throwable) {}   // V5.0.9514 — a parked coin's own price
             // V5.0.8756 — a witnessed print is also the fast exit's tick (the paper book stops on the print, not the next sweep)
             // and, with its wallet, the graded smart-money signal's input.
             try { MemePaperTrader8544.onPrint8756(mint, priceSol, eventMs) } catch (_: Throwable) {}

@@ -121,7 +121,7 @@ class Aate8418RuntimeHealthTest {
         assertEquals(18_000L, s.leaseAgeMs8418(18_000L, 0L, 0L))
         val b = src("engine/BotService.kt")
         assertTrue(b.contains("if (!supervisorPoolAdmits8418(live)) return -1L"))
-        assertTrue(b.contains("supervisorAwaitWorkerBudget8418(leaseId, released)"))
+        assertTrue(b.contains("supervisorAwaitWorkerBudget8418(leaseId, released, mint)"))   // superseded by V5.0.9574: the coin is passed so a sent buy holds its worker
         assertTrue(b.contains("scope.launch(entryHydrationDispatcher8418 + CoroutineName(\"entry-hydration-"))
         assertFalse(b.contains("scope.launch(supervisorDispatcher6647 + CoroutineName(\"entry-hydration-"))
     }

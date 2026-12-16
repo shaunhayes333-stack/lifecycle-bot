@@ -230,7 +230,7 @@ object RunnerGrabLane8343 {
         if (capSol == null || !capSol.isFinite() || capSol <= 0.0) return null
         if (capSol >= CURVE_COMPLETE_CAP_SOL_9462) return VENUE_POOL_8343
         val real = com.lifecyclebot.engine.truth.LiquidityTruth8037.curveRealSolFromCap8048(capSol)
-        return if (real >= LaneAgeLiquidityTruth8140.CURVE_EXIT_MIN_REAL_SOL_8319) VENUE_CURVE_8343 else null
+        return if (real >= com.lifecyclebot.engine.truth.LearntBars9515.curveBarNow9515()) VENUE_CURVE_8343 else null   // V5.0.9515 — the bar follows the stake
     }
     internal const val CURVE_COMPLETE_CAP_SOL_9462 = 411.0
 

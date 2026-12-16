@@ -113,7 +113,8 @@ class Aate8320CurveExitFloorTest {
         val curveProof = ownership.substringAfter("fun activeCurveVerified(").substringBefore("/** Pure parsing.")
         assertTrue(curveProof.contains("CurveReserves7951.accountObservation8522(mint, nowMs)?.realSol"))
         // superseded by V5.0.9010 — the same bar, answered by a live armed launch fire (was: real.isFinite() && real >= ...CURVE_EXIT_MIN_REAL_SOL_8319)
-        assertTrue(curveProof.contains("curveAmountOk9010(real, LaneAgeLiquidityTruth8140.CURVE_EXIT_MIN_REAL_SOL_8319,"))
+        // superseded by V5.0.9515 — owner 14 Dec "yes": the bar follows the stake (LearntBars9515), same trading-now answer
+        assertTrue(curveProof.contains("LearntBars9515.curveOk9515(real,"))
         assertTrue(ownership.contains("selectedPoolAddress == activeCurveAddress"))
         assertTrue(ownership.contains("activeCurveVerified && selectedCurveIdentity && ordinarySelected == null && ordinaryPrimary == null"))
         val accountProof = src("engine/truth/CurveReserves7951.kt")

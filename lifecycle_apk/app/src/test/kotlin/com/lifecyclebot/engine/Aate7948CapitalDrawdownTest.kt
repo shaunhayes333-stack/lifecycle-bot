@@ -20,23 +20,29 @@ class Aate7948CapitalDrawdownTest {
     // 5.0.7947: one routable order (then $5) at this price is 0.04535 SOL (V5.0.7951: priced off the current USD floor).
     private val solUsd7947 = SmartSizerV3.LIVE_ROUTABLE_MIN_USD_7127 / 0.04535
 
+    // superseded by V5.0.9517 (R142, owner: "Small stake") — the routable minimum is the fee wall, not $3 at a SOL price,
+    // so this wallet is now 92 % of one routable order instead of 0.0418 against 0.04535.
+    private val min9517 = SmartSizerV3.routableCapacityPreflight7224(0.0, solUsd7947).routableMinSol
+    private val tradeable9517 = min9517 * 0.92
+
     @Test fun capacity_zero_uses_single_position_rule_not_a_25pct_band() {
-        val pf = SmartSizerV3.routableCapacityPreflight7224(0.0418, solUsd7947)
+        val pf = SmartSizerV3.routableCapacityPreflight7224(tradeable9517, solUsd7947)
         assertEquals(0, pf.capacity)
-        assertEquals(0.04535, pf.routableMinSol, 1e-6)
+        assertEquals(com.lifecyclebot.engine.truth.SmallStake9517.wallNow9517()
+            .coerceIn(SmartSizerV3.LIVE_FLOOR_ABSOLUTE_MIN_SOL_7127, SmartSizerV3.LIVE_FLOOR_CEILING_SOL_7127), pf.routableMinSol, 1e-12)
         assertEquals(1.0, pf.shareGuard, 1e-12)
-        assertEquals(0.0418, pf.safeShareCapSol, 1e-12)   // was 0.01045 (25%)
+        assertEquals(tradeable9517, pf.safeShareCapSol, 1e-12)   // was a 25% band
         assertTrue(pf.wouldRefuse)
-        assertEquals(0.04535, pf.minViableTradeableSol, 1e-6)
+        assertEquals(min9517, pf.minViableTradeableSol, 1e-9)
         // The real shortfall: one order + reserve - wallet.
-        assertEquals(0.00355, CapitalDrawdown7948.shortfallSol7948(0.0538, 0.012, pf.routableMinSol), 1e-6)
+        assertEquals(min9517 - tradeable9517, CapitalDrawdown7948.shortfallSol7948(tradeable9517 + 0.012, 0.012, pf.routableMinSol), 1e-9)
         val reason = CapitalDrawdown7948.routableRefusalReason7948(pf.capacity, pf.tradeableSol, pf.routableMinSol)
         assertTrue(reason, reason.contains("below one routable order"))
         assertFalse(reason.contains("share guard"))
     }
 
     @Test fun adding_the_stated_shortfall_makes_the_wallet_routable() {
-        val wallet = 0.0538 + 0.00355 + 1e-6
+        val wallet = tradeable9517 + 0.012 + (min9517 - tradeable9517) + 1e-6
         val pf = SmartSizerV3.routableCapacityPreflight7224(wallet - 0.012, solUsd7947)
         assertEquals(1, pf.capacity)
         assertFalse(pf.wouldRefuse)
