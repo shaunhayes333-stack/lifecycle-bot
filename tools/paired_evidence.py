@@ -74,7 +74,7 @@ def paired(before, after, reference, candidate):
         for name, (start, stop) in TIMES.items():
             u, v = duration(x,start,stop), duration(y,start,stop)
             row["timing_ms"][name] = [u,v,v-u if None not in (u,v) else None]
-        for label in ("position_id", "net_after_cost_sol"):
+        for label in ("position_id", "net_after_cost_sol", "entry_cost_sol"):
             row[label] = [x.get(label),y.get(label)]
         u,v = row["net_after_cost_sol"]
         row["paired_closed_cash_delta_sol"] = v-u if None not in (u,v) else None

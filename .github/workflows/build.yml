@@ -314,6 +314,13 @@ jobs:
           watchdog_pid=$!
           trap 'pkill -P "$watchdog_pid" 2>/dev/null || true; kill "$watchdog_pid" 2>/dev/null || true; wait "$watchdog_pid" 2>/dev/null || true' EXIT
           ./gradlew --init-script "$GITHUB_WORKSPACE/unit_diagnostics/test-events.init.gradle" testReleaseUnitTest \
+            --tests '*AateA03SafetyProjectionTest*' \
+            --tests '*AateFieldManualCandidateVersionTest*' \
+            --tests '*AateMoonshotMintWatchTest*' \
+            --tests '*AateSheetFenceReceiptTest*' \
+            --tests '*AateSlidingLockRestart9565Test*' \
+            --tests '*AateSpecialistMintWatchTest*' \
+            --tests '*Aate8527DecisionScoreDirectionTest*' \
             --tests '*Aate9561*' \
             --tests '*Aate8701MarketCohort*' \
             --tests '*Aate8874AgreementPocket*' \

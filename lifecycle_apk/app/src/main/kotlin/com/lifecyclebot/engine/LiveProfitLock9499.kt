@@ -1,6 +1,8 @@
 package com.lifecyclebot.engine
 
 import com.lifecyclebot.data.TokenState
+import com.lifecyclebot.data.Position
+import com.lifecyclebot.data.PositionSlidingLock9565
 import com.lifecyclebot.engine.truth.ExitReturnBasis9465
 import com.lifecyclebot.engine.truth.PositionDisplayTruth8078
 import com.lifecyclebot.engine.truth.PositionDisplayTruth8078.ProfitReturn9465
@@ -28,6 +30,16 @@ internal object LiveProfitLock9499 {
         if (p.returnBasis == ExitReturnBasis9465.NET_SOL_ON_COST && ProfitFloorBook9499.fresh(p.markAtMs, now))
             book.saved(p.comparisonKey) else null
 
+    /** Normal position snapshots carry proven style even if a peak has not armed yet. */
+    internal fun checkpoint9565(ts: TokenState, lot: Position): PositionSlidingLock9565? {
+        if (lot.isPaperPosition || !lot.isOpen || lot.positionId.isBlank() || ts.position !== lot) return null
+        val lane = RunnerDoctrine8584.entryLane8630(ts)
+        val saved = lot.slidingLock9565?.takeIf { it.matches(ts.mint, lot.positionId, lot.entryTime, lane) }
+        val proved = ExitStyle9175.forecastSlideBound9565(lot.positionId, ts.mint, lane, lot.entryTime, saved)
+        return saved?.copy(forecastSlide = proved) ?: if (proved)
+            PositionSlidingLock9565(ts.mint, lot.positionId, lot.entryTime, lane, true) else null
+    }
+
     fun offer(ts: TokenState, p: ProfitReturn9465?, now: Long, sell: (TokenState, Double, String) -> Unit) {
         val lot = ts.position
         if (lot.isPaperPosition || !lot.isOpen || lot.positionId.isBlank()) return
@@ -37,16 +49,27 @@ internal object LiveProfitLock9499 {
             return
         }
         val key = p.comparisonKey
+        if (!key.startsWith("${ts.mint}|${lot.positionId}|${lot.entryTime}|") ||
+            !p.pnlPct.isFinite() || !p.peakPct.isFinite() || p.pnlPct > p.peakPct) return
+        val newPositiveMark = p.peakPct > 0.0 && !book.seen(key, p.markAtMs)
+        val lane = if (newPositiveMark) RunnerDoctrine8584.entryLane8630(ts) else ""
+        val checkpoint = lot.slidingLock9565?.takeIf { it.matches(ts.mint, lot.positionId, lot.entryTime, lane) }
+        val riding = newPositiveMark && RunnerDoctrine8584.rides8584(lane)
+        val sliding = newPositiveMark && (ExitStyle9175.slidesLive9499(lot.positionId, ts.mint, lane, lot.entryTime, checkpoint) ||
+            (riding && !RunnerDoctrine8584.profitTakingOwned8630(lane)))
+        // The runner's upper-tier whole-position floor and the separate bank are unchanged.
+        val usesRunnerFloor = (p.peakPct >= RunnerBank9499.ARM && riding) ||
+            (!sliding && (riding || RunnerExitProfile7277.runnerExits8468(lane, p.peakPct)))
+        val restoreFloor = if (sliding)
+            checkpoint?.floorForNewMark(p.markAtMs, p.unitCost9565, p.peakPct) else null
+        if (ts.position !== lot) return
         val before = book.saved(key)
-        val candidate = if (book.seen(key, p.markAtMs) || p.peakPct <= 0.0) Double.NaN else {
-            val lane = RunnerDoctrine8584.entryLane8630(ts)
-            val sliding = ExitStyle9175.slidesLive9499(lot.positionId, ts.mint, lane) ||
-                (RunnerDoctrine8584.rides8584(lane) && !RunnerDoctrine8584.profitTakingOwned8630(lane))
-            // From the owner's +25% arm, a sliding break takes a quarter. The wider
-            // runner rule alone owns the remaining size, even for a SLIDE admission.
-            if ((p.peakPct >= RunnerBank9499.ARM && RunnerDoctrine8584.rides8584(lane)) ||
-                (!sliding && (RunnerDoctrine8584.rides8584(lane) ||
-                    RunnerExitProfile7277.runnerExits8468(lane, p.peakPct)))) {
+        if (sliding && before == null && checkpoint != null && p.markAtMs <= checkpoint.floorMarkAtMs &&
+            checkpoint.sameFloorBasis(p.unitCost9565, p.peakPct)) return
+        if (restoreFloor != null && (before == null || restoreFloor > before)) book.restoreLevel9565(key, restoreFloor)
+        val prior = book.saved(key)
+        val candidate = if (!newPositiveMark) Double.NaN else {
+            if (usesRunnerFloor) {
                 // The return is already net of remaining basis and estimated sell costs.
                 GreenFloor8363.floor8370(p.peakPct, 0.0)
             } else {
@@ -62,6 +85,14 @@ internal object LiveProfitLock9499 {
         if (ts.position !== lot) return
         val trigger = book.observe(key, p.markAtMs, now, p.pnlPct, p.peakPct, candidate, CoinExit9452.SELL_RETRY_MS_9452)
         val floor = book.saved(key) ?: return
+        // Save the unchanged sliding calculation on the normal position checkpoint.
+        // No write on cached prints or on the hot path to disk; no saved sell intent.
+        if (sliding && floor != prior && ts.position === lot &&
+            p.unitCost9565.isFinite() && p.unitCost9565 > 0.0 && p.markAtMs >= lot.entryTime) {
+            val forecastSlide = ExitStyle9175.forecastSlideBound9565(lot.positionId, ts.mint, lane, lot.entryTime, checkpoint)
+            lot.slidingLock9565 = PositionSlidingLock9565(ts.mint, lot.positionId, lot.entryTime, lane, forecastSlide,
+                floor, p.markAtMs, p.unitCost9565)
+        }
         if (before != floor || trigger != null) changes.add(
             "key=$key mark=${p.markAtMs} net=${p.pnlPct} peak=${p.peakPct} floor=$floor " +
                 "event=${if (trigger != null) "OFFER" else if (before == null) "ARM" else "RAISE"}")

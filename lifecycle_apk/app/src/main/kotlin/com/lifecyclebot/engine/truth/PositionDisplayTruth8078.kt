@@ -29,7 +29,7 @@ object PositionDisplayTruth8078 {
      * hold; it cannot suppress a stop or safety exit. */
     internal data class ProfitScope9465(val mint: String, val positionId: String, val entryTime: Long, val generation: Long)
     data class ProfitReturn9465(val pnlPct: Double, val peakPct: Double, val markAtMs: Long, val comparisonKey: String,
-                               val returnBasis: String)
+                               val returnBasis: String, val unitCost9565: Double = Double.NaN)
     private data class ProfitWitness9465(val basis: String, val denominator: Double, val peak: Double,
                                         val observedAtMs: Long, val epoch: Long,
                                         val rawEntryUsd: Double, val rawHighUsd: Double)
@@ -161,7 +161,7 @@ object PositionDisplayTruth8078 {
         val at = nowMs - v.markAgeMs
         if (at < scope.entryTime || at < w.observedAtMs) return null
         return ProfitReturn9465(v.pnlPct, w.peak, at,
-            "${scope.mint}|${scope.positionId}|${scope.entryTime}|${scope.generation}|${w.epoch}", basis)
+            "${scope.mint}|${scope.positionId}|${scope.entryTime}|${scope.generation}|${w.epoch}", basis, denominator)
     }
 
     internal fun resetProfitWitnessForTest9465() = synchronized(profitWitness9465) { profitWitness9465.clear() }

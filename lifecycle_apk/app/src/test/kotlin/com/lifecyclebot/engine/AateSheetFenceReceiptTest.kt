@@ -76,4 +76,41 @@ class AateSheetFenceReceiptTest {
         start(unread)
         assertEquals(listOf("", ""), Trace.sheetFenceColumns8323(settle(unread, "no-read", .000025, t + 700)))
     }
+
+    @Test fun sheetProducerToMatchedJournalSeparatesNeutralMissingAndAvoidReprobe() {
+        val source = com.lifecyclebot.engine.cortex.LaneCheatSheet8323
+        val at = System.currentTimeMillis()
+        val neutral = "TEST_9564_PRODUCER_NEUTRAL"
+        val missing = "TEST_9564_PRODUCER_MISSING"
+        val reprobe = "TEST_9564_PRODUCER_REPROBE"
+        source.refresh8323(at, force = true)
+        fun row(setup: String, n: Double, mean: Double, se: Double) =
+            com.lifecyclebot.engine.cortex.LaneCheatSheet8323.Record8323(setup, .5, n, mean, se, .0)
+        source.applyRecords8323(lane, listOf(row(neutral, 0.0, 0.0, Double.POSITIVE_INFINITY),
+            row(reprobe, 40.0, -6.0, 1.5)), at)
+        assertEquals("AVOID", source.verdictOf8323(lane, reprobe).name)
+        assertTrue(source.reprobe8323(lane, reprobe, mint, at, slotFree = true))
+        val ts = com.lifecyclebot.data.TokenState(mint)
+        val expected = listOf(neutral to "CHECKED_NEUTRAL", missing to "NO_SHEET_RECORD",
+            reprobe to "CHECKED_NEUTRAL_AFTER_SHEET_REPROBE")
+        for ((index, item) in expected.withIndex()) {
+            val (setup, label) = item
+            val origins = HashMap<String, com.lifecyclebot.engine.cortex.LaneCheatSheet8323.NeutralOrigin8323>()
+            val read = Candidate.readAdmissionSheet8323(ts, lane, listOf(setup), setup, at + index + 1L, null, origins)
+            assertTrue(read.second)
+            assertTrue("neutral policy is unchanged", read.first.isEmpty())
+            val candidate = Candidate.Candidate8136(mint, lane, setup, expectedGrossPct = 12.0, costPct = 3.0,
+                genericScore = 60.0, genericFloor = 40.0, live = true, liveEdge8114 = "CHART_BUY",
+                setups = listOf(Candidate.Evidence8136(Candidate.KIND_SETUP, setup, 40, 20.0, 2.0)),
+                sheet8323 = read.first, sheetReadSucceeded8323 = read.second, sheetNeutralOrigins8323 = origins)
+            val d = Candidate.decide8136(candidate) { true }
+            assertEquals(Candidate.Terminal8136.ADMIT, d.terminal)
+            assertEquals(setup, d.chosenSetup)
+            val whenAt = t + 500L * index
+            val intent = ticket(40L + index, whenAt, "sheet-attempt-$index", d.sheetFence8323)
+            start(intent)
+            val leg = settle(intent, "sheet-signature-$index", .000022, whenAt + 100)
+            assertEquals(listOf(setup, label), Trace.sheetFenceColumns8323(Trace.readLeg9311(JSONObject(leg.json()))))
+        }
+    }
 }

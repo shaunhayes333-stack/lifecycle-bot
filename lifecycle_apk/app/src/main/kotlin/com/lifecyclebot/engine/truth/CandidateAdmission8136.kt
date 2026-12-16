@@ -1,5 +1,6 @@
 package com.lifecyclebot.engine.truth
 
+import com.lifecyclebot.engine.cortex.LaneCheatSheet8323.NeutralOrigin8323
 import com.lifecyclebot.data.TokenState
 import com.lifecyclebot.engine.PipelineHealthCollector
 import java.util.concurrent.ConcurrentHashMap
@@ -216,6 +217,7 @@ object CandidateAdmission8136 {
         val admissionPrice9067: TokenFacts.Fact? = null,
         val edgeDecisionAt9470: Long = 0L,
         val sheetReadSucceeded8323: Boolean = false,
+        val sheetNeutralOrigins8323: Map<String, NeutralOrigin8323> = emptyMap(),
     ) {
         val launchOpportunity9043: Pair<String, Long>? get() = launchFire9043?.let { LaunchSniper8748.opportunity9043(it) }
         /** V5.0.9001 — what comes off a record POOLED over every age (setup, timing, Cortex cohort, runner grab) at a support test. */
@@ -799,8 +801,12 @@ object CandidateAdmission8136 {
                 sheetFence8323 = SheetFence8323.read(checkedSetup8323, SheetFence8323.Use.FAVOUR_CHECKED)
             } else if (c.sheetReadSucceeded8323 && read == null &&
                 (checkedSetup8323 == c.selectedSetup || c.setups.any { it.id == checkedSetup8323 })) {
-                // The sheet returned successfully; its API omits the neutral entries it checked.
-                sheetFence8323 = SheetFence8323.read(checkedSetup8323, SheetFence8323.Use.CHECKED_NEUTRAL)
+                val use = when (c.sheetNeutralOrigins8323[checkedSetup8323]) {
+                    NeutralOrigin8323.RECORD -> SheetFence8323.Use.CHECKED_NEUTRAL
+                    NeutralOrigin8323.AVOID_REPROBE -> SheetFence8323.Use.CHECKED_NEUTRAL_AFTER_SHEET_REPROBE
+                    NeutralOrigin8323.MISSING, null -> SheetFence8323.Use.NO_SHEET_RECORD
+                }
+                sheetFence8323 = SheetFence8323.read(checkedSetup8323, use)
             }
         }
         // V5.0.8169 — a loss pattern refuses on the record graded since the epoch; an older one is noted and decays to
@@ -2629,6 +2635,7 @@ object CandidateAdmission8136 {
         LanePocket8934.noteHuntDecision8961(ts, lane, fit?.stage?.name.orEmpty(), edge8874?.predPct, nowMs, selected.orEmpty())
         val launchFire9043 = if (live8290) LaunchSniper8748.capturedFire9043(ts.mint, nowMs) else null
         var sheetReadSucceeded8323 = false
+        val sheetNeutralOrigins8323 = HashMap<String, NeutralOrigin8323>()
         val safetyRefusal8323: String?
         return Candidate8136(
             mint = ts.mint,
@@ -2724,9 +2731,10 @@ object CandidateAdmission8136 {
             // with no breakout witness, a quality condition or a partial fire no longer re-enters as the native strategy
             // (8535 live: BREAKOUT_RUNNER -15.6 %, TURNOVER_SPIKE -23.4 % came in this way).
             nativeSetup8213 = nativeIdentity8650,
-            sheet8323 = readAdmissionSheet8323(ts, lane, setups.map { it.id }, selected, nowMs, safetyRefusal8323)
+            sheet8323 = readAdmissionSheet8323(ts, lane, setups.map { it.id }, selected, nowMs, safetyRefusal8323, sheetNeutralOrigins8323)
                 .also { sheetReadSucceeded8323 = it.second }.first,
             sheetReadSucceeded8323 = sheetReadSucceeded8323,
+            sheetNeutralOrigins8323 = sheetNeutralOrigins8323,
             tailLaneRate8324 = pond8324?.pBook ?: Double.NaN,
             tailPremium8324 = pond8324?.premium ?: Double.NaN,
             laneRealised8325 = if (live8290) (try { com.lifecyclebot.engine.cortex.Cortex7885.laneRealised8295(lane) } catch (_: Throwable) { null }) else null,
@@ -2737,12 +2745,13 @@ object CandidateAdmission8136 {
         )
     }
     internal fun readAdmissionSheet8323(ts: TokenState, lane: String, setupIds: List<String>, selected: String?,
-                                      nowMs: Long, finalSafetyRefusal8323: String?): Pair<Map<String, String>, Boolean> {
+                                      nowMs: Long, finalSafetyRefusal8323: String?,
+                                      neutralOrigins: MutableMap<String, NeutralOrigin8323>? = null): Pair<Map<String, String>, Boolean> {
         // This exact safety result unconditionally refuses before any sheet lookup in decide8136.
         // Do not let its already-refused snapshot reserve the next mint's selected re-probe.
         if (finalSafetyRefusal8323 != null) return emptyMap<String, String>() to false
         val read = try {
-            com.lifecyclebot.engine.cortex.LaneCheatSheet8323.admissionVerdicts8323(lane, setupIds, selected, ts.mint, nowMs)
+            com.lifecyclebot.engine.cortex.LaneCheatSheet8323.admissionVerdicts8323(lane, setupIds, selected, ts.mint, nowMs, neutralOrigins)
         } catch (_: Throwable) { null }
         val sheet = read ?: emptyMap()
         // The same effective candidate sheet, including the preexisting per-setup band overlay.

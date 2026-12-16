@@ -56,9 +56,16 @@ object ExitStyle9175 {
         }
     }
 
-    internal fun slidesLive9499(pid: String, mint: String, lane: String): Boolean {
-        val entry = synchronized(landed9499) { landed9499[pid] } ?: return false
-        if (!entry.slide || mint != entry.mint || lane != entry.lane) return false
+    internal fun forecastSlideBound9565(pid: String, mint: String, lane: String, entryTime: Long,
+                                      saved: com.lifecyclebot.data.PositionSlidingLock9565?): Boolean {
+        val entry = synchronized(landed9499) { landed9499[pid] }
+        if (entry != null) return entry.slide && mint == entry.mint && lane == entry.lane
+        return saved?.forecastSlide == true && saved.matches(mint, pid, entryTime, lane)
+    }
+
+    internal fun slidesLive9499(pid: String, mint: String, lane: String, entryTime: Long = 0L,
+                                saved: com.lifecyclebot.data.PositionSlidingLock9565? = null): Boolean {
+        if (!forecastSlideBound9565(pid, mint, lane, entryTime, saved)) return false
         if (forecastStandsAside9352()) { stoodAside9352.incrementAndGet(); return false }
         reads.incrementAndGet()
         return true

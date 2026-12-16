@@ -1432,14 +1432,20 @@ object MoonshotTraderAI {
         } catch (_: Throwable) {}
     }
     
-    fun closePosition(mint: String, exitPrice: Double, exitReason: ExitSignal, isPaper: Boolean = isPaperMode) {
+    fun closePosition(
+        mint: String, exitPrice: Double, exitReason: ExitSignal, isPaper: Boolean = isPaperMode,
+        expectedLotA03: com.lifecyclebot.data.Position? = null,
+    ) {
         // Close only the account identified by the confirmed sell.
         val closePositions7858 = if (isPaper) paperPositions else livePositions
         val pos = synchronized(closePositions7858) { closePositions7858[mint] } ?: return
+        if (expectedLotA03 != null && !com.lifecyclebot.engine.SpecialistCloseProjection7858.matchesExpectedLotA03(
+                expectedLotA03, isPaper, pos.isPaperMode, pos.entryContext9320?.positionId, pos.entryTime,
+            )) return
         if (!com.lifecyclebot.engine.SpecialistCloseProjection7858.mayClose(mint, isPaper, pos.entryTime)) return
         if (!closePositions7858.remove(mint, pos)) return
         // V5.0.8083 — the legacy restored row leaves with it (no ghost in getActivePositions after close).
-        synchronized(activePositions) { activePositions.remove(mint) }
+        activePositions.remove(mint, pos)
 
         // ═══════════════════════════════════════════════════════════════════
         // V5.2 FIX: RELEASE TRADE AUTHORIZER LOCK

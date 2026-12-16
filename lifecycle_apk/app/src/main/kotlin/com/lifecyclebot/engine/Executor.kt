@@ -20591,6 +20591,10 @@ class Executor(
             lastLiveBuyStop8252[ts.mint] = "LIVE_ENTRY_OBSERVED_ONLY:$reason"
             return false
         }
+        if (liveEntryDecision.mintWatchOnly) {
+            emitLiveEntryDecision()
+            return observeOnlyLiveEntry("${liveEntryDecision.originalLane}_MINT_WATCH_ONLY", liveEntryDecision.originalLane, liveEntryDecision.decision)
+        }
         val stylePivotAdvisory = liveEntryDecision.decision == "DEFER"
         if (stylePivotAdvisory) {
             val pivotReasonBucket = liveEntryDecision.reasons.firstOrNull()

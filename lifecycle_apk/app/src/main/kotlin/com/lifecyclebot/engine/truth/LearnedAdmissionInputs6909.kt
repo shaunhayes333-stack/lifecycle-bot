@@ -55,18 +55,41 @@ object LearnedAdmissionInputs6909 {
             ?.div(60_000L)?.coerceAtMost(Int.MAX_VALUE.toLong())?.toInt() ?: -1
 
     private data class FoundationStamp7715(val atMs: Long, val prior: FieldManual7715.FoundationPrior)
-    private val foundationByCandidate7715 = java.util.concurrent.ConcurrentHashMap<String, FoundationStamp7715>()
+    private data class FoundationKey7715(val lane: String, val mint: String, val paper: Boolean, val version: Long)
+    private val foundationByCandidate7715 =
+        java.util.concurrent.ConcurrentHashMap<FoundationKey7715, FoundationStamp7715>()
     private const val FOUNDATION_STAMP_TTL_MS_7715 = 60_000L
     private const val FOUNDATION_STAMP_MAX_ROWS_7715 = 2_048
 
-    private fun foundationKey7715(lane: String, mint: String, paperMode: Boolean): String =
-        "${if (paperMode) "PAPER" else "LIVE"}|${lane.trim().uppercase()}|${mint.trim()}"
+    private fun foundationKey7715(lane: String, mint: String, paperMode: Boolean, version: Long): FoundationKey7715? =
+        if (version > 0L && lane.isNotBlank() && mint.isNotBlank())
+            FoundationKey7715(lane.trim().uppercase(), mint.trim(), paperMode, version)
+        else null
+
+    internal fun retainFoundation7715(lane: String, mint: String, paperMode: Boolean, version: Long,
+                                      prior: FieldManual7715.FoundationPrior, nowMs: Long) {
+        val key = foundationKey7715(lane, mint, paperMode, version) ?: return
+        val stamp = FoundationStamp7715(nowMs, prior)
+        foundationByCandidate7715.compute(key) { _, old ->
+            if (old == null || old.atMs <= nowMs) stamp else old
+        }
+        pruneFoundation8169(nowMs)
+    }
+
+    internal fun cachedFoundation7715(lane: String, mint: String, paperMode: Boolean, version: Long,
+                                      nowMs: Long): FieldManual7715.FoundationPrior? {
+        val key = foundationKey7715(lane, mint, paperMode, version) ?: return null
+        val stamp = foundationByCandidate7715[key] ?: return null
+        if (nowMs - stamp.atMs in 0L..FOUNDATION_STAMP_TTL_MS_7715) return stamp.prior
+        foundationByCandidate7715.remove(key, stamp)
+        return null
+    }
 
     /**
      * V5.0.8169 — the Field Manual foundation prior was only ever read from the cache (no caller passed the strategy's
      * candidate), so the predictive stack never saw the manual's read: every entry ran without its educated base.
      * The V3 spine stamps it here from the real CandidateDecision before the FDG runs; the executable-entry gate then
-     * reads it as FIELD_MANUAL_FOUNDATION_CACHE_HIT_7715 (same lane/mint/mode key, same 60 s TTL). Bounded evidence
+     * reads it as FIELD_MANUAL_FOUNDATION_CACHE_HIT_7715 (same lane/mint/mode and candidate version, same 60 s TTL). Bounded evidence
      * only: safety, FDG and the entry authority stay sovereign.
      */
     fun stampFoundation8169(
@@ -75,23 +98,25 @@ object LearnedAdmissionInputs6909 {
         ts: com.lifecyclebot.data.TokenState?,
         foundationCandidate: com.lifecyclebot.data.CandidateDecision,
         foundationSizeSol: Double?,
+        candidateVersion: Long,
         paperMode: Boolean = try { com.lifecyclebot.engine.RuntimeModeAuthority.isPaper() } catch (_: Throwable) { false },
     ) {
         try {
+            if (candidateVersion <= 0L) return
             val token = ts ?: return
+            if (token.mint != mint) return
             val size = foundationSizeSol?.takeIf { it.isFinite() && it > 0.0 } ?: return
             val laneKey = lane.trim().uppercase().ifBlank { "UNKNOWN" }
             val card = FieldManual7715.cardFor(token, foundationCandidate, laneKey, paperMode, size)
             val prior = FieldManual7715.foundationPrior(card) ?: return
-            foundationByCandidate7715[foundationKey7715(laneKey, mint, paperMode)] = FoundationStamp7715(System.currentTimeMillis(), prior)
-            pruneFoundation8169()
+            retainFoundation7715(laneKey, mint, paperMode, candidateVersion, prior, System.currentTimeMillis())
             PipelineHealthCollector.labelInc("FIELD_MANUAL_FOUNDATION_STAMPED_8169")
         } catch (_: Throwable) {}
     }
 
-    private fun pruneFoundation8169() {
+    private fun pruneFoundation8169(nowMs: Long) {
         if (foundationByCandidate7715.size <= FOUNDATION_STAMP_MAX_ROWS_7715) return
-        val cutoff = System.currentTimeMillis() - FOUNDATION_STAMP_TTL_MS_7715
+        val cutoff = nowMs - FOUNDATION_STAMP_TTL_MS_7715
         foundationByCandidate7715.entries.filter { it.value.atMs < cutoff }.forEach { foundationByCandidate7715.remove(it.key, it.value) }
         if (foundationByCandidate7715.size > FOUNDATION_STAMP_MAX_ROWS_7715) {
             foundationByCandidate7715.keys.firstOrNull()?.let(foundationByCandidate7715::remove)
@@ -304,7 +329,6 @@ object LearnedAdmissionInputs6909 {
                     liveMode7403 = !com.lifecyclebot.engine.RuntimeModeAuthority.isPaper(),
                 )
         } catch (_: Throwable) { null }
-        val foundationKey7715 = foundationKey7715(laneKey, mint, paperMode)
         val manualFoundation7715 = try {
             if (foundationCandidate != null && tsForBrains6917 != null) {
                 val card = FieldManual7715.cardFor(
@@ -312,26 +336,11 @@ object LearnedAdmissionInputs6909 {
                     foundationSizeSol?.takeIf { it.isFinite() && it > 0.0 } ?: requestedSizeSol,
                 )
                 FieldManual7715.foundationPrior(card)?.also { prior ->
-                    foundationByCandidate7715[foundationKey7715] = FoundationStamp7715(System.currentTimeMillis(), prior)
-                    if (foundationByCandidate7715.size > FOUNDATION_STAMP_MAX_ROWS_7715) {
-                        val cutoff = System.currentTimeMillis() - FOUNDATION_STAMP_TTL_MS_7715
-                        foundationByCandidate7715.entries
-                            .filter { it.value.atMs < cutoff }
-                            .forEach { foundationByCandidate7715.remove(it.key, it.value) }
-                        if (foundationByCandidate7715.size > FOUNDATION_STAMP_MAX_ROWS_7715) {
-                            foundationByCandidate7715.keys.firstOrNull()?.let(foundationByCandidate7715::remove)
-                        }
-                    }
+                    retainFoundation7715(laneKey, mint, paperMode, oracleVersion, prior, System.currentTimeMillis())
                 }
             } else {
-                val stamp = foundationByCandidate7715[foundationKey7715]
-                val ageMs = stamp?.let { System.currentTimeMillis() - it.atMs } ?: Long.MAX_VALUE
-                if (stamp != null && ageMs >= 0L && ageMs <= FOUNDATION_STAMP_TTL_MS_7715) {
+                cachedFoundation7715(laneKey, mint, paperMode, oracleVersion, System.currentTimeMillis())?.also {
                     try { PipelineHealthCollector.labelInc("FIELD_MANUAL_FOUNDATION_CACHE_HIT_7715") } catch (_: Throwable) {}
-                    stamp.prior
-                } else {
-                    if (stamp != null) foundationByCandidate7715.remove(foundationKey7715, stamp)
-                    null
                 }
             }
         } catch (_: Throwable) { null }

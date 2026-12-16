@@ -210,6 +210,7 @@ object TokenFacts {
           witness_scope + raw_guard + reset + "\n}\n")
 
     for relative in ["com/lifecyclebot/data/PositionProfitWitness9465.kt",
+                     "com/lifecyclebot/data/PositionSlidingLock9565.kt",
                      "com/lifecyclebot/data/CanonicalProtectiveLot9508.kt",
                      "com/lifecyclebot/engine/truth/AssetClass.kt",
                      "com/lifecyclebot/engine/truth/ExitReturnBasis9465.kt",

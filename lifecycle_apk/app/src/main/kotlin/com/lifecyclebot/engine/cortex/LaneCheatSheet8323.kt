@@ -622,8 +622,11 @@ object LaneCheatSheet8323 {
 
     /** The verdict a decision for [mint] acts on: AVOID reads NEUTRAL while the setup holds its re-probe grant. */
     fun effectiveVerdict8323(lane: String, setup: String?, mint: String, nowMs: Long = System.currentTimeMillis()): Verdict8323 {
-        val v = verdictOf8323(lane, setup)
-        if (v != Verdict8323.AVOID || setup == null || mint.isBlank()) return v
+        return effectiveFrom8323(verdictOf8323(lane, setup), lane, setup, mint, nowMs)
+    }
+
+    private fun effectiveFrom8323(raw: Verdict8323, lane: String, setup: String?, mint: String, nowMs: Long): Verdict8323 {
+        if (raw != Verdict8323.AVOID || setup == null || mint.isBlank()) return raw
         return if (reprobe8323(lane, setup, mint, nowMs)) Verdict8323.NEUTRAL else Verdict8323.AVOID
     }
 
@@ -746,12 +749,26 @@ object LaneCheatSheet8323 {
      * CandidateAdmission8136: the sheet verdict per fired setup of [mint] in [lane] (NEUTRAL omitted). Only the [selected]
      * strategy may hold a re-probe grant (an avoided alternative is never the coin's probe).
      */
-    fun admissionVerdicts8323(lane: String, setups: Collection<String>, selected: String?, mint: String, nowMs: Long = System.currentTimeMillis()): Map<String, String> {
+    enum class NeutralOrigin8323 { RECORD, MISSING, AVOID_REPROBE }
+
+    internal fun admissionVerdicts8323(lane: String, setups: Collection<String>, selected: String?, mint: String,
+                                       nowMs: Long = System.currentTimeMillis(),
+                                       neutralOrigins: MutableMap<String, NeutralOrigin8323>? = null): Map<String, String> {
         refresh8323(nowMs)
         val out = HashMap<String, String>()
+        val rows = if (neutralOrigins != null) sheets[key8323(lane)]?.rows else null
         for (s in (setups + listOfNotNull(selected)).distinct()) {
-            val v = if (s == selected) effectiveVerdict8323(lane, s, mint, nowMs) else verdictOf8323(lane, s)
-            if (v != Verdict8323.NEUTRAL) out[s] = v.name
+            val raw = verdictOf8323(lane, s)
+            val v = if (s == selected) effectiveFrom8323(raw, lane, s, mint, nowMs) else raw
+            if (v != Verdict8323.NEUTRAL) {
+                out[s] = v.name
+            } else if (neutralOrigins != null) {
+                neutralOrigins[s] = when {
+                    raw == Verdict8323.AVOID -> NeutralOrigin8323.AVOID_REPROBE
+                    rows?.any { it.record.setup == s && it.verdict == Verdict8323.NEUTRAL } == true -> NeutralOrigin8323.RECORD
+                    else -> NeutralOrigin8323.MISSING
+                }
+            }
         }
         return out
     }

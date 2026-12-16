@@ -4,6 +4,17 @@ import com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441
 
 /** Specialist inventory is a projection. A sell request alone cannot close it. */
 internal object SpecialistCloseProjection7858 {
+    /** An old sell receipt cannot remove a same-mint replacement native position. */
+    fun matchesExpectedLotA03(
+        expected: com.lifecyclebot.data.Position,
+        paper: Boolean,
+        nativePaper: Boolean,
+        nativePositionId: String?,
+        nativeEntryTimeMs: Long,
+    ): Boolean = expected.positionId.isNotBlank() && expected.isPaperPosition == paper && nativePaper == paper &&
+        if (!nativePositionId.isNullOrBlank()) nativePositionId == expected.positionId
+        else expected.entryTime > 0L && expected.entryTime == nativeEntryTimeMs
+
     /** Only a unique settled lot belonging to this owner and overlapping its native position can train it. */
     fun settledOutcome(mint: String, paper: Boolean, entryTimeMs: Long, ownerLane: String):
         com.lifecyclebot.engine.truth.WholePositionEconomics7835.Outcome? {

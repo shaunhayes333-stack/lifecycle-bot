@@ -48,7 +48,8 @@ object HunterSelf9462 {
     data class Validation9465(val trainRows: Int, val trainMints: Int, val testRows: Int, val testMints: Int,
         val selected: Int, val unknownSelected: Int, val unknownBaseline: Int, val unknownShipped: Int,
         val firstTestDecisionMs: Long, val lastTrainLabelMs: Long, val trainDays: List<Long>, val testDays: List<Long>)
-    class Stat9462(val n: Int, val mean: Double, val se: Double, val won25: Int, val won200: Int, val wins: Int = 0, val netSum: Double = 0.0)
+    class Stat9462(val n: Int, val mean: Double, val se: Double, val won25: Int, val won200: Int, val wins: Int = 0,
+                   val netSum: Double = 0.0, val ordinaryWinMean: Double = Double.NaN)
     class Self9462(val model: TreeRanker8737.Model, val cut: Double, val picks: Stat9462, val all: Stat9462, val shipped: Stat9462,
                    val rows: Int, val atMs: Long, val serving: Boolean,
                    val generation9465: String = "SELF9465/" + java.util.UUID.randomUUID().toString(),
@@ -112,7 +113,9 @@ object HunterSelf9462 {
         if (n == 0) return Stat9462(0, Double.NaN, Double.NaN, 0, 0)
         val mean = nets.sum() / n
         val se = if (n > 1) kotlin.math.sqrt(nets.sumOf { (it - mean) * (it - mean) } / (n - 1) / n) else Double.NaN
-        return Stat9462(n, mean, se, nets.count { it >= 25.0 && it <= 200.0 }, nets.count { it > 200.0 }, nets.count { it > 0.0 }, nets.sum())
+        // Include the small positive exits. Averaging only target-band wins hides the failure mode.
+        val ordinary = nets.filter { it > 0.0 && it <= 200.0 }
+        return Stat9462(n, mean, se, nets.count { it >= 25.0 && it <= 200.0 }, nets.count { it > 200.0 }, nets.count { it > 0.0 }, nets.sum(), ordinary.average())
     }
 
     /** Inputs are first timely choices in one held-out PUMP_SOL experiment. Absence is no trade,
@@ -242,7 +245,8 @@ object HunterSelf9462 {
         val complete = unknown == 0 && unknownAll == 0 && unknownShip == 0
         return Self9462(model, cut, p, a, sh, compatible.size, nowMs, complete && comparisonValid &&
             picked.size >= MIN_VAL_PICKS_9462 && improvesByMint9470(picked, baseline, shipped) &&
-            p.netSum > 0.0 && p.netSum.isFinite(), validation9465 = validation, peak2xRate9465 = peakRate)
+            p.netSum > 0.0 && p.netSum.isFinite() &&
+            p.ordinaryWinMean in 25.0..200.0 && p.won200 > 0, validation9465 = validation, peak2xRate9465 = peakRate)
     }
 
     private fun maybeTrain9462(legacyFixtureMiB9481: Long? = null) {
@@ -362,13 +366,13 @@ object HunterSelf9462 {
         newSince.set(0L); trainRuns.set(0L); loaded = false; lastWhy = "-" }
 
     fun line9462(): String {
-        fun st(s: Stat9462) = "n${s.n} won25-200=${s.won25} over200=${s.won200} wins=${s.wins}"
+        fun st(s: Stat9462) = "n${s.n} won25-200=${s.won25} over200=${s.won200} wins=${s.wins} ordinaryWinMean=${s.ordinaryWinMean}"
         val s = self
         return "hunterSelf9462{rows=${synchronized(rows) { rows.size }}/${MAX_ROWS_9462} fits=${trainRuns.get()} " +
             (if (s == null) "model=none($lastWhy)" else "serving=${if (s.serving) "SELF" else "SHIPPED"} fitRows=${s.rows} cut=${"%.1f".format(java.util.Locale.US, s.cut)} " +
                 "walkForward{selfPicks ${st(s.picks)} | shippedPicks ${st(s.shipped)} | firstCross ${st(s.all)}}") +
             (s?.validation9465?.let { " causal9465{trainMints=${it.trainMints} testMints=${it.testMints} selected=${it.selected} unknown=${it.unknownSelected}/${it.unknownBaseline}/${it.unknownShipped} lastTrainLabel=${it.lastTrainLabelMs} firstTestDecision=${it.firstTestDecisionMs}}" } ?: "") +
             " rule=identified moments keep their exact source and clocks; whole-mint day holdout with available training labels; first timely pick per mint; " +
-            "receipt V3 simulation requires a new target win and no worse same-mint result or loss of shipped coverage; default SHIPPED remains}"
+            "receipt V3 simulation requires a new target win without worse same-mint results or lost shipped coverage; requires mean ordinary win 25..200 and at least one >200 sale; default SHIPPED remains}"
     }
 }

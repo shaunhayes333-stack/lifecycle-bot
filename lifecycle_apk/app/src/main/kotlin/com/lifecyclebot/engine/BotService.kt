@@ -8272,17 +8272,18 @@ class BotService : Service() {
                             ErrorLogger.warn("BotService",
                                 "🛑 [STARTUP_SWEEP_HARD_FLOOR] ${ts.symbol} | ${pnlPct.toInt()}% (confirm=${pnl2.toInt()}%) — closing stale underwater position")
                             addLog("🛑 STARTUP SWEEP: ${ts.symbol} ${pnlPct.toInt()}% — forced exit")
-                            executor.requestSell(
+                            val sweepResultA03 = executor.requestSell(
                                 ts = ts,
                                 reason = "STARTUP_SWEEP_HARD_FLOOR_${pnlPct.toInt()}PCT",
                                 wallet = sweepWallet,
                                 walletSol = effectiveBalance,
+                                expectedLot = pos,
                             )
-                            try { com.lifecyclebot.v3.scoring.ShitCoinTraderAI.closePosition(ts.mint, price,
-                                    com.lifecyclebot.v3.scoring.ShitCoinTraderAI.ExitSignal.STOP_LOSS) } catch (_: Exception) {}
-                            try { com.lifecyclebot.v3.scoring.MoonshotTraderAI.closePosition(ts.mint, price,
-                                    com.lifecyclebot.v3.scoring.MoonshotTraderAI.ExitSignal.STOP_LOSS) } catch (_: Exception) {}
-                            swept++
+                            if (sweepResultA03.settled8521() &&
+                                specialistCloseConfirmed8521(ts.mint, pos.positionId to pos.isPaperPosition)) {
+                                closeMemeSafetyProjectionsA03(ts.mint, pos, price, rug = false)
+                                swept++
+                            }
                         }
                     } catch (e: Exception) {
                         ErrorLogger.debug("BotService", "startup-sweep error for ${ts.symbol}: ${e.message}")
@@ -33014,6 +33015,7 @@ if (hotExitHandledSweep) {
                 ts = ts,
                 foundationCandidate = decision,
                 foundationSizeSol = try { proposedSize } catch (_: Throwable) { null },
+                candidateVersion = fdgCandidateVersion6653,
             )
             val fresh = FinalDecisionGate.evaluate(
                 ts = ts,
@@ -33313,7 +33315,8 @@ if (hotExitHandledSweep) {
                 // V5.9.302: PAPER-MODE LOSS CAP — avoid poisoning learning with -100% outliers.
                 // In paper mode, force the recorded exit price to entry × 0.75 (= -25% loss)
                 // so the bot learns from a realistic worst-case rug rather than catastrophic noise.
-                val isPaper = try { ConfigStore.load(applicationContext).paperMode } catch (_: Exception) { true }
+                if (ts.position !== pos) return
+                val isPaper = pos.isPaperPosition
                 val effectiveExitPrice = if (isPaper) {
                     pos.entryPrice * 0.75  // -25% paper rug cap
                 } else {
@@ -33334,21 +33337,20 @@ if (hotExitHandledSweep) {
                     } catch (_: Exception) {}
                 }
                 try {
-                    executor.requestSell(
+                    val rugResultA03 = executor.requestSell(
                         ts = ts,
                         reason = "RUG_SAFETY_NET",
                         wallet = wallet,
                         walletSol = effectiveBalance,
+                        expectedLot = pos,
                     )
+                    if (rugResultA03.settled8521() &&
+                        specialistCloseConfirmed8521(ts.mint, pos.positionId to isPaper)) {
+                        closeMemeSafetyProjectionsA03(ts.mint, pos, effectiveExitPrice, rug = true)
+                    }
                 } catch (e: Exception) {
                     ErrorLogger.error("BotService", "RUG_SAFETY_NET sell error: ${e.message}", e)
                 }
-                // Also wipe layer-store position trackers immediately so the
-                // UI stops displaying the rugged position on next refresh.
-                try { com.lifecyclebot.v3.scoring.MoonshotTraderAI.closePosition(ts.mint, effectiveExitPrice,
-                        com.lifecyclebot.v3.scoring.MoonshotTraderAI.ExitSignal.RUG_DETECTED) } catch (_: Exception) {}
-                try { com.lifecyclebot.v3.scoring.ShitCoinTraderAI.closePosition(ts.mint, effectiveExitPrice,
-                        com.lifecyclebot.v3.scoring.ShitCoinTraderAI.ExitSignal.RUG_DETECTED) } catch (_: Exception) {}
                 return
             }
         } catch (e: Exception) {
@@ -35303,6 +35305,21 @@ if (hotExitHandledSweep) {
                 )
             } catch (_: Throwable) {}
         }
+    }
+
+    private fun closeMemeSafetyProjectionsA03(mint: String, held: Position, price: Double, rug: Boolean) {
+        try {
+            com.lifecyclebot.v3.scoring.MoonshotTraderAI.closePosition(mint, price,
+                if (rug) com.lifecyclebot.v3.scoring.MoonshotTraderAI.ExitSignal.RUG_DETECTED
+                else com.lifecyclebot.v3.scoring.MoonshotTraderAI.ExitSignal.STOP_LOSS,
+                isPaper = held.isPaperPosition, expectedLotA03 = held)
+        } catch (_: Exception) {}
+        try {
+            com.lifecyclebot.v3.scoring.ShitCoinTraderAI.closePosition(mint, price,
+                if (rug) com.lifecyclebot.v3.scoring.ShitCoinTraderAI.ExitSignal.RUG_DETECTED
+                else com.lifecyclebot.v3.scoring.ShitCoinTraderAI.ExitSignal.STOP_LOSS,
+                isPaper = held.isPaperPosition, expectedLotA03 = held)
+        } catch (_: Exception) {}
     }
 
     private fun specialistCloseConfirmed8521(mint: String, lot: Pair<String, Boolean>): Boolean {

@@ -53,7 +53,9 @@ class Aate9465SetupAuthorityTest {
         val missing = candidate().copy(sheet8323 = emptyMap())
         assertNull(A.decide8136(missing).sheetFence8323)
         assertEquals(Sheet.read("PRE_IGNITION_BASE", Sheet.Use.CHECKED_NEUTRAL),
-            A.decide8136(missing.copy(sheetReadSucceeded8323 = true)).sheetFence8323)
+            A.decide8136(missing.copy(sheetReadSucceeded8323 = true, sheetNeutralOrigins8323 = mapOf(
+                "PRE_IGNITION_BASE" to com.lifecyclebot.engine.cortex.LaneCheatSheet8323.NeutralOrigin8323.RECORD))).sheetFence8323)
+        assertEquals(Sheet.Use.NO_SHEET_RECORD, A.decide8136(missing.copy(sheetReadSucceeded8323 = true)).sheetFence8323?.use)
         val hardBlock = missing.copy(sheetReadSucceeded8323 = true, safetyRefusal = "FREEZE_AUTHORITY")
         assertNull(A.decide8136(hardBlock).sheetFence8323)
     }

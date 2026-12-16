@@ -65,6 +65,7 @@ if [[ -z "$output_dir" ]]; then
 else
   mkdir -p -- "$output_dir"
 fi
+python3 "$apk_dir/ci/test_mint_watch_boundary_9565.py" --deps-dir "$deps_dir"
 python3 "$apk_dir/ci/test_stop_route_order_9528.py" --deps-dir "$deps_dir"
 python3 "$apk_dir/ci/test_growth_objective_9528.py" --deps-dir "$deps_dir"
 python3 -m unittest discover -s "$apk_dir/../tools" -p 'test_entry_growth_comparison.py'
