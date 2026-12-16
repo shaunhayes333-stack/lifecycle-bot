@@ -229,6 +229,11 @@ object EconomicScorecard9037 {
             val growth = try { GrowthAccounting9528.read(week, EconomicEventSchema6464.snapshot()).report(now, solUsd9512()) }
                 catch (_: Exception) { "growthAccounting9528 UNAVAILABLE (canonical/event join failed)" }
             sb.append("               money9512 7 days ").append(growth).append('\n')
+            // V5.0.9578 — R162: the ladder's own closed coins, then the walk from $25 over the same 7 days, one coin per row.
+            try {
+                GrowthLadderLive9578.rows9578(week.map { GrowthLadder9578.Close9578(it.atMs, it.mint, LiveRiskPolicy7807.canonicalLane(it.lane),
+                    GrowthLadder9578.stakeOf9578(it.sol, it.pct), it.sol) }).forEach { sb.append("               money9578 ").append(it).append('\n') }
+            } catch (_: Exception) { sb.append("               money9578 ladder rows UNAVAILABLE (read failed)\n") }
         }
         val missed = try { Regex("funnel8297\\{[^}]*\\}").find(RunnerCapture8017.statusLine())?.value } catch (_: Throwable) { null }
         sb.append("               money9037 missed runners by the stage that lost them: ").append(missed ?: "-").append('\n')
