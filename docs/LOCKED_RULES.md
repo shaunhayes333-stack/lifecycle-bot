@@ -497,3 +497,11 @@ Owner, 16 December 2026 Brisbane: "your grading off aggregate data which breaks 
 ## R156. A deep pool, graded per token, is its own admission door
 
 Owner, 16 December 2026: "grade per Token. then eliminate the trash and build a logic set in code the purely looks for trades that will deliver over 25% base profit average and returns uncapped beyond". A Solana meme coin off pump.fun with liquidity >= $10k and >= 1.5x its market cap, cap under $20k, carries DeepPool9569 evidence (58 % of 173 coins reached +25 %, 6 % lost 25 %). It is judged on its own live door; safety and every live-money door still bind. See the 9569 DATA_MAP entry.
+
+## R146. Every runner's own chart is kept and printed, coin by coin
+
+Owner, 14 December 2026 23:39 Brisbane: “Start all four”, answering the offer “save each coin’s price, volume and buy/sell path second by second. Today the records keep the path for only 5 of 190 runners, so the bot can’t learn the shapes you read by eye”.
+
+Every runner keeps its own chart, coin by coin. For each coin on the bot's runner list, each coin the bot bought, each coin whose own tape ran the runner bar (1 + RunnerCapture8017.RUNNER_PEAK_PCT_8017 / 100 on bar closes, at least 20 prints) and a hash-picked sample of the rest, RunnerChartStore9521 folds the coin's own witnessed prints from its first print into one record: price, buys, sells and SOL each way in bars of 1 s to 5 min, 10 s to 1 h, 60 s to 6 h and 300 s to 24 h, with the bot's first-heard, first-decision and own-trade times on the same clock. The record is kept past the tape's 48 hours, printed one row per coin in report section 9521 after section 9395, and written by Save to one small file. It reads only the tape the bot already writes, read-only, on its own lowest-priority thread: no feed, no network call and nothing on the print or decision path. A bot runner with no witnessed print says NO_TAPE; it is never given an invented path. Measurement only: nothing admits, refuses, sizes or exits from a chart.
+
+Shipped in 5.0.9579; the classes keep the number 9521 they were designed under, which the saved format and the builds that read it already use. Evidence: Aate9521RunnerChartTest, Aate9521RunnerChartWiringTest; no phone capture yet. See the 9579 DATA_MAP entry.
