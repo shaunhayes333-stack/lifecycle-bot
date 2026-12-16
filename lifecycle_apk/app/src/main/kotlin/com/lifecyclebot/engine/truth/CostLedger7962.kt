@@ -298,8 +298,13 @@ object CostLedger7962 {
     // during the trade (rug-drain and stop sells), not friction (§MARK_GAP_IS_NOT_A_FEE, 8418): one lane's bad exits would
     // have raised every coin's entry bar once 30 trips existed. The bar is the owner's 1.5x on the coin's own itemised trip
     // (NetEdge8030.costPct8030); [adaptiveMargin8391] stays as the pure rule for the report.
+    // superseded by V5.0.9590 — S11 (owner, 16 Dec: "fees and slippage do not mean a trade cannot be profitable"; 17 Dec:
+    // "it still blocks trades on slippage and bot costs"). A fixed 1.5x multiple of the cost estimate is a generic cost
+    // cutoff. The entry bar is now the coin's own modelled move covering its own itemised round trip (net not negative).
+    // was: fun margin8391(laneRaw: String, sizeSol: Double, costPct: Double): Double = NetEdge8030.EDGE_MULT
+    private const val ENTRY_MARGIN_9590 = 1.0
     @Suppress("UNUSED_PARAMETER")
-    fun margin8391(laneRaw: String, sizeSol: Double, costPct: Double): Double = NetEdge8030.EDGE_MULT
+    fun margin8391(laneRaw: String, sizeSol: Double, costPct: Double): Double = ENTRY_MARGIN_9590
 
     internal fun adaptiveMargin8391(costs: List<Double>, costPct: Double): Double {
         val valid = costs.filter { it.isFinite() && it >= 0.0 }.sorted()

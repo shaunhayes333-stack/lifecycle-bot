@@ -259,8 +259,11 @@ object LaneAuthority8577 {
         if (f != null && memeBuysTheHigh8582(l, f.pxPeak, f.runup, f.bp)) return MEME_BUYS_THE_HIGH_8582
         // V5.0.8692 — the expert playbook's avoid shapes (spike-and-fade, staircase down).
         expertAvoid8692(ts, nowMs)?.let { return it }
-        if (stageUnread8711(stage)) return LIVE_STAGE_UNREAD_8711
-        val st = if (stage.isNullOrBlank()) null else try { ForwardReturnLabeler7731.stageStatFor7928(l, stage) } catch (_: Throwable) { null }
+        // V5.0.9590 — an unread stage is a missing reading, not evidence about this coin: counted, never a refusal
+        // (17 Dec: 18 refusals; DMR refused here at 3 s old, cap $2,588, then +27,265 %). No stage record is read for it.
+        val unread9590 = stageUnread8711(stage)
+        if (unread9590) stageUnreadPassed9590.incrementAndGet()
+        val st = if (unread9590) null else try { ForwardReturnLabeler7731.stageStatFor7928(l, stage) } catch (_: Throwable) { null }
         if (stageLoses8626(stage, st?.n60 ?: 0, st?.meanNet60Pct ?: Double.NaN, st?.stderr60Pct ?: Double.NaN)) return LIVE_STAGE_LOSES_8626
         return setupLoses8714(ts, l, nowMs)
     }
@@ -293,6 +296,9 @@ object LaneAuthority8577 {
      * judged again every cycle, and the door retires on the one selection-gate rule if the coins it refuses win.
      */
     const val LIVE_STAGE_UNREAD_8711 = "LIVE_STAGE_UNREAD_8711"
+    private val stageUnreadPassed9590 = java.util.concurrent.atomic.AtomicLong(0L)
+    /** DiagnosisBrief8438: coins whose stage was unread at the entry-state check and were not refused for it (5.0.9590). */
+    fun stageUnreadLine9590(): String = "stageUnread9590[passedUnrefused=${stageUnreadPassed9590.get()} rule=an unread stage is a missing reading: counted, never a refusal]"
 
     /** Pure: is [stage] unread (absent or the UNKNOWN placeholder)? */
     fun stageUnread8711(stage: String?): Boolean = stage.isNullOrBlank() || stage.trim().equals("UNKNOWN", ignoreCase = true)

@@ -1,71 +1,69 @@
 {
-  "version": "5.0.9589",
-  "baseline": "ba45d1f249a685845bab431c51586afb32188f53",
-  "hypothesis": "Live tickets came 20-68 minutes after the lane first decided because a followed coin was looked at again only on a doubling. Graded coin by coin, a re-look bought without reading the coin is mostly trash (1,002 coins: 94 ran, 486 trash), but the 26 coins that stepped 1.25x to under 3x inside 15 minutes with top holders <=19 % and a pool >=$15.3k were 17 ran, 4 green, 2 flat, 3 trash. Re-looking at that step and letting only a coin whose own readings match carry that record to admission should bring qualified coins to a ticket minutes, not tens of minutes, after first decision.",
+  "version": "5.0.9590",
+  "baseline": "37f324f60cfc96f2e4e14e4462c00d2e80138314",
+  "hypothesis": "Three LIVE entry checks judged a coin on something other than its own current readings: an unread stage was refused as if it were evidence (it refused the reference runner at 3 s old), a negative 1h change was accepted on the 5-minute change's clock and deferred coins as a falling hour, and every economics check required the modelled move to be a fixed 1.5x of the cost estimate. Removing the first, dating the second by its own clock and setting the third to the coin's own net not being negative should let lane-qualified coins reach the later gates on their own readings.",
   "authority": {
-    "entry": "New admission evidence kind EARLY_RELOOK_9589 on its own door (R167): a meme-lane coin whose early step fired in the last 60 s and whose own top holders and pool match can be admitted on the 26-coin record. Lane qualification, safety, FDG, size and the buy door are unchanged. Downside: more live buys on a small, partly fitted record. Owner 17 Dec: \"it cant buy blind\"; \"live buys from the first build, go build it\".",
+    "entry": "LIVE_STAGE_UNREAD_8711 no longer refuses. A row hour move without its own fresh clock is unknown, so it cannot trigger the falling-hour defer. The entry-economics margin falls from 1.5 to 1.0 at CostLedger7962.margin8391 for every caller (admission, lane authority, live edge gate, FDG, runner grab). Downside: more buys with an unread stage, unknown hour or thin modelled net. Owner 17 Dec: \"it still blocks trades on slippage and bot costs\"; \"now fix the gates that judge coins by group please\". Size, safety, route, slippage tolerance and minimum proceeds unchanged.",
     "exit": "Unchanged."
   },
   "regression_risks": [
-    "26 coins on four days is a small record and the 3x bound is fitted; live coins matching the readings may lose (three of the 26 did: -33.9, -23.1, -16.1 %).",
-    "Up to 20 extra passes a minute (the existing re-look limit) add allocation at about 3.2 MB a pass.",
-    "Three of the 26 read top holders under 0.1 %, possibly a bad read; such a read passes the rule.",
-    "The dataset result assumes a fill at the look price and a 15-minute managed outcome; the live fill can be later and worse.",
-    "The doubling rule is kept apart (own base price and limit), but an early pass that qualifies resets the last look through onPublished as any pass does.",
-    "EarlyReLook9589.kt and the admission wiring were not compiled locally; SurvivorFollow9582 and both follow-list tests were.",
+    "More coins pass admission with an unread stage; 8711 was added after 17 of 17 unread-stage admits on 8708 bought the top. Those coins are now judged by the remaining gates only.",
+    "With margin 1.0 a coin whose modelled move barely covers its estimated cost is bought; if cost estimates run low, such buys lose after cost.",
+    "A genuinely falling coin whose hour clock is stale or unstamped is no longer held by the falling-hour defer.",
+    "RunnerGrabLane8343 and FinalDecisionGate read the same margin, so their bars fall too.",
+    "No per-door replay exists: the dataset does not record which door refused a coin.",
+    "None of the three changed files compiles locally; only the pure cases were reasoned, not run. Behavioural tests that assume a 1.5 runtime margin may fail in CI.",
     "Do not treat source contract checks as full Android or live behavior proof."
   ],
   "metrics": {
     "discovery": {
-      "mechanism": "A followed coin gets one more ordinary pass at a 1.25x-3x step inside its first 15 minutes.",
-      "measure": "survivorFollow9582 earlySteps9589, reLooks, rateLimited per report; per coin the step, time since first qualification and lane verdict.",
-      "acceptance": "Early steps appear for followed coins; doublings, shadow buys and their grades are unchanged in kind; rate limit holds.",
-      "missing": "No phone capture on 5.0.9589."
-    },
-    "buys": {
-      "mechanism": "A coin whose own readings match carries EARLY_RELOOK_9589 evidence to admission.",
-      "measure": "Each EARLY_RELOOK_9589 line (mint, step, top, pool, cap, carried), then per coin: admission verdict, first refusing door, ticket, fill.",
-      "acceptance": "Every buy admitted on this kind has a carried=true line with matching readings; no buy on this kind without one.",
-      "missing": "No coin has been bought by this door; no phone capture."
-    },
-    "decision_delay": {
       "mechanism": "No change claimed in this metric.",
       "measure": "Same inputs before and after; no change claimed in this metric.",
       "acceptance": "No unexpected change on the adjacent controls.",
-      "missing": "No live before/after capture for 5.0.9589 yet."
+      "missing": "No live before/after capture for 5.0.9590 yet."
+    },
+    "buys": {
+      "mechanism": "Three refusals/defers no longer fire on a missing reading, a misdated reading or a 1.5x cost multiple.",
+      "measure": "Per report: stageUnread9590 passedUnrefused; DATA_DEFER_FALLING_HOUR_8418; EXECUTION_ECONOMICS_8136 and NET_EDGE refusals; then per coin the next door, ticket and fill.",
+      "acceptance": "LIVE_STAGE_UNREAD_8711 refusals are zero; falling-hour defers and economics refusals fall from 722 and 36-in-samples; every newly admitted coin listed with its result.",
+      "missing": "No phone capture on 5.0.9590."
+    },
+    "decision_delay": {
+      "mechanism": "Fewer falling-hour and stage defers before a first lane verdict.",
+      "measure": "deferCause8700 counts and heard-to-decision per coin.",
+      "acceptance": "No rise in defers; not a latency claim.",
+      "missing": "No phone capture on 5.0.9590."
     },
     "buy_delay": {
-      "mechanism": "The re-look comes at the early step instead of a later doubling.",
-      "measure": "First lane decision to ticket per coin, against 17 Dec (DMR 4,105 s, WEIGHTS 2,129 s, BdHTkB 1,212 s). Signal-to-execution under 10 s is a separate clock and is not claimed.",
-      "acceptance": "Coins bought on this door are ticketed inside 16 minutes of first qualification; no late, expired or unfilled attempt removed from the count.",
-      "missing": "No phone capture on 5.0.9589."
+      "mechanism": "No change claimed in this metric.",
+      "measure": "Same inputs before and after; no change claimed in this metric.",
+      "acceptance": "No unexpected change on the adjacent controls.",
+      "missing": "No live before/after capture for 5.0.9590 yet."
     },
     "speed": {
       "mechanism": "No change claimed in this metric.",
       "measure": "Same inputs before and after; no change claimed in this metric.",
       "acceptance": "No unexpected change on the adjacent controls.",
-      "missing": "No live before/after capture for 5.0.9589 yet."
+      "missing": "No live before/after capture for 5.0.9590 yet."
     },
     "profit_capture": {
-      "mechanism": "Earlier entry on coins with the matching readings; exits unchanged.",
-      "measure": "Per coin bought on this door: entry, hold peak, exit, 60 min after-exit path, net after cost; winners and losers listed together.",
-      "acceptance": "Per-coin results in line with the 26-coin list or the door is reviewed; unproven until then.",
+      "mechanism": "Unproven. More lane-qualified coins bought on their own readings.",
+      "measure": "Per coin bought that an old door would have stopped: entry, hold peak, exit, after-exit path, net after cost.",
+      "acceptance": "Not claimed.",
       "missing": "No live result."
     },
     "net_equity": {
-      "mechanism": "Unproven. More qualified entries earlier in the move.",
-      "measure": "Wallet equity after all costs across the session, with every position on this door listed.",
+      "mechanism": "Unproven.",
+      "measure": "Wallet equity after all costs with every such position listed.",
       "acceptance": "Not claimed.",
       "missing": "No live result; financial improvement is unproven."
     }
   },
   "sources": [
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DiagnosisBrief8438.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EarlyReLook9589.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaneAuthority8577.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LiveDiscipline8985.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SurvivorFollow9582.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/LanePlaybook7907.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CostLedger7962.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaneAuthority8577.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -116,28 +114,29 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9456TargetBehaviourTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9588HeapFloorTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8144MemoryTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9589EarlyReLookTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9589EarlyReLookTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9590OwnReadingsTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8711StageUnreadTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8463LaneCostTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DiagnosisBrief8438.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9589EarlyReLookTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9589EarlyReLookTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EarlyReLook9589.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9589EarlyReLookTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaneAuthority8577.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9589EarlyReLookTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LiveDiscipline8985.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9589EarlyReLookTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SurvivorFollow9582.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9589EarlyReLookTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DiagnosisBrief8438.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9590OwnReadingsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/LanePlaybook7907.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9590OwnReadingsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CostLedger7962.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9590OwnReadingsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaneAuthority8577.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9590OwnReadingsTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "15a606b143a5600d747fe553dbd2bb6f8862e81a0545606793eb644e9440d0f5",
+    "tested_change": "f97ce624f6dc488c0891b1e7e5c804b95e0938e97bd1437351fecb630b3a9204",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": {
-    "before": "17 Dec journal, 5.0.9582: first lane decision to ticket 4,105 s (DMR), 2,129 s (WEIGHTS), 1,212 s (BdHTkB); re-look only at a doubling.",
-    "after_prediction": "Followed coins stepping 1.25x-3x inside 15 minutes get a pass; those with matching own readings can be admitted on the 26-coin record.",
-    "after_measured": "Replay on the edge dataset, per coin: 26 matching coins, 17 ran, 4 green, 2 flat, 3 trash (listed in docs/DATA_MAP.md). Aate9589EarlyReLookTest 5/5 and Aate9582SurvivorFollowTest 12/12 locally. No Android or phone result.",
-    "rollback": "Block the candidate if required checks fail; remove the yield in CandidateAdmission8136 if live coins on this door lose."
+    "before": "17 Dec 02:43, 5.0.9582: LIVE_STAGE_UNREAD_8711 18 in samples (63hc4n3M refused at 3 s old, cap $2,588, later +27,265 %); DATA_DEFER_FALLING_HOUR_8418 722; EXECUTION_ECONOMICS_8136 36 in samples, 20 model picks.",
+    "after_prediction": "No unread-stage refusals; fewer falling-hour defers; economics refusals only where the modelled move is under its own cost.",
+    "after_measured": "Source read end to end by audit; fast scans. Nothing compiled or run locally for these files. No Android or phone result.",
+    "rollback": "Block the candidate if required checks fail; restore margin 1.5 or the stage refusal if the listed per-coin results lose."
   }
 }

@@ -5307,6 +5307,43 @@
           "approval": "Owner 17 December: “it cant buy blind”; “live buys from the first build, go build it”."
         }
       ]
+    },
+    {
+      "id": "R168_MISSING_READING_NOT_EVIDENCE_COST_MULTIPLE_NOT_VETO_9590",
+      "rule": "An unread lifecycle stage is counted and never returned as an entry refusal. A coin's hour move is read only on the hour move's own fresh clock. The entry-economics margin is 1.0: the coin's own modelled move must cover its own itemised round trip; no fixed multiple of the cost estimate (S11).",
+      "owner": "Owner, 17 December: \"it still blocks trades on slippage and bot costs\"; \"it needs to look at each coin and token on its own merits and metrics\".",
+      "evidence": "17 Dec report (5.0.9582): 18 LIVE_STAGE_UNREAD_8711 refusals incl. 63hc4n3M at 3 s old; DATA_DEFER_FALLING_HOUR_8418 722; EXECUTION_ECONOMICS_8136 36 in samples and 20 model picks. Aate9590OwnReadingsTest.",
+      "datamap": "## 5.0.9590. A missing or misdated reading is not evidence, and a cost multiple is not a veto",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LaneAuthority8577.kt",
+          "contains": "if (unread9590) stageUnreadPassed9590.incrementAndGet()"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LaneAuthority8577.kt",
+          "contains": "val st = if (unread9590) null else"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/cortex/LanePlaybook7907.kt",
+          "contains": "hourOwnClockFresh9590(ts.hourChangeObservedAtMs8506, nowMs)) ts.lastPriceChange1h else Double.NaN"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CostLedger7962.kt",
+          "contains": "fun margin8391(laneRaw: String, sizeSol: Double, costPct: Double): Double = ENTRY_MARGIN_9590"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CostLedger7962.kt",
+          "contains": "private const val ENTRY_MARGIN_9590 = 1.0"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9590",
+          "change": "New. Supersedes the 1.5x entry bar of 5.0.8463 under S11.",
+          "datamap": "## 5.0.9590. A missing or misdated reading is not evidence, and a cost multiple is not a veto",
+          "approval": "Owner 17 December: “it still blocks trades on slippage and bot costs”; “now fix the gates that judge coins by group please”."
+        }
+      ]
     }
   ]
 }

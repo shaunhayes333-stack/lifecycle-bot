@@ -882,10 +882,16 @@ object LanePlaybook7907 {
      * row's own reading only while its observation is fresh (chgObs8084 OBSERVED), else NaN (unknown, never a default 0 or
      * a stale sign). Pure apart from the memo.
      */
+    /** Pure (V5.0.9590): the hour change was stamped by its own writer inside the observation window. */
+    fun hourOwnClockFresh9590(hourObservedAtMs: Long, nowMs: Long): Boolean =
+        hourObservedAtMs > 0L && nowMs - hourObservedAtMs in 0L..OBS_FRESH_MS_8084
+
     fun resolvedChg1h8399(ts: TokenState, nowMs: Long = System.currentTimeMillis()): Double {
         lastF8399[ts.mint]?.let { if (nowMs - it.atMs in 0L..RESOLVED_F_TTL_MS_8399) return it.change }
-        return if (chgObs8084(ts.lastPriceChange5m, ts.lastPriceChange1h, ts.priceChangeObservedAtMs8084, nowMs) == Obs8084.OBSERVED)
-            ts.lastPriceChange1h else Double.NaN
+        // V5.0.9590 — the hour move is dated by the hour move's own clock (TokenFacts CHANGE_1H_PCT), not the 5-minute
+        // change's: a stale or undated negative hour was read as observed and deferred the coin as a falling hour.
+        return if (chgObs8084(ts.lastPriceChange5m, ts.lastPriceChange1h, ts.priceChangeObservedAtMs8084, nowMs) == Obs8084.OBSERVED &&
+            hourOwnClockFresh9590(ts.hourChangeObservedAtMs8506, nowMs)) ts.lastPriceChange1h else Double.NaN
     }
 
     /** Pure (V5.0.8531): the verified birth age when known, else the minutes since the coin's pool opened; NaN without either. */
