@@ -10145,3 +10145,46 @@ After: `HeapFloor9588` samples used heap once a second on its own lowest-priorit
 Not changed: how much the app allocates. The per-pass allocation (about 3.2 MB a metered pass) and the 14.8 GB on dispatcher workers are untouched and still drive collection time; this build stops that garbage from being read as a full heap. 9564's out-of-memory crash (heap map 484.8 MB of real objects at 6,012 s up) is a heap that reads high on every sample and is judged as before.
 
 Owner, 17 Dec: "now fix the memory churn". Test: `Aate9588HeapFloorTest`.
+
+## 5.0.9589. An early re-look reads the coin before it carries a record
+
+Before (17 Dec journal, 5.0.9582): live tickets came 20 to 68 minutes after the lane first decided (DMR 4,105 s at a $387k cap, WEIGHTS 2,129 s, BdHTkB 1,212 s). `SurvivorFollow9582` asked for another pass only when a followed coin doubled from the last look.
+
+Checked coin by coin, not by lane total (edge dataset, 13-16 Dec Brisbane, each coin's own 15-minute managed result net of cost with an 8 % stop). 1,002 coins had a later look at 1.25x or more of an earlier one: 94 ran +25 % or more, 86 finished green, 336 flat, 486 trash. A re-look bought without reading the coin is therefore mostly trash and is not built.
+
+The coins whose own readings at that later look were: a step of 1.25x to under 3x, inside 15 minutes of the first look, observed top holders 19 % or less, pool $15,300 or more. All 26, each with step, top holders, pool and its own result:
+
+| Coin | Day, time | Step | Top % | Pool $ | Net % | Result |
+|---|---|---|---|---|---|---|
+| Lei2zikg | 13 04:32 | 2.39x | 15.5 | 17,982 | +149.0 | ran |
+| DuMVzmxo | 15 17:03 | 1.49x | 6.2 | 16,138 | +135.3 | ran |
+| 2Kn1bNwW | 16 23:04 | 1.33x | 6.9 | 26,962 | +101.6 | ran |
+| A3mjxQaz | 13 14:18 | 1.41x | 8.3 | 17,713 | +91.9 | ran |
+| BdBZBAvr | 15 14:01 | 1.28x | 2.1 | 25,449 | +76.7 | ran |
+| 6FCqKnKY | 15 07:34 | 1.35x | 6.1 | 24,166 | +76.0 | ran |
+| 7V7m8XFj | 15 01:36 | 1.63x | 6.3 | 16,378 | +75.8 | ran |
+| D6hmss6X | 15 01:30 | 1.36x | 2.1 | 27,076 | +70.7 | ran |
+| 9Uorf67b | 15 12:18 | 1.37x | 6.5 | 31,713 | +70.6 | ran |
+| DvBtscNZ | 15 01:46 | 1.28x | 6.2 | 26,974 | +65.6 | ran |
+| 8JpExUC7 | 15 07:46 | 1.44x | 5.2 | 29,073 | +61.1 | ran |
+| Dy5zssdL | 15 03:54 | 1.26x | 13.7 | 37,662 | +57.6 | ran |
+| 2fXtWayE | 16 23:03 | 1.63x | 9.4 | 41,393 | +53.0 | ran |
+| G6sZhEfY | 15 01:31 | 1.53x | 10.3 | 28,845 | +51.5 | ran |
+| DVwuoFZL | 15 04:54 | 1.32x | 4.5 | 25,670 | +37.6 | ran |
+| AJAAtB6o | 13 16:03 | 1.99x | 0.02 | 20,638 | +36.6 | ran |
+| FmTDTkCu | 15 06:18 | 1.29x | 7.1 | 29,534 | +33.1 | ran |
+| 4f7zwn4d | 16 12:41 | 1.67x | 18.6 | 24,416 | +19.5 | green |
+| 5pEBRkXh | 15 13:51 | 1.33x | 9.5 | 81,831 | +19.2 | green |
+| BpE8PeKN | 14 02:48 | 1.39x | 0.05 | 30,349 | +18.4 | green |
+| 6NfieHgJ | 15 20:51 | 1.27x | 7.4 | 81,867 | +17.6 | green |
+| 2Kvp73dm | 15 07:01 | 2.64x | 12.3 | 17,154 | -3.2 | flat |
+| DpyLjyDY | 15 12:28 | 1.71x | 8.6 | 22,652 | -4.4 | flat |
+| 8ZXBsNbc | 16 16:30 | 1.44x | 8.5 | 26,745 | -16.1 | trash |
+| AU54v1Ku | 13 13:59 | 1.83x | 8.2 | 53,743 | -23.1 | trash |
+| J78GJRKq | 14 01:52 | 1.36x | 0.02 | 16,135 | -33.9 | trash |
+
+After: `SurvivorFollow9582.onMark` also asks for one ordinary pass when a followed coin steps 1.25x to under 3x from its last early look on a print under 60 s old, inside 15 minutes of its first qualification (`earlyStep9589`). The early step has its own base price and its own per-coin limit, so the doubling rule, its last look and its shadow record are as they were; an early step opens no shadow buy; 20 re-looks a minute overall still holds. In that pass `EarlyReLook9589.evidence9589` reads the coin itself: only with a step fired in the last 60 s, observed top holders above 0 and at most 19 %, and a pool of $15,300 or more does the coin carry the 26-coin record to `CandidateAdmission8136` on its own door (as R156's deep pool does). Lane qualification, safety, FDG, size, the buy door and every exit are unchanged, and the module sends no order. One `EARLY_RELOOK_9589` line per coin read gives its step, top holders, pool, cap and whether it carried.
+
+Limits, kept open: 26 coins on four days is small. The two readings (top holders, pool) were found on the first 60 % of days and held on the rest (14 coins: 4 ran, 4 green, 5 flat, 1 trash, before the step and time bounds); the 3x bound was set after seeing DqPzXYvm (13.25x, -71.4 %) and 5HscbYF5 (5.0x, -73.6 %), so it is fitted. Three of the 26 read top holders under 0.1 %, which may be a bad read (one ran, one green, one trash). The result is a 15-minute managed outcome on the dataset's marks with the fill assumed at the look price; the live fill, the stop's own path and anything after 15 minutes are not in it. No coin has been bought by this door yet.
+
+Owner, 17 Dec: "it cant buy blind"; "live buys from the first build, go build it". Test: `Aate9589EarlyReLookTest`; `Aate9582SurvivorFollowTest` now counts the two early steps on the reference coin and one on the venue case, doublings unchanged.

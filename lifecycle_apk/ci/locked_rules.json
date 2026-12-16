@@ -5270,6 +5270,43 @@
           "approval": "Owner 17 December: “i meant wins, now fix the memory churn”."
         }
       ]
+    },
+    {
+      "id": "R167_EARLY_RELOOK_READS_THE_COIN_9589",
+      "rule": "A followed coin stepping 1.25x to under 3x from its last early look inside 15 minutes of first qualification gets one ordinary pass. It carries EARLY_RELOOK_9589 evidence only when the step fired in the last 60 s and the coin's own observed top holders are above 0 and at most 19 % and its pool is $15,300 or more. The early step opens no shadow buy and leaves the doubling rule's last look and limit alone. EarlyReLook9589 sends no order.",
+      "owner": "Owner, 17 December: \"it cant buy blind\"; \"live buys from the first build, go build it\".",
+      "evidence": "Edge dataset 13-16 Dec, per coin: 1,002 re-look coins (94 ran, 86 green, 336 flat, 486 trash); the 26 matching coins listed in the data map: 17 ran, 4 green, 2 flat, 3 trash. Aate9589EarlyReLookTest.",
+      "datamap": "## 5.0.9589. An early re-look reads the coin before it carries a record",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/EarlyReLook9589.kt",
+          "contains": "topPct > 0.0 && topPct <= MAX_TOP_PCT_9589 && liqUsd.isFinite() && liqUsd >= MIN_LIQ_USD_9589"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/EarlyReLook9589.kt",
+          "contains": "if (step.isNaN() || !AgreementPocket8874.memeLane8895(lane)) return null"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/SurvivorFollow9582.kt",
+          "contains": "if (doubling9589 && shState[i].toInt() == 0) {"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/SurvivorFollow9582.kt",
+          "contains": "if (doubling9589) { lastLookPx[i] = px; lastDoubleMs9589[i] = nowMs }"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
+          "contains": "yield(try { EarlyReLook9589.evidence9589(ts, lane, nowMs) }"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9589",
+          "change": "New.",
+          "datamap": "## 5.0.9589. An early re-look reads the coin before it carries a record",
+          "approval": "Owner 17 December: “it cant buy blind”; “live buys from the first build, go build it”."
+        }
+      ]
     }
   ]
 }

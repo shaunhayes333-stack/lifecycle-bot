@@ -186,6 +186,7 @@ object LaneAuthority8577 {
         LaunchAge9073.KIND_9073,    // V5.0.9073: the launch-age head armed on its held-out launches
         ReadyPocket9161.KIND_9161,  // V5.0.9161: the READY pocket (liq >= $8.7k, V3 >= 35, forecast >= +2.1 %), proven per lane
         DeepPool9569.KIND_9569,     // V5.0.9569: the deep pool, graded per token
+        EarlyReLook9589.KIND_9589,  // V5.0.9589: the early re-look whose own readings match
         RunnerHunter9230.KIND_9230) // V5.0.9230: the runner hunter's pick
 
     /*

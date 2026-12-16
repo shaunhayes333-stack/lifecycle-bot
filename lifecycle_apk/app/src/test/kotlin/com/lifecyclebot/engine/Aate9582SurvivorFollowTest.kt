@@ -29,8 +29,10 @@ class Aate9582SurvivorFollowTest {
         var looks = 0
         for ((k, cap) in caps.withIndex()) if (mark(dmr, cap, t0 + (k + 1) * 2 * min, t0 + (k + 1) * 2 * min)) looks++
         // 2588 first; 5100 <2x; 9000 >= 2x2588 (look=9000); 20000 (look=20000); 45000; 100000; 250000; 861000
-        assertEquals(6, looks)
-        assertEquals(6, fired.size)
+        // 5.0.9589: 5100 (1.97x at 4 min) and 30000 (1.5x at 12 min) are early steps as well; the six doublings are unchanged
+        assertEquals(6L, counts()[2])
+        assertEquals(8, looks)
+        assertEquals(8, fired.size)
         assertTrue(fired.first().startsWith("$dmr#$dmr|1"))
         assertEquals("one shadow buy per doubling, never two open at once: 9000, 45000, 250000, 861000", 4L, counts()[5])
         assertEquals("the first three each passed +200 % on the tape", 3L, counts()[7])
@@ -155,9 +157,12 @@ class Aate9582SurvivorFollowTest {
         val line = SurvivorFollow9582.lastShadowLineForTest()!!
         assertTrue(line, line.contains("result=VENUE_CHANGED net=-3.0"))                              // closed at its last own-venue price, cost only
         assertEquals("no stop, no win booked from the other venue", 0L, counts()[8] + counts()[6])
-        assertFalse("under 2x the new venue's look", mark("G", 17.0, t0 + 4 * min, t0 + 4 * min, pool))
+        // 5.0.9589: 1.89x the new venue's look inside 15 minutes is an early step; it is still not a doubling
+        assertTrue("under 2x the new venue's look: an early step only", mark("G", 17.0, t0 + 4 * min, t0 + 4 * min, pool))
+        assertEquals("no doubling counted from the early step", 1L, counts()[2])
         assertTrue("2x the look taken on the new venue", mark("G", 18.0, t0 + 6 * min, t0 + 6 * min, pool))
-        assertEquals(2, fired.size)
+        assertEquals(2L, counts()[2])
+        assertEquals(3, fired.size)
     }
 
     @Test fun theVenueSurvivesARestartAndAnOlderSavedRowStillLoads() = fresh { _ ->
