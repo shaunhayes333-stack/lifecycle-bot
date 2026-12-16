@@ -22,6 +22,14 @@ package com.lifecyclebot.engine.truth
  * price, the buy was assumed to land at the doubling price, and the bot had never re-looked.
  *
  * Storage is fixed-size primitive arrays; a mark allocates nothing.
+ *
+ * V5.0.9583 — a followed coin is priced on ONE venue at a time. 5.0.9582 on the phone (17 Dec 02:43, 646 s): the held mark is
+ * the newest across a coin's venues, so CYygHcUZ's look price 8.0e-9 was followed six seconds later by 2.9e-6 (366x), a
+ * "doubling" that never traded, and 7DMvMgPF's shadow buy at 3.32e-6 was stopped 0.7 s later by 2.48e-6 from another venue.
+ * 13 of 17 shadow buys read STOPPED on such pairs. A mark from another venue is now counted and left out; when the coin's
+ * own venue has been silent past [PRINT_FRESH_MS_9582] the coin moves to the venue that is printing, its last-look price
+ * restarts there, and an open shadow buy closes VENUE_CHANGED at its last price on the old venue. No doubling is read across
+ * two venues.
  */
 object SurvivorFollow9582 {
     const val ORIGIN_9582 = "SURVIVOR_RELOOK_9582"
@@ -50,6 +58,7 @@ object SurvivorFollow9582 {
     private val highPx = DoubleArray(CAP_9582)
     private val lastPx = DoubleArray(CAP_9582)
     private val lastMarkMs = LongArray(CAP_9582)
+    private val venueOf = arrayOfNulls<String>(CAP_9582)
     private val reLooks = IntArray(CAP_9582)
     private val lastReLookMs = LongArray(CAP_9582)
     // shadow buy: 0 none, 1 whole position open, 2 first half sold
@@ -71,6 +80,7 @@ object SurvivorFollow9582 {
     private var doublings = 0L; private var reLookCount = 0L; private var rateLimited = 0L; private var reLookAdmitted = 0L
     private var shadowBuys = 0L; private var won50 = 0L; private var over200 = 0L; private var stopped = 0L; private var flat = 0L
     private val gaps = DoubleArray(256); private var gapN = 0
+    private var otherVenueMarks = 0L; private var venueMoves = 0L; private var venueClosed = 0L
     private val recent = arrayOfNulls<String>(RECENT); private var recentAt = 0
 
     /** Pure: the shadow rule's net (%) for a closed buy. [firstHalfSold] at +50 net; the rest left at [restGrossPct] gross. */
@@ -117,13 +127,24 @@ object SurvivorFollow9582 {
 
     /**
      * One price the bot already holds for a followed coin: [px] USD per token, printed at [observedAtMs]. Returns true when
-     * this mark triggered a re-look. Allocates nothing unless a shadow buy closes or a re-look is dispatched.
+     * this mark triggered a re-look. Allocates nothing unless a shadow buy closes or a re-look is dispatched. [venue] is the
+     * pool or curve the price was read on: a coin is compared only with its own venue (5.0.9583).
      */
-    fun onMark(mint: String, px: Double, observedAtMs: Long, nowMs: Long): Boolean {
+    fun onMark(mint: String, px: Double, observedAtMs: Long, nowMs: Long, venue: String): Boolean {
         val fire: String?
         synchronized(this) {
             val i = index[mint] ?: return false
-            if (!px.isFinite() || px <= 0.0 || observedAtMs <= lastMarkMs[i] || observedAtMs > nowMs) return false
+            if (!px.isFinite() || px <= 0.0 || observedAtMs <= lastMarkMs[i] || observedAtMs > nowMs || venue.isBlank()) return false
+            val bound = venueOf[i]
+            if (bound != null && bound != venue) {
+                if (observedAtMs - lastMarkMs[i] <= PRINT_FRESH_MS_9582) { otherVenueMarks++; return false }
+                // The coin's own venue went silent and another is printing: the follow moves there and starts a new look.
+                if (shState[i].toInt() != 0) { venueClosed++; close(i, if (shState[i].toInt() == 2) "WON50_REST_VENUE_CHANGED" else "VENUE_CHANGED", (lastPx[i] / shEntryPx[i] - 1.0) * 100.0, nowMs) }
+                venueOf[i] = venue; venueMoves++
+                lastPx[i] = px; lastMarkMs[i] = observedAtMs; lastLookPx[i] = px
+                return false
+            }
+            if (bound == null) venueOf[i] = venue
             lastPx[i] = px; lastMarkMs[i] = observedAtMs
             if (firstPx[i] <= 0.0) { firstPx[i] = px; lastLookPx[i] = px; highPx[i] = px; return false }
             if (px > highPx[i]) highPx[i] = px
@@ -166,7 +187,7 @@ object SurvivorFollow9582 {
         val net = net9582(shState[i].toInt() == 2, grossPct, shCost[i])
         recent[recentAt] = "SURVIVOR_SHADOW_9582 mint=${mints[i]} triggerMs=${shTrigMs[i]} lookPx=${shLookPx[i]} triggerPx=${shLevelPx[i]} " +
             "fillPx=${shEntryPx[i]} fillBasis=TRIGGER_MARK fillGapPct=${f1((shEntryPx[i] / shLevelPx[i] - 1.0) * 100.0)} costPct=${f1(shCost[i])} " +
-            "result=$result net=${f1(net)} closedMs=$nowMs reLooks=${reLooks[i]} firstVerdictAfterReLook=${verdict[i] ?: "NONE_RECORDED"}"
+            "result=$result net=${f1(net)} closedMs=$nowMs reLooks=${reLooks[i]} venue=${venueOf[i] ?: "-"} firstVerdictAfterReLook=${verdict[i] ?: "NONE_RECORDED"}"
         recentAt = (recentAt + 1) % RECENT
         shState[i] = 0
     }
@@ -204,7 +225,7 @@ object SurvivorFollow9582 {
 
     private fun clear(i: Int) {
         mints[i] = null; firstQualMs[i] = 0L; firstPx[i] = 0.0; lastLookPx[i] = 0.0; highPx[i] = 0.0; lastPx[i] = 0.0
-        lastMarkMs[i] = 0L; reLooks[i] = 0; lastReLookMs[i] = 0L; shState[i] = 0; verdict[i] = null; verdictMs[i] = 0L; verdictAdmitMs[i] = 0L
+        lastMarkMs[i] = 0L; venueOf[i] = null; reLooks[i] = 0; lastReLookMs[i] = 0L; shState[i] = 0; verdict[i] = null; verdictMs[i] = 0L; verdictAdmitMs[i] = 0L
     }
 
     /** ForwardReturnLabeler7731 tick: the followed mint in slot [i], or null. */
@@ -225,7 +246,8 @@ object SurvivorFollow9582 {
         return "survivorFollow9582{followed=$followed active=$size unmarked=$unmarked evicted=$evicted expired=$expired refusedFull=$refusedFull " +
             "doublings=$doublings reLooks=$reLookCount rateLimited=$rateLimited reLookAdmitted=$reLookAdmitted shadowBuys=$shadowBuys " +
             "won50=$won50 over200=$over200 stopped=$stopped flat=$flat open=$open fillGapP50=${gapP50()}% " +
-            "rule=re-look at ${TRIGGER_X_9582}x the last look; shadow half +50 half +200 stop 15; shadow is a record, not an order}"
+            "otherVenueMarks9583=$otherVenueMarks venueMoves9583=$venueMoves venueClosed9583=$venueClosed " +
+            "rule=re-look at ${TRIGGER_X_9582}x the last look on the coin's own venue; shadow half +50 half +200 stop 15; shadow is a record, not an order}"
     }
 
     @Synchronized fun section(): String = buildString {
@@ -234,7 +256,7 @@ object SurvivorFollow9582 {
             val m = mints[i] ?: continue
             if (shState[i].toInt() == 0 && reLooks[i] == 0) continue
             appendLine("SURVIVOR_FOLLOW_9582 mint=$m firstQualifiedMs=${firstQualMs[i]} firstPx=${firstPx[i]} lastLookPx=${lastLookPx[i]} " +
-                "highPx=${highPx[i]} lastPx=${lastPx[i]} lastMarkMs=${lastMarkMs[i]} reLooks=${reLooks[i]} " +
+                "highPx=${highPx[i]} lastPx=${lastPx[i]} lastMarkMs=${lastMarkMs[i]} venue=${venueOf[i] ?: "-"} reLooks=${reLooks[i]} " +
                 "firstVerdictAfterReLook=${verdict[i] ?: "NONE_RECORDED"} shadow=${when (shState[i].toInt()) { 1 -> "OPEN"; 2 -> "OPEN_HALF_SOLD"; else -> "NONE" }}" +
                 (if (shState[i].toInt() != 0) " fillPx=${shEntryPx[i]} nowPct=${f1((lastPx[i] / shEntryPx[i] - 1.0) * 100.0)}" else ""))
         }
@@ -246,14 +268,15 @@ object SurvivorFollow9582 {
         for (i in 0 until CAP_9582) {
             val m = mints[i] ?: continue
             append(m).append('|').append(firstQualMs[i]).append('|').append(firstPx[i]).append('|').append(lastLookPx[i]).append('|')
-                .append(highPx[i]).append('|').append(lastPx[i]).append('|').append(lastMarkMs[i]).append('|').append(reLooks[i]).append('\n')
+                .append(highPx[i]).append('|').append(lastPx[i]).append('|').append(lastMarkMs[i]).append('|').append(reLooks[i])
+                .append('|').append(venueOf[i] ?: "").append('\n')
         }
     }
 
     @Synchronized fun restore(text: String, nowMs: Long) {
         for (row in text.lineSequence()) {
             val p = row.split('|')
-            if (p.size != 8 || index.containsKey(p[0]) || size >= CAP_9582) continue
+            if (p.size !in 8..9 || index.containsKey(p[0]) || size >= CAP_9582) continue
             val at = p[1].toLongOrNull() ?: continue
             if (p[0].isBlank() || nowMs - at > LIFE_MS || at > nowMs) continue
             val slot = freeSlot(); if (slot < 0) return
@@ -262,6 +285,7 @@ object SurvivorFollow9582 {
             firstPx[slot] = p[2].toDoubleOrNull() ?: 0.0; lastLookPx[slot] = p[3].toDoubleOrNull() ?: 0.0
             highPx[slot] = p[4].toDoubleOrNull() ?: 0.0; lastPx[slot] = p[5].toDoubleOrNull() ?: 0.0
             lastMarkMs[slot] = p[6].toLongOrNull() ?: 0L; reLooks[slot] = p[7].toIntOrNull() ?: 0
+            venueOf[slot] = p.getOrNull(8)?.takeIf { it.isNotBlank() }
         }
     }
 
@@ -287,12 +311,14 @@ object SurvivorFollow9582 {
         index.clear(); for (i in 0 until CAP_9582) clear(i); size = 0
         minuteStamps.fill(0L); minuteAt = 0; gapN = 0; recent.fill(null); recentAt = 0
         followed = 0; evicted = 0; refusedFull = 0; expired = 0; doublings = 0; reLookCount = 0; rateLimited = 0; reLookAdmitted = 0
-        shadowBuys = 0; won50 = 0; over200 = 0; stopped = 0; flat = 0
+        shadowBuys = 0; won50 = 0; over200 = 0; stopped = 0; flat = 0; otherVenueMarks = 0; venueMoves = 0; venueClosed = 0
         onReLook = null; file9582 = null; savedAtMs = 0L
     }
 
     @Synchronized internal fun countsForTest(): LongArray =
         longArrayOf(followed, size.toLong(), doublings, reLookCount, rateLimited, shadowBuys, won50, over200, stopped, flat, evicted, refusedFull)
+
+    @Synchronized internal fun venueCountsForTest(): LongArray = longArrayOf(otherVenueMarks, venueMoves, venueClosed)
 
     @Synchronized internal fun lastShadowLineForTest(): String? = recent[(recentAt + RECENT - 1) % RECENT]
 }

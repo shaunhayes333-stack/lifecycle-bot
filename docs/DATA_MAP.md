@@ -9977,3 +9977,58 @@ Code (SurvivorFollow9582): every coin a lane publishes QUALIFIED or READY joins 
 Not built in 9582, stated as gaps: the shadow fill uses the mark that showed the doubling (fillBasis=TRIGGER_MARK, gap to the 2.0x level recorded), not a route quote; the shadow cost is a flat 3 %, not the route's own; the shadow rows are in the pipeline report but not in the edge-research export; open shadow buys do not survive a restart (follow rows do). Whether NativePriceEvidence9062 still holds marks for a coin that left the watch is unknown: `unmarked=` in the status line counts followed coins never priced.
 
 Downside: a re-look pass can buy a coin that has already doubled, into a top; it is bound by the same doors, sizing and exits as any buy. Rollback condition: the shadow record on real marks does not hold the simulated shape (about 46 % won +50 %, positive median net after the measured fill gap), or re-look buys lose on their own closes.
+
+## Every runner row keeps the number its gate read (9577)
+
+Owner, 14 December 2026: "bro you have to make it read the data correctly too. youve made it read, scan, judge and score and trade on aggregate data!!!!"; 15 December, with the 16:29 report from 5.0.9546: "brother this is fucking bullshit!!!".
+
+Read: the runner section of that report, 170 rows, one coin per row, no figure taken across coins. Counts of rows: 43 had a priced, routed window on record before the first decision, 50 were first decided before it, 77 never had one; 19 had an unknown birth; 40 showed liquidity 0 at the first lane read; 7 kept no lane verdict at all. Per coin, the row could not say what the refusing gate had read:
+
+| Coin | Ran | Refused by | What the row kept |
+|---|---:|---|---|
+| Gzt8az | +58,133 % | NATIVE_MCAP_TOO_LOW | no lane verdicts, birth unknown, liquidity 0: the label only |
+| AYRI | +4,432 % | NATIVE_MCAP_TOO_LOW | `MCAP_TOO_LOW: $287 < $500` at 113 s old (short enough to fit) |
+| GAZ | +4,086 % | NATIVE_LANE_LIQ_BELOW_FLOOR | `LANE_LIQ_BELOW_FLOOR_8140_SH`: the reading and the floor cut off |
+| pruple | +3,599 % | NATIVE_LANE_LIQ_BELOW_FLOOR | the same cut; liquidity 7 at the first read |
+| Elves | +7,458 % | safety, holder check at 5 s old | `TOP_HOLDER_CONCENTRATION`, no share |
+| inu | +7,011 % | safety, holder check at 2 s old | `TOP_HOLDER_CONCENTRATION`, no share |
+| ERUC | +4,316 % | safety, holder check at 1 s old | `TOP_HOLDER_CONCENTRATION`, no share |
+
+Causes, in the runner trace (AdmissionRunnerTrace8144) and its printer (RunnerCapture8017.coinLine9395):
+
+1. `noteNative8144` kept each lane's reason as `it.reason.take(28)`. A lane floor's reason is `LABEL: reading < floor` (LaneAgeLiquidityScope8140.refusalReason8140) and the label alone is longer than 28 characters, so all 18 liquidity-floor rows lost the number.
+2. The row printed `natives.take(260)` from the highest score down, so the refusing lanes (score 0, last) were the ones cut.
+3. `noteAdmission8144` kept the admission's safety finding, which is a label. The shares are held per coin by HolderRefusal9442 in memory only; the report was written 371 s after a restart and that record was empty (33 rows named the holder check, none had a share).
+4. Nothing recorded whether the price, liquidity and market cap the lanes read at the first decision were the coin's own or the token state's never-written 0.
+
+Change (measurement only; no gate reads any of it, nothing is admitted or refused differently):
+
+- `GateRead9577` is the one place a gate's read becomes row text. `reason9577` keeps a reason's reading whole and shortens the label instead; `natives9577` builds the lane list; the row prints the whole list (560 characters).
+- `Trace8144.read9577` is new: at the first lane read the trace keeps `px=<price>@<age of its write> liq=<usd> mcap=<usd> route=<CURVE|POOL|none>`, each `unread` when the token state never held one. The row's `liq=` prints `unread` instead of `$0`.
+- A holder finding is stored as `TOP_HOLDER_CONCENTRATION top10=<share>/<source>@<age> oneWallet=<share>` from the safety report and the launch tape at the moment of the refusal, on the persisted trace, so it survives a restart.
+- The window's route read and the first-read line share one function (`routeOf9577`); the old inline copy in `noteWindow8144` is gone.
+
+Old code replaced: `it.reason.take(28)` and the inline lane-list join in AdmissionRunnerTrace8144.noteNative8144; `finding9114.take(160)` in noteAdmission8144; the inline route read in noteWindow8144; `natives.take(260)`, `safety9114.take(120)` and `liq=$0` for an unread pool in RunnerCapture8017.coinLine9395. Aate9114BuyClockTest's pin on the old finding line is superseded. Aate9017PaperLotLeavesTheBooksTest declared `val refused` twice in one function, which stopped the unit tests compiling on 5.0.9568; the second is renamed.
+
+Not changed, reported to their owners: the lane floors are fixed dollars (MANIPULATED 2,000, MOONSHOT 1,500 to 10,000, SHITCOIN 500) while a new pump.fun coin starts near 1,540 at SOL 55; the active-curve floor is a fixed 0.5 SOL; the holder check is asked of coins 1 to 7 s old. Whether those refusals were right is not known from this report, because the numbers were not kept; the next report keeps them.
+
+Proof: Aate9577GateReadTest (the GAZ, AYRI, Gzt8az and Elves cases, the restart round trip, the row text). No trading outcome is claimed.
+
+## A followed coin is priced on one venue at a time (9583)
+
+Owner, 17 December 2026: "yes go, and fix the re-look marks too". Phone, 5.0.9582@681655c, 17 Dec 02:43 Brisbane, uptime 646 s, SURVIVOR FOLLOW section read row by row: 390 coins followed, 21 doublings, 17 re-looks, 17 shadow buys, 13 STOPPED, 2 WON50, 3 open, fillGapP50 49.1 %.
+
+| Coin (mint prefix) | Look price | Next mark | What 9582 read | What the marks show |
+|---|---|---|---|---|
+| CYygHcUZ | 8.02e-9 | 2.94e-6 six seconds later | doubling, fill gap +18,200 %, STOPPED in 101 s | 366x between two marks: two venues, not a trade |
+| CGpW6gUa | 1.82e-8 | 5.82e-6 | doubling, fill gap +15,927 %, STOPPED in 3 s | same |
+| 7DMvMgPF | 1.18e-7 | 3.32e-6, then 2.48e-6 0.7 s later | doubling, STOPPED 0.7 s after the buy | same |
+| Wy71DWph | 6.11e-8 | 1.41e-6 | doubling, fill gap +1,056 %, STOPPED in 4 s | same |
+
+Cause, in source: `NativePriceEvidence9062.markFor` holds the newest mark across a coin's venues (`select` takes `maxByOrNull { observedAtMs }` over every accepted venue), and `SurvivorFollow9582.onMark` compared consecutive marks without their venue. The 13 STOPPED rows of that capture are therefore not evidence about the rule. Not proven from the capture: which venue each mark came from (9582 did not print it), and whether same-venue rows such as 3YnEZMWQ (fill gap +2.4 %, WON50) are clean.
+
+Change: `onMark` takes the mark's venue. A coin is bound to the venue of its first mark; a mark from another venue inside 60 s of the coin's own last print is counted (`otherVenueMarks9583`) and left out; when the coin's own venue has been silent past 60 s the coin moves to the venue that prints (`venueMoves9583`), its last-look price restarts there, and an open shadow buy closes `VENUE_CHANGED` at its last own-venue price (`venueClosed9583`). Every follow and shadow row prints `venue=`; the saved row carries it (a 9582 row without one still loads). Trigger, rate limits, shadow rule and the re-look pass are unchanged; no order authority is added.
+
+Still unknown and not changed here: the fill gap on clean rows (the tick reads held marks, so a doubling is seen late); the shadow cost is a flat 3 %; the fill is the trigger mark, not a route quote. Rollback condition: unchanged from 9582. Tests: `Aate9582SurvivorFollowTest` (three new cases from the rows above).
+
+This build also carries the other chat's 5.0.9577 (R161, section above: every runner row keeps the number its gate read), rebased onto 9582 without change to its source.

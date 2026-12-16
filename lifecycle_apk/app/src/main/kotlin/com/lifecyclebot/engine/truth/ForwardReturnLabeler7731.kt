@@ -4264,7 +4264,7 @@ object ForwardReturnLabeler7731 {
             for (slot9582 in 0 until SurvivorFollow9582.CAP_9582) {
                 val mint9582 = SurvivorFollow9582.mintAt(slot9582) ?: continue
                 val mark9582 = NativePriceEvidence9062.markFor(mint9582, nowMs) ?: continue
-                if (mark9582.known() && mark9582.independentBasis) SurvivorFollow9582.onMark(mint9582, mark9582.usd, mark9582.observedAtMs, nowMs)
+                if (mark9582.known() && mark9582.independentBasis) SurvivorFollow9582.onMark(mint9582, mark9582.usd, mark9582.observedAtMs, nowMs, mark9582.venue)
             }
             SurvivorFollow9582.saveIfDue(nowMs)
         } catch (_: Throwable) {

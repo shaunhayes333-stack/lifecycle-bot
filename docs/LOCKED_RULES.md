@@ -498,6 +498,12 @@ Owner, 16 December 2026 Brisbane: "your grading off aggregate data which breaks 
 
 Owner, 16 December 2026: "grade per Token. then eliminate the trash and build a logic set in code the purely looks for trades that will deliver over 25% base profit average and returns uncapped beyond". A Solana meme coin off pump.fun with liquidity >= $10k and >= 1.5x its market cap, cap under $20k, carries DeepPool9569 evidence (58 % of 173 coins reached +25 %, 6 % lost 25 %). It is judged on its own live door; safety and every live-money door still bind. See the 9569 DATA_MAP entry.
 
+## R161. A runner row keeps the number each gate read
+
+Owner, 14 December 2026: "bro you have to make it read the data correctly too. youve made it read, scan, judge and score and trade on aggregate data!!!!". Every runner's row in the report keeps, for that coin alone, the reading and the floor of each lane refusal, the coin's own price, liquidity, market cap and route at its first lane read (`unread` when it had none, never 0), and the shares a holder refusal read with their source and age, on the persisted trace. Measurement only. The 15 Dec 16:29 report (5.0.9546) had cut these from all 18 liquidity-floor rows and all 33 holder rows (GAZ +4,086 %, pruple +3,599 %, Elves +7,458 %, inu +7,011 %). See the 9577 DATA_MAP entry.
+
 ## R165. A qualified coin is followed and re-looked at when it doubles
 
 Owner, 16 December 2026: "relook goes live immediately". A coin a lane qualified or made ready stays on a bounded follow list marked only from evidence already held. At 2.0x its last-look price with a print inside 60 s it gets one ordinary full pass (live in LIVE; every lane, safety check, admission and the final gate decide) and one shadow buy record (half +50 % net, half +200 % net, 15 % stop). The shadow buy has no order authority. Downside: a pass may buy after a doubling. Rollback: the shadow record or the re-look buys' own closes lose. See the 9582 DATA_MAP entry.
+
+5.0.9583, owner 17 December 2026 ("fix the re-look marks too"): a followed coin is compared only with marks from its own venue; a mark from another venue is not a doubling, a stop or a win, and a coin moves venue only after its own has been silent 60 s, starting a new look there. See [the data map](DATA_MAP.md#a-followed-coin-is-priced-on-one-venue-at-a-time-9583).

@@ -1,72 +1,69 @@
 {
-  "version": "5.0.9582",
-  "baseline": "681655ccdff7000c8efd8c4b19a5a52f8e9334ca",
-  "hypothesis": "Three quarters of coins get under 30 seconds of looks and are never looked at again (reference: 63hc4n3M...pump, qualified 04:29 at a $2.6k cap, not looked at for 7 h 15 min, next look at $861k). Following every qualified or ready coin on marks already held and running one ordinary full pass when its price reaches 2.0x the last look puts the bot back on survivors while they are still running. A shadow buy record grades the simulated doubling rule on the tape.",
+  "version": "5.0.9583",
+  "baseline": "e04ce77eb23ba78613a5b5f50c4e9fdcc3e88df7",
+  "hypothesis": "5.0.9582 on the phone (17 Dec 02:43 Brisbane, 646 s) logged 17 survivor shadow buys, 13 stopped. Read row by row the stops are not trades: the held mark is the newest across a coin's venues, so CYygHcUZ's look price 8.0e-9 was followed six seconds later by 2.9e-6 and 7DMvMgPF's buy was stopped 0.7 s later by another venue's price. Comparing a followed coin only with marks from its own venue removes doublings and stops that never traded, so the re-look fires on real moves and its shadow record can be graded. Separately (other chat's 5.0.9577, R161, measurement only): a runner's row keeps the number each gate read, so each refusing door can be graded coin by coin.",
   "authority": {
-    "entry": "New trigger only: SurvivorFollow9582 asks BotService for one ordinary full pass (dispatchArmed9054, origin SURVIVOR_RELOOK_9582), live in LIVE by owner instruction 16 Dec. Every lane, safety check, admission, sizing and the final gate decide unchanged. The shadow buy is a record with no order authority.",
+    "entry": "No new authority. The re-look trigger of 9582 (one ordinary full pass through dispatchArmed9054) now reads a doubling only on one venue; it can fire less often, never more. GateRead9577 is report text only.",
     "exit": "Unchanged. No stop, floor, size or existing exit is touched."
   },
   "regression_risks": [
-    "A re-look pass can buy a coin after it has doubled, into a top; rollback if re-look buys lose on their own closes or the shadow record does not hold the simulated shape.",
-    "Re-look passes take fast-lane slots (at most 20 a minute, one per coin per 60 s); heard-to-decision times must be compared before and after.",
-    "The tick reads up to 2,000 held marks; it allocates nothing per mark, but heap and garbage-collection share must be measured on the phone.",
-    "Simulation limits: windows hold only peak and end price; buy assumed at the doubling price (median first-decision-to-fill 392 s on 5.0.9568); never run live.",
-    "Do not treat source contract checks as full Android or live behavior proof.",
-    "5.0.9569 failed one unit test (Aate9230RunnerHunterTest.wired): DeepPool9569 was appended after the runner hunter in two kind lists the test pins. 9582 restores the pinned order; the sets are unchanged."
+    "A coin whose venue changes (curve to pool) is not re-looked across the change; it starts a new look on the new venue after 60 s of silence on the old one, so a doubling that spans a migration is missed.",
+    "If the mixed prices came from one venue (not provable from the 9582 capture, which printed no venue), this change does not remove them; every row now prints venue= so the next capture shows it.",
+    "5.0.9582's phone capture showed a fault in its shadow record; this candidate's phone status is unproven, not matched.",
+    "GateRead9577 (from the other chat's PR 111, CI green there except the inherited Aate9230 pin) was rebased onto 9582; its three source files merged without conflict but were not compiled locally.",
+    "The 9577 trace keeps longer strings per runner row (cuts at 28/160 characters removed); heap is already near its limit and must be measured on the phone.",
+    "Do not treat source contract checks as full Android or live behavior proof."
   ],
   "metrics": {
     "discovery": {
-      "mechanism": "Qualified and ready coins stay followed for 12 h; a doubling re-admits the coin to the watch and runs its pipeline.",
+      "mechanism": "A re-look fires only on a doubling read on the coin's own venue.",
       "measure": "Original watch, signal observation, candidate version and actual entry path without merging stages.",
       "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
-      "missing": "Unknown: no phone capture of this build; owner's window simulation only, not rerun here."
+      "missing": "Unknown: no phone capture of 9583. On 9582, 17 re-looks in 646 s, 1 admitted; how many were cross-venue is not provable from that capture."
     },
     "buys": {
-      "mechanism": "More full passes on coins that doubled since the last look; each pass buys only through the unchanged doors.",
+      "mechanism": "Unchanged doors; fewer false re-look passes.",
       "measure": "Matched per-mint quote, size, costs and signature; count deadline and refusal separately.",
       "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
-      "missing": "Unknown: no phone capture of this build; owner's window simulation only, not rerun here."
+      "missing": "Unknown: no phone capture of 9583. No buy on 9582 came from a re-look (three live buys, all NATIVE_QUALIFIED_8259)."
     },
     "decision_delay": {
-      "mechanism": "No change intended; re-look passes share fast-lane slots, bounded at 20 a minute.",
+      "mechanism": "No change intended.",
       "measure": "Same sealed candidate into exact executor invocation/confirmed signature, and count missing executions.",
       "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
-      "missing": "Unknown: no phone capture of this build; owner's window simulation only, not rerun here."
+      "missing": "Unknown: not measured on 9583. 9582: heard-to-decision within 5 s 11 %, p50 188.6 s (646 s uptime)."
     },
     "buy_delay": {
-      "mechanism": "No change intended.",
+      "mechanism": "No change intended by this build.",
       "measure": "Original sealed clock through provider, signing and confirmation, preserving unfilled legs.",
       "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
-      "missing": "Unknown: no phone capture of this build; owner's window simulation only, not rerun here."
+      "missing": "Unknown: no phone capture of 9583."
     },
     "speed": {
-      "mechanism": "One bounded tick over the follow list reading held marks; no provider call, no per-mark allocation.",
+      "mechanism": "No change intended by this build.",
       "measure": "Compare same-input route/call/landing windows; keep retry, partial and missing facts.",
       "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
-      "missing": "Unknown: no phone capture of this build; owner's window simulation only, not rerun here."
+      "missing": "Unknown: no phone capture of 9583."
     },
     "profit_capture": {
-      "mechanism": "Unknown: depends on whether re-look passes buy survivors early enough. The shadow record measures the doubling rule.",
+      "mechanism": "No change intended by this build.",
       "measure": "Same position and after-cost receipts including partials, unpriced, pending and manual outcomes.",
       "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
-      "missing": "Unknown: no phone capture of this build; owner's window simulation only, not rerun here."
+      "missing": "Unknown: no phone capture of 9583."
     },
     "net_equity": {
-      "mechanism": "Unknown. No live or paper record of this rule exists.",
+      "mechanism": "Unknown. The 9582 shadow record is not usable; no clean record of the rule exists.",
       "measure": "Original $25 after-cost account equity path net of flows, with actual executable results and independent comparison.",
       "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
-      "missing": "Unknown: no phone capture of this build; owner's window simulation only, not rerun here."
+      "missing": "Unknown: no phone capture of 9583."
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PipelineHealthCollector.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/market/SpecialistCandidateBooks7803.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SurvivorFollow9582.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ForwardReturnLabeler7731.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaneAuthority8577.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LearningResetSweep7781.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SurvivorFollow9582.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/GateRead9577.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/AdmissionRunnerTrace8144.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerCapture8017.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -92,21 +89,29 @@
     "tools/test_relook_sim.py",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9230RunnerHunterTest.kt",
     "tools/workshop.py",
-    "tools/test_workshop.py"
+    "tools/test_workshop.py",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9577GateReadTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9114BuyClockTest.kt"
   ],
   "non_regression": {
-    "coverage": {},
+    "coverage": {
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SurvivorFollow9582.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9582SurvivorFollowTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ForwardReturnLabeler7731.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9582SurvivorFollowTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/GateRead9577.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9577GateReadTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/AdmissionRunnerTrace8144.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9577GateReadTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerCapture8017.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9577GateReadTest.kt"
+    },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "66d86c815709c8d742664ab5a365038e19f7463aa2f4a2d88906ec6aba072221",
+    "tested_change": "9ba2f659c1221440361cbe826215d6e1566daf2e0b0ec7a6cc6d9d629a1e25af",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": {
-    "before": "Provisional economics refused unresolved LIVE data; original decimal conversion allocated.",
-    "after_prediction": "Missing critical LIVE data waits; identical held quantity bits with fewer common allocations.",
-    "after_measured": "Focused JVM replay only; shipping depends on exact Android release and runtime checks. No live profit claim.",
-    "rollback": "Block candidate if required checks fail."
+    "before": "9582 phone capture: CYygHcUZ, CGpW6gUa, 7DMvMgPF, Wy71DWph read as doublings and stops from marks 28x to 366x apart within seconds.",
+    "after_prediction": "The same mark sequences, replayed with their venues, produce no doubling and no stop across venues (Aate9582SurvivorFollowTest, three cases).",
+    "after_measured": "JVM tests only: 12 of 12 pass locally. No Android or phone result. No profit claim.",
+    "rollback": "Block the candidate if required checks fail; R165's rollback condition is unchanged."
   }
 }

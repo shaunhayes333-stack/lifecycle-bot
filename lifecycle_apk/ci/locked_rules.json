@@ -4816,6 +4816,43 @@
       ]
     },
     {
+      "id": "R161_RUNNER_ROW_KEEPS_GATE_READ_9577",
+      "rule": "A runner's row keeps, per coin, the reading and floor of each lane refusal, the coin's own price, liquidity, market cap and route at its first lane read (unread when absent, never 0), and the shares a holder refusal read with source and age, on the persisted trace. Measurement only.",
+      "owner": "Owner 14 December 2026: bro you have to make it read the data correctly too. youve made it read, scan, judge and score and trade on aggregate data.",
+      "evidence": "15 Dec 16:29 report (5.0.9546), 170 runner rows read one by one: 18 liquidity-floor rows and 33 holder rows had lost the number read (GAZ +4,086%, pruple +3,599%, Elves +7,458%, inu +7,011%); Gzt8az +58,133% kept no reading. Aate9577GateReadTest.",
+      "datamap": "## Every runner row keeps the number its gate read (9577)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/AdmissionRunnerTrace8144.kt",
+          "contains": "e.natives = GateRead9577.natives9577(reads)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/AdmissionRunnerTrace8144.kt",
+          "contains": "e.read9577 = firstRead9577(ts, atMs)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/AdmissionRunnerTrace8144.kt",
+          "contains": "e.safety9114 = safetyRead9577(mint, finding9114)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerCapture8017.kt",
+          "contains": "read9577=[${t.read9577.ifBlank { \"not kept\" }}] natives=[${t.natives.take(GateRead9577.NATIVES_PRINT_MAX_9577)}]"
+        },
+        {
+          "file": "app/src/test/kotlin/com/lifecyclebot/engine/Aate9577GateReadTest.kt",
+          "contains": "anAbsentInputPrintsUnreadNeverZero"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9577",
+          "change": "GateRead9577 added; the runner trace keeps each lane reason's reading, the first-read inputs and a holder refusal's shares; the 28, 260, 120 and 160 character cuts removed.",
+          "datamap": "## Every runner row keeps the number its gate read (9577)",
+          "approval": "Owner directed 14 December 2026"
+        }
+      ]
+    },
+    {
       "id": "R165_SURVIVOR_FOLLOW_RELOOK_9582",
       "rule": "A coin a lane qualified or made ready is followed; at 2.0x its last-look price with a print inside 60 s it gets one ordinary full pass and one shadow buy record. The shadow buy holds no order authority.",
       "owner": "Owner 16 December 2026: SURVIVOR RE-LOOK build instruction; 'relook goes live immediately'.",
@@ -4841,6 +4878,14 @@
         {
           "file": "app/src/test/kotlin/com/lifecyclebot/engine/Aate9582SurvivorFollowTest.kt",
           "contains": "theModuleHoldsNoOrderAuthorityAndTheReLookIsAnOrdinaryPass"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/SurvivorFollow9582.kt",
+          "contains": "if (observedAtMs - lastMarkMs[i] <= PRINT_FRESH_MS_9582) { otherVenueMarks++; return false }"
+        },
+        {
+          "file": "app/src/test/kotlin/com/lifecyclebot/engine/Aate9582SurvivorFollowTest.kt",
+          "contains": "aPriceFromAnotherVenueIsNeitherADoublingNorAStop"
         }
       ],
       "history": [
@@ -4849,6 +4894,12 @@
           "change": "SurvivorFollow9582 added: follow list, re-look pass through dispatchArmed9054, shadow buy record.",
           "datamap": "## A qualified coin is followed and re-looked at when it doubles (9582)",
           "approval": "Owner directed 16 December 2026"
+        },
+        {
+          "version": "5.0.9583",
+          "change": "A followed coin is compared only with marks from its own venue; other-venue marks are counted and left out; a venue move after 60 s of silence starts a new look and closes an open shadow buy VENUE_CHANGED.",
+          "datamap": "## A followed coin is priced on one venue at a time (9583)",
+          "approval": "Owner directed 17 December 2026"
         }
       ]
     }

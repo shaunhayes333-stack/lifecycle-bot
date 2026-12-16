@@ -93,6 +93,6 @@ class Aate9114BuyClockTest {
         val runner = src("engine/truth/RunnerCapture8017.kt")
         assertTrue(runner.contains("safetyForRun9499(r, AdmissionRunnerTrace8144.trace9498(r.mint, r.atMs, r.lane))"))
         assertTrue("latest mint-level refusal can belong to another detection", !runner.contains("DecisionEpisode8535.safetyFinding9081(r.mint)"))
-        assertTrue(src("engine/truth/AdmissionRunnerTrace8144.kt").contains("if (finding9114.isNotBlank() && reason == \"SAFETY_REFUSED_8136\") e.safety9114 = finding9114.take(160)"))
+        assertTrue(src("engine/truth/AdmissionRunnerTrace8144.kt").contains("if (finding9114.isNotBlank() && reason == \"SAFETY_REFUSED_8136\") e.safety9114 = safetyRead9577(mint, finding9114)"))   // superseded by V5.0.9577 — a holder finding keeps the shares it read (was finding9114.take(160))
     }
 }
