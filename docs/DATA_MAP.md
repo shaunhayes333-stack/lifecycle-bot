@@ -10248,3 +10248,17 @@ Also in 5.0.9593, screen only: the 17 Dec screenshot showed a held position at -
 ## 5.0.9594. The test file that stopped 5.0.9589 from compiling
 
 Build AATE APK for 5.0.9589 failed at `compileReleaseUnitTestKotlin`: `Aate9562StaleLivePreflightTest.kt:54` had its closing bracket inside a trailing comment (carried in with 5.0.9585). No test ran, so 5.0.9585 to 5.0.9593 have no test result from that run. This build moves the bracket; no production source changes. Every claim made for 9589 to 9593 stays unproven until this build's tests run.
+
+## 5.0.9595. A followed coin stays in scope
+
+Owner, 17 Dec: "coins that automatically qualify for a potential relook should go to the probation lane on the watchlist so they remain in scope?"
+
+What already happened: a coin that goes stale on the watchlist (process count, 30 min age, or the 500 cap) is moved to probation, not deleted (`demoteColdToProbation8847`). What was missing: probation holds 500 rows and, when full, deleted its oldest row whatever it was; the watchlist did the same when full on a new add. Under pump.fun launch volume the oldest row is exactly a coin qualified some minutes ago, so a coin `SurvivorFollow9582` was still following for a re-look could leave every watch. Reference coin (16 Dec, 5.0.9568): mint 63hc4n3M...Bpump was qualified at 04:29:13, last looked at 04:31:42, and not looked at again for 7 h 15 min while it went to a $861k cap.
+
+After: when either store is full, the row dropped is the oldest one the follow list is not following (`SurvivorFollow9582.inScope9595`: qualified by a lane, and printed or first qualified inside the last 30 min). If every row is followed the oldest still goes, so both stores stay at their existing limits. Held coins are still never dropped. No gate, size, order or exit changes; a kept coin is only kept visible, and any buy still needs a full fresh pass.
+
+Not proven: that a coin kept this way keeps receiving prints. The follow list reads only prices the bot already holds; this build does not add a price feed for probation rows. Report labels to check on the phone: `PROBATION_FOLLOWED_ROW_KEPT_9595`, `WATCHLIST_FOLLOWED_ROW_KEPT_9595`, `PROBATION_FULL_OF_FOLLOWED_9595`. Cost: a non-followed older coin is dropped in the followed coin's place.
+
+Test: `Aate9595FollowedStaysInScopeTest`.
+
+Compile repair carried in this build: 5.0.9594 was the first build since 9585 whose unit tests could compile, and it then stopped one step earlier, in the app itself, on `LaneAuthority8577.kt:266` (5.0.9590 passed a possibly-missing stage name where a stage name is required). The stage is now passed as text (`stage.orEmpty()`); an unread stage still reads no record and still never refuses. No build from 9590 to 9594 produced an installable APK, so none of those changes has run on a phone.

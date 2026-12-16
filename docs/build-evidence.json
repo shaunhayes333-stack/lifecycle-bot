@@ -1,61 +1,65 @@
 {
-  "version": "5.0.9594",
-  "baseline": "e142552667e9059e2417481ccbe16bea9915f935",
-  "hypothesis": "5.0.9589's unit tests did not compile because one test line closed its bracket inside a comment. Moving the bracket lets the suite compile and run, giving the first test results for 5.0.9585 to 5.0.9593.",
+  "version": "5.0.9595",
+  "baseline": "9c45b3efb3fc610d161c83943dbb0703bf418ad5",
+  "hypothesis": "A coin a lane qualified left every watch because full probation and the full watchlist dropped their oldest row regardless of the follow list. Dropping the oldest non-followed row instead should keep re-look candidates visible so a later doubling or early step can still be acted on.",
   "authority": {
-    "entry": "Unchanged.",
+    "entry": "Unchanged: no gate, size or order change. Which coin stays visible when a store is full changes; a non-followed older coin is dropped in a followed coin's place. Owner 17 Dec: \"coins that automatically qualify for a potential relook should go to the probation lane on the watchlist so they remain in scope\".",
     "exit": "Unchanged."
   },
   "regression_risks": [
-    "Tests added in 9589 to 9593 have never run; they may fail once the suite compiles.",
+    "A non-followed older coin is dropped instead of a followed one and could itself have run.",
+    "A kept probation row may still receive no prints; this build adds no price feed.",
+    "Each add to a full store now asks the follow list once per row (up to 500 lock acquisitions).",
+    "GlobalTradeRegistry.kt was not compiled locally.",
     "Do not treat source contract checks as full Android or live behavior proof."
   ],
   "metrics": {
     "discovery": {
-      "mechanism": "No change claimed in this metric.",
-      "measure": "Same inputs before and after; no change claimed in this metric.",
-      "acceptance": "No unexpected change on the adjacent controls.",
-      "missing": "No live before/after capture for 5.0.9594 yet."
+      "mechanism": "Followed coins are not the row a full probation or watchlist drops.",
+      "measure": "PROBATION_FOLLOWED_ROW_KEPT_9595, WATCHLIST_FOLLOWED_ROW_KEPT_9595, PROBATION_FULL_OF_FOLLOWED_9595; per coin: kept, later prints, re-look, verdict.",
+      "acceptance": "Listed per coin with dropped coins that ran alongside; unproven until then.",
+      "missing": "No phone capture on 5.0.9595."
     },
     "buys": {
       "mechanism": "No change claimed in this metric.",
       "measure": "Same inputs before and after; no change claimed in this metric.",
       "acceptance": "No unexpected change on the adjacent controls.",
-      "missing": "No live before/after capture for 5.0.9594 yet."
+      "missing": "No live before/after capture for 5.0.9595 yet."
     },
     "decision_delay": {
       "mechanism": "No change claimed in this metric.",
       "measure": "Same inputs before and after; no change claimed in this metric.",
       "acceptance": "No unexpected change on the adjacent controls.",
-      "missing": "No live before/after capture for 5.0.9594 yet."
+      "missing": "No live before/after capture for 5.0.9595 yet."
     },
     "buy_delay": {
       "mechanism": "No change claimed in this metric.",
       "measure": "Same inputs before and after; no change claimed in this metric.",
       "acceptance": "No unexpected change on the adjacent controls.",
-      "missing": "No live before/after capture for 5.0.9594 yet."
+      "missing": "No live before/after capture for 5.0.9595 yet."
     },
     "speed": {
       "mechanism": "No change claimed in this metric.",
       "measure": "Same inputs before and after; no change claimed in this metric.",
       "acceptance": "No unexpected change on the adjacent controls.",
-      "missing": "No live before/after capture for 5.0.9594 yet."
+      "missing": "No live before/after capture for 5.0.9595 yet."
     },
     "profit_capture": {
       "mechanism": "No change claimed in this metric.",
       "measure": "Same inputs before and after; no change claimed in this metric.",
       "acceptance": "No unexpected change on the adjacent controls.",
-      "missing": "No live before/after capture for 5.0.9594 yet."
+      "missing": "No live before/after capture for 5.0.9595 yet."
     },
     "net_equity": {
       "mechanism": "No change claimed in this metric.",
       "measure": "Same inputs before and after; no change claimed in this metric.",
       "acceptance": "No unexpected change on the adjacent controls.",
-      "missing": "No live before/after capture for 5.0.9594 yet."
+      "missing": "No live before/after capture for 5.0.9595 yet."
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9562StaleLivePreflightTest.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/GlobalTradeRegistry.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SurvivorFollow9582.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -113,21 +117,26 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9591StaleCurveReadTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9592StaleDecisionTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9593LossRecoveryTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9593DisplayFloorTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9593DisplayFloorTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9595FollowedStaysInScopeTest.kt"
   ],
   "non_regression": {
-    "coverage": {},
+    "coverage": {
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/GlobalTradeRegistry.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9595FollowedStaysInScopeTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SurvivorFollow9582.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9595FollowedStaysInScopeTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaneAuthority8577.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9590OwnReadingsTest.kt"
+    },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "659410d96a6beb08ddb25de100be0f7288c6bf07ddeded18a0cfd83c90f97692",
+    "tested_change": "954a5cd91383725679f3f5429256415f8b9dd86fb10f66a84467cedff7bd4d28",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": {
-    "before": "5.0.9589 run 49866218862: compileReleaseUnitTestKotlin FAILED at Aate9562StaleLivePreflightTest.kt:54.",
-    "after_prediction": "The unit tests compile.",
-    "after_measured": "Not compiled locally.",
-    "rollback": "None needed; test-only."
+    "before": "16 Dec, 5.0.9568, mint 63hc4n3M...Bpump: no lane decision for 7 h 15 min after 04:31:42.",
+    "after_prediction": "A followed coin keeps its probation or watchlist row while it prints.",
+    "after_measured": "Follow-list scope cases run locally (see test); GlobalTradeRegistry wiring not compiled locally. No phone result.",
+    "rollback": "Restore oldest-first pruning if kept rows crowd out fresh launches."
   }
 }

@@ -234,6 +234,15 @@ object SurvivorFollow9582 {
     private fun aliveAboveFirst(i: Int, nowMs: Long): Boolean =
         firstPx[i] > 0.0 && lastPx[i] > firstPx[i] && nowMs - lastMarkMs[i] <= DEAD_MS
 
+    /** Pure (5.0.9595): a followed coin is still in scope while it printed (or was first qualified) inside the dead window. */
+    fun inScopePure9595(followed: Boolean, quietMs: Long): Boolean = followed && quietMs in 0L..DEAD_MS
+
+    /** GlobalTradeRegistry: is [mint] a coin this list is still following? Such a coin keeps its probation row. */
+    @Synchronized fun inScope9595(mint: String, nowMs: Long): Boolean {
+        val i = index[mint] ?: return false
+        return inScopePure9595(true, nowMs - (if (lastMarkMs[i] > 0L) lastMarkMs[i] else firstQualMs[i]))
+    }
+
     private fun freeSlot(): Int { for (i in 0 until CAP_9582) if (mints[i] == null) return i; return -1 }
 
     /** At capacity: the oldest dead coin (no print for 30 min) that is not above its first price; -1 when none may go. */

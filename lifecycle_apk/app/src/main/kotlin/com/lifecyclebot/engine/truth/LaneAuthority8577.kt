@@ -263,7 +263,7 @@ object LaneAuthority8577 {
         // (17 Dec: 18 refusals; DMR refused here at 3 s old, cap $2,588, then +27,265 %). No stage record is read for it.
         val unread9590 = stageUnread8711(stage)
         if (unread9590) stageUnreadPassed9590.incrementAndGet()
-        val st = if (unread9590) null else try { ForwardReturnLabeler7731.stageStatFor7928(l, stage) } catch (_: Throwable) { null }
+        val st = if (unread9590) null else try { ForwardReturnLabeler7731.stageStatFor7928(l, stage.orEmpty()) } catch (_: Throwable) { null }
         if (stageLoses8626(stage, st?.n60 ?: 0, st?.meanNet60Pct ?: Double.NaN, st?.stderr60Pct ?: Double.NaN)) return LIVE_STAGE_LOSES_8626
         return setupLoses8714(ts, l, nowMs)
     }

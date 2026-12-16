@@ -601,3 +601,7 @@ A BUY ended by `DecisionWindow9145` (decision older than 30 s, or price outside 
 ## R171. The next win tries to cover the last loss
 
 The bot's last automatic LIVE losing close is a debt in SOL (`LossRecovery9593`); a newer loss replaces it, a winning close pays it down, a manual close does not move it. On the next LIVE position, once its net return has peaked clear of the level that repays the debt on its own cost (by 3 points or a quarter of the level), the profit lock's floor candidate is not below that level. Floor only: no size, order, stop, rung or gate change, no cap on a win, and no level above 40 % of cost. Owner 17 Dec: "I want a mechanism that tries to cover the last bot's loss by the bot's next win if possible." Aate9593LossRecoveryTest.
+
+## R172. A followed coin stays in scope
+
+When probation or the watchlist is full, the row dropped is the oldest one `SurvivorFollow9582` is not still following (lane-qualified, printed or first qualified inside 30 min). All rows followed: the oldest goes; both limits are unchanged; a held coin is never dropped. Owner 17 Dec: "coins that automatically qualify for a potential relook should go to the probation lane on the watchlist so they remain in scope". Aate9595FollowedStaysInScopeTest.

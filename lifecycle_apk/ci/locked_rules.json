@@ -5439,6 +5439,35 @@
           "approval": "Owner 17 December: “I want a mechanism that tries to cover the last bot's loss by the bot's next win if possible.”"
         }
       ]
+    },
+    {
+      "id": "R172_FOLLOWED_COIN_STAYS_IN_SCOPE_9595",
+      "rule": "A full probation or watchlist drops its oldest row that SurvivorFollow9582 is not still following; when every row is followed the oldest goes, so the stores stay bounded. Held coins are never dropped. No gate, size, order or exit change.",
+      "owner": "Owner, 17 December: \"coins that automatically qualify for a potential relook should go to the probation lane on the watchlist so they remain in scope\"",
+      "evidence": "16 Dec, 5.0.9568, mint 63hc4n3M...Bpump: qualified 04:29:13, last look 04:31:42, next look 7 h 15 min later at $861k cap. Aate9595FollowedStaysInScopeTest.",
+      "datamap": "## 5.0.9595. A followed coin stays in scope",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/GlobalTradeRegistry.kt",
+          "contains": "val oldest = pruneVictim9595(System.currentTimeMillis())"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/GlobalTradeRegistry.kt",
+          "contains": "return free ?: any"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/SurvivorFollow9582.kt",
+          "contains": "fun inScopePure9595(followed: Boolean, quietMs: Long): Boolean = followed && quietMs in 0L..DEAD_MS"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9595",
+          "change": "New.",
+          "datamap": "## 5.0.9595. A followed coin stays in scope",
+          "approval": "Owner 17 December: “coins that automatically qualify for a potential relook should go to the probation lane on the watchlist so they remain in scope”"
+        }
+      ]
     }
   ]
 }
