@@ -1,6 +1,6 @@
 {
   "version": "5.0.9569",
-  "baseline": "406e4ecc301a3523ab62692063196565f2c12443",
+  "baseline": "c25bda2bc093d5cb5d97fc8e5c1f4d60157a0044",
   "hypothesis": "A Solana meme coin off pump.fun whose pool liquidity is >= $10k and >= 1.5x its market cap, cap under $20k, is admitted on DeepPool9569 evidence: graded per token on the owner's 12-16 Dec edge dataset, 58% of 173 coins reached +25% after cost and 6% lost 25%, every day positive. Only the evidence and its own live door are added; safety and live-money doors unchanged.",
   "authority": {
     "entry": "DeepPool9569 is one more market-cell evidence kind: it answers lane priors and a weaker hand-built economics move, and is judged on its own live door. Hard safety, holders, sellability, fresh price, sizing and every post-admission live-money door unchanged.",
@@ -83,12 +83,9 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9569DeepPoolTest.kt"
   ],
   "non_regression": {
-    "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9562SetupEconomicsRankTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeldHotMarkAuthority7419.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8198HeldReserveMarkTest.kt"
-    },
+    "coverage": {},
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "03c4ddc4d38676f5659bbbb9cff3c69d0764c059ec826af2629159b4e2733b7e",
+    "tested_change": "85076b7378efbc8c2d4f2bba349702027ec88d16a56998b702a30af82010698c",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
