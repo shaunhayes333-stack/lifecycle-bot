@@ -597,3 +597,7 @@ When the lane liquidity floor would refuse an ungraduated pump.fun coin and its 
 ## R170. A stale buy decision is not a failed coin
 
 A BUY ended by `DecisionWindow9145` (decision older than 30 s, or price outside the 2 % band) clears its lease with no backoff and no failure counted, at most three times a minute per coin; the coin is decided again on its current price by every gate. Nothing is sent on the old decision. Every other ending keeps its backoff. Owner 17 Dec: late buys to be fixed by "watching the coin or a relook or a combo". Evidence: 14 of the last 16 failed buys on 5.0.9568 ended at this door or its neighbours; backoff 5/15/45/300 s. Aate9592StaleDecisionTest.
+
+## R171. The next win tries to cover the last loss
+
+The bot's last automatic LIVE losing close is a debt in SOL (`LossRecovery9593`); a newer loss replaces it, a winning close pays it down, a manual close does not move it. On the next LIVE position, once its net return has peaked clear of the level that repays the debt on its own cost (by 3 points or a quarter of the level), the profit lock's floor candidate is not below that level. Floor only: no size, order, stop, rung or gate change, no cap on a win, and no level above 40 % of cost. Owner 17 Dec: "I want a mechanism that tries to cover the last bot's loss by the bot's next win if possible." Aate9593LossRecoveryTest.

@@ -1,16 +1,17 @@
 {
-  "version": "5.0.9592",
-  "baseline": "6f283384d5f9d5f76efb71506551fb28a753de25",
-  "hypothesis": "A buy ended by the 30 s / 2 % decision window set a 5 to 300 s backoff although nothing was sent, so the coin could not be decided again while it ran. Clearing that ending without a backoff should bring the next decision, on the current price, on the following cycle.",
+  "version": "5.0.9593",
+  "baseline": "a00bf44a7e6341f6a2c7fd6bce773617c4fa11d1",
+  "hypothesis": "The profit floor ignored what the previous loss cost, so a position could peak past the level that would have repaid it and then be sold near flat. Holding the floor at that level once the peak is clear of it should turn more of those positions into wins that cover the last loss, without changing size, stops or upside.",
   "authority": {
-    "entry": "ExecutionAttemptLease.terminalFail sets no backoff and counts no failure for a BUY ending carrying DecisionWindow9145's two labels, at most three a minute per coin. No gate, limit, size or send rule changes. Downside: more re-decisions and possibly a buy higher up a move. Owner 17 Dec late-buy instruction.",
-    "exit": "Unchanged."
+    "entry": "Unchanged.",
+    "exit": "LiveProfitLock9499's floor candidate is raised to the loss-repaying level (LossRecovery9593) once the position's peak is clear of it; never lowered; no new sale path. Downside: a pullback to that level sells where the old floor sat lower, so a larger later run can be missed. Owner 17 Dec: \"I want a mechanism that tries to cover the last bot's loss by the bot's next win if possible.\""
   },
   "regression_risks": [
-    "A running coin can be re-decided three times a minute, adding passes and allocation.",
-    "A re-decision can buy higher than the first decision would have; the lanes and RefusalAnchor9131 still decide.",
-    "The 300 s backoff also protected against a coin that repeatedly fails this door; after three a minute it applies again.",
-    "ExecutionAttemptLease.kt was not compiled locally.",
+    "A position past the level is sold on a pullback to it and may then run (EQ1Rknyb ran +43.5 % after its floor sale).",
+    "The debt is in memory only; a restart forgets it.",
+    "Only the last loss is carried, not the sum; a string of losses is not recovered by this.",
+    "A raised floor on a sliding-lock position is saved on the position checkpoint like any other floor.",
+    "LiveProfitLock9499.kt, LossRecovery9593.kt and the close bus were not compiled locally.",
     "Do not treat source contract checks as full Android or live behavior proof."
   ],
   "metrics": {
@@ -18,48 +19,51 @@
       "mechanism": "No change claimed in this metric.",
       "measure": "Same inputs before and after; no change claimed in this metric.",
       "acceptance": "No unexpected change on the adjacent controls.",
-      "missing": "No live before/after capture for 5.0.9592 yet."
+      "missing": "No live before/after capture for 5.0.9593 yet."
     },
     "buys": {
-      "mechanism": "A coin whose first ticket aged out can be ticketed again without waiting out a backoff.",
-      "measure": "Fills that follow a stale ending, per coin, with result.",
-      "acceptance": "Listed per coin; unproven until then.",
-      "missing": "No phone capture on 5.0.9592."
+      "mechanism": "No change claimed in this metric.",
+      "measure": "Same inputs before and after; no change claimed in this metric.",
+      "acceptance": "No unexpected change on the adjacent controls.",
+      "missing": "No live before/after capture for 5.0.9593 yet."
     },
     "decision_delay": {
       "mechanism": "No change claimed in this metric.",
       "measure": "Same inputs before and after; no change claimed in this metric.",
       "acceptance": "No unexpected change on the adjacent controls.",
-      "missing": "No live before/after capture for 5.0.9592 yet."
+      "missing": "No live before/after capture for 5.0.9593 yet."
     },
     "buy_delay": {
-      "mechanism": "No backoff after a stale-decision ending.",
-      "measure": "staleDecision9592 noBackoff; per coin: stale ending time, next decision time and price, ticket, send, confirmation, each shown separately; first-heard clock preserved.",
-      "acceptance": "The next decision follows a stale ending within one cycle; no late, expired or unfilled attempt is removed from the population. Under 10 s signal-to-execution is not claimed.",
-      "missing": "No phone capture on 5.0.9592."
+      "mechanism": "No change claimed in this metric.",
+      "measure": "Same inputs before and after; no change claimed in this metric.",
+      "acceptance": "No unexpected change on the adjacent controls.",
+      "missing": "No live before/after capture for 5.0.9593 yet."
     },
     "speed": {
       "mechanism": "No change claimed in this metric.",
       "measure": "Same inputs before and after; no change claimed in this metric.",
       "acceptance": "No unexpected change on the adjacent controls.",
-      "missing": "No live before/after capture for 5.0.9592 yet."
+      "missing": "No live before/after capture for 5.0.9593 yet."
     },
     "profit_capture": {
-      "mechanism": "No change claimed in this metric.",
-      "measure": "Same inputs before and after; no change claimed in this metric.",
-      "acceptance": "No unexpected change on the adjacent controls.",
-      "missing": "No live before/after capture for 5.0.9592 yet."
+      "mechanism": "The profit floor is not below the level repaying the last automatic live loss once the peak is clear of it.",
+      "measure": "lossRecovery9593 debtSol, floorsRaised, winsPaidDown; per position: debt, level, peak, floor sale, net SOL, 60 min after-exit path.",
+      "acceptance": "Listed per position, covering wins and missed runs together; unproven until then.",
+      "missing": "No phone capture on 5.0.9593."
     },
     "net_equity": {
-      "mechanism": "No change claimed in this metric.",
-      "measure": "Same inputs before and after; no change claimed in this metric.",
-      "acceptance": "No unexpected change on the adjacent controls.",
-      "missing": "No live before/after capture for 5.0.9592 yet."
+      "mechanism": "Unproven.",
+      "measure": "Wallet equity after all costs with each floor-raised position listed.",
+      "acceptance": "Not claimed.",
+      "missing": "No live result; financial improvement is unproven."
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ExecutionAttemptLease.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DiagnosisBrief8438.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LossRecovery9593.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LiveProfitLock9499.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalFinalizedTradeBus6464.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DiagnosisBrief8438.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/ui/MainActivity.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -115,24 +119,29 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8711StageUnreadTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8463LaneCostTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9591StaleCurveReadTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9592StaleDecisionTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9592StaleDecisionTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9593LossRecoveryTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9593DisplayFloorTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ExecutionAttemptLease.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9592StaleDecisionTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DiagnosisBrief8438.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9592StaleDecisionTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LossRecovery9593.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9593LossRecoveryTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LiveProfitLock9499.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9593LossRecoveryTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalFinalizedTradeBus6464.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9593LossRecoveryTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DiagnosisBrief8438.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9593LossRecoveryTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/ui/MainActivity.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9593DisplayFloorTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "ebfcfa3230d17a0781039072cea3f8eafa0ca48bdc37e0251eca02feafab18d9",
+    "tested_change": "58b3da015c2e778145699c36e089a9539bcc8e0741f3e9b75462920fd8743439",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": {
-    "before": "5.0.9568: 14 of the last 16 failed buys ended at the decision window or its neighbours, each setting a 5/15/45/300 s backoff. 17 Dec journal: tickets 1,212 to 4,105 s after first lane decision.",
-    "after_prediction": "A stale ending is followed by a new decision on the next cycle.",
-    "after_measured": "Source and fast scans only. No Android or phone result.",
-    "rollback": "Block the candidate if required checks fail or re-decided buys lose."
+    "before": "17 Dec journal, 5.0.9582 automatic positions: 1 positive, 17 negative, net -0.0902 SOL; EQ1Rknyb sold by the floor at +0.37 % after about +12 %.",
+    "after_prediction": "A position that peaks clear of the repaying level keeps at least that level.",
+    "after_measured": "Pure cases reasoned in Aate9593LossRecoveryTest; not compiled or run locally. No Android or phone result.",
+    "rollback": "Block the candidate if required checks fail; remove the candidate9593 line if raised floors cut runners."
   }
 }

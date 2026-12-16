@@ -292,6 +292,7 @@ object DiagnosisBrief8438 {
             sb.append("               ").append(try { com.lifecyclebot.engine.truth.LiveDiscipline8985.line8985() } catch (_: Throwable) { "liveDiscipline8985[read failed]" }).append('\n')  // V5.0.8985
             sb.append("               ").append(try { com.lifecyclebot.engine.truth.MicroCapHolders9138.line9138() } catch (_: Throwable) { "microCapHolders9138[read failed]" }).append('\n')  // V5.0.9138
             sb.append("               ").append(try { com.lifecyclebot.engine.truth.DeepPool9569.line9569() } catch (_: Throwable) { "deepPool9569[read failed]" }).append('\n')  // V5.0.9569
+            sb.append("               ").append(try { LossRecovery9593.line9593() } catch (_: Throwable) { "lossRecovery9593[read failed]" }).append('\n')
             sb.append("               ").append(try { ExecutionAttemptLease.staleLine9592() } catch (_: Throwable) { "staleDecision9592[read failed]" }).append('\n')
             sb.append("               ").append(try { com.lifecyclebot.engine.truth.LaneAuthority8577.stageUnreadLine9590() } catch (_: Throwable) { "stageUnread9590[read failed]" }).append('\n')
             sb.append("               ").append(try { com.lifecyclebot.engine.truth.EarlyReLook9589.line9589() } catch (_: Throwable) { "earlyReLook9589[read failed]" }).append('\n')  // V5.0.9589

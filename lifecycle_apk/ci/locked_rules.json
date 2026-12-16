@@ -5406,6 +5406,39 @@
           "approval": "Owner 17 December: “watching the coin or a relook or a combo of every thing”."
         }
       ]
+    },
+    {
+      "id": "R171_NEXT_WIN_COVERS_LAST_LOSS_FLOOR_ONLY_9593",
+      "rule": "The last automatic LIVE losing close is a debt in SOL. On the next LIVE position, once its peak net return is clear of the level repaying that debt on its own cost, LiveProfitLock9499's floor candidate is not below that level. It raises the existing floor only: no size, order, stop or gate change, no cap on a win, no level above 40 % of cost; manual closes do not move the debt.",
+      "owner": "Owner, 17 December: \"I want a mechanism that tries to cover the last bot's loss by the bot's next win if possible.\"",
+      "evidence": "17 Dec journal: automatic positions 1 positive, 17 negative, net -0.0902 SOL; BdHTkB -0.008717 SOL; EQ1Rknyb floor sale +0.37 % after about +12 %. Aate9593LossRecoveryTest.",
+      "datamap": "## 5.0.9593. The next win tries to cover the last loss",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/LiveProfitLock9499.kt",
+          "contains": "val candidate9593 = if (newPositiveMark) LossRecovery9593.floorFor9593(candidate, p.peakPct, lot.costSol) else candidate"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/LossRecovery9593.kt",
+          "contains": "return if (candidate.isFinite()) maxOf(candidate, targetPct) else targetPct"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/LossRecovery9593.kt",
+          "contains": "if (env.exitReason.contains(\"MANUAL\", true)) return"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/LossRecovery9593.kt",
+          "contains": "private const val MAX_TARGET_PCT_9593 = 40.0"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9593",
+          "change": "New.",
+          "datamap": "## 5.0.9593. The next win tries to cover the last loss",
+          "approval": "Owner 17 December: “I want a mechanism that tries to cover the last bot's loss by the bot's next win if possible.”"
+        }
+      ]
     }
   ]
 }

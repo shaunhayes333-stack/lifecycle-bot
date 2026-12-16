@@ -6069,7 +6069,9 @@ for legal compliance.
             val needsExitQuote = !pos.isPaperPosition && (view8078?.solanaPosition ?: !ts.mint.contains('|'))
             if (needsExitQuote) {
                 basisTrusted = basisTrusted && view8078?.canDisplayPnl(false) == true
-                gainPct = if (basisTrusted) view8078?.executablePnlPct ?: 0.0 else 0.0
+                // V5.0.9593 — the screen only: a dust remainder's fixed sell fee can exceed its cost, which read as -170 %.
+                // A held position cannot lose more than its cost; the SOL figure beside it stays exact.
+                gainPct = if (basisTrusted) (view8078?.executablePnlPct ?: 0.0).coerceAtLeast(-100.0) else 0.0
             }
             val pnlPending = if (needsExitQuote && view8078?.basisOk == true &&
                 view8078.executablePnlSol == null) "exit quote pending" else "basis wait"

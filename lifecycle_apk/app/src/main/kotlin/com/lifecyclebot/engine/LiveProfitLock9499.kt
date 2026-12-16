@@ -110,7 +110,9 @@ internal object LiveProfitLock9499 {
             }
         }
         if (ts.position !== lot) return
-        val trigger = book.observe(key, p.markAtMs, now, p.pnlPct, p.peakPct, candidate, CoinExit9452.SELL_RETRY_MS_9452)
+        // V5.0.9593 — the floor is not below the level that repays the last automatic live loss, once the peak is clear of it
+        val candidate9593 = if (newPositiveMark) LossRecovery9593.floorFor9593(candidate, p.peakPct, lot.costSol) else candidate
+        val trigger = book.observe(key, p.markAtMs, now, p.pnlPct, p.peakPct, candidate9593, CoinExit9452.SELL_RETRY_MS_9452)
         val floor = book.saved(key) ?: return
         // Save the unchanged sliding calculation on the normal position checkpoint.
         // No write on cached prints or on the hot path to disk; no saved sell intent.

@@ -274,6 +274,7 @@ object CanonicalFinalizedTradeBus6464 {
         try { RunnerCapture8017.onClose8017(env) } catch (_: Throwable) {}
         try { com.lifecyclebot.engine.RunnerGrabLane8343.onClose8343(env) } catch (_: Throwable) {}  // V5.0.8343 — the grab lane's own closes
         try { com.lifecyclebot.engine.RunnerPlay8018.onClose8018(env) } catch (_: Throwable) {}
+        try { com.lifecyclebot.engine.LossRecovery9593.onClose9593(env) } catch (_: Throwable) {}  // V5.0.9593 — the last automatic live loss
         try { com.lifecyclebot.engine.cortex.FirstSight8026.onClose8026(env) } catch (_: Throwable) {}
         try { com.lifecyclebot.engine.DecisionReasons8031.sell8031(env) } catch (_: Throwable) {}
         val exitTruthSaved8521 = try { com.lifecyclebot.engine.cortex.CortexExit7897.onClosePartials8153(env) } catch (_: Throwable) { false }

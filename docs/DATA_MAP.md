@@ -10228,3 +10228,19 @@ Not changed: a missing decision price is still labelled as a price move at this 
 Downside: a coin whose price keeps leaving the band is re-decided up to three times a minute, adding passes (about 3.2 MB each) and, if the lanes keep qualifying it, a buy higher up a move.
 
 Owner, 17 Dec: late buys "should be fixed by ... watching the coin or a relook or a combo of every thing"; deep-audit instruction. Test: `Aate9592StaleDecisionTest`.
+
+## 5.0.9593. The next win tries to cover the last loss
+
+Owner, 17 Dec: "I want a mechanism that tries to cover the last bot's loss by the bot's next win if possible."
+
+Before (17 Dec journal, 5.0.9582, automatic positions): 1 positive and 17 negative, net -0.0902 SOL. BdHTkB (EXPRESS) closed -0.008717 SOL at the -15 % stop. EQ1Rknyb peaked about +12 % and was sold by the green floor at +0.37 %. The profit floor took no account of what the previous loss had cost.
+
+After: `LossRecovery9593` keeps the bot's last automatic LIVE losing close as a debt in SOL (a newer loss replaces it; a winning close pays it down; a manual close does not touch it). For the next open LIVE position the level that repays it is debt / the position's cost. Once the position's own net return has peaked clear of that level by 3 points or a quarter of the level, whichever is larger, the candidate `LiveProfitLock9499` gives its floor book is not below that level. Worked case on the journal's numbers: after BdHTkB's -0.008717 SOL, a 0.0517 SOL position has a level of +16.9 %; when its peak passes +21.1 % the floor is at least +16.9 %.
+
+It only raises the floor the profit lock already keeps. Unchanged: position size, the buy path, the loss stop, the rungs, every gate, and the upside (above the floor the position rides exactly as before; a higher existing floor stands). "If possible": a debt above 40 % of the position's cost sets no level, and a position that never gets clear of the level is managed as before.
+
+Downside, stated plainly: on a position that has peaked past the level, a pullback to the level now sells where the old floor might have sat lower and the coin might have run again (EQ1Rknyb went on to +43.5 % after its floor sale). So this can bank a covering win and miss a larger one. No replay was run: the journal holds one hold path per position and the debt sequence depends on live order. The debt is not persisted across a restart.
+
+Test: `Aate9593LossRecoveryTest`.
+
+Also in 5.0.9593, screen only: the 17 Dec screenshot showed a held position at -170 %. Cause: on a small remaining lot the fixed sell fee is larger than the remaining cost, so (proceeds - fee - cost) / cost falls below -100 %. The position screen now stops the percentage at -100 %; the SOL figure and every engine value used by exits are unchanged. Test: `Aate9593DisplayFloorTest`.
