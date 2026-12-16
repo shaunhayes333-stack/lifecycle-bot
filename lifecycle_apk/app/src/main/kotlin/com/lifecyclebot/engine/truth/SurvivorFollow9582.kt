@@ -42,6 +42,7 @@ object SurvivorFollow9582 {
     private const val EARLY_VALID_MS_9589 = 60_000L
     private const val PRINT_FRESH_MS_9582 = 60_000L
     private const val PER_MINT_MS_9582 = 60_000L
+    internal const val JUMP_X_9596 = 20.0
     private const val PER_MINUTE_9582 = 20
     private const val HALF1_NET_9582 = 50.0
     private const val HALF2_NET_9582 = 200.0
@@ -91,6 +92,7 @@ object SurvivorFollow9582 {
     private var shadowBuys = 0L; private var won50 = 0L; private var over200 = 0L; private var stopped = 0L; private var flat = 0L
     private val gaps = DoubleArray(256); private var gapN = 0
     private var otherVenueMarks = 0L; private var venueMoves = 0L; private var venueClosed = 0L
+    private var unitJumps9596 = 0L
     private val recent = arrayOfNulls<String>(RECENT); private var recentAt = 0
 
     /** Pure: the shadow rule's net (%) for a closed buy. [firstHalfSold] at +50 net; the rest left at [restGrossPct] gross. */
@@ -106,6 +108,14 @@ object SurvivorFollow9582 {
     /** Pure: does [px] against the last-look price [lookPx], printed [printAgeMs] ago, trigger a re-look? */
     fun triggers9582(px: Double, lookPx: Double, printAgeMs: Long): Boolean =
         px.isFinite() && lookPx.isFinite() && lookPx > 0.0 && px >= TRIGGER_X_9582 * lookPx && printAgeMs in 0L..PRINT_FRESH_MS_9582
+
+    /**
+     * Pure (V5.0.9596): one mark [px] 20x or more above the coin's previous mark [prevPx] on the same venue is a price in a
+     * different unit or pool, not a move the 2x rule buys. 17 Dec (5.0.9589): 13wobjGs went from $0.0000333 to $134.44 in one
+     * mark (4,033,774x) and a shadow buy was opened on it.
+     */
+    fun unitJump9596(px: Double, prevPx: Double): Boolean =
+        px.isFinite() && prevPx.isFinite() && prevPx > 0.0 && px >= JUMP_X_9596 * prevPx
 
     /** Pure (V5.0.9589): [px] is an early step from [lookPx]: 1.25x to under 3x, a fresh print, inside the first 15 minutes. */
     fun earlyStep9589(px: Double, lookPx: Double, printAgeMs: Long, sinceFirstMs: Long): Boolean =
@@ -166,6 +176,13 @@ object SurvivorFollow9582 {
                 return false
             }
             if (bound == null) venueOf[i] = venue
+            if (unitJump9596(px, lastPx[i])) {
+                // V5.0.9596 — a new look starts at the jumped price: no doubling, no early step, no shadow buy on it
+                if (shState[i].toInt() != 0) close(i, if (shState[i].toInt() == 2) "WON50_REST_PRICE_JUMP_9596" else "PRICE_JUMP_9596", (lastPx[i] / shEntryPx[i] - 1.0) * 100.0, nowMs)
+                unitJumps9596++
+                lastPx[i] = px; lastMarkMs[i] = observedAtMs; lastLookPx[i] = px; earlyLookPx9589[i] = px
+                return false
+            }
             lastPx[i] = px; lastMarkMs[i] = observedAtMs
             if (firstPx[i] <= 0.0) { firstPx[i] = px; lastLookPx[i] = px; highPx[i] = px; return false }
             if (px > highPx[i]) highPx[i] = px
@@ -283,7 +300,7 @@ object SurvivorFollow9582 {
         return "survivorFollow9582{followed=$followed active=$size unmarked=$unmarked evicted=$evicted expired=$expired refusedFull=$refusedFull " +
             "doublings=$doublings earlySteps9589=$earlySteps9589 reLooks=$reLookCount rateLimited=$rateLimited reLookAdmitted=$reLookAdmitted shadowBuys=$shadowBuys " +
             "won50=$won50 over200=$over200 stopped=$stopped flat=$flat open=$open fillGapP50=${gapP50()}% " +
-            "otherVenueMarks9583=$otherVenueMarks venueMoves9583=$venueMoves venueClosed9583=$venueClosed " +
+            "otherVenueMarks9583=$otherVenueMarks venueMoves9583=$venueMoves venueClosed9583=$venueClosed priceJumps9596=$unitJumps9596 " +
             "rule=re-look at ${TRIGGER_X_9582}x the last look on the coin's own venue; shadow half +50 half +200 stop 15; shadow is a record, not an order}"
     }
 
@@ -348,7 +365,7 @@ object SurvivorFollow9582 {
         index.clear(); for (i in 0 until CAP_9582) clear(i); size = 0
         minuteStamps.fill(0L); minuteAt = 0; gapN = 0; recent.fill(null); recentAt = 0
         followed = 0; evicted = 0; refusedFull = 0; expired = 0; doublings = 0; earlySteps9589 = 0; reLookCount = 0; rateLimited = 0; reLookAdmitted = 0
-        shadowBuys = 0; won50 = 0; over200 = 0; stopped = 0; flat = 0; otherVenueMarks = 0; venueMoves = 0; venueClosed = 0
+        shadowBuys = 0; won50 = 0; over200 = 0; stopped = 0; flat = 0; otherVenueMarks = 0; venueMoves = 0; venueClosed = 0; unitJumps9596 = 0
         onReLook = null; file9582 = null; savedAtMs = 0L
     }
 

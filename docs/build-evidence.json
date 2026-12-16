@@ -1,24 +1,27 @@
 {
-  "version": "5.0.9595",
-  "baseline": "9c45b3efb3fc610d161c83943dbb0703bf418ad5",
-  "hypothesis": "A coin a lane qualified left every watch because full probation and the full watchlist dropped their oldest row regardless of the follow list. Dropping the oldest non-followed row instead should keep re-look candidates visible so a later doubling or early step can still be acted on.",
+  "version": "5.0.9596",
+  "baseline": "963e0307b0278919d278079f9372fff0af53daf9",
+  "hypothesis": "The follow list took one mark 4,033,774x the previous one (13wobjGs, $0.0000333 to $134.44, 17 Dec on 5.0.9589) as a doubling and opened a shadow buy on it. A single step of 20x or more is a price in another unit or pool; starting a new look there instead should keep false doublings out of the re-look record and out of the lane passes they dispatch. Second change: the hour-long research rows could not be uploaded (too large), so every offline test fell back to 15-minute outcomes; a compressed export of the same rows with only the fields an hours replay reads should let each coin be graded over 1 h, 4 h and 24 h.",
   "authority": {
-    "entry": "Unchanged: no gate, size or order change. Which coin stays visible when a store is full changes; a non-followed older coin is dropped in a followed coin's place. Owner 17 Dec: \"coins that automatically qualify for a potential relook should go to the probation lane on the watchlist so they remain in scope\".",
+    "entry": "Unchanged: no gate, size or order change. A re-look is not dispatched, and no shadow record opened, on a single mark 20x or more above the coin's previous mark; the next doubling from the new price re-looks as before.",
     "exit": "Unchanged."
   },
   "regression_risks": [
-    "A non-followed older coin is dropped instead of a followed one and could itself have run.",
-    "A kept probation row may still receive no prints; this build adds no price feed.",
-    "Each add to a full store now asks the follow list once per row (up to 500 lock acquisitions).",
-    "GlobalTradeRegistry.kt was not compiled locally.",
-    "Do not treat source contract checks as full Android or live behavior proof."
+    "A real one-step move of 20x or more between two marks is not re-looked at that mark; the coin is re-looked at its next doubling.",
+    "The 20x bound is set from one observed coin (13wobjGs) and is not fitted on a population.",
+    "A wrong-unit price that arrives in steps under 20x is not caught.",
+    "Earlier rows restored from disk keep their old first and high prices.",
+    "Do not treat source contract checks as full Android or live behavior proof.",
+    "The report save does one more pass over the research file; a very large file makes Save slower.",
+    "ReportCopyDialog8198.kt was not compiled locally.",
+    "The hours export leaves out nested diagnostics; a test that needs them still needs the full file."
   ],
   "metrics": {
     "discovery": {
-      "mechanism": "Followed coins are not the row a full probation or watchlist drops.",
-      "measure": "PROBATION_FOLLOWED_ROW_KEPT_9595, WATCHLIST_FOLLOWED_ROW_KEPT_9595, PROBATION_FULL_OF_FOLLOWED_9595; per coin: kept, later prints, re-look, verdict.",
-      "acceptance": "Listed per coin with dropped coins that ran alongside; unproven until then.",
-      "missing": "No phone capture on 5.0.9595."
+      "mechanism": "A 20x single-step mark starts a new look instead of a doubling.",
+      "measure": "priceJumps9596 in the survivorFollow9582 line; per coin: the mark before and after, venue, whether a re-look followed.",
+      "acceptance": "Each counted jump listed per coin with its two prices; no shadow buy opened on one. Unproven until a phone capture.",
+      "missing": "No phone capture on 5.0.9596. The hours file (aate_hours_9597_*.jsonl.gz) has not been produced on a phone yet; its size there is unknown."
     },
     "buys": {
       "mechanism": "No change claimed in this metric.",
@@ -58,8 +61,9 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/GlobalTradeRegistry.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SurvivorFollow9582.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HoursSlim9597.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SurvivorFollow9582.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/ui/ReportCopyDialog8198.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -118,25 +122,27 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9592StaleDecisionTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9593LossRecoveryTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9593DisplayFloorTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9595FollowedStaysInScopeTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9595FollowedStaysInScopeTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9596PriceJumpTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9596HoursSlimTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/GlobalTradeRegistry.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9595FollowedStaysInScopeTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SurvivorFollow9582.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9595FollowedStaysInScopeTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaneAuthority8577.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9590OwnReadingsTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SurvivorFollow9582.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9596PriceJumpTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HoursSlim9597.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9596HoursSlimTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/ui/ReportCopyDialog8198.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9596HoursSlimTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "954a5cd91383725679f3f5429256415f8b9dd86fb10f66a84467cedff7bd4d28",
+    "tested_change": "ee5eb204183421502dfa18e6389ffcc81abcd5276a0c35c5105679bb43dd4c25",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": {
-    "before": "16 Dec, 5.0.9568, mint 63hc4n3M...Bpump: no lane decision for 7 h 15 min after 04:31:42.",
-    "after_prediction": "A followed coin keeps its probation or watchlist row while it prints.",
-    "after_measured": "Follow-list scope cases run locally (see test); GlobalTradeRegistry wiring not compiled locally. No phone result.",
-    "rollback": "Restore oldest-first pruning if kept rows crowd out fresh launches."
+    "before": "17 Dec, 5.0.9589, mint 13wobjGs...TFgb3 on venue E18KhVnm...: mark $0.0000333 then $134.44, counted as a doubling, shadow buy opened at $134.44.",
+    "after_prediction": "The same two marks fire no re-look, count no doubling and open no shadow buy; priceJumps9596=1.",
+    "after_measured": "Reproduced locally with the coin's own two prices (Aate9596PriceJumpTest, 18 follow-list tests pass). No phone result.",
+    "rollback": "Remove the 20x bound if real one-step moves are being skipped."
   }
 }
