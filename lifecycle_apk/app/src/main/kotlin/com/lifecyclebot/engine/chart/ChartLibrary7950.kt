@@ -53,13 +53,13 @@ object ChartLibrary7950 {
     fun size(): Int = size
 
     /**
-     * V5.0.9574 — the path shelf: the shape of whole coin paths from their first seconds, each a named coin with what its own
-     * path did next (PathShape9574). The 20-candle motifs above cannot read a coin before it has 21 candles; this shelf can.
-     * Rebuilt from the bot's own 48 h tape by each launch replay pass (ChartReader7950.learnLaunch9574), so it needs no file.
+     * V5.0.9575 — the path shelf: the shape of whole coin paths from their first seconds, each a named coin with what its own
+     * path did next (PathShape9575). The 20-candle motifs above cannot read a coin before it has 21 candles; this shelf can.
+     * Rebuilt from the bot's own 48 h tape by each launch replay pass (ChartReader7950.learnLaunch9575), so it needs no file.
      */
-    @Volatile private var pathShelf9574: PathShape9574.Shelf? = null
-    fun pathShelf9574(): PathShape9574.Shelf? = pathShelf9574
-    internal fun setPathShelf9574(s: PathShape9574.Shelf?) { pathShelf9574 = s }
+    @Volatile private var pathShelf9575: PathShape9575.Shelf? = null
+    fun pathShelf9575(): PathShape9575.Shelf? = pathShelf9575
+    internal fun setPathShelf9575(s: PathShape9575.Shelf?) { pathShelf9575 = s }
 
     /**
      * V5.0.8144 — census: the library is preallocated at [CAPACITY] (byte-quantised fingerprints + outcome columns),
@@ -251,8 +251,8 @@ object ChartLibrary7950 {
     fun statusLine(): String = synchronized(lock) {
         "motifs=$size/$CAPACITY baseUp=${"%.0f".format(if (size > 0) hits * 100.0 / size else 0.0)}% added=${added.get()} queries=${queries.get()} " +
             "src[crypto=${bySrc[SRC_CRYPTO]} solMeme=${bySrc[SRC_SOL_MEME]} bscMeme=${bySrc[SRC_BSC_MEME]} live=${bySrc[SRC_LIVE]} expert=${bySrc[SRC_EXPERT]}]" +
-            // V5.0.9574 — the path shelf beside the 20-candle motifs
-            (pathShelf9574?.let { " pathShelf9574[coins=${it.coins} anchors=${it.anchors} exit=trail${"%.0f".format(PathShape9574.TRAILS_9574[it.trail] * 100)}%]" } ?: " pathShelf9574[not built]")
+            // V5.0.9575 — the path shelf beside the 20-candle motifs
+            (pathShelf9575?.let { " pathShelf9575[coins=${it.coins} anchors=${it.anchors} exit=trail${"%.0f".format(PathShape9575.TRAILS_9575[it.trail] * 100)}%]" } ?: " pathShelf9575[not built]")
     }
 
     internal fun resetForTest() = synchronized(lock) { size = 0; hits = 0; seen = 0L; added.set(0); queries.set(0); for (i in bySrc.indices) bySrc[i] = 0 }

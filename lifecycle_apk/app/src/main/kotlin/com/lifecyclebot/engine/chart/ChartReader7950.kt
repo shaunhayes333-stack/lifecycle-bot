@@ -411,7 +411,7 @@ object ChartReader7950 {
         return why
     }
 
-    // ── V5.0.9574 — the path read: a coin from its first seconds, against named coins (PathShape9574) ──
+    // ── V5.0.9575 — the path read: a coin from its first seconds, against named coins (PathShape9575) ──
     //
     // The read above needs 21 candles, so a coin decided in its first seconds had no chart read at all (noteShort7955). The
     // launch replay already walks every stored launch's first hour off the hot path; each finished hour goes onto the path
@@ -419,109 +419,109 @@ object ChartReader7950 {
     // seconds of its life, by the coins whose hour was already complete at that second, never by itself. One row per coin.
     // Nothing here admits, refuses, sizes or exits: buySignal / admitsLive / exitFor do not look at it.
 
-    private const val PATH_MAX_ANCHORS_9574 = 24_000
-    private const val PATH_ANCHOR_MAX_SEC_9574 = 1_800
-    private const val PATH_DONE_MS_9574 = 65L * 60_000L
-    private const val PATH_ROWS_9574 = 300
-    private const val PATH_READS_PER_PASS_9574 = 60
-    private const val PATH_PLAIN_COINS_9574 = 1_500
-    internal val PATH_READ_SECS_9574 = intArrayOf(5, 10, 20, 40, 80)
+    private const val PATH_MAX_ANCHORS_9575 = 24_000
+    private const val PATH_ANCHOR_MAX_SEC_9575 = 1_800
+    private const val PATH_DONE_MS_9575 = 65L * 60_000L
+    private const val PATH_ROWS_9575 = 300
+    private const val PATH_READS_PER_PASS_9575 = 60
+    private const val PATH_PLAIN_COINS_9575 = 1_500
+    internal val PATH_READ_SECS_9575 = intArrayOf(5, 10, 20, 40, 80)
 
     /** One coin's forward read and what the coin's own path then did. */
-    class PathRow9574(val mint: String, val bornMs: Long, val atSec: Int, val read: String, val clears: Boolean,
+    class PathRow9575(val mint: String, val bornMs: Long, val atSec: Int, val read: String, val clears: Boolean,
                       val ownBestPct: Float, val ownWorstPct: Float, val ownNetPct: Float, val thin: Boolean, val ownNets: FloatArray = FloatArray(0))
 
-    private class Pass9574(val every: Int) {
-        val shelf = PathShape9574.Shelf(PATH_MAX_ANCHORS_9574)
-        val fresh = ArrayList<PathShape9574.Path>()
+    private class Pass9575(val every: Int) {
+        val shelf = PathShape9575.Shelf(PATH_MAX_ANCHORS_9575)
+        val fresh = ArrayList<PathShape9575.Path>()
         var launches = 0; var plain = 0; var ran = 0; var kept = 0; var full = 0
     }
-    @Volatile private var pass9574: Pass9574? = null
-    @Volatile private var pathEvery9574 = 4
-    @Volatile private var pathStatus9574 = "no pass yet"
-    private val pathRows9574 = LinkedHashMap<String, PathRow9574>()
+    @Volatile private var pass9575: Pass9575? = null
+    @Volatile private var pathEvery9575 = 4
+    @Volatile private var pathStatus9575 = "no pass yet"
+    private val pathRows9575 = LinkedHashMap<String, PathRow9575>()
 
     /** Pure: which plain (never ran) coins a pass keeps: one in [every], chosen by the mint itself so the choice is not the outcome. */
-    internal fun keepsPlain9574(mint: String, every: Int): Boolean = every <= 1 || (mint.hashCode() and 0x7fffffff) % every == 0
+    internal fun keepsPlain9575(mint: String, every: Int): Boolean = every <= 1 || (mint.hashCode() and 0x7fffffff) % every == 0
 
     /**
      * LaunchReplay8744's pass: one stored launch (times in ms from birth, price SOL per token, buy flags, SOL sizes). A launch
      * whose first hour is complete goes onto the pass's shelf: every coin whose own path rose to the bot's runner bar
-     * (RunnerCapture8017.RUNNER_PEAK_PCT_8017) and one in [pathEvery9574] of the rest, the latter standing for that many coins.
+     * (RunnerCapture8017.RUNNER_PEAK_PCT_8017) and one in [pathEvery9575] of the rest, the latter standing for that many coins.
      */
-    fun learnLaunch9574(mint: String, bornMs: Long, t: LongArray, p: DoubleArray, buy: BooleanArray, sol: DoubleArray?,
+    fun learnLaunch9575(mint: String, bornMs: Long, t: LongArray, p: DoubleArray, buy: BooleanArray, sol: DoubleArray?,
                         costPct: Double, delayMs: Long, stakeSol: Double, nowMs: Long = System.currentTimeMillis()) {
-        if (mint.isBlank() || nowMs - bornMs < PATH_DONE_MS_9574) return   // its hour is not over: what it did next is not known yet
-        val pass = pass9574 ?: Pass9574(pathEvery9574).also { pass9574 = it }
+        if (mint.isBlank() || nowMs - bornMs < PATH_DONE_MS_9575) return   // its hour is not over: what it did next is not known yet
+        val pass = pass9575 ?: Pass9575(pathEvery9575).also { pass9575 = it }
         pass.launches++
-        val path = PathShape9574.fold9574(mint, mint.take(6), bornMs, true, t, p, buy, sol, 3_600) ?: return
+        val path = PathShape9575.fold9575(mint, mint.take(6), bornMs, true, t, p, buy, sol, 3_600) ?: return
         if (path.n < 3) return
-        val ran = PathShape9574.runMultiple9574(path) >= 1.0 + com.lifecyclebot.engine.truth.RunnerCapture8017.RUNNER_PEAK_PCT_8017 / 100.0
+        val ran = PathShape9575.runMultiple9575(path) >= 1.0 + com.lifecyclebot.engine.truth.RunnerCapture8017.RUNNER_PEAK_PCT_8017 / 100.0
         if (ran) pass.ran++ else pass.plain++
-        val unread = synchronized(pathRows9574) { !pathRows9574.containsKey(mint) }
+        val unread = synchronized(pathRows9575) { !pathRows9575.containsKey(mint) }
         if (unread) {
             pass.fresh.add(path)
-            if (pass.fresh.size > PATH_READS_PER_PASS_9574 * 2) { pass.fresh.sortByDescending { it.t0Ms }; while (pass.fresh.size > PATH_READS_PER_PASS_9574) pass.fresh.removeAt(pass.fresh.size - 1) }
+            if (pass.fresh.size > PATH_READS_PER_PASS_9575 * 2) { pass.fresh.sortByDescending { it.t0Ms }; while (pass.fresh.size > PATH_READS_PER_PASS_9575) pass.fresh.removeAt(pass.fresh.size - 1) }
         }
-        if (!ran && !keepsPlain9574(mint, pass.every)) return
+        if (!ran && !keepsPlain9575(mint, pass.every)) return
         if (pass.shelf.full()) { pass.full++; return }
         val delaySec = ((delayMs + 999L) / 1000L).toInt().coerceIn(1, 120)
-        if (pass.shelf.add(path, bornMs + PATH_DONE_MS_9574, if (ran) 1f else pass.every.toFloat(), PATH_ANCHOR_MAX_SEC_9574, delaySec, costPct, stakeSol) > 0) pass.kept++
+        if (pass.shelf.add(path, bornMs + PATH_DONE_MS_9575, if (ran) 1f else pass.every.toFloat(), PATH_ANCHOR_MAX_SEC_9575, delaySec, costPct, stakeSol) > 0) pass.kept++
     }
 
     /**
      * LaunchReplay8744, after its last launch: the pass's shelf becomes the library's, then each newly finished launch gets its
-     * forward row: the first of [PATH_READ_SECS_9574] at which the read clears the owner's bar, else the first second it can be
+     * forward row: the first of [PATH_READ_SECS_9575] at which the read clears the owner's bar, else the first second it can be
      * read at all, with what the coin's own path made from that second.
      */
-    fun finishPass9574(costPct: Double, delayMs: Long, stakeSol: Double) {
-        val pass = pass9574 ?: return
-        pass9574 = null
+    fun finishPass9575(costPct: Double, delayMs: Long, stakeSol: Double) {
+        val pass = pass9575 ?: return
+        pass9575 = null
         pass.shelf.fit()
-        ChartLibrary7950.setPathShelf9574(pass.shelf)
-        pathEvery9574 = ((pass.plain + PATH_PLAIN_COINS_9574 - 1) / PATH_PLAIN_COINS_9574).coerceIn(1, 64)
+        ChartLibrary7950.setPathShelf9575(pass.shelf)
+        pathEvery9575 = ((pass.plain + PATH_PLAIN_COINS_9575 - 1) / PATH_PLAIN_COINS_9575).coerceIn(1, 64)
         val delaySec = ((delayMs + 999L) / 1000L).toInt().coerceIn(1, 120)
         pass.fresh.sortByDescending { it.t0Ms }
         var read = 0
-        for (path in pass.fresh.take(PATH_READS_PER_PASS_9574)) {
+        for (path in pass.fresh.take(PATH_READS_PER_PASS_9575)) {
             try { com.lifecyclebot.engine.JobCost8813.cooperate9043() } catch (_: Throwable) {}
-            val row = pathRow9574(pass.shelf, path, delaySec, costPct, stakeSol) ?: continue
-            synchronized(pathRows9574) {
-                pathRows9574[path.mint] = row
-                val it = pathRows9574.entries.iterator()
-                while (pathRows9574.size > PATH_ROWS_9574 && it.hasNext()) { it.next(); it.remove() }
+            val row = pathRow9575(pass.shelf, path, delaySec, costPct, stakeSol) ?: continue
+            synchronized(pathRows9575) {
+                pathRows9575[path.mint] = row
+                val it = pathRows9575.entries.iterator()
+                while (pathRows9575.size > PATH_ROWS_9575 && it.hasNext()) { it.next(); it.remove() }
             }
             read++
         }
-        pathStatus9574 = "launchesWithFinishedHour=${pass.launches} ran4x=${pass.ran} plain=${pass.plain} keptOnShelf=${pass.kept} oneInEveryPlain=${pass.every} shelfFull=${pass.full} " +
+        pathStatus9575 = "launchesWithFinishedHour=${pass.launches} ran4x=${pass.ran} plain=${pass.plain} keptOnShelf=${pass.kept} oneInEveryPlain=${pass.every} shelfFull=${pass.full} " +
             "forwardRowsThisPass=$read delay=${delaySec}s cost=${"%.1f".format(costPct)}% stake=$stakeSol"
     }
 
     /** Pure: one coin's forward row on [shelf] (the coin itself and every coin not finished by the read second are not searched). */
-    internal fun pathRow9574(shelf: PathShape9574.Shelf, path: PathShape9574.Path, delaySec: Int, costPct: Double, stakeSol: Double): PathRow9574? {
-        var pickAt = -1; var pick: PathShape9574.Read? = null
-        for (at in PATH_READ_SECS_9574) {
-            val f = PathShape9574.encode9574(path, at) ?: continue
+    internal fun pathRow9575(shelf: PathShape9575.Shelf, path: PathShape9575.Path, delaySec: Int, costPct: Double, stakeSol: Double): PathRow9575? {
+        var pickAt = -1; var pick: PathShape9575.Read? = null
+        for (at in PATH_READ_SECS_9575) {
+            val f = PathShape9575.encode9575(path, at) ?: continue
             val r = shelf.read(f, at, 0, path.mint, path.t0Ms + at * 1000L) ?: continue
             if (pick == null) { pick = r; pickAt = at }
-            if (PathShape9574.clearsBar9574(r)) { pick = r; pickAt = at; break }
+            if (PathShape9575.clearsBar9575(r)) { pick = r; pickAt = at; break }
         }
         val r = pick ?: return null
-        val own = PathShape9574.outcome9574(path, pickAt, delaySec, costPct, stakeSol) ?: return null
-        return PathRow9574(path.mint, path.t0Ms, pickAt, PathShape9574.row9574(r), PathShape9574.clearsBar9574(r), own.bestPct, own.worstPct, own.netPct[shelf.trail], own.thin, own.netPct)
+        val own = PathShape9575.outcome9575(path, pickAt, delaySec, costPct, stakeSol) ?: return null
+        return PathRow9575(path.mint, path.t0Ms, pickAt, PathShape9575.row9575(r), PathShape9575.clearsBar9575(r), own.bestPct, own.worstPct, own.netPct[shelf.trail], own.thin, own.netPct)
     }
 
     /**
      * The report's rows, coin by coin: first every coin whose read cleared the bar with what that coin then made (the read's
      * own forward record, trade by trade), then every coin that ran 4x that the read did not clear, then the newest others.
      */
-    fun pathSection9574(nowMs: Long = System.currentTimeMillis(), others: Int = 25): String {
-        val rows = synchronized(pathRows9574) { pathRows9574.values.toList() }.sortedByDescending { it.bornMs }
+    fun pathSection9575(nowMs: Long = System.currentTimeMillis(), others: Int = 25): String {
+        val rows = synchronized(pathRows9575) { pathRows9575.values.toList() }.sortedByDescending { it.bornMs }
         val sb = StringBuilder()
-        sb.append("  ").append(ChartLibrary7950.pathShelf9574()?.let { "shelf coins=${it.coins} anchors=${it.anchors} bytes=${it.bytes()}" } ?: "shelf not built").append(" | ").append(pathStatus9574)
+        sb.append("  ").append(ChartLibrary7950.pathShelf9575()?.let { "shelf coins=${it.coins} anchors=${it.anchors} bytes=${it.bytes()}" } ?: "shelf not built").append(" | ").append(pathStatus9575)
             .append(" | rule=shadow: each coin read at 5/10/20/40/80 s of its life by coins already finished at that second, never by itself; nothing here admits, sizes or exits\n")
-        fun line(r: PathRow9574) = "    ${r.mint.take(6)} ${r.mint} born=${(nowMs - r.bornMs) / 60_000L}minAgo ${r.read} | own after: best=${"%+.0f".format(r.ownBestPct)}% worstFirst=${"%+.0f".format(r.ownWorstPct)}% " +
-            "net=${"%+.0f".format(r.ownNetPct)}% byGiveBack[${r.ownNets.indices.joinToString(" ") { j -> "%.0f%%:%+.0f%%".format(PathShape9574.TRAILS_9574[j] * 100, r.ownNets[j]) }}]${if (r.thin) " THIN(flow under 10x stake)" else ""}\n"
+        fun line(r: PathRow9575) = "    ${r.mint.take(6)} ${r.mint} born=${(nowMs - r.bornMs) / 60_000L}minAgo ${r.read} | own after: best=${"%+.0f".format(r.ownBestPct)}% worstFirst=${"%+.0f".format(r.ownWorstPct)}% " +
+            "net=${"%+.0f".format(r.ownNetPct)}% byGiveBack[${r.ownNets.indices.joinToString(" ") { j -> "%.0f%%:%+.0f%%".format(PathShape9575.TRAILS_9575[j] * 100, r.ownNets[j]) }}]${if (r.thin) " THIN(flow under 10x stake)" else ""}\n"
         val cleared = rows.filter { it.clears }
         val ranMissed = rows.filter { !it.clears && it.ownBestPct >= com.lifecyclebot.engine.truth.RunnerCapture8017.RUNNER_PEAK_PCT_8017 }
         sb.append("  READ CLEARED THE BAR (${cleared.size}), each with what the coin then made:\n"); cleared.forEach { sb.append(line(it)) }
@@ -531,7 +531,7 @@ object ChartReader7950 {
         return sb.toString()
     }
 
-    internal fun resetPathForTest9574() { pass9574 = null; pathEvery9574 = 4; pathStatus9574 = "no pass yet"; synchronized(pathRows9574) { pathRows9574.clear() }; ChartLibrary7950.setPathShelf9574(null) }
+    internal fun resetPathForTest9575() { pass9575 = null; pathEvery9575 = 4; pathStatus9575 = "no pass yet"; synchronized(pathRows9575) { pathRows9575.clear() }; ChartLibrary7950.setPathShelf9575(null) }
 
     fun statusLine(): String =
         "tapes=${tapes.size} reads=${readsDone.get()} fineReads7982=${fineReads7982.get()} fineMotifs7982=${fineMotifs7982.get()} buys=${buys.get()} exits=${exits.get()} liveMotifs=${liveMotifs.get()} " +

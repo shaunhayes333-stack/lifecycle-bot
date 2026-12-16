@@ -7,7 +7,7 @@ import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
 /**
- * V5.0.9574 §A_CHART_LIBRARY_READS_A_COIN_FROM_ITS_FIRST_SECONDS — owner, 14 Dec 2026 23:40, on the list of builds that
+ * V5.0.9575 §A_CHART_LIBRARY_READS_A_COIN_FROM_ITS_FIRST_SECONDS — owner, 14 Dec 2026 23:40, on the list of builds that
  * would help the bot find profitable trades: "Start all four"; this is the second: "score each new coin against the shapes
  * of coins that ran, like 6LfDEx and XRPUP, at the moment they were buyable". 23:54, on how it is built: "nithing gets
  * updated in full just passed over".
@@ -30,24 +30,24 @@ import kotlin.math.sqrt
  * Nothing in this file admits, refuses, sizes or exits a trade. The read is printed, coin by coin, until its forward record
  * is tested and the owner says yes.
  */
-object PathShape9574 {
+object PathShape9575 {
     /** Look-back edges in seconds before "now": a segment is the stretch between two edges, fine near now, coarse far back. */
-    internal val EDGES_9574 = intArrayOf(0, 2, 5, 10, 20, 40, 80, 160, 320, 640, 1280, 2560, 5120)
-    internal const val SEGS_9574 = 12
+    internal val EDGES_9575 = intArrayOf(0, 2, 5, 10, 20, 40, 80, 160, 320, 640, 1280, 2560, 5120)
+    internal const val SEGS_9575 = 12
     /** Per segment: price move, range walked, buy/sell imbalance by SOL, SOL traded, prints. */
-    internal const val PER_SEG_9574 = 5
+    internal const val PER_SEG_9575 = 5
     /** Path-level: age, price vs first print, vs high so far, vs low so far, time since the high, whole-path imbalance, SOL, prints. */
-    internal const val CTX_9574 = 8
-    const val DIM_9574 = SEGS_9574 * PER_SEG_9574 + CTX_9574
+    internal const val CTX_9575 = 8
+    const val DIM_9575 = SEGS_9575 * PER_SEG_9575 + CTX_9575
     /** A value the source does not have (no buy/sell split, or the coin is younger than the segment) is missing, never a made-up number. */
-    internal const val MISSING_9574: Byte = Byte.MIN_VALUE
-    private const val Q_9574 = 24f
+    internal const val MISSING_9575: Byte = Byte.MIN_VALUE
+    private const val Q_9575 = 24f
 
     /**
      * The exits a label is read under: leave when the price falls this share below the best price seen since the buy. None is
      * chosen here: the shelf picks the one its own coins did best under ([Shelf.fit]), so the label follows the coins.
      */
-    internal val TRAILS_9574 = doubleArrayOf(0.15, 0.25, 0.35, 0.50, 0.65)
+    internal val TRAILS_9575 = doubleArrayOf(0.15, 0.25, 0.35, 0.50, 0.65)
 
     /**
      * One coin's path in the recorder's grid: bars are sparse (a bar with no print is not written), prices are multiples of
@@ -67,13 +67,13 @@ object PathShape9574 {
     }
 
     /** The recorder's bar width at [sec] seconds of a coin's life (RunnerChart9521 format v1). */
-    fun barWidth9574(sec: Int): Int = when { sec < 300 -> 1; sec < 3_600 -> 10; sec < 21_600 -> 60; else -> 300 }
+    fun barWidth9575(sec: Int): Int = when { sec < 300 -> 1; sec < 3_600 -> 10; sec < 21_600 -> 60; else -> 300 }
 
     /**
      * Pure: fold one coin's prints ([tMs] ascending, any origin; price SOL per token; buy flag; SOL size) into a [Path] on
      * the recorder's grid. Null with no usable print.
      */
-    fun fold9574(mint: String, sym: String, t0Ms: Long, bornKnown: Boolean, tMs: LongArray, p: DoubleArray, buy: BooleanArray?, sol: DoubleArray?, maxSec: Int = 86_400): Path? {
+    fun fold9575(mint: String, sym: String, t0Ms: Long, bornKnown: Boolean, tMs: LongArray, p: DoubleArray, buy: BooleanArray?, sol: DoubleArray?, maxSec: Int = 86_400): Path? {
         var first = -1
         for (i in tMs.indices) if (p[i] > 0.0 && p[i].isFinite()) { first = i; break }
         if (first < 0) return null
@@ -84,7 +84,7 @@ object PathShape9574 {
         for (i in first until tMs.size) {
             val px = p[i]; if (!(px > 0.0) || !px.isFinite()) continue
             val s = ((tMs[i] - base) / 1000L).toInt(); if (s < 0) continue; if (s >= maxSec) break
-            val w = barWidth9574(s); val start = s / w * w
+            val w = barWidth9575(s); val start = s / w * w
             if (n == 0 || start != prev) { n++; prev = start }
         }
         if (n == 0) return null
@@ -95,7 +95,7 @@ object PathShape9574 {
         for (i in first until tMs.size) {
             val px = p[i]; if (!(px > 0.0) || !px.isFinite()) continue
             val s = ((tMs[i] - base) / 1000L).toInt(); if (s < 0) continue; if (s >= maxSec) break
-            val w = barWidth9574(s); val start = s / w * w
+            val w = barWidth9575(s); val start = s / w * w
             val x = px / p0
             if (cur < 0 || sec[cur] != start) {
                 cur++
@@ -152,22 +152,22 @@ object PathShape9574 {
 
     /** A value clipped to +/-[lim] and stored as a byte; 5.0 spans +/-120, an imbalance (+/-1) is stored at +/-96. */
     private fun q(x: Double, lim: Double): Byte =
-        if (!x.isFinite()) MISSING_9574 else (x.coerceIn(-lim, lim) * (if (lim <= 1.0) 96f else Q_9574)).roundToInt().coerceIn(-127, 127).toByte()
+        if (!x.isFinite()) MISSING_9575 else (x.coerceIn(-lim, lim) * (if (lim <= 1.0) 96f else Q_9575)).roundToInt().coerceIn(-127, 127).toByte()
 
     /**
      * Pure: the shape of [p] as it stood at second [at] of its life (only bars finished by then), or null with fewer than
      * two bars. Scale-free in price (everything is a ratio); time is absolute, because a coin that did in 10 seconds what
      * another did in 10 minutes is not the same coin. A bar wider than a segment gives each segment its share of the bar.
      */
-    fun encode9574(p: Path, at: Int): ByteArray? {
+    fun encode9575(p: Path, at: Int): ByteArray? {
         val cut = p.cut(at)
         if (cut < 2 || at <= 0) return null
-        val out = ByteArray(DIM_9574)
+        val out = ByteArray(DIM_9575)
         val now = lnAt(p, cut, at.toDouble())
-        for (j in 0 until SEGS_9574) {
-            val b = (at - EDGES_9574[j]).toDouble(); val a = max(0.0, (at - EDGES_9574[j + 1]).toDouble())
-            val k = j * PER_SEG_9574
-            if (b <= 0.0 || b - a <= 0.0) { for (d in 0 until PER_SEG_9574) out[k + d] = MISSING_9574; continue }
+        for (j in 0 until SEGS_9575) {
+            val b = (at - EDGES_9575[j]).toDouble(); val a = max(0.0, (at - EDGES_9575[j + 1]).toDouble())
+            val k = j * PER_SEG_9575
+            if (b <= 0.0 || b - a <= 0.0) { for (d in 0 until PER_SEG_9575) out[k + d] = MISSING_9575; continue }
             var walk = 0.0; var bs = 0.0; var ss = 0.0; var cnt = 0.0
             // bars are sorted: start from the first that can reach into [a, b)
             var i: Int
@@ -180,9 +180,9 @@ object PathShape9574 {
             }
             out[k] = q(lnAt(p, cut, b) - lnAt(p, cut, a), 5.0)
             out[k + 1] = q(walk, 5.0)
-            out[k + 2] = if (!p.hasSides) MISSING_9574 else q(if (bs + ss > 0.0) (bs - ss) / (bs + ss) else 0.0, 1.0)
+            out[k + 2] = if (!p.hasSides) MISSING_9575 else q(if (bs + ss > 0.0) (bs - ss) / (bs + ss) else 0.0, 1.0)
             out[k + 3] = q(ln(1.0 + bs + ss), 5.0)
-            out[k + 4] = if (!p.hasSides) MISSING_9574 else q(ln(1.0 + cnt), 5.0)
+            out[k + 4] = if (!p.hasSides) MISSING_9575 else q(ln(1.0 + cnt), 5.0)
         }
         var hi = 0.0; var lo = Double.MAX_VALUE; var hiSec = 0; var tb = 0.0; var ts = 0.0; var tn = 0
         for (i in 0 until cut) {
@@ -190,22 +190,22 @@ object PathShape9574 {
             if (p.l[i] < lo) lo = p.l[i]
             tb += p.buySol[i]; ts += p.sellSol[i]; tn += p.buys[i] + p.sells[i]
         }
-        val k = SEGS_9574 * PER_SEG_9574
+        val k = SEGS_9575 * PER_SEG_9575
         out[k] = q(ln(1.0 + at) / 2.0, 5.0)
-        out[k + 1] = if (p.bornKnown) q(now, 5.0) else MISSING_9574
+        out[k + 1] = if (p.bornKnown) q(now, 5.0) else MISSING_9575
         out[k + 2] = q(now - ln(hi), 5.0)
         out[k + 3] = q(now - ln(lo), 5.0)
         out[k + 4] = q(ln(1.0 + (at - hiSec).coerceAtLeast(0)) / 2.0, 5.0)
-        out[k + 5] = if (!p.hasSides) MISSING_9574 else q(if (tb + ts > 0.0) (tb - ts) / (tb + ts) else 0.0, 1.0)
+        out[k + 5] = if (!p.hasSides) MISSING_9575 else q(if (tb + ts > 0.0) (tb - ts) / (tb + ts) else 0.0, 1.0)
         out[k + 6] = q(ln(1.0 + tb + ts), 5.0)
-        out[k + 7] = if (!p.hasSides) MISSING_9574 else q(ln(1.0 + tn) / 2.0, 5.0)
+        out[k + 7] = if (!p.hasSides) MISSING_9575 else q(ln(1.0 + tn) / 2.0, 5.0)
         return out
     }
 
     /**
      * What a buy called at second [at] made on the coin's own later path. [bestPct] the most a buyer could have made,
      * [worstPct] the deepest it stood before that best, [heldPct] holding to the end of the record, [netPct] per exit in
-     * [TRAILS_9574] after cost. [thin]: the coin's own flow after the buy was under ten times the stake, so the stake could
+     * [TRAILS_9575] after cost. [thin]: the coin's own flow after the buy was under ten times the stake, so the stake could
      * not have been sold into it and no gain is counted.
      */
     class Outcome(val entry: Double, val bestPct: Float, val worstPct: Float, val heldPct: Float, val netPct: FloatArray, val thin: Boolean, val bestSec: Int)
@@ -215,7 +215,7 @@ object PathShape9574 {
      * order was in flight (or the standing price when nothing printed). Each trailing exit is read on bar lows: a bar that
      * opens through the stop fills at its open. [costPct] is the round trip; [stakeSol] the size the label is read at.
      */
-    fun outcome9574(p: Path, at: Int, delaySec: Int, costPct: Double, stakeSol: Double): Outcome? {
+    fun outcome9575(p: Path, at: Int, delaySec: Int, costPct: Double, stakeSol: Double): Outcome? {
         val cut = p.cut(at); if (cut < 1) return null
         val landed = at + delaySec
         var entry = p.c[cut - 1]
@@ -231,9 +231,9 @@ object PathShape9574 {
         val last = if (p.n > from) p.c[p.n - 1] else entry
         var flowAll = 0.0
         for (j in from until p.n) flowAll += p.buySol[j] + p.sellSol[j]
-        val nets = FloatArray(TRAILS_9574.size)
-        for (t in TRAILS_9574.indices) {
-            val give = TRAILS_9574[t]
+        val nets = FloatArray(TRAILS_9575.size)
+        for (t in TRAILS_9575.indices) {
+            val give = TRAILS_9575[t]
             var peak = entry; var exit = last; var flow = 0.0
             for (j in from until p.n) {
                 val stop = peak * (1.0 - give)
@@ -253,10 +253,10 @@ object PathShape9574 {
      * The seconds of a coin's life it is read at: 5, 7, 10, 14, 20 ... (each about 1.4 times the last), snapped to the bar
      * grid, up to [maxSec]. Early and dense where a new coin is decided, sparse later.
      */
-    fun anchorSecs9574(maxSec: Int): IntArray {
+    fun anchorSecs9575(maxSec: Int): IntArray {
         val out = ArrayList<Int>(); var x = 5.0
         while (x <= maxSec) {
-            val s = x.roundToInt(); val w = barWidth9574(s); val snapped = s / w * w
+            val s = x.roundToInt(); val w = barWidth9575(s); val snapped = s / w * w
             if (out.isEmpty() || snapped > out.last()) out.add(snapped)
             x *= 1.41421356
         }
@@ -264,7 +264,7 @@ object PathShape9574 {
     }
 
     /** Pure: the best low-to-later-high move on bar closes (1.0 when the path never rose): the most a buyer could have made. */
-    fun runMultiple9574(p: Path): Double {
+    fun runMultiple9575(p: Path): Double {
         var lo = Double.MAX_VALUE; var best = 1.0
         for (i in 0 until p.n) { if (p.c[i] < lo) lo = p.c[i]; if (lo > 0.0 && p.c[i] / lo > best) best = p.c[i] / lo }
         return best
@@ -285,17 +285,17 @@ object PathShape9574 {
      * Byte fingerprints, one flat array; a coin is a row range. Built off the hot path (a replay pass), then read.
      */
     class Shelf(private val maxAnchors: Int) {
-        private val feats = ByteArray(maxAnchors * DIM_9574)
+        private val feats = ByteArray(maxAnchors * DIM_9575)
         private val coinOf = IntArray(maxAnchors)
         private val atSec = IntArray(maxAnchors)
         private val best = FloatArray(maxAnchors); private val worst = FloatArray(maxAnchors)
-        private val nets = FloatArray(maxAnchors * TRAILS_9574.size)
+        private val nets = FloatArray(maxAnchors * TRAILS_9575.size)
         private val mints = ArrayList<String>(); private val syms = ArrayList<String>()
         private val doneMs = ArrayList<Long>(); private val weight = ArrayList<Float>()
         private var size = 0
-        private val inv = FloatArray(DIM_9574) { 1f }
-        /** Index into [TRAILS_9574] of the exit this shelf's coins did best under. */
-        var trail: Int = TRAILS_9574.size / 2; private set
+        private val inv = FloatArray(DIM_9575) { 1f }
+        /** Index into [TRAILS_9575] of the exit this shelf's coins did best under. */
+        var trail: Int = TRAILS_9575.size / 2; private set
         val anchors: Int get() = size
         val coins: Int get() = mints.size
         fun full(): Boolean = size >= maxAnchors
@@ -307,15 +307,15 @@ object PathShape9574 {
         fun add(p: Path, doneAtMs: Long, w: Float, maxAnchorSec: Int, delaySec: Int, costPct: Double, stakeSol: Double): Int {
             var added = 0; var lastCut = -1
             val coin = mints.size
-            for (at in anchorSecs9574(min(maxAnchorSec, p.endSec))) {
+            for (at in anchorSecs9575(min(maxAnchorSec, p.endSec))) {
                 if (size >= maxAnchors) break
                 val cut = p.cut(at); if (cut == lastCut) continue
-                val f = encode9574(p, at) ?: continue
-                val o = outcome9574(p, at, delaySec, costPct, stakeSol) ?: continue
+                val f = encode9575(p, at) ?: continue
+                val o = outcome9575(p, at, delaySec, costPct, stakeSol) ?: continue
                 lastCut = cut
-                System.arraycopy(f, 0, feats, size * DIM_9574, DIM_9574)
+                System.arraycopy(f, 0, feats, size * DIM_9575, DIM_9575)
                 coinOf[size] = coin; atSec[size] = at; best[size] = o.bestPct; worst[size] = o.worstPct
-                for (t in TRAILS_9574.indices) nets[size * TRAILS_9574.size + t] = o.netPct[t]
+                for (t in TRAILS_9575.indices) nets[size * TRAILS_9575.size + t] = o.netPct[t]
                 size++; added++
             }
             if (added > 0) { mints.add(p.mint); syms.add(p.sym); doneMs.add(doneAtMs); weight.add(w) }
@@ -327,16 +327,16 @@ object PathShape9574 {
          * one that swings), and the exit the coins grew most under (sum of log growth, one vote per anchor, weighted).
          */
         fun fit() {
-            for (d in 0 until DIM_9574) {
+            for (d in 0 until DIM_9575) {
                 var n = 0; var s = 0.0; var s2 = 0.0
-                for (i in 0 until size) { val v = feats[i * DIM_9574 + d]; if (v == MISSING_9574) continue; n++; s += v; s2 += v.toDouble() * v }
+                for (i in 0 until size) { val v = feats[i * DIM_9575 + d]; if (v == MISSING_9575) continue; n++; s += v; s2 += v.toDouble() * v }
                 val sd = if (n > 1) sqrt(((s2 - s * s / n) / (n - 1)).coerceAtLeast(0.0)) else 0.0
                 inv[d] = if (sd > 0.5) (1.0 / sd).toFloat() else 0f
             }
             var bestT = trail; var bestG = Double.NEGATIVE_INFINITY
-            for (t in TRAILS_9574.indices) {
+            for (t in TRAILS_9575.indices) {
                 var g = 0.0
-                for (i in 0 until size) g += weight[coinOf[i]] * ln((1.0 + nets[i * TRAILS_9574.size + t] / 100.0).coerceAtLeast(0.02))
+                for (i in 0 until size) g += weight[coinOf[i]] * ln((1.0 + nets[i * TRAILS_9575.size + t] / 100.0).coerceAtLeast(0.02))
                 if (g > bestG) { bestG = g; bestT = t }
             }
             if (size > 0) trail = bestT
@@ -348,7 +348,7 @@ object PathShape9574 {
          * use what was known). A dimension missing on one side only counts as a full spread apart; missing on both, nothing.
          */
         fun read(f: ByteArray, at: Int, k: Int, skipMint: String?, beforeMs: Long): Read? {
-            if (f.size != DIM_9574) return null
+            if (f.size != DIM_9575) return null
             val nc = mints.size; if (nc == 0 || size == 0) return null
             val bd = FloatArray(nc) { Float.MAX_VALUE }; val ba = IntArray(nc) { -1 }
             var searched = 0
@@ -361,12 +361,12 @@ object PathShape9574 {
                     if (allowed) searched++
                 }
                 if (!allowed) continue
-                val base = i * DIM_9574; var d = 0f; var w = 0f; val lim = bd[cn]
+                val base = i * DIM_9575; var d = 0f; var w = 0f; val lim = bd[cn]
                 var j = 0
-                while (j < DIM_9574) {
+                while (j < DIM_9575) {
                     val a = f[j]; val b = feats[base + j]; val iv = inv[j]
                     if (iv > 0f) {
-                        if (a == MISSING_9574 || b == MISSING_9574) { if (a != b) { d += 1f; w += 1f } }
+                        if (a == MISSING_9575 || b == MISSING_9575) { if (a != b) { d += 1f; w += 1f } }
                         else { val x = (a - b) * iv; d += x * x; w += 1f }
                     }
                     j++
@@ -381,7 +381,7 @@ object PathShape9574 {
             val nb = ArrayList<Neighbour>(order.size)
             var sw = 0.0; var sn = 0.0; var sr = 0.0; var sd = 0.0
             for (cn in order) {
-                val i = ba[cn]; val net = nets[i * TRAILS_9574.size + trail]; val wt = weight[cn]
+                val i = ba[cn]; val net = nets[i * TRAILS_9575.size + trail]; val wt = weight[cn]
                 nb.add(Neighbour(mints[cn], syms[cn], atSec[i], sqrt(bd[cn]), best[i], worst[i], net, wt))
                 sw += wt; sn += wt * net; sd += wt * sqrt(bd[cn]); if (best[i] >= 300f) sr += wt
             }
@@ -389,13 +389,13 @@ object PathShape9574 {
             var v = 0.0
             for (x in nb) v += x.weight * (x.netPct - mean) * (x.netPct - mean)
             val se = if (nb.size > 1) sqrt(v / sw / (nb.size - 1)) else Double.NaN
-            return Read(at, nb, mean, se, sr / sw, sd / sw, TRAILS_9574[trail], searched)
+            return Read(at, nb, mean, se, sr / sw, sd / sw, TRAILS_9575[trail], searched)
         }
 
         /** How many coins a read looks at: the square root of the coins it may search, never fewer than 5 nor more than 30. */
         fun kFor(coinsAllowed: Int): Int = sqrt(coinsAllowed.toDouble()).roundToInt().coerceIn(5, 30)
 
-        fun bytes(): Long = feats.size.toLong() + maxAnchors * (4L + 4 + 4 + 4 + 4L * TRAILS_9574.size)
+        fun bytes(): Long = feats.size.toLong() + maxAnchors * (4L + 4 + 4 + 4 + 4L * TRAILS_9575.size)
     }
 
     /**
@@ -403,16 +403,16 @@ object PathShape9574 {
      * neighbours' average after costs, less one standard error, at or above [barPct], on at least [minCoins] named coins.
      * Printed beside each row; it starts nothing.
      */
-    fun clearsBar9574(r: Read?, barPct: Double = 25.0, minCoins: Int = 8): Boolean =
+    fun clearsBar9575(r: Read?, barPct: Double = 25.0, minCoins: Int = 8): Boolean =
         r != null && r.neighbours.size >= minCoins && r.netSe.isFinite() && r.netMean - r.netSe >= barPct
 
     /** One printed row of a read: the three nearest coins by name, then what the neighbours' own paths made. */
-    fun row9574(r: Read): String {
+    fun row9575(r: Read): String {
         val near = r.neighbours.take(3).joinToString(" ") {
             "${it.sym.ifBlank { it.mint.take(6) }}@${it.atSec}s(d=${"%.2f".format(it.dist)} best=${"%+.0f".format(it.bestPct)}% net=${"%+.0f".format(it.netPct)}%)"
         }
         return "at=${r.atSec}s nearest[$near] coins=${r.neighbours.size}/${r.coinsSearched} ran4x=${"%.0f".format(r.ranShare * 100)}% " +
             "netAfterCost=${"%+.1f".format(r.netMean)}%±${if (r.netSe.isFinite()) "%.1f".format(r.netSe) else "-"} dist=${"%.2f".format(r.distMean)} " +
-            "exit=trail${"%.0f".format(r.trail * 100)}% clearsBar=${if (clearsBar9574(r)) "Y" else "N"}"
+            "exit=trail${"%.0f".format(r.trail * 100)}% clearsBar=${if (clearsBar9575(r)) "Y" else "N"}"
     }
 }

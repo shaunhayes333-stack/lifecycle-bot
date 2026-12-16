@@ -1,9 +1,9 @@
 {
-  "version": "5.0.9574",
+  "version": "5.0.9575",
   "baseline": "a49f0d9bdc59b204c9b46c6874c66cfa11a52805",
   "hypothesis": "The chart library could not read a coin before its 21st candle, while the runners of the 14 December 22:01 report were decided at 2 to 70 seconds of life. A path shelf inside ChartLibrary7950 and ChartReader7950, fed by the launch replay's existing pass, reads each new coin from its first seconds against named coins whose hour was already over, never against itself, and prints one row per coin with what that coin then made under five give-back exits. It is shadow: it admits, sizes and exits nothing. On 120 fetched on-chain paths the read cleared its bar on 31 coins, of which 13 made money and 18 lost, so it is not proven; this build exists to collect its forward record on the phone's own launches, coin by coin.",
   "authority": {
-    "entry": "Unchanged. ChartReader7950.buySignal and admitsLive do not look at the path read; no file outside the library, its reader, the replay pass, the report and the engine schedule references it (Aate9574ChartPathShadowTest.thePathReadReachesNoDecision, locked rule R147).",
+    "entry": "Unchanged. ChartReader7950.buySignal and admitsLive do not look at the path read; no file outside the library, its reader, the replay pass, the report and the engine schedule references it (Aate9575ChartPathShadowTest.thePathReadReachesNoDecision, locked rule R147).",
     "exit": "Unchanged. ChartReader7950.exitFor does not look at the path read; the give-back exits are labels on stored coins, printed only."
   },
   "regression_risks": [
@@ -61,7 +61,7 @@
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PipelineHealthCollector.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/chart/ChartLibrary7950.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/chart/ChartReader7950.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/chart/PathShape9574.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/chart/PathShape9575.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchReplay8744.kt"
   ],
   "tests": [
@@ -76,8 +76,8 @@
     "tools/paired_evidence.py",
     "tools/test_dual_capture_evidence.py",
     "tools/test_no_regression.py",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9574ChartPathTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9574ChartPathShadowTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9575ChartPathTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9575ChartPathShadowTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9171LiveLearnersRunTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9133EngineBudgetTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8822LaunchChartsTest.kt",
@@ -85,15 +85,15 @@
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/chart/PathShape9574.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9574ChartPathTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/chart/ChartReader7950.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9574ChartPathShadowTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/chart/ChartLibrary7950.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9574ChartPathShadowTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchReplay8744.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9574ChartPathShadowTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PipelineHealthCollector.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9574ChartPathShadowTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/chart/PathShape9575.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9575ChartPathTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/chart/ChartReader7950.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9575ChartPathShadowTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/chart/ChartLibrary7950.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9575ChartPathShadowTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchReplay8744.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9575ChartPathShadowTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PipelineHealthCollector.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9575ChartPathShadowTest.kt",
       "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/EngineBudget9133.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9171LiveLearnersRunTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "d59aa258ff3f916b60600622ca8f9873db0c75c8a9ec52c1a945d0907dbd16d9",
+    "tested_change": "7557240178d5d343d9ab6af97f14dfe7622ea966941b0dadd288e03aa1b6112c",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],

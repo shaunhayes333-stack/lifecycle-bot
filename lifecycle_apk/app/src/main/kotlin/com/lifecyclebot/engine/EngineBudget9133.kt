@@ -56,15 +56,15 @@ object EngineBudget9133 {
      * from the tape, so they run on their schedule whatever their record, held back only when memory pressure is HARD or
      * CRITICAL. The desks, the lab and the replay evaluators stay under the rule.
      */
-    internal val LIVE_LEARNERS_9171: Set<String> = setOf("launchAge9073", "catchHead9069", "pathShelf9574")
+    internal val LIVE_LEARNERS_9171: Set<String> = setOf("launchAge9073", "catchHead9069", "pathShelf9575")
 
     /**
-     * V5.0.9574 — the chart library's path shelf (ChartReader7950.learnLaunch9574) reads every coin from its first seconds
+     * V5.0.9575 — the chart library's path shelf (ChartReader7950.learnLaunch9575) reads every coin from its first seconds
      * against named coins. It is shadow: its record arms nothing, so its probe is never true. Its forward rows exist only if
      * it runs, so it is a live learner under 9171: on the launch replay's schedule, held back only when memory pressure is
      * HARD or CRITICAL.
      */
-    private val NEVER_ARMED_9574: Map<String, () -> Boolean> = mapOf("pathShelf9574" to { false })
+    private val NEVER_ARMED_9575: Map<String, () -> Boolean> = mapOf("pathShelf9575" to { false })
 
     @Volatile internal var chargingForTest9133: Boolean? = null
     @Volatile internal var behindForTest9133: Boolean? = null
@@ -100,8 +100,8 @@ object EngineBudget9133 {
      * counted: armed runs, idle runs while charging, skipped.
      */
     fun mayRun9133(name: String): Boolean {
-        // V5.0.9574 — a shadow learner has a row too (its probe is never true), so memory pressure can hold it; was PROBES_9133 only
-        val row = rows[name] ?: (PROBES_9133[name] ?: NEVER_ARMED_9574[name])?.let { p -> rows.computeIfAbsent(name) { Row(p) } } ?: return true
+        // V5.0.9575 — a shadow learner has a row too (its probe is never true), so memory pressure can hold it; was PROBES_9133 only
+        val row = rows[name] ?: (PROBES_9133[name] ?: NEVER_ARMED_9575[name])?.let { p -> rows.computeIfAbsent(name) { Row(p) } } ?: return true
         val armed = try { row.armed() } catch (_: Throwable) { false }
         row.lastArmed = armed
         if (name in LIVE_LEARNERS_9171 && !armed) {   // V5.0.9171 — a live learner arms only by running
