@@ -71,6 +71,11 @@ object CoinExit9452 {
         @Volatile var seenAt = 0L
         var lastSellMs = 0L
         var lastWasSlice = false
+        // V5.0.9587 — the coin's own mark cadence (gaps between observed marks); the running window follows it
+        val gaps9587 = LongArray(com.lifecyclebot.engine.truth.MarkCadence9587.GAPS_9587)
+        val gapScratch9587 = LongArray(com.lifecyclebot.engine.truth.MarkCadence9587.GAPS_9587)
+        var gapN9587 = 0
+        @Volatile var windowMs9587 = com.lifecyclebot.engine.truth.MarkCadence9587.UNKNOWN_MS_9587
     }
     private val states = ConcurrentHashMap<String, State>()
     // Only actual observations advance the position clock.
@@ -85,6 +90,7 @@ object CoinExit9452 {
     internal const val RUNNING_MS_9456 = 15_000L
     private val doctrineMarks9456 = AtomicLong(0)
     private val notRunning9456 = AtomicLong(0)
+    private val ownCadenceKept9587 = AtomicLong(0)
     private val held = AtomicLong(0)
     private val partialsHeld = AtomicLong(0)
     private val exits = ConcurrentHashMap<String, AtomicLong>()
@@ -134,7 +140,8 @@ object CoinExit9452 {
         (try { RunnerDoctrine8584.ownExit8630(reason) } catch (_: Throwable) { false })
 
     /** Pure (V5.0.9456): owning is running — a mark here inside [RUNNING_MS_9456]. */
-    fun running9456(lastMarkMs: Long?, nowMs: Long): Boolean = lastMarkMs != null && nowMs - lastMarkMs in 0L..RUNNING_MS_9456
+    fun running9456(lastMarkMs: Long?, nowMs: Long, windowMs: Long = RUNNING_MS_9456): Boolean =
+        lastMarkMs != null && nowMs - lastMarkMs in 0L..maxOf(windowMs, RUNNING_MS_9456)   // V5.0.9587 — the coin's own cadence, never under 15 s
 
     /** V5.0.9456 — does the runner doctrine own this position's green side (its entry lane rides the doctrine)? */
     // ── V5.0.9462 §THE_STOP_AND_THE_TAKE_START_AT_THE_DESIGN_AND_FOLLOW_THEIR_OWN_REGRET — owner, 13 Dec 00:33: "built from a
@@ -184,7 +191,12 @@ object CoinExit9452 {
     /** Does this exit own [ts]'s open live position AND run its exit (V5.0.9456: a mark here in the last 15 s)? */
     private fun ownsRunning9456(ts: TokenState): Boolean {
         if (!owns9452(ts)) return false
-        if (running9456(states[key(ts)]?.seenAt, System.currentTimeMillis())) return true
+        val st9587 = states[key(ts)]
+        val now9587 = System.currentTimeMillis()
+        if (running9456(st9587?.seenAt, now9587, st9587?.windowMs9587 ?: RUNNING_MS_9456)) {
+            if (!running9456(st9587?.seenAt, now9587)) ownCadenceKept9587.incrementAndGet()   // past 15 s, inside its own cadence
+            return true
+        }
         notRunning9456.incrementAndGet()
         try { PipelineHealthCollector.labelInc("COINEXIT_NOT_RUNNING_RELEASED_9456") } catch (_: Throwable) {}
         return false
@@ -279,6 +291,11 @@ object CoinExit9452 {
         if (stopMult9462 > 1.0) stopRoom9462.incrementAndGet()
         synchronized(st) {
             if (at < st.seenAt || (at == st.seenAt && g != st.lastGross)) return true
+            if (st.seenAt > 0L && at > st.seenAt) {   // V5.0.9587 — one more gap of this coin's own marks
+                st.gaps9587[st.gapN9587 % st.gaps9587.size] = at - st.seenAt
+                st.gapN9587++
+                st.windowMs9587 = com.lifecyclebot.engine.truth.MarkCadence9587.windowMs9587(st.gaps9587, st.gapN9587, st.gapScratch9587)
+            }
             st.seenAt = at
             if (g > st.peak) st.peak = g
             val bar = at / BAR_MS_9452
@@ -332,7 +349,7 @@ object CoinExit9452 {
     /** The pipeline report's line. */
     fun statusLine9452(): String =
         "coinExit9452{held=${held.get()} partialsHeld=${partialsHeld.get()} exits=${exits.entries.sortedBy { it.key }.joinToString(",") { "${it.key}:${it.value.get()}" }} tracked=${states.size} invalidMark9489=${invalidMark9489.get()} " +
-            "doctrineLossSideMarks9456=${doctrineMarks9456.get()} notRunningReleased9456=${notRunning9456.get()} " +
+            "doctrineLossSideMarks9456=${doctrineMarks9456.get()} notRunningReleased9456=${notRunning9456.get()} ownCadenceKept9587=${ownCadenceKept9587.get()} " +
             "stop9462{doctrineFloor=${DOCTRINE_STOP_PCT_9462.toInt()}% marksWithRegretRoom=${stopRoom9462.get()} takeHeldByRegret=${takeHeldByRegret9462.get()}}} " +
             LiveProfitLock9499.report()
 }

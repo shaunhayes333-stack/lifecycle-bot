@@ -3351,7 +3351,7 @@
     },
     {
       "id": "R103_TARGET_EXIT_DOCTRINE_GREEN_9456",
-      "rule": "On a runner-doctrine lane the 9060 doctrine (TIERS_7967 ladder, doctrine / hunter / launch trails) sells the green side and CoinExit9452 is the loss side only (stop -R, R from 15 % and the lane's exit regret since 5.0.9462); CoinExit9452 holds other exits only while its own mark loop ran for the position in the last 15 s. An unread stage is advisory. A proven pump.fun Mayhem coin is refused by the fact.",
+      "rule": "On a runner-doctrine lane the 9060 doctrine (TIERS_7967 ladder, doctrine / hunter / launch trails) sells the green side and CoinExit9452 is the loss side only (stop -R, R from 15 % and the lane's exit regret since 5.0.9462); CoinExit9452 holds other exits only while its own mark loop saw a price for the position inside the coin's own mark cadence (4x the median gap between its last observed marks; 15 s at least, 120 s at most, 45 s until three gaps exist; 15 s for every coin before 5.0.9587). An unread stage is advisory. A proven pump.fun Mayhem coin is refused by the fact.",
       "owner": "Owner 12 Dec 22:48 \"break any locked rule that doesn't make sense\"; 22:50 \"full memetrader sweep\"",
       "evidence": "Per-coin replay n8,821: CoinExit -3.6 % / -9.5 % (9-pt gap), runners +95 %; doctrine -1.9 % / -7.9 %, runners +125 %; unread stage n5,304 +0.3 % vs read +0.5 %",
       "datamap": "## 5.0.9456. Target behaviour: on a runner-doctrine lane the 9060 doctrine sells the green side and the per-coin exit is the loss side; an exit that is not running owns nothing; an unread stage is not a no; a proven Mayhem coin is refused by the fact (9456)",
@@ -3371,6 +3371,14 @@
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/LiquidityOwnership8522.kt",
           "contains": "\"PUMP_MAYHEM_REFUSED_9456\""
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
+          "contains": "if (running9456(st9587?.seenAt, now9587, st9587?.windowMs9587 ?: RUNNING_MS_9456)) {"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/MarkCadence9587.kt",
+          "contains": "return (K_9587 * med).coerceIn(MIN_MS_9587, MAX_MS_9587)"
         }
       ],
       "history": [
@@ -3385,6 +3393,12 @@
           "change": "Amended: the loss side's R starts at 15 % and follows the lane's exit regret.",
           "datamap": "## 5.0.9462. Every byte has an owner; the hunter trains itself on the tape it trades; stops, takes, the score floor and learned doors start at the design and follow their own target-exit record (9462)",
           "approval": "Owner 13 Dec 01:14 \"do all 4 now plus the issues you find in the data logs\"; 00:33 \"built from a first trade mindset and then self improve from there\""
+        },
+        {
+          "version": "5.0.9587",
+          "change": "Amended: the running window follows the coin's own mark cadence (15 s floor, 120 s cap).",
+          "datamap": "## 5.0.9587. The per-coin exit stays the owner at the coin's own mark cadence",
+          "approval": "Owner 17 December: “yes go, repair and land 103 then 113 and add work on below as a priority.” (list: “Stops cutting coins that then ran”); “we need to allow pins to be held long term”."
         }
       ]
     },
