@@ -309,7 +309,15 @@ def run(args, out: Path) -> None:
     depth += "\n\n".join(function(bodies["OnChainDepth8038.kt"], name) for name in depth_methods) + "\n}\n"
     write("OnChainDepth8038.kt", depth)
     hot_methods = ["reserveFirst8486", "venueReserveSellEstimate", "cpSellOutSol8198"]
-    hot = HOT_PREFIX.rsplit("}", 1)[0] + "\n\n".join(function(bodies["HeldHotMarkAuthority7419.kt"], name) for name in hot_methods) + "\n}\n"
+    hot_body = bodies["HeldHotMarkAuthority7419.kt"]
+    hot = HOT_PREFIX.rsplit("}", 1)[0]
+    # Current sources share the exact raw-quantity scaler with the executable quote path.
+    # Old frozen refs predate it. Compile the real production helper when present, not a stub.
+    if "fun scaledHeldQuantity9567(" in hot_body:
+        start = hot_body.index("    private val heldQuantityScales9567 = ")
+        stop = hot_body.index("    /** Pure: USD per token from a sell quote", start)
+        hot += hot_body[start:stop]
+    hot += "\n\n".join(function(hot_body, name) for name in hot_methods) + "\n}\n"
     write("HeldHotMarkAuthority7419.kt", hot)
     for name, body in {"OkHttpBoundary.kt": OKHTTP, "EngineBoundary.kt": ENGINE,
                        "NetworkBoundary.kt": NETWORK, "TruthBoundary.kt": TRUTH,

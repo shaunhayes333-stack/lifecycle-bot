@@ -1007,6 +1007,9 @@ object CandidateAdmission8136 {
         }
 
         // 4. execution economics: the expected executable move must clear NetEdge8030.EDGE_MULT x the round trip.
+        // A missing critical LIVE input means the current executable economics are not ready.
+        // Do not terminally refuse on a lower-ranked setup's provisional move while hydration is still due.
+        val criticalMissing8170 = c.missingInputs.filter(::criticalMissing8170)
         val econKnown = decisionGross.isFinite() && c.costPct.isFinite()
         if (econKnown && !NetEdge8030.entryClears8030(decisionGross, c.costPct, c.costMargin8391) && paperExplore8539) {
             trace += "paperExplore8539 economicsAdvisory gross=${fmt8136(decisionGross)} cost=${fmt8136(c.costPct)}"
@@ -1015,7 +1018,8 @@ object CandidateAdmission8136 {
             // V5.0.9338 — retain the desk's historic refusal study for paper exploration only.
             trace += "economicsRefusedPays9338 lane=${c.lane} gross=${fmt8136(decisionGross)} cost=${fmt8136(c.costPct)}"
             try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("ECONOMICS_REFUSED_PAYS_9338_${c.lane.uppercase()}") } catch (_: Throwable) {}
-        } else if (econKnown && !NetEdge8030.entryClears8030(decisionGross, c.costPct, c.costMargin8391)) {
+        } else if (econKnown && (!c.live || criticalMissing8170.isEmpty()) &&
+            !NetEdge8030.entryClears8030(decisionGross, c.costPct, c.costMargin8391)) {
             // V5.0.8204 — the refusal names its evidence: expected gross, round-trip cost at the ticket it was costed at
             // (CostMeter8151 last ticket / default), and the cost breakdown. 5.0.8202: 319 economic refusals, no record of
             // which notional or liquidity they were judged at.
@@ -1029,7 +1033,6 @@ object CandidateAdmission8136 {
         // V5.0.8283 — history the token is too young to have is recorded here, never waited for (LifecycleData8283).
         if (c.historyUnavailable8283.isNotEmpty()) trace += "historyUnavailable8283=${c.historyUnavailable8283.joinToString(",")} judgedOnLaunchEvidence"
         val stale = priceStale8136(c.priceAgeMs, c.hotLaunch, c.live, feedPeriodMs8855(c.lane))
-        val criticalMissing8170 = c.missingInputs.filter(::criticalMissing8170)
         val nativeOptional8213 = c.missingInputs.isNotEmpty() && edge == null &&
             optionalNativeContextClears8213(c, decisionGross)
         // V5.0.8279 — the native admit sits behind the generic V3 floor again (8114 doctrine, 7843 second floor).

@@ -424,11 +424,24 @@ object HeldHotMarkAuthority7419 {
     private val execAttempt7876 = java.util.concurrent.ConcurrentHashMap<String, Long>()
     private val quoteApi7876 by lazy { com.lifecyclebot.network.JupiterApi("", observationOnly7397 = true) }
 
+    // 10^0..10^18 and integers up to 2^53 are exactly representable in binary64.
+    // One correctly rounded division equals the decimal conversion in that range.
+    // Larger raw quantities retain the decimal path to avoid rounding the numerator first.
+    private val heldQuantityScales9567 = doubleArrayOf(
+        1e0, 1e1, 1e2, 1e3, 1e4, 1e5, 1e6, 1e7, 1e8, 1e9,
+        1e10, 1e11, 1e12, 1e13, 1e14, 1e15, 1e16, 1e17, 1e18,
+    )
+
+    internal fun scaledHeldQuantity9567(rawQty: java.math.BigInteger, decimals: Int): Double =
+        if (rawQty.signum() > 0 && rawQty.bitLength() <= 53 && decimals in 0..18)
+            rawQty.toLong().toDouble() / heldQuantityScales9567[decimals]
+        else java.math.BigDecimal(rawQty).movePointLeft(decimals).toDouble()
+
     /** Pure: USD per token from a sell quote of [rawQty] at [decimals] returning [outLamports]. */
     internal fun sellQuotePriceUsd7876(outLamports: Long, rawQty: java.math.BigInteger, decimals: Int, solUsd: Double): Double? {
         if (outLamports <= 0L || rawQty.signum() <= 0 || decimals !in 0..18) return null
         if (!solUsd.isFinite() || solUsd <= 20.0 || solUsd >= 5_000.0) return null
-        val tokens = java.math.BigDecimal(rawQty).movePointLeft(decimals).toDouble()
+        val tokens = scaledHeldQuantity9567(rawQty, decimals)
         if (!tokens.isFinite() || tokens <= 0.0) return null
         val px = (outLamports / 1e9 * solUsd) / tokens
         return px.takeIf { it.isFinite() && it > 0.0 }
@@ -579,7 +592,7 @@ object HeldHotMarkAuthority7419 {
                                           nowMs: Long = System.currentTimeMillis(), countMiss: Boolean = true,
                                           heldLive9527: Boolean = false): SellEstimate? {
         if (decimals !in 0..18 || rawQty.signum() <= 0 || !solUsd.isFinite() || solUsd <= 20.0 || solUsd >= 5_000.0) return null
-        val tokens = java.math.BigDecimal(rawQty).movePointLeft(decimals).toDouble()
+        val tokens = scaledHeldQuantity9567(rawQty, decimals)
         if (!tokens.isFinite() || tokens <= 0.0) return null
         val pool = try { OnChainDepth8038.freshRead8198(mint, RESERVE_MARK_MAX_AGE_MS_8198, nowMs) } catch (_: Throwable) { null }
         val curve = if (pool == null) try { CurveReserves7951.activeExitObservation(mint, nowMs, RESERVE_MARK_MAX_AGE_MS_8198) } catch (_: Throwable) { null } else null

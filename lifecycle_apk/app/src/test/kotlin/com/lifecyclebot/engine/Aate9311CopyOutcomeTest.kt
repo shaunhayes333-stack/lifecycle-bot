@@ -388,7 +388,7 @@ class Aate9311CopyOutcomeTest {
         val executor = src("engine/Executor.kt")
         assertFalse(executor.contains("?.recordResult("))
         assertFalse(executor.contains("am.copyTriggerWallet"))
-        assertTrue(executor.contains("pendingProofBind7868(sealedIntent7835, canonicalAttemptPosition7863)"))
+        assertTrue(executor.contains("pendingProofBind7868(sealedIntent7835, canonicalAttemptPosition7863, capturedEntry9508)"))
         val recovery = src("engine/LiveCanonicalRecovery6686.kt")
         assertTrue(recovery.contains("completePromotedEntryEvidence9311(mint, pendingSameMint7133.positionId, promoPrice7876)"))
         assertTrue(recovery.contains("LivePendingAttempt7868.completePromotedEntry9311(mint, positionId, entryPriceUsd"))

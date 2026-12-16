@@ -302,8 +302,13 @@ class Aate8527NativeSolLedgerPrecisionTest {
                 assertTrue(name, source.contains("dailyPnlLamports8527.addAndGet(settledSlicePnlLamports8527)"))
                 assertTrue(name, source.contains("val pnlPct = outcome8527.returnPct"))
             } else {
-                assertTrue(name, source.contains("canonicalSlice8527?.realizedPnlSol"))
-                assertTrue(name, source.contains("canonicalSlice8527?.realizedPnlPct"))
+                val close = source.substringAfter("fun exitRide(")
+                val requireReceipt = close.indexOf("val receipt = canonicalSlice8527 ?: return")
+                val verifyLot = close.indexOf("receipt.belongsToHistory8527(row8527)")
+                val pnlSol = close.indexOf("val pnlSol = receipt.realizedPnlSol")
+                assertTrue(name, requireReceipt >= 0 && requireReceipt < verifyLot && verifyLot < pnlSol)
+                assertTrue(name, close.contains("val pnlPct = receipt.realizedPnlPct"))
+                assertTrue(name, close.contains("WholePositionEconomics7835.from(row8527).returnPct"))
             }
         }
         val executor = java.io.File(root + "engine/Executor.kt").readText()

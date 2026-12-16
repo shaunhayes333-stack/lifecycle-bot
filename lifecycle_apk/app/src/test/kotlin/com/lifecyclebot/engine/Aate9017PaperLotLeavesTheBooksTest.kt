@@ -149,8 +149,15 @@ class Aate9017PaperLotLeavesTheBooksTest {
         assertTrue(life.contains("com.lifecyclebot.engine.truth.PaperRetire9017.isRetired9017(p)"))
         val alt = src("perps/CryptoAltTrader.kt")
         assertTrue(alt.contains("if (pos.isPaper && com.lifecyclebot.engine.PaperStopLifecycle8521.confirmedClosed(pos.id)) {"))
-        for (f in listOf("perps/CommoditiesTrader.kt", "perps/MetalsTrader.kt", "perps/ForexTrader.kt"))
+        for (f in listOf("perps/CommoditiesTrader.kt", "perps/ForexTrader.kt"))
             assertTrue(f, src(f).contains("if (com.lifecyclebot.engine.PaperStopLifecycle8521.confirmedClosed(position.id)) {"))
+        val metals = src("perps/MetalsTrader.kt")
+        val refused = metals.substringAfter("if (!canonicalClose6486.applied)").substringBefore("PAPER CLOSE REJECTED:")
+        val exactRow = refused.indexOf("CanonicalPositionAuthority6441.getPosition(position.id)")
+        val verifiedOwner = refused.indexOf("ownerA12.mayRetire(row)")
+        val compareInstance = refused.indexOf("if (observed === position) null else observed")
+        assertTrue("Metals retires only the same verified terminal owner", exactRow >= 0 &&
+            exactRow < verifiedOwner && verifiedOwner < compareInstance)
 
         val canon = src("engine/truth/CanonicalPositionAuthority6441.kt")
         val rebuild = canon.substringAfter("fun rebuildPaperFromEvents6486(").substringBefore("fun pendingEntryPositions6461(")

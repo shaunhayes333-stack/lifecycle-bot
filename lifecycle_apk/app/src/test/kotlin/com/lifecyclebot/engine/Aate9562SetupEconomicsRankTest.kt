@@ -50,6 +50,19 @@ class Aate9562SetupEconomicsRankTest {
             A.decide8136(c.copy(missingInputs = listOf("PRICE:UNKNOWN"))) { false }.terminal)
     }
 
+    @Test fun missingCriticalQuoteDefersRatherThanRefusingOnProvisionalEconomics() {
+        val thin = candidate(90.0, 1.0).copy(expectedGrossPct = 1.0)
+        val incomplete = thin.copy(missingInputs = listOf("QUOTE:UNKNOWN", "OPTIONAL_SHAPE"))
+        val d = A.decide8136(incomplete) { false }
+        assertFalse(d.admitted)
+        assertEquals(A.Terminal8136.DEFER_DATA, d.terminal)
+        assertEquals("DATA_INCOMPLETE_DEFER_8136", d.reason)
+        assertTrue(d.trace.contains("missing=QUOTE:UNKNOWN"))
+        assertEquals("EXECUTION_ECONOMICS_8136", A.decide8136(thin) { false }.reason)
+        assertEquals("SAFETY_REFUSED_8136",
+            A.decide8136(incomplete.copy(safetyRefusal = "FREEZE_AUTHORITY")) { false }.reason)
+    }
+
     @Test fun twoViableSetupsDoNotSwitchWhenOnlyTheirPooledRankingSwaps() {
         val original = candidate(20.0, 20.0)
         val swapped = original.copy(setups = listOf(e(selected, 20.0), e(alternate, 25.0)))

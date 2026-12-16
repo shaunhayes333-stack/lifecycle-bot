@@ -34,7 +34,7 @@ class Aate7869SpecialistExecTest {
     }
 
     @Test fun pendingProofBindsTheReservationAndWalletPromotionStampsExec() {
-        assertTrue(src("engine/Executor.kt").contains("pendingProofBind7868(sealedIntent7835, canonicalAttemptPosition7863)"))
+        assertTrue(src("engine/Executor.kt").contains("pendingProofBind7868(sealedIntent7835, canonicalAttemptPosition7863, capturedEntry9508)"))
         val rec = src("engine/LiveCanonicalRecovery6686.kt")
         assertTrue(rec.contains("completePromotedEntryEvidence9311(mint, pendingSameMint7133.positionId, promoPrice7876)"))
         assertTrue(rec.contains("LivePendingAttempt7868.completePromotedEntry9311(mint, positionId, entryPriceUsd"))

@@ -63,7 +63,7 @@ class ExecutionSpineAcceptance6647Test {
         assertFalse(crypto.contains("TradeAuthorizer.authorize("))
         // Superseded in part by V5.0.8883: the live position is built by the one construction the crypto twin shares
         // (entryPosition8883); its id is still the canonical intent's attempt id, never a counter.
-        assertTrue(crypto.contains("val position = entryPosition8883(\"ALT:${'$'}{canonicalCryptoIntent6565.attemptId}\", signal, isSpot, candidate, mktSym,"))
+        assertTrue(crypto.contains("var position = entryPosition8883(\"ALT:${'$'}{canonicalCryptoIntent6565.attemptId}\", signal, isSpot, candidate, mktSym,"))
         assertTrue(crypto.contains("            id             = id,"))
         assertTrue(authorizer.contains("!finality.allowed || finality.shadowOnly"))
         assertFalse(replay.contains("gross - t.pnlSol"))

@@ -87,9 +87,21 @@ class Aate8883CryptoTwinTest {
         val twin = src("perps/CryptoTwin8883.kt")
         assertTrue(twin.contains("CryptoAltTrader.evict8883(pos.getPnlPct(), nowMs - pos.openTime, t.rungIdx, t.trailPeak)"))
         assertTrue(twin.contains("CryptoAltTrader.exitTick8883(updated.id, updated, mark, markKey, t.strike, NO_SINK_8883)"))
-        // the twin opens on the position the live book builds, through one construction
-        assertTrue(alt.contains("val position = entryPosition8883(\"ALT:\${canonicalCryptoIntent6565.attemptId}\", signal, isSpot, candidate, mktSym,"))
+        // The twin starts from the common decision projection. LIVE rebinds that draft
+        // to confirmed economics before the funded book sees it; the twin stays virtual.
+        assertTrue(alt.contains("var position = entryPosition8883(\"ALT:\${canonicalCryptoIntent6565.attemptId}\", signal, isSpot, candidate, mktSym,"))
         assertTrue(alt.contains("if (!paper7803) try { CryptoTwin8883.open8883(position, candidate.selectedLane) }"))
+        val entryToBook = alt.substringAfter("var position = entryPosition8883(")
+            .substringBefore("positions[position.id]         = position")
+        val twinOpen = entryToBook.indexOf("CryptoTwin8883.open8883(position, candidate.selectedLane)")
+        val execute = entryToBook.indexOf("executeLiveTradeAtSize(position.id")
+        val confirmed = entryToBook.indexOf("val openedA23 = liveResult7434 as? LiveCryptoOpenResult7434.Opened ?: return")
+        val rebind = entryToBook.indexOf("position = projectConfirmedOpenA23(position, canonicalA23, openedA23.mint, openedA23.signature) ?: run")
+        val mark = entryToBook.indexOf("markConfirmed(canonicalCryptoIntent6565, position.id)")
+        assertTrue("only the confirmed live projection reaches the funded book",
+            alt.contains("positions[position.id]         = position") &&
+                twinOpen >= 0 && twinOpen < execute && execute < confirmed &&
+                confirmed < rebind && rebind < mark)
         assertTrue(alt.contains("if (!paper7803 && !com.lifecyclebot.engine.truth.CryptoSignalEngine8857.integrityReason8857(canonicalCryptoAdmission6565.reason))"))
     }
 

@@ -3706,7 +3706,7 @@ class GoldenTapeRegressionTest {
         val express4223 = java.io.File("src/main/kotlin/com/lifecyclebot/v3/scoring/ShitCoinExpress.kt").readText()
         val botService4223 = java.io.File("src/main/kotlin/com/lifecyclebot/engine/BotService.kt").readText()
         val positionPersistence4223 = java.io.File("src/main/kotlin/com/lifecyclebot/engine/PositionPersistence.kt").readText()
-        assertTrue("V5.0.8527: Express recovery sizing reads canonical measured daily P&L and preserves active ride ownership", express4223.contains("EXPRESS_DAILY_LOSS_RECOVERY_PROBE_4223") && express4223.contains("positionSol *= dailyLossSizeMult8527") && express4223.contains("fun restoreRide(ride: ExpressRide)") && !express4223.contains("return noRide(\"DAILY_LOSS_LIMIT") && botService4223.contains("ts.position.qtyToken > 0.0 || ts.position.pendingVerify || ts.position.isOpen) com.lifecyclebot.v3.scoring.ShitCoinExpress.boardRide") && positionPersistence4223.contains("EXPRESS_RESTORED_ACTIVE_RIDE_4223"))
+        assertTrue("V5.0.8527: Express recovery sizing reads canonical measured daily P&L and preserves active ride ownership", express4223.contains("EXPRESS_DAILY_LOSS_RECOVERY_PROBE_4223") && express4223.contains("positionSol *= dailyLossSizeMult8527") && express4223.contains("fun restoreRide(ride: ExpressRide)") && !express4223.contains("return noRide(\"DAILY_LOSS_LIMIT") && botService4223.contains("expressPositionA24.qtyToken > 0.0 || expressPositionA24.pendingVerify || expressPositionA24.isOpen) com.lifecyclebot.v3.scoring.ShitCoinExpress.boardRide") && positionPersistence4223.contains("EXPRESS_RESTORED_ACTIVE_RIDE_4223"))
         val blueChip4224 = java.io.File("src/main/kotlin/com/lifecyclebot/v3/scoring/BlueChipTraderAI.kt").readText()
         val cashGen4224 = java.io.File("src/main/kotlin/com/lifecyclebot/v3/scoring/CashGenerationAI.kt").readText()
         assertTrue("V5.0.4224: BlueChip/CashGen PAUSED must probe-size instead of hard-zeroing entries", blueChip4224.contains("BLUECHIP_DAILY_LOSS_RECOVERY_PROBE_4224") && blueChip4224.contains("if (dailyLossRecoveryProbe) positionSol *= 0.35") && !blueChip4224.contains("reason = \"PAUSED: Daily loss limit reached\"") && cashGen4224.contains("TREASURY_DAILY_LOSS_RECOVERY_PROBE_4224") && cashGen4224.contains("TreasuryMode.PAUSED -> 0.35") && !cashGen4224.contains("PAUSED: Daily loss limit"))
@@ -5338,7 +5338,9 @@ class GoldenTapeRegressionTest {
         assertTrue("V5.0.4329: Manipulated must consume cached UltimateEdge cards as bounded soft shaping", manip.contains("ULTIMATE_EDGE_MANIP_CACHE_SHAPE_4329") && manip.contains("UltimateEdgeEngine.cached(mint, \"MANIPULATED\")") && manip.contains("edgeCard4329.sizeMult.coerceIn(0.90, 1.08)"))
         assertTrue("MANIPULATED open still warms cached cards", manip.contains("MANIP_OPEN"))
         val close = manip.substringAfter("fun closePosition(").substringBefore("// STATS")
-        assertTrue(close.contains("CanonicalPositionAuthority6441.closedPositions()"))
+        assertTrue(close.contains("ManipulatedCloseReceiptA25.select(mint, isPaper, pos.entryTime, settledPositionId)"))
+        assertTrue(close.contains("CanonicalPositionAuthority6441.getPosition(it)"))
+        assertFalse(close.contains("CanonicalPositionAuthority6441.closedPositions()"))
         assertFalse("canonical settlement owns outcome publication", close.contains("recordTrade("))
     }
 
@@ -12723,7 +12725,14 @@ class GoldenTapeRegressionTest {
         // CORE's score is blended with its voters; V3 position/cooldown holds still bind TREASURY.
         assertTrue(bot.contains("laneScoredBase7389(base, native.score.toDouble(), native.confidence.toDouble())"))
         assertTrue(bot.contains("v3RejectReason7389 in setOf(\"TOO_OLD\", \"SCORE_TOO_LOW\", \"SIZE_ZERO\")"))
-        assertTrue("Receipt-backed DIP close P&L must outrank a hypothetical percent projection", dip.contains("val pnlSol = settled8527?.realizedPnlSol ?: (pos.entrySol * pos.remainingFrac * pnlPct / 100)"))
+        val dipClose9568 = dip.substringAfter("fun closeDip(").substringBefore("val isWin = pnlPct > 0.0")
+        val dipRequiredReceipt9568 = dipClose9568.indexOf("val receipt = canonicalSlice8527 ?: return")
+        val dipVerifiedReceipt9568 = dipClose9568.indexOf("receipt.belongsToHistory8527(row)")
+        val dipSliceNet9568 = dipClose9568.indexOf("val pnlSol = receipt.realizedPnlSol")
+        assertTrue("DIP may book only a verified terminal receipt, not a mark projection",
+            dipRequiredReceipt9568 >= 0 && dipRequiredReceipt9568 < dipVerifiedReceipt9568 &&
+                dipVerifiedReceipt9568 < dipSliceNet9568)
+        assertTrue(dipClose9568.contains("val pnlPct = whole8527.returnPct"))
         assertTrue(dip.contains("FluidLearningAI.fluidProfitFloor(pos.recoveryHighPct, holdSeconds = dipHoldSec7389, lane = \"DIP_HUNTER\")"))
         assertTrue(bot.contains("DIP_TARGET_PARTIAL_TAKE_PROFIT_50PCT"))
         assertTrue(com.lifecyclebot.engine.sell.SellReasonClassifier.fromString("DIP_TARGET_PARTIAL_TAKE_PROFIT_50PCT") == com.lifecyclebot.engine.sell.ExitReason.PARTIAL_TAKE_PROFIT)
