@@ -405,69 +405,59 @@ def fetch(job, out):
     print("D births", sum(1 for e in coins.values() if e.get("birth")), "left_s", int(left()), flush=True)
 
 
-    # C1. Dexscreener: a pump.fun curve address is its pair address -> mint, symbol, created time, cap now (30 per call)
-    ask = [a for c in creators.values() for a, v in (c["curves"] or {}).items() if "dx" not in v]
-    by_addr = {a: v for c in creators.values() for a, v in (c["curves"] or {}).items()}
-    n = 0
-    for part in chunks(ask, 30):
-        if out_of_time(30):
-            break
-        st, tx = http("https://api.dexscreener.com/latest/dex/pairs/solana/%s" % ",".join(part))
-        _stats["dex_calls"] += 1
-        if st != 200:
-            _stats["dex_failed"] += 1
-            time.sleep(5.0 if st == 429 else 1.0)
-            continue
-        try:
-            pairs = json.loads(tx).get("pairs") or []
-        except Exception:
-            _stats["dex_failed"] += 1
-            continue
-        got = {}
-        for p in pairs:
-            got[p.get("pairAddress")] = p
-        for a in part:
-            p = got.get(a)
-            if p is None:
-                by_addr[a]["dx"] = 0
-                continue
-            by_addr[a]["dx"] = 1
-            by_addr[a].update(mint=(p.get("baseToken") or {}).get("address"), sym=(p.get("baseToken") or {}).get("symbol"),
-                              t=p.get("pairCreatedAt"), fdv=p.get("fdv"), v24=(p.get("volume") or {}).get("h24"), dex=p.get("dexId"))
-        n += 1
-        if n % 200 == 0:
-            save(state, out)
-        time.sleep(0.22)
-    save(state, out)
-    print("C1 dex calls", _stats["dex_calls"], "failed", _stats["dex_failed"], "left_s", int(left()), flush=True)
-
-    # C2. the chain itself for what Dexscreener does not list: a curve's signatures (oldest = its creation when under 1,000)
+    # C2. the chain itself, one read per curve: its newest 1,000 signatures. The newest = the curve's last activity (for a
+    #     completed curve that is when it graduated); the oldest = its creation when it has under 1,000.
+    #     Order: every graduated curve first (a creator's proven outcomes), then every curve of a creator with few coins,
+    #     then a fixed sample of each big creator's other curves (chosen by a hash of the address, not by outcome).
+    import hashlib as _h
+    sample_n = int(job.get("sample_per_creator", 40))
+    small_n = int(job.get("date_all_up_to", 60))
     order = sorted(creators.items(), key=lambda kv: len(kv[1]["curves"] or {}))
-    for cr, c in order:
-        done = 0
-        for a, v in (c["curves"] or {}).items():
-            if out_of_time(20):
-                break
-            if v.get("t") or "ns" in v:
-                continue
-            if done >= cap_sig:
-                break
-            sigs = rpc_ok("getSignaturesForAddress", [a, {"limit": 1000}], tries=5)
-            done += 1
-            if sigs is None:
-                continue
-            v["ns"] = len(sigs)
-            if sigs:
-                v["last"] = sigs[0].get("blockTime")
-                if len(sigs) < 1000 and sigs[-1].get("blockTime"):
-                    v["t"] = sigs[-1]["blockTime"] * 1000
-                    v["tsrc"] = "chain"
-                elif sigs[-1].get("blockTime"):
-                    v["t_before"] = sigs[-1]["blockTime"] * 1000   # created at or before this (1,000+ transactions)
-        if out_of_time(20):
+
+    def date_curve(a, v):
+        sigs = rpc_ok("getSignaturesForAddress", [a, {"limit": 1000}], tries=5)
+        if sigs is None:
+            return False
+        v["ns"] = len(sigs)
+        if sigs:
+            v["last"] = sigs[0].get("blockTime")
+            if len(sigs) < 1000 and sigs[-1].get("blockTime"):
+                v["t"] = sigs[-1]["blockTime"] * 1000
+                v["tsrc"] = "chain"
+            elif sigs[-1].get("blockTime"):
+                v["t_before"] = sigs[-1]["blockTime"] * 1000   # created at or before this (1,000+ transactions)
+        return True
+
+    def want_passes():
+        for cr, c in order:   # 1: graduated curves
+            for a, v in (c["curves"] or {}).items():
+                if v.get("c") and "ns" not in v:
+                    yield a, v
+        for cr, c in order:   # 2: every curve of a creator with few coins
+            if len(c["curves"] or {}) <= small_n:
+                for a, v in (c["curves"] or {}).items():
+                    if "ns" not in v:
+                        yield a, v
+        for cr, c in order:   # 3: a fixed sample of a big creator's curves
+            cv = c["curves"] or {}
+            if len(cv) > small_n:
+                pick = sorted(cv, key=lambda a: _h.sha256(a.encode()).digest())[:sample_n]
+                c["sample"] = pick
+                for a in pick:
+                    if "ns" not in cv[a]:
+                        yield a, cv[a]
+
+    n = 0
+    for a, v in want_passes():
+        if out_of_time(12):
             break
+        if not date_curve(a, v):
+            short[0] = True
+        n += 1
+        if n % 150 == 0:
+            save(state, out)
     save(state, out)
-    print("C2 rpc", _stats, "left_s", int(left()), flush=True)
+    print("C2 dated", sum(1 for c in creators.values() for v in (c["curves"] or {}).values() if "ns" in v), "rpc", _stats, "left_s", int(left()), flush=True)
 
     # C3. a completed curve Dexscreener no longer lists as a pump.fun pair: its token account names the mint
     for cr, c in order:
