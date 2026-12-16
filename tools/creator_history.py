@@ -183,6 +183,8 @@ def probe(mints, out):
 _last_rpc = [0.0]
 _stats = {"rpc_calls": 0, "rpc_retries": 0, "rpc_failed": 0, "rpc_cut_short": 0, "dex_calls": 0, "dex_failed": 0}
 RPC_GAP_S = 0.30
+ZERO_KEY = "1" * 32
+MASS_CURVES = 20000
 _deadline = [float("inf")]   # the round's end: a back-off never waits past it
 
 
@@ -269,7 +271,10 @@ def fetch(job, out):
             e = {"curve": a}
             if v and v.get("owner") == PUMP_PROGRAM:
                 d = decode_curve(base64.b64decode(v["data"][0]))
-                if d:
+                if d and d["creator"] == ZERO_KEY:
+                    # a curve opened before pump.fun recorded creators: its creator field is empty (millions share it)
+                    e.update(creator_source="curve_has_no_creator", complete=d["complete"])
+                elif d:
                     e.update(creator=d["creator"], creator_source="curve", complete=d["complete"])
             coins[m] = e
     for m, e in coins.items():   # not a pump.fun curve: RugCheck's public report names the creator
@@ -288,7 +293,7 @@ def fetch(job, out):
     print("A coins", len(coins), "with creator", sum(1 for e in coins.values() if e.get("creator")), flush=True)
 
     # B. every curve the creator opened (one filtered read per creator)
-    want = sorted({e["creator"] for e in coins.values() if e.get("creator")})
+    want = sorted({e["creator"] for e in coins.values() if e.get("creator") and e["creator"] != ZERO_KEY})
     nb = [0]
     for cr in want:
         if cr in creators and creators[cr].get("curves") is not None:
@@ -300,6 +305,10 @@ def fetch(job, out):
         if res is None:
             creators[cr] = {"curves": None, "failed": (creators.get(cr) or {}).get("failed", 0) + 1}
             short[0] = True
+            continue
+        if len(res) > MASS_CURVES:
+            # not one person's launches (a launch service or an empty field): counted, never listed
+            creators[cr] = {"curves": {}, "mass": len(res), "mass_grad": sum(1 for r in res if len(base64.b64decode(r["account"]["data"][0])) >= 41 and base64.b64decode(r["account"]["data"][0])[40])}
             continue
         cv = {}
         for r in res:
@@ -313,7 +322,8 @@ def fetch(job, out):
         if nb[0] % 10 == 0:
             save(state, out)
     save(state, out)
-    print("B creators", len(creators), "curves", sum(len(c["curves"] or {}) for c in creators.values()), "left_s", int(left()), flush=True)
+    print("B creators", len(creators), "curves", sum(len(c["curves"] or {}) for c in creators.values()), "left_s", int(left()),
+          "biggest", sorted(((len(c["curves"] or {}) or c.get("mass", 0)), k[:6]) for k, c in creators.items())[-6:], flush=True)
 
     # C1. Dexscreener: a pump.fun curve address is its pair address -> mint, symbol, created time, cap now (30 per call)
     ask = [a for c in creators.values() for a, v in (c["curves"] or {}).items() if "dx" not in v]
