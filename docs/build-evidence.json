@@ -1,6 +1,6 @@
 {
  "version": "5.0.9580",
- "baseline": "a49f0d9bdc59b204c9b46c6874c66cfa11a52805",
+ "baseline": "08dfa34d9834c223dda756149c2083561c294d81",
  "hypothesis": "A live price stop held for its venue is answered only by a read taken after the fall began, and a second mark of its own pool past the line sells at once: 6Hwpem (15 Dec) waited 10.9 s on its own pool's marks and filled -17.2 % against a -8 % line; CHROME (14 Dec) was refuted by a read from 2.7 s before the fall. Off-pool marks still wait (BEAT). Holds are logged as what they were. Carries 5.0.9574 (sent buy stays the bot's, 9517 on main) until PR 103 merges.",
  "authority": {
   "entry": "Unchanged entry doors. R142 small stake sizes at the fee wall when the learnt stake says skip; R140 Moonshot bar is the learnt one.",
@@ -141,7 +141,7 @@
    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/sizing/SmartSizerV3.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9517SmallStakeTest.kt"
   },
   "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-  "tested_change": "f632228f0cb99d87b38ca99e05c708c06c9e842c0e8cc780f21ba72c712bb179",
+  "tested_change": "952deba167e4a004143796b4cff22ba1312ba5fb5330a47cad642bf3876941ad",
   "controls": 144,
   "historical_failure_flips": 36,
   "unexplained_changes": [],
