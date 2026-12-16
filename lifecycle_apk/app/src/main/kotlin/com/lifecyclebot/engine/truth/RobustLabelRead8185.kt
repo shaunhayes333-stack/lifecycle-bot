@@ -55,6 +55,19 @@ object RobustLabelRead8185 {
         return sum / n > upperMean8185(n, sum, wins, cap) + 1e-9
     }
 
+    /**
+     * Pure (V5.0.9567): the sum of squares is impossible with every label inside [-[LOSS_SQ_BOUND_9567], cap] — at least one
+     * label lies above the cap even though the mean itself fits under wins x cap. The 5.0.9561 capture: BAND|BLUECHIP|MC_100K_1M
+     * n1075 +82.0 % with run 0 % and runnersAvg >= +15,455 % read raw, as did BAND|MOONSHOT|MC_100K_1M (+77.2 %, run 1 %).
+     */
+    fun beyondCap9567(n: Double, sumSq: Double, wins: Double, cap: Double): Boolean {
+        if (!(n > 0.0) || !sumSq.isFinite() || !(cap > 0.0) || !cap.isFinite()) return false
+        val w = wins.coerceIn(0.0, n)
+        return sumSq > w * cap * cap + (n - w) * LOSS_SQ_BOUND_9567 * LOSS_SQ_BOUND_9567 + 1e-6
+    }
+    /** A net label's deepest plausible loss magnitude (a total loss plus its cost). */
+    private const val LOSS_SQ_BOUND_9567 = 110.0
+
     /** Pure: the standard error of a mean of labels confined to [-100, cap] (Popoviciu bound on the variance). */
     fun cappedStderr8185(n: Double, variance: Double, cap: Double): Double {
         if (!(n > 1.0)) return Double.POSITIVE_INFINITY
@@ -85,7 +98,7 @@ object RobustLabelRead8185 {
         val variance = if (n > 1) ((sumSq / nd) - mean * mean).coerceAtLeast(0.0) else 0.0
         val se = if (n > 1) kotlin.math.sqrt(variance / nd) else Double.POSITIVE_INFINITY
         val cap = capForKey8185(key)
-        if (!outlierSuspect8185(nd, sum, wins.toDouble(), cap)) return Read8185(mean, se, false)
+        if (!outlierSuspect8185(nd, sum, wins.toDouble(), cap) && !beyondCap9567(nd, sumSq, wins.toDouble(), cap)) return Read8185(mean, se, false)
         suspectCount8185.incrementAndGet()
         val hi = upperMean8185(nd, sum, wins.toDouble(), cap)
         val lo = lowerMean8185(nd, sum, sumSq, cap)

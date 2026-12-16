@@ -322,6 +322,11 @@ jobs:
             --tests '*AateSpecialistMintWatchTest*' \
             --tests '*Aate8527DecisionScoreDirectionTest*' \
             --tests '*Aate9561*' \
+            --tests '*Aate9567*' \
+            --tests '*Aate8185RemainingGaps*' \
+            --tests '*Aate8322TailCaps*' \
+            --tests '*Aate8290PredictiveAudit*' \
+            --tests '*Aate9462HeapOwnersAndFluidExits*' \
             --tests '*Aate8701MarketCohort*' \
             --tests '*Aate8874AgreementPocket*' \
             --tests '*Aate8895Selection*' \

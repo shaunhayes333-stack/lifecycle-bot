@@ -1,60 +1,63 @@
 {
- "version": "5.0.9566",
- "baseline": "b1bf2e021f48837dbcdf65a41104d39282d6b45e",
- "hypothesis": "5.0.9565 failed :app:compileReleaseKotlin at ShitCoinTraderAI.kt:584 'Unresolved reference: isPaperMode': ShitCoinPosition's mode field is isPaper (MoonshotPosition's is isPaperMode). The expected-lot match now reads pos.isPaper. Behaviour is the 9565 intent: a confirmed sell closes only its own native lot.",
+ "version": "5.0.9567",
+ "baseline": "14c06673608def0a9e4932c2a70f29bc1d05fc1f",
+ "hypothesis": "Bug hunt on the 5.0.9561 capture. (1) Forward-label cells read their raw mean while carrying labels far above the 8185 per-label cap: BAND|BLUECHIP|MC_100K_1M n1075 +82.0 % with run 0 % and runnersAvg >= +15,455 %, BAND|MOONSHOT|MC_100K_1M +77.2 % run 1 % (best60). 8185 flags only a mean above wins x cap, which a few huge labels hidden among small wins never reach. The sum of squares proves a label above the cap whenever it exceeds wins x cap^2 + losses x 110^2; such a cell now reads suspect (8185 bound and winsorised error). Cells with 3+ plausible local runners still read raw (8322 NO_WIN_CAPS). (2) ExitRegret7752.family filed lower-case or symbol-led reasons (bot_shutdown, manual, emoji) as UNKNOWN (byExit UNKNOWN n=2); they now keep their own words.",
  "authority": {
-  "entry": "No change.",
-  "exit": "ShitCoinTraderAI.closePosition expected-lot match compiles on the position's own isPaper flag."
+  "entry": "Labeler cell reads (RobustLabelRead8185.read8185, ForwardReturnLabeler7731 display flag) treat a cap-breaking sum of squares as suspect.",
+  "exit": "Exit regret family naming only."
  },
  "regression_risks": [
-  "None beyond 9565's intended lot match."
+  "Cells with genuine single 11x+ labels and fewer than 3 plausible local runners lose proof until their tail is real (the 8322 rule).",
+  "Exit families for previously UNKNOWN reasons become named families in the regret book."
  ],
  "metrics": {
   "discovery": {
    "mechanism": "Preserve existing observation, exact candidate version and independent later setup qualification.",
    "measure": "Original watch, signal observation, candidate version and actual entry path without merging stages.",
    "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
-   "missing": "Compile repair only; no trading outcome claimed."
+   "missing": "No matched before/after handset evidence; no trading outcome claimed."
   },
   "buys": {
    "mechanism": "Missing required same-mint setup proof returns watch-only before advisory sizing or a buy lease.",
    "measure": "Matched per-mint quote, size, costs and signature; count deadline and refusal separately.",
    "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
-   "missing": "Compile repair only; no trading outcome claimed."
+   "missing": "No matched before/after handset evidence; no trading outcome claimed."
   },
   "decision_delay": {
    "mechanism": "Keep original decision clocks and distinguish watch from executable decision; no timing claim.",
    "measure": "Same sealed candidate into exact executor invocation/confirmed signature, and count missing executions.",
    "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
-   "missing": "Compile repair only; no trading outcome claimed."
+   "missing": "No matched before/after handset evidence; no trading outcome claimed."
   },
   "buy_delay": {
    "mechanism": "No changes to signing, routing or confirmation clocks; inspect only comparable actual attempts.",
    "measure": "Original sealed clock through provider, signing and confirmation, preserving unfilled legs.",
    "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
-   "missing": "Compile repair only; no trading outcome claimed."
+   "missing": "No matched before/after handset evidence; no trading outcome claimed."
   },
   "speed": {
    "mechanism": "Checkpoint travels through existing position saves; no synchronous trade-path disk writes added.",
    "measure": "Compare same-input route/call/landing windows; keep retry, partial and missing facts.",
    "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
-   "missing": "Compile repair only; no trading outcome claimed."
+   "missing": "No matched before/after handset evidence; no trading outcome claimed."
   },
   "profit_capture": {
    "mechanism": "Restore eligible same-lot armed level; assess ordinary wins and greater-than-200-percent simulated exits separately.",
    "measure": "Same position and after-cost receipts including partials, unpriced, pending and manual outcomes.",
    "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
-   "missing": "Compile repair only; no trading outcome claimed."
+   "missing": "No matched before/after handset evidence; no trading outcome claimed."
   },
   "net_equity": {
    "mechanism": "No projected or simulated gains are booked; exact signed whole-lot after-cost totals required.",
    "measure": "Original $25 after-cost account equity path net of flows, with actual executable results and independent comparison.",
    "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
-   "missing": "Compile repair only; no trading outcome claimed."
+   "missing": "No matched before/after handset evidence; no trading outcome claimed."
   }
  },
  "sources": [
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/ShitCoinTraderAI.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RobustLabelRead8185.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ForwardReturnLabeler7731.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ExitRegret7752.kt",
   "AATE_VERSION",
   "lifecycle_apk/AATE_VERSION"
  ],
@@ -70,23 +73,28 @@
   "tools/paired_evidence.py",
   "tools/test_dual_capture_evidence.py",
   "tools/test_no_regression.py",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateA03SpecialistExitLotTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateA03SafetyProjectionTest.kt"
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8185RemainingGapsTest.kt",
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8322TailCapsTest.kt",
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8290PredictiveAuditTest.kt",
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9462HeapOwnersAndFluidExitsTest.kt",
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9567BugHuntTest.kt"
  ],
  "non_regression": {
   "coverage": {
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/ShitCoinTraderAI.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateA03SpecialistExitLotTest.kt"
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ExitRegret7752.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9567BugHuntTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ForwardReturnLabeler7731.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9567BugHuntTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RobustLabelRead8185.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9567BugHuntTest.kt"
   },
   "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-  "tested_change": "d6977cfdec6f6528dab4af94f7bfa15eeb78c40af13c17c1045cf279e4d3a243",
+  "tested_change": "3a3b35aa9432cb7608189c5b2d6baf5b94de40732558d4dfad05aef7ad38aef0",
   "controls": 144,
   "historical_failure_flips": 36,
   "unexplained_changes": [],
   "phone_status": "unproven"
  },
  "controlled_comparison": {
-  "before": "5.0.9565 does not compile.",
-  "after_prediction": "Release compiles; required suites run.",
+  "before": "Cap-breaking cells read raw; lower-case exits UNKNOWN.",
+  "after_prediction": "Those cells read suspect; families named.",
   "after_measured": "Host-side checks only; CI pending.",
   "rollback": "Block promotion if required tests fail."
  }

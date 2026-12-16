@@ -163,7 +163,14 @@ object ExitRegret7752 {
         // V5.0.9462 — the per-coin exit's own reasons ("COINEXIT_9452_HARD_STOP_R8_-9PCT") read as their kind (HARD_STOP,
         // TAKE_PROFIT, STOP_FLOOR_TRAIL): the leading words stopped at "9452", so every one filed under COINEXIT, which is
         // neither a stop nor a profit family, and the exit that owns every live meme position taught the regret book nothing.
-        reason.removePrefix("COINEXIT_9452_").split('_').takeWhile { w -> w.isNotEmpty() && w.all { it.isUpperCase() } }.take(4).joinToString("_").ifBlank { "UNKNOWN" }
+        lead9567(reason.removePrefix("COINEXIT_9452_")).ifBlank {
+            // V5.0.9567 — a lower-case or symbol-led reason ("bot_shutdown", "manual", an emoji prefix) filed as UNKNOWN
+            // (5.0.9561 capture: byExit UNKNOWN n=2); it now reads as its own words, upper-cased.
+            lead9567(reason.trimStart { !it.isLetter() }.uppercase(java.util.Locale.US))
+        }.ifBlank { "UNKNOWN" }
+
+    private fun lead9567(reason: String): String =
+        reason.split('_').takeWhile { w -> w.isNotEmpty() && w.all { it.isUpperCase() } }.take(4).joinToString("_")
 
     /** Single-sale compatibility calculation. The exit learner uses markedHold9493 with actual receipts. */
     fun holdPct(realizedPct: Double, exitPx: Double, laterPx: Double): Double =

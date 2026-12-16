@@ -4548,7 +4548,7 @@ object ForwardReturnLabeler7731 {
                     stderr60Pct = se, lost = t.lost,
                     n240 = t.n240, meanNet240Pct = if (t.n240 > 0) t.sum240 / t.n240 else 0.0,
                     outlierSuspect8185 = robust.suspect,
-                    outlierFlag8322 = robust.suspect || flagged8322(key, n, sum, wins),
+                    outlierFlag8322 = robust.suspect || flagged8322(key, n, sum, wins, sumSq),
                 )
             }
         }
@@ -4585,8 +4585,9 @@ object ForwardReturnLabeler7731 {
     }
 
     /** Pure (V5.0.8322): the raw mean is above the plausibility bound (display flag only). */
-    private fun flagged8322(key: String, n: Int, sum: Double, wins: Int): Boolean =
-        n > 0 && RobustLabelRead8185.outlierSuspect8185(n.toDouble(), sum, wins.toDouble(), RobustLabelRead8185.capForKey8185(key))
+    private fun flagged8322(key: String, n: Int, sum: Double, wins: Int, sumSq: Double): Boolean =
+        n > 0 && (RobustLabelRead8185.outlierSuspect8185(n.toDouble(), sum, wins.toDouble(), RobustLabelRead8185.capForKey8185(key)) ||
+            RobustLabelRead8185.beyondCap9567(n.toDouble(), sumSq, wins.toDouble(), RobustLabelRead8185.capForKey8185(key)))   // V5.0.9567
 
     /** V5.0.8000 — HiveEdge8000: this instance's own 5-minute tallies ([n, sum, sumSq, wins, runners, 0]). */
     fun hiveSnapshot8000(): Map<String, DoubleArray> {
@@ -4659,7 +4660,7 @@ object ForwardReturnLabeler7731 {
                     key = key, n60 = n, meanNet60Pct = robust.mean,
                     winRate60 = t.win60.toDouble() / n, runnerRate60 = t.runner60.toDouble() / n,
                     stderr60Pct = robust.stderr, lost = 0, outlierSuspect8185 = robust.suspect,
-                    outlierFlag8322 = robust.suspect || flagged8322(key, n, t.sum60, t.win60),
+                    outlierFlag8322 = robust.suspect || flagged8322(key, n, t.sum60, t.win60, t.sumSq60),
                     n240 = t.n240, meanNet240Pct = if (t.n240 > 0) t.sum240 / t.n240 else 0.0,  // V5.0.8198
                 )
             }
