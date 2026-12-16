@@ -152,10 +152,10 @@ class Aate9017PaperLotLeavesTheBooksTest {
         for (f in listOf("perps/CommoditiesTrader.kt", "perps/ForexTrader.kt"))
             assertTrue(f, src(f).contains("if (com.lifecyclebot.engine.PaperStopLifecycle8521.confirmedClosed(position.id)) {"))
         val metals = src("perps/MetalsTrader.kt")
-        val refused = metals.substringAfter("if (!canonicalClose6486.applied)").substringBefore("PAPER CLOSE REJECTED:")
-        val exactRow = refused.indexOf("CanonicalPositionAuthority6441.getPosition(position.id)")
-        val verifiedOwner = refused.indexOf("ownerA12.mayRetire(row)")
-        val compareInstance = refused.indexOf("if (observed === position) null else observed")
+        val metalsRefused9568 = metals.substringAfter("if (!canonicalClose6486.applied)").substringBefore("PAPER CLOSE REJECTED:")
+        val exactRow = metalsRefused9568.indexOf("CanonicalPositionAuthority6441.getPosition(position.id)")
+        val verifiedOwner = metalsRefused9568.indexOf("ownerA12.mayRetire(row)")
+        val compareInstance = metalsRefused9568.indexOf("if (observed === position) null else observed")
         assertTrue("Metals retires only the same verified terminal owner", exactRow >= 0 &&
             exactRow < verifiedOwner && verifiedOwner < compareInstance)
 
