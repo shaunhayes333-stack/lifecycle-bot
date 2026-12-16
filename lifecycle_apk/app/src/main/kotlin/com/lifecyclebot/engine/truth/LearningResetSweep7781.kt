@@ -133,6 +133,7 @@ object LearningResetSweep7781 {
         // V5.0.8164 — every boot: learners must know the reset line before the journal reconciler replays closes.
         try { LearningEpoch8164.load8164(app) } catch (_: Throwable) {}
         try { PaperMirror8757.load8761(app) } catch (_: Throwable) {}
+        try { SurvivorFollow9582.load(app.filesDir) } catch (_: Throwable) {}   // V5.0.9582
         try { GovernorRecovery6388.load8770(app) } catch (_: Throwable) {}
         try { CoinGrades9286.start(); TruePathLabel9264.start9266(); ResearchRows8877.file8877()?.let(CoinGrades9286::importRetained) } catch (_: Exception) {}
         try { RunnerHunter9230.load9230(app) } catch (_: Throwable) {}   // V5.0.9230 — the runner hunter's model and forward record

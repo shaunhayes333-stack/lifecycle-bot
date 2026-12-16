@@ -9955,3 +9955,25 @@ Deep pool by day (hit / trash): 13 Dec 48 / 5 % (n42), 14 Dec 61 / 4 % (n49), 15
 Rule: a Solana coin off pump.fun, in a meme lane, with pool liquidity >= $10k, liquidity >= 1.5x market cap, market cap < $20k. Pump.fun mints of the same shape did not hold (n17, median +7.6 %), nor did caps of $20k and up (hit 30 %). Top-10 wallets held a median 4.6 %, so MicroCapHolders9138 passes them.
 
 Code: DeepPool9569 is market-cell evidence (n173, mean +38.6 % per token, clipped at +500 %, two standard errors 9.6). It answers the lane priors as a proven pocket does, answers a weaker hand-built economics move with its lower bound, and is judged on its own live door (LiveDiscipline8985), so its own live losses hold it. Safety, holders, sellability, fresh price, sizing and every live-money door after admission are unchanged. Exit: CoinExit9452, which takes half at +2R and trails the rest with no cap. Live outcome is not proven yet; watch `deepPool9569[...]` in the brief and the DEEP_POOL_9569 door's closes.
+
+## A qualified coin is followed and re-looked at when it doubles (9582)
+
+Owner, 16 December 2026: "you cant be using the data right or looking the right way"; build instruction "SURVIVOR RE-LOOK (buy the doubling)"; and, on the re-look pass, "relook goes live immediately".
+
+Failure (5.0.9568, Brisbane 16 Dec): mint 63hc4n3M1wjJCie9Ri1t78971Ky51uH3MBkr1dYBpump, peak +27,265 %. 04:29:13 first decision at a $2,588 cap, SHITCOIN and EXPRESS natively qualified, admission REFUSE:LIVE_STAGE_UNREAD_8711@SHITCOIN. Last look 04:31:42 at $4.66k. No lane decision for 7 h 15 min; next look 11:46:27 at $861k. Live buy 12:41:08 after the 11:47:17 peak, closed +6.53 %. The coin had left every watch.
+
+Simulation (owner's tools/relook_sim.py on aate_edge_research_8877, 13-16 Dec; buy when the price reaches 2.0x the price at a bot look, half out at +50 % net, the rest at +200 % net, 15 % stop, cost on every leg). Counts per coin:
+
+| Forward window | Coins looked at | Re-look buys | Won +50 % | Of those over +200 % | Stopped | Flat at end | Median net |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 60 min | 5,104 | 426 | 199 | 78 | 122 | 105 | +16.0 % |
+| 240 min | 3,890 | 352 | 168 | 69 | 121 | 63 | +16.0 % |
+| 24 h | 4,711 | 521 | 240 | 103 | 213 | 68 | +15.2 % |
+
+These figures are the owner's; this build did not have the research export and did not rerun them. Limits: the windows hold only peak and end price, so a 15 % dip before +50 % is invisible; the buy is assumed to land at the doubling price (median first-decision-to-fill on 5.0.9568 was 392 s); the reference coin is not in the set; the bot had never re-looked.
+
+Code (SurvivorFollow9582): every coin a lane publishes QUALIFIED or READY joins a follow list of 2,000 (12 h life; at capacity the oldest coin with no print for 30 min goes, never one above its first price). Marks are NativePriceEvidence9062 reads of evidence already held: no provider call. When a mark is at least 2.0x the last-look price and printed within 60 s: (1) BotService runs the coin's full pipeline at once through dispatchArmed9054, origin SURVIVOR_RELOOK_9582, re-admitting it to the watch if it left; in LIVE that pass is live and every lane, safety check, admission and the final gate decide as for any coin; (2) one shadow buy is opened under the simulated rule and graded on the marks in order. Limits: one re-look per coin per 60 s, 20 a minute. The heard clock is untouched. The shadow buy is a record with no order authority.
+
+Not built in 9582, stated as gaps: the shadow fill uses the mark that showed the doubling (fillBasis=TRIGGER_MARK, gap to the 2.0x level recorded), not a route quote; the shadow cost is a flat 3 %, not the route's own; the shadow rows are in the pipeline report but not in the edge-research export; open shadow buys do not survive a restart (follow rows do). Whether NativePriceEvidence9062 still holds marks for a coin that left the watch is unknown: `unmarked=` in the status line counts followed coins never priced.
+
+Downside: a re-look pass can buy a coin that has already doubled, into a top; it is bound by the same doors, sizing and exits as any buy. Rollback condition: the shadow record on real marks does not hold the simulated shape (about 46 % won +50 %, positive median net after the measured fill gap), or re-look buys lose on their own closes.

@@ -4258,6 +4258,18 @@ object ForwardReturnLabeler7731 {
         } catch (_: Throwable) {
             try { PipelineHealthCollector.labelInc("PRE_READY_RUNNER_TICK_FAILED_9555") } catch (_: Throwable) {}
         }
+        // V5.0.9582 — followed coins are marked from evidence existing work already collected: no provider call, no refresh.
+        try {
+            SurvivorFollow9582.expire(nowMs)
+            for (slot9582 in 0 until SurvivorFollow9582.CAP_9582) {
+                val mint9582 = SurvivorFollow9582.mintAt(slot9582) ?: continue
+                val mark9582 = NativePriceEvidence9062.markFor(mint9582, nowMs) ?: continue
+                if (mark9582.known() && mark9582.independentBasis) SurvivorFollow9582.onMark(mint9582, mark9582.usd, mark9582.observedAtMs, nowMs)
+            }
+            SurvivorFollow9582.saveIfDue(nowMs)
+        } catch (_: Throwable) {
+            try { PipelineHealthCollector.labelInc("SURVIVOR_FOLLOW_TICK_FAILED_9582") } catch (_: Throwable) {}
+        }
         // Dedicated capped quote witness. Missing provider capacity never interrupts the price/metric study.
         try { RunnerRouteQuotes8853.tick(nowMs) }
         catch (_: Throwable) { try { PipelineHealthCollector.labelInc("RUNNER_ROUTE_TICK_FAILED_8853") } catch (_: Throwable) {} }

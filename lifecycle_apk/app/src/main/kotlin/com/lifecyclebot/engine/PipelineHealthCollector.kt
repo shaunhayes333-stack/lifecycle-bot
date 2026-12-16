@@ -1776,6 +1776,9 @@ object PipelineHealthCollector {
         sb.append("\n===== PRE-READY RUNNER WATCH — independent marks only; not orders, fills or returns =====\n")
         try { sb.append(com.lifecyclebot.engine.truth.RunnerPreReady9555.section()) }
         catch (t: Throwable) { sb.append("  PRE-READY WATCH FAILED ").append(t.javaClass.simpleName).append('\n') }
+        sb.append("\n===== SURVIVOR FOLLOW (§9582) — qualified coins followed; re-looks are ordinary lane passes; shadow buys are records, not orders =====\n")
+        try { sb.append(com.lifecyclebot.engine.truth.SurvivorFollow9582.section()) }
+        catch (t: Throwable) { sb.append("  SURVIVOR FOLLOW FAILED ").append(t.javaClass.simpleName).append('\n') }
         sb.append("\n===== HEAP LOG (§8618) =====\n")
         try { sb.append(HeapLog8618.section8618()) } catch (t: Throwable) { sb.append("  HEAP LOG FAILED ").append(t.javaClass.simpleName).append('\n') }
         // V5.0.8866 — what holds the heap, from the last memory map the owner took (HeapMap8866)

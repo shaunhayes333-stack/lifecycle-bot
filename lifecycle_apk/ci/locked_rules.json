@@ -4814,6 +4814,43 @@
           "approval": "Owner directed 16 December 2026"
         }
       ]
+    },
+    {
+      "id": "R165_SURVIVOR_FOLLOW_RELOOK_9582",
+      "rule": "A coin a lane qualified or made ready is followed; at 2.0x its last-look price with a print inside 60 s it gets one ordinary full pass and one shadow buy record. The shadow buy holds no order authority.",
+      "owner": "Owner 16 December 2026: SURVIVOR RE-LOOK build instruction; 'relook goes live immediately'.",
+      "evidence": "Owner's relook_sim on aate_edge_research_8877 13-16 Dec (60 min: 426 buys, 199 won +50%, 122 stopped, median +16.0%); not rerun here. Aate9582SurvivorFollowTest. No live or paper record yet.",
+      "datamap": "## A qualified coin is followed and re-looked at when it doubles (9582)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/SurvivorFollow9582.kt",
+          "contains": "px >= TRIGGER_X_9582 * lookPx && printAgeMs in 0L..PRINT_FRESH_MS_9582"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/SurvivorFollow9582.kt",
+          "contains": "const val TRIGGER_X_9582 = 2.0"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+          "contains": "dispatchArmed9054(mint, com.lifecyclebot.engine.truth.SurvivorFollow9582.ORIGIN_9582, reLookKey)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/market/SpecialistCandidateBooks7803.kt",
+          "contains": "SurvivorFollow9582.onPublished(next.mint, next.state.name, next.updatedAtMs)"
+        },
+        {
+          "file": "app/src/test/kotlin/com/lifecyclebot/engine/Aate9582SurvivorFollowTest.kt",
+          "contains": "theModuleHoldsNoOrderAuthorityAndTheReLookIsAnOrdinaryPass"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9582",
+          "change": "SurvivorFollow9582 added: follow list, re-look pass through dispatchArmed9054, shadow buy record.",
+          "datamap": "## A qualified coin is followed and re-looked at when it doubles (9582)",
+          "approval": "Owner directed 16 December 2026"
+        }
+      ]
     }
   ]
 }

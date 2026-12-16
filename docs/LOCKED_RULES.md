@@ -497,3 +497,7 @@ Owner, 16 December 2026 Brisbane: "your grading off aggregate data which breaks 
 ## R156. A deep pool, graded per token, is its own admission door
 
 Owner, 16 December 2026: "grade per Token. then eliminate the trash and build a logic set in code the purely looks for trades that will deliver over 25% base profit average and returns uncapped beyond". A Solana meme coin off pump.fun with liquidity >= $10k and >= 1.5x its market cap, cap under $20k, carries DeepPool9569 evidence (58 % of 173 coins reached +25 %, 6 % lost 25 %). It is judged on its own live door; safety and every live-money door still bind. See the 9569 DATA_MAP entry.
+
+## R165. A qualified coin is followed and re-looked at when it doubles
+
+Owner, 16 December 2026: "relook goes live immediately". A coin a lane qualified or made ready stays on a bounded follow list marked only from evidence already held. At 2.0x its last-look price with a print inside 60 s it gets one ordinary full pass (live in LIVE; every lane, safety check, admission and the final gate decide) and one shadow buy record (half +50 % net, half +200 % net, 15 % stop). The shadow buy has no order authority. Downside: a pass may buy after a doubling. Rollback: the shadow record or the re-look buys' own closes lose. See the 9582 DATA_MAP entry.

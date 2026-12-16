@@ -11341,6 +11341,11 @@ class BotService : Service() {
         com.lifecyclebot.engine.truth.BaseBreakout8995.onArmed9054 = { mint, fireKey ->
             dispatchArmed9054(mint, "BASE_BREAKOUT_8995", fireKey)
         }
+        // V5.0.9582 — a followed coin that doubled since the bot's last look gets one ordinary full pass now (live in LIVE):
+        // every lane, safety check, admission and the final gate decide as for any coin. A coin that left the watch is re-admitted.
+        com.lifecyclebot.engine.truth.SurvivorFollow9582.onReLook = { mint, reLookKey ->
+            dispatchArmed9054(mint, com.lifecyclebot.engine.truth.SurvivorFollow9582.ORIGIN_9582, reLookKey)
+        }
         // V5.0.9073 — an armed launch-age fire runs the coin's full pipeline at once, the same way
         com.lifecyclebot.engine.truth.LaunchAge9073.onArmed9073 = { mint, fireKey ->
             dispatchArmed9054(mint, "LAUNCH_AGE_9073", fireKey)

@@ -2080,8 +2080,8 @@ object CandidateAdmission8136 {
         CatchHead9069.KIND_9069,   // V5.0.9069: the catch head, armed on its held-out coins (which the lane's cells also hold)
         LaunchAge9073.KIND_9073,   // V5.0.9073: the launch-age head, armed on its held-out launches
         ReadyPocket9161.KIND_9161,   // V5.0.9161: the READY pocket, proven per lane on its own labels
-        RunnerHunter9230.KIND_9230,  // V5.0.9230: the runner hunter's pick, walk-forward graded and disarmed on its own losing record
-        DeepPool9569.KIND_9569)      // V5.0.9569: the deep pool, graded per token  // V5.0.9230: the runner hunter's pick, walk-forward graded and disarmed on its own losing record
+        DeepPool9569.KIND_9569,      // V5.0.9569: the deep pool, graded per token
+        RunnerHunter9230.KIND_9230)  // V5.0.9230: the runner hunter's pick, walk-forward graded and disarmed on its own losing record  // V5.0.9230: the runner hunter's pick, walk-forward graded and disarmed on its own losing record
 
     /*
      * V5.0.8999 §A_PROVEN_LAUNCH_RULE_ANSWERS_THE_CELL_PRIOR — owner, 25 Nov 14:54, on runners of +1,000 % to +22,000 % the bot
@@ -2436,6 +2436,7 @@ object CandidateAdmission8136 {
             // V5.0.8874 — and a coin that carried the agreement pocket is counted by what the admission decided of it
             if (mode == "LIVE" && candidate.marketCell8723?.kind == AgreementPocket8874.KIND_8874 && !FdgGate8365.shadowOnly8393()) AgreementPocket8874.noteAdmission8874(it.terminal.name, it.reason)
             if (mode == "LIVE" && candidate.marketCell8723?.kind == ReadyPocket9161.KIND_9161 && !FdgGate8365.shadowOnly8393()) ReadyPocket9161.noteAdmission9161(it.terminal.name, it.reason)   // V5.0.9161
+            try { SurvivorFollow9582.noteAdmission(ts.mint, candidate.lane, it.admitted, it.reason, nowMs) } catch (_: Throwable) {}   // V5.0.9582 — record only
             // V5.0.9214 — in either mode (was LIVE only): a paper position exits by the style a live one would
             if (it.admitted) com.lifecyclebot.engine.ExitStyle9175.noteAdmit9175(ts.mint, candidate.lane, candidate.edge8537?.predPct ?: Double.NaN, nowMs)   // V5.0.9175
             if (mode == "LIVE" && !FdgGate8365.shadowOnly8393()) try { MemePaperTrader8544.consider8544(ts, candidate, nowMs) } catch (_: Throwable) {}

@@ -1,65 +1,72 @@
 {
-  "version": "5.0.9569",
-  "baseline": "a49f0d9bdc59b204c9b46c6874c66cfa11a52805",
-  "hypothesis": "A Solana meme coin off pump.fun whose pool liquidity is >= $10k and >= 1.5x its market cap, cap under $20k, is admitted on DeepPool9569 evidence: graded per token on the owner's 12-16 Dec edge dataset, 58% of 173 coins reached +25% after cost and 6% lost 25%, every day positive. Only the evidence and its own live door are added; safety and live-money doors unchanged.",
+  "version": "5.0.9582",
+  "baseline": "08dfa34d9834c223dda756149c2083561c294d81",
+  "hypothesis": "Three quarters of coins get under 30 seconds of looks and are never looked at again (reference: 63hc4n3M...pump, qualified 04:29 at a $2.6k cap, not looked at for 7 h 15 min, next look at $861k). Following every qualified or ready coin on marks already held and running one ordinary full pass when its price reaches 2.0x the last look puts the bot back on survivors while they are still running. A shadow buy record grades the simulated doubling rule on the tape.",
   "authority": {
-    "entry": "DeepPool9569 is one more market-cell evidence kind: it answers lane priors and a weaker hand-built economics move, and is judged on its own live door. Hard safety, holders, sellability, fresh price, sizing and every post-admission live-money door unchanged.",
-    "exit": "Unchanged: CoinExit9452 (half at +2R, the rest trailed without a cap)."
+    "entry": "New trigger only: SurvivorFollow9582 asks BotService for one ordinary full pass (dispatchArmed9054, origin SURVIVOR_RELOOK_9582), live in LIVE by owner instruction 16 Dec. Every lane, safety check, admission, sizing and the final gate decide unchanged. The shadow buy is a record with no order authority.",
+    "exit": "Unchanged. No stop, floor, size or existing exit is touched."
   },
   "regression_risks": [
-    "The record comes from 15-minute labels on five days; live fills, slippage and venue may differ, so the door's own live closes must hold it if it loses.",
-    "Liquidity read wrong on a new pool could admit a coin outside the measured shape; the pool test needs both liquidity and market cap read.",
-    "Do not treat source contract checks as full Android or live behavior proof."
+    "A re-look pass can buy a coin after it has doubled, into a top; rollback if re-look buys lose on their own closes or the shadow record does not hold the simulated shape.",
+    "Re-look passes take fast-lane slots (at most 20 a minute, one per coin per 60 s); heard-to-decision times must be compared before and after.",
+    "The tick reads up to 2,000 held marks; it allocates nothing per mark, but heap and garbage-collection share must be measured on the phone.",
+    "Simulation limits: windows hold only peak and end price; buy assumed at the doubling price (median first-decision-to-fill 392 s on 5.0.9568); never run live.",
+    "Do not treat source contract checks as full Android or live behavior proof.",
+    "5.0.9569 failed one unit test (Aate9230RunnerHunterTest.wired): DeepPool9569 was appended after the runner hunter in two kind lists the test pins. 9582 restores the pinned order; the sets are unchanged."
   ],
   "metrics": {
     "discovery": {
-      "mechanism": "More admissions of deep-pool coins (about 35 coins a day in the dataset; the bot admitted 36% of them).",
+      "mechanism": "Qualified and ready coins stay followed for 12 h; a doubling re-admits the coin to the watch and runs its pipeline.",
       "measure": "Original watch, signal observation, candidate version and actual entry path without merging stages.",
       "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
-      "missing": "No live before/after evidence yet; dataset backtest only (per token, day split)."
+      "missing": "Unknown: no phone capture of this build; owner's window simulation only, not rerun here."
     },
     "buys": {
-      "mechanism": "More admissions of deep-pool coins (about 35 coins a day in the dataset; the bot admitted 36% of them).",
+      "mechanism": "More full passes on coins that doubled since the last look; each pass buys only through the unchanged doors.",
       "measure": "Matched per-mint quote, size, costs and signature; count deadline and refusal separately.",
       "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
-      "missing": "No live before/after evidence yet; dataset backtest only (per token, day split)."
+      "missing": "Unknown: no phone capture of this build; owner's window simulation only, not rerun here."
     },
     "decision_delay": {
-      "mechanism": "No change claimed in this metric.",
+      "mechanism": "No change intended; re-look passes share fast-lane slots, bounded at 20 a minute.",
       "measure": "Same sealed candidate into exact executor invocation/confirmed signature, and count missing executions.",
       "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
-      "missing": "No live before/after evidence yet; dataset backtest only (per token, day split)."
+      "missing": "Unknown: no phone capture of this build; owner's window simulation only, not rerun here."
     },
     "buy_delay": {
-      "mechanism": "No change claimed in this metric.",
+      "mechanism": "No change intended.",
       "measure": "Original sealed clock through provider, signing and confirmation, preserving unfilled legs.",
       "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
-      "missing": "No live before/after evidence yet; dataset backtest only (per token, day split)."
+      "missing": "Unknown: no phone capture of this build; owner's window simulation only, not rerun here."
     },
     "speed": {
-      "mechanism": "No change claimed in this metric.",
+      "mechanism": "One bounded tick over the follow list reading held marks; no provider call, no per-mark allocation.",
       "measure": "Compare same-input route/call/landing windows; keep retry, partial and missing facts.",
       "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
-      "missing": "No live before/after evidence yet; dataset backtest only (per token, day split)."
+      "missing": "Unknown: no phone capture of this build; owner's window simulation only, not rerun here."
     },
     "profit_capture": {
-      "mechanism": "More admissions of deep-pool coins (about 35 coins a day in the dataset; the bot admitted 36% of them).",
+      "mechanism": "Unknown: depends on whether re-look passes buy survivors early enough. The shadow record measures the doubling rule.",
       "measure": "Same position and after-cost receipts including partials, unpriced, pending and manual outcomes.",
       "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
-      "missing": "No live before/after evidence yet; dataset backtest only (per token, day split)."
+      "missing": "Unknown: no phone capture of this build; owner's window simulation only, not rerun here."
     },
     "net_equity": {
-      "mechanism": "More admissions of deep-pool coins (about 35 coins a day in the dataset; the bot admitted 36% of them).",
+      "mechanism": "Unknown. No live or paper record of this rule exists.",
       "measure": "Original $25 after-cost account equity path net of flows, with actual executable results and independent comparison.",
       "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
-      "missing": "No live before/after evidence yet; dataset backtest only (per token, day split)."
+      "missing": "Unknown: no phone capture of this build; owner's window simulation only, not rerun here."
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/DeepPool9569.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PipelineHealthCollector.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/market/SpecialistCandidateBooks7803.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LiveDiscipline8985.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaneAuthority8577.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ForwardReturnLabeler7731.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaneAuthority8577.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LearningResetSweep7781.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SurvivorFollow9582.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -80,13 +87,24 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9567BugHuntTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9562SetupEconomicsRankTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8198HeldReserveMarkTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9569DeepPoolTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9017PaperLotLeavesTheBooksTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9582SurvivorFollowTest.kt",
+    "tools/relook_sim.py",
+    "tools/test_relook_sim.py",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9230RunnerHunterTest.kt"
   ],
   "non_regression": {
-    "coverage": {},
+    "coverage": {
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9582SurvivorFollowTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PipelineHealthCollector.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9582SurvivorFollowTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/market/SpecialistCandidateBooks7803.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9582SurvivorFollowTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9582SurvivorFollowTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ForwardReturnLabeler7731.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9582SurvivorFollowTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaneAuthority8577.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9230RunnerHunterTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LearningResetSweep7781.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9582SurvivorFollowTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SurvivorFollow9582.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9582SurvivorFollowTest.kt"
+    },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "c14fa16850eba561c63e92e80301106ba49f34ffa2d0d9d9f65c20917d56d66e",
+    "tested_change": "8045c39e8782ec81731cecdf12c6c24da8814154f355fa14efdaf6157a222424",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],

@@ -148,6 +148,10 @@ internal object SpecialistCandidateBooks7803 {
                 book[mint] === next
             }
         } catch (_: Throwable) {}
+        // V5.0.9582 — every coin a lane qualified or made ready is followed; any publication of a followed coin is a look
+        if (published9555 && book[mint] === next) try {
+            com.lifecyclebot.engine.truth.SurvivorFollow9582.onPublished(next.mint, next.state.name, next.updatedAtMs)
+        } catch (_: Throwable) {}
         try {
             PipelineHealthCollector.labelInc("SPECIALIST_RESIDENT_${state.name}_7803")
             PipelineHealthCollector.labelInc("SPECIALIST_RESIDENT_${state.name}_7803_$lane")
