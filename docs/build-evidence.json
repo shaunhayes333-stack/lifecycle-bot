@@ -1,100 +1,116 @@
 {
-  "version": "5.0.9569",
-  "baseline": "c25bda2bc093d5cb5d97fc8e5c1f4d60157a0044",
-  "hypothesis": "A Solana meme coin off pump.fun whose pool liquidity is >= $10k and >= 1.5x its market cap, cap under $20k, is admitted on DeepPool9569 evidence: graded per token on the owner's 12-16 Dec edge dataset, 58% of 173 coins reached +25% after cost and 6% lost 25%, every day positive. Only the evidence and its own live door are added; safety and live-money doors unchanged.",
+  "version": "5.0.9570",
+  "baseline": "a49f0d9bdc59b204c9b46c6874c66cfa11a52805",
+  "hypothesis": "The 22:01 Brisbane 9511 report gives the runner hunter only as averages (forward picks n22 -36.6 %, every first cross n675 -12.3 %, shadow W+1/R10 n5,798 +3.1 %), and its 190 runner rows carry no chain facts or price path, so no entry signal can be read coin by coin, the owner's standard. The two hunter books also count different coins: the forward book drops coins quiet before the hour or with no bar after a stop; the shadow marks every quiet coin at its last print unproven. 9570 keeps each graded coin as a row (15 s facts, creator, ticker origin, 35 SOL time, score, pick, two trades on its own bars at live costs), books a quiet end only where the curve's reserves prove it, and prints the row beside every runner and in its own section with counts of rows only. Five candidate signals (CLEAN, NEWDEV, CLEAN+NEWDEV, ORIG, FAST35) are measured on runners and non-runners; none trades.",
+  "latency_target": {
+    "strict_less_than_ms": 5000,
+    "clock": "Unchanged from 9511: a live decision through landing. 9570 adds no work to any decision or order path; the row is built once per coin at its hour grade.",
+    "population": "Every live sale and buy, as 9511.",
+    "status": "Unchanged by this build. Candidate phone outcome UNPROVEN."
+  },
   "authority": {
-    "entry": "DeepPool9569 is one more market-cell evidence kind: it answers lane priors and a weaker hand-built economics move, and is judged on its own live door. Hard safety, holders, sellability, fresh price, sizing and every post-admission live-money door unchanged.",
-    "exit": "Unchanged: CoinExit9452 (half at +2R, the rest trailed without a cap)."
+    "hunter rows": "HunterCoins9570 owns the per-coin rows and the report section. It reads the hunter's bars and facts at grade time and decides nothing: no buy, refusal, size or exit reads it.",
+    "quiet proof": "CurveContinuity8859.quietThrough9570 answers from token-reserve continuity only; unknown stays unknown. Its existing counters and 60 s stretches are unchanged; 5-60 s stretches and the last breaks are kept beside them.",
+    "ticker origin": "TickerOrigin9570 hashes each create frame's normalized ticker; it reports ORIG only after 12 h of listening.",
+    "hunter and shadow books": "Unchanged. RunnerHunter9230 only counts dropped out-of-order prints, records its 15 s cut age and hands the graded coin to the rows.",
+    "release": "Retain signing/security, required and historical regressions, oversized-method budgets, in-place upgrade and runtime acceptance.",
+    "shadow live fires": "R55 amended: HunterShadow9375.proves9377 also needs the cell's average per trade after live costs to be at least 25 % (owner's floor). Tighter only: no cell fires that did not before; the six W+1 cells armed at +3.1 % to +5.9 % in the 22:01 report stop firing live. Grading is unchanged."
   },
   "regression_risks": [
-    "The record comes from 15-minute labels on five days; live fills, slippage and venue may differ, so the door's own live closes must hold it if it loses.",
-    "Liquidity read wrong on a new pool could admit a coin outside the measured shape; the pool test needs both liquidity and market cap read.",
-    "Do not treat source contract checks as full Android or live behavior proof."
+    "Memory: up to 8,000 rows (24 h) plus two 2 MB ticker tables and at most 6 short stretches and 4 breaks per tracked curve mint. Heap is reported in HEAP MAP; the tables are fixed size.",
+    "File IO: the rows (every 5 min) and ticker tables (every 10 min) are written on the hunter's existing tape thread, never the print or decision thread.",
+    "The report's \u00a79395 section grows by one segment per runner and up to 300 rows; the runner rows are printed first so they are never pushed off.",
+    "A quiet end proven from a stretch whose price differs from the bar's close by more than 0.5 % is printed as broken, not booked.",
+    "Rollback condition: any production-output, safety, lifecycle, signing, upgrade, startup or required regression mismatch stops acceptance.",
+    "R55 tightening: with no cell at 25 %, the hunter's live picks come only from the model's own picks until a cell reaches the owner's floor; picks the corrective build makes fill are unaffected.",
+    "Pick rows: RunnerHunter9230.scoreClosed9499 writes every pick (on time or late) to HunterCoins9570 and the 9460 pick-lag line now counts those rows; the allowance that decides which picks are sent is unchanged (pickFresh9461 with the allowance read once per scored moment)."
   ],
   "metrics": {
     "discovery": {
-      "mechanism": "More admissions of deep-pool coins (about 35 coins a day in the dataset; the bot admitted 36% of them).",
-      "measure": "Original watch, signal observation, candidate version and actual entry path without merging stages.",
-      "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
-      "missing": "No live before/after evidence yet; dataset backtest only (per token, day split)."
+      "mechanism": "No source change. The rows show which runners the hunter never graded (NOT_GRADED_BY_HUNTER).",
+      "measure": "Runner rows with and without hunter9570 rows.",
+      "acceptance": "No change in discovered coins.",
+      "missing": "No 9570 phone capture yet."
     },
     "buys": {
-      "mechanism": "More admissions of deep-pool coins (about 35 coins a day in the dataset; the bot admitted 36% of them).",
-      "measure": "Matched per-mint quote, size, costs and signature; count deadline and refusal separately.",
-      "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
-      "missing": "No live before/after evidence yet; dataset backtest only (per token, day split)."
+      "mechanism": "No buy path change. The rows show each runner's facts and hunter score at the moment it was buyable, and the same for non-runners, so a signal can be judged coin by coin before it is wired.",
+      "measure": "Per signal: coins, runners, booked trades at or over +25 %, losers, unproven and broken ends, as counts of rows.",
+      "acceptance": "Rows printed for every graded coin; no buy reads them.",
+      "missing": "No 9570 phone capture yet; no signal is proven on AATE's own coins."
     },
     "decision_delay": {
-      "mechanism": "No change claimed in this metric.",
-      "measure": "Same sealed candidate into exact executor invocation/confirmed signature, and count missing executions.",
-      "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
-      "missing": "No live before/after evidence yet; dataset backtest only (per token, day split)."
+      "mechanism": "None: rows are built at the hour grade, off every decision path.",
+      "measure": "As 9511.",
+      "acceptance": "No change.",
+      "missing": "No 9570 phone capture yet."
     },
     "buy_delay": {
-      "mechanism": "No change claimed in this metric.",
-      "measure": "Original sealed clock through provider, signing and confirmation, preserving unfilled legs.",
-      "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
-      "missing": "No live before/after evidence yet; dataset backtest only (per token, day split)."
+      "mechanism": "None.",
+      "measure": "As 9511.",
+      "acceptance": "No change.",
+      "missing": "No 9570 phone capture yet."
     },
     "speed": {
-      "mechanism": "No change claimed in this metric.",
-      "measure": "Compare same-input route/call/landing windows; keep retry, partial and missing facts.",
-      "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
-      "missing": "No live before/after evidence yet; dataset backtest only (per token, day split)."
+      "mechanism": "None on live paths.",
+      "measure": "As 9511.",
+      "acceptance": "No change.",
+      "missing": "No 9570 phone capture yet."
     },
     "profit_capture": {
-      "mechanism": "More admissions of deep-pool coins (about 35 coins a day in the dataset; the bot admitted 36% of them).",
-      "measure": "Same position and after-cost receipts including partials, unpriced, pending and manual outcomes.",
-      "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
-      "missing": "No live before/after evidence yet; dataset backtest only (per token, day split)."
+      "mechanism": "Each row's two trades are sold by the hunter's own exit at live costs, with quiet ends booked only when proven, so what an exit banks is read per coin.",
+      "measure": "Row by row: W+1 and at-30 s trade, how each ended.",
+      "acceptance": "Every booked trade rests on a delivered bar, the hour mark or a reserve-proven quiet stretch.",
+      "missing": "No 9570 phone capture yet."
     },
     "net_equity": {
-      "mechanism": "More admissions of deep-pool coins (about 35 coins a day in the dataset; the bot admitted 36% of them).",
-      "measure": "Original $25 after-cost account equity path net of flows, with actual executable results and independent comparison.",
-      "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
-      "missing": "No live before/after evidence yet; dataset backtest only (per token, day split)."
+      "mechanism": "No accounting, exposure or sizing change. Toward the owner's $25 to $1,000,000+ goal: find, coin by coin, which entry reaches the owner's 25 % average bar before anything is armed.",
+      "measure": "End minus start liquid plus verified open equity less deposits after all fees.",
+      "acceptance": "Positive reconciled automatic equity before any financial claim.",
+      "missing": "No 9570 phone capture yet; financial outcomes remain unproven."
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/DeepPool9569.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LiveDiscipline8985.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaneAuthority8577.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HunterCoins9570.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CurveContinuity8859.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHunter9230.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerCapture8017.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerLlm9230.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TradePath9074.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HunterShadow9375.kt"
   ],
   "tests": [
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9570HunterCoinsTest.kt",
+    "tools/test_build_evidence.py",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9377ShadowFiresLiveTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9460PickOnChainClockTest.kt",
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
-    "lifecycle_apk/ci/cortex-jvm/run.sh",
     "lifecycle_apk/ci/entry_guard_9529.py",
-    "lifecycle_apk/ci/test_mint_watch_boundary_9565.py",
-    "lifecycle_apk/ci/test_publication_integrity_9541.py",
     "lifecycle_apk/ci/test_spent_move_9527.py",
-    "tools/build_evidence.py",
     "tools/no_regression.py",
-    "tools/paired_evidence.py",
-    "tools/test_dual_capture_evidence.py",
     "tools/test_no_regression.py",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8185RemainingGapsTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8322TailCapsTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8290PredictiveAuditTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9462HeapOwnersAndFluidExitsTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9567BugHuntTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9562SetupEconomicsRankTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8198HeldReserveMarkTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9569DeepPoolTest.kt"
+    "tools/build_evidence.py",
+    "tools/paired_evidence.py",
+    "lifecycle_apk/ci/cortex-jvm/run.sh"
   ],
+  "controlled_comparison": {
+    "baseline": "Main 406e4ecc301a3523ab62692063196565f2c12443 (5.0.9568), after the 22:01 and 23:49 Brisbane captures of 14 December.",
+    "candidate": "Aate9570HunterCoinsTest: on complete paths the row's trade ends exactly where RunnerHunter9230.exit9470 ends it; a quiet tail and a stop with no next bar, which exit9470 drops, are held as unproven until the curve's reserves prove or break them; the five signals, ticker origin, row file round trip and row counts. 12 of 12 pass in a standalone JVM compile against the real exit9470."
+  },
   "non_regression": {
-    "coverage": {},
+    "coverage": {
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TradePath9074.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9570HunterCoinsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CurveContinuity8859.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9570HunterCoinsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HunterCoins9570.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9570HunterCoinsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HunterShadow9375.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9377ShadowFiresLiveTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerCapture8017.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9570HunterCoinsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHunter9230.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9460PickOnChainClockTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerLlm9230.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9570HunterCoinsTest.kt"
+    },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "85076b7378efbc8c2d4f2bba349702027ec88d16a56998b702a30af82010698c",
+    "tested_change": "ea39969a2b2318863caf56e1b848e7698d47596b639c33cadd6723fbcb757af8",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
-  },
-  "controlled_comparison": {
-    "before": "Provisional economics refused unresolved LIVE data; original decimal conversion allocated.",
-    "after_prediction": "Missing critical LIVE data waits; identical held quantity bits with fewer common allocations.",
-    "after_measured": "Focused JVM replay only; shipping depends on exact Android release and runtime checks. No live profit claim.",
-    "rollback": "Block candidate if required checks fail."
   }
 }

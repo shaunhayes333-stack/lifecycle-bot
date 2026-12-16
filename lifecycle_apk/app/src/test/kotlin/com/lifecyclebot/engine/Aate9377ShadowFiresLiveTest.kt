@@ -22,10 +22,21 @@ class Aate9377ShadowFiresLiveTest {
     }
 
     @Test fun aProofNeedsTheWholeRecordAndARecentRingNotLosing() {
-        assertTrue(S.proves9377(80, 10.0, 3.0, DoubleArray(30) { -50.0 }))          // ring too short to judge
-        assertFalse(S.proves9377(80, 10.0, 3.0, DoubleArray(100) { -20.0 + (it % 3) })) // recent ring losing by 2 SE
-        assertTrue(S.proves9377(80, 10.0, 3.0, DoubleArray(100) { (it % 7) * 3.0 }))
-        assertFalse(S.proves9377(59, 10.0, 1.0, DoubleArray(0)))
+        // V5.0.9570 R55 amended: means raised to 30 % so these keep testing the ring and n; under 25 % never fires (below).
+        assertTrue(S.proves9377(80, 30.0, 3.0, DoubleArray(30) { -50.0 }))          // ring too short to judge
+        assertFalse(S.proves9377(80, 30.0, 3.0, DoubleArray(100) { -20.0 + (it % 3) })) // recent ring losing by 2 SE
+        assertTrue(S.proves9377(80, 30.0, 3.0, DoubleArray(100) { (it % 7) * 3.0 }))
+        assertFalse(S.proves9377(59, 30.0, 1.0, DoubleArray(0)))
+    }
+
+    @Test fun aCellUnderTheOwnersTwentyFivePercentAverageNeverFiresLive() {
+        // the 22:01 report's armed W+1 cells: n5,908 +5.9 ±1.6 and n5,798 +3.1 ±1.2
+        assertFalse(S.proves9377(5908, 5.9, 1.6, DoubleArray(0)))
+        assertFalse(S.proves9377(5798, 3.1, 1.2, DoubleArray(0)))
+        assertFalse(S.proves9377(80, 24.9, 3.0, DoubleArray(0)))
+        assertTrue(S.proves9377(80, 25.0, 3.0, DoubleArray(0)))
+        assertFalse(S.proves9377(80, Double.NaN, 3.0, DoubleArray(0)))
+        assertEquals(25.0, S.LIVE_FIRE_MIN_AVG_PCT_9570, 0.0)
     }
 
     @Test fun thePeakTrailNeverSellsUnderEntry() {

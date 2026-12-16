@@ -49,6 +49,10 @@ object CurveContinuity8859 {
 
     private class State(var atMs: Long, var vSol: Double, var vTok: Double) {
         val quiet = ArrayDeque<Standing8859>()
+        /** V5.0.9570 — continuous stretches of [SHORT_MIN_MS_9570] to [MIN_QUIET_MS_8859] (the hunter's 10 s bars). */
+        val short9570 = ArrayDeque<Standing8859>()
+        /** V5.0.9570 — the last breaks: (previous print, the print that did not start where it ended). */
+        val breaks9570 = ArrayDeque<LongArray>()
         /** Questions about a time after this coin's newest print: answered by its next print (time, true = an unfilled entry). */
         val waiting = ArrayDeque<Pair<Long, Boolean>>()
     }
@@ -91,6 +95,11 @@ object CurveContinuity8859 {
             if (continuous8859(st.vTok, vTok, tokens, isBuy)) {
                 continuous.incrementAndGet()
                 if (abs(solBefore8859(vSol, sol, isBuy) - st.vSol) <= SOL_TOLERANCE_8859) solAgrees.incrementAndGet()
+                // V5.0.9570 — a shorter stretch is kept beside the long ones for the hunter's 10 s bars (HunterCoins9570)
+                if (eventMs - st.atMs in SHORT_MIN_MS_9570 until MIN_QUIET_MS_8859) {
+                    st.short9570.addLast(Standing8859(st.atMs, eventMs, st.vSol / st.vTok))
+                    while (st.short9570.size > KEEP_SHORT_9570) st.short9570.removeFirst()
+                }
                 if (eventMs - st.atMs >= MIN_QUIET_MS_8859) {
                     st.quiet.addLast(Standing8859(st.atMs, eventMs, st.vSol / st.vTok))
                     while (st.quiet.size > KEEP_INTERVALS) st.quiet.removeFirst()
@@ -100,7 +109,11 @@ object CurveContinuity8859 {
                         if (at >= st.atMs && at < eventMs) { if (unfilled) unfilledProvable.incrementAndGet() else quietProvable.incrementAndGet() }
                     }
                 }
-            } else broken.incrementAndGet()
+            } else {
+                broken.incrementAndGet()
+                st.breaks9570.addLast(longArrayOf(st.atMs, eventMs))
+                while (st.breaks9570.size > KEEP_BREAKS_9570) st.breaks9570.removeFirst()
+            }
             // a question about a time before this print is now settled either way
             st.waiting.removeAll { it.first < eventMs }
             st.atMs = eventMs; st.vSol = vSol; st.vTok = vTok
@@ -116,6 +129,38 @@ object CurveContinuity8859 {
     fun standingAt8859(mint: String, atMs: Long): Double? {
         val st = mints[mint] ?: return null
         return synchronized(st) { st.quiet.lastOrNull { atMs >= it.fromMs && atMs < it.toMs }?.priceSol }
+    }
+
+    // ── V5.0.9570 §A_QUIET_COIN_IS_GRADED_ONLY_WHERE_THE_CHAIN_PROVES_IT — owner, 14 Dec: "build exactly what the bot needs".
+    //    The hunter's per-coin rows (HunterCoins9570) end a quiet coin's trade at its last print only when this curve proves it
+    //    stood there: a continuous stretch starting at a print inside the hunter's last bar and lasting through the moment the
+    //    trade is read. A break starting in that bar (a trade this process never received) proves the opposite. Read only by
+    //    those rows; nothing here fills, labels or decides. ──
+    internal const val SHORT_MIN_MS_9570 = 5_000L
+    private const val KEEP_SHORT_9570 = 6
+    private const val KEEP_BREAKS_9570 = 4
+
+    /** Pure: the verdict of [stretches] and [breaks] for a print in [printFromMs, printToMs) standing through [untilMs]. */
+    internal fun quietVerdict9570(stretches: List<Standing8859>, breaks: List<LongArray>, newestPrintMs: Long,
+                                  printFromMs: Long, printToMs: Long, untilMs: Long): Pair<Boolean, Double>? {
+        stretches.firstOrNull { it.fromMs in printFromMs until printToMs && it.toMs >= untilMs }?.let { return true to it.priceSol }
+        // a trade after the bar's last print was missed before the moment read: the stretch is not proven
+        if (breaks.any { it[0] in printFromMs until printToMs && it[1] <= untilMs }) return false to Double.NaN
+        // a print the curve holds between the bar and the moment read, while no stretch starts in the bar: the bar missed it
+        if (newestPrintMs in printToMs until untilMs && stretches.none { it.fromMs in printFromMs until printToMs }) return false to Double.NaN
+        return null
+    }
+
+    /**
+     * HunterCoins9570: did [mint]'s curve stand still from its print inside [printFromMs, printToMs) (chain ms) through
+     * [untilMs]? (true, price) proven; (false, NaN) a missed trade proves it did not; null not known (no next print yet, or
+     * the stretch is no longer held).
+     */
+    fun quietThrough9570(mint: String, printFromMs: Long, printToMs: Long, untilMs: Long): Pair<Boolean, Double>? {
+        val st = mints[mint] ?: return null
+        return synchronized(st) {
+            quietVerdict9570(st.quiet.toList() + st.short9570.toList(), st.breaks9570.toList(), st.atMs, printFromMs, printToMs, untilMs)
+        }
     }
 
     /**

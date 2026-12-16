@@ -1974,7 +1974,7 @@
     },
     {
       "id": "R55_SHADOW_FIRES_WHERE_PROVEN_9377",
-      "rule": "A coin the runner hunter tracks fires a live pick only when its shadow cell (entry arm or copy threshold x age) is proven on the shadow book (n >= 60, mean - 2 SE > 0 at live costs, recent ring not losing by 2 SE), carrying that cell's own record, at most 2 a minute; the peak trail never sells a position below its entry.",
+      "rule": "A coin the runner hunter tracks fires a live pick only when its shadow cell (entry arm or copy threshold x age) is proven on the shadow book (n >= 60, mean - 2 SE > 0 at live costs, recent ring not losing by 2 SE) and its average per trade after live costs is at least 25 % (amended 9570), carrying that cell's own record, at most 2 a minute; the peak trail never sells a position below its entry.",
       "owner": "Owner 10 Dec 20:13: 'build out all ten and the new 7 points now as needed done with additive upgrades'",
       "evidence": "Report 'Runner hunter and shadow to live' (10 Dec); PEAK_CAPTURE_TRAIL_6394 peak0_now-9 in the 16:15 and 19:23 reports",
       "datamap": "## 5.0.9377. The shadow fires live where it has proven itself (9377)",
@@ -1994,6 +1994,14 @@
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/EarlyEntryAndPeakCapture6390.kt",
           "contains": "if (!(currentGainPct > 0.0)) return false"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/HunterShadow9375.kt",
+          "contains": "if (!(mean >= LIVE_FIRE_MIN_AVG_PCT_9570)) return false"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/HunterShadow9375.kt",
+          "contains": "internal const val LIVE_FIRE_MIN_AVG_PCT_9570 = 25.0"
         }
       ],
       "history": [
@@ -2002,6 +2010,12 @@
           "change": "Added: proven shadow cells fire live through the pick path; re-entry arm; refusal bill; peak trail sells only above entry.",
           "datamap": "## 5.0.9377. The shadow fires live where it has proven itself (9377)",
           "approval": "Owner 10 Dec 20:13: 'build out all ten and the new 7 points now as needed done with additive upgrades'"
+        },
+        {
+          "version": "5.0.9570",
+          "change": "Amended: a cell also needs an average per trade of at least 25 % after live costs to fire live (was mean - 2 SE > 0 alone).",
+          "datamap": "## 5.0.9570. Every hunted coin on its own row: facts, five candidate signals, the hunter's view, proven quiet ends",
+          "approval": "Owner 14 Dec 12:24 'the average needs to sit at 25%-200%! no exceptions'; 13:12 'any locked rules that no longer make sense modify'"
         }
       ]
     },
@@ -4812,6 +4826,51 @@
           "change": "DeepPool9569 added as market-cell evidence, its own live door, prior and economics answers.",
           "datamap": "## The deep pool is graded per token and admits on its own door (9569)",
           "approval": "Owner directed 16 December 2026"
+        }
+      ]
+    },
+    {
+      "id": "R157_HUNTER_COINS_ROW_BY_ROW_9570",
+      "rule": "Every coin the runner hunter grades leaves its own row (facts at 15 s, creator, ticker origin, 35 SOL time, score, pick, two trades on its own bars at live costs), printed beside every runner and in its own section with totals only as counts of rows. A quiet end is booked only when the curve's reserves prove it; unproven or broken ends are printed, never booked. Every pick, on time or late, and every shadow fire is its own row too (full mint, bar close on the chain clock, when scored, lag and the allowance it was held to, score and cut, price, and what became of it: not sent, sent and where the pipeline took it, or landed); the pick-lag counts are counts of those rows. The rows decide nothing.",
+      "owner": "Owner 14 December Brisbane, “because you keep working on aggregate data which ive banned you from”; “build exactly what the bot needs to successfully turn a $25 balance into $1,000,000”.",
+      "evidence": "Aate9570HunterCoinsTest; 22:01 Brisbane 9511 report: runner rows without chain facts or path, hunter given only as averages. 23:49 Brisbane 9514 report: 19 picks, 18 counted late in a histogram, none named.",
+      "datamap": "## 5.0.9570. Every hunted coin on its own row: facts, five candidate signals, the hunter's view, proven quiet ends",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerCapture8017.kt",
+          "contains": "HunterCoins9570.runnerSegment9570(r.mint)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerCapture8017.kt",
+          "contains": "HunterCoins9570.section9570(nowMs)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/HunterCoins9570.kt",
+          "contains": "val booked: Boolean get() = how == How9570.TRIGGER || how == How9570.HOUR || how == How9570.QUIET_PROVEN"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHunter9230.kt",
+          "contains": "HunterCoins9570.onGraded9570(c.mint, c.bornMs, bars9570, cut9570, dev9570, score9570, cap9570, picked9570, fire9570, cut15AgeMs = cutAt9570)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHunter9230.kt",
+          "contains": "HunterCoins9570.notePick9570(HunterCoins9570.Pick9570(c.mint, c.bornMs, decisionMs9465, observedAtMs9465, lag9460, allow9570,"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerCapture8017.kt",
+          "contains": "HunterCoins9570.pickSection9570(nowMs)"
+        },
+        {
+          "file": "../docs/LOCKED_RULES.md",
+          "contains": "R157. The hunter's coins are read row by row"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9570",
+          "change": "Lock per-coin hunter rows, per-pick rows and proven quiet ends.",
+          "datamap": "## 5.0.9570. Every hunted coin on its own row: facts, five candidate signals, the hunter's view, proven quiet ends",
+          "approval": "Owner 14 December Brisbane, “because you keep working on aggregate data which ive banned you from”; “build exactly what the bot needs to successfully turn a $25 balance into $1,000,000”."
         }
       ]
     }
