@@ -4853,7 +4853,7 @@
       ],
       "history": [
         {
-          "version": "5.0.9575",
+          "version": "5.0.9581",
           "change": "The path read added inside the chart library and its reader, fed by the launch replay's pass, printed coin by coin, shadow only.",
           "datamap": "## The chart library reads a coin from its first seconds against named coins, in shadow (9575)",
           "approval": "Owner 14 December 2026 23:40 Brisbane: \"Start all four\""
@@ -4897,7 +4897,7 @@
           "version": "5.0.9581",
           "change": "The replay's report-only start (maybeRun8744) replaced by one start called from the bot's loop and the report.",
           "datamap": "## The launch replay starts on the bot's loop, not only when the report is opened (9581)",
-          "approval": "Owner 14 December 2026: \"nithing gets updated in full just passed over\""
+          "approval": "Owner 17 December 2026 01:20 Brisbane, asked whether the launch replay should run by itself every half hour: \"Merge it\""
         }
       ]
     }
