@@ -581,7 +581,7 @@ object ShitCoinTraderAI {
         val closePositions7858 = if (isPaper) paperPositions else livePositions
         val pos = synchronized(closePositions7858) { closePositions7858[mint] } ?: return
         if (expectedLotA03 != null && !com.lifecyclebot.engine.SpecialistCloseProjection7858.matchesExpectedLotA03(
-                expectedLotA03, isPaper, pos.isPaperMode, pos.entryContext9320?.positionId, pos.entryTime,
+                expectedLotA03, isPaper, pos.isPaper, pos.entryContext9320?.positionId, pos.entryTime,
             )) return
         if (!com.lifecyclebot.engine.SpecialistCloseProjection7858.mayClose(mint, isPaper, pos.entryTime)) return
         if (!closePositions7858.remove(mint, pos)) return

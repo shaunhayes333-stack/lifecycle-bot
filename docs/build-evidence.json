@@ -1,91 +1,64 @@
 {
- "version": "5.0.9565",
- "baseline": "4ff69fcb15182cfb3d6e7de09de35f8c88ec7626",
- "hypothesis": "Keep unqualified watch-only setups out of live execution, preserve exact-lot sliding stops after restart, retain signed admission and position ownership context, and reject self-trained Hunter promotion that misses either capture tier.",
+ "version": "5.0.9566",
+ "baseline": "b1bf2e021f48837dbcdf65a41104d39282d6b45e",
+ "hypothesis": "5.0.9565 failed :app:compileReleaseKotlin at ShitCoinTraderAI.kt:584 'Unresolved reference: isPaperMode': ShitCoinPosition's mode field is isPaper (MoonshotPosition's is isPaperMode). The expected-lot match now reads pos.isPaper. Behaviour is the 9565 intent: a confirmed sell closes only its own native lot.",
  "authority": {
-  "entry": "Mint-specific setup evidence can mark an entry observe-only before advisory sizing; existing qualified lane, wallet, quote and safety paths remain authoritative.",
-  "exit": "An exact restored lot can restore an armed level, never a trigger or stale order. Fresh verified same-lot quote, current style authority and existing stop precedence remain mandatory."
+  "entry": "No change.",
+  "exit": "ShitCoinTraderAI.closePosition expected-lot match compiles on the position's own isPaper flag."
  },
  "regression_risks": [
-  "New observation-only cases must requalify later on their own evidence.",
-  "Loss of latest checkpoint before an ordinary save is possible. Exact lot and net-cost continuity are required.",
-  "No changes to exposure caps; Android install and matched trading outcomes must be independently verified."
+  "None beyond 9565's intended lot match."
  ],
  "metrics": {
   "discovery": {
    "mechanism": "Preserve existing observation, exact candidate version and independent later setup qualification.",
    "measure": "Original watch, signal observation, candidate version and actual entry path without merging stages.",
    "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
-   "missing": "No matched current-parent handset replay for this candidate; live result remains unproven."
+   "missing": "Compile repair only; no trading outcome claimed."
   },
   "buys": {
    "mechanism": "Missing required same-mint setup proof returns watch-only before advisory sizing or a buy lease.",
    "measure": "Matched per-mint quote, size, costs and signature; count deadline and refusal separately.",
    "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
-   "missing": "No matched current-parent handset replay for this candidate; live result remains unproven."
+   "missing": "Compile repair only; no trading outcome claimed."
   },
   "decision_delay": {
    "mechanism": "Keep original decision clocks and distinguish watch from executable decision; no timing claim.",
    "measure": "Same sealed candidate into exact executor invocation/confirmed signature, and count missing executions.",
    "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
-   "missing": "No matched current-parent handset replay for this candidate; live result remains unproven."
+   "missing": "Compile repair only; no trading outcome claimed."
   },
   "buy_delay": {
    "mechanism": "No changes to signing, routing or confirmation clocks; inspect only comparable actual attempts.",
    "measure": "Original sealed clock through provider, signing and confirmation, preserving unfilled legs.",
    "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
-   "missing": "No matched current-parent handset replay for this candidate; live result remains unproven."
+   "missing": "Compile repair only; no trading outcome claimed."
   },
   "speed": {
    "mechanism": "Checkpoint travels through existing position saves; no synchronous trade-path disk writes added.",
    "measure": "Compare same-input route/call/landing windows; keep retry, partial and missing facts.",
    "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
-   "missing": "No matched current-parent handset replay for this candidate; live result remains unproven."
+   "missing": "Compile repair only; no trading outcome claimed."
   },
   "profit_capture": {
    "mechanism": "Restore eligible same-lot armed level; assess ordinary wins and greater-than-200-percent simulated exits separately.",
    "measure": "Same position and after-cost receipts including partials, unpriced, pending and manual outcomes.",
    "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
-   "missing": "No matched current-parent handset replay for this candidate; live result remains unproven."
+   "missing": "Compile repair only; no trading outcome claimed."
   },
   "net_equity": {
    "mechanism": "No projected or simulated gains are booked; exact signed whole-lot after-cost totals required.",
    "measure": "Original $25 after-cost account equity path net of flows, with actual executable results and independent comparison.",
    "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
-   "missing": "No matched current-parent handset replay for this candidate; live result remains unproven."
+   "missing": "Compile repair only; no trading outcome claimed."
   }
  },
  "sources": [
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/data/Models.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/data/PositionSlidingLock9565.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ExitStyle9175.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LiveProfitLock9499.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LiveStylePivotRouter.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/MoonshotPivotArbiter.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PositionPersistence.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ProfitFloorBook9499.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpecialistCloseProjection7858.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/LaneCheatSheet8323.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HunterSelf9462.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LearnedAdmissionInputs6909.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PositionDisplayTruth8078.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SheetFence8323.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/MoonshotTraderAI.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/ShitCoinTraderAI.kt"
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/ShitCoinTraderAI.kt",
+  "AATE_VERSION",
+  "lifecycle_apk/AATE_VERSION"
  ],
  "tests": [
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8527DecisionScoreDirectionTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9465HunterValidationTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9465SetupAuthorityTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateA03SafetyProjectionTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateFieldManualCandidateVersionTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateMoonshotMintWatchTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateSheetFenceReceiptTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateSlidingLockRestart9565Test.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateSpecialistMintWatchTest.kt",
   "lifecycle_apk/ci/EntryReplay9529.kt.inc",
   "lifecycle_apk/ci/cortex-jvm/run.sh",
   "lifecycle_apk/ci/entry_guard_9529.py",
@@ -96,35 +69,25 @@
   "tools/no_regression.py",
   "tools/paired_evidence.py",
   "tools/test_dual_capture_evidence.py",
-  "tools/test_no_regression.py"
+  "tools/test_no_regression.py",
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateA03SpecialistExitLotTest.kt",
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateA03SafetyProjectionTest.kt"
  ],
  "non_regression": {
   "coverage": {
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/data/Models.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateSlidingLockRestart9565Test.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/data/PositionSlidingLock9565.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateSlidingLockRestart9565Test.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateSlidingLockRestart9565Test.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt": "lifecycle_apk/ci/test_mint_watch_boundary_9565.py",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ExitStyle9175.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateSlidingLockRestart9565Test.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LiveProfitLock9499.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateSlidingLockRestart9565Test.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LiveStylePivotRouter.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateMoonshotMintWatchTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/MoonshotPivotArbiter.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateMoonshotMintWatchTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PositionPersistence.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateSlidingLockRestart9565Test.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ProfitFloorBook9499.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateSlidingLockRestart9565Test.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpecialistCloseProjection7858.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateA03SafetyProjectionTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/LaneCheatSheet8323.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateSheetFenceReceiptTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateFieldManualCandidateVersionTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HunterSelf9462.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9465HunterValidationTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LearnedAdmissionInputs6909.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateFieldManualCandidateVersionTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PositionDisplayTruth8078.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateA03SafetyProjectionTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SheetFence8323.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateSheetFenceReceiptTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/MoonshotTraderAI.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateFieldManualCandidateVersionTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/ShitCoinTraderAI.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateFieldManualCandidateVersionTest.kt"
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/ShitCoinTraderAI.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateA03SpecialistExitLotTest.kt"
   },
   "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-  "tested_change": "05e6f858c6a4f1fbb575a39ef447609ba1afad5b47038e1b78868291c533b4ea",
+  "tested_change": "d6977cfdec6f6528dab4af94f7bfa15eeb78c40af13c17c1045cf279e4d3a243",
   "controls": 144,
   "historical_failure_flips": 36,
   "unexplained_changes": [],
   "phone_status": "unproven"
+ },
+ "controlled_comparison": {
+  "before": "5.0.9565 does not compile.",
+  "after_prediction": "Release compiles; required suites run.",
+  "after_measured": "Host-side checks only; CI pending.",
+  "rollback": "Block promotion if required tests fail."
  }
 }
