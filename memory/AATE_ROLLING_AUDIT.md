@@ -1276,3 +1276,9 @@ Keep N315 open for exact-candidate device proof. Require fresh per-lot net quote
 - Replay of 120 fetched on-chain paths (90 report runners, 8 traded, 22 scanned), coin by coin: the read cleared its printed bar on 31 coins, 13 made money and 18 lost (named in the 9575 DATA_MAP entry). Not proven. Shadow only: R147 pins that it reaches no admission, size or exit. No device run, no live claim.
 - Open, reported to the owner: ColourShape8807's launch learner never ran in the 15 December report (engine budget holds it until it proves, and it proves only by running); several report "runners" (6LfDEx, 2uiRvp, AcAZp9) show no gain for a buyer on the fetched on-chain path from the decision second, against the report's own peak. The phone's own forward rows are the evidence that settles both.
 
+
+### 5.0.9580 · The launch replay starts on the bot's loop — staged, 17 December Brisbane, waits on the owner's yes
+
+- Found by the main code sweep, checked here: LaunchReplay8744's only start was its own status line, so it ran only after a report was opened. Five saved reports (14 and 15 Dec, build 5.0.9504, 371 to 804 s after start) each read `launchReplay8744[not-run`. The runner model, launch-age head, lane exit grade, the chart library's path shelf (9575), the strategy lab's launch paths and the launch sniper's proofs all learn from that pass.
+- 9580: `maybeRun8744` removed; `tick9580` is the one start, called by `BotService.botLoop` every cycle and by the report. Held while memory is HARD/CRITICAL (EngineBudget9133.memoryHard9580, now shared with mayRun9133). A pass with no SOL price retries in a minute. R163. Aate9580ReplayStartsItselfTest.
+- Not shadow only: the proofs LaunchSniper8748 reads and LaunchAge9073's test now refresh every half hour, so a lane can arm or disarm without a report. Arming rules untouched. Not merged on green for that reason; asked the owner.

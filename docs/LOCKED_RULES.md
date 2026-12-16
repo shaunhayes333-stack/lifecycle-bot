@@ -501,3 +501,7 @@ Owner, 16 December 2026: "grade per Token. then eliminate the trash and build a 
 ## R147. The chart library's path read is shadow and coin by coin
 
 Owner, 14 December 2026: "Start all four" (the pattern matcher among them); "you keep working on aggregate data which ive banned you from"; "the average needs to sit at 25%-200%! no exceptions". The chart library reads each new coin from its first seconds against named coins whose hour was already over at that second, never against itself, and prints one row per coin with what that coin then made under each give-back. On the 120 fetched coins the read cleared its bar on 31: 13 made money, 18 lost, so it is not proven. It admits, sizes and exits nothing until its forward rows clear the bar coin by coin and the owner says yes. See the 9575 DATA_MAP entry.
+
+## R163. The launch replay starts on the bot's loop
+
+Owner, 14 December 2026: "its still full of badly built code built on misinterpreted and old logic. nithing gets updated in full just passed over". The launch replay (LaunchReplay8744) is started by the bot's own loop every cycle a pass is due, and by the report through the same function; it is never started only by opening the report. A due pass is held while memory pressure is HARD or CRITICAL, and a pass that found no SOL price is due again a minute later. Measured before the fix: five saved reports of 14 and 15 December each read `launchReplay8744[not-run`. Tests: Aate9580ReplayStartsItselfTest. DATA_MAP: "The launch replay starts on the bot's loop, not only when the report is opened (9580)".
