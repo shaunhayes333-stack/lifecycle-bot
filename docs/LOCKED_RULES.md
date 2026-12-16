@@ -557,6 +557,7 @@ Owner, 14 December Brisbane: “the pumped is insanely heavy on data. surely we 
 
 Every pump.fun launch is read on the free program tape for its first 6 minutes whatever PumpPortal's paid frame budget says (`PumpDataCost9513.careLaunch9513` before the budget check in `PumpFunWS.registerFreshLifecycle7420`). The program tape moves from the pump.fun program mention to the pump.fun event-authority mention only after a side-by-side trial shows at least 300 compared event-carrying signatures, at most 0.5 % missed and at most 80 % of the bytes; otherwise the program mention stays, and the trial repeats every 6 hours. The pump.fun stream stays on throughout (R93). A pump.fun coin's birth is read first from one short signature page, keyless rungs first, before the 100-credit oldest-first read. Each report prints launches heard today and the day's tape bytes, Helius credits and PumpPortal frames per launch. Data comes only from sources used inside their published terms and limits: no shared keys, no scraping past blocks, no paywall workarounds. The PumpPortal 0.10 SOL day cap is unchanged. Evidence: Aate9513PumpDataCostTest; the 22:01 9511 capture (16.9 MB a minute, 78 % eventless frames, 1,388 launches skipped for budget, 217.0k credits of getTransactionsForAddress).
 
+
 ## R159. A sent buy stays the bot's
 
 Owner, 14 December Brisbane: "it needs to speed up the point from where a decision is made to landing" and, at 23:54, "its still full of badly built code built on misinterpreted and old logic. nithing gets updated in full just passed over".
@@ -564,3 +565,13 @@ Owner, 14 December Brisbane: "it needs to speed up the point from where a decisi
 A coin's worker is cut at its 15 s budget, except while that coin's live buy has sent a signed transaction and the buy call has not returned. Then the worker, the safety-net watchdog and the lease prune wait for the buy to confirm and book, up to 90 s more. Every buy the bot signed that reached or may have reached the chain (signed-tx rows not refused or failed, confirmed buy legs, fill lots) is the bot's inventory, never the owner's hand buy. A migrated pump coin's local route reads its pool vaults in the same chain read as the pool, and the build skips its second curve read.
 
 Evidence, coin by coin from the 23:49 report (build 9514 live): BOWIE bought and confirmed in 6.4 s at 23:37:47, its worker was cut once by the 15 s budget, two of three buys were booked, and the wallet scan filed BOWIE as the owner's holding, outside every exit. TWO and TWENIGHT spent 2.3 s from quote to built transaction over three chain reads in a row. Aate9574BotBuyStaysBotsTest, Aate9574OneReadRouteTest.
+
+
+
+## R163. A live stop's venue check answers the fall it was asked about
+
+Owner, 14 December Brisbane: "it needs to speed up the point from where a decision is made to landing"; 16 December, on the 15 Dec report: "brother this is fucking bullshit!!!".
+
+A live price-loss stop held for its venue is answered only by a read taken at or after the fall began. A second, later mark of the position's own pool still past the line sells at once; one print, or marks from another pool, still wait (30 s bound, -60 % at once). The decision row says whether a read refuted the stop or the stop is still waiting for one.
+
+Evidence, coin by coin: 6Hwpem (15 Dec, 9546) held 10.9 s on its own pool's marks past the -8 % line and filled -17.2 %, and its unread waits were logged as refutations. CHROME (EoyU9N, 14 Dec, 9512) had a -16 % stop refuted by a read from 2.7 s before the fall and sold at -22.87 %. BEAT (3yEaii, 14 Dec) shows why off-pool marks still wait: its venue read at -5.4 % refuted -11/-13 % marks. Aate9580StopVenueReadTest.

@@ -15,7 +15,8 @@ class Aate8020ExitTruthTest {
         assertTrue(core.contains("LifecycleHold8065.defer8065(ts, reason)"))
         // V5.0.8379 — + the launch window: four holds (lifecycle, launch window, runner, basis break) each withdraw the stamp.
         assertTrue(core.contains("LaunchWindow8379.defer8379(ts, reason)"))
-        assertTrue(core.contains("StopMarkConfirm8418.stopRefutedByVenue8489(ts, reason)"))
+        // superseded by V5.0.9580 (R163) — the hold carries its own label; was: StopMarkConfirm8418.stopRefutedByVenue8489(ts, reason)
+        assertTrue(core.contains("StopMarkConfirm8418.stopVenueHold9580(ts, reason)"))
         // V5.0.9452 — + the per-coin exit's ownership hold (CoinExit9452.defer9452) withdraws the stamp too.
         assertTrue(core.split("ExitTelemetryStamper6732.withdrawDeferred7809(ts.mint, ts.position.positionId)").size == 7)
     }

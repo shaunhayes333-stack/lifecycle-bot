@@ -15,7 +15,8 @@ class Aate8728StopReadDecidesTest {
         val src = File("src/main/kotlin/com/lifecyclebot/engine/StopMarkConfirm8418.kt").readText()
         val fn = src.substringAfter("fun sellsWithoutRouteQuote8706(").substringBefore("\n    }\n")
         assertFalse("presence of a read no longer sells", fn.contains("if (venuePnlPct8489(ts, nowMs) != null) return true"))
-        assertTrue(fn.contains("val read8728 = venuePnlPct8489(ts, nowMs) ?: executablePnlSinceAsk8681(ts, ts.position.positionId.ifBlank { ts.mint })"))
+        // superseded by V5.0.9580 (R163) — the read must be newer than the breach; was: venuePnlPct8489(ts, nowMs) ?: executablePnlSinceAsk8681(ts, <position key>)
+        assertTrue(fn.contains("val read8728 = venuePnlPct8489(ts, nowMs, notBeforeMs = since9580) ?: executablePnlSinceAsk8681(ts, key9580)"))
         assertTrue(fn.contains("return !refutes"))
         assertTrue("a rug or a non-price exit still sells", fn.contains("if (ts.position.isPaperPosition || !priceLossStop8489(reason)) return true"))
     }

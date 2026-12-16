@@ -1,18 +1,17 @@
 {
-  "version": "5.0.9585",
-  "baseline": "168502bd55dabb7a99411f2eb45240b646e0d561",
-  "hypothesis": "The other chat's 5.0.9574 (pull request 103) is carried onto 9584 with its source unchanged. A live buy whose signed transaction was sent is held past the 15 s worker budget until it confirms and is booked, and every buy the bot signed stays the bot's (BOWIE was filed as the owner's after its worker was cut). A migrated coin's local buy needs one chain read fewer. 9517's small stake, funded second buy, learnt Moonshot bar, honest floor label and stake-scaled exit check are carried onto main's sliding floor in full.",
+  "version": "5.0.9586",
+  "baseline": "05ece6f7b14ccf94866caf207f9a6254a2650d4d",
+  "hypothesis": "The other chat's 5.0.9580 (pull request 113, R163) is carried onto 9585 with its source unchanged. A live price stop held for its venue is answered only by a read taken after the fall began, and a second mark of its own pool past the line sells at once: 6Hwpem (15 Dec) waited 10.9 s on its own pool's marks and filled -17.2 % against a -8 % line; CHROME (14 Dec) was refuted by a read from 2.7 s before the fall. Off-pool marks still wait (BEAT). Holds are logged as what they were.",
   "authority": {
-    "entry": "Unchanged entry doors. R142 small stake sizes at the fee wall when the learnt stake says skip; R140 Moonshot bar is the learnt one.",
-    "exit": "Unchanged CoinExit9452 and main's 9565 sliding floor; R138 only changes the sale label and adds measurement; R15 exit check scales to 4x stake."
+    "entry": "Unchanged.",
+    "exit": "CoinExit9452 and the 9565 sliding floor unchanged; R163 changes only when a held live price stop may fire on its venue's answer (a read newer than the breach, or two own-pool marks past the line)."
   },
   "regression_risks": [
-    "A worker held for a sent buy blocks that coin's next cycle for up to 90 s more.",
-    "A signed-tx row whose state is unknown counts as the bot's, so a real hand buy of the same mint in that window would be treated as the bot's.",
-    "Two sizing test pins changed for R142 (superseded the 0.05 SOL route-minimum pins).",
-    "Pull request 103 was compiled and tested by its own CI on parent 08dfa34; on this parent it is merged textually with 9569-9584 and was not compiled locally.",
-    "Three source-text pins were updated to the wording 9574/9514 intentionally changed (the route's first read now also carries the pool vaults; the curve read sits inside the not-yet-pooled branch; the buy-mutex release also returns the spend reservation). The behaviour each test asserts is unchanged; no outcome golden was changed.",
-    "R142 lets a buy proceed at the fee-wall size where the learnt stake said skip, and R15's exit-safety bar now scales with the stake: both change which live buys happen and must be read per coin on the phone.",
+    "Two own-pool marks past the line inside one wick could sell a stop the old 6 s wait would have held; a mark back above the line between them ends the breach.",
+    "A venue read that predates the breach no longer refutes it, so a stop on a bad off-pool mark waits for a newer read (still bounded at 30 s).",
+    "A faster stop sells more coins at the line; the 17 Dec journal has stops that were followed by a run (WEIGHTS -6.7 % then +145 %, Matrioshka -13.4 % then +249 %). R163 does not address those and may add to them; each stopped coin's after-exit path must be read on the phone.",
+    "Four source-text pins follow R163's wording (three updated by the pull request, Aate8728 here); the behaviour each asserts is unchanged and no outcome golden changed.",
+    "Not compiled locally; the pull request's CI compiled it on parent 08dfa34.",
     "Do not treat source contract checks as full Android or live behavior proof."
   ],
   "metrics": {
@@ -20,70 +19,48 @@
       "mechanism": "No change claimed in this metric.",
       "measure": "Same inputs before and after; no change claimed in this metric.",
       "acceptance": "No unexpected change on the adjacent controls.",
-      "missing": "No live before/after capture for 5.0.9585 yet."
+      "missing": "No live before/after capture for 5.0.9586 yet."
     },
     "buys": {
-      "mechanism": "A buy sent past the 15 s worker budget is held until it confirms and is booked (WorkerBudget9574); the bot's signed and confirmed buys stay its own (OwnerManualHoldings7976). R142 small stake buys at the fee wall instead of skipping; R139 a funded second buy does not wait.",
-      "measure": "Per coin: BUY rows confirmed on chain vs fill lots booked; OWNER_MANUAL_7976 entries with a bot signature; workerBudget9574 boughtPastBudget and cutWhileSent.",
-      "acceptance": "Every bot-signed confirmed buy is booked and under an exit; cutWhileSent stays 0; no owner-manual row carries a bot signature.",
-      "missing": "No live capture yet. BOWIE (23:49 report, 9514) is the named case: confirmed in 6.4 s, cut once, filed as the owner's."
+      "mechanism": "No change claimed in this metric.",
+      "measure": "Same inputs before and after; no change claimed in this metric.",
+      "acceptance": "No unexpected change on the adjacent controls.",
+      "missing": "No live before/after capture for 5.0.9586 yet."
     },
     "decision_delay": {
       "mechanism": "No change claimed in this metric.",
       "measure": "Same inputs before and after; no change claimed in this metric.",
       "acceptance": "No unexpected change on the adjacent controls.",
-      "missing": "No live before/after capture for 5.0.9585 yet."
+      "missing": "No live before/after capture for 5.0.9586 yet."
     },
     "buy_delay": {
-      "mechanism": "A migrated pump coin's local route reads its pool vaults in the pool's read and skips the [curve, mint] read (PumpRoute9118, Executor.localPumpBuildInner9206).",
-      "measure": "Per coin quote-to-built time and chain reads per build; poolVaults9574 inFirstRead vs readAgain; poolNoCurveRead9574.",
-      "acceptance": "One chain read fewer on a migrated coin's local buy; TWO/TWENIGHT shape (2.3 s over three reads) not repeated.",
-      "missing": "No live capture yet."
-    },
-    "speed": {
       "mechanism": "No change claimed in this metric.",
       "measure": "Same inputs before and after; no change claimed in this metric.",
       "acceptance": "No unexpected change on the adjacent controls.",
-      "missing": "No live before/after capture for 5.0.9585 yet."
+      "missing": "No live before/after capture for 5.0.9586 yet."
+    },
+    "speed": {
+      "mechanism": "R163: a stop confirmed by its own pool's second mark no longer waits the 6 s read.",
+      "measure": "Per live stop: first ask to sell start; hold label.",
+      "acceptance": "No own-pool-confirmed stop waits past its second mark; off-pool holds unchanged.",
+      "missing": "No live capture for 5.0.9586 yet."
     },
     "profit_capture": {
-      "mechanism": "R138: a floor sale is labelled by what it realised, measured on main's 9565 sliding floor (green/red counts, blind and red-to-sale times). R15 exit check at 4x stake; R140 learnt Moonshot bar.",
-      "measure": "Per closed trade: floor armed peak, realised pct, label, red-to-sale ms.",
-      "acceptance": "No floor sale labelled green while realised red.",
+      "mechanism": "R163: a held stop sells on two own-pool marks past the line or a read taken after the fall began.",
+      "measure": "Per live stop: line, first ask pnl, hold label and time, fill pnl (6Hwpem -8 line, -11 ask, 10.9 s, -17.2 %), and the coin's 60 min after-exit peak.",
+      "acceptance": "No own-pool-confirmed stop fills more than a few points past its line for waiting; no rise in stops followed by a run.",
       "missing": "No live capture yet."
     },
     "net_equity": {
       "mechanism": "No change claimed in this metric.",
       "measure": "Same inputs before and after; no change claimed in this metric.",
       "acceptance": "No unexpected change on the adjacent controls.",
-      "missing": "No live before/after capture for 5.0.9585 yet."
+      "missing": "No live before/after capture for 5.0.9586 yet."
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LaneAgeLiquidityTruth8140.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LiquidityOwnership8522.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LiveProfitLock9499.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/OwnerManualHoldings7976.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RunnerGrabLane8343.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TradePath9074.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/WalletSpend9514.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EconomicScorecard9037.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ExecTrace9087.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/FluidSize9513.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LearntBars9515.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ProbationPrice9514.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ReconcileLineageLedger8144.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunCapture9513.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SmallStake9517.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/WorkerBudget9574.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/PumpRoute9118.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/SignedTxLedger8085.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/MoonshotTraderAI.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/sizing/SmartSizerV3.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/StopMarkConfirm8418.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -126,46 +103,27 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9507ExecutableFloorTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9562StaleLivePreflightTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8418RuntimeHealthTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9569DeepPoolTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9569DeepPoolTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9580StopVenueReadTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8020ExitTruthTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8728StopReadDecidesTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9574BotBuyStaysBotsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9574BotBuyStaysBotsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9517SmallStakeTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LaneAgeLiquidityTruth8140.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9515LearntBarsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LiquidityOwnership8522.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9515LearntBarsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LiveProfitLock9499.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9513FluidSizeTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/OwnerManualHoldings7976.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9574BotBuyStaysBotsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RunnerGrabLane8343.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9515LearntBarsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TradePath9074.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9514BuysFillTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/WalletSpend9514.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9514BuysFillTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EconomicScorecard9037.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9513FluidSizeTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ExecTrace9087.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9574BotBuyStaysBotsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/FluidSize9513.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9513FluidSizeTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LearntBars9515.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9515LearntBarsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ProbationPrice9514.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9514BuysFillTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ReconcileLineageLedger8144.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9574BotBuyStaysBotsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunCapture9513.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9513FluidSizeTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SmallStake9517.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9517SmallStakeTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9514BuysFillTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/WorkerBudget9574.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9574BotBuyStaysBotsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/PumpRoute9118.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9574OneReadRouteTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/SignedTxLedger8085.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9574BotBuyStaysBotsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/MoonshotTraderAI.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9515LearntBarsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/sizing/SmartSizerV3.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9517SmallStakeTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9580StopVenueReadTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/StopMarkConfirm8418.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9580StopVenueReadTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "7eeb88d7ce73be3cbcbe92378b7f118f575aa97350e1adeeaafd9478872bd67c",
+    "tested_change": "246f0dabf86667f616a983e080dae04073919f5c4260ab0210d23de57c46dd47",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": {
-    "before": "Worker cut at 15 s even with a sent buy; owner-manual scan read fill lots only; migrated local buy read curve, pool and vaults in turn; 9517 not on main.",
-    "after_prediction": "A sent buy confirms and books on its worker; bot-signed buys never filed as the owner's; one read fewer per migrated local buy.",
-    "after_measured": "Source scans only on this parent. Pull request 103's unit tests ran in its own CI on parent 08dfa34 (three text pins and the inherited 9230 pin failed there and are repaired here). No Android or phone result on 9585. No profit claim.",
+    "before": "6Hwpem: stop asked at -11 %, held 10.9 s for a venue read that never came, filled -17.2 %. CHROME: a -16 % stop refuted by a read from 2.7 s before the fall, sold at -22.87 %. Holds all logged STOP_REFUTED_BY_VENUE_8489.",
+    "after_prediction": "A second own-pool mark past the line sells without the 6 s wait; a read older than the breach cannot refute; each hold carries its own label.",
+    "after_measured": "Source scans only on this parent. Aate9580StopVenueReadTest ran in the pull request's CI on parent 08dfa34. No Android or phone result on 9586. No profit claim.",
     "rollback": "Block the candidate if required checks fail or heap/GC worsens on the phone."
   }
 }

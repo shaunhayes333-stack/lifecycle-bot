@@ -1288,3 +1288,9 @@ Keep N315 open for exact-candidate device proof. Require fresh per-lot net quote
 
 5.0.9574. Owner 14 December: "nithing gets updated in full just passed over". N354 BOWIE's sent buy cut by the worker budget and filed as the owner's: the budget, watchdog and lease prune hold a sent buy; OwnerManualHoldings7976 rewritten on the bot's signed and confirmed buys (R159). N355 one chain read for a migrated coin's local buy.
 - 9585: carries the other chat's 9574 (pull request 103: R159 sent buy held past the worker budget and bot-signed buys stay the bot's; R142 small stake; R139 funded second buy; R140 learnt Moonshot bar; R138 floor label; R15 exit check at 4x stake) onto 9584, source unchanged; three text pins follow its wording. OPEN: every item needs a per-coin phone capture (BOWIE shape, TWO/TWENIGHT build time, each R142 fee-wall buy and its result). Nothing closed.
+
+
+5.0.9574. Owner 14 December: "nithing gets updated in full just passed over". N354 BOWIE's sent buy cut by the worker budget and filed as the owner's: the budget, watchdog and lease prune hold a sent buy; OwnerManualHoldings7976 rewritten on the bot's signed and confirmed buys (R159). N355 one chain read for a migrated coin's local buy.
+
+5.0.9580. N356 6Hwpem stop held 10.9 s on its own pool's marks and filled -17.2 %; CHROME refuted by a read older than the fall: a stop's venue read must postdate the breach and a second own-pool mark sells (R163). N357 unread stop waits no longer logged as refutations.
+- 9586: carries the other chat's 9580 (pull request 113, R163: a stop's venue read must be newer than the breach; two own-pool marks past the line sell; a hold names why) onto 9585, source unchanged; Aate8728's text pin follows it. OPEN: per-stop phone record (line, ask, hold label and time, fill, 60 min after-exit peak). R163 does not address stops followed by a run (17 Dec: WEIGHTS, Matrioshka). Nothing closed.

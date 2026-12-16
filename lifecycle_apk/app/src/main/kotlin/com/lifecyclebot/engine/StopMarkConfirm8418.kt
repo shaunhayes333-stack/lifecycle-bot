@@ -298,8 +298,35 @@ object StopMarkConfirm8418 {
         return if (depthPct != null) venuePnlPct > depthPct * 0.5 else venuePnlPct >= 0.0
     }
 
-    /** The bag's executable PnL % from a venue-reserve read no older than [maxAgeMs]; null when none. */
-    private fun venuePnlPct8489(ts: TokenState, nowMs: Long = System.currentTimeMillis(), maxAgeMs: Long = VENUE_STOP_READ_MAX_AGE_MS_8489): Double? {
+    /**
+     * V5.0.9580 — when this breach of the stop began: the first ask, kept while the stop keeps asking (the same
+     * [BREACH_GAP_MS_8712] rule as the unread wait) and ended by a mark back above the line ([noteMark8759]). A refuting read
+     * no longer restarts it, so the read that answers the next ask must still be newer than the fall it answers.
+     */
+    private val breachSince9580 = java.util.concurrent.ConcurrentHashMap<String, Long>()
+    private val lastBreachAsk9580 = java.util.concurrent.ConcurrentHashMap<String, Long>()
+
+    private fun noteBreach9580(key: String, nowMs: Long, depthPct: Double?): Long {
+        if (breachSince9580.size > MAX_AWAITS_8419) { breachSince9580.clear(); lastBreachAsk9580.clear(); onVenueMarks9580.clear() }
+        val since = breachStart8712(breachSince9580[key], lastBreachAsk9580.put(key, nowMs), nowMs)
+        if (breachSince9580.put(key, since) != since) onVenueMarks9580.remove(key)
+        if (depthPct != null) breachDepth8759[key] = depthPct
+        return since
+    }
+
+    /** Pure: may a read observed at [observedAtMs] answer a breach that began at [breachSinceMs] (0 = no breach on record)? */
+    fun readAnswersBreach9580(observedAtMs: Long, breachSinceMs: Long): Boolean = breachSinceMs <= 0L || observedAtMs >= breachSinceMs
+
+    /**
+     * The bag's executable PnL % from a venue-reserve read no older than [maxAgeMs] and observed at or after [notBeforeMs]
+     * (the start of this breach, [breachSince9580]); null when none.
+     * V5.0.9580 §A_READ_FROM_BEFORE_THE_BREACH_CANNOT_REFUTE_IT — 14 Dec 20:45 (9512 live), CHROME (EoyU9N, EXPRESS):
+     * HARD_STOP_R15_-16PCT asked at 20:45:09.95 on its own pool's vault mark and was "refuted" by a venue read at -6.48 %,
+     * the price of the -7.04 % mark 2.7 s earlier; the bag sold the same second at -22.87 % on the profit floor. A read up
+     * to 8 s old that predates the breach is the price before the fall, not an answer to it.
+     */
+    private fun venuePnlPct8489(ts: TokenState, nowMs: Long = System.currentTimeMillis(), maxAgeMs: Long = VENUE_STOP_READ_MAX_AGE_MS_8489,
+                                notBeforeMs: Long = 0L): Double? {
         val pos = ts.position
         if (pos.qtyToken <= 0.0 || pos.entryPrice <= 0.0) return null
         return try {
@@ -307,14 +334,17 @@ object StopMarkConfirm8418 {
             val raw = java.math.BigDecimal.valueOf(pos.qtyToken).movePointRight(dec).toBigInteger()
             val est = com.lifecyclebot.engine.truth.HeldHotMarkAuthority7419.venueReserveSellEstimate(
                 ts.mint, raw, dec, WalletManager.lastKnownSolPrice, nowMs, countMiss = false) ?: return null
-            if (nowMs - est.observedAtMs > maxAgeMs) return null
+            if (nowMs - est.observedAtMs > maxAgeMs || !readAnswersBreach9580(est.observedAtMs, notBeforeMs)) return null
             (est.priceUsd / pos.entryPrice - 1.0) * 100.0
         } catch (_: Throwable) { null }
     }
 
-    /** V5.0.8681 — the bag's PnL % from an executable quote observed at or after this stop's first unanswered ask, else null. */
+    /**
+     * V5.0.8681 — the bag's PnL % from an executable quote observed at or after this breach began, else null.
+     * V5.0.9580: timed from [breachSince9580] (was the first unanswered ask, which a refuting read cleared).
+     */
     private fun executablePnlSinceAsk8681(ts: TokenState, key: String): Double? {
-        val asked = noReadSince8631[key] ?: return null
+        val asked = breachSince9580[key] ?: noReadSince8631[key] ?: return null
         val entry = ts.position.entryPrice
         if (!entry.isFinite() || entry <= 0.0) return null
         return try {
@@ -324,27 +354,44 @@ object StopMarkConfirm8418 {
         } catch (_: Throwable) { null }
     }
 
-    /** Executor.requestSellCore7948: true when a fresh venue read refutes this live loss stop (it holds this tick). */
-    fun stopRefutedByVenue8489(ts: TokenState, reason: String, nowMs: Long = System.currentTimeMillis()): Boolean {
-        if (ts.position.isPaperPosition || !ts.position.isOpen || !priceLossStop8489(reason)) return false
+    /** Executor: true when this live loss stop holds this tick ([stopVenueHold9580] names why). */
+    fun stopRefutedByVenue8489(ts: TokenState, reason: String, nowMs: Long = System.currentTimeMillis()): Boolean =
+        stopVenueHold9580(ts, reason, nowMs) != null
+
+    /**
+     * V5.0.9580 §A_HELD_STOP_SAYS_WHY — 15 Dec 16:26 (9546 live), 6Hwpem: the decision rows logged
+     * HOLD:STOP_REFUTED_BY_VENUE_8489 for a stop no venue read had answered (STOP_HELD_AWAITING_VENUE_READ_8631 x2,
+     * STOP_HELD_OFF_VENUE_MARK_UNREAD_8706 x1 in the same seconds); every unread wait was written down as a refutation.
+     * Executor.requestSellCore7948 now holds with the label this returns: null sells, else
+     * [HOLD_REFUTED_9580] (a read after the breach began prices the bag above half the stop), [HOLD_AWAITING_9580] or
+     * [HOLD_OFF_VENUE_9580] (no read yet).
+     */
+    const val HOLD_REFUTED_9580 = "STOP_REFUTED_BY_VENUE_8489"
+    const val HOLD_AWAITING_9580 = "STOP_HELD_AWAITING_VENUE_READ_8631"
+    const val HOLD_OFF_VENUE_9580 = "STOP_HELD_OFF_VENUE_MARK_UNREAD_8706"
+
+    fun stopVenueHold9580(ts: TokenState, reason: String, nowMs: Long = System.currentTimeMillis()): String? {
+        if (ts.position.isPaperPosition || !ts.position.isOpen || !priceLossStop8489(reason)) return null
         val key8631 = ts.position.positionId.ifBlank { ts.mint }
+        val since = noteBreach9580(key8631, nowMs, stopDepthPct8489(reason) ?: impliedStopDepthPct8681(reason))
         // V5.0.8681 — a pool the reserve reader cannot price (concentrated / depth-only venues) never answered, so the stop
         // fired on its mark after the wait (8680 DACITYCOIN: CATASTROPHIC_HARD_BACKSTOP_-25 filled at -7.5 %). The executable
         // sell quote asked during the same wait answers too, when it was observed after the first ask.
-        val pnl = venuePnlPct8489(ts, nowMs) ?: executablePnlSinceAsk8681(ts, key8631)
+        val pnl = venuePnlPct8489(ts, nowMs, notBeforeMs = since) ?: executablePnlSinceAsk8681(ts, key8631)
         if (pnl == null) {
             try { com.lifecyclebot.engine.truth.OnChainDepth8038.request8038(ts, RESERVE_ASK_MS_8486) } catch (_: Throwable) {}
             try {
                 val dec = com.lifecyclebot.engine.truth.MintDecimalsAuthority6392.get(ts.mint) ?: ts.tokenMap.decimals ?: 6
                 com.lifecyclebot.engine.truth.MarkIdentityRepairAuthority7236.requestExecutableQuote7301(ts.mint, dec, minGapMs = REASK_GAP_MS_8419)
             } catch (_: Throwable) {}
-            return holdForVenueRead8631(ts, key8631, nowMs, stopDepthPct8489(reason) ?: impliedStopDepthPct8681(reason))
+            return if (!holdForVenueRead8631(ts, key8631, nowMs, stopDepthPct8489(reason) ?: impliedStopDepthPct8681(reason))) null
+                else if (nowMs - (noReadSince8631[key8631] ?: nowMs) < NO_READ_HOLD_MS_8631) HOLD_AWAITING_9580 else HOLD_OFF_VENUE_9580
         }
         noReadSince8631.remove(key8631)
         val depth = stopDepthPct8489(reason) ?: impliedStopDepthPct8681(reason)
         if (!venueRefutes8489(pnl, depth)) {
             try { PipelineHealthCollector.labelInc("STOP_CONFIRMED_BY_VENUE_8489") } catch (_: Throwable) {}
-            return false
+            return null
         }
         try {
             PipelineHealthCollector.labelInc("STOP_REFUTED_BY_VENUE_8489")
@@ -354,7 +401,7 @@ object StopMarkConfirm8418 {
                 "mint=${ts.mint.take(10)} reason=${reason.take(60)} venuePnl=${"%.1f".format(pnl)} depth=${depth ?: "-"} markSource=${ts.lastPriceSource} action=hold_bad_mark_reask")
         } catch (_: Throwable) {}
         try { com.lifecyclebot.engine.truth.OnChainDepth8038.request8038(ts, RESERVE_ASK_MS_8486) } catch (_: Throwable) {}
-        return true
+        return HOLD_REFUTED_9580
     }
 
     /**
@@ -374,9 +421,21 @@ object StopMarkConfirm8418 {
     const val NO_READ_HOLD_MS_8631 = 6_000L
     private val noReadSince8631 = java.util.concurrent.ConcurrentHashMap<String, Long>()
 
-    /** Pure: may a stop left unread since [firstAskMs] fire at [nowMs] on a mark at [markPnlPct] that is / is not [markOnVenue]? */
-    fun unreadStopFires8706(firstAskMs: Long, nowMs: Long, markPnlPct: Double, markOnVenue: Boolean): Boolean = when {
+    /**
+     * Pure: may a stop left unread since [firstAskMs] fire at [nowMs] on a mark at [markPnlPct] that is / is not [markOnVenue]?
+     * [onVenueMarks] counts the distinct marks of the position's own venue seen past the line in this breach.
+     *
+     * V5.0.9580 §TWO_MARKS_OF_ITS_OWN_POOL_ARE_THE_READ — 15 Dec 16:26 (9546 live), 6Hwpem (QUALITY, stop line -8 %):
+     * asked at -11 % 16:26:16.1, its own pool's mark still past the line at 16:26:19.6 (markOnVenue=true, unread 3.5 s), held
+     * for the 6 s read that never came, sold after 10.9 s and filled at -17.2 % (-18.12 % with costs). The 6 s wait exists for
+     * one wick (8712: a single print on the pool, price back the next tick) and for another venue's mark; a second, later
+     * mark of the bag's own pool still past the line, with no mark back above it in between ([noteMark8759] ends the
+     * breach), is the venue's answer. 14 Dec BEAT (3yEaii) shows the other side: its -11 / -13 % marks were refuted by its
+     * venue read at -5.4 / -5.3 % and those marks were not its own pool's, so they still wait.
+     */
+    fun unreadStopFires8706(firstAskMs: Long, nowMs: Long, markPnlPct: Double, markOnVenue: Boolean, onVenueMarks: Int = 1): Boolean = when {
         markPnlPct.isFinite() && markPnlPct <= BYPASS_PCT_8418 -> true
+        markOnVenue && onVenueMarks >= 2 -> true
         nowMs - firstAskMs in 0L until NO_READ_HOLD_MS_8631 -> false
         nowMs - firstAskMs >= MAX_UNREAD_HOLD_MS_8759 -> true   // V5.0.8759 — the unread hold is bounded
         else -> markOnVenue
@@ -406,7 +465,23 @@ object StopMarkConfirm8418 {
         val depth = breachDepth8759[key] ?: return
         if (!breachEnded8759(pnlPct, depth)) return
         noReadSince8631.remove(key); lastUnreadAsk8712.remove(key); breachDepth8759.remove(key)
+        breachSince9580.remove(key); lastBreachAsk9580.remove(key); onVenueMarks9580.remove(key)
         try { PipelineHealthCollector.labelInc("STOP_BREACH_ENDED_BY_MARK_8759") } catch (_: Throwable) {}
+    }
+
+    /** V5.0.9580 — first own-venue mark time of this breach, and whether a later one has been seen; key -> (firstMarkMs, count). */
+    private val onVenueMarks9580 = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, Int>>()
+
+    private fun onVenueMarks9580(key: String, ts: TokenState, onVenue: Boolean): Int {
+        if (!onVenue || ts.lastPriceUpdate <= 0L) return onVenueMarks9580[key]?.second ?: 0
+        val seen = onVenueMarks9580.compute(key) { _, old ->
+            when {
+                old == null -> ts.lastPriceUpdate to 1
+                ts.lastPriceUpdate > old.first -> old.first to 2
+                else -> old
+            }
+        }
+        return seen?.second ?: 1
     }
 
     private fun markPnlPct8706(ts: TokenState): Double =
@@ -437,7 +512,7 @@ object StopMarkConfirm8418 {
         noReadSince8631[key] = first
         if (depthPct != null) breachDepth8759[key] = depthPct
         val onVenue = markOnVenue8706(ts)
-        val fires = unreadStopFires8706(first, nowMs, markPnlPct8706(ts), onVenue)
+        val fires = unreadStopFires8706(first, nowMs, markPnlPct8706(ts), onVenue, onVenueMarks9580(key, ts, onVenue))
         // V5.0.8759 — a fired breach keeps its clock: the sell-time check reads the same wait (was: removed on fire).
         try {
             if (!fires && FullExitRefusal9510.current() != null) FullExitRefusal9510.note(ts,
@@ -466,7 +541,9 @@ object StopMarkConfirm8418 {
         // took 3.9 s, past the emergency check budget, and the stop sold at -0.46 %. Here a fresh venue read meant "sell"
         // whatever it said. A fresh venue read, else the executable quote asked since this breach began, now decides by its
         // value: one that refutes the stop holds it ([venueRefutes8489], the same rule the request path applies).
-        val read8728 = venuePnlPct8489(ts, nowMs) ?: executablePnlSinceAsk8681(ts, ts.position.positionId.ifBlank { ts.mint })
+        val key9580 = ts.position.positionId.ifBlank { ts.mint }
+        val since9580 = noteBreach9580(key9580, nowMs, stopDepthPct8489(reason) ?: impliedStopDepthPct8681(reason))
+        val read8728 = venuePnlPct8489(ts, nowMs, notBeforeMs = since9580) ?: executablePnlSinceAsk8681(ts, key9580)
         if (read8728 != null) {
             val refutes = venueRefutes8489(read8728, stopDepthPct8489(reason) ?: impliedStopDepthPct8681(reason))
             if (refutes) try { PipelineHealthCollector.labelInc("STOP_HELD_NO_QUOTE_READ_REFUTES_8728") } catch (_: Throwable) {}
@@ -478,5 +555,8 @@ object StopMarkConfirm8418 {
         return fires
     }
 
-    internal fun resetForTest8419() { awaitSince8419.clear(); noReadSince8631.clear(); lastUnreadAsk8712.clear(); breachDepth8759.clear() }
+    internal fun resetForTest8419() {
+        awaitSince8419.clear(); noReadSince8631.clear(); lastUnreadAsk8712.clear(); breachDepth8759.clear()
+        breachSince9580.clear(); lastBreachAsk9580.clear(); onVenueMarks9580.clear()
+    }
 }
