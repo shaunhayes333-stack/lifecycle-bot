@@ -1,100 +1,97 @@
 {
-  "version": "5.0.9569",
-  "baseline": "c25bda2bc093d5cb5d97fc8e5c1f4d60157a0044",
-  "hypothesis": "A Solana meme coin off pump.fun whose pool liquidity is >= $10k and >= 1.5x its market cap, cap under $20k, is admitted on DeepPool9569 evidence: graded per token on the owner's 12-16 Dec edge dataset, 58% of 173 coins reached +25% after cost and 6% lost 25%, every day positive. Only the evidence and its own live door are added; safety and live-money doors unchanged.",
+  "version": "5.0.9577",
+  "baseline": "a49f0d9bdc59b204c9b46c6874c66cfa11a52805",
+  "hypothesis": "A runner's report row must keep, for that coin alone, the number each refusing gate read and whether the price, liquidity and market cap behind it were the coin's own or absent. The 15 Dec 16:29 capture (5.0.9546) lost the reading on 18 liquidity-floor rows and the shares on 33 holder rows. Measurement only: no gate reads the new fields.",
   "authority": {
-    "entry": "DeepPool9569 is one more market-cell evidence kind: it answers lane priors and a weaker hand-built economics move, and is judged on its own live door. Hard safety, holders, sellability, fresh price, sizing and every post-admission live-money door unchanged.",
-    "exit": "Unchanged: CoinExit9452 (half at +2R, the rest trailed without a cap)."
+    "entry": "None. AdmissionRunnerTrace8144 and RunnerCapture8017 record and print; GateRead9577 is pure text. No admission, gate, size or route changes.",
+    "exit": "None. No exit, stop, trail or sell path is touched."
   },
   "regression_risks": [
-    "The record comes from 15-minute labels on five days; live fills, slippage and venue may differ, so the door's own live closes must hold it if it loses.",
-    "Liquidity read wrong on a new pool could admit a coin outside the measured shape; the pool test needs both liquidity and market cap read.",
-    "Do not treat source contract checks as full Android or live behavior proof."
+    "The admission path calls noteAdmission8144: the added holder read must stay an in-memory lookup and never throw into the caller (it is wrapped, as before).",
+    "The report row grows by the first-read line and whole lane reasons; the lane list is bounded at 560 characters and the finding at 200.",
+    "A trace file written before 9577 has no read9577 field and must load and print as not kept."
   ],
   "metrics": {
     "discovery": {
-      "mechanism": "More admissions of deep-pool coins (about 35 coins a day in the dataset; the bot admitted 36% of them).",
+      "mechanism": "No change claimed in this metric; the runner trace records more of what each gate read and decides nothing.",
       "measure": "Original watch, signal observation, candidate version and actual entry path without merging stages.",
-      "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
-      "missing": "No live before/after evidence yet; dataset backtest only (per token, day split)."
+      "acceptance": "Identical decisions on the entry replay controls; the runner row carries the reading, the first-read inputs and the holder shares.",
+      "missing": "No matched before/after handset evidence; no trading outcome claimed."
     },
     "buys": {
-      "mechanism": "More admissions of deep-pool coins (about 35 coins a day in the dataset; the bot admitted 36% of them).",
+      "mechanism": "No change claimed in this metric; the runner trace records more of what each gate read and decides nothing.",
       "measure": "Matched per-mint quote, size, costs and signature; count deadline and refusal separately.",
-      "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
-      "missing": "No live before/after evidence yet; dataset backtest only (per token, day split)."
+      "acceptance": "Identical decisions on the entry replay controls; the runner row carries the reading, the first-read inputs and the holder shares.",
+      "missing": "No matched before/after handset evidence; no trading outcome claimed."
     },
     "decision_delay": {
-      "mechanism": "No change claimed in this metric.",
+      "mechanism": "No change claimed in this metric; the runner trace records more of what each gate read and decides nothing.",
       "measure": "Same sealed candidate into exact executor invocation/confirmed signature, and count missing executions.",
-      "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
-      "missing": "No live before/after evidence yet; dataset backtest only (per token, day split)."
+      "acceptance": "Identical decisions on the entry replay controls; the runner row carries the reading, the first-read inputs and the holder shares.",
+      "missing": "No matched before/after handset evidence; no trading outcome claimed."
     },
     "buy_delay": {
-      "mechanism": "No change claimed in this metric.",
+      "mechanism": "No change claimed in this metric; the runner trace records more of what each gate read and decides nothing.",
       "measure": "Original sealed clock through provider, signing and confirmation, preserving unfilled legs.",
-      "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
-      "missing": "No live before/after evidence yet; dataset backtest only (per token, day split)."
+      "acceptance": "Identical decisions on the entry replay controls; the runner row carries the reading, the first-read inputs and the holder shares.",
+      "missing": "No matched before/after handset evidence; no trading outcome claimed."
     },
     "speed": {
-      "mechanism": "No change claimed in this metric.",
+      "mechanism": "No change claimed in this metric; the runner trace records more of what each gate read and decides nothing.",
       "measure": "Compare same-input route/call/landing windows; keep retry, partial and missing facts.",
-      "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
-      "missing": "No live before/after evidence yet; dataset backtest only (per token, day split)."
+      "acceptance": "Identical decisions on the entry replay controls; the runner row carries the reading, the first-read inputs and the holder shares.",
+      "missing": "No matched before/after handset evidence; no trading outcome claimed."
     },
     "profit_capture": {
-      "mechanism": "More admissions of deep-pool coins (about 35 coins a day in the dataset; the bot admitted 36% of them).",
+      "mechanism": "No change claimed in this metric; the runner trace records more of what each gate read and decides nothing.",
       "measure": "Same position and after-cost receipts including partials, unpriced, pending and manual outcomes.",
-      "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
-      "missing": "No live before/after evidence yet; dataset backtest only (per token, day split)."
+      "acceptance": "Identical decisions on the entry replay controls; the runner row carries the reading, the first-read inputs and the holder shares.",
+      "missing": "No matched before/after handset evidence; no trading outcome claimed."
     },
     "net_equity": {
-      "mechanism": "More admissions of deep-pool coins (about 35 coins a day in the dataset; the bot admitted 36% of them).",
+      "mechanism": "No change claimed in this metric; the runner trace records more of what each gate read and decides nothing.",
       "measure": "Original $25 after-cost account equity path net of flows, with actual executable results and independent comparison.",
-      "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
-      "missing": "No live before/after evidence yet; dataset backtest only (per token, day split)."
+      "acceptance": "Identical decisions on the entry replay controls; the runner row carries the reading, the first-read inputs and the holder shares.",
+      "missing": "No matched before/after handset evidence; no trading outcome claimed."
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/DeepPool9569.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LiveDiscipline8985.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaneAuthority8577.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/GateRead9577.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/AdmissionRunnerTrace8144.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerCapture8017.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
-    "lifecycle_apk/ci/cortex-jvm/run.sh",
     "lifecycle_apk/ci/entry_guard_9529.py",
-    "lifecycle_apk/ci/test_mint_watch_boundary_9565.py",
-    "lifecycle_apk/ci/test_publication_integrity_9541.py",
     "lifecycle_apk/ci/test_spent_move_9527.py",
-    "tools/build_evidence.py",
     "tools/no_regression.py",
-    "tools/paired_evidence.py",
-    "tools/test_dual_capture_evidence.py",
     "tools/test_no_regression.py",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8185RemainingGapsTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8322TailCapsTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8290PredictiveAuditTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9462HeapOwnersAndFluidExitsTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9567BugHuntTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9562SetupEconomicsRankTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8198HeldReserveMarkTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9569DeepPoolTest.kt"
+    "tools/build_evidence.py",
+    "tools/paired_evidence.py",
+    "lifecycle_apk/ci/cortex-jvm/run.sh",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9577GateReadTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9395EveryRunnerOnItsOwnLineTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9114BuyClockTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8144AdmissionTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9017PaperLotLeavesTheBooksTest.kt"
   ],
   "non_regression": {
-    "coverage": {},
+    "coverage": {
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/GateRead9577.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9577GateReadTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/AdmissionRunnerTrace8144.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9577GateReadTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerCapture8017.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9577GateReadTest.kt"
+    },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "85076b7378efbc8c2d4f2bba349702027ec88d16a56998b702a30af82010698c",
+    "tested_change": "b9ef0588f02d05223686c36c5ee68383282dcd1d6a7236e34e69f66bed98e70a",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": {
-    "before": "Provisional economics refused unresolved LIVE data; original decimal conversion allocated.",
-    "after_prediction": "Missing critical LIVE data waits; identical held quantity bits with fewer common allocations.",
-    "after_measured": "Focused JVM replay only; shipping depends on exact Android release and runtime checks. No live profit claim.",
+    "before": "A lane reason cut at 28 characters, the lane list at 260, a holder finding kept as its label, an unread pool printed as $0.",
+    "after_prediction": "Each reason keeps its reading, the row keeps the first-read price, liquidity, market cap and route or unread, a holder finding keeps its shares; every decision identical.",
+    "after_measured": "Focused JVM cases only (GateRead9577 compiled and run on the GAZ, AYRI, Gzt8az and Elves cases). No handset capture yet; no live profit claim.",
     "rollback": "Block candidate if required checks fail."
   }
 }

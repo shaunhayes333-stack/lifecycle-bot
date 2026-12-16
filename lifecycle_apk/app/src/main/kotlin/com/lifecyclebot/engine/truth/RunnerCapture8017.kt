@@ -325,10 +325,10 @@ object RunnerCapture8017 {
         // V5.0.9412 — a trace restored without its first-seen time printed seen=29948768minAgo (101 of 196 rows): it now says
         // so, and the run record's own first time stands in, marked (run)
         return head + " | seen=${seen9412(t.firstSeenMs, runAtMs9412, nowMs)} src=${t.source.take(40)} birth=${t.birthKind}/${if (t.birthAgeMs >= 0L) "${t.birthAgeMs / 1000}s" else "-"} " +
-            "liq=$${n(t.liquidityUsd)} natives=[${t.natives.take(260)}] qualified=[${t.qualified.take(80)}] setup=${t.setup.take(40).ifBlank { "-" }} " +
+            "liq=${if (t.liquidityUsd > 0.0) "$" + n(t.liquidityUsd) else "unread"} read9577=[${t.read9577.ifBlank { "not kept" }}] natives=[${t.natives.take(GateRead9577.NATIVES_PRINT_MAX_9577)}] qualified=[${t.qualified.take(80)}] setup=${t.setup.take(40).ifBlank { "-" }} " +
             "admission=${t.admission.take(70).ifBlank { "-" }} fdg=${t.fdgLane.ifBlank { "-" }}:${t.fdgVerdict.take(60).ifBlank { "-" }} handoff=${t.handoff.take(40).ifBlank { "-" }} " +
             "binding=${t.binding.take(70).ifBlank { "-" }} evidence=[${t.bindingEvidence.take(140)}] identity=${t.identity.take(60).ifBlank { "-" }} " +
-            "safety=${t.safety9114.take(120).ifBlank { "-" }} route=${t.route.ifBlank { "-" }} exitDepth=$${n(t.exitDepthUsd)} expectedNet=${n(t.expectedNetPct, 1)}% " +
+            "safety=${t.safety9114.take(GateRead9577.SAFETY_PRINT_MAX_9577).ifBlank { "-" }} route=${t.route.ifBlank { "-" }} exitDepth=$${n(t.exitDepthUsd)} expectedNet=${n(t.expectedNetPct, 1)}% " +
             "hardSafetyPassed=${t.hardSafetyPassed} windowCost=${n(t.windowCostPct, 1)}% " +
             "traceLane=${t.lane} detectedMs=${t.detectedAtMs} nativeMs=${t.nativeAtMs} windowMs=${t.windowAtMs}" +
             " setupLane9479=${t.setupLane9479.ifBlank { "-" }} windowLane9479=${t.windowLane9479.ifBlank { "-" }}" +

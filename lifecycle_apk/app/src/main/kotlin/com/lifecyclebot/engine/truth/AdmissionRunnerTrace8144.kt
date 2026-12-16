@@ -50,7 +50,7 @@ object AdmissionRunnerTrace8144 {
         /** Liquidity read at the first decision; 0 = unread. */
         val liquidityUsd: Double,
         val nativeAtMs: Long,
-        /** "LANE:Y|N:score:reason" per lane in scope at the first native read. */
+        /** "LANE:Y|N:score:reason" per lane in scope at the first native read; a reason keeps the number it read (GateRead9577). */
         val natives: String,
         /** Lanes natively qualified at the first read (comma separated). */
         val qualified: String,
@@ -79,9 +79,13 @@ object AdmissionRunnerTrace8144 {
         val exitDepthUsd: Double = Double.NaN,
         val expectedNetPct: Double = Double.NaN,
         val hardSafetyPassed: Boolean = false,
-        /** V5.0.9114 — the hard safety finding (with the check's own numbers) that refused this coin at admission; "" = none.
-         * Kept on the persisted trace so a runner refused before an app restart still names its finding. */
+        /** V5.0.9114 / 9577 — the hard safety finding that refused this coin at admission; "" = none. A holder finding carries
+         * the shares read at that moment, their source and age (GateRead9577.safety9577). Kept on the persisted trace so a
+         * runner refused before an app restart still names its finding and its numbers. */
         val safety9114: String = "",
+        /** V5.0.9577 — the coin's own inputs at the first lane read: price with the age of its write, liquidity, market cap
+         * and route, each `unread` when the token state never held one. "" = a trace written before 9577. */
+        val read9577: String = "",
         val setupLane9479: String = "",
         val windowLane9479: String = "",
         val priceWriteMs9479: Long = 0L,
@@ -229,6 +233,7 @@ object AdmissionRunnerTrace8144 {
         .put("binding", t.binding).put("bindingEvidence", t.bindingEvidence).put("identity", t.identity)
         .put("exitDepthUsd", fin8144(t.exitDepthUsd)).put("expectedNetPct", fin8144(t.expectedNetPct)).put("hardSafetyPassed", t.hardSafetyPassed)  // V5.0.8331
         .put("safety9114", t.safety9114)  // V5.0.9114
+        .put("read9577", t.read9577)  // V5.0.9577
         .put("peakObservedMs9487", t.peakObservedMs9487)
         .put("labelMs9498", t.labelMs9498).put("labelAdmit9498", t.labelAdmit9498 ?: JSONObject.NULL)
         .put("labelSetup9498", t.labelSetup9498).put("labelBasisMs9498", t.labelBasisMs9498)
@@ -252,6 +257,7 @@ object AdmissionRunnerTrace8144 {
         exitDepthUsd = o.optDouble("exitDepthUsd", Double.NaN), expectedNetPct = o.optDouble("expectedNetPct", Double.NaN),
         hardSafetyPassed = o.optBoolean("hardSafetyPassed", false),  // V5.0.8331
         safety9114 = o.optString("safety9114", ""),  // V5.0.9114
+        read9577 = o.optString("read9577", ""),  // V5.0.9577
         setupLane9479 = o.optString("setupLane9479", ""), windowLane9479 = o.optString("windowLane9479", ""),
         priceWriteMs9479 = o.optLong("priceWriteMs9479", 0L), heardMs9479 = o.optLong("heardMs9479", 0L),
         decisionMs9479 = o.optLong("decisionMs9479", 0L),
@@ -304,6 +310,7 @@ object AdmissionRunnerTrace8144 {
         @Volatile var expectedNetPct = Double.NaN
         @Volatile var hardSafetyPassed = false
         @Volatile var safety9114 = ""   // V5.0.9114 — the latest admission safety finding
+        @Volatile var read9577 = ""     // V5.0.9577 — the coin's own inputs at the first lane read
     }
 
     private val early = ConcurrentHashMap<String, Early8144>()
@@ -321,6 +328,36 @@ object AdmissionRunnerTrace8144 {
     private fun tokenOf8144(mint: String): com.lifecyclebot.data.TokenState? =
         try { com.lifecyclebot.engine.BotService.status.tokens[mint] } catch (_: Throwable) { null }
 
+    /** V5.0.9577 — the route evidence of [ts] now: a live (not graduated) pump.fun curve key, and a real pool address. */
+    private fun routeOf9577(ts: com.lifecyclebot.data.TokenState): Pair<Boolean, Boolean> {
+        val m = ts.mint
+        val graduated = (try { ts.tokenMap.migratedOrGraduated } catch (_: Throwable) { false }) ||
+            (try { com.lifecyclebot.network.PumpCurveKeys7269.isGraduated7392(m) } catch (_: Throwable) { false })
+        val curve = !graduated && (try { com.lifecyclebot.network.PumpCurveKeys7269.keyFor(m) != null } catch (_: Throwable) { false })
+        val pool = try {
+            ts.tokenMap.pairAddress.ifBlank { ts.tokenMap.poolAddress }.let { it.isNotBlank() && !it.contains("MINT_ROUTE", ignoreCase = true) }
+        } catch (_: Throwable) { false }
+        return curve to pool
+    }
+
+    /** V5.0.9577 — the coin's own price, liquidity, market cap and route as the token state held them at the first lane read. */
+    private fun firstRead9577(ts: com.lifecyclebot.data.TokenState?, atMs: Long): String {
+        if (ts == null) return "token state absent"
+        val (curve, pool) = routeOf9577(ts)
+        return GateRead9577.inputs9577(ts.lastPrice, ts.lastPriceUpdate, ts.lastLiquidityUsd, ts.lastMcap, curve, pool, atMs)
+    }
+
+    /** V5.0.9577 — [finding] with the holder shares the safety check held for [mint] at this moment. */
+    private fun safetyRead9577(mint: String, finding: String): String {
+        if (!GateRead9577.holderFinding9577(finding)) return GateRead9577.safety9577(finding, Double.NaN, "", -1L, Double.NaN)
+        val s = try { tokenOf8144(mint)?.safety } catch (_: Throwable) { null }
+        val now = System.currentTimeMillis()
+        val seen = s?.topHolderObservedAtMs8522 ?: 0L
+        return GateRead9577.safety9577(finding, s?.topHolderPct ?: Double.NaN, s?.topHolderSource8522.orEmpty(),
+            if (seen in 1L..now) now - seen else -1L,
+            try { com.lifecyclebot.engine.PreTradeHardGate.singleHolderPct9019(mint) } catch (_: Throwable) { Double.NaN })
+    }
+
     /** AdmissionHandoff8144.onNativeSnapshot8144: every lane's native read; the first read is the decision-time record. */
     fun noteNative8144(mint: String, atMs: Long, reads: Collection<AdmissionHandoff8144.LaneRead8144>) {
         if (reads.isNotEmpty()) EpisodeTrace8395.preSafe8395(mint, EpisodeTrace8395.Stage.NATIVE_SCOPE, "READ",
@@ -333,8 +370,8 @@ object AdmissionRunnerTrace8144 {
             (e.nativeAtMs == 0L).also { if (it) e.writingNative9479 = true }
         }
         if (first9479) try {
-            e.natives = reads.sortedByDescending { it.score }.take(8)
-                .joinToString(";") { "${it.lane}:${if (it.eligible) "Y" else "N"}:${it.score}:${it.reason.take(28)}" }
+            e.natives = GateRead9577.natives9577(reads)   // V5.0.9577 — each reason keeps the number it read
+            e.read9577 = firstRead9577(ts, atMs)
             e.qualified = reads.filter { it.eligible && it.lane.uppercase() != "CORE" }.joinToString(",") { it.lane }
             if (ts != null) {
                 e.liquidityUsd = ts.lastLiquidityUsd.takeIf { it.isFinite() && it > 0.0 } ?: 0.0
@@ -374,13 +411,7 @@ object AdmissionRunnerTrace8144 {
         val mark9479 = ts.lastPrice
         val written9479 = ts.lastPriceUpdate
         if (!mark9479.isFinite() || mark9479 <= 0.0) return
-        val m = ts.mint
-        val graduated = (try { ts.tokenMap.migratedOrGraduated } catch (_: Throwable) { false }) ||
-            (try { com.lifecyclebot.network.PumpCurveKeys7269.isGraduated7392(m) } catch (_: Throwable) { false })
-        val curve = !graduated && (try { com.lifecyclebot.network.PumpCurveKeys7269.keyFor(m) != null } catch (_: Throwable) { false })
-        val pool = try {
-            ts.tokenMap.pairAddress.ifBlank { ts.tokenMap.poolAddress }.let { it.isNotBlank() && !it.contains("MINT_ROUTE", ignoreCase = true) }
-        } catch (_: Throwable) { false }
+        val (curve, pool) = routeOf9577(ts)   // V5.0.9577 — one route read for the window and the first-read line
         val route = when { curve -> "CURVE"; pool -> "POOL"; else -> return }
         if (route != "CURVE" && !(ts.lastLiquidityUsd > 0.0)) return
         val lane = readOwner9479(reads)
@@ -412,7 +443,9 @@ object AdmissionRunnerTrace8144 {
         val e = earlyFor8144(mint, System.currentTimeMillis()) ?: return
         // V5.0.9114 — a safety refusal's finding rides the persisted trace (the 17:08 report: 10 of 10 refused runners
         //    printed "finding not kept" — the in-memory finding did not survive the OOM restart 25 min earlier)
-        if (finding9114.isNotBlank() && reason == "SAFETY_REFUSED_8136") e.safety9114 = finding9114.take(160)
+        // V5.0.9577 — a holder finding keeps the shares the check read, their source and age (the 16:29 report, 5.0.9546:
+        //    33 runner rows named the holder check and none kept a percentage; the in-memory record had not survived a restart)
+        if (finding9114.isNotBlank() && reason == "SAFETY_REFUSED_8136") e.safety9114 = safetyRead9577(mint, finding9114)
         if (e.admission.isBlank() || e.admission.startsWith(CandidateAdmission8136.Terminal8136.DEFER_DATA.name)) {
             e.admission = "$terminal:$reason@$lane".take(90)
         }
@@ -537,6 +570,7 @@ object AdmissionRunnerTrace8144 {
             exitDepthUsd = e?.exitDepthUsd ?: Double.NaN, expectedNetPct = e?.expectedNetPct ?: Double.NaN,
             hardSafetyPassed = e?.hardSafetyPassed ?: false,  // V5.0.8331
             safety9114 = e?.safety9114.orEmpty(),  // V5.0.9114
+            read9577 = e?.read9577.orEmpty(),  // V5.0.9577
             setupLane9479 = e?.setupLane9479.orEmpty(), windowLane9479 = e?.windowLane9479.orEmpty(),
             priceWriteMs9479 = e?.priceWriteMs9479 ?: 0L,
             heardMs9479 = first9479?.get(0) ?: 0L, decisionMs9479 = first9479?.get(1) ?: 0L,

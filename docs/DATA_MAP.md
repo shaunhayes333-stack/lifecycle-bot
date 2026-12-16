@@ -9955,3 +9955,39 @@ Deep pool by day (hit / trash): 13 Dec 48 / 5 % (n42), 14 Dec 61 / 4 % (n49), 15
 Rule: a Solana coin off pump.fun, in a meme lane, with pool liquidity >= $10k, liquidity >= 1.5x market cap, market cap < $20k. Pump.fun mints of the same shape did not hold (n17, median +7.6 %), nor did caps of $20k and up (hit 30 %). Top-10 wallets held a median 4.6 %, so MicroCapHolders9138 passes them.
 
 Code: DeepPool9569 is market-cell evidence (n173, mean +38.6 % per token, clipped at +500 %, two standard errors 9.6). It answers the lane priors as a proven pocket does, answers a weaker hand-built economics move with its lower bound, and is judged on its own live door (LiveDiscipline8985), so its own live losses hold it. Safety, holders, sellability, fresh price, sizing and every live-money door after admission are unchanged. Exit: CoinExit9452, which takes half at +2R and trails the rest with no cap. Live outcome is not proven yet; watch `deepPool9569[...]` in the brief and the DEEP_POOL_9569 door's closes.
+
+## Every runner row keeps the number its gate read (9577)
+
+Owner, 14 December 2026: "bro you have to make it read the data correctly too. youve made it read, scan, judge and score and trade on aggregate data!!!!"; 15 December, with the 16:29 report from 5.0.9546: "brother this is fucking bullshit!!!".
+
+Read: the runner section of that report, 170 rows, one coin per row, no figure taken across coins. Counts of rows: 43 had a priced, routed window on record before the first decision, 50 were first decided before it, 77 never had one; 19 had an unknown birth; 40 showed liquidity 0 at the first lane read; 7 kept no lane verdict at all. Per coin, the row could not say what the refusing gate had read:
+
+| Coin | Ran | Refused by | What the row kept |
+|---|---:|---|---|
+| Gzt8az | +58,133 % | NATIVE_MCAP_TOO_LOW | no lane verdicts, birth unknown, liquidity 0: the label only |
+| AYRI | +4,432 % | NATIVE_MCAP_TOO_LOW | `MCAP_TOO_LOW: $287 < $500` at 113 s old (short enough to fit) |
+| GAZ | +4,086 % | NATIVE_LANE_LIQ_BELOW_FLOOR | `LANE_LIQ_BELOW_FLOOR_8140_SH`: the reading and the floor cut off |
+| pruple | +3,599 % | NATIVE_LANE_LIQ_BELOW_FLOOR | the same cut; liquidity 7 at the first read |
+| Elves | +7,458 % | safety, holder check at 5 s old | `TOP_HOLDER_CONCENTRATION`, no share |
+| inu | +7,011 % | safety, holder check at 2 s old | `TOP_HOLDER_CONCENTRATION`, no share |
+| ERUC | +4,316 % | safety, holder check at 1 s old | `TOP_HOLDER_CONCENTRATION`, no share |
+
+Causes, in the runner trace (AdmissionRunnerTrace8144) and its printer (RunnerCapture8017.coinLine9395):
+
+1. `noteNative8144` kept each lane's reason as `it.reason.take(28)`. A lane floor's reason is `LABEL: reading < floor` (LaneAgeLiquidityScope8140.refusalReason8140) and the label alone is longer than 28 characters, so all 18 liquidity-floor rows lost the number.
+2. The row printed `natives.take(260)` from the highest score down, so the refusing lanes (score 0, last) were the ones cut.
+3. `noteAdmission8144` kept the admission's safety finding, which is a label. The shares are held per coin by HolderRefusal9442 in memory only; the report was written 371 s after a restart and that record was empty (33 rows named the holder check, none had a share).
+4. Nothing recorded whether the price, liquidity and market cap the lanes read at the first decision were the coin's own or the token state's never-written 0.
+
+Change (measurement only; no gate reads any of it, nothing is admitted or refused differently):
+
+- `GateRead9577` is the one place a gate's read becomes row text. `reason9577` keeps a reason's reading whole and shortens the label instead; `natives9577` builds the lane list; the row prints the whole list (560 characters).
+- `Trace8144.read9577` is new: at the first lane read the trace keeps `px=<price>@<age of its write> liq=<usd> mcap=<usd> route=<CURVE|POOL|none>`, each `unread` when the token state never held one. The row's `liq=` prints `unread` instead of `$0`.
+- A holder finding is stored as `TOP_HOLDER_CONCENTRATION top10=<share>/<source>@<age> oneWallet=<share>` from the safety report and the launch tape at the moment of the refusal, on the persisted trace, so it survives a restart.
+- The window's route read and the first-read line share one function (`routeOf9577`); the old inline copy in `noteWindow8144` is gone.
+
+Old code replaced: `it.reason.take(28)` and the inline lane-list join in AdmissionRunnerTrace8144.noteNative8144; `finding9114.take(160)` in noteAdmission8144; the inline route read in noteWindow8144; `natives.take(260)`, `safety9114.take(120)` and `liq=$0` for an unread pool in RunnerCapture8017.coinLine9395. Aate9114BuyClockTest's pin on the old finding line is superseded. Aate9017PaperLotLeavesTheBooksTest declared `val refused` twice in one function, which stopped the unit tests compiling on 5.0.9568; the second is renamed.
+
+Not changed, reported to their owners: the lane floors are fixed dollars (MANIPULATED 2,000, MOONSHOT 1,500 to 10,000, SHITCOIN 500) while a new pump.fun coin starts near 1,540 at SOL 55; the active-curve floor is a fixed 0.5 SOL; the holder check is asked of coins 1 to 7 s old. Whether those refusals were right is not known from this report, because the numbers were not kept; the next report keeps them.
+
+Proof: Aate9577GateReadTest (the GAZ, AYRI, Gzt8az and Elves cases, the restart round trip, the row text). No trading outcome is claimed.
