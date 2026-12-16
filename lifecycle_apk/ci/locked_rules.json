@@ -4814,6 +4814,51 @@
           "approval": "Owner directed 16 December 2026"
         }
       ]
+    },
+    {
+      "id": "R147_CHART_PATH_READ_SHADOW_COIN_BY_COIN_9574",
+      "rule": "The chart library's path read (PathShape9574 on ChartLibrary7950's path shelf, read by ChartReader7950) reads each coin only from named coins whose hour was already over at the read second, never from itself, prints one row per coin, and admits, sizes and exits nothing.",
+      "owner": "Owner 14 December 2026 23:40 Brisbane: \"Start all four\" (the pattern matcher among them); \"you keep working on aggregate data which ive banned you from\"; \"the average needs to sit at 25%-200%! no exceptions\".",
+      "evidence": "120 coins of the 14 Dec 22:01 report fetched on chain and replayed coin by coin, each read only by coins already finished: the read cleared its bar on 31 (13 made money, 18 lost), so it is not proven. Aate9574ChartPathTest, Aate9574ChartPathShadowTest. No device run yet.",
+      "datamap": "## The chart library reads a coin from its first seconds against named coins, in shadow (9574)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/chart/ChartReader7950.kt",
+          "contains": "val r = shelf.read(f, at, 0, path.mint, path.t0Ms + at * 1000L) ?: continue"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/chart/ChartReader7950.kt",
+          "contains": "rule=shadow: each coin read at 5/10/20/40/80 s of its life by coins already finished at that second, never by itself; nothing here admits, sizes or exits"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/chart/PathShape9574.kt",
+          "contains": "allowed = (skipMint == null || mints[cn] != skipMint) && (beforeMs <= 0L || doneMs[cn] <= beforeMs)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/chart/PathShape9574.kt",
+          "contains": "r != null && r.neighbours.size >= minCoins && r.netSe.isFinite() && r.netMean - r.netSe >= barPct"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/EngineBudget9133.kt",
+          "contains": "mapOf(\"pathShelf9574\" to { false })"
+        },
+        {
+          "file": "app/src/test/kotlin/com/lifecyclebot/engine/Aate9574ChartPathShadowTest.kt",
+          "contains": "thePathReadReachesNoDecision"
+        },
+        {
+          "file": "app/src/test/kotlin/com/lifecyclebot/engine/Aate9574ChartPathTest.kt",
+          "contains": "aCoinIsReadByNamedCoinsOfItsOwnShapeNeverItselfNeverTheFuture"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9574",
+          "change": "The path read added inside the chart library and its reader, fed by the launch replay's pass, printed coin by coin, shadow only.",
+          "datamap": "## The chart library reads a coin from its first seconds against named coins, in shadow (9574)",
+          "approval": "Owner 14 December 2026 23:40 Brisbane: \"Start all four\""
+        }
+      ]
     }
   ]
 }

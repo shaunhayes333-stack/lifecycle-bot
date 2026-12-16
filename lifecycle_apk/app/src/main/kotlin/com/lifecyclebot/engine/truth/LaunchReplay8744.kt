@@ -597,6 +597,11 @@ object LaunchReplay8744 {
                     val mints8888 = ArrayList<String>()   // V5.0.8888 — the launch each path is, for the lane exit grade
                     var spikes = 0L; var liveN = 0
                     val walletNames = ArrayList<String>()
+                    // V5.0.9574 — the cost and the delay are read before the launches (they depend on neither), so the chart library's
+                    // path shelf labels each launch with them as it passes
+                    val cost = FieldManual7715.roundTripCostPct7766(SIZE_SOL_8748, SIZE_SOL_8748 * solUsd, 2.0 * CURVE_SOL_8748 * solUsd)
+                    val need = try { LaunchSniper8748.requiredDelayMs8749() } catch (_: Throwable) { ARM_MIN_DELAY_MS_8748 }
+                    val pathOn9574 = budget.mayRun9133("pathShelf9574")
                     LaunchHour8628.forEachLaunch8756(nowMs, MAX_LAUNCHES, LIVE_LAG_MS_8748, walletNames) { r ->
                         com.lifecyclebot.engine.JobCost8813.cooperate9043()
                         val x = clean8748(r.t, r.p, r.buy, r.live, r.sol, r.wallet, r.bornMs); spikes += x.spikes
@@ -608,9 +613,10 @@ object LaunchReplay8744 {
                         if (ageOn9133) try { LaunchAge9073.onLaunch9073(r, x, nowMs) } catch (_: Throwable) {}
                         // V5.0.8822 — every completed launch hour is also one chart for the colour/shape setup learner
                         if (shapeOn9133) try { com.lifecyclebot.engine.chart.ColourShape8807.learnLaunch8822(r.mint, r.bornMs, x.t, x.p, x.sol, nowMs) } catch (_: Throwable) {}
+                        // V5.0.9574 — and one named coin on the chart library's path shelf, read from its first seconds
+                        if (pathOn9574) try { com.lifecyclebot.engine.chart.ChartReader7950.learnLaunch9574(r.mint, r.bornMs, x.t, x.p, x.buy, x.sol, cost, need, SIZE_SOL_8748, nowMs) } catch (_: Throwable) {}
                     }
-                    val cost = FieldManual7715.roundTripCostPct7766(SIZE_SOL_8748, SIZE_SOL_8748 * solUsd, 2.0 * CURVE_SOL_8748 * solUsd)
-                    val need = try { LaunchSniper8748.requiredDelayMs8749() } catch (_: Throwable) { ARM_MIN_DELAY_MS_8748 }
+                    if (pathOn9574) try { com.lifecyclebot.engine.chart.ChartReader7950.finishPass9574(cost, need, SIZE_SOL_8748) } catch (_: Throwable) {}
                     val res = evaluate8748(set, solUsd, cost, rulesFor8829(need))   // V5.0.8829 — and at the latency the bot has
                     val watched = shadowOf8748(res, need)
                     last = res; attention = attentionOf8825(res)
