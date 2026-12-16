@@ -360,6 +360,10 @@ def fetch(job, out, shard=None, base=None):
 
     # B. every curve the creator opened (one filtered read per creator)
     want = sorted({e["creator"] for e in coins.values() if e.get("creator") and e["creator"] != ZERO_KEY}) if do_base else []
+    # a coin whose creation record names another creator than its curve shows now: that creator's coins are read too
+    extra = job.get("extra_creators")
+    if do_base and extra and os.path.exists(extra):
+        want = sorted(set(want) | {c for c in json.load(open(extra)) if isinstance(c, str) and c != ZERO_KEY})
     nb = [0]
     for cr in want:
         if cr in creators and creators[cr].get("curves") is not None:
@@ -488,6 +492,13 @@ def fetch(job, out, shard=None, base=None):
 
     # the coins the live rule refused as a repeat creator come first, read as deep as it takes
     births(is_rep, int(job.get("birth_pages_refused", 60)))
+
+    # then the coins whose creator shows one to three coins: the creation record says whether that is who launched it
+    def few(c):
+        e = coins.get(c["mint"]) or {}
+        cv = (creators.get(e.get("creator")) or {}).get("curves")
+        return cv is not None and 0 < len(cv) <= 3
+    births(few, int(job.get("birth_pages_few", 30)))
 
     # C2. the chain itself, one read per curve: its newest 1,000 signatures. The newest = the curve's last activity (for a
     #     completed curve that is when it graduated); the oldest = its creation when it has under 1,000.

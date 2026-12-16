@@ -7,5 +7,7 @@
  "shards": 8,
  "sample_per_creator": 12,
  "date_all_up_to": 60,
- "birth_pages_refused": 60
+ "birth_pages_refused": 60,
+ "extra_creators": "ci/creator_history/extra_creators.json",
+ "birth_pages_few": 30
 }
