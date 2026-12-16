@@ -530,3 +530,12 @@ Owner, 14 December Brisbane: "it needs to speed up the point from where a decisi
 A coin's worker is cut at its 15 s budget, except while that coin's live buy has sent a signed transaction and the buy call has not returned. Then the worker, the safety-net watchdog and the lease prune wait for the buy to confirm and book, up to 90 s more. Every buy the bot signed that reached or may have reached the chain (signed-tx rows not refused or failed, confirmed buy legs, fill lots) is the bot's inventory, never the owner's hand buy. A migrated pump coin's local route reads its pool vaults in the same chain read as the pool, and the build skips its second curve read.
 
 Evidence, coin by coin from the 23:49 report (build 9514 live): BOWIE bought and confirmed in 6.4 s at 23:37:47, its worker was cut once by the 15 s budget, two of three buys were booked, and the wallet scan filed BOWIE as the owner's holding, outside every exit. TWO and TWENIGHT spent 2.3 s from quote to built transaction over three chain reads in a row. Aate9574BotBuyStaysBotsTest, Aate9574OneReadRouteTest.
+
+
+## R161. A live stop's venue check answers the fall it was asked about
+
+Owner, 14 December Brisbane: "it needs to speed up the point from where a decision is made to landing"; 16 December, on the 15 Dec report: "brother this is fucking bullshit!!!".
+
+A live price-loss stop held for its venue is answered only by a read taken at or after the fall began. A second, later mark of the position's own pool still past the line sells at once; one print, or marks from another pool, still wait (30 s bound, -60 % at once). The decision row says whether a read refuted the stop or the stop is still waiting for one.
+
+Evidence, coin by coin: 6Hwpem (15 Dec, 9546) held 10.9 s on its own pool's marks past the -8 % line and filled -17.2 %, and its unread waits were logged as refutations. CHROME (EoyU9N, 14 Dec, 9512) had a -16 % stop refuted by a read from 2.7 s before the fall and sold at -22.87 %. BEAT (3yEaii, 14 Dec) shows why off-pool marks still wait: its venue read at -5.4 % refuted -11/-13 % marks. Aate9579StopVenueReadTest.

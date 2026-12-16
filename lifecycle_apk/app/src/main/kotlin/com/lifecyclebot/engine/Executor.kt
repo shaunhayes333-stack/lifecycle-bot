@@ -24483,8 +24483,10 @@ class Executor(
         }
         // V5.0.8489 — a price-based loss stop whose fresh pool / curve read prices the bag well above its trigger is a bad
         // mark (8488: STRICT_SL_-4 sold at +2.7 %, RUNNER_HARD_STOP -99 % on a coin at -7 %): it holds this tick.
-        if (try { StopMarkConfirm8418.stopRefutedByVenue8489(ts, reason) } catch (_: Throwable) { false }) {
-            try { DecisionReasons8031.hold8031(ts, "STOP_REFUTED_BY_VENUE_8489", reason) } catch (_: Throwable) {}
+        // V5.0.9579 — the hold is written down as what it was: refuted by a read, or still waiting for one (R161).
+        val venueHold9579 = try { StopMarkConfirm8418.stopVenueHold9579(ts, reason) } catch (_: Throwable) { null }
+        if (venueHold9579 != null) {
+            try { DecisionReasons8031.hold8031(ts, venueHold9579, reason) } catch (_: Throwable) {}
             try { com.lifecyclebot.engine.truth.ExitTelemetryStamper6732.withdrawDeferred7809(ts.mint, ts.position.positionId) } catch (_: Throwable) {}
             return FullExitRefusal9510.result(ts, SellResult.FAILED_RETRYABLE, "STOP_VENUE_CHECK_8489")
         }
