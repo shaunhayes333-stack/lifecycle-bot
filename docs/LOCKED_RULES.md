@@ -589,3 +589,7 @@ A followed coin that steps 1.25x to under 3x from its last early look inside 15 
 ## R168. A missing or misdated reading is not evidence, and a cost multiple is not a veto
 
 An unread lifecycle stage is counted and never returned as an entry refusal. A coin's hour move is used only when the hour move's own clock is fresh; otherwise it is unknown. The entry-economics bar is the coin's own modelled move covering its own itemised round trip (margin 1.0), not a fixed multiple of the cost estimate (S11). A move under its own cost is still refused; unknown move or cost never clears; execution controls are unchanged. Owner 17 Dec: "it still blocks trades on slippage and bot costs"; "it needs to look at each coin and token on its own merits and metrics". Evidence: 17 Dec report (18 unread-stage refusals incl. 63hc4n3M at 3 s old; 722 falling-hour defers; EXECUTION_ECONOMICS_8136 36 in samples, 20 model picks). Aate9590OwnReadingsTest.
+
+## R169. A stale curve reading is not the coin's liquidity
+
+When the lane liquidity floor would refuse an ungraduated pump.fun coin and its curve reading is absent or older than 30 s, the verdict is the unhydrated wait, not a below-floor refusal. The exit-safe curve exemption is checked first; a fresh reading under the floor still refuses; graduated and off-pump coins are unchanged. Owner 17 Dec: "blocking trades due to badly written/misfired data". Evidence: 17 Dec audit; a quarter of the 129 4x runners read $2 or less against the $500 floor on 5.0.9568. Aate9591StaleCurveReadTest.

@@ -5344,6 +5344,35 @@
           "approval": "Owner 17 December: “it still blocks trades on slippage and bot costs”; “now fix the gates that judge coins by group please”."
         }
       ]
+    },
+    {
+      "id": "R169_STALE_CURVE_READ_IS_NOT_LIQUIDITY_9591",
+      "rule": "When the lane liquidity floor would refuse an ungraduated pump.fun coin whose curve reading is absent or older than 30 s, the verdict is the unhydrated wait label, not LANE_LIQ_BELOW_FLOOR_8140. The exit-safe curve exemption is checked first; a fresh reading under the floor still refuses.",
+      "owner": "Owner, 17 December: \"I need you to do a deep audit first all defects like this ... blocking trades due to badly written/misfired data\".",
+      "evidence": "Source audit against the 17 Dec report: CurveReserves7951 serves a reading for 60 minutes; a quarter of the 129 4x runners read $2 or less against the $500 floor on 5.0.9568. Aate9591StaleCurveReadTest.",
+      "datamap": "## 5.0.9591. A stale curve reading is not the coin's liquidity",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/LaneAgeLiquidityTruth8140.kt",
+          "contains": "refusal9591.startsWith(\"LANE_LIQ_BELOW_FLOOR_8140\") && curveReadStale9591(mint, System.currentTimeMillis())"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/LaneAgeLiquidityTruth8140.kt",
+          "contains": "pumpMint && !graduated && !(readAtMs != null && readAtMs > 0L && nowMs - readAtMs in 0L..CURVE_READ_FRESH_MS_9591)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/LaneAgeLiquidityTruth8140.kt",
+          "contains": "private const val CURVE_READ_FRESH_MS_9591 = 30_000L"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9591",
+          "change": "New.",
+          "datamap": "## 5.0.9591. A stale curve reading is not the coin's liquidity",
+          "approval": "Owner 17 December: “I need you to do a deep audit first all defects like this”; “now fix the gates”."
+        }
+      ]
     }
   ]
 }

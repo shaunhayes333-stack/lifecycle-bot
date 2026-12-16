@@ -10204,3 +10204,15 @@ Not changed here, found by the same audit and still open: the 60-minute curve-re
 Downside: more coins reach the later gates with an unread stage, an unknown hour or a thin modelled net, so more losing buys are possible. No replay could attribute outcomes to these three doors: the edge dataset records whether a coin was admitted, not which door refused it.
 
 Owner, 17 Dec: "now fix the gates that judge coins by group please"; "it still blocks trades on slippage and bot costs"; "it needs to look at each coin and token on its own merits and metrics". Test: `Aate9590OwnReadingsTest`; `Aate8711StageUnreadTest` and `Aate8463LaneCostTest` follow the change.
+
+## 5.0.9591. A stale curve reading is not the coin's liquidity
+
+Before (source audit against the 17 Dec report, 5.0.9582): an ungraduated pump.fun coin's liquidity is its curve's real SOL x the SOL price (`LiquidityTruth8037.hydrate8037`). `CurveReserves7951` serves a curve reading for up to 60 minutes (`CURVE_TTL_MS`), and a stream frame's value is virtual SOL minus 30, so the create frame (often only the creator's seed buy, a few dollars) can stand as the coin's liquidity long after buyers arrived. `LaunchCohort8173` replaces a reading older than 30 s only when an independent newer price disagrees. The lane floor (`LaneAgeLiquidityTruth8140.laneLiquidityRefusal8140`, floor `max(lane, $500)` in LIVE) then refused the coin as `LANE_LIQ_BELOW_FLOOR_8140`. A quarter of the 129 coins that later ran 4x read $2 or less at that floor on 5.0.9568. Which of those reads were stale and which were fresh but small is not recorded.
+
+After: when the floor would refuse an ungraduated pump.fun coin and its curve reading is absent or older than 30 s, the verdict is the existing wait label `LANE_LIQ_UNHYDRATED_DEFER_8140_<lane>` (counted as `LANE_LIQ_STALE_CURVE_READ_DEFER_9591_<lane>`), the same answer an unread pool already gets. The exit-safe active-curve exemption is still checked first. Adverse controls kept: a fresh reading under the floor still refuses; a graduated coin and an off-pump coin are judged on their pool as before; the learned-band and exit-safe floors are untouched.
+
+Correction to the audit list in the 5.0.9590 section: the open-curve exemption counts prints from `TradeTape8100.executedCount8287` as well as the Helius pre-tape (`HeliusCurveTape8354.recentPrints9260`), so "one feed only" is not established.
+
+Limits: nothing forces a fresh curve read when this wait fires; an active coin's next frame refreshes it, a dead coin simply stays waiting. No phone record yet of how many refusals become waits or what those coins then did.
+
+Owner, 17 Dec: "I need you to do a deep audit first all defects like this that are causing the bot to make the wrong trades ... blocking trades due to badly written/misfired data". Test: `Aate9591StaleCurveReadTest`.

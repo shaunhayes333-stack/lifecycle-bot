@@ -1,18 +1,16 @@
 {
-  "version": "5.0.9590",
-  "baseline": "37f324f60cfc96f2e4e14e4462c00d2e80138314",
-  "hypothesis": "Three LIVE entry checks judged a coin on something other than its own current readings: an unread stage was refused as if it were evidence (it refused the reference runner at 3 s old), a negative 1h change was accepted on the 5-minute change's clock and deferred coins as a falling hour, and every economics check required the modelled move to be a fixed 1.5x of the cost estimate. Removing the first, dating the second by its own clock and setting the third to the coin's own net not being negative should let lane-qualified coins reach the later gates on their own readings.",
+  "version": "5.0.9591",
+  "baseline": "87edfc03b698678551a7193edef37afad171a262",
+  "hypothesis": "An ungraduated pump.fun coin was refused as below the lane liquidity floor on a curve reading up to 60 minutes old (often the create frame). Treating a reading older than 30 s as unread, which already waits, should stop launch-lane coins being refused on liquidity they no longer have.",
   "authority": {
-    "entry": "LIVE_STAGE_UNREAD_8711 no longer refuses. A row hour move without its own fresh clock is unknown, so it cannot trigger the falling-hour defer. The entry-economics margin falls from 1.5 to 1.0 at CostLedger7962.margin8391 for every caller (admission, lane authority, live edge gate, FDG, runner grab). Downside: more buys with an unread stage, unknown hour or thin modelled net. Owner 17 Dec: \"it still blocks trades on slippage and bot costs\"; \"now fix the gates that judge coins by group please\". Size, safety, route, slippage tolerance and minimum proceeds unchanged.",
+    "entry": "LANE_LIQ_BELOW_FLOOR_8140 becomes the existing unhydrated wait for an ungraduated pump.fun coin whose curve reading is absent or older than 30 s. Fresh readings, graduated and off-pump coins, and the exit-safe and learned floors are unchanged. Downside: a thin coin with a stale reading waits instead of being refused and can be bought once a fresh read clears the floor or the exemption. Owner 17 Dec deep-audit instruction.",
     "exit": "Unchanged."
   },
   "regression_risks": [
-    "More coins pass admission with an unread stage; 8711 was added after 17 of 17 unread-stage admits on 8708 bought the top. Those coins are now judged by the remaining gates only.",
-    "With margin 1.0 a coin whose modelled move barely covers its estimated cost is bought; if cost estimates run low, such buys lose after cost.",
-    "A genuinely falling coin whose hour clock is stale or unstamped is no longer held by the falling-hour defer.",
-    "RunnerGrabLane8343 and FinalDecisionGate read the same margin, so their bars fall too.",
-    "No per-door replay exists: the dataset does not record which door refused a coin.",
-    "None of the three changed files compiles locally; only the pure cases were reasoned, not run. Behavioural tests that assume a 1.5 runtime margin may fail in CI.",
+    "A genuinely thin curve whose reading is stale is no longer refused at this door until a fresh read arrives.",
+    "Waits consume the data-defer budget (40 re-checks or 10 minutes) for coins that never print again.",
+    "Nothing forces the fresh curve read.",
+    "LaneAgeLiquidityTruth8140.kt was not compiled locally.",
     "Do not treat source contract checks as full Android or live behavior proof."
   ],
   "metrics": {
@@ -20,50 +18,47 @@
       "mechanism": "No change claimed in this metric.",
       "measure": "Same inputs before and after; no change claimed in this metric.",
       "acceptance": "No unexpected change on the adjacent controls.",
-      "missing": "No live before/after capture for 5.0.9590 yet."
+      "missing": "No live before/after capture for 5.0.9591 yet."
     },
     "buys": {
-      "mechanism": "Three refusals/defers no longer fire on a missing reading, a misdated reading or a 1.5x cost multiple.",
-      "measure": "Per report: stageUnread9590 passedUnrefused; DATA_DEFER_FALLING_HOUR_8418; EXECUTION_ECONOMICS_8136 and NET_EDGE refusals; then per coin the next door, ticket and fill.",
-      "acceptance": "LIVE_STAGE_UNREAD_8711 refusals are zero; falling-hour defers and economics refusals fall from 722 and 36-in-samples; every newly admitted coin listed with its result.",
-      "missing": "No phone capture on 5.0.9590."
+      "mechanism": "A stale curve reading no longer refuses a launch-lane coin at the liquidity floor.",
+      "measure": "LANE_LIQ_STALE_CURVE_READ_DEFER_9591 and LANE_LIQ_BELOW_FLOOR_8140 per lane; per waited coin its next fresh reading, verdict and result.",
+      "acceptance": "Runner rows no longer show a below-floor refusal with a curve reading older than 30 s; fresh sub-floor readings still refuse.",
+      "missing": "No phone capture on 5.0.9591."
     },
     "decision_delay": {
-      "mechanism": "Fewer falling-hour and stage defers before a first lane verdict.",
-      "measure": "deferCause8700 counts and heard-to-decision per coin.",
-      "acceptance": "No rise in defers; not a latency claim.",
-      "missing": "No phone capture on 5.0.9590."
+      "mechanism": "No change claimed in this metric.",
+      "measure": "Same inputs before and after; no change claimed in this metric.",
+      "acceptance": "No unexpected change on the adjacent controls.",
+      "missing": "No live before/after capture for 5.0.9591 yet."
     },
     "buy_delay": {
       "mechanism": "No change claimed in this metric.",
       "measure": "Same inputs before and after; no change claimed in this metric.",
       "acceptance": "No unexpected change on the adjacent controls.",
-      "missing": "No live before/after capture for 5.0.9590 yet."
+      "missing": "No live before/after capture for 5.0.9591 yet."
     },
     "speed": {
       "mechanism": "No change claimed in this metric.",
       "measure": "Same inputs before and after; no change claimed in this metric.",
       "acceptance": "No unexpected change on the adjacent controls.",
-      "missing": "No live before/after capture for 5.0.9590 yet."
+      "missing": "No live before/after capture for 5.0.9591 yet."
     },
     "profit_capture": {
-      "mechanism": "Unproven. More lane-qualified coins bought on their own readings.",
-      "measure": "Per coin bought that an old door would have stopped: entry, hold peak, exit, after-exit path, net after cost.",
-      "acceptance": "Not claimed.",
-      "missing": "No live result."
+      "mechanism": "No change claimed in this metric.",
+      "measure": "Same inputs before and after; no change claimed in this metric.",
+      "acceptance": "No unexpected change on the adjacent controls.",
+      "missing": "No live before/after capture for 5.0.9591 yet."
     },
     "net_equity": {
-      "mechanism": "Unproven.",
-      "measure": "Wallet equity after all costs with every such position listed.",
-      "acceptance": "Not claimed.",
-      "missing": "No live result; financial improvement is unproven."
+      "mechanism": "No change claimed in this metric.",
+      "measure": "Same inputs before and after; no change claimed in this metric.",
+      "acceptance": "No unexpected change on the adjacent controls.",
+      "missing": "No live before/after capture for 5.0.9591 yet."
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DiagnosisBrief8438.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/LanePlaybook7907.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CostLedger7962.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaneAuthority8577.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LaneAgeLiquidityTruth8140.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -117,26 +112,24 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9589EarlyReLookTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9590OwnReadingsTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8711StageUnreadTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8463LaneCostTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8463LaneCostTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9591StaleCurveReadTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DiagnosisBrief8438.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9590OwnReadingsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/LanePlaybook7907.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9590OwnReadingsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CostLedger7962.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9590OwnReadingsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaneAuthority8577.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9590OwnReadingsTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LaneAgeLiquidityTruth8140.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9591StaleCurveReadTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "f97ce624f6dc488c0891b1e7e5c804b95e0938e97bd1437351fecb630b3a9204",
+    "tested_change": "b917e9124b37933caec54c235ae2d04f3453d662176f5f17700196f51ed1e833",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": {
-    "before": "17 Dec 02:43, 5.0.9582: LIVE_STAGE_UNREAD_8711 18 in samples (63hc4n3M refused at 3 s old, cap $2,588, later +27,265 %); DATA_DEFER_FALLING_HOUR_8418 722; EXECUTION_ECONOMICS_8136 36 in samples, 20 model picks.",
-    "after_prediction": "No unread-stage refusals; fewer falling-hour defers; economics refusals only where the modelled move is under its own cost.",
-    "after_measured": "Source read end to end by audit; fast scans. Nothing compiled or run locally for these files. No Android or phone result.",
-    "rollback": "Block the candidate if required checks fail; restore margin 1.5 or the stage refusal if the listed per-coin results lose."
+    "before": "5.0.9568 runner study: a quarter of 129 4x runners read $2 or less against the $500 lane floor; curve readings served for up to 60 minutes.",
+    "after_prediction": "Those coins wait at the liquidity floor until a fresh curve read; fresh thin curves still refuse.",
+    "after_measured": "Source and fast scans only. No Android or phone result.",
+    "rollback": "Block the candidate if required checks fail or waited coins lose once bought."
   }
 }
