@@ -4554,6 +4554,55 @@
       ]
     },
     {
+      "id": "R148_EARLY_BUYERS_COIN_BY_COIN_9573",
+      "rule": "A runner's early buyers are its true first buyers (phone record first; chain only when the paging reached the coin's start), less the creator, the first three seconds and the bot. A hit wallet is judged on every coin it bought early afterwards, runner or not, one row per coin. The book and its flags are shadow: they admit, size, refuse and promote nothing until the owner says yes.",
+      "owner": "Owner 14 December Brisbane, “Start all four”; “its still full of badly built code built on misinterpreted and old logic. nithing gets updated in full just passed over”; “you keep working on aggregate data which ive banned you from”.",
+      "evidence": "Source read of SmartMoneyDiscovery7277 to 5.0.9568 and five 14 and 15 December captures (minedRunners=500 to 501, walletsSeen=7443 to 7499, promoted=0, no coin or wallet named). Aate9573EarlyBuyersTest. Not run on a phone; no runner's early buyers read yet; no return claim.",
+      "datamap": "## Runner early buyers read from the phone's own record, coin by coin (9573)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/EarlyBuyerBook9573.kt",
+          "contains": "val prior = r.hits.count { it.mint != mint && it.knownMs < b.buyMs }"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/EarlyBuyerBook9573.kt",
+          "contains": "r.after.add(Outcome(mint, b.peakPct, b.netPct, b.crossMs > 0L))"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/SmartMoneyDiscovery7277.kt",
+          "contains": "if (!reached) return Earliest9573(emptyList(), tooDeep = true, parsed = false)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/SmartMoneyDiscovery7277.kt",
+          "contains": "HeliusCadence8361.signaturesTimed8541(http, mint, 1000, before, keylessOnly = false, caller = HeliusCadence8361.CALLER_ALPHA_8361)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/SmartMoneyDiscovery7277.kt",
+          "contains": "EarlyBuyers9573.observedFromTape9573(mint, EARLY_BUYERS_PER_RUNNER)"
+        },
+        {
+          "file": "app/src/test/kotlin/com/lifecyclebot/engine/Aate9573EarlyBuyersTest.kt",
+          "contains": "aWalletThatBuysEverythingIsShownCoinByCoinNotAsARunnerPicker"
+        },
+        {
+          "file": "app/src/test/kotlin/com/lifecyclebot/engine/Aate9573EarlyBuyersTest.kt",
+          "contains": "thePassStandsDownForMemoryAndTheWiringIsShadow"
+        },
+        {
+          "file": "../docs/LOCKED_RULES.md",
+          "contains": "R148. Early buyers of runners are read from the coin's true start and judged coin by coin"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9573",
+          "change": "The runner miner reads true first buyers (phone record first, chain paging on raw rows); the hit map became a per-wallet coin-by-coin book; rows printed; book and flags shadow.",
+          "datamap": "## Runner early buyers read from the phone's own record, coin by coin (9573)",
+          "approval": "Owner 14 December Brisbane, “Start all four”"
+        }
+      ]
+    },
+    {
       "id": "R151_MANDATE_SPENT_CUT_IS_A_GRADED_DOOR_9526",
       "rule": "Keep the per-coin spent-move record and shadow comparison. Never add consumed lane upside to live economics solely because a refusal lacks a graded sample. Preserve genuine early and independently supported continuation forecasts.",
       "owner": "Owner 14 December Brisbane, “any l9cked rules that no longer make sense modify”; “youve made it read, scan, judge and score and trade on aggregate data”; 13 December 00:33, “everything is meant to be built from a first trade mindset and then self improve from there. we seem to be locking in behaviour instead of it staying fluid.”",
@@ -4900,6 +4949,92 @@
           "change": "A followed coin is compared only with marks from its own venue; other-venue marks are counted and left out; a venue move after 60 s of silence starts a new look and closes an open shadow buy VENUE_CHANGED.",
           "datamap": "## A followed coin is priced on one venue at a time (9583)",
           "approval": "Owner directed 17 December 2026"
+        }
+      ]
+    },
+    {
+      "id": "R146_RUNNER_CHART_PER_COIN_9521",
+      "rule": "Every runner keeps its own chart, coin by coin. For each coin on the bot's runner list, each coin the bot bought, each coin whose own tape ran the runner bar (1 + RunnerCapture8017.RUNNER_PEAK_PCT_8017 / 100 on bar closes, at least 20 prints) and a hash-picked sample of the rest, RunnerChartStore9521 folds the coin's own witnessed prints from its first print into one record: price, buys, sells and SOL each way in bars of 1 s to 5 min, 10 s to 1 h, 60 s to 6 h and 300 s to 24 h, with the bot's first-heard, first-decision and own-trade times on the same clock. The record is kept past the tape's 48 hours, printed one row per coin in report section 9521 after section 9395, and written by Save to one small file. It reads only the tape the bot already writes, read-only, on its own lowest-priority thread: no feed, no network call and nothing on the print or decision path. A bot runner with no witnessed print says NO_TAPE; it is never given an invented path. Measurement only: nothing admits, refuses, sizes or exits from a chart.",
+      "owner": "Owner 14 December 2026 23:39 Brisbane, “Start all four”, answering the offer “save each coin’s price, volume and buy/sell path second by second. Today the records keep the path for only 5 of 190 runners, so the bot can’t learn the shapes you read by eye”.",
+      "evidence": "RunnerChart9521 (pure fold, saved line, report row) and RunnerChartStore9521 (reader, store, report section 9521, Save file); Aate9521RunnerChartTest and Aate9521RunnerChartWiringTest. No phone capture of the build yet.",
+      "datamap": "## Every runner's own chart, coin by coin (9579, RunnerChart9521)",
+      "checks": [
+        {
+          "file": "../docs/LOCKED_RULES.md",
+          "contains": "R146. Every runner's own chart is kept and printed, coin by coin"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerChart9521.kt",
+          "contains": "fun barWidth9521(sec: Int): Int = when {"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerChartStore9521.kt",
+          "contains": "SQLiteDatabase.OPEN_READONLY"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerChartStore9521.kt",
+          "contains": "RunnerCapture8017.RUNNER_PEAK_PCT_8017"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchHour8628.kt",
+          "contains": "RunnerChartStore9521.start9521()"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/PipelineHealthCollector.kt",
+          "contains": "com.lifecyclebot.engine.truth.RunnerChartStore9521.section9521()"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/ui/ReportCopyDialog8198.kt",
+          "contains": "RunnerChartStore9521.export9521("
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9579",
+          "change": "Keep, print and save every runner's own chart from the tape the bot already writes.",
+          "datamap": "## Every runner's own chart, coin by coin (9579, RunnerChart9521)",
+          "approval": "Owner 14 December 2026 23:39 Brisbane, “Start all four”, answering the offer “save each coin’s price, volume and buy/sell path second by second. Today the records keep the path for only 5 of 190 runners, so the bot can’t learn the shapes you read by eye”."
+        }
+      ]
+    },
+    {
+      "id": "R137_PUMP_DATA_FREE_CARE_PROVEN_LIGHTER_STREAM_9513",
+      "rule": "Every pump.fun launch is read on the free program tape for its first 6 minutes whatever PumpPortal's paid frame budget says. The program tape moves to the pump.fun event-authority mention only after a side-by-side trial shows at least 300 compared event-carrying signatures, at most 0.5 % missed and at most 80 % of the bytes; otherwise the program mention stays and the trial repeats every 6 hours. The pump.fun stream stays on (R93). A pump.fun birth is read first from one short signature page, keyless first, before the 100-credit oldest-first read. Each report prints launches heard today and tape bytes, Helius credits and PumpPortal frames per launch. Sources stay inside their published terms; the PumpPortal 0.10 SOL day cap is unchanged.",
+      "owner": "Owner 14 December Brisbane, “the pumped is insanely heavy on data. surely we can back door something and get tbe same data free and heaps less data heavy” and “its about fixing what we have and building on it at the same time. we have to lift everything”.",
+      "evidence": "22:01 Brisbane 9511 capture: program tape 16.9 MB a minute, 75,286 of 96,918 logs frames with no event, 1,388 launches skipped for PumpPortal budget, getTransactionsForAddress 217.0k of 450,882 credits. Aate9513PumpDataCostTest.",
+      "datamap": "## 5.0.9571. pump.fun data per launch (code names carry 9513): free care, a lighter stream proven side by side, the short birth page",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/PumpFunWS.kt",
+          "contains": "PumpDataCost9513.careLaunch9513(mint)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/PumpFunWS.kt",
+          "contains": "PumpDataCost9513.freeCare9513(mint, nowMs)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/HeliusCurveTape8354.kt",
+          "contains": "put(\"mentions\", JSONArray().put(PUMP_PROGRAM_8354))"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/PumpDataCost9513.kt",
+          "contains": "internal const val MAX_MISS_PCT_9513 = 0.5"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/TokenBirthHydrator7441.kt",
+          "contains": "shortPage9513(mint, state)) return"
+        },
+        {
+          "file": "../docs/LOCKED_RULES.md",
+          "contains": "R137. pump.fun data: every launch read free, the lighter stream only when proven"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9571",
+          "change": "Free launch care on the program tape, event-authority mention adopted only on a side-by-side proof, short birth page before the 100-credit read, cost per launch on the report.",
+          "datamap": "## 5.0.9571. pump.fun data per launch (code names carry 9513): free care, a lighter stream proven side by side, the short birth page",
+          "approval": "Owner 14 December Brisbane, “the pumped is insanely heavy on data. surely we can back door something and get tbe same data free and heaps less data heavy” and “its about fixing what we have and building on it at the same time. we have to lift everything”."
         }
       ]
     }

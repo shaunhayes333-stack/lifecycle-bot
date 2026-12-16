@@ -205,6 +205,10 @@ object LaunchReplay8744 {
     @Volatile internal var solUsd8755 = Double.NaN
     @Volatile internal var cost8755 = Double.NaN
 
+    /** V5.0.9573 — the round trip the replays charge at [solUsd]: one definition for this replay and the early-buyer book (EarlyBuyers9573). */
+    internal fun costPct9573(solUsd: Double): Double =
+        FieldManual7715.roundTripCostPct7766(SIZE_SOL_8748, SIZE_SOL_8748 * solUsd, 2.0 * CURVE_SOL_8748 * solUsd)
+
     /** V5.0.8754 — the entry print for a trigger at [trig] after [delayMs]: where the curve stood then (BaseFamily8754 too). */
     internal fun entryIndex8754(x: Path8748, trig: Int, delayMs: Long): Int = stateAt(x.t, trig, x.t[trig] + delayMs)
 
@@ -609,7 +613,7 @@ object LaunchReplay8744 {
                         // V5.0.8822 — every completed launch hour is also one chart for the colour/shape setup learner
                         if (shapeOn9133) try { com.lifecyclebot.engine.chart.ColourShape8807.learnLaunch8822(r.mint, r.bornMs, x.t, x.p, x.sol, nowMs) } catch (_: Throwable) {}
                     }
-                    val cost = FieldManual7715.roundTripCostPct7766(SIZE_SOL_8748, SIZE_SOL_8748 * solUsd, 2.0 * CURVE_SOL_8748 * solUsd)
+                    val cost = costPct9573(solUsd)
                     val need = try { LaunchSniper8748.requiredDelayMs8749() } catch (_: Throwable) { ARM_MIN_DELAY_MS_8748 }
                     val res = evaluate8748(set, solUsd, cost, rulesFor8829(need))   // V5.0.8829 — and at the latency the bot has
                     val watched = shadowOf8748(res, need)

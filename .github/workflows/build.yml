@@ -323,6 +323,8 @@ jobs:
             --tests '*Aate8527DecisionScoreDirectionTest*' \
             --tests '*Aate9561*' \
             --tests '*Aate9567*' \
+            --tests '*Aate9521*' \
+            --tests '*Aate9573*' \
             --tests '*Aate8185RemainingGaps*' \
             --tests '*Aate8322TailCaps*' \
             --tests '*Aate8290PredictiveAudit*' \
@@ -350,6 +352,7 @@ jobs:
             --tests '*Aate9449OneReadForEveryPocketTest' \
             --tests '*Aate9526*' \
             --tests '*Aate9520*' \
+            --tests '*Aate9513*' \
             --tests '*Aate9512*' \
             --tests '*Aate9511*' \
             --tests '*Aate9510*' \

@@ -223,6 +223,10 @@ object HeliusCurveTape8354 {
     @Volatile private var logsRefusedUntilMs8509 = 0L
     private val logsPending = ConcurrentHashMap<Int, Boolean>()
     @Volatile private var shareInstalled = false
+    // V5.0.9513 — the second logs subscription: mentions = pump.fun's event authority (PumpDataCost9513's trial / lighter feed)
+    @Volatile private var eaReqId9513 = -1
+    @Volatile private var eaSubId9513 = -1L
+    private val eaPending9513 = ConcurrentHashMap<Int, Boolean>()
 
     fun source8354(): Source8354 = source
 
@@ -279,7 +283,7 @@ object HeliusCurveTape8354 {
     private fun needsFallback8751(nowMs: Long): Boolean {
         val ack = when (transport) {
             Transport8354.ENHANCED -> try { HeliusEnhancedWS.curveSubState8354() == "ACK" } catch (_: Throwable) { false }
-            Transport8354.LOGS -> logsSubId >= 0L
+            Transport8354.LOGS -> logsSubId >= 0L || eaSubId9513 >= 0L   // V5.0.9513 — either mention carries the tape
             Transport8354.NONE -> false
         }
         val selectedAge = (nowMs - transportSelectedAt8751).coerceAtLeast(0L)
@@ -686,6 +690,7 @@ object HeliusCurveTape8354 {
             // superseded by V5.0.9465 — noteCreateFrame8144(ev.mint, nowMs) dated the mint from delayed receipt.
             // The decoded program timestamp dates birth; nowMs still owns hearing and delivery. Old layouts keep fallback.
             try { com.lifecyclebot.engine.truth.AdmissionBirth8144.noteCreateFrame8144(ev.mint, nowMs, ev.timestampSec) } catch (_: Throwable) {}
+            try { PumpDataCost9513.heard9513(ev.mint, PumpDataCost9513.Heard9513.TAPE, nowMs) } catch (_: Throwable) {}   // V5.0.9513
             n++
         }
         return n
@@ -781,7 +786,8 @@ object HeliusCurveTape8354 {
             HeliusSocketShare8191.router8354 = { text -> route(text) }
             HeliusSocketShare8191.onChange8354 = { attached ->
                 logsSubId = -1L; logsReqId = -1; logsPending.clear()
-                if (attached && logsWanted) sendLogsSubscribe()
+                eaSubId9513 = -1L; eaReqId9513 = -1; eaPending9513.clear()   // V5.0.9513 — a new socket has neither subscription
+                if (attached && logsWanted) setLogs(true)
             }
         }
     }
@@ -789,9 +795,57 @@ object HeliusCurveTape8354 {
     private fun setLogs(on: Boolean) {
         val was = logsWanted
         logsWanted = on
-        if (on && (logsSubId < 0L && logsReqId < 0)) sendLogsSubscribe()
+        // V5.0.9513 — which mention(s) the logs transport subscribes: the program (as before), the event authority once a
+        // side-by-side trial proved it carries the same events for fewer bytes, or both while a trial runs. A subscription is
+        // released only once the server acknowledged it (a pending one is released on the next sync).
+        val (wantProgram, wantEa) = PumpDataCost9513.mentions9513(on, logsSubId >= 0L, eaSubId9513 >= 0L)
+        if (wantProgram && (logsSubId < 0L && logsReqId < 0)) sendLogsSubscribe()
         else if (!on && was) sendLogsUnsubscribe()
+        else if (on && !wantProgram && logsSubId >= 0L) sendLogsUnsubscribe()
+        if (wantEa && eaSubId9513 < 0L && eaReqId9513 < 0) sendEaSubscribe9513()
+        else if (!wantEa && (eaSubId9513 >= 0L || (!on && eaReqId9513 >= 0))) sendEaUnsubscribe9513()
     }
+
+    private fun sendEaSubscribe9513() {
+        if (!HeliusSocketShare8191.attached8191()) return
+        val id = nextLogsId.getAndIncrement()
+        eaReqId9513 = id
+        eaPending9513[id] = true
+        val sent = HeliusSocketShare8191.send8191(JSONObject().put("jsonrpc", "2.0").put("id", id).put("method", "logsSubscribe")
+            .put("params", JSONArray().put(JSONObject().put("mentions", JSONArray().put(PumpRoute9118.PUMP_EVENT_AUTHORITY_9118)))
+                .put(JSONObject().put("commitment", "processed"))).toString())
+        if (!sent) { eaReqId9513 = -1; eaPending9513.remove(id) }
+    }
+
+    private fun sendEaUnsubscribe9513() {
+        val sub = eaSubId9513
+        eaSubId9513 = -1L; eaReqId9513 = -1; eaPending9513.clear()
+        if (sub < 0L) return
+        val id = nextLogsId.getAndIncrement()
+        eaPending9513[id] = false
+        HeliusSocketShare8191.send8191(JSONObject().put("jsonrpc", "2.0").put("id", id).put("method", "logsUnsubscribe")
+            .put("params", JSONArray().put(sub)).toString())
+    }
+
+    /** V5.0.9513 — the event-authority subscription's replies (true when [rid] was one of its requests). */
+    private fun routeEaReply9513(rid: Long, text: String): Boolean {
+        if (rid > Int.MAX_VALUE || !eaPending9513.containsKey(rid.toInt())) return false
+        val subscribe = eaPending9513.remove(rid.toInt()) ?: return true
+        if (subscribe && rid.toInt() == eaReqId9513) {
+            val o = try { JSONObject(text) } catch (_: Throwable) { null }
+            val r = o?.opt("result")
+            eaReqId9513 = -1
+            if (r is Number) eaSubId9513 = r.toLong()
+            else {
+                ErrorLogger.warn(TAG, "event-authority logsSubscribe refused code=${o?.optJSONObject("error")?.optInt("code", 0) ?: 0}; program mention carries on")
+                PumpDataCost9513.eaRefused9513()
+            }
+        }
+        return true
+    }
+
+    /** V5.0.9513 — PumpDataCost9513's per-launch line: the program tape's bytes today. */
+    internal fun bytesToday9513(): Long = bytesToday.get()
 
     private fun sendLogsSubscribe() {
         if (!HeliusSocketShare8191.attached8191()) return
@@ -818,6 +872,7 @@ object HeliusCurveTape8354 {
     private fun route(text: String): Boolean {
         val rid = HeliusSocketShare8191.replyId8191(text)
         if (rid != null) {
+            if (routeEaReply9513(rid, text)) return true   // V5.0.9513 — the event-authority subscription's own replies
             if (rid > Int.MAX_VALUE || !logsPending.containsKey(rid.toInt())) return false
             val subscribe = logsPending.remove(rid.toInt()) ?: return true
             if (subscribe && rid.toInt() == logsReqId) {
@@ -838,9 +893,21 @@ object HeliusCurveTape8354 {
             return true
         }
         val sub = logsSubId
-        if (sub < 0L) return false
+        val eaSub = eaSubId9513
+        if (sub < 0L && eaSub < 0L) return false
         val sid = HeliusSocketShare8191.subscriptionId8191(text) ?: return false
-        if (sid != sub) return false
+        val fromEa = eaSub >= 0L && sid == eaSub
+        if (sid != sub && !fromEa) return false
+        val nowMs = System.currentTimeMillis()
+        // V5.0.9513 — one mention feeds the tape; while a trial runs the other is measured only (signatures and bytes)
+        PumpDataCost9513.noteTrialFrame9513(text, fromEa, nowMs)
+        val feedEa = eaSub >= 0L && (PumpDataCost9513.feed9513() == PumpDataCost9513.Mention9513.EVENT_AUTHORITY || sub < 0L)
+        if (fromEa != feedEa) {
+            PumpDataCost9513.noteMeasuredOnly9513(text.length)
+            try { DataBudget9369.noteProgramTape9429(text.length.toLong(), nowMs) } catch (_: Throwable) {}
+            return true
+        }
+        PumpDataCost9513.eventless9513(text)
         noteBytes8354(text.length, viaLogs = true)
         enqueueLogs9247(text, System.currentTimeMillis())
         return true
@@ -984,6 +1051,7 @@ object HeliusCurveTape8354 {
             "pending=${waiting8386.size} rehomes=${fallbackRehomes8751.get()} perMintUnavailable=${fallbackUnavailable8751.get()} " +
             "programNeedsFallback=${needsFallback8751(nowMs)} " +
             "enhancedSub=${try { HeliusEnhancedWS.curveSubState8354() } catch (_: Throwable) { "-" }} logsSub=${if (logsSubId >= 0L) "ACK" else if (logsReqId >= 0) "PENDING" else "NONE"} " +
+            "eaSub9513=${if (eaSubId9513 >= 0L) "ACK" else if (eaReqId9513 >= 0) "PENDING" else "NONE"} feed9513=${PumpDataCost9513.feed9513()} " +
             "logsRetryInSec8509=${((logsRefusedUntilMs8509 - nowMs).coerceAtLeast(0L) / 1000L)}]"
     }
 

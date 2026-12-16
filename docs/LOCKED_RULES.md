@@ -449,6 +449,16 @@ After: on a live phone a forming coin the chase rule refused is measured as a sh
 
 Coins that show why: none could be named, which is the fault. The trial held 0 members while 141 coins ran 4x past the bot in the same capture.
 
+## R148. Early buyers of runners are read from the coin's true start and judged coin by coin
+
+Owner, 14 December Brisbane: “Start all four”; “its still full of badly built code built on misinterpreted and old logic. nithing gets updated in full just passed over”; “you keep working on aggregate data which ive banned you from”.
+
+A runner's early buyers are its first buyers: read from the phone's own launch record where the phone witnessed the birth, and from the chain only when the paging reached the coin's first transactions. The creator, the first three seconds and the bot's own wallet are not early buyers. A wallet with a runner hit is judged on every coin it bought early afterwards, runner or not, one printed row per flagged coin and per wallet (`EarlyBuyerBook9573`). A coin is flagged only on hits that were already known when the wallet bought it.
+
+The book, its flags and the wallets the launch-record pass finds are shadow: they admit, size, refuse and promote nothing until the owner says yes. The miner's existing promotion rule (two runners the bot itself observed) is unchanged and counts true first buyers.
+
+Before 9573: the miner read the oldest 40 successful of a runner's newest 1,000 transactions as its “earliest buyers”, kept no coin a wallet bought that did not run, and printed counts only. Coins that show why: none could be named, which is the fault. Five captures (14 and 15 December) print `minedRunners=500` to `501`, `walletsSeen=7443` to `7499` and `promoted=0` with no coin or wallet. See the 9573 DATA_MAP entry.
+
 ## R151. Remaining upside governs entry economics
 
 Historical record of the 9526 implementation superseded below.
@@ -507,3 +517,17 @@ Owner, 14 December 2026: "bro you have to make it read the data correctly too. y
 Owner, 16 December 2026: "relook goes live immediately". A coin a lane qualified or made ready stays on a bounded follow list marked only from evidence already held. At 2.0x its last-look price with a print inside 60 s it gets one ordinary full pass (live in LIVE; every lane, safety check, admission and the final gate decide) and one shadow buy record (half +50 % net, half +200 % net, 15 % stop). The shadow buy has no order authority. Downside: a pass may buy after a doubling. Rollback: the shadow record or the re-look buys' own closes lose. See the 9582 DATA_MAP entry.
 
 5.0.9583, owner 17 December 2026 ("fix the re-look marks too"): a followed coin is compared only with marks from its own venue; a mark from another venue is not a doubling, a stop or a win, and a coin moves venue only after its own has been silent 60 s, starting a new look there. See [the data map](DATA_MAP.md#a-followed-coin-is-priced-on-one-venue-at-a-time-9583).
+
+## R146. Every runner's own chart is kept and printed, coin by coin
+
+Owner, 14 December 2026 23:39 Brisbane: “Start all four”, answering the offer “save each coin’s price, volume and buy/sell path second by second. Today the records keep the path for only 5 of 190 runners, so the bot can’t learn the shapes you read by eye”.
+
+Every runner keeps its own chart, coin by coin. For each coin on the bot's runner list, each coin the bot bought, each coin whose own tape ran the runner bar (1 + RunnerCapture8017.RUNNER_PEAK_PCT_8017 / 100 on bar closes, at least 20 prints) and a hash-picked sample of the rest, RunnerChartStore9521 folds the coin's own witnessed prints from its first print into one record: price, buys, sells and SOL each way in bars of 1 s to 5 min, 10 s to 1 h, 60 s to 6 h and 300 s to 24 h, with the bot's first-heard, first-decision and own-trade times on the same clock. The record is kept past the tape's 48 hours, printed one row per coin in report section 9521 after section 9395, and written by Save to one small file. It reads only the tape the bot already writes, read-only, on its own lowest-priority thread: no feed, no network call and nothing on the print or decision path. A bot runner with no witnessed print says NO_TAPE; it is never given an invented path. Measurement only: nothing admits, refuses, sizes or exits from a chart.
+
+Shipped in 5.0.9579; the classes keep the number 9521 they were designed under, which the saved format and the builds that read it already use. Evidence: Aate9521RunnerChartTest, Aate9521RunnerChartWiringTest; no phone capture yet. See the 9579 DATA_MAP entry.
+
+## R137. pump.fun data: every launch read free, the lighter stream only when proven
+
+Owner, 14 December Brisbane: “the pumped is insanely heavy on data. surely we can back door something and get tbe same data free and heaps less data heavy” and “its about fixing what we have and building on it at the same time. we have to lift everything”.
+
+Every pump.fun launch is read on the free program tape for its first 6 minutes whatever PumpPortal's paid frame budget says (`PumpDataCost9513.careLaunch9513` before the budget check in `PumpFunWS.registerFreshLifecycle7420`). The program tape moves from the pump.fun program mention to the pump.fun event-authority mention only after a side-by-side trial shows at least 300 compared event-carrying signatures, at most 0.5 % missed and at most 80 % of the bytes; otherwise the program mention stays, and the trial repeats every 6 hours. The pump.fun stream stays on throughout (R93). A pump.fun coin's birth is read first from one short signature page, keyless rungs first, before the 100-credit oldest-first read. Each report prints launches heard today and the day's tape bytes, Helius credits and PumpPortal frames per launch. Data comes only from sources used inside their published terms and limits: no shared keys, no scraping past blocks, no paywall workarounds. The PumpPortal 0.10 SOL day cap is unchanged. Evidence: Aate9513PumpDataCostTest; the 22:01 9511 capture (16.9 MB a minute, 78 % eventless frames, 1,388 launches skipped for budget, 217.0k credits of getTransactionsForAddress).

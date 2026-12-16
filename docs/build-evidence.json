@@ -1,69 +1,80 @@
 {
-  "version": "5.0.9583",
-  "baseline": "e04ce77eb23ba78613a5b5f50c4e9fdcc3e88df7",
-  "hypothesis": "5.0.9582 on the phone (17 Dec 02:43 Brisbane, 646 s) logged 17 survivor shadow buys, 13 stopped. Read row by row the stops are not trades: the held mark is the newest across a coin's venues, so CYygHcUZ's look price 8.0e-9 was followed six seconds later by 2.9e-6 and 7DMvMgPF's buy was stopped 0.7 s later by another venue's price. Comparing a followed coin only with marks from its own venue removes doublings and stops that never traded, so the re-look fires on real moves and its shadow record can be graded. Separately (other chat's 5.0.9577, R161, measurement only): a runner's row keeps the number each gate read, so each refusing door can be graded coin by coin.",
+  "version": "5.0.9584",
+  "baseline": "ab195bc0a37dd363dfbc6b7dc6096a30f74f9d7e",
+  "hypothesis": "Three measurement and data-cost changes from the other chat's open pull requests, each green there except the inherited Aate9230 pin, are carried onto 9583 without source change. (1) 5.0.9579 / R146: every runner, bought coin and tape runner keeps its own compact price/volume chart past 48 h and prints one row per coin, so entry timing can be read on a single runner. (2) 5.0.9573 / R148: the runner miner reads a runner's true first buyers from the phone's own launch record and keeps each wallet's later coins, runner or not. (3) 5.0.9571 / R137: every pump.fun launch is read free on the program tape for six minutes and a lighter event stream is used only after it proves it delivers the same events for fewer bytes; young coins get their birth from one free signature page before the 100-credit read. None admits, sizes or exits a trade.",
   "authority": {
-    "entry": "No new authority. The re-look trigger of 9582 (one ordinary full pass through dispatchArmed9054) now reads a doubling only on one venue; it can fire less often, never more. GateRead9577 is report text only.",
-    "exit": "Unchanged. No stop, floor, size or existing exit is touched."
+    "entry": "No entry authority changes. Charts and the early-buyer book are shadow records. PumpDataCost9513 changes which launches the free tape reads and may switch the tape's subscription after a proven trial; PumpPortal's 0.10 SOL cap, sizing and every gate are unchanged.",
+    "exit": "Unchanged."
   },
   "regression_risks": [
-    "A coin whose venue changes (curve to pool) is not re-looked across the change; it starts a new look on the new venue after 60 s of silence on the old one, so a doubling that spans a migration is missed.",
-    "If the mixed prices came from one venue (not provable from the 9582 capture, which printed no venue), this change does not remove them; every row now prints venue= so the next capture shows it.",
-    "5.0.9582's phone capture showed a fault in its shadow record; this candidate's phone status is unproven, not matched.",
-    "GateRead9577 (from the other chat's PR 111, CI green there except the inherited Aate9230 pin) was rebased onto 9582; its three source files merged without conflict but were not compiled locally.",
-    "The 9577 trace keeps longer strings per runner row (cuts at 28/160 characters removed); heap is already near its limit and must be measured on the phone.",
+    "Three pull requests are combined in one build; a fault cannot be attributed to one of them from the build result alone.",
+    "RunnerChartStore9521 and EarlyBuyerBook9573 hold new data in memory and on disk; the heap was at 65-96 % and garbage collection took 79 % of wall clock on 9582, so heap and GC must be compared on the phone.",
+    "The free tape now reads every launch for six minutes: more frames are parsed even though no more are downloaded; the event-authority trial opens a second subscription for three minutes every six hours.",
+    "SmartMoneyDiscovery7277's wallet-hit map is replaced by EarlyBuyerBook9573; SmartMoney8756 reads are unchanged per the PR, not verified here by compile.",
+    "None of the three was compiled locally; their own CI runs compiled them on parent 08dfa34/a49f0d9, not on 9583.",
+    "9583's own CI result was not known when this was prepared; this build must not be pushed before it is green.",
     "Do not treat source contract checks as full Android or live behavior proof."
   ],
   "metrics": {
     "discovery": {
-      "mechanism": "A re-look fires only on a doubling read on the coin's own venue.",
+      "mechanism": "Launches the paid PumpPortal budget skipped are now read free for six minutes; runner charts and first-buyer rows are records only.",
       "measure": "Original watch, signal observation, candidate version and actual entry path without merging stages.",
       "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
-      "missing": "Unknown: no phone capture of 9583. On 9582, 17 re-looks in 646 s, 1 admitted; how many were cross-venue is not provable from that capture."
+      "missing": "Unknown: no phone capture of 9584."
     },
     "buys": {
-      "mechanism": "Unchanged doors; fewer false re-look passes.",
+      "mechanism": "No change intended by this build.",
       "measure": "Matched per-mint quote, size, costs and signature; count deadline and refusal separately.",
       "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
-      "missing": "Unknown: no phone capture of 9583. No buy on 9582 came from a re-look (three live buys, all NATIVE_QUALIFIED_8259)."
+      "missing": "Unknown: no phone capture of 9584."
     },
     "decision_delay": {
-      "mechanism": "No change intended.",
+      "mechanism": "No change intended by this build.",
       "measure": "Same sealed candidate into exact executor invocation/confirmed signature, and count missing executions.",
       "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
-      "missing": "Unknown: not measured on 9583. 9582: heard-to-decision within 5 s 11 %, p50 188.6 s (646 s uptime)."
+      "missing": "Unknown: no phone capture of 9584."
     },
     "buy_delay": {
       "mechanism": "No change intended by this build.",
       "measure": "Original sealed clock through provider, signing and confirmation, preserving unfilled legs.",
       "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
-      "missing": "Unknown: no phone capture of 9583."
+      "missing": "Unknown: no phone capture of 9584."
     },
     "speed": {
-      "mechanism": "No change intended by this build.",
+      "mechanism": "Data and Helius credit cost per launch is measured and printed; a lighter stream is used only once proven.",
       "measure": "Compare same-input route/call/landing windows; keep retry, partial and missing facts.",
       "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
-      "missing": "Unknown: no phone capture of 9583."
+      "missing": "Unknown: no phone capture of 9584."
     },
     "profit_capture": {
       "mechanism": "No change intended by this build.",
       "measure": "Same position and after-cost receipts including partials, unpriced, pending and manual outcomes.",
       "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
-      "missing": "Unknown: no phone capture of 9583."
+      "missing": "Unknown: no phone capture of 9584."
     },
     "net_equity": {
-      "mechanism": "Unknown. The 9582 shadow record is not usable; no clean record of the rule exists.",
+      "mechanism": "No change intended by this build.",
       "measure": "Original $25 after-cost account equity path net of flows, with actual executable results and independent comparison.",
       "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
-      "missing": "Unknown: no phone capture of 9583."
+      "missing": "Unknown: no phone capture of 9584."
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SurvivorFollow9582.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ForwardReturnLabeler7731.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/GateRead9577.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/AdmissionRunnerTrace8144.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerCapture8017.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PipelineHealthCollector.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SmartMoneyDiscovery7277.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TradePath9074.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EarlyBuyerBook9573.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EarlyBuyers9573.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchHour8628.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchReplay8744.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerChart9521.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerChartStore9521.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SmartMoney8756.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TokenBirthHydrator7441.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusCurveTape8354.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/PumpDataCost9513.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/PumpFunWS.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/ui/ReportCopyDialog8198.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -91,27 +102,41 @@
     "tools/workshop.py",
     "tools/test_workshop.py",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9577GateReadTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9114BuyClockTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9114BuyClockTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9513PumpDataCostTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9521RunnerChartTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9521RunnerChartWiringTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9573EarlyBuyersTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SurvivorFollow9582.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9582SurvivorFollowTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ForwardReturnLabeler7731.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9582SurvivorFollowTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/GateRead9577.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9577GateReadTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/AdmissionRunnerTrace8144.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9577GateReadTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerCapture8017.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9577GateReadTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PipelineHealthCollector.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9521RunnerChartWiringTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SmartMoneyDiscovery7277.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9573EarlyBuyersTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TradePath9074.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9513PumpDataCostTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EarlyBuyerBook9573.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9573EarlyBuyersTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EarlyBuyers9573.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9573EarlyBuyersTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchHour8628.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9573EarlyBuyersTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchReplay8744.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9573EarlyBuyersTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerChart9521.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9521RunnerChartWiringTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerChartStore9521.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9521RunnerChartWiringTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SmartMoney8756.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9573EarlyBuyersTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TokenBirthHydrator7441.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9513PumpDataCostTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusCurveTape8354.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9513PumpDataCostTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/PumpDataCost9513.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9513PumpDataCostTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/PumpFunWS.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9513PumpDataCostTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/ui/ReportCopyDialog8198.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9521RunnerChartWiringTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "9ba2f659c1221440361cbe826215d6e1566daf2e0b0ec7a6cc6d9d629a1e25af",
+    "tested_change": "6e486adfcf8bab13e2f2e8997b749358122ac9ae8bab0aa79a1cec93cd70afcc",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": {
-    "before": "9582 phone capture: CYygHcUZ, CGpW6gUa, 7DMvMgPF, Wy71DWph read as doublings and stops from marks 28x to 366x apart within seconds.",
-    "after_prediction": "The same mark sequences, replayed with their venues, produce no doubling and no stop across venues (Aate9582SurvivorFollowTest, three cases).",
-    "after_measured": "JVM tests only: 12 of 12 pass locally. No Android or phone result. No profit claim.",
-    "rollback": "Block the candidate if required checks fail; R165's rollback condition is unchanged."
+    "before": "9582/9583 reports list each runner with a peak and a refusing gate, no price path and no first buyers; 16.9 MB a minute of pump.fun tape on the 9511 phone with 78 % of frames carrying no trade or launch (PR 101's measurement, not rerun).",
+    "after_prediction": "One chart row and one early-buyer row per runner; data and credits per launch printed; lighter stream only after a passed trial.",
+    "after_measured": "Source scans only on this parent. The pull requests' own unit tests passed on their parent. No Android or phone result on 9584. No profit claim.",
+    "rollback": "Block the candidate if required checks fail or heap/GC worsens on the phone."
   }
 }
