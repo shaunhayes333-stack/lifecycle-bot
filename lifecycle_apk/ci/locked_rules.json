@@ -4977,15 +4977,15 @@
       ]
     },
     {
-      "id": "R161_STOP_VENUE_READ_ANSWERS_THE_BREACH_9579",
+      "id": "R163_STOP_VENUE_READ_ANSWERS_THE_BREACH_9580",
       "rule": "A live price-loss stop held for its venue is answered only by a venue read or executable quote observed at or after the breach began (the first ask, kept while the stop keeps asking and ended by a mark back above the line). A second, later mark of the position's own pool past the line, with no recovery between, fires the stop without waiting for the 6 s read; one own-pool print, or marks of another pool or no named pool, still wait as before (30 s bound, -60 % at once). The decision row names the hold: STOP_REFUTED_BY_VENUE_8489 only when a read refuted it, else STOP_HELD_AWAITING_VENUE_READ_8631 or STOP_HELD_OFF_VENUE_MARK_UNREAD_8706.",
       "owner": "Owner, 14 December Brisbane: \"it needs to speed up the point from where a decision is made to landing\"; 23:54 \"its still full of badly built code built on misinterpreted and old logic. nithing gets updated in full just passed over\"; 16 December: \"brother this is fucking bullshit!!!\" on the 15 Dec report (6Hwpem stop sold at -17 %).",
-      "evidence": "6Hwpem (15 Dec 16:26, 9546 live, QUALITY, line -8 %): asked at -11 %, own-pool mark still past the line 3.5 s later, held 10.9 s for a read that never came, filled -17.2 % (-18.12 % with costs); the decision rows logged STOP_REFUTED_BY_VENUE_8489 for those unread waits. CHROME (EoyU9N, 14 Dec 20:45, 9512 live): a -16 % stop on its own pool's mark was refuted by a -6.48 % venue read matching the mark 2.7 s earlier; it sold the same second at -22.87 %. BEAT (3yEaii, 14 Dec 22:01): -11/-13 % marks off its own pool were refuted by its venue read at -5.4/-5.3 % and still wait under this rule. Aate9579StopVenueReadTest.",
-      "datamap": "## 5.0.9579. A live stop's venue check: a read from before the fall cannot refute it, two own-pool marks sell, a hold says why",
+      "evidence": "6Hwpem (15 Dec 16:26, 9546 live, QUALITY, line -8 %): asked at -11 %, own-pool mark still past the line 3.5 s later, held 10.9 s for a read that never came, filled -17.2 % (-18.12 % with costs); the decision rows logged STOP_REFUTED_BY_VENUE_8489 for those unread waits. CHROME (EoyU9N, 14 Dec 20:45, 9512 live): a -16 % stop on its own pool's mark was refuted by a -6.48 % venue read matching the mark 2.7 s earlier; it sold the same second at -22.87 %. BEAT (3yEaii, 14 Dec 22:01): -11/-13 % marks off its own pool were refuted by its venue read at -5.4/-5.3 % and still wait under this rule. Aate9580StopVenueReadTest.",
+      "datamap": "## 5.0.9580. A live stop's venue check: a read from before the fall cannot refute it, two own-pool marks sell, a hold says why",
       "checks": [
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/StopMarkConfirm8418.kt",
-          "contains": "!readAnswersBreach9579(est.observedAtMs, notBeforeMs)"
+          "contains": "!readAnswersBreach9580(est.observedAtMs, notBeforeMs)"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/StopMarkConfirm8418.kt",
@@ -4993,14 +4993,14 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
-          "contains": "DecisionReasons8031.hold8031(ts, venueHold9579, reason)"
+          "contains": "DecisionReasons8031.hold8031(ts, venueHold9580, reason)"
         }
       ],
       "history": [
         {
-          "version": "5.0.9579",
+          "version": "5.0.9580",
           "change": "New.",
-          "datamap": "## 5.0.9579. A live stop's venue check: a read from before the fall cannot refute it, two own-pool marks sell, a hold says why",
+          "datamap": "## 5.0.9580. A live stop's venue check: a read from before the fall cannot refute it, two own-pool marks sell, a hold says why",
           "approval": "Owner, 14 December Brisbane: \"it needs to speed up the point from where a decision is made to landing\"; 23:54 \"its still full of badly built code built on misinterpreted and old logic. nithing gets updated in full just passed over\"; 16 December: \"brother this is fucking bullshit!!!\" on the 15 Dec report (6Hwpem stop sold at -17 %)."
         }
       ]

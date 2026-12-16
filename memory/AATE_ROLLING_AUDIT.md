@@ -1279,4 +1279,4 @@ Keep N315 open for exact-candidate device proof. Require fresh per-lot net quote
 
 5.0.9574. Owner 14 December: "nithing gets updated in full just passed over". N354 BOWIE's sent buy cut by the worker budget and filed as the owner's: the budget, watchdog and lease prune hold a sent buy; OwnerManualHoldings7976 rewritten on the bot's signed and confirmed buys (R159). N355 one chain read for a migrated coin's local buy.
 
-5.0.9579. N356 6Hwpem stop held 10.9 s on its own pool's marks and filled -17.2 %; CHROME refuted by a read older than the fall: a stop's venue read must postdate the breach and a second own-pool mark sells (R161). N357 unread stop waits no longer logged as refutations.
+5.0.9580. N356 6Hwpem stop held 10.9 s on its own pool's marks and filled -17.2 %; CHROME refuted by a read older than the fall: a stop's venue read must postdate the breach and a second own-pool mark sells (R163). N357 unread stop waits no longer logged as refutations.

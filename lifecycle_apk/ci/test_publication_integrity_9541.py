@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 EXECUTOR = ROOT / "app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt"
 EXPECTED_BYTES = 2244134
 EXPECTED_LINES = 33958
-EXPECTED_SHA256 = '8bd80397530e057a194c02a67ea6cc9fc4ed671504ecaa5d43aa0d7b3c9fb59c'
+EXPECTED_SHA256 = '0da523ab5688739622354520dcb693c7c5c0c923b23fa862d0cca5d3e20db6ba'
 
 
 def main() -> None:

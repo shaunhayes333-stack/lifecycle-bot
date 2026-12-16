@@ -22,7 +22,7 @@ class Aate8631LeadersTest {
         val src = File("src/main/kotlin/com/lifecyclebot/engine/StopMarkConfirm8418.kt").readText()
         val fn = src.substringAfter("fun stopRefutedByVenue8489(").substringBefore("val depth = stopDepthPct8489(reason)")
         // superseded by V5.0.8759 — the wait records the stop's depth so a recovered mark ends the breach; was: holdForVenueRead8631(ts, key8631, nowMs).
-        // superseded by V5.0.9579 (R161) — the hold names why; was: return holdForVenueRead8631(...)
+        // superseded by V5.0.9580 (R163) — the hold names why; was: return holdForVenueRead8631(...)
         assertTrue(fn.contains("return if (!holdForVenueRead8631(ts, key8631, nowMs, stopDepthPct8489(reason) ?: impliedStopDepthPct8681(reason))) null"))
     }
 

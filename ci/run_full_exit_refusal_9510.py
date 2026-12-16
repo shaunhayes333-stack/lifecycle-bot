@@ -70,12 +70,12 @@ def main():
     historical_proof = 'StopLatencyWiring8153.provenHolding8153(ts.mint)'
     assert authority.count(attempt_wallet_proof) == 1, 'Warm proof no longer belongs to the attempt wallet'
     authority = authority.replace(attempt_wallet_proof, historical_proof, 1)
-    # 5.0.9579 (R161) intentionally names a held stop by what held it (a refuting read or a wait for one). Pin this exact
+    # 5.0.9580 (R163) intentionally names a held stop by what held it (a refuting read or a wait for one). Pin this exact
     # replacement once; the stop's place in the order and its outcome stay frozen.
-    named_hold = ('        // V5.0.9579 — the hold is written down as what it was: refuted by a read, or still waiting for one (R161).\n'
-                  '        val venueHold9579 = try { StopMarkConfirm8418.stopVenueHold9579(ts, reason) } catch (_: Throwable) { null }\n'
-                  '        if (venueHold9579 != null) {\n'
-                  '            try { DecisionReasons8031.hold8031(ts, venueHold9579, reason) } catch (_: Throwable) {}\n')
+    named_hold = ('        // V5.0.9580 — the hold is written down as what it was: refuted by a read, or still waiting for one (R163).\n'
+                  '        val venueHold9580 = try { StopMarkConfirm8418.stopVenueHold9580(ts, reason) } catch (_: Throwable) { null }\n'
+                  '        if (venueHold9580 != null) {\n'
+                  '            try { DecisionReasons8031.hold8031(ts, venueHold9580, reason) } catch (_: Throwable) {}\n')
     historical_hold = ('        if (try { StopMarkConfirm8418.stopRefutedByVenue8489(ts, reason) } catch (_: Throwable) { false }) {\n'
                        '            try { DecisionReasons8031.hold8031(ts, "STOP_REFUTED_BY_VENUE_8489", reason) } catch (_: Throwable) {}\n')
     assert authority.count(named_hold) == 1, 'The named stop hold moved'

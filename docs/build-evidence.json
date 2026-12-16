@@ -1,10 +1,10 @@
 {
- "version": "5.0.9579",
+ "version": "5.0.9580",
  "baseline": "a49f0d9bdc59b204c9b46c6874c66cfa11a52805",
  "hypothesis": "A live price stop held for its venue is answered only by a read taken after the fall began, and a second mark of its own pool past the line sells at once: 6Hwpem (15 Dec) waited 10.9 s on its own pool's marks and filled -17.2 % against a -8 % line; CHROME (14 Dec) was refuted by a read from 2.7 s before the fall. Off-pool marks still wait (BEAT). Holds are logged as what they were. Carries 5.0.9574 (sent buy stays the bot's, 9517 on main) until PR 103 merges.",
  "authority": {
   "entry": "Unchanged entry doors. R142 small stake sizes at the fee wall when the learnt stake says skip; R140 Moonshot bar is the learnt one.",
-  "exit": "CoinExit9452 and main's 9565 sliding floor unchanged; R161 changes only when a held live price stop may fire on its venue's answer (fresh read, or two own-pool marks)."
+  "exit": "CoinExit9452 and main's 9565 sliding floor unchanged; R163 changes only when a held live price stop may fire on its venue's answer (fresh read, or two own-pool marks)."
  },
  "regression_risks": [
   "Two own-pool marks past the line inside one wick could sell a stop the old 6 s wait would have held; a mark back above the line between them ends the breach.",
@@ -40,13 +40,13 @@
    "missing": "No live capture yet."
   },
   "speed": {
-   "mechanism": "R161: a stop confirmed by its own pool's second mark no longer waits the 6 s read.",
+   "mechanism": "R163: a stop confirmed by its own pool's second mark no longer waits the 6 s read.",
    "measure": "Per live stop: first ask to sell start; hold label.",
    "acceptance": "No own-pool-confirmed stop waits past its second mark; off-pool holds unchanged.",
-   "missing": "No live capture for 5.0.9579 yet."
+   "missing": "No live capture for 5.0.9580 yet."
   },
   "profit_capture": {
-   "mechanism": "R138: a floor sale is labelled by what it realised, measured on main's 9565 sliding floor (green/red counts, blind and red-to-sale times). R15 exit check at 4x stake; R140 learnt Moonshot bar. R161: a held stop sells on two own-pool marks past the line or a read taken after the fall began.",
+   "mechanism": "R138: a floor sale is labelled by what it realised, measured on main's 9565 sliding floor (green/red counts, blind and red-to-sale times). R15 exit check at 4x stake; R140 learnt Moonshot bar. R163: a held stop sells on two own-pool marks past the line or a read taken after the fall began.",
    "measure": "Per closed trade: floor armed peak, realised pct, label, red-to-sale ms. Per live stop: line, first ask pnl, hold label and time, fill pnl (6Hwpem -8 line, -11 ask, 10.9 s, -17.2 %).",
    "acceptance": "No floor sale labelled green while realised red.",
    "missing": "No live capture yet."
@@ -105,7 +105,7 @@
   "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9562StaleLivePreflightTest.kt",
   "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8418RuntimeHealthTest.kt",
   "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9569DeepPoolTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9579StopVenueReadTest.kt",
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9580StopVenueReadTest.kt",
   "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8020ExitTruthTest.kt",
   "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8631LeadersTest.kt",
   "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8706StopAndStageTruthTest.kt",
@@ -115,14 +115,14 @@
  "non_regression": {
   "coverage": {
    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9574BotBuyStaysBotsTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9579StopVenueReadTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9580StopVenueReadTest.kt",
    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9517SmallStakeTest.kt",
    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LaneAgeLiquidityTruth8140.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9515LearntBarsTest.kt",
    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LiquidityOwnership8522.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9515LearntBarsTest.kt",
    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LiveProfitLock9499.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9513FluidSizeTest.kt",
    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/OwnerManualHoldings7976.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9574BotBuyStaysBotsTest.kt",
    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RunnerGrabLane8343.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9515LearntBarsTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/StopMarkConfirm8418.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9579StopVenueReadTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/StopMarkConfirm8418.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9580StopVenueReadTest.kt",
    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TradePath9074.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9514BuysFillTest.kt",
    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/WalletSpend9514.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9514BuysFillTest.kt",
    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EconomicScorecard9037.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9513FluidSizeTest.kt",
