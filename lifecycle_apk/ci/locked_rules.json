@@ -4554,6 +4554,55 @@
       ]
     },
     {
+      "id": "R148_EARLY_BUYERS_COIN_BY_COIN_9573",
+      "rule": "A runner's early buyers are its true first buyers (phone record first; chain only when the paging reached the coin's start), less the creator, the first three seconds and the bot. A hit wallet is judged on every coin it bought early afterwards, runner or not, one row per coin. The book and its flags are shadow: they admit, size, refuse and promote nothing until the owner says yes.",
+      "owner": "Owner 14 December Brisbane, “Start all four”; “its still full of badly built code built on misinterpreted and old logic. nithing gets updated in full just passed over”; “you keep working on aggregate data which ive banned you from”.",
+      "evidence": "Source read of SmartMoneyDiscovery7277 to 5.0.9568 and five 14 and 15 December captures (minedRunners=500 to 501, walletsSeen=7443 to 7499, promoted=0, no coin or wallet named). Aate9573EarlyBuyersTest. Not run on a phone; no runner's early buyers read yet; no return claim.",
+      "datamap": "## Runner early buyers read from the phone's own record, coin by coin (9573)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/EarlyBuyerBook9573.kt",
+          "contains": "val prior = r.hits.count { it.mint != mint && it.knownMs < b.buyMs }"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/EarlyBuyerBook9573.kt",
+          "contains": "r.after.add(Outcome(mint, b.peakPct, b.netPct, b.crossMs > 0L))"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/SmartMoneyDiscovery7277.kt",
+          "contains": "if (!reached) return Earliest9573(emptyList(), tooDeep = true, parsed = false)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/SmartMoneyDiscovery7277.kt",
+          "contains": "HeliusCadence8361.signaturesTimed8541(http, mint, 1000, before, keylessOnly = false, caller = HeliusCadence8361.CALLER_ALPHA_8361)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/SmartMoneyDiscovery7277.kt",
+          "contains": "EarlyBuyers9573.observedFromTape9573(mint, EARLY_BUYERS_PER_RUNNER)"
+        },
+        {
+          "file": "app/src/test/kotlin/com/lifecyclebot/engine/Aate9573EarlyBuyersTest.kt",
+          "contains": "aWalletThatBuysEverythingIsShownCoinByCoinNotAsARunnerPicker"
+        },
+        {
+          "file": "app/src/test/kotlin/com/lifecyclebot/engine/Aate9573EarlyBuyersTest.kt",
+          "contains": "thePassStandsDownForMemoryAndTheWiringIsShadow"
+        },
+        {
+          "file": "../docs/LOCKED_RULES.md",
+          "contains": "R148. Early buyers of runners are read from the coin's true start and judged coin by coin"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9573",
+          "change": "The runner miner reads true first buyers (phone record first, chain paging on raw rows); the hit map became a per-wallet coin-by-coin book; rows printed; book and flags shadow.",
+          "datamap": "## Runner early buyers read from the phone's own record, coin by coin (9573)",
+          "approval": "Owner 14 December Brisbane, “Start all four”"
+        }
+      ]
+    },
+    {
       "id": "R151_MANDATE_SPENT_CUT_IS_A_GRADED_DOOR_9526",
       "rule": "Keep the per-coin spent-move record and shadow comparison. Never add consumed lane upside to live economics solely because a refusal lacks a graded sample. Preserve genuine early and independently supported continuation forecasts.",
       "owner": "Owner 14 December Brisbane, “any l9cked rules that no longer make sense modify”; “youve made it read, scan, judge and score and trade on aggregate data”; 13 December 00:33, “everything is meant to be built from a first trade mindset and then self improve from there. we seem to be locking in behaviour instead of it staying fluid.”",

@@ -9955,3 +9955,42 @@ Deep pool by day (hit / trash): 13 Dec 48 / 5 % (n42), 14 Dec 61 / 4 % (n49), 15
 Rule: a Solana coin off pump.fun, in a meme lane, with pool liquidity >= $10k, liquidity >= 1.5x market cap, market cap < $20k. Pump.fun mints of the same shape did not hold (n17, median +7.6 %), nor did caps of $20k and up (hit 30 %). Top-10 wallets held a median 4.6 %, so MicroCapHolders9138 passes them.
 
 Code: DeepPool9569 is market-cell evidence (n173, mean +38.6 % per token, clipped at +500 %, two standard errors 9.6). It answers the lane priors as a proven pocket does, answers a weaker hand-built economics move with its lower bound, and is judged on its own live door (LiveDiscipline8985), so its own live losses hold it. Safety, holders, sellability, fresh price, sizing and every live-money door after admission are unchanged. Exit: CoinExit9452, which takes half at +2R and trails the rest with no cap. Live outcome is not proven yet; watch `deepPool9569[...]` in the brief and the DEEP_POOL_9569 door's closes.
+
+## Runner early buyers read from the phone's own record, coin by coin (9573)
+
+Owner, 14 December 2026 Brisbane: “Start all four” (the early buyer tracker: list the wallets that bought past runners early, flag a new coin when they buy it); “same as the main code itself. its still full of badly built code built on misinterpreted and old logic. nithing gets updated in full just passed over”; “you keep working on aggregate data which ive banned you from”.
+
+AATE already had this tracker: `SmartMoneyDiscovery7277` (the runner miner). It was brought up to date in full. No second tracker was built beside it.
+
+Before (to 5.0.9568), read in the miner's own code:
+
+- It paged a runner's signatures with `HeliusCadence8361.signatures8361`, which drops failed transactions from each page, and stopped at the first page shorter than 1,000. A page with one failed transaction is shorter than 1,000, so on a pump.fun coin the paging stopped on the first page. The “earliest buyers” were the oldest 40 successful transactions among the coin's newest 1,000. Where no page held a failure it stopped after six pages and read about 6,000 transactions back from now.
+- It paid a 100-credit parse a runner for that read. The phone already stores every witnessed pump.fun print with its trader wallet for 48 hours (`LaunchHour8628`).
+- The coin's creator and its first-seconds snipers counted as early buyers.
+- A signature read or parse that did not answer marked the runner mined with no buyers, for good.
+- `mined_runners` was saved as an arbitrary 500 of an unordered set, so past 500 a restart forgot which runners were mined and paid for them again.
+- `walletHits` held a wallet's runner mints and nothing else: no time, no coin the wallet bought that did not run. A wallet that buys every launch looked the same as a wallet that picks runners.
+- The report printed counts only. Four 14 December captures (13:51, 20:49, 22:01, 23:49 Brisbane): `minedRunners=500`, `501`, `501`, `500`; `walletsSeen=7443`, `7447`, `7479`, `7485`; `promoted=0` in each. The 15 December 16:29 capture: `minedRunners=500 walletsSeen=7499 promoted=0`. No coin and no wallet was named.
+
+After (5.0.9573):
+
+- A runner the phone witnessed from birth is read from the phone's own record, free: its first buyers of at least 0.05 SOL in the first 30 minutes, after the first 3 seconds, not the creator, not the bot (`EarlyBuyers9573.observedFromTape9573`).
+- The chain read is kept for a runner the phone did not witness. It pages on raw rows (`HeliusCadence8361.signaturesTimed8541`), knows when it did not reach the coin's first transactions (`startNotReached`, no wallets taken, no parse paid for), parses the creating transaction and the first buys after the snipe seconds, and tries a failed read again another cycle.
+- The mined list is ordered and kept whole up to 3,000.
+- The hit map is `EarlyBuyerBook9573`: each hit with when the run was known and whether the bot observed the runner, and every coin a hit wallet bought early afterwards, runner or not, with what a follower of that buy saw (peak and net after cost, entered after the bot's measured latency).
+- A pass over each completed launch hour in the phone's record (`EarlyBuyers9573`, birth order, short low-priority slices, stands down under HARD or CRITICAL memory pressure) finds every runner the phone stored (follower entry reached 4x inside the stored first hour, `RunnerCapture8017`), not only the ones the bot labelled.
+- The report prints rows, coin by coin: `EARLY_BUYERS_RUNNER_9573` (a runner and its first buyers), `EARLY_BUYER_FLAG_9573` (one row per coin a hit wallet bought early: runners it had before, what its flagged coins had done since, the follower's peak and net on this coin, whether the phone heard the buy live and how late), `EARLY_BUYER_WALLET_9573` (a wallet's runners, then every coin it bought after, each with its outcome). Wallets print as their first 8 characters.
+
+What old code was replaced, by file:
+
+- `engine/SmartMoneyDiscovery7277.kt`: the signature paging, the “last 40 of the last page” pick, the parse's buyer rule, the `walletHits` map with its `wallet_hits` store, the `take(500)` mined list, the three-a-cycle selection that returned without a Helius key, and the status line's `walletsSeen` count.
+- `engine/truth/LaunchHour8628.kt`: gains the read of one stored launch with wallet names and creator, in birth order from a cursor (`forEachLaunchAfter9573`, `witnessed9573`).
+- `engine/truth/LaunchReplay8744.kt`: the replay's round-trip cost is one function both the replay and the book call (`costPct9573`).
+- `engine/truth/SmartMoney8756.kt`: the tape's print fan-out also tells the book when a hit wallet buys.
+- `engine/PipelineHealthCollector.kt`: the report section prints the rows under the miner's line.
+
+Unchanged: the miner's promotion rule (a wallet early on two runners the bot itself observed joins the copy list, cap 40). It now counts true first buyers. The roughly 7,500 wallets the old read stored are no longer read, because which of them came from the wrong transactions cannot be told. Wallets it already promoted stay on the copy list under their own record. Wallets and flags found by the pass alone print as rows and reach no decision: nothing here admits, sizes, refuses or promotes.
+
+Not measured here: no runner's early buyers have been read yet. The captures hold counts only and this build was not run on a phone. Whether early buyers repeat across runners, and what they did on coins that did not run, is answered by the rows the phone prints, coin by coin. Tests: `Aate9573EarlyBuyersTest`.
+
+Left open, found on the way: the launch replay (`LaunchReplay8744`) and with it the smart-money grade (`SmartMoney8756`), the wallet ledger and the lane exit grade start only when the report or the strategy-lab status line is drawn, and the smart-money grade only while charging. The 14 December 23:49 and 15 December 16:29 captures both print `launchReplay8744[not-run` and `walletLedger8860[not loaded]`. Not changed in this build.

@@ -449,6 +449,16 @@ After: on a live phone a forming coin the chase rule refused is measured as a sh
 
 Coins that show why: none could be named, which is the fault. The trial held 0 members while 141 coins ran 4x past the bot in the same capture.
 
+## R148. Early buyers of runners are read from the coin's true start and judged coin by coin
+
+Owner, 14 December Brisbane: “Start all four”; “its still full of badly built code built on misinterpreted and old logic. nithing gets updated in full just passed over”; “you keep working on aggregate data which ive banned you from”.
+
+A runner's early buyers are its first buyers: read from the phone's own launch record where the phone witnessed the birth, and from the chain only when the paging reached the coin's first transactions. The creator, the first three seconds and the bot's own wallet are not early buyers. A wallet with a runner hit is judged on every coin it bought early afterwards, runner or not, one printed row per flagged coin and per wallet (`EarlyBuyerBook9573`). A coin is flagged only on hits that were already known when the wallet bought it.
+
+The book, its flags and the wallets the launch-record pass finds are shadow: they admit, size, refuse and promote nothing until the owner says yes. The miner's existing promotion rule (two runners the bot itself observed) is unchanged and counts true first buyers.
+
+Before 9573: the miner read the oldest 40 successful of a runner's newest 1,000 transactions as its “earliest buyers”, kept no coin a wallet bought that did not run, and printed counts only. Coins that show why: none could be named, which is the fault. Five captures (14 and 15 December) print `minedRunners=500` to `501`, `walletsSeen=7443` to `7499` and `promoted=0` with no coin or wallet. See the 9573 DATA_MAP entry.
+
 ## R151. Remaining upside governs entry economics
 
 Historical record of the 9526 implementation superseded below.

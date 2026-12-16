@@ -294,6 +294,78 @@ object LaunchHour8628 {
         }
     }
 
+    /** V5.0.9573 — one stored launch for the early-buyer book: its first hour, its wallets by name, and who created it ("" unknown). */
+    internal class Stored9573(val launch: Launch8756, val wallets: List<String>, val creator: String)
+
+    /** V5.0.9573 — [mint]'s first-hour prints from [born] with each trader wallet as an id into the returned names. Read-only. */
+    private fun firstHour9573(db: SQLiteDatabase, mint: String, born: Long, liveLagMs: Long): Stored9573 {
+        val ids = HashMap<String, Int>(); val names = ArrayList<String>()
+        val ts = ArrayList<Long>(); val ps = ArrayList<Double>(); val bs = ArrayList<Boolean>(); val ls = ArrayList<Boolean>()
+        val vs = ArrayList<Double>(); val ws = ArrayList<Int>()
+        db.rawQuery("SELECT t,p,side,r,v,w,history_only FROM trade WHERE m=? AND t BETWEEN ? AND ? ORDER BY t,s,side",
+            arrayOf(mint, born.toString(), (born + HOUR).toString())).use { c ->
+            while (c.moveToNext()) {
+                val t = c.getLong(0)
+                ts.add(t - born); ps.add(c.getDouble(1)); bs.add(c.getInt(2) == 1)
+                ls.add(c.getInt(6) == 0 && !c.isNull(3) && c.getLong(3) - t in -5_000L..liveLagMs)
+                vs.add(if (c.isNull(4)) 0.0 else c.getDouble(4))
+                val w = if (c.isNull(5)) "" else c.getString(5)
+                ws.add(if (w.isBlank()) -1 else ids.getOrPut(w) { names.add(w); names.size - 1 })
+            }
+        }
+        val creator = try {
+            db.rawQuery("SELECT c FROM creator WHERE m=?", arrayOf(mint)).use { c -> if (c.moveToFirst() && !c.isNull(0)) c.getString(0) else "" }
+        } catch (_: android.database.sqlite.SQLiteException) { "" }
+        return Stored9573(Launch8756(mint, born, ts.toLongArray(), ps.toDoubleArray(), bs.toBooleanArray(), ls.toBooleanArray(),
+            vs.toDoubleArray(), ws.toIntArray()), names, creator)
+    }
+
+    /** V5.0.9573 — does this database name the trader and the feed of each print (stored from 8756 / 9257)? */
+    private fun namesWallets9573(db: SQLiteDatabase): Boolean = db.rawQuery("PRAGMA table_info(trade)", null).use { c ->
+        var w = false; var h = false
+        while (c.moveToNext()) { val n = c.getString(1); if (n == "w") w = true; if (n == "history_only") h = true }
+        w && h
+    }
+
+    /**
+     * V5.0.9573 — the early-buyer book's read: every stored launch born after ([afterBornMs], [afterMint]) and no later than
+     * [upToBornMs], oldest first, at most [maxLaunches], each with its first hour ([firstHour9573]). [cb] returns false to
+     * stop. The answer is the birth time and mint of the last launch visited (a launch with too few prints is visited and
+     * not handed over), so the next read continues after it; the cursor it was given when nothing was visited. Read-only.
+     */
+    internal fun forEachLaunchAfter9573(afterBornMs: Long, afterMint: String, upToBornMs: Long, maxLaunches: Int, liveLagMs: Long,
+                                        cb: (Stored9573) -> Boolean): Pair<Long, String> {
+        var at = afterBornMs to afterMint
+        val path = AATEApp.appContextOrNull()?.getDatabasePath(NAME) ?: return at
+        if (!path.exists()) return at
+        SQLiteDatabase.openDatabase(path.path, null, SQLiteDatabase.OPEN_READONLY).use { db ->
+            if (!namesWallets9573(db)) return at
+            db.rawQuery("SELECT m,min(b) FROM birth GROUP BY m HAVING (min(b)>CAST(? AS INTEGER) OR (min(b)=CAST(? AS INTEGER) AND m>?)) " +
+                "AND min(b)<=CAST(? AS INTEGER) ORDER BY min(b),m LIMIT ?",
+                arrayOf(afterBornMs.toString(), afterBornMs.toString(), afterMint, upToBornMs.toString(), maxLaunches.toString())).use { births ->
+                while (births.moveToNext()) {
+                    val mint = births.getString(0); val born = births.getLong(1)
+                    val x = firstHour9573(db, mint, born, liveLagMs)
+                    at = born to mint
+                    if (x.launch.t.size >= REPLAY_MIN_PRINTS_8788 && !cb(x)) break
+                }
+            }
+        }
+        return at
+    }
+
+    /** V5.0.9573 — [mint]'s stored first hour when this phone witnessed its birth, else null (the miner then reads the chain). Read-only. */
+    internal fun witnessed9573(mint: String, liveLagMs: Long): Stored9573? {
+        val path = AATEApp.appContextOrNull()?.getDatabasePath(NAME) ?: return null
+        if (!path.exists()) return null
+        SQLiteDatabase.openDatabase(path.path, null, SQLiteDatabase.OPEN_READONLY).use { db ->
+            if (!namesWallets9573(db)) return null
+            val born = db.rawQuery("SELECT min(b) FROM birth WHERE m=?", arrayOf(mint)).use { c -> if (c.moveToFirst() && !c.isNull(0)) c.getLong(0) else 0L }
+            if (born <= 0L) return null
+            return firstHour9573(db, mint, born, liveLagMs).takeIf { it.launch.t.size >= REPLAY_MIN_PRINTS_8788 }
+        }
+    }
+
     /**
      * V5.0.8861 — the prints of [mint] the tape holds AFTER its first hour, up to [toOffsetMs] from birth: times (ms from
      * birth), prices and sides, in time order. The tape keeps every witnessed print for 48 h whatever the coin's age; every
