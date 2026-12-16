@@ -581,3 +581,27 @@ Evidence, coin by coin: 6Hwpem (15 Dec, 9546) held 10.9 s on its own pool's mark
 ## R166. Heap pressure is judged on the level a collection leaves
 
 `MemoryGuard7977` judges pressure, trims and trim outcomes on the lowest used-heap sample of the last 20 s (`HeapFloor9588`, one sample a second), not on one instantaneous reading. An instantaneous reading at 97 % of the limit or over stands as it is, as does any reading before five samples exist; a failed allocation still trims at once. The report prints both figures. Owner 17 Dec: "now fix the memory churn". 17 Dec 02:43: heap read 84 % with 103 MB in the census and a 38 MB floor; 4 hard trims and 1,867 held fast-lane runs followed.
+
+## R167. An early re-look reads the coin before it carries a record
+
+A followed coin that steps 1.25x to under 3x from its last early look inside 15 minutes of its first qualification gets one ordinary pass (`SurvivorFollow9582.earlyStep9589`). It carries market evidence from that step only when its own readings match at that pass: the step fired in the last 60 s, observed top holders above 0 and at most 19 %, pool $15,300 or more (`EarlyReLook9589`). A missing or failing reading carries nothing. The step never opens a shadow buy, never moves the doubling rule's last look or limit, and the module sends no order; every later gate decides as for any coin. Owner 17 Dec: "it cant buy blind"; "live buys from the first build, go build it". Evidence, coin by coin: the 26 coins in the data map section (17 ran, 4 green, 2 flat, 3 trash: J78GJRKq -33.9, AU54v1Ku -23.1, 8ZXBsNbc -16.1). Aate9589EarlyReLookTest.
+
+## R168. A missing or misdated reading is not evidence, and a cost multiple is not a veto
+
+An unread lifecycle stage is counted and never returned as an entry refusal. A coin's hour move is used only when the hour move's own clock is fresh; otherwise it is unknown. The entry-economics bar is the coin's own modelled move covering its own itemised round trip (margin 1.0), not a fixed multiple of the cost estimate (S11). A move under its own cost is still refused; unknown move or cost never clears; execution controls are unchanged. Owner 17 Dec: "it still blocks trades on slippage and bot costs"; "it needs to look at each coin and token on its own merits and metrics". Evidence: 17 Dec report (18 unread-stage refusals incl. 63hc4n3M at 3 s old; 722 falling-hour defers; EXECUTION_ECONOMICS_8136 36 in samples, 20 model picks). Aate9590OwnReadingsTest.
+
+## R169. A stale curve reading is not the coin's liquidity
+
+When the lane liquidity floor would refuse an ungraduated pump.fun coin and its curve reading is absent or older than 30 s, the verdict is the unhydrated wait, not a below-floor refusal. The exit-safe curve exemption is checked first; a fresh reading under the floor still refuses; graduated and off-pump coins are unchanged. Owner 17 Dec: "blocking trades due to badly written/misfired data". Evidence: 17 Dec audit; a quarter of the 129 4x runners read $2 or less against the $500 floor on 5.0.9568. Aate9591StaleCurveReadTest.
+
+## R170. A stale buy decision is not a failed coin
+
+A BUY ended by `DecisionWindow9145` (decision older than 30 s, or price outside the 2 % band) clears its lease with no backoff and no failure counted, at most three times a minute per coin; the coin is decided again on its current price by every gate. Nothing is sent on the old decision. Every other ending keeps its backoff. Owner 17 Dec: late buys to be fixed by "watching the coin or a relook or a combo". Evidence: 14 of the last 16 failed buys on 5.0.9568 ended at this door or its neighbours; backoff 5/15/45/300 s. Aate9592StaleDecisionTest.
+
+## R171. The next win tries to cover the last loss
+
+The bot's last automatic LIVE losing close is a debt in SOL (`LossRecovery9593`); a newer loss replaces it, a winning close pays it down, a manual close does not move it. On the next LIVE position, once its net return has peaked clear of the level that repays the debt on its own cost (by 3 points or a quarter of the level), the profit lock's floor candidate is not below that level. Floor only: no size, order, stop, rung or gate change, no cap on a win, and no level above 40 % of cost. Owner 17 Dec: "I want a mechanism that tries to cover the last bot's loss by the bot's next win if possible." Aate9593LossRecoveryTest.
+
+## R172. A followed coin stays in scope
+
+When probation or the watchlist is full, the row dropped is the oldest one `SurvivorFollow9582` is not still following (lane-qualified, printed or first qualified inside 30 min). All rows followed: the oldest goes; both limits are unchanged; a held coin is never dropped. Owner 17 Dec: "coins that automatically qualify for a potential relook should go to the probation lane on the watchlist so they remain in scope". Aate9595FollowedStaysInScopeTest.

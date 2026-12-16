@@ -324,6 +324,28 @@ object LaneAgeLiquidityTruth8140 {
     fun laneLiquidityRefusal8140(lane: String, liquidityUsd: Double, laneFloorUsd: Double, mint: String): String? {
         val l = LaneAgeLiquidityScope8140.canonical8140(lane)
         if (l in CURVE_FLOOR_LANES_8319 && activeCurveExitSafe8319(mint)) { count8140("LANE_LIQ_CURVE_EXIT_SAFE_8319_$l"); return null }
-        return laneLiquidityRefusal8140(lane, liquidityUsd, laneFloorUsd)
+        val refusal9591 = laneLiquidityRefusal8140(lane, liquidityUsd, laneFloorUsd)
+        // V5.0.9591 — an ungraduated pump.fun coin's liquidity is its curve's reserves. A curve reading older than 30 s
+        // (CurveReserves7951 serves one for up to an hour, often the create frame) is not a current reading of this coin:
+        // it waits for a fresh read instead of refusing the coin as below the floor (17 Dec: a quarter of the 4x runners
+        // read $2 or less against the $500 floor).
+        if (refusal9591 != null && refusal9591.startsWith("LANE_LIQ_BELOW_FLOOR_8140") && curveReadStale9591(mint, System.currentTimeMillis())) {
+            count8140("LANE_LIQ_STALE_CURVE_READ_DEFER_9591_$l")
+            return "LANE_LIQ_UNHYDRATED_DEFER_8140_$l"
+        }
+        return refusal9591
     }
+
+    private const val CURVE_READ_FRESH_MS_9591 = 30_000L
+
+    /** Pure (V5.0.9591): an ungraduated pump.fun coin whose curve reading is absent or older than 30 s has no current liquidity reading. */
+    fun staleCurveRead9591(pumpMint: Boolean, graduated: Boolean, readAtMs: Long?, nowMs: Long): Boolean =
+        pumpMint && !graduated && !(readAtMs != null && readAtMs > 0L && nowMs - readAtMs in 0L..CURVE_READ_FRESH_MS_9591)
+
+    private fun curveReadStale9591(mint: String, nowMs: Long): Boolean = try {
+        mint.isNotBlank() && staleCurveRead9591(
+            com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint),
+            com.lifecyclebot.network.PumpCurveKeys7269.isGraduated7392(mint),
+            com.lifecyclebot.engine.truth.CurveReserves7951.readingAtMs8173(mint), nowMs)
+    } catch (_: Throwable) { false }
 }

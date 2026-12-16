@@ -247,6 +247,17 @@ object ExecutionAttemptLease {
             emit("EXEC_LEASE_CLEARED", side, mint, symbol, "terminal=DATA_NO_BACKOFF reason=$reason")
             return
         }
+        // V5.0.9592 §A_STALE_DECISION_IS_NOT_A_FAILED_COIN — a buy that ended because its decision aged past 30 s or the
+        // price left the 2 % band (DecisionWindow9145) says the decision is out of date, not that the coin failed: nothing
+        // was sent. It closes with no backoff and no failure counted, so the coin is decided again on its current price on
+        // the next cycle by every gate as usual. Bounded: three such endings a minute per coin, then the ordinary backoff.
+        if (side.equals("BUY", true) && staleDecisionEnding9592(reason) && staleRoom9592(mint, n)) {
+            if (old != null) states[key] = old.copy(activeUntilMs = 0L, lastReason = reason, symbol = symbol)
+            staleEndings9592.incrementAndGet()
+            emit("BUY_TERMINAL_STALE_DECISION_NO_BACKOFF_9592", side, mint, symbol, "reason=$reason processor=$processor failures=${old?.failures ?: 0}")
+            emit("EXEC_LEASE_CLEARED", side, mint, symbol, "terminal=STALE_DECISION_NO_BACKOFF reason=$reason")
+            return
+        }
         val backoff = backoffFor(failures, side)
         if (old != null) {
             states[key] = old.copy(
@@ -267,6 +278,30 @@ object ExecutionAttemptLease {
     internal fun dataEnding9041(reason: String): Boolean = reason.trim().startsWith("DEFERRED_DATA_")
     private val dataEndings9041 = AtomicLong(0L)
     fun dataEndings9041(): Long = dataEndings9041.get()
+
+    /** Pure (V5.0.9592): a buy that ended on DecisionWindow9145's age or price-band check. */
+    internal fun staleDecisionEnding9592(reason: String): Boolean =
+        reason.contains(DecisionWindow9145.LATE_9145) || reason.contains(DecisionWindow9145.MOVED_9145)
+    /** Pure (V5.0.9592): room for another no-backoff stale ending: under three inside the coin's current minute. */
+    internal fun staleRoomPure9592(windowStartMs: Long, count: Int, nowMs: Long): Boolean =
+        nowMs - windowStartMs !in 0L..STALE_WINDOW_MS_9592 || count < STALE_MAX_9592
+    private const val STALE_WINDOW_MS_9592 = 60_000L
+    private const val STALE_MAX_9592 = 3
+    private val staleSeen9592 = java.util.concurrent.ConcurrentHashMap<String, LongArray>()
+    private val staleEndings9592 = AtomicLong(0L)
+    private fun staleRoom9592(mint: String, nowMs: Long): Boolean {
+        var ok = false
+        staleSeen9592.compute(mint) { _, v ->
+            val w = if (v == null || nowMs - v[0] !in 0L..STALE_WINDOW_MS_9592) longArrayOf(nowMs, 0L) else v
+            ok = staleRoomPure9592(w[0], w[1].toInt(), nowMs)
+            if (ok) w[1] = w[1] + 1L
+            w
+        }
+        if (staleSeen9592.size > 2_000) staleSeen9592.entries.removeIf { nowMs - it.value[0] > STALE_WINDOW_MS_9592 }
+        return ok
+    }
+    /** DiagnosisBrief8438: stale-decision endings that set no backoff. */
+    fun staleLine9592(): String = "staleDecision9592[noBackoff=${staleEndings9592.get()} rule=a buy ended by the 30 s / 2 % decision window sets no backoff and counts no failure (three a minute per coin): the coin is decided again on its current price]"
 
     fun isActiveKey6514(key: String): Boolean {
         val n = now(); pruneExpired(n)

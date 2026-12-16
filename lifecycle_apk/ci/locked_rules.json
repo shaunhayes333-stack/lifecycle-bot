@@ -5270,6 +5270,204 @@
           "approval": "Owner 17 December: “i meant wins, now fix the memory churn”."
         }
       ]
+    },
+    {
+      "id": "R167_EARLY_RELOOK_READS_THE_COIN_9589",
+      "rule": "A followed coin stepping 1.25x to under 3x from its last early look inside 15 minutes of first qualification gets one ordinary pass. It carries EARLY_RELOOK_9589 evidence only when the step fired in the last 60 s and the coin's own observed top holders are above 0 and at most 19 % and its pool is $15,300 or more. The early step opens no shadow buy and leaves the doubling rule's last look and limit alone. EarlyReLook9589 sends no order.",
+      "owner": "Owner, 17 December: \"it cant buy blind\"; \"live buys from the first build, go build it\".",
+      "evidence": "Edge dataset 13-16 Dec, per coin: 1,002 re-look coins (94 ran, 86 green, 336 flat, 486 trash); the 26 matching coins listed in the data map: 17 ran, 4 green, 2 flat, 3 trash. Aate9589EarlyReLookTest.",
+      "datamap": "## 5.0.9589. An early re-look reads the coin before it carries a record",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/EarlyReLook9589.kt",
+          "contains": "topPct > 0.0 && topPct <= MAX_TOP_PCT_9589 && liqUsd.isFinite() && liqUsd >= MIN_LIQ_USD_9589"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/EarlyReLook9589.kt",
+          "contains": "if (step.isNaN() || !AgreementPocket8874.memeLane8895(lane)) return null"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/SurvivorFollow9582.kt",
+          "contains": "if (doubling9589 && shState[i].toInt() == 0) {"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/SurvivorFollow9582.kt",
+          "contains": "if (doubling9589) { lastLookPx[i] = px; lastDoubleMs9589[i] = nowMs }"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
+          "contains": "yield(try { EarlyReLook9589.evidence9589(ts, lane, nowMs) }"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9589",
+          "change": "New.",
+          "datamap": "## 5.0.9589. An early re-look reads the coin before it carries a record",
+          "approval": "Owner 17 December: “it cant buy blind”; “live buys from the first build, go build it”."
+        }
+      ]
+    },
+    {
+      "id": "R168_MISSING_READING_NOT_EVIDENCE_COST_MULTIPLE_NOT_VETO_9590",
+      "rule": "An unread lifecycle stage is counted and never returned as an entry refusal. A coin's hour move is read only on the hour move's own fresh clock. The entry-economics margin is 1.0: the coin's own modelled move must cover its own itemised round trip; no fixed multiple of the cost estimate (S11).",
+      "owner": "Owner, 17 December: \"it still blocks trades on slippage and bot costs\"; \"it needs to look at each coin and token on its own merits and metrics\".",
+      "evidence": "17 Dec report (5.0.9582): 18 LIVE_STAGE_UNREAD_8711 refusals incl. 63hc4n3M at 3 s old; DATA_DEFER_FALLING_HOUR_8418 722; EXECUTION_ECONOMICS_8136 36 in samples and 20 model picks. Aate9590OwnReadingsTest.",
+      "datamap": "## 5.0.9590. A missing or misdated reading is not evidence, and a cost multiple is not a veto",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LaneAuthority8577.kt",
+          "contains": "if (unread9590) stageUnreadPassed9590.incrementAndGet()"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LaneAuthority8577.kt",
+          "contains": "val st = if (unread9590) null else"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/cortex/LanePlaybook7907.kt",
+          "contains": "hourOwnClockFresh9590(ts.hourChangeObservedAtMs8506, nowMs)) ts.lastPriceChange1h else Double.NaN"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CostLedger7962.kt",
+          "contains": "fun margin8391(laneRaw: String, sizeSol: Double, costPct: Double): Double = ENTRY_MARGIN_9590"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CostLedger7962.kt",
+          "contains": "private const val ENTRY_MARGIN_9590 = 1.0"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9590",
+          "change": "New. Supersedes the 1.5x entry bar of 5.0.8463 under S11.",
+          "datamap": "## 5.0.9590. A missing or misdated reading is not evidence, and a cost multiple is not a veto",
+          "approval": "Owner 17 December: “it still blocks trades on slippage and bot costs”; “now fix the gates that judge coins by group please”."
+        }
+      ]
+    },
+    {
+      "id": "R169_STALE_CURVE_READ_IS_NOT_LIQUIDITY_9591",
+      "rule": "When the lane liquidity floor would refuse an ungraduated pump.fun coin whose curve reading is absent or older than 30 s, the verdict is the unhydrated wait label, not LANE_LIQ_BELOW_FLOOR_8140. The exit-safe curve exemption is checked first; a fresh reading under the floor still refuses.",
+      "owner": "Owner, 17 December: \"I need you to do a deep audit first all defects like this ... blocking trades due to badly written/misfired data\".",
+      "evidence": "Source audit against the 17 Dec report: CurveReserves7951 serves a reading for 60 minutes; a quarter of the 129 4x runners read $2 or less against the $500 floor on 5.0.9568. Aate9591StaleCurveReadTest.",
+      "datamap": "## 5.0.9591. A stale curve reading is not the coin's liquidity",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/LaneAgeLiquidityTruth8140.kt",
+          "contains": "refusal9591.startsWith(\"LANE_LIQ_BELOW_FLOOR_8140\") && curveReadStale9591(mint, System.currentTimeMillis())"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/LaneAgeLiquidityTruth8140.kt",
+          "contains": "pumpMint && !graduated && !(readAtMs != null && readAtMs > 0L && nowMs - readAtMs in 0L..CURVE_READ_FRESH_MS_9591)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/LaneAgeLiquidityTruth8140.kt",
+          "contains": "private const val CURVE_READ_FRESH_MS_9591 = 30_000L"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9591",
+          "change": "New.",
+          "datamap": "## 5.0.9591. A stale curve reading is not the coin's liquidity",
+          "approval": "Owner 17 December: “I need you to do a deep audit first all defects like this”; “now fix the gates”."
+        }
+      ]
+    },
+    {
+      "id": "R170_STALE_DECISION_IS_NOT_A_FAILED_COIN_9592",
+      "rule": "A BUY ended by DecisionWindow9145's age or price-band check clears its lease with no backoff and no failure counted, at most three times a minute per coin. Nothing is sent on the old decision; the 30 s and 2 % limits are unchanged; every other ending keeps its backoff.",
+      "owner": "Owner, 17 December: the late buy issue \"should be fixed by using either the probation lane, watching the coin or a relook or a combo of every thing\".",
+      "evidence": "5.0.9568: 14 of the last 16 failed buys ended at this door or its neighbours; ExecutionAttemptLease backoff 5/15/45/300 s. Aate9592StaleDecisionTest.",
+      "datamap": "## 5.0.9592. A stale buy decision is not a failed coin",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/ExecutionAttemptLease.kt",
+          "contains": "if (side.equals(\"BUY\", true) && staleDecisionEnding9592(reason) && staleRoom9592(mint, n)) {"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/ExecutionAttemptLease.kt",
+          "contains": "reason.contains(DecisionWindow9145.LATE_9145) || reason.contains(DecisionWindow9145.MOVED_9145)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/ExecutionAttemptLease.kt",
+          "contains": "private const val STALE_MAX_9592 = 3"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/DecisionWindow9145.kt",
+          "contains": "if (kotlin.math.abs(move) > BAND_FRAC_9145) return MOVED_9145"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9592",
+          "change": "New.",
+          "datamap": "## 5.0.9592. A stale buy decision is not a failed coin",
+          "approval": "Owner 17 December: “watching the coin or a relook or a combo of every thing”."
+        }
+      ]
+    },
+    {
+      "id": "R171_NEXT_WIN_COVERS_LAST_LOSS_FLOOR_ONLY_9593",
+      "rule": "The last automatic LIVE losing close is a debt in SOL. On the next LIVE position, once its peak net return is clear of the level repaying that debt on its own cost, LiveProfitLock9499's floor candidate is not below that level. It raises the existing floor only: no size, order, stop or gate change, no cap on a win, no level above 40 % of cost; manual closes do not move the debt.",
+      "owner": "Owner, 17 December: \"I want a mechanism that tries to cover the last bot's loss by the bot's next win if possible.\"",
+      "evidence": "17 Dec journal: automatic positions 1 positive, 17 negative, net -0.0902 SOL; BdHTkB -0.008717 SOL; EQ1Rknyb floor sale +0.37 % after about +12 %. Aate9593LossRecoveryTest.",
+      "datamap": "## 5.0.9593. The next win tries to cover the last loss",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/LiveProfitLock9499.kt",
+          "contains": "val candidate9593 = if (newPositiveMark) LossRecovery9593.floorFor9593(candidate, p.peakPct, lot.costSol) else candidate"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/LossRecovery9593.kt",
+          "contains": "return if (candidate.isFinite()) maxOf(candidate, targetPct) else targetPct"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/LossRecovery9593.kt",
+          "contains": "if (env.exitReason.contains(\"MANUAL\", true)) return"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/LossRecovery9593.kt",
+          "contains": "private const val MAX_TARGET_PCT_9593 = 40.0"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9593",
+          "change": "New.",
+          "datamap": "## 5.0.9593. The next win tries to cover the last loss",
+          "approval": "Owner 17 December: “I want a mechanism that tries to cover the last bot's loss by the bot's next win if possible.”"
+        }
+      ]
+    },
+    {
+      "id": "R172_FOLLOWED_COIN_STAYS_IN_SCOPE_9595",
+      "rule": "A full probation or watchlist drops its oldest row that SurvivorFollow9582 is not still following; when every row is followed the oldest goes, so the stores stay bounded. Held coins are never dropped. No gate, size, order or exit change.",
+      "owner": "Owner, 17 December: \"coins that automatically qualify for a potential relook should go to the probation lane on the watchlist so they remain in scope\"",
+      "evidence": "16 Dec, 5.0.9568, mint 63hc4n3M...Bpump: qualified 04:29:13, last look 04:31:42, next look 7 h 15 min later at $861k cap. Aate9595FollowedStaysInScopeTest.",
+      "datamap": "## 5.0.9595. A followed coin stays in scope",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/GlobalTradeRegistry.kt",
+          "contains": "val oldest = pruneVictim9595(System.currentTimeMillis())"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/GlobalTradeRegistry.kt",
+          "contains": "return free ?: any"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/SurvivorFollow9582.kt",
+          "contains": "fun inScopePure9595(followed: Boolean, quietMs: Long): Boolean = followed && quietMs in 0L..DEAD_MS"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9595",
+          "change": "New.",
+          "datamap": "## 5.0.9595. A followed coin stays in scope",
+          "approval": "Owner 17 December: “coins that automatically qualify for a potential relook should go to the probation lane on the watchlist so they remain in scope”"
+        }
+      ]
     }
   ]
 }

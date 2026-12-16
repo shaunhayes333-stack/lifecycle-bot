@@ -160,6 +160,14 @@ object ReportCopyDialog8198 {
             val research8877 = if (where.startsWith("FAILED")) null else com.lifecyclebot.engine.truth.ResearchRows8877.file8877()?.takeIf { it.exists() }?.let {
                 saveDataset(app, it, "aate_edge_research_8877_${System.currentTimeMillis()}.jsonl")
             }
+            // V5.0.9596 — the same research rows with only the fields an hours replay reads, compressed: small enough to upload
+            val hours9597 = if (where.startsWith("FAILED")) null else try {
+                com.lifecyclebot.engine.truth.ResearchRows8877.file8877()?.takeIf { it.exists() }?.let { src ->
+                    com.lifecyclebot.engine.truth.HoursSlim9597.export9597(src, app.cacheDir)?.let { f ->
+                        try { saveGzip8985(app, f, "aate_hours_9597_${System.currentTimeMillis()}.jsonl") } finally { f.delete() }
+                    }
+                }
+            } catch (_: Throwable) { null }
             // V5.0.9266 — each decision's full real hour (TruePathLabel9264.export9266), joined to the edge dataset by mint and t
             val coins9286 = if (where.startsWith("FAILED")) null else try {
                 com.lifecyclebot.engine.truth.CoinGrades9286.export(app).let { f ->
@@ -198,7 +206,7 @@ object ReportCopyDialog8198 {
                 } ?: "no runner charts yet"
             } catch (_: Exception) { "runner charts export failed" }
             activity.runOnUiThread {
-                Toast.makeText(app, if (where.startsWith("FAILED")) "Save failed ($where); use Share" else "Saved complete report (${fullText.length} chars) to $where" + (dataset8537?.let { " + $it" } ?: "") + (research8877?.let { " + $it" } ?: "") + (coins9286?.let { " + $it" } ?: "") + (truePath9266?.let { " + $it" } ?: "") + (table8887?.let { " + $it" } ?: "") + " · $hour · $runnerStudy · $charts9521", Toast.LENGTH_LONG).show()
+                Toast.makeText(app, if (where.startsWith("FAILED")) "Save failed ($where); use Share" else "Saved complete report (${fullText.length} chars) to $where" + (dataset8537?.let { " + $it" } ?: "") + (research8877?.let { " + $it" } ?: "") + (hours9597?.let { " + $it" } ?: "") + (coins9286?.let { " + $it" } ?: "") + (truePath9266?.let { " + $it" } ?: "") + (table8887?.let { " + $it" } ?: "") + " · $hour · $runnerStudy · $charts9521", Toast.LENGTH_LONG).show()
             }
         }, "AATE-ReportSave-8381").start()
     }

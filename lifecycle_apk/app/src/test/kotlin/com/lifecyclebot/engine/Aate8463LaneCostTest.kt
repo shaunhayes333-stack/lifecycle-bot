@@ -19,8 +19,10 @@ class Aate8463LaneCostTest {
     private fun src(path: String) = File("src/main/kotlin/com/lifecyclebot/$path").readText()
 
     @Test fun theEntryBarIsTheOwners1point5xOnTheCoinsOwnTrip() {
-        assertEquals(NetEdge8030.EDGE_MULT, CostLedger7962.margin8391("MOONSHOT", 0.033, 3.56), 0.0)
-        assertEquals(NetEdge8030.EDGE_MULT, CostLedger7962.margin8391("SHITCOIN", 0.5, 3.88), 0.0)
+        // superseded by V5.0.9590 (S11) — a fixed 1.5x multiple of the cost estimate is a generic cost cutoff; the bar is the
+        // coin's own modelled move covering its own itemised trip. was: assertEquals(NetEdge8030.EDGE_MULT, margin8391(...)) twice
+        assertEquals(1.0, CostLedger7962.margin8391("MOONSHOT", 0.033, 3.56), 0.0)
+        assertEquals(1.0, CostLedger7962.margin8391("SHITCOIN", 0.5, 3.88), 0.0)
         // the pure reserve rule is kept for the report; it no longer sets a bar
         assertTrue(CostLedger7962.adaptiveMargin8391(List(30) { 12.0 }, 3.0) > NetEdge8030.EDGE_MULT)
         val ne = src("engine/truth/NetEdge8030.kt").substringAfter("fun costPct8030(").substringBefore("@Volatile private var lastBreakdown8169")

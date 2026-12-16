@@ -18,7 +18,7 @@ package com.lifecyclebot.engine
  * the guard believes, not how much the app allocates.
  */
 object HeapFloor9588 {
-    const val WINDOW_9588 = 20
+    private const val WINDOW_9588 = 20
     private const val MIN_SAMPLES_9588 = 5
     private const val INSTANT_FRAC_9588 = 0.97
     private const val PERIOD_MS_9588 = 1_000L

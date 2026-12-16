@@ -10145,3 +10145,149 @@ After: `HeapFloor9588` samples used heap once a second on its own lowest-priorit
 Not changed: how much the app allocates. The per-pass allocation (about 3.2 MB a metered pass) and the 14.8 GB on dispatcher workers are untouched and still drive collection time; this build stops that garbage from being read as a full heap. 9564's out-of-memory crash (heap map 484.8 MB of real objects at 6,012 s up) is a heap that reads high on every sample and is judged as before.
 
 Owner, 17 Dec: "now fix the memory churn". Test: `Aate9588HeapFloorTest`.
+
+## 5.0.9589. An early re-look reads the coin before it carries a record
+
+Before (17 Dec journal, 5.0.9582): live tickets came 20 to 68 minutes after the lane first decided (DMR 4,105 s at a $387k cap, WEIGHTS 2,129 s, BdHTkB 1,212 s). `SurvivorFollow9582` asked for another pass only when a followed coin doubled from the last look.
+
+Checked coin by coin, not by lane total (edge dataset, 13-16 Dec Brisbane, each coin's own 15-minute managed result net of cost with an 8 % stop). 1,002 coins had a later look at 1.25x or more of an earlier one: 94 ran +25 % or more, 86 finished green, 336 flat, 486 trash. A re-look bought without reading the coin is therefore mostly trash and is not built.
+
+The coins whose own readings at that later look were: a step of 1.25x to under 3x, inside 15 minutes of the first look, observed top holders 19 % or less, pool $15,300 or more. All 26, each with step, top holders, pool and its own result:
+
+| Coin | Day, time | Step | Top % | Pool $ | Net % | Result |
+|---|---|---|---|---|---|---|
+| Lei2zikg | 13 04:32 | 2.39x | 15.5 | 17,982 | +149.0 | ran |
+| DuMVzmxo | 15 17:03 | 1.49x | 6.2 | 16,138 | +135.3 | ran |
+| 2Kn1bNwW | 16 23:04 | 1.33x | 6.9 | 26,962 | +101.6 | ran |
+| A3mjxQaz | 13 14:18 | 1.41x | 8.3 | 17,713 | +91.9 | ran |
+| BdBZBAvr | 15 14:01 | 1.28x | 2.1 | 25,449 | +76.7 | ran |
+| 6FCqKnKY | 15 07:34 | 1.35x | 6.1 | 24,166 | +76.0 | ran |
+| 7V7m8XFj | 15 01:36 | 1.63x | 6.3 | 16,378 | +75.8 | ran |
+| D6hmss6X | 15 01:30 | 1.36x | 2.1 | 27,076 | +70.7 | ran |
+| 9Uorf67b | 15 12:18 | 1.37x | 6.5 | 31,713 | +70.6 | ran |
+| DvBtscNZ | 15 01:46 | 1.28x | 6.2 | 26,974 | +65.6 | ran |
+| 8JpExUC7 | 15 07:46 | 1.44x | 5.2 | 29,073 | +61.1 | ran |
+| Dy5zssdL | 15 03:54 | 1.26x | 13.7 | 37,662 | +57.6 | ran |
+| 2fXtWayE | 16 23:03 | 1.63x | 9.4 | 41,393 | +53.0 | ran |
+| G6sZhEfY | 15 01:31 | 1.53x | 10.3 | 28,845 | +51.5 | ran |
+| DVwuoFZL | 15 04:54 | 1.32x | 4.5 | 25,670 | +37.6 | ran |
+| AJAAtB6o | 13 16:03 | 1.99x | 0.02 | 20,638 | +36.6 | ran |
+| FmTDTkCu | 15 06:18 | 1.29x | 7.1 | 29,534 | +33.1 | ran |
+| 4f7zwn4d | 16 12:41 | 1.67x | 18.6 | 24,416 | +19.5 | green |
+| 5pEBRkXh | 15 13:51 | 1.33x | 9.5 | 81,831 | +19.2 | green |
+| BpE8PeKN | 14 02:48 | 1.39x | 0.05 | 30,349 | +18.4 | green |
+| 6NfieHgJ | 15 20:51 | 1.27x | 7.4 | 81,867 | +17.6 | green |
+| 2Kvp73dm | 15 07:01 | 2.64x | 12.3 | 17,154 | -3.2 | flat |
+| DpyLjyDY | 15 12:28 | 1.71x | 8.6 | 22,652 | -4.4 | flat |
+| 8ZXBsNbc | 16 16:30 | 1.44x | 8.5 | 26,745 | -16.1 | trash |
+| AU54v1Ku | 13 13:59 | 1.83x | 8.2 | 53,743 | -23.1 | trash |
+| J78GJRKq | 14 01:52 | 1.36x | 0.02 | 16,135 | -33.9 | trash |
+
+After: `SurvivorFollow9582.onMark` also asks for one ordinary pass when a followed coin steps 1.25x to under 3x from its last early look on a print under 60 s old, inside 15 minutes of its first qualification (`earlyStep9589`). The early step has its own base price and its own per-coin limit, so the doubling rule, its last look and its shadow record are as they were; an early step opens no shadow buy; 20 re-looks a minute overall still holds. In that pass `EarlyReLook9589.evidence9589` reads the coin itself: only with a step fired in the last 60 s, observed top holders above 0 and at most 19 %, and a pool of $15,300 or more does the coin carry the 26-coin record to `CandidateAdmission8136` on its own door (as R156's deep pool does). Lane qualification, safety, FDG, size, the buy door and every exit are unchanged, and the module sends no order. One `EARLY_RELOOK_9589` line per coin read gives its step, top holders, pool, cap and whether it carried.
+
+Limits, kept open: 26 coins on four days is small. The two readings (top holders, pool) were found on the first 60 % of days and held on the rest (14 coins: 4 ran, 4 green, 5 flat, 1 trash, before the step and time bounds); the 3x bound was set after seeing DqPzXYvm (13.25x, -71.4 %) and 5HscbYF5 (5.0x, -73.6 %), so it is fitted. Three of the 26 read top holders under 0.1 %, which may be a bad read (one ran, one green, one trash). The result is a 15-minute managed outcome on the dataset's marks with the fill assumed at the look price; the live fill, the stop's own path and anything after 15 minutes are not in it. No coin has been bought by this door yet.
+
+Owner, 17 Dec: "it cant buy blind"; "live buys from the first build, go build it". Test: `Aate9589EarlyReLookTest`; `Aate9582SurvivorFollowTest` now counts the two early steps on the reference coin and one on the venue case, doublings unchanged.
+
+## 5.0.9590. A missing or misdated reading is not evidence, and a cost multiple is not a veto
+
+Source audit of the LIVE entry path (17 Dec report, 5.0.9582) found three places where a coin was refused or held on something other than its own current readings. All three were read end to end in source; none has a phone result on this build yet.
+
+1. Unread stage. `LaneAuthority8577.memeEntryState8696` returned `LIVE_STAGE_UNREAD_8711` when the coin's lifecycle stage was not read, and `applyLane8577` refused on it. 9456 called this advisory but only removed it from `BINDING_8577`, which this path never consults. Before: 18 such refusals in the report's samples; the reference coin 63hc4n3M (DMR) was refused here at 3 s old, cap $2,588, and later peaked +27,265 %. The stage reads UNKNOWN whenever liquidity is unread or under $800 or the age is unresolved (`TokenMetricStageRouter`), so it is a missing reading. After: counted (`stageUnread9590[passedUnrefused]`), never returned; no stage record is looked up for an unread stage. Adverse control kept: a read stage's own record door (`LIVE_STAGE_LOSES_8626`) is unchanged.
+
+2. Hour move dated by the wrong clock. `LanePlaybook7907.resolvedChg1h8399` accepted the row's 1h change as observed when the 5-minute change's clock was fresh; the 1h change has its own clock (`hourChangeObservedAtMs8506`, stamped only by a `CHANGE_1H_PCT` write). A stale or never-stamped negative hour was read as observed and sent momentum-lane coins to `DATA_DEFER_FALLING_HOUR_8418`. Before: 722 such defers in admission reasons; defer causes MOONSHOT|FALLING_HOUR 1,498 and SHITCOIN|FALLING_HOUR 287. How many of those had a stale or unstamped hour is not recorded, so the share this fixes is unknown. After: the row's hour is used only when its own clock is inside the same 15-minute window; otherwise it is unknown (NaN), as the function's contract already said. The classifier's own resolved hour is still used first.
+
+3. Cost multiple. Every entry-economics check takes its bar from `CostLedger7962.margin8391`, which returned a fixed 1.5: the modelled move had to be 1.5x the estimated round trip. Before: `EXECUTION_ECONOMICS_8136` was the most frequent admission refusal in the report's samples (36), 20 of the model's picks stopped on it, and 3 floor-watch first refusals. A fixed multiple of a cost estimate is the generic cutoff S11 forbids. After: the bar is 1.0: the coin's own modelled move must cover its own itemised round trip (modelled net not negative). Adverse control kept: a move under its own cost is still refused, and an unknown move or cost never clears. Quote validity, maximum execution slippage, minimum proceeds, route, sellability, depth, wallet and position-risk controls are untouched.
+
+Not changed here, found by the same audit and still open: the 60-minute curve-reserve reading served as current liquidity (`CurveReserves7951` TTL) against the $500 lane floor; the curve-trading exemption that counts prints from one feed only; the creator's share logged as the refusing "wallet" on a top-10 refusal; an unknown birth treated as outside the launch window; a missing approved price labelled "price moved" at the 30 s / 2 % buy door with no re-decision; entry-timing waits on a mark with no age check; position display P&L below -100 % from the fixed sell fee on a small remaining basis. The group-record doors (setup, cell, sheet, cohort, stage and falling-hour records) already stand aside in LIVE unless `LearnedDoorProof9310` certifies them on 50 or more coins a side; that certification is itself a group record and is not changed in this build.
+
+Downside: more coins reach the later gates with an unread stage, an unknown hour or a thin modelled net, so more losing buys are possible. No replay could attribute outcomes to these three doors: the edge dataset records whether a coin was admitted, not which door refused it.
+
+Owner, 17 Dec: "now fix the gates that judge coins by group please"; "it still blocks trades on slippage and bot costs"; "it needs to look at each coin and token on its own merits and metrics". Test: `Aate9590OwnReadingsTest`; `Aate8711StageUnreadTest` and `Aate8463LaneCostTest` follow the change.
+
+## 5.0.9591. A stale curve reading is not the coin's liquidity
+
+Before (source audit against the 17 Dec report, 5.0.9582): an ungraduated pump.fun coin's liquidity is its curve's real SOL x the SOL price (`LiquidityTruth8037.hydrate8037`). `CurveReserves7951` serves a curve reading for up to 60 minutes (`CURVE_TTL_MS`), and a stream frame's value is virtual SOL minus 30, so the create frame (often only the creator's seed buy, a few dollars) can stand as the coin's liquidity long after buyers arrived. `LaunchCohort8173` replaces a reading older than 30 s only when an independent newer price disagrees. The lane floor (`LaneAgeLiquidityTruth8140.laneLiquidityRefusal8140`, floor `max(lane, $500)` in LIVE) then refused the coin as `LANE_LIQ_BELOW_FLOOR_8140`. A quarter of the 129 coins that later ran 4x read $2 or less at that floor on 5.0.9568. Which of those reads were stale and which were fresh but small is not recorded.
+
+After: when the floor would refuse an ungraduated pump.fun coin and its curve reading is absent or older than 30 s, the verdict is the existing wait label `LANE_LIQ_UNHYDRATED_DEFER_8140_<lane>` (counted as `LANE_LIQ_STALE_CURVE_READ_DEFER_9591_<lane>`), the same answer an unread pool already gets. The exit-safe active-curve exemption is still checked first. Adverse controls kept: a fresh reading under the floor still refuses; a graduated coin and an off-pump coin are judged on their pool as before; the learned-band and exit-safe floors are untouched.
+
+Correction to the audit list in the 5.0.9590 section: the open-curve exemption counts prints from `TradeTape8100.executedCount8287` as well as the Helius pre-tape (`HeliusCurveTape8354.recentPrints9260`), so "one feed only" is not established.
+
+Limits: nothing forces a fresh curve read when this wait fires; an active coin's next frame refreshes it, a dead coin simply stays waiting. No phone record yet of how many refusals become waits or what those coins then did.
+
+Owner, 17 Dec: "I need you to do a deep audit first all defects like this that are causing the bot to make the wrong trades ... blocking trades due to badly written/misfired data". Test: `Aate9591StaleCurveReadTest`.
+
+## 5.0.9592. A stale buy decision is not a failed coin
+
+Before (source audit; 5.0.9568/9582 reports): `DecisionWindow9145` ends a sealed buy when its decision is older than 30 s (`DECISION_OLDER_THAN_30S_9158`) or the executable price is outside 2 % of the decision price (`PRICE_OUTSIDE_2PCT_9145`). `Executor` ends the ticket through `ExecutionAttemptLease.terminalFail`, which counted a failure and set the buy backoff: 5 s, 15 s, 45 s, then 300 s. Nothing had been sent. Fourteen of the last 16 failed buys on 5.0.9568 ended at this door or its neighbours, and on the 17 Dec journal the tickets that did fill came 20 to 68 minutes after the lane first decided (DMR 4,105 s, WEIGHTS 2,129 s, BdHTkB 1,212 s). How much of that delay is this backoff is not recorded per coin.
+
+After: a BUY ending whose reason carries either of those two labels clears the lease with no backoff and no failure counted (`BUY_TERMINAL_STALE_DECISION_NO_BACKOFF_9592`), so the coin is decided again on its current price on the next cycle by every lane, safety check, admission and FDG as for any coin. Bounded to three such endings a minute per coin; the fourth takes the ordinary backoff. A failure the coin already carries keeps its count. The chase anchor (`RefusalAnchor9131`) is still noted first. Adverse controls kept: route, quote, safety and economics failures keep their backoff; SELL endings are untouched; the 30 s and 2 % limits themselves are unchanged, so nothing is sent on an old decision or outside the band.
+
+Not changed: a missing decision price is still labelled as a price move at this door (it now also sets no backoff, since the decision was unusable either way); the band is skipped on the PUMPPORTAL route as before.
+
+Downside: a coin whose price keeps leaving the band is re-decided up to three times a minute, adding passes (about 3.2 MB each) and, if the lanes keep qualifying it, a buy higher up a move.
+
+Owner, 17 Dec: late buys "should be fixed by ... watching the coin or a relook or a combo of every thing"; deep-audit instruction. Test: `Aate9592StaleDecisionTest`.
+
+## 5.0.9593. The next win tries to cover the last loss
+
+Owner, 17 Dec: "I want a mechanism that tries to cover the last bot's loss by the bot's next win if possible."
+
+Before (17 Dec journal, 5.0.9582, automatic positions): 1 positive and 17 negative, net -0.0902 SOL. BdHTkB (EXPRESS) closed -0.008717 SOL at the -15 % stop. EQ1Rknyb peaked about +12 % and was sold by the green floor at +0.37 %. The profit floor took no account of what the previous loss had cost.
+
+After: `LossRecovery9593` keeps the bot's last automatic LIVE losing close as a debt in SOL (a newer loss replaces it; a winning close pays it down; a manual close does not touch it). For the next open LIVE position the level that repays it is debt / the position's cost. Once the position's own net return has peaked clear of that level by 3 points or a quarter of the level, whichever is larger, the candidate `LiveProfitLock9499` gives its floor book is not below that level. Worked case on the journal's numbers: after BdHTkB's -0.008717 SOL, a 0.0517 SOL position has a level of +16.9 %; when its peak passes +21.1 % the floor is at least +16.9 %.
+
+It only raises the floor the profit lock already keeps. Unchanged: position size, the buy path, the loss stop, the rungs, every gate, and the upside (above the floor the position rides exactly as before; a higher existing floor stands). "If possible": a debt above 40 % of the position's cost sets no level, and a position that never gets clear of the level is managed as before.
+
+Downside, stated plainly: on a position that has peaked past the level, a pullback to the level now sells where the old floor might have sat lower and the coin might have run again (EQ1Rknyb went on to +43.5 % after its floor sale). So this can bank a covering win and miss a larger one. No replay was run: the journal holds one hold path per position and the debt sequence depends on live order. The debt is not persisted across a restart.
+
+Test: `Aate9593LossRecoveryTest`.
+
+Also in 5.0.9593, screen only: the 17 Dec screenshot showed a held position at -170 %. Cause: on a small remaining lot the fixed sell fee is larger than the remaining cost, so (proceeds - fee - cost) / cost falls below -100 %. The position screen now stops the percentage at -100 %; the SOL figure and every engine value used by exits are unchanged. Test: `Aate9593DisplayFloorTest`.
+
+## 5.0.9594. The test file that stopped 5.0.9589 from compiling
+
+Build AATE APK for 5.0.9589 failed at `compileReleaseUnitTestKotlin`: `Aate9562StaleLivePreflightTest.kt:54` had its closing bracket inside a trailing comment (carried in with 5.0.9585). No test ran, so 5.0.9585 to 5.0.9593 have no test result from that run. This build moves the bracket; no production source changes. Every claim made for 9589 to 9593 stays unproven until this build's tests run.
+
+## 5.0.9595. A followed coin stays in scope
+
+Owner, 17 Dec: "coins that automatically qualify for a potential relook should go to the probation lane on the watchlist so they remain in scope?"
+
+What already happened: a coin that goes stale on the watchlist (process count, 30 min age, or the 500 cap) is moved to probation, not deleted (`demoteColdToProbation8847`). What was missing: probation holds 500 rows and, when full, deleted its oldest row whatever it was; the watchlist did the same when full on a new add. Under pump.fun launch volume the oldest row is exactly a coin qualified some minutes ago, so a coin `SurvivorFollow9582` was still following for a re-look could leave every watch. Reference coin (16 Dec, 5.0.9568): mint 63hc4n3M...Bpump was qualified at 04:29:13, last looked at 04:31:42, and not looked at again for 7 h 15 min while it went to a $861k cap.
+
+After: when either store is full, the row dropped is the oldest one the follow list is not following (`SurvivorFollow9582.inScope9595`: qualified by a lane, and printed or first qualified inside the last 30 min). If every row is followed the oldest still goes, so both stores stay at their existing limits. Held coins are still never dropped. No gate, size, order or exit changes; a kept coin is only kept visible, and any buy still needs a full fresh pass.
+
+Not proven: that a coin kept this way keeps receiving prints. The follow list reads only prices the bot already holds; this build does not add a price feed for probation rows. Report labels to check on the phone: `PROBATION_FOLLOWED_ROW_KEPT_9595`, `WATCHLIST_FOLLOWED_ROW_KEPT_9595`, `PROBATION_FULL_OF_FOLLOWED_9595`. Cost: a non-followed older coin is dropped in the followed coin's place.
+
+Test: `Aate9595FollowedStaysInScopeTest`.
+
+Compile repair carried in this build: 5.0.9594 was the first build since 9585 whose unit tests could compile, and it then stopped one step earlier, in the app itself, on `LaneAuthority8577.kt:266` (5.0.9590 passed a possibly-missing stage name where a stage name is required). The stage is now passed as text (`stage.orEmpty()`); an unread stage still reads no record and still never refuses. No build from 9590 to 9594 produced an installable APK, so none of those changes has run on a phone.
+
+## 5.0.9596. One mark 20x the last is a different price, not a doubling
+
+Owner, 17 Dec: "I need you to do a deep audit first all defects like this that are causing the bot to make the wrong trades... due to badly written/misfired data".
+
+Seen on the 5.0.9589 report (04:56, 17 Dec): the follow list held `13wobjGs...TFgb3` at $0.0000333 and its next mark on the same venue was $134.44, 4,033,774 times higher. It was counted as a doubling, a re-look was dispatched and a shadow buy opened at $134.44. That is a price in another unit or pool, not a move.
+
+After: a single mark 20 times or more above the coin's previous mark (`SurvivorFollow9582.unitJump9596`) starts a new look at that price. No doubling is counted, no early step, no re-look is dispatched and no shadow buy opens; an open shadow buy on that coin is closed at its last good price (`PRICE_JUMP_9596`). The next doubling from the new price re-looks as before. Counted as `priceJumps9596` in the `survivorFollow9582` line.
+
+Limits: the 20x bound comes from one coin. A real 20x between two marks is skipped at that mark. Rows restored from an earlier build keep their old first and high prices (several rows on that report show a first price near 1e-8 beside later prices near 1e-6, 177x to 366x apart, which looks like the same fault from before venue binding).
+
+Also recorded from that report, not changed here:
+
+- Re-look fired 19 times and admitted none. Of the 12 with a recorded verdict, 5 were `EXECUTION_ECONOMICS_8136`. The cause is `StrategyMove8153.remaining8529`: the lane's fixed target minus the coin's run from its low, so a coin that has doubled is scored 0 % and cannot clear cost (`MANDATE_MOVE_SPENT_9526`, bound on 174 coin-and-lane rows; R151). Left binding: graded coin by coin on the 12-16 Dec dataset, 333 coins whose later look was 2x or more above an earlier one returned, on the 15-minute outcome after cost under the present exits, 32 ran +25 % or more (+5,520 points), 14 green (+154), 144 flat (-482), 143 trash (-7,345); no single reading separated the 32 from the 143. Opening the door for every doubling is not supported by that record. Owner decision outstanding.
+- The failed cbBTC buy (`PRETRADE_LP_LOCK_BELOW_REQUIRED_8522`, shown with `lpLock=-1.0`) was a 2-minute-old coin using that name with liquidity above its market cap; the refusal came from the pool's own reading, not from the unread report figure. Not a defect.
+- 94 resumed tickets ended `PRICE_ABOVE_DECISION` (5 % above the decision price) while waiting on `LP_OWNERSHIP_PROOF_PENDING_8522` (261 pending). The slow proof is the cause; not yet fixed.
+
+Audit findings graded per token before any change (owner, 17 Dec: "if you see something that looks wrong back test it on the edge data per Token and implement if it checks out"). Dataset: aate_edge_dataset_8537, 12-16 Dec, one row per coin (its first 15-minute look, filled rows), 8,588 coins, graded each on its own net after cost (ran = +25 % or more, trash = -8 % or worse), found on the first 60 % of the period and re-read on the last 40 %. The label is the 15-minute managed outcome; it cannot see a pool pulled later.
+
+- Creator launched before (`LAUNCH_CREATOR_REPEAT_9275`): coins with 0 prior launches 1,885 (98 ran, 970 trash), 1-3 prior 457 (28 ran, 230 trash), 4-20 prior 750 (44 ran, 330 trash), over 20 prior 945 (50 ran, 442 trash). The count does not separate runners from trash, and no band paid. Not changed: removing the refusal admits coins that lose at the same rate.
+- Run from the low at the look (`MANDATE_MOVE_SPENT_9526`): 50-100 % run 661 coins (33 ran, 418 trash), 100-300 % 760 (47 ran, 462 trash), over 300 % 306 (26 ran, 180 trash). No band paid in either period. Not changed.
+- Round-trip cost at the look: 0-3 % 2,259 coins (209 ran, 1,083 trash), 3-5 % 5,962 (267 ran, 2,398 trash), 5-8 % 347 (13 ran, 139 trash). Cost does not separate; consistent with S11 (cost is not evidence about the coin).
+- Unread liquidity: 454 coins (34 ran, 177 trash, -5,230 points). The mix is the same as coins read under $1,000. Treating unread as a wait instead of a refusal is correct in principle but this record shows no money in it.
+- Pool of $5,000 or more: 1,076 coins. First period 76 ran, 97 green, 404 flat, 185 trash (-447 points); later period 64 ran, 52 green, 117 flat, 81 trash (+4,558). Every read band under $5,000 lost in both periods (-109,274 points over 7,058 coins). Inside it, in both periods: pool $10k-$25k (+765, +3,705), buy pressure 55 % or more (+1,877, +5,144), hour change not negative (+856, +5,298), top holders 19 % or less (+1,121, +3,328). Coins in this band the bot did not admit: -1,125 then +2,708 (216 coins later: 38 ran, 30 green, 93 flat, 55 trash).
+- LP lock read under 70 % with a pool of $5,000 or more: 29 coins on 4 days: 11 ran, 11 green, 3 flat, 4 trash, worst -30.5 % (4oNEmB45 +54.9, 7V7m8XFj +76.4, 7LfffR2d +58.2, GRir8Jrp +141.2, pnFs9YSQ +183.8, 2fXtWayE +125.4, 81iomwN6 +106.8; trash Gk8ygoVM -11.4, 4jjKCVy4 -14.3, 7JjyYZi4 -30.5, 9HY12Edw -21.5). Lock 70 % or more, same pool size: 94 coins: 6 ran, 12 green, 46 flat, 30 trash. On the 17 Dec report the deep pool's top stops were this door (15 refused, 19 waiting on the ownership proof, of 37 coins). NOT changed: on 2 Dec (5.0.9181) letting a record answer this door bought three coins whose pools were pulled inside the hour (-92 % to -100 %), the owner switched it off (`SAFETY_ANSWERED_9185 = false`), and a 15-minute label cannot see that. Owner decision outstanding; what is needed first is each refused coin's low over the following hour.
+
+Hours export (same build). Owner, 17 Dec: "we have data to hours yeah not 15 minutes thats dumb"; "everything needs tht"; "I cant send it its too big". Every backtest above used the 15-minute label because the only uploaded dataset (aate_edge_dataset_8537) holds 15-minute and 5-minute outcomes; rebuilding each coin's path from its repeated looks reached 30 minutes or more for only 212 of 13,048 coins. The 1 h / 4 h / 24 h reads live in the research rows (`ResearchRows8877`), whose file is too large to upload. Saving the report now also writes `aate_hours_9597_<time>.jsonl.gz` to Downloads/AATE: one line per research row with the full mint, the decision time, the window, lane, stage, setup, admitted, market cap, liquidity, cost, net, gross, peak, held peak, low, the path summary (dip before the peak, seconds to the peak, giveback), the verdict and the price-quality flags (`HoursSlim9597`). Nothing is pooled or averaged; a line that is not a row is skipped; an unread value stays absent. The full research file is still saved as before. Every "not changed" finding above is provisional until it is redone on that file.
+
+**Why 5.0.9595 produced no verified APK.** It compiled and all 13,735 unit tests ran with 0 failures; the historical-suite step stopped on one baseline test "absent from the full suite": `Aate7951CapitalThroughputTest.three_dollar_minimum_keeps_fixed_cost_under_two_and_a_half_percent`, renamed in 5.0.9585 to `routable_minimum_is_the_fee_wall_at_any_price` when R142 replaced the $3 / 2.5 % minimum with the fee wall. The rename is now declared in `ci/unit_regression_delta.py` `RENAMED_TESTS`, the list that exists for this; the baseline file is untouched and the replacement test must still run and pass. The Runtime Smoke Test on 5.0.9595 also failed (paper open-cost reconciliation gap of 0.026 SOL with one sell still pending when the window closed); its cause is not established and it is not claimed fixed here.

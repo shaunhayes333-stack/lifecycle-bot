@@ -905,7 +905,7 @@ object GlobalTradeRegistry {
         // Check probation size
         if (probation.size >= MAX_PROBATION_SIZE) {
             // Prune oldest probation entry
-            val oldest = probation.values.minByOrNull { it.addedAt }
+            val oldest = pruneVictim9595(System.currentTimeMillis())   // V5.0.9595 — not a coin the follow list still follows
             if (oldest != null) {
                 probation.remove(oldest.mint)
                 probationRejections.incrementAndGet()
@@ -941,6 +941,29 @@ object GlobalTradeRegistry {
 
         ErrorLogger.info(TAG, "⏳ PROBATION: $symbol | $reason | conf=$confidence | liq=$${liquidityUsd.toInt()}")
         return AddResult(false, "PROBATION: $reason", probation = true)
+    }
+
+    /** V5.0.9595 — is [mint] a coin SurvivorFollow9582 is still following (qualified by a lane, printed inside 30 min)? */
+    private fun followKeeps9595(mint: String, nowMs: Long): Boolean =
+        try { com.lifecyclebot.engine.truth.SurvivorFollow9582.inScope9595(mint, nowMs) } catch (_: Throwable) { false }
+
+    /**
+     * V5.0.9595 §A_FOLLOWED_COIN_STAYS_IN_SCOPE. Full probation dropped its oldest row whatever it was, so a coin a lane had
+     * qualified and the follow list was still watching for a re-look could leave every watch. The row dropped is now the
+     * oldest one the follow list is not following; only when every row is followed does the oldest go (the store stays bounded).
+     */
+    private fun pruneVictim9595(nowMs: Long): ProbationEntry? {
+        var any: ProbationEntry? = null
+        var free: ProbationEntry? = null
+        for (e in probation.values) {
+            if (any == null || e.addedAt < any.addedAt) any = e
+            if ((free == null || e.addedAt < free.addedAt) && !followKeeps9595(e.mint, nowMs)) free = e
+        }
+        try {
+            if (free == null && any != null) PipelineHealthCollector.labelInc("PROBATION_FULL_OF_FOLLOWED_9595")
+            else if (free !== any) PipelineHealthCollector.labelInc("PROBATION_FOLLOWED_ROW_KEPT_9595")
+        } catch (_: Throwable) {}
+        return free ?: any
     }
 
     /**
@@ -1835,9 +1858,19 @@ object GlobalTradeRegistry {
      * Returns true if an entry was removed.
      */
     private fun pruneOldestEntry(): Boolean {
-        val oldest = watchlist.values
-            .filter { !activePositions.containsKey(it.mint) }
-            .minByOrNull { it.addedAt }
+        // V5.0.9595 — a full watchlist drops its oldest coin the follow list is not following; all followed → the oldest
+        val now9595 = System.currentTimeMillis()
+        var oldest: WatchlistEntry? = null
+        var free9595: WatchlistEntry? = null
+        for (e in watchlist.values) {
+            if (activePositions.containsKey(e.mint)) continue
+            if (oldest == null || e.addedAt < oldest.addedAt) oldest = e
+            if ((free9595 == null || e.addedAt < free9595.addedAt) && !followKeeps9595(e.mint, now9595)) free9595 = e
+        }
+        if (free9595 != null && free9595 !== oldest) {
+            try { PipelineHealthCollector.labelInc("WATCHLIST_FOLLOWED_ROW_KEPT_9595") } catch (_: Throwable) {}
+            oldest = free9595
+        }
 
         if (oldest != null) {
             watchlist.remove(oldest.mint)?.let { rememberRemoved8772(it) }

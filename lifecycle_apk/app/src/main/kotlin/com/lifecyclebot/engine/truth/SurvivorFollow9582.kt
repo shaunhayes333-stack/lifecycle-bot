@@ -35,8 +35,14 @@ object SurvivorFollow9582 {
     const val ORIGIN_9582 = "SURVIVOR_RELOOK_9582"
     const val CAP_9582 = 2_000
     private const val TRIGGER_X_9582 = 2.0
+    // V5.0.9589 — the early step: 1.25x to under 3x the last look, inside 15 minutes of the coin's first qualification
+    internal const val EARLY_X_9589 = 1.25
+    internal const val EARLY_MAX_X_9589 = 3.0
+    private const val EARLY_WINDOW_MS_9589 = 15L * 60_000L
+    private const val EARLY_VALID_MS_9589 = 60_000L
     private const val PRINT_FRESH_MS_9582 = 60_000L
     private const val PER_MINT_MS_9582 = 60_000L
+    internal const val JUMP_X_9596 = 20.0
     private const val PER_MINUTE_9582 = 20
     private const val HALF1_NET_9582 = 50.0
     private const val HALF2_NET_9582 = 200.0
@@ -61,6 +67,11 @@ object SurvivorFollow9582 {
     private val venueOf = arrayOfNulls<String>(CAP_9582)
     private val reLooks = IntArray(CAP_9582)
     private val lastReLookMs = LongArray(CAP_9582)
+    private val earlyX9589 = DoubleArray(CAP_9582)
+    private val earlyAtMs9589 = LongArray(CAP_9582)
+    private val lastDoubleMs9589 = LongArray(CAP_9582)    // the 2x rule's own per-coin limit: an early step never delays a doubling
+    private val earlyLookPx9589 = DoubleArray(CAP_9582)   // the early step's own base: the 2x rule keeps lastLookPx untouched
+    private var earlySteps9589 = 0L
     // shadow buy: 0 none, 1 whole position open, 2 first half sold
     private val shState = ByteArray(CAP_9582)
     private val shEntryPx = DoubleArray(CAP_9582)
@@ -81,6 +92,7 @@ object SurvivorFollow9582 {
     private var shadowBuys = 0L; private var won50 = 0L; private var over200 = 0L; private var stopped = 0L; private var flat = 0L
     private val gaps = DoubleArray(256); private var gapN = 0
     private var otherVenueMarks = 0L; private var venueMoves = 0L; private var venueClosed = 0L
+    private var unitJumps9596 = 0L
     private val recent = arrayOfNulls<String>(RECENT); private var recentAt = 0
 
     /** Pure: the shadow rule's net (%) for a closed buy. [firstHalfSold] at +50 net; the rest left at [restGrossPct] gross. */
@@ -98,13 +110,32 @@ object SurvivorFollow9582 {
         px.isFinite() && lookPx.isFinite() && lookPx > 0.0 && px >= TRIGGER_X_9582 * lookPx && printAgeMs in 0L..PRINT_FRESH_MS_9582
 
     /**
+     * Pure (V5.0.9596): one mark [px] 20x or more above the coin's previous mark [prevPx] on the same venue is a price in a
+     * different unit or pool, not a move the 2x rule buys. 17 Dec (5.0.9589): 13wobjGs went from $0.0000333 to $134.44 in one
+     * mark (4,033,774x) and a shadow buy was opened on it.
+     */
+    fun unitJump9596(px: Double, prevPx: Double): Boolean =
+        px.isFinite() && prevPx.isFinite() && prevPx > 0.0 && px >= JUMP_X_9596 * prevPx
+
+    /** Pure (V5.0.9589): [px] is an early step from [lookPx]: 1.25x to under 3x, a fresh print, inside the first 15 minutes. */
+    fun earlyStep9589(px: Double, lookPx: Double, printAgeMs: Long, sinceFirstMs: Long): Boolean =
+        px.isFinite() && lookPx.isFinite() && lookPx > 0.0 && px >= EARLY_X_9589 * lookPx && px < EARLY_MAX_X_9589 * lookPx &&
+            printAgeMs in 0L..PRINT_FRESH_MS_9582 && sinceFirstMs in 0L..EARLY_WINDOW_MS_9589
+
+    /** EarlyReLook9589: the step (x the last look) of [mint]'s early re-look fired in the last minute, else NaN. */
+    @Synchronized fun earlyStepFor9589(mint: String, nowMs: Long): Double {
+        val i = index[mint] ?: return Double.NaN
+        return if (earlyAtMs9589[i] > 0L && nowMs - earlyAtMs9589[i] in 0L..EARLY_VALID_MS_9589) earlyX9589[i] else Double.NaN
+    }
+
+    /**
      * SpecialistCandidateBooks7803: a lane published [stage] for [mint]. QUALIFIED and READY start the follow, whatever the
      * later admission or final-gate verdict; any publication of a followed coin is a look and resets its last-look price.
      */
     @Synchronized fun onPublished(mint: String, stage: String, nowMs: Long) {
         if (mint.isBlank() || nowMs <= 0L) return
         val i = index[mint]
-        if (i != null) { if (lastPx[i] > 0.0) lastLookPx[i] = lastPx[i]; return }
+        if (i != null) { if (lastPx[i] > 0.0) { lastLookPx[i] = lastPx[i]; earlyLookPx9589[i] = lastPx[i] }; return }
         if (stage != "QUALIFIED" && stage != "READY") return
         val slot = if (size < CAP_9582) freeSlot() else evictFor(nowMs)
         if (slot < 0) { refusedFull++; return }
@@ -141,22 +172,36 @@ object SurvivorFollow9582 {
                 // The coin's own venue went silent and another is printing: the follow moves there and starts a new look.
                 if (shState[i].toInt() != 0) { venueClosed++; close(i, if (shState[i].toInt() == 2) "WON50_REST_VENUE_CHANGED" else "VENUE_CHANGED", (lastPx[i] / shEntryPx[i] - 1.0) * 100.0, nowMs) }
                 venueOf[i] = venue; venueMoves++
-                lastPx[i] = px; lastMarkMs[i] = observedAtMs; lastLookPx[i] = px
+                lastPx[i] = px; lastMarkMs[i] = observedAtMs; lastLookPx[i] = px; earlyLookPx9589[i] = px
                 return false
             }
             if (bound == null) venueOf[i] = venue
+            if (unitJump9596(px, lastPx[i])) {
+                // V5.0.9596 — a new look starts at the jumped price: no doubling, no early step, no shadow buy on it
+                if (shState[i].toInt() != 0) close(i, if (shState[i].toInt() == 2) "WON50_REST_PRICE_JUMP_9596" else "PRICE_JUMP_9596", (lastPx[i] / shEntryPx[i] - 1.0) * 100.0, nowMs)
+                unitJumps9596++
+                lastPx[i] = px; lastMarkMs[i] = observedAtMs; lastLookPx[i] = px; earlyLookPx9589[i] = px
+                return false
+            }
             lastPx[i] = px; lastMarkMs[i] = observedAtMs
             if (firstPx[i] <= 0.0) { firstPx[i] = px; lastLookPx[i] = px; highPx[i] = px; return false }
             if (px > highPx[i]) highPx[i] = px
             if (shState[i].toInt() != 0) gradeOpen(i, px, nowMs)
-            if (!triggers9582(px, lastLookPx[i], nowMs - observedAtMs)) return false
-            doublings++
-            if (nowMs - lastReLookMs[i] < PER_MINT_MS_9582 && lastReLookMs[i] > 0L || !minuteRoom(nowMs)) { rateLimited++; return false }
+            val doubling9589 = triggers9582(px, lastLookPx[i], nowMs - observedAtMs)
+            // V5.0.9589 — a 1.25x-3x step inside the first 15 minutes is a re-look too (no shadow buy: that grades the 2x rule)
+            val earlyBase9589 = if (earlyLookPx9589[i] > 0.0) earlyLookPx9589[i] else lastLookPx[i]
+            val early9589 = !doubling9589 && earlyStep9589(px, earlyBase9589, nowMs - observedAtMs, nowMs - firstQualMs[i])
+            if (!doubling9589 && !early9589) return false
+            if (doubling9589) doublings++ else earlySteps9589++
+            val since9589 = if (doubling9589) lastDoubleMs9589[i] else lastReLookMs[i]
+            if (nowMs - since9589 < PER_MINT_MS_9582 && since9589 > 0L || !minuteRoom(nowMs)) { rateLimited++; return false }
             val look = lastLookPx[i]
             reLooks[i]++; lastReLookMs[i] = nowMs; reLookCount++
             minuteStamps[minuteAt] = nowMs; minuteAt = (minuteAt + 1) % PER_MINUTE_9582
-            lastLookPx[i] = px
-            if (shState[i].toInt() == 0) {
+            if (doubling9589) { lastLookPx[i] = px; lastDoubleMs9589[i] = nowMs }
+            earlyLookPx9589[i] = px
+            if (early9589) { earlyX9589[i] = px / earlyBase9589; earlyAtMs9589[i] = nowMs }
+            if (doubling9589 && shState[i].toInt() == 0) {
                 // The fill is the mark that showed the doubling, not the 2.0x level: the gap between the two is measured.
                 shState[i] = 1; shEntryPx[i] = px; shLevelPx[i] = TRIGGER_X_9582 * look; shLookPx[i] = look; shTrigMs[i] = nowMs
                 shCost[i] = DEFAULT_COST_PCT_9582   // the route's own cost is not read here yet: every shadow line says costPct
@@ -206,6 +251,15 @@ object SurvivorFollow9582 {
     private fun aliveAboveFirst(i: Int, nowMs: Long): Boolean =
         firstPx[i] > 0.0 && lastPx[i] > firstPx[i] && nowMs - lastMarkMs[i] <= DEAD_MS
 
+    /** Pure (5.0.9595): a followed coin is still in scope while it printed (or was first qualified) inside the dead window. */
+    fun inScopePure9595(followed: Boolean, quietMs: Long): Boolean = followed && quietMs in 0L..DEAD_MS
+
+    /** GlobalTradeRegistry: is [mint] a coin this list is still following? Such a coin keeps its probation row. */
+    @Synchronized fun inScope9595(mint: String, nowMs: Long): Boolean {
+        val i = index[mint] ?: return false
+        return inScopePure9595(true, nowMs - (if (lastMarkMs[i] > 0L) lastMarkMs[i] else firstQualMs[i]))
+    }
+
     private fun freeSlot(): Int { for (i in 0 until CAP_9582) if (mints[i] == null) return i; return -1 }
 
     /** At capacity: the oldest dead coin (no print for 30 min) that is not above its first price; -1 when none may go. */
@@ -225,7 +279,7 @@ object SurvivorFollow9582 {
 
     private fun clear(i: Int) {
         mints[i] = null; firstQualMs[i] = 0L; firstPx[i] = 0.0; lastLookPx[i] = 0.0; highPx[i] = 0.0; lastPx[i] = 0.0
-        lastMarkMs[i] = 0L; venueOf[i] = null; reLooks[i] = 0; lastReLookMs[i] = 0L; shState[i] = 0; verdict[i] = null; verdictMs[i] = 0L; verdictAdmitMs[i] = 0L
+        lastMarkMs[i] = 0L; venueOf[i] = null; reLooks[i] = 0; lastReLookMs[i] = 0L; earlyX9589[i] = 0.0; earlyAtMs9589[i] = 0L; earlyLookPx9589[i] = 0.0; lastDoubleMs9589[i] = 0L; shState[i] = 0; verdict[i] = null; verdictMs[i] = 0L; verdictAdmitMs[i] = 0L
     }
 
     /** ForwardReturnLabeler7731 tick: the followed mint in slot [i], or null. */
@@ -244,9 +298,9 @@ object SurvivorFollow9582 {
         var open = 0; var unmarked = 0
         for (i in 0 until CAP_9582) { mints[i] ?: continue; if (shState[i].toInt() != 0) open++; if (firstPx[i] <= 0.0) unmarked++ }
         return "survivorFollow9582{followed=$followed active=$size unmarked=$unmarked evicted=$evicted expired=$expired refusedFull=$refusedFull " +
-            "doublings=$doublings reLooks=$reLookCount rateLimited=$rateLimited reLookAdmitted=$reLookAdmitted shadowBuys=$shadowBuys " +
+            "doublings=$doublings earlySteps9589=$earlySteps9589 reLooks=$reLookCount rateLimited=$rateLimited reLookAdmitted=$reLookAdmitted shadowBuys=$shadowBuys " +
             "won50=$won50 over200=$over200 stopped=$stopped flat=$flat open=$open fillGapP50=${gapP50()}% " +
-            "otherVenueMarks9583=$otherVenueMarks venueMoves9583=$venueMoves venueClosed9583=$venueClosed " +
+            "otherVenueMarks9583=$otherVenueMarks venueMoves9583=$venueMoves venueClosed9583=$venueClosed priceJumps9596=$unitJumps9596 " +
             "rule=re-look at ${TRIGGER_X_9582}x the last look on the coin's own venue; shadow half +50 half +200 stop 15; shadow is a record, not an order}"
     }
 
@@ -310,8 +364,8 @@ object SurvivorFollow9582 {
     @Synchronized internal fun resetForTest() {
         index.clear(); for (i in 0 until CAP_9582) clear(i); size = 0
         minuteStamps.fill(0L); minuteAt = 0; gapN = 0; recent.fill(null); recentAt = 0
-        followed = 0; evicted = 0; refusedFull = 0; expired = 0; doublings = 0; reLookCount = 0; rateLimited = 0; reLookAdmitted = 0
-        shadowBuys = 0; won50 = 0; over200 = 0; stopped = 0; flat = 0; otherVenueMarks = 0; venueMoves = 0; venueClosed = 0
+        followed = 0; evicted = 0; refusedFull = 0; expired = 0; doublings = 0; earlySteps9589 = 0; reLookCount = 0; rateLimited = 0; reLookAdmitted = 0
+        shadowBuys = 0; won50 = 0; over200 = 0; stopped = 0; flat = 0; otherVenueMarks = 0; venueMoves = 0; venueClosed = 0; unitJumps9596 = 0
         onReLook = null; file9582 = null; savedAtMs = 0L
     }
 

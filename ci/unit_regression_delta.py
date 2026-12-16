@@ -15,6 +15,9 @@ import xml.etree.ElementTree as ET
 # 8090 replaces two source-contract tests with assertions for the repaired
 # attribution and HOLD semantics. Both replacements are mandatory release tests.
 RENAMED_TESTS = {
+    # 9517 (R142, owner: "Small stake") replaced the $3 / 2.5 % routable minimum with the fee wall; 9585 renamed the test to say so.
+    ('com.lifecyclebot.engine.Aate7951CapitalThroughputTest', 'three_dollar_minimum_keeps_fixed_cost_under_two_and_a_half_percent'):
+        ('com.lifecyclebot.engine.Aate7951CapitalThroughputTest', 'routable_minimum_is_the_fee_wall_at_any_price'),
     # 9314 retains the stronger exact-position/expiry contract for durable pending entry evidence.
     ('com.lifecyclebot.engine.Aate7869SpecialistExecTest', 'pendingAttemptBindsByMintAndIsConsumedOnce'):
         ('com.lifecyclebot.engine.Aate7869SpecialistExecTest', 'pendingAttemptBindsExactPositionAndRemainsReplayableUntilItsOriginalExpiry'),
