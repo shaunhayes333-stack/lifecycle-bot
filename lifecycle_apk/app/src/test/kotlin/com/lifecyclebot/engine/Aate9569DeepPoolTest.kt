@@ -37,4 +37,9 @@ class Aate9569DeepPoolTest {
         assertTrue(CandidateAdmission8136.supported8136(e, 3.0))
         assertTrue(LiveDiscipline8985.ownDoorOnly9177(DeepPool9569.KIND_9569))
     }
+
+    @Test fun theBriefPrintsTheDoor() {
+        assertTrue(DeepPool9569.line9569().startsWith("deepPool9569[read="))
+        assertTrue(DiagnosisBrief8438::class.java.name.endsWith("DiagnosisBrief8438"))
+    }
 }
