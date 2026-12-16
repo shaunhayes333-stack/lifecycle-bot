@@ -1,6 +1,6 @@
 {
   "version": "5.0.9582",
-  "baseline": "08dfa34d9834c223dda756149c2083561c294d81",
+  "baseline": "681655ccdff7000c8efd8c4b19a5a52f8e9334ca",
   "hypothesis": "Three quarters of coins get under 30 seconds of looks and are never looked at again (reference: 63hc4n3M...pump, qualified 04:29 at a $2.6k cap, not looked at for 7 h 15 min, next look at $861k). Following every qualified or ready coin on marks already held and running one ordinary full pass when its price reaches 2.0x the last look puts the bot back on survivors while they are still running. A shadow buy record grades the simulated doubling rule on the tape.",
   "authority": {
     "entry": "New trigger only: SurvivorFollow9582 asks BotService for one ordinary full pass (dispatchArmed9054, origin SURVIVOR_RELOOK_9582), live in LIVE by owner instruction 16 Dec. Every lane, safety check, admission, sizing and the final gate decide unchanged. The shadow buy is a record with no order authority.",
@@ -90,21 +90,14 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9582SurvivorFollowTest.kt",
     "tools/relook_sim.py",
     "tools/test_relook_sim.py",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9230RunnerHunterTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9230RunnerHunterTest.kt",
+    "tools/workshop.py",
+    "tools/test_workshop.py"
   ],
   "non_regression": {
-    "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9582SurvivorFollowTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PipelineHealthCollector.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9582SurvivorFollowTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/market/SpecialistCandidateBooks7803.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9582SurvivorFollowTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9582SurvivorFollowTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ForwardReturnLabeler7731.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9582SurvivorFollowTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaneAuthority8577.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9230RunnerHunterTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LearningResetSweep7781.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9582SurvivorFollowTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SurvivorFollow9582.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9582SurvivorFollowTest.kt"
-    },
+    "coverage": {},
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "8045c39e8782ec81731cecdf12c6c24da8814154f355fa14efdaf6157a222424",
+    "tested_change": "66d86c815709c8d742664ab5a365038e19f7463aa2f4a2d88906ec6aba072221",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
