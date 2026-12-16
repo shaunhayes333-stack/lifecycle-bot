@@ -96,11 +96,11 @@ object EngineBudget9133 {
     } catch (_: Throwable) { false }
 
     /**
-     * V5.0.9580 — is memory pressure HARD or CRITICAL (paper: MemoryGuard7977; live: LiveFirst9269's own read)? The one answer
-     * the live learners are held by, and since 9580 the launch replay's own start (LaunchReplay8744.tick9580). Was written
+     * V5.0.9581 — is memory pressure HARD or CRITICAL (paper: MemoryGuard7977; live: LiveFirst9269's own read)? The one answer
+     * the live learners are held by, and since 9581 the launch replay's own start (LaunchReplay8744.tick9581). Was written
      * inline in [mayRun9133].
      */
-    internal fun memoryHard9580(): Boolean = behindForTest9133 ?: try {
+    internal fun memoryHard9581(): Boolean = behindForTest9133 ?: try {
         (if (RuntimeModeAuthority.isPaper()) MemoryGuard7977.pressure8144().name else LiveFirst9269.pressureNow9269())
             .let { it.equals("HARD", true) || it.equals("CRITICAL", true) }
     } catch (_: Throwable) { false }
@@ -115,7 +115,7 @@ object EngineBudget9133 {
         val armed = try { row.armed() } catch (_: Throwable) { false }
         row.lastArmed = armed
         if (name in LIVE_LEARNERS_9171 && !armed) {   // V5.0.9171 — a live learner arms only by running
-            val memHard = memoryHard9580()
+            val memHard = memoryHard9581()
             if (memHard) row.skipped.incrementAndGet() else row.ranCharging.incrementAndGet()
             return !memHard
         }

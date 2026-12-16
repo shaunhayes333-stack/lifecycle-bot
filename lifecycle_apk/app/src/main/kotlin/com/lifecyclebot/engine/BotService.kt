@@ -20710,8 +20710,8 @@ class BotService : Service() {
             }
 
             PeakReanchorOnce8319.maybeRun8319(applicationContext, loopCount)  // V5.0.8319 — one-shot: drop the peak inflated by pre-8319 inflow rebases
-            // V5.0.9580 — the launch replay starts here, every cycle it is due; until 9580 only opening the report started it
-            try { com.lifecyclebot.engine.truth.LaunchReplay8744.tick9580() } catch (_: Throwable) {}
+            // V5.0.9581 — the launch replay starts here, every cycle it is due; until 9581 only opening the report started it
+            try { com.lifecyclebot.engine.truth.LaunchReplay8744.tick9581() } catch (_: Throwable) {}
             // V5.0.6463 §P1 — SYNC PERPS SANDBOX ENABLE STATE FROM CONFIG.
             // Only takes effect in paper mode; PerpsSandbox6463.setEnabled
             // refuses live-mode enable requests unconditionally.
