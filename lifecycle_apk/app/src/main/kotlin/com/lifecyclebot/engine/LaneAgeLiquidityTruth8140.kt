@@ -278,7 +278,8 @@ object LaneAgeLiquidityTruth8140 {
     fun activeCurveExitSafe8319(mint: String, nowMs: Long = System.currentTimeMillis()): Boolean = try {
         val real = if (mint.isBlank()) null else com.lifecyclebot.engine.truth.CurveReserves7951.realSolIfActive8046(mint, nowMs)
         // V5.0.9010 — a live armed launch fire answers the amount (OnChainDepth8038.curveAmountOk9010); no fire: the bar as before
-        com.lifecyclebot.engine.truth.OnChainDepth8038.curveAmountOk9010(real, CURVE_EXIT_MIN_REAL_SOL_8319,
+        // V5.0.9515 — the bar follows the stake (LearntBars9515, R15 as modified 14 Dec)
+        com.lifecyclebot.engine.truth.LearntBars9515.curveOk9515(real,
             real != null && com.lifecyclebot.engine.truth.OnChainDepth8038.amountAnswered9260(mint, nowMs, real))   // V5.0.9260 — or an open curve trading now
     } catch (_: Throwable) { false }
 

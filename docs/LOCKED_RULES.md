@@ -51,7 +51,7 @@ approval.
 | R12 | A lane's first look at a pump.fun coin replays the coin's whole witnessed history on the phone into the lanes' tape. | 4 Dec "grading tokens in real time on board" | features missing on 79 % of evaluations (9244) |
 | R13 | In SNIPER / MOONSHOT / CORE a forming run passes the chase rule in paper; live once the forming runs measured in that lane paid. Measured: paper passes, and on a live phone the forming coins the chase rule refused (not bought, 9526). | 4 Dec "paper first"; 14 Dec "any locked rules that no longer make sense modify" | 8113 +1,238 % on the pass; 22:01 capture: trial entries 0 of 20,000 on a live-only phone |
 | R14 | A live trade's account reads are hedged across three RPCs inside 2.5 s before any full ladder. | 29-30 Nov "5 seconds" | local builds 2.3-11.8 s to build |
-| R15 | An open pump.fun curve (under 0.5 real SOL) trading now (3+ prints in a minute) passes the curve-amount checks; quiet empty curves and 0.5-3 SOL stay refused. | 4 Dec "both" | +3.71 % ±0.80, 12/13 days, n18,627 |
+| R15 | An open pump.fun curve trading now (3+ prints in a minute) passes the curve-amount checks. Otherwise the curve's real SOL must cover 4x the live stake (never under 4x the fixed-cost wall; 0.5 SOL before any live stake), not a fixed 0.5 SOL (modified 5.0.9515). | 4 Dec "both"; 14 Dec "yes" (scale with the stake), "any locked rules that no longer make sense modify" | +3.71 % ±0.80, 12/13 days, n18,627; 14 Dec: pew pew, TRUE, Funny, RICK, $NVX, LOWBATT ran while refused on a live curve |
 | R16 | A held position is rotated out only for a successor whose measured lower bound beats the victim's forfeit (4.99) plus cost (3). | Nov rotation; 4 Dec report | victims sold -4.51 % vs held +0.48 % |
 | R09 | A proven local pump.fun build sends without a pre-send simulation, and the proof survives restarts. | 4 Dec "not simulated unless needed" | 4-18 s sell delays |
 | R17 | A bot meant to run that has made no lane decision for 10 minutes (up 20 min+) restarts itself like a crash, at most once per 30 minutes. | 5 Dec "do everything that will fix it" | 5 Dec 03:00-05:43 frozen; Ym25nycT held through it, -97 % |
@@ -431,6 +431,31 @@ Owner, 14 December Brisbane: “it needs to speed up the point from where a deci
 
 A held live position's reserve read is asked for again once it is 1.5 s old (`HELD_RESERVE_TOPUP_MS_9512`), queued ahead of background reads on a 250 ms flush (`PoolBatch8418.enqueueHeld9512`), and its exit quote follows each new read (`HeldExitQuote8189.reAsk9512`). Stops and trails decide on that price. Other callers keep their cadence. Evidence: 9510 trust and BCAT exit marks 12.5 s and 12.1 s apart; Aate9512HeldMarkFreshnessTest.
 
+## R138. A floor sale is labelled by what it realised
+
+Owner, 14 December Brisbane: "dynamics stop loss/fluid profit locks are built and are meant to slide up if the token gains" and "all evidence and all faults per build".
+
+A profit-floor sale whose own trigger read a red net carries `_RED_9513` and is counted apart (`honest9513`), with the blind time before it. The sale itself is unchanged (R130). Every live close that reached +20 % is printed with its peak, banked share and exit (`runs9513`), so a floor change can be backtested on the bot's own trades. Evidence: SI-01 sold under the green-floor label at -1.6 % after 2,173 polls without a usable price.
+
+## R139. A funded second buy does not wait for the first
+
+Owner, 14 December Brisbane: "it needs to speed up the point from where a decision is made to landing" (R133).
+
+When a live buy is in flight, one more live buy goes at once if the cached wallet balance covers every buy in flight, this one, and a buffer of the larger of 0.01 SOL and this stake; one that does not fit defers as before. The one-buy mutex still guards the first buy, so two buys never spend the same SOL. A coin parked in probation is priced by its own witnessed prints, so the existing +5 % promotion can fire. Evidence: 22:01 9511 capture, AUGHHH lost 6.6 s of its 9.3 s call to send waiting on the mutex while another buy finished; print-heard coins p50 141.6 s heard to decision; Aate9514BuysFillTest.
+
+## R140. Moonshot's score bar is the learnt one
+
+Owner, 14 December Brisbane: "the score is meant to be fluid and learnt not locked" and "any locked rules that no longer make sense modify".
+
+MoonshotTraderAI's bar is the learnt floor (NativeScoreFloor8528, per score band from each closed trade's realised return). The two nudges read from the lane's whole recent win rate (personality, MoonshotAdaptiveGate) may lower it and never raise it. Evidence, coin by coin from the 14 Dec reports (learnt 32 nudged to 38, or 25 to 31, or 30 to 36): 6LfDEx +5,644 % at 36, 2uiRvp +5,517 % at 35, 5w8HCe +934 % at 36, FREAKY +715 % at 36, 4iVRRx +696 % at 36, 2MQKK2 +598 % at 33, 4hDXev +481 % at 29, HtNXc6 +418 % at 31, LMAO +365 % at 29, CAr5GQ +344 % at 31. Coins that did not run at those scores are not in the reports; refusedPath9512 prints them from 9512 on. Aate9515LearntBarsTest.
+
+## R142. Small stake: the learnt stake, or the fee wall when it says skip
+
+Owner, 14 December Brisbane, choosing between "Small stake: when the learnt stake says skip, buy at the 0.0151 SOL minimum" and "Keep 0.05 SOL": "Small stake". Earlier: "buy size is meant to be fluid not locked" and "any locked rules that no longer make sense modify". (This was R137, fluid stake replay, 9513; renumbered because R137 is the pump.fun data rule.)
+
+A live stake is the coin's lane's learnt stake (FluidSize9513, from that lane's last 7 days of live closes at the current balance) when it is above 0. When the learnt stake says skip, the bot buys at the fee wall: the smallest order whose fixed round trip is 5 % of it, 0.0151 SOL at the measured 0.000756 SOL, plus the 3 % seal headroom. The fee wall is the live route minimum; the old $3 / 2.5 % cost floor / 0.05 SOL minimum is used only when no fixed cost can be read. The stake never exceeds the risk sizer's safe size (loss at the stop, lane cap, depth, tradeable cash), and every money-safety check stays. Every report prints `smallStake9517` and the replay `fluidSize9513` (its PROBE book is this rule).
+
+Evidence, coin by coin: in the 22:01 9511 capture the $3 route minimum (0.05 ceiling at SOL $57.21) set 73 of 76 live stakes at 0.0515 SOL, among them BEAT, SCRAP, AUGHHH, SI-01, TWO, HOGE and Pikku, while the growth sizer asked 0 in every lane. Over the 7 days' 307 live closes (-1.0182 SOL at about 0.0515) no lane earns a learnt stake, so each would have bought at 0.0156 SOL: the same % move, about 30 % of the SOL won or lost. Aate9517SmallStakeTest.
 ## R145. A pooled forecast binds one coin only once its own calls are proven
 
 Owner, 14 December Brisbane: “you keep working on aggregate data which ive banned you from”; “youve made it read, scan, judge and score and trade on aggregate data”; “any l9cked rules that no longer make sense modify”.
@@ -531,3 +556,11 @@ Shipped in 5.0.9579; the classes keep the number 9521 they were designed under, 
 Owner, 14 December Brisbane: “the pumped is insanely heavy on data. surely we can back door something and get tbe same data free and heaps less data heavy” and “its about fixing what we have and building on it at the same time. we have to lift everything”.
 
 Every pump.fun launch is read on the free program tape for its first 6 minutes whatever PumpPortal's paid frame budget says (`PumpDataCost9513.careLaunch9513` before the budget check in `PumpFunWS.registerFreshLifecycle7420`). The program tape moves from the pump.fun program mention to the pump.fun event-authority mention only after a side-by-side trial shows at least 300 compared event-carrying signatures, at most 0.5 % missed and at most 80 % of the bytes; otherwise the program mention stays, and the trial repeats every 6 hours. The pump.fun stream stays on throughout (R93). A pump.fun coin's birth is read first from one short signature page, keyless rungs first, before the 100-credit oldest-first read. Each report prints launches heard today and the day's tape bytes, Helius credits and PumpPortal frames per launch. Data comes only from sources used inside their published terms and limits: no shared keys, no scraping past blocks, no paywall workarounds. The PumpPortal 0.10 SOL day cap is unchanged. Evidence: Aate9513PumpDataCostTest; the 22:01 9511 capture (16.9 MB a minute, 78 % eventless frames, 1,388 launches skipped for budget, 217.0k credits of getTransactionsForAddress).
+
+## R159. A sent buy stays the bot's
+
+Owner, 14 December Brisbane: "it needs to speed up the point from where a decision is made to landing" and, at 23:54, "its still full of badly built code built on misinterpreted and old logic. nithing gets updated in full just passed over".
+
+A coin's worker is cut at its 15 s budget, except while that coin's live buy has sent a signed transaction and the buy call has not returned. Then the worker, the safety-net watchdog and the lease prune wait for the buy to confirm and book, up to 90 s more. Every buy the bot signed that reached or may have reached the chain (signed-tx rows not refused or failed, confirmed buy legs, fill lots) is the bot's inventory, never the owner's hand buy. A migrated pump coin's local route reads its pool vaults in the same chain read as the pool, and the build skips its second curve read.
+
+Evidence, coin by coin from the 23:49 report (build 9514 live): BOWIE bought and confirmed in 6.4 s at 23:37:47, its worker was cut once by the 15 s budget, two of three buys were booked, and the wallet scan filed BOWIE as the owner's holding, outside every exit. TWO and TWENIGHT spent 2.3 s from quote to built transaction over three chain reads in a row. Aate9574BotBuyStaysBotsTest, Aate9574OneReadRouteTest.

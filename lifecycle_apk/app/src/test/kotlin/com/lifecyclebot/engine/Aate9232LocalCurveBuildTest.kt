@@ -25,8 +25,8 @@ class Aate9232LocalCurveBuildTest {
     }
 
     @Test fun theBuildsReadIsTheAccountReading() {
-        val i = ex.indexOf("val curve = curveData?.let { tx.decodeCurve9117(it) }")
-        val j = ex.indexOf("val why = tx.refusal9117(curve, lamports)")
+        val i = ex.indexOf("curve = curveData?.let { tx.decodeCurve9117(it) }")   // 9574: the read sits inside the not-yet-pooled branch
+        val j = ex.indexOf("why = tx.refusal9117(curve, lamports)")
         assertTrue(i in 1 until j)
         val between = ex.substring(i, j)
         assertTrue(between.contains("CurveReserves7951.noteAccount7951(ts.mint, curve.virtualQuote / 1e9, curve.virtualTokens / 1e6, curve.realQuote / 1e9)"))

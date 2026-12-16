@@ -469,6 +469,17 @@ object ExecTrace9087 {
             "rule=the mean live fill-vs-decision of the last $LAST_N_9187 live buys with sealed approved references (lane's own at n>=$MIN_N_9187, else all lanes); paper fills at its own quote]"
     }
 
+    /**
+     * V5.0.9574 R159 — every (signature, mint) of a [side] leg this bot sent that confirmed on chain, from memory and
+     * `exec_trace_9087.jsonl` (kept across restarts). OwnerManualHoldings7976 reads it: BOWIE (23:37) confirmed here but
+     * its fill was never booked, and the wallet scan ruled it the owner's hand buy.
+     */
+    fun confirmedSends9574(side: String): List<Pair<String, String>> {
+        ensureLoaded9087()
+        return synchronized(done) { done.filter { it.side == side && it.confirmedSignature9278.isNotBlank() }
+            .map { it.confirmedSignature9278 to it.mint } }
+    }
+
     /** A partial and a final sale of one mint can confirm seconds apart. Only the same signed transaction identifies a journal row. */
     fun journalLeg9278(mint: String, side: String, signature: String): Leg9087? {
         if (signature.isBlank()) return null

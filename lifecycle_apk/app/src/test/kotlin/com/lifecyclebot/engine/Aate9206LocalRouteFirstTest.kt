@@ -132,7 +132,7 @@ class Aate9206LocalRouteFirstTest {
         assertFalse(ex.contains("SELL_DIRECT_ROUTE_FREEZE_4163"))
         // one read answers a curve coin
         val route = src("network/PumpRoute9118.kt")
-        assertTrue(route.contains("PumpLocalTx9117.ata9117(curveKey, mint, PumpLocalTx9117.TOKEN_2022_9117), solPool))"))
+        assertTrue(route.contains("PumpLocalTx9117.ata9117(curveKey, mint, PumpLocalTx9117.TOKEN_2022_9117), solPool) + vaultKeys9574)"))   // 9574: the same read also carries the pool vaults
         assertTrue(src("engine/truth/ExecTrace9087.kt").contains("PumpLocalProof9117.statusLine9206()"))
         assertTrue(File("../../docs/DATA_MAP.md").readText().contains("## 312. The local pump route is its own route and it goes first (9206)"))
     }

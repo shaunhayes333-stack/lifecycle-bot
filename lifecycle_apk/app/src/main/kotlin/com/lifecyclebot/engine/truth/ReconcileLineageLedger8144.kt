@@ -150,6 +150,7 @@ object ReconcileEvidenceStores8144 {
         "economic_events_6486.ndjson",
         ReconcileLineageLedger8144.FILE_NAME_8144,
         "host_wallet_token_tracker.json",
+        "exec_trace_9087.jsonl",   // V5.0.9574 — confirmed bot-buy signatures (OwnerManualHoldings7976 evidence)
     )
 
     /** Pure: the evidence stores a reset plan would touch (must always be empty). */

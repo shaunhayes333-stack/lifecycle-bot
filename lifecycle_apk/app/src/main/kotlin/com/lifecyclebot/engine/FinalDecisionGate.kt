@@ -6554,6 +6554,9 @@ object FinalDecisionGate {
                 risk.sizeSol
             } else minOf(riskSized, risk.sizeSol)
         }
+        // V5.0.9517 R142 — Small stake: the lane's learnt stake, or the fee wall when it says skip; never above the risk size.
+        if (!config.paperMode) riskSized = com.lifecyclebot.engine.truth.SmallStake9517.seal9517(lane, riskSized,
+            com.lifecyclebot.engine.truth.LiveSizeTarget8094.sealedCostViableMinimum8269(minimum, risk8094?.reason, risk8094?.sizeSol ?: 0.0), cash)
         if (!riskSized.isFinite() || riskSized <= 0.0) return TicketExec8304.fdgSizeZero8304(lane, if (depthCap <= 0.0) "DEPTH_UNKNOWN" else "RISK_SIZED_ZERO")
         val configuredCap = if (config.paperMode) maxOf(cash * 0.12, minimum) else {
             val spendCap7842 = com.lifecyclebot.engine.truth.LiveRiskPolicy7807.routeAwareSpendCap7842(

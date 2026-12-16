@@ -24707,7 +24707,8 @@ if (hotExitHandledSweep) {
                 val sinceProgress = nowMonotonic - lease.lastProgressMs.get()
                 val job = lease.jobRef.get()
                 val genuinelyStuck6616 = age >= SUPERVISOR_LEASE_TTL_MS &&
-                    sinceProgress >= SUPERVISOR_LEASE_PROGRESS_TTL_MS && job?.isActive == true
+                    sinceProgress >= SUPERVISOR_LEASE_PROGRESS_TTL_MS && job?.isActive == true &&
+                    !com.lifecyclebot.engine.truth.WorkerBudget9574.sent9574(lease.mint)   // V5.0.9574 — a sent live buy is not stuck
                 if (genuinelyStuck6616) {
                     try { job?.cancel() } catch (_: Throwable) {}
                     if (supervisorLeases.remove(e.key, lease)) expired++
@@ -24773,7 +24774,7 @@ if (hotExitHandledSweep) {
      * budget from the moment it got a thread (or until a queued worker passes the queue-wait bound). Returns at once
      * when the worker released its slot.
      */
-    private suspend fun supervisorAwaitWorkerBudget8418(leaseId: Long, released: java.util.concurrent.atomic.AtomicBoolean) {
+    private suspend fun supervisorAwaitWorkerBudget8418(leaseId: Long, released: java.util.concurrent.atomic.AtomicBoolean, mint: String) {
         var rounds = 0
         while (!released.get() && rounds < 8) {
             val lease = supervisorLeases[leaseId] ?: return
@@ -24784,10 +24785,16 @@ if (hotExitHandledSweep) {
                 budgetMs = SUPERVISOR_WORKER_TIMEOUT_MS + 750L,
                 maxQueueWaitMs = SupervisorWorkerBudget8418.MAX_QUEUE_WAIT_MS_8418,
             )
-            if (waitMs <= 0L) return
+            if (waitMs <= 0L) break
             kotlinx.coroutines.delay(waitMs)
             rounds++
         }
+        // V5.0.9574 R159 — the safety net does not cancel a worker whose coin's live buy has sent: it waits, like the
+        //    worker's own budget (WorkerBudget9574.run9574), for the buy to book, up to MAX_HOLD_MS_9574 more.
+        val holdFromMs = android.os.SystemClock.elapsedRealtime()
+        while (!released.get() && com.lifecyclebot.engine.truth.WorkerBudget9574.keepWaiting9574(
+                com.lifecyclebot.engine.truth.WorkerBudget9574.sent9574(mint), android.os.SystemClock.elapsedRealtime() - holdFromMs, 0L))
+            kotlinx.coroutines.delay(250L)
     }
 
     /** V5.0.8418 — did the lease's worker ever get a thread? (false = the watchdog release is a queue expiry). */
@@ -24833,7 +24840,8 @@ if (hotExitHandledSweep) {
                     val sinceProgress = nowMonotonic - lease.lastProgressMs.get()
                     val job = lease.jobRef.get()
                     val genuinelyStuck6616 = age >= SUPERVISOR_LEASE_TTL_MS &&
-                        sinceProgress >= SUPERVISOR_LEASE_PROGRESS_TTL_MS && job?.isActive == true
+                        sinceProgress >= SUPERVISOR_LEASE_PROGRESS_TTL_MS && job?.isActive == true &&
+                    !com.lifecyclebot.engine.truth.WorkerBudget9574.sent9574(lease.mint)   // V5.0.9574 — a sent live buy is not stuck
                     if (genuinelyStuck6616) {
                         try { job?.cancel() } catch (_: Throwable) {}
                         if (supervisorLeases.remove(e.key, lease)) cancelled++
@@ -25054,7 +25062,11 @@ if (hotExitHandledSweep) {
                     // vast majority of blocking I/O honors — so the
                     // worker actually dies and the finally block fires.
                     val workerStartedAtMs = android.os.SystemClock.elapsedRealtime()
-                    val ok = kotlinx.coroutines.withTimeoutOrNull(SUPERVISOR_WORKER_TIMEOUT_MS) {
+                    // V5.0.9574 R159 — the budget is WorkerBudget9574's: it still cuts a stuck cycle at
+                    // SUPERVISOR_WORKER_TIMEOUT_MS, but not while this coin's live buy has sent (BOWIE, 23:37:
+                    // confirmed on chain, cut by this budget before it was booked, filed as the owner's holding).
+                    val ok = com.lifecyclebot.engine.truth.WorkerBudget9574.run9574(mint, SUPERVISOR_WORKER_TIMEOUT_MS,
+                        { android.os.SystemClock.elapsedRealtime() }) {
                         kotlinx.coroutines.runInterruptible(supervisorDispatcher6647) {
                             supervisorLeaseProgress6448(leaseId, "PROCESS_TOKEN_START")
                             val cycleCfg = cfg.copy(paperMode = try { RuntimeModeAuthority.isPaper() } catch (_: Throwable) { cfg.paperMode })
@@ -25146,7 +25158,7 @@ if (hotExitHandledSweep) {
             scope.launch(serviceDispatcher6647 + CoroutineName("entry-watchdog-$leaseId")) {
                 try {
                     kotlinx.coroutines.delay(SUPERVISOR_WORKER_TIMEOUT_MS + 750L)
-                    supervisorAwaitWorkerBudget8418(leaseId, released)
+                    supervisorAwaitWorkerBudget8418(leaseId, released, mint)
                     val started8418 = supervisorWorkerStarted8418(leaseId)
                     if (!released.get()) {
                         val wj6448 = try { workerJobRef.get() } catch (_: Throwable) { null }

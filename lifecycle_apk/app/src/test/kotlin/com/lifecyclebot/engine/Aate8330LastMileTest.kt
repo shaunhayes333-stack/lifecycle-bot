@@ -125,7 +125,8 @@ class Aate8330LastMileTest {
     fun theThreeHookPointsAndTheSameWrapperResume() {
         val ex = src("engine/Executor.kt")
         // mutex release: one helper line REPLACES the release inside liveBuy's finally (budgeted method), release then dispatch
-        assertTrue(ex.contains("releaseBuyMutex8330(liveBuyMutexAcquired)  // V5.0.8330"))
+        // superseded by V5.0.9514 (R139) — the release carries the buy's wallet reservation.
+        assertTrue(ex.contains("releaseBuyMutex8330(liveBuyMutexAcquired, spend9514)  // V5.0.8330"))
         assertTrue(ex.contains("try { MEME_LIVE_BUY_MUTEX.release() } catch (_: Throwable) {}\n        try { TicketRetry8327.onMutexReleased8330() } catch (_: Throwable) {}"))
         assertFalse(ex.contains("try { if (liveBuyMutexAcquired) MEME_LIVE_BUY_MUTEX.release() } catch (_: Throwable) {}"))
         // proof landing and route resolution

@@ -544,9 +544,9 @@
     },
     {
       "id": "R15_OPEN_CURVE_TRADING_NOW",
-      "rule": "An active pump.fun curve under 0.5 real SOL with 3+ prints in the last minute answers the curve amount and opening-cap checks (lane floor, LP-custody proof, buy door, early gate); quiet empty curves and the 0.5-3 SOL band stay refused.",
+      "rule": "An active pump.fun curve with 3+ prints in the last minute answers the curve amount and opening-cap checks (lane floor, LP-custody proof, buy door, early gate); otherwise its real SOL must cover 4x the live stake (never under 4x the fixed-cost wall; 0.5 SOL before any live stake), not a fixed 0.5 SOL.",
       "owner": "4 Dec 19:35 'both' (fix the lane floors refusing runners)",
-      "evidence": "one decision per coin: open + trading n18,627 +3.71 +-0.80 %, 12/13 days; quiet empty -2.55 %, 0/13; >= 3 SOL +1.35 %",
+      "evidence": "one decision per coin: open + trading n18,627 +3.71 +-0.80 %, 12/13 days; quiet empty -2.55 %, 0/13; >= 3 SOL +1.35 %; 14 Dec: pew pew, TRUE, Funny, RICK, $NVX, LOWBATT ran while refused on a live curve under 0.5 SOL",
       "datamap": "## 365. An open curve trading now is a market (9260)",
       "checks": [
         {
@@ -560,6 +560,10 @@
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/LaneAgeLiquidityTruth8140.kt",
           "contains": "OnChainDepth8038.amountAnswered9260(mint, nowMs, real))"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LearntBars9515.kt",
+          "contains": "return STAKE_MULT_9515 * maxOf(stakeSol, wall)"
         }
       ],
       "history": [
@@ -568,6 +572,12 @@
           "change": "locked",
           "datamap": "## 365. An open curve trading now is a market (9260)",
           "approval": "4 Dec 19:35 'both'"
+        },
+        {
+          "version": "5.0.9515",
+          "change": "The fixed 0.5 SOL bar follows the stake (4x).",
+          "datamap": "## 5.0.9515. The curve exit bar follows the stake, and Moonshot's score bar is the learnt one",
+          "approval": "Owner 14 December Brisbane, “yes” to the exit-safety check scaling with the stake, and “any locked rules that no longer make sense modify”."
         }
       ]
     },
@@ -5035,6 +5045,157 @@
           "change": "Free launch care on the program tape, event-authority mention adopted only on a side-by-side proof, short birth page before the 100-credit read, cost per launch on the report.",
           "datamap": "## 5.0.9571. pump.fun data per launch (code names carry 9513): free care, a lighter stream proven side by side, the short birth page",
           "approval": "Owner 14 December Brisbane, “the pumped is insanely heavy on data. surely we can back door something and get tbe same data free and heaps less data heavy” and “its about fixing what we have and building on it at the same time. we have to lift everything”."
+        }
+      ]
+    },
+    {
+      "id": "R142_SMALL_STAKE_9517",
+      "rule": "A live stake is the coin's lane's learnt stake (FluidSize9513 from that lane's last 7 days of live closes at the current balance) when it is above 0; when the learnt stake says skip, the bot buys at the fee wall, the smallest order whose fixed round trip is 5 % of it (0.0151 SOL at the measured 0.000756 SOL), plus the 3 % seal headroom. The fee wall is the live route minimum; the $3 / 2.5 % cost floor / 0.05 SOL minimum applies only when no fixed cost can be read. The stake never exceeds the risk sizer's safe size (loss at the stop, lane cap, depth, tradeable cash); every money-safety check stays. Every report prints the stake line (smallStake9517) and the replay (fluidSize9513 PROBE is this rule).",
+      "owner": "Owner 14 December Brisbane, choosing between “Small stake: when the learnt stake says skip, buy at the 0.0151 SOL minimum” and “Keep 0.05 SOL”: “Small stake”; earlier “buy size is meant to be fluid not locked” and “any locked rules that no longer make sense modify”.",
+      "evidence": "22:01 9511 capture: the $3 route minimum (0.05 ceiling at SOL $57.21) set 73 of 76 live stakes at 0.0515 SOL, among them BEAT, SCRAP, AUGHHH, SI-01, TWO, HOGE and Pikku, while the growth sizer asked 0 in every lane. The 7 days' 307 live closes (-1.0182 SOL at ~0.0515) give no lane a learnt stake, so each would have bought at 0.0156 SOL: the same % move, about 30 % of the SOL won or lost. Aate9517SmallStakeTest.",
+      "datamap": "## 5.0.9517. Small stake: the fee wall when the learnt stake says skip",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/v3/sizing/SmartSizerV3.kt",
+          "contains": "val wall9517 = com.lifecyclebot.engine.truth.SmallStake9517.wallNow9517()"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt",
+          "contains": "if (!config.paperMode) riskSized = com.lifecyclebot.engine.truth.SmallStake9517.seal9517(lane, riskSized,"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/SmallStake9517.kt",
+          "contains": "return if (learnt.isFinite() && learnt > 0.0) learnt else wall"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/FluidSize9513.kt",
+          "contains": "fun replay9513(closes: List<Close9513>, fixedSol: Double, solUsd: Double)"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9513",
+          "change": "Fluid stake replay printed on the phone.",
+          "datamap": "## 5.0.9513. Fluid stake replay on the phone",
+          "approval": "Owner 14 December Brisbane, “buy size is meant to be fluid not locked” and 7127 “the live floor trade size is meant to be fluid and balance aware!”."
+        },
+        {
+          "version": "5.0.9517",
+          "change": "Renumbered from R137 (that number is R137 pump data). Binding: the learnt stake, or the fee wall when it says skip; the fee wall replaces the $3 route minimum.",
+          "datamap": "## 5.0.9517. Small stake: the fee wall when the learnt stake says skip",
+          "approval": "Owner 14 December Brisbane, choosing between “Small stake: when the learnt stake says skip, buy at the 0.0151 SOL minimum” and “Keep 0.05 SOL”: “Small stake”; earlier “buy size is meant to be fluid not locked” and “any locked rules that no longer make sense modify”."
+        }
+      ]
+    },
+    {
+      "id": "R138_HONEST_FLOOR_LABEL_9513",
+      "rule": "A profit-floor sale whose own trigger read a red net carries _RED_9513 and is counted apart with its blind time; the sale itself is unchanged (R130). Every live close that reached +20 % is printed with its peak, banked share and exit.",
+      "owner": "Owner 14 December Brisbane, “dynamics stop loss/fluid profit locks are built and are meant to slide up if the token gains” and “all evidence and all faults per build”.",
+      "evidence": "22:01 9511 capture: SI-01 sold under the green-floor label at -1.6 % after 2,173 polls without a usable price; 33 runs reached +20 % with only a median printed. Aate9513FluidSizeTest.",
+      "datamap": "## 5.0.9513. Every run told, and a red floor sale named red",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/LiveProfitLock9499.kt",
+          "contains": "key.substringAfterLast('|') + tail9513(p.pnlPct)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/EconomicScorecard9037.kt",
+          "contains": "RunCapture9513.block9513(runs)"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9513",
+          "change": "Red floor sales named red; every +20 % run printed.",
+          "datamap": "## 5.0.9513. Every run told, and a red floor sale named red",
+          "approval": "Owner 14 December Brisbane, “dynamics stop loss/fluid profit locks are built and are meant to slide up if the token gains” and “all evidence and all faults per build”."
+        }
+      ]
+    },
+    {
+      "id": "R139_FUNDED_SECOND_BUY_9514",
+      "rule": "With a live buy in flight, one more live buy goes at once when the cached balance covers every buy in flight, this one and max(0.01 SOL, stake); otherwise it defers as before. A probation coin is priced by its own witnessed prints.",
+      "owner": "Owner 14 December Brisbane, “it needs to speed up the point from where a decision is made to landing” (R133).",
+      "evidence": "22:01 9511 capture: AUGHHH 6.6 s of 9.3 s call to send on the wallet mutex; PRINT heard to decision p50 141.6 s. Aate9514BuysFillTest.",
+      "datamap": "## 5.0.9514. A second funded buy and a parked coin priced by its prints",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
+          "contains": "WalletSpend9514.tryConcurrent9514(sizeSol, balance)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/WalletSpend9514.kt",
+          "contains": "balanceSol - reservedSol - sizeSol - maxOf(MIN_BUFFER_SOL_9514, sizeSol) >= 0.0"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt",
+          "contains": "ProbationPrice9514.onPrint9514(mint, eventMs, priceSol)"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9514",
+          "change": "Funded second buy; probation coins priced by their prints.",
+          "datamap": "## 5.0.9514. A second funded buy and a parked coin priced by its prints",
+          "approval": "Owner 14 December Brisbane, “it needs to speed up the point from where a decision is made to landing” (R133)."
+        }
+      ]
+    },
+    {
+      "id": "R140_MOONSHOT_LEARNT_SCORE_BAR_9515",
+      "rule": "MoonshotTraderAI's score bar is the learnt floor (NativeScoreFloor8528); the lane win-rate nudges (personality, MoonshotAdaptiveGate) may lower it and never raise it.",
+      "owner": "Owner 14 December Brisbane, “the score is meant to be fluid and learnt not locked” and “any locked rules that no longer make sense modify”.",
+      "evidence": "14 Dec reports: learnt 32 nudged to 38 refused 6LfDEx +5,644 % at 36 and 2uiRvp +5,517 % at 35; also 5w8HCe, FREAKY, 4iVRRx, 2MQKK2, 4hDXev, HtNXc6, LMAO, CAr5GQ. Aate9515LearntBarsTest.",
+      "datamap": "## 5.0.9515. The curve exit bar follows the stake, and Moonshot's score bar is the learnt one",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/v3/scoring/MoonshotTraderAI.kt",
+          "contains": "LearntBars9515.scoreBar9515(maxOf(minScore, wrFloor), personalityFloorBias + moonshotAdaptiveBias)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LearntBars9515.kt",
+          "contains": "(learnt + minOf(0, winRateNudge)).coerceAtLeast(0)"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9515",
+          "change": "locked",
+          "datamap": "## 5.0.9515. The curve exit bar follows the stake, and Moonshot's score bar is the learnt one",
+          "approval": "Owner 14 December Brisbane, “the score is meant to be fluid and learnt not locked” and “any locked rules that no longer make sense modify”."
+        }
+      ]
+    },
+    {
+      "id": "R159_SENT_BUY_STAYS_THE_BOTS_9574",
+      "rule": "A coin's supervisor worker is cut at its 15 s budget, except while that coin's live buy has a signed transaction sent and the buy call has not returned: then the worker, the safety-net watchdog and the lease prune wait for the buy to confirm and book, up to 90 s more. Any buy the bot signed that reached or may have reached the chain (SignedTxLedger8085 rows not refused or failed, ExecTrace9087 confirmed legs, fill lots) is the bot's inventory, never the owner's hand buy. A migrated pump coin's local route reads its pool vaults in the same chain read as the pool.",
+      "owner": "Owner, 14 December Brisbane: “it needs to speed up the point from where a decision is made to landing”; 23:54 “its still full of badly built code built on misinterpreted and old logic. nithing gets updated in full just passed over”.",
+      "evidence": "23:49 report 14 Dec, build 9514 live: BOWIE (2rfqNmyo9rugijDtFhKkgzPaGDGMEYux6HVKRU9Jpump) BUY confirmed in 6.4 s at 23:37:47, SUPERVISOR_TIMEOUT_PER_MINT|2rfqNmyo9r count=1, BUY ok=2 for three buys on chain, then OWNER_MANUAL_7976 / HOST_TRACKS_UNOWNED_HOLDING: no exit managed it. TWO and TWENIGHT spent 2.3 s from quote to built transaction over three chain reads in a row. Aate9574BotBuyStaysBotsTest, Aate9574OneReadRouteTest.",
+      "datamap": "## 5.0.9574. A sent buy stays the bot's; one chain read for a migrated coin; 9517 on the current main",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+          "contains": "com.lifecyclebot.engine.truth.WorkerBudget9574.run9574(mint, SUPERVISOR_WORKER_TIMEOUT_MS"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
+          "contains": "com.lifecyclebot.engine.truth.WorkerBudget9574.hold9574(ts.mint)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/OwnerManualHoldings7976.kt",
+          "contains": "ExecTrace9087.confirmedSends9574(\"BUY\")"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/PumpRoute9118.kt",
+          "contains": "val vaultKeys9574 = poolVaultKeys9574(solPool, mint, wsol)"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9574",
+          "change": "New.",
+          "datamap": "## 5.0.9574. A sent buy stays the bot's; one chain read for a migrated coin; 9517 on the current main",
+          "approval": "Owner, 14 December Brisbane: “it needs to speed up the point from where a decision is made to landing”; 23:54 “its still full of badly built code built on misinterpreted and old logic. nithing gets updated in full just passed over”."
         }
       ]
     }

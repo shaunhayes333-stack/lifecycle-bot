@@ -55,6 +55,10 @@ object TradePath9074 {
             .append(" · ").append(try { clock.fillLine9080() } catch (_: Throwable) { "liveFill9080{-}" }).append('\n')   // V5.0.9080
         // V5.0.9115 — owner, 30 Nov 17:33: a buy or sell decision that cleared the checks is confirmed on chain within 5 s
         sb.append("               ").append(try { com.lifecyclebot.engine.truth.ExecTrace9087.line9115() } catch (_: Throwable) { "exec5s9115{read failed}" }).append('\n')
+        sb.append("               ").append(try { WalletSpend9514.line9514() } catch (_: Throwable) { "walletSpend9514{read failed}" })
+            .append(" · ").append(try { com.lifecyclebot.engine.truth.ProbationPrice9514.line9514() } catch (_: Throwable) { "probationPrintPrice9514{read failed}" }).append('\n')   // V5.0.9514
+        sb.append("               ").append(try { com.lifecyclebot.engine.truth.LearntBars9515.line9515() } catch (_: Throwable) { "learntBars9515{read failed}" }).append('\n')   // V5.0.9515
+        sb.append("               ").append(try { com.lifecyclebot.engine.truth.SmallStake9517.line9517() } catch (_: Throwable) { "smallStake9517{read failed}" }).append('\n')   // V5.0.9517
         sb.append("               ").append(try { com.lifecyclebot.engine.truth.ScoreLedger9121.statusLine9121() } catch (_: Throwable) { "scorers9121{read failed}" }).append('\n')   // V5.0.9121
         sb.append("               ").append(try { com.lifecyclebot.engine.cortex.CortexCombiner9122.statusLine9122() } catch (_: Throwable) { "cortex9122{read failed}" }).append('\n')   // V5.0.9122
         sb.append("               ").append(try { com.lifecyclebot.engine.truth.PocketFunnel9125.statusLine9125() } catch (_: Throwable) { "pocket9125{read failed}" }).append('\n')   // V5.0.9125
@@ -136,6 +140,8 @@ object TradePath9074 {
         { com.lifecyclebot.engine.cortex.CortexCoinStack9287.signalsLine9413() },   // V5.0.9413 — SIGNALS rows written vs unchanged
         { PassInputs9414.line9414() },   // V5.0.9414 — passes that read exactly what the coin's previous pass read
         { com.lifecyclebot.engine.truth.BuildClock9418.line9418() },   // V5.0.9418 — where a pump buy's build spends its seconds
+        { com.lifecyclebot.network.PumpRoute9118.line9574() },   // V5.0.9574 — migrated-coin routes read in one chain read
+        { com.lifecyclebot.engine.truth.WorkerBudget9574.line9574() },   // V5.0.9574 — sent buys the worker budget waited for
         { CostMeter8151.simTimedOutLine9421() },   // V5.0.9421 — sell simulations that did not answer in time
         { LaneAgeLiquidityTruth8140.curveFloorLine9396() },   // V5.0.9396 — final-gate floors that stood aside for a live curve
         { ToolkitSignalSheet.lockFreeLine9366() },   // V5.0.9366 — fresh sheets read without the mint monitor, and the monitor's waits
