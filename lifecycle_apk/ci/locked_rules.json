@@ -4814,6 +4814,120 @@
           "approval": "Owner directed 16 December 2026"
         }
       ]
+    },
+    {
+      "id": "R137_PUMP_DATA_FREE_CARE_PROVEN_LIGHTER_STREAM_9513",
+      "rule": "Every pump.fun launch is read on the free program tape for its first 6 minutes whatever PumpPortal's paid frame budget says. The program tape moves to the pump.fun event-authority mention only after a side-by-side trial shows at least 300 compared event-carrying signatures, at most 0.5 % missed and at most 80 % of the bytes; otherwise the program mention stays and the trial repeats every 6 hours. The pump.fun stream stays on (R93). A pump.fun birth is read first from one short signature page, keyless first, before the 100-credit oldest-first read. Each report prints launches heard today and tape bytes, Helius credits and PumpPortal frames per launch. Sources stay inside their published terms; the PumpPortal 0.10 SOL day cap is unchanged.",
+      "owner": "Owner 14 December Brisbane, “the pumped is insanely heavy on data. surely we can back door something and get tbe same data free and heaps less data heavy” and “its about fixing what we have and building on it at the same time. we have to lift everything”.",
+      "evidence": "22:01 Brisbane 9511 capture: program tape 16.9 MB a minute, 75,286 of 96,918 logs frames with no event, 1,388 launches skipped for PumpPortal budget, getTransactionsForAddress 217.0k of 450,882 credits. Aate9513PumpDataCostTest.",
+      "datamap": "## 5.0.9571. pump.fun data per launch (code names carry 9513): free care, a lighter stream proven side by side, the short birth page",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/PumpFunWS.kt",
+          "contains": "PumpDataCost9513.careLaunch9513(mint)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/PumpFunWS.kt",
+          "contains": "PumpDataCost9513.freeCare9513(mint, nowMs)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/HeliusCurveTape8354.kt",
+          "contains": "put(\"mentions\", JSONArray().put(PUMP_PROGRAM_8354))"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/PumpDataCost9513.kt",
+          "contains": "internal const val MAX_MISS_PCT_9513 = 0.5"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/TokenBirthHydrator7441.kt",
+          "contains": "shortPage9513(mint, state)) return"
+        },
+        {
+          "file": "../docs/LOCKED_RULES.md",
+          "contains": "R137. pump.fun data: every launch read free, the lighter stream only when proven"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9571",
+          "change": "Free launch care on the program tape, event-authority mention adopted only on a side-by-side proof, short birth page before the 100-credit read, cost per launch on the report.",
+          "datamap": "## 5.0.9571. pump.fun data per launch (code names carry 9513): free care, a lighter stream proven side by side, the short birth page",
+          "approval": "Owner 14 December Brisbane, “the pumped is insanely heavy on data. surely we can back door something and get tbe same data free and heaps less data heavy” and “its about fixing what we have and building on it at the same time. we have to lift everything”."
+        }
+      ]
+    },
+    {
+      "id": "R158_FEED_FACTS_OWN_COIN_OWN_CLOCK_9572",
+      "rule": "A heard or restored pump.fun create dates the coin's birth and is stored as proven (R122). A print stamped up to 5 s ahead of its arrival takes its arrival time; further ahead it is refused and counted. REST backfill never enters the live consumers. A paired curve print that agrees with its own live curve is admitted, and a print quoted in a pump.fun coin is priced from that coin's own fresh print or kept until it can be, never dropped. A stream slot goes to the lowest-ranked coin below the asker (held, graduated under decision, curve under decision, promoted launch, discovery). Every RugCheck caller goes through one door that shares one answer per coin and honours Retry-After. A truePath row with no path names its cause and venue. The vault follow paces a coin from its latest decision.",
+      "owner": "Owner 14 December Brisbane, “got more? what else is broken? you barely looked”, “we have to lift everything” and “nithing gets updated in full just passed over”.",
+      "evidence": "22:01 Brisbane 9511 capture: 2,174 paired curve prints refused while 3,911 of 3,914 agreed with their own curve; at least 1,068 prints refused for a stamp ahead of arrival; 3 pump.fun quote coins priced 0/533, 0/493, 0/143; 2,899 saved births re-queued to the paid hydrator with 1,069 creates saved; graduated stream asks denied STREAM_CAP_8=99; RugCheck 1,148 wire calls against 768 through the door; truePath noTape 703 of 1,038. Aate9572FeedFaultsTest.",
+      "datamap": "## 5.0.9572. Feed faults read coin by coin: births, stamps, backfill, paired pricing, stream slots, one RugCheck door, truePath causes, follow cadence (code names carry 9515)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalTokenBirthTime7440.kt",
+          "contains": "savedCreate9515(m, nowMs, candidates.isEmpty())"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/StoredBirth8418.kt",
+          "contains": "queue: (String) -> Unit = { m -> TokenBirthHydrator7441.requestRecheck9515(m) },"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt",
+          "contains": "internal const val FUTURE_STAMP_TOL_MS_9515 = 5_000L"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt",
+          "contains": "val at9515 = admitStamp9515(eventMs, recvMs)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/PrintWitness8750.kt",
+          "contains": "if (!pairedCurveOk9515(paired, priceSol, curveSol, curveSupplyWhole)) return false"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/HeliusCurveTape8354.kt",
+          "contains": "if (sig.isNotBlank()) keepPaired9515(line, sig, nowMs)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/HeliusWebSocket.kt",
+          "contains": "?: GradStream9447.victim9515(evictable7921.map { it to slotRankOf9515(it, now8397) }, askerRank9515)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/SolanaMarketScanner.kt",
+          "contains": "RugcheckScore8399.summary9515(mint, \"SCANNER\", fast = true)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/DataPipeline.kt",
+          "contains": "RugcheckScore8399.summary9515(mint, \"DATA_PIPELINE\")"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/HeliusCreatorHistory.kt",
+          "contains": "RugcheckScore8399.summary9515(mint, \"CREATOR_HISTORY\")"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/v4/meta/ExternalAlphaFeeds.kt",
+          "contains": "RugcheckScore8399.summary9515(mint, \"ALPHA_FEEDS\")"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/TruePathLabel9264.kt",
+          "contains": "if (c.isEmpty()) noteEmpty9515(mint, prints, atMs, venueCode9515)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/VaultFollow9076.kt",
+          "contains": "redecided9515(s, atMs)"
+        },
+        {
+          "file": "../docs/LOCKED_RULES.md",
+          "contains": "R158. Every feed fact is the coin's own, dated by its own chain clock, and never dropped silently"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9572",
+          "change": "Births from heard creates stored as proven, stamps ahead of arrival held to arrival or refused, backfill kept out of live, paired curves priced from their quote coin, stream slots by rank, one RugCheck door, truePath causes, follow from the latest decision.",
+          "datamap": "## 5.0.9572. Feed faults read coin by coin: births, stamps, backfill, paired pricing, stream slots, one RugCheck door, truePath causes, follow cadence (code names carry 9515)",
+          "approval": "Owner 14 December Brisbane, “got more? what else is broken? you barely looked”, “we have to lift everything” and “nithing gets updated in full just passed over”."
+        }
+      ]
     }
   ]
 }

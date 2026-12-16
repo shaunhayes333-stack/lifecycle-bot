@@ -147,17 +147,11 @@ class HeliusCreatorHistory(private val apiKey: String) {
     // ── Rugcheck score for a specific token ───────────────────────────
 
     private fun fetchRugcheckScore(mint: String): Int {
-        return try {
-            val req  = Request.Builder()
-                .url("https://api.rugcheck.xyz/v1/tokens/$mint/report/summary")
-                .header("Accept", "application/json")
-                .build()
-            val resp = http.newCall(req).execute()
-            val body = resp.body?.string() ?: return -1
-            val json = JSONObject(body)
-            // V5.0.8399 — the provider's RISK score becomes the app's SAFETY score (avgRugcheckScore is read as higher = cleaner).
-            com.lifecyclebot.engine.RugcheckScore8399.safety8399(json)
-        } catch (_: Exception) { -1 }
+        // V5.0.9515 — through the one RugCheck door (RugcheckScore8399.summary9515): it reads RugCheck's back-off and shares
+        // one answer per coin; this call sent its own request and never closed an unread error response.
+        val json = com.lifecyclebot.engine.RugcheckScore8399.summary9515(mint, "CREATOR_HISTORY") ?: return -1
+        // V5.0.8399 — the provider's RISK score becomes the app's SAFETY score (avgRugcheckScore is read as higher = cleaner).
+        return com.lifecyclebot.engine.RugcheckScore8399.safety8399(json)
     }
 
     // ── helpers ───────────────────────────────────────────────────────

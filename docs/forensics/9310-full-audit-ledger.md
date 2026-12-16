@@ -826,6 +826,18 @@ The 20:49 Brisbane 9510 capture (129c963) reports no crash, 14 closes (3 wins av
 | N282 | P2 position UI | RISK SETTLE and SETTLING stayed on rows minutes after the 45 s settle window because cached rows never rebuilt. Positions were managed. | SOURCE 9511. Rows rebuild once on leaving the window. |
 | N283 | P1 mark cadence | Held trust and BCAT show about 12 s between paired marks, slowing exit decisions themselves. | OPEN. Not changed in 9511. |
 
+
+### 5.0.9571 pump.fun data per launch
+
+The 22:01 Brisbane 9511 capture (044a48d, 460 s up). Owner 14 December: "the pumped is insanely heavy on data. surely we can back door something and get tbe same data free and heaps less data heavy".
+
+| ID | Priority and area | Fault and evidence | Action and closure evidence |
+|---|---|---|---|
+| N342 | P0 launch coverage | PumpFunWS.registerFreshLifecycle7420 returned at PumpPortal's 80 % frame budget before the launch joined the lifecycle set, and the free program tape keeps only what caresAbout8354 names: 1,388 launches skipped for the paid budget also lost their free tape prints (precare buffer only). | SOURCE 9513; phone outcome OPEN. Every launch joins PumpDataCost9513's free-care set (6 min, 512, oldest out) before the budget check. The paid subscription, its cap and the 0.10 SOL day are unchanged. |
+| N343 | P0 data volume | The program tape carried 16.9 MB a minute (about 24 GB a day at that pace against the 10 GB day); 78 % of logs frames carried no event. | SOURCE 9513; adoption OPEN until a phone trial. A second subscription mentions pump.fun's event authority; it feeds the tape only after a 3-minute side-by-side trial shows at most 0.5 % of 300+ event signatures missed and at most 80 % of the bytes, re-tried every 6 h. The program mention stays the fallback (R93). Eventless frames are sampled and named. |
+| N344 | P1 Helius credits | getTransactionsForAddress spent 217.0k of the day's 450,882 credits (2,170 calls at 100 credits), mostly the birth hydrator's oldest-first read. | SOURCE 9513; credit outcome OPEN. One 200-row newest-first signature page, keyless first, answers a young launch's birth with the same InitializeMint proof before the 100-credit read; a full or untimed page falls through unchanged. |
+| N345 | P2 measurement | No report line gave launches heard per day or cost per launch. | SOURCE 9513. pumpData9513 prints launches heard per source, free-cared, PumpPortal asked and skipped, and the day's tape KB, Helius credits and PumpPortal frames per launch. |
+
 Every earlier unresolved audit, original-clock latency, timely fill, dynamic profit-lock, runner capture, per-token learning and reconciled after-cost equity obligation remains active. Software acceptance and controlled output parity cannot close operational or financial requirements.
 
 ### 5.0.9512 held exit prices, growth objective and refused-coin paths
@@ -930,3 +942,20 @@ Exact source baseline: 5.0.9545 `ac7106089e212e256516ac4f911205b553c0004e`. Runt
 | N340 | P0 evidence truth | `runtime-test.sh` called any EXECUTE/paperBuy/liveBuy text a buy and interpreted a stale legacy committed label despite exact receipts. Recomputed 9544 populations are proposals 156/109 printed prefixes, owner offers unknown, sealed intents 93, executor requests 82, committed PAPER tickets 64, terminal cash 21, pending terminal cash 1. | SOURCE9546: report each identity population separately and print censorship. OPEN for exact candidate runtime comparison; no conversion or growth inference from raw emissions. |
 
 Focused local source/model checks pass 23 assertions plus shell syntax and diff validation. The inherited 9542 runner proof was deliberately refreshed from whole-BotService byte identity to exact byte identity of its complete urgent-profit consumer region; CloseLease, SellSafetyPolicy and ProtectiveExitClass7807 remain frozen and the four-reason proof passes. This permits unrelated 9546 startup/authority changes without exempting runner behavior. Android compilation is unanswered locally. Preserve all prior issues and require exact current-head required/full XML, signing, upgrade, smoke, release gate and accepted artifact before installability. No LIVE order, wallet, exposure, risk, size, slippage, route, stop, floor or manual-sale authority changes. No verified LIVE winner or account-growth result exists.
+
+### 5.0.9572 feed faults read coin by coin (code names carry 9515)
+
+The 22:01 Brisbane 9511 capture and the 23:49 Brisbane 9514 capture. Owner 14 December: "got more? what else is broken? you barely looked" and "nithing gets updated in full just passed over".
+
+| ID | Priority and area | Fault and evidence | Action and closure evidence |
+|---|---|---|---|
+| N346 | P0 paired curves | PrintWitness8750's 20-1,000 SOL band refused 2,174 paired curve prints; 3,911 of 3,914 agreed with their own curve (5ASPqd...pump +325 %, refused). | SOURCE 9572. A paired print that agrees with its own live curve is admitted (pairedCurveOk9515). Phone outcome OPEN. |
+| N347 | P0 print stamps | At least 1,068 prints stamped ahead of arrival were refused OUT_OF_BAND. | SOURCE 9572. Up to 5 s ahead takes the arrival time; further ahead is refused as FUTURE_STAMP_9515 and counted with its skew. |
+| N348 | P0 quote pricing | Prints quoted in three pump.fun coins were dropped unpriced (0/533, 0/493, 0/143). | SOURCE 9572. Priced from the quote coin's own print within 60 s; an unpriced event is kept and replayed once its quote has a rate. |
+| N349 | P0 births | 1,069 saved creates were never read as births; 2,899 coins went back to the paid hydrator; HtNXc6 (+418 %) and 2xoA8V (+364 %) had only a lower-bound birth. | SOURCE 9572. A heard or restored create is a proven PROGRAM_CREATE_TIME_9465 birth; re-checks join the hydrator queue tail. |
+| N350 | P1 stream slots | A graduated coin under decision found no slot once every slot held a promoted launch (STREAM_CAP_8 = 99, STREAM_CAP_12 = 17); shared curve frames held the cap at 8. | SOURCE 9572. Slots by rank per coin; graduated coins not near a decision released once a minute; shared frames metered under their own stream. |
+| N351 | P1 RugCheck | Four callers ignored RugCheck's back-off: 1,148 wire calls against 768 through the door. | SOURCE 9572. One door (summary9515) for every caller, one shared answer per coin for 60 s, Retry-After honoured. |
+| N352 | P1 late prints | REST backfill prints were counted as live late prints (latePrints 385). | SOURCE 9572. Backfill stays out of live consumers; its lag has its own histogram. |
+| N353 | P2 truePath and follow | noTape counted 703 of 1,038 rows with one number; the vault follow paced a coin from its first decision. | SOURCE 9572. noTape split by cause and venue, quiet-curve entry marked QUIET_CARRY_9515; follow paced from the latest decision. |
+
+Every earlier unresolved obligation remains active. Software acceptance cannot close operational or financial requirements.

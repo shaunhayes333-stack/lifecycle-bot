@@ -61,7 +61,8 @@ object StoredBirth8418 {
         mint: String,
         creationTimeMs: Long,
         proof: Int,
-        queue: (String) -> Unit = { m -> TokenBirthHydrator7441.request(m) },
+        heardCreate9515: (String) -> Boolean = { m -> LaunchFacts8840.heardCreate9515(m) != null },
+        queue: (String) -> Unit = { m -> TokenBirthHydrator7441.requestRecheck9515(m) },
     ): Class8418 {
         val c = classify8418(creationTimeMs, proof)
         val m = mint.trim()
@@ -75,17 +76,23 @@ object StoredBirth8418 {
                 if (queued.add(m)) {
                     floors.incrementAndGet()
                     try { PipelineHealthCollector.labelInc("STORED_BIRTH_UNPROVEN_REVERIFY_8418") } catch (_: Throwable) {}
-                    try { queue(m) } catch (_: Throwable) {}
+                    // V5.0.9515 — a create this phone heard (chain time + signature) answers the birth free: no paid re-check
+                    if (savedInstead9515(m, heardCreate9515)) requeueSaved9515.incrementAndGet() else try { queue(m) } catch (_: Throwable) {}
                 }
             }
         }
         return c
     }
 
+    private val requeueSaved9515 = AtomicLong(0)
+
+    /** Does a heard create answer [m]'s birth (CanonicalTokenBirthTime7440 reads it as PROGRAM_CREATE_TIME_9465)? */
+    private fun savedInstead9515(m: String, heardCreate: (String) -> Boolean): Boolean = try { heardCreate(m) } catch (_: Throwable) { false }
+
     /** True when [mint] was queued for re-verification by this process. */
     fun queued8418(mint: String): Boolean = queued.contains(mint.trim())
 
-    internal fun resetForTest8418() { queued.clear(); floors.set(0); proven.set(0) }
+    internal fun resetForTest8418() { queued.clear(); floors.set(0); proven.set(0); requeueSaved9515.set(0) }
 
-    fun statusLine8418(): String = "storedBirth8418[unprovenToFloor=${floors.get()} proven=${proven.get()} queued=${queued.size}]"
+    fun statusLine8418(): String = "storedBirth8418[unprovenToFloor=${floors.get()} proven=${proven.get()} queued=${queued.size} requeueSaved9515=${requeueSaved9515.get()}]"
 }

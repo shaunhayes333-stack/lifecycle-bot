@@ -1,101 +1,149 @@
 {
-  "version": "5.0.9569",
-  "baseline": "a49f0d9bdc59b204c9b46c6874c66cfa11a52805",
-  "hypothesis": "A Solana meme coin off pump.fun whose pool liquidity is >= $10k and >= 1.5x its market cap, cap under $20k, is admitted on DeepPool9569 evidence: graded per token on the owner's 12-16 Dec edge dataset, 58% of 173 coins reached +25% after cost and 6% lost 25%, every day positive. Only the evidence and its own live door are added; safety and live-money doors unchanged.",
+  "version": "5.0.9572",
+  "baseline": "6d804aa2886c8f762bef6390a7421a0fcde5d0c5",
+  "hypothesis": "The 22:01 Brisbane 9511 capture refused 2,174 paired curve prints that agreed with their own curve (3,911 of 3,914), refused at least 1,068 prints stamped ahead of arrival, dropped every print quoted in three pump.fun coins (0/533, 0/493, 0/143), re-queued 2,899 saved births to the paid hydrator while 1,069 heard creates sat unread, denied graduated stream asks at STREAM_CAP_8 99 times, sent 1,148 RugCheck calls against 768 through its back-off door, counted 385 backfill prints as late live prints and left 703 of 1,038 truePath rows with one undivided noTape count. 5.0.9572 rewrites each of those parts so every coin is judged on its own prints, births and stream, on its own chain clock, and nothing is dropped silently.",
+  "latency_target": {
+    "strict_less_than_ms": 5000,
+    "clock": "Unchanged: a live buy ticket or sell rule's decision through signed send and on-chain confirmation. This build changes which prints and births reach the lanes, not the trading clock.",
+    "population": "Every live buy and sale as 9511; tape lag and backfillLag9515 reported separately.",
+    "status": "Unchanged by this build; candidate phone outcome UNPROVEN."
+  },
   "authority": {
-    "entry": "DeepPool9569 is one more market-cell evidence kind: it answers lane priors and a weaker hand-built economics move, and is judged on its own live door. Hard safety, holders, sellability, fresh price, sizing and every post-admission live-money door unchanged.",
-    "exit": "Unchanged: CoinExit9452 (half at +2R, the rest trailed without a cap)."
+    "births": "CanonicalTokenBirthTime7440.savedCreateOf9515 / storesProven9515 date a pump.fun coin from its heard create (R122); StoredBirth8418 and TokenBirthHydrator7441.requestRecheck9515 re-ask only coins without one.",
+    "stamps": "TradeTape8100.admitStamp9515 decides a print's time; HeliusCurveTape8354 uses it. Backfill9515 keeps REST history out of live consumers.",
+    "paired pricing": "PrintWitness8750.pairedCurveOk9515 admits a paired curve print; PumpSwapTape8307.witnessedRate9515 prices a pump.fun quote; HeliusCurveTape8354 keeps and replays an unpriced paired event once.",
+    "stream slots": "GradStream9447.slotRank9515 / victim9515 / releasable9515 decide which coin holds a mint stream; HeliusSocketShare8191 meters shared frames under their own stream.",
+    "rugcheck": "RugcheckScore8399.summary9515 is the one door for every RugCheck summary caller; verdicts that use the score are unchanged.",
+    "truepath and follow": "TruePathLabel9264 names an empty row's cause and venue and marks a quiet-curve entry; VaultFollow9076 paces from the latest decision. Labels only; nothing admits or sizes from them.",
+    "release": "Retain signing/security, required and historical regressions, oversized-method budgets, in-place upgrade and runtime acceptance."
   },
   "regression_risks": [
-    "The record comes from 15-minute labels on five days; live fills, slippage and venue may differ, so the door's own live closes must hold it if it loses.",
-    "Liquidity read wrong on a new pool could admit a coin outside the measured shape; the pool test needs both liquidity and market cap read.",
-    "Do not treat source contract checks as full Android or live behavior proof."
+    "Paired curve prints now reach marks and candles; a paired curve whose own curve read is stale stays refused.",
+    "A print up to 5 s ahead takes its arrival time, which can move its candle by one bucket.",
+    "Kept paired events are bounded and replayed once; a quote that never gets a rate drops them after the buffer window.",
+    "Stream slot ranking can evict a promoted launch for a coin under decision; held coins are never evicted.",
+    "The shared RugCheck answer is up to 60 s old for a second caller.",
+    "Rollback condition: any production-output, safety, lifecycle, signing, upgrade, startup or required regression mismatch stops acceptance."
   ],
   "metrics": {
     "discovery": {
-      "mechanism": "More admissions of deep-pool coins (about 35 coins a day in the dataset; the bot admitted 36% of them).",
-      "measure": "Original watch, signal observation, candidate version and actual entry path without merging stages.",
-      "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
-      "missing": "No live before/after evidence yet; dataset backtest only (per token, day split)."
+      "mechanism": "Heard creates date births free; paired and pump.fun-quoted coins keep their prints.",
+      "measure": "savedCreate9515, storedBirth8418 requeueSaved9515, quoteRateBy9515, pairedMints9515 per coin.",
+      "acceptance": "Fewer paid birth walks per launch; no paired coin dropped unpriced.",
+      "missing": "No 5.0.9572 phone capture yet. The 22:01 (9511) and 23:49 (9514) captures and the unit tests establish the mechanism only; per-coin outcomes and financial results are unproven."
     },
     "buys": {
-      "mechanism": "More admissions of deep-pool coins (about 35 coins a day in the dataset; the bot admitted 36% of them).",
-      "measure": "Matched per-mint quote, size, costs and signature; count deadline and refusal separately.",
-      "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
-      "missing": "No live before/after evidence yet; dataset backtest only (per token, day split)."
+      "mechanism": "No size, risk, score, safety or permission change.",
+      "measure": "Per buy leg as 9511.",
+      "acceptance": "No duplicate or unauthorised buy.",
+      "missing": "No 5.0.9572 phone capture yet. The 22:01 (9511) and 23:49 (9514) captures and the unit tests establish the mechanism only; per-coin outcomes and financial results are unproven."
     },
     "decision_delay": {
-      "mechanism": "No change claimed in this metric.",
-      "measure": "Same sealed candidate into exact executor invocation/confirmed signature, and count missing executions.",
-      "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
-      "missing": "No live before/after evidence yet; dataset backtest only (per token, day split)."
+      "mechanism": "Coins under decision get a stream slot by rank.",
+      "measure": "gradStream9447 slot ring, STREAM_CAP denials per coin.",
+      "acceptance": "No graduated coin under decision denied a slot while a lower rank holds one.",
+      "missing": "No 5.0.9572 phone capture yet. The 22:01 (9511) and 23:49 (9514) captures and the unit tests establish the mechanism only; per-coin outcomes and financial results are unproven."
     },
     "buy_delay": {
-      "mechanism": "No change claimed in this metric.",
-      "measure": "Original sealed clock through provider, signing and confirmation, preserving unfilled legs.",
-      "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
-      "missing": "No live before/after evidence yet; dataset backtest only (per token, day split)."
+      "mechanism": "Unchanged.",
+      "measure": "Ticket to confirmed as 9511.",
+      "acceptance": "Every live buy under 5 s decision to landing, failures kept.",
+      "missing": "No 5.0.9572 phone capture yet. The 22:01 (9511) and 23:49 (9514) captures and the unit tests establish the mechanism only; per-coin outcomes and financial results are unproven."
     },
     "speed": {
-      "mechanism": "No change claimed in this metric.",
-      "measure": "Compare same-input route/call/landing windows; keep retry, partial and missing facts.",
-      "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
-      "missing": "No live before/after evidence yet; dataset backtest only (per token, day split)."
+      "mechanism": "Backfill no longer counts as late live prints; stamps ahead are held, not refused.",
+      "measure": "futureStamp9515, backfillLag9515, LaunchSniper8748 tapeLag per coin.",
+      "acceptance": "Late prints counted only from live sources.",
+      "missing": "No 5.0.9572 phone capture yet. The 22:01 (9511) and 23:49 (9514) captures and the unit tests establish the mechanism only; per-coin outcomes and financial results are unproven."
     },
     "profit_capture": {
-      "mechanism": "More admissions of deep-pool coins (about 35 coins a day in the dataset; the bot admitted 36% of them).",
-      "measure": "Same position and after-cost receipts including partials, unpriced, pending and manual outcomes.",
-      "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
-      "missing": "No live before/after evidence yet; dataset backtest only (per token, day split)."
+      "mechanism": "No exit change.",
+      "measure": "As 9511.",
+      "acceptance": "No exit regression.",
+      "missing": "No 5.0.9572 phone capture yet. The 22:01 (9511) and 23:49 (9514) captures and the unit tests establish the mechanism only; per-coin outcomes and financial results are unproven."
     },
     "net_equity": {
-      "mechanism": "More admissions of deep-pool coins (about 35 coins a day in the dataset; the bot admitted 36% of them).",
-      "measure": "Original $25 after-cost account equity path net of flows, with actual executable results and independent comparison.",
-      "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
-      "missing": "No live before/after evidence yet; dataset backtest only (per token, day split)."
+      "mechanism": "No accounting, exposure or sizing change. Truer per-coin prints and births feed the owner's $25 to $1,000,000+ goal, fix first then tune forward.",
+      "measure": "End minus start liquid plus verified open equity less deposits after all fees.",
+      "acceptance": "Positive reconciled automatic equity before any financial claim.",
+      "missing": "No 5.0.9572 phone capture yet. The 22:01 (9511) and 23:49 (9514) captures and the unit tests establish the mechanism only; per-coin outcomes and financial results are unproven."
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/DeepPool9569.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LiveDiscipline8985.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaneAuthority8577.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DataPipeline.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RugcheckScore8399.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SolanaMarketScanner.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TokenSafetyChecker.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalTokenBirthTime7440.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeliusSwapCandles7819.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchFacts8840.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchSniper8748.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PrintWitness8750.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/StoredBirth8418.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TokenBirthHydrator7441.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TruePathLabel9264.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/VaultFollow9076.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/ChainLaunchFeed8179.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/GradStream9447.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusCreatorHistory.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusCurveTape8354.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusSocketShare8191.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusWebSocket.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/PumpSwapTape8307.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/QuoteTruth8952.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v4/meta/ExternalAlphaFeeds.kt"
   ],
   "tests": [
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8191DataPipelineTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8773IntakeAndSocketsTest.kt",
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
-    "lifecycle_apk/ci/cortex-jvm/run.sh",
     "lifecycle_apk/ci/entry_guard_9529.py",
-    "lifecycle_apk/ci/test_mint_watch_boundary_9565.py",
-    "lifecycle_apk/ci/test_publication_integrity_9541.py",
     "lifecycle_apk/ci/test_spent_move_9527.py",
-    "tools/build_evidence.py",
     "tools/no_regression.py",
-    "tools/paired_evidence.py",
-    "tools/test_dual_capture_evidence.py",
     "tools/test_no_regression.py",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8185RemainingGapsTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8322TailCapsTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8290PredictiveAuditTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9462HeapOwnersAndFluidExitsTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9567BugHuntTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9562SetupEconomicsRankTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8198HeldReserveMarkTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9569DeepPoolTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9017PaperLotLeavesTheBooksTest.kt"
+    "tools/build_evidence.py",
+    "tools/paired_evidence.py",
+    "lifecycle_apk/ci/cortex-jvm/run.sh"
   ],
   "non_regression": {
-    "coverage": {},
+    "coverage": {
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DataPipeline.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RugcheckScore8399.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SolanaMarketScanner.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TokenSafetyChecker.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalTokenBirthTime7440.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeliusSwapCandles7819.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchFacts8840.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchSniper8748.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PrintWitness8750.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/StoredBirth8418.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TokenBirthHydrator7441.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TruePathLabel9264.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/VaultFollow9076.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/ChainLaunchFeed8179.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/GradStream9447.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusCreatorHistory.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusCurveTape8354.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusSocketShare8191.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusWebSocket.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/PumpSwapTape8307.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/QuoteTruth8952.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v4/meta/ExternalAlphaFeeds.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt"
+    },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "c14fa16850eba561c63e92e80301106ba49f34ffa2d0d9d9f65c20917d56d66e",
+    "tested_change": "22b3da2127436a151c52c064f55324b1b6437d694287a1e03c4e5072d41113f0",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": {
-    "before": "Provisional economics refused unresolved LIVE data; original decimal conversion allocated.",
-    "after_prediction": "Missing critical LIVE data waits; identical held quantity bits with fewer common allocations.",
-    "after_measured": "Focused JVM replay only; shipping depends on exact Android release and runtime checks. No live profit claim.",
-    "rollback": "Block candidate if required checks fail."
+    "before": "Parent 5.0.9571: the faults listed in the hypothesis, as read in the 22:01 and 23:49 captures.",
+    "after_prediction": "Each listed coin's prints, birth, stream slot and RugCheck answer are its own and on its own clock; nothing is dropped without a count.",
+    "after_measured": "Unit witnesses only (Aate9572FeedFaultsTest). Phone outcome UNPROVEN.",
+    "rollback": "Block the candidate if required checks fail or a capture shows a lost coin, a slower tape or more paid birth walks than 5.0.9569."
   }
 }

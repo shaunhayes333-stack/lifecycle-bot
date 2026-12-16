@@ -150,19 +150,107 @@ object PumpSwapTape8307 {
     internal fun quoteRate9100(quote: String, pool: String, nowMs: Long): Double {
         if (quote == ChainLaunchFeed8179.USDC_8179 || quote == ChainLaunchFeed8179.USDT_8179) {
             val usd = com.lifecyclebot.engine.WalletManager.freshSolPrice8163(nowMs)
-            return if (usd.isFinite() && usd > 0) 1.0 / usd else Double.NaN
+            return rated9515(RATE_STABLE_9515, if (usd.isFinite() && usd > 0) 1.0 / usd else Double.NaN)
         }
         val mark = com.lifecyclebot.engine.truth.OnChainDepth8038.freshRead8198(quote, 60_000L, nowMs)
-        if (mark != null && mark.pool != pool) return mark.quoteSol / mark.baseTokens
+        if (mark != null && mark.pool != pool) return rated9515(RATE_POOL_9515, mark.quoteSol / mark.baseTokens)
         val state = com.lifecyclebot.engine.truth.ConcentratedPrice8418.fresh8418(quote, 60_000L, nowMs)
-        if (state != null && state.pool.isNotBlank() && state.pool != pool) return state.solPerCoin
+        if (state != null && state.pool.isNotBlank() && state.pool != pool) return rated9515(RATE_CONCENTRATED_9515, state.solPerCoin)
         if (mark == null && QuoteTruth8952.kind8952(quote) == QuoteTruth8952.PUMP) {
             val curvePrice = QuoteTruth8952.quoteSolLive8952(quote, nowMs)
-            if (curvePrice.isFinite() && curvePrice > 0.0) return curvePrice
+            if (curvePrice.isFinite() && curvePrice > 0.0) return rated9515(RATE_CURVE_9515, curvePrice)
         }
         requestQuoteMarket9101(quote, pool, nowMs)
-        return Double.NaN
+        // V5.0.9515 — a pump.fun quote coin's own last accepted print, no older than the 60 s every source above allows
+        if (QuoteTruth8952.kind8952(quote) == QuoteTruth8952.PUMP) {
+            val own = witnessedRate9515(com.lifecyclebot.engine.truth.PrintWitness8750.lastWitnessed9515(quote), nowMs)
+            if (own.isFinite() && own > 0.0) return rated9515(RATE_OWN_PRINT_9515, own)
+        }
+        return rated9515(RATE_NONE_9515, Double.NaN)
     }
+
+    // ── V5.0.9515 §A_PAIRED_QUOTE_IS_PRICED_BY_ITS_OWN_PRINTS — the 14 Dec 22:01 capture: three pump.fun quote coins
+    //    (AuwyEg..pump 0 of 533, 3Ta8T9..pump 0 of 493, 4EdFHC..pump 0 of 143) were never priced, so every trade on the
+    //    curves quoted in them was dropped. Their own witnessed prints (PrintWitness8750) price them, and an unpriced
+    //    trade is kept per quote, bounded as the unknown-pool buffer (8751), and replayed as history once a rate exists. ──
+    internal const val RATE_STABLE_9515 = "STABLE"
+    internal const val RATE_POOL_9515 = "POOL"
+    internal const val RATE_CONCENTRATED_9515 = "CONCENTRATED"
+    internal const val RATE_CURVE_9515 = "CURVE"
+    internal const val RATE_OWN_PRINT_9515 = "OWN_PRINT"
+    internal const val RATE_NONE_9515 = "NONE"
+    private const val OWN_PRINT_FRESH_MS_9515 = 60_000L
+    private val rateBy9515 = ConcurrentHashMap<String, AtomicLong>()
+
+    private fun rated9515(source: String, rate: Double): Double {
+        val ok = rate.isFinite() && rate > 0.0
+        rateBy9515.computeIfAbsent(if (ok) source else RATE_NONE_9515) { AtomicLong(0L) }.incrementAndGet()
+        return if (ok) rate else Double.NaN
+    }
+
+    /** Pure: SOL per whole quote coin from its last accepted print ([own]: price, chain ms), or NaN when none is fresh. */
+    internal fun witnessedRate9515(own: Pair<Double, Long>?, nowMs: Long): Double =
+        own?.takeIf { nowMs - it.second in 0L..OWN_PRINT_FRESH_MS_9515 && it.first.isFinite() && it.first > 0.0 }?.first ?: Double.NaN
+
+    /** One TradeEvent kept while its quote has no rate: the raw event, its signature and when it was received. */
+    internal class Paired9515(val bytes: ByteArray, val sig: String, val receivedMs: Long)
+    private val pairedLock9515 = Any()
+    private val pairedPrints9515 = java.util.LinkedHashMap<String, ArrayDeque<Paired9515>>(64, 0.75f, true)
+    private val pairedBuffered9515 = AtomicLong()
+    private val pairedReplayed9515 = AtomicLong()
+    private val pairedExpired9515 = AtomicLong()
+    @Volatile private var pairedSweptAt9515 = 0L
+    private const val PAIRED_SWEEP_MS_9515 = 5_000L   // the quote-market ask's own throttle (requestQuoteMarket9101)
+
+    /** HeliusCurveTape8354: keep an unpriced paired TradeEvent of quote [quote] (bounds of [bufferUnknownPool8751]). */
+    internal fun bufferPaired9515(quote: String, bytes: ByteArray, sig: String, nowMs: Long) {
+        if (quote.isBlank() || sig.isBlank()) return
+        synchronized(pairedLock9515) {
+            val q = pairedPrints9515.getOrPut(quote) { ArrayDeque() }
+            while (q.isNotEmpty() && nowMs - q.first().receivedMs > UNKNOWN_POOL_TTL_MS_8751) { q.removeFirst(); pairedExpired9515.incrementAndGet() }
+            if (q.any { it.sig == sig && it.bytes.contentEquals(bytes) }) return
+            q.addLast(Paired9515(bytes, sig, nowMs))
+            pairedBuffered9515.incrementAndGet()
+            while (q.size > UNKNOWN_POOL_PRINT_MAX_8751) { q.removeFirst(); pairedExpired9515.incrementAndGet() }
+            while (pairedPrints9515.size > UNKNOWN_POOL_BUFFER_MAX_8751) {
+                val eldest = pairedPrints9515.keys.iterator().next()
+                pairedExpired9515.addAndGet(pairedPrints9515.remove(eldest)?.size?.toLong() ?: 0L)
+            }
+        }
+    }
+
+    /**
+     * HeliusCurveTape8354, at most every [PAIRED_SWEEP_MS_9515]: each kept quote that now has a rate, with its events still
+     * inside the buffer's TTL (taken out of the buffer). Expired events are counted and dropped.
+     */
+    internal fun duePaired9515(nowMs: Long): List<Pair<Double, List<Paired9515>>> {
+        if (nowMs - pairedSweptAt9515 in 0L until PAIRED_SWEEP_MS_9515) return emptyList()
+        pairedSweptAt9515 = nowMs
+        val quotes = synchronized(pairedLock9515) { pairedPrints9515.keys.toList() }
+        if (quotes.isEmpty()) return emptyList()
+        val out = ArrayList<Pair<Double, List<Paired9515>>>(2)
+        for (quote in quotes) {
+            val rate = try { quoteRate9100(quote, "", nowMs) } catch (_: Throwable) { Double.NaN }
+            synchronized(pairedLock9515) {
+                val q = pairedPrints9515[quote] ?: return@synchronized
+                val live = q.filter { nowMs - it.receivedMs in 0L..UNKNOWN_POOL_TTL_MS_8751 }
+                pairedExpired9515.addAndGet((q.size - live.size).toLong())
+                val priced = rate.isFinite() && rate > 0.0
+                if (priced || live.isEmpty()) pairedPrints9515.remove(quote)
+                else if (live.size != q.size) { q.clear(); q.addAll(live) }
+                if (priced && live.isNotEmpty()) out.add(rate to live)
+            }
+        }
+        return out
+    }
+
+    internal fun notePairedReplayed9515() { pairedReplayed9515.incrementAndGet() }
+
+    /** Report: which source priced each paired quote read, and the kept / replayed / expired unpriced paired trades. */
+    internal fun pairedLine9515(): String = "quoteRateBy9515{" +
+        rateBy9515.entries.sortedByDescending { it.value.get() }.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" } +
+        "} pairedKept9515{quotes=${synchronized(pairedLock9515) { pairedPrints9515.size }},buffered=${pairedBuffered9515.get()}," +
+        "replayed=${pairedReplayed9515.get()},expired=${pairedExpired9515.get()}}"
 
 
     private val quoteRequests = java.util.LinkedHashMap<String, Long>()
@@ -530,7 +618,7 @@ object PumpSwapTape8307 {
         "pumpSwapTape8307[decodedPerMint=${decoded.get()} pooledPrints=${joined.get()} programSwaps=${programSwaps.get()} " +
             "programTaped=${programTaped.get()} unknownPool=${programUnknownPool.get()} knownPools=${poolMint.size} hints8801=${poolHints8801.get()} hintConflicts8801=${poolHintConflicts8801.get()} ${PumpSwapPools8750.statusLine8750()} " +
             "unknownBuffer{pools=${synchronized(unknownPoolLock8751) { unknownPoolPrints8751.size }},saved=${unknownBuffered8751.get()},replayed=${unknownReplayed8751.get()},evicted=${unknownEvicted8751.get()}} " +
-            "focusPromoted=${focusPromoted.get()} canonicalPairs9105=${canonical9105.size} stableQuoteMarkets9105=${stableOnly9105.size} stableMarketAsks9105=${stableMarketAsks9105.get()}] " + heliusLine8307()
+            "focusPromoted=${focusPromoted.get()} canonicalPairs9105=${canonical9105.size} stableQuoteMarkets9105=${stableOnly9105.size} stableMarketAsks9105=${stableMarketAsks9105.get()} ${pairedLine9515()}] " + heliusLine8307()
 
     internal fun clearForTest8307() {
         bySig.clear(); poolMint.clear(); provenMints8801.clear(); poolHints8801.set(0); poolHintConflicts8801.set(0); decoded.set(0); joined.set(0); programSwaps.set(0); programTaped.set(0)
@@ -538,5 +626,7 @@ object PumpSwapTape8307 {
         canonical9105.clear(); stableOnly9105.clear(); stableMarketAsks9105.set(0)
         unknownBuffered8751.set(0); unknownReplayed8751.set(0); unknownEvicted8751.set(0)
         synchronized(unknownPoolLock8751) { unknownPoolPrints8751.clear() }
+        rateBy9515.clear(); pairedBuffered9515.set(0); pairedReplayed9515.set(0); pairedExpired9515.set(0); pairedSweptAt9515 = 0L
+        synchronized(pairedLock9515) { pairedPrints9515.clear() }
     }
 }

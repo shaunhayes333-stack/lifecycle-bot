@@ -291,7 +291,8 @@ object DataPipeline {
         val cacheKey = "rug_$mint"
         getCachedJson(cacheKey, CACHE_TTL_MS * 2)?.let { return it }
 
-        return fetchJson("https://api.rugcheck.xyz/v1/tokens/$mint/report/summary")?.also {
+        // V5.0.9515 — through the one RugCheck door (RugcheckScore8399.summary9515), which reads RugCheck's back-off
+        return RugcheckScore8399.summary9515(mint, "DATA_PIPELINE")?.also {
             cache[cacheKey] = CachedData(it, System.currentTimeMillis())
         }
     }
