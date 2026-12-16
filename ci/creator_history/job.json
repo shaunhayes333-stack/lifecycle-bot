@@ -3,11 +3,13 @@
  "coins": "ci/creator_history/coins_20261215.json",
  "budget_min": 4,
  "sig_cap_per_creator": 250,
- "birth_pages": 12,
+ "birth_pages": 0,
  "shards": 8,
  "sample_per_creator": 12,
  "date_all_up_to": 60,
  "birth_pages_refused": 60,
  "extra_creators": "ci/creator_history/extra_creators.json",
- "birth_pages_few": 30
+ "birth_pages_few": 0,
+ "name_graduates_per_creator": 8,
+ "name_graduates_top_coins": 20
 }

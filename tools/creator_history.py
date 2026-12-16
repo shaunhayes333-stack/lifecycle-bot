@@ -71,6 +71,9 @@ def curve_address(mint):
     return find_pda([b"bonding-curve", b58decode(mint).rjust(32, b"\x00")], PUMP_PROGRAM)
 
 
+_retry_after = [0.0]   # the wait the service asked for on its last refusal (seconds; 0 = it did not say)
+
+
 def http(url, body=None, timeout=25, headers=None):
     """One request. Returns (status, text). Never raises."""
     h = {"User-Agent": UA, "Accept": "application/json"}
@@ -85,6 +88,10 @@ def http(url, body=None, timeout=25, headers=None):
         with urllib.request.urlopen(req, timeout=timeout) as r:
             return r.status, r.read().decode("utf-8", "replace")
     except urllib.error.HTTPError as e:
+        try:
+            _retry_after[0] = float(e.headers.get("Retry-After") or 0)
+        except Exception:
+            _retry_after[0] = 0.0
         try:
             return e.code, e.read().decode("utf-8", "replace")
         except Exception:
@@ -205,7 +212,11 @@ def rpc_ok(method, params, tries=7):
             if isinstance(j, dict) and "result" in j:
                 return j["result"]
         _stats["rpc_retries"] += 1
-        wait = min(40.0, 1.5 * (2 ** i))
+        asked = _retry_after[0] if st == 429 else 0.0
+        _retry_after[0] = 0.0
+        wait = min(30.0, asked + 0.5) if asked > 0 else min(40.0, 1.5 * (2 ** i))
+        if asked > 0:
+            _stats["waits_as_asked"] = _stats.get("waits_as_asked", 0) + 1
         if time.time() + wait > _deadline[0]:
             _stats["rpc_cut_short"] += 1
             return None
@@ -299,7 +310,7 @@ def fetch(job, out, shard=None, base=None):
     state = json.load(open(path)) if os.path.exists(path) else {}
     coins = state.setdefault("coins", {})
     creators = state.setdefault("creators", {})
-    BIRTH_KEYS = ("birth", "birth_cursor", "birth_pages", "birth_oldest")
+    BIRTH_KEYS = ("birth", "birth_cursor", "birth_pages", "birth_oldest", "meta", "meta_tried")
     CURVE_KEYS = ("ns", "last", "t", "tsrc", "t_before", "mint", "mint_asked", "gt", "sym", "gfdv")
     if isinstance(shard, int):
         base_complete = bool(state.get("complete"))
@@ -434,10 +445,13 @@ def fetch(job, out, shard=None, base=None):
         if not oldest:
             e["birth"] = {"state": "no_signatures"}
             return True
+        return birth_from(mint, e, oldest, via="curve")
+
+    def birth_from(mint, e, oldest, via="metadata"):
         tx = rpc_ok("getTransaction", [oldest, {"encoding": "json", "maxSupportedTransactionVersion": 0}], tries=5)
         if tx is None:
             return False
-        b = {"state": "no_create_event", "sig": oldest, "t": (tx.get("blockTime") or 0) * 1000}
+        b = {"state": "no_create_event", "sig": oldest, "t": (tx.get("blockTime") or 0) * 1000, "via": via}
         try:
             keys = tx["transaction"]["message"]["accountKeys"]
             b["signer"] = keys[0]
@@ -469,6 +483,43 @@ def fetch(job, out, shard=None, base=None):
         e["birth"] = b
         return True
 
+    # D0. the short route: a coin made with the classic token program has a metadata account that only its creation
+    #     (and a rare later edit) touches, so that account's oldest signature is the coin's creation transaction
+    METAPLEX = "metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s"
+    todo_meta = [c["mint"] for c in listed if c["mint"] in coins and mine(c["mint"]) and "meta" not in coins[c["mint"]]
+                 and not coins[c["mint"]].get("birth") and coins[c["mint"]].get("curve")]
+    for part in chunks(todo_meta, 100):
+        if out_of_time(20):
+            break
+        metas = [find_pda([b"metadata", b58decode(METAPLEX).rjust(32, b"\x00"), b58decode(m).rjust(32, b"\x00")], METAPLEX) for m in part]
+        vals = (rpc_ok("getMultipleAccounts", [metas, {"encoding": "base64", "dataSlice": {"offset": 0, "length": 0}}]) or {}).get("value")
+        if vals is None:
+            short[0] = True
+            continue
+        for m, a, v in zip(part, metas, vals):
+            coins[m]["meta"] = a if v else ""
+    for c in sorted(listed, key=lambda c: (not ("CREATOR_REPEAT" in ((c.get("gate") or "") + (c.get("admission") or "") + (c.get("fdg") or ""))), -(c.get("peak_pct") or 0))):
+        e = coins.get(c["mint"]) or {}
+        if not mine(c["mint"]) or e.get("birth") or not e.get("meta") or e.get("meta_tried"):
+            continue
+        if out_of_time(15):
+            break
+        sigs = rpc_ok("getSignaturesForAddress", [e["meta"], {"limit": 1000}], tries=5)
+        if sigs is None:
+            short[0] = True
+            continue
+        e["meta_tried"] = len(sigs)
+        if not sigs or len(sigs) >= 1000:
+            continue
+        if not birth_from(c["mint"], e, sigs[-1]["signature"]):
+            short[0] = True
+            e.pop("meta_tried", None)
+        elif (e.get("birth") or {}).get("state") != "ok":
+            e.pop("birth", None)   # that transaction was not the creation: the long route below still applies
+    save(state, out)
+    print("D0 births by metadata", sum(1 for e in coins.values() if (e.get("birth") or {}).get("via") == "metadata"),
+          "coins with metadata", sum(1 for e in coins.values() if e.get("meta")), "left_s", int(left()), flush=True)
+
     def is_rep(c):
         return "CREATOR_REPEAT" in ((c.get("gate") or "") + (c.get("admission") or "") + (c.get("fdg") or "") + (c.get("binding") or ""))
 
@@ -498,7 +549,8 @@ def fetch(job, out, shard=None, base=None):
         e = coins.get(c["mint"]) or {}
         cv = (creators.get(e.get("creator")) or {}).get("curves")
         return cv is not None and 0 < len(cv) <= 3
-    births(few, int(job.get("birth_pages_few", 30)))
+    if int(job.get("birth_pages_few", 30)) > 0:
+        births(few, int(job.get("birth_pages_few", 30)))
 
     # C2. the chain itself, one read per curve: its newest 1,000 signatures. The newest = the curve's last activity (for a
     #     completed curve that is when it graduated); the oldest = its creation when it has under 1,000.
@@ -590,14 +642,25 @@ def fetch(job, out, shard=None, base=None):
     print("C2 dated", sum(1 for c in creators.values() for v in (c["curves"] or {}).values() if "ns" in v), "rpc", _stats, "left_s", int(left()), flush=True)
 
     # D again: every other named coin's creation transaction, biggest runner first
-    births(lambda c: True, int(job.get("birth_pages", 12)))
+    if int(job.get("birth_pages", 12)) > 0:
+        births(lambda c: True, int(job.get("birth_pages", 12)))
 
     # C3. a completed curve Dexscreener no longer lists as a pump.fun pair: its token account names the mint
-    for cr, c in order:
-        for a, v in (c["curves"] or {}).items():
+    name_n = int(job.get("name_graduates_per_creator", 8))
+    top = sorted(listed, key=lambda c: -(c.get("peak_pct") or 0))[:int(job.get("name_graduates_top_coins", 20))]
+    named_cr = set()
+    for c in list(top) + [c for c in listed if is_rep(c)]:
+        e = coins.get(c["mint"]) or {}
+        for k in (e.get("creator"), (e.get("birth") or {}).get("creator")):
+            if k:
+                named_cr.add(k)
+    for cr in sorted(named_cr):
+        cv = (creators.get(cr) or {}).get("curves") or {}
+        gs = sorted([(a, v) for a, v in cv.items() if v.get("c") and v.get("last")], key=lambda av: -av[1]["last"])[:name_n]
+        for a, v in gs:
             if out_of_time(10):
                 break
-            if not v.get("c") or v.get("mint") or v.get("mint_asked") or not mine(a):
+            if v.get("mint") or v.get("mint_asked") or not mine(a):
                 continue
             v["mint_asked"] = 1
             for prog in ("TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb", "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"):
