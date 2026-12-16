@@ -21,6 +21,7 @@ concurrency:
 
 jobs:
   fetch:
+    if: ${{ false }}   # the chain read of 16 Dec is complete enough; this push only ends the running read
     runs-on: ubuntu-latest
     timeout-minutes: 150
     strategy:
