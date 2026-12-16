@@ -4814,6 +4814,51 @@
           "approval": "Owner directed 16 December 2026"
         }
       ]
+    },
+    {
+      "id": "R160_ONE_CURVE_LIQUIDITY_ANSWER_BEFORE_FDG_9576",
+      "rule": "Before the final gate, a pool under $1,500 is thin and a pool at or under $250 has collapsed; a coin on an active, not-graduated pump.fun curve that activeCurveExitSafe8319 calls exit-safe is refused by neither bar. BotService and FatalRiskChecker keep no liquidity number of their own.",
+      "owner": "Owner 14 December 2026: \"its still full of badly built code built on misinterpreted and old logic. nithing gets updated in full just passed over\"; \"Start the sweep\".",
+      "evidence": "Phone report 15 Dec 16:29 (5.0.9546 LIVE, 371 s): V3_FATAL_EARLY_RETURN 340, sampled reason LIQUIDITY_COLLAPSED on curve coins 9wcGwev1 ($0), B2rjQNab ($2), 5npTXabx ($40, route PUMPFUN_BONDING_CURVE_EXECUTABLE) one step after V3_LIQ_CURVE_EXIT_SAFE_8418=418; PREFDG DROP_THIN_LIQ 321 with curveFloor9396{EXEC=1 LIVE500=1 WATCH=1}, 3XVFew69 at $544. No profit claim: none of these coins is a proven runner. Aate9576OneCurveLiquidityAnswerTest.",
+      "datamap": "## One liquidity answer before the final gate, and it reads the curve (9576)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/LaneAgeLiquidityTruth8140.kt",
+          "contains": "!(liquidityUsd < 0.0) && !(liquidityUsd >= PRE_FDG_POOL_FLOOR_USD_9576) && !curveExempt"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/LaneAgeLiquidityTruth8140.kt",
+          "contains": "return preFdgThinPool9576(liquidityUsd, mint.isNotBlank() && fdgCurveFloorExempt9396(mint, false, floor, nowMs))"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+          "contains": "val liqOk = !LaneAgeLiquidityTruth8140.preFdgThinPool9576(mintForProbe, liquidityUsd, \"PREFDG\")"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+          "contains": "if (LaneAgeLiquidityTruth8140.preFdgThinPool9576(mint, liquidityUsd, \"CHARTBUY\")) return null"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/IntakeUnknownTruth8418.kt",
+          "contains": "liquidityUsd <= V3_COLLAPSE_USD_9576 && !activeCurveExitSafe"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/v3/risk/FatalRiskChecker.kt",
+          "contains": "IntakeUnknownTruth8418.v3CollapseRefuses9576(candidate.mint, candidate.liquidityUsd)"
+        },
+        {
+          "file": "app/src/test/kotlin/com/lifecyclebot/engine/Aate9576OneCurveLiquidityAnswerTest.kt",
+          "contains": "theOldComparisonsAreGoneAndBothSitesAskTheOwner"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9576",
+          "change": "BotService LANE_PROBE_MIN_LIQ_USD (two sites) and FatalRiskChecker's raw <= 250.0 bar replaced by one curve-reading owner each; pool bars unchanged.",
+          "datamap": "## One liquidity answer before the final gate, and it reads the curve (9576)",
+          "approval": "Owner directed 14 December 2026 (sweep; fix in full)"
+        }
+      ]
     }
   ]
 }

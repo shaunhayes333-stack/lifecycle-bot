@@ -53,29 +53,6 @@ class BotService : Service() {
         // sealed FDG, capital, market integrity and execution authorities.
         fun manipulatedBuyerEnabled7609(): Boolean = true
 
-        // V5.9.1355 P0.3 — WAIT-override dust-probe controls.
-        // Below this liquidity a weak-WAIT candidate is hard-rejected from EXEC
-        // (no probe) because there isn't enough depth to even exit a dust probe.
-        // V5.9.1361 P0.6/volume — was 800.0, which blanket-blocked the large
-        // fraction of fresh meme intake sitting under $800 liquidity (operator:
-        // LANE_WAIT_OVERRIDE_BLOCKED=8984, projected exec/day collapsed to 107 vs
-        // the 500-1000 doctrine floor). A 0.04x DUST probe is ~0.01-0.02 SOL
-        // (~$2-4 notional) and exits cleanly against far less than $800 of depth,
-        // so the old floor was killing learning volume, not protecting exitability.
-        // Lower to $250: still enough to round-trip a dust position, but lets the
-        // brain keep getting real outcomes on thin pockets (never-disable mandate:
-        // weak pockets trade SMALL, never zero). This does NOT loosen normal-size
-        // entry — zero-score normal buys stay hard-blocked below.
-        // V5.9.1421 — QUALITY FLOOR (operator: "I want better and more quality
-        // tokens. this isnt a pumpfun bot ... its the full sol network on the
-        // memetrader"). Was 250.0 — which let $156-300 brand-new pump.fun rugs
-        // buy a dust probe. On the FULL Solana network a token under ~$2.5K
-        // liquidity is dust/rug, not a tradeable meme candidate. Raise the
-        // buy-side floor so the meme lanes will not open ANY position (not even
-        // a dust probe) below it. Discovery stays wide open (scanner unchanged);
-        // this is purely the BUY decision self-selecting depth. -1 (unknown
-        // liquidity) still passes — the zero-score gate handles those.
-        private const val LANE_PROBE_MIN_LIQ_USD = 1_500.0  // V5.9.1429 2500->1500: re-admit legit $1.5-2.5K tokens (3424 sweet spot), still rejects sub-$1K rug spam
 
         // V5.0.6604 §SPECIALIST_CONSENSUS_GATE (troubleshoot_agent P0 fix).
         //   Min UnifiedPolicyHead.predictWinProb required for a MEME specialist
@@ -14849,14 +14826,19 @@ class BotService : Service() {
             baseBlock.contains("thin", ignoreCase = true) ||
             baseBlock.contains("unknown h1", ignoreCase = true) ||
             baseBlock.contains("RC pending", ignoreCase = true)
-        // -1 liquidity = unknown → treat as "not a liquidity reject" (zero-score gate still applies)
-        val liqOk = liquidityUsd < 0.0 || liquidityUsd >= LANE_PROBE_MIN_LIQ_USD
+        // V5.0.9576 — one liquidity answer before the final gate, owned by LaneAgeLiquidityTruth8140 beside the curve rule
+        // (R160): a pool under the floor is thin, an exit-safe active curve is judged by its curve, -1 (not read) is not a
+        // liquidity reject. This file's own $1,500 comparison (V5.9.1355 → 1361 → 1421 → 1429) is gone.
+        val liqOk = !LaneAgeLiquidityTruth8140.preFdgThinPool9576(mintForProbe, liquidityUsd, "PREFDG")
         try { PipelineHealthCollector.labelInc("PREFDG_LANE_CANDIDATE_${lane.uppercase()}") } catch (_: Throwable) {}
         if (weakWait) {
             try { PipelineHealthCollector.labelInc("PREFDG_WEAK_WAIT_${lane.uppercase()}") } catch (_: Throwable) {}
             // V5.9.1361 P0.7/mandate — TWO distinct rejects, carefully separated:
-            //  (a) liquidity too thin to even exit a dust probe  → HARD BLOCK (we
-            //      could not sell it; blocking is genuine safety, not a strategy kill).
+            //  (a) a POOL too thin to even exit a dust probe  → HARD BLOCK (we could not sell it; blocking is genuine
+            //      safety, not a strategy kill). V5.0.9576: the pre-FDG record names THIS check. It used to file the
+            //      drop under the strategy's text (MOONSHOT|All quality gates failed, EXPRESS|Insufficient data:
+            //      thin_market), so the report blamed the strategy for a liquidity drop. The candidate's blockReason is
+            //      unchanged: FinalDecisionGate.baseSignalVerdict8203 still reads the base signal's own words.
             //  (b) zero-signal (score<=0 && conf<=10) but liquidity OK → route to a
             //      labelled DUST PROBE, NOT a hard block. P0.7 forbids a NORMAL-size
             //      buy from score=0/conf=0 — a tiny PROBE_ONLY trade is not a normal
@@ -14872,7 +14854,7 @@ class BotService : Service() {
                     PipelineHealthCollector.labelInc("PREFDG_DROP_THIN_LIQ_${lane.uppercase()}")
                     ForensicLogger.lifecycle("LANE_WAIT_OVERRIDE_BLOCKED",
                         "lane=$lane score=${"%.0f".format(laneBase.entryScore)} conf=${"%.0f".format(laneBase.aiConfidence)} liqUsd=${"%.0f".format(liquidityUsd)} reason=thin_liq block=${baseBlock.take(50)}")
-                    LearningLifecycleBus.preFdgReject("DROP_THIN_LIQ", lane, sourceForChop, mintForProbe, edgeSymbol4529, baseBlock, laneBase.entryScore, laneBase.aiConfidence, liquidityUsd, edgeMcap4529, edgeRegime4529)
+                    LearningLifecycleBus.preFdgReject("DROP_THIN_LIQ", lane, sourceForChop, mintForProbe, edgeSymbol4529, "THIN_POOL_UNDER_PRE_FDG_FLOOR_9576", laneBase.entryScore, laneBase.aiConfidence, liquidityUsd, edgeMcap4529, edgeRegime4529)
                 } catch (_: Throwable) {}
                 return laneBase.copy(
                     signal = "WAIT", finalSignal = "WAIT", shouldTrade = false,
@@ -26183,7 +26165,8 @@ if (hotExitHandledSweep) {
 
     /**
      * V5.0.7950 — the chart reader says BUY: the lane's candidate is a real buy, not a
-     * score-floor wait or a dust probe. Liquidity too thin to exit still refuses.
+     * score-floor wait or a dust probe. A pool too thin to exit still refuses: the same one answer the lane candidate
+     * builder reads (V5.0.9576, LaneAgeLiquidityTruth8140.preFdgThinPool9576), so an exit-safe curve is not "thin" here either.
      */
     private fun chartBuyDecision7950(
         base: com.lifecyclebot.data.CandidateDecision,
@@ -26192,7 +26175,7 @@ if (hotExitHandledSweep) {
         mint: String,
     ): com.lifecyclebot.data.CandidateDecision? {
         if (mint.isBlank()) return null
-        if (liquidityUsd >= 0.0 && liquidityUsd < LANE_PROBE_MIN_LIQ_USD) return null
+        if (LaneAgeLiquidityTruth8140.preFdgThinPool9576(mint, liquidityUsd, "CHARTBUY")) return null
         if (!com.lifecyclebot.engine.chart.ChartReader7950.admitsLive(mint, lane)) return null
         return base.copy(
             signal = "BUY", finalSignal = "BUY", shouldTrade = true, blockReason = "", edgeVeto = false,

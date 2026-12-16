@@ -17,8 +17,14 @@ approval.
 - **S2 — Measured before built.** Every behaviour change is backtested on the bot's own data (launch tape, true paths)
   before it is written; the numbers, the sample size, the error and the day-by-day split go in its DATA_MAP section.
   No number from memory, no guess.
-- **S3 — Additive only.** Nothing is killed or retired; it is made to work. A replaced line is marked
-  `// superseded by V5.0.NNNN — ...` and its old test pin is superseded, never deleted.
+- **S3 — Nothing is killed; every fix is done in full.** No feature, lane or behaviour is killed or retired; it is made
+  to work. The code that carries it is rewritten whole: the old or misread logic is removed or brought up to date at
+  every place it runs, with its callers and tests, never passed over with a new layer beside it. The build reports, by
+  file, what old code it replaced; a test pin on replaced code is rewritten to hold against the new code, never deleted
+  without a replacement. (Amended 5.0.9576. Owner, 14 Dec 2026: "its still full of badly built code built on
+  misinterpreted and old logic. nithing gets updated in full just passed over"; "any locked rules that no longer make
+  sense modify". Before: "Additive only. Nothing is killed or retired; it is made to work. A replaced line is marked
+  `// superseded by V5.0.NNNN — ...` and its old test pin is superseded, never deleted.")
 - **S4 — No new chokes.** No change adds a veto, a refusal or a gate that turns away trades unless it is money safety
   (rugs, freeze / mint authority, unsellable coins, exit depth) read on chain.
 - **S5 — Measurement never decides.** A recorder or grader (VenueTruth9250, EdgeTruth9248 and the like) admits and
@@ -497,3 +503,7 @@ Owner, 16 December 2026 Brisbane: "your grading off aggregate data which breaks 
 ## R156. A deep pool, graded per token, is its own admission door
 
 Owner, 16 December 2026: "grade per Token. then eliminate the trash and build a logic set in code the purely looks for trades that will deliver over 25% base profit average and returns uncapped beyond". A Solana meme coin off pump.fun with liquidity >= $10k and >= 1.5x its market cap, cap under $20k, carries DeepPool9569 evidence (58 % of 173 coins reached +25 %, 6 % lost 25 %). It is judged on its own live door; safety and every live-money door still bind. See the 9569 DATA_MAP entry.
+
+## R160. One liquidity answer before the final gate, and it reads the curve
+
+Owner, 14 December 2026: "its still full of badly built code built on misinterpreted and old logic. nithing gets updated in full just passed over". Two liquidity bars ran before the final gate with no curve reading, against R39 and R71: BotService's own $1,500 floor (lane candidate builder and chart-buy shortcut) and FatalRiskChecker's $250 "collapsed" bar. Both now ask one owner beside the curve rule (LaneAgeLiquidityTruth8140.preFdgThinPool9576, IntakeUnknownTruth8418.v3CollapseRefuses9576): a pool under the bar is refused as before; a coin on an active, not-graduated pump.fun curve that activeCurveExitSafe8319 calls exit-safe is judged by its curve. BotService and FatalRiskChecker keep no liquidity number of their own. See the 9576 DATA_MAP entry.

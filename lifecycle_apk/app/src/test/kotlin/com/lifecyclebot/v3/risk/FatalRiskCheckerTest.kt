@@ -67,6 +67,14 @@ class FatalRiskCheckerTest {
         assertFalse("RC_PENDING live plus transient fresh-launch flags must not recreate EXTREME_RUG_CRITICAL_score=1_RC_PENDING_LIVE", result.blocked)
     }
 
+    @Test fun a_collapsed_pool_still_fatals_9576() {
+        // V5.0.9576 — the bar is unchanged for a pool (no curve read for this mint): at or under $250 is LIQUIDITY_COLLAPSED
+        val checker = FatalRiskChecker(TradingConfigV3())
+        val result = checker.check(candidate(rawRiskScore = 100, liquidity = 250.0), ctx)
+        assertTrue("a pool at \$250 must remain fatal", result.blocked)
+        assertEquals("LIQUIDITY_COLLAPSED", result.reason)
+    }
+
     @Test fun score_0_confirmed_rug_still_fatals() {
         val checker = FatalRiskChecker(TradingConfigV3())
         val result = checker.check(candidate(rawRiskScore = 0), ctx)

@@ -126,7 +126,11 @@ class Aate9230RunnerHunterTest {
         assertTrue("the pick is read before every other market record", adm.indexOf("RunnerHunter9230.evidence9230(ts.mint, nowMs)") in 1 until adm.indexOf("yield(ReadyPocket9161.evidence9161("))
         assertTrue(adm.contains("RunnerHunter9230.KIND_9230)"))
         val la = src("engine/truth/LaneAuthority8577.kt")
-        assertTrue(la.contains("RunnerHunter9230.fireRecord9230(c.mint)") && la.contains("RunnerHunter9230.KIND_9230)"))
+        // V5.0.9576 — the pick's kind is pinned inside the set of kinds that answer the lane priors, not by the bracket that
+        // closed the set while it was the last entry: 5.0.9569 added the deep pool after it, and this line failed unseen
+        // because the test sources had stopped compiling one build earlier.
+        val answering9576 = la.substringAfter("private val PRIOR_ANSWERING_KINDS_8874: Set<String> = setOf(", "").substringBefore("\n\n")
+        assertTrue(la.contains("RunnerHunter9230.fireRecord9230(c.mint)") && answering9576.contains("RunnerHunter9230.KIND_9230"))
         assertTrue(src("engine/HunterWindow8293.kt").contains("runnerPicks9230(all, nowMs) + HandoffPriority8190.windowTargets8190"))
         assertTrue(src("engine/DecisionWindow9145.kt").contains("RunnerHunter9230.bandAnswer9230(pick, mint, execPx, nowMs)"))
         assertTrue(src("engine/truth/EntryEconomics8329.kt").contains("RunnerHunter9230.bandAnswer9230(intent.admissionProof?.hunterPick, ts.mint, px, nowMs)"))
