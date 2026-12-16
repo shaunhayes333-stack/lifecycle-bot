@@ -141,7 +141,7 @@
    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/sizing/SmartSizerV3.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9517SmallStakeTest.kt"
   },
   "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-  "tested_change": "7e128fab9ffec55b4e69925d7c8f6f379736c6a05295f1795b8d38bf512a6885",
+  "tested_change": "f632228f0cb99d87b38ca99e05c708c06c9e842c0e8cc780f21ba72c712bb179",
   "controls": 144,
   "historical_failure_flips": 36,
   "unexplained_changes": [],
