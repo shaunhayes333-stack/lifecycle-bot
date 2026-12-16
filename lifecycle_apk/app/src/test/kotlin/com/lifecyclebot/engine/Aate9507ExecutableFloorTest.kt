@@ -45,7 +45,7 @@ class Aate9507ExecutableFloorTest {
         assertFalse(padded.toString(), padded.open)
         assertEquals("RISK_SIZE_BELOW_EXECUTABLE_MINIMUM_7835", padded.reason)
         assertEquals(0.05, minimum(), 1e-12)
-        // superseded by V5.0.9573 (R142, owner "Small stake"): the route minimum is the fee wall, so this wallet holds
+        // superseded by V5.0.9574 (R142, owner "Small stake"): the route minimum is the fee wall, so this wallet holds
         // more routable slots and its per-position doctrine budget no longer funds a promotion to the old 0.05 floor
         // (CI on 202e699: ROUTE_MIN_PROMOTION_REFUSED_LOSS_BUDGET_8188). The candidate buys at the wall instead.
         val plain = LiveRiskPolicy7807.decide(observed(minimum()))

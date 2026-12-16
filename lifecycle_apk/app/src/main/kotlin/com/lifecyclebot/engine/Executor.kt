@@ -19438,16 +19438,36 @@ class Executor(
             }
         }
 
+    /**
+     * V5.0.9574 R159 — a live buy runs inline on its coin's supervisor worker, whose 15 s budget ends in Thread.interrupt.
+     * The buy is held (WorkerBudget9574): once it has sent a signed transaction the worker waits for it to confirm and
+     * book instead of cutting it (BOWIE, 23:37: confirmed on chain, cut before booking, filed as the owner's holding).
+     */
     private fun liveBuy(ts: TokenState, sol: Double, score: Double,
                         wallet: SolanaWallet, walletSol: Double,
                         identity: TradeIdentity? = null,
                         quality: String = "C",
                         skipGraduated: Boolean = false,
-                        layerTag: String = "",           // V5.9.386 — sub-trader journal tag
+                        layerTag: String = "",
                         layerTagEmoji: String = "",
                         finalityPrechecked: Boolean = false,
                         attemptId: String = "",
-                        executionContext: ExecutionContext? = null): Boolean {    // V5.9.386 — matching emoji
+                        executionContext: ExecutionContext? = null): Boolean =
+        com.lifecyclebot.engine.truth.WorkerBudget9574.hold9574(ts.mint) {
+            liveBuyBody9574(ts, sol, score, wallet, walletSol, identity, quality, skipGraduated, layerTag, layerTagEmoji,
+                finalityPrechecked, attemptId, executionContext)
+        }
+
+    private fun liveBuyBody9574(ts: TokenState, sol: Double, score: Double,
+                        wallet: SolanaWallet, walletSol: Double,
+                        identity: TradeIdentity?,
+                        quality: String,
+                        skipGraduated: Boolean,
+                        layerTag: String,           // V5.9.386 — sub-trader journal tag
+                        layerTagEmoji: String,
+                        finalityPrechecked: Boolean,
+                        attemptId: String,
+                        executionContext: ExecutionContext?): Boolean {    // V5.9.386 — matching emoji
         fun emitLiveBuyFail(ts: TokenState, sol: Double, reason: String, detail: String = "", attemptId8198: String = attemptId) {
             this.emitLiveBuyFail(ts, sol, reason, detail, attemptId8198)
         }
@@ -33289,28 +33309,36 @@ class Executor(
         val route = com.lifecyclebot.network.PumpRoute9118
         val lamports = kotlin.math.round(buySol * 1_000_000_000.0).toLong()
         val curveKey = route.curveOf9118(ts.mint)
-        val read = wallet.tradeRead9258("getMultipleAccounts", org.json.JSONArray().put(org.json.JSONArray().put(curveKey).put(ts.mint))   // V5.0.9258 — hedged
-            .put(org.json.JSONObject().put("encoding", "base64").put("commitment", "processed")))
-        val vals = read.optJSONObject("result")?.optJSONArray("value") ?: run { proof.inc9117("buyNoRead"); return null }   // V5.0.9206 — counted (was a silent end)
-        val curveData = vals.optJSONObject(0)?.takeIf { it.optString("owner") == tx.PUMP_PROGRAM_9117 }?.optJSONArray("data")?.optString(0)?.takeIf { it.isNotBlank() }?.let { java.util.Base64.getDecoder().decode(it) }
-        val baseProgram = vals.optJSONObject(1)?.optString("owner").orEmpty()
-        if (baseProgram != tx.TOKEN_PROGRAM_9117 && baseProgram != tx.TOKEN_2022_9117) { proof.inc9117("refused"); return null }
-        val curve = curveData?.let { tx.decodeCurve9117(it) }
-        if (curve != null) com.lifecyclebot.network.PumpMints9105.confirm9105(ts.mint, "CURVE_ACCOUNT_READ")
-        // V5.0.9231 — the build's own curve read is the coin's account reading (SOL curves only; a paired curve is in its quote's units)
-        if (curve != null && curve.quoteMint == tx.WSOL_9117 && !curve.complete && !curve.mayhem) try {   // a Mayhem curve is not LP proof
-            com.lifecyclebot.engine.truth.CurveReserves7951.noteAccount7951(ts.mint, curve.virtualQuote / 1e9, curve.virtualTokens / 1e6, curve.realQuote / 1e9)
-        } catch (_: Throwable) {}
-        val why = tx.refusal9117(curve, lamports)
-        if (why == null) {
-            val minOut = tx.minTokensOut9117(curve!!, lamports, slipPct)
-            if (minOut > 0L) {
-                proof.inc9117("built")
-                try { PipelineHealthCollector.labelInc("LOCAL_PUMP_BUY_BUILT_9117") } catch (_: Throwable) {}
-                return LocalPump9118(com.lifecyclebot.network.PumpFunDirectApi.BuiltTx(tx.buyTx9117(wallet.publicKeyB58, ts.mint, baseProgram, lamports, minOut,
-                    localMicro9118(ts.mint, priorityFeeSol, buySol, tx.CU_LIMIT_9117)), slipPct), curveKey, false, minOut)
+        // V5.0.9574 R159 — a coin already known to have left its curve for its PumpSwap pool goes straight to the route read,
+        //    which reads the curve and the mint itself: the curve read here was a second read of the same two accounts in a
+        //    row (TWO and TWENIGHT, 23:49 report: BUY_QUOTE_TRY -> BUY_TX_BUILT 2.3 s over three reads in a row).
+        var curve: com.lifecyclebot.network.PumpLocalTx9117.Curve9117? = null
+        var baseProgram = ""
+        var why: String? = null
+        if (!localPumpPool9118(ts.mint)) {
+            val read = wallet.tradeRead9258("getMultipleAccounts", org.json.JSONArray().put(org.json.JSONArray().put(curveKey).put(ts.mint))   // V5.0.9258 — hedged
+                .put(org.json.JSONObject().put("encoding", "base64").put("commitment", "processed")))
+            val vals = read.optJSONObject("result")?.optJSONArray("value") ?: run { proof.inc9117("buyNoRead"); return null }   // V5.0.9206 — counted (was a silent end)
+            val curveData = vals.optJSONObject(0)?.takeIf { it.optString("owner") == tx.PUMP_PROGRAM_9117 }?.optJSONArray("data")?.optString(0)?.takeIf { it.isNotBlank() }?.let { java.util.Base64.getDecoder().decode(it) }
+            baseProgram = vals.optJSONObject(1)?.optString("owner").orEmpty()
+            if (baseProgram != tx.TOKEN_PROGRAM_9117 && baseProgram != tx.TOKEN_2022_9117) { proof.inc9117("refused"); return null }
+            curve = curveData?.let { tx.decodeCurve9117(it) }
+            if (curve != null) com.lifecyclebot.network.PumpMints9105.confirm9105(ts.mint, "CURVE_ACCOUNT_READ")
+            // V5.0.9231 — the build's own curve read is the coin's account reading (SOL curves only; a paired curve is in its quote's units)
+            if (curve != null && curve.quoteMint == tx.WSOL_9117 && !curve.complete && !curve.mayhem) try {   // a Mayhem curve is not LP proof
+                com.lifecyclebot.engine.truth.CurveReserves7951.noteAccount7951(ts.mint, curve.virtualQuote / 1e9, curve.virtualTokens / 1e6, curve.realQuote / 1e9)
+            } catch (_: Throwable) {}
+            why = tx.refusal9117(curve, lamports)
+            if (why == null) {
+                val minOut = tx.minTokensOut9117(curve!!, lamports, slipPct)
+                if (minOut > 0L) {
+                    proof.inc9117("built")
+                    try { PipelineHealthCollector.labelInc("LOCAL_PUMP_BUY_BUILT_9117") } catch (_: Throwable) {}
+                    return LocalPump9118(com.lifecyclebot.network.PumpFunDirectApi.BuiltTx(tx.buyTx9117(wallet.publicKeyB58, ts.mint, baseProgram, lamports, minOut,
+                        localMicro9118(ts.mint, priorityFeeSol, buySol, tx.CU_LIMIT_9117)), slipPct), curveKey, false, minOut)
+                }
             }
-        }
+        } else com.lifecyclebot.network.PumpLocalProof9117.inc9117("poolNoCurveRead9574")
         // V5.0.9118 — the multi-hop route (one to three curves / pump pools from SOL)
         val resolved9118 = route.resolve9118(wallet, ts.mint)
         // V5.0.9124 — a curve paired with a NON-pump token (USDC, an xStock): Jupiter's SOL -> quote swap and the v3 buy in one transaction

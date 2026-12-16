@@ -4942,6 +4942,39 @@
           "approval": "Owner 14 December Brisbane, “the score is meant to be fluid and learnt not locked” and “any locked rules that no longer make sense modify”."
         }
       ]
+    },
+    {
+      "id": "R159_SENT_BUY_STAYS_THE_BOTS_9574",
+      "rule": "A coin's supervisor worker is cut at its 15 s budget, except while that coin's live buy has a signed transaction sent and the buy call has not returned: then the worker, the safety-net watchdog and the lease prune wait for the buy to confirm and book, up to 90 s more. Any buy the bot signed that reached or may have reached the chain (SignedTxLedger8085 rows not refused or failed, ExecTrace9087 confirmed legs, fill lots) is the bot's inventory, never the owner's hand buy. A migrated pump coin's local route reads its pool vaults in the same chain read as the pool.",
+      "owner": "Owner, 14 December Brisbane: “it needs to speed up the point from where a decision is made to landing”; 23:54 “its still full of badly built code built on misinterpreted and old logic. nithing gets updated in full just passed over”.",
+      "evidence": "23:49 report 14 Dec, build 9514 live: BOWIE (2rfqNmyo9rugijDtFhKkgzPaGDGMEYux6HVKRU9Jpump) BUY confirmed in 6.4 s at 23:37:47, SUPERVISOR_TIMEOUT_PER_MINT|2rfqNmyo9r count=1, BUY ok=2 for three buys on chain, then OWNER_MANUAL_7976 / HOST_TRACKS_UNOWNED_HOLDING: no exit managed it. TWO and TWENIGHT spent 2.3 s from quote to built transaction over three chain reads in a row. Aate9574BotBuyStaysBotsTest, Aate9574OneReadRouteTest.",
+      "datamap": "## 5.0.9574. A sent buy stays the bot's; one chain read for a migrated coin; 9517 on the current main",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+          "contains": "com.lifecyclebot.engine.truth.WorkerBudget9574.run9574(mint, SUPERVISOR_WORKER_TIMEOUT_MS"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
+          "contains": "com.lifecyclebot.engine.truth.WorkerBudget9574.hold9574(ts.mint)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/OwnerManualHoldings7976.kt",
+          "contains": "ExecTrace9087.confirmedSends9574(\"BUY\")"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/PumpRoute9118.kt",
+          "contains": "val vaultKeys9574 = poolVaultKeys9574(solPool, mint, wsol)"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9574",
+          "change": "New.",
+          "datamap": "## 5.0.9574. A sent buy stays the bot's; one chain read for a migrated coin; 9517 on the current main",
+          "approval": "Owner, 14 December Brisbane: “it needs to speed up the point from where a decision is made to landing”; 23:54 “its still full of badly built code built on misinterpreted and old logic. nithing gets updated in full just passed over”."
+        }
+      ]
     }
   ]
 }

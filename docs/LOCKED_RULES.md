@@ -522,3 +522,11 @@ Owner, 16 December 2026 Brisbane: "your grading off aggregate data which breaks 
 ## R156. A deep pool, graded per token, is its own admission door
 
 Owner, 16 December 2026: "grade per Token. then eliminate the trash and build a logic set in code the purely looks for trades that will deliver over 25% base profit average and returns uncapped beyond". A Solana meme coin off pump.fun with liquidity >= $10k and >= 1.5x its market cap, cap under $20k, carries DeepPool9569 evidence (58 % of 173 coins reached +25 %, 6 % lost 25 %). It is judged on its own live door; safety and every live-money door still bind. See the 9569 DATA_MAP entry.
+
+## R159. A sent buy stays the bot's
+
+Owner, 14 December Brisbane: "it needs to speed up the point from where a decision is made to landing" and, at 23:54, "its still full of badly built code built on misinterpreted and old logic. nithing gets updated in full just passed over".
+
+A coin's worker is cut at its 15 s budget, except while that coin's live buy has sent a signed transaction and the buy call has not returned. Then the worker, the safety-net watchdog and the lease prune wait for the buy to confirm and book, up to 90 s more. Every buy the bot signed that reached or may have reached the chain (signed-tx rows not refused or failed, confirmed buy legs, fill lots) is the bot's inventory, never the owner's hand buy. A migrated pump coin's local route reads its pool vaults in the same chain read as the pool, and the build skips its second curve read.
+
+Evidence, coin by coin from the 23:49 report (build 9514 live): BOWIE bought and confirmed in 6.4 s at 23:37:47, its worker was cut once by the 15 s budget, two of three buys were booked, and the wallet scan filed BOWIE as the owner's holding, outside every exit. TWO and TWENIGHT spent 2.3 s from quote to built transaction over three chain reads in a row. Aate9574BotBuyStaysBotsTest, Aate9574OneReadRouteTest.
