@@ -181,7 +181,7 @@ def probe(mints, out):
 # ───────────────────────── fetch: every named coin's creator and that creator's other coins ─────────────────────────
 
 _last_rpc = [0.0]
-_stats = {"rpc_calls": 0, "rpc_retries": 0, "rpc_failed": 0, "rpc_cut_short": 0, "dex_calls": 0, "dex_failed": 0}
+_stats = {"rpc_calls": 0, "rpc_retries": 0, "rpc_failed": 0, "rpc_cut_short": 0, "dex_calls": 0, "dex_failed": 0, "batch_calls": 0, "batch_failed": 0, "batch_answers": 0, "batch_given_up": 0}
 RPC_GAP_S = 0.30
 ZERO_KEY = "1" * 32
 MASS_CURVES = 20000
@@ -212,6 +212,34 @@ def rpc_ok(method, params, tries=7):
         time.sleep(wait)
     _stats["rpc_failed"] += 1
     return None
+
+
+_batch = [8]   # curves per grouped request; drops to 1 when the service will not answer grouped requests
+
+
+def rpc_batch(method, params_list):
+    """Several calls of one method in one request. Returns {index: result} for those answered; {} when the request failed."""
+    gap = RPC_GAP_S - (time.time() - _last_rpc[0])
+    if gap > 0:
+        time.sleep(gap)
+    st, tx = http(RPCS[0], [{"jsonrpc": "2.0", "id": i, "method": method, "params": p} for i, p in enumerate(params_list)], timeout=40)
+    _last_rpc[0] = time.time()
+    _stats["batch_calls"] += 1
+    out = {}
+    if st == 200:
+        try:
+            j = json.loads(tx)
+        except Exception:
+            j = None
+        if isinstance(j, list):
+            for r in j:
+                if isinstance(r, dict) and "result" in r and isinstance(r.get("id"), int):
+                    out[r["id"]] = r["result"]
+    if not out:
+        _stats["batch_failed"] += 1
+    else:
+        _stats["batch_answers"] += len(out)
+    return out
 
 
 def decode_curve(raw):
@@ -437,17 +465,29 @@ def fetch(job, out, shard=None, base=None):
         e["birth"] = b
         return True
 
-    for c in sorted(listed, key=lambda c: -(c.get("peak_pct") or 0)):
-        e = coins.get(c["mint"])
-        if not e or not e.get("curve") or e.get("birth") or e.get("creator_source") not in ("curve", "curve_has_no_creator") or not mine(c["mint"]):
-            continue
-        if out_of_time(15):
-            break
-        if not birth_of(c["mint"], e):
-            short[0] = True
-    save(state, out)
-    print("D births", sum(1 for e in coins.values() if e.get("birth")), "left_s", int(left()), flush=True)
+    def is_rep(c):
+        return "CREATOR_REPEAT" in ((c.get("gate") or "") + (c.get("admission") or "") + (c.get("fdg") or "") + (c.get("binding") or ""))
 
+    def births(pick, pages):
+        nonlocal max_pages
+        max_pages = pages
+        for c in sorted(listed, key=lambda c: -(c.get("peak_pct") or 0)):
+            e = coins.get(c["mint"])
+            if not pick(c) or not e or not e.get("curve") or e.get("creator_source") not in ("curve", "curve_has_no_creator") or not mine(c["mint"]):
+                continue
+            b = e.get("birth")
+            if b and not (str(b.get("state", "")).startswith("more_than_") and e.get("birth_pages", 0) < pages):
+                continue
+            e.pop("birth", None)
+            if out_of_time(15):
+                break
+            if not birth_of(c["mint"], e):
+                short[0] = True
+        save(state, out)
+        print("D births", sum(1 for e in coins.values() if e.get("birth")), "left_s", int(left()), flush=True)
+
+    # the coins the live rule refused as a repeat creator come first, read as deep as it takes
+    births(is_rep, int(job.get("birth_pages_refused", 60)))
 
     # C2. the chain itself, one read per curve: its newest 1,000 signatures. The newest = the curve's last activity (for a
     #     completed curve that is when it graduated); the oldest = its creation when it has under 1,000.
@@ -491,17 +531,55 @@ def fetch(job, out, shard=None, base=None):
                     if "ns" not in cv[a] and mine(a):
                         yield a, cv[a]
 
+    def take(v, sigs):
+        v["ns"] = len(sigs)
+        if sigs:
+            v["last"] = sigs[0].get("blockTime")
+            if len(sigs) < 1000 and sigs[-1].get("blockTime"):
+                v["t"] = sigs[-1]["blockTime"] * 1000
+                v["tsrc"] = "chain"
+            elif sigs[-1].get("blockTime"):
+                v["t_before"] = sigs[-1]["blockTime"] * 1000   # created at or before this (1,000+ transactions)
+
     n = 0
-    for a, v in want_passes():
+    fails = 0
+    todo = list(want_passes())
+    i = 0
+    while i < len(todo):
         if out_of_time(12):
             break
-        if not date_curve(a, v):
-            short[0] = True
-        n += 1
-        if n % 150 == 0:
+        if _batch[0] > 1:
+            part = todo[i:i + _batch[0]]
+            got = rpc_batch("getSignaturesForAddress", [[a, {"limit": 1000}] for a, _ in part])
+            if not got:
+                fails += 1
+                if fails >= 3:
+                    _batch[0] = 1   # the service will not answer grouped requests: one curve per request from here
+                    _stats["batch_given_up"] += 1
+                else:
+                    time.sleep(min(20.0, 3.0 * fails))
+                continue
+            fails = 0
+            for k, (a, v) in enumerate(part):
+                if isinstance(got.get(k), list):
+                    take(v, got[k])
+                else:
+                    short[0] = True   # left for the next round
+            i += len(part)
+            n += len(part)
+        else:
+            a, v = todo[i]
+            if not date_curve(a, v):
+                short[0] = True
+            i += 1
+            n += 1
+        if n % 150 < (_batch[0] if _batch[0] > 1 else 1):
             save(state, out)
     save(state, out)
     print("C2 dated", sum(1 for c in creators.values() for v in (c["curves"] or {}).values() if "ns" in v), "rpc", _stats, "left_s", int(left()), flush=True)
+
+    # D again: every other named coin's creation transaction, biggest runner first
+    births(lambda c: True, int(job.get("birth_pages", 12)))
 
     # C3. a completed curve Dexscreener no longer lists as a pump.fun pair: its token account names the mint
     for cr, c in order:

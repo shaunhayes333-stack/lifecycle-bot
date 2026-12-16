@@ -5,6 +5,7 @@
  "sig_cap_per_creator": 250,
  "birth_pages": 12,
  "shards": 8,
- "sample_per_creator": 40,
- "date_all_up_to": 60
+ "sample_per_creator": 12,
+ "date_all_up_to": 60,
+ "birth_pages_refused": 60
 }
