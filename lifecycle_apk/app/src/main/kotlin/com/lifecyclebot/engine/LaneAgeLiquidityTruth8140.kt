@@ -307,6 +307,28 @@ object LaneAgeLiquidityTruth8140 {
         "curveFloor9396{" + fdgCurveExempt9396.entries.sortedBy { it.key }.joinToString(" ") { "${it.key}=${it.value.get()}" } + "}"
 
     /**
+     * V5.0.9576 §ONE_LIQUIDITY_ANSWER_BEFORE_THE_FINAL_GATE — BotService carried its own $1,500 floor (V5.9.1429,
+     * LANE_PROBE_MIN_LIQ_USD) in the lane candidate builder and again in the chart-buy shortcut, one step BEFORE the
+     * final gate, with no curve reading: 5.0.9546 dropped 321 lane candidates in 371 s there (3XVFew69 at $544 read
+     * liquidity, MOONSHOT score 52 and EXPRESS score 53) while the 9396 exemption one step later ran once. That floor
+     * now lives here, beside the curve rule it must read: a POOL under the floor is thin; a coin on an ACTIVE,
+     * not-graduated pump.fun curve that [activeCurveExitSafe8319] calls exit-safe is judged by its curve (R39, R71).
+     * Unknown liquidity (negative, the caller's "not read" value) is not a liquidity refusal, as before; a value that
+     * is not a number is not a liquidity answer and stays thin.
+     */
+    const val PRE_FDG_POOL_FLOOR_USD_9576 = 1_500.0
+
+    /** Pure: is [liquidityUsd] a thin pool at the pre-FDG floor, given whether the curve rule exempts the coin? */
+    fun preFdgThinPool9576(liquidityUsd: Double, curveExempt: Boolean): Boolean =
+        !(liquidityUsd < 0.0) && !(liquidityUsd >= PRE_FDG_POOL_FLOOR_USD_9576) && !curveExempt
+
+    /** Runtime: [preFdgThinPool9576] for [mint]; reads the curve only below the floor. [floor] names the caller in [curveFloorLine9396]. */
+    fun preFdgThinPool9576(mint: String, liquidityUsd: Double, floor: String, nowMs: Long = System.currentTimeMillis()): Boolean {
+        if (liquidityUsd < 0.0 || liquidityUsd >= PRE_FDG_POOL_FLOOR_USD_9576) return false
+        return preFdgThinPool9576(liquidityUsd, mint.isNotBlank() && fdgCurveFloorExempt9396(mint, false, floor, nowMs))
+    }
+
+    /**
      * V5.0.9010 §A_HELD_CURVE_POSITION_IS_PAID_BY_THE_CURVE — a bonding curve holds the SOL of every token it has sold, the
      * holder's own included, and its price is a function of its reserves alone: it cannot be drained under a holder without
      * the price falling first, which the position's own price lines already read (LaunchWindow8379's floor, the stops). The

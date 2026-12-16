@@ -323,6 +323,7 @@ jobs:
             --tests '*Aate8527DecisionScoreDirectionTest*' \
             --tests '*Aate9561*' \
             --tests '*Aate9567*' \
+            --tests '*Aate9576*' \
             --tests '*Aate8185RemainingGaps*' \
             --tests '*Aate8322TailCaps*' \
             --tests '*Aate8290PredictiveAudit*' \

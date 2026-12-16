@@ -1,65 +1,66 @@
 {
-  "version": "5.0.9569",
-  "baseline": "a49f0d9bdc59b204c9b46c6874c66cfa11a52805",
-  "hypothesis": "A Solana meme coin off pump.fun whose pool liquidity is >= $10k and >= 1.5x its market cap, cap under $20k, is admitted on DeepPool9569 evidence: graded per token on the owner's 12-16 Dec edge dataset, 58% of 173 coins reached +25% after cost and 6% lost 25%, every day positive. Only the evidence and its own live door are added; safety and live-money doors unchanged.",
+  "version": "5.0.9576",
+  "baseline": "08dfa34d9834c223dda756149c2083561c294d81",
+  "hypothesis": "Two liquidity bars ahead of the final gate (BotService $1,500 pre-gate floor, FatalRiskChecker $250 collapse bar) refused coins on an active exit-safe pump.fun curve that the locked curve rule (R39, R71, 8418) passes one step either side. Moving each bar to one owner that reads that curve rule stops those two refusals for exit-safe curve coins and changes nothing for pools, graduated coins or unread curves. The one unit test left failing once main's test sources compiled again (Aate9230RunnerHunterTest.wired, a text pin on a closing bracket that 5.0.9569 moved) pins the kind inside its set instead.",
   "authority": {
-    "entry": "DeepPool9569 is one more market-cell evidence kind: it answers lane priors and a weaker hand-built economics move, and is judged on its own live door. Hard safety, holders, sellability, fresh price, sizing and every post-admission live-money door unchanged.",
-    "exit": "Unchanged: CoinExit9452 (half at +2R, the rest trailed without a cap)."
+    "entry": "Existing lanes, CandidateAdmission8136, FinalDecisionGate and PreTradeHardGate decide every buy as before; this build only stops two pre-gate liquidity bars from refusing an exit-safe curve coin. Pool bars unchanged.",
+    "exit": "No exit, sizing, route or order change."
   },
   "regression_risks": [
-    "The record comes from 15-minute labels on five days; live fills, slippage and venue may differ, so the door's own live closes must hold it if it loses.",
-    "Liquidity read wrong on a new pool could admit a coin outside the measured shape; the pool test needs both liquidity and market cap read.",
-    "Do not treat source contract checks as full Android or live behavior proof."
+    "An exit-safe curve coin with very little read USD liquidity now reaches the lanes and the final gate; every later check (final gate, PreTradeHardGate, holder rules, exit-depth) must still bind. Covered by leaving those files untouched.",
+    "activeCurveExitSafe8319 wrong or stale would exempt a coin; it returns false on an unread or stale curve and on any error, so the bars stand.",
+    "NaN liquidity at the chart-buy shortcut is now thin (was passed); negative (not read) is unchanged.",
+    "Source-contract tests are not Android or live proof."
   ],
   "metrics": {
     "discovery": {
-      "mechanism": "More admissions of deep-pool coins (about 35 coins a day in the dataset; the bot admitted 36% of them).",
-      "measure": "Original watch, signal observation, candidate version and actual entry path without merging stages.",
-      "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
-      "missing": "No live before/after evidence yet; dataset backtest only (per token, day split)."
+      "mechanism": "Exit-safe curve coins are no longer ended at the V3 fatal check (LIQUIDITY_COLLAPSED) before any lane sees them.",
+      "measure": "Per coin from the phone report: V3_FATAL_EARLY_RETURN reason, PREFDG_DROP_THIN_LIQ, curveFloor9396 PREFDG and CHARTBUY, V3_COLLAPSE_CURVE_EXIT_SAFE_9576, and each named coin's first refusal.",
+      "acceptance": "LIQUIDITY_COLLAPSED and DROP_THIN_LIQ fire only on pools; no pool under either bar is admitted; no other refusal count moves for a reason this build does not explain.",
+      "missing": "No handset run of this build; no profit claim; the edge dataset was not available to backtest outcomes of the admitted curve coins."
     },
     "buys": {
-      "mechanism": "More admissions of deep-pool coins (about 35 coins a day in the dataset; the bot admitted 36% of them).",
-      "measure": "Matched per-mint quote, size, costs and signature; count deadline and refusal separately.",
-      "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
-      "missing": "No live before/after evidence yet; dataset backtest only (per token, day split)."
+      "mechanism": "Exit-safe curve coins under $1,500 of read liquidity are no longer dropped in the lane candidate builder or the chart-buy shortcut; the final gate and every live-money door still decide.",
+      "measure": "Per coin from the phone report: V3_FATAL_EARLY_RETURN reason, PREFDG_DROP_THIN_LIQ, curveFloor9396 PREFDG and CHARTBUY, V3_COLLAPSE_CURVE_EXIT_SAFE_9576, and each named coin's first refusal.",
+      "acceptance": "LIQUIDITY_COLLAPSED and DROP_THIN_LIQ fire only on pools; no pool under either bar is admitted; no other refusal count moves for a reason this build does not explain.",
+      "missing": "No handset run of this build; no profit claim; the edge dataset was not available to backtest outcomes of the admitted curve coins."
     },
     "decision_delay": {
       "mechanism": "No change claimed in this metric.",
-      "measure": "Same sealed candidate into exact executor invocation/confirmed signature, and count missing executions.",
-      "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
-      "missing": "No live before/after evidence yet; dataset backtest only (per token, day split)."
+      "measure": "Per coin from the phone report: V3_FATAL_EARLY_RETURN reason, PREFDG_DROP_THIN_LIQ, curveFloor9396 PREFDG and CHARTBUY, V3_COLLAPSE_CURVE_EXIT_SAFE_9576, and each named coin's first refusal.",
+      "acceptance": "LIQUIDITY_COLLAPSED and DROP_THIN_LIQ fire only on pools; no pool under either bar is admitted; no other refusal count moves for a reason this build does not explain.",
+      "missing": "No handset run of this build; no profit claim; the edge dataset was not available to backtest outcomes of the admitted curve coins."
     },
     "buy_delay": {
       "mechanism": "No change claimed in this metric.",
-      "measure": "Original sealed clock through provider, signing and confirmation, preserving unfilled legs.",
-      "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
-      "missing": "No live before/after evidence yet; dataset backtest only (per token, day split)."
+      "measure": "Per coin from the phone report: V3_FATAL_EARLY_RETURN reason, PREFDG_DROP_THIN_LIQ, curveFloor9396 PREFDG and CHARTBUY, V3_COLLAPSE_CURVE_EXIT_SAFE_9576, and each named coin's first refusal.",
+      "acceptance": "LIQUIDITY_COLLAPSED and DROP_THIN_LIQ fire only on pools; no pool under either bar is admitted; no other refusal count moves for a reason this build does not explain.",
+      "missing": "No handset run of this build; no profit claim; the edge dataset was not available to backtest outcomes of the admitted curve coins."
     },
     "speed": {
       "mechanism": "No change claimed in this metric.",
-      "measure": "Compare same-input route/call/landing windows; keep retry, partial and missing facts.",
-      "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
-      "missing": "No live before/after evidence yet; dataset backtest only (per token, day split)."
+      "measure": "Per coin from the phone report: V3_FATAL_EARLY_RETURN reason, PREFDG_DROP_THIN_LIQ, curveFloor9396 PREFDG and CHARTBUY, V3_COLLAPSE_CURVE_EXIT_SAFE_9576, and each named coin's first refusal.",
+      "acceptance": "LIQUIDITY_COLLAPSED and DROP_THIN_LIQ fire only on pools; no pool under either bar is admitted; no other refusal count moves for a reason this build does not explain.",
+      "missing": "No handset run of this build; no profit claim; the edge dataset was not available to backtest outcomes of the admitted curve coins."
     },
     "profit_capture": {
-      "mechanism": "More admissions of deep-pool coins (about 35 coins a day in the dataset; the bot admitted 36% of them).",
-      "measure": "Same position and after-cost receipts including partials, unpriced, pending and manual outcomes.",
-      "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
-      "missing": "No live before/after evidence yet; dataset backtest only (per token, day split)."
+      "mechanism": "No change claimed in this metric.",
+      "measure": "Per coin from the phone report: V3_FATAL_EARLY_RETURN reason, PREFDG_DROP_THIN_LIQ, curveFloor9396 PREFDG and CHARTBUY, V3_COLLAPSE_CURVE_EXIT_SAFE_9576, and each named coin's first refusal.",
+      "acceptance": "LIQUIDITY_COLLAPSED and DROP_THIN_LIQ fire only on pools; no pool under either bar is admitted; no other refusal count moves for a reason this build does not explain.",
+      "missing": "No handset run of this build; no profit claim; the edge dataset was not available to backtest outcomes of the admitted curve coins."
     },
     "net_equity": {
-      "mechanism": "More admissions of deep-pool coins (about 35 coins a day in the dataset; the bot admitted 36% of them).",
-      "measure": "Original $25 after-cost account equity path net of flows, with actual executable results and independent comparison.",
-      "acceptance": "Evidence of scoped behavior with adjacent same-owner controls and no unexpected outcome change. Preserve the ten-second target and original controls.",
-      "missing": "No live before/after evidence yet; dataset backtest only (per token, day split)."
+      "mechanism": "No change claimed in this metric. More curve coins reach the gates; whether that earns is unproven and must be read coin by coin on the next report.",
+      "measure": "Per coin from the phone report: V3_FATAL_EARLY_RETURN reason, PREFDG_DROP_THIN_LIQ, curveFloor9396 PREFDG and CHARTBUY, V3_COLLAPSE_CURVE_EXIT_SAFE_9576, and each named coin's first refusal.",
+      "acceptance": "LIQUIDITY_COLLAPSED and DROP_THIN_LIQ fire only on pools; no pool under either bar is admitted; no other refusal count moves for a reason this build does not explain.",
+      "missing": "No handset run of this build; no profit claim; the edge dataset was not available to backtest outcomes of the admitted curve coins."
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/DeepPool9569.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LiveDiscipline8985.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaneAuthority8577.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/IntakeUnknownTruth8418.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LaneAgeLiquidityTruth8140.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/risk/FatalRiskChecker.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -73,29 +74,29 @@
     "tools/paired_evidence.py",
     "tools/test_dual_capture_evidence.py",
     "tools/test_no_regression.py",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8185RemainingGapsTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8322TailCapsTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8290PredictiveAuditTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9462HeapOwnersAndFluidExitsTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9567BugHuntTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9562SetupEconomicsRankTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8198HeldReserveMarkTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9569DeepPoolTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9017PaperLotLeavesTheBooksTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9576OneCurveLiquidityAnswerTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/v3/risk/FatalRiskCheckerTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9396TheFinalGateReadsACurveTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9230RunnerHunterTest.kt"
   ],
   "non_regression": {
-    "coverage": {},
+    "coverage": {
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9576OneCurveLiquidityAnswerTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/IntakeUnknownTruth8418.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9576OneCurveLiquidityAnswerTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LaneAgeLiquidityTruth8140.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9576OneCurveLiquidityAnswerTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/risk/FatalRiskChecker.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/v3/risk/FatalRiskCheckerTest.kt"
+    },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "c14fa16850eba561c63e92e80301106ba49f34ffa2d0d9d9f65c20917d56d66e",
+    "tested_change": "6f66beb6e404ef5e2aed796559ba3c92ca30a9efd5a64817315806ca87657633",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": {
-    "before": "Provisional economics refused unresolved LIVE data; original decimal conversion allocated.",
-    "after_prediction": "Missing critical LIVE data waits; identical held quantity bits with fewer common allocations.",
-    "after_measured": "Focused JVM replay only; shipping depends on exact Android release and runtime checks. No live profit claim.",
-    "rollback": "Block candidate if required checks fail."
+    "before": "5.0.9546 phone report 15 Dec 16:29, 371 s: V3_FATAL_EARLY_RETURN 340 (LIQUIDITY_COLLAPSED on curve coins 9wcGwev1, B2rjQNab, 5npTXabx), PREFDG_DROP_THIN_LIQ 321 (3XVFew69 at $544), curveFloor9396 EXEC=1 LIVE500=1 WATCH=1. Build AATE APK red on main since 5.0.9553; unit-test sources did not compile from 5.0.9568 until main's 08dfa34. First GitHub run of this build on a compiling suite (16 Dec 15:00 UTC): 13,617 tests, 1 failed, Aate9230RunnerHunterTest.wired at line 129.",
+    "after_prediction": "LIQUIDITY_COLLAPSED and DROP_THIN_LIQ only on pools and unread curves; V3_COLLAPSE_CURVE_EXIT_SAFE_9576 and curveFloor9396 PREFDG count the curve coins that now go on to the lanes and the final gate; the whole unit suite passes with Aate9230RunnerHunterTest.wired pinned inside its set.",
+    "after_measured": "Not measured on a phone. Python release, tools and locked-rule checks run locally; Kotlin compile and unit tests run only in the GitHub build. The repaired pin was checked against the current LaneAuthority8577.kt text locally: the set is found and holds RunnerHunter9230.KIND_9230.",
+    "rollback": "Revert this commit; no data migration, no stored state."
   }
 }
