@@ -325,6 +325,86 @@ def fetch(job, out):
     print("B creators", len(creators), "curves", sum(len(c["curves"] or {}) for c in creators.values()), "left_s", int(left()),
           "biggest", sorted(((len(c["curves"] or {}) or c.get("mass", 0)), k[:6]) for k, c in creators.items())[-6:], flush=True)
 
+    # D. each named coin's own creation transaction: who signed it and who it named as creator AT BIRTH (the curve's
+    #    creator field can be changed later, so the birth event is the proof of who launched the coin)
+    CREATE_DISC = bytes([27, 114, 169, 77, 222, 235, 99, 118])
+    max_pages = int(job.get("birth_pages", 12))
+
+    def birth_of(mint, e):
+        before = e.get("birth_cursor")
+        pages = e.get("birth_pages", 0)
+        oldest = e.get("birth_oldest")
+        while pages < max_pages:
+            if out_of_time(15):
+                return False
+            opt = {"limit": 1000}
+            if before:
+                opt["before"] = before
+            sigs = rpc_ok("getSignaturesForAddress", [e["curve"], opt], tries=5)
+            if sigs is None:
+                return False
+            pages += 1
+            e["birth_pages"] = pages
+            if sigs:
+                oldest = sigs[-1]["signature"]
+                before = oldest
+                e["birth_cursor"] = before
+                e["birth_oldest"] = oldest
+            if len(sigs) < 1000:
+                break
+        else:
+            e["birth"] = {"state": "more_than_%d_pages" % max_pages}
+            return True
+        if not oldest:
+            e["birth"] = {"state": "no_signatures"}
+            return True
+        tx = rpc_ok("getTransaction", [oldest, {"encoding": "json", "maxSupportedTransactionVersion": 0}], tries=5)
+        if tx is None:
+            return False
+        b = {"state": "no_create_event", "sig": oldest, "t": (tx.get("blockTime") or 0) * 1000}
+        try:
+            keys = tx["transaction"]["message"]["accountKeys"]
+            b["signer"] = keys[0]
+        except Exception:
+            pass
+        for line in ((tx.get("meta") or {}).get("logMessages") or []):
+            if not line.startswith("Program data: "):
+                continue
+            try:
+                raw = base64.b64decode(line[14:].strip())
+            except Exception:
+                continue
+            if raw[:8] != CREATE_DISC:
+                continue
+            off = 8
+            try:
+                for _ in range(3):
+                    n = int.from_bytes(raw[off:off + 4], "little")
+                    off += 4 + n
+                ev_mint = b58encode(raw[off:off + 32]); off += 64
+                user = b58encode(raw[off:off + 32]); off += 32
+                creator = b58encode(raw[off:off + 32]) if len(raw) >= off + 32 else ""
+            except Exception:
+                continue
+            if ev_mint != mint:
+                continue
+            b.update(state="ok", user=user, creator=creator)
+            break
+        e["birth"] = b
+        return True
+
+    for c in sorted(listed, key=lambda c: -(c.get("peak_pct") or 0)):
+        e = coins.get(c["mint"])
+        if not e or not e.get("curve") or e.get("birth") or e.get("creator_source") not in ("curve", "curve_has_no_creator"):
+            continue
+        if out_of_time(15):
+            break
+        if not birth_of(c["mint"], e):
+            short[0] = True
+    save(state, out)
+    print("D births", sum(1 for e in coins.values() if e.get("birth")), "left_s", int(left()), flush=True)
+
+
     # C1. Dexscreener: a pump.fun curve address is its pair address -> mint, symbol, created time, cap now (30 per call)
     ask = [a for c in creators.values() for a, v in (c["curves"] or {}).items() if "dx" not in v]
     by_addr = {a: v for c in creators.values() for a, v in (c["curves"] or {}).items()}
