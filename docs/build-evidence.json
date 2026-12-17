@@ -1,7 +1,7 @@
 {
-  "version": "5.0.9615",
-  "baseline": "6d051fe37200a828547a1af8c3ab40e902736ab7",
-  "hypothesis": "Rules that refuse coins are tested per token against their own lane's admitted coins before they change. This build adds the tester and locks the test (R182); it loosens no rule, because only two of 36 rules pass and both rest on about 30 coins.",
+  "version": "5.0.9616",
+  "baseline": "a6e8c59bb2bfbd6edf58e08f093221be7621d96d",
+  "hypothesis": "5.0.9615's rule tester dropped a rule's best coin and required a positive daily mean, which hides the coins that ran. This build keeps every coin, names every refused coin that ran at least +100 % with its own readings, and loosens no rule.",
   "authority": {
     "entry": "Unchanged: no refusal is loosened or tightened.",
     "exit": "Unchanged.",
@@ -9,7 +9,7 @@
   },
   "regression_risks": [
     "No app source changes; the risk is a tools or documentation check failing in CI.",
-    "5.0.9614 CI result was not yet read when this build was prepared; a compile failure there is not caused by this change."
+    "5.0.9614 and 5.0.9615 CI results were not yet read when this build was prepared."
   ],
   "metrics": {
     "discovery": {
@@ -143,16 +143,16 @@
   "non_regression": {
     "coverage": {},
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "b1736418d93afde7517fe00d1c87942a7b8eb91824fd6fca6f9bbc6d1cdd5cdf",
+    "tested_change": "84bbd2b7b3e19d8ed8f0085dfb318a605606295b767fe72b55ecfc457110a4e4",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": {
-    "before": "5.0.9614 (6d051fe37): no per-token test of lane refusal rules.",
-    "after_prediction": "Every lane refusal rule has a per-token record against its lane's admitted coins; no live rule changes.",
-    "after_measured": "36 rules tested on 32,090 coin-lane-rule rows; 2 pass all three tests (30 and 33 coins), none loosened. Source not compiled here; CI pending.",
+    "before": "5.0.9615 (a6e8c59bb): the rule test removed a rule's best coin and required a positive mean on each day.",
+    "after_prediction": "Every coin that ran at least +100 % is named under each rule that blocked it; no coin is dropped.",
+    "after_measured": "36 rules tested on 32,090 coin-lane-rule rows; coins that ran blocked by several rules at once are listed by name (e.g. 2e7K6UZ1nqWw, 9m9k5ScL5jCY, 2dDEL7xREjRq). No rule changed. Source not compiled here; CI pending.",
     "live_status": "unproven"
   }
 }

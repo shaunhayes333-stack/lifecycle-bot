@@ -30,24 +30,21 @@ class RuleBacktest(unittest.TestCase):
         rows += [r("A%d" % i, "CORE", "ADMIT:NATIVE_READY", 10, -3, 5) for i in range(40)]
         self.assertEqual(rb.analyse(rb.first_rows_from(rows), 30), [])
 
-    def test_a_rule_that_loses_on_a_whole_day_is_not_flagged(self):
-        day = 86400000
-        rows = []
-        for i in range(40):
-            rows.append(r("W%d" % i, "CORE", "REFUSE:NATIVE_D", 120, -3, 80, t=1797300000000))       # wins on day one
-            rows.append(r("D%d" % i, "CORE", "REFUSE:NATIVE_D", 4, -40, -30, t=1797300000000 + 3 * day))  # loses on day four
-            rows.append(r("L%d" % i, "CORE", "ADMIT:NATIVE_READY", 4, -30, -25))
-        res = rb.analyse(rb.first_rows_from(rows), 30)
-        self.assertFalse(res[0]["flag"])
-        self.assertEqual(len(res[0]["days"]), 2)
-
-    def test_one_outlier_cannot_carry_a_rule(self):
+    def test_the_best_coin_is_named_and_never_dropped(self):
         rows = [r("O0", "CORE", "REFUSE:NATIVE_O", 900, -3, 900)]
         rows += [r("R%d" % i, "CORE", "REFUSE:NATIVE_O", 6, -20, -12) for i in range(1, 35)]
         rows += [r("A%d" % i, "CORE", "ADMIT:NATIVE_READY", 8, -10, -5) for i in range(40)]
         res = rb.analyse(rb.first_rows_from(rows), 30)
-        self.assertFalse(res[0]["flag"])
-        self.assertLess(res[0]["ev_without_best"], res[0]["control"]["ev_pess"])
+        self.assertEqual([t["mint"] for t in res[0]["tail"]], ["O0"])
+        self.assertEqual(res[0]["tail"][0]["peak"], 900)
+        self.assertEqual(res[0]["refused"]["n"], 35)
+
+    def test_every_coin_that_ran_is_listed_by_its_own_readings(self):
+        rows = [r("T%d" % i, "CORE", "REFUSE:NATIVE_T", 100 + i * 50, -10, 60) for i in range(4)]
+        rows += [r("R%d" % i, "CORE", "REFUSE:NATIVE_T", 6, -20, -12) for i in range(40)]
+        rows += [r("A%d" % i, "CORE", "ADMIT:NATIVE_READY", 8, -10, -5) for i in range(40)]
+        res = rb.analyse(rb.first_rows_from(rows), 30)
+        self.assertEqual([t["mint"] for t in res[0]["tail"]], ["T3", "T2", "T1", "T0"])
 
 
 if __name__ == "__main__":
