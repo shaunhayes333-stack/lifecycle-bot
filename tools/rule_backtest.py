@@ -81,7 +81,7 @@ def summ(pairs):
             "ev_pess": statistics.mean(g[0] for _, g in live), "ev_opt": statistics.mean(g[1] for _, g in live)}
 
 
-MIN_DAY = 5
+TAIL_PCT = 100.0
 
 
 def analyse(rows, min_n=30):
@@ -101,13 +101,13 @@ def analyse(rows, min_n=30):
         for r, g in pairs:
             by_day[pb.day_of(r["t"])].append(g[0])
         days = {d: (len(v), statistics.mean(v)) for d, v in sorted(by_day.items())}
-        day_ok = all(m > 0 for n, m in days.values() if n >= MIN_DAY)
-        rest = sorted(g[0] for _, g in pairs)[:-1]
-        no_best = statistics.mean(rest) if rest else float("-inf")
-        # flagged: the refused coins do no worse than the lane's own admitted coins on the pessimistic bound and on reaching +25 %,
-        # are positive on every day with at least MIN_DAY coins, and still beat the control with their single best coin removed
-        flag = (s["ev_pess"] >= c["ev_pess"] and s["p25"] >= c["p25"] and day_ok and no_best >= c["ev_pess"] and s["ev_pess"] > 0)
-        out.append({"lane": lane, "rule": why, "refused": s, "control": c, "flag": flag, "days": days, "ev_without_best": no_best})
+        # every coin that ran is named with its own readings; none is dropped for being the best
+        tail = sorted(({"mint": r["mint"][:12], "peak": r["peakPct"], "low": r["minPct"], "grade": round(g[0], 1),
+                        "day": pb.day_of(r["t"])} for r, g in pairs if r["peakPct"] >= TAIL_PCT),
+                      key=lambda x: -x["peak"])
+        # flagged: the refused coins do no worse than the lane's own admitted coins on the pessimistic bound and on reaching +25 %
+        flag = s["ev_pess"] >= c["ev_pess"] and s["p25"] >= c["p25"]
+        out.append({"lane": lane, "rule": why, "refused": s, "control": c, "flag": flag, "days": days, "tail": tail})
     out.sort(key=lambda x: -(x["refused"]["ev_pess"] - x["control"]["ev_pess"]))
     return out
 
@@ -137,8 +137,12 @@ def main(argv=None):
     print("lane / rule | refused: n +25 +100 +800 dead EV(pess..opt) | lane admitted: n +25 EV(pess)")
     for x in flagged[:a.top]:
         s, c = x["refused"], x["control"]
-        dd = " ".join(f"{n}:{m:+.1f}" for n, m in x["days"].values())
-        print(f"FLAG {x['lane']:<14} {x['rule'][:44]:<44} | n={s['n']:>4} {s['p25']:.0%} {s['p100']:.0%} {s['p800']:>2} {s['dead']:.0%} {s['ev_pess']:>6.1f}..{s['ev_opt']:>6.1f} | n={c['n']:>4} {c['p25']:.0%} {c['ev_pess']:>6.1f} | no-best {x['ev_without_best']:.1f} | days {dd}")
+        print(f"FLAG {x['lane']:<14} {x['rule'][:44]:<44} | n={s['n']:>4} {s['p25']:.0%} {s['p100']:.0%} {s['p800']:>2} {s['dead']:.0%} {s['ev_pess']:>6.1f}..{s['ev_opt']:>6.1f} | n={c['n']:>4} {c['p25']:.0%} {c['ev_pess']:>6.1f}")
+    print("\nevery refusal rule that blocked a coin which ran at least +100 % (each coin: peak, low, grade; none dropped)")
+    for x in sorted(res, key=lambda x: -len(x["tail"]))[:a.top]:
+        if x["tail"]:
+            coins = ", ".join(f"{t['mint']} +{t['peak']:.0f}%/{t['low']:.0f}%->{t['grade']:+.0f}" for t in x["tail"][:6])
+            print(f"{x['lane']:<14} {x['rule'][:40]:<40} blocked {len(x['tail']):>3} of {x['refused']['n']:>4}: {coins}")
     if a.ledger:
         write_ledger(rows, a.ledger)
         print(f"per-token ledger -> {a.ledger}")
