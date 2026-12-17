@@ -64,6 +64,55 @@ object CoinLife9603 {
     private const val RING_9603 = 40
     private const val NOTES_9603 = 256
 
+    /**
+     * V5.0.9606 §A_COIN_FALLING_FROM_A_FRESH_TOP_ON_SELLS_WAITS — owner, 17 Dec 23:04 report (5.0.9605 live): "nearly
+     * everything it buys has just pumped, is at peak or is flat"; "build the peak guard and stop landing fix".
+     * ON1 (ygUTcDWE, QUALITY): its tape peaked x1.50 81 s after its first print; the bot bought 282 s in at about x0.84
+     * (0.56 of a peak 3.4 minutes old) while that stretch of its own tape was 6.83 SOL of buys against 27.16 SOL of
+     * sells, and sold 19 s later at -27.0 %. The 9603 bands start at a 10-minute-old peak, so a top minutes old was
+     * read as an ordinary candidate. Two of the coin's own readings must agree, both current: it is under
+     * [FADE_SHARE_9606] of its own peak, that peak at least [FADE_PEAK_AGE_MIN_9606] old (a coin still printing its
+     * high is not under a top), and its own executed prints of the last minute are sells for [FADE_SELL_SHARE_PCT_9606] %
+     * of the SOL or more over [FADE_MIN_PRINTS_9606]+ prints read inside [FADE_FLOW_AGE_MS_9606]. A missing reading is
+     * unknown and refuses nothing. The coin is an ordinary candidate again the moment its tape turns or it reclaims.
+     * Not claimed: 9vSCAK and stonks were bought AT their high, and the bot's 2,360 graded coins do not show a coin at
+     * its high doing worse than any other, so this guard does not touch them.
+     */
+    const val FADE_REASON_9606 = "LIFE_SPENT_9603_FRESH_TOP_FADING_9606"
+    const val FADE_SHARE_9606 = 0.90
+    const val FADE_PEAK_AGE_MIN_9606 = 20.0 / 60.0
+    const val FADE_SELL_SHARE_PCT_9606 = 60.0
+    const val FADE_MIN_PRINTS_9606 = 6.0
+    const val FADE_FLOW_AGE_MS_9606 = 30_000L
+
+    /** The coin's own last minute of executed prints: buys' share of the SOL, prints in the minute, newest print's time. */
+    data class Flow9606(val buySharePct: Double, val printsPerMin: Double, val atMs: Long)
+
+    /** Pure: under a fresh top and selling. Any unread value answers false. */
+    fun fadingFromFreshTop9606(share: Double, peakAgeMin: Double, buySharePct: Double, printsPerMin: Double, flowAgeMs: Long): Boolean {
+        if (!share.isFinite() || !peakAgeMin.isFinite() || !buySharePct.isFinite() || !printsPerMin.isFinite()) return false
+        if (share <= 0.0 || share >= FADE_SHARE_9606 || peakAgeMin < FADE_PEAK_AGE_MIN_9606) return false
+        if (flowAgeMs !in 0L..FADE_FLOW_AGE_MS_9606 || printsPerMin < FADE_MIN_PRINTS_9606) return false
+        return 100.0 - buySharePct >= FADE_SELL_SHARE_PCT_9606
+    }
+
+    /** Where a coin's last minute of prints comes from. A test replaces it; the app reads the executed tape's buyer flow. */
+    @Volatile internal var flowSource9606: (String, Long) -> Flow9606? = { mint, now ->
+        com.lifecyclebot.engine.market.BuyerFlow8666.read(mint, now)?.let { Flow9606(it.buySharePct, it.txPerMin, it.atMs) }
+    }
+    private val fades = AtomicLong(0L)
+
+    /** The admission's read: non-null (share@age and the sell share) when a LIVE buy of this coin waits as fading from a fresh top. */
+    fun fading9606(mint: String, nowMs: Long): String? {
+        val pos = position9603(mint, nowMs)
+        if (!pos.read || pos.share >= FADE_SHARE_9606 || pos.peakAgeMin < FADE_PEAK_AGE_MIN_9606) return null
+        val flow = try { flowSource9606(mint, nowMs) } catch (_: Throwable) { null } ?: return null
+        if (!fadingFromFreshTop9606(pos.share, pos.peakAgeMin, flow.buySharePct, flow.printsPerMin, nowMs - flow.atMs)) return null
+        return "%s sells=%.0f%% prints=%.0f".format(java.util.Locale.US, pos.compact, 100.0 - flow.buySharePct, flow.printsPerMin)
+    }
+
+    fun noteFade9606() { fades.incrementAndGet() }
+
     /** The rule itself. Pure: the share of the corroborated life peak, and that peak's age in minutes. */
     fun pastPeak9603(share: Double, peakAgeMin: Double): Boolean {
         if (!share.isFinite() || !peakAgeMin.isFinite() || share <= 0.0) return false
@@ -307,6 +356,7 @@ object CoinLife9603 {
     fun section(nowMs: Long = System.currentTimeMillis()): String = buildString {
         appendLine("  rule: a LIVE buy is refused ($REASON_9603) when the coin is at ${DEEP_SHARE_9603} or less of its own peak and that peak is")
         appendLine("        ${DEEP_PEAK_AGE_MIN_9603.toInt()}+ min old, or under ${STALE_SHARE_9603} of a peak ${STALE_PEAK_AGE_MIN_9603.toInt()}+ min old. DIP_HUNTER still buys a confirmed reclaim.")
+        appendLine("  fresh top (9606): a LIVE buy also waits while the coin is under ${FADE_SHARE_9606} of a peak ${(FADE_PEAK_AGE_MIN_9606 * 60).toInt()}+ s old and its own last-minute prints are ${FADE_SELL_SHARE_PCT_9606.toInt()}%+ sells by SOL (${FADE_MIN_PRINTS_9606.toInt()}+ prints); waits=${fades.get()} (each is graded in the rows below)")
         appendLine("  coinsRead=${recs.size} refusals=${refusals.get()} waitedForTape=${pendings.get()} tapeSeeds: read=${seedsDone.get()} " +
             "noPrints=${seedsEmpty.get()} unanchored=${seedsUnanchored.get()} failed=${seedsFailed.get()} queueFull=${seedsDropped.get()} waiting=${queue.size}")
         val rows = synchronized(refused) { refused.values.map { r -> gradeLine9603(r, nowMs) } }
@@ -327,6 +377,7 @@ object CoinLife9603 {
     internal fun resetForTest9603() {
         stopSeeder()
         recs.clear(); admits.clear(); queue.clear(); synchronized(refused) { refused.clear(); refusedCount = 0 }
+        fades.set(0L); flowSource9606 = { mint, now -> com.lifecyclebot.engine.market.BuyerFlow8666.read(mint, now)?.let { Flow9606(it.buySharePct, it.txPerMin, it.atMs) } }
         refusals.set(0L); pendings.set(0L); seedsDone.set(0L); seedsEmpty.set(0L); seedsUnanchored.set(0L); seedsDropped.set(0L); seedsFailed.set(0L)
     }
 }

@@ -5225,7 +5225,7 @@
     },
     {
       "id": "R163_STOP_VENUE_READ_ANSWERS_THE_BREACH_9580",
-      "rule": "A live price-loss stop held for its venue is answered only by a venue read or executable quote observed at or after the breach began (the first ask, kept while the stop keeps asking and ended by a mark back above the line). A second, later mark of the position's own pool past the line, with no recovery between, fires the stop without waiting for the 6 s read; one own-pool print, or marks of another pool or no named pool, still wait as before (30 s bound, -60 % at once). The decision row names the hold: STOP_REFUTED_BY_VENUE_8489 only when a read refuted it, else STOP_HELD_AWAITING_VENUE_READ_8631 or STOP_HELD_OFF_VENUE_MARK_UNREAD_8706.",
+      "rule": "A live price-loss stop held for its venue is answered only by a venue read or executable quote observed at or after the breach began (the first ask, kept while the stop keeps asking and ended by a mark back above the line). A second, later mark of the position's own pool past the line, with no recovery between, fires the stop without waiting for the 6 s read; one own-pool print, or marks of another pool or no named pool, still wait as before (30 s bound, -60 % at once). The decision row names the hold: STOP_REFUTED_BY_VENUE_8489 only when a read refuted it, else STOP_HELD_AWAITING_VENUE_READ_8631 or STOP_HELD_OFF_VENUE_MARK_UNREAD_8706. 9606: a later mark of the same position 5 points or more below the mark the breach was first asked on fires the stop without waiting out the unread hold.",
       "owner": "Owner, 14 December Brisbane: \"it needs to speed up the point from where a decision is made to landing\"; 23:54 \"its still full of badly built code built on misinterpreted and old logic. nithing gets updated in full just passed over\"; 16 December: \"brother this is fucking bullshit!!!\" on the 15 Dec report (6Hwpem stop sold at -17 %).",
       "evidence": "6Hwpem (15 Dec 16:26, 9546 live, QUALITY, line -8 %): asked at -11 %, own-pool mark still past the line 3.5 s later, held 10.9 s for a read that never came, filled -17.2 % (-18.12 % with costs); the decision rows logged STOP_REFUTED_BY_VENUE_8489 for those unread waits. CHROME (EoyU9N, 14 Dec 20:45, 9512 live): a -16 % stop on its own pool's mark was refuted by a -6.48 % venue read matching the mark 2.7 s earlier; it sold the same second at -22.87 %. BEAT (3yEaii, 14 Dec 22:01): -11/-13 % marks off its own pool were refuted by its venue read at -5.4/-5.3 % and still wait under this rule. Aate9580StopVenueReadTest.",
       "datamap": "## 5.0.9580. A live stop's venue check: a read from before the fall cannot refute it, two own-pool marks sell, a hold says why",
@@ -5241,6 +5241,14 @@
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
           "contains": "DecisionReasons8031.hold8031(ts, venueHold9580, reason)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/StopMarkConfirm8418.kt",
+          "contains": "nowPnlPct <= firstPnlPct - FALL_THROUGH_PTS_9606"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/StopMarkConfirm8418.kt",
+          "contains": "const val FALL_THROUGH_PTS_9606 = 5.0"
         }
       ],
       "history": [
@@ -5249,6 +5257,12 @@
           "change": "New.",
           "datamap": "## 5.0.9580. A live stop's venue check: a read from before the fall cannot refute it, two own-pool marks sell, a hold says why",
           "approval": "Owner, 14 December Brisbane: \"it needs to speed up the point from where a decision is made to landing\"; 23:54 \"its still full of badly built code built on misinterpreted and old logic. nithing gets updated in full just passed over\"; 16 December: \"brother this is fucking bullshit!!!\" on the 15 Dec report (6Hwpem stop sold at -17 %)."
+        },
+        {
+          "version": "5.0.9606",
+          "change": "Added: a later, 5-point-deeper mark of the same position fires the stop inside the unread hold. Existing lines unchanged. Downside: a deeper later mark from another pool can fire a stop its venue would have refuted; the venue read is still asked first.",
+          "datamap": "## 5.0.9606. A coin falling from a fresh top on a selling tape waits, and a stop that is still falling is not held as a wick (report 23:04, 5.0.9605, LIVE)",
+          "approval": "Owner, 17 December: \"nearly everything it buys has just pumped, is at peak or is flat\"; \"build the peak guard and stop landing fix,and anything else that will be additive\". CIA (HkkuEc, 17 Dec 23:04 report): -25 % stop realised -42.8 % after a 4.7 s hold."
         }
       ]
     },
@@ -5653,6 +5667,47 @@
           "change": "New.",
           "datamap": "## 5.0.9604. 9603's failing test fixed; every live sell shows its prices; a buy's two silent waits are named (report 19:38, 5.0.9601, LIVE)",
           "approval": "Owner 17 December: “everything it buys is immediately into a loss”; “I want it all fixed and on main”"
+        }
+      ]
+    },
+    {
+      "id": "R176_FRESH_TOP_ON_A_SELLING_TAPE_WAITS_9606",
+      "rule": "A LIVE buy is refused at step 1 of the single admission (LIFE_SPENT_9603_FRESH_TOP_FADING_9606) while the coin is under 0.90 of its own corroborated life peak, that peak is 20 s or more old, and its own executed prints of the last minute are 60 % or more sells by SOL over 6 or more prints read inside 30 s. Both readings are the coin's own; a missing, thin or failed read is unknown and refuses nothing. A coin at its own high is not refused by this rule. Re-read every pass; DIP_HUNTER exempt; paper not refused; each refusal graded coin by coin in the COIN LIFE section.",
+      "owner": "Owner, 17 December: \"nearly everything it buys has just pumped, is at peak or is flat\"; \"build the peak guard and stop landing fix,and anything else that will be additive\".",
+      "evidence": "ON1 (ygUTcDWE, QUALITY, 17 Dec 23:04 report, 5.0.9605 live): bought at 0.56 of a peak 3.4 minutes old, own tape 6.83 SOL buys against 27.16 SOL sells, sold 19 s later at -27.0 %. Counter-case: 23FGSW at x2.82 at its high on its way to x111 is not refused. Of 2,360 graded coins, 22 of the 234 at their high after a 100 %+ run gave +25 % before -15 %, against 226 of all, so no at-the-high refusal is added. Aate9606FreshTopAndStopFallTest.",
+      "datamap": "## 5.0.9606. A coin falling from a fresh top on a selling tape waits, and a stop that is still falling is not held as a wick (report 23:04, 5.0.9605, LIVE)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinLife9603.kt",
+          "contains": "const val FADE_SHARE_9606 = 0.90"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinLife9603.kt",
+          "contains": "const val FADE_SELL_SHARE_PCT_9606 = 60.0"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinLife9603.kt",
+          "contains": "const val FADE_MIN_PRINTS_9606 = 6.0"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinLife9603.kt",
+          "contains": "const val FADE_REASON_9606 = \"LIFE_SPENT_9603_FRESH_TOP_FADING_9606\""
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinLife9603.kt",
+          "contains": "return 100.0 - buySharePct >= FADE_SELL_SHARE_PCT_9606"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
+          "contains": "if (c.live && c.freshTopFading9606 != null) {"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9606",
+          "change": "New.",
+          "datamap": "## 5.0.9606. A coin falling from a fresh top on a selling tape waits, and a stop that is still falling is not held as a wick (report 23:04, 5.0.9605, LIVE)",
+          "approval": "Owner, 17 December: \"nearly everything it buys has just pumped, is at peak or is flat\"; \"build the peak guard and stop landing fix,and anything else that will be additive\"."
         }
       ]
     }

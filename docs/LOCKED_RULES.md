@@ -580,6 +580,8 @@ Evidence, coin by coin: 6Hwpem (15 Dec, 9546) held 10.9 s on its own pool's mark
 
 **9587 addition.** R103: the running window is the coin's own: 4x the median gap between its last observed marks, 15 s at least, 120 s at most, 45 s until three gaps exist (`MarkCadence9587`). A pool coin marked every 15-16 s stays the per-coin exit's; a silent coin is still released. Owner 17 Dec: "Stops cutting coins that then ran"; "we need to allow pins to be held long term".
 
+**9606 addition.** A later mark of the same position 5 points or more below the mark the breach was first asked on fires the stop without waiting out the unread hold (`StopMarkConfirm8418.fallsThrough9606`); a wick comes back, a deeper later mark has not. The lines above are unchanged, a refuting venue read still holds the stop, and BEAT's two-point move still waits. Owner 17 Dec: "build the peak guard and stop landing fix,and anything else that will be additive". CIA (HkkuEc, 9605 live): stop asked 6.6 s after the buy, held 4.7 s, -25 % stop realised -42.8 %; its mark at each ask is not in the report.
+
 ## R166. Heap pressure is judged on the level a collection leaves
 
 `MemoryGuard7977` judges pressure, trims and trim outcomes on the lowest used-heap sample of the last 20 s (`HeapFloor9588`, one sample a second), not on one instantaneous reading. An instantaneous reading at 97 % of the limit or over stands as it is, as does any reading before five samples exist; a failed allocation still trims at once. The report prints both figures. Owner 17 Dec: "now fix the memory churn". 17 Dec 02:43: heap read 84 % with 103 MB in the census and a 38 MB floor; 4 hard trims and 1,867 held fast-lane runs followed.
@@ -619,3 +621,11 @@ The stage read measures a coin against its own life peak, not its last 24 prices
 ## R175. Every live sell row shows its prices, and a slow buy names its waits
 
 Each LIVE SELL row of the report prints the entry price of the position it sold from, the mark the sell was called at and the gap between them, with that position's SOL cost, proceeds and fees (`ExecTrace9087.sellPrice9604`); with R174's buy row this shows, per trade, whether a loss came from the fill, from the mark the stop read, or from costs. A buy's path names the end of its local pump build and of its sell-back proof, and the trade read's full ladder is timed (`TradeRead9258` `ladder9604`). These are records: none of them admits, refuses, delays or sizes a trade. Owner, 17 December: "everything it buys is immediately into a loss"; "I want it all fixed and on main". DATA_MAP: 5.0.9604.
+
+## R176. A coin falling from a fresh top on a selling tape waits
+
+Owner, 17 December: "nearly everything it buys has just pumped, is at peak or is flat"; "build the peak guard and stop landing fix,and anything else that will be additive".
+
+A LIVE buy waits while the coin is under 0.90 of its own corroborated life peak, that peak is 20 s or more old, and its own executed prints of the last minute are 60 % or more sells by SOL over 6 or more prints read inside 30 s (`CoinLife9603.fadingFromFreshTop9606`). Both readings are the coin's own and current; a missing, thin or failed read is unknown and refuses nothing. The refusal is `LIFE_SPENT_9603_FRESH_TOP_FADING_9606` at step 1 of the single admission, covered by every list that covers R174, re-read every pass and graded coin by coin in the COIN LIFE section. A coin at its own high is not refused by this rule. DIP_HUNTER is exempt; paper is not refused.
+
+Evidence: ON1 (ygUTcDWE, 17 Dec, 9605 live) bought at 0.56 of a peak 3.4 minutes old with its tape 6.83 SOL buys against 27.16 SOL sells, -27.0 % in 19 s. Counter-case kept: 23FGSW at x2.82, at its high, on its way to x111. Aate9606FreshTopAndStopFallTest.

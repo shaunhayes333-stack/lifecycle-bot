@@ -126,6 +126,8 @@ object CandidateAdmission8136 {
         val pastPeak9603: String? = null,
         /** V5.0.9603 — the tape's answer on this coin's life was asked under 5 s ago; a LIVE buy waits for it once. */
         val lifePending9603: Boolean = false,
+        /** V5.0.9606 — the coin is under a fresh top of its own and its own last-minute prints are sells (CoinLife9603.fading9606). */
+        val freshTopFading9606: String? = null,
         /** Executed-print velocity witness, current for at most 20 seconds (RunTape8293). */
         val highVelocityTape8520: Boolean = false,
         /** Conservative 30m GROSS executed-tape cohort lower bound; NaN when evidence is thin. */
@@ -635,6 +637,16 @@ object CandidateAdmission8136 {
         if (c.live && c.lifePending9603) {
             trace += "lifePending9603"
             return done(Terminal8136.REFUSE, CoinLife9603.PENDING_9603, false, c.selectedSetup)
+        }
+        // V5.0.9606 §A_COIN_FALLING_FROM_A_FRESH_TOP_ON_SELLS_WAITS — owner 17 Dec: "nearly everything it buys has just
+        // pumped, is at peak or is flat"; "build the peak guard". ON1 (ygUTcDWE) was bought at 0.56 of a peak 3.4 minutes
+        // old with its own tape 80 % sells and sold 19 s later at -27 %. Two of the coin's own current readings must agree
+        // (CoinLife9603.fadingFromFreshTop9606); the reason carries LIFE_SPENT_9603, so every list that never passes the
+        // life read never passes this either, and each wait is graded coin by coin in the COIN LIFE section (R176).
+        if (c.live && c.freshTopFading9606 != null) {
+            trace += "fade9606=${c.freshTopFading9606}"
+            try { CoinLife9603.noteFade9606(); com.lifecyclebot.engine.PipelineHealthCollector.labelInc("FRESH_TOP_FADING_9606_${c.lane.uppercase()}") } catch (_: Throwable) {}
+            return done(Terminal8136.REFUSE, CoinLife9603.FADE_REASON_9606, true, c.selectedSetup)
         }
         // V5.0.8546 — the regime master switch: in a COLD meme market (MemeRegime8546) LIVE opens nothing new. A door: its
         // refused record can unbind it. (V5.0.8687 — a paper-book family proof no longer carries a coin past it.)
@@ -2726,6 +2738,8 @@ object CandidateAdmission8136 {
                 (try { CoinLife9603.position9603(ts.mint, nowMs).compact } catch (_: Throwable) { "unread" }) else null,
             lifePending9603 = live8290 && fit != null && fit.stage != com.lifecyclebot.engine.TokenMetricStageRouter.Stage.PAST_PEAK &&
                 (try { CoinLife9603.pending9603(ts.mint, CanonicalTokenBirthTime7440.resolvedAgeMinutes(ts, nowMs) ?: Double.NaN, nowMs) } catch (_: Throwable) { false }),
+            freshTopFading9606 = if (live8290 && !lane.equals("DIP_HUNTER", ignoreCase = true))
+                (try { CoinLife9603.fading9606(ts.mint, nowMs) } catch (_: Throwable) { null }) else null,   // V5.0.9606
             highVelocityTape8520 = try { com.lifecyclebot.engine.RunTape8293.freshHighVelocity8520(ts.mint, nowMs) } catch (_: Throwable) { false },
             priceAgeMs = priceAge,
             admissionPrice9067 = TokenFacts.priceFact(ts)?.takeIf {
