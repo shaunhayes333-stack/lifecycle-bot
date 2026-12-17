@@ -1192,7 +1192,12 @@ class SolanaWallet(privateKeyB58: String, val rpcUrl: String) {
         val ms = System.currentTimeMillis() - started
         if (fast != null) { TradeRead9258.note9258(ms, fast.second, fallback = false); return fast.first }
         TradeRead9258.note9258(ms, -1, fallback = true)
-        return rpc(method, params)
+        // V5.0.9604 — the ladder behind an unanswered trade read is timed too: fullLadder counted that it ran, never how
+        // long it held the trade (15 Dec: 2 of 11 reads; 14 Dec 23:49: 1 of 12, beside a 4.4 s local build that did not build).
+        val ladderStarted = System.currentTimeMillis()
+        try { return rpc(method, params) }
+        catch (t: Throwable) { TradeRead9258.ladderThrew9604(); throw t }
+        finally { TradeRead9258.noteLadder9604(System.currentTimeMillis() - ladderStarted) }
     }
 
     /** A caller with an expiring proof window must not fall into the uncapped general-purpose retry ladder. */

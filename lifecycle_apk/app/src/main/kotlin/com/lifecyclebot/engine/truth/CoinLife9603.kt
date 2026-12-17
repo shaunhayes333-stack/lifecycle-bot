@@ -2,8 +2,8 @@ package com.lifecyclebot.engine.truth
 
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.LinkedBlockingDeque
-import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.math.abs
 
 /**
@@ -154,7 +154,10 @@ object CoinLife9603 {
     @Volatile private var refusedCount = 0
     private val admits = ConcurrentHashMap<String, String>()
     private val queue = LinkedBlockingDeque<String>(QUEUE_9603)
-    private val worker = AtomicBoolean(false)
+    // V5.0.9604 — the one thread that reads the tape is owned here by reference, so it can be told to stop. 9603 kept
+    // only a started flag: a seeder left running by an earlier caller took the next coin off the queue, and a test
+    // that drains the queue itself found it empty (the one new failure of 9603's full test run).
+    private val seeder = AtomicReference<Thread?>(null)
     private val refusals = AtomicLong(0L)
     private val pendings = AtomicLong(0L)
     private val seedsDone = AtomicLong(0L)
@@ -223,12 +226,28 @@ object CoinLife9603 {
         val queued = if (urgent) queue.offerFirst(mint) else queue.offerLast(mint)
         if (!queued) { seedsDropped.incrementAndGet(); return }
         rec.seed = SEED_ASKED; rec.askedAt = nowMs
-        if (background9603 && worker.compareAndSet(false, true)) {
+        if (background9603 && seeder.get() == null) startSeeder()
+    }
+
+    /** Starts the tape reader unless one is running. It works only while it is the owned one, and gives the place up when it ends. */
+    private fun startSeeder() {
+        val t = Thread({
+            val me = Thread.currentThread()
             try {
-                Thread({ while (true) { try { seedOne9603(queue.takeFirst(), System.currentTimeMillis()) } catch (_: InterruptedException) { break } catch (_: Throwable) {} } },
-                    "coin-life-9603").apply { isDaemon = true; priority = Thread.NORM_PRIORITY - 1 }.start()
-            } catch (_: Throwable) { worker.set(false) }
-        }
+                while (seeder.get() === me) {
+                    try { seedOne9603(queue.takeFirst(), System.currentTimeMillis()) } catch (_: InterruptedException) { break } catch (_: Throwable) {}
+                }
+            } finally { seeder.compareAndSet(me, null) }
+        }, "coin-life-9603").apply { isDaemon = true; priority = Thread.NORM_PRIORITY - 1 }
+        if (!seeder.compareAndSet(null, t)) return
+        try { t.start() } catch (_: Throwable) { seeder.compareAndSet(t, null) }
+    }
+
+    /** Ends the tape reader and waits for it to leave, so whoever calls next is alone with the queue. */
+    private fun stopSeeder() {
+        val t = seeder.getAndSet(null) ?: return
+        t.interrupt()
+        try { t.join(2_000L) } catch (_: InterruptedException) { Thread.currentThread().interrupt() }
     }
 
     /** One coin's tape read applied to its life. Internal so a test can drain the queue on its own thread. */
@@ -306,6 +325,7 @@ object CoinLife9603 {
     }
 
     internal fun resetForTest9603() {
+        stopSeeder()
         recs.clear(); admits.clear(); queue.clear(); synchronized(refused) { refused.clear(); refusedCount = 0 }
         refusals.set(0L); pendings.set(0L); seedsDone.set(0L); seedsEmpty.set(0L); seedsUnanchored.set(0L); seedsDropped.set(0L); seedsFailed.set(0L)
     }

@@ -5614,6 +5614,47 @@
           "approval": "Owner 17 December: “this is another stupid fucking regression. it has the ability to read the tokens way fucking better than that and has bought at the right time in the token life cycles successfully before”; “I want it all fixed and on main”"
         }
       ]
+    },
+    {
+      "id": "R175_EVERY_LIVE_SELL_ROW_SHOWS_ITS_PRICES_9604",
+      "rule": "Each LIVE SELL row of the report prints the entry price of the position it sold from, the mark the sell was called at, the gap between them and that position's SOL cost, proceeds and fees. A buy's path names the end of its local pump build and of its sell-back proof, and the full ladder behind an unanswered trade read is timed. These are records: none admits, refuses, delays or sizes a trade.",
+      "owner": "Owner, 17 December: \"everything it buys is immediately into a loss\"; \"I want it all fixed and on main\"",
+      "evidence": "17 Dec 19:38 report (5.0.9601): DuQSvq sold 46 s after its buy by a -9 % stop and booked -12.2 %, its buy 15.8 s from decision to chain with three waits no step names; Matrioshka, TwEp1d, 62d38G and BCP7KB booked -10.6 to -16.0 % with the tape at about the buy price; the SELL rows carried no entry and no trigger price. Aate9603CoinLifeTest.",
+      "datamap": "## 5.0.9604. 9603's failing test fixed; every live sell shows its prices; a buy's two silent waits are named (report 19:38, 5.0.9601, LIVE)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ExecTrace9087.kt",
+          "contains": "(if (l.side == \"SELL\") sellPrice9604(l, sold?.entryPriceUsd ?: Double.NaN, sold?.entryPriceSource.orEmpty(), sold?.entryCostSol ?: Double.NaN,"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ExecTrace9087.kt",
+          "contains": "\"triggerVsEntry=${pct9604(leg.decisionPx, entryPx)} position{costSol=${sol(costSol)} proceedsSol=${sol(proceedsSol)} feesSol=${sol(feesSol)} \" +"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
+          "contains": "ExecTrace9087.mark9115(ts.mint, \"BUY\", if (localRoute9118?.built != null) \"LOCAL_BUILT_9604\" else \"LOCAL_NOT_BUILT_9604\")"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
+          "contains": "ExecTrace9087.mark9115(ts.mint, \"BUY\", \"SELL_PROOF_DONE_9604\")"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/SolanaWallet.kt",
+          "contains": "finally { TradeRead9258.noteLadder9604(System.currentTimeMillis() - ladderStarted) }"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/TradeRead9258.kt",
+          "contains": "\"fullLadder=${fallbacks.get()} ${ladderLine9604()} rule="
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9604",
+          "change": "New.",
+          "datamap": "## 5.0.9604. 9603's failing test fixed; every live sell shows its prices; a buy's two silent waits are named (report 19:38, 5.0.9601, LIVE)",
+          "approval": "Owner 17 December: “everything it buys is immediately into a loss”; “I want it all fixed and on main”"
+        }
+      ]
     }
   ]
 }

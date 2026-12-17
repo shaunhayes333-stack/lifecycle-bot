@@ -114,6 +114,33 @@ class Aate9603CoinLifeTest {
         assertFalse(CoinLife9603.pending9603("young9603", 0.8, now))
     }
 
+    @Test fun aTapeReaderLeftRunningIsStoppedByAResetSoTheNextCallerIsAloneWithTheQueue() {
+        // 9603's full test run: a reader started by an earlier test took the coin the test above queues for itself.
+        CoinLife9603.resetForTest9603()
+        val source = CoinLife9603.tapeSource9603
+        val background = CoinLife9603.background9603
+        try {
+            val now = t0 + 700 * min
+            val read = java.util.concurrent.CountDownLatch(1)
+            val reads = java.util.concurrent.atomic.AtomicInteger(0)
+            CoinLife9603.tapeSource9603 = { _, _ -> reads.incrementAndGet(); read.countDown(); null }
+            CoinLife9603.background9603 = true
+            CoinLife9603.observe9603("first9604", 1.0, now, null, ageMin = 300.0)
+            assertTrue("the background reader reads the tape", read.await(5, java.util.concurrent.TimeUnit.SECONDS))
+            CoinLife9603.resetForTest9603()
+            CoinLife9603.background9603 = false
+            val before = reads.get()
+            CoinLife9603.observe9603("second9604", 1.0, now, null, ageMin = 300.0)
+            assertTrue(CoinLife9603.pending9603("second9604", 300.0, now + 500L))
+            Thread.sleep(200L)
+            assertEquals("no stopped reader takes the coin", before, reads.get())
+            CoinLife9603.drain9603(now + 1_000L)
+            assertEquals("the caller's own drain reads it once", before + 1, reads.get())
+        } finally {
+            CoinLife9603.tapeSource9603 = source; CoinLife9603.background9603 = background; CoinLife9603.resetForTest9603()
+        }
+    }
+
     @Test fun theTapePeakCrossesNoRateWhenItsLastPrintIsFreshAndIsNeverGuessedWhenItIsNot() {
         // fresh last print: the mark scaled by the tape's own peak / last
         assertEquals(0.0003, CoinLife9603.tapePeakUsd9603(0.0001, t0, 3.0e-6, 1.0e-6, t0 - 30_000L, 0.0), 1e-12)
@@ -197,5 +224,31 @@ class Aate9603CoinLifeTest {
             assertTrue("kept across a restart", ExecTrace9087.readLeg9311(org.json.JSONObject(leg.json())).admit9603.contains("door=LAUNCH_EDGE_ADMIT_9277"))
             assertTrue(ExecTrace9087.recentLines9087().first().contains(" price9603{decision="))
         } finally { ExecTrace9087.resetForTest9087(); CoinLife9603.resetForTest9603() }
+    }
+
+    @Test fun everyLiveSellRowPrintsTheEntryItWasHeldAtAndTheMarkItWasCalledAt() {
+        ExecTrace9087.resetForTest9087()
+        try {
+            // DuQSvq's shape: held at an entry, sold by a stop that read a mark 9 % under it, the position booked 12.2 % down
+            val m = "Sell9604${"1".repeat(32)}"
+            ExecTrace9087.sellStart9087(m, "S", "COINEXIT_9452_HARD_STOP_R8_-9PCT", 0.000091, t0 + 900L, t0 + 1_000L)
+            ExecTrace9087.onTx9087(m, "SELL", "SUBMIT_ATTEMPTED", "JUPITER", t0 + 2_000L)
+            ExecTrace9087.onTx9087(m, "SELL", "CONFIRMED", "JUPITER", t0 + 3_000L)
+            val leg = ExecTrace9087.legFor9087(m, "SELL", t0 + 3_000L)!!
+            val row = ExecTrace9087.sellPrice9604(leg, entryPx = 0.0001, entrySource = "CHAIN", costSol = 0.0113, proceedsSol = 0.00992, feesSol = 0.0004, closed = true)
+            assertTrue(row, row.contains("entry=0.0001(CHAIN) "))
+            assertTrue(row, row.contains("trigger=0.000091 "))
+            assertTrue(row, row.contains("triggerVsEntry=-9.00%"))
+            assertTrue(row, row.contains("costSol=0.0113 proceedsSol=0.0099 feesSol=0.0004 closed proceedsVsCost=-12.21%"))
+            val open = ExecTrace9087.sellPrice9604(leg, entryPx = 0.0001, costSol = 0.0113, proceedsSol = 0.004)
+            assertTrue("a part sale is never booked as the whole", open.contains(" open proceedsVsCost=?"))
+            assertTrue("an unrecorded entry is a question mark, never a zero", ExecTrace9087.sellPrice9604(leg, Double.NaN).contains("entry=? trigger=0.000091 triggerVsEntry=?"))
+            assertTrue(ExecTrace9087.recentLines9087().first().contains(" sell9604{entry="))
+            val ex = sequenceOf("src/main/kotlin/com/lifecyclebot/engine/Executor.kt", "app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt").map(::File).first { it.exists() }.readText()
+            assertTrue("the local build's end is a step of the buy", ex.contains("\"LOCAL_BUILT_9604\" else \"LOCAL_NOT_BUILT_9604\""))
+            assertTrue("the sell-back proof's end is a step of the buy", ex.contains("mark9115(ts.mint, \"BUY\", \"SELL_PROOF_DONE_9604\")"))
+            com.lifecyclebot.network.TradeRead9258.noteLadder9604(2_100L)
+            assertTrue(com.lifecyclebot.network.TradeRead9258.statusLine9258().contains(" ladder9604{ran="))
+        } finally { ExecTrace9087.resetForTest9087() }
     }
 }

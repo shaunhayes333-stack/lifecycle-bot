@@ -478,15 +478,40 @@ object ExecTrace9087 {
      * of the position the buy opened ([fillSource] says where that price came from). "?" = not recorded, never 0.
      */
     internal fun buyPrice9603(leg: Leg9087, fillPx: Double, fillSource: String = "", stakeSol: Double = Double.NaN): String {
-        fun usd(v: Double) = if (v.isFinite() && v > 0.0) java.math.BigDecimal(v).round(java.math.MathContext(4)).stripTrailingZeros().toPlainString() else "?"
-        fun against(base: Double) = if (base.isFinite() && base > 0.0 && fillPx.isFinite() && fillPx > 0.0)
-            "%+.2f%%".format(java.util.Locale.US, (fillPx / base - 1.0) * 100.0) else "?"
+        fun against(base: Double) = pct9604(fillPx, base)
         val decision = decisionPrice9311(leg)
-        return " price9603{decision=${usd(decision)}(${referenceBasis9311(leg)}) call=${usd(leg.decisionPx)} quote=${usd(leg.quote9190)} " +
-            "fill=${usd(fillPx)}${if (fillSource.isNotBlank()) "(${fillSource.take(32)})" else ""} fillVsDecision=${against(decision)} " +
+        return " price9603{decision=${usd9604(decision)}(${referenceBasis9311(leg)}) call=${usd9604(leg.decisionPx)} quote=${usd9604(leg.quote9190)} " +
+            "fill=${usd9604(fillPx)}${if (fillSource.isNotBlank()) "(${fillSource.take(32)})" else ""} fillVsDecision=${against(decision)} " +
             "fillVsCall=${against(leg.decisionPx)} fillVsQuote=${against(leg.quote9190)}" +
             (if (stakeSol.isFinite() && stakeSol > 0.0) " stakeSol=${"%.4f".format(java.util.Locale.US, stakeSol)}" else "") + "}" +
             " admit9603{${leg.admit9603.ifBlank { "not recorded" }}}"
+    }
+
+    // ── V5.0.9604 §EVERY_LIVE_SELL_ROW_SHOWS_ITS_PRICES — the other half of 9603's question. 17 Dec 19:38: DuQSvq was sold
+    //    46 s after its buy by a -9 % stop and booked -12.2 %; 62d38G, TwEp1d and Matrioshka booked -10.6 to -13.4 % with the
+    //    tape at the price they were bought at. The stop measures the mark against the entry; the SELL row printed neither,
+    //    so "the mark the stop read was below the entry at once" could not be told from "the fill was dear" or "costs took
+    //    it". Each SELL row now prints the entry it was held at, the mark the sell was called at, and the position's SOL. ──
+    private fun usd9604(v: Double) = if (v.isFinite() && v > 0.0) java.math.BigDecimal(v).round(java.math.MathContext(4)).stripTrailingZeros().toPlainString() else "?"
+    private fun pct9604(px: Double, base: Double) = if (base.isFinite() && base > 0.0 && px.isFinite() && px > 0.0)
+        "%+.2f%%".format(java.util.Locale.US, (px / base - 1.0) * 100.0) else "?"
+
+    /** The LIVE position a SELL [leg] sold from: its coin's position opened last at or before the sell's call. */
+    private fun sold9604(pos: Map<String, List<CanonicalPositionAuthority6441.Position>>, leg: Leg9087): CanonicalPositionAuthority6441.Position? =
+        if (leg.side != "SELL") null else pos[leg.mint]?.filter { it.openedAtMs <= leg.callMs }?.maxByOrNull { it.openedAtMs }
+
+    /**
+     * Pure: a SELL [leg]'s prices in one piece. [entryPx] is the entry price of the position it sold from ([entrySource]
+     * says where that price came from), the trigger is the mark the sell was called at (the price its stop or target read),
+     * and the SOL figures are that position's own totals so far ([closed] = fully sold). "?" = not recorded, never 0.
+     */
+    internal fun sellPrice9604(leg: Leg9087, entryPx: Double, entrySource: String = "", costSol: Double = Double.NaN,
+                               proceedsSol: Double = Double.NaN, feesSol: Double = Double.NaN, closed: Boolean = false): String {
+        fun sol(v: Double) = if (v.isFinite() && v > 0.0) "%.4f".format(java.util.Locale.US, v) else "?"
+        val whole = closed && costSol.isFinite() && costSol > 0.0 && proceedsSol.isFinite() && proceedsSol >= 0.0
+        return " sell9604{entry=${usd9604(entryPx)}${if (entrySource.isNotBlank()) "(${entrySource.take(32)})" else ""} trigger=${usd9604(leg.decisionPx)} " +
+            "triggerVsEntry=${pct9604(leg.decisionPx, entryPx)} position{costSol=${sol(costSol)} proceedsSol=${sol(proceedsSol)} feesSol=${sol(feesSol)} " +
+            "${if (closed) "closed" else "open"} proceedsVsCost=${if (whole) "%+.2f%%".format(java.util.Locale.US, (proceedsSol / costSol - 1.0) * 100.0) else "?"}}}"
     }
 
     /**
@@ -658,9 +683,10 @@ object ExecTrace9087 {
         ensureLoaded9087()
         fun s(a: Long, b: Long) = if (a > 0L && b >= a) "%.1fs".format(java.util.Locale.US, (b - a) / 1000.0) else "-"
         val legs = tail9487(n).reversed()
-        val pos: Map<String, List<CanonicalPositionAuthority6441.Position>> = if (legs.any { it.side == "BUY" }) livePositions9603() else emptyMap()
+        val pos: Map<String, List<CanonicalPositionAuthority6441.Position>> = if (legs.isNotEmpty()) livePositions9603() else emptyMap()
         return legs.map { l ->
             val opened = opened9603(pos, l)
+            val sold = sold9604(pos, l)
             "${l.side} ${l.symbol.take(10)} ${l.reason.take(36)}: decided->call ${s(l.decidedMs, l.callMs)} call->send ${s(l.callMs, l.submitMs)} " +
                 "send->confirmed ${s(confirmedSendAt9465(l), l.confirmMs)} firstSend->confirmed ${s(l.submitMs, l.confirmMs)} total ${s(l.decidedMs, l.confirmMs)} priceAge ${if (decisionAge9311(l) >= 0) "%.1fs".format(java.util.Locale.US, decisionAge9311(l) / 1000.0) else "-"} " +
                 "route=${l.route.ifBlank { "-" }} sends=${l.submits} mint=${l.mint} confirmMs=${l.confirmMs}" +
@@ -668,6 +694,8 @@ object ExecTrace9087 {
                     "confirmedCall->send=${s(l.confirmedCallMs9465, confirmedSendAt9465(l))} confirmedReason=${l.confirmedCallReason9465.take(60).ifBlank { "?" }}" else "") +
                 (if (l.side == "BUY") " watched->ticket ${s(l.firstDecidedMs, l.decidedMs)}${if (l.stages9114.isNotBlank()) " [${l.stages9114}]" else ""}" else "") +   // V5.0.9114
                 (if (l.side == "BUY") buyPrice9603(l, opened?.entryPriceUsd ?: Double.NaN, opened?.entryPriceSource.orEmpty(), opened?.entryCostSol ?: Double.NaN) else "") +   // V5.0.9603
+                (if (l.side == "SELL") sellPrice9604(l, sold?.entryPriceUsd ?: Double.NaN, sold?.entryPriceSource.orEmpty(), sold?.entryCostSol ?: Double.NaN,
+                    sold?.realizedProceedsSol ?: Double.NaN, sold?.feesSol ?: Double.NaN, sold?.lifecycle == CanonicalPositionAuthority6441.Lifecycle.CLOSED) else "") +   // V5.0.9604
                 (if (l.side == "SELL") " sellTiming9497{origin=" + when (l.observedTrigger9497) {
                     null -> "LEGACY_UNKNOWN"
                     false -> "CALL_FALLBACK"

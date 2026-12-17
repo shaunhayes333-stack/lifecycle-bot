@@ -44,7 +44,24 @@ trap cleanup EXIT
 
 # -T 1: only records written from now on; the ring buffer's older lines (earlier loop ticks)
 # must never count as evidence produced after HOME / doze / force-stop.
-start_capture() { adb logcat -v time -T 1 > "$LOG" & LOGCAT_PID=$!; sleep 2; }
+# V5.0.9604 — the capture is kept alive. On 5.0.9602 `adb logcat` ended with "Unexpected EOF" 163 s into the
+# background check (run 50015543675); nothing restarted it, so doze, report_pre, restart and heap_map all failed on
+# "line not captured" while the app was alive (same pid, 23 screens answered). A capture that ends is started again
+# with -T 1, so a line from before the gap is never counted as new evidence; each restart is written to the job log.
+start_capture() {
+    : > "$LOG"
+    (
+        child=""
+        trap '[ -n "$child" ] && kill "$child" 2>/dev/null; exit 0' TERM INT
+        while :; do
+            adb logcat -v time -T 1 >> "$LOG" 2>> "$OUT/logcat_capture_err.txt" & child=$!
+            wait "$child"
+            echo "LOGCAT_CAPTURE_RESTARTED_9604 at line $(wc -l < "$LOG" | tr -d ' ')" | tee -a "$OUT/logcat_capture_err.txt"
+            sleep 1
+        done
+    ) & LOGCAT_PID=$!
+    sleep 2
+}
 mark() { wc -l < "$LOG" | tr -d ' '; }
 since() { tail -n +"$(( $1 + 1 ))" "$LOG"; }
 app_pid() { adb shell pidof "$PKG" 2>/dev/null | tr -d '\r' || true; }

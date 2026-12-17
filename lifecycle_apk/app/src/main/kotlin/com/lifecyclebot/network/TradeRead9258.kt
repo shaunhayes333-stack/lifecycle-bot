@@ -20,6 +20,15 @@ object TradeRead9258 {
         recent[(idx.getAndIncrement() % recent.size).toInt()] = ms
     }
 
+    // V5.0.9604 — the full ladder's own time, each run: how many ran, how many ended without an answer, the last and the longest.
+    private var ladderRuns = 0L
+    private var ladderThrew = 0L
+    private var ladderLastMs = 0L
+    private var ladderMaxMs = 0L
+    @Synchronized fun noteLadder9604(ms: Long) { ladderRuns++; ladderLastMs = ms.coerceAtLeast(0L); if (ladderLastMs > ladderMaxMs) ladderMaxMs = ladderLastMs }
+    @Synchronized fun ladderThrew9604() { ladderThrew++ }
+    @Synchronized private fun ladderLine9604(): String = "ladder9604{ran=$ladderRuns unanswered=$ladderThrew last=${ladderLastMs}ms longest=${ladderMaxMs}ms}"
+
     /** Pure: the [q] quantile of [xs] (0 when empty). */
     internal fun quantile9258(xs: List<Long>, q: Double): Long =
         if (xs.isEmpty()) 0L else xs.sorted()[((xs.size - 1) * q).toInt().coerceIn(0, xs.size - 1)]
@@ -28,7 +37,7 @@ object TradeRead9258 {
         val k = minOf(idx.get(), recent.size.toLong()).toInt()
         val xs = (0 until k).map { recent[it] }
         return "tradeRead9258{n=${n.get()} p50=${quantile9258(xs, 0.5)}ms p90=${quantile9258(xs, 0.9)}ms answeredByHedge=${second.get()} " +
-            "fullLadder=${fallbacks.get()} rule=a live trade's account read asks the first RPC at once and the next after 500 ms (three at most); " +
+            "fullLadder=${fallbacks.get()} ${ladderLine9604()} rule=a live trade's account read asks the first RPC at once and the next after 500 ms (three at most); " +
             "first sound answer wins inside 2.5 s, else the full ladder}"
     }
 }
