@@ -10430,3 +10430,9 @@ What the 19:38 rows prove and do not prove, coin by coin.
 What the next report settles, per trade. For each live buy: `admit9603{lane door stage life}` names the lane and the door, `price9603` gives decision, call, quote and fill. For each live sell: `sell9604` gives entry, trigger and the position's SOL. For each slow buy: the path shows where the time went. A buy whose fill is well above its decision price points at the send; a sell whose trigger is far under its entry within seconds while the fill was fair points at the mark the stop reads; neither with a double-digit booked loss points at cost on the small stake (R142, the owner's choice).
 
 Evidence status: controlled tests only (`Aate9603CoinLifeTest`, eleven tests; the two new ones are the stopped reader and the sell row). Not compiled or run locally; CI is the first compile. No phone report for 5.0.9603 or 5.0.9604.
+
+## 5.0.9605. The Executor source pin follows 9604's two path marks (no app change)
+
+What failed. 5.0.9604's build (run 50045808825) stopped at `lifecycle_apk/ci/test_publication_integrity_9541.py`, the first thing `ci/cortex-jvm/run.sh` runs, before any compile: the pin named the Executor of 5.0.9586 (2,244,134 bytes, 33,958 lines) and 9604 added five lines to Executor for the two BUY path marks. I had not run that script before the push, because the same run.sh then downloads the compiler; the pin test itself needs nothing and is now run before every push that touches Executor.
+
+What changed. The pin names the tested Executor (2,244,815 bytes, 33,963 lines, sha256 ec9492b8...62a9). Old code replaced: the three pinned values in that one file. No app source, rule or test changed. Nothing about any coin is claimed by this build; 9604's section above stands as written and is still unproven on a phone.

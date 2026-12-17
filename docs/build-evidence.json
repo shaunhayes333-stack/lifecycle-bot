@@ -1,18 +1,15 @@
 {
-  "version": "5.0.9604",
-  "baseline": "1bcb38390774c28627972504ab8cd1fed47be53a",
-  "hypothesis": "5.0.9603's complete test run failed on one of its own new tests because a background tape reader started by an earlier test could not be stopped and took the coin the test queues for itself; owning the reader by reference and stopping it on reset should make that test pass in the complete run, with the same live behaviour. The 17 Dec 19:38 report (5.0.9601) cannot say why positions were booked 10 to 23 % down with the tape at about the buy price, nor where DuQSvq's 15.8 s buy spent its time: SELL rows carry no entry or trigger price and the buy's path names no step inside its three waits. Printing entry, trigger and the position's SOL on each LIVE SELL row, naming the end of the local pump build and of the sell-back proof on a buy's path, and timing the full ladder behind a trade read should make each of those readable per trade in the next report. No buy, sell, stop, size or cost is changed.",
+  "version": "5.0.9605",
+  "baseline": "57c3692b008a038c1eb6c640d1e9234e44e89944",
+  "hypothesis": "5.0.9604's build stopped at lifecycle_apk/ci/test_publication_integrity_9541.py (run 50045808825), before anything was compiled: the Executor byte, line and sha pin still named the 9586 source, and 9604 added five lines to Executor (the two BUY path marks LOCAL_BUILT_9604 / LOCAL_NOT_BUILT_9604 and SELL_PROOF_DONE_9604). The pin now names the tested Executor (2,244,815 bytes, 33,963 lines). No app source change against 5.0.9604; this build is the first that can compile and ship 9604's changes.",
   "authority": {
     "entry": "Unchanged.",
-    "exit": "Unchanged."
+    "exit": "Unchanged.",
+    "release": "Publication integrity pin updated to the tested Executor."
   },
   "regression_risks": [
-    "The app was not compiled or run before the push: the build session has no Kotlin compiler or Android SDK. CI is the first compile and the first run of the two new tests.",
-    "CoinLife9603's tape reader is started and stopped through one owned reference; a reader that ends gives its place up so the next coin starts a new one. A fault here would leave coins 10+ min old waiting their 5 s for a tape that is never read; the COIN LIFE section's tapeSeeds waiting count would show it.",
-    "The last-live-legs block reads the LIVE positions once per report whenever any leg is listed (9603: only when a BUY row was present).",
-    "A SELL row's position is the coin's LIVE position opened last at or before the sell's call; a coin bought twice shows the later buy's entry on a sell of the later position only.",
-    "Two more marks can appear on a BUY path, which keeps 24 marks at most.",
-    "ci/runtime_device_checks_8418.sh restarts the phone test's log capture when adb logcat ends; lines written while it restarts (about 1 s) are not captured."
+    "None in behaviour against 5.0.9604; the pin still fails closed on any untested Executor.",
+    "5.0.9604's app changes have still not been compiled or run: the build session has no Kotlin compiler or Android SDK. CI is the first compile and the first run of its two new tests."
   ],
   "metrics": {
     "discovery": {
@@ -59,11 +56,9 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinLife9603.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ExecTrace9087.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/SolanaWallet.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/TradeRead9258.kt"
+    "lifecycle_apk/ci/test_publication_integrity_9541.py",
+    "AATE_VERSION",
+    "lifecycle_apk/AATE_VERSION"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -131,24 +126,18 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9603CoinLifeTest.kt"
   ],
   "non_regression": {
-    "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9603CoinLifeTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinLife9603.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9603CoinLifeTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ExecTrace9087.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9603CoinLifeTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/SolanaWallet.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9603CoinLifeTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/TradeRead9258.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9603CoinLifeTest.kt"
-    },
+    "coverage": {},
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "04b2664837e2b48cd7064fb32c347c51ce3a1cb02689677d7ecbb74991cac524",
+    "tested_change": "d25492a67e929f2d064e74665b1a2f6e384cf8c885f874711dd350b8d8ab39b5",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": {
-    "before": "5.0.9603: the complete test run failed on Aate9603CoinLifeTest.aCoinTheBotHasJustMetIsSeededFromTheTapeAndALiveBuyWaitsForThatOnce (expected 1, was 0; run 50037838024), so no accepted APK. 5.0.9601 report 19:38: SELL rows carried clocks only; DuQSvq's BUY path named no step inside its 4.6 s and 3.7 s waits; tradeRead9258 counted fullLadder but not its time.",
-    "after_prediction": "The complete test run passes. Each LIVE SELL row prints sell9604{...}; a BUY path carries LOCAL_BUILT_9604 or LOCAL_NOT_BUILT_9604 and, on the quoted route, SELL_PROOF_DONE_9604; the tradeRead9258 line carries ladder9604{...}. No trade is admitted, refused, delayed or sized differently.",
-    "after_measured": "Controlled tests only: Aate9603CoinLifeTest (eleven tests; new: a tape reader left running is stopped by a reset, and the sell row with its source pins). Not compiled or run locally; CI is the first run. No phone report.",
+    "before": "5.0.9604 (57c3692b0): the build failed at the publication integrity pin before the compile; 5.0.9603: the complete test run failed on one Aate9603CoinLifeTest test. No accepted APK since 5.0.9601.",
+    "after_prediction": "The integrity check passes, the app compiles, the complete test run passes with 9604's fix for the 9603 test, and the phone test runs.",
+    "after_measured": "Local: test_publication_integrity_9541.py passes. Not compiled or run locally; CI pending. No phone report.",
     "live_status": "unproven"
   }
 }
