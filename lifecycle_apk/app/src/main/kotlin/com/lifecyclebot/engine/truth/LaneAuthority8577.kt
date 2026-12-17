@@ -779,7 +779,9 @@ object LaneAuthority8577 {
         if (!admitted || reason.isNullOrBlank() ||
             trace.none { it.startsWith(FIRE_TRACE_9025) || it.startsWith(ROLE_TRACE_9221) || it.startsWith(PICK_TRACE_9022) }) return false
         val r = reason.uppercase()
-        return DANGER_STAGES_9074.none { r.contains(it) } && fireAdvisory9025(reason)
+        // V5.0.9611 — only an armed fire passes the chart wait here; a role or model pick waits for a green chart (R177)
+        val fire = trace.any { it.startsWith(FIRE_TRACE_9025) }
+        return DANGER_STAGES_9074.none { r.contains(it) } && (if (fire) fireAdvisory9025(reason) else roleAdvisory9610(reason))
     }
 
     /** FinalDecisionGate: the armed fire's window answers [reason] (counted as FINAL_GATE_PASSED). */
@@ -880,7 +882,7 @@ object LaneAuthority8577 {
         admission.admitted &&
             ((admission.trace.any { it.startsWith(PICK_TRACE_9022) } && pickAdvisory9022(reason)) ||
                 (admission.trace.any { it.startsWith(FIRE_TRACE_9025) } && fireAdvisory9025(reason)) ||
-                (admission.trace.any { it.startsWith(ROLE_TRACE_9221) } && fireAdvisory9025(reason)))   // V5.0.9221
+                (admission.trace.any { it.startsWith(ROLE_TRACE_9221) } && roleAdvisory9610(reason)))   // V5.0.9221; V5.0.9611 chart binds
 
     /** LiveEdgeGate7877.liveRefusal (LIVE): is the gate's refusal [reason] advisory for this lane-qualified candidate? */
     // V5.0.8604 — advisory for every ADMITTED LIVE candidate (the paper-equivalent admission), not only a specialist-qualified

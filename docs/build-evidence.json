@@ -1,7 +1,7 @@
 {
-  "version": "5.0.9610",
-  "baseline": "444c2d495a961fcec75bf40275138585fbd19705",
-  "hypothesis": "In 5.0.9609 a lane's role pick reads the armed launch fire's advisory list, which 9609 extended with CHART_NOT_GREEN_9607, so MOONSHOT and EXPRESS role picks were admitted past 'stalled at its own high' 109 times in 130 s. Role picks now use their own list without the chart wait, as R177 intends; armed launch fires are unchanged.",
+  "version": "5.0.9611",
+  "baseline": "5085b1c6372dd760473f26391939406fac8e22eb",
+  "hypothesis": "5.0.9610 stopped role picks at the chart wait in the admission and gate checks, but the final gate's window check and the entry-state check still read the armed fire's list for role and model picks. Both now use the role list unless an armed launch fire is on the admission.",
   "authority": {
     "entry": "Narrowed: a lane role pick no longer passes the chart wait. Grants nothing. Downside: a role-picked coin that runs from a stalled chart is bought later or missed.",
     "exit": "Unchanged.",
@@ -57,11 +57,11 @@
   },
   "sources": [
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaneAuthority8577.kt",
-    "lifecycle_apk/ci/locked_rules.json",
     "docs/DATA_MAP.md",
     ".github/workflows/build.yml",
     "AATE_VERSION",
-    "lifecycle_apk/AATE_VERSION"
+    "lifecycle_apk/AATE_VERSION",
+    "lifecycle_apk/ci/locked_rules.json"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -138,14 +138,14 @@
       "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaneAuthority8577.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9610RolePickChartTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "367d7659a259d22e3c1874c6a675ed2753a798c63eb5475acd5cffaf33860b10",
+    "tested_change": "05e742cac81906b31bc75abc454c68fbbf58729962fa7be6ab36b7f123926d86",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": {
-    "before": "5.0.9609 (444c2d495): role picks passed CHART_NOT_GREEN_9607 through FIRE_ADVISORY_9025; 109 admissions-past in 130 s (owner's read).",
+    "before": "5.0.9610 (5085b1c63): fireWindowAnswers9074 and entryStateAdvisory9043 still passed CHART_NOT_GREEN_9607 for role picks.",
     "after_prediction": "Role picks stop at the chart wait; armed fires pass as before.",
     "after_measured": "Not compiled locally; CI pending. No phone report.",
     "live_status": "unproven"
