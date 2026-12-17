@@ -1088,7 +1088,7 @@ object CandidateAdmission8136 {
         // coin is admitted here, ahead of the economics, data and edge steps, with a fresh price and every critical fact read.
         // Everything above still stood first: safety (LP, holders, authorities), structure, the life read, a fresh top
         // fading and the chart wait (R179).
-        if (greenLaneYes9612(c, criticalMissing8170.isEmpty() && !priceStale8136(c.priceAgeMs, c.hotLaunch, c.live, feedPeriodMs8855(c.lane)))) {
+        if (offPumpPocket9612(c, criticalMissing8170.isEmpty() && !priceStale8136(c.priceAgeMs, c.hotLaunch, c.live, feedPeriodMs8855(c.lane)))) {
             // The send re-checks the sealed move against the trip; a lane move the spent-move cut zeroed is carried uncut here,
             // named in the trace, so the coin's own pocket record (not a zero from its past run) is what this buy stands on.
             if (c.uncutGross9612.isFinite() && c.costPct.isFinite() && !(net.isFinite() && net >= c.uncutGross9612 - c.costPct)) {
