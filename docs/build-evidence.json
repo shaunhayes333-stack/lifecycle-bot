@@ -1,70 +1,79 @@
 {
-  "version": "5.0.9602",
-  "baseline": "3338b7659b179f1f45c438cb067d9de3787b2efd",
-  "hypothesis": "The 18:22 report of 5.0.9601 (620 s up, LIVE) showed Android stopping the app for CPU 139 and 99 min earlier (646,880 ms in 300,074 ms at limit 25; 8,160 ms in 300,075 ms at limit 2), the heap at 93 % with 722 collections costing 495 s of CPU, 583 launches whose first prints were dropped because the buyer book held all 512 places (386 first nudges then read volume 0 and parked), and all 1,762 setup-book admits rebuilding the whole book. Retiring one fully expired mint for an early print, pacing the measurement-only chart walk with the live loop, letting the diagnostic sampler sleep while the app is dormant, and caching the setup book up to 2 MiB should lower CPU and allocation and let a launch keep its first prints, without any change to what is admitted, refused, sized or sold. Process importance is added to each exit row so the next report says whether the app was cached when Android killed it.",
+  "version": "5.0.9603",
+  "baseline": "d4c2ab415cc55307717c5c3534ddd034b4c7e95a",
+  "hypothesis": "In the 17 Dec 19:38 report of 5.0.9601, seven live buys were made at 0.32 to 0.80 of the coin's own peak, 27 min to 10 h 39 min after it (DMR, TwEp1d, BCP7KB, 7JmUG1, jHT5o1, EQ4DWJ, BRZ5ae), and all seven lost; every winner was bought at 0.83 or more of its peak. The stage read measured the peak over the last 24 prices only, and its verdict had become advice that a setup, a learned door, a pick, the launch edge or a rank could pass (8136, 8392, 8511, 8577, 9022, 9277, 9590). Measuring the coin against its whole life (held prices, heard marks, the 48 h tape) and refusing a LIVE buy of a coin past its own peak at step 1 of the single admission should stop those buys without refusing any winner in that report. Printing decision, call, quote and fill price on each LIVE BUY row should show whether buys fill above their decision price, which the 5.0.9601 report cannot.",
   "authority": {
-    "entry": "Unchanged. No gate, size, refusal or admission changes. A launch's first prints are now recorded when the buyer book is full and a mint holds no print inside its 60 s window; the evidence readers use is the same.",
+    "entry": "Changed. A LIVE buy of a coin staged PAST_PEAK (0.60 or less of its life peak with the peak 10+ min old, or under 0.85 of a peak 60+ min old) is refused at step 1 of CandidateAdmission8136.decide8136, after hard safety and before every wait override; DIP_HUNTER on a confirmed reclaim is the one lane that buys it. A coin 10+ min old whose 48 h tape is unread waits once, at most 5 s. Paper is not refused. Locked as R174.",
     "exit": "Unchanged."
   },
   "regression_risks": [
-    "BuyerFlow8666: one mint with no print inside the 60 s window is retired per early print when the book is full; its 5-minute first-seen-buyer memory goes with it, as it already does when the normal path evicts a quiet mint.",
-    "RunnerChartStore9521 passes wait up to 30 s apart in LIVE under LiveFirst pressure, so the 48 h chart walk finishes later; nothing reads the chart to admit, size or exit.",
-    "HotFrames9031 stops sampling while no bot runs and no screen is visible: stack evidence for a dormant process is lost; a failed read samples as before.",
-    "SetupSnapshot9497 keeps one immutable string up to 2 MiB (was 256 KiB); every close or restore still invalidates it.",
-    "The report's p50 134 s heard-to-decision mixes decided latencies with the ages of coins still waiting at 620 s of uptime (HeardClock9075 figures9075 all = done + late), so the size of the early-print effect on it is unmeasured.",
-    "The wired changes in BotService, TradeTape8100 and others from 5.0.9598 to 5.0.9601 are unchanged here; this build touches five source files (BuyerFlow8666, RunnerChartStore9521, HotFrames9031, ProcessExits9030, SetupSnapshot9497).",
-    "Not changed and still open: the 15 %-stop of the re-look shadow buy on a fresh curve coin, EXECUTION_ECONOMICS_8136 as the leading refusal of re-looked and runner coins, the profit-lock first exit at about +12 % net on a +30 % peak, and the early-buyer book's record-only status (R148). Each needs per-coin evidence the report does not carry."
+    "The app was not compiled or run before the push: the build session has no Kotlin compiler or Android SDK. CI is the first compile and the first run of Aate9603CoinLifeTest.",
+    "The two bands (0.60 at 10+ min, 0.85 at 60+ min) rest on the live buys of one report: seven losers inside them, no winner. A coin that bases far under an old peak and runs again is refused until it trades back above the band or DIP_HUNTER confirms a reclaim; the COIN LIFE section grades each refusal by what the coin did next.",
+    "Matrioshka (9HPjA1) was bought at 0.31 of an earlier high and its life high came about 8 h later; a rule of this shape can refuse a coin that later runs.",
+    "A coin 10+ min old waits one cycle, at most 5 s, for its tape on the first live look; the read runs on its own thread one step under normal priority and a failed or empty read never refuses.",
+    "Two wrong prints in two different 5 s slots could set a false peak and refuse a coin; one print cannot.",
+    "Life marks, the refusal ring and admit notes are in memory (3,000 coins, 40 refusals, 256 notes) and are rebuilt from the 48 h tape after a restart.",
+    "TokenMetricStageRouter.Stage gains PAST_PEAK; every switch over the stage in that file covers it and no other file switches over the enum.",
+    "The last-live-legs block prints 16 rows (was 12) and one read of open positions per report when a BUY row is present."
   ],
   "metrics": {
     "discovery": {
-      "mechanism": "A launch keeps the prints it was born with when the buyer book is full and a mint has no print inside its window.",
-      "measure": "buyerFlow8790 earlyCap9058 (dropped; was 583 in 620 s) and earlyRetiredExpired9602; COLD_OR_SOURCE_BRAIN@HEARD_NUDGE_9079 volume-0 parks (was 386).",
-      "acceptance": "earlyCap9058 falls toward 0 with earlyRetiredExpired9602 rising; volume-0 parks fall; trackedMints stays 512 or less.",
-      "missing": "No phone report for 5.0.9602; 5.0.9601 reported for 620 s only. The join between a dropped early print and a volume-0 park is inferred from counts, not traced per coin."
+      "mechanism": "No change claimed in this metric.",
+      "measure": "Same inputs before and after; no change claimed in this metric.",
+      "acceptance": "No unexpected change on the adjacent controls.",
+      "missing": "No phone report for 5.0.9603. The 5.0.9601 report (17 Dec 19:38) is the only evidence."
     },
     "buys": {
-      "mechanism": "No change claimed in this metric.",
-      "measure": "Same inputs before and after; no change claimed in this metric.",
-      "acceptance": "No unexpected change on the adjacent controls.",
-      "missing": "No phone report for 5.0.9602; 5.0.9601 reported for 620 s only."
+      "mechanism": "A LIVE buy of a coin past its own life peak is refused at step 1 of the single admission; no pick, fire, launch edge, mirror or rank passes the refusal.",
+      "measure": "COIN LIFE section: refusals, each refused coin's share and peak age and what it did next; BOUGHT BY THE BOT rows: each buy's price against the coin's highest earlier print.",
+      "acceptance": "No live buy at 0.60 or less of a peak 10+ min old, or under 0.85 of a peak 60+ min old, outside DIP_HUNTER; refused coins do not go on to make a new high after the refusal more often than not.",
+      "missing": "No phone report for 5.0.9603. The 5.0.9601 report (17 Dec 19:38) is the only evidence. Seven buys in one report set the bands. Matrioshka's earlier high has no time in the rows."
     },
     "decision_delay": {
-      "mechanism": "First nudges of print-first coins find their launch volume instead of volume 0.",
-      "measure": "heardToDecision9075 PRINT within5s and p50 on a session long enough that waiting coins are not the majority; HEARD_NUDGE_9079>NO_PRICE and COLD_OR_SOURCE_BRAIN counts.",
-      "acceptance": "PRINT within5s above 4 % and COLD_OR_SOURCE_BRAIN@HEARD_NUDGE_9079 below its 386 per 620 s.",
-      "missing": "No phone report for 5.0.9602; 5.0.9601 reported for 620 s only. Per-coin heard-to-decision time before and after was not captured."
+      "mechanism": "The first live look at a coin 10+ min old can wait once, at most 5 s, for its tape; nothing else on the decision path changes.",
+      "measure": "COIN LIFE section: waitedForTape and tapeSeeds (read, noPrints, unanchored, failed, queueFull, waiting); heardToDecision9075.",
+      "acceptance": "waitedForTape is a small share of coinsRead and tapeSeeds waiting stays near 0.",
+      "missing": "No phone report for 5.0.9603. The 5.0.9601 report (17 Dec 19:38) is the only evidence. The cost of the tape read on the phone at 96 % busy is not measured."
     },
     "buy_delay": {
-      "mechanism": "No change claimed in this metric.",
-      "measure": "Same inputs before and after; no change claimed in this metric.",
-      "acceptance": "No unexpected change on the adjacent controls.",
-      "missing": "No phone report for 5.0.9602; 5.0.9601 reported for 620 s only."
+      "mechanism": "No change to the send. Each LIVE BUY row now prints decision, call, quote and fill price, the stake and the admitting door.",
+      "measure": "last live legs: price9603{decision call quote fill fillVsDecision fillVsCall fillVsQuote stakeSol} admit9603{lane door stage life}; exec5s9115.",
+      "acceptance": "Every confirmed LIVE BUY row carries a fill price and a door; fillVsDecision is readable per buy.",
+      "missing": "No phone report for 5.0.9603. The 5.0.9601 report (17 Dec 19:38) is the only evidence. The 5.0.9601 report has liveFill9080 n=0 and liveFillDrift9187 means{-}, so fill against decision is unmeasured before this build."
     },
     "speed": {
-      "mechanism": "Less CPU and allocation on the live phone: chart walk paced, dormant sampler asleep, setup book encoded once.",
-      "measure": "Process exits with imp=, GC count/timeMs and allocatedMB in the HEAP LOG, CPU by thread family (runner-charts, hot-frames), setupWrites9497 rebuilt vs captures.",
-      "acceptance": "setupWrites9497 rebuilt is far below captures; runner-charts CPU falls from 79 s per 620 s; no EXCESSIVE_RESOURCE_USAGE exit while the bot runs.",
-      "missing": "No phone report for 5.0.9602; 5.0.9601 reported for 620 s only. CPU saved is estimated from the report (runner-charts 79 s; setup book about 1,762 rebuilds), not measured on 5.0.9602."
+      "mechanism": "No change claimed in this metric; one bounded tape read per coin on its own thread and one extra pass over each coin's candles in the stage read.",
+      "measure": "Same inputs before and after; no change claimed in this metric.",
+      "acceptance": "No unexpected change on the adjacent controls.",
+      "missing": "No phone report for 5.0.9603. The 5.0.9601 report (17 Dec 19:38) is the only evidence. Heap 470 of 512 MB and the heap map's 394 MB over about 200 stores are not changed here."
     },
     "profit_capture": {
       "mechanism": "No exit change.",
       "measure": "Same inputs before and after; no change claimed in this metric.",
       "acceptance": "No unexpected change on the adjacent controls.",
-      "missing": "No phone report for 5.0.9602; 5.0.9601 reported for 620 s only. The first exit of a coin that peaks near +30 % is the profit lock's green floor at about +12 % net (source map, verified); it is not changed here and has no per-coin hold-versus-lock record yet."
+      "missing": "No phone report for 5.0.9603. The 5.0.9601 report (17 Dec 19:38) is the only evidence. 9XoRJN (x1.87 to x2.10 in 24 s, booked -22.7 %) and BdHTkB (x2.57 to x4.12 in 95 s, booked -16.9 %) are not explained by the report; the new price rows are the measure."
     },
     "net_equity": {
-      "mechanism": "No change claimed in this metric; a bot Android does not stop is a precondition for any.",
-      "measure": "Same inputs before and after; no change claimed in this metric.",
-      "acceptance": "No unexpected change on the adjacent controls.",
-      "missing": "No phone report for 5.0.9602; 5.0.9601 reported for 620 s only. Live record on 5.0.9601 and earlier: 25 closed positions, 6 positive, 19 negative, net -0.066243155 SOL."
+      "mechanism": "The seven refused buys lost 1.5 to 21.4 % of their stakes each; refusing them removes those losses and nothing else is claimed.",
+      "measure": "Closed LIVE positions per coin in BOUGHT BY THE BOT, with each buy's share of its own peak.",
+      "acceptance": "No closed LIVE loss from a buy inside either band.",
+      "missing": "No phone report for 5.0.9603. The 5.0.9601 report (17 Dec 19:38) is the only evidence. Fee-wall stakes of 0.011 to 0.019 SOL (locked rule R142) carry a 4.7 to 7.0 % flat round trip in the report's own rows; that is the owner's choice and is not changed."
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/market/BuyerFlow8666.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerChartStore9521.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/HotFrames9031.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ProcessExits9030.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SetupSnapshot9497.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/StageHistory9311.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TokenMetricStageRouter.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DiagnosisBrief8438.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PipelineHealthCollector.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinLife9603.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinLifeTape9603.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ExecTrace9087.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaneAuthority8577.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchEdge9275.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PaperMirror8757.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PerTokenRank9144.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerAdmission8180.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -128,27 +137,36 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9596HoursSlimTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9599PrintMarksFollowTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9600EarlyDeskTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9602StabilityAndEarlyPrintsTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9602StabilityAndEarlyPrintsTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9603CoinLifeTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/market/BuyerFlow8666.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9602StabilityAndEarlyPrintsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerChartStore9521.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9602StabilityAndEarlyPrintsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/HotFrames9031.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9602StabilityAndEarlyPrintsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ProcessExits9030.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9602StabilityAndEarlyPrintsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SetupSnapshot9497.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9602StabilityAndEarlyPrintsTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/StageHistory9311.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9603CoinLifeTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TokenMetricStageRouter.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9603CoinLifeTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DiagnosisBrief8438.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9603CoinLifeTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PipelineHealthCollector.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9603CoinLifeTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinLife9603.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9603CoinLifeTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinLifeTape9603.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9603CoinLifeTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9603CoinLifeTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ExecTrace9087.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9603CoinLifeTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaneAuthority8577.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9603CoinLifeTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchEdge9275.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9603CoinLifeTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PaperMirror8757.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9603CoinLifeTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PerTokenRank9144.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9603CoinLifeTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerAdmission8180.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9603CoinLifeTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "81b764936449585c6b7be50a52650a881ffb6245af7541af6a7eda09cd754871",
+    "tested_change": "c0cb893c272818712c61815e11267eeed60223e4f76bc328fd4771d2b1c509a8",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": {
-    "before": "5.0.9601 report 18:22 (620 s up): earlyCap9058=583 with trackedMints=512; setupWrites9497 captures=1762 rebuilt=1762; runner-charts 79 s CPU; hot-frames costMs=41.9; exit rows carried no process importance.",
-    "after_prediction": "earlyRetiredExpired9602 rises and earlyCap9058 falls; rebuilt is a small fraction of captures; runner-charts CPU falls under LiveFirst pressure; each exit row shows imp=.",
-    "after_measured": "Controlled tests only: Aate9602StabilityAndEarlyPrintsTest (6 of its 10 tests run locally: the setup book encoded once for 200 admits and again after a close, a full buyer book retiring one expired mint and never a live one, the source pins; the importance, sampler and chart-pacing tests need Android classes and run in CI). No phone report.",
+    "before": "5.0.9601 report 19:38: seven live buys at 0.32 to 0.80 of the coin's own peak, 27 min to 10 h 39 min after it, all lost (DMR -3.7 %, TwEp1d -13.4 %, BCP7KB -16.0 %, 7JmUG1 -21.4 %, jHT5o1 -15.1 %, EQ4DWJ -1.5 %, BRZ5ae -9.3 %); LIVE BUY rows carried clocks only; liveFill9080 n=0.",
+    "after_prediction": "Those seven positions are refused as LIFE_SPENT_9603 and listed in COIN LIFE with what each coin did next; DCzzug's position (0.83 of a peak under 11 min old) is not refused; each LIVE BUY row prints price9603{...} and admit9603{...}.",
+    "after_measured": "Controlled tests only: Aate9603CoinLifeTest (nine tests: the bands on the seven coins and on DCzzug, the two-slot peak, the tape fold, the step-1 refusal before every override, the never-lists, the price row, the source pins). Not compiled or run locally; CI is the first run. No phone report.",
     "live_status": "unproven"
   }
 }

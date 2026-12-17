@@ -5525,6 +5525,95 @@
           "approval": "Owner 14 December (R148): the early-buyer book and its flags “admit, size, refuse and promote nothing until the owner says yes”; owner 17 December: “we have to build an early signal engine, tied to the cheat sheets, signal engines, llm and runner engines”"
         }
       ]
+    },
+    {
+      "id": "R174_COINS_WHOLE_LIFE_TIMES_THE_BUY_9603",
+      "rule": "The stage read measures a coin against its own life peak (every price held, every mark heard since, the 48 h executed tape read once), not its last 24 prices; a peak needs marks in two 5 s slots. At 0.60 or less of that peak with the peak 10+ min old, or under 0.85 of a peak 60+ min old, the coin is staged PAST_PEAK ahead of every other stage and a LIVE buy is refused at step 1 of the single admission (LIFE_SPENT_9603); DIP_HUNTER on a confirmed reclaim is the one lane that buys it. A coin 10+ min old whose tape is unread waits once, at most 5 s (LIFE_LOOKUP_9603). No advisory list, pick, fire, rank, launch edge or mirror passes either reason and no record retires them; paper is not refused. The report grades each refused coin, and each LIVE BUY row prints its decision, call, quote and fill price and its admitting door.",
+      "owner": "Owner, 17 December: \"this is another stupid fucking regression. it has the ability to read the tokens way fucking better than that and has bought at the right time in the token life cycles successfully before\"; \"I want it all fixed and on main\"",
+      "evidence": "17 Dec 19:38 report (5.0.9601), the bot's own live buys, share of the coin's own peak before the buy and the peak's age: DMR 0.32 / 10 h 39 min / -3.7 %; TwEp1d 0.44 / 3 h 45 min / -13.4 %; BCP7KB 0.80 / 3 h 22 min / -16.0 %; 7JmUG1 0.58 / 99 min / -21.4 %; jHT5o1 0.58 / 50 min / -15.1 %; EQ4DWJ 0.42 / 40 min / -1.5 %; BRZ5ae 0.34 / 27 min / -9.3 %. No buy inside either band won; every winner was bought at 0.83 or more of its peak. Aate9603CoinLifeTest.",
+      "datamap": "## 5.0.9603. The coin's whole life times the buy, and every live buy shows its prices (report 19:38, 5.0.9601, LIVE)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinLife9603.kt",
+          "contains": "const val DEEP_SHARE_9603 = 0.60"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinLife9603.kt",
+          "contains": "const val DEEP_PEAK_AGE_MIN_9603 = 10.0"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinLife9603.kt",
+          "contains": "const val STALE_SHARE_9603 = 0.85"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinLife9603.kt",
+          "contains": "const val STALE_PEAK_AGE_MIN_9603 = 60.0"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinLife9603.kt",
+          "contains": "(peakAgeMin >= STALE_PEAK_AGE_MIN_9603 && share < STALE_SHARE_9603)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinLife9603.kt",
+          "contains": "val peakPx: Double get() = if (runPx > 0.0) runPx else Double.NaN"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/StageHistory9311.kt",
+          "contains": "life.mark(candle.priceUsd, candle.ts)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/TokenMetricStageRouter.kt",
+          "contains": "CoinLife9603.observe9603(ts.mint, current, now, history9311.life, ageMin)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/TokenMetricStageRouter.kt",
+          "contains": "pastPeak9603 -> Stage.PAST_PEAK"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/TokenMetricStageRouter.kt",
+          "contains": "Stage.PAST_PEAK -> reclaimConfirmed7425 && lane == \"DIP_HUNTER\""
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
+          "contains": "if (c.live && c.pastPeak9603 != null) {"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
+          "contains": "return done(Terminal8136.REFUSE, CoinLife9603.REASON_9603, true, c.selectedSetup)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LaneAuthority8577.kt",
+          "contains": "\"LIFE_SPENT_9603\", \"LIFE_LOOKUP_9603\")   // V5.0.9603 — a pick never buys a coin past its own peak (CoinLife9603)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchEdge9275.kt",
+          "contains": "\"LIFE_SPENT_9603\", \"LIFE_LOOKUP_9603\", \"PAST_PEAK\",   // V5.0.9603 — the launch edge never passes the coin's life read"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/PaperMirror8757.kt",
+          "contains": "\"LIFE_SPENT_9603\", \"LIFE_LOOKUP_9603\",   // V5.0.9603 — the mirror never buys a coin past its own peak (CoinLife9603)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/PerTokenRank9144.kt",
+          "contains": "\"LIFE_SPENT_9603\", \"LIFE_LOOKUP_9603\")   // V5.0.9603 — a rank never overrides the coin's own life read"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ExecTrace9087.kt",
+          "contains": "(if (l.side == \"BUY\") buyPrice9603(l, opened?.entryPriceUsd ?: Double.NaN, opened?.entryPriceSource.orEmpty(), opened?.entryCostSol ?: Double.NaN) else \"\")"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/PipelineHealthCollector.kt",
+          "contains": "sb.append(com.lifecyclebot.engine.truth.CoinLife9603.section())"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9603",
+          "change": "New.",
+          "datamap": "## 5.0.9603. The coin's whole life times the buy, and every live buy shows its prices (report 19:38, 5.0.9601, LIVE)",
+          "approval": "Owner 17 December: “this is another stupid fucking regression. it has the ability to read the tokens way fucking better than that and has bought at the right time in the token life cycles successfully before”; “I want it all fixed and on main”"
+        }
+      ]
     }
   ]
 }

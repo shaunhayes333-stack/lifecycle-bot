@@ -33,6 +33,8 @@ object LaneAuthority8577 {
         "MEME_BUYS_THE_HIGH_8582", "LIVE_STAGE_LOSES_8626", "LIVE_ORIGIN_COHORT_LOSES_8703", "LIVE_SETUP_LOSES_8714",
         // V5.0.8627 — a runner lane's live buy of a coin more than a day old binds too (memeEntryRefusal8626).
         "LIVE_RUNNER_STALE_COIN_8627", "EXECUTION_NET_NONPOSITIVE_8629", "EXECUTION_ECONOMICS_8136", "COST_LEDGER_7962_ABOVE_GROSS",
+        // V5.0.9603 — the coin's life read (CoinLife9603): past its own peak, or its life not read yet. Never advisory.
+        "LIFE_SPENT_9603", "LIFE_LOOKUP_9603",
         "SAFETY_REFUSED", "STRUCTURAL_RISK", "RUG", "FREEZE", "MINT_AUTH", "TOKEN_2022", "TOKEN2022", "T22_", "HOSTILE",
         "HONEYPOT", "SELLAB", "UNSELLABLE", "MAYHEM", "BLACKLIST", "HARD_BLOCK", "LIQ_TOO_LOW", "LIQUIDITY_FLOOR",
         "LIQUIDITY_COLLAPSE", "LANE_LIQ", "EXIT_SAFE", "IDENTITY", "PRICE_BASIS", "BASIS_PROOF", "UNTRUSTED_MARK", "WALLET",
@@ -430,7 +432,8 @@ object LaneAuthority8577 {
         //    coin's own big loss (BIG_LOSER_8130: the mint lost big minutes ago) or its rug-prone stage (STRUCTURAL_RISK_8136,
         //    9023); both are per-token facts, not aggregate records. Was: "BIG_LOSER_8130", ... "STRUCTURAL_RISK_8136".
     )
-    private val PICK_NEVER_9022 = listOf("SAFETY", "MEME_BUYS_THE_HIGH", "DATA_INCOMPLETE", "RUGCHECK", "RUG_DRAIN", "HONEYPOT", "LP_", "HOLDER", "KILL_SWITCH")
+    private val PICK_NEVER_9022 = listOf("SAFETY", "MEME_BUYS_THE_HIGH", "DATA_INCOMPLETE", "RUGCHECK", "RUG_DRAIN", "HONEYPOT", "LP_", "HOLDER", "KILL_SWITCH",
+        "LIFE_SPENT_9603", "LIFE_LOOKUP_9603")   // V5.0.9603 — a pick never buys a coin past its own peak (CoinLife9603)
 
     /** Pure: is [c] a pick — LIVE, the model's POSITIVE call, a forecast of [PICK_MIN_PRED_PCT_9022]+? */
     fun modelPick9022(c: CandidateAdmission8136.Candidate8136): Boolean =
@@ -746,7 +749,7 @@ object LaneAuthority8577 {
      * hard score floor and its trade-plan wait never did, so the fire was admitted on its record and refused by a rule the
      * replay never applied. Both now ask here. A danger stage (DUMPING / RUG_PRONE / PEAK_EXHAUSTION, 9027) still binds.
      */
-    private val DANGER_STAGES_9074 = listOf("DUMPING", "RUG_PRONE", "PEAK_EXHAUSTION")
+    private val DANGER_STAGES_9074 = listOf("DUMPING", "RUG_PRONE", "PEAK_EXHAUSTION", "PAST_PEAK")
 
     /** Pure: may [reason] at the final gate pass an admission whose trace carries an armed fire? */
     internal fun fireWindowAnswers9074(reason: String?, admitted: Boolean, trace: List<String>): Boolean {
