@@ -20,10 +20,12 @@ package com.lifecyclebot.engine.truth
  *  - [onSignal]: an engine says "this coin, now". The desk keeps the coin's own list of who fired and when.
  *  - CONFLUENCE: two DIFFERENT engines on the same coin inside [CONFLUENCE_MS_9600] ask for one ordinary full pass now
  *    ([onConfluence]; BotService runs the coin through every lane, cheat-sheet band, safety check, admission and the final
- *    gate, live in LIVE, exactly as a re-look does). The desk buys nothing, sizes nothing and refuses nothing.
- *  - TARGETS, not a mean: from the first print the phone receives AFTER the signal (the price a buy could have had), the
- *    coin's own later prints say whether it reached +25 %, +75 % and +800 % BEFORE it printed 15 % under that price, in the
- *    order they happened. Each coin ends as T25 / T75 / T800, STOP_FIRST, FLAT_4H, or is still OPEN. The report counts coins
+ *    gate, live in LIVE, exactly as a re-look does). The desk buys nothing, sizes nothing and refuses nothing. The early
+ *    buyers' flag is the exception: locked rule R148 keeps that book shadow "until the owner says yes", so a pair that
+ *    needs it is recorded and graded and asks for no pass.
+ *  - TARGETS, not a mean: from the first live print that traded AFTER the signal (the price a buy could have had), the
+ *    coin's own later live prints say whether it reached +25 %, +75 % and +800 % BEFORE it printed 15 % under that price, in
+ *    the order they happened (back-filled history pages are ignored). Each coin ends as T25 / T75 / T800, STOP_FIRST, FLAT_4H, or is still OPEN. The report counts coins
  *    and lists them; it prints no average. One ledger from the first signal, one from the confluence.
  *
  * Limits, stated on the line: a print price is not a fill (no cost, no slippage, no latency beyond the next print); the price
@@ -39,6 +41,12 @@ object EarlyDesk9600 {
     private const val PER_MINUTE_9600 = 10
     private const val JUMP_X_9600 = 20.0
     private const val ROWS_9600 = 24
+    /** A print received later than this after it traded is a history page, not the tape (the tape's own bound, LaunchReplay8744.LIVE_LAG_MS_8748). */
+    private const val LIVE_LAG_MS_9600 = 15_000L
+    /** Chain time is whole seconds and the phone's clock is not the chain's: a print this far before the signal can still be after it. */
+    private const val ENTRY_SKEW_MS_9600 = 2_000L
+    /** R148: the early-buyer book is shadow until the owner says yes. Its signal is recorded and graded and asks for no pass. */
+    private const val SHADOW_FAMILY_9600 = 1
 
     /** The engines that can speak, and the family each belongs to: two kinds of one family are one engine, not a confluence. */
     private val KINDS_9600 = arrayOf("RUN_TAPE", "BASE_BREAK", "EARLY_BUYER", "RUNNER_HUNTER", "FOLLOW_STEP", "DOUBLED", "SIGNAL_TAPE")
@@ -58,8 +66,10 @@ object EarlyDesk9600 {
 
     internal class Coin(val mint: String, val firstMs: Long) {
         val lastMs = LongArray(KINDS_9600.size)
-        var kinds = 0; var venue: String? = null; var lastPx = 0.0; var lastPrintMs = 0L
+        var kinds = 0; var venue: String? = null; var lastPx = 0.0; var lastPrintMs = 0L; var lastEventMs = 0L
         val first = Leg(); val conf = Leg(); var confMs = 0L; var confKinds = 0
+        /** 0 = no pass asked; set once, when two engines that may ask (R148 excludes the early-buyer book) meet. */
+        var askedMs = 0L
     }
 
     private val coins = java.util.concurrent.ConcurrentHashMap<String, Coin>()
@@ -68,6 +78,8 @@ object EarlyDesk9600 {
     private val dispatched = java.util.concurrent.atomic.AtomicLong()
     private val rateLimited = java.util.concurrent.atomic.AtomicLong()
     private val coveredByOwnPass = java.util.concurrent.atomic.AtomicLong()
+    private val shadowConfluence = java.util.concurrent.atomic.AtomicLong()
+    private val stalePrints = java.util.concurrent.atomic.AtomicLong()
     private val otherVenue = java.util.concurrent.atomic.AtomicLong()
     private val evictedOpen = java.util.concurrent.atomic.AtomicLong()
     /** Outcomes of coins that left the desk, [first leg, confluence leg] x [NO_PRINT, T25, T75, T800, STOP_FIRST, FLAT_4H, PRICE_JUMP]. */
@@ -76,9 +88,9 @@ object EarlyDesk9600 {
 
     // ── pure rules ──
 
-    /** One print applied to one leg. Targets count only until the first print 15 % under the entry. */
+    /** One print applied to one leg. Targets count only until the first print 15 % under the entry, and only inside the grading window. */
     internal fun step9600(leg: Leg, px: Double, atMs: Long) {
-        if (leg.entryPx <= 0.0 || leg.stopMs > 0L || leg.jumped) return
+        if (leg.entryPx <= 0.0 || leg.stopMs > 0L || leg.jumped || atMs - leg.entryMs >= GRADE_MS_9600) return
         val pct = (px / leg.entryPx - 1.0) * 100.0
         if (pct > leg.hiPct) leg.hiPct = pct
         if (pct < leg.lowPct) leg.lowPct = pct
@@ -101,17 +113,22 @@ object EarlyDesk9600 {
 
     internal fun family9600(kind: Int): Int = FAMILY_9600[kind]
 
-    /** Another family spoke on this coin inside the window. */
-    internal fun confluence9600(lastMs: LongArray, kind: Int, nowMs: Long): Boolean {
+    /**
+     * Another family spoke on this coin inside the window (either order: engines stamp their signals on different clocks).
+     * [mayAsk]: count only families that may ask for a pass (R148: not the early-buyer book).
+     */
+    internal fun confluence9600(lastMs: LongArray, kind: Int, nowMs: Long, mayAsk: Boolean = false): Boolean {
+        if (mayAsk && FAMILY_9600[kind] == SHADOW_FAMILY_9600) return false
         for (j in lastMs.indices) {
             if (FAMILY_9600[j] == FAMILY_9600[kind] || lastMs[j] <= 0L) continue
-            if (nowMs - lastMs[j] in 0L..CONFLUENCE_MS_9600) return true
+            if (mayAsk && FAMILY_9600[j] == SHADOW_FAMILY_9600) continue
+            if (kotlin.math.abs(nowMs - lastMs[j]) <= CONFLUENCE_MS_9600) return true
         }
         return false
     }
 
-    internal fun unitJump9600(px: Double, prevPx: Double): Boolean =
-        prevPx > 0.0 && (px >= JUMP_X_9600 * prevPx || px * JUMP_X_9600 <= prevPx)
+    /** A 20x step UP in one print is a unit, not a run. A collapse is a price: it is stepped and stops the leg. */
+    internal fun unitJump9600(px: Double, prevPx: Double): Boolean = prevPx > 0.0 && px >= JUMP_X_9600 * prevPx
 
     // ── feeds ──
 
@@ -136,12 +153,19 @@ object EarlyDesk9600 {
             if (c.first.armMs == 0L) c.first.armMs = nowMs
             if (c.lastMs[k] == 0L) signals.incrementAndGet(k)
             val meets = confluence9600(c.lastMs, k, nowMs)
+            val mayAsk = confluence9600(c.lastMs, k, nowMs, mayAsk = true)
             c.lastMs[k] = nowMs; c.kinds = c.kinds or (1 shl k)
             if (meets && c.confMs == 0L) {
+                // the ledger's confluence leg: every pair of engines, the shadow early-buyer book included
                 c.confMs = nowMs; c.conf.armMs = nowMs; c.confKinds = c.kinds
                 confluences.incrementAndGet()
-                if (ownPass) coveredByOwnPass.incrementAndGet()
-                else if (minuteRoom(nowMs)) key = "$mint|9600|$nowMs" else rateLimited.incrementAndGet()
+                if (!mayAsk) shadowConfluence.incrementAndGet()
+            }
+            if (mayAsk && c.askedMs == 0L) {
+                // one pass a coin; a minute with no room leaves the coin free to ask on its next signal
+                if (ownPass) { c.askedMs = nowMs; coveredByOwnPass.incrementAndGet() }
+                else if (minuteRoom(nowMs)) { c.askedMs = nowMs; key = "$mint|9600|$nowMs" }
+                else rateLimited.incrementAndGet()
             }
         }
         val fire = key ?: return false
@@ -150,13 +174,20 @@ object EarlyDesk9600 {
         return true
     }
 
-    /** A witnessed executed print of a coin the desk holds. The first print received after a signal is that leg's entry price. */
+    /**
+     * A witnessed executed print of a coin the desk holds. Only a LIVE print counts (received within [LIVE_LAG_MS_9600] of its
+     * trade, and not older by chain time than the last one applied): the tape also carries back-filled history pages, newest
+     * first, stamped with the receipt time of the page. A leg's entry is the first live print that traded after its signal.
+     */
     fun onPrint9600(mint: String, eventMs: Long, priceSol: Double, recvMs: Long, venue: String) {
         val c = coins[mint] ?: return
         if (!priceSol.isFinite() || priceSol <= 0.0 || eventMs <= 0L || eventMs > recvMs || venue.isBlank()) return
+        if (recvMs - eventMs > LIVE_LAG_MS_9600) { stalePrints.incrementAndGet(); return }
         synchronized(c) {
+            if (eventMs < c.lastEventMs) { stalePrints.incrementAndGet(); return }
             val bound = c.venue
             if (bound == null) c.venue = venue else if (bound != venue) { otherVenue.incrementAndGet(); return }
+            c.lastEventMs = eventMs
             if (unitJump9600(priceSol, c.lastPx)) {
                 for (leg in arrayOf(c.first, c.conf)) if (leg.entryPx > 0.0 && leg.stopMs == 0L) leg.jumped = true
                 c.lastPx = priceSol; c.lastPrintMs = recvMs
@@ -165,7 +196,10 @@ object EarlyDesk9600 {
             c.lastPx = priceSol; c.lastPrintMs = recvMs
             for (leg in arrayOf(c.first, c.conf)) {
                 if (leg.armMs <= 0L) continue
-                if (leg.entryPx <= 0.0) { if (recvMs > leg.armMs) { leg.entryPx = priceSol; leg.entryMs = recvMs }; continue }
+                if (leg.entryPx <= 0.0) {
+                    if (recvMs > leg.armMs && eventMs >= leg.armMs - ENTRY_SKEW_MS_9600 && recvMs - leg.armMs < GRADE_MS_9600) { leg.entryPx = priceSol; leg.entryMs = recvMs }
+                    continue
+                }
                 step9600(leg, priceSol, recvMs)
             }
         }
@@ -217,11 +251,13 @@ object EarlyDesk9600 {
         val sig = StringBuilder()
         for (k in KINDS_9600.indices) { if (k > 0) sig.append(' '); sig.append(KINDS_9600[k]).append('=').append(signals.get(k)) }
         return "earlyDesk9600[held=${coins.size} coinsBySignal{$sig} confluence=${confluences.get()} fullPassAsked=${dispatched.get()} " +
-            "engineRanItsOwnPass=${coveredByOwnPass.get()} rateLimited=${rateLimited.get()} otherVenuePrints=${otherVenue.get()} leftWhileOpen=${evictedOpen.get()} | " +
+            "engineRanItsOwnPass=${coveredByOwnPass.get()} earlyBuyerOnlyNoPassR148=${shadowConfluence.get()} rateLimited=${rateLimited.get()} " +
+            "otherVenuePrints=${otherVenue.get()} historyPrintsIgnored=${stalePrints.get()} leftWhileOpen=${evictedOpen.get()} | " +
             "firstSignal{${counts(0, nowMs)}} | confluence{${counts(1, nowMs)}} " +
-            "rule=one row per coin; entry = the first print received after the signal; a target counts only if the coin's own prints reached it " +
-            "before printing ${STOP_PCT_9600.toInt()}% under that entry; print prices, no cost, not fills; counts of coins, no mean; " +
-            "confluence = two different engines on one coin inside ${CONFLUENCE_MS_9600 / 1000}s -> one ordinary full pass, every lane and safety check decides]"
+            "rule=one row per coin; entry = the first live print that traded after the signal; a target counts only if the coin's own live prints " +
+            "reached it inside 4 h before printing ${STOP_PCT_9600.toInt()}% under that entry; print prices, no cost, not fills; counts of coins, no mean; " +
+            "confluence = two different engines on one coin inside ${CONFLUENCE_MS_9600 / 1000}s; it asks for one ordinary full pass (every lane and " +
+            "safety check decides) unless one of the two is the early-buyer book, which is shadow until the owner says yes (R148)]"
     }
 
     private fun legText(name: String, leg: Leg, nowMs: Long): String {
@@ -249,7 +285,7 @@ object EarlyDesk9600 {
     }
 
     internal fun resetForTest9600() {
-        coins.clear(); confluences.set(0); dispatched.set(0); rateLimited.set(0); coveredByOwnPass.set(0); otherVenue.set(0); evictedOpen.set(0)
+        coins.clear(); confluences.set(0); dispatched.set(0); rateLimited.set(0); coveredByOwnPass.set(0); shadowConfluence.set(0); stalePrints.set(0); otherVenue.set(0); evictedOpen.set(0)
         for (k in KINDS_9600.indices) signals.set(k, 0)
         for (g in gone) for (i in 0 until 7) g.set(i, 0)
         synchronized(minuteStamps) { java.util.Arrays.fill(minuteStamps, 0L); minuteAt = 0 }

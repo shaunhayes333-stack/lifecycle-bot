@@ -161,6 +161,11 @@ object SurvivorFollow9582 {
     //    already left a mark for it, so a doubling was seen late or never. Each witnessed curve print now marks its own coin.
     private var printMarks9599 = 0L
     private var printFires9599 = 0L
+    private var printStale9599 = 0L
+    /** A print older than this at receipt is history (a back-filled page), not a mark. LaunchReplay8744.LIVE_LAG_MS_8748 is the tape's own bound. */
+    internal const val PRINT_LIVE_LAG_MS_9599 = 15_000L
+    /** The chain time of the last print applied to a slot: prints are ordered against prints, the sweep against receipt time. */
+    private val lastPrintEventMs9599 = LongArray(CAP_9582)
 
     /** Pure: the curve venue alone feeds the follow list from prints (a pool print can name its venue two ways). */
     internal fun printFeeds9599(venue: String): Boolean = venue == "pump.curve"
@@ -175,13 +180,18 @@ object SurvivorFollow9582 {
         synchronized(this) { return index.containsKey(mint) }
     }
 
-    /** TradeTape8100, on a witnessed print of a followed coin: the same [onMark] the sweep calls, at the print's own time. */
+    /**
+     * TradeTape8100, on a witnessed print of a followed coin: the same marking the sweep does. The mark is stamped with the
+     * phone's RECEIPT time, the clock the sweep's marks carry, so the two sources order against each other; the print's chain
+     * time orders prints against prints and is its age. A print received more than [PRINT_LIVE_LAG_MS_9599] after it traded
+     * is a history page and marks nothing.
+     */
     fun onPrint9599(mint: String, eventMs: Long, priceSol: Double, recvMs: Long, venue: String, solUsd: Double): Boolean {
         if (!printFeeds9599(venue) || eventMs <= 0L || eventMs > recvMs) return false
+        if (recvMs - eventMs > PRINT_LIVE_LAG_MS_9599) { synchronized(this) { if (index.containsKey(mint)) printStale9599++ }; return false }
         val usd = printUsd9599(priceSol, solUsd)
         if (usd.isNaN()) return false
-        synchronized(this) { if (!index.containsKey(mint)) return false; printMarks9599++ }
-        val fired = onMark(mint, usd, eventMs, recvMs, venue)
+        val fired = mark9599(mint, usd, recvMs, recvMs, venue, eventMs)
         if (fired) synchronized(this) { printFires9599++ }
         return fired
     }
@@ -191,12 +201,22 @@ object SurvivorFollow9582 {
      * this mark triggered a re-look. Allocates nothing unless a shadow buy closes or a re-look is dispatched. [venue] is the
      * pool or curve the price was read on: a coin is compared only with its own venue (5.0.9583).
      */
-    fun onMark(mint: String, px: Double, observedAtMs: Long, nowMs: Long, venue: String): Boolean {
+    fun onMark(mint: String, px: Double, observedAtMs: Long, nowMs: Long, venue: String): Boolean =
+        mark9599(mint, px, observedAtMs, nowMs, venue, 0L)
+
+    /** [printEventMs] > 0: a tape print (its chain time); 0: a mark the sweep found. */
+    private fun mark9599(mint: String, px: Double, observedAtMs: Long, nowMs: Long, venue: String, printEventMs: Long): Boolean {
         val fire: String?
         val doubled9600: Boolean
+        val print = printEventMs > 0L
         synchronized(this) {
             val i = index[mint] ?: return false
-            if (!px.isFinite() || px <= 0.0 || observedAtMs <= lastMarkMs[i] || observedAtMs > nowMs || venue.isBlank()) return false
+            if (!px.isFinite() || px <= 0.0 || observedAtMs > nowMs || venue.isBlank()) return false
+            // V5.0.9599 — a print is refused when an older one (by chain time) or a later-received mark already stands; prints of
+            //    one chain second are taken in arrival order. A sweep mark is refused at or before the last mark's receipt.
+            if (print) { if (observedAtMs < lastMarkMs[i] || printEventMs < lastPrintEventMs9599[i]) return false }
+            else if (observedAtMs <= lastMarkMs[i]) return false
+            val ageMs = if (print) nowMs - printEventMs else nowMs - observedAtMs
             val bound = venueOf[i]
             if (bound != null && bound != venue) {
                 if (observedAtMs - lastMarkMs[i] <= PRINT_FRESH_MS_9582) { otherVenueMarks++; return false }
@@ -207,6 +227,7 @@ object SurvivorFollow9582 {
                 return false
             }
             if (bound == null) venueOf[i] = venue
+            if (print) { lastPrintEventMs9599[i] = printEventMs; printMarks9599++ }
             if (unitJump9596(px, lastPx[i])) {
                 // V5.0.9596 — a new look starts at the jumped price: no doubling, no early step, no shadow buy on it
                 if (shState[i].toInt() != 0) close(i, if (shState[i].toInt() == 2) "WON50_REST_PRICE_JUMP_9596" else "PRICE_JUMP_9596", (lastPx[i] / shEntryPx[i] - 1.0) * 100.0, nowMs)
@@ -218,10 +239,10 @@ object SurvivorFollow9582 {
             if (firstPx[i] <= 0.0) { firstPx[i] = px; lastLookPx[i] = px; highPx[i] = px; return false }
             if (px > highPx[i]) highPx[i] = px
             if (shState[i].toInt() != 0) gradeOpen(i, px, nowMs)
-            val doubling9589 = triggers9582(px, lastLookPx[i], nowMs - observedAtMs)
+            val doubling9589 = triggers9582(px, lastLookPx[i], ageMs)
             // V5.0.9589 — a 1.25x-3x step inside the first 15 minutes is a re-look too (no shadow buy: that grades the 2x rule)
             val earlyBase9589 = if (earlyLookPx9589[i] > 0.0) earlyLookPx9589[i] else lastLookPx[i]
-            val early9589 = !doubling9589 && earlyStep9589(px, earlyBase9589, nowMs - observedAtMs, nowMs - firstQualMs[i])
+            val early9589 = !doubling9589 && earlyStep9589(px, earlyBase9589, ageMs, nowMs - firstQualMs[i])
             if (!doubling9589 && !early9589) return false
             if (doubling9589) doublings++ else earlySteps9589++
             val since9589 = if (doubling9589) lastDoubleMs9589[i] else lastReLookMs[i]
@@ -313,7 +334,7 @@ object SurvivorFollow9582 {
 
     private fun clear(i: Int) {
         mints[i] = null; firstQualMs[i] = 0L; firstPx[i] = 0.0; lastLookPx[i] = 0.0; highPx[i] = 0.0; lastPx[i] = 0.0
-        lastMarkMs[i] = 0L; venueOf[i] = null; reLooks[i] = 0; lastReLookMs[i] = 0L; earlyX9589[i] = 0.0; earlyAtMs9589[i] = 0L; earlyLookPx9589[i] = 0.0; lastDoubleMs9589[i] = 0L; shState[i] = 0; verdict[i] = null; verdictMs[i] = 0L; verdictAdmitMs[i] = 0L
+        lastMarkMs[i] = 0L; lastPrintEventMs9599[i] = 0L; venueOf[i] = null; reLooks[i] = 0; lastReLookMs[i] = 0L; earlyX9589[i] = 0.0; earlyAtMs9589[i] = 0L; earlyLookPx9589[i] = 0.0; lastDoubleMs9589[i] = 0L; shState[i] = 0; verdict[i] = null; verdictMs[i] = 0L; verdictAdmitMs[i] = 0L
     }
 
     /** ForwardReturnLabeler7731 tick: the followed mint in slot [i], or null. */
@@ -333,7 +354,7 @@ object SurvivorFollow9582 {
         for (i in 0 until CAP_9582) { mints[i] ?: continue; if (shState[i].toInt() != 0) open++; if (firstPx[i] <= 0.0) unmarked++ }
         return "survivorFollow9582{followed=$followed active=$size unmarked=$unmarked evicted=$evicted expired=$expired refusedFull=$refusedFull " +
             "doublings=$doublings earlySteps9589=$earlySteps9589 reLooks=$reLookCount rateLimited=$rateLimited reLookAdmitted=$reLookAdmitted shadowBuys=$shadowBuys " +
-            "won50=$won50 over200=$over200 stopped=$stopped flat=$flat open=$open fillGapP50=${gapP50()}% printMarks9599=$printMarks9599 printFires9599=$printFires9599 " +
+            "won50=$won50 over200=$over200 stopped=$stopped flat=$flat open=$open fillGapP50=${gapP50()}% printMarks9599=$printMarks9599 printFires9599=$printFires9599 printStale9599=$printStale9599 " +
             "otherVenueMarks9583=$otherVenueMarks venueMoves9583=$venueMoves venueClosed9583=$venueClosed priceJumps9596=$unitJumps9596 " +
             "rule=re-look at ${TRIGGER_X_9582}x the last look on the coin's own venue; shadow half +50 half +200 stop 15; shadow is a record, not an order}"
     }
@@ -398,7 +419,7 @@ object SurvivorFollow9582 {
     @Synchronized internal fun resetForTest() {
         index.clear(); for (i in 0 until CAP_9582) clear(i); size = 0
         minuteStamps.fill(0L); minuteAt = 0; gapN = 0; recent.fill(null); recentAt = 0
-        followed = 0; evicted = 0; refusedFull = 0; expired = 0; doublings = 0; earlySteps9589 = 0; reLookCount = 0; rateLimited = 0; reLookAdmitted = 0; printMarks9599 = 0; printFires9599 = 0
+        followed = 0; evicted = 0; refusedFull = 0; expired = 0; doublings = 0; earlySteps9589 = 0; reLookCount = 0; rateLimited = 0; reLookAdmitted = 0; printMarks9599 = 0; printFires9599 = 0; printStale9599 = 0
         shadowBuys = 0; won50 = 0; over200 = 0; stopped = 0; flat = 0; otherVenueMarks = 0; venueMoves = 0; venueClosed = 0; unitJumps9596 = 0
         onReLook = null; file9582 = null; savedAtMs = 0L
     }
