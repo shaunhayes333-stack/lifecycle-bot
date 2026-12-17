@@ -821,7 +821,8 @@ object LaneAuthority8577 {
             try { PipelineHealthCollector.labelInc("LANE_AUTHORITY_ECONOMICS_STILL_BIND_8649_${c.lane.uppercase()}") } catch (_: Throwable) {}
             return d.copy(laneQualified8577 = qualified)
         }
-        if (costKnown && d.expectedNetPct.isFinite() && d.expectedNetPct <= 0.0) {
+        // V5.0.9612 (R179) — an off-pump pocket admission is not re-refused on the lane mandate's move minus cost
+        if (costKnown && d.expectedNetPct.isFinite() && d.expectedNetPct <= 0.0 && d.reason != CandidateAdmission8136.OFF_PUMP_POCKET_9612) {
             return d.copy(terminal = CandidateAdmission8136.Terminal8136.REFUSE, reason = "EXECUTION_NET_NONPOSITIVE_8629",
                 specific = true, trace = d.trace + "netAfterCost=${d.expectedNetPct} cost=${c.costPct}", laneQualified8577 = qualified)
         }

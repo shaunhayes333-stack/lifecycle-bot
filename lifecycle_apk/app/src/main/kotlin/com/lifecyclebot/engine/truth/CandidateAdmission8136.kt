@@ -132,6 +132,11 @@ object CandidateAdmission8136 {
          * reads red, or stalled at its own high), or null; [chartRead9607] is the read itself, for the trace. */
         val chartWait9607: String? = null,
         val chartRead9607: String = "",
+        /** V5.0.9612 — the coin's own market cap and pool liquidity (USD) at this decision; NaN when unread. */
+        val capUsd9612: Double = Double.NaN,
+        val liqUsd9612: Double = Double.NaN,
+        /** V5.0.9612 — the lane's move before the spent-move cut (StrategyMove8153.uncutGrossPct); NaN when unread. */
+        val uncutGross9612: Double = Double.NaN,
         /** Executed-print velocity witness, current for at most 20 seconds (RunTape8293). */
         val highVelocityTape8520: Boolean = false,
         /** Conservative 30m GROSS executed-tape cohort lower bound; NaN when evidence is thin. */
@@ -1073,6 +1078,27 @@ object CandidateAdmission8136 {
         // Do not terminally refuse on a lower-ranked setup's provisional move while hydration is still due.
         val criticalMissing8170 = c.missingInputs.filter(::criticalMissing8170)
         val econKnown = decisionGross.isFinite() && c.costPct.isFinite()
+        // V5.0.9612 §THE_OFF_PUMP_POCKET_BUYS — owner, 18 Dec: "its strangled the absolute fuck out of all lanes specialists
+        // and traders dude. literally nothing is getting thru at all"; "we have to work with the trading data not against it";
+        // "remember to grade trading per coin when back testing changes against the token data. we must demonstrate an
+        // improvement". His hours export (aate_hours_9597, 76.7 h, 5,027 coins graded on their first decision, one hour on):
+        // coins not made on pump.fun at a $10k-$30k cap with a $15k-$50k pool, 69 coins: 43 reached +25 % (62 %), 15 +100 %,
+        // 3 +800 %, 6 never reached +25 % and fell 50 % (9 %); every day 5/10, 15/20, 21/35, 2/4. All 5,027 coins: 18 % and
+        // 24 %. The same pocket on the 16-17 Dec decision rows (2,360 coins): 18 of 30 reached +25 %, none died. Such a LIVE
+        // coin is admitted here, ahead of the economics, data and edge steps, with a fresh price and every critical fact read.
+        // Everything above still stood first: safety (LP, holders, authorities), structure, the life read, a fresh top
+        // fading and the chart wait (R179).
+        if (greenLaneYes9612(c, criticalMissing8170.isEmpty() && !priceStale8136(c.priceAgeMs, c.hotLaunch, c.live, feedPeriodMs8855(c.lane)))) {
+            // The send re-checks the sealed move against the trip; a lane move the spent-move cut zeroed is carried uncut here,
+            // named in the trace, so the coin's own pocket record (not a zero from its past run) is what this buy stands on.
+            if (c.uncutGross9612.isFinite() && c.costPct.isFinite() && !(net.isFinite() && net >= c.uncutGross9612 - c.costPct)) {
+                trace += "uncutMove9612=${fmt8136(c.uncutGross9612)} cutMove=${fmt8136(decisionGross)}"
+                net = c.uncutGross9612 - c.costPct
+            }
+            trace += "offPumpPocket9612 cap=${fmt8136(c.capUsd9612)} liq=${fmt8136(c.liqUsd9612)} gross=${fmt8136(decisionGross)} cost=${fmt8136(c.costPct)} chart=${c.chartRead9607}"
+            try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("${OFF_PUMP_POCKET_9612}_${c.lane.uppercase()}") } catch (_: Throwable) {}
+            return done(Terminal8136.ADMIT, OFF_PUMP_POCKET_9612, true, chosen ?: c.nativeSetup8213, "OFF_PUMP_POCKET_9612:${c.lane}")
+        }
         if (econKnown && !NetEdge8030.entryClears8030(decisionGross, c.costPct, c.costMargin8391) && paperExplore8539) {
             trace += "paperExplore8539 economicsAdvisory gross=${fmt8136(decisionGross)} cost=${fmt8136(c.costPct)}"
         } else if (!c.live && econKnown && !NetEdge8030.entryClears8030(decisionGross, c.costPct, c.costMargin8391) &&
@@ -1400,6 +1426,22 @@ object CandidateAdmission8136 {
         val stack = com.lifecyclebot.engine.cortex.CortexCoinStack9287
         return c.lane.startsWith("CRYPTO_") || stack.supportsStack(stack.describe(c.mint, if (c.live) "LIVE" else "PAPER", atMs))
     }
+
+    const val OFF_PUMP_POCKET_9612 = "OFF_PUMP_POCKET_9612"
+    const val POCKET_CAP_MIN_9612 = 10_000.0
+    const val POCKET_CAP_MAX_9612 = 30_000.0
+    const val POCKET_LIQ_MIN_9612 = 15_000.0
+    const val POCKET_LIQ_MAX_9612 = 50_000.0
+
+    /** Pure: the coin's own readings sit in the off-pump pocket (R179): not a pump.fun mint, cap $10k-$30k, pool $15k-$50k. */
+    fun inPocket9612(mint: String, capUsd: Double, liqUsd: Double): Boolean =
+        !mint.endsWith("pump") && capUsd.isFinite() && liqUsd.isFinite() &&
+            capUsd >= POCKET_CAP_MIN_9612 && capUsd < POCKET_CAP_MAX_9612 && liqUsd >= POCKET_LIQ_MIN_9612 && liqUsd < POCKET_LIQ_MAX_9612
+
+    /** Pure (R179): LIVE, in the pocket, price and critical facts read, and nothing that stands first refused it. */
+    fun offPumpPocket9612(c: Candidate8136, factsRead: Boolean): Boolean =
+        c.live && factsRead && inPocket9612(c.mint, c.capUsd9612, c.liqUsd9612) && c.chartWait9607 == null &&
+            c.pastPeak9603 == null && c.freshTopFading9606 == null && c.safetyRefusal == null && c.structuralRisk == null
 
     fun specialistQualified8539(c: Candidate8136): Boolean =
         c.nativeQualified8213 && !c.nativeSetup8213.isNullOrBlank() &&
@@ -2765,6 +2807,8 @@ object CandidateAdmission8136 {
             freshTopFading9606 = if (live8290 && !lane.equals("DIP_HUNTER", ignoreCase = true))
                 (try { CoinLife9603.fading9606(ts.mint, nowMs) } catch (_: Throwable) { null }) else null,   // V5.0.9606
             chartWait9607 = chart9607,
+            capUsd9612 = ts.lastMcap,   // V5.0.9612
+            liqUsd9612 = try { LiquidityTruth8037.hydrate8037(ts) } catch (_: Throwable) { ts.lastLiquidityUsd },   // V5.0.9612
             chartRead9607 = if (live8290) (try { ChartDirection9607.lastCompact9607(ts.mint, nowMs) } catch (_: Throwable) { "" }) else "",   // V5.0.9607
             highVelocityTape8520 = try { com.lifecyclebot.engine.RunTape8293.freshHighVelocity8520(ts.mint, nowMs) } catch (_: Throwable) { false },
             priceAgeMs = priceAge,
@@ -2780,6 +2824,7 @@ object CandidateAdmission8136 {
             historyUnavailable8283 = lifecycle8283?.unavailable.orEmpty(),
             // V5.0.8153 — the selected strategy's expected executable move (NetEdge8030.executableMove8153), as the gate judges it.
             expectedGrossPct = grossOf8418(move8418, cost8153, margin8418),
+            uncutGross9612 = move8418?.uncutGrossPct ?: Double.NaN,   // V5.0.9612
             moveWait8418 = NetEdge8030.moveWait8418(move8418, cost8153, margin8418),
             fallingHourProof8418 = if (NetEdge8030.moveWait8418(move8418, cost8153, margin8418) == NetEdge8030.MOVE_WAIT_FALLING_8418)
                 (try { FallingHourCohort8418.evidence8418(lane) } catch (_: Throwable) { null }) else null,

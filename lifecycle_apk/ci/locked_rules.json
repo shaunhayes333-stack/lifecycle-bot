@@ -4702,6 +4702,12 @@
           "change": "Keep the uncut mandate in shadow diagnostics only. Preserve actual per-token remaining forecasts at the cost test and the independent graded record. Historical pressure and observed decisions in the data map.",
           "datamap": "## 5.0.9529. Remaining move, exact lot evidence and enforced entry regression tests",
           "approval": "Owner on 15 December Brisbane requested “bro fix it properly. replay the winners and losers from before and after 9526, find exactly where trading broke and make no regressions an enforced build rule before pushing another additive apk to main”"
+        },
+        {
+          "version": "5.0.9612",
+          "change": "Addition: an OFF_PUMP_POCKET_9612 admission (R179) carries the lane's uncut move when the spent-move cut zeroed it; every other admission keeps the cut.",
+          "datamap": "## 5.0.9612. The off-pump pocket buys (hours export 15-17 Dec, graded coin by coin)",
+          "approval": "Owner, 18 December: \"because there are hundreds of tokens a day that run on pumpfun hundreds dude!!! we've build ways to trade all of them\"; \"use the actual full fucking memetrader to back test trades\"; \"we have to work with the trading data not against it\"; \"they can fall 15% dude\"."
         }
       ]
     },
@@ -5884,6 +5890,31 @@
           "change": "New.",
           "datamap": "## 5.0.9608. Core buys a green chart (report 18 Dec 00:33, 5.0.9606, LIVE)",
           "approval": "Owner, 18 December 00:38: \"core should be hitting anything moving in a green direction\"; \"all lanes should be trying to buy into a green chart as a priority\"; 01:25: \"all the token data shows that we should be making real profits when grading on a token by token basis\"; 01:42: \"go wider\"."
+        }
+      ]
+    },
+    {
+      "id": "R179_THE_OFF_PUMP_POCKET_BUYS_9612",
+      "rule": "A LIVE coin that is not a pump.fun mint, with market cap $10k to under $30k and pool $15k to under $50k, with a fresh price and every critical fact read, is admitted as OFF_PUMP_POCKET_9612 ahead of the economics, data and edge steps. Safety including the LP lock, structure, R174, R176 and R177 stand first and are unchanged, as are route, sellability, depth, wallet, position-risk, maximum execution slippage, sizing and exits. The lane's uncut move is carried when the spent-move cut zeroed it; the lane authority's later net check does not re-refuse it.",
+      "owner": "Owner, 18 December: \"because there are hundreds of tokens a day that run on pumpfun hundreds dude!!! we've build ways to trade all of them\"; \"use the actual full fucking memetrader to back test trades\"; \"we have to work with the trading data not against it\"; \"they can fall 15% dude\".",
+      "evidence": "Owner's hours export (aate_hours_9597, 76.7 h, 5,027 coins with a one-hour outcome), first decision per coin, graded on that coin's own readings: a coin that is not a pump.fun mint, with market cap $10k to under $30k and pool $15k to under $50k, was 69 coins; 43 reached +25 % (62 %), 15 reached +100 %, 3 reached +800 %, 6 fell 50 % without reaching +25 % (9 %), 46 were up at one hour, and the share reaching +25 % was above the day's base on every day (per day coins/reached: 10/5, 20/15, 35/21, 4/2). The same band on pump.fun mints: 25 % reached +25 % and 35 % died. Base across all coins: 18 % reach +25 %, 24 % die. Aate9612OffPumpPocketTest.",
+      "datamap": "## 5.0.9612. The off-pump pocket buys (hours export 15-17 Dec, graded coin by coin)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
+          "contains": "const val OFF_PUMP_POCKET_9612 = \"OFF_PUMP_POCKET_9612\""
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
+          "contains": "c.live && factsRead && inPocket9612(c.mint, c.capUsd9612, c.liqUsd9612) && c.chartWait9607 == null &&"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9612",
+          "change": "New.",
+          "datamap": "## 5.0.9612. The off-pump pocket buys (hours export 15-17 Dec, graded coin by coin)",
+          "approval": "Owner, 18 December: \"because there are hundreds of tokens a day that run on pumpfun hundreds dude!!! we've build ways to trade all of them\"; \"use the actual full fucking memetrader to back test trades\"; \"we have to work with the trading data not against it\"; \"they can fall 15% dude\"."
         }
       ]
     }
