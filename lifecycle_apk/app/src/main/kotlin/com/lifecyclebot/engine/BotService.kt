@@ -11346,6 +11346,12 @@ class BotService : Service() {
         com.lifecyclebot.engine.truth.SurvivorFollow9582.onReLook = { mint, reLookKey ->
             dispatchArmed9054(mint, com.lifecyclebot.engine.truth.SurvivorFollow9582.ORIGIN_9582, reLookKey)
         }
+        // V5.0.9600 — two different early engines named the same coin inside three minutes: one ordinary full pass now, the same
+        // way as a re-look. Every lane, cheat-sheet band, safety check, admission and the final gate decide; the desk buys nothing.
+        com.lifecyclebot.engine.truth.EarlyDesk9600.onConfluence = { mint, key9600 ->
+            dispatchArmed9054(mint, com.lifecyclebot.engine.truth.EarlyDesk9600.ORIGIN_9600, key9600)
+        }
+        com.lifecyclebot.engine.truth.EarlyDesk9600.llmGrade = { mint -> com.lifecyclebot.engine.truth.RunnerLlm9230.grade9230(mint) }
         // V5.0.9073 — an armed launch-age fire runs the coin's full pipeline at once, the same way
         com.lifecyclebot.engine.truth.LaunchAge9073.onArmed9073 = { mint, fireKey ->
             dispatchArmed9054(mint, "LAUNCH_AGE_9073", fireKey)

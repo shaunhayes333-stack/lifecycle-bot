@@ -1785,6 +1785,9 @@ object PipelineHealthCollector {
         sb.append("\n===== SURVIVOR FOLLOW (§9582) — qualified coins followed; re-looks are ordinary lane passes; shadow buys are records, not orders =====\n")
         try { sb.append(com.lifecyclebot.engine.truth.SurvivorFollow9582.section()) }
         catch (t: Throwable) { sb.append("  SURVIVOR FOLLOW FAILED ").append(t.javaClass.simpleName).append('\n') }
+        sb.append("\n===== EARLY DESK (§9600) — each engine's signal per coin; coins counted by target reached before a 15% stop; print prices, not fills =====\n")
+        try { sb.append(com.lifecyclebot.engine.truth.EarlyDesk9600.section()) }
+        catch (t: Throwable) { sb.append("  EARLY DESK FAILED ").append(t.javaClass.simpleName).append('\n') }
         sb.append("\n===== HEAP LOG (§8618) =====\n")
         try { sb.append(HeapLog8618.section8618()) } catch (t: Throwable) { sb.append("  HEAP LOG FAILED ").append(t.javaClass.simpleName).append('\n') }
         // V5.0.8866 — what holds the heap, from the last memory map the owner took (HeapMap8866)

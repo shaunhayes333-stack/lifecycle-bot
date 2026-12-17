@@ -355,6 +355,7 @@ object LaunchSniper8748 {
 
     private fun onFire(f: Fire) {
         lastFire = f
+        try { EarlyDesk9600.onSignal(f.mint, "SIGNAL_TAPE", f.atMs, ownPass = f.armed) } catch (_: Throwable) {}   // V5.0.9600 — the early desk
         if (!f.armed) { shadowFires.incrementAndGet(); try { PipelineHealthCollector.labelInc("LAUNCH_SNIPER_SHADOW_FIRE_8748") } catch (_: Throwable) {}; return }
         armedFires.incrementAndGet()
         if (fires.size > 5_000) fires.entries.removeIf { f.atMs - it.value.atMs > EVIDENCE_TTL_MS }

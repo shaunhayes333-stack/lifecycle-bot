@@ -10327,3 +10327,22 @@ The 14:57 report of 17 December (5.0.9596) showed the follow list holding 1,955 
 
 Evidence status: source change and controlled tests (`Aate9599PrintMarksFollowTest`, with the 9582 and 9596 follow-list tests, 19 of 19 locally). `TradeTape8100.kt` was not compiled locally. No phone report yet: whether `fillGapP50` falls and whether a re-look then buys in time is unmeasured. The hours-file simulation cannot see a 15% dip before the +50%, so its win share is an upper reading.
 
+## 5.0.9600. The early desk: engines meet coin by coin, coins counted by target
+
+Owner, 17 December: "we have to build an early signal engine, tied to the cheat sheets, signal engines, llm and runner engines. we have the data across thousands of coins"; "its not on averages!!!! it has minimum profit targets that are not 6%"; "it has to capture these trades early and ride/hold/manage the token".
+
+What was tested before building, each coin on its own row (hours export 14-17 December joined to the readings export 13-16 December):
+
+- A price step seen at the bot's own later look (8,775 later looks, 2,493 coins, 1-hour result): in every step and delay cell, 54-92 % of coins printed 15 % under the look price inside the hour for coins looked at inside ten minutes; no cell held on all three days. A step at a sparse later look is not an early signal.
+- One model over all 118 recorded readings plus each coin's own changes between looks, trained on 15 December, tested on 16 December coins it had never seen, and the reverse: its top 5 % reached +50 % on 27 % and 32 % of coins (all coins: 14 % and 12 %) over one hour on 62 and 22 coins, and did not hold over four hours either way. Two days, small groups: not a basis for an order.
+- The early readings are absent at most looks: LLM read 100 %, first-block buyers 83 %, holder speed 79 %, deployer record 73-89 %, largest buyer 69 %, new buyers in 15 s 64 %, buy share 60 %, tape net SOL and unique buyers about half.
+- The engines that read a coin's first minutes already run, each alone (14:57 report, 5.0.9596): run tape detected 7 and handed 7, none bought; early buyers flagged coins live 15 times in shadow (stored launches: 155 of 7,051 flagged coins went 4x against 239 of 24,626 launches); runner hunter 4 picks, none admitted; signal tape idle. None knows another fired on the same coin, and each is graded on a mean.
+
+What 5.0.9600 adds (`EarlyDesk9600`, pure; no gate, size, stop, exit or safety check changes):
+
+- Every engine tells the desk "this coin, now": `RunTape8293` (RUN_TAPE, BASE_BREAK, after its safety check), `EarlyBuyers9573` (EARLY_BUYER), `RunnerHunter9230` (RUNNER_HUNTER), `SurvivorFollow9582` (FOLLOW_STEP, DOUBLED), `LaunchSniper8748` (SIGNAL_TAPE). The LLM's grade of the launch (`RunnerLlm9230`) is shown on the coin's row.
+- Two different engines on one coin inside 180 s ask for one ordinary full pass (`BotService.dispatchArmed9054`, the route a re-look uses): every lane with its cheat-sheet band, every safety check, admission and the final gate decide. At most 10 a minute, once a coin. When the completing engine is already running its own pass (a re-look, a runner pick, an armed rule fire) no second pass is asked for.
+- Targets, not a mean: the entry is the first print received after the signal; the coin's own later prints (`TradeTape8100.launchEvidence8750`) say whether it reached +25 %, +75 % and +800 % before printing 15 % under that entry, in the order they happened. One ledger from the first signal, one from the confluence. The report (`===== EARLY DESK (§9600)`) counts coins and lists them with full mint, engines, entry, high, low and seconds to each target.
+
+Evidence status: source change and controlled tests (`Aate9600EarlyDeskTest`, 6 tests; 25 of 25 with the follow-list tests locally). `EarlyDesk9600.kt` and `SurvivorFollow9582.kt` compiled locally; the seven wired files did not. No phone report yet. Missing: whether confluence coins reach the targets (no export carries the engines' signals per coin, so this could not be replayed); print prices are not fills; the ledger is in memory and a restart drops open coins; a migrated coin is graded only as far as its first venue printed. The desk records the order of stop and target that every earlier simulation lacked.
+

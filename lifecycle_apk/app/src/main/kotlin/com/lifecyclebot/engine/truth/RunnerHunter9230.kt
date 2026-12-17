@@ -621,6 +621,7 @@ object RunnerHunter9230 {
     private fun dispatchPick9377(mint: String, p: Pick9230) {
         picks[mint] = p
         picksN.incrementAndGet()
+        try { EarlyDesk9600.onSignal(mint, "RUNNER_HUNTER", System.currentTimeMillis(), ownPass = dispatch9234 != null) } catch (_: Throwable) {}   // V5.0.9600
         try {
             val rt = com.lifecyclebot.engine.BotRuntimeController.snapshot()
             com.lifecyclebot.engine.DecisionEpisode8535.noteRunnerPick9326(mint, p.atMs, p.dispatchIdentity9311,

@@ -179,6 +179,7 @@ object TradeTape8100 {
             LaunchPrints8942.onPrint8942(mint, eventMs)   // V5.0.8942 — feature publication precedes the milestone wake
             try { ProbationPrice9514.onPrint9514(mint, eventMs, priceSol) } catch (_: Throwable) {}   // V5.0.9514 — a parked coin's own price
             // V5.0.9599 — a followed coin's own curve print marks it now (was: the labeler's 5 s sweep, when a mark existed)
+            try { if (EarlyDesk9600.tracks9600(mint)) EarlyDesk9600.onPrint9600(mint, eventMs, priceSol, recvMs, venue) } catch (_: Throwable) {}   // V5.0.9600
             try { if (SurvivorFollow9582.follows9599(mint, venue)) SurvivorFollow9582.onPrint9599(mint, eventMs, priceSol, recvMs, venue,
                 com.lifecyclebot.engine.WalletManager.labelSolPrice8580(recvMs)) } catch (_: Throwable) {}
             // V5.0.8756 — a witnessed print is also the fast exit's tick (the paper book stops on the print, not the next sweep)

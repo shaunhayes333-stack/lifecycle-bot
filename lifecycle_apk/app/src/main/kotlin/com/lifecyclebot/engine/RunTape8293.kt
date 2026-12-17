@@ -290,6 +290,8 @@ object RunTape8293 {
             try { PipelineHealthCollector.labelInc("RUN_TAPE_SAFETY_REFUSED_8293") } catch (_: Throwable) {}
             return false
         }
+        // V5.0.9600 — the early desk hears every detection that passed the safety check, stood down or not
+        try { com.lifecyclebot.engine.truth.EarlyDesk9600.onSignal(mint, if (run.kind == KIND_BREAK_8729) "BASE_BREAK" else "RUN_TAPE", nowMs) } catch (_: Throwable) {}
         val rec8729 = recordOf8729(run.kind)
         if (synchronized(rec8729) { standsDown8293(rec8729) }) {
             shadow.incrementAndGet()

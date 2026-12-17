@@ -193,6 +193,7 @@ object SurvivorFollow9582 {
      */
     fun onMark(mint: String, px: Double, observedAtMs: Long, nowMs: Long, venue: String): Boolean {
         val fire: String?
+        val doubled9600: Boolean
         synchronized(this) {
             val i = index[mint] ?: return false
             if (!px.isFinite() || px <= 0.0 || observedAtMs <= lastMarkMs[i] || observedAtMs > nowMs || venue.isBlank()) return false
@@ -238,9 +239,12 @@ object SurvivorFollow9582 {
                 shadowBuys++
                 gaps[gapN % gaps.size] = (px / shLevelPx[i] - 1.0) * 100.0; gapN++
             }
+            doubled9600 = doubling9589
             fire = "$mint|${reLooks[i]}"
         }
         val key = fire ?: return false
+        // V5.0.9600 — the early desk hears the step; the re-look below is this coin's full pass
+        try { EarlyDesk9600.onSignal(mint, if (doubled9600) "DOUBLED" else "FOLLOW_STEP", nowMs, ownPass = true) } catch (_: Throwable) {}
         try { onReLook?.invoke(mint, key) } catch (_: Throwable) {}
         return true
     }

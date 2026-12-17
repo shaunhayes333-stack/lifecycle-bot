@@ -5478,6 +5478,39 @@
           "approval": "Owner 17 December: “coins that automatically qualify for a potential relook should go to the probation lane on the watchlist so they remain in scope”"
         }
       ]
+    },
+    {
+      "id": "R173_EARLY_DESK_ASKS_FOR_A_PASS_AND_COUNTS_BY_TARGET_9600",
+      "rule": "EarlyDesk9600 hears each early engine's signal per coin. Two different engines on one coin inside 180 s ask for one ordinary full pass (at most 10 a minute, once a coin); every lane, safety check, admission and the final gate decide. The desk buys, sizes, refuses and exits nothing. Coins are counted by the target their own prints reached before a 15 % stop from the first print after the signal; no mean is printed.",
+      "owner": "Owner, 17 December: \"we have to build an early signal engine, tied to the cheat sheets, signal engines, llm and runner engines\"; \"its not on averages!!!! it has minimum profit targets that are not 6%\"",
+      "evidence": "17 Dec 14:57 report (5.0.9596): run tape detected 7 handed 7, runner hunter 4 picks, early buyers 15 live flags, none bought and none aware of another. Hours export 14-17 Dec: no look-time reading or price step separates the doublers. Aate9600EarlyDeskTest.",
+      "datamap": "## 5.0.9600. The early desk: engines meet coin by coin, coins counted by target",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/EarlyDesk9600.kt",
+          "contains": "if (FAMILY_9600[j] == FAMILY_9600[kind] || lastMs[j] <= 0L) continue"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/EarlyDesk9600.kt",
+          "contains": "if (pct <= -STOP_PCT_9600) { leg.stopMs = atMs; return }"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/EarlyDesk9600.kt",
+          "contains": "private const val PER_MINUTE_9600 = 10"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+          "contains": "dispatchArmed9054(mint, com.lifecyclebot.engine.truth.EarlyDesk9600.ORIGIN_9600, key9600)"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9600",
+          "change": "New.",
+          "datamap": "## 5.0.9600. The early desk: engines meet coin by coin, coins counted by target",
+          "approval": "Owner 17 December: “we have to build an early signal engine, tied to the cheat sheets, signal engines, llm and runner engines”"
+        }
+      ]
     }
   ]
 }

@@ -607,3 +607,8 @@ The bot's last automatic LIVE losing close is a debt in SOL (`LossRecovery9593`)
 ## R172. A followed coin stays in scope
 
 When probation or the watchlist is full, the row dropped is the oldest one `SurvivorFollow9582` is not still following (lane-qualified, printed or first qualified inside 30 min). All rows followed: the oldest goes; both limits are unchanged; a held coin is never dropped. Owner 17 Dec: "coins that automatically qualify for a potential relook should go to the probation lane on the watchlist so they remain in scope". Aate9595FollowedStaysInScopeTest.
+
+## R173. The early desk asks for a pass and counts coins by target
+
+`EarlyDesk9600` hears each early engine's signal per coin (run tape, base break, early buyer, runner hunter, follow-list step and doubling, signal tape). Two different engines on one coin inside 180 s ask for one ordinary full pass, at most 10 a minute and once a coin; every lane, cheat-sheet band, safety check, admission and the final gate decide. The desk buys, sizes, refuses and exits nothing. Its ledger counts coins by the target their own prints reached (+25 %, +75 %, +800 %) before a print 15 % under the first print after the signal; it prints no mean and a count is not a booked result. Owner 17 Dec: "we have to build an early signal engine, tied to the cheat sheets, signal engines, llm and runner engines"; "its not on averages!!!! it has minimum profit targets". Aate9600EarlyDeskTest.
+

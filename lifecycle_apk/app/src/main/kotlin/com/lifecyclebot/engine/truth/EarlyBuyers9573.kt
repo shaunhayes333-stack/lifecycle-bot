@@ -149,6 +149,7 @@ object EarlyBuyers9573 {
         if (liveNotes.size >= MAX_LIVE_NOTES) liveNotes.clear()
         if (liveNotes.putIfAbsent("$mint|$wallet", maxOf(0L, lag)) == null) {
             liveFlags.incrementAndGet()
+            try { EarlyDesk9600.onSignal(mint, "EARLY_BUYER", recvMs) } catch (_: Throwable) {}   // V5.0.9600 — the early desk
             try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("EARLY_BUYER_FLAG_HEARD_LIVE_9573") } catch (_: Throwable) {}
         }
     }
