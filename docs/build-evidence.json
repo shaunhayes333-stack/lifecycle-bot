@@ -1,58 +1,58 @@
 {
-  "version": "5.0.9614",
-  "baseline": "0ecabbbb9d26f5352abd981a6b0e8c21b4f36075",
-  "hypothesis": "5.0.9612 and 5.0.9613 do not compile: the admission still called the abandoned greenLaneYes9612 (CI run 50128368339, CandidateAdmission8136.kt:1091 Unresolved reference). This build calls the off-pump pocket test the 9612 rule pins (offPumpPocket9612) and changes nothing else.",
+  "version": "5.0.9615",
+  "baseline": "6d051fe37200a828547a1af8c3ab40e902736ab7",
+  "hypothesis": "Rules that refuse coins are tested per token against their own lane's admitted coins before they change. This build adds the tester and locks the test (R182); it loosens no rule, because only two of 36 rules pass and both rest on about 30 coins.",
   "authority": {
-    "entry": "Unchanged: the call that did not compile now reaches the R179 off-pump pocket test.",
+    "entry": "Unchanged: no refusal is loosened or tightened.",
     "exit": "Unchanged.",
-    "release": "Unchanged."
+    "release": "Unchanged. Tools, rule and documentation only."
   },
   "regression_risks": [
-    "A build that did not compile reaches CI again; the first compile of the 9612 and 9613 sources still has to pass.",
-    "The 9612 and 9613 tests have not been run; a failure there is a real finding."
+    "No app source changes; the risk is a tools or documentation check failing in CI.",
+    "5.0.9614 CI result was not yet read when this build was prepared; a compile failure there is not caused by this change."
   ],
   "metrics": {
     "discovery": {
       "mechanism": "No change claimed in this metric.",
       "measure": "Same inputs before and after; no change claimed in this metric.",
       "acceptance": "No unexpected change on the adjacent controls.",
-      "missing": "No phone report for 5.0.9613. The path grade is bounded because the exports record the window's peak, low and endpoint, not the order or a path."
+      "missing": "No phone report for this build. The exports record a window's peak, low and endpoint, not their order; gate-level refusals have no control group in them."
     },
     "decision_delay": {
       "mechanism": "No change claimed in this metric.",
       "measure": "Same inputs before and after; no change claimed in this metric.",
       "acceptance": "No unexpected change on the adjacent controls.",
-      "missing": "No phone report for 5.0.9613. The path grade is bounded because the exports record the window's peak, low and endpoint, not the order or a path."
+      "missing": "No phone report for this build. The exports record a window's peak, low and endpoint, not their order; gate-level refusals have no control group in them."
     },
     "buy_delay": {
       "mechanism": "No change claimed in this metric.",
       "measure": "Same inputs before and after; no change claimed in this metric.",
       "acceptance": "No unexpected change on the adjacent controls.",
-      "missing": "No phone report for 5.0.9613. The path grade is bounded because the exports record the window's peak, low and endpoint, not the order or a path."
+      "missing": "No phone report for this build. The exports record a window's peak, low and endpoint, not their order; gate-level refusals have no control group in them."
     },
     "speed": {
       "mechanism": "No change claimed in this metric.",
       "measure": "Same inputs before and after; no change claimed in this metric.",
       "acceptance": "No unexpected change on the adjacent controls.",
-      "missing": "No phone report for 5.0.9613. The path grade is bounded because the exports record the window's peak, low and endpoint, not the order or a path."
+      "missing": "No phone report for this build. The exports record a window's peak, low and endpoint, not their order; gate-level refusals have no control group in them."
     },
     "profit_capture": {
-      "mechanism": "A path-aware uncapped grade beside the frozen receipt; no exit changes.",
-      "measure": "tools/pocket_backtest.py per coin: pessimistic and optimistic net after cost, runners counted at their run.",
+      "mechanism": "No change claimed in this metric.",
+      "measure": "Same inputs before and after; no change claimed in this metric.",
       "acceptance": "No unexpected change on the adjacent controls.",
-      "missing": "No phone report for 5.0.9613. The path grade is bounded because the exports record the window's peak, low and endpoint, not the order or a path."
+      "missing": "No phone report for this build. The exports record a window's peak, low and endpoint, not their order; gate-level refusals have no control group in them."
     },
     "net_equity": {
-      "mechanism": "More buys on coins in the off-pump pocket.",
-      "measure": "Whole-position net by token after all costs.",
+      "mechanism": "No change claimed in this metric.",
+      "measure": "Same inputs before and after; no change claimed in this metric.",
       "acceptance": "Unproven until a phone report.",
-      "missing": "No phone report for 5.0.9613. The path grade is bounded because the exports record the window's peak, low and endpoint, not the order or a path."
+      "missing": "No phone report for this build. The exports record a window's peak, low and endpoint, not their order; gate-level refusals have no control group in them."
     },
     "buys": {
-      "mechanism": "A LIVE off-pump coin in the pocket is admitted past the economics, data and edge steps.",
-      "measure": "OFF_PUMP_POCKET_9612 counts by lane; trade path admitted -> ticket -> executed; each such buy by token with its later peak and result.",
+      "mechanism": "No change claimed in this metric.",
+      "measure": "Same inputs before and after; no change claimed in this metric.",
       "acceptance": "Admitted and executed counts rise; every such buy is graded per token in the next report.",
-      "missing": "No phone report for 5.0.9613. The path grade is bounded because the exports record the window's peak, low and endpoint, not the order or a path."
+      "missing": "No phone report for this build. The exports record a window's peak, low and endpoint, not their order; gate-level refusals have no control group in them."
     }
   },
   "sources": [
@@ -61,69 +61,55 @@
     "docs/DATA_MAP.md",
     "docs/LOCKED_RULES.md",
     "lifecycle_apk/AATE_VERSION",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
-    "lifecycle_apk/ci/locked_rules.json"
+    "lifecycle_apk/ci/locked_rules.json",
+    "tools/rule_backtest.py",
+    "tools/test_rule_backtest.py"
   ],
   "tests": [
-    "lifecycle_apk/ci/EntryReplay9529.kt.inc",
-    "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/ci/entry_guard_9529.py",
-    "lifecycle_apk/ci/test_mint_watch_boundary_9565.py",
-    "lifecycle_apk/ci/test_publication_integrity_9541.py",
-    "lifecycle_apk/ci/test_spent_move_9527.py",
-    "tools/build_evidence.py",
-    "tools/no_regression.py",
-    "tools/paired_evidence.py",
-    "tools/test_dual_capture_evidence.py",
-    "tools/test_no_regression.py",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8020ExitTruthTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8144MemoryTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8185RemainingGapsTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8322TailCapsTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8290PredictiveAuditTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9462HeapOwnersAndFluidExitsTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9567BugHuntTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9562SetupEconomicsRankTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8198HeldReserveMarkTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9582SurvivorFollowTest.kt",
-    "tools/relook_sim.py",
-    "tools/test_relook_sim.py",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9230RunnerHunterTest.kt",
-    "tools/workshop.py",
-    "tools/test_workshop.py",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9577GateReadTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8212AdmissionRecoveryTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8290PredictiveAuditTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8322TailCapsTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8418RuntimeHealthTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8463LaneCostTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8711StageUnreadTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8728StopReadDecidesTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9114BuyClockTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9513PumpDataCostTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9521RunnerChartTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9521RunnerChartWiringTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9573EarlyBuyersTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9230RunnerHunterTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9456TargetBehaviourTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9462HeapOwnersAndFluidExitsTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9507ExecutableFloorTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9513FluidSizeTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9513PumpDataCostTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9514BuysFillTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9515LearntBarsTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9517SmallStakeTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9521RunnerChartTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9521RunnerChartWiringTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9562SetupEconomicsRankTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9562StaleLivePreflightTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9567BugHuntTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9569DeepPoolTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9573EarlyBuyersTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9574BotBuyStaysBotsTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9574OneReadRouteTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8212AdmissionRecoveryTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9507ExecutableFloorTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9562StaleLivePreflightTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8418RuntimeHealthTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9569DeepPoolTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9577GateReadTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9580StopVenueReadTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8020ExitTruthTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8728StopReadDecidesTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9582SurvivorFollowTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9587MarkCadenceTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9456TargetBehaviourTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9588HeapFloorTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8144MemoryTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9589EarlyReLookTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9590OwnReadingsTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8711StageUnreadTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8463LaneCostTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9591StaleCurveReadTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9592StaleDecisionTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9593LossRecoveryTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9593DisplayFloorTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9593LossRecoveryTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9595FollowedStaysInScopeTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9596PriceJumpTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9596HoursSlimTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9596PriceJumpTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9599PrintMarksFollowTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9600EarlyDeskTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9602StabilityAndEarlyPrintsTest.kt",
@@ -135,24 +121,38 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9610RolePickChartTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9612OffPumpPocketTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9613PocketSignalAndGradeTest.kt",
+    "lifecycle_apk/ci/EntryReplay9529.kt.inc",
+    "lifecycle_apk/ci/cortex-jvm/run.sh",
+    "lifecycle_apk/ci/entry_guard_9529.py",
+    "lifecycle_apk/ci/test_mint_watch_boundary_9565.py",
+    "lifecycle_apk/ci/test_publication_integrity_9541.py",
+    "lifecycle_apk/ci/test_spent_move_9527.py",
+    "tools/build_evidence.py",
+    "tools/no_regression.py",
+    "tools/paired_evidence.py",
     "tools/pocket_backtest.py",
-    "tools/test_pocket_backtest.py"
+    "tools/relook_sim.py",
+    "tools/test_dual_capture_evidence.py",
+    "tools/test_no_regression.py",
+    "tools/test_pocket_backtest.py",
+    "tools/test_relook_sim.py",
+    "tools/test_rule_backtest.py",
+    "tools/test_workshop.py",
+    "tools/workshop.py"
   ],
   "non_regression": {
-    "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9612OffPumpPocketTest.kt"
-    },
+    "coverage": {},
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "25a82c253f588736d874297efc9757c55d8e25ae991d99aecc47a542ce762ad3",
+    "tested_change": "b1736418d93afde7517fe00d1c87942a7b8eb91824fd6fca6f9bbc6d1cdd5cdf",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": {
-    "before": "5.0.9613 (0ecabbbb9): Build Release APK fails to compile.",
-    "after_prediction": "The release build compiles.",
-    "after_measured": "Not compiled locally; CI pending.",
+    "before": "5.0.9614 (6d051fe37): no per-token test of lane refusal rules.",
+    "after_prediction": "Every lane refusal rule has a per-token record against its lane's admitted coins; no live rule changes.",
+    "after_measured": "36 rules tested on 32,090 coin-lane-rule rows; 2 pass all three tests (30 and 33 coins), none loosened. Source not compiled here; CI pending.",
     "live_status": "unproven"
   }
 }
