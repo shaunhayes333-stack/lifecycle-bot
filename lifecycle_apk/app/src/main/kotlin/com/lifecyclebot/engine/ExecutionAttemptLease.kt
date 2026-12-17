@@ -354,7 +354,10 @@ object ExecutionAttemptLease {
                 val ageMin = try { com.lifecyclebot.engine.truth.CanonicalTokenBirthTime7440.launchAgeMs7767(ts, atMs)?.let { it / 60_000L } } catch (_: Throwable) { null }
                 "lpLock=${sf.lpLockPct} safetyAgeS=${if (sf.checkedAt > 0L) (atMs - sf.checkedAt) / 1000L else -1L} tier=${sf.tier} pool=${ts.tokenMap.poolAddress.ifBlank { ts.pairAddress }.take(10)} " +
                     "liq=${ts.lastLiquidityUsd.toLong()} mcap=${ts.lastMcap.toLong()} ageMin=${ageMin ?: "?"} priceAgeS=${if (ts.lastPriceUpdate > 0L) (atMs - ts.lastPriceUpdate) / 1000L else -1L}" +
-                    (if (chase != null) " chase[$chase]" else "")
+                    (if (chase != null) " chase[$chase]" else "") +
+                    // V5.0.9607 — the pre-trade gate's own figures for this refusal (the pool and the reading it refused on)
+                    ((try { com.lifecyclebot.engine.PreTradeHardGate.lastBlockDetail9607(mint, reason, atMs) } catch (_: Throwable) { null })
+                        ?.let { " gate[$it]" } ?: "")
             }
         } catch (_: Throwable) { "" }
         synchronized(buyTerminals8726) {

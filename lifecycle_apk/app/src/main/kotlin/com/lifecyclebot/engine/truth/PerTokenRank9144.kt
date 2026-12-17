@@ -175,6 +175,7 @@ object PerTokenRank9144 {
     /** Never passed, whatever the token's rank. */
     private val NEVER_9144 = listOf("SAFETY", "RUG", "HONEYPOT", "DATA_", "STALE", "LP_", "HOLDER", "KILL_SWITCH", "MEME_BUYS_THE_HIGH",
         "EDGE_FORECAST_LOSS", "EDGE_MODEL_NEGATIVE", "MICRO_CAP", "BIG_LOSER", "STRUCTURAL", "EXECUTION_", "COST_", "WALLET", "HALT",
+        "CHART_NOT_GREEN_9607",   // V5.0.9607 — a rank never overrides the coin's own chart read (ChartDirection9607)
         "LIFE_SPENT_9603", "LIFE_LOOKUP_9603")   // V5.0.9603 — a rank never overrides the coin's own life read
 
     /** Pure: does [reason] rest on an aggregate record (and on nothing a token rank may pass)? */

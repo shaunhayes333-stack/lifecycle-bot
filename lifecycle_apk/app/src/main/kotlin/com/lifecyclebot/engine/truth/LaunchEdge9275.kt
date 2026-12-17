@@ -193,7 +193,10 @@ object LaunchEdge9275 {
         "REPEAT_READY_LOSING_9176", "ROLE_PICK_NOT_STRONG_PER_COIN_9225", "PER_TOKEN_CAP_BAND_LOSES_9226",
         "ENTRY_TIMING_WAIT_8347", "ENTRY_TIMING_WAIT_RELATIVE_8869", "NET_EDGE_COIN_TOO_SLOW_8035",
         "PICKED_SETUP_RECORD_NEGATIVE_8094", "CHASING_SPIKE_8065", "LIVE_DISCIPLINE_8985",
-        "NO_SUPPORTED_EDGE_8136", "GENERIC_SCORE_FLOOR_8136", "EXPERT_AVOID_STAIRCASE_DOWN_8692"
+        "NO_SUPPORTED_EDGE_8136", "GENERIC_SCORE_FLOOR_8136", "EXPERT_AVOID_STAIRCASE_DOWN_8692",
+        // V5.0.9607 — the chart wait (ChartDirection9607) does not hold a launch pass: R20 is the owner's 5 Dec rule and it
+        // changes only on his word. 9vSCAK (-32.0 %) and Frdrpr (-49.8 %) came through this door; listed for his say.
+        "CHART_NOT_GREEN_9607"
     )
 
     private val past = ConcurrentHashMap<String, AtomicLong>()

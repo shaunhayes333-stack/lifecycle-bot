@@ -19538,6 +19538,25 @@ class BotService : Service() {
                 if (pickedSet9302.add(mint)) picked.add(mint)
             }
         }
+        // V5.0.9609 §GREEN_COINS_GO_FIRST — owner, 18 Dec 00:38: "all lanes should be trying to buy into a green chart as a
+        // priority". Nothing in this order read a coin's direction: the three tiers below are ordered by when the bot last
+        // looked and interleaved by source, so a coin rising now waited its turn behind every coin that was not (18 Dec 02:33,
+        // 5.0.9607: heardToDecision9075 p50 34.1 s, p90 584.3 s; CT1ZRn went x12.0 in its first 30 s). A watched coin whose own
+        // trade history reads GREEN (ChartDirection9607.greenOnTape9609: up 1 %+ against 60 s ago, not below 5 min ago) is
+        // taken ahead of the tiers, in the tiers' own order, up to half the pass so first looks at new coins keep their
+        // share. It changes the order only: no gate, cap or budget is moved (LOCKED RULE R177).
+        val green9609 = try {
+            val now9609 = System.currentTimeMillis()
+            val cap9609 = ((budget - picked.size) / 2).coerceAtLeast(0)
+            val out9609 = ArrayList<String>()
+            for (mint in balancedFresh + balancedUnseen + balancedCold) {
+                if (out9609.size >= cap9609) break
+                if (mint !in pickedSet9302 && com.lifecyclebot.engine.truth.ChartDirection9607.greenOnTape9609(mint, now9609)) out9609.add(mint)
+            }
+            out9609
+        } catch (_: Throwable) { ArrayList<String>() }
+        addTier9302(green9609)
+        try { com.lifecyclebot.engine.truth.ChartDirection9607.noteGreenFirst9609(green9609.size) } catch (_: Throwable) {}
         addTier9302(balancedFresh)
         addTier9302(balancedUnseen)
         addTier9302(balancedCold)

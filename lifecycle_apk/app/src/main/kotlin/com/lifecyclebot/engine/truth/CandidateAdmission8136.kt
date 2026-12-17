@@ -128,6 +128,10 @@ object CandidateAdmission8136 {
         val lifePending9603: Boolean = false,
         /** V5.0.9606 — the coin is under a fresh top of its own and its own last-minute prints are sells (CoinLife9603.fading9606). */
         val freshTopFading9606: String? = null,
+        /** V5.0.9607, V5.0.9609 — the reason this LIVE buy waits on the coin's own chart (ChartDirection9607: its trade history
+         * reads red, or stalled at its own high), or null; [chartRead9607] is the read itself, for the trace. */
+        val chartWait9607: String? = null,
+        val chartRead9607: String = "",
         /** Executed-print velocity witness, current for at most 20 seconds (RunTape8293). */
         val highVelocityTape8520: Boolean = false,
         /** Conservative 30m GROSS executed-tape cohort lower bound; NaN when evidence is thin. */
@@ -647,6 +651,24 @@ object CandidateAdmission8136 {
             trace += "fade9606=${c.freshTopFading9606}"
             try { CoinLife9603.noteFade9606(); com.lifecyclebot.engine.PipelineHealthCollector.labelInc("FRESH_TOP_FADING_9606_${c.lane.uppercase()}") } catch (_: Throwable) {}
             return done(Terminal8136.REFUSE, CoinLife9603.FADE_REASON_9606, true, c.selectedSetup)
+        }
+        // V5.0.9607 §EVERY_LANE_BUYS_A_GREEN_CHART_FIRST, rewritten in V5.0.9609 — owner, 18 Dec 00:38: "I cant keep buying
+        // highs", "all lanes should be trying to buy into a green chart as a priority"; 02:34 on the 9607 build: "its blocking
+        // everything"; 02:35: "it pulls the full token history when it draws the data per mint. theres no excuse". No winner in
+        // his 17 and 18 Dec reports was bought below its previous bar (7JmUG1 -21.4 %, jHT5o1 -15.1 %, ALTSZN -9.6 %, 4nudep
+        // -8.9 %), and 62d38G and HfMbPy were bought flat at their own high after the run. 9607 read the bot's polled candles
+        // and refused a coin with no candle yet: CT1ZRn was refused with 32 trades on its tape (x12.0 at 30 s), 4kFXFn
+        // (+116.6 % since) and CdsnnU (+96.6 %) the same way, 8hc8um (+156.1 %) on a polled mark that had not moved. The read
+        // now comes from the coin's own trade history (TradeTape8100, the history HeliusCurveTape8354.hydrate9257 fills), and
+        // a LIVE buy waits only on a real read of it: while the price is down 1 %+ against both 60 s and 5 min ago, and at
+        // 0.97+ of the coin's own high unless it is up 1 %+ over 60 s (ChartDirection9607). A missing chart never refuses.
+        // It sits at step 1 for the reason 9603 does: every later step is a way round a timing read. Binding in
+        // LaneAuthority8577 for a lane's own buy and a model pick, hard in PaperMirror8757; an armed launch fire and a launch
+        // door pass (R20) are not stopped by it. Not a learned door; it changes with a backtest and the owner's word (R177).
+        if (c.live && c.chartWait9607 != null) {
+            trace += "chart9607=${c.chartRead9607}"
+            try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("${c.chartWait9607}_${c.lane.uppercase()}") } catch (_: Throwable) {}
+            return done(Terminal8136.REFUSE, c.chartWait9607, true, c.selectedSetup)
         }
         // V5.0.8546 — the regime master switch: in a COLD meme market (MemeRegime8546) LIVE opens nothing new. A door: its
         // refused record can unbind it. (V5.0.8687 — a paper-book family proof no longer carries a coin past it.)
@@ -2528,6 +2550,8 @@ object CandidateAdmission8136 {
         //    to the support tests only. 8290 shifted them here, so the loss tests read manufactured losses (SETUP_RECORD_LOSING 407).
         // V5.0.9018 — a PAPER-mode what-if builds the same candidate with LIVE's inputs (PaperCorrespondence9018)
         val live8290 = liveOverride9018 ?: (try { !com.lifecyclebot.engine.RuntimeModeAuthority.isPaper() } catch (_: Throwable) { false })
+        // V5.0.9607, V5.0.9609 — the coin's own chart read for a LIVE candidate, from its trade history (read once here, kept for the buy leg's row).
+        val chart9607 = if (live8290) (try { ChartDirection9607.liveWait9607(ts, lane, nowMs) } catch (_: Throwable) { null }) else null
         val extra8290 = if (live8290) (try { LiveAdmissionProof8290.laneExtra8290(lane, nowMs) } catch (_: Throwable) { 0.0 }) else 0.0
         val nativeOpinion8213 = try {
             com.lifecyclebot.engine.SpecialistBrainBridge7542.cachedSnapshot7650(ts.mint, nowMs)
@@ -2740,6 +2764,8 @@ object CandidateAdmission8136 {
                 (try { CoinLife9603.pending9603(ts.mint, CanonicalTokenBirthTime7440.resolvedAgeMinutes(ts, nowMs) ?: Double.NaN, nowMs) } catch (_: Throwable) { false }),
             freshTopFading9606 = if (live8290 && !lane.equals("DIP_HUNTER", ignoreCase = true))
                 (try { CoinLife9603.fading9606(ts.mint, nowMs) } catch (_: Throwable) { null }) else null,   // V5.0.9606
+            chartWait9607 = chart9607,
+            chartRead9607 = if (live8290) (try { ChartDirection9607.lastCompact9607(ts.mint, nowMs) } catch (_: Throwable) { "" }) else "",   // V5.0.9607
             highVelocityTape8520 = try { com.lifecyclebot.engine.RunTape8293.freshHighVelocity8520(ts.mint, nowMs) } catch (_: Throwable) { false },
             priceAgeMs = priceAge,
             admissionPrice9067 = TokenFacts.priceFact(ts)?.takeIf {

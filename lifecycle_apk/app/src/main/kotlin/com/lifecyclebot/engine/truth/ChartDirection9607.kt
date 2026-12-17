@@ -1,0 +1,281 @@
+package com.lifecyclebot.engine.truth
+
+import com.lifecyclebot.data.TokenState
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicLong
+
+/**
+ * V5.0.9607 §EVERY_LANE_BUYS_A_GREEN_CHART_FIRST, rewritten in V5.0.9609 — owner, 18 Dec 00:38: "I cant keep buying highs
+ * dude", "all lanes should be trying to buy into a green chart as a priority!"; 02:34, on the 9607 build: "its blocking
+ * everything"; 02:35: "it pulls the full token history when it draws the data per mint. theres no excuse".
+ *
+ * What the lanes did before 9607, from his 17 and 18 Dec reports, buy by buy:
+ *   below the coin's previous bar (falling): 7JmUG1 -21.4 %, jHT5o1 -15.1 %, 63hc4n -3.7 %, 4nudep -8.9 %, ALTSZN
+ *     -9.6 %, EQ4DWJ -1.5 %, 85cQsF -3.5 %. No winner in either report was bought below its previous bar.
+ *   flat at its own high after the run: 62d38G (2 min after its peak, tape flat) -10.6 %, HfMbPy (96 s after) -0.8 %.
+ *   the winners were bought rising: DCzzug +43.3 %, APKu58 +25.8 %, 8i51XN +13.7 %, 7Z1rLv +11.2 %, 3HKKrX +6.8 %,
+ *     DUeoVq +5.0 %.
+ *
+ * What 9607 got wrong, from his 02:33 report on it (630 s up, no buy):
+ *   it read the bot's own polled candles since first sight (TokenState.history), not the coin's trade history, so a new
+ *     coin had "no chart": 3,236 of 11,033 reads waited NO_CHART_YET. CT1ZRn was refused with 32 prints on its tape
+ *     (x7.08 at 15 s, x12.0 at 30 s; the report lists it +3159 %); 4kFXFn (+116.6 % since), CdsnnU (+96.6 %).
+ *   a polled mark that had not moved read "60s=+0.0%", so a coin rising between polls read not green at its own high:
+ *     8hc8um (+156.1 % since), Ownix81 (refused at 22 s old, the report lists it +1418 %).
+ *   two polled marks made a RED read that then stood: Cq7vDL (RED 60s=-22.2 %, +64.5 % since).
+ *   the wait stopped armed launch fires (STOPPED:CHART_NOT_GREEN_9607_NO_CHART_YET=95, STALLED_AT_HIGH=9), which the
+ *     launch door (R20, the owner's 5 Dec rule) passes on its own record, and the authorizer's second read refused 24
+ *     buys the admission had already taken (TRADE_AUTH_REFUSAL_7857|...STALLED_AT_HIGH).
+ *   his word was "as a priority"; it only refused, and it never put a green coin ahead of another.
+ *   It also refused coins that then fell (71MLU8 -42.1 %, H3wbaX -62.9 %, 6w6F53 -88.7 %): the read is kept, on real data.
+ *
+ * The read (one definition, every lane). Prices come from the coin's own trade history: the lanes' tape
+ * (TradeTape8100), which the live streams write and HeliusCurveTape8354.hydrate9257 fills with the coin's whole
+ * witnessed history (the 48 h launch-hour record) when a lane first looks. The current price is the newest print; a
+ * window's reference is the newest print at or before its start, and a coin younger than the window uses its first
+ * print (at least [TAPE_MIN_SPAN_MS_9609] old), so a coin seconds old has a chart. Only when the tape has fewer than two
+ * prints of the coin, or its newest print is older than [TAPE_FRESH_MS_9609], are the polled candles read instead.
+ *   GREEN  up [MOVE_PCT_9607] % or more against the price [SHORT_MS_9607] ago and not below the price [LONG_MS_9607] ago
+ *   RED    down [MOVE_PCT_9607] % or more against both
+ *   MIXED  anything else
+ *   UNREAD no reference price
+ * What the read does:
+ *   priority  the bot's pass puts coins whose tape reads GREEN ahead of the other watched coins (BotService
+ *             selectOrderedMintsForCycle, up to half the pass), and CORE takes a GREEN coin no specialist qualified on (R178).
+ *   wait      a LIVE buy waits ([REASON_9607]) only on a REAL read: from the tape, [REAL_MIN_PRINTS_9609]+ prints, the
+ *             newest within [TAPE_FRESH_MS_9609]. It waits while that read is RED, and while the coin is at
+ *             [HIGH_SHARE_9607]+ of its own high (CoinLife9603) without being GREEN, unless its chart cleared in the last
+ *             [CLEAR_HOLD_MS_9609] (the admission took it on that read; the authorizer's second look seconds later is
+ *             the same decision). A missing or polled-only chart never makes a buy wait.
+ * The wait binds for a lane's own buy and a model pick (LaneAuthority8577, PaperMirror8757, PerTokenRank9144). An armed
+ * launch fire and a launch door pass are not stopped by it (LaneAuthority8577.FIRE_ADVISORY_9025, LaunchEdge9275): R20
+ * is unchanged. Not a learned door; it changes with a backtest and the owner's word (LOCKED RULE R177). Paper is not
+ * held. Every wait is kept by coin, by reason, with the first and the latest read, so the report grades it coin by coin.
+ */
+object ChartDirection9607 {
+    const val REASON_9607 = "CHART_NOT_GREEN_9607"
+    const val RED_REASON_9607 = "CHART_NOT_GREEN_9607_RED"
+    const val HIGH_REASON_9607 = "CHART_NOT_GREEN_9607_STALLED_AT_HIGH"
+
+    const val SHORT_MS_9607 = 60_000L
+    const val LONG_MS_9607 = 300_000L
+    private const val SHORT_MAX_AGE_MS_9607 = 300_000L
+    private const val LONG_MAX_AGE_MS_9607 = 1_800_000L
+    const val MIN_SPAN_MS_9607 = 30_000L
+    const val MOVE_PCT_9607 = 1.0
+    const val HIGH_SHARE_9607 = 0.97
+    const val TAPE_SOURCE_9609 = "TAPE"
+    const val MARKS_SOURCE_9609 = "POLLED"
+    const val TAPE_MIN_SPAN_MS_9609 = 3_000L
+    const val TAPE_FRESH_MS_9609 = 60_000L
+    const val REAL_MIN_PRINTS_9609 = 3
+    const val CLEAR_HOLD_MS_9609 = 15_000L
+    private const val CAP_9607 = 4_096
+    private const val NOTE_MAX_AGE_MS_9607 = 120_000L
+
+    enum class State9607 { GREEN, MIXED, RED, UNREAD }
+
+    /**
+     * One read: the state, the 60 s and 5 min moves in %, how old the 60 s reference price is, how many prices the
+     * source held, which source it was and how old its newest price is (-1 = not known). NaN = not read.
+     */
+    data class Read9607(val state: State9607, val shortPct: Double, val longPct: Double, val refAgeMs: Long, val marks: Int,
+                        val source: String = MARKS_SOURCE_9609, val newestAgeMs: Long = -1L) {
+        val green: Boolean get() = state == State9607.GREEN
+        /** A read a buy may be made to wait on: the coin's own trade history, enough of it, and current. */
+        val real: Boolean get() = source == TAPE_SOURCE_9609 && state != State9607.UNREAD && marks >= REAL_MIN_PRINTS_9609 &&
+            newestAgeMs in 0L..TAPE_FRESH_MS_9609
+        val compact: String get() = (if (state == State9607.UNREAD) "UNREAD" else
+            "${state.name} 60s=${"%+.1f".format(java.util.Locale.US, shortPct)}% 5m=${"%+.1f".format(java.util.Locale.US, longPct)}%") +
+            " ${source.lowercase()}=$marks"
+    }
+    private fun unread(marks: Int, source: String = MARKS_SOURCE_9609, newestAgeMs: Long = -1L) =
+        Read9607(State9607.UNREAD, Double.NaN, Double.NaN, -1L, marks, source, newestAgeMs)
+
+    /** Pure: the one definition of green, red and mixed, from the 60 s move [s] and the 5 min move [l] in %. */
+    fun stateOf9609(s: Double, l: Double): State9607 = when {
+        !s.isFinite() || !l.isFinite() -> State9607.UNREAD
+        s >= MOVE_PCT_9607 && l >= 0.0 -> State9607.GREEN
+        s <= -MOVE_PCT_9607 && l <= -MOVE_PCT_9607 -> State9607.RED
+        else -> State9607.MIXED
+    }
+
+    /**
+     * Pure: the chart read from the coin's own trade history ([m], TradeTape8100.chartMarks9609). Null when the tape
+     * cannot give one (fewer than two prints, or its newest print is older than [TAPE_FRESH_MS_9609]): the caller reads
+     * the polled candles. UNREAD when every print is younger than [TAPE_MIN_SPAN_MS_9609].
+     */
+    fun tapeRead9609(m: TradeTape8100.ChartMarks9609?, nowMs: Long): Read9607? {
+        if (m == null || m.n < 2 || !m.newestPx.isFinite() || m.newestPx <= 0.0) return null
+        val newestAge = nowMs - m.newestAtMs
+        if (newestAge !in 0L..TAPE_FRESH_MS_9609) return null
+        if (m.shortAtMs <= 0L || !m.shortPx.isFinite() || m.shortPx <= 0.0) return unread(m.n, TAPE_SOURCE_9609, newestAge)
+        val longPx = if (m.longAtMs > 0L && m.longPx.isFinite() && m.longPx > 0.0) m.longPx else m.shortPx
+        val s = (m.newestPx / m.shortPx - 1.0) * 100.0
+        val l = (m.newestPx / longPx - 1.0) * 100.0
+        return Read9607(stateOf9609(s, l), s, l, nowMs - m.shortAtMs, m.n, TAPE_SOURCE_9609, newestAge)
+    }
+
+    /**
+     * Pure: the chart read of [current] at [nowMs] against polled [marks] (time ms, price; any order, one unit). A
+     * window's reference is the last mark at or before its start (not older than its max age); a coin watched for less
+     * than the window uses its first mark inside it, which must be [MIN_SPAN_MS_9607] old. Never a REAL read.
+     */
+    fun read9607(marks: List<Pair<Long, Double>>, current: Double, nowMs: Long): Read9607 {
+        val usable = marks.filter { it.first in 1L..nowMs && it.second.isFinite() && it.second > 0.0 }.sortedBy { it.first }
+        if (!current.isFinite() || current <= 0.0 || usable.isEmpty()) return unread(usable.size)
+        fun reference(windowMs: Long, maxAgeMs: Long): Pair<Long, Double>? =
+            usable.lastOrNull { it.first <= nowMs - windowMs && it.first >= nowMs - maxAgeMs }
+                ?: usable.firstOrNull { it.first > nowMs - windowMs && it.first <= nowMs - MIN_SPAN_MS_9607 }
+        val short = reference(SHORT_MS_9607, SHORT_MAX_AGE_MS_9607) ?: return unread(usable.size)
+        val long = reference(LONG_MS_9607, LONG_MAX_AGE_MS_9607) ?: short
+        val s = (current / short.second - 1.0) * 100.0
+        val l = (current / long.second - 1.0) * 100.0
+        return Read9607(stateOf9609(s, l), s, l, nowMs - short.first, usable.size)
+    }
+
+    /**
+     * Pure: the reason a LIVE buy waits on [read], or null. Only a REAL read makes a buy wait. [highShare] is the coin's
+     * share of its own high (NaN = not read, which never waits); [clearedAgoMs] is how long ago this coin's chart last
+     * cleared on a real read (-1 = never): inside [CLEAR_HOLD_MS_9609] a chart that has only stopped rising at its high
+     * does not take back the buy. A RED read always waits.
+     */
+    fun wait9607(read: Read9607, highShare: Double, clearedAgoMs: Long = -1L): String? = when {
+        !read.real -> null
+        read.state == State9607.RED -> RED_REASON_9607
+        !read.green && highShare.isFinite() && highShare >= HIGH_SHARE_9607 && clearedAgoMs !in 0L..CLEAR_HOLD_MS_9609 -> HIGH_REASON_9607
+        else -> null
+    }
+
+    /** The polled candles of [ts]: the read's second source. Empty when the history cannot be read. */
+    private fun marks9607(ts: TokenState): List<Pair<Long, Double>> = try {
+        synchronized(ts.history) { ts.history.map { it.ts to it.priceUsd } }
+    } catch (_: Throwable) { emptyList() }
+
+    /** The coin's read from its own trade history; null when the tape cannot give one. No side effect. */
+    private fun tapeOf9609(mint: String, nowMs: Long): Read9607? = try {
+        tapeRead9609(TradeTape8100.chartMarks9609(mint, nowMs, SHORT_MS_9607, SHORT_MAX_AGE_MS_9607, LONG_MS_9607,
+            LONG_MAX_AGE_MS_9607, TAPE_MIN_SPAN_MS_9609), nowMs)
+    } catch (_: Throwable) { null }
+
+    /** The pass order's question (BotService): does [mint]'s own trade history read GREEN right now? No side effect. */
+    fun greenOnTape9609(mint: String, nowMs: Long): Boolean = tapeOf9609(mint, nowMs)?.green == true
+
+    private val greenFirstPasses9609 = AtomicLong(0L)
+    private val greenFirstCoins9609 = AtomicLong(0L)
+    /** Counted by the pass order: [n] green coins were put ahead of the rest of this pass. */
+    fun noteGreenFirst9609(n: Int) { if (n > 0) { greenFirstPasses9609.incrementAndGet(); greenFirstCoins9609.addAndGet(n.toLong()) } }
+
+    // ── V5.0.9608 — CORE buys a green chart (owner, 18 Dec: "core should be hitting anything moving in a green direction") ──
+    const val CORE_GREEN_REASON_9608 = "CORE_GREEN_CHART_9608"
+    const val GREEN_SETUP_9608 = "GREEN_CHART_9608"
+    private val coreGreens9608 = AtomicLong(0L)
+
+    /** The coin's chart read with no side effect (no note, no counter): its trade history first, the polled candles second. */
+    fun readOf9608(ts: TokenState, nowMs: Long): Read9607 = tapeOf9609(ts.mint, nowMs) ?: read9607(marks9607(ts), ts.lastPrice, nowMs)
+
+    /**
+     * Pure. CORE takes a coin on its chart alone when the chart is GREEN, no specialist lane qualified on the coin
+     * ([qualifiedSpecialists] == 0: a qualified specialist owns it, or the ensemble does), its pool is read and safety
+     * has not blocked it. Before 9608 CORE had no direction test at all: it needed two specialists to agree, or a V3
+     * score with buy pressure, and then a playbook setup, so a rising coin no specialist fitted was never CORE's.
+     */
+    fun coreGreen9608(read: Read9607, qualifiedSpecialists: Int, liquidityUsd: Double, safetyBlocked: Boolean): Boolean =
+        read.green && qualifiedSpecialists == 0 && liquidityUsd.isFinite() && liquidityUsd > 0.0 && !safetyBlocked
+
+    /** Counted where CORE's native opinion is formed, for the report's chart section. */
+    fun noteCoreGreen9608() {
+        coreGreens9608.incrementAndGet()
+        try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc(CORE_GREEN_REASON_9608) } catch (_: Throwable) {}
+    }
+
+    // ── what the admission asked, kept for the buy leg's row and the report ──
+    private class Note(val atMs: Long, val compact: String)
+    private class Waited(@Volatile var lane: String, val firstRead: String, val px: Double, val firstAtMs: Long) {
+        @Volatile var lastAtMs = firstAtMs
+        @Volatile var lastRead = firstRead
+        val red = AtomicLong(0L)
+        val high = AtomicLong(0L)
+    }
+    private val cleared = ConcurrentHashMap<String, Long>()
+    private val notes = ConcurrentHashMap<String, Note>()
+    private val waited = ConcurrentHashMap<String, Waited>()
+    private val reads = AtomicLong(0L)
+    private val greens = AtomicLong(0L)
+    private val tapeReads = AtomicLong(0L)
+    private val polledReads = AtomicLong(0L)
+    private val unreadReads = AtomicLong(0L)
+    private val heldClear = AtomicLong(0L)
+    private val waits = ConcurrentHashMap<String, AtomicLong>()
+
+    /**
+     * The admission's one call for a LIVE candidate: reads the chart of [ts], keeps the read for the buy leg's row, and
+     * returns the wait reason or null. The share of the coin's own high is CoinLife9603's.
+     */
+    fun liveWait9607(ts: TokenState, lane: String, nowMs: Long): String? {
+        val read = readOf9608(ts, nowMs)
+        val share = try { CoinLife9603.position9603(ts.mint, nowMs).share } catch (_: Throwable) { Double.NaN }
+        val clearedAgo = cleared[ts.mint]?.let { nowMs - it } ?: -1L
+        val unheld = wait9607(read, share)
+        val reason = wait9607(read, share, clearedAgo)
+        if (read.real && unheld == null) { if (cleared.size >= CAP_9607) cleared.clear(); cleared[ts.mint] = nowMs }
+        if (unheld != null && reason == null) heldClear.incrementAndGet()
+        reads.incrementAndGet(); if (read.green) greens.incrementAndGet()
+        val sourceCount = when {
+            read.state == State9607.UNREAD -> unreadReads
+            read.source == TAPE_SOURCE_9609 -> tapeReads
+            else -> polledReads
+        }
+        sourceCount.incrementAndGet()
+        if (notes.size >= CAP_9607) notes.clear()
+        notes[ts.mint] = Note(nowMs, "${read.compact} high=${if (share.isFinite()) "%.2f".format(java.util.Locale.US, share) else "?"}" +
+            (if (reason != null) " waited=${reason.removePrefix(REASON_9607 + "_")}" else ""))
+        if (reason != null) {
+            waits.getOrPut(reason) { AtomicLong(0L) }.incrementAndGet()
+            if (waited.size >= CAP_9607) waited.clear()
+            val w = waited.getOrPut(ts.mint) { Waited(lane.uppercase(), read.compact, ts.lastPrice, nowMs) }
+            w.lane = lane.uppercase(); w.lastAtMs = nowMs; w.lastRead = read.compact
+            (if (reason == RED_REASON_9607) w.red else w.high).incrementAndGet()
+        }
+        return reason
+    }
+
+    /** The last chart read the admission took of [mint], for the buy leg opened at [nowMs]; "" when none is fresh. */
+    fun lastCompact9607(mint: String, nowMs: Long): String {
+        val n = notes[mint] ?: return ""
+        val age = nowMs - n.atMs
+        return if (age in 0L..NOTE_MAX_AGE_MS_9607) "${n.compact} read ${"%.1f".format(java.util.Locale.US, age / 1000.0)}s before the call" else ""
+    }
+
+    /**
+     * Pure: one waited coin's line, with its waits counted per reason and both its first and its latest read. [px] is the
+     * coin's price at its first wait and [nowPx] its price now (NaN = not held any more).
+     */
+    internal fun waitedLine9609(mint: String, lane: String, red: Long, high: Long, firstRead: String, lastRead: String,
+                                px: Double, agoMin: Double, nowPx: Double): String {
+        val since = if (px.isFinite() && px > 0.0 && nowPx.isFinite() && nowPx > 0.0)
+            "%+.1f%%".format(java.util.Locale.US, (nowPx / px - 1.0) * 100.0) else "?"
+        return "    ${mint.take(6)} ${lane.padEnd(14)} RED x$red STALLED_AT_HIGH x$high first ${"%.0f".format(java.util.Locale.US, agoMin)} min ago at [$firstRead] latest [$lastRead]; price since $since"
+    }
+
+    /** Report: the rule, the counts, and each coin that waited with its price since (newest first, 24 rows). */
+    fun section(nowMs: Long = System.currentTimeMillis()): String = buildString {
+        appendLine("CHART DIRECTION (§9607, R177 as rewritten in 9609): the coin's own trade history is read before every LIVE buy")
+        appendLine("  green = up ${MOVE_PCT_9607}%+ against the price 60 s ago and not below the price 5 min ago; red = down ${MOVE_PCT_9607}%+ against both.")
+        appendLine("  prices: the lanes' trade tape (the coin's full witnessed history; a coin younger than a window uses its first trade); polled candles only when the tape has under 2 prints or none in ${TAPE_FRESH_MS_9609 / 1000} s.")
+        appendLine("  a buy waits only on a tape read of $REAL_MIN_PRINTS_9609+ prints: while red, and at ${HIGH_SHARE_9607}+ of the coin's own high unless green. No chart never waits. Launch fires and launch door passes (R20) are not stopped.")
+        appendLine("  reads=${reads.get()} green=${greens.get()} source{tape=${tapeReads.get()} polled=${polledReads.get()} unread=${unreadReads.get()}} waits{${waits.entries.sortedBy { it.key }.joinToString(" ") { "${it.key.removePrefix(REASON_9607 + "_")}=${it.value.get()}" }.ifBlank { "-" }}} heldAfterClear=${heldClear.get()} coinsWaited=${waited.size}")
+        appendLine("  greenFirst9609: passes=${greenFirstPasses9609.get()} coinsPutFirst=${greenFirstCoins9609.get()} (green coins go ahead of the other watched coins, up to half a pass)")
+        appendLine("  coreGreen9608=${coreGreens9608.get()} (R178: CORE takes a GREEN coin no specialist lane qualified on; setup $GREEN_SETUP_9608)")
+        val rows = waited.entries.sortedByDescending { it.value.lastAtMs }.take(24)
+        for ((mint, w) in rows) {
+            val nowPx = try { com.lifecyclebot.engine.BotService.status.tokens[mint]?.lastPrice ?: Double.NaN } catch (_: Throwable) { Double.NaN }
+            appendLine(waitedLine9609(mint, w.lane, w.red.get(), w.high.get(), w.firstRead, w.lastRead, w.px, (nowMs - w.firstAtMs) / 60_000.0, nowPx))
+        }
+    }
+
+    internal fun resetForTest9607() {
+        cleared.clear(); notes.clear(); waited.clear(); waits.clear(); reads.set(0L); greens.set(0L); coreGreens9608.set(0L)
+        tapeReads.set(0L); polledReads.set(0L); unreadReads.set(0L); heldClear.set(0L); greenFirstPasses9609.set(0L); greenFirstCoins9609.set(0L)
+    }
+}

@@ -669,16 +669,25 @@ object SpecialistBrainBridge7542 {
         // vote. The fallback must never turn that default into a live native BUY.
         val fallback = NativeCandidateValues8527.coreFallback8651(s.size, v3, v3c, observedBp8491,
             ts.lastLiquidityUsd, ts.safety.isBlocked)
-        val coreOk = ensemble || fallback
+        // V5.0.9608 — owner: "core should be hitting anything moving in a green direction". The coin's own chart
+        // (ChartDirection9607, the same read every live buy waits on) is CORE's third native ground.
+        val chart9608 = try { com.lifecyclebot.engine.truth.ChartDirection9607.readOf9608(ts, now) } catch (_: Throwable) { null }
+        val green9608 = chart9608 != null && !ensemble && !fallback &&
+            com.lifecyclebot.engine.truth.ChartDirection9607.coreGreen9608(chart9608, s.size, ts.lastLiquidityUsd, ts.safety.isBlocked)
+        val coreOk = ensemble || fallback || green9608
         val (coreScore, coreConfidence) = NativeCandidateValues8527.coreEnsemble8527(s, v3, v3c)
         if (owns7828("CORE")) {
             // CORE was constructed AFTER the common fired-setup/signal-time and
             // native-age passes. Its READY verdict was therefore never stamped
             // with the actual trigger, and CandidateAdmission could not bind it.
+            // 9608: a green chart is itself the named event CORE bought; a playbook setup that fired still names it first.
             val fired8651 = firedSetup8535(ts, "CORE", now) ?: s.firstNotNullOfOrNull { it.firedSetup8535 }
+                ?: com.lifecyclebot.engine.truth.ChartDirection9607.GREEN_SETUP_9608.takeIf { green9608 }
+            if (green9608) com.lifecyclebot.engine.truth.ChartDirection9607.noteCoreGreen9608()
             val base8651 = op("CORE", coreOk, coreScore, coreConfidence, 0.0,
                 when { ensemble -> "CORE_ENSEMBLE_${s.take(4).joinToString("+") { it.lane }}"
                     fallback -> "CORE_GENERALIST_NO_SPECIALIST_FIT"
+                    green9608 -> com.lifecyclebot.engine.truth.ChartDirection9607.CORE_GREEN_REASON_9608
                     else -> RunnerGrabLane8343.coreYieldReason8343(s.isEmpty(), out.values) },
                 a?.setup ?: "MAINSTREAM_CRYPTO_SWING", "core_native_ensemble", "core_inherit_ensemble_exit",
                 1.0, 0.8, 1.0, s.take(4).flatMap { it.tools }.toSet() + "CORE_ENSEMBLE")

@@ -12,7 +12,7 @@ BotBrain	REPRESENTED_BY_AGGREGATOR	com/lifecyclebot/engine/BotBrain.kt	False
 BrainConsensusBridge6329	SUPER_UPSTREAM_ROOT	com/lifecyclebot/engine/BrainConsensusBridge6329.kt	False
 BrainConsensusGate	REPRESENTED_BY_AGGREGATOR	com/lifecyclebot/engine/BrainConsensusGate.kt	False
 BrainMultiplierFloor6363	CACHE_OR_READBACK_REVIEW	com/lifecyclebot/engine/BrainMultiplierFloor6363.kt	False
-AssetClass	CACHE_OR_READBACK_REVIEW	com/lifecyclebot/engine/CanonicalLearning.kt	False
+AssetClass	REPRESENTED_BY_AGGREGATOR	com/lifecyclebot/engine/CanonicalLearning.kt	False
 CanonicalLearningContract6346	UNCLASSIFIED_INTELLIGENCE_REVIEW	com/lifecyclebot/engine/CanonicalLearningContract6346.kt	False
 CapitalEfficiencyBrain	REPRESENTED_BY_AGGREGATOR	com/lifecyclebot/engine/CapitalEfficiencyBrain.kt	False
 CashbackClaim9120	CACHE_OR_READBACK_REVIEW	com/lifecyclebot/engine/CashbackClaim9120.kt	False
@@ -22,6 +22,7 @@ CyclicEntryPolicy8527	UNCLASSIFIED_INTELLIGENCE_REVIEW	com/lifecyclebot/engine/C
 DailyCompoundingTracker	CACHE_OR_READBACK_REVIEW	com/lifecyclebot/engine/DailyCompoundingTracker.kt	False
 pulls	PROVIDER_BACKED_REVIEW	com/lifecyclebot/engine/DailyCorpusRefresher.kt	False
 DeadAILayerFilter	CACHE_OR_READBACK_REVIEW	com/lifecyclebot/engine/DeadAILayerFilter.kt	False
+DecisionWait9478	UNCLASSIFIED_INTELLIGENCE_REVIEW	com/lifecyclebot/engine/DecisionWait9478.kt	False
 EdgeLearning	CACHE_OR_READBACK_REVIEW	com/lifecyclebot/engine/EdgeLearning.kt	False
 EmergentGuardrails	CACHE_OR_READBACK_REVIEW	com/lifecyclebot/engine/EmergentGuardrails.kt	False
 EntryIntelligence	UNCLASSIFIED_INTELLIGENCE_REVIEW	com/lifecyclebot/engine/EntryIntelligence.kt	False
@@ -84,6 +85,7 @@ OperatorRemainderStatusDigest	REPORT_INFRASTRUCTURE	com/lifecyclebot/engine/Oper
 OperatorScannerEducationOverlayContractDigest	REPORT_INFRASTRUCTURE	com/lifecyclebot/engine/OperatorScannerEducationOverlayContractDigest.kt	False
 OperatorSmallTailMarkerDigest	REPORT_INFRASTRUCTURE	com/lifecyclebot/engine/OperatorSmallTailMarkerDigest.kt	False
 OperatorWalletPipelineGuardrailContractDigest	REPORT_INFRASTRUCTURE	com/lifecyclebot/engine/OperatorWalletPipelineGuardrailContractDigest.kt	False
+OracleCredit	UNCLASSIFIED_INTELLIGENCE_REVIEW	com/lifecyclebot/engine/OracleCredit.kt	False
 OwnershipChain8364	REPRESENTED_BY_AGGREGATOR	com/lifecyclebot/engine/OwnershipChain8364.kt	False
 PaperLearningSanity	CACHE_OR_READBACK_REVIEW	com/lifecyclebot/engine/PaperLearningSanity.kt	False
 PaperLiveIntelligenceBridge	UNCLASSIFIED_INTELLIGENCE_REVIEW	com/lifecyclebot/engine/PaperLiveIntelligenceBridge.kt	False
@@ -137,7 +139,7 @@ TokenRefreshPolicy	CACHE_OR_READBACK_REVIEW	com/lifecyclebot/engine/TokenRefresh
 TrailingStopManager	UNCLASSIFIED_INTELLIGENCE_REVIEW	com/lifecyclebot/engine/TrailingStopManager.kt	False
 TreasuryBrain	REPRESENTED_BY_AGGREGATOR	com/lifecyclebot/engine/TreasuryBrain.kt	False
 TreasuryScannerFeed	REPRESENTED_BY_AGGREGATOR	com/lifecyclebot/engine/TreasuryScannerFeed.kt	False
-UnifiedExitPolicyHead	EXIT_LEARNED_UPSTREAM	com/lifecyclebot/engine/UnifiedExitPolicyHead.kt	False
+UnifiedExitPolicyHead	EXIT_FORECAST_RESEARCH_ONLY	com/lifecyclebot/engine/UnifiedExitPolicyHead.kt	False
 UnifiedNarrativeAI	UNCLASSIFIED_INTELLIGENCE_REVIEW	com/lifecyclebot/engine/UnifiedNarrativeAI.kt	False
 UnifiedPolicyHead	CACHE_OR_READBACK_REVIEW	com/lifecyclebot/engine/UnifiedPolicyHead.kt	False
 WatchlistTtlPolicy	CACHE_OR_READBACK_REVIEW	com/lifecyclebot/engine/WatchlistTtlPolicy.kt	False
@@ -231,9 +233,10 @@ MarketsScanner	CACHE_OR_READBACK_REVIEW	com/lifecyclebot/perps/MarketsScanner.kt
 PerpsAdvancedAI	UNCLASSIFIED_INTELLIGENCE_REVIEW	com/lifecyclebot/perps/PerpsAdvancedAI.kt	False
 PerpsLearningBridge	UNCLASSIFIED_INTELLIGENCE_REVIEW	com/lifecyclebot/perps/PerpsLearningBridge.kt	False
 PerpsLearningInsightsPanel	CACHE_OR_READBACK_REVIEW	com/lifecyclebot/perps/PerpsLearningInsightsPanel.kt	False
+PerpsLiveDailyRisk9550	CACHE_OR_READBACK_REVIEW	com/lifecyclebot/perps/PerpsLiveDailyRisk9550.kt	False
 PerpsMarketScanners	UNCLASSIFIED_INTELLIGENCE_REVIEW	com/lifecyclebot/perps/PerpsMarketScanners.kt	False
 PerpsDirection	UNCLASSIFIED_INTELLIGENCE_REVIEW	com/lifecyclebot/perps/PerpsModels.kt	False
-PerpsTraderAI	UNCLASSIFIED_INTELLIGENCE_REVIEW	com/lifecyclebot/perps/PerpsTraderAI.kt	False
+PerpsTraderAI	CACHE_OR_READBACK_REVIEW	com/lifecyclebot/perps/PerpsTraderAI.kt	False
 PerpsTrailingStop	UNCLASSIFIED_INTELLIGENCE_REVIEW	com/lifecyclebot/perps/PerpsTrailingStop.kt	False
 PythOracle	PROVIDER_BACKED_REVIEW	com/lifecyclebot/perps/PythOracle.kt	False
 CryptoExecFailureTracker	UNCLASSIFIED_INTELLIGENCE_REVIEW	com/lifecyclebot/perps/crypto/CryptoExecFailureTracker.kt	False
@@ -262,6 +265,7 @@ AITrustNetworkAI	REPRESENTED_BY_AGGREGATOR	com/lifecyclebot/v3/scoring/AITrustNe
 BehaviorAI	REPRESENTED_BY_AGGREGATOR	com/lifecyclebot/v3/scoring/BehaviorAI.kt	False
 BlueChipTraderAI	REPRESENTED_BY_AGGREGATOR	com/lifecyclebot/v3/scoring/BlueChipTraderAI.kt	False
 CapitalEfficiencyAI	REPRESENTED_BY_AGGREGATOR	com/lifecyclebot/v3/scoring/CapitalEfficiencyAI.kt	False
+CashDeskDailyCash9550	UNCLASSIFIED_INTELLIGENCE_REVIEW	com/lifecyclebot/v3/scoring/CashDeskDailyCash9550.kt	False
 CashGenerationAI	REPRESENTED_BY_AGGREGATOR	com/lifecyclebot/v3/scoring/CashGenerationAI.kt	False
 CollectiveIntelligenceAI	REPRESENTED_BY_AGGREGATOR	com/lifecyclebot/v3/scoring/CollectiveIntelligenceAI.kt	False
 CorrelationHedgeAI	LAYER_BRAIN_LEARNED_UPSTREAM	com/lifecyclebot/v3/scoring/CorrelationHedgeAI.kt	True
@@ -292,7 +296,7 @@ ProjectSniperAI	REPRESENTED_BY_AGGREGATOR	com/lifecyclebot/v3/scoring/ProjectSni
 QualityTraderAI	REPRESENTED_BY_AGGREGATOR	com/lifecyclebot/v3/scoring/QualityTraderAI.kt	False
 ReflexAI	CACHE_OR_READBACK_REVIEW	com/lifecyclebot/v3/scoring/ReflexAI.kt	False
 RegimeTransitionAI	CACHE_OR_READBACK_REVIEW	com/lifecyclebot/v3/scoring/RegimeTransitionAI.kt	False
-SellOptimizationAI	UNCLASSIFIED_INTELLIGENCE_REVIEW	com/lifecyclebot/v3/scoring/SellOptimizationAI.kt	False
+SellOptimizationAI	CACHE_OR_READBACK_REVIEW	com/lifecyclebot/v3/scoring/SellOptimizationAI.kt	False
 SessionEdgeAI	REPRESENTED_BY_AGGREGATOR	com/lifecyclebot/v3/scoring/SessionEdgeAI.kt	False
 ShitCoinTraderAI	REPRESENTED_BY_AGGREGATOR	com/lifecyclebot/v3/scoring/ShitCoinTraderAI.kt	False
 SmartMoneyDivergenceAI	LAYER_BRAIN_LEARNED_UPSTREAM	com/lifecyclebot/v3/scoring/SmartMoneyDivergenceAI.kt	True

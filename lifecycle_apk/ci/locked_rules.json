@@ -5710,6 +5710,176 @@
           "approval": "Owner, 17 December: \"nearly everything it buys has just pumped, is at peak or is flat\"; \"build the peak guard and stop landing fix,and anything else that will be additive\"."
         }
       ]
+    },
+    {
+      "id": "R177_EVERY_LIVE_BUY_READS_THE_COINS_OWN_CHART_9607",
+      "rule": "The coin's chart is read from its own trade history (TradeTape8100; polled candles only when the tape has fewer than two prints or none in 60 s). GREEN is up 1 % or more against the price 60 s ago and not below the price 5 minutes ago; RED is down 1 % or more against both. A pass of the bot takes coins whose tape reads GREEN ahead of its other tiers, up to half the pass. A LIVE buy of any lane is refused at step 1 of the single admission (CHART_NOT_GREEN_9607) only on a real read (tape, 3 or more prints, the newest within 60 s): while RED, and while the coin is at 0.97 or more of its own high without being GREEN unless its chart cleared within 15 s. A missing, polled-only or two-print chart never refuses. Binding in LaneAuthority8577 for a lane's own buy and a model pick, hard in PaperMirror8757, never ranked past; an armed launch fire and a launch door pass (R20) are not stopped; no lane exempt; paper not held. Each live BUY and SELL row reads the saved buy and sell events first, each SELL row prints the entry its stop measured against, each BUY row prints its chart read.",
+      "owner": "Owner, 18 December 00:38: \"I cant keep buying highs dude\"; \"all lanes should be trying to buy into a green chart as a priority! what its doing currently makes no fucking sense at all\"; 02:34, on build 5.0.9607: \"its blocking everything\"; 02:35: \"it pulls the full token history when it draws the data per m8nt. tbetes no excuse\". 00:35: \"bro i need it to make fucking money\".",
+      "evidence": "17 and 18 Dec live, by coin: below the previous bar, 7JmUG1 -21.4 %, jHT5o1 -15.1 %, ALTSZN -9.6 %, 4nudep -8.9 %, 63hc4n -3.7 %, 85cQsF -3.5 %, EQ4DWJ -1.5 %; flat at the high, 62d38G -10.6 %, HfMbPy -0.8 %. Counter-cases bought rising: DCzzug +43.3 %, APKu58 +25.8 %, 8i51XN +13.7 %, 7Z1rLv +11.2 %, 3HKKrX +6.8 %, DUeoVq +5.0 %. 18 Dec 02:33 report (5.0.9607, 630 s, no buy): CT1ZRn refused NO_CHART_YET with 32 prints on its tape; 4kFXFn +116.6 %, CdsnnU +96.6 %, 8hc8um +156.1 %, Cq7vDL +64.5 % since their waits; 95 + 9 launch fires stopped; 24 admitted buys taken back; refused and fell, 71MLU8 -42.1 %, H3wbaX -62.9 %, 6w6F53 -88.7 %. Modelled from the reports' rows, not replayed. Aate9607GreenChartAndSavedRowsTest, Aate9609ChartReadsTheTradeHistoryTest.",
+      "datamap": "## 5.0.9607. Every live buy reads the coin's own chart first, and the price rows read the saved trades (report 18 Dec 00:33, 5.0.9606, LIVE)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "const val REASON_9607 = \"CHART_NOT_GREEN_9607\""
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "const val MOVE_PCT_9607 = 1.0"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "const val HIGH_SHARE_9607 = 0.97"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "s >= MOVE_PCT_9607 && l >= 0.0 -> State9607.GREEN"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "read.state == State9607.RED -> RED_REASON_9607"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
+          "contains": "if (c.live && c.chartWait9607 != null) {"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
+          "contains": "val chart9607 = if (live8290) (try { ChartDirection9607.liveWait9607(ts, lane, nowMs) }"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LaneAuthority8577.kt",
+          "contains": "\"CHART_NOT_GREEN_9607\","
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/PaperMirror8757.kt",
+          "contains": "\"CHART_NOT_GREEN_9607\","
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ExecTrace9087.kt",
+          "contains": "EconomicEventSchema6464.snapshot().filter { it.mode.equals(\"live\", ignoreCase = true) }"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ExecTrace9087.kt",
+          "contains": "stampStopBasis9607(it)   // V5.0.9607"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "!read.real -> null"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "const val REAL_MIN_PRINTS_9609 = 3"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "const val TAPE_FRESH_MS_9609 = 60_000L"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "const val CLEAR_HOLD_MS_9609 = 15_000L"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "fun readOf9608(ts: TokenState, nowMs: Long): Read9607 = tapeOf9609(ts.mint, nowMs) ?: read9607(marks9607(ts), ts.lastPrice, nowMs)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt",
+          "contains": "fun chartMarks9609(mint: String, nowMs: Long, shortMs: Long, shortMaxAgeMs: Long, longMs: Long, longMaxAgeMs: Long,"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
+          "contains": "return done(Terminal8136.REFUSE, c.chartWait9607, true, c.selectedSetup)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LaneAuthority8577.kt",
+          "contains": "\"EDGE_MODEL_NEGATIVE_8537\", \"EDGE_FORECAST_LOSS_LIVE_9140\", \"CHART_NOT_GREEN_9607\")"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+          "contains": "com.lifecyclebot.engine.truth.ChartDirection9607.greenOnTape9609(mint, now9609)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+          "contains": "addTier9302(green9609)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LaneAuthority8577.kt",
+          "contains": "            roleAdvisory9610(d.reason) -> {"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9607",
+          "change": "New.",
+          "datamap": "## 5.0.9607. Every live buy reads the coin's own chart first, and the price rows read the saved trades (report 18 Dec 00:33, 5.0.9606, LIVE)",
+          "approval": "Owner, 18 December 00:35: \"bro i need it to make fucking money\"; 00:38: \"I cant keep buying highs dude\"; \"all lanes should be trying to buy into a green chart as a priority! what its doing currently makes no fucking sense at all\"."
+        },
+        {
+          "version": "5.0.9609",
+          "change": "The read takes its prices from the coin's own trade history instead of the bot's polled marks; the no-chart-yet wait is removed (a missing chart refuses nothing); a wait needs a tape read of 3 or more prints; a chart that cleared within 15 s is not made to wait for stalling; the wait no longer stops an armed launch fire; coins whose tape reads GREEN are taken first in a pass. The definition of green and red is unchanged.",
+          "datamap": "## 5.0.9609. The chart is read from the coin's own trade history, a missing chart refuses nothing, and green coins are looked at first (report 18 Dec 02:33, 5.0.9607, LIVE)",
+          "approval": "Owner, 18 December 00:38: \"I cant keep buying highs dude\"; \"all lanes should be trying to buy into a green chart as a priority! what its doing currently makes no fucking sense at all\"; 02:34, on build 5.0.9607: \"its blocking everything\"; 02:35: \"it pulls the full token history when it draws the data per m8nt. tbetes no excuse\"."
+        },
+        {
+          "version": "5.0.9610",
+          "change": "A lane's role pick no longer passes the chart wait (it had read the armed fire's advisory list since 9609). Armed launch fires unchanged. Downside: a role-picked coin that runs from a stalled chart is bought later or not at all.",
+          "datamap": "## 5.0.9610. A lane's role pick waits for the coin's own green chart (5.0.9609, LIVE)",
+          "approval": "Owner, 18 December: in 130 s of 5.0.9609 MOONSHOT and EXPRESS were admitted past 'stalled at its own high' 109 times; the owner's /goal Stop hook requires continued work."
+        }
+      ]
+    },
+    {
+      "id": "R178_CORE_BUYS_A_GREEN_CHART_9608",
+      "rule": "CORE qualifies a coin natively when the coin's own chart reads GREEN (R177 definition), no specialist lane qualified on it, its pool is read and safety has not blocked it (CORE_GREEN_CHART_9608, setup GREEN_CHART_9608), and that ground can own the cycle. A red, mixed or unread chart never qualifies a coin for CORE on the chart alone. CORE's ensemble and generalist grounds stay; the single admission still judges the pick.",
+      "owner": "Owner, 18 December 00:38: \"core should be hitting anything moving in a green direction\"; \"all lanes should be trying to buy into a green chart as a priority\"; 01:25: \"all the token data shows that we should be making real profits when grading on a token by token basis\"; 01:42: \"go wider\".",
+      "evidence": "18 Dec 00:33 report, by coin (tape moves, not banked results): refused by CORE's own bar and then rising, BKSdZS x1.23 to x8.23, 8LdbxW x2.21 to x19.9, CwvNak x1.16 to x4.49, GkR2DA x1.11 to x3.55, GxLp1h x1.82 to x6.6; falling at the decision and not taken by this rule, AGAV8Y, H954NG, HAPPYFET, 6DWPca, $HEEHEE$. Live buys on a rising chart, 17 and 18 Dec: 6 won, 15 lost.",
+      "datamap": "## 5.0.9608. Core buys a green chart (report 18 Dec 00:33, 5.0.9606, LIVE)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "const val CORE_GREEN_REASON_9608 = \"CORE_GREEN_CHART_9608\""
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "const val GREEN_SETUP_9608 = \"GREEN_CHART_9608\""
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "read.green && qualifiedSpecialists == 0 && liquidityUsd.isFinite() && liquidityUsd > 0.0 && !safetyBlocked"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/SpecialistBrainBridge7542.kt",
+          "contains": "ChartDirection9607.coreGreen9608(chart9608, s.size, ts.lastLiquidityUsd, ts.safety.isBlocked)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/SpecialistBrainBridge7542.kt",
+          "contains": "val coreOk = ensemble || fallback || green9608"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/SpecialistBrainBridge7542.kt",
+          "contains": "green9608 -> com.lifecyclebot.engine.truth.ChartDirection9607.CORE_GREEN_REASON_9608"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/SpecialistBrainBridge7542.kt",
+          "contains": "?: com.lifecyclebot.engine.truth.ChartDirection9607.GREEN_SETUP_9608.takeIf { green9608 }"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/CoreNativeDispatch8527.kt",
+          "contains": "reason == com.lifecyclebot.engine.truth.ChartDirection9607.CORE_GREEN_REASON_9608)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/cortex/SetupAuthority8535.kt",
+          "contains": "setup == com.lifecyclebot.engine.truth.ChartDirection9607.GREEN_SETUP_9608 -> Authority.SETUP_TRIGGERED"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9608",
+          "change": "New.",
+          "datamap": "## 5.0.9608. Core buys a green chart (report 18 Dec 00:33, 5.0.9606, LIVE)",
+          "approval": "Owner, 18 December 00:38: \"core should be hitting anything moving in a green direction\"; \"all lanes should be trying to buy into a green chart as a priority\"; 01:25: \"all the token data shows that we should be making real profits when grading on a token by token basis\"; 01:42: \"go wider\"."
+        }
+      ]
     }
   ]
 }
