@@ -1095,6 +1095,7 @@ object CandidateAdmission8136 {
                 trace += "uncutMove9612=${fmt8136(c.uncutGross9612)} cutMove=${fmt8136(decisionGross)}"
                 net = c.uncutGross9612 - c.costPct
             }
+            trace += PocketSignal9613.read9613(c.mint, c.capUsd9612, c.liqUsd9612, c.chartWait9607, c.pastPeak9603, c.freshTopFading9606, true, true).fdgLine9613()
             trace += "offPumpPocket9612 cap=${fmt8136(c.capUsd9612)} liq=${fmt8136(c.liqUsd9612)} gross=${fmt8136(decisionGross)} cost=${fmt8136(c.costPct)} chart=${c.chartRead9607}"
             try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("${OFF_PUMP_POCKET_9612}_${c.lane.uppercase()}") } catch (_: Throwable) {}
             return done(Terminal8136.ADMIT, OFF_PUMP_POCKET_9612, true, chosen ?: c.nativeSetup8213, "OFF_PUMP_POCKET_9612:${c.lane}")
