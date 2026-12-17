@@ -74,15 +74,41 @@ object BuyerFlow8666 {
     fun statusLine8790(): String = "buyerFlow8790[accepted=${accepted8790.get()} walletlessSigned=${signedWalletless8790.get()} " +
         "walletRecovered=${walletRepaired8790.get()} duplicates=${duplicate8790.get()} stale=${stale8790.get()} " +
         "unsignedWalletless=${unsignedWalletless8790.get()} freshReads=${freshReads8790.get()} " +
-        "emptyReads=${emptyReads8790.get()} earlyCap9058=${earlyCap9058.get()} trackedMints=${prints.size} " +
+        "emptyReads=${emptyReads8790.get()} earlyCap9058=${earlyCap9058.get()} earlyRetiredExpired9602=${earlyRetired9602.get()} trackedMints=${prints.size} " +
         "exactRead9302{${reads9302.stats()}}]"
 
     /** Pre-care launch publication must not churn the entire buyer book on every new program mint.
      * The normal tape path still admits/replaces quiet mints under its existing bounded policy.
      */
     internal fun noteBeforeWake9058(mint:String,wallet:String,sol:Double,buy:Boolean,event:Long,sig:String,received:Long,available:Long) {
-        if(!prints.containsKey(mint) && prints.size>=MAX_MINTS){earlyCap9058.incrementAndGet();return}
+        if(!prints.containsKey(mint) && prints.size>=MAX_MINTS){
+            // V5.0.9602 — earlyCap9058 was 583 in 620 s on 5.0.9601 with all 512 places held: each of those launches lost the prints it
+            // was born with, so the first nudge read volume 0 and parked it (COLD_OR_SOURCE_BRAIN@HEARD_NUDGE_9079 386). A mint whose
+            // newest print is older than the 60 s window holds no evidence any read can use, so ONE such mint is retired for the new one.
+            // A mint with a print inside the window is never retired here: the pre-care publication still cannot churn the live book.
+            if(!retireExpired9602(received)){earlyCap9058.incrementAndGet();return}
+        }
         note(mint,wallet,sol,buy,event,sig,received,availableAtMs9058=available)
+    }
+
+    private val earlyRetired9602 = AtomicLong(0L)
+
+    /** Pure on its inputs: the mint with the oldest newest-print that is older than the window, or null when every mint is live. */
+    private fun expiredVictim9602(nowMs: Long): String? {
+        var victim: String? = null
+        var oldest = Long.MAX_VALUE
+        for ((key, q) in prints) {
+            val last = synchronized(q) { q.prints.peekLast()?.atMs ?: 0L }
+            if (nowMs - last > WINDOW_MS && last < oldest) { oldest = last; victim = key }
+        }
+        return victim
+    }
+
+    private fun retireExpired9602(nowMs: Long): Boolean {
+        val victim = expiredVictim9602(nowMs) ?: return false
+        if (prints.remove(victim) == null) return false
+        earlyRetired9602.incrementAndGet()
+        return true
     }
 
     fun note(mint: String, wallet: String, sol: Double, buy: Boolean, nowMs: Long = System.currentTimeMillis(),
@@ -341,6 +367,6 @@ object BuyerFlow8666 {
     internal fun clearForTest() {
         prints.clear()
         listOf(accepted8790, signedWalletless8790, walletRepaired8790, duplicate8790, stale8790,
-            unsignedWalletless8790, freshReads8790, emptyReads8790, earlyCap9058).forEach { it.set(0L) }
+            unsignedWalletless8790, freshReads8790, emptyReads8790, earlyCap9058, earlyRetired9602).forEach { it.set(0L) }
     }
 }

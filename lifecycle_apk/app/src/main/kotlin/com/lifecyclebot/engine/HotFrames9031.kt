@@ -107,6 +107,15 @@ object HotFrames9031 {
         samples++
     }
 
+    internal const val DORMANT_GAP_MS_9602 = 30_000L
+    @Volatile internal var dormantSkips9602 = 0L
+    @Volatile internal var dormantForTest9602: Boolean? = null
+
+    /** True only when the bot is not running AND no activity is visible; any failure to read either says false (sample). */
+    internal fun dormant9602(): Boolean = dormantForTest9602 ?: try {
+        !BotService.isRuntimeActive() && !com.lifecyclebot.AATEApp.isAnyActivityVisible6487()
+    } catch (_: Throwable) { false }
+
     /** AATEApp (the main process only): starts the sampler once; it runs for the life of the process. */
     fun start9031() {
         if (!started.compareAndSet(false, true)) return
@@ -119,6 +128,10 @@ object HotFrames9031 {
                 while (run) {
                     try { Thread.sleep(gapMs) } catch (_: InterruptedException) { run = false }
                     if (!run) break
+                    // V5.0.9602 — the 99-min-old exit on 5.0.9601 was Android's cached-process CPU limit (limit=2 %, 8,160 ms in 300 s);
+                    // this sampler alone costs ~4.8 % of a core (costMs=41.9 every 500 ms+). While no bot runs and no screen is visible
+                    // nobody reads the stacks, so it sleeps 30 s. Any doubt (a failed read) samples as before.
+                    if (dormant9602()) { dormantSkips9602++; gapMs = DORMANT_GAP_MS_9602; continue }
                     val t0 = System.nanoTime()
                     try { sampleOnce(me) } catch (_: Throwable) { failed++ }
                     val cost = System.nanoTime() - t0
@@ -150,7 +163,7 @@ object HotFrames9031 {
         val s = samples
         val upS = if (startedAtMs > 0L) (System.currentTimeMillis() - startedAtMs) / 1000L else 0L
         val head = "  HOT CODE   hotFrames9031[samples=$s runningStacks=$total over=${upS}s meanRunning=${if (s > 0L) "%.1f".format(total.toDouble() / s) else "-"} " +
-            "costMs=${if (s > 0L) "%.1f".format(costNs / 1_000_000.0 / s) else "-"} failed=$failed rule=every ${PERIOD_MS_9031} ms the stack of each running thread " +
+            "costMs=${if (s > 0L) "%.1f".format(costNs / 1_000_000.0 / s) else "-"} failed=$failed dormantSleeps9602=$dormantSkips9602 rule=every ${PERIOD_MS_9031} ms the stack of each running thread " +
             "(not waiting or on a socket), up to $MAX_STACKS_9031; shares are of the running stacks; class and method names only]\n"
         if (total <= 0L) return head
         return head +

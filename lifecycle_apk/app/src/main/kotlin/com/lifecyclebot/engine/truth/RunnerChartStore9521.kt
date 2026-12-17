@@ -71,6 +71,7 @@ object RunnerChartStore9521 {
     @Volatile private var lastTrimMs = 0L
     @Volatile private var lastError = ""
     private val passes = AtomicLong()
+    private val held9602 = AtomicLong()
     private val folds = AtomicLong()
     private val unkept = AtomicLong()
     private val dropped = AtomicLong()
@@ -88,6 +89,16 @@ object RunnerChartStore9521 {
     private fun loop() {
         try { Thread.sleep(START_DELAY_MS) } catch (_: InterruptedException) { return }
         while (true) {
+            // V5.0.9602 — 79 s of CPU in 620 s (4.5 % of the app's running stacks, SQLite natives 16.7 %) on a phone Android had killed for
+            // CPU twice. The chart is measurement only (header). Under LiveFirst pressure the walk waits on the path gap (at most 30 s,
+            // so it still covers the 48 h tape); at NORMAL it runs every 3 s as before. Paper and a failed read of the gate run as before.
+            val allowed9602 = try { !com.lifecyclebot.engine.RuntimeModeAuthority.isLive() ||
+                com.lifecyclebot.engine.LiveFirst9269.mayRunPath9453("runnerCharts9521", BUSY_SLEEP_MS) } catch (_: Throwable) { true }
+            if (!allowed9602) {
+                held9602.incrementAndGet()
+                try { Thread.sleep(BUSY_SLEEP_MS) } catch (_: InterruptedException) { return }
+                continue
+            }
             val began = System.currentTimeMillis()
             val busy = try { pass(began) } catch (t: Throwable) {
                 errors.incrementAndGet(); lastError = t.javaClass.simpleName; false
@@ -375,7 +386,7 @@ object RunnerChartStore9521 {
 
     private fun statusLine9521(now: Long): String =
         "runnerCharts9521{kept=$kept final=$keptFinal bytes=$keptBytes budgetBytes=$BUDGET_BYTES droppedForBudget=${dropped.get()} oldestT0Ms=$oldestT0 " +
-            "tapeRowsRead=$rowid/$maxRowid coinsCounted=${watch.size} namedWithNoTape=${noTape.size} folds=${folds.get()} foldedNotKept=${unkept.get()} passes=${passes.get()} " +
+            "tapeRowsRead=$rowid/$maxRowid coinsCounted=${watch.size} namedWithNoTape=${noTape.size} folds=${folds.get()} foldedNotKept=${unkept.get()} passes=${passes.get()} heldForLiveFirst9602=${held9602.get()} " +
             "lastPassAgoMs=${if (lastPassMs > 0L) now - lastPassMs else -1} lastPassTookMs=$lastPassTookMs errors=${errors.get()}${if (lastError.isNotEmpty()) " lastError=$lastError" else ""}}"
 
     /**
