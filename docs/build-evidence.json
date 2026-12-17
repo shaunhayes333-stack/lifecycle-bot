@@ -1,18 +1,15 @@
 {
-  "version": "5.0.9613",
-  "baseline": "d72322cc739b6a2f266efbc413c4e71e1aaf9f9f",
-  "hypothesis": "The frozen grade labels 72 of 163 coins that ran +100 % as losses and caps wins at +400 %, so every model and lane grade is trained against runners. A path-aware uncapped grade with both orders of peak and low bounded, and one pocket signal carried to the admission and the final gate, lets the off-pump pocket (72 coins, pessimistic win 62 %, EV +41.3 %, positive on every day) be read and tested the same way each time. Pump.fun produces 32 of the 49 +800 % coins, but no entry rule in the exports reached 50 % wins with positive EV. Per token, a lane already said yes at some look on 25 of 33 pump.fun coins that ran +800 %, and 73 coins carry a stale or unread decision price, so their run is measured from the wrong baseline; the grade lists them and does not count them.",
+  "version": "5.0.9614",
+  "baseline": "0ecabbbb9d26f5352abd981a6b0e8c21b4f36075",
+  "hypothesis": "5.0.9612 and 5.0.9613 do not compile: the admission still called the abandoned greenLaneYes9612 (CI run 50128368339, CandidateAdmission8136.kt:1091 Unresolved reference). This build calls the off-pump pocket test the 9612 rule pins (offPumpPocket9612) and changes nothing else.",
   "authority": {
-    "entry": "Unchanged from 5.0.9612: the pocket signal restates the R179 admission and adds a trace line and a counter; it is advisory to the final decision gate and adds no veto.",
+    "entry": "Unchanged: the call that did not compile now reaches the R179 off-pump pocket test.",
     "exit": "Unchanged.",
     "release": "Unchanged."
   },
   "regression_risks": [
-    "The admission test is unchanged; PocketSignal9613 only adds the trace line and the final gate counter.",
-    "The pocket was found on the same exports that grade it, 72 coins over four days.",
-    "Not compiled locally; CI first compile.",
-    "Pump.fun mints are unchanged by this build.",
-    "The stale-reference test removes 3 coins from the pocket's count and 238 from pump.fun's; both are listed per token in the ledger, none dropped silently."
+    "A build that did not compile reaches CI again; the first compile of the 9612 and 9613 sources still has to pass.",
+    "The 9612 and 9613 tests have not been run; a failure there is a real finding."
   ],
   "metrics": {
     "discovery": {
@@ -64,13 +61,8 @@
     "docs/DATA_MAP.md",
     "docs/LOCKED_RULES.md",
     "lifecycle_apk/AATE_VERSION",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaneAuthority8577.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PathGrade9613.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PocketSignal9613.kt",
-    "lifecycle_apk/ci/locked_rules.json",
-    "tools/pocket_backtest.py"
+    "lifecycle_apk/ci/locked_rules.json"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -148,22 +140,19 @@
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9613PocketSignalAndGradeTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PathGrade9613.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9613PocketSignalAndGradeTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PocketSignal9613.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9613PocketSignalAndGradeTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9613PocketSignalAndGradeTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9612OffPumpPocketTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "a4d9003dbbddd4f402755973e812655eb55ddee1c84ce1ae944560848869a298",
+    "tested_change": "25a82c253f588736d874297efc9757c55d8e25ae991d99aecc47a542ce762ad3",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": {
-    "before": "5.0.9612 (d72322cc7): off-pump pocket admitted; grade frozen at the endpoint.",
-    "after_prediction": "Same admissions; the path-aware grade and the pocket backtest make the pocket and any future pocket gradeable per coin.",
-    "after_measured": "tools/pocket_backtest.py on both hours exports: off-pump pocket 72 coins, pessimistic win 62 %, EV +41.3 %, gate PASS; pump.fun 4,132 coins, win 13 %, EV -1.7 %, gate FAIL. Not compiled locally; CI pending.",
+    "before": "5.0.9613 (0ecabbbb9): Build Release APK fails to compile.",
+    "after_prediction": "The release build compiles.",
+    "after_measured": "Not compiled locally; CI pending.",
     "live_status": "unproven"
   }
 }
