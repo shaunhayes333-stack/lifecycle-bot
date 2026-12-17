@@ -76,7 +76,7 @@ object DataBudget9369 {
     /** Streams that are not a held position's stop from [STREAMS_STOP_BYTES_9390] for the rest of the local day. */
     fun streamsHeld9390(nowMs: Long = System.currentTimeMillis()): Boolean = usedToday9369(nowMs) >= STREAMS_STOP_BYTES_9390
 
-    /** Pure: the band a request falls in at [used] bytes today: 0 everything, 1 trading reads + execution, 2 execution only. */
+    /** Pure: the band a request falls in at [used] bytes today: 0 everything, 1 trading reads + execution, 2 past the cap (V5.0.9597: trading reads + execution, background waits; was execution only). */
     internal fun band9390(used: Long): Int = when {
         used >= TRADING_CEILING_BYTES_9390 -> 2
         used >= STREAMS_STOP_BYTES_9390 -> 1
@@ -305,7 +305,35 @@ object DataBudget9369 {
     object DoorRead9425
     private val doorReadsLet9425 = java.util.concurrent.atomic.AtomicLong(0L)
 
-    /** Application interceptor: once the day's budget is spent, a non-execution call is answered locally (599), never sent. */
+    // ── V5.0.9597 §TRADING_READS_OUTLAST_THE_CAP — owner, 17 Dec (13:22 "bit is doing 0 trading"; 14:57 "its doing absolutely
+    //    fucking nothing"; asked how to fix it, chose "Keep trading past cap"). The 13:22 (5.0.9595) and 14:57 (5.0.9596)
+    //    reports: dataBudget9369[today=15216MB / 15755MB budget=10000MB band9390=EXECUTION_ONLY refusedHttp=55835 / 67850]. Past
+    //    the cap every price, pool and safety read was answered locally, so rugcheckCalls9074{5XX=17}, pumpFunLp9032 rpcFailed
+    //    52 of 52, both keyless RPCs http599 only, supply resolved 0 of 1,112, and each coin at the buy check was refused
+    //    PRETRADE_HARD_BLOCK_FREEZE_AUTHORITY_UNVERIFIED_7238: 20 -> admitted 0 -> ticket 0, from mid-morning to local midnight.
+    //    superseded: R50's "from 10 GB execution only". Past the cap the streams still stay shut (spent9369 is unchanged for
+    //    HeliusWebSocket) and background research still waits ([background9597]); the trading reads of the 7.5 GB band
+    //    (prices, pools, quotes, chain reads, safety) go on. The 10 GB figure, the bands below it and the tape rule are
+    //    unchanged. Cost: the reads that go on are counted (pastCapReads9597) and still add to the day's count. ──
+    private val pastCapLet9597 = java.util.concurrent.atomic.AtomicLong(0L)
+    internal const val LONG_HISTORY_ROWS_9597 = 200
+    private val LIMIT_RE_9597 = Regex("\"limit\"\\s*:\\s*(\\d+)")
+
+    /** Pure: past the cap, is this request background research that waits for the next local day (not a trading read)? */
+    internal fun background9597(host: String, path: String, methods: List<String>, body: String): Boolean {
+        val h = host.lowercase()
+        if (enrichment9370(h, path, methods)) return true                       // Helius history / parsed transactions / DAS
+        if (h.endsWith("turso.io") || h == "t.me" || h.endsWith(".t.me") || h.contains("telegram")) return true   // collective store, social scrape
+        if (h.contains("geckoterminal") || h.contains("coindesk") || h.contains("cointelegraph") || h.contains("decrypt.co")) return true   // candle history, news
+        // a long signature-history page (the birth walk's 1,000 rows, ~60 KB); the 200-row short page (9513) still goes
+        if ("getSignaturesForAddress" in methods) {
+            val limit = LIMIT_RE_9597.find(body)?.groupValues?.get(1)?.toIntOrNull() ?: 1000
+            if (limit > LONG_HISTORY_ROWS_9597) return true
+        }
+        return false
+    }
+
+    /** Application interceptor: once the day's budget is spent, a background call is answered locally (599), never sent (V5.0.9597: trading reads go on). */
     object Gate : Interceptor {
         override fun intercept(chain: Interceptor.Chain): Response {
             val req = chain.request()
@@ -322,6 +350,8 @@ object DataBudget9369 {
             // V5.0.9425 — the buy door's own holder proof (FullHolderRead9410) is a trading read, not enrichment: it goes out until the day is spent
             if (!spent && doorRead9425(req)) { doorReadsLet9425.incrementAndGet(); return chain.proceed(req) }
             if (!spent && !enrichment9370(req.url.host, req.url.encodedPath, methods)) return chain.proceed(req)   // over pace / past 3 GB: only enrichment waits
+            // V5.0.9597 — past the cap a trading read (or the buy door's own read) still goes out; background research waits
+            if (spent && (doorRead9425(req) || !background9597(req.url.host, req.url.encodedPath, methods, body))) { pastCapLet9597.incrementAndGet(); return chain.proceed(req) }
             if (spent) refused.incrementAndGet() else enrichmentRefused9370.incrementAndGet()
             return refusal9425(req)
         }
@@ -342,10 +372,10 @@ object DataBudget9369 {
             "tapePace9389=${tapePace9389(nowMs) / 1_000_000}MB offTapeRate9389=${if (offMs9389 >= OFF_RATE_MIN_MS_9389) "${offBytes9389 * 3_600_000L / offMs9389 / 1_000_000}MB/h" else "unmeasured"} " +
             "${try { GradStream9447.statusLine() } catch (_: Throwable) { "gradStream9447[-]" }} programTape=ON(owner9429) paceSays=${if (programOn9370) "ON" else "OFF"} paceWouldHold9429=${paceWouldHold9429.get()} tape9429=${tape9429.get() / 1_000_000}MB phone=${phoneToday9429(nowMs) / 1_000_000}MB flips=${programFlips9370.get()} perMintTape=${if (u < tapePace9389(nowMs) * 3 / 4) "ON" else "OFF"} " +
             "ownerResets9392=${ownerResets9392.get()}${if (lastReset9392 > 0L) "@${(System.currentTimeMillis() - lastReset9392) / 60_000}minAgo" else ""} " +
-            "band9390=${listOf("ALL", "TRADING_READS_AND_EXECUTION", "EXECUTION_ONLY")[band9390(u)]} streamsStop=${STREAMS_STOP_BYTES_9390 / 1_000_000}MB ceiling=${TRADING_CEILING_BYTES_9390 / 1_000_000}MB " +
+            "band9390=${listOf("ALL", "TRADING_READS_AND_EXECUTION", "TRADING_READS_PAST_CAP_9597")[band9390(u)]} pastCapReads9597=${pastCapLet9597.get()} streamsStop=${STREAMS_STOP_BYTES_9390 / 1_000_000}MB ceiling=${TRADING_CEILING_BYTES_9390 / 1_000_000}MB " +
             "spent=${u >= TRADING_CEILING_BYTES_9390} refusedHttp=${refused.get()} enrichmentWaited=${enrichmentRefused9370.get()} doorReads9425=${doorReadsLet9425.get()} walletStreamHeld=${firehoseHeld.get()} " +
             "rule=network usage only. Local day allowance ${DAY_BUDGET_BYTES_9369 / 1_000_000} MB excluding the program tape. " +
             "Trading reads and execution from ${STREAMS_STOP_BYTES_9390 / 1_000_000} MB. " +
-            "Execution only from ${TRADING_CEILING_BYTES_9390 / 1_000_000} MB. Program tape remains on.]"
+            "From ${TRADING_CEILING_BYTES_9390 / 1_000_000} MB streams stay shut and background research waits; trading reads and execution go on (9597). Program tape remains on.]"
     }
 }

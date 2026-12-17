@@ -1,69 +1,66 @@
 {
-  "version": "5.0.9596",
-  "baseline": "963e0307b0278919d278079f9372fff0af53daf9",
-  "hypothesis": "The follow list took one mark 4,033,774x the previous one (13wobjGs, $0.0000333 to $134.44, 17 Dec on 5.0.9589) as a doubling and opened a shadow buy on it. A single step of 20x or more is a price in another unit or pool; starting a new look there instead should keep false doublings out of the re-look record and out of the lane passes they dispatch. Second change: the hour-long research rows could not be uploaded (too large), so every offline test fell back to 15-minute outcomes; a compressed export of the same rows with only the fields an hours replay reads should let each coin be graded over 1 h, 4 h and 24 h.",
+  "version": "5.0.9597",
+  "baseline": "286c2c2f1c82409dea5f9d8803704c299d94783d",
+  "hypothesis": "On 17 Dec the live bot made no trades on 5.0.9595 (13:22) and 5.0.9596 (14:57): the day's data count was 15,216 MB and 15,755 MB against the 10,000 MB cap, and past the cap only execution went out, so 55,835 and 67,850 reads were answered locally and each coin at the buy check was refused FREEZE_AUTHORITY_UNVERIFIED. Letting trading reads (prices, pools, quotes, chain reads, safety) go on past the cap, while streams stay shut and background research waits, should let the buy checks read their facts again for the rest of the day.",
   "authority": {
-    "entry": "Unchanged: no gate, size or order change. A re-look is not dispatched, and no shadow record opened, on a single mark 20x or more above the coin's previous mark; the next doubling from the new price re-looks as before.",
-    "exit": "Unchanged."
+    "entry": "No gate, size or order change. Changed data authority (R50, owner 17 Dec, chose 'Keep trading past cap'): past the 10 GB cap non-background HTTP reads are sent instead of refused, so entry checks can read safety, pool and price facts.",
+    "exit": "Unchanged. Exit and execution traffic was already exempt from the cap."
   },
   "regression_risks": [
-    "A real one-step move of 20x or more between two marks is not re-looked at that mark; the coin is re-looked at its next doubling.",
-    "The 20x bound is set from one observed coin (13wobjGs) and is not fitted on a population.",
-    "A wrong-unit price that arrives in steps under 20x is not caught.",
-    "Earlier rows restored from disk keep their old first and high prices.",
+    "A day can cost more than 10 GB of data; the past-cap rate (about 160 MB an hour) is an estimate from one 11-minute session.",
+    "The background list is by host and method; a background caller on an unlisted host keeps reading past the cap.",
+    "A trading read that depends on Helius enrichment, Turso, candle history or a signature page over 200 rows still waits past the cap.",
+    "Streams stay shut past the cap, so coins are heard only through sources that are not budget-held.",
+    "DataBudget9369.kt was not compiled locally; the pure rule was checked in a standalone copy.",
     "Do not treat source contract checks as full Android or live behavior proof.",
-    "The report save does one more pass over the research file; a very large file makes Save slower.",
-    "ReportCopyDialog8198.kt was not compiled locally.",
-    "The hours export leaves out nested diagnostics; a test that needs them still needs the full file."
+    "Restored reads do not show any trade will profit."
   ],
   "metrics": {
     "discovery": {
-      "mechanism": "A 20x single-step mark starts a new look instead of a doubling.",
-      "measure": "priceJumps9596 in the survivorFollow9582 line; per coin: the mark before and after, venue, whether a re-look followed.",
-      "acceptance": "Each counted jump listed per coin with its two prices; no shadow buy opened on one. Unproven until a phone capture.",
-      "missing": "No phone capture on 5.0.9596. The hours file (aate_hours_9597_*.jsonl.gz) has not been produced on a phone yet; its size there is unknown."
-    },
-    "buys": {
       "mechanism": "No change claimed in this metric.",
       "measure": "Same inputs before and after; no change claimed in this metric.",
       "acceptance": "No unexpected change on the adjacent controls.",
-      "missing": "No live before/after capture for 5.0.9595 yet."
+      "missing": "No live before/after capture for 5.0.9597 yet."
+    },
+    "buys": {
+      "mechanism": "Past the data cap the buy checks' safety, pool and price reads are sent instead of refused locally.",
+      "measure": "Report after the cap is passed: dataBudget9369 pastCapReads9597 above 0, rugcheckCalls9074 and pumpFunLp9032 answering, TRADE PATH stops no longer all FREEZE_AUTHORITY_UNVERIFIED.",
+      "acceptance": "Past the cap, safety reads answer and at least some coins pass or fail the buy check on their own facts.",
+      "missing": "No phone report on 5.0.9597 yet. Before: 13:22 report 20 -> admitted 0; 14:57 report 2 -> admitted 0, all stops FREEZE_AUTHORITY_UNVERIFIED."
     },
     "decision_delay": {
       "mechanism": "No change claimed in this metric.",
       "measure": "Same inputs before and after; no change claimed in this metric.",
       "acceptance": "No unexpected change on the adjacent controls.",
-      "missing": "No live before/after capture for 5.0.9595 yet."
+      "missing": "No live before/after capture for 5.0.9597 yet."
     },
     "buy_delay": {
       "mechanism": "No change claimed in this metric.",
       "measure": "Same inputs before and after; no change claimed in this metric.",
       "acceptance": "No unexpected change on the adjacent controls.",
-      "missing": "No live before/after capture for 5.0.9595 yet."
+      "missing": "No live before/after capture for 5.0.9597 yet."
     },
     "speed": {
       "mechanism": "No change claimed in this metric.",
       "measure": "Same inputs before and after; no change claimed in this metric.",
       "acceptance": "No unexpected change on the adjacent controls.",
-      "missing": "No live before/after capture for 5.0.9595 yet."
+      "missing": "No live before/after capture for 5.0.9597 yet."
     },
     "profit_capture": {
       "mechanism": "No change claimed in this metric.",
       "measure": "Same inputs before and after; no change claimed in this metric.",
       "acceptance": "No unexpected change on the adjacent controls.",
-      "missing": "No live before/after capture for 5.0.9595 yet."
+      "missing": "No live before/after capture for 5.0.9597 yet."
     },
     "net_equity": {
       "mechanism": "No change claimed in this metric.",
       "measure": "Same inputs before and after; no change claimed in this metric.",
       "acceptance": "No unexpected change on the adjacent controls.",
-      "missing": "No live before/after capture for 5.0.9595 yet."
+      "missing": "No live before/after capture for 5.0.9597 yet."
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HoursSlim9597.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SurvivorFollow9582.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/ui/ReportCopyDialog8198.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/DataBudget9369.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -124,25 +121,24 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9593DisplayFloorTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9595FollowedStaysInScopeTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9596PriceJumpTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9596HoursSlimTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9596HoursSlimTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9597TradingReadsPastCapTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SurvivorFollow9582.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9596PriceJumpTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HoursSlim9597.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9596HoursSlimTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/ui/ReportCopyDialog8198.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9596HoursSlimTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/DataBudget9369.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9597TradingReadsPastCapTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "ee5eb204183421502dfa18e6389ffcc81abcd5276a0c35c5105679bb43dd4c25",
+    "tested_change": "acef94782ea6806749fb065ae1671c036af43ff9c663d5f59b2b404a042f33ae",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": {
-    "before": "17 Dec, 5.0.9589, mint 13wobjGs...TFgb3 on venue E18KhVnm...: mark $0.0000333 then $134.44, counted as a doubling, shadow buy opened at $134.44.",
-    "after_prediction": "The same two marks fire no re-look, count no doubling and open no shadow buy; priceJumps9596=1.",
-    "after_measured": "Reproduced locally with the coin's own two prices (Aate9596PriceJumpTest, 18 follow-list tests pass). No phone result.",
-    "rollback": "Remove the 20x bound if real one-step moves are being skipped."
+    "before": "17 Dec live: 5.0.9595 13:22 today=15216MB refusedHttp=55835, funnel 20 -> admitted 0; 5.0.9596 14:57 today=15755MB refusedHttp=67850, funnel 2 -> admitted 0; RugCheck 17 of 17 failed, pool reads 52 of 52 and 54 of 54 failed.",
+    "after_prediction": "Past the cap the same RugCheck, RPC account and pool reads are sent; Turso, Telegram, candle history, Helius enrichment and 1,000-row signature pages are still refused.",
+    "after_measured": "Controlled test only (Aate9597TradingReadsPastCapTest: the refused read kinds from the two reports classify as trading reads; background kinds still wait). No phone result.",
+    "rollback": "Restore the execution-only band past the cap if the day's data cost is not acceptable to the owner."
   }
 }

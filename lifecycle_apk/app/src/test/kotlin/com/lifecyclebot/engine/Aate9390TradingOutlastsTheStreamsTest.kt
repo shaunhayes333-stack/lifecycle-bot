@@ -9,7 +9,7 @@ import java.io.File
 /** V5.0.9390 — from 3 GB only held positions stream and trading reads go on; from 6 GB only execution. */
 class Aate9390TradingOutlastsTheStreamsTest {
     @Test fun theBands() {
-        // V5.0.9454 — owner's 10 GB cap (12 Dec 21:11): streams stop at 7.5 GB, execution only from the cap itself
+        // V5.0.9454 — owner's 10 GB cap (12 Dec 21:11): streams stop at 7.5 GB; band 2 from the cap itself (V5.0.9597: trading reads go on there, background waits)
         assertEquals(0, B.band9390(7_499_999_999L))
         assertEquals("the old 4 GB and 6 GB marks no longer stop anything", 0, B.band9390(6_000_000_000L))
         assertEquals(1, B.band9390(7_500_000_000L))

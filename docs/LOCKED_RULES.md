@@ -87,7 +87,7 @@ approval.
 | R47 | Heavy jobs charged their own thread's bytes; label tick split PRE/LOOP/ASK/SAVE; monitor waits banded; a fresh sheet is read without the mint monitor | Owner 10 Dec 16:21 | 16:15 report: job rows overlap (~100 GB of ~98 GB); 72 % unowned; sheet p90 23.7 s |
 | R48 | Every startup research-file scan and each heavy sheet callee is metered by name | Owner 10 Dec 16:21 / 16:42 | 16:15 report: 72 % unowned allocation; hot frames in two of the loads |
 | R49 | Data use metered against the phone's own count, by host and stream; the whale stream downloads no failed transactions | Owner 10 Dec 18:05 | 16:15 report: ~7 GB Helius ws payload in 6.25 h; nothing else metered |
-| R50 | Max 10 GB a day (owner 12 Dec 21:11; was 4 GB) (phone's count less the program tape, 9429), spent by priority: execution; program tape always on (owner 11 Dec 15:04); per-mint tape under 3/4 pace; enrichment waits over pace; no wallet firehose; past budget execution only | Owner 10 Dec 18:22 | 16:15 report: three streams ~7 GB in 6.25 h; 120 GB in 2 days |
+| R50 | Max 10 GB a day (owner 12 Dec 21:11; was 4 GB) (phone's count less the program tape, 9429), spent by priority: execution; program tape always on (owner 11 Dec 15:04); per-mint tape under 3/4 pace; enrichment waits over pace; no wallet firehose; past budget streams stay shut and background research waits, trading reads and execution go on (9597, owner 17 Dec) | Owner 10 Dec 18:22 | 16:15 report: three streams ~7 GB in 6.25 h; 120 GB in 2 days |
 | R51 | Research-file scans take the batch turn; quiet minutes the bot heard keep the chart (flat), unheard ones never filled | Owner 10 Dec 19:32 | 9370 report: heap 99 %, GC 83 %, scans 6.4 GB own; m1 empty 257/380 |
 | R52 | Pockets prove with runners counted, read top-10 holders and venue, re-mine every 20 min | Owner 10 Dec 19:48 | 10 Dec dataset: out-of-sample cells in ten lanes; old proof dropped the best three coins |
 | R53 | Runner-hunter watched coins get the cheap curve stream first; 120 watched curves | Owner 10 Dec 19:48/19:56 | curve account ~0.45 KB/trade vs 1.4 KB logs vs 27 KB parsed tx |
@@ -255,6 +255,8 @@ R11/R18 checks for the current contract. Historical paragraphs above describe su
 **9387 addition.** R64: the ceiling, never the lower bound; over the line stays unknown.
 
 **9389 addition.** R65: R50 unchanged: past the budget, execution only.
+
+**9597 change.** R50: owner 17 Dec ("its doing absolutely fucking nothing"; chose "Keep trading past cap"): past 10 GB the bot no longer stops reading. Streams stay shut and background research waits (Helius enrichment, Turso, Telegram, news, candle history, signature pages over 200 rows); trading reads and execution go on. Downside: a day can cost more than 10 GB; the report counts it (`pastCapReads9597`). The 10 GB figure is unchanged.
 
 **9390 addition.** R66: R50 amended with the owner's approval: execution-only moves from 4 GB to 6 GB.
 
