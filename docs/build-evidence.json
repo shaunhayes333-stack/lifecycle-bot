@@ -1,15 +1,15 @@
 {
-  "version": "5.0.9616",
-  "baseline": "a6e8c59bb2bfbd6edf58e08f093221be7621d96d",
-  "hypothesis": "5.0.9615's rule tester dropped a rule's best coin and required a positive daily mean, which hides the coins that ran. This build keeps every coin, names every refused coin that ran at least +100 % with its own readings, and loosens no rule.",
+  "version": "5.0.9617",
+  "baseline": "7718a2a87fa0343d0652cdeec2eb00b9e85c563c",
+  "hypothesis": "CI compiled 5.0.9612-5.0.9614 and ran their tests (10 of 10 passed); two older guard tests failed on how the pocket step is written (a bare endsWith(\"pump\") and a fourth feedPeriodMs8855 read), and 5.0.9616 failed the locked-rules guard on a renamed rule id. This build writes the pocket step the way the guards pin, restores R182's id, and changes no behaviour.",
   "authority": {
-    "entry": "Unchanged: no refusal is loosened or tightened.",
+    "entry": "Unchanged: the R179 off-pump pocket is written with the one pump-mint question and one shared price-freshness read.",
     "exit": "Unchanged.",
-    "release": "Unchanged. Tools, rule and documentation only."
+    "release": "Unchanged."
   },
   "regression_risks": [
-    "No app source changes; the risk is a tools or documentation check failing in CI.",
-    "5.0.9614 and 5.0.9615 CI results were not yet read when this build was prepared."
+    "The pocket now counts a registry-confirmed pump.fun coin as pump.fun (isPumpMint8658), so it admits slightly fewer coins than the suffix test did.",
+    "The data step's staleness is read earlier in the same function, from the same inputs; no other step changes."
   ],
   "metrics": {
     "discovery": {
@@ -61,6 +61,7 @@
     "docs/DATA_MAP.md",
     "docs/LOCKED_RULES.md",
     "lifecycle_apk/AATE_VERSION",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
     "lifecycle_apk/ci/locked_rules.json",
     "tools/rule_backtest.py",
     "tools/test_rule_backtest.py"
@@ -77,6 +78,8 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8463LaneCostTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8711StageUnreadTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8728StopReadDecidesTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8855TrajectoryVerdictTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9105SuffixlessPumpTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9114BuyClockTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9230RunnerHunterTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9456TargetBehaviourTest.kt",
@@ -141,18 +144,20 @@
     "tools/workshop.py"
   ],
   "non_regression": {
-    "coverage": {},
+    "coverage": {
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9612OffPumpPocketTest.kt"
+    },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "84bbd2b7b3e19d8ed8f0085dfb318a605606295b767fe72b55ecfc457110a4e4",
+    "tested_change": "9986ec07a56aeea57e04f53e6ae098bf0dc863f080f7626f0c30512d32a763f3",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": {
-    "before": "5.0.9615 (a6e8c59bb): the rule test removed a rule's best coin and required a positive mean on each day.",
-    "after_prediction": "Every coin that ran at least +100 % is named under each rule that blocked it; no coin is dropped.",
-    "after_measured": "36 rules tested on 32,090 coin-lane-rule rows; coins that ran blocked by several rules at once are listed by name (e.g. 2e7K6UZ1nqWw, 9m9k5ScL5jCY, 2dDEL7xREjRq). No rule changed. Source not compiled here; CI pending.",
+    "before": "5.0.9614 (6d051fe37), CI run 50131711756: compiled; Aate9612 3/3 and Aate9613 7/7 passed; Aate9105SuffixlessPumpTest.everySuffixTestAsksTheOneQuestion and Aate8855TrajectoryVerdictTest.aCryptoPriceIsStaleAgainstItsOwnFeed failed (expected:<3> but was:<4>).",
+    "after_prediction": "Both guard tests pass; the release gate is reached.",
+    "after_measured": "Not run locally (Gradle unavailable); CI pending.",
     "live_status": "unproven"
   }
 }

@@ -1078,6 +1078,7 @@ object CandidateAdmission8136 {
         // Do not terminally refuse on a lower-ranked setup's provisional move while hydration is still due.
         val criticalMissing8170 = c.missingInputs.filter(::criticalMissing8170)
         val econKnown = decisionGross.isFinite() && c.costPct.isFinite()
+        val stale = priceStale8136(c.priceAgeMs, c.hotLaunch, c.live, feedPeriodMs8855(c.lane))
         // V5.0.9612 §THE_OFF_PUMP_POCKET_BUYS — owner, 18 Dec: "its strangled the absolute fuck out of all lanes specialists
         // and traders dude. literally nothing is getting thru at all"; "we have to work with the trading data not against it";
         // "remember to grade trading per coin when back testing changes against the token data. we must demonstrate an
@@ -1088,7 +1089,7 @@ object CandidateAdmission8136 {
         // coin is admitted here, ahead of the economics, data and edge steps, with a fresh price and every critical fact read.
         // Everything above still stood first: safety (LP, holders, authorities), structure, the life read, a fresh top
         // fading and the chart wait (R179).
-        if (offPumpPocket9612(c, criticalMissing8170.isEmpty() && !priceStale8136(c.priceAgeMs, c.hotLaunch, c.live, feedPeriodMs8855(c.lane)))) {
+        if (offPumpPocket9612(c, criticalMissing8170.isEmpty() && !stale)) {
             // The send re-checks the sealed move against the trip; a lane move the spent-move cut zeroed is carried uncut here,
             // named in the trace, so the coin's own pocket record (not a zero from its past run) is what this buy stands on.
             if (c.uncutGross9612.isFinite() && c.costPct.isFinite() && !(net.isFinite() && net >= c.uncutGross9612 - c.costPct)) {
@@ -1121,7 +1122,6 @@ object CandidateAdmission8136 {
         //    with no supported evidence of its own (its setup cannot be judged yet).
         // V5.0.8283 — history the token is too young to have is recorded here, never waited for (LifecycleData8283).
         if (c.historyUnavailable8283.isNotEmpty()) trace += "historyUnavailable8283=${c.historyUnavailable8283.joinToString(",")} judgedOnLaunchEvidence"
-        val stale = priceStale8136(c.priceAgeMs, c.hotLaunch, c.live, feedPeriodMs8855(c.lane))
         val nativeOptional8213 = c.missingInputs.isNotEmpty() && edge == null &&
             optionalNativeContextClears8213(c, decisionGross)
         // V5.0.8279 — the native admit sits behind the generic V3 floor again (8114 doctrine, 7843 second floor).
@@ -1436,7 +1436,7 @@ object CandidateAdmission8136 {
 
     /** Pure: the coin's own readings sit in the off-pump pocket (R179): not a pump.fun mint, cap $10k-$30k, pool $15k-$50k. */
     fun inPocket9612(mint: String, capUsd: Double, liqUsd: Double): Boolean =
-        !mint.endsWith("pump") && capUsd.isFinite() && liqUsd.isFinite() &&
+        !com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint) && capUsd.isFinite() && liqUsd.isFinite() &&
             capUsd >= POCKET_CAP_MIN_9612 && capUsd < POCKET_CAP_MAX_9612 && liqUsd >= POCKET_LIQ_MIN_9612 && liqUsd < POCKET_LIQ_MAX_9612
 
     /** Pure (R179): LIVE, in the pocket, price and critical facts read, and nothing that stands first refused it. */
