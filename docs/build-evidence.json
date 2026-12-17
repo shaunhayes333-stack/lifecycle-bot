@@ -1,66 +1,74 @@
 {
-  "version": "5.0.9606",
-  "baseline": "daee2a746552498b8163d30093160c97c1abe7b0",
-  "hypothesis": "Two of the owner's 17 Dec live losses (23:04 report, 5.0.9605) came from mechanisms the coin's own readings could have answered. ON1 (ygUTcDWE) was bought at 0.56 of a peak 3.4 minutes old while its own tape was 80 % sells and lost 27.0 % in 19 s; a LIVE buy now waits while the coin is under 0.90 of a 20 s+ old own peak AND its own last-minute prints are 60 %+ sells. CIA (HkkuEc) had its stop held 4.7 s for a venue read while a later mark arrived and a -25 % stop realised -42.8 %; a later mark 5 points deeper than the first-ask mark now fires the stop inside the hold. Neither is a claim of profit; both are per-coin and re-read every pass.",
+  "version": "5.0.9607",
+  "baseline": "826d1789e088143922b9ec29f52792edc8bfb17a",
+  "hypothesis": "The owner's live buys of 17 and 18 Dec that were made with no chart at the coin's first print (Pablo, 4ABYVs, DuQSvq, HMTwjQ, NLDbMm), below the coin's previous bar (7JmUG1, jHT5o1, 63hc4n, 4nudep, ALTSZN, EQ4DWJ, 85cQsF) or flat at its own high (62d38G, HfMbPy) all lost, and his winners (DCzzug, APKu58, 8i51XN, 7Z1rLv, 3HKKrX, DUeoVq) were bought rising; no admission step read the coin's own direction. A LIVE buy of every lane now waits while the coin's own 60 s and 5 minute moves are both down 1 %+, while it has no chart in the first 30 s, and while it sits at 0.97+ of its own high without rising 1 %+ over 60 s (R177). Separately, the 18 Dec 00:33 report printed '?' for the entry, cost, proceeds and fees of every SELL row and every pre-restart BUY row because the rows joined to process memory; they now read the saved buy and sell events, and each SELL row keeps the entry its stop measured against. No profit is claimed.",
   "authority": {
-    "entry": "New LIVE step-1 wait LIFE_SPENT_9603_FRESH_TOP_FADING_9606 (R176). It can only refuse; it grants no size or exposure. Downside: a coin shaking out before a second leg is bought later or not at all.",
-    "exit": "R163 addition: a later, 5-point-deeper mark fires a held price-loss stop sooner. No stop level, floor, size or other exit changed. Downside: a deeper off-pool mark can fire a stop its venue would have refuted.",
+    "entry": "New LIVE step-1 wait CHART_NOT_GREEN_9607 (R177) for every lane. It can only refuse; it grants no size or exposure. A launch door pass (R20) is not held by it. Downside: a coin that dips for a minute before running is bought later or not at all.",
+    "exit": "Unchanged. A SELL leg records the entry its stop read; no stop level, floor, size or exit rule changed.",
     "release": "Unchanged."
   },
   "regression_risks": [
-    "A winner that dips 10 %+ under a fresh top on a sell-heavy minute and then runs is bought later or missed; each such wait is graded per coin in the COIN LIFE section so it can be measured on the phone.",
-    "A stop fires on a second, deeper mark that was a two-print wick; BEAT's two-point case and the venue-refutes path are kept as tests.",
-    "Not compiled as a whole locally; CI is the first full compile and the first run of the admission test.",
-    "9vSCAK, stonks (bought at their highs), Pablo (one print) and pre-ticket lateness are not addressed."
+    "A winner that is red on both reads or flat at its high at the decision second is bought later or missed; each wait is graded per coin in the CHART DIRECTION section.",
+    "A coin whose marks are more than 5 minutes apart reads UNREAD and is bought after 30 s with no chart, as before.",
+    "The saved-event join by nearest time can pick another trade of the same coin made inside 3 minutes when a leg carries no signature.",
+    "Not compiled locally; CI is the first compile and the first run of the eight new tests.",
+    "Not addressed: the Sniper lane's $5k floor and Core's green route (next build), the 15 losing buys that were rising or at the high, the launch door (R20), costs at the small stake (R142), 5.0.9606's failed phone test."
   ],
   "metrics": {
     "discovery": {
       "mechanism": "No change claimed in this metric.",
       "measure": "Same inputs before and after; no change claimed in this metric.",
       "acceptance": "No unexpected change on the adjacent controls.",
-      "missing": "No phone report for 5.0.9606. The 5.0.9605 report (17 Dec 23:04, 374 s uptime) is the only evidence; ON1's print count at the decision and CIA's mark at each ask are not in it."
+      "missing": "No phone report for 5.0.9607. The 5.0.9606 report (18 Dec 00:33, 1,361 s uptime) and the 5.0.9601 report (17 Dec 19:38) are the only evidence; their bars are coarser than the 60 s read, and no replay was run."
     },
     "buys": {
-      "mechanism": "LIVE buys of a coin under a fresh top on a selling tape wait (R176).",
-      "measure": "COIN LIFE section: count and per-coin grade of FRESH_TOP_FADING_9606 waits; live buy rows by token.",
-      "acceptance": "Each waited coin is listed with what it did next; no coin at its own high is refused by this rule.",
-      "missing": "No phone report for 5.0.9606. The 5.0.9605 report (17 Dec 23:04, 374 s uptime) is the only evidence; ON1's print count at the decision and CIA's mark at each ask are not in it."
+      "mechanism": "LIVE buys wait on a red chart, on no chart yet (30 s), and stalled at the coin's own high (R177).",
+      "measure": "CHART DIRECTION section: reads, green, waits by reason, and each waited coin with its price since; chart9607{...} on each live BUY row.",
+      "acceptance": "Every live BUY row carries its chart read; no buy is made on a RED read; each waited coin is listed with what it did next.",
+      "missing": "No phone report for 5.0.9607. The 5.0.9606 report (18 Dec 00:33, 1,361 s uptime) and the 5.0.9601 report (17 Dec 19:38) are the only evidence; their bars are coarser than the 60 s read, and no replay was run."
     },
     "decision_delay": {
       "mechanism": "No change claimed in this metric.",
       "measure": "Same inputs before and after; no change claimed in this metric.",
       "acceptance": "No unexpected change on the adjacent controls.",
-      "missing": "No phone report for 5.0.9606. The 5.0.9605 report (17 Dec 23:04, 374 s uptime) is the only evidence; ON1's print count at the decision and CIA's mark at each ask are not in it."
+      "missing": "No phone report for 5.0.9607. The 5.0.9606 report (18 Dec 00:33, 1,361 s uptime) and the 5.0.9601 report (17 Dec 19:38) are the only evidence; their bars are coarser than the 60 s read, and no replay was run."
     },
     "buy_delay": {
+      "mechanism": "A coin with no chart waits up to 30 s from the first ask before it can be bought.",
+      "measure": "watched->ticket on live BUY rows; NO_CHART_YET waits in the CHART DIRECTION section.",
+      "acceptance": "No coin is held on an unread chart past 30 s from its first ask.",
+      "missing": "No phone report for 5.0.9607. The 5.0.9606 report (18 Dec 00:33, 1,361 s uptime) and the 5.0.9601 report (17 Dec 19:38) are the only evidence; their bars are coarser than the 60 s read, and no replay was run."
+    },
+    "speed": {
       "mechanism": "No change claimed in this metric.",
       "measure": "Same inputs before and after; no change claimed in this metric.",
       "acceptance": "No unexpected change on the adjacent controls.",
-      "missing": "No phone report for 5.0.9606. The 5.0.9605 report (17 Dec 23:04, 374 s uptime) is the only evidence; ON1's print count at the decision and CIA's mark at each ask are not in it."
-    },
-    "speed": {
-      "mechanism": "A held price-loss stop fires on a later, deeper mark instead of waiting out the unread hold.",
-      "measure": "STOP_FIRED_FALLING_THROUGH_9606 count; per live sell row, first stop ask to sale and realised versus stop line.",
-      "acceptance": "No stop held past a later mark 5+ points deeper; BEAT-shaped holds still wait. Sub-10 s signal to execution remains unproven.",
-      "missing": "No phone report for 5.0.9606. The 5.0.9605 report (17 Dec 23:04, 374 s uptime) is the only evidence; ON1's print count at the decision and CIA's mark at each ask are not in it."
+      "missing": "No phone report for 5.0.9607. The 5.0.9606 report (18 Dec 00:33, 1,361 s uptime) and the 5.0.9601 report (17 Dec 19:38) are the only evidence; their bars are coarser than the 60 s read, and no replay was run."
     },
     "profit_capture": {
-      "mechanism": "Not improved by this build; exits other than the held stop are unchanged.",
-      "measure": "Per-token realised versus hold peak on live sell rows.",
-      "acceptance": "No regression on the per-token exit controls.",
-      "missing": "No phone report for 5.0.9606. The 5.0.9605 report (17 Dec 23:04, 374 s uptime) is the only evidence; ON1's print count at the decision and CIA's mark at each ask are not in it."
+      "mechanism": "No exit change. Each SELL row prints the entry its stop measured against and the saved entry, cost, proceeds and fees.",
+      "measure": "last live legs: sell9604{...} stopBasis9607{stopEntry triggerVsStopEntry ledgerEntry}; price9603{... fill=...} after a restart.",
+      "acceptance": "After a restart every confirmed live SELL row with a saved sale prints its cost and proceeds; a stop that fires near the decision price shows the entry it read.",
+      "missing": "No phone report for 5.0.9607. The 5.0.9606 report (18 Dec 00:33, 1,361 s uptime) and the 5.0.9601 report (17 Dec 19:38) are the only evidence; their bars are coarser than the 60 s read, and no replay was run. ALTSZN's entry and CIA's -42.8 % in 8.5 s have no cause in the rows."
     },
     "net_equity": {
-      "mechanism": "Two loss mechanisms narrowed; no profit mechanism added.",
+      "mechanism": "Three loss shapes narrowed (no chart, red, stalled at the high); no profit mechanism added.",
       "measure": "Whole-position net by token and lot after all costs, from the phone journal.",
-      "acceptance": "Unproven until a phone report; today's 13 live closes were all losses (net -0.0339 SOL).",
-      "missing": "No phone report for 5.0.9606. The 5.0.9605 report (17 Dec 23:04, 374 s uptime) is the only evidence; ON1's print count at the decision and CIA's mark at each ask are not in it."
+      "acceptance": "Unproven until a phone report; 18 closes on 17 and 18 Dec with one win (+0.8 %).",
+      "missing": "No phone report for 5.0.9607. The 5.0.9606 report (18 Dec 00:33, 1,361 s uptime) and the 5.0.9601 report (17 Dec 19:38) are the only evidence; their bars are coarser than the 60 s read, and no replay was run."
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinLife9603.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ExecTrace9087.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/StopMarkConfirm8418.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaneAuthority8577.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PaperMirror8757.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PerTokenRank9144.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchEdge9275.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PreTradeHardGate.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ExecutionAttemptLease.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PipelineHealthCollector.kt",
     "lifecycle_apk/ci/locked_rules.json",
     "docs/LOCKED_RULES.md",
     "docs/DATA_MAP.md",
@@ -132,25 +140,33 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9600EarlyDeskTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9602StabilityAndEarlyPrintsTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9603CoinLifeTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9606FreshTopAndStopFallTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9606FreshTopAndStopFallTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9607GreenChartAndSavedRowsTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinLife9603.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9606FreshTopAndStopFallTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9606FreshTopAndStopFallTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/StopMarkConfirm8418.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9606FreshTopAndStopFallTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9607GreenChartAndSavedRowsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ExecTrace9087.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9607GreenChartAndSavedRowsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9607GreenChartAndSavedRowsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaneAuthority8577.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9607GreenChartAndSavedRowsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PaperMirror8757.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9607GreenChartAndSavedRowsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PerTokenRank9144.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9607GreenChartAndSavedRowsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchEdge9275.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9607GreenChartAndSavedRowsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PreTradeHardGate.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9607GreenChartAndSavedRowsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ExecutionAttemptLease.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9607GreenChartAndSavedRowsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PipelineHealthCollector.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9607GreenChartAndSavedRowsTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "25fa42bc06897f07851c15ea9ae948f717adc6795037632489e93a8decc61a19",
+    "tested_change": "7b6d601c15d822b77a5ff2e35a86515d627b38c23194669f857fb9b025975d4e",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": {
-    "before": "5.0.9605 (daee2a746), live 17 Dec 23:04: ON1 (ygUTcDWE) bought at 0.56 of a 3.4-minute-old peak on an 80 % sell tape, -27.0 % in 19 s; CIA (HkkuEc) stop held 4.7 s, -25 % stop realised -42.8 %.",
-    "after_prediction": "ON1's readings meet the wait rule so the buy waits until its tape turns; CIA's stop fires on the first later mark 5 points deeper, at most 4.7 s sooner. 23FGSW at its high and BEAT's two-point move are unchanged.",
-    "after_measured": "Local: the pure rules compiled against stubs and 3 tests pass (ON1 waits; counter-cases do not; CIA-shaped fall fires; BEAT waits). Full compile and the admission test: CI pending. No replay of ON1's tape at the decision second; no phone report.",
+    "before": "5.0.9606 (826d1789e), live 18 Dec 00:33: Pablo bought on its first print with no chart (-21.3 %), ALTSZN bought below its previous bar (-9.6 %), 62d38G bought flat at its high on 17 Dec (-10.6 %); every SELL row and pre-restart BUY row printed '?'.",
+    "after_prediction": "Pablo's first ask has no chart and waits; a coin red on both reads waits; a coin flat at its high waits; DCzzug-shaped rising buys are not held. QI's row prints entry, cost 0.0159, proceeds 0.0144 after a restart; ALTSZN's prints its cost and entry=?.",
+    "after_measured": "Local: source checks only; the eight tests are not run locally (no compiler in the build session). Full compile and tests: CI pending. No replay; no phone report.",
     "live_status": "unproven"
   }
 }

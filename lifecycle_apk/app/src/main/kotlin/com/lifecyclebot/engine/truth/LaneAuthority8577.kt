@@ -35,6 +35,8 @@ object LaneAuthority8577 {
         "LIVE_RUNNER_STALE_COIN_8627", "EXECUTION_NET_NONPOSITIVE_8629", "EXECUTION_ECONOMICS_8136", "COST_LEDGER_7962_ABOVE_GROSS",
         // V5.0.9603 — the coin's life read (CoinLife9603): past its own peak, or its life not read yet. Never advisory.
         "LIFE_SPENT_9603", "LIFE_LOOKUP_9603",
+        // V5.0.9607 — the coin's own chart (ChartDirection9607): red, no chart yet, or stalled at its own high. Never advisory.
+        "CHART_NOT_GREEN_9607",
         "SAFETY_REFUSED", "STRUCTURAL_RISK", "RUG", "FREEZE", "MINT_AUTH", "TOKEN_2022", "TOKEN2022", "T22_", "HOSTILE",
         "HONEYPOT", "SELLAB", "UNSELLABLE", "MAYHEM", "BLACKLIST", "HARD_BLOCK", "LIQ_TOO_LOW", "LIQUIDITY_FLOOR",
         "LIQUIDITY_COLLAPSE", "LANE_LIQ", "EXIT_SAFE", "IDENTITY", "PRICE_BASIS", "BASIS_PROOF", "UNTRUSTED_MARK", "WALLET",
@@ -433,6 +435,7 @@ object LaneAuthority8577 {
         //    9023); both are per-token facts, not aggregate records. Was: "BIG_LOSER_8130", ... "STRUCTURAL_RISK_8136".
     )
     private val PICK_NEVER_9022 = listOf("SAFETY", "MEME_BUYS_THE_HIGH", "DATA_INCOMPLETE", "RUGCHECK", "RUG_DRAIN", "HONEYPOT", "LP_", "HOLDER", "KILL_SWITCH",
+        "CHART_NOT_GREEN_9607",   // V5.0.9607 — a pick never buys a coin whose own chart is red, unread or stalled at its high (ChartDirection9607)
         "LIFE_SPENT_9603", "LIFE_LOOKUP_9603")   // V5.0.9603 — a pick never buys a coin past its own peak (CoinLife9603)
 
     /** Pure: is [c] a pick — LIVE, the model's POSITIVE call, a forecast of [PICK_MIN_PRED_PCT_9022]+? */

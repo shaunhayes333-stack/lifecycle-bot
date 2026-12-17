@@ -5710,6 +5710,71 @@
           "approval": "Owner, 17 December: \"nearly everything it buys has just pumped, is at peak or is flat\"; \"build the peak guard and stop landing fix,and anything else that will be additive\"."
         }
       ]
+    },
+    {
+      "id": "R177_EVERY_LIVE_BUY_READS_THE_COINS_OWN_CHART_9607",
+      "rule": "A LIVE buy of any lane is refused at step 1 of the single admission (CHART_NOT_GREEN_9607) while the coin's own chart is RED (down 1 % or more against both its mark from 60 s ago and its mark from 5 minutes ago), while it has no chart yet during the first 30 s after the bot first asked (a chart still unread after that refuses nothing), and while the coin is at 0.97 or more of its own high without being GREEN (up 1 % or more over 60 s and not below 5 minutes ago). The reads are the coin's own USD marks. Binding in LaneAuthority8577, hard in PaperMirror8757, never ranked past; no lane exempt; paper not held; a launch door pass (R20) is not held. Each live BUY and SELL row reads the saved buy and sell events first, each SELL row prints the entry its stop measured against, each BUY row prints its chart read.",
+      "owner": "Owner, 18 December 00:35: \"bro i need it to make fucking money\"; 00:38: \"I cant keep buying highs dude\"; \"all lanes should be trying to buy into a green chart as a priority! what its doing currently makes no fucking sense at all\".",
+      "evidence": "17 and 18 Dec live, by coin: no chart at the buy, Pablo -21.3 %, 4ABYVs -18.5 %, HMTwjQ -18.1 %, DuQSvq -12.2 %, NLDbMm -0.8 %; below the previous bar, 7JmUG1 -21.4 %, jHT5o1 -15.1 %, ALTSZN -9.6 %, 4nudep -8.9 %, 63hc4n -3.7 %, 85cQsF -3.5 %, EQ4DWJ -1.5 %; flat at the high, 62d38G -10.6 %, HfMbPy -0.8 %. Counter-cases bought rising: DCzzug +43.3 %, APKu58 +25.8 %, 8i51XN +13.7 %, 7Z1rLv +11.2 %, 3HKKrX +6.8 %, DUeoVq +5.0 %. 18 Dec 00:33 report (5.0.9606): every SELL row and every pre-restart BUY row printed '?'. Modelled from the report's bars, not replayed. Aate9607GreenChartAndSavedRowsTest.",
+      "datamap": "## 5.0.9607. Every live buy reads the coin's own chart first, and the price rows read the saved trades (report 18 Dec 00:33, 5.0.9606, LIVE)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "const val REASON_9607 = \"CHART_NOT_GREEN_9607\""
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "const val MOVE_PCT_9607 = 1.0"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "const val HIGH_SHARE_9607 = 0.97"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "const val UNREAD_WAIT_MS_9607 = 30_000L"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "s >= MOVE_PCT_9607 && l >= 0.0 -> State9607.GREEN"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "read.state == State9607.RED -> RED_REASON_9607"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
+          "contains": "if (c.live && c.chartWait9607 != null) {"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
+          "contains": "val chart9607 = if (live8290) (try { ChartDirection9607.liveWait9607(ts, lane, nowMs) }"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LaneAuthority8577.kt",
+          "contains": "\"CHART_NOT_GREEN_9607\","
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/PaperMirror8757.kt",
+          "contains": "\"CHART_NOT_GREEN_9607\","
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ExecTrace9087.kt",
+          "contains": "EconomicEventSchema6464.snapshot().filter { it.mode.equals(\"live\", ignoreCase = true) }"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ExecTrace9087.kt",
+          "contains": "stampStopBasis9607(it)   // V5.0.9607"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9607",
+          "change": "New.",
+          "datamap": "## 5.0.9607. Every live buy reads the coin's own chart first, and the price rows read the saved trades (report 18 Dec 00:33, 5.0.9606, LIVE)",
+          "approval": "Owner, 18 December 00:35: \"bro i need it to make fucking money\"; 00:38: \"I cant keep buying highs dude\"; \"all lanes should be trying to buy into a green chart as a priority! what its doing currently makes no fucking sense at all\"."
+        }
+      ]
     }
   ]
 }

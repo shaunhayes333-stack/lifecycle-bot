@@ -1788,6 +1788,9 @@ object PipelineHealthCollector {
         sb.append("\n===== COIN LIFE (§9603) — a live buy is refused when the coin is well under its own older peak; each refused coin is graded by what it did next =====\n")
         try { sb.append(com.lifecyclebot.engine.truth.CoinLife9603.section()) }
         catch (t: Throwable) { sb.append("  COIN LIFE FAILED ").append(t.javaClass.simpleName).append('\n') }
+        sb.append("\n===== CHART DIRECTION (§9607) — a live buy waits on a red chart, on no chart yet, and at the coin's own high unless it is rising; each waited coin is graded by its price since =====\n")
+        try { sb.append(com.lifecyclebot.engine.truth.ChartDirection9607.section()) }
+        catch (t: Throwable) { sb.append("  CHART DIRECTION FAILED ").append(t.javaClass.simpleName).append('\n') }
         sb.append("\n===== EARLY DESK (§9600) — each engine's signal per coin; coins counted by target reached before a 15% stop; print prices, not fills =====\n")
         try { sb.append(com.lifecyclebot.engine.truth.EarlyDesk9600.section()) }
         catch (t: Throwable) { sb.append("  EARLY DESK FAILED ").append(t.javaClass.simpleName).append('\n') }

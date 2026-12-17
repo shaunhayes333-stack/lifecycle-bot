@@ -33,6 +33,7 @@ object PaperMirror8757 {
         "QUARANT", "REBUY", "BIG_LOSER", "REPEAT_LOSER", "DATA_", "STALE", "EXECUTION_ECONOMICS", "EXECUTION_NET_NONPOSITIVE",
         "COST_", "_FAILED",
         "LIFE_SPENT_9603", "LIFE_LOOKUP_9603",   // V5.0.9603 — the mirror never buys a coin past its own peak (CoinLife9603)
+        "CHART_NOT_GREEN_9607",   // V5.0.9607 — nor one whose own chart is red, unread or stalled at its high (ChartDirection9607)
         // V5.0.8758 — code audit: structural / executional refusals the mirror must never override.
         "CURVE_NOBODY_BOUGHT", "AT_LAUNCH_CAP", "NET_EDGE", "PRICE_COLLAPSED", "BUY_DOOR_PROOF",
     )

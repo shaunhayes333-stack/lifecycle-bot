@@ -97,8 +97,20 @@ object PreTradeHardGate {
     private const val TOP_HOLDER_FATAL_PCT = 35.0
     private const val SAFETY_FRESH_MS = 120_000L
 
+    // V5.0.9607 — the gate's own figures for a refusal, kept by coin for the failed-buy row. XMAS PEPE (DrubtcE3Yo), 18 Dec
+    // 00:20, 00:23 and 00:30: three live buys refused PRETRADE_LP_LOCK_BELOW_REQUIRED_8522 and the row printed
+    // "lpLock=-1.0", the safety report's unread figure, not the pool and the locked share this gate refused on.
+    private val lastBlock9607 = java.util.concurrent.ConcurrentHashMap<String, Triple<Long, String, String>>()
+    /** The detail of [mint]'s last hard block when [reason] names it and it is under 60 s old at [atMs]; null otherwise. */
+    fun lastBlockDetail9607(mint: String, reason: String, atMs: Long): String? =
+        lastBlock9607[mint]?.takeIf { atMs - it.first in 0L..60_000L && reason.contains(it.second) }?.third
+
     private fun block(ts: TokenState, reason: String, detail: String): Verdict {
         if (probing8705()) return Verdict(false, reason, detail)
+        try {
+            if (lastBlock9607.size >= 512) lastBlock9607.clear()
+            lastBlock9607[ts.mint] = Triple(System.currentTimeMillis(), reason, detail.take(220))
+        } catch (_: Throwable) {}
         try {
             ForensicLogger.lifecycle(
                 "PRETRADE_HARD_BLOCK",
