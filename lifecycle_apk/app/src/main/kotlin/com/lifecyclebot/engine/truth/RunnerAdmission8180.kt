@@ -180,7 +180,7 @@ object AdmissionEdge8180 {
         return null
     }
 
-    private val DANGER_STAGES_8607 = setOf("DUMPING", "RUG_PRONE", "PEAK_EXHAUSTION")
+    private val DANGER_STAGES_8607 = setOf("DUMPING", "RUG_PRONE", "PEAK_EXHAUSTION", "PAST_PEAK")
 
     /**
      * V5.0.9027 §THE_GATE_DECIDED_THE_AUTHORIZER_DOES_NOT_DECIDE_AGAIN — owner, 26 Nov: "its gone backwards again".

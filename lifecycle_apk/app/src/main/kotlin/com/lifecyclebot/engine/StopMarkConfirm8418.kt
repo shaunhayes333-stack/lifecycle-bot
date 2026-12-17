@@ -464,7 +464,7 @@ object StopMarkConfirm8418 {
         val key = ts.position.positionId.ifBlank { ts.mint }
         val depth = breachDepth8759[key] ?: return
         if (!breachEnded8759(pnlPct, depth)) return
-        noReadSince8631.remove(key); lastUnreadAsk8712.remove(key); breachDepth8759.remove(key)
+        noReadSince8631.remove(key); lastUnreadAsk8712.remove(key); breachDepth8759.remove(key); firstBreachMark9606.remove(key)
         breachSince9580.remove(key); lastBreachAsk9580.remove(key); onVenueMarks9580.remove(key)
         try { PipelineHealthCollector.labelInc("STOP_BREACH_ENDED_BY_MARK_8759") } catch (_: Throwable) {}
     }
@@ -506,13 +506,48 @@ object StopMarkConfirm8418 {
     fun breachStart8712(first: Long?, lastAsk: Long?, nowMs: Long): Long =
         if (first == null || lastAsk == null || nowMs - lastAsk !in 0L..BREACH_GAP_MS_8712) nowMs else first
 
+    /**
+     * V5.0.9606 §A_STOP_STILL_FALLING_IS_NOT_A_WICK — owner, 17 Dec (5.0.9605 live): "everything it buys immediately goes
+     * negative"; "build the peak guard and stop landing fix". CIA (HkkuEc, QUALITY): its stop was first asked 6.6 s after
+     * the buy, the rapid stop was held for a venue read through four checks while a second, later mark arrived, the -25 %
+     * backstop reserved 4.7 s after the first ask and the sale landed 7.7 s after it at -42.8 % realised. The unread hold
+     * exists for a wick: one bad mark that the next mark takes back. A LATER mark of the same position that is
+     * [FALL_THROUGH_PTS_9606] points or more below the mark the breach was first asked on is the opposite of a wick, so
+     * the stop fires on it without waiting out the hold. BEAT (3yEaii, R163) still waits: its marks went -11 to -13 %,
+     * two points, and its venue read refuted them. A venue read that refutes the stop is still asked first and still
+     * holds it; this only shortens the wait when no read has come back. Not proven on CIA: the report does not print its
+     * mark at each ask, so the gain there is at most the 4.7 s it was held.
+     */
+    const val FALL_THROUGH_PTS_9606 = 5.0
+
+    /** Pure: a later mark, deeper by the fall-through distance than the mark this breach was first asked on. */
+    fun fallsThrough9606(firstPnlPct: Double, firstMarkMs: Long, nowPnlPct: Double, nowMarkMs: Long): Boolean =
+        firstPnlPct.isFinite() && nowPnlPct.isFinite() && firstMarkMs > 0L && nowMarkMs > firstMarkMs &&
+            nowPnlPct <= firstPnlPct - FALL_THROUGH_PTS_9606
+
+    /** key -> (breach start, mark PnL at the first ask, that mark's time). */
+    private val firstBreachMark9606 = java.util.concurrent.ConcurrentHashMap<String, Triple<Long, Double, Long>>()
+
+    private fun fallingThrough9606(ts: TokenState, key: String, breachStartMs: Long): Boolean {
+        val pnl = markPnlPct8706(ts)
+        val markMs = ts.lastPriceUpdate
+        val rec = firstBreachMark9606[key]
+        if (rec == null || rec.first != breachStartMs) {
+            if (pnl.isFinite() && markMs > 0L) firstBreachMark9606[key] = Triple(breachStartMs, pnl, markMs)
+            return false
+        }
+        return fallsThrough9606(rec.second, rec.third, pnl, markMs)
+    }
+
     private fun holdForVenueRead8631(ts: TokenState, key: String, nowMs: Long, depthPct: Double?): Boolean {
-        if (noReadSince8631.size > MAX_AWAITS_8419) { noReadSince8631.clear(); lastUnreadAsk8712.clear(); breachDepth8759.clear() }
+        if (noReadSince8631.size > MAX_AWAITS_8419) { noReadSince8631.clear(); lastUnreadAsk8712.clear(); breachDepth8759.clear(); firstBreachMark9606.clear() }
         val first = breachStart8712(noReadSince8631[key], lastUnreadAsk8712.put(key, nowMs), nowMs)
         noReadSince8631[key] = first
         if (depthPct != null) breachDepth8759[key] = depthPct
         val onVenue = markOnVenue8706(ts)
-        val fires = unreadStopFires8706(first, nowMs, markPnlPct8706(ts), onVenue, onVenueMarks9580(key, ts, onVenue))
+        val falling9606 = fallingThrough9606(ts, key, first)   // V5.0.9606 — a later, deeper mark is not a wick
+        val fires = unreadStopFires8706(first, nowMs, markPnlPct8706(ts), onVenue, onVenueMarks9580(key, ts, onVenue)) || falling9606
+        if (falling9606) try { PipelineHealthCollector.labelInc("STOP_FIRED_FALLING_THROUGH_9606") } catch (_: Throwable) {}
         // V5.0.8759 — a fired breach keeps its clock: the sell-time check reads the same wait (was: removed on fire).
         try {
             if (!fires && FullExitRefusal9510.current() != null) FullExitRefusal9510.note(ts,
@@ -557,6 +592,6 @@ object StopMarkConfirm8418 {
 
     internal fun resetForTest8419() {
         awaitSince8419.clear(); noReadSince8631.clear(); lastUnreadAsk8712.clear(); breachDepth8759.clear()
-        breachSince9580.clear(); lastBreachAsk9580.clear(); onVenueMarks9580.clear()
+        breachSince9580.clear(); lastBreachAsk9580.clear(); onVenueMarks9580.clear(); firstBreachMark9606.clear()
     }
 }

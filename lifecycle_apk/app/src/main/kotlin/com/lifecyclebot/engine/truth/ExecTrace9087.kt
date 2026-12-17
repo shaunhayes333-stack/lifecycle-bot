@@ -59,6 +59,9 @@ object ExecTrace9087 {
         /** V5.0.9190 — the last quote before the send: a BUY's implied USD price per token; a SELL's quoted SOL out. 0 = none. */
         @Volatile var quote9190 = 0.0
         @Volatile var approvedPrice9294 = 0.0
+        /** V5.0.9603 — a BUY's admission, kept with the leg: the lane, the door that said yes, the stage read and the coin's
+         * share of its own peak at that moment (CoinLife9603.noteAdmit9603). "" for a sell or a buy older than 9603. */
+        @Volatile var admit9603 = ""
         private var marks9115 = 0
         private var lastMark9115 = ""
         /** One execution step at [atMs] (a repeat of the last step, or past [MAX_MARKS_9115], is not kept). */
@@ -89,6 +92,7 @@ object ExecTrace9087 {
             }))
             put("firstDecidedMs", firstDecidedMs); put("stages9114", stages9114)   // V5.0.9114
             put("path9115", path9115)   // V5.0.9115
+            put("admit9603", admit9603)   // V5.0.9603
             put("approvedPrice9294", approvedPrice9294.takeIf { it.isFinite() } ?: JSONObject.NULL)
             put("quote9190", quote9190.takeIf { it.isFinite() } ?: JSONObject.NULL)   // V5.0.9190; V5.0.9465 unknown quotes cannot discard a trace.
             put("referenceRecorded9311", referenceRecorded9311)
@@ -222,6 +226,7 @@ object ExecTrace9087 {
             candidateVersion9311 = ownTicket?.candidateVersion ?: 0L, callObservedAtMs9311 = pxAtMs.takeIf { it > 0L } ?: 0L
         ).also {
             it.firstDecidedMs = t?.get(1) ?: 0L; it.stages9114 = stages9114.take(200); it.latestCallReason9465 = lane
+            it.admit9603 = try { CoinLife9603.admitNote9603(mint, lane) } catch (_: Throwable) { "" }
             if (ownTicket?.canonicalLane == "MOONSHOT") it.hunter9498 = HunterTrace9498.take(ownTicket)
             it.sheetFence8323 = ownTicket?.let(::boundSheetFence8323)
             rememberBuyAttempt9555(it)
@@ -356,6 +361,7 @@ object ExecTrace9087 {
             it.confirmedSignature9278 = o.optString("confirmedSignature9278", "")
             it.firstDecidedMs = if (legacyBuy) o.optLong("decidedMs", 0L) else o.optLong("firstDecidedMs", 0L)
             it.stages9114 = o.optString("stages9114", ""); it.path9115 = o.optString("path9115", "")
+            it.admit9603 = o.optString("admit9603", "")
             it.submitMs = o.optLong("submitMs", 0L); it.confirmMs = o.optLong("confirmMs", 0L)
             it.route = o.optString("route"); it.submits = o.optInt("submits", 0)
             it.approvedPrice9294 = o.optDouble("approvedPrice9294", 0.0); it.quote9190 = o.optDouble("quote9190", 0.0)
@@ -442,15 +448,70 @@ object ExecTrace9087 {
         ensureLoaded9087()
         val legs = synchronized(done) { done.filter { it.side == "BUY" && it.confirmMs > 0L && decisionPrice9311(it) > 0.0 } }
         if (legs.isEmpty()) return emptyList()
-        val pos = try {
-            (CanonicalPositionAuthority6441.openPositions() + CanonicalPositionAuthority6441.closedPositions())
-                .filter { it.mode.equals("live", ignoreCase = true) && it.entryPriceUsd > 0.0 }.groupBy { it.mint }
-        } catch (_: Throwable) { emptyMap() }
+        val pos = livePositions9603()
         return legs.sortedBy { it.confirmMs }.mapNotNull { l ->
-            val p = pos[l.mint]?.minByOrNull { kotlin.math.abs(it.openedAtMs - l.confirmMs) }
-                ?.takeIf { kotlin.math.abs(it.openedAtMs - l.confirmMs) <= 180_000L } ?: return@mapNotNull null
+            val p = opened9603(pos, l) ?: return@mapNotNull null
             drift9187(decisionPrice9311(l), p.entryPriceUsd)?.let { l.reason.trim().uppercase() to it }
         }
+    }
+
+    // ── V5.0.9603 §EVERY_LIVE_BUY_SHOWS_ITS_PRICES — owner, 17 Dec 19:37: "everything it buys is immediately into a loss".
+    //    His 19:38 report gave each buy's clock and not one price: liveFillDrift9187 read means{-} and the 'last live legs'
+    //    rows had no decision, quote or fill price, so a buy that opened 10 % down on a flat tape could not be told apart
+    //    from one that filled 10 % above its decision. The join a BUY leg -> the LIVE position it opened is one function
+    //    now (it was written out inside liveDrifts9187), and each BUY row of the report prints the prices through it. ──
+    /** Every LIVE position with an entry price, by coin (open and closed); empty when the ledger cannot be read. */
+    private fun livePositions9603(): Map<String, List<CanonicalPositionAuthority6441.Position>> = try {
+        (CanonicalPositionAuthority6441.openPositions() + CanonicalPositionAuthority6441.closedPositions())
+            .filter { it.mode.equals("live", ignoreCase = true) && it.entryPriceUsd > 0.0 }.groupBy { it.mint }
+    } catch (_: Throwable) { emptyMap() }
+
+    /** The LIVE position a confirmed BUY [leg] opened: its coin's position opened nearest the confirmation, within 3 min. */
+    private fun opened9603(pos: Map<String, List<CanonicalPositionAuthority6441.Position>>, leg: Leg9087): CanonicalPositionAuthority6441.Position? =
+        if (leg.side != "BUY" || leg.confirmMs <= 0L) null
+        else pos[leg.mint]?.minByOrNull { kotlin.math.abs(it.openedAtMs - leg.confirmMs) }
+            ?.takeIf { kotlin.math.abs(it.openedAtMs - leg.confirmMs) <= 180_000L }
+
+    /**
+     * Pure: a BUY [leg]'s prices in one piece. The decision price is the sealed ticket's (its basis named), the call price
+     * is the mark the executor was called at, the quote is the last quote before the send, and [fillPx] is the entry price
+     * of the position the buy opened ([fillSource] says where that price came from). "?" = not recorded, never 0.
+     */
+    internal fun buyPrice9603(leg: Leg9087, fillPx: Double, fillSource: String = "", stakeSol: Double = Double.NaN): String {
+        fun against(base: Double) = pct9604(fillPx, base)
+        val decision = decisionPrice9311(leg)
+        return " price9603{decision=${usd9604(decision)}(${referenceBasis9311(leg)}) call=${usd9604(leg.decisionPx)} quote=${usd9604(leg.quote9190)} " +
+            "fill=${usd9604(fillPx)}${if (fillSource.isNotBlank()) "(${fillSource.take(32)})" else ""} fillVsDecision=${against(decision)} " +
+            "fillVsCall=${against(leg.decisionPx)} fillVsQuote=${against(leg.quote9190)}" +
+            (if (stakeSol.isFinite() && stakeSol > 0.0) " stakeSol=${"%.4f".format(java.util.Locale.US, stakeSol)}" else "") + "}" +
+            " admit9603{${leg.admit9603.ifBlank { "not recorded" }}}"
+    }
+
+    // ── V5.0.9604 §EVERY_LIVE_SELL_ROW_SHOWS_ITS_PRICES — the other half of 9603's question. 17 Dec 19:38: DuQSvq was sold
+    //    46 s after its buy by a -9 % stop and booked -12.2 %; 62d38G, TwEp1d and Matrioshka booked -10.6 to -13.4 % with the
+    //    tape at the price they were bought at. The stop measures the mark against the entry; the SELL row printed neither,
+    //    so "the mark the stop read was below the entry at once" could not be told from "the fill was dear" or "costs took
+    //    it". Each SELL row now prints the entry it was held at, the mark the sell was called at, and the position's SOL. ──
+    private fun usd9604(v: Double) = if (v.isFinite() && v > 0.0) java.math.BigDecimal(v).round(java.math.MathContext(4)).stripTrailingZeros().toPlainString() else "?"
+    private fun pct9604(px: Double, base: Double) = if (base.isFinite() && base > 0.0 && px.isFinite() && px > 0.0)
+        "%+.2f%%".format(java.util.Locale.US, (px / base - 1.0) * 100.0) else "?"
+
+    /** The LIVE position a SELL [leg] sold from: its coin's position opened last at or before the sell's call. */
+    private fun sold9604(pos: Map<String, List<CanonicalPositionAuthority6441.Position>>, leg: Leg9087): CanonicalPositionAuthority6441.Position? =
+        if (leg.side != "SELL") null else pos[leg.mint]?.filter { it.openedAtMs <= leg.callMs }?.maxByOrNull { it.openedAtMs }
+
+    /**
+     * Pure: a SELL [leg]'s prices in one piece. [entryPx] is the entry price of the position it sold from ([entrySource]
+     * says where that price came from), the trigger is the mark the sell was called at (the price its stop or target read),
+     * and the SOL figures are that position's own totals so far ([closed] = fully sold). "?" = not recorded, never 0.
+     */
+    internal fun sellPrice9604(leg: Leg9087, entryPx: Double, entrySource: String = "", costSol: Double = Double.NaN,
+                               proceedsSol: Double = Double.NaN, feesSol: Double = Double.NaN, closed: Boolean = false): String {
+        fun sol(v: Double) = if (v.isFinite() && v > 0.0) "%.4f".format(java.util.Locale.US, v) else "?"
+        val whole = closed && costSol.isFinite() && costSol > 0.0 && proceedsSol.isFinite() && proceedsSol >= 0.0
+        return " sell9604{entry=${usd9604(entryPx)}${if (entrySource.isNotBlank()) "(${entrySource.take(32)})" else ""} trigger=${usd9604(leg.decisionPx)} " +
+            "triggerVsEntry=${pct9604(leg.decisionPx, entryPx)} position{costSol=${sol(costSol)} proceedsSol=${sol(proceedsSol)} feesSol=${sol(feesSol)} " +
+            "${if (closed) "closed" else "open"} proceedsVsCost=${if (whole) "%+.2f%%".format(java.util.Locale.US, (proceedsSol / costSol - 1.0) * 100.0) else "?"}}}"
     }
 
     /**
@@ -614,17 +675,27 @@ object ExecTrace9087 {
         return SellTiming9497.summary(spans, fallback, legacy, sells.size - spans.size - fallback - legacy)
     }
 
-    /** Brief: the last [n] legs, one per line, newest first. */
-    fun recentLines9087(n: Int = 12): List<String> {
+    /**
+     * Brief: the last [n] legs, one per line, newest first. superseded by V5.0.9603 — a BUY row also carries its decision,
+     * call, quote and fill prices and the door that admitted it ([buyPrice9603]); was n = 12 rows of clocks and paths only.
+     */
+    fun recentLines9087(n: Int = 16): List<String> {
         ensureLoaded9087()
         fun s(a: Long, b: Long) = if (a > 0L && b >= a) "%.1fs".format(java.util.Locale.US, (b - a) / 1000.0) else "-"
-        return tail9487(n).reversed().map { l ->
+        val legs = tail9487(n).reversed()
+        val pos: Map<String, List<CanonicalPositionAuthority6441.Position>> = if (legs.isNotEmpty()) livePositions9603() else emptyMap()
+        return legs.map { l ->
+            val opened = opened9603(pos, l)
+            val sold = sold9604(pos, l)
             "${l.side} ${l.symbol.take(10)} ${l.reason.take(36)}: decided->call ${s(l.decidedMs, l.callMs)} call->send ${s(l.callMs, l.submitMs)} " +
                 "send->confirmed ${s(confirmedSendAt9465(l), l.confirmMs)} firstSend->confirmed ${s(l.submitMs, l.confirmMs)} total ${s(l.decidedMs, l.confirmMs)} priceAge ${if (decisionAge9311(l) >= 0) "%.1fs".format(java.util.Locale.US, decisionAge9311(l) / 1000.0) else "-"} " +
                 "route=${l.route.ifBlank { "-" }} sends=${l.submits} mint=${l.mint} confirmMs=${l.confirmMs}" +
                 (if (l.side == "SELL") " calls=${l.calls9465} firstCall->confirmedCall=${s(l.callMs, l.confirmedCallMs9465)} " +
                     "confirmedCall->send=${s(l.confirmedCallMs9465, confirmedSendAt9465(l))} confirmedReason=${l.confirmedCallReason9465.take(60).ifBlank { "?" }}" else "") +
                 (if (l.side == "BUY") " watched->ticket ${s(l.firstDecidedMs, l.decidedMs)}${if (l.stages9114.isNotBlank()) " [${l.stages9114}]" else ""}" else "") +   // V5.0.9114
+                (if (l.side == "BUY") buyPrice9603(l, opened?.entryPriceUsd ?: Double.NaN, opened?.entryPriceSource.orEmpty(), opened?.entryCostSol ?: Double.NaN) else "") +   // V5.0.9603
+                (if (l.side == "SELL") sellPrice9604(l, sold?.entryPriceUsd ?: Double.NaN, sold?.entryPriceSource.orEmpty(), sold?.entryCostSol ?: Double.NaN,
+                    sold?.realizedProceedsSol ?: Double.NaN, sold?.feesSol ?: Double.NaN, sold?.lifecycle == CanonicalPositionAuthority6441.Lifecycle.CLOSED) else "") +   // V5.0.9604
                 (if (l.side == "SELL") " sellTiming9497{origin=" + when (l.observedTrigger9497) {
                     null -> "LEGACY_UNKNOWN"
                     false -> "CALL_FALLBACK"

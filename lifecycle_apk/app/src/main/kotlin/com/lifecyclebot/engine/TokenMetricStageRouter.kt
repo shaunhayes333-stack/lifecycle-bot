@@ -19,7 +19,11 @@ import kotlin.math.min
 object TokenMetricStageRouter {
     const val VERSION = "V5.0.4033_TOKEN_METRIC_STAGE_ROUTER"
 
-    enum class Stage { FRESH_LAUNCH, BASE_START, MID_ACCUMULATION, CONTROLLED_MARKUP, PEAK_EXHAUSTION, DUMPING, RUG_PRONE, UNKNOWN, NO_SETUP }
+    /**
+     * PAST_PEAK (V5.0.9603): the coin is well under its own life peak and that peak is old (CoinLife9603.pastPeak9603).
+     * The other stages describe the last 24 prices; this one describes the coin's whole life, and it outranks them.
+     */
+    enum class Stage { FRESH_LAUNCH, BASE_START, MID_ACCUMULATION, CONTROLLED_MARKUP, PEAK_EXHAUSTION, DUMPING, RUG_PRONE, UNKNOWN, NO_SETUP, PAST_PEAK }
 
     data class Snapshot(
         val stage: Stage,
@@ -34,6 +38,9 @@ object TokenMetricStageRouter {
         val mcapToLiq: Double,
         val topHolderPct: Double,
         val reason: String,
+        /** V5.0.9603 — current price as a share of the coin's corroborated life peak, and that peak's age. NaN = unread. */
+        val lifeVsPeak: Double = Double.NaN,
+        val lifePeakAgeMin: Double = Double.NaN,
     ) {
         val compact: String get() =
             "$VERSION stage=$stage age=${ageMin.takeIf { it.isFinite() }?.let { "${it.toInt()}m" } ?: "unresolved"} peakPos=${"%.2f".format(currentVsPeak)} dd=${drawdownFromPeakPct.toInt()}% runup=${runupFromLocalLowPct.toInt()}% bp=${buyPressurePct.toInt()} sp=${sellPressurePct.toInt()} liq=${liquidityUsd.toInt()} mcapLiq=${"%.1f".format(mcapToLiq)} top=${topHolderPct.toInt()} $reason"
@@ -209,11 +216,23 @@ object TokenMetricStageRouter {
         // V5.0.8316 — no clean metric stage (bp / chg / shape never arrived): a young coin's OWN executed prints name the
         // stage (TapeStage8316: dumping / exhausted on a sell-dominated tape off its peak, a build on early buying), so the
         // sheet's reclaim rule can stop a buy into a dump and the launch lanes buy builds. No prints: UNKNOWN as before.
-        val tape8316 = if (rugProne || lifecycleFade7401 || peakExhaustion || dumping || baseStart || midAccum || markup || freshLaunch ||
+        // V5.0.9603 §THE_COINS_WHOLE_LIFE_TIMES_THE_BUY — owner, 17 Dec: "it has the ability to read the tokens way fucking
+        // better than that and has bought at the right time in the token life cycles successfully before". Every test
+        // above measures the last 24 prices, so a coin that had fallen for longer than that read peakPos 0.9-1.0 on its
+        // flat tail and was staged a base or a breakout: DMR bought at 0.32 of a peak 10 h 39 min old, TwEp1d at 0.44
+        // of a peak 3 h 45 min old, BCP7KB at 0.80 of a peak 3 h 22 min old, 7JmUG1, jHT5o1, EQ4DWJ, BRZ5ae, Matrioshka
+        // (17 Dec 19:38 report; all eight lost). The coin's own life (every price it holds, every mark heard since, the
+        // 48 h executed tape) now names the stage first. An established asset has its own lanes and is not a meme life.
+        val life9603 = if (current > 0.0 && !isEstablished7306(ts, mcap, liq, ageMin))
+            try { com.lifecyclebot.engine.truth.CoinLife9603.observe9603(ts.mint, current, now, history9311.life, ageMin) } catch (_: Throwable) { null }
+            else null
+        val pastPeak9603 = !rugProne && life9603?.pastPeak == true
+        val tape8316 = if (rugProne || pastPeak9603 || lifecycleFade7401 || peakExhaustion || dumping || baseStart || midAccum || markup || freshLaunch ||
             baseAnyAge8473 || breakout8473) null
             else com.lifecyclebot.engine.truth.TapeStage8316.stageFromTape8316(ts.mint, ageMin, now)
         val stage = when {
             rugProne -> Stage.RUG_PRONE
+            pastPeak9603 -> Stage.PAST_PEAK              // V5.0.9603 — the life read outranks every 24-price stage
             lifecycleFade7401 && dd >= 18.0 -> Stage.DUMPING
             lifecycleFade7401 -> Stage.PEAK_EXHAUSTION
             peakExhaustion -> Stage.PEAK_EXHAUSTION
@@ -233,7 +252,9 @@ object TokenMetricStageRouter {
                 (if (stage == Stage.RUG_PRONE) " why8500=$rugWhy8500" else "") +
                 (if (breakout8473 && stage == Stage.CONTROLLED_MARKUP && !markup) " breakoutAtHigh8473" else "") +
                 (if (baseAnyAge8473 && stage == Stage.BASE_START && !baseStart) " baseAnyAge8473" else "") +
-                (tape8316?.let { " ${it.compact}" } ?: ""))
+                (life9603?.takeIf { it.read }?.let { " life9603=${it.compact}" } ?: "") +
+                (tape8316?.let { " ${it.compact}" } ?: ""),
+            lifeVsPeak = life9603?.share ?: Double.NaN, lifePeakAgeMin = life9603?.peakAgeMin ?: Double.NaN)
     } catch (t: Throwable) {
         Snapshot(Stage.UNKNOWN, Double.NaN, 0.0, 0.0, 0.0, 50.0, 50.0, 0.0, 0.0, 9999.0, -1.0, "stage_error=${t.javaClass.simpleName}")
     }
@@ -382,7 +403,7 @@ object TokenMetricStageRouter {
             }
             Stage.MID_ACCUMULATION -> if (s.liquidityUsd >= 20_000.0) "BLUECHIP" else "QUALITY"
             Stage.CONTROLLED_MARKUP -> "MOONSHOT"
-            Stage.DUMPING -> "DIP_HUNTER"
+            Stage.DUMPING, Stage.PAST_PEAK -> "DIP_HUNTER"   // V5.0.9603 — a coin past its peak belongs to the reclaim desk
             Stage.PEAK_EXHAUSTION, Stage.RUG_PRONE -> "QUALITY" // observation/defensive owner; laneFit blocks live buy exposure
             Stage.NO_SETUP, Stage.UNKNOWN -> fallback.uppercase().ifBlank { "STANDARD" }
         }
@@ -457,9 +478,9 @@ object TokenMetricStageRouter {
         // V5.0.7425 — DIP_HUNTER is a reclaim desk, not a falling-knife desk.
         // A post-pump/dumping token needs an actual turn in the local tape before
         // any non-MANIPULATED lane can convert the observation into live capital.
-        // Only these two stages consume a reclaim read. Keep their exact five valid-price
+        // Only these three stages consume a reclaim read (V5.0.9603 adds PAST_PEAK). Keep their exact five valid-price
         // rule without copying/boxing the entire retained history for every other lane fit.
-        val reclaimConfirmed7425 = if (s.stage == Stage.PEAK_EXHAUSTION || s.stage == Stage.DUMPING) {
+        val reclaimConfirmed7425 = if (s.stage == Stage.PEAK_EXHAUSTION || s.stage == Stage.DUMPING || s.stage == Stage.PAST_PEAK) {
             val recent7425 = try { StageHistory9311.reclaimPrices9325(ts.history) } catch (_: Throwable) { emptyList() }
             recent7425.size >= 3 &&
                 recent7425.last() > recent7425.minOrNull()!! * 1.06 &&
@@ -490,6 +511,9 @@ object TokenMetricStageRouter {
                 lane in setOf("DIP_HUNTER", "QUALITY") && s.drawdownFromPeakPct >= 12.0
             Stage.DUMPING -> reclaimConfirmed7425 &&
                 lane == "DIP_HUNTER" && s.drawdownFromPeakPct >= 25.0
+            // V5.0.9603 — past its life peak: no launch, base, breakout or quality desk buys it. The reclaim desk buys the
+            // confirmed turn, as it does a dump; everyone else waits for the coin to trade back above the band.
+            Stage.PAST_PEAK -> reclaimConfirmed7425 && lane == "DIP_HUNTER"
             Stage.FRESH_LAUNCH, Stage.BASE_START, Stage.MID_ACCUMULATION, Stage.CONTROLLED_MARKUP ->
                 lane in LANE_STAGE_SHEET_7928.getValue(s.stage)
             Stage.NO_SETUP -> false
@@ -511,6 +535,8 @@ object TokenMetricStageRouter {
 
     internal fun entryWait8506(fit: LaneFit, flow: EntryFlow8506?): String? = when {
         fit.stage == Stage.RUG_PRONE -> "RUG_PRONE"
+        // V5.0.9603 — named before the flow waits: an unread flow must not rename (and so soften) a coin past its peak.
+        fit.stage == Stage.PAST_PEAK && !fit.allowed -> com.lifecyclebot.engine.truth.CoinLife9603.WAIT_9603
         flow == null -> "FLOW_UNOBSERVED"
         fit.stage == Stage.UNKNOWN -> "STAGE_UNRESOLVED"
         !flow.active -> "NO_BUY_VOLUME"
@@ -606,6 +632,7 @@ object TokenMetricStageRouter {
         Stage.RUG_PRONE -> "rugProne=$rug liquidityAir/thinRunup"
         Stage.PEAK_EXHAUSTION -> "peakExhaustion=$peak nearHigh+extended+sellPressure"
         Stage.DUMPING -> "dumping=$dump drawdown_or_acute5m_cascade_reclaim_required"
+        Stage.PAST_PEAK -> "pastPeak9603 underLifePeak_reclaim_required"
         Stage.FRESH_LAUNCH -> "freshLaunch=$fresh trueLaunchAge+ignitionOrExpansion+notPostPumpFade"
         Stage.BASE_START -> "baseStart=$base early+notExtended+buyPressure"
         Stage.MID_ACCUMULATION -> "midAccum=$mid pullbackBand+liq+controlledSP"

@@ -1785,6 +1785,9 @@ object PipelineHealthCollector {
         sb.append("\n===== SURVIVOR FOLLOW (§9582) — qualified coins followed; re-looks are ordinary lane passes; shadow buys are records, not orders =====\n")
         try { sb.append(com.lifecyclebot.engine.truth.SurvivorFollow9582.section()) }
         catch (t: Throwable) { sb.append("  SURVIVOR FOLLOW FAILED ").append(t.javaClass.simpleName).append('\n') }
+        sb.append("\n===== COIN LIFE (§9603) — a live buy is refused when the coin is well under its own older peak; each refused coin is graded by what it did next =====\n")
+        try { sb.append(com.lifecyclebot.engine.truth.CoinLife9603.section()) }
+        catch (t: Throwable) { sb.append("  COIN LIFE FAILED ").append(t.javaClass.simpleName).append('\n') }
         sb.append("\n===== EARLY DESK (§9600) — each engine's signal per coin; coins counted by target reached before a 15% stop; print prices, not fills =====\n")
         try { sb.append(com.lifecyclebot.engine.truth.EarlyDesk9600.section()) }
         catch (t: Throwable) { sb.append("  EARLY DESK FAILED ").append(t.javaClass.simpleName).append('\n') }

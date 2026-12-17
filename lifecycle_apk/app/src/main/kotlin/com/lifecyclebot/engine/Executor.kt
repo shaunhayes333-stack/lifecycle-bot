@@ -2678,6 +2678,8 @@ class Executor(
         BuyRouteSafety8522.requireAllowed(ts, BuyRouteSafety8522.jupiter(tx.executionQuote8521), "JUPITER_FINAL_SIGN")
         BuyRouteSafety8522.requireSellable8736(ts, tx.executionQuote8521,
             { raw -> com.lifecyclebot.engine.truth.SellProof9115.take9115(ts.mint, raw) ?: jupiter.getQuote(ts.mint, JupiterApi.SOL_MINT, raw, 1_500) }, "JUPITER_FINAL_SIGN")   // V5.0.9115 — the prefetched proof
+        // V5.0.9604 — the sell-back proof's end is a step on this buy's own path (DuQSvq, 17 Dec: 3.7 s between submit start and the send, unnamed).
+        try { com.lifecyclebot.engine.truth.ExecTrace9087.mark9115(ts.mint, "BUY", "SELL_PROOF_DONE_9604") } catch (_: Throwable) {}
         // A resumed order may have crossed Stop/restart while the route was being built. This is still unsigned:
         // use the existing revalidation cancellation, never a provider failure or a replacement send.
         TicketRetry8327.resumedRuntimeRefusal9304()?.let { throw com.lifecyclebot.engine.truth.LaunchSniper8748.DispatchRefused9043(it) }
@@ -33557,6 +33559,9 @@ class Executor(
             // V5.0.9117 — the curve buy is built here from the curve account (PumpLocalTx9117: no PumpPortal call, no
             //    PumpPortal fee); PumpPortal's build is the fallback when the local build refuses or is off.
             val localRoute9118 = try { localPumpBuild9117(ts, wallet, buySol, slipPct, priorityFeeSol) } catch (_: Throwable) { null }
+            // V5.0.9604 — the local build's end is a step on this buy's own path (DuQSvq, 17 Dec: 4.6 s between the pump-first
+            //    try and the fallback with no step named inside it).
+            try { com.lifecyclebot.engine.truth.ExecTrace9087.mark9115(ts.mint, "BUY", if (localRoute9118?.built != null) "LOCAL_BUILT_9604" else "LOCAL_NOT_BUILT_9604") } catch (_: Throwable) {}
             com.lifecyclebot.engine.truth.BuildClock9418.note9418(if (localRoute9118?.built != null) "LOCAL_BUILD" else "LOCAL_NOT_BUILT", System.currentTimeMillis() - pumpBuildStarted8522)   // V5.0.9418
             val local9117 = localRoute9118?.built
             if (localPool9118 && localRoute9118?.pool != true) return null   // a pool coin is only bought here on its local pool route

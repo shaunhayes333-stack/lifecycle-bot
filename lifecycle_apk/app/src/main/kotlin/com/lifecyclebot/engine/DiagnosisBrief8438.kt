@@ -29,7 +29,7 @@ object DiagnosisBrief8438 {
     /** V5.0.8473 — the meme lanes whose stage records the brief prints, and the stages (tag) in lifecycle order. */
     private val WHERE_LANES_8473 = listOf("SHITCOIN", "MOONSHOT", "EXPRESS", "PROJECT_SNIPER", "MANIPULATED", "DIP_HUNTER")
     private val STAGES_8473 = listOf("FRESH_LAUNCH" to "LAUNCH", "BASE_START" to "BASE", "CONTROLLED_MARKUP" to "BREAKOUT",
-        "MID_ACCUMULATION" to "PULLBACK", "PEAK_EXHAUSTION" to "PEAK", "DUMPING" to "DUMP")
+        "MID_ACCUMULATION" to "PULLBACK", "PEAK_EXHAUSTION" to "PEAK", "DUMPING" to "DUMP", "PAST_PEAK" to "PAST")
 
     const val TITLE_8438 = "===== DIAGNOSIS BRIEF (§8438) — read this first ====="
 

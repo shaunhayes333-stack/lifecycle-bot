@@ -119,6 +119,15 @@ object CandidateAdmission8136 {
         /** Native's own named setup is retained when optional playbook features prevent classification. */
         val nativeSetup8213: String? = null,
         val entryWait8506: String? = null,
+        /**
+         * V5.0.9603 — the coin's life read when the stage read says PAST_PEAK and this lane has no confirmed reclaim
+         * (share of the life peak @ the peak's age, e.g. "0.44@225m"). Non-null refuses a LIVE buy at step 1.
+         */
+        val pastPeak9603: String? = null,
+        /** V5.0.9603 — the tape's answer on this coin's life was asked under 5 s ago; a LIVE buy waits for it once. */
+        val lifePending9603: Boolean = false,
+        /** V5.0.9606 — the coin is under a fresh top of its own and its own last-minute prints are sells (CoinLife9603.fading9606). */
+        val freshTopFading9606: String? = null,
         /** Executed-print velocity witness, current for at most 20 seconds (RunTape8293). */
         val highVelocityTape8520: Boolean = false,
         /** Conservative 30m GROSS executed-tape cohort lower bound; NaN when evidence is thin. */
@@ -609,6 +618,36 @@ object CandidateAdmission8136 {
 
         // 1. hard safety and structural selling risk: nothing overrides them.
         c.safetyRefusal?.let { trace += "safety=$it"; return done(Terminal8136.REFUSE, "SAFETY_REFUSED_8136", true, c.selectedSetup) }
+        // V5.0.9603 §THE_COINS_WHOLE_LIFE_TIMES_THE_BUY — owner, 17 Dec: "it has the ability to read the tokens way fucking
+        // better than that and has bought at the right time in the token life cycles successfully before". The stage read
+        // times the buy again: a coin the life read stages PAST_PEAK (CoinLife9603: at 0.60 or less of its own peak with the
+        // peak 10+ minutes old, or under 0.85 of a peak 60+ minutes old) is not bought LIVE by a lane with no confirmed
+        // reclaim. This sits at step 1 because every later step had become a way round the stage: the entry wait yields to
+        // a supported setup (8511), a native phase (8528), a strategy clock (8535), the edge model (8868), the fast track
+        // (8520); learned doors are advisory (8577); the pick (9022), the fire (9025) and the launch edge (9277) pass
+        // refusals. None of them sees this refusal: it is binding in LaneAuthority8577, hard in PaperMirror8757 and
+        // never passed by LaunchEdge9275. It is not a learned door and no record retires it; it changes with a backtest
+        // and the owner's word (LOCKED RULE R174). Paper is not refused here: it keeps the stage's own record.
+        if (c.live && c.pastPeak9603 != null) {
+            trace += "life9603=${c.pastPeak9603} stage=${c.stage}"
+            try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("${CoinLife9603.REASON_9603}_${c.lane.uppercase()}") } catch (_: Throwable) {}
+            return done(Terminal8136.REFUSE, CoinLife9603.REASON_9603, true, c.selectedSetup)
+        }
+        // The first live look at a coin old enough to have a past waits once, at most 5 s, for the tape's read of that past.
+        if (c.live && c.lifePending9603) {
+            trace += "lifePending9603"
+            return done(Terminal8136.REFUSE, CoinLife9603.PENDING_9603, false, c.selectedSetup)
+        }
+        // V5.0.9606 §A_COIN_FALLING_FROM_A_FRESH_TOP_ON_SELLS_WAITS — owner 17 Dec: "nearly everything it buys has just
+        // pumped, is at peak or is flat"; "build the peak guard". ON1 (ygUTcDWE) was bought at 0.56 of a peak 3.4 minutes
+        // old with its own tape 80 % sells and sold 19 s later at -27 %. Two of the coin's own current readings must agree
+        // (CoinLife9603.fadingFromFreshTop9606); the reason carries LIFE_SPENT_9603, so every list that never passes the
+        // life read never passes this either, and each wait is graded coin by coin in the COIN LIFE section (R176).
+        if (c.live && c.freshTopFading9606 != null) {
+            trace += "fade9606=${c.freshTopFading9606}"
+            try { CoinLife9603.noteFade9606(); com.lifecyclebot.engine.PipelineHealthCollector.labelInc("FRESH_TOP_FADING_9606_${c.lane.uppercase()}") } catch (_: Throwable) {}
+            return done(Terminal8136.REFUSE, CoinLife9603.FADE_REASON_9606, true, c.selectedSetup)
+        }
         // V5.0.8546 — the regime master switch: in a COLD meme market (MemeRegime8546) LIVE opens nothing new. A door: its
         // refused record can unbind it. (V5.0.8687 — a paper-book family proof no longer carries a coin past it.)
         if (c.live && c.regimeCold8546 && doorBinds8393(LIVE_REGIME_COLD_8546)) {
@@ -2438,6 +2477,13 @@ object CandidateAdmission8136 {
             if (mode == "LIVE" && candidate.marketCell8723?.kind == AgreementPocket8874.KIND_8874 && !FdgGate8365.shadowOnly8393()) AgreementPocket8874.noteAdmission8874(it.terminal.name, it.reason)
             if (mode == "LIVE" && candidate.marketCell8723?.kind == ReadyPocket9161.KIND_9161 && !FdgGate8365.shadowOnly8393()) ReadyPocket9161.noteAdmission9161(it.terminal.name, it.reason)   // V5.0.9161
             try { SurvivorFollow9582.noteAdmission(ts.mint, candidate.lane, it.admitted, it.reason, nowMs) } catch (_: Throwable) {}   // V5.0.9582 — record only
+            // V5.0.9603 — record only: a life refusal is kept to be graded per coin, and a LIVE admit's door, stage and
+            // life read are kept for the buy leg's own row in the report (ExecTrace9087).
+            if (mode == "LIVE") try {
+                if (it.admitted) CoinLife9603.noteAdmit9603(ts.mint, candidate.lane, it.reason, it.evaluatedStage, nowMs)
+                else if (it.reason.contains(CoinLife9603.REASON_9603)) CoinLife9603.noteRefusal9603(ts.mint, candidate.lane, nowMs)
+                else if (it.reason.contains(CoinLife9603.PENDING_9603)) CoinLife9603.notePending9603()
+            } catch (_: Throwable) {}
             // V5.0.9214 — in either mode (was LIVE only): a paper position exits by the style a live one would
             if (it.admitted) com.lifecyclebot.engine.ExitStyle9175.noteAdmit9175(ts.mint, candidate.lane, candidate.edge8537?.predPct ?: Double.NaN, nowMs)   // V5.0.9175
             if (mode == "LIVE" && !FdgGate8365.shadowOnly8393()) try { MemePaperTrader8544.consider8544(ts, candidate, nowMs) } catch (_: Throwable) {}
@@ -2688,6 +2734,12 @@ object CandidateAdmission8136 {
             regime = try { com.lifecyclebot.engine.RegimeDetector.currentRegime().name } catch (_: Throwable) { "" },
             stage = fit?.stage?.name.orEmpty(),
             entryWait8506 = entry?.second,
+            pastPeak9603 = if (fit != null && fit.stage == com.lifecyclebot.engine.TokenMetricStageRouter.Stage.PAST_PEAK && !fit.allowed)
+                (try { CoinLife9603.position9603(ts.mint, nowMs).compact } catch (_: Throwable) { "unread" }) else null,
+            lifePending9603 = live8290 && fit != null && fit.stage != com.lifecyclebot.engine.TokenMetricStageRouter.Stage.PAST_PEAK &&
+                (try { CoinLife9603.pending9603(ts.mint, CanonicalTokenBirthTime7440.resolvedAgeMinutes(ts, nowMs) ?: Double.NaN, nowMs) } catch (_: Throwable) { false }),
+            freshTopFading9606 = if (live8290 && !lane.equals("DIP_HUNTER", ignoreCase = true))
+                (try { CoinLife9603.fading9606(ts.mint, nowMs) } catch (_: Throwable) { null }) else null,   // V5.0.9606
             highVelocityTape8520 = try { com.lifecyclebot.engine.RunTape8293.freshHighVelocity8520(ts.mint, nowMs) } catch (_: Throwable) { false },
             priceAgeMs = priceAge,
             admissionPrice9067 = TokenFacts.priceFact(ts)?.takeIf {

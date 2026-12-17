@@ -173,6 +173,7 @@ object LaunchEdge9275 {
         "NON_ECONOMIC_APPROVAL", "QUARANT", "REBUY", "BIG_LOSER", "REPEAT_LOSER", "DATA_INCOMPLETE", "DATA_NEVER", "STALE",
         "RUGCHECK", "LP_", "HOLDER", "DUMPING", "RUG_PRONE", "PEAK_EXHAUSTION", "DEV_DUMP", "DEV_SOLD", "DEV_SELL", "SHADOW",
         "LAUNCH_CREATOR_REPEAT", "LAUNCH_SNIPERS", "LAUNCH_FACTS_WAIT",
+        "LIFE_SPENT_9603", "LIFE_LOOKUP_9603", "PAST_PEAK",   // V5.0.9603 — the launch edge never passes the coin's life read
     )
 
     /** Pure: does a launch that passes stand past the refusal [reason] at the quoted round trip [costPct] ([margin] x)? */
@@ -255,7 +256,7 @@ object LaunchEdge9275 {
             c.missingInputs.any(CandidateAdmission8136::criticalMissing8170) ||
             CandidateAdmission8136.priceStale8136(c.priceAgeMs, c.hotLaunch, true, CandidateAdmission8136.feedPeriodMs8855(c.lane)) ||
             !c.costSizeSol.isFinite() || c.costSizeSol <= 0.0 ||
-            c.stage.uppercase() in setOf("DUMPING", "RUG_PRONE", "PEAK_EXHAUSTION")) return null
+            c.stage.uppercase() in setOf("DUMPING", "RUG_PRONE", "PEAK_EXHAUSTION", "PAST_PEAK")) return null
         if (try { verdictOf9275(mint, nowMs) } catch (_: Throwable) { Verdict9275.NOT_LAUNCH } != Verdict9275.PASS) return null
         notePass9436(mint, nowMs)
         if (!edgeAdvisoryPure9277(d.reason, c.costPct, c.costMargin8391) ||
