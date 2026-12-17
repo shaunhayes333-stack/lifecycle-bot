@@ -5917,6 +5917,56 @@
           "approval": "Owner, 18 December: \"because there are hundreds of tokens a day that run on pumpfun hundreds dude!!! we've build ways to trade all of them\"; \"use the actual full fucking memetrader to back test trades\"; \"we have to work with the trading data not against it\"; \"they can fall 15% dude\"."
         }
       ]
+    },
+    {
+      "id": "R180_A_PATH_AWARE_GRADE_AND_ONE_POCKET_SIGNAL_9613",
+      "rule": "A coin's window is graded with its peak and low as well as its endpoint, uncapped, with both orders of the peak and low bounded (PathGrade9613); the frozen receipt stays beside it and no golden result moves. The off-pump pocket (R179) is one pure per-coin signal (PocketSignal9613) carried in the admission trace and counted by the final decision gate; it adds no veto and changes no stop, size, exit or order authority. A pocket is accepted only if tools/pocket_backtest.py shows pessimistic win of at least 50 % with positive EV overall and on every day of at least five coins.",
+      "owner": "Owner, 18 December: \"the grading tools are wrong, so is the trade calculator. i keep saying theres a heap of wrong things and im ignored\"; \"use the actual full fucking memetrader to back test trades\"; \"build an advanced data tool inside the existing code using already existing components that csn accurately identify this pocket of coins, the right time to enter the coin , generate a reliable buy signal , a clean signal to the fdg to check before buy and a fully simulated back tested code that runs at 50% or better win rate with positive ev\"; \"you need to be smarter and look deeper on pumpfun\".",
+      "evidence": "Grader. FrozenEdgeTarget9043.compute grades the endpoint of the one-hour window (pathKind SAMPLED_ENDPOINT_ONLY), floors a coin at the stop whether or not the path touched it, and caps a win at +400 %. On the 16-17 Dec edge rows (2,360 coins), 72 of the 163 coins that ran +100 % carry a label at or below zero, the 14 coins that ran +800 % carry a median label of +400 %, 11 labels sit on the cap while 26 coins peaked above +400 %, and the whole population reads win 14 % / EV -15.2 % on the frozen label against 16 % / -2.7 % path-aware (pessimistic). Signal data. In the 16,582 edge rows seven decision inputs are zero on every row (secondWave, namedBuyers30m, ladderProven, devRugger, expert, beta, hlReclaim), llmP is absent on every row, volatility, holderVel, volAccel and solChg1h are absent on 80-89 %, liquidity exceeds market cap on 800 rows, the price is at its own peak on 25 %, and the age is zero or negative on 3 %. The writers exist (LearnerColumns8798, LanePlaybook7907); whether each is rarely true or never wired is not established, and devKnownRugger reads false when the creator is unknown. Not fixed in this build. Pocket. On the union of both hours exports (5,781 coins, four days), first one-hour decision per coin, path-aware: off-pump, cap $10k to under $30k, pool $15k to under $50k: 72 coins, pessimistic win 62 % (optimistic 72 %), EV +41.3 % (optimistic +45.2 %), 14 ran +100 %, 3 ran +800 %, 17 touched the 15 % stop; per day 59 %, 63 %, 66 %, 50 % win, every day positive EV; 3 more coins in the same band are stale-reference and are listed, not counted. tools/pocket_backtest.py reproduces this and fails the gate for pump.fun mints (3,894 coins graded, win 12 % pessimistic, EV -3.8 %; 238 stale-reference coins listed, not counted). Pump.fun, looked at deeper. 32 of the 49 coins that ran +800 % are pump.fun mints. On the edge rows 11 pump.fun coins ran +800 % in a window (0.7 % of 1,686), their readings at that look were ordinary (cap $2.4k-$15k, pool under $6k, age under 5 minutes), 5 of the 11 and 14 of 18 that ran +300 % to +800 % touched the 15 % stop inside the same hour, and a search of 361 readings and their pairs found no rule at 50 % wins with positive EV on the second day; the best positive-EV leads were 20-30 % win, +3 to +9 % EV, 15 to 75 coins. Buying every fresh pump.fun launch with a 15 % stop, half at +50 % and the rest trailing grades between -3 % and +5 % EV depending on the unrecorded order of the low and the peak; wider stops grade worse. The exports record the window's endpoint, peak and low, not the path, so the order, and therefore a real pump.fun entry-timing backtest, cannot be settled from them.",
+      "datamap": "## 5.0.9613. A path-aware grade and one pocket signal for the final gate (hours exports 15-18 Dec, coin by coin)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/PathGrade9613.kt",
+          "contains": "fun grade9613(peakPct: Double, minPct: Double, endGrossPct: Double, costPct: Double,"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/PocketSignal9613.kt",
+          "contains": "fun read9613(mint: String, capUsd: Double, liqUsd: Double, chartWait: String?, pastPeak: String?,"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt",
+          "contains": "FDG_POCKET_SIGNAL_9613_"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9613",
+          "change": "New.",
+          "datamap": "## 5.0.9613. A path-aware grade and one pocket signal for the final gate (hours exports 15-18 Dec, coin by coin)",
+          "approval": "Owner, 18 December: \"the grading tools are wrong, so is the trade calculator. i keep saying theres a heap of wrong things and im ignored\"; \"use the actual full fucking memetrader to back test trades\"; \"build an advanced data tool inside the existing code using already existing components that csn accurately identify this pocket of coins, the right time to enter the coin , generate a reliable buy signal , a clean signal to the fdg to check before buy and a fully simulated back tested code that runs at 50% or better win rate with positive ev\"; \"you need to be smarter and look deeper on pumpfun\"."
+        }
+      ]
+    },
+    {
+      "id": "R181_GRADE_PER_TOKEN_A_STALE_REFERENCE_IS_LISTED_NOT_COUNTED_9613",
+      "rule": "Every grade, pocket test and backtest is stated per token: each coin is listed with its own readings, its own window and its own grade, and a group rate is only a summary of that list and never accepts or refuses a coin or a coin class. A window whose low sits above the decision price, or whose decision cap was never read, has a stale or unread reference price; it is listed and is never counted as a win or a runner. A conclusion drawn from a group rate (for example that a coin class has no entry rule) is not a finding until the per-token record supports it.",
+      "owner": "Owner, 18 December: \"bullshit. per fucking token.\"; \"lock it in the rukes\"; \"the grading tools are wrong, so is the trade calculator\"; \"you need to be smarter and look deeper on pumpfun\".",
+      "evidence": "Per token, from the hours exports (four days): of the 33 pump.fun coins that ran +800 % inside a one-hour window, a lane natively said NATIVE_READY at some look on 25 and on about 20 at the first look (for example 3Fss1H1M51yd, 9SSH6JPimGSG, 2e7K6UZ1nqWw, HRcYfjVCk4pV, jHT5o1s9yMBg), so the lanes already find them and they are lost after the lane's yes. Per token, the grade itself is also wrong for a class of rows: 73 coins (54 pump.fun) have a first decision row whose window low sits above the decision price, or whose decision cap was never read (9SSH6JPimGSG decided at a $3,863 cap and never traded within +2,814 % of it; 3HFzHSxaGQKC, AWuqdcuJYKy1, 2mQGg1PANyFh, 8nVNRa6kuadi likewise), so their +800 % is measured from a stale or unread price; 238 pump.fun coins in the 3,894 graded are of this kind. A group rate drew a pump.fun conclusion (no entry rule) that the per-token record does not support: that conclusion is withdrawn.",
+      "datamap": "## 5.0.9613 addendum. Per-token grading and stale references locked (R181)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/PathGrade9613.kt",
+          "contains": "fun isStaleReference9613(lowPct: Double, decisionCapUsd: Double): Boolean ="
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9613",
+          "change": "New.",
+          "datamap": "## 5.0.9613 addendum. Per-token grading and stale references locked (R181)",
+          "approval": "Owner, 18 December: \"bullshit. per fucking token.\"; \"lock it in the rukes\"; \"the grading tools are wrong, so is the trade calculator\"; \"you need to be smarter and look deeper on pumpfun\"."
+        }
+      ]
     }
   ]
 }

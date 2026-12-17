@@ -1,72 +1,76 @@
 {
-  "version": "5.0.9612",
-  "baseline": "a046306ca39a4c7a78d2cabccebd82b5ae2b1d93",
-  "hypothesis": "Graded coin by coin on the owner's 76.7 h hours export, off-pump coins at $10k-$30k cap and $15k-$50k pool reached +25 % on 62 % of 69 coins (15 reached +100 %, 3 +800 %, 6 died) with the share above base on every day, while the bot's own lane yes verdicts barely separate winners. The single admission refuses these on a lane-mandate move cut to zero, optional data and the lack of a pooled record. A LIVE coin in that pocket with a fresh price and every critical fact read now admits; the coin's own timing, safety and structure guards still stand first.",
+  "version": "5.0.9613",
+  "baseline": "d72322cc739b6a2f266efbc413c4e71e1aaf9f9f",
+  "hypothesis": "The frozen grade labels 72 of 163 coins that ran +100 % as losses and caps wins at +400 %, so every model and lane grade is trained against runners. A path-aware uncapped grade with both orders of peak and low bounded, and one pocket signal carried to the admission and the final gate, lets the off-pump pocket (72 coins, pessimistic win 62 %, EV +41.3 %, positive on every day) be read and tested the same way each time. Pump.fun produces 32 of the 49 +800 % coins, but no entry rule in the exports reached 50 % wins with positive EV. Per token, a lane already said yes at some look on 25 of 33 pump.fun coins that ran +800 %, and 73 coins carry a stale or unread decision price, so their run is measured from the wrong baseline; the grade lists them and does not count them.",
   "authority": {
-    "entry": "Widened: OFF_PUMP_POCKET_9612 admits past EXECUTION_ECONOMICS_8136, DATA_INCOMPLETE_DEFER_8136 (optional reads only) and NO_SUPPORTED_EDGE_8136; the later lane net check does not re-refuse it. Downside: more live buys, including losers (9 % of the pocket died in the sample); sizing unchanged; 69 coins over three days found and graded on the same export, so the pocket is unproven live.",
+    "entry": "Unchanged from 5.0.9612: the pocket signal restates the R179 admission and adds a trace line and a counter; it is advisory to the final decision gate and adds no veto.",
     "exit": "Unchanged.",
     "release": "Unchanged."
   },
   "regression_risks": [
-    "More live buys on coins whose lane mandate minus past run was below cost; some will lose.",
-    "The band was found on the export that grades it, 69 coins over three days; it may not hold on new days.",
-    "Send-time and sizing checks downstream may still stop these buys; the report's OFF_PUMP_POCKET_9612 counter and the trade path will show where.",
+    "The admission test is unchanged; PocketSignal9613 only adds the trace line and the final gate counter.",
+    "The pocket was found on the same exports that grade it, 72 coins over four days.",
+    "Not compiled locally; CI first compile.",
     "Pump.fun mints are unchanged by this build.",
-    "Not compiled locally for the admission file; CI first compile."
+    "The stale-reference test removes 3 coins from the pocket's count and 238 from pump.fun's; both are listed per token in the ledger, none dropped silently."
   ],
   "metrics": {
     "discovery": {
       "mechanism": "No change claimed in this metric.",
       "measure": "Same inputs before and after; no change claimed in this metric.",
       "acceptance": "No unexpected change on the adjacent controls.",
-      "missing": "No phone report for 5.0.9612. The pocket is graded on the one-hour peak of the hours export, not on this bot's fills and exits."
+      "missing": "No phone report for 5.0.9613. The path grade is bounded because the exports record the window's peak, low and endpoint, not the order or a path."
     },
     "decision_delay": {
       "mechanism": "No change claimed in this metric.",
       "measure": "Same inputs before and after; no change claimed in this metric.",
       "acceptance": "No unexpected change on the adjacent controls.",
-      "missing": "No phone report for 5.0.9612. The pocket is graded on the one-hour peak of the hours export, not on this bot's fills and exits."
+      "missing": "No phone report for 5.0.9613. The path grade is bounded because the exports record the window's peak, low and endpoint, not the order or a path."
     },
     "buy_delay": {
       "mechanism": "No change claimed in this metric.",
       "measure": "Same inputs before and after; no change claimed in this metric.",
       "acceptance": "No unexpected change on the adjacent controls.",
-      "missing": "No phone report for 5.0.9612. The pocket is graded on the one-hour peak of the hours export, not on this bot's fills and exits."
+      "missing": "No phone report for 5.0.9613. The path grade is bounded because the exports record the window's peak, low and endpoint, not the order or a path."
     },
     "speed": {
       "mechanism": "No change claimed in this metric.",
       "measure": "Same inputs before and after; no change claimed in this metric.",
       "acceptance": "No unexpected change on the adjacent controls.",
-      "missing": "No phone report for 5.0.9612. The pocket is graded on the one-hour peak of the hours export, not on this bot's fills and exits."
+      "missing": "No phone report for 5.0.9613. The path grade is bounded because the exports record the window's peak, low and endpoint, not the order or a path."
     },
     "profit_capture": {
-      "mechanism": "No change claimed in this metric.",
-      "measure": "Same inputs before and after; no change claimed in this metric.",
+      "mechanism": "A path-aware uncapped grade beside the frozen receipt; no exit changes.",
+      "measure": "tools/pocket_backtest.py per coin: pessimistic and optimistic net after cost, runners counted at their run.",
       "acceptance": "No unexpected change on the adjacent controls.",
-      "missing": "No phone report for 5.0.9612. The pocket is graded on the one-hour peak of the hours export, not on this bot's fills and exits."
+      "missing": "No phone report for 5.0.9613. The path grade is bounded because the exports record the window's peak, low and endpoint, not the order or a path."
     },
     "net_equity": {
       "mechanism": "More buys on coins in the off-pump pocket.",
       "measure": "Whole-position net by token after all costs.",
       "acceptance": "Unproven until a phone report.",
-      "missing": "No phone report for 5.0.9612. The pocket is graded on the one-hour peak of the hours export, not on this bot's fills and exits."
+      "missing": "No phone report for 5.0.9613. The path grade is bounded because the exports record the window's peak, low and endpoint, not the order or a path."
     },
     "buys": {
       "mechanism": "A LIVE off-pump coin in the pocket is admitted past the economics, data and edge steps.",
       "measure": "OFF_PUMP_POCKET_9612 counts by lane; trade path admitted -> ticket -> executed; each such buy by token with its later peak and result.",
       "acceptance": "Admitted and executed counts rise; every such buy is graded per token in the next report.",
-      "missing": "No phone report for 5.0.9612. The pocket is graded on the one-hour peak of the hours export, not on this bot's fills and exits."
+      "missing": "No phone report for 5.0.9613. The path grade is bounded because the exports record the window's peak, low and endpoint, not the order or a path."
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaneAuthority8577.kt",
-    "lifecycle_apk/ci/locked_rules.json",
-    "docs/LOCKED_RULES.md",
-    "docs/DATA_MAP.md",
     ".github/workflows/build.yml",
     "AATE_VERSION",
-    "lifecycle_apk/AATE_VERSION"
+    "docs/DATA_MAP.md",
+    "docs/LOCKED_RULES.md",
+    "lifecycle_apk/AATE_VERSION",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaneAuthority8577.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PathGrade9613.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PocketSignal9613.kt",
+    "lifecycle_apk/ci/locked_rules.json",
+    "tools/pocket_backtest.py"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -137,24 +141,29 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9608CoreBuysAGreenChartTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9609ChartReadsTheTradeHistoryTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9610RolePickChartTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9612OffPumpPocketTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9612OffPumpPocketTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9613PocketSignalAndGradeTest.kt",
+    "tools/pocket_backtest.py",
+    "tools/test_pocket_backtest.py"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9612OffPumpPocketTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaneAuthority8577.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9612OffPumpPocketTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9613PocketSignalAndGradeTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PathGrade9613.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9613PocketSignalAndGradeTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PocketSignal9613.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9613PocketSignalAndGradeTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9613PocketSignalAndGradeTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "b1c85b9892e54657d5d13aa30cc9517f3df3cc6145571ab329c192eb9baadbe2",
+    "tested_change": "a4d9003dbbddd4f402755973e812655eb55ddee1c84ce1ae944560848869a298",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": {
-    "before": "5.0.9611 (a046306ca): trade path 124 -> 3 tickets (9601), 80 -> 1 admitted (9605), 11 -> 3 (9609).",
-    "after_prediction": "Coins in the off-pump pocket that pass safety and the timing guards are admitted; tickets and fills rise.",
-    "after_measured": "Not compiled locally; CI pending. No phone report.",
+    "before": "5.0.9612 (d72322cc7): off-pump pocket admitted; grade frozen at the endpoint.",
+    "after_prediction": "Same admissions; the path-aware grade and the pocket backtest make the pocket and any future pocket gradeable per coin.",
+    "after_measured": "tools/pocket_backtest.py on both hours exports: off-pump pocket 72 coins, pessimistic win 62 %, EV +41.3 %, gate PASS; pump.fun 4,132 coins, win 13 %, EV -1.7 %, gate FAIL. Not compiled locally; CI pending.",
     "live_status": "unproven"
   }
 }
