@@ -1,68 +1,72 @@
 {
-  "version": "5.0.9608",
-  "baseline": "399ac47cc571692850d5f5a4ad134988128e0384",
-  "hypothesis": "The owner asked that Core buys anything moving in a green direction. In the code Core had no direction test: it qualified a coin only when two specialist lanes agreed or on a V3 score with buy pressure, then needed a playbook setup, and only the ensemble ground could own the cycle. His 18 Dec 00:33 report counts 1,110 CORE_OWN_ENSEMBLE_BELOW and 241 CORE_NO_NAMED_SETUP refusals in 22.7 minutes, and names runners Core refused on its own bar that then rose on the tape (BKSdZS x1.23 to x8.23, 8LdbxW x2.21 to x19.9, CwvNak, GkR2DA, GxLp1h). Core now also qualifies a coin whose own chart reads GREEN (R177 definition) when no specialist qualified on it, its pool is read and safety has not blocked it (R178). No profit is claimed: live buys on a rising chart on 17 and 18 Dec were 6 won, 15 lost, and the locked spent-move rule R151 still refuses a green coin that already ran its lane's number.",
+  "version": "5.0.9609",
+  "baseline": "4d084fb417f1f5c8a7a15878e69a487547e9eeff",
+  "hypothesis": "On the owner's phone 5.0.9607 made no buy in 630 s and its new chart rule (R177) was the largest new refusal: 3,236 of 11,033 reads waited on 'no chart yet', 95 + 9 armed launch fires were stopped, and 24 admitted buys were taken back by the second read. The rule read the bot's polled candles, not the coin's trade history: CT1ZRn was refused with 32 prints on its tape (x12.0 in 30 s). He said 'its blocking everything' and 'it pulls the full token history when it draws the data per mint'. The read now takes its prices from the lanes' trade tape; a missing chart refuses nothing; a wait needs a tape read of 3+ prints; launch fires are not stopped; green coins are taken first in a pass. No profit is claimed: live buys on a rising chart on 17 and 18 Dec were 6 won, 15 lost, and nothing was replayed.",
   "authority": {
-    "entry": "New native CORE ground CORE_GREEN_CHART_9608 (R178): it makes CORE eligible and able to own the cycle for a GREEN coin no specialist qualified on. It grants no size; the single admission (safety, costs, R151, R177) still decides the buy. Downside: more live CORE buys of rising coins, a class whose live record is 6 won and 15 lost.",
+    "entry": "R177 rewritten. The chart wait (CHART_NOT_GREEN_9607) now binds only on a real tape read (RED, or not green at 0.97+ of the coin's own high, with a 15 s hold after a clear); the no-chart-yet refusal is removed; an armed launch fire is no longer stopped by it (FIRE_ADVISORY_9025). Pass order: coins whose tape reads GREEN go ahead of the fresh, unseen and cold tiers, up to half a pass. Downside: more live buys than 5.0.9607, including coins at their own high while their prints rise and coins with no trades on the tape.",
     "exit": "Unchanged.",
     "release": "Unchanged."
   },
   "regression_risks": [
-    "CORE buys more coins live; each is a rising coin no specialist fitted, held on CORE's exits.",
-    "A coin first decided before it has a mark 30 s old cannot be green; CORE takes it only on a later look.",
-    "GREEN_CHART_9608 is a setup id outside the playbook: it has no graded record of its own until live and paper labels accrue.",
-    "Not compiled locally; CI is the first compile and the first run of the six new tests.",
-    "Not addressed: the Sniper lane's $5k floor (next build), R151 (green coins that already ran stay refused), R20, R142, first-sight delay, slow sells, the time cull."
+    "More live buys than 5.0.9607: a coin with no trade on the tape has no chart wait at all (the five no-chart buys of 17 and 18 Dec all lost).",
+    "A coin rising on its prints is bought at its own high; the live record of rising-chart buys is 6 won, 15 lost.",
+    "Green-first gives up to half of each pass to green coins; first looks at other coins wait for the remaining slots.",
+    "The tape read is one pass over a coin's prints per watched coin per pass, under the tape's lock.",
+    "Not compiled locally; CI is the first compile and the first run of the eight new tests.",
+    "Not addressed: failing Jupiter cost re-quotes (7), the 7 released failed buys with no reason in the report, R151, Sniper from $5k, first-sight delay, slow sells, memory."
   ],
   "metrics": {
     "discovery": {
-      "mechanism": "No change claimed in this metric.",
-      "measure": "Same inputs before and after; no change claimed in this metric.",
-      "acceptance": "No unexpected change on the adjacent controls.",
-      "missing": "No phone report for 5.0.9608 or 5.0.9607. The 5.0.9606 report (18 Dec 00:33, 1,361 s uptime) is the evidence; it does not print the chart read at any decision, and no replay was run."
+      "mechanism": "Pass order only: tape-GREEN watched coins are taken ahead of the other tiers, up to half the pass.",
+      "measure": "CHART DIRECTION section: greenFirst9609 passes and coinsPutFirst; heardToDecision9075 for coins that later ran.",
+      "acceptance": "greenFirst9609 counts above zero on a live session; no pending buy or queued event displaced (they are taken before the green tier).",
+      "missing": "No phone report for 5.0.9609. The 5.0.9607 report (18 Dec 02:33, 630 s uptime, no buy) is the evidence; it prints one coin's tape path (CT1ZRn) and no other coin's prints at its decision, and no replay was run."
     },
     "buys": {
-      "mechanism": "CORE qualifies a GREEN coin no specialist qualified on (R178).",
-      "measure": "CHART DIRECTION section: coreGreen9608 count; live BUY rows on lane CORE with setup GREEN_CHART_9608 and their chart9607 read.",
-      "acceptance": "Every CORE buy named GREEN_CHART_9608 carries a GREEN chart read on its row; no such buy on a RED, MIXED or UNREAD read.",
-      "missing": "No phone report for 5.0.9608 or 5.0.9607. The 5.0.9606 report (18 Dec 00:33, 1,361 s uptime) is the evidence; it does not print the chart read at any decision, and no replay was run."
+      "mechanism": "The chart wait needs a real tape read; no refusal on a missing chart; launch fires not stopped; a cleared chart is not re-refused within 15 s.",
+      "measure": "CHART DIRECTION section: source{tape,polled,unread}, waits{RED,STALLED_AT_HIGH}, heldAfterClear; launchFires9025; TRADE_AUTH_REFUSAL_7857|...CHART_NOT_GREEN...; liveFill9080.",
+      "acceptance": "No NO_CHART_YET wait or launch-fire stop on the chart anywhere in the report; every chart wait row carries a tape= read of 3 or more prints; each waited coin graded by its price since.",
+      "missing": "No phone report for 5.0.9609. The 5.0.9607 report (18 Dec 02:33, 630 s uptime, no buy) is the evidence; it prints one coin's tape path (CT1ZRn) and no other coin's prints at its decision, and no replay was run."
     },
     "decision_delay": {
       "mechanism": "No change claimed in this metric.",
       "measure": "Same inputs before and after; no change claimed in this metric.",
       "acceptance": "No unexpected change on the adjacent controls.",
-      "missing": "No phone report for 5.0.9608 or 5.0.9607. The 5.0.9606 report (18 Dec 00:33, 1,361 s uptime) is the evidence; it does not print the chart read at any decision, and no replay was run."
+      "missing": "No phone report for 5.0.9609. The 5.0.9607 report (18 Dec 02:33, 630 s uptime, no buy) is the evidence; it prints one coin's tape path (CT1ZRn) and no other coin's prints at its decision, and no replay was run."
     },
     "buy_delay": {
       "mechanism": "No change claimed in this metric.",
       "measure": "Same inputs before and after; no change claimed in this metric.",
       "acceptance": "No unexpected change on the adjacent controls.",
-      "missing": "No phone report for 5.0.9608 or 5.0.9607. The 5.0.9606 report (18 Dec 00:33, 1,361 s uptime) is the evidence; it does not print the chart read at any decision, and no replay was run."
+      "missing": "No phone report for 5.0.9609. The 5.0.9607 report (18 Dec 02:33, 630 s uptime, no buy) is the evidence; it prints one coin's tape path (CT1ZRn) and no other coin's prints at its decision, and no replay was run."
     },
     "speed": {
       "mechanism": "No change claimed in this metric.",
       "measure": "Same inputs before and after; no change claimed in this metric.",
       "acceptance": "No unexpected change on the adjacent controls.",
-      "missing": "No phone report for 5.0.9608 or 5.0.9607. The 5.0.9606 report (18 Dec 00:33, 1,361 s uptime) is the evidence; it does not print the chart read at any decision, and no replay was run."
+      "missing": "No phone report for 5.0.9609. The 5.0.9607 report (18 Dec 02:33, 630 s uptime, no buy) is the evidence; it prints one coin's tape path (CT1ZRn) and no other coin's prints at its decision, and no replay was run."
     },
     "profit_capture": {
       "mechanism": "No change claimed in this metric.",
       "measure": "Same inputs before and after; no change claimed in this metric.",
       "acceptance": "No unexpected change on the adjacent controls.",
-      "missing": "No phone report for 5.0.9608 or 5.0.9607. The 5.0.9606 report (18 Dec 00:33, 1,361 s uptime) is the evidence; it does not print the chart read at any decision, and no replay was run."
+      "missing": "No phone report for 5.0.9609. The 5.0.9607 report (18 Dec 02:33, 630 s uptime, no buy) is the evidence; it prints one coin's tape path (CT1ZRn) and no other coin's prints at its decision, and no replay was run."
     },
     "net_equity": {
-      "mechanism": "One more entry ground for CORE; no exit, size or cost change.",
-      "measure": "Whole-position net by token and lot after all costs, from the phone journal, for each CORE GREEN_CHART_9608 buy.",
-      "acceptance": "Unproven until a phone report; each green CORE buy is graded by token.",
-      "missing": "No phone report for 5.0.9608 or 5.0.9607. The 5.0.9606 report (18 Dec 00:33, 1,361 s uptime) is the evidence; it does not print the chart read at any decision, and no replay was run."
+      "mechanism": "Entry gating and pass order only; no exit, size or cost change.",
+      "measure": "Whole-position net by token and lot after all costs, from the phone journal, for each live buy with its chart9607 read on the row.",
+      "acceptance": "Unproven until a phone report; each buy is graded by token.",
+      "missing": "No phone report for 5.0.9609. The 5.0.9607 report (18 Dec 02:33, 630 s uptime, no buy) is the evidence; it prints one coin's tape path (CT1ZRn) and no other coin's prints at its decision, and no replay was run."
     }
   },
   "sources": [
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpecialistBrainBridge7542.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CoreNativeDispatch8527.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/SetupAuthority8535.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaneAuthority8577.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PaperMirror8757.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PipelineHealthCollector.kt",
     "lifecycle_apk/ci/locked_rules.json",
     "docs/LOCKED_RULES.md",
     "docs/DATA_MAP.md",
@@ -136,26 +140,30 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9603CoinLifeTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9606FreshTopAndStopFallTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9607GreenChartAndSavedRowsTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9608CoreBuysAGreenChartTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9608CoreBuysAGreenChartTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9609ChartReadsTheTradeHistoryTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9608CoreBuysAGreenChartTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpecialistBrainBridge7542.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9608CoreBuysAGreenChartTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CoreNativeDispatch8527.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9608CoreBuysAGreenChartTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/SetupAuthority8535.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9608CoreBuysAGreenChartTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9609ChartReadsTheTradeHistoryTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9609ChartReadsTheTradeHistoryTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9609ChartReadsTheTradeHistoryTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaneAuthority8577.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9609ChartReadsTheTradeHistoryTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PaperMirror8757.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9607GreenChartAndSavedRowsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9609ChartReadsTheTradeHistoryTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PipelineHealthCollector.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9607GreenChartAndSavedRowsTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "992fd69a3a0ed2c2d8c99bb35a341e85533b1ac79a2ee1ae24e429845528b4ac",
+    "tested_change": "32b12220a499a86dea4c9d510310df5bb98bceca6ceb1a4ea73e0cd274e9ff0d",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": {
-    "before": "5.0.9607 (399ac47cc) and the 5.0.9606 live report of 18 Dec 00:33: CORE refused BKSdZS, 8LdbxW, CwvNak, GkR2DA and GxLp1h on its own-ensemble bar and had no ground that read the coin's direction; CORE_OWN_ENSEMBLE_BELOW 1,110 and CORE_NO_NAMED_SETUP 241 in 22.7 minutes.",
-    "after_prediction": "A coin no specialist qualified on, with a GREEN chart, a read pool and no safety block, is CORE-eligible under CORE_GREEN_CHART_9608 with setup GREEN_CHART_9608 and can own the cycle; a falling coin (AGAV8Y shape) is not. A green coin that already ran its lane number is still refused by R151 at the cost step.",
-    "after_measured": "Local: source checks only; the six tests are not run locally (no compiler in the build session). Full compile and tests: CI pending. No replay; no phone report.",
+    "before": "5.0.9608 (4d084fb41, same chart rule as 5.0.9607) and the 5.0.9607 live report of 18 Dec 02:33: no buy in 630 s; chart waits NO_CHART_YET 3,236, RED 989, STALLED_AT_HIGH 653 of 11,033 reads; launch fires stopped 95 + 9; 24 admitted buys refused on the second read; CT1ZRn refused NO_CHART_YET with 32 prints on its tape.",
+    "after_prediction": "CT1ZRn's shape (32 prints from x1 to x12 in 30 s) reads GREEN from its first trade and does not wait. No read without 3+ tape prints waits. An armed launch fire passes the chart reason. A buy cleared within 15 s is not refused for stalling at its high. Tape-GREEN coins are taken first in a pass. Falling on 3+ prints (ALTSZN shape) and flat at the high (62d38G shape) still wait.",
+    "after_measured": "Local: source checks only; the tests are not run locally (no compiler in the build session). Full compile and tests: CI pending. No replay; no phone report.",
     "live_status": "unproven"
   }
 }

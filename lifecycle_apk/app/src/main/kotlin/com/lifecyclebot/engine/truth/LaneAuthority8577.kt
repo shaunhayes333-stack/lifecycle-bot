@@ -35,7 +35,8 @@ object LaneAuthority8577 {
         "LIVE_RUNNER_STALE_COIN_8627", "EXECUTION_NET_NONPOSITIVE_8629", "EXECUTION_ECONOMICS_8136", "COST_LEDGER_7962_ABOVE_GROSS",
         // V5.0.9603 — the coin's life read (CoinLife9603): past its own peak, or its life not read yet. Never advisory.
         "LIFE_SPENT_9603", "LIFE_LOOKUP_9603",
-        // V5.0.9607 — the coin's own chart (ChartDirection9607): red, no chart yet, or stalled at its own high. Never advisory.
+        // V5.0.9607, V5.0.9609 — the coin's own chart (ChartDirection9607): its trade history reads red, or stalled at its own
+        // high. Binding for a lane's own buy and a model pick; an armed launch fire is not stopped by it ([FIRE_ADVISORY_9025]).
         "CHART_NOT_GREEN_9607",
         "SAFETY_REFUSED", "STRUCTURAL_RISK", "RUG", "FREEZE", "MINT_AUTH", "TOKEN_2022", "TOKEN2022", "T22_", "HOSTILE",
         "HONEYPOT", "SELLAB", "UNSELLABLE", "MAYHEM", "BLACKLIST", "HARD_BLOCK", "LIQ_TOO_LOW", "LIQUIDITY_FLOOR",
@@ -434,8 +435,11 @@ object LaneAuthority8577 {
         //    coin's own big loss (BIG_LOSER_8130: the mint lost big minutes ago) or its rug-prone stage (STRUCTURAL_RISK_8136,
         //    9023); both are per-token facts, not aggregate records. Was: "BIG_LOSER_8130", ... "STRUCTURAL_RISK_8136".
     )
+    // V5.0.9609 — "CHART_NOT_GREEN_9607" stood on this list in 9607, and [fireAdvisory9025] reads the list too, so the chart
+    //    wait stopped armed launch fires (18 Dec 02:33, 5.0.9607: launchFires9025 STOPPED:CHART_NOT_GREEN_9607_NO_CHART_YET=95,
+    //    STALLED_AT_HIGH=9, ADMITTED=15, no fill). A model pick is still stopped by it: the reason is on no pick-advisory
+    //    list, and [BINDING_8577] holds it. The fire's own list ([FIRE_ADVISORY_9025]) now carries it.
     private val PICK_NEVER_9022 = listOf("SAFETY", "MEME_BUYS_THE_HIGH", "DATA_INCOMPLETE", "RUGCHECK", "RUG_DRAIN", "HONEYPOT", "LP_", "HOLDER", "KILL_SWITCH",
-        "CHART_NOT_GREEN_9607",   // V5.0.9607 — a pick never buys a coin whose own chart is red, unread or stalled at its high (ChartDirection9607)
         "LIFE_SPENT_9603", "LIFE_LOOKUP_9603")   // V5.0.9603 — a pick never buys a coin past its own peak (CoinLife9603)
 
     /** Pure: is [c] a pick — LIVE, the model's POSITIVE call, a forecast of [PICK_MIN_PRED_PCT_9022]+? */
@@ -689,8 +693,11 @@ object LaneAuthority8577 {
     //    own graded record (the replay at the bot's delay; the launch-age head's held-out picks). Inside the fire's window
     //    the model's two refusals are advisory. The model's own pick is unchanged ([pickAdvisory9022]); safety, structure,
     //    the high, critical data, the door's proofs, the kill switch and sizing bind as before.
+    // V5.0.9609 §THE_CHART_WAIT_DOES_NOT_STOP_AN_ARMED_FIRE — R20 (the launch door, owner 5 Dec) passes a launch on its own
+    //    graded record and changes only on his word; 9607's chart wait stopped 104 armed fire decisions in 630 s. The chart
+    //    wait is advisory inside a fire's window, as it already was for a launch door pass (LaunchEdge9275).
     private val FIRE_ADVISORY_9025 = listOf("NO_PLAN_WAIT_7739", "CANONICAL_V3_SCORE_FLOOR_7243",
-        "EDGE_MODEL_NEGATIVE_8537", "EDGE_FORECAST_LOSS_LIVE_9140")
+        "EDGE_MODEL_NEGATIVE_8537", "EDGE_FORECAST_LOSS_LIVE_9140", "CHART_NOT_GREEN_9607")
 
     /** Pure: is [reason] a learned short-term refusal an armed fire inside its window is not stopped by? */
     fun fireAdvisory9025(reason: String?): Boolean {

@@ -640,6 +640,61 @@ object TradeTape8100 {
         return synchronized(q) { executedCountOf9211(q, nowMs, windowMs) }   // V5.0.9211
     }
 
+    /*
+     * V5.0.9609 §THE_CHART_IS_READ_FROM_THE_COINS_OWN_TRADE_HISTORY — owner, 18 Dec 02:35: "it pulls the full token history
+     * when it draws the data per mint. theres no excuse". The chart read of 9607 (ChartDirection9607) took its prices from
+     * the bot's own polled candles since first sight (TokenState.history), so a coin the bot had just met had "no chart"
+     * while this tape already held its trades: CT1ZRn (18 Dec 02:33 report, 5.0.9607) was refused NO_CHART_YET with 32
+     * prints on record that put it x7.08 at 15 s and x12.0 at 30 s. This tape is the per-mint history he means: the live
+     * streams write every print here and HeliusCurveTape8354.hydrate9257 replays the coin's whole witnessed history (the
+     * 48 h launch-hour record) into it when a lane first looks. The read below gives the chart its reference prices from
+     * that history in one pass and builds nothing but its answer (the tape's readers that copy prints are among the
+     * largest allocators on the phone, 9211). It does not rely on the deque's order: a replayed history lands after live
+     * prints of the same coin.
+     */
+    /** One venue's chart references. A price is NaN and its clock 0 when the tape holds no print for it. */
+    class ChartMarks9609(val n: Int, val firstAtMs: Long, val newestAtMs: Long, val newestPx: Double,
+                         val shortAtMs: Long, val shortPx: Double, val longAtMs: Long, val longPx: Double)
+
+    /**
+     * Pure: the chart references of the tape [q] at [nowMs] (one venue; executed prints and price observations). The
+     * reference of a window is the newest print at or before its start and not older than its max age; a coin with no
+     * such print uses its oldest print inside the window that is at least [minSpanMs] old. [n] counts the prints no older
+     * than [longMaxAgeMs]. Null when the tape holds no usable print.
+     */
+    internal fun chartMarksOf9609(q: ArrayDeque<Trade>, nowMs: Long, shortMs: Long, shortMaxAgeMs: Long, longMs: Long,
+                                  longMaxAgeMs: Long, minSpanMs: Long): ChartMarks9609? {
+        val venue = venueLocked9211(q, false)
+        var n = 0
+        var firstAt = 0L; var newestAt = 0L; var newestPx = Double.NaN
+        var sOldAt = 0L; var sOldPx = Double.NaN; var sInAt = 0L; var sInPx = Double.NaN
+        var lOldAt = 0L; var lOldPx = Double.NaN; var lInAt = 0L; var lInPx = Double.NaN
+        for (i in 0 until q.size) {
+            val t = q[i]
+            if (venue.isNotBlank() && t.pool.isNotBlank() && t.pool != venue) continue
+            val age = nowMs - t.atMs
+            if (t.atMs <= 0L || age < 0L || age > longMaxAgeMs || !t.priceSol.isFinite() || t.priceSol <= 0.0) continue
+            n++
+            if (firstAt == 0L || t.atMs < firstAt) firstAt = t.atMs
+            if (t.atMs >= newestAt) { newestAt = t.atMs; newestPx = t.priceSol }
+            if (age >= shortMs) { if (age <= shortMaxAgeMs && t.atMs >= sOldAt) { sOldAt = t.atMs; sOldPx = t.priceSol } }
+            else if (age >= minSpanMs && (sInAt == 0L || t.atMs < sInAt)) { sInAt = t.atMs; sInPx = t.priceSol }
+            if (age >= longMs) { if (t.atMs >= lOldAt) { lOldAt = t.atMs; lOldPx = t.priceSol } }
+            else if (age >= minSpanMs && (lInAt == 0L || t.atMs < lInAt)) { lInAt = t.atMs; lInPx = t.priceSol }
+        }
+        if (n == 0) return null
+        val sAt = if (sOldAt > 0L) sOldAt else sInAt
+        val lAt = if (lOldAt > 0L) lOldAt else lInAt
+        return ChartMarks9609(n, firstAt, newestAt, newestPx, sAt, if (sOldAt > 0L) sOldPx else sInPx, lAt, if (lOldAt > 0L) lOldPx else lInPx)
+    }
+
+    /** V5.0.9609 — [mint]'s chart references from its own trade history, or null when the tape has never seen the mint. */
+    fun chartMarks9609(mint: String, nowMs: Long, shortMs: Long, shortMaxAgeMs: Long, longMs: Long, longMaxAgeMs: Long,
+                       minSpanMs: Long): ChartMarks9609? {
+        val q = tapes[mint] ?: return null
+        return synchronized(q) { chartMarksOf9609(q, nowMs, shortMs, shortMaxAgeMs, longMs, longMaxAgeMs, minSpanMs) }
+    }
+
     /**
      * V5.0.8293 — RunTape8293's scan list: mints whose newest EXECUTED print is within [windowMs] of [nowMs] (bounded by
      * the tape's own [MAX_MINTS]). A copy; the tape is not changed.

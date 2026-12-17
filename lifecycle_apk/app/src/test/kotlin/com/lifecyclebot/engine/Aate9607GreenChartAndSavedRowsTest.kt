@@ -65,22 +65,30 @@ class Aate9607GreenChartAndSavedRowsTest {
         assertEquals(30_000L, ChartDirection9607.MIN_SPAN_MS_9607)
     }
 
-    @Test fun aBuyWaitsOnRedOnNoChartYetAndStalledAtItsHigh() {
-        val green = ChartDirection9607.read9607(listOf(now - 300 * s to 1.00, now - 60 * s to 1.05), 1.08, now)
-        val red = ChartDirection9607.read9607(listOf(now - 300 * s to 1.10, now - 60 * s to 1.05), 1.00, now)
-        val flat = ChartDirection9607.read9607(listOf(now - 300 * s to 1.00, now - 60 * s to 1.00), 1.004, now)
+    @Test fun aBuyWaitsOnRedAndStalledAtItsHighOnlyOnARealRead() {
+        // 9609: a wait needs the coin's own trade history (3+ prints, the newest within 60 s); the shapes are unchanged
+        fun real(state: ChartDirection9607.State9607, sPct: Double, lPct: Double) =
+            ChartDirection9607.Read9607(state, sPct, lPct, 60_000L, 12, ChartDirection9607.TAPE_SOURCE_9609, 2_000L)
+        val green = real(ChartDirection9607.State9607.GREEN, 2.9, 8.0)
+        val red = real(ChartDirection9607.State9607.RED, -4.8, -9.1)
+        val flat = real(ChartDirection9607.State9607.MIXED, 0.4, 0.4)
+        assertTrue(green.real && red.real && flat.real)
+        assertEquals(ChartDirection9607.RED_REASON_9607, ChartDirection9607.wait9607(red, 0.60))
+        assertEquals("ALTSZN's shape waits wherever it is in its range", ChartDirection9607.RED_REASON_9607, ChartDirection9607.wait9607(red, Double.NaN))
+        assertEquals("62d38G: flat at its own high", ChartDirection9607.HIGH_REASON_9607, ChartDirection9607.wait9607(flat, 0.98))
+        assertNull("DCzzug: at its high and rising is bought", ChartDirection9607.wait9607(green, 1.0))
+        assertNull("flat under its high is left to the lane", ChartDirection9607.wait9607(flat, 0.80))
+        assertNull("an unread high does not make a flat chart wait", ChartDirection9607.wait9607(flat, Double.NaN))
+        // the polled candles (the only source 9607 had) never make a buy wait: 8hc8um, Cq7vDL
+        val polledRed = ChartDirection9607.read9607(listOf(now - 300 * s to 1.10, now - 60 * s to 1.05), 1.00, now)
+        val polledFlat = ChartDirection9607.read9607(listOf(now - 300 * s to 1.00, now - 60 * s to 1.00), 1.004, now)
+        assertEquals(ChartDirection9607.State9607.RED, polledRed.state); assertFalse(polledRed.real)
+        assertNull(ChartDirection9607.wait9607(polledRed, 0.60)); assertNull(ChartDirection9607.wait9607(polledFlat, 1.0))
+        // Pablo / CT1ZRn / 4kFXFn / CdsnnU: no chart is a missing reading and never a refusal
         val unread = ChartDirection9607.read9607(emptyList(), 1.0, now)
-        assertEquals(ChartDirection9607.RED_REASON_9607, ChartDirection9607.wait9607(red, 0.60, 120_000L))
-        assertEquals("ALTSZN's shape waits wherever it is in its range", ChartDirection9607.RED_REASON_9607, ChartDirection9607.wait9607(red, Double.NaN, 0L))
-        assertEquals("Pablo: no chart at the first ask", ChartDirection9607.UNREAD_REASON_9607, ChartDirection9607.wait9607(unread, 1.0, 0L))
-        assertEquals(ChartDirection9607.UNREAD_REASON_9607, ChartDirection9607.wait9607(unread, Double.NaN, 29_999L))
-        assertNull("a chart still unread after 30 s is a missing reading, not a refusal", ChartDirection9607.wait9607(unread, 1.0, 30_000L))
-        assertEquals("62d38G: flat at its own high", ChartDirection9607.HIGH_REASON_9607, ChartDirection9607.wait9607(flat, 0.98, 120_000L))
-        assertNull("DCzzug: at its high and rising is bought", ChartDirection9607.wait9607(green, 1.0, 120_000L))
-        assertNull("flat under its high is left to the lane", ChartDirection9607.wait9607(flat, 0.80, 120_000L))
-        assertNull("an unread high does not make a flat chart wait", ChartDirection9607.wait9607(flat, Double.NaN, 120_000L))
-        assertEquals(0.97, ChartDirection9607.HIGH_SHARE_9607, 0.0); assertEquals(30_000L, ChartDirection9607.UNREAD_WAIT_MS_9607)
-        for (r in listOf(ChartDirection9607.RED_REASON_9607, ChartDirection9607.UNREAD_REASON_9607, ChartDirection9607.HIGH_REASON_9607))
+        assertNull(ChartDirection9607.wait9607(unread, 1.0)); assertNull(ChartDirection9607.wait9607(unread, Double.NaN))
+        assertEquals(0.97, ChartDirection9607.HIGH_SHARE_9607, 0.0)
+        for (r in listOf(ChartDirection9607.RED_REASON_9607, ChartDirection9607.HIGH_REASON_9607))
             assertTrue(r, r.startsWith(ChartDirection9607.REASON_9607 + "_"))
     }
 
@@ -100,7 +108,8 @@ class Aate9607GreenChartAndSavedRowsTest {
         val dir = "src/main/kotlin/com/lifecyclebot/engine/truth"
         val auth = File("$dir/LaneAuthority8577.kt").readText()
         assertTrue("binding, never advisory", auth.contains("\"CHART_NOT_GREEN_9607\",\n        \"SAFETY_REFUSED\", \"STRUCTURAL_RISK\","))
-        assertTrue("a pick never buys past it", auth.contains("\"CHART_NOT_GREEN_9607\",   // V5.0.9607 — a pick never buys a coin whose own chart is red"))
+        assertTrue("a model pick is still stopped by it", com.lifecyclebot.engine.truth.LaneAuthority8577.binding8577(ChartDirection9607.RED_REASON_9607))
+        assertFalse(com.lifecyclebot.engine.truth.LaneAuthority8577.pickAdvisory9022(ChartDirection9607.RED_REASON_9607))
         assertTrue(File("$dir/PaperMirror8757.kt").readText().contains("\"CHART_NOT_GREEN_9607\",   // V5.0.9607"))
         assertTrue(File("$dir/PerTokenRank9144.kt").readText().contains("\"CHART_NOT_GREEN_9607\",   // V5.0.9607 — a rank never overrides the coin's own chart read"))
         // R20 (the launch door, owner 5 Dec) is not changed: the wait is advisory for a launch that passes
@@ -206,14 +215,14 @@ class Aate9607GreenChartAndSavedRowsTest {
         assertTrue(gate.contains("lastBlock9607[ts.mint] = Triple(System.currentTimeMillis(), reason, detail.take(220))"))
         val lease = File("src/main/kotlin/com/lifecyclebot/engine/ExecutionAttemptLease.kt").readText()
         assertTrue(lease.contains("PreTradeHardGate.lastBlockDetail9607(mint, reason, atMs)"))
-        val line = ChartDirection9607.waitedLine9607("DrubtcE3YoXMASPEPE", "EXPRESS", ChartDirection9607.RED_REASON_9607,
-            "RED 60s=-4.8% 5m=-9.1%", 0.0010, 3, 12.0, 0.0008)
-        assertTrue(line, line.contains("Drubtc EXPRESS") && line.contains(" RED x3 first 12 min ago at [RED 60s=-4.8% 5m=-9.1%]; price since -20.0%"))
-        assertTrue("a coin no longer priced is a question mark", ChartDirection9607.waitedLine9607("m", "CORE", ChartDirection9607.HIGH_REASON_9607,
-            "MIXED 60s=+0.2% 5m=+0.1%", 0.0010, 1, 2.0, Double.NaN).endsWith("price since ?"))
+        val line = ChartDirection9607.waitedLine9609("DrubtcE3YoXMASPEPE", "EXPRESS", 3L, 1L, "RED 60s=-4.8% 5m=-9.1% tape=14",
+            "MIXED 60s=+0.2% 5m=-3.0% tape=20", 0.0010, 12.0, 0.0008)
+        assertTrue(line, line.contains("Drubtc EXPRESS") && line.contains(" RED x3 STALLED_AT_HIGH x1 first 12 min ago at [RED 60s=-4.8% 5m=-9.1% tape=14] latest [MIXED 60s=+0.2% 5m=-3.0% tape=20]; price since -20.0%"))
+        assertTrue("a coin no longer priced is a question mark", ChartDirection9607.waitedLine9609("m", "CORE", 0L, 1L,
+            "MIXED 60s=+0.2% 5m=+0.1% tape=5", "MIXED 60s=+0.2% 5m=+0.1% tape=5", 0.0010, 2.0, Double.NaN).endsWith("price since ?"))
         ChartDirection9607.resetForTest9607()
         val section = ChartDirection9607.section(now)
-        assertTrue(section, section.contains("CHART DIRECTION (§9607, R177)") && section.contains("reads=0 green=0 waits{-} coinsWaited=0"))
+        assertTrue(section, section.contains("CHART DIRECTION (§9607, R177 as rewritten in 9609)") && section.contains("reads=0 green=0 source{tape=0 polled=0 unread=0} waits{-} heldAfterClear=0 coinsWaited=0"))
         val report = File("src/main/kotlin/com/lifecyclebot/engine/PipelineHealthCollector.kt").readText()
         assertTrue(report.contains("com.lifecyclebot.engine.truth.ChartDirection9607.section()"))
     }

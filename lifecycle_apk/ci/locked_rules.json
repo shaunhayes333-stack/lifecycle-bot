@@ -5713,9 +5713,9 @@
     },
     {
       "id": "R177_EVERY_LIVE_BUY_READS_THE_COINS_OWN_CHART_9607",
-      "rule": "A LIVE buy of any lane is refused at step 1 of the single admission (CHART_NOT_GREEN_9607) while the coin's own chart is RED (down 1 % or more against both its mark from 60 s ago and its mark from 5 minutes ago), while it has no chart yet during the first 30 s after the bot first asked (a chart still unread after that refuses nothing), and while the coin is at 0.97 or more of its own high without being GREEN (up 1 % or more over 60 s and not below 5 minutes ago). The reads are the coin's own USD marks. Binding in LaneAuthority8577, hard in PaperMirror8757, never ranked past; no lane exempt; paper not held; a launch door pass (R20) is not held. Each live BUY and SELL row reads the saved buy and sell events first, each SELL row prints the entry its stop measured against, each BUY row prints its chart read.",
-      "owner": "Owner, 18 December 00:35: \"bro i need it to make fucking money\"; 00:38: \"I cant keep buying highs dude\"; \"all lanes should be trying to buy into a green chart as a priority! what its doing currently makes no fucking sense at all\".",
-      "evidence": "17 and 18 Dec live, by coin: no chart at the buy, Pablo -21.3 %, 4ABYVs -18.5 %, HMTwjQ -18.1 %, DuQSvq -12.2 %, NLDbMm -0.8 %; below the previous bar, 7JmUG1 -21.4 %, jHT5o1 -15.1 %, ALTSZN -9.6 %, 4nudep -8.9 %, 63hc4n -3.7 %, 85cQsF -3.5 %, EQ4DWJ -1.5 %; flat at the high, 62d38G -10.6 %, HfMbPy -0.8 %. Counter-cases bought rising: DCzzug +43.3 %, APKu58 +25.8 %, 8i51XN +13.7 %, 7Z1rLv +11.2 %, 3HKKrX +6.8 %, DUeoVq +5.0 %. 18 Dec 00:33 report (5.0.9606): every SELL row and every pre-restart BUY row printed '?'. Modelled from the report's bars, not replayed. Aate9607GreenChartAndSavedRowsTest.",
+      "rule": "The coin's chart is read from its own trade history (TradeTape8100; polled candles only when the tape has fewer than two prints or none in 60 s). GREEN is up 1 % or more against the price 60 s ago and not below the price 5 minutes ago; RED is down 1 % or more against both. A pass of the bot takes coins whose tape reads GREEN ahead of its other tiers, up to half the pass. A LIVE buy of any lane is refused at step 1 of the single admission (CHART_NOT_GREEN_9607) only on a real read (tape, 3 or more prints, the newest within 60 s): while RED, and while the coin is at 0.97 or more of its own high without being GREEN unless its chart cleared within 15 s. A missing, polled-only or two-print chart never refuses. Binding in LaneAuthority8577 for a lane's own buy and a model pick, hard in PaperMirror8757, never ranked past; an armed launch fire and a launch door pass (R20) are not stopped; no lane exempt; paper not held. Each live BUY and SELL row reads the saved buy and sell events first, each SELL row prints the entry its stop measured against, each BUY row prints its chart read.",
+      "owner": "Owner, 18 December 00:38: \"I cant keep buying highs dude\"; \"all lanes should be trying to buy into a green chart as a priority! what its doing currently makes no fucking sense at all\"; 02:34, on build 5.0.9607: \"its blocking everything\"; 02:35: \"it pulls the full token history when it draws the data per m8nt. tbetes no excuse\". 00:35: \"bro i need it to make fucking money\".",
+      "evidence": "17 and 18 Dec live, by coin: below the previous bar, 7JmUG1 -21.4 %, jHT5o1 -15.1 %, ALTSZN -9.6 %, 4nudep -8.9 %, 63hc4n -3.7 %, 85cQsF -3.5 %, EQ4DWJ -1.5 %; flat at the high, 62d38G -10.6 %, HfMbPy -0.8 %. Counter-cases bought rising: DCzzug +43.3 %, APKu58 +25.8 %, 8i51XN +13.7 %, 7Z1rLv +11.2 %, 3HKKrX +6.8 %, DUeoVq +5.0 %. 18 Dec 02:33 report (5.0.9607, 630 s, no buy): CT1ZRn refused NO_CHART_YET with 32 prints on its tape; 4kFXFn +116.6 %, CdsnnU +96.6 %, 8hc8um +156.1 %, Cq7vDL +64.5 % since their waits; 95 + 9 launch fires stopped; 24 admitted buys taken back; refused and fell, 71MLU8 -42.1 %, H3wbaX -62.9 %, 6w6F53 -88.7 %. Modelled from the reports' rows, not replayed. Aate9607GreenChartAndSavedRowsTest, Aate9609ChartReadsTheTradeHistoryTest.",
       "datamap": "## 5.0.9607. Every live buy reads the coin's own chart first, and the price rows read the saved trades (report 18 Dec 00:33, 5.0.9606, LIVE)",
       "checks": [
         {
@@ -5729,10 +5729,6 @@
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
           "contains": "const val HIGH_SHARE_9607 = 0.97"
-        },
-        {
-          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
-          "contains": "const val UNREAD_WAIT_MS_9607 = 30_000L"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
@@ -5765,6 +5761,46 @@
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ExecTrace9087.kt",
           "contains": "stampStopBasis9607(it)   // V5.0.9607"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "!read.real -> null"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "const val REAL_MIN_PRINTS_9609 = 3"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "const val TAPE_FRESH_MS_9609 = 60_000L"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "const val CLEAR_HOLD_MS_9609 = 15_000L"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "fun readOf9608(ts: TokenState, nowMs: Long): Read9607 = tapeOf9609(ts.mint, nowMs) ?: read9607(marks9607(ts), ts.lastPrice, nowMs)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt",
+          "contains": "fun chartMarks9609(mint: String, nowMs: Long, shortMs: Long, shortMaxAgeMs: Long, longMs: Long, longMaxAgeMs: Long,"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
+          "contains": "return done(Terminal8136.REFUSE, c.chartWait9607, true, c.selectedSetup)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LaneAuthority8577.kt",
+          "contains": "\"EDGE_MODEL_NEGATIVE_8537\", \"EDGE_FORECAST_LOSS_LIVE_9140\", \"CHART_NOT_GREEN_9607\")"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+          "contains": "com.lifecyclebot.engine.truth.ChartDirection9607.greenOnTape9609(mint, now9609)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+          "contains": "addTier9302(green9609)"
         }
       ],
       "history": [
@@ -5773,6 +5809,12 @@
           "change": "New.",
           "datamap": "## 5.0.9607. Every live buy reads the coin's own chart first, and the price rows read the saved trades (report 18 Dec 00:33, 5.0.9606, LIVE)",
           "approval": "Owner, 18 December 00:35: \"bro i need it to make fucking money\"; 00:38: \"I cant keep buying highs dude\"; \"all lanes should be trying to buy into a green chart as a priority! what its doing currently makes no fucking sense at all\"."
+        },
+        {
+          "version": "5.0.9609",
+          "change": "The read takes its prices from the coin's own trade history instead of the bot's polled marks; the no-chart-yet wait is removed (a missing chart refuses nothing); a wait needs a tape read of 3 or more prints; a chart that cleared within 15 s is not made to wait for stalling; the wait no longer stops an armed launch fire; coins whose tape reads GREEN are taken first in a pass. The definition of green and red is unchanged.",
+          "datamap": "## 5.0.9609. The chart is read from the coin's own trade history, a missing chart refuses nothing, and green coins are looked at first (report 18 Dec 02:33, 5.0.9607, LIVE)",
+          "approval": "Owner, 18 December 00:38: \"I cant keep buying highs dude\"; \"all lanes should be trying to buy into a green chart as a priority! what its doing currently makes no fucking sense at all\"; 02:34, on build 5.0.9607: \"its blocking everything\"; 02:35: \"it pulls the full token history when it draws the data per m8nt. tbetes no excuse\"."
         }
       ]
     },
