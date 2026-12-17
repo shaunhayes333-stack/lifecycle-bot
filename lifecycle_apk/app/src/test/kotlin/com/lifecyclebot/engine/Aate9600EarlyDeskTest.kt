@@ -36,9 +36,9 @@ class Aate9600EarlyDeskTest {
     @Test fun twoDifferentEnginesInsideTheWindowAskOnce() {
         val asked = fresh()
         try {
-            assertFalse(EarlyDesk9600.onSignal(coin, "EARLY_BUYER", t0))
+            assertFalse(EarlyDesk9600.onSignal(coin, "RUNNER_HUNTER", t0))
             assertTrue(EarlyDesk9600.onSignal(coin, "RUN_TAPE", t0 + 60_000))
-            assertFalse("one confluence a coin", EarlyDesk9600.onSignal(coin, "RUNNER_HUNTER", t0 + 70_000))
+            assertFalse("one pass a coin", EarlyDesk9600.onSignal(coin, "FOLLOW_STEP", t0 + 70_000))
             assertEquals(1, asked.size)
             // an engine that is running its own full pass completes the confluence without a second pass
             val own = "EarlyDeskCoin4444444444444444444444444444pump"
@@ -49,9 +49,74 @@ class Aate9600EarlyDeskTest {
             assertTrue(EarlyDesk9600.line(t0 + 21_000).contains("confluence=2 fullPassAsked=1 engineRanItsOwnPass=1 "))
             assertTrue(asked[0].startsWith("$coin|$coin|9600|"))
             val late = "EarlyDeskCoin2222222222222222222222222222pump"
-            assertFalse(EarlyDesk9600.onSignal(late, "EARLY_BUYER", t0))
+            assertFalse(EarlyDesk9600.onSignal(late, "RUNNER_HUNTER", t0))
             assertFalse("outside the window the two never met", EarlyDesk9600.onSignal(late, "RUN_TAPE", t0 + EarlyDesk9600.CONFLUENCE_MS_9600 + 1))
             assertEquals(1, asked.size)
+            // engines stamp their signals on different clocks: the later-arriving signal may carry the earlier time
+            val back = "EarlyDeskCoin5555555555555555555555555555pump"
+            assertFalse(EarlyDesk9600.onSignal(back, "RUNNER_HUNTER", t0 + 50_000))
+            assertTrue(EarlyDesk9600.onSignal(back, "RUN_TAPE", t0 + 20_000))
+            assertEquals(2, asked.size)
+        } finally { EarlyDesk9600.resetForTest9600() }
+    }
+
+    @Test fun theEarlyBuyerBookIsRecordedAndGradedAndAsksForNoPass() {
+        val asked = fresh()
+        try {
+            // R148: the early-buyer book is shadow until the owner says yes
+            assertFalse(EarlyDesk9600.onSignal(coin, "EARLY_BUYER", t0))
+            assertFalse(EarlyDesk9600.onSignal(coin, "RUN_TAPE", t0 + 30_000))
+            assertTrue(asked.isEmpty())
+            val c = EarlyDesk9600.coinForTest9600(coin)!!
+            assertTrue("the pair is on the ledger", c.confMs > 0L && c.askedMs == 0L)
+            assertTrue(EarlyDesk9600.line(t0 + 31_000).contains("confluence=1 fullPassAsked=0 engineRanItsOwnPass=0 earlyBuyerOnlyNoPassR148=1 "))
+            // a second engine that may ask still gets the coin its pass
+            assertTrue(EarlyDesk9600.onSignal(coin, "RUNNER_HUNTER", t0 + 40_000))
+            assertEquals(1, asked.size)
+            assertFalse(EarlyDesk9600.onSignal(coin, "EARLY_BUYER", t0 + 45_000))
+            assertEquals(1, asked.size)
+        } finally { EarlyDesk9600.resetForTest9600() }
+    }
+
+    @Test fun aFullMinuteLeavesTheCoinFreeToAskOnItsNextSignal() {
+        val asked = fresh()
+        try {
+            for (i in 0 until 10) {
+                assertFalse(EarlyDesk9600.onSignal("m$i", "RUNNER_HUNTER", t0 + i))
+                assertTrue(EarlyDesk9600.onSignal("m$i", "RUN_TAPE", t0 + 100 + i))
+            }
+            assertFalse(EarlyDesk9600.onSignal(coin, "RUNNER_HUNTER", t0 + 500))
+            assertFalse("the minute is full", EarlyDesk9600.onSignal(coin, "RUN_TAPE", t0 + 600))
+            assertEquals(10, asked.size)
+            assertTrue("its next signal, a minute on, asks", EarlyDesk9600.onSignal(coin, "BASE_BREAK", t0 + 61_000))
+            assertEquals(11, asked.size)
+        } finally { EarlyDesk9600.resetForTest9600() }
+    }
+
+    @Test fun historyPagesAndPricesFromBeforeTheSignalAreNotTheEntryAndTheGradeEndsAtFourHours() {
+        fresh()
+        try {
+            EarlyDesk9600.onSignal(coin, "RUN_TAPE", t0)
+            val c = EarlyDesk9600.coinForTest9600(coin)!!
+            EarlyDesk9600.onPrint9600(coin, t0 - 900_000, 5.0e-8, t0 + 2_000, "pump.curve")   // a history page, 15 minutes old
+            EarlyDesk9600.onPrint9600(coin, t0 - 5_000, 6.0e-8, t0 + 2_500, "pump.curve")     // live, but it traded before the signal
+            assertEquals(0.0, c.first.entryPx, 0.0)
+            EarlyDesk9600.onPrint9600(coin, t0 + 3_000, 1.0e-7, t0 + 3_400, "pump.curve")
+            assertEquals(1.0e-7, c.first.entryPx, 1e-18)
+            EarlyDesk9600.onPrint9600(coin, t0 + 2_000, 3.0e-7, t0 + 3_500, "pump.curve")     // older than the last print applied
+            EarlyDesk9600.onPrint9600(coin, t0 - 300_000, 1.0e-8, t0 + 5_000, "pump.curve")   // history again: not a stop
+            assertEquals("OPEN", EarlyDesk9600.outcome9600(c.first, t0 + 6_000))
+            assertTrue(EarlyDesk9600.line(t0 + 6_000).contains("historyPrintsIgnored=3 "))
+            // four hours on with no target and no stop: FLAT_4H, and it stays FLAT_4H
+            val late = t0 + 4L * 3_600_000L + 60_000L
+            EarlyDesk9600.onPrint9600(coin, late, 9.0e-7, late + 300, "pump.curve")
+            assertEquals("FLAT_4H", EarlyDesk9600.outcome9600(c.first, late + 1_000))
+
+            val drop = "EarlyDeskCoin6666666666666666666666666666pump"
+            EarlyDesk9600.onSignal(drop, "RUN_TAPE", t0)
+            EarlyDesk9600.onPrint9600(drop, t0 + 900, 1.0e-7, t0 + 1_000, "pump.curve")
+            EarlyDesk9600.onPrint9600(drop, t0 + 2_000, 1.0e-9, t0 + 2_100, "pump.curve")     // a 99 % collapse is a price
+            assertEquals("STOP_FIRST", EarlyDesk9600.outcome9600(EarlyDesk9600.coinForTest9600(drop)!!.first, t0 + 3_000))
         } finally { EarlyDesk9600.resetForTest9600() }
     }
 
@@ -90,7 +155,7 @@ class Aate9600EarlyDeskTest {
     @Test fun theConfluenceHasItsOwnEntryAndAnotherVenueOrAPriceJumpIsNotAMove() {
         fresh()
         try {
-            EarlyDesk9600.onSignal(coin, "EARLY_BUYER", t0)
+            EarlyDesk9600.onSignal(coin, "RUNNER_HUNTER", t0)
             EarlyDesk9600.onPrint9600(coin, t0 + 900, 1.0e-7, t0 + 1_000, "pump.curve")
             EarlyDesk9600.onPrint9600(coin, t0 + 20_000, 1.5e-7, t0 + 20_100, "pump.curve")
             assertTrue(EarlyDesk9600.onSignal(coin, "RUN_TAPE", t0 + 30_000))
@@ -104,7 +169,7 @@ class Aate9600EarlyDeskTest {
             assertEquals("PRICE_JUMP", EarlyDesk9600.outcome9600(c.conf, t0 + 41_000))
             assertEquals("the first leg had already reached +25 % on its own prints", "T25", EarlyDesk9600.outcome9600(c.first, t0 + 41_000))
             val s = EarlyDesk9600.section(t0 + 41_000)
-            assertTrue(s, s.contains("EARLY_DESK_9600 mint=$coin") && s.contains("engines=RUN_TAPE+EARLY_BUYER"))
+            assertTrue(s, s.contains("EARLY_DESK_9600 mint=$coin") && s.contains("engines=RUN_TAPE+RUNNER_HUNTER"))
         } finally { EarlyDesk9600.resetForTest9600() }
     }
 

@@ -63,6 +63,58 @@ class Aate9599PrintMarksFollowTest {
         } finally { SurvivorFollow9582.resetForTest() }
     }
 
+    @Test fun aSweepMarkOfAnOlderTradeDoesNotOverwriteANewerPrint() {
+        SurvivorFollow9582.resetForTest()
+        try {
+            SurvivorFollow9582.onPublished(coin, "QUALIFIED", t0)
+            assertFalse(SurvivorFollow9582.onPrint9599(coin, t0 + 1_000, 1.0e-7, t0 + 1_500, "pump.curve", sol))    // the look
+            assertFalse(SurvivorFollow9582.onPrint9599(coin, t0 + 2_000, 1.2e-7, t0 + 3_500, "pump.curve", sol))    // trade N
+            assertTrue(SurvivorFollow9582.onPrint9599(coin, t0 + 3_000, 2.1e-7, t0 + 4_500, "pump.curve", sol))     // trade M doubles: shadow buy
+            // the sweep now finds trade N's row, received before M's print: it is older than the mark that stands
+            assertFalse(SurvivorFollow9582.onMark(coin, 1.2e-7 * sol, t0 + 3_500, t0 + 4_700, "pump.curve"))
+            val line = SurvivorFollow9582.line()
+            assertTrue("the buy is not stopped on the price of the trade before it: $line", line.contains("stopped=0 flat=0 open=1"))
+        } finally { SurvivorFollow9582.resetForTest() }
+    }
+
+    @Test fun aSweepMarkDoesNotShutOutTheNextPrintsAndOneChainSecondIsTakenInArrivalOrder() {
+        SurvivorFollow9582.resetForTest()
+        try {
+            var fired = 0
+            SurvivorFollow9582.onReLook = { _, _ -> fired++ }
+            SurvivorFollow9582.onPublished(coin, "QUALIFIED", t0)
+            assertFalse(SurvivorFollow9582.onPrint9599(coin, t0 + 1_000, 1.0e-7, t0 + 2_500, "pump.curve", sol))
+            // the sweep marks the same price later, on the phone's receipt clock (ahead of the chain's)
+            assertFalse(SurvivorFollow9582.onMark(coin, 1.0e-7 * sol, t0 + 2_600, t0 + 2_700, "pump.curve"))
+            // the next trade's chain time is BEHIND that receipt time; it is still the newer trade
+            assertTrue(SurvivorFollow9582.onPrint9599(coin, t0 + 2_000, 2.5e-7, t0 + 3_500, "pump.curve", sol))
+            assertEquals(1, fired)
+
+            val two = "TwoPrintsOneSecond11111111111111111111111pump"
+            SurvivorFollow9582.onPublished(two, "QUALIFIED", t0)
+            assertFalse(SurvivorFollow9582.onPrint9599(two, t0 + 1_000, 1.0e-7, t0 + 1_400, "pump.curve", sol))
+            assertFalse(SurvivorFollow9582.onPrint9599(two, t0 + 3_000, 1.1e-7, t0 + 3_600, "pump.curve", sol))
+            assertTrue("the second print of the same chain second", SurvivorFollow9582.onPrint9599(two, t0 + 3_000, 2.5e-7, t0 + 3_650, "pump.curve", sol))
+            assertFalse("an older trade arriving late is not a mark", SurvivorFollow9582.onPrint9599(two, t0 + 2_000, 9.0e-7, t0 + 3_700, "pump.curve", sol))
+        } finally { SurvivorFollow9582.resetForTest() }
+    }
+
+    @Test fun aBackFilledHistoryPrintMarksNothing() {
+        SurvivorFollow9582.resetForTest()
+        try {
+            var fired = 0
+            SurvivorFollow9582.onReLook = { _, _ -> fired++ }
+            SurvivorFollow9582.onPublished(coin, "QUALIFIED", t0)
+            // a history page: traded 20 minutes ago, received now. It must not become the coin's look price.
+            assertFalse(SurvivorFollow9582.onPrint9599(coin, t0 - 1_200_000, 1.0e-7, t0 + 2_000, "pump.curve", sol))
+            assertFalse("the first live print is the look, not a doubling of history", SurvivorFollow9582.onPrint9599(coin, t0 + 2_500, 2.5e-7, t0 + 3_000, "pump.curve", sol))
+            assertEquals(0, fired)
+            val line = SurvivorFollow9582.line()
+            assertTrue(line, line.contains("doublings=0") && line.contains("printMarks9599=1") && line.contains("printStale9599=1"))
+            assertTrue(SurvivorFollow9582.PRINT_LIVE_LAG_MS_9599 == 15_000L)
+        } finally { SurvivorFollow9582.resetForTest() }
+    }
+
     @Test fun theTapeFeedsTheFollowListBesideTheSweep() {
         val tape = File("src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt").readText()
         assertTrue(tape.contains("SurvivorFollow9582.follows9599(mint, venue)"))
