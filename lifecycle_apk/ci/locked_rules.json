@@ -1775,7 +1775,7 @@
     },
     {
       "id": "R50_TWO_GB_A_DAY_9369",
-      "rule": "The app's day is paced to 10 GB by the phone's count less the pump.fun program tape's own bytes (V5.0.9429), spent by priority: execution always; the program tape always on (owner 11 Dec 15:04); the per-mint full-transaction tape under 3/4 pace; Helius enrichment waits over pace; no wallet firehose; from 10 GB execution only.",
+      "rule": "The app's day is paced to 10 GB by the phone's count less the pump.fun program tape's own bytes (V5.0.9429), spent by priority: execution always; the program tape always on (owner 11 Dec 15:04); the per-mint full-transaction tape under 3/4 pace; Helius enrichment waits over pace; no wallet firehose; from 10 GB streams stay shut and background research waits while trading reads and execution go on (V5.0.9597).",
       "owner": "Owner 10 Dec 18:22: 'max 2 gig a day. stop streaming rubbish'",
       "evidence": "10 Dec 16:15 report: three streams ~7 GB in 6.25 h (MINT_LOGS 2,492 MB, SMART_MONEY_STREAM 2,236 MB, HELIUS_TAPE_8307 2,188 MB); owner: 120 GB in 2 days",
       "datamap": "## 5.0.9369. Two gigabytes a day, and no firehose (9369)",
@@ -1807,6 +1807,10 @@
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/network/DataBudget9369.kt",
           "contains": "if (on) used <= pace else used < pace - margin"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/DataBudget9369.kt",
+          "contains": "if (spent && (doorRead9425(req) || !background9597(req.url.host, req.url.encodedPath, methods, body))) { pastCapLet9597.incrementAndGet(); return chain.proceed(req) }"
         }
       ],
       "history": [
@@ -1851,6 +1855,12 @@
           "change": "Cap 4 GB -> 10 GB a day (the pace target); execution only from 10 GB (was 6 GB).",
           "datamap": "## 5.0.9454. The daily data cap is 10 GB (9454)",
           "approval": "Owner 12 Dec 21:11: \"10\" (asked what the new daily data cap should be)"
+        },
+        {
+          "version": "5.0.9597",
+          "change": "Past the 10 GB cap trading reads go on; streams stay shut and background research waits (was: execution only). Downside: a day can cost more than 10 GB.",
+          "datamap": "## 5.0.9597. Trading reads outlast the data cap",
+          "approval": "Owner 17 December: “its doing absolutely fucking nothing”; asked which fix, chose “Keep trading past cap”."
         }
       ]
     },
