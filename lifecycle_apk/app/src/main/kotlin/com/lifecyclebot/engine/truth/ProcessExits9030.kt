@@ -43,12 +43,26 @@ object ProcessExits9030 {
         else -> "REASON_$reason"
     }
 
-    /** Pure: one process exit as a report row. Sizes arrive in kB. */
-    fun row9030(reason: Int, status: Int, atMs: Long, nowMs: Long, process: String, description: String?, pssKb: Long, rssKb: Long): String {
+    /** Pure: ActivityManager.RunningAppProcessInfo.IMPORTANCE_* as its name, so a kill says what the process was to Android. */
+    fun importanceName9602(importance: Int): String = when {
+        importance < 0 -> ""
+        importance <= 100 -> "FOREGROUND"
+        importance <= 125 -> "FOREGROUND_SERVICE"
+        importance <= 150 -> "TOP_SLEEPING"
+        importance <= 200 -> "VISIBLE"
+        importance <= 230 -> "PERCEPTIBLE"
+        importance <= 300 -> "SERVICE"
+        importance <= 400 -> "CACHED"
+        else -> "GONE"
+    }
+
+    /** Pure: one process exit as a report row. Sizes arrive in kB. [importance] is -1 when Android did not give it. */
+    fun row9030(reason: Int, status: Int, atMs: Long, nowMs: Long, process: String, description: String?, pssKb: Long, rssKb: Long, importance: Int = -1): String {
         val agoMin = (nowMs - atMs).coerceAtLeast(0L) / 60_000L
         val proc = process.substringAfterLast(':', "main").ifBlank { "main" }
         val desc = description?.takeIf { it.isNotBlank() }?.let { " desc=" + it.replace('\n', ' ').take(160) } ?: ""
-        return "${reasonName9030(reason)} ${agoMin}min ago process=$proc status=$status pss=${pssKb / 1024}MB rss=${rssKb / 1024}MB$desc"
+        val imp = importanceName9602(importance).takeIf { it.isNotEmpty() }?.let { " imp=$it($importance)" } ?: ""
+        return "${reasonName9030(reason)} ${agoMin}min ago process=$proc status=$status pss=${pssKb / 1024}MB rss=${rssKb / 1024}MB$imp$desc"
     }
 
     /** The last [max] exits of this app's processes as Android recorded them, newest first. */
@@ -58,7 +72,7 @@ object ProcessExits9030 {
             val am = ctx.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
             val exits = am.getHistoricalProcessExitReasons(ctx.packageName, 0, max)
             if (exits.isEmpty()) listOf("none recorded by Android")
-            else exits.map { row9030(it.reason, it.status, it.timestamp, nowMs, it.processName.orEmpty(), it.description, it.pss, it.rss) }
+            else exits.map { row9030(it.reason, it.status, it.timestamp, nowMs, it.processName.orEmpty(), it.description, it.pss, it.rss, it.importance) }
         }
     } catch (t: Throwable) { listOf("unreadable: ${t.javaClass.simpleName}") }
 

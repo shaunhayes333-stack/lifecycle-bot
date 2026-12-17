@@ -19,6 +19,8 @@ internal class SetupSnapshot9497 {
 
     fun invalidate() { books = null }
 
+    companion object { internal const val CACHE_MAX_9602 = 2 * 1024 * 1024 }
+
     private var published = 0L
 
     // Detach under the book monitor. Encode the changing map and assemble the large payload
@@ -36,7 +38,9 @@ internal class SetupSnapshot9497 {
             }
             checkNotNull(all.toString()).also {
                 rebuilds++
-                if (it.length <= 262144) books = it
+                // V5.0.9602 — 1,762 of 1,762 admits rebuilt the whole book on 5.0.9601 (rebuilt=1762): it is over the old 256 KiB bound.
+                // One immutable string up to 2 MiB is kept instead; every close or restore still invalidates it.
+                if (it.length <= CACHE_MAX_9602) books = it
             }
         }
         val waiting = JSONObject()
