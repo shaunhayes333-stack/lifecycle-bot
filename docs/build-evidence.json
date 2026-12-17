@@ -1,66 +1,73 @@
 {
-  "version": "5.0.9599",
-  "baseline": "23dcff122fe47fb31360696cf1bfe69d094f632e",
-  "hypothesis": "The re-look rule wins on the hours export only when the buy lands at the doubling price (203 of 411 coins won +50%, 14-17 Dec); at the bot's next real look (median 203 s later, median 2.7x) it loses. The 14:57 report of 17 Dec showed 1,153 of 1,955 followed coins never marked and shadow fills a median 24.7% above the trigger, because a followed coin was marked only by a 5-second sweep over marks other work left. Feeding each witnessed curve print of a followed coin into the same mark path should let the doubling be seen on the print that shows it.",
+  "version": "5.0.9600",
+  "baseline": "e89d472bf8276cfb859407ff19515f0f2d8d02ec",
+  "hypothesis": "The engines that read a coin's first minutes (run tape, early buyers, runner hunter, follow list, signal tape) each hand their coin over alone and are graded on a mean; on 17 Dec the run tape detected and handed 7 coins, the hunter picked 4, early buyers flagged 15 live, and none was bought. No look-time reading, price step at a later look, or model over all 118 readings separated the doublers on the hours export. One desk that hears every engine per coin, asks for one ordinary full pass when two different engines agree inside 180 s, and counts each coin by the target its own prints reached before a 15 % stop should (a) get agreed coins looked at at once and (b) give the per-coin, ordered record of stop versus target that every earlier test lacked.",
   "authority": {
-    "entry": "Unchanged authority. The re-look trigger (2.0x), its per-coin and per-minute limits and its route through the same lanes, admission and safety checks are unchanged; it is only marked sooner and for more coins, so it may fire more often.",
+    "entry": "No new order authority. A confluence asks for one ordinary full pass through BotService.dispatchArmed9054 (the route a re-look uses), at most 10 a minute and once a coin; every lane, safety check, admission and the final gate decide. Recorded as locked rule R173.",
     "exit": "Unchanged."
   },
   "regression_risks": [
-    "More marks mean more re-look dispatches (bounded by the existing 20 a minute and one a coin a minute); each still passes every lane and safety check.",
-    "onPrint9599 takes the follow list's lock on each curve print of a followed coin; followed coins are capped at 2,000.",
-    "TradeTape8100.kt was not compiled locally; SurvivorFollow9582.kt was, with its tests.",
-    "AMM and other-pool prints are not fed, so a migrated followed coin still relies on the sweep.",
-    "The simulation behind the rule cannot see a 15% dip before +50%; no live or paper fill record shows the rule profitable yet.",
+    "More full passes (at most 10 a minute) on coins two engines named; each still passes every lane and safety check, and in LIVE a pass can buy as any pass can.",
+    "The desk is fed on the trade-tape path: one map lookup per print, and a per-coin lock for held coins (at most 1,500).",
+    "Seven wired files (RunTape8293, EarlyBuyers9573, RunnerHunter9230, LaunchSniper8748, TradeTape8100, BotService, PipelineHealthCollector) were not compiled locally; EarlyDesk9600 and SurvivorFollow9582 were.",
+    "Whether confluence coins reach +25/+75/+800 is unmeasured: no export carries the engines' signals per coin.",
+    "The target ledger uses print prices (no cost, slippage or latency beyond the next print), is in memory only, and stops at the first venue's last print.",
     "Do not treat source contract checks as full Android or live behavior proof."
   ],
   "metrics": {
     "discovery": {
-      "mechanism": "Followed coins are marked by each witnessed curve print as well as the 5-second sweep.",
-      "measure": "printMarks9599, printFires9599 and fillGapP50 on the follow-list status line, per coin in the shadow record.",
-      "acceptance": "fillGapP50 below the 24.7% of 17 Dec with no fall in the sweep's own marks.",
-      "missing": "No live before/after capture for 5.0.9599; 5.0.9597 and 5.0.9598 have not reported from a phone either."
+      "mechanism": "Each early engine's signal is recorded per coin; two different engines inside 180 s ask for one ordinary full pass.",
+      "measure": "EARLY DESK section: coinsBySignal, confluence, fullPassAsked, and each coin's row.",
+      "acceptance": "Confluence coins appear with both engines named and a full pass asked for; no fall in each engine's own hand-offs.",
+      "missing": "No live before/after capture for 5.0.9600; 5.0.9597 to 5.0.9599 have not reported from a phone either."
     },
     "buys": {
       "mechanism": "No change claimed in this metric.",
       "measure": "Same inputs before and after; no change claimed in this metric.",
       "acceptance": "No unexpected change on the adjacent controls.",
-      "missing": "No live before/after capture for 5.0.9599; 5.0.9597 and 5.0.9598 have not reported from a phone either."
+      "missing": "No live before/after capture for 5.0.9600; 5.0.9597 to 5.0.9599 have not reported from a phone either."
     },
     "decision_delay": {
       "mechanism": "No change claimed in this metric.",
       "measure": "Same inputs before and after; no change claimed in this metric.",
       "acceptance": "No unexpected change on the adjacent controls.",
-      "missing": "No live before/after capture for 5.0.9599; 5.0.9597 and 5.0.9598 have not reported from a phone either."
+      "missing": "No live before/after capture for 5.0.9600; 5.0.9597 to 5.0.9599 have not reported from a phone either."
     },
     "buy_delay": {
       "mechanism": "No change claimed in this metric.",
       "measure": "Same inputs before and after; no change claimed in this metric.",
       "acceptance": "No unexpected change on the adjacent controls.",
-      "missing": "No live before/after capture for 5.0.9599; 5.0.9597 and 5.0.9598 have not reported from a phone either."
+      "missing": "No live before/after capture for 5.0.9600; 5.0.9597 to 5.0.9599 have not reported from a phone either."
     },
     "speed": {
       "mechanism": "No change claimed in this metric.",
       "measure": "Same inputs before and after; no change claimed in this metric.",
       "acceptance": "No unexpected change on the adjacent controls.",
-      "missing": "No live before/after capture for 5.0.9599; 5.0.9597 and 5.0.9598 have not reported from a phone either."
+      "missing": "No live before/after capture for 5.0.9600; 5.0.9597 to 5.0.9599 have not reported from a phone either."
     },
     "profit_capture": {
-      "mechanism": "No change claimed in this metric.",
-      "measure": "Same inputs before and after; no change claimed in this metric.",
-      "acceptance": "No unexpected change on the adjacent controls.",
-      "missing": "No live before/after capture for 5.0.9599; 5.0.9597 and 5.0.9598 have not reported from a phone either."
+      "mechanism": "No exit change. The desk records, per coin and in order, whether +25 %, +75 % and +800 % printed before a 15 % stop from the first print after the signal.",
+      "measure": "reached+25 / reached+75 / reached+800 / STOP_FIRST counts and rows in the EARLY DESK section.",
+      "acceptance": "No claim: the counts are evidence for the next exit and entry decisions, not a result.",
+      "missing": "No live before/after capture for 5.0.9600; 5.0.9597 to 5.0.9599 have not reported from a phone either."
     },
     "net_equity": {
       "mechanism": "No change claimed in this metric.",
       "measure": "Same inputs before and after; no change claimed in this metric.",
       "acceptance": "No unexpected change on the adjacent controls.",
-      "missing": "No live before/after capture for 5.0.9599; 5.0.9597 and 5.0.9598 have not reported from a phone either."
+      "missing": "No live before/after capture for 5.0.9600; 5.0.9597 to 5.0.9599 have not reported from a phone either."
     }
   },
   "sources": [
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EarlyDesk9600.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RunTape8293.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EarlyBuyers9573.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHunter9230.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SurvivorFollow9582.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchSniper8748.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PipelineHealthCollector.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -122,24 +129,32 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9595FollowedStaysInScopeTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9596PriceJumpTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9596HoursSlimTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9599PrintMarksFollowTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9599PrintMarksFollowTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9600EarlyDeskTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SurvivorFollow9582.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9599PrintMarksFollowTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9599PrintMarksFollowTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EarlyDesk9600.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9600EarlyDeskTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RunTape8293.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9600EarlyDeskTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EarlyBuyers9573.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9600EarlyDeskTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHunter9230.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9600EarlyDeskTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SurvivorFollow9582.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9600EarlyDeskTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchSniper8748.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9600EarlyDeskTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9600EarlyDeskTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9600EarlyDeskTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PipelineHealthCollector.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9600EarlyDeskTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "21a6ed084a2e6186a7eec075219977f99309b17cec2cb38b9efb512605f18b13",
+    "tested_change": "5f21d978ae3b7dee6823808ff0c8bd76f023dd76d93a334fc577e7844983fce3",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": {
-    "before": "17 Dec 14:57 report (5.0.9596): followed=1,955, 1,153 never marked, reLooks=8, reLookAdmitted=0, shadowBuys=4, fillGapP50=24.7%.",
-    "after_prediction": "printMarks9599 rises with curve prints of followed coins; fillGapP50 falls toward the print-to-print step; more re-looks fire near 2.0x.",
-    "after_measured": "Controlled tests only (Aate9599PrintMarksFollowTest 4, Aate9582SurvivorFollowTest and Aate9596PriceJumpTest, 19 of 19 locally). No phone report.",
+    "before": "17 Dec 14:57 report (5.0.9596): runTape8293 detected=7 handed=7; runnerHunter9230 picks=4 admitted=0; earlyBuyers9573 heardLive=15 (shadow); signals8828 none; no line shows two engines on one coin; each engine graded on a mean.",
+    "after_prediction": "The EARLY DESK section lists each signalled coin with its engines, counts coins by reached+25 / reached+75 / reached+800 / STOP_FIRST / FLAT_4H / OPEN for the first signal and for the confluence, and fullPassAsked rises when two engines agree.",
+    "after_measured": "Controlled tests only (Aate9600EarlyDeskTest 6; 25 of 25 with the follow-list tests locally). No phone report.",
     "live_status": "unproven"
   }
 }
