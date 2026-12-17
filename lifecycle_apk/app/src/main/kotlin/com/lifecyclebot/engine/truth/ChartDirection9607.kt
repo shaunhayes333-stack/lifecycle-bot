@@ -97,6 +97,29 @@ object ChartDirection9607 {
         synchronized(ts.history) { ts.history.map { it.ts to it.priceUsd } }
     } catch (_: Throwable) { emptyList() }
 
+    // ── V5.0.9608 — CORE buys a green chart (owner, 18 Dec: "core should be hitting anything moving in a green direction") ──
+    const val CORE_GREEN_REASON_9608 = "CORE_GREEN_CHART_9608"
+    const val GREEN_SETUP_9608 = "GREEN_CHART_9608"
+    private val coreGreens9608 = AtomicLong(0L)
+
+    /** The coin's chart read with no side effect (no asked clock, no note, no counter): a lane's own native test. */
+    fun readOf9608(ts: TokenState, nowMs: Long): Read9607 = read9607(marks9607(ts), ts.lastPrice, nowMs)
+
+    /**
+     * Pure. CORE takes a coin on its chart alone when the chart is GREEN, no specialist lane qualified on the coin
+     * ([qualifiedSpecialists] == 0: a qualified specialist owns it, or the ensemble does), its pool is read and safety
+     * has not blocked it. Before 9608 CORE had no direction test at all: it needed two specialists to agree, or a V3
+     * score with buy pressure, and then a playbook setup, so a rising coin no specialist fitted was never CORE's.
+     */
+    fun coreGreen9608(read: Read9607, qualifiedSpecialists: Int, liquidityUsd: Double, safetyBlocked: Boolean): Boolean =
+        read.green && qualifiedSpecialists == 0 && liquidityUsd.isFinite() && liquidityUsd > 0.0 && !safetyBlocked
+
+    /** Counted where CORE's native opinion is formed, for the report's chart section. */
+    fun noteCoreGreen9608() {
+        coreGreens9608.incrementAndGet()
+        try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc(CORE_GREEN_REASON_9608) } catch (_: Throwable) {}
+    }
+
     // ── what the admission asked, kept for the buy leg's row and the report ──
     private class Note(val atMs: Long, val compact: String)
     private class Waited(val lane: String, val reason: String, val read: String, val px: Double, val firstAtMs: Long) {
@@ -153,6 +176,7 @@ object ChartDirection9607 {
         appendLine("  green = up ${MOVE_PCT_9607}%+ over 60 s and not below 5 min ago; red = down ${MOVE_PCT_9607}%+ on both. A buy waits on a red chart,")
         appendLine("  on no chart yet (first ${UNREAD_WAIT_MS_9607 / 1000} s only), and at ${HIGH_SHARE_9607}+ of the coin's own high unless green. Launch door passes (R20) are not held.")
         appendLine("  reads=${reads.get()} green=${greens.get()} waits{${waits.entries.sortedBy { it.key }.joinToString(" ") { "${it.key.removePrefix(REASON_9607 + "_")}=${it.value.get()}" }.ifBlank { "-" }}} coinsWaited=${waited.size}")
+        appendLine("  coreGreen9608=${coreGreens9608.get()} (R178: CORE takes a GREEN coin no specialist lane qualified on; setup $GREEN_SETUP_9608)")
         val rows = waited.entries.sortedByDescending { it.value.lastAtMs }.take(24)
         for ((mint, w) in rows) {
             val nowPx = try { com.lifecyclebot.engine.BotService.status.tokens[mint]?.lastPrice ?: Double.NaN } catch (_: Throwable) { Double.NaN }
@@ -160,5 +184,5 @@ object ChartDirection9607 {
         }
     }
 
-    internal fun resetForTest9607() { asked.clear(); notes.clear(); waited.clear(); waits.clear(); reads.set(0L); greens.set(0L) }
+    internal fun resetForTest9607() { asked.clear(); notes.clear(); waited.clear(); waits.clear(); reads.set(0L); greens.set(0L); coreGreens9608.set(0L) }
 }

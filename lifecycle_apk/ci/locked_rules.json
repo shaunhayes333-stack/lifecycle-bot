@@ -5775,6 +5775,59 @@
           "approval": "Owner, 18 December 00:35: \"bro i need it to make fucking money\"; 00:38: \"I cant keep buying highs dude\"; \"all lanes should be trying to buy into a green chart as a priority! what its doing currently makes no fucking sense at all\"."
         }
       ]
+    },
+    {
+      "id": "R178_CORE_BUYS_A_GREEN_CHART_9608",
+      "rule": "CORE qualifies a coin natively when the coin's own chart reads GREEN (R177 definition), no specialist lane qualified on it, its pool is read and safety has not blocked it (CORE_GREEN_CHART_9608, setup GREEN_CHART_9608), and that ground can own the cycle. A red, mixed or unread chart never qualifies a coin for CORE on the chart alone. CORE's ensemble and generalist grounds stay; the single admission still judges the pick.",
+      "owner": "Owner, 18 December 00:38: \"core should be hitting anything moving in a green direction\"; \"all lanes should be trying to buy into a green chart as a priority\"; 01:25: \"all the token data shows that we should be making real profits when grading on a token by token basis\"; 01:42: \"go wider\".",
+      "evidence": "18 Dec 00:33 report, by coin (tape moves, not banked results): refused by CORE's own bar and then rising, BKSdZS x1.23 to x8.23, 8LdbxW x2.21 to x19.9, CwvNak x1.16 to x4.49, GkR2DA x1.11 to x3.55, GxLp1h x1.82 to x6.6; falling at the decision and not taken by this rule, AGAV8Y, H954NG, HAPPYFET, 6DWPca, $HEEHEE$. Live buys on a rising chart, 17 and 18 Dec: 6 won, 15 lost.",
+      "datamap": "## 5.0.9608. Core buys a green chart (report 18 Dec 00:33, 5.0.9606, LIVE)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "const val CORE_GREEN_REASON_9608 = \"CORE_GREEN_CHART_9608\""
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "const val GREEN_SETUP_9608 = \"GREEN_CHART_9608\""
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "read.green && qualifiedSpecialists == 0 && liquidityUsd.isFinite() && liquidityUsd > 0.0 && !safetyBlocked"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/SpecialistBrainBridge7542.kt",
+          "contains": "ChartDirection9607.coreGreen9608(chart9608, s.size, ts.lastLiquidityUsd, ts.safety.isBlocked)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/SpecialistBrainBridge7542.kt",
+          "contains": "val coreOk = ensemble || fallback || green9608"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/SpecialistBrainBridge7542.kt",
+          "contains": "green9608 -> com.lifecyclebot.engine.truth.ChartDirection9607.CORE_GREEN_REASON_9608"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/SpecialistBrainBridge7542.kt",
+          "contains": "?: com.lifecyclebot.engine.truth.ChartDirection9607.GREEN_SETUP_9608.takeIf { green9608 }"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/CoreNativeDispatch8527.kt",
+          "contains": "reason == com.lifecyclebot.engine.truth.ChartDirection9607.CORE_GREEN_REASON_9608)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/cortex/SetupAuthority8535.kt",
+          "contains": "setup == com.lifecyclebot.engine.truth.ChartDirection9607.GREEN_SETUP_9608 -> Authority.SETUP_TRIGGERED"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9608",
+          "change": "New.",
+          "datamap": "## 5.0.9608. Core buys a green chart (report 18 Dec 00:33, 5.0.9606, LIVE)",
+          "approval": "Owner, 18 December 00:38: \"core should be hitting anything moving in a green direction\"; \"all lanes should be trying to buy into a green chart as a priority\"; 01:25: \"all the token data shows that we should be making real profits when grading on a token by token basis\"; 01:42: \"go wider\"."
+        }
+      ]
     }
   ]
 }

@@ -93,6 +93,9 @@ object SetupAuthority8535 {
         // a near-high read needs: buyers measured, an observed acceleration, and the run not already spent.
         (setup.startsWith(NATIVE_READY_PREFIX_8727) || setup.startsWith(NATIVE_RULE_PREFIX_9325)) &&
             !nativeEventWitness9325(bp, volAccel, txVelocity, chg5m, runup) -> Authority.SETUP_FORMING
+        // V5.0.9608 — CORE's green-chart buy is named only while the bot's own marks of the coin read GREEN at this call
+        // (ChartDirection9607.coreGreen9608): that measured read is the native-event evidence §5 asks of a new name.
+        setup == com.lifecyclebot.engine.truth.ChartDirection9607.GREEN_SETUP_9608 -> Authority.SETUP_TRIGGERED
         else -> Authority.SETUP_TRIGGERED
     }
 

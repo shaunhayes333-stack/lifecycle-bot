@@ -19,7 +19,9 @@ internal object CoreNativeDispatch8527 {
                                   authoritative: Boolean, reason: String, namedSetup: Boolean,
                                   laneAllowed: Boolean): Boolean =
         mintMatches && ageMs in 0L..5_000L && eligible && authoritative && namedSetup && laneAllowed &&
-            reason.startsWith("CORE_ENSEMBLE_")
+            // 9608: CORE's green-chart ground owns the cycle too; no specialist qualified on that coin, so none is displaced.
+            (reason.startsWith("CORE_ENSEMBLE_") ||
+                reason == com.lifecyclebot.engine.truth.ChartDirection9607.CORE_GREEN_REASON_9608)
 
     fun currentCore8527(
         primaryLane: String, snapshot: SpecialistBrainBridge7542.Snapshot?,
