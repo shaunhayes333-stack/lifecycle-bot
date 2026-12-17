@@ -27,5 +27,10 @@ class Aate9610RolePickChartTest {
         val auth = File("src/main/kotlin/com/lifecyclebot/engine/truth/LaneAuthority8577.kt").readText()
         assertTrue(auth.contains("            roleAdvisory9610(d.reason) -> {"))
         assertTrue(auth.contains("        val pass = roleAdvisory9610(reason)"))
+        // V5.0.9611 — the two other places a role pick was carried past the chart: the final gate and the entry-state check
+        val high = ChartDirection9607.HIGH_REASON_9607
+        assertFalse("final gate, role pick", LaneAuthority8577.fireWindowAnswers9074(high, true, listOf("rolePick9221 X")))
+        assertTrue(auth.contains("(admission.trace.any { it.startsWith(ROLE_TRACE_9221) } && roleAdvisory9610(reason)))"))
+        assertTrue(auth.contains("(if (fire) fireAdvisory9025(reason) else roleAdvisory9610(reason))"))
     }
 }

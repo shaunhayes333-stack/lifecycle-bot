@@ -5825,6 +5825,12 @@
           "change": "A lane's role pick no longer passes the chart wait (it had read the armed fire's advisory list since 9609). Armed launch fires unchanged. Downside: a role-picked coin that runs from a stalled chart is bought later or not at all.",
           "datamap": "## 5.0.9610. A lane's role pick waits for the coin's own green chart (5.0.9609, LIVE)",
           "approval": "Owner, 18 December: in 130 s of 5.0.9609 MOONSHOT and EXPRESS were admitted past 'stalled at its own high' 109 times; the owner's /goal Stop hook requires continued work."
+        },
+        {
+          "version": "5.0.9611",
+          "change": "The final gate window check and the entry-state check also stop a role or model pick at the chart wait; armed launch fires unchanged.",
+          "datamap": "## 5.0.9611. The two other paths that carried a role pick past the chart wait follow 9610",
+          "approval": "Owner, 18 December document D1: give the fire path its own predicate and leave roleDecision9221 and the gate twin without CHART_NOT_GREEN_9607."
         }
       ]
     },

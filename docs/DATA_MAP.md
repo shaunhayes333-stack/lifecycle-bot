@@ -10565,3 +10565,7 @@ What was wrong. 9609 put `CHART_NOT_GREEN_9607` on the armed launch fire's advis
 What changed. Role picks now use `roleAdvisory9610`: the fire's list minus the chart wait. An armed launch fire is unchanged. Nothing else a role pick passed before changes; the never-list still binds.
 
 Evidence class: source change and a controlled test only. Not compiled here; CI is the first compile. Whether the 109 admissions-past would have bought winners or losers is not measured. No phone report.
+
+## 5.0.9611. The two other paths that carried a role pick past the chart wait follow 9610
+
+9610 changed the role pick's admission step and its gate check. Two more paths read the armed fire's list for a role or model pick: the final gate's window check (`fireWindowAnswers9074`) and the entry-state check (`entryStateAdvisory9043`). Both now use `roleAdvisory9610` unless the admission carries an armed launch fire. Owner's 18 Dec document, defect D1, names the gate twin. Source change and controlled test only; CI is the first compile; no phone report. Stacked on 9610 before its acceptance because 9610 alone left the defect open.
