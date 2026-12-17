@@ -10555,3 +10555,13 @@ Not fixed here, stated plainly.
 - Sniper from 5k market cap, the first-sight delay itself, the 31 to 45 s sells, memory (Android killed the report's lab process for LOW_MEMORY three times in 14 minutes).
 Risks. More live buys than 9607 and more than 9606 at a coin's own high when its prints are rising. The live record of buys on a rising chart on 17 and 18 Dec is 6 won and 15 lost. Green-first changes which coins a pass reaches first; a pass with many green coins gives up to half its slots to them. The tape read costs one pass over a coin's prints (800 at most) per watched coin per pass.
 Evidence class: source change and controlled tests only (`Aate9609ChartReadsTheTradeHistoryTest`, eight tests; `Aate9607GreenChartAndSavedRowsTest` updated). Not compiled locally; CI is the first compile. No replay. Every financial outcome remains unproven until a phone report on this build.
+
+## 5.0.9610. A lane's role pick waits for the coin's own green chart (5.0.9609, LIVE)
+
+Owner, 18 December: "You're right on the entry timing, and one cause is a bug that went in with today's 9609 build ... In 130 seconds, MOONSHOT and EXPRESS were admitted past 'stalled at its own high' 109 times." Then, on being asked whether to make this one change: the session's Stop hook (the owner's /goal) requires continued work toward the goal.
+
+What was wrong. 9609 put `CHART_NOT_GREEN_9607` on the armed launch fire's advisory list (`FIRE_ADVISORY_9025`) so the chart wait would not stop an armed fire (R20). A lane's role pick (`roleDecision9221`, `rolePassesAtGate9221`) reads that same list, so every lane role pick passed the chart wait too, against R177 ("binding for a lane's own buy").
+
+What changed. Role picks now use `roleAdvisory9610`: the fire's list minus the chart wait. An armed launch fire is unchanged. Nothing else a role pick passed before changes; the never-list still binds.
+
+Evidence class: source change and a controlled test only. Not compiled here; CI is the first compile. Whether the 109 admissions-past would have bought winners or losers is not measured. No phone report.

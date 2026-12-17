@@ -5801,6 +5801,10 @@
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
           "contains": "addTier9302(green9609)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LaneAuthority8577.kt",
+          "contains": "            roleAdvisory9610(d.reason) -> {"
         }
       ],
       "history": [
@@ -5815,6 +5819,12 @@
           "change": "The read takes its prices from the coin's own trade history instead of the bot's polled marks; the no-chart-yet wait is removed (a missing chart refuses nothing); a wait needs a tape read of 3 or more prints; a chart that cleared within 15 s is not made to wait for stalling; the wait no longer stops an armed launch fire; coins whose tape reads GREEN are taken first in a pass. The definition of green and red is unchanged.",
           "datamap": "## 5.0.9609. The chart is read from the coin's own trade history, a missing chart refuses nothing, and green coins are looked at first (report 18 Dec 02:33, 5.0.9607, LIVE)",
           "approval": "Owner, 18 December 00:38: \"I cant keep buying highs dude\"; \"all lanes should be trying to buy into a green chart as a priority! what its doing currently makes no fucking sense at all\"; 02:34, on build 5.0.9607: \"its blocking everything\"; 02:35: \"it pulls the full token history when it draws the data per m8nt. tbetes no excuse\"."
+        },
+        {
+          "version": "5.0.9610",
+          "change": "A lane's role pick no longer passes the chart wait (it had read the armed fire's advisory list since 9609). Armed launch fires unchanged. Downside: a role-picked coin that runs from a stalled chart is bought later or not at all.",
+          "datamap": "## 5.0.9610. A lane's role pick waits for the coin's own green chart (5.0.9609, LIVE)",
+          "approval": "Owner, 18 December: in 130 s of 5.0.9609 MOONSHOT and EXPRESS were admitted past 'stalled at its own high' 109 times; the owner's /goal Stop hook requires continued work."
         }
       ]
     },
