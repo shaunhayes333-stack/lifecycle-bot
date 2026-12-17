@@ -366,6 +366,21 @@ object DataBudget9369 {
             .header(HostCircuitInterceptor.SYNTHETIC_HEADER_6969, "1")   // V5.0.9425 — our own wait, never the provider's failure
             .body("{\"error\":\"DATA_BUDGET_9369\"}".toResponseBody("application/json".toMediaType())).build()
 
+    /**
+     * Pure (V5.0.9598): the report's own sentence once the day's data cap is passed; null under it. The 13:22 and 14:57
+     * reports of 17 Dec named "RugCheck is not answering (5XX=17)" for a stall that was this cap answering 55,835 and
+     * 67,850 reads locally: the cause has to be the first thing the fix queue says.
+     */
+    internal fun capFix9598(usedBytes: Long, refusedReads: Long, pastCapReads: Long, ownerResets: Long): String? {
+        if (usedBytes < TRADING_CEILING_BYTES_9390) return null
+        return "Daily data cap passed (today ${usedBytes / 1_000_000} MB of ${DAY_BUDGET_BYTES_9369 / 1_000_000} MB): streams are shut and " +
+            "background research waits until local midnight; $refusedReads read(s) were answered locally as 599 DATA_BUDGET_9369 and " +
+            "$pastCapReads trading read(s) were sent past the cap. A provider shown as 5XX or 599 beside this line is this cap, not the provider. " +
+            "Owner resets today: $ownerResets -> Stop then Start resets the day's count (DataBudget9369.ownerRestart9392)"
+    }
+    fun capFix9598(nowMs: Long = System.currentTimeMillis()): String? =
+        capFix9598(usedToday9369(nowMs), refused.get(), pastCapLet9597.get(), ownerResets9392.get().toLong())
+
     fun statusLine9369(nowMs: Long = System.currentTimeMillis()): String {
         val u = usedToday9369(nowMs); val p = pace9369(dayFraction(nowMs))
         return "dataBudget9369[today=${u / 1_000_000}MB pace=${p / 1_000_000}MB budget=${DAY_BUDGET_BYTES_9369 / 1_000_000}MB " +
