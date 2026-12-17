@@ -94,6 +94,8 @@ object TradePath9074 {
         // V5.0.9087 — the last live legs, each with its own clock (decision -> call -> send -> confirmed) and price age
         val legs9087 = try { com.lifecyclebot.engine.truth.ExecTrace9087.recentLines9087() } catch (_: Throwable) { emptyList() }
         if (legs9087.isNotEmpty()) sb.append("               last live legs:\n").append(legs9087.joinToString("") { "                 $it\n" })
+        // V5.0.9598 — the data cap is named first when it is what stopped the reads (17 Dec: the queue blamed RugCheck).
+        try { com.lifecyclebot.network.DataBudget9369.capFix9598(nowMs)?.let { fixes += DiagnosisBrief8438.Fix8438(9_900.0, "FAULT", it) } } catch (_: Throwable) {}
         if (RugcheckScore8399.silent9074(rc)) fixes += DiagnosisBrief8438.Fix8438(9_500.0, "FAULT",
             "RugCheck is not answering (${rc.entries.sortedByDescending { it.value }.joinToString(",") { "${it.key}=${it.value}" }}): " +
                 "it is a critical live proof, so every live buy waits on RUGCHECK_PENDING_OR_UNKNOWN until it expires -> the RugCheck API " +

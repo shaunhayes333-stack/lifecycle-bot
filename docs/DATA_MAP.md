@@ -10303,3 +10303,14 @@ Hours export (same build). Owner, 17 Dec: "we have data to hours yeah not 15 min
 **Downside, stated.** A day can now cost more than 10 GB. From the 04:56 report's per-host bytes the reads that go on were roughly 30 MB in 11 min (about 160 MB an hour); that is an estimate from one 11-minute session, not a measurement of a past-cap day. `pastCapReads9597` and `today` in the report measure it on the phone.
 
 **Evidence status.** Source change and controlled test (`Aate9597TradingReadsPastCapTest`). Not replayed; no phone result yet. It restores reads; it does not show any trade will profit.
+
+## 5.0.9598. The report names the data cap first
+
+Report text only; no gate, size, order, exit or data rule changes.
+
+The 13:22 (5.0.9595) and 14:57 (5.0.9596) reports of 17 December showed `dataBudget9369[today=15216MB / 15755MB budget=10000MB … refusedHttp=55835 / 67850]`, and the fix queue's item for the stall read "RugCheck is not answering (5XX=17)". The 17 answers were the cap's own local 599s. The owner was pointed at a provider that had not failed.
+
+- `DataBudget9369.capFix9598` (pure): null under the cap; past it, one sentence with the day's megabytes, the reads answered locally, the trading reads sent past the cap (9597), the owner resets today, and the way out (Stop then Start).
+- `TradePath9074.block9074` adds it to the fix queue at weight 9,900, above the RugCheck item (9,500), so it is read first.
+
+Evidence status: source change and a controlled test (`Aate9598DataCapNamedFirstTest`). No phone report carries the line yet. It changes no trade and shows nothing about profit.
