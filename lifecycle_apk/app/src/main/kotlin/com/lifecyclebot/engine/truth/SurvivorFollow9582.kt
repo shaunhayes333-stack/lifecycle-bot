@@ -156,6 +156,36 @@ object SurvivorFollow9582 {
         verdict[i] = (if (admitted) "ADMIT@" else "REFUSE:" + reason.take(48) + "@") + lane.take(16)
     }
 
+    // V5.0.9599 — owner, 17 Dec: "it has to capture these trades early". The 14:57 report: fillGapP50=24.7 % and 1,153 of
+    //    1,955 followed coins unmarked. A followed coin was priced only by the labeler's 5 s sweep, and only when other work had
+    //    already left a mark for it, so a doubling was seen late or never. Each witnessed curve print now marks its own coin.
+    private var printMarks9599 = 0L
+    private var printFires9599 = 0L
+
+    /** Pure: the curve venue alone feeds the follow list from prints (a pool print can name its venue two ways). */
+    internal fun printFeeds9599(venue: String): Boolean = venue == "pump.curve"
+
+    /** Pure: a print's USD price from its SOL price; NaN when either is unread. */
+    internal fun printUsd9599(priceSol: Double, solUsd: Double): Double =
+        if (!priceSol.isFinite() || priceSol <= 0.0 || !solUsd.isFinite() || solUsd <= 0.0) Double.NaN else priceSol * solUsd
+
+    /** TradeTape8100, before it reads a SOL rate: is this print's coin followed on a venue prints may mark? */
+    fun follows9599(mint: String, venue: String): Boolean {
+        if (!printFeeds9599(venue)) return false
+        synchronized(this) { return index.containsKey(mint) }
+    }
+
+    /** TradeTape8100, on a witnessed print of a followed coin: the same [onMark] the sweep calls, at the print's own time. */
+    fun onPrint9599(mint: String, eventMs: Long, priceSol: Double, recvMs: Long, venue: String, solUsd: Double): Boolean {
+        if (!printFeeds9599(venue) || eventMs <= 0L || eventMs > recvMs) return false
+        val usd = printUsd9599(priceSol, solUsd)
+        if (usd.isNaN()) return false
+        synchronized(this) { if (!index.containsKey(mint)) return false; printMarks9599++ }
+        val fired = onMark(mint, usd, eventMs, recvMs, venue)
+        if (fired) synchronized(this) { printFires9599++ }
+        return fired
+    }
+
     /**
      * One price the bot already holds for a followed coin: [px] USD per token, printed at [observedAtMs]. Returns true when
      * this mark triggered a re-look. Allocates nothing unless a shadow buy closes or a re-look is dispatched. [venue] is the
@@ -299,7 +329,7 @@ object SurvivorFollow9582 {
         for (i in 0 until CAP_9582) { mints[i] ?: continue; if (shState[i].toInt() != 0) open++; if (firstPx[i] <= 0.0) unmarked++ }
         return "survivorFollow9582{followed=$followed active=$size unmarked=$unmarked evicted=$evicted expired=$expired refusedFull=$refusedFull " +
             "doublings=$doublings earlySteps9589=$earlySteps9589 reLooks=$reLookCount rateLimited=$rateLimited reLookAdmitted=$reLookAdmitted shadowBuys=$shadowBuys " +
-            "won50=$won50 over200=$over200 stopped=$stopped flat=$flat open=$open fillGapP50=${gapP50()}% " +
+            "won50=$won50 over200=$over200 stopped=$stopped flat=$flat open=$open fillGapP50=${gapP50()}% printMarks9599=$printMarks9599 printFires9599=$printFires9599 " +
             "otherVenueMarks9583=$otherVenueMarks venueMoves9583=$venueMoves venueClosed9583=$venueClosed priceJumps9596=$unitJumps9596 " +
             "rule=re-look at ${TRIGGER_X_9582}x the last look on the coin's own venue; shadow half +50 half +200 stop 15; shadow is a record, not an order}"
     }
@@ -364,7 +394,7 @@ object SurvivorFollow9582 {
     @Synchronized internal fun resetForTest() {
         index.clear(); for (i in 0 until CAP_9582) clear(i); size = 0
         minuteStamps.fill(0L); minuteAt = 0; gapN = 0; recent.fill(null); recentAt = 0
-        followed = 0; evicted = 0; refusedFull = 0; expired = 0; doublings = 0; earlySteps9589 = 0; reLookCount = 0; rateLimited = 0; reLookAdmitted = 0
+        followed = 0; evicted = 0; refusedFull = 0; expired = 0; doublings = 0; earlySteps9589 = 0; reLookCount = 0; rateLimited = 0; reLookAdmitted = 0; printMarks9599 = 0; printFires9599 = 0
         shadowBuys = 0; won50 = 0; over200 = 0; stopped = 0; flat = 0; otherVenueMarks = 0; venueMoves = 0; venueClosed = 0; unitJumps9596 = 0
         onReLook = null; file9582 = null; savedAtMs = 0L
     }

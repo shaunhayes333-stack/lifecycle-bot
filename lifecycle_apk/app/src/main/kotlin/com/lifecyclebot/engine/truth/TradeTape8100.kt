@@ -178,6 +178,9 @@ object TradeTape8100 {
             lap9209 = FanoutClock9209.lap(FanoutClock9209.BASE_BREAKOUT, lap9209)
             LaunchPrints8942.onPrint8942(mint, eventMs)   // V5.0.8942 — feature publication precedes the milestone wake
             try { ProbationPrice9514.onPrint9514(mint, eventMs, priceSol) } catch (_: Throwable) {}   // V5.0.9514 — a parked coin's own price
+            // V5.0.9599 — a followed coin's own curve print marks it now (was: the labeler's 5 s sweep, when a mark existed)
+            try { if (SurvivorFollow9582.follows9599(mint, venue)) SurvivorFollow9582.onPrint9599(mint, eventMs, priceSol, recvMs, venue,
+                com.lifecyclebot.engine.WalletManager.labelSolPrice8580(recvMs)) } catch (_: Throwable) {}
             // V5.0.8756 — a witnessed print is also the fast exit's tick (the paper book stops on the print, not the next sweep)
             // and, with its wallet, the graded smart-money signal's input.
             try { MemePaperTrader8544.onPrint8756(mint, priceSol, eventMs) } catch (_: Throwable) {}

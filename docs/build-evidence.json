@@ -1,64 +1,66 @@
 {
-  "version": "5.0.9598",
-  "baseline": "2003118568dd274e276e26f4a017eee22ef8a396",
-  "hypothesis": "The 13:22 and 14:57 reports of 17 Dec blamed 'RugCheck is not answering (5XX=17)' for a stall caused by the daily data cap (15,216 MB and 15,755 MB of 10,000 MB; 55,835 and 67,850 reads answered locally). Naming the cap first in the fix queue, with its own numbers and the Stop-then-Start reset, should make the next such stall readable at a glance. Report text only.",
+  "version": "5.0.9599",
+  "baseline": "23dcff122fe47fb31360696cf1bfe69d094f632e",
+  "hypothesis": "The re-look rule wins on the hours export only when the buy lands at the doubling price (203 of 411 coins won +50%, 14-17 Dec); at the bot's next real look (median 203 s later, median 2.7x) it loses. The 14:57 report of 17 Dec showed 1,153 of 1,955 followed coins never marked and shadow fills a median 24.7% above the trigger, because a followed coin was marked only by a 5-second sweep over marks other work left. Feeding each witnessed curve print of a followed coin into the same mark path should let the doubling be seen on the print that shows it.",
   "authority": {
-    "entry": "Unchanged. No gate, size, order or data rule change; one report line added.",
+    "entry": "Unchanged authority. The re-look trigger (2.0x), its per-coin and per-minute limits and its route through the same lanes, admission and safety checks are unchanged; it is only marked sooner and for more coins, so it may fire more often.",
     "exit": "Unchanged."
   },
   "regression_risks": [
-    "The new line appears only past the 10 GB cap; a stall from another local refusal (host cool-down, Birdeye budget) is still not named by it.",
-    "DataBudget9369.kt and TradePath9074.kt were not compiled locally; the pure sentence was checked in a standalone copy.",
-    "Do not treat source contract checks as full Android or live behavior proof.",
-    "A clearer report does not show any trade will profit."
+    "More marks mean more re-look dispatches (bounded by the existing 20 a minute and one a coin a minute); each still passes every lane and safety check.",
+    "onPrint9599 takes the follow list's lock on each curve print of a followed coin; followed coins are capped at 2,000.",
+    "TradeTape8100.kt was not compiled locally; SurvivorFollow9582.kt was, with its tests.",
+    "AMM and other-pool prints are not fed, so a migrated followed coin still relies on the sweep.",
+    "The simulation behind the rule cannot see a 15% dip before +50%; no live or paper fill record shows the rule profitable yet.",
+    "Do not treat source contract checks as full Android or live behavior proof."
   ],
   "metrics": {
     "discovery": {
-      "mechanism": "No change claimed in this metric.",
-      "measure": "Same inputs before and after; no change claimed in this metric.",
-      "acceptance": "No unexpected change on the adjacent controls.",
-      "missing": "No live before/after capture for 5.0.9598 yet; 5.0.9597 has not reported from a phone either."
+      "mechanism": "Followed coins are marked by each witnessed curve print as well as the 5-second sweep.",
+      "measure": "printMarks9599, printFires9599 and fillGapP50 on the follow-list status line, per coin in the shadow record.",
+      "acceptance": "fillGapP50 below the 24.7% of 17 Dec with no fall in the sweep's own marks.",
+      "missing": "No live before/after capture for 5.0.9599; 5.0.9597 and 5.0.9598 have not reported from a phone either."
     },
     "buys": {
       "mechanism": "No change claimed in this metric.",
       "measure": "Same inputs before and after; no change claimed in this metric.",
       "acceptance": "No unexpected change on the adjacent controls.",
-      "missing": "No live before/after capture for 5.0.9598 yet; 5.0.9597 has not reported from a phone either."
+      "missing": "No live before/after capture for 5.0.9599; 5.0.9597 and 5.0.9598 have not reported from a phone either."
     },
     "decision_delay": {
       "mechanism": "No change claimed in this metric.",
       "measure": "Same inputs before and after; no change claimed in this metric.",
       "acceptance": "No unexpected change on the adjacent controls.",
-      "missing": "No live before/after capture for 5.0.9598 yet; 5.0.9597 has not reported from a phone either."
+      "missing": "No live before/after capture for 5.0.9599; 5.0.9597 and 5.0.9598 have not reported from a phone either."
     },
     "buy_delay": {
       "mechanism": "No change claimed in this metric.",
       "measure": "Same inputs before and after; no change claimed in this metric.",
       "acceptance": "No unexpected change on the adjacent controls.",
-      "missing": "No live before/after capture for 5.0.9598 yet; 5.0.9597 has not reported from a phone either."
+      "missing": "No live before/after capture for 5.0.9599; 5.0.9597 and 5.0.9598 have not reported from a phone either."
     },
     "speed": {
       "mechanism": "No change claimed in this metric.",
       "measure": "Same inputs before and after; no change claimed in this metric.",
       "acceptance": "No unexpected change on the adjacent controls.",
-      "missing": "No live before/after capture for 5.0.9598 yet; 5.0.9597 has not reported from a phone either."
+      "missing": "No live before/after capture for 5.0.9599; 5.0.9597 and 5.0.9598 have not reported from a phone either."
     },
     "profit_capture": {
       "mechanism": "No change claimed in this metric.",
       "measure": "Same inputs before and after; no change claimed in this metric.",
       "acceptance": "No unexpected change on the adjacent controls.",
-      "missing": "No live before/after capture for 5.0.9598 yet; 5.0.9597 has not reported from a phone either."
+      "missing": "No live before/after capture for 5.0.9599; 5.0.9597 and 5.0.9598 have not reported from a phone either."
     },
     "net_equity": {
       "mechanism": "No change claimed in this metric.",
       "measure": "Same inputs before and after; no change claimed in this metric.",
       "acceptance": "No unexpected change on the adjacent controls.",
-      "missing": "No live before/after capture for 5.0.9598 yet; 5.0.9597 has not reported from a phone either."
+      "missing": "No live before/after capture for 5.0.9599; 5.0.9597 and 5.0.9598 have not reported from a phone either."
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/DataBudget9369.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TradePath9074.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SurvivorFollow9582.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -120,24 +122,24 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9595FollowedStaysInScopeTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9596PriceJumpTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9596HoursSlimTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9598DataCapNamedFirstTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9599PrintMarksFollowTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/DataBudget9369.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9598DataCapNamedFirstTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TradePath9074.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9598DataCapNamedFirstTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SurvivorFollow9582.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9599PrintMarksFollowTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9599PrintMarksFollowTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "eb3749f9a6dab9f86fe7f3297d7fe2ae9be8dcb88166bf13cfb39c941a4eb59b",
+    "tested_change": "21a6ed084a2e6186a7eec075219977f99309b17cec2cb38b9efb512605f18b13",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": {
-    "before": "17 Dec reports (5.0.9595 13:22, 5.0.9596 14:57): past the data cap the fix queue named 'RugCheck is not answering (5XX=17)'; the cap was not named.",
-    "after_prediction": "Past the cap the fix queue carries 'Daily data cap passed (today N MB of 10000 MB)…' above the RugCheck item; under the cap nothing is added.",
-    "after_measured": "Controlled test only (Aate9598DataCapNamedFirstTest) and a standalone compile of the sentence with the 14:57 figures. No phone report yet.",
+    "before": "17 Dec 14:57 report (5.0.9596): followed=1,955, 1,153 never marked, reLooks=8, reLookAdmitted=0, shadowBuys=4, fillGapP50=24.7%.",
+    "after_prediction": "printMarks9599 rises with curve prints of followed coins; fillGapP50 falls toward the print-to-print step; more re-looks fire near 2.0x.",
+    "after_measured": "Controlled tests only (Aate9599PrintMarksFollowTest 4, Aate9582SurvivorFollowTest and Aate9596PriceJumpTest, 19 of 19 locally). No phone report.",
     "live_status": "unproven"
   }
 }

@@ -10314,3 +10314,16 @@ The 13:22 (5.0.9595) and 14:57 (5.0.9596) reports of 17 December showed `dataBud
 - `TradePath9074.block9074` adds it to the fix queue at weight 9,900, above the RugCheck item (9,500), so it is read first.
 
 Evidence status: source change and a controlled test (`Aate9598DataCapNamedFirstTest`). No phone report carries the line yet. It changes no trade and shows nothing about profit.
+
+## 5.0.9599. A followed coin is marked by each curve print, not only by the 5-second sweep
+
+No gate, size, stop, exit or safety check changes. The re-look rule (5.0.9582) keeps its trigger, its limits and its route through the same lanes and checks.
+
+The 14:57 report of 17 December (5.0.9596) showed the follow list holding 1,955 coins of which 1,153 had never been marked, 8 re-looks, and shadow buys landing a median 24.7% above the doubling price. A followed coin was marked only when `ForwardReturnLabeler7731.tick` (every 5 seconds) found a native mark that other work had left for it. On the hours export of 14-17 December the same rule, bought at the doubling price, won +50% on 203 of 411 coins; bought at the bot's next real look (median 203 seconds later, median 2.7x) it lost. The rule depends on seeing the doubling when it prints.
+
+- `SurvivorFollow9582.follows9599` / `onPrint9599`: a witnessed pump.fun curve print (`venue == "pump.curve"`, event time not after receive time, finite positive price and SOL/USD) of a coin already on the follow list is passed to the same `onMark`, in USD (`priceSol * WalletManager.labelSolPrice8580`), the unit the labeler's curve mark uses. AMM and other-pool prints are not fed (their price unit is not proven equal to the stored look price).
+- `TradeTape8100.launchEvidence8750` calls it beside the probation hook. The 5-second sweep stays.
+- Status line: `printMarks9599`, `printFires9599`.
+
+Evidence status: source change and controlled tests (`Aate9599PrintMarksFollowTest`, with the 9582 and 9596 follow-list tests, 19 of 19 locally). `TradeTape8100.kt` was not compiled locally. No phone report yet: whether `fillGapP50` falls and whether a re-look then buys in time is unmeasured. The hours-file simulation cannot see a 15% dip before the +50%, so its win share is an upper reading.
+
