@@ -1,16 +1,14 @@
 {
-  "version": "5.0.9619",
-  "baseline": "9096f7645090a2346d6ad2e537d007d576b1668f",
-  "hypothesis": "The 18 Dec 13:46 report (5.0.9617), coin by coin: 29 of the 32 4x runners refused at EXECUTION_ECONOMICS_8136 were 0-65 s old on a lane move of 0.0-4.7 read from a handful of bars, a move they were too young to have (ABSOLUTE +6,356 % at 33 s, QSD +4,977 % at 4 s, GAMB +1,536 % at 9 s, THÖNK +2,350 % at 36 s). The spent-move coins that had already run mostly fell afterwards (FROSTYTO -92 %, BEbsmB -93 %, 7Kd9Bs -78 %) and stay refused. A LIVE coin an early engine named in the last 30 s, lane-qualified and too young for a move read, with every safety, life, fresh-top and chart guard clear, is now admitted on its own readings with its trip recorded, never refused by the trip alone (S11). The early desk no longer ends a coin's record at a 15 % drop; it follows the coin through the dip.",
+  "version": "5.0.9620",
+  "baseline": "deb98daa180f5cdbdd9eff09607cb6cedce5e945",
+  "hypothesis": "CI runs 50222436776 (5.0.9618) and 50225194237 (5.0.9619) built and signed the APK and failed the complete historical suite on two retained cases, both from 5.0.9618's half-peak green floor under +20 %: Aate9499LiveProfitTest.manualWinnerPathsCannotBecomeAutomaticFullExits (an owner's manual MOONSHOT winner -11.6, +12.5, +1.6, ... +80.8 would have been sold whole at +1.6) and Aate9465ProfitConsumerTest.theActualNetFloorDoesNotChargeTheRoundTripTwice. The half-peak floor is withdrawn and the floor is 5.0.9617's again; the Sender tip cap (R183) and the early-desk admit (R184) are unchanged.",
   "authority": {
-    "entry": "New LIVE admit EARLY_DESK_FIRST_9619 in CandidateAdmission8136, beside R179's pocket: early-desk engine named the coin in the last 30 s, lane natively qualified, history unavailable or hot launch, fresh price, critical facts read, no safety / structure / life-spent / fresh-top / chart wait. LaneAuthority8577, FinalDecisionGate's final-size re-quote and EntryEconomics8329's send keep it without a cost-only refusal; the send keeps the 2 % band and chase cap. No pooled record decides it.",
-    "exit": "Unchanged: the lane's own exits, including 5.0.9618's half-peak green floor.",
-    "release": "Unchanged: every send check, the 2 % decision band, slippage cap and the 5.0.9618 tip cap."
+    "entry": "Unchanged from 5.0.9619.",
+    "exit": "A riding lane's armed green floor under +20 % is net break-even + 0.5 again (5.0.9617); 5.0.9618's half-peak floor is withdrawn.",
+    "release": "Unchanged from 5.0.9619 (Sender tip cap stays)."
   },
   "regression_risks": [
-    "A young lane-qualified coin an engine named can now be bought where the trip would have refused it; some of those coins fall. Every safety, life, fresh-top and chart guard still runs first, and each such buy is graded by token in the next report (deskAdmits9619).",
-    "The desk's report rows now show a coin's run after a 15 % dip instead of ending at it; nothing reads those rows for a decision.",
-    "A coin named by an engine before its pass and passed more than 30 s later is not this admit; it is decided as before."
+    "ByMS9y2nee85's path (+16.7 % peak sold at +0.0 %) is again sold at break-even; the retained manual winner (+12.5, +1.6, ... +80.8) is held, as on 5.0.9617."
   ],
   "metrics": {
     "discovery": {
@@ -26,9 +24,9 @@
       "missing": "No phone report for this build."
     },
     "buy_delay": {
-      "mechanism": "Unchanged send path.",
-      "measure": "exec5s9115 BUY for EARLY_DESK_FIRST_9619 legs.",
-      "acceptance": "Not slower than 5.0.9617's BUY p50 4.4 s.",
+      "mechanism": "No change claimed in this metric.",
+      "measure": "Same inputs before and after; no change claimed in this metric.",
+      "acceptance": "No unexpected change on the adjacent controls.",
       "missing": "No phone report for this build."
     },
     "speed": {
@@ -38,21 +36,21 @@
       "missing": "No phone report for this build."
     },
     "profit_capture": {
-      "mechanism": "Young coins an engine named are bought at their launch minute instead of refused on a move they were too young to have.",
-      "measure": "Per position: each EARLY_DESK_FIRST_9619 buy's realised return and peak, beside the desk's own row for the same coin.",
-      "acceptance": "Per token in the next report.",
+      "mechanism": "Restores the 5.0.9617 green floor under +20 %.",
+      "measure": "The retained manual-winner and actual-net-floor tests; riding exits with a +6.5 % to +20 % peak per token in the next report.",
+      "acceptance": "Both retained tests pass; no riding exit sells a dip from a sub-20 peak above break-even + 0.5.",
       "missing": "No phone report for this build."
     },
     "net_equity": {
-      "mechanism": "As profit_capture.",
-      "measure": "Per lot net after cost for EARLY_DESK_FIRST_9619 positions.",
+      "mechanism": "As profit_capture; the tip cap stays.",
+      "measure": "Per lot net after cost, next report.",
       "acceptance": "Unproven until a phone report.",
       "missing": "No phone report for this build."
     },
     "buys": {
-      "mechanism": "EARLY_DESK_FIRST_9619 admits young named coins the cost check refused on a 0.0 move.",
-      "measure": "deskAdmits9619 and each such buy's ticket, fill and close by token.",
-      "acceptance": "Admitted and executed counts rise; every such buy graded per token.",
+      "mechanism": "No change claimed in this metric.",
+      "measure": "Same inputs before and after; no change claimed in this metric.",
+      "acceptance": "No unexpected change on the adjacent controls.",
       "missing": "No phone report for this build."
     }
   },
@@ -95,6 +93,8 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9230RunnerHunterTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9456TargetBehaviourTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9462HeapOwnersAndFluidExitsTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9465ProfitConsumerTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9499LiveProfitTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9507ExecutableFloorTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9513FluidSizeTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9513PumpDataCostTest.kt",
@@ -159,23 +159,20 @@
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EarlyDesk9600.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9619EarlyDeskLiveTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9619EarlyDeskLiveTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaneAuthority8577.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9619EarlyDeskLiveTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9619EarlyDeskLiveTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EntryEconomics8329.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9619EarlyDeskLiveTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Exits8363.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9499LiveProfitTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TradeCost9618.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9618TradeCostTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "9b67389ce71152e9045a938a558237613dcb3c84df354922f7ae27939cb516bb",
+    "tested_change": "f14c05decc4953fb2ab624e9a76173f8b553705dc9774fee0d63e8be8e8e1503",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": {
-    "before": "5.0.9618 (9096f76): a fresh pump.fun coin with a 0.0 lane move is refused at EXECUTION_ECONOMICS_8136 whatever named it; the early desk ends a coin's record at a 15 % drop.",
-    "after_prediction": "A young lane-qualified coin an engine named in the last 30 s, every guard clear, is admitted and sent with only price guards at the send; the desk records the coin's run after a dip.",
-    "after_measured": "Local: production EarlyDesk9600.kt and EntryEconomics8329.deskChase9619 compiled with Kotlin 2.0.21; checks passed: 30 s freshness, the send's price guards (OVER_CAP, EXHAUSTED_RALLY, unavailable) and no cost refusal, a -30 % dip then +300 % graded T75, a -16 % dip then +200 % graded T75, a 99 % collapse followed to DIPPED at four hours, the R173 confluence pass and report line unchanged. CandidateAdmission8136, LaneAuthority8577, FinalDecisionGate and the Android tests run in CI.",
+    "before": "5.0.9619 (deb98da): CI built the APK; complete suite failed Aate9499LiveProfitTest.manualWinnerPathsCannotBecomeAutomaticFullExits (expected 0.25, was 1.0) and Aate9465ProfitConsumerTest.theActualNetFloorDoesNotChargeTheRoundTripTwice (expected 0.5, was 4.0).",
+    "after_prediction": "Both pass on the restored 5.0.9617 floor; nothing else in the suite changes.",
+    "after_measured": "Local: Exits8363.kt and the two pinned tests are byte-identical to 5.0.9617 (4604563), where both retained tests passed in CI run 50142992217. Gradle runs in CI.",
     "live_status": "unproven"
   }
 }
