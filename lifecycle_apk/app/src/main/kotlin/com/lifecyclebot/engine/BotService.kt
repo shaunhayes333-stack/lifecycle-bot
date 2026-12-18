@@ -27658,6 +27658,16 @@ if (hotExitHandledSweep) {
             ErrorLogger.debug("BotService", "Banned token ${ts.symbol} shadow-retained in protected intake")
             return
         }
+        // V5.0.9628 — a live pump.fun coin far under $10k (< $7k) stops here, before the safety read and every lane.
+        if (!cfg.paperMode && !ts.position.isOpen) {
+            val early9628 = try {
+                com.lifecyclebot.engine.truth.EntryZone9627.refuseBeforeLanes9628(ts, com.lifecyclebot.engine.truth.EntryZone9627.WARM_FROM_MCAP_USD_9628)
+            } catch (_: Throwable) { null }
+            if (early9628 != null) {
+                try { PipelineHealthCollector.labelInc("${early9628}_BEFORE_SAFETY_9628") } catch (_: Throwable) {}
+                return cycleExit8869("ENTRY_ZONE_9628")
+            }
+        }
         
         // ── Rug Detection - Learn from sudden liquidity/price drops ──
         if (ts.history.size >= 3) {

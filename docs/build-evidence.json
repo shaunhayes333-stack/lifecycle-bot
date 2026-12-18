@@ -1,14 +1,15 @@
 {
- "version": "5.0.9629",
- "baseline": "97610708af28426c48383077aba3897b42ef9c1b",
- "hypothesis": "CI repair for 5.0.9627/9628: the new_dead_code guard failed on three constants/lines referenced only in their own file (PUMP_LAUNCH_MIN_MCAP_USD_9627, receiverLine9628, CURVE_OWNS_DEPTH_MAX_AGE_MS_9628). They are now private; no behaviour change. 9628's changes stand as described in DATA_MAP 9628.",
+ "version": "5.0.9630",
+ "baseline": "099d7504d95580b243c149d1d0cbe4fca6963cfa",
+ "hypothesis": "Owner 18 Dec, \"the first check should clear any subsequent checks\": 9628's $10k door ran after the safety read. A live pump.fun coin under $7k now stops before the safety read and every lane; $7k-$10k still warms its safety report so the 10k-cross pass is not held by it. Both doors queue the $10k wake.",
  "authority": {
   "entry": "processTokenCycle: EntryZone9627.refuseBeforeLanes9628 after FATAL_SUPPRESSION; Executor.liveBuy 9627 door unchanged.",
   "liquidity": "TokenFacts.writeLiquidity refuses pool-vault offers under an active curve; OnChainDepth8038.Read.depthSol9628.",
   "handoff": "SpecialistOwnership7951.yieldReceiver8136 filters receivers by EntryZone9627.receiverFits9628."
  },
  "regression_risks": [
-  "Visibility only; none expected."
+  "Pump.fun coins under $7k get no safety read or rug-learning row until they reach $7k.",
+  "A coin that jumps from under $7k straight past $10k decides its first cross on a cold safety read (one synchronous read)."
  ],
  "metrics": {
   "discovery": {
@@ -30,7 +31,7 @@
    "missing": "No matched before/after handset evidence; no trading outcome claimed."
   },
   "speed": {
-   "mechanism": "Sub-$10k pump.fun coins exit before V3 and the lane election (allocation per pass).",
+   "mechanism": "Sub-$7k pump.fun coins skip the safety read and every downstream stage.",
    "measure": "Same inputs before and after; no change claimed in this metric.",
    "acceptance": "No unexpected change on the adjacent controls.",
    "missing": "No matched before/after handset evidence; no trading outcome claimed."
@@ -55,8 +56,8 @@
   }
  },
  "sources": [
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EntryZone9627.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TokenFacts.kt",
   "AATE_VERSION",
   "lifecycle_apk/AATE_VERSION"
  ],
@@ -86,11 +87,11 @@
  ],
  "non_regression": {
   "coverage": {
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EntryZone9627.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9628OneCheckPerCoinTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TokenFacts.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9628OneCheckPerCoinTest.kt"
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9628OneCheckPerCoinTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EntryZone9627.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9628OneCheckPerCoinTest.kt"
   },
   "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-  "tested_change": "f1760ee17112aa2df1a779af7e2345b43f99dc3dc83dea5470172baa0d2c25b6",
+  "tested_change": "4484936f309bb09f9c3518b6fc68b5d6f4deecf5a20895059be42b9431de2018",
   "controls": 144,
   "historical_failure_flips": 36,
   "unexplained_changes": [],

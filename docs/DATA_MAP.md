@@ -10823,3 +10823,7 @@ After (5.0.9628):
 
 Investigated, not changed: the 13 fill-basis conflicts (episodeReturns9496) carry fill 0.0517 SOL against an implied 0.05324 SOL basis, the return percent taken on a fee-inclusive cost; -0.044 SOL in total, a denominator convention, not missing money.
 
+## The zone door answers before the safety read far under $10k (9630)
+
+5.0.9628's door sat after the fatal-suppression check, so a pump.fun coin at $1.5k-$7k still ran the 10-minute safety read (RugCheck, holders, authority) and rug learning every cycle before being refused. From 5.0.9630 a live coin under $7k stops right after the banned-token check (`EntryZone9627.WARM_FROM_MCAP_USD_9628`); from $7k to $10k the safety read still runs (so the $10k cross is decided on a warm safety report) and the 9628 door refuses it before any lane. Both doors put the coin on the $10k wake.
+

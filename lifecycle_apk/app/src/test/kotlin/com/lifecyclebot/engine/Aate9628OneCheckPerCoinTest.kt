@@ -22,6 +22,8 @@ class Aate9628OneCheckPerCoinTest {
         assertNull("other launchpads keep their lane zones", EntryZone9627.coinDoor9628(other, 3_000.0))
         assertNull("an unread cap is not answered here; the buy door refuses it", EntryZone9627.coinDoor9628(pump, null))
         assertNull(EntryZone9627.coinDoor9628(pump, Double.NaN))
+        assertNull("warm band: the safety read runs", EntryZone9627.coinDoor9628(pump, 8_000.0, EntryZone9627.WARM_FROM_MCAP_USD_9628))
+        assertEquals("ENTRY_ZONE_PUMP_LAUNCH_BELOW_10K_9627", EntryZone9627.coinDoor9628(pump, 4_000.0, EntryZone9627.WARM_FROM_MCAP_USD_9628))
     }
 
     @Test fun crossingTenThousandWakesOnlyACoinTheDoorRefused() {
@@ -51,9 +53,12 @@ class Aate9628OneCheckPerCoinTest {
 
     @Test fun theDoorRunsBeforeAnyLaneAndTheCrossWakesTheCoin() {
         val b = src("engine/BotService.kt")
-        val door = b.indexOf("return cycleExit8869(\"ENTRY_ZONE_9628\")")
-        assertTrue(door > b.indexOf("return cycleExit8869(\"FATAL_SUPPRESSION\")"))
-        assertTrue(door < b.indexOf("return cycleExit8869(\"V3_FATAL\")"))
+        val early = b.indexOf("return cycleExit8869(\"ENTRY_ZONE_9628\")")
+        val late = b.lastIndexOf("return cycleExit8869(\"ENTRY_ZONE_9628\")")
+        assertTrue("far under 10k: before the safety read", early > b.indexOf("BannedTokens.isBanned(mint)") && early < b.indexOf("val report = runSafetyCheck()"))
+        assertTrue(b.substring(early - 400, early).contains("EntryZone9627.WARM_FROM_MCAP_USD_9628"))
+        assertTrue(late > b.indexOf("return cycleExit8869(\"FATAL_SUPPRESSION\")"))
+        assertTrue(late < b.indexOf("return cycleExit8869(\"V3_FATAL\")"))
         assertTrue(b.contains("EntryZone9627.onCap9628(mint, ts.lastMcap)"))
         assertTrue(b.contains("EntryZone9627.WAKE_ORIGIN_9628, onceKey = \"\$mint|9628\""))
     }

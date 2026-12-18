@@ -42,17 +42,21 @@ object EntryZone9627 {
     private val woken9628 = java.util.concurrent.atomic.AtomicLong(0)
 
     /** Pure: the coin-level refusal before lanes, or null. An unread cap is not answered here (the buy door refuses it). */
-    fun coinDoor9628(mint: String, mcapUsd: Double?): String? {
+    fun coinDoor9628(mint: String, mcapUsd: Double?, belowUsd: Double = PUMP_LAUNCH_MIN_MCAP_USD_9627): String? {
         val cap = mcapUsd?.takeIf { it.isFinite() && it > 0.0 } ?: return null
-        return if (mint.endsWith("pump") && cap < PUMP_LAUNCH_MIN_MCAP_USD_9627) "ENTRY_ZONE_PUMP_LAUNCH_BELOW_10K_9627" else null
+        return if (mint.endsWith("pump") && cap < minOf(belowUsd, PUMP_LAUNCH_MIN_MCAP_USD_9627)) "ENTRY_ZONE_PUMP_LAUNCH_BELOW_10K_9627" else null
     }
 
+    /** Under this cap the door answers before the safety read; from here to $10k the safety read warms so the cross buys fast. */
+    const val WARM_FROM_MCAP_USD_9628 = 7_000.0
+
     /** The coin door for [ts]; a refused coin waits for its cap to cross the floor. */
-    fun refuseBeforeLanes9628(ts: com.lifecyclebot.data.TokenState, nowMs: Long = System.currentTimeMillis()): String? {
+    fun refuseBeforeLanes9628(ts: com.lifecyclebot.data.TokenState, belowUsd: Double = PUMP_LAUNCH_MIN_MCAP_USD_9627,
+                              nowMs: Long = System.currentTimeMillis()): String? {
         val cap = try {
             com.lifecyclebot.engine.MarketDataIntegrity6492.trustedMarketCapUsd(ts.lastMcap, ts.symbol, "ENTRY_ZONE_9628", ts.lastLiquidityUsd)
         } catch (_: Throwable) { null }
-        val why = coinDoor9628(ts.mint, cap) ?: return null
+        val why = coinDoor9628(ts.mint, cap, belowUsd) ?: return null
         if (waiting9628.size >= MAX_WAITING_9628 && !waiting9628.containsKey(ts.mint)) waiting9628.keys.firstOrNull()?.let { waiting9628.remove(it) }
         waiting9628[ts.mint] = nowMs
         doorRefused9628.incrementAndGet()
