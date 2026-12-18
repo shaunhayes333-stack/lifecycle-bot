@@ -10653,3 +10653,39 @@ CI run 50225194237 (5.0.9619, and 50222436776 for 5.0.9618) built and signed the
 - `Aate9465ProfitConsumerTest.theActualNetFloorDoesNotChargeTheRoundTripTwice` (expected the +0.5 floor at a +8 peak, got +4.0): the same change.
 
 What changed. The green floor under +20 % is 5.0.9617's again (net break-even + 0.5 once the peak clears +6.5 %); the two tests are unchanged and pass on it. The Sender tip cap (R183) and the early-desk admit (R184) stay. Owner, 18 Dec: "alot of coins drop more than 15% then run" — the same is true of a +12.5 % coin that dips to +1.6 %.
+
+
+## 5.0.9621. A setup is governed by its own labels and its own live closes, not by other setups' losses in its lane (R185)
+
+Owner, 18 December: "the Cortex is showing marked improvement as far as trade identif8cation but we still reject the best trades the bot finds"; "im not giving you data the code itself needs to be fixed"; "no aggregate data thats a hard chat rule".
+
+The fault, per setup, from the 18 Dec 13:46 report (5.0.9617) setup lines. Each proven setup's own forward labels pass the 30-label proof, yet its live authority read 0.00 with the reason `realisedCap8291`:
+
+- MOONSHOT FRESH_DEEP_POOL_8720: n54, +162.7 % exec, `auth=0.00(labels 1.00, realisedCap8291)`. The cheat sheet favours it (run 40 % at +168.9 %).
+- MOONSHOT DISTRIBUTED_HOLDERS_8720: n70, +120.2 %, auth 0.00 (labels 1.00).
+- MOONSHOT ACCELERATING_TAPE: n52, +114.2 %, auth 0.00 (labels 0.39).
+- SHITCOIN FRESH_DEEP_POOL_8720: n36, +33.8 %, auth 0.00 (labels 1.00).
+- SHITCOIN DISTRIBUTED_HOLDERS_8720: n46, +23.7 %, auth 0.00 (labels 1.00).
+- The same two setups in MANIPULATED, CORE and PROJECT_SNIPER read auth 1.00: those lanes' live closes were not losing.
+
+Two reads used the lane's live closes under OTHER setups:
+
+- `Cortex7885.setupRealisedCap8291(lane, setup)` passed the lane's realised record into the cap. A lane losing on 2+ closes capped every setup in it at 0 (or 0.25). That cap sits under the 0.5 bar `LiveEdgeGate7877.setupAdmits7955` needs.
+- `LanePlaybook7907.laneRealised8295` fed `LaneRealisedGovernor8295.govern8295`. A lane losing on 3+ closes cut every positive setup's n to at most 29, under its proof, and refuted its runner tail.
+
+A setup none of whose own coins had a live close lost its proof because another setup's coins lost. That is a lane-wide aggregate deciding a coin (the owner's hard rule).
+
+What changed:
+
+- Both reads now take only the setup's own realised closes. The pure rules (`setupRealisedCap8291`, `govern8295`) and their retained tests are unchanged.
+- A setup's own live losses still cut it from its first losing close (`govern8295` setup branch, cap 0 on 2+ own losing closes).
+- The lane's realised record is still measured and printed (`realised8295[...]`).
+
+Left unchanged, because retained tests pin them as owner policy:
+
+- `LIVE_LANE_REALISED_LOSING_8325`: `Aate8325LiveLossTest`, `Aate8395PrecedenceProofTest.supportedSetupStillMeetsBindingRealisedLosses`.
+- The 8329 lane shut and its one probe slot (`Aate8424LaneProbeTest`).
+
+In the 13:46 report these bound 0 and 107 times respectively; they are reported, not changed.
+
+Expected on the phone: MOONSHOT and SHITCOIN FRESH_DEEP_POOL_8720 / DISTRIBUTED_HOLDERS_8720 coins show auth 1.00 and reach the setup-authority and proven-setup doors. Whether those coins are bought and bank is a phone measurement, read coin by coin.

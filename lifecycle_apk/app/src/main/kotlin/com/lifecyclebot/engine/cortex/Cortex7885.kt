@@ -4192,8 +4192,9 @@ object Cortex7885 {
     fun setupRealisedCap8291(laneRaw: String, setup: String): Double {
         val lane = canon(laneRaw)
         val s = realisedBySetup8187["$lane|$setup"]
-        val l = realisedByLane8291[lane]
-        return setupRealisedCap8291(s?.getOrNull(0) ?: 0.0, s?.getOrNull(1) ?: Double.NaN, l?.getOrNull(0) ?: 0.0, l?.getOrNull(1) ?: Double.NaN, l?.getOrNull(2) ?: 0.0)
+        // V5.0.9621 (R185) — a setup's authority is capped by its OWN live closes only; the lane's other setups' closes are
+        // another coin's result (owner, 18 Dec: "no aggregate data"). The pure rule and its lane arms are unchanged.
+        return setupRealisedCap8291(s?.getOrNull(0) ?: 0.0, s?.getOrNull(1) ?: Double.NaN, 0.0, Double.NaN, 0.0)
     }
 
     /** V5.0.8187 — the lane's executable offset (points), read lock-free (0 until measured). */

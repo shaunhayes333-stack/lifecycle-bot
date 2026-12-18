@@ -1,14 +1,14 @@
 {
-  "version": "5.0.9620",
-  "baseline": "deb98daa180f5cdbdd9eff09607cb6cedce5e945",
-  "hypothesis": "CI runs 50222436776 (5.0.9618) and 50225194237 (5.0.9619) built and signed the APK and failed the complete historical suite on two retained cases, both from 5.0.9618's half-peak green floor under +20 %: Aate9499LiveProfitTest.manualWinnerPathsCannotBecomeAutomaticFullExits (an owner's manual MOONSHOT winner -11.6, +12.5, +1.6, ... +80.8 would have been sold whole at +1.6) and Aate9465ProfitConsumerTest.theActualNetFloorDoesNotChargeTheRoundTripTwice. The half-peak floor is withdrawn and the floor is 5.0.9617's again; the Sender tip cap (R183) and the early-desk admit (R184) are unchanged.",
+  "version": "5.0.9621",
+  "baseline": "0038ff114ea42a9b8a62ce030e9fc2cec84389ef",
+  "hypothesis": "Owner, 18 Dec: \"we still reject the best trades the bot finds\"; \"no aggregate data\". 13:46 report: MOONSHOT FRESH_DEEP_POOL_8720 n54 +162.7 %, DISTRIBUTED_HOLDERS_8720 n70 +120.2 %, SHITCOIN FRESH_DEEP_POOL_8720 n36 +33.8 % read auth=0.00 (labels 1.00, realisedCap8291) because other setups' live closes in the lane lost; the governor also cut their n under the 30-label proof. Both reads now take only the setup's own record; its own live losses still govern it (R185).",
   "authority": {
-    "entry": "Unchanged from 5.0.9619.",
-    "exit": "A riding lane's armed green floor under +20 % is net break-even + 0.5 again (5.0.9617); 5.0.9618's half-peak floor is withdrawn.",
-    "release": "Unchanged from 5.0.9619 (Sender tip cap stays)."
+    "entry": "A proven setup's live authority and governed record read only its own labels and live closes; other setups' lane closes no longer cap, shrink or refute it. LIVE_LANE_REALISED_LOSING_8325 and the 8329 shut/probe are unchanged.",
+    "exit": "Unchanged from 5.0.9620.",
+    "release": "Unchanged from 5.0.9620."
   },
   "regression_risks": [
-    "ByMS9y2nee85's path (+16.7 % peak sold at +0.0 %) is again sold at break-even; the retained manual winner (+12.5, +1.6, ... +80.8) is held, as on 5.0.9617."
+    "A setup with no live closes of its own in a lane whose other setups lost now holds its label authority; it can be bought there (the lane-realised admission refusal and probe slot still bind), and its own first losing close cuts it."
   ],
   "metrics": {
     "discovery": {
@@ -36,21 +36,21 @@
       "missing": "No phone report for this build."
     },
     "profit_capture": {
-      "mechanism": "Restores the 5.0.9617 green floor under +20 %.",
-      "measure": "The retained manual-winner and actual-net-floor tests; riding exits with a +6.5 % to +20 % peak per token in the next report.",
-      "acceptance": "Both retained tests pass; no riding exit sells a dip from a sub-20 peak above break-even + 0.5.",
+      "mechanism": "No change claimed in this metric.",
+      "measure": "Same inputs before and after; no change claimed in this metric.",
+      "acceptance": "No unexpected change on the adjacent controls.",
       "missing": "No phone report for this build."
     },
     "net_equity": {
-      "mechanism": "As profit_capture; the tip cap stays.",
-      "measure": "Per lot net after cost, next report.",
+      "mechanism": "As buys.",
+      "measure": "Per lot net after cost for coins admitted on those setups, next report.",
       "acceptance": "Unproven until a phone report.",
       "missing": "No phone report for this build."
     },
     "buys": {
-      "mechanism": "No change claimed in this metric.",
-      "measure": "Same inputs before and after; no change claimed in this metric.",
-      "acceptance": "No unexpected change on the adjacent controls.",
+      "mechanism": "Proven setups (MOONSHOT/SHITCOIN FRESH_DEEP_POOL_8720, DISTRIBUTED_HOLDERS_8720) keep authority 1.00 instead of 0.00 when only other setups in the lane lost.",
+      "measure": "Per setup auth on the playbook line and per coin admissions carrying those setups in the next report.",
+      "acceptance": "auth=1.00 where the setup's own record is proven and its own closes are not losing.",
       "missing": "No phone report for this build."
     }
   },
@@ -60,17 +60,9 @@
     "docs/DATA_MAP.md",
     "docs/LOCKED_RULES.md",
     "lifecycle_apk/AATE_VERSION",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Exits8363.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TradeCost9618.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EarlyDesk9600.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EntryEconomics8329.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaneAuthority8577.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusSenderEnvelope7250.kt",
-    "lifecycle_apk/ci/locked_rules.json",
-    "tools/rule_backtest.py",
-    "tools/test_rule_backtest.py"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/Cortex7885.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/LanePlaybook7907.kt",
+    "lifecycle_apk/ci/locked_rules.json"
   ],
   "tests": [
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8020ExitTruthTest.kt",
@@ -79,11 +71,16 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8198HeldReserveMarkTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8212AdmissionRecoveryTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8290PredictiveAuditTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8291CortexAuditTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8295LaneAuthorityTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8322TailCapsTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8325LiveLossTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8363ExitsTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8366AlignTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8370Restore8114Test.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8395PrecedenceProofTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8418RuntimeHealthTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8424LaneProbeTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8463LaneCostTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8711StageUnreadTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8728StopReadDecidesTest.kt",
@@ -137,6 +134,7 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9613PocketSignalAndGradeTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9618TradeCostTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9619EarlyDeskLiveTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9621OwnSetupAuthorityTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/HeliusSenderEnvelope7250Test.kt",
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
@@ -159,11 +157,11 @@
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Exits8363.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9499LiveProfitTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TradeCost9618.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9618TradeCostTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/Cortex7885.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9621OwnSetupAuthorityTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/LanePlaybook7907.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9621OwnSetupAuthorityTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "f14c05decc4953fb2ab624e9a76173f8b553705dc9774fee0d63e8be8e8e1503",
+    "tested_change": "7a0b114cf3fa2eee1ef1176e38ca6f1a17216d970609cd1e02bdea0ec4713fbc",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],

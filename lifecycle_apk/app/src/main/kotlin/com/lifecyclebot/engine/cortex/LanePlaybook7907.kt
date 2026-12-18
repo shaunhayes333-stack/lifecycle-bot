@@ -1173,9 +1173,16 @@ object LanePlaybook7907 {
      */
     fun realisedLift8559(rrN: Double, rrM: Double): Double = if (rrM.isFinite() && rrM > 0.0 && rrN >= LOSING_N) rrN else 0.0
 
-    /** V5.0.8295 — the lane's live realised record [closes, mean %] (account mode), cached; null with none. */
-    private fun laneRealised8295(lane: String): DoubleArray? =
-        LaneRealisedGovernor8295.laneRealised8295(lane, System.currentTimeMillis()) { l -> Cortex7885.laneRealised8295(l) }
+    /**
+     * V5.0.8295 — the lane's live realised record [closes, mean %] (account mode) as it bears on ONE setup's record.
+     * V5.0.9621 (R185) — owner, 18 Dec: "we still reject the best trades the bot finds"; "no aggregate data thats a hard chat
+     * rule". Other setups' live closes in the lane no longer shrink this setup's evidence under its proof or refute its runner
+     * tail: 13:46 report, SHITCOIN FRESH_DEEP_POOL_8720 n36 +33.8 % and DISTRIBUTED_HOLDERS_8720 n46 +23.7 % read auth=0.00
+     * (labels 1.00) while the lane's other setups lost. The setup's OWN live closes still govern it from the first losing close
+     * (LaneRealisedGovernor8295.govern8295's setup branch, unchanged). The lane's record stays on the report line.
+     */
+    @Suppress("UNUSED_PARAMETER")
+    private fun laneRealised8295(lane: String): DoubleArray? = null
 
     /** V5.0.8295 — a runner lane's tail exemption holds only while the lane's realised closes are not losing. */
     private fun runnerTail8295(lane: String): Boolean =

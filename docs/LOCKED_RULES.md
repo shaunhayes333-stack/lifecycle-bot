@@ -691,3 +691,10 @@ Every Helius Sender envelope (`/fast?swqos_only=true`) carries the requested tip
 Owner, 18 December: "you have to fucking fix this!!! theres more than enough data in the chat history"; "I made the 15% stop fluid dude wtf!!!!! alot of coins drop more than 15% then run"; "no aggregate data thats a hard chat rule".
 
 A LIVE coin an early desk engine named in the last 30 s, that a lane natively qualified, too young for the move model (history unavailable, or a hot launch), with a fresh price, every critical fact read and no safety, structure, life-spent, fresh-top or chart wait against it, is admitted as `EARLY_DESK_FIRST_9619`; its trip is recorded and never refuses it by itself (S11), through lane authority, the final-size re-quote and the send; the send keeps the 2 % band and the chase cap. No pooled record and no fixed stop decides it. The early desk stamps a 15 % dip and keeps following the coin (R173 revised). The spent-move cut is unchanged. Evidence, coin by coin: DATA_MAP 5.0.9619. Aate9619EarlyDeskLiveTest, Aate9600EarlyDeskTest.
+
+
+## R185. A setup is governed by its own record, not by other setups' losses in its lane
+
+Owner, 18 December: "the Cortex is showing marked improvement as far as trade identif8cation but we still reject the best trades the bot finds"; "im not giving you data the code itself needs to be fixed"; "no aggregate data thats a hard chat rule".
+
+A setup's live authority (`Cortex7885.setupRealisedCap8291`) and its governed label record (`LanePlaybook7907.laneRealised8295` into `LaneRealisedGovernor8295.govern8295`, the runner tail) read only that setup's own labels and its own live closes. The lane's live closes under other setups no longer cap its authority, cut its n under the 30-label proof, or refute its runner tail. The setup's own live losses still govern it from the first losing close. The lane-realised admission refusal (8325) and the lane shut with its probe (8329/8424) are unchanged. Evidence, setup by setup: DATA_MAP 5.0.9621. Aate9621OwnSetupAuthorityTest.

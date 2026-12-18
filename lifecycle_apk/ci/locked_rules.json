@@ -6064,6 +6064,31 @@
           "approval": "Owner, 18 December: \"you have to fucking fix this!!! theres more than enough data in the chat history\"; \"I made the 15% stop fluid dude wtf!!!!! alot of coins drop more than 15% then run\"; \"no aggregate data thats a hard chat rule\"."
         }
       ]
+    },
+    {
+      "id": "R185_SETUP_GOVERNED_BY_ITS_OWN_RECORD_9621",
+      "rule": "A setup's live authority (setupRealisedCap8291) and governed label record (govern8295 / runner tail) read only that setup's own labels and own live closes; other setups' live closes in the lane never cap, shrink or refute it. The setup's own live losses still govern it. The lane-realised refusal (8325) and the lane shut/probe (8329/8424) are unchanged.",
+      "owner": "Owner, 18 December: \"the Cortex is showing marked improvement as far as trade identif8cation but we still reject the best trades the bot finds\"; \"im not giving you data the code itself needs to be fixed\"; \"no aggregate data thats a hard chat rule\".",
+      "evidence": "18 Dec 13:46 report: MOONSHOT FRESH_DEEP_POOL_8720 n54 +162.7 %, DISTRIBUTED_HOLDERS_8720 n70 +120.2 %, SHITCOIN FRESH_DEEP_POOL_8720 n36 +33.8 % read auth=0.00 (labels 1.00, realisedCap8291) from other setups' closes; the same setups read 1.00 in lanes not losing.",
+      "datamap": "## 5.0.9621. A setup is governed by its own labels and its own live closes, not by other setups' losses in its lane (R185)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/cortex/LanePlaybook7907.kt",
+          "contains": "private fun laneRealised8295(lane: String): DoubleArray? = null"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/cortex/Cortex7885.kt",
+          "contains": "return setupRealisedCap8291(s?.getOrNull(0) ?: 0.0, s?.getOrNull(1) ?: Double.NaN, 0.0, Double.NaN, 0.0)"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9621",
+          "change": "New.",
+          "datamap": "## 5.0.9621. A setup is governed by its own labels and its own live closes, not by other setups' losses in its lane (R185)",
+          "approval": "Owner, 18 December: \"the Cortex is showing marked improvement as far as trade identif8cation but we still reject the best trades the bot finds\"; \"im not giving you data the code itself needs to be fixed\"; \"no aggregate data thats a hard chat rule\"."
+        }
+      ]
     }
   ]
 }
