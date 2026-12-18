@@ -119,7 +119,7 @@ object TokenFacts {
     fun poolVaultUnderActiveCurve9628(source: String, curveActive: Boolean): Boolean =
         curveActive && (source == "CHAIN_VAULT_8038" || source == "POOL_VAULT_8418")
 
-    const val CURVE_OWNS_DEPTH_MAX_AGE_MS_9628 = 120_000L   // a curve read in the last two minutes; older, the vault may answer
+    private const val CURVE_OWNS_DEPTH_MAX_AGE_MS_9628 = 120_000L   // a curve read in the last two minutes; older, the vault may answer
 
     private fun poolVaultUnderActiveCurve9628(mint: String, source: String, nowMs: Long): Boolean {
         if (source != "CHAIN_VAULT_8038" && source != "POOL_VAULT_8418") return false

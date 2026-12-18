@@ -1,17 +1,14 @@
 {
- "version": "5.0.9628",
- "baseline": "47be90bd171314168c57277fca20689e902ed021",
- "hypothesis": "Owner 18 Dec: \"the first check should clear any subsequent checks for the same data type\"; market cap and liquidity read wrong; then \"all of them\". (1) A live pump.fun coin under $10k was read by every lane and setup (9624: up to 8 lanes x 5 setups per coin, LANE_ELECTION 1.8 MB/pass); it is now refused once before any lane and woken on the curve print that crosses $10k. (2) Liquidity flipped between a side pool's vault and the curve (FMdxP9 $3 / $5,332 / $6,272 within 114 ms); an active curve now owns its depth. (3) A PumpSwap depth read counted virtual quote reserves; depth now uses the real vault SOL. (4) A yield never names a lane whose own zone excludes the coin.",
+ "version": "5.0.9629",
+ "baseline": "97610708af28426c48383077aba3897b42ef9c1b",
+ "hypothesis": "CI repair for 5.0.9627/9628: the new_dead_code guard failed on three constants/lines referenced only in their own file (PUMP_LAUNCH_MIN_MCAP_USD_9627, receiverLine9628, CURVE_OWNS_DEPTH_MAX_AGE_MS_9628). They are now private; no behaviour change. 9628's changes stand as described in DATA_MAP 9628.",
  "authority": {
   "entry": "processTokenCycle: EntryZone9627.refuseBeforeLanes9628 after FATAL_SUPPRESSION; Executor.liveBuy 9627 door unchanged.",
   "liquidity": "TokenFacts.writeLiquidity refuses pool-vault offers under an active curve; OnChainDepth8038.Read.depthSol9628.",
   "handoff": "SpecialistOwnership7951.yieldReceiver8136 filters receivers by EntryZone9627.receiverFits9628."
  },
  "regression_risks": [
-  "Pump.fun coins under $10k are no longer lane-evaluated in live (no shadow lane rows for them until they cross).",
-  "A dust side pool can no longer lower an active curve's depth; a curve read older than 2 min lets the vault answer again.",
-  "PumpSwap depth is lower where virtual quote reserves were counted, so some lane liquidity floors refuse more.",
-  "A yield whose only eligible receiver is outside its zone now names nobody."
+  "Visibility only; none expected."
  ],
  "metrics": {
   "discovery": {
@@ -58,12 +55,7 @@
   }
  },
  "sources": [
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpecialistOwnership7951.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TradePath9074.kt",
   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EntryZone9627.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/OnChainDepth8038.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SetupFeatureResolver8169.kt",
   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TokenFacts.kt",
   "AATE_VERSION",
   "lifecycle_apk/AATE_VERSION"
@@ -94,16 +86,11 @@
  ],
  "non_regression": {
   "coverage": {
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9628OneCheckPerCoinTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpecialistOwnership7951.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9628OneCheckPerCoinTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TradePath9074.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9628OneCheckPerCoinTest.kt",
    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EntryZone9627.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9628OneCheckPerCoinTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/OnChainDepth8038.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9628OneCheckPerCoinTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SetupFeatureResolver8169.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9628OneCheckPerCoinTest.kt",
    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TokenFacts.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9628OneCheckPerCoinTest.kt"
   },
   "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-  "tested_change": "3293c1f13fd10d8941458030d77a80552f303767941754db2a8f530d0d154b25",
+  "tested_change": "f1760ee17112aa2df1a779af7e2345b43f99dc3dc83dea5470172baa0d2c25b6",
   "controls": 144,
   "historical_failure_flips": 36,
   "unexplained_changes": [],

@@ -7,7 +7,7 @@ package com.lifecyclebot.engine.truth
  * and a $10k floor for every pump.fun mint. No pick, pocket, mandate or answered prior steps past it; an unread cap refuses.
  */
 object EntryZone9627 {
-    const val PUMP_LAUNCH_MIN_MCAP_USD_9627 = 10_000.0
+    private const val PUMP_LAUNCH_MIN_MCAP_USD_9627 = 10_000.0
 
     /** Pure: the refusal for a live buy of [mint] in [lane] at [mcapUsd], or null when the coin is inside its zone. */
     fun refusal9627(mint: String, lane: String, mcapUsd: Double?, laneMinUsd: Double, laneMaxUsd: Double): String? {
@@ -86,5 +86,5 @@ object EntryZone9627 {
         return false
     }
     private val receiverExcluded9628 = java.util.concurrent.atomic.AtomicLong(0)
-    fun receiverLine9628(): String = "receiverOutsideZone9628=${receiverExcluded9628.get()}"
+    private fun receiverLine9628(): String = "receiverOutsideZone9628=${receiverExcluded9628.get()}"
 }
