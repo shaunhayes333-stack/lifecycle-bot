@@ -137,7 +137,18 @@ object ReportCopyDialog8198 {
     private fun saveToDownloads8381(activity: Activity, fullText: String, fullFile: File?, subject: String) {
         val app = activity.applicationContext
         val name = (fullFile?.name ?: "aate_report_${System.currentTimeMillis()}.txt").let { if (it.endsWith(".txt")) it else "$it.txt" }
+        // V5.0.9622 (R186) — one save at a time, at background priority. 18 Dec 18:29 report (5.0.9621, up 48 min): the save
+        // thread held 1,052 s of CPU, 51.6 s of every minute for the 16 min before it (CoinGrades9286.export 20.9 % of every
+        // running stack; SQLite calls 39.9 % of all running stacks), while the bot traded at the same priority; nothing stopped a second
+        // Save starting another full export beside it.
+        if (!saving9622.compareAndSet(false, true)) {
+            Toast.makeText(app, "A save is still running; its files land in Downloads/AATE when it finishes", Toast.LENGTH_LONG).show()
+            savesRefused9622.incrementAndGet()
+            return
+        }
         Thread({
+          try {
+            try { android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND) } catch (_: Throwable) {}
             val where = try {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                     val values = ContentValues().apply {
@@ -208,8 +219,16 @@ object ReportCopyDialog8198 {
             activity.runOnUiThread {
                 Toast.makeText(app, if (where.startsWith("FAILED")) "Save failed ($where); use Share" else "Saved complete report (${fullText.length} chars) to $where" + (dataset8537?.let { " + $it" } ?: "") + (research8877?.let { " + $it" } ?: "") + (hours9597?.let { " + $it" } ?: "") + (coins9286?.let { " + $it" } ?: "") + (truePath9266?.let { " + $it" } ?: "") + (table8887?.let { " + $it" } ?: "") + " · $hour · $runnerStudy · $charts9521", Toast.LENGTH_LONG).show()
             }
+          } finally { saving9622.set(false) }
         }, "AATE-ReportSave-8381").start()
     }
+
+    /** V5.0.9622 (R186): true while a complete-report save runs; a second Save waits for it. */
+    private val saving9622 = java.util.concurrent.atomic.AtomicBoolean(false)
+    private val savesRefused9622 = java.util.concurrent.atomic.AtomicLong()
+
+    /** V5.0.9622 (R186): the report line, so the next report shows the save never ran twice at once. */
+    fun saveLine9622(): String = "reportSave9622[running=${saving9622.get()} secondSavesRefused=${savesRefused9622.get()} priority=BACKGROUND]"
 
     /** V5.0.8537 — copy EdgeModel8537's dataset to Downloads/AATE; the saved name, or null when there is none / it failed. */
     private fun saveEdgeDataset8537(app: android.content.Context): String? {

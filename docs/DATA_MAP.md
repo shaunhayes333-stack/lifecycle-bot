@@ -10689,3 +10689,53 @@ Left unchanged, because retained tests pin them as owner policy:
 In the 13:46 report these bound 0 and 107 times respectively; they are reported, not changed.
 
 Expected on the phone: MOONSHOT and SHITCOIN FRESH_DEEP_POOL_8720 / DISTRIBUTED_HOLDERS_8720 coins show auth 1.00 and reach the setup-authority and proven-setup doors. Whether those coins are bought and bank is a phone measurement, read coin by coin.
+
+
+## 5.0.9622. One report save at a time, at background priority; what the 18 Dec 18:29 report (5.0.9621) shows (R186)
+
+Owner, 18 December 18:33: "thats done fuck all if anything its worse. disappointed mate".
+
+**Whether 9621 can be judged from this run: no.** Report 18:29, build 5.0.9621, up 48 min; compared with 13:46, build 5.0.9617, up 7 min.
+
+The runners this run met (first seen in the last 48 min) were stopped before the setup-authority step R185 changed. The stops, coin by coin from the runner and chart sections:
+
+- Native gates: LANE_LIQ_BELOW_FLOOR (8S8nTC, DRzkbY, $RATLEX, EHTCwV, 6SQgnN), CORE ensemble, TREASURY role.
+- Admission refusals:
+  - SAFETY_REFUSED: BDJvaY, top-10 holders 33.6 %, one wallet 31.5 %.
+  - STRUCTURAL_RISK: D8wz1f, cnm, AUfoXD and others.
+  - PUMP_MAYHEM: CYeQzW, 4GpUQY.
+  - CHART_NOT_GREEN: Dcxfyg, GVdUJ4, MOOSE.
+  - EXECUTION_ECONOMICS: G7ctmN.
+  - DATA_INCOMPLETE_DEFER: 7KG3LK.
+
+Several "runners" on the list are price marks, not tape moves:
+
+- Dcxfyg is listed at +2,903 %; its own tape peaked at x1.50 at 11 s and ended x0.51.
+- GVdUJ4 is listed at +343 %; its tape peaked at x1.23 and ended x1.12.
+- FGxEYQ is listed at +334 %; its tape ran x3.60, and the bot first decided on it 449 s after its birth.
+- PEERSWAP is real, x11.4 in 32 min: heard at +8 s, first decided at +513 s at x3.51.
+
+**What changed between the runs is the data and the clock, not the decision code.** Each figure below is 13:46 → 18:29:
+
+- Provider success:
+  - Helius: 96 % → 20 % (124 network timeouts).
+  - DexScreener: 96 % → 38 %.
+  - Jupiter price (keyed): 68 % → 29 %.
+  - DefiLlama: 75 % → 7 %.
+- Holder reads unanswered: 0 of 5 → 544 of 575. All 77 full holder reads failed.
+- Coins waiting on LP-ownership proof: 0 → 1,355.
+- Heard to first decision: p50 26 s → 168 s; never decided: 0 → 466 of 1,397.
+- Tape prints arriving under 1 s after their chain time: 4,124 → 312; 1,432 arrived more than 120 s late.
+- Blocking garbage collection: 6 % → 21 % since the previous report.
+
+**The part that is the app's own: the complete-report save.**
+
+- The save thread used 1,052 s of CPU in the run, and 51.6 s of every minute for the 16 min before the report.
+- `CoinGrades9286.export` was on top of 20.9 % of all running stacks; SQLite calls were 39.9 %.
+- It ran at the same priority as the trading threads, and nothing stopped a second Save starting another full export.
+
+What changed: a Save that starts while one is running is refused with a toast. The save thread runs at Android background priority. Every file it writes is unchanged. The report prints `reportSave9622[...]` under HEAP LOG.
+
+Expected: a save no longer competes with the lanes for CPU. Decision timing while a save runs is a phone measurement.
+
+Not changed: decision code. R185 has not been tested by a run whose data reads were working.

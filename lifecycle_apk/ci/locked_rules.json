@@ -6089,6 +6089,31 @@
           "approval": "Owner, 18 December: \"the Cortex is showing marked improvement as far as trade identif8cation but we still reject the best trades the bot finds\"; \"im not giving you data the code itself needs to be fixed\"; \"no aggregate data thats a hard chat rule\"."
         }
       ]
+    },
+    {
+      "id": "R186_REPORT_SAVE_ONE_AT_A_TIME_BACKGROUND_9622",
+      "rule": "The complete-report save runs one at a time at Android background priority; every exported file is kept; the report prints reportSave9622.",
+      "owner": "Owner, 18 December 18:33: \"thats done fuck all if anything its worse. disappointed mate\".",
+      "evidence": "18 Dec 18:29 report (5.0.9621, up 48 min): AATE-ReportSave held 1,052 s of CPU, 51.6 s/min for the 16 min before the report; CoinGrades9286.export 20.9 % of running stacks.",
+      "datamap": "## 5.0.9622. One report save at a time, at background priority; what the 18 Dec 18:29 report (5.0.9621) shows (R186)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/ui/ReportCopyDialog8198.kt",
+          "contains": "if (!saving9622.compareAndSet(false, true))"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/ui/ReportCopyDialog8198.kt",
+          "contains": "android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND)"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9622",
+          "change": "New.",
+          "datamap": "## 5.0.9622. One report save at a time, at background priority; what the 18 Dec 18:29 report (5.0.9621) shows (R186)",
+          "approval": "Owner, 18 December 18:33: \"thats done fuck all if anything its worse. disappointed mate\"."
+        }
+      ]
     }
   ]
 }

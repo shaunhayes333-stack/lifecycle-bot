@@ -698,3 +698,10 @@ A LIVE coin an early desk engine named in the last 30 s, that a lane natively qu
 Owner, 18 December: "the Cortex is showing marked improvement as far as trade identif8cation but we still reject the best trades the bot finds"; "im not giving you data the code itself needs to be fixed"; "no aggregate data thats a hard chat rule".
 
 A setup's live authority (`Cortex7885.setupRealisedCap8291`) and its governed label record (`LanePlaybook7907.laneRealised8295` into `LaneRealisedGovernor8295.govern8295`, the runner tail) read only that setup's own labels and its own live closes. The lane's live closes under other setups no longer cap its authority, cut its n under the 30-label proof, or refute its runner tail. The setup's own live losses still govern it from the first losing close. The lane-realised admission refusal (8325) and the lane shut with its probe (8329/8424) are unchanged. Evidence, setup by setup: DATA_MAP 5.0.9621. Aate9621OwnSetupAuthorityTest.
+
+
+## R186. One report save at a time, at background priority
+
+Owner, 18 December 18:33: "thats done fuck all if anything its worse. disappointed mate".
+
+The complete-report save (`ReportCopyDialog8198.saveToDownloads8381`) runs one at a time and at Android background priority; every file it writes is kept. The report shows `reportSave9622[...]`. Evidence: DATA_MAP 5.0.9622. Aate9622ReportSaveTest.

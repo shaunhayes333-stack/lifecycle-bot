@@ -384,6 +384,7 @@ jobs:
             --tests '*Aate9618*' \
             --tests '*Aate9619*' \
             --tests '*Aate9621*' \
+            --tests '*Aate9622*' \
             --tests '*Aate8363ExitsTest*' \
             --tests '*Aate8370Restore8114*' \
             --tests '*HeliusSenderEnvelope7250Test*' \
