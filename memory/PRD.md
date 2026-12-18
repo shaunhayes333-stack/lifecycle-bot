@@ -3703,3 +3703,5 @@ at source. Build AATE APK ✅ GREEN at V5.0.6746 (2543/2543 unit tests).
 - lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ExecutableOpenGate.kt
 - lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalPriceMark6522.kt
 - test suites: Aate6743, Aate6744, Aate6631 (updated), Aate6658 (updated)
+- 9627 (18 Dec): Executor.liveBuy EntryZone9627 — trusted mcap required, pump.fun mint >= $10k, inside lane zone (MOONSHOT <= $500k), nothing answers it (R180). Unlanded sell backoff 10 s base / 60 s cap (was 45 s / 5 min).
+- NOT done yet (owner asked): collapse stacked same-data rechecks ("first check clears later checks of the same data type"); rebuild pockets/bands; fill-basis conflicts; memory pressure; lane hand-off failures; chain-confirm latency.
