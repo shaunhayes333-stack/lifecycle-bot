@@ -57,8 +57,11 @@ object SellRouteEndpoint8144 {
     private const val AUTH_BLOCK_MS_8144 = 15L * 60_000L
     private const val SOFT_BACKOFF_BASE_MS_8144 = 2_000L
     private const val SOFT_BACKOFF_CAP_MS_8144 = 15_000L
-    private const val UNLANDED_BACKOFF_BASE_MS_8164 = 45_000L
-    private const val UNLANDED_BACKOFF_CAP_MS_8164 = 5L * 60_000L
+    // V5.0.9627 — owner 18 Dec: "Failed sells retry slowly". Was 45 s base / 5 min cap: one unlanded send parked a route for
+    //    45-180 s while the coin fell (9624: EfTC9D SELL_FAILED +128.9 s after broadcast, re-sent +136.6 s). Each re-send carries a
+    //    fresh blockhash, so the route now waits 10 s, 20 s, 40 s, capped at 60 s.
+    private const val UNLANDED_BACKOFF_BASE_MS_8164 = 10_000L
+    private const val UNLANDED_BACKOFF_CAP_MS_8164 = 60_000L
 
     private val UNSUPPORTED_MARKERS_8144 = listOf(
         "migrat", "complete", "graduat", "not found", "no pool", "pool not", "unsupported", "invalid mint",
@@ -183,7 +186,7 @@ object SellRouteEndpoint8144 {
     @Synchronized
     fun unlanded8164(mint: String, route: Route8144): Int = perMint8144[key(mint, route)]?.unlanded ?: 0
 
-    /** Pure: 45 s, 90 s, 180 s, then a 5 min cap after consecutive unlanded sends. */
+    /** Pure: 10 s, 20 s, 40 s, then a 60 s cap after consecutive unlanded sends (V5.0.9627). */
     fun unlandedBackoffMs8164(streak: Int): Long =
         (UNLANDED_BACKOFF_BASE_MS_8164 shl (streak - 1).coerceIn(0, 4)).coerceAtMost(UNLANDED_BACKOFF_CAP_MS_8164)
 

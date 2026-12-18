@@ -138,9 +138,10 @@ class Aate8144SellRouteTest {
     // ── V5.0.8164: accepted-but-never-landed sells hand the emergency to the aggregator ──
 
     @Test fun unlandedPumpPortalSellsBackOffAndStopTheEmergencyFromSkippingJupiter() {
-        assertEquals(45_000L, SellRouteEndpoint8144.unlandedBackoffMs8164(1))
-        assertEquals(90_000L, SellRouteEndpoint8144.unlandedBackoffMs8164(2))
-        assertEquals(300_000L, SellRouteEndpoint8144.unlandedBackoffMs8164(9))
+        // superseded by V5.0.9627 (owner: failed sells retry slowly) — was 45 s / 90 s / 300 s
+        assertEquals(10_000L, SellRouteEndpoint8144.unlandedBackoffMs8164(1))
+        assertEquals(20_000L, SellRouteEndpoint8144.unlandedBackoffMs8164(2))
+        assertEquals(60_000L, SellRouteEndpoint8144.unlandedBackoffMs8164(9))
         assertTrue(SellRouteEndpoint8144.directRouteViable8144(mint, Venue8144.PUMP_CURVE, t0))
         // The build answered (OK), the send was accepted, and the signature expired unseen.
         SellRouteEndpoint8144.admit8144(mint, Route8144.PUMPPORTAL, t0, Venue8144.PUMP_CURVE.name)

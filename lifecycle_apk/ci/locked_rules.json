@@ -6143,6 +6143,31 @@
           "approval": "Owner, 18 December 18:45: \"it needs a trading pathway clean up. tools much stacked on tokens to get to a buy\"; asked which part first: \"All four in one build\"; pinned vetoes: \"Yes, with a replay\"."
         }
       ]
+    },
+    {
+      "id": "R180_LIVE_BUY_LANE_MCAP_ZONE_9627",
+      "rule": "Every live buy: trusted mcap read, pump.fun mint >= $10k, inside the lane's own zone; nothing answers it.",
+      "owner": "Owner 18 December 2026 Brisbane: no 700k moonshots; pump.fun launches clear ~10k first.",
+      "evidence": "Aate9627EntryZoneTest; no market outcome claimed.",
+      "datamap": "## Every live buy sits inside its lane's market-cap zone (9627)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
+          "contains": "val zone9627 = com.lifecyclebot.engine.truth.EntryZone9627.refusalFor9627(ts, resolveExecutionLane(ts, identity))"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/EntryZone9627.kt",
+          "contains": "const val PUMP_LAUNCH_MIN_MCAP_USD_9627 = 10_000.0"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9627",
+          "change": "Lane market-cap zone and pump.fun $10k floor bind every live buy.",
+          "datamap": "## Every live buy sits inside its lane's market-cap zone (9627)",
+          "approval": "Owner directed 18 December 2026 Brisbane"
+        }
+      ]
     }
   ]
 }

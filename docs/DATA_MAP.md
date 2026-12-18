@@ -10799,3 +10799,11 @@ What changed:
 - The harness keeps its three observe-only controls unchanged (MOONSHOT, DIP_HUNTER and MANIPULATED: an un-admitted watch ticket is observed only) and its two existing-path controls.
 - It adds three admitted controls (R187): an admitted watch ticket is counted and goes on to the advisory path.
 - The publication pin names the resulting Executor.kt.
+
+## Every live buy sits inside its lane's market-cap zone (9627)
+
+Owner, 18 December 2026 Brisbane: "we calculate market cap and liq wrong when making decisions or are shooting at the wrong zones. we buy tokens at 700k market cap trying to moonshot. thats dumb. pumpfun new launches need to clear around the 10k range market cap before they are safer to buy."
+
+Before: lane market-cap ceilings were native constraints that a runner-hunter pick, grab mandate or answered prior could look past (pickFloors9249 "not stopped by its host lane's cap"), and pump.fun launches were taken from $1.5k (MOONSHOT bootstrap floor; the 9624 capture lists MOONSHOT candidates at $1.3k-$5.5k).
+
+After (5.0.9627): Executor.liveBuy, the single entry to every live buy, refuses when the coin's own trusted market cap (MarketDataIntegrity6492 over TokenState.lastMcap) is unread, below $10k for a pump.fun mint, or outside its lane's LaneCheatSheet8323 zone (MOONSHOT up to $500k). Nothing answers it. Paper is unchanged.

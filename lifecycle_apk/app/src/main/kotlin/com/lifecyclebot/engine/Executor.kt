@@ -19473,7 +19473,23 @@ class Executor(
                         layerTagEmoji: String = "",
                         finalityPrechecked: Boolean = false,
                         attemptId: String = "",
-                        executionContext: ExecutionContext? = null): Boolean =
+                        executionContext: ExecutionContext? = null): Boolean {
+        // V5.0.9627 — every live buy: the coin's own trusted market cap inside its lane's zone, a pump.fun launch at $10k+ (EntryZone9627).
+        val zone9627 = com.lifecyclebot.engine.truth.EntryZone9627.refusalFor9627(ts, resolveExecutionLane(ts, identity))
+        if (zone9627 != null) {
+            try { PipelineHealthCollector.labelInc("LIVE_BUY_REFUSED_${zone9627.substringBefore(':')}") } catch (_: Throwable) {}
+            try { ForensicLogger.lifecycle("ENTRY_ZONE_REFUSED_9627", "symbol=${ts.symbol} mint=${ts.mint.take(10)} mcap=${ts.lastMcap.toInt()} liq=${ts.lastLiquidityUsd.toInt()} reason=$zone9627") } catch (_: Throwable) {}
+            onLog("🛑 Entry zone: ${ts.symbol} mcap=\$${ts.lastMcap.toInt()} — $zone9627", ts.mint)
+            return false
+        }
+        return liveBuyHeld9627(ts, sol, score, wallet, walletSol, identity, quality, skipGraduated, layerTag, layerTagEmoji,
+            finalityPrechecked, attemptId, executionContext)
+    }
+
+    private fun liveBuyHeld9627(ts: TokenState, sol: Double, score: Double, wallet: SolanaWallet, walletSol: Double,
+                                identity: TradeIdentity?, quality: String, skipGraduated: Boolean, layerTag: String,
+                                layerTagEmoji: String, finalityPrechecked: Boolean, attemptId: String,
+                                executionContext: ExecutionContext?): Boolean =
         com.lifecyclebot.engine.truth.WorkerBudget9574.hold9574(ts.mint) {
             liveBuyBody9574(ts, sol, score, wallet, walletSol, identity, quality, skipGraduated, layerTag, layerTagEmoji,
                 finalityPrechecked, attemptId, executionContext)

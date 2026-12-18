@@ -1,13 +1,15 @@
 {
- "version": "5.0.9626",
- "baseline": "f9547c3aee2bf35f3a426664e48abe9feb9612b2",
- "hypothesis": "Per-coin economics audit of PRE_BROADCAST_NET_EV_NONPOSITIVE_8153 (9624 capture). SizingQuoteRecheck8153.recheck8153 let a buy past the impact guard when the quote's own amounts contradicted the provider impact field (8986: CqpUBhhS field 1.82 %, seal 0.01 %, quote +1.21 % over the seal), then charged the same contradicted field again as 2 x 1.81 = 3.62 % extra round-trip cost and refused the coin NET_EV. A contradicted field now adds no extra round trip; the quote's own drag (quoteDrag) still carries the real cost, and uncontradicted fields are charged exactly as before.",
+ "version": "5.0.9627",
+ "baseline": "dfdeb2dd02f32c55e39629a5bf92a742c3562b8f",
+ "hypothesis": "Owner 18 Dec: no 700k moonshots; pump.fun launches must clear ~10k before buying; failed sells retry slowly. (1) Lane market-cap ceilings were native constraints that hunter picks, grab mandates and answered priors could look past, and pump.fun launches were taken from $1.5k (9624 MOONSHOT candidates at $1.3k-$5.5k). Executor.liveBuy, the single entry to every live buy, now refuses an unread trusted cap, a pump.fun mint under $10k and a cap outside the lane's own LaneCheatSheet8323 zone (MOONSHOT <= $500k); nothing answers it (R180). (2) An unlanded sell route backed off 45/90/180 s up to 5 min (EfTC9D re-sent at +136.6 s); it now waits 10/20/40 s capped at 60 s, each re-send carrying a fresh blockhash.",
  "authority": {
-  "entry": "Pre-broadcast net-EV cost only when the impact field is contradicted by the quote's own execution price.",
-  "exit": "No change."
+  "entry": "Executor.liveBuy: EntryZone9627 before any other live-buy work.",
+  "exit": "SellRouteEndpoint8144 unlanded backoff 10 s base, 60 s cap."
  },
  "regression_risks": [
-  "A coin whose real round-trip impact is larger than its buy-side quote drag could pass with a smaller modelled cost; the impact guard and the quote's own drag still bind."
+  "Live buys with an unread lastMcap now refuse until the cap is read.",
+  "Fewer pump.fun launch entries under $10k; runners that began under $10k are bought only once they clear it.",
+  "Faster unlanded re-sends spend more sends on a route that is not landing; the other routes still go first."
  ],
  "metrics": {
   "discovery": {
@@ -54,7 +56,9 @@
   }
  },
  "sources": [
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SizingQuoteRecheck8153.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/sell/SellRouteEndpoint8144.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EntryZone9627.kt",
   "AATE_VERSION",
   "lifecycle_apk/AATE_VERSION"
  ],
@@ -78,26 +82,29 @@
   "tools/test_workshop.py",
   "tools/workshop.py",
   "lifecycle_apk/ci/test_publication_integrity_9541.py",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8986ChainRepriceTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8153SizingTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8167PipelineRepairTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9625RuntimeRepairTest.kt"
+  "lifecycle_apk/ci/test_publication_integrity_9541.py",
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8144SellRouteTest.kt",
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9562StaleLivePreflightTest.kt",
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7850SingleExecutionAuthorityTest.kt",
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9627EntryZoneTest.kt"
  ],
  "non_regression": {
   "coverage": {
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SizingQuoteRecheck8153.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9625RuntimeRepairTest.kt"
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9627EntryZoneTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/sell/SellRouteEndpoint8144.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9627EntryZoneTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EntryZone9627.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9627EntryZoneTest.kt"
   },
   "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-  "tested_change": "35e761a30eda139937d8d3a46554a7d116f7251f5899398cf5073a2e13a4e5cc",
+  "tested_change": "1e32c609e397d0e9fc820d42f458d528bfbe388d97a4f8c08bd96fe4275277f6",
   "controls": 144,
   "historical_failure_flips": 36,
   "unexplained_changes": [],
   "phone_status": "unproven"
  },
  "controlled_comparison": {
-  "before": "Contradicted impact field charged as cost after passing the impact guard.",
-  "after_prediction": "Only the quote's own drag counts for those quotes.",
-  "after_measured": "Host-side checks only; CI pending.",
+  "before": "Caps answerable by picks; pump launches from $1.5k; unlanded backoff 45 s-5 min.",
+  "after_prediction": "No live buy outside lane zone or under $10k pump; unlanded retry 10-60 s.",
+  "after_measured": "Host-side checks only; CI and handset pending.",
   "rollback": "Block promotion if required tests fail."
  }
 }

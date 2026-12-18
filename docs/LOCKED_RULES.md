@@ -712,3 +712,7 @@ The complete-report save (`ReportCopyDialog8198.saveToDownloads8381`) runs one a
 Owner, 18 December 18:45: "it needs a trading pathway clean up. tools much stacked on tokens to get to a buy"; asked which part first: "All four in one build"; pinned vetoes: "Yes, with a replay".
 
 A LIVE ticket carrying CandidateAdmission8136's admission proof is not observed-only by the style router or the MOONSHOT arbiter (their verdict is the advisory shape), and the send judges its move, not its trip (`BuyPath9623.sendMove9623`: chase cap, exhausted rally, a move that used the whole expected move). The 2 % band, slippage, route, quote and wallet bind; un-admitted tickets are unchanged. Each coin this sends that the old rules refused is kept in `buyPath9623[...]`. Evidence: DATA_MAP 5.0.9623. Aate9623BuyPathTest.
+
+## R180. Every live buy sits inside its lane's market-cap zone
+
+Owner, 18 December 2026 Brisbane (quoted in the 9627 DATA_MAP entry). Executor.liveBuy refuses an unread cap, a pump.fun mint under $10k, and a cap outside the lane's own zone; no pick, pocket or mandate answers it.
