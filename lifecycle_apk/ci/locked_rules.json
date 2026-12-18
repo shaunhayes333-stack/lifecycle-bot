@@ -5998,6 +5998,39 @@
           "approval": "Owner, 18 December: \"you keep excluding lanes best trades and grading on averages. ive banned you from doing that\"; \"literally one 500x trade would literally change everything\"; \"psper which is meant to basically mirror live is killing it nearly 50% winrate....\"."
         }
       ]
+    },
+    {
+      "id": "R183_SENDER_TIP_BUYS_NO_PATH_GREEN_FLOOR_KEEPS_HALF_THE_PEAK_9618",
+      "rule": "Every Helius Sender envelope (/fast?swqos_only=true) carries its requested tip clamped to 5,000-25,000 lamports (TradeCost9618.senderTip9618). A riding lane's armed green floor under a +20 % peak is the higher of net break-even + 0.5 and half the peak (TradeCost9618.halfPeakFloor9618 inside GreenFloor8363.rule8337Floor8370); unarmed and +20 %-and-above floors are unchanged.",
+      "owner": "Owner, 18 December: \"I need actual tangible improvements to trade quality, whete in the life cycle the tokens buy and actual profit capture on trades\"; \"do all 5 now please. push to main. it has to show real improvement mate so the changes have to be tested and proved functional\".",
+      "evidence": "Per position, owner's 18 Dec 13:46 export (5.0.9617): SB buy 3Pf8uymg and stop sale 679WB6cb each paid a 0.0002 SOL Sender tip (on chain); ByMS9y2nee85 peaked +16.7 % and sold +0.0 %, under the new floor +8.3 % on its own hold path; no riding-lane exit worse.",
+      "datamap": "## 5.0.9618 addendum. The Sender tip and the green floor under +20 %, read trade by trade (R183)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/TradeCost9618.kt",
+          "contains": "const val SENDER_TIP_CAP_9618 = 25_000L"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/TradeCost9618.kt",
+          "contains": "const val HALF_PEAK_KEEP_9618 = 0.5"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/HeliusSenderEnvelope7250.kt",
+          "contains": "val tipLamports = com.lifecyclebot.engine.TradeCost9618.senderTip9618(requestedTipLamports)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/Exits8363.kt",
+          "contains": "return TradeCost9618.halfPeakFloor9618(peakPct, ExitDoctrine8169.runnerProtectFloor8169(peakPct, costPct))"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9618",
+          "change": "New.",
+          "datamap": "## 5.0.9618 addendum. The Sender tip and the green floor under +20 %, read trade by trade (R183)",
+          "approval": "Owner, 18 December: \"I need actual tangible improvements to trade quality, whete in the life cycle the tokens buy and actual profit capture on trades\"; \"do all 5 now please. push to main. it has to show real improvement mate so the changes have to be tested and proved functional\"."
+        }
+      ]
     }
   ]
 }

@@ -91,7 +91,7 @@ class Aate8370Restore8114Test {
         assertEquals(20.0, GreenFloor8363.RULE_3A_PEAK_PCT_8370, 0.0)
         assertEquals(0.4, GreenFloor8363.RULE_3A_KEEP_FRACTION_8370, 0.0)
         assertEquals(40.0, GreenFloor8363.rule8337Floor8370(100.0, 3.0), 1e-9)
-        assertEquals(3.5, GreenFloor8363.rule8337Floor8370(15.0, 3.0), 1e-9)
+        assertEquals(7.5, GreenFloor8363.rule8337Floor8370(15.0, 3.0), 1e-9)   // V5.0.9618: half the +15 peak over break-even 3.5
         assertEquals(30.0, GreenFloor8363.trail8370(100.0), 1e-9)          // 0.65 x 2.0 = 1.3
         assertEquals(160.0, GreenFloor8363.trail8370(300.0), 1e-9)         // 0.65 x 4.0 = 2.6
         // peak +100 %: max(3a 40 % of 100, trail +30) = +40 %
@@ -101,8 +101,8 @@ class Aate8370Restore8114Test {
         // the 3a rule binds when the cost model reads high: +22 % peak, 50 % round trip -> max(min(50.5, 11), 8.8) = +11
         assertEquals(11.0, GreenFloor8363.floor8363(22.0, 50.0), 1e-9)
         assertTrue(GreenFloor8363.floor8363(22.0, 50.0) >= 22.0 * 0.4 - 1e-9)
-        // under +20 % the 8169 break-even floor; not armed before the peak clears it
-        assertEquals(3.5, GreenFloor8363.floor8363(15.0, 3.0), 1e-9)
+        // under +20 % the 8169 break-even floor, raised to half the peak once armed (V5.0.9618); not armed before the peak clears it
+        assertEquals(7.5, GreenFloor8363.floor8363(15.0, 3.0), 1e-9)
         assertTrue(GreenFloor8363.floor8363(5.0, 3.0).isNaN())
         assertTrue(GreenFloor8363.floor8363(Double.NaN, 3.0).isNaN())
         // breaches, and the same line as the 8114 peak capture (RunnerGrab7967.peakGiveback7980) above +200 %

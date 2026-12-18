@@ -41,7 +41,8 @@ class HeliusSenderEnvelope7250Test {
         val (tx, payer) = fixture()
         val result = HeliusSenderEnvelope7250.build(tx, payer, 200_000L)
         assertTrue(result.hasComputeUnitPrice)
-        assertEquals(200_000L, result.tipLamports)
+        // V5.0.9618 — the swqos_only path takes one route for any tip to 0.001 SOL: a 200k request carries the 25k cap
+        assertEquals(25_000L, result.tipLamports)
 
         val bytes = Base64.getDecoder().decode(result.txBase64)
         var p = 0

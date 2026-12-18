@@ -54,8 +54,10 @@ object HeliusSenderEnvelope7250 {
     private data class Instruction(val programIndex: Int, val accounts: IntArray, val data: ByteArray)
     private data class Lookup(val account: ByteArray, val writable: ByteArray, val readonly: ByteArray)
 
-    fun build(unsignedTxBase64: String, expectedPayerBase58: String, tipLamports: Long): Result {
-        require(tipLamports >= MIN_SWQOS_TIP_LAMPORTS) { "Sender SWQOS tip below minimum" }
+    fun build(unsignedTxBase64: String, expectedPayerBase58: String, requestedTipLamports: Long): Result {
+        require(requestedTipLamports >= MIN_SWQOS_TIP_LAMPORTS) { "Sender SWQOS tip below minimum" }
+        // V5.0.9618 — the swqos_only path takes one route for any tip up to 0.001 SOL: no tip above the ordinary 25,000 lamports
+        val tipLamports = com.lifecyclebot.engine.TradeCost9618.senderTip9618(requestedTipLamports)
         val tx = Base64.getDecoder().decode(unsignedTxBase64)
         val r = Reader(tx)
         val signatureCount = r.shortVec()

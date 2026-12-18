@@ -71,7 +71,8 @@ object GreenFloor8363 {
         if (!peakPct.isFinite() || peakPct <= 0.0) return Double.NaN
         val be = (if (costPct.isFinite() && costPct > 0.0) costPct else 0.0) + 0.5
         if (peakPct >= RULE_3A_PEAK_PCT_8370) return maxOf(minOf(be, peakPct * 0.5), peakPct * RULE_3A_KEEP_FRACTION_8370)
-        return ExitDoctrine8169.runnerProtectFloor8169(peakPct, costPct)
+        // V5.0.9618 — once armed under +20 %, the floor keeps half the peak, not break-even (ByMS9y2n: +16.7 % sold at +0.0 %)
+        return TradeCost9618.halfPeakFloor9618(peakPct, ExitDoctrine8169.runnerProtectFloor8169(peakPct, costPct))
     }
 
     /**
