@@ -24,8 +24,9 @@ def main():
         kotlin = root / "Boundary.kt"
         kotlin.write_text("""
 private data class Decision(val originalLane:String,val decision:String,val mintWatchOnly:Boolean)
-private fun enter(liveEntryDecision:Decision, out:MutableList<String>): Boolean {
+private fun enter(liveEntryDecision:Decision, out:MutableList<String>, admitted9623:Boolean = false): Boolean {
     fun emitLiveEntryDecision() { out.add("decision") }
+    fun noteAdmittedWatch9623() { out.add("admitted-watch") }
     fun observeOnlyLiveEntry(reason:String,lane:String,label:String):Boolean {
         out.add("$reason:$lane:$label")
         return false
@@ -40,12 +41,18 @@ fun main() {
         check(!enter(Decision(lane,"DEFER",true),out))
         check(out == listOf("decision","${lane}_MINT_WATCH_ONLY:$lane:DEFER"))
     }
+    // V5.0.9623 (R187): a ticket CandidateAdmission8136 admitted LIVE is counted and goes on to the advisory path
+    for (lane in listOf("MOONSHOT","DIP_HUNTER","MANIPULATED")) {
+        val out=mutableListOf<String>()
+        check(enter(Decision(lane,"DEFER",true),out,admitted9623=true))
+        check(out == listOf("admitted-watch","existing-path"))
+    }
     for (label in listOf("DEFER","BUY")) {
         val out=mutableListOf<String>()
         check(enter(Decision("QUALITY",label,false),out))
         check(out == listOf("existing-path"))
     }
-    println("mint watch: 3 observe-only and 2 unchanged existing-path controls passed")
+    println("mint watch: 3 observe-only, 3 admitted advisory and 2 unchanged existing-path controls passed")
 }
 """)
         stdlib = deps / "kotlin-stdlib-1.9.24.jar"

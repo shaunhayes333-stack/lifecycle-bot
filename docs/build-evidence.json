@@ -1,15 +1,14 @@
 {
-  "version": "5.0.9623",
-  "baseline": "3e6ec636f3a819970bf2a538cbf7fdb84d323866",
-  "hypothesis": "18 Dec 18:29 (5.0.9621): after CandidateAdmission8136 admitted a coin and the final gate allowed it, the send re-decided it: LIVE_ENTRY_OBSERVED_ONLY 131 (MOONSHOT 39 tickets, 1 sent, 35 MOONSHOT_MINT_WATCH_ONLY from MoonshotPivotArbiter's pooled win-rate and score-band reads) and ENTRY_CHASE_CONSUMED_8329 3 at a 0.00 % move on cost alone. An admitted LIVE ticket's style verdict is now advisory and its send judges the move, not the trip (R187); un-admitted tickets, the 2 % band, chase cap, slippage, route and wallet unchanged.",
+  "version": "5.0.9624",
+  "baseline": "90c67a6fb00fccc6ce1254c409e3d5b6c1fc62e2",
+  "hypothesis": "CI run 50264712674 stopped 5.0.9623 at the Executor publication pin; the mint-watch boundary harness (test_mint_watch_boundary_9565.py) would also have failed to compile 9623's watch block. The block now calls a local recorder (same behaviour); the harness keeps its retained observe-only and existing-path controls and adds three admitted controls; the pin names the resulting Executor.kt.",
   "authority": {
-    "entry": "An admitted LIVE ticket is not observed-only by LiveStylePivotRouter / MoonshotPivotArbiter and is not refused at the send on cost alone; the move since the decision still binds.",
+    "entry": "Unchanged from 5.0.9623 (R187).",
     "exit": "Unchanged.",
-    "release": "Unchanged."
+    "release": "The publication pin and the mint-watch boundary harness follow 5.0.9623's Executor."
   },
   "regression_risks": [
-    "An admitted coin the MOONSHOT arbiter judged weak (depth under $5k, sell pressure, no runner phase, a losing score band) is bought at full size.",
-    "An admitted coin whose trip exceeds its expected move is bought when the price has not moved against it; its cost is recorded per coin in buyPath9623."
+    "None in production: only the source-identity pin moves."
   ],
   "metrics": {
     "discovery": {
@@ -43,29 +42,25 @@
       "missing": "No phone report for this build."
     },
     "net_equity": {
-      "mechanism": "As buys.",
-      "measure": "Per lot net after cost for buyPath9623 coins, next report.",
-      "acceptance": "Unproven until a phone report.",
+      "mechanism": "No change claimed in this metric.",
+      "measure": "Same inputs before and after; no change claimed in this metric.",
+      "acceptance": "No unexpected change on the adjacent controls.",
       "missing": "No phone report for this build."
     },
     "buys": {
-      "mechanism": "Admitted LIVE tickets are no longer dropped observed-only or refused at the send on cost alone.",
-      "measure": "Tickets sent per admitted ticket; buyPath9623 rows per coin and each coin's own path after the send, next report.",
-      "acceptance": "LIVE_ENTRY_OBSERVED_ONLY on admitted tickets 0; every buyPath9623 coin read against its own path.",
-      "missing": "No phone report; the 18:29 report names none of the 35 MOONSHOT tickets per coin."
+      "mechanism": "No change claimed in this metric.",
+      "measure": "Same inputs before and after; no change claimed in this metric.",
+      "acceptance": "No unexpected change on the adjacent controls.",
+      "missing": "No phone report for this build."
     }
   },
   "sources": [
-    ".github/workflows/build.yml",
     "AATE_VERSION",
     "docs/DATA_MAP.md",
-    "docs/LOCKED_RULES.md",
     "lifecycle_apk/AATE_VERSION",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TradePath9074.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/BuyPath9623.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EntryEconomics8329.kt",
-    "lifecycle_apk/ci/locked_rules.json"
+    "lifecycle_apk/ci/test_mint_watch_boundary_9565.py",
+    "lifecycle_apk/ci/test_publication_integrity_9541.py"
   ],
   "tests": [
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8020ExitTruthTest.kt",
@@ -166,13 +161,10 @@
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9623BuyPathTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TradePath9074.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9623BuyPathTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/BuyPath9623.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9623BuyPathTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EntryEconomics8329.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9623BuyPathTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9623BuyPathTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "e89c79f51ceda50806406339a872584d969ddf7ca0a352847f84765b16611c70",
+    "tested_change": "bd316f1dfffadfed60e8e348d05bd8b4d6a18caf3d9ea61d7d85f6b6fca13af7",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],

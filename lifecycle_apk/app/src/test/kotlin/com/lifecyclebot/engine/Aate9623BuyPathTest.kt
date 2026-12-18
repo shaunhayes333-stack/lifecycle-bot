@@ -43,7 +43,8 @@ class Aate9623BuyPathTest {
         assertTrue(ex.indexOf("BuyPath9623.admittedLive9623(sealedIntent7835?.admissionProof)") in 0 until at)
         // un-admitted: observed only, as before; admitted: counted and carried as the advisory shape
         assertTrue(block.indexOf("if (!admitted9623) {") < block.indexOf("return observeOnlyLiveEntry("))
-        assertTrue(block.contains("BuyPath9623.noteWatchOnlyPassed9623("))
+        assertTrue(block.contains("noteAdmittedWatch9623()"))
+        assertTrue(ex.substring(0, at).contains("BuyPath9623.noteWatchOnlyPassed9623(ts.mint, ts.symbol,"))
         assertTrue(ex.contains("val stylePivotAdvisory = liveEntryDecision.decision == \"DEFER\" || (liveEntryDecision.mintWatchOnly && admitted9623)"))
         // the pre-lease checks after it are unchanged: unresolved lane, sniper launch identity, the lease
         assertTrue(ex.indexOf("return observeOnlyLiveEntry(\"OBSERVE_ONLY_CANON_LANE_UNRESOLVED\"") > adv)

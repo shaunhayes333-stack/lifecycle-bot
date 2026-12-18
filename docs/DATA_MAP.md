@@ -10785,3 +10785,17 @@ Slippage, route, quote and the wallet bind as before. The pure functions (`consu
 - **Too-late re-asks after admission.** `CHASING_SPIKE_8065` 5, `ENTRY_NO_RECLAIM_8506` 4, `CHASING_RUNUP_8468` 3, `ENTRY_PAST_PEAK_8506` 1. `VerdictLedger9455` (12 Dec, the owner's own "decide once") graded each coin's first admitted decision. The chase rule's refused coins did worse than the ones it passed: n1,320 median -44.3 % against n3,671 median -24.1 %. No per-coin record says otherwise, so they stand.
 - **Cost re-asks in lane authority.** `NET_EDGE_BELOW_2X_COST_8030` 8 and `NET_EDGE_COIN_TOO_SLOW_8035` 8 overruled an admission yes. Not yet traced to the coin. Next.
 - **`THIN_DEPTH_FOR_CAP_8036`** (18 buy failures, cap/depth > 200): the coins are not named in the report. Unchanged until they are.
+
+
+## 5.0.9624. 5.0.9623's two CI stops: the publication pin and the mint-watch boundary harness
+
+CI run 50264712674 stopped 5.0.9623 at `test_publication_integrity_9541.py`. The script pins Executor.kt's bytes, lines and SHA-256 so that a truncated or substituted file cannot be published, and 9623 changed Executor.kt without moving it.
+
+The next check, `test_mint_watch_boundary_9565.py`, would also have stopped it. That check compiles the exact Executor block between `if (liveEntryDecision.mintWatchOnly) {` and `val stylePivotAdvisory` on its own. 9623's block called `BuyPath9623` with `ts`, which that harness cannot compile.
+
+What changed:
+
+- The block now calls a local `noteAdmittedWatch9623()`, declared just above it, which records the same row. Behaviour is unchanged.
+- The harness keeps its three observe-only controls unchanged (MOONSHOT, DIP_HUNTER and MANIPULATED: an un-admitted watch ticket is observed only) and its two existing-path controls.
+- It adds three admitted controls (R187): an admitted watch ticket is counted and goes on to the advisory path.
+- The publication pin names the resulting Executor.kt.
