@@ -1,15 +1,14 @@
 {
- "version": "5.0.9630",
- "baseline": "099d7504d95580b243c149d1d0cbe4fca6963cfa",
- "hypothesis": "Owner 18 Dec, \"the first check should clear any subsequent checks\": 9628's $10k door ran after the safety read. A live pump.fun coin under $7k now stops before the safety read and every lane; $7k-$10k still warms its safety report so the 10k-cross pass is not held by it. Both doors queue the $10k wake.",
+ "version": "5.0.9631",
+ "baseline": "e71b502506352bd1cf621973126e1516d76b851d",
+ "hypothesis": "CI repair: the held-pool-priority harness (ci/test_held_pool_priority_9527.py) inlines its own OnChainDepth8038.Read stub; 5.0.9628 added Read.vaultSol / depthSol9628, so the harness no longer compiled (Cortex and source-model regressions, 5.0.9629). The stub now matches. No production change.",
  "authority": {
   "entry": "processTokenCycle: EntryZone9627.refuseBeforeLanes9628 after FATAL_SUPPRESSION; Executor.liveBuy 9627 door unchanged.",
   "liquidity": "TokenFacts.writeLiquidity refuses pool-vault offers under an active curve; OnChainDepth8038.Read.depthSol9628.",
   "handoff": "SpecialistOwnership7951.yieldReceiver8136 filters receivers by EntryZone9627.receiverFits9628."
  },
  "regression_risks": [
-  "Pump.fun coins under $7k get no safety read or rug-learning row until they reach $7k.",
-  "A coin that jumps from under $7k straight past $10k decides its first cross on a cold safety read (one synchronous read)."
+  "Harness only."
  ],
  "metrics": {
   "discovery": {
@@ -56,8 +55,7 @@
   }
  },
  "sources": [
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EntryZone9627.kt",
+  "lifecycle_apk/ci/test_held_pool_priority_9527.py",
   "AATE_VERSION",
   "lifecycle_apk/AATE_VERSION"
  ],
@@ -86,12 +84,9 @@
   "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8551TokenFactsTest.kt"
  ],
  "non_regression": {
-  "coverage": {
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9628OneCheckPerCoinTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EntryZone9627.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9628OneCheckPerCoinTest.kt"
-  },
+  "coverage": {},
   "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-  "tested_change": "4484936f309bb09f9c3518b6fc68b5d6f4deecf5a20895059be42b9431de2018",
+  "tested_change": "bcf7f7acdf1fa52b81f323cd63279faafb6ecf123a94fc65f7bcd778464bd840",
   "controls": 144,
   "historical_failure_flips": 36,
   "unexplained_changes": [],
@@ -100,7 +95,7 @@
  "controlled_comparison": {
   "before": "Sub-$10k pump coins read by every lane; liquidity flipped curve/side-pool; PumpSwap depth incl. virtual quote; yields to out-of-zone lanes.",
   "after_prediction": "One door refusal per sub-$10k pump coin and a wake at $10k; one depth source per active curve; vault-only depth; in-zone receivers.",
-  "after_measured": "Host-side checks only; CI and handset pending.",
+  "after_measured": "Host-side: ci/cortex-jvm/run.sh --fetch exit 0 (arm64, JDK 17) and test_held_pool_priority_9527 OK (10 tests); CI and handset pending.",
   "rollback": "Block promotion if required tests fail."
  }
 }

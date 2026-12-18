@@ -105,7 +105,9 @@ object OnChainDepth8038 {
     const val WSOL = "So11111111111111111111111111111111111111112"
     const val PUMP_AMM = "pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA"
     const val RAYDIUM_CPMM = "CPMMoo8L3F4NbTegBCKVNunggL7H1ZpdTHKxQB5qKP1C"
-    data class Read(val pool: String, val quoteSol: Double, val baseTokens: Double, val atMs: Long)
+    data class Read(val pool: String, val quoteSol: Double, val baseTokens: Double, val atMs: Long, val vaultSol: Double = quoteSol) {
+        val depthSol9628: Double get() = if (vaultSol.isFinite() && vaultSol > 0.0) minOf(vaultSol, quoteSol) else quoteSol
+    }
     private val reads = ConcurrentHashMap<String, Read>()
     private val depthOnlyReads8418 = ConcurrentHashMap<String, Read>()
     private val inFlight = ConcurrentHashMap.newKeySet<String>()
