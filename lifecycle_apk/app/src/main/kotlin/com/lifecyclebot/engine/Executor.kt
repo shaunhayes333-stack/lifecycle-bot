@@ -2426,6 +2426,22 @@ class Executor(
         } catch (_: Throwable) {}
     }
     private val LOCAL_PREFLIGHT_MS_9343 = 1_500L
+    private val LOCAL_SELL_BUILD_BUDGET_MS_9625 = 2_500L
+    private val localSellBuildExec9625 = java.util.concurrent.ThreadPoolExecutor(2, 2, 30L, java.util.concurrent.TimeUnit.SECONDS,
+        java.util.concurrent.ArrayBlockingQueue(4)) { r -> Thread(r, "local-sell-build-9625").apply { isDaemon = true } }
+
+    /** V5.0.9625: [build] within [budgetMs], else null (the quoted routes sell; a build that did not answer sends nothing). */
+    private fun <T> localSellBuildBounded9625(budgetMs: Long = LOCAL_SELL_BUILD_BUDGET_MS_9625, build: () -> T?): T? {
+        val task = try { localSellBuildExec9625.submit(java.util.concurrent.Callable { build() }) }
+            catch (_: java.util.concurrent.RejectedExecutionException) { stepAside9625(); return null }
+        return try { task.get(budgetMs, java.util.concurrent.TimeUnit.MILLISECONDS) }
+        catch (_: java.util.concurrent.TimeoutException) { stepAside9625(); null }
+        catch (_: InterruptedException) { Thread.currentThread().interrupt(); null }
+        catch (_: Exception) { null }
+        finally { if (!task.isDone) task.cancel(true) }
+    }
+
+    private fun stepAside9625() { try { PipelineHealthCollector.labelInc("LOCAL_SELL_BUILD_STEPPED_ASIDE_9625") } catch (_: Throwable) {} }
 
     /** liveSellInScope7314's route step when PumpPortal's build is not first: the local sell's signature, else the skip is noted (was inline). */
     private fun localSigOrSkipNote9206(ts: TokenState): String? {
@@ -2523,7 +2539,10 @@ class Executor(
             if (!preOk9343) { proof.noteSellMiss9206(ts.mint, noRoute = false); return null }
             val emergency = com.lifecyclebot.engine.sell.ProtectiveExitClass7807.isEmergency(reason) || isEmergencySellReason(reason)
             PumpLanding8288.prefetchBlockhash8337(wallet)
-            val b = localSellBuild9206(ts, wallet, tokenUnits, slipPct, if (urgent) 0.0005 else 0.0001, if (emergency) null else SELL_SLIPPAGE_ABORT_PCT)
+            // V5.0.9625 — 9624 capture: LOCAL_NOT_BUILT max 10,048 ms and SELL_LOCAL_RESOLVE 4,379 ms ran before the quoted routes were
+            //    tried (KABO green-floor sell sent at +13.6 s, booked -23.65 %; EfTC9D trail sell +50.9 s). The local build now answers within
+            //    [LOCAL_SELL_BUILD_BUDGET_MS_9625] or steps aside; nothing is sent from a build that did not answer.
+            val b = localSellBuildBounded9625 { localSellBuild9206(ts, wallet, tokenUnits, slipPct, if (urgent) 0.0005 else 0.0001, if (emergency) null else SELL_SLIPPAGE_ABORT_PCT) }
             val built = b?.built
             if (b == null || built == null) { proof.noteSellMiss9206(ts.mint, noRoute = b?.noRoute == true); return null }
             amm = b.amm

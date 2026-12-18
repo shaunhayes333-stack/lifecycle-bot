@@ -28,11 +28,31 @@ object ScannerDiversityBandit {
         "OTHER" to emptyList(),
     )
 
+    // V5.0.9625 — 9624 CPU stack: TimSort -> orderedFamilies -> familyQuality -> familySnapshot. The comparator re-read
+    // every family's quality on each comparison, and each read walked the whole decision-episode book under its lock on
+    // the scanner thread. Quality is now read once per family per [QUALITY_TTL_MS_9625] and the sort orders cached scalars.
+    internal const val QUALITY_TTL_MS_9625 = 30_000L
+    @Volatile private var qualityCache9625: Pair<Long, Map<String, Double>> = 0L to emptyMap()
+    internal val qualityReads9625 = java.util.concurrent.atomic.AtomicLong(0L)
+
+    internal fun qualities9625(families: List<String>, nowMs: Long = System.currentTimeMillis()): Map<String, Double> {
+        val (at, cached) = qualityCache9625
+        if (nowMs - at in 0 until QUALITY_TTL_MS_9625 && families.all { it in cached }) return cached
+        val fresh = families.associateWith { qualityReads9625.incrementAndGet(); familyQuality(it) }
+        qualityCache9625 = nowMs to fresh
+        return fresh
+    }
+
+    internal fun resetForTest9625() { qualityCache9625 = 0L to emptyMap(); qualityReads9625.set(0L) }
+
     fun orderedFamilies(defaultPriority: List<String>): List<String> {
         return try {
             val known = defaultPriority.distinct()
-            val nonPump = known.filter { it != "PUMP" && it != "OTHER" }
-                .sortedWith(compareByDescending<String> { familyQuality(it) }.thenBy { known.indexOf(it) })
+            val candidates = known.filter { it != "PUMP" && it != "OTHER" }
+            val quality = qualities9625(candidates)
+            val rank = known.withIndex().associate { it.value to it.index }
+            val nonPump = candidates
+                .sortedWith(compareByDescending<String> { quality[it] ?: 1.0 }.thenBy { rank[it] ?: Int.MAX_VALUE })
             val out = mutableListOf<String>()
             out.addAll(nonPump)
             if ("PUMP" in known) out.add("PUMP")

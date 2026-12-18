@@ -71,6 +71,19 @@ class SolanaWallet(privateKeyB58: String, val rpcUrl: String) {
     private val idGen   = AtomicLong(1)
 
     companion object {
+        /** Pure (V5.0.9625): null unanswered or unparsable; false any frozen account or any raw above one atom; true otherwise. */
+        internal fun absentFromAccounts9625(arr: org.json.JSONArray?): Boolean? {
+            if (arr == null) return null
+            for (i in 0 until arr.length()) {
+                val info = arr.optJSONObject(i)?.optJSONObject("account")?.optJSONObject("data")
+                    ?.optJSONObject("parsed")?.optJSONObject("info") ?: return null
+                if (info.optString("state", "").equals("frozen", ignoreCase = true)) return false
+                val raw = info.optJSONObject("tokenAmount")?.optString("amount", "")?.toBigIntegerOrNull() ?: return null
+                if (raw > java.math.BigInteger.ONE) return false
+            }
+            return true
+        }
+
         const val TRADE_BUDGET_MS_9258 = 2_500L
         const val TRADE_HEDGE_MS_9258 = 500L
         /** V5.0.8085 — one durable ledger wiring per process; one bounded finality-read pool shared by every wallet. */
@@ -1916,6 +1929,25 @@ class SolanaWallet(privateKeyB58: String, val rpcUrl: String) {
             val read8527 = fut.get(timeoutMs, java.util.concurrent.TimeUnit.MILLISECONDS)
             read8527?.takeIf { generation8527 == com.lifecyclebot.engine.WalletAccountCache.readGeneration() }
         } catch (_: Throwable) {
+            try { fut.cancel(true) } catch (_: Throwable) {}
+            null
+        }
+    }
+
+    /**
+     * V5.0.9625 — one mint-filtered getTokenAccountsByOwner (it covers both token programs). true: the node answered and the
+     * owner holds no account with a positive amount for [mint]; false: a positive amount; null: unanswered. Read only.
+     */
+    fun singleMintAbsent9625(mint: String, timeoutMs: Long = 2_500L): Boolean? {
+        if (mint.isBlank() || timeoutMs <= 100L) return null
+        val fut = try {
+            boundedRpcExecutor().submit(java.util.concurrent.Callable {
+                val json = rpcTokenAccountsByOwnerFiltered(JSONObject().put("mint", mint), "absent9625:${mint.take(8)}",
+                    System.currentTimeMillis() + timeoutMs - 100L)
+                absentFromAccounts9625(json.optJSONObject("result")?.optJSONArray("value"))
+            })
+        } catch (_: Throwable) { return null }
+        return try { fut.get(timeoutMs, java.util.concurrent.TimeUnit.MILLISECONDS) } catch (_: Throwable) {
             try { fut.cancel(true) } catch (_: Throwable) {}
             null
         }

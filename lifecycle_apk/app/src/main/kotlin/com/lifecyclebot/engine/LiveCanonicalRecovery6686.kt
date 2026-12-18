@@ -484,6 +484,19 @@ object LiveCanonicalRecovery6686 {
                     for (mint in eligible9466.filter { it !in amounts9466 }) {
                         val tracker = HostWalletTokenTracker.getEntry(mint)
                         val history = tracker != null && HostWalletTokenTracker.historicalBuyBlocked8079(tracker.status, tracker.sellSignature)
+                        // V5.0.9625 — 9624 capture: 2uin5vkW / 7VdRBsP9 / WXMRyRZh read COMPLETE_WALLET_ABSENT on every kick
+                        // (29 kicks, 0 adoptions) yet their CLOSED tracker rows kept a positive raw, so every admission read them
+                        // as unverified inventory. A complete two-program snapshot that omits the mint plus an independent
+                        // mint-filtered read that answers absent is two-source zero proof for a CLOSED row only.
+                        if (tracker != null && tracker.status.name.startsWith("CLOSED") && completeRead7819 &&
+                            snap?.get(mint) == null && healOwnerMatches9466(ownerAtKick9466, WalletManager.currentPubkey()) &&
+                            (try { WalletManager.getWallet()?.singleMintAbsent9625(mint) } catch (_: Throwable) { null }) == true &&
+                            HostWalletTokenTracker.recordIndependentZeroBalanceProof(mint,
+                                setOf("COMPLETE_TWO_PROGRAM_SNAPSHOT_ABSENT_9625", "MINT_FILTERED_READ_ABSENT_9625"), "HEAL_PROVEN_ZERO_9625")) {
+                            onOutcome9466(mint, "PROVEN_ZERO_CLOSED_ROW_9625")
+                            try { PipelineHealthCollector.labelInc("BOT_HOLDING_HEAL_PROVEN_ZERO_9625") } catch (_: Throwable) {}
+                            continue
+                        }
                         onOutcome9466(mint, missingHealEvidenceReason9466(snapshotCurrent9466, completeRead7819, snap?.get(mint), history))
                         // Preserve the exact read for diagnosis only; it is not added to
                         // recovery input, cached as a new zero, or made closure authority.

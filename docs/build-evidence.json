@@ -1,179 +1,110 @@
 {
-  "version": "5.0.9624",
-  "baseline": "90c67a6fb00fccc6ce1254c409e3d5b6c1fc62e2",
-  "hypothesis": "CI run 50264712674 stopped 5.0.9623 at the Executor publication pin; the mint-watch boundary harness (test_mint_watch_boundary_9565.py) would also have failed to compile 9623's watch block. The block now calls a local recorder (same behaviour); the harness keeps its retained observe-only and existing-path controls and adds three admitted controls; the pin names the resulting Executor.kt.",
-  "authority": {
-    "entry": "Unchanged from 5.0.9623 (R187).",
-    "exit": "Unchanged.",
-    "release": "The publication pin and the mint-watch boundary harness follow 5.0.9623's Executor."
+ "version": "5.0.9625",
+ "baseline": "e88f4e15b392e1206eb8c847d79eba30ddeab36d",
+ "hypothesis": "Runtime repairs from the 5.0.9624 capture and owner report. (1) Scanner CPU: orderedFamilies' comparator called familyQuality per comparison, each walking ScannerSourceEpisodes8372's whole decision book under its lock (stack TimSort > orderedFamilies > familyQuality > familySnapshot; bot loop 73.6 s, scanner 65.8 s). Quality is now read once per family per 30 s and the sort orders cached scalars. (2) Inventory: 2uin5vkW, 7VdRBsP9 and WXMRyRZh read COMPLETE_WALLET_ABSENT on 29 heal kicks with 0 adoptions, but their CLOSED tracker rows kept a positive raw, so admission read them as unverified inventory. A complete two-program snapshot omitting the mint plus an independent mint-filtered read answering absent (no frozen or positive account) now records two-source zero proof on CLOSED rows only. (3) Exit latency: the local pump sell build ran unbounded before the quoted routes (LOCAL_NOT_BUILT max 10,048 ms; KABO green-floor sell sent +13.6 s and booked -23.65 %; EfTC9D trail +50.9 s); it now answers within 2.5 s or steps aside, and a build that did not answer sends nothing.",
+ "authority": {
+  "entry": "No entry change.",
+  "exit": "Local sell build bounded; quoted routes unchanged.",
+  "inventory": "HostWalletTokenTracker.recordIndependentZeroBalanceProof on CLOSED rows with two independent absence reads."
+ },
+ "regression_risks": [
+  "A slow but valid local build (>2.5 s) now sells through the quoted routes instead.",
+  "Family order can lag a new outcome by up to 30 s.",
+  "A provider omission on both the complete snapshot and the mint-filtered read would zero a CLOSED row; open or selling rows are never touched."
+ ],
+ "metrics": {
+  "discovery": {
+   "mechanism": "No change claimed in this metric.",
+   "measure": "Same inputs before and after; no change claimed in this metric.",
+   "acceptance": "No unexpected change on the adjacent controls.",
+   "missing": "No matched before/after handset evidence; no trading outcome claimed."
   },
-  "regression_risks": [
-    "None in production: only the source-identity pin moves."
-  ],
-  "metrics": {
-    "discovery": {
-      "mechanism": "No change claimed in this metric.",
-      "measure": "Same inputs before and after; no change claimed in this metric.",
-      "acceptance": "No unexpected change on the adjacent controls.",
-      "missing": "No phone report for this build."
-    },
-    "decision_delay": {
-      "mechanism": "No change claimed in this metric.",
-      "measure": "Same inputs before and after; no change claimed in this metric.",
-      "acceptance": "No unexpected change on the adjacent controls.",
-      "missing": "No phone report for this build."
-    },
-    "buy_delay": {
-      "mechanism": "No change claimed in this metric.",
-      "measure": "Same inputs before and after; no change claimed in this metric.",
-      "acceptance": "No unexpected change on the adjacent controls.",
-      "missing": "No phone report for this build."
-    },
-    "speed": {
-      "mechanism": "No change claimed in this metric.",
-      "measure": "Same inputs before and after; no change claimed in this metric.",
-      "acceptance": "No unexpected change on the adjacent controls.",
-      "missing": "No phone report for this build."
-    },
-    "profit_capture": {
-      "mechanism": "No change claimed in this metric.",
-      "measure": "Same inputs before and after; no change claimed in this metric.",
-      "acceptance": "No unexpected change on the adjacent controls.",
-      "missing": "No phone report for this build."
-    },
-    "net_equity": {
-      "mechanism": "No change claimed in this metric.",
-      "measure": "Same inputs before and after; no change claimed in this metric.",
-      "acceptance": "No unexpected change on the adjacent controls.",
-      "missing": "No phone report for this build."
-    },
-    "buys": {
-      "mechanism": "No change claimed in this metric.",
-      "measure": "Same inputs before and after; no change claimed in this metric.",
-      "acceptance": "No unexpected change on the adjacent controls.",
-      "missing": "No phone report for this build."
-    }
+  "decision_delay": {
+   "mechanism": "No change claimed in this metric.",
+   "measure": "Same inputs before and after; no change claimed in this metric.",
+   "acceptance": "No unexpected change on the adjacent controls.",
+   "missing": "No matched before/after handset evidence; no trading outcome claimed."
   },
-  "sources": [
-    "AATE_VERSION",
-    "docs/DATA_MAP.md",
-    "lifecycle_apk/AATE_VERSION",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
-    "lifecycle_apk/ci/test_mint_watch_boundary_9565.py",
-    "lifecycle_apk/ci/test_publication_integrity_9541.py"
-  ],
-  "tests": [
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8020ExitTruthTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8144MemoryTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8185RemainingGapsTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8198HeldReserveMarkTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8212AdmissionRecoveryTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8290PredictiveAuditTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8291CortexAuditTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8295LaneAuthorityTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8322TailCapsTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8325LiveLossTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8329EntryEconomicsTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8363ExitsTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8366AlignTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8370Restore8114Test.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8395PrecedenceProofTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8418RuntimeHealthTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8424LaneProbeTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8463LaneCostTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8711StageUnreadTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8728StopReadDecidesTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8855TrajectoryVerdictTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9105SuffixlessPumpTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9114BuyClockTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9230RunnerHunterTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9456TargetBehaviourTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9462HeapOwnersAndFluidExitsTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9465ProfitConsumerTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9499LiveProfitTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9507ExecutableFloorTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9513FluidSizeTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9513PumpDataCostTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9514BuysFillTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9515LearntBarsTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9517SmallStakeTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9521RunnerChartTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9521RunnerChartWiringTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9562SetupEconomicsRankTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9562StaleLivePreflightTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9563FillIntegrityTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9567BugHuntTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9569DeepPoolTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9573EarlyBuyersTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9574BotBuyStaysBotsTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9574OneReadRouteTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9577GateReadTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9580StopVenueReadTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9582SurvivorFollowTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9587MarkCadenceTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9588HeapFloorTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9589EarlyReLookTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9590OwnReadingsTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9591StaleCurveReadTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9592StaleDecisionTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9593DisplayFloorTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9593LossRecoveryTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9595FollowedStaysInScopeTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9596HoursSlimTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9596PriceJumpTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9599PrintMarksFollowTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9600EarlyDeskTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9602StabilityAndEarlyPrintsTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9603CoinLifeTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9606FreshTopAndStopFallTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9607GreenChartAndSavedRowsTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9608CoreBuysAGreenChartTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9609ChartReadsTheTradeHistoryTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9610RolePickChartTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9612OffPumpPocketTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9613PocketSignalAndGradeTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9618TradeCostTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9619EarlyDeskLiveTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9621OwnSetupAuthorityTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9622ReportSaveTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9623BuyPathTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateMoonshotMintWatchTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateSpecialistMintWatchTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/HeliusSenderEnvelope7250Test.kt",
-    "lifecycle_apk/ci/EntryReplay9529.kt.inc",
-    "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/ci/entry_guard_9529.py",
-    "lifecycle_apk/ci/test_mint_watch_boundary_9565.py",
-    "lifecycle_apk/ci/test_publication_integrity_9541.py",
-    "lifecycle_apk/ci/test_spent_move_9527.py",
-    "tools/build_evidence.py",
-    "tools/no_regression.py",
-    "tools/paired_evidence.py",
-    "tools/pocket_backtest.py",
-    "tools/relook_sim.py",
-    "tools/test_dual_capture_evidence.py",
-    "tools/test_no_regression.py",
-    "tools/test_pocket_backtest.py",
-    "tools/test_relook_sim.py",
-    "tools/test_rule_backtest.py",
-    "tools/test_workshop.py",
-    "tools/workshop.py"
-  ],
-  "non_regression": {
-    "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9623BuyPathTest.kt"
-    },
-    "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "bd316f1dfffadfed60e8e348d05bd8b4d6a18caf3d9ea61d7d85f6b6fca13af7",
-    "controls": 144,
-    "historical_failure_flips": 36,
-    "unexplained_changes": [],
-    "phone_status": "unproven"
+  "buy_delay": {
+   "mechanism": "No buy route change.",
+   "measure": "Same inputs before and after; no change claimed in this metric.",
+   "acceptance": "No unexpected change on the adjacent controls.",
+   "missing": "No matched before/after handset evidence; no trading outcome claimed."
   },
-  "controlled_comparison": {
-    "before": "5.0.9619 (deb98da): CI built the APK; complete suite failed Aate9499LiveProfitTest.manualWinnerPathsCannotBecomeAutomaticFullExits (expected 0.25, was 1.0) and Aate9465ProfitConsumerTest.theActualNetFloorDoesNotChargeTheRoundTripTwice (expected 0.5, was 4.0).",
-    "after_prediction": "Both pass on the restored 5.0.9617 floor; nothing else in the suite changes.",
-    "after_measured": "Local: Exits8363.kt and the two pinned tests are byte-identical to 5.0.9617 (4604563), where both retained tests passed in CI run 50142992217. Gradle runs in CI.",
-    "live_status": "unproven"
+  "speed": {
+   "mechanism": "Scanner family sort reads cached scalars.",
+   "measure": "Same inputs before and after; no change claimed in this metric.",
+   "acceptance": "No unexpected change on the adjacent controls.",
+   "missing": "No matched before/after handset evidence; no trading outcome claimed."
+  },
+  "profit_capture": {
+   "mechanism": "No change claimed in this metric.",
+   "measure": "Same inputs before and after; no change claimed in this metric.",
+   "acceptance": "No unexpected change on the adjacent controls.",
+   "missing": "No matched before/after handset evidence; no trading outcome claimed."
+  },
+  "net_equity": {
+   "mechanism": "No change claimed in this metric.",
+   "measure": "Same inputs before and after; no change claimed in this metric.",
+   "acceptance": "No unexpected change on the adjacent controls.",
+   "missing": "No matched before/after handset evidence; no trading outcome claimed."
+  },
+  "buys": {
+   "mechanism": "No change claimed in this metric.",
+   "measure": "Same inputs before and after; no change claimed in this metric.",
+   "acceptance": "No unexpected change on the adjacent controls.",
+   "missing": "No matched before/after handset evidence; no trading outcome claimed."
   }
+ },
+ "sources": [
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LiveCanonicalRecovery6686.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ScannerDiversityBandit.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/SolanaWallet.kt",
+  "AATE_VERSION",
+  "lifecycle_apk/AATE_VERSION"
+ ],
+ "tests": [
+  "lifecycle_apk/ci/EntryReplay9529.kt.inc",
+  "lifecycle_apk/ci/cortex-jvm/run.sh",
+  "lifecycle_apk/ci/entry_guard_9529.py",
+  "lifecycle_apk/ci/test_mint_watch_boundary_9565.py",
+  "lifecycle_apk/ci/test_publication_integrity_9541.py",
+  "lifecycle_apk/ci/test_spent_move_9527.py",
+  "tools/build_evidence.py",
+  "tools/no_regression.py",
+  "tools/paired_evidence.py",
+  "tools/pocket_backtest.py",
+  "tools/relook_sim.py",
+  "tools/test_dual_capture_evidence.py",
+  "tools/test_no_regression.py",
+  "tools/test_pocket_backtest.py",
+  "tools/test_relook_sim.py",
+  "tools/test_rule_backtest.py",
+  "tools/test_workshop.py",
+  "tools/workshop.py",
+  "lifecycle_apk/ci/test_publication_integrity_9541.py",
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8781FamilyMappingTest.kt",
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9625RuntimeRepairTest.kt"
+ ],
+ "non_regression": {
+  "coverage": {
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9625RuntimeRepairTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LiveCanonicalRecovery6686.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9625RuntimeRepairTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ScannerDiversityBandit.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9625RuntimeRepairTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/SolanaWallet.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9625RuntimeRepairTest.kt"
+  },
+  "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
+  "tested_change": "992a359a4d2fb3ad6d5081988f37f010c465674ca9a8da07c53265a99acdf21d",
+  "controls": 144,
+  "historical_failure_flips": 36,
+  "unexplained_changes": [],
+  "phone_status": "unproven"
+ },
+ "controlled_comparison": {
+  "before": "9624: scanner sort re-read history per comparison; 3 stale inventory warnings; local sell build up to 10 s.",
+  "after_prediction": "One read per family per 30 s; proven-zero rows stop warning; local build <=2.5 s.",
+  "after_measured": "Host-side checks only; CI and handset pending.",
+  "rollback": "Block promotion if required tests fail."
+ }
 }
