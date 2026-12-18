@@ -1,0 +1,65 @@
+package com.lifecyclebot.engine
+
+import com.lifecyclebot.engine.truth.EntryZone9627
+import com.lifecyclebot.engine.truth.OnChainDepth8038
+import com.lifecyclebot.engine.truth.TokenFacts
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+
+class Aate9628OneCheckPerCoinTest {
+    private val pump = "Zone9628AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAApump"
+    private val other = "Zone9628AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    private fun src(path: String) = File("src/main/kotlin/com/lifecyclebot/$path").readText()
+
+    @Test fun aPumpLaunchUnderTenThousandIsAnsweredOnceForEveryLane() {
+        assertEquals("ENTRY_ZONE_PUMP_LAUNCH_BELOW_10K_9627", EntryZone9627.coinDoor9628(pump, 3_332.0))
+        assertEquals("ENTRY_ZONE_PUMP_LAUNCH_BELOW_10K_9627", EntryZone9627.coinDoor9628(pump, 9_999.0))
+        assertNull(EntryZone9627.coinDoor9628(pump, 10_000.0))
+        assertNull("other launchpads keep their lane zones", EntryZone9627.coinDoor9628(other, 3_000.0))
+        assertNull("an unread cap is not answered here; the buy door refuses it", EntryZone9627.coinDoor9628(pump, null))
+        assertNull(EntryZone9627.coinDoor9628(pump, Double.NaN))
+    }
+
+    @Test fun crossingTenThousandWakesOnlyACoinTheDoorRefused() {
+        assertTrue(EntryZone9627.crosses9628(true, 10_400.0))
+        assertFalse(EntryZone9627.crosses9628(true, 9_800.0))
+        assertFalse("never refused: the ordinary cycle reads it", EntryZone9627.crosses9628(false, 50_000.0))
+        assertFalse(EntryZone9627.onCap9628("never-waited-9628", 20_000.0))
+    }
+
+    @Test fun anActiveCurveOwnsItsDepth() {
+        assertTrue(TokenFacts.poolVaultUnderActiveCurve9628("CHAIN_VAULT_8038", true))
+        assertTrue(TokenFacts.poolVaultUnderActiveCurve9628("POOL_VAULT_8418", true))
+        assertFalse("the curve's own read is the depth", TokenFacts.poolVaultUnderActiveCurve9628("CURVE_READ_8046", true))
+        assertFalse("a graduated or unread curve: the vault answers", TokenFacts.poolVaultUnderActiveCurve9628("CHAIN_VAULT_8038", false))
+    }
+
+    @Test fun depthIsTheVaultNotTheVirtualQuote() {
+        val r = OnChainDepth8038.Read("pool9628", 30.0, 1_000_000.0, 1L, vaultSol = 12.0)
+        assertEquals(12.0, r.depthSol9628, 0.0)
+        assertEquals("price still uses the effective quote", 30.0, r.quoteSol, 0.0)
+        assertEquals("no separate vault reading: unchanged", 7.0, OnChainDepth8038.Read("p", 7.0, 10.0, 1L).depthSol9628, 0.0)
+        val d = src("engine/truth/OnChainDepth8038.kt")
+        assertTrue(d.contains("val read = Read(p, quoteSol8952, sides.second, observedAt, vaultSol = sides.first)"))
+        assertTrue(d.contains("val usd = depthUsd8038(read.depthSol9628, solUsd())"))
+        assertTrue(d.contains("val chainUsd = depthUsd8038(read.depthSol9628, sol)"))
+    }
+
+    @Test fun theDoorRunsBeforeAnyLaneAndTheCrossWakesTheCoin() {
+        val b = src("engine/BotService.kt")
+        val door = b.indexOf("return cycleExit8869(\"ENTRY_ZONE_9628\")")
+        assertTrue(door > b.indexOf("return cycleExit8869(\"FATAL_SUPPRESSION\")"))
+        assertTrue(door < b.indexOf("return cycleExit8869(\"V3_FATAL\")"))
+        assertTrue(b.contains("EntryZone9627.onCap9628(mint, ts.lastMcap)"))
+        assertTrue(b.contains("EntryZone9627.WAKE_ORIGIN_9628, onceKey = \"\$mint|9628\""))
+    }
+
+    @Test fun aYieldNeverNamesALaneWhoseZoneTheCoinIsOutside() {
+        assertTrue(src("engine/SpecialistOwnership7951.kt")
+            .contains("it.authoritative && it.eligible && com.lifecyclebot.engine.truth.EntryZone9627.receiverFits9628(mint, it.lane)"))
+    }
+}

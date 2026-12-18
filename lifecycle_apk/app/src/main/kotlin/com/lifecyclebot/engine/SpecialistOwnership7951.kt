@@ -666,7 +666,8 @@ object SpecialistOwnership7951 {
     /** V5.0.8136 — the specialist a fit refusal by [primary] names (top eligible lane on its own scale), recorded once. */
     private fun yieldReceiver8136(mint: String, primary: String, ops: Map<String, SpecialistBrainBridge7542.Opinion>): String? {
         val receiver = SpecialistElection8136.electRescue8136(
-            ops.values.filter { it.authoritative && it.eligible }.map { contenderOf8136(it) }, lane7951(primary))
+            ops.values.filter { it.authoritative && it.eligible && com.lifecyclebot.engine.truth.EntryZone9627.receiverFits9628(mint, it.lane) }
+                .map { contenderOf8136(it) }, lane7951(primary))   // V5.0.9628 — never yield to a lane whose zone the coin is outside
         // V5.0.8144 — the receiver RECORDED for this candidate answers: a refreshed snapshot that ranks another lane first
         // no longer strands the lane the primary already named (it used to fail the receiver's own hand-off check).
         return SpecialistElection8136.noteYield8136(mint, lane7951(primary), receiver)

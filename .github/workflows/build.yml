@@ -325,6 +325,10 @@ jobs:
             --tests '*Aate9567*' \
             --tests '*Aate9625*' \
             --tests '*Aate9627*' \
+            --tests '*Aate9628*' \
+            --tests '*Aate8345EvidencePath*' \
+            --tests '*Aate8343RunnerGrab*' \
+            --tests '*Aate8551TokenFacts*' \
             --tests '*Aate8144SellRoute*' \
             --tests '*Aate9562StaleLivePreflight*' \
             --tests '*Aate7850SingleExecutionAuthority*' \

@@ -69,7 +69,11 @@ object OnChainDepth8038 {
     private const val BLOCKING_TIMEOUT_S = 3L
     private val BASE58 = Regex("^[1-9A-HJ-NP-Za-km-z]{32,44}$")
 
-    data class Read(val pool: String, val quoteSol: Double, val baseTokens: Double, val atMs: Long)
+    data class Read(val pool: String, val quoteSol: Double, val baseTokens: Double, val atMs: Long,
+                    /** V5.0.9628 — the SOL actually in the quote vault; depth is this, never the pool's virtual quote. */
+                    val vaultSol: Double = quoteSol) {
+        val depthSol9628: Double get() = if (vaultSol.isFinite() && vaultSol > 0.0) minOf(vaultSol, quoteSol) else quoteSol
+    }
 
     private val vaultsOf = ConcurrentHashMap<String, Pair<String, String>>()     // pool -> vaults
     private val poolOwner8418 = ConcurrentHashMap<String, String>()              // pool -> owner program
@@ -230,13 +234,13 @@ object OnChainDepth8038 {
     /** V5.0.8551 — [chainDepthUsd8038] with the vault read's own observation time (for the TokenFacts store), or null. */
     fun chainDepthRead8551(mint: String, nowMs: Long = System.currentTimeMillis()): Pair<Double, Long>? {
         val read = fresh(mint, nowMs) ?: depthOnlyReads8418[mint]?.takeIf { nowMs - it.atMs in 0L..FRESH_MS } ?: return null
-        val usd = depthUsd8038(read.quoteSol, solUsd())
+        val usd = depthUsd8038(read.depthSol9628, solUsd())
         return if (usd.isFinite() && usd > 0.0) usd to read.atMs else null
     }
 
     fun chainDepthUsd8038(mint: String, nowMs: Long = System.currentTimeMillis()): Double =
         (fresh(mint, nowMs) ?: depthOnlyReads8418[mint]?.takeIf { nowMs - it.atMs in 0L..FRESH_MS })
-            ?.let { depthUsd8038(it.quoteSol, solUsd()) } ?: Double.NaN
+            ?.let { depthUsd8038(it.depthSol9628, solUsd()) } ?: Double.NaN
 
     /** V5.0.9105 — the pool pump.fun's migration created for [mint], whatever it is quoted in (chain-proven; never derived). */
     /**
@@ -643,7 +647,7 @@ object OnChainDepth8038 {
             unsupportedByVenue8418.computeIfAbsent("PUMP_AMM_EFFECTIVE_QUOTE_NONPOSITIVE_8952") { AtomicLong(0) }.incrementAndGet()
             return Accept8418.NOT_COIN_SOL
         } else sides.first
-        val read = Read(p, quoteSol8952, sides.second, observedAt)
+        val read = Read(p, quoteSol8952, sides.second, observedAt, vaultSol = sides.first)
         if (cross9105 != null) crossReads9105.incrementAndGet()
         if (concentrated8418(owner8418)) {
             // V5.0.8418 — the spot price from pool state (layout-proved; tagged with its source), never the vault ratio.
@@ -661,7 +665,7 @@ object OnChainDepth8038 {
             depthOnlyReads8418[mint] = read
             if (depthOnlyReads8418.size > 3_000) depthOnlyReads8418.entries.sortedBy { it.value.atMs }.take(300).forEach { depthOnlyReads8418.remove(it.key, it.value) }
             CandidateAdmission8136.evidenceArrived8252(mint, setOf("liq", "liquidity"), read.atMs)
-            try { com.lifecyclebot.engine.HydrationReeval8343.onDepthRead8343(mint, depthUsd8038(read.quoteSol, solUsd()), read.atMs) } catch (_: Throwable) {}
+            try { com.lifecyclebot.engine.HydrationReeval8343.onDepthRead8343(mint, depthUsd8038(read.depthSol9628, solUsd()), read.atMs) } catch (_: Throwable) {}
             fetched.incrementAndGet()
             try { PipelineHealthCollector.labelInc("ONCHAIN_DEPTH_CONCENTRATED_READ_8418_${venueName8418(owner8418)}") } catch (_: Throwable) {}
             ChainConfirm8950.marketObserved8959(mint, observedAt)
@@ -678,7 +682,7 @@ object OnChainDepth8038 {
         // Price uses the pool's effective reserves; liquidity removal uses the actual SOL vault, not virtual reserves.
         RugChainEvidence8957.record(mint, p, read.quoteSol / read.baseTokens, sides.first, observedAt)
         CandidateAdmission8136.evidenceArrived8252(mint, setOf("liq", "liquidity"), read.atMs)
-        try { com.lifecyclebot.engine.HydrationReeval8343.onDepthRead8343(mint, depthUsd8038(read.quoteSol, solUsd()), read.atMs) } catch (_: Throwable) {}  // V5.0.8343 — the vault answer ends a liquidity deferral
+        try { com.lifecyclebot.engine.HydrationReeval8343.onDepthRead8343(mint, depthUsd8038(read.depthSol9628, solUsd()), read.atMs) } catch (_: Throwable) {}  // V5.0.8343 — the vault answer ends a liquidity deferral
         if (reads.size > 3_000) reads.entries.sortedBy { it.value.atMs }.take(300).forEach { reads.remove(it.key, it.value) }
         fetched.incrementAndGet()
         ChainConfirm8950.marketObserved8959(mint, observedAt)
@@ -858,7 +862,7 @@ object OnChainDepth8038 {
             return null
         }
         val sol = solUsd()
-        val chainUsd = depthUsd8038(read.quoteSol, sol)
+        val chainUsd = depthUsd8038(read.depthSol9628, sol)
         val chainPx = priceUsd8038(read.quoteSol, read.baseTokens, sol)
         // What the APIs claimed: the field, unless a chain read already replaced it (then the value it replaced).
         val apiUsd = maxOf(ts.lastLiquidityUsd.takeIf { it.isFinite() && it != chainUsd } ?: 0.0, apiBeforeChain[ts.mint] ?: 0.0,

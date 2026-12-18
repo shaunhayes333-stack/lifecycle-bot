@@ -26169,6 +26169,14 @@ if (hotExitHandledSweep) {
             // every print prices the mint account's verified supply; unread supply leaves the row's cap as it was (unknown stays unknown).
             com.lifecyclebot.engine.truth.MintSupply8418.capUsd8418(mint, px).takeIf { it.isFinite() }?.let { com.lifecyclebot.engine.truth.TokenFacts.writeSnapshot(ts, com.lifecyclebot.engine.truth.TokenFacts.Field.MCAP_USD, it, "CHAIN_PRINT_X_SUPPLY", com.lifecyclebot.engine.truth.TokenFacts.Rank.CHAIN, now) }   // V5.0.8418 — verified supply x print; unread supply: cap stays unknown
         }
+        // V5.0.9628 — the print that carries a refused launch over $10k starts its lane pass now, not on the next sweep.
+        if (!ts.position.isOpen && RuntimeModeAuthority.isLive() &&
+            (try { com.lifecyclebot.engine.truth.EntryZone9627.onCap9628(mint, ts.lastMcap) } catch (_: Throwable) { false })) {
+            try { PipelineHealthCollector.labelInc("ZONE_CROSS_10K_WAKE_9628") } catch (_: Throwable) {}
+            scope.launch(Dispatchers.IO) {
+                try { fastLaneEvaluate7277(mint, ConfigStore.load(applicationContext), com.lifecyclebot.engine.truth.EntryZone9627.WAKE_ORIGIN_9628, onceKey = "$mint|9628") } catch (_: Throwable) {}
+            }
+        }
         try {
             com.lifecyclebot.engine.truth.QuoteFreshnessGuard6452.note(
                 mint = mint, priceUsd = px,
@@ -28642,6 +28650,14 @@ if (hotExitHandledSweep) {
         val reason = DistributionFadeAvoider.checkRawStrategySuppression(identity.mint)
         ErrorLogger.info("BotService", "[FATAL] ${identity.symbol} | BLOCK | $reason")
         return cycleExit8869("FATAL_SUPPRESSION")   // V5.0.8869
+    }
+    // V5.0.9628 — a live pump.fun coin under $10k is answered once here for every lane; its cap crossing $10k wakes it.
+    if (!ts.position.isOpen && !cfg.paperMode) {
+        val zone9628 = try { com.lifecyclebot.engine.truth.EntryZone9627.refuseBeforeLanes9628(ts) } catch (_: Throwable) { null }
+        if (zone9628 != null) {
+            try { PipelineHealthCollector.labelInc(zone9628) } catch (_: Throwable) {}
+            return cycleExit8869("ENTRY_ZONE_9628")
+        }
     }
     
     // ═══════════════════════════════════════════════════════════════════

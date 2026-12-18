@@ -716,3 +716,8 @@ A LIVE ticket carrying CandidateAdmission8136's admission proof is not observed-
 ## R180. Every live buy sits inside its lane's market-cap zone
 
 Owner, 18 December 2026 Brisbane (quoted in the 9627 DATA_MAP entry). Executor.liveBuy refuses an unread cap, a pump.fun mint under $10k, and a cap outside the lane's own zone; no pick, pocket or mandate answers it.
+
+## R188. One zone door and one depth per coin
+
+Owner, 18 December 2026 Brisbane (quoted in the 9628 DATA_MAP entry). A live pump.fun coin under $10k is refused once before any lane and woken on the print that crosses $10k; a yield names only a lane whose zone holds the coin; an active curve's depth is the curve; a pool's depth is its real vault SOL. Evidence: Aate9628OneCheckPerCoinTest.
+

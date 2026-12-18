@@ -238,7 +238,7 @@ class Aate8345EvidencePathTest {
         // superseded: the LiquidityTruth8037 private write fired onHydrated8343 — V5.0.8551 the one store's write fires it
         assertTrue("the 8343 hooks stay", src("engine/truth/TokenFacts.kt").contains("HydrationReeval8343.onHydrated8343(ts, usd, nowMs, source)") &&
             src("engine/truth/CurveReserves7951.kt").contains("HydrationReeval8343.onCurveRead8343(m, real, atMs)") &&
-            src("engine/truth/OnChainDepth8038.kt").contains("HydrationReeval8343.onDepthRead8343(mint, depthUsd8038(read.quoteSol, solUsd()), read.atMs)"))
+            src("engine/truth/OnChainDepth8038.kt").contains("HydrationReeval8343.onDepthRead8343(mint, depthUsd8038(read.depthSol9628, solUsd()), read.atMs)"))
         assertFalse("FinalDecisionGate.evaluate is untouched", src("engine/FinalDecisionGate.kt").contains("8345"))
     }
 

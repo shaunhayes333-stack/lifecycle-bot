@@ -230,7 +230,7 @@ object SetupFeatureResolver8169 {
         read.pool.isBlank() || !read.quoteSol.isFinite() || read.quoteSol <= 0.0 ||
             !read.baseTokens.isFinite() || read.baseTokens <= 0.0 || !solUsd.isFinite() || solUsd <= 0.0 ->
             Cand8169(CHAIN, null, "INVALID")
-        else -> OnChainDepth8038.depthUsd8038(read.quoteSol, solUsd).let {
+        else -> OnChainDepth8038.depthUsd8038(read.depthSol9628, solUsd).let {
             if (it.isFinite() && it > 0.0) Cand8169(CHAIN, it, "") else Cand8169(CHAIN, null, "INVALID")
         }
     }

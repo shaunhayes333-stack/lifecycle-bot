@@ -6168,6 +6168,39 @@
           "approval": "Owner directed 18 December 2026 Brisbane"
         }
       ]
+    },
+    {
+      "id": "R188_ONE_ZONE_DOOR_AND_ONE_DEPTH_PER_COIN_9628",
+      "rule": "A live pump.fun coin under $10k is refused once before any lane and woken on the print that crosses $10k; a yield names only a lane whose zone holds the coin; an active curve's depth is the curve, and a pool's depth is its real vault SOL, never its virtual quote.",
+      "owner": "Owner 18 December 2026 Brisbane: the first check should clear subsequent checks for the same data type; market cap and liquidity are read wrong.",
+      "evidence": "Aate9628OneCheckPerCoinTest; 5.0.9624 capture FMdxP9 liq $3 vs $5,332 vs $6,272 within 114 ms; allocMeter9261 LANE_ELECTION 1.8 MB per pass. No market outcome claimed.",
+      "datamap": "## One zone door and one depth per coin (9628)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+          "contains": "return cycleExit8869(\"ENTRY_ZONE_9628\")"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/TokenFacts.kt",
+          "contains": "if (poolVaultUnderActiveCurve9628(ts.mint, source, nowMs)) { count(refused, \"LIQUIDITY_USD:CURVE_ACTIVE_OWNS_DEPTH_9628\"); return false }"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/OnChainDepth8038.kt",
+          "contains": "val read = Read(p, quoteSol8952, sides.second, observedAt, vaultSol = sides.first)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/SpecialistOwnership7951.kt",
+          "contains": "EntryZone9627.receiverFits9628(mint, it.lane)"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9628",
+          "change": "New.",
+          "datamap": "## One zone door and one depth per coin (9628)",
+          "approval": "Owner directed 18 December 2026 Brisbane: \"all of them\""
+        }
+      ]
     }
   ]
 }

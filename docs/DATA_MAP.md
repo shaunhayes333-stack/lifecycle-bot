@@ -10807,3 +10807,19 @@ Owner, 18 December 2026 Brisbane: "we calculate market cap and liq wrong when ma
 Before: lane market-cap ceilings were native constraints that a runner-hunter pick, grab mandate or answered prior could look past (pickFloors9249 "not stopped by its host lane's cap"), and pump.fun launches were taken from $1.5k (MOONSHOT bootstrap floor; the 9624 capture lists MOONSHOT candidates at $1.3k-$5.5k).
 
 After (5.0.9627): Executor.liveBuy, the single entry to every live buy, refuses when the coin's own trusted market cap (MarketDataIntegrity6492 over TokenState.lastMcap) is unread, below $10k for a pump.fun mint, or outside its lane's LaneCheatSheet8323 zone (MOONSHOT up to $500k). Nothing answers it. Paper is unchanged.
+
+## One zone door and one depth per coin (9628)
+
+Owner, 18 December 2026 Brisbane: "the first check should clear any subsequent checks for the same data type. we calculate market cap and liq wrong when making decisions"; then "all of them".
+
+Before (5.0.9624 capture): one pump.fun coin under $10k was read by up to eight lanes x five setups, each refusing it on the same cap, at 1.8 MB allocated per lane-election pass (allocMeter9261); 9627's $10k floor sat only at Executor.liveBuy. Liquidity for one coin flipped between sources: FMdxP9 at a $13.1k cap read $3 (a side pool's vault), $5,332 and $6,272 (its curve) within 114 ms, so lane floors judged it on whichever wrote last. A PumpSwap read's depth was taken from its effective quote (vault + virtual quote reserves). A yield could name a lane whose own zone excluded the coin.
+
+After (5.0.9628):
+- processTokenCycle refuses a live pump.fun coin under $10k (trusted cap) once, after the fatal-suppression check and before any lane; the coin waits, and the curve print that carries its cap to $10k starts its fast-lane pass (`EntryZone9627.onCap9628`, origin ZONE_CROSS_10K_9628). An unread cap still runs the lanes; the 9627 buy door still refuses it.
+- TokenFacts refuses a CHAIN_VAULT_8038 / POOL_VAULT_8418 liquidity offer while the coin's pump.fun curve has a reading in the last two minutes; the curve is where it trades.
+- OnChainDepth8038.Read keeps the real vault SOL (`vaultSol`); every depth reader uses `depthSol9628`. Price still uses the effective quote.
+- A yield receiver must fit its own market-cap zone (`EntryZone9627.receiverFits9628`).
+- Report line `entryZone9628[...]` counts door refusals, waiting coins, wakes at the cross and receivers excluded.
+
+Investigated, not changed: the 13 fill-basis conflicts (episodeReturns9496) carry fill 0.0517 SOL against an implied 0.05324 SOL basis, the return percent taken on a fee-inclusive cost; -0.044 SOL in total, a denominator convention, not missing money.
+

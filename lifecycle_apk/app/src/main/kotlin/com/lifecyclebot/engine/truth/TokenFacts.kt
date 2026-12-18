@@ -110,6 +110,23 @@ object TokenFacts {
     private fun nonPumpCurveOffer8658(ts: TokenState, source: String?): Boolean =
         pumpCurveMetricSource8658(source) && !com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(ts.mint)
 
+    /**
+     * V5.0.9628 §ONE_DEPTH_PER_COIN — owner, 18 Dec 2026: "we calculate market cap and liq wrong when making decisions". While a
+     * pump.fun curve is active the curve account is where the coin trades; a side pool's vault (a dust PumpSwap / Raydium pool
+     * someone opened early) read $3 for FMdxP9 at a $13k cap while its curve held $5.3k, and the two CHAIN readings replaced each
+     * other between lanes 114 ms apart. Pure: a pool-vault liquidity offer is refused while the coin's curve is active.
+     */
+    fun poolVaultUnderActiveCurve9628(source: String, curveActive: Boolean): Boolean =
+        curveActive && (source == "CHAIN_VAULT_8038" || source == "POOL_VAULT_8418")
+
+    const val CURVE_OWNS_DEPTH_MAX_AGE_MS_9628 = 120_000L   // a curve read in the last two minutes; older, the vault may answer
+
+    private fun poolVaultUnderActiveCurve9628(mint: String, source: String, nowMs: Long): Boolean {
+        if (source != "CHAIN_VAULT_8038" && source != "POOL_VAULT_8418") return false
+        val active = try { CurveReserves7951.freshRealSol9007(mint, nowMs, CURVE_OWNS_DEPTH_MAX_AGE_MS_9628) != null } catch (_: Throwable) { false }
+        return poolVaultUnderActiveCurve9628(source, active)
+    }
+
     /** The fact [ts] holds for [field], or null when nothing has been observed through the store. */
     fun fact(ts: TokenState, field: Field): Fact? = ts.facts8551[field]
 
@@ -123,6 +140,7 @@ object TokenFacts {
                        nowMs: Long = System.currentTimeMillis()): Boolean {
         if (nonPumpCurveOffer8658(ts, source)) { count(refused, "LIQUIDITY_USD:NON_PUMP_CURVE_8658"); return false }
         if (!isReading(usd)) { count(refused, "LIQUIDITY_USD:NOT_A_READING"); return false }
+        if (poolVaultUnderActiveCurve9628(ts.mint, source, nowMs)) { count(refused, "LIQUIDITY_USD:CURVE_ACTIVE_OWNS_DEPTH_9628"); return false }
         val offered = Fact(usd, source, rank, stampOf(rank, observedAtMs, nowMs))
         var before = 0.0
         var prior: Fact? = null

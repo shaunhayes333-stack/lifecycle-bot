@@ -120,6 +120,7 @@ object TradePath9074 {
         { com.lifecyclebot.engine.truth.BuyPath9623.line9623() },   // V5.0.9623 (R187) — what the send no longer re-decides, per coin
         { RunnerGrabLane8343.floorsLine9249() },
         { com.lifecyclebot.engine.truth.VenueTruth9250.statusLine9250() },
+        { com.lifecyclebot.engine.truth.EntryZone9627.line9628() },   // V5.0.9628 — the coin-level zone door and its \$10k wake
         { com.lifecyclebot.engine.truth.StrongTrail9231.statusLine9231() },
         { CycleClock9238.statusLine9238() },
         { AllocMeter9261.statusLine9261() },   // V5.0.9261 — who allocates the gigabytes

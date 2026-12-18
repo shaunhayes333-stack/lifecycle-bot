@@ -29,4 +29,62 @@ object EntryZone9627 {
         return refusal9627(ts.mint, l, cap, try { sheet.mcapMin8323(l) } catch (_: Throwable) { 0.0 },
             try { sheet.mcapMax8323(l) } catch (_: Throwable) { Double.MAX_VALUE })
     }
+
+    // ── V5.0.9628 §THE_FIRST_CHECK_ANSWERS_FOR_EVERY_LANE ────────────────────────────────────────────────────────────────
+    // Owner, 18 Dec 2026: "the first check should clear any subsequent checks for the same data type." A pump.fun coin under
+    // $10k is outside every lane's live zone, so it is answered once, before any lane runs (5.0.9624: one coin read by up to
+    // eight lanes x five setups, each refusing it on the same cap). When its cap later crosses $10k the coin is woken at once.
+
+    const val WAKE_ORIGIN_9628 = "ZONE_CROSS_10K_9628"
+    private const val MAX_WAITING_9628 = 4_000
+    private val waiting9628 = java.util.concurrent.ConcurrentHashMap<String, Long>()
+    private val doorRefused9628 = java.util.concurrent.atomic.AtomicLong(0)
+    private val woken9628 = java.util.concurrent.atomic.AtomicLong(0)
+
+    /** Pure: the coin-level refusal before lanes, or null. An unread cap is not answered here (the buy door refuses it). */
+    fun coinDoor9628(mint: String, mcapUsd: Double?): String? {
+        val cap = mcapUsd?.takeIf { it.isFinite() && it > 0.0 } ?: return null
+        return if (mint.endsWith("pump") && cap < PUMP_LAUNCH_MIN_MCAP_USD_9627) "ENTRY_ZONE_PUMP_LAUNCH_BELOW_10K_9627" else null
+    }
+
+    /** The coin door for [ts]; a refused coin waits for its cap to cross the floor. */
+    fun refuseBeforeLanes9628(ts: com.lifecyclebot.data.TokenState, nowMs: Long = System.currentTimeMillis()): String? {
+        val cap = try {
+            com.lifecyclebot.engine.MarketDataIntegrity6492.trustedMarketCapUsd(ts.lastMcap, ts.symbol, "ENTRY_ZONE_9628", ts.lastLiquidityUsd)
+        } catch (_: Throwable) { null }
+        val why = coinDoor9628(ts.mint, cap) ?: return null
+        if (waiting9628.size >= MAX_WAITING_9628 && !waiting9628.containsKey(ts.mint)) waiting9628.keys.firstOrNull()?.let { waiting9628.remove(it) }
+        waiting9628[ts.mint] = nowMs
+        doorRefused9628.incrementAndGet()
+        return why
+    }
+
+    /** Pure: a waiting coin's new cap has crossed the pump.fun floor. */
+    fun crosses9628(waiting: Boolean, capUsd: Double): Boolean =
+        waiting && capUsd.isFinite() && capUsd >= PUMP_LAUNCH_MIN_MCAP_USD_9627
+
+    /** A fresh cap write for [mint]: true once, when a coin the door refused crosses the floor (the caller wakes its lanes). */
+    fun onCap9628(mint: String, capUsd: Double): Boolean {
+        if (!crosses9628(waiting9628.containsKey(mint), capUsd)) return false
+        if (waiting9628.remove(mint) == null) return false
+        woken9628.incrementAndGet()
+        return true
+    }
+
+    fun line9628(): String = "entryZone9628[doorRefused=${doorRefused9628.get()} waiting=${waiting9628.size} wokenAtCross=${woken9628.get()} ${receiverLine9628()} " +
+        "rule=a pump.fun coin under \$10k is refused once before any lane; crossing \$10k wakes it on that print]"
+
+    /**
+     * V5.0.9628 — a yield / hand-off names only a lane whose own zone holds the coin (5.0.9624: EXPRESS surrendered to MOONSHOT,
+     * which then could not buy it). An unread cap does not exclude a receiver; the buy door still refuses an unread cap.
+     */
+    fun receiverFits9628(mint: String, lane: String): Boolean {
+        val ts = try { com.lifecyclebot.engine.BotService.status.tokens[mint] } catch (_: Throwable) { null } ?: return true
+        val why = try { refusalFor9627(ts, lane) } catch (_: Throwable) { null } ?: return true
+        if (why == "ENTRY_ZONE_MCAP_UNREAD_9627") return true
+        receiverExcluded9628.incrementAndGet()
+        return false
+    }
+    private val receiverExcluded9628 = java.util.concurrent.atomic.AtomicLong(0)
+    fun receiverLine9628(): String = "receiverOutsideZone9628=${receiverExcluded9628.get()}"
 }

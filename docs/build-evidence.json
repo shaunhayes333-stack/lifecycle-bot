@@ -1,15 +1,17 @@
 {
- "version": "5.0.9627",
- "baseline": "dfdeb2dd02f32c55e39629a5bf92a742c3562b8f",
- "hypothesis": "Owner 18 Dec: no 700k moonshots; pump.fun launches must clear ~10k before buying; failed sells retry slowly. (1) Lane market-cap ceilings were native constraints that hunter picks, grab mandates and answered priors could look past, and pump.fun launches were taken from $1.5k (9624 MOONSHOT candidates at $1.3k-$5.5k). Executor.liveBuy, the single entry to every live buy, now refuses an unread trusted cap, a pump.fun mint under $10k and a cap outside the lane's own LaneCheatSheet8323 zone (MOONSHOT <= $500k); nothing answers it (R180). (2) An unlanded sell route backed off 45/90/180 s up to 5 min (EfTC9D re-sent at +136.6 s); it now waits 10/20/40 s capped at 60 s, each re-send carrying a fresh blockhash.",
+ "version": "5.0.9628",
+ "baseline": "47be90bd171314168c57277fca20689e902ed021",
+ "hypothesis": "Owner 18 Dec: \"the first check should clear any subsequent checks for the same data type\"; market cap and liquidity read wrong; then \"all of them\". (1) A live pump.fun coin under $10k was read by every lane and setup (9624: up to 8 lanes x 5 setups per coin, LANE_ELECTION 1.8 MB/pass); it is now refused once before any lane and woken on the curve print that crosses $10k. (2) Liquidity flipped between a side pool's vault and the curve (FMdxP9 $3 / $5,332 / $6,272 within 114 ms); an active curve now owns its depth. (3) A PumpSwap depth read counted virtual quote reserves; depth now uses the real vault SOL. (4) A yield never names a lane whose own zone excludes the coin.",
  "authority": {
-  "entry": "Executor.liveBuy: EntryZone9627 before any other live-buy work.",
-  "exit": "SellRouteEndpoint8144 unlanded backoff 10 s base, 60 s cap."
+  "entry": "processTokenCycle: EntryZone9627.refuseBeforeLanes9628 after FATAL_SUPPRESSION; Executor.liveBuy 9627 door unchanged.",
+  "liquidity": "TokenFacts.writeLiquidity refuses pool-vault offers under an active curve; OnChainDepth8038.Read.depthSol9628.",
+  "handoff": "SpecialistOwnership7951.yieldReceiver8136 filters receivers by EntryZone9627.receiverFits9628."
  },
  "regression_risks": [
-  "Live buys with an unread lastMcap now refuse until the cap is read.",
-  "Fewer pump.fun launch entries under $10k; runners that began under $10k are bought only once they clear it.",
-  "Faster unlanded re-sends spend more sends on a route that is not landing; the other routes still go first."
+  "Pump.fun coins under $10k are no longer lane-evaluated in live (no shadow lane rows for them until they cross).",
+  "A dust side pool can no longer lower an active curve's depth; a curve read older than 2 min lets the vault answer again.",
+  "PumpSwap depth is lower where virtual quote reserves were counted, so some lane liquidity floors refuse more.",
+  "A yield whose only eligible receiver is outside its zone now names nobody."
  ],
  "metrics": {
   "discovery": {
@@ -19,7 +21,7 @@
    "missing": "No matched before/after handset evidence; no trading outcome claimed."
   },
   "decision_delay": {
-   "mechanism": "No change claimed in this metric.",
+   "mechanism": "A refused pump.fun launch is evaluated on the print that crosses $10k (ZONE_CROSS_10K_9628), not on the next sweep.",
    "measure": "Same inputs before and after; no change claimed in this metric.",
    "acceptance": "No unexpected change on the adjacent controls.",
    "missing": "No matched before/after handset evidence; no trading outcome claimed."
@@ -31,7 +33,7 @@
    "missing": "No matched before/after handset evidence; no trading outcome claimed."
   },
   "speed": {
-   "mechanism": "Scanner family sort reads cached scalars.",
+   "mechanism": "Sub-$10k pump.fun coins exit before V3 and the lane election (allocation per pass).",
    "measure": "Same inputs before and after; no change claimed in this metric.",
    "acceptance": "No unexpected change on the adjacent controls.",
    "missing": "No matched before/after handset evidence; no trading outcome claimed."
@@ -49,16 +51,20 @@
    "missing": "No matched before/after handset evidence; no trading outcome claimed."
   },
   "buys": {
-   "mechanism": "No change claimed in this metric.",
+   "mechanism": "Depth and yield-receiver corrections; no gate relaxed.",
    "measure": "Same inputs before and after; no change claimed in this metric.",
    "acceptance": "No unexpected change on the adjacent controls.",
    "missing": "No matched before/after handset evidence; no trading outcome claimed."
   }
  },
  "sources": [
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/sell/SellRouteEndpoint8144.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpecialistOwnership7951.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TradePath9074.kt",
   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EntryZone9627.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/OnChainDepth8038.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SetupFeatureResolver8169.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TokenFacts.kt",
   "AATE_VERSION",
   "lifecycle_apk/AATE_VERSION"
  ],
@@ -81,29 +87,31 @@
   "tools/test_rule_backtest.py",
   "tools/test_workshop.py",
   "tools/workshop.py",
-  "lifecycle_apk/ci/test_publication_integrity_9541.py",
-  "lifecycle_apk/ci/test_publication_integrity_9541.py",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8144SellRouteTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9562StaleLivePreflightTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7850SingleExecutionAuthorityTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9627EntryZoneTest.kt"
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9628OneCheckPerCoinTest.kt",
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8343RunnerGrabTest.kt",
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8345EvidencePathTest.kt",
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8551TokenFactsTest.kt"
  ],
  "non_regression": {
   "coverage": {
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9627EntryZoneTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/sell/SellRouteEndpoint8144.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9627EntryZoneTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EntryZone9627.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9627EntryZoneTest.kt"
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9628OneCheckPerCoinTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpecialistOwnership7951.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9628OneCheckPerCoinTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TradePath9074.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9628OneCheckPerCoinTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EntryZone9627.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9628OneCheckPerCoinTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/OnChainDepth8038.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9628OneCheckPerCoinTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SetupFeatureResolver8169.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9628OneCheckPerCoinTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TokenFacts.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9628OneCheckPerCoinTest.kt"
   },
   "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-  "tested_change": "1e32c609e397d0e9fc820d42f458d528bfbe388d97a4f8c08bd96fe4275277f6",
+  "tested_change": "3293c1f13fd10d8941458030d77a80552f303767941754db2a8f530d0d154b25",
   "controls": 144,
   "historical_failure_flips": 36,
   "unexplained_changes": [],
   "phone_status": "unproven"
  },
  "controlled_comparison": {
-  "before": "Caps answerable by picks; pump launches from $1.5k; unlanded backoff 45 s-5 min.",
-  "after_prediction": "No live buy outside lane zone or under $10k pump; unlanded retry 10-60 s.",
+  "before": "Sub-$10k pump coins read by every lane; liquidity flipped curve/side-pool; PumpSwap depth incl. virtual quote; yields to out-of-zone lanes.",
+  "after_prediction": "One door refusal per sub-$10k pump coin and a wake at $10k; one depth source per active curve; vault-only depth; in-zone receivers.",
   "after_measured": "Host-side checks only; CI and handset pending.",
   "rollback": "Block promotion if required tests fail."
  }

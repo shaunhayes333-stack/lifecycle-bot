@@ -259,7 +259,7 @@ class Aate8343RunnerGrabTest {
         assertTrue("one hydration write", !liq.contains("private fun write8343(") && src("engine/truth/TokenFacts.kt").contains("HydrationReeval8343.onHydrated8343(ts, usd, nowMs, source)"))
         assertFalse("no bare tick write left in hydrate8037", liq.substring(liq.indexOf("fun hydrate8037("), liq.indexOf("private fun curveDepthFromCap8164")).contains("ts.lastLiquidityUsd = "))
         assertTrue(src("engine/truth/CurveReserves7951.kt").contains("HydrationReeval8343.onCurveRead8343(m, real, atMs)"))
-        assertTrue(src("engine/truth/OnChainDepth8038.kt").contains("HydrationReeval8343.onDepthRead8343(mint, depthUsd8038(read.quoteSol, solUsd()), read.atMs)"))
+        assertTrue(src("engine/truth/OnChainDepth8038.kt").contains("HydrationReeval8343.onDepthRead8343(mint, depthUsd8038(read.depthSol9628, solUsd()), read.atMs)"))
         assertTrue("a hydrated deferral rides the next cycle's priority window", src("engine/HandoffThroughput8190.kt").contains("+ hydrated8343"))
         assertTrue(src("engine/HydrationReeval8343.kt").contains("HandoffReceiverTasks8153.onHydrated8343(d.mint, nowMs)"))
         assertFalse("FinalDecisionGate.evaluate is untouched", src("engine/FinalDecisionGate.kt").contains("8343"))
