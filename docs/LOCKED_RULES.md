@@ -705,3 +705,10 @@ A setup's live authority (`Cortex7885.setupRealisedCap8291`) and its governed la
 Owner, 18 December 18:33: "thats done fuck all if anything its worse. disappointed mate".
 
 The complete-report save (`ReportCopyDialog8198.saveToDownloads8381`) runs one at a time and at Android background priority; every file it writes is kept. The report shows `reportSave9622[...]`. Evidence: DATA_MAP 5.0.9622. Aate9622ReportSaveTest.
+
+
+## R187. An admitted LIVE ticket is not re-decided at the send
+
+Owner, 18 December 18:45: "it needs a trading pathway clean up. tools much stacked on tokens to get to a buy"; asked which part first: "All four in one build"; pinned vetoes: "Yes, with a replay".
+
+A LIVE ticket carrying CandidateAdmission8136's admission proof is not observed-only by the style router or the MOONSHOT arbiter (their verdict is the advisory shape), and the send judges its move, not its trip (`BuyPath9623.sendMove9623`: chase cap, exhausted rally, a move that used the whole expected move). The 2 % band, slippage, route, quote and wallet bind; un-admitted tickets are unchanged. Each coin this sends that the old rules refused is kept in `buyPath9623[...]`. Evidence: DATA_MAP 5.0.9623. Aate9623BuyPathTest.

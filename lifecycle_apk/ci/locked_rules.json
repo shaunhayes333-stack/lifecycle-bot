@@ -6114,6 +6114,35 @@
           "approval": "Owner, 18 December 18:33: \"thats done fuck all if anything its worse. disappointed mate\"."
         }
       ]
+    },
+    {
+      "id": "R187_ADMITTED_TICKET_NOT_REDECIDED_AT_SEND_9623",
+      "rule": "A LIVE ticket with CandidateAdmission8136's admission proof is not observed-only by LiveStylePivotRouter / MoonshotPivotArbiter (advisory shape) and its send judges the move, not the trip (BuyPath9623.sendMove9623); price band, chase cap, slippage, route, quote and wallet bind; un-admitted tickets unchanged.",
+      "owner": "Owner, 18 December 18:45: \"it needs a trading pathway clean up. tools much stacked on tokens to get to a buy\"; asked which part first: \"All four in one build\"; pinned vetoes: \"Yes, with a replay\".",
+      "evidence": "18 Dec 18:29 report (5.0.9621): LIVE_ENTRY_OBSERVED_ONLY 131; MOONSHOT 39 tickets, 1 sent, 35 MOONSHOT_MINT_WATCH_ONLY; ENTRY_CHASE_CONSUMED_8329 3 at move 0.00 % (2FW6N6 expected 8.28 % cost 14.80 %).",
+      "datamap": "## 5.0.9623. An admitted LIVE ticket is not re-decided at the send (R187)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
+          "contains": "val stylePivotAdvisory = liveEntryDecision.decision == \"DEFER\" || (liveEntryDecision.mintWatchOnly && admitted9623)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/EntryEconomics8329.kt",
+          "contains": "admitted9623 -> BuyPath9623.sendMove9623(move, quoteCap9563,"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/BuyPath9623.kt",
+          "contains": "if (movePct > capPct) return \"OVER_CAP\""
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9623",
+          "change": "New.",
+          "datamap": "## 5.0.9623. An admitted LIVE ticket is not re-decided at the send (R187)",
+          "approval": "Owner, 18 December 18:45: \"it needs a trading pathway clean up. tools much stacked on tokens to get to a buy\"; asked which part first: \"All four in one build\"; pinned vetoes: \"Yes, with a replay\"."
+        }
+      ]
     }
   ]
 }

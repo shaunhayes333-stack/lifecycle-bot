@@ -117,6 +117,7 @@ object TradePath9074 {
     ) + listOf(
         { com.lifecyclebot.engine.truth.RunnerHunter9230.statusLine9230() },
         { com.lifecyclebot.engine.truth.FreshLaunchSelector7737.chaseLine9245() },
+        { com.lifecyclebot.engine.truth.BuyPath9623.line9623() },   // V5.0.9623 (R187) — what the send no longer re-decides, per coin
         { RunnerGrabLane8343.floorsLine9249() },
         { com.lifecyclebot.engine.truth.VenueTruth9250.statusLine9250() },
         { com.lifecyclebot.engine.truth.StrongTrail9231.statusLine9231() },

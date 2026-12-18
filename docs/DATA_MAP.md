@@ -10739,3 +10739,49 @@ What changed: a Save that starts while one is running is refused with a toast. T
 Expected: a save no longer competes with the lanes for CPU. Decision timing while a save runs is a phone measurement.
 
 Not changed: decision code. R185 has not been tested by a run whose data reads were working.
+
+
+## 5.0.9623. An admitted LIVE ticket is not re-decided at the send (R187)
+
+Owner, 18 December 18:45: "it needs a trading pathway clean up. tools much stacked on tokens to get to a buy"; asked which part first: "All four in one build"; pinned vetoes: "Yes, with a replay".
+
+**The buy path, from the 18:29 report (5.0.9621, up 48 min).**
+
+The same four questions are asked several times between a coin being heard and its buy:
+
+- Does it pay after cost? 7 checks.
+- Has it already run? About 12.
+- Is it safe? About 8.
+- Is the data in? 4 waits.
+
+After CandidateAdmission8136 admitted a coin and the final gate allowed it, the send stage re-decided it:
+
+- `LIVE_ENTRY_OBSERVED_ONLY` 131.
+- MOONSHOT: 39 tickets, 1 sent. 35 were dropped `MOONSHOT_MINT_WATCH_ONLY` by `MoonshotPivotArbiter` (V5.0.4151 / 7403), called from `LiveStylePivotRouter` inside `Executor.liveBuy`. The arbiter reads the lane's live leaderboard win rate and a score band's loss rate (`LosingPatternMemory.liveStats`), both pooled records. It re-asks route, basis and rug proof, depth >= $5k, buy pressure >= 45 % and launch phase.
+- `ENTRY_CHASE_CONSUMED_8329` 3, every one at a 0.00 % move. 2FW6N6 QUALITY was refused twice at expected 8.28 % against cost 14.80 % (and 9.67 / 14.37). The send refused on cost alone.
+- Two admitted coins this run.
+
+**What changed.** One rule, in `BuyPath9623`. A ticket carrying a LIVE admission proof (`AdmissionEdge8180.Proof8198`, written only on an ADMIT) is not re-decided at the send:
+
+1. The style router's watch verdict on an admitted ticket is its existing advisory shape: counted, traced, full size, the pre-pivot lane kept. A ticket without an admission proof is observed only exactly as before (`AateMoonshotMintWatchTest` and `AateSpecialistMintWatchTest` unchanged and passing).
+2. The send judges an admitted ticket's move (`BuyPath9623.sendMove9623`):
+   - The 2 % band stays.
+   - The chase cap stays (OVER_CAP), and so does a rally with no cap read.
+   - A run since the decision that used the whole expected move refuses.
+   - The trip is recorded, never a veto by itself (S11). Unknown cost no longer refuses an admitted ticket.
+   - Every coin the old rule would have refused is kept in `buyPath9623[...]` with the old verdict, its move, expected move and cost.
+
+Slippage, route, quote and the wallet bind as before. The pure functions (`consumed8329`, `sealedMoveRefusal9563`, `NetEdge8030.entryClears8030`, the 144-control replay) are unchanged.
+
+**Coin by coin.**
+
+- The 35 MOONSHOT tickets and the 3 cost refusals are not named per coin in the 18:29 report (counters only). Their outcomes are unknown.
+- `buyPath9623[...]` names each one from this build on: mint, lane, the arbiter's reasons or the old verdict, the price at the send. The next report can be read coin by coin against each coin's own path.
+- Risk: an admitted coin the arbiter called weak (thin depth, sell pressure, no runner phase) is now bought at full size. Depth, slippage and route still bind at the quote.
+
+**Asked about, not changed, with the reason.**
+
+- **Data waits.** PEERSWAP (x11.4 in 32 min) was heard at +8 s and first decided at +513 s. Its record: `priceWriteMs` 497 s after `firstHeardMs`, `route=POOL`, `hardSafetyPassed=true`. It waited for its first price (a PumpSwap pool, price providers at 20-38 % success), not for a safety proof. A cap on the wait cannot price it; the pool price source is the fix, and it is next. Safety-proof waits (LP ownership, holders) are not loosened.
+- **Too-late re-asks after admission.** `CHASING_SPIKE_8065` 5, `ENTRY_NO_RECLAIM_8506` 4, `CHASING_RUNUP_8468` 3, `ENTRY_PAST_PEAK_8506` 1. `VerdictLedger9455` (12 Dec, the owner's own "decide once") graded each coin's first admitted decision. The chase rule's refused coins did worse than the ones it passed: n1,320 median -44.3 % against n3,671 median -24.1 %. No per-coin record says otherwise, so they stand.
+- **Cost re-asks in lane authority.** `NET_EDGE_BELOW_2X_COST_8030` 8 and `NET_EDGE_COIN_TOO_SLOW_8035` 8 overruled an admission yes. Not yet traced to the coin. Next.
+- **`THIN_DEPTH_FOR_CAP_8036`** (18 buy failures, cap/depth > 200): the coins are not named in the report. Unchanged until they are.

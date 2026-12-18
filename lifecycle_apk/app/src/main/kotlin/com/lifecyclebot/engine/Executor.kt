@@ -20638,11 +20638,18 @@ class Executor(
             lastLiveBuyStop8252[ts.mint] = "LIVE_ENTRY_OBSERVED_ONLY:$reason"
             return false
         }
+        // V5.0.9623 (R187) — a ticket CandidateAdmission8136 admitted LIVE is not re-decided here: the router's watch verdict is
+        // the advisory shape below (counted per coin, BuyPath9623); a ticket without an admission proof is observed only as before.
+        val admitted9623 = com.lifecyclebot.engine.truth.BuyPath9623.admittedLive9623(sealedIntent7835?.admissionProof)
         if (liveEntryDecision.mintWatchOnly) {
+            if (!admitted9623) {
             emitLiveEntryDecision()
             return observeOnlyLiveEntry("${liveEntryDecision.originalLane}_MINT_WATCH_ONLY", liveEntryDecision.originalLane, liveEntryDecision.decision)
+            }
+            com.lifecyclebot.engine.truth.BuyPath9623.noteWatchOnlyPassed9623(ts.mint, ts.symbol, liveEntryDecision.originalLane,
+                liveEntryDecision.reasons, ts.lastPrice)
         }
-        val stylePivotAdvisory = liveEntryDecision.decision == "DEFER"
+        val stylePivotAdvisory = liveEntryDecision.decision == "DEFER" || (liveEntryDecision.mintWatchOnly && admitted9623)
         if (stylePivotAdvisory) {
             val pivotReasonBucket = liveEntryDecision.reasons.firstOrNull()
                 ?.substringBefore(":")

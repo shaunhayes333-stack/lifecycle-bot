@@ -347,7 +347,9 @@ object EntryEconomics8329 {
             NetEdge8030.expectedGrossFor8153(ts, lane, sel, cost)
         }
         val desk9619 = intent.admissionProof?.reason == CandidateAdmission8136.EARLY_DESK_FIRST_9619
-        if (!desk9619 && (!expected.isFinite() || !cost.isFinite())) return "ENTRY_CHASE_ECONOMICS_UNAVAILABLE_$lane"
+        // V5.0.9623 (R187) — an admitted LIVE ticket: its move is judged here, its trip is recorded (BuyPath9623.sendMove9623)
+        val admitted9623 = intent.mode == "LIVE" && BuyPath9623.admittedLive9623(intent.admissionProof)
+        if (!desk9619 && !admitted9623 && (!expected.isFinite() || !cost.isFinite())) return "ENTRY_CHASE_ECONOMICS_UNAVAILABLE_$lane"
         val setupCap = chaseCapPct8329(setup, tactic, exhausted)
         val missed8723 = try { ForwardReturnLabeler7731.laneStatFor7737("$MISSED_LANE_PREFIX_8329$lane") } catch (_: Throwable) { null }
         val cap = if (!setupCap.isFinite() || chaseCapBinds8723(missed8723?.n60 ?: 0, missed8723?.meanNet60Pct ?: Double.NaN, missed8723?.stderr60Pct ?: Double.NaN)) setupCap
@@ -360,6 +362,17 @@ object EntryEconomics8329 {
             // V5.0.9619 (R184) — an early-desk admit keeps every price guard (the 2 % band above, the chase cap here) and no
             // cost-only refusal: its move was unreadable at its age and its trip is recorded, never a veto by itself (S11)
             desk9619 -> deskChase9619(move, quoteCap9563)
+            admitted9623 -> BuyPath9623.sendMove9623(move, quoteCap9563,
+                sealedGross9563?.takeIf { it.isFinite() } ?: expected).also { why9623 ->
+                // what the 9563 / 8329 rule would have said, so the next report shows each coin this sent on its own move
+                val old9623 = if (intent.fdgAllowed && intent.fdgVerdict == "BUY" && intent.hardNoReasons.isEmpty() &&
+                    sealedGross9563 != null && sealedGross9563.isFinite() && sealedGross9563 > 0.0)
+                    sealedMoveRefusal9563(move, quoteCap9563, sealedGross9563, cost)
+                else if (expected.isFinite() && cost.isFinite()) consumed8329(move, quoteCap9563, expected, cost, NetEdge8030.margin8391(lane, sizeSol, cost))
+                else "ECONOMICS_UNAVAILABLE"
+                if (why9623 == null && old9623 != null) BuyPath9623.noteCostRecorded9623(ts.mint, lane, old9623, move,
+                    sealedGross9563?.takeIf { it.isFinite() } ?: expected, cost, nowMs)
+            }
             intent.mode == "LIVE" && intent.fdgAllowed && intent.fdgVerdict == "BUY" &&
                 intent.hardNoReasons.isEmpty() && sealedGross9563 != null && sealedGross9563.isFinite() && sealedGross9563 > 0.0 ->
                 sealedMoveRefusal9563(move, quoteCap9563, sealedGross9563, cost)
