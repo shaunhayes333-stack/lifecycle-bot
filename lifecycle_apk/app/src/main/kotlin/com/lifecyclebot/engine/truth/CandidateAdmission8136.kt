@@ -1101,6 +1101,22 @@ object CandidateAdmission8136 {
             try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("${OFF_PUMP_POCKET_9612}_${c.lane.uppercase()}") } catch (_: Throwable) {}
             return done(Terminal8136.ADMIT, OFF_PUMP_POCKET_9612, true, chosen ?: c.nativeSetup8213, "OFF_PUMP_POCKET_9612:${c.lane}")
         }
+        // V5.0.9619 (R184) — an early-desk coin, decided on its own readings. Owner, 18 Dec: "you have to fucking fix this!!!";
+        // "no aggregate data thats a hard chat rule"; "I made the 15% stop fluid". A LIVE coin an early engine named in the last
+        // 30 s, that a lane natively qualified, too young for the move model (its history is unavailable, or it is a hot launch),
+        // with a fresh price, every critical fact read and no safety, structure, life-spent, fresh-top or chart wait against
+        // it, is admitted here: its trip is recorded beside it, never a veto by itself (S11), and no pooled record decides it.
+        // 18 Dec 13:46: 32 4x runners refused at the cost check, 29 of them 0-65 s old on a move of 0.0-4.7 from 1-8 bars
+        // (ABSOLUTE +6,356 % at 33 s, QSD +4,977 % at 4 s, THÖNK +2,350 % at 36 s, GAMB +1,536 % at 9 s, ...). A coin that
+        // already ran is not this: the spent-move cut (LOVEBENCH, FROSTYTO, BEbsmB, ...) stands.
+        if (earlyDesk9619(c, criticalMissing8170.isEmpty() && !stale)) {
+            trace += "earlyDesk9619 young=${c.historyUnavailable8283.joinToString(",").ifBlank { "hotLaunch" }} move=${fmt8136(decisionGross)} " +
+                "uncut=${fmt8136(c.uncutGross9612)} cost=${fmt8136(c.costPct)} native=${c.nativeSetup8213 ?: "-"}"
+            if (c.uncutGross9612.isFinite() && c.costPct.isFinite()) net = c.uncutGross9612 - c.costPct
+            EarlyDesk9600.noteAdmit9619()
+            try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("${EARLY_DESK_FIRST_9619}_${c.lane.uppercase()}") } catch (_: Throwable) {}
+            return done(Terminal8136.ADMIT, EARLY_DESK_FIRST_9619, true, chosen ?: c.nativeSetup8213, "EARLY_DESK_FIRST_9619:${c.lane}")
+        }
         if (econKnown && !NetEdge8030.entryClears8030(decisionGross, c.costPct, c.costMargin8391) && paperExplore8539) {
             trace += "paperExplore8539 economicsAdvisory gross=${fmt8136(decisionGross)} cost=${fmt8136(c.costPct)}"
         } else if (!c.live && econKnown && !NetEdge8030.entryClears8030(decisionGross, c.costPct, c.costMargin8391) &&
@@ -1443,6 +1459,16 @@ object CandidateAdmission8136 {
     fun offPumpPocket9612(c: Candidate8136, factsRead: Boolean): Boolean =
         c.live && factsRead && inPocket9612(c.mint, c.capUsd9612, c.liqUsd9612) && c.chartWait9607 == null &&
             c.pastPeak9603 == null && c.freshTopFading9606 == null && c.safetyRefusal == null && c.structuralRisk == null
+
+    const val EARLY_DESK_FIRST_9619 = "EARLY_DESK_FIRST_9619"
+
+    /** V5.0.9619 (R184): a LIVE coin an early engine just named, lane-qualified, too young for a move read, its own guards clear. */
+    fun earlyDesk9619(c: Candidate8136, factsRead: Boolean, nowMs: Long = System.currentTimeMillis()): Boolean {
+        if (!c.live || !factsRead || c.chartWait9607 != null || c.pastPeak9603 != null || c.freshTopFading9606 != null ||
+            c.safetyRefusal != null || c.structuralRisk != null || !c.nativeQualified8213) return false
+        if (!(c.hotLaunch || c.historyUnavailable8283.isNotEmpty())) return false
+        return EarlyDesk9600.freshFirst9619(c.mint, nowMs)
+    }
 
     fun specialistQualified8539(c: Candidate8136): Boolean =
         c.nativeQualified8213 && !c.nativeSetup8213.isNullOrBlank() &&

@@ -210,6 +210,14 @@ object EntryEconomics8329 {
         return if (remainingPct > costPct) null else "EDGE_CONSUMED"
     }
 
+    /** Pure (V5.0.9619): an early-desk admit's send check: the price guards of [sealedMoveRefusal9563], without the cost. */
+    internal fun deskChase9619(movePct: Double, capPct: Double): String? {
+        if (!movePct.isFinite()) return "ECONOMICS_UNAVAILABLE"
+        if (movePct > 0.0 && !capPct.isFinite()) return "EXHAUSTED_RALLY"
+        if (movePct > capPct) return "OVER_CAP"
+        return null
+    }
+
     /** Pure: the USD price one UI token costs at a quote of [outRaw] raw tokens for [inSol] SOL; NaN when unknown. */
     fun quotePxUsd8329(inSol: Double, outRaw: Long, decimals: Int?, solUsd: Double): Double {
         if (decimals == null || decimals < 0 || decimals > 18 || outRaw <= 0L || !(inSol > 0.0) || !(solUsd > 0.0)) return Double.NaN
@@ -338,7 +346,8 @@ object EntryEconomics8329 {
         val expected = expectedGrossAtExecution8653(intent.admissionProof?.expectedGrossPct) {
             NetEdge8030.expectedGrossFor8153(ts, lane, sel, cost)
         }
-        if (!expected.isFinite() || !cost.isFinite()) return "ENTRY_CHASE_ECONOMICS_UNAVAILABLE_$lane"
+        val desk9619 = intent.admissionProof?.reason == CandidateAdmission8136.EARLY_DESK_FIRST_9619
+        if (!desk9619 && (!expected.isFinite() || !cost.isFinite())) return "ENTRY_CHASE_ECONOMICS_UNAVAILABLE_$lane"
         val setupCap = chaseCapPct8329(setup, tactic, exhausted)
         val missed8723 = try { ForwardReturnLabeler7731.laneStatFor7737("$MISSED_LANE_PREFIX_8329$lane") } catch (_: Throwable) { null }
         val cap = if (!setupCap.isFinite() || chaseCapBinds8723(missed8723?.n60 ?: 0, missed8723?.meanNet60Pct ?: Double.NaN, missed8723?.stderr60Pct ?: Double.NaN)) setupCap
@@ -348,6 +357,9 @@ object EntryEconomics8329 {
         val sealedGross9563 = intent.admissionProof?.expectedGrossPct
         val why = when {
             hunterBand == false -> "RUNNER_PICK_OUTSIDE_BAND"
+            // V5.0.9619 (R184) — an early-desk admit keeps every price guard (the 2 % band above, the chase cap here) and no
+            // cost-only refusal: its move was unreadable at its age and its trip is recorded, never a veto by itself (S11)
+            desk9619 -> deskChase9619(move, quoteCap9563)
             intent.mode == "LIVE" && intent.fdgAllowed && intent.fdgVerdict == "BUY" &&
                 intent.hardNoReasons.isEmpty() && sealedGross9563 != null && sealedGross9563.isFinite() && sealedGross9563 > 0.0 ->
                 sealedMoveRefusal9563(move, quoteCap9563, sealedGross9563, cost)

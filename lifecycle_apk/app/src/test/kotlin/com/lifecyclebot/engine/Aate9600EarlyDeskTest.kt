@@ -116,11 +116,15 @@ class Aate9600EarlyDeskTest {
             EarlyDesk9600.onSignal(drop, "RUN_TAPE", t0)
             EarlyDesk9600.onPrint9600(drop, t0 + 900, 1.0e-7, t0 + 1_000, "pump.curve")
             EarlyDesk9600.onPrint9600(drop, t0 + 2_000, 1.0e-9, t0 + 2_100, "pump.curve")     // a 99 % collapse is a price
-            assertEquals("STOP_FIRST", EarlyDesk9600.outcome9600(EarlyDesk9600.coinForTest9600(drop)!!.first, t0 + 3_000))
+            // V5.0.9619: no fixed stop ends the record; the dip is stamped and the coin is still followed for its four hours
+            val dropLeg = EarlyDesk9600.coinForTest9600(drop)!!.first
+            assertEquals("OPEN", EarlyDesk9600.outcome9600(dropLeg, t0 + 3_000))
+            assertTrue(dropLeg.dipMs > 0L && dropLeg.lowPct <= -99.0)
+            assertEquals("DIPPED", EarlyDesk9600.outcome9600(dropLeg, t0 + 4L * 3_600_000L + 2_000))
         } finally { EarlyDesk9600.resetForTest9600() }
     }
 
-    @Test fun theEntryIsTheFirstPrintAfterTheSignalAndATargetCountsOnlyBeforeTheStop() {
+    @Test fun theEntryIsTheFirstPrintAfterTheSignalAndADipDoesNotEndTheRecord() {
         fresh()
         try {
             EarlyDesk9600.onPrint9600(coin, t0 - 500, 1.0e-7, t0 - 400, "pump.curve")   // not held yet: ignored
@@ -136,18 +140,19 @@ class Aate9600EarlyDeskTest {
             EarlyDesk9600.onPrint9600(coin, t0 + 9_000, 1.80e-7, t0 + 9_100, "pump.curve")
             assertEquals("T75", EarlyDesk9600.outcome9600(c.first, t0 + 10_000))
             EarlyDesk9600.onPrint9600(coin, t0 + 12_000, 0.80e-7, t0 + 12_100, "pump.curve") // 20 % under the entry
-            EarlyDesk9600.onPrint9600(coin, t0 + 15_000, 9.5e-7, t0 + 15_100, "pump.curve")  // +850 % after the stop: not counted
-            assertEquals("the coin stays at the target it reached before the stop", "T75", EarlyDesk9600.outcome9600(c.first, t0 + 16_000))
-            assertTrue(c.first.stopMs > 0L)
+            EarlyDesk9600.onPrint9600(coin, t0 + 15_000, 9.5e-7, t0 + 15_100, "pump.curve")  // +850 % after the dip
+            // V5.0.9619 — owner: "alot of coins drop more than 15% then run": the run after the dip is the coin's own record
+            assertEquals("T800", EarlyDesk9600.outcome9600(c.first, t0 + 16_000))
+            assertTrue(c.first.dipMs > 0L && c.first.dipMs < c.first.hitMs[2])
 
             val bad = "EarlyDeskCoin3333333333333333333333333333pump"
             EarlyDesk9600.onSignal(bad, "EARLY_BUYER", t0)
             EarlyDesk9600.onPrint9600(bad, t0 + 900, 1.0e-7, t0 + 1_000, "pump.curve")
             EarlyDesk9600.onPrint9600(bad, t0 + 2_000, 0.84e-7, t0 + 2_100, "pump.curve")
             EarlyDesk9600.onPrint9600(bad, t0 + 3_000, 3.0e-7, t0 + 3_100, "pump.curve")
-            assertEquals("STOP_FIRST", EarlyDesk9600.outcome9600(EarlyDesk9600.coinForTest9600(bad)!!.first, t0 + 4_000))
+            assertEquals("dipped 16 % then ran +200 %", "T75", EarlyDesk9600.outcome9600(EarlyDesk9600.coinForTest9600(bad)!!.first, t0 + 4_000))
             val line = EarlyDesk9600.line(t0 + 20_000)
-            assertTrue(line, line.contains("firstSignal{coins=2 reached+25=1 reached+75=1 reached+800=0 STOP_FIRST=1 "))
+            assertTrue(line, line.contains("firstSignal{coins=2 reached+25=2 reached+75=2 reached+800=1 DIPPED=0 "))
             assertFalse("no mean on the line", line.contains("mean=") || line.contains("avg"))
         } finally { EarlyDesk9600.resetForTest9600() }
     }

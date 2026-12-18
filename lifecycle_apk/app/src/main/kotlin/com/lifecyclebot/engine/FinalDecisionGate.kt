@@ -903,6 +903,8 @@ object FinalDecisionGate {
     ): FinalEconomicsVerdict8395 {
         if (sealedSizeSol <= 0.0 || admission == null || !admission.admitted) return CLEAR_8395
         if (!admissionCostStale8209(admission.costSizeSol, sealedSizeSol)) return CLEAR_8395
+        // V5.0.9619 (R184) — an early-desk coin's trip is recorded, never a veto by itself (S11): no cost-only re-quote refusal
+        if (admission.reason == com.lifecyclebot.engine.truth.CandidateAdmission8136.EARLY_DESK_FIRST_9619) return CLEAR_8395
         val sealed = try { com.lifecyclebot.engine.truth.NetEdge8030.entryCost8209(ts, lane, sealedSizeSol) } catch (_: Throwable) { null }
         val v = if (sealed == null) FinalEconomicsVerdict8395(FinalEconomics8395.DEFER, REQUOTE_UNAVAILABLE_8395)
             else requote8395(admission.expectedNetPct, admission.costPct, sealed.costPct,

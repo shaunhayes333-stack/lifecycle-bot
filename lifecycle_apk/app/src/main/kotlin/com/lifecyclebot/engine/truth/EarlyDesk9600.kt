@@ -24,8 +24,9 @@ package com.lifecyclebot.engine.truth
  *    buyers' flag is the exception: locked rule R148 keeps that book shadow "until the owner says yes", so a pair that
  *    needs it is recorded and graded and asks for no pass.
  *  - TARGETS, not a mean: from the first live print that traded AFTER the signal (the price a buy could have had), the
- *    coin's own later live prints say whether it reached +25 %, +75 % and +800 % BEFORE it printed 15 % under that price, in
- *    the order they happened (back-filled history pages are ignored). Each coin ends as T25 / T75 / T800, STOP_FIRST, FLAT_4H, or is still OPEN. The report counts coins
+ *    coin's own later live prints say whether it reached +25 %, +75 % and +800 % inside four hours, with any 15 % dip under
+ *    that price stamped and followed through (V5.0.9619: no fixed stop ends a coin's record), in
+ *    the order they happened (back-filled history pages are ignored). Each coin ends as T25 / T75 / T800, DIPPED, FLAT_4H, or is still OPEN. The report counts coins
  *    and lists them; it prints no average. One ledger from the first signal, one from the confluence.
  *
  * Limits, stated on the line: a print price is not a fill (no cost, no slippage, no latency beyond the next print); the price
@@ -37,7 +38,7 @@ object EarlyDesk9600 {
     const val CAP_9600 = 1_500
     const val CONFLUENCE_MS_9600 = 180_000L
     private const val GRADE_MS_9600 = 4L * 3_600_000L
-    private const val STOP_PCT_9600 = 15.0
+    private const val DIP_PCT_9600 = 15.0
     private const val PER_MINUTE_9600 = 10
     private const val JUMP_X_9600 = 20.0
     private const val ROWS_9600 = 24
@@ -61,7 +62,7 @@ object EarlyDesk9600 {
     internal class Leg {
         var armMs = 0L; var entryPx = 0.0; var entryMs = 0L
         var hiPct = 0.0; var lowPct = 0.0
-        var hit = 0; val hitMs = LongArray(3); var stopMs = 0L; var jumped = false
+        var hit = 0; val hitMs = LongArray(3); var dipMs = 0L; var jumped = false
     }
 
     internal class Coin(val mint: String, val firstMs: Long) {
@@ -82,33 +83,37 @@ object EarlyDesk9600 {
     private val stalePrints = java.util.concurrent.atomic.AtomicLong()
     private val otherVenue = java.util.concurrent.atomic.AtomicLong()
     private val evictedOpen = java.util.concurrent.atomic.AtomicLong()
-    /** Outcomes of coins that left the desk, [first leg, confluence leg] x [NO_PRINT, T25, T75, T800, STOP_FIRST, FLAT_4H, PRICE_JUMP]. */
+    /** Outcomes of coins that left the desk, [first leg, confluence leg] x [NO_PRINT, T25, T75, T800, DIPPED, FLAT_4H, PRICE_JUMP]. */
     private val gone = Array(2) { java.util.concurrent.atomic.AtomicLongArray(7) }
     private val minuteStamps = LongArray(PER_MINUTE_9600); private var minuteAt = 0
 
     // ── pure rules ──
 
-    /** One print applied to one leg. Targets count only until the first print 15 % under the entry, and only inside the grading window. */
+    /**
+     * One print applied to one leg, for the whole grading window. V5.0.9619 (R173 revised) — owner, 18 Dec: "I made the 15% stop
+     * fluid dude"; "alot of coins drop more than 15% then run". A 15 % dip under the entry is stamped ([Leg.dipMs]) and the
+     * coin is still followed: its own later high, low and targets are recorded in the order they printed. No fixed stop ends it.
+     */
     internal fun step9600(leg: Leg, px: Double, atMs: Long) {
-        if (leg.entryPx <= 0.0 || leg.stopMs > 0L || leg.jumped || atMs - leg.entryMs >= GRADE_MS_9600) return
+        if (leg.entryPx <= 0.0 || leg.jumped || atMs - leg.entryMs >= GRADE_MS_9600) return
         val pct = (px / leg.entryPx - 1.0) * 100.0
         if (pct > leg.hiPct) leg.hiPct = pct
         if (pct < leg.lowPct) leg.lowPct = pct
-        if (pct <= -STOP_PCT_9600) { leg.stopMs = atMs; return }
+        if (pct <= -DIP_PCT_9600 && leg.dipMs == 0L) leg.dipMs = atMs
         for (k in TARGETS_9600.indices) if (leg.hit and (1 shl k) == 0 && pct >= TARGETS_9600[k]) { leg.hit = leg.hit or (1 shl k); leg.hitMs[k] = atMs }
     }
 
-    /** NO_PRINT, T25, T75, T800, STOP_FIRST, FLAT_4H, PRICE_JUMP or OPEN. A stop after +25 % was reached leaves the coin at the target it reached. */
+    /** NO_PRINT, T25, T75, T800, DIPPED, FLAT_4H, PRICE_JUMP or OPEN: the highest target the coin's own prints reached in the window, dip or not. */
     internal fun outcome9600(leg: Leg, nowMs: Long): String = when {
         leg.armMs <= 0L -> "-"
         leg.hit and 4 != 0 -> "T800"
         leg.hit and 2 != 0 -> "T75"
         leg.hit and 1 != 0 -> "T25"
-        leg.stopMs > 0L -> "STOP_FIRST"
         leg.jumped -> "PRICE_JUMP"
         leg.entryPx <= 0.0 -> if (nowMs - leg.armMs >= GRADE_MS_9600) "NO_PRINT" else "OPEN"
-        nowMs - leg.entryMs >= GRADE_MS_9600 -> "FLAT_4H"
-        else -> "OPEN"
+        nowMs - leg.entryMs < GRADE_MS_9600 -> "OPEN"
+        leg.dipMs > 0L -> "DIPPED"
+        else -> "FLAT_4H"
     }
 
     internal fun family9600(kind: Int): Int = FAMILY_9600[kind]
@@ -127,8 +132,23 @@ object EarlyDesk9600 {
         return false
     }
 
-    /** A 20x step UP in one print is a unit, not a run. A collapse is a price: it is stepped and stops the leg. */
+    /** A 20x step UP in one print is a unit, not a run. A collapse is a price: it is stepped and recorded. */
     internal fun unitJump9600(px: Double, prevPx: Double): Boolean = prevPx > 0.0 && px >= JUMP_X_9600 * prevPx
+
+    // ── V5.0.9619 (R184): a coin an engine just named is read on its own at its live pass ──
+
+    /** A desk signal this young is the coin's own reason for the live pass that follows it. */
+    const val FRESH_MS_9619 = 30_000L
+    private val deskAdmits9619 = java.util.concurrent.atomic.AtomicLong()
+
+    /** Did a desk engine name [mint] within [FRESH_MS_9619]? */
+    fun freshFirst9619(mint: String, nowMs: Long): Boolean {
+        val c = coins[mint] ?: return false
+        val arm = c.first.armMs
+        return arm > 0L && nowMs - arm in 0L..FRESH_MS_9619
+    }
+
+    fun noteAdmit9619() { deskAdmits9619.incrementAndGet() }
 
     // ── feeds ──
 
@@ -189,7 +209,7 @@ object EarlyDesk9600 {
             if (bound == null) c.venue = venue else if (bound != venue) { otherVenue.incrementAndGet(); return }
             c.lastEventMs = eventMs
             if (unitJump9600(priceSol, c.lastPx)) {
-                for (leg in arrayOf(c.first, c.conf)) if (leg.entryPx > 0.0 && leg.stopMs == 0L) leg.jumped = true
+                for (leg in arrayOf(c.first, c.conf)) if (leg.entryPx > 0.0) leg.jumped = true
                 c.lastPx = priceSol; c.lastPrintMs = recvMs
                 return
             }
@@ -211,7 +231,7 @@ object EarlyDesk9600 {
         true
     }
 
-    private fun slot(o: String): Int = when (o) { "NO_PRINT" -> 0; "T25" -> 1; "T75" -> 2; "T800" -> 3; "STOP_FIRST" -> 4; "FLAT_4H" -> 5; "PRICE_JUMP" -> 6; else -> -1 }
+    private fun slot(o: String): Int = when (o) { "NO_PRINT" -> 0; "T25" -> 1; "T75" -> 2; "T800" -> 3; "DIPPED" -> 4; "FLAT_4H" -> 5; "PRICE_JUMP" -> 6; else -> -1 }
 
     /** The desk is full: the coin whose first signal is oldest leaves, and its outcomes stay in the counts. */
     private fun evict(nowMs: Long) {
@@ -243,7 +263,7 @@ object EarlyDesk9600 {
         }
         // a coin that reached +75 % also reached +25 %: the three target counts are nested, not exclusive
         val t25 = n[1] + n[2] + n[3]; val t75 = n[2] + n[3]
-        return "coins=${t25 + n[4] + n[5] + n[0] + n[6] + open} reached+25=$t25 reached+75=$t75 reached+800=${n[3]} STOP_FIRST=${n[4]} FLAT_4H=${n[5]} " +
+        return "coins=${t25 + n[4] + n[5] + n[0] + n[6] + open} reached+25=$t25 reached+75=$t75 reached+800=${n[3]} DIPPED=${n[4]} FLAT_4H=${n[5]} " +
             "OPEN=$open NO_PRINT=${n[0]} PRICE_JUMP=${n[6]}"
     }
 
@@ -254,8 +274,9 @@ object EarlyDesk9600 {
             "engineRanItsOwnPass=${coveredByOwnPass.get()} earlyBuyerOnlyNoPassR148=${shadowConfluence.get()} rateLimited=${rateLimited.get()} " +
             "otherVenuePrints=${otherVenue.get()} historyPrintsIgnored=${stalePrints.get()} leftWhileOpen=${evictedOpen.get()} | " +
             "firstSignal{${counts(0, nowMs)}} | confluence{${counts(1, nowMs)}} " +
+            "deskAdmits9619=${deskAdmits9619.get()} " +
             "rule=one row per coin; entry = the first live print that traded after the signal; a target counts only if the coin's own live prints " +
-            "reached it inside 4 h before printing ${STOP_PCT_9600.toInt()}% under that entry; print prices, no cost, not fills; counts of coins, no mean; " +
+            "reached it inside 4 h, a ${DIP_PCT_9600.toInt()}% dip under that entry stamped and followed through, never an end; print prices, no cost, not fills; counts of coins, no mean; " +
             "confluence = two different engines on one coin inside ${CONFLUENCE_MS_9600 / 1000}s; it asks for one ordinary full pass (every lane and " +
             "safety check decides) unless one of the two is the early-buyer book, which is shadow until the owner says yes (R148)]"
     }
@@ -266,7 +287,7 @@ object EarlyDesk9600 {
         if (leg.entryPx <= 0.0) return "$name=$o"
         val t = StringBuilder()
         for (k in TARGETS_9600.indices) if (leg.hit and (1 shl k) != 0) t.append(" t").append(TARGETS_9600[k].toInt()).append('=').append((leg.hitMs[k] - leg.entryMs) / 1000).append('s')
-        if (leg.stopMs > 0L) t.append(" stopAt=").append((leg.stopMs - leg.entryMs) / 1000).append('s')
+        if (leg.dipMs > 0L) t.append(" dip15At=").append((leg.dipMs - leg.entryMs) / 1000).append('s')
         return "$name=$o entryPxSol=${leg.entryPx} entryAfterSignalMs=${leg.entryMs - leg.armMs} high=${"%+.0f".format(leg.hiPct)}% low=${"%+.0f".format(leg.lowPct)}%$t"
     }
 
@@ -285,6 +306,7 @@ object EarlyDesk9600 {
     }
 
     internal fun resetForTest9600() {
+        deskAdmits9619.set(0)
         coins.clear(); confluences.set(0); dispatched.set(0); rateLimited.set(0); coveredByOwnPass.set(0); shadowConfluence.set(0); stalePrints.set(0); otherVenue.set(0); evictedOpen.set(0)
         for (k in KINDS_9600.indices) signals.set(k, 0)
         for (g in gone) for (i in 0 until 7) g.set(i, 0)

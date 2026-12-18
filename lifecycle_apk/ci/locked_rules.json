@@ -5512,7 +5512,7 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/EarlyDesk9600.kt",
-          "contains": "if (pct <= -STOP_PCT_9600) { leg.stopMs = atMs; return }"
+          "contains": "if (pct <= -DIP_PCT_9600 && leg.dipMs == 0L) leg.dipMs = atMs"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/EarlyDesk9600.kt",
@@ -5543,6 +5543,12 @@
           "change": "Before first release: a pair that needs the early-buyer book asks for no pass (R148 kept); history prints are not marks; no scoring past four hours.",
           "datamap": "## 5.0.9601. Review fixes to the print feed and the early desk before their first release",
           "approval": "Owner 14 December (R148): the early-buyer book and its flags “admit, size, refuse and promote nothing until the owner says yes”; owner 17 December: “we have to build an early signal engine, tied to the cheat sheets, signal engines, llm and runner engines”"
+        },
+        {
+          "version": "5.0.9619",
+          "change": "Revised: a 15 % drop under the entry is stamped and the coin is followed for its four hours; no fixed stop ends its record.",
+          "datamap": "## 5.0.9619 addendum. A coin an early engine just named is bought on its own readings; the desk follows a dip through (R184, R173 revised)",
+          "approval": "Owner, 18 December: \"you have to fucking fix this!!! theres more than enough data in the chat history\"; \"I made the 15% stop fluid dude wtf!!!!! alot of coins drop more than 15% then run\"; \"no aggregate data thats a hard chat rule\"."
         }
       ]
     },
@@ -6029,6 +6035,35 @@
           "change": "New.",
           "datamap": "## 5.0.9618 addendum. The Sender tip and the green floor under +20 %, read trade by trade (R183)",
           "approval": "Owner, 18 December: \"I need actual tangible improvements to trade quality, whete in the life cycle the tokens buy and actual profit capture on trades\"; \"do all 5 now please. push to main. it has to show real improvement mate so the changes have to be tested and proved functional\"."
+        }
+      ]
+    },
+    {
+      "id": "R184_EARLY_DESK_COIN_BOUGHT_ON_ITS_OWN_READINGS_9619",
+      "rule": "A LIVE coin an early desk engine named in the last 30 s, lane-qualified, too young for the move model, fresh price, every critical fact read, no safety/structure/life-spent/fresh-top/chart wait, is admitted as EARLY_DESK_FIRST_9619; its trip is recorded and never refuses it by itself (S11) at admission, lane authority, final-size re-quote or send; the send keeps the 2 % band and chase cap. No pooled record or fixed stop decides it.",
+      "owner": "Owner, 18 December: \"you have to fucking fix this!!! theres more than enough data in the chat history\"; \"I made the 15% stop fluid dude wtf!!!!! alot of coins drop more than 15% then run\"; \"no aggregate data thats a hard chat rule\".",
+      "evidence": "18 Dec 13:46 report (5.0.9617), per coin: 29 of the 32 4x runners refused at EXECUTION_ECONOMICS_8136 were 0-65 s old on a lane move of 0.0-4.7 (ABSOLUTE +6,356 % at 33 s, QSD +4,977 % at 4 s, GAMB +1,536 % at 9 s, ...); the spent-move coins with a later mark mostly fell (FROSTYTO -92 %, BEbsmB -93 %) and stay refused.",
+      "datamap": "## 5.0.9619 addendum. A coin an early engine just named is bought on its own readings; the desk follows a dip through (R184, R173 revised)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
+          "contains": "if (earlyDesk9619(c, criticalMissing8170.isEmpty() && !stale)) {"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
+          "contains": "c.safetyRefusal != null || c.structuralRisk != null || !c.nativeQualified8213) return false"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/EntryEconomics8329.kt",
+          "contains": "desk9619 -> deskChase9619(move, quoteCap9563)"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9619",
+          "change": "New.",
+          "datamap": "## 5.0.9619 addendum. A coin an early engine just named is bought on its own readings; the desk follows a dip through (R184, R173 revised)",
+          "approval": "Owner, 18 December: \"you have to fucking fix this!!! theres more than enough data in the chat history\"; \"I made the 15% stop fluid dude wtf!!!!! alot of coins drop more than 15% then run\"; \"no aggregate data thats a hard chat rule\"."
         }
       ]
     }

@@ -1,16 +1,16 @@
 {
-  "version": "5.0.9618",
-  "baseline": "46045630d173fc117bd98b68568663530a899042",
-  "hypothesis": "The owner's 18 Dec 13:46 live export (5.0.9617), read per position and on chain, shows two money leaks this build closes. (1) Every Helius Sender leg carried a 200,000-lamport tip (SB's buy 3Pf8uymg and stop sale 679WB6cb: 0.0002 SOL each on a 0.0103 SOL swap; report lastTip=200000lam, fixed round trip 4.19 % of the ticket) on the swqos_only endpoint, where Helius documents one path for any tip up to 0.001 SOL; the envelope now caps the tip at 25,000 lamports (minimum 5,000 kept). (2) A riding lane's green floor under a +20 % peak sat at net break-even + 0.5, so ByMS9y2nee85 peaked +16.7 % and sold +0.0 %; the armed floor now keeps half the peak, which on every riding-lane position's own hold path changes ByMS9y2nee85 to +8.3 % and leaves every other exit equal (13pNZ8cq sells at its own +3.0 % mark either way; 6DHFFGa2's dip stays above its floor and still runs to +52 %).",
+  "version": "5.0.9619",
+  "baseline": "9096f7645090a2346d6ad2e537d007d576b1668f",
+  "hypothesis": "The 18 Dec 13:46 report (5.0.9617), coin by coin: 29 of the 32 4x runners refused at EXECUTION_ECONOMICS_8136 were 0-65 s old on a lane move of 0.0-4.7 read from a handful of bars, a move they were too young to have (ABSOLUTE +6,356 % at 33 s, QSD +4,977 % at 4 s, GAMB +1,536 % at 9 s, THÖNK +2,350 % at 36 s). The spent-move coins that had already run mostly fell afterwards (FROSTYTO -92 %, BEbsmB -93 %, 7Kd9Bs -78 %) and stay refused. A LIVE coin an early engine named in the last 30 s, lane-qualified and too young for a move read, with every safety, life, fresh-top and chart guard clear, is now admitted on its own readings with its trip recorded, never refused by the trip alone (S11). The early desk no longer ends a coin's record at a 15 % drop; it follows the coin through the dip.",
   "authority": {
-    "entry": "Unchanged: no gate, lane, size or admission changes. The entry economics see a lower measured Sender tip once the phone records it.",
-    "exit": "A riding lane's armed green floor under +20 % is max(net break-even + 0.5, half the peak) (GreenFloor8363.rule8337Floor8370 via TradeCost9618.halfPeakFloor9618). Unarmed floors, the +20 %-and-above 8337 rule, the 8114 trail, stops, rungs and the runner bank are unchanged.",
-    "release": "Every HeliusSenderEnvelope7250 envelope carries its requested tip clamped to 5,000-25,000 lamports (TradeCost9618.senderTip9618). The route, compute-unit price, slippage and every send check are unchanged."
+    "entry": "New LIVE admit EARLY_DESK_FIRST_9619 in CandidateAdmission8136, beside R179's pocket: early-desk engine named the coin in the last 30 s, lane natively qualified, history unavailable or hot launch, fresh price, critical facts read, no safety / structure / life-spent / fresh-top / chart wait. LaneAuthority8577, FinalDecisionGate's final-size re-quote and EntryEconomics8329's send keep it without a cost-only refusal; the send keeps the 2 % band and chase cap. No pooled record decides it.",
+    "exit": "Unchanged: the lane's own exits, including 5.0.9618's half-peak green floor.",
+    "release": "Unchanged: every send check, the 2 % decision band, slippage cap and the 5.0.9618 tip cap."
   },
   "regression_risks": [
-    "A capped Sender tip could land slower if Helius ranks tips inside the SWQOS path despite its documentation; the report's landing8169 rows (5.0.9617: BUY JUPITER 12/12, BUY PUMP_LOCAL 18/18, SELL JUPITER 15/15, SELL PUMP_LOCAL 15/16) and exec5s send->confirmed p50 (1.6 s buy, 2.0 s sell) are the rollback measures.",
-    "A riding position that peaks between +6.5 % and +20 % and dips below half its peak before running on is now sold where it used to be held to break-even; on the 35 closed positions no such path exists (6DHFFGa2 dipped to +8.8 % against a +7.95 % floor).",
-    "Urgent and protective sends lose their doubled tip on the Sender path; the legacy Jito bundle and RPC routes keep theirs."
+    "A young lane-qualified coin an engine named can now be bought where the trip would have refused it; some of those coins fall. Every safety, life, fresh-top and chart guard still runs first, and each such buy is graded by token in the next report (deskAdmits9619).",
+    "The desk's report rows now show a coin's run after a 15 % dip instead of ending at it; nothing reads those rows for a decision.",
+    "A coin named by an engine before its pass and passed more than 30 s later is not this admit; it is decided as before."
   ],
   "metrics": {
     "discovery": {
@@ -26,33 +26,33 @@
       "missing": "No phone report for this build."
     },
     "buy_delay": {
-      "mechanism": "The Sender tip is capped; route and compute-unit price unchanged.",
-      "measure": "landing8169 land rate per Sender route and exec5s send->confirmed p50/p90, next phone report vs 5.0.9617.",
-      "acceptance": "Land rate per route not under 5.0.9617's and send->confirmed p50 at or under 2.5 s.",
-      "missing": "No phone report for this build; Helius's ranking inside SWQOS is documented, not measured here."
-    },
-    "speed": {
-      "mechanism": "As buy_delay, for sells.",
-      "measure": "SELL landing8169 per route and sellTiming9497 chain p50.",
-      "acceptance": "Sell land rate not under 5.0.9617's (JUPITER 15/15, PUMP_LOCAL 15/16).",
+      "mechanism": "Unchanged send path.",
+      "measure": "exec5s9115 BUY for EARLY_DESK_FIRST_9619 legs.",
+      "acceptance": "Not slower than 5.0.9617's BUY p50 4.4 s.",
       "missing": "No phone report for this build."
     },
-    "profit_capture": {
-      "mechanism": "Riding-lane green floor under +20 % keeps half the peak once armed.",
-      "measure": "Per position: each riding-lane exit with a peak between +6.5 % and +20 %, realised vs peak, next report; replay on the 18 Dec 13:46 export's own hold paths.",
-      "acceptance": "Replay: ByMS9y2nee85 +0.0 % -> +8.3 %, every other riding exit unchanged (done). Phone: no riding exit sold under half its sub-20 peak.",
-      "missing": "Hold paths are ~15 s marks; a fill can land under the mark that crossed the floor."
-    },
-    "net_equity": {
-      "mechanism": "Up to 175,000 lamports kept per Sender leg that paid 200,000 (SB's round trip: 0.00035 SOL, 3.11 % of its cost), plus the floor change.",
-      "measure": "Per lot, fixedRoundTrip / fixedShare in the costs line and each lot's recorded fees, next report vs 5.0.9617 (0.000440 SOL, 4.19 %).",
-      "acceptance": "Unproven until a phone report.",
-      "missing": "Which legs paid 200,000 lamports is known on chain for SB only; the report's lastTip shows the legacy tip still in use."
-    },
-    "buys": {
+    "speed": {
       "mechanism": "No change claimed in this metric.",
       "measure": "Same inputs before and after; no change claimed in this metric.",
       "acceptance": "No unexpected change on the adjacent controls.",
+      "missing": "No phone report for this build."
+    },
+    "profit_capture": {
+      "mechanism": "Young coins an engine named are bought at their launch minute instead of refused on a move they were too young to have.",
+      "measure": "Per position: each EARLY_DESK_FIRST_9619 buy's realised return and peak, beside the desk's own row for the same coin.",
+      "acceptance": "Per token in the next report.",
+      "missing": "No phone report for this build."
+    },
+    "net_equity": {
+      "mechanism": "As profit_capture.",
+      "measure": "Per lot net after cost for EARLY_DESK_FIRST_9619 positions.",
+      "acceptance": "Unproven until a phone report.",
+      "missing": "No phone report for this build."
+    },
+    "buys": {
+      "mechanism": "EARLY_DESK_FIRST_9619 admits young named coins the cost check refused on a 0.0 move.",
+      "measure": "deskAdmits9619 and each such buy's ticket, fill and close by token.",
+      "acceptance": "Admitted and executed counts rise; every such buy graded per token.",
       "missing": "No phone report for this build."
     }
   },
@@ -63,8 +63,12 @@
     "docs/LOCKED_RULES.md",
     "lifecycle_apk/AATE_VERSION",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Exits8363.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TradeCost9618.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EarlyDesk9600.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EntryEconomics8329.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaneAuthority8577.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusSenderEnvelope7250.kt",
     "lifecycle_apk/ci/locked_rules.json",
     "tools/rule_backtest.py",
@@ -132,6 +136,7 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9612OffPumpPocketTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9613PocketSignalAndGradeTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9618TradeCostTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9619EarlyDeskLiveTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/HeliusSenderEnvelope7250Test.kt",
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
@@ -154,21 +159,23 @@
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TradeCost9618.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9618TradeCostTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Exits8363.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8370Restore8114Test.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusSenderEnvelope7250.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/HeliusSenderEnvelope7250Test.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EarlyDesk9600.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9619EarlyDeskLiveTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9619EarlyDeskLiveTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaneAuthority8577.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9619EarlyDeskLiveTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9619EarlyDeskLiveTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EntryEconomics8329.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9619EarlyDeskLiveTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "cfee44f7f146fafdee1491e90b442db330fd4b719dc2fa2a3628407547bc2804",
+    "tested_change": "9b67389ce71152e9045a938a558237613dcb3c84df354922f7ae27939cb516bb",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": {
-    "before": "5.0.9617 (46045630d) on the owner's 18 Dec 13:46 export: ByMS9y2nee85 peak +16.7 % realised +0.0 %; SB buy and stop sale each paid a 0.0002 SOL Sender tip (chain); 13pNZ8cq +3.3 %, 6DHFFGa2 +34.4 %.",
-    "after_prediction": "Same hold paths: ByMS9y2nee85 exits at its +8.3 % mark (87 s); 13pNZ8cq at its +3.0 % mark; 6DHFFGa2 and every other riding exit unchanged; each Sender leg carries at most 25,000 lamports.",
-    "after_measured": "Local: the production TradeCost9618.kt with the extracted GreenFloor8363.rule8337Floor8370 / floor8370 / trail8370 and ExitDoctrine8169.runnerProtectFloor8169 bodies compiled with Kotlin 2.0.21 and the 9618 checks passed (tip clamp, ByMS path exit 87 s at +8.3, 6DHFF dip held, 8366 align 15/7 -> 7.5 and 18/7 -> 9.0, +20 %-and-above unchanged). Gradle and the Android test task run in CI.",
+    "before": "5.0.9618 (9096f76): a fresh pump.fun coin with a 0.0 lane move is refused at EXECUTION_ECONOMICS_8136 whatever named it; the early desk ends a coin's record at a 15 % drop.",
+    "after_prediction": "A young lane-qualified coin an engine named in the last 30 s, every guard clear, is admitted and sent with only price guards at the send; the desk records the coin's run after a dip.",
+    "after_measured": "Local: production EarlyDesk9600.kt and EntryEconomics8329.deskChase9619 compiled with Kotlin 2.0.21; checks passed: 30 s freshness, the send's price guards (OVER_CAP, EXHAUSTED_RALLY, unavailable) and no cost refusal, a -30 % dip then +300 % graded T75, a -16 % dip then +200 % graded T75, a 99 % collapse followed to DIPPED at four hours, the R173 confluence pass and report line unchanged. CandidateAdmission8136, LaneAuthority8577, FinalDecisionGate and the Android tests run in CI.",
     "live_status": "unproven"
   }
 }
