@@ -324,6 +324,9 @@ jobs:
             --tests '*Aate9561*' \
             --tests '*Aate9567*' \
             --tests '*Aate9625*' \
+            --tests '*Aate8986ChainReprice*' \
+            --tests '*Aate8153Sizing*' \
+            --tests '*Aate8167PipelineRepair*' \
             --tests '*Aate8781FamilyMapping*' \
             --tests '*Aate9521*' \
             --tests '*Aate9573*' \

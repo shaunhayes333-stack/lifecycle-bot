@@ -1,16 +1,13 @@
 {
- "version": "5.0.9625",
- "baseline": "e88f4e15b392e1206eb8c847d79eba30ddeab36d",
- "hypothesis": "Runtime repairs from the 5.0.9624 capture and owner report. (1) Scanner CPU: orderedFamilies' comparator called familyQuality per comparison, each walking ScannerSourceEpisodes8372's whole decision book under its lock (stack TimSort > orderedFamilies > familyQuality > familySnapshot; bot loop 73.6 s, scanner 65.8 s). Quality is now read once per family per 30 s and the sort orders cached scalars. (2) Inventory: 2uin5vkW, 7VdRBsP9 and WXMRyRZh read COMPLETE_WALLET_ABSENT on 29 heal kicks with 0 adoptions, but their CLOSED tracker rows kept a positive raw, so admission read them as unverified inventory. A complete two-program snapshot omitting the mint plus an independent mint-filtered read answering absent (no frozen or positive account) now records two-source zero proof on CLOSED rows only. (3) Exit latency: the local pump sell build ran unbounded before the quoted routes (LOCAL_NOT_BUILT max 10,048 ms; KABO green-floor sell sent +13.6 s and booked -23.65 %; EfTC9D trail +50.9 s); it now answers within 2.5 s or steps aside, and a build that did not answer sends nothing.",
+ "version": "5.0.9626",
+ "baseline": "f9547c3aee2bf35f3a426664e48abe9feb9612b2",
+ "hypothesis": "Per-coin economics audit of PRE_BROADCAST_NET_EV_NONPOSITIVE_8153 (9624 capture). SizingQuoteRecheck8153.recheck8153 let a buy past the impact guard when the quote's own amounts contradicted the provider impact field (8986: CqpUBhhS field 1.82 %, seal 0.01 %, quote +1.21 % over the seal), then charged the same contradicted field again as 2 x 1.81 = 3.62 % extra round-trip cost and refused the coin NET_EV. A contradicted field now adds no extra round trip; the quote's own drag (quoteDrag) still carries the real cost, and uncontradicted fields are charged exactly as before.",
  "authority": {
-  "entry": "No entry change.",
-  "exit": "Local sell build bounded; quoted routes unchanged.",
-  "inventory": "HostWalletTokenTracker.recordIndependentZeroBalanceProof on CLOSED rows with two independent absence reads."
+  "entry": "Pre-broadcast net-EV cost only when the impact field is contradicted by the quote's own execution price.",
+  "exit": "No change."
  },
  "regression_risks": [
-  "A slow but valid local build (>2.5 s) now sells through the quoted routes instead.",
-  "Family order can lag a new outcome by up to 30 s.",
-  "A provider omission on both the complete snapshot and the mint-filtered read would zero a CLOSED row; open or selling rows are never touched."
+  "A coin whose real round-trip impact is larger than its buy-side quote drag could pass with a smaller modelled cost; the impact guard and the quote's own drag still bind."
  ],
  "metrics": {
   "discovery": {
@@ -57,10 +54,7 @@
   }
  },
  "sources": [
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LiveCanonicalRecovery6686.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ScannerDiversityBandit.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/SolanaWallet.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SizingQuoteRecheck8153.kt",
   "AATE_VERSION",
   "lifecycle_apk/AATE_VERSION"
  ],
@@ -84,27 +78,26 @@
   "tools/test_workshop.py",
   "tools/workshop.py",
   "lifecycle_apk/ci/test_publication_integrity_9541.py",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8781FamilyMappingTest.kt",
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8986ChainRepriceTest.kt",
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8153SizingTest.kt",
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8167PipelineRepairTest.kt",
   "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9625RuntimeRepairTest.kt"
  ],
  "non_regression": {
   "coverage": {
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9625RuntimeRepairTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LiveCanonicalRecovery6686.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9625RuntimeRepairTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ScannerDiversityBandit.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9625RuntimeRepairTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/SolanaWallet.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9625RuntimeRepairTest.kt"
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SizingQuoteRecheck8153.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9625RuntimeRepairTest.kt"
   },
   "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-  "tested_change": "992a359a4d2fb3ad6d5081988f37f010c465674ca9a8da07c53265a99acdf21d",
+  "tested_change": "35e761a30eda139937d8d3a46554a7d116f7251f5899398cf5073a2e13a4e5cc",
   "controls": 144,
   "historical_failure_flips": 36,
   "unexplained_changes": [],
   "phone_status": "unproven"
  },
  "controlled_comparison": {
-  "before": "9624: scanner sort re-read history per comparison; 3 stale inventory warnings; local sell build up to 10 s.",
-  "after_prediction": "One read per family per 30 s; proven-zero rows stop warning; local build <=2.5 s.",
-  "after_measured": "Host-side checks only; CI and handset pending.",
+  "before": "Contradicted impact field charged as cost after passing the impact guard.",
+  "after_prediction": "Only the quote's own drag counts for those quotes.",
+  "after_measured": "Host-side checks only; CI pending.",
   "rollback": "Block promotion if required tests fail."
  }
 }

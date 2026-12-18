@@ -48,6 +48,17 @@ class Aate9625RuntimeRepairTest {
         assertTrue(hook.contains("\"COMPLETE_TWO_PROGRAM_SNAPSHOT_ABSENT_9625\", \"MINT_FILTERED_READ_ABSENT_9625\""))
     }
 
+    @Test fun aContradictedImpactFieldIsNotChargedAgainAsCost() {
+        val q = SizingQuoteRecheck8153
+        // expected +5 %, cost 2 %: the 9624 CqpUBhhS shape — field 1.82 % vs seal 0.01 %, the quote itself +1.21 % over the seal
+        val seal = SizingQuoteRecheck8153.SealedEconomics8153(sizeSol = 0.05, expectedGrossPct = 5.0, firstTargetPct = 5.0, costPct = 2.0,
+            impactOneWayPct = 0.01, priceUsd = 1.0, atMs = 1_000L)
+        assertNull(q.recheck8153(seal, 0.05, 50_000_000L, 1.82, 1.0, 2_000L, executionPriceUsd = 1.0121))
+        // an uncontradicted field inside the budget still adds its round trip
+        val tight = seal.copy(expectedGrossPct = 3.0)
+        assertEquals("PRE_BROADCAST_NET_EV_NONPOSITIVE_8153", q.recheck8153(tight, 0.05, 50_000_000L, 0.6, 1.0, 2_000L, executionPriceUsd = 1.0))
+    }
+
     @Test fun theLocalSellBuildIsBoundedBeforeTheQuotedRoutes() {
         val ex = File("src/main/kotlin/com/lifecyclebot/engine/Executor.kt").readText()
         val local = ex.substringAfter("private fun tryLocalPumpSell9206(").substringBefore("val built = b?.built")

@@ -116,12 +116,17 @@ object SizingQuoteRecheck8153 {
         val sealedImpact = if (sealedKnown) seal.impactOneWayPct else 0.0
         val budget = if (sealedKnown) impactBudgetPct8153(sealedImpact) else MAX_ONE_WAY_IMPACT_PCT_8153
         // V5.0.8986 — the provider's impact field refuses only when the quote's own amounts do not contradict it
+        var fieldContradicted9625 = false
         if (impact.isFinite() && impact > budget + 1e-9) {
             if (!impactContradicted8986(seal.priceUsd, executionPriceUsd, budget)) return "PRE_BROADCAST_IMPACT_BEYOND_SEALED_BUDGET_8153"
             contradicted8986.incrementAndGet()
+            fieldContradicted9625 = true
         }
         // Only a worsening counts: a cheaper fill is not credited against the sealed evidence.
-        val extraRoundTrip = if (impact.isFinite()) 2.0 * (impact - sealedImpact).coerceAtLeast(0.0) else 0.0
+        // V5.0.9625 — a provider impact field the quote's own amounts contradicted (8986) is not charged again as round-trip
+        //    cost: 9624 CqpUBhhS impact field 1.82 % vs quote +1.21 % from the seal passed the impact guard, then the same field
+        //    added 3.62 % cost and refused it NET_EV. The quote's own drag (below) still carries its real cost.
+        val extraRoundTrip = if (impact.isFinite() && !fieldContradicted9625) 2.0 * (impact - sealedImpact).coerceAtLeast(0.0) else 0.0
         val costFresh = (if (seal.costPct.isFinite()) seal.costPct.coerceAtLeast(0.0) else 0.0) + extraRoundTrip
         val drift = adverseDriftPct8153(seal.priceUsd, priceNowUsd)
         // Jupiter outAmount already includes AMM/platform fees and pool impact. Do not charge that buy drag
