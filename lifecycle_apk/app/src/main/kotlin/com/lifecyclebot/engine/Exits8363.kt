@@ -135,7 +135,7 @@ object GreenFloor8363 {
             val peak = peakPct8363(ts)
             return Comparison9465(g, peak, floor8363(peak, costPct8363(ts)))
         }
-        val p = com.lifecyclebot.engine.truth.PositionDisplayTruth8078.profitReturn9465(ts) ?: return priceFallback9633(ts)
+        val p = com.lifecyclebot.engine.truth.PositionDisplayTruth8078.profitReturn9465(ts) ?: return null
         // The SOL path does not ask the cost model a second time; price-basis venues keep their original estimate.
         val cost = if (p.returnBasis == com.lifecyclebot.engine.truth.ExitReturnBasis9465.NET_SOL_ON_COST) 0.0 else costPct8363(ts)
         return Comparison9465(p.pnlPct, p.peakPct, floor8363(p.peakPct, comparableCost9465(p.returnBasis, cost)))
@@ -144,7 +144,7 @@ object GreenFloor8363 {
     // V5.0.9633 §A_SEEN_PEAK_IS_LOCKED — owner, 19 Dec 2026: "it makes good trades its not locking the profits as designed.
     // thats why i sold them manually!" (Frdrpr peak +93 % banked -51 %; EfTC9D +86 % -> +23 %). The live floor returned no
     // comparison whenever the verified SOL view or its peak witness was missing (unverified mark, stale view, no witness), so
-    // breachedFor8363 answered false and the position rode through its floor. Without that view the floor now arms on the
+    // breachedFor8363 answered false and the position rode through its floor. Without that view the sell check now arms on the
     // position's own confirmed peak and a fresh held mark (MarkGate8418 already holds a lone spike print off ts.lastPrice).
     private const val FALLBACK_MARK_MAX_AGE_MS_9633 = 15_000L
     private val fallback9633 = AtomicLong(0)
@@ -173,7 +173,8 @@ object GreenFloor8363 {
     /** Is [ts] at gross [grossPct] at or under its armed floor? */
     fun breachedFor8363(ts: TokenState, grossPct: Double): Boolean {
         // superseded by V5.0.9465 — raw current was compared to an economic peak-derived floor.
-        val c = comparisonFor9465(ts) ?: return false
+        // V5.0.9635 — the fallback serves the sell check only; hold layers (TailBag, RunnerTrail) still release on unknown.
+        val c = comparisonFor9465(ts) ?: priceFallback9633(ts) ?: return false
         val current = if (ts.position.isPaperPosition) grossPct else c.currentPct
         return c.floorPct.isFinite() && current.isFinite() && current <= c.floorPct
     }

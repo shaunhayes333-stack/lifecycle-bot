@@ -6211,13 +6211,19 @@
       "checks": [
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/Exits8363.kt",
-          "contains": "PositionDisplayTruth8078.profitReturn9465(ts) ?: return priceFallback9633(ts)"
+          "contains": "val c = comparisonFor9465(ts) ?: priceFallback9633(ts) ?: return false"
         }
       ],
       "history": [
         {
           "version": "5.0.9633",
           "change": "New.",
+          "datamap": "## A seen peak is locked even without the verified SOL view (9633)",
+          "approval": "Owner directed 19 December 2026"
+        },
+        {
+          "version": "5.0.9635",
+          "change": "The fallback serves the sell check (breachedFor8363) only; hold layers keep 9465's unknown-releases rule (Aate9465ProfitConsumerTest).",
           "datamap": "## A seen peak is locked even without the verified SOL view (9633)",
           "approval": "Owner directed 19 December 2026"
         }

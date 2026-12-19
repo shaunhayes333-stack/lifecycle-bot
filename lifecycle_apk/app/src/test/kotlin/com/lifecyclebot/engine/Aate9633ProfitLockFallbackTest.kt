@@ -22,8 +22,9 @@ class Aate9633ProfitLockFallbackTest {
         assertNull(GreenFloor8363.fallbackComparison9633(1.0, 1.3, 1_000L, 0.0, 6.0))
     }
 
-    @Test fun theLiveFloorFallsBackInsteadOfDisarming() {
+    @Test fun theSellCheckFallsBackAndHoldLayersStillRelease() {
         val s = File("src/main/kotlin/com/lifecyclebot/engine/Exits8363.kt").readText()
-        assertTrue(s.contains("PositionDisplayTruth8078.profitReturn9465(ts) ?: return priceFallback9633(ts)"))
+        assertTrue(s.contains("val c = comparisonFor9465(ts) ?: priceFallback9633(ts) ?: return false"))
+        assertTrue("hold layers keep 9465's unknown-releases rule", s.contains("PositionDisplayTruth8078.profitReturn9465(ts) ?: return null"))
     }
 }

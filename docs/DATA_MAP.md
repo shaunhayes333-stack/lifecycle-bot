@@ -10833,5 +10833,5 @@ Owner, 19 December 2026: "it makes good trades its not locking the profits as de
 
 Before: GreenFloor8363.comparisonFor9465 returned null for a live position whenever PositionDisplayTruth8078.profitReturn9465 had no answer (mark not verified, view older than its limit, no peak witness or a denominator mismatch), and breachedFor8363 then answered false: the floor was silently disarmed and the position rode through it.
 
-After: without that view the floor arms on the position's own confirmed peak (peakGainPct) and a held mark at most 15 s old (MarkGate8418 keeps a lone spike print off ts.lastPrice), with the same 8370 floor (max of 40 % of the peak and the 65 %-of-peak-price trail). Counted as GREEN_FLOOR_PRICE_FALLBACK_9633 and greenFloor8363[... priceFallback9633=N]. This can only sell earlier, never hold longer.
+After (9635 scope: the sell check breachedFor8363 only; TailBag8034 and RunnerTrail8419 hold layers still release on an unknown comparison): without that view the floor arms on the position's own confirmed peak (peakGainPct) and a held mark at most 15 s old (MarkGate8418 keeps a lone spike print off ts.lastPrice), with the same 8370 floor (max of 40 % of the peak and the 65 %-of-peak-price trail). Counted as GREEN_FLOOR_PRICE_FALLBACK_9633 and greenFloor8363[... priceFallback9633=N]. This can only sell earlier, never hold longer.
 
