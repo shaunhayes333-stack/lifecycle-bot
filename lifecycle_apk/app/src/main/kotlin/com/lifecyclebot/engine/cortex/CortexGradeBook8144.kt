@@ -628,6 +628,12 @@ class CortexGradeBook8144(private val maxDecisions: Int = 8_000, private val max
             .groupBy { it.ownerSetup }
             .mapValues { (_, rs) -> doubleArrayOf(rs.size.toDouble(), rs.sumOf { com.lifecyclebot.engine.truth.RobustLabelRead8185.clampLabel8187(it.realisedPct) } / rs.size) }
 
+    /** V5.0.9636 — every setup's realised closes of [lane] in [mode], oldest first, grouped in one pass (SetupStake9636). */
+    fun realisedSeriesBySetup9636(lane: String, mode: String): Map<String, DoubleArray> =
+        trades.values.filter { it.realisedPct.isFinite() && it.ownerLane == lane && it.ownerSetup.isNotBlank() && it.mode.equals(mode, true) }
+            .groupBy { it.ownerSetup }
+            .mapValues { (_, rs) -> rs.sortedBy { it.atMs }.map { it.realisedPct }.toDoubleArray() }
+
     /** V5.0.8187 — the executable series as stored (pre-8187 records kept their uncapped values; the screen shows both). */
     fun executableSeriesRaw8187(lane: String, bucket: Int): List<Double> =
         pricedTokens(lane).filter { it.bucket == bucket }.map { it.executablePct }.toList()

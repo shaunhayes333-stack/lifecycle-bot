@@ -269,6 +269,7 @@ object HunterShadow9375 {
             refusalOf9377.remove(mint)?.let { why -> if (r[0][0].isFinite()) (refusalBooks[why] ?: if (refusalBooks.size < 48)
                 refusalBooks.computeIfAbsent(why) { Book() } else null)?.add(r[0][0]) }
             for (a in r.indices) for (e in r[a].indices) if (r[a][e].isFinite()) arms[a][e].add(r[a][e])
+            ExitPromotion9636.record9636(r[0])   // V5.0.9636 R191 — this coin's paired row for the walk-forward exit proof
             val c = copies9375(bars)
             for (k in c.indices) c[k]?.let { (age, net) -> copies[k][age].add(net) }
             graded.incrementAndGet()

@@ -3368,7 +3368,7 @@
       "checks": [
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
-          "contains": "val why = (if (doctrine9456) decideLoss9456(g, st.r) else decide9452(g, st.peak, st.r, taken)) ?: return true"
+          "contains": "else if (doctrine9456) decideLoss9456(g, st.r) else decide9452(g, st.peak, st.r, taken)) ?: return true"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
@@ -3409,6 +3409,12 @@
           "change": "Amended: the running window follows the coin's own mark cadence (15 s floor, 120 s cap).",
           "datamap": "## 5.0.9587. The per-coin exit stays the owner at the coin's own mark cadence",
           "approval": "Owner 17 December: “yes go, repair and land 103 then 113 and add work on below as a priority.” (list: “Stops cutting coins that then ran”); “we need to allow pins to be held long term”."
+        },
+        {
+          "version": "5.0.9636",
+          "change": "The doctrine/per-coin split stands while no exit arm is promoted; a walk-forward-proven arm (R191) runs the owned position instead.",
+          "datamap": "## The stake and the exit learn from their own results (9636)",
+          "approval": "Owner chose 'Promote automatically, after proof', 19 Dec 2026"
         }
       ]
     },
@@ -6226,6 +6232,64 @@
           "change": "The fallback serves the sell check (breachedFor8363) only; hold layers keep 9465's unknown-releases rule (Aate9465ProfitConsumerTest).",
           "datamap": "## A seen peak is locked even without the verified SOL view (9633)",
           "approval": "Owner directed 19 December 2026"
+        }
+      ]
+    },
+    {
+      "id": "R190_SETUP_STAKE_9636",
+      "rule": "A live stake is re-sized by the coin's own selected setup's realised live closes: x1 under 10 closes; grows to at most x3 only when the 95% one-sided lower bound is above zero after costs; shrinks to no less than x0.35 when the upper bound is below zero; never above the risk sizer's safe size, never under the sealed minimum; never decides whether to buy.",
+      "owner": "Owner 19 Dec 2026: 'its meant to be a self improving Autonomous super trader ... over time win rate should improve, wins should get bigger, entries should get bigger and loses should reduce' — chose 'Yes, grow and shrink, capped' and 'Promote automatically, after proof'",
+      "evidence": "5.0.9631 report: every live buy sealed at SmallStake9517's 0.0151 SOL wall; LaneExpectancyDamper and lane Kelly only shrink.",
+      "datamap": "## The stake and the exit learn from their own results (9636)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt",
+          "contains": "riskSized = com.lifecyclebot.engine.truth.SetupStake9636.seal9636(lane,"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/SetupStake9636.kt",
+          "contains": "const val MAX_MULT_9636 = 3.0"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/SetupStake9636.kt",
+          "contains": "return out.coerceIn(lo, hi)"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9636",
+          "change": "Added.",
+          "datamap": "## The stake and the exit learn from their own results (9636)",
+          "approval": "Owner chose 'Yes, grow and shrink, capped', 19 Dec 2026"
+        }
+      ]
+    },
+    {
+      "id": "R191_EXIT_PROMOTION_9636",
+      "rule": "A simple shadow exit arm (no ladder, stop <= 20%) replaces CoinExit9452 on the live positions it owns only after a walk-forward proof (best on the oldest 60% of graded coins; on the newest 40%, >= 150 paired coins, paired lead lower bound mean-2SE > 0 and own mean > 0 after costs); it is demoted once its paired lead over the newest 200 coins is not positive.",
+      "owner": "Owner 19 Dec 2026: 'its meant to be a self improving Autonomous super trader ... over time win rate should improve, wins should get bigger, entries should get bigger and loses should reduce' — chose 'Yes, grow and shrink, capped' and 'Promote automatically, after proof'",
+      "evidence": "5.0.9631 report: hunterShadow9375 HOLD +11.6% vs R10 +7.1% on 19,172 graded coins; every learner served neutral.",
+      "datamap": "## The stake and the exit learn from their own results (9636)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
+          "contains": "if (promoted9636 != null) com.lifecyclebot.engine.truth.ExitPromotion9636.decide9636(promoted9636, g, st.peak,"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ExitPromotion9636.kt",
+          "contains": "val promote = d.size >= MIN_TEST_9636 && m - 2.0 * se > 0.0 && testMean > 0.0"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/HunterShadow9375.kt",
+          "contains": "ExitPromotion9636.record9636(r[0])"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9636",
+          "change": "Added.",
+          "datamap": "## The stake and the exit learn from their own results (9636)",
+          "approval": "Owner chose 'Promote automatically, after proof', 19 Dec 2026"
         }
       ]
     }

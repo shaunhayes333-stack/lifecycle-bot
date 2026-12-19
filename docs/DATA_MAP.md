@@ -10835,3 +10835,13 @@ Before: GreenFloor8363.comparisonFor9465 returned null for a live position whene
 
 After (9635 scope: the sell check breachedFor8363 only; TailBag8034 and RunnerTrail8419 hold layers still release on an unknown comparison): without that view the floor arms on the position's own confirmed peak (peakGainPct) and a held mark at most 15 s old (MarkGate8418 keeps a lone spike print off ts.lastPrice), with the same 8370 floor (max of 40 % of the peak and the 65 %-of-peak-price trail). Counted as GREEN_FLOOR_PRICE_FALLBACK_9633 and greenFloor8363[... priceFallback9633=N]. This can only sell earlier, never hold longer.
 
+
+## The stake and the exit learn from their own results (9636)
+
+Owner, 19 December 2026: "its meant to be a self improving Autonomous super trader. that means over time win rate should improve, wins should get bigger, entries should get bigger and loses should reduce in frequency. the data shows it does none of that". Chosen: "Yes, grow and shrink, capped" and "Promote automatically, after proof".
+
+Before (5.0.9631 report): every live buy sealed at SmallStake9517's wall (0.0151 SOL) because no lane's learnt stake clears mean - 1 SE; LaneExpectancyDamper, lane Kelly, the exit tuner and stop/target steering only shrink or serve x1.00. hunterShadow9375 scored HOLD +11.6 % against R10 +7.1 % on 19,172 graded coins and nothing let it act.
+
+After: (R190) FinalDecisionGate re-sizes the sealed live stake by SetupStake9636.seal9636: the coin's own selected setup (LanePlaybook7907.selectedSetup8094) read against its lane's realised live closes (Cortex7885.setupSeries9636, from CortexGradeBook8144.realisedSeriesBySetup9636). Under 10 closes x1; 95 % one-sided lower bound above zero: up to x3; upper bound below zero: down to x0.35; never above the risk sizer's safe size (loss at the stop, lane cap, depth, cash), never under the sealed minimum. (R191) HunterShadow9375.grade9375 hands each coin's first-watch row (every exit arm, same coin, live costs) to ExitPromotion9636 (newest 3,000 kept, persisted in exit_promotion_9636.bin). Every 10 coins: the best simple arm (no ladder, stop <= 20 %) on the oldest 60 % is tested on the newest 40 %; promoted when its paired lead over PC9452 has mean - 2 SE > 0 on >= 150 coins and its own test mean is positive; demoted when its paired lead over the newest 200 coins is not positive. While promoted it runs CoinExit9452's owned live positions (its stop, its trail, its time/hour) and the doctrine ladder's rungs wait.
+
+Report: setupStake9636{grown shrunk neutral last=} and exitPromotion9636{rows live= promotions demotions promotedExits last{cand train testN lead lcb testMean pass}}.

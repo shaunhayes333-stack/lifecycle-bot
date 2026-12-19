@@ -166,6 +166,9 @@ object CoinExit9452 {
     private val takeHeldByRegret9462 = AtomicLong(0)
     private val stopRoom9462 = AtomicLong(0)
 
+    /** V5.0.9636 R191 — a promoted exit arm runs the whole position: the doctrine ladder's rungs wait while it does. */
+    private fun promotedOwns9636(): Boolean = try { com.lifecyclebot.engine.truth.ExitPromotion9636.promoted9636() != null } catch (_: Throwable) { false }
+
     fun ladderRides9456(ts: TokenState): Boolean =
         try { RunnerDoctrine8584.rides8584(RunnerDoctrine8584.entryLane8630(ts)) } catch (_: Throwable) { false }
 
@@ -243,7 +246,7 @@ object CoinExit9452 {
         if (passes9452(reason) || !ownsRunning9456(ts)) return null
         // Retain lifecycle, executable quote, exact-lot and CloseLease checks in Executor.
         if (hasOwnedProtectiveStop(ts, reason)) return null
-        if (doctrineExit9456(reason) && ladderRides9456(ts)) return null   // V5.0.9456 — the doctrine sells the green side
+        if (doctrineExit9456(reason) && ladderRides9456(ts) && !promotedOwns9636()) return null   // V5.0.9456 — the doctrine sells the green side
         held.incrementAndGet()
         try { PipelineHealthCollector.labelInc("COINEXIT_HELD_9452") } catch (_: Throwable) {}
         return "COINEXIT_OWNS_9452"
@@ -252,7 +255,7 @@ object CoinExit9452 {
     /** Executor.requestPartialSell: an ordinary slice (spike tier, ladder, lock) is not sold from a position this exit owns. */
     fun partialHeld9452(ts: TokenState, reason: String): Boolean {
         if (passes9452(reason) || !ownsRunning9456(ts)) return false
-        if (doctrineExit9456(reason) && ladderRides9456(ts)) return false   // V5.0.9456 — the doctrine ladder's rungs sell
+        if (doctrineExit9456(reason) && ladderRides9456(ts) && !promotedOwns9636()) return false   // V5.0.9456 — the doctrine ladder's rungs sell
         partialsHeld.incrementAndGet()
         return true
     }
@@ -317,7 +320,12 @@ object CoinExit9452 {
         }
         val doctrine9456 = rides9462
         if (doctrine9456) doctrineMarks9456.incrementAndGet()
-        val why = (if (doctrine9456) decideLoss9456(g, st.r) else decide9452(g, st.peak, st.r, taken)) ?: return true
+        // V5.0.9636 R191 — an exit arm that beat this one walk-forward (ExitPromotion9636) sells the whole position instead.
+        val promoted9636 = try { com.lifecyclebot.engine.truth.ExitPromotion9636.promoted9636() } catch (_: Throwable) { null }
+        val why = (if (promoted9636 != null) com.lifecyclebot.engine.truth.ExitPromotion9636.decide9636(promoted9636, g, st.peak,
+                nowMs - pos.entryTime, PREFIX_9452 + KIND_STOP_9452, PREFIX_9452 + KIND_TRAIL_9452)
+            else if (doctrine9456) decideLoss9456(g, st.r) else decide9452(g, st.peak, st.r, taken)) ?: return true
+        if (promoted9636 != null) try { com.lifecyclebot.engine.truth.ExitPromotion9636.noteLiveExit9636() } catch (_: Throwable) {}
         // V5.0.9462 — the +2R half waits while the regret book says this lane's takes were followed by the price running on
         if (why.first.removePrefix(PREFIX_9452).startsWith(KIND_TAKE_9452) &&
             !takeDue9462(g, st.r, try { com.lifecyclebot.engine.truth.ExitRegret7752.profitMultFor7888(lane9462) } catch (_: Throwable) { 1.0 })) {

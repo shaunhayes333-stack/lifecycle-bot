@@ -1,12 +1,14 @@
 {
- "version": "5.0.9635",
- "baseline": "de1e2b33dbfc64b85dc393aaeffacfdb9e01a99f",
- "hypothesis": "9633 put a price-basis fallback in GreenFloor8363.comparisonFor9465, which TailBag8034 and RunnerTrail8419 also read: Aate9465ProfitConsumerTest (2 fails) requires those hold layers to release on an unknown comparison. The fallback now serves breachedFor8363 (the sell check: LifecycleHold8065, RunnerGrab7967) only. Profit lock still never silently disarms (Frdrpr +93% -> -51%).",
+ "version": "5.0.9636",
+ "baseline": "3ae6d13cdf54cce430fb9a1ee8ef50b38702d2a1",
+ "hypothesis": "The bot does not self-improve because no learner may act: every live stake seals at the 0.0151 SOL wall and every exit is CoinExit9452 while shadow books show better arms. R190 lets the coin's own setup record grow (to x3, only on a positive 95% lower bound after costs) or shrink (to x0.35) its stake inside the risk size; R191 promotes a shadow exit arm live only after it beats the live exit on later, unseen coins, and demotes it when it stops leading.",
  "authority": {
-  "exit": "GreenFloor8363.breachedFor8363 -> comparisonFor9465 ?: priceFallback9633; comparisonFor9465/floorFor8363 unchanged from 9465."
+  "size": "FinalDecisionGate live seal: SmallStake9517 then SetupStake9636.seal9636 (inside riskSafe9636, above sealed minimum). Admission unchanged.",
+  "exit": "CoinExit9452.onMark9452: ExitPromotion9636.promoted9636() ?: doctrine/per-coin as before. Lifecycle hold, catastrophe and money-safety exits unchanged."
  },
  "regression_risks": [
-  "A position without a verified SOL view can be sold at its floor on a price-basis mark (earlier sell, never a longer hold)."
+  "A proven setup's stake up to x3 (still capped by loss-at-stop, lane cap, depth and cash).",
+  "A promoted exit holds up to an hour or its arm's time limit instead of taking the 2R half; it is demoted when its paired lead turns non-positive."
  ],
  "metrics": {
   "discovery": {
@@ -34,10 +36,10 @@
    "missing": "No matched before/after handset evidence; no trading outcome claimed."
   },
   "profit_capture": {
-   "mechanism": "A live position that peaked is sold at its 8370 floor even when the verified SOL view is missing (Frdrpr +93% peak -> +37.2% floor, not -51%).",
-   "measure": "GREEN_FLOOR_PRICE_FALLBACK_9633; greenFloor8363 priceFallback9633=N; peak-vs-banked per closed position.",
-   "acceptance": "No automatic close after a peak >= +20% banks below its armed floor minus measured slippage.",
-   "missing": "Handset report after install."
+   "mechanism": "Stake follows the setup's realised live record; a walk-forward-proven exit replaces the incumbent.",
+   "measure": "setupStake9636{grown shrunk neutral}; exitPromotion9636{live promotions demotions last{lead lcb testMean}}; SOL-weighted PF vs count PF on the next 7-day report.",
+   "acceptance": "SOL-weighted PF above count PF once any setup grows; promoted arm's live closes beat the incumbent's last 7 days after costs.",
+   "missing": "Handset report after install; promotion needs >= 400 graded coins first."
   },
   "net_equity": {
    "mechanism": "No change claimed in this metric.",
@@ -53,7 +55,14 @@
   }
  },
  "sources": [
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Exits8363.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SetupStake9636.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ExitPromotion9636.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HunterShadow9375.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/Cortex7885.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/CortexGradeBook8144.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TradePath9074.kt",
   "AATE_VERSION",
   "lifecycle_apk/AATE_VERSION"
  ],
@@ -81,14 +90,22 @@
   "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8345EvidencePathTest.kt",
   "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8551TokenFactsTest.kt",
   "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9633ProfitLockFallbackTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9465ProfitConsumerTest.kt"
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9465ProfitConsumerTest.kt",
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9636SelfImproveTest.kt"
  ],
  "non_regression": {
   "coverage": {
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Exits8363.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9465ProfitConsumerTest.kt"
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9636SelfImproveTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9636SelfImproveTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TradePath9074.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9636SelfImproveTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/Cortex7885.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9636SelfImproveTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/CortexGradeBook8144.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9636SelfImproveTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ExitPromotion9636.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9636SelfImproveTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HunterShadow9375.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9636SelfImproveTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SetupStake9636.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9636SelfImproveTest.kt"
   },
   "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-  "tested_change": "f1c68f4f7b928a2e704761cda94b7268c7ce1e2f6a6441508a06bd93d8a65ed1",
+  "tested_change": "6a4c9513ed7e5aff2eea7cab0b5bc8ae9357674c99182e8b5301fe9e5e6f851a",
   "controls": 144,
   "historical_failure_flips": 36,
   "unexplained_changes": [],

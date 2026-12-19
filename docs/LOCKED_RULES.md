@@ -725,3 +725,11 @@ Owner, 18 December 2026 Brisbane (quoted in the 9628 DATA_MAP entry). A live pum
 
 Owner, 19 December 2026 (quoted in the 9633 DATA_MAP entry). A live green floor never disarms because the verified profit view is missing: it falls back to the confirmed peak and a fresh held mark. Evidence: Aate9633ProfitLockFallbackTest.
 
+
+## R190. The stake follows the setup's own live record
+
+Owner, 19 December 2026 (quoted in the 9636 DATA_MAP entry). The coin's selected setup re-sizes its live stake from its realised live closes: x0.35..x3, growth only on a positive 95 % lower bound after costs, inside the risk size and above the sealed minimum. Never a buy decision. Evidence: Aate9636SelfImproveTest.
+
+## R191. An exit that proves itself walk-forward runs live
+
+Owner, 19 December 2026 (quoted in the 9636 DATA_MAP entry). A simple shadow exit arm replaces CoinExit9452 only after it beats it on later, unseen coins (paired lower bound above zero, positive after costs) and is demoted when it stops leading. Evidence: Aate9636SelfImproveTest.

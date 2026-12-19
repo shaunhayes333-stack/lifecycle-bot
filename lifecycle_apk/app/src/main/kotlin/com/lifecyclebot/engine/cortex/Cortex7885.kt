@@ -4202,6 +4202,9 @@ object Cortex7885 {
 
     /** V5.0.8187 — [closes, mean realised %] of (lane, setup) in the account mode, read lock-free; null when none. */
     fun setupRealised8187(laneRaw: String, setup: String): DoubleArray? = realisedBySetup8187["${canon(laneRaw)}|$setup"]
+    private val realisedSeries9636 = ConcurrentHashMap<String, DoubleArray>()   // "LANE|SETUP" -> realised closes, oldest first
+    /** V5.0.9636 — the realised live closes (net %) of (lane, setup) in the account mode, read lock-free; null when none. */
+    fun setupSeries9636(laneRaw: String, setup: String): DoubleArray? = realisedSeries9636["${canon(laneRaw)}|$setup"]
     /** V5.0.8295 — [closes, mean realised %] of every attributed close of the lane in the account mode (LaneRealisedGovernor8295). */
     fun laneRealised8295(laneRaw: String): DoubleArray? = LaneRealisedGovernor8295.laneOf8295(realisedBySetup8187, canon(laneRaw))
 
@@ -4244,6 +4247,9 @@ object Cortex7885 {
                     val fresh8295 = gradeBook8144.realisedBySetup8187(lane, mode)  // V5.0.8295 — a setup absent in this mode drops (no paper/live carry-over)
                     realisedBySetup8187.keys.removeIf { it.startsWith("$lane|") && it.substringAfter('|') !in fresh8295 }
                     for (setup in fresh8295.entries) realisedBySetup8187["$lane|${setup.key}"] = setup.value
+                    val series9636 = gradeBook8144.realisedSeriesBySetup9636(lane, mode)   // V5.0.9636 — the stake's own record
+                    realisedSeries9636.keys.removeIf { it.startsWith("$lane|") && it.substringAfter('|') !in series9636 }
+                    for (setup in series9636.entries) realisedSeries9636["$lane|${setup.key}"] = setup.value
                     // V5.0.8291 — the lane's own recent realised closes in this mode (every setup), for the setup authority cap.
                     realisedByLane8291[lane] = laneRealised8291(gradeBook8144.realisedSeries(lane, null, null, mode))
                 }
