@@ -34,7 +34,8 @@ object SpecialistBrainBridge7542 {
                         val opportunityDecisions8522: Map<String,NativeOpportunityPolicy8522.Decision> = emptyMap(),
                         /** V5.0.9465 — the actual hunter event read by this native evaluation, not a renewed window. */
                         val hunterPickKey9465: String? = null)
-    private data class Cached(val snapshot:Snapshot)
+    /** The assessment clock stays causal; cache freshness starts only after the build completes. */
+    private data class Cached(val snapshot:Snapshot,val completedAtMs9638:Long)
     private val cache=ConcurrentHashMap<String,Cached>()
     private val initialized=AtomicBoolean(false)
     private const val CACHE_MS=2500L
@@ -215,8 +216,8 @@ object SpecialistBrainBridge7542 {
      * trader brain or provider from the oracle/planner path.
      */
     fun cachedSnapshot7650(mint:String, nowMs:Long=System.currentTimeMillis()):Snapshot? {
-        val c=cache[mint]?.snapshot?:return null
-        return if(snapshotReadable8169(c.evaluatedAtMs,nowMs))c else null
+        val c=cache[mint]?:return null
+        return if(completedCacheReadable9638(c.completedAtMs9638,nowMs))c.snapshot else null
     }
 
     /**
@@ -292,10 +293,12 @@ object SpecialistBrainBridge7542 {
     @Volatile private var lastPrune8169=0L
     /** Pure: may a snapshot evaluated at [evaluatedAtMs] still be served at [nowMs]? */
     fun snapshotReadable8169(evaluatedAtMs:Long,nowMs:Long):Boolean=evaluatedAtMs>0L && nowMs-evaluatedAtMs in 0L..CACHE_MS*2L
+    internal fun completedCacheReadable9638(completedAtMs:Long,nowMs:Long):Boolean=
+        completedAtMs>0L && nowMs-completedAtMs in 0L..CACHE_MS*2L
     fun snapshotCount8169():Int=cache.size
     fun pruneUnreadable8169(nowMs:Long=System.currentTimeMillis()):Int{
         val before=cache.size
-        cache.entries.removeIf{!snapshotReadable8169(it.value.snapshot.evaluatedAtMs,nowMs)}
+        cache.entries.removeIf{!completedCacheReadable9638(it.value.completedAtMs9638,nowMs)}
         return (before-cache.size).coerceAtLeast(0)
     }
     private fun pruneOnInsert8169(nowMs:Long){
@@ -370,6 +373,18 @@ object SpecialistBrainBridge7542 {
     internal fun snapshotReusable9465(snapshot: Snapshot, fingerprint: Int, nowMs: Long, hunterPickKey: String?): Boolean =
         snapshot.fingerprint == fingerprint && nowMs - snapshot.evaluatedAtMs in 0L..CACHE_MS &&
             snapshot.hunterPickKey9465 == hunterPickKey
+
+    /** Cache reuse starts at completion while [Snapshot.evaluatedAtMs] retains the original evidence clock. */
+    internal fun completedCacheReusable9638(snapshot: Snapshot, completedAtMs: Long, fingerprint: Int,
+                                              nowMs: Long, hunterPickKey: String?): Boolean =
+        snapshot.fingerprint == fingerprint && completedAtMs > 0L && nowMs - completedAtMs in 0L..CACHE_MS &&
+            snapshot.hunterPickKey9465 == hunterPickKey
+
+    /** Never publish a slow result under a token/mode/hunter identity that changed during its build. */
+    internal fun stableNativePublication9638(startFingerprint: Int, completedFingerprint: Int,
+                                              startPaper: Boolean, completedPaper: Boolean,
+                                              startHunter: String?, completedHunter: String?): Boolean =
+        startFingerprint == completedFingerprint && startPaper == completedPaper && startHunter == completedHunter
 
     /**
      * V5.0.8180 — the lane an open hand-off names for [mint] reads the coin natively (a hand-off whose receiver is never
@@ -459,10 +474,11 @@ object SpecialistBrainBridge7542 {
         val hunterPickKey9465 = try { com.lifecyclebot.engine.truth.RunnerHunter9230.activePickKey9311(ts.mint, now) } catch (_: Throwable) { null }
         val f = fp(ts, paper, residentScope7828, NativeLaneAge8521.fingerprint8521(birthRead8521, now), wave?.recentMovePct, hunterPickKey9465)
         // superseded by V5.0.9465 — cache[ts.mint]?.snapshot?.let { if (it.fingerprint == f && now - it.evaluatedAtMs in 0L..CACHE_MS) return it }
-        cache[ts.mint]?.snapshot?.let {
+        cache[ts.mint]?.let { cached9638 ->
+            val it = cached9638.snapshot
             if (hunterPickKey9465 == null || it.hunterPickKey9465 != hunterPickKey9465 ||
                 !RunnerGrabLane8343.refreshNative9499(ts, hunterPickKey9465, now)) {
-                if (snapshotReusable9465(it, f, now, hunterPickKey9465)) return it
+                if (completedCacheReusable9638(it, cached9638.completedAtMs9638, f, now, hunterPickKey9465)) return it
             }
         }
         AllocMeter9261.end9263("NATIVE_PRE_9413", pre9413)
@@ -724,7 +740,25 @@ object SpecialistBrainBridge7542 {
         val tail9448 = AllocMeter9261.begin9263()
         // superseded by V5.0.9465 — Snapshot(ts.mint, f, now, effective8522, marketInputs8522, original8522, opportunity8522)
         val snapshot8372 = Snapshot(ts.mint, f, now, effective8522, marketInputs8522, original8522, opportunity8522, hunterPickKey9465)
-        cache[ts.mint] = Cached(snapshot8372)
+        // V5.0.9638 — 9637 produced 7 lock-free hits against 6,472 locked paths because this cache used the
+        // pre-build clock. Preserve `now` as the causal assessment clock, but begin freshness at completion.
+        // A result whose authority-bearing identity changed during the build is returned to its current caller but
+        // is not cached for a later decision.
+        val completedAt9638 = System.currentTimeMillis()
+        val completedHunter9638 = try { com.lifecyclebot.engine.truth.RunnerHunter9230.activePickKey9311(ts.mint, completedAt9638) } catch (_: Throwable) { null }
+        val completedWave9638 = try { com.lifecyclebot.engine.market.KineticFlow8506.current(ts.mint, completedAt9638) } catch (_: Throwable) { null }
+        val completedResidents9638 = (try {
+            com.lifecyclebot.engine.market.SpecialistCandidateBooks7803.residentLanes(ts.mint)
+        } catch (_: Throwable) { emptySet<String>() }) + handoffScope8180(ts.mint) +
+            com.lifecyclebot.engine.market.LaneHunter7297.waveReaders8506(ts.mint, completedAt9638, completedWave9638)
+        val completedBirth9638 = try { com.lifecyclebot.engine.truth.AdmissionBirth8144.readFor8144(ts, completedAt9638) } catch (_: Throwable) { null }
+        val completedFingerprint9638 = fp(ts, paper, completedResidents9638,
+            NativeLaneAge8521.fingerprint8521(completedBirth9638, completedAt9638), completedWave9638?.recentMovePct, completedHunter9638)
+        val completedPaper9638 = try { RuntimeModeAuthority.isPaper() } catch (_: Throwable) { paper }
+        if (stableNativePublication9638(f, completedFingerprint9638, paper, completedPaper9638,
+                hunterPickKey9465, completedHunter9638)) {
+            cache[ts.mint] = Cached(snapshot8372, completedAt9638)
+        } else try { PipelineHealthCollector.labelInc("NATIVE_CACHE_PUBLICATION_CHANGED_9638") } catch (_: Throwable) {}
         pruneOnInsert8169(now)
         // Every gradeable native YES and NO is offered from this same published decision.
         AllocMeter9261.end9263("POST_SNAPSHOT_9448", tail9448)

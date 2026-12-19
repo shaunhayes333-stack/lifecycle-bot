@@ -269,20 +269,28 @@ object ToolkitSignalSheet {
 
     /** The cache re-read, build and publication, run under the mint's build monitor (worker: waits for it; advisory: only if free). */
     private fun underMonitor9386(ts: TokenState, classification: ModeRouter.Classification?, advisory: Boolean, currentBuild: () -> Sheet): Sheet {
-        val nowMs = System.currentTimeMillis()
+        val startedAtMs = System.currentTimeMillis()
         val paper = RuntimeModeAuthority.isPaper()
         val inputs = marketFingerprint(ts)
         val prior = cache[ts.mint]
-        val ageMs = prior?.let { nowMs - it.tsMs } ?: Long.MAX_VALUE
+        val ageMs = prior?.let { startedAtMs - it.tsMs } ?: Long.MAX_VALUE
         return electionSheet8522(prior?.sheet, ageMs,
             prior != null && prior.marketFingerprint == inputs && prior.matches(classification, advisory, ageMs), prior?.paper == paper) {
             val buildId = buildSequence8522.incrementAndGet()
             val built = currentBuild()
-            if (paper == RuntimeModeAuthority.isPaper()) {
-                publish8522(ts.mint, CacheEntry(built, nowMs, inputs, paper, classification?.tradeType,
+            val completedAtMs = System.currentTimeMillis()
+            val completedPaper = RuntimeModeAuthority.isPaper()
+            val completedInputs = marketFingerprint(ts)
+            if (stableSheetPublication9638(inputs, completedInputs, paper, completedPaper)) {
+                // V5.0.9638 — a slow 9637 build was expired as soon as it published because the cache used
+                // its start time. Freshness now starts at completion; changed token/mode inputs are never cached.
+                publish8522(ts.mint, CacheEntry(built, completedAtMs, completedInputs, completedPaper, classification?.tradeType,
                     classification?.confidence?.toInt(), buildId))
                 built
-            } else fallbackSheet(ts, classification)
+            } else {
+                try { PipelineHealthCollector.labelInc("TOOLKIT_CACHE_PUBLICATION_CHANGED_9638") } catch (_: Throwable) {}
+                if (paper == completedPaper) built else fallbackSheet(ts, classification)
+            }
         }
     }
 
@@ -322,6 +330,11 @@ object ToolkitSignalSheet {
 
     internal fun newerBuild8522(currentBuildId: Long?, incomingBuildId: Long): Boolean =
         currentBuildId == null || incomingBuildId > currentBuildId
+
+    /** A local sheet is cached only if its authority inputs and runtime mode survived the whole build. */
+    internal fun stableSheetPublication9638(startInputs: Int, completedInputs: Int,
+                                             startPaper: Boolean, completedPaper: Boolean): Boolean =
+        startInputs == completedInputs && startPaper == completedPaper
 
     private fun publish8522(mint: String, incoming: CacheEntry) {
         cache.compute(mint) { _, prior ->

@@ -3725,9 +3725,9 @@
     },
     {
       "id": "R112_NATIVE_PICK_EVENT_IDENTITY_9465",
-      "rule": "A native cache snapshot can be reused only for the same original current hunter event, market fingerprint and existing TTL. A changed event causes the existing native assessment, not a new trigger, waiver or renewed fire.",
+      "rule": "A native cache snapshot can be reused only for the same original current hunter event and market fingerprint during a TTL that starts when the complete result is published. A changed event causes the existing native assessment, not a new trigger, waiver or renewed fire.",
       "owner": "Owner 13 Dec: \"I want trading improvements better token selection\"; \"it has to be additive\"; \"we are also grading tokens on metrics not on aggregate data as the firm holder of truth\"; \"I need it figured out, found, audited and fixed\".",
-      "evidence": "Three old-predicate event-change reproductions; five focused controls including unchanged input, market changes, TTL and hash collision. Four installed zero-candidate picks remain causally unjoined.",
+      "evidence": "Three old-predicate event-change reproductions; five 9465 controls plus 9638 completion-clock, changed fingerprint, changed mode and changed hunter controls. Four installed zero-candidate picks remain causally unjoined; phone/economic acceptance remains separate.",
       "datamap": "## 5.0.9465. Individual-token evidence owns selection, hunter continuity and attributable exits (9465)",
       "checks": [
         {
@@ -3736,7 +3736,7 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/SpecialistBrainBridge7542.kt",
-          "contains": "if (snapshotReusable9465(it, f, now, hunterPickKey9465)) return it"
+          "contains": "if (completedCacheReusable9638(it, cached9638.completedAtMs9638, f, now, hunterPickKey9465)) return it"
         }
       ],
       "history": [
@@ -3745,6 +3745,12 @@
           "change": "Added after baseline owner reproduction and explicit retained-data comparison; phone/economic acceptance remains separate.",
           "datamap": "## 5.0.9465. Individual-token evidence owns selection, hunter continuity and attributable exits (9465)",
           "approval": "Owner 13 Dec: \"I want trading improvements better token selection\"; \"it has to be additive\"; \"we are also grading tokens on metrics not on aggregate data as the firm holder of truth\"; \"I need it figured out, found, audited and fixed\"."
+        },
+        {
+          "version": "5.0.9638",
+          "change": "The unchanged 9465 fingerprint and exact hunter identity now use a separate completion-time freshness clock; evaluatedAtMs remains the causal evidence time and changed identity is not cached.",
+          "datamap": "## A completed decision gets a cache lifetime; a forensic file does not fill Binder (9638)",
+          "approval": "Owner rule, 14 Dec 2026: trace clocks, provenance, stale/default reads and processing speed/GC; look for stale marks and memory pressure; fix verified root causes without weakening protections."
         }
       ]
     },

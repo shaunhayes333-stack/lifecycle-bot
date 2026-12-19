@@ -46,6 +46,9 @@ object ForensicReportExporter {
 
     private const val TAG = "ForensicExport"
     private const val SUBDIR = "forensics"
+    // 500k UTF-16 characters plus the chooser's copied Bundle exceeded Android's 1 MB Binder budget on the
+    // 5.0.9620 operator export (TransactionTooLargeException, 1,502,044-byte parcel). The full file remains attached.
+    internal const val MAX_BINDER_TEXT_CHARS_9638 = 64_000
     /** FileProvider authority used for the share intent. Must match the
      *  manifest entry — uses the app id which we don't know statically here,
      *  so we resolve it at runtime. */
@@ -77,9 +80,11 @@ object ForensicReportExporter {
             // file-capable receivers still get the full file via
             // EXTRA_STREAM while text-only receivers see the content.
             val body = try {
-                if (file.length() <= 500_000L) file.readText()
-                else file.readText().take(500_000) +
-                    "\n\n… (truncated to 500000 chars for Binder safety — attached file has the full ${file.length()}-byte payload)"
+                file.bufferedReader().use { reader ->
+                    val chars = CharArray(MAX_BINDER_TEXT_CHARS_9638 + 1)
+                    val read = reader.read(chars).coerceAtLeast(0)
+                    binderSafeBody9638(String(chars, 0, read), file.length())
+                }
             } catch (_: Throwable) {
                 "AATE forensic export attached. Compare intended_symbol vs stored_mint vs wallet_balance vs last_buy_signature."
             }
@@ -94,6 +99,13 @@ object ForensicReportExporter {
             ErrorLogger.warn(TAG, "shareIntent failed: ${e.message}")
             null
         }
+    }
+
+    /** The chooser gets a small preview only; [EXTRA_STREAM] remains the complete, lossless report. */
+    internal fun binderSafeBody9638(text: String, fullBytes: Long): String {
+        if (text.length <= MAX_BINDER_TEXT_CHARS_9638 && fullBytes <= MAX_BINDER_TEXT_CHARS_9638) return text
+        val preview = text.take(MAX_BINDER_TEXT_CHARS_9638)
+        return preview + "\n\n… (preview capped at $MAX_BINDER_TEXT_CHARS_9638 chars for Android Binder safety — attached file has the full $fullBytes-byte payload)"
     }
 
     /** Plain-text fallback summary for the in-app diagnostics row. */
