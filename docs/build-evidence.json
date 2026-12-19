@@ -1,7 +1,7 @@
 {
- "version": "5.0.9636",
- "baseline": "3ae6d13cdf54cce430fb9a1ee8ef50b38702d2a1",
- "hypothesis": "The bot does not self-improve because no learner may act: every live stake seals at the 0.0151 SOL wall and every exit is CoinExit9452 while shadow books show better arms. R190 lets the coin's own setup record grow (to x3, only on a positive 95% lower bound after costs) or shrink (to x0.35) its stake inside the risk size; R191 promotes a shadow exit arm live only after it beats the live exit on later, unseen coins, and demotes it when it stops leading.",
+ "version": "5.0.9637",
+ "baseline": "e96a52e5af9fe785d840da5226c072a9136b9dac",
+ "hypothesis": "CI repair: Aate9456TargetBehaviourTest.wired pinned CoinExit9452's pre-9636 lines; it now pins the 9636 lines (doctrine/per-coin split while no arm is promoted). No production change.",
  "authority": {
   "size": "FinalDecisionGate live seal: SmallStake9517 then SetupStake9636.seal9636 (inside riskSafe9636, above sealed minimum). Admission unchanged.",
   "exit": "CoinExit9452.onMark9452: ExitPromotion9636.promoted9636() ?: doctrine/per-coin as before. Lifecycle hold, catastrophe and money-safety exits unchanged."
@@ -55,14 +55,6 @@
   }
  },
  "sources": [
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SetupStake9636.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ExitPromotion9636.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HunterShadow9375.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/Cortex7885.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/CortexGradeBook8144.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TradePath9074.kt",
   "AATE_VERSION",
   "lifecycle_apk/AATE_VERSION"
  ],
@@ -91,21 +83,13 @@
   "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8551TokenFactsTest.kt",
   "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9633ProfitLockFallbackTest.kt",
   "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9465ProfitConsumerTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9636SelfImproveTest.kt"
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9636SelfImproveTest.kt",
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9456TargetBehaviourTest.kt"
  ],
  "non_regression": {
-  "coverage": {
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9636SelfImproveTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9636SelfImproveTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TradePath9074.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9636SelfImproveTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/Cortex7885.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9636SelfImproveTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/CortexGradeBook8144.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9636SelfImproveTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ExitPromotion9636.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9636SelfImproveTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HunterShadow9375.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9636SelfImproveTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SetupStake9636.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9636SelfImproveTest.kt"
-  },
+  "coverage": {},
   "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-  "tested_change": "6a4c9513ed7e5aff2eea7cab0b5bc8ae9357674c99182e8b5301fe9e5e6f851a",
+  "tested_change": "b0428da69cc15024c8fa99c3efb19f3e44c0e10ec248d4b7d96b09cb7372ee0a",
   "controls": 144,
   "historical_failure_flips": 36,
   "unexplained_changes": [],
