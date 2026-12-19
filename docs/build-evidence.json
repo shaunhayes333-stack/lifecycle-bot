@@ -1,7 +1,7 @@
 {
- "version": "5.0.9633",
- "baseline": "c1bec331c9c2733df25ad2f1cad81f82a995a86f",
- "hypothesis": "Profit lock never silently disarms. 5.0.9631 report: Frdrpr peak +93% banked -51%, EfTC9D +86% -> +23%, 8933EG +22% -> -3%; owner sold manually. GreenFloor8363.comparisonFor9465 returned null whenever PositionDisplayTruth8078.profitReturn9465 had no verified view/witness, so breachedFor8363 answered false. It now falls back to the position's confirmed peak and a held mark <=15s old with the same 8370 floor.",
+ "version": "5.0.9634",
+ "baseline": "a1aafcac8b9a19275123af71b0227dfd77e254df",
+ "hypothesis": "CI repair (no production change): 5.0.9633 (GreenFloor8363 price fallback, Frdrpr +93% -> -51%) carried no regression receipt for its parent. This build records it; 9633's profit-lock change is the content under test. Profit lock never silently disarms. 5.0.9631 report: Frdrpr peak +93% banked -51%, EfTC9D +86% -> +23%, 8933EG +22% -> -3%; owner sold manually. GreenFloor8363.comparisonFor9465 returned null whenever PositionDisplayTruth8078.profitReturn9465 had no verified view/witness, so breachedFor8363 answered false. It now falls back to the position's confirmed peak and a held mark <=15s old with the same 8370 floor.",
  "authority": {
   "exit": "GreenFloor8363.comparisonFor9465 -> priceFallback9633 when profitReturn9465 is null; consumers LifecycleHold8065, RunnerGrab7967, RunnerTrail8419, TailBag8034 unchanged."
  },
@@ -53,9 +53,9 @@
   }
  },
  "sources": [
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Exits8363.kt",
   "AATE_VERSION",
-  "lifecycle_apk/AATE_VERSION"
+  "lifecycle_apk/AATE_VERSION",
+  "docs/build-evidence.json"
  ],
  "tests": [
   "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -83,11 +83,9 @@
   "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9633ProfitLockFallbackTest.kt"
  ],
  "non_regression": {
-  "coverage": {
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Exits8363.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9633ProfitLockFallbackTest.kt"
-  },
+  "coverage": {},
   "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-  "tested_change": "7ee3af1261048b809d4f5583d4efb7c20638b16bcab64216ed7469d5ffbfb180",
+  "tested_change": "6319e3643af5399774e6ff06023f501fbc6df60416104529f0a1bf404a38a7ab",
   "controls": 144,
   "historical_failure_flips": 36,
   "unexplained_changes": [],
