@@ -1,14 +1,14 @@
 {
- "version": "5.0.9631",
- "baseline": "e71b502506352bd1cf621973126e1516d76b851d",
- "hypothesis": "CI repair: the held-pool-priority harness (ci/test_held_pool_priority_9527.py) inlines its own OnChainDepth8038.Read stub; 5.0.9628 added Read.vaultSol / depthSol9628, so the harness no longer compiled (Cortex and source-model regressions, 5.0.9629). The stub now matches. No production change.",
+ "version": "5.0.9632",
+ "baseline": "5c91665c87a49f7e19a2803866518cce40a9d0a9",
+ "hypothesis": "CI repair: 5.0.9631 full suite 13,857 tests, 1 new failure: Aate9105SuffixlessPumpTest (every pump.fun test asks PumpCurveKeys7269.isPumpMint8658, not a bare \"pump\" suffix). EntryZone9627's two suffix reads now ask isPumpMint8658, so suffixless migrated pump.fun mints (PumpMints9105) also need $10k.",
  "authority": {
   "entry": "processTokenCycle: EntryZone9627.refuseBeforeLanes9628 after FATAL_SUPPRESSION; Executor.liveBuy 9627 door unchanged.",
   "liquidity": "TokenFacts.writeLiquidity refuses pool-vault offers under an active curve; OnChainDepth8038.Read.depthSol9628.",
   "handoff": "SpecialistOwnership7951.yieldReceiver8136 filters receivers by EntryZone9627.receiverFits9628."
  },
  "regression_risks": [
-  "Harness only."
+  "Suffixless pump.fun mints known to PumpMints9105 now also meet the $10k floor."
  ],
  "metrics": {
   "discovery": {
@@ -55,7 +55,7 @@
   }
  },
  "sources": [
-  "lifecycle_apk/ci/test_held_pool_priority_9527.py",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EntryZone9627.kt",
   "AATE_VERSION",
   "lifecycle_apk/AATE_VERSION"
  ],
@@ -84,9 +84,11 @@
   "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8551TokenFactsTest.kt"
  ],
  "non_regression": {
-  "coverage": {},
+  "coverage": {
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EntryZone9627.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9628OneCheckPerCoinTest.kt"
+  },
   "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-  "tested_change": "bcf7f7acdf1fa52b81f323cd63279faafb6ecf123a94fc65f7bcd778464bd840",
+  "tested_change": "7ee3af1261048b809d4f5583d4efb7c20638b16bcab64216ed7469d5ffbfb180",
   "controls": 144,
   "historical_failure_flips": 36,
   "unexplained_changes": [],
@@ -95,7 +97,7 @@
  "controlled_comparison": {
   "before": "Sub-$10k pump coins read by every lane; liquidity flipped curve/side-pool; PumpSwap depth incl. virtual quote; yields to out-of-zone lanes.",
   "after_prediction": "One door refusal per sub-$10k pump coin and a wake at $10k; one depth source per active curve; vault-only depth; in-zone receivers.",
-  "after_measured": "Host-side: ci/cortex-jvm/run.sh --fetch exit 0 (arm64, JDK 17) and test_held_pool_priority_9527 OK (10 tests); CI and handset pending.",
+  "after_measured": "CI 5.0.9631 run 50308204140: compile OK, 13,857 tests, the single new failure is the one this fixes; handset pending.",
   "rollback": "Block promotion if required tests fail."
  }
 }

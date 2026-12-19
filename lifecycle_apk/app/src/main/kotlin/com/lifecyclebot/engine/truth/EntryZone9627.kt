@@ -13,7 +13,7 @@ object EntryZone9627 {
     fun refusal9627(mint: String, lane: String, mcapUsd: Double?, laneMinUsd: Double, laneMaxUsd: Double): String? {
         val cap = mcapUsd ?: return "ENTRY_ZONE_MCAP_UNREAD_9627"
         if (!cap.isFinite() || cap <= 0.0) return "ENTRY_ZONE_MCAP_UNREAD_9627"
-        if (mint.endsWith("pump") && cap < PUMP_LAUNCH_MIN_MCAP_USD_9627) return "ENTRY_ZONE_PUMP_LAUNCH_BELOW_10K_9627"
+        if (com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint) && cap < PUMP_LAUNCH_MIN_MCAP_USD_9627) return "ENTRY_ZONE_PUMP_LAUNCH_BELOW_10K_9627"
         if (laneMinUsd.isFinite() && laneMinUsd > 0.0 && cap < laneMinUsd) return "ENTRY_ZONE_BELOW_LANE_MIN_9627:$lane"
         if (laneMaxUsd.isFinite() && laneMaxUsd > 0.0 && cap > laneMaxUsd) return "ENTRY_ZONE_ABOVE_LANE_MAX_9627:$lane"
         return null
@@ -44,7 +44,7 @@ object EntryZone9627 {
     /** Pure: the coin-level refusal before lanes, or null. An unread cap is not answered here (the buy door refuses it). */
     fun coinDoor9628(mint: String, mcapUsd: Double?, belowUsd: Double = PUMP_LAUNCH_MIN_MCAP_USD_9627): String? {
         val cap = mcapUsd?.takeIf { it.isFinite() && it > 0.0 } ?: return null
-        return if (mint.endsWith("pump") && cap < minOf(belowUsd, PUMP_LAUNCH_MIN_MCAP_USD_9627)) "ENTRY_ZONE_PUMP_LAUNCH_BELOW_10K_9627" else null
+        return if (com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint) && cap < minOf(belowUsd, PUMP_LAUNCH_MIN_MCAP_USD_9627)) "ENTRY_ZONE_PUMP_LAUNCH_BELOW_10K_9627" else null
     }
 
     /** Under this cap the door answers before the safety read; from here to $10k the safety read warms so the cross buys fast. */
