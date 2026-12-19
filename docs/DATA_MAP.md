@@ -10827,3 +10827,11 @@ Investigated, not changed: the 13 fill-basis conflicts (episodeReturns9496) carr
 
 5.0.9628's door sat after the fatal-suppression check, so a pump.fun coin at $1.5k-$7k still ran the 10-minute safety read (RugCheck, holders, authority) and rug learning every cycle before being refused. From 5.0.9630 a live coin under $7k stops right after the banned-token check (`EntryZone9627.WARM_FROM_MCAP_USD_9628`); from $7k to $10k the safety read still runs (so the $10k cross is decided on a warm safety report) and the 9628 door refuses it before any lane. Both doors put the coin on the $10k wake.
 
+## A seen peak is locked even without the verified SOL view (9633)
+
+Owner, 19 December 2026: "it makes good trades its not locking the profits as designed. thats why i sold them manually!" 5.0.9631 report: Frdrpr peak +93 % banked -51 %; EfTC9D +86 % -> +23 %; 8933EG +22 % -> -3 %.
+
+Before: GreenFloor8363.comparisonFor9465 returned null for a live position whenever PositionDisplayTruth8078.profitReturn9465 had no answer (mark not verified, view older than its limit, no peak witness or a denominator mismatch), and breachedFor8363 then answered false: the floor was silently disarmed and the position rode through it.
+
+After: without that view the floor arms on the position's own confirmed peak (peakGainPct) and a held mark at most 15 s old (MarkGate8418 keeps a lone spike print off ts.lastPrice), with the same 8370 floor (max of 40 % of the peak and the 65 %-of-peak-price trail). Counted as GREEN_FLOOR_PRICE_FALLBACK_9633 and greenFloor8363[... priceFallback9633=N]. This can only sell earlier, never hold longer.
+

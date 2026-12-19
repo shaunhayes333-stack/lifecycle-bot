@@ -135,10 +135,36 @@ object GreenFloor8363 {
             val peak = peakPct8363(ts)
             return Comparison9465(g, peak, floor8363(peak, costPct8363(ts)))
         }
-        val p = com.lifecyclebot.engine.truth.PositionDisplayTruth8078.profitReturn9465(ts) ?: return null
+        val p = com.lifecyclebot.engine.truth.PositionDisplayTruth8078.profitReturn9465(ts) ?: return priceFallback9633(ts)
         // The SOL path does not ask the cost model a second time; price-basis venues keep their original estimate.
         val cost = if (p.returnBasis == com.lifecyclebot.engine.truth.ExitReturnBasis9465.NET_SOL_ON_COST) 0.0 else costPct8363(ts)
         return Comparison9465(p.pnlPct, p.peakPct, floor8363(p.peakPct, comparableCost9465(p.returnBasis, cost)))
+    }
+
+    // V5.0.9633 §A_SEEN_PEAK_IS_LOCKED — owner, 19 Dec 2026: "it makes good trades its not locking the profits as designed.
+    // thats why i sold them manually!" (Frdrpr peak +93 % banked -51 %; EfTC9D +86 % -> +23 %). The live floor returned no
+    // comparison whenever the verified SOL view or its peak witness was missing (unverified mark, stale view, no witness), so
+    // breachedFor8363 answered false and the position rode through its floor. Without that view the floor now arms on the
+    // position's own confirmed peak and a fresh held mark (MarkGate8418 already holds a lone spike print off ts.lastPrice).
+    private const val FALLBACK_MARK_MAX_AGE_MS_9633 = 15_000L
+    private val fallback9633 = AtomicLong(0)
+
+    /** Pure: the price-basis comparison, or null without a positive entry, a fresh mark or a confirmed peak. */
+    fun fallbackComparison9633(entryPrice: Double, markPrice: Double, markAgeMs: Long, peakPct: Double, costPct: Double): Comparison9465? {
+        if (!(entryPrice > 0.0) || !(markPrice > 0.0) || markAgeMs !in 0L..FALLBACK_MARK_MAX_AGE_MS_9633) return null
+        if (!peakPct.isFinite() || peakPct <= 0.0) return null
+        return Comparison9465((markPrice / entryPrice - 1.0) * 100.0, peakPct, floor8363(peakPct, costPct))
+    }
+
+    private fun priceFallback9633(ts: TokenState): Comparison9465? {
+        val now = System.currentTimeMillis()
+        val c = fallbackComparison9633(ts.position.entryPrice, ts.lastPrice, now - ts.lastPriceUpdate, peakPct8363(ts), costPct8363(ts, now))
+            ?: return null
+        if (c.floorPct.isFinite()) {
+            fallback9633.incrementAndGet()
+            try { PipelineHealthCollector.labelInc("GREEN_FLOOR_PRICE_FALLBACK_9633") } catch (_: Throwable) {}
+        }
+        return c
     }
 
     /** The armed floor on its named comparison basis, NaN when unknown/unarmed. Consumers must use that current return. */
@@ -157,7 +183,7 @@ object GreenFloor8363 {
         try { PipelineHealthCollector.labelInc("GREEN_FLOOR_8363_$site") } catch (_: Throwable) {}
     }
 
-    fun statusLine8363(): String = "greenFloor8363=${fired.get()} rule8370=max(8337_3a,trail${((1.0 - TRAIL_KEEP_PRICE_FRACTION_8370) * 100).toInt()}%underPeakPrice)"
+    fun statusLine8363(): String = "greenFloor8363=${fired.get()} priceFallback9633=${fallback9633.get()} rule8370=max(8337_3a,trail${((1.0 - TRAIL_KEEP_PRICE_FRACTION_8370) * 100).toInt()}%underPeakPrice)"
 }
 
 object ScalpStop8363 {

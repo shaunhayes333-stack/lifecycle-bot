@@ -6201,6 +6201,27 @@
           "approval": "Owner directed 18 December 2026 Brisbane: \"all of them\""
         }
       ]
+    },
+    {
+      "id": "R189_SEEN_PEAK_IS_LOCKED_9633",
+      "rule": "A live green floor falls back to the confirmed peak and a fresh held mark when the verified SOL profit view is missing; it never disarms silently.",
+      "owner": "Owner 19 December 2026: profits not locking as designed.",
+      "evidence": "Aate9633ProfitLockFallbackTest; Frdrpr +93% peak banked -51%. No market outcome claimed.",
+      "datamap": "## A seen peak is locked even without the verified SOL view (9633)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/Exits8363.kt",
+          "contains": "PositionDisplayTruth8078.profitReturn9465(ts) ?: return priceFallback9633(ts)"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9633",
+          "change": "New.",
+          "datamap": "## A seen peak is locked even without the verified SOL view (9633)",
+          "approval": "Owner directed 19 December 2026"
+        }
+      ]
     }
   ]
 }

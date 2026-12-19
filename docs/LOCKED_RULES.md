@@ -721,3 +721,7 @@ Owner, 18 December 2026 Brisbane (quoted in the 9627 DATA_MAP entry). Executor.l
 
 Owner, 18 December 2026 Brisbane (quoted in the 9628 DATA_MAP entry). A live pump.fun coin under $10k is refused once before any lane and woken on the print that crosses $10k; a yield names only a lane whose zone holds the coin; an active curve's depth is the curve; a pool's depth is its real vault SOL. Evidence: Aate9628OneCheckPerCoinTest.
 
+## R189. A seen peak is locked even without the verified SOL view
+
+Owner, 19 December 2026 (quoted in the 9633 DATA_MAP entry). A live green floor never disarms because the verified profit view is missing: it falls back to the confirmed peak and a fresh held mark. Evidence: Aate9633ProfitLockFallbackTest.
+

@@ -1,14 +1,12 @@
 {
- "version": "5.0.9632",
- "baseline": "5c91665c87a49f7e19a2803866518cce40a9d0a9",
- "hypothesis": "CI repair: 5.0.9631 full suite 13,857 tests, 1 new failure: Aate9105SuffixlessPumpTest (every pump.fun test asks PumpCurveKeys7269.isPumpMint8658, not a bare \"pump\" suffix). EntryZone9627's two suffix reads now ask isPumpMint8658, so suffixless migrated pump.fun mints (PumpMints9105) also need $10k.",
+ "version": "5.0.9633",
+ "baseline": "c1bec331c9c2733df25ad2f1cad81f82a995a86f",
+ "hypothesis": "Profit lock never silently disarms. 5.0.9631 report: Frdrpr peak +93% banked -51%, EfTC9D +86% -> +23%, 8933EG +22% -> -3%; owner sold manually. GreenFloor8363.comparisonFor9465 returned null whenever PositionDisplayTruth8078.profitReturn9465 had no verified view/witness, so breachedFor8363 answered false. It now falls back to the position's confirmed peak and a held mark <=15s old with the same 8370 floor.",
  "authority": {
-  "entry": "processTokenCycle: EntryZone9627.refuseBeforeLanes9628 after FATAL_SUPPRESSION; Executor.liveBuy 9627 door unchanged.",
-  "liquidity": "TokenFacts.writeLiquidity refuses pool-vault offers under an active curve; OnChainDepth8038.Read.depthSol9628.",
-  "handoff": "SpecialistOwnership7951.yieldReceiver8136 filters receivers by EntryZone9627.receiverFits9628."
+  "exit": "GreenFloor8363.comparisonFor9465 -> priceFallback9633 when profitReturn9465 is null; consumers LifecycleHold8065, RunnerGrab7967, RunnerTrail8419, TailBag8034 unchanged."
  },
  "regression_risks": [
-  "Suffixless pump.fun mints known to PumpMints9105 now also meet the $10k floor."
+  "A position without a verified SOL view can now be sold at its floor on a price-basis mark (earlier sell, never a longer hold)."
  ],
  "metrics": {
   "discovery": {
@@ -18,28 +16,28 @@
    "missing": "No matched before/after handset evidence; no trading outcome claimed."
   },
   "decision_delay": {
-   "mechanism": "A refused pump.fun launch is evaluated on the print that crosses $10k (ZONE_CROSS_10K_9628), not on the next sweep.",
+   "mechanism": "No change claimed in this metric.",
    "measure": "Same inputs before and after; no change claimed in this metric.",
    "acceptance": "No unexpected change on the adjacent controls.",
    "missing": "No matched before/after handset evidence; no trading outcome claimed."
   },
   "buy_delay": {
-   "mechanism": "No buy route change.",
+   "mechanism": "No change claimed in this metric.",
    "measure": "Same inputs before and after; no change claimed in this metric.",
    "acceptance": "No unexpected change on the adjacent controls.",
    "missing": "No matched before/after handset evidence; no trading outcome claimed."
   },
   "speed": {
-   "mechanism": "Sub-$7k pump.fun coins skip the safety read and every downstream stage.",
+   "mechanism": "No change claimed in this metric.",
    "measure": "Same inputs before and after; no change claimed in this metric.",
    "acceptance": "No unexpected change on the adjacent controls.",
    "missing": "No matched before/after handset evidence; no trading outcome claimed."
   },
   "profit_capture": {
-   "mechanism": "No change claimed in this metric.",
-   "measure": "Same inputs before and after; no change claimed in this metric.",
-   "acceptance": "No unexpected change on the adjacent controls.",
-   "missing": "No matched before/after handset evidence; no trading outcome claimed."
+   "mechanism": "A position that peaked (e.g. +93%) is held to its 8370 floor (+37.2%) even when the verified SOL view is missing, instead of riding to -51%.",
+   "measure": "GREEN_FLOOR_PRICE_FALLBACK_9633 and greenFloor8363 priceFallback9633=N; peak-vs-banked per closed position.",
+   "acceptance": "No automatic close banks below its armed floor minus slippage after a peak >= +20%.",
+   "missing": "Handset report after install."
   },
   "net_equity": {
    "mechanism": "No change claimed in this metric.",
@@ -48,14 +46,14 @@
    "missing": "No matched before/after handset evidence; no trading outcome claimed."
   },
   "buys": {
-   "mechanism": "Depth and yield-receiver corrections; no gate relaxed.",
+   "mechanism": "No change claimed in this metric.",
    "measure": "Same inputs before and after; no change claimed in this metric.",
    "acceptance": "No unexpected change on the adjacent controls.",
    "missing": "No matched before/after handset evidence; no trading outcome claimed."
   }
  },
  "sources": [
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EntryZone9627.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Exits8363.kt",
   "AATE_VERSION",
   "lifecycle_apk/AATE_VERSION"
  ],
@@ -81,11 +79,12 @@
   "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9628OneCheckPerCoinTest.kt",
   "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8343RunnerGrabTest.kt",
   "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8345EvidencePathTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8551TokenFactsTest.kt"
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8551TokenFactsTest.kt",
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9633ProfitLockFallbackTest.kt"
  ],
  "non_regression": {
   "coverage": {
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EntryZone9627.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9628OneCheckPerCoinTest.kt"
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Exits8363.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9633ProfitLockFallbackTest.kt"
   },
   "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
   "tested_change": "7ee3af1261048b809d4f5583d4efb7c20638b16bcab64216ed7469d5ffbfb180",
