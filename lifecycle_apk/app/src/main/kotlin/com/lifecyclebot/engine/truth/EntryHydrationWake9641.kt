@@ -34,6 +34,8 @@ object EntryHydrationWake9641 {
     private val modeChanged = AtomicLong(0L)
     private val tokenReplaced = AtomicLong(0L)
     private val runtimeStopped = AtomicLong(0L)
+    private val strictDeadlinePassed = AtomicLong(0L)
+    private val noOpenHeardClock = AtomicLong(0L)
 
     fun snapshot9641(ts: TokenState): Snapshot9641 = Snapshot9641(
         revision = FeatureRevision8283.revision8283(ts.mint),
@@ -67,14 +69,18 @@ object EntryHydrationWake9641 {
     fun noteModeChanged9641() { modeChanged.incrementAndGet() }
     fun noteTokenReplaced9641() { tokenReplaced.incrementAndGet() }
     fun noteRuntimeStopped9641() { runtimeStopped.incrementAndGet() }
+    fun noteStrictDeadlinePassed9642() { strictDeadlinePassed.incrementAndGet() }
+    fun noteNoOpenHeardClock9642() { noOpenHeardClock.incrementAndGet() }
 
     fun line9641(): String = "entryHydrationWake9641{completed=${completed.get()} advanced=${advanced.get()} " +
         "unchanged=${unchanged.get()} noUsablePrice=${noUsablePrice.get()} rerun=${rerun.get()} " +
         "refused{generation=${staleGeneration.get()} mode=${modeChanged.get()} token=${tokenReplaced.get()} " +
-        "stopped=${runtimeStopped.get()}} rule=new accepted price; same generation/mode/token; full gates rerun}"
+        "stopped=${runtimeStopped.get()} strictDeadline=${strictDeadlinePassed.get()} " +
+        "noOpenClock=${noOpenHeardClock.get()}} rule=new accepted price; current unresolved heard clock; " +
+        "same generation/mode/token; full gates rerun}"
 
     internal fun clearForTest9641() {
         listOf(completed, advanced, unchanged, noUsablePrice, rerun, staleGeneration, modeChanged,
-            tokenReplaced, runtimeStopped).forEach { it.set(0L) }
+            tokenReplaced, runtimeStopped, strictDeadlinePassed, noOpenHeardClock).forEach { it.set(0L) }
     }
 }

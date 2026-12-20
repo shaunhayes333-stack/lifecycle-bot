@@ -192,6 +192,18 @@ object HeardClock9075 {
     /** Pure: is this original heard age inside the unchanged handoff window? */
     internal fun nudgeDue9079(ageMs: Long): Boolean = ageMs in SWEEP_EVERY_MS_9075..30_000L
 
+    /**
+     * 9642: remaining owner-acceptance budget for the original unresolved heard episode.
+     * A late hydration answer remains stored on TokenState for the ordinary supervisor, but it
+     * must not create another expedited full-pipeline pass after that pass can no longer meet the
+     * strict ten-second acceptance. Null means the mint is already decided or has no current clock.
+     */
+    internal fun strictBudgetRemaining9642(mint: String, nowMs: Long = System.currentTimeMillis()): Long? {
+        val heard = open[mint] ?: return null
+        if (resolved.containsKey(mint) || open[mint] !== heard) return null
+        return TARGET_MS_9508 - (nowMs - heard.atMs).coerceAtLeast(0L)
+    }
+
     /** At most every [SWEEP_EVERY_MS_9075]: coins heard [EXPIRE_MS_9075] ago and still undecided are never decided. */
     // A quiet feed is not a timer. Reuse the same one-second CAS, two-claim budget and expiry.
     internal fun pulse9478(expected: (Nudge9321) -> Unit, nowMs: Long) {
@@ -284,150 +296,4 @@ object HeardClock9075 {
             }
             nudges9079.incrementAndGet()
             if (retry) retryNudges9533.incrementAndGet() else firstNudges9533.incrementAndGet()
-            try { listener(claim) } catch (_: Throwable) { claim.finish9321(false) }
-        }
-        // Preserve the original first-attempt coverage. Released attempts fill otherwise unused
-        // slots; repeated refusals cannot displace a mint that has never reached the callback.
-        val first = timely ?: oldest
-        val second = if (first?.key == oldest?.key) nextOldest else oldest
-        val retryFirst = retryTimely ?: retryOldest
-        val retrySecond = if (retryFirst?.key == retryOldest?.key) retryNextOldest else retryOldest
-        dispatch(first ?: retryFirst)
-        dispatch(second ?: if (first != null) retryFirst else retrySecond)
-        if (resolved.size > 40_000) resolved.entries.removeIf { nowMs - it.value > 2 * 3_600_000L }
-        if (timing9080.size > 20_000) timing9080.entries.removeIf { nowMs - it.value.decided > 2 * 3_600_000L }
-    }
-
-    /** Pure: the [p] quantile of [v] (NEVER_9075 sorts last); -1 when empty. */
-    internal fun quantile9075(v: List<Long>, p: Double): Long = if (v.isEmpty()) -1L else v.sorted()[((v.size - 1) * p).toInt()]
-
-    /** Pure: one source's figures from its resolved [done] latencies and the ages of its coins still [waiting]. */
-    internal fun figures9075(done: List<Long>, waiting: List<Long>): String {
-        val late = waiting.filter { it > TARGET_MS_9075 }   // already past the target: at least this late
-        val all = done + late
-        if (all.isEmpty()) return "n=0"
-        val inside = all.count { it <= TARGET_MS_9075 }
-        fun s(ms: Long) = when { ms < 0L -> "-"; ms == NEVER_9075 -> "never"; else -> "%.1fs".format(java.util.Locale.US, ms / 1000.0) }
-        return "n=${all.size} within5s=${100 * inside / all.size}% p50=${s(quantile9075(all, 0.5))} p90=${s(quantile9075(all, 0.9))} " +
-            "never=${done.count { it == NEVER_9075 }} waitingPast5s=${late.size}"
-    }
-
-    /** Strict owner target, alongside the unchanged five-second view. Pending coins cannot count as successes. */
-    internal fun figures9508(done: List<Long>, waiting: List<Long>): String {
-        val inside = done.count { it in 0L until TARGET_MS_9508 }
-        val late = done.count { it >= TARGET_MS_9508 && it != NEVER_9075 }
-        val never = done.count { it == NEVER_9075 }
-        val overdue = waiting.count { it >= TARGET_MS_9508 }
-        val pending = waiting.size - overdue
-        val total = done.size + waiting.size
-        val percent = if (total == 0) "-" else "${100 * inside / total}%"
-        return "n=$total within10s=$percent passed=$inside failed=${late + never + overdue} " +
-            "lateDecided=$late never=$never waitingPast10s=$overdue pendingUnder10s=$pending"
-    }
-
-    private fun snapshot9075(nowMs: Long): Map<String, Pair<List<Long>, List<Long>>> {
-        val out = HashMap<String, Pair<List<Long>, List<Long>>>()
-        val waiting = open.values.groupBy({ it.src }, { nowMs - it.atMs })
-        for (src in (SOURCES_9075 + rings.keys).distinct()) {
-            val done = rings[src]?.let { r -> synchronized(r) { (0 until minOf(r.n, KEEP_9075.toLong()).toInt()).map { r.ms[it] } } } ?: emptyList()
-            out[src] = done to (waiting[src] ?: emptyList())
-        }
-        return out
-    }
-
-    /** The p90 of every source together, ms (NEVER_9075 when the p90 coin was never decided; -1 with no coins). */
-    fun p90Ms9075(nowMs: Long = System.currentTimeMillis()): Long {
-        val s = snapshot9075(nowMs).values
-        return quantile9075(s.flatMap { it.first } + s.flatMap { v -> v.second.filter { it > TARGET_MS_9075 } }, 0.9)
-    }
-
-    fun coins9075(nowMs: Long = System.currentTimeMillis()): Int {
-        val s = snapshot9075(nowMs).values
-        return s.sumOf { it.first.size } + s.sumOf { v -> v.second.count { it > TARGET_MS_9075 } }
-    }
-
-    fun heardTotal9075(): Long = heardN.values.sumOf { it.get() }
-    fun decidedTotal9075(): Long = decidedN.get()
-
-    /** Brief (TradePath9074's acceptance line): every source together, then each one. */
-    fun line9075(nowMs: Long = System.currentTimeMillis()): String {
-        sweep9075(nowMs)
-        val s = snapshot9075(nowMs)
-        val all = figures9075(s.values.flatMap { it.first }, s.values.flatMap { it.second })
-        val per = s.entries.filter { it.value.first.isNotEmpty() || it.value.second.isNotEmpty() }
-            .joinToString(" ") { (k, v) -> "$k{${figures9075(v.first, v.second)} heard=${heardN[k]?.get() ?: 0}}" }
-        val ten = figures9508(s.values.flatMap { it.first }, s.values.flatMap { it.second })
-        val handoffs9533 = nudges9079.get()
-        val finished9533 = fullPassNudges9533.get() + noFullPassNudges9533.get()
-        return "heardToDecision9075{ALL $all · ${per.ifBlank { "-" }} open=${open.size} overflow=${overflow.get()} nudged9079=${nudges9079.get()}} " +
-            "target=p90<=5s rule=from the first create frame, live print or watchlist entry to the first lane decision, per coin; " +
-            "undecided ${EXPIRE_MS_9075 / 60_000} min after = never " +
-            "heardUnder10s9508{$ten overflowUnknown=${overflow.get()} target=each<10s scope=retained_decisions_plus_all_waiting} " +
-            "heardRetry9533{handoffs=$handoffs9533 first=${firstNudges9533.get()} retry=${retryNudges9533.get()} " +
-            "fullPass=${fullPassNudges9533.get()} noFullPass=${noFullPassNudges9533.get()} inFlight=${(handoffs9533 - finished9533).coerceAtLeast(0L)} " +
-            "fallbackCap9640=1 fallbackFromHeardMs=$FALLBACK_FROM_HEARD_MS_9640 minAfterFirstMs=$MIN_AFTER_FIRST_MS_9640 " +
-            "scope=original_heard_episode}"
-    }
-
-    // ── V5.0.9080 §FROM_THE_DECISION_TO_THE_FILL — the spec's entry build: the 5 s acceptance is heard -> decision; what the
-    //    owner is paid on is the fill. Each live buy that lands (TradeVerifier.verifyBuy) is timed from its coin's first lane
-    //    decision and from when the coin was heard, once per coin per run. Measurement only. ──
-    private class Discovery9496(val heard: Long, val decided: Long, @Volatile var consumed: Boolean) {
-        fun stamps() = longArrayOf(heard, decided)
-    }
-    private val timing9080 = ConcurrentHashMap<String, Discovery9496>()
-    private val filled9080 = ConcurrentHashMap.newKeySet<String>()
-    private val decisionToFill9080 = Ring()
-    private val heardToFill9080 = Ring()
-    private val fillUntimed9080 = AtomicLong(0L)
-
-    /** ExecTrace9087: [mint]'s heard time and first lane decision time, or null when the clock did not time it. */
-    fun timing9087(mint: String): LongArray? = timing9080[mint.trim()]?.stamps()
-
-    /** First sight stays in the discovery statistics. It cannot time a later position in the same mint. */
-    internal fun timingForBuy9496(mint: String, ticketMs: Long, nowMs: Long): LongArray? {
-        val key = mint.trim()
-        val t = timing9080[key] ?: return null
-        if (t.consumed || filled9080.contains(key) || ticketMs !in 0L..nowMs) return null
-        val end = if (ticketMs > 0L) ticketMs else nowMs
-        return if (t.heard in 1L..t.decided && t.decided <= end) t.stamps() else null
-    }
-
-    /** TradeVerifier.verifyBuy (landed): a live buy of [mint] filled at [atMs]. */
-    fun filled9080(mint: String, atMs: Long) {
-        val m = mint.trim()
-        try { RunnerHunter9230.filled9416(m, atMs) } catch (_: Throwable) {}   // V5.0.9416 — a pick's own pick -> fill clock
-        if (m.isBlank()) return
-        timing9080[m]?.consumed = true
-        if (!filled9080.add(m)) return
-        if (filled9080.size > 20_000) filled9080.clear()
-        val t = timing9087(m)
-        val gap = discoveryFillSpans9564(t?.get(0) ?: 0L, t?.get(1) ?: 0L, atMs)
-            ?: run { fillUntimed9080.incrementAndGet(); return }
-        synchronized(decisionToFill9080) { decisionToFill9080.ms[(decisionToFill9080.n % KEEP_9075).toInt()] = gap.first; decisionToFill9080.n++ }
-        synchronized(heardToFill9080) { heardToFill9080.ms[(heardToFill9080.n % KEEP_9075).toInt()] = gap.second; heardToFill9080.n++ }
-    }
-
-    /** Clock inversions do not become zero-latency fills. */
-    internal fun discoveryFillSpans9564(heard: Long, firstDecision: Long, confirmed: Long): Pair<Long, Long>? =
-        if (heard > 0L && heard <= firstDecision && firstDecision <= confirmed)
-            (confirmed - firstDecision) to (confirmed - heard) else null
-
-    private fun ringValues9080(r: Ring): List<Long> = synchronized(r) { (0 until minOf(r.n, KEEP_9075.toLong()).toInt()).map { r.ms[it] } }
-
-    /** Discovery context only: first lane decision -> fill and heard -> fill; not sealed buy latency. */
-    fun fillLine9080(): String {
-        fun s(ms: Long) = if (ms < 0L) "-" else "%.1fs".format(java.util.Locale.US, ms / 1000.0)
-        val d = ringValues9080(decisionToFill9080); val h = ringValues9080(heardToFill9080)
-        return "liveFill9080{n=${d.size} firstLaneDecision->fill p50=${s(quantile9075(d, 0.5))} p90=${s(quantile9075(d, 0.9))} " +
-            "heard->fill p50=${s(quantile9075(h, 0.5))} p90=${s(quantile9075(h, 0.9))} untimed=${fillUntimed9080.get()}}"
-    }
-
-    internal fun resetForTest9075() {
-        timing9080.clear(); filled9080.clear(); fillUntimed9080.set(0L)
-        synchronized(decisionToFill9080) { decisionToFill9080.n = 0L }; synchronized(heardToFill9080) { heardToFill9080.n = 0L }
-        nudges9079.set(0L); firstNudges9533.set(0L); retryNudges9533.set(0L)
-        fullPassNudges9533.set(0L); noFullPassNudges9533.set(0L); nudge9079 = null
-        open.clear(); resolved.clear(); rings.clear(); heardN.clear(); decidedN.set(0L); neverN.set(0L); overflow.set(0L); lastSweep.set(0L)
-    }
-}
+            try { listener(claim) } catch (_: Throwable) { claim
