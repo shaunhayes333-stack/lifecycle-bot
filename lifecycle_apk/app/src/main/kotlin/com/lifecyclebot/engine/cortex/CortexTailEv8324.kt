@@ -184,12 +184,7 @@ object CortexTailEv8324 {
     }
 
     /** Pure: [top quintile mean y, bottom quintile mean y] ranked by [pred] (NaN under 10 pairs). */
-    fun quintiles8324(pred: List<Double>, y: List<Double>): DoubleArray {
-        val pairs = pred.indices.filter { it < y.size && pred[it].isFinite() && y[it].isFinite() }.sortedBy { pred[it] }
-        if (pairs.size < 10) return doubleArrayOf(Double.NaN, Double.NaN)
-        val q = maxOf(1, pairs.size / 5)
-        return doubleArrayOf(pairs.takeLast(q).map { y[it] }.average(), pairs.take(q).map { y[it] }.average())
-    }
+    fun quintiles8324(pred: List<Double>, y: List<Double>): DoubleArray = RankAudit.fifths(pred, y)
 
     /** Pure: the ranking verdict of a lane from its rank IC and quintile spread. */
     fun verdict8324(ic: Double, top: Double, bottom: Double): String = when {
@@ -214,4 +209,52 @@ object CortexTailEv8324 {
         val z = (ra / aboveN - rb / belowN) / se
         return when { z < -1.0 -> 0.0; z < 0.0 -> 0.5; else -> 1.0 }
     }
+}
+
+/**
+ * Equal forecasts confer no order within the tied group. Use the same share
+ * of every member when a group spans a fifth boundary. For inverse authority
+ * also bound the most favourable possible top and least favourable bottom.
+ * A tie repair alone must never grant a previously unsupported inversion.
+ */
+internal object RankAudit {
+    data class Fifths(val top: Double, val bottom: Double, val maximumTop: Double, val minimumBottom: Double) {
+        val inversionStable: Boolean get() = maximumTop.isFinite() && minimumBottom.isFinite() && maximumTop < minimumBottom
+    }
+
+    fun measure(scores: List<Double>, outcomes: List<Double>): Fifths {
+        val pairs = scores.indices.filter { it < outcomes.size && scores[it].isFinite() && outcomes[it].isFinite() }
+            .sortedWith { a, b ->
+                if (scores[a] == scores[b]) outcomes[a].compareTo(outcomes[b]) else scores[a].compareTo(scores[b])
+            }
+        if (pairs.size < 10) return Fifths(Double.NaN, Double.NaN, Double.NaN, Double.NaN)
+        val size = pairs.size / 5
+        // In ascending order, each tied block starts with the smallest outcomes.
+        // In descending order, it starts with the largest. Those are the adverse
+        // permutations for an inverse decision, even if both cuts touch one block.
+        fun side(top: Boolean): Pair<Double, Double> {
+            fun index(i: Int) = pairs[if (top) pairs.lastIndex - i else i]
+            val threshold = scores[index(size - 1)]
+            var start = size - 1
+            var end = size
+            while (start > 0 && scores[index(start - 1)] == threshold) start--
+            while (end < pairs.size && scores[index(end)] == threshold) end++
+            var certain = 0.0
+            var boundary = 0.0
+            var adverse = 0.0
+            for (i in 0 until start) certain += outcomes[index(i)]
+            for (i in start until end) {
+                val y = outcomes[index(i)]
+                boundary += y
+                if (i < size) adverse += y
+            }
+            return (certain + boundary * ((size - start).toDouble() / (end - start))) / size to (certain + adverse) / size
+        }
+        val upper = side(true)
+        val lower = side(false)
+        return Fifths(upper.first, lower.first, upper.second, lower.second)
+    }
+
+    fun fifths(scores: List<Double>, outcomes: List<Double>): DoubleArray =
+        measure(scores, outcomes).let { doubleArrayOf(it.top, it.bottom) }
 }

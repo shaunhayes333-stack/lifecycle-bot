@@ -89,9 +89,22 @@ object PositionDisplayTruth8078 {
             // A cost-per-token correction resets the economic window, but cannot erase an actual same-entry USD quote.
             // An entry-price denomination correction does reset this raw window. No runtime ts.price is imported here.
             val rawHigh = if (rawMark != null) maxOf(rawPrevious ?: rawMark, rawMark) else rawPrevious ?: Double.NaN
-            profitWitness9465[scope] = ProfitWitness9465(basis, denominator,
+            val accepted = ProfitWitness9465(basis, denominator,
                 if (same) maxOf(old!!.peak, v.pnlPct) else v.pnlPct, at,
                 if (same) old!!.epoch else profitEpoch9465.incrementAndGet(), rawEntry, rawHigh)
+            profitWitness9465[scope] = accepted
+            accepted
+        }.also { accepted ->
+            // Format once per accepted quote, outside the peak monitor. No re-read of a
+            // mutable quote, basis or fee. This is a mark, never proof of a sale.
+            val q = v.heldQuote
+            if (q != null && q.observedAtMs == at && v.canonicalBasis) try {
+                com.lifecyclebot.engine.HeldProtectionEvidence.marks.add(
+                    "key=${scope.mint}|${scope.positionId}|${scope.entryTime}|${scope.generation}|${accepted.epoch} " +
+                        "mark=$at read=$nowMs raw=${q.rawQty} source=${q.source} pool=${q.reservePool9499} " +
+                        "outSol=${q.proceedsSol} basisSol=${v.costSol} netSol=${v.pnlSol} netPct=${v.pnlPct} " +
+                        "peakPct=${accepted.peak} withinFloorAge=${com.lifecyclebot.engine.ProfitFloorBook9499.fresh(at, nowMs)}")
+            } catch (_: Exception) { /* No effect on the verified witness. */ }
         }
     }
 
@@ -186,6 +199,7 @@ object PositionDisplayTruth8078 {
         val solanaPosition: Boolean = true,
         val asOf9495: Long = 0L, val entryTime9495: Long = 0L,
         val lot9495: String = "", val mint9495: String = "",
+        val heldQuote: HeldExitQuote8189.Quote8189? = null,
     ) {
         fun canDisplayPnl(paper: Boolean): Boolean = basisOk &&
             (paper || !solanaPosition || (executablePnlPct?.isFinite() == true && executablePnlSol?.isFinite() == true))
@@ -476,6 +490,7 @@ object PositionDisplayTruth8078 {
         return View(
             entryUsd = entryUsd, qty = qty, costSol = costSol,
             asOf9495 = nowMs, entryTime9495 = pos.entryTime, lot9495 = pos.positionId, mint9495 = ts.mint,
+            heldQuote = exitQuote,
             markUsd = markUsd, markSource = markSource, markAgeMs = markAge, markVerified = if (solanaPosition) exitPnl != null else verified != null,
             canonicalBasis = canon != null, basisOk = ok, basisReason = verdict?.reason.orEmpty(),
             pnlPct = if (ok && exitPnl != null) exitPnl / costSol * 100.0 else pct,

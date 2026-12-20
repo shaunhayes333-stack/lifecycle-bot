@@ -334,6 +334,14 @@ jobs:
             --tests '*Aate9642*' \
             --tests '*Aate9643*' \
             --tests '*Aate9644*' \
+            --tests '*Aate9645*' \
+            --tests '*Cortex9645Test*' \
+            --tests '*EdgeObservation9645Test*' \
+            --tests '*FinalityReceiptFlushTest*' \
+            --tests '*LiveJournalParentTest*' \
+            --tests '*RankAuditTest*' \
+            --tests '*AssessmentReadTest*' \
+            --tests '*ReceiptRetryCacheTest*' \
             --tests '*Aate8345EvidencePath*' \
             --tests '*Aate8343RunnerGrab*' \
             --tests '*Aate8551TokenFacts*' \

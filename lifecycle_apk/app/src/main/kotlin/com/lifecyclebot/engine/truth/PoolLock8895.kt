@@ -413,6 +413,9 @@ object PoolLock8895 {
     private val notOurs = AtomicLong(0L)
     private val unsupportedByPool = ConcurrentHashMap<String, String>()
     private val queueDropped9408 = AtomicLong(0L)
+    private val fullBeforeAllocation9645 = AtomicLong(0L)
+    private val duplicateHeld9645 = AtomicLong(0L)
+    private val slowQueue9645 = AtomicLong(0L)
     fun unsupportedProgram9290(pool: String): String? = unsupportedByPool[pool]
     private val outcome = ConcurrentHashMap<String, AtomicLong>()   // venue:LOCKED / venue:UNLOCKED
 
@@ -468,16 +471,36 @@ object PoolLock8895 {
     /** The LP door (a pool it could not prove): read [pool]'s lock for [mint] in the background. */
     fun request8895(mint: String, pool: String, nowMs: Long = System.currentTimeMillis()) {
         val m = mint.trim(); val p = pool.trim()
-        if (!askable(m, p, nowMs) || !inFlight.add(p)) return
+        if (!askable(m, p, nowMs)) return
+        if (inFlight.contains(p)) { duplicateHeld9645.incrementAndGet(); return }
+        // A saturated two-worker pool cannot admit another read. Avoid creating
+        // a reservation, touching the cooldown map, trimming caches or allocating
+        // a Runnable for every repeated miss. Keep the rejection handler for races.
+        if (exec.queue.remainingCapacity() == 0) {
+            fullBeforeAllocation9645.incrementAndGet()
+            queueDropped9408.incrementAndGet()
+            return
+        }
+        if (!inFlight.add(p)) { duplicateHeld9645.incrementAndGet(); return }
+        // The previous reader may have completed after the optimistic check.
+        if (!askable(m, p, nowMs)) { inFlight.remove(p); return }
         lastAsk[p] = nowMs
-        trim8895(nowMs)
-        exec.execute(LockRead9408(m, p, nowMs))
+        try {
+            trim8895(nowMs)
+            exec.execute(LockRead9408(m, p, nowMs))
+        } catch (t: Throwable) {
+            lastAsk.remove(p, nowMs)
+            inFlight.remove(p)
+            throw t
+        }
     }
 
     /** A full background queue leaves proof unknown. Do the same cleanup without
      * constructing an exception, a stack trace and an executor description per miss. */
     private class LockRead9408(val mint: String, val pool: String, val askedAt: Long) : Runnable {
+        private val queuedNs = System.nanoTime()
         override fun run() {
+            if (System.nanoTime() - queuedNs >= 10_000_000_000L) slowQueue9645.incrementAndGet()
             try { read8895(mint, pool) } catch (_: Throwable) {} finally { inFlight.remove(pool) }
         }
 
@@ -979,6 +1002,7 @@ object PoolLock8895 {
     fun statusLine8895(): String =
         "poolLock8895[asked=${asked.get()} found{${outcome.entries.sortedBy { it.key }.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" }}} " +
             "notOurs=${notOurs.get()} tooManyPositions=${tooMany.get()} rpcFailed=${rpcFailed.get()} held=${locks.size} queueDropped9408=${queueDropped9408.get()} " +
+            "rejectedBeforeAllocation9645=${fullBeforeAllocation9645.get()} duplicatePending9645=${duplicateHeld9645.get()} queueGe10s9645=${slowQueue9645.get()} " +
             "providerCorrected8937{${corrected8937.entries.sortedBy { it.key }.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" }}} " +
             "otherPrograms8937{${otherPrograms8937.entries.sortedByDescending { it.value.get() }.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" }}} " +
             "rule=Meteora DAMM v2 permanent lock + vesting held past 24 h (8925) / DLMM positions locked 24 h+ (smallest locked share of any bin) / " +

@@ -75,6 +75,7 @@ class Aate8527DowntimeRecoveryTest {
         assertNull(read(now = boot + 3_000L).mark)
         assertNull(DowntimeRecovery8430.takeQueued8527(boot + 4_000L))
         assertTrue(DowntimeRecovery8430.statusLine8430().contains("empty=1 "))
+        assertEquals("PROVIDER_EMPTY", DowntimeRecovery8430.receipt8535("MintA"))
     }
 
     @Test fun queuedAndInFlightMembershipCannotOverrideTheBootExpiry() {
@@ -142,12 +143,41 @@ class Aate8527DowntimeRecoveryTest {
         }
     }
 
+    @Test fun providerCooldownCanUseExactCachedBarsWithoutStarvingTheNextMint() {
+        val recovery = DowntimeRecovery8430
+        assertTrue(read("MintA").waiting)
+        assertTrue(read("MintB").waiting)
+        recovery.useCachedWhileCooling9645(boot + 2_000L) { assertEquals("MintA", it); emptyList() }
+        recovery.useCachedWhileCooling9645(boot + 3_000L) { assertEquals("MintB", it); listOf(candle()) }
+        val mark = read("MintB", boot + 4_000L).mark!!
+        assertEquals(target, mark.observedAtMs)
+        assertEquals("MintB", mark.mint)
+        assertFalse(mark.independentBasis)
+        assertTrue(read("MintA", boot + 4_000L).waiting)
+        recovery.expireQueued8527(expires + 1L)
+        assertFalse(read("MintA", expires + 2L).waiting)
+        assertEquals("RETRY_WINDOW_EXPIRED", recovery.receipt8535("MintA"))
+        assertTrue(recovery.statusLine8430().contains("providerFail8527=0 "))
+    }
+
+    @Test fun syntheticOrPostWindowCacheCannotTeachAReturn() {
+        assertTrue(read().waiting)
+        DowntimeRecovery8430.useCachedWhileCooling9645(boot + 1_500L) {
+            listOf(candle().copy(synthetic = true), candle().copy(ts = deadline))
+        }
+        assertNull(read().mark)
+        assertEquals("NO_CANDLE_IN_WINDOW", DowntimeRecovery8430.receipt8535("MintA"))
+    }
+
     @Test fun productionUsesTypedSourceAndPreservesTimeAndProofGates() {
         val recovery = File("src/main/kotlin/com/lifecyclebot/engine/truth/DowntimeRecovery8430.kt").readText()
         val provider = File("src/main/kotlin/com/lifecyclebot/network/SolanaOhlcvFeed6916.kt").readText()
         assertTrue(recovery.contains("SolanaOhlcvFeed6916.fetchAnswer8527"))
         assertFalse(recovery.contains("SolanaOhlcvFeed6916.fetchCandles6916("))
         assertTrue(provider.contains("fetch = { fetchAnswer8527(mint, timeframe, limit, poolHint) }"))
+        val fetch = provider.substringAfter("private fun fetch6982(url: String)")
+        assertTrue(fetch.indexOf("DataBudget9369.spent9369(started)") in 1 until fetch.indexOf("if (!rateGateOpen6944())"))
+        assertTrue(fetch.substringBefore("if (!rateGateOpen6944())").contains("return Fetched6982(null, askedProvider = false)"))
         assertTrue(recovery.contains("!c.synthetic && t in fromMs..toMs"))
         assertTrue(recovery.indexOf("nowMs - bootMs > RECOVERY_WINDOW_MS_8430") <
             recovery.indexOf("if (mint == inFlight8430 || queue.contains(mint))"))

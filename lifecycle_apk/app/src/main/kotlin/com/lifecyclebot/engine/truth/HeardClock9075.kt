@@ -41,6 +41,8 @@ object HeardClock9075 {
         @Volatile var attempted9321 = false
         @Volatile var attemptedAt9499 = 0L
         @Volatile var fallbackAttempted9640 = false
+        // A failed dispatch retains its original deadline but goes behind untouched peers.
+        @Volatile var missedSlotAt9645 = 0L
     }
     private class Ring { val ms = LongArray(KEEP_9075); var n = 0L }
 
@@ -167,10 +169,20 @@ object HeardClock9075 {
     private val retryNudges9533 = AtomicLong(0L)
     private val fullPassNudges9533 = AtomicLong(0L)
     private val noFullPassNudges9533 = AtomicLong(0L)
+    private val noSlotReleased9644 = AtomicLong(0L)
+    private val obsoleteRelease9645 = AtomicLong(0L)
+    private val replacedListener9645 = AtomicLong(0L)
 
     /** One pending handoff for this exact heard episode; a returned pass may still have no lane verdict. */
     class Nudge9321 internal constructor(val mint: String, private val heard: Heard) {
         private val finished = AtomicBoolean(false)
+        @Volatile private var retryOwned9644 = false
+        @Volatile private var priorAttemptedAt9644 = 0L
+
+        internal fun owned9644(retry: Boolean, priorAttemptedAt: Long) {
+            retryOwned9644 = retry
+            priorAttemptedAt9644 = priorAttemptedAt
+        }
 
         fun current9321(nowMs: Long = System.currentTimeMillis()): Boolean =
             !finished.get() && open[mint] === heard && heard.nudge9321.get() === this &&
@@ -187,6 +199,35 @@ object HeardClock9075 {
             if (completedPass) fullPassNudges9533.incrementAndGet() else noFullPassNudges9533.incrementAndGet()
             if (!completedPass || open[mint] === heard) heard.nudge9321.compareAndSet(this, null)
         }
+
+        /**
+         * A handoff that never owned a fast-lane slot did not attempt the pipeline. Restore only this claim's state so the
+         * original heard episode can use available capacity on the next sweep; its first-sight clock and 30-second window
+         * never restart. A retry restores the prior first-attempt timestamp and does not gain another fallback.
+         */
+        internal fun releaseNoSlot9644(dispatched: Boolean = true) {
+            if (!finished.compareAndSet(false, true)) return
+            var restored = false
+            open.computeIfPresent(mint) { _, current ->
+                if (current === heard && !resolved.containsKey(mint) && current.nudge9321.compareAndSet(this, null)) {
+                    if (dispatched) current.missedSlotAt9645 = current.attemptedAt9499
+                    if (retryOwned9644) {
+                        current.fallbackAttempted9640 = false
+                        current.attemptedAt9499 = priorAttemptedAt9644
+                    } else {
+                        current.attempted9321 = false
+                        current.attemptedAt9499 = priorAttemptedAt9644
+                    }
+                    restored = true
+                }
+                current
+            }
+            // A decision or expiry racing a no-slot completion retires this handoff too.
+            // A listener change before handoff was never counted as dispatched.
+            if (!dispatched) replacedListener9645.incrementAndGet()
+            else if (restored) noSlotReleased9644.incrementAndGet()
+            else obsoleteRelease9645.incrementAndGet()
+        }
     }
 
     /** Pure: is this original heard age inside the unchanged handoff window? */
@@ -200,8 +241,8 @@ object HeardClock9075 {
      */
     internal fun strictBudgetRemaining9642(mint: String, nowMs: Long = System.currentTimeMillis()): Long? {
         val heard = open[mint] ?: return null
-        if (resolved.containsKey(mint) || open[mint] !== heard) return null
-        return TARGET_MS_9508 - (nowMs - heard.atMs).coerceAtLeast(0L)
+        if (resolved.containsKey(mint) || open[mint] !== heard || nowMs < heard.atMs || heard.atMs <= 0L) return null
+        return TARGET_MS_9508 - (nowMs - heard.atMs)
     }
 
     /** At most every [SWEEP_EVERY_MS_9075]: coins heard [EXPIRE_MS_9075] ago and still undecided are never decided. */
@@ -211,8 +252,14 @@ object HeardClock9075 {
     }
 
     /** V5.0.9509 — retries go in attempt order; attempts made in the same sweep go in heard order, never map order. */
+    private fun firstBefore9645(h: Heard, current: Heard?): Boolean = current == null ||
+        h.missedSlotAt9645 < current.missedSlotAt9645 ||
+        (h.missedSlotAt9645 == current.missedSlotAt9645 && h.atMs < current.atMs)
+
     private fun retryBefore9509(h: Heard, current: Heard?): Boolean = current == null ||
-        h.attemptedAt9499 < current.attemptedAt9499 || (h.attemptedAt9499 == current.attemptedAt9499 && h.atMs < current.atMs)
+        h.missedSlotAt9645 < current.missedSlotAt9645 ||
+        (h.missedSlotAt9645 == current.missedSlotAt9645 &&
+            (h.attemptedAt9499 < current.attemptedAt9499 || (h.attemptedAt9499 == current.attemptedAt9499 && h.atMs < current.atMs)))
 
     internal fun sweep9075(nowMs: Long, force: Boolean = false) {
         val last = lastSweep.get()
@@ -243,11 +290,11 @@ object HeardClock9075 {
             }
             if (listener == null || !nudgeDue9079(age) || h.nudge9321.get() != null) continue
             if (!h.attempted9321) {
-                if (age <= TARGET_MS_9075 && h.atMs < (timely?.value?.atMs ?: Long.MAX_VALUE)) timely = entry
-                if (h.atMs < (oldest?.value?.atMs ?: Long.MAX_VALUE)) {
+                if (age <= TARGET_MS_9075 && firstBefore9645(h, timely?.value)) timely = entry
+                if (firstBefore9645(h, oldest?.value)) {
                     nextOldest = oldest
                     oldest = entry
-                } else if (h.atMs < (nextOldest?.value?.atMs ?: Long.MAX_VALUE)) nextOldest = entry
+                } else if (firstBefore9645(h, nextOldest?.value)) nextOldest = entry
             } else {
                 // A released worker means only that a pass returned, not that new
                 // causal input landed. InputLanded9411 owns immediate evidence
@@ -272,10 +319,15 @@ object HeardClock9075 {
             var owned = false
             var retry = false
             open.computeIfPresent(entry.key) { _, current ->
-                val available = !current.attempted9321 || !current.fallbackAttempted9640
+                // A concurrent sweep may have completed a first pass after this candidate was selected.
+                val available = !current.attempted9321 || (!current.fallbackAttempted9640 &&
+                    nowMs - current.atMs >= FALLBACK_FROM_HEARD_MS_9640 &&
+                    nowMs - current.attemptedAt9499 >= MIN_AFTER_FIRST_MS_9640)
                 if (current === entry.value && available && !resolved.containsKey(entry.key) &&
                     current.nudge9321.compareAndSet(null, claim)) {
                     retry = current.attempted9321
+                    claim.owned9644(retry, current.attemptedAt9499)
+                    current.missedSlotAt9645 = 0L
                     if (retry) current.fallbackAttempted9640 = true
                     current.attemptedAt9499 = nowMs
                     current.attempted9321 = true
@@ -287,11 +339,7 @@ object HeardClock9075 {
             if (listener !== nudge9079) {
                 // The snapshotted callback was replaced before it received this
                 // claim. Do not spend the episode's only fallback on no handoff.
-                if (retry) open.computeIfPresent(entry.key) { _, current ->
-                    if (current === entry.value) current.fallbackAttempted9640 = false
-                    current
-                }
-                claim.finish9321(false)
+                claim.releaseNoSlot9644(dispatched = false)
                 return
             }
             nudges9079.incrementAndGet()
@@ -370,13 +418,15 @@ object HeardClock9075 {
             .joinToString(" ") { (k, v) -> "$k{${figures9075(v.first, v.second)} heard=${heardN[k]?.get() ?: 0}}" }
         val ten = figures9508(s.values.flatMap { it.first }, s.values.flatMap { it.second })
         val handoffs9533 = nudges9079.get()
-        val finished9533 = fullPassNudges9533.get() + noFullPassNudges9533.get()
+        val finished9533 = fullPassNudges9533.get() + noFullPassNudges9533.get() + noSlotReleased9644.get() + obsoleteRelease9645.get()
         return "heardToDecision9075{ALL $all · ${per.ifBlank { "-" }} open=${open.size} overflow=${overflow.get()} nudged9079=${nudges9079.get()}} " +
             "target=p90<=5s rule=from the first create frame, live print or watchlist entry to the first lane decision, per coin; " +
             "undecided ${EXPIRE_MS_9075 / 60_000} min after = never " +
             "heardUnder10s9508{$ten overflowUnknown=${overflow.get()} target=each<10s scope=retained_decisions_plus_all_waiting} " +
             "heardRetry9533{handoffs=$handoffs9533 first=${firstNudges9533.get()} retry=${retryNudges9533.get()} " +
             "fullPass=${fullPassNudges9533.get()} noFullPass=${noFullPassNudges9533.get()} inFlight=${(handoffs9533 - finished9533).coerceAtLeast(0L)} " +
+            "noSlotReleased9644=${noSlotReleased9644.get()} alreadyResolved9645=${obsoleteRelease9645.get()} " +
+            "listenerReplaced9645=${replacedListener9645.get()} " +
             "fallbackCap9640=1 fallbackFromHeardMs=$FALLBACK_FROM_HEARD_MS_9640 minAfterFirstMs=$MIN_AFTER_FIRST_MS_9640 " +
             "scope=original_heard_episode}"
     }
@@ -439,7 +489,8 @@ object HeardClock9075 {
         timing9080.clear(); filled9080.clear(); fillUntimed9080.set(0L)
         synchronized(decisionToFill9080) { decisionToFill9080.n = 0L }; synchronized(heardToFill9080) { heardToFill9080.n = 0L }
         nudges9079.set(0L); firstNudges9533.set(0L); retryNudges9533.set(0L)
-        fullPassNudges9533.set(0L); noFullPassNudges9533.set(0L); nudge9079 = null
+        fullPassNudges9533.set(0L); noFullPassNudges9533.set(0L); noSlotReleased9644.set(0L); nudge9079 = null
+        obsoleteRelease9645.set(0L); replacedListener9645.set(0L)
         open.clear(); resolved.clear(); rings.clear(); heardN.clear(); decidedN.set(0L); neverN.set(0L); overflow.set(0L); lastSweep.set(0L)
     }
 }

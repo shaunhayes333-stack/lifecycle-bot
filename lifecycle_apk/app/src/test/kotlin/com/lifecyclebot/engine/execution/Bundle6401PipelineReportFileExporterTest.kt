@@ -66,4 +66,16 @@ class Bundle6401PipelineReportFileExporterTest {
             assertEquals(p.length.toLong(), f.length())
         }
     }
+
+    @Test fun previewIsBoundedAndNeverSplitsASurrogatePair() {
+        val prefix = "a".repeat(PipelineReportFileExporter6401.BINDER_SAFE_MAX_CHARS - 1)
+        val f = dir.resolve("private.txt")
+        f.writeText(prefix + "🍒" + "z".repeat(1_000_000))
+        val preview = PipelineReportFileExporter6401.sharePreview(f)
+        assertTrue(preview.startsWith(prefix + "\n"))
+        assertTrue(preview.length < prefix.length + 180)
+        assertTrue(f.readText().endsWith("z".repeat(1_000_000)))
+        f.writeText("small")
+        assertEquals("small", PipelineReportFileExporter6401.sharePreview(f))
+    }
 }

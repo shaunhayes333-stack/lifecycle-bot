@@ -3123,6 +3123,8 @@ class Executor(
         if (!CostTrim8151.partialFixedFeeRefused8151(fixed, proceedsSol, CostTrim8151.partialFixedFeeMaxShare8151, rank)) return false
         try {
             CostMeter8151.notePartialFixedHeld8151()
+            try { RunnerBankRefusals.record(ts, reason, fraction, proceedsSol, ts.position.costSol * fraction, fixed = fixed) }
+            catch (_: Exception) { /* Diagnostics have no authority over this refusal. */ }
             PipelineHealthCollector.labelInc("COST_PARTIAL_FIXED_FEE_HELD_8151")
             ForensicLogger.lifecycle("COST_PARTIAL_FIXED_FEE_HELD_8151", "mint=${ts.mint.take(10)} symbol=${ts.symbol} reason=${reason.take(48)} " +
                 "fraction=${"%.3f".format(fraction)} proceeds=${"%.6f".format(proceedsSol)} fixedFee=${"%.6f".format(fixed)} action=keep_inventory")
@@ -3918,7 +3920,8 @@ class Executor(
         val position = if (expectedLot.positionId.isNotBlank())
             com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.getPosition(expectedLot.positionId)
         else if (com.lifecyclebot.engine.sell.SellLot.matches(expectedLot, ts.position)) liveCanonicalOpen7362(ts.mint) else null
-        if (position == null || position.mint != ts.mint || !position.mode.equals("LIVE", true)) return null
+        if (position == null || expectedLot.isPaperPosition ||
+            !com.lifecyclebot.engine.sell.ExitLotProof9645.sameLiveLot(ts.mint, expectedLot.positionId, expectedLot.entryTime, position)) return null
         val lifecycleEntryTime8076 = expectedLot.entryTime
         // Chain-confirmed token consumption decides partial versus terminal,
         // not a free-form exit reason or a rounding-prone Double fraction.
@@ -3943,6 +3946,7 @@ class Executor(
             solReceivedLamports = proof.solReceivedLamports,
             sellSolReceived = proof.solReceivedLamports / 1_000_000_000.0, feesSol = 0.0,
             decimals = proof.decimals, slippageUsedBps = 0, sellSig = proof.sig,
+            expectedLot9645 = position,
             receiptCapture8527 = receiptCapture8527,
         )
         if (result.pendingRetry) return null
@@ -7797,6 +7801,8 @@ class Executor(
         if (!com.lifecyclebot.engine.sell.PartialNetEconomics8094.uneconomic8094(proceeds, sliceCost, exitCostPct)) return false
         try {
             com.lifecyclebot.engine.truth.LiveSizeTarget8094.notePartialUneconomic8094()
+            try { RunnerBankRefusals.record(ts, reason, f, proceeds, sliceCost, exitPct = exitCostPct) }
+            catch (_: Exception) { /* Diagnostics have no authority over this refusal. */ }
             ForensicLogger.lifecycle("PARTIAL_EXIT_NET_UNECONOMIC", "mint=${ts.mint.take(10)} symbol=${ts.symbol} reason=${reason.take(48)} " +
                 "fraction=${"%.3f".format(f)} proceeds=${"%.6f".format(proceeds)} sliceCost=${"%.6f".format(sliceCost)} " +
                 "exitCost=${"%.2f".format(exitCostPct)}% net=${"%.6f".format(com.lifecyclebot.engine.sell.PartialNetEconomics8094.sliceNetSol8094(proceeds, sliceCost, exitCostPct))} action=keep_inventory")
@@ -8606,7 +8612,7 @@ class Executor(
                             sig = finalSig, tokenAmount = sellQty, traderTag = "MEME",
                         )
                         onLog("🚨 SELL meta.err [$reason] ${ts.symbol}: ${vsr.txErr} — position unchanged.", ts.mint)
-                        TradeVerifier.endSell(ts.mint)
+                        TradeVerifier.endSell(ts.mint, finalSig)
                         com.lifecyclebot.engine.sell.SellExecutionLocks.release(ts.mint)
                         return
                     }
@@ -8618,13 +8624,13 @@ class Executor(
                             "⏳ SELL VERIFY INCONCLUSIVE [$reason]: tokens cleared AND SOL returned not BOTH proven within 60s — leaving position open & qty unchanged. Next tick will retry. Reconciler will adopt later.",
                             sig = finalSig, tokenAmount = sellQty, traderTag = "MEME",
                         )
-                        TradeVerifier.endSell(ts.mint)
+                        TradeVerifier.endSell(ts.mint, finalSig)
                         com.lifecyclebot.engine.sell.SellExecutionLocks.release(ts.mint)
                         return
                     }
                     null -> {
                         // verifier threw — for safety, decline to mutate position; operator can re-trigger exit.
-                        TradeVerifier.endSell(ts.mint)
+                        TradeVerifier.endSell(ts.mint, finalSig)
                         com.lifecyclebot.engine.sell.SellExecutionLocks.release(ts.mint)
                         return
                     }
@@ -8632,7 +8638,7 @@ class Executor(
             }
 
             // V5.9.495y — clear the duplicate-exit guard once we've reached the success-mutation path.
-            TradeVerifier.endSell(ts.mint)
+            TradeVerifier.endSell(ts.mint, finalSig)
 
             // V5.9.495z — solBack derives from REAL on-chain SOL delta when
             // verifier proved it. Falls back to quote only for PHANTOM
@@ -8644,7 +8650,7 @@ class Executor(
                 else -> {
                     try { ForensicLogger.lifecycle("SELL_ACCOUNTING_DEFERRED_NO_CHAIN_CASHFLOW_7228",
                         "mint=${ts.mint.take(10)} sig=${sig.take(16)} route=${if (quote == null) "PUMP_DIRECT" else "JUPITER"} action=preserve_position_no_quote_pnl") } catch (_: Throwable) {}
-                    try { TradeVerifier.endSell(ts.mint) } catch (_: Throwable) {}
+                    try { TradeVerifier.endSell(ts.mint, finalSig) } catch (_: Throwable) {}
                     return
                 }
             }
@@ -11290,7 +11296,7 @@ class Executor(
                     PipelineHealthCollector.labelInc("LIVE_PARTIAL_AWAIT_CANONICAL_PROOF_7835")
                     return false
                 }
-                TradeVerifier.endSell(ts.mint)
+                TradeVerifier.endSell(ts.mint, sig)
                 val solBack = settled7835.solReceived
                 val livePartialCostBasisSol = settled7835.realizedPnl.proportionalCostBasisSol
                 val livePnl = settled7835.realizedPnl.realizedPnlSol
@@ -23795,7 +23801,13 @@ class Executor(
             return false
         }
         return try {
-            val canon = liveCanonicalOpen7362(mint) ?: return skip("NO_OPEN_CANONICAL", done = true)
+            val canon = com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.openPositions()
+                .singleOrNull { it.mint == mint && it.mode.equals("live", true) &&
+                    com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.isMemeExecutorExit8866(it) }
+                ?: return skip("NO_UNIQUE_OPEN_CANONICAL")
+            if (tsHint != null && tsHint.position.isOpen && (tsHint.mint != mint || tsHint.position.isPaperPosition ||
+                    !com.lifecyclebot.engine.sell.ExitLotProof9645.sameLiveLot(mint, tsHint.position.positionId,
+                        tsHint.position.entryTime, canon))) return skip("RESUME_LOT_CHANGED")
             val w = wallet ?: return skip("NO_WALLET")
             val remaining = canon.remainingQtyRaw
             val remainingCost = canon.entryCostSol - canon.soldCostBasisSol
@@ -23811,15 +23823,14 @@ class Executor(
                 TradeVerifier.Outcome.FAILED_CONFIRMED -> return skip("SIG_FAILED_ON_CHAIN", done = true, unusable = true)
                 else -> return skip("VERIFY_${v.outcome.name}")
             }
-            if (v.decimals > 0 && v.decimals != scale) return skip("DECIMAL_SKEW", done = true, unusable = true)
+            if (v.decimals != scale) return skip("DECIMAL_SKEW", done = true, unusable = true)
             // A close stamp can outlive its position: a sig that landed before this
             // position opened belongs to an earlier cycle and must never close it.
-            val blockTimeMs = try {
-                val params = org.json.JSONArray().put(sig).put(org.json.JSONObject()
-                    .put("encoding", "json").put("commitment", "confirmed").put("maxSupportedTransactionVersion", 0))
-                (w.rpcCall("getTransaction", params).optJSONObject("result")?.optLong("blockTime", 0L) ?: 0L) * 1000L
-            } catch (_: Throwable) { 0L }
-            if (blockTimeMs > 0L && canon.openedAtMs > 0L && blockTimeMs + 120_000L < canon.openedAtMs) {
+            // Use the same signed transaction as the quantities. No second blocking RPC,
+            // and no chance of combining different transaction responses.
+            val blockTimeMs = v.blockTimeMs9645
+            if (blockTimeMs <= 0L || canon.openedAtMs <= 0L) return skip("RESUME_CLOCK_UNKNOWN")
+            if (blockTimeMs + 999L < canon.openedAtMs) {
                 return skip("SIG_PREDATES_POSITION", done = true, unusable = true)
             }
             val proceedsSol = v.solReceivedLamports / 1_000_000_000.0
@@ -23849,13 +23860,12 @@ class Executor(
             val terminal = if (mixedRemainder != null) lotRaw.signum() == 0 else lotRaw <= TERMINAL_DUST_RAW_7362
             val walletDelta = remaining.subtract(lotRaw).max(java.math.BigInteger.ZERO)
             if (walletDelta.signum() <= 0) return skip("NOTHING_SOLD")
-            // Terminal must consume the exact canonical remainder (CanonicalSellQuantityGuard6522);
-            // a partial prefers the tx delta when it disagrees and fits inside the remainder.
-            var soldRaw = if (terminal) remaining else walletDelta
-            if (txDelta.signum() > 0 && txDelta.subtract(walletDelta).abs() > tol) {
+            // Never turn a later wallet reduction (or residual dust) into extra consumption on this signature.
+            val soldRaw = if (terminal) remaining else walletDelta
+            if (!com.lifecyclebot.engine.sell.ExitLotProof9645.matchesDelta(remaining, soldRaw, lotRaw, txDelta)) {
                 try { ForensicLogger.lifecycle("LIVE_SELL_FINALITY_RESUME_QTY_DISAGREE_7362", "mint=${mint.take(10)} sig=${sig.take(16)} txDelta=$txDelta walletDelta=$walletDelta remaining=$remaining terminal=$terminal") } catch (_: Throwable) {}
                 label7362("LIVE_SELL_FINALITY_RESUME_QTY_DISAGREE_7362")
-                if (!terminal && txDelta < remaining) soldRaw = txDelta
+                return skip("RECEIPT_AND_OWNED_QUANTITY_DISAGREE")
             }
             if (liveSellInFlight()) return skip("CLOSE_LEASE_ACTIVE")
             if (liveCanonicalOpen7362(mint)?.let { it.positionId == canon.positionId && it.remainingQtyRaw == remaining } != true) return skip("CANONICAL_CHANGED")
@@ -23884,18 +23894,20 @@ class Executor(
                 slippageUsedBps = 0,
                 sellSig = sig,
                 traderTag = "MEME",
+                expectedLot9645 = canon,
             )
             val after = com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.getPosition(canon.positionId)
             val mutated = after != null && (after.lifecycle == com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.Lifecycle.CLOSED ||
                 after.remainingQtyRaw < remaining)
-            if (fin.pendingRetry || !mutated) return skip("CANONICAL_NOT_MUTATED", done = true, unusable = true)
+            if (fin.pendingRetry || !mutated) return skip("CANONICAL_NOT_MUTATED")
             // 4) One LIVE journal row, costed on the exact slice the canonical close used.
             val sliceCost = fin.realizedPnl.proportionalCostBasisSol
             if (!sliceCost.isFinite() || sliceCost <= 0.0) return skip("NO_SLICE_COST", done = true)
             val pnlSol = proceedsSol - sliceCost
             val pnlPct = pnlSol / sliceCost * 100.0
             val ts = (tsHint ?: try { BotService.status.tokens[mint] } catch (_: Throwable) { null })
-                ?.takeIf { !it.position.isPaperPosition }
+                ?.takeIf { it.mint == mint && !it.position.isPaperPosition &&
+                    com.lifecyclebot.engine.sell.ExitLotProof9645.sameLiveLot(mint, it.position.positionId, it.position.entryTime, canon) }
             fun ui(raw: java.math.BigInteger): Double = try { raw.toBigDecimal().movePointLeft(scale).toDouble() } catch (_: Throwable) { 0.0 }
             val exitPx = ts?.lastPrice?.takeIf { it > 0.0 && it.isFinite() }
                 ?: if (canon.entryPriceUsd > 0.0) canon.entryPriceUsd * (proceedsSol / sliceCost) else 0.0
@@ -23936,13 +23948,21 @@ class Executor(
                 economicEventId = "LIVE_SELL_RESUME_7362:$sig",
             )
             if (ts != null) {
-                // Local position follows the wallet: zero on terminal, residual on partial.
-                try {
-                    ts.position = if (terminal) ts.position.copy(qtyToken = 0.0, pendingVerify = false)
-                    else ts.position.copy(qtyToken = ui(walletRaw), costSol = (remainingCost - sliceCost).coerceAtLeast(0.0))
-                } catch (_: Throwable) {}
-                recordTrade(ts, trade)
-                if (!terminal) resumedSlicePosted8769(ts, mint, sig, canon.positionId, soldRaw, proceedsSol, sliceCost)
+                // A manual holding in this wallet is never a recovered bot remainder.
+                val stillOurs = synchronized(ts) {
+                    val lot = ts.position
+                    if (lot.isPaperPosition || !com.lifecyclebot.engine.sell.ExitLotProof9645.sameLiveLot(
+                            mint, lot.positionId, lot.entryTime, canon)) false
+                    else {
+                        ts.position = if (terminal) lot.copy(qtyToken = 0.0, pendingVerify = false)
+                        else lot.copy(qtyToken = ui(postRaw), costSol = (remainingCost - sliceCost).coerceAtLeast(0.0))
+                        true
+                    }
+                }
+                if (stillOurs) {
+                    recordTrade(ts, trade)
+                    if (!terminal) resumedSlicePosted8769(ts, mint, sig, canon.positionId, soldRaw, proceedsSol, sliceCost)
+                } else TradeHistoryStore.recordTrade(trade)
             } else {
                 TradeHistoryStore.recordTrade(trade)
             }
@@ -24098,7 +24118,7 @@ class Executor(
             val decision = com.lifecyclebot.engine.sell.SellRouteFinality8144.signatureDecision8144(sig, ageMs, status)
             val reuse = decision == com.lifecyclebot.engine.sell.SellRouteFinality8144.SigDecision8144.REUSE_PENDING
             if (!reuse) {
-                TradeVerifier.endSell(ts.mint)
+                TradeVerifier.endSell(ts.mint, sig)
                 if (decision == com.lifecyclebot.engine.sell.SellRouteFinality8144.SigDecision8144.LANDED_SELL_REMAINDER) {
                     scheduleLiveSellFinalizationResume7362(ts.mint, sig, wallet, ts)
                 }
@@ -24108,7 +24128,7 @@ class Executor(
                 "SELL_PENDING_SIG_DECISION_8144",
                 "mint=${ts.mint.take(10)} sig=${sig.take(16)} status=${status.name} ageMs=$ageMs decision=${decision.name}",
             )
-            if (reuse) sig else null
+            if (reuse) sig else TradeVerifier.activeSellSig(ts.mint)
         } catch (_: Throwable) { sig }
     }
 
@@ -24355,18 +24375,38 @@ class Executor(
                     receiptCapture8527: com.lifecyclebot.engine.truth.CanonicalPartialReceipt8527.Capture8527? = null,
                     expectedLot: com.lifecyclebot.data.Position = ts.position): SellResult {
         if (baseQuoteSellRefused8096(ts.mint, reason)) return SellResult.FAILED_FATAL  // V5.0.8096
-        // V5.0.7948 — processTokenCycle sells inline on a supervisor worker whose 15 s
-        // budget ends in Thread.interrupt (runInterruptible). A live sell past that budget
-        // was killed mid quote / broadcast / verifySell and redispatched (5.0.7947: 355
-        // worker timeouts, 285 sell redispatches). On those threads the sell now runs on
-        // its own pool; CloseLease and the sell locks still single-flight it per mint.
-        val slipKey8756 = stopSlipTrigger8756(ts, reason)
-        val result8756 = if (com.lifecyclebot.engine.sell.ExitDispatchLatency7948.runsOffCallerThread(Thread.currentThread().name))
-            requestSellOffSupervisor7948(ts, reason, wallet, walletSol, receiptCapture8527, expectedLot)
-        else requestSellCore7948(ts, reason, wallet, walletSol, receiptCapture8527, expectedLot)
-        if (slipKey8756 != null && result8756 == SellResult.CONFIRMED)
-            try { com.lifecyclebot.engine.truth.StopSlip8756.noteLiveFill8756(slipKey8756, ts.lastExitPnlPct, ts.lastExitTs) } catch (_: Throwable) {}
-        return result8756
+        // Every full exit, including a protective request that did not originate at the partial door, owns one exact-lot
+        // attempt. Reuse only a matching inherited attempt; an unrelated ThreadLocal can never lend its receipt identity.
+        val inherited9510 = FullExitRefusal9510.current()?.takeIf { it.matches(ts.mint, expectedLot) }
+        val attempt9510 = inherited9510 ?: FullExitRefusal9510.begin(ts, expectedLot, reason)
+        return FullExitRefusal9510.within(attempt9510) {
+            // V5.0.7948 — processTokenCycle sells inline on a supervisor worker whose 15 s
+            // budget ends in Thread.interrupt (runInterruptible). A live sell past that budget
+            // was killed mid quote / broadcast / verifySell and redispatched (5.0.7947: 355
+            // worker timeouts, 285 sell redispatches). On those threads the sell now runs on
+            // its own pool; CloseLease and the sell locks still single-flight it per mint.
+            val slipKey8756 = stopSlipTrigger8756(ts, reason)
+            val refusal9510 = FullExitRefusal9510.current()
+            // V5.0.9644 — even when the supervisor stops waiting, the original exact-lot attempt keeps the canonical receipt
+            // carrier owned by the worker that continues. This changes no sell result or retry/lease/finality authority.
+            val trackedCapture9644 = receiptCapture8527 ?: refusal9510?.capture9644()
+            val result8756 = if (com.lifecyclebot.engine.sell.ExitDispatchLatency7948.runsOffCallerThread(Thread.currentThread().name))
+                requestSellOffSupervisor7948(ts, reason, wallet, walletSol, trackedCapture9644, expectedLot)
+            else {
+                refusal9510?.workerStarted9644()
+                try {
+                    requestSellCore7948(ts, reason, wallet, walletSol, trackedCapture9644, expectedLot).also {
+                        refusal9510?.workerCompleted9644(it.name, trackedCapture9644?.receipt)
+                    }
+                } catch (t: Throwable) {
+                    refusal9510?.workerCompleted9644("ERROR_${t.javaClass.simpleName}", trackedCapture9644?.receipt)
+                    throw t
+                }
+            }
+            if (slipKey8756 != null && result8756 == SellResult.CONFIRMED)
+                try { com.lifecyclebot.engine.truth.StopSlip8756.noteLiveFill8756(slipKey8756, ts.lastExitPnlPct, ts.lastExitTs) } catch (_: Throwable) {}
+            result8756
+        }
     }
 
     /** V5.0.8756 — a live price-loss stop's trigger (StopSlip8756): its key, or null for any other exit / paper. */
@@ -24403,15 +24443,23 @@ class Executor(
                                              receiptCapture8527: com.lifecyclebot.engine.truth.CanonicalPartialReceipt8527.Capture8527? = null,
                     expectedLot: com.lifecyclebot.data.Position): SellResult {
         val refusal9510 = FullExitRefusal9510.current()
-        val future7948 = try {
-            com.lifecyclebot.engine.sell.ExitDispatchLatency7948.supervisorSellExecutor.submit(
-                java.util.concurrent.Callable { FullExitRefusal9510.within(refusal9510) {
-                    requestSellCore7948(ts, reason, wallet, walletSol, receiptCapture8527, expectedLot)
-                } },
-            )
-        } catch (_: Throwable) {
-            return requestSellCore7948(ts, reason, wallet, walletSol, receiptCapture8527, expectedLot)
+        fun runWorker9644(): SellResult {
+            refusal9510?.workerStarted9644()
+            return try {
+                requestSellCore7948(ts, reason, wallet, walletSol, receiptCapture8527, expectedLot).also {
+                    refusal9510?.workerCompleted9644(it.name, receiptCapture8527?.receipt)
+                }
+            } catch (t: Throwable) {
+                refusal9510?.workerCompleted9644("ERROR_${t.javaClass.simpleName}", receiptCapture8527?.receipt)
+                throw t
+            }
         }
+        val future7948 = FullExitRefusal9510.dispatchOnce(
+            com.lifecyclebot.engine.sell.ExitDispatchLatency7948.supervisorSellExecutor,
+            java.util.concurrent.Callable { FullExitRefusal9510.within(refusal9510) {
+                runWorker9644()
+            } },
+        )
         return try {
             future7948.get(com.lifecyclebot.engine.sell.ExitDispatchLatency7948.SUPERVISOR_SELL_WAIT_MS_7948, java.util.concurrent.TimeUnit.MILLISECONDS)
         } catch (_: java.util.concurrent.TimeoutException) {
@@ -24703,7 +24751,7 @@ class Executor(
                 }
                 try { SellDecisionMatrixReport.recordPreSellDefer(ts.mint, ts.symbol ?: "?", requestReason, "CLOSE_AUTHORITY_WAIT") } catch (_: Throwable) {}
                 try { com.lifecyclebot.engine.truth.ExitStageTiming7876.noteQueueCause8087(ts.mint, "CLOSE_AUTHORITY_${closeGuard.reason.take(32)}") } catch (_: Throwable) {}   // V5.0.8488
-                return SellResult.WAITING_BALANCE_PROOF
+                return FullExitRefusal9510.result(ts, SellResult.WAITING_BALANCE_PROOF, "CLOSE_AUTHORITY_WAIT")
             }
         }
         if (isLivePositionEarly) StopBroadcast8363.releaseWait8363(ts, requestReason)  // V5.0.8363 — a stop is never merged into a proof wait
@@ -24722,7 +24770,7 @@ class Executor(
                     runtimeGeneration = try { BotRuntimeController.currentGeneration() } catch (_: Throwable) { 0L },
                 )
                 try { SellDecisionMatrixReport.recordPreSellDefer(ts.mint, ts.symbol ?: "?", requestReason, "BALANCE_PROOF_WAIT_MERGE") } catch (_: Throwable) {}
-                return SellResult.WAITING_BALANCE_PROOF
+                return FullExitRefusal9510.result(ts, SellResult.WAITING_BALANCE_PROOF, "BALANCE_PROOF_WAIT_MERGE")
             }
         }
 
@@ -25023,9 +25071,9 @@ class Executor(
     private fun fullExitFromPartialDoor8769(ts: TokenState, reason: String, wallet: SolanaWallet?, walletBalance: Double,
                                             delivery8527: com.lifecyclebot.engine.truth.CanonicalPartialReceipt8527.Delivery8527?,
                                             receipt6566: ((PartialSellReceipt6566) -> Unit)?) {
-        val capture8769 = com.lifecyclebot.engine.truth.CanonicalPartialReceipt8527.Capture8527(delivery8527)
         val lot9510 = ts.position
         val attempt9510 = FullExitRefusal9510.begin(ts, lot9510, reason)
+        val capture8769 = attempt9510.captureWithDelivery(delivery8527)
         val full8769 = FullExitRefusal9510.within(attempt9510) {
             requestSell(ts, reason, wallet, walletBalance, receiptCapture8527 = capture8769, expectedLot = lot9510)
         }
@@ -25731,7 +25779,7 @@ class Executor(
                                     sig = finalSig, tokenAmount = sellQtyHere, traderTag = "MEME",
                                 )
                                 onLog("🚨 PARTIAL SELL meta.err ${ts.symbol}: ${vsr.txErr} — position unchanged.", ts.mint)
-                                TradeVerifier.endSell(ts.mint)
+                                TradeVerifier.endSell(ts.mint, finalSig)
                                 return
                             }
                             TradeVerifier.Outcome.INCONCLUSIVE_PENDING,
@@ -25742,16 +25790,16 @@ class Executor(
                                     "⏳ PARTIAL VERIFY INCONCLUSIVE: tokens-clear AND SOL-return not BOTH proven within 60s — leaving position open & qty unchanged. Reconciler will adopt later.",
                                     sig = finalSig, tokenAmount = sellQtyHere, traderTag = "MEME",
                                 )
-                                TradeVerifier.endSell(ts.mint)
+                                TradeVerifier.endSell(ts.mint, finalSig)
                                 return
                             }
                             null -> {
-                                TradeVerifier.endSell(ts.mint)
+                                TradeVerifier.endSell(ts.mint, finalSig)
                                 return
                             }
                         }
                     }
-                    TradeVerifier.endSell(ts.mint)
+                    TradeVerifier.endSell(ts.mint, finalSig)
                     
                     val proof7835 = verifiedSlice7835 ?: return
                     val partialCompletion8527 = com.lifecyclebot.engine.truth.CanonicalPartialReceipt8527.Capture8527(delivery8527)
@@ -26169,7 +26217,35 @@ class Executor(
                 canonical.lifecycle == com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.Lifecycle.PARTIALLY_CLOSED)
     }
 
+    /**
+     * V5.0.9644 — the lower full-exit door is also called directly by risk/sweep paths. Give those calls the same
+     * exact-lot worker and canonical-receipt continuity as requestSell; an inherited attempt is reused only when it
+     * matches this lot. This wrapper is observational only: [doSellCore9510] retains every existing authority result.
+     */
     internal fun doSell(ts: TokenState, reason: String,
+                       wallet: SolanaWallet?, walletSol: Double,
+                       identity: TradeIdentity? = null,
+                       expectedPositionId8521: String? = null,
+                       expectedPaper8521: Boolean? = null,
+                       receiptCapture8527: com.lifecyclebot.engine.truth.CanonicalPartialReceipt8527.Capture8527? = null,
+                       expectedLot: com.lifecyclebot.data.Position? = null): SellResult {
+        val lot9510 = expectedLot ?: ts.position
+        val inherited9510 = FullExitRefusal9510.current()?.takeIf { it.matches(ts.mint, lot9510) }
+        val attempt9510 = inherited9510 ?: FullExitRefusal9510.begin(ts, lot9510, reason)
+        val capture9510 = receiptCapture8527 ?: attempt9510.capture9644()
+        return FullExitRefusal9510.within(attempt9510) {
+            attempt9510.workerStarted9644()
+            try {
+                doSellCore9510(ts, reason, wallet, walletSol, identity, expectedPositionId8521, expectedPaper8521,
+                    capture9510, expectedLot).also { attempt9510.workerCompleted9644(it.name, capture9510.receipt) }
+            } catch (t: Throwable) {
+                attempt9510.workerCompleted9644("ERROR_${t.javaClass.simpleName}", capture9510.receipt)
+                throw t
+            }
+        }
+    }
+
+    private fun doSellCore9510(ts: TokenState, reason: String,
                        wallet: SolanaWallet?, walletSol: Double,
                        identity: TradeIdentity? = null,
                        expectedPositionId8521: String? = null,
@@ -28782,7 +28858,8 @@ class Executor(
         // A recovered row without a runtime anchor may use only one current
         // LIVE meme position. The mirror can return a paper, stale or fabricated id.
         var canonicalMatches9497 = 0
-        val anchorPidLive7129 = ts.position.positionId.trim()
+        val reserveLot9645 = ts.position
+        val anchorPidLive7129 = reserveLot9645.positionId.trim()
         val terminalPidLive6455 = if (anchorPidLive7129.isNotBlank()) {
             try { PipelineHealthCollector.labelInc("LIVE_SELL_PID_FROM_BUY_ANCHOR_7129") } catch (_: Throwable) {}
             anchorPidLive7129
@@ -28793,7 +28870,8 @@ class Executor(
                         !com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.isCryptoAltTraderOwned8082(it)
                     if (matches9497) canonicalMatches9497++
                     matches9497
-                }?.positionId.orEmpty()
+                }?.takeIf { com.lifecyclebot.engine.sell.ExitLotProof9645.sameLiveLot(
+                    ts.mint, anchorPidLive7129, reserveLot9645.entryTime, it) }?.positionId.orEmpty()
             } catch (_: Throwable) { canonicalMatches9497 = -1; "" }
         }
         val reserveResultLive6455 = com.lifecyclebot.engine.truth.PositionStateLedger6454
@@ -28813,9 +28891,15 @@ class Executor(
             // An absent row or competing reservation proves no sale. The caller releases
             // only its own execution lock in finally. Leave any other verifier intact.
             sellWait9265(ts.mint, "WAIT_RESERVE_$reserveResultLive6455")
-            return liveReserveRefusal9489(reserveResultLive6455)
+            return FullExitRefusal9510.result(ts, liveReserveRefusal9489(reserveResultLive6455), "RESERVATION_${reserveResultLive6455.name}")
         }
         liveSellReservedPid7317.set(terminalPidLive6455)
+        val reserved9645 = com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.getPosition(terminalPidLive6455)
+        if (reserved9645 == null || reserveLot9645.isPaperPosition ||
+            !com.lifecyclebot.engine.sell.SellLot.matches(reserveLot9645, ts.position) ||
+            !com.lifecyclebot.engine.sell.ExitLotProof9645.sameLiveLot(ts.mint, anchorPidLive7129, reserveLot9645.entryTime, reserved9645)) {
+            return FullExitRefusal9510.result(ts, SellResult.WAITING_POSITION_PROOF, "RESERVATION_LOT_UNVERIFIED")
+        }
         // V5.0.6486 — canonical LIVE sell mutation occurs only inside
         // SellFinalizationCoordinator after tx-meta proves consumed raw qty and SOL proceeds.
         val tradeId = identity ?: TradeIdentityManager.getOrCreate(ts.mint, ts.symbol, ts.source)
@@ -30277,7 +30361,7 @@ class Executor(
                                 sig = sig,
                             )
                         } catch (_: Throwable) {}
-                        TradeVerifier.endSell(ts.mint)
+                        TradeVerifier.endSell(ts.mint, sig)
                         throw RuntimeException("Sell failed on-chain: ${vsr.txErr}")
                     }
                     TradeVerifier.Outcome.INCONCLUSIVE_PENDING,
@@ -30467,7 +30551,7 @@ class Executor(
                 // sell. Prefer the live canonical position's BigInteger remainder
                 // (same scale as this sell), paired with its remaining cost so the
                 // proportional basis stays on one unit of account.
-                val canon7362 = liveCanonicalOpen7362(ts.mint)?.takeIf {
+                val canon7362 = reserved9645.takeIf {
                     val cost7362 = it.entryCostSol - it.soldCostBasisSol
                     it.remainingQtyRaw.signum() > 0 && it.quantityScale == decFinal && cost7362.isFinite() && cost7362 > 0.0
                 }
@@ -30519,11 +30603,20 @@ class Executor(
                     sellSig = sig,
                     traderTag = "MEME",
                     receiptCapture8527 = nativeCompletion8527,
+                    expectedLot9645 = reserved9645,
                 )
                 if (finality.pendingRetry) return SellResult.FAILED_RETRYABLE
+                if (finality.finalState != com.lifecyclebot.engine.sell.TxMetaSellFinalizer.FinalState.CLEARED) {
+                    // The coordinator already booked this slice. Do not journal a full close or clear a remaining lot.
+                    nativeCompletion8527.publishSettled8527()
+                    com.lifecyclebot.engine.sell.SellReconciler.requestUrgentTick("FULL_EXIT_REMAINDER")
+                    return SellResult.FAILED_RETRYABLE
+                }
             } catch (e: Throwable) {
-                com.lifecyclebot.engine.ErrorLogger.warn("Executor",
-                    "SellFinalizationCoordinator [final] threw (non-fatal): ${e.message}")
+                try { com.lifecyclebot.engine.ErrorLogger.warn("Executor",
+                    "SellFinalizationCoordinator [final] pending: ${e.message}") } catch (_: Throwable) {}
+                try { com.lifecyclebot.engine.sell.SellReconciler.requestUrgentTick("SELL_FINALITY_PENDING_RETRY_FINALIZE_EXCEPTION") } catch (_: Throwable) {}
+                return SellResult.FAILED_RETRYABLE
             }
 
             // ═══ V5.9.1530 — ATOMIC SELL_FINALIZE (close authority at the source) ═══

@@ -157,7 +157,11 @@ class Aate8094EmergencyExitDeterminismTest {
         val src = src("engine/truth/CanonicalFinalityPersistence6486.kt")
         val mig = src.substringAfter("private fun migrateAcksToStore8094(").substringBefore("private fun writeConsumer8094(")
         // the store is written BEFORE the prefs keys are removed
-        assertTrue(mig.indexOf("for (c in consumers) writeConsumer8094(c)") < mig.indexOf("p.edit().apply { moved.forEach { remove(it) } }.apply()"))
+        val write = mig.indexOf("val failed = consumers.filterNot { try { writeConsumer8094(it)")
+        val remove = mig.indexOf("if (failed.isEmpty() && moved.isNotEmpty()) p.edit().apply { moved.forEach { remove(it) } }.apply()")
+        assertTrue("never remove the original ACKs after a refused write", write >= 0 && remove > write)
+        assertTrue(mig.contains("failed.forEach(::markDirty8094)"))
+        assertTrue(src.contains("if (!com.lifecyclebot.engine.LearningPersistence.saveTogetherVerified8386(blobs)) return false"))
         assertTrue(mig.contains("if (!com.lifecyclebot.engine.LearningPersistence.ready()) return"))
     }
 

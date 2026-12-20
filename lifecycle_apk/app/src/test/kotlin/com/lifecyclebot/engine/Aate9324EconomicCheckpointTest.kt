@@ -266,4 +266,22 @@ class Aate9324EconomicCheckpointTest {
         assertEquals(listOf("new"), owner.snapshot().map { it.positionId })
         assertTrue(owner.replayFrame9324().provenanceComplete)
     }
+
+    @Test fun onlyARestoredLiveBuyMayAcknowledgeTheExactJournalRow() = Fixture().use { f ->
+        val receipt = buy("lot", targetMint).copy(mode = "live", lane = "EXPRESS", assetClassTag = "SOLANA_TOKEN",
+            idempotencyKey = "buy_live_tx_signature")
+        f.boot()
+        append(receipt)
+        drain()
+        assertNull(owner.restoredBuy9644("lot", "signature"))
+        f.boot()
+        assertEquals(receipt, owner.restoredBuy9644("lot", "signature"))
+        assertNull(owner.restoredBuy9644("reentry", "signature"))
+        assertNull(owner.restoredBuy9644("lot", "another"))
+        owner.resetForTest()
+        assertNull(owner.restoredBuy9644("lot", "signature"))
+        f.seed(listOf(receipt.copy(mode = "paper")))
+        f.boot()
+        assertNull(owner.restoredBuy9644("lot", "signature"))
+    }
 }

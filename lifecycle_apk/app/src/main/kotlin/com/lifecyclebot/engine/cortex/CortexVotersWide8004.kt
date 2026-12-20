@@ -81,12 +81,12 @@ internal object CortexVotersWide8004 {
     private fun dev(ts: TokenState): String? =
         try { com.lifecyclebot.engine.OperatorRegistry.getDevWallet(ts.mint)?.takeIf { it.isNotBlank() } } catch (_: Throwable) { null }
 
-    private fun committee(ts: TokenState): Map<String, Int>? =
-        com.lifecyclebot.v3.scoring.EducationSubLayerAI.peekEntryScores7895(ts.mint)?.takeIf { it.isNotEmpty() }
+    private fun committee(ts: TokenState, now: Long): Map<String, Int>? =
+        com.lifecyclebot.v3.scoring.EducationSubLayerAI.peekEntryScores7895(ts.mint, now)?.takeIf { it.isNotEmpty() }
 
     /** Σ score × weight(layer) / Σ weight — a committee where each layer counts by what it has proven. */
-    private fun weighted(ts: TokenState, w: (String) -> Double): Double? {
-        val c = committee(ts) ?: return null
+    private fun weighted(ts: TokenState, now: Long, w: (String) -> Double): Double? {
+        val c = committee(ts, now) ?: return null
         var num = 0.0; var den = 0.0
         for ((k, s) in c) { val wt = w(k); if (wt.isFinite() && wt > 0.0) { num += s * wt; den += wt } }
         return if (den > 0.0) num / den else null
@@ -190,29 +190,29 @@ internal object CortexVotersWide8004 {
             }
         },
         // ── Harvard / education stack ──
-        v("HARVARD_APPROVAL_NUDGE", "HARVARD", e(-2.0, 0.5, 3.5, 6.5), "harvard_approval") { ts, _, _ ->
-            committee(ts)?.let { com.lifecyclebot.v3.scoring.EducationSubLayerAI.approvalBoostFor(it) }?.takeIf { it.second != "NO_SIG" }?.first?.toDouble()
+        v("HARVARD_APPROVAL_NUDGE", "HARVARD", e(-2.0, 0.5, 3.5, 6.5), "harvard_approval") { ts, _, now ->
+            committee(ts, now)?.let { com.lifecyclebot.v3.scoring.EducationSubLayerAI.approvalBoostFor(it) }?.takeIf { it.second != "NO_SIG" }?.first?.toDouble()
         },
-        v("HARVARD_ACCURACY_COMMITTEE", "HARVARD", ADJ, "harvard_weighted") { ts, _, _ ->
-            weighted(ts) { k -> com.lifecyclebot.v3.scoring.EducationSubLayerAI.getLayerAccuracy(k) }
+        v("HARVARD_ACCURACY_COMMITTEE", "HARVARD", ADJ, "harvard_weighted") { ts, _, now ->
+            weighted(ts, now) { k -> com.lifecyclebot.v3.scoring.EducationSubLayerAI.getLayerAccuracy(k) }
         },
-        v("HARVARD_SHARPE_COMMITTEE", "HARVARD", ADJ, "harvard_weighted") { ts, _, _ ->
-            weighted(ts) { k -> com.lifecyclebot.v3.scoring.EducationSubLayerAI.getLayerSharpe(k).coerceAtLeast(0.0) }
+        v("HARVARD_SHARPE_COMMITTEE", "HARVARD", ADJ, "harvard_weighted") { ts, _, now ->
+            weighted(ts, now) { k -> com.lifecyclebot.v3.scoring.EducationSubLayerAI.getLayerSharpe(k).coerceAtLeast(0.0) }
         },
-        v("HARVARD_BULL_EXPECTANCY", "HARVARD", PCT, "harvard_weighted") { ts, _, _ ->
-            committee(ts)?.filterValues { it > 5 }?.keys?.map { com.lifecyclebot.v3.scoring.EducationSubLayerAI.getLayerExpectancyPct(it) }
+        v("HARVARD_BULL_EXPECTANCY", "HARVARD", PCT, "harvard_weighted") { ts, _, now ->
+            committee(ts, now)?.filterValues { it > 5 }?.keys?.map { com.lifecyclebot.v3.scoring.EducationSubLayerAI.getLayerExpectancyPct(it) }
                 ?.filter { it.isFinite() && it != 0.0 }?.takeIf { it.isNotEmpty() }?.average()
         },
-        v("HARVARD_BULL_LAYERS", "HARVARD", e(2.5, 5.5, 9.5, 14.5), "harvard_count") { ts, _, _ -> committee(ts)?.count { it.value > 5 }?.toDouble() },
-        v("HARVARD_BEAR_LAYERS", "HARVARD", e(0.5, 2.5, 5.5, 9.5), "harvard_count") { ts, _, _ -> committee(ts)?.count { it.value < -5 }?.toDouble() },
+        v("HARVARD_BULL_LAYERS", "HARVARD", e(2.5, 5.5, 9.5, 14.5), "harvard_count") { ts, _, now -> committee(ts, now)?.count { it.value > 5 }?.toDouble() },
+        v("HARVARD_BEAR_LAYERS", "HARVARD", e(0.5, 2.5, 5.5, 9.5), "harvard_count") { ts, _, now -> committee(ts, now)?.count { it.value < -5 }?.toDouble() },
         v("HARVARD_LANE_EXPECTANCY", "HARVARD", PCT, "harvard_lane") { _, lane, _ ->
             fin(com.lifecyclebot.v3.scoring.EducationSubLayerAI.getLayerExpectancyPct(lane))?.takeIf { it != 0.0 }
         },
-        v("TRUSTNET_COMMITTEE", "HARVARD", ADJ, "trust_network") { ts, _, _ ->
-            weighted(ts) { k -> com.lifecyclebot.v3.scoring.AITrustNetworkAI.getTrustWeight(k) }
+        v("TRUSTNET_COMMITTEE", "HARVARD", ADJ, "trust_network") { ts, _, now ->
+            weighted(ts, now) { k -> com.lifecyclebot.v3.scoring.AITrustNetworkAI.getTrustWeight(k) }
         },
-        v("BOOTSTRAP_COMMITTEE", "HARVARD", ADJ, "bootstrap_weights") { ts, _, _ ->
-            weighted(ts) { k -> com.lifecyclebot.v3.scoring.BootstrapAdaptiveEngine.getMultiplier(k) }
+        v("BOOTSTRAP_COMMITTEE", "HARVARD", ADJ, "bootstrap_weights") { ts, _, now ->
+            weighted(ts, now) { k -> com.lifecyclebot.v3.scoring.BootstrapAdaptiveEngine.getMultiplier(k) }
         },
         // ── behaviour stack ──
         v("BEHAVIOR_LEARNING_ADJ", "BEHAVIOR", ADJ, "behavior_learning") { ts, lane, _ ->

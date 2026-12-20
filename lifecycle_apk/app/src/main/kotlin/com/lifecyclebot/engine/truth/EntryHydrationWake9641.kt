@@ -48,8 +48,10 @@ object EntryHydrationWake9641 {
         if (!after.priceUsd.isFinite() || after.priceUsd <= 0.0 || after.priceObservedAtMs <= 0L)
             return Outcome9641.NO_USABLE_PRICE
         val beforeUsable = before.priceUsd.isFinite() && before.priceUsd > 0.0 && before.priceObservedAtMs > 0L
-        val changed = !beforeUsable || after.revision > before.revision ||
-            after.priceObservedAtMs > before.priceObservedAtMs || after.priceUsd != before.priceUsd
+        // Revision includes unrelated pool, safety and flow writes. Only the price itself
+        // can end a price wait. Accept same-clock corrections but never an older sample.
+        val changed = !beforeUsable || after.priceObservedAtMs > before.priceObservedAtMs ||
+            (after.priceObservedAtMs == before.priceObservedAtMs && after.priceUsd != before.priceUsd)
         return if (changed) Outcome9641.ADVANCED else Outcome9641.UNCHANGED
     }
 

@@ -1,6 +1,7 @@
 package com.lifecyclebot.engine
 
 import com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441
+import com.lifecyclebot.engine.truth.HeldExitQuote8189
 import java.math.BigInteger
 
 /**
@@ -112,7 +113,8 @@ object PositionProof8189 {
                 .append(" recon=").append(bucket.name)
                 .append(" cost=").append("%.4f".format(p.entryCostSol))
                 .append(" lineage=").append(lineage8189(p))
-                .append(" mark=").append(mark8189(p.mint, nowMs))
+                .append(" pid=").append(p.positionId).append(" openedMs=").append(p.openedAtMs)
+                .append(" mark=").append(mark8189(p, nowMs))
                 .append(" hold=").append(hold8189(p.mint))
                 .append(" protect=").append(protect8189(p, nowMs))
                 .append(" route=").append(route8189(p.mint, read?.second, p.mint in frozen, signed, nowMs))
@@ -128,7 +130,21 @@ object PositionProof8189 {
         (try { com.lifecyclebot.engine.truth.OnChainCost8024.cachedVerdict8189(p.mint) } catch (_: Throwable) { null })
             ?: "NOT_READ(entry=${p.entryPriceSource.take(20).ifBlank { "-" }})"
 
-    private fun mark8189(mint: String, nowMs: Long): String {
+    internal fun freshForFloor(p: CanonicalPositionAuthority6441.Position, q: HeldExitQuote8189.Quote8189?, now: Long): Boolean {
+        if (q == null || !HeldExitQuote8189.usable8189(q, now) ||
+            !ProfitFloorBook9499.fresh(q.observedAtMs, now) || q.rawQty != p.remainingQtyRaw ||
+            q.rawQty.signum() <= 0 || p.openedAtMs <= 0L || q.observedAtMs < p.openedAtMs ||
+            p.positionId.isBlank() || !p.mode.equals("live", true) ||
+            (p.lifecycle != CanonicalPositionAuthority6441.Lifecycle.OPEN &&
+                p.lifecycle != CanonicalPositionAuthority6441.Lifecycle.PARTIALLY_CLOSED) ||
+            q.proceedsSol == null || !q.proceedsSol.isFinite() || q.proceedsSol <= 0.0) return false
+        if (q.positionId8521.isNotBlank() && q.positionId8521 != p.positionId) return false
+        return if (q.lotId9496.isNotBlank()) HeldExitQuote8189.bound9496(q, p.mint, p)
+               else q.positionId8521 == p.positionId
+    }
+
+    private fun mark8189(p: CanonicalPositionAuthority6441.Position, nowMs: Long): String {
+        val mint = p.mint
         val m = try {
             com.lifecyclebot.engine.truth.CanonicalPriceMarkRegistry6522.get(mint, com.lifecyclebot.engine.truth.CanonicalMarkPurpose6570.EXIT_ECONOMIC)
         } catch (_: Throwable) { null }
@@ -137,8 +153,9 @@ object PositionProof8189 {
         val quoteText = if (q != null) " heldQuote=%.4g/%s".format(q.priceUsd, age(nowMs, q.observedAtMs)) else ""
         val risk = try { com.lifecyclebot.engine.truth.CanonicalPriceMarkRegistry6522.heldRiskMark(mint) } catch (_: Throwable) { null }
         val riskText = risk?.let { " riskMark=%.4g@%s/%s purpose=%s".format(it.priceUsd.value.toDouble(), it.source.take(28), age(nowMs, it.timestampMs), it.purpose.name) }.orEmpty()
-        val quoteFresh = q != null && nowMs - q.observedAtMs in 0L..60_000L
-        return markText + quoteText + " sellQuoteFresh=$quoteFresh" + riskText
+        val quoteFresh = freshForFloor(p, q, nowMs)
+        val provenance = if (q == null) "" else " quotedRaw=${q.rawQty} source=${q.source} observedAtMs=${q.observedAtMs}"
+        return markText + quoteText + " sellQuoteFresh=$quoteFresh" + provenance + riskText
     }
 
     private fun hold8189(mint: String): String {
@@ -162,7 +179,8 @@ object PositionProof8189 {
             return try { com.lifecyclebot.perps.CryptoAltTrader.ownerProof8866(p.positionId, nowMs) } catch (_: Throwable) { "CRYPTO_ALT[unread]" }
         }
         val l = try { com.lifecyclebot.engine.truth.ProtectiveExitScheduler6450.latch(p.positionId) } catch (_: Throwable) { null }
-        return l?.let { "LATCHED_${it.kind.name}" } ?: "ARMED"
+        return l?.let { "LATCHED_${it.kind.name}" }
+            ?: HeldProtectionEvidence.checks.report(p.positionId, p.mint, p.openedAtMs, nowMs)
     }
 
     private fun route8189(mint: String, readAtMs: Long?, frozen: Boolean, signed: Boolean, nowMs: Long): String {
@@ -171,6 +189,8 @@ object PositionProof8189 {
             com.lifecyclebot.engine.sell.SellRouteEndpoint8144.Venue8144.UNKNOWN
         }
         val known = venue != com.lifecyclebot.engine.sell.SellRouteEndpoint8144.Venue8144.UNKNOWN
-        return readiness8189(frozen, signed, inFlight, readAtMs?.let { nowMs - it }, known) + "(${venue.name})"
+        val evidence = com.lifecyclebot.engine.sell.SellRouteVenueProbe8144.evidence(mint, nowMs)
+        return readiness8189(frozen, signed, inFlight, readAtMs?.let { nowMs - it }, known) +
+            "(${venue.name}) probe=$evidence"
     }
 }

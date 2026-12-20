@@ -145,9 +145,11 @@ object SpecialistBrainBridge7542 {
             ts.safety.hardBlockReasons.isEmpty() && ts.lastMcap.isFinite() && ts.lastMcap > 0.0 &&
             ts.lastLiquidityUsd.isFinite() && ts.lastLiquidityUsd > 0.0 && ts.lastPrice.isFinite() && ts.lastPrice > 0.0
         val decisions = linkedMapOf<String,NativeOpportunityPolicy8522.Decision>()
+        var committee: Map<String, Opinion>? = null
         val effective = original.mapValues { (lane, opinion) ->
             if (!constraints || !NativeOpportunityPolicy8522.canConsider8522(opinion)) opinion else {
-                val projected = com.lifecyclebot.engine.cortex.Cortex7885.operatorOpportunity8522(ts, lane, mode, nowMs, original)
+                val captured = committee ?: com.lifecyclebot.engine.cortex.FrozenOpinions9645.freeze(original).also { committee = it }
+                val projected = com.lifecyclebot.engine.cortex.Cortex7885.operatorOpportunity8522(ts, lane, mode, nowMs, captured)
                 val decision = NativeOpportunityPolicy8522.decision8522(opinion, projected.decision.name, projected.rawEdgePct,
                     projected.mint, projected.mode, projected.candidateVersion, projected.featureRevision, nowMs, projected.assessmentAtMs,
                     projected.inputAtMs, projected.mint == ts.mint && projected.lane == lane && projected.candidateVersion == version)
@@ -513,7 +515,7 @@ object SpecialistBrainBridge7542 {
         // DataOrchestrator and these native lanes already use score-like bands.
         val vol=ts.volatility?.takeIf{it.isFinite()}?:abs(ts.meta.avgAtr)
         val v3=marketInputs8522.v3Score;val v3c=marketInputs8522.v3Confidence
-        val liquidity9467 = ts.lastLiquidityUsd
+        val liquidity9467 = marketInputs8522.nativeRead9645?.liquidity ?: ts.lastLiquidityUsd
         val firedSetups9467 = linkedMapOf<String, String?>()
         fun liquidityContext9467(lane: String): LaneAgeLiquidityTruth8140.LearnedContext9467? {
             val setup = firedSetup8535(ts, lane, now)
@@ -548,9 +550,9 @@ object SpecialistBrainBridge7542 {
         val out=linkedMapOf<String,Opinion>()
         if (owns7828("QUALITY")) out["QUALITY"]=try{val x=QualityTraderAI.evaluate(ts.mint,ts.symbol,price,ts.lastMcap,liquidity9467,bp.toInt(),ageMin,holders,top,v3,false,liquidityContext9467("QUALITY"));op("QUALITY",x.shouldEnter,x.qualityScore,x.qualityScore,x.positionSizeSol,x.reason,"LIQUIDITY_DEPTH_QUALITY","quality_native_entry","quality_native_exit",1.35,0.95,1.15,setOf("QUALITY_DEPTH","HOLDER_DISTRIBUTION","V3"))}catch(t:Throwable){err("QUALITY",t)}
         if (owns7828("BLUECHIP")) out["BLUECHIP"]=try{val x=BlueChipTraderAI.evaluate(ts.mint,ts.symbol,price,ts.lastMcap,liquidity9467,top,bp,v3,v3c,mom,vol,liquidityContext9467("BLUECHIP"));op("BLUECHIP",x.shouldEnter,if(x.entryScore>0)x.entryScore else x.confidence,x.confidence,x.positionSizeSol,x.reason,"MAINSTREAM_CRYPTO_SWING","bluechip_native_swing","bluechip_native_exit",2.1,1.0,1.35,setOf("BLUECHIP_DEPTH","MCAP_LIQ_SANITY","SWING"))}catch(t:Throwable){err("BLUECHIP",t)}
-        if (owns7828("SHITCOIN")) out["SHITCOIN"]=try{val x=ShitCoinTraderAI.evaluate(mint=ts.mint,symbol=ts.symbol,currentPrice=price,marketCapUsd=ts.lastMcap,liquidityUsd=ts.lastLiquidityUsd,topHolderPct=top,buyPressurePct=shitcoinEvidence8527.buyPressurePct,momentum=shitcoinInputs8527.momentumPct,volatility=shitcoinEvidence8527.volatility,tokenAgeMinutes=ageMin,launchPlatform=platform,devWallet=shitcoinEvidence8527.devWallet,devHoldPct=shitcoinEvidence8527.devHoldPct,bundlePct=shitcoinInputs8527.bundlePct,socialScore=shitcoinEvidence8527.socialScore,hasWebsite=shitcoinEvidence8527.hasWebsite,hasTwitter=shitcoinEvidence8527.hasTwitter,hasTelegram=shitcoinEvidence8527.hasTelegram,hasGithub=false,isDexBoosted=boosted,dexTrendingRank=if(trending)1 else 0,graduationProgress=shitcoinEvidence8527.graduationProgress,recordEducationScores=true,tokenState8077=ts);op("SHITCOIN",x.shouldEnter,if(x.entryScore>0)x.entryScore else x.confidence,x.confidence,x.positionSizeSol,x.reason,"VOLUME_IGNITION_SCALP","shitcoin_native_meme_entry","shitcoin_native_exit",0.9,0.8,1.0,setOf("MEME_EDGE","BUNDLE","SOCIAL_CACHE","GRADUATION")).let{onLaneBar7948(it,ShitCoinTraderAI.getFluidScoreThreshold(),ShitCoinTraderAI.getFluidConfidenceThreshold())}}catch(t:Throwable){err("SHITCOIN",t)}
+        if (owns7828("SHITCOIN")) out["SHITCOIN"]=try{val x=ShitCoinTraderAI.evaluate(mint=ts.mint,symbol=ts.symbol,currentPrice=price,marketCapUsd=ts.lastMcap,liquidityUsd=liquidity9467,topHolderPct=top,buyPressurePct=shitcoinEvidence8527.buyPressurePct,momentum=shitcoinInputs8527.momentumPct,volatility=shitcoinEvidence8527.volatility,tokenAgeMinutes=ageMin,launchPlatform=platform,devWallet=shitcoinEvidence8527.devWallet,devHoldPct=shitcoinEvidence8527.devHoldPct,bundlePct=shitcoinInputs8527.bundlePct,socialScore=shitcoinEvidence8527.socialScore,hasWebsite=shitcoinEvidence8527.hasWebsite,hasTwitter=shitcoinEvidence8527.hasTwitter,hasTelegram=shitcoinEvidence8527.hasTelegram,hasGithub=false,isDexBoosted=boosted,dexTrendingRank=if(trending)1 else 0,graduationProgress=shitcoinEvidence8527.graduationProgress,recordEducationScores=true,tokenState8077=ts);op("SHITCOIN",x.shouldEnter,if(x.entryScore>0)x.entryScore else x.confidence,x.confidence,x.positionSizeSol,x.reason,"VOLUME_IGNITION_SCALP","shitcoin_native_meme_entry","shitcoin_native_exit",0.9,0.8,1.0,setOf("MEME_EDGE","BUNDLE","SOCIAL_CACHE","GRADUATION")).let{onLaneBar7948(it,ShitCoinTraderAI.getFluidScoreThreshold(),ShitCoinTraderAI.getFluidConfidenceThreshold())}}catch(t:Throwable){err("SHITCOIN",t)}
         if (owns7828("EXPRESS")) out["EXPRESS"]=try{val x=SpecialistInputParity8527.express8527(ts, marketInputs8522);op("EXPRESS",x.shouldRide,x.confidence,x.confidence,x.positionSizeSol,x.reason,"VOLUME_IGNITION_SCALP","express_native_${x.rideType.name.lowercase()}","express_native_exit",0.55,0.75,0.95,setOf("EXPRESS","MOMENTUM_1H","PRICE_5M","VOLUME_ACCELERATION"))}catch(t:Throwable){err("EXPRESS",t)}
-        if (owns7828("MOONSHOT")) out["MOONSHOT"]=try{val x=MoonshotTraderAI.scoreToken(ts.mint,ts.symbol,ts.lastMcap,ts.lastLiquidityUsd,moonshotInputs8527.volumeScore,bp,rug,v3.toDouble(),v3c.toDouble(),moonshotInputs8527.phase,paper,runner);op("MOONSHOT",x.eligible,x.score,x.confidence.toInt(),x.suggestedSizeSol,x.rejectReason.ifBlank{"MOONSHOT_NATIVE_ALLOW"},"DIAMOND_HANDS_RUNNER","moonshot_native_runner","moonshot_native_runner_exit",2.8,0.92,1.55,setOf("MOONSHOT","RUNNER","LAUNCH_PHASE","MFE_TRAIL"),scaleMax=x.scaleMax8535)
+        if (owns7828("MOONSHOT")) out["MOONSHOT"]=try{val x=MoonshotTraderAI.scoreToken(ts.mint,ts.symbol,ts.lastMcap,liquidity9467,moonshotInputs8527.volumeScore,bp,rug,v3.toDouble(),v3c.toDouble(),moonshotInputs8527.phase,paper,runner);op("MOONSHOT",x.eligible,x.score,x.confidence.toInt(),x.suggestedSizeSol,x.rejectReason.ifBlank{"MOONSHOT_NATIVE_ALLOW"},"DIAMOND_HANDS_RUNNER","moonshot_native_runner","moonshot_native_runner_exit",2.8,0.92,1.55,setOf("MOONSHOT","RUNNER","LAUNCH_PHASE","MFE_TRAIL"),scaleMax=x.scaleMax8535)
             // V5.0.8535 §P0-07 — MOONSHOT's conviction on ITS pass bar and 150 scale: 101 / 120 / 150 no longer tie at 100.
             .let{if(x.effectiveFloor8535>0)onLaneBar7948(it,x.effectiveFloor8535,(x.effectiveFloor8535*100.0/x.scaleMax8535).toInt()) else it}}catch(t:Throwable){err("MOONSHOT",t)}
         if (owns7828("PROJECT_SNIPER")) out["PROJECT_SNIPER"]=try{val x=ProjectSniperAI.assessTarget(ts,price);op("PROJECT_SNIPER",x.shouldEngage,x.confidence,x.confidence,x.positionSizeSol,x.reason,"DEGEN_MICRO_SNIPE","sniper_native_pre_ignition","sniper_native_fast_exit",0.45,0.55,0.85,setOf("SNIPER","LAUNCH_PHASE","BUYER_BREADTH","DEV_FLOW"))}catch(t:Throwable){err("PROJECT_SNIPER",t)}
@@ -559,7 +561,7 @@ object SpecialistBrainBridge7542 {
             // NOT_A_DIP 0 % on every unhydrated coin: 8529 PRICE_HISTORY_UNOBSERVED 735, 0 allows). The lane either waits
             // for its history and asks for it (WAIT_FOR_DIP_HISTORY_8535, a data state, not a market judgement), or reads
             // the hunter's dated row reference as a lower-bound prior high; the bounce witness still needs the bot's own tape.
-            val static8555 = DipHunterAI.staticRefusal8555(ts.lastMcap, ts.lastLiquidityUsd, ageMin / 60.0)   // V5.0.8555 — static gates first
+            val static8555 = DipHunterAI.staticRefusal8555(ts.lastMcap, liquidity9467, ageMin / 60.0)   // V5.0.8555 — static gates first
             val dipRef8535 = com.lifecyclebot.engine.market.DipHistory8535.ref(ts.mint, now)
             val dipState8535 = com.lifecyclebot.engine.market.DipHistory8535.stateOf(nativeHistory8521.high, nativeHistory8521.bouncePrices.size, dipRef8535, price)
             if (static8555 != null) {
@@ -577,7 +579,7 @@ object SpecialistBrainBridge7542 {
             }}catch(t:Throwable){err("DIP_HUNTER",t)}
         if (owns7828("MANIPULATED")) out["MANIPULATED"]=try{val x=SpecialistInputParity8527.manipulated8527(ts, marketInputs8522, paper);op("MANIPULATED",x.shouldEnter,x.manipScore,x.manipScore,x.positionSizeSol,x.reason,"VOLUME_IGNITION_SCALP","manipulated_native_pump_ride","manipulated_native_fast_exit",0.4,0.6,0.82,setOf("MANIPULATION","BUNDLE","ORDER_FLOW"))}catch(t:Throwable){err("MANIPULATED",t)}
         if (owns7828("TREASURY")) out["TREASURY"]=try{val x=TreasuryBrain.evaluate(ts);val floor8031=treasuryFloorOk8031(ts);val ok=x.category!="SKIP"&&x.score>=50.0&&floor8031;op("TREASURY",ok,x.score.toInt(),x.score.toInt(),0.0,if(!floor8031)"TREASURY_ROLE_FLOOR_8031" else x.reasons.joinToString(";").ifBlank{x.category},"CASHFLOW_SCALP","treasury_native_confirmed_scalp","treasury_native_bank",0.75,x.sizeMultiplier.coerceIn(0.3,1.15),0.9,setOf("TREASURY_BRAIN","MOMENTUM_5M_15M","EMA_FAN","DEPTH"))}catch(t:Throwable){err("TREASURY",t)}
-        if (owns7828("CASHGEN")) out["CASHGEN"]=try{val x=CashGenerationAI.evaluate(ts.mint,ts.symbol,price,ts.lastLiquidityUsd,top,bp,v3,v3c,mom,vol,ts.source,ts.lastPriceSource,ts.lastPriceDex,ageMin,ownerLane="CASHGEN");op("CASHGEN",x.shouldEnter,if(x.entryScore>0)x.entryScore else x.confidence,x.confidence,x.positionSizeSol,x.reason,"CASHFLOW_SCALP","cashgen_native_cashflow","cashgen_native_quick_bank",0.55,0.82,0.78,setOf("CASHGEN","LIQUIDITY_DEPTH","ORDER_FLOW","TURNOVER"))}catch(t:Throwable){err("CASHGEN",t)}
+        if (owns7828("CASHGEN")) out["CASHGEN"]=try{val x=CashGenerationAI.evaluate(ts.mint,ts.symbol,price,liquidity9467,top,bp,v3,v3c,mom,vol,ts.source,ts.lastPriceSource,ts.lastPriceDex,ageMin,ownerLane="CASHGEN");op("CASHGEN",x.shouldEnter,if(x.entryScore>0)x.entryScore else x.confidence,x.confidence,x.positionSizeSol,x.reason,"CASHFLOW_SCALP","cashgen_native_cashflow","cashgen_native_quick_bank",0.55,0.82,0.78,setOf("CASHGEN","LIQUIDITY_DEPTH","ORDER_FLOW","TURNOVER"))}catch(t:Throwable){err("CASHGEN",t)}
         if (owns7828("CYCLIC")) out["CYCLIC"]=try{val x=CyclicTradeEngine.evaluateCandidate7542(ts,!paper);op("CYCLIC",x.eligible,x.score,x.confidence,0.0,x.reason,"CYCLIC_COMPOUND","cyclic_native_compound_pick","cyclic_inherit_owner_exit",1.35,0.72,1.18,setOf("CYCLIC","COMPOUND","V3","SELLABILITY"))}catch(t:Throwable){err("CYCLIC",t)}
 
         AllocMeter9261.end9263("NATIVE_LANES_9413", lanes9413)
@@ -782,7 +784,7 @@ object SpecialistBrainBridge7542 {
     internal fun handoffRead8527(o: Opinion) =
         com.lifecyclebot.engine.truth.AdmissionHandoff8144.LaneRead8144(
             o.lane, o.eligible, maxOf(o.score, o.confidence), o.reason,
-            NativeOpportunityPolicy8522.selectionPriority8522(o))
+            NativeOpportunityPolicy8522.selectionPriority8522(o), o.firedSetup8535, o.signalAtMs8535)
 
     private fun registerElection8136(s: Snapshot) {
         try {
@@ -814,11 +816,20 @@ object SpecialistBrainBridge7542 {
             }
             if (version > 0L && views.values.any { it.eligible && it.ownable } && RuntimeModeAuthority.isLive()) {
                 val generation = BotRuntimeController.currentGeneration()
-                if (BotRuntimeController.isLiveGeneration(generation))
-                    OfferWake9499.live.offer(OfferWake9499.Offer(s.mint, version, generation, s.evaluatedAtMs))
+                if (BotRuntimeController.isLiveGeneration(generation)) {
+                    val proof = s.marketInputs8522?.nativeRead9645
+                    val earlyUntil = if (proof != null && proof.earlyUntil > 0L && proof.mode == "LIVE" &&
+                        proof.generation == generation && proof.version == version && proof.matches(s.mint, s.evaluatedAtMs) &&
+                        s.originalOpinions8522.values.any { o ->
+                            o.authoritative && o.eligible && views[o.lane]?.let { it.eligible && it.ownable } == true &&
+                                OfferWake9499.earlyLane(o.lane, o.firedSetup8535, o.signalAtMs8535, s.evaluatedAtMs)
+                        }) proof.earlyUntil else 0L
+                    OfferWake9499.live.offer(OfferWake9499.Offer(s.mint, version, generation, s.evaluatedAtMs, earlyUntil))
+                }
             }
         } catch (_: Throwable) {}
         // V5.0.8144 — a sniper hand-off arrives only when its receiver has judged the token (and the runner trace's first read).
-        try { com.lifecyclebot.engine.truth.AdmissionHandoff8144.onNativeSnapshot8144(s.mint, s.evaluatedAtMs, s.opinions.values.filter { it.authoritative }.map { handoffRead8527(it) }) } catch (_: Throwable) {}
+        try { com.lifecyclebot.engine.truth.AdmissionHandoff8144.onNativeSnapshot8144(s.mint, s.evaluatedAtMs, s.opinions.values.filter { it.authoritative }.map { handoffRead8527(it) },
+            s.marketInputs8522?.nativeRead9645, s.originalOpinions8522) } catch (_: Throwable) {}
     }
 }

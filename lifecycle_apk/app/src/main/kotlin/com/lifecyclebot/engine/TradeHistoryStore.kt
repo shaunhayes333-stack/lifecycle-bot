@@ -421,6 +421,19 @@ object TradeHistoryStore {
             db.execSQL("CREATE INDEX IF NOT EXISTS idx_side ON $TABLE(side)")
         }
 
+        // Existing v11 installations need these seeks as well as newly created journals.
+        // Keep the original journal usable if a device lacks space for an optional index.
+        override fun onOpen(db: SQLiteDatabase) {
+            super.onOpen(db)
+            if (!db.isReadOnly) try {
+                db.execSQL("CREATE INDEX IF NOT EXISTS idx_buy_recovery ON $TABLE(side, mode, reason, economic_event_id, id)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS idx_buy_signature ON $TABLE(sig) WHERE sig <> ''")
+                db.execSQL("CREATE INDEX IF NOT EXISTS idx_economic_event_id ON $TABLE(economic_event_id)")
+            } catch (_: android.database.SQLException) {
+                try { PipelineHealthCollector.labelInc("JOURNAL_RECOVERY_INDEX_UNAVAILABLE") } catch (_: Exception) {}
+            }
+        }
+
         override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
             if (oldVersion < 5) {
                 try { db.execSQL("ALTER TABLE $TABLE ADD COLUMN proof_state TEXT NOT NULL DEFAULT ''") } catch (_: Throwable) {}
@@ -841,6 +854,7 @@ object TradeHistoryStore {
 
     private fun fallbackPositionId(t: Trade): String {
         if (t.positionId.isNotBlank()) return t.positionId
+        if (LiveJournalParent.isSale(t)) return ""
         val entryTs = when {
             t.entryTsMs > 0L -> t.entryTsMs
             isBuyLike(t.side) -> t.ts
@@ -855,8 +869,9 @@ object TradeHistoryStore {
         val enrichedByIndex = mutableMapOf<Int, Trade>()
         rows.withIndex().sortedBy { it.value.ts }.forEach { indexed ->
             val row = indexed.value
-            val key = "${row.mode.lowercase()}|${row.mint}"
-            val source = if (isBuyLike(row.side)) row else lastBuyByModeMint[key]
+            val key = if (row.mode.equals("live", true)) "live|${row.mint}|${row.positionId}"
+                else "${row.mode.lowercase()}|${row.mint}"
+            val source = if (isBuyLike(row.side)) row else LiveJournalParent.matching(row, lastBuyByModeMint[key])
             val entryTs = when {
                 row.entryTsMs > 0L -> row.entryTsMs
                 (source?.entryTsMs ?: 0L) > 0L -> source!!.entryTsMs
@@ -877,6 +892,7 @@ object TradeHistoryStore {
             }
             val soldQty = when {
                 row.soldQtyToken > 0.0 -> row.soldQtyToken
+                LiveJournalParent.isSale(row) -> LiveJournalParent.consumed(row)
                 // V5.0.7785 — proceeds/cost is a return multiple, not a token
             // quantity. A terminal SELL sold the position; a partial without a
             // supplied quantity stays unknown (0) rather than invented.
@@ -884,7 +900,7 @@ object TradeHistoryStore {
                 else -> 0.0
             }
             val enriched = row.copy(
-                positionId = row.positionId.ifBlank {
+                positionId = if (LiveJournalParent.isSale(row)) row.positionId else row.positionId.ifBlank {
                     source?.positionId?.takeIf { it.isNotBlank() } ?: if (row.mint.isNotBlank() && entryTs > 0L) "${row.mode.uppercase()}:${row.mint}:$entryTs" else ""
                 },
                 entryTsMs = entryTs,
@@ -911,7 +927,7 @@ object TradeHistoryStore {
         val priorBuy: Trade? = if (isBuyLike(t.side) || t.mint.isBlank()) null else try {
             synchronized(lock) { lastBuyByModeAndMint8269[buyLookupKey8269(t)] }
         } catch (_: Throwable) { null }
-        val source: Trade? = if (isBuyLike(t.side)) t else priorBuy
+        val source: Trade? = if (isBuyLike(t.side)) t else LiveJournalParent.matching(t, priorBuy)
         val entryTs = when {
             t.entryTsMs > 0L -> t.entryTsMs
             (source?.entryTsMs ?: 0L) > 0L -> source!!.entryTsMs
@@ -932,6 +948,7 @@ object TradeHistoryStore {
         }
         val soldQty = when {
             t.soldQtyToken > 0.0 -> t.soldQtyToken
+                LiveJournalParent.isSale(t) -> LiveJournalParent.consumed(t)
             // V5.0.7785 — proceeds/cost is a return multiple, not a token
             // quantity. A terminal SELL sold the position; a partial without a
             // supplied quantity stays unknown (0) rather than invented.
@@ -940,7 +957,7 @@ object TradeHistoryStore {
         }
         val remainingQty = JournalQuantity9279.remainder(t.side, t.canonicalConsumedRaw, t.remainingRawQty, t.tokenDecimals, t.remainingQtyToken, null, soldQty) ?: if (isBuyLike(t.side)) entryQty else 0.0
         val enriched = t.copy(
-            positionId = t.positionId.ifBlank {
+            positionId = if (LiveJournalParent.isSale(t)) t.positionId else t.positionId.ifBlank {
                 source?.positionId?.takeIf { it.isNotBlank() } ?: if (t.mint.isNotBlank() && entryTs > 0L) "${t.mode.uppercase()}:${t.mint}:$entryTs" else ""
             },
             entryTsMs = entryTs,
@@ -1126,7 +1143,11 @@ object TradeHistoryStore {
         // gap that was entirely unbinned fallback exits.
         if (normalizedMode.isBlank() && isJournalSellLike(trade.side) && trade.mint.isNotBlank()) {
             val inheritedMode = try {
-                synchronized(lock) { lastNamedBuyByMint8269[trade.mint]?.tradingMode }
+                synchronized(lock) {
+                    if (LiveJournalParent.isSale(trade))
+                        LiveJournalParent.matching(trade, lastBuyByModeAndMint8269[buyLookupKey8269(trade)])?.tradingMode
+                    else lastNamedBuyByMint8269[trade.mint]?.tradingMode
+                }
             } catch (_: Throwable) { null }
             if (!inheritedMode.isNullOrBlank()) {
                 normalizedMode = normalizeTradeModeName(inheritedMode)
@@ -2070,6 +2091,109 @@ object TradeHistoryStore {
                     .sortedByDescending { it.ts }
         }
         return out
+    }
+
+    /**
+     * V5.0.9644 — bounded restart cursor for BUY rows created by the 7948
+     * journal repair but still missing their exact economic-event receipt.
+     *
+     * This deliberately returns only identity fields.  Loading the complete
+     * journal here would recreate the heap/GC failure this repair is meant to
+     * survive.  A row remains eligible until the signature-exact chain receipt
+     * is recorded and [markLiveBuyBackfillEconomicRecovered9644] durably links
+     * that event to this journal row.
+     */
+    internal data class BuyBackfillRecovery9644(
+        val positionId: String,
+        val mint: String,
+        val signature: String,
+        val openedAtMs: Long,
+        val rowId: Long,
+    )
+
+    private val receiptPageLock = Any()
+    private var beforeBuyId9644 = Long.MAX_VALUE
+
+    internal fun liveBuyBackfillsNeedingEconomicRecovery9644(limit: Int = 8): List<BuyBackfillRecovery9644> = synchronized(receiptPageLock) {
+        val database = db ?: return emptyList()
+        val bounded = limit.coerceIn(1, 16)
+        val out = ArrayList<BuyBackfillRecovery9644>(bounded)
+        try {
+            database.query(
+                TradeDbHelper.TABLE,
+                arrayOf("position_id", "mint", "sig", "entry_ts_ms", "id"),
+                "side = ? AND mode = ? AND reason = ? AND position_id <> '' AND sig <> '' AND economic_event_id = '' AND id < ?",
+                arrayOf("BUY", "live", "LIVE_BUY_JOURNAL_BACKFILL_7948", beforeBuyId9644.toString()),
+                null, null, "id DESC", bounded.toString(),
+            ).use { c ->
+                while (c.moveToNext()) {
+                    out.add(
+                        BuyBackfillRecovery9644(
+                            rowId = c.getLong(c.getColumnIndexOrThrow("id")),
+                            positionId = c.getString(c.getColumnIndexOrThrow("position_id")),
+                            mint = c.getString(c.getColumnIndexOrThrow("mint")),
+                            signature = c.getString(c.getColumnIndexOrThrow("sig")),
+                            openedAtMs = c.getLong(c.getColumnIndexOrThrow("entry_ts_ms")),
+                        ),
+                    )
+                }
+            }
+        } catch (_: Exception) {
+            try { PipelineHealthCollector.labelInc("JOURNAL_RECOVERY_QUERY_FAILED") } catch (_: Exception) {}
+            return emptyList()
+        }
+        beforeBuyId9644 = if (out.size == bounded) out.last().rowId else Long.MAX_VALUE
+        out
+    }
+
+    /** Exact durable acknowledgement for one recovered 7948 BUY receipt. */
+    internal fun markLiveBuyBackfillEconomicRecovered9644(
+        row: BuyBackfillRecovery9644,
+        economicEventId: String,
+        position: com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.Position,
+    ): Boolean {
+        if (row.signature.isBlank() || economicEventId != "buy_live_tx_${row.signature}") return false
+        if (position.mode != "live" || position.positionId != row.positionId || position.mint != row.mint ||
+            row.openedAtMs <= 0 || position.openedAtMs != row.openedAtMs || position.tokenDecimals !in 0..18 ||
+            position.quantityScale != position.tokenDecimals) return false
+        val database = db ?: return false
+        // Refuse a replacement between proof lookup and the conditional update. Never lock the
+        // position book across SQLite IO. A new snapshot is reconsidered on the next page rotation.
+        if (com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.getPosition(row.positionId) !== position) return false
+        val updated = try {
+            val values = ContentValues().apply { put("economic_event_id", economicEventId) }
+            database.update(
+                TradeDbHelper.TABLE,
+                values,
+                "side = ? AND mode = ? AND reason = ? AND position_id = ? AND sig = ? AND economic_event_id = '' AND id = ? AND mint = ? AND entry_ts_ms = ? AND ts = entry_ts_ms AND trading_mode = ? AND entry_raw_qty = ? AND token_decimals = ? AND entry_decimals = token_decimals AND entry_cost_sol = ? AND sol = entry_cost_sol AND proof_state = 'LIVE_SIG_CONFIRMED' AND NOT EXISTS (SELECT 1 FROM trades AS sibling WHERE sibling.sig <> '' AND sibling.sig = trades.sig AND sibling.side = 'BUY' AND sibling.mode = 'live' AND sibling.id <> trades.id) AND NOT EXISTS (SELECT 1 FROM trades AS linked WHERE linked.economic_event_id = 'buy_live_tx_' || trades.sig)",
+                arrayOf("BUY", "live", "LIVE_BUY_JOURNAL_BACKFILL_7948", row.positionId, row.signature,
+                    row.rowId.toString(), row.mint, row.openedAtMs.toString(), position.lane,
+                    position.originalQtyRaw.toString(), position.tokenDecimals.toString(), position.entryCostSol.toString()),
+            ) == 1
+        } catch (_: Exception) { false }
+        if (!updated) return false
+        durableEconomicEventIds.add(economicEventId)
+        synchronized(lock) {
+            val index = trades.indexOfFirst { t ->
+                t.positionId == row.positionId && t.mint == row.mint && t.mode == "live" && t.side == "BUY" &&
+                    t.sig == row.signature && t.reason == "LIVE_BUY_JOURNAL_BACKFILL_7948" && t.economicEventId.isEmpty() &&
+                    t.ts == row.openedAtMs && t.entryTsMs == row.openedAtMs && t.tradingMode == position.lane &&
+                    t.entryRawQty == position.originalQtyRaw && t.entryCostSol == position.entryCostSol &&
+                    t.sol == position.entryCostSol && t.tokenDecimals == position.tokenDecimals &&
+                    t.entryDecimals == position.tokenDecimals && t.proofState == "LIVE_SIG_CONFIRMED"
+            }
+            if (index >= 0) {
+                val old = trades[index]
+                val linked = old.copy(economicEventId = economicEventId)
+                trades[index] = linked
+                val key = buyLookupKey8269(old)
+                if (lastBuyByModeAndMint8269[key] === old) lastBuyByModeAndMint8269[key] = linked
+                if (lastNamedBuyByMint8269[old.mint] === old) lastNamedBuyByMint8269[old.mint] = linked
+                journalRevision7343.incrementAndGet()
+                latestBuyByMintCache9306.invalidate()
+            }
+        }
+        return true
     }
 
     fun getAllTradesFromDb(): List<Trade> {

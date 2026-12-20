@@ -3,7 +3,6 @@ package com.lifecyclebot.engine
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
-import android.content.ContentValues
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.Process
@@ -57,19 +56,30 @@ object ErrorLogger {
             }
     }
 
-    private var db: SQLiteDatabase? = null
+    @Volatile private var db: SQLiteDatabase? = null
     private var sessionId: String = UUID.randomUUID().toString().take(8)
     private const val MAX_LOGS = 500
 
     // V5.9.36: Off-thread DB writes to prevent main-thread ANR when the
     // app is flooded with log lines from parallel trader engines.
     private var ioThread: HandlerThread? = null
-    private var ioHandler: Handler? = null
+    @Volatile private var ioHandler: Handler? = null
     private val pendingWrites = AtomicInteger(0)
     private val droppedUnderPressure = AtomicLong(0L)
     private const val MAX_PENDING_WRITES = 300
     private const val HARD_MAX_PENDING_8821 = 2_000
     private val droppedHard8821 = AtomicLong(0L)
+    // V5.0.9644 — crash evidence has reserved capacity beyond ordinary/error pressure, but cannot own an unbounded
+    // number of Throwables while the SQLite thread is stalled. Capacity is returned as soon as a batch is drained.
+    private const val RESERVED_CRASH_PENDING_9644 = 64
+    private val pendingCrash9644 = AtomicInteger(0)
+    private val droppedCrash9644 = AtomicLong(0L)
+    private val failedRows9645 = AtomicLong()
+    private val cancelledRows9645 = AtomicLong()
+    private fun releaseRow9645(level: Level) {
+        pendingWrites.decrementAndGet()
+        if (level == Level.CRASH) pendingCrash9644.decrementAndGet()
+    }
     // V5.0.8821 — rows offered per component, so the report names what floods the log (bounded to 256 components).
     private val byComponent8821 = java.util.concurrent.ConcurrentHashMap<String, AtomicLong>()
     private fun noteComponent8821(component: String) {
@@ -127,7 +137,8 @@ object ErrorLogger {
         }
         // V5.0.8821 — ERROR / CRASH rows bypass the pressure bound above, so a flood of them (each carrying a Throwable and its
         // stack) could queue without limit: bc4c42e1 crashed with OutOfMemoryError on ErrorLoggerIO after 2.7 h while the log
-        // wrote 113,731 rows in 16 min. A hard ceiling holds for every level; a CRASH row still always queues.
+        // wrote 113,731 rows in 16 min. ERROR has the hard ceiling below; CRASH uses the separate bounded reservation in
+        // [reservePending8818], so crash evidence gets priority without retaining Throwables without limit.
         if (pendingWrites.get() > HARD_MAX_PENDING_8821 && level != Level.CRASH) {
             droppedHard8821.incrementAndGet()
             return
@@ -154,23 +165,42 @@ object ErrorLogger {
         if (level == Level.DEBUG) return
 
         val ts = System.currentTimeMillis()
-        // The fast pressure checks above are only advisory under concurrent writers.
-        // Reserve a slot before retaining a row. CRASH keeps its existing priority.
+        // V5.0.9644 — the two fast reads above are advisory only: concurrent producers can all observe the same value.
+        // Reserve the retained row with CAS before it owns a Throwable/message. CRASH keeps reserved priority beyond the
+        // ordinary/error ceilings while remaining bounded; those ceilings otherwise remain exactly 300 / 2,000 rows.
         val queued = reservePending8818(level)
         if (queued == 0) return
         try {
             queue8818.add(Pending8818(ts, level, component, message.take(1000), throwable, sessionId))
         } catch (t: Throwable) {
-            pendingWrites.decrementAndGet()
+            releaseRow9645(level)
             throw t
         }
         // V5.0.8818 — one flush runnable drains whatever has queued, in one transaction (see [flush8818]).
         // V5.0.8863 — an ERROR or CRASH row, or [FLUSH_NOW_ROWS_8863] rows waiting, is written at once; otherwise the rows
         // of the next [FLUSH_WAIT_MS_8863] share one transaction (see §8863 below).
-        if (level == Level.ERROR || level == Level.CRASH || queued >= FLUSH_NOW_ROWS_8863) {
-            if (urgentPosted8863.compareAndSet(false, true)) handler.post { flush8818(database) }
-        } else if (flushPosted8818.compareAndSet(false, true)) {
-            handler.postDelayed({ flush8818(database) }, FLUSH_WAIT_MS_8863)
+        val urgent = level == Level.ERROR || level == Level.CRASH || queued >= FLUSH_NOW_ROWS_8863
+        postFlush9645(handler, database, urgent)
+    }
+
+    private fun postFlush9645(handler: Handler?, database: SQLiteDatabase, urgent: Boolean) {
+        val posted = if (urgent) urgentPosted8863 else flushPosted8818
+        if (!posted.compareAndSet(false, true)) return
+        val accepted = try {
+            when {
+                handler == null -> false
+                urgent -> handler.post { flush8818(database) }
+                else -> handler.postDelayed({ flush8818(database) }, FLUSH_WAIT_MS_8863)
+            }
+        } catch (_: RuntimeException) { false }
+        if (accepted) return
+        // A stopped looper will not drain either runnable. Release only rows that
+        // we actually removed. An in-flight batch owns its own reservations.
+        posted.set(false)
+        while (true) {
+            val row = queue8818.poll() ?: break
+            releaseRow9645(row.level)
+            cancelledRows9645.incrementAndGet()
         }
     }
 
@@ -182,7 +212,13 @@ object ErrorLogger {
     // everything queued in a single transaction; the table is trimmed back to [MAX_LOGS] every [TRIM_EVERY_8818] rows by id
     // (ids only grow); the database runs write-ahead logging. Same rows, same columns, same logcat lines.
     private fun reservePending8818(level: Level): Int {
-        if (level == Level.CRASH) return pendingWrites.incrementAndGet()
+        if (level == Level.CRASH) {
+            if (Diagnostics9644.reserve(pendingCrash9644, RESERVED_CRASH_PENDING_9644) == 0) {
+                droppedCrash9644.incrementAndGet()
+                return 0
+            }
+            return pendingWrites.incrementAndGet()
+        }
         val isError = level == Level.ERROR
         val limit = if (isError) HARD_MAX_PENDING_8821 else MAX_PENDING_WRITES
         val slot = Diagnostics9644.reserve(pendingWrites, limit)
@@ -237,25 +273,32 @@ object ErrorLogger {
             try {
                 database.beginTransaction()
                 try {
-                    for (p in batch) writeToDb(database, p.ts, p.level.name, p.component, p.msg, p.throwable?.let(Diagnostics9644::stackPrefix), p.sid)
+                    // V5.0.9644 — compile once per transaction. The 9640 device wrote 639,692 rows; constructing a new
+                    // ContentValues plus SQLite insert program for every row was measured on ErrorLoggerIO. The same six
+                    // columns and bounded stack text now reuse one statement for this at-most-500-row batch.
+                    val insert9644 = database.compileStatement(
+                        "INSERT INTO error_logs(timestamp,level,component,message,stack_trace,session_id) VALUES(?,?,?,?,?,?)"
+                    )
+                    try {
+                        for (p in batch) writeToDb9644(insert9644, p.ts, p.level.name, p.component, p.msg,
+                            p.throwable?.let(Diagnostics9644::stackPrefix), p.sid)
+                    } finally { insert9644.close() }
                     database.setTransactionSuccessful()
                 } finally { database.endTransaction() }
                 rowsWritten8818.addAndGet(batch.size.toLong()); batches8818.incrementAndGet()
+                sinceTrim8818 += batch.size
+                if (sinceTrim8818 >= TRIM_EVERY_8818) { sinceTrim8818 = 0; trim8818(database) }
             } catch (e: Exception) {
+                failedRows9645.addAndGet(batch.size.toLong())
                 android.util.Log.e("ErrorLogger", "Failed to log batch: ${e.message}")
             }
-            sinceTrim8818 += batch.size
-            if (sinceTrim8818 >= TRIM_EVERY_8818) { sinceTrim8818 = 0; trim8818(database) }
         } finally {
             pendingWrites.addAndGet(-batch.size)
+            val crashRows9644 = batch.count { it.level == Level.CRASH }
+            if (crashRows9644 > 0) pendingCrash9644.addAndGet(-crashRows9644)
             // more arrived than one batch holds: drain again at once. Rows that arrived while this one was written wait for
             // the rows behind them (V5.0.8863), unless a flush is already due.
-            if (!queue8818.isEmpty() && flushPosted8818.compareAndSet(false, true)) {
-                val h = ioHandler
-                if (h == null) flushPosted8818.set(false)
-                else if (batch.size >= BATCH_MAX_8818) h.post { flush8818(database) }
-                else h.postDelayed({ flush8818(database) }, FLUSH_WAIT_MS_8863)
-            }
+            if (queue8818.isNotEmpty()) postFlush9645(ioHandler, database, batch.size >= BATCH_MAX_8818)
         }
     }
 
@@ -285,13 +328,15 @@ object ErrorLogger {
     /** Report line: rows written, transactions, trims, rows dropped under pressure, rows waiting. */
     fun statusLine8818(): String =
         "errorLog8818[rows=${rowsWritten8818.get()} transactions=${batches8818.get()} trims=${trims8818.get()} " +
-            "droppedUnderPressure=${droppedUnderPressure.get()} droppedHard8821=${droppedHard8821.get()} pending=${pendingWrites.get()} " +
+            "droppedUnderPressure=${droppedUnderPressure.get()} droppedHard8821=${droppedHard8821.get()} " +
+            "failedRows9645=${failedRows9645.get()} cancelledRows9645=${cancelledRows9645.get()} " +
+            "droppedCrash9644=${droppedCrash9644.get()} pending=${pendingWrites.get()} pendingCrash9644=${pendingCrash9644.get()} " +
             "top8821=${byComponent8821.entries.map { it.key to it.value.get() }.sortedByDescending { it.second }.take(8).joinToString(",") { "${it.first}:${it.second}" }} " +
             "rule=queued rows written in one transaction (rows wait up to ${FLUSH_WAIT_MS_8863}ms for each other; errors and $FLUSH_NOW_ROWS_8863 waiting rows at once), " +
             "table kept to the newest $MAX_LOGS rows of INFO and, on their own, the newest $MAX_LOGS of WARN/ERROR/CRASH]"
 
-    private fun writeToDb(
-        database: SQLiteDatabase,
+    private fun writeToDb9644(
+        statement: android.database.sqlite.SQLiteStatement,
         ts: Long,
         lvlName: String,
         component: String,
@@ -299,15 +344,14 @@ object ErrorLogger {
         stack: String?,
         sid: String,
     ) {
-        val values = ContentValues().apply {
-            put("timestamp", ts)
-            put("level", lvlName)
-            put("component", component)
-            put("message", msg)
-            put("stack_trace", stack)
-            put("session_id", sid)
-        }
-        database.insert("error_logs", null, values)
+        statement.clearBindings()
+        statement.bindLong(1, ts)
+        statement.bindString(2, lvlName)
+        statement.bindString(3, component)
+        statement.bindString(4, msg)
+        if (stack == null) statement.bindNull(5) else statement.bindString(5, stack)
+        statement.bindString(6, sid)
+        check(statement.executeInsert() != -1L) { "log row rejected" }
     }
 
     // ── Query methods ─────────────────────────────────────────────────

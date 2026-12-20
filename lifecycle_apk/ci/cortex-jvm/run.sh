@@ -80,6 +80,9 @@ python3 "$apk_dir/ci/test_executable_floor_9507.py" --deps-dir "$deps_dir"
 python3 "$apk_dir/ci/test_heard_progress_9508.py" --deps-dir "$deps_dir"
 python3 "$apk_dir/ci/test_pass_attribution_9508.py" --deps-dir "$deps_dir"
 python3 "$apk_dir/ci/test_pool_queue_9644.py" --deps-dir "$deps_dir"
+python3 "$apk_dir/ci/test_discovery_9645.py" --deps-dir "$deps_dir"
+python3 -m unittest discover -s "$apk_dir/../ci" -p 'test_receipt_cursor.py'
+python3 -m unittest discover -s "$apk_dir/../ci" -p 'test_chart_bounds.py'
 python3 "$apk_dir/../ci/run_canonical_exit_projection_9508.py" --deps-dir "$deps_dir"
 python3 "$apk_dir/ci/test_lane_observation_9510.py" --deps-dir "$deps_dir"
 python3 "$apk_dir/ci/test_authority_batch_9510.py" --deps-dir "$deps_dir"
@@ -220,6 +223,7 @@ java -Xmx1536m -cp "$deps_dir/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler \
   "$tests/Aate9508BuyerFlowAllocationTest.kt" \
   "$tests/Aate9507ApprovalPatternAllocationTest.kt" \
   "$tests/Aate8418FdgEvaluateTextTest.kt" "$tests/AateCyclicGateEvidenceTest.kt" "$tests/AateForwardLabelCostTest.kt" "$tests/AateBuildEvidenceTest.kt" "$tests/Aate9499OfferWorkerTest.kt" \
+  "$tests/Aate9645OfferPriorityTest.kt" \
   "$tests/Aate9499ReceiptsTest.kt" \
   "$tests/Aate9499RunnerTapeTest.kt" \
   "$tests/Aate9499FloorBookTest.kt" \
@@ -268,6 +272,7 @@ java -cp "$output_dir/tests.jar:$output_dir/production.jar:$classpath:$apk_dir/a
   com.lifecyclebot.engine.Aate9508BuyerFlowAllocationTest \
   com.lifecyclebot.engine.Aate9507ApprovalPatternAllocationTest \
   com.lifecyclebot.engine.Aate8418FdgEvaluateTextTest com.lifecyclebot.engine.AateCyclicGateEvidenceTest com.lifecyclebot.engine.AateForwardLabelCostTest com.lifecyclebot.engine.AateBuildEvidenceTest com.lifecyclebot.engine.Aate9499OfferWorkerTest \
+  com.lifecyclebot.engine.Aate9645OfferPriorityTest \
   com.lifecyclebot.engine.Aate9499ReceiptsTest \
   com.lifecyclebot.engine.Aate9499RunnerTapeTest \
   com.lifecyclebot.engine.Aate9499FloorBookTest \

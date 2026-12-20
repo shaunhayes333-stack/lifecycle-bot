@@ -199,6 +199,17 @@ object EconomicScorecard9037 {
         catch (_: Exception) { Double.NaN }
     }
 
+    /** Separate file snapshot taken at export time. Never substitute it for the report clock. */
+    internal fun writeCashAudit(out: Appendable, nowMs: Long = System.currentTimeMillis()) {
+        val rows = rows9037(nowMs - 7L * DAY_MS_9037)?.filter { it.atMs <= nowMs }
+        if (rows == null || !EconomicEventSchema6464.isReady8521()) {
+            out.append("\nCASH_AUDIT_UNAVAILABLE asOfMs=$nowMs\n")
+            return
+        }
+        val events = EconomicEventSchema6464.snapshot()
+        GrowthAccounting9528.read(rows, events).writeAudit(out, events, nowMs)
+    }
+
     /** The report's money block (DiagnosisBrief8438, section A). */
     fun block9037(nowMs: Long = System.currentTimeMillis()): String {
         val sb = StringBuilder(1024)

@@ -72,6 +72,33 @@ class Aate7948AccountingTest {
         assertEquals("LIVE_BALANCE_CONFIRMED", AccountingIntegrity7948.backfillBuyTrade7948(pos(), "")!!.proofState)
     }
 
+    @Test fun onlyAnExactRestoredReceiptMayLink() {
+        val p = pos()
+        val buy = com.lifecyclebot.engine.truth.EconomicEventSchema6464.Buy(
+            p.openedAtMs, "live", p.positionId, p.mint, p.symbol, "buy_live_tx_SIG",
+            p.entryCostSol, 0.0001, p.originalQtyRaw, p.entryPriceUsd, 6, 6, p.lane,
+        )
+        assertTrue(AccountingIntegrity7948.matchesRestoredBuy9644(p, "SIG", buy))
+        // A typed event records its append clock. It may follow the open, never precede it or follow this sweep.
+        assertTrue(AccountingIntegrity7948.matchesRestoredBuy9644(p, "SIG", buy.copy(atMs = 1_001L), 1_002L))
+        assertFalse(AccountingIntegrity7948.matchesRestoredBuy9644(p, "SIG", buy.copy(atMs = 999L), 1_002L))
+        assertFalse(AccountingIntegrity7948.matchesRestoredBuy9644(p, "SIG", buy.copy(atMs = 1_003L), 1_002L))
+        assertFalse(AccountingIntegrity7948.matchesRestoredBuy9644(p, "SIG", buy.copy(assetClassTag = "FOREX")))
+        assertFalse(AccountingIntegrity7948.matchesRestoredBuy9644(p, "SIG ", buy.copy(idempotencyKey = "buy_live_tx_SIG ")))
+        assertFalse(AccountingIntegrity7948.matchesRestoredBuy9644(p.copy(tokenDecimals = -1), "SIG", buy.copy(tokenDecimals = -1)))
+        for (bad in listOf(buy.copy(mode = "paper"), buy.copy(positionId = "other"),
+            buy.copy(mint = "other"), buy.copy(lane = ""), buy.copy(idempotencyKey = "buy_live_tx_OTHER"),
+            buy.copy(executedCostSol = 0.051), buy.copy(entryFeesSol = Double.NaN),
+            buy.copy(filledQty = BigInteger.ONE), buy.copy(quantityScale = 9),
+            buy.copy(tokenDecimals = 9), buy.copy(atMs = 0L))) {
+            assertFalse(AccountingIntegrity7948.matchesRestoredBuy9644(p, "SIG", bad))
+        }
+        assertEquals(15_000L, AccountingIntegrity7948.economicRetryDelay9644(1))
+        assertEquals(60_000L, AccountingIntegrity7948.economicRetryDelay9644(2))
+        assertEquals(300_000L, AccountingIntegrity7948.economicRetryDelay9644(3))
+        assertEquals(1_800_000L, AccountingIntegrity7948.economicRetryDelay9644(99))
+    }
+
     @Test fun coverage_line_reports_the_gap_and_journaling_clears_pending() {
         AccountingIntegrity7948.resetForTest7948()
         AccountingIntegrity7948.onLiveBuyCommitted7948("p1", 1L)
@@ -91,6 +118,10 @@ class Aate7948AccountingTest {
         assertTrue(src("engine/TradeHistoryStore.kt").contains("AccountingIntegrity7948.onLiveBuyJournaled7948(tradeToStore.positionId)"))
         assertTrue(src("engine/WalletReconciler.kt").contains("AccountingIntegrity7948.sweepLiveBuyJournal7948()"))
         assertTrue(src("engine/sell/LiveWalletReconciler.kt").contains("AccountingIntegrity7948.sweepLiveBuyJournal7948()"))
+        val integrity = src("engine/truth/AccountingIntegrity7948.kt")
+        assertTrue(integrity.contains("EconomicEventSchema6464.restoredBuy9644(row.positionId, row.signature)"))
+        assertFalse(integrity.contains("WalletManager.getWallet("))
+        assertFalse(integrity.contains("EconomicEventSchema6464.recordBuy("))
     }
 
     // ── host projection (5 canonical vs 4 host) ──────────────────────────────

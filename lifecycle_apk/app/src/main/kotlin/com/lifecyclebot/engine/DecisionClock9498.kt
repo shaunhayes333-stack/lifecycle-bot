@@ -28,11 +28,13 @@ internal class DecisionClock9498(private val capacity: Int = 3000) {
             m.px.isFinite() && m.px > 0
     }
 
-    @Synchronized fun offer(lot: Lot, at: Long, now: Long, mark: Mark, hold: Boolean, runner: Boolean): String {
+    @Synchronized fun offer(lot: Lot, at: Long, now: Long, mark: Mark, hold: Boolean, runner: Boolean,
+                            exclusion: String? = null): String {
         val status = when {
             lot.position.isBlank() || lot.mint.isBlank() -> "MISSING_ID"
-            at <= 0 || at > now || (hold && (lot.entry <= 0 || lot.entry > at)) -> "BAD_CLOCK"
-            !valid(mark, now) || mark.at > at || (hold && mark.at < lot.entry) -> "NO_CAUSAL_MARK"
+            exclusion != null -> exclusion
+            at <= 0 || at > now || (hold && lot.entry <= 0) || lot.entry > at -> "BAD_CLOCK"
+            !valid(mark, now) || mark.at > at || mark.at < lot.entry -> "NO_CAUSAL_MARK"
             last[lot]?.let { at <= it || (hold && at - it < DEDUP) } == true -> "DUPLICATE"
             queue.size >= capacity -> "FULL"
             else -> "TRACKED"

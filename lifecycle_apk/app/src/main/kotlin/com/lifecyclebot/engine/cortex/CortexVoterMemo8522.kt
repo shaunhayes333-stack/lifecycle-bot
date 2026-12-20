@@ -10,7 +10,8 @@ internal class CortexVoterMemo8522(
     private val ttlMs: Long = 3_000L,
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
-    private data class Memo(val input: Any, val priceAtMs: Long, val wallMs: Long, val readAtMs: Long, val values: DoubleArray)
+    private data class Memo(val input: Any, val priceAtMs: Long, val wallMs: Long, val readAtMs: Long, val values: DoubleArray,
+                            val lastSupplementAt: Long = readAtMs)
     private val held = ConcurrentHashMap<String, Memo>()
     // Fixed stripes bound lock memory as well as memo memory. A same-token burst cannot read 288 shared voters in parallel.
     private val locks = Array(128) { Any() }
@@ -21,7 +22,7 @@ internal class CortexVoterMemo8522(
     fun read(mint: String, input: Any, priceAtMs: Long, readAtMs: Long, core: BooleanArray?, order: IntArray,
              readOne: (Int) -> Double): DoubleArray = synchronized(locks[(mint.hashCode() and Int.MAX_VALUE) % locks.size]) {
         val wall = clock()
-        val memo = held[mint]?.takeIf { reusable(it.input === input, it.priceAtMs, priceAtMs, it.wallMs, wall,
+        val memo = held[mint]?.takeIf { it.lastSupplementAt <= readAtMs && reusable(it.input === input, it.priceAtMs, priceAtMs, it.wallMs, wall,
             it.readAtMs, readAtMs, ttlMs) }
         val out = DoubleArray(laneFree.size) { Double.NaN }
         for (i in order) {
@@ -40,12 +41,13 @@ internal class CortexVoterMemo8522(
             hits.incrementAndGet()
             // A newly answered core voter may help the remaining lanes. Never mutate a preceding prediction's array
             // or advance the memo's clock: old votes cannot become fresh because a different voter just answered.
-            val supplemented = memo.values.copyOf()
-            var changed = false
-            for (i in laneFree.indices) if (laneFree[i] && !supplemented[i].isFinite() && out[i].isFinite()) {
-                supplemented[i] = out[i]; changed = true
+            var supplemented: DoubleArray? = null
+            for (i in laneFree.indices) if (laneFree[i] && !memo.values[i].isFinite() && out[i].isFinite()) {
+                if (supplemented == null) supplemented = memo.values.copyOf()
+                supplemented[i] = out[i]
             }
-            if (changed) held.replace(mint, memo, memo.copy(values = supplemented))
+            if (supplemented != null)
+                held.replace(mint, memo, memo.copy(values = supplemented, lastSupplementAt = readAtMs))
         }
         out
     }
@@ -60,6 +62,6 @@ internal class CortexVoterMemo8522(
         internal fun reusable(sameObject: Boolean, priceAtThen: Long, priceAtNow: Long, readWallMs: Long, wallNowMs: Long,
                               readNowMs: Long, nowMs: Long, maxAgeMs: Long = 3_000L): Boolean =
             sameObject && priceAtThen == priceAtNow && wallNowMs >= readWallMs && wallNowMs - readWallMs <= maxAgeMs &&
-                kotlin.math.abs(nowMs - readNowMs) <= maxAgeMs
+                nowMs >= readNowMs && nowMs - readNowMs <= maxAgeMs
     }
 }

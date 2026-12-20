@@ -158,6 +158,8 @@ object EdgeModel8537 {
         val marketReclaim: Boolean = false,
         /** V5.0.8798 — every other learner column (LearnerColumns8798.NAMES order; empty for a row older than 8798). */
         val ext: DoubleArray = DoubleArray(0),
+        val scoreOrigin9645: String = "LEGACY_UNKNOWN",
+        val mode9645: String = "UNKNOWN",
     )
 
     /** Boolean facts the coin carried at the decision (bit flags in [Raw.flags]). */
@@ -529,6 +531,7 @@ object EdgeModel8537 {
             "costPct" to r.costPct, "holderVel" to r.holderVel, "txVel" to r.txVel, "curve" to r.curve, "turnover" to r.turnover,
             "newBuyers15s8666" to r.newBuyers15s8666,
         ).forEach { (k, v) -> raw.put(k, d8571(v)) }
+        raw.put("scoreOrigin9645", r.scoreOrigin9645).put("mode9645", r.mode9645)
         raw.put("sustainedDemand", r.sustainedDemand).put("marketReclaim", r.marketReclaim)
         if (r.ext.size == LearnerColumns8798.SIZE) raw.put("ext8798", LearnerColumns8798.toJson(r.ext))
         return org.json.JSONObject().put("raw", raw).put("pred", d8571(s.pred)).put("horizonMs", s.horizonMs)
@@ -550,7 +553,8 @@ object EdgeModel8537 {
                 d8571(r, "volAccel"), d8571(r, "top"), r.optString("phase"), d8571(r, "v3"), d8571(r, "costPct"),
                 d8571(r, "holderVel"), d8571(r, "txVel"), d8571(r, "curve"), d8571(r, "turnover"), r.optInt("flags"),
                 d8571(r, "newBuyers15s8666"), r.optBoolean("sustainedDemand"), r.optBoolean("marketReclaim"),
-                LearnerColumns8798.fromJson(r.optJSONObject("ext8798")))
+                LearnerColumns8798.fromJson(r.optJSONObject("ext8798")),
+                r.optString("scoreOrigin9645", "LEGACY_UNKNOWN"), r.optString("mode9645", "UNKNOWN"))
             j.optJSONArray("mind8767")?.let { a ->   // V5.0.8767 — the mind's frozen voters return with the pending decision
                 try { Mind8746.restoreFrozen8767(j.optString("mint"), raw.lane, j.optLong("at"), DoubleArray(a.length()) { a.optDouble(it, Double.NaN) }) } catch (_: Throwable) {}
             }
@@ -634,7 +638,11 @@ object EdgeModel8537 {
     fun rawCosted9069(ts: TokenState, laneRaw: String, costPct: Double, nowMs: Long): Raw = rawOf(ts, laneRaw, costPct, nowMs)
 
     /** Pure-ish: the raw observation of [ts] in [laneRaw] at [costPct] (playbook feature frame; unobserved stays NaN). */
-    private fun rawOf(ts: TokenState, laneRaw: String, costPct: Double, nowMs: Long): Raw {
+    private fun rawOf(ts: TokenState, laneRaw: String, costPct: Double, nowMs: Long, freeze: Boolean = false): Raw {
+        val cached = ts.lastV3Score
+        val entry = ts.entryScore.takeIf { it != 0.0 } ?: Double.NaN
+        val mode = if (freeze) com.lifecyclebot.engine.RuntimeModeAuthority.authority().name else "UNKNOWN"
+        val current = if (freeze) com.lifecyclebot.engine.cortex.CortexCoinStack9287.v3(ts.mint, mode, nowMs) else null
         val f = try { com.lifecyclebot.engine.cortex.LanePlaybook7907.features(ts, nowMs) } catch (_: Throwable) { null }
         fun pos(v: Double?) = v?.takeIf { it.isFinite() && it > 0.0 } ?: Double.NaN
         return Raw(
@@ -644,7 +652,9 @@ object EdgeModel8537 {
             chg5m = f?.chg5m ?: Double.NaN, chg1h = f?.chg1h ?: Double.NaN, volAccel = f?.volAccel ?: Double.NaN,
             top = f?.top ?: Double.NaN, phase = f?.launchPhase.orEmpty().ifBlank { phaseOf8553(f?.age ?: Double.NaN) },
             // V5.0.8803 — a coin V3 never scored has no score (47 % of the 5.0.8797 rows read v3 = 0, the default)
-            v3 = (ts.lastV3Score?.toDouble() ?: ts.entryScore.takeIf { it != 0.0 })?.takeIf { it.isFinite() } ?: Double.NaN, costPct = costPct,
+            v3 = cached?.toDouble() ?: entry.takeIf { it.isFinite() } ?: Double.NaN, costPct = costPct,
+            scoreOrigin9645 = EdgeScoreSource9645.origin(cached, entry, current?.state, current?.score),
+            mode9645 = mode,
             holderVel = f?.holderVel7978 ?: Double.NaN, txVel = f?.txVelocity ?: Double.NaN, curve = f?.curve7978 ?: Double.NaN,
             turnover = f?.turnover7978 ?: Double.NaN,
             flags = if (f == null) 0 else flagsOf(f.expertEntry7962, f.live7978, f.beta7978, f.migrated8308, f.structureHlReclaim,
@@ -662,7 +672,7 @@ object EdgeModel8537 {
     fun snapshot(ts: TokenState, laneRaw: String, costPct: Double, admitted: Boolean, nowMs: Long = System.currentTimeMillis(),
                  labelRecipe9043: String = ""): Snap? = try {
         val ready9329 = ensureLoaded()
-        val raw = rawOf(ts, laneRaw, costPct, nowMs)
+        val raw = rawOf(ts, laneRaw, costPct, nowMs, freeze = true)
         val x = vectorOf(raw)
         // The unavailable ridge contributes NaN; independently ready voters and their
         // frozen inputs retain this decision's clock. Nothing is rescored after restore.
@@ -712,6 +722,28 @@ object EdgeModel8537 {
     private val noNewPriceCount8803 = AtomicLong(0L)
 
     /** ForwardReturnLabeler7731.book (slot60): score the frozen prediction out of sample, THEN learn from the outcome. */
+    private val observations9645 = EdgeObservationBook9645()
+
+    /** Model lock held. The later label remains available in the evidence store,
+     * isolated from every reader of the training dataset. */
+    private fun firstObservation9645(s: Snap, net: Double, target: Double, filled: Boolean, witnessed: Boolean): Boolean {
+        val key = EdgeObservationBook9645.Key(s.mint, s.raw.lane.trim().uppercase(), s.atMs, s.horizonMs, s.raw.mode9645, s.modelEpoch)
+        val outcome = EdgeObservationBook9645.Outcome(filled, net, target, LabelSight9204.seen9204(), witnessed)
+        val result = observations9645.record(key, outcome)
+        if (result == EdgeObservationBook9645.Result.FIRST) return true
+        try {
+            PipelineHealthCollector.labelInc("EDGE_LABEL_9645_" + result.name)
+            val received = System.currentTimeMillis()
+            val receipt = org.json.JSONObject().put("lane", key.lane).put("setup", "UNKNOWN")
+                .put("decisionMs", key.at).put("horizonMs", key.horizon).put("recordedMs", received)
+                .put("mode", key.mode).put("filled", filled).put("net", net).put("witness", witnessed)
+                .put("seen", outcome.seen).put("disposition", result.name)
+            if (target.isFinite()) receipt.put("target", target)
+            archiveOrder9472(s, receipt, "EDGE_LABEL_9645")
+        } catch (_: Throwable) { archiveMiss9472() }
+        return false
+    }
+
     fun learn(s: Snap, netPct: Double, chainWitness: Boolean = false) {
         if (!netPct.isFinite()) return
         // V5.0.8842 — a pending label may arrive after a clean-learning reset. Its pre-reset timestamp and
@@ -754,11 +786,11 @@ object EdgeModel8537 {
         // The existing no-app-context path still learns in memory; it cannot claim a restored file.
         // Initialize inline when necessary: never await a task queued on this same IO worker.
         loadBlocking9329()
-        if (target9043.origin == FrozenEdgeTarget9043.DECISION_FROZEN) decisionTargets9043.incrementAndGet() else legacyTargets9043.incrementAndGet()
         // V5.0.8875 — the analyst's answer frozen with this decision, read before the mind consumes the frozen voters
         val llmP8875 = try { LlmBands8875.frozenP8875(Mind8746.frozenFor8767(s.mint, s.raw.lane, s.atMs)) } catch (_: Throwable) { Double.NaN }
-        try { Mind8746.learn8746(s.mint, s.raw.lane, s.atMs, y) } catch (_: Throwable) {}   // V5.0.8746 — the mind learns the same label
         synchronized(this) {
+            if (!firstObservation9645(s, netPct, y, true, chainWitness)) return
+            if (target9043.origin == FrozenEdgeTarget9043.DECISION_FROZEN) decisionTargets9043.incrementAndGet() else legacyTargets9043.incrementAndGet()
             // A pending observation from the old model can teach its verified outcome, but its prediction
             // was made under a contaminated model. It must never earn walk-forward authority in this epoch.
             if (s.modelEpoch != MODEL_EPOCH_8642) oldPredictionsIgnored8642.incrementAndGet()
@@ -771,6 +803,7 @@ object EdgeModel8537 {
             if (onceAcrossLanes8776(s.mint, s.atMs)) global.learn(x, y)   // V5.0.8776 — one coin decision, once
             ownModel8722(s.raw.lane)?.learn(x, y)
         }
+        try { Mind8746.learn8746(s.mint, s.raw.lane, s.atMs, y) } catch (_: Throwable) {}
         val k = learned.incrementAndGet()
         appendDataset(s, netPct, witnessed = chainWitness, llmP8875 = llmP8875, target9043 = target9043)   // retain independently provable multi-X outcomes
         try { SignalTruth8825.note8825(s.mint, s.raw.ageMin, netPct, s.admitted) { k -> if (k == "pred") s.pred else signal8825(s.raw, k) } } catch (_: Throwable) {}   // V5.0.8825 / 8827
@@ -941,6 +974,7 @@ object EdgeModel8537 {
     }
 
     private fun clearModel8642() {
+        observations9645.clear()
         global.clear8642(); byLane.clear(); oos.clear(); seen9204.clear()
     }
 
@@ -1230,6 +1264,7 @@ object EdgeModel8537 {
                 val x = vectorOf(r)
                 val y = trainingTarget9043(o)
                 if (!y.isFinite()) return@row8844
+                if (observations9645.record(o, y) != EdgeObservationBook9645.Result.FIRST) return@row8844
                 if (onceAcrossLanes8776(o.optString("mint"), o.optLong("t", 0L))) global.learn(x, y, solveNow = false)   // V5.0.8776
                 try { SignalTruth8825.note8825(o.optString("mint"), r.ageMin, d("net"), if (o.has("admitted")) o.optBoolean("admitted") else null) { k -> d(k) } } catch (_: Throwable) {}   // V5.0.8825 / 8827
                 try { AgeProof9001.note9001(r.lane, r.ageMin, d("net"), o.optBoolean("admitted"), o.optBoolean("fill", true)) } catch (_: Throwable) {}   // V5.0.9001
@@ -1299,6 +1334,7 @@ object EdgeModel8537 {
                 conviction8868Loaded = tiers == CONVICTION_TIERS_8868.size
             }
         } catch (_: java.io.EOFException) {}
+        observations9645.restore(i)
         return true
     }
 
@@ -1321,6 +1357,7 @@ object EdgeModel8537 {
     private fun seedSeen9204(file: File) {
         if (!file.isFile) { seenSeed9204 = "no-dataset"; return }
         val buckets = HashMap<String, Oos>()
+        val seed = EdgeObservationBook9645()
         var used = 0
         // V5.0.9448 — the 11:37 report (5.0.9447, 7.7 min after a start): this job's own thread allocated 887 MB in one run
         //    (67 s wall, 18.7 s CPU) — every line of the window decoded to a String and every seen row parsed into a full
@@ -1333,7 +1370,10 @@ object EdgeModel8537 {
             try {
                 if (refusedUnparsed8863(line)) return@row
                 val o = seenRow9448(line) ?: org.json.JSONObject(line)
-                if (LabelSight9204.rowSeen9204(o)) tierSeedRow8868(o)?.let { buckets.getOrPut(it.first) { Oos() }.add(it.second, it.third); used++ }
+                if (LabelSight9204.rowSeen9204(o)) tierSeedRow8868(o)?.let {
+                    if (seed.record(o, it.third) != EdgeObservationBook9645.Result.FIRST) return@row
+                    buckets.getOrPut(it.first) { Oos() }.add(it.second, it.third); used++
+                }
             } catch (_: Throwable) {}
         }
         val seen = total9448
@@ -1349,7 +1389,7 @@ object EdgeModel8537 {
 
     /** Every key the seen seed's checks read: rowSeen9204, tierSeedRow8868 -> replayAccept8642 (and its gates), trainingTarget9043,
      *  FrozenEdgeTarget9043's receipt (with its nested labelRecipe9043), managedTarget8722. */
-    internal val SEEN_KEYS_9448: Set<String> = hashSetOf(LabelSight9204.FIELD_9204, "fill", "mint", "t", "venueScopeEpoch", "lane",
+    internal val SEEN_KEYS_9448: Set<String> = hashSetOf(LabelSight9204.FIELD_9204, "fill", "mint", "t", "venueScopeEpoch", "lane", "mode9645",
         "horizonMs", "net", "cost", "witness", "mcap", "modelEpoch", "model", "pred", "targetRecipe9043", "targetOrigin9043",
         "targetInputNet9043", "targetStopPct9043", "targetCostPct9043", "trainingTarget9043", "labelRecipe9043")
 
@@ -1481,6 +1521,7 @@ object EdgeModel8537 {
      * already hold them.
      */
     private fun seedConviction8868(file: File) {
+        val seed = EdgeObservationBook9645()
         // a block from another tier grid was read only in part: the seed rebuilds every tier from nothing
         for (o in oos.values) { o.tierN.fill(0); o.tierSum.fill(0.0); o.tierSq.fill(0.0) }
         if (!file.isFile) { convictionSeed8868 = "no-dataset"; return }
@@ -1488,7 +1529,9 @@ object EdgeModel8537 {
         val seen = streamLatestDatasetRows8844(file) row@{ line ->
             try {
                 if (refusedUnparsed8863(line)) return@row
-                val r = tierSeedRow8868(org.json.JSONObject(line)) ?: return@row
+                val observation = org.json.JSONObject(line)
+                val r = tierSeedRow8868(observation) ?: return@row
+                if (seed.record(observation, r.third) != EdgeObservationBook9645.Result.FIRST) return@row
                 oos.getOrPut(r.first) { Oos() }.addTier8868(r.second, r.third)
                 used++
             } catch (_: Throwable) {}
@@ -1554,6 +1597,7 @@ object EdgeModel8537 {
                         o.writeUTF(l)
                         for (t in CONVICTION_TIERS_8868.indices) { o.writeInt(s.tierN[t]); o.writeDouble(s.tierSum[t]); o.writeDouble(s.tierSq[t]) }
                     }
+                    observations9645.write(o)
                 }
             }
             tmp.outputStream().buffered().use { bytes.writeTo(it) }
@@ -1574,6 +1618,7 @@ object EdgeModel8537 {
             "\"dd\":${n(r.dd)},\"bp\":${n(r.bp)},\"chg5m\":${n(r.chg5m)},\"chg1h\":${n(r.chg1h)},\"volAccel\":${n(r.volAccel)}," +
             "\"top\":${n(r.top)},\"holderVel\":${n(r.holderVel)},\"txVel\":${n(r.txVel)},\"curve\":${n(r.curve)},\"turnover\":${n(r.turnover)},\"newBuyers15s8666\":${n(r.newBuyers15s8666)},\"sustainedDemand\":${r.sustainedDemand},\"marketReclaim\":${r.marketReclaim}," +
             "\"flags\":${r.flags},\"phase\":\"${r.phase}\",\"v3\":${n(r.v3)},\"cost\":${n(r.costPct)},\"admitted\":${s.admitted}," +
+            "\"scoreOrigin9645\":${org.json.JSONObject.quote(r.scoreOrigin9645)},\"mode9645\":${org.json.JSONObject.quote(r.mode9645)}," +
             "\"pred\":${n(s.pred)},\"llmP\":${n(llmP8875)},\"model\":\"${s.modelKey}\",\"modelEpoch\":${s.modelEpoch},\"venueScopeEpoch\":$venueScope8661,\"net\":${n(net)},\"fill\":$filled,\"witness\":$witnessed,\"labelObservedAtMs\":${labelObservedAtMs ?: "null"}" +
             (target9043?.fields9043() ?: ",\"targetRecipe9043\":\"INVALID\",\"targetOrigin9043\":\"INVALID_RECEIPT\"") +
             ",\"targetStopBasis9043\":" + org.json.JSONObject.quote(s.targetStopBasis9043) +
@@ -1591,6 +1636,10 @@ object EdgeModel8537 {
      */
     fun recordUnfilled8546(s: Snap, netPct: Double, chainWitness: Boolean = false) {
         if (!netPct.isFinite()) return
+        loadBlocking9329()
+        synchronized(this) {
+            if (!firstObservation9645(s, netPct, Double.NaN, false, chainWitness)) return
+        }
         unfilled8546.incrementAndGet()
         appendDataset(s, netPct, filled = false, witnessed = chainWitness)
     }
@@ -1600,7 +1649,7 @@ object EdgeModel8537 {
     }
 
     /** Permanent, exportable evidence only. No managed net and no path into the legacy training loader. */
-    internal fun archiveOrder9472(s: Snap, receipt: org.json.JSONObject) {
+    internal fun archiveOrder9472(s: Snap, receipt: org.json.JSONObject, kind: String = "ORDER_SIGNALS_9472") {
         if (pending9472.incrementAndGet() > 32) {
             pending9472.decrementAndGet()
             archiveMiss9472()
@@ -1609,9 +1658,10 @@ object EdgeModel8537 {
         try {
             io.execute {
                 try {
-                    val key = CoinGrades9286.Key(s.mint, "UNKNOWN", receipt.getString("lane"), receipt.getString("setup"))
+                    val mode = if (kind == "EDGE_LABEL_9645") s.raw.mode9645 else "UNKNOWN"
+                    val key = CoinGrades9286.Key(s.mint, mode, receipt.getString("lane"), receipt.getString("setup"))
                     val body = receipt.put("snapshot", encodeSnap8571(s)).toString()
-                    CoinGrades9286.note(CoinGrades9286.Event(key, receipt.getLong("decisionMs"), "ORDER_SIGNALS_9472",
+                    CoinGrades9286.note(CoinGrades9286.Event(key, receipt.getLong("decisionMs"), kind,
                         receipt.getLong("horizonMs").toString(), receipt.getLong("recordedMs"), body))
                 } catch (_: Exception) { archiveMiss9472() } finally { pending9472.decrementAndGet() }
             }
@@ -1717,6 +1767,7 @@ object EdgeModel8537 {
     }
 
     internal fun resetForTest8537() = synchronized(this) {
+        observations9645.clear()
         byLane.clear(); oos.clear(); seen9204.clear(); learned.set(0); skippedCold.set(0); loaded = true
         global.clear8642(); oldPredictionsIgnored8642.set(0); replayStatus8642 = "test"; loadOutcome9329 = "TEST_READY"
     }

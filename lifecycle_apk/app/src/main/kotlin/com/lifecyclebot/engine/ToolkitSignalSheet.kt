@@ -500,7 +500,27 @@ object ToolkitSignalSheet {
     //    jobs{}. Measurement only; each callee runs exactly as before.
     private fun <T> part9367(name: String, block: () -> T): T = CycleClock9238.timed9238(name) { AllocMeter9261.meter9263(name, block) }
 
+    private fun stampObservation9645(deskHypotheses: Map<String, DeskHypothesis>, nativeReady7803: Set<String>,
+                                      residentHunterLanes7803: Collection<String>, source: String,
+                                      causalId6647: String, observation9645: DeskObservation9645) {
+        deskHypotheses.values.forEach { h ->
+            recordDeskStageResolved7868(h.lane, "POOL", causalId6647, observation9645)
+            if (observation9645.crypto || h.lane.uppercase() in nativeReady7803) recordDeskStageResolved7868(h.lane, "QUALIFIED", causalId6647, observation9645)
+        }
+        // V5.0.8418 — a lane whose own hunter selected the coin observed it (POOL) even with no desk hypothesis: PROJECT_SNIPER read
+        // discovered=0 while its hunter emitted hundreds, because a hunted coin carries no toolkit hypothesis and a native refusal removes one.
+        if (!observation9645.crypto) try {
+            LaneDispatch8418.hunterPoolLanes8418(residentHunterLanes7803, deskHypotheses.keys,
+                SniperScope8190.directSniperSource8212(source)).forEach { recordDeskStageResolved7868(it, "POOL", causalId6647, observation9645) }
+        } catch (_: Throwable) {}
+    }
+
     private fun buildLocal8522(ts: TokenState, classification: ModeRouter.Classification?): Sheet {
+        val book9645 = try {
+            if (com.lifecyclebot.engine.truth.FdgGate8365.shadowOnly8393()) "SHADOW"
+            else RuntimeModeAuthority.authority().name
+        } catch (_: Exception) { "UNKNOWN" }
+        val generation9645 = BotRuntimeController.currentGeneration()
         val (hist, vols, latestReal7630) = part9367("SHEET_CHART_9367") { chartWindow9279(ts) }
         val prices = hist.map { it.priceUsd }
         val realVolumeLowData = vols.size < 8
@@ -1171,16 +1191,8 @@ object ToolkitSignalSheet {
         // V5.0.7346 / 7622 — the causal identity uses the same pinned generation
         // as the qualified specialist contest above.
         val causalId6647 = "${ts.mint}:$candidateVersion7622"
-        deskHypotheses.values.forEach { h ->
-            recordDeskStage(h.lane, "POOL", causalId6647)
-            if (cryptoDesk7803 || h.lane.uppercase() in nativeReady7803) recordDeskStage(h.lane, "QUALIFIED", causalId6647)
-        }
-        // V5.0.8418 — a lane whose own hunter selected the coin observed it (POOL) even with no desk hypothesis: PROJECT_SNIPER read
-        // discovered=0 while its hunter emitted hundreds, because a hunted coin carries no toolkit hypothesis and a native refusal removes one.
-        if (!cryptoDesk7803) try {
-            LaneDispatch8418.hunterPoolLanes8418(residentHunterLanes7803, deskHypotheses.keys,
-                SniperScope8190.directSniperSource8212(ts.source)).forEach { recordDeskStage(it, "POOL", causalId6647) }
-        } catch (_: Throwable) {}
+        val observation9645 = DeskObservation9645(ts.mint, candidateVersion7622, book9645, cryptoDesk7803, generation9645)
+        stampObservation9645(deskHypotheses, nativeReady7803.keys, residentHunterLanes7803, ts.source, causalId6647, observation9645)
         // V5.0.6609 §RESTORE_SPECIALIST_LIVENESS (operator directive Feb 2026:
         //   "Every enabled specialist: taskAlive=true, poolAlive=true,
         //   discoveryAlive=true. No specialist remains DEAD merely because
@@ -1246,7 +1258,8 @@ object ToolkitSignalSheet {
 
     fun recordDeskStage(lane: String, stage: String, eventId: String = "") = recordDeskStageResolved7868(lane, stage, normalizeTerminalEventId7868(stage, eventId))
 
-    private fun recordDeskStageResolved7868(lane: String, stage: String, eventId: String) {
+    private fun recordDeskStageResolved7868(lane: String, stage: String, eventId: String,
+                                            observation: DeskObservation9645? = null) {
         // V5.0.7807 — fold every lane alias through the ONE lane authority
         // (DIP/SNIPER/MANIP/CASH_GEN/MOON_SHOT/... had their own funnel keys),
         // then keep EXEC/OPEN on the owning lane of the ticket they execute
@@ -1286,9 +1299,25 @@ object ToolkitSignalSheet {
         // means the stamp was made and dropped; offered == 0 means no producer
         // ran. Those two need different fixes and were indistinguishable.
         try { PipelineHealthCollector.labelInc("DESK_STAGE_OFFERED_7214_$st") } catch (_: Throwable) {}
-        if (!firstDeskStage7481("$l|$st|$eventId")) {
+        val identity = if (observation == null) eventId else "${observation.scope}|$eventId"
+        if (!firstDeskStage7481("$l|$st|$identity")) {
             try { PipelineHealthCollector.labelInc("DESK_STAGE_DEDUPED_7214_$st") } catch (_: Throwable) {}
             return
+        }
+        if (observation != null) {
+            val invalid = observation.invalid()
+            val origin = if (observation.crypto) "CRYPTO" else "MEME"
+            try {
+                PipelineHealthCollector.labelInc("SHEET_OBS_9645_${origin}_${observation.mode}_${st}_${invalid ?: "VALID"}")
+                if (invalid != null) ForensicLogger.lifecycle("SHEET_KEY_INVALID_9645",
+                    "scope=${observation.scope} lane=$l stage=$st reason=$invalid key=${eventId.take(128)}")
+            } catch (_: Exception) {}
+            // Cross-desk intelligence is not a meme entry or an execution. Shadow has no active owner.
+            if (invalid != null || observation.mode == "SHADOW") return
+            if (observation.crypto) {
+                OwnershipChain8364.noteCryptoObservation9645(st)
+                return
+            }
         }
         deskStageCounts6599.computeIfAbsent("$l|$st") { java.util.concurrent.atomic.AtomicLong(0L) }.incrementAndGet()
         try { OwnershipChain8364.onDeskStage8364(l, st, eventId) } catch (_: Throwable) {}  // V5.0.8364 — one chain per candidate (lane, mint, version)
@@ -1301,7 +1330,7 @@ object ToolkitSignalSheet {
         // wiring here means the receivers cannot drift apart from the desk
         // counters (P5 SPECIALIST_CAUSAL_FUNNEL invariant) and no callsite
         // can be forgotten. See MemeExecutionFunnelReceivers6625.kt.
-        try { fanOutToReceivers6625(l, st, eventId) } catch (_: Throwable) {}
+        try { fanOutToReceivers6625(l, st, eventId, observation) } catch (_: Throwable) {}
 
         // V5.0.7459 — revive RuntimeTune6833 §7 from the SAME deduped causal
         // stage stream. These counters existed for SHITCOIN sized→ticket→exec
@@ -1336,10 +1365,10 @@ object ToolkitSignalSheet {
      */
     private val fanOutDebounce6626 = java.util.concurrent.ConcurrentHashMap<String, Long>()
     private const val FAN_OUT_DEBOUNCE_MS_6626 = 500L
-    private fun fanOutToReceivers6625(lane: String, stage: String, eventId: String) {
+    private fun fanOutToReceivers6625(lane: String, stage: String, eventId: String, observation: DeskObservation9645? = null) {
         // V5.0.6626 §RUNTIME_LOOP_UNCHOKE §3 — 500ms per-key debounce.
         val nowMs6626 = System.currentTimeMillis()
-        val debounceKey6626 = "$lane|$stage|$eventId"
+        val debounceKey6626 = if (observation == null) "$lane|$stage|$eventId" else "$lane|$stage|${observation.scope}|$eventId"
         val prev6626 = fanOutDebounce6626.put(debounceKey6626, nowMs6626)
         if (prev6626 != null && nowMs6626 - prev6626 < FAN_OUT_DEBOUNCE_MS_6626) {
             try {
@@ -1359,10 +1388,11 @@ object ToolkitSignalSheet {
         // positionId (":reason" suffixed) or an attemptId; strip the suffix
         // so BUY_INTENT / TICKET / EXEC etc. all match on the same key.
         val attemptId = eventId
-        val parts6647 = eventId.split(':')
+        val parts6647 = if (observation == null) eventId.split(':') else emptyList()
         val canonicalAttempt6647 = parts6647.size >= 7 && parts6647[1].uppercase() in setOf("PAPER", "LIVE")
         val positionEvent6647 = parts6647.size >= 2 && parts6647[0].uppercase() in setOf("PAPER", "LIVE")
         val mint = when {
+            observation != null -> observation.asset
             canonicalAttempt6647 -> parts6647[2]
             positionEvent6647 -> parts6647[1]
             parts6647.size >= 2 && parts6647[1].toLongOrNull() != null -> parts6647[0]
@@ -1394,6 +1424,7 @@ object ToolkitSignalSheet {
         // sealed execution intent, not whichever candidateVersion the callback
         // happens to carry after scanner/election generation advances.
         val parsedCandidateVersion7471 = when {
+            observation != null -> observation.version
             canonicalAttempt6647 -> parts6647[5].toLongOrNull() ?: 0L
             positionEvent6647 -> com.lifecyclebot.engine.truth.SpecialistCausalFunnel6625
                 .latestCandidateVersion6647(mint, lane)
@@ -1402,6 +1433,7 @@ object ToolkitSignalSheet {
             else -> 0L
         }
         val resolvedMode7471 = when {
+            observation != null -> observation.mode
             canonicalAttempt6647 -> parts6647[1].uppercase()
             positionEvent6647 -> parts6647[0].uppercase()
             else -> try { RuntimeModeAuthority.authority().name } catch (_: Throwable) { "PAPER" }
@@ -1419,7 +1451,7 @@ object ToolkitSignalSheet {
         // EXEC orphaned (EXEC_CHOKED). Every source is a real sealed object for
         // this exact mint/mode/lane — nothing is inferred (Field Manual L337:
         // one stamped evidence snapshot per candidate, shared by every stage).
-        val sealedIntent7471 = if (mint.isNotBlank()) try {
+        val sealedIntent7471 = if (observation == null && mint.isNotBlank()) try {
             val canonicalLane7809 = com.lifecyclebot.engine.truth.CanonicalLaneIdentity6506.canonical(lane)
             fun sameAttemptScope7809(candidate7809: ExecutableOpenGate.ExecutionIntent?): ExecutableOpenGate.ExecutionIntent? =
                 candidate7809?.takeIf { intent ->
@@ -1436,7 +1468,7 @@ object ToolkitSignalSheet {
         // keeps that ticket's sealed version even when the intent is gone or a
         // newer same-lane intent exists. Not used when (1) already resolved the
         // attempt's own ticket.
-        val boundLineage7807 = if (sealedIntent7471?.attemptId != attemptId) {
+        val boundLineage7807 = if (observation == null && sealedIntent7471?.attemptId != attemptId) {
             attemptTicketLineage7809(attemptId)?.takeIf { it.lane == lane && it.mode.equals(resolvedMode7471, true) }
         } else null
         val candidateVersion6647 = if (boundLineage7807 != null) boundLineage7807.candidateVersion
@@ -1614,7 +1646,7 @@ object ToolkitSignalSheet {
                 val key = exactCausalKey7524 ?: priorCausalKey6647?.takeIf {
                     it.intentId == expectedIntentId6647 && it.mode.equals(resolvedMode6858, true)
                 } ?: com.lifecyclebot.engine.truth.SpecialistCausalFunnel6625.CausalKey(
-                        runId = if (canonicalAttempt6647) parts6647[0] else BotRuntimeController.currentGeneration().toString(),
+                        runId = if (canonicalAttempt6647) parts6647[0] else (observation?.generation ?: BotRuntimeController.currentGeneration()).toString(),
                         mode = resolvedMode6858,
                         mint = mint, lane = lane, authorityVersion = 6551L,
                         intentId = expectedIntentId6647,

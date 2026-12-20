@@ -37,7 +37,46 @@ object EntryZone9627 {
 
     const val WAKE_ORIGIN_9628 = "ZONE_CROSS_10K_9628"
     private const val MAX_WAITING_9628 = 4_000
-    private val waiting9628 = java.util.concurrent.ConcurrentHashMap<String, Long>()
+    private val waiting9628 = Crossings9645(MAX_WAITING_9628)
+    private val restored9645 = java.util.concurrent.atomic.AtomicLong(0)
+    private val started9645 = java.util.concurrent.atomic.AtomicLong(0)
+
+    // Only the exact unstarted crossing may restore an earlier refusal. A later
+    // refusal supersedes its claim, even when both prints share a millisecond.
+    internal class Crossings9645(private val capacity: Int) {
+        internal class Wait(val at: Long, val id: Long)
+        private val entries = LinkedHashMap<String, Wait>()
+        private var sequence = 0L
+        val size: Int @Synchronized get() = entries.size
+        @Synchronized fun park(mint: String, now: Long) {
+            if (entries.containsKey(mint)) entries.remove(mint)
+            if (entries.size >= capacity) entries.remove(entries.keys.first())
+            entries[mint] = Wait(now, 0L)
+        }
+        @Synchronized fun take(mint: String, cap: Double, now: Long): Wait? {
+            val wait = entries[mint] ?: return null
+            if (wait.id != 0L || now < wait.at || !crosses9628(true, cap)) return null
+            return Wait(wait.at, ++sequence).also { entries[mint] = it }
+        }
+        @Synchronized fun current(mint: String, claim: Wait) = entries[mint] === claim
+        @Synchronized fun finish(mint: String, claim: Wait, ran: Boolean): Boolean {
+            if (claim.id == 0L || entries[mint] !== claim) return false
+            if (ran) entries.remove(mint) else entries[mint] = Wait(claim.at, 0L)
+            return true
+        }
+    }
+
+    internal class Cross9645(val mint: String, private val claim: Crossings9645.Wait) {
+        val id get() = claim.id
+        fun current() = waiting9628.current(mint, claim)
+        fun begin(): Boolean = waiting9628.finish(mint, claim, true).also { if (it) started9645.incrementAndGet() }
+        fun release() {
+            if (waiting9628.finish(mint, claim, false)) restored9645.incrementAndGet()
+        }
+    }
+
+    internal fun claim9645(mint: String, cap: Double, atMs: Long): Cross9645? =
+        waiting9628.take(mint, cap, atMs)?.let { woken9628.incrementAndGet(); Cross9645(mint, it) }
     private val doorRefused9628 = java.util.concurrent.atomic.AtomicLong(0)
     private val woken9628 = java.util.concurrent.atomic.AtomicLong(0)
 
@@ -57,8 +96,7 @@ object EntryZone9627 {
             com.lifecyclebot.engine.MarketDataIntegrity6492.trustedMarketCapUsd(ts.lastMcap, ts.symbol, "ENTRY_ZONE_9628", ts.lastLiquidityUsd)
         } catch (_: Throwable) { null }
         val why = coinDoor9628(ts.mint, cap, belowUsd) ?: return null
-        if (waiting9628.size >= MAX_WAITING_9628 && !waiting9628.containsKey(ts.mint)) waiting9628.keys.firstOrNull()?.let { waiting9628.remove(it) }
-        waiting9628[ts.mint] = nowMs
+        waiting9628.park(ts.mint, nowMs)
         doorRefused9628.incrementAndGet()
         return why
     }
@@ -69,13 +107,10 @@ object EntryZone9627 {
 
     /** A fresh cap write for [mint]: true once, when a coin the door refused crosses the floor (the caller wakes its lanes). */
     fun onCap9628(mint: String, capUsd: Double): Boolean {
-        if (!crosses9628(waiting9628.containsKey(mint), capUsd)) return false
-        if (waiting9628.remove(mint) == null) return false
-        woken9628.incrementAndGet()
-        return true
+        return claim9645(mint, capUsd, System.currentTimeMillis())?.begin() == true
     }
 
-    fun line9628(): String = "entryZone9628[doorRefused=${doorRefused9628.get()} waiting=${waiting9628.size} wokenAtCross=${woken9628.get()} ${receiverLine9628()} " +
+    fun line9628(): String = "entryZone9628[doorRefused=${doorRefused9628.get()} waiting=${waiting9628.size} wokenAtCross=${woken9628.get()} started9645=${started9645.get()} returned9645=${restored9645.get()} ${receiverLine9628()} " +
         "rule=a pump.fun coin under \$10k is refused once before any lane; crossing \$10k wakes it on that print]"
 
     /**

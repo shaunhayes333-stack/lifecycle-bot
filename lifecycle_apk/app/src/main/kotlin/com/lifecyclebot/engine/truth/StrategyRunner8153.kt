@@ -103,6 +103,22 @@ object StrategyMove8153 {
         runupFromHourLowPct8529, roomToHourHighPct8529,
     )
 
+    /**
+     * 8529 reports the difference in points from the low. An entry buys at the current
+     * price. Convert only the low-based leg of an actual cut, then compare it to the
+     * already current-based high. Do not rescale an H1 return (different origin),
+     * a strategy, an unobserved position or an exempt first launch move.
+     */
+    internal fun executableRemainder9645(read: Move8153, position: Pair<Double, Double>?): Move8153 {
+        if (position == null || (read.basis != "MANDATE" && read.basis != "RANGE" && read.basis != "RANGE_SPARSE")) return read
+        val (run, room) = position
+        val target = read.uncutGrossPct
+        if (!run.isFinite() || !room.isFinite() || !target.isFinite() || run <= 0.0 || room < 0.0 ||
+            !(read.expectedGrossPct < target) || read.expectedGrossPct <= room) return read
+        val priced = maxOf(room, (target - run) / (1.0 + run / 100.0))
+        return if (priced < read.expectedGrossPct) read.copy(expectedGrossPct = priced) else read
+    }
+
     /** An in-window run from the low that counts as consumed move (below it, the coin's first move is not a spent hour). */
     const val LAUNCH_SPENT_MIN_PCT_8535 = 25.0
 

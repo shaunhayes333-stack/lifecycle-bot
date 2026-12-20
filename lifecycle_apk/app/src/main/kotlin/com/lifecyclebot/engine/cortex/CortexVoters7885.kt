@@ -70,7 +70,10 @@ object CortexVoters7885 {
             originalOpinions8522(ts)?.values?.count { it.gradeable && it.eligible }?.toDouble()
         },
         Voter("SPEC_MEAN_SCORE", "SPECIALIST", SCORE, setOf("lane_native_all")) { ts, _, _ ->
-            originalOpinions8522(ts)?.values?.filter { it.gradeable && it.eligible }?.takeIf { it.isNotEmpty() }?.map { it.score }?.average()
+            var n = 0
+            var sum = 0.0
+            originalOpinions8522(ts)?.values?.forEach { if (it.gradeable && it.eligible) { sum += it.score; n++ } }
+            if (n == 0) null else sum / n
         },
         // ── V5.0.8003 — modules that had no seat ──
         Voter("TREASURY_SCALP", "BRAIN", SCORE, setOf("treasury_scalp")) { ts, _, _ ->
@@ -427,8 +430,10 @@ object CortexVoters7885 {
     private fun superStamp(ts: TokenState, lane: String, now: Long) =
         try { com.lifecyclebot.engine.SuperIntelligenceCalibration7636.peek7916(ts.mint, lane, now) } catch (_: Throwable) { null }
 
-    private fun launch(ts: TokenState, now: Long) =
-        try { com.lifecyclebot.engine.market.LaunchTape7921.features(ts.mint, now) } catch (_: Throwable) { null }
+    private val launchRead = AssessmentRead { mint, time ->
+        try { com.lifecyclebot.engine.market.LaunchTape7921.features(mint, time) } catch (_: Throwable) { null }
+    }
+    private fun launch(ts: TokenState, now: Long) = launchRead.read(ts.mint, now)
 
     private fun llmNarrative(ts: TokenState) =
         try { com.lifecyclebot.engine.AsyncGeminiNarrativeCache6478.peekExact7925(ts.symbol, ts.name) } catch (_: Throwable) { null }
@@ -451,7 +456,7 @@ object CortexVoters7885 {
     fun dynamicVotes(ts: TokenState, inputAtMs: Long = System.currentTimeMillis()): List<CortexLedger7885.Vote> {
         // V5.0.8366 — live votes when the snapshot is readable, else the coin's stamped votes inside the TTL (LaneBrainVotes8366).
         val lanes = LaneBrainVotes8366.resolve8366(scopedMint(ts), laneBrainVotes8003(ts), System.currentTimeMillis(), inputAtMs)
-        val comps = com.lifecyclebot.v3.scoring.EducationSubLayerAI.peekEntryScores7895(ts.mint)
+        val comps = com.lifecyclebot.v3.scoring.EducationSubLayerAI.peekEntryScores7895(ts.mint, inputAtMs)
         val v3m = comps?.entries?.sortedBy { it.key }?.take(80)?.map { (name, v) ->
             val id = "V3M_" + name.uppercase().filter { it.isLetterOrDigit() || it == '_' }.take(32)
             CortexLedger7885.Vote(id, V3_MODULE_EDGES, v.toDouble(), setOf("v3_module_$id"))
@@ -710,9 +715,11 @@ object CortexVoters7885 {
         var t0 = 0L
         // V5.0.8291 — cheapest first; the lane's seated voters inline whatever the budget (see §VOTE_COVERAGE).
         val tally = ReadTally8291()
-        val out = memo8169.read(ts.mint, ts, ts.lastPriceUpdate, nowMs, core8291, readOrder8291(wall)) { i ->
-            if (t0 == 0L) t0 = System.nanoTime() // Waiting for the shared read is not time spent reading this lane's voters.
-            readOne8169(i, ts, lane, nowMs, failures, (System.nanoTime() - t0) / 1_000_000.0, core8291?.getOrNull(i) == true, tally)
+        val out = launchRead.within(ts.mint, nowMs) {
+            memo8169.read(ts.mint, ts, ts.lastPriceUpdate, nowMs, core8291, readOrder8291(wall)) { i ->
+                if (t0 == 0L) t0 = System.nanoTime()
+                readOne8169(i, ts, lane, nowMs, failures, (System.nanoTime() - t0) / 1_000_000.0, core8291?.getOrNull(i) == true, tally)
+            }
         }
         noteCoverage8291(coverage8291(tally.abstained, ALL.size))
         if (tally.core > 0) coreRead8291.addAndGet(tally.core.toLong())
@@ -731,7 +738,7 @@ object CortexVoters7885 {
             val key = cacheKey8187(i, ts.mint, lane)
             val wall = System.currentTimeMillis()
             val c = voterCache8187[key]
-            val fresh = c != null && cacheFresh8187(c.atMs, wall)
+            val fresh = c != null && cacheFresh8187(c.atMs, wall) && cacheFresh8187(c.atMs, nowMs)
             if (!fresh || wall - (c?.atMs ?: 0L) > VOTER_CACHE_TTL_MS_8187 / 2) scheduleRefresh8187(i, key, ts, lane)
             slowSkips.computeIfAbsent(v.id) { java.util.concurrent.atomic.AtomicLong(0) }.incrementAndGet()
             return if (fresh && c != null) { cacheServed8187.incrementAndGet(); c.v } else { budgetAbstained8187.incrementAndGet(); tally8291?.let { it.abstained++ }; Double.NaN }

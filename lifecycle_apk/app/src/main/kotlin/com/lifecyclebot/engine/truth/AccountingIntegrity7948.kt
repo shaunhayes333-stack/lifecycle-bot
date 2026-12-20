@@ -6,6 +6,7 @@ import com.lifecyclebot.engine.PipelineHealthCollector
 import java.math.BigInteger
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
+import kotlin.math.abs
 
 /**
  * V5.0.7948 — ACCOUNTING INTEGRITY (diag 5.0.7947 §8).
@@ -36,6 +37,9 @@ object AccountingIntegrity7948 {
     private val journaled7948 = ConcurrentHashMap.newKeySet<String>()
     private val backfilled7948 = AtomicLong(0L)
     private val unbackfillable7948 = AtomicLong(0L)
+    private val economicRetry9644 = ReceiptRetryCache()
+    private val economicRecovered9644 = AtomicLong(0L)
+    private val economicUnproved9644 = AtomicLong(0L)
 
     /** A canonical LIVE buy was committed (counted as a confirmed buy). */
     fun onLiveBuyCommitted7948(positionId: String, nowMs: Long = System.currentTimeMillis()) {
@@ -86,6 +90,58 @@ object AccountingIntegrity7948 {
         )
     }
 
+    internal fun matchesRestoredBuy9644(
+        p: CanonicalPositionAuthority6441.Position, sig: String, e: EconomicEventSchema6464.Buy,
+        nowMs: Long = System.currentTimeMillis(),
+    ): Boolean = p.mode == "live" && e.mode == "live" &&
+        sig.isNotBlank() && sig == sig.trim() && e.idempotencyKey == "buy_live_tx_$sig" &&
+        p.positionId.isNotBlank() && e.positionId == p.positionId && p.mint.isNotBlank() && e.mint == p.mint &&
+        p.lane.isNotBlank() && e.lane == p.lane && p.openedAtMs > 0 && e.atMs in p.openedAtMs..nowMs &&
+        p.tokenDecimals in 0..18 && p.quantityScale == p.tokenDecimals &&
+        (e.assetClassTag.isBlank() || e.assetClassTag == p.assetClass.tag) &&
+        e.filledQty.signum() > 0 && e.filledQty == p.originalQtyRaw &&
+        e.quantityScale == p.quantityScale && e.tokenDecimals == p.tokenDecimals &&
+        e.executedCostSol > 0 && p.entryCostSol > 0 && abs(e.executedCostSol - p.entryCostSol) <= 1e-9 &&
+        e.entryFeesSol.isFinite() && e.entryFeesSol >= 0
+
+    internal fun economicRetryDelay9644(attempts: Int): Long = when (attempts.coerceAtLeast(1)) {
+        1 -> 15_000L
+        2 -> 60_000L
+        3 -> 300_000L
+        else -> 1_800_000L
+    }
+
+    private fun deferEconomicRetry9644(rowId: Long) {
+        economicRetry9644.defer(rowId, System.currentTimeMillis(), ::economicRetryDelay9644)
+        economicUnproved9644.incrementAndGet()
+        try { PipelineHealthCollector.labelInc("LIVE_BUY_ECONOMIC_BACKFILL_UNPROVED_9644") } catch (_: Throwable) {}
+    }
+
+    /**
+     * Restart continuation for pre-existing 7948 journal backfills.  The query
+     * is capped and signature keyed; missing canonical identity remains open.
+     */
+    private fun sweepPersistedEconomicBuyRecovery9644(nowMs: Long) {
+        val rows = try {
+            com.lifecyclebot.engine.TradeHistoryStore.liveBuyBackfillsNeedingEconomicRecovery9644(8)
+        } catch (_: Throwable) { emptyList() }
+        for (row in rows) {
+            val key = row.rowId
+            if (!economicRetry9644.ready(key, nowMs)) continue
+            val pos = try { CanonicalPositionAuthority6441.getPosition(row.positionId) } catch (_: Exception) { null }
+            val event = EconomicEventSchema6464.restoredBuy9644(row.positionId, row.signature)
+            if (pos == null || pos.mint != row.mint || pos.openedAtMs != row.openedAtMs ||
+                event == null || !matchesRestoredBuy9644(pos, row.signature, event, nowMs) ||
+                !com.lifecyclebot.engine.TradeHistoryStore.markLiveBuyBackfillEconomicRecovered9644(row, event.idempotencyKey, pos)
+            ) {
+                deferEconomicRetry9644(key)
+                continue
+            }
+            economicRetry9644.forget(key)
+            economicRecovered9644.incrementAndGet()
+        }
+    }
+
     /**
      * Journal every committed LIVE buy still missing its BUY row after the grace
      * window. Called from the wallet reconcile cadence. Returns rows written.
@@ -130,6 +186,9 @@ object AccountingIntegrity7948 {
                 )
             } catch (_: Throwable) {}
         }
+        MaintenanceWorker6448.submit(name = "journal_links_7948", budgetMs = 12_000L) {
+            sweepPersistedEconomicBuyRecovery9644(nowMs)
+        }
         return written
     }
 
@@ -153,6 +212,8 @@ object AccountingIntegrity7948 {
         val verdict = if (missing == 0L) "OK" else "GAP"
         return "$verdict confirmed=$confirmedBuys journaled=$journaledBuys missing=$missing " +
             "awaitingJournal=${committed7948.size} backfilled=${backfilled7948.get()} unpriced=${unbackfillable7948.get()} " +
+            "economicRetryCached9644=${economicRetry9644.size()} economicRecovered9644=${economicRecovered9644.get()} " +
+            "economicUnproved9644=${economicUnproved9644.get()} " +
             "graceS=${GRACE_MS_7948 / 1000}"
     }
 
@@ -187,5 +248,7 @@ object AccountingIntegrity7948 {
 
     internal fun resetForTest7948() {
         committed7948.clear(); journaled7948.clear(); backfilled7948.set(0L); unbackfillable7948.set(0L)
+        economicRecovered9644.set(0L); economicUnproved9644.set(0L)
+        economicRetry9644.clear()
     }
 }

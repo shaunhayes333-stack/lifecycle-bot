@@ -1117,15 +1117,16 @@ object CandidateAdmission8136 {
             try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("${EARLY_DESK_FIRST_9619}_${c.lane.uppercase()}") } catch (_: Throwable) {}
             return done(Terminal8136.ADMIT, EARLY_DESK_FIRST_9619, true, chosen ?: c.nativeSetup8213, "EARLY_DESK_FIRST_9619:${c.lane}")
         }
-        if (econKnown && !NetEdge8030.entryClears8030(decisionGross, c.costPct, c.costMargin8391) && paperExplore8539) {
+        // One immutable comparison for this size. The send still checks the actual route.
+        val belowCost9645 = econKnown && !NetEdge8030.entryClears8030(decisionGross, c.costPct, c.costMargin8391)
+        if (belowCost9645 && paperExplore8539) {
             trace += "paperExplore8539 economicsAdvisory gross=${fmt8136(decisionGross)} cost=${fmt8136(c.costPct)}"
-        } else if (!c.live && econKnown && !NetEdge8030.entryClears8030(decisionGross, c.costPct, c.costMargin8391) &&
+        } else if (!c.live && belowCost9645 &&
             (try { TuningReport8618.refusedPays9338(c.lane, "EXECUTION_ECONOMICS_8136") } catch (_: Throwable) { false })) {
             // V5.0.9338 — retain the desk's historic refusal study for paper exploration only.
             trace += "economicsRefusedPays9338 lane=${c.lane} gross=${fmt8136(decisionGross)} cost=${fmt8136(c.costPct)}"
             try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("ECONOMICS_REFUSED_PAYS_9338_${c.lane.uppercase()}") } catch (_: Throwable) {}
-        } else if (econKnown && (!c.live || criticalMissing8170.isEmpty()) &&
-            !NetEdge8030.entryClears8030(decisionGross, c.costPct, c.costMargin8391)) {
+        } else if (belowCost9645 && (!c.live || criticalMissing8170.isEmpty())) {
             // V5.0.8204 — the refusal names its evidence: expected gross, round-trip cost at the ticket it was costed at
             // (CostMeter8151 last ticket / default), and the cost breakdown. 5.0.8202: 319 economic refusals, no record of
             // which notional or liquidity they were judged at.

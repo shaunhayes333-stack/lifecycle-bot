@@ -92,6 +92,38 @@ class Aate8527BirthHydrationRetryTest {
         }
     }
 
+    @Test fun cappedHistoryCanRetryAMissingShortHeadOnlyOnceAndNeverAnExistingCursor() {
+        val state = TokenBirthHydrator7441.Progress()
+        assertTrue(state.canAskShort9645(false))
+        state.shortAttempts9645++
+        assertTrue(state.canAskShort9645(true))
+        assertFalse(state.canAskShort9645(false))
+        assertFalse(state.copy(first8951 = true).canAskShort9645(true))
+        assertFalse(state.copy(shortFull9645 = true).canAskShort9645(true))
+        assertFalse(state.copy(pages = 1).canAskShort9645(true))
+        assertFalse(state.copy(before = "cursor").canAskShort9645(true))
+        assertFalse(state.copy(historyComplete8527 = true).canAskShort9645(true))
+        state.shortAttempts9645++
+        assertFalse(state.canAskShort9645(true))
+        val file = java.io.File("src/main/kotlin/com/lifecyclebot/engine/truth/TokenBirthHydrator7441.kt").readText()
+        val hydrate = file.substringAfter("private fun hydrate(mint:")
+        assertTrue(hydrate.indexOf("resumeCompletedHistory8527(state)") in 1 until hydrate.indexOf("if (spent9645)"))
+        assertTrue(hydrate.indexOf("if (spent9645)") in 1 until hydrate.indexOf("val page = fetchPage("))
+        assertTrue(hydrate.contains("pagesThisAttempt < PAGES_PER_ATTEMPT && state.pages < MAX_PAGES_7770"))
+    }
+
+    @Test fun exactCreationLookupRequiresTheRequestedSignatureAndExplicitSuccess() {
+        val tx = JSONObject().put("meta", JSONObject().put("err", JSONObject.NULL))
+            .put("transaction", JSONObject().put("signatures", JSONArray().put("primary").put("second")))
+        assertTrue(TokenBirthHydrator7441.matchingTransaction9645(tx, "primary"))
+        assertFalse(TokenBirthHydrator7441.matchingTransaction9645(tx, "second"))
+        tx.getJSONObject("meta").remove("err")
+        assertFalse(TokenBirthHydrator7441.matchingTransaction9645(tx, "primary"))
+        tx.getJSONObject("meta").put("err", "failed")
+        assertFalse(TokenBirthHydrator7441.matchingTransaction9645(tx, "primary"))
+        assertFalse(TokenBirthHydrator7441.matchingTransaction9645(null, "primary"))
+    }
+
     @Test fun successfulHistoryStillRequiresInitializeMintForThisExactMint() {
         val mint = "8527MintProof".padEnd(44, 'P')
         assertEquals(TokenBirthHydrator7441.MintInit8418.TRANSACTION_UNAVAILABLE,

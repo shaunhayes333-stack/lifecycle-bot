@@ -25,7 +25,9 @@ class Aate9640StartupCancellationTest {
         assertEquals(2, Regex(Regex.escape(rethrow)).findAll(block).count())
         val inner = block.substringBefore("kotlinx.coroutines.delay(250L)")
         assertTrue(inner.indexOf(rethrow) < inner.indexOf("startup-sweep error for"))
-        val outer = block.substringAfter("Startup sweep: force-closed")
+        assertTrue(block.contains("confirmed close(s)"))
+        val outer = block.substringAfter("confirmed close(s)")
+        assertTrue(outer.contains(rethrow))
         assertTrue(outer.indexOf(rethrow) < outer.indexOf("Startup hard-floor sweep failed"))
         assertFalse("cancellation must not be converted into an ordinary failure branch",
             block.contains("CancellationException) { ErrorLogger.error"))

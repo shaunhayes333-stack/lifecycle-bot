@@ -46,15 +46,21 @@ class Aate7948ExitLatencyTest {
         // The exact receipt capture must survive both direct execution and the
         // supervisor hand-off (including its rejected-submission fallback).
         val direct = ex.substringAfter("fun requestSell(ts:").substringBefore("internal fun baseQuoteSellRefused8096")
+        assertTrue(direct.contains("FullExitRefusal9510.current()?.takeIf { it.matches(ts.mint, expectedLot) }"))
+        assertTrue(direct.contains("FullExitRefusal9510.begin(ts, expectedLot, reason)"))
+        assertTrue(direct.contains("return FullExitRefusal9510.within(attempt9510)"))
         // V5.0.8756 — the two routes are one expression now (the stop-slip record wraps the result)
-        assertTrue(direct.contains("else requestSellCore7948(ts, reason, wallet, walletSol, receiptCapture8527, expectedLot)"))
-        assertTrue(direct.contains("    requestSellOffSupervisor7948(ts, reason, wallet, walletSol, receiptCapture8527, expectedLot)"))
+        assertTrue(direct.contains("requestSellCore7948(ts, reason, wallet, walletSol, trackedCapture9644, expectedLot).also"))
+        assertTrue(direct.contains("requestSellOffSupervisor7948(ts, reason, wallet, walletSol, trackedCapture9644, expectedLot)"))
         val offSupervisor = ex.substringAfter("private fun requestSellOffSupervisor7948(")
             .substringBefore("private fun retireClosedRuntimePosition8094(")
         assertTrue(offSupervisor.contains("val refusal9510 = FullExitRefusal9510.current()"))
         assertTrue(offSupervisor.contains("Callable { FullExitRefusal9510.within(refusal9510) {"))
-        assertTrue(offSupervisor.contains("requestSellCore7948(ts, reason, wallet, walletSol, receiptCapture8527, expectedLot)"))
-        assertTrue(offSupervisor.contains("return requestSellCore7948(ts, reason, wallet, walletSol, receiptCapture8527, expectedLot)"))
+        assertTrue(offSupervisor.contains("fun runWorker9644(): SellResult"))
+        assertTrue(offSupervisor.contains("requestSellCore7948(ts, reason, wallet, walletSol, receiptCapture8527, expectedLot).also"))
+        assertTrue(offSupervisor.contains("val future7948 = FullExitRefusal9510.dispatchOnce("))
+        assertFalse(offSupervisor.contains("return runWorker9644()"))
+        assertTrue(offSupervisor.contains("SUPERVISOR_WAIT_TIMEOUT_CONTINUES"))
     }
 
     @Test fun protective_and_trailing_exits_skip_the_sign_delay_ordinary_exits_keep_it() {

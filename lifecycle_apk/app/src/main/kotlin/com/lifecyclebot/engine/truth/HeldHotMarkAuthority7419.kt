@@ -536,15 +536,23 @@ object HeldHotMarkAuthority7419 {
         } else if (nowMs - est.observedAtMs > RESERVE_TOPUP_MS_8486) {
             try { com.lifecyclebot.engine.BotService.status.tokens[mint]?.let { OnChainDepth8038.request8038(it, RESERVE_TOPUP_MS_8486) } } catch (_: Throwable) {}
         }
+        // A reserve 5–20 s old still has diagnostic value but cannot advance a live
+        // profit floor. Allow the existing bounded route lookup, retaining this
+        // reserve's original clock on fallback. Never refresh a price by re-reading it.
+        if (!com.lifecyclebot.engine.HeldProtectionEvidence.reserveSufficient(heldLive9512, est.observedAtMs, nowMs)) {
+            staleForFloor.incrementAndGet()
+            return null
+        }
         return est
     }
+    private val staleForFloor = AtomicLong()
     private const val RESERVE_TOPUP_MS_8486 = 8_000L
     internal const val HELD_RESERVE_TOPUP_MS_9512 = 1_500L
     private val heldTopUps9512 = java.util.concurrent.atomic.AtomicLong(0)
     /** Pure (V5.0.9512): is a held live position's reserve read at [readAtMs] old enough to ask for the next one? */
     internal fun topUpDue9512(nowMs: Long, readAtMs: Long): Boolean = nowMs - readAtMs >= HELD_RESERVE_TOPUP_MS_9512
     private val reserveFirst8486 = java.util.concurrent.atomic.AtomicLong(0)
-    fun reserveFirstLine8486(): String = "reserveFirst8486=${reserveFirst8486.get()} heldTopUps9512=${heldTopUps9512.get()}"
+    fun reserveFirstLine8486(): String = "reserveFirst8486=${reserveFirst8486.get()} heldTopUps9512=${heldTopUps9512.get()} staleReserveForFloor=${staleForFloor.get()}"
 
     /** Pure (V5.0.8475): is a sell quote at [quotePx] a dust route against the venue's own [referencePx]? (under 1/[factor]) */
     fun dustRouteQuote8475(quotePx: Double, referencePx: Double, factor: Double): Boolean =
@@ -590,7 +598,7 @@ object HeldHotMarkAuthority7419 {
 
     internal fun venueReserveSellEstimate(mint: String, rawQty: java.math.BigInteger, decimals: Int, solUsd: Double,
                                           nowMs: Long = System.currentTimeMillis(), countMiss: Boolean = true,
-                                          heldLive9527: Boolean = false): SellEstimate? {
+                                          heldLive9527: Boolean = false, refreshOnMiss: Boolean = true): SellEstimate? {
         if (decimals !in 0..18 || rawQty.signum() <= 0 || !solUsd.isFinite() || solUsd <= 20.0 || solUsd >= 5_000.0) return null
         val tokens = scaledHeldQuantity9567(rawQty, decimals)
         if (!tokens.isFinite() || tokens <= 0.0) return null
@@ -607,6 +615,7 @@ object HeldHotMarkAuthority7419 {
                 reserveMisses8198.incrementAndGet()
                 try { PipelineHealthCollector.labelInc("HELD_MARK_NO_ROUTE_NO_RESERVE_8198") } catch (_: Throwable) {}
             }
+            if (!refreshOnMiss) return null
             try {
                 if (heldLive9527) OnChainDepth8038.requestHeld9512(mint, HELD_RESERVE_TOPUP_MS_9512)
                 else com.lifecyclebot.engine.BotService.status.tokens[mint]?.let { OnChainDepth8038.request8038(it, RESERVE_MARK_MAX_AGE_MS_8198) }

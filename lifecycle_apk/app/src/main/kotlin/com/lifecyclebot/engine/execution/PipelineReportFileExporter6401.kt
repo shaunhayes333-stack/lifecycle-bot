@@ -63,7 +63,16 @@ object PipelineReportFileExporter6401 {
             pruneOldFilesSync(dir)
             val stamp = SimpleDateFormat("yyyyMMdd_HHmmss_SSS", Locale.ROOT).format(Date())
             val out = File(dir, "${prefix}_$stamp.txt")
-            out.writeText(text)
+            out.bufferedWriter().use { writer ->
+                writer.write(text)
+                if (prefix in setOf("aate_pipeline", "aate_unified") && "growthAccounting9528 retainedClosedLots=" in text) {
+                    try {
+                        com.lifecyclebot.engine.truth.EconomicScorecard9037.writeCashAudit(writer)
+                    } catch (_: Exception) {
+                        writer.write("\nCASH_AUDIT_INCOMPLETE\n")
+                    }
+                }
+            }
             try {
                 PipelineHealthCollector.labelInc("PIPELINE_REPORT_FILE_WRITTEN_6401")
                 ForensicLogger.lifecycle(
@@ -119,9 +128,7 @@ object PipelineReportFileExporter6401 {
         return try {
             val uri: Uri = FileProvider.getUriForFile(ctx, authority(ctx), file)
             val body = try {
-                if (file.length() <= BINDER_SAFE_MAX_CHARS.toLong()) file.readText()
-                else file.readText().take(BINDER_SAFE_MAX_CHARS) +
-                    "\n\n… (truncated to ${BINDER_SAFE_MAX_CHARS} chars for Binder safety — see attached file for the full ${file.length()}-byte report)"
+                sharePreview(file)
             } catch (_: Throwable) {
                 "AATE pipeline report attached (${file.length()} bytes). Full report is in the attached file."
             }
@@ -140,6 +147,20 @@ object PipelineReportFileExporter6401 {
             } catch (_: Throwable) {}
             null
         }
+    }
+
+    /** Do not allocate a second multi-megabyte report just to populate the bounded chooser preview. */
+    internal fun sharePreview(file: File): String = file.bufferedReader().use { reader ->
+        val chars = CharArray(BINDER_SAFE_MAX_CHARS)
+        var count = 0
+        while (count < chars.size) {
+            val n = reader.read(chars, count, chars.size - count)
+            if (n < 0) break
+            count += n
+        }
+        val more = reader.read() >= 0
+        if (more && count > 0 && chars[count - 1].isHighSurrogate()) count--
+        String(chars, 0, count) + if (more) "\n\n… (truncated for Binder safety — see attached file for the full ${file.length()}-byte report)" else ""
     }
 
     private fun pruneOldFilesSync(dir: File) {

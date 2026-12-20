@@ -1,6 +1,23 @@
 package com.lifecyclebot.engine.cortex
 
 import java.util.concurrent.atomic.AtomicLong
+import com.lifecyclebot.engine.SpecialistBrainBridge7542.Opinion
+import java.util.Collections
+
+/** Detached once for a single election. Validation still compares the
+ * complete map, and no mutable tools set can follow the scanner. */
+internal class FrozenOpinions9645 private constructor(values: Map<String, Opinion>) : AbstractMap<String, Opinion>() {
+    private val held = Collections.unmodifiableMap(values.mapValues { (_, o) ->
+        o.copy(tools = Collections.unmodifiableSet(LinkedHashSet(o.tools)))
+    })
+    override val entries: Set<Map.Entry<String, Opinion>> get() = held.entries
+    override fun get(key: String): Opinion? = held[key]
+
+    companion object {
+        fun freeze(source: Map<String, Opinion>): FrozenOpinions9645 =
+            source as? FrozenOpinions9645 ?: FrozenOpinions9645(source)
+    }
+}
 
 /** Explicit operator opportunity policy. Forecasts, outcomes and earned authority retain their original meaning. */
 object CortexOpportunityPolarity8522 {
@@ -12,15 +29,24 @@ object CortexOpportunityPolarity8522 {
 
     /** A directional override proves BOTH its inversion and the economics of the exact bucket it changes. */
     fun inverseRankVerified8527(rank: CortexRank8325.LaneRank8325?, lane: String, action: Decision): Boolean {
-        if (rank == null || rank.lane != lane || rank.rows < MIN_DIRECTION_ROWS_8527 ||
-            rank.orderedBy != "edge" || rank.verdict != "INVERTED") return false
-        return when (action) {
-            Decision.TAKE_CANDIDATE -> rank.refuseCount8527 >= MIN_BUCKET_ROWS_8527 &&
-                rank.refuseNetLowerPct8527.isFinite() && rank.refuseNetLowerPct8527 > 0.0
-            Decision.REFUSE -> rank.strongCount8527 >= MIN_BUCKET_ROWS_8527 &&
-                rank.strongNetUpperPct8527.isFinite() && rank.strongNetUpperPct8527 < 0.0
-            Decision.ABSTAIN -> false
-        }
+        return inversionFailure(rank, lane, action) == null
+    }
+
+    internal fun inversionFailure(rank: CortexRank8325.LaneRank8325?, lane: String, action: Decision): String? {
+        if (rank == null) return "NO_FRESH_RANK"
+        if (rank.lane != lane) return "RANK_LANE_MISMATCH"
+        if (rank.rows < MIN_DIRECTION_ROWS_8527) return "RANK_SAMPLE"
+        if (rank.orderedBy != "edge") return "NON_EDGE_ORDER"
+        if (rank.verdict != "INVERTED") return "RANK_NOT_INVERTED"
+        if (!rank.inversionStable) return "AMBIGUOUS_TIES"
+        val take = action == Decision.TAKE_CANDIDATE
+        if (action == Decision.ABSTAIN) return "NO_ACTION"
+        val n = if (take) rank.refuseCount8527 else rank.strongCount8527
+        if (n < MIN_BUCKET_ROWS_8527) return "BUCKET_SAMPLE"
+        val bound = if (take) rank.refuseNetLowerPct8527 else rank.strongNetUpperPct8527
+        if (!bound.isFinite()) return "UNKNOWN_BOUND"
+        if (if (take) bound <= 0.0 else bound >= 0.0) return "BUCKET_BOUND"
+        return null
     }
 
     private val lanes = setOf("QUALITY", "BLUECHIP", "SHITCOIN", "EXPRESS", "MOONSHOT", "PROJECT_SNIPER",
@@ -39,6 +65,8 @@ object CortexOpportunityPolarity8522 {
         val historySize: Int, val historyAtMs: Long, val historyPrice: Double,
         val v3Score: Int?, val v3Confidence: Int?,
         val originalOpinions8522: Map<String, com.lifecyclebot.engine.SpecialistBrainBridge7542.Opinion>? = null,
+        val verifiedV3At9645: Long = 0L,
+        val verifiedV3Available9645: Long = 0L,
     )
 
     data class Projection(
@@ -72,7 +100,7 @@ object CortexOpportunityPolarity8522 {
     /** Pure: the share of voter ids with no finite reading (unknown inputs are named, never scored as neutral). */
     fun nullFraction8535(raws: DoubleArray, ids: Int): Double = if (ids <= 0) Double.NaN else raws.count { !it.isFinite() }.toDouble() / ids
 
-    private val recentReceipts8535 = java.util.ArrayDeque<String>()
+    private val recentReceipts8535 = java.util.ArrayDeque<Projection>()
 
     fun appliesToLane8522(lane: String): Boolean = lane in lanes
 
@@ -82,20 +110,51 @@ object CortexOpportunityPolarity8522 {
             nowMs - assessment.inputAtMs8522 in 0L..MAX_AGE_MS_8522 &&
             nowMs - assessment.atMs in 0L..MAX_AGE_MS_8522
 
-    /** A global regime/portfolio read alone is not evidence about this candidate. */
-    internal fun candidateEvidence8522(a: Cortex7885.Assessment): Boolean = a.ids.indices.any { i ->
-        val id = a.ids[i]
-        a.raws.getOrNull(i)?.isFinite() == true &&
-            (id in candidateIds || id.startsWith("V3M_") || id.startsWith("LB_"))
+    /** A pooled prior or a finite but weightless candidate reading cannot
+     * authorize a flip. Bind a specialist value to the captured opinion.
+     * A real eligible zero remains distinguishable from the refusal encoding. */
+    internal fun candidateEvidence8522(a: Cortex7885.Assessment): Boolean {
+        val earned = a.prediction8076?.earned ?: return false
+        val source = a.opportunitySource8522 ?: return false
+        val opinions = source.originalOpinions8522
+        return a.ids.indices.any { i ->
+            val id = a.ids[i]
+            if (!earned[i]) return@any false
+            val raw = a.raws.getOrNull(i)?.takeIf { it.isFinite() } ?: return@any false
+            if (id in candidateIds) return@any true
+            if (id == "V3_SCORE" || id == "V3_CONFIDENCE" || id.startsWith("V3M_")) {
+                if (source.verifiedV3At9645 <= 0 || a.inputAtMs8522 - source.verifiedV3At9645 !in 0L..MAX_AGE_MS_8522 ||
+                    source.verifiedV3Available9645 !in source.verifiedV3At9645..a.inputAtMs8522) return@any false
+                return@any when (id) {
+                    "V3_SCORE" -> raw == source.v3Score?.toDouble()
+                    "V3_CONFIDENCE" -> raw == source.v3Confidence?.toDouble()
+                    else -> source.v3Score != null
+                }
+            }
+            val lane = when {
+                id == "SPEC_OWN_SCORE" || id == "SPEC_OWN_CONF" -> a.lane
+                id.startsWith("LB_") && id.length > 5 -> id.substring(3, id.length - 2)
+                else -> return@any false
+            }
+            val opinion = opinions?.get(lane) ?: return@any false
+            if (!opinion.gradeable || !opinion.eligible || opinion.lane != lane) return@any false
+            when {
+                id == "SPEC_OWN_SCORE" || id.endsWith("_S") -> raw == opinion.score.toDouble()
+                id == "SPEC_OWN_CONF" || id.endsWith("_C") -> raw == opinion.confidence.toDouble()
+                id.endsWith("_V") -> raw == opinion.ownershipConviction7948
+                else -> false
+            }
+        }
     }
 
-    private val candidateIds = setOf("SPEC_OWN_SCORE", "SPEC_OWN_CONF", "SPEC_BREADTH", "SPEC_MEAN_SCORE",
-        "V3_SCORE", "V3_CONFIDENCE", "ENTRY_SCORE", "SETUP_QUALITY", "MOMENTUM_SCORE", "PRESSURE_SCORE",
+    private val candidateIds = setOf(
+        "ENTRY_SCORE", "SETUP_QUALITY", "MOMENTUM_SCORE", "PRESSURE_SCORE",
         "VOLUME_SCORE", "RSI", "FORWARD_MODEL_EV", "FORWARD_MODEL_PWIN", "PATTERN_CLASSIFIER")
 
     /** Pure projection: the caller still applies all mandate, data, safety, account, route and size checks. */
     fun project8522(source: Source, assessment: Cortex7885.Assessment?, nowMs: Long, currentMode: String,
-                    verifiedLaneRank8527: CortexRank8325.LaneRank8325? = null): Projection {
+                    verifiedLaneRank8527: CortexRank8325.LaneRank8325? = null,
+                    unavailableReason: String = "NO_CURRENT_ASSESSMENT"): Projection {
         fun result(decision: Decision, reason: String) = Projection(decision, assessment?.bucket,
             assessment?.calibratedEdge ?: Double.NaN, reason, source.mint, source.lane, source.mode,
             assessment?.atMs ?: 0L, assessment?.inputAtMs8522 ?: 0L, source.candidateVersion,
@@ -110,7 +169,7 @@ object CortexOpportunityPolarity8522 {
         fun abstain(reason: String) = result(Decision.ABSTAIN, reason)
         if (source.mint.isBlank() || !appliesToLane8522(source.lane)) return abstain("OUTSIDE_SOLANA_NATIVE_SCOPE")
         if (source.mode !in setOf("PAPER", "LIVE") || source.mode != currentMode) return abstain("MODE_MISMATCH")
-        val a = assessment ?: return abstain("NO_CURRENT_ASSESSMENT")
+        val a = assessment ?: return abstain(unavailableReason)
         val captured = a.opportunitySource8522 ?: return abstain("UNBOUND_ASSESSMENT")
         if (captured.mint != source.mint || captured.lane != source.lane || a.lane != source.lane)
             return abstain("CANDIDATE_MISMATCH")
@@ -132,30 +191,39 @@ object CortexOpportunityPolarity8522 {
             CortexScoreboard7885.Bucket.REFUSE ->
                 if (inverseRankVerified8527(verifiedLaneRank8527, source.lane, Decision.TAKE_CANDIDATE))
                     result(Decision.TAKE_CANDIDATE, "VERIFIED_REFUSE_BUCKET_NET_POSITIVE_8527")
-                else abstain("REFUSE_BUCKET_INVERSION_UNPROVEN_8527")
+                else abstain("REFUSE_BUCKET_INVERSION_UNPROVEN_8527" + "/" +
+                    inversionFailure(verifiedLaneRank8527, source.lane, Decision.TAKE_CANDIDATE))
             CortexScoreboard7885.Bucket.STRONG ->
                 if (inverseRankVerified8527(verifiedLaneRank8527, source.lane, Decision.REFUSE))
                     result(Decision.REFUSE, "VERIFIED_STRONG_BUCKET_NET_NEGATIVE_8527")
-                else abstain("STRONG_BUCKET_INVERSION_UNPROVEN_8527")
+                else abstain("STRONG_BUCKET_INVERSION_UNPROVEN_8527" + "/" +
+                    inversionFailure(verifiedLaneRank8527, source.lane, Decision.REFUSE))
             CortexScoreboard7885.Bucket.NEUTRAL -> abstain("RAW_NEUTRAL")
         }
     }
 
     private val evaluations = Array(Decision.values().size) { AtomicLong(0L) }
+    // Only internal projection reasons. No token keys or unbounded event history.
+    private val reasons = java.util.concurrent.ConcurrentHashMap<String, AtomicLong>()
     internal fun note8522(projection: Projection): Projection = projection.also {
         evaluations[it.decision.ordinal].incrementAndGet()
+        reasons.computeIfAbsent(it.reason) { AtomicLong() }.incrementAndGet()
         // V5.0.8535 §P0-11 — every bound decision leaves its receipt (the last few are on the status line).
         synchronized(recentReceipts8535) {
-            recentReceipts8535.addLast("${it.lane}:${it.mint.take(6)} ${it.receipt8535}")
+            // Do not retain the election map. Only format the six displayed receipts,
+            // outside this lock, when a status reader actually needs them.
+            recentReceipts8535.addLast(if (it.source8522 == null) it else it.copy(source8522 = null))
             while (recentReceipts8535.size > 6) recentReceipts8535.removeFirst()
         }
     }
 
     /** V5.0.8535 — the most recent projection receipts (newest last). */
     fun recentReceipts8535(): List<String> = synchronized(recentReceipts8535) { recentReceipts8535.toList() }
+        .map { "${it.lane}:${it.mint.take(6)} ${it.receipt8535}" }
 
     fun statusLine8522(): String = "$POLICY_LABEL_8522 scope=Solana/native opportunity only " +
         "projection evaluations: raw REFUSE→candidate=${evaluations[Decision.TAKE_CANDIDATE.ordinal].get()} " +
         "raw STRONG→REFUSE=${evaluations[Decision.REFUSE.ordinal].get()} abstain=${evaluations[Decision.ABSTAIN.ordinal].get()} " +
-        "(not trades; raw forecasts/outcomes and earned authority unchanged)"
+        "(not trades; raw forecasts/outcomes and earned authority unchanged) " +
+        "projectionReasons=" + reasons.toSortedMap().entries.joinToString(",") { "${it.key}=${it.value.get()}" }
 }

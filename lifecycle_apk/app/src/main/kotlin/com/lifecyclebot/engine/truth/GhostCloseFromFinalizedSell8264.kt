@@ -32,19 +32,20 @@ object GhostCloseFromFinalizedSell8264 {
         chainRaw: BigInteger?,
     ): ReconcileClassifier8144.Row8144? {
         if (!chainComplete || (chainRaw != null && chainRaw.signum() > 0)) return null
-        if (lot.remainingRaw.signum() <= 0 || scale !in 0..18) return null
+        if (lot.positionId.isBlank() || lot.mint.isBlank() || openedAtMs <= 0L ||
+            lot.remainingRaw.signum() <= 0 || scale !in 0..18) return null
         val need = lot.remainingRaw.toBigDecimal().multiply(java.math.BigDecimal(COVER_FRAC_8264))
         return sells.asSequence()
-            .filter { it.mint == lot.mint && ReconcileClassifier8144.isSellLike8144(it.side) }
+            .filter { it.mint == lot.mint && it.positionId == lot.positionId && it.side.equals("SELL", true) }
             .filter { it.sig.isNotBlank() && it.sig !in failedSigs }
             .filter { AccountingIntegrity8169.chainProvenProofState8169(it.proofState) }
             .filter { it.ts > openedAtMs }
-            .filter { covers8264(it, need, scale) }
-            .maxByOrNull { it.ts }
+            .filter { covers8264(it, lot.remainingRaw, need, scale) }
+            .singleOrNull()?.takeIf { receipt -> sells.count { it.sig == receipt.sig } == 1 }
     }
 
-    private fun covers8264(s: ReconcileClassifier8144.Row8144, needRaw: java.math.BigDecimal, scale: Int): Boolean {
-        if (s.consumedRaw.signum() > 0) return s.consumedRaw.toBigDecimal() >= needRaw
+    private fun covers8264(s: ReconcileClassifier8144.Row8144, lotRaw: BigInteger, needRaw: java.math.BigDecimal, scale: Int): Boolean {
+        if (s.consumedRaw.signum() > 0) return s.consumedRaw == lotRaw
         if (!(s.soldQty.isFinite() && s.soldQty > 0.0)) return false
         val soldRaw = java.math.BigDecimal(s.soldQty).movePointRight(scale)
         return soldRaw >= needRaw
@@ -72,18 +73,24 @@ object GhostCloseFromFinalizedSell8264 {
         for (lot in lots) {
             if (lot.mint !in ghosts) continue
             val pos = try { CanonicalPositionAuthority6441.getPosition(lot.positionId) } catch (_: Throwable) { null } ?: continue
+            if (!pos.mode.equals("live", true) || pos.positionId != lot.positionId || pos.mint != lot.mint ||
+                pos.remainingQtyRaw != lot.remainingRaw || pos.originalQtyRaw != lot.originalRaw ||
+                lots.count { it.mint == lot.mint && it.remainingRaw.signum() > 0 } != 1) continue
             val sell = provenSell8264(lot, pos.openedAtMs, pos.quantityScale, sells, failedSigs, chainComplete, chain?.get(lot.mint)) ?: continue
+            // A rounded UI quantity can identify an investigative candidate but never
+            // authorize extinction of a different raw remainder.
+            if (sell.consumedRaw != lot.remainingRaw) continue
             val done = try {
                 if (pos.lifecycle == CanonicalPositionAuthority6441.Lifecycle.QUARANTINED) {
                     CanonicalPositionAuthority6441.applyProtectiveSellFill7807(lot.mint, lot.remainingRaw, true, "ReconcileRunner8144.finalizedSellProof8264")
                 } else {
-                    val share = if (pos.originalQtyRaw.signum() > 0)
-                        lot.remainingRaw.toBigDecimal().divide(pos.originalQtyRaw.toBigDecimal(), 12, java.math.RoundingMode.HALF_EVEN).toDouble()
-                    else 1.0
+                    val remainingBasis = pos.entryCostSol - pos.soldCostBasisSol
+                    if (!remainingBasis.isFinite() || remainingBasis <= 0.0 ||
+                        !sell.exitFeeSol9645.isFinite() || sell.exitFeeSol9645 < 0.0) continue
                     CanonicalPositionAuthority6441.partialSell(
                         idempotencyKey = "GHOST_CLOSE_8264|${lot.positionId}|${sell.sig}",
                         positionId = lot.positionId, soldQtyRaw = lot.remainingRaw,
-                        proceedsSol = proceeds8264(sell), soldCostBasisSol = pos.entryCostSol * share, feesSol = 0.0, paperMode = false,
+                        proceedsSol = proceeds8264(sell), soldCostBasisSol = remainingBasis, feesSol = sell.exitFeeSol9645, paperMode = false,
                     ) == CanonicalPositionAuthority6441.MutateResult.APPLIED
                 }
             } catch (_: Throwable) { false }

@@ -240,7 +240,8 @@ class Aate8190HandoffThroughputTest {
         assertTrue(bridge.contains("val expressMomentum7555 = cont8348.pct"))
         assertTrue(inputs.contains("val continuation = ContinuationRead8348.read8348(ts, historyPct ?: 0.0, recent.size,"))
         assertTrue(inputs.contains("if (recent.size < 2) ExpressMomentum8190.sinceLaunchPct8190(ts, age.inputMinutes) else null, nowMs, wave)"))
-        assertTrue(inputs.contains("LaneInputTruth8236.buyPressure8491(ts, nowMs), change, momentum, continuation,"))
+        assertTrue(inputs.contains("val pressure = LaneInputTruth8236.buyPressure8491(ts, nowMs)"))
+        assertTrue(inputs.contains("pressure, change, momentum, continuation,"))
     }
 
     @Test fun manipulatedReadsAnUnhydratedCapAsDataAndTheLedgerHandsOnLaneFloors() {

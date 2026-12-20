@@ -163,7 +163,13 @@ object ReconcileRunner8144 {
 
     private fun gather8144(nowMs: Long): ReconcileClassifier8144.Inputs8144 {
         val parentMints = HashSet<String>()
-        val parentPids = HashSet<String>()
+        val births = HashMap<Pair<String, String>, Long>()
+        fun birth(mint: String, pid: String, time: Long) {
+            if (mint.isBlank() || pid.isBlank() || time <= 0L) return
+            parentMints += mint
+            val key = mint to pid
+            if (time < (births[key] ?: Long.MAX_VALUE)) births[key] = time
+        }
         val evidence = HashSet<String>()
 
         val lots = try {
@@ -172,21 +178,23 @@ object ReconcileRunner8144 {
                     positionId = it.positionId, mint = it.mint, lifecycle = it.lifecycle.name,
                     originalRaw = it.originalQtyRaw, remainingRaw = it.remainingQtyRaw, entryCostSol = it.entryCostSol,
                     entrySource = it.entryPriceSource, quarantineReason = it.quarantineReason,
+                    openedAtMs9645 = it.openedAtMs,
                 )
             }
         } catch (_: Throwable) { emptyList() }
         // closed and non-protective quarantined LIVE lots still parent their sells
         try {
             (CanonicalPositionAuthority6441.closedPositions().filter { it.mode.equals("live", true) } +
-                CanonicalPositionAuthority6441.quarantinedLivePositions7454()).forEach { parentMints += it.mint; parentPids += it.positionId }
+                CanonicalPositionAuthority6441.quarantinedLivePositions7454()).forEach { birth(it.mint, it.positionId, it.openedAtMs) }
         } catch (_: Throwable) {}
         try {
-            ReconcileLineageLedger8144.snapshot8144().forEach { parentMints += it.mint; parentPids += it.positionId; evidence += it.mint }
+            ReconcileLineageLedger8144.snapshot8144().forEach { birth(it.mint, it.positionId, it.atMs); evidence += it.mint }
         } catch (_: Throwable) {}
         try {
             com.lifecyclebot.engine.truth.EconomicEventSchema6464.snapshot().forEach { e ->
                 if (e is com.lifecyclebot.engine.truth.EconomicEventSchema6464.Buy && e.mode.equals("live", true) && e.mint.isNotBlank()) {
-                    parentMints += e.mint; parentPids += e.positionId; evidence += e.mint
+                    if (e.filledQty.signum() > 0) birth(e.mint, e.positionId, e.atMs)
+                    evidence += e.mint
                 }
             }
         } catch (_: Throwable) {}
@@ -217,6 +225,7 @@ object ReconcileRunner8144 {
                     soldQty = t.soldQtyToken, consumedRaw = t.canonicalConsumedRaw, costSol = t.sol,
                     grossProceedsSol = t.grossProceedsSol, reason = t.reason, ts = t.ts,
                     fillQty = t.entryQtyToken, fillRaw = t.entryRawQty, proofState = t.proofState,
+                    exitFeeSol9645 = t.feeSol,
                 )
             }
         } catch (_: Throwable) { emptyList() }
@@ -268,7 +277,7 @@ object ReconcileRunner8144 {
         lastPending8431 = pending.toSet()   // V5.0.8431 — the one PENDING_TX source (PositionProof8189 reads it)
         return ReconcileClassifier8144.Inputs8144(
             lots = lots, chain = chain, chainComplete = complete, txs = txs, journal = journal,
-            parentMints = parentMints, parentPositionIds = parentPids, botEvidenceMints = evidence,
+            parentMints = parentMints, parentBirths9645 = births, botEvidenceMints = evidence,
             hostOpenMints = hostOpen, frozenMints = frozen, dustMints = dust, pendingMints = pending,
             ownerManualMints = manual,
         )

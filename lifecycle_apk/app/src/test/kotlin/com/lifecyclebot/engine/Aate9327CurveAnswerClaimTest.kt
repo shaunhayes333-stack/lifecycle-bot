@@ -269,6 +269,9 @@ class Aate9327CurveAnswerClaimTest {
         val fast = source.substringAfter("private fun fastLaneEvaluate7277(").substringBefore("private fun sealedEntryScore7688(")
         assertTrue(fast.contains("generation9054 != curveAnswer9327.generation"))
         assertTrue(fast.contains("onFinished = { heardNudge9321?.finish9321(it); curveAnswer9327?.finish(it) }"))
-        assertTrue(fast.contains("if (!scheduled9321) { heardNudge9321?.finish9321(false); curveAnswer9327?.finish(false) }"))
+        assertTrue(fast.contains("if (!scheduled9321) { abandoned9645(); curveAnswer9327?.finish(false) }"))
+        val abandoned = fast.substringAfter("fun abandoned9645() {").substringBefore("}")
+        assertTrue(abandoned.contains("heardNudge9321?.claim?.releaseNoSlot9644()"))
+        assertTrue(abandoned.contains("cross9645?.release()"))
     }
 }

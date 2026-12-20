@@ -78,7 +78,7 @@ internal object EpisodeReturns9496 {
     private data class Row(val election: Long, val close: Event, val pct: Double)
     private const val MAX_CONFLICT_EXAMPLES_9528 = 8
 
-    fun check(history: List<Episode>, cutoff: Long, mode: String): Report {
+    fun check(history: List<Episode>, cutoff: Long, mode: String, overflow: ((Conflict) -> Unit)? = null): Report {
         val proof = when (mode) {
             "LIVE" -> "LIVE_FINALIZED"
             "PAPER" -> "PAPER_SIMULATED"
@@ -102,15 +102,17 @@ internal object EpisodeReturns9496 {
             if (abs(fill.value * pct.value / 100.0 - close.value) > 1e-9 || pct.value.compareTo(0.0) != close.value.compareTo(0.0)) {
                 result.conflicts++
                 result.conflictSol += close.value
-                if (result.conflictExamples.size < MAX_CONFLICT_EXAMPLES_9528) {
+                if (result.conflictExamples.size < MAX_CONFLICT_EXAMPLES_9528 || overflow != null) {
                     val implied = (close.value / (pct.value / 100.0)).takeIf {
                         pct.value != 0.0 && it.isFinite() && it > 0.0
                     }
-                    result.conflictExamples.add(Conflict(
+                    val conflict = Conflict(
                         ep.mint, ep.positionId, ep.lane, ep.electedAtMs, fill.atMs, close.atMs,
                         fill.value, close.value, pct.value, implied,
                         if (pct.value.compareTo(0.0) != close.value.compareTo(0.0)) "SIGN_CONFLICT" else "DENOMINATOR_CONFLICT"
-                    ))
+                    )
+                    if (result.conflictExamples.size < MAX_CONFLICT_EXAMPLES_9528) result.conflictExamples.add(conflict)
+                    else overflow?.invoke(conflict)
                 }
                 continue
             }

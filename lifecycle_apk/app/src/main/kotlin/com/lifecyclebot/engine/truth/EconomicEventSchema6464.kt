@@ -517,6 +517,9 @@ object EconomicEventSchema6464 {
         highOrdinal9324 = ordinal
         ordinalByKey9324[durableKey] = ordinal
         events.addFirst(e)
+        if (!persist && e is Buy && e.mode == "live" && e.idempotencyKey.startsWith("buy_live_tx_")) {
+            restoredLiveBuys9644[e.idempotencyKey] = e
+        }
         eventCount.incrementAndGet()
         eventVersion.incrementAndGet()
         if (persist) {
@@ -533,6 +536,7 @@ object EconomicEventSchema6464 {
             throughOrdinal9324 = requireNotNull(ordinalByKey9324.remove(evictedKey))
             foldEvictedIntoReplayCarry6489(evicted)
             eventKeys.remove(evictedKey)
+            if (evicted is Buy && evicted.mode == "live") restoredLiveBuys9644.remove(evicted.idempotencyKey)
             evictedN++
         }
         // The prefix remains only in RAM until ONE atomic checkpoint writes carry and its tail together.
@@ -803,6 +807,17 @@ object EconomicEventSchema6464 {
     private val snapshotCache7499 =
         java.util.concurrent.atomic.AtomicReference<SnapshotCache7499?>(null)
 
+    // References to retained LIVE events restored from storage only. A high-water ordinal
+    // alone could include pre-initialization writes. Never rescan the entire deque per retry.
+    private val restoredLiveBuys9644 = HashMap<String, Buy>()
+
+    @Synchronized
+    internal fun restoredBuy9644(positionId: String, signature: String): Buy? {
+        if (!initialized || loadFailure9324 != null || signature.isBlank()) return null
+        val key = "buy_live_tx_$signature"
+        return restoredLiveBuys9644[key]?.takeIf { it.positionId == positionId }
+    }
+
     /** Bound temporary storage to this position when validating one new terminal. */
     @Synchronized
     internal fun creditLegs(positionId: String): List<Event> = events.filter { it.positionId == positionId }
@@ -856,6 +871,7 @@ object EconomicEventSchema6464 {
         exactLots9324 = emptyMap(); legacyUnattributed9324 = ReplayCarry6489()
         provenanceComplete9324 = true; provenanceReason9324 = "EXACT_CHECKPOINT"; loadFailure9324 = null
         ordinalByKey9324.clear(); highOrdinal9324 = 0L; throughOrdinal9324 = 0L
+        restoredLiveBuys9644.clear()
         pendingEvictions6558.set(0); checkpointRetry9324.set(false)
         events.clear()
         eventKeys.clear()

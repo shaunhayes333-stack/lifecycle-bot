@@ -83,7 +83,8 @@ object HeldExitQuote8189 {
      * [REASK_MIN_MS_9512]); the Jupiter fallback still waits for [due8189].
      */
     internal fun reAsk9512(lastAttemptMs: Long, nowMs: Long, inFlight: Boolean, cachedAtMs: Long, readAtMs: Long): Boolean =
-        !inFlight && readAtMs > 0L && readAtMs > cachedAtMs && nowMs - lastAttemptMs >= REASK_MIN_MS_9512
+        !inFlight && readAtMs > cachedAtMs && nowMs - lastAttemptMs >= REASK_MIN_MS_9512 &&
+            com.lifecyclebot.engine.ProfitFloorBook9499.fresh(readAtMs, nowMs)
     internal const val REASK_MIN_MS_9512 = 400L
 
     private fun venueReadAt9512(mint: String, nowMs: Long): Long = try {

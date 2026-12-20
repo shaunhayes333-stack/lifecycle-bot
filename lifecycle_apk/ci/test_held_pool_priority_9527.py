@@ -157,9 +157,12 @@ object HeldHotMarkAuthority7419 {
     private const val RESERVE_MARK_MAX_AGE_MS_8198 = 20_000L
     private val reserveFirst8486 = AtomicLong()
     private val heldTopUps9512 = AtomicLong()
+    private val staleForFloor = AtomicLong()
     private val reserveMarks8198 = AtomicLong()
     private val reserveMisses8198 = AtomicLong()
     private fun topUpDue9512(now: Long, at: Long) = now - at >= HELD_RESERVE_TOPUP_MS_9512
+    fun reserveAt(mint: String, now: Long, live: Boolean): SellEstimate? = reserveFirst8486(
+        mint, java.math.BigInteger("1000000"), 6, 100.0, now, heldLive9512 = live)
     fun exactReserveMiss(mint: String): SellEstimate? = reserveFirst8486(mint, java.math.BigInteger("1000000"),
         6, 100.0, System.currentTimeMillis(), heldLive9512 = true)
 }
@@ -267,6 +270,8 @@ fun main() {
 def run(args, out: Path) -> None:
     def read(name: str) -> str:
         path = SOURCE + name
+        if name in {"HeldProtectionEvidence.kt", "ProfitFloorBook9499.kt", "ExitAudit9497.kt"}:
+            path = "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/" + name
         if name in {"PoolVirtualQuote8952.kt", "HeliusWebSocket.kt"}:
             path = "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/" + name
         if args.ref:
@@ -312,6 +317,23 @@ def run(args, out: Path) -> None:
     write("OnChainDepth8038.kt", depth)
     hot_methods = ["reserveFirst8486", "venueReserveSellEstimate", "cpSellOutSol8198"]
     hot_body = bodies["HeldHotMarkAuthority7419.kt"]
+    witness = WITNESS
+    # A deleted production branch must still fail the working-tree regression.
+    # Only historical --ref checkouts may predate the exact LIVE freshness rule.
+    if not args.ref or "HeldProtectionEvidence.reserveSufficient" in hot_body:
+        for name in ["HeldProtectionEvidence.kt", "ProfitFloorBook9499.kt", "ExitAudit9497.kt"]:
+            bodies[name] = read(name)
+            write(name, bodies[name])
+        # Preserve the old checkout's negative controls. The current exact LIVE
+        # path must hand off an expired floor estimate to the bounded fallback.
+        anchor = '    println("failures='
+        if witness.count(anchor) != 1:
+            raise RuntimeError("Missing or ambiguous held-profit witness insertion point")
+        witness = witness.replace(anchor, '''    result("exact_live_profit_refresh",
+        HeldHotMarkAuthority7419.reserveAt(mint, 7_000L, true)?.observedAtMs == 2_000L &&
+        HeldHotMarkAuthority7419.reserveAt(mint, 7_001L, true) == null &&
+        HeldHotMarkAuthority7419.reserveAt(mint, 7_001L, false)?.observedAtMs == 2_000L)
+''' + anchor)
     hot = HOT_PREFIX.rsplit("}", 1)[0]
     # Current sources share the exact raw-quantity scaler with the executable quote path.
     # Old frozen refs predate it. Compile the real production helper when present, not a stub.
@@ -325,7 +347,7 @@ def run(args, out: Path) -> None:
                        "NetworkBoundary.kt": NETWORK, "TruthBoundary.kt": TRUTH,
                        "Base58Boundary.kt": "package io.github.novacrypto.base58\nobject Base58 { fun base58Encode(bytes: ByteArray): String = error(\"Decode is outside this publication test\") }\n",
                        "TokenStateBoundary.kt": "package com.lifecyclebot.data\ndata class TokenState(val mint: String, val pool: String)\n",
-                       "Witness.kt": WITNESS}.items():
+                       "Witness.kt": witness}.items():
         write(name, body)
     test_names = ["Aate9527ObservationSinksTest", "Aate9527PoolFreshnessIntegrationTest"]
     tests = {}

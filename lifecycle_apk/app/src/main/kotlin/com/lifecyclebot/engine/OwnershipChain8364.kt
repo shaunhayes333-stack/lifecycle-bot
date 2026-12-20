@@ -71,7 +71,10 @@ object OwnershipChain8364 {
     // gate on the candidates it stranded; a candidate whose token left the watchlist closes as LEFT_WATCHLIST.
 
     /** Pure: a crypto-desk asset key ("<chain>|<address>"), never a meme mint. */
-    fun cryptoAssetKey8869(mint: String): Boolean = mint.indexOf('|') > 0
+    fun cryptoAssetKey8869(mint: String): Boolean = DeskObservation9645.external(mint)
+    internal fun noteCryptoObservation9645(stage: String) {
+        if (stage == "POOL" || stage == "QUALIFIED") bump8364(cryptoDesk8869, stage)
+    }
 
     /** Pure: the soft terminal a pre-lane cycle exit leaves on a candidate, or null when a better one stands. */
     fun cycleExitTerminal8869(terminal: String, steps: Collection<Step8364>, softTerminal: String, gate: String): String? = when {
@@ -88,6 +91,10 @@ object OwnershipChain8364 {
      * canonical attempt "gen:MODE:mint:SIDE:LANE:version:ticket" both resolve to the same (mint, version). Null otherwise.
      */
     fun parseCandidate8364(eventId: String): CandidateId8364? {
+        if (DeskObservation9645.namespaced(eventId)) {
+            val (asset, version) = DeskObservation9645.externalKey(eventId) ?: return null
+            return CandidateId8364(asset, version)
+        }
         val p = eventId.split(':')
         if (p.size >= 7 && (p[1].equals("PAPER", true) || p[1].equals("LIVE", true))) {
             val v = p[5].toLongOrNull() ?: return null

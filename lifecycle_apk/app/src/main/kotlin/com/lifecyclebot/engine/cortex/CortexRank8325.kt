@@ -12,9 +12,9 @@ import kotlin.math.sqrt
  * read. Now the rows are copied under the lock in one pass (CortexGradeBook8144.rankRowsByLane8325), ranked here outside
  * it, and the result is cached for [TTL_MS_8325]; assessments read only the cached verdict ([TtlCache8325.peek]).
  *
- * The ordering a lane is judged on is the one it buckets on: runner lanes the tail EV (p(run) from the voters' bins,
- * CortexRunOdds8325) once [MIN_ROWS_8325] decisions carry one, scalp lanes the calibrated edge. The verdict reads the
- * lane's most recent [RECENT_ROWS_8325] rows, so a repaired ordering is judged on its own decisions.
+ * Current-epoch rows are edge forecasts. CortexGradeBook8144.rankRowsByLane8325 suppresses
+ * legacy tail EV for those rows. Historical tail diagnostics cannot confer inverse authority.
+ * The verdict reads the lane's most recent [RECENT_ROWS_8325] rows.
  *
  * Pure apart from the cache's atomics: no Android, no I/O.
  */
@@ -59,7 +59,8 @@ object CortexRank8325 {
 
     class LaneRank8325(val lane: String, val line: String, val short: String, val verdict: String, val rows: Int,
                        val orderedBy: String, val refuseCount8527: Int = 0, val refuseNetLowerPct8527: Double = Double.NaN,
-                       val strongCount8527: Int = 0, val strongNetUpperPct8527: Double = Double.NaN)
+                       val strongCount8527: Int = 0, val strongNetUpperPct8527: Double = Double.NaN,
+                       val inversionStable: Boolean = true)
 
     private fun f(v: Double) = if (v.isFinite()) "%+.2f".format(v) else "-"
 
@@ -90,7 +91,7 @@ object CortexRank8325 {
         val oPred = recent.map { if (byTail) it.tailEv else it.predicted }
         val oY = recent.map { it.objective }
         val oIc = CortexTailEv8324.rankIc8324(oPred, oY)
-        val oQ = CortexTailEv8324.quintiles8324(oPred, oY)
+        val fifths = RankAudit.measure(oPred, oY)
         // A profitable bottom fifth does not prove that ALL raw REFUSE-bucket candidates pay.
         // The operator flips the full bucket, so authority must be earned on that very bucket.
         val pairedRecent = recent.filter { (if (byTail) it.tailEv else it.predicted).isFinite() && it.objective.isFinite() }
@@ -99,17 +100,17 @@ object CortexRank8325 {
             .map { it.objective }
         val strongReturns = pairedRecent.filter { it.bucket == CortexScoreboard7885.Bucket.STRONG.ordinal }
             .map { it.objective }
-        val refuseLower = cohortBounds8527(refuseReturns).first
-        val strongUpper = cohortBounds8527(strongReturns).second
-        val verdict = CortexTailEv8324.verdict8324(oIc, oQ[0], oQ[1])
+        val refuseLower = cohortBounds8527(refuseReturns.sorted()).first
+        val strongUpper = cohortBounds8527(strongReturns.sorted()).second
+        val verdict = CortexTailEv8324.verdict8324(oIc, fifths.top, fifths.bottom)
         val by = if (byTail) "tailEv" else "edge"
         val line = "$lane: ic=${f(ic)} n${all.size} topQ/botQ=${CortexTailEv8324.fmt(q[0])}/${CortexTailEv8324.fmt(q[1])} " +
             "tailIc=${f(tailIc)}(n${tailRows.size}) strong/refuse=$sN/$rN take/refuse=$tN/${all.size - tN} " +
-            "order8325=$by ic=${f(oIc)} n${eligiblePairCount} topQ/botQ=${CortexTailEv8324.fmt(oQ[0])}/${CortexTailEv8324.fmt(oQ[1])} refuseN=${refuseReturns.size} refuseNetLCB=${f(refuseLower)} strongN=${strongReturns.size} strongNetUCB=${f(strongUpper)} $verdict" +
+            "order8325=$by ic=${f(oIc)} n${eligiblePairCount} topQ/botQ=${CortexTailEv8324.fmt(fifths.top)}/${CortexTailEv8324.fmt(fifths.bottom)} refuseN=${refuseReturns.size} refuseNetLCB=${f(refuseLower)} strongN=${strongReturns.size} strongNetUCB=${f(strongUpper)} $verdict" +
             (pondCompact?.let { " pond[$it]" } ?: "")
         val short = "rank IC ($by) ${if (oIc.isFinite()) "%+.2f".format(oIc) else "-"} top/bottom fifth " +
-            "${CortexTailEv8324.fmt(oQ[0])}/${CortexTailEv8324.fmt(oQ[1])} $verdict"
-        return LaneRank8325(lane, line, short, verdict, eligiblePairCount, by,
-            refuseReturns.size, refuseLower, strongReturns.size, strongUpper)
+            "${CortexTailEv8324.fmt(fifths.top)}/${CortexTailEv8324.fmt(fifths.bottom)} $verdict"
+        return LaneRank8325(lane, "$line tieBounds=${f(fifths.maximumTop)}/${f(fifths.minimumBottom)}", short, verdict, eligiblePairCount, by,
+            refuseReturns.size, refuseLower, strongReturns.size, strongUpper, fifths.inversionStable)
     }
 }

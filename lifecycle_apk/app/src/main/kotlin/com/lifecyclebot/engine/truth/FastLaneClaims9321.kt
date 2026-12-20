@@ -25,6 +25,9 @@ internal class FastLaneClaims9321 {
     }
 
     class Claim internal constructor(internal val key: String) {
+        @Volatile private var started = false
+        fun started9645() { started = true }
+        internal fun didStart9645() = started
         private val completed = AtomicBoolean(false)
         fun completedPass9321() { completed.set(true) }
         internal fun didComplete9321(): Boolean = completed.get()
@@ -34,11 +37,13 @@ internal class FastLaneClaims9321 {
 
     fun launch(scope: CoroutineScope, context: CoroutineContext, key: String,
                cooldownAfterPass: Boolean, onFinished: (Boolean) -> Unit = {},
+               onNotStarted9645: (() -> Unit)? = null,
                block: suspend Claim.() -> Unit): Boolean {
         val claim = Claim(key)
         if (active.putIfAbsent(key, claim) != null) return false
         val job = try { scope.launch(context) { claim.block() } } catch (t: Throwable) {
             active.remove(key, claim)
+            onNotStarted9645?.invoke()
             throw t
         }
         // A coroutine finally cannot run if cancellation wins before entry. Completion always does.
@@ -50,6 +55,7 @@ internal class FastLaneClaims9321 {
                     cleanup.invokeOnCompletion { active.remove(key, claim) }
                 } catch (_: Throwable) { active.remove(key, claim) }
             } else active.remove(key, claim)
+            if (!completed && !claim.didStart9645()) onNotStarted9645?.invoke()
             onFinished(completed)
         }
         return true

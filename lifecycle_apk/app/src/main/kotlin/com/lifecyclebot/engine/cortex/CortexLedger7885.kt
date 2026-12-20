@@ -588,7 +588,9 @@ class CortexLedger7885(
     data class Prediction(val netPct: Double, val runnerRate: Double, val authority: Double, val binN: Double, val pWin: Double = 0.5)
 
     /** Predictions made before the outcome exists, aligned with the captured voter identities. */
-    class PredictionSnapshot8076(val preds: DoubleArray, val pWins: DoubleArray, val base: Double, val baseWin: Double)
+    class PredictionSnapshot8076(val preds: DoubleArray, val pWins: DoubleArray, val base: Double, val baseWin: Double,
+                                 // Ephemeral. A restored prediction has no live source binding.
+                                 val earned: java.util.BitSet? = null)
 
     fun predictionSnapshot8076(lane: String, voterIds: List<String>, edges: List<DoubleArray>, raws: DoubleArray, regime: String = ""): PredictionSnapshot8076 {
         val preds = DoubleArray(voterIds.size) { Double.NaN }
@@ -814,13 +816,15 @@ class CortexLedger7885(
         val preds = DoubleArray(votes.size) { Double.NaN }
         val wins = DoubleArray(votes.size) { Double.NaN }
         val cache = arrayOfNulls<Prediction>(votes.size)
+        val earned = java.util.BitSet(votes.size)
         for (i in votes.indices) {
             val v = votes[i]
             if (!v.raw.isFinite()) continue
             val p = predict(v.voterId, lane, v.edges, v.raw, regime)
             cache[i] = p; preds[i] = p.netPct; wins[i] = p.pWin
+            if (p.authority.isFinite() && p.authority > 0.0 && p.binN > 0.0 && p.netPct.isFinite()) earned.set(i)
         }
-        return fuseFrom8324(lane, votes, regime, cache) to PredictionSnapshot8076(preds, wins, laneMean(lane, regime).first, lanes[lane]?.winRate() ?: 0.5)
+        return fuseFrom8324(lane, votes, regime, cache) to PredictionSnapshot8076(preds, wins, laneMean(lane, regime).first, lanes[lane]?.winRate() ?: 0.5, earned)
     }
 
     fun hasShadowBasis8404(): Boolean = lanes.values.any { it.shadowWeight8404 > 0.0 }

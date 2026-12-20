@@ -84,6 +84,7 @@ object ReconcileClassifier8144 {
         val entryCostSol: Double,
         val entrySource: String = "",
         val quarantineReason: String = "",
+        val openedAtMs9645: Long = 0L,
     )
 
     data class Tx8144(val signature: String, val mint: String, val side: String, val state: String)
@@ -105,6 +106,7 @@ object ReconcileClassifier8144 {
         val fillRaw: BigInteger = BigInteger.ZERO,
         /** V5.0.8169 — the journal row's proofState (chain proof at write time). */
         val proofState: String = "",
+        val exitFeeSol9645: Double = Double.NaN,
     )
 
     data class Inputs8144(
@@ -128,6 +130,8 @@ object ReconcileClassifier8144 {
         val dustMints: Set<String> = emptySet(),
         val pendingMints: Set<String> = emptySet(),
         val ownerManualMints: Set<String> = emptySet(),
+        /** Live runner always supplies this index, including when no births are available. */
+        val parentBirths9645: Map<Pair<String, String>, Long>? = null,
     )
 
     data class Exception8144(val cause: Cause8144, val mint: String, val positionId: String, val detail: String)
@@ -205,6 +209,8 @@ object ReconcileClassifier8144 {
         val journalBuyPids = buys.mapNotNullTo(HashSet()) { it.positionId.takeIf { p -> p.isNotBlank() } }
         val lotMints = i.lots.mapTo(HashSet()) { it.mint }
         val lotPids = i.lots.mapTo(HashSet()) { it.positionId }
+        val exactBuys = buys.groupBy { it.mint to it.positionId }
+        val exactLots = i.lots.associateBy { it.mint to it.positionId }
         for (b in buys) {
             if (b.sig.isBlank()) out += Exception8144(
                 // V5.0.8169 — a chain-proven row lost its signature in storage; only an unproven one is unsigned.
@@ -231,6 +237,22 @@ object ReconcileClassifier8144 {
                 continue
             }
             val pid = s.positionId
+            // An older sale cannot inherit the mint's next BUY, a different mint's ID, or a failed BUY.
+            // The historical clockless coverage fixtures only had the two independent sets below.
+            val births = i.parentBirths9645
+            if (births != null || s.ts > 0L) {
+                val key = s.mint to pid
+                if (pid.isNotBlank() && s.ts > 0L) {
+                    if ((exactLots[key]?.openedAtMs9645 ?: 0L) in 1L..s.ts ||
+                        exactBuys[key].orEmpty().any { b ->
+                            b.ts in 1L..s.ts && b.sig.isNotBlank() && b.sig !in failedSigs &&
+                                b.sig != s.sig && (b.fillRaw.signum() > 0 || (b.fillQty.isFinite() && b.fillQty > 0.0))
+                        }) continue
+                    if ((births?.get(key) ?: 0L) in 1L..s.ts) { lineageResolved++; continue }
+                }
+                out += Exception8144(orphanCause8144(s, i.ownerManualMints), s.mint, pid, "no_causal_lot reason=${s.reason.take(40)}")
+                continue
+            }
             val directParent = s.mint in journalBuyMints || s.mint in lotMints ||
                 (pid.isNotBlank() && (pid in journalBuyPids || pid in lotPids))
             if (directParent) continue

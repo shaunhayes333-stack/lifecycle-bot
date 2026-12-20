@@ -5076,6 +5076,10 @@ object PipelineHealthCollector {
             RunnerDoctrine8584.trailReport9497())
         sb.appendLine("  Recent exit decisions (§9498) per lot and rule, process only, 0 = unknown, label status never authorizes a sale")
         sb.appendLine(DecisionReasons8031.report9498())
+        // The short status line truncates after a few events. Keep the complete bounded history here.
+        sb.appendLine("  Verified floor observations " + HeldProtectionEvidence.marks.report())
+        sb.appendLine("  Floor changes and offers " + LiveProfitLock9499.report())
+        sb.appendLine("  Runner quarter refusals " + RunnerBankRefusals.report())
         sb.appendLine("  Protective requests (§9497) " + ExitAudit9497.requests.report())
         sb.appendLine("  LIVE reservations (§9497) " + ExitAudit9497.reservations.report())
         sb.append("  Sell qty boundary (§6459):    ").append(

@@ -8277,8 +8277,8 @@ class BotService : Service() {
                                 continue
                             }
                             ErrorLogger.warn("BotService",
-                                "🛑 [STARTUP_SWEEP_HARD_FLOOR] ${ts.symbol} | ${pnlPct.toInt()}% (confirm=${pnl2.toInt()}%) — closing stale underwater position")
-                            addLog("🛑 STARTUP SWEEP: ${ts.symbol} ${pnlPct.toInt()}% — forced exit")
+                                "🛑 [STARTUP_SWEEP_HARD_FLOOR] ${ts.symbol} | ${pnlPct.toInt()}% (confirm=${pnl2.toInt()}%) — requesting exit")
+                            addLog("🛑 STARTUP SWEEP: ${ts.symbol} ${pnlPct.toInt()}% — exit requested")
                             val sweepResultA03 = executor.requestSell(
                                 ts = ts,
                                 reason = "STARTUP_SWEEP_HARD_FLOOR_${pnlPct.toInt()}PCT",
@@ -8290,6 +8290,8 @@ class BotService : Service() {
                                 specialistCloseConfirmed8521(ts.mint, pos.positionId to pos.isPaperPosition)) {
                                 closeMemeSafetyProjectionsA03(ts.mint, pos, price, rug = false)
                                 swept++
+                            } else {
+                                addLog("STARTUP SWEEP: ${ts.symbol} — close unconfirmed ($sweepResultA03)")
                             }
                         }
                     } catch (e: Exception) {
@@ -8299,7 +8301,7 @@ class BotService : Service() {
                     kotlinx.coroutines.delay(250L)  // pace network I/O so we never block the dispatcher
                 }
                 if (swept > 0) {
-                    addLog("🧹 Startup sweep: force-closed $swept underwater position(s) below -20%")
+                    addLog("🧹 Startup sweep: $swept confirmed close(s)")
                     ErrorLogger.info("BotService", "Startup hard-floor sweep cleared $swept stuck positions (deferred)")
                 }
             } catch (e: Exception) {
@@ -26188,20 +26190,35 @@ if (hotExitHandledSweep) {
             }
         }
         ChainFedMarks8418.note8418(mint, now)   // V5.0.8418 — a chain tick: the polls stop overwriting this row
-        synchronized(ts) {
-            TokenFacts.writePrice(ts, px, source8018, TokenFacts.Rank.CHAIN, now, pool = pool8018,
+        val cross9645 = synchronized(ts) {
+            val acceptedPrice9645 = TokenFacts.writePrice(ts, px, source8018, TokenFacts.Rank.CHAIN, now, pool = pool8018,
                 dex = if (pool8018.isNotBlank()) com.lifecyclebot.network.GradTicks8018.dexFor8419(source8018) else null)   // V5.0.8419 — the tick's venue; V5.0.8552 the one price write
             // superseded by V5.0.8418 — the venue's marketCapSol (price x an assumed 1e9 supply) is not written:
             // every print prices the mint account's verified supply; unread supply leaves the row's cap as it was (unknown stays unknown).
-            com.lifecyclebot.engine.truth.MintSupply8418.capUsd8418(mint, px).takeIf { it.isFinite() }?.let { com.lifecyclebot.engine.truth.TokenFacts.writeSnapshot(ts, com.lifecyclebot.engine.truth.TokenFacts.Field.MCAP_USD, it, "CHAIN_PRINT_X_SUPPLY", com.lifecyclebot.engine.truth.TokenFacts.Rank.CHAIN, now) }   // V5.0.8418 — verified supply x print; unread supply: cap stays unknown
+            val acceptedCap9645 = com.lifecyclebot.engine.truth.MintSupply8418.capUsd8418(mint, px).takeIf { it.isFinite() }?.let { com.lifecyclebot.engine.truth.TokenFacts.writeSnapshot(ts, com.lifecyclebot.engine.truth.TokenFacts.Field.MCAP_USD, it, "CHAIN_PRINT_X_SUPPLY", com.lifecyclebot.engine.truth.TokenFacts.Rank.CHAIN, now) } == true
+            // Missing supply leaves an older cap in the row. Only an accepted print and its own cap can spend a wake.
+            if (acceptedPrice9645 && acceptedCap9645 && !ts.position.isOpen && RuntimeModeAuthority.isLive())
+                com.lifecyclebot.engine.truth.EntryZone9627.claim9645(mint, ts.lastMcap, now) else null
         }
-        // V5.0.9628 — the print that carries a refused launch over $10k starts its lane pass now, not on the next sweep.
-        if (!ts.position.isOpen && RuntimeModeAuthority.isLive() &&
-            (try { com.lifecyclebot.engine.truth.EntryZone9627.onCap9628(mint, ts.lastMcap) } catch (_: Throwable) { false })) {
-            try { PipelineHealthCollector.labelInc("ZONE_CROSS_10K_WAKE_9628") } catch (_: Throwable) {}
-            scope.launch(Dispatchers.IO) {
-                try { fastLaneEvaluate7277(mint, ConfigStore.load(applicationContext), com.lifecyclebot.engine.truth.EntryZone9627.WAKE_ORIGIN_9628, onceKey = "$mint|9628") } catch (_: Throwable) {}
-            }
+        if (cross9645 != null) {
+            val generation = BotRuntimeController.currentGeneration()
+            try {
+                scope.launch(Dispatchers.IO) {
+                    try {
+                        val config = ConfigStore.load(applicationContext)
+                        fastLaneEvaluate7277(mint, config, com.lifecyclebot.engine.truth.EntryZone9627.WAKE_ORIGIN_9628, onceKey = "$mint|9628",
+                            cross9645 = cross9645, evidenceCurrent9645 = {
+                                BotRuntimeController.isLiveGeneration(generation) && !config.paperMode && RuntimeModeAuthority.isLive() &&
+                                    status.tokens[mint] === ts && !ts.position.isOpen &&
+                                    com.lifecyclebot.engine.truth.EntryZone9627.crosses9628(true, ts.lastMcap)
+                            })
+                    } catch (e: Throwable) {
+                        cross9645.release()
+                        if (e is CancellationException) throw e
+                    }
+                }.invokeOnCompletion { if (it != null) cross9645.release() }
+                try { PipelineHealthCollector.labelInc("ZONE_CROSS_10K_WAKE_9628") } catch (_: Throwable) {}
+            } catch (_: Throwable) { cross9645.release() }
         }
         try {
             com.lifecyclebot.engine.truth.QuoteFreshnessGuard6452.note(
@@ -26782,13 +26799,13 @@ if (hotExitHandledSweep) {
         if (generation != wake.generation || !RuntimeModeAuthority.isLive() ||
             !BotRuntimeController.isLiveGeneration(generation)) return false
         val now = System.currentTimeMillis()
-        if (!OfferWake9499.live.current(wake, now)) return false
+        val key = DecisionCycleQueue9302.Key(wake.mint, generation, false)
+        if (!OfferWake9499.live.readyForWorker(wake, now, DecisionCycleQueue9302.runtime.active9478(key))) return false
         val row = status.tokens[wake.mint] ?: return false
         if (row.position.isOpen || row.safety.isBlocked || row.safety.tier == SafetyTier.HARD_BLOCK ||
             row.safety.hardBlockReasons.isNotEmpty()) return false
         if (LaneExecutionCoordinator.candidateVersionFor(wake.mint) != wake.version ||
             !SpecialistElection8136.openOffer9499(wake.mint, wake.version, now)) return false
-        val key = DecisionCycleQueue9302.Key(wake.mint, generation, false)
         return OfferWake9499.live.readyForWorker(wake, System.currentTimeMillis(),
             DecisionCycleQueue9302.runtime.active9478(key))
     }
@@ -26798,13 +26815,27 @@ if (hotExitHandledSweep) {
             !BotRuntimeController.isLiveGeneration(generation) || fastLaneSemaphore7277.availablePermits() < 2) return
         val pressure = MemoryGuard7977.pressure8144().name
         if (pressure == "HARD" || pressure == "CRITICAL") return
-        val wake = OfferWake9499.live.due(System.currentTimeMillis(), generation) ?: return
-        if (DecisionCycleQueue9302.runtime.active9478(DecisionCycleQueue9302.Key(wake.mint, generation, false))) {
-            OfferWake9499.live.busy(wake, System.currentTimeMillis())
-            return
+        // A stale/closed head cost the whole one-second dispatch budget. Examine
+        // at most four different rows on this tick, without holding the queue lock
+        // during election, safety or version checks. Launch at most one review.
+        val queue = OfferWake9499.live
+        var first: OfferWake9499.Offer? = null
+        repeat(4) {
+            val available = fastLaneSemaphore7277.availablePermits()
+            if (available < 2) return
+            val wake = queue.due(System.currentTimeMillis(), generation, idle = available >= 4) ?: return
+            if (wake === first) {
+                queue.busy(wake, System.currentTimeMillis())
+                queue.notLaunched(wake)
+                return
+            }
+            if (first == null) first = wake
+            if (currentOffer9499(wake, generation)) {
+                fastLaneEvaluate7277(wake.mint, cfg, OfferWake9499.ORIGIN, onceKey = wake.key, offer9499 = wake)
+                return
+            }
+            if (!queue.notLaunched(wake)) return
         }
-        if (!currentOffer9499(wake, generation)) return
-        fastLaneEvaluate7277(wake.mint, cfg, OfferWake9499.ORIGIN, onceKey = wake.key, offer9499 = wake)
     }
 
     private fun dispatchHeardNudge9321(claim: com.lifecyclebot.engine.truth.HeardClock9075.Nudge9321,
@@ -26813,7 +26844,7 @@ if (hotExitHandledSweep) {
         val dispatch = com.lifecyclebot.engine.truth.HeardNudgeDispatch9321(claim, generation, RuntimeModeAuthority.isPaper())
         fun valid(): Boolean = status.running && BotRuntimeController.isLiveGeneration(dispatch.generation) &&
             RuntimeModeAuthority.isPaper() == dispatch.paper && claim.current9321()
-        if (!valid()) { claim.finish9321(false); return }
+        if (!valid()) { claim.releaseNoSlot9644(); return }
         if (status.tokens.containsKey(mint)) {
             fastLaneEvaluate7277(mint, cfg, "HEARD_NUDGE_9079", onceKey = "$mint|9079",
                 heardNudge9321 = dispatch)
@@ -26827,7 +26858,7 @@ if (hotExitHandledSweep) {
                 promoteHotLaunchNow7921(mint, symbol, name, generation, "HEARD_NUDGE_9079", "$mint|9079", heardNudge9321 = dispatch)
             }
         }
-        job.invokeOnCompletion { if (!handedToPromotion.get()) claim.finish9321(false) }
+        job.invokeOnCompletion { if (!handedToPromotion.get()) claim.releaseNoSlot9644() }
     }
 
     private fun fastLaneEvaluate7277(mint: String, cfg: BotConfig, origin: String, onceKey: String = mint,
@@ -26836,15 +26867,21 @@ if (hotExitHandledSweep) {
                                      curveAnswer9327: com.lifecyclebot.engine.truth.CurveAnswerClaims9327.Dispatch? = null,
                                      offer9499: OfferWake9499.Offer? = null,
                                      review9499: com.lifecyclebot.engine.truth.RunnerReview9499.Event? = null,
-                                     reviewSession9499: Long = 0L) {
-        if (mint.isBlank() || !status.running) { heardNudge9321?.finish9321(false); curveAnswer9327?.finish(false); return }
+                                     reviewSession9499: Long = 0L,
+                                     cross9645: com.lifecyclebot.engine.truth.EntryZone9627.Cross9645? = null,
+                                     evidenceCurrent9645: (() -> Boolean)? = null) {
+        fun abandoned9645() {
+            heardNudge9321?.claim?.releaseNoSlot9644()
+            cross9645?.release()
+        }
+        if (mint.isBlank() || !status.running) { abandoned9645(); curveAnswer9327?.finish(false); return }
         val generation9054 = BotRuntimeController.currentGeneration()
         val nowNs9311 = System.nanoTime()
         val originalRemaining9311 = armedRemainingMs9311(mint, origin, onceKey, System.currentTimeMillis(), nowNs9311)
         // Superseded by V5.0.9311: the generic 5-second job and 3-second first-slot deadline discarded
         // still-valid armed events. Wait only within this exact fire's original remaining proof window.
         val deadline9054 = com.lifecyclebot.engine.truth.FastLaneWindow9311.deadlineNs(nowNs9311, originalRemaining9311)
-        val key9054 = "$generation9054|$origin|$onceKey"
+        val key9054 = "$generation9054|$origin|$onceKey" + (cross9645?.let { "|${it.id}" } ?: "")
         val replayKey9302 = if (origin == DecisionCycleQueue9302.REPLAY_ORIGIN)
             DecisionCycleQueue9302.Key(mint, generation9054, cfg.paperMode) else null
         val copyEvent9311 = if (origin == "COPY_SIGNAL") copySignalHandoff9311.peek(mint, generation9054, cfg.paperMode) else null
@@ -26853,6 +26890,7 @@ if (hotExitHandledSweep) {
         fun valid9054(): Boolean {
             if (!status.running || !BotRuntimeController.isLiveGeneration(generation9054) ||
                 !status.tokens.containsKey(mint) || deadline9054 - System.nanoTime() <= 0L) return false
+            if (evidenceCurrent9645?.invoke() == false || (!completedHeardPass9321 && cross9645 != null && !cross9645.current())) return false
             if (offer9499 != null && (completedHeardPass9321 || !currentOffer9499(offer9499, generation9054))) return false
             if (review9499 != null && (completedHeardPass9321 || cfg.paperMode || generation9054 != reviewSession9499 ||
                 mint != review9499.mint || onceKey != review9499.key || !reviewReady9499(review9499, generation9054))) return false
@@ -26881,12 +26919,13 @@ if (hotExitHandledSweep) {
                 return com.lifecyclebot.engine.truth.RunnerHunter9230.activePickKey9311(mint, now) == onceKey
             return true
         }
-        if (!valid9054()) { heardNudge9321?.finish9321(false); curveAnswer9327?.finish(false); return }
+        if (!valid9054()) { abandoned9645(); curveAnswer9327?.finish(false); return }
         // A heard pass can return before a lane decision. Its original heard claim owns retry;
         // the generic sixty-second cooldown would outlive the whole thirty-second heard window.
         val scheduled9321 = fastLaneOnce7277.launch(scope, Dispatchers.IO + CoroutineName("fast-lane-7277"), key9054,
             cooldownAfterPass = com.lifecyclebot.engine.truth.FastLaneClaims9321.cooldownAfterPass9508(
                 replayKey9302 != null, heardNudge9321 != null),
+            onNotStarted9645 = if (heardNudge9321 != null || cross9645 != null) ::abandoned9645 else null,
             onFinished = { heardNudge9321?.finish9321(it); curveAnswer9327?.finish(it) }) {
             val t0 = System.currentTimeMillis()
             try {
@@ -26907,6 +26946,7 @@ if (hotExitHandledSweep) {
                     if (DecisionCycleQueue9302.runtime.active9478(key9479) && valid9054() &&
                         !routeCanonicalOpenBeforeDecision9302(mint) &&
                         DecisionCycleQueue9302.runtime.retainHeard9479(key9479)) {
+                        started9645() // The active cycle now owns the retained request.
                         PipelineHealthCollector.labelInc("FAST_LANE_HEARD_RETAINED_9479")
                         return@launch
                     }
@@ -26918,6 +26958,10 @@ if (hotExitHandledSweep) {
                 com.lifecyclebot.engine.truth.FastLane8962.note8962(origin, first)
                 com.lifecyclebot.engine.truth.FastLane8962.noteFire9209(origin, onceKey, first)   // V5.0.9209 — an armed fire's slot, on its own clock
                 if (!first) {
+                    // V5.0.9644 — a HEARD handoff that owned no semaphore slot performed no pipeline attempt. Release only
+                    // that claim; HeardClock9075 retains the original first-sight timestamp/window and can use a later free
+                    // slot without manufacturing a retry or increasing concurrency.
+                    // Completion returns it after the key is free, even on cancellation.
                     // No token cycle started. Only a still-current offer can return to its original window.
                     if (offer9499 != null && valid9054()) OfferWake9499.live.busy(offer9499, System.currentTimeMillis())
                     PipelineHealthCollector.labelInc("FAST_LANE_SATURATED_7277")
@@ -26928,6 +26972,8 @@ if (hotExitHandledSweep) {
                 try {
                     if (!valid9054()) return@launch
                     if (review9499 != null) com.lifecyclebot.engine.truth.RunnerReview9499.live.begin(review9499, System.currentTimeMillis())
+                    if (cross9645 != null && !cross9645.begin()) return@launch
+                    started9645()
                     seedPriceFromTape9217(mint)   // V5.0.9217 — a coin with no price yet is judged on the print the tape holds
                     fastLanePass9238.set(true)   // V5.0.9238
                     fastLaneOrigin9302.set(origin)
@@ -26982,7 +27028,7 @@ if (hotExitHandledSweep) {
                 ErrorLogger.debug("BotService", "fast lane ${mint.take(8)}: ${t.message?.take(100)}")
             }
         }
-        if (!scheduled9321) { heardNudge9321?.finish9321(false); curveAnswer9327?.finish(false) }
+        if (!scheduled9321) { abandoned9645(); curveAnswer9327?.finish(false) }
     }
 
     private fun sealedEntryScore7688(decision: FinalDecisionGate.FinalDecision?, fallback: Int): Int {
@@ -36073,6 +36119,11 @@ if (hotExitHandledSweep) {
                     fastLaneEvaluate7277(
                         mint, cfg, "ENTRY_HYDRATION_LANDED_9641",
                         onceKey = "$mint|9641|${afterHydration9641.priceObservedAtMs / 10_000L}",
+                        evidenceCurrent9645 = {
+                            BotRuntimeController.isLiveGeneration(hydrationGeneration9641) &&
+                                RuntimeModeAuthority.isPaper() == hydrationPaper9641 && status.tokens[mint] === ts &&
+                                (com.lifecyclebot.engine.truth.HeardClock9075.strictBudgetRemaining9642(mint) ?: 0L) > 0L
+                        },
                     )
                 }
             }
@@ -36149,10 +36200,8 @@ if (hotExitHandledSweep) {
                 throw ce
             } catch (t: Throwable) {
                 try { ForensicLogger.lifecycle("ENTRY_HYDRATION_ERROR_6647", "mint=${mint.take(10)} error=${t.javaClass.simpleName}:${t.message?.take(80)}") } catch (_: Throwable) {}
-            } finally {
-                entryHydrationPending6647.remove(mint)
             }
-        }
+        }.invokeOnCompletion { entryHydrationPending6647.remove(mint) }
     }
 
     // ═══════════════════════════════════════════════════════════════════════════

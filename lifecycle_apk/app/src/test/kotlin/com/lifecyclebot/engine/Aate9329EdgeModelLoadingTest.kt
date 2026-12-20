@@ -197,6 +197,29 @@ class Aate9329EdgeModelLoadingTest {
         assertTrue(JSONObject(datasetFile().readLines().single()).getBoolean("sawLow9204"))
     }
 
+    @Test fun aDuplicateOrConflictDoesNotTeachTwiceEvenAfterRestore() {
+        fixture()
+        val first = snap()
+        LabelSight9204.with9204(true) {
+            EdgeModel8537.learn(first, 25.0, true)
+            EdgeModel8537.learn(first, 25.0, true)
+            EdgeModel8537.learn(first, -7.0, true)
+        }
+        drain(); EdgeModel8537.saveNow(); drain()
+        assertEquals(13L, count())
+        val originalOos = EdgeModel8537.oosForTest8537("SHITCOIN")!!.allN
+        val rows = datasetFile().readLines()
+        assertEquals(1, rows.size)
+        assertEquals(25.0, JSONObject(rows.single()).getDouble("targetInputNet9043"), 0.0)
+        EdgeModel8537.coldLoadForTest9329(directory)
+        LabelSight9204.with9204(true) { EdgeModel8537.learn(first, 25.0, true) }
+        drain(); EdgeModel8537.saveNow(); drain()
+        assertEquals("RESTORED", EdgeModel8537.loadState9329())
+        assertEquals(13L, count())
+        assertEquals(originalOos, EdgeModel8537.oosForTest8537("SHITCOIN")!!.allN)
+        assertEquals(rows, datasetFile().readLines())
+    }
+
     @Test fun currentBinaryRoundTripKeepsPredictionsAndTheNegativeRecordExactly() {
         fixture(750)
         // The existing writer stores statistics, not cached weights. Compare two restores

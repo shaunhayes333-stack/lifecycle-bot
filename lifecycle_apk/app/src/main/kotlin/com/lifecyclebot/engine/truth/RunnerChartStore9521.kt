@@ -194,7 +194,8 @@ object RunnerChartStore9521 {
      */
     private fun scan(tape: SQLiteDatabase): Boolean {
         var minRowid = 0L
-        tape.rawQuery("SELECT coalesce(max(rowid),0),coalesce(min(rowid),0) FROM trade", null).use {
+        // Independent boundary seeks within one SQLite statement keep the same snapshot.
+        tape.rawQuery("SELECT coalesce((SELECT max(rowid) FROM trade),0),coalesce((SELECT min(rowid) FROM trade),0)", null).use {
             if (it.moveToFirst()) { maxRowid = it.getLong(0); minRowid = it.getLong(1) }
         }
         if (maxRowid < rowid) rowid = 0L   // the table was emptied and its row ids began again

@@ -2,6 +2,14 @@ package com.lifecyclebot.engine
 
 import com.lifecyclebot.engine.truth.HeardClock9075
 import java.io.File
+import com.lifecyclebot.engine.truth.FastLaneClaims9321
+import com.lifecyclebot.engine.truth.FastLaneRetry9054
+import java.util.concurrent.Semaphore
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Before
@@ -70,6 +78,113 @@ class Aate9533HeardRetryBudgetTest {
         assertNull(clock.timing9087(mint))
     }
 
+    @Test fun noSlotHandoffDoesNotSpendTheFirstAttemptOrItsSingleFallback() {
+        val calls = mutableListOf<Long>()
+        var slotAvailable = false
+        clock.nudge9079 = { claim ->
+            calls += claim.mint.length.toLong()
+            if (slotAvailable) claim.finish9321(true) else claim.releaseNoSlot9644()
+        }
+        clock.heard9075(mint, t0, "CREATE")
+        clock.sweep9075(t0 + 1_000, true)
+        clock.sweep9075(t0 + 2_000, true)
+        assertEquals("zero pipeline work cannot consume the first attempt", 2, calls.size)
+
+        slotAvailable = true
+        clock.sweep9075(t0 + 3_000, true)
+        clock.sweep9075(t0 + 5_999, true)
+        assertEquals(3, calls.size)
+        clock.sweep9075(t0 + 6_000, true)
+        assertEquals("the real first attempt still owns exactly one fallback", 4, calls.size)
+        clock.sweep9075(t0 + 30_000, true)
+        assertEquals(4, calls.size)
+        val line = clock.line9075(t0 + 30_001)
+        assertTrue(line.contains("noSlotReleased9644=2"))
+        assertTrue(line.contains("waitingPast10s=1"))
+        assertNull(clock.timing9087(mint))
+    }
+
+    @Test fun noSlotNeverStarvesUntouchedPeersOrRenewOwnersClock() {
+        val four = ('A'..'D').map { it.toString().repeat(40) }
+        four.forEachIndexed { n, m -> clock.heard9075(m, t0 + n, "CREATE") }
+        val calls = mutableListOf<String>()
+        clock.nudge9079 = { calls += it.mint; it.releaseNoSlot9644() }
+        clock.sweep9075(t0 + 1_100, true)
+        clock.sweep9075(t0 + 2_100, true)
+        assertEquals(four, calls)
+        clock.sweep9075(t0 + 3_100, true)
+        assertEquals(four.take(2), calls.takeLast(2))
+        assertEquals(6_900L, clock.strictBudgetRemaining9642(mint, t0 + 3_100))
+        assertNull(clock.strictBudgetRemaining9642(mint, t0 - 1))
+        clock.sweep9075(t0 + 30_004, true)
+        assertEquals(6, calls.size)
+    }
+
+    @Test fun replacedListenerKeepsUnsentFirstClaimAndDoesNotStealAnotherHandoffsCount() {
+        val b = "B".repeat(40)
+        clock.heard9075(mint, t0, "CREATE")
+        clock.heard9075(b, t0 + 1, "CREATE")
+        var resumed: HeardClock9075.Nudge9321? = null
+        clock.nudge9079 = { original ->
+            assertEquals(mint, original.mint)
+            clock.nudge9079 = { resumed = it }
+            original.finish9321(true)
+        }
+        clock.sweep9075(t0 + 1_010, true)
+        clock.sweep9075(t0 + 2_010, true)
+        val claim = requireNotNull(resumed)
+        assertEquals(b, claim.mint)
+        assertTrue(clock.line9075(t0 + 2_010).contains("noFullPass=0 inFlight=1"))
+        clock.decided9075(b, t0 + 2_011, 0L)
+        claim.releaseNoSlot9644()
+        claim.finish9321(true)
+        assertTrue(clock.line9075(t0 + 2_011).contains("noFullPass=0 inFlight=0"))
+        assertArrayEquals(longArrayOf(t0 + 1, t0 + 2_011), clock.timing9087(b))
+    }
+
+    @Test fun cancelledBeforeStartAndFailedFallbackBothRestoreTheirOwnCapacity() = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val scope = CoroutineScope(SupervisorJob() + dispatcher)
+        val owner = FastLaneClaims9321()
+        val calls = mutableListOf<String>()
+        clock.heard9075(mint, t0, "CREATE")
+        clock.nudge9079 = { claim ->
+            calls += claim.mint
+            when (calls.size) {
+                1 -> owner.launch(scope, dispatcher, "owner", false, claim::finish9321,
+                    onNotStarted9645 = { claim.releaseNoSlot9644() }) { error("cancel before entry") }
+                3 -> claim.releaseNoSlot9644()
+                else -> claim.finish9321(true)
+            }
+        }
+        clock.sweep9075(t0 + 1_000, true)
+        scope.cancel()
+        testScheduler.runCurrent()
+        for (t in listOf(2_000L, 5_999L, 6_000L, 7_000L, 8_000L, 30_000L)) clock.sweep9075(t0 + t, true)
+        assertEquals(4, calls.size)
+        assertTrue(clock.line9075(t0 + 30_000).contains("fullPass=2 noFullPass=0 inFlight=0 noSlotReleased9644=2"))
+        assertNull(clock.timing9087(mint))
+    }
+
+    @Test fun aFreeSlotDuringExistingBudgetSavesHydrationAndCrossingButNeverAnExpiredWake() = runTest {
+        for (origin in listOf("ENTRY_HYDRATION_LANDED_9641", "ZONE_CROSS_10K_9628")) {
+            for (live in listOf(true, false)) {
+                val slots = Semaphore(0)
+                val reserved = Semaphore(3)
+                var ns = 0L
+                val retry = FastLaneRetry9054(Semaphore(2), reserved, { ns }, { ms ->
+                    ns += ms * 1_000_000
+                    slots.release()
+                })
+                val got = retry.acquire(origin, slots, 3_000_000_000L) { live || ns < 75_000_000L }
+                assertEquals(live, got)
+                if (got) retry.release(origin, slots)
+                assertEquals(1, slots.availablePermits())
+                assertEquals(3, reserved.availablePermits())
+            }
+        }
+    }
+
     @Test fun productionHeardHandoffReturnsBeforeTheGenericSecondPass() {
         val source = File("src/main/kotlin/com/lifecyclebot/engine/BotService.kt").readText()
         val method = source.substringAfter("private fun fastLaneEvaluate7277(")
@@ -78,5 +193,6 @@ class Aate9533HeardRetryBudgetTest {
         assertTrue(method.contains(onePass))
         assertTrue(method.indexOf(onePass) < method.indexOf("delay(1_500L)"))
         assertFalse(method.contains("decided9075("))
+        assertTrue(method.contains("heardNudge9321?.claim?.releaseNoSlot9644()"))
     }
 }

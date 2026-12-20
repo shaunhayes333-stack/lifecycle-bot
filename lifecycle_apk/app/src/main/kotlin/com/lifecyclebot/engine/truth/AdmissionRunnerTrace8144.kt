@@ -340,6 +340,35 @@ object AdmissionRunnerTrace8144 {
         return curve to pool
     }
 
+    internal fun capture9645(ts: com.lifecyclebot.data.TokenState, atMs: Long, price: Double, write: Long, bp: Double?, change: Double?): NativeRead9645 {
+        val depth = ts.lastLiquidityUsd
+        val cap = ts.lastMcap
+        val (curve, pool) = routeOf9577(ts)
+        val mode = if (FdgGate8365.shadowOnly8393()) "SHADOW" else com.lifecyclebot.engine.RuntimeModeAuthority.authority().name
+        val depthFact = TokenFacts.fact(ts, TokenFacts.Field.LIQUIDITY_USD)
+        val capFact = TokenFacts.fact(ts, TokenFacts.Field.MCAP_USD)
+        val earlyUntil = if (mode == "LIVE" && price.isFinite() && price > 0.0 &&
+            capFact != null && capFact.value == cap && capFact.observedAtMs in 1L..atMs &&
+            depthFact != null && depthFact.observedAtMs in 1L..atMs && depthFact.value == depth && bp != null && change != null &&
+            bp == ts.lastBuyPressurePct && change == ts.lastPriceChange5m && write == ts.lastPriceUpdate && price == ts.lastPrice)
+            com.lifecyclebot.engine.OfferWake9499.priorityUntil(atMs, cap, depth, bp, change, write,
+                ts.buyPressureObservedAtMs8084, ts.priceChangeObservedAtMs8084, minOf(depthFact.observedAtMs, capFact.observedAtMs))
+        else 0L
+        return NativeRead9645(ts.mint, atMs, mode, com.lifecyclebot.engine.LaneExecutionCoordinator.candidateVersionFor(ts.mint),
+            price, write, depth, cap, curve, pool, CurveReserves7951.readingAtMs8173(ts.mint),
+            earlyUntil, com.lifecyclebot.engine.BotRuntimeController.currentGeneration())
+    }
+
+    private fun coreRead9645(original: Map<String, com.lifecyclebot.engine.SpecialistBrainBridge7542.Opinion>): String {
+        val core = original["CORE"] ?: return "notAsked"
+        val voters = original.values.filter { it.authoritative && it.eligible && it.lane != "CORE" }
+            .sortedByDescending { com.lifecyclebot.engine.NativeCandidateValues8527.coreRank8651(it) }
+        fun rank(i: Int) = voters.getOrNull(i)?.let { com.lifecyclebot.engine.NativeCandidateValues8527.coreRank8651(it) } ?: Double.NaN
+        val vote = NativeRead9645.ensembleReason(voters.size, rank(0), rank(1))
+        val seats = voters.take(4).joinToString(",") { "${it.lane}=${it.rawScore8535}/${it.scaleMax8535}@${it.confidence}" }
+        return "$vote($seats) native=${core.eligible}/${core.score}/${core.confidence}"
+    }
+
     /** V5.0.9577 — the coin's own price, liquidity, market cap and route as the token state held them at the first lane read. */
     private fun firstRead9577(ts: com.lifecyclebot.data.TokenState?, atMs: Long): String {
         if (ts == null) return "token state absent"
@@ -359,7 +388,10 @@ object AdmissionRunnerTrace8144 {
     }
 
     /** AdmissionHandoff8144.onNativeSnapshot8144: every lane's native read; the first read is the decision-time record. */
-    fun noteNative8144(mint: String, atMs: Long, reads: Collection<AdmissionHandoff8144.LaneRead8144>) {
+    fun noteNative8144(mint: String, atMs: Long, reads: Collection<AdmissionHandoff8144.LaneRead8144>,
+                       observation: NativeRead9645? = null,
+                       original: Map<String, com.lifecyclebot.engine.SpecialistBrainBridge7542.Opinion> = emptyMap()) {
+        val frozen = observation?.takeIf { it.matches(mint, atMs) }
         if (reads.isNotEmpty()) EpisodeTrace8395.preSafe8395(mint, EpisodeTrace8395.Stage.NATIVE_SCOPE, "READ",
             reads.joinToString(",") { "${it.lane}:${if (it.eligible) "Y" else "N"}" })
         val e = earlyFor8144(mint, atMs) ?: return
@@ -371,10 +403,20 @@ object AdmissionRunnerTrace8144 {
         }
         if (first9479) try {
             e.natives = GateRead9577.natives9577(reads)   // V5.0.9577 — each reason keeps the number it read
-            e.read9577 = firstRead9577(ts, atMs)
+            if (frozen != null) {
+                e.read9577 = GateRead9577.inputs9577(frozen.price, frozen.written, frozen.liquidity, frozen.cap,
+                    frozen.curve, frozen.pool, atMs) + " book=${frozen.mode} v=${frozen.version} reserveAgeMs=${frozen.reserveAgeMs() ?: "?"}" +
+                    " core=${coreRead9645(original)}"
+                e.liquidityUsd = frozen.liquidity.takeIf { it.isFinite() && it > 0.0 } ?: 0.0
+            } else {
+                e.read9577 = firstRead9577(ts, atMs) + " source=UNBOUND_DIAGNOSTIC"
+            }
+            val lane = readOwner9479(reads)
+            e.setupLane9479 = lane
+            val trigger = reads.firstOrNull { it.lane == lane }
+            e.setup = NativeRead9645.firedAt(trigger?.firedSetup, trigger?.signalAt ?: 0L, atMs)
             e.qualified = reads.filter { it.eligible && it.lane.uppercase() != "CORE" }.joinToString(",") { it.lane }
             if (ts != null) {
-                e.liquidityUsd = ts.lastLiquidityUsd.takeIf { it.isFinite() && it > 0.0 } ?: 0.0
                 val canon = try { CanonicalTokenBirthTime7440.resolve(mint, atMs) } catch (_: Throwable) { null }
                 if (canon != null) {
                     e.birthKind = AdmissionBirth8144.Kind8144.KNOWN.name; e.birthSource = canon.source.name
@@ -383,9 +425,6 @@ object AdmissionRunnerTrace8144 {
                     val r = AdmissionBirth8144.readFor8144(ts, atMs)
                     e.birthKind = r.kind.name; e.birthSource = r.source; e.birthAgeMs = r.minAgeMs
                 }
-                val lane = readOwner9479(reads)
-                e.setupLane9479 = lane
-                e.setup = try { com.lifecyclebot.engine.cortex.LanePlaybook7907.selectedSetup8094(ts, lane, atMs).orEmpty() } catch (_: Throwable) { "" }
             }
             e.nativeAtMs = atMs
         } finally { synchronized(e) { e.writingNative9479 = false } }
@@ -394,7 +433,7 @@ object AdmissionRunnerTrace8144 {
                 if (e.writingWindow9479 || e.windowAtMs != 0L) return
                 e.writingWindow9479 = true
             }
-            try { noteWindow8144(e, ts, reads, atMs) }
+            try { noteWindow8144(e, ts, reads, atMs, frozen) }
             finally { synchronized(e) { e.writingWindow9479 = false } }
         }
     }
@@ -406,7 +445,7 @@ object AdmissionRunnerTrace8144 {
     }
 
     /** The first executable window: a price, observed depth and route evidence, with the round trip charged there. */
-    private fun noteWindow8144(e: Early8144, ts: com.lifecyclebot.data.TokenState, reads: Collection<AdmissionHandoff8144.LaneRead8144>, atMs: Long) {
+    private fun noteWindow8144(e: Early8144, ts: com.lifecyclebot.data.TokenState, reads: Collection<AdmissionHandoff8144.LaneRead8144>, atMs: Long, frozen: NativeRead9645?) {
         // V5.0.8153 — a live pump curve is depth and route evidence of its own: an unread pool figure does not hide its window.
         val mark9479 = ts.lastPrice
         val written9479 = ts.lastPriceUpdate
@@ -427,7 +466,8 @@ object AdmissionRunnerTrace8144 {
             val cost = e.windowCostPct
             // Do not spend an economics pass applying another lane's setup or a later quote
             // to this earlier native read. Route, depth, cost and the clock remain visible.
-            if (e.nativeAtMs != atMs || e.setupLane9479 != lane || !RunnerWindow9479.fresh(written9479, atMs) ||
+            if (frozen?.sameWindow(mark9479, written9479, ts.lastLiquidityUsd, curve, pool) != true ||
+                e.nativeAtMs != atMs || e.setupLane9479 != lane || !RunnerWindow9479.fresh(written9479, atMs) ||
                 e.setup.isBlank()) Double.NaN
             else if (cost.isFinite()) NetEdge8030.expectedGrossFor8153(ts, lane, e.setup.ifBlank { null }, cost) - cost else Double.NaN
         } catch (_: Throwable) { Double.NaN }

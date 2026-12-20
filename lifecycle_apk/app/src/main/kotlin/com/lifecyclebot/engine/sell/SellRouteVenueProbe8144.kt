@@ -49,6 +49,19 @@ object SellRouteVenueProbe8144 {
         return if (fresh8144(p, nowMs)) p.venue else Venue8144.UNKNOWN
     }
 
+    /** Read-only explanation of venue evidence. This never promotes a route or dispatches a new probe. */
+    internal fun evidence(mint: String, nowMs: Long): String {
+        val p = cache8144[mint]
+        val state = when {
+            p == null -> "NO_CACHED_ANSWER"
+            p.atMs <= 0L || p.atMs > nowMs -> "BAD_CLOCK"
+            !fresh8144(p, nowMs) -> "STALE_OR_INCOMPLETE"
+            p.venue == Venue8144.UNKNOWN -> "UNRESOLVED"
+            else -> "FRESH"
+        }
+        return "$state observedAtMs=${p?.atMs} lastVenue=${p?.venue} inFlight=${mint in inFlight8144}"
+    }
+
     /** Warm the cache off the sell thread (emergency trigger): the sell's own resolve then answers from it. */
     fun prewarm8144(wallet: SolanaWallet?, mint: String) {
         if (wallet == null || mint.isBlank()) return

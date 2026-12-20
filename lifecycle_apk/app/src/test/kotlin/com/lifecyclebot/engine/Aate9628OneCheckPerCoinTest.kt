@@ -33,6 +33,32 @@ class Aate9628OneCheckPerCoinTest {
         assertFalse(EntryZone9627.onCap9628("never-waited-9628", 20_000.0))
     }
 
+    @Test fun onlyTheUnstartedCrossMayReturnItsReservation() {
+        val queue = EntryZone9627.Crossings9645(2)
+        queue.park("A", 100)
+        assertNull(queue.take("A", 12_000.0, 99))
+        assertNull(queue.take("A", 9_999.0, 101))
+        val original = requireNotNull(queue.take("A", 10_000.0, 101))
+        assertNull(queue.take("A", 10_100.0, 101))
+        assertTrue(queue.finish("A", original, false))
+        val retried = requireNotNull(queue.take("A", 10_100.0, 102))
+        assertEquals(100L, retried.at)
+        assertTrue(original.id != retried.id)
+        assertFalse(queue.finish("A", original, false))
+        assertTrue(queue.current("A", retried))
+        assertTrue(queue.finish("A", retried, true))
+        assertFalse(queue.finish("A", retried, false))
+        assertNull(queue.take("A", 12_000.0, 103))
+        queue.park("A", 102)
+        val newer = requireNotNull(queue.take("A", 10_100.0, 102))
+        queue.park("A", 102)
+        assertFalse(queue.finish("A", newer, true))
+        queue.park("B", 103)
+        queue.park("C", 104)
+        assertEquals(2, queue.size)
+        assertNull(queue.take("A", 10_000.0, 105))
+    }
+
     @Test fun anActiveCurveOwnsItsDepth() {
         assertTrue(TokenFacts.poolVaultUnderActiveCurve9628("CHAIN_VAULT_8038", true))
         assertTrue(TokenFacts.poolVaultUnderActiveCurve9628("POOL_VAULT_8418", true))
@@ -59,7 +85,10 @@ class Aate9628OneCheckPerCoinTest {
         assertTrue(b.substring(early - 400, early).contains("EntryZone9627.WARM_FROM_MCAP_USD_9628"))
         assertTrue(late > b.indexOf("return cycleExit8869(\"FATAL_SUPPRESSION\")"))
         assertTrue(late < b.indexOf("return cycleExit8869(\"V3_FATAL\")"))
-        assertTrue(b.contains("EntryZone9627.onCap9628(mint, ts.lastMcap)"))
+        assertTrue(b.contains("acceptedPrice9645 && acceptedCap9645 && !ts.position.isOpen && RuntimeModeAuthority.isLive()"))
+        assertTrue(b.contains("EntryZone9627.claim9645(mint, ts.lastMcap, now)"))
+        assertTrue(b.contains("if (cross9645 != null && !cross9645.begin()) return@launch"))
+        assertTrue(b.contains("cross9645?.release()"))
         assertTrue(b.contains("EntryZone9627.WAKE_ORIGIN_9628, onceKey = \"\$mint|9628\""))
     }
 

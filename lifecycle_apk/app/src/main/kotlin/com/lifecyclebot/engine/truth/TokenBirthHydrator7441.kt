@@ -39,7 +39,15 @@ object TokenBirthHydrator7441 {
         /** V5.0.9310 — a successful mint proof may still owe its authenticated create log. */
         var launchFactsOwed9310: Boolean = false,
         @Volatile var lastTouchedMs: Long = System.currentTimeMillis(),
-    )
+        var shortAttempts9645: Int = 0,
+        var shortFull9645: Boolean = false,
+    ) {
+        // The 200-row head read is an existing trading read. One unanswered
+        // attempt may be retried under the cap, never paginated around it.
+        fun canAskShort9645(spent: Boolean): Boolean =
+            !historyComplete8527 && !first8951 && pages == 0 && before.isNullOrBlank() &&
+                !shortFull9645 && (shortAttempts9645 == 0 || (spent && shortAttempts9645 == 1))
+    }
     private val progress = ConcurrentHashMap<String, Progress>()
     // V5.0.7502 — partial birth paging is useful resumable evidence, but a
     // mint that has not been requested for a full day is dormant state, not
@@ -129,9 +137,20 @@ object TokenBirthHydrator7441 {
     private val completed8509 = java.util.concurrent.atomic.AtomicLong(0)
 
     /** One birth walk; the mint leaves [inFlight] when it ends or when its queued walk is dropped for a newer one. */
+    private val slowQueue9645 = java.util.concurrent.atomic.AtomicLong()
+    private val slowRead9645 = java.util.concurrent.atomic.AtomicLong()
+    private val budgetHeld9645 = java.util.concurrent.atomic.AtomicLong()
+    private val governorHeld9645 = java.util.concurrent.atomic.AtomicLong()
+    private val synthetic9645 = java.util.concurrent.atomic.AtomicLong()
+    private val pageAnswer9645 = java.util.concurrent.atomic.AtomicLong()
+    private val pageFailure9645 = java.util.concurrent.atomic.AtomicLong()
+
     private class Walk8287(val ticket: BirthHydrationRequests9310.Ticket) : Runnable {
+        private val offeredNs = System.nanoTime()
         override fun run() {
             val purpose = inFlight.begin(ticket) ?: return
+            val startNs = System.nanoTime()
+            if (startNs - offeredNs >= 10_000_000_000L) slowQueue9645.incrementAndGet()
             started8509.incrementAndGet()
             try {
                 if (!purpose.launchFacts || com.lifecyclebot.engine.BotRuntimeController.isLiveGeneration(purpose.generation))
@@ -150,6 +169,7 @@ object TokenBirthHydrator7441 {
                         }
                     }
                 } catch (_: Throwable) {}
+                if (System.nanoTime() - startNs >= 10_000_000_000L) slowRead9645.incrementAndGet()
                 completed8509.incrementAndGet()
                 if (inFlight.finish(ticket)) launch9310(ticket)
             }
@@ -363,7 +383,18 @@ object TokenBirthHydrator7441 {
             }) return
         // V5.0.9513 — one short newest-first signature page (keyless rungs first: free, or 1 credit on Helius) before the
         // 100-credit oldest-first read: a young launch's whole history fits on it, and its oldest row is proven exactly as below.
-        if (!state.first8951 && state.pages == 0 && state.before.isNullOrBlank() && shortPage9513(mint, state)) return
+        val spent9645 = com.lifecyclebot.network.DataBudget9369.spent9369()
+        if (state.canAskShort9645(spent9645) && shortPage9513(mint, state)) return
+        // 9597 rejects our untagged 1,000-row pages and Helius history locally
+        // after the cap. Do not consume public-RPC slots on known refusals, lose
+        // the one oldest-first attempt or misreport them as provider failures.
+        // The canonical transaction retry above remains available independently.
+        if (spent9645) {
+            budgetHeld9645.incrementAndGet()
+            cooldownUntil[mint] = System.currentTimeMillis() +
+                if (state.canAskShort9645(true)) RETRY_COOLDOWN_MS else NO_RPC_COOLDOWN_MS
+            return
+        }
         // V5.0.8951 — the mint's first successful transaction, read from the chain in ONE call before any page walk
         if (!state.first8951) {
             state.first8951 = true
@@ -396,7 +427,7 @@ object TokenBirthHydrator7441 {
         var anyRpcAnswered = false
         for (rpc in rpcCandidates) {
             var pagesThisAttempt = 0
-            while (pagesThisAttempt < PAGES_PER_ATTEMPT) {
+            while (pagesThisAttempt < PAGES_PER_ATTEMPT && state.pages < MAX_PAGES_7770) {
                 val page = fetchPage(rpc, mint, state.before) ?: break
                 anyRpcAnswered = true
                 pagesThisAttempt++
@@ -503,10 +534,12 @@ object TokenBirthHydrator7441 {
 
     /** True when the short page answered the birth (proof run); false falls through to the oldest-first read. */
     private fun shortPage9513(mint: String, state: Progress): Boolean {
+        state.shortAttempts9645++
         val rpcs = try { RuntimeProviderAuthority6685.marketReadCandidates8359(null, "getSignaturesForAddress") } catch (_: Throwable) { emptyList() }
         for (rpc in rpcs) {
             shortAsked9513.incrementAndGet()
             val page = fetchPage(rpc, mint, null, SHORT_PAGE_9513) ?: continue
+            state.shortFull9645 = page.length() >= SHORT_PAGE_9513
             val scan = scanPage8144(rows8144(page), SHORT_PAGE_9513)
             if (!shortPageEnds9513(scan)) { shortNotEnded9513.incrementAndGet(); return false }
             shortComplete9513.incrementAndGet()
@@ -524,7 +557,9 @@ object TokenBirthHydrator7441 {
 
     /** PumpDataCost9513's line: short pages asked / complete (birth answered without the 100-credit read) / not ended (full, empty or untimed) / no rung answered. */
     fun shortPageLine9513(): String = "shortPage9513{asked=${shortAsked9513.get()} complete=${shortComplete9513.get()} " +
-        "notEnded=${shortNotEnded9513.get()} noAnswer=${shortNoAnswer9513.get()} rows=$SHORT_PAGE_9513}"
+        "notEnded=${shortNotEnded9513.get()} noAnswer=${shortNoAnswer9513.get()} rows=$SHORT_PAGE_9513} " +
+        "birthWait9645{walksHeldForData=${budgetHeld9645.get()} queueGe10s=${slowQueue9645.get()} workerGe10s=${slowRead9645.get()} " +
+        "pageRungs{governor=${governorHeld9645.get()} local=${synthetic9645.get()} answered=${pageAnswer9645.get()} failed=${pageFailure9645.get()}}}"
 
     private fun fetchPage(rpc: String, mint: String, before: String?, limit: Int = PAGE_LIMIT): JSONArray? {
         val opts = JSONObject().put("limit", limit).put("commitment", "confirmed")
@@ -539,19 +574,36 @@ object TokenBirthHydrator7441 {
             .header("Content-Type", "application/json")
             .post(body.toString().toRequestBody("application/json".toMediaType()))
             .build()
-        if (!com.lifecyclebot.network.KeylessRpc8359.beforeCall8359(rpc)) return null   // V5.0.8359 — keyless host governor
+        if (!com.lifecyclebot.network.KeylessRpc8359.beforeCall8359(rpc)) {
+            governorHeld9645.incrementAndGet()
+            return null
+        }
         return try {
             HealthAwareHttp.execute(http, req, host = rpcLabel8439(rpc)).use { resp ->
-                if (!resp.isSuccessful) { com.lifecyclebot.network.KeylessRpc8359.afterCall8359(rpc, resp.code); return null }
-                val root8359 = JSONObject(resp.body?.string() ?: return null)
+                if (com.lifecyclebot.network.HostCircuitInterceptor.isSyntheticBlock(resp)) {
+                    synthetic9645.incrementAndGet()
+                    return null
+                }
+                if (!resp.isSuccessful) {
+                    pageFailure9645.incrementAndGet()
+                    com.lifecyclebot.network.KeylessRpc8359.afterCall8359(rpc, resp.code)
+                    return null
+                }
+                val root8359 = JSONObject(resp.body?.string().orEmpty())
                 // V5.0.8441 — publicnode refuses this indexed method without a key; learned once, its rung leaves the ladder.
                 root8359.optJSONObject("error")?.let { e ->
                     com.lifecyclebot.network.KeylessRpc8359.noteRpcError8441(rpc, "getSignaturesForAddress", e.optInt("code", -1), e.optString("message"))
                 }
                 com.lifecyclebot.network.KeylessRpc8359.afterCall8359(rpc, resp.code, root8359.optJSONObject("error")?.optInt("code", -1) ?: 0)
-                root8359.optJSONArray("result")
+                val result = if (root8359.optJSONObject("error") == null) root8359.optJSONArray("result") else null
+                if (result == null) pageFailure9645.incrementAndGet() else pageAnswer9645.incrementAndGet()
+                result
             }
-        } catch (_: Throwable) { com.lifecyclebot.network.KeylessRpc8359.afterCall8359(rpc, 0); null }
+        } catch (_: Throwable) {
+            pageFailure9645.incrementAndGet()
+            com.lifecyclebot.network.KeylessRpc8359.afterCall8359(rpc, 0)
+            null
+        }
     }
 
     /**
@@ -611,6 +663,14 @@ object TokenBirthHydrator7441 {
         return null
     }
 
+    /** A mismatched or incomplete transaction is unavailable, never a negative proof for the requested candidate. */
+    internal fun matchingTransaction9645(tx: JSONObject?, signature: String): Boolean {
+        if (tx == null || signature.isBlank()) return false
+        val meta = tx.optJSONObject("meta") ?: return false
+        return meta.has("err") && meta.isNull("err") &&
+            tx.optJSONObject("transaction")?.optJSONArray("signatures")?.optString(0) == signature
+    }
+
     private fun fetchTx8418(rpc: String, signature: String): JSONObject? {
         val body = JSONObject().put("jsonrpc", "2.0").put("id", "birth8418").put("method", "getTransaction")
             .put("params", JSONArray().put(signature).put(JSONObject().put("encoding", "jsonParsed")
@@ -620,6 +680,7 @@ object TokenBirthHydrator7441 {
         if (!com.lifecyclebot.network.KeylessRpc8359.beforeCall8359(rpc)) { txMiss8717(rpc, "governor"); return null }
         return try {
             HealthAwareHttp.execute(http, req, host = rpcLabel8439(rpc)).use { resp ->
+                if (com.lifecyclebot.network.HostCircuitInterceptor.isSyntheticBlock(resp)) { txMiss8717(rpc, "local"); return null }
                 if (!resp.isSuccessful) { com.lifecyclebot.network.KeylessRpc8359.afterCall8359(rpc, resp.code); txMiss8717(rpc, "http${resp.code}"); return null }
                 val root = JSONObject(resp.body?.string() ?: run { txMiss8717(rpc, "emptyBody"); return null })
                 val err = root.optJSONObject("error")
@@ -627,7 +688,15 @@ object TokenBirthHydrator7441 {
                 // for the signature walk); it was asked again for every proof.
                 err?.let { e -> com.lifecyclebot.network.KeylessRpc8359.noteRpcError8441(rpc, "getTransaction", e.optInt("code", -1), e.optString("message")) }
                 com.lifecyclebot.network.KeylessRpc8359.afterCall8359(rpc, resp.code, err?.optInt("code", -1) ?: 0)
-                root.optJSONObject("result") ?: run { txMiss8717(rpc, if (err != null) "rpcError${err.optInt("code", -1)}" else "nullResult"); null }
+                val tx = root.optJSONObject("result")
+                if (err == null && matchingTransaction9645(tx, signature)) tx else {
+                    txMiss8717(rpc, when {
+                        err != null -> "rpcError${err.optInt("code", -1)}"
+                        tx == null -> "nullResult"
+                        else -> "unmatchedTransaction"
+                    })
+                    null
+                }
             }
         } catch (t: Throwable) { com.lifecyclebot.network.KeylessRpc8359.afterCall8359(rpc, 0); txMiss8717(rpc, "transport"); null }
     }

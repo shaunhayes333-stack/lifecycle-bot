@@ -33,6 +33,7 @@ def main():
     test = root / 'lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine'
     fixtures = root / 'ci/fixtures/full_exit_refusal_9510'
     out = args.output_dir or Path(tempfile.mkdtemp(prefix='aate-full-exit-9510-'))
+    out = out.resolve()
     out.mkdir(parents=True, exist_ok=True)
     hashes = {}
     generated = []
@@ -91,21 +92,70 @@ data class Position(val positionId: String = "", val entryTime: Long = 0L,
 data class TokenState(val mint: String, val position: Position)
 ''')
     put('CanonicalBoundary', '''package com.lifecyclebot.engine.truth
-class CanonicalPartialReceipt8527 {
-    class Delivery8527
-    class Capture8527(val delivery: Delivery8527?) { var receipt: CanonicalPartialReceipt8527? = null }
+import java.math.BigInteger
+
+object CanonicalPositionAuthority6441 {
+    enum class Lifecycle { OPEN, PARTIALLY_CLOSED, CLOSED }
+    data class Position(
+        val positionId: String, val mode: String, val mint: String, val symbol: String, val lane: String,
+        val runId: String, val openedAtMs: Long, val entryCostSol: Double,
+        val remainingQtyRaw: BigInteger, val originalQtyRaw: BigInteger, val soldCostBasisSol: Double,
+        val realizedPnlSol: Double, val realizedProceedsSol: Double, val feesSol: Double,
+        val tokenDecimals: Int, val lifecycle: Lifecycle, val lastMutationMs: Long,
+        val quarantineReason: String, val quantityScale: Int = tokenDecimals,
+    )
+}
+
+class CanonicalPartialReceipt8527(
+    val positionId: String = "", val mint: String = "", val mode: String = "live",
+    val openedAtMs: Long = 0L, val operationId: String = "", val terminal: Boolean = false,
+) {
+    class Delivery8527(private val onConfirmed: (CanonicalPartialReceipt8527) -> Boolean) {
+        private val delivered = java.util.concurrent.atomic.AtomicBoolean(false)
+        fun deliver8527(receipt: CanonicalPartialReceipt8527?): Boolean =
+            receipt != null && delivered.compareAndSet(false, true) && onConfirmed(receipt)
+    }
+    class Capture8527(private val delivery: Delivery8527?) {
+        var receipt: CanonicalPartialReceipt8527? = null
+        fun recordApplied8527(before: CanonicalPositionAuthority6441.Position,
+                              after: CanonicalPositionAuthority6441.Position, operationId: String) {
+            if (receipt == null) receipt = fromApplied8527(true, before, after, operationId,
+                before.remainingQtyRaw - after.remainingQtyRaw, after.remainingQtyRaw)
+        }
+        fun publishSettled8527(): Boolean = delivery?.deliver8527(receipt) ?: false
+    }
+    companion object {
+        fun fromApplied8527(applied: Boolean, before: CanonicalPositionAuthority6441.Position?,
+                            after: CanonicalPositionAuthority6441.Position?, operationId: String,
+                            confirmedConsumedRaw: BigInteger? = null,
+                            confirmedRemainingRaw: BigInteger? = null): CanonicalPartialReceipt8527? {
+            if (!applied || before == null || after == null || before.positionId != after.positionId ||
+                before.mint != after.mint || before.mode != after.mode || before.openedAtMs != after.openedAtMs ||
+                before.originalQtyRaw != after.originalQtyRaw || before.remainingQtyRaw <= after.remainingQtyRaw ||
+                confirmedConsumedRaw?.let { it != before.remainingQtyRaw - after.remainingQtyRaw } == true ||
+                confirmedRemainingRaw?.let { it != after.remainingQtyRaw } == true) return null
+            val terminal = after.remainingQtyRaw.signum() == 0
+            if (terminal != (after.lifecycle == CanonicalPositionAuthority6441.Lifecycle.CLOSED)) return null
+            return CanonicalPartialReceipt8527(before.positionId, before.mint, before.mode, before.openedAtMs,
+                operationId, terminal)
+        }
+    }
 }
 ''')
     put('SellBoundary', '''package com.lifecyclebot.engine
 import com.lifecyclebot.data.*
 class SolanaWallet
 object PipelineHealthCollector { fun labelInc(name: String) {} }
+object ForensicLogger { fun lifecycle(name: String, detail: String) {} }
 object RunnerBank9499 {
     fun bank(reason: String) = false
     fun valid(ts: TokenState, reason: String, fraction: Double) = true
 }
 data class BoundaryReceipt(val applied: Boolean, val terminal: Boolean, val authority: String,
     val refusal: FullExitRefusal9510.Receipt?, val slice: com.lifecyclebot.engine.truth.CanonicalPartialReceipt8527?)
+''')
+    put('LatencyBoundary', '''package com.lifecyclebot.engine.sell
+object ExitDispatchLatency7948 { const val SUPERVISOR_SELL_WAIT_MS_7948 = 10_000L }
 ''')
     put('SellResult', 'package com.lifecyclebot.engine\n' + cut(executor, '    enum class SellResult {', '    // ═══ V5.0.7362'))
     receipt = cut(executor, '    data class PartialSellReceipt6566(', '    fun requestPartialSellConfirmed6566(')

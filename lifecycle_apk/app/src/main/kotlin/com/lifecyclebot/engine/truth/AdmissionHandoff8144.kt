@@ -55,7 +55,7 @@ object AdmissionHandoff8144 {
     /** One lane's native read of the token in one assessment. */
     data class LaneRead8144(val lane: String, val eligible: Boolean, val score: Int, val reason: String,
                             /** V5.0.8395 — the lane's own-scale conviction (SpecialistElection8136.normalised8136); NaN = derive from score. */
-                            val conviction: Double = Double.NaN)
+                            val conviction: Double = Double.NaN, val firedSetup: String? = null, val signalAt: Long = 0L)
 
     /** V5.0.8395 — ONE schedulable-receiver policy for the ledger, the receiver tasks and the election. */
     fun schedulable8395(lane: String?): Boolean {
@@ -424,8 +424,10 @@ object AdmissionHandoff8144 {
     }
 
     /** SpecialistBrainBridge7542: a fresh native assessment of every lane in scope for [mint]. */
-    fun onNativeSnapshot8144(mint: String, atMs: Long, reads: Collection<LaneRead8144>) {
-        try { AdmissionRunnerTrace8144.noteNative8144(mint, atMs, reads) } catch (_: Throwable) {}
+    fun onNativeSnapshot8144(mint: String, atMs: Long, reads: Collection<LaneRead8144>,
+                             frozen: NativeRead9645? = null,
+                             original: Map<String, com.lifecyclebot.engine.SpecialistBrainBridge7542.Opinion> = emptyMap()) {
+        try { AdmissionRunnerTrace8144.noteNative8144(mint, atMs, reads, frozen, original) } catch (_: Throwable) {}
         val prior = ledger[mint] ?: return
         // V5.0.8153 — a fit refusal by the receiver hands it on; a qualified receiver becomes a task the cycle consumes.
         val live = reopenOnMaterial8395(expireLive8153(prior, atMs), reads, atMs)

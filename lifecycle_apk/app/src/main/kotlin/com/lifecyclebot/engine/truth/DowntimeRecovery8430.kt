@@ -60,6 +60,7 @@ object DowntimeRecovery8430 {
     private val recovered = AtomicLong(0)
     private val gaveUp = AtomicLong(0)
     private val yielded8439 = AtomicLong(0)
+    private val cachedDuringWait9645 = AtomicLong(0)
     // V5.0.8535 §P0-02 — every queued backfill ends with one named receipt (the labeler writes it on the unavailable terminal):
     // RECOVERED / FETCHED / PROVIDER_EMPTY / NO_CANDLE_IN_WINDOW / BOOT_WINDOW_CLOSED / BOOT_CAPACITY / RETRY_WINDOW_EXPIRED /
     // PROVIDER_FAILURES_n. A queued request is not a priced label; an unavailable one is not a negative return.
@@ -77,7 +78,10 @@ object DowntimeRecovery8430 {
     fun receipt8535(mint: String): String? = receipts8535[mint]
 
     private fun gaveUp8535(mint: String, why: String) {
-        if (attempted.add(mint)) { gaveUp.incrementAndGet(); gaveUpBy8535.computeIfAbsent(why) { AtomicLong() }.incrementAndGet() }
+        // A later label for this mint must not replace its actual terminal failure with boot expiry.
+        if (!attempted.add(mint)) return
+        gaveUp.incrementAndGet()
+        gaveUpBy8535.computeIfAbsent(why) { AtomicLong() }.incrementAndGet()
         receipt8535(mint, why)
     }
 
@@ -106,6 +110,7 @@ object DowntimeRecovery8430 {
             // Completion publishes candles and terminal membership under this same lock. A result landing between
             // a cache miss and the attempted read must not make a genuinely recovered label close unavailable.
             candles[mint]?.let { cs ->
+                if (cs.isEmpty()) { receipt8535(mint, "PROVIDER_EMPTY"); return@synchronized NONE_8430 }
                 val c = pick8430(cs, targetMs, fromMs, minOf(deadlineMs, nowMs)) ?: run { receipt8535(mint, "NO_CANDLE_IN_WINDOW"); return@synchronized NONE_8430 }
                 recovered.incrementAndGet()
                 receipt8535(mint, "RECOVERED")
@@ -147,7 +152,15 @@ object DowntimeRecovery8430 {
         // minute against a 150-mint boot queue and a 15-minute window (pipeline report: downtime recovered 0/145). The provider's
         // own slot (cooldown on 429 / dead source, interval wait) still paces every call. Free sources only (Birdeye is dead).
         val slot8457 = !wait.cooldown && wait.waitMs <= MAX_SLOT_SLEEP_MS_8435
-        if (!slot8457) { yielded8439.incrementAndGet(); return }
+        if (!slot8457) {
+            yielded8439.incrementAndGet()
+            // The provider owns its cooldown. A previously fetched, still fresh
+            // series for this exact mint does not need another provider slot.
+            useCachedWhileCooling9645(nowMs) { mint ->
+                com.lifecyclebot.network.SolanaOhlcvFeed6916.cachedCandles8253(mint, "1m", CANDLES_8430, nowMs)
+            }
+            return
+        }
         val sleepMs8435 = wait.waitMs.coerceAtLeast(0L)
         if (!fetching.compareAndSet(false, true)) return
         val mint = takeQueued8527(nowMs)
@@ -171,6 +184,26 @@ object DowntimeRecovery8430 {
     }
 
     @Volatile private var inFlight8430 = ""
+
+    /** One cache lookup, outside the queue lock, using normal ownership and the original boot deadline. */
+    internal fun useCachedWhileCooling9645(nowMs: Long, read: (String) -> List<Candle>) {
+        if (!fetching.compareAndSet(false, true)) return
+        try {
+            val mint = takeQueued8527(nowMs) ?: return
+            val series = try { read(mint) } catch (_: Exception) { emptyList() }
+            synchronized(queue) {
+                if (inFlight8430 != mint) return
+                if (series.isEmpty()) {
+                    // Rotate without charging an actual attempt, resetting expiry or consuming a wire slot.
+                    if (retryUntil8527.containsKey(mint) && !attempted.contains(mint)) queue.add(mint)
+                    inFlight8430 = ""
+                } else {
+                    completeFetch8527(mint, OhlcvRequestQueue8401.Answer(OhlcvRequestQueue8401.State.ANSWERED_BARS, series), nowMs)
+                    cachedDuringWait9645.incrementAndGet()
+                }
+            }
+        } finally { fetching.set(false) }
+    }
 
     /** Raw daemon threads own cancellation locally; it must neither crash Android nor count as a provider failure. */
     internal fun fetchOwned8527(fetch: () -> OhlcvRequestQueue8401.Answer<Candle>): OhlcvRequestQueue8401.Answer<Candle> =
@@ -241,7 +274,7 @@ object DowntimeRecovery8430 {
 
     fun statusLine8430(): String =
         "downtimeRecovery8430[queued=${queue.size} fetched=${fetched.get()} empty=${empty.get()} recovered=${recovered.get()} " +
-            "gaveUp=${gaveUp.get()} slotBusy=${yielded8439.get()} retry8527=${requeued8527.get()} " +
+            "gaveUp=${gaveUp.get()} slotBusy=${yielded8439.get()} retry8527=${requeued8527.get()} cacheDuringCooldown9645=${cachedDuringWait9645.get()} " +
             "localWait8527=${localWaits8527.get()} providerFail8527=${failed8527.get()} cap=$MAX_MINTS_PER_BOOT_8430 mints/${RECOVERY_WINDOW_MS_8430 / 60_000L}m " +
             "gaveUpBy8535{" + gaveUpBy8535.entries.sortedByDescending { it.value.get() }.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" } + "} slotReadFailed8535=${slotReadFailed8535.get()}] ${ChainHistoryMark8541.statusLine8541()}"
 
@@ -251,6 +284,6 @@ object DowntimeRecovery8430 {
         fetching.set(false); inFlight8430 = ""; lastFetchMs = 0L
         fetched.set(0); empty.set(0); recovered.set(0); gaveUp.set(0); yielded8439.set(0)
         requeued8527.set(0); localWaits8527.set(0); failed8527.set(0)
-        receipts8535.clear(); gaveUpBy8535.clear(); slotReadFailed8535.set(0)
+        receipts8535.clear(); gaveUpBy8535.clear(); slotReadFailed8535.set(0); cachedDuringWait9645.set(0)
     }
 }

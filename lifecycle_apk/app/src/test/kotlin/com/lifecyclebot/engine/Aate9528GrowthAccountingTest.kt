@@ -114,4 +114,32 @@ class Aate9528GrowthAccountingTest {
         assertTrue(report.contains(row().mint)); assertTrue(report.contains(row().positionId))
         assertTrue(report.contains("RECORDED_JOURNAL_ONLY"))
     }
+
+    @Test fun aSignedSettlementCannotBeCreditedToTwoSeparateLots() {
+        val duplicate = sell("reentry").copy(confirmedSignature8422 = sell().confirmedSignature8422)
+        val events = listOf(buy(), sell(), buy("reentry"), duplicate)
+        val both = Accounting.read(listOf(row(), row("reentry")), events)
+        assertTrue(both.rows.all { it.cash == null && it.status == "SHARED_LIVE_SIGNATURE" })
+        assertNull(Accounting.read(listOf(row()), events).rows.single().cash)
+        assertNotNull(Accounting.read(listOf(row()), events.dropLast(1) + duplicate.copy(mode = "paper")).rows.single().cash)
+        val sameBuy = listOf(buy().copy(idempotencyKey = "buy_live_tx_same"), sell(),
+            buy("reentry").copy(idempotencyKey = "buy_live_tx_same"), sell("reentry"))
+        assertTrue(Accounting.read(listOf(row(), row("reentry")), sameBuy).rows.all { it.cash == null })
+    }
+
+    @Test fun fullPrivateExportStreamsEveryLotAndRawLegIncludingIncompleteAndOversizedQuantities() {
+        val rows = (1..433).map { row("lot:$it") }
+        val events = listOf(buy("lot:1"), sell("lot:1"), sell("lot:2"),
+            buy("lot:433").copy(filledQty = BigInteger("9007199254740993")),
+            buy("lot:3").copy(mode = "paper"), sell("unrelated"))
+        val snapshot = Accounting.read(rows, events)
+        val audit = buildString { snapshot.writeAudit(this, events, 40L) }
+        assertEquals(433, audit.lineSequence().count { it.startsWith("cashLot ") })
+        assertEquals(4, audit.lineSequence().count { it.startsWith("cashLeg ") })
+        assertTrue(audit.contains("CASH_AUDIT_END lots=433 legs=4"))
+        assertTrue(audit.contains("NO_BUY_RECEIPT"))
+        assertTrue(audit.contains("\"raw\":\"9007199254740993\""))
+        assertFalse(audit.contains("unrelated"))
+        assertTrue(snapshot.report(.5, 50.0).contains("omittedLotRows=417"))
+    }
 }

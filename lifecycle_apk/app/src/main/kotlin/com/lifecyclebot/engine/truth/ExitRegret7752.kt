@@ -126,8 +126,7 @@ object ExitRegret7752 {
             if (h.next >= HORIZONS_MIN_8379.size) { horizons8379.remove(id, h); continue }
             val due = h.closeMs + HORIZONS_MIN_8379[h.next] * 60_000L
             if (nowMs < due) continue
-            val px = (try { priceFor(h.mint) } catch (_: Throwable) { null })?.takeIf { it.isFinite() && it > 0.0 }
-                ?: offMarks[h.mint]?.takeIf { it.second >= due && ExitEvidence9483.fresh(nowMs, it.second, MARK_MAX_AGE_MS_7752) && it.first.isFinite() && it.first > 0.0 }?.first
+            val px = horizonPrice(h.mint, due, nowMs, priceFor)
             if (px == null || ForwardReturnLabeler7731.basisSuspect7738(h.exitPx, px)) {
                 if (px != null) { h.next += 1; hLost8379.incrementAndGet() } else unpriced.add(h.mint)
                 continue
@@ -153,6 +152,7 @@ object ExitRegret7752 {
     private val recorded = AtomicLong(0)
     private val unresolvedLegs9483 = AtomicLong(0)
     private val noExitMark = AtomicLong(0)
+    private val noEntryClock = AtomicLong(0)
     private val lost = AtomicLong(0)
     private val inFlight = AtomicBoolean(false)
     @Volatile private var lastFetchMs = 0L
@@ -176,6 +176,24 @@ object ExitRegret7752 {
     fun holdPct(realizedPct: Double, exitPx: Double, laterPx: Double): Double =
         ((1.0 + realizedPct / 100.0) * (laterPx / exitPx) - 1.0) * 100.0
 
+    // A nullable price alone cannot prove when it was observed. Both the horizon
+    // and the close read their own original time boundaries, even on a delayed tick.
+    private fun observedPrice(mint: String, from: Long, through: Long, now: Long, expected: Double? = null): Double? {
+        val ts = try { com.lifecyclebot.engine.BotService.status.tokens[mint] } catch (_: Throwable) { null }
+            ?: return null
+        val at = ts.lastPriceUpdate
+        val px = ts.lastPrice
+        if (ts.mint != mint || (expected != null && expected != px) || at != ts.lastPriceUpdate || px != ts.lastPrice)
+            return null
+        return ExitObservationClock.price(px, at, from, through, now, MARK_MAX_AGE_MS_7752)
+    }
+
+    private fun horizonPrice(mint: String, due: Long, now: Long, priceFor: (String) -> Double?): Double? {
+        val px = try { priceFor(mint) } catch (_: Throwable) { null }
+        return px?.let { observedPrice(mint, due, now, now, it) }
+            ?: offMarks[mint]?.let { ExitObservationClock.price(it.first, it.second, due, now, now, MARK_MAX_AGE_MS_7752) }
+    }
+
     /** Called at the canonical publish of a terminal close. */
     fun onClose(env: CanonicalFinalizedTradeBus6464.Envelope, nowMs: Long = System.currentTimeMillis()) {
         if (!env.mode.equals("live", ignoreCase = true) || !env.terminal || !env.learningEligible ||
@@ -183,18 +201,20 @@ object ExitRegret7752 {
             env.positionId.isBlank() || env.tradeId.isBlank() || !env.realizedPnlSol.isFinite()) return
         if (nowMs - env.atMs !in 0L..FRESH_CLOSE_MS_7752) return
         if (env.mint.isBlank() || !ExitEvidence9483.eligibleOutcome(env.exitReason, env.realizedPnlSol, env.realizedReturnPct)) return
-        val ts = try { com.lifecyclebot.engine.BotService.status.tokens[env.mint] } catch (_: Throwable) { null }
-        val exitPx = ts?.takeIf { it.lastPrice.isFinite() && it.lastPrice > 0.0 && ExitEvidence9483.fresh(nowMs, it.lastPriceUpdate, MARK_MAX_AGE_MS_7752) && kotlin.math.abs(it.lastPriceUpdate - env.atMs) <= MARK_MAX_AGE_MS_7752 }?.lastPrice
+        val entryMs = ExitObservationClock.entryFor(env) ?: run { noEntryClock.incrementAndGet(); return }
+        val exitPx = observedPrice(env.mint, entryMs, env.atMs, nowMs)
             ?: try {
-                val m = CanonicalPriceMarkRegistry6522.get(env.mint)
-                if (m == null || !ExitEvidence9483.fresh(nowMs, m.timestampMs, MARK_MAX_AGE_MS_7752) || kotlin.math.abs(m.timestampMs - env.atMs) > MARK_MAX_AGE_MS_7752) null else m.priceUsd.value.toDouble().takeIf { it.isFinite() && it > 0.0 }
+                CanonicalPriceMarkRegistry6522.get(env.mint)?.let { m ->
+                    ExitObservationClock.price(m.priceUsd.value.toDouble(), m.timestampMs, entryMs, env.atMs, nowMs, MARK_MAX_AGE_MS_7752)
+                }
             } catch (_: Throwable) { null }
         if (exitPx == null) { noExitMark.incrementAndGet(); return }
-        trackHorizons8379(env, exitPx)   // V5.0.8379
-        val entryMs = env.atMs - env.holdingTimeMs.coerceAtLeast(0L)
+        val held = env.atMs - entryMs
+        if (env.holdingTimeMs == held) trackHorizons8379(env, exitPx)
+        else trackHorizons8379(env.copy(holdingTimeMs = held), exitPx)
         val due = maxOf(entryMs + HOLD_MS_7752, env.atMs + MIN_AFTER_CLOSE_MS_7752)
         pending[env.tradeId] = Pending(env.positionId, env.mint, CanonicalLaneIdentity6506.canonical(env.lane), family(env.exitReason), env.realizedReturnPct, exitPx, due,
-            env.exitReason, (env.holdingTimeMs.coerceAtLeast(0L) / 60_000L).toInt(), env.entrySetup, env.atMs, env.realizedPnlSol)
+            env.exitReason, (held / 60_000L).toInt(), env.entrySetup, env.atMs, env.realizedPnlSol)
         try { PipelineHealthCollector.labelInc("EXIT_REGRET_TRACKED_7752") } catch (_: Throwable) {}
     }
 
@@ -222,9 +242,7 @@ object ExitRegret7752 {
                 }
                 continue
             }
-            val px = (try { priceFor(p.mint) } catch (_: Throwable) { null })?.takeIf { it.isFinite() && it > 0.0 }
-                ?: offMarks[p.mint]?.takeIf { it.second >= due && ExitEvidence9483.fresh(nowMs, it.second, MARK_MAX_AGE_MS_7752) &&
-                    it.first.isFinite() && it.first > 0.0 }?.first
+            val px = horizonPrice(p.mint, due, nowMs, priceFor)
             if (px == null) { unpriced.add(p.mint); continue }
             if (!pending.remove(id, p)) continue
             if (ForwardReturnLabeler7731.basisSuspect7738(p.exitPx, px)) {
@@ -276,9 +294,12 @@ object ExitRegret7752 {
         try {
             Thread({
                 try {
+                    // A slow request initiated before another lot's horizon cannot
+                    // become that lot's post-horizon observation by completing late.
+                    val requestedAt = System.currentTimeMillis()
                     val got = com.lifecyclebot.engine.sell.PriceResolverFallback.jupiterBatchPrices7737(mints.distinct().take(50))
                     val at = System.currentTimeMillis()
-                    for ((m, px) in got) offMarks[m] = px to at
+                    for ((m, px) in got) offMarks[m] = px to requestedAt
                     offMarks.entries.removeIf { at - it.value.second > MARK_MAX_AGE_MS_7752 }
                 } catch (_: Throwable) {
                 } finally { inFlight.set(false) }
@@ -461,7 +482,7 @@ object ExitRegret7752 {
     fun statusLine(): String {
         ensureLoaded()
         return synchronized(this) {
-            "tracked=${pending.size} booked=${recorded.get()} noExitMark=${noExitMark.get()} lost=${lost.get()} unresolvedLegs9483=${unresolvedLegs9483.get()}\n" +
+            "tracked=${pending.size} booked=${recorded.get()} noExitMark=${noExitMark.get()} noEntryClock=${noEntryClock.get()} lost=${lost.get()} unresolvedLegs9483=${unresolvedLegs9483.get()}\n" +
                 "      afterExit8379: ${horizonLine8379()}\n" +
                 "      ${try { com.lifecyclebot.engine.LaunchWindow8379.statusLine8379() } catch (_: Throwable) { "launchWindow8379=-" }}\n" +
                 "      byExit: ${byFamily.entries.sortedByDescending { it.value.n }.take(8).joinToString(" · ") { it.value.line(it.key) }.ifBlank { "-" }}\n" +

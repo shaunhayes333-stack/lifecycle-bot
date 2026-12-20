@@ -160,10 +160,10 @@ object TradeLifecycle {
     
     // mint -> (lastProposalTime, lastApprovalTime, proposalCount)
     private data class ProposalTracker(
-        var lastProposalMs: Long = 0,
-        var lastApprovalMs: Long = 0,
-        var proposalCount: Int = 0,
-        var approvalCount: Int = 0,
+        val lastProposalMs: Long = 0,
+        val lastApprovalMs: Long = 0,
+        val proposalCount: Int = 0,
+        val approvalCount: Int = 0,
     )
     
     // V5.0.8779 — code audit (discovery F13): a plain HashMap written by 16 supervisor threads and never pruned (8440 converted
@@ -171,7 +171,10 @@ object TradeLifecycle {
     private val proposalTrackers = java.util.concurrent.ConcurrentHashMap<String, ProposalTracker>()
     private fun pruneTrackers8779(nowMs: Long) {
         if (proposalTrackers.size <= 4_000) return
-        proposalTrackers.entries.removeIf { nowMs - maxOf(it.value.lastProposalMs, it.value.lastApprovalMs) > 3_600_000L }
+        for ((mint, seen) in proposalTrackers) {
+            if (nowMs - maxOf(seen.lastProposalMs, seen.lastApprovalMs) > 3_600_000L)
+                proposalTrackers.remove(mint, seen)
+        }
     }
     // V5.9.159 — bootstrap volume boost: tighter cooldowns and 3× higher per-mint
     // quota while the bot is still learning. Old numbers were tuned for a mature
@@ -213,10 +216,9 @@ object TradeLifecycle {
         val maxPerWindow = effectiveMaxProposalsPerWindow()
         val blockedExpireMs = effectiveBlockedStateExpireMs()
 
-        // Reset counts if window expired
-        if (now - tracker.lastProposalMs > PROPOSAL_WINDOW_MS) {
-            tracker.proposalCount = 0
-        }
+        // Readers do not reset a proposal that arrived concurrently. The next
+        // writer rolls the window atomically with its count.
+        val inWindow = now - tracker.lastProposalMs <= PROPOSAL_WINDOW_MS
 
         // Check 1: Too soon since last proposal?
         if (now - tracker.lastProposalMs < minIntervalMs) {
@@ -225,7 +227,7 @@ object TradeLifecycle {
         }
 
         // Check 2: Too many proposals in window?
-        if (tracker.proposalCount >= maxPerWindow) {
+        if (inWindow && tracker.proposalCount >= maxPerWindow) {
             return false to "DEDUPE: Max $maxPerWindow proposals in ${PROPOSAL_WINDOW_MS/60000}min"
         }
         
@@ -294,9 +296,11 @@ object TradeLifecycle {
     fun recordProposal(mint: String) {
         val now = System.currentTimeMillis()
         pruneTrackers8779(System.currentTimeMillis())
-        val tracker = proposalTrackers.getOrPut(mint) { ProposalTracker() }
-        tracker.lastProposalMs = now
-        tracker.proposalCount++
+        proposalTrackers.compute(mint) { _, prior ->
+            val tracker = prior ?: ProposalTracker()
+            tracker.copy(lastProposalMs = maxOf(now, tracker.lastProposalMs),
+                proposalCount = if (now - tracker.lastProposalMs > PROPOSAL_WINDOW_MS) 1 else tracker.proposalCount + 1)
+        }
     }
     
     /**
@@ -305,9 +309,10 @@ object TradeLifecycle {
     fun recordApproval(mint: String) {
         val now = System.currentTimeMillis()
         pruneTrackers8779(System.currentTimeMillis())
-        val tracker = proposalTrackers.getOrPut(mint) { ProposalTracker() }
-        tracker.lastApprovalMs = now
-        tracker.approvalCount++
+        proposalTrackers.compute(mint) { _, prior ->
+            val tracker = prior ?: ProposalTracker()
+            tracker.copy(lastApprovalMs = maxOf(now, tracker.lastApprovalMs), approvalCount = tracker.approvalCount + 1)
+        }
     }
     
     /**

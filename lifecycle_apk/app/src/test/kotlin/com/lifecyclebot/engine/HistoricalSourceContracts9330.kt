@@ -124,7 +124,7 @@ internal object HistoricalSourceContracts9330 {
 
     fun mindSnapshot(edge: String) {
         val snap = section(edge, "fun snapshot(ts: TokenState,", "fun plausible8617(")
-        before(snap, "val ready9329 = ensureLoaded()", "val raw = rawOf(ts, laneRaw, costPct, nowMs)")
+        before(snap, "val ready9329 = ensureLoaded()", "val raw = rawOf(ts, laneRaw, costPct, nowMs, freeze = true)")
         has(snap, "predict8737(raw, x, ts.mint, ts, freezeAtMs = nowMs, ridgeReady9329 = ready9329)")
         has(snap, "Snap(raw, x, p, key, nowMs, ts.mint, admitted, PocketLedger8610.targetHorizon(raw.lane),")
         val predict = section(edge, "private fun predict8737(", "@Synchronized private fun predictLocked(")

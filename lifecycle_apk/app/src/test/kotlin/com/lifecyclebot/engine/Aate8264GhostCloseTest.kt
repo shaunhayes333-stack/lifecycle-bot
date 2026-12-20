@@ -39,6 +39,39 @@ class Aate8264GhostCloseTest {
         assertTrue(g.closeProven8264(emptyList(), listOf(lot), listOf(sell()), emptySet(), emptyMap(), true).isEmpty())
     }
 
+    @Test fun aNewLotOrConflictingSignatureCannotRetireTheOldLot() {
+        val g = GhostCloseFromFinalizedSell8264
+        for (rows in listOf(
+            listOf(sell().copy(positionId = "another")),
+            listOf(sell().copy(positionId = "")),
+            listOf(sell(side = "PARTIAL_SELL")),
+            listOf(sell(raw = "6055668153")),
+            listOf(sell(raw = "6055668151")),
+            listOf(sell(), sell().copy(positionId = "another")),
+            listOf(sell(), sell(sig = "second")),
+        )) assertNull(g.provenSell8264(lot, opened, 6, rows, emptySet(), true, null))
+        assertNull(g.provenSell8264(lot, 0L, 6, listOf(sell()), emptySet(), true, null))
+        assertNotNull(g.provenSell8264(lot, opened, 6,
+            listOf(sell(), sell(sig = "other").copy(positionId = "other")), emptySet(), true, null))
+    }
+
+    @Test fun liveLineageRequiresACausalMintAndPositionPair() {
+        val id = lot.mint to lot.positionId
+        val input = ReconcileClassifier8144.Inputs8144(emptyList(), null, false, emptyList(), listOf(sell()),
+            parentMints = setOf(lot.mint), parentPositionIds = setOf(lot.positionId), parentBirths9645 = emptyMap())
+        val buy = sell(side = "BUY", sig = "buy", ts = opened).copy(fillRaw = lot.originalRaw)
+        fun orphans(i: ReconcileClassifier8144.Inputs8144) = ReconcileClassifier8144.classify8144(i)
+            .count(ReconcileClassifier8144.Cause8144.ORPHAN_SELL_NO_LINEAGE)
+        assertEquals(1, orphans(input))
+        assertEquals(1, orphans(input.copy(parentBirths9645 = mapOf(id to sell().ts + 1))))
+        assertEquals(0, orphans(input.copy(parentBirths9645 = mapOf(id to opened))))
+        assertEquals(1, orphans(input.copy(parentBirths9645 = mapOf(id to opened), journal = listOf(sell(ts = 0)))))
+        assertEquals(0, orphans(input.copy(journal = listOf(sell(), buy))))
+        for (unrelated in listOf(buy.copy(ts = sell().ts + 1), buy.copy(mint = "other"),
+            buy.copy(positionId = "other"), buy.copy(sig = ""), buy.copy(fillRaw = BigInteger.ZERO)))
+            assertEquals(1, orphans(input.copy(journal = listOf(sell(), unrelated))))
+    }
+
     @Test fun theReconcilerRunsItAfterEveryClassification() {
         val r = File("src/main/kotlin/com/lifecyclebot/engine/ReconcileRunner8144.kt").readText()
         assertTrue(r.contains("GhostCloseFromFinalizedSell8264.closeProven8264("))

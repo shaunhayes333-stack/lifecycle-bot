@@ -6,6 +6,7 @@ import org.junit.After
 import org.junit.Assert.*
 import org.junit.Test
 import java.io.File
+import java.math.BigInteger
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
@@ -14,6 +15,85 @@ class Aate9510FullExitRefusalTest {
     private fun token(id: String = "LIVE:mint:one", entry: Long = 10L, paper: Boolean = false) =
         TokenState(mint = "full-mint-9510", position = Position(positionId = id, entryTime = entry, isPaperPosition = paper))
     @After fun clear() { RungRefusal9134.resetForTests9134() }
+
+    @Test fun executorThrowAfterEnqueueCannotRunTheSameExitTwice() {
+        val seen = java.util.concurrent.atomic.AtomicInteger()
+        lateinit var queued: Runnable
+        val pool = java.util.concurrent.Executor { job ->
+            queued = job
+            throw java.util.concurrent.RejectedExecutionException("worker startup")
+        }
+        val result = FullExitRefusal9510.dispatchOnce(pool, java.util.concurrent.Callable { seen.incrementAndGet() })
+        queued.run()
+        assertEquals(1, result.get())
+        assertEquals(1, seen.get())
+    }
+
+    @Test fun aPoolOwnerOutlivingTheCallerIsSingleFlightEvenAfterSubmissionThrew() {
+        val pool = Executors.newSingleThreadExecutor()
+        val started = java.util.concurrent.CountDownLatch(1)
+        val release = java.util.concurrent.CountDownLatch(1)
+        val sends = java.util.concurrent.atomic.AtomicInteger()
+        try {
+            val rejecting = java.util.concurrent.Executor { work ->
+                pool.execute(work)
+                check(started.await(2L, TimeUnit.SECONDS))
+                throw java.util.concurrent.RejectedExecutionException("late reject")
+            }
+            val future = FullExitRefusal9510.dispatchOnce(rejecting, java.util.concurrent.Callable {
+                val n = sends.incrementAndGet()
+                started.countDown()
+                check(release.await(3L, TimeUnit.SECONDS))
+                n
+            })
+            try {
+                future.get(1L, TimeUnit.MILLISECONDS)
+                fail("caller cannot claim finality")
+            } catch (_: java.util.concurrent.TimeoutException) {}
+            assertFalse(future.isCancelled)
+            release.countDown()
+            assertEquals(1, future.get(2L, TimeUnit.SECONDS))
+            assertEquals(1, sends.get())
+        } finally { release.countDown(); pool.shutdownNow() }
+    }
+
+    @Test fun aPendingAccountingFailureOrReusedClockCannotBeCountedAsSettlement() {
+        val ts = token()
+        val before = com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.Position(
+            positionId = ts.position.positionId, mode = "live", mint = ts.mint, symbol = "X", lane = "EXPRESS",
+            runId = "test", openedAtMs = ts.position.entryTime, entryCostSol = 1.0,
+            remainingQtyRaw = BigInteger.TEN, originalQtyRaw = BigInteger.TEN, soldCostBasisSol = 0.0,
+            realizedPnlSol = 0.0, realizedProceedsSol = 0.0, feesSol = 0.0, tokenDecimals = 0,
+            lifecycle = com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.Lifecycle.OPEN,
+            lastMutationMs = 100L, quarantineReason = "",
+        )
+        val after = before.copy(
+            remainingQtyRaw = BigInteger.ZERO, soldCostBasisSol = 1.0, realizedPnlSol = -0.3,
+            realizedProceedsSol = 0.7, lifecycle = com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.Lifecycle.CLOSED,
+            lastMutationMs = 130L,
+        )
+        val calls = java.util.concurrent.atomic.AtomicInteger()
+        val attempt = FullExitRefusal9510.begin(ts, ts.position, reason)
+        val native = com.lifecyclebot.engine.truth.CanonicalPartialReceipt8527.Delivery8527 {
+            calls.incrementAndGet()
+            false
+        }
+        val capture = attempt.captureWithDelivery(native)
+        capture.recordApplied8527(before, after, "SELL:${before.positionId}:sig")
+        val exact = requireNotNull(capture.receipt)
+        attempt.workerCompleted9644("FAILED_RETRYABLE", exact)
+        assertEquals("COMPLETED_NO_EXACT_RECEIPT", attempt.receipt("WAIT").workerState9644)
+        for (foreign in listOf(token(entry = 11L), token("", 10L), token(entry = 0L), token(paper = true))) {
+            val other = FullExitRefusal9510.begin(foreign, foreign.position, reason)
+            assertFalse(other.matches(ts.mint, ts.position))
+            other.workerCompleted9644("CONFIRMED", exact)
+            assertEquals("COMPLETED_NO_EXACT_RECEIPT", other.receipt("WAIT").workerState9644)
+        }
+        assertFalse(capture.publishSettled8527())
+        assertFalse(capture.publishSettled8527())
+        assertEquals(1, calls.get())
+        assertEquals("APPLIED_EXACT_RECEIPT", attempt.receipt("WAIT").workerState9644)
+    }
 
     @Test fun theOriginalResultAndExactLotTravelWithTheRefusal() {
         val ts = token(); val attempt = FullExitRefusal9510.begin(ts, ts.position, reason, 100L)
@@ -93,6 +173,108 @@ class Aate9510FullExitRefusalTest {
         assertEquals("LATER_WORKER_RESULT", attempt.receipt("FAILED_RETRYABLE").door)
     }
 
+    @Test fun aSupervisorTimeoutReportsTheOriginalWorkerAsInFlightThenItsExactTerminalState() {
+        val ts = token(); val attempt = FullExitRefusal9510.begin(ts, ts.position, reason, 100L)
+        attempt.workerStarted9644(110L)
+        val waiting = attempt.receipt("FAILED_RETRYABLE", 120L)
+        assertEquals("FULL_EXIT_WORKER_IN_FLIGHT_9644", waiting.door)
+        assertEquals("IN_FLIGHT", waiting.workerState9644)
+        assertEquals(110L, waiting.workerStartedMs9644)
+        assertEquals(0L, waiting.workerCompletedMs9644)
+
+        attempt.workerCompleted9644("FAILED_RETRYABLE", null, 130L)
+        val completed = attempt.receipt("FAILED_RETRYABLE", 140L)
+        assertEquals("FULL_EXIT_COMPLETED_NO_EXACT_RECEIPT_9644", completed.door)
+        assertEquals("COMPLETED_NO_EXACT_RECEIPT", completed.workerState9644)
+        assertEquals(130L, completed.workerCompletedMs9644)
+        assertEquals("FAILED_RETRYABLE", completed.authorityResult)
+    }
+
+    @Test fun theContinuingWorkerUpgradesTheSameAttemptWithItsExactAppliedCanonicalReceipt() {
+        val ts = token(); val attempt = FullExitRefusal9510.begin(ts, ts.position, reason, 100L)
+        val before = com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.Position(
+            positionId = ts.position.positionId, mode = "live", mint = ts.mint, symbol = "PQC", lane = "EXPRESS",
+            runId = "9644", openedAtMs = ts.position.entryTime, entryCostSol = 1.0,
+            remainingQtyRaw = BigInteger.TEN, originalQtyRaw = BigInteger.TEN, soldCostBasisSol = 0.0,
+            realizedPnlSol = 0.0, realizedProceedsSol = 0.0, feesSol = 0.0, tokenDecimals = 0,
+            lifecycle = com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.Lifecycle.OPEN,
+            lastMutationMs = 100L, quarantineReason = "",
+        )
+        val after = before.copy(
+            remainingQtyRaw = BigInteger.ZERO, soldCostBasisSol = 1.0, realizedPnlSol = -0.3,
+            realizedProceedsSol = 0.7, lifecycle = com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.Lifecycle.CLOSED,
+            lastMutationMs = 130L,
+        )
+        val exact = com.lifecyclebot.engine.truth.CanonicalPartialReceipt8527.fromApplied8527(
+            applied = true, before = before, after = after, operationId = "PQC-exact-signature",
+            confirmedConsumedRaw = BigInteger.TEN, confirmedRemainingRaw = BigInteger.ZERO,
+        )
+        assertNotNull(exact)
+        attempt.workerStarted9644(110L)
+        assertEquals("IN_FLIGHT", attempt.receipt("FAILED_RETRYABLE", 120L).workerState9644)
+        attempt.workerCompleted9644("FAILED_RETRYABLE", null, 125L)
+        assertEquals("COMPLETED_NO_EXACT_RECEIPT", attempt.receipt("FAILED_RETRYABLE", 126L).workerState9644)
+        attempt.workerCompleted9644("CONFIRMED", exact, 130L)
+        val applied = attempt.receipt("FAILED_RETRYABLE", 140L)
+        assertEquals("FULL_EXIT_APPLIED_RECEIPT_9644", applied.door)
+        assertEquals("APPLIED_EXACT_RECEIPT", applied.workerState9644)
+        assertEquals("CONFIRMED", applied.authorityResult)
+        assertEquals("PQC-exact-signature", applied.canonicalOperationId9644)
+    }
+
+    @Test fun theProductionCaptureCallbackUpgradesAfterTheCallerHasStoppedWaiting() {
+        val ts = token(); val attempt = FullExitRefusal9510.begin(ts, ts.position, reason, 100L)
+        val before = com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.Position(
+            positionId = ts.position.positionId, mode = "live", mint = ts.mint, symbol = "PQC", lane = "EXPRESS",
+            runId = "9644", openedAtMs = ts.position.entryTime, entryCostSol = 1.0,
+            remainingQtyRaw = BigInteger.TEN, originalQtyRaw = BigInteger.TEN, soldCostBasisSol = 0.0,
+            realizedPnlSol = 0.0, realizedProceedsSol = 0.0, feesSol = 0.0, tokenDecimals = 0,
+            lifecycle = com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.Lifecycle.OPEN,
+            lastMutationMs = 100L, quarantineReason = "",
+        )
+        val after = before.copy(
+            remainingQtyRaw = BigInteger.ZERO, soldCostBasisSol = 1.0, realizedPnlSol = -0.3,
+            realizedProceedsSol = 0.7, lifecycle = com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.Lifecycle.CLOSED,
+            lastMutationMs = 130L,
+        )
+        val capture = attempt.capture9644()
+        attempt.workerStarted9644(110L)
+        attempt.workerCompleted9644("FAILED_RETRYABLE", null, 120L)
+        capture.recordApplied8527(before, after, "PQC-late-callback")
+        assertTrue(capture.publishSettled8527())
+        val applied = attempt.receipt("FAILED_RETRYABLE", 140L)
+        assertEquals("APPLIED_EXACT_RECEIPT", applied.workerState9644)
+        assertEquals("PQC-late-callback", applied.canonicalOperationId9644)
+        assertEquals("CONFIRMED", applied.authorityResult)
+    }
+
+    @Test fun aNonTerminalReceiptCannotClaimThatTheFullExitApplied() {
+        val ts = token(); val attempt = FullExitRefusal9510.begin(ts, ts.position, reason, 100L)
+        val before = com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.Position(
+            positionId = ts.position.positionId, mode = "live", mint = ts.mint, symbol = "PQC", lane = "EXPRESS",
+            runId = "9644", openedAtMs = ts.position.entryTime, entryCostSol = 1.0,
+            remainingQtyRaw = BigInteger.TEN, originalQtyRaw = BigInteger.TEN, soldCostBasisSol = 0.0,
+            realizedPnlSol = 0.0, realizedProceedsSol = 0.0, feesSol = 0.0, tokenDecimals = 0,
+            lifecycle = com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.Lifecycle.OPEN,
+            lastMutationMs = 100L, quarantineReason = "",
+        )
+        val after = before.copy(
+            remainingQtyRaw = BigInteger.valueOf(5L), soldCostBasisSol = 0.5, realizedPnlSol = 0.1,
+            realizedProceedsSol = 0.6, lifecycle = com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.Lifecycle.PARTIALLY_CLOSED,
+            lastMutationMs = 130L,
+        )
+        val partial = com.lifecyclebot.engine.truth.CanonicalPartialReceipt8527.fromApplied8527(
+            applied = true, before = before, after = after, operationId = "partial-not-full",
+            confirmedConsumedRaw = BigInteger.valueOf(5L), confirmedRemainingRaw = BigInteger.valueOf(5L),
+        )
+        assertNotNull(partial)
+        attempt.workerCompleted9644("CONFIRMED", partial, 130L)
+        val receipt = attempt.receipt("FAILED_RETRYABLE", 140L)
+        assertEquals("COMPLETED_NO_EXACT_RECEIPT", receipt.workerState9644)
+        assertEquals("FULL_EXIT_COMPLETED_NO_EXACT_RECEIPT_9644", receipt.door)
+        assertEquals("partial-not-full", receipt.canonicalOperationId9644)
+    }
+
     @Test fun explicitReceiptWinsOverAnUnrelatedLegacyThreadDoorAndKeepsTheFullIdentity() {
         val ts = token(); val attempt = FullExitRefusal9510.begin(ts, ts.position, reason)
         FullExitRefusal9510.within(attempt) { FullExitRefusal9510.note(ts, "CLOSE_LEASE_UNAVAILABLE", nowMs = 110L) }
@@ -115,6 +297,19 @@ class Aate9510FullExitRefusalTest {
         assertTrue(full.contains("FullExitRefusal9510.within(attempt9510)"))
         assertTrue(full.contains("expectedLot = lot9510"))
         assertTrue(full.contains("refusal9510 = if (done8769) null else attempt9510.receipt(full8769.name)"))
+        assertTrue(executor.contains("FullExitRefusal9510.current()?.takeIf { it.matches(ts.mint, expectedLot) }"))
+        assertTrue(executor.contains("FullExitRefusal9510.begin(ts, expectedLot, reason)"))
+        assertTrue(executor.contains("val trackedCapture9644 = receiptCapture8527 ?: refusal9510?.capture9644()"))
+        assertTrue(executor.contains("refusal9510?.workerCompleted9644(it.name, trackedCapture9644?.receipt)"))
+        assertTrue(executor.contains("private fun doSellCore9510"))
+        assertTrue(executor.contains("val lot9510 = expectedLot ?: ts.position"))
+        assertTrue(executor.contains("doSellCore9510(ts, reason, wallet, walletSol"))
+        assertTrue(executor.contains("attempt9510.workerCompleted9644(it.name, capture9510.receipt)"))
+        val tracker = base.resolve("FullExitRefusal9510.kt").readText()
+        assertTrue(tracker.contains("internal fun capture9644()"))
+        assertTrue(tracker.contains("workerCompleted9644(\"CONFIRMED\", receipt)"))
+        assertTrue(tracker.contains("if (recorded && (result.terminal ||"))
+        assertTrue(tracker.contains("SUPERVISOR_SELL_WAIT_MS_7948"))
         assertTrue(executor.contains("FullExitRefusal9510.result(ts, SellResult.FAILED_RETRYABLE, \"CLOSE_LEASE_UNAVAILABLE\")"))
         val venue = base.resolve("StopMarkConfirm8418.kt").readText()
         assertTrue(venue.contains("FullExitRefusal9510.note(ts, \"STOP_REFUTED_BY_VENUE_8489\""))

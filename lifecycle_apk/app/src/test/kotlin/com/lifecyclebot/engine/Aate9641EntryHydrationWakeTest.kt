@@ -32,6 +32,12 @@ class Aate9641EntryHydrationWakeTest {
             EntryHydrationWake9641.outcome9641(snap(5, 0.00012, 12_000), snap(5, 0.00013, 12_000)))
     }
 
+    @Test fun unrelatedRevisionsAndOlderPricesCannotSpendAReplay() {
+        for (after in listOf(snap(8, 0.00012, 12_000), snap(9, 0.00013, 11_999)))
+            assertEquals(EntryHydrationWake9641.Outcome9641.UNCHANGED,
+                EntryHydrationWake9641.outcome9641(snap(5, 0.00012, 12_000), after))
+    }
+
     @Test fun sourceBindsWakeToGenerationModeAndTokenIdentityThenRunsFullPipeline() {
         val s = File("src/main/kotlin/com/lifecyclebot/engine/BotService.kt").readText()
         val fn = s.substringAfter("private fun requestEntryHydration6647")
@@ -43,6 +49,8 @@ class Aate9641EntryHydrationWakeTest {
         assertTrue(fn.contains("currentRow9641 !== ts"))
         assertTrue(fn.contains("fastLaneEvaluate7277("))
         assertTrue(fn.contains("ENTRY_HYDRATION_LANDED_9641"))
+        assertTrue(fn.contains("HeardClock9075.strictBudgetRemaining9642(mint) ?: 0L) > 0L"))
+        assertTrue(fn.contains("invokeOnCompletion { entryHydrationPending6647.remove(mint) }"))
         assertTrue(fn.indexOf("handoffEntryHydration9641(afterFanout9641)") <
             fn.indexOf("tryFallbackPriceData(mint, ts)"))
         assertTrue(fn.contains("if (!hydrationAnswerHandedOff9641)"))

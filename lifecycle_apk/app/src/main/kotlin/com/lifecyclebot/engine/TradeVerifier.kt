@@ -73,6 +73,7 @@ object TradeVerifier {
         val txErr: String?,
         val preTokenRaw7835: BigInteger? = null,
         val postTokenRaw7835: BigInteger? = null,
+        val blockTimeMs9645: Long = 0L,
     )
 
     // ─────────────────────────────────────────────────────────────────────
@@ -86,19 +87,25 @@ object TradeVerifier {
     /** Returns true if this is the only in-flight sell for the mint (and registers it). */
     fun beginSell(mint: String, sig: String, reason: String): Boolean {
         val now = System.currentTimeMillis()
-        val existing = activeSells[mint]
-        if (existing != null && (now - existing.startedAt) < 120_000L) {
-            return false
+        if (mint.isBlank() || sig.isBlank()) return false
+        val mine = ActiveSell(sig, now, reason)
+        val owner = activeSells.compute(mint) { _, prior ->
+            if (prior != null && now - prior.startedAt < 120_000L) prior else mine
         }
-        activeSells[mint] = ActiveSell(sig, now, reason)
+        if (owner !== mine) return false
         if (sigTrigger8769.size > 2_000) sigTrigger8769.entries.removeIf { now - it.value.second > 6 * 3_600_000L }
         sigTrigger8769[sig] = reason to now
         SellBalanceProof8237.invalidate8237(mint)  // V5.0.8237 — a broadcast spends; the pre-sell balance is no longer proof
         return true
     }
 
-    /** Clear the guard once a sell has been verified or failed. */
-    fun endSell(mint: String) { activeSells.remove(mint); SellBalanceProof8237.invalidate8237(mint) }
+    /** An older verifier may return after a newer signature acquired this mint. */
+    fun endSell(mint: String, sig: String): Boolean {
+        val owner = activeSells[mint]
+        val cleared = owner != null && owner.sig == sig && activeSells.remove(mint, owner)
+        SellBalanceProof8237.invalidate8237(mint)
+        return cleared
+    }
 
     fun activeSellSig(mint: String): String? = activeSells[mint]?.sig
 
@@ -143,7 +150,7 @@ object TradeVerifier {
                 if (rawDelta > BigInteger.ZERO) {
                     val ui = if (parsed.decimals > 0) {
                         rawDelta.toBigDecimal().movePointLeft(parsed.decimals).toDouble()
-                    } else rawDelta.toLong().toDouble()
+                    } else rawDelta.toDouble()
                     // V5.0.7928 — the rent of a token account this buy opened is a deposit
                     // (RentReclaimer7927 takes it back), not a price paid for the tokens: it
                     // inflated every live entry basis by ~4.6% on a 0.044 SOL position.
@@ -159,7 +166,14 @@ object TradeVerifier {
                 // Treat as INCONCLUSIVE_PENDING and let reconciler retry; never declare phantom on this alone.
                 lastTxErr = null
             }
-            try { Thread.sleep(sleepMs) } catch (_: InterruptedException) { break }
+            // RPC time counts against the caller's verification budget. Never add a full
+            // 8-second backoff after that budget has already elapsed.
+            val delay = remainingBackoff9645(sleepMs, deadline, System.currentTimeMillis())
+            if (delay <= 0L) break
+            try { Thread.sleep(delay) } catch (_: InterruptedException) {
+                Thread.currentThread().interrupt()
+                break
+            }
             sleepMs = (sleepMs * 3 / 2).coerceAtMost(8_000L)
         }
         return BuyResult(Outcome.INCONCLUSIVE_PENDING, sig, mint, BigInteger.ZERO, 0.0, 0, 0L, txErr = lastTxErr)
@@ -194,19 +208,19 @@ object TradeVerifier {
                 }
                 val rawConsumed = (parsed.rawBefore - parsed.rawAfter).coerceAtLeast(BigInteger.ZERO)
                 val tokenAccountClosed = parsed.preExisted && !parsed.postExisted
-                val tokensCleared = rawConsumed > BigInteger.ZERO || tokenAccountClosed
+                val tokensCleared = rawConsumed > BigInteger.ZERO
                 // V5.0.7928 — a token account closed in the sell refunds its rent: a deposit
                 // coming back, not sale proceeds (same rule as the buy side).
                 val solReceived = sellSolReceived7928(parsed.solBefore, parsed.solAfter, parsed.closedRentLamports)
                 // V5.9.495z — operator: "I still want the sell verified and
                 // that the tokens clear the wallet and return the sol".
                 // Require BOTH conditions before declaring LANDED:
-                //   (a) tokens consumed OR ATA closed
+                //   (a) positive token consumption (closing an already-empty ATA is insufficient)
                 //   (b) SOL received > tx-fee dust (5_000 lamports)
                 // If only one side proven → keep waiting (chain still
                 // settling within this same tx is impossible, but we may
                 // be reading the partial pre/post snapshot mid-confirm).
-                val solRealised = (parsed.solAfter - parsed.solBefore) > 5_000L
+                val solRealised = solReceived > 5_000L
                 // V5.0.9128 — a confirmed sale that consumed the tokens and returned no SOL (a drained pool) is still a sale:
                 //    seen the same on two reads it is LANDED with what it returned (ZeroProceedsSale9128); before, it stayed
                 //    pending until the poll ran out and the loss was never booked.
@@ -214,9 +228,9 @@ object TradeVerifier {
                 if (zeroProceeds9128 && zeroSeen9128 == rawConsumed) {
                     com.lifecyclebot.engine.sell.ZeroProceedsSale9128.note9128(sig)
                     WalletAccountCache.bustNow()
-                    val ui0 = if (parsed.decimals > 0) rawConsumed.toBigDecimal().movePointLeft(parsed.decimals).toDouble() else rawConsumed.toLong().toDouble()
+                    val ui0 = if (parsed.decimals > 0) rawConsumed.toBigDecimal().movePointLeft(parsed.decimals).toDouble() else rawConsumed.toDouble()
                     return SellResult(Outcome.LANDED, sig, mint, rawConsumed, ui0, parsed.decimals, solReceived.coerceAtLeast(0L), tokenAccountClosed, null,
-                        preTokenRaw7835 = parsed.rawBefore, postTokenRaw7835 = parsed.rawAfter)
+                        preTokenRaw7835 = parsed.rawBefore, postTokenRaw7835 = parsed.rawAfter, blockTimeMs9645 = parsed.blockTimeMs9645)
                 }
                 zeroSeen9128 = if (zeroProceeds9128) rawConsumed else null
                 if (tokensCleared && solRealised && !zeroProceeds9128) {
@@ -225,11 +239,11 @@ object TradeVerifier {
                     try { RealisedSlip8418.noteSellFill8418(mint, rawConsumed, solReceived, parsed.feeLamports, CostMeter8151.lastSellTipLamports8418()) } catch (_: Throwable) {}  // V5.0.8418
                     val ui = if (parsed.decimals > 0) {
                         rawConsumed.toBigDecimal().movePointLeft(parsed.decimals).toDouble()
-                    } else rawConsumed.toLong().toDouble()
+                    } else rawConsumed.toDouble()
                     return SellResult(
                         Outcome.LANDED, sig, mint, rawConsumed, ui, parsed.decimals,
                         solReceived, tokenAccountClosed, null,
-                        preTokenRaw7835 = parsed.rawBefore, postTokenRaw7835 = parsed.rawAfter,
+                        preTokenRaw7835 = parsed.rawBefore, postTokenRaw7835 = parsed.rawAfter, blockTimeMs9645 = parsed.blockTimeMs9645,
                     )
                 }
                 // Half-proven (only one side). Keep polling; do NOT declare
@@ -237,7 +251,14 @@ object TradeVerifier {
                 // treats INCONCLUSIVE_PENDING → leaves position open for
                 // next-tick retry.
             }
-            try { Thread.sleep(sleepMs) } catch (_: InterruptedException) { break }
+            // RPC time counts against the caller's verification budget. Never add a full
+            // 8-second backoff after that budget has already elapsed.
+            val delay = remainingBackoff9645(sleepMs, deadline, System.currentTimeMillis())
+            if (delay <= 0L) break
+            try { Thread.sleep(delay) } catch (_: InterruptedException) {
+                Thread.currentThread().interrupt()
+                break
+            }
             sleepMs = (sleepMs * 3 / 2).coerceAtMost(8_000L)
         }
         return SellResult(Outcome.INCONCLUSIVE_PENDING, sig, mint, BigInteger.ZERO, 0.0, 0, 0L, false, null)
@@ -246,6 +267,9 @@ object TradeVerifier {
     // ─────────────────────────────────────────────────────────────────────
     // Internal helpers
     // ─────────────────────────────────────────────────────────────────────
+
+    internal fun remainingBackoff9645(requested: Long, deadline: Long, now: Long): Long =
+        if (now < 0L || deadline <= now || requested <= 0L) 0L else requested.coerceAtMost(deadline - now)
 
     /** Returns (statusKnown, errStringOrNullOnSuccess). statusKnown=false means RPC saw no entry yet. */
     private fun pollStatus(wallet: SolanaWallet, sig: String): Pair<Boolean, String?> {
@@ -286,6 +310,7 @@ object TradeVerifier {
         val closedRentLamports: Long = 0L,
         /** V5.0.9128 — the owner's balance of some OTHER token rose in this tx (proceeds paid in USDC, wSOL or a pair token). */
         val otherTokenGain9128: Boolean = false,
+        val blockTimeMs9645: Long = 0L,
     )
 
     /** V5.0.7928 — SOL a sell realised for its tokens: the owner delta less a closed account's rent refund. */
@@ -314,16 +339,55 @@ object TradeVerifier {
                     .put("maxSupportedTransactionVersion", 0))
             val resp = wallet.rpcCall("getTransaction", params)
             val result = resp.optJSONObject("result") ?: return null
-            parseTransactionForOwner(result, wallet.publicKeyB58, mint)
+            parseTransactionForOwner(result, wallet.publicKeyB58, mint, sig)
         } catch (e: Throwable) {
             ErrorLogger.debug(TAG, "parseTxForOwner($sig, $mint) failed: ${e.message?.take(60)}")
             null
         }
     }
+    private class OwnerTokens {
+        val accounts = HashSet<Int>()
+        val other = HashMap<String, BigInteger>()
+        var raw = BigInteger.ZERO
+        var scale: Int? = null
+    }
+
+    private fun readOwnerTokens(arr: JSONArray, owner: String, mint: String,
+                                before: JSONArray, after: JSONArray): OwnerTokens? {
+        val totals = OwnerTokens()
+        for (i in 0 until arr.length()) {
+            val row = arr.optJSONObject(i) ?: return null
+            val asset = row.optString("mint")
+            if (asset.isBlank() || (asset == mint && (row.isNull("owner") || row.optString("owner").isBlank()))) return null
+            if (row.optString("owner") != owner) continue
+            val token = row.optJSONObject("uiTokenAmount") ?: return null
+            val amount = token.optString("amount")
+            if (amount.isEmpty() || amount.length > 20 || amount.any { it !in '0'..'9' }) return null
+            val raw = BigInteger(amount)
+            if (raw.bitLength() > 64) return null
+            if (asset != mint) {
+                totals.other[asset] = (totals.other[asset] ?: BigInteger.ZERO) + raw
+                continue
+            }
+            val index = row.optString("accountIndex").toIntOrNull() ?: return null
+            if (index !in 0 until before.length() || index !in 0 until after.length() || !totals.accounts.add(index)) return null
+            val scale = token.optString("decimals").toIntOrNull() ?: return null
+            if (scale !in 0..18 || (totals.scale != null && totals.scale != scale)) return null
+            totals.scale = scale
+            totals.raw += raw
+        }
+        return totals
+    }
+
     /** Same decoder used by live verification and captured finalized-transaction replay. */
-    internal fun parseTransactionForOwner(result: JSONObject, owner: String, mint: String): TxParse? {
+    internal fun parseTransactionForOwner(result: JSONObject, owner: String, mint: String,
+                                          expectedSignature: String? = null): TxParse? {
         return try {
+            if (owner.isBlank() || mint.isBlank()) return null
             val meta = result.optJSONObject("meta") ?: return null
+            if (!meta.has("err")) return null
+            if (expectedSignature != null && (expectedSignature.isBlank() ||
+                result.optJSONObject("transaction")?.optJSONArray("signatures")?.optString(0) != expectedSignature)) return null
 
             // err
             val errObj = meta.opt("err")
@@ -350,62 +414,50 @@ object TradeVerifier {
             // receipt: that read booked a landed buy at zero cost. No owner balances = no receipt (pending).
             if (ownerIdx !in 0 until preBalArr.length() || ownerIdx !in 0 until postBalArr.length() ||
                 !meta.has("fee")) return null
-            val solBefore = preBalArr.getLong(ownerIdx)
-            val solAfter  = postBalArr.getLong(ownerIdx)
+            val solBefore = preBalArr.get(ownerIdx).toString().toLongOrNull()?.takeIf { it >= 0L } ?: return null
+            val solAfter = postBalArr.get(ownerIdx).toString().toLongOrNull()?.takeIf { it >= 0L } ?: return null
+            val networkFee = meta.get("fee").toString().toLongOrNull()?.takeIf { it >= 0L } ?: return null
 
-            // Token balances pre/post
-            val preTok  = meta.optJSONArray("preTokenBalances")  ?: JSONArray()
-            val postTok = meta.optJSONArray("postTokenBalances") ?: JSONArray()
+            // Absence of the array is an incomplete RPC read. Only a present array can
+            // witness an absent account. Sum all of this owner's accounts for the mint.
+            val preTok = meta.optJSONArray("preTokenBalances") ?: return null
+            val postTok = meta.optJSONArray("postTokenBalances") ?: return null
+            val pre = readOwnerTokens(preTok, owner, mint, preBalArr, postBalArr) ?: return null
+            val post = readOwnerTokens(postTok, owner, mint, preBalArr, postBalArr) ?: return null
+            if (pre.scale != null && post.scale != null && pre.scale != post.scale) return null
+            val decimals = post.scale ?: pre.scale ?: 0
+            val otherGain9128 = post.other.any { (k, v) -> v > (pre.other[k] ?: BigInteger.ZERO) }
 
-            data class TokRef(val raw: BigInteger, val dec: Int, val existed: Boolean, val accountIndex: Int = -1)
-            fun findOwnerEntry(arr: JSONArray): TokRef {
-                for (i in 0 until arr.length()) {
-                    val o = arr.optJSONObject(i) ?: continue
-                    if (o.optString("mint") != mint) continue
-                    if (o.optString("owner") != owner) continue
-                    val ta = o.optJSONObject("uiTokenAmount") ?: continue
-                    val raw = runCatching { BigInteger(ta.optString("amount", "0")) }.getOrElse { BigInteger.ZERO }
-                    val dec = ta.optInt("decimals", 0)
-                    return TokRef(raw, dec, true, o.optInt("accountIndex", -1))
-                }
-                return TokRef(BigInteger.ZERO, 0, false)
+            // Missing pre/post token ownership alone cannot prove creation or closure.
+            // The account's corresponding zero lamport balance is also required.
+            fun rent(index: Int, from: JSONArray, to: JSONArray): Long {
+                val prev = from.get(index).toString().toLong()
+                val next = to.get(index).toString().toLong()
+                require(prev >= 0L && next >= 0L)
+                return if (prev == 0L) next.coerceAtMost(10_000_000L) else 0L
             }
-            val pre  = findOwnerEntry(preTok)
-            val post = findOwnerEntry(postTok)
-            val decimals = if (post.dec > 0) post.dec else pre.dec
-            // V5.0.9128 — any other token of the owner's that grew here is proceeds this SOL reading cannot see
-            fun ownerOthers(arr: JSONArray): Map<String, BigInteger> {
-                val m = HashMap<String, BigInteger>()
-                for (i in 0 until arr.length()) {
-                    val o = arr.optJSONObject(i) ?: continue
-                    if (o.optString("owner") != owner || o.optString("mint") == mint) continue
-                    val amt = runCatching { BigInteger(o.optJSONObject("uiTokenAmount")?.optString("amount", "0") ?: "0") }.getOrElse { BigInteger.ZERO }
-                    m[o.optString("mint")] = (m[o.optString("mint")] ?: BigInteger.ZERO) + amt
-                }
-                return m
-            }
-            val othersPre9128 = ownerOthers(preTok); val othersPost9128 = ownerOthers(postTok)
-            val otherGain9128 = othersPost9128.any { (k, v) -> v > (othersPre9128[k] ?: BigInteger.ZERO) }
+            val createdRent = post.accounts.sumOf { if (it in pre.accounts) 0L else rent(it, preBalArr, postBalArr) }
+            val closedRent = pre.accounts.sumOf { if (it in post.accounts) 0L else rent(it, postBalArr, preBalArr) }
+            // A truncated array can omit just one of several owner accounts. Check every
+            // missing row independently, including when another account remains visible.
+            if (pre.accounts.any { it !in post.accounts && postBalArr.get(it).toString().toLong() != 0L } ||
+                post.accounts.any { it !in pre.accounts && preBalArr.get(it).toString().toLong() != 0L }) return null
 
             TxParse(
                 metaErr  = metaErr,
                 rawBefore = pre.raw,
                 rawAfter  = post.raw,
-                preExisted  = pre.existed,
-                postExisted = post.existed,
+                preExisted  = pre.accounts.isNotEmpty(),
+                postExisted = post.accounts.isNotEmpty(),
                 decimals = decimals,
                 solBefore = solBefore,
                 solAfter  = solAfter,
-                feeLamports = meta.optLong("fee", 0L).coerceAtLeast(0L),
-                // V5.0.7928 — an account absent before and present after was opened here; its
-                // post balance is the rent the owner deposited (a pre-funded account keeps 0).
-                ataRentLamports = if (!pre.existed && post.existed && post.accountIndex in 0 until postBalArr.length() &&
-                    post.accountIndex in 0 until preBalArr.length() && preBalArr.optLong(post.accountIndex, 0L) == 0L
-                ) postBalArr.optLong(post.accountIndex, 0L).coerceIn(0L, 10_000_000L) else 0L,
-                closedRentLamports = if (pre.existed && !post.existed && pre.accountIndex in 0 until preBalArr.length() &&
-                    pre.accountIndex in 0 until postBalArr.length() && postBalArr.optLong(pre.accountIndex, 0L) == 0L
-                ) preBalArr.optLong(pre.accountIndex, 0L).coerceIn(0L, 10_000_000L) else 0L,
+                feeLamports = networkFee,
+                ataRentLamports = createdRent,
+                closedRentLamports = closedRent,
                 otherTokenGain9128 = otherGain9128,
+                blockTimeMs9645 = result.optString("blockTime").toLongOrNull()
+                    ?.takeIf { it in 1L..(Long.MAX_VALUE / 1000L) }?.times(1000L) ?: 0L,
             )
         } catch (_: Throwable) { null }
     }

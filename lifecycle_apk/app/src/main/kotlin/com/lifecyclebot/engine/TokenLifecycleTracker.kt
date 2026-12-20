@@ -96,6 +96,11 @@ object TokenLifecycleTracker {
         var poolTokenReservesRaw: String = "0",     // pool token reserves at buy time (raw atomic units, BigInteger string)
         var poolSolReservesLamports: Long = 0L,     // pool SOL reserves at buy time (lamports)
         var entryMetadataAtMs: Long = 0L,           // when this metadata was captured
+        // Copy-on-write sets travel with the detached cash snapshot. Submission is
+        // neither payment nor proof of a post-sale balance.
+        var appliedSellCash9645: Set<String> = emptySet(),
+        var appliedSellBalance9645: Set<String> = emptySet(),
+        var unresolvedSellHistory9645: Set<String> = emptySet(),
     )
 
     private val records = ConcurrentHashMap<String, Record>(512)
@@ -204,6 +209,9 @@ object TokenLifecycleTracker {
                 entrySolSpent = sizeSol,
                 status = Status.BUY_PENDING,
                 openedAtMs = System.currentTimeMillis(),
+                // Do not let a late callback for the prior cycle credit this re-entry.
+                // Paper reasons are reused across lots and have no live signature identity.
+                unresolvedSellHistory9645 = existing?.sellTxs?.filterNot { it.startsWith("PAPER:") }?.toSet().orEmpty(),
             )
         }
         ErrorLogger.info(TAG, "▶ onBuyPending $symbol mint=${mint.take(8)}… size=${"%.4f".format(sizeSol)}")
@@ -327,7 +335,10 @@ object TokenLifecycleTracker {
     @Synchronized
     fun onSellPending(mint: String, sig: String? = null) {
         val r = records[mint] ?: return
-        if (sig != null) r.sellTxs.add(sig)
+        if (!sig.isNullOrBlank()) {
+            if (sig in r.appliedSellCash9645 || sig in r.appliedSellBalance9645 || sig in r.unresolvedSellHistory9645) return
+            if (sig !in r.sellTxs) r.sellTxs.add(sig)
+        }
         r.status = Status.SELL_PENDING
         scheduleSave()
     }
@@ -361,9 +372,29 @@ object TokenLifecycleTracker {
         walletTokenAfter: Double?,
     ) {
         val r = records[mint] ?: return
+        // Old sellTxs mixed submissions and settlements. Preserve the aggregate
+        // without assigning it to any of those signatures or replaying them.
+        if (sig in r.unresolvedSellHistory9645 || !solReceived.isFinite() || solReceived < 0.0) return
+        if (sig.isBlank() && solReceived > 0.0) return
+        if (sig in r.appliedSellBalance9645 && (solReceived == 0.0 || sig in r.appliedSellCash9645)) return
         if (sig.isNotBlank() && sig !in r.sellTxs) r.sellTxs.add(sig)
-        r.solRecovered += solReceived
+        if (solReceived > 0.0 && sig !in r.appliedSellCash9645) {
+            val total = r.solRecovered + solReceived
+            if (!total.isFinite()) return
+            r.solRecovered = total
+            r.appliedSellCash9645 = r.appliedSellCash9645 + sig
+        }
         r.realizedPnlSol = r.solRecovered - r.entrySolSpent
+        // A zero-SOL close can precede the economic receipt. Credit the latter
+        // once, but never let an old partial overwrite a newer wallet proof.
+        if (r.status == Status.CLEARED || sig in r.appliedSellBalance9645 || (walletTokenAfter != null &&
+                (!walletTokenAfter.isFinite() || walletTokenAfter < 0.0))) {
+            scheduleSave()
+            return
+        }
+        if (sig.isNotBlank() && walletTokenAfter != null) {
+            r.appliedSellBalance9645 = r.appliedSellBalance9645 + sig
+        }
         r.lastReconcileMs = System.currentTimeMillis()
 
         if (walletTokenAfter == null) {
@@ -585,6 +616,10 @@ object TokenLifecycleTracker {
                     put("venue", r.venue)
                     r.buyTx?.let { put("buyTx", it) }
                     if (r.sellTxs.isNotEmpty()) put("sellTxs", JSONArray(r.sellTxs))
+                    put("sellSettlement9645", JSONObject()
+                        .put("cash", JSONArray(r.appliedSellCash9645))
+                        .put("balance", JSONArray(r.appliedSellBalance9645))
+                        .put("unresolved", JSONArray(r.unresolvedSellHistory9645)))
                     put("entrySolSpent", r.entrySolSpent)
                     put("entryTokenQtyConfirmed", r.entryTokenQtyConfirmed)
                     put("entryTokenRawConfirmed", r.entryTokenRawConfirmed)
@@ -641,8 +676,25 @@ object TokenLifecycleTracker {
                 o.optJSONArray("sellTxs")?.let { ja ->
                     for (j in 0 until ja.length()) sellTxs.add(ja.optString(j))
                 }
+                val settlement = o.optJSONObject("sellSettlement9645")
+                fun signatures(key: String): Set<String>? {
+                    val arr = settlement?.optJSONArray(key) ?: return null
+                    val out = LinkedHashSet<String>()
+                    for (j in 0 until arr.length()) {
+                        val sig = arr.opt(j) as? String ?: return null
+                        if (sig.isNotBlank()) out.add(sig)
+                    }
+                    return out
+                }
+                val cash = signatures("cash")
+                val balances = signatures("balance")
+                val unresolved = signatures("unresolved")
+                val incomplete = cash == null || balances == null || unresolved == null
                 records[mint] = Record(
                     mint = mint,
+                    appliedSellCash9645 = cash.orEmpty(),
+                    appliedSellBalance9645 = balances.orEmpty(),
+                    unresolvedSellHistory9645 = if (incomplete) unresolved.orEmpty() + sellTxs else unresolved.orEmpty(),
                     symbol = o.optString("symbol", ""),
                     venue = o.optString("venue", ""),
                     buyTx = o.optString("buyTx").takeIf { it.isNotBlank() },

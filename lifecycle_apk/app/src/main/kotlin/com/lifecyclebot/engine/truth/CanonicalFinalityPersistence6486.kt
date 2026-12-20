@@ -40,9 +40,12 @@ object CanonicalFinalityPersistence6486 {
         // restart-safe exact terminal proof must be able to resolve the matching
         // EconomicEventSchema6464 SELL while consumers are replayed.
         try { EconomicEventSchema6464.init6486(context) } catch (_: Throwable) {}
-        initialized = true
         census8047(prefs!!)
-        try { migrateAcksToStore8094(prefs!!) } catch (_: Throwable) {}
+        // Hydration is one-shot per consumer. Publish readiness only after its receipt store has loaded.
+        try { synchronized(receiptLock) { migrateAcksToStore8094(prefs!!) } } catch (_: Exception) {
+            census8047 += " receiptMigration=UNAVAILABLE"
+        }
+        initialized = true
         val events = prefs!!.all.entries.asSequence()
             .filter { it.key.startsWith(PREFIX) && it.value is String }
             .mapNotNull { decode(it.value as String) }
@@ -86,7 +89,7 @@ object CanonicalFinalityPersistence6486 {
         } catch (_: Throwable) {}
     }
 
-    fun statusLine8047(): String = census8047
+    fun statusLine8047(): String = "$census8047 ${flush8094.status()}"
 
     fun record(event: CanonicalTradeFinalizedBus6450.Event) {
         // Only rows already stored are skipped, so a new terminal that lands during
@@ -102,7 +105,13 @@ object CanonicalFinalityPersistence6486 {
         } else editor?.apply()
     }
 
+    private val receiptLock = Any()
+
     fun recordAck6486(consumer: String, positionId: String) {
+        synchronized(receiptLock) { recordAckLocked(consumer, positionId) }
+    }
+
+    private fun recordAckLocked(consumer: String, positionId: String) {
         if (consumer.isBlank() || positionId.isBlank()) return
         if (migrated8094) {
             val ex = excluded8094[consumer]?.remove(positionId) != null
@@ -117,6 +126,10 @@ object CanonicalFinalityPersistence6486 {
     }
 
     fun recordExclusion6734(consumer: String, tradeId: String, reason: String) {
+        synchronized(receiptLock) { recordExclusionLocked(consumer, tradeId, reason) }
+    }
+
+    private fun recordExclusionLocked(consumer: String, tradeId: String, reason: String) {
         if (consumer.isBlank() || tradeId.isBlank()) return
         if (migrated8094) {
             val un = acks8094[consumer]?.remove(tradeId) == true
@@ -168,11 +181,15 @@ object CanonicalFinalityPersistence6486 {
     @Volatile private var migrated8094 = false
     private val acks8094 = java.util.concurrent.ConcurrentHashMap<String, MutableSet<String>>()
     private val excluded8094 = java.util.concurrent.ConcurrentHashMap<String, java.util.concurrent.ConcurrentHashMap<String, String>>()
-    private val dirty8094 = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
-    private val flushQueued8094 = java.util.concurrent.atomic.AtomicBoolean(false)
+    // Only the startup migration and then the single flush worker own this index.
+    private val persistedConsumers8094 = sortedSetOf<String>()
     private val flushPool8094 by lazy {
         java.util.concurrent.Executors.newSingleThreadScheduledExecutor { r -> Thread(r, "finality-acks-8094").apply { isDaemon = true } }
     }
+    private val flush8094 = FinalityReceiptFlush(
+        schedule = { delay, job -> flushPool8094.schedule({ job() }, delay, java.util.concurrent.TimeUnit.MILLISECONDS) },
+        write = ::writeConsumer8094,
+    )
     private const val INDEX_KEY_8094 = "finality_ack_index_8094"
     private fun blobKey8094(consumer: String) = "finality_ack_8094_$consumer"
 
@@ -198,56 +215,62 @@ object CanonicalFinalityPersistence6486 {
         if (!com.lifecyclebot.engine.LearningPersistence.ready()) return
         if (android.os.Looper.getMainLooper()?.thread == Thread.currentThread()) return
         // 1. what the store already holds
-        val index = try { org.json.JSONArray(com.lifecyclebot.engine.LearningPersistence.load(INDEX_KEY_8094) ?: "[]") } catch (_: Throwable) { org.json.JSONArray() }
+        val index = org.json.JSONArray(com.lifecyclebot.engine.LearningPersistence.load(INDEX_KEY_8094) ?: "[]")
+        check(!com.lifecyclebot.engine.LearningPersistence.readFailed8086(INDEX_KEY_8094))
         for (i in 0 until index.length()) {
             val c = index.optString(i).takeIf { it.isNotBlank() } ?: continue
             val (a, x) = decodeConsumer8094(com.lifecyclebot.engine.LearningPersistence.load(blobKey8094(c)))
+            check(!com.lifecyclebot.engine.LearningPersistence.readFailed8086(blobKey8094(c)))
+            persistedConsumers8094.add(c)
             acks8094.computeIfAbsent(c) { java.util.concurrent.ConcurrentHashMap.newKeySet() }.addAll(a)
             excluded8094.computeIfAbsent(c) { java.util.concurrent.ConcurrentHashMap() }.putAll(x)
         }
         // 2. the prefs keys still to move
         val moved = ArrayList<String>()
+        val consumers = sortedSetOf<String>()
         for ((k, v) in p.all) {
             when {
                 k.startsWith(ACK_PREFIX_6697) && v == true -> {
                     val rest = k.removePrefix(ACK_PREFIX_6697); val c = rest.substringBefore(':'); val id = rest.substringAfter(':', "")
-                    if (c.isNotBlank() && id.isNotBlank()) { acks8094.computeIfAbsent(c) { java.util.concurrent.ConcurrentHashMap.newKeySet() }.add(IdPool9029.canon9029(id)); moved += k }
+                    if (c.isNotBlank() && id.isNotBlank()) { acks8094.computeIfAbsent(c) { java.util.concurrent.ConcurrentHashMap.newKeySet() }.add(IdPool9029.canon9029(id)); moved += k; consumers.add(c) }
                 }
                 k.startsWith(EXCLUDED_PREFIX_6734) && v is String -> {
                     val rest = k.removePrefix(EXCLUDED_PREFIX_6734); val c = rest.substringBefore(':'); val id = rest.substringAfter(':', "")
-                    if (c.isNotBlank() && id.isNotBlank()) { excluded8094.computeIfAbsent(c) { java.util.concurrent.ConcurrentHashMap() }[IdPool9029.canon9029(id)] = v.intern(); moved += k }
+                    if (c.isNotBlank() && id.isNotBlank()) { excluded8094.computeIfAbsent(c) { java.util.concurrent.ConcurrentHashMap() }[IdPool9029.canon9029(id)] = v.intern(); moved += k; consumers.add(c) }
                 }
             }
         }
         // 3. write the store synchronously, then (only then) drop the moved keys
-        val consumers = (acks8094.keys + excluded8094.keys).toSortedSet()
-        for (c in consumers) writeConsumer8094(c)
-        com.lifecyclebot.engine.LearningPersistence.save(INDEX_KEY_8094, org.json.JSONArray(consumers.toList()).toString())
+        // Unchanged consumers loaded from SQLite are already durable. Rewriting every
+        // historical exclusion at each restart consumed memory and risked destructive fallback.
         migrated8094 = true
-        if (moved.isNotEmpty()) p.edit().apply { moved.forEach { remove(it) } }.apply()
-        try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("FINALITY_ACKS_MOVED_TO_STORE_8094") } catch (_: Throwable) {}
-        census8047 = "$census8047 acksInStore8094=${acks8094.values.sumOf { it.size }} excludedInStore8094=${excluded8094.values.sumOf { it.size }} movedFromPrefs8094=${moved.size}"
-    }
-
-    private fun writeConsumer8094(c: String) {
-        com.lifecyclebot.engine.LearningPersistence.save(blobKey8094(c),
-            encodeConsumer8094(acks8094[c]?.toList().orEmpty(), excluded8094[c]?.toMap().orEmpty()))
-    }
-
-    private fun markDirty8094(consumer: String) {
-        dirty8094.add(consumer)
-        if (!flushQueued8094.compareAndSet(false, true)) return
+        val failed = consumers.filterNot { try { writeConsumer8094(it) } catch (_: Exception) { false } }
+        failed.forEach(::markDirty8094)
+        if (failed.isEmpty() && moved.isNotEmpty()) p.edit().apply { moved.forEach { remove(it) } }.apply()
         try {
-            flushPool8094.schedule({
-                flushQueued8094.set(false)
-                val batch = dirty8094.toList(); dirty8094.removeAll(batch.toSet())
-                try {
-                    for (c in batch) writeConsumer8094(c)
-                    com.lifecyclebot.engine.LearningPersistence.save(INDEX_KEY_8094, org.json.JSONArray((acks8094.keys + excluded8094.keys).toSortedSet().toList()).toString())
-                } catch (_: Throwable) { dirty8094.addAll(batch) }
-            }, 2_000L, java.util.concurrent.TimeUnit.MILLISECONDS)
-        } catch (_: Throwable) { flushQueued8094.set(false) }
+            com.lifecyclebot.engine.PipelineHealthCollector.labelInc(
+                if (failed.isEmpty()) "FINALITY_ACKS_MOVED_TO_STORE_8094" else "FINALITY_ACKS_MIGRATION_PENDING")
+        } catch (_: Exception) {}
+        census8047 = "$census8047 loadedAcks8094=${acks8094.values.sumOf { it.size }} loadedExclusions8094=${excluded8094.values.sumOf { it.size }} " +
+            "movedFromPrefs8094=${if (failed.isEmpty()) moved.size else 0} migrationPendingAtBoot=${failed.size}"
     }
+
+    private fun writeConsumer8094(c: String): Boolean {
+        // Snapshot the two disjoint sets together. Encode and write off the producer lock.
+        val (acks, excluded) = synchronized(receiptLock) {
+            acks8094[c]?.toList().orEmpty() to excluded8094[c]?.toMap().orEmpty()
+        }
+        val blobs = linkedMapOf(blobKey8094(c) to encodeConsumer8094(acks, excluded))
+        if (c !in persistedConsumers8094) {
+            blobs[INDEX_KEY_8094] = org.json.JSONArray((persistedConsumers8094 + c).sorted()).toString()
+        }
+        // A nested, read-only or failed transaction is not a durable ACK.
+        if (!com.lifecyclebot.engine.LearningPersistence.saveTogetherVerified8386(blobs)) return false
+        persistedConsumers8094.add(c)
+        return true
+    }
+
+    private fun markDirty8094(consumer: String) = flush8094.request(consumer)
 
     /** V5.0.7459 — exact durable rich finality lookup for repairing only the
      * missing 6450→6464 projection. No synthesis occurs here. */

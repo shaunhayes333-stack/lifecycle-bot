@@ -204,7 +204,8 @@ object ProfitExitTruth8163 {
             com.lifecyclebot.engine.sell.SellExecutionLocks.release(ts.mint)
             com.lifecyclebot.engine.sell.CloseLease.release(ts.mint, "PROFIT_QUOTE_REFUSED_8163")
             HostWalletTokenTracker.clearSellInFlight(ts.mint, "PROFIT_QUOTE_REFUSED_8163")
-            TradeVerifier.endSell(ts.mint)
+            // No verifier is owned by this preflight. A concurrent signature must survive.
+            SellBalanceProof8237.invalidate8237(ts.mint)
         }
         refusals.incrementAndGet()
         PipelineHealthCollector.labelInc("PROFIT_EXIT_TRUTH_REFUSED_8163_$why")

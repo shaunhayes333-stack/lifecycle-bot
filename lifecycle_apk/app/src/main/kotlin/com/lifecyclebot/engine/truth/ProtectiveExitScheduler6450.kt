@@ -310,6 +310,11 @@ object ProtectiveExitScheduler6450 {
             }
             latchTrigger(positionId, kind, markPx, quoteAgeMs, threshold8521)
         }
+        // A missing latch does not prove that a threshold was ever compared for this lot.
+        try {
+            com.lifecyclebot.engine.HeldProtectionEvidence.checks.compared(positionId, mint,
+                System.currentTimeMillis(), quoteAgeMs, markPx, lossPx8521, stopPx, catastrophePx, trailPx, tpPx)
+        } catch (_: Exception) { /* A diagnostic cannot prevent dispatch. */ }
         return latches[positionId]?.kind ?: kind
     }
 

@@ -406,7 +406,7 @@ object NetEdge8030 {
     /** V5.0.8153 — the expected executable move of [setup] (default: the strategy the coin trades as) for this entry. */
     fun executableMove8153(ts: TokenState, lane: String, mandatePct: Double, costPct: Double, setup: String? = null): StrategyMove8153.Move8153 {
         val nowMs = System.currentTimeMillis()
-        val bars = synchronized(ts.history) { ts.history.filter { !it.synthetic && nowMs - it.ts in 0L..3_600_000L }.toList() }
+        val bars = synchronized(ts.history) { ts.history.filter { !it.synthetic && nowMs - it.ts in 0L..3_600_000L } }
         val range = rangeBars8035(bars)
         val spanMs = if (bars.size >= 2) bars.maxOf { it.ts } - bars.minOf { it.ts } else 0L
         // V5.0.8399 — the same dated hour move the setup classifier resolved (LanePlaybook7907.features: the row's reading
@@ -418,18 +418,20 @@ object NetEdge8030 {
         val strategy8535 = setup ?: try { com.lifecyclebot.engine.cortex.LanePlaybook7907.selectedSetup8094(ts, lane, nowMs) } catch (_: Throwable) { null }
         val age = try { CanonicalTokenBirthTime7440.resolvedAgeMinutes(ts, nowMs) } catch (_: Throwable) { null }
         // V5.0.8529 — where the price sits in the hour it just moved through (StrategyMove8153.remaining8529).
+        val price8529 = ts.lastPrice
         val pos8529 = if (bars.isEmpty()) null else StrategyMove8153.hourPosition8529(
             bars.minOf { minOf(it.lowUsd.takeIf { l -> l > 0.0 } ?: it.priceUsd, it.priceUsd) },
-            maxOf(bars.maxOf { maxOf(it.highUsd, it.priceUsd) }, ts.lastPrice.takeIf { it.isFinite() } ?: 0.0),
-            ts.lastPrice.takeIf { it.isFinite() && it > 0.0 } ?: bars.maxByOrNull { it.ts }!!.priceUsd)
+            maxOf(bars.maxOf { maxOf(it.highUsd, it.priceUsd) }, price8529.takeIf { it.isFinite() } ?: 0.0),
+            price8529.takeIf { it.isFinite() && it > 0.0 } ?: bars.maxByOrNull { it.ts }!!.priceUsd)
         // Freeze both numbers from this observation. The unspent target is a shadow comparison only.
-        val read = StrategyMove8153.expectedFromToken8153(
+        val points8529 = StrategyMove8153.expectedFromToken8153(
             mandatePct = mandatePct, rangePct = range, rangeDense = StrategyMove8153.dense8153(bars.size, spanMs), h1Pct = h1,
             costPct = costPct, freshLaunch = StrategyMove8153.fresh8153(age),
             signedHourPct = hour8399, momentumEntry = StrategyMove8153.momentumEntry8535(lane, strategy8535),
             inLaunchWindow8418 = FallingHourCohort8418.inLaunchWindow8418(age),
             runupFromHourLowPct8529 = pos8529?.first, roomToHourHighPct8529 = pos8529?.second,
         )
+        val read = StrategyMove8153.executableRemainder9645(points8529, pos8529)
         val m = spentCutGraded9526(ts, lane, setup, costPct, read, pos8529, nowMs)
         // The isolated 8521 setup book already uses the decision's frozen target horizon.
         // Its measured estimate must not be raised by a historical range or lane mandate.

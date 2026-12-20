@@ -580,8 +580,8 @@ object EducationSubLayerAI {
      * entry scores remain in pendingEntryScores for close-time attribution.
      * Stale or future components abstain instead of becoming current votes.
      */
-    fun peekEntryScores7895(mint: String): Map<String, Int>? =
-        candidateComponents8521.read(entrySnapshotKey8491(mint, currentEntryMode8491()), System.currentTimeMillis())
+    fun peekEntryScores7895(mint: String, inputAtMs: Long = System.currentTimeMillis()): Map<String, Int>? =
+        candidateComponents8521.read(entrySnapshotKey8491(mint, currentEntryMode8491()), inputAtMs)
 
     /** Captured by the existing immutable entry seal before a buy leaves the thread. */
     fun entryScoresJson8491(mint: String, mode: String): String {

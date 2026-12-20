@@ -360,6 +360,13 @@ object SolanaOhlcvFeed6916 {
 
     private fun fetch6982(url: String): Fetched6982 {
         val started = System.currentTimeMillis()
+        // A capped Gecko history read cannot go on the wire. Return the same
+        // local wait before consuming a provider slot. Cached and independent
+        // tape fallbacks retain their own paths and source timestamps.
+        if (DataBudget9369.spent9369(started)) {
+            try { PipelineHealthCollector.labelInc("OHLCV_GECKO_DATA_WAIT_9645") } catch (_: Throwable) {}
+            return Fetched6982(null, askedProvider = false)
+        }
         // The version-pinned Accept header and a real User-Agent are required:
         // V5.9.1567 recorded that plain `Accept: application/json` was 4xx'ing
         // about 47% of GeckoTerminal calls from Android.

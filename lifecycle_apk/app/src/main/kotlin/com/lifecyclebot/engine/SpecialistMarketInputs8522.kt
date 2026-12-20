@@ -15,6 +15,7 @@ object SpecialistMarketInputs8522 {
         val continuation: ContinuationRead8348.Continuation8348,
         val v3Score: Int,
         val v3Confidence: Int,
+        val nativeRead9645: com.lifecyclebot.engine.truth.NativeRead9645? = null,
     )
 
     /** Entry scoring consumes exactly the observations which produced this cycle's native qualification. */
@@ -32,11 +33,18 @@ object SpecialistMarketInputs8522 {
             age.inputMinutes, if (recent.size < 2) ExpressMomentum8190.sinceLaunchPct8190(ts, age.inputMinutes) else null, nowMs, wave)
         val change = LaneInputTruth8236.change5m8491(ts, nowMs)
         val momentum = signedMomentum8522(change, historyPct, continuation)
-        return Read(history, age,
-            ts.lastPrice.takeIf { it.isFinite() && it > 0.0 } ?: history.prices.lastOrNull() ?: 0.0,
-            LaneInputTruth8236.buyPressure8491(ts, nowMs), change, momentum, continuation,
+        val write = ts.lastPriceUpdate
+        val observed = ts.lastPrice
+        val px = observed.takeIf { it.isFinite() && it > 0.0 } ?: history.prices.lastOrNull() ?: 0.0
+        val pressure = LaneInputTruth8236.buyPressure8491(ts, nowMs)
+        val evidence = try {
+            com.lifecyclebot.engine.truth.AdmissionRunnerTrace8144.capture9645(ts, nowMs, px,
+                if (observed == px && write == ts.lastPriceUpdate) write else 0L, pressure, change)
+        } catch (_: Exception) { null }
+        return Read(history, age, px,
+            pressure, change, momentum, continuation,
             (ts.lastV3Score ?: ts.entryScore.takeIf { it.isFinite() }?.toInt() ?: 0).coerceIn(0, 100),
-            (ts.lastV3Confidence ?: 0).coerceIn(0, 100))
+            (ts.lastV3Confidence ?: 0).coerceIn(0, 100), evidence)
     }
 
     internal fun historyMomentum8522(prices: List<Double>): Double? {

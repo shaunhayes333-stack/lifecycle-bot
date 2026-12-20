@@ -242,7 +242,7 @@ class Aate9317LifecyclePersistenceTest {
         assertEquals(setOf("mint", "symbol", "venue", "buyTx", "sellTxs", "entrySolSpent", "entryTokenQtyConfirmed",
             "entryTokenRawConfirmed", "currentWalletTokenQty", "soldTokenQty", "solRecovered", "realizedPnlSol", "status",
             "lastReconcileMs", "openedAtMs", "closedAtMs", "reconcileFailReason", "entryPriceSol", "entryPriceUsd", "entryDecimals",
-            "poolLiquidityUsd", "poolTokenReservesRaw", "poolSolReservesLamports", "entryMetadataAtMs"), fields)
+            "poolLiquidityUsd", "poolTokenReservesRaw", "poolSolReservesLamports", "entryMetadataAtMs", "sellSettlement9645"), fields)
         context(null)
         TokenLifecycleTracker.clearAll()
         context(context)

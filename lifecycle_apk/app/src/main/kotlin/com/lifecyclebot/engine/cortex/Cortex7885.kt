@@ -306,15 +306,11 @@ object Cortex7885 {
         }
     }
 
-    /** Prewarm does not consume every graph slot ahead of real native decision captures. */
-    private fun reservePrewarm8649(): Boolean {
+    private val prewarms = CortexPrewarm9645(prewarmBudget8871, sampleBudget8871, BOUNDED_VOTER_GRAPH_8644)
+    private fun prewarmHeapAllows(): Boolean {
         if (!BOUNDED_VOTER_GRAPH_8644) return true
         if (!heapOk9344()) return false
-        return when (prewarmBudget8871.claim()) {
-            CortexSampleBudget8871.Claim.GRANTED -> { inc("CORTEX_PREWARM_GRANTED_8649"); true }
-            CortexSampleBudget8871.Claim.WAIT -> { inc("CORTEX_PREWARM_QUOTA_8649"); false }
-            CortexSampleBudget8871.Claim.CONTENDED -> { inc("CORTEX_PREWARM_CONTENTION_8649"); false }
-        }
+        return true
     }
 
     private fun claimCapture8644(key: String, assessedAtMs: Long, nowMs: Long): Boolean {
@@ -364,8 +360,12 @@ object Cortex7885 {
             } catch (_: Throwable) { null })
         val t0 = System.nanoTime()
         val nativeAtInput = source8522?.originalOpinions8522 ?: CortexVoters7885.opinionsAtInput(ts, inputAtMs8522)
-        val staticRaws = CortexVoters7885.withOriginalOpinions8522(ts.mint, nativeAtInput) {
+        // Delayed captures share the decision clock for every static and dynamic
+        // voter. Completion and late-label checks still use the worker clock.
+        fun readStaticAtInput(nowMs: Long) =
             CortexVoters7885.readAll(ts, lane, nowMs, voterFailures, coreVoters8291(lane, nowMs))
+        val staticRaws = CortexVoters7885.withOriginalOpinions8522(ts.mint, nativeAtInput) {
+            readStaticAtInput(inputAtMs8522)
         }
         val runner = isRunner(lane)
         val voters: List<CortexVoters7885.Voter> = CortexVoters7885.ALL
@@ -757,7 +757,6 @@ object Cortex7885 {
             val before = assessCache.size
             assessCache.entries.removeIf { now - it.value.atMs > ASSESS_TTL_MS }
             assessEvicted8144.addAndGet((before - assessCache.size).coerceAtLeast(0).toLong())
-            scheduled.entries.removeIf { now - it.value > 30_000L }
             capPendingUnderPressure8524(pendingCapFor8524(p))
         }
     }
@@ -929,13 +928,17 @@ object Cortex7885 {
     private val pool: java.util.concurrent.ThreadPoolExecutor = java.util.concurrent.ThreadPoolExecutor(
         2, 4, 30L, java.util.concurrent.TimeUnit.SECONDS, java.util.concurrent.ArrayBlockingQueue(256),
         { r -> Thread(r, "cortex-7909").apply { isDaemon = true; priority = Thread.MIN_PRIORITY } },
-        // V5.0.7930 — a dropped job is counted (ASYNC_DROPPED), never silent.
+        // Speculative work cannot evict a trade open or a checkpoint. An
+        // accepted prewarm displaced by more urgent work retires both claims.
         java.util.concurrent.RejectedExecutionHandler { r, ex ->
-            if (!ex.isShutdown) {
-                ex.queue.poll()
+            if (ex.isShutdown || r is CortexPrewarm9645.Task)
+                throw java.util.concurrent.RejectedExecutionException()
+            val evicted = ex.queue.poll()
+            if (evicted != null) {
+                (evicted as? CortexPrewarm9645.Task)?.cancel?.invoke()
                 inc("ASYNC_DROPPED")
-                try { ex.execute(r) } catch (_: Throwable) {}
             }
+            if (!ex.queue.offer(r)) throw java.util.concurrent.RejectedExecutionException()
         },
     )
     // V5.0.8171: decision-time Cortex captures no longer wait behind a queue
@@ -1079,8 +1082,6 @@ object Cortex7885 {
         } catch (_: Throwable) { inc("CAPTURE_REJECTED_8171") }
     }
 
-    private val scheduled = ConcurrentHashMap<String, Long>()
-
     private fun submit(tag: String, job: () -> Unit) {
         try {
             pool.execute { try { job() } catch (_: Throwable) {} }
@@ -1113,55 +1114,87 @@ object Cortex7885 {
 
     /** The fresh cached assessment, or null after scheduling one (never computes inline). */
     private fun cachedOrSchedule(ts: TokenState, laneRaw: String, nowMs: Long = System.currentTimeMillis(),
-                                 onScheduled8417: (() -> Unit)? = null,
+                                 onMiss: ((String) -> Unit)? = null,
                                  opportunitySource8522: CortexOpportunityPolarity8522.Source? = null): Assessment? {
-        if (ts.mint.isBlank() || laneRaw.isBlank()) return null
-        if (VOTER_GRAPH_RETIRED_8623) return null
-        val key = "${ts.mint}|${canon(laneRaw)}"
+        fun miss(why: String): Assessment? { onMiss?.invoke(why); return null }
+        if (ts.mint.isBlank() || laneRaw.isBlank()) return miss("MISSING_KEY")
+        if (VOTER_GRAPH_RETIRED_8623) return miss("GRAPH_RETIRED")
+        val lane = canon(laneRaw)
+        val key = "${ts.mint}|$lane"
         assessCache[key]?.let {
             if (opportunitySource8522 == null) { if (nowMs - it.atMs in 0L..ASSESS_TTL_MS) return it }
             else if (CortexOpportunityPolarity8522.currentInput8522(opportunitySource8522, it, nowMs)) return it
         }
-        // V5.0.8649 — prewarm-before-proof was forbidden in 8647. Every one of the
-        // 119 live label samples in 8648 consequently read cold; Cortex could not
-        // earn the very forward proof required to turn prewarm back on. A separate
-        // three/minute prewarm ceiling leaves most graph slots for real captures.
-        // This samples predictive evidence; it never grants live trade authority.
-        if (!reservePrewarm8649()) return null
-        if (!reserveSample8644()) return null
-        // A job the full queue dropped never reaches its finally: a key may be
-        // rescheduled after 30 s, so a dropped assessment cannot block a mint forever.
-        val prev = scheduled.putIfAbsent(key, nowMs)
-        if (prev == null || (nowMs - prev > 30_000L && scheduled.replace(key, prev, nowMs))) {
-            onScheduled8417?.invoke()
-            CortexVoters7885.stampLaneBrains8366(ts, nowMs)  // V5.0.8366 — the queued assessment keeps the brains' votes
-            if (opportunitySource8522 == null) {
-                // Freeze the original token observation now, not the mutable scanner
-                // object at an arbitrarily later worker time.
-                val frozenPrewarm8649 = try { decisionSnapshots8522.capture(ts, nowMs) } catch (_: Throwable) {
-                    scheduled.remove(key, nowMs); return null
+        if (!prewarmHeapAllows()) return miss("HEAP_HELD")
+        // A duplicate cannot spend either quota. Roll back the exact grants on
+        // failed preparation, source movement, a full queue or a displaced job.
+        val attempt = prewarms.begin(key) ?: run {
+            inc("ASYNC_ALREADY_SCHEDULED")
+            return miss("ALREADY_QUEUED")
+        }
+        var handedOff = false
+        try {
+            val p = attempt.reservePrewarm8649()
+            if (p != CortexSampleBudget8871.Claim.GRANTED) {
+                if (p == CortexSampleBudget8871.Claim.WAIT) {
+                    inc("CORTEX_PREWARM_QUOTA_8649")
+                    return miss("PREWARM_QUOTA")
                 }
-                submit("ASSESS") { try {
-                    assess(frozenPrewarm8649, laneRaw, nowMs, nowMs, sampleReserved8644 = true)
-                } finally { scheduled.remove(key, nowMs) } }
-            } else {
-                val frozen8522 = try { decisionSnapshots8522.capture(ts, nowMs) } catch (_: Throwable) {
-                    scheduled.remove(key, nowMs); return null
-                }
-                if (operatorSource8522(frozen8522, canon(laneRaw), accountMode8077(), opportunitySource8522.originalOpinions8522) != opportunitySource8522) {
-                    scheduled.remove(key, nowMs); return null
-                }
-                submit("ASSESS") { try {
-                    assess(frozen8522, laneRaw, nowMs, nowMs, opportunitySource8522, sampleReserved8644 = true)
-                } finally { scheduled.remove(key, nowMs) } }
+                inc("CORTEX_PREWARM_CONTENTION_8649")
+                return miss("PREWARM_CONTENTION")
             }
-        } else inc("ASYNC_ALREADY_SCHEDULED")
-        if (scheduled.size > 4_000) scheduled.entries.removeIf { nowMs - it.value > 30_000L }
-        return null
+            val g = attempt.reserveSample8644()
+            if (g != CortexSampleBudget8871.Claim.GRANTED) {
+                if (g == CortexSampleBudget8871.Claim.WAIT) {
+                    inc("CORTEX_SAMPLE_QUOTA_8644")
+                    return miss("GRAPH_QUOTA")
+                }
+                inc("CORTEX_SAMPLE_CONTENTION_8644")
+                return miss("GRAPH_CONTENTION")
+            }
+            val frozenPrewarm8649 = try { decisionSnapshots8522.capture(ts, nowMs) } catch (_: Throwable) {
+                inc("PREWARM_SNAPSHOT_FAILED")
+                return miss("SNAPSHOT_FAILED")
+            }
+            if (opportunitySource8522 != null &&
+                operatorSource8522(frozenPrewarm8649, lane, accountMode8077(), opportunitySource8522.originalOpinions8522) != opportunitySource8522) {
+                inc("PREWARM_SOURCE_CHANGED")
+                return miss("SOURCE_CHANGED")
+            }
+            CortexVoters7885.stampLaneBrains8366(ts, nowMs)
+            try {
+                pool.execute(attempt.task {
+                    try {
+                        if (opportunitySource8522 == null)
+                            assess(frozenPrewarm8649, laneRaw, nowMs, nowMs, sampleReserved8644 = true)
+                        else assess(frozenPrewarm8649, laneRaw, nowMs, nowMs, opportunitySource8522, sampleReserved8644 = true)
+                    } catch (_: Throwable) { inc("PREWARM_WORKER_FAILED") }
+                })
+                handedOff = true
+            } catch (_: Throwable) {
+                inc("ASYNC_REJECTED")
+                return miss("QUEUE_REJECTED")
+            }
+            if (BOUNDED_VOTER_GRAPH_8644) {
+                inc("CORTEX_PREWARM_GRANTED_8649")
+                inc("CORTEX_SAMPLE_GRANTED_8644")
+            }
+            inc("ASYNC_ASSESS")
+            return miss("QUEUED")
+        } finally {
+            if (!handedOff) attempt.cancel()
+        }
     }
 
     private fun operatorSource8522(ts: TokenState, lane: String, mode: String,
-                                   originalOpinions8522: Map<String, SpecialistBrainBridge7542.Opinion>? = null): CortexOpportunityPolarity8522.Source? = try {
+                                   originalOpinions8522: Map<String, SpecialistBrainBridge7542.Opinion>? = null,
+                                   atMs: Long = System.currentTimeMillis()): CortexOpportunityPolarity8522.Source? = try {
+        val cached = ts.lastV3Score
+        val confidence = ts.lastV3Confidence
+        val verified = CortexCoinStack9287.v3(ts.mint, mode, atMs)?.takeIf {
+            (it.state == "EXECUTE" || it.state == "WATCH") && it.score != null && it.score == cached &&
+                (confidence == null || it.confidence?.toInt() == confidence)
+        }
         val history = synchronized(ts.history) { Triple(ts.history.size, ts.history.lastOrNull()?.ts ?: 0L,
             ts.history.lastOrNull()?.priceUsd ?: Double.NaN) }
         CortexOpportunityPolarity8522.Source(ts.mint, lane, mode,
@@ -1169,15 +1202,15 @@ object Cortex7885 {
             com.lifecyclebot.engine.truth.FeatureRevision8283.revision8283(ts.mint), ts.lastPriceUpdate, ts.lastPrice,
             ts.buyPressureObservedAtMs8084, ts.lastBuyPressurePct, ts.priceChangeObservedAtMs8084, ts.lastPriceChange5m,
             ts.hourChangeObservedAtMs8506, ts.lastPriceChange1h, history.first, history.second, history.third,
-            ts.lastV3Score, ts.lastV3Confidence,
-            originalOpinions8522?.mapValues { (_, o) -> o.copy(tools = o.tools.toSet()) })
+            cached, confidence, originalOpinions8522?.let { FrozenOpinions9645.freeze(it) },
+            verified?.at ?: 0L, verified?.available ?: 0L)
     } catch (_: Throwable) { null }
 
     /** Cheap validation of a carried source at an entry door; never schedules, projects or grants authority. */
     fun operatorSourceCurrent8522(ts: TokenState, source: CortexOpportunityPolarity8522.Source,
                                   nowMs: Long = System.currentTimeMillis()): Boolean =
         source.priceAtMs > 0L && nowMs - source.priceAtMs in 0L..MARK_STALE_MS &&
-            source == operatorSource8522(ts, source.lane, accountMode8077(), source.originalOpinions8522)
+            source == operatorSource8522(ts, source.lane, accountMode8077(), source.originalOpinions8522, nowMs)
 
     /** Nonblocking opportunity projection. It neither grants Cortex authority nor executes/adopts an entry. */
     fun operatorOpportunity8522(ts: TokenState, laneRaw: String, mode: String,
@@ -1186,17 +1219,25 @@ object Cortex7885 {
         val lane = canon(laneRaw)
         val currentMode = accountMode8077()
         val original = originalOpinions8522 ?: SpecialistBrainBridge7542.cachedSnapshot7650(ts.mint)?.originalOpinions8522
-        val source = operatorSource8522(ts, lane, mode, original) ?: CortexOpportunityPolarity8522.Source(ts.mint, lane, mode,
+        val source = operatorSource8522(ts, lane, mode, original, nowMs) ?: CortexOpportunityPolarity8522.Source(ts.mint, lane, mode,
             0L, 0L, 0L, Double.NaN, 0L, Double.NaN, 0L, Double.NaN, 0L, Double.NaN, 0, 0L, Double.NaN, null, null)
         // V5.0.8539 — the operator's inverse opportunity is a Cortex lever too: LIVE only once the Cortex beats the main stack.
-        val assessment = if (mode == currentMode && CortexOpportunityPolarity8522.appliesToLane8522(lane) &&
-            (mode != "LIVE" || provenOverStack8539(lane)))
-            try { cachedOrSchedule(ts, lane, nowMs, opportunitySource8522 = source) } catch (_: Throwable) { null } else null
+        var missing = "NO_CURRENT_ASSESSMENT"
+        val assessment = when {
+            mode != currentMode -> { missing = "MODE_MISMATCH"; null }
+            !CortexOpportunityPolarity8522.appliesToLane8522(lane) -> { missing = "OUTSIDE_SOLANA_NATIVE_SCOPE"; null }
+            else -> {
+                if ((mode != "LIVE" || provenOverStack8539(lane))) {
+                    try { cachedOrSchedule(ts, lane, nowMs, onMiss = { missing = it }, opportunitySource8522 = source) }
+                    catch (_: Throwable) { missing = "SCHEDULE_ERROR"; null }
+                } else { missing = "LIVE_STACK_UNPROVEN"; null }
+            }
+        }
         // A changed observation or account mode during the read cannot inherit the earlier projection.
         val latest = operatorSource8522(ts, lane, mode, original) ?: source.copy(priceAtMs = 0L, price = Double.NaN)
         val rankedEvidence8527 = rankCache8325.peekFresh8527(nowMs)?.get(lane)
         return CortexOpportunityPolarity8522.note8522(CortexOpportunityPolarity8522.project8522(latest, assessment,
-            nowMs, accountMode8077(), rankedEvidence8527))
+            nowMs, accountMode8077(), rankedEvidence8527, missing))
     }
 
     private fun operatorDecision8522(mint: String, lane: String, token: TokenState? = null) = try {
@@ -1214,10 +1255,15 @@ object Cortex7885 {
         if (VOTER_GRAPH_RETIRED_8623) return false
         try {
             if (ts.mint.isNotBlank() && lane.isNotBlank()) {
-                var queued = false
-                val cached = cachedOrSchedule(ts, lane, onScheduled8417 = { queued = true })
-                inc(if (queued) "PREWARM_QUEUED_8196" else if (cached != null) "PREWARM_CACHE_HIT_8196" else "PREWARM_ALREADY_QUEUED_8417")
-                return queued
+                var result = "UNKNOWN"
+                val cached = cachedOrSchedule(ts, lane, onMiss = { result = it })
+                inc(when {
+                    cached != null -> "PREWARM_CACHE_HIT_8196"
+                    result == "QUEUED" -> "PREWARM_QUEUED_8196"
+                    result == "ALREADY_QUEUED" -> "PREWARM_ALREADY_QUEUED_8417"
+                    else -> "PREWARM_$result"
+                })
+                return result == "QUEUED"
             }
         } catch (_: Throwable) { inc("PREWARM_FAILED_8196") }
         return false

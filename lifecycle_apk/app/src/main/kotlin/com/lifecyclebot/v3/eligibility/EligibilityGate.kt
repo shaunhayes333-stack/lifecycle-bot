@@ -20,7 +20,7 @@ data class EligibilityResult(
  * V3 Cooldown Manager
  */
 class CooldownManager {
-    private val cooldowns = mutableMapOf<String, Long>()
+    private val cooldowns = java.util.concurrent.ConcurrentHashMap<String, Long>()
 
     fun setCooldown(mint: String, untilMs: Long) {
         cooldowns[mint] = untilMs
@@ -32,7 +32,7 @@ class CooldownManager {
     }
 
     fun clearExpired(nowMs: Long = System.currentTimeMillis()) {
-        cooldowns.entries.removeIf { it.value < nowMs }
+        for ((mint, until) in cooldowns) if (until < nowMs) cooldowns.remove(mint, until)
     }
 }
 
@@ -75,7 +75,7 @@ object DGradeLooperTracker {
      */
     fun recordProposal(mint: String, quality: String, confidence: Int, nowMs: Long = System.currentTimeMillis()) {
         synchronized(lock8535) {
-            cleanOldRecords(nowMs)
+            cleanOldRecords(mint, nowMs)
             if (recentProposals.size >= MAX_MINTS_8535 && !recentProposals.containsKey(mint)) return
             val records = recentProposals.getOrPut(mint) { ArrayDeque() }
             records.addLast(ProposalRecord(timestamp = nowMs, quality = quality, confidence = confidence))
@@ -96,7 +96,7 @@ object DGradeLooperTracker {
             return false
         }
         synchronized(lock8535) {
-            cleanOldRecords(nowMs)
+            cleanOldRecords(mint, nowMs)
             val records = recentProposals[mint] ?: return false
             val recentDGradeCount = records.count { it.timestamp <= nowMs && it.quality == "D" && it.confidence < D_GRADE_CONF_THRESHOLD }
             return recentDGradeCount >= MAX_D_GRADE_PROPOSALS
@@ -105,7 +105,7 @@ object DGradeLooperTracker {
 
     /** V5.0.8535 — the proposals of [mint] inside the window (tests / diagnostics). */
     fun proposalCount8535(mint: String, nowMs: Long = System.currentTimeMillis()): Int = synchronized(lock8535) {
-        cleanOldRecords(nowMs); recentProposals[mint]?.count { it.timestamp <= nowMs } ?: 0
+        cleanOldRecords(mint, nowMs); recentProposals[mint]?.count { it.timestamp <= nowMs } ?: 0
     }
 
     /**
@@ -116,8 +116,18 @@ object DGradeLooperTracker {
     }
 
     /** Caller holds [lock8535]. */
-    private fun cleanOldRecords(now: Long) {
+    private fun cleanOldRecords(mint: String, now: Long) {
         val cutoff = now - WINDOW_MS
+        // The lock protects all rings. A proposal from another token must not
+        // evict this one's history just because its callback carried a later time.
+        // Only sweep other rings if a new mint actually needs a slot.
+        val own = recentProposals[mint]
+        if (own != null) {
+            own.removeAll { it.timestamp < cutoff }
+            if (own.isEmpty()) recentProposals.remove(mint)
+            return
+        }
+        if (recentProposals.size < MAX_MINTS_8535) return
         val it = recentProposals.entries.iterator()
         while (it.hasNext()) {
             val records = it.next().value
@@ -149,16 +159,16 @@ class ExposureGuard(
     private val maxOpenPositions: Int = 5,
     private val maxExposurePct: Double = 0.70
 ) {
-    private val openMints = mutableSetOf<String>()
+    private val openMints = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
 
-    var currentExposurePct: Double = 0.0
+    @Volatile var currentExposurePct: Double = 0.0
 
     fun openPosition(mint: String) {
-        openMints += mint
+        openMints.add(mint)
     }
 
     fun closePosition(mint: String) {
-        openMints -= mint
+        openMints.remove(mint)
     }
 
     fun isTokenAlreadyOpen(mint: String): Boolean {

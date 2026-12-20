@@ -65,4 +65,14 @@ class Aate9496EpisodeReturnsTest {
         assertEquals(.1, r.later.drawdown, 1e-9)
         assertEquals(1, EpisodeReturns9496.check(data, 20, "PAPER").early.larger)
     }
+
+    @Test fun overflowUsesTheSameHistoryWithoutPromotingAnyConflict() {
+        val history = (1..21).map { row("x$it", 100L + it, 200L + it, -10.0, -.02, cost = .1) }
+        val overflow = ArrayList<EpisodeReturns9496.Conflict>()
+        val report = EpisodeReturns9496.check(history, 1_000L, "LIVE") { overflow.add(it) }
+        assertEquals(8, report.conflictExamples.size)
+        assertEquals(13, overflow.size)
+        assertEquals(history.map { it.positionId }, (report.conflictExamples + overflow).map { it.positionId })
+        assertEquals(0, report.early.losses + report.later.losses)
+    }
 }

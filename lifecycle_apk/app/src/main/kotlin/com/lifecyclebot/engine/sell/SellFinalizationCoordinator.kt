@@ -82,6 +82,7 @@ object SellFinalizationCoordinator {
         sellSig: String,
         traderTag: String = "MEME",
         receiptCapture8527: com.lifecyclebot.engine.truth.CanonicalPartialReceipt8527.Capture8527? = null,
+        expectedLot9645: com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.Position? = null,
     ): Result {
         // (2) chain-meta-driven final state + consumed amount
         val fin = TxMetaSellFinalizer.finalize(
@@ -140,6 +141,18 @@ object SellFinalizationCoordinator {
             )
         }
 
+        // A signature can finish after a re-entry. Never bind its receipt to whichever
+        // same-mint mirror happens to be open on the returning worker.
+        fun stillOwned9645(): Boolean = expectedLot9645 == null || ExitLotProof9645.current(
+            expectedLot9645, intent.mint, intent.entryTokenRaw, decimals,
+            com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.getPosition(expectedLot9645.positionId))
+        if (!stillOwned9645()) {
+            try { PipelineHealthCollector.labelInc("SELL_FINALITY_LOT_CHANGED_9645") } catch (_: Throwable) {}
+            return Result(fin.finalState, actualConsumedRaw, remainingRaw, sellSolReceived,
+                RealizedPnLCalculator.calculate(intent.entrySolSpent, intent.entryTokenRaw, BigInteger.ZERO, 0.0, 0.0),
+                false, 0.0, fin.finality, pendingRetry = true)
+        }
+
         // (1) audit actual consumed vs requested. Locks the mint on violation.
         val pass = SellAmountAuditor.audit(intent, actualConsumedRaw)
         val violation = !pass
@@ -155,6 +168,15 @@ object SellFinalizationCoordinator {
 
         // (4) force on-chain wallet refresh — never trust stale balance
         val fresh = WalletRefreshAfterSell.forceRefresh(reason = "sell-${intent.reason}")
+
+        // Refresh can outlive a lot. Keep the receipt pending instead of updating
+        // the replacement position's mint-indexed journal or lifecycle counters.
+        if (!stillOwned9645()) {
+            try { PipelineHealthCollector.labelInc("SELL_FINALITY_LOT_CHANGED_9645") } catch (_: Throwable) {}
+            return Result(fin.finalState, actualConsumedRaw, remainingRaw, sellSolReceived,
+                RealizedPnLCalculator.calculate(intent.entrySolSpent, intent.entryTokenRaw, BigInteger.ZERO, 0.0, 0.0),
+                violation, fresh, fin.finality, pendingRetry = true)
+        }
 
         // (5) canonical SELL_LANDED forensics row.
         // Skip emission when caller has no SOL-received value yet (degenerate);
@@ -222,7 +244,12 @@ object SellFinalizationCoordinator {
             //   §P0-#7 publish to the canonical finalized-trade bus
             // Duplicate observations bail before any of the above.
             try {
-                val positionId = com.lifecyclebot.engine.truth.ExecutorCanonicalMirror6442.positionIdOf(intent.mint, paperMode = false)
+                if (!stillOwned9645()) {
+                    canonicalMutationFailed6486 = true
+                    return@run
+                }
+                val positionId = expectedLot9645?.positionId
+                    ?: com.lifecyclebot.engine.truth.ExecutorCanonicalMirror6442.positionIdOf(intent.mint, paperMode = false)
                 // V5.0.7362 — a skipped canonical mutation is NOT success while the
                 // live canonical position is still open: report pendingRetry so the
                 // caller never journals/closes around an OPEN canonical row. A

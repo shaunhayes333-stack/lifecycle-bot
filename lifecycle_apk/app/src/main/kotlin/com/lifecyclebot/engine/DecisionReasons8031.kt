@@ -142,8 +142,16 @@ object DecisionReasons8031 {
         val live = DecisionClock9498.mode(env.mode) ?: return
         if (ts.mint != env.mint) return
         val key = key8031(live, "SELL", "CLOSE", env.exitReason, env.lane)
-        val lot = DecisionClock9498.Lot(live, env.mint, env.positionId, 0L, key)
-        clock9498.offer(lot, env.atMs, nowMs, mark(ts), false, runnerLane(env.lane))
+        val entry = com.lifecyclebot.engine.truth.ExitObservationClock.entryFor(env)
+        val exclusion = when {
+            entry == null -> "MISSING_ENTRY"
+            !env.learningEligible -> "EXCLUDED"
+            com.lifecyclebot.engine.truth.ExitEvidence9483.manual(env.exitReason) -> "MANUAL"
+            live && env.proofState != "LIVE_FINALIZED" && env.proofState != "LIVE_RECONCILED" -> "UNVERIFIED"
+            else -> null
+        }
+        val lot = DecisionClock9498.Lot(live, env.mint, env.positionId, entry ?: 0L, key)
+        clock9498.offer(lot, env.atMs, nowMs, mark(ts), false, runnerLane(env.lane), exclusion)
     }
 
     /** Compare at the original due time. The tick's price alone supplies no observation time. */

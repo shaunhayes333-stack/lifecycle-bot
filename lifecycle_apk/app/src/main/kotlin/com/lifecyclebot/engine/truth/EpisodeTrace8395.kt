@@ -383,7 +383,16 @@ object EpisodeTrace8395 {
             buildString {
                 appendLine("Reported position returns with matching fill basis. Fees require separate proof. DD uses closed net only.")
                 for (mode in listOf("LIVE", "PAPER")) {
-                    appendLine("$mode ${EpisodeReturns9496.check(h, cut, mode)}")
+                    // The eight examples retain their historical format. Surface additional
+                    // conflicting lots from the SAME read without moving them into payoff.
+                    var extra = 0
+                    val report = EpisodeReturns9496.check(h, cut, mode) { conflict ->
+                        if (extra < 64) {
+                            appendLine("basisConflict $mode $conflict")
+                            extra++
+                        }
+                    }
+                    appendLine("$mode $report omittedConflicts=${report.conflicts - report.conflictExamples.size - extra}")
                     append("$mode " + render8395(replay8395(h, cut, live = mode == "LIVE")))
                 }
             }
