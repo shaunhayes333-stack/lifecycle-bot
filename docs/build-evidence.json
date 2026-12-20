@@ -81,6 +81,7 @@
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
     "lifecycle_apk/ci/entry_guard_9529.py",
+    "lifecycle_apk/ci/test_publication_integrity_9541.py",
     "lifecycle_apk/ci/test_spent_move_9527.py",
     "tools/build_evidence.py",
     "tools/no_regression.py",
