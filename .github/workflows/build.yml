@@ -330,6 +330,9 @@ jobs:
             --tests '*Aate9636*' \
             --tests '*Aate9638*' \
             --tests '*Aate9640*' \
+            --tests '*Aate9641*' \
+            --tests '*Aate9642*' \
+            --tests '*Aate9643*' \
             --tests '*Aate8345EvidencePath*' \
             --tests '*Aate8343RunnerGrab*' \
             --tests '*Aate8551TokenFacts*' \

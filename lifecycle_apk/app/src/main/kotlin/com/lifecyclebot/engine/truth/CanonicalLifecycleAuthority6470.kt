@@ -37,6 +37,13 @@ import java.util.concurrent.atomic.AtomicLong
  */
 object CanonicalLifecycleAuthority6470 {
 
+    /** Occupancy is one row per mode+mint; canonical/state/sell authorities count funded lots. */
+    internal fun occupancyCardinality6470(modeMints: Collection<Pair<String, String>>): Int =
+        modeMints.asSequence()
+            .filter { it.second.isNotBlank() }
+            .map { "${it.first.lowercase()}|${it.second}" }
+            .toSet().size
+
     data class ParityReport(
         val canonicalOpen: Int,
         val registryOpen: Int,
@@ -59,7 +66,14 @@ object CanonicalLifecycleAuthority6470 {
         try { CanonicalMintOccupancyRegistry6464.reconcileActiveFromCanonical6489(canonicalOpenPositions) } catch (_: Throwable) {}
         try { PositionStateLedger6454.syncFromCanonical6519(canonicalOpenPositions) } catch (_: Throwable) {}
         try { SellQtyBoundaryClamp6427.syncFromCanonical6519(canonicalOpenPositions) } catch (_: Throwable) {}
-        val canonicalOpen = canonicalOpenPositions.map { it.mint }.toSet()
+        val canonicalOpenKeys = canonicalOpenPositions
+            .map { it.mode to it.mint }
+            .filter { it.second.isNotBlank() }
+            .map { "${it.first.lowercase()}|${it.second}" }
+            .toSet()
+        val canonicalOccupancyOpen = occupancyCardinality6470(
+            canonicalOpenPositions.map { it.mode to it.mint },
+        )
         val occSnap = try {
             CanonicalMintOccupancyRegistry6464.snapshotByOccupancy()
         } catch (_: Throwable) { emptyMap() }
@@ -73,7 +87,7 @@ object CanonicalLifecycleAuthority6470 {
         // is fed via PIPELINE_HEALTH counters.
         val registryOpen = positionStateOpen
         val delta = maxOf(
-            kotlin.math.abs(occupancyOpen - canonicalOpenPositions.size),
+            kotlin.math.abs(occupancyOpen - canonicalOccupancyOpen),
             kotlin.math.abs(positionStateOpen - canonicalOpenPositions.size),
             kotlin.math.abs(sellBoundaryOpen - canonicalOpenPositions.size),
             kotlin.math.abs(exitCoordinatorVisibleOpen - canonicalOpenPositions.size),
@@ -86,7 +100,7 @@ object CanonicalLifecycleAuthority6470 {
         val closedButOpen = try {
             var c = 0
             CanonicalPositionAuthority6441.closedPositions()
-                .filter { it.mint !in canonicalOpen }
+                .filter { "${it.mode.lowercase()}|${it.mint}" !in canonicalOpenKeys }
                 .distinctBy { "${it.mode.lowercase()}|${it.mint}" }
                 .forEach { pos ->
                 if (CanonicalMintOccupancyRegistry6464.isOpen(pos.mode, pos.mint)) {
@@ -105,7 +119,7 @@ object CanonicalLifecycleAuthority6470 {
             try {
                 ForensicLogger.lifecycle(
                     "LIFECYCLE_PROJECTION_DIVERGED_6470",
-                    "canonicalOpen=${canonicalOpenPositions.size} positionStateOpen=$positionStateOpen sellBoundaryOpen=$sellBoundaryOpen exitCoordinatorVisibleOpen=$exitCoordinatorVisibleOpen occupancyOpen=$occupancyOpen " +
+                    "canonicalOpen=${canonicalOpenPositions.size} canonicalOccupancyOpen=$canonicalOccupancyOpen positionStateOpen=$positionStateOpen sellBoundaryOpen=$sellBoundaryOpen exitCoordinatorVisibleOpen=$exitCoordinatorVisibleOpen occupancyOpen=$occupancyOpen " +
                         "delta=$delta closedButOccupancyOpen=$closedButOpen quarantinedNow=$quarantinedNow invariant=${canonicalOpenPositions.size == positionStateOpen && canonicalOpenPositions.size == sellBoundaryOpen && canonicalOpenPositions.size == exitCoordinatorVisibleOpen}",
                 )
                 PipelineHealthCollector.labelInc("LIFECYCLE_PROJECTION_DIVERGED_6470")

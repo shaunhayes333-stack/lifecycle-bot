@@ -2605,7 +2605,11 @@ object ExecutableOpenGate {
                                 // V5.0.9642 — an FDG boolean proves authority,
                                 // not a 65/35 win probability or effect size.
                                 contributors = listOf(com.lifecyclebot.engine.truth.AateBrainContribution6512(
-                                    "FinalDecisionGate", "CONTRIBUTOR", 1.0, 0.0, pWin = null,
+                                    brain = "FinalDecisionGate",
+                                    role = "CONTRIBUTOR",
+                                    weight = 1.0,
+                                    effect = 0.0,
+                                    pWin = null,
                                 )),
                                 learningState = "FDG_FALLBACK_ENVELOPE",
                             )

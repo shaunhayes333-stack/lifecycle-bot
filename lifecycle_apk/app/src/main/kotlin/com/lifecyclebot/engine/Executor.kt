@@ -5158,10 +5158,8 @@ class Executor(
         // judged against the 40% left (implied +232% vs +155%, quarantined as
         // PNL_PCT_SOL_BASIS_MISMATCH) and the final slice against 0 (no basis,
         // quarantined). Both halves of a real on-chain sale never reached the journal.
-        val exitCarriesSliceCost7355 = (trade.side.equals("SELL", true) || trade.side.equals("PARTIAL_SELL", true)) &&
-            trade.entryCostSol > 0.0 && trade.entryCostSol.isFinite()
-        val entryCostForJournal = if (exitCarriesSliceCost7355) trade.entryCostSol
-            else ts.position.costSol.takeIf { it > 0.0 } ?: if (trade.side.equals("BUY", true)) trade.sol else trade.entryCostSol
+        val exitCarriesSliceCost7355 = JournalEntryCostBasis9643.carriesExactSlice(trade)
+        val entryCostForJournal = JournalEntryCostBasis9643.resolve(trade, ts.position.costSol)
         // V5.0.6449 §3 — For SELL/PARTIAL rows, the caller (paperSell /
         // executeProfitLockSell) now supplies canonical-locked qty in
         // trade.entryQtyToken / trade.soldQtyToken. Prefer that over the

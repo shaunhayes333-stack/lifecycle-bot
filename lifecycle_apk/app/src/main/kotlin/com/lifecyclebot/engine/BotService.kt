@@ -13904,11 +13904,17 @@ class BotService : Service() {
                                         }
                                         next7392 ?: Double.NaN
                                     }
+                                    // V5.0.9643 — a post-partial profit lock must compare one
+                                    // position epoch.  The partial can ratchet the canonical peak
+                                    // and shrink the lot while this tick still carries the older
+                                    // pre-partial mark.  Hard stops above remain independent; only
+                                    // the profit-lock branch waits for a mark newer than the partial.
+                                    val postPartialMarkFresh9643 = com.lifecyclebot.engine.truth.PostPartialProfitLockFreshness9643.ready(ts)
                                     // A price that gapped from above an earned floor to below
                                     // zero (but not into the hard-floor band handled above)
                                     // still sells on the lock instead of waiting for the stop.
                                     val gappedThrough7392 = !storedFloor7392.isNaN() && storedFloor7392 > 0.0 &&
-                                        pnlPctNow <= 0.0 && pnlPctNow > TICK_HARD_FLOOR_PCT && !phantomRead
+                                        pnlPctNow <= 0.0 && pnlPctNow > TICK_HARD_FLOOR_PCT && !phantomRead && postPartialMarkFresh9643
                                     if (gappedThrough7392) {
                                         try { PipelineHealthCollector.labelInc("TICK_PROFIT_LOCK_GAPPED_THROUGH_7392") } catch (_: Throwable) {}
                                         try {
@@ -13917,7 +13923,7 @@ class BotService : Service() {
                                                 "TICK_PROFIT_LOCK_GAPPED_peak${peakPct.toInt()}_floor${storedFloor7392.toInt()}_now${pnlPctNow.toInt()}",
                                                 walletManager.getWallet(), status.getEffectiveBalance(cfgTick.paperMode))
                                         } catch (_: Throwable) {}
-                                    } else if (!storedFloor7392.isNaN() && storedFloor7392 > 0.0 && !runnerLockDeferred7277) {
+                                    } else if (!storedFloor7392.isNaN() && storedFloor7392 > 0.0 && !runnerLockDeferred7277 && postPartialMarkFresh9643) {
                                         val lockedFloor = storedFloor7392
                                         // V5.0.7182 §THE_GUILLOTINE_AT_200_PERCENT.
                                         //

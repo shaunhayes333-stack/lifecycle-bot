@@ -1,82 +1,83 @@
 {
-  "version": "5.0.9642",
-  "baseline": "9d0cd82d1395232bfcaee779835abbd0c82e5e04",
-  "hypothesis": "Actual publication parent 9d0cd82d1395232bfcaee779835abbd0c82e5e04 has the exact same production tree as restored source commit 32bfd5a792b8041780db9227b3c418539c9e22cc; it was rejected before Android compilation only because its verification-only commit made the recorded parent stale. This receipt-only commit names that actual parent and changes no production path. The 9642 repair first materialized at 32bfd5a792b8041780db9227b3c418539c9e22cc after quarantining the truncated 7957e2ec source upload and two one-shot transport attempts. Exact 9641 passed every mechanical release gate but failed its phone comparison: strict original-heard under ten seconds fell from 270/522 (51.7%) on 9640 to 289/598 (48.3%), CREATE p50/p90 worsened to 97.1/483.0 seconds, and allocation remained 2,582 MB/min with 31% GC-blocked wall time. Its complete log contains 1,150 AATE_POLICY envelopes, 789 with non-null pWin synthesized from specialist conviction despite zero LIVE outcome calibration. The unchanged production candidate keeps desk identity but suppresses uncalibrated probability/effect numerics, prohibits desk size uplift after canonical sizing while preserving conservative reductions, launches expedited hydration only inside the original unresolved ten-second clock, and copies only canonical inventory keys in the hot snapshot. No gate verdict, hard safety, limit, wallet, route, order, stop, floor, receipt or live-mode authority is loosened.",
+  "version": "5.0.9643",
+  "baseline": "e4cf1b1b6707586e1e027c8880b917dcd40f5d10",
+  "hypothesis": "Exact 9642 is rejected: its 13,891-test complete suite had one provenance-contract failure and skipped upgrade, runtime dependency, release gate and accepted publication. Its PAPER smoke also reproduced three independent correctness defects. NOAH's 88% partial carried exact canonical sold basis 0.09445333392000001 SOL but the journal used the already-shrunk host remainder and quarantined a real +163.2059% slice. The same remainder combined a newly ratcheted floor with a pre-partial negative mark 371 ms later and dispatched a zero-quote MODEL_FALLBACK close; KLED showed the same mixed epoch. Lifecycle parity compared distinct mode+mint occupancy with raw funded-lot count and collapsed mode identity in the closed/open check. Repair all reproduced defects together: make the neutral FDG fallback fields explicit and require current release tests early, prefer immutable sold-slice basis before host state, require only post-partial profit locks to read a mark newer than the partial mutation, and compare each projection in its actual unit. Do not change gates, hard/catastrophic stops, risk, size, wallet, route, impact, price continuity, finality, live mode or limits.",
   "authority": {
-    "size": "Reduced only: canonical resolved size remains the ceiling. Specialist desks may preserve or conservatively reduce that result down to the existing 0.65 bound, but may not uplift it. Wallet, capital, exposure, depth, routable-minimum, position-risk, quote and order-size protections remain authoritative.",
-    "exit": "Unchanged: canonical inventory, quantity, basis, executable marks, dynamic stop, fluid floor, runner reserve, minimum proceeds, sell route, signed receipt and cash reconciliation retain authority. The snapshot implementation changes allocation complexity only."
+    "entry": "Unchanged. Discovery, lane, admission, FDG, executable mark, sizing, wallet, route, impact, continuity and finality retain their existing authority. The FDG fallback remains a neutral provenance row with explicit zero effect and absent probability.",
+    "exit": "Hard and catastrophic stops are unchanged and remain above the new check. Only profit-floor branches on an already-partialed lot wait until the mark timestamp is newer than the exact canonical partial mutation. Canonical quantity, sold basis, price, fees, signed receipt and terminal cash remain authoritative.",
+    "accounting": "For an exit journal row, explicit slice basis remains first, canonical soldCostBasisSol is second, and host position cost is last. Occupancy uses distinct mode+mint while funded-lot ledgers keep raw lot counts."
   },
   "regression_risks": [
-    "Suppressing invented desk probabilities/effects can alter downstream learning context; retain desk identity and named gate outcomes, compare every candidate chronologically, and reject lost provenance or unexplained policy flips.",
-    "Refusing desk uplift can make a position smaller than 9641; this is a deliberate non-increasing exposure boundary, but frequency, route viability and after-cost results still require exact receipts.",
-    "A useful hydration answer after ten seconds no longer gets expedited work; its accepted TokenState remains available to the ordinary scheduler and late/no-clock outcomes are counted rather than discarded.",
-    "Canonical-only snapshot construction could omit a held row if authority or token identity diverges; retain the existing canonical position list, same lock, exact mint lookup, and regression-test the absence of full-universe copying.",
-    "Lower allocation complexity does not prove lower device GC. Reject any candidate that loses a mint/stage, worsens pressure without causal benefit, changes protections, or lacks complete Android release evidence."
+    "A stale or missing mark after a partial can defer a profitable floor; hard and catastrophic stops remain active, every wait is counted, and the exact position/mutation is reported once.",
+    "A wrong soldCostBasisSol could publish a wrong denominator; explicit entryCostSol keeps precedence, the sanitizer remains binding, and inconsistent percentage/SOL controls remain quarantined.",
+    "Changing projection units could hide a real missing funded lot; only occupancy uses distinct mode+mint, while position-state, sell-boundary and exit-coordinator comparisons stay on raw canonical lots.",
+    "Adding current-version tests to the required selector increases earlier CI work but cannot change app behavior; no test, gate or verifier budget is removed.",
+    "Source and green CI cannot prove lower latency, recovered runner capture or after-cost account growth. Reject missing XML, signer/upgrade/runtime/release evidence or any device regression."
   ],
   "metrics": {
     "discovery": {
-      "mechanism": "Accepted hydration state is preserved, but expedited full evaluation starts only while the exact mint has an unresolved original heard clock with positive remaining ten-second budget. Late or absent-clock completions wait for the ordinary scheduler.",
-      "measure": "Per full mint/source/episode: first sight, hydration completion, advanced/unchanged/unpriced/deadline/no-clock outcome, rerun or ordinary visit, first lane verdict, qualification, FDG identity and final refusal; include censored and unanswered cases.",
-      "acceptance": "No baseline unique mint or stage disappears; every advanced in-budget answer has one exact current-scope rerun or explicit scope refusal; late answers remain readable and never masquerade as under-ten work.",
-      "missing": "9641 observed 451 completions, 55 advanced/rerun, 42 unchanged and 354 no usable price; a source boundary cannot establish successor discovery, qualified offers or outcomes."
+      "mechanism": "No discovery or qualification code changes. Current-version tests move into the required job so source contracts fail before late release stages.",
+      "measure": "Per full mint/source/episode: first sight, qualification, lane and setup, FDG, ticket/fill or exact terminal refusal; retain censored, unanswered, duplicate and superseded cases.",
+      "acceptance": "No unique mint or reached stage is lost versus exact 9642 on a comparable device window, and required/full XML both retain every current-version test.",
+      "missing": "9642 is PAPER-only and independent windows are not a matched chronological holdout; discovery recovery is unproven."
     },
     "buys": {
-      "mechanism": "No BUY allow path is added. Candidate gate names and desk identity remain, but uncalibrated pWin/expected-PnL/moonshot probability and fixed gate effects are absent; desk shaping cannot enlarge canonical size.",
-      "measure": "Every exact mint/lane/setup from owner offer through contributors, FDG seal, executable mark, resolved and shaped size, ticket, call, send, confirmation or terminal refusal, with duplicate/superseded attempts and exact position IDs.",
-      "acceptance": "No new allow, bypass, duplicate lot, missing provenance or increased final size; chronological winners, losses and missed runners retain complete comparable decisions and any confirmed lot has exact authority and receipt lineage.",
-      "missing": "9641 had zero LIVE fills and no outcome join for its 1,150 policy envelopes; software provenance correction cannot prove better selection, frequency or profitability."
+      "mechanism": "No BUY allow, size, quote, route, impact, wallet or finality path changes. Neutral fallback provenance is made explicit only.",
+      "measure": "Each mint/lane/setup from offer through FDG seal, mark, resolved size, ticket, call, send, confirmation or refusal, including Hki's repeated incompatible attempts.",
+      "acceptance": "No new allow/bypass, duplicate lot, increased size, missing provenance or lost safety; every confirmed lot keeps exact authority and receipt lineage.",
+      "missing": "9642 has zero LIVE fills and no matched confirmed-buy cohort. Hki's 23 price/impact refusals then late loss remain unresolved."
     },
     "decision_delay": {
-      "mechanism": "Expedited hydration work is refused outside the original unresolved ten-second clock, reducing known-late fast-lane load without resetting first heard time.",
-      "measure": "Strict original-heard under-five/under-ten populations with passed, late, never, waiting, pending and overflow denominators; CREATE/PRINT/WATCHLIST p50/p90; hydration deadline/no-clock outcomes and all first-stage clocks.",
-      "acceptance": "Every applicable episode is strictly under ten seconds with zero hidden late/waiting/never cases, no lost population and no work labeled expedited after its original deadline.",
-      "missing": "9641 failed 308/598 and had CREATE p50/p90 97.1/483.0 seconds. Successor timing requires a complete same-device capture."
+      "mechanism": "No scheduler change. The earlier required-test failure prevents another late-stage release attempt but cannot improve runtime timing.",
+      "measure": "Strict original-heard under-five/under-ten populations with passed, late, never, waiting, pending and overflow denominators; CREATE/PRINT/WATCHLIST p50/p90.",
+      "acceptance": "No comparable timing regression; owner target remains every applicable episode strictly under ten seconds with no hidden case.",
+      "missing": "9642 passed only 275/542 (50.7%); CREATE p50/p90 was 102.6/485.0 seconds. The target is failed, not closed."
     },
     "buy_delay": {
-      "mechanism": "No executor timing changes. Preventing late hydration work and full-universe hot copies is predicted to reduce contention only; quote/build/send/finality paths are unchanged.",
-      "measure": "Per confirmed LIVE lot: original sight to first verdict, qualification, ticket, decision-to-call, call-to-send, send-to-confirmation and total; retain unknown, expired, failed and unfilled attempts.",
-      "acceptance": "All applicable confirmed LIVE buys are strictly under ten seconds from original sight, with no unfilled or unknown attempt excluded and no slower comparable leg.",
-      "missing": "Neither 9641 nor source tests contain a matched LIVE confirmed-buy cohort."
+      "mechanism": "No execution timing change.",
+      "measure": "Per confirmed LIVE lot: heard-to-decision, qualification, ticket, decision-to-call, call-to-send, send-to-confirmation and total; include failures and unfilled attempts.",
+      "acceptance": "No slower comparable leg and all applicable confirmed LIVE buys strictly under ten seconds from original sight.",
+      "missing": "Neither 9642 nor local source tests contain a matched LIVE confirmed-buy population."
     },
     "speed": {
-      "mechanism": "Protective snapshots allocate O(canonical open inventory) entries instead of O(all TokenState rows), and known-late hydration completions do not launch expedited pipeline passes.",
-      "measure": "Snapshot calls and canonical keys, hydration outcomes, passes/gates by origin, allocation MB/min, GC collections/blocked time, heap/PSS, worker saturation, lane latency, timeouts, crashes, restarts and lost identities.",
-      "acceptance": "Same-device evidence shows lower allocation/GC pressure without lost canonical inventory, mint/stage identity, stop/floor work or worker progress; no crash/OOM/VerifyError.",
-      "missing": "9641 recorded 395 GCs/445,479 ms, 52 blocking/201,282 ms, 31% blocked, 2,582 MB/min allocation and 600-728 MB PSS. The call site's byte share and successor device effect are unknown."
+      "mechanism": "The new freshness logger is bounded once per position/mutation; no claim is made that the accounting repair fixes the measured hot allocation owners.",
+      "measure": "Allocation MB/min and by stage, GC count/blocked time, heap/PSS, worker saturation, timeouts, crashes and lost identities with exact pass denominators.",
+      "acceptance": "No same-device pressure regression, no OOM/VerifyError, and no lost stop/floor/receipt progress.",
+      "missing": "9642 recorded 41% GC-blocked wall time, 2,249 MB/min allocation, 460/512 MB heap and 820 MB PSS. POST_VERDICTS/NATIVE_POST allocation remains open."
     },
     "profit_capture": {
-      "mechanism": "Exit decisions are unchanged; reduced hot-path allocation is predicted to preserve capacity for existing stop/floor/partial/receipt work, while the provenance change affects learning inputs only.",
-      "measure": "Each automatic exact lot from fresh executable net quote through peak, floor movement, trigger, dispatch, partials, signed/applied receipt, final cash and continued run; manual, PAPER, shadow and missing evidence separate.",
-      "acceptance": "No comparable stop/floor/receipt regression and at least one exact successor automatic LIVE lot reconciles its complete path; 25-200% and >200% realized buckets remain separate.",
-      "missing": "9641 had zero LIVE exits and no dynamic LIVE stop/floor receipt. Four 9493 cost conflicts including 2X2Nitaj remain unresolved."
+      "mechanism": "A partial journal uses its immutable sold-slice basis, and its remainder cannot trigger a profit lock from a mark older than that partial. Hard stops and unpartialed floors remain unchanged.",
+      "measure": "Every automatic exact lot from fresh executable net quote through peak, floor movement, trigger, dispatch, partial/terminal signed or simulated receipt, final cash and continued run; manual/PAPER/LIVE separated.",
+      "acceptance": "Exact NOAH-like partial publishes on its sold basis, a mixed-epoch mark waits, a newer executable mark may trigger, and device evidence reconciles both partial and terminal legs without suppressing hard stops.",
+      "missing": "NOAH and KLED are PAPER evidence; there is no exact automatic LIVE quote-to-floor-to-receipt lot and no verified 25-200% or >200% LIVE winner."
     },
     "net_equity": {
-      "mechanism": "No equity, cost, capital or risk formula changes. Provenance and allocation repairs are prerequisites, not an account-growth claim.",
-      "measure": "Reconciled automatic whole-lot cash after all buy/sell costs and partials, marked open risk, external flows, frequency, losses, drawdown, 25-200% and >200% buckets at common valuation times.",
+      "mechanism": "No equity, capital or risk formula changes. Correct slice denominators and projection units prevent false quarantine/alarm but are prerequisites only.",
+      "measure": "Reconciled automatic whole-lot cash after all buy/sell costs and partials, marked open risk, external flows, frequency, losses, drawdown and 25-200%/>200% buckets at common times.",
       "acceptance": "Positive independently reconciled after-cost LIVE account equity without excluding losses, manual flows, open inventory, no-fills or unanswered receipts.",
-      "missing": "No matched LIVE outcome or account-equity evidence exists. The $25-to-$1,000,000 research objective remains wholly unproven."
+      "missing": "No matched LIVE account evidence exists. Four 9493 cost conflicts including 2X2Nitaj remain unresolved; the $25-to-$1,000,000 objective is wholly unproven."
     }
   },
   "sources": [
+    ".github/workflows/build.yml",
     "AATE_VERSION",
     "lifecycle_apk/AATE_VERSION",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ExecutableOpenGate.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/AateDecisionEnvelope6512.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EntryHydrationWake9641.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeardClock9075.kt",
-    "docs/AATE_9642_PROVENANCE_AND_PRESSURE_REPAIR.md",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/JournalEntryCostBasis9643.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalLifecycleAuthority6470.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PostPartialProfitLockFreshness9643.kt",
+    "docs/AATE_9643_PARTIAL_RECEIPT_EPOCH_REPAIR.md",
     "docs/DATA_MAP.md",
     "memory/AATE_ROLLING_AUDIT.md"
   ],
   "tests": [
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9642PolicyEvidenceProvenanceTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate6599MemeSpecialistDeskCoverageTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9641EntryHydrationWakeTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9478DecisionWaitTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9508HeardProgressTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/GoldenTapeRegressionTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9642PolicyEvidenceProvenanceTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9643LifecycleProjectionUnitsTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9643PaperPartialJournalBasisTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9643PostPartialFloorFreshnessTest.kt",
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
     "lifecycle_apk/ci/entry_guard_9529.py",
@@ -88,18 +89,25 @@
     "tools/test_no_regression.py"
   ],
   "non_regression": {
-    "coverage": {},
+    "coverage": {
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9643PostPartialFloorFreshnessTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ExecutableOpenGate.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9642PolicyEvidenceProvenanceTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9643PaperPartialJournalBasisTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/JournalEntryCostBasis9643.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9643PaperPartialJournalBasisTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalLifecycleAuthority6470.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9643LifecycleProjectionUnitsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PostPartialProfitLockFreshness9643.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9643PostPartialFloorFreshnessTest.kt"
+    },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "118f16874d95cede22ef2f125f9be5113a915580cff962a9d2bf93b5bb67a3d8",
+    "tested_change": "6b56fd767db13ddcee1ed3de6faf0c9b83657000ccfe7b431cd1b57165480777",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": {
-    "before": "Actual parent 9d0cd82d1395232bfcaee779835abbd0c82e5e04 is the same restored 9642 production tree and failed before Android compilation solely on stale parent metadata; it supplies no behavioral result. Named behavior baseline is exact 9641 daae10cd: mechanically accepted but operationally rejected. PAPER-only; strict original-heard 289/598 under ten seconds with 308 failures and one pending; CREATE p50/p90 97.1/483.0 seconds; hydration completed=451, advanced/rerun=55, unchanged=42, no usable price=354, longest retained wake=13.587 seconds; 1,150 AATE_POLICY envelopes with 789 non-null pWin and zero LIVE outcome calibration; zero LIVE fills/exits; 395 GCs/445,479 ms, 52 blocking/201,282 ms, 31% blocked, 2,582 MB/min allocation and 600-728 MB PSS.",
-    "after_prediction": "Every desk and gate keeps its identity/action but supplies no invented outcome probability or fixed effect; desk shaping cannot exceed canonical size. Hydration expedited work starts only inside the unresolved original ten-second clock. Canonical exit snapshots copy only canonical keys. This should improve provenance and reduce known pressure without changing gates or protections.",
-    "after_measured": "Source boundary tests cover neutral outcome fields/effects, no size uplift, strict hydration deadline/no-clock fencing and canonical-only snapshot construction. Exact Android compilation, full XML, same-device timing/GC, LIVE lot receipts and equity evidence remain unproven until the current-head CI candidate and phone capture complete.",
-    "rollback": "Reject if any allow/protection changes, size increases, late evidence is discarded or hidden, a canonical row/mint/stage is lost, policy provenance regresses, source/Android tests fail, pressure worsens without causal benefit, or signer/upgrade/runtime/release artifact identity is incomplete."
+    "before": "Rejected exact 9642 e4cf1b1b: complete suite 13,891/one failure; PAPER-only strict under-ten 275/542; CREATE 102.6/485.0 seconds; GC 41%; allocation 2,249 MB/min; zero LIVE outcomes. NOAH's exact sold slice was quarantined against a shrunken remainder and its remainder immediately closed from a mixed mark epoch. Lifecycle parity used mismatched units.",
+    "after_prediction": "Current release contracts fail in the required job; exact sold-slice basis survives host mutation; partialed profit floors wait for a post-mutation mark; occupancy parity compares mode+mint while funded ledgers retain lot units. No gate, risk or hard-stop behavior changes.",
+    "after_measured": "Source boundaries and exact captured arithmetic are locally reproducible. Android compilation, required/full XML, same-device timing/memory, fresh post-partial quote/receipt, LIVE outcomes and equity remain unproven.",
+    "rollback": "Reject any compile/test failure, weakened sanitizer or hard stop, lost lot/mode identity, floor that remains suppressed after a fresh mark, wrong slice basis, timing/memory regression, missing signer/upgrade/runtime/release evidence or absent artifact identity."
   }
 }
