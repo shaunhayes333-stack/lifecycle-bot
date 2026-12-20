@@ -72,13 +72,21 @@ def read_capture(path, commit):
                                   else "OBSERVED_RETAINED_DECISIONS_PASSED"))
             put("heard_under10", values, i)
         m = re.search(r'heardRetry9533\{handoffs=(\d+) first=(\d+) retry=(\d+) '
-                      r'fullPass=(\d+) noFullPass=(\d+) inFlight=(\d+) scope=original_heard_episode\}', line)
+                      r'fullPass=(\d+) noFullPass=(\d+) inFlight=(\d+) '
+                      r'(?:fallbackCap9640=(\d+) fallbackFromHeardMs=(\d+) minAfterFirstMs=(\d+) )?'
+                      r'scope=original_heard_episode\}', line)
         if m:
             values = dict(zip(("handoffs", "first", "retry", "full_pass", "no_full_pass", "in_flight"),
-                              map(int, m.groups())))
+                              map(int, m.groups()[:6])))
             if (values["first"] + values["retry"] != values["handoffs"] or
                     values["full_pass"] + values["no_full_pass"] + values["in_flight"] != values["handoffs"]):
                 raise ValueError("Inconsistent heard retry population")
+            if m[7] is not None:
+                values.update(fallback_cap=int(m[7]), fallback_from_heard_ms=int(m[8]), min_after_first_ms=int(m[9]))
+                if (values["fallback_cap"] != 1 or values["retry"] > values["first"] or
+                        values["fallback_from_heard_ms"] not in range(1, 10_000) or
+                        values["min_after_first_ms"] not in range(1, values["fallback_from_heard_ms"] + 1)):
+                    raise ValueError("Inconsistent bounded heard fallback")
             values["scope"] = "original heard episode"
             put("heard_retry", values, i)
         if "liveFill9080{" in line:

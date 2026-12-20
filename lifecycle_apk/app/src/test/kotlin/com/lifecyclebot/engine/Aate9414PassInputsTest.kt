@@ -25,6 +25,13 @@ class Aate9414PassInputsTest {
         assertTrue(l, l.contains("ofThoseSameGate{SUPERVISOR=1}"))
     }
 
+    @Test fun fastLaneOriginSeparatesHeardFallbackWithoutUnboundedFireLabels() {
+        assertEquals("FAST_LANE_HEARD_NUDGE_9079", PassInputs9414.origin9640(true, "HEARD_NUDGE_9079"))
+        assertEquals("FAST_LANE_OTHER", PassInputs9414.origin9640(true, "LAUNCH_PRINTS_8942_999999"))
+        assertEquals("CHAIN_ANSWER_8957", PassInputs9414.origin9640(false, "CHAIN_ANSWER_8957"))
+        assertEquals("SUPERVISOR", PassInputs9414.origin9640(false, null))
+    }
+
     @Test fun theWiring() {
         assertTrue(File("src/main/kotlin/com/lifecyclebot/engine/BotService.kt").readText().contains("PassInputs9414.completed9414(mint,"))
         val lab = File("src/main/kotlin/com/lifecyclebot/engine/truth/ForwardReturnLabeler7731.kt").readText()

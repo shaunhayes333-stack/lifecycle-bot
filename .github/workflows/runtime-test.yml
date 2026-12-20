@@ -157,6 +157,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 ci/test_runtime_device_checks_8418.py
+          python3 ci/test_live_dashboard_motion.py
           python3 ci/runtime_device_checks_8418.py enforce "$GITHUB_WORKSPACE/device_checks_8418.json" \
             --require background_home doze screens report_pre restart heap_map live_dashboard_motion
 

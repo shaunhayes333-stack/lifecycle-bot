@@ -26,6 +26,17 @@ object PassInputs9414 {
     private val same = ConcurrentHashMap<String, AtomicLong>()
     private val sameGate = ConcurrentHashMap<String, AtomicLong>()
 
+    /**
+     * Keep the diagnostic origin bounded while separating the clock fallback under test from every
+     * other fast-lane wake. Raw origins can contain per-fire suffixes, so using them as map keys
+     * would turn measurement into an unbounded heap owner.
+     */
+    internal fun origin9640(fastLane: Boolean, origin: String?): String = when {
+        !fastLane -> origin ?: "SUPERVISOR"
+        origin == "HEARD_NUDGE_9079" -> "FAST_LANE_HEARD_NUDGE_9079"
+        else -> "FAST_LANE_OTHER"
+    }
+
     /** Pure: the inputs a pass reads, folded into one number (same algorithm as a list hash, widened). */
     internal fun fold9414(revision: Long, historySize: Int, price: Double, liquidityUsd: Double, mcapUsd: Double,
                           v3Score: Any?, open: Boolean, nowMs: Long): Long {

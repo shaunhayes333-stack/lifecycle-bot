@@ -38,3 +38,7 @@ For one unresolved episode the deterministic upper bound changes from 30 handoff
 | 25-200% winners / runners | No verified LIVE cohort; runner evidence was one missed +1,281% and one PAPER +801% | Automatic realized after-cost counts and larger runners with denominators and later path | A successful build, lower allocation or token peak is not achievement |
 
 9532 is rejected and is only the named source/accounting baseline. 9533 requires exact remote tree identity, required and complete XML suites, signing/security, predecessor upgrade, max-history accounting/runtime, all screens, restart, release gate and accepted APK. Carry every prior audit item forward; a green package or lower work count is not growth evidence.
+
+## 20 December follow-up: three-second pacing was still an amplifier
+
+The later exact 9638 smoke measured 117 first HEARD claims, 706 retries and 621 FAST_LANE passes with identical inputs that ended at the identical gate. Thus 9533's change from every-second duplication to 1/4/7/.../28-second callbacks reduced work but did not establish that the remaining polling was causal. Preserve this document as the original prediction and partial repair. The 9640 successor specification replaces repeated fallbacks with one six-second fallback while keeping exact input-landed wakes; see `docs/AATE_9640_HEARD_FALLBACK_AND_MOTION_EVIDENCE.md`. No 9533 historical result is rewritten.

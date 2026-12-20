@@ -50,7 +50,7 @@ class Aate9479RunnerWindowTest {
             clock.pulse9478(listener, at + 1000)
             clock.pulse9478(listener, at + 2000)
             assertEquals(1, attempts)
-            clock.pulse9478(listener, at + 4000)
+            clock.pulse9478(listener, at + 6000)
             assertEquals(2, attempts)
             assertNull(clock.timing9087(mint))
             assertEquals("HEARD_NUDGE_9079", q.finish(active)?.origin)

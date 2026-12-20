@@ -149,11 +149,11 @@ class Aate9309HeardClockTest {
         clock.sweep9075(t0 + 1_000, true)
         clock.sweep9075(t0 + 2_000, true)
         assertEquals("an unchanged refusal is paced", 1, calls)
-        clock.sweep9075(t0 + 4_000, true)
+        clock.sweep9075(t0 + 6_000, true)
         assertEquals("a refusal releases its handoff without consuming the actual-pass chance", 2, calls)
         assertEquals(0L, clock.decidedTotal9075())
-        clock.decided9075(mint, t0 + 3_000, t0)
-        assertArrayEquals(longArrayOf(t0, t0 + 3_000), clock.timing9087(mint))
+        clock.decided9075(mint, t0 + 7_000, t0)
+        assertArrayEquals(longArrayOf(t0, t0 + 7_000), clock.timing9087(mint))
     }
 
     @Test fun aLaterCallbackWithAnEarlierSourceTimeCannotReplaceTheFirstAcceptedClock() {

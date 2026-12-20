@@ -25,13 +25,14 @@ object HeardClock9075 {
     private const val KEEP_9075 = 2_000
     private const val OPEN_CAP_9075 = 20_000
     private const val SWEEP_EVERY_MS_9075 = 1_000L
-    // 9533: one completed pipeline pass is not new market evidence. 9530 emitted 741
-    // HEARD handoffs for 89 CREATE episodes while the causal input owners already
-    // re-run the exact mint when birth, supply, reserves or proof arrive. Preserve
-    // two first-attempt slots per sweep, but do not re-run the same unchanged
-    // episode every sweep. Three seconds still gives attempts at 1/4/7 s inside the
-    // strict ten-second window and retains the original thirty-second deadline.
-    internal const val RETRY_EVERY_MS_9533 = 3_000L
+    // 9640: a completed pipeline pass is not new market evidence. In the exact 9638
+    // smoke, 117 first HEARD claims caused 706 fallback handoffs; 621 FAST_LANE
+    // passes repeated an identical evidence fingerprint into the identical gate.
+    // Causal input owners already wake the exact mint when birth, supply, reserves
+    // or proof land. Preserve one fallback before the strict ten-second deadline for
+    // a missed callback, but never turn the clock into a three-second polling loop.
+    internal const val FALLBACK_FROM_HEARD_MS_9640 = 6_000L
+    internal const val MIN_AFTER_FIRST_MS_9640 = 3_000L
     internal const val NEVER_9075 = Long.MAX_VALUE
     private val SOURCES_9075 = listOf("CREATE", "PRINT", "WATCHLIST")
 
@@ -39,6 +40,7 @@ object HeardClock9075 {
         val nudge9321 = AtomicReference<Nudge9321?>(null)
         @Volatile var attempted9321 = false
         @Volatile var attemptedAt9499 = 0L
+        @Volatile var fallbackAttempted9640 = false
     }
     private class Ring { val ms = LongArray(KEEP_9075); var n = 0L }
 
@@ -156,8 +158,9 @@ object HeardClock9075 {
         synchronized(r) { r.ms[(r.n % KEEP_9075).toInt()] = ms; r.n++ }
     }
 
-    // V5.0.9079 — a coin still undecided after one second is run through the pipeline once more (BotService wires this to
-    //    the fast lane, its own key per coin): at most two a sweep, only while it is under 30 s old.
+    // V5.0.9079 / 9640 — BotService wires this clock to the fast lane with one key per coin. The clock owns an initial
+    // attempt and one bounded fallback; exact InputLanded9411 callbacks, not this clock, own later evidence-driven wakes.
+    // Each sweep still admits at most two claims and the original episode remains bounded to 30 seconds.
     @Volatile var nudge9079: ((Nudge9321) -> Unit)? = null
     private val nudges9079 = AtomicLong(0L)
     private val firstNudges9533 = AtomicLong(0L)
@@ -186,7 +189,7 @@ object HeardClock9075 {
         }
     }
 
-    /** Pure: is this original heard age still eligible for the one acknowledged pass? */
+    /** Pure: is this original heard age inside the unchanged handoff window? */
     internal fun nudgeDue9079(ageMs: Long): Boolean = ageMs in SWEEP_EVERY_MS_9075..30_000L
 
     /** At most every [SWEEP_EVERY_MS_9075]: coins heard [EXPIRE_MS_9075] ago and still undecided are never decided. */
@@ -237,8 +240,11 @@ object HeardClock9075 {
                 // A released worker means only that a pass returned, not that new
                 // causal input landed. InputLanded9411 owns immediate evidence
                 // wakes; this clock supplies a bounded fallback on the original
-                // heard episode without restarting or hiding its latency.
-                if (nowMs - h.attemptedAt9499 < RETRY_EVERY_MS_9533) continue
+                // heard episode without restarting or hiding its latency. One
+                // fallback covers a missed causal callback; later evidence wakes
+                // through InputLanded9411 instead of polling the whole pipeline.
+                if (h.fallbackAttempted9640 || age < FALLBACK_FROM_HEARD_MS_9640 ||
+                    nowMs - h.attemptedAt9499 < MIN_AFTER_FIRST_MS_9640) continue
                 if (age <= TARGET_MS_9075 && retryBefore9509(h, retryTimely?.value)) retryTimely = entry
                 if (retryBefore9509(h, retryOldest?.value)) {
                     retryNextOldest = retryOldest
@@ -254,8 +260,11 @@ object HeardClock9075 {
             var owned = false
             var retry = false
             open.computeIfPresent(entry.key) { _, current ->
-                if (current === entry.value && !resolved.containsKey(entry.key) && current.nudge9321.compareAndSet(null, claim)) {
+                val available = !current.attempted9321 || !current.fallbackAttempted9640
+                if (current === entry.value && available && !resolved.containsKey(entry.key) &&
+                    current.nudge9321.compareAndSet(null, claim)) {
                     retry = current.attempted9321
+                    if (retry) current.fallbackAttempted9640 = true
                     current.attemptedAt9499 = nowMs
                     current.attempted9321 = true
                     owned = true
@@ -263,7 +272,16 @@ object HeardClock9075 {
                 current
             }
             if (!owned) return
-            if (listener !== nudge9079) { claim.finish9321(false); return }
+            if (listener !== nudge9079) {
+                // The snapshotted callback was replaced before it received this
+                // claim. Do not spend the episode's only fallback on no handoff.
+                if (retry) open.computeIfPresent(entry.key) { _, current ->
+                    if (current === entry.value) current.fallbackAttempted9640 = false
+                    current
+                }
+                claim.finish9321(false)
+                return
+            }
             nudges9079.incrementAndGet()
             if (retry) retryNudges9533.incrementAndGet() else firstNudges9533.incrementAndGet()
             try { listener(claim) } catch (_: Throwable) { claim.finish9321(false) }
@@ -347,6 +365,7 @@ object HeardClock9075 {
             "heardUnder10s9508{$ten overflowUnknown=${overflow.get()} target=each<10s scope=retained_decisions_plus_all_waiting} " +
             "heardRetry9533{handoffs=$handoffs9533 first=${firstNudges9533.get()} retry=${retryNudges9533.get()} " +
             "fullPass=${fullPassNudges9533.get()} noFullPass=${noFullPassNudges9533.get()} inFlight=${(handoffs9533 - finished9533).coerceAtLeast(0L)} " +
+            "fallbackCap9640=1 fallbackFromHeardMs=$FALLBACK_FROM_HEARD_MS_9640 minAfterFirstMs=$MIN_AFTER_FIRST_MS_9640 " +
             "scope=original_heard_episode}"
     }
 

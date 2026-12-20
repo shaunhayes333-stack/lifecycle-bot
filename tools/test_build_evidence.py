@@ -105,6 +105,21 @@ class BuildEvidenceTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 read_capture(self.x, self.a)
 
+    def test_bounded_heard_fallback_is_parsed_and_enforced_without_rewriting_legacy_captures(self):
+        line = ("heardRetry9533{handoffs=8 first=4 retry=4 fullPass=7 noFullPass=1 inFlight=0 "
+                "fallbackCap9640=1 fallbackFromHeardMs=6000 minAfterFirstMs=3000 scope=original_heard_episode}\n")
+        self.x.write_text(self.raw + line)
+        observed = read_capture(self.x, self.a)["measured"]["heard_retry"]["value"]
+        self.assertEqual(1, observed["fallback_cap"])
+        self.assertEqual(6000, observed["fallback_from_heard_ms"])
+        self.assertEqual(3000, observed["min_after_first_ms"])
+        for broken in (line.replace("retry=4", "retry=5"), line.replace("fallbackCap9640=1", "fallbackCap9640=2"),
+                       line.replace("fallbackFromHeardMs=6000", "fallbackFromHeardMs=10000"),
+                       line.replace("minAfterFirstMs=3000", "minAfterFirstMs=7000")):
+            self.x.write_text(self.raw + broken)
+            with self.assertRaises(ValueError):
+                read_capture(self.x, self.a)
+
     def test_lookahead_and_unpriced(self):
         for change in (dict(fdg=1001),dict(fdg=111),dict(cost_model="free"),dict(tape="other"),
                        dict(confirmed=121),dict(net_after_cost_sol=0.03)):

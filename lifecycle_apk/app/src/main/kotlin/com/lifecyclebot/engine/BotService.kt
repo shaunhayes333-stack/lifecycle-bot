@@ -7189,8 +7189,14 @@ class BotService : Service() {
                 val qtyToken6538 = canonical.remainingQtyRaw
                     .toBigDecimal().movePointLeft(canonical.quantityScale).toDouble()
                 if (!qtyToken6538.isFinite() || qtyToken6538 <= 0.0) continue
+                // V5.0.9640 — remaining quantity must be paired with remaining
+                // basis.  The old original-cost comparison falsely quarantined
+                // partially sold runners, then the ledger correctly refused
+                // their terminal cash mutation as QUARANTINED_INVARIANT.
+                val remainingCost6538 = com.lifecyclebot.engine.truth.QuantityInvariantAuthority6500
+                    .remainingCostBasis9640(canonical)
                 val impliedSolUsd6538 = (qtyToken6538 * canonical.entryPriceUsd) /
-                    canonical.entryCostSol.coerceAtLeast(1e-18)
+                    remainingCost6538.coerceAtLeast(1e-18)
                 if (!impliedSolUsd6538.isFinite() || impliedSolUsd6538 !in 5.0..10_000.0) {
                     val ageMs6538 = System.currentTimeMillis() - canonical.openedAtMs
                     val legacy6538 = ageMs6538 > 0L  // any pre-boot position is by definition legacy
@@ -7203,7 +7209,8 @@ class BotService : Service() {
                             "positionId=${canonical.positionId.take(20)} mint=${canonical.mint.take(10)} " +
                                 "symbol=${canonical.symbol} openedAgeMs=$ageMs6538 " +
                                 "qtyToken=$qtyToken6538 entryPriceUsd=${canonical.entryPriceUsd} " +
-                                "entryCostSol=${canonical.entryCostSol} impliedSolUsd=$impliedSolUsd6538 " +
+                                "entryCostSol=${canonical.entryCostSol} soldCostBasisSol=${canonical.soldCostBasisSol} " +
+                                "remainingCostSol=$remainingCost6538 impliedSolUsd=$impliedSolUsd6538 " +
                                 "expected=implied_sol_price_in_[5..10000] observed=out_of_band " +
                                 "action=quarantine_via_6537_at_next_check",
                         )
@@ -8286,6 +8293,7 @@ class BotService : Service() {
                             }
                         }
                     } catch (e: Exception) {
+                        if (e is kotlinx.coroutines.CancellationException) throw e
                         ErrorLogger.debug("BotService", "startup-sweep error for ${ts.symbol}: ${e.message}")
                     }
                     kotlinx.coroutines.delay(250L)  // pace network I/O so we never block the dispatcher
@@ -8295,6 +8303,7 @@ class BotService : Service() {
                     ErrorLogger.info("BotService", "Startup hard-floor sweep cleared $swept stuck positions (deferred)")
                 }
             } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
                 ErrorLogger.error("BotService", "Startup hard-floor sweep failed: ${e.message}", e)
             }
         }
@@ -34719,7 +34728,8 @@ if (hotExitHandledSweep) {
                     cycleTrace8869.set(prev)
                     val gate = trace.gate ?: if (trace.lanesReached) null else "RETURNED_BEFORE_LANES"
                     if (gate != null) OwnershipChain8364.onCycleExit8869(mint, gate)
-                    PassInputs9414.completed9414(mint, if (fastLanePass9238.get() == true) "FAST_LANE" else (origin ?: "SUPERVISOR"), inputs9414, gate)
+                    PassInputs9414.completed9414(mint,
+                        PassInputs9414.origin9640(fastLanePass9238.get() == true, origin), inputs9414, gate)
                 }
             }
             return true

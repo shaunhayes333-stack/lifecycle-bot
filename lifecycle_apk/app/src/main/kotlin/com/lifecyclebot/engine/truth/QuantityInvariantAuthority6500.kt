@@ -63,6 +63,18 @@ object QuantityInvariantAuthority6500 {
     )
 
     /**
+     * V5.0.9640 — [Position.entryCostSol] is the whole original lot while
+     * [Position.remainingQtyRaw] is reduced after every partial.  Any
+     * invariant that compares the remaining quantity with the original cost
+     * will eventually manufacture an impossible implied SOL price and
+     * quarantine a healthy runner.  Keep the remaining basis calculation in
+     * one place so startup attribution and the canonical invariant cannot
+     * drift apart again.
+     */
+    fun remainingCostBasis9640(canonical: CanonicalPositionAuthority6441.Position): Double =
+        (canonical.entryCostSol - canonical.soldCostBasisSol).coerceAtLeast(0.0)
+
+    /**
      * V5.0.6635f §CANONICAL_ECONOMIC_INVARIANT — runs the economic
      * notional check on the CANONICAL position fields directly, no
      * runtime `data.Position` projection required.  The strict
@@ -110,7 +122,7 @@ object QuantityInvariantAuthority6500 {
         }
         val qtyToken = try { canonical.remainingQtyRaw.toBigDecimal().movePointLeft(scale).toDouble() } catch (_: Throwable) { 0.0 }
         val entry = canonical.entryPriceUsd
-        val cost = canonical.entryCostSol.coerceAtLeast(0.0)
+        val cost = remainingCostBasis9640(canonical)
         // Only run the economic invariant when all three fields carry
         // real values.  A partially-populated canonical row (e.g.
         // freshly opened, entry not yet stamped) is allowed to pass

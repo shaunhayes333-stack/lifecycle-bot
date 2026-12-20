@@ -55,7 +55,7 @@ class Aate9499OfferWakeTest {
             val listener: (HeardClock9075.Nudge9321) -> Unit = { claims.add(it.mint); it.finish9321(false) }
             c.nudge9079 = listener
             for (i in 0..3) c.heard9075("A".repeat(32) + i, t + i, "PRINT")
-            for (i in 1..4) c.sweep9075(t + i * 2000L, true)
+            for (i in 1..5) c.sweep9075(t + i * 2000L, true)
             assertEquals(8, claims.size)
             assertEquals(4, claims.take(4).distinct().size)
             assertEquals(4, claims.drop(4).distinct().size)

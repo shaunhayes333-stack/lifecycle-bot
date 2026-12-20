@@ -9,10 +9,29 @@ import xml.etree.ElementTree as ET
 
 PKG = "com.lifecyclebot.aate"
 CONFIG = "shared_prefs/bot_config.xml"
+TRANSIENT_HIERARCHY_FAILURES = []
 
 
 def adb(*args, data=None):
-    return subprocess.run(["adb", *args], input=data, stdout=subprocess.PIPE, check=True, timeout=35).stdout
+    # Do not leak an earlier uiautomator stderr line into a later PASS verdict.
+    # Callers still receive CalledProcessError with stderr attached, so hierarchy()
+    # can retain every transient failure in the evidence artifact.
+    return subprocess.run(["adb", *args], input=data, stdout=subprocess.PIPE,
+                          stderr=subprocess.PIPE, check=True, timeout=35).stdout
+
+
+def record_hierarchy_failure(exc):
+    raw = getattr(exc, "stderr", b"") or getattr(exc, "output", b"") or b""
+    if isinstance(raw, bytes):
+        raw = raw.decode(errors="replace")
+    detail = " ".join(str(raw).split())[:500]
+    label = f"{type(exc).__name__}"
+    if isinstance(exc, subprocess.CalledProcessError):
+        label += f"(exit={exc.returncode})"
+    TRANSIENT_HIERARCHY_FAILURES.append(f"{label}: {detail or '-'}")
+    evidence = Path(os.environ["GITHUB_WORKSPACE"]) / "device_checks_8418" / "motion_hierarchy_transients.log"
+    evidence.parent.mkdir(parents=True, exist_ok=True)
+    evidence.write_text("\n".join(TRANSIENT_HIERARCHY_FAILURES) + "\n")
 
 
 def hierarchy():
@@ -24,7 +43,8 @@ def hierarchy():
         adb("shell", "uiautomator", "dump", path)
         raw = adb("exec-out", "cat", path)
         root = ET.fromstring(raw)
-    except (ET.ParseError, subprocess.CalledProcessError, subprocess.TimeoutExpired):
+    except (ET.ParseError, subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
+        record_hierarchy_failure(exc)
         return {}
     evidence = Path(os.environ["GITHUB_WORKSPACE"]) / "device_checks_8418" / "motion_ui.xml"
     evidence.write_bytes(raw)
@@ -72,6 +92,7 @@ def orbit_pixels(box):
 
 
 def check_motion():
+    TRANSIENT_HIERARCHY_FAILURES.clear()
     adb("shell", "am", "start", "-W", "-n", PKG + "/com.lifecyclebot.ui.MainActivity")
     deadline = time.monotonic() + 160
     tapped = False
@@ -88,7 +109,9 @@ def check_motion():
     else:
         observed = [(key, node.get("text"), node.get("content-desc")) for key, node in nodes.items()
                     if key in {"btnToggle", "tvMode", "heroHealthRing"}]
-        raise RuntimeError(f"LIVE mode, Stop Bot and the visible portfolio ring did not appear together: {observed}")
+        raise RuntimeError(f"LIVE mode, Stop Bot and the visible portfolio ring did not appear together: {observed}; "
+                           f"hierarchy transient failures={len(TRANSIENT_HIERARCHY_FAILURES)} "
+                           f"last={TRANSIENT_HIERARCHY_FAILURES[-1:]}")
     frames = [orbit_pixels(box)]
     for delay in (0.24, 0.41, 0.62, 0.32):
         time.sleep(delay)
@@ -101,7 +124,8 @@ def check_motion():
         after = hierarchy()
     if sum(n >= 8 for n in changed) < 2 or running_ring(after) != box:
         raise RuntimeError(f"No repeatable motion within the stationary LIVE ring: {box}, changed pixels {changed}")
-    print(f"LIVE, Stop Bot visible; ring {box}, successive changed-pixel counts {changed}")
+    print(f"LIVE, Stop Bot visible; ring {box}, successive changed-pixel counts {changed}; "
+          f"hierarchy transient failures={len(TRANSIENT_HIERARCHY_FAILURES)}")
 
 
 def main():

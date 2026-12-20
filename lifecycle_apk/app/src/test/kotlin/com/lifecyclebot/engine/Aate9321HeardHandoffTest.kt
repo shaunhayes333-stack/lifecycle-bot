@@ -46,7 +46,7 @@ class Aate9321HeardHandoffTest {
         clock.sweep9075(t0 + 1_000, true)
         clock.sweep9075(t0 + 2_000, true)
         assertEquals(listOf(mint), claims.map { it.mint })
-        clock.sweep9075(t0 + 4_000, true)
+        clock.sweep9075(t0 + 6_000, true)
         assertEquals(listOf(mint, mint), claims.map { it.mint })
         assertNotSame(claims[0], claims[1])
         assertEquals(1L, clock.heardTotal9075())
@@ -64,7 +64,7 @@ class Aate9321HeardHandoffTest {
         clock.sweep9075(t0 + 1_000, true)
         clock.sweep9075(t0 + 2_000, true)
         assertEquals(1, attempts)
-        clock.sweep9075(t0 + 4_000, true)
+        clock.sweep9075(t0 + 6_000, true)
         assertEquals(2, attempts)
         assertEquals(0L, clock.decidedTotal9075())
     }
@@ -79,30 +79,29 @@ class Aate9321HeardHandoffTest {
         first.finish9321(true)
         clock.sweep9075(t0 + 3_000, true)
         assertEquals(0, repeated)
-        clock.sweep9075(t0 + 4_000, true)
+        clock.sweep9075(t0 + 6_000, true)
         assertEquals("a returned pre-lane pass leaves the original episode eligible", 1, repeated)
-        assertFalse(first.current9321(t0 + 4_000))
+        assertFalse(first.current9321(t0 + 6_000))
         assertEquals(0L, clock.decidedTotal9075())
         assertNull(clock.timing9087(mint))
     }
 
-    @Test fun lateCompletionCannotRetireOrConsumeAReplacementClaim() {
+    @Test fun lateCompletionCannotRetireTheSingleReplacementOrCreateAThirdClaim() {
         val first = claim()
         first.finish9321(false)
         var replacement: HeardClock9075.Nudge9321? = null
         clock.nudge9079 = { replacement = it }
         clock.sweep9075(t0 + 2_000, true)
         assertNull(replacement)
-        clock.sweep9075(t0 + 4_000, true)
+        clock.sweep9075(t0 + 6_000, true)
         val second = requireNotNull(replacement)
         first.finish9321(true)
         first.finish9321(false)
-        assertTrue(second.current9321(t0 + 4_000))
+        assertTrue(second.current9321(t0 + 6_000))
         second.finish9321(false)
         replacement = null
-        clock.sweep9075(t0 + 7_000, true)
-        assertNotNull(replacement)
-        assertNotSame(second, replacement)
+        clock.sweep9075(t0 + 30_000, true)
+        assertNull("the acknowledged fallback exhausts the clock-owned retry budget", replacement)
     }
 
     @Test fun theActualFirstLaneCallbackStillOwnsTheDecisionClock() {
@@ -344,23 +343,23 @@ class Aate9321HeardHandoffTest {
         clock.nudge9079 = { fresh = it }
         clock.sweep9075(t0 + 2_000, true)
         assertNull(fresh)
-        clock.sweep9075(t0 + 4_000, true)
+        clock.sweep9075(t0 + 6_000, true)
         val next = requireNotNull(fresh)
-        assertTrue(next.current9321(t0 + 4_000))
+        assertTrue(next.current9321(t0 + 6_000))
         val newScope = CoroutineScope(SupervisorJob() + dispatcher)
         try {
             owner.launch(newScope, dispatcher, "new|$mint", true, next::finish9321) {
-                clock.decided9075(mint, t0 + 4_000, t0)
+                clock.decided9075(mint, t0 + 6_000, t0)
                 completedPass9321()
             }
             runCurrent()
-            assertFalse(next.current9321(t0 + 4_000))
+            assertFalse(next.current9321(t0 + 6_000))
             var duplicates = 0
             clock.nudge9079 = { duplicates++ }
-            clock.sweep9075(t0 + 5_000, true)
+            clock.sweep9075(t0 + 7_000, true)
             assertEquals(0, duplicates)
             assertEquals(1L, clock.decidedTotal9075())
-            assertArrayEquals(longArrayOf(t0, t0 + 4_000), clock.timing9087(mint))
+            assertArrayEquals(longArrayOf(t0, t0 + 6_000), clock.timing9087(mint))
         } finally { newScope.cancel() }
     }
 
