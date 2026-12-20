@@ -14,7 +14,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2
+          fetch-depth: 4
       - name: Restore exact tested source
         shell: bash
         run: |
@@ -55,7 +55,7 @@ jobs:
           p.write_text(json.dumps(plan,indent=2,ensure_ascii=False)+"\n")
           PY
           git add docs/build-evidence.json
-          git diff --cached --check
+          git diff --cached daae10cd3d184874dff42e0b162366e822559066 --check
           python3 tools/build_evidence.py
           python3 -m unittest discover -s tools -p 'test_build_evidence.py'
           python3 -m unittest discover -s tools -p 'test_no_regression.py'
