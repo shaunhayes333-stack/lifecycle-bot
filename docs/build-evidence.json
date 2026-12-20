@@ -1,55 +1,55 @@
 {
- "version": "5.0.9638",
- "baseline": "cf5fe5f7c250ac7a00fa501c8adb0a04f90c102c",
- "hypothesis": "9637's specialist and toolkit caches start their 2.5-second freshness clock before expensive computation, so a slow result can expire at publication and repeat the same allocation-heavy work. Preserve the causal assessment clock, start cache freshness at completion, publish only across stable authority identity, and keep the complete forensic file out of Binder while capping its optional text preview.",
+  "version": "5.0.9639",
+  "baseline": "60528cf3283b84b90ef9ae42545ef6b04f22fd15",
+  "hypothesis": "9638's production boundary compiled, signed and completed PAPER smoke, but its exact XML artifacts reject the release because four source-contract tests still require the retired start-clock cache representation. Keep every production byte identical to 9638 and migrate those four tests to require the stronger completion-clock, stable fingerprint, mode and hunter-identity publication contract.",
  "authority": {
   "size": "Unchanged: FinalDecisionGate live seal and every risk, cash, depth, lane and minimum constraint retain authority.",
   "exit": "Unchanged: CoinExit9452, lifecycle holds, dynamic stops, fluid floors, catastrophe exits and exact receipts retain authority. Export is operator-only."
  },
  "regression_risks": [
-  "An unchanged native assessment can now be reused for 2.5 seconds after completion rather than after start; full fingerprint, runtime mode and exact hunter identity must match, while evaluatedAtMs remains the causal source time.",
-  "An unstable build is returned to its current serialized caller but not cached; repeated input churn can therefore still rebuild and is explicitly counted.",
-  "Text-only share targets receive a 64,000-character preview instead of up to 500,000 characters; the complete lossless FileProvider attachment is unchanged."
+    "A source-text assertion could accidentally accept a weaker cache condition; the migrated tests therefore require the completion clock and the stable fingerprint, runtime mode and exact hunter identity fence together.",
+    "The production cache, export, trading, safety, sizing, exit and accounting paths are byte-identical to failed candidate 9638, so its adverse or unknown operational and financial results remain open.",
+    "A green successor could hide an additional full-suite failure; both required and complete historical suites remain mandatory and their XML must be inspected."
  ],
  "metrics": {
   "discovery": {
-   "mechanism": "No discovery source, band, hunter, lane or qualification rule changes. Stable completed native evidence may be reused instead of recomputed.",
-   "measure": "Per source and full mint: discovered, sufficiently observed, native opinions, qualified offers and first stopping reason; compare 9637/9638 denominators.",
+      "mechanism": "No production or discovery change from 9638. Tests now pin its stable completed-publication identity rather than the retired start-clock representation.",
+      "measure": "Per source and full mint: discovered, sufficiently observed, native opinions, qualified offers and first stopping reason; retain the 9637/9638 comparison as the operational baseline.",
    "acceptance": "No unexplained loss of discovered or qualified identities and no cross-mint, cross-mode or replaced-hunter reuse.",
-   "missing": "Matched successor device capture and chronological LIVE outcomes are not yet available."
+      "missing": "9638 smoke is an independent PAPER window, not a matched replay; 9639 device and chronological LIVE outcomes are unavailable."
   },
   "decision_delay": {
-   "mechanism": "Completion-clock reuse avoids immediate expiry and repeated specialist/sheet builds for identical authority inputs.",
-   "measure": "Strict original-heard population and CREATE/WATCHLIST p50/p90; lane-election/native-sheet p50/p90/max; cache hits/locked paths and unstable-publication counts against 9637.",
+      "mechanism": "No production timing change from 9638; the test boundary enforces its completion-clock reuse and stable publication fence.",
+      "measure": "Strict original-heard population and CREATE/WATCHLIST p50/p90; lane-election/native-sheet p50/p90/max; cache hits/locked paths and unstable-publication counts against named 9637 and 9638 windows.",
    "acceptance": "All applicable original-heard decisions under 10 seconds with zero hidden waiting/unknown cases; cache reuse rises without stale identity or funnel regression.",
-   "missing": "Source and deterministic unit tests cannot establish handset timing."
+      "missing": "9638 regressed strict original-heard coverage to 208/468 under ten seconds from 9637's 291/540; source tests cannot establish recovery."
   },
   "buy_delay": {
-   "mechanism": "No executor or order path changes; reduced upstream recomputation is predicted to shorten decision arrival only.",
+      "mechanism": "No executor, order or production change from 9638.",
    "measure": "For every confirmed LIVE buy: original heard-to-decision, decision-to-call/send/confirmation, full mint, position, setup, lane and exact receipt.",
    "acceptance": "Every applicable confirmed buy remains under 10 seconds from original sight with no missing clock population.",
-   "missing": "9637 smoke has zero LIVE fills; successor LIVE evidence is required."
+      "missing": "9637 and 9638 smoke have zero LIVE fills; successor LIVE evidence is required."
   },
   "speed": {
-   "mechanism": "A cache lifetime begins when a result becomes usable; changed fingerprints/mode/hunter identity refuse publication.",
+      "mechanism": "Production is byte-identical to 9638; four tests now require that its cache lifetime begins at completion and changed fingerprint/mode/hunter identity refuses publication.",
    "measure": "sheetLockFree9366 hit/locked counts, publication-change counts, stage bytes/pass, MB/min, GC time, PSS, heap trims, lane-election and native-sheet latency.",
    "acceptance": "Matched device evidence shows less repeated compute/allocation and no increased stale/default/cross-identity reads.",
-   "missing": "Local Gradle 8.7 dependencies are unavailable; Android CI and device comparison remain mandatory."
+      "missing": "9638 reduced allocation from 2,816 to 2,595 MB/min and bytes/pass from 1,582 to 1,225 MB, but lane-election and native-sheet latency worsened; causal device proof is missing."
   },
   "profit_capture": {
    "mechanism": "No stop, fluid-floor, partial, runner or promotion policy change.",
    "measure": "Per exact automatic lot: fresh executable net quote, peak, floor moves, trigger, dispatch, signed receipt, after-cost close and continued path; manual sales separate.",
    "acceptance": "No regression in exact-lot profit capture and the successor supplies attributable LIVE outcomes rather than PAPER peaks.",
-   "missing": "9637 has no LIVE terminal cohort and exitPromotion9636 has zero eligible rows."
+      "missing": "9638 has no LIVE terminal cohort and exitPromotion9636 has zero eligible rows."
   },
   "net_equity": {
    "mechanism": "No accounting or capital authority change.",
    "measure": "Reconciled realized cash plus marked open risk, deposits/withdrawals, losses, drawdown and return buckets including 25–200% and >200%.",
    "acceptance": "Positive independently reconciled after-cost LIVE equity without excluding losses, open risk or manual flow.",
-   "missing": "No successor LIVE cohort; four 9493 cost conflicts including 2X2Nitaj remain unresolved."
+      "missing": "No successor LIVE cohort; 9638 PAPER episode net was -0.006666 SOL and four 9493 cost conflicts including 2X2Nitaj remain unresolved."
   },
   "buys": {
-   "mechanism": "No gate is relaxed. Stable per-token native evidence avoids redundant recomputation before the unchanged FDG/executor path.",
+      "mechanism": "No gate or production path changes from 9638; the successor repairs only the test contract that blocked release acceptance.",
    "measure": "Full per-candidate funnel from first sight through qualified offer, FDG, ticket, call, send, confirmation and exact fill, with censored/unanswered rows.",
    "acceptance": "No duplicated or cross-identity buys, no lost qualified offer from cache fencing, and no safety/economics regression.",
    "missing": "A green build or PAPER buy cannot establish LIVE buy recovery."
@@ -58,19 +58,19 @@
  "sources": [
   "AATE_VERSION",
   "lifecycle_apk/AATE_VERSION",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpecialistBrainBridge7542.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ToolkitSignalSheet.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/execution/ForensicReportExporter.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7650ExistingIntelligenceIntegrationTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7951SpecialistOwnershipTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8169LoadTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9465NativePickCacheTest.kt",
   ".github/workflows/build.yml",
   "lifecycle_apk/ci/locked_rules.json",
   "memory/AATE_ROLLING_AUDIT.md",
   "docs/DATA_MAP.md"
  ],
  "tests": [
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9638CacheAndExportTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8372NativeEnrollmentTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8522CurrentLaneElectionTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8522SpecialistBuildSerializationTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7650ExistingIntelligenceIntegrationTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7951SpecialistOwnershipTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8169LoadTest.kt",
   "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9465NativePickCacheTest.kt",
   "lifecycle_apk/ci/EntryReplay9529.kt.inc",
   "lifecycle_apk/ci/cortex-jvm/run.sh",
@@ -82,22 +82,18 @@
   "tools/test_no_regression.py"
  ],
  "non_regression": {
-  "coverage": {
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpecialistBrainBridge7542.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9638CacheAndExportTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ToolkitSignalSheet.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9638CacheAndExportTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/execution/ForensicReportExporter.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9638CacheAndExportTest.kt"
-  },
+    "coverage": {},
   "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-  "tested_change": "b6f973a1849e6690bdc1970939abea4b131459132f9501ff610e5095eee66b15",
+    "tested_change": "a34fb3e7c9b8153b9873dce119488c6d1fe20a9e103bf2c0bd403c4e86cb275d",
   "controls": 144,
   "historical_failure_flips": 36,
   "unexplained_changes": [],
   "phone_status": "unproven"
  },
  "controlled_comparison": {
-  "before": "5.0.9637 cf5fe5f7: 7 lock-free versus 6,472 locked sheet paths; 2,816 MB/min allocation; lane election p50/p90 683/1,673 ms; strict original-heard 291/540 under ten seconds; zero LIVE fills.",
-  "after_prediction": "Identical completed authority inputs receive a full 2.5-second cache window; changed fingerprint/mode/hunter results are not published; full forensic file remains attached while Binder preview is <=64k characters.",
-  "after_measured": "Local pinned-dependency source gate: 101 production files compiled and 415 pure-model tests passed after one stale publication-order pin was migrated to the stronger completion-clock invariant. Tooling 72/72 and locked rules 181/181 passed. Full Android CI and matched device comparison remain pending.",
-  "rollback": "Reject the candidate if compilation/tests, identity fencing, release gates, cache/allocation comparison or any safety/economic control regresses."
+    "before": "5.0.9638 60528cf3: required XML 6,493 tests/3 failures; complete XML 13,876 tests/4 failures. Android release gate skipped and only AATE_v5.0.9638_UNVERIFIED_TESTS_FAILED was emitted. PAPER smoke had 208/468 strict original-heard decisions under ten seconds, 2,595 MB/min allocation, lane election p50/p90 757/1,862 ms, zero LIVE fills and -0.006666 SOL PAPER episode net.",
+    "after_prediction": "The four stale assertions accept only the actual completion-clock cache representation and require stable fingerprint, runtime mode and hunter identity before publication; production output remains byte-identical to 9638.",
+    "after_measured": "9638 XML diagnosis is complete: Aate7951, Aate8169 and Aate9465 failed the required suite, and Aate7650 was the fourth complete-suite failure. 9639 local and Android results remain pending; no operational or financial improvement is claimed.",
+    "rollback": "Reject 9639 if either suite has any failure, the production tree differs from 9638, any release gate is skipped, or exact signing, upgrade, runtime smoke and accepted-artifact evidence is absent."
  }
 }

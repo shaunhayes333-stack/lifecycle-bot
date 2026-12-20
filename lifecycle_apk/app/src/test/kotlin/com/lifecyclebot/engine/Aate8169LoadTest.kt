@@ -89,15 +89,15 @@ class Aate8169LoadTest {
     // ── memory ──
 
     @Test fun nativeSnapshotsArePrunedOnlyWhenNoReaderCanServeThem() {
-        assertTrue(SpecialistBrainBridge7542.snapshotReadable8169(10_000L, 15_000L))
-        assertFalse(SpecialistBrainBridge7542.snapshotReadable8169(10_000L, 15_001L))
+        assertTrue(SpecialistBrainBridge7542.completedCacheReadable9638(10_000L, 15_000L))
+        assertFalse(SpecialistBrainBridge7542.completedCacheReadable9638(10_000L, 15_001L))
         assertTrue(SpecialistBrainBridge7542.pruneUnreadable8169(System.currentTimeMillis()) >= 0)
         val b = src("engine/SpecialistBrainBridge7542.kt")
-        assertTrue(b.contains("if(snapshotReadable8169(c.evaluatedAtMs,nowMs))c else null"))
-        assertTrue(b.contains("cache.entries.removeIf{!snapshotReadable8169(it.value.snapshot.evaluatedAtMs,nowMs)}"))
+        assertTrue(b.contains("if(completedCacheReadable9638(c.completedAtMs9638,nowMs))c.snapshot else null"))
+        assertTrue(b.contains("cache.entries.removeIf{!completedCacheReadable9638(it.value.completedAtMs9638,nowMs)}"))
         // 8372 moved insertion out of the return expression so all observers see the same complete decision.
         // Keep pruning immediately after publication, before either learning or shadow reads that snapshot.
-        val publish = b.indexOf("cache[ts.mint] = Cached(snapshot8372)")
+        val publish = b.indexOf("cache[ts.mint] = Cached(snapshot8372, completedAt9638)")
         val prune = b.indexOf("pruneOnInsert8169(now)", publish.coerceAtLeast(0))
         val enroll = b.indexOf("DecisionReasons8031.nativeVerdicts8031(ts, snapshot8372.originalOpinions8522.values)")
         val shadow = b.indexOf("ExploreShadow8347.onOpinions8347(ts, snapshot8372.originalOpinions8522, now)")
