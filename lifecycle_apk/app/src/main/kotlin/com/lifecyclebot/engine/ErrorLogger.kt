@@ -154,8 +154,16 @@ object ErrorLogger {
         if (level == Level.DEBUG) return
 
         val ts = System.currentTimeMillis()
-        val queued = pendingWrites.incrementAndGet()
-        queue8818.add(Pending8818(ts, level, component, message.take(1000), throwable, sessionId))
+        // The fast pressure checks above are only advisory under concurrent writers.
+        // Reserve a slot before retaining a row. CRASH keeps its existing priority.
+        val queued = reservePending8818(level)
+        if (queued == 0) return
+        try {
+            queue8818.add(Pending8818(ts, level, component, message.take(1000), throwable, sessionId))
+        } catch (t: Throwable) {
+            pendingWrites.decrementAndGet()
+            throw t
+        }
         // V5.0.8818 — one flush runnable drains whatever has queued, in one transaction (see [flush8818]).
         // V5.0.8863 — an ERROR or CRASH row, or [FLUSH_NOW_ROWS_8863] rows waiting, is written at once; otherwise the rows
         // of the next [FLUSH_WAIT_MS_8863] share one transaction (see §8863 below).
@@ -173,6 +181,17 @@ object ErrorLogger {
     // during a session it grew without bound under three indexes. Rows now queue and one runnable on the log thread writes
     // everything queued in a single transaction; the table is trimmed back to [MAX_LOGS] every [TRIM_EVERY_8818] rows by id
     // (ids only grow); the database runs write-ahead logging. Same rows, same columns, same logcat lines.
+    private fun reservePending8818(level: Level): Int {
+        if (level == Level.CRASH) return pendingWrites.incrementAndGet()
+        val isError = level == Level.ERROR
+        val limit = if (isError) HARD_MAX_PENDING_8821 else MAX_PENDING_WRITES
+        val slot = Diagnostics9644.reserve(pendingWrites, limit)
+        if (slot == 0) {
+            if (isError) droppedHard8821.incrementAndGet() else droppedUnderPressure.incrementAndGet()
+        }
+        return slot
+    }
+
     private class Pending8818(val ts: Long, val level: Level, val component: String, val msg: String, val throwable: Throwable?, val sid: String)
     private val queue8818 = java.util.concurrent.ConcurrentLinkedQueue<Pending8818>()
     private val flushPosted8818 = java.util.concurrent.atomic.AtomicBoolean(false)
@@ -218,7 +237,7 @@ object ErrorLogger {
             try {
                 database.beginTransaction()
                 try {
-                    for (p in batch) writeToDb(database, p.ts, p.level.name, p.component, p.msg, p.throwable?.stackTraceToString()?.take(2000), p.sid)
+                    for (p in batch) writeToDb(database, p.ts, p.level.name, p.component, p.msg, p.throwable?.let(Diagnostics9644::stackPrefix), p.sid)
                     database.setTransactionSuccessful()
                 } finally { database.endTransaction() }
                 rowsWritten8818.addAndGet(batch.size.toLong()); batches8818.incrementAndGet()

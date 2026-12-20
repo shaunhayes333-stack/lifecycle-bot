@@ -1,108 +1,120 @@
 {
-  "version": "5.0.9643",
-  "baseline": "571fde745338c4fd2184e1d9654d835fefdfff47",
-  "behavioral_baseline": "e4cf1b1b6707586e1e027c8880b917dcd40f5d10",
-  "hypothesis": "Exact 9642 is rejected: its 13,891-test complete suite had one provenance-contract failure and skipped upgrade, runtime dependency, release gate and accepted publication. Its PAPER smoke also reproduced three independent correctness defects. NOAH's 88% partial carried exact canonical sold basis 0.09445333392000001 SOL but the journal used the already-shrunk host remainder and quarantined a real +163.2059% slice. The same remainder combined a newly ratcheted floor with a pre-partial negative mark 371 ms later and dispatched a zero-quote MODEL_FALLBACK close; KLED showed the same mixed epoch. Lifecycle parity compared distinct mode+mint occupancy with raw funded-lot count and collapsed mode identity in the closed/open check. Repair all reproduced defects together: make the neutral FDG fallback fields explicit and require current release tests early, prefer immutable sold-slice basis before host state, require only post-partial profit locks to read a mark newer than the partial mutation, and compare each projection in its actual unit. Do not change gates, hard/catastrophic stops, risk, size, wallet, route, impact, price continuity, finality, live mode or limits.",
+  "version": "5.0.9644",
+  "baseline": "85850d2a8bd11d50b67f9702973218f12bcf7cf5",
+  "behavioral_baseline": "85850d2a8bd11d50b67f9702973218f12bcf7cf5",
+  "hypothesis": "On the 20 December 2026 trace, repeated formatting, pressure drops and long retries warrant bounded diagnostic work and accurate measurements. Remove duplicate pattern construction, cap ordinary log reservations under concurrency, avoid exception construction on saturated pool reads, and withhold exact timing credit on conflicting receipts. Two stale 9643 historical source assertions require current wiring and direct behavioral checks. Reject an already sealed version before capacity eviction so a duplicate cannot remove or replace its own evidence. Preserve golden outcomes and trading decisions.",
   "authority": {
-    "entry": "Unchanged. Discovery, lane, admission, FDG, executable mark, sizing, wallet, route, impact, continuity and finality retain their existing authority. The FDG fallback remains a neutral provenance row with explicit zero effect and absent probability.",
-    "exit": "Hard and catastrophic stops are unchanged and remain above the new check. Only profit-floor branches on an already-partialed lot wait until the mark timestamp is newer than the exact canonical partial mutation. Canonical quantity, sold basis, price, fees, signed receipt and terminal cash remain authoritative.",
-    "accounting": "For an exit journal row, explicit slice basis remains first, canonical soldCostBasisSol is second, and host position cost is last. Occupancy uses distinct mode+mint while funded-lot ledgers keep raw lot counts."
+    "entry": "Pre-intent and pre-size counters use the same normalized keys. A rejected LP background read still removes its own reservation and counts a drop. No change to any hunter, lane vote, V3/V4, Cortex, setup, gate, sizing, quote, cost or execution rule.",
+    "exit": "Retained timing report only. No change to triggers, checks, leases, signatures, retry, banking, stop or owner priority.",
+    "accounting": "The original Cortex learning seal survives a duplicate at the capacity boundary. No change to voter authority, grading rules, fills, fees, ledger, capital or wallet. Logger queue and truncated database stack text remain diagnostic."
   },
   "regression_risks": [
-    "A stale or missing mark after a partial can defer a profitable floor; hard and catastrophic stops remain active, every wait is counted, and the exact position/mutation is reported once.",
-    "A wrong soldCostBasisSol could publish a wrong denominator; explicit entryCostSol keeps precedence, the sanitizer remains binding, and inconsistent percentage/SOL controls remain quarantined.",
-    "Changing projection units could hide a real missing funded lot; only occupancy uses distinct mode+mint, while position-state, sell-boundary and exit-coordinator comparisons stay on raw canonical lots.",
-    "Adding current-version tests to the required selector increases earlier CI work but cannot change app behavior; no test, gate or verifier budget is removed.",
-    "Source and green CI cannot prove lower latency, recovered runner capture or after-cost account growth. Reject missing XML, signer/upgrade/runtime/release evidence or any device regression."
+    "A repeated version at the capacity limit must retain its original prediction or pending identity. Preserve normal eviction, exact fill, expiry, restart and release. Stop on any new binding to a later or unrelated prediction.",
+    "An incorrect key would split counters or change grouping. Compare every key with the previous algorithm, including Unicode and separators.",
+    "At exact capacity one more ordinary or error row is now dropped. Preserve drop accounting, fatal bypass, refill and the 2000-character SQLite prefix. Retained objects and fatal floods remain unbounded by byte count.",
+    "Dropping an LP reservation incorrectly could leave proof stale or schedule duplicate reads. Use identical concurrency, queue size and retry eligibility. No proof may arise from rejection.",
+    "Mismatched legacy clocks can move to unknown. Retain the whole denominator and all original rows. The strict report covers confirmed legs only.",
+    "Revert the affected diagnostic hunk on changed key, lost priority, missed valid retry or any unexplained paired trading or runtime regression. Reject a failed release gate."
   ],
   "metrics": {
     "discovery": {
-      "mechanism": "No discovery or qualification code changes. Current-version tests move into the required job so source contracts fail before late release stages.",
-      "measure": "Per full mint/source/episode: first sight, qualification, lane and setup, FDG, ticket/fill or exact terminal refusal; retain censored, unanswered, duplicate and superseded cases.",
-      "acceptance": "No unique mint or reached stage is lost versus exact 9642 on a comparable device window, and required/full XML both retain every current-version test.",
-      "missing": "9642 is PAPER-only and independent windows are not a matched chronological holdout; discovery recovery is unproven."
+      "mechanism": "Reuse reason normalization after the verdict. Preserve the first recorded assessment for each sealed key and version at the capacity boundary.",
+      "measure": "Match each full mint, birth, source, episode, lane and setup from first sight to the full refusal or next stage.",
+      "acceptance": "Same keys and outcomes, no lost qualified mint or new admission.",
+      "missing": "No paired device discovery stream."
     },
     "buys": {
-      "mechanism": "No BUY allow, size, quote, route, impact, wallet or finality path changes. Neutral fallback provenance is made explicit only.",
-      "measure": "Each mint/lane/setup from offer through FDG seal, mark, resolved size, ticket, call, send, confirmation or refusal, including Hki's repeated incompatible attempts.",
-      "acceptance": "No new allow/bypass, duplicate lot, increased size, missing provenance or lost safety; every confirmed lot keeps exact authority and receipt lineage.",
-      "missing": "9642 has zero LIVE fills and no matched confirmed-buy cohort. Hki's 23 price/impact refusals then late loss remain unresolved."
+      "mechanism": "Only cleanup on LP queue saturation changes. No change to admission, cost, fee, risk, proof, holder or submission rules.",
+      "measure": "Pair seal, quote, send, confirmed signature, lot or terminal failure, including unfilled and pending attempts.",
+      "acceptance": "Preserve every prior safe buy and refusal, with no duplicate or changed ownership.",
+      "missing": "No live candidate receipts."
     },
     "decision_delay": {
-      "mechanism": "No scheduler change. The earlier required-test failure prevents another late-stage release attempt but cannot improve runtime timing.",
-      "measure": "Strict original-heard under-five/under-ten populations with passed, late, never, waiting, pending and overflow denominators; CREATE/PRINT/WATCHLIST p50/p90.",
-      "acceptance": "No comparable timing regression; owner target remains every applicable episode strictly under ten seconds with no hidden case.",
-      "missing": "9642 passed only 275/542 (50.7%); CREATE p50/p90 was 102.6/485.0 seconds. The target is failed, not closed."
+      "mechanism": "Avoid compiling a regular expression for each diagnostic key.",
+      "measure": "Retain first sight through qualification, first lane verdict and sealed ticket by original episode including unresolved attempts.",
+      "acceptance": "No late or missing decision hidden. Require strictly under 10000 ms for every applicable case and retain the five-second view.",
+      "missing": "JVM key timing cannot prove phone decision delay."
     },
     "buy_delay": {
-      "mechanism": "No execution timing change.",
-      "measure": "Per confirmed LIVE lot: heard-to-decision, qualification, ticket, decision-to-call, call-to-send, send-to-confirmation and total; include failures and unfilled attempts.",
-      "acceptance": "No slower comparable leg and all applicable confirmed LIVE buys strictly under ten seconds from original sight.",
-      "missing": "Neither 9642 nor local source tests contain a matched LIVE confirmed-buy population."
+      "mechanism": "Strict report validates failed and successful attempt chronology.",
+      "measure": "Match ticket or true exit trigger, first call, first send, successful call and signed send through confirmation. Keep retries, no-fills and missing clocks.",
+      "acceptance": "Every applicable fill strictly under 10000 ms. Preserve 5000 ms checks. Keep missing or contradictory evidence unknown.",
+      "missing": "Existing late fills persist. Strict retained legs alone cannot prove all attempts."
     },
     "speed": {
-      "mechanism": "The new freshness logger is bounded once per position/mutation; no claim is made that the accounting repair fixes the measured hot allocation owners.",
-      "measure": "Allocation MB/min and by stage, GC count/blocked time, heap/PSS, worker saturation, timeouts, crashes and lost identities with exact pass denominators.",
-      "acceptance": "No same-device pressure regression, no OOM/VerifyError, and no lost stop/floor/receipt progress.",
-      "missing": "9642 recorded 41% GC-blocked wall time, 2,249 MB/min allocation, 460/512 MB heap and 820 MB PSS. POST_VERDICTS/NATIVE_POST allocation remains open."
+      "mechanism": "Shared atomic reservations, bounded SQLite stack output, reused patterns and direct pool rejection cleanup.",
+      "measure": "Compare per-pass allocation, queue depth, error drops, fatal retention, heap and exit sweep duration on the same workload.",
+      "acceptance": "Identical key values and stack prefixes, no ordinary or error overflow, no lost fatal priority or added stall.",
+      "missing": "No paired phone allocation, crash attribution or long soak."
     },
     "profit_capture": {
-      "mechanism": "A partial journal uses its immutable sold-slice basis, and its remainder cannot trigger a profit lock from a mark older than that partial. Hard stops and unpartialed floors remain unchanged.",
-      "measure": "Every automatic exact lot from fresh executable net quote through peak, floor movement, trigger, dispatch, partial/terminal signed or simulated receipt, final cash and continued run; manual/PAPER/LIVE separated.",
-      "acceptance": "Exact NOAH-like partial publishes on its sold basis, a mixed-epoch mark waits, a newer executable mark may trigger, and device evidence reconciles both partial and terminal legs without suppressing hard stops.",
-      "missing": "NOAH and KLED are PAPER evidence; there is no exact automatic LIVE quote-to-floor-to-receipt lot and no verified 25-200% or >200% LIVE winner."
+      "mechanism": "Floor, stop, holding checks and priority unchanged.",
+      "measure": "Pair verified marks, arming, raises, fresh breaches, partial slices, owner and terminal signature per lot. Separate manual, automatic, mixed and paper.",
+      "acceptance": "Retain runner holds, profitable retry, safety exits and adverse cases. Compare realized 25 to 200 percent and larger winners without peak credit.",
+      "missing": "Sampled marks cannot reconstruct every trigger or prove a future sale."
     },
     "net_equity": {
-      "mechanism": "No equity, capital or risk formula changes. Correct slice denominators and projection units prevent false quarantine/alarm but are prerequisites only.",
-      "measure": "Reconciled automatic whole-lot cash after all buy/sell costs and partials, marked open risk, external flows, frequency, losses, drawdown and 25-200%/>200% buckets at common times.",
-      "acceptance": "Positive independently reconciled after-cost LIVE account equity without excluding losses, manual flows, open inventory, no-fills or unanswered receipts.",
-      "missing": "No matched LIVE account evidence exists. Four 9493 cost conflicts including 2X2Nitaj remain unresolved; the $25-to-$1,000,000 objective is wholly unproven."
+      "mechanism": "No accounting or position changes.",
+      "measure": "Reconcile liquid SOL, principal, open marks, partials, expenses, external transfers and realized whole-lot cash by signature.",
+      "acceptance": "Reject changed cash, new unmatched units or worse paired net and drawdown. Count duplicate proceeds once.",
+      "missing": "Existing basis, receipt and equity gaps remain open. No matched device ledger."
     }
   },
   "sources": [
-    ".github/workflows/build.yml",
-    "AATE_VERSION",
-    "lifecycle_apk/AATE_VERSION",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ExecutableOpenGate.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/JournalEntryCostBasis9643.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalLifecycleAuthority6470.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PostPartialProfitLockFreshness9643.kt",
-    "docs/AATE_9643_PARTIAL_RECEIPT_EPOCH_REPAIR.md",
-    "docs/DATA_MAP.md",
-    "memory/AATE_ROLLING_AUDIT.md"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Diagnostics9644.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ErrorLogger.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpecialistOwnership7951.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ToolkitSignalSheet.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/CortexEntrySeal8395.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ExecTrace9087.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PoolLock8895.kt"
   ],
   "tests": [
+    "lifecycle_apk/ci/EntryReplay9529.kt.inc",
+    "lifecycle_apk/ci/entry_guard_9529.py",
+    "lifecycle_apk/ci/test_spent_move_9527.py",
+    "tools/no_regression.py",
+    "tools/test_no_regression.py",
+    "tools/build_evidence.py",
+    "tools/paired_evidence.py",
+    "lifecycle_apk/ci/cortex-jvm/run.sh",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9644PressureTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9644StrictReceiptTimingTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9644RunnerPreservationTest.kt",
+    "lifecycle_apk/ci/test_pool_queue_9644.py",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9644EntrySealCapacityTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8395EntrySealTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/GoldenTapeRegressionTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9564StrictFillClockTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9499FloorBookTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9641EntryHydrationWakeTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9642PolicyEvidenceProvenanceTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9643LifecycleProjectionUnitsTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9643PaperPartialJournalBasisTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9643PostPartialFloorFreshnessTest.kt",
-    "lifecycle_apk/ci/EntryReplay9529.kt.inc",
-    "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/ci/entry_guard_9529.py",
-    "lifecycle_apk/ci/test_publication_integrity_9541.py",
-    "lifecycle_apk/ci/test_spent_move_9527.py",
-    "tools/build_evidence.py",
-    "tools/no_regression.py",
-    "tools/paired_evidence.py",
-    "tools/test_build_evidence.py",
-    "tools/test_no_regression.py"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9643PostPartialFloorFreshnessTest.kt"
   ],
   "non_regression": {
-    "coverage": {},
+    "coverage": {
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Diagnostics9644.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9644PressureTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ErrorLogger.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9644PressureTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpecialistOwnership7951.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9644PressureTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ToolkitSignalSheet.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9644PressureTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/CortexEntrySeal8395.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9644EntrySealCapacityTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ExecTrace9087.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9644StrictReceiptTimingTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PoolLock8895.kt": "lifecycle_apk/ci/test_pool_queue_9644.py"
+    },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "d59b895d68cda058109e8cb4b67b883a6fb4f667e6fa019c1a24c74fa211e685",
+    "tested_change": "2d2f14fec9e868fab7c6822a8d15029a68d6154464e0ca2d0f86b11dd6852522",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
-  "controlled_comparison": {
-    "before": "Behavioral baseline remains rejected exact 9642 e4cf1b1b: complete suite 13,891/one failure; PAPER-only strict under-ten 275/542; CREATE 102.6/485.0 seconds; GC 41%; allocation 2,249 MB/min; zero LIVE outcomes. NOAH's exact sold slice was quarantined against a shrunken remainder and its remainder immediately closed from a mixed mark epoch. Lifecycle parity used mismatched units. The 9643 production repair is unchanged from 9ea6fce0. Mechanical parents 4a632414 and 571fde74 were rejected before Android setup by stale fail-closed publication metadata; this evidence-only child binds release scope to exact first parent 571fde745338c4fd2184e1d9654d835fefdfff47.",
-    "after_prediction": "Current release contracts fail in the required job; exact sold-slice basis survives host mutation; partialed profit floors wait for a post-mutation mark; occupancy parity compares mode+mint while funded ledgers retain lot units. No gate, risk or hard-stop behavior changes.",
-    "after_measured": "Source boundaries and exact captured arithmetic are locally reproducible. Android compilation, required/full XML, same-device timing/memory, fresh post-partial quote/receipt, LIVE outcomes and equity remain unproven.",
-    "rollback": "Reject any compile/test failure, weakened sanitizer or hard stop, lost lot/mode identity, floor that remains suppressed after a fresh mark, wrong slice basis, timing/memory regression, missing signer/upgrade/runtime/release evidence or absent artifact identity."
-  }
+  "controlled_comparison": [
+    "Reproduce first-read replacement, pending restore replacement and collateral eviction from a duplicate in a full 4000-entry book. Check the original mode, lane, version, age, capacity and new-key eviction. No attribution of missing phone labels to this test.",
+    "Before and after use the same parent, private retained execution clocks and a controlled retry matrix. Three new chronology tests failed on the parent. Check confirmed-attempt identity and preserve unknown triggers.",
+    "Reproduce one-writer queue overflow. Pause the handler with one and sixteen producers. Compare diagnostic key output and allocations with the parent algorithm. Test separate exact-lot raises and recovery. Do not infer Android performance from JVM allocations.",
+    "Pause the pool reader. Compare two active and 32 queued reads, repeated drops, duplicate suppression, cooldown after a failed read, and exactly one later retry. No RPC or fabricated proof.",
+    "No trade outcome credit without a paired device replay and a reconciled whole-lot receipt. Compare each release to its immediate parent and retain the 9640 behavioural controls separately."
+  ]
 }

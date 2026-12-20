@@ -471,11 +471,20 @@ object PoolLock8895 {
         if (!askable(m, p, nowMs) || !inFlight.add(p)) return
         lastAsk[p] = nowMs
         trim8895(nowMs)
-        try { exec.execute { try { read8895(m, p) } catch (_: Throwable) {} finally { inFlight.remove(p) } } }
-        catch (_: java.util.concurrent.RejectedExecutionException) {
-            lastAsk.remove(p, nowMs)
-            inFlight.remove(p)
-            queueDropped9408.incrementAndGet()   // V5.0.9408 — counted (was silent)
+        exec.execute(LockRead9408(m, p, nowMs))
+    }
+
+    /** A full background queue leaves proof unknown. Do the same cleanup without
+     * constructing an exception, a stack trace and an executor description per miss. */
+    private class LockRead9408(val mint: String, val pool: String, val askedAt: Long) : Runnable {
+        override fun run() {
+            try { read8895(mint, pool) } catch (_: Throwable) {} finally { inFlight.remove(pool) }
+        }
+
+        fun rejected() {
+            lastAsk.remove(pool, askedAt)
+            inFlight.remove(pool)
+            queueDropped9408.incrementAndGet()
         }
     }
 
@@ -951,7 +960,9 @@ object PoolLock8895 {
         java.util.concurrent.ThreadPoolExecutor(
             2, 2, 30L, TimeUnit.SECONDS, java.util.concurrent.ArrayBlockingQueue<Runnable>(32),   // V5.0.9408 — was 1 thread / 16
             { r -> Thread(r, "pool-lock-8895").apply { isDaemon = true } },
-            java.util.concurrent.ThreadPoolExecutor.AbortPolicy(),
+            java.util.concurrent.RejectedExecutionHandler { task, _ ->
+                (task as LockRead9408).rejected()
+            },
         )
     }
 

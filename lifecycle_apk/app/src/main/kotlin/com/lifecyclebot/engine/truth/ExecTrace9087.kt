@@ -855,6 +855,15 @@ object ExecTrace9087 {
 
     /** Exact retained confirmed legs only. Call-time fallbacks are never accepted as trigger/ticket proof. */
     internal fun strictFillSpan9564(l: Leg9087): Long? {
+        // Validate both clocks independently. A retry may start after the first send.
+        // Retain bad rows in the denominator as unknown. No changes to receipts or dispatch.
+        if (!l.signatureClockRecorded9465 || l.submits <= 0 || l.callMs <= 0L ||
+            l.submitMs !in l.callMs..l.confirmedSubmitMs9465 ||
+            l.confirmedCallMs9465 !in l.callMs..l.confirmedSubmitMs9465) return null
+        if (l.sendsBySignature.isNotEmpty()) {
+            val sent = l.sendsBySignature[l.confirmedSignature9278] ?: return null
+            if (sent.submitMs9465 != l.confirmedSubmitMs9465 || sent.callMs9465 != l.confirmedCallMs9465) return null
+        }
         if (l.side == "SELL") return span9497(l)?.total
         if (l.side != "BUY" || l.attemptId9311.isBlank() || l.candidateVersion9311 <= 0L ||
             sendClockBasis9465(l) != "EXACT_CONFIRMED_SIGNATURE" ||

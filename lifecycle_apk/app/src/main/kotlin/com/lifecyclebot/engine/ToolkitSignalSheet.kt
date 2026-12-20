@@ -1805,7 +1805,7 @@ object ToolkitSignalSheet {
 
     fun recordPreSizeRefusal7809(lane: String, reason: String, eventMode8198: String? = null) {
         val l = try { com.lifecyclebot.engine.truth.CanonicalLaneIdentity6506.canonical(lane) } catch (_: Throwable) { lane.trim().uppercase() }
-        val r = reason.substringBefore(':').trim().uppercase().replace(Regex("[^A-Z0-9_]"), "_").take(64)
+        val r = Diagnostics9644.refusalKey(reason)
         if (l.isBlank() || r.isBlank()) return
         if (preSizeRefusals7809.size > 2_000) preSizeRefusals7809.clear()
         preSizeRefusals7809.computeIfAbsent("${eventMode8198?.uppercase()?.takeIf { it in setOf("LIVE", "PAPER", "SHADOW") } ?: refusalMode7819()}|$l|$r") { java.util.concurrent.atomic.AtomicLong(0L) }.incrementAndGet()

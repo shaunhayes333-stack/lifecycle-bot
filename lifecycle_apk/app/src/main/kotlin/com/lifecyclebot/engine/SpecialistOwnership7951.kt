@@ -290,7 +290,7 @@ object SpecialistOwnership7951 {
 
     internal fun notePreIntent7951(lane: String, reason: String) {
         val l = lane7951(lane)
-        val r = reason.substringBefore(':').trim().uppercase().replace(Regex("[^A-Z0-9_]"), "_").take(64)
+        val r = Diagnostics9644.refusalKey(reason)
         if (l !in SpecialistCandidateBooks7803.LANES || r.isBlank()) return
         if (preIntent7951.size > 2_000) preIntent7951.clear()
         preIntent7951.computeIfAbsent("$l|$r") { AtomicLong(0L) }.incrementAndGet()

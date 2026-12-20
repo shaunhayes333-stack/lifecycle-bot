@@ -79,6 +79,7 @@ python3 "$apk_dir/ci/test_fdg_startup_9505.py" --deps-dir "$deps_dir"
 python3 "$apk_dir/ci/test_executable_floor_9507.py" --deps-dir "$deps_dir"
 python3 "$apk_dir/ci/test_heard_progress_9508.py" --deps-dir "$deps_dir"
 python3 "$apk_dir/ci/test_pass_attribution_9508.py" --deps-dir "$deps_dir"
+python3 "$apk_dir/ci/test_pool_queue_9644.py" --deps-dir "$deps_dir"
 python3 "$apk_dir/../ci/run_canonical_exit_projection_9508.py" --deps-dir "$deps_dir"
 python3 "$apk_dir/ci/test_lane_observation_9510.py" --deps-dir "$deps_dir"
 python3 "$apk_dir/ci/test_authority_batch_9510.py" --deps-dir "$deps_dir"
@@ -111,6 +112,7 @@ production=(
   "$sources/OfferWake9499.kt"
   "$sources/RetiredRoute9499.kt"
   "$sources/ProfitFloorBook9499.kt"
+  "$sources/Diagnostics9644.kt"
   "$sources/truth/HeldQuoteBudget9499.kt"
   "$sources/truth/RunnerTapeClock9499.kt"
   "$sources/truth/RunnerReview9499.kt"
@@ -221,6 +223,7 @@ java -Xmx1536m -cp "$deps_dir/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler \
   "$tests/Aate9499ReceiptsTest.kt" \
   "$tests/Aate9499RunnerTapeTest.kt" \
   "$tests/Aate9499FloorBookTest.kt" \
+  "$tests/Aate9644PressureTest.kt" \
   "$tests/Aate9302NativeRecordPolicyTest.kt" \
   "$tests/Aate9302DiagnosticLocalFilesTest.kt" \
   "$tests/Aate9302WinningBaselineTest.kt" \
@@ -268,6 +271,7 @@ java -cp "$output_dir/tests.jar:$output_dir/production.jar:$classpath:$apk_dir/a
   com.lifecyclebot.engine.Aate9499ReceiptsTest \
   com.lifecyclebot.engine.Aate9499RunnerTapeTest \
   com.lifecyclebot.engine.Aate9499FloorBookTest \
+  com.lifecyclebot.engine.Aate9644PressureTest \
   com.lifecyclebot.engine.Aate9302NativeRecordPolicyTest \
   com.lifecyclebot.engine.Aate9302DiagnosticLocalFilesTest \
   com.lifecyclebot.engine.Aate9302WinningBaselineTest \

@@ -23,8 +23,10 @@ class CortexEntrySeal8395<A>(private val cap: Int = 4_000) {
     /** First seal for (read key, version) wins; a later reassessment cannot replace it. */
     fun seal(readKey: String, version: Long, read: A?, sealedAtMs: Long): Boolean {
         if (version <= 0L || readKey.isBlank()) return false
+        val id = key(readKey, version)
+        if (seals.containsKey(id)) return false
         if (seals.size >= cap) evictOldest()
-        return seals.putIfAbsent(key(readKey, version), Entry(read, sealedAtMs)) == null
+        return seals.putIfAbsent(id, Entry(read, sealedAtMs)) == null
     }
 
     /**

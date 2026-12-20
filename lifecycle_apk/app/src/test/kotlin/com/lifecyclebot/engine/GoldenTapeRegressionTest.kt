@@ -10546,7 +10546,16 @@ class GoldenTapeRegressionTest {
         assertTrue(com.lifecyclebot.engine.PeakDrawdownLock.shouldLock(30.0, 5.0, "BLUECHIP"))
         assertTrue(peak.contains("if (peakPnlPct < RunnerExitProfile7277.armThresholdPct(lane, ARM_THRESHOLD_PCT)) return false"))
         assertTrue(tuner.contains("st.tpMult = shrunkTp7186.coerceIn(tpFloor7277, TP_MAX)"))
-        assertTrue(bot.contains("} else if (!storedFloor7392.isNaN() && storedFloor7392 > 0.0 && !runnerLockDeferred7277) {"))
+        // 9643 keeps the runner deferral and requires a mark newer than the partial on both profit branches.
+        assertTrue(bot.contains("val postPartialMarkFresh9643 = com.lifecyclebot.engine.truth.PostPartialProfitLockFreshness9643.ready(ts)"))
+        assertTrue(bot.contains("pnlPctNow <= 0.0 && pnlPctNow > TICK_HARD_FLOOR_PCT && !phantomRead && postPartialMarkFresh9643"))
+        assertTrue(bot.contains("} else if (!storedFloor7392.isNaN() && storedFloor7392 > 0.0 && !runnerLockDeferred7277 && postPartialMarkFresh9643) {"))
+        val marks9644 = com.lifecyclebot.engine.truth.PostPartialProfitLockFreshness9643
+        assertTrue(marks9644.ready9643(0.0, 0.0, 0L, 100L))
+        assertFalse(marks9644.ready9643(60.0, 0.06, 99L, 100L))
+        assertFalse(marks9644.ready9643(60.0, 0.06, 100L, 100L))
+        assertFalse(marks9644.ready9643(60.0, 0.0, 101L, 100L))
+        assertTrue(marks9644.ready9643(60.0, 0.06, 101L, 100L))
         assertTrue(bot.contains("moonshotLaneStop7389 || runnerEarlyCut7277 || (pnlPctNow <= tickFloor7887(ts) && (catastrophicConfirmed4485 || oneStrikeCatastrophic4588 || runnerFloor7330 || genericTwoStrike7369))"))
         assertTrue(bot.contains("else if (runnerEarlyCut7277) \"RUNNER_EARLY_CUT_\${laneName4588}_\${pnlPctNow.toInt()}PCT_7277\""))
         // superseded by V5.0.8337 — the give-back lock arms at a +25% peak (owner's fix block 3b; was 50).
@@ -12086,7 +12095,25 @@ class GoldenTapeRegressionTest {
         val ex = java.io.File("src/main/kotlin/com/lifecyclebot/engine/Executor.kt").readText()
         // The journal choke point prefers the exit row's own slice cost over the
         // already-reduced position cost.
-        assertTrue(ex.contains("val entryCostForJournal = if (exitCarriesSliceCost7355) trade.entryCostSol"))
+        // 9643 moved the precedence rule into the resolver. Check its actual result on both LIVE exits.
+        assertTrue(ex.contains("val exitCarriesSliceCost7355 = JournalEntryCostBasis9643.carriesExactSlice(trade)"))
+        assertTrue(ex.contains("val entryCostForJournal = JournalEntryCostBasis9643.resolve(trade, ts.position.costSol)"))
+        assertTrue(ex.contains("entryCostSol = entryCostForJournal,"))
+        for (side7355 in listOf("PARTIAL_SELL", "SELL")) {
+            val row7355 = com.lifecyclebot.data.Trade(
+                side = side7355, mode = "live", sol = 0.09, price = 1.0, ts = 1L,
+                entryCostSol = 0.06, soldCostBasisSol = 0.05,
+            )
+            val remainder7355 = if (side7355 == "SELL") 0.0 else 0.04
+            assertTrue(JournalEntryCostBasis9643.carriesExactSlice(row7355))
+            assertEquals(0.06, JournalEntryCostBasis9643.resolve(row7355, remainder7355), 0.0)
+            val soldOnly7355 = row7355.copy(entryCostSol = 0.0)
+            assertTrue(JournalEntryCostBasis9643.carriesExactSlice(soldOnly7355))
+            assertEquals(0.05, JournalEntryCostBasis9643.resolve(soldOnly7355, remainder7355), 0.0)
+            val absent7355 = soldOnly7355.copy(soldCostBasisSol = 0.0)
+            assertFalse(JournalEntryCostBasis9643.carriesExactSlice(absent7355))
+            assertEquals(remainder7355, JournalEntryCostBasis9643.resolve(absent7355, remainder7355), 0.0)
+        }
         // The canonical-fill override no longer replaces a slice basis with the whole fill.
         assertTrue(ex.contains("entryCostSol = if (!exitCarriesSliceCost7355 && fill6320.solSpentNet > 0.0) fill6320.solSpentNet else tradeWithMint.entryCostSol,"))
         // Both live partial writers stamp the basis their pnl was computed on.
