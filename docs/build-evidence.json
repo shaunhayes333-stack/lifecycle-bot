@@ -1,7 +1,7 @@
 {
   "version": "5.0.9640",
-  "baseline": "e80f4e8854f4a4af3257ddfe7f7e155b5352f378",
-  "hypothesis": "This is a test-only successor to failed 9640 e80f4e88; all production bytes and the 9639-to-9640 causal prediction remain unchanged. The exact Cortex harness exposed two stale assertions: a 5.999-second pulse owns the one-second sweep cadence so the fallback is dispatched at 6.999 seconds, and four equal-timestamp mints have no lexical ConcurrentHashMap ordering contract. Assert the actual bounded timing and the observed first-cohort complement without removing, skipping or weakening any production regression. Accepted 9639 a1756655 remains the named behavioral/device comparison for the unchanged 9640 production tree.",
+  "baseline": "9ff693b48a5c12ddbeb4589e91fdd6c1b49e3249",
+  "hypothesis": "This is a regression-receipt-only successor to failed 9640 test repair 9ff693b4; all production bytes, repaired assertions and the 9639-to-9640 causal prediction remain unchanged. The exact release guard correctly rejected 9ff693b4 because its stored receipt still described e80f4e88's production delta and pre-repair test harness. Bind an empty production delta and the current mandatory harness to exact parent 9ff693b4 without removing, skipping or weakening any regression. Accepted 9639 a1756655 remains the named behavioral/device comparison for the unchanged 9640 production tree.",
   "authority": {
     "size": "Unchanged: FinalDecisionGate seals, capital, wallet, depth, exposure, route minimums and every position-risk constraint retain authority.",
     "exit": "CoinExit9452 and existing dynamic stop/fluid-floor triggers retain authority. The accounting repair changes only the remaining-basis operand used by an existing physical invariant; the invariant bounds, quarantine consequence, terminal cash authority and receipt requirements remain unchanged."
@@ -95,14 +95,9 @@
     "tools/test_no_regression.py"
   ],
   "non_regression": {
-    "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9640StartupCancellationTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PassInputs9414.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9414PassInputsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeardClock9075.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9533HeardRetryBudgetTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/QuantityInvariantAuthority6500.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9640PartialBasisInvariantTest.kt"
-    },
+    "coverage": {},
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "6d0bf0888bba0048e33665dc285806fa8db267838e82f2e0622c25435aa9f0bf",
+    "tested_change": "0da7fc71ede7a6e0999076ecf073ba29f2c7472fed64a40a4cabc0baef1b81bd",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
@@ -111,7 +106,7 @@
   "controlled_comparison": {
     "before": "Accepted 9639 a1756655: PAPER only; strict original-heard 166/459 under ten seconds; 145 first HEARD claims and 743 retries; 2,392 MB/min allocation; 726 MB PSS; zero LIVE outcomes. Exact TRUMP partial reached its automatic profit-lock trigger but every terminal attempt was refused after a false remaining-quantity/original-cost quarantine.",
     "after_prediction": "At most one clock fallback per first claim while all causal InputLanded wakes remain; the captured partial uses 0.0060568703548134345 SOL remaining basis and passes at about $60.19 implied SOL while the unsliced original-cost control still quarantines; cancellation and motion evidence become truthful.",
-    "after_measured": "Failed exact commit e80f4e88 ran 58 heard-progress tests and exposed two assertion failures before Android compilation: Aate9478DecisionWaitTest expected the fallback one millisecond after a 5.999-second sweep had consumed the cadence; Aate9533HeardRetryBudgetTest assumed lexical ordering for four equal-timestamp mints. The successor changes only those assertions, retains the 6.999-second under-ten-second fallback and asserts the observed first-cohort complement. Exact successor Cortex, Android, XML, device, LIVE fill, automatic close and equity evidence remain unproven.",
+    "after_measured": "Failed exact commit e80f4e88 ran 58 heard-progress tests and exposed two stale assertions before Android compilation. Test-only 9ff693b4 corrected them, then the release guard rejected its stale regression receipt before running the harness: no current receipt for its exact parent, empty production delta and changed test harness. This successor changes only that receipt. Exact successor Cortex, Android, XML, device, LIVE fill, automatic close and equity evidence remain unproven.",
     "rollback": "Reject the test-only successor if any production blob differs from e80f4e88, the complete 58-test heard harness does not pass, the one-fallback cap or under-ten-second assertion is removed, equal-timestamp cohorts lose complete coverage, or any prior Android/release/device/financial rejection condition occurs."
   }
 }
