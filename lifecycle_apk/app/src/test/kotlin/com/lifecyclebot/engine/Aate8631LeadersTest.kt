@@ -23,7 +23,8 @@ class Aate8631LeadersTest {
         val fn = src.substringAfter("fun stopRefutedByVenue8489(").substringBefore("val depth = stopDepthPct8489(reason)")
         // superseded by V5.0.8759 — the wait records the stop's depth so a recovered mark ends the breach; was: holdForVenueRead8631(ts, key8631, nowMs).
         // superseded by V5.0.9580 (R163) — the hold names why; was: return holdForVenueRead8631(...)
-        assertTrue(fn.contains("return if (!holdForVenueRead8631(ts, key8631, nowMs, stopDepthPct8489(reason) ?: impliedStopDepthPct8681(reason))) null"))
+        // superseded by V5.0.9647 — the depth is the line that fired the stop when shallower; was: stopDepthPct8489(reason) ?: impliedStopDepthPct8681(reason)
+        assertTrue(fn.contains("return if (!holdForVenueRead8631(ts, key8631, nowMs, depth9647)) null"))
     }
 
     @Test fun leaders_are_not_forced_until_they_earn_it() {

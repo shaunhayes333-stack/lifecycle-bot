@@ -370,10 +370,35 @@ object StopMarkConfirm8418 {
     const val HOLD_AWAITING_9580 = "STOP_HELD_AWAITING_VENUE_READ_8631"
     const val HOLD_OFF_VENUE_9580 = "STOP_HELD_OFF_VENUE_MARK_UNREAD_8706"
 
+    // ── V5.0.9647 §THE_STOP_IS_JUDGED_AGAINST_THE_LINE_THAT_FIRED_IT — 21 Dec 03:08 (5.0.9645 live), mew (EfTC9D, MOONSHOT):
+    //    the risk clock latched PROTECTIVE_EXIT_CATASTROPHE at -9.24 % (its own lane line), and the sell was called 332 s
+    //    later. The venue read the bag at 0.010969 SOL against 0.011776 cost (-6.85 %) every 3 s; a reason that names no
+    //    depth was given the rapid monitor's -15 % ([impliedStopDepthPct8681]), so every read above -7.5 % refuted the stop
+    //    and ended its breach. It sold when the pool fell to -10.3 %, for 0.010034. The risk clock keeps the line it
+    //    compared ([ProtectiveExitScheduler6450.Latch.thresholdPrice8521]); a risk-clock price-loss stop is now judged
+    //    against that line when it is shallower than the implied one. A named depth still wins; a stop with no implied depth
+    //    (refuted only by a green read) is unchanged; the latch line can only make a stop easier to confirm, never harder.
+    /** Pure: the depth (%) of a latched line at [thresholdPx] for a bag entered at [entryPx]; null when it is not a loss line. */
+    fun latchedDepthPct9647(thresholdPx: Double?, entryPx: Double): Double? {
+        if (thresholdPx == null || !thresholdPx.isFinite() || thresholdPx <= 0.0 || !entryPx.isFinite() || entryPx <= 0.0) return null
+        return ((thresholdPx / entryPx - 1.0) * 100.0).takeIf { it < 0.0 && it >= -100.0 }
+    }
+    /** Pure: the depth a stop is judged against: [implied], or the [latched] line when that is shallower. Never deeper than [implied]. */
+    fun shallowerDepth9647(implied: Double?, latched: Double?): Double? =
+        if (implied == null || latched == null || latched <= implied) implied else latched
+    private fun latchedDepth9647(ts: TokenState, reason: String): Double? {
+        if (!reason.contains("_6450")) return null
+        return try {
+            val latch = com.lifecyclebot.engine.truth.ProtectiveExitScheduler6450.latch(ts.position.positionId) ?: return null
+            latchedDepthPct9647(latch.thresholdPrice8521, ts.position.entryPrice)
+        } catch (_: Throwable) { null }
+    }
+
     fun stopVenueHold9580(ts: TokenState, reason: String, nowMs: Long = System.currentTimeMillis()): String? {
         if (ts.position.isPaperPosition || !ts.position.isOpen || !priceLossStop8489(reason)) return null
         val key8631 = ts.position.positionId.ifBlank { ts.mint }
-        val since = noteBreach9580(key8631, nowMs, stopDepthPct8489(reason) ?: impliedStopDepthPct8681(reason))
+        val depth9647 = stopDepthPct8489(reason) ?: shallowerDepth9647(impliedStopDepthPct8681(reason), latchedDepth9647(ts, reason))
+        val since = noteBreach9580(key8631, nowMs, depth9647)
         // V5.0.8681 — a pool the reserve reader cannot price (concentrated / depth-only venues) never answered, so the stop
         // fired on its mark after the wait (8680 DACITYCOIN: CATASTROPHIC_HARD_BACKSTOP_-25 filled at -7.5 %). The executable
         // sell quote asked during the same wait answers too, when it was observed after the first ask.
@@ -384,11 +409,11 @@ object StopMarkConfirm8418 {
                 val dec = com.lifecyclebot.engine.truth.MintDecimalsAuthority6392.get(ts.mint) ?: ts.tokenMap.decimals ?: 6
                 com.lifecyclebot.engine.truth.MarkIdentityRepairAuthority7236.requestExecutableQuote7301(ts.mint, dec, minGapMs = REASK_GAP_MS_8419)
             } catch (_: Throwable) {}
-            return if (!holdForVenueRead8631(ts, key8631, nowMs, stopDepthPct8489(reason) ?: impliedStopDepthPct8681(reason))) null
+            return if (!holdForVenueRead8631(ts, key8631, nowMs, depth9647)) null
                 else if (nowMs - (noReadSince8631[key8631] ?: nowMs) < NO_READ_HOLD_MS_8631) HOLD_AWAITING_9580 else HOLD_OFF_VENUE_9580
         }
         noReadSince8631.remove(key8631)
-        val depth = stopDepthPct8489(reason) ?: impliedStopDepthPct8681(reason)
+        val depth = depth9647
         if (!venueRefutes8489(pnl, depth)) {
             try { PipelineHealthCollector.labelInc("STOP_CONFIRMED_BY_VENUE_8489") } catch (_: Throwable) {}
             return null
