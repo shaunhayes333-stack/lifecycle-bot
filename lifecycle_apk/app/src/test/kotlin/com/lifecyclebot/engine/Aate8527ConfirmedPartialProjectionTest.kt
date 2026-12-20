@@ -691,8 +691,14 @@ class Aate8527ConfirmedPartialProjectionTest {
         val finalizer = File(root + "engine/sell/SellFinalizationCoordinator.kt").readText()
         assertFalse(finalizer.contains("publishSettled8527()"))
         val live = executor.substringAfter("private fun liveSellInScope7314(")
+        // 9645 publishes a booked slice on the non-terminal return (a full exit that left a remainder: no native close
+        // runs there). The terminal publication is the last one and still follows every native close owner.
         assertTrue(live.indexOf("DipHunterAI.closeDip(tradeId.mint, exitPrice, dipEx") <
-            live.indexOf("nativeCompletion8527.publishSettled8527()"))
+            live.lastIndexOf("nativeCompletion8527.publishSettled8527()"))
+        val early9645 = live.substringBefore("DipHunterAI.closeDip(tradeId.mint, exitPrice, dipEx")
+        assertEquals(1, early9645.split("nativeCompletion8527.publishSettled8527()").size - 1)
+        assertTrue(early9645.substringAfter("if (finality.finalState != com.lifecyclebot.engine.sell.TxMetaSellFinalizer.FinalState.CLEARED) {")
+            .substringBefore("return SellResult.FAILED_RETRYABLE").contains("nativeCompletion8527.publishSettled8527()"))
         assertTrue(live.contains("canonicalSlice8527 = nativeCompletion8527.receipt"))
         val request = executor.substringAfter("private fun requestPartialSellWithDelivery8527(")
             .substringBefore("private fun isNonRouteSellWait")

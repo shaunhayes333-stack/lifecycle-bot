@@ -11920,7 +11920,9 @@ class GoldenTapeRegressionTest {
         // 9536 adds one post-transaction invalidation for a whole durable
         // historical batch. The batch test pins that it occurs only after the
         // SQLite commit; this count keeps every mutation site visible.
-        assertEquals(10, Regex("journalRevision7343\\.incrementAndGet\\(\\)").findAll(h).count())
+        // 9645 adds one: a live BUY row linked to its economic event after the conditional SQLite update succeeds
+        // changes a journal row in memory, so the replay memo must not serve the unlinked row.
+        assertEquals(11, Regex("journalRevision7343\\.incrementAndGet\\(\\)").findAll(h).count())
         assertTrue(h.contains("private fun rawRowsFrame9324(): RawRowsFrame9324 = synchronized(lock) {"))
         assertTrue(h.contains("java.util.Collections.unmodifiableList(ArrayList(trades))"))
         assertTrue(h.contains("val built = ValidRowsMemo7346(raw.revision, cfgBits, out)"))
