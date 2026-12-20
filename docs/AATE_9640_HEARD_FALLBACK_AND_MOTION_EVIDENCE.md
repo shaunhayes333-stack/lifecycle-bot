@@ -45,3 +45,9 @@ The exact Android candidate must compare against named 9639 and retain denominat
 | Release evidence | Required/full XML, signer/security, previous accepted upgrade, runtime dependency, motion evidence, release gate and byte-identical accepted artifact | Any skipped/failed check rejects the installable candidate |
 
 No risk, financial safeguard, limit, wallet, LIVE-mode, route, slippage, stop, floor, exposure or order authority is changed. The $25-to-$1,000,000 after-cost objective remains an evaluation target, not a forecast or permission to trade.
+
+## Test-only successor after exact e80f4e88 failure
+
+The first 9640 main commit `e80f4e8854f4a4af3257ddfe7f7e155b5352f378` failed before Android compilation in the 58-test heard-progress harness. This is retained as a failed attempt, not superseded evidence. `Aate9478DecisionWaitTest` pulsed at 5.999 seconds, thereby owning the global one-second sweep cadence, then incorrectly expected the fallback at 6.000 seconds; production correctly makes that claim eligible at the next sweep, 6.999 seconds, still strictly below ten seconds. `Aate9533HeardRetryBudgetTest` captured the first two of four equal-timestamp mints, then incorrectly assumed the remaining set was the lexical last two. A concurrent map has no lexical tie contract; the causal requirement is that the next cohort is exactly the complement and all four receive one fallback.
+
+The successor changes only those two assertions. It does not skip a suite, change production, extend the fallback beyond ten seconds, permit a third pass or weaken full-mint coverage. Its exact parent is failed `e80f4e88`; accepted 9639 remains the behavioral/device comparison for the unchanged production tree. All Android, device, financial and growth proof remains open.

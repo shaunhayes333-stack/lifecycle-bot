@@ -50,7 +50,8 @@ class Aate9533HeardRetryBudgetTest {
         assertEquals(firstSweep, calls.takeLast(2).toSet())
         clock.sweep9075(t0 + 7_000, true)
         assertEquals(8, calls.size)
-        assertEquals(mints.drop(2).toSet(), calls.takeLast(2).toSet())
+        assertEquals("equal heard timestamps have no lexical ordering contract",
+            mints.toSet() - firstSweep, calls.takeLast(2).toSet())
         clock.sweep9075(t0 + 30_000, true)
         assertEquals(8, calls.size)
     }

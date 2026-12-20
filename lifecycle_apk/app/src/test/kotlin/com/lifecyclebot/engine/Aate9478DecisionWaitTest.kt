@@ -29,13 +29,17 @@ class Aate9478DecisionWaitTest {
             clock.pulse9478(listener, t + 5999)
             assertEquals(1, claims.size)
             clock.pulse9478(listener, t + 6000)
+            assertEquals("the 5.999 s pulse owns the one-second sweep cadence", 1, claims.size)
+            clock.pulse9478(listener, t + 6998)
+            assertEquals(1, claims.size)
+            clock.pulse9478(listener, t + 6999)
             assertEquals(2, claims.size)
             claims.last().finish9321(true)
-            clock.pulse9478(listener, t + 7000)
+            clock.pulse9478(listener, t + 8000)
             assertEquals("a returned fallback remains visible but cannot become a polling loop", 2, claims.size)
             assertNull(clock.timing9087(mint))
-            clock.decided9075(mint, t + 7100, 0L)
-            assertArrayEquals(longArrayOf(t, t + 7100), clock.timing9087(mint))
+            clock.decided9075(mint, t + 8100, 0L)
+            assertArrayEquals(longArrayOf(t, t + 8100), clock.timing9087(mint))
         } finally { clock.resetForTest9075() }
     }
 
