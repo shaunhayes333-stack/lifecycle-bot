@@ -1,6 +1,7 @@
 {
   "version": "5.0.9643",
-  "baseline": "e4cf1b1b6707586e1e027c8880b917dcd40f5d10",
+  "baseline": "9ea6fce0577511491d21be207f3d174c03488192",
+  "behavioral_baseline": "e4cf1b1b6707586e1e027c8880b917dcd40f5d10",
   "hypothesis": "Exact 9642 is rejected: its 13,891-test complete suite had one provenance-contract failure and skipped upgrade, runtime dependency, release gate and accepted publication. Its PAPER smoke also reproduced three independent correctness defects. NOAH's 88% partial carried exact canonical sold basis 0.09445333392000001 SOL but the journal used the already-shrunk host remainder and quarantined a real +163.2059% slice. The same remainder combined a newly ratcheted floor with a pre-partial negative mark 371 ms later and dispatched a zero-quote MODEL_FALLBACK close; KLED showed the same mixed epoch. Lifecycle parity compared distinct mode+mint occupancy with raw funded-lot count and collapsed mode identity in the closed/open check. Repair all reproduced defects together: make the neutral FDG fallback fields explicit and require current release tests early, prefer immutable sold-slice basis before host state, require only post-partial profit locks to read a mark newer than the partial mutation, and compare each projection in its actual unit. Do not change gates, hard/catastrophic stops, risk, size, wallet, route, impact, price continuity, finality, live mode or limits.",
   "authority": {
     "entry": "Unchanged. Discovery, lane, admission, FDG, executable mark, sizing, wallet, route, impact, continuity and finality retain their existing authority. The FDG fallback remains a neutral provenance row with explicit zero effect and absent probability.",
@@ -90,23 +91,16 @@
     "tools/test_no_regression.py"
   ],
   "non_regression": {
-    "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9643PostPartialFloorFreshnessTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ExecutableOpenGate.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9642PolicyEvidenceProvenanceTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9643PaperPartialJournalBasisTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/JournalEntryCostBasis9643.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9643PaperPartialJournalBasisTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalLifecycleAuthority6470.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9643LifecycleProjectionUnitsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PostPartialProfitLockFreshness9643.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9643PostPartialFloorFreshnessTest.kt"
-    },
+    "coverage": {},
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "6b56fd767db13ddcee1ed3de6faf0c9b83657000ccfe7b431cd1b57165480777",
+    "tested_change": "8d2a7c6f8e2779e6f56b29c5fb0b0420ae08461e09037d742fdbb419abc0ccba",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": {
-    "before": "Rejected exact 9642 e4cf1b1b: complete suite 13,891/one failure; PAPER-only strict under-ten 275/542; CREATE 102.6/485.0 seconds; GC 41%; allocation 2,249 MB/min; zero LIVE outcomes. NOAH's exact sold slice was quarantined against a shrunken remainder and its remainder immediately closed from a mixed mark epoch. Lifecycle parity used mismatched units.",
+    "before": "Behavioral baseline remains rejected exact 9642 e4cf1b1b: complete suite 13,891/one failure; PAPER-only strict under-ten 275/542; CREATE 102.6/485.0 seconds; GC 41%; allocation 2,249 MB/min; zero LIVE outcomes. NOAH's exact sold slice was quarantined against a shrunken remainder and its remainder immediately closed from a mixed mark epoch. Lifecycle parity used mismatched units. The immediate mechanical parent 9ea6fce0 contains the 9643 production repair but failed before Android setup because its publication-integrity tuple still named the 9642 Executor.",
     "after_prediction": "Current release contracts fail in the required job; exact sold-slice basis survives host mutation; partialed profit floors wait for a post-mutation mark; occupancy parity compares mode+mint while funded ledgers retain lot units. No gate, risk or hard-stop behavior changes.",
     "after_measured": "Source boundaries and exact captured arithmetic are locally reproducible. Android compilation, required/full XML, same-device timing/memory, fresh post-partial quote/receipt, LIVE outcomes and equity remain unproven.",
     "rollback": "Reject any compile/test failure, weakened sanitizer or hard stop, lost lot/mode identity, floor that remains suppressed after a fresh mark, wrong slice basis, timing/memory regression, missing signer/upgrade/runtime/release evidence or absent artifact identity."

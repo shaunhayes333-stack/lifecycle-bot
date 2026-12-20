@@ -2,7 +2,8 @@
 
 ## Named baseline and acceptance boundary
 
-- Exact rejected-source baseline: `e4cf1b1b6707586e1e027c8880b917dcd40f5d10` (5.0.9642).
+- Behavioral baseline: exact rejected source `e4cf1b1b6707586e1e027c8880b917dcd40f5d10` (5.0.9642).
+- Immediate mechanical parent for the current release check: `9ea6fce0577511491d21be207f3d174c03488192`. It contains the same 9643 production repair but failed before Android setup because its publication-integrity tuple still named the 9642 Executor.
 - Device-behaviour comparison baseline: `daae10cd3d184874dff42e0b162366e822559066` (5.0.9641).
 - This repair does not change mode, position size, capital/risk limits, hard stops, catastrophic exits, safety, route, impact, price-continuity, finality or wallet authority.
 - A green build is mechanical evidence only. Device acceptance still requires an exact fresh partial receipt and a post-partial executable mark; growth acceptance still requires reconciled LIVE after-cost results.
