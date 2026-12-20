@@ -1,6 +1,6 @@
 {
   "version": "5.0.9643",
-  "baseline": "9ea6fce0577511491d21be207f3d174c03488192",
+  "baseline": "571fde745338c4fd2184e1d9654d835fefdfff47",
   "behavioral_baseline": "e4cf1b1b6707586e1e027c8880b917dcd40f5d10",
   "hypothesis": "Exact 9642 is rejected: its 13,891-test complete suite had one provenance-contract failure and skipped upgrade, runtime dependency, release gate and accepted publication. Its PAPER smoke also reproduced three independent correctness defects. NOAH's 88% partial carried exact canonical sold basis 0.09445333392000001 SOL but the journal used the already-shrunk host remainder and quarantined a real +163.2059% slice. The same remainder combined a newly ratcheted floor with a pre-partial negative mark 371 ms later and dispatched a zero-quote MODEL_FALLBACK close; KLED showed the same mixed epoch. Lifecycle parity compared distinct mode+mint occupancy with raw funded-lot count and collapsed mode identity in the closed/open check. Repair all reproduced defects together: make the neutral FDG fallback fields explicit and require current release tests early, prefer immutable sold-slice basis before host state, require only post-partial profit locks to read a mark newer than the partial mutation, and compare each projection in its actual unit. Do not change gates, hard/catastrophic stops, risk, size, wallet, route, impact, price continuity, finality, live mode or limits.",
   "authority": {
@@ -93,14 +93,14 @@
   "non_regression": {
     "coverage": {},
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "8d2a7c6f8e2779e6f56b29c5fb0b0420ae08461e09037d742fdbb419abc0ccba",
+    "tested_change": "d59b895d68cda058109e8cb4b67b883a6fb4f667e6fa019c1a24c74fa211e685",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": {
-    "before": "Behavioral baseline remains rejected exact 9642 e4cf1b1b: complete suite 13,891/one failure; PAPER-only strict under-ten 275/542; CREATE 102.6/485.0 seconds; GC 41%; allocation 2,249 MB/min; zero LIVE outcomes. NOAH's exact sold slice was quarantined against a shrunken remainder and its remainder immediately closed from a mixed mark epoch. Lifecycle parity used mismatched units. The immediate mechanical parent 9ea6fce0 contains the 9643 production repair but failed before Android setup because its publication-integrity tuple still named the 9642 Executor.",
+    "before": "Behavioral baseline remains rejected exact 9642 e4cf1b1b: complete suite 13,891/one failure; PAPER-only strict under-ten 275/542; CREATE 102.6/485.0 seconds; GC 41%; allocation 2,249 MB/min; zero LIVE outcomes. NOAH's exact sold slice was quarantined against a shrunken remainder and its remainder immediately closed from a mixed mark epoch. Lifecycle parity used mismatched units. The 9643 production repair is unchanged from 9ea6fce0. Mechanical parents 4a632414 and 571fde74 were rejected before Android setup by stale fail-closed publication metadata; this evidence-only child binds release scope to exact first parent 571fde745338c4fd2184e1d9654d835fefdfff47.",
     "after_prediction": "Current release contracts fail in the required job; exact sold-slice basis survives host mutation; partialed profit floors wait for a post-mutation mark; occupancy parity compares mode+mint while funded ledgers retain lot units. No gate, risk or hard-stop behavior changes.",
     "after_measured": "Source boundaries and exact captured arithmetic are locally reproducible. Android compilation, required/full XML, same-device timing/memory, fresh post-partial quote/receipt, LIVE outcomes and equity remain unproven.",
     "rollback": "Reject any compile/test failure, weakened sanitizer or hard stop, lost lot/mode identity, floor that remains suppressed after a fresh mark, wrong slice basis, timing/memory regression, missing signer/upgrade/runtime/release evidence or absent artifact identity."
