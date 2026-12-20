@@ -27186,7 +27186,7 @@ if (hotExitHandledSweep) {
                 // oracle → pump.fun serial chain may take 15–20 seconds.  It
                 // is now requested out-of-lease; this entry worker returns and
                 // a later cycle consumes the hydrated mark.
-                requestEntryHydration6647(mint, ts)
+                requestEntryHydration6647(mint, ts, cfg)
                 // V5.0.7147 — `val refreshed = false` was a hardcoded literal,
                 // so the oracleHit field in the gate line below reported false
                 // on every single pass and carried no information whatsoever.
@@ -36028,10 +36028,35 @@ if (hotExitHandledSweep) {
     private val SERVICE_STAMP_CAP_8418 = 4_096
     private val SERVICE_STAMP_TTL_MS_8418 = 10L * 60_000L
 
-    private fun requestEntryHydration6647(mint: String, ts: TokenState) {
+    private fun requestEntryHydration6647(mint: String, ts: TokenState, cfg: BotConfig) {
         if (!entryHydrationPending6647.add(mint)) return
+        // V5.0.9641 — bind the off-lease answer to the exact runtime and token row that requested it. A stop/start,
+        // LIVE/PAPER change or row replacement must never let an old network answer schedule work in its successor.
+        val hydrationGeneration9641 = BotRuntimeController.currentGeneration()
+        val hydrationPaper9641 = RuntimeModeAuthority.isPaper()
+        val beforeHydration9641 = com.lifecyclebot.engine.truth.EntryHydrationWake9641.snapshot9641(ts)
+        fun handoffEntryHydration9641(afterHydration9641: com.lifecyclebot.engine.truth.EntryHydrationWake9641.Snapshot9641) {
+            val hydrationWake9641 = com.lifecyclebot.engine.truth.EntryHydrationWake9641
+            val currentRow9641 = synchronized(status.tokens) { status.tokens[mint] }
+            when {
+                !status.running -> hydrationWake9641.noteRuntimeStopped9641()
+                !BotRuntimeController.isLiveGeneration(hydrationGeneration9641) ->
+                    hydrationWake9641.noteStaleGeneration9641()
+                RuntimeModeAuthority.isPaper() != hydrationPaper9641 ->
+                    hydrationWake9641.noteModeChanged9641()
+                currentRow9641 !== ts -> hydrationWake9641.noteTokenReplaced9641()
+                else -> {
+                    hydrationWake9641.noteRerun9641()
+                    fastLaneEvaluate7277(
+                        mint, cfg, "ENTRY_HYDRATION_LANDED_9641",
+                        onceKey = "$mint|9641|${afterHydration9641.priceObservedAtMs / 10_000L}",
+                    )
+                }
+            }
+        }
         scope.launch(entryHydrationDispatcher8418 + CoroutineName("entry-hydration-${mint.take(8)}")) {
             try {
+                var hydrationAnswerHandedOff9641 = false
                 // V5.0.7273 §CANDIDATES_NEVER_REACHED_THE_FAN_OUT.
                 //
                 // The eight-feed fan-out priced held positions only. A candidate
@@ -36068,6 +36093,16 @@ if (hotExitHandledSweep) {
                             PipelineHealthCollector.labelInc("ENTRY_HYDRATION_FANOUT_PRICED_7273")
                             if (fan7273.corroborated) PipelineHealthCollector.labelInc("ENTRY_HYDRATION_FANOUT_CORROBORATED_7273")
                         } catch (_: Throwable) {}
+                        // A successful fan-out is already the missing causal input. Do not hold its decision wake behind
+                        // the slower serial provider cascade; that cascade may continue collecting cap/liquidity metadata.
+                        val afterFanout9641 = com.lifecyclebot.engine.truth.EntryHydrationWake9641.snapshot9641(ts)
+                        val wake9641 = com.lifecyclebot.engine.truth.EntryHydrationWake9641
+                        if (wake9641.outcome9641(beforeHydration9641, afterFanout9641) ==
+                            com.lifecyclebot.engine.truth.EntryHydrationWake9641.Outcome9641.ADVANCED) {
+                            wake9641.completed9641(beforeHydration9641, afterFanout9641)
+                            handoffEntryHydration9641(afterFanout9641)
+                            hydrationAnswerHandedOff9641 = true
+                        }
                     } else if (fan7273 != null) {
                         try { PipelineHealthCollector.labelInc("ENTRY_HYDRATION_FANOUT_CONTESTED_7273") } catch (_: Throwable) {}
                     } else {
@@ -36076,6 +36111,16 @@ if (hotExitHandledSweep) {
                 }
                 kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                     tryFallbackPriceData(mint, ts)
+                }
+                // V5.0.9641 — the old path discarded tryFallbackPriceData's result. Compare the complete fan-out +
+                // provider cascade instead: either may have accepted the missing price. A wake is a normal full pass,
+                // not an admission; every native, FDG, risk, sizing and execution gate stands.
+                if (!hydrationAnswerHandedOff9641) {
+                    val hydrationWake9641 = com.lifecyclebot.engine.truth.EntryHydrationWake9641
+                    val afterHydration9641 = hydrationWake9641.snapshot9641(ts)
+                    if (hydrationWake9641.completed9641(beforeHydration9641, afterHydration9641) ==
+                        com.lifecyclebot.engine.truth.EntryHydrationWake9641.Outcome9641.ADVANCED)
+                        handoffEntryHydration9641(afterHydration9641)
                 }
             } catch (ce: CancellationException) {
                 throw ce

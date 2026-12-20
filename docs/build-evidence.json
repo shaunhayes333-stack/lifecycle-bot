@@ -1,112 +1,102 @@
 {
-  "version": "5.0.9640",
-  "baseline": "9ff693b48a5c12ddbeb4589e91fdd6c1b49e3249",
-  "hypothesis": "This is a regression-receipt-only successor to failed 9640 test repair 9ff693b4; all production bytes, repaired assertions and the 9639-to-9640 causal prediction remain unchanged. The exact release guard correctly rejected 9ff693b4 because its stored receipt still described e80f4e88's production delta and pre-repair test harness. Bind an empty production delta and the current mandatory harness to exact parent 9ff693b4 without removing, skipping or weakening any regression. Accepted 9639 a1756655 remains the named behavioral/device comparison for the unchanged 9640 production tree.",
+  "version": "5.0.9641",
+  "baseline": "054a40fffaa39ba7dafeef94ca599d6a35499565",
+  "hypothesis": "Accepted 9640 bounded the HEARD scheduler, yet its PAPER device window still missed the strict ten-second target on 250/522 original-heard episodes. Scheduler handoff was mostly complete (172/184 full passes), while 404 passes returned at PAIR_PENDING_HYDRATION and only 22 lane-input callbacks could run. Source trace proves requestEntryHydration6647 can accept a fan-out or fallback provider price after that pre-lane return, but discards the result and never re-runs the exact mint. Bind a newly accepted positive dated price to the requesting generation, mode and TokenState identity, then request the existing full pipeline once. This repairs a causal discovery handoff without granting admission, sizing, risk, route, exit or order authority.",
   "authority": {
-    "size": "Unchanged: FinalDecisionGate seals, capital, wallet, depth, exposure, route minimums and every position-risk constraint retain authority.",
-    "exit": "CoinExit9452 and existing dynamic stop/fluid-floor triggers retain authority. The accounting repair changes only the remaining-basis operand used by an existing physical invariant; the invariant bounds, quarantine consequence, terminal cash authority and receipt requirements remain unchanged."
+    "size": "Unchanged: every lane, FinalDecisionGate seal, wallet, capital, exposure, depth, routable-minimum, position-risk, quote and order-size authority runs on the re-read exactly as on any existing pass.",
+    "exit": "Unchanged: dynamic stops, fluid profit floors, runner reserves, sellability, minimum proceeds, sell route, terminal receipt and cash reconciliation retain authority. The change occurs only after a pre-lane entry hydration answer and does not alter a held lot."
   },
   "regression_risks": [
-    "Removing repeated non-causal HEARD polling could expose a missing input-landing callback; retain one fallback, preserve the original clock and reject any lost unique discovery, qualified offer, FDG identity or decision.",
-    "Remaining basis could be absent or inconsistent in legacy rows; zero/non-finite basis remains non-authoritative, the genuine unsliced mismatch control must still quarantine, and no proceeds or receipt may be invented.",
-    "Separating dashboard transient stderr could hide a real failed final hierarchy; PASS still requires a later valid hierarchy, simultaneous LIVE/Stop/ring state, stable bounds and repeatable changed pixels, while raw transient failures remain an artifact.",
-    "Rethrowing cancellation could stop protective startup work earlier; that is required on service cancellation, while ordinary position and network exceptions must retain their existing log and retry behavior."
+    "A provider that repeats the same mark could create a re-evaluation loop; unchanged, absent or undated prices are classified separately and cannot wake.",
+    "A slow provider answer could outlive Stop/Start, a mode change or token-row replacement; the captured generation, mode, running state and object identity must all still match.",
+    "An extra causal pass consumes worker and heap capacity; retain existing fast-lane single-flight, key the observation to a ten-second slot and measure allocations, GC, PSS, saturation and lost unique mints.",
+    "A newly reached lane may still refuse or lose; no score, missing feature, safety proof, economics, size, route or trade result is invented, and every refusal/no-fill remains in the comparison."
   ],
   "metrics": {
     "discovery": {
-      "mechanism": "Keep one first HEARD claim, one six-second fallback and every exact-mint InputLanded9411 wake; remove only later unchanged three-second full-pipeline polling. Split bounded diagnostic origins into HEARD fallback versus other causal fast-lane wakes.",
-      "measure": "Per full mint/source/episode: first sight, first claim, fallback, causal wakes, qualified offer, FDG identity and final stopping reason; include waiting, censored and unanswered rows.",
-      "acceptance": "No unexplained lost unique mint, source, qualified offer or FDG identity versus named 9639; retry is no greater than first claims and causal changed-input wakes still run.",
-      "missing": "9639 is an independent PAPER window and supplies no matched 9640 device population; 85 prior retries were not proven duplicate and remain an explicit downside."
+      "mechanism": "After the existing no-pair fan-out and fallback cascade, compare the exact mint's accepted price/revision/observation clock and request one ordinary full-pipeline read only when a new usable price landed under the same generation, mode and token row.",
+      "measure": "Per full mint/source/episode: first sight, pair-pending return, hydration completion outcome, scope refusal or rerun, first lane verdict, qualification, FDG identity and exact final reason; include unchanged, no-price, stopped, replaced and censored cases.",
+      "acceptance": "Every newly accepted pre-lane provider price has either one exact current-scope rerun or an explicit scope refusal; no baseline unique mint/stage is lost and unchanged hydration produces no rerun.",
+      "missing": "9640 and the successor are independent opportunity windows. Source classification cannot show how many of 404 pair waits receive a useful provider price or improve unique discovery."
     },
     "buys": {
-      "mechanism": "No gate, admission, sizing, wallet, quote, signing or order change. Less redundant upstream work is expected to free processing without authorising a mint.",
-      "measure": "Every full mint from first sight through setup/lane, qualification, FDG, ticket, call, send, confirmation or exact last refusal; retain no-fills and superseded attempts.",
-      "acceptance": "No duplicated or lost confirmed lot, no safety/economics regression and no confirmed buy with missing provenance.",
-      "missing": "9639 smoke has zero LIVE fills; a source test or PAPER ticket cannot prove recovered buy frequency or selection."
+      "mechanism": "No buy authority changes. A causally answered mint re-enters the same native/lane/FDG/executor path instead of waiting for unrelated supervisor selection.",
+      "measure": "For every rerun: full mint, lane, setup, decision-time inputs, qualified offer, FDG verdict, sealed ticket, call, send, confirmation or last refusal/no-fill; retain duplicate/superseded attempts and exact position ID.",
+      "acceptance": "No duplicate confirmed lot, no bypassed gate, no missing provenance and no reduction in comparable baseline safety/economics refusals; any added confirmed buy has complete exact-mint authority and receipt lineage.",
+      "missing": "9640 smoke has zero LIVE fills. A source test or PAPER path cannot establish recovered LIVE frequency, selection or profitability."
     },
     "decision_delay": {
-      "mechanism": "Bound clock-owned retries at one per original episode while retaining causal wakes and the original first-heard timestamp.",
-      "measure": "Strict original-heard under 5/10 seconds; late, never, waiting and pending; CREATE/PRINT/WATCHLIST p50/p90; first/retry/full/no-full/in-flight and identical-input same-gate denominators by bounded origin.",
-      "acceptance": "Every applicable original-heard decision is strictly under ten seconds with zero hidden cases; no population loss and fewer identical HEARD passes.",
-      "missing": "9639 failed at 166/459 under ten seconds with 145 first claims and 743 retries. The source upper bound is not device timing proof."
+      "mechanism": "A provider answer is handed directly to the exact mint's existing fast lane rather than awaiting an unrelated supervisor cycle; original first-heard time remains unchanged.",
+      "measure": "Strict original-heard under-five/under-ten seconds with passed, late, never, waiting and pending denominators; pair-return-to-provider and provider-to-lane clocks; CREATE/PRINT/WATCHLIST p50/p90; all hydration outcomes.",
+      "acceptance": "Every applicable original-heard decision is strictly under ten seconds with zero hidden late/waiting/never cases, no lost population and no stale-scope wake.",
+      "missing": "9640 failed 250/522 with two pending and CREATE p50/p90 88.3/469.8 seconds. The repair's bounded source path is not phone timing proof."
     },
     "buy_delay": {
-      "mechanism": "No executor timing change; reduced redundant upstream work may reduce queue pressure only.",
-      "measure": "For each confirmed LIVE lot: original heard-to-decision, first lane decision-to-ticket, decision-to-call/send/confirmation, route attempts and exact position receipt.",
-      "acceptance": "All applicable confirmed LIVE buys remain strictly under ten seconds from original sight, with no unknown, expired or unfilled attempt removed.",
-      "missing": "No matched or successor LIVE buy cohort exists."
+      "mechanism": "No executor timing change. A useful pre-lane provider answer can reach lane/FDG sooner; all downstream scheduling, quote, build, send and confirmation logic is unchanged.",
+      "measure": "Per confirmed LIVE lot: original heard-to-first-verdict, qualification, ticket, decision-to-call, call-to-send, send-to-confirmation and total; include unknown, expired, failed and unfilled attempts.",
+      "acceptance": "All applicable confirmed LIVE buys are strictly under ten seconds from original sight, with no unfilled or unknown attempt excluded and no slower comparable leg.",
+      "missing": "Neither the 9640 device window nor source tests contain a matched LIVE confirmed-buy cohort."
     },
     "speed": {
-      "mechanism": "Replace up to repeated three-second full-pipeline HEARD polling with one fallback; add bounded origin telemetry. UI evidence and cancellation fixes prevent misleading diagnostics without adding trading work.",
-      "measure": "Retry/first ratio, identical-input same-gate passes by origin, stage/job bytes, allocation MB/min, GC blocked time, PSS, lane-election/native-sheet latency, worker timeouts and restarts.",
-      "acceptance": "Matched device evidence shows fewer unchanged HEARD passes and lower work without worse unique decisions, latency, GC/PSS or crashes.",
-      "missing": "9639 measured 2,392 MB/min allocation, 726 MB PSS and only 2 cache hits/4,978 locked paths; causal before/after device proof is unavailable."
+      "mechanism": "One causal wake is added only when network hydration changes the accepted price. Existing single-flight and a ten-second observation key bound it; unchanged and unpriced completions do no pipeline work.",
+      "measure": "Hydration completed/advanced/unchanged/unpriced/rerun/scope-refused counts, pass inputs and gates by origin, allocation MB/min, GC blocked time, heap/PSS, lane latency, worker saturation, timeouts, crashes and restarts.",
+      "acceptance": "Matched evidence shows answered mints advance without a material regression in allocations, GC/PSS, worker saturation, crashes or unique decisions; no unchanged-answer loop.",
+      "missing": "9640 used 243 MB heap, 539 MB PSS, 636 GC collections/327 seconds and 2,887 MB/min allocations. Successor device pressure is unknown."
     },
     "profit_capture": {
-      "mechanism": "Use remaining cost basis for an existing remaining-quantity invariant so a valid post-partial lot is not falsely quarantined before terminal settlement. Stop and fluid-floor rules are unchanged.",
-      "measure": "For each exact automated lot: fresh executable net quote, peak, floor movement, trigger, dispatch, applied/claimed/published receipt, partial proceeds, terminal cash and continued path; manual sales separate.",
-      "acceptance": "The captured partial passes the invariant, the unsliced adverse control still quarantines, and a successor post-partial lot reaches one exact reconciled terminal receipt without safety loss.",
-      "missing": "The reproduced TRUMP row is PAPER and had no terminal receipt; no repaired device receipt or automatic LIVE 25-200%/>200% cohort exists."
+      "mechanism": "No exit rule changes. Regression review must prove that entry wake work does not starve the existing dynamic stop, fluid-floor, partial and receipt paths.",
+      "measure": "Each exact automatic lot from fresh executable net quote through peak, floor movement, trigger, dispatch, partials, signed/applied terminal receipt, final cash and continued run; manual/PAPER/shadow/missing separate.",
+      "acceptance": "No comparable stop/floor/receipt regression and at least one exact successor automatic LIVE lot reconciles its complete path; 25-200% and >200% capture remain reported separately.",
+      "missing": "9640 has zero LIVE exit receipts and no active dynamic LIVE exit evidence. Four 9493 cost conflicts including 2X2Nitaj remain unresolved."
     },
     "net_equity": {
-      "mechanism": "No capital or equity formula changes. Prevent a false invariant quarantine from blocking otherwise-valid exact terminal accounting after a partial.",
-      "measure": "Whole-lot realized cash including every fee/partial/terminal leg, marked open risk, external flows, losses, drawdown, 25-200% and >200% automatic buckets, reconciled at common times.",
-      "acceptance": "Positive independently reconciled after-cost LIVE equity without excluding losses, open risk, manual flow or unanswered receipts.",
-      "missing": "Four 9493 cost conflicts including 2X2Nitaj remain open; 9639 has no LIVE outcomes and 9640 has no device/equity evidence."
+      "mechanism": "No capital, cost or equity formula changes. Earlier causally answered evaluation is predicted to improve opportunity handling only; realized growth must be proven separately.",
+      "measure": "Reconciled automatic whole-lot cash after all buy/sell costs and partials, marked open risk, external flows, frequency, losses, drawdown, 25-200% and >200% buckets, at common valuation times.",
+      "acceptance": "Positive independently reconciled after-cost LIVE account equity without excluding losses, manual flows, open inventory, no-fills or unanswered receipts.",
+      "missing": "No matched LIVE outcome or account-equity evidence exists. The $25-to-$1,000,000 research objective remains wholly unproven."
     }
   },
   "sources": [
     "AATE_VERSION",
     "lifecycle_apk/AATE_VERSION",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PassInputs9414.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeardClock9075.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/QuantityInvariantAuthority6500.kt",
-    "ci/live_dashboard_motion.py",
-    "tools/build_evidence.py",
-    ".github/workflows/build.yml",
-    ".github/workflows/runtime-test.yml",
-    "docs/AATE_9640_HEARD_FALLBACK_AND_MOTION_EVIDENCE.md",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TradePath9074.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EntryHydrationWake9641.kt",
+    "docs/AATE_9641_PAIR_HYDRATION_HANDOFF.md",
     "docs/DATA_MAP.md",
     "memory/AATE_ROLLING_AUDIT.md"
   ],
   "tests": [
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9309HeardClockTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9321HeardHandoffTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9414PassInputsTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9478DecisionWaitTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9479RunnerWindowTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9499OfferWakeTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9508HeardProgressTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9533HeardRetryBudgetTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9640PartialBasisInvariantTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9640StartupCancellationTest.kt",
-    "ci/test_live_dashboard_motion.py",
-    "ci/test_runtime_device_checks_8418.py",
-    "tools/build_evidence.py",
-    "tools/test_build_evidence.py",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9641EntryHydrationWakeTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7509SuspendFallbackPriceDataTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/GoldenTapeRegressionTest.kt",
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
     "lifecycle_apk/ci/entry_guard_9529.py",
     "lifecycle_apk/ci/test_spent_move_9527.py",
+    "tools/build_evidence.py",
     "tools/no_regression.py",
     "tools/paired_evidence.py",
+    "tools/test_build_evidence.py",
     "tools/test_no_regression.py"
   ],
   "non_regression": {
-    "coverage": {},
+    "coverage": {
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9641EntryHydrationWakeTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TradePath9074.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9641EntryHydrationWakeTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EntryHydrationWake9641.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9641EntryHydrationWakeTest.kt"
+    },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "0da7fc71ede7a6e0999076ecf073ba29f2c7472fed64a40a4cabc0baef1b81bd",
+    "tested_change": "c8d334d49ebedeb8339f9425a239bb07aa9a7e817195b2f2a4b8c562aa4dae01",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": {
-    "before": "Accepted 9639 a1756655: PAPER only; strict original-heard 166/459 under ten seconds; 145 first HEARD claims and 743 retries; 2,392 MB/min allocation; 726 MB PSS; zero LIVE outcomes. Exact TRUMP partial reached its automatic profit-lock trigger but every terminal attempt was refused after a false remaining-quantity/original-cost quarantine.",
-    "after_prediction": "At most one clock fallback per first claim while all causal InputLanded wakes remain; the captured partial uses 0.0060568703548134345 SOL remaining basis and passes at about $60.19 implied SOL while the unsliced original-cost control still quarantines; cancellation and motion evidence become truthful.",
-    "after_measured": "Failed exact commit e80f4e88 ran 58 heard-progress tests and exposed two stale assertions before Android compilation. Test-only 9ff693b4 corrected them, then the release guard rejected its stale regression receipt before running the harness: no current receipt for its exact parent, empty production delta and changed test harness. This successor changes only that receipt. Exact successor Cortex, Android, XML, device, LIVE fill, automatic close and equity evidence remain unproven.",
-    "rollback": "Reject the test-only successor if any production blob differs from e80f4e88, the complete 58-test heard harness does not pass, the one-fallback cap or under-ten-second assertion is removed, equal-timestamp cohorts lose complete coverage, or any prior Android/release/device/financial rejection condition occurs."
+    "before": "Accepted 9640 054a40ff: PAPER-only; strict original-heard 270/522 under ten seconds, 250 failed and two pending; CREATE p50 88.3 s/p90 469.8 s; heard handoffs 184 with 172 full passes; 404 PAIR_PENDING_HYDRATION returns; only 22 exact InputLanded callbacks; zero LIVE fills/exits; 243 MB heap, 539 MB PSS, 636 GC collections/327 s and 2,887 MB/min allocation.",
+    "after_prediction": "Every newly accepted positive dated provider price following a pre-lane pair return requests one exact current-generation/mode/token full pipeline pass; unchanged/unpriced answers request none. This should shorten provider-to-lane delay without changing any verdict or order authority.",
+    "after_measured": "The isolated 9641 Kotlin helper/source suite passes 4/4 tests. Build-evidence and no-regression tool suites pass 15/15 tests. The workspace cannot reach the Gradle distribution host, so exact Android compilation, full XML, device, LIVE lot and equity evidence remain unproven and must come from the current-head CI candidate.",
+    "rollback": "Reject if unchanged hydration loops, a stopped/old-generation/mode/replaced token wakes, any comparable mint/stage disappears, allocations/GC/PSS materially regress without causal benefit, a protection changes, tests fail, or exact Android/release evidence is incomplete."
   }
 }

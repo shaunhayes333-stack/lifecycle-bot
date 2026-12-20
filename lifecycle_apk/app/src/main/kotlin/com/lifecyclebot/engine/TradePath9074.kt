@@ -145,6 +145,7 @@ object TradePath9074 {
         { com.lifecyclebot.engine.truth.InputLanded9411.line9411() },   // V5.0.9411 — landed lane inputs that re-ran a deferred coin
         { com.lifecyclebot.engine.cortex.CortexCoinStack9287.signalsLine9413() },   // V5.0.9413 — SIGNALS rows written vs unchanged
         { PassInputs9414.line9414() },   // V5.0.9414 — passes that read exactly what the coin's previous pass read
+        { com.lifecyclebot.engine.truth.EntryHydrationWake9641.line9641() },   // V5.0.9641 — provider prices returned to their exact pre-lane mint
         { com.lifecyclebot.engine.truth.BuildClock9418.line9418() },   // V5.0.9418 — where a pump buy's build spends its seconds
         { com.lifecyclebot.network.PumpRoute9118.line9574() },   // V5.0.9574 — migrated-coin routes read in one chain read
         { com.lifecyclebot.engine.truth.WorkerBudget9574.line9574() },   // V5.0.9574 — sent buys the worker budget waited for

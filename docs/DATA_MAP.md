@@ -9750,6 +9750,15 @@ The archived 9230 forest reproduced ten reference cases. Historical closed-bar r
 
 AATE_VERSION and docs/build-evidence.json identify the release and exact comparison revision. The release job checks the two version files, first parent, sources, tests, responsibilities, hypothesis and seven outcome contracts. tools/build_evidence.py retains capture hashes and original lines. tools/paired_evidence.py joins full mint, birth, source, episode, lane and setup on the same replay tape, duration and costs. It records losses, censoring and excluded rows. See docs/BUILD_EVIDENCE.md.
 
+### 5.0.9641 pre-lane pair-hydration answer
+
+`BotService.requestEntryHydration6647` owns the off-lease fan-out and fallback-provider request made after a no-pair entry
+return. `EntryHydrationWake9641` compares the exact `TokenState`'s accepted price, observation time and
+`FeatureRevision8283` before/after that request. A new positive dated price may request one normal full-pipeline re-read
+only while runtime generation, LIVE/PAPER mode and token-object identity still match. It supplies no value, score, lane,
+FDG verdict, size or order authority. `TradePath9074` reports completed/advanced/unchanged/unpriced requests, reruns and
+scope refusals so captures can retain every answered and unanswered case.
+
 OfferWake9499 now counts a dispatch on lease acquisition. FdgBrainChain receives the account record as capital context only. AICrossTalk carries an effective entry signal through an executable ticket to one landed lot. The terminal learner reads EconomicEventSchema6464 legs on that position only. An oracle prediction must have a candidate version, matching lane, mode and position. The live learner needs automatic reconciled cash. Legacy pooled values are excluded from new authority. Queued Cortex votes keep decision time, book and service generation. Broader model caches, module inputs and timing remain under review.
 
 ## 5.0.9502. Charge the simulated path once

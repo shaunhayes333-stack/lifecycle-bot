@@ -23,6 +23,8 @@ class Aate7509SuspendFallbackPriceDataTest {
             .substringBefore("// ═══════════════════════════════════════════════════════════════════════════")
         assertTrue(fn.contains("withContext(kotlinx.coroutines.Dispatchers.IO)"))
         assertTrue(fn.contains("tryFallbackPriceData(mint, ts)"))
+        assertTrue(fn.contains("EntryHydrationWake9641.snapshot9641(ts)"))
+        assertTrue(fn.contains("ENTRY_HYDRATION_LANDED_9641"))
     }
 
     @Test fun all_existing_provider_branches_remain() {
