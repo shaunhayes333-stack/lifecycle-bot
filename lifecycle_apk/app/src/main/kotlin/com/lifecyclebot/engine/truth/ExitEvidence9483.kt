@@ -23,6 +23,11 @@ internal object ExitEvidence9483 {
         reason.isNotBlank() && !manual(reason) && sol.isFinite() && pct.isFinite() &&
             ((sol > 0 && pct > 0) || (sol < 0 && pct < 0) || (sol == 0.0 && pct == 0.0))
 
+    /** V5.0.9648 — the operator's own sale of a position the bot opened, with settled economics: a demonstration, not a bot exit. */
+    fun operatorOutcome9648(reason: String, entrySource: String, sol: Double, pct: Double): Boolean =
+        manual(reason) && !manual(entrySource) && sol.isFinite() && pct.isFinite() &&
+            ((sol > 0 && pct > 0) || (sol < 0 && pct < 0) || (sol == 0.0 && pct == 0.0))
+
     fun inWindow(now: Long, due: Long, grace: Long) = due > 0L && now >= due && now - due <= grace
 
     fun fresh(now: Long, stamp: Long, maxAge: Long) = stamp > 0L && now >= stamp && now - stamp <= maxAge

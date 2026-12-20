@@ -58,7 +58,20 @@ internal object RunnerBank9499 {
         val floor = book.saved(key) ?: return
         if (floor != before || trigger != null) changes.add(
             "key=$key mark=${p.markAtMs} peak=${p.peakPct} net=${p.pnlPct} bankFloor=$floor wholeFloor=$wholeFloor")
-        if (trigger == null || p.pnlPct <= 0.0 || p.pnlPct <= wholeFloor || ts.position !== lot) return
+        if (trigger == null) {
+            // V5.0.9648 — taught by the operator's graded sales (ExitRegret7752.operatorTakeFor9648): the quarter is banked
+            // while the coin is up at the level those sales took, not only after it has fallen back to the bank floor.
+            val take = com.lifecyclebot.engine.truth.ExitRegret7752.operatorTakeFor9648(lane) ?: return
+            if (p.pnlPct < take || p.pnlPct <= wholeFloor || ts.position !== lot) return
+            val last = taught9648[key]
+            if (last != null && p.markAtMs - last < CoinExit9452.SELL_RETRY_MS_9452) return
+            if (taught9648.size > 500) taught9648.clear()
+            taught9648[key] = p.markAtMs
+            requests.incrementAndGet(); taughtRequests9648.incrementAndGet()
+            sell(ts, FRACTION, PREFIX + p.markAtMs + "_" + key.substringAfterLast('|'))
+            return
+        }
+        if (p.pnlPct <= 0.0 || p.pnlPct <= wholeFloor || ts.position !== lot) return
         requests.incrementAndGet()
         sell(ts, FRACTION, PREFIX + trigger + "_" + key.substringAfterLast('|'))
     }
@@ -82,8 +95,18 @@ internal object RunnerBank9499 {
         val whole = LiveProfitLock9499.saved(p, now) ?: return false
         return ts.position === lot && p.peakPct >= ARM && p.pnlPct > maxOf(0.0, whole) &&
             reason == PREFIX + trigger + "_" + p.comparisonKey.substringAfterLast('|') &&
-            book.stillDue(p.comparisonKey, trigger, p.markAtMs, now, p.pnlPct)
+            (book.stillDue(p.comparisonKey, trigger, p.markAtMs, now, p.pnlPct) || taughtDue9648(ts, p, trigger, now))
     }
+
+    private val taught9648 = java.util.concurrent.ConcurrentHashMap<String, Long>()
+    private val taughtRequests9648 = AtomicLong()
+    internal const val TAUGHT_MAX_AGE_MS_9648 = 15_000L
+    /** Pure: a taught bank request made on the mark of [offeredAt] is still the one being sent, on a level still met. */
+    internal fun taughtStillDue9648(offeredAt: Long?, trigger: Long, now: Long, pnlPct: Double, take: Double?): Boolean =
+        offeredAt == trigger && now - trigger in 0L..TAUGHT_MAX_AGE_MS_9648 && take != null && pnlPct >= take
+    private fun taughtDue9648(ts: TokenState, p: Truth.ProfitReturn9465, trigger: Long, now: Long): Boolean =
+        taughtStillDue9648(taught9648[p.comparisonKey], trigger, now, p.pnlPct,
+            com.lifecyclebot.engine.truth.ExitRegret7752.operatorTakeFor9648(RunnerDoctrine8584.entryLane8630(ts)))
 
     internal fun quarter(total: BigInteger, raw: Long): Boolean =
         raw > 0 && total.shiftRight(2) == BigInteger.valueOf(raw)
@@ -105,5 +128,6 @@ internal object RunnerBank9499 {
     }
 
     fun report() = "runnerBank9499[armNet=25% fraction=25% requests=${requests.get()} " +
-        "applied=${applied.get()} unapplied=${refused.get()} invalidated=${invalidated.get()} ${changes.report()}]"
+        "applied=${applied.get()} unapplied=${refused.get()} invalidated=${invalidated.get()} taughtRequests9648=${taughtRequests9648.get()} " +
+        com.lifecyclebot.engine.truth.ExitRegret7752.operatorLine9648() + " ${changes.report()}]"
 }

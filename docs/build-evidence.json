@@ -1,8 +1,8 @@
 {
-  "version": "5.0.9647",
-  "baseline": "46d01f2b454efc8d23d05847ccc8f02c021ba6f8",
+  "version": "5.0.9649",
+  "baseline": "9d0dc3870c6b3de6c08ea249082fb6c69f1110b6",
   "behavioral_baseline": "0bf026832d49dcdcecf33ae353898a8e087ce35d",
-  "hypothesis": "A risk-clock catastrophe stop was refuted by venue reads against an implied -15 % depth instead of the line that fired it (mew: 332 s to the sell call, sold 0.00094 SOL lower). Judge it against the latched line when shallower.",
+  "hypothesis": "The operator's sales of bot-opened positions were never followed by exit learning, and a coin past its 15-minute launch window was never looked at again when it started trading. Grade operator sales in their own books and let them teach the runner bank once proven; wake a coin on a 20-print minute past its launch window through the existing milestone path.",
   "authority": {
     "entry": "Earlier idle-only review without order rights. Preserve first work and recover wake claims. Bind setup, remaining upside, market units, identity and time to the specific observation. Rank ties fractionally in research. No increase to limits or promotion of Cortex.",
     "exit": "Refresh protection inputs after five seconds. Bind clock, lease, receipt and balance to the active lot. Preserve stops, ratchet, executable quote and minimum proceeds. An unknown sale stays pending.",
@@ -134,7 +134,10 @@
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/SolanaOhlcvFeed6916.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/eligibility/EligibilityGate.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/EducationSubLayerAI.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/StopMarkConfirm8418.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/StopMarkConfirm8418.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RunnerBank9499.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ExitEvidence9483.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchPrints8942.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -200,14 +203,19 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9640StartupCancellationTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/HistoricalSourceContracts9330.kt",
     "lifecycle_apk/ci/test_publication_integrity_9541.py",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9647LatchedStopDepthTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9647LatchedStopDepthTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9648OperatorSalesTeachTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9649SecondWaveTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/StopMarkConfirm8418.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9647LatchedStopDepthTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RunnerBank9499.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9648OperatorSalesTeachTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ExitEvidence9483.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9648OperatorSalesTeachTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ExitRegret7752.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9648OperatorSalesTeachTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchPrints8942.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9649SecondWaveTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "3baaddb731d31aa0e3830523b9d4334ffe8c97f33d83a4ac16d8db19182689f8",
+    "tested_change": "a1d595df60376968c9a710b1c1cb631c6ac40575bd48cd5e30333569ebef17f2",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],

@@ -200,7 +200,9 @@ object ExitRegret7752 {
             env.proofState !in setOf("LIVE_FINALIZED", "LIVE_RECONCILED") ||
             env.positionId.isBlank() || env.tradeId.isBlank() || !env.realizedPnlSol.isFinite()) return
         if (nowMs - env.atMs !in 0L..FRESH_CLOSE_MS_7752) return
-        if (env.mint.isBlank() || !ExitEvidence9483.eligibleOutcome(env.exitReason, env.realizedPnlSol, env.realizedReturnPct)) return
+        // V5.0.9648 — the operator's sale of a bot-opened position is followed too, in its own books ([OPERATOR_EXIT_9648]).
+        val operator9648 = ExitEvidence9483.operatorOutcome9648(env.exitReason, env.entrySource, env.realizedPnlSol, env.realizedReturnPct)
+        if (env.mint.isBlank() || (!operator9648 && !ExitEvidence9483.eligibleOutcome(env.exitReason, env.realizedPnlSol, env.realizedReturnPct))) return
         val entryMs = ExitObservationClock.entryFor(env) ?: run { noEntryClock.incrementAndGet(); return }
         val exitPx = observedPrice(env.mint, entryMs, env.atMs, nowMs)
             ?: try {
@@ -210,10 +212,11 @@ object ExitRegret7752 {
             } catch (_: Throwable) { null }
         if (exitPx == null) { noExitMark.incrementAndGet(); return }
         val held = env.atMs - entryMs
-        if (env.holdingTimeMs == held) trackHorizons8379(env, exitPx)
+        if (operator9648) { /* the automatic exits' horizon cohorts stay the bot's own */ }
+        else if (env.holdingTimeMs == held) trackHorizons8379(env, exitPx)
         else trackHorizons8379(env.copy(holdingTimeMs = held), exitPx)
         val due = maxOf(entryMs + HOLD_MS_7752, env.atMs + MIN_AFTER_CLOSE_MS_7752)
-        pending[env.tradeId] = Pending(env.positionId, env.mint, CanonicalLaneIdentity6506.canonical(env.lane), family(env.exitReason), env.realizedReturnPct, exitPx, due,
+        pending[env.tradeId] = Pending(env.positionId, env.mint, CanonicalLaneIdentity6506.canonical(env.lane), if (operator9648) OPERATOR_EXIT_9648 else family(env.exitReason), env.realizedReturnPct, exitPx, due,
             env.exitReason, (held / 60_000L).toInt(), env.entrySetup, env.atMs, env.realizedPnlSol)
         try { PipelineHealthCollector.labelInc("EXIT_REGRET_TRACKED_7752") } catch (_: Throwable) {}
     }
@@ -263,6 +266,22 @@ object ExitRegret7752 {
             }
             receipt9483(p, nowMs, "MARK_ONLY", share, after, hold)
             val kind = ExitEvidence9483.kind(p.family)
+            if (p.family == OPERATOR_EXIT_9648) {
+                // V5.0.9648 — a demonstration is booked in the operator's books only: it never moves the bot's own lane,
+                // family, stop or profit regret, and the sell optimiser is not told an automatic strategy made this sale.
+                synchronized(this) {
+                    byFamily.getOrPut(OPERATOR_EXIT_9648) { Agg() }.add(p.realizedPct, hold, after)
+                    byLane.getOrPut("${p.lane}|$OPERATOR_EXIT_9648") { Agg() }.add(p.realizedPct, hold, after)
+                    if (p.realizedPct > 0.0) {
+                        byFamily.getOrPut(OPERATOR_GREEN_9648) { Agg() }.add(p.realizedPct, hold, after)
+                        byLane.getOrPut("${p.lane}|$OPERATOR_GREEN_9648") { Agg() }.add(p.realizedPct, hold, after)
+                    }
+                }
+                recorded.incrementAndGet()
+                try { PipelineHealthCollector.labelInc("OPERATOR_SALE_GRADED_9648") } catch (_: Throwable) {}
+                persist()
+                continue
+            }
             synchronized(this) {
                 byLane.getOrPut(p.lane) { Agg() }.add(p.realizedPct, hold, after)
                 byFamily.getOrPut(p.family) { Agg() }.add(p.realizedPct, hold, after)
@@ -393,6 +412,50 @@ object ExitRegret7752 {
             }
         }
     }
+
+    // ── V5.0.9648 §THE_OPERATORS_SALES_TEACH_THE_BANK — owner, 21 Dec: "the manual sells must teach the bot".
+    //    5.0.9645 report, 7 days: the operator's 7 sales of bot-opened positions that reached +20 % banked a mean +96 % of a
+    //    +112 % peak (+0.2018 SOL); the bot's 25 own exits of such runs banked +14 % of +40 % (+0.0518 SOL). Every bot exit
+    //    (profit lock, runner trail, runner bank) sells only after a give-back; the operator sells while the coin is up.
+    //    This file dropped every manual close (ExitEvidence9483.eligibleOutcome), so none of those sales was ever followed.
+    //    A manual sale of a position the bot opened is now followed like any exit, in books of its own: what the coin did
+    //    by the hour, and whether holding would have beaten the sale. When at least [OPERATOR_MIN_N_9648] graded sales show
+    //    the operator's sale beat holding, RunnerBank9499 banks its quarter of an untouched runner at the level the
+    //    operator's green sales of that lane took (all lanes until the lane has [OPERATOR_MIN_TAKES_9648]), bounded to
+    //    +25..+100 % net. Tape replay (one hour, 49 launches, current floor and 15 % stop on every arm): banking a quarter
+    //    when +25 / +50 / +100 % prints returned +15.7 / +16.8 / +16.3 % a trade against +15.0 % without it.
+    //    The operator's books never enter the bot's own regret (lane, family, stop and profit multipliers are unchanged),
+    //    and nothing here changes a stop, a floor or the remaining three quarters.
+    internal const val OPERATOR_EXIT_9648 = "OPERATOR_EXIT"
+    internal const val OPERATOR_GREEN_9648 = "OPERATOR_GREEN"
+    const val OPERATOR_MIN_N_9648 = 5
+    const val OPERATOR_MIN_TAKES_9648 = 2
+
+    /** Pure: the net % at which the operator's graded sales say to bank into strength, or null while they prove nothing. */
+    fun operatorTakePct9648(all: Read7877?, green: Read7877?, laneGreen: Read7877?): Double? {
+        if (all == null || all.n < OPERATOR_MIN_N_9648 || green == null || green.n < OPERATOR_MIN_TAKES_9648) return null
+        if (!(all.meanHold <= all.meanRealized) || all.holdBeatShare >= 0.5) return null
+        val src = if (laneGreen != null && laneGreen.n >= OPERATOR_MIN_TAKES_9648) laneGreen else green
+        return src.meanRealized.takeIf { it.isFinite() && it > 0.0 }?.coerceIn(com.lifecyclebot.engine.RunnerBank9499.ARM, 100.0)   // from the bank's own arm to +100 % net
+    }
+
+    /** RunnerBank9499: the taught bank level for [lane], or null. */
+    fun operatorTakeFor9648(lane: String?): Double? = try {
+        ensureLoaded()
+        synchronized(this) {
+            operatorTakePct9648(read(byFamily[OPERATOR_EXIT_9648]), read(byFamily[OPERATOR_GREEN_9648]),
+                read(byLane["${CanonicalLaneIdentity6506.canonical(lane.orEmpty())}|$OPERATOR_GREEN_9648"]))
+        }
+    } catch (_: Throwable) { null }
+
+    fun operatorLine9648(): String = try {
+        ensureLoaded()
+        synchronized(this) {
+            val a = byFamily[OPERATOR_EXIT_9648]; val g = byFamily[OPERATOR_GREEN_9648]
+            "operatorSales9648{" + (if (a == null || a.n == 0) "graded=0" else a.line("all")) + " " + (if (g == null || g.n == 0) "green=0" else g.line("green")) +
+                " takeAt=" + (operatorTakePct9648(read(a), read(g), null)?.let { "%+.0f%%".format(it) } ?: "unproven(need ${OPERATOR_MIN_N_9648} graded, sale beating hold)") + "}"
+        }
+    } catch (_: Throwable) { "operatorSales9648{-}" }
 
     /** Pure: is this exit family a stop (loss-side) exit? */
     fun isStopFamily7925(f: String): Boolean =

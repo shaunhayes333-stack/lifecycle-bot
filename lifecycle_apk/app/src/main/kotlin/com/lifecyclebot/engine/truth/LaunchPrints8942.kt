@@ -26,7 +26,7 @@ object LaunchPrints8942 {
     private const val WINDOW_MS_8942 = 15L * 60_000L
     private const val MAX_TRACKED_8942 = 4_000
 
-    private class Count8942(val firstMs: Long) { var n = 0 }
+    private class Count8942(val firstMs: Long) { var n = 0; var waveStart9649 = 0L; var waveN9649 = 0; var lastWave9649 = 0L; var waves9649 = 0 }
     private val counts = ConcurrentHashMap<String, Count8942>()
     private val fired = ConcurrentHashMap<Int, AtomicLong>()
     private val late = AtomicLong(0L)
@@ -66,6 +66,36 @@ object LaunchPrints8942 {
     }
 
     /** TradeTape8100.launchEvidence8750: one witnessed, live-timed print of [mint] at [eventMs]. */
+    // ── V5.0.9649 §A_COIN_IS_LOOKED_AT_AGAIN_WHEN_IT_STARTS_TRADING_AGAIN — owner, 21 Dec: "it needs to reassess how its
+    //    look at and reading those trading opportunities"; standing: identify a move as it happens, do not fire late.
+    //    5.0.9645 report, the runners coin by coin: a coin is decided in its first seconds, its prints are then dropped
+    //    (HeliusCurveTape8354 keeps prints only for coins the bot cares about), and the print milestones above stop 15
+    //    minutes after its first print. 51 of the 161 charted runners had 20+ prints in a later bucket; on 40 of them the
+    //    peak was 2x or more above the price before that wave (3qQ6vd x84, BAWK x40, Santa x25, INSTAR x22, SI: x1.00 for
+    //    ten minutes, x4.81 at twenty, flagged at 754 s), and the bot flagged them a median of minutes to hours later, off
+    //    a scanner. Every pump.fun print still passes through here, kept or dropped. Past the launch window, [WAVE_N_9649]
+    //    prints of one coin inside [WAVE_WINDOW_MS_9649] run it through the same listener the milestones use (the fast lane
+    //    for a watched coin, the protected intake for an unwatched one: every gate standing), at most once per coin per
+    //    [WAVE_GAP_MS_9649] and [WAVE_PER_MIN_9649] a minute. It is a second look, not a buy rule: no gate, size, floor or
+    //    stop changes. No allocation per print. ──
+    internal const val WAVE_N_9649 = 20
+    internal const val WAVE_WINDOW_MS_9649 = 60_000L
+    internal const val WAVE_GAP_MS_9649 = 10L * 60_000L
+    internal const val WAVE_PER_MIN_9649 = 20
+    internal const val WAVE_CODE_9649 = 1000
+    private val waveAt9649 = java.util.concurrent.ConcurrentLinkedDeque<Long>()
+    private val waves9649 = AtomicLong(0L)
+    private val wavesOverBudget9649 = AtomicLong(0L)
+
+    /** Pure: the print that completes a wave ([windowN] in the window) fires when the coin's last wave is old enough. */
+    internal fun wave9649(windowN: Int, sinceLastWaveMs: Long): Boolean = windowN == WAVE_N_9649 && sinceLastWaveMs >= WAVE_GAP_MS_9649
+
+    private fun waveBudget9649(nowMs: Long): Boolean {
+        while (true) { val h = waveAt9649.peekFirst() ?: break; if (nowMs - h > 60_000L) waveAt9649.pollFirst() else break }
+        if (waveAt9649.size >= WAVE_PER_MIN_9649) return false
+        waveAt9649.addLast(nowMs); return true
+    }
+
     fun onPrint8942(mint: String, eventMs: Long) {
         if (!com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint.trim()) || eventMs <= 0L) return
         if (counts.size > MAX_TRACKED_8942) counts.entries.removeIf { eventMs - it.value.firstMs > WINDOW_MS_8942 }
@@ -78,6 +108,20 @@ object LaunchPrints8942 {
                 try { listener8942?.invoke(mint, n) } catch (_: Throwable) {}
             } else earlyOverBudget9079.incrementAndGet()
             return
+        }
+        if (!inWindow8942(c.firstMs, eventMs)) {
+            val wave = synchronized(c) {
+                if (c.waveStart9649 <= 0L || eventMs - c.waveStart9649 !in 0L..WAVE_WINDOW_MS_9649) { c.waveStart9649 = eventMs; c.waveN9649 = 1 } else c.waveN9649 += 1
+                if (wave9649(c.waveN9649, eventMs - c.lastWave9649)) { c.lastWave9649 = eventMs; c.waves9649 += 1; c.waves9649 } else 0
+            }
+            if (wave > 0) {
+                if (waveBudget9649(System.currentTimeMillis())) {
+                    waves9649.incrementAndGet()
+                    try { PipelineHealthCollector.labelInc("LAUNCH_PRINTS_9649_WAVE") } catch (_: Throwable) {}
+                    try { listener8942?.invoke(mint, WAVE_CODE_9649 + wave.coerceAtMost(9)) } catch (_: Throwable) {}
+                } else wavesOverBudget9649.incrementAndGet()
+                return
+            }
         }
         if (!milestone8942(n)) return
         if (!inWindow8942(c.firstMs, eventMs)) { late.incrementAndGet(); return }
@@ -95,8 +139,8 @@ object LaunchPrints8942 {
 
     fun statusLine8942(): String =
         "launchPrints8942[tracked=${counts.size} early9079{read=${early9079.get()} overBudget=${earlyOverBudget9079.get()} at=$EARLY_N_9079 prints in ${EARLY_WINDOW_MS_9079 / 1000}s} fired{${MILESTONES_8942.joinToString(",") { "$it=${fired[it]?.get() ?: 0}" }}} " +
-            "late=${late.get()} notWatched=${notWatched.get()} intakeAdmitted8945=${admitted8945.get()} rule=a pump.fun launch is run through the full pipeline at its 20th, 40th " +
+            "late=${late.get()} waves9649{read=${waves9649.get()} overBudget=${wavesOverBudget9649.get()} at=$WAVE_N_9649 prints in ${WAVE_WINDOW_MS_9649 / 1000}s past the launch window} notWatched=${notWatched.get()} intakeAdmitted8945=${admitted8945.get()} rule=a pump.fun launch is run through the full pipeline at its 20th, 40th " +
             "and 80th witnessed print within 15 min of its first (the 20th-print entry paid best on the launch paths); no gate bypassed]"
 
-    internal fun resetForTest8942() { earlyAt9079.clear(); early9079.set(0L); earlyOverBudget9079.set(0L); counts.clear(); fired.clear(); late.set(0L); notWatched.set(0L); admitted8945.set(0L); listener8942 = null }
+    internal fun resetForTest8942() { waveAt9649.clear(); waves9649.set(0L); wavesOverBudget9649.set(0L); earlyAt9079.clear(); early9079.set(0L); earlyOverBudget9079.set(0L); counts.clear(); fired.clear(); late.set(0L); notWatched.set(0L); admitted8945.set(0L); listener8942 = null }
 }
