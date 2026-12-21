@@ -214,8 +214,9 @@ object EdgeTruth9248 {
         var last: Double? = entry
         var lastMs = entryMs
         var maxGap = 0L
+        fun netPct9668(px: Double): Double = ((px / entry - 1.0) * 100.0 - COST_PCT_9248).coerceAtLeast(-100.0)
         fun result(net: Double?, status: String, quote: Long = lastMs, witness: Long? = null) =
-            Replay9308(net, last?.let { (it / entry - 1.0) * 100.0 - COST_PCT_9248 }, status,
+            Replay9308(net, last?.let { netPct9668(it) }, status,
                 entryMs, end, quote, witness, maxGap, entry)
         fun stopAt(high: Double): Double = maxOf(entry * (1.0 - STOP_PCT_9248 / 100.0),
             if (high / entry - 1.0 >= TRAIL_ARM_PCT_9248 / 100.0) high * (1.0 - TRAIL_GIVE_PCT_9248 / 100.0) else 0.0)
@@ -233,7 +234,7 @@ object EdgeTruth9248 {
             if (t > end) {
                 if (!PathCompletion9308.witnessedHorizon(lastMs, t, end)) return result(null, "STALE_HORIZON", witness = t)
                 val quote = last ?: return result(null, "AMBIGUOUS_TIME", witness = t)
-                val net = (quote / entry - 1.0) * 100.0 - COST_PCT_9248
+                val net = netPct9668(quote)
                 return if (net.isFinite()) result(net, "HORIZON_MARK", witness = t) else null
             }
             // At the time exit, choosing the first price from a conflicting tie would choose an arbitrary exit price.
@@ -243,7 +244,7 @@ object EdgeTruth9248 {
             val possibleStop = stopAt(nextPeak)
             if (lo == hi) {
                 last = lo; lastMs = t
-                val net = (lo / entry - 1.0) * 100.0 - COST_PCT_9248
+                val net = netPct9668(lo)
                 if (!net.isFinite()) return null
                 if (lo <= oldStop) return result(net, "STOP_OR_TRAIL", witness = t)
                 peak = nextPeak
@@ -260,7 +261,7 @@ object EdgeTruth9248 {
                     exitPrice = px
                 }
                 last = exitPrice; lastMs = t
-                val net = exitPrice?.let { (it / entry - 1.0) * 100.0 - COST_PCT_9248 }
+                val net = exitPrice?.let { netPct9668(it) }
                 return if (net != null && net.isFinite()) result(net, "STOP_OR_TRAIL", witness = t) else null
             } else return result(null, "AMBIGUOUS_TIME", witness = t)
             i = j

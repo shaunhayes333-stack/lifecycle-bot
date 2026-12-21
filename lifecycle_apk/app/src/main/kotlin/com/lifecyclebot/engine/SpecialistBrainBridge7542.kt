@@ -763,7 +763,7 @@ object SpecialistBrainBridge7542 {
         // consensus sorted and compared its CLIPPED 100-point value, which could
         // override a stronger 100-scale specialist and suppress CORE's own vote.
         // V5.0.9663 — collect authoritative eligible opinions directly without intermediate filter+sort copies when size <= 1.
-        val s = ArrayList<NativeLaneOpinion>(4)
+        val s = ArrayList<Opinion>(4)
         for (o in out.values) {
             if (o.authoritative && o.eligible) s.add(o)
         }

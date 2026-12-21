@@ -1,8 +1,8 @@
 {
-  "version": "5.0.9667",
-  "baseline": "135c542feea63bb185654f11ee9b4a7d5d3fcf83",
+  "version": "5.0.9668",
+  "baseline": "be2ad6e1fa76ff56b92b3946239b5d5cb56e8ed5",
   "behavioral_baseline": "b7b7a63436908e3f06dab190232da50fe3e0384a",
-  "hypothesis": "Live-exit failover speed fix (AATE 5.0.9667): tighten PumpFunDirectApi.kt httpClient timeouts (connect 5->3s, read 15->6s, call 12->7s) so stalled PumpPortal sells fail over inside 7s to Jupiter (4.0s p50, 100% landing rate in 20:34:54 report). Driven by AATE_Live_Trades_LIVE_20261221_2030.csv: PUMPPORTAL Call->Send p50=22.9s / max=64.1s (CyDgGBPa -44.46%, -39.68 pts slippage; 3umHFkiM 64.1s over 3 calls). ChartSources7955 GATE 4xx left untouched so missing single pairs do not lock out valid pairs (bars=3000). Live phone/APK/soak outcomes for 5.0.9667 remain UNPROVEN.",
+  "hypothesis": "CI compile + regression repair + spot loss clamp (AATE 5.0.9668): (1) Fix SpecialistBrainBridge7542.kt:766 NativeLaneOpinion -> Opinion compile error blocking 5.0.9663-9667; (2) Guard PendingStreamJson9659.scanTopLevel so null/non-container values return -1 instead of triggering JSONException in Cortex7885.restorePending (11+ CI failures in Aate8871/Aate8404/Aate8417/Aate8401); (3) Clamp EdgeTruth9248.replay9308 spot managed-path net returns at -100.0% so cost subtraction cannot yield impossible <-100% losses (2A8Bnr -102.06%); (4) Restore CatchHead9069.kt substringBeforeLast contract (Aate9071), single-line signature=\"\", recvMs=recvMs in TradeTape8100.kt (Aate8289), and update Aate9333TapeFlowAllocationTest.install() to populate TapeBuf9652 directly. Phone/APK/soak outcomes for 5.0.9668 remain UNPROVEN until CI builds and device installs.",
   "authority": {
     "entry": "Earlier idle-only review without order rights. Preserve first work and recover wake claims. Bind setup, remaining upside, market units, identity and time to the specific observation. Rank ties fractionally in research. No increase to limits or promotion of Cortex.",
     "exit": "Refresh protection inputs after five seconds. Bind clock, lease, receipt and balance to the active lot. Preserve stops, ratchet, executable quote and minimum proceeds. An unknown sale stays pending.",
@@ -256,14 +256,21 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8153StopLatencyTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/Aate8527ObservationFanoutTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8582BuyThePullbackTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9069CatchHeadTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9069CatchHeadTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9411InputLandedRerunsTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9071CatchHeadNotForLaunchesTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9333TapeFlowAllocationTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/PumpFunDirectApi.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpecialistBrainBridge7542.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9411InputLandedRerunsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/PendingStreamJson9659.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CatchHead9069.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9071CatchHeadNotForLaunchesTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EdgeTruth9248.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9333TapeFlowAllocationTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "a1f58f4636d02c17a6adfd10a6b116cfa1f7974483d470d37371bc49af03f3ce",
+    "tested_change": "cb9401e8491879ed19df7a044f7c8f2c185fd3cc78e5c33d55cfa83b8dd347bd",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],

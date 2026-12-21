@@ -186,14 +186,14 @@ internal object PendingStreamJson9659 {
         val ok = forEachObjectEntry(raw, skipWs(raw, 0, raw.length), raw.length) { kStart, kEnd, vStart, vEnd ->
             when {
                 keyEquals(raw, kStart, kEnd, epochField) -> out.epoch = parseIntSlice(raw, vStart, vEnd, 0)
-                keyEquals(raw, kStart, kEnd, "dict") -> { out.dictStart = vStart; out.dictEnd = vEnd }
-                keyEquals(raw, kStart, kEnd, "p") -> { out.pStart = vStart; out.pEnd = vEnd }
-                keyEquals(raw, kStart, kEnd, "outcomes8372") -> { out.outcomesStart = vStart; out.outcomesEnd = vEnd }
-                keyEquals(raw, kStart, kEnd, "cold8372") -> { out.coldStart = vStart; out.coldEnd = vEnd }
-                keyEquals(raw, kStart, kEnd, "g8013") -> { out.g8013Start = vStart; out.g8013End = vEnd }
-                keyEquals(raw, kStart, kEnd, "seal8395") -> { out.sealStart = vStart; out.sealEnd = vEnd }
-                keyEquals(raw, kStart, kEnd, "bound8076") -> { out.boundStart = vStart; out.boundEnd = vEnd }
-                keyEquals(raw, kStart, kEnd, "unpaired8401") -> { out.unpairedStart = vStart; out.unpairedEnd = vEnd }
+                keyEquals(raw, kStart, kEnd, "dict") -> if (vStart < vEnd && raw[vStart] == '[') { out.dictStart = vStart; out.dictEnd = vEnd }
+                keyEquals(raw, kStart, kEnd, "p") -> if (vStart < vEnd && raw[vStart] == '[') { out.pStart = vStart; out.pEnd = vEnd }
+                keyEquals(raw, kStart, kEnd, "outcomes8372") -> if (vStart < vEnd && raw[vStart] == '{') { out.outcomesStart = vStart; out.outcomesEnd = vEnd }
+                keyEquals(raw, kStart, kEnd, "cold8372") -> if (vStart < vEnd && raw[vStart] == '{') { out.coldStart = vStart; out.coldEnd = vEnd }
+                keyEquals(raw, kStart, kEnd, "g8013") -> if (vStart < vEnd && raw[vStart] == '[') { out.g8013Start = vStart; out.g8013End = vEnd }
+                keyEquals(raw, kStart, kEnd, "seal8395") -> if (vStart < vEnd && raw[vStart] == '[') { out.sealStart = vStart; out.sealEnd = vEnd }
+                keyEquals(raw, kStart, kEnd, "bound8076") -> if (vStart < vEnd && raw[vStart] == '[') { out.boundStart = vStart; out.boundEnd = vEnd }
+                keyEquals(raw, kStart, kEnd, "unpaired8401") -> if (vStart < vEnd && raw[vStart] == '[') { out.unpairedStart = vStart; out.unpairedEnd = vEnd }
             }
         }
         return if (ok) out else null

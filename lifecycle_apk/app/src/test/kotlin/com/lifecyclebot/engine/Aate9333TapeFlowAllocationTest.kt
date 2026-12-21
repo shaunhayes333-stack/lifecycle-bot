@@ -22,8 +22,17 @@ class Aate9333TapeFlowAllocationTest {
     @Suppress("UNCHECKED_CAST")
     private fun install(rows: List<TradeTape8100.Trade>) {
         val field = TradeTape8100::class.java.getDeclaredField("tapes").apply { isAccessible = true }
-        val tapes = field.get(TradeTape8100) as ConcurrentHashMap<String, ArrayDeque<TradeTape8100.Trade>>
-        tapes[mint] = ArrayDeque(rows)
+        val tapes = field.get(TradeTape8100) as ConcurrentHashMap<String, TradeTape8100.TapeBuf9652>
+        val buf = TradeTape8100.TapeBuf9652()
+        for (r in rows) {
+            buf.insertOrdered(
+                r.atMs, r.priceSol, r.sol, r.isBuy, r.priceOnly,
+                com.lifecyclebot.engine.truth.MintInterner9650.intern(r.source),
+                com.lifecyclebot.engine.truth.MintInterner9650.intern(r.pool),
+                r.recvMs, r.tokenQty, r.inferred, r.sourceTimeKnown8386,
+            )
+        }
+        tapes[mint] = buf
     }
 
     private fun bits(expected: Double, actual: Double?) {

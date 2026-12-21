@@ -234,8 +234,7 @@ object CatchHead9069 {
             com.lifecyclebot.engine.JobCost8813.cooperate9043()
             val key = keyOf9069(line) ?: continue
             val byLane = paths[key] ?: continue
-            val sep = key.lastIndexOf('|')
-            if (sep > 0 && launchMint9071(key.substring(0, sep))) continue   // V5.0.9071 — not for launches
+            if (launchMint9071(key.substringBeforeLast('|'))) continue   // V5.0.9071 — not for launches
             val o = try { org.json.JSONObject(line) } catch (_: Throwable) { continue }
             val lane = o.optString("lane", "")
             // Removing consumed (key, lane) eliminates HashSet<Pair<String, String>> allocations.

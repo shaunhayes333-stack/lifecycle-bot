@@ -556,4 +556,26 @@ class Aate9650ProductionRepairsTest {
         assertFalse(com.lifecyclebot.engine.cortex.LaneCheatSheet8323.liveProvenAvoid9666("EXPRESS", ""))
         assertFalse(com.lifecyclebot.engine.cortex.LaneCheatSheet8323.liveProvenAvoid9666("EXPRESS", "UNKNOWN_SETUP_9666"))
     }
+
+    @Test
+    fun nullSectionsAndManagedNetClamp9668() {
+        val raw = """{"forwardEpoch8521":1,"dict":null,"p":[],"outcomes8372":null,"cold8372":null,"g8013":null,"seal8395":null,"bound8076":null}"""
+        val sec = com.lifecyclebot.engine.cortex.PendingStreamJson9659.scanTopLevel(raw, "forwardEpoch8521")
+        assertNotNull(sec)
+        assertEquals(1, sec!!.epoch)
+        assertEquals(-1, sec.dictStart)
+        assertTrue(sec.pStart >= 0)
+        assertEquals(-1, sec.outcomesStart)
+        assertEquals(-1, sec.coldStart)
+        assertEquals(-1, sec.g8013Start)
+        assertEquals(-1, sec.sealStart)
+        assertEquals(-1, sec.boundStart)
+
+        // Spot loss after subtracting round-trip cost must never go below -100.0% (2A8Bnr -102.06% regression).
+        val t0 = 1_797_800_000_000L
+        val crash = listOf(t0 to 1.0, t0 + 1_000L to 0.001, t0 + 5_000L to 0.001)
+        val net = com.lifecyclebot.engine.truth.EdgeTruth9248.managedNet9248(crash, t0)
+        assertNotNull(net)
+        assertTrue("expected net >= -100.0, got $net", net!! >= -100.0)
+    }
 }
