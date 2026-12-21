@@ -1,8 +1,8 @@
 {
-  "version": "5.0.9656",
-  "baseline": "3a8b40394defb5b84176e826a12882de9bcec54a",
+  "version": "5.0.9657",
+  "baseline": "3662157830dc659567f6c49ba3f9f965ac28350c",
   "behavioral_baseline": "b7b7a63436908e3f06dab190232da50fe3e0384a",
-  "hypothesis": "Cumulative P0 persistence & restore allocation repair batch 7 (AATE 5.0.9656): add per-lane revision tracking and cached lane JSON in LanePlaybook7907 + PlaybookCheckpointImage9310 so unchanged lanes are never cloned (detached8386) or re-encoded on checkpoint (JDK 21 bench 200 saves x 14 lanes x 120 stats, 1 dirty lane: 157,462->48,881 KB, -69.0%, 261.3->19.5 ms, 13.43x faster, lenMatch=true); replace JSONObject receipt build in SAVE_BATCH_8901 with StringBuilder+SnapshotEncoding9310.quote; and replace boxed ArrayList<Double>/ArrayList<Int> in Cortex7885.decodeGraded8372 with pre-sized DoubleArray/IntArray (JDK 21 bench 10k rows x 60 voters: 202,886->36,172 KB, -82.2%, sumMatch=true). Live phone/APK/soak outcomes remain UNPROVEN.",
+  "hypothesis": "Cumulative P0 labeler hot-loop allocation repair batch 8 (AATE 5.0.9657): ForwardReturnLabeler7731.tickOnce8442 single-lookup markForTick hit check, pre-sized dueUnpriced7737, single-call cached LabelEvidence8386.status on ineligible marks, primitive priorPx9657/priorPxAt9657 replacing boxed Pair<Double, Long> per accepted observation (JDK 21 bench 200x3,300 obs: 21,492.9->0.0 KB, -100%), and in-place sort + single pre-sized ArrayList for due7737 replacing sortedBy+map+plus chains (500 ticks x 600 due + 80 fresh + 40 shadow: 9,733.6->3,473.6 KB, -64.3%, 48.3->27.1 ms, 1.78x faster). Preserves Aate8521ForwardCoverageTest reflection/text contracts intact. Live phone/APK/soak outcomes remain UNPROVEN.",
   "authority": {
     "entry": "Earlier idle-only review without order rights. Preserve first work and recover wake claims. Bind setup, remaining upside, market units, identity and time to the specific observation. Rank ties fractionally in research. No increase to limits or promotion of Cortex.",
     "exit": "Refresh protection inputs after five seconds. Bind clock, lease, receipt and balance to the active lot. Preserve stops, ratchet, executable quote and minimum proceeds. An unknown sale stays pending.",
@@ -141,6 +141,7 @@
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/FastLaneClaims9321.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/FastLaneRetry9054.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/FinalityReceiptFlush.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ForwardReturnLabeler7731.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/GhostCloseFromFinalizedSell8264.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/GrowthAccounting9528.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeardClock9075.kt",
@@ -258,12 +259,10 @@
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/Cortex7885.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/LanePlaybook7907.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/PlaybookCheckpointImage9310.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ForwardReturnLabeler7731.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "337eb341cd1d36f1107d064a18ec6283bbc1dab4a7d9f65cf57fcba4c46bd509",
+    "tested_change": "684b703f596cabdb611180cd4e350ba023f04d3ebc6e6dce08ac1518d3dde7b7",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],

@@ -4218,7 +4218,8 @@ object ForwardReturnLabeler7731 {
         val priceFor: (String) -> Double? = { m -> priceFor0(m) ?: com.lifecyclebot.engine.cortex.CrossAssetCortex7931.priceFor(m, nowMs) }
         val marksByMint = HashMap<String, LabelMark8386?>()
         fun markForTick(mint: String): LabelMark8386? {
-            if (marksByMint.containsKey(mint)) return marksByMint[mint]
+            val hit = marksByMint[mint]
+            if (hit != null || marksByMint.containsKey(mint)) return hit
             val m9414 = com.lifecyclebot.engine.AllocMeter9261.begin9263()   // V5.0.9414 — measurement: the LOOP's parts
             return typedMark8386(mint, priceFor, nowMs).also { marksByMint[mint] = it; com.lifecyclebot.engine.AllocMeter9261.end9263("LABELER_LOOP_MARK_9414", m9414) }
         }
@@ -4279,7 +4280,7 @@ object ForwardReturnLabeler7731 {
         try { DowntimeRecovery8430.drain8430(nowMs) } catch (_: Throwable) {}   // V5.0.8430 — one bounded candle fetch when the provider is idle
         if (pending.isEmpty() && freshUnpriced7737.isEmpty() && shadowWanted8442.isEmpty()) return
         sec9366(sec9366, 0)
-        val dueUnpriced7737 = ArrayList<Pair<String, Long>>()
+        val dueUnpriced7737 = ArrayList<Pair<String, Long>>(minOf(pending.size, 256))
         // All lanes use the same observed mark for a mint at this tick's cutoff.
         for ((key, o) in pending.entries) {
             val age = nowMs - o.atMs
@@ -4354,9 +4355,10 @@ object ForwardReturnLabeler7731 {
             }
             // Validate against the original typed basis BEFORE a rebase can erase a decimals/units mismatch.
             if (!LabelEvidence8386.eligible(o.basis8386.mark,mark8386)) {
-                skip8891(o, SKIP_ELIGIBILITY_8891, LabelEvidence8386.status(o.basis8386.mark, mark8386), mark8386)
+                val st9657 = LabelEvidence8386.status(o.basis8386.mark, mark8386)
+                skip8891(o, SKIP_ELIGIBILITY_8891, st9657, mark8386)
                 o.lastMark8386=mark8386
-                try { PipelineHealthCollector.labelInc("FORWARD_LABEL_${LabelEvidence8386.status(o.basis8386.mark,mark8386)}") } catch (_: Throwable) {}
+                try { PipelineHealthCollector.labelInc("FORWARD_LABEL_$st9657") } catch (_: Throwable) {}
                 continue
             }
             if (mark8386.observedAtMs <= o.lastPxAtMs) skip8891(o, SKIP_CACHE_8891, "CACHE_READ", mark8386)   // V5.0.8891 — counted
@@ -4472,7 +4474,8 @@ object ForwardReturnLabeler7731 {
             if (gross > o.peakPct) { o.peakPct = gross; o.peakAtMs7955 = mark8386.observedAtMs; o.dipBeforePeak7962 = o.minPct7962; o.peakMark9043 = mark8386 }
             // V5.0.8071 — the level the price held long enough to sell into.
             synchronized(o.recent8071) { o.heldPeak8071 = heldPeakStep8071(o.recent8071, mark8386.observedAtMs, gross, o.heldPeak8071); notePathHeld8366(o, mark8386.observedAtMs, gross) }
-            val priorPx7944 = o.lastPx to o.lastPxAtMs
+            val priorPx9657 = o.lastPx
+            val priorPxAt9657 = o.lastPxAtMs
             o.lastPx = px; o.lastPxAtMs = mark8386.observedAtMs
             val net = netPct(o.entryPrice, px, o.costPct).coerceAtMost(NET_CEILING_PCT_7738)
             gradeTiming8528(o, mark8386, nowMs)
@@ -4490,7 +4493,7 @@ object ForwardReturnLabeler7731 {
                 // last ACCEPTED in-window mark may label it; otherwise one exact unavailable terminal.
                 // This late price is being rolled back. It cannot also be the fourth accepted mark.
                 o.accepted8891--
-                o.lastPx = priorPx7944.first; o.lastPxAtMs = priorPx7944.second
+                o.lastPx = priorPx9657; o.lastPxAtMs = priorPxAt9657
                 o.lastAcceptedMark8395 = priorAccepted8395; o.lastMark8386 = priorAccepted8395
                 o.lateMark8418 = true   // V5.0.8418 — if this closes unavailable, its mark came after the window
                 expired8395(key, o, null, maxOf(nowMs, deadline8395(o)))
@@ -4526,7 +4529,12 @@ object ForwardReturnLabeler7731 {
             val mark = try { markForTick(m) } catch (_: Throwable) { null }
             liveMark8454(mark) && nowMs - (mark?.observedAtMs ?: 0L) in 0L until MARK_MAX_AGE_MS_7731 / 2
         }
-        val due7737 = rotateDue7809(dueUnpriced7737.sortedBy { it.second }.map { it.first } + freshUnpriced7737 + shadow8442, nowMs)
+        dueUnpriced7737.sortWith { a, b -> java.lang.Long.compare(a.second, b.second) }
+        val combined9657 = ArrayList<String>(dueUnpriced7737.size + freshUnpriced7737.size + shadow8442.size)
+        for (i in 0 until dueUnpriced7737.size) combined9657.add(dueUnpriced7737[i].first)
+        if (freshUnpriced7737.isNotEmpty()) combined9657.addAll(freshUnpriced7737)
+        if (shadow8442.isNotEmpty()) combined9657.addAll(shadow8442)
+        val due7737 = rotateDue7809(combined9657, nowMs)
         if (due7737.isNotEmpty()) fetchOffWatchMarks7737(due7737, nowMs)
         sec9366(sec9366, 2)
         // Checkpoint live observations even before the first batch of 25 labels matures.

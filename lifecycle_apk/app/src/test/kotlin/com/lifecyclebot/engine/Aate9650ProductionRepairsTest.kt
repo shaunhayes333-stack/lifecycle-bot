@@ -395,4 +395,15 @@ class Aate9650ProductionRepairsTest {
         assertTrue(pbSrc.contains("bookLaneRev9656[lane] = (bookLaneRev9656[lane] ?: 0L) + 1L"))
         assertTrue(pbSrc.contains("encodedDirtyBookLanes9656()"))
     }
+
+    @Test
+    fun forwardReturnLabelerHotLoopAllocRepairs9657() {
+        val src = java.io.File("src/main/kotlin/com/lifecyclebot/engine/truth/ForwardReturnLabeler7731.kt").readText()
+        assertTrue("must use single-lookup markForTick", src.contains("if (hit != null || marksByMint.containsKey(mint)) return hit"))
+        assertTrue("must cache LabelEvidence8386.status once", src.contains("val st9657 = LabelEvidence8386.status(o.basis8386.mark, mark8386)"))
+        assertTrue("must avoid boxed priorPx Pair", src.contains("val priorPx9657 = o.lastPx"))
+        assertFalse("old boxed priorPx Pair must be gone", src.contains("val priorPx7944 = o.lastPx to o.lastPxAtMs"))
+        assertTrue("must sort dueUnpriced7737 in place", src.contains("dueUnpriced7737.sortWith { a, b -> java.lang.Long.compare(a.second, b.second) }"))
+        assertTrue("Aate8521 contract preserved", src.contains("queueIndependentRefresh8521(o, observed8386, nowMs, dueUnpriced7737)"))
+    }
 }
