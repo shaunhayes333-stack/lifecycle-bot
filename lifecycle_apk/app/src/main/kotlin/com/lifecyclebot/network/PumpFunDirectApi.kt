@@ -43,11 +43,13 @@ object PumpFunDirectApi {
     private const val TAG = "PumpFunDirectApi"
     private const val URL = "https://pumpportal.fun/api/trade-local"
 
+    // V5.0.9667 — live CSV 20261221_2030: PUMPPORTAL Call->Send p50=22.9s / max=64.1s (CyDgGBPa -39.68 pts),
+    // whereas JUPITER p50=4.0s with 100% landing rate. Fail over inside 7s instead of burning 12-15s per stall.
     private val httpClient: OkHttpClient by lazy {
         SharedHttpClient.builder()
-            .connectTimeout(5, TimeUnit.SECONDS)
-            .readTimeout(15, TimeUnit.SECONDS)
-            .callTimeout(12, TimeUnit.SECONDS)
+            .connectTimeout(3, TimeUnit.SECONDS)
+            .readTimeout(6, TimeUnit.SECONDS)
+            .callTimeout(7, TimeUnit.SECONDS)
             .build()
     }
 

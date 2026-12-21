@@ -1,8 +1,8 @@
 {
-  "version": "5.0.9666",
-  "baseline": "d1f01a06699b01af7bc78d953365469800826514",
+  "version": "5.0.9667",
+  "baseline": "135c542feea63bb185654f11ee9b4a7d5d3fcf83",
   "behavioral_baseline": "b7b7a63436908e3f06dab190232da50fe3e0384a",
-  "hypothesis": "Owner-approved sanity-checked rule & RPC reliability fixes (AATE 5.0.9666), driven directly by AATE_Live_Trades_LIVE_20261221_2030.csv and S22 Ultra 5.0.9652@60d11867d report (20:34:54): (1) LaneCheatSheet8323.kt + CandidateAdmission8136.kt (R113 updated with approval & history): bind SHEET_AVOID_8323 on LIVE whenever LaneCheatSheet8323.liveProvenAvoid9666 confirms 2+ real closed live losses on that exact (lane, setup) (reuses existing liveLosing8323). CSV evidence: AVOID_ADVISORY went 1W/7L (-0.017835 SOL, -13.33% avg = 61.6% of all closed losses; sole win +0.17% / $0.0015), whereas blank went 3W/5L (+0.007411 SOL, +11.29% avg). Preserves PAPER learning, FAVOUR/NEUTRAL setups, reprobes=20, and R113 endpoint/short-key target-book isolation. (2) SolanaWallet.kt: widen fastHttp token-read timeouts (connect 1.5->2s, read 3.5->5s, call 4->6s) and ladderDeadlineMs7210 (9->14s) to match observed 2.56-3.29s provider latencies and eliminate spurious WALLET_BLIND_8074 blocks (112 FDG / 1,984 lane refusals on healthy wallet). Live phone/APK/soak outcomes for 5.0.9666 remain UNPROVEN.",
+  "hypothesis": "Live-exit failover speed fix (AATE 5.0.9667): tighten PumpFunDirectApi.kt httpClient timeouts (connect 5->3s, read 15->6s, call 12->7s) so stalled PumpPortal sells fail over inside 7s to Jupiter (4.0s p50, 100% landing rate in 20:34:54 report). Driven by AATE_Live_Trades_LIVE_20261221_2030.csv: PUMPPORTAL Call->Send p50=22.9s / max=64.1s (CyDgGBPa -44.46%, -39.68 pts slippage; 3umHFkiM 64.1s over 3 calls). ChartSources7955 GATE 4xx left untouched so missing single pairs do not lock out valid pairs (bars=3000). Live phone/APK/soak outcomes for 5.0.9667 remain UNPROVEN.",
   "authority": {
     "entry": "Earlier idle-only review without order rights. Preserve first work and recover wake claims. Bind setup, remaining upside, market units, identity and time to the specific observation. Rank ties fractionally in research. No increase to limits or promotion of Cortex.",
     "exit": "Refresh protection inputs after five seconds. Bind clock, lease, receipt and balance to the active lot. Preserve stops, ratchet, executable quote and minimum proceeds. An unknown sale stays pending.",
@@ -260,12 +260,10 @@
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/LaneCheatSheet8323.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/SolanaWallet.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/PumpFunDirectApi.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "89a862ec803e1e13e2979058d3498b80d7a587ab934f8f951b791646d131b96e",
+    "tested_change": "a1f58f4636d02c17a6adfd10a6b116cfa1f7974483d470d37371bc49af03f3ce",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
