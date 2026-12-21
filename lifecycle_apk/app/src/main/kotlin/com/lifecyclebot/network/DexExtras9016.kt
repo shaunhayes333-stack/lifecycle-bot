@@ -73,7 +73,7 @@ object DexExtras9016 {
     private val wsHttp: OkHttpClient by lazy {
         SharedHttpClient.builder().connectTimeout(10, TimeUnit.SECONDS).readTimeout(0, TimeUnit.MILLISECONDS).pingInterval(30, TimeUnit.SECONDS).build()
     }
-    private val io = com.lifecyclebot.util.AppDispatchers.lowPriorityResearch
+    private val io = com.lifecyclebot.util.AppDispatchers.liveMarketAux
     private val busy = AtomicBoolean(false)
 
     private val metas = ConcurrentHashMap<String, Meta>()

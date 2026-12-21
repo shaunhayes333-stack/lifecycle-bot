@@ -13,7 +13,7 @@ object RuntimeDoctor {
     @Volatile private var lastTickAtMs: Long = 0L
     @Volatile private var tickInFlight: Boolean = false
     private const val HOT_LOOP_TICK_MIN_INTERVAL_MS = 30_000L
-    private val doctorExecutor: java.util.concurrent.ExecutorService = com.lifecyclebot.util.AppDispatchers.lowPriorityPersistence
+    private val doctorExecutor: java.util.concurrent.ExecutorService = com.lifecyclebot.util.AppDispatchers.lowPriorityHeavyIo
     private val recentFaults = java.util.concurrent.ConcurrentLinkedDeque<InvariantGuardian.Fault>()
     @Volatile private var lastHeavyMitigationAtMs: Long = 0L
     @Volatile private var lastHeavyWorkerTimeout: Long = 0L

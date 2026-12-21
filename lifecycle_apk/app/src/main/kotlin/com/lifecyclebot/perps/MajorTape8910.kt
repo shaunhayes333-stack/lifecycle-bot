@@ -49,7 +49,7 @@ object MajorTape8910 {
     private val failed = AtomicLong(0L)
     private val derivFetched = AtomicLong(0L)
     private val derivFailed = AtomicLong(0L)
-    private val io = com.lifecyclebot.util.AppDispatchers.lowPriorityResearch
+    private val io = com.lifecyclebot.util.AppDispatchers.liveMarketAux
     private val client by lazy { SharedHttpClient.builder().connectTimeout(8, TimeUnit.SECONDS).readTimeout(8, TimeUnit.SECONDS).build() }
 
     // ── pure ──

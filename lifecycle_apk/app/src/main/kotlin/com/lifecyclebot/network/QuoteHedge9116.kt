@@ -28,7 +28,7 @@ object QuoteHedge9116 {
             12, 12, 30L, java.util.concurrent.TimeUnit.SECONDS,
             java.util.concurrent.LinkedBlockingQueue<Runnable>(32),
             { r -> Thread(r, "quote-hedge-9116").apply { isDaemon = true } },
-            java.util.concurrent.ThreadPoolExecutor.CallerRunsPolicy(),
+            java.util.concurrent.ThreadPoolExecutor.AbortPolicy(),
         ).apply { allowCoreThreadTimeOut(true) }
     }
     private val counts = ConcurrentHashMap<String, AtomicLong>()
@@ -44,14 +44,18 @@ object QuoteHedge9116 {
     internal fun <T> race9116(primary: () -> T, secondary: () -> T, hedgeAfterMs: Long = HEDGE_AFTER_MS_9116,
                      deadlineMs: Long = DEADLINE_MS_9116, exec: ExecutorService = pool): Won9116<T> {
         val t0 = System.currentTimeMillis()
-        val p: Future<T> = exec.submit(Callable { primary() })
-        var s: Future<T>? = null
         var pErr: Throwable? = null
+        val p: Future<T>? = try {
+            exec.submit(Callable { primary() })
+        } catch (e: java.util.concurrent.RejectedExecutionException) {
+            pErr = e; inc("rejected"); null
+        }
+        var s: Future<T>? = null
         var sErr: Throwable? = null
         try {
             while (true) {
                 val now = System.currentTimeMillis()
-                if (p.isDone && pErr == null) {
+                if (p != null && p.isDone && pErr == null) {
                     try { return Won9116(p.get(), false, null).also { inc(if (s == null) "primaryInTime" else "primaryWonHedged") } }
                     catch (e: java.util.concurrent.ExecutionException) { pErr = e.cause ?: e }
                     catch (e: Throwable) { pErr = e }
@@ -62,20 +66,24 @@ object QuoteHedge9116 {
                     catch (e: java.util.concurrent.ExecutionException) { sErr = e.cause ?: e }
                     catch (e: Throwable) { sErr = e }
                 }
-                if (s == null && (pErr != null || now - t0 >= hedgeAfterMs)) {
-                    s = exec.submit(Callable { secondary() }); inc("hedged")
+                if (s == null && sErr == null && (pErr != null || now - t0 >= hedgeAfterMs)) {
+                    s = try {
+                        exec.submit(Callable { secondary() }).also { inc("hedged") }
+                    } catch (e: java.util.concurrent.RejectedExecutionException) {
+                        sErr = e; inc("rejected"); null
+                    }
                 }
                 if (pErr != null && sErr != null) { inc("bothFailed"); throw (sErr as? Exception ?: RuntimeException(sErr)) }
                 if (now - t0 >= deadlineMs) { inc("deadline"); throw DeadlineReached(deadlineMs) }
                 Thread.sleep(POLL_MS_9116)
             }
         } finally {
-            if (!p.isDone) p.cancel(true)
+            p?.let { if (!it.isDone) it.cancel(true) }
             s?.let { if (!it.isDone) it.cancel(true) }
         }
     }
 
-    fun statusLine9116(): String = "quoteHedge9116{" + listOf("primaryInTime", "hedged", "primaryWonHedged", "secondaryWon", "bothFailed", "deadline")
+    fun statusLine9116(): String = "quoteHedge9116{" + listOf("primaryInTime", "hedged", "primaryWonHedged", "secondaryWon", "bothFailed", "deadline", "rejected")
         .joinToString(" ") { "$it=${counts[it]?.get() ?: 0}" } + " hedgeAfterMs=$HEDGE_AFTER_MS_9116 deadlineMs=$DEADLINE_MS_9116}"
 
     internal fun resetForTest9116() { counts.clear() }

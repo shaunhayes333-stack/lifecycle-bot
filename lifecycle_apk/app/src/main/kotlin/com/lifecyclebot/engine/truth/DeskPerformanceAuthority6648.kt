@@ -44,7 +44,7 @@ object DeskPerformanceAuthority6648 {
     private val cache = ConcurrentHashMap<String, Snapshot>()
     private val refreshRunning = AtomicBoolean(false)
     private val lastRefreshMs = AtomicLong(0L)
-    private val io = com.lifecyclebot.util.AppDispatchers.lowPriorityPersistence
+    private val io = com.lifecyclebot.util.AppDispatchers.lowPriorityHeavyIo
 
     fun snapshot(book: Book, mode: String = "paper"): Snapshot {
         refreshAsync()

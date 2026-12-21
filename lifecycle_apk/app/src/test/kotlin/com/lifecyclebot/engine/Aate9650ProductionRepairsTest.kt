@@ -618,4 +618,45 @@ class Aate9650ProductionRepairsTest {
         assertEquals(0.70, com.lifecyclebot.engine.RunnerDoctrine8584.DEFAULT_LIVE_KEEP_9669, 0.0)
         assertEquals(0.70, com.lifecyclebot.engine.RunnerDoctrine8584.liveKeep9135("SHITCOIN"), 0.0)
     }
+
+    @Test
+    fun executorIsolationAndAbortPolicy9674() {
+        // 9674: live market/cost auxiliary feeds, slow heavy IO, durable ledger writes, and offline research
+        // must sit on four distinct pools so slow LLM/replay or report generation cannot starve live/ledger work.
+        val live = com.lifecyclebot.util.AppDispatchers.liveMarketAux
+        val heavy = com.lifecyclebot.util.AppDispatchers.lowPriorityHeavyIo
+        val persist = com.lifecyclebot.util.AppDispatchers.lowPriorityPersistence
+        val research = com.lifecyclebot.util.AppDispatchers.lowPriorityResearch
+        assertTrue(live !== research && live !== persist && live !== heavy)
+        assertTrue(heavy !== persist && heavy !== research && persist !== research)
+
+        // 9674: QuoteHedge9116 must never run rejected tasks on the calling thread via CallerRunsPolicy.
+        com.lifecyclebot.network.QuoteHedge9116.resetForTest9116()
+        val callerRan = java.util.concurrent.atomic.AtomicBoolean(false)
+        val fullExec = java.util.concurrent.ThreadPoolExecutor(
+            1, 1, 0L, java.util.concurrent.TimeUnit.SECONDS,
+            java.util.concurrent.SynchronousQueue<Runnable>(),
+            java.util.concurrent.ThreadPoolExecutor.AbortPolicy(),
+        )
+        val gate = java.util.concurrent.CountDownLatch(1)
+        try {
+            fullExec.submit { gate.await() }
+            try {
+                com.lifecyclebot.network.QuoteHedge9116.race9116(
+                    primary = { callerRan.set(true); "primary" },
+                    secondary = { callerRan.set(true); "secondary" },
+                    hedgeAfterMs = 10L,
+                    deadlineMs = 200L,
+                    exec = fullExec,
+                )
+                fail("expected RejectedExecutionException when executor is saturated")
+            } catch (_: java.util.concurrent.RejectedExecutionException) {
+                assertFalse(callerRan.get())
+                assertTrue(com.lifecyclebot.network.QuoteHedge9116.statusLine9116().contains("rejected=2"))
+            }
+        } finally {
+            gate.countDown()
+            fullExec.shutdownNow()
+        }
+    }
 }

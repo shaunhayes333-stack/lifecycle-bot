@@ -73,7 +73,8 @@ object AppDispatchers {
     /**
      * V5.0.9663 — Shared single FIFO daemon thread for non-critical pocket/band/ledger file writers.
      * Preserves strict sequential ordering across atomic temp-file writes and drops zero persistence tasks
-     * while consolidating 11 standalone OS threads down to 1. Never used for protective exits or held marks.
+     * while consolidating standalone OS threads. Never used for protective exits or held marks.
+     * V5.0.9674 — Slow report/cold-load/doctor IO moved to [lowPriorityHeavyIo] so ledgers never wait behind multi-second reads.
      */
     val lowPriorityPersistence: ExecutorService = Executors.newSingleThreadExecutor { r ->
         Thread(r, "AATE-LowPrioPersist-9663").apply {
@@ -83,9 +84,34 @@ object AppDispatchers {
     }
 
     /**
+     * V5.0.9674 — Dedicated single MIN_PRIORITY daemon thread for slow cold-load, doctor snapshot, and report
+     * generation tasks so they cannot stall fast durable ledger persistence on [lowPriorityPersistence].
+     */
+    val lowPriorityHeavyIo: ExecutorService = Executors.newSingleThreadExecutor { r ->
+        Thread(r, "AATE-HeavyIo-9674").apply {
+            isDaemon = true
+            priority = Thread.MIN_PRIORITY
+        }
+    }
+
+    private val liveMarketThreadCounter = AtomicInteger(0)
+
+    /**
+     * V5.0.9674 — Dedicated 2-thread daemon pool (NORM_PRIORITY - 1) for live market/cost auxiliary feeds
+     * (OnChainCost8024, MajorTape8910, DexExtras9016, EarlyBuyers9573, ExploreShadow8347 choice refresh) so
+     * slow offline LLM/replay jobs on [lowPriorityResearch] cannot starve them.
+     */
+    val liveMarketAux: ExecutorService = Executors.newFixedThreadPool(2) { r ->
+        Thread(r, "AATE-LiveMarketAux-9674-${liveMarketThreadCounter.incrementAndGet()}").apply {
+            isDaemon = true
+            priority = Thread.NORM_PRIORITY - 1
+        }
+    }
+
+    /**
      * V5.0.9663 — Shared bounded 2-thread MIN_PRIORITY daemon pool for background research, replay,
-     * and non-critical LLM analysis tasks. Consolidates 8 standalone OS threads down to 2 and prevents
-     * concurrent lab/replay bursts from starving live execution or held-position valuation.
+     * and non-critical LLM analysis tasks. Prevents concurrent lab/replay bursts from starving live execution,
+     * held-position valuation, or [liveMarketAux] feeds.
      */
     val lowPriorityResearch: ExecutorService = Executors.newFixedThreadPool(2) { r ->
         Thread(r, "AATE-LowPrioResearch-9663-${researchThreadCounter.incrementAndGet()}").apply {

@@ -62,7 +62,7 @@ object EarlyBuyers9573 {
     private val running = AtomicBoolean(false)
     private val passes = AtomicLong(); private val stoodDown = AtomicLong(); private val liveFlags = AtomicLong()
     private val liveNotes = ConcurrentHashMap<String, Long>()   // mint|wallet -> ms from chain time to this phone hearing it
-    private val exec = com.lifecyclebot.util.AppDispatchers.lowPriorityResearch
+    private val exec = com.lifecyclebot.util.AppDispatchers.liveMarketAux
 
     // ── pure ──
 

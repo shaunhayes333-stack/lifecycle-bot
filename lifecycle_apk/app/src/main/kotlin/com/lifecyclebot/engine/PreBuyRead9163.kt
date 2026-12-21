@@ -19,7 +19,7 @@ object PreBuyRead9163 {
         4, 4, 30L, TimeUnit.SECONDS,
         java.util.concurrent.LinkedBlockingQueue<Runnable>(16),
         { r -> Thread(r, "preBuyRead9163").apply { isDaemon = true } },
-        java.util.concurrent.ThreadPoolExecutor.CallerRunsPolicy(),
+        java.util.concurrent.ThreadPoolExecutor.AbortPolicy(),
     ).apply { allowCoreThreadTimeOut(true) }
     private val started = AtomicLong(0L)
     private val awaitedMs = AtomicLong(0L)
@@ -28,7 +28,11 @@ object PreBuyRead9163 {
     /** Start [read] now; the buy goes on. */
     fun start(read: () -> Double): Future<Double> {
         started.incrementAndGet()
-        return pool.submit(java.util.concurrent.Callable { try { read() } catch (_: Throwable) { 0.0 } })
+        return try {
+            pool.submit(java.util.concurrent.Callable { try { read() } catch (_: Throwable) { 0.0 } })
+        } catch (_: java.util.concurrent.RejectedExecutionException) {
+            java.util.concurrent.CompletableFuture.completedFuture(0.0)
+        }
     }
 
     /** The value where it is used (after the send); 0.0 on failure or after [timeoutMs]. */

@@ -78,7 +78,7 @@ object OnChainCost8024 {
 
     private val cache = ConcurrentHashMap<String, Result>()
     private val inFlight = ConcurrentHashMap.newKeySet<String>()
-    private val worker = com.lifecyclebot.util.AppDispatchers.lowPriorityResearch
+    private val worker = com.lifecyclebot.util.AppDispatchers.liveMarketAux
     private val reconciled = AtomicLong(0)
     private val unreconciled = AtomicLong(0)
 

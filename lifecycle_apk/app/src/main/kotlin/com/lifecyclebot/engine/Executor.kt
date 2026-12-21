@@ -31999,7 +31999,7 @@ class Executor(
             4, 4, 30L, java.util.concurrent.TimeUnit.SECONDS,
             java.util.concurrent.LinkedBlockingQueue<Runnable>(16),
             { r -> Thread(r, "buy-sanity-9201").apply { isDaemon = true } },
-            java.util.concurrent.ThreadPoolExecutor.CallerRunsPolicy(),
+            java.util.concurrent.ThreadPoolExecutor.AbortPolicy(),
         ).apply { allowCoreThreadTimeOut(true) }
     }
 

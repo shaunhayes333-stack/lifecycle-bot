@@ -1332,7 +1332,7 @@ object ExploreShadow8347 {
     private val choiceRefreshing8399 = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
     private val choiceServedStale8399 = AtomicLong(0L)
     private val choiceColdMiss8399 = AtomicLong(0L)
-    private val choiceExecutor8399: java.util.concurrent.ExecutorService = com.lifecyclebot.util.AppDispatchers.lowPriorityResearch
+    private val choiceExecutor8399: java.util.concurrent.ExecutorService = com.lifecyclebot.util.AppDispatchers.liveMarketAux
     fun choiceStats8399(): String = "choice8399[staleServed=${choiceServedStale8399.get()} coldMiss=${choiceColdMiss8399.get()} refreshing=${choiceRefreshing8399.size} cached=${choiceCache8351.size} " +
         "fresh8418=${choiceFresh8418.get()} staleWithheld8418=${choiceStaleWithheld8418.get()}]"
 
@@ -1633,7 +1633,7 @@ object ExploreShadow8347 {
     private data class Report8401(val sinceMs: Long, val epoch: Long, val atMs: Long, val text: String)
     @Volatile private var report8401: Report8401? = null
     private val reportBusy8401 = java.util.concurrent.atomic.AtomicBoolean(false)
-    private val reportExecutor8401 = com.lifecyclebot.util.AppDispatchers.lowPriorityPersistence
+    private val reportExecutor8401 = com.lifecyclebot.util.AppDispatchers.lowPriorityHeavyIo
 
     fun statusLine8347(sinceMs: Long): String {
         val now = System.currentTimeMillis()

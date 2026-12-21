@@ -1,8 +1,8 @@
 {
-  "version": "5.0.9673",
-  "baseline": "a78726b259c9b0a29cbf36aeec5114702dedb15f",
+  "version": "5.0.9674",
+  "baseline": "0cb9cce195474b773b7eafd2c5da6d8384247151",
   "behavioral_baseline": "b7b7a63436908e3f06dab190232da50fe3e0384a",
-  "hypothesis": "Drop pump.fun live-buy and wake floor from $10k to a fluid $2k floor (AATE 5.0.9673), per owner directive \"drop to 2k but keep it fluid\": (1) EntryZone9627.kt: lower PUMP_LAUNCH_MIN_MCAP_USD_9627 10_000.0 -> 2_000.0 and introduce @Volatile pumpFloorUsd9673 (clamped [$2k, $50k]) via activePumpFloorUsd9673()/setFluidPumpFloor9673(); (2) Align refusal9627 (returns ENTRY_ZONE_PUMP_LAUNCH_BELOW_FLOOR_9673) and crosses9628 wake threshold to activePumpFloorUsd9673(), eliminating the $2k->$10k dead zone; (3) Keep lane-max ceiling (e.g. $500k MOONSHOT), unread-cap refusal, classifyLiquidity9650, safety/sellability and EXECUTION_ECONOMICS_8136 intact; (4) Update R180/R188 in locked_rules.json plus Aate9627EntryZoneTest, Aate9628OneCheckPerCoinTest, and Aate9650ProductionRepairsTest. Phone/APK/soak outcomes for 5.0.9673 remain UNPROVEN until CI publishes and device installs.",
+  "hypothesis": "Fix 9663/9665 shared-executor cross-lane starvation and CallerRunsPolicy deadline breaches (AATE 5.0.9674): (1) AppDispatchers.kt: add dedicated liveMarketAux (2 threads, NORM_PRIORITY-1) for OnChainCost8024, MajorTape8910, DexExtras9016, EarlyBuyers9573, ExploreShadow8347.choiceExecutor8399 so offline LLM/replay jobs on lowPriorityResearch cannot starve them, and add lowPriorityHeavyIo (1 thread, MIN_PRIORITY) for EdgeModel8537, ExploreShadow8347.reportExecutor8401, RuntimeDoctor, DeskPerformanceAuthority6648 so slow reads/reports cannot stall durable ledgers on lowPriorityPersistence (net -26 OS threads vs 9662); (2) Replace CallerRunsPolicy with AbortPolicy on QuoteHedge9116 (handling RejectedExecutionException in race9116), PreBuyRead9163 (returning completedFuture(0.0)), SellRouteProbe8144, and Executor.sanityPool9201 so saturated RPC pools cannot block caller threads past deadlines. Phone/APK/soak outcomes for 5.0.9674 remain UNPROVEN until CI publishes and device installs.",
   "authority": {
     "entry": "Earlier idle-only review without order rights. Preserve first work and recover wake claims. Bind setup, remaining upside, market units, identity and time to the specific observation. Rank ties fractionally in research. No increase to limits or promotion of Cortex.",
     "exit": "Refresh protection inputs after five seconds. Bind clock, lease, receipt and balance to the active lot. Preserve stops, ratchet, executable quote and minimum proceeds. An unknown sale stays pending.",
@@ -266,10 +266,22 @@
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EntryZone9627.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9627EntryZoneTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PreBuyRead9163.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RuntimeDoctor.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/sell/SellRouteProbe8144.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/DeskPerformanceAuthority6648.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EarlyBuyers9573.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EdgeModel8537.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ExploreShadow8347.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/OnChainCost8024.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/DexExtras9016.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/QuoteHedge9116.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/perps/MajorTape8910.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/util/AppDispatchers.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "ca8bf68887a2281c91a9f3843c59b915c3348bac1724621154ccf0c42f4aee89",
+    "tested_change": "619b35ea8d35379651b4903f9f0b233546f376526c79bcc7d15d74a48b641767",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
