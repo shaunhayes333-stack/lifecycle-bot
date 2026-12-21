@@ -57,12 +57,15 @@ object TradeTape8100 {
     // Hold a bounded identity claim per stripe; never claim a rejected first decode.
     // V5.0.9652 — compact shared dedup key: interned 4-byte mintId + shared signature reference + side.
     // Replaces two separate 30,000-entry "$mint|$sig|$isBuy" String maps (~14.5 MB estimated at cap).
-    internal class SigKey9652(val mintId: Int, val sig: String, val isBuy: Boolean) {
-        private val cachedHash: Int = ((mintId * 31 + sig.hashCode()) * 31 + if (isBuy) 1231 else 1237)
+    internal class SigKey9652(
+        val mintId: Int, val sig: String, val isBuy: Boolean, val overflowMint9660: String? = null,
+    ) {
+        private val cachedHash: Int = (((mintId * 31 + (overflowMint9660?.hashCode() ?: 0)) * 31 + sig.hashCode()) * 31 + if (isBuy) 1231 else 1237)
         override fun hashCode(): Int = cachedHash
         override fun equals(other: Any?): Boolean =
             other === this || (other is SigKey9652 && other.cachedHash == cachedHash &&
-                other.mintId == mintId && other.isBuy == isBuy && other.sig == sig)
+                other.mintId == mintId && other.isBuy == isBuy && other.sig == sig &&
+                other.overflowMint9660 == overflowMint9660)
     }
 
     // V5.0.9652 — primitive struct-of-arrays circular tape buffer (49 B/slot payload, 0 per-tick GC objects).
@@ -248,7 +251,7 @@ object TradeTape8100 {
         val trimmed = sig.trim()
         if (trimmed.isEmpty()) return null
         val mintId = MintInterner9650.intern(mint)
-        return SigKey9652(mintId, trimmed, isBuy)
+        return SigKey9652(mintId, trimmed, isBuy, if (mintId == 0) mint else null)
     }
     private fun launchStripe8841(key: SigKey9652): Any =
         launchSigLocks8841[(key.hashCode() and Int.MAX_VALUE) % launchSigLocks8841.size]
@@ -428,8 +431,13 @@ object TradeTape8100 {
         // taught the predictor from out-of-band trades rejected by the tape.
         // Signed walletless swaps contribute size/side, never fabricated buyers.
         if (sig.isNotBlank()) {
-            val sigKey = if (reusedKey9652 != null && reusedKey9652.sig == sig && reusedKey9652.isBuy == isBuy)
-                reusedKey9652 else SigKey9652(MintInterner9650.intern(mint), sig, isBuy)
+            val sigKey = if (reusedKey9652 != null && reusedKey9652.sig == sig && reusedKey9652.isBuy == isBuy &&
+                (reusedKey9652.mintId > 0 || reusedKey9652.overflowMint9660 == mint)) {
+                reusedKey9652
+            } else {
+                val mid = MintInterner9650.intern(mint)
+                SigKey9652(mid, sig, isBuy, if (mid == 0) mint else null)
+            }
             val prior = synchronized(seenSig8285) {
                 seenSig8285.putIfAbsent(sigKey, src)
             }

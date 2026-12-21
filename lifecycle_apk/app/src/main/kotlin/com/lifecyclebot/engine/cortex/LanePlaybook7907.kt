@@ -3029,7 +3029,8 @@ object LanePlaybook7907 {
     @Volatile private var lastEpisodesLength9310 = 0
 
     /** The ordered writer freezes values under the live monitor, then encodes after releasing it. */
-    private fun checkpoint8372(): Map<String, String> = try {
+    private fun checkpoint8372(): Map<String, String> {
+        return try {
         var capturedBookRevs: HashMap<String, Long>? = null
         var capturedTimingRevs: HashMap<String, Long>? = null
         var encodedBooks: Map<String, String> = emptyMap()
@@ -3108,7 +3109,8 @@ object LanePlaybook7907 {
             }
         }
         result
-    } catch (_: Throwable) { emptyMap() }
+        } catch (_: Throwable) { emptyMap() }
+    }
 
     fun statusLine(): String {
         ensureLoaded()

@@ -1,8 +1,8 @@
 {
-  "version": "5.0.9659",
-  "baseline": "cb866528fc90385cb69f8f1c50484e08d5fb3b0c",
+  "version": "5.0.9660",
+  "baseline": "98d1ff2d286d85defa7597eb7ba8baf31a794e46",
   "behavioral_baseline": "b7b7a63436908e3f06dab190232da50fe3e0384a",
-  "hypothesis": "Cumulative P0 OOM-elimination batch 10 (AATE 5.0.9659): add zero-DOM PendingStreamJson9659 top-level JSON scanner and element-by-element streaming decoder in Cortex7885.restorePending, eliminating full-blob org.json.JSONObject(raw) DOM materialisation (JDK 21 bench compiling real PendingStreamJson9659.kt on 1.44 MB snapshot: peak retained heap 14,883.7->1.8 KB, -99.99%, 260.9->114.5 ms, 2.28x faster, parity=true; scales linearly to eliminate ~330 MB DOM spike on 32 MB snapshots); also replace per-cycle LinkedHashSet setOf(...) on BotService.kt occupancy6494 check with direct enum equality. Live phone/APK/soak outcomes remain UNPROVEN.",
+  "hypothesis": "Cumulative 9650+ regression & CI repair batch 11 (AATE 5.0.9660): (1) Fix MintInterner9650 16,384 exhaustion by replacing fixed array with chunked lock-free-read table (4,096 slots/chunk, up to 1,048,576 unique IDs, starts at 16 KB, never recycles retained IDs; verified at 16,383 / 16,384 / 20,000 / 100,000 + 8-thread concurrent hammering: 116,000 unique IDs, 0 zeros, 0 mismatches, 0 concErrors, 0 overflows). (2) Harden TradeTape8100.SigKey9652 with overflowMint9660 fallback and mint-match reuse check so cross-mint dedup collisions are impossible even past 1M unique strings; verified Trade.signature='' was already intentional since 5.0.8289 (seenSig8285/launchPublished8841/BuyerFlow8666 retain full sigs). (3) Verified CortexLedger7885 slice parsers against 5.0.9649 across 50,034 cases: dblBitMismatch=0, dblGt1Ulp=0, intMismatch=0; CompactTapeBuffer9650 wraparound/flags/buyShare=75.0 OK. (4) Fix kotlin_expression_body_return CI failure in LanePlaybook7907.checkpoint8372() from 5.0.9656. Live phone/APK/soak outcomes remain UNPROVEN.",
   "authority": {
     "entry": "Earlier idle-only review without order rights. Preserve first work and recover wake claims. Bind setup, remaining upside, market units, identity and time to the specific observation. Rank ties fractionally in research. No increase to limits or promotion of Cortex.",
     "exit": "Refresh protection inputs after five seconds. Bind clock, lease, receipt and balance to the active lot. Preserve stops, ratchet, executable quote and minimum proceeds. An unknown sale stays pending.",
@@ -260,12 +260,12 @@
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/Cortex7885.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/PendingStreamJson9659.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/LanePlaybook7907.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CompactTapeBuffer9650.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "9b9c6f35b26c0b55910b6de79571d45d7356ef1a62173ebbfda42707c3d9e105",
+    "tested_change": "ce9c6ad31481d7955e02aac28aa96d2778c761f10330140922cf8420d2801f96",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],

@@ -2,40 +2,77 @@ package com.lifecyclebot.engine.truth
 
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReferenceArray
 
 /**
- * V5.0.9650 — Android-compatible pure-Kotlin compact data structures (primitive circular buffers,
- * interned integer IDs, and checked exact integer lamport arithmetic).
+ * V5.0.9650 / V5.0.9660 — Android-compatible pure-Kotlin compact data structures (primitive circular
+ * buffers, dynamically growing collision-safe interned integer IDs, and checked exact integer lamport
+ * arithmetic).
  *
  * Delivers Rust-`Vec<f64>`-equivalent payload density (~8 bytes per double, ~8 bytes per long,
- * 0 per-tick object headers or GC pointer chasing) with zero NDK/native-crash overhead. Designed
- * with flat primitive arrays so any future Rust/JNI compute kernel can consume the same layout.
+ * 0 per-tick object headers or GC pointer chasing) with zero NDK/native-crash overhead.
+ *
+ * V5.0.9660 regression repair (§2 Interner Exhaustion):
+ * Replaces the fixed 16,384-entry array (which returned 0 when exhausted and risked cross-mint
+ * collisions) with a chunked lock-free-read table growing on demand in 4,096-slot chunks up to
+ * 1,048,576 unique identities. IDs are never recycled while retained. Starts at only 16 KB
+ * (1 chunk) and allocates additional chunks only as unique identities actually arrive.
  */
 object MintInterner9650 {
-    private const val MAX_INTERNED_9650 = 16_384
-    private val strToId = ConcurrentHashMap<String, Int>(1_024)
-    private val idToStr = arrayOfNulls<String>(MAX_INTERNED_9650)
-    private val nextId = AtomicInteger(1) // 0 reserved for UNKNOWN / empty
+    private const val CHUNK_SHIFT = 12                     // 4,096 entries per chunk (16 KB on 64-bit compressed OOPs)
+    private const val CHUNK_SIZE = 1 shl CHUNK_SHIFT
+    private const val CHUNK_MASK = CHUNK_SIZE - 1
+    private const val MAX_CHUNKS = 256                     // 1,048,576 unique identities before explicit overflow
+    internal const val MAX_INTERNED_CAPACITY_9660 = CHUNK_SIZE * MAX_CHUNKS
 
-    /** Intern [value] to a stable positive Int ID (0 for blank or once table hits [MAX_INTERNED_9650]). */
+    private val strToId = ConcurrentHashMap<String, Int>(1_024)
+    private val chunks = AtomicReferenceArray<Array<String?>>(MAX_CHUNKS).also {
+        it.set(0, arrayOfNulls(CHUNK_SIZE))
+    }
+    private val nextId = AtomicInteger(1) // 0 reserved strictly for blank/empty string
+    private val overflowCount = AtomicInteger(0)
+
+    /**
+     * Intern [value] to a stable positive Int ID (0 ONLY for blank string, or past
+     * [MAX_INTERNED_CAPACITY_9660] where callers MUST fall back to full string equality).
+     */
     fun intern(value: String): Int {
         if (value.isEmpty()) return 0
         strToId[value]?.let { return it }
         synchronized(this) {
             strToId[value]?.let { return it }
             val id = nextId.get()
-            if (id >= MAX_INTERNED_9650) return 0
-            idToStr[id] = value
+            if (id >= MAX_INTERNED_CAPACITY_9660) {
+                overflowCount.incrementAndGet()
+                return 0
+            }
+            val chunkIdx = id ushr CHUNK_SHIFT
+            var chunk = chunks.get(chunkIdx)
+            if (chunk == null) {
+                chunk = arrayOfNulls(CHUNK_SIZE)
+                chunks.set(chunkIdx, chunk)
+            }
+            chunk[id and CHUNK_MASK] = value
             strToId[value] = id
             nextId.set(id + 1)
             return id
         }
     }
 
-    /** Resolve a previously interned [id], or "" when unknown. */
-    fun resolve(id: Int): String = if (id in 1 until MAX_INTERNED_9650) idToStr[id] ?: "" else ""
+    /** Resolve a previously interned [id], or "" when unknown. Lock-free O(1) array read. */
+    fun resolve(id: Int): String {
+        if (id <= 0 || id >= MAX_INTERNED_CAPACITY_9660) return ""
+        val chunk = chunks.get(id ushr CHUNK_SHIFT) ?: return ""
+        return chunk[id and CHUNK_MASK] ?: ""
+    }
 
     fun size(): Int = nextId.get() - 1
+    fun overflowCount9660(): Int = overflowCount.get()
+    fun chunksAllocated9660(): Int {
+        var c = 0
+        for (i in 0 until MAX_CHUNKS) if (chunks.get(i) != null) c++
+        return c
+    }
 
     /** Exact checked addition for lamports / raw integer token quantities (never silently wraps). */
     fun checkedAddExact(a: Long, b: Long): Long = Math.addExact(a, b)

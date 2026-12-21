@@ -454,4 +454,56 @@ class Aate9650ProductionRepairsTest {
         val botSrc = java.io.File("src/main/kotlin/com/lifecyclebot/engine/BotService.kt").readText()
         assertFalse(botSrc.contains("if (occupancy6494 in setOf("))
     }
+
+    @Test
+    fun internerScaleAndCortexSliceParity9660() {
+        val interner = com.lifecyclebot.engine.truth.MintInterner9650
+        // Cross the old 16,384 ceiling safely with zero 0-IDs and zero collisions.
+        val firstId = interner.intern("Scale9660_0")
+        assertTrue(firstId > 0)
+        for (i in 1..20_000) {
+            val s = "Scale9660_$i"
+            val id = interner.intern(s)
+            assertTrue("id must stay positive past 16,384 at i=$i", id > 0)
+            if (i == 16_384 || i == 20_000) assertEquals(s, interner.resolve(id))
+        }
+        assertEquals("Scale9660_0", interner.resolve(firstId))
+        assertEquals(0, interner.overflowCount9660())
+
+        // SigKey9652 overflowMint9660 keeps distinct mints separate even at mintId=0.
+        val t = com.lifecyclebot.engine.truth.TradeTape8100
+        val ovA = t.SigKey9652(0, "sigSame", true, "MintA_Overflow")
+        val ovB = t.SigKey9652(0, "sigSame", true, "MintB_Overflow")
+        assertFalse("overflow keys for distinct mints must never collide", ovA == ovB)
+
+        // CortexLedger7885 slice parsers: exact IEEE-754 bit equality across edge cases.
+        val dblCases = listOf(
+            "", "0", "-0", "-0.0", "+0.0", "1", "-123.45678901234", "1e-300", "1E+300",
+            "NaN", "Infinity", "-Infinity", "abc", "12.3.4", "999999999999999", "0.1", "0.3",
+        )
+        for (c in dblCases) {
+            val exp = c.toDoubleOrNull() ?: Double.NaN
+            val act = com.lifecyclebot.engine.cortex.CortexLedger7885.parseDoubleSlice9650(c, 0, c.length, Double.NaN)
+            assertEquals("bit mismatch on '$c'", java.lang.Double.doubleToRawLongBits(exp), java.lang.Double.doubleToRawLongBits(act))
+            val expI = c.toIntOrNull() ?: -777
+            assertEquals("int mismatch on '$c'", expI, com.lifecyclebot.engine.cortex.CortexLedger7885.parseIntSlice9650(c, 0, c.length, -777))
+        }
+        for (ic in listOf("2147483647", "2147483648", "-2147483648", "-2147483649")) {
+            assertEquals(ic.toIntOrNull() ?: -777, com.lifecyclebot.engine.cortex.CortexLedger7885.parseIntSlice9650(ic, 0, ic.length, -777))
+        }
+        // Full Stat.decode round-trip (epoch, legacy 4-field, >9-field ignored, empty/zero slices).
+        val s1 = com.lifecyclebot.engine.cortex.CortexLedger7885.labelStat8187()
+        s1.decode("10.0,250.5,8000.25,2.0,6.0,-0.5,1.5,INDEPENDENT_CURVE_8365,3.0")
+        assertEquals(10.0, s1.n, 0.0)
+        assertEquals(1.5, s1.witnessed8324, 0.0)
+        assertEquals(3.0, s1.shadowWeight8404, 0.0)
+        val sLegacy = com.lifecyclebot.engine.cortex.CortexLedger7885.labelStat8187()
+        sLegacy.decode("5.0,10.0,30.0,1.0")
+        assertEquals(5.0, sLegacy.n, 0.0)
+        assertEquals(0.0, sLegacy.wins, 0.0)
+        assertEquals(0.0, sLegacy.witnessed8324, 0.0)
+        val zeroSample = "0,0.0,0,0,0,0,0,INDEPENDENT_CURVE_8365,0"
+        assertTrue(com.lifecyclebot.engine.cortex.CortexLedger7885.zeroEncSlice9650(zeroSample, 0, zeroSample.length))
+        assertTrue(com.lifecyclebot.engine.cortex.CortexLedger7885.emptyEncSlice9650("", 0, 0))
+    }
 }
