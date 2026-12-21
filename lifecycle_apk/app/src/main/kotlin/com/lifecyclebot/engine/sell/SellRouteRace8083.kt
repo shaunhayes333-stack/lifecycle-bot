@@ -56,10 +56,19 @@ object SellRouteRace8083 {
 
     private val pool = Executors.newFixedThreadPool(3) { r -> Thread(r, "aate-sell-race-8083").apply { isDaemon = true } }
 
+    private val URGENT_TOKENS_9664 = arrayOf(
+        "HARD_FLOOR", "HARD_STOP", "STOP_LOSS", "RUG", "CATASTROPHIC", "LIQUIDITY_COLLAPSE", "EMERGENCY",
+        // V5.0.9664 — live CSV 20261221_2030: 7yV9JzdV PROFIT_LOCK_GREEN_FLOOR slipped -60.78 pts waiting 47s on Raydium.
+        "PROFIT_LOCK", "GREEN_FLOOR", "FLUID_STOP",
+    )
+
     fun urgent(reason: String, drain: Boolean, fastLand: Boolean): Boolean {
         if (drain || fastLand) return true
         val r = reason.uppercase()
-        return listOf("HARD_FLOOR", "HARD_STOP", "STOP_LOSS", "RUG", "CATASTROPHIC", "LIQUIDITY_COLLAPSE", "EMERGENCY").any { r.contains(it) }
+        for (i in URGENT_TOKENS_9664.indices) {
+            if (r.contains(URGENT_TOKENS_9664[i])) return true
+        }
+        return false
     }
 
     fun start(build: () -> com.lifecyclebot.network.RaydiumSellRoute7311.Built?, rawAmount: Long, slipBps: Int, mint: String): Race? {

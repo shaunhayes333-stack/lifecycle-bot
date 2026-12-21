@@ -823,7 +823,9 @@ object ParallelMarkFanout7088 {
         CurveReadBudget8527.walk(rungs7279, latencyCritical8527, admit = { rung ->
             KeylessRpc8359.beforeCall8359(rung)
         }) { rung, rungIdx, callTimeout8527 ->
-            val pending8385 = targets.filter { it.first !in resolved8385 }
+            val pendingAll9664 = targets.filter { it.first !in resolved8385 }
+            val maxAcct9664 = KeylessRpc8359.maxAccountsForHost9664(rung)
+            val pending8385 = if (pendingAll9664.size > maxAcct9664) pendingAll9664.take(maxAcct9664) else pendingAll9664
             val payload8385 = JSONObject(payload).apply {
                 getJSONArray("params").put(0, JSONArray(pending8385.map { it.second }))
             }.toString()

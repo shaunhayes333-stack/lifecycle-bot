@@ -35,7 +35,7 @@ import java.util.concurrent.atomic.AtomicLong
 object KeylessRpc8359 {
     const val VERSION = "V5.0.8359"
     private const val WINDOW_MS_8359 = 10_000L
-    private const val MAX_KEYS_8359 = 100
+    internal const val MAX_KEYS_8359 = 100
     const val STALE_SLOTS_8359 = 150L          // ~60 s of slots
     private const val BEST_SLOT_FRESH_MS_8359 = 90_000L
     const val SUPPLY_TTL_MS_8359 = 10L * 60_000L
@@ -335,18 +335,26 @@ object KeylessRpc8359 {
      * One market read down the keyless-first ladder: the shared cache for per-mint methods, the governors, the stale-slot
      * check. Returns the JSON-RPC `result`, or null when no rung answered (unknown — never a fabricated value).
      */
+    internal const val PUBLICNODE_MAX_ACCOUNTS_9664 = 10
+
+    /** V5.0.9664 — publicnode rejects getMultipleAccounts with >10 keys (-32602); observed 22 wasted 4xx calls on 5.0.9652. */
+    fun maxAccountsForHost9664(url: String): Int =
+        if (host8359(url).contains("publicnode.com")) PUBLICNODE_MAX_ACCOUNTS_9664 else MAX_KEYS_8359
+
     fun post8359(http: OkHttpClient, method: String, params: JSONArray, idTag: String, maxRungs: Int = 4, cacheKey: String? = null): JSONObject? {
         val now = System.currentTimeMillis()
         val cache = cacheKey?.let { cacheFor8359(method) }
         if (cache != null && cacheKey != null) cache.get8359(cacheKey, now)?.let { cacheHits.incrementAndGet(); return it }
         val ladder = try { com.lifecyclebot.engine.RuntimeProviderAuthority6685.marketReadCandidates8359(null, method) } catch (_: Throwable) { emptyList() }
         val body = JSONObject().put("jsonrpc", "2.0").put("id", idTag).put("method", method).put("params", params).toString()
+        val batchSize9664 = if (method == "getMultipleAccounts") params.optJSONArray(0)?.length() ?: 0 else 0
         var tried = 0
         var why8418 = "noRung"   // V5.0.8418 — why this read came back empty (RpcOutcome8418.line8418)
         var malformed8458 = false
         for (url in ladder) {
             if (malformed8458) break   // V5.0.8458 — the next rung would refuse the same request
             if (tried >= maxRungs) break
+            if (batchSize9664 > maxAccountsForHost9664(url)) continue   // V5.0.9664 — never send >10 keys to publicnode
             val label = label8359(url)
             if (try { com.lifecyclebot.engine.ApiBackoff.isLockedOut(label) } catch (_: Throwable) { false }) continue
             if (!beforeCall8359(url)) continue

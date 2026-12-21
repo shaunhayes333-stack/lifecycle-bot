@@ -39,9 +39,18 @@ object RaydiumSellRoute7311 {
 
     private val http by lazy {
         SharedHttpClient.builder()
-            .connectTimeout(4, TimeUnit.SECONDS)
-            .readTimeout(6, TimeUnit.SECONDS)
-            .callTimeout(8, TimeUnit.SECONDS)
+            .connectTimeout(3, TimeUnit.SECONDS)
+            .readTimeout(5, TimeUnit.SECONDS)
+            .callTimeout(6, TimeUnit.SECONDS)
+            .build()
+    }
+
+    /** V5.0.9664 — auto-fee is optional (FALLBACK_CU_PRICE is built in), so never stall an urgent sell for 8s on it. */
+    private val feeHttp by lazy {
+        SharedHttpClient.builder()
+            .connectTimeout(1500, TimeUnit.MILLISECONDS)
+            .readTimeout(1500, TimeUnit.MILLISECONDS)
+            .callTimeout(2000, TimeUnit.MILLISECONDS)
             .build()
     }
 
@@ -49,9 +58,9 @@ object RaydiumSellRoute7311 {
                      val buyRoute8522: com.lifecyclebot.engine.BuyRouteSafety8522.Route? = null,
                      val buyInputAmountRaw8870: Long = 0L)
 
-    private fun get(url: String): JSONObject {
+    private fun get(url: String, client: okhttp3.OkHttpClient = http): JSONObject {
         val req = Request.Builder().url(url).get().build()
-        com.lifecyclebot.engine.HealthAwareHttp.execute(http, req, host = HOST, allowDuringLockout = true).use { resp ->
+        com.lifecyclebot.engine.HealthAwareHttp.execute(client, req, host = HOST, allowDuringLockout = true).use { resp ->
             val body = resp.body?.string().orEmpty()
             if (!resp.isSuccessful) throw RuntimeException("Raydium GET ${resp.code}: ${body.take(200)}")
             return JSONObject(body)
@@ -82,15 +91,15 @@ object RaydiumSellRoute7311 {
         }
     }
 
-    /** The owner's token account holding [mint], via getTokenAccountsByOwner. */
+    /** The owner's token account holding [mint], via hedged 4s getTokenAccountsByOwner (fallback rpcCall only if null). */
     private fun sourceTokenAccount(wallet: SolanaWallet, mint: String): String? {
-        val res = wallet.rpcCall(
-            "getTokenAccountsByOwner",
-            JSONArray()
-                .put(wallet.publicKeyB58)
-                .put(JSONObject().put("mint", mint))
-                .put(JSONObject().put("encoding", "jsonParsed").put("commitment", "confirmed")),
-        )
+        val params = JSONArray()
+            .put(wallet.publicKeyB58)
+            .put(JSONObject().put("mint", mint))
+            .put(JSONObject().put("encoding", "jsonParsed").put("commitment", "confirmed"))
+        // V5.0.9664 — bounded hedged read avoids unbounded stalls on slow/dead RPC ladder rungs during urgent exits.
+        val res = wallet.boundedTradeRead9292("getTokenAccountsByOwner", params, 4_000L)
+            ?: wallet.rpcCall("getTokenAccountsByOwner", params)
         val arr = res.optJSONObject("result")?.optJSONArray("value") ?: return null
         var best: String? = null
         var bestRaw = -1L
@@ -114,7 +123,7 @@ object RaydiumSellRoute7311 {
             throw RuntimeException("Raydium no route: ${quote.optString("msg", quote.toString()).take(160)}")
         }
         val outLamports = quote.optJSONObject("data")?.optString("outputAmount", "0")?.toLongOrNull() ?: 0L
-        val cuPrice = cuPriceFrom(try { get(FEE_URL) } catch (_: Throwable) { null })
+        val cuPrice = cuPriceFrom(try { get(FEE_URL, feeHttp) } catch (_: Throwable) { null })
         val inputAccount = sourceTokenAccount(wallet, mint)
             ?: throw RuntimeException("Raydium sell: no token account for ${mint.take(10)}")
         val built = post(

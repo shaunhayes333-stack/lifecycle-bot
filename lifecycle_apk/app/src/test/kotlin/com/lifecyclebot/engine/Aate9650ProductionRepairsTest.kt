@@ -531,4 +531,22 @@ class Aate9650ProductionRepairsTest {
         assertNotNull(com.lifecyclebot.util.AppDispatchers.lowPriorityPersistence)
         assertNotNull(com.lifecyclebot.util.AppDispatchers.lowPriorityResearch)
     }
+
+    @Test
+    fun liveDataFixes9664() {
+        // SellRouteRace8083.urgent must cover PROFIT_LOCK / GREEN_FLOOR / FLUID_STOP (7yV9JzdV / 8rqMjfUc).
+        assertTrue(com.lifecyclebot.engine.sell.SellRouteRace8083.urgent(
+            "COINEXIT_9452_PROFIT_LOCK_GREEN_FLOOR_8363_9499_1797837083668_4", drain = false, fastLand = false))
+        assertTrue(com.lifecyclebot.engine.sell.SellRouteRace8083.urgent(
+            "RAPID_FLUID_STOP", drain = false, fastLand = false))
+        assertFalse(com.lifecyclebot.engine.sell.SellRouteRace8083.urgent(
+            "TAKE_PROFIT_T1", drain = false, fastLand = false))
+
+        // KeylessRpc8359 caps publicnode at 10 accounts while keeping paid/mainnet-beta at MAX_KEYS_8359.
+        assertEquals(10, com.lifecyclebot.network.KeylessRpc8359.maxAccountsForHost9664("https://solana-rpc.publicnode.com"))
+        assertEquals(com.lifecyclebot.network.KeylessRpc8359.MAX_KEYS_8359,
+            com.lifecyclebot.network.KeylessRpc8359.maxAccountsForHost9664("https://mainnet.helius-rpc.com/?api-key=x"))
+        assertEquals(com.lifecyclebot.network.KeylessRpc8359.MAX_KEYS_8359,
+            com.lifecyclebot.network.KeylessRpc8359.maxAccountsForHost9664("https://api.mainnet-beta.solana.com"))
+    }
 }
