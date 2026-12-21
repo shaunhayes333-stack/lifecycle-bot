@@ -15,9 +15,18 @@ object NativeLaneAge8521 {
         else -> Evidence(null, null)
     }
 
-    internal fun fingerprint8521(read: AdmissionBirth8144.Read8144?, nowMs: Long): Int =
-        listOf(read?.kind, read?.birthMs, read?.source,
-            read?.takeIf { it.kind == AdmissionBirth8144.Kind8144.PROVEN_OLDER_THAN }?.let { nowMs - it.minAgeMs }).hashCode()
+    internal fun fingerprint8521(read: AdmissionBirth8144.Read8144?, nowMs: Long): Int {
+        // V5.0.9655 — exact same Int as listOf(...).hashCode() without allocating List/Object[] or boxing.
+        var h = 1
+        h = 31 * h + (read?.kind?.hashCode() ?: 0)
+        h = 31 * h + (read?.birthMs?.hashCode() ?: 0)
+        h = 31 * h + (read?.source?.hashCode() ?: 0)
+        val provenDelta = if (read != null && read.kind == AdmissionBirth8144.Kind8144.PROVEN_OLDER_THAN) {
+            (nowMs - read.minAgeMs).hashCode()
+        } else 0
+        h = 31 * h + provenDelta
+        return h
+    }
 
     /** A bound can prove old enough, or too old. It cannot prove a young launch. */
     internal fun reason8521(age: Evidence, minMinutes: Double, maxMinutes: Double): String? {

@@ -333,4 +333,32 @@ class Aate9650ProductionRepairsTest {
         val tapeSrc = java.io.File("src/main/kotlin/com/lifecyclebot/network/HeliusCurveTape8354.kt").readText()
         assertTrue(tapeSrc.contains("if (!line.startsWith(PROGRAM_DATA_9420)) continue"))
     }
+
+    @Test
+    fun zeroAllocSpecialistBridgeFingerprintsAndScopes9655() {
+        val bridge = SpecialistBrainBridge7542
+        val a = setOf("SHITCOIN", "MOONSHOT")
+        val b = emptySet<String>()
+        val c = emptySet<String>()
+        assertTrue("empty extra scopes must return original Set instance", bridge.mergeScopes9655(a, b, c) === a)
+        assertEquals(setOf("SHITCOIN", "MOONSHOT", "EXPRESS", "CORE"), bridge.mergeScopes9655(a, setOf("EXPRESS"), setOf("CORE")))
+
+        // NativeLaneAge8521.fingerprint8521 parity with listOf(...).hashCode()
+        val read = com.lifecyclebot.engine.truth.AdmissionBirth8144.Read8144(
+            kind = com.lifecyclebot.engine.truth.AdmissionBirth8144.Kind8144.PROVEN_OLDER_THAN,
+            birthMs = 1_700_000_000_000L,
+            minAgeMs = 12_000L,
+            source = "CHAIN_TEST",
+        )
+        val expectedBirthFp = listOf(read.kind, read.birthMs, read.source, 1_700_000_050_000L - read.minAgeMs).hashCode()
+        assertEquals(expectedBirthFp, NativeLaneAge8521.fingerprint8521(read, 1_700_000_050_000L))
+        assertEquals(listOf(null, null, null, null).hashCode(), NativeLaneAge8521.fingerprint8521(null, 1_700_000_050_000L))
+
+        val bridgeSrc = java.io.File("src/main/kotlin/com/lifecyclebot/engine/SpecialistBrainBridge7542.kt").readText()
+        assertTrue(bridgeSrc.contains("NO_GRADE_TOKENS_9655"))
+        assertTrue(bridgeSrc.contains("SpecialistInputParity8527.moonshotInputsHash9655(ts)"))
+        assertTrue(bridgeSrc.contains("mergeScopes9655(residentLanes9655, handoff9655, waveReaders9655)"))
+        val inputsSrc = java.io.File("src/main/kotlin/com/lifecyclebot/engine/SpecialistMarketInputs8522.kt").readText()
+        assertTrue(inputsSrc.contains("h = 31 * h + ts.tokenMap.topHolderConcentrationPct.hashCode()"))
+    }
 }

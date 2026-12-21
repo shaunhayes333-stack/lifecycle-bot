@@ -74,6 +74,16 @@ internal object SpecialistInputParity8527 {
         try { com.lifecyclebot.engine.truth.LaunchPhaseAuthority7401.snapshot(ts).phase.name }
         catch (_: Throwable) { null })
 
+    /** V5.0.9655 — exact same Int as [moonshotInputs8527](ts).hashCode() without allocating MoonshotInputs. */
+    internal fun moonshotInputsHash9655(ts: TokenState): Int {
+        val observed = try { com.lifecyclebot.v3.bridge.V3Adapter.dataKnowledge7327(ts).volume } catch (_: Throwable) { false }
+        val vol = if (observed && ts.meta.volScore.isFinite()) ts.meta.volScore.toInt().coerceIn(0, 100) else 0
+        val phase = try { com.lifecyclebot.engine.truth.LaunchPhaseAuthority7401.snapshot(ts).phase.name }
+            catch (_: Throwable) { null }
+        val phaseText = if (!phase.isNullOrBlank()) phase else "MATURE_OR_UNKNOWN"
+        return 31 * vol + phaseText.hashCode()
+    }
+
     internal fun namedDevSelling8527(vararg evidence: String): Boolean {
         val named = evidence.joinToString(" ").uppercase()
         return named.contains("DEV_SELL") || named.contains("DEV SELL")

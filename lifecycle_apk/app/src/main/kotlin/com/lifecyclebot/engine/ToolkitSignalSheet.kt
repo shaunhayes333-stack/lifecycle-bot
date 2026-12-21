@@ -546,14 +546,7 @@ object ToolkitSignalSheet {
             val poolAgeDays7630 = if (ageMin.isFinite() && ageMin >= 0.0) {
                 (ageMin / 1440.0).toInt().coerceAtLeast(0)
             } else 999
-            val wickStart = (nHist - 30).coerceAtLeast(0)
-            val upperWickPct7630 = ArrayList<Double>(nHist - wickStart)
-            for (i in wickStart until nHist) {
-                val c = hist[i]
-                if (!c.synthetic && c.priceUsd.isFinite() && c.priceUsd > 0.0 && c.highUsd.isFinite() && c.highUsd > 0.0) {
-                    upperWickPct7630.add((((c.highUsd - c.priceUsd).coerceAtLeast(0.0)) / c.priceUsd * 100.0).coerceIn(0.0, 10_000.0))
-                }
-            }
+            val upperWickPct7630 = upperWicks9655(hist, nHist)
             part9367("SHEET_V4_FRAGILITY_9367") { com.lifecyclebot.engine.cortex.CortexCoinStack9287.runV4(ts.mint,"SHEET") {
                 com.lifecyclebot.v4.meta.LiquidityFragilityAI.analyze(
                     market = "MEME",
@@ -581,69 +574,20 @@ object ToolkitSignalSheet {
         val nativeBrains7542 = part9367("SHEET_NATIVE_9367") { SpecialistBrainBridge7542.evaluate(ts) }
         val rest9448 = AllocMeter9261.begin9263()   // V5.0.9448 — measurement only: the sheet after its native part
 
-        // V5.0.9653 — zero-allocation slice math replacing 12+ takeLast/dropLast/zipWithNext/filter/map lists.
-        val move5 = pctMoveTail9653(prices, 6)
-        val move12 = pctMoveTail9653(prices, 13)
-        var pullbackFromHigh = 0.0
-        var nearHigh = false
-        if (nHist >= 6 && last > 0.0) {
-            var hi = Double.NEGATIVE_INFINITY
-            val s12 = (nHist - 12).coerceAtLeast(0)
-            for (i in s12 until nHist) {
-                val p = prices[i]
-                if (p > hi) hi = p
-            }
-            if (hi > 0.0) {
-                pullbackFromHigh = ((hi - last) / hi) * 100.0
-                nearHigh = last >= hi * 0.92
-            }
-        }
-        val nVols = vols.size
-        val volIgnition = if (nVols >= 8) {
-            var recentSum = 0.0
-            for (i in nVols - 3 until nVols) recentSum += vols[i]
-            var priorSum = 0.0
-            for (i in nVols - 8 until nVols - 3) priorSum += vols[i]
-            val prior = (priorSum / 5.0).coerceAtLeast(1.0)
-            (recentSum / 3.0) / prior
-        } else 1.0
-        var higherLows = 0
-        if (nHist >= 5) {
-            for (i in nHist - 4 until nHist) {
-                if (prices[i] >= prices[i - 1] * 0.985) higherLows++
-            }
-        }
-        var wickBought = 0
-        var upperWicks = 0
-        val s4 = (nHist - 4).coerceAtLeast(0)
-        for (i in s4 until nHist) {
-            val c = hist[i]
-            if (c.lowUsd > 0.0 && c.priceUsd > c.lowUsd * 1.02) wickBought++
-            if (c.hasUpperWick) upperWicks++
-        }
-        val toolHints = try {
-            val raw = ts.toolAffinity
-            if (raw.isEmpty()) emptySet() else raw.mapTo(HashSet(raw.size)) { it.uppercase() }
-        } catch (_: Throwable) { emptySet() }
-        val laneHints = try {
-            val raw = ts.laneAffinity
-            if (raw.isEmpty()) emptySet() else raw.mapTo(HashSet(raw.size)) { it.uppercase() }
-        } catch (_: Throwable) { emptySet() }
+        // V5.0.9653/9655 — zero-alloc slice & hint math extracted to keep buildLocal8522 under the 600-line ART budget.
+        val toolHints = uppercaseSet9655(try { ts.toolAffinity } catch (_: Throwable) { emptyList() })
+        val laneHints = uppercaseSet9655(try { ts.laneAffinity } catch (_: Throwable) { emptyList() })
         val sellPressure = ts.lastSellPressurePct.takeIf { it.isFinite() } ?: 50.0
         val sentimentScore = try { ts.sentiment.score } catch (_: Throwable) { 0.0 }
         val volatility = ts.volatility ?: 0.0
         val momentum = ts.momentum ?: 0.0
-        var copyHint = false
-        var socialHint = false
-        var mevHint = false
-        var arbHint = false
-        for (hint in toolHints) {
-            if (!copyHint && (hint.contains("COPY") || hint.contains("SMART") || hint.contains("WHALE"))) copyHint = true
-            if (!socialHint && (hint.contains("NARRATIVE") || hint.contains("SOCIAL") || hint.contains("SENTIMENT"))) socialHint = true
-            if (!mevHint && (hint.contains("MEV") || hint.contains("JITO"))) mevHint = true
-            if (!arbHint && (hint.contains("ARB") || hint.contains("FLOW") || hint.contains("VENUE"))) arbHint = true
-        }
-        val mevRisk = mevHint || (upperWicks >= 2 && sellPressure > 58.0)
+        val st9655 = computeTapeStats9655(hist, prices, vols, last, toolHints, sellPressure)
+        val move5 = st9655.move5; val move12 = st9655.move12
+        val pullbackFromHigh = st9655.pullbackFromHigh; val nearHigh = st9655.nearHigh
+        val volIgnition = st9655.volIgnition; val higherLows = st9655.higherLows
+        val wickBought = st9655.wickBought; val upperWicks = st9655.upperWicks
+        val copyHint = st9655.copyHint; val socialHint = st9655.socialHint
+        val mevRisk = st9655.mevRisk; val arbHint = st9655.arbHint
 
         val candidates = mutableListOf<Candidate>()
 
@@ -2382,5 +2326,71 @@ object ToolkitSignalSheet {
         val first = prices[start]
         if (first <= 0.0) return 0.0
         return ((prices[n - 1] - first) / first) * 100.0
+    }
+
+    private fun uppercaseSet9655(raw: Collection<String>): Set<String> =
+        if (raw.isEmpty()) emptySet() else raw.mapTo(HashSet(raw.size)) { it.uppercase() }
+
+    private fun upperWicks9655(hist: List<Candle>, nHist: Int): List<Double> {
+        val wickStart = (nHist - 30).coerceAtLeast(0)
+        val out = ArrayList<Double>(nHist - wickStart)
+        for (i in wickStart until nHist) {
+            val c = hist[i]
+            if (!c.synthetic && c.priceUsd.isFinite() && c.priceUsd > 0.0 && c.highUsd.isFinite() && c.highUsd > 0.0) {
+                out.add((((c.highUsd - c.priceUsd).coerceAtLeast(0.0)) / c.priceUsd * 100.0).coerceIn(0.0, 10_000.0))
+            }
+        }
+        return out
+    }
+
+    private class TapeStats9655(
+        val move5: Double, val move12: Double, val pullbackFromHigh: Double, val nearHigh: Boolean,
+        val volIgnition: Double, val higherLows: Int, val wickBought: Int, val upperWicks: Int,
+        val copyHint: Boolean, val socialHint: Boolean, val mevRisk: Boolean, val arbHint: Boolean,
+    )
+
+    private fun computeTapeStats9655(
+        hist: List<Candle>, prices: DoubleArray, vols: List<Double>, last: Double,
+        toolHints: Set<String>, sellPressure: Double,
+    ): TapeStats9655 {
+        val nHist = prices.size
+        val move5 = pctMoveTail9653(prices, 6)
+        val move12 = pctMoveTail9653(prices, 13)
+        var pullbackFromHigh = 0.0
+        var nearHigh = false
+        if (nHist >= 6 && last > 0.0) {
+            var hi = Double.NEGATIVE_INFINITY
+            val s12 = (nHist - 12).coerceAtLeast(0)
+            for (i in s12 until nHist) { val p = prices[i]; if (p > hi) hi = p }
+            if (hi > 0.0) {
+                pullbackFromHigh = ((hi - last) / hi) * 100.0
+                nearHigh = last >= hi * 0.92
+            }
+        }
+        val nVols = vols.size
+        val volIgnition = if (nVols >= 8) {
+            var recentSum = 0.0; for (i in nVols - 3 until nVols) recentSum += vols[i]
+            var priorSum = 0.0; for (i in nVols - 8 until nVols - 3) priorSum += vols[i]
+            (recentSum / 3.0) / (priorSum / 5.0).coerceAtLeast(1.0)
+        } else 1.0
+        var higherLows = 0
+        if (nHist >= 5) for (i in nHist - 4 until nHist) if (prices[i] >= prices[i - 1] * 0.985) higherLows++
+        var wickBought = 0; var upperWicks = 0
+        for (i in (nHist - 4).coerceAtLeast(0) until nHist) {
+            val c = hist[i]
+            if (c.lowUsd > 0.0 && c.priceUsd > c.lowUsd * 1.02) wickBought++
+            if (c.hasUpperWick) upperWicks++
+        }
+        var copyHint = false; var socialHint = false; var mevHint = false; var arbHint = false
+        for (hint in toolHints) {
+            if (!copyHint && (hint.contains("COPY") || hint.contains("SMART") || hint.contains("WHALE"))) copyHint = true
+            if (!socialHint && (hint.contains("NARRATIVE") || hint.contains("SOCIAL") || hint.contains("SENTIMENT"))) socialHint = true
+            if (!mevHint && (hint.contains("MEV") || hint.contains("JITO"))) mevHint = true
+            if (!arbHint && (hint.contains("ARB") || hint.contains("FLOW") || hint.contains("VENUE"))) arbHint = true
+        }
+        return TapeStats9655(
+            move5, move12, pullbackFromHigh, nearHigh, volIgnition, higherLows, wickBought, upperWicks,
+            copyHint, socialHint, mevHint || (upperWicks >= 2 && sellPressure > 58.0), arbHint,
+        )
     }
 }

@@ -46,7 +46,16 @@ object SpecialistBrainBridge7542 {
     private val lastOpinion=ConcurrentHashMap<String,Opinion>()
 
     private fun bump(m:ConcurrentHashMap<String,AtomicLong>,lane:String){m.computeIfAbsent(lane){AtomicLong(0)}.incrementAndGet()}
-    private fun noGrade(reason:String)=NativeLaneConstraints8521.missingData8521(reason)||listOf("ALREADY_","MAX_","DAILY_LIMIT","RECENT_","HYDRATING","DISABLED","POSITION_ACTIVE","COOLDOWN","WAIT_FOR_").any{reason.uppercase().contains(it)}
+    private val NO_GRADE_TOKENS_9655 = arrayOf(
+        "ALREADY_", "MAX_", "DAILY_LIMIT", "RECENT_", "HYDRATING", "DISABLED", "POSITION_ACTIVE", "COOLDOWN", "WAIT_FOR_"
+    )
+    private fun noGrade(reason: String): Boolean {
+        if (NativeLaneConstraints8521.missingData8521(reason)) return true
+        for (i in NO_GRADE_TOKENS_9655.indices) {
+            if (reason.contains(NO_GRADE_TOKENS_9655[i], ignoreCase = true)) return true
+        }
+        return false
+    }
     // V5.0.8535 §P0-07 — `record` ran inside `op`, as each opinion was first constructed, so NATIVE_BRAIN_ALLOW /
     // nativeAllow counted PRE-review positives that the cap, age, missing-input, retirement, grab-lane and opportunity
     // reviews later rewrote (8529: QUALITY 1,068 "allows", 0 owner-selected). The pre-review count keeps its own name;
@@ -342,34 +351,70 @@ object SpecialistBrainBridge7542 {
     // volatility, holder/bundle state and Treasury meta fields, allowing a
     // 2.5-second stale ALLOW/VETO to survive a fast lifecycle change.
     // superseded by V5.0.9465 — the old market-only fingerprint omitted a newly armed, replaced or expired hunter event.
-    private fun fp(ts:TokenState,paper:Boolean,residents8168:Set<String>,birthFingerprint8521:Int, recentMove:Double?, hunterPickKey9465:String?)=listOf(
-        ts.mint,paper,ts.history.size,ts.buyPressureObservedAtMs8084,ts.priceChangeObservedAtMs8084,
-        birthFingerprint8521, recentMove, hunterPickKey9465,
-        com.lifecyclebot.engine.truth.FeatureRevision8283.revision8283(ts.mint),
-        residents8168.hashCode(),
-        if(ts.lastPrice>0)(kotlin.math.ln(ts.lastPrice)*10000).toLong()else 0L,
-        ts.lastMcap.toLong(),ts.lastLiquidityUsd.toLong(),
-        ts.lastBuyPressurePct.toInt(),ts.lastSellPressurePct.toInt(),ts.lastPriceChange5m.toInt(),
-        ts.lastV3Score,ts.lastV3Confidence,
-        ts.hourChangeObservedAtMs8506,ts.lastPriceChange1h,ts.lastPriceChange5m,ts.volatility,ts.topHolderPct,ts.peakHolderCount,
-        ts.meta.momScore.toInt(),ts.meta.pressScore.toInt(),ts.meta.velocityScore.toInt(),
-        ts.meta.emafanAlignment,ts.meta.exhaustion,ts.meta.spikeDetected,ts.meta.curveProgress.toInt(),
-        ts.safety.checkedAt,ts.safety.rugcheckScore,ts.safety.firstBlockSupplyPct.toInt(),
-        ts.safety.isBlocked,ts.safety.hardBlockReasons.hashCode(),ts.safety.bundleReason,
-        SpecialistMarketInputs8522.riskFingerprint8522(ts),
-        SpecialistInputParity8527.moonshotInputs8527(ts),
-        ts.sentiment.score.toInt(),ts.toolAffinity.hashCode(),
-        ts.source,ts.lastPriceSource,ts.lastPriceDex,
-        ts.tokenMap.creatorOrDevWallet,ts.tokenMap.migratedOrGraduated,OperatorRegistry.getDevWallet(ts.mint),
-        ts.sentiment.isStale,
-        // V5.0.7556 — cached social metadata is native SHITCOIN evidence.
-        // Include only presence bits; no network call and no raw URLs in identity.
-        try {
+    private fun fp(ts: TokenState, paper: Boolean, residents8168: Set<String>, birthFingerprint8521: Int, recentMove: Double?, hunterPickKey9465: String?): Int {
+        // V5.0.9655 — exact same Int as listOf(...).hashCode() without allocating a 48-slot Object[] or boxing ~24 primitives.
+        var h = 1
+        h = 31 * h + ts.mint.hashCode()
+        h = 31 * h + paper.hashCode()
+        h = 31 * h + ts.history.size.hashCode()
+        h = 31 * h + ts.buyPressureObservedAtMs8084.hashCode()
+        h = 31 * h + ts.priceChangeObservedAtMs8084.hashCode()
+        h = 31 * h + birthFingerprint8521.hashCode()
+        h = 31 * h + (recentMove?.hashCode() ?: 0)
+        h = 31 * h + (hunterPickKey9465?.hashCode() ?: 0)
+        h = 31 * h + com.lifecyclebot.engine.truth.FeatureRevision8283.revision8283(ts.mint).hashCode()
+        h = 31 * h + residents8168.hashCode()
+        h = 31 * h + (if (ts.lastPrice > 0) (kotlin.math.ln(ts.lastPrice) * 10000).toLong() else 0L).hashCode()
+        h = 31 * h + ts.lastMcap.toLong().hashCode()
+        h = 31 * h + ts.lastLiquidityUsd.toLong().hashCode()
+        h = 31 * h + ts.lastBuyPressurePct.toInt().hashCode()
+        h = 31 * h + ts.lastSellPressurePct.toInt().hashCode()
+        h = 31 * h + ts.lastPriceChange5m.toInt().hashCode()
+        h = 31 * h + (ts.lastV3Score?.hashCode() ?: 0)
+        h = 31 * h + (ts.lastV3Confidence?.hashCode() ?: 0)
+        h = 31 * h + ts.hourChangeObservedAtMs8506.hashCode()
+        h = 31 * h + ts.lastPriceChange1h.hashCode()
+        h = 31 * h + ts.lastPriceChange5m.hashCode()
+        h = 31 * h + (ts.volatility?.hashCode() ?: 0)
+        h = 31 * h + (ts.topHolderPct?.hashCode() ?: 0)
+        h = 31 * h + ts.peakHolderCount.hashCode()
+        h = 31 * h + ts.meta.momScore.toInt().hashCode()
+        h = 31 * h + ts.meta.pressScore.toInt().hashCode()
+        h = 31 * h + ts.meta.velocityScore.toInt().hashCode()
+        h = 31 * h + ts.meta.emafanAlignment.hashCode()
+        h = 31 * h + ts.meta.exhaustion.hashCode()
+        h = 31 * h + ts.meta.spikeDetected.hashCode()
+        h = 31 * h + ts.meta.curveProgress.toInt().hashCode()
+        h = 31 * h + ts.safety.checkedAt.hashCode()
+        h = 31 * h + ts.safety.rugcheckScore.hashCode()
+        h = 31 * h + ts.safety.firstBlockSupplyPct.toInt().hashCode()
+        h = 31 * h + ts.safety.isBlocked.hashCode()
+        h = 31 * h + ts.safety.hardBlockReasons.hashCode()
+        h = 31 * h + ts.safety.bundleReason.hashCode()
+        h = 31 * h + SpecialistMarketInputs8522.riskFingerprint8522(ts)
+        h = 31 * h + SpecialistInputParity8527.moonshotInputsHash9655(ts)
+        h = 31 * h + ts.sentiment.score.toInt().hashCode()
+        h = 31 * h + ts.toolAffinity.hashCode()
+        h = 31 * h + ts.source.hashCode()
+        h = 31 * h + ts.lastPriceSource.hashCode()
+        h = 31 * h + ts.lastPriceDex.hashCode()
+        h = 31 * h + ts.tokenMap.creatorOrDevWallet.hashCode()
+        h = 31 * h + ts.tokenMap.migratedOrGraduated.hashCode()
+        h = 31 * h + (OperatorRegistry.getDevWallet(ts.mint)?.hashCode() ?: 0)
+        h = 31 * h + ts.sentiment.isStale.hashCode()
+        // V5.0.7556 — cached social metadata presence bits (exact listOf(b1, b2, b3).hashCode(), zero allocation).
+        val socialHash = try {
             BirdeyeMetaDataProvider.peekCached(ts.mint)?.let {
-                listOf(it.twitter.isNotBlank(), it.telegram.isNotBlank(), it.website.isNotBlank()).hashCode()
+                var sh = 1
+                sh = 31 * sh + it.twitter.isNotBlank().hashCode()
+                sh = 31 * sh + it.telegram.isNotBlank().hashCode()
+                sh = 31 * sh + it.website.isNotBlank().hashCode()
+                sh
             } ?: 0
         } catch (_: Throwable) { 0 }
-    ).hashCode()
+        h = 31 * h + socialHash
+        return h
+    }
 
     /** The existing cache may be reused only for the same current hunter event. Full identity also protects hash collisions. */
     internal fun snapshotReusable9465(snapshot: Snapshot, fingerprint: Int, nowMs: Long, hunterPickKey: String?): Boolean =
@@ -397,6 +442,21 @@ object SpecialistBrainBridge7542 {
         val lane = h?.takeIf { it.open }?.let { it.receiver ?: it.named }
         if (lane.isNullOrBlank()) emptySet() else setOf(lane)
     } catch (_: Throwable) { emptySet() }
+
+    /** V5.0.9655 — avoids allocating 2 intermediate LinkedHashSets when extra scopes are empty. */
+    internal fun mergeScopes9655(a: Set<String>, b: Set<String>, c: Set<String>): Set<String> {
+        val aEmpty = a.isEmpty()
+        val bEmpty = b.isEmpty()
+        val cEmpty = c.isEmpty()
+        if (bEmpty && cEmpty) return a
+        if (aEmpty && cEmpty) return b
+        if (aEmpty && bEmpty) return c
+        val out = LinkedHashSet<String>(a.size + b.size + c.size)
+        if (!aEmpty) out.addAll(a)
+        if (!bEmpty) out.addAll(b)
+        if (!cEmpty) out.addAll(c)
+        return out
+    }
 
     private val launchReaders9296 = setOf("SHITCOIN", "MOONSHOT", "EXPRESS", "PROJECT_SNIPER", "MANIPULATED", "CORE")
     private val discoveryBands9296 = LaneCheatSheet8323.LANES_8323.associateWith { lane ->
@@ -468,9 +528,12 @@ object SpecialistBrainBridge7542 {
         if (!cryptoDesk8549) try { com.lifecyclebot.engine.truth.CandidateMarkFresh8094.ensureFresh8094(ts) } catch (_: Throwable) {}
         val now = System.currentTimeMillis()
         val wave = com.lifecyclebot.engine.market.KineticFlow8506.current(ts.mint, now)
-        val residentScope7828 = (try {
+        val residentLanes9655 = try {
             com.lifecyclebot.engine.market.SpecialistCandidateBooks7803.residentLanes(ts.mint)
-        } catch (_: Throwable) { emptySet<String>() }) + handoffScope8180(ts.mint) + com.lifecyclebot.engine.market.LaneHunter7297.waveReaders8506(ts.mint, now, wave)
+        } catch (_: Throwable) { emptySet() }
+        val handoff9655 = handoffScope8180(ts.mint)
+        val waveReaders9655 = com.lifecyclebot.engine.market.LaneHunter7297.waveReaders8506(ts.mint, now, wave)
+        val residentScope7828 = mergeScopes9655(residentLanes9655, handoff9655, waveReaders9655)
         val birthRead8521 = try { com.lifecyclebot.engine.truth.AdmissionBirth8144.readFor8144(ts, now) }
             catch (_: Throwable) { null }
         val hunterPickKey9465 = try { com.lifecyclebot.engine.truth.RunnerHunter9230.activePickKey9311(ts.mint, now) } catch (_: Throwable) { null }

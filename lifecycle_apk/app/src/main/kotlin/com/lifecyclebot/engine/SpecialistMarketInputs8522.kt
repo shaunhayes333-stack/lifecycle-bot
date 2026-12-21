@@ -64,9 +64,15 @@ object SpecialistMarketInputs8522 {
             ?: continuation.takeIf { it.source == ContinuationRead8348.Source8348.FROM_TAPE && it.pct.isFinite() }?.pct
 
     /** A newly observed risk must invalidate qualification even when the price and check timestamp did not move. */
-    internal fun riskFingerprint8522(ts: TokenState): Int = listOf(
-        ts.safety, ts.holderDataResolved, ts.topHolderPct, ts.tokenMap.topHolderConcentrationPct,
-    ).hashCode()
+    internal fun riskFingerprint8522(ts: TokenState): Int {
+        // V5.0.9655 — exact same Int as listOf(...).hashCode() with zero list/boxing allocation.
+        var h = 1
+        h = 31 * h + ts.safety.hashCode()
+        h = 31 * h + ts.holderDataResolved.hashCode()
+        h = 31 * h + (ts.topHolderPct?.hashCode() ?: 0)
+        h = 31 * h + ts.tokenMap.topHolderConcentrationPct.hashCode()
+        return h
+    }
 
     /** Only missing-data verdicts request hydration. A real low-liquidity, cap or safety refusal stands. */
     internal fun missingNativeInputs8522(opinions: Collection<SpecialistBrainBridge7542.Opinion>): List<String> =
