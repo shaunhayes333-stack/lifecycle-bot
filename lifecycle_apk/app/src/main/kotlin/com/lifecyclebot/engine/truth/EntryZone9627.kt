@@ -11,11 +11,10 @@ object EntryZone9627 {
     // $2k early-assessment floor (eliminating the $2k->$10k dead zone); stays fluid within [$2k, $50k].
     // Safety, sellability, verified executable liquidity and EXECUTION_ECONOMICS remain independent guards.
     const val PUMP_LAUNCH_MIN_MCAP_USD_9627 = 2_000.0
-    const val PUMP_FLOOR_MAX_FLUID_USD_9673 = 50_000.0
-    @Volatile var pumpFloorUsd9673: Double = PUMP_LAUNCH_MIN_MCAP_USD_9627
-        private set
+    private const val PUMP_FLOOR_MAX_FLUID_USD_9673 = 50_000.0
+    @Volatile private var pumpFloorUsd9673: Double = PUMP_LAUNCH_MIN_MCAP_USD_9627
 
-    fun activePumpFloorUsd9673(): Double =
+    internal fun activePumpFloorUsd9673(): Double =
         pumpFloorUsd9673.takeIf { it.isFinite() }?.coerceIn(PUMP_LAUNCH_MIN_MCAP_USD_9627, PUMP_FLOOR_MAX_FLUID_USD_9673)
             ?: PUMP_LAUNCH_MIN_MCAP_USD_9627
 

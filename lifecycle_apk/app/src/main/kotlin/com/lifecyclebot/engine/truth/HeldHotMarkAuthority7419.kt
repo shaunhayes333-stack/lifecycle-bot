@@ -21,7 +21,9 @@ object HeldHotMarkAuthority7419 {
     // V5.0.7810 — the worker runs every 750ms. A 2.5s whole-book wait let
     // stale provider calls occupy all workers across several passes; fail fast
     // and retry from the healthy locked-venue/fanout ladder next pass.
-    private const val BATCH_FANOUT_DEADLINE_MS_7510 = 1_200L
+    // V5.0.9675 — match 9669's 950ms LockedVenueMarks7392 provider deadline with scheduling/TLS headroom
+    // (still inside HOT_FRESH_MS=3s and ProfitFloorBook9499 freshness=5s) to cut premature whole-book timeouts.
+    private const val BATCH_FANOUT_DEADLINE_MS_7510 = 2_000L
     private val running = AtomicBoolean(false)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO + com.lifecyclebot.engine.AllocOwner9462.of("HeldHotMarkAuthority7419"))
     private var job: Job? = null

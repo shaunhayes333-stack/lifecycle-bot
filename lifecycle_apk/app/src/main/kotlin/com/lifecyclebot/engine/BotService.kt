@@ -35169,6 +35169,8 @@ if (hotExitHandledSweep) {
                         if (refused) {
                             outcome9311 = "CURRENT_MARK_CONTRADICTED"
                             try { com.lifecyclebot.engine.truth.ExitStageTiming7876.noteQueueCause8087(mint, "CATASTROPHE_MARK_CONTRADICTED") } catch (_: Throwable) {}
+                            // V5.0.9675 — clear only unbroadcast telemetry so a disproved dip never stamps a later crash as stale d2c (safety latch stays intact).
+                            try { com.lifecyclebot.engine.truth.ExitTelemetryStamper6732.invalidateUnbroadcastSignal8521(mint, positionId) } catch (_: Throwable) {}
                         }
                         return refused
                     }

@@ -557,17 +557,6 @@ object LaneCheatSheet8323 {
     fun avoidIds8323(lane: String): List<String> = sheets[key8323(lane)]?.avoid.orEmpty()
     fun sheetOf8323(lane: String): Sheet8323? = sheets[key8323(lane)]
 
-    /**
-     * V5.0.9666 — true when this exact (lane, setup) is marked AVOID and already has 2+ REAL closed LIVE trades with a
-     * negative mean return (reuses [liveLosing8323]). Used by CandidateAdmission8136 so live-proven losers cannot bypass
-     * as AVOID_ADVISORY (live CSV 20261221_2030: AVOID_ADVISORY 1W/7L, -0.017835 SOL, 61.6% of all closed losses).
-     */
-    fun liveProvenAvoid9666(lane: String, setup: String?): Boolean {
-        if (setup.isNullOrBlank()) return false
-        val row = sheetOf8323(lane)?.rows?.firstOrNull { it.record.setup == setup } ?: return false
-        return row.verdict == Verdict8323.AVOID && liveLosing8323(row.record)
-    }
-
     /** LanePlaybook7907.onLabel: a graded label of ([lane], [setup]); runners feed the runner average shown on the sheet. */
     fun noteLabel8323(lane: String, setup: String, y: Double, runner: Boolean) {
         if (!runner || !y.isFinite()) return

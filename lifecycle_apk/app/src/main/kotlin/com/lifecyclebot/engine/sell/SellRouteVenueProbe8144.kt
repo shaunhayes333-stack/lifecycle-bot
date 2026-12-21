@@ -36,7 +36,7 @@ object SellRouteVenueProbe8144 {
             6, 6, 30L, java.util.concurrent.TimeUnit.SECONDS,
             java.util.concurrent.LinkedBlockingQueue<Runnable>(24),
             { r -> Thread(r, "sellroute-venue-8144").apply { isDaemon = true } },
-            java.util.concurrent.ThreadPoolExecutor.CallerRunsPolicy(),
+            java.util.concurrent.ThreadPoolExecutor.AbortPolicy(),
         ).apply { allowCoreThreadTimeOut(true) }
     }
 

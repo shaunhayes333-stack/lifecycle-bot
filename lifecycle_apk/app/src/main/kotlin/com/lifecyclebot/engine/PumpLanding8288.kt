@@ -123,7 +123,7 @@ object PumpLanding8288 {
             4, 4, 30L, java.util.concurrent.TimeUnit.SECONDS,
             java.util.concurrent.LinkedBlockingQueue<Runnable>(16),
             { r -> Thread(r, "AATE-PumpBlockhash-8288").apply { isDaemon = true } },
-            java.util.concurrent.ThreadPoolExecutor.CallerRunsPolicy(),
+            java.util.concurrent.ThreadPoolExecutor.AbortPolicy(),
         ).apply { allowCoreThreadTimeOut(true) }
     }
 
@@ -201,7 +201,11 @@ object PumpLanding8288 {
     private fun freshHash8337(wallet: com.lifecyclebot.network.SolanaWallet): String {
         val cached = cachedBlockhash8337(System.currentTimeMillis())
         if (cached.isNotBlank()) { label("PUMP_BLOCKHASH_CACHED_8337"); return cached }
-        val f = inflight8337?.takeIf { !it.isCancelled } ?: submitRead8337(wallet)
+        val f = inflight8337?.takeIf { !it.isCancelled } ?: try {
+            submitRead8337(wallet)
+        } catch (_: java.util.concurrent.RejectedExecutionException) {
+            return ""
+        }
         inflight8337 = null
         return try { f.get(BLOCKHASH_BUDGET_MS_8288, TimeUnit.MILLISECONDS) } catch (_: Throwable) { f.cancel(true); "" }
     }

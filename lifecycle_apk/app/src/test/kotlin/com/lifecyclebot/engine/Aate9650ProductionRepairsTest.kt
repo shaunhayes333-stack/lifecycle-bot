@@ -553,10 +553,25 @@ class Aate9650ProductionRepairsTest {
     }
 
     @Test
-    fun liveProvenAvoidGuard9666() {
-        assertFalse(com.lifecyclebot.engine.cortex.LaneCheatSheet8323.liveProvenAvoid9666("EXPRESS", null))
-        assertFalse(com.lifecyclebot.engine.cortex.LaneCheatSheet8323.liveProvenAvoid9666("EXPRESS", ""))
-        assertFalse(com.lifecyclebot.engine.cortex.LaneCheatSheet8323.liveProvenAvoid9666("EXPRESS", "UNKNOWN_SETUP_9666"))
+    fun repairs9675SourceContracts() {
+        // 9675: PumpLanding8288 and SellRouteVenueProbe8144 must not fall back to CallerRunsPolicy on saturation.
+        val pumpLanding = src("engine/PumpLanding8288.kt")
+        assertFalse(pumpLanding.contains("CallerRunsPolicy"))
+        assertTrue(pumpLanding.contains("AbortPolicy"))
+        val venueProbe = src("engine/sell/SellRouteVenueProbe8144.kt")
+        assertFalse(venueProbe.contains("CallerRunsPolicy"))
+        assertTrue(venueProbe.contains("AbortPolicy"))
+
+        // 9675: HeldHotMarkAuthority7419 whole-book deadline gives 9669's 950ms provider deadline headroom.
+        val held = src("engine/truth/HeldHotMarkAuthority7419.kt")
+        assertTrue(held.contains("BATCH_FANOUT_DEADLINE_MS_7510 = 2_000L"))
+
+        // 9675: Contradicted catastrophe marks clear unbroadcast telemetry without disarming safety latches.
+        val bot = src("engine/BotService.kt")
+        assertTrue(bot.contains("invalidateUnbroadcastSignal8521(mint, positionId)"))
+
+        // 9675: EntryZone9627 fluid floor remains configurable [$2k, $50k] with narrower internal visibility.
+        assertEquals(2_000.0, com.lifecyclebot.engine.truth.EntryZone9627.activePumpFloorUsd9673(), 0.0)
     }
 
     @Test

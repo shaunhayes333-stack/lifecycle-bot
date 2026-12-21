@@ -10,9 +10,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 EXECUTOR = ROOT / "app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt"
-EXPECTED_BYTES = 2_255_380
+# Refreshed V5.0.9675 for V5.0.9674 sanityPool9201 CallerRunsPolicy -> AbortPolicy (-5 bytes, lines unchanged).
+EXPECTED_BYTES = 2_255_375
 EXPECTED_LINES = 34_102
-EXPECTED_SHA256 = '24ef613882b5080fbecdff2652d4f1715089fab69acc1a310227e1b1f94c765a'
+EXPECTED_SHA256 = 'aad1f7d0c0257967b3d787bcc18f0c6bffae21db0299f933d28ce5a36b94f7da'
 
 
 def main() -> None:
