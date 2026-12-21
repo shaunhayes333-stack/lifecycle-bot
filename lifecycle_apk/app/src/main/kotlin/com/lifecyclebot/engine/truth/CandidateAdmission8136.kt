@@ -1249,7 +1249,25 @@ object CandidateAdmission8136 {
             try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("${LIVE_LAUNCH_UNPROVEN_8559}_${c.lane.uppercase()}") } catch (_: Throwable) {}
             return done(Terminal8136.REFUSE, LIVE_LAUNCH_UNPROVEN_8559, true, chosen)
         }
+        // V5.0.9678 (P0-04) — a native opinion alone cannot admit live money into DUMPING, unverified NO_SETUP,
+        // or post-pump exhaustion / fading conditions, even when a generic liveEdge8114 or demoted door is present.
         if (nativeLive8259 && c.live) {
+            val stageUpper9678 = c.stage?.trim()?.uppercase().orEmpty()
+            if (stageUpper9678 == "DUMPING" && chosen == null && !cellSupported) {
+                trace += "liveDumpingUnproven9678 native=${c.nativeSetup8213 ?: "-"}"
+                try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("LIVE_DUMPING_UNPROVEN_9678_${c.lane.uppercase()}") } catch (_: Throwable) {}
+                return done(Terminal8136.REFUSE, "LIVE_DUMPING_UNPROVEN_9678", true, chosen)
+            }
+            if (stageUpper9678 == "NO_SETUP" && chosen == null && !cellSupported && c.firedSetups8528.isEmpty()) {
+                trace += "liveNoSetupUnproven9678 native=${c.nativeSetup8213 ?: "-"}"
+                try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("LIVE_NO_SETUP_UNPROVEN_9678_${c.lane.uppercase()}") } catch (_: Throwable) {}
+                return done(Terminal8136.REFUSE, "LIVE_NO_SETUP_UNPROVEN_9678", true, chosen)
+            }
+            if (c.pastPeak9603 != null || c.freshTopFading9606 != null || c.chartWait9607 != null) {
+                trace += "liveExhaustionConflict9678 life=${c.pastPeak9603 ?: "-"} fade=${c.freshTopFading9606 ?: "-"} chart=${c.chartWait9607 ?: "-"}"
+                try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("LIVE_EXHAUSTION_CONFLICT_9678_${c.lane.uppercase()}") } catch (_: Throwable) {}
+                return done(Terminal8136.REFUSE, "LIVE_EXHAUSTION_CONFLICT_9678", true, chosen)
+            }
             if (c.liveEdge8114 != null) trace += "liveNativeCarriedBy8538=${c.liveEdge8114}"
             // V5.0.8539 — learnt and unlearnt: the door binds until its own refused record proves it turns away winners
             // (FdgGate8365 demotion via doorBinds8393; 8538 run: refused n16 run 12 % vs admitted run 1 %).

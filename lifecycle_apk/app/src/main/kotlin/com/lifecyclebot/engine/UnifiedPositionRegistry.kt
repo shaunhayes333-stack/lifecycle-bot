@@ -72,8 +72,29 @@ internal object UnifiedPositionRegistry {
         return EntryConflict9538(exact, family, root, census.size)
     }
 
-    fun entryConflict9538(mint: String, symbol: String, excludeLane: String? = null): EntryConflict9538 =
-        conflictInCensus9538(snapshotAllOpen(), mint, symbol, excludeLane)
+    @Volatile private var cachedCensus9678: Pair<Long, List<OpenSnapshot>>? = null
+    private val censusLock9678 = Any()
+
+    internal fun invalidateCensus9678() { cachedCensus9678 = null }
+
+    internal fun cachedSnapshotAllOpen9678(nowMs: Long = System.currentTimeMillis()): List<OpenSnapshot> {
+        val cur = cachedCensus9678
+        if (cur != null && nowMs - cur.first < 500L) return cur.second
+        return synchronized(censusLock9678) {
+            val recheck = cachedCensus9678
+            if (recheck != null && nowMs - recheck.first < 500L) recheck.second
+            else snapshotAllOpen().also { cachedCensus9678 = nowMs to it }
+        }
+    }
+
+    fun entryConflict9538(mint: String, symbol: String, excludeLane: String? = null): EntryConflict9538 {
+        val base = conflictInCensus9538(cachedSnapshotAllOpen9678(), mint, symbol, excludeLane)
+        if (base.exactMint) return base
+        val directOpen = try {
+            mint.isNotBlank() && BotService.status.tokens[mint]?.position?.isOpen == true
+        } catch (_: Throwable) { false }
+        return if (directOpen) base.copy(exactMint = true) else base
+    }
 
     fun snapshotAllOpen(): List<OpenSnapshot> {
         val out = ArrayList<OpenSnapshot>(64)

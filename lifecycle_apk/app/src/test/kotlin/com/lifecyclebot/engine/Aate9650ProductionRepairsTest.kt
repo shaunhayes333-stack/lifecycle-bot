@@ -9,6 +9,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Test
 
 /**
@@ -18,6 +19,13 @@ import org.junit.Test
  * LossRecovery9593 cross-token floor isolation, and tightened unlanded sell-route retry backoff.
  */
 class Aate9650ProductionRepairsTest {
+    private fun src(rel: String): String {
+        val candidates = listOf(
+            java.io.File("app/src/main/kotlin/com/lifecyclebot/$rel"),
+            java.io.File("lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/$rel"),
+        )
+        return candidates.first { it.isFile }.readText()
+    }
     @Test
     fun cortexLedgerZeroAllocStatAndSeatDecodeRoundTripsExactValues() {
         val ledger = CortexLedger7885()

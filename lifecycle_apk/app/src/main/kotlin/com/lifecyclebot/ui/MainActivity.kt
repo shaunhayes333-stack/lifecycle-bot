@@ -2634,25 +2634,63 @@ for legal compliance.
     // cheaper labels. UI-only; no trade/scanner/FDG/exit path touched.
     private val cheapPriceAxisFormatter by lazy {
         object : com.github.mikephil.charting.formatter.ValueFormatter() {
-            override fun getFormattedValue(value: Float): String {
-                val v = value
-                return when {
-                    v <= 0f      -> "0"
-                    v >= 1f      -> {
-                        // 2 decimals max, no grouping NumberFormat
-                        val cents = (v * 100f + 0.5f).toLong()
-                        "${cents / 100}.${(cents % 100).toString().padStart(2, '0')}"
-                    }
-                    v >= 0.0001f -> {
-                        val scaled = (v * 1_000_000f + 0.5f).toLong()
-                        "0.${scaled.toString().padStart(6, '0').trimEnd('0').ifEmpty { "0" }}"
-                    }
-                    else         -> {
-                        // sub-0.0001: compact scientific-ish, cheap
-                        "%.2e".format(v)
-                    }
-                }
+            override fun getFormattedValue(value: Float): String = formatPriceAxisLabel9678(value)
+        }
+    }
+
+    internal companion object PriceAxisFormat9678 {
+        /**
+         * V5.0.9678 (P0-02) — allocation-light price axis formatter.
+         * Avoids String.format("%.2e") / java.util.Formatter / Locale per axis label per frame.
+         */
+        internal fun formatPriceAxisLabel9678(value: Float): String {
+            if (!value.isFinite() || value <= 0f) return "0"
+            if (value >= 1f) {
+                val cents = (value.toDouble() * 100.0 + 0.5).toLong()
+                val whole = cents / 100L
+                val frac = (cents % 100L).toInt()
+                val sb = StringBuilder(12)
+                sb.append(whole).append('.')
+                if (frac < 10) sb.append('0')
+                sb.append(frac)
+                return sb.toString()
             }
+            if (value >= 0.0001f) {
+                val scaled = (value.toDouble() * 1_000_000.0 + 0.5).toLong().coerceAtLeast(0L)
+                val sb = StringBuilder(10)
+                sb.append("0.")
+                var div = 100_000L
+                var lastNonZero = sb.length
+                for (i in 0 until 6) {
+                    val d = ((scaled / div) % 10L).toInt()
+                    sb.append(('0'.code + d).toChar())
+                    if (d != 0) lastNonZero = sb.length
+                    div /= 10L
+                }
+                if (lastNonZero == 2) {
+                    sb.setLength(3)
+                    sb.setCharAt(2, '0')
+                } else {
+                    sb.setLength(lastNonZero)
+                }
+                return sb.toString()
+            }
+            val d = value.toDouble()
+            var exp = kotlin.math.floor(kotlin.math.log10(d)).toInt()
+            var scaled = (d / Math.pow(10.0, exp.toDouble()) * 100.0 + 0.5).toInt()
+            if (scaled >= 1000) {
+                scaled = 100
+                exp += 1
+            } else if (scaled < 100) {
+                scaled = 100
+            }
+            val sb = StringBuilder(10)
+            sb.append(scaled / 100).append('.').append((scaled / 10) % 10).append(scaled % 10).append('e')
+            if (exp >= 0) sb.append('+') else sb.append('-')
+            val absExp = kotlin.math.abs(exp)
+            if (absExp < 10) sb.append('0')
+            sb.append(absExp)
+            return sb.toString()
         }
     }
 
@@ -2721,8 +2759,14 @@ for legal compliance.
         }
     }
 
+    @Volatile private var lastChartRedrawAtMs9678 = 0L
+
     private fun appendChart(price: Double) {
-        chartEntries.add(Entry(chartIdx++, price.toFloat()))
+        if (!price.isFinite() || price <= 0.0) return
+        val pf = price.toFloat()
+        val lastEntry = chartEntries.lastOrNull()
+        val samePrice = lastEntry != null && lastEntry.y == pf
+        chartEntries.add(Entry(chartIdx++, pf))
         if (chartEntries.size > 120) chartEntries.removeAt(0)
 
         // V5.9.1199 — reuse existing dataset when possible. Recreating
@@ -2730,7 +2774,10 @@ for legal compliance.
         // pressure in ANR samples. Dataset recreation remains only for cold chart.
         val existing = priceChart.data?.getDataSetByIndex(0) as? LineDataSet
         if (existing != null) {
-            existing.values = ArrayList(chartEntries)
+            existing.values = chartEntries
+            val nowMs = System.currentTimeMillis()
+            if (samePrice && nowMs - lastChartRedrawAtMs9678 < 1_000L) return
+            lastChartRedrawAtMs9678 = nowMs
             priceChart.data?.notifyDataChanged()
             priceChart.notifyDataSetChanged()
             priceChart.invalidate()

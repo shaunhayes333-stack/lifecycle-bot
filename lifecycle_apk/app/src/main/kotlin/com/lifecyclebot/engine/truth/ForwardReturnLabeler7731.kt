@@ -1064,6 +1064,12 @@ object ForwardReturnLabeler7731 {
         (timingBook8528.adjustment(lane, setup, band) +
             trajectoryBook8851.adjustment(lane, stage, setup, band)).coerceIn(-2.0, 2.0)
 
+    private val dirty9678 = java.util.concurrent.atomic.AtomicBoolean(false)
+    private val cellsDirty9678 = java.util.concurrent.atomic.AtomicBoolean(true)
+    private val booksDirty9678 = java.util.concurrent.atomic.AtomicBoolean(true)
+    private val pendingDirtyKeys9678 = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+    private val cachedPendingRows9678 = java.util.concurrent.ConcurrentHashMap<String, String>()
+    private val tickCursor9678 = java.util.concurrent.atomic.AtomicInteger(0)
     private val checkpointLock8401 = Any()
     private fun persist(force: Boolean = false) = synchronized(checkpointLock8401) { persistLocked8401(force) }
 
@@ -1079,53 +1085,60 @@ object ForwardReturnLabeler7731 {
         val p = prefs ?: return
         val now = System.currentTimeMillis()
         if (!force && now - lastPersistMs < SAVE_GAP_MS_9407) return   // V5.0.9407 (was 60 s)
-        // V5.0.8144 — the cells + pending blob (up to 2,000 rows with their facts: ~1.5M chars) is rebuilt and rewritten
-        // whole into SharedPreferences; under heap pressure that rebuild is spaced out (forced saves still run).
-        if (!force && now - lastPersistMs < com.lifecyclebot.engine.MemoryBounds8144.saveIntervalMs8144(SAVE_GAP_MS_9407,
-                try { com.lifecyclebot.engine.MemoryGuard7977.pressure8144() } catch (_: Throwable) { com.lifecyclebot.engine.RetentionPolicy8136.Pressure.NORMAL })) {
+        // V5.0.9678 (P0-01) — skip multi-megabyte checkpoint rebuild when nothing changed or heap is CRITICAL.
+        val pressure9678 = try { com.lifecyclebot.engine.MemoryGuard7977.pressure8144() } catch (_: Throwable) { com.lifecyclebot.engine.RetentionPolicy8136.Pressure.NORMAL }
+        if (!force && pressure9678 == com.lifecyclebot.engine.RetentionPolicy8136.Pressure.CRITICAL) {
+            persistDeferredCount8144.incrementAndGet(); return
+        }
+        if (!force && !dirty9678.get() && !cellsDirty9678.get() && !booksDirty9678.get() && pendingDirtyKeys9678.isEmpty() && bookingsSincePersist.get() == 0) return
+        // V5.0.8144 — under heap pressure automatic rebuilds are spaced out (forced saves still run).
+        if (!force && now - lastPersistMs < com.lifecyclebot.engine.MemoryBounds8144.saveIntervalMs8144(SAVE_GAP_MS_9407, pressure9678)) {
             persistDeferredCount8144.incrementAndGet(); return
         }
         lastPersistMs = now
         bookingsSincePersist.set(0)
         try {
-            val enc = cells.entries.joinToString(";") { (k, t) -> "$k=${synchronized(t) { t.encode() }}" }
-            // V5.0.8169 — the fresh (post-epoch) tallies ride beside the cells.
-            val freshEnc8169 = fresh8169.entries.joinToString(";") { (k, t) -> "$k=${synchronized(t) { t.encode() }}" }
+            val writeCells9678 = force || cellsDirty9678.get()
+            val writeBooks9678 = force || booksDirty9678.get()
             // Freeze acknowledgements BEFORE selecting observations. A terminal created during encoding must retain
             // its tombstone, even if this snapshot still contains its old observation row.
             val acknowledged = terminalOutbox8395.keys.filter { deliveredTerminals8395.contains(it) }
             val selected = selectedPending8401(now)
-            // First-label predictions are paired here. Already-trained progressive traces stay with the atomic
-            // Cortex ledger checkpoint; do not decode its cold archive under the capture monitor on every save.
-            // V5.0.8418 — a Cortex that is not loaded (checkpointForward8401 throws) no longer stops the labeler persisting its
-            // own rows: the cells and observations are saved and the prior paired checkpoint is retained unchanged.
             val paired = try { com.lifecyclebot.engine.cortex.Cortex7885.checkpointForward8401(
-                // V5.0.8541 — only prediction observations (Cortex / native enrollment) can own a Cortex prediction at their
-                // own time; gate / plan / missed-lane observations never do and were counted as ORIGINAL_UNAVAILABLE (1,495).
                 selected.filter { (!it.done60 || (!it.done240 && it.targetHorizon8521 > H60_MS_7731)) &&
                     com.lifecyclebot.engine.NativeDecisionEnrollment8372.predictionObservation8404(it.reason7967) }
                     .map { "${it.mint}|${it.lane}|${it.atMs}" }.toSet()) }
                 catch (_: Exception) { pairedSkipped8418.incrementAndGet(); null }
-            val editor = p.edit().putString(CELLS_KEY_7946, enc).putString(PENDING_KEY_7946, encodePending7735(now, selected))
+            val editor = p.edit()
+                .putString(PENDING_KEY_7946, encodePending7735(now, selected))
                 .putString(GateOutcome8418.TARGET_PENDING_KEY_9465, GateOutcome8418.encodePendingTargets9465())
-                .also { editor -> if (paired != null) editor.putString(PAIRED_CORTEX_KEY_8401, paired) }
+                .also { ed -> if (paired != null) ed.putString(PAIRED_CORTEX_KEY_8401, paired) }
                 .putString(PRICE_IDENTITIES_KEY_8402, com.lifecyclebot.engine.cortex.CrossAssetCortex7931
                     .checkpointPriceIdentities8402(selected.mapTo(HashSet()) { it.mint }))
-                .putString("setup_timing_8528", timingBook8528.encode())
-                .putString("trajectory_8851", trajectoryBook8851.encode())
-                .putString("trajectory_verdict_8855", TrajectoryVerdict8855.encode8855())
-                .also { editor -> try { editor.putString("runner_study_8852", RunnerStudy8852.encode()) }
-                    catch (_: Throwable) { PipelineHealthCollector.labelInc("RUNNER_STUDY_CHECKPOINT_FAILED_8852") } }
-                .also { editor -> try { editor.putString("runner_routes_8853", RunnerRouteQuotes8853.encode()) }
-                    catch (_: Throwable) { PipelineHealthCollector.labelInc("RUNNER_ROUTE_CHECKPOINT_FAILED_8853") } }
-                .putString(FRESH_KEY_8169, freshEnc8169).putLong(FRESH_EPOCH_KEY_8169, freshEpochMs8169)
-                .remove("cells").remove("pending").also { editor ->
-                    // Retire any legacy preference tombstones with the checkpoint. SQLite rows retire only
-                    // after this commit succeeds, through their own store transaction below.
-                    acknowledged.forEach { editor.remove(it) }
+                .remove("cells").remove("pending").also { ed ->
+                    if (writeCells9678) {
+                        val enc = cells.entries.joinToString(";") { (k, t) -> "$k=${synchronized(t) { t.encode() }}" }
+                        val freshEnc8169 = fresh8169.entries.joinToString(";") { (k, t) -> "$k=${synchronized(t) { t.encode() }}" }
+                        ed.putString(CELLS_KEY_7946, enc)
+                            .putString(FRESH_KEY_8169, freshEnc8169)
+                            .putLong(FRESH_EPOCH_KEY_8169, freshEpochMs8169)
+                    }
+                    if (writeBooks9678) {
+                        ed.putString("setup_timing_8528", timingBook8528.encode())
+                            .putString("trajectory_8851", trajectoryBook8851.encode())
+                            .putString("trajectory_verdict_8855", TrajectoryVerdict8855.encode8855())
+                        try { ed.putString("runner_study_8852", RunnerStudy8852.encode()) }
+                        catch (_: Throwable) { PipelineHealthCollector.labelInc("RUNNER_STUDY_CHECKPOINT_FAILED_8852") }
+                        try { ed.putString("runner_routes_8853", RunnerRouteQuotes8853.encode()) }
+                        catch (_: Throwable) { PipelineHealthCollector.labelInc("RUNNER_ROUTE_CHECKPOINT_FAILED_8853") }
+                    }
+                    acknowledged.forEach { ed.remove(it) }
                 }
             val committed = commitCheckpoint9313(editor)
             if (committed) {
+                dirty9678.set(false)
+                if (writeCells9678) cellsDirty9678.set(false)
+                if (writeBooks9678) booksDirty9678.set(false)
                 pendingWriteFailure9313 = ""
                 if (rowStore8409 == null || removeRows8409(acknowledged)) {
                     lastTerminalCleanupFailureAtMs9313 = 0L
@@ -1158,8 +1171,19 @@ object ForwardReturnLabeler7731 {
 
     private fun encodePending7735(nowMs: Long, selected: List<Obs> = selectedPending8401(nowMs)): String {
         val fs = FIELD_SEP_7735.toString()
-        if (selected.isEmpty()) return ""
+        if (selected.isEmpty()) {
+            cachedPendingRows9678.clear()
+            pendingDirtyKeys9678.clear()
+            return ""
+        }
+        val activeKeys = HashSet<String>(selected.size * 2)
         val rows = selected.asSequence().map { o ->
+            val key = "${o.mint}|${o.lane}"
+            activeKeys.add(key)
+            val cached = cachedPendingRows9678[key]
+            if (cached != null && !pendingDirtyKeys9678.remove(key)) {
+                cached
+            } else {
                 listOf(
                     o.mint, o.symbol.replace(FIELD_SEP_7735, ' ').replace(ROW_SEP_7735, ' '), o.cell, o.source, o.lane,
                     if (o.admitted) "1" else "0", o.score.toString(), o.quality, o.regime, o.phase,
@@ -1180,9 +1204,12 @@ object ForwardReturnLabeler7731 {
                     // 9318: field 36 remains readable by older builds. Entry targets have been frozen since 8521;
                     // their unused revision stamps are neither retained nor written. All observation evidence stays above.
                     "~",
-                ).joinToString(fs)
+                ).joinToString(fs).also { cachedPendingRows9678[key] = it }
             }
-        return com.lifecyclebot.engine.cortex.ForwardCheckpoint8401.packRows8521(rows, ROW_SEP_7735)
+        }
+        val packed = com.lifecyclebot.engine.cortex.ForwardCheckpoint8401.packRows8521(rows, ROW_SEP_7735)
+        cachedPendingRows9678.keys.retainAll(activeKeys)
+        return packed
     }
 
     /** All evidence that changes a replayed return travels with its immutable entry and frozen prediction. */
@@ -1732,6 +1759,8 @@ object ForwardReturnLabeler7731 {
         notePendingMint8475(ts.mint, nowMs)
         pending[key] = Obs(ts.mint, ts.symbol, cell, sourceFamily(ts.source), l, admitted, score8051, sig8051.first, regime, sig8051.second, px, cost.coerceIn(0.0, 60.0), nowMs)
             .also {
+                dirty9678.set(true)
+                pendingDirtyKeys9678.add(key)
                 it.honest8366 = true  // V5.0.8366
                 if (l.startsWith("CRYPTO_") && !deskSetup9058.isNullOrBlank()) {
                     it.deskSetup9013 = deskSetup9058.take(40)
@@ -1870,6 +1899,10 @@ object ForwardReturnLabeler7731 {
         if (horizon == 60) bookFresh8169(o, keys, net, gross, witnessed8324)
         // V5.0.8198 — the late (60-minute) read books into the fresh tally too: the stage rule spares a stage that pays late.
         if (horizon == 240) bookFreshLate8198(o, keys, net)
+        dirty9678.set(true)
+        cellsDirty9678.set(true)
+        booksDirty9678.set(true)
+        pendingDirtyKeys9678.add("${o.mint}|${o.lane}")
         if (bookingsSincePersist.incrementAndGet() >= PERSIST_EVERY_BOOKINGS_7731) persist()
     }
 
@@ -4280,10 +4313,29 @@ object ForwardReturnLabeler7731 {
         try { DowntimeRecovery8430.drain8430(nowMs) } catch (_: Throwable) {}   // V5.0.8430 — one bounded candle fetch when the provider is idle
         if (pending.isEmpty() && freshUnpriced7737.isEmpty() && shadowWanted8442.isEmpty()) return
         sec9366(sec9366, 0)
-        val dueUnpriced7737 = ArrayList<Pair<String, Long>>(minOf(pending.size, 256))
+        val totalPending9678 = pending.size
+        val tickBudget9678 = 512
+        val startIdx9678 = if (totalPending9678 <= tickBudget9678) 0 else (tickCursor9678.getAndAdd(tickBudget9678) and 0x7FFFFFFF) % totalPending9678
+        val endIdx9678 = startIdx9678 + tickBudget9678
+        val dueUnpriced7737 = ArrayList<Pair<String, Long>>(minOf(totalPending9678, 256))
         // All lanes use the same observed mark for a mint at this tick's cutoff.
+        var idx9678 = -1
         for ((key, o) in pending.entries) {
+            idx9678++
             val age = nowMs - o.atMs
+            val deadlineDue9678 = (!o.done15 && age >= H15_MS_7731 - 15_000L) ||
+                (!o.done60 && age >= H60_MS_7731 - 15_000L) ||
+                (!o.done240 && age >= completionHorizon8851(o.targetHorizon8521) - 15_000L) ||
+                (!o.rebased8076 && age <= REBASE_MAX_MS_8076 + 15_000L) ||
+                (nowMs >= deadline8395(o) - 30_000L)
+            if (!deadlineDue9678 && totalPending9678 > tickBudget9678) {
+                val inWindow = if (endIdx9678 <= totalPending9678) {
+                    idx9678 in startIdx9678 until endIdx9678
+                } else {
+                    idx9678 >= startIdx9678 || idx9678 < (endIdx9678 - totalPending9678)
+                }
+                if (!inWindow) continue
+            }
             if (!o.due8418 && !o.done60 && age >= H60_MS_7731) { o.due8418 = true; labelDue8418.incrementAndGet() }   // V5.0.8418
             if (!o.due15_8535 && !o.done15 && age >= H15_MS_7731) { o.due15_8535 = true; labelDue15_8535.incrementAndGet() }   // V5.0.8535
             if (!o.due240_8535 && !o.done240 && age >= completionHorizon8851(o.targetHorizon8521)) {
@@ -4477,6 +4529,8 @@ object ForwardReturnLabeler7731 {
             val priorPx9657 = o.lastPx
             val priorPxAt9657 = o.lastPxAtMs
             o.lastPx = px; o.lastPxAtMs = mark8386.observedAtMs
+            dirty9678.set(true)
+            pendingDirtyKeys9678.add(key)
             val net = netPct(o.entryPrice, px, o.costPct).coerceAtMost(NET_CEILING_PCT_7738)
             gradeTiming8528(o, mark8386, nowMs)
             gradeTrajectory8851(o, mark8386, nowMs)

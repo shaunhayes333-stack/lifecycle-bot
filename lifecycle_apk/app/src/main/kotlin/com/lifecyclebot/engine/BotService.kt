@@ -1722,13 +1722,37 @@ class BotService : Service() {
      */
     private fun pollMs8450(c: com.lifecyclebot.data.BotConfig): Long = pollSecondsFor8450(c.pollSeconds) * 1000L
 
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    private val learningTickDispatcher9678 = kotlinx.coroutines.Dispatchers.IO.limitedParallelism(1)
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    private val prefetchDispatcher9678 = kotlinx.coroutines.Dispatchers.IO.limitedParallelism(4)
+    private val prefetchInFlight9678 = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+    private val birdeyePrefetchInFlight9678 = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+    @Volatile private var lastLearningTickAtMs9678 = 0L
+
     private fun dispatchLearningTicks8020(tokenStatesCopy: Map<String, com.lifecyclebot.data.TokenState>, nowShadow7307: Long) {
         try { com.lifecyclebot.engine.truth.LabelClock8442.noteLoop8442(nowShadow7307) } catch (_: Throwable) {}   // V5.0.8442 — labels on their own 5 s clock
         // V5.0.9453 §TRADING_FIRST — in LIVE, short on memory, the learning ticks wait (path work at most 30 s apart: LiveFirst9269)
         if (LiveFirst9269.holds9453("LEARNING_TICKS_8020", 5_000L, path = true)) return
+        // V5.0.9678 (P0-01) — memory-pressure backoff before CRITICAL heap so learning churn cannot trigger OOM.
+        val pressure9678 = try { MemoryGuard7977.pressure8144() } catch (_: Throwable) { RetentionPolicy8136.Pressure.NORMAL }
+        if (pressure9678 == RetentionPolicy8136.Pressure.CRITICAL) {
+            try { PipelineHealthCollector.labelInc("LEARNING_TICK_MEMORY_BACKOFF_9678") } catch (_: Throwable) {}
+            return
+        }
+        val minGapMs9678 = when (pressure9678) {
+            RetentionPolicy8136.Pressure.HARD -> 30_000L
+            RetentionPolicy8136.Pressure.SOFT -> 15_000L
+            else -> 0L
+        }
+        if (minGapMs9678 > 0L && nowShadow7307 - lastLearningTickAtMs9678 < minGapMs9678) {
+            try { PipelineHealthCollector.labelInc("LEARNING_TICK_MEMORY_BACKOFF_9678") } catch (_: Throwable) {}
+            return
+        }
         if (learningTickInFlight8020.compareAndSet(false, true)) {
+            lastLearningTickAtMs9678 = nowShadow7307
             try { markProgress("POST_SUPERVISOR/LEARNING_TICKS_DISPATCHED") } catch (_: Throwable) {}
-            scope.launch(kotlinx.coroutines.Dispatchers.Default + CoroutineName("learning-ticks-8020")) {
+            scope.launch(learningTickDispatcher9678 + CoroutineName("learning-ticks-8020")) {
                 val t0 = System.currentTimeMillis()
                 try {
                     // V5.0.9263 — each tick metered for the bytes it allocates (AllocMeter9261 windows)
@@ -28616,8 +28640,12 @@ if (hotExitHandledSweep) {
     // snapshot already showed CIRCUIT_BREAKER. Exits and universal/rug safety
     // above this point still run; new BUY/V3/lane/FDG/open work below is paused.
     if (!ts.position.isOpen) {
-        try {
-            val toxicPause = com.lifecyclebot.engine.ToxicModeCircuitBreaker.currentEntryPause()
+        val toxicPause = CycleClock9238.PairToV3Timers9678.measure("toxic_cb") {
+            try {
+                com.lifecyclebot.engine.ToxicModeCircuitBreaker.currentEntryPause()
+            } catch (_: Throwable) { null }
+        }
+        if (toxicPause != null) {
             if (toxicPause.active && !cfg.paperMode) {
                 if (com.lifecyclebot.engine.ToxicModeCircuitBreaker.emitExecutionStateBlockedIfDue(identity.symbol, "processTokenCycle.preLane")) {
                     return cycleExit8869("TOXIC_PAUSE")   // V5.0.8869
@@ -28630,7 +28658,7 @@ if (hotExitHandledSweep) {
                 try { ForensicLogger.lifecycle("PAPER_PRELANE_CIRCUIT_PAUSE_BYPASSED", "mint=${identity.mint.take(10)} symbol=${identity.symbol} reason=${toxicPause.reason}") } catch (_: Throwable) {}
                 try { PipelineHealthCollector.labelInc("PAPER_PRELANE_CIRCUIT_PAUSE_BYPASSED") } catch (_: Throwable) {}
             }
-        } catch (_: Throwable) {}
+        }
     }
 
     if (!ts.position.isOpen) {
@@ -28654,7 +28682,9 @@ if (hotExitHandledSweep) {
     // ═══════════════════════════════════════════════════════════════════
     
     // DEDUPE: Skip if we recently evaluated this token
-    val (canProposeEarly, dedupeReason) = TradeLifecycle.canPropose(identity.mint)
+    val (canProposeEarly, dedupeReason) = CycleClock9238.PairToV3Timers9678.measure("can_propose") {
+        TradeLifecycle.canPropose(identity.mint)
+    }
     if (!canProposeEarly && !ts.position.isOpen) {
         // V5.0: Log why tokens are being skipped (for debugging)
         ErrorLogger.debug("BotService") { "⏭️ SKIP: ${identity.symbol} | $dedupeReason" }
@@ -28693,10 +28723,12 @@ if (hotExitHandledSweep) {
     if (!ts.position.isOpen) {
         // V5.0.9538 — one union census answers both guards. Previously these
         // adjacent calls each rebuilt all eight lane snapshots per candidate.
-        val heldConflict9538 = try {
-            UnifiedPositionRegistry.entryConflict9538(identity.mint, identity.symbol)
-        } catch (_: Throwable) {
-            UnifiedPositionRegistry.EntryConflict9538(false, false, "", 0)
+        val heldConflict9538 = CycleClock9238.PairToV3Timers9678.measure("entry_conflict_9538") {
+            try {
+                UnifiedPositionRegistry.entryConflict9538(identity.mint, identity.symbol)
+            } catch (_: Throwable) {
+                UnifiedPositionRegistry.EntryConflict9538(false, false, "", 0)
+            }
         }
         // V5.9.923 — same-mint guard across every lane store.
         try {
@@ -28933,9 +28965,11 @@ if (hotExitHandledSweep) {
         // V3.3: CHECK FOR RECOVERY OPPORTUNITY FIRST
         // If this token was stopped out but has bounced, consider re-entry
         // ═══════════════════════════════════════════════════════════════════
-        val isRecoveryCandidate = try {
-            executor.checkRecoveryOpportunity(ts)
-        } catch (_: Exception) { false }
+        val isRecoveryCandidate = CycleClock9238.PairToV3Timers9678.measure("recovery_check") {
+            try {
+                executor.checkRecoveryOpportunity(ts)
+            } catch (_: Exception) { false }
+        }
         
         if (isRecoveryCandidate) {
             // V5.0.6541 §P0-C — the pre-6541 recovery path bypassed FDG
@@ -28969,10 +29003,12 @@ if (hotExitHandledSweep) {
         ErrorLogger.debug("BotService", "[DISCOVERY] ${identity.symbol} | src=${ts.source} liq=${ts.lastLiquidityUsd.toInt()} age=${tokenAgeMinutes.toInt()}m")
         
         // Check AI degradation state
-        val isAIDegraded = try {
-            GeminiCopilot.isAIDegraded()
-        } catch (e: Exception) {
-            false
+        val isAIDegraded = CycleClock9238.PairToV3Timers9678.measure("ai_degraded") {
+            try {
+                GeminiCopilot.isAIDegraded()
+            } catch (e: Exception) {
+                false
+            }
         }
         
         // ═══════════════════════════════════════════════════════════════════
@@ -29034,101 +29070,80 @@ if (hotExitHandledSweep) {
         //     applied: free signals on wire = wasted if we still pay
         //     premium for equivalents.
         // ═══════════════════════════════════════════════════════════════════
-        try {
-            val beKey = cfg.birdeyeApiKey
-            val liqUsd = ts.lastLiquidityUsd
-            val mcapUsd = ts.lastMcap
+        CycleClock9238.PairToV3Timers9678.measure("prefetch") {
+            try {
+                val beKey = cfg.birdeyeApiKey
+                if (prefetchInFlight9678.add(ts.mint)) {
+                    // STEP 1: FREE SEED — populate Creation+Meta caches from DexScreener.
+                    scope.launch(prefetchDispatcher9678) {
+                        try {
+                            val needsCreation = com.lifecyclebot.engine.BirdeyeCreationInfoProvider.peekCached(ts.mint) == null
+                            val needsMeta     = com.lifecyclebot.engine.BirdeyeMetaDataProvider.peekCached(ts.mint) == null
+                            if (needsCreation || needsMeta) {
+                                val pair = com.lifecyclebot.network.DexscreenerApi().getBestPair(ts.mint)
+                                if (pair != null) {
+                                    if (needsCreation && pair.pairCreatedAtMs > 0L) {
+                                        com.lifecyclebot.engine.BirdeyeCreationInfoProvider
+                                            .seedFromFreeSource(ts.mint, pair.pairCreatedAtMs)
+                                    }
+                                    if (needsMeta) {
+                                        com.lifecyclebot.engine.BirdeyeMetaDataProvider
+                                            .seedFromFreeSource(
+                                                mint = ts.mint,
+                                                symbol = identity.symbol,
+                                                socialTypes = pair.socials,
+                                                websites = pair.websites,
+                                            )
+                                    }
+                                }
+                            }
+                        } catch (_: Throwable) { /* fail-open — seed is advisory only */ }
+                        finally { prefetchInFlight9678.remove(ts.mint) }
+                    }
+                }
 
-            // STEP 1: FREE SEED — populate Creation+Meta caches from DexScreener.
-            // DexScreener pair lookup is 45s-cached and already used heavily; warm
-            // hit-rate is high. Even a fresh fetch is "free" (no quota cost).
-            scope.launch {
-                try {
-                    val needsCreation = com.lifecyclebot.engine.BirdeyeCreationInfoProvider.peekCached(ts.mint) == null
-                    val needsMeta     = com.lifecyclebot.engine.BirdeyeMetaDataProvider.peekCached(ts.mint) == null
-                    if (needsCreation || needsMeta) {
-                        val pair = withContext(kotlinx.coroutines.Dispatchers.IO) {
-                            com.lifecyclebot.network.DexscreenerApi().getBestPair(ts.mint)
-                        }
-                        if (pair != null) {
-                            if (needsCreation && pair.pairCreatedAtMs > 0L) {
-                                com.lifecyclebot.engine.BirdeyeCreationInfoProvider
-                                    .seedFromFreeSource(ts.mint, pair.pairCreatedAtMs)
-                            }
-                            if (needsMeta) {
-                                com.lifecyclebot.engine.BirdeyeMetaDataProvider
-                                    .seedFromFreeSource(
-                                        mint = ts.mint,
-                                        symbol = identity.symbol,
-                                        socialTypes = pair.socials,
-                                        websites = pair.websites,
-                                    )
-                            }
+                // STEP 2: BIRDEYE PREMIUM — gated by tradability + budget.
+                val tradable = DataPipeline8191.premium8191(ts)   // V5.0.8191 — held / near a decision only
+                val budgetOk = beKey.isNotBlank() && com.lifecyclebot.engine.BirdeyeBudgetGate.canAfford(4)
+                if (beKey.isNotBlank() && tradable && budgetOk && birdeyePrefetchInFlight9678.add(ts.mint)) {
+                    scope.launch(prefetchDispatcher9678) {
+                        try {
+                            try { com.lifecyclebot.engine.BirdeyeSecurityProvider.getTrust(ts.mint, beKey) } catch (_: Throwable) {}
+                            try { com.lifecyclebot.engine.BirdeyeTradeDataProvider.maybePrefetch(ts.mint, beKey) } catch (_: Throwable) {}
+                            try { com.lifecyclebot.engine.BirdeyePriceStatsProvider.maybePrefetch(ts.mint, beKey) } catch (_: Throwable) {}
+                            try {
+                                com.lifecyclebot.engine.BirdeyeWhaleFeeder.maybeFeed(
+                                    mint = ts.mint,
+                                    symbol = identity.symbol,
+                                    apiKey = beKey,
+                                    currentPriceUsd = ts.lastPrice,
+                                )
+                            } catch (_: Throwable) {}
+                        } finally {
+                            birdeyePrefetchInFlight9678.remove(ts.mint)
                         }
                     }
-                } catch (_: Throwable) { /* fail-open — seed is advisory only */ }
-            }
-
-            // STEP 2: BIRDEYE PREMIUM — gated by tradability + budget.
-            val tradable = DataPipeline8191.premium8191(ts)   // V5.0.8191 — held / near a decision only
-            // V5.0.7347 — only consult the budget when there is a key to spend it on;
-            // both branches that read budgetOk also require beKey.isNotBlank().
-            val budgetOk = beKey.isNotBlank() && com.lifecyclebot.engine.BirdeyeBudgetGate.canAfford(4)
-            if (beKey.isNotBlank() && tradable && budgetOk) {
-                // V5.0.4299 — provider-budget accounting belongs at the actual
-                // network-call/provider layer, not here. The old code called
-                // recordCalls(1) after every maybePrefetch(), even when the
-                // provider returned from cache, in-flight dedupe, TTL, or budget
-                // skip; SecurityProvider also records internally. Runtime report
-                // 5.0.4297 burned 6000 Birdeye calls / 150K CU in ~10 minutes.
-                // Remove phantom/double accounting so the daily cap reflects real
-                // premium calls and preserves Birdeye for finalists/exits.
-                scope.launch {
-                    try { com.lifecyclebot.engine.BirdeyeSecurityProvider.getTrust(ts.mint, beKey) }
-                    catch (_: Throwable) { /* fail-open */ }
+                } else if (beKey.isNotBlank() && !budgetOk) {
+                    com.lifecyclebot.engine.BirdeyeBudgetGate.logThrottleIfDue()
                 }
-                scope.launch {
-                    try { com.lifecyclebot.engine.BirdeyeTradeDataProvider.maybePrefetch(ts.mint, beKey) }
-                    catch (_: Throwable) { /* fail-open */ }
-                }
-                scope.launch {
-                    try { com.lifecyclebot.engine.BirdeyePriceStatsProvider.maybePrefetch(ts.mint, beKey) }
-                    catch (_: Throwable) { /* fail-open */ }
-                }
-                scope.launch {
-                    try {
-                        com.lifecyclebot.engine.BirdeyeWhaleFeeder.maybeFeed(
-                            mint = ts.mint,
-                            symbol = identity.symbol,
-                            apiKey = beKey,
-                            currentPriceUsd = ts.lastPrice,
-                        )
-                    } catch (_: Throwable) { /* fail-open */ }
-                }
-            } else if (beKey.isNotBlank() && !budgetOk) {
-                com.lifecyclebot.engine.BirdeyeBudgetGate.logThrottleIfDue()
-            }
-            // Note: BirdeyeCreationInfo + BirdeyeMetaData PREMIUM prefetch is
-            // DROPPED entirely (free seed above covers the FDG consumer needs).
-            // If a token reaches FDG and has a high-confidence buy signal, the
-            // operator can manually trigger maybePrefetch() to get the full
-            // Birdeye-grade data, but the bot's autonomous loop no longer
-            // burns CU on it.
-        } catch (_: Throwable) { /* fail-open — prefetch is purely advisory */ }
+            } catch (_: Throwable) { /* fail-open — prefetch is purely advisory */ }
+        }
 
         cycleMark9238("PAIR_TO_V3")   // V5.0.9238
         try {
-            val v3Decision = com.lifecyclebot.engine.cortex.CortexCoinStack9287.runV3(ts.mint,if (cfg.paperMode) "PAPER" else "LIVE") {
-                com.lifecyclebot.v3.V3EngineManager.processToken(
-                    ts = ts,
-                    walletSol = effectiveBalance,
-                    totalExposureSol = status.totalExposureSol,
-                    openPositions = status.openPositionCount,
-                    recentWinRate = botBrain?.getRecentWinRate() ?: 50.0,
-                    recentTradeCount = botBrain?.getTradeCount() ?: 0,
-                    marketRegime = modeConf?.mode?.name ?: "NEUTRAL",
-                    isAIDegraded = isAIDegraded  // V3 SELECTIVITY: Pass AI degradation
-                )
+            val v3Decision = CycleClock9238.PairToV3Timers9678.measure("run_v3") {
+                com.lifecyclebot.engine.cortex.CortexCoinStack9287.runV3(ts.mint,if (cfg.paperMode) "PAPER" else "LIVE") {
+                    com.lifecyclebot.v3.V3EngineManager.processToken(
+                        ts = ts,
+                        walletSol = effectiveBalance,
+                        totalExposureSol = status.totalExposureSol,
+                        openPositions = status.openPositionCount,
+                        recentWinRate = botBrain?.getRecentWinRate() ?: 50.0,
+                        recentTradeCount = botBrain?.getTradeCount() ?: 0,
+                        marketRegime = modeConf?.mode?.name ?: "NEUTRAL",
+                        isAIDegraded = isAIDegraded  // V3 SELECTIVITY: Pass AI degradation
+                    )
+                }
             }
             // V5.0.7357 — publish THIS cycle's V3 score before any lane reaches FDG.
             // FDG's canonical floor reads ts.lastV3Score, which was only written in

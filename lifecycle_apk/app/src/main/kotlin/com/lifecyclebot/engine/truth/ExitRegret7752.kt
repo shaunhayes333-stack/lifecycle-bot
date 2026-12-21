@@ -115,7 +115,7 @@ object ExitRegret7752 {
     private val horizonTickLock9483 = Any()
     private fun tickHorizons8379(priceFor: (String) -> Double?, nowMs: Long, unpriced: MutableList<String>) {
         var booked = false
-        for ((id, h) in horizons8379.entries.toList()) {
+        for ((id, h) in horizons8379.entries) {
             // Skip every expired target before reading a price, even if a new mark is available.
             while (h.next < HORIZONS_MIN_8379.size) {
                 val due = h.closeMs + HORIZONS_MIN_8379[h.next] * 60_000L
@@ -234,7 +234,9 @@ object ExitRegret7752 {
         val unpriced = ArrayList<String>()
         synchronized(horizonTickLock9483) { tickHorizons8379(priceFor, nowMs, unpriced) }
         if (pending.isEmpty()) { if (unpriced.isNotEmpty()) fetch(unpriced, nowMs); return }
-        for ((id, p) in pending.entries.toList()) {
+        var eventSnapshot9678: List<EconomicEventSchema6464.Event>? = null
+        var dirty9678 = false
+        for ((id, p) in pending.entries) {
             if (nowMs < p.dueMs) continue
             val due = p.dueMs
             if (!ExitEvidence9483.inWindow(nowMs, due, LOST_GRACE_MS_7752)) {
@@ -254,8 +256,11 @@ object ExitRegret7752 {
                 continue
             }
             val after = (px / p.exitPx - 1.0) * 100.0
+            val snap = eventSnapshot9678 ?: try {
+                EconomicEventSchema6464.snapshot().also { eventSnapshot9678 = it }
+            } catch (_: Exception) { null }
             val cash: ExitEvidence9483.Cash9493? = try {
-                ExitEvidence9483.cash9493(p.positionId, p.mint, EconomicEventSchema6464.snapshot())
+                if (snap != null) ExitEvidence9483.cash9493(p.positionId, p.mint, snap) else null
             } catch (_: Exception) { null }
             val share = cash?.finalShare
             val hold = cash?.let { ExitEvidence9483.markedHold9493(it, p.realizedSol, p.realizedPct, after, p.closedMs) }
@@ -279,7 +284,7 @@ object ExitRegret7752 {
                 }
                 recorded.incrementAndGet()
                 try { PipelineHealthCollector.labelInc("OPERATOR_SALE_GRADED_9648") } catch (_: Throwable) {}
-                persist()
+                dirty9678 = true
                 continue
             }
             synchronized(this) {
@@ -302,8 +307,9 @@ object ExitRegret7752 {
                 )
             } catch (_: Throwable) {}
             try { PipelineHealthCollector.labelInc("EXIT_REGRET_BOOKED_7752") } catch (_: Throwable) {}
-            persist()
+            dirty9678 = true
         }
+        if (dirty9678) persist()
         if (unpriced.isNotEmpty()) fetch(unpriced, nowMs)
     }
 

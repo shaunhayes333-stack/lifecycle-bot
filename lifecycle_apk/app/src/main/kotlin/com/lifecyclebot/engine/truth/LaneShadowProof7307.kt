@@ -131,7 +131,7 @@ object LaneShadowProof7307 {
 
     private fun tickInner7930(priceFor: (String) -> Double?, nowMs: Long) {
         var closed = false
-        for ((key, o) in open.entries.toList()) {
+        for ((key, o) in open.entries) {
             val mint = key.substringAfter("::")
             val px = priceFor(mint)
             val age = nowMs - o.atMs

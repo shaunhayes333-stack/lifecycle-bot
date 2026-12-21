@@ -13,6 +13,39 @@ import java.util.concurrent.atomic.AtomicLong
  * pass's end) and keeps, per stage, the last 600 durations. Measurement only.
  */
 object CycleClock9238 {
+    /**
+     * V5.0.9678 (P0-03) — per-stage microsecond/nanosecond instrumentation for PAIR_TO_V3.
+     */
+    object PairToV3Timers9678 {
+        private val n = java.util.concurrent.ConcurrentHashMap<String, java.util.concurrent.atomic.AtomicLong>()
+        private val sumNs = java.util.concurrent.ConcurrentHashMap<String, java.util.concurrent.atomic.AtomicLong>()
+        private val maxNs = java.util.concurrent.ConcurrentHashMap<String, java.util.concurrent.atomic.AtomicLong>()
+
+        inline fun <T> measure(stage: String, block: () -> T): T {
+            val t0 = System.nanoTime()
+            return try {
+                block()
+            } finally {
+                record(stage, (System.nanoTime() - t0).coerceAtLeast(0L))
+            }
+        }
+
+        fun record(stage: String, elapsedNs: Long) {
+            n.getOrPut(stage) { java.util.concurrent.atomic.AtomicLong(0L) }.incrementAndGet()
+            sumNs.getOrPut(stage) { java.util.concurrent.atomic.AtomicLong(0L) }.addAndGet(elapsedNs)
+            maxNs.getOrPut(stage) { java.util.concurrent.atomic.AtomicLong(0L) }.accumulateAndGet(elapsedNs) { a, b -> maxOf(a, b) }
+        }
+
+        fun snapshotLine(): String {
+            if (n.isEmpty()) return "pairToV3Stages9678{none}"
+            return "pairToV3Stages9678{" + n.keys.sorted().joinToString(" ") { k ->
+                val count = n[k]?.get() ?: 0L
+                val avgMs = if (count > 0L) (sumNs[k]?.get() ?: 0L) / count / 1_000_000.0 else 0.0
+                val maxMs = (maxNs[k]?.get() ?: 0L) / 1_000_000.0
+                "$k[n=$count avg=${"%.2f".format(java.util.Locale.US, avgMs)}ms max=${"%.2f".format(java.util.Locale.US, maxMs)}ms]"
+            } + "}"
+        }
+    }
     private const val KEEP = 600
     private class Ring { val ms = LongArray(KEEP); var n = 0L }
     private val rings = ConcurrentHashMap<String, Ring>()
