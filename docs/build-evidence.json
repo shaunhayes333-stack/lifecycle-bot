@@ -1,8 +1,8 @@
 {
-  "version": "5.0.9653",
-  "baseline": "60d11867d31ec8160678a04f2a1d8b8f3751bcf2",
+  "version": "5.0.9654",
+  "baseline": "994a846ce42112bdb3e7e73e688a9b5f8c4a6ee4",
   "behavioral_baseline": "b7b7a63436908e3f06dab190232da50fe3e0384a",
-  "hypothesis": "Cumulative P0 CPU/allocation repair batch 4 (AATE 5.0.9653): zero-allocate ToolkitSignalSheet.buildLocal8522 feature math (single primitive DoubleArray prices, pctMoveTail9653, single-pass wick/high/vol/higherLows loops replacing 12+ takeLast/dropLast/zipWithNext/filter/map collections; JVM bench: 25,248->8,008 KB/5k passes, -68.3%, diff=0.0); optimize BuyerFlow8666.note() with SigKey9653 (eliminating '$signature|$buy' concat), oldestBuyerMs O(1) expiry skip, single-pass ordered insert, and single-pass victim eviction (JVM bench: 9,008->5,858 KB/50k swaps, -35.0%); and decode Cortex7885.restorePending directly into primitive DoubleArray(maxLen) replacing boxed ArrayList<Double>.toDoubleArray() (JVM bench: 32,260->5,859 KB/5k records, -81.8%, parity=true). Live phone/APK/soak outcomes remain UNPROVEN.",
+  "hypothesis": "Cumulative P0 WebSocket/JSON allocation repair batch 5 (AATE 5.0.9654): replace Pair<String, Long> boxing in HeliusCurveTape8354 logs handoff with unboxed QueuedLogsFrame9654; add zero-DOM parseLogsFrame9654 for standard Solana logsNotification JSON frames (with err:null check and DOM NetParseGuard8305 fallback on escapes/non-standard shapes; JDK 21 bench vs real org.json.JSONObject: 120,940->32,266 KB per 10k frames, -73.3%, 81.47->14.20 us/frame, 5.74x faster, parity=true); and fast-skip non-'Program data: ' lines in tradesInLogs8354. Updated Aate9420EventlessFramesTest and Aate9247ReaderOnlyReadsTest for QueuedLogsFrame9654. Live phone/APK/soak outcomes remain UNPROVEN.",
   "authority": {
     "entry": "Earlier idle-only review without order rights. Preserve first work and recover wake claims. Bind setup, remaining upside, market units, identity and time to the specific observation. Rank ties fractionally in research. No increase to limits or promotion of Cortex.",
     "exit": "Refresh protection inputs after five seconds. Bind clock, lease, receipt and balance to the active lot. Preserve stops, ratchet, executable quote and minimum proceeds. An unknown sale stays pending.",
@@ -170,7 +170,10 @@
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/MemeStrategies8546.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8289MemoryBoundsTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9069CatchHeadTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8666BuyerFeedTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8666BuyerFeedTest.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusCurveTape8354.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9420EventlessFramesTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9247ReaderOnlyReadsTest.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -253,12 +256,10 @@
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ToolkitSignalSheet.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/market/BuyerFlow8666.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8666BuyerFeedTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/Cortex7885.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusCurveTape8354.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "a661f8c8d1a1f15b98c64a71df01bdb56a5cb64f3a888591259a14fdcea1f745",
+    "tested_change": "5558de7e1f90a5ec22200f251dc944ad10252c7cfd9e3086bf50e89ab539aa06",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],

@@ -21,11 +21,11 @@ class Aate9247ReaderOnlyReadsTest {
         assertTrue(i > 0 && t.indexOf("enqueueLogs9247(text, System.currentTimeMillis())") in i until i + 120)
         assertTrue("one ordered tape thread", t.contains("}, \"curve-tape-9247\").apply { isDaemon = true; start() }"))
         assertTrue("the reader uses the bounded owner and its exact eviction counter", t.contains(
-            "private val logsQueue9247 = LatestFrameQueue9320<Pair<String, Long>>(LOGS_QUEUE_CAP_9247) { logsDropped9247.incrementAndGet() }"))
+            "private val logsQueue9247 = LatestFrameQueue9320<QueuedLogsFrame9654>(LOGS_QUEUE_CAP_9247) { logsDropped9247.incrementAndGet() }"))
         val enqueue = t.substringAfter("private fun enqueueLogs9247(").substringBefore("@Synchronized private fun startLogsWorker9247(")
-        assertTrue(enqueue.contains("logsQueue9247.offer(text to arrivedMs)"))
+        assertTrue(enqueue.contains("logsQueue9247.offer(QueuedLogsFrame9654(text, arrivedMs))"))
         val worker = t.substringAfter("private fun startLogsWorker9247(").substringBefore("/** Pure: the hand-off wait bucket")
-        assertTrue(worker.contains("val (text, arrivedMs) = try { logsQueue9247.take() }"))
+        assertTrue(worker.contains("val frame = try { logsQueue9247.take() }"))
         assertTrue(worker.contains("onLogsNotification8354(value)"))
         assertEquals(4_096, HeliusCurveTape8354.LOGS_QUEUE_CAP_9247)
         var evicted = 0

@@ -316,4 +316,21 @@ class Aate9650ProductionRepairsTest {
         assertEquals(2, view!!.distinctBuyers60s)
         assertEquals(1.0, view.netSol60s, 1e-9)
     }
+
+    @Test
+    fun zeroDomLogsParserHandlesStandardFramesAndFallsBackOnEscapes9654() {
+        val frame = "{\"jsonrpc\":\"2.0\",\"method\":\"logsNotification\",\"params\":{\"result\":{\"value\":{" +
+            "\"signature\":\"5sig9654ABC\",\"err\":null,\"logs\":[\"Program log: hi\",\"Program data: G3KpTd7r\"]}}}}"
+        val parsed = com.lifecyclebot.network.HeliusCurveTape8354.parseLogsFrame9654(frame)
+        assertNotNull(parsed)
+        assertEquals("5sig9654ABC", parsed!!.sig)
+        assertEquals(listOf("Program log: hi", "Program data: G3KpTd7r"), parsed.logs)
+        // Non-null err or escaped char must return null so DOM parser fallback handles it.
+        val errFrame = frame.replace("\"err\":null", "\"err\":{\"InstructionError\":[0,\"Custom\"]}")
+        assertNull(com.lifecyclebot.network.HeliusCurveTape8354.parseLogsFrame9654(errFrame))
+        val escFrame = frame.replace("Program log: hi", "Program log: \\\"hi\\\"")
+        assertNull(com.lifecyclebot.network.HeliusCurveTape8354.parseLogsFrame9654(escFrame))
+        val tapeSrc = java.io.File("src/main/kotlin/com/lifecyclebot/network/HeliusCurveTape8354.kt").readText()
+        assertTrue(tapeSrc.contains("if (!line.startsWith(PROGRAM_DATA_9420)) continue"))
+    }
 }

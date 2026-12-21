@@ -702,6 +702,7 @@ object HeliusCurveTape8354 {
         // V5.0.9105 — the log stack is walked once, and only when a line names a coin not already known as pump.fun's
         val emitted by lazy(LazyThreadSafetyMode.NONE) { pumpEmitted9105(logs) }
         for ((i, line) in logs.withIndex()) {
+            if (!line.startsWith(PROGRAM_DATA_9420)) continue
             val ev = try { ChainLaunchFeed8179.decodeTradeEventLine8179(line) } catch (_: Throwable) { null }
             if (ev == null) {
                 // a trade whose quote asset has no price yet is not taped, but the program still named its coin
@@ -924,11 +925,53 @@ object HeliusCurveTape8354 {
     // valid-print coverage under overload remains an explicit runtime acceptance check.
     internal const val LOGS_QUEUE_CAP_9247 = 4_096
     internal const val PROGRAM_DATA_9420 = "Program data: "
+    private class QueuedLogsFrame9654(val text: String, val arrivedMs: Long)
+    private class ParsedLogsFrame9654(val sig: String, val logs: ArrayList<String>)
     private val noEventFrames9420 = AtomicLong(0L)
     private val logsDropped9247 = AtomicLong(0L)
-    private val logsQueue9247 = LatestFrameQueue9320<Pair<String, Long>>(LOGS_QUEUE_CAP_9247) { logsDropped9247.incrementAndGet() }
+    private val logsQueue9247 = LatestFrameQueue9320<QueuedLogsFrame9654>(LOGS_QUEUE_CAP_9247) { logsDropped9247.incrementAndGet() }
     private val logsWaitHist9247 = java.util.concurrent.atomic.AtomicLongArray(WAIT_EDGES_MS_9247.size + 1)
     @Volatile private var logsWorker9247: Thread? = null
+
+    /**
+     * V5.0.9654 — zero-DOM extractor for standard Solana logsNotification JSON frames (no JSONObject/HashMap/JSONArray).
+     * Returns null when the frame has unexpected escaping/format so caller falls back to NetParseGuard8305.parseObject8305.
+     */
+    internal fun parseLogsFrame9654(text: String): ParsedLogsFrame9654? {
+        if (!text.contains("\"err\":null")) return null
+        val sigKey = text.indexOf("\"signature\":\"")
+        if (sigKey < 0) return null
+        val sigStart = sigKey + 13
+        val sigEnd = text.indexOf('"', sigStart)
+        if (sigEnd <= sigStart) return null
+        val sig = text.substring(sigStart, sigEnd)
+        if (sig.indexOf('\\') >= 0) return null
+        val logsKey = text.indexOf("\"logs\":[", sigEnd)
+        val logsStartKey = if (logsKey >= 0) logsKey else text.indexOf("\"logs\":[")
+        if (logsStartKey < 0) return null
+        var pos = logsStartKey + 8
+        val len = text.length
+        val logs = ArrayList<String>(24)
+        while (pos < len) {
+            while (pos < len && (text[pos] == ' ' || text[pos] == '\n' || text[pos] == '\r' || text[pos] == '\t' || text[pos] == ',')) pos++
+            if (pos >= len) return null
+            val ch = text[pos]
+            if (ch == ']') return ParsedLogsFrame9654(sig, logs)
+            if (ch != '"') return null
+            val s = pos + 1
+            var e = s
+            while (e < len) {
+                val c = text[e]
+                if (c == '\\') return null // escaped char -> use full JSON parser fallback
+                if (c == '"') break
+                e++
+            }
+            if (e >= len) return null
+            logs.add(text.substring(s, e))
+            pos = e + 1
+        }
+        return null
+    }
 
     private fun enqueueLogs9247(text: String, arrivedMs: Long) {
         if (LogsEnvelope9290.failed(text)) {
@@ -937,10 +980,9 @@ object HeliusCurveTape8354 {
             return
         }
         // V5.0.9420 — a frame with no "Program data: " line carries no CreateEvent or TradeEvent (creates8840 / tradesInLogs8354
-        // decode only such lines): it is counted and never queued or parsed. 05:08 (5.0.9405): logsHandoff9247 dropped=5,906 frames
-        // off the full 4,096 queue and 22,212 waited 1-5 s; every slot and parse spent on an eventless frame pushed a trade out.
+        // decode only such lines): it is counted and never queued or parsed.
         if (!text.contains(PROGRAM_DATA_9420)) { noEventFrames9420.incrementAndGet(); return }
-        logsQueue9247.offer(text to arrivedMs)
+        logsQueue9247.offer(QueuedLogsFrame9654(text, arrivedMs))
         if (logsWorker9247 == null) startLogsWorker9247()
     }
 
@@ -948,16 +990,23 @@ object HeliusCurveTape8354 {
         if (logsWorker9247 != null) return
         logsWorker9247 = Thread({
             while (true) {
-                val (text, arrivedMs) = try { logsQueue9247.take() } catch (_: InterruptedException) { continue }
+                val frame = try { logsQueue9247.take() } catch (_: InterruptedException) { continue }
+                val text = frame.text
+                val arrivedMs = frame.arrivedMs
                 val t0 = System.nanoTime()
                 logsWaitHist9247.incrementAndGet(waitBucket9247(System.currentTimeMillis() - arrivedMs))
-                // V5.0.9301 — measurement only: the bytes this thread allocates per frame (parse + the whole tape fan-out), beside
-                // the pipeline stages in allocMeter9261 (about half of the app's allocation was outside every metered stage)
                 val a9301 = try { com.lifecyclebot.engine.AllocMeter9261.begin9263() } catch (_: Throwable) { null }
                 try {
-                    val o = NetParseGuard8305.parseObject8305("CURVE_TAPE_8354", text, NetParseGuard8305.FRAME_CAP_TX_8305)
-                    val value = o?.optJSONObject("params")?.optJSONObject("result")?.optJSONObject("value")
-                    if (value != null) onLogsNotification8354(value)
+                    val fast = parseLogsFrame9654(text)
+                    if (fast != null) {
+                        val nowMs = System.currentTimeMillis()
+                        creates8840(fast.logs, fast.sig, nowMs)
+                        for (ev in tradesInLogs8354(fast.logs)) onTradeEvent8354(ev, fast.sig, nowMs)
+                    } else {
+                        val o = NetParseGuard8305.parseObject8305("CURVE_TAPE_8354", text, NetParseGuard8305.FRAME_CAP_TX_8305)
+                        val value = o?.optJSONObject("params")?.optJSONObject("result")?.optJSONObject("value")
+                        if (value != null) onLogsNotification8354(value)
+                    }
                 } catch (_: OutOfMemoryError) { NetParseGuard8305.dropOom8305("CURVE_TAPE_8354")
                 } catch (_: Throwable) {}
                 try { com.lifecyclebot.engine.AllocMeter9261.end9263("CURVE_TAPE_FRAME_9301", a9301) } catch (_: Throwable) {}
