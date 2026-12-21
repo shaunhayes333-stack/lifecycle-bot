@@ -1766,6 +1766,49 @@ object Cortex7885 {
             inc("PENDING_RESTORE_TOO_LARGE_9651")
             return
         }
+        // V5.0.9659 — zero-DOM top-level scan: never build a 32 MB JSONObject DOM tree on the 512 MB heap.
+        val sec = PendingStreamJson9659.scanTopLevel(raw, CortexForwardEpoch8521.FIELD)
+        if (sec != null) {
+            if (sec.epoch != CortexForwardEpoch8521.EPOCH) { inc("PENDING_ARCHIVED_EPOCH_8521"); return }
+            if (sec.dictStart < 0 || sec.pStart < 0) return
+            val jd = try { org.json.JSONArray(raw.substring(sec.dictStart, sec.dictEnd)) } catch (_: OutOfMemoryError) {
+                inc("CORTEX_RESTORE_PENDING_OOM_9651"); return
+            }
+            val dict = ArrayList<String>(jd.length()).also { list -> for (i in 0 until jd.length()) list.add(jd.optString(i)) }
+            val buckets = CortexScoreboard7885.Bucket.values()
+            PendingStreamJson9659.forEachArrayElement(raw, sec.pStart, sec.pEnd) { s, e ->
+                val o = try { org.json.JSONObject(raw.substring(s, e)) } catch (_: Throwable) { return@forEachArrayElement }
+                restorePendingEntry9659(o, dict, buckets, nowMs, paired8401)
+            }
+            if (sec.outcomesStart >= 0) try {
+                outcomeBook8372.decode(org.json.JSONObject(raw.substring(sec.outcomesStart, sec.outcomesEnd)))
+            } catch (_: OutOfMemoryError) { inc("CORTEX_RESTORE_PENDING_OOM_9651") }
+            if (sec.coldStart >= 0) try {
+                traceArchive8372.restore(org.json.JSONObject(raw.substring(sec.coldStart, sec.coldEnd)), nowMs)
+            } catch (_: OutOfMemoryError) { inc("CORTEX_RESTORE_PENDING_OOM_9651") }
+            if (sec.g8013Start >= 0) {
+                PendingStreamJson9659.forEachArrayElement(raw, sec.g8013Start, sec.g8013End) { s, e ->
+                    val o = try { org.json.JSONObject(raw.substring(s, e)) } catch (_: Throwable) { return@forEachArrayElement }
+                    restoreGradedEntry9659(o, dict, nowMs)
+                }
+            }
+            if (sec.sealStart >= 0) {
+                PendingStreamJson9659.forEachArrayElement(raw, sec.sealStart, sec.sealEnd) { s, e ->
+                    val o = try { org.json.JSONObject(raw.substring(s, e)) } catch (_: Throwable) { return@forEachArrayElement }
+                    val rk = o.optString("rk"); val v = o.optLong("v"); val sat = o.optLong("sat")
+                    if (rk.isBlank() || v <= 0L || nowMs - sat > SEAL_MAX_AGE_MS_8395) return@forEachArrayElement
+                    entrySeals8395.restore(rk, v, if (o.has("ids")) decodeEntryRead8076(o) else null, sat)
+                }
+            }
+            if (sec.boundStart >= 0) {
+                PendingStreamJson9659.forEachArrayElement(raw, sec.boundStart, sec.boundEnd) { s, e ->
+                    val o = try { org.json.JSONObject(raw.substring(s, e)) } catch (_: Throwable) { return@forEachArrayElement }
+                    val a = decodeEntryRead8076(o) ?: return@forEachArrayElement
+                    positionReads8076.bind(o.optString("pid"), o.optString("mint"), o.optString("mode"), a)
+                }
+            }
+            return
+        }
         val root = try {
             org.json.JSONObject(raw)
         } catch (_: OutOfMemoryError) {
@@ -1779,90 +1822,14 @@ object Cortex7885 {
         val buckets = CortexScoreboard7885.Bucket.values()
         for (i in 0 until arr.length()) {
             val o = arr.optJSONObject(i) ?: continue
-            val k = o.optString("k")
-            val at = o.optLong("at")
-            val shadow8372 = o.optBoolean("shadow8372", false)
-            val pairedEntry8417 = paired8401 || o.optBoolean("paired8417", false)
-            if (k.isBlank() || (if (shadow8372) shadowPending8372.containsKey(k)
-                else if (pairedEntry8417) pending[k]?.atMs == at || pairedPending8401.containsKey("$k|$at") else pending.containsKey(k)) ||
-                nowMs - at > (if (shadow8372) GRADED_KEEP_MS_8013 else PENDING_TTL_MS) || at > nowMs) continue
-            // V5.0.8187 — a decision past the labeler's reach (it keeps an observation 70 min at most) cannot be graded: it is
-            // not restored as "pending" (5.0.8175 counted 626 restored, 608 of them pruned unlabelled within a minute).
-            if (!shadow8372 && !persistablePending8144(at, nowMs)) { inc("PENDING_RESTORE_PAST_LABEL_8187"); continue }
-            // V5.0.7948 — a decision's bucket was assigned by the ledger of its build. One
-            // saved before the 7947 label epoch was bucketed on 60/240-minute, spike-blind
-            // grades and would be filed into books graded on the 5-minute read.
-            if (o.optString("ep") != PERSIST_KEY) { inc("PENDING_EPOCH_DROPPED_7948"); continue }
-            val ji = o.optJSONArray("i") ?: continue
-            val jx = o.optJSONArray("x") ?: continue
-            val jp = o.optJSONArray("pr8076"); val jw = o.optJSONArray("pw8076")
-            val eeArr = o.optJSONArray("ee8372")
-            val maxLen = minOf(ji.length(), jx.length())
-            val ids = ArrayList<String>(maxLen)
-            val edges = ArrayList<DoubleArray>(maxLen)
-            val tmpRaws = DoubleArray(maxLen)
-            val tmpPreds = DoubleArray(maxLen)
-            val tmpWins = DoubleArray(maxLen)
-            var kept = 0
-            for (j in 0 until maxLen) {
-                val id = dict.getOrNull(ji.optInt(j, -1)) ?: continue
-                val frozenEdges = eeArr?.optJSONArray(j)
-                val e = frozenEdges?.let { DoubleArray(it.length()) { n -> it.optDouble(n) } } ?: CortexVoters7885.edgesFor(id) ?: continue
-                ids.add(id); edges.add(e)
-                tmpRaws[kept] = jx.optDouble(j)
-                tmpPreds[kept] = jp?.optDouble(j, Double.NaN) ?: Double.NaN
-                tmpWins[kept] = jw?.optDouble(j, Double.NaN) ?: Double.NaN
-                kept++
-            }
-            val rawsArr = if (kept == maxLen) tmpRaws else tmpRaws.copyOf(kept)
-            val predsArr = if (kept == maxLen) tmpPreds else tmpPreds.copyOf(kept)
-            val winsArr = if (kept == maxLen) tmpWins else tmpWins.copyOf(kept)
-            val b = buckets.getOrNull(o.optInt("b", 1)) ?: CortexScoreboard7885.Bucket.NEUTRAL
-            val pv8372 = CortexAssessmentProvenance8372.decode(o.optJSONObject("provenance8372"))
-            val fused = CortexLedger7885.Fused(pv8372?.rawEdge ?: o.optDouble("e", 0.0), 0.0, pv8372?.laneMean ?: o.optDouble("m", 0.0), 0.0, 0.0, 0.0, 0.0, emptyList(), laneMeanAll8325 = pv8372?.laneMeanAll ?: Double.NaN)
-            val a = Assessment(o.optString("l"), o.optBoolean("r"), rawsArr, ids, edges, o.optString("g"),
-                fused, o.optDouble("ce", 0.0), b, 0, o.optBoolean("staleMark8404", false), o.optLong("aat8372", at),
-                CortexLedger7885.PredictionSnapshot8076(predsArr, winsArr,
-                    o.optDouble("base8076", Double.NaN), o.optDouble("bw8076", Double.NaN)), scoreVersion8372 = pv8372?.scoreVersion ?: o.optInt("sv8372", 0),
-                    calibrationInput8372 = pv8372?.calibrationInput ?: Double.NaN)
-            val fired8196 = o.optJSONArray("fired8196")?.let { arr8196 ->
-                val list = ArrayList<String>(arr8196.length())
-                for (fi in 0 until arr8196.length()) {
-                    val s = arr8196.optString(fi)
-                    if (s.isNotBlank()) list.add(s)
-                }
-                list
-            } ?: emptyList()
-            val restored8372 = Pending(a, o.optBoolean("adm"), at, o.optString("v").ifBlank { null }, o.optString("s"), o.optString("su"), fired8196).also {
-                it.lateRead8169 = o.optBoolean("lr8169", false)
-                it.decisionMode8196 = o.optString("mode8196", "UNKNOWN").takeIf { m -> m == "LIVE" || m == "PAPER" } ?: "UNKNOWN"
-                it.decisionReason8196 = o.optString("reason8196").ifBlank { null }
-                it.selected8153 = o.optString("selected8196")
-                it.outcomeKind8394 = o.optString("outcomeKind8394", "FORWARD")
-                it.outcomeDueAtMs8394 = o.optLong("outcomeDueAtMs8394", at + 5 * 60_000L)
-            }
-            if (a.scoreVersion8372 != CortexForwardEpoch8521.SCORE_VERSION ||
-                !CortexForwardEpoch8521.frozenTarget(restored8372.outcomeKind8394) ||
-                restored8372.outcomeDueAtMs8394 != at + CortexForwardEpoch8521.targetHorizon(restored8372.outcomeKind8394)) {
-                inc("PENDING_FROZEN_TARGET_INVALID_8521"); continue
-            }
-            if (shadow8372) shadowPending8372[k] = restored8372
-            else if (pairedEntry8417 && pending.containsKey(k)) pairedPending8401["$k|$at"] = restored8372
-            else pending[k] = restored8372
-            o.optJSONObject("ctx8196")?.let { c ->
-                val ctx = DecisionCtx8144(c.optString("timing"), c.optString("cost"), c.optString("cohort"), c.optBoolean("latency"), c.optBoolean("executable"), c.opt("native8506") as? Boolean)
-                restored8372.context8372 = ctx
-                if (shadow8372) shadowCtx8372[k] = ctx else if (pending[k] === restored8372) pendingCtx8144[k] = ctx
-            }
-            if (pending[k]?.decisionMode8196 == "UNKNOWN") inc("PENDING_RESTORED_UNVERIFIED_MODE_8196")
-            inc("PENDING_RESTORED")
+            restorePendingEntry9659(o, dict, buckets, nowMs, paired8401)
         }
         root.optJSONObject("outcomes8372")?.let { outcomeBook8372.decode(it) }
         root.optJSONObject("cold8372")?.let { traceArchive8372.restore(it, nowMs) }
         restoreGraded8013(root, dict, nowMs)
-        root.optJSONArray("seal8395")?.let { arr ->
-            for (i in 0 until arr.length()) {
-                val o = arr.optJSONObject(i) ?: continue
+        root.optJSONArray("seal8395")?.let { sealArr ->
+            for (i in 0 until sealArr.length()) {
+                val o = sealArr.optJSONObject(i) ?: continue
                 val rk = o.optString("rk"); val v = o.optLong("v"); val sat = o.optLong("sat")
                 if (rk.isBlank() || v <= 0L || nowMs - sat > SEAL_MAX_AGE_MS_8395) continue
                 entrySeals8395.restore(rk, v, if (o.has("ids")) decodeEntryRead8076(o) else null, sat)
@@ -1877,19 +1844,106 @@ object Cortex7885 {
         }
     }
 
+    private fun restorePendingEntry9659(
+        o: org.json.JSONObject, dict: List<String>, buckets: Array<CortexScoreboard7885.Bucket>,
+        nowMs: Long, paired8401: Boolean,
+    ) {
+        val k = o.optString("k")
+        val at = o.optLong("at")
+        val shadow8372 = o.optBoolean("shadow8372", false)
+        val pairedEntry8417 = paired8401 || o.optBoolean("paired8417", false)
+        if (k.isBlank() || (if (shadow8372) shadowPending8372.containsKey(k)
+            else if (pairedEntry8417) pending[k]?.atMs == at || pairedPending8401.containsKey("$k|$at") else pending.containsKey(k)) ||
+            nowMs - at > (if (shadow8372) GRADED_KEEP_MS_8013 else PENDING_TTL_MS) || at > nowMs) return
+        // V5.0.8187 — a decision past the labeler's reach (it keeps an observation 70 min at most) cannot be graded: it is
+        // not restored as "pending" (5.0.8175 counted 626 restored, 608 of them pruned unlabelled within a minute).
+        if (!shadow8372 && !persistablePending8144(at, nowMs)) { inc("PENDING_RESTORE_PAST_LABEL_8187"); return }
+        // V5.0.7948 — a decision's bucket was assigned by the ledger of its build. One
+        // saved before the 7947 label epoch was bucketed on 60/240-minute, spike-blind
+        // grades and would be filed into books graded on the 5-minute read.
+        if (o.optString("ep") != PERSIST_KEY) { inc("PENDING_EPOCH_DROPPED_7948"); return }
+        val ji = o.optJSONArray("i") ?: return
+        val jx = o.optJSONArray("x") ?: return
+        val jp = o.optJSONArray("pr8076"); val jw = o.optJSONArray("pw8076")
+        val eeArr = o.optJSONArray("ee8372")
+        val maxLen = minOf(ji.length(), jx.length())
+        val ids = ArrayList<String>(maxLen)
+        val edges = ArrayList<DoubleArray>(maxLen)
+        val tmpRaws = DoubleArray(maxLen)
+        val tmpPreds = DoubleArray(maxLen)
+        val tmpWins = DoubleArray(maxLen)
+        var kept = 0
+        for (j in 0 until maxLen) {
+            val id = dict.getOrNull(ji.optInt(j, -1)) ?: continue
+            val frozenEdges = eeArr?.optJSONArray(j)
+            val e = frozenEdges?.let { DoubleArray(it.length()) { n -> it.optDouble(n) } } ?: CortexVoters7885.edgesFor(id) ?: continue
+            ids.add(id); edges.add(e)
+            tmpRaws[kept] = jx.optDouble(j)
+            tmpPreds[kept] = jp?.optDouble(j, Double.NaN) ?: Double.NaN
+            tmpWins[kept] = jw?.optDouble(j, Double.NaN) ?: Double.NaN
+            kept++
+        }
+        val rawsArr = if (kept == maxLen) tmpRaws else tmpRaws.copyOf(kept)
+        val predsArr = if (kept == maxLen) tmpPreds else tmpPreds.copyOf(kept)
+        val winsArr = if (kept == maxLen) tmpWins else tmpWins.copyOf(kept)
+        val b = buckets.getOrNull(o.optInt("b", 1)) ?: CortexScoreboard7885.Bucket.NEUTRAL
+        val pv8372 = CortexAssessmentProvenance8372.decode(o.optJSONObject("provenance8372"))
+        val fused = CortexLedger7885.Fused(pv8372?.rawEdge ?: o.optDouble("e", 0.0), 0.0, pv8372?.laneMean ?: o.optDouble("m", 0.0), 0.0, 0.0, 0.0, 0.0, emptyList(), laneMeanAll8325 = pv8372?.laneMeanAll ?: Double.NaN)
+        val a = Assessment(o.optString("l"), o.optBoolean("r", false), rawsArr, ids, edges, o.optString("g"),
+            fused, o.optDouble("ce", 0.0), b, 0, o.optBoolean("staleMark8404", false), o.optLong("aat8372", at),
+            CortexLedger7885.PredictionSnapshot8076(predsArr, winsArr,
+                o.optDouble("base8076", Double.NaN), o.optDouble("bw8076", Double.NaN)), scoreVersion8372 = pv8372?.scoreVersion ?: o.optInt("sv8372", 0),
+                calibrationInput8372 = pv8372?.calibrationInput ?: Double.NaN)
+        val fired8196 = o.optJSONArray("fired8196")?.let { arr8196 ->
+            val list = ArrayList<String>(arr8196.length())
+            for (fi in 0 until arr8196.length()) {
+                val s = arr8196.optString(fi)
+                if (s.isNotBlank()) list.add(s)
+            }
+            list
+        } ?: emptyList()
+        val restored8372 = Pending(a, o.optBoolean("adm"), at, o.optString("v").ifBlank { null }, o.optString("s"), o.optString("su"), fired8196).also {
+            it.lateRead8169 = o.optBoolean("lr8169", false)
+            it.decisionMode8196 = o.optString("mode8196", "UNKNOWN").takeIf { m -> m == "LIVE" || m == "PAPER" } ?: "UNKNOWN"
+            it.decisionReason8196 = o.optString("reason8196").ifBlank { null }
+            it.selected8153 = o.optString("selected8196")
+            it.outcomeKind8394 = o.optString("outcomeKind8394", "FORWARD")
+            it.outcomeDueAtMs8394 = o.optLong("outcomeDueAtMs8394", at + 5 * 60_000L)
+        }
+        if (a.scoreVersion8372 != CortexForwardEpoch8521.SCORE_VERSION ||
+            !CortexForwardEpoch8521.frozenTarget(restored8372.outcomeKind8394) ||
+            restored8372.outcomeDueAtMs8394 != at + CortexForwardEpoch8521.targetHorizon(restored8372.outcomeKind8394)) {
+            inc("PENDING_FROZEN_TARGET_INVALID_8521"); return
+        }
+        if (shadow8372) shadowPending8372[k] = restored8372
+        else if (pairedEntry8417 && pending.containsKey(k)) pairedPending8401["$k|$at"] = restored8372
+        else pending[k] = restored8372
+        o.optJSONObject("ctx8196")?.let { c ->
+            val ctx = DecisionCtx8144(c.optString("timing"), c.optString("cost"), c.optString("cohort"), c.optBoolean("latency"), c.optBoolean("executable"), c.opt("native8506") as? Boolean)
+            restored8372.context8372 = ctx
+            if (shadow8372) shadowCtx8372[k] = ctx else if (pending[k] === restored8372) pendingCtx8144[k] = ctx
+        }
+        if (pending[k]?.decisionMode8196 == "UNKNOWN") inc("PENDING_RESTORED_UNVERIFIED_MODE_8196")
+        inc("PENDING_RESTORED")
+    }
+
     /** V5.0.8013 — graded decisions still on the progressive schedule, back after a restart. */
     private fun restoreGraded8013(root: org.json.JSONObject, dict: List<String>, nowMs: Long) {
         val garr = root.optJSONArray("g8013") ?: return
         for (i in 0 until garr.length()) {
             val o = garr.optJSONObject(i) ?: continue
-            val (id, g) = decodeGraded8372(o, dict, nowMs) ?: continue
-            if (g.p.a.scoreVersion8372 != CortexForwardEpoch8521.SCORE_VERSION) {
-                inc("GRADED_TRACE_ARCHIVED_EPOCH_8521"); continue
-            }
-            if (graded8006.containsKey(id)) continue
-            graded8006[id] = g
-            inc("GRADED_RESTORED_8013")
+            restoreGradedEntry9659(o, dict, nowMs)
         }
+    }
+
+    private fun restoreGradedEntry9659(o: org.json.JSONObject, dict: List<String>, nowMs: Long) {
+        val (id, g) = decodeGraded8372(o, dict, nowMs) ?: return
+        if (g.p.a.scoreVersion8372 != CortexForwardEpoch8521.SCORE_VERSION) {
+            inc("GRADED_TRACE_ARCHIVED_EPOCH_8521"); return
+        }
+        if (graded8006.containsKey(id)) return
+        graded8006[id] = g
+        inc("GRADED_RESTORED_8013")
     }
 
     private fun decodeGraded8372(o: org.json.JSONObject, dict: List<String>, nowMs: Long): Pair<String, Graded8006>? {

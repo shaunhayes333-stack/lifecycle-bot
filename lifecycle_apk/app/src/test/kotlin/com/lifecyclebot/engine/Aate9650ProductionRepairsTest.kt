@@ -429,4 +429,29 @@ class Aate9650ProductionRepairsTest {
         assertEquals(0, cloned.sidesMade8924())
         assertEquals(0, cloned.binsMade9029())
     }
+
+    @Test
+    fun pendingStreamJson9659AndOccupancyCheck() {
+        val raw = """{"epoch":8521,"dict":["v0","v\"1"],"p":[{"k":"m1|L","at":100,"note":"a]b}c"},{"k":"m2|L","at":200}],"g8013":[{"k":"g1"}],"seal8395":[],"bound8076":[{"pid":"p1"}]}"""
+        val sec = com.lifecyclebot.engine.cortex.PendingStreamJson9659.scanTopLevel(raw, "epoch")
+        assertNotNull(sec)
+        assertEquals(8521, sec!!.epoch)
+        val dict = org.json.JSONArray(raw.substring(sec.dictStart, sec.dictEnd))
+        assertEquals(listOf("v0", "v\"1"), listOf(dict.getString(0), dict.getString(1)))
+        val items = ArrayList<String>()
+        assertTrue(com.lifecyclebot.engine.cortex.PendingStreamJson9659.forEachArrayElement(raw, sec.pStart, sec.pEnd) { s, e ->
+            items.add(org.json.JSONObject(raw.substring(s, e)).getString("k"))
+        })
+        assertEquals(listOf("m1|L", "m2|L"), items)
+        val grades = ArrayList<String>()
+        assertTrue(com.lifecyclebot.engine.cortex.PendingStreamJson9659.forEachArrayElement(raw, sec.g8013Start, sec.g8013End) { s, e ->
+            grades.add(org.json.JSONObject(raw.substring(s, e)).getString("k"))
+        })
+        assertEquals(listOf("g1"), grades)
+        assertNull(com.lifecyclebot.engine.cortex.PendingStreamJson9659.scanTopLevel("{bad", "epoch"))
+        val cortexSrc = java.io.File("src/main/kotlin/com/lifecyclebot/engine/cortex/Cortex7885.kt").readText()
+        assertTrue(cortexSrc.contains("PendingStreamJson9659.scanTopLevel(raw, CortexForwardEpoch8521.FIELD)"))
+        val botSrc = java.io.File("src/main/kotlin/com/lifecyclebot/engine/BotService.kt").readText()
+        assertFalse(botSrc.contains("if (occupancy6494 in setOf("))
+    }
 }

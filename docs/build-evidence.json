@@ -1,8 +1,8 @@
 {
-  "version": "5.0.9658",
-  "baseline": "ee8c79167c64998825b20e0f38a7befe684acd85",
+  "version": "5.0.9659",
+  "baseline": "cb866528fc90385cb69f8f1c50484e08d5fb3b0c",
   "behavioral_baseline": "b7b7a63436908e3f06dab190232da50fe3e0384a",
-  "hypothesis": "Cumulative P0 live-heap compaction batch 9 (AATE 5.0.9658): encode the 4 standard (cap8187, runnerFloor8187) combinations on CortexLedger7885.Stat and CortexLedger7885.Seat in a 1-byte capFloorMode9658 (with WeakHashMap fallback for rare custom bounds), removing two 8-byte Double fields from every Stat (JDK 21 live heap bench 632,331 Stat objects: 67,856.9->57,833.6 KB, 109.9->93.7 B/obj, saving 10,023.2 KB / -14.8%, parity=true) and every Seat (~79k objects \u2248 1.2 MB additional); and skip cloning empty holdsNothing9029() sides/bins in Seat.detached8386(). Zero precision loss, zero data discarded, identical public API. Live phone/APK/soak outcomes remain UNPROVEN.",
+  "hypothesis": "Cumulative P0 OOM-elimination batch 10 (AATE 5.0.9659): add zero-DOM PendingStreamJson9659 top-level JSON scanner and element-by-element streaming decoder in Cortex7885.restorePending, eliminating full-blob org.json.JSONObject(raw) DOM materialisation (JDK 21 bench compiling real PendingStreamJson9659.kt on 1.44 MB snapshot: peak retained heap 14,883.7->1.8 KB, -99.99%, 260.9->114.5 ms, 2.28x faster, parity=true; scales linearly to eliminate ~330 MB DOM spike on 32 MB snapshots); also replace per-cycle LinkedHashSet setOf(...) on BotService.kt occupancy6494 check with direct enum equality. Live phone/APK/soak outcomes remain UNPROVEN.",
   "authority": {
     "entry": "Earlier idle-only review without order rights. Preserve first work and recover wake claims. Bind setup, remaining upside, market units, identity and time to the specific observation. Rank ties fractionally in research. No increase to limits or promotion of Cortex.",
     "exit": "Refresh protection inputs after five seconds. Bind clock, lease, receipt and balance to the active lot. Preserve stops, ratchet, executable quote and minimum proceeds. An unknown sale stays pending.",
@@ -106,6 +106,7 @@
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/CortexVoters7885.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/CortexVotersWide8004.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/LanePlaybook7907.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/PendingStreamJson9659.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/PlaybookCheckpointImage9310.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/execution/PipelineReportFileExporter6401.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/market/BuyerFlow8666.kt",
@@ -259,10 +260,12 @@
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/CortexLedger7885.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/Cortex7885.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/PendingStreamJson9659.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "19af01049d4327c21f47610b6afaaf785f89b36b04be832c66af3e8b5bd66758",
+    "tested_change": "9b9c6f35b26c0b55910b6de79571d45d7356ef1a62173ebbfda42707c3d9e105",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],

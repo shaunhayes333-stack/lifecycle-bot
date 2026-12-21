@@ -28579,12 +28579,10 @@ if (hotExitHandledSweep) {
                 if (cfg.paperMode) "paper" else "live", identity.mint,
             )
         } catch (_: Throwable) { com.lifecyclebot.engine.truth.CanonicalMintOccupancyRegistry6464.Occupancy.NONE }
-        if (occupancy6494 in setOf(
-                com.lifecyclebot.engine.truth.CanonicalMintOccupancyRegistry6464.Occupancy.OPEN,
-                com.lifecyclebot.engine.truth.CanonicalMintOccupancyRegistry6464.Occupancy.PENDING_ENTRY,
-                com.lifecyclebot.engine.truth.CanonicalMintOccupancyRegistry6464.Occupancy.IN_FLIGHT_ENTRY,
-                com.lifecyclebot.engine.truth.CanonicalMintOccupancyRegistry6464.Occupancy.PENDING_EXIT,
-            )) {
+        if (occupancy6494 == com.lifecyclebot.engine.truth.CanonicalMintOccupancyRegistry6464.Occupancy.OPEN ||
+            occupancy6494 == com.lifecyclebot.engine.truth.CanonicalMintOccupancyRegistry6464.Occupancy.PENDING_ENTRY ||
+            occupancy6494 == com.lifecyclebot.engine.truth.CanonicalMintOccupancyRegistry6464.Occupancy.IN_FLIGHT_ENTRY ||
+            occupancy6494 == com.lifecyclebot.engine.truth.CanonicalMintOccupancyRegistry6464.Occupancy.PENDING_EXIT) {
             try {
                 PipelineHealthCollector.labelInc("PRE_FDG_CANON_MINT_OCCUPIED_SUPPRESSED_6494_${occupancy6494.name}")
                 ForensicLogger.lifecycle(
