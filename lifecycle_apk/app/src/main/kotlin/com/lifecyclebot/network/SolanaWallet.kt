@@ -1461,12 +1461,15 @@ class SolanaWallet(privateKeyB58: String, val rpcUrl: String) {
         // bounding the whole ladder protects the caller, while bounding each
         // attempt so tightly that no healthy provider can reply protects
         // nothing and blinds the position ledger.
+        // V5.0.9666 — 5.0.9652 phone report (20:34:54): helius avg=2563ms (sr=35%), api.mainnet-beta avg=3287ms,
+        // causing 4s callTimeout / 9s ladderDeadline to trip WALLET_BLIND_8074 (112 FDG blocks / 1,984 lane refusals)
+        // even with healthy wallet SOL. Sized to ~2x observed mean while WalletAccountCache still caches hits for 5s.
         val fastHttp = http.newBuilder()
-            .connectTimeout(1_500, TimeUnit.MILLISECONDS)
-            .readTimeout(3_500, TimeUnit.MILLISECONDS)
-            .callTimeout(4_000, TimeUnit.MILLISECONDS)
+            .connectTimeout(2_000, TimeUnit.MILLISECONDS)
+            .readTimeout(5_000, TimeUnit.MILLISECONDS)
+            .callTimeout(6_000, TimeUnit.MILLISECONDS)
             .build()
-        val ladderDeadlineMs7210 = System.currentTimeMillis() + 9_000L
+        val ladderDeadlineMs7210 = System.currentTimeMillis() + 14_000L
         val failures = mutableListOf<String>()
         for ((idx7210, endpoint) in endpoints.withIndex()) {
             if (overallDeadlineMs > 0L && System.currentTimeMillis() > overallDeadlineMs) {

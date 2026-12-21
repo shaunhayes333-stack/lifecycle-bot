@@ -549,4 +549,11 @@ class Aate9650ProductionRepairsTest {
         assertEquals(com.lifecyclebot.network.KeylessRpc8359.MAX_KEYS_8359,
             com.lifecyclebot.network.KeylessRpc8359.maxAccountsForHost9664("https://api.mainnet-beta.solana.com"))
     }
+
+    @Test
+    fun liveProvenAvoidGuard9666() {
+        assertFalse(com.lifecyclebot.engine.cortex.LaneCheatSheet8323.liveProvenAvoid9666("EXPRESS", null))
+        assertFalse(com.lifecyclebot.engine.cortex.LaneCheatSheet8323.liveProvenAvoid9666("EXPRESS", ""))
+        assertFalse(com.lifecyclebot.engine.cortex.LaneCheatSheet8323.liveProvenAvoid9666("EXPRESS", "UNKNOWN_SETUP_9666"))
+    }
 }

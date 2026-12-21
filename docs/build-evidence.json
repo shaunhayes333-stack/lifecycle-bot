@@ -1,8 +1,8 @@
 {
-  "version": "5.0.9665",
-  "baseline": "3dea56aabedf3039688c13f3880cd4440c51387d",
+  "version": "5.0.9666",
+  "baseline": "d1f01a06699b01af7bc78d953365469800826514",
   "behavioral_baseline": "b7b7a63436908e3f06dab190232da50fe3e0384a",
-  "hypothesis": "P0 thread consolidation wave 2 (AATE 5.0.9665): migrate 13 additional standalone non-critical daemon single-thread executors (PerTokenRank9144, PositionExcursion8082, CreatorRecord9207, AateEntryIdentity8136, DeskPerformanceAuthority6648, ReconcileLineageLedger8144, ExploreShadow8347 choice+report, EdgeModel8537, RuntimeDoctor, CatchHead9069, MajorTape8910, OnChainCost8024) onto the existing shared MIN_PRIORITY pools in AppDispatchers.kt (0 new OS threads; cumulative consolidation across 5.0.9663+5.0.9665: 32 standalone executors -> 3 shared OS threads, -29 threads). Zero protective-exit, held-mark, or execution executors touched. Note: PerTokenRank9144 writer was previously non-daemon. Live phone/APK/soak outcomes remain UNPROVEN.",
+  "hypothesis": "Owner-approved sanity-checked rule & RPC reliability fixes (AATE 5.0.9666), driven directly by AATE_Live_Trades_LIVE_20261221_2030.csv and S22 Ultra 5.0.9652@60d11867d report (20:34:54): (1) LaneCheatSheet8323.kt + CandidateAdmission8136.kt (R113 updated with approval & history): bind SHEET_AVOID_8323 on LIVE whenever LaneCheatSheet8323.liveProvenAvoid9666 confirms 2+ real closed live losses on that exact (lane, setup) (reuses existing liveLosing8323). CSV evidence: AVOID_ADVISORY went 1W/7L (-0.017835 SOL, -13.33% avg = 61.6% of all closed losses; sole win +0.17% / $0.0015), whereas blank went 3W/5L (+0.007411 SOL, +11.29% avg). Preserves PAPER learning, FAVOUR/NEUTRAL setups, reprobes=20, and R113 endpoint/short-key target-book isolation. (2) SolanaWallet.kt: widen fastHttp token-read timeouts (connect 1.5->2s, read 3.5->5s, call 4->6s) and ladderDeadlineMs7210 (9->14s) to match observed 2.56-3.29s provider latencies and eliminate spurious WALLET_BLIND_8074 blocks (112 FDG / 1,984 lane refusals on healthy wallet). Live phone/APK/soak outcomes for 5.0.9666 remain UNPROVEN.",
   "authority": {
     "entry": "Earlier idle-only review without order rights. Preserve first work and recover wake claims. Bind setup, remaining upside, market units, identity and time to the specific observation. Rank ties fractionally in research. No increase to limits or promotion of Cortex.",
     "exit": "Refresh protection inputs after five seconds. Bind clock, lease, receipt and balance to the active lot. Preserve stops, ratchet, executable quote and minimum proceeds. An unknown sale stays pending.",
@@ -260,21 +260,12 @@
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RuntimeDoctor.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/AateEntryIdentity8136.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CatchHead9069.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CreatorRecord9207.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/DeskPerformanceAuthority6648.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EdgeModel8537.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ExploreShadow8347.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/OnChainCost8024.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PerTokenRank9144.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PositionExcursion8082.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ReconcileLineageLedger8144.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/perps/MajorTape8910.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/LaneCheatSheet8323.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/SolanaWallet.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "397d1af8749601c0b7ee05022ed0063271c0e5b8c934349eb95d55bcb3adc4e7",
+    "tested_change": "89a862ec803e1e13e2979058d3498b80d7a587ab934f8f951b791646d131b96e",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
