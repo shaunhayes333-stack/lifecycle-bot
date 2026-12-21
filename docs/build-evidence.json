@@ -1,8 +1,8 @@
 {
-  "version": "5.0.9670",
-  "baseline": "bd563371430fff13f466ac189d7b29d7f728c5e7",
+  "version": "5.0.9671",
+  "baseline": "08f4d968f652eab4b5cf6affaf64a68fe8799c4b",
   "behavioral_baseline": "b7b7a63436908e3f06dab190232da50fe3e0384a",
-  "hypothesis": "Refresh pinned CloseLease.kt comparison in lifecycle_apk/ci/test_runner_trail_landing_9542.py to allow the exact 5.0.9669 PROFIT_LOCK/GREEN_FLOOR urgentProfitCapture7965 addition (keeping SAFETY, ProtectiveExitClass7807, BotService and the rest of CloseLease.kt byte-identical). Verified locally: bash lifecycle_apk/ci/cortex-jvm/run.sh exited 0 with OK (424 tests). Phone/APK/soak outcomes for 5.0.9670 remain UNPROVEN until CI publishes and device installs.",
+  "hypothesis": "Unblock 5.0.9670 APK build + relieve HARD-pressure fast-lane starvation + cut unhydrated sheet allocs (AATE 5.0.9671): (1) Fix Int score literal typo (78.0->78, 81.0->81) in Aate9650ProductionRepairsTest.kt:595-596 that blocked 5.0.9670 compileReleaseUnitTestKotlin (5.0.9670 Runtime Smoke Test already PASSED); (2) FastLane8962.kt: raise HARD-pressure live event slots 6->16 (SHARED_SLOTS_UNDER_HARD_PRESSURE_9671) to end the 6,715 heap-pressure holds and 462.9s heard->decision P90 at 76% heap while keeping CRITICAL at 6 slots for pre-OOM protection; (3) ToolkitSignalSheet.kt: reuse EMPTY_DOUBLES_9671 when nHist==0, pre-size candidates ArrayList(12), and skip V4 fragility/wick allocation on unhydrated coins with zero history, zero liquidity and zero 24h volume. Locked owner rules R187/R188 (EntryZone9627 $10k live-buy floor & $10k wake) left untouched pending explicit owner replay sign-off. Phone/APK/soak outcomes for 5.0.9671 remain UNPROVEN until CI publishes and device installs.",
   "authority": {
     "entry": "Earlier idle-only review without order rights. Preserve first work and recover wake claims. Bind setup, remaining upside, market units, identity and time to the specific observation. Rank ties fractionally in research. No increase to limits or promotion of Cortex.",
     "exit": "Refresh protection inputs after five seconds. Bind clock, lease, receipt and balance to the active lot. Preserve stops, ratchet, executable quote and minimum proceeds. An unknown sale stays pending.",
@@ -260,12 +260,17 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9411InputLandedRerunsTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9071CatchHeadNotForLaunchesTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9333TapeFlowAllocationTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7432ForwardProgressRepairTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7432ForwardProgressRepairTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9366OwnBytesAndMonitorWaitsTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8962FastLaneTest.kt"
   ],
   "non_regression": {
-    "coverage": {},
+    "coverage": {
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ToolkitSignalSheet.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9366OwnBytesAndMonitorWaitsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/FastLane8962.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8962FastLaneTest.kt"
+    },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "d5fd63bb9ecdce62018cda2043f2f43b641eaafa2d2f52e093c27fbbfeea5000",
+    "tested_change": "c393e6ecf08c654c0482944a0fb92e71378477f90948197d03e51f18e1c70e6a",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],

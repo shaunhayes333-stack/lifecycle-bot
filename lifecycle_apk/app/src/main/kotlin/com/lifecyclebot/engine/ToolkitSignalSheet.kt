@@ -30,6 +30,7 @@ object ToolkitSignalSheet {
     /** V5.0.8198 — raw SIZE outcome for a sizing whose lineage predecessors were not stamped (not executable-size truth). */
     const val SIZE_UNLINEAGED_8198 = "SIZE_UNLINEAGED_8198"
 
+    private val EMPTY_DOUBLES_9671 = DoubleArray(0)
     private const val CACHE_TTL_MS = 2_500L
     // V5.0.7476 — unchanged analytical evidence does not need to rebuild the
     // whole multi-desk sheet every 2.5s. Real fingerprint changes still refresh
@@ -523,7 +524,7 @@ object ToolkitSignalSheet {
         val generation9645 = BotRuntimeController.currentGeneration()
         val (hist, vols, latestReal7630) = part9367("SHEET_CHART_9367") { chartWindow9279(ts) }
         val nHist = hist.size
-        val prices = DoubleArray(nHist) { hist[it].priceUsd }
+        val prices = if (nHist == 0) EMPTY_DOUBLES_9671 else DoubleArray(nHist) { hist[it].priceUsd }
         val realVolumeLowData = vols.size < 8
         val last = if (nHist > 0) prices[nHist - 1] else ts.lastPrice.takeIf { it.isFinite() && it > 0.0 } ?: 0.0
         val launch7402 = try { com.lifecyclebot.engine.truth.LaunchPhaseAuthority7401.snapshot(ts) } catch (_: Throwable) { null }
@@ -536,32 +537,35 @@ object ToolkitSignalSheet {
         // TradeLessonRecorder) were live while analyze() had no production
         // caller, so they consumed the same default fragility for every token.
         // Unknown spread/slippage/impact remain neutral rather than invented.
-        try {
-            val sTop = ts.safety.topHolderPct
-            val tTop = ts.topHolderPct
-            val topHolder7630 = maxOf(
-                if (sTop.isFinite() && sTop >= 0.0) sTop else 0.0,
-                if (tTop != null && tTop.isFinite() && tTop >= 0.0) tTop else 0.0,
-            )
-            val poolAgeDays7630 = if (ageMin.isFinite() && ageMin >= 0.0) {
-                (ageMin / 1440.0).toInt().coerceAtLeast(0)
-            } else 999
-            val upperWickPct7630 = upperWicks9655(hist, nHist)
-            part9367("SHEET_V4_FRAGILITY_9367") { com.lifecyclebot.engine.cortex.CortexCoinStack9287.runV4(ts.mint,"SHEET") {
-                com.lifecyclebot.v4.meta.LiquidityFragilityAI.analyze(
-                    market = "MEME",
-                    symbol = ts.symbol,
-                    id = ts.mint,
-                    depthUsd = liq,
-                    volume24hUsd = latestReal7630?.volume24h ?: 0.0,
-                    topHolderPct = topHolder7630,
-                    poolAgeDays = poolAgeDays7630,
-                    recentWickPcts = upperWickPct7630,
+        // V5.0.9671 — skip allocating wick/fragility objects when the token has neither history, liquidity nor 24h volume.
+        if (nHist > 0 || liq > 0.0 || (latestReal7630?.volume24h ?: 0.0) > 0.0) {
+            try {
+                val sTop = ts.safety.topHolderPct
+                val tTop = ts.topHolderPct
+                val topHolder7630 = maxOf(
+                    if (sTop.isFinite() && sTop >= 0.0) sTop else 0.0,
+                    if (tTop != null && tTop.isFinite() && tTop >= 0.0) tTop else 0.0,
                 )
-            } }
-            PipelineHealthCollector.labelInc("LIQUIDITY_FRAGILITY_CACHED_FEED_7630")
-        } catch (_: Throwable) {
-            try { PipelineHealthCollector.labelInc("LIQUIDITY_FRAGILITY_CACHED_FEED_FAILED_7630") } catch (_: Throwable) {}
+                val poolAgeDays7630 = if (ageMin.isFinite() && ageMin >= 0.0) {
+                    (ageMin / 1440.0).toInt().coerceAtLeast(0)
+                } else 999
+                val upperWickPct7630 = upperWicks9655(hist, nHist)
+                part9367("SHEET_V4_FRAGILITY_9367") { com.lifecyclebot.engine.cortex.CortexCoinStack9287.runV4(ts.mint,"SHEET") {
+                    com.lifecyclebot.v4.meta.LiquidityFragilityAI.analyze(
+                        market = "MEME",
+                        symbol = ts.symbol,
+                        id = ts.mint,
+                        depthUsd = liq,
+                        volume24hUsd = latestReal7630?.volume24h ?: 0.0,
+                        topHolderPct = topHolder7630,
+                        poolAgeDays = poolAgeDays7630,
+                        recentWickPcts = upperWickPct7630,
+                    )
+                } }
+                PipelineHealthCollector.labelInc("LIQUIDITY_FRAGILITY_CACHED_FEED_7630")
+            } catch (_: Throwable) {
+                try { PipelineHealthCollector.labelInc("LIQUIDITY_FRAGILITY_CACHED_FEED_FAILED_7630") } catch (_: Throwable) {}
+            }
         }
 
         val mcap = ts.lastMcap.takeIf { it.isFinite() } ?: 0.0
@@ -589,7 +593,7 @@ object ToolkitSignalSheet {
         val copyHint = st9655.copyHint; val socialHint = st9655.socialHint
         val mevRisk = st9655.mevRisk; val arbHint = st9655.arbHint
 
-        val candidates = mutableListOf<Candidate>()
+        val candidates = ArrayList<Candidate>(12)
 
         fun add(c: Candidate) { if (c.setup != Setup.NONE && c.score > 0.0) candidates += c }
 

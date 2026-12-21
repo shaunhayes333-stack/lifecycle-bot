@@ -30,10 +30,18 @@ object FastLane8962 {
     /** V5.0.9350 — the shared event slots (were 6), and how many of them a heap under HARD / CRITICAL pressure still gives. */
     const val SHARED_SLOTS_9350 = 25
     const val SHARED_SLOTS_UNDER_HEAP_PRESSURE_9350 = 6
+    /** V5.0.9671 — HARD pressure (76% heap) starved 6,715 live signals at 6 slots (Heard->decision P90 462.9s). Keep 16 for HARD; CRITICAL stays 6. */
+    const val SHARED_SLOTS_UNDER_HARD_PRESSURE_9671 = 16
     private val heapHeld9350 = AtomicLong(0L)
     /** Pure: with [free] of the shared slots left after taking one, is that slot one of the extra ones a [pressure]d heap withholds? */
-    internal fun heapHoldsPure9350(free: Int, pressure: String): Boolean =
-        (pressure == "HARD" || pressure == "CRITICAL") && SHARED_SLOTS_9350 - free > SHARED_SLOTS_UNDER_HEAP_PRESSURE_9350
+    internal fun heapHoldsPure9350(free: Int, pressure: String): Boolean {
+        val cap = when (pressure) {
+            "CRITICAL" -> SHARED_SLOTS_UNDER_HEAP_PRESSURE_9350
+            "HARD" -> SHARED_SLOTS_UNDER_HARD_PRESSURE_9671
+            else -> return false
+        }
+        return SHARED_SLOTS_9350 - free > cap
+    }
     private fun heapHolds9350(slots: Semaphore): Boolean {
         val p = try { com.lifecyclebot.engine.MemoryGuard7977.pressure8144().name } catch (_: Throwable) { "NORMAL" }
         return heapHoldsPure9350(slots.availablePermits(), p).also { if (it) heapHeld9350.incrementAndGet() }

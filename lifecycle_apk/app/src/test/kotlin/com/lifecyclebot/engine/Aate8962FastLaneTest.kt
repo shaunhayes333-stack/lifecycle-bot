@@ -69,9 +69,12 @@ class Aate8962FastLaneTest {
     @org.junit.Test fun twentyFiveSharedSlotsAndSixUnderHeapPressure9350() {
         org.junit.Assert.assertEquals(25, FastLane8962.SHARED_SLOTS_9350)
         org.junit.Assert.assertEquals(6, FastLane8962.SHARED_SLOTS_UNDER_HEAP_PRESSURE_9350)
+        org.junit.Assert.assertEquals(16, FastLane8962.SHARED_SLOTS_UNDER_HARD_PRESSURE_9671)
         org.junit.Assert.assertFalse(FastLane8962.heapHoldsPure9350(0, "NORMAL"))
         org.junit.Assert.assertFalse(FastLane8962.heapHoldsPure9350(0, "SOFT"))
         org.junit.Assert.assertFalse("the first six are always given", FastLane8962.heapHoldsPure9350(19, "CRITICAL"))
-        org.junit.Assert.assertTrue("the seventh is withheld under pressure", FastLane8962.heapHoldsPure9350(18, "HARD"))
+        org.junit.Assert.assertTrue("the seventh is withheld under CRITICAL", FastLane8962.heapHoldsPure9350(18, "CRITICAL"))
+        org.junit.Assert.assertFalse("sixteen live slots remain available under HARD (9671)", FastLane8962.heapHoldsPure9350(9, "HARD"))
+        org.junit.Assert.assertTrue("the seventeenth is withheld under HARD (9671)", FastLane8962.heapHoldsPure9350(8, "HARD"))
     }
 }

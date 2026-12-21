@@ -592,8 +592,8 @@ class Aate9650ProductionRepairsTest {
             emittedAtMs = t0,
         )
         val reads = listOf(
-            com.lifecyclebot.engine.truth.AdmissionHandoff8144.LaneRead8144("MOONSHOT", eligible = true, score = 78.0, reason = "QUALIFIED"),
-            com.lifecyclebot.engine.truth.AdmissionHandoff8144.LaneRead8144("EXPRESS", eligible = true, score = 81.0, reason = "QUALIFIED"),
+            com.lifecyclebot.engine.truth.AdmissionHandoff8144.LaneRead8144("MOONSHOT", eligible = true, score = 78, reason = "QUALIFIED"),
+            com.lifecyclebot.engine.truth.AdmissionHandoff8144.LaneRead8144("EXPRESS", eligible = true, score = 81, reason = "QUALIFIED"),
         )
         val qualified = com.lifecyclebot.engine.truth.AdmissionHandoff8144.onNative8144(emitted, reads, t0 + 1_000L)
         assertEquals("EXPRESS", qualified.receiver)
