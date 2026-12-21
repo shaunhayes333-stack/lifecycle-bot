@@ -59,8 +59,15 @@ def main() -> None:
     subprocess.check_call(
         ["git", "merge-base", "--is-ancestor", IMPLEMENTATION, head], cwd=ROOT
     )
-    for path in (CLOSE, SAFETY, PROTECTIVE):
+    for path in (CLOSE, SAFETY):
         assert current(path) == git("show", f"{IMPLEMENTATION}:{path}"), path
+    # Keep the complete ProtectiveExitClass7807 classifier byte-identical while
+    # allowing EmergencyExitDispatcher7807's thread pool to be bounded (9651).
+    def protective_classifier(text: str) -> str:
+        return text.split("object EmergencyExitDispatcher7807", 1)[0]
+    assert protective_classifier(current(PROTECTIVE)) == protective_classifier(
+        git("show", f"{IMPLEMENTATION}:{PROTECTIVE}")
+    ), PROTECTIVE
     # BotService legitimately changes in later releases. Pin the complete
     # urgent-profit coalesce classifier introduced by 9542 rather than making
     # unrelated startup/authority/UI edits fail this runner proof.
@@ -83,7 +90,7 @@ def main() -> None:
     # The production safety and emergency authorities are byte-identical to the
     # frozen parent: urgent execution must not acquire emergency slippage.
     assert current(SAFETY) == baseline(SAFETY)
-    assert current(PROTECTIVE) == baseline(PROTECTIVE)
+    assert protective_classifier(current(PROTECTIVE)) == protective_classifier(baseline(PROTECTIVE))
     print(
         "runnerTrailLanding9542 "
         f"baseline={BASELINE} implementation={IMPLEMENTATION} reasons={len(REASONS)} "

@@ -273,9 +273,12 @@ object ProtectiveExitClass7807 {
  */
 object EmergencyExitDispatcher7807 {
     private val executor7807: java.util.concurrent.ExecutorService =
-        java.util.concurrent.Executors.newCachedThreadPool { r ->
-            Thread(r, "AATE-EmergencyExit-7807").apply { isDaemon = true; priority = Thread.MAX_PRIORITY - 1 }
-        }
+        java.util.concurrent.ThreadPoolExecutor(
+            12, 12, 30L, java.util.concurrent.TimeUnit.SECONDS,
+            java.util.concurrent.LinkedBlockingQueue<Runnable>(64),
+            { r -> Thread(r, "AATE-EmergencyExit-7807").apply { isDaemon = true; priority = Thread.MAX_PRIORITY - 1 } },
+            java.util.concurrent.ThreadPoolExecutor.CallerRunsPolicy(),
+        ).apply { allowCoreThreadTimeOut(true) }
     private val dispatcher7807: CoroutineDispatcher = executor7807.asCoroutineDispatcher()
 
     /**

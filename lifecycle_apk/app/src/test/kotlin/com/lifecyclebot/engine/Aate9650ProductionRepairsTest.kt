@@ -194,4 +194,27 @@ class Aate9650ProductionRepairsTest {
             assertFalse("$path must not shut down shared dispatcher", text.contains("dispatcher?.executorService?.shutdown()"))
         }
     }
+
+    @Test
+    fun noUnboundedCachedThreadPoolsRemainInProductionSource9651() {
+        val root = java.io.File("src/main/kotlin")
+        val offenders = root.walkTopDown()
+            .filter { it.isFile && it.extension == "kt" }
+            .filter { it.readText().contains("newCachedThreadPool") }
+            .map { it.relativeTo(root).path }
+            .toList()
+        assertTrue("Expected zero newCachedThreadPool calls, found: $offenders", offenders.isEmpty())
+    }
+
+    @Test
+    fun passInputsSkipsIdenticalNonUrgentFlatPassesButNeverOpenOrArmed9651() {
+        val mint = "Skip9651AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+        val fp = PassInputs9414.fold9414(10L, 12, 0.001, 25_000.0, 100_000.0, 72, open = false, nowMs = 60_000L)
+        assertFalse(PassInputs9414.shouldSkipUnchanged9651(mint, fp, "SUPERVISOR", isOpen = false))
+        PassInputs9414.completed9414(mint, "SUPERVISOR", fp, "LANES")
+        assertTrue(PassInputs9414.shouldSkipUnchanged9651(mint, fp, "SUPERVISOR", isOpen = false))
+        assertFalse("open positions never skip", PassInputs9414.shouldSkipUnchanged9651(mint, fp, "SUPERVISOR", isOpen = true))
+        assertFalse("armed fires never skip", PassInputs9414.shouldSkipUnchanged9651(mint, fp, "LAUNCH_RULE_8949", isOpen = false))
+        assertFalse("changed evidence never skips", PassInputs9414.shouldSkipUnchanged9651(mint, fp + 1L, "SUPERVISOR", isOpen = false))
+    }
 }

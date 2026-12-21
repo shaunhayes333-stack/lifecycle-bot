@@ -91,22 +91,24 @@ internal object ObservationFanout8527 {
         fun await(): Boolean {
             try {
                 val left = scope.remainingMs()
-                latch.await(left, TimeUnit.MILLISECONDS)
+                if (left > 0L) latch.await(left, TimeUnit.MILLISECONDS)
             } catch (_: InterruptedException) {
                 Thread.currentThread().interrupt()
             } catch (_: java.io.InterruptedIOException) {
                 // Parent/source deadline, not the provider's answer.
             }
             val complete = rejected == 0 && latch.count == 0L && tasks.all { it.completed } && !scope.localFailureObserved
-            if (!complete) note("MARK_FANOUT_RETRYABLE_DEADLINE_8527")
-            for (task in tasks) {
-                if (!task.completed) {
-                    task.scope.cancel() // cancels the actual HTTP call, including body reads
-                    task.future?.cancel(true)
+            if (!complete) {
+                note("MARK_FANOUT_RETRYABLE_DEADLINE_8527")
+                for (task in tasks) {
+                    if (!task.completed) {
+                        task.scope.cancel() // cancels the actual HTTP call, including body reads
+                        task.future?.cancel(true)
+                    }
                 }
+                pools.purge() // cancelled queued work cannot occupy a later pass's slots
             }
             scope.cancel()
-            pools.purge() // cancelled queued work cannot occupy a later pass's slots
             return complete
         }
     }

@@ -249,28 +249,36 @@ object LaneAuthority8577 {
     fun residualLine8895(): String = "residual8895{" + residualCounts8895.entries.sortedByDescending { it.value.get() }
         .joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" } + "}"
 
-    /** The refusals narrower than a market cell: the coin's own avoid shape, else the losing record of the setup it trades as. */
+    private val aggregateCohortShadow9651 = java.util.concurrent.atomic.AtomicLong(0L)
+    private val aggregateStageShadow9651 = java.util.concurrent.atomic.AtomicLong(0L)
+    private val aggregateSetupShadow9651 = java.util.concurrent.atomic.AtomicLong(0L)
+
+    /** V5.0.9651 — token-specific avoid shapes bind; aggregate setup means are advisory telemetry only. */
     private fun narrowerRefusal8724(ts: com.lifecyclebot.data.TokenState, l: String, nowMs: Long): String? {
-        return if (l in MEME_LANES_8582) expertAvoid8692(ts, nowMs) ?: setupLoses8714(ts, l, nowMs) else null
+        if (l !in MEME_LANES_8582) return null
+        expertAvoid8692(ts, nowMs)?.let { return it }
+        if (setupLoses8714(ts, l, nowMs) != null) aggregateSetupShadow9651.incrementAndGet()
+        return null
     }
 
     private fun memeEntryState8696(ts: com.lifecyclebot.data.TokenState, lane: String, stage: String?, nowMs: Long): String? {
         val l = lane.trim().uppercase()
         val age8627 = try { CanonicalTokenBirthTime7440.launchAgeMs7767(ts, nowMs) } catch (_: Throwable) { null }
         if (runnerCoinStale8627(l, age8627)) return LIVE_RUNNER_STALE_COIN_8627
-        if (originLoses8703(ts, l, nowMs)) return LIVE_ORIGIN_COHORT_LOSES_8703
+        // V5.0.9651 — 21 Dec directive §13 & owner per-token grading rule: unrelated cohort/stage/setup aggregate
+        // means never veto an individual token. Track as advisory shadow telemetry only.
+        if (originLoses8703(ts, l, nowMs)) aggregateCohortShadow9651.incrementAndGet()
         if (l !in MEME_LANES_8582) return null
         val f = try { com.lifecyclebot.engine.cortex.LanePlaybook7907.features(ts, nowMs) } catch (_: Throwable) { null }
         if (f != null && memeBuysTheHigh8582(l, f.pxPeak, f.runup, f.bp)) return MEME_BUYS_THE_HIGH_8582
         // V5.0.8692 — the expert playbook's avoid shapes (spike-and-fade, staircase down).
         expertAvoid8692(ts, nowMs)?.let { return it }
-        // V5.0.9590 — an unread stage is a missing reading, not evidence about this coin: counted, never a refusal
-        // (17 Dec: 18 refusals; DMR refused here at 3 s old, cap $2,588, then +27,265 %). No stage record is read for it.
         val unread9590 = stageUnread8711(stage)
         if (unread9590) stageUnreadPassed9590.incrementAndGet()
         val st = if (unread9590) null else try { ForwardReturnLabeler7731.stageStatFor7928(l, stage.orEmpty()) } catch (_: Throwable) { null }
-        if (stageLoses8626(stage, st?.n60 ?: 0, st?.meanNet60Pct ?: Double.NaN, st?.stderr60Pct ?: Double.NaN)) return LIVE_STAGE_LOSES_8626
-        return setupLoses8714(ts, l, nowMs)
+        if (stageLoses8626(stage, st?.n60 ?: 0, st?.meanNet60Pct ?: Double.NaN, st?.stderr60Pct ?: Double.NaN)) aggregateStageShadow9651.incrementAndGet()
+        if (setupLoses8714(ts, l, nowMs) != null) aggregateSetupShadow9651.incrementAndGet()
+        return null
     }
 
     /**

@@ -2959,10 +2959,14 @@ object LanePlaybook7907 {
         "playbookCheckpoint8901[saves=${checkpointSaves8901.get()} lastCostMs=$lastCheckpointCostMs8901 waiting=${independentWaiting8871.size} " +
             "rule=next save waits ${COST_MULT_8901}x the last save's cost (a save of ${HEAVY_SAVE_MS_8966}ms+ at least ${MIN_HEAVY_PACE_MS_8966 / 1000}s), at most ${CHECKPOINT_PACE_MS_8901 / 1000}s, a save past that pace at most ${HEAVY_CEILING_MS_9182 / 1000}s (9182); a shutdown flush never waits (8966)]"
 
+    @Volatile private var lastSavedBookRevision9651 = -1L
+
     /** One ordered batch: selected setup contributions and their receipts survive or roll back together. */
     private fun saveCheckpoint8871() {
         var committed = false
         var receipts: Map<String, String> = emptyMap()
+        var savedRev9651 = -1L
+        val urgent9651 = checkpointUrgent8901
         checkpoints8372.save({
             // Do not reserve an unbounded second job queue; the producer already retains every unacknowledged value.
             val batch = if (independentReady8871.isEmpty())
@@ -2977,10 +2981,22 @@ object LanePlaybook7907 {
                     .put("disposition", disposition).toString()
             }
             receipts = independentReady8871.toMap()
-            val snapshot = checkpoint8372()
-            if (snapshot.isEmpty()) emptyMap() else snapshot + receipts
+            val curRev = bookRevision8077.get()
+            // V5.0.9651 — skip full-book JSON rebuild when no book mutation happened since the last committed checkpoint.
+            if (!urgent9651 && curRev == lastSavedBookRevision9651 && lastSavedBookRevision9651 >= 0L) {
+                savedRev9651 = curRev
+                receipts
+            } else {
+                val snapshot = checkpoint8372()
+                if (snapshot.isEmpty()) emptyMap() else {
+                    savedRev9651 = curRev
+                    snapshot + receipts
+                }
+            }
         }) { blobs ->
+            if (blobs.isEmpty()) return@save
             if (LearningPersistence.saveTogetherVerified8386(blobs)) {
+                if (savedRev9651 >= 0L) lastSavedBookRevision9651 = savedRev9651
                 for ((receipt, value) in receipts) {
                     independentReady8871.remove(receipt, value)
                     independentWaiting8871.remove(receipt)

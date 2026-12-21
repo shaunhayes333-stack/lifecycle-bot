@@ -62,11 +62,11 @@ class Aate9178PocketLpAndForecastLossTest {
         assertNull(ReadyPocket9161.answerLpBand9178(null, band, coin, now))
     }
 
-    @Test fun liveALabelRecordDoesNotOutrankAForecastLoss() {
+    @Test fun liveSpecificPerTokenProofOutranksAggregateForecast9651() {
         val e = CandidateAdmission8136.Evidence8136(CandidateAdmission8136.KIND_SETUP, "PULLBACK", 60, 9.0, 1.0)
         val trace = mutableListOf<String>()
-        assertNull(CandidateAdmission8136.liveSpecificProof9178(true, e, trace))
-        assertTrue(trace.single().startsWith("specificProofNotLive9178="))
+        assertSame("per-token supported proof outranks aggregate model in LIVE (9651)", e, CandidateAdmission8136.liveSpecificProof9178(true, e, trace))
+        assertTrue(trace.single().startsWith("specificProofLiveAllowed9651="))
         assertSame("paper tries it", e, CandidateAdmission8136.liveSpecificProof9178(false, e))
         assertNull(CandidateAdmission8136.liveSpecificProof9178(true, null))
     }

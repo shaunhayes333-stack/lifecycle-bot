@@ -206,7 +206,8 @@ object HeldHotMarkAuthority7419 {
         } else emptyMap()
         val fan7510 = if (fanFuture7546 != null) {
             try {
-                fanFuture7546.get(remaining7546(), TimeUnit.MILLISECONDS) ?: emptyMap()
+                val waitMs = if (fanFuture7546.isDone) 0L else remaining7546()
+                fanFuture7546.get(waitMs, TimeUnit.MILLISECONDS) ?: emptyMap()
             } catch (_: TimeoutException) {
                 fanTimedOut7546 = true
                 fanFuture7546.cancel(true)

@@ -178,10 +178,14 @@ object StopLatencyCore8153 {
 
     // ── lanes ───────────────────────────────────────────────────────────────
 
-    /** Emergency provider reads: never shared with prewarm, entry, enrichment or harvesting work. */
-    val emergencyLane8153: ExecutorService = Executors.newCachedThreadPool(java.util.concurrent.ThreadFactory { r ->
-        Thread(r, "AATE-StopLatency-EMRG-8153").apply { isDaemon = true; priority = Thread.MAX_PRIORITY - 1 }
-    })
+    /** Emergency provider reads: never shared with prewarm, entry, enrichment or harvesting work (bounded V5.0.9651). */
+    val emergencyLane8153: ExecutorService = ThreadPoolExecutor(
+        8, 8, 30L, TimeUnit.SECONDS, LinkedBlockingQueue<Runnable>(32),
+        java.util.concurrent.ThreadFactory { r ->
+            Thread(r, "AATE-StopLatency-EMRG-8153").apply { isDaemon = true; priority = Thread.MAX_PRIORITY - 1 }
+        },
+        ThreadPoolExecutor.CallerRunsPolicy(),
+    ).apply { allowCoreThreadTimeOut(true) }
 
     /** Background prewarm: two min-priority threads, a bounded queue, overflow rejected (the next tick re-picks). */
     val backgroundLane8153: ThreadPoolExecutor = newBackgroundLane9311()

@@ -34783,10 +34783,15 @@ if (hotExitHandledSweep) {
             if (entry === DecisionCycleQueue9302.Untracked) PipelineHealthCollector.labelInc("DECISION_CYCLE_CAPACITY_FALLBACK_9302")
             if (entry is DecisionCycleQueue9302.Lease && entry.replayed) PipelineHealthCollector.labelInc("DECISION_CYCLE_REPLAY_STARTED_9302")
             val prev = cycleTrace8869.get()
+            val ts9651 = status.tokens[mint]
+            val inputs9414 = PassInputs9414.fingerprint9414(ts9651, System.currentTimeMillis())
+            if (ts9651 != null && PassInputs9414.shouldSkipUnchanged9651(mint, inputs9414, origin ?: "SUPERVISOR", ts9651.position.isOpen)) {
+                try { PipelineHealthCollector.labelInc("PASS_SKIPPED_UNCHANGED_9651") } catch (_: Throwable) {}
+                return true
+            }
             val trace = CycleTrace8869(CycleClock9238.Identity9508(
                 mint, origin ?: "SUPERVISOR", key.generation, key.paper, System.currentTimeMillis()))
             cycleTrace8869.set(trace)
-            val inputs9414 = PassInputs9414.fingerprint9414(status.tokens[mint], System.currentTimeMillis())   // V5.0.9414 — measurement only
             // V5.0.9509 — the 9508 pass binding encloses the 8869 trace boundary, so the attributed cycle still runs
             // directly inside its own try/finally (Aate8869ForecastAnswersTest) and the binding is restored after it.
             CycleClock9238.withPass9508(trace.pass9238) {

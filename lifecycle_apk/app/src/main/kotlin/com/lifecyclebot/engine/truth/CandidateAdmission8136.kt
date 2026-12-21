@@ -1552,9 +1552,12 @@ object CandidateAdmission8136 {
      * model's own forecast-loss record paying still lets it through). Paper is unchanged: it is where those records are tried.
      */
     internal fun liveSpecificProof9178(live: Boolean, proof: Evidence8136?, trace: MutableList<String>? = null): Evidence8136? {
-        if (!live || proof == null) return proof
-        trace?.add("specificProofNotLive9178=${proof.compact}")
-        return null
+        if (proof == null) return null
+        // V5.0.9651 — 21 Dec directive §13-14 & owner's per-token rule: a token's own supported, after-cost
+        // record outranks an aggregate model forecast (whose real-path grade is DOES_NOT_SEPARATE) in LIVE as in PAPER.
+        // Safety, sellability, liquidity, wallet, and EXECUTION_ECONOMICS remain independent earlier gates.
+        if (live) trace?.add("specificProofLiveAllowed9651=${proof.compact}")
+        return proof
     }
 
     /** V5.0.8843 — the candidate's own record, supported after cost on its own sample (or a supported runner grab). */

@@ -1758,8 +1758,20 @@ object Cortex7885 {
     /** Caller holds the lock (ensureLoaded). */
     private fun restorePending(raw: String?, nowMs: Long) = restorePending(raw, nowMs, false)
 
+    private val MAX_PENDING_RAW_CHARS_9651 = 32 * 1024 * 1024
+
     private fun restorePending(raw: String?, nowMs: Long, paired8401: Boolean) {
-        val root = org.json.JSONObject(raw ?: return)
+        if (raw == null || raw.isEmpty()) return
+        if (raw.length > MAX_PENDING_RAW_CHARS_9651) {
+            inc("PENDING_RESTORE_TOO_LARGE_9651")
+            return
+        }
+        val root = try {
+            org.json.JSONObject(raw)
+        } catch (_: OutOfMemoryError) {
+            inc("CORTEX_RESTORE_PENDING_OOM_9651")
+            return
+        }
         if (!CortexForwardEpoch8521.current(root)) { inc("PENDING_ARCHIVED_EPOCH_8521"); return }
         val jd = root.optJSONArray("dict") ?: return
         val dict = List(jd.length()) { jd.optString(it) }

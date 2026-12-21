@@ -225,7 +225,12 @@ class SolanaWallet(privateKeyB58: String, val rpcUrl: String) {
                         priority = Thread.NORM_PRIORITY
                     }
                 }
-                val ex = java.util.concurrent.Executors.newCachedThreadPool(tf)
+                val ex = java.util.concurrent.ThreadPoolExecutor(
+                    16, 16, 30L, java.util.concurrent.TimeUnit.SECONDS,
+                    java.util.concurrent.LinkedBlockingQueue<Runnable>(64),
+                    tf,
+                    java.util.concurrent.ThreadPoolExecutor.CallerRunsPolicy(),
+                ).apply { allowCoreThreadTimeOut(true) }
                 rpcBoundedExec = ex
                 return ex
             }

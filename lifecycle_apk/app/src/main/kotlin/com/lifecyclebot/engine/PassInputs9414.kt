@@ -60,6 +60,27 @@ object PassInputs9414 {
         } catch (_: Throwable) { null }
     }
 
+    private val skippedUnchanged9651 = AtomicLong(0L)
+    private val NON_SKIPPABLE_ORIGINS_9651 = setOf(
+        "LAUNCH_RULE_8949", "BASE_BREAKOUT_8995", "LAUNCH_AGE_9073", "COPY_SIGNAL", "ZONE_CROSS_10K_9628",
+        "ENTRY_HYDRATION_LANDED_9641", "PROOF_LANDED_9409",
+    )
+
+    /**
+     * V5.0.9651 — returns true only when a non-open, non-urgent pass carries the exact same evidence
+     * fingerprint (revision, history size, price bucket, liquidity, mcap, V3 score, open flag, and
+     * 30 s clock bucket) as the mint's previous completed pass. Any evidence change, new clock bucket,
+     * open position, or armed fire always runs.
+     */
+    fun shouldSkipUnchanged9651(mint: String, fp: Long?, origin: String, isOpen: Boolean): Boolean {
+        if (isOpen || fp == null || mint.isBlank()) return false
+        if (origin in NON_SKIPPABLE_ORIGINS_9651) return false
+        val prev = last[mint] ?: return false
+        if (prev.fp != fp) return false
+        skippedUnchanged9651.incrementAndGet()
+        return true
+    }
+
     /** A pass of [mint] from [origin] that read [fp] ended at [gate] (null gate = it reached the lanes without a named stop). */
     fun completed9414(mint: String, origin: String, fp: Long?, gate: String?) {
         if (fp == null || mint.isBlank()) return
@@ -74,8 +95,8 @@ object PassInputs9414 {
         last[mint] = Last(fp, g)
     }
 
-    fun line9414(): String = "passInputs9414{passes=${passes.get()} sameInputsAsPrevious{" +
+    fun line9414(): String = "passInputs9414{passes=${passes.get()} skippedUnchanged9651=${skippedUnchanged9651.get()} sameInputsAsPrevious{" +
         same.entries.sortedByDescending { it.value.get() }.joinToString(" ") { "${it.key}=${it.value.get()}" } + "} ofThoseSameGate{" +
         sameGate.entries.sortedByDescending { it.value.get() }.joinToString(" ") { "${it.key}=${it.value.get()}" } +
-        "} rule=a pass whose evidence revision, history, price, liquidity, cap, V3, position and 30 s clock all match the coin's previous pass; measurement only}"
+        "} rule=a pass whose evidence revision, history, price, liquidity, cap, V3, position and 30 s clock all match the coin's previous pass; non-urgent unchanged flat passes skip (9651)}"
 }

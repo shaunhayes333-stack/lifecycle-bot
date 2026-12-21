@@ -46,9 +46,12 @@ object ExitDispatchLatency7948 {
         ProtectiveExitClass7807.of(reason).rank <= ProtectiveExitClass7807.Priority.PROFIT_PROTECTION.rank
 
     private val supervisorSellExecutor7948: java.util.concurrent.ExecutorService =
-        java.util.concurrent.Executors.newCachedThreadPool { r ->
-            Thread(r, "AATE-SupervisorSell-7948").apply { isDaemon = true; priority = Thread.NORM_PRIORITY + 1 }
-        }
+        java.util.concurrent.ThreadPoolExecutor(
+            8, 8, 30L, java.util.concurrent.TimeUnit.SECONDS,
+            java.util.concurrent.LinkedBlockingQueue<Runnable>(64),
+            { r -> Thread(r, "AATE-SupervisorSell-7948").apply { isDaemon = true; priority = Thread.NORM_PRIORITY + 1 } },
+            java.util.concurrent.ThreadPoolExecutor.CallerRunsPolicy(),
+        ).apply { allowCoreThreadTimeOut(true) }
 
     /** Pool for sells handed off from supervisor workers (never interrupted by their budget). */
     val supervisorSellExecutor: java.util.concurrent.ExecutorService get() = supervisorSellExecutor7948

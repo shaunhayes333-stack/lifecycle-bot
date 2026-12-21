@@ -104,8 +104,9 @@ object TradeTape8100 {
         if (mint.isBlank() || !priceSol.isFinite() || priceSol <= 0.0) return
         // V5.0.8285 — a curve-snapshot trade (DataOrchestrator.onCurveTrade8252) is price-only: never a buy, a sell or volume.
         val curve8285 = source == SRC_CURVE_8169
+        val internedSrc = com.lifecyclebot.engine.MemoryBounds8289.intern8289(source)
         add8169(mint, Trade(atMs, priceSol, if (sol.isFinite() && sol > 0.0) sol else 0.0, isBuy, priceOnly = curve8285,
-            source = source, pool = poolKey8285(source, ""), recvMs = atMs, inferred = curve8285), atMs, source)
+            source = internedSrc, pool = poolKey8285(internedSrc, ""), recvMs = atMs, inferred = curve8285), atMs, internedSrc)
     }
 
     /**
