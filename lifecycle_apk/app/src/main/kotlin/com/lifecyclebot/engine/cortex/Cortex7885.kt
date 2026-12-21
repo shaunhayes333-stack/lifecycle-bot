@@ -1793,31 +1793,45 @@ object Cortex7885 {
             // saved before the 7947 label epoch was bucketed on 60/240-minute, spike-blind
             // grades and would be filed into books graded on the 5-minute read.
             if (o.optString("ep") != PERSIST_KEY) { inc("PENDING_EPOCH_DROPPED_7948"); continue }
-            val ids = ArrayList<String>()
-            val edges = ArrayList<DoubleArray>()
-            val raws = ArrayList<Double>()
-            val preds = ArrayList<Double>(); val wins = ArrayList<Double>()
             val ji = o.optJSONArray("i") ?: continue
             val jx = o.optJSONArray("x") ?: continue
             val jp = o.optJSONArray("pr8076"); val jw = o.optJSONArray("pw8076")
-            for (j in 0 until minOf(ji.length(), jx.length())) {
+            val eeArr = o.optJSONArray("ee8372")
+            val maxLen = minOf(ji.length(), jx.length())
+            val ids = ArrayList<String>(maxLen)
+            val edges = ArrayList<DoubleArray>(maxLen)
+            val tmpRaws = DoubleArray(maxLen)
+            val tmpPreds = DoubleArray(maxLen)
+            val tmpWins = DoubleArray(maxLen)
+            var kept = 0
+            for (j in 0 until maxLen) {
                 val id = dict.getOrNull(ji.optInt(j, -1)) ?: continue
-                val frozenEdges = o.optJSONArray("ee8372")?.optJSONArray(j)
+                val frozenEdges = eeArr?.optJSONArray(j)
                 val e = frozenEdges?.let { DoubleArray(it.length()) { n -> it.optDouble(n) } } ?: CortexVoters7885.edgesFor(id) ?: continue
-                ids.add(id); edges.add(e); raws.add(jx.optDouble(j))
-                preds.add(jp?.optDouble(j, Double.NaN) ?: Double.NaN)
-                wins.add(jw?.optDouble(j, Double.NaN) ?: Double.NaN)
+                ids.add(id); edges.add(e)
+                tmpRaws[kept] = jx.optDouble(j)
+                tmpPreds[kept] = jp?.optDouble(j, Double.NaN) ?: Double.NaN
+                tmpWins[kept] = jw?.optDouble(j, Double.NaN) ?: Double.NaN
+                kept++
             }
+            val rawsArr = if (kept == maxLen) tmpRaws else tmpRaws.copyOf(kept)
+            val predsArr = if (kept == maxLen) tmpPreds else tmpPreds.copyOf(kept)
+            val winsArr = if (kept == maxLen) tmpWins else tmpWins.copyOf(kept)
             val b = buckets.getOrNull(o.optInt("b", 1)) ?: CortexScoreboard7885.Bucket.NEUTRAL
             val pv8372 = CortexAssessmentProvenance8372.decode(o.optJSONObject("provenance8372"))
             val fused = CortexLedger7885.Fused(pv8372?.rawEdge ?: o.optDouble("e", 0.0), 0.0, pv8372?.laneMean ?: o.optDouble("m", 0.0), 0.0, 0.0, 0.0, 0.0, emptyList(), laneMeanAll8325 = pv8372?.laneMeanAll ?: Double.NaN)
-            val a = Assessment(o.optString("l"), o.optBoolean("r"), raws.toDoubleArray(), ids, edges, o.optString("g"),
+            val a = Assessment(o.optString("l"), o.optBoolean("r"), rawsArr, ids, edges, o.optString("g"),
                 fused, o.optDouble("ce", 0.0), b, 0, o.optBoolean("staleMark8404", false), o.optLong("aat8372", at),
-                CortexLedger7885.PredictionSnapshot8076(preds.toDoubleArray(), wins.toDoubleArray(),
+                CortexLedger7885.PredictionSnapshot8076(predsArr, winsArr,
                     o.optDouble("base8076", Double.NaN), o.optDouble("bw8076", Double.NaN)), scoreVersion8372 = pv8372?.scoreVersion ?: o.optInt("sv8372", 0),
                     calibrationInput8372 = pv8372?.calibrationInput ?: Double.NaN)
             val fired8196 = o.optJSONArray("fired8196")?.let { arr8196 ->
-                (0 until arr8196.length()).map { arr8196.optString(it) }.filter { it.isNotBlank() }
+                val list = ArrayList<String>(arr8196.length())
+                for (fi in 0 until arr8196.length()) {
+                    val s = arr8196.optString(fi)
+                    if (s.isNotBlank()) list.add(s)
+                }
+                list
             } ?: emptyList()
             val restored8372 = Pending(a, o.optBoolean("adm"), at, o.optString("v").ifBlank { null }, o.optString("s"), o.optString("su"), fired8196).also {
                 it.lateRead8169 = o.optBoolean("lr8169", false)

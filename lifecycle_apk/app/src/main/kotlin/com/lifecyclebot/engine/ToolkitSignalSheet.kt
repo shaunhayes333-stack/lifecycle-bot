@@ -522,9 +522,10 @@ object ToolkitSignalSheet {
         } catch (_: Exception) { "UNKNOWN" }
         val generation9645 = BotRuntimeController.currentGeneration()
         val (hist, vols, latestReal7630) = part9367("SHEET_CHART_9367") { chartWindow9279(ts) }
-        val prices = hist.map { it.priceUsd }
+        val nHist = hist.size
+        val prices = DoubleArray(nHist) { hist[it].priceUsd }
         val realVolumeLowData = vols.size < 8
-        val last = prices.lastOrNull() ?: ts.lastPrice.takeIf { it.isFinite() && it > 0.0 } ?: 0.0
+        val last = if (nHist > 0) prices[nHist - 1] else ts.lastPrice.takeIf { it.isFinite() && it > 0.0 } ?: 0.0
         val launch7402 = try { com.lifecyclebot.engine.truth.LaunchPhaseAuthority7401.snapshot(ts) } catch (_: Throwable) { null }
         val ageMin = try { com.lifecyclebot.engine.truth.CanonicalTokenBirthTime7440.resolvedAgeMinutes(ts) ?: Double.NaN } catch (_: Throwable) { Double.NaN }
         val src = ts.source.uppercase()
@@ -536,22 +537,23 @@ object ToolkitSignalSheet {
         // caller, so they consumed the same default fragility for every token.
         // Unknown spread/slippage/impact remain neutral rather than invented.
         try {
-            val topHolder7630 = listOfNotNull(
-                ts.safety.topHolderPct.takeIf { it.isFinite() && it >= 0.0 },
-                ts.topHolderPct?.takeIf { it.isFinite() && it >= 0.0 },
-            ).maxOrNull() ?: 0.0
+            val sTop = ts.safety.topHolderPct
+            val tTop = ts.topHolderPct
+            val topHolder7630 = maxOf(
+                if (sTop.isFinite() && sTop >= 0.0) sTop else 0.0,
+                if (tTop != null && tTop.isFinite() && tTop >= 0.0) tTop else 0.0,
+            )
             val poolAgeDays7630 = if (ageMin.isFinite() && ageMin >= 0.0) {
                 (ageMin / 1440.0).toInt().coerceAtLeast(0)
             } else 999
-            val upperWickPct7630 = hist.takeLast(30)
-                .filter {
-                    !it.synthetic && it.priceUsd.isFinite() && it.priceUsd > 0.0 &&
-                        it.highUsd.isFinite() && it.highUsd > 0.0
+            val wickStart = (nHist - 30).coerceAtLeast(0)
+            val upperWickPct7630 = ArrayList<Double>(nHist - wickStart)
+            for (i in wickStart until nHist) {
+                val c = hist[i]
+                if (!c.synthetic && c.priceUsd.isFinite() && c.priceUsd > 0.0 && c.highUsd.isFinite() && c.highUsd > 0.0) {
+                    upperWickPct7630.add((((c.highUsd - c.priceUsd).coerceAtLeast(0.0)) / c.priceUsd * 100.0).coerceIn(0.0, 10_000.0))
                 }
-                .map {
-                    (((it.highUsd - it.priceUsd).coerceAtLeast(0.0)) / it.priceUsd * 100.0)
-                        .coerceIn(0.0, 10_000.0)
-                }
+            }
             part9367("SHEET_V4_FRAGILITY_9367") { com.lifecyclebot.engine.cortex.CortexCoinStack9287.runV4(ts.mint,"SHEET") {
                 com.lifecyclebot.v4.meta.LiquidityFragilityAI.analyze(
                     market = "MEME",
@@ -579,35 +581,69 @@ object ToolkitSignalSheet {
         val nativeBrains7542 = part9367("SHEET_NATIVE_9367") { SpecialistBrainBridge7542.evaluate(ts) }
         val rest9448 = AllocMeter9261.begin9263()   // V5.0.9448 — measurement only: the sheet after its native part
 
-        val move5 = pctMove(prices.takeLast(6))
-        val move12 = pctMove(prices.takeLast(13))
-        val pullbackFromHigh = if (prices.size >= 6 && last > 0.0) {
-            val hi = prices.takeLast(12).maxOrNull() ?: last
-            if (hi > 0.0) ((hi - last) / hi) * 100.0 else 0.0
-        } else 0.0
-        val nearHigh = if (prices.size >= 6 && last > 0.0) {
-            val hi = prices.takeLast(12).maxOrNull() ?: last
-            hi > 0.0 && last >= hi * 0.92
-        } else false
-        val volIgnition = if (vols.size >= 8) {
-            val recent = vols.takeLast(3).average()
-            val prior = vols.dropLast(3).takeLast(5).average().coerceAtLeast(1.0)
-            recent / prior
+        // V5.0.9653 — zero-allocation slice math replacing 12+ takeLast/dropLast/zipWithNext/filter/map lists.
+        val move5 = pctMoveTail9653(prices, 6)
+        val move12 = pctMoveTail9653(prices, 13)
+        var pullbackFromHigh = 0.0
+        var nearHigh = false
+        if (nHist >= 6 && last > 0.0) {
+            var hi = Double.NEGATIVE_INFINITY
+            val s12 = (nHist - 12).coerceAtLeast(0)
+            for (i in s12 until nHist) {
+                val p = prices[i]
+                if (p > hi) hi = p
+            }
+            if (hi > 0.0) {
+                pullbackFromHigh = ((hi - last) / hi) * 100.0
+                nearHigh = last >= hi * 0.92
+            }
+        }
+        val nVols = vols.size
+        val volIgnition = if (nVols >= 8) {
+            var recentSum = 0.0
+            for (i in nVols - 3 until nVols) recentSum += vols[i]
+            var priorSum = 0.0
+            for (i in nVols - 8 until nVols - 3) priorSum += vols[i]
+            val prior = (priorSum / 5.0).coerceAtLeast(1.0)
+            (recentSum / 3.0) / prior
         } else 1.0
-        val higherLows = if (prices.size >= 5) prices.takeLast(5).zipWithNext { a, b -> b >= a * 0.985 }.count { it } else 0
-        val wickBought = hist.takeLast(4).count { c -> c.lowUsd > 0.0 && c.priceUsd > c.lowUsd * 1.02 }
-        val upperWicks = hist.takeLast(4).count { it.hasUpperWick }
-        val toolHints = try { ts.toolAffinity.map { it.uppercase() }.toSet() } catch (_: Throwable) { emptySet() }
-        val laneHints = try { ts.laneAffinity.map { it.uppercase() }.toSet() } catch (_: Throwable) { emptySet() }
+        var higherLows = 0
+        if (nHist >= 5) {
+            for (i in nHist - 4 until nHist) {
+                if (prices[i] >= prices[i - 1] * 0.985) higherLows++
+            }
+        }
+        var wickBought = 0
+        var upperWicks = 0
+        val s4 = (nHist - 4).coerceAtLeast(0)
+        for (i in s4 until nHist) {
+            val c = hist[i]
+            if (c.lowUsd > 0.0 && c.priceUsd > c.lowUsd * 1.02) wickBought++
+            if (c.hasUpperWick) upperWicks++
+        }
+        val toolHints = try {
+            val raw = ts.toolAffinity
+            if (raw.isEmpty()) emptySet() else raw.mapTo(HashSet(raw.size)) { it.uppercase() }
+        } catch (_: Throwable) { emptySet() }
+        val laneHints = try {
+            val raw = ts.laneAffinity
+            if (raw.isEmpty()) emptySet() else raw.mapTo(HashSet(raw.size)) { it.uppercase() }
+        } catch (_: Throwable) { emptySet() }
         val sellPressure = ts.lastSellPressurePct.takeIf { it.isFinite() } ?: 50.0
         val sentimentScore = try { ts.sentiment.score } catch (_: Throwable) { 0.0 }
         val volatility = ts.volatility ?: 0.0
         val momentum = ts.momentum ?: 0.0
-        val copyHint = toolHints.any { it.contains("COPY") || it.contains("SMART") || it.contains("WHALE") }
-        // V5.0.7403 — TRENDING is lagging visibility, not social ignition evidence.
-        val socialHint = toolHints.any { it.contains("NARRATIVE") || it.contains("SOCIAL") || it.contains("SENTIMENT") }
-        val mevRisk = toolHints.any { it.contains("MEV") || it.contains("JITO") } || (upperWicks >= 2 && sellPressure > 58.0)
-        val arbHint = toolHints.any { it.contains("ARB") || it.contains("FLOW") || it.contains("VENUE") }
+        var copyHint = false
+        var socialHint = false
+        var mevHint = false
+        var arbHint = false
+        for (hint in toolHints) {
+            if (!copyHint && (hint.contains("COPY") || hint.contains("SMART") || hint.contains("WHALE"))) copyHint = true
+            if (!socialHint && (hint.contains("NARRATIVE") || hint.contains("SOCIAL") || hint.contains("SENTIMENT"))) socialHint = true
+            if (!mevHint && (hint.contains("MEV") || hint.contains("JITO"))) mevHint = true
+            if (!arbHint && (hint.contains("ARB") || hint.contains("FLOW") || hint.contains("VENUE"))) arbHint = true
+        }
+        val mevRisk = mevHint || (upperWicks >= 2 && sellPressure > 58.0)
 
         val candidates = mutableListOf<Candidate>()
 
@@ -2336,5 +2372,15 @@ object ToolkitSignalSheet {
         val first = prices.first().takeIf { it > 0.0 } ?: return 0.0
         val last = prices.last()
         return ((last - first) / first) * 100.0
+    }
+
+    private fun pctMoveTail9653(prices: DoubleArray, tail: Int): Double {
+        val n = prices.size
+        if (n < 2) return 0.0
+        val start = if (n > tail) n - tail else 0
+        if (n - start < 2) return 0.0
+        val first = prices[start]
+        if (first <= 0.0) return 0.0
+        return ((prices[n - 1] - first) / first) * 100.0
     }
 }

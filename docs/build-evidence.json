@@ -1,8 +1,8 @@
 {
-  "version": "5.0.9652",
-  "baseline": "b95cff739af4a7b5c7a9886cc4db477830e2dfa3",
+  "version": "5.0.9653",
+  "baseline": "60d11867d31ec8160678a04f2a1d8b8f3751bcf2",
   "behavioral_baseline": "b7b7a63436908e3f06dab190232da50fe3e0384a",
-  "hypothesis": "Cumulative P0 memory/allocation repair batch 3 (AATE 5.0.9652): fix both Kotlin compile errors from 5.0.9651 CI (TokenMetaCache.kt:611 bindLong for Int birthProof8418; TradeTape8100.kt:107 MemoryBounds8289 package qualifier); replace TradeTape8100 ArrayDeque<Trade> with primitive struct-of-arrays TapeBuf9652 (49 B/slot, 0 per-tick GC objects) and shared SigKey9652 dedup keys (JVM bench: retained heap 37,885->19,979 KB, -47.3%, read8100 alloc 60,135->257 KB/1000 calls, -99.6%, 5.12x faster, diff=0.0); add BatchDeferred cooldown (5 min), pre-filter before JSONObject, and remove Pair allocations in CatchHead9069 (JVM bench: 7,584->2,960 KB, -61.0%, parity 12500/12500); replace Triple key lookup with nested zero-alloc map and stream JSON via BufferedWriter in AuthorityTable8887 (JVM bench: table 5,468->3,695 KB -32.4%, save 2,360->43 KB -98.2%); and classify missing vs stale signed 60s flow explicitly in MemeStrategies8546 (SIGNED_60S_NO_TAPE_9652 / SIGNED_60S_STALE_9652). Live phone/APK/replay/soak outcomes remain UNPROVEN.",
+  "hypothesis": "Cumulative P0 CPU/allocation repair batch 4 (AATE 5.0.9653): zero-allocate ToolkitSignalSheet.buildLocal8522 feature math (single primitive DoubleArray prices, pctMoveTail9653, single-pass wick/high/vol/higherLows loops replacing 12+ takeLast/dropLast/zipWithNext/filter/map collections; JVM bench: 25,248->8,008 KB/5k passes, -68.3%, diff=0.0); optimize BuyerFlow8666.note() with SigKey9653 (eliminating '$signature|$buy' concat), oldestBuyerMs O(1) expiry skip, single-pass ordered insert, and single-pass victim eviction (JVM bench: 9,008->5,858 KB/50k swaps, -35.0%); and decode Cortex7885.restorePending directly into primitive DoubleArray(maxLen) replacing boxed ArrayList<Double>.toDoubleArray() (JVM bench: 32,260->5,859 KB/5k records, -81.8%, parity=true). Live phone/APK/soak outcomes remain UNPROVEN.",
   "authority": {
     "entry": "Earlier idle-only review without order rights. Preserve first work and recover wake claims. Bind setup, remaining upside, market units, identity and time to the specific observation. Rank ties fractionally in research. No increase to limits or promotion of Cortex.",
     "exit": "Refresh protection inputs after five seconds. Bind clock, lease, receipt and balance to the active lot. Preserve stops, ratchet, executable quote and minimum proceeds. An unknown sale stays pending.",
@@ -169,7 +169,8 @@
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CatchHead9069.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/MemeStrategies8546.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8289MemoryBoundsTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9069CatchHeadTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9069CatchHeadTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8666BuyerFeedTest.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -252,14 +253,12 @@
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TokenMetaCache.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/AuthorityTable8887.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CatchHead9069.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9069CatchHeadTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/MemeStrategies8546.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ToolkitSignalSheet.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/market/BuyerFlow8666.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8666BuyerFeedTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/Cortex7885.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "89f48b4f8cbfa47b6aea07def60355572d1bdcf53d67d33bb0bd8c14afb1a479",
+    "tested_change": "a661f8c8d1a1f15b98c64a71df01bdb56a5cb64f3a888591259a14fdcea1f745",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],

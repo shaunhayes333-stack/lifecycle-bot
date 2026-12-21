@@ -32,10 +32,18 @@ object BuyerFlow8666 {
                               /** Retained only on walletless prints so a richer duplicate can fill its identity. */
                               val missingWalletSignature: String = "", val signed9056: Boolean = false,
                               val sourceTimeKnown9058: Boolean = true)
+    private class SigKey9653(val sig: String, val buy: Boolean) {
+        private val h: Int = sig.hashCode() * 31 + if (buy) 1231 else 1237
+        override fun hashCode(): Int = h
+        override fun equals(other: Any?): Boolean =
+            other === this || (other is SigKey9653 && other.h == h && other.buy == buy && other.sig == sig)
+    }
+
     private class MintWindow {
         val prints = ArrayDeque<Print>()
         val seenBuyerAtMs = LinkedHashMap<String, Long>()
-        val signatures = LinkedHashMap<String, Long>()
+        val signatures = LinkedHashMap<SigKey9653, Long>()
+        var oldestBuyerMs = Long.MAX_VALUE
         var latestMutationReceipt9056 = 0L
         @Volatile var revision9302 = 0L
     }
@@ -135,7 +143,7 @@ object BuyerFlow8666 {
                 val entry = sigIt.next()
                 if (receivedAtMs - entry.value > WINDOW_MS) sigIt.remove() else break
             }
-            if (signature.isNotBlank() && q.signatures.putIfAbsent("$signature|$buy", receivedAtMs) != null) {
+            if (signature.isNotBlank() && q.signatures.putIfAbsent(SigKey9653(signature, buy), receivedAtMs) != null) {
                 duplicate8790.incrementAndGet()
                 // The same signed swap may be decoded by a walletless backfill first,
                 // then by a program stream with a buyer address. Repair identity on
@@ -145,7 +153,10 @@ object BuyerFlow8666 {
                     if (older != null) {
                         val priorFirst = q.seenBuyerAtMs[wallet]
                         val firstSeen = buy && (priorFirst == null || older.atMs < priorFirst)
-                        if (firstSeen) q.seenBuyerAtMs[wallet] = older.atMs
+                        if (firstSeen) {
+                            q.seenBuyerAtMs[wallet] = older.atMs
+                            if (older.atMs < q.oldestBuyerMs) q.oldestBuyerMs = older.atMs
+                        }
                         val amended = q.prints.map {
                             when {
                                 it === older -> it.copy(wallet = wallet, firstSeenBuyer = firstSeen, missingWalletSignature = "")
@@ -162,11 +173,21 @@ object BuyerFlow8666 {
                 return
             }
             while (q.signatures.size > MAX_PRINTS_PER_MINT * 2) q.signatures.remove(q.signatures.keys.first())
-            q.seenBuyerAtMs.entries.removeAll { receivedAtMs - it.value > BUYER_MEMORY_MS }
+            if (q.oldestBuyerMs != Long.MAX_VALUE && receivedAtMs - q.oldestBuyerMs > BUYER_MEMORY_MS) {
+                var newOldest = Long.MAX_VALUE
+                val bit = q.seenBuyerAtMs.entries.iterator()
+                while (bit.hasNext()) {
+                    val v = bit.next().value
+                    if (receivedAtMs - v > BUYER_MEMORY_MS) bit.remove()
+                    else if (v < newOldest) newOldest = v
+                }
+                q.oldestBuyerMs = newOldest
+            }
             val previousFirst = if (wallet.isNotBlank()) q.seenBuyerAtMs[wallet] else null
             val firstSeen = buy && wallet.isNotBlank() && (previousFirst == null || nowMs < previousFirst)
             if (firstSeen) {
                 q.seenBuyerAtMs[wallet] = nowMs
+                if (nowMs < q.oldestBuyerMs) q.oldestBuyerMs = nowMs
                 // An older event can arrive after a newer buy from the same wallet.
                 // Move the first-buy flag to its event time, never count both as new.
                 if (previousFirst != null) {
@@ -183,7 +204,17 @@ object BuyerFlow8666 {
             if (wallet.isBlank()) signedWalletless8790.incrementAndGet()
             if (q.prints.isEmpty() || q.prints.peekLast().atMs <= nowMs) q.prints.addLast(row)
             else {
-                val ordered = (q.prints.toList() + row).sortedBy { it.atMs }
+                // Single-pass ordered insert without building two lists + TimSort.
+                val ordered = ArrayList<Print>(q.prints.size + 1)
+                var inserted = false
+                for (p in q.prints) {
+                    if (!inserted && row.atMs < p.atMs) {
+                        ordered.add(row)
+                        inserted = true
+                    }
+                    ordered.add(p)
+                }
+                if (!inserted) ordered.add(row)
                 q.prints.clear(); q.prints.addAll(ordered)
             }
             while (q.prints.isNotEmpty() && (q.prints.size > MAX_PRINTS_PER_MINT ||
@@ -191,10 +222,20 @@ object BuyerFlow8666 {
             q.revision9302 = revisionSequence9302.incrementAndGet()
         }
         if (prints.size > MAX_MINTS) {
-            // Bounded memory; evict quiet mints, never broaden the Helius subscription cap.
-            val victims = prints.entries.map { it.key to synchronized(it.value) { it.value.prints.peekLast()?.atMs ?: 0L } }
-                .sortedBy { it.second }.take((prints.size - MAX_MINTS).coerceAtLeast(1))
-            victims.forEach { (key, _) -> if (key != mint) prints.remove(key) }
+            // Single-pass oldest-victim eviction (avoids mapping/sorting all 512 mints).
+            var toEvict = (prints.size - MAX_MINTS).coerceAtLeast(1)
+            while (toEvict > 0) {
+                var victimKey: String? = null
+                var oldest = Long.MAX_VALUE
+                for ((key, w) in prints) {
+                    if (key == mint) continue
+                    val ts = synchronized(w) { w.prints.peekLast()?.atMs ?: 0L }
+                    if (ts < oldest) { oldest = ts; victimKey = key }
+                }
+                if (victimKey == null) break
+                prints.remove(victimKey)
+                toEvict--
+            }
         }
     }
 

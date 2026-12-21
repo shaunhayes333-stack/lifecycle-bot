@@ -293,4 +293,27 @@ class Aate9650ProductionRepairsTest {
         assertTrue("MemeStrategies8546 must distinguish no tape coverage", memeSrc.contains("SIGNED_60S_NO_TAPE_9652"))
         assertTrue("MemeStrategies8546 must distinguish stale signed flow", memeSrc.contains("SIGNED_60S_STALE_9652"))
     }
+
+    @Test
+    fun zeroAllocFeatureMathBuyerFlowAndCortexRestoreAreWired9653() {
+        val sheetSrc = java.io.File("src/main/kotlin/com/lifecyclebot/engine/ToolkitSignalSheet.kt").readText()
+        assertTrue("buildLocal8522 must use primitive DoubleArray prices", sheetSrc.contains("val prices = DoubleArray(nHist)"))
+        assertTrue("buildLocal8522 must use pctMoveTail9653", sheetSrc.contains("private fun pctMoveTail9653("))
+        val bfSrc = java.io.File("src/main/kotlin/com/lifecyclebot/engine/market/BuyerFlow8666.kt").readText()
+        assertTrue("BuyerFlow8666 must use SigKey9653 instead of string concat", bfSrc.contains("private class SigKey9653("))
+        assertTrue("BuyerFlow8666 must guard buyer expiry with oldestBuyerMs", bfSrc.contains("q.oldestBuyerMs != Long.MAX_VALUE"))
+        val cortexSrc = java.io.File("src/main/kotlin/com/lifecyclebot/engine/cortex/Cortex7885.kt").readText()
+        assertTrue("restorePending must decode directly into primitive DoubleArray", cortexSrc.contains("val tmpRaws = DoubleArray(maxLen)"))
+
+        // Behavioral check: BuyerFlow8666 dedups repeated signed swaps and preserves buyer counts via SigKey9653.
+        val mint = "Dedup9653AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+        val t0 = 1_800_000_010_000L
+        BuyerFlow8666.note(mint, "WalletA9653", 0.4, true, t0, "sig9653_1", t0)
+        BuyerFlow8666.note(mint, "WalletA9653", 0.4, true, t0, "sig9653_1", t0) // duplicate same side
+        BuyerFlow8666.note(mint, "WalletB9653", 0.6, true, t0 + 500L, "sig9653_2", t0 + 500L)
+        val view = BuyerFlow8666.read(mint, t0 + 1_000L)
+        assertNotNull(view)
+        assertEquals(2, view!!.distinctBuyers60s)
+        assertEquals(1.0, view.netSol60s, 1e-9)
+    }
 }
