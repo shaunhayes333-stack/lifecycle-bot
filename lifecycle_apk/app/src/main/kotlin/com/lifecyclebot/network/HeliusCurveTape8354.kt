@@ -926,7 +926,7 @@ object HeliusCurveTape8354 {
     internal const val LOGS_QUEUE_CAP_9247 = 4_096
     internal const val PROGRAM_DATA_9420 = "Program data: "
     private class QueuedLogsFrame9654(val text: String, val arrivedMs: Long)
-    private class ParsedLogsFrame9654(val sig: String, val logs: ArrayList<String>)
+    internal class ParsedLogsFrame9654(val sig: String, val logs: ArrayList<String>)
     private val noEventFrames9420 = AtomicLong(0L)
     private val logsDropped9247 = AtomicLong(0L)
     private val logsQueue9247 = LatestFrameQueue9320<QueuedLogsFrame9654>(LOGS_QUEUE_CAP_9247) { logsDropped9247.incrementAndGet() }
