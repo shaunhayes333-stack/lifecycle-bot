@@ -399,7 +399,8 @@ class JupiterApi(
                                 catch (e: Exception) { build9239Failed(e); throw e }
                             } },
                             secondary = { carried9116 { getQuoteV6(inputMint, outputMint, amountRaw, slippageBps) } },
-                            hedgeAfterMs = 0L
+                            hedgeAfterMs = 0L,
+                            exec = QuoteHedge9116.nestedPool9676,
                         ).value
                     } else getQuoteV6(inputMint = inputMint, outputMint = outputMint, amountRaw = amountRaw, slippageBps = slippageBps)
                 } },

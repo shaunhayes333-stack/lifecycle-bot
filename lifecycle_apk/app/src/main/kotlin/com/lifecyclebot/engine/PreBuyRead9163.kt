@@ -31,7 +31,8 @@ object PreBuyRead9163 {
         return try {
             pool.submit(java.util.concurrent.Callable { try { read() } catch (_: Throwable) { 0.0 } })
         } catch (_: java.util.concurrent.RejectedExecutionException) {
-            java.util.concurrent.CompletableFuture.completedFuture(0.0)
+            // V5.0.9676 — NaN means read failed/unavailable; never substitute 0.0 for an unknown pre-buy balance.
+            java.util.concurrent.CompletableFuture.completedFuture(Double.NaN)
         }
     }
 

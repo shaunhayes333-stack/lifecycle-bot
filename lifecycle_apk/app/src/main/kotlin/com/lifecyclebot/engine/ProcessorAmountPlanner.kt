@@ -324,8 +324,14 @@ object ProcessorAmountPlanner {
         fraction: Double?,
         denied: (String) -> Nothing?,
     ): ConfirmedSellAmount? {
-        val recovered = try { com.lifecyclebot.engine.sell.SellAmountAuthority.resolveForExit(ts.mint, wallet, reason) } catch (_: Throwable) { null }
-        val c = recovered as? com.lifecyclebot.engine.sell.SellAmountAuthority.Resolution.Confirmed ?: return null
+        val recovered = try {
+            com.lifecyclebot.engine.sell.SellAmountAuthority.resolveForExitNoRetry9676(ts.mint, wallet, reason)
+        } catch (_: Throwable) { null }
+        val c = recovered as? com.lifecyclebot.engine.sell.SellAmountAuthority.Resolution.Confirmed ?: run {
+            val cause = recovered?.javaClass?.simpleName ?: "NULL"
+            denied("BALANCE_UNKNOWN_8502:$cause")
+            return null
+        }
         val walletRaw = if (c.rawAmount.signum() < 0) BigInteger.ZERO else c.rawAmount
         val decimals = c.decimals.coerceAtLeast(0)
         val canonical = canonicalSellPosition8527(ts, reason) ?: return denied("CANONICAL_POSITION_UNAVAILABLE_9162")

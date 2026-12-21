@@ -430,6 +430,14 @@ object SellAmountAuthority {
      * or wallet proof. One-provider missing/zero is never sell finality.
      */
     fun resolveForExit(mint: String, wallet: SolanaWallet?, reason: String): Resolution {
+        return resolveForExitBody9676(mint, wallet, reason, skipWholeWalletRetry9676 = false)
+    }
+
+    /** V5.0.9676 — used by ProcessorAmountPlanner after its bounded whole-wallet reads already failed (no 3rd duplicate RPC). */
+    internal fun resolveForExitNoRetry9676(mint: String, wallet: SolanaWallet?, reason: String): Resolution =
+        resolveForExitBody9676(mint, wallet, reason, skipWholeWalletRetry9676 = true)
+
+    private fun resolveForExitBody9676(mint: String, wallet: SolanaWallet?, reason: String, skipWholeWalletRetry9676: Boolean): Resolution {
         val emergency7815 = isEmergencyExitReason(reason)
         val profitProtect7815 = isProfitProtectExitReason(reason)
 
@@ -445,8 +453,10 @@ object SellAmountAuthority {
         // V5.0.8488 — the warm proven holding (no read issued) for every exit class before the whole-wallet read: a proof
         // wait polled that read on backoff while the same mint's holding was proven seconds earlier.
         warmHolding8488(mint, wallet?.publicKeyB58.orEmpty())?.let { return it }
-        val normal = resolve(mint, wallet)
-        if (normal is Resolution.Confirmed || normal is Resolution.Zero) return normal
+        if (!skipWholeWalletRetry9676) {
+            val normal = resolve(mint, wallet)
+            if (normal is Resolution.Confirmed || normal is Resolution.Zero) return normal
+        }
         multiProviderHeld8144(mint, wallet)?.let { return it }   // V5.0.8144
         if (!emergency7815) consumeProofReady(mint)?.let { return it }
 

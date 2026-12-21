@@ -31,6 +31,16 @@ object QuoteHedge9116 {
             java.util.concurrent.ThreadPoolExecutor.AbortPolicy(),
         ).apply { allowCoreThreadTimeOut(true) }
     }
+    // V5.0.9676 — nested race9116 calls (JupiterApi v2 build + v6 quote inside outer primary) must not share `pool`:
+    // 4 concurrent buys could otherwise occupy all 12 threads and immediately trigger AbortPolicy rejections.
+    internal val nestedPool9676: ExecutorService by lazy {
+        java.util.concurrent.ThreadPoolExecutor(
+            8, 8, 30L, java.util.concurrent.TimeUnit.SECONDS,
+            java.util.concurrent.LinkedBlockingQueue<Runnable>(32),
+            { r -> Thread(r, "quote-hedge-inner-9676").apply { isDaemon = true } },
+            java.util.concurrent.ThreadPoolExecutor.AbortPolicy(),
+        ).apply { allowCoreThreadTimeOut(true) }
+    }
     private val counts = ConcurrentHashMap<String, AtomicLong>()
     private fun inc(k: String) { counts.computeIfAbsent(k) { AtomicLong(0L) }.incrementAndGet() }
 

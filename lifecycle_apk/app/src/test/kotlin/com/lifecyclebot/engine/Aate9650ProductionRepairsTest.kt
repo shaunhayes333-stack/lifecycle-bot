@@ -674,4 +674,22 @@ class Aate9650ProductionRepairsTest {
             fullExec.shutdownNow()
         }
     }
+
+    @Test
+    fun abortPolicySafetyAnd8502NoRetry9676() {
+        // 9676: PreBuyRead9163 must return Double.NaN (unknown), never 0.0, when rejected on saturation.
+        val preBuySrc = src("engine/PreBuyRead9163.kt")
+        assertTrue(preBuySrc.contains("completedFuture(Double.NaN)"))
+        assertFalse(preBuySrc.contains("completedFuture(0.0)"))
+
+        // 9676: JupiterApi nested v2/v6 hedge uses a dedicated nestedPool9676 so 4 concurrent buys cannot self-starve.
+        val jupSrc = src("network/JupiterApi.kt")
+        assertTrue(jupSrc.contains("exec = QuoteHedge9116.nestedPool9676"))
+        assertTrue(src("network/QuoteHedge9116.kt").contains("internal val nestedPool9676"))
+
+        // 9676: ProcessorAmountPlanner uses resolveForExitNoRetry9676 (no duplicate whole-wallet RPC) and surfaces Resolution cause.
+        val planner = src("engine/ProcessorAmountPlanner.kt")
+        assertTrue(planner.contains("resolveForExitNoRetry9676(ts.mint, wallet, reason)"))
+        assertTrue(planner.contains("BALANCE_UNKNOWN_8502:\$cause"))
+    }
 }
