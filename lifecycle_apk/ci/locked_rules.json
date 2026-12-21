@@ -6170,8 +6170,8 @@
     },
     {
       "id": "R180_LIVE_BUY_LANE_MCAP_ZONE_9627",
-      "rule": "Every live buy: trusted mcap read, pump.fun mint >= $10k, inside the lane's own zone; nothing answers it.",
-      "owner": "Owner 18 December 2026 Brisbane: no 700k moonshots; pump.fun launches clear ~10k first.",
+      "rule": "Every live buy: trusted mcap read, pump.fun mint >= fluid floor (default $2k, adjustable [$2k, $50k]), inside the lane's own zone; nothing answers it.",
+      "owner": "Owner 18 December 2026 Brisbane: no 700k moonshots; 21 December 2026: \"drop to 2k but keep it fluid\".",
       "evidence": "Aate9627EntryZoneTest; no market outcome claimed.",
       "datamap": "## Every live buy sits inside its lane's market-cap zone (9627)",
       "checks": [
@@ -6181,7 +6181,7 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/EntryZone9627.kt",
-          "contains": "const val PUMP_LAUNCH_MIN_MCAP_USD_9627 = 10_000.0"
+          "contains": "const val PUMP_LAUNCH_MIN_MCAP_USD_9627 = 2_000.0"
         }
       ],
       "history": [
@@ -6190,13 +6190,19 @@
           "change": "Lane market-cap zone and pump.fun $10k floor bind every live buy.",
           "datamap": "## Every live buy sits inside its lane's market-cap zone (9627)",
           "approval": "Owner directed 18 December 2026 Brisbane"
+        },
+        {
+          "version": "5.0.9673",
+          "change": "Dropped pump.fun live-buy floor from $10k to a fluid $2k default (pumpFloorUsd9673 clamped to [$2k, $50k]), eliminating the $2k->$10k assessment/execution mismatch while preserving lane-max, safety, liquidity and execution-economics checks.",
+          "datamap": "## Every live buy sits inside its lane's market-cap zone (9627)",
+          "approval": "Owner directed 21 December 2026: \"drop to 2k but keep it fluid\""
         }
       ]
     },
     {
       "id": "R188_ONE_ZONE_DOOR_AND_ONE_DEPTH_PER_COIN_9628",
-      "rule": "A live pump.fun coin under $10k is refused once before any lane and woken on the print that crosses $10k; a yield names only a lane whose zone holds the coin; an active curve's depth is the curve, and a pool's depth is its real vault SOL, never its virtual quote.",
-      "owner": "Owner 18 December 2026 Brisbane: the first check should clear subsequent checks for the same data type; market cap and liquidity are read wrong.",
+      "rule": "A live pump.fun coin under the fluid floor (default $2k) is refused once before any lane and woken on the print that crosses it; a yield names only a lane whose zone holds the coin; an active curve's depth is the curve, and a pool's depth is its real vault SOL, never its virtual quote.",
+      "owner": "Owner 18 December 2026 Brisbane: the first check should clear subsequent checks for the same data type; 21 December 2026: \"drop to 2k but keep it fluid\".",
       "evidence": "Aate9628OneCheckPerCoinTest; 5.0.9624 capture FMdxP9 liq $3 vs $5,332 vs $6,272 within 114 ms; allocMeter9261 LANE_ELECTION 1.8 MB per pass. No market outcome claimed.",
       "datamap": "## One zone door and one depth per coin (9628)",
       "checks": [
@@ -6223,6 +6229,12 @@
           "change": "New.",
           "datamap": "## One zone door and one depth per coin (9628)",
           "approval": "Owner directed 18 December 2026 Brisbane: \"all of them\""
+        },
+        {
+          "version": "5.0.9673",
+          "change": "Aligned crosses9628 wake threshold with the fluid $2k floor (activePumpFloorUsd9673) so sub-$2k tokens wake at $2k with zero dead zone.",
+          "datamap": "## One zone door and one depth per coin (9628)",
+          "approval": "Owner directed 21 December 2026: \"drop to 2k but keep it fluid\""
         }
       ]
     },

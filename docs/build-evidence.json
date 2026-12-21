@@ -1,8 +1,8 @@
 {
-  "version": "5.0.9672",
-  "baseline": "4bbffc2a06efaa306fe43675ec65605c60a7dd40",
+  "version": "5.0.9673",
+  "baseline": "a78726b259c9b0a29cbf36aeec5114702dedb15f",
   "behavioral_baseline": "b7b7a63436908e3f06dab190232da50fe3e0384a",
-  "hypothesis": "Selective repair of confirmed semantic trading regressions from 5.0.9650-9666 source audit (AATE 5.0.9672), preserving all genuine memory/CPU optimizations: (1) PassInputs9414.kt: revert 5.0.9651 skip authority back to measurement-only (returns false) so a 30s hash bucket never skips a live trading decision pass; (2) CatchHead9069.kt: fix 5.0.9652 consume-before-validate ordering defect so invalid rows never remove (key, lane) before a valid row arrives; (3) CandidateAdmission8136.kt + R113: remove 5.0.9666 liveAvoid9666 2-trade aggregate setup-mean binding path, restoring exact perCoin && doorProtects8715; (4) BotService.kt: widen bounded queues on markRescueExecutor7807 (16->64) and hotPathExecutor7807 (32->64) to reduce CallerRunsPolicy caller-thread blocking without dropping exits. Verified TradeTape8100.signature=\"\" is pre-9652 (Aate8289 contract) with 0 .signature readers on reconstructed Trade objects (dedup/BuyerFlow read sig before TapeBuf9652). EntryZone9627 locked rules R187/R188 remain untouched pending explicit owner replay sign-off. Phone/APK/soak outcomes for 5.0.9672 remain UNPROVEN until CI publishes and device installs.",
+  "hypothesis": "Drop pump.fun live-buy and wake floor from $10k to a fluid $2k floor (AATE 5.0.9673), per owner directive \"drop to 2k but keep it fluid\": (1) EntryZone9627.kt: lower PUMP_LAUNCH_MIN_MCAP_USD_9627 10_000.0 -> 2_000.0 and introduce @Volatile pumpFloorUsd9673 (clamped [$2k, $50k]) via activePumpFloorUsd9673()/setFluidPumpFloor9673(); (2) Align refusal9627 (returns ENTRY_ZONE_PUMP_LAUNCH_BELOW_FLOOR_9673) and crosses9628 wake threshold to activePumpFloorUsd9673(), eliminating the $2k->$10k dead zone; (3) Keep lane-max ceiling (e.g. $500k MOONSHOT), unread-cap refusal, classifyLiquidity9650, safety/sellability and EXECUTION_ECONOMICS_8136 intact; (4) Update R180/R188 in locked_rules.json plus Aate9627EntryZoneTest, Aate9628OneCheckPerCoinTest, and Aate9650ProductionRepairsTest. Phone/APK/soak outcomes for 5.0.9673 remain UNPROVEN until CI publishes and device installs.",
   "authority": {
     "entry": "Earlier idle-only review without order rights. Preserve first work and recover wake claims. Bind setup, remaining upside, market units, identity and time to the specific observation. Rank ties fractionally in research. No increase to limits or promotion of Cortex.",
     "exit": "Refresh protection inputs after five seconds. Bind clock, lease, receipt and balance to the active lot. Preserve stops, ratchet, executable quote and minimum proceeds. An unknown sale stays pending.",
@@ -266,13 +266,10 @@
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PassInputs9414.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CatchHead9069.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9069CatchHeadTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EntryZone9627.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9627EntryZoneTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "428951b81c9cf237a1c4f55ba3b512551a0c1129e63c4339d1f211f31b2307f0",
+    "tested_change": "ca8bf68887a2281c91a9f3843c59b915c3348bac1724621154ccf0c42f4aee89",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],

@@ -32,9 +32,10 @@ class Aate9628OneCheckPerCoinTest {
         assertEquals(EntryZone9627.LiquidityState9650.VERIFIED_EXECUTABLE_LIQUIDITY, EntryZone9627.classifyLiquidity9650(2_500.0, 1_000.0))
     }
 
-    @Test fun crossingTenThousandWakesOnlyACoinTheDoorRefused() {
+    @Test fun crossingFluidFloorWakesOnlyACoinTheDoorRefused() {
+        assertTrue(EntryZone9627.crosses9628(true, 2_000.0))
         assertTrue(EntryZone9627.crosses9628(true, 10_400.0))
-        assertFalse(EntryZone9627.crosses9628(true, 9_800.0))
+        assertFalse(EntryZone9627.crosses9628(true, 1_999.0))
         assertFalse("never refused: the ordinary cycle reads it", EntryZone9627.crosses9628(false, 50_000.0))
         assertFalse(EntryZone9627.onCap9628("never-waited-9628", 20_000.0))
     }
@@ -43,8 +44,8 @@ class Aate9628OneCheckPerCoinTest {
         val queue = EntryZone9627.Crossings9645(2)
         queue.park("A", 100)
         assertNull(queue.take("A", 12_000.0, 99))
-        assertNull(queue.take("A", 9_999.0, 101))
-        val original = requireNotNull(queue.take("A", 10_000.0, 101))
+        assertNull(queue.take("A", 1_999.0, 101))
+        val original = requireNotNull(queue.take("A", 2_000.0, 101))
         assertNull(queue.take("A", 10_100.0, 101))
         assertTrue(queue.finish("A", original, false))
         val retried = requireNotNull(queue.take("A", 10_100.0, 102))

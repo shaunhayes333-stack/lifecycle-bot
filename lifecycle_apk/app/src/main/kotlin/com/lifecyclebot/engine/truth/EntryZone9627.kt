@@ -7,13 +7,32 @@ package com.lifecyclebot.engine.truth
  * and a $10k floor for every pump.fun mint. No pick, pocket, mandate or answered prior steps past it; an unread cap refuses.
  */
 object EntryZone9627 {
-    private const val PUMP_LAUNCH_MIN_MCAP_USD_9627 = 10_000.0
+    // V5.0.9673 — owner 21 Dec: "drop to 2k but keep it fluid". Default aligns live execution & wake with the
+    // $2k early-assessment floor (eliminating the $2k->$10k dead zone); stays fluid within [$2k, $50k].
+    // Safety, sellability, verified executable liquidity and EXECUTION_ECONOMICS remain independent guards.
+    const val PUMP_LAUNCH_MIN_MCAP_USD_9627 = 2_000.0
+    const val PUMP_FLOOR_MAX_FLUID_USD_9673 = 50_000.0
+    @Volatile var pumpFloorUsd9673: Double = PUMP_LAUNCH_MIN_MCAP_USD_9627
+        private set
+
+    fun activePumpFloorUsd9673(): Double =
+        pumpFloorUsd9673.takeIf { it.isFinite() }?.coerceIn(PUMP_LAUNCH_MIN_MCAP_USD_9627, PUMP_FLOOR_MAX_FLUID_USD_9673)
+            ?: PUMP_LAUNCH_MIN_MCAP_USD_9627
+
+    fun setFluidPumpFloor9673(usd: Double): Double {
+        val next = if (usd.isFinite()) usd.coerceIn(PUMP_LAUNCH_MIN_MCAP_USD_9627, PUMP_FLOOR_MAX_FLUID_USD_9673)
+            else PUMP_LAUNCH_MIN_MCAP_USD_9627
+        pumpFloorUsd9673 = next
+        return next
+    }
 
     /** Pure: the refusal for a live buy of [mint] in [lane] at [mcapUsd], or null when the coin is inside its zone. */
-    fun refusal9627(mint: String, lane: String, mcapUsd: Double?, laneMinUsd: Double, laneMaxUsd: Double): String? {
+    fun refusal9627(mint: String, lane: String, mcapUsd: Double?, laneMinUsd: Double, laneMaxUsd: Double,
+                    pumpFloorUsd: Double = activePumpFloorUsd9673()): String? {
         val cap = mcapUsd ?: return "ENTRY_ZONE_MCAP_UNREAD_9627"
         if (!cap.isFinite() || cap <= 0.0) return "ENTRY_ZONE_MCAP_UNREAD_9627"
-        if (com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint) && cap < PUMP_LAUNCH_MIN_MCAP_USD_9627) return "ENTRY_ZONE_PUMP_LAUNCH_BELOW_10K_9627"
+        val floor = if (pumpFloorUsd.isFinite() && pumpFloorUsd > 0.0) pumpFloorUsd else PUMP_LAUNCH_MIN_MCAP_USD_9627
+        if (com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint) && cap < floor) return "ENTRY_ZONE_PUMP_LAUNCH_BELOW_FLOOR_9673"
         if (laneMinUsd.isFinite() && laneMinUsd > 0.0 && cap < laneMinUsd) return "ENTRY_ZONE_BELOW_LANE_MIN_9627:$lane"
         if (laneMaxUsd.isFinite() && laneMaxUsd > 0.0 && cap > laneMaxUsd) return "ENTRY_ZONE_ABOVE_LANE_MAX_9627:$lane"
         return null
@@ -121,17 +140,17 @@ object EntryZone9627 {
         return why
     }
 
-    /** Pure: a waiting coin's new cap has crossed the pump.fun floor. */
+    /** Pure: a waiting coin's new cap has crossed the fluid pump.fun floor (default $2k, adjustable [$2k, $50k]). */
     fun crosses9628(waiting: Boolean, capUsd: Double): Boolean =
-        waiting && capUsd.isFinite() && capUsd >= PUMP_LAUNCH_MIN_MCAP_USD_9627
+        waiting && capUsd.isFinite() && capUsd >= activePumpFloorUsd9673()
 
     /** A fresh cap write for [mint]: true once, when a coin the door refused crosses the floor (the caller wakes its lanes). */
     fun onCap9628(mint: String, capUsd: Double): Boolean {
         return claim9645(mint, capUsd, System.currentTimeMillis())?.begin() == true
     }
 
-    fun line9628(): String = "entryZone9628[doorRefused=${doorRefused9628.get()} waiting=${waiting9628.size} wokenAtCross=${woken9628.get()} started9645=${started9645.get()} returned9645=${restored9645.get()} ${receiverLine9628()} " +
-        "rule=pre-lane assessment open from \$2k (9650); live-buy execution zone still requires \$10k in Executor (9627)]"
+    fun line9628(): String = "entryZone9628[doorRefused=${doorRefused9628.get()} waiting=${waiting9628.size} wokenAtCross=${woken9628.get()} started9645=${started9645.get()} returned9645=${restored9645.get()} floorUsd=${activePumpFloorUsd9673().toInt()} ${receiverLine9628()} " +
+        "rule=fluid pump.fun floor (default \$2k, adjustable [\$2k, \$50k], 9673); aligns assessment, wake and live-buy zone with zero dead zone]"
 
     /**
      * V5.0.9628 — a yield / hand-off names only a lane whose own zone holds the coin (5.0.9624: EXPRESS surrendered to MOONSHOT,
