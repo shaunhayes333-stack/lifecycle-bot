@@ -68,7 +68,8 @@ class Aate8703WholeNetworkAndTicketsTest {
 
     @Test fun liveCapitalFollowsTheOriginCohortsOwnRecord() {
         val lane = src("engine/truth/LaneAuthority8577.kt")
-        assertTrue(lane.contains("if (originLoses8703(ts, l, nowMs)) return LIVE_ORIGIN_COHORT_LOSES_8703"))
+        // superseded by V5.0.9651 (21 Dec directive §13): aggregate cohort loss is shadow telemetry only, never an independent per-token veto.
+        assertTrue(lane.contains("if (originLoses8703(ts, l, nowMs)) aggregateCohortShadow9651.incrementAndGet()"))
         assertTrue("a coin with a proven edge of its own is still bought", lane.contains("return ownEdge == null"))
         assertTrue(lane.indexOf("if (originLoses8703(ts, l, nowMs))") < lane.indexOf("if (l !in MEME_LANES_8582) return null"))
         assertTrue("the door retires on the one selection-gate rule", lane.contains("if (GateOutcome8418.selectionGateRetired8696(\"CANDIDATE_ADMISSION_8136_\$why\", lane)) return null"))

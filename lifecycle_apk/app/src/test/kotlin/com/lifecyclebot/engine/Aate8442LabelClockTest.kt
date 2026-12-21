@@ -42,6 +42,7 @@ class Aate8442LabelClockTest {
         assertEquals(listOf("D", "B"), ForwardReturnLabeler7731.shadowDue8442(wanted, marks, now, 22_500L) { it == "E" })
         assertTrue(src("engine/truth/ExploreShadow8347.kt").contains("ForwardReturnLabeler7731.noteShadowWanted8442(mint, untilMs)"))
         val l = src("engine/truth/ForwardReturnLabeler7731.kt")
-        assertTrue(l.contains("+ freshUnpriced7737 + shadow8442, nowMs)"))
+        assertTrue(l.contains("if (freshUnpriced7737.isNotEmpty()) combined9657.addAll(freshUnpriced7737)") &&
+            l.contains("if (shadow8442.isNotEmpty()) combined9657.addAll(shadow8442)"))
     }
 }

@@ -578,4 +578,42 @@ class Aate9650ProductionRepairsTest {
         assertNotNull(net)
         assertTrue("expected net >= -100.0, got $net", net!! >= -100.0)
     }
+
+    @Test
+    fun arenaHandoffAnd9669Regressions() {
+        // ARENA forensic fixture (mcap=$9,046, liq=$14,304, top10=15.7%, cost=3.7%):
+        // both MOONSHOT and EXPRESS qualified, EXPRESS handoff expired without reaching FDG.
+        val t0 = 1_797_800_000_000L
+        val emitted = com.lifecyclebot.engine.truth.AdmissionHandoff8144.Handoff8144(
+            mint = "ARENA_REGRESSION_MINT_9669",
+            from = "MOONSHOT",
+            named = "EXPRESS",
+            reason = "PHASE_HANDOFF_8136_EXPANDING_TO_EXPRESS",
+            emittedAtMs = t0,
+        )
+        val reads = listOf(
+            com.lifecyclebot.engine.truth.AdmissionHandoff8144.LaneRead8144("MOONSHOT", eligible = true, score = 78.0, reason = "QUALIFIED"),
+            com.lifecyclebot.engine.truth.AdmissionHandoff8144.LaneRead8144("EXPRESS", eligible = true, score = 81.0, reason = "QUALIFIED"),
+        )
+        val qualified = com.lifecyclebot.engine.truth.AdmissionHandoff8144.onNative8144(emitted, reads, t0 + 1_000L)
+        assertEquals("EXPRESS", qualified.receiver)
+        assertEquals(com.lifecyclebot.engine.truth.AdmissionHandoff8144.State8144.RECEIVER_QUALIFIED, qualified.state)
+        assertEquals("NAMED_QUALIFIED", qualified.verdict)
+
+        // If EXPRESS never reaches FDG before TTL, expiry must be honest (never silently reported as success).
+        val expired = com.lifecyclebot.engine.truth.AdmissionHandoff8144.expire8144(
+            qualified, t0 + com.lifecyclebot.engine.truth.AdmissionHandoff8144.HANDOFF_TTL_MS_8144 + 1_000L)
+        assertEquals(com.lifecyclebot.engine.truth.AdmissionHandoff8144.State8144.EXPIRED_NOT_EVALUATED, expired.state)
+        assertEquals("QUALIFIED_EXPRESS_NEVER_REACHED_FDG", expired.verdict)
+
+        // 9669: PROFIT_LOCK_GREEN_FLOOR / COINEXIT_9452_PROFIT_LOCK_* bypass soft backoff in CloseLease too.
+        assertTrue(com.lifecyclebot.engine.sell.CloseLease.urgentProfitCapture7965("PROFIT_LOCK_GREEN_FLOOR"))
+        assertTrue(com.lifecyclebot.engine.sell.CloseLease.urgentProfitCapture7965("COINEXIT_9452_PROFIT_LOCK_GREEN_FLOOR_8363_9499_1"))
+        assertFalse(com.lifecyclebot.engine.sell.CloseLease.urgentProfitCapture7965("RAPID_FLUID_STOP"))
+
+        // 9669: benchmark KEEP_8584 stays pinned at 0.55 while live cold-start default uses proven 0.70.
+        assertEquals(0.55, com.lifecyclebot.engine.RunnerDoctrine8584.KEEP_8584, 0.0)
+        assertEquals(0.70, com.lifecyclebot.engine.RunnerDoctrine8584.DEFAULT_LIVE_KEEP_9669, 0.0)
+        assertEquals(0.70, com.lifecyclebot.engine.RunnerDoctrine8584.liveKeep9135("SHITCOIN"), 0.0)
+    }
 }

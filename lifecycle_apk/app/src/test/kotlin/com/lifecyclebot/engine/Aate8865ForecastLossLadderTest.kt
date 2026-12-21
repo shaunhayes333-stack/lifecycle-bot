@@ -129,11 +129,9 @@ class Aate8865ForecastLossLadderTest {
         assertTrue(CandidateAdmission8136.edgeLetThrough8827().contains("RECORD_PAYS_LIVE:MOONSHOT="))
         val supported = CandidateAdmission8136.Evidence8136(CandidateAdmission8136.KIND_SETUP, "PULLBACK", 60, 9.0, 1.0)
         val proof = mutableListOf<String>()
-        // superseded by V5.0.9178 — live, a label record no longer outranks the forecast loss (bank: forecast-loss READY coins
-        // n5,024 -8.5 %); was assertNull(...) with "forecastLoss8865=specificProof ". Paper takes it as before (UNEARNED_PAPER).
-        assertEquals(CandidateAdmission8136.EDGE_FORECAST_LOSS_SLOT_TAKEN_8865,
-            CandidateAdmission8136.edgeModelRefusal8537(live(-6.6, slotOpen = false), supported, proof))
-        assertTrue(proof.toString(), proof.any { it.startsWith("specificProofNotLive9178=") })
+        // superseded by V5.0.9651 (21 Dec directive §13-14): a token's own supported, after-cost record outranks an aggregate forecast in LIVE as in PAPER.
+        assertNull(CandidateAdmission8136.edgeModelRefusal8537(live(-6.6, slotOpen = false), supported, proof))
+        assertTrue(proof.toString(), proof.any { it.startsWith("specificProofLiveAllowed9651=") })
         assertNull(CandidateAdmission8136.edgeModelRefusal8537(live(-6.6, slotOpen = false).copy(live = false), supported, mutableListOf()))
         // evidence that is thin, outlier-suspect or itself losing is not proof
         val kind = CandidateAdmission8136.KIND_SETUP

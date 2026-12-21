@@ -28,7 +28,9 @@ class Aate9038AuthorityRecordsTest {
 
     @Test fun theExportAndTheRankingUseOneSeriesEach() {
         val src = File("src/main/kotlin/com/lifecyclebot/engine/truth/AuthorityTable8887.kt").readText()
-        assertTrue(src.contains(".put(\"observed9038\", JSONObject()") && src.contains(".put(\"coverage9038\", JSONObject()") && src.contains(".put(\"worstCase9038\", JSONObject()"))
+        assertTrue(src.contains("w.write(\",\\\"observed9038\\\":{\\\"n\\\":\")") &&
+            src.contains("w.write(\"},\\\"coverage9038\\\":{\\\"n\\\":\")") &&
+            src.contains("w.write(\"},\\\"worstCase9038\\\":{\\\"mean\\\":\")"))
         assertTrue(src.contains("sortedBy { it.mean + t.z * it.pricedSe9038 }"))
         assertTrue(File("../../docs/DATA_MAP.md").readText().contains("## §223 — V5.0.9038: three records"))
         assertTrue(File("../../.github/workflows/build.yml").readText().contains("--tests '*Aate9038*'"))

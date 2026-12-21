@@ -478,6 +478,27 @@ object LearningPersistence {
                 }
             } finally { d.endTransaction() }
         } catch (e: Exception) { ErrorLogger.warn(TAG, "ordered checkpoint retry: ${e.message}"); false }
+          catch (oom: OutOfMemoryError) { ErrorLogger.warn(TAG, "ordered checkpoint OOM retry: ${oom.message}"); false }
+    }
+
+    /** V5.0.9669 — produce, write and release one blob at a time inside a single atomic transaction to halve/third peak heap. */
+    internal fun saveTogetherLazy9669(keys: List<String>, produce: (String) -> String?): Boolean {
+        val d = db ?: return false
+        if (Looper.getMainLooper()?.thread == Thread.currentThread() || d.inTransaction()) return false
+        return try {
+            d.beginTransaction()
+            try {
+                if (keys.any { writeRefused8086(it) }) false else {
+                    val now = System.currentTimeMillis()
+                    for (name in keys) {
+                        val json = produce(name) ?: continue
+                        writeRow8086(d, name, json, now)
+                    }
+                    d.setTransactionSuccessful(); true
+                }
+            } finally { d.endTransaction() }
+        } catch (e: Exception) { ErrorLogger.warn(TAG, "lazy checkpoint retry: ${e.message}"); false }
+          catch (oom: OutOfMemoryError) { ErrorLogger.warn(TAG, "lazy checkpoint OOM retry: ${oom.message}"); false }
     }
 
     fun saveTogether8076(blobs: Map<String, String>) {
@@ -660,28 +681,65 @@ object LearningPersistence {
 
     /** One logical row. Large payloads go to BLOBPART rows `name#p<i>`; the BLOB row holds the part count. */
     private fun writeRow8086(d: SQLiteDatabase, name: String, json: String, now: Long) {
-        // V5.0.9029 §ONE_PIECE_AT_A_TIME — every piece of a long row was cut before the first was written (splitRow8086): a
-        // second whole copy of the row held through the write (the Cortex books: 18.5 MB of text, 73 pieces). Each piece is
-        // now cut, written and dropped ([eachPiece9029]: the same boundaries, the same rows).
-        val parts = if (json.length <= ROW_CHARS_8086) 0 else eachPiece9029(json) { i, piece ->
-            d.execSQL(
-                "INSERT OR REPLACE INTO kv (tracker, bucket, payload, updated) VALUES ('BLOBPART',?,?,?)",
-                arrayOf("$name#p$i", piece, now),
-            )
+        // V5.0.9669 — read the prior part count from the single BLOB header (O(1)) instead of scanning all
+        // BLOBPART rows with LIKE on every write; only fall back to LIKE when the prior header isn't a part count.
+        val prevParts: Int? = d.rawQuery(
+            "SELECT payload FROM kv WHERE tracker = 'BLOB' AND bucket = ? AND payload LIKE ?",
+            arrayOf(name, "$PART_PREFIX_8086%"),
+        ).use { c ->
+            if (c.moveToNext()) c.getString(0)?.removePrefix(PART_PREFIX_8086)?.toIntOrNull() else 0
+        }
+        // V5.0.9029 §ONE_PIECE_AT_A_TIME — each piece is cut, written and dropped one at a time.
+        val parts = if (json.length <= ROW_CHARS_8086) 0 else {
+            val insSql = "INSERT OR REPLACE INTO kv (tracker, bucket, payload, updated) VALUES ('BLOBPART',?,?,?)"
+            val ins = try { d.compileStatement(insSql) } catch (_: Throwable) { null }
+            if (ins != null) {
+                try {
+                    eachPiece9029(json) { i, piece ->
+                        ins.clearBindings()
+                        ins.bindString(1, "$name#p$i")
+                        ins.bindString(2, piece)
+                        ins.bindLong(3, now)
+                        check(ins.executeInsert() != -1L) { "BLOBPART insert failed" }
+                    }
+                } finally { ins.close() }
+            } else {
+                eachPiece9029(json) { i, piece ->
+                    d.execSQL(insSql, arrayOf("$name#p$i", piece, now))
+                }
+            }
         }
         d.execSQL(
             "INSERT OR REPLACE INTO kv (tracker, bucket, payload, updated) VALUES ('BLOB',?,?,?)",
             arrayOf(name, if (parts == 0) json else "$PART_PREFIX_8086$parts", now),
         )
         // Parts beyond the new count belong to an older, longer version.
-        d.rawQuery("SELECT bucket FROM kv WHERE tracker = 'BLOBPART' AND bucket LIKE ?", arrayOf("$name#p%")).use { c ->
-            val stale = ArrayList<String>()
-            while (c.moveToNext()) {
-                val b = c.getString(0)
-                val idx = b.substringAfterLast("#p").toIntOrNull() ?: continue
-                if (b.substringBeforeLast("#p") == name && idx >= parts) stale.add(b)
+        if (prevParts != null) {
+            if (prevParts > parts) {
+                val delSql = "DELETE FROM kv WHERE tracker = 'BLOBPART' AND bucket = ?"
+                val del = try { d.compileStatement(delSql) } catch (_: Throwable) { null }
+                if (del != null) {
+                    try {
+                        for (idx in parts until prevParts) {
+                            del.clearBindings()
+                            del.bindString(1, "$name#p$idx")
+                            del.executeUpdateDelete()
+                        }
+                    } finally { del.close() }
+                } else {
+                    for (idx in parts until prevParts) d.execSQL(delSql, arrayOf("$name#p$idx"))
+                }
             }
-            for (b in stale) d.execSQL("DELETE FROM kv WHERE tracker = 'BLOBPART' AND bucket = ?", arrayOf(b))
+        } else {
+            d.rawQuery("SELECT bucket FROM kv WHERE tracker = 'BLOBPART' AND bucket LIKE ?", arrayOf("$name#p%")).use { c ->
+                val stale = ArrayList<String>()
+                while (c.moveToNext()) {
+                    val b = c.getString(0)
+                    val idx = b.substringAfterLast("#p").toIntOrNull() ?: continue
+                    if (b.substringBeforeLast("#p") == name && idx >= parts) stale.add(b)
+                }
+                for (b in stale) d.execSQL("DELETE FROM kv WHERE tracker = 'BLOBPART' AND bucket = ?", arrayOf(b))
+            }
         }
     }
 

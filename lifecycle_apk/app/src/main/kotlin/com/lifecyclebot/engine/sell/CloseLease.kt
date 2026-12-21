@@ -601,6 +601,9 @@ object CloseLease {
             // remains the loss-side stop and does not enter this profit-capture class.
             r == "RAPID_TRAILING_STOP" ||
             // V5.0.8048 — a profit lock is protecting a gain on a falling print: it lands at the fast-land tip and cadence.
-            r.startsWith("TICK_PROFIT_LOCK") || r.startsWith("LIFECYCLE_PROFIT_")
+            // V5.0.9669 — match SellRouteRace8083.urgent (9664): PROFIT_LOCK_GREEN_FLOOR (7yV9JzdV -60.78 pts) and
+            // COINEXIT_9452_PROFIT_LOCK_* must bypass the 60s soft backoff in CloseLease.acquireForLot too.
+            r.startsWith("TICK_PROFIT_LOCK") || r.startsWith("LIFECYCLE_PROFIT_") ||
+            r.contains("PROFIT_LOCK") || r.contains("GREEN_FLOOR")
     }
 }

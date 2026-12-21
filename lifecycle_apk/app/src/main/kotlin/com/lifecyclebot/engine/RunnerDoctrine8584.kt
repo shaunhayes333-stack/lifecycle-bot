@@ -93,9 +93,14 @@ object RunnerDoctrine8584 {
      * (trailDue8759) and the live profit-exit hold (Executor.runnerDoctrineHolds8584) now use the lane's proven share; a lane
      * with none, or before the grade has run since start, keeps [KEEP_8584].
      */
+    // V5.0.9669 — LaneExitGrade8888 proved keep=0.70 BETTER than 0.55 on n=1,861 paired decisions
+    // (SHITCOIN +1.5±0.6 n623, EXPRESS +1.3±0.6 n620, MANIPULATED +1.5±0.6 n618). Use 0.70 as the live
+    // cold-start default before the post-restart grade runs; KEEP_8584 stays 0.55 as the pinned benchmark.
+    const val DEFAULT_LIVE_KEEP_9669 = 0.70
+
     fun liveKeep9135(lane: String?): Double {
         val proven = try { com.lifecyclebot.engine.truth.LaneExitGrade8888.provenKeep8888(foldLane8630(lane.orEmpty())) } catch (_: Throwable) { null }
-        return proven?.takeIf { it.isFinite() && it > 0.0 && it < 1.0 } ?: KEEP_8584
+        return proven?.takeIf { it.isFinite() && it > 0.0 && it < 1.0 } ?: DEFAULT_LIVE_KEEP_9669
     }
 
     /**

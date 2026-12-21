@@ -19,7 +19,9 @@ class Aate9590OwnReadingsTest {
         assertFalse(fn.contains("return LIVE_STAGE_UNREAD_8711"))
         assertTrue(fn.contains("if (unread9590) stageUnreadPassed9590.incrementAndGet()"))
         assertTrue("no stage record is read for an unread stage", fn.contains("val st = if (unread9590) null else"))
-        assertTrue("adverse control: a read stage's own record door is still there", fn.contains("return LIVE_STAGE_LOSES_8626"))
+        // superseded by V5.0.9651 (21 Dec directive §13): aggregate stage loss is shadow telemetry only, never an independent per-token veto.
+        assertTrue("adverse control: a read stage's losing record is counted in shadow telemetry",
+            fn.contains("aggregateStageShadow9651.incrementAndGet()"))
         assertTrue(src("DiagnosisBrief8438.kt").contains("LaneAuthority8577.stageUnreadLine9590()"))
     }
 

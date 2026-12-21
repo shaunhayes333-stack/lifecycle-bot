@@ -41,7 +41,10 @@ class Aate8291CortexAuditTest {
         val fl = src("engine/truth/ForwardReturnLabeler7731.kt")
         assertTrue(fl.contains("val rank8291 = labelOffWatchRank8521(o, age, first8291)"))
         // superseded by V5.0.8442 — the label-due mints still lead (rank-sorted), fresh launches next, open shadow tickets last
-        assertTrue(fl.contains("val due7737 = rotateDue7809(dueUnpriced7737.sortedBy { it.second }.map { it.first } + freshUnpriced7737 + shadow8442, nowMs)"))
+        assertTrue(fl.contains("val due7737 = rotateDue7809(combined9657, nowMs)") &&
+            fl.contains("for (i in 0 until dueUnpriced7737.size) combined9657.add(dueUnpriced7737[i].first)") &&
+            fl.contains("if (freshUnpriced7737.isNotEmpty()) combined9657.addAll(freshUnpriced7737)") &&
+            fl.contains("if (shadow8442.isNotEmpty()) combined9657.addAll(shadow8442)"))
     }
 
     // ── voter budget: core voters inline, cheapest first, the refresh fills the cache ──

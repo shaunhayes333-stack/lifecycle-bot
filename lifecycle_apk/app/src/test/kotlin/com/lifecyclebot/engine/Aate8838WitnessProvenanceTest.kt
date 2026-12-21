@@ -69,7 +69,8 @@ class Aate8838WitnessProvenanceTest {
             val tape=File(root,"engine/truth/TradeTape8100.kt").readText()
                 .substringAfter("internal fun lastWitnessedTrade9058").substringBefore("internal fun resetForTest8100")
             val typed=src.contains("TradeTape8100.lastWitnessedTrade9058(mint)") &&
-                tape.contains("it.sourceTimeKnown8386 && !it.priceOnly") &&
+                (tape.contains("it.sourceTimeKnown8386 && !it.priceOnly") ||
+                    tape.contains("q.isSourceTimeKnownAt(i) && !q.isPriceOnlyAt(i)")) &&
                 tape.contains("PrintWitness8750.witnessedPrint8750(mint,it.atMs,it.priceSol)")
             // Superseded by V5.0.9311: current shadow marks retain the actual last observation's source and venue too.
             val retainedSource=src.contains("TradeTape8100.lastObservation9311(mint)") &&

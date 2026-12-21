@@ -90,8 +90,10 @@ class Aate8723PayingCellTest {
         assertFalse(adm.contains("POCKET_KINDS_8971: Set<String> = setOf(AgreementPocket8874.KIND_8874, BasePocket8904.KIND_8904, LanePocket8934.KIND_8934, PayingCell8723"))
         val lane = File("src/main/kotlin/com/lifecyclebot/engine/truth/LaneAuthority8577.kt").readText()
         assertTrue(lane.contains("private val CELL_ANSWERS_8724: Set<String> get() = setOf(LIVE_ORIGIN_COHORT_LOSES_8703, MEME_BUYS_THE_HIGH_8582, LIVE_STAGE_UNREAD_8711, LIVE_STAGE_LOSES_8626)"))
-        assertTrue("the coin's own chart shape and its setup's losing record are read again and still refuse",
-            lane.contains("return if (l in MEME_LANES_8582) expertAvoid8692(ts, nowMs) ?: setupLoses8714(ts, l, nowMs) else null") &&
+        // superseded by V5.0.9651 (21 Dec directive §13): token-specific expertAvoid8692 still binds; aggregate setup mean is shadow telemetry.
+        assertTrue("the coin's own avoid shape binds and aggregate setup mean is tracked as shadow",
+            lane.contains("if (setupLoses8714(ts, l, nowMs) != null) aggregateSetupShadow9651.incrementAndGet()") &&
+                lane.contains("return if (l in MEME_LANES_8582) expertAvoid8692(ts, nowMs) else null") &&
                 lane.contains("narrowerRefusal8724(ts, lane.trim().uppercase(), nowMs) ?: return null"))
         assertTrue(File("src/main/kotlin/com/lifecyclebot/engine/truth/EdgeModel8537.kt").readText().contains("PayingCell8723.learn8723(s.mint, s.raw.lane, s.raw.ageMin, s.raw.liq, netPct, s.atMs)"))
     }

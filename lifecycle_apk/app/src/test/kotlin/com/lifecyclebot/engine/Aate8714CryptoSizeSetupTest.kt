@@ -65,7 +65,8 @@ class Aate8714CryptoSizeSetupTest {
         assertTrue(LanePlaybook7907.coldStartPositive8080(12.0, 29.2, v(7.4, 12.0)))
         assertTrue(LaneAuthority8577.binding8577("CANDIDATE_ADMISSION_8136_" + LaneAuthority8577.LIVE_SETUP_LOSES_8714))
         val la = src("engine/truth/LaneAuthority8577.kt")
-        assertTrue(la.contains("return setupLoses8714(ts, l, nowMs)"))
+        // superseded by V5.0.9651 (21 Dec directive §13): aggregate setup means are advisory shadow telemetry, not an independent per-token veto.
+        assertTrue(la.contains("if (setupLoses8714(ts, l, nowMs) != null) aggregateSetupShadow9651.incrementAndGet()"))
         assertTrue(src("engine/cortex/LanePlaybook7907.kt").contains("if (setup == null || setup in UNCLASSIFIED_8087) null else synchronized(this) {"))
     }
 }

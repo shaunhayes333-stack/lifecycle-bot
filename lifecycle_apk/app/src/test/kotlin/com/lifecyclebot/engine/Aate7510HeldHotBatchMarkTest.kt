@@ -24,7 +24,8 @@ class Aate7510HeldHotBatchMarkTest {
         // V5.0.7810 deadline 1.2s; V5.0.7546 whole-book remaining-time bound.
         assertTrue(s.contains("BATCH_FANOUT_DEADLINE_MS_7510 = 1_200L"))
         assertTrue(s.contains("(BATCH_FANOUT_DEADLINE_MS_7510 - (System.currentTimeMillis() - passStart7546))"))
-        assertTrue(s.contains("fanFuture7546.get(remaining7546(), TimeUnit.MILLISECONDS)"))
+        assertTrue(s.contains("val waitMs = if (fanFuture7546.isDone) 0L else remaining7546()") &&
+            s.contains("fanFuture7546.get(waitMs, TimeUnit.MILLISECONDS)"))
         assertTrue(s.contains("HELD_HOT_BATCH_FANOUT_TIMEOUT_7546"))
     }
 

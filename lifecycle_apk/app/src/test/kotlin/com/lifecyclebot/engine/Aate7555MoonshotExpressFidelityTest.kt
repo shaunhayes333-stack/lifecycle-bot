@@ -38,6 +38,7 @@ class Aate7555MoonshotExpressFidelityTest {
 
     @Test fun express_tool_identity_exposes_both_horizons() {
         val b=src("engine/SpecialistBrainBridge7542.kt")
-        assertTrue(b.contains("setOf(\"EXPRESS\",\"MOMENTUM_1H\",\"PRICE_5M\",\"VOLUME_ACCELERATION\")"))
+        assertTrue(b.contains("TAGS_EXPRESS_9662 = setOf(\"EXPRESS\", \"MOMENTUM_1H\", \"PRICE_5M\", \"VOLUME_ACCELERATION\")") ||
+            b.contains("setOf(\"EXPRESS\",\"MOMENTUM_1H\",\"PRICE_5M\",\"VOLUME_ACCELERATION\")"))
     }
 }

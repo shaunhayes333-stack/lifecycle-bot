@@ -46,9 +46,11 @@ object LockedVenueMarks7392 {
     // in flight, do not queue stale work, and return control to the caller on
     // the deadline. A timed-out provider may finish later on its daemon thread,
     // but it no longer owns the exit scheduler.
-    private const val PROVIDER_DEADLINE_MS_7432 = 600L
+    // V5.0.9669 — phone telemetry showed Helius avg ~2.5s; 600ms + 2-thread cap saturated constantly (919 timeouts).
+    // Raise to 950ms (still inside HeldHotMarkAuthority7419's 1,200ms book budget) and allow up to 4 concurrent calls.
+    private const val PROVIDER_DEADLINE_MS_7432 = 950L
     private val providerExecutor7432 = ThreadPoolExecutor(
-        2, 2, 0L, TimeUnit.MILLISECONDS, SynchronousQueue<Runnable>(),
+        2, 4, 15L, TimeUnit.SECONDS, SynchronousQueue<Runnable>(),
         { r -> Thread(r, "locked-venue-7432").apply { isDaemon = true } },
         ThreadPoolExecutor.AbortPolicy(),
     )

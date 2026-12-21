@@ -111,7 +111,9 @@ class Aate8527NativeEntryEvidenceParityTest {
         assertFalse(bot.contains("else ts.lastV3Score ?: 20"))
         assertTrue(shared.contains("V3Adapter.dataKnowledge7327(ts).volume"))
         assertTrue(shared.contains("LaunchPhaseAuthority7401.snapshot(ts).phase.name"))
-        assertTrue(bridge.substringAfter("private fun fp(").substringBefore("fun handoffScope8180").contains("SpecialistInputParity8527.moonshotInputs8527(ts)"))
+        val fpBody = bridge.substringAfter("private fun fp(").substringBefore("fun handoffScope8180")
+        assertTrue(fpBody.contains("SpecialistInputParity8527.moonshotInputsHash9655(ts)") ||
+            fpBody.contains("SpecialistInputParity8527.moonshotInputs8527(ts)"))
     }
 
     @Test fun dipBothCallSitesUseNamedDeveloperEvidenceWithoutRemovingNativeDangerGate() {
