@@ -1,8 +1,8 @@
 {
-  "version": "5.0.9661",
-  "baseline": "162987853c1c6e529b6db3e8518acd6897b047f6",
+  "version": "5.0.9662",
+  "baseline": "3fdce5d8bbd85a004a7ebe8acea62a2423aebd4d",
   "behavioral_baseline": "b7b7a63436908e3f06dab190232da50fe3e0384a",
-  "hypothesis": "Compile fix batch 12 (AATE 5.0.9661): widen HeliusCurveTape8354.ParsedLogsFrame9654 from private to internal so internal parseLogsFrame9654 compiles cleanly under Kotlin visibility rules (caught by 5.0.9657 Runtime Smoke Test run 50776183599; the only other error there, LanePlaybook7907.checkpoint8372 expression-body return, was already fixed in 5.0.9660). Live phone/APK/soak outcomes remain UNPROVEN.",
+  "hypothesis": "Unit-test compile fix & P0 allocation batch 13 (AATE 5.0.9662): (1) Fix compileReleaseUnitTestKotlin errors in Aate9650ProductionRepairsTest.kt caught by 5.0.9652 run 50772542535 (qualify TradeTape8100.TapeBuf9652 and TradeTape8100.SigKey9652 via class name instead of object local val, and switch dq to kotlin.collections.ArrayDeque). (2) Hoist 11 constant LinkedHashSet tag allocations and HISTORY_UNOBSERVED_9662 out of SpecialistBrainBridge7542.evaluateLocal8522 hot path. Live phone/APK/soak outcomes remain UNPROVEN.",
   "authority": {
     "entry": "Earlier idle-only review without order rights. Preserve first work and recover wake claims. Bind setup, remaining upside, market units, identity and time to the specific observation. Rank ties fractionally in research. No increase to limits or promotion of Cortex.",
     "exit": "Refresh protection inputs after five seconds. Bind clock, lease, receipt and balance to the active lot. Preserve stops, ratchet, executable quote and minimum proceeds. An unknown sale stays pending.",
@@ -260,10 +260,10 @@
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusCurveTape8354.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpecialistBrainBridge7542.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "fb3cbedfcf88779500396b1681238cf4b098b1d1957de482eb2705e07d06d867",
+    "tested_change": "7ae1a6f6cf4082b63324922fc41dcc1205f95b6cc0aacb0a37b37f280af677e2",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],

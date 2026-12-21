@@ -225,8 +225,8 @@ class Aate9650ProductionRepairsTest {
         val srcId = interner.intern("pumpportal_test_9652")
         val poolA = interner.intern("poolA_9652")
         val poolB = interner.intern("poolB_9652")
-        val buf = t.TapeBuf9652(initialCap = 4, maxCap = 6)
-        val dq = java.util.ArrayDeque<com.lifecyclebot.engine.truth.TradeTape8100.Trade>()
+        val buf = com.lifecyclebot.engine.truth.TradeTape8100.TapeBuf9652(initialCap = 4, maxCap = 6)
+        val dq = kotlin.collections.ArrayDeque<com.lifecyclebot.engine.truth.TradeTape8100.Trade>()
 
         // Insert out-of-order and mixed venue/priceOnly prints triggering grow() + wrap-around eviction.
         val events = listOf(
@@ -274,10 +274,9 @@ class Aate9650ProductionRepairsTest {
 
     @Test
     fun sigKey9652AndP0AllocRepairsAreWired() {
-        val t = com.lifecyclebot.engine.truth.TradeTape8100
-        val k1 = t.SigKey9652(7, "sigABC", true)
-        val k2 = t.SigKey9652(7, "sigABC", true)
-        val k3 = t.SigKey9652(7, "sigABC", false)
+        val k1 = com.lifecyclebot.engine.truth.TradeTape8100.SigKey9652(7, "sigABC", true)
+        val k2 = com.lifecyclebot.engine.truth.TradeTape8100.SigKey9652(7, "sigABC", true)
+        val k3 = com.lifecyclebot.engine.truth.TradeTape8100.SigKey9652(7, "sigABC", false)
         assertEquals(k1, k2)
         assertEquals(k1.hashCode(), k2.hashCode())
         assertFalse(k1 == k3)
@@ -471,9 +470,8 @@ class Aate9650ProductionRepairsTest {
         assertEquals(0, interner.overflowCount9660())
 
         // SigKey9652 overflowMint9660 keeps distinct mints separate even at mintId=0.
-        val t = com.lifecyclebot.engine.truth.TradeTape8100
-        val ovA = t.SigKey9652(0, "sigSame", true, "MintA_Overflow")
-        val ovB = t.SigKey9652(0, "sigSame", true, "MintB_Overflow")
+        val ovA = com.lifecyclebot.engine.truth.TradeTape8100.SigKey9652(0, "sigSame", true, "MintA_Overflow")
+        val ovB = com.lifecyclebot.engine.truth.TradeTape8100.SigKey9652(0, "sigSame", true, "MintB_Overflow")
         assertFalse("overflow keys for distinct mints must never collide", ovA == ovB)
 
         // CortexLedger7885 slice parsers: exact IEEE-754 bit equality across edge cases.
