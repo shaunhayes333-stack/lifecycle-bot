@@ -222,25 +222,38 @@ object OffloadedPrefs8501 {
         return readLargeRow9308(store, key, type, len)
     }
 
+    private const val MAX_SAFE_ROW_BYTES_9650 = 64L * 1024L * 1024L
+    private val oomReads9650 = AtomicLong(0)
+
     /** Metadata and every bounded blob chunk share the Store monitor. Decode only after full byte assembly. */
     private fun readLargeRow9308(store: Store, key: String, type: Int, len: Long): Any? {
         chunkedReads8503.incrementAndGet()
         check(len in 1L..Int.MAX_VALUE.toLong()) { "PREFS_OFFLOAD_VALUE_LENGTH_9308" }
+        // V5.0.9650 — refuse runaway blob sizes before allocating a multi-dozen-MB heap array on a 512 MB Java heap.
+        check(len <= MAX_SAFE_ROW_BYTES_9650) { "PREFS_OFFLOAD_ROW_TOO_LARGE_9650:$len" }
         val charset = store.textCharset9308()
-        val bytes = ByteArray(len.toInt())
-        var offset = 0
-        while (offset < bytes.size) {
-            val count = minOf(CHUNK_BYTES_9308, bytes.size - offset)
-            store.db.rawQuery("SELECT substr(CAST(v AS BLOB), ?, ?) FROM kv WHERE ns=? AND k=?",
-                arrayOf((offset.toLong() + 1L).toString(), count.toString(), store.ns, key)).use { c ->
-                check(c.moveToFirst() && !c.isNull(0)) { "PREFS_OFFLOAD_CHUNK_MISSING_9308" }
-                val chunk = c.getBlob(0)
-                check(chunk.size == count) { "PREFS_OFFLOAD_CHUNK_LENGTH_9308" }
-                System.arraycopy(chunk, 0, bytes, offset, count)
+        return try {
+            var bytes: ByteArray? = ByteArray(len.toInt())
+            var offset = 0
+            while (offset < len.toInt()) {
+                val count = minOf(CHUNK_BYTES_9308, len.toInt() - offset)
+                store.db.rawQuery("SELECT substr(CAST(v AS BLOB), ?, ?) FROM kv WHERE ns=? AND k=?",
+                    arrayOf((offset.toLong() + 1L).toString(), count.toString(), store.ns, key)).use { c ->
+                    check(c.moveToFirst() && !c.isNull(0)) { "PREFS_OFFLOAD_CHUNK_MISSING_9308" }
+                    val chunk = c.getBlob(0)
+                    check(chunk.size == count) { "PREFS_OFFLOAD_CHUNK_LENGTH_9308" }
+                    System.arraycopy(chunk, 0, bytes!!, offset, count)
+                }
+                offset += count
             }
-            offset += count
+            val text = String(bytes!!, charset)
+            bytes = null // V5.0.9650 — drop byte buffer before decode allocates final structure.
+            decode(type, text)
+        } catch (oom: OutOfMemoryError) {
+            oomReads9650.incrementAndGet()
+            try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("PREFS_OFFLOAD_OOM_9650") } catch (_: Throwable) {}
+            throw IllegalStateException("PREFS_OFFLOAD_OOM_9650:$key:$len", oom)
         }
-        return decode(type, String(bytes, charset))
     }
 
     private object Removed

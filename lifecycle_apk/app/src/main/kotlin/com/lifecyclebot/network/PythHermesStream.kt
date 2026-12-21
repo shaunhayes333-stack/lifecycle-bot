@@ -63,7 +63,7 @@ object PythHermesStream {
         feedIds = feedHexIds.distinct()
         onPriceCb = onPrice
         if (client == null) {
-            client = OkHttpClient.Builder()
+            client = SharedHttpClient.wsBuilder()
                 .socketFactory(WireSockets9391.factory)   // V5.0.9391
                 .readTimeout(0, TimeUnit.MILLISECONDS)
                 .connectTimeout(10, TimeUnit.SECONDS)
@@ -76,7 +76,7 @@ object PythHermesStream {
         running.set(false)
         try { eventSource?.cancel() } catch (_: Exception) {}
         eventSource = null
-        try { client?.dispatcher?.executorService?.shutdown() } catch (_: Exception) {}
+        // V5.0.9650 — dispatcher is shared via SharedHttpClient.wsBuilder(); never shut it down from one stream.
         client = null
         feedIds = emptyList()
         ErrorLogger.info(TAG, "unsubscribed all")

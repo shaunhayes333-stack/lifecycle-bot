@@ -313,8 +313,42 @@ object MemoryGuard7977 {
     @Volatile private var censusLine8144 = "-"
     private val registry8144: MemoryRegistry8144 = MemoryRegistry8144().also { registerStores8144(it) }
 
-    /** Heap pressure as of the last guard tick (NORMAL before the first). */
-    fun pressure8144(): RetentionPolicy8136.Pressure = pressure8136
+    /** V5.0.9650 — single authoritative pressure snapshot shared by runtime, LiveFirst9269, and FastLane8962. */
+    data class PressureSnapshot9650(
+        val level: RetentionPolicy8136.Pressure,
+        val heapLevel: RetentionPolicy8136.Pressure,
+        val gcLevel: RetentionPolicy8136.Pressure,
+        val heapUsedBytes: Long,
+        val heapMaxBytes: Long,
+        val heapFrac: Double,
+        val capturedAtMs: Long,
+    )
+
+    private fun worsePressure9650(a: RetentionPolicy8136.Pressure, b: RetentionPolicy8136.Pressure): RetentionPolicy8136.Pressure =
+        if (b.ordinal > a.ordinal) b else a
+
+    /**
+     * V5.0.9650 — live authoritative pressure combining judged heap occupancy (HeapFloor9588) and
+     * blocking-GC pressure (LiveFirst9269). Prevents contradictory NORMAL vs HARD snapshots.
+     */
+    fun unifiedPressureSnapshot9650(
+        nowMs: Long = System.currentTimeMillis(),
+        gcLevelOverride: RetentionPolicy8136.Pressure? = null,
+    ): PressureSnapshot9650 {
+        val rt = Runtime.getRuntime()
+        val max = rt.maxMemory()
+        val used = rt.totalMemory() - rt.freeMemory()
+        val frac = if (max > 0L) HeapFloor9588.judgedUsed9588(used, max).toDouble() / max else 0.0
+        val instantHeap = if (max > 0L) RetentionPolicy8136.pressure8136(frac, escalation8136) else pressure8136
+        val heapLvl = worsePressure9650(pressure8136, instantHeap)
+        val gcLvl = gcLevelOverride ?: try { LiveFirst9269.gcPressureLevel9650() } catch (_: Throwable) { RetentionPolicy8136.Pressure.NORMAL }
+        val combined = worsePressure9650(heapLvl, gcLvl)
+        pressure8136 = heapLvl
+        return PressureSnapshot9650(combined, heapLvl, gcLvl, used, max, frac, nowMs)
+    }
+
+    /** Authoritative unified pressure (heap occupancy + blocking-GC share; never stale NORMAL during HARD GC stalls). */
+    fun pressure8144(): RetentionPolicy8136.Pressure = unifiedPressureSnapshot9650().level
 
     /** Pure: the registry trim level for a soft / hard trim at pressure [p]. */
     fun trimLevel8144(hard: Boolean, p: RetentionPolicy8136.Pressure): RetentionPolicy8136.Pressure = when {

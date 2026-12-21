@@ -23,7 +23,14 @@ object QuoteHedge9116 {
     const val DEADLINE_MS_9116 = 3_000L
     private const val POLL_MS_9116 = 15L
 
-    private val pool: ExecutorService by lazy { Executors.newCachedThreadPool { r -> Thread(r, "quote-hedge-9116").apply { isDaemon = true } } }
+    private val pool: ExecutorService by lazy {
+        java.util.concurrent.ThreadPoolExecutor(
+            12, 12, 30L, java.util.concurrent.TimeUnit.SECONDS,
+            java.util.concurrent.LinkedBlockingQueue<Runnable>(32),
+            { r -> Thread(r, "quote-hedge-9116").apply { isDaemon = true } },
+            java.util.concurrent.ThreadPoolExecutor.CallerRunsPolicy(),
+        ).apply { allowCoreThreadTimeOut(true) }
+    }
     private val counts = ConcurrentHashMap<String, AtomicLong>()
     private fun inc(k: String) { counts.computeIfAbsent(k) { AtomicLong(0L) }.incrementAndGet() }
 

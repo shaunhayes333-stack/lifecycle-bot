@@ -557,46 +557,64 @@ class TokenMetaCache private constructor(ctx: Context) :
         synchronized(writeLock) {
             // Claim immutable row copies while writers are excluded. A later
             // mutation marks the mint dirty again and survives this commit.
-            val snapshot = synchronized(this) {
-                val rows = dirty.mapNotNull { live[it]?.copy() }
-                dirty.removeAll(rows.map { it.mint }.toSet())
-                flushing7863.addAll(rows.map { it.mint })
-                rows
+            val (snapshot, mints) = synchronized(this) {
+                val rows = ArrayList<Entry>(dirty.size)
+                val claimed = HashSet<String>(dirty.size)
+                for (m in dirty) {
+                    val copy = live[m]?.copy() ?: continue
+                    rows.add(copy)
+                    claimed.add(copy.mint)
+                }
+                dirty.removeAll(claimed)
+                flushing7863.addAll(claimed)
+                rows to claimed
             }
+            if (snapshot.isEmpty()) return 0
             try {
                 val db = writableDatabase
                 db.beginTransaction()
+                var stmt: android.database.sqlite.SQLiteStatement? = null
                 try {
+                    // V5.0.9650 — reuse one compiled statement instead of allocating ContentValues per row.
+                    stmt = db.compileStatement(
+                        "INSERT OR REPLACE INTO token_meta (" +
+                            "mint, symbol, name, pair_address, pair_url, logo_url, " +
+                            "last_price_source, last_price_pool_addr, last_price_dex, " +
+                            "last_price, last_mcap, last_liquidity_usd, last_fdv, " +
+                            "creation_time_ms, first_seen_ms, last_seen_ms, hit_count, " +
+                            "decimals, last_interacted_ms, supply_tokens, supply_captured_ms, birth_proof_8418" +
+                            ") VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"
+                    )
                     for (e in snapshot) {
-                        val cv = ContentValues().apply {
-                            put("mint", e.mint)
-                            put("symbol", e.symbol)
-                            put("name", e.name)
-                            put("pair_address", e.pairAddress)
-                            put("pair_url", e.pairUrl)
-                            put("logo_url", e.logoUrl)
-                            put("last_price_source", e.lastPriceSource)
-                            put("last_price_pool_addr", e.lastPricePoolAddr)
-                            put("last_price_dex", e.lastPriceDex)
-                            put("last_price", e.lastPrice)
-                            put("last_mcap", e.lastMcap)
-                            put("last_liquidity_usd", e.lastLiquidityUsd)
-                            put("last_fdv", e.lastFdv)
-                            put("creation_time_ms", e.creationTimeMs)
-                            put("first_seen_ms", e.firstSeenMs)
-                            put("last_seen_ms", e.lastSeenMs)
-                            put("hit_count", e.hitCount)
-                            put("decimals", e.decimals)
-                            put("last_interacted_ms", e.lastInteractedMs)
-                            put("supply_tokens", e.supplyTokens)
-                            put("supply_captured_ms", e.supplyCapturedAtMs)
-                            put("birth_proof_8418", e.birthProof8418)
-                        }
-                        check(db.insertWithOnConflict("token_meta", null, cv, SQLiteDatabase.CONFLICT_REPLACE) != -1L) { "token_meta insert failed" }
+                        stmt.clearBindings()
+                        stmt.bindString(1, e.mint)
+                        stmt.bindString(2, e.symbol)
+                        stmt.bindString(3, e.name)
+                        stmt.bindString(4, e.pairAddress)
+                        stmt.bindString(5, e.pairUrl)
+                        stmt.bindString(6, e.logoUrl)
+                        stmt.bindString(7, e.lastPriceSource)
+                        stmt.bindString(8, e.lastPricePoolAddr)
+                        stmt.bindString(9, e.lastPriceDex)
+                        stmt.bindDouble(10, e.lastPrice)
+                        stmt.bindDouble(11, e.lastMcap)
+                        stmt.bindDouble(12, e.lastLiquidityUsd)
+                        stmt.bindDouble(13, e.lastFdv)
+                        stmt.bindLong(14, e.creationTimeMs)
+                        stmt.bindLong(15, e.firstSeenMs)
+                        stmt.bindLong(16, e.lastSeenMs)
+                        stmt.bindLong(17, e.hitCount)
+                        stmt.bindLong(18, e.decimals.toLong())
+                        stmt.bindLong(19, e.lastInteractedMs)
+                        stmt.bindDouble(20, e.supplyTokens)
+                        stmt.bindLong(21, e.supplyCapturedAtMs)
+                        stmt.bindString(22, e.birthProof8418)
+                        check(stmt.executeInsert() != -1L) { "token_meta insert failed" }
                         written++
                     }
                     db.setTransactionSuccessful()
                 } finally {
+                    try { stmt?.close() } catch (_: Throwable) {}
                     db.endTransaction()
                 }
             } catch (t: Throwable) {
@@ -626,10 +644,10 @@ class TokenMetaCache private constructor(ctx: Context) :
                     )
                 } catch (_: Throwable) {}
                 ErrorLogger.warn(TAG, "flushNow failed (${snapshot.size} rows): ${t.message}")
-                synchronized(this) { dirty.addAll(snapshot.map { it.mint }) }
+                synchronized(this) { dirty.addAll(mints) }
                 return 0
             } finally {
-                flushing7863.removeAll(snapshot.map { it.mint }.toSet())
+                flushing7863.removeAll(mints)
             }
         }
         if (written > 0) totalWrites.addAndGet(written.toLong())

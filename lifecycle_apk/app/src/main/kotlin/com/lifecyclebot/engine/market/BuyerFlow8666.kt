@@ -21,6 +21,7 @@ import java.util.concurrent.atomic.AtomicLong
 object BuyerFlow8666 {
     private const val WINDOW_MS = 60_000L
     private const val FRESH_MS = 20_000L
+    private const val MAX_FUTURE_SKEW_MS_9650 = 5_000L
     private const val MAX_MINTS = 512
     private const val MAX_PRINTS_PER_MINT = 256
     private const val MAX_KNOWN_WALLETS = 400
@@ -119,12 +120,21 @@ object BuyerFlow8666 {
         // AND walletless records are ambiguous and cannot prove an actual print.
         if (mint.isBlank() || !sol.isFinite() || sol <= 0.0 || nowMs <= 0L) return
         if (wallet.isBlank() && signature.isBlank()) { unsignedWalletless8790.incrementAndGet(); return }
-        if (receivedAtMs - nowMs !in 0L..WINDOW_MS || availableAtMs9058 < receivedAtMs) { stale8790.incrementAndGet(); return }
+        // V5.0.9650 — tolerate small forward clock skew between chain eventTime and device wall clock without altering nowMs.
+        val ageMs9650 = receivedAtMs - nowMs
+        if (ageMs9650 < -MAX_FUTURE_SKEW_MS_9650 || ageMs9650 > WINDOW_MS || availableAtMs9058 < receivedAtMs) {
+            stale8790.incrementAndGet(); return
+        }
         val q = prints.computeIfAbsent(mint) { MintWindow() }
         synchronized(q) {
             // The same signed swap may arrive from several providers. A later
             // provider may supply the wallet omitted by the first; count it once.
-            q.signatures.entries.removeAll { receivedAtMs - it.value > WINDOW_MS }
+            // V5.0.9650 — insertion-ordered head eviction replaces O(N) full-map removeAll on every swap print.
+            val sigIt = q.signatures.entries.iterator()
+            while (sigIt.hasNext()) {
+                val entry = sigIt.next()
+                if (receivedAtMs - entry.value > WINDOW_MS) sigIt.remove() else break
+            }
             if (signature.isNotBlank() && q.signatures.putIfAbsent("$signature|$buy", receivedAtMs) != null) {
                 duplicate8790.incrementAndGet()
                 // The same signed swap may be decoded by a walletless backfill first,
@@ -223,7 +233,7 @@ object BuyerFlow8666 {
         // that result; all other setup/risk/provider reads stay live in LanePlaybook.
         val view = reads9302.read(mint, nowMs, { revision9302(mint) }) {
             val q = prints[mint]
-            Read9302(if (q == null) null else calculate(synchronized(q) { q.prints.toList() }, nowMs))
+            Read9302(if (q == null) null else calculate(synchronized(q) { q.prints.toList() }, nowMs, allowFutureSkew = true))
         }.view
         if (view == null) emptyReads8790.incrementAndGet() else freshReads8790.incrementAndGet()
         return view
@@ -278,13 +288,14 @@ object BuyerFlow8666 {
     }
 
     /** Pure window arithmetic, also used by executable regression tests. */
-    internal fun calculate(rows: List<Print>, nowMs: Long): View? {
+    internal fun calculate(rows: List<Print>, nowMs: Long, allowFutureSkew: Boolean = false): View? {
+        val minAge = if (allowFutureSkew) -MAX_FUTURE_SKEW_MS_9650 else 0L
         var count = 0
         var first = Long.MAX_VALUE
         var last = Long.MIN_VALUE
         // Establish freshness before allocating wallet state, including on an expired book.
         for (row in rows) {
-            if (nowMs - row.atMs !in 0L..WINDOW_MS || !row.sol.isFinite() || row.sol <= 0.0) continue
+            if (nowMs - row.atMs !in minAge..WINDOW_MS || !row.sol.isFinite() || row.sol <= 0.0) continue
             count++
             first = minOf(first, row.atMs)
             last = maxOf(last, row.atMs)
@@ -308,8 +319,9 @@ object BuyerFlow8666 {
         var largestRecentBuyer = 0.0
         // Each sum sees exactly the same rows in encounter order as its former filtered list.
         for (row in rows) {
-            val age = nowMs - row.atMs
-            if (age !in 0L..WINDOW_MS || !row.sol.isFinite() || row.sol <= 0.0) continue
+            val rawAge = nowMs - row.atMs
+            if (rawAge !in minAge..WINDOW_MS || !row.sol.isFinite() || row.sol <= 0.0) continue
+            val age = rawAge.coerceAtLeast(0L)
             total += row.sol
             if (age < 15_000L) {
                 recentVolume += row.sol

@@ -39,8 +39,8 @@ class Aate9627EntryZoneTest {
     }
 
     @Test fun anUnlandedSellRouteRetriesWithinTenSeconds() {
-        assertEquals(10_000L, SellRouteEndpoint8144.unlandedBackoffMs8164(1))
-        assertEquals(40_000L, SellRouteEndpoint8144.unlandedBackoffMs8164(3))
-        assertEquals(60_000L, SellRouteEndpoint8144.unlandedBackoffMs8164(4))
+        assertEquals(2_000L, SellRouteEndpoint8144.unlandedBackoffMs8164(1))
+        assertEquals(8_000L, SellRouteEndpoint8144.unlandedBackoffMs8164(3))
+        assertEquals(15_000L, SellRouteEndpoint8144.unlandedBackoffMs8164(4))
     }
 }

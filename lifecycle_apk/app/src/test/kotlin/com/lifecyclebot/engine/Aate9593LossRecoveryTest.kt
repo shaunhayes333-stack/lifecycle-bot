@@ -47,4 +47,27 @@ class Aate9593LossRecoveryTest {
         assertTrue(src("truth/CanonicalFinalizedTradeBus6464.kt").contains("LossRecovery9593.onClose9593(env)"))
         assertTrue(src("DiagnosisBrief8438.kt").contains("LossRecovery9593.line9593()"))
     }
+
+    @Test fun aPriorUnrelatedLossNeverRaisesAnotherPositionsTrailingFloor9650() {
+        LossRecovery9593.resetForTest()
+        LossRecovery9593.onClose9593(
+            com.lifecyclebot.engine.truth.CanonicalFinalizedTradeBus6464.Envelope(
+                tradeId = "loss-9650",
+                atMs = 1_700_000_000_000L,
+                realizedPnlSol = -0.008717,
+                realizedReturnPct = -16.86,
+                mint = "LossMint9650",
+                lane = "MOONSHOT",
+                mode = "live",
+                terminal = true,
+                exitReason = "HARD_STOP",
+            ),
+        )
+        assertEquals(0.008717, LossRecovery9593.debtForTest(), 1e-12)
+        // Another position's own trailing floor is +5.0% with peak +25.0% (would have been raised to 16.86% pre-9650).
+        val actual = LossRecovery9593.floorFor9593(candidate = 5.0, peakPct = 25.0, costSol = 0.0517)
+        assertEquals("unrelated loss must not alter this token's floor", 5.0, actual, 0.0)
+        assertEquals(1L, LossRecovery9593.shadowWouldRaiseForTest9650())
+        assertTrue("no live cross-token floor elevation", LossRecovery9593.line9593().contains("floorsRaised=0"))
+    }
 }

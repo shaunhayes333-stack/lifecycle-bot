@@ -62,21 +62,113 @@ class CortexLedger7885(
         const val SHRINK_K = 20.0
         const val REGIME_K = 30.0
         const val GLOBAL = "*"
+        internal const val INDEP_EPOCH_9650 = "INDEPENDENT_CURVE_8365"
+
+        /** V5.0.9650 — parse a double from s[start, end) without allocating a substring on the fast numeric path. */
+        internal fun parseDoubleSlice9650(s: String, start: Int, end: Int, fallback: Double): Double {
+            if (start >= end) return fallback
+            // Fast path: sign + digits + optional '.' + digits (no exponent/whitespace/special token).
+            var i = start
+            val neg = s[i] == '-'
+            if (neg || s[i] == '+') i++
+            if (i >= end) return fallback
+            var mant = 0L
+            var digits = 0
+            var fracDigits = -1
+            var fast = true
+            while (i < end) {
+                val c = s[i]
+                when {
+                    c in '0'..'9' -> {
+                        if (digits < 15) {
+                            mant = mant * 10L + (c - '0')
+                            digits++
+                            if (fracDigits >= 0) fracDigits++
+                        } else {
+                            fast = false
+                            break
+                        }
+                    }
+                    c == '.' && fracDigits < 0 -> fracDigits = 0
+                    else -> { fast = false; break }
+                }
+                i++
+            }
+            if (fast && digits > 0) {
+                val scale = if (fracDigits > 0) pow10_9650(fracDigits) else 1.0
+                val v = if (scale.isFinite()) mant.toDouble() / scale else Double.NaN
+                if (v.isFinite()) return if (neg) -v else v
+            }
+            return s.substring(start, end).toDoubleOrNull() ?: fallback
+        }
+
+        internal fun parseFiniteDoubleSlice9650(s: String, start: Int, end: Int, fallback: Double): Double {
+            val v = parseDoubleSlice9650(s, start, end, fallback)
+            return if (v.isFinite()) v else fallback
+        }
+
+        internal fun parseIntSlice9650(s: String, start: Int, end: Int, fallback: Int): Int {
+            if (start >= end) return fallback
+            var i = start
+            val neg = s[i] == '-'
+            if (neg || s[i] == '+') i++
+            if (i >= end) return fallback
+            var acc = 0L
+            val limit = if (neg) -(Int.MIN_VALUE.toLong()) else Int.MAX_VALUE.toLong()
+            while (i < end) {
+                val c = s[i]
+                if (c !in '0'..'9') return fallback
+                acc = acc * 10L + (c - '0')
+                if (acc > limit) return fallback
+                i++
+            }
+            return if (neg) (-acc).toInt() else acc.toInt()
+        }
+
+        private val POW10_9650 = doubleArrayOf(
+            1.0, 10.0, 100.0, 1_000.0, 10_000.0, 100_000.0, 1_000_000.0, 10_000_000.0,
+            100_000_000.0, 1_000_000_000.0, 10_000_000_000.0, 100_000_000_000.0,
+            1_000_000_000_000.0, 10_000_000_000_000.0, 100_000_000_000_000.0, 1_000_000_000_000_000.0,
+        )
+        private fun pow10_9650(exp: Int): Double = if (exp in 0 until POW10_9650.size) POW10_9650[exp] else Double.NaN
         /** V5.0.8924 — the book an unmade seat side reads as (never written: only read views return it). */
         internal val EMPTY_SIDE_8924 = Stat(Double.POSITIVE_INFINITY, Double.POSITIVE_INFINITY)
         internal val EMPTY_SIDE_ENC_8924: String = Stat().encode()
-        /** Pure (V5.0.8924): a stored side holding nothing (every numeric field 0) — restored as an unmade side. */
-        internal fun zeroEnc8924(s: String): Boolean = s.split(',').all { f -> f.toDoubleOrNull()?.let { it == 0.0 } ?: (f == "INDEPENDENT_CURVE_8365") }
+        /** Pure (V5.0.8924 / V5.0.9650): a stored side holding nothing (every numeric field 0) — zero-allocation slice scan. */
+        internal fun zeroEnc8924(s: String): Boolean = zeroEncSlice9650(s, 0, s.length)
+
+        internal fun zeroEncSlice9650(s: String, sliceStart: Int, sliceEnd: Int): Boolean {
+            if (sliceStart >= sliceEnd) return false
+            var start = sliceStart
+            while (start <= sliceEnd) {
+                val rawEnd = s.indexOf(',', start)
+                val end = if (rawEnd < 0 || rawEnd > sliceEnd) sliceEnd else rawEnd
+                val isEpoch = end - start == INDEP_EPOCH_9650.length &&
+                    s.regionMatches(start, INDEP_EPOCH_9650, 0, INDEP_EPOCH_9650.length)
+                if (!isEpoch) {
+                    val v = parseDoubleSlice9650(s, start, end, Double.NaN)
+                    if (!v.isFinite() || v != 0.0) return false
+                }
+                if (end == sliceEnd) break
+                start = end + 1
+            }
+            return true
+        }
+
         /** V5.0.9029 — the text a book holding nothing is stored as (an unmade bin or side, or one whose every number is 0). */
         internal const val EMPTY_ENC_9029 = ""
         /** Pure (V5.0.9029): a stored bin or side that holds nothing — the short form, the empty book's own text, or all zeros. */
-        internal fun emptyEnc9029(s: String): Boolean {
-            if (s.isEmpty() || s == EMPTY_SIDE_ENC_8924) return true
+        internal fun emptyEnc9029(s: String): Boolean = emptyEncSlice9650(s, 0, s.length)
+
+        internal fun emptyEncSlice9650(s: String, sliceStart: Int, sliceEnd: Int): Boolean {
+            val len = sliceEnd - sliceStart
+            if (len <= 0) return true
+            if (len == EMPTY_SIDE_ENC_8924.length && s.regionMatches(sliceStart, EMPTY_SIDE_ENC_8924, 0, len)) return true
             // The first field is the count. A book that holds something almost always starts with a digit other than 0, and
             // that is decided here without splitting the text (a restore reads several hundred thousand of these).
-            val c = s[0]
+            val c = s[sliceStart]
             if (c != '0' && c != '-' && c != '.' && c != '+') return false
-            return zeroEnc8924(s)
+            return zeroEncSlice9650(s, sliceStart, sliceEnd)
         }
         const val DECAY = 0.995  // V5.0.8082 §ADAPT_FASTER — voter skill memory ~200 grades (was ~500)
         const val MIN_SCORED = 60
@@ -338,16 +430,47 @@ class CortexLedger7885(
             sb.append(n).append(',').append(sum).append(',').append(sumSq).append(',').append(runners).append(',').append(wins).append(',')
                 .append(logScale).append(',').append(witnessed8324).append(",INDEPENDENT_CURVE_8365,").append(shadowWeight8404)
         }
-        fun decode(s: String) {
-            val f = s.split(','); if (f.size !in 4..9) return
-            n = f[0].toDoubleOrNull() ?: 0.0
-            shadowWeight8404 = (f.getOrNull(8)?.toDoubleOrNull()?.takeIf { it.isFinite() } ?: 0.0).coerceIn(0.0, maxOf(n, 0.0))
-            sum = f[1].toDoubleOrNull() ?: 0.0
-            sumSq = f[2].toDoubleOrNull() ?: 0.0; runners = f[3].toDoubleOrNull() ?: 0.0
-            wins = if (f.size >= 5) f[4].toDoubleOrNull() ?: 0.0 else 0.0
-            logScale = f.getOrNull(5)?.toDoubleOrNull()?.takeIf { it.isFinite() } ?: 0.0
-            witnessed8324 = if (f.getOrNull(7) == "INDEPENDENT_CURVE_8365")
-                (f.getOrNull(6)?.toDoubleOrNull()?.takeIf { it.isFinite() } ?: 0.0).coerceIn(0.0, maxOf(runners, 0.0)) else 0.0 // Older cap-based proof is not independent
+        fun decode(s: String) = decodeSlice9650(s, 0, s.length)
+
+        internal fun decodeSlice9650(s: String, sliceStart: Int, sliceEnd: Int) {
+            // V5.0.9650 — zero-allocation cursor parse replaces s.split(',') (up to 100k+ stats restored per boot).
+            var count = 1
+            var pos = sliceStart
+            while (pos < sliceEnd) {
+                val c = s.indexOf(',', pos)
+                if (c < 0 || c >= sliceEnd) break
+                count++
+                if (count > 9) return
+                pos = c + 1
+            }
+            if (count !in 4..9) return
+            var start = sliceStart
+            var idx = 0
+            var f6 = Double.NaN
+            var f7IsIndep = false
+            var f8 = Double.NaN
+            while (idx < count) {
+                val rawEnd = if (idx == count - 1) sliceEnd else s.indexOf(',', start)
+                val end = if (rawEnd < 0 || rawEnd > sliceEnd) sliceEnd else rawEnd
+                when (idx) {
+                    0 -> n = parseDoubleSlice9650(s, start, end, 0.0)
+                    1 -> sum = parseDoubleSlice9650(s, start, end, 0.0)
+                    2 -> sumSq = parseDoubleSlice9650(s, start, end, 0.0)
+                    3 -> runners = parseDoubleSlice9650(s, start, end, 0.0)
+                    4 -> wins = parseDoubleSlice9650(s, start, end, 0.0)
+                    5 -> logScale = parseFiniteDoubleSlice9650(s, start, end, 0.0)
+                    6 -> f6 = parseFiniteDoubleSlice9650(s, start, end, Double.NaN)
+                    7 -> f7IsIndep = end - start == INDEP_EPOCH_9650.length &&
+                        s.regionMatches(start, INDEP_EPOCH_9650, 0, INDEP_EPOCH_9650.length)
+                    8 -> f8 = parseFiniteDoubleSlice9650(s, start, end, Double.NaN)
+                }
+                start = end + 1
+                idx++
+            }
+            if (count < 5) wins = 0.0
+            if (count < 6) logScale = 0.0
+            shadowWeight8404 = (if (f8.isFinite()) f8 else 0.0).coerceIn(0.0, maxOf(n, 0.0))
+            witnessed8324 = if (f7IsIndep && f6.isFinite()) f6.coerceIn(0.0, maxOf(runners, 0.0)) else 0.0 // Older cap-based proof is not independent
         }
     }
 
@@ -443,19 +566,45 @@ class CortexLedger7885(
         /** [enc9029] appended: a book that holds nothing is the empty field ([EMPTY_ENC_9029]). */
         private fun book9449(sb: StringBuilder, b: Stat?) { if (b != null && !b.holdsNothing9029()) b.appendEnc9449(sb) }
 
-        fun decode(s: String) {
-            val f = s.split(';')
-            if (f.size < 5 + bins.size) return
-            scored = f[0].toIntOrNull() ?: 0
-            sseModel = f[1].toDoubleOrNull() ?: 0.0
-            sseBase = f[2].toDoubleOrNull() ?: 0.0
-            if (!emptyEnc9029(f[3])) above.decode(f[3])
-            if (!emptyEnc9029(f[4])) below.decode(f[4])   // V5.0.8924 — an empty stored side stays unmade
-            for (i in made9029.indices) if (!emptyEnc9029(f[5 + i])) bins[i].decode(f[5 + i])   // V5.0.9029 — and an empty stored bin
-            val x = 5 + bins.size
-            if (f.size >= x + 4) {
-                brierModel = f[x].toDoubleOrNull() ?: 0.0; brierBase = f[x + 1].toDoubleOrNull() ?: 0.0
-                logLossModel = f[x + 2].toDoubleOrNull() ?: 0.0; logLossBase = f[x + 3].toDoubleOrNull() ?: 0.0
+        fun decode(s: String) = decodeSlice9650(s, 0, s.length)
+
+        internal fun decodeSlice9650(s: String, sliceStart: Int, sliceEnd: Int) {
+            // V5.0.9650 — zero-allocation semicolon cursor scan replaces s.split(';') (50k-80k seats per restore).
+            val need = 5 + bins.size
+            var count = 1
+            var pos = sliceStart
+            while (pos < sliceEnd) {
+                val c = s.indexOf(';', pos)
+                if (c < 0 || c >= sliceEnd) break
+                count++
+                pos = c + 1
+            }
+            if (count < need) return
+            var start = sliceStart
+            var idx = 0
+            val tailStart = need
+            while (idx < count) {
+                val rawEnd = if (idx == count - 1) sliceEnd else s.indexOf(';', start)
+                val end = if (rawEnd < 0 || rawEnd > sliceEnd) sliceEnd else rawEnd
+                when {
+                    idx == 0 -> scored = parseIntSlice9650(s, start, end, 0)
+                    idx == 1 -> sseModel = parseDoubleSlice9650(s, start, end, 0.0)
+                    idx == 2 -> sseBase = parseDoubleSlice9650(s, start, end, 0.0)
+                    idx == 3 -> if (!emptyEncSlice9650(s, start, end)) above.decodeSlice9650(s, start, end)
+                    idx == 4 -> if (!emptyEncSlice9650(s, start, end)) below.decodeSlice9650(s, start, end)   // V5.0.8924 — an empty stored side stays unmade
+                    idx < tailStart -> {
+                        val bi = idx - 5
+                        if (!emptyEncSlice9650(s, start, end)) bins[bi].decodeSlice9650(s, start, end)   // V5.0.9029 — and an empty stored bin
+                    }
+                    count >= tailStart + 4 -> when (idx - tailStart) {
+                        0 -> brierModel = parseDoubleSlice9650(s, start, end, 0.0)
+                        1 -> brierBase = parseDoubleSlice9650(s, start, end, 0.0)
+                        2 -> logLossModel = parseDoubleSlice9650(s, start, end, 0.0)
+                        3 -> logLossBase = parseDoubleSlice9650(s, start, end, 0.0)
+                    }
+                }
+                start = end + 1
+                idx++
             }
         }
     }
@@ -975,14 +1124,24 @@ class CortexLedger7885(
         o.optJSONObject("seats")?.let { j ->
             for (k in j.keys()) {
                 val s = j.optString(k)
-                val bc = s.substringBefore('#').toIntOrNull() ?: continue
-                seats[k] = newSeat8187(bc).also { it.decode(s.substringAfter('#')) }
+                val hash = s.indexOf('#')
+                if (hash <= 0) continue
+                val bc = parseIntSlice9650(s, 0, hash, -1)
+                if (bc < 0) continue
+                seats[k] = newSeat8187(bc).also { it.decodeSlice9650(s, hash + 1, s.length) }
             }
         }
         o.optJSONObject("pairs")?.let { j ->
             for (k in j.keys()) {
-                val f = j.optString(k).split(',').mapNotNull { it.toDoubleOrNull() }
-                if (f.size == 3) pairs[k] = doubleArrayOf(f[0], f[1], f[2])
+                val s = j.optString(k)
+                val c1 = s.indexOf(',')
+                if (c1 < 0) continue
+                val c2 = s.indexOf(',', c1 + 1)
+                if (c2 < 0) continue
+                val v0 = parseDoubleSlice9650(s, 0, c1, Double.NaN)
+                val v1 = parseDoubleSlice9650(s, c1 + 1, c2, Double.NaN)
+                val v2 = parseDoubleSlice9650(s, c2 + 1, s.length, Double.NaN)
+                if (!v0.isNaN() && !v1.isNaN() && !v2.isNaN()) pairs[k] = doubleArrayOf(v0, v1, v2)
             }
         }
     }

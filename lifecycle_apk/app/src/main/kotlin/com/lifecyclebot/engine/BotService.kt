@@ -1989,9 +1989,12 @@ class BotService : Service() {
     private val MARK_RESCUE_MAX_AGE_MS_7807 = 3_000L
     private val MARK_RESCUE_STUCK_MS_7807 = 30_000L
     private val markRescueExecutor7807: java.util.concurrent.ExecutorService =
-        java.util.concurrent.Executors.newCachedThreadPool { r ->
-            Thread(r, "AATE-MarkRescue-7807").apply { isDaemon = true }
-        }
+        java.util.concurrent.ThreadPoolExecutor(
+            4, 4, 30L, java.util.concurrent.TimeUnit.SECONDS,
+            java.util.concurrent.LinkedBlockingQueue<Runnable>(16),
+            { r -> Thread(r, "AATE-MarkRescue-7807").apply { isDaemon = true } },
+            java.util.concurrent.ThreadPoolExecutor.CallerRunsPolicy(),
+        ).apply { allowCoreThreadTimeOut(true) }
     private val markRescueDispatcher7807: CoroutineDispatcher = markRescueExecutor7807.asCoroutineDispatcher()
 
     // V5.0.7807 — the two latency-critical held-position loops (1 Hz mark loop
@@ -2000,12 +2003,15 @@ class BotService : Service() {
     // botLoopExecutor note: wedged JNI socket reads never yield). When intake
     // saturated IO, the held-position loops queued for a thread behind
     // discovery. They now own a small dedicated pool that discovery cannot
-    // reach (Field Manual L240). Cached (elastic) so an iteration the 7283
-    // supervisor abandons cannot exhaust it.
+    // reach (Field Manual L240). Bounded (V5.0.9650) so idle threads expire and
+    // runaway thread proliferation cannot occur under load.
     private val hotPathExecutor7807: java.util.concurrent.ExecutorService =
-        java.util.concurrent.Executors.newCachedThreadPool { r ->
-            Thread(r, "AATE-HeldHotPath-7807").apply { isDaemon = true; priority = Thread.NORM_PRIORITY + 1 }
-        }
+        java.util.concurrent.ThreadPoolExecutor(
+            8, 8, 30L, java.util.concurrent.TimeUnit.SECONDS,
+            java.util.concurrent.LinkedBlockingQueue<Runnable>(32),
+            { r -> Thread(r, "AATE-HeldHotPath-7807").apply { isDaemon = true; priority = Thread.NORM_PRIORITY + 1 } },
+            java.util.concurrent.ThreadPoolExecutor.CallerRunsPolicy(),
+        ).apply { allowCoreThreadTimeOut(true) }
     private val hotPathDispatcher7807: CoroutineDispatcher = hotPathExecutor7807.asCoroutineDispatcher()
 
     private fun markRescuePhase7807(phase: String) { markRescuePhaseName7807 = phase }

@@ -31995,7 +31995,12 @@ class Executor(
         } catch (_: Throwable) { null }
     }
     private val sanityPool9201: java.util.concurrent.ExecutorService by lazy {
-        java.util.concurrent.Executors.newCachedThreadPool { r -> Thread(r, "buy-sanity-9201").apply { isDaemon = true } }
+        java.util.concurrent.ThreadPoolExecutor(
+            4, 4, 30L, java.util.concurrent.TimeUnit.SECONDS,
+            java.util.concurrent.LinkedBlockingQueue<Runnable>(16),
+            { r -> Thread(r, "buy-sanity-9201").apply { isDaemon = true } },
+            java.util.concurrent.ThreadPoolExecutor.CallerRunsPolicy(),
+        ).apply { allowCoreThreadTimeOut(true) }
     }
 
     private fun prepareJupiterBuy8090(

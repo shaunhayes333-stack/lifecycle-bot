@@ -168,6 +168,28 @@ object SharedHttpClient {
             "max=${sharedDispatcher.maxRequests}/${sharedDispatcher.maxRequestsPerHost}]"
     } catch (_: Throwable) { "dispatcher8305[-]" }
 
+    /**
+     * V5.0.9650 — shared WebSocket dispatcher & client (replaces standalone OkHttpClient.Builder() per stream).
+     * Omits the HTTP callTimeout(12s) and HTTP body-cap/rate-limit interceptors while sharing the DNS cache,
+     * WireSockets9391 byte counter, connection pool, and a bounded dispatcher. Callers MUST NOT shut down
+     * client.dispatcher.executorService on stream stop.
+     */
+    private val wsDispatcher: Dispatcher = Dispatcher().apply {
+        maxRequests = 16
+        maxRequestsPerHost = 6
+    }
+    private val wsBase: OkHttpClient = OkHttpClient.Builder()
+        .dispatcher(wsDispatcher)
+        .connectionPool(okhttp3.ConnectionPool(8, 5, TimeUnit.MINUTES))
+        .dns(CachedDns9157)
+        .socketFactory(WireSockets9391.factory)
+        .connectTimeout(10, TimeUnit.SECONDS)
+        .readTimeout(0, TimeUnit.MILLISECONDS)
+        .build()
+
+    /** Returns a new WebSocket builder backed by the shared WebSocket connection pool/dispatcher. */
+    fun wsBuilder(): OkHttpClient.Builder = wsBase.newBuilder()
+
     /** Returns a new builder backed by the shared connection pool/dispatcher. */
     fun builder(): OkHttpClient.Builder = base.newBuilder()
 }

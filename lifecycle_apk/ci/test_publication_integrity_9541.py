@@ -10,9 +10,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 EXECUTOR = ROOT / "app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt"
-EXPECTED_BYTES = 2_255_126
-EXPECTED_LINES = 34_097
-EXPECTED_SHA256 = '65d64210826ee3f77b5b651e7f1eea3130502fc11145be50039aa5f435b796bc'
+EXPECTED_BYTES = 2_255_380
+EXPECTED_LINES = 34_102
+EXPECTED_SHA256 = '24ef613882b5080fbecdff2652d4f1715089fab69acc1a310227e1b1f94c765a'
 
 
 def main() -> None:

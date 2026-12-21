@@ -15,15 +15,21 @@ class Aate9628OneCheckPerCoinTest {
     private val other = "Zone9628AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
     private fun src(path: String) = File("src/main/kotlin/com/lifecyclebot/$path").readText()
 
-    @Test fun aPumpLaunchUnderTenThousandIsAnsweredOnceForEveryLane() {
-        assertEquals("ENTRY_ZONE_PUMP_LAUNCH_BELOW_10K_9627", EntryZone9627.coinDoor9628(pump, 3_332.0))
-        assertEquals("ENTRY_ZONE_PUMP_LAUNCH_BELOW_10K_9627", EntryZone9627.coinDoor9628(pump, 9_999.0))
+    @Test fun aPumpLaunchFromTwoThousandIsAssessedByLanesAndBelowTwoThousandWaits() {
+        assertEquals("ENTRY_ZONE_PUMP_LAUNCH_BELOW_2K_9650", EntryZone9627.coinDoor9628(pump, 1_999.0))
+        assertNull("early assessment starts at \$2k (9650)", EntryZone9627.coinDoor9628(pump, 2_000.0))
+        assertNull("tokens between \$2k and \$10k reach specialist lanes", EntryZone9627.coinDoor9628(pump, 3_332.0))
+        assertNull(EntryZone9627.coinDoor9628(pump, 9_999.0))
         assertNull(EntryZone9627.coinDoor9628(pump, 10_000.0))
-        assertNull("other launchpads keep their lane zones", EntryZone9627.coinDoor9628(other, 3_000.0))
+        assertNull("other launchpads keep their lane zones", EntryZone9627.coinDoor9628(other, 1_000.0))
         assertNull("an unread cap is not answered here; the buy door refuses it", EntryZone9627.coinDoor9628(pump, null))
         assertNull(EntryZone9627.coinDoor9628(pump, Double.NaN))
-        assertNull("warm band: the safety read runs", EntryZone9627.coinDoor9628(pump, 8_000.0, EntryZone9627.WARM_FROM_MCAP_USD_9628))
-        assertEquals("ENTRY_ZONE_PUMP_LAUNCH_BELOW_10K_9627", EntryZone9627.coinDoor9628(pump, 4_000.0, EntryZone9627.WARM_FROM_MCAP_USD_9628))
+        assertNull("warm band opens at \$2k", EntryZone9627.coinDoor9628(pump, 2_000.0, EntryZone9627.WARM_FROM_MCAP_USD_9628))
+        assertEquals("ENTRY_ZONE_PUMP_LAUNCH_BELOW_2K_9650", EntryZone9627.coinDoor9628(pump, 1_500.0, EntryZone9627.WARM_FROM_MCAP_USD_9628))
+        assertEquals(EntryZone9627.LiquidityState9650.UNREAD_LIQUIDITY, EntryZone9627.classifyLiquidity9650(null, 1_000.0))
+        assertEquals(EntryZone9627.LiquidityState9650.UNREAD_LIQUIDITY, EntryZone9627.classifyLiquidity9650(0.0, 1_000.0))
+        assertEquals(EntryZone9627.LiquidityState9650.VERIFIED_INSUFFICIENT_LIQUIDITY, EntryZone9627.classifyLiquidity9650(400.0, 1_000.0))
+        assertEquals(EntryZone9627.LiquidityState9650.VERIFIED_EXECUTABLE_LIQUIDITY, EntryZone9627.classifyLiquidity9650(2_500.0, 1_000.0))
     }
 
     @Test fun crossingTenThousandWakesOnlyACoinTheDoorRefused() {

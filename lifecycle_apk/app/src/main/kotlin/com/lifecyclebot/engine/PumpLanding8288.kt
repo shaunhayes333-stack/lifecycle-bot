@@ -119,7 +119,12 @@ object PumpLanding8288 {
     }
 
     private val pool8288 by lazy {
-        java.util.concurrent.Executors.newCachedThreadPool { r -> Thread(r, "AATE-PumpBlockhash-8288").apply { isDaemon = true } }
+        java.util.concurrent.ThreadPoolExecutor(
+            4, 4, 30L, java.util.concurrent.TimeUnit.SECONDS,
+            java.util.concurrent.LinkedBlockingQueue<Runnable>(16),
+            { r -> Thread(r, "AATE-PumpBlockhash-8288").apply { isDaemon = true } },
+            java.util.concurrent.ThreadPoolExecutor.CallerRunsPolicy(),
+        ).apply { allowCoreThreadTimeOut(true) }
     }
 
     /**

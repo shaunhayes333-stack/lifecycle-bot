@@ -15,7 +15,12 @@ import java.util.concurrent.atomic.AtomicLong
  * timed-out read is 0.0, as before.
  */
 object PreBuyRead9163 {
-    private val pool = Executors.newCachedThreadPool { r -> Thread(r, "preBuyRead9163").apply { isDaemon = true } }
+    private val pool = java.util.concurrent.ThreadPoolExecutor(
+        4, 4, 30L, TimeUnit.SECONDS,
+        java.util.concurrent.LinkedBlockingQueue<Runnable>(16),
+        { r -> Thread(r, "preBuyRead9163").apply { isDaemon = true } },
+        java.util.concurrent.ThreadPoolExecutor.CallerRunsPolicy(),
+    ).apply { allowCoreThreadTimeOut(true) }
     private val started = AtomicLong(0L)
     private val awaitedMs = AtomicLong(0L)
     private val awaited = AtomicLong(0L)

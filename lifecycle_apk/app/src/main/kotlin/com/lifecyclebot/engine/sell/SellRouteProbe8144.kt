@@ -38,7 +38,12 @@ object SellRouteProbe8144 {
     private val jsonMt8144 = "application/json".toMediaType()
 
     private val pool8144: java.util.concurrent.ExecutorService by lazy {
-        java.util.concurrent.Executors.newCachedThreadPool { r -> Thread(r, "sellroute-probe-8144").apply { isDaemon = true } }
+        java.util.concurrent.ThreadPoolExecutor(
+            6, 6, 30L, java.util.concurrent.TimeUnit.SECONDS,
+            java.util.concurrent.LinkedBlockingQueue<Runnable>(24),
+            { r -> Thread(r, "sellroute-probe-8144").apply { isDaemon = true } },
+            java.util.concurrent.ThreadPoolExecutor.CallerRunsPolicy(),
+        ).apply { allowCoreThreadTimeOut(true) }
     }
     private val http8144 by lazy {
         com.lifecyclebot.network.SharedHttpClient.builder()

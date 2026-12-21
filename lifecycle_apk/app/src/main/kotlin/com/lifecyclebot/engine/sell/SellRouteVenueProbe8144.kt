@@ -32,7 +32,12 @@ object SellRouteVenueProbe8144 {
     private val cache8144 = ConcurrentHashMap<String, Probe8144>()
     private val inFlight8144 = ConcurrentHashMap.newKeySet<String>()
     private val executor8144: java.util.concurrent.ExecutorService by lazy {
-        java.util.concurrent.Executors.newCachedThreadPool { r -> Thread(r, "sellroute-venue-8144").apply { isDaemon = true } }
+        java.util.concurrent.ThreadPoolExecutor(
+            6, 6, 30L, java.util.concurrent.TimeUnit.SECONDS,
+            java.util.concurrent.LinkedBlockingQueue<Runnable>(24),
+            { r -> Thread(r, "sellroute-venue-8144").apply { isDaemon = true } },
+            java.util.concurrent.ThreadPoolExecutor.CallerRunsPolicy(),
+        ).apply { allowCoreThreadTimeOut(true) }
     }
 
     /** Pure: is a cached probe still usable at [nowMs]. */

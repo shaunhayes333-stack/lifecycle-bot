@@ -51,13 +51,19 @@ object ExitHotPath7809 {
     private val staleSellKeys8174 = ConcurrentHashMap.newKeySet<String>()
 
     private val unitExecutor7809: java.util.concurrent.ExecutorService =
-        java.util.concurrent.Executors.newCachedThreadPool { r ->
-            Thread(r, "AATE-ExitUnit-7809").apply { isDaemon = true; priority = Thread.NORM_PRIORITY + 2 }
-        }
+        java.util.concurrent.ThreadPoolExecutor(
+            12, 12, 30L, java.util.concurrent.TimeUnit.SECONDS,
+            java.util.concurrent.LinkedBlockingQueue<Runnable>(64),
+            { r -> Thread(r, "AATE-ExitUnit-7809").apply { isDaemon = true; priority = Thread.NORM_PRIORITY + 2 } },
+            java.util.concurrent.ThreadPoolExecutor.CallerRunsPolicy(),
+        ).apply { allowCoreThreadTimeOut(true) }
     private val normalExitExecutor7809: java.util.concurrent.ExecutorService =
-        java.util.concurrent.Executors.newCachedThreadPool { r ->
-            Thread(r, "AATE-NormalExit-7809").apply { isDaemon = true; priority = Thread.NORM_PRIORITY + 1 }
-        }
+        java.util.concurrent.ThreadPoolExecutor(
+            8, 8, 30L, java.util.concurrent.TimeUnit.SECONDS,
+            java.util.concurrent.LinkedBlockingQueue<Runnable>(64),
+            { r -> Thread(r, "AATE-NormalExit-7809").apply { isDaemon = true; priority = Thread.NORM_PRIORITY + 1 } },
+            java.util.concurrent.ThreadPoolExecutor.CallerRunsPolicy(),
+        ).apply { allowCoreThreadTimeOut(true) }
 
     /** Pool for per-position hot-exit manage units. */
     val unitDispatcher: CoroutineDispatcher = unitExecutor7809.asCoroutineDispatcher()

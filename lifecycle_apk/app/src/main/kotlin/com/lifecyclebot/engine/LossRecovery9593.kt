@@ -47,14 +47,23 @@ object LossRecovery9593 {
         return if (candidate.isFinite()) maxOf(candidate, targetPct) else targetPct
     }
 
-    /** LiveProfitLock9499.offer: the floor candidate for a position of [costSol] whose net return peaked at [peakPct]. */
+    private val shadowWouldRaise9650 = AtomicLong(0L)
+
+    /**
+     * LiveProfitLock9499.offer: V5.0.9650 separates portfolio-level loss accounting from individual
+     * position trailing protection (21 Dec directive §23). A prior unrelated losing close must never
+     * alter another token's profit floor; what the old cross-token rule would have raised is counted
+     * as shadow telemetry only.
+     */
     fun floorFor9593(candidate: Double, peakPct: Double, costSol: Double): Double {
-        val out = floor9593(candidate, peakPct, targetPct9593(debtSol, costSol))
-        if (out.isFinite() && !(candidate.isFinite() && candidate >= out)) raised.incrementAndGet()
-        return out
+        val shadow = floor9593(candidate, peakPct, targetPct9593(debtSol, costSol))
+        if (shadow.isFinite() && !(candidate.isFinite() && candidate >= shadow)) {
+            shadowWouldRaise9650.incrementAndGet()
+        }
+        return candidate
     }
 
-    /** CanonicalFinalizedTradeBus6464: a terminal automatic LIVE close moves the debt. */
+    /** CanonicalFinalizedTradeBus6464: a terminal automatic LIVE close moves the portfolio loss-tracking ledger. */
     fun onClose9593(env: CanonicalFinalizedTradeBus6464.Envelope) {
         if (!env.terminal || !env.mode.equals("live", true) || !env.realizedPnlSol.isFinite()) return
         if (env.exitReason.contains("MANUAL", true)) return
@@ -62,13 +71,14 @@ object LossRecovery9593 {
         val after = debtAfter9593(before, env.realizedPnlSol)
         debtSol = after
         if (env.realizedPnlSol < 0.0) losses.incrementAndGet() else if (before > 0.0 && after < before) repaid.incrementAndGet()
-        try { ForensicLogger.lifecycle("LOSS_RECOVERY_9593", "mint=${env.mint} netSol=${env.realizedPnlSol} debtBefore=$before debtAfter=$after") } catch (_: Throwable) {}
+        try { ForensicLogger.lifecycle("LOSS_RECOVERY_9593", "mint=${env.mint} netSol=${env.realizedPnlSol} debtBefore=$before debtAfter=$after mode=shadow_accounting_only_9650") } catch (_: Throwable) {}
     }
 
     /** DiagnosisBrief8438. */
-    fun line9593(): String = "lossRecovery9593[debtSol=${"%.6f".format(debtSol)} lossesSet=${losses.get()} winsPaidDown=${repaid.get()} floorsRaised=${raised.get()} " +
-        "rule=after the last automatic live loss, the next position's profit floor is not below the level that repays it once its peak is clear of that level; max 40 % of cost; floor only, no size or stop change]"
+    fun line9593(): String = "lossRecovery9593[debtSol=${"%.6f".format(debtSol)} lossesSet=${losses.get()} winsPaidDown=${repaid.get()} floorsRaised=${raised.get()} shadowWouldRaise9650=${shadowWouldRaise9650.get()} " +
+        "rule=account loss recovery is tracked for portfolio accounting/research only; individual position profit floors are never raised by another token's loss (9650)]"
 
-    internal fun resetForTest() { debtSol = 0.0; losses.set(0L); repaid.set(0L); raised.set(0L) }
+    internal fun resetForTest() { debtSol = 0.0; losses.set(0L); repaid.set(0L); raised.set(0L); shadowWouldRaise9650.set(0L) }
     internal fun debtForTest(): Double = debtSol
+    internal fun shadowWouldRaiseForTest9650(): Long = shadowWouldRaise9650.get()
 }

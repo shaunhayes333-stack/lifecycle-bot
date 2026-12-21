@@ -1019,7 +1019,7 @@ object PumpFunWS {
         createStreamObserved7432.set(false)
         migrationStreamObserved7432.set(false)
         ErrorLogger.info(TAG, "trade stream ${if (tradeStreamKeyed7284()) "KEYED" else "NO_KEY — launches only (Settings > PumpPortal data key)"}")
-        client = OkHttpClient.Builder()
+        client = SharedHttpClient.wsBuilder()
             .socketFactory(WireSockets9391.factory)   // V5.0.9391
             .pingInterval(20, TimeUnit.SECONDS)
             .readTimeout(0, TimeUnit.MILLISECONDS)
@@ -1031,7 +1031,7 @@ object PumpFunWS {
         running.set(false)
         try { ws?.close(1000, "client stop") } catch (_: Exception) {}
         ws = null
-        try { client?.dispatcher?.executorService?.shutdown() } catch (_: Exception) {}
+        // V5.0.9650 — dispatcher is shared via SharedHttpClient.wsBuilder(); never shut it down from one stream.
         client = null
         ErrorLogger.info(TAG, "stopped")
     }

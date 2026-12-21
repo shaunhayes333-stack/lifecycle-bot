@@ -30,11 +30,30 @@ object EntryZone9627 {
             try { sheet.mcapMax8323(l) } catch (_: Throwable) { Double.MAX_VALUE })
     }
 
-    // ── V5.0.9628 §THE_FIRST_CHECK_ANSWERS_FOR_EVERY_LANE ────────────────────────────────────────────────────────────────
-    // Owner, 18 Dec 2026: "the first check should clear any subsequent checks for the same data type." A pump.fun coin under
-    // $10k is outside every lane's live zone, so it is answered once, before any lane runs (5.0.9624: one coin read by up to
-    // eight lanes x five setups, each refusing it on the same cap). When its cap later crosses $10k the coin is woken at once.
+    // ── V5.0.9628 / V5.0.9650 §EARLY_ASSESSMENT_FROM_2K ───────────────────────────────────────────────────────────────────
+    // 21 Dec directive §10: do not block pump.fun tokens below $10k before specialist assessment. Tokens from
+    // EARLY_ASSESSMENT_MIN_MCAP_USD_9650 ($2k) to $10k now enter safety and specialist lanes for observation and
+    // qualification; the live-buy execution zone guard (refusal9627 / PUMP_LAUNCH_MIN_MCAP_USD_9627 = $10k) stays
+    // enforced in Executor.kt until separate live execution proof authorizes earlier buys.
 
+    /** V5.0.9650 — explicit liquidity read classification so unread liquidity is never collapsed to zero. */
+    enum class LiquidityState9650 {
+        UNREAD_LIQUIDITY,
+        VERIFIED_INSUFFICIENT_LIQUIDITY,
+        VERIFIED_EXECUTABLE_LIQUIDITY,
+    }
+
+    /** Pure: classify observed liquidity USD against [minExecutableUsd] without turning unread into zero. */
+    fun classifyLiquidity9650(liquidityUsd: Double?, minExecutableUsd: Double): LiquidityState9650 {
+        val liq = liquidityUsd ?: return LiquidityState9650.UNREAD_LIQUIDITY
+        if (!liq.isFinite() || liq <= 0.0) return LiquidityState9650.UNREAD_LIQUIDITY
+        return if (minExecutableUsd.isFinite() && minExecutableUsd > 0.0 && liq < minExecutableUsd)
+            LiquidityState9650.VERIFIED_INSUFFICIENT_LIQUIDITY
+        else LiquidityState9650.VERIFIED_EXECUTABLE_LIQUIDITY
+    }
+
+    /** V5.0.9650 — pump.fun launches are eligible for pre-lane specialist assessment from $2,000 mcap. */
+    const val EARLY_ASSESSMENT_MIN_MCAP_USD_9650 = 2_000.0
     const val WAKE_ORIGIN_9628 = "ZONE_CROSS_10K_9628"
     private const val MAX_WAITING_9628 = 4_000
     private val waiting9628 = Crossings9645(MAX_WAITING_9628)
@@ -80,17 +99,18 @@ object EntryZone9627 {
     private val doorRefused9628 = java.util.concurrent.atomic.AtomicLong(0)
     private val woken9628 = java.util.concurrent.atomic.AtomicLong(0)
 
-    /** Pure: the coin-level refusal before lanes, or null. An unread cap is not answered here (the buy door refuses it). */
-    fun coinDoor9628(mint: String, mcapUsd: Double?, belowUsd: Double = PUMP_LAUNCH_MIN_MCAP_USD_9627): String? {
+    /** Pure: the coin-level pre-lane refusal, or null. Pump.fun launches >= $2k are assessed by lanes; live buy stays >= $10k. */
+    fun coinDoor9628(mint: String, mcapUsd: Double?, belowUsd: Double = EARLY_ASSESSMENT_MIN_MCAP_USD_9650): String? {
         val cap = mcapUsd?.takeIf { it.isFinite() && it > 0.0 } ?: return null
-        return if (com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint) && cap < minOf(belowUsd, PUMP_LAUNCH_MIN_MCAP_USD_9627)) "ENTRY_ZONE_PUMP_LAUNCH_BELOW_10K_9627" else null
+        val floor = minOf(belowUsd, EARLY_ASSESSMENT_MIN_MCAP_USD_9650)
+        return if (com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint) && cap < floor) "ENTRY_ZONE_PUMP_LAUNCH_BELOW_2K_9650" else null
     }
 
-    /** Under this cap the door answers before the safety read; from here to $10k the safety read warms so the cross buys fast. */
-    const val WARM_FROM_MCAP_USD_9628 = 7_000.0
+    /** V5.0.9650 — early assessment & safety read run from $2k; Executor.kt still enforces the $10k live-buy zone. */
+    const val WARM_FROM_MCAP_USD_9628 = EARLY_ASSESSMENT_MIN_MCAP_USD_9650
 
     /** The coin door for [ts]; a refused coin waits for its cap to cross the floor. */
-    fun refuseBeforeLanes9628(ts: com.lifecyclebot.data.TokenState, belowUsd: Double = PUMP_LAUNCH_MIN_MCAP_USD_9627,
+    fun refuseBeforeLanes9628(ts: com.lifecyclebot.data.TokenState, belowUsd: Double = EARLY_ASSESSMENT_MIN_MCAP_USD_9650,
                               nowMs: Long = System.currentTimeMillis()): String? {
         val cap = try {
             com.lifecyclebot.engine.MarketDataIntegrity6492.trustedMarketCapUsd(ts.lastMcap, ts.symbol, "ENTRY_ZONE_9628", ts.lastLiquidityUsd)
@@ -111,7 +131,7 @@ object EntryZone9627 {
     }
 
     fun line9628(): String = "entryZone9628[doorRefused=${doorRefused9628.get()} waiting=${waiting9628.size} wokenAtCross=${woken9628.get()} started9645=${started9645.get()} returned9645=${restored9645.get()} ${receiverLine9628()} " +
-        "rule=a pump.fun coin under \$10k is refused once before any lane; crossing \$10k wakes it on that print]"
+        "rule=pre-lane assessment open from \$2k (9650); live-buy execution zone still requires \$10k in Executor (9627)]"
 
     /**
      * V5.0.9628 — a yield / hand-off names only a lane whose own zone holds the coin (5.0.9624: EXPRESS surrendered to MOONSHOT,

@@ -364,7 +364,7 @@ object HeliusEnhancedWS {
         requestedAccounts = watchAccounts.distinct()
         watchedAccounts = affordable7881(requestedAccounts)
         onTxCb = onTransaction
-        client = OkHttpClient.Builder()
+        client = SharedHttpClient.wsBuilder()
             .socketFactory(WireSockets9391.factory)   // V5.0.9391
             // V5.0.9247 — 30 s (was 20): the 4 Dec 15:48 report read falls=7 of 8 opens, every one
             //    FAILURE_SocketTimeoutException_PONG, mean open 40 s — the pong queued behind the frames, as on the standard
@@ -427,7 +427,7 @@ object HeliusEnhancedWS {
         socketOpen8795 = false
         try { ws?.close(1000, "client stop") } catch (_: Exception) {}
         ws = null
-        try { client?.dispatcher?.executorService?.shutdown() } catch (_: Exception) {}
+        // V5.0.9650 — dispatcher is shared via SharedHttpClient.wsBuilder(); never shut it down from one stream.
         client = null
         ErrorLogger.info(TAG, "stopped")
     }

@@ -56,19 +56,25 @@ object LiveFirst9269 {
 
     private val gcPressure = BlockingGcPressure()
 
-    internal fun pressureNow9269(): String = pressure9269()
-
-    private fun pressure9269(): String {
-        val heap = try { MemoryGuard7977.pressure8144().name } catch (_: Throwable) { "NORMAL" }
-        val gc = gcPressure.read(System.nanoTime() / 1_000_000L) {
+    internal fun gcPressureLevel9650(): RetentionPolicy8136.Pressure {
+        val raw = gcPressure.read(System.nanoTime() / 1_000_000L) {
             try { android.os.Debug.getRuntimeStat("art.gc.blocking-gc-time")?.toLongOrNull() ?: -1L }
             catch (_: Throwable) { -1L }
         }
-        return when {
-            heap == "CRITICAL" || heap == "HARD" -> heap
-            gc == "HARD" || heap == "NORMAL" -> gc
-            else -> heap
+        return when (raw) {
+            "CRITICAL" -> RetentionPolicy8136.Pressure.CRITICAL
+            "HARD" -> RetentionPolicy8136.Pressure.HARD
+            "SOFT" -> RetentionPolicy8136.Pressure.SOFT
+            else -> RetentionPolicy8136.Pressure.NORMAL
         }
+    }
+
+    internal fun pressureNow9269(): String = pressure9269()
+
+    private fun pressure9269(): String {
+        val gc = gcPressureLevel9650()
+        return try { MemoryGuard7977.unifiedPressureSnapshot9650(gcLevelOverride = gc).level.name }
+        catch (_: Throwable) { gc.name }
     }
 
     /** May the non-trading [job] (own period [baseMs]) run now? Counts the run or the hold. */

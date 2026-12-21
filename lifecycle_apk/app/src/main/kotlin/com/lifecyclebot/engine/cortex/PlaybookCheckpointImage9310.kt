@@ -51,8 +51,8 @@ internal class PlaybookCheckpointImage9310(
         outcomes.forEach { o ->
             if (o.n > 0.0 && o.sum.isFinite()) {
                 if (!first) out.append(','); first = false
-                SnapshotEncoding9310.quote(out, o.key); out.append(':')
-                SnapshotEncoding9310.quote(out, "${o.n},${o.sum},${o.wins}")
+                SnapshotEncoding9310.quote(out, o.key); out.append(":\"")
+                out.append(o.n).append(',').append(o.sum).append(',').append(o.wins).append('"')
             }
         }
         return out.append("}}").toString()
@@ -65,16 +65,32 @@ internal class PlaybookCheckpointImage9310(
         pending.forEachIndexed { i, (key, value) ->
             if (i > 0) append(',')
             SnapshotEncoding9310.quote(this, key); append(':')
-            SnapshotEncoding9310.quote(this, "${value.first}|${value.second}")
+            // V5.0.9650 — avoid allocating "${value.first}|${value.second}" when values need no JSON escaping.
+            val a = value.first; val b = value.second
+            if (needsNoJsonEscape9650(a) && needsNoJsonEscape9650(b)) {
+                append('"').append(a).append('|').append(b).append('"')
+            } else {
+                SnapshotEncoding9310.quote(this, "$a|$b")
+            }
         }
         append('}')
+    }
+
+    private fun needsNoJsonEscape9650(s: String): Boolean {
+        for (i in 0 until s.length) {
+            val c = s[i]
+            if (c < ' ' || c == '"' || c == '\\') return false
+        }
+        return true
     }
 
     private fun appendBook(out: StringBuilder, stats: Map<String, CortexLedger7885.Stat>) {
         out.append('{')
         stats.entries.forEachIndexed { i, (key, stat) ->
             if (i > 0) out.append(',')
-            SnapshotEncoding9310.quote(out, key); out.append(':'); SnapshotEncoding9310.quote(out, stat.encode())
+            SnapshotEncoding9310.quote(out, key)
+            // V5.0.9650 — stream directly via appendEnc9449 (digits, '.', '-', 'E', ',', '_', letters; never needs escaping).
+            out.append(":\""); stat.appendEnc9449(out); out.append('"')
         }
         out.append('}')
     }

@@ -57,11 +57,10 @@ object SellRouteEndpoint8144 {
     private const val AUTH_BLOCK_MS_8144 = 15L * 60_000L
     private const val SOFT_BACKOFF_BASE_MS_8144 = 2_000L
     private const val SOFT_BACKOFF_CAP_MS_8144 = 15_000L
-    // V5.0.9627 — owner 18 Dec: "Failed sells retry slowly". Was 45 s base / 5 min cap: one unlanded send parked a route for
-    //    45-180 s while the coin fell (9624: EfTC9D SELL_FAILED +128.9 s after broadcast, re-sent +136.6 s). Each re-send carries a
-    //    fresh blockhash, so the route now waits 10 s, 20 s, 40 s, capped at 60 s.
-    private const val UNLANDED_BACKOFF_BASE_MS_8164 = 10_000L
-    private const val UNLANDED_BACKOFF_CAP_MS_8164 = 60_000L
+    // V5.0.9650 — tighten unlanded sell-route retry from 10-60 s to 2-15 s (2 s, 4 s, 8 s, cap 15 s) so an active
+    //    protective exit never sits idle up to a minute on a dropped send. Each retry fetches a fresh blockhash.
+    private const val UNLANDED_BACKOFF_BASE_MS_8164 = 2_000L
+    private const val UNLANDED_BACKOFF_CAP_MS_8164 = 15_000L
 
     private val UNSUPPORTED_MARKERS_8144 = listOf(
         "migrat", "complete", "graduat", "not found", "no pool", "pool not", "unsupported", "invalid mint",
