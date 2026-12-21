@@ -59,8 +59,18 @@ def main() -> None:
     subprocess.check_call(
         ["git", "merge-base", "--is-ancestor", IMPLEMENTATION, head], cwd=ROOT
     )
-    for path in (CLOSE, SAFETY):
+    for path in (SAFETY,):
         assert current(path) == git("show", f"{IMPLEMENTATION}:{path}"), path
+    # Keep CloseLease.kt byte-identical to 9542 except for the intentional 5.0.9669
+    # PROFIT_LOCK/GREEN_FLOOR addition to urgentProfitCapture7965 (7yV9JzdV -60.78 pts).
+    close_9669_old = '            r.startsWith("TICK_PROFIT_LOCK") || r.startsWith("LIFECYCLE_PROFIT_")'
+    close_9669_new = (
+        '            // V5.0.9669 — match SellRouteRace8083.urgent (9664): PROFIT_LOCK_GREEN_FLOOR (7yV9JzdV -60.78 pts) and\n'
+        '            // COINEXIT_9452_PROFIT_LOCK_* must bypass the 60s soft backoff in CloseLease.acquireForLot too.\n'
+        '            r.startsWith("TICK_PROFIT_LOCK") || r.startsWith("LIFECYCLE_PROFIT_") ||\n'
+        '            r.contains("PROFIT_LOCK") || r.contains("GREEN_FLOOR")'
+    )
+    assert current(CLOSE) == git("show", f"{IMPLEMENTATION}:{CLOSE}").replace(close_9669_old, close_9669_new, 1), CLOSE
     # Keep the complete ProtectiveExitClass7807 classifier byte-identical while
     # allowing EmergencyExitDispatcher7807's thread pool to be bounded (9651).
     def protective_classifier(text: str) -> str:

@@ -1,8 +1,8 @@
 {
-  "version": "5.0.9669",
-  "baseline": "b3b0fff784796ca09ed6a5983f514f3fc78de04b",
+  "version": "5.0.9670",
+  "baseline": "bd563371430fff13f466ac189d7b29d7f728c5e7",
   "behavioral_baseline": "b7b7a63436908e3f06dab190232da50fe3e0384a",
-  "hypothesis": "Production OOM/exit/mark/giveback repair + full CI test-gate alignment (AATE 5.0.9669): (1) LearningPersistence.kt: O(1) BLOB header part-count lookup replacing BLOBPART LIKE scan, Mockito-safe compiled SQLiteStatement reuse, OOM retry catch, and saveTogetherLazy9669; (2) CloseLease.kt: add PROFIT_LOCK & GREEN_FLOOR to urgentProfitCapture7965 so already-fired locks (7yV9JzdV -60.78 pts) bypass 60s soft backoff (RAPID_FLUID_STOP stays false); (3) LockedVenueMarks7392.kt: widen providerExecutor7432 (2->4 max threads) and deadline (600->950ms inside 1,200ms book budget) to cut held-hot-mark timeouts under ~2.5s Helius latency; (4) RunnerDoctrine8584.kt: use LaneExitGrade8888-proven 0.70 keep (30% giveback, BETTER n=1,861) as cold-start liveKeep9135 default while preserving KEEP_8584=0.55 benchmark pin; (5) Align all 14 remaining CI test contracts with 5.0.9651-9662 zero-alloc optimizations and per-token authority (35/35 failures from 5.0.9662 resolved across 9668+9669) + add dedicated ARENA handoff regression test. Phone/APK/soak outcomes for 5.0.9669 remain UNPROVEN until CI publishes and device installs.",
+  "hypothesis": "Refresh pinned CloseLease.kt comparison in lifecycle_apk/ci/test_runner_trail_landing_9542.py to allow the exact 5.0.9669 PROFIT_LOCK/GREEN_FLOOR urgentProfitCapture7965 addition (keeping SAFETY, ProtectiveExitClass7807, BotService and the rest of CloseLease.kt byte-identical). Verified locally: bash lifecycle_apk/ci/cortex-jvm/run.sh exited 0 with OK (424 tests). Phone/APK/soak outcomes for 5.0.9670 remain UNPROVEN until CI publishes and device installs.",
   "authority": {
     "entry": "Earlier idle-only review without order rights. Preserve first work and recover wake claims. Bind setup, remaining upside, market units, identity and time to the specific observation. Rank ties fractionally in research. No increase to limits or promotion of Cortex.",
     "exit": "Refresh protection inputs after five seconds. Bind clock, lease, receipt and balance to the active lot. Preserve stops, ratchet, executable quote and minimum proceeds. An unknown sale stays pending.",
@@ -263,14 +263,9 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7432ForwardProgressRepairTest.kt"
   ],
   "non_regression": {
-    "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LearningPersistence.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RunnerDoctrine8584.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/sell/CloseLease.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/LockedVenueMarks7392.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7432ForwardProgressRepairTest.kt"
-    },
+    "coverage": {},
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "4f5003e9c17a301604931500abe1257b92554c35a94d00f9eec668c0f2f19bf1",
+    "tested_change": "d5fd63bb9ecdce62018cda2043f2f43b641eaafa2d2f52e093c27fbbfeea5000",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
