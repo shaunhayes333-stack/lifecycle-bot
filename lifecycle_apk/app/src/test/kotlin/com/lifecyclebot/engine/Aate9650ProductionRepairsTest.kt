@@ -406,4 +406,27 @@ class Aate9650ProductionRepairsTest {
         assertTrue("must sort dueUnpriced7737 in place", src.contains("dueUnpriced7737.sortWith { a, b -> java.lang.Long.compare(a.second, b.second) }"))
         assertTrue("Aate8521 contract preserved", src.contains("queueIndependentRefresh8521(o, observed8386, nowMs, dueUnpriced7737)"))
     }
+
+    @Test
+    fun cortexLedgerStatAndSeatCompaction9658() {
+        val label = com.lifecyclebot.engine.cortex.CortexLedger7885.labelStat8187()
+        assertEquals(com.lifecyclebot.engine.cortex.CortexLedger7885.LABEL_CAP_8187, label.cap8187, 0.0)
+        assertEquals(com.lifecyclebot.engine.cortex.CortexLedger7885.RUNNER_GROSS_PCT, label.runnerFloor8187, 0.0)
+        val def = com.lifecyclebot.engine.cortex.CortexLedger7885.Stat()
+        assertEquals(com.lifecyclebot.engine.cortex.CortexLedger7885.LABEL_CAP_8187, def.cap8187, 0.0)
+        assertEquals(Double.POSITIVE_INFINITY, def.runnerFloor8187, 0.0)
+        val real = com.lifecyclebot.engine.cortex.CortexLedger7885.realisedStat8187()
+        assertEquals(Double.POSITIVE_INFINITY, real.cap8187, 0.0)
+        assertEquals(Double.POSITIVE_INFINITY, real.runnerFloor8187, 0.0)
+        val custom = com.lifecyclebot.engine.cortex.CortexLedger7885.Stat(420.0, 77.0)
+        assertEquals(420.0, custom.cap8187, 0.0)
+        assertEquals(77.0, custom.runnerFloor8187, 0.0)
+        val seat = com.lifecyclebot.engine.cortex.CortexLedger7885.Seat(4)
+        // Touching above/below without writing leaves detached copy empty (no empty Stat allocation)
+        val emptySide = seat.above
+        assertTrue(emptySide.holdsNothing9029())
+        val cloned = seat.detached8386()
+        assertEquals(0, cloned.sidesMade8924())
+        assertEquals(0, cloned.binsMade9029())
+    }
 }

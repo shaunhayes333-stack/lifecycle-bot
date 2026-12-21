@@ -134,6 +134,36 @@ class CortexLedger7885(
         /** V5.0.8924 — the book an unmade seat side reads as (never written: only read views return it). */
         internal val EMPTY_SIDE_8924 = Stat(Double.POSITIVE_INFINITY, Double.POSITIVE_INFINITY)
         internal val EMPTY_SIDE_ENC_8924: String = Stat().encode()
+        // V5.0.9658 — 4 standard (cap8187, runnerFloor8187) combinations cover 100% of production Stat/Seat objects;
+        // encoding them in 1 Byte saves 16 bytes on every Stat (632k objects ≈ 10.1 MB) and every Seat (79k ≈ 1.26 MB).
+        private const val CF_LABEL_RUNNER_9658: Byte = 0      // (LABEL_CAP_8187, RUNNER_GROSS_PCT)
+        private const val CF_LABEL_INF_9658: Byte = 1         // (LABEL_CAP_8187, +Inf)
+        private const val CF_INF_INF_9658: Byte = 2           // (+Inf, +Inf)
+        private const val CF_INF_RUNNER_9658: Byte = 3        // (+Inf, RUNNER_GROSS_PCT)
+        private const val CF_CUSTOM_9658: Byte = 4
+        private val customBoundsLock9658 = Any()
+        private val customStatBounds9658 = java.util.WeakHashMap<Any, DoubleArray>()
+
+        private fun encodeCapFloor9658(cap: Double, floor: Double): Byte = when {
+            cap == LABEL_CAP_8187 && floor == RUNNER_GROSS_PCT -> CF_LABEL_RUNNER_9658
+            cap == LABEL_CAP_8187 && floor == Double.POSITIVE_INFINITY -> CF_LABEL_INF_9658
+            cap == Double.POSITIVE_INFINITY && floor == Double.POSITIVE_INFINITY -> CF_INF_INF_9658
+            cap == Double.POSITIVE_INFINITY && floor == RUNNER_GROSS_PCT -> CF_INF_RUNNER_9658
+            else -> CF_CUSTOM_9658
+        }
+        private fun registerCustom9658(owner: Any, cap: Double, floor: Double) {
+            synchronized(customBoundsLock9658) { customStatBounds9658[owner] = doubleArrayOf(cap, floor) }
+        }
+        private fun decodeCap9658(owner: Any, mode: Byte): Double = when (mode) {
+            CF_LABEL_RUNNER_9658, CF_LABEL_INF_9658 -> LABEL_CAP_8187
+            CF_INF_INF_9658, CF_INF_RUNNER_9658 -> Double.POSITIVE_INFINITY
+            else -> synchronized(customBoundsLock9658) { customStatBounds9658[owner]?.get(0) ?: LABEL_CAP_8187 }
+        }
+        private fun decodeFloor9658(owner: Any, mode: Byte): Double = when (mode) {
+            CF_LABEL_RUNNER_9658, CF_INF_RUNNER_9658 -> RUNNER_GROSS_PCT
+            CF_LABEL_INF_9658, CF_INF_INF_9658 -> Double.POSITIVE_INFINITY
+            else -> synchronized(customBoundsLock9658) { customStatBounds9658[owner]?.get(1) ?: Double.POSITIVE_INFINITY }
+        }
         /** Pure (V5.0.8924 / V5.0.9650): a stored side holding nothing (every numeric field 0) — zero-allocation slice scan. */
         internal fun zeroEnc8924(s: String): Boolean = zeroEncSlice9650(s, 0, s.length)
 
@@ -309,7 +339,11 @@ class CortexLedger7885(
      * The stored sums are never changed: [mean] / [variance] are the robust read (identical to the raw ones unless the
      * aggregates rule the raw mean out), [rawMean8187] / [rawVariance8187] the stored ones.
      */
-    class Stat(val cap8187: Double = LABEL_CAP_8187, val runnerFloor8187: Double = Double.POSITIVE_INFINITY) {
+    class Stat(cap8187: Double = LABEL_CAP_8187, runnerFloor8187: Double = Double.POSITIVE_INFINITY) {
+        private val capFloorMode9658: Byte = encodeCapFloor9658(cap8187, runnerFloor8187)
+        init { if (capFloorMode9658 == CF_CUSTOM_9658) registerCustom9658(this, cap8187, runnerFloor8187) }
+        val cap8187: Double get() = decodeCap9658(this, capFloorMode9658)
+        val runnerFloor8187: Double get() = decodeFloor9658(this, capFloorMode9658)
         var n = 0.0; var sum = 0.0; var sumSq = 0.0; var runners = 0.0; var wins = 0.0
         /** V5.0.8324 — runners whose label was chain-witnessed (provenance), decayed with the book. */
         var witnessed8324 = 0.0
@@ -503,8 +537,10 @@ class CortexLedger7885(
         // of 50,719 seats are regime seats; the heap map: CortexLedger7885\$Stat 41.7 MB, 455,938 objects). The sides are now
         // made on their first write; a read of an unmade side reads an empty book (the same numbers as before), and the stored
         // string of an unmade side is the empty book's, so a book persisted, restored or detached reads exactly as before.
-        private val cap8924 = cap8187
-        private val floor8924 = floor8187
+        private val capFloorMode9658: Byte = encodeCapFloor9658(cap8187, floor8187)
+        init { if (capFloorMode9658 == CF_CUSTOM_9658) registerCustom9658(this, cap8187, floor8187) }
+        private val cap8924: Double get() = decodeCap9658(this, capFloorMode9658)
+        private val floor8924: Double get() = decodeFloor9658(this, capFloorMode9658)
         private var above8924: Stat? = null
         private var below8924: Stat? = null
         val above: Stat get() = above8924 ?: Stat(cap8924, floor8924).also { above8924 = it }   // outcomes when this voter predicted above the lane mean
@@ -540,8 +576,9 @@ class CortexLedger7885(
         internal fun detached8386(): Seat = Seat(bins.size, cap8924, floor8924).also { out ->
             out.scored = scored; out.sseModel = sseModel; out.sseBase = sseBase
             out.brierModel = brierModel; out.brierBase = brierBase; out.logLossModel = logLossModel; out.logLossBase = logLossBase
-            above8924?.copyInto8386(out.above); below8924?.copyInto8386(out.below)
-            for (i in made9029.indices) made9029[i]?.copyInto8386(out.bins[i])   // V5.0.9029 — only the bins that were made
+            above8924?.takeIf { !it.holdsNothing9029() }?.copyInto8386(out.above)
+            below8924?.takeIf { !it.holdsNothing9029() }?.copyInto8386(out.below)
+            for (i in made9029.indices) made9029[i]?.takeIf { !it.holdsNothing9029() }?.copyInto8386(out.bins[i])   // V5.0.9029/9658 — skip empty Stats
         }
         private fun enc9029(b: Stat?): String = if (b == null || b.holdsNothing9029()) EMPTY_ENC_9029 else b.encode()
         fun encode(): String = buildString {

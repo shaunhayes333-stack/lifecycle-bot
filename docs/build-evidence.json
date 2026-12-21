@@ -1,8 +1,8 @@
 {
-  "version": "5.0.9657",
-  "baseline": "3662157830dc659567f6c49ba3f9f965ac28350c",
+  "version": "5.0.9658",
+  "baseline": "ee8c79167c64998825b20e0f38a7befe684acd85",
   "behavioral_baseline": "b7b7a63436908e3f06dab190232da50fe3e0384a",
-  "hypothesis": "Cumulative P0 labeler hot-loop allocation repair batch 8 (AATE 5.0.9657): ForwardReturnLabeler7731.tickOnce8442 single-lookup markForTick hit check, pre-sized dueUnpriced7737, single-call cached LabelEvidence8386.status on ineligible marks, primitive priorPx9657/priorPxAt9657 replacing boxed Pair<Double, Long> per accepted observation (JDK 21 bench 200x3,300 obs: 21,492.9->0.0 KB, -100%), and in-place sort + single pre-sized ArrayList for due7737 replacing sortedBy+map+plus chains (500 ticks x 600 due + 80 fresh + 40 shadow: 9,733.6->3,473.6 KB, -64.3%, 48.3->27.1 ms, 1.78x faster). Preserves Aate8521ForwardCoverageTest reflection/text contracts intact. Live phone/APK/soak outcomes remain UNPROVEN.",
+  "hypothesis": "Cumulative P0 live-heap compaction batch 9 (AATE 5.0.9658): encode the 4 standard (cap8187, runnerFloor8187) combinations on CortexLedger7885.Stat and CortexLedger7885.Seat in a 1-byte capFloorMode9658 (with WeakHashMap fallback for rare custom bounds), removing two 8-byte Double fields from every Stat (JDK 21 live heap bench 632,331 Stat objects: 67,856.9->57,833.6 KB, 109.9->93.7 B/obj, saving 10,023.2 KB / -14.8%, parity=true) and every Seat (~79k objects \u2248 1.2 MB additional); and skip cloning empty holdsNothing9029() sides/bins in Seat.detached8386(). Zero precision loss, zero data discarded, identical public API. Live phone/APK/soak outcomes remain UNPROVEN.",
   "authority": {
     "entry": "Earlier idle-only review without order rights. Preserve first work and recover wake claims. Bind setup, remaining upside, market units, identity and time to the specific observation. Rank ties fractionally in research. No increase to limits or promotion of Cortex.",
     "exit": "Refresh protection inputs after five seconds. Bind clock, lease, receipt and balance to the active lot. Preserve stops, ratchet, executable quote and minimum proceeds. An unknown sale stays pending.",
@@ -259,10 +259,10 @@
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ForwardReturnLabeler7731.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/CortexLedger7885.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "684b703f596cabdb611180cd4e350ba023f04d3ebc6e6dce08ac1518d3dde7b7",
+    "tested_change": "19af01049d4327c21f47610b6afaaf785f89b36b04be832c66af3e8b5bd66758",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
