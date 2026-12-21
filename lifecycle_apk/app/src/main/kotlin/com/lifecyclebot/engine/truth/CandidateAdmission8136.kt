@@ -1422,13 +1422,8 @@ object CandidateAdmission8136 {
             // wrapped key that LiveEdgeGate7877 records. The short reason addresses a different GateOutcome book.
             // Endpoint band/cheat-sheet history remains research; it cannot silently gain final refusal authority here.
             if (d != "SHEET_AVOID_8323") perCoin else {
-                // V5.0.9666 — owner-approved sanity fix (live CSV 20261221_2030: AVOID_ADVISORY 1W/7L, -0.017835 SOL = 61.6% of
-                // closed losses; sole win +0.17%). Keep R113 target-book isolation for setups without live losses, while
-                // binding immediately on LIVE when this exact (lane, setup) already has 2+ real closed live losses.
-                val liveAvoid9666 = c.live && try {
-                    com.lifecyclebot.engine.cortex.LaneCheatSheet8323.liveProvenAvoid9666(c.lane, setup)
-                } catch (_: Throwable) { false }
-                val binds = perCoin && (GateOutcome8418.doorProtects8715(SHEET_AVOID_TARGET_REASON_9465, c.lane) || liveAvoid9666)
+                // V5.0.9672 — removed liveAvoid9666 (9666): a 2-trade aggregate setup mean must not gain independent refusal authority over individual tokens.
+                val binds = perCoin && GateOutcome8418.doorProtects8715(SHEET_AVOID_TARGET_REASON_9465, c.lane)
                 if (!binds) try {
                     // Reuse the existing advisory producer so a door that stands aside continues to learn its target record.
                     ForwardReturnLabeler7731.noteOverriddenDoor8715(c.mint, c.lane, SHEET_AVOID_TARGET_REASON_9465, atMs)

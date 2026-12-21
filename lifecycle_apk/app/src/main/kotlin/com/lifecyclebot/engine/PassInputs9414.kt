@@ -67,19 +67,11 @@ object PassInputs9414 {
     )
 
     /**
-     * V5.0.9651 — returns true only when a non-open, non-urgent pass carries the exact same evidence
-     * fingerprint (revision, history size, price bucket, liquidity, mcap, V3 score, open flag, and
-     * 30 s clock bucket) as the mint's previous completed pass. Any evidence change, new clock bucket,
-     * open position, or armed fire always runs.
+     * V5.0.9672 — restored to measurement-only (reverts 5.0.9651 skip authority).
+     * A 30 s evidence-hash bucket cannot prove execution readiness (wallet, balance, liquidity proof,
+     * cooldown or slot availability) is unchanged, so PassInputs9414 must never veto a decision pass.
      */
-    fun shouldSkipUnchanged9651(mint: String, fp: Long?, origin: String, isOpen: Boolean): Boolean {
-        if (isOpen || fp == null || mint.isBlank()) return false
-        if (origin in NON_SKIPPABLE_ORIGINS_9651) return false
-        val prev = last[mint] ?: return false
-        if (prev.fp != fp) return false
-        skippedUnchanged9651.incrementAndGet()
-        return true
-    }
+    fun shouldSkipUnchanged9651(mint: String, fp: Long?, origin: String, isOpen: Boolean): Boolean = false
 
     /** A pass of [mint] from [origin] that read [fp] ended at [gate] (null gate = it reached the lanes without a named stop). */
     fun completed9414(mint: String, origin: String, fp: Long?, gate: String?) {
@@ -98,5 +90,5 @@ object PassInputs9414 {
     fun line9414(): String = "passInputs9414{passes=${passes.get()} skippedUnchanged9651=${skippedUnchanged9651.get()} sameInputsAsPrevious{" +
         same.entries.sortedByDescending { it.value.get() }.joinToString(" ") { "${it.key}=${it.value.get()}" } + "} ofThoseSameGate{" +
         sameGate.entries.sortedByDescending { it.value.get() }.joinToString(" ") { "${it.key}=${it.value.get()}" } +
-        "} rule=a pass whose evidence revision, history, price, liquidity, cap, V3, position and 30 s clock all match the coin's previous pass; non-urgent unchanged flat passes skip (9651)}"
+        "} rule=measurement only (9672 restored pre-9651 evaluation completeness; zero passes skipped on hash bucket)}"
 }

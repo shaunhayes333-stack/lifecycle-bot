@@ -212,7 +212,7 @@ class Aate9650ProductionRepairsTest {
         val fp = PassInputs9414.fold9414(10L, 12, 0.001, 25_000.0, 100_000.0, 72, open = false, nowMs = 60_000L)
         assertFalse(PassInputs9414.shouldSkipUnchanged9651(mint, fp, "SUPERVISOR", isOpen = false))
         PassInputs9414.completed9414(mint, "SUPERVISOR", fp, "LANES")
-        assertTrue(PassInputs9414.shouldSkipUnchanged9651(mint, fp, "SUPERVISOR", isOpen = false))
+        assertFalse("9672: unchanged 30s hash bucket never skips a decision pass", PassInputs9414.shouldSkipUnchanged9651(mint, fp, "SUPERVISOR", isOpen = false))
         assertFalse("open positions never skip", PassInputs9414.shouldSkipUnchanged9651(mint, fp, "SUPERVISOR", isOpen = true))
         assertFalse("armed fires never skip", PassInputs9414.shouldSkipUnchanged9651(mint, fp, "LAUNCH_RULE_8949", isOpen = false))
         assertFalse("changed evidence never skips", PassInputs9414.shouldSkipUnchanged9651(mint, fp + 1L, "SUPERVISOR", isOpen = false))

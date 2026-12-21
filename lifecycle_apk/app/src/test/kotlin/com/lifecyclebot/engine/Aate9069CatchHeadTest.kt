@@ -110,6 +110,19 @@ class Aate9069CatchHeadTest {
         assertFalse("a later read is not the graded entry", h.stands9069(1_000L, 2_000L + CatchHead9069.FIRE_TTL_MS_9069))
     }
 
+    @Test fun invalidRowDoesNotConsumeMatchingPath9672() {
+        val research = sequenceOf(
+            "{\"t\":1800000000000,\"horizonMs\":3600000,\"mint\":\"Ameteora\",\"lane\":\"SHITCOIN\",\"cost\":3,\"gross\":40,\"peakPct\":60,\"minPct\":-3,\"reason\":\"NATIVE_READY\",\"path9013\":{\"dip\":-3,\"tPeakS\":300,\"gb5\":null}}"
+        )
+        val dataset = sequenceOf(
+            "{\"t\":1800000000000,\"horizonMs\":900000,\"mint\":\"Ameteora\",\"lane\":\"SHITCOIN\",\"liq\":5000,\"age\":1.4,\"cost\":3,\"net\":-12}",
+            "{\"t\":1800000000000,\"horizonMs\":900000,\"mint\":\"Ameteora\",\"lane\":\"SHITCOIN\",\"liq\":5000,\"mcap\":9000,\"age\":1.4,\"cost\":3,\"net\":-12}",
+        )
+        val out = h.rowsOf9069(research, dataset, epochMs = 0L)
+        assertEquals("invalid row missing mcap must not consume the matching research path before a valid row arrives", 1, out.size)
+        assertEquals("Ameteora", out[0].mint)
+    }
+
     @Test fun anAdmittedPickHoldsOnItsStop() {
         val f = h.fit9069(rows(2_000, 1_800_000_000_000L), 1_800_000_000_000L)!!
         h.publishForTest9069(f)

@@ -3767,7 +3767,7 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
-          "contains": "val binds = perCoin && (GateOutcome8418.doorProtects8715(SHEET_AVOID_TARGET_REASON_9465, c.lane) || liveAvoid9666)"
+          "contains": "val binds = perCoin && GateOutcome8418.doorProtects8715(SHEET_AVOID_TARGET_REASON_9465, c.lane)"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
@@ -3786,6 +3786,12 @@
           "change": "Live CSV 20261221_2030 proved AVOID_ADVISORY went 1W/7L (-0.017835 SOL, -13.33% avg = 61.6% of closed losses; sole win +0.17%). Keep R113 endpoint/short-key target-book isolation intact while binding SHEET_AVOID_8323 on LIVE whenever LaneCheatSheet8323.liveProvenAvoid9666 confirms 2+ real closed live losses on that exact (lane, setup).",
           "datamap": "## 5.0.9465. Individual-token evidence owns selection, hunter continuity and attributable exits (9465)",
           "approval": "Owner 21 Dec: \"change what ever rules no l9nger apply or make sense. all changes should be sanity checked. anything you see broken or needing upgrading correction etc do it. ensure good behaviour is retained\""
+        },
+        {
+          "version": "5.0.9672",
+          "change": "Removed liveAvoid9666 2-trade aggregate setup-mean binding path after source audit flagged it as an added historical veto on individual tokens. Restores exact R113 perCoin && doorProtects8715 binding until backed by paired per-token replay.",
+          "datamap": "## 5.0.9465. Individual-token evidence owns selection, hunter continuity and attributable exits (9465)",
+          "approval": "Owner 21 Dec source-audit directive: remove unverified semantic trading vetoes introduced during memory optimisation."
         }
       ]
     },

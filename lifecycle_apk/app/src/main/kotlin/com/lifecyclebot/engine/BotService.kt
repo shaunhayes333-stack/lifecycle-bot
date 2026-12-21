@@ -1991,7 +1991,7 @@ class BotService : Service() {
     private val markRescueExecutor7807: java.util.concurrent.ExecutorService =
         java.util.concurrent.ThreadPoolExecutor(
             4, 4, 30L, java.util.concurrent.TimeUnit.SECONDS,
-            java.util.concurrent.LinkedBlockingQueue<Runnable>(16),
+            java.util.concurrent.LinkedBlockingQueue<Runnable>(64),
             { r -> Thread(r, "AATE-MarkRescue-7807").apply { isDaemon = true } },
             java.util.concurrent.ThreadPoolExecutor.CallerRunsPolicy(),
         ).apply { allowCoreThreadTimeOut(true) }
@@ -2008,7 +2008,7 @@ class BotService : Service() {
     private val hotPathExecutor7807: java.util.concurrent.ExecutorService =
         java.util.concurrent.ThreadPoolExecutor(
             8, 8, 30L, java.util.concurrent.TimeUnit.SECONDS,
-            java.util.concurrent.LinkedBlockingQueue<Runnable>(32),
+            java.util.concurrent.LinkedBlockingQueue<Runnable>(64),
             { r -> Thread(r, "AATE-HeldHotPath-7807").apply { isDaemon = true; priority = Thread.NORM_PRIORITY + 1 } },
             java.util.concurrent.ThreadPoolExecutor.CallerRunsPolicy(),
         ).apply { allowCoreThreadTimeOut(true) }

@@ -237,13 +237,14 @@ object CatchHead9069 {
             if (launchMint9071(key.substringBeforeLast('|'))) continue   // V5.0.9071 — not for launches
             val o = try { org.json.JSONObject(line) } catch (_: Throwable) { continue }
             val lane = o.optString("lane", "")
-            // Removing consumed (key, lane) eliminates HashSet<Pair<String, String>> allocations.
-            val p = byLane.remove(lane) ?: continue
-            if (byLane.isEmpty()) paths.remove(key)
+            // V5.0.9672 — validate lane, mcap and venue provenance BEFORE removing (key, lane) from paths (fixes 9652 ordering defect).
+            val p = byLane[lane] ?: continue
             if (lane.trim().uppercase() !in EdgeModel8537.LANES || !o.optDouble("mcap", Double.NaN).isFinite()) continue
             val rawMint = ResearchAsset9085.identity(o)
             // the venue-price provenance gate every learner of the dataset applies (EdgeModel8537.venueScopedForLearning8663)
             if (!EdgeModel8537.venueScopedForLearning8663(rawMint, if (o.has("modelEpoch")) o.optInt("modelEpoch") else null)) continue
+            byLane.remove(lane)
+            if (byLane.isEmpty()) paths.remove(key)
             val mint = mintPool.getOrPut(rawMint) { rawMint }
             out.add(Row9069(mint, o.optLong("t", 0L), TreeRanker8737.rowVector9069(o, mint, lane), p))
         }
