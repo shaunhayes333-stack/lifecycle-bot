@@ -453,10 +453,8 @@ object SellAmountAuthority {
         // V5.0.8488 — the warm proven holding (no read issued) for every exit class before the whole-wallet read: a proof
         // wait polled that read on backoff while the same mint's holding was proven seconds earlier.
         warmHolding8488(mint, wallet?.publicKeyB58.orEmpty())?.let { return it }
-        if (!skipWholeWalletRetry9676) {
-            val normal = resolve(mint, wallet)
-            if (normal is Resolution.Confirmed || normal is Resolution.Zero) return normal
-        }
+        val normal = if (skipWholeWalletRetry9676) Resolution.Unknown else resolve(mint, wallet)
+        if (normal is Resolution.Confirmed || normal is Resolution.Zero) return normal
         multiProviderHeld8144(mint, wallet)?.let { return it }   // V5.0.8144
         if (!emergency7815) consumeProofReady(mint)?.let { return it }
 

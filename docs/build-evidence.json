@@ -1,8 +1,8 @@
 {
-  "version": "5.0.9676",
-  "baseline": "7275f1badbe0ed1d392900805b27961265c1d85a",
+  "version": "5.0.9677",
+  "baseline": "c710d0edb2a26d68ce5a28c18fc830d99c416593",
   "behavioral_baseline": "b7b7a63436908e3f06dab190232da50fe3e0384a",
-  "hypothesis": "Targeted reliability and AbortPolicy safety repairs (AATE 5.0.9676) addressing the three pre-sign-off findings: (1) PreBuyRead9163 returns Double.NaN (unknown) instead of 0.0 on RejectedExecutionException so saturated pre-buy reads never fabricate zero prior balance on top-ups; (2) QuoteHedge9116 adds dedicated nestedPool9676 (8 threads) and JupiterApi routes nested v2/v6 build races to it so 4 concurrent buys cannot self-starve the outer 12-thread pool and lose quotes under AbortPolicy; (3) SellAmountAuthority adds resolveForExitNoRetry9676 (preserving exact resolveForExit signature/block body for GoldenTapeRegressionTest:14177) so ProcessorAmountPlanner skips a redundant 3rd synchronous whole-wallet RPC read and surfaces BALANCE_UNKNOWN_8502:<Resolution> cause. Trading behavior replay (21 fixtures / 141 runner rows) remains blocked on missing raw JSONL/pipeline datasets in VM; phone/APK/soak outcomes remain UNPROVEN.",
+  "hypothesis": "Minimal compile-blocker fix (AATE 5.0.9677) for SellAmountAuthority.kt:497 where normal went out of scope in resolveForExitBody9676 after 9676 wrapped resolve(mint, wallet) in if (!skipWholeWalletRetry9676). Defining val normal = if (skipWholeWalletRetry9676) Resolution.Unknown else resolve(mint, wallet) before the Confirmed/Zero early return restores compilation and preserves the no-retry path without treating unknown balance as zero. 5.0.9649 remains the last verified paper build; phone/APK/soak outcomes remain UNPROVEN.",
   "authority": {
     "entry": "Earlier idle-only review without order rights. Preserve first work and recover wake claims. Bind setup, remaining upside, market units, identity and time to the specific observation. Rank ties fractionally in research. No increase to limits or promotion of Cortex.",
     "exit": "Refresh protection inputs after five seconds. Bind clock, lease, receipt and balance to the active lot. Preserve stops, ratchet, executable quote and minimum proceeds. An unknown sale stays pending.",
@@ -266,14 +266,10 @@
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PreBuyRead9163.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ProcessorAmountPlanner.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/sell/SellAmountAuthority.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/JupiterApi.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/QuoteHedge9116.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/sell/SellAmountAuthority.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "9fd305859a16d407bea3522e7ec6f7a75be7bda93792830d1840e969a83cd175",
+    "tested_change": "30eaa55b3a4414e17015f250e2e0a0462ffb97fa15764a15a3b3ad4377a9796e",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],

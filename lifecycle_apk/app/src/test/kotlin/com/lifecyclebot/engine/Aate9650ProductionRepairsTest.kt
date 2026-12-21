@@ -691,5 +691,13 @@ class Aate9650ProductionRepairsTest {
         val planner = src("engine/ProcessorAmountPlanner.kt")
         assertTrue(planner.contains("resolveForExitNoRetry9676(ts.mint, wallet, reason)"))
         assertTrue(planner.contains("BALANCE_UNKNOWN_8502:\$cause"))
+        assertEquals(
+            com.lifecyclebot.engine.sell.SellAmountAuthority.Resolution.Unknown,
+            com.lifecyclebot.engine.sell.SellAmountAuthority.resolveForExitNoRetry9676(
+                "NoRetryUnknown9677AAAAAAAAAAAAAAAAAAAAAAAAAA",
+                null,
+                "PROFIT_LOCK",
+            ),
+        )
     }
 }
