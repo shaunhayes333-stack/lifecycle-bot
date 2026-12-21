@@ -1107,6 +1107,13 @@ object LanePlaybook7907 {
     private val pendingTiming8094 = ConcurrentHashMap<String, String>()
 
     private val books = HashMap<String, Book>()          // lane
+    // V5.0.9656 — per-lane revision + cached JSON so unchanged lanes are never cloned or re-encoded on checkpoint.
+    private val bookLaneRev9656 = HashMap<String, Long>()
+    private val timingLaneRev9656 = HashMap<String, Long>()
+    private val cachedBookLaneRev9656 = HashMap<String, Long>()
+    private val cachedTimingLaneRev9656 = HashMap<String, Long>()
+    private val cachedBookLaneJson9656 = HashMap<String, String>()
+    private val cachedTimingLaneJson9656 = HashMap<String, String>()
     private val pending = ConcurrentHashMap<String, Pair<String, String>>()   // mint|labelLane -> (lane, setup)
     // Additive 8372 sidecar. Legacy maps, aggregates and their codecs are retained unchanged;
     // only callers supplying an exact decision timestamp use the new revision path.
@@ -2604,14 +2611,17 @@ object LanePlaybook7907 {
                 val stamp = books.getOrPut(lane) { Book() }.stats.getOrPut(setup) { CortexLedger7885.labelStat8187() }
                     .add(y.coerceIn(CortexLedger7885.Y_MIN, CortexLedger7885.Y_MAX), g.isFinite() && g >= CortexLedger7885.RUNNER_GROSS_PCT)  // V5.0.8322 — raw
                 LaneCheatSheet8323.noteLabel8323(lane, setup, y.coerceIn(CortexLedger7885.Y_MIN, CortexLedger7885.Y_MAX), g.isFinite() && g >= CortexLedger7885.RUNNER_GROSS_PCT)  // V5.0.8323 — runner average (raw, 8322)
-                val timingStamp8372 = if (timing8094 != null && timing8094 != TIMING_UNKNOWN_8094) timingBooks8094.getOrPut(lane) { HashMap() }
-                    .getOrPut("$setup|$timing8094") { CortexLedger7885.labelStat8187() }
-                    .add(y.coerceIn(CortexLedger7885.Y_MIN, CortexLedger7885.Y_MAX), g.isFinite() && g >= CortexLedger7885.RUNNER_GROSS_PCT)  // V5.0.8322 — raw
-                    else Double.NaN
+                val timingStamp8372 = if (timing8094 != null && timing8094 != TIMING_UNKNOWN_8094) {
+                    timingLaneRev9656[lane] = (timingLaneRev9656[lane] ?: 0L) + 1L
+                    timingBooks8094.getOrPut(lane) { HashMap() }
+                        .getOrPut("$setup|$timing8094") { CortexLedger7885.labelStat8187() }
+                        .add(y.coerceIn(CortexLedger7885.Y_MIN, CortexLedger7885.Y_MAX), g.isFinite() && g >= CortexLedger7885.RUNNER_GROSS_PCT)  // V5.0.8322 — raw
+                } else Double.NaN
                 exactContributions8372[setup] = LaneSetupEpisodes8372.Contribution(stamp,
                     y.coerceIn(CortexLedger7885.Y_MIN, CortexLedger7885.Y_MAX), g, timingStamp8372)
                 stamp
             }
+            bookLaneRev9656[lane] = (bookLaneRev9656[lane] ?: 0L) + 1L
             if (exact8372 != null) episodes8372.record(exact8372, exactContributions8372, System.currentTimeMillis())
             else {
                 if (graded7997.size >= 8_000) graded7997.entries.minByOrNull { it.value.atMs }?.key?.let { graded7997.remove(it) }
@@ -2782,12 +2792,14 @@ object LanePlaybook7907 {
                             val lj = tj.optJSONObject(l) ?: continue
                             val tb = timingBooks8094.getOrPut(l) { HashMap() }
                             for (k in lj.keys()) tb[k] = CortexLedger7885.labelStat8187().also { it.decode(lj.optString(k)) }
+                            timingLaneRev9656[l] = (timingLaneRev9656[l] ?: 0L) + 1L
                         }
                         continue
                     }
                     val j = o.optJSONObject(lane) ?: continue
                     val b = books.getOrPut(lane) { Book() }
                     for (k in j.keys()) b.stats[k] = CortexLedger7885.labelStat8187().also { it.decode(j.optString(k)) }
+                    bookLaneRev9656[lane] = (bookLaneRev9656[lane] ?: 0L) + 1L
                 }
                 // V5.0.8085 — forward results per classification outcome survive restarts (were session-only).
                 o.optJSONObject("_outcomeFwd8085")?.let { fw ->
@@ -2977,8 +2989,12 @@ object LanePlaybook7907 {
                 if (LearningPersistence.readFailed8086(receipt)) continue
                 if (saved != null) { independentWaiting8871.remove(receipt, d); continue }
                 val disposition = applyIndependent8871(d) ?: continue
-                independentReady8871[receipt] = org.json.JSONObject().put("id", d.id).put("deliveryId", d.deliveryId)
-                    .put("disposition", disposition).toString()
+                val rbuf = StringBuilder(d.id.length + d.deliveryId.length + disposition.length + 48)
+                rbuf.append("{\"id\":"); SnapshotEncoding9310.quote(rbuf, d.id)
+                rbuf.append(",\"deliveryId\":"); SnapshotEncoding9310.quote(rbuf, d.deliveryId)
+                rbuf.append(",\"disposition\":"); SnapshotEncoding9310.quote(rbuf, disposition)
+                rbuf.append('}')
+                independentReady8871[receipt] = rbuf.toString()
             }
             receipts = independentReady8871.toMap()
             val curRev = bookRevision8077.get()
@@ -3014,26 +3030,84 @@ object LanePlaybook7907 {
 
     /** The ordered writer freezes values under the live monitor, then encodes after releasing it. */
     private fun checkpoint8372(): Map<String, String> = try {
-        SnapshotEncoding9310.encode(this, capture = {
-            if (!loaded) null else PlaybookCheckpointImage9310(
-                books.mapValues { (_, b) -> b.stats.mapValues { (_, stat) -> stat.detached8386() } },
-                graded7997.map { (key, g) -> PlaybookCheckpointImage9310.Grade(key, g.lane, g.atMs,
-                    g.net, g.gross, g.stamps.toMap()) },
-                timingBooks8094.mapValues { (_, stats) -> stats.mapValues { (_, stat) -> stat.detached8386() } },
-                outcomeForward8084.map { (key, a) -> synchronized(a) {
-                    PlaybookCheckpointImage9310.Outcome(key, a[0], a[1], a.getOrElse(2) { -1.0 })
-                } },
-                episodes8372.frozenSnapshot9310(System.currentTimeMillis()),
-                pending.entries.take(3_000).map { it.key to it.value },
-            )
+        var capturedBookRevs: HashMap<String, Long>? = null
+        var capturedTimingRevs: HashMap<String, Long>? = null
+        var encodedBooks: Map<String, String> = emptyMap()
+        var encodedTiming: Map<String, String> = emptyMap()
+        val result = SnapshotEncoding9310.encode(this, capture = {
+            if (!loaded) null else {
+                // V5.0.9656 — clone only lanes whose per-lane revision changed since cached JSON was encoded.
+                val dirtyBooks = HashMap<String, Map<String, CortexLedger7885.Stat>>()
+                val dirtyBookRevs = HashMap<String, Long>()
+                val cleanBooks = HashMap<String, String>(cachedBookLaneJson9656.size)
+                books.forEach { (lane, b) ->
+                    val rev = bookLaneRev9656[lane] ?: 0L
+                    val cached = cachedBookLaneJson9656[lane]
+                    if (cached != null && cachedBookLaneRev9656[lane] == rev) cleanBooks[lane] = cached
+                    else {
+                        dirtyBooks[lane] = b.stats.mapValues { (_, stat) -> stat.detached8386() }
+                        dirtyBookRevs[lane] = rev
+                    }
+                }
+                val dirtyTiming = HashMap<String, Map<String, CortexLedger7885.Stat>>()
+                val dirtyTimingRevs = HashMap<String, Long>()
+                val cleanTiming = HashMap<String, String>(cachedTimingLaneJson9656.size)
+                timingBooks8094.forEach { (lane, stats) ->
+                    val rev = timingLaneRev9656[lane] ?: 0L
+                    val cached = cachedTimingLaneJson9656[lane]
+                    if (cached != null && cachedTimingLaneRev9656[lane] == rev) cleanTiming[lane] = cached
+                    else {
+                        dirtyTiming[lane] = stats.mapValues { (_, stat) -> stat.detached8386() }
+                        dirtyTimingRevs[lane] = rev
+                    }
+                }
+                capturedBookRevs = dirtyBookRevs
+                capturedTimingRevs = dirtyTimingRevs
+                PlaybookCheckpointImage9310(
+                    dirtyBooks,
+                    graded7997.map { (key, g) -> PlaybookCheckpointImage9310.Grade(key, g.lane, g.atMs,
+                        g.net, g.gross, g.stamps.toMap()) },
+                    dirtyTiming,
+                    outcomeForward8084.map { (key, a) -> synchronized(a) {
+                        PlaybookCheckpointImage9310.Outcome(key, a[0], a[1], a.getOrElse(2) { -1.0 })
+                    } },
+                    episodes8372.frozenSnapshot9310(System.currentTimeMillis()),
+                    pending.entries.take(3_000).map { it.key to it.value },
+                    cleanBooks,
+                    cleanTiming,
+                )
+            }
         }, encode = { image ->
-            val json = image.booksText(TIMING_KEY_8094, CortexLedger7885.sizeHint9028(lastBooksLength9310, 0))
+            encodedBooks = image.encodedDirtyBookLanes9656()
+            encodedTiming = image.encodedDirtyTimingLanes9656()
+            val json = image.booksText(TIMING_KEY_8094, CortexLedger7885.sizeHint9028(lastBooksLength9310, 0), encodedBooks, encodedTiming)
             val sidecar = image.episodesText(CortexLedger7885.sizeHint9028(lastEpisodesLength9310, 0))
             val legacyPending = image.pendingText()
             lastBooksLength9310 = json.length
             lastEpisodesLength9310 = sidecar.length
             mapOf(BOOKS_KEY_7947 to json, PENDING_KEY_7920 to legacyPending, EPISODES_KEY_8372 to sidecar)
-        }) ?: emptyMap()
+        }) ?: return emptyMap()
+        // Publish newly encoded lane caches only after encode succeeded; never overwrite a newer revision.
+        val br = capturedBookRevs; val tr = capturedTimingRevs
+        if ((br != null && br.isNotEmpty()) || (tr != null && tr.isNotEmpty())) {
+            synchronized(this) {
+                br?.forEach { (lane, rev) ->
+                    val json = encodedBooks[lane]
+                    if (json != null && (cachedBookLaneRev9656[lane] ?: -1L) < rev) {
+                        cachedBookLaneJson9656[lane] = json
+                        cachedBookLaneRev9656[lane] = rev
+                    }
+                }
+                tr?.forEach { (lane, rev) ->
+                    val json = encodedTiming[lane]
+                    if (json != null && (cachedTimingLaneRev9656[lane] ?: -1L) < rev) {
+                        cachedTimingLaneJson9656[lane] = json
+                        cachedTimingLaneRev9656[lane] = rev
+                    }
+                }
+            }
+        }
+        result
     } catch (_: Throwable) { emptyMap() }
 
     fun statusLine(): String {

@@ -1,8 +1,8 @@
 {
-  "version": "5.0.9655",
-  "baseline": "06e182aa21371b00cdcd99003f028be20b55c5f3",
+  "version": "5.0.9656",
+  "baseline": "3a8b40394defb5b84176e826a12882de9bcec54a",
   "behavioral_baseline": "b7b7a63436908e3f06dab190232da50fe3e0384a",
-  "hypothesis": "Cumulative P0 allocation repair batch 6 (AATE 5.0.9655): zero-alloc inline 31*h hash accumulators matching listOf(...).hashCode()/data-class hashCode() exactly in SpecialistBrainBridge7542.fp, SpecialistMarketInputs8522.riskFingerprint8522, NativeLaneAge8521.fingerprint8521, and SpecialistInputParity8527.moonshotInputsHash9655 (JDK 21 bench 50k calls: 40,868->5,859 KB, -85.7%, 2.734->0.656 us, 4.17x faster, parity=true); replace uppercase+listOf in SpecialistBrainBridge7542.noGrade with NO_GRADE_TOKENS_9655 ignoreCase scan (9,844->788 KB, -92.0%); and add zero-copy mergeScopes9655 for resident/handoff/wave lane sets (23,057->0 KB, -100% when extra scopes empty). Live phone/APK/soak outcomes remain UNPROVEN. Also extracts TapeStats9655/upperWicks9655 from ToolkitSignalSheet.buildLocal8522 to stay below the 600-line ART method budget.",
+  "hypothesis": "Cumulative P0 persistence & restore allocation repair batch 7 (AATE 5.0.9656): add per-lane revision tracking and cached lane JSON in LanePlaybook7907 + PlaybookCheckpointImage9310 so unchanged lanes are never cloned (detached8386) or re-encoded on checkpoint (JDK 21 bench 200 saves x 14 lanes x 120 stats, 1 dirty lane: 157,462->48,881 KB, -69.0%, 261.3->19.5 ms, 13.43x faster, lenMatch=true); replace JSONObject receipt build in SAVE_BATCH_8901 with StringBuilder+SnapshotEncoding9310.quote; and replace boxed ArrayList<Double>/ArrayList<Int> in Cortex7885.decodeGraded8372 with pre-sized DoubleArray/IntArray (JDK 21 bench 10k rows x 60 voters: 202,886->36,172 KB, -82.2%, sumMatch=true). Live phone/APK/soak outcomes remain UNPROVEN.",
   "authority": {
     "entry": "Earlier idle-only review without order rights. Preserve first work and recover wake claims. Bind setup, remaining upside, market units, identity and time to the specific observation. Rank ties fractionally in research. No increase to limits or promotion of Cortex.",
     "exit": "Refresh protection inputs after five seconds. Bind clock, lease, receipt and balance to the active lot. Preserve stops, ratchet, executable quote and minimum proceeds. An unknown sale stays pending.",
@@ -258,14 +258,12 @@
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/NativeLaneAge8521.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpecialistBrainBridge7542.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpecialistInputParity8527.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpecialistMarketInputs8522.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ToolkitSignalSheet.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/Cortex7885.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/LanePlaybook7907.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/PlaybookCheckpointImage9310.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "809d739a6a3015927787a1156a3e8a3f18060555d4368cf3bb27fc5f9e1d070c",
+    "tested_change": "337eb341cd1d36f1107d064a18ec6283bbc1dab4a7d9f65cf57fcba4c46bd509",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],

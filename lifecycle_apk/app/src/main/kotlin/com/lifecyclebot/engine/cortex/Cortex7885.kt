@@ -1895,27 +1895,53 @@ object Cortex7885 {
     private fun decodeGraded8372(o: org.json.JSONObject, dict: List<String>, nowMs: Long): Pair<String, Graded8006>? {
         val key = o.optString("k"); val at = o.optLong("at")
         if (key.isBlank() || at <= 0L || nowMs - at !in 0L..GRADED_KEEP_MS_8013) return null
-        val ids = ArrayList<String>(); val edges = ArrayList<DoubleArray>()
-        val raws = ArrayList<Double>(); val preds = ArrayList<Double>(); val pws = ArrayList<Double>()
-        val scales = ArrayList<Double>(); val counts = ArrayList<Int>()
         val rs = o.optJSONArray("rs"); val sc = o.optJSONArray("sc")
         val ji = o.optJSONArray("i") ?: return null; val jx = o.optJSONArray("x") ?: return null
         val jp = o.optJSONArray("pr") ?: return null; val jw = o.optJSONArray("pw") ?: return null
-        for (j in 0 until minOf(ji.length(), jx.length(), jp.length(), jw.length())) {
+        val eeArr = o.optJSONArray("ee8372")
+        val maxLen = minOf(ji.length(), jx.length(), jp.length(), jw.length())
+        val ids = ArrayList<String>(maxLen); val edges = ArrayList<DoubleArray>(maxLen)
+        val tmpRaws = DoubleArray(maxLen); val tmpPreds = DoubleArray(maxLen); val tmpPws = DoubleArray(maxLen)
+        val tmpCounts = if (sc != null) IntArray(maxLen) else null
+        val tmpScales = if (rs != null) DoubleArray(maxLen * 4 + 3) { Double.NaN } else null
+        var kept = 0
+        for (j in 0 until maxLen) {
             val id = dict.getOrNull(ji.optInt(j, -1)) ?: continue
-            val frozenEdges = o.optJSONArray("ee8372")?.optJSONArray(j)
+            val frozenEdges = eeArr?.optJSONArray(j)
             val e = frozenEdges?.let { DoubleArray(it.length()) { n -> it.optDouble(n) } } ?: CortexVoters7885.edgesFor(id) ?: continue
-            ids.add(id); edges.add(e); raws.add(jx.optDouble(j)); preds.add(jp.optDouble(j)); pws.add(jw.optDouble(j))
-            counts.add(sc?.optInt(j, -1) ?: -1)
-            repeat(4) { scales.add(rs?.optDouble(j * 4 + it, Double.NaN) ?: Double.NaN) }
+            ids.add(id); edges.add(e)
+            tmpRaws[kept] = jx.optDouble(j)
+            tmpPreds[kept] = jp.optDouble(j)
+            tmpPws[kept] = jw.optDouble(j)
+            if (tmpCounts != null) tmpCounts[kept] = sc!!.optInt(j, -1)
+            if (tmpScales != null) {
+                val base = kept * 4
+                val srcBase = j * 4
+                for (si in 0 until 4) tmpScales[base + si] = rs!!.optDouble(srcBase + si, Double.NaN)
+            }
+            kept++
+        }
+        val rawsArr = if (kept == maxLen) tmpRaws else tmpRaws.copyOf(kept)
+        val predsArr = if (kept == maxLen) tmpPreds else tmpPreds.copyOf(kept)
+        val pwsArr = if (kept == maxLen) tmpPws else tmpPws.copyOf(kept)
+        val countsArr = tmpCounts?.let { if (kept == maxLen) it else it.copyOf(kept) }
+        val scalesArr = tmpScales?.let { arr ->
+            val tailBase = ji.length() * 4
+            val out = if (kept == maxLen) arr else arr.copyOf(kept * 4 + 3)
+            for (ti in 0 until 3) out[kept * 4 + ti] = rs!!.optDouble(tailBase + ti, Double.NaN)
+            out
         }
         val b = CortexScoreboard7885.Bucket.values().getOrNull(o.optInt("b", 1)) ?: CortexScoreboard7885.Bucket.NEUTRAL
         val pv8372 = CortexAssessmentProvenance8372.decode(o.optJSONObject("provenance8372"))
         val fused = CortexLedger7885.Fused(pv8372?.rawEdge ?: o.optDouble("e", 0.0), 0.0, pv8372?.laneMean ?: o.optDouble("m", 0.0), 0.0, 0.0, 0.0, 0.0, emptyList(), laneMeanAll8325 = pv8372?.laneMeanAll ?: Double.NaN)
-        val a = Assessment(o.optString("l"), o.optBoolean("r", false), raws.toDoubleArray(), ids, edges, o.optString("g"),
+        val a = Assessment(o.optString("l"), o.optBoolean("r", false), rawsArr, ids, edges, o.optString("g"),
             fused, pv8372?.calibratedEdge ?: o.optDouble("ce8372", 0.0), b, 0, false, o.optLong("aat8372", at), scoreVersion8372 = pv8372?.scoreVersion ?: o.optInt("sv8372", 0),
             calibrationInput8372 = pv8372?.calibrationInput ?: Double.NaN)
-        val fired = o.optJSONArray("fired8372")?.let { f -> (0 until f.length()).map { f.optString(it) }.filter { it.isNotBlank() } }.orEmpty()
+        val fired = o.optJSONArray("fired8372")?.let { f ->
+            val list = ArrayList<String>(f.length())
+            for (fi in 0 until f.length()) { val s = f.optString(fi); if (s.isNotBlank()) list.add(s) }
+            list
+        }.orEmpty()
         val p = Pending(a, o.optBoolean("adm"), at, o.optString("v").ifBlank { null }, o.optString("s"), o.optString("su"), fired).also {
             it.decisionMode8196 = o.optString("mode8372", "UNKNOWN")
             it.decisionReason8196 = o.optString("reason8372").ifBlank { null }
@@ -1923,9 +1949,8 @@ object Cortex7885 {
             it.outcomeKind8394 = o.optString("outcomeKind8394", "FORWARD")
             it.outcomeDueAtMs8394 = o.optLong("outcomeDueAtMs8394", at + 5 * 60_000L)
         }
-        repeat(3) { scales.add(rs?.optDouble(ji.length() * 4 + it, Double.NaN) ?: Double.NaN) }
-        val trace = CortexLedger7885.GradeTrace8006(preds.toDoubleArray(), pws.toDoubleArray(), o.optDouble("base", 0.0), o.optDouble("bw", 0.5),
-            if (rs != null) scales.toDoubleArray() else null, if (sc != null) counts.toIntArray() else null, o.optBoolean("shadowNet8404", false))
+        val trace = CortexLedger7885.GradeTrace8006(predsArr, pwsArr, o.optDouble("base", 0.0), o.optDouble("bw", 0.5),
+            scalesArr, countsArr, o.optBoolean("shadowNet8404", false))
         val id = if (key.endsWith("|$at")) key else "$key|$at"
         return id to Graded8006(p, trace, o.optDouble("n", Double.NaN), o.optDouble("gr", Double.NaN), at,
             readNumbers(o, "bs"), readNumbers(o, "aux"), o.optDouble("cal", Double.NaN)).also {

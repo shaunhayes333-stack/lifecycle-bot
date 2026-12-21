@@ -361,4 +361,38 @@ class Aate9650ProductionRepairsTest {
         val inputsSrc = java.io.File("src/main/kotlin/com/lifecyclebot/engine/SpecialistMarketInputs8522.kt").readText()
         assertTrue(inputsSrc.contains("h = 31 * h + ts.tokenMap.topHolderConcentrationPct.hashCode()"))
     }
+
+    @Test
+    fun incrementalPlaybookCheckpointAndPrimitiveDecodeGraded9656() {
+        val statA = com.lifecyclebot.engine.cortex.CortexLedger7885.Stat().also { it.add(25.0, false) }
+        val statB = com.lifecyclebot.engine.cortex.CortexLedger7885.Stat().also { it.add(120.0, true) }
+        val eps = com.lifecyclebot.engine.cortex.LaneSetupEpisodes8372().frozenSnapshot9310(10_000_000L)
+        val full = com.lifecyclebot.engine.cortex.PlaybookCheckpointImage9310(
+            linkedMapOf("MOONSHOT" to linkedMapOf("S1" to statA), "EXPRESS" to linkedMapOf("S2" to statB)),
+            emptyList(),
+            linkedMapOf("MOONSHOT" to linkedMapOf("S1|EARLY" to statA)),
+            emptyList(), eps, emptyList(),
+        )
+        val fullJson = org.json.JSONObject(full.booksText("_timing8094"))
+        // Simulate caching MOONSHOT as clean while EXPRESS is dirty
+        val cleanImage = com.lifecyclebot.engine.cortex.PlaybookCheckpointImage9310(
+            linkedMapOf("EXPRESS" to linkedMapOf("S2" to statB)),
+            emptyList(), emptyMap(), emptyList(), eps, emptyList(),
+            cachedBookLanes9656 = linkedMapOf("MOONSHOT" to "{\"S1\":\"${statA.encode()}\"}"),
+            cachedTimingLanes9656 = linkedMapOf("MOONSHOT" to "{\"S1|EARLY\":\"${statA.encode()}\"}"),
+        )
+        val encB = cleanImage.encodedDirtyBookLanes9656()
+        val encT = cleanImage.encodedDirtyTimingLanes9656()
+        val incJson = org.json.JSONObject(cleanImage.booksText("_timing8094", newlyEncodedBooks = encB, newlyEncodedTiming = encT))
+        assertEquals(fullJson.getJSONObject("MOONSHOT").toString(), incJson.getJSONObject("MOONSHOT").toString())
+        assertEquals(fullJson.getJSONObject("EXPRESS").toString(), incJson.getJSONObject("EXPRESS").toString())
+        assertEquals(fullJson.getJSONObject("_timing8094").toString(), incJson.getJSONObject("_timing8094").toString())
+
+        val cortexSrc = java.io.File("src/main/kotlin/com/lifecyclebot/engine/cortex/Cortex7885.kt").readText()
+        assertTrue(cortexSrc.contains("val tmpCounts = if (sc != null) IntArray(maxLen) else null"))
+        assertTrue(cortexSrc.contains("val tmpScales = if (rs != null) DoubleArray(maxLen * 4 + 3) { Double.NaN } else null"))
+        val pbSrc = java.io.File("src/main/kotlin/com/lifecyclebot/engine/cortex/LanePlaybook7907.kt").readText()
+        assertTrue(pbSrc.contains("bookLaneRev9656[lane] = (bookLaneRev9656[lane] ?: 0L) + 1L"))
+        assertTrue(pbSrc.contains("encodedDirtyBookLanes9656()"))
+    }
 }

@@ -8,17 +8,43 @@ internal class PlaybookCheckpointImage9310(
     private val outcomes: List<Outcome>,
     private val episodes: LaneSetupEpisodes8372.FrozenSnapshot9310,
     private val pending: List<Pair<String, Pair<String, String>>>,
+    private val cachedBookLanes9656: Map<String, String> = emptyMap(),
+    private val cachedTimingLanes9656: Map<String, String> = emptyMap(),
 ) {
     data class Grade(val key: String, val lane: String, val atMs: Long, val net: Double, val gross: Double,
                      val stamps: Map<String, Double>)
     data class Outcome(val key: String, val n: Double, val sum: Double, val wins: Double)
 
-    fun booksText(timingKey: String, sizeHint: Int = 65_536): String {
+    fun encodedDirtyBookLanes9656(): Map<String, String> =
+        if (books.isEmpty()) emptyMap() else books.mapValues { (_, stats) ->
+            val buf = StringBuilder(stats.size * 64 + 16)
+            appendBook(buf, stats)
+            buf.toString()
+        }
+
+    fun encodedDirtyTimingLanes9656(): Map<String, String> =
+        if (timing.isEmpty()) emptyMap() else timing.mapValues { (_, stats) ->
+            val buf = StringBuilder(stats.size * 64 + 16)
+            appendBook(buf, stats)
+            buf.toString()
+        }
+
+    fun booksText(timingKey: String, sizeHint: Int = 65_536,
+                  newlyEncodedBooks: Map<String, String> = emptyMap(),
+                  newlyEncodedTiming: Map<String, String> = emptyMap()): String {
         val out = StringBuilder(sizeHint.coerceIn(1_024, 96 * 1024 * 1024))
         out.append('{')
+        // V5.0.9656 — emit clean cached lane JSON verbatim; encode dirty lanes once and reuse on subsequent saves.
+        cachedBookLanes9656.forEach { (lane, json) ->
+            if (!books.containsKey(lane)) {
+                SnapshotEncoding9310.quote(out, lane); out.append(':').append(json).append(',')
+            }
+        }
         books.forEach { (lane, stats) ->
             SnapshotEncoding9310.quote(out, lane); out.append(':')
-            appendBook(out, stats); out.append(',')
+            val pre = newlyEncodedBooks[lane]
+            if (pre != null) out.append(pre) else appendBook(out, stats)
+            out.append(',')
         }
         out.append("\"_grades8077\":[")
         var first = true
@@ -42,9 +68,18 @@ internal class PlaybookCheckpointImage9310(
             out.append("}}")
         }
         out.append("],"); SnapshotEncoding9310.quote(out, timingKey); out.append(":{")
-        timing.entries.forEachIndexed { i, (lane, stats) ->
-            if (i > 0) out.append(',')
-            SnapshotEncoding9310.quote(out, lane); out.append(':'); appendBook(out, stats)
+        var firstTiming = true
+        cachedTimingLanes9656.forEach { (lane, json) ->
+            if (!timing.containsKey(lane)) {
+                if (!firstTiming) out.append(','); firstTiming = false
+                SnapshotEncoding9310.quote(out, lane); out.append(':').append(json)
+            }
+        }
+        timing.forEach { (lane, stats) ->
+            if (!firstTiming) out.append(','); firstTiming = false
+            SnapshotEncoding9310.quote(out, lane); out.append(':')
+            val pre = newlyEncodedTiming[lane]
+            if (pre != null) out.append(pre) else appendBook(out, stats)
         }
         out.append("},\"_outcomeFwd8085\":{")
         first = true
