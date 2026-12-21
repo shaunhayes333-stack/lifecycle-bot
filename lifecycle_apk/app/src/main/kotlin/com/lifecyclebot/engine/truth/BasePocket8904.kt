@@ -75,7 +75,7 @@ object BasePocket8904 {
         economicsAnswered9328.incrementAndGet()
         try { PipelineHealthCollector.labelInc("BASE_POCKET_ECONOMICS_9328_${lane.uppercase()}") } catch (_: Throwable) {}
     }
-    private val io = Executors.newSingleThreadExecutor { r -> Thread(r, "basePocket8904").apply { isDaemon = true } }
+    private val io = com.lifecyclebot.util.AppDispatchers.lowPriorityPersistence
 
     /** Pure: is a coin minted at [mint], in [stage], with a pool of [liqUsd], in the pocket? */
     fun inPocket8904(mint: String, stage: String, liqUsd: Double): Boolean =

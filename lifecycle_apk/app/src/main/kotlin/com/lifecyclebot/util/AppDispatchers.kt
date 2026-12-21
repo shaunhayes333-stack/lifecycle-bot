@@ -2,6 +2,8 @@ package com.lifecyclebot.util
 
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.asCoroutineDispatcher
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.RejectedExecutionHandler
@@ -39,6 +41,7 @@ import java.util.concurrent.atomic.AtomicLong
 object AppDispatchers {
 
     private val threadCounter = AtomicInteger(0)
+    private val researchThreadCounter = AtomicInteger(0)
 
     // Bounded pool for fire-and-forget side effects (cloud upload, ML record,
     // broadcast, notify, wallet reconcile). 8 threads is plenty for telemetry and
@@ -66,6 +69,30 @@ object AppDispatchers {
 
     /** Use for ALL non-trade-critical fire-and-forget background coroutines. */
     val sideEffect: CoroutineDispatcher = sideEffectExecutor.asCoroutineDispatcher()
+
+    /**
+     * V5.0.9663 — Shared single FIFO daemon thread for non-critical pocket/band/ledger file writers.
+     * Preserves strict sequential ordering across atomic temp-file writes and drops zero persistence tasks
+     * while consolidating 11 standalone OS threads down to 1. Never used for protective exits or held marks.
+     */
+    val lowPriorityPersistence: ExecutorService = Executors.newSingleThreadExecutor { r ->
+        Thread(r, "AATE-LowPrioPersist-9663").apply {
+            isDaemon = true
+            priority = Thread.MIN_PRIORITY
+        }
+    }
+
+    /**
+     * V5.0.9663 — Shared bounded 2-thread MIN_PRIORITY daemon pool for background research, replay,
+     * and non-critical LLM analysis tasks. Consolidates 8 standalone OS threads down to 2 and prevents
+     * concurrent lab/replay bursts from starving live execution or held-position valuation.
+     */
+    val lowPriorityResearch: ExecutorService = Executors.newFixedThreadPool(2) { r ->
+        Thread(r, "AATE-LowPrioResearch-9663-${researchThreadCounter.incrementAndGet()}").apply {
+            isDaemon = true
+            priority = Thread.MIN_PRIORITY
+        }
+    }
 
     /** V5.0.8144 — census: side-effect tasks waiting for a thread, and dispatches refused at the cap. */
     fun sideEffectQueueDepth8144(): Int = sideEffectExecutor.queue.size

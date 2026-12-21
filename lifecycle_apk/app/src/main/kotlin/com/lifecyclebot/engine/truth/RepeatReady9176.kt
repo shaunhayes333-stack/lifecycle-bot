@@ -42,7 +42,7 @@ object RepeatReady9176 {
     private val learned = AtomicLong(0L)
     private val pooledWarnings = AtomicLong(0L)
     private val repeatsSeen = AtomicLong(0L)
-    private val io = Executors.newSingleThreadExecutor { r -> Thread(r, "repeatReady9176").apply { isDaemon = true } }
+    private val io = com.lifecyclebot.util.AppDispatchers.lowPriorityPersistence
 
     /** Pure: the forecast side a record is kept on. */
     internal fun side9176(predPct: Double): String = if (predPct.isFinite() && predPct >= SPLIT_9176) "HI" else "LO"

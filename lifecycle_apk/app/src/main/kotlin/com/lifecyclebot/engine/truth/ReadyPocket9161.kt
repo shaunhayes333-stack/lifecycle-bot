@@ -88,7 +88,7 @@ object ReadyPocket9161 {
     private const val CARRY_TTL_MS_9177 = 10L * 60_000L
     /** The holder door's refusal (PreTradeHardGate.holderBlock9019) a carried coin answers on its top-10 arm. */
     internal const val HOLDER_9177 = "TOP_HOLDER_CONCENTRATION"
-    private val io = Executors.newSingleThreadExecutor { r -> Thread(r, "readyPocket9161").apply { isDaemon = true } }
+    private val io = com.lifecyclebot.util.AppDispatchers.lowPriorityPersistence
 
     /** Pure: is a Solana coin [mint] with [liq] / launch age [ageMin] / [predPct] in the pocket (V5.0.9177: PocketFunnel9125.inPocket9177)? */
     internal fun inPocket9161(mint: String, liq: Double, ageMin: Double, predPct: Double): Boolean =

@@ -27,7 +27,7 @@ object RunnerLlm9230 {
     private val calls = java.util.ArrayDeque<Long>()
     private val asked = AtomicLong(); private val answered = AtomicLong(); private val unparsed = AtomicLong(); private val noAnswer = AtomicLong()
     private val noMeta = AtomicLong(); private val budget = AtomicLong()
-    private val exec = Executors.newSingleThreadExecutor { r -> Thread(r, "runner-llm-9230").apply { isDaemon = true } }
+    private val exec = com.lifecyclebot.util.AppDispatchers.lowPriorityResearch
 
     /** PumpFunWS create frame: the launch's name and symbol. */
     fun onCreate9230(mint: String, name: String, symbol: String) {

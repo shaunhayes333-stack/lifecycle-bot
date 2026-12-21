@@ -73,7 +73,7 @@ object DexExtras9016 {
     private val wsHttp: OkHttpClient by lazy {
         SharedHttpClient.builder().connectTimeout(10, TimeUnit.SECONDS).readTimeout(0, TimeUnit.MILLISECONDS).pingInterval(30, TimeUnit.SECONDS).build()
     }
-    private val io by lazy { Executors.newSingleThreadExecutor { r -> Thread(r, "dex-extras-9016").apply { isDaemon = true; priority = Thread.MIN_PRIORITY } } }
+    private val io = com.lifecyclebot.util.AppDispatchers.lowPriorityResearch
     private val busy = AtomicBoolean(false)
 
     private val metas = ConcurrentHashMap<String, Meta>()

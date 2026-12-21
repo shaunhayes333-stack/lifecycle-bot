@@ -22,7 +22,7 @@ object LlmAnalyst8746 {
     private val asked = AtomicLong(0L); private val answered = AtomicLong(0L); private val unparsed = AtomicLong(0L)
     private val noAnswer = AtomicLong(0L)
     @Volatile private var lastUnparsed = "-"
-    private val exec = Executors.newSingleThreadExecutor { r -> Thread(r, "llm-analyst-8746").apply { isDaemon = true } }
+    private val exec = com.lifecyclebot.util.AppDispatchers.lowPriorityResearch
 
     /** The prompt contains [EdgeModel8537.Raw.lane]; another lane is NOT the same assessment. */
     internal fun answerKey8837(mint: String, lane: String): String = "$mint|${lane.trim().uppercase(java.util.Locale.ROOT)}"

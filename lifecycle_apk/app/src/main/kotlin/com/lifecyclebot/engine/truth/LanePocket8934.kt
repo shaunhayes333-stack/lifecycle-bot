@@ -442,7 +442,7 @@ object LanePocket8934 {
     private val endpointOnlyManaged9050 = AtomicLong(0L)
     private val served = ConcurrentHashMap<String, AtomicLong>()
     private val huntDecisions8961 = ConcurrentHashMap<String, PocketHunt8961.Observation>()
-    private val io = Executors.newSingleThreadExecutor { r -> Thread(r, "lane-pocket-8934").apply { isDaemon = true; priority = Thread.MIN_PRIORITY } }
+    private val io = com.lifecyclebot.util.AppDispatchers.lowPriorityPersistence
 
     private fun band(lane: String): Pair<Double, Double>? = try {
         com.lifecyclebot.engine.cortex.LaneCheatSheet8323.mcapMin8323(lane) to com.lifecyclebot.engine.cortex.LaneCheatSheet8323.huntMcapMax8435(lane)

@@ -50,7 +50,7 @@ object PayingCell8723 {
     @Volatile private var loading = false
     private val learned = AtomicLong(0L)
     private val carried = ConcurrentHashMap<String, AtomicLong>()
-    private val io = Executors.newSingleThreadExecutor { r -> Thread(r, "payingCell8723").apply { isDaemon = true } }
+    private val io = com.lifecyclebot.util.AppDispatchers.lowPriorityPersistence
     /** V5.0.9204 — labels (live or seed rows) not filed because they never saw their coin (LabelSight9204). */
     private val unseen9204 = AtomicLong(0L)
 

@@ -39,9 +39,7 @@ object ResearchScan9385 {
     private val passes = AtomicLong(); private val linesRead = AtomicLong(); private val parsed = AtomicLong(); private val deferred = AtomicLong()
     @Volatile private var lastServed = "-"
 
-    private val io: java.util.concurrent.ExecutorService by lazy {
-        java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "research-scan-9385").apply { isDaemon = true; priority = Thread.MIN_PRIORITY } }
-    }
+    private val io: java.util.concurrent.ExecutorService = com.lifecyclebot.util.AppDispatchers.lowPriorityResearch
 
     /** A pocket registers once (idempotent by name). */
     fun register9385(c: Consumer) { if (consumers.none { it.name == c.name }) consumers.add(c) }

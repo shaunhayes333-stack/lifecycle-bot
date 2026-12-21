@@ -74,7 +74,7 @@ object TreeRanker8737 {
     private val training = AtomicBoolean(false)
     @Volatile private var lastTryMs = 0L
     @Volatile private var lastStatus = "not-trained"
-    private val exec = Executors.newSingleThreadExecutor { r -> Thread(r, "tree-ranker-8737").apply { isDaemon = true; priority = Thread.MIN_PRIORITY } }
+    private val exec = com.lifecyclebot.util.AppDispatchers.lowPriorityResearch
 
     /** Pure: the feature vector of a decision (NaN = unobserved), in [FEATURES] order. */
     fun vectorOf(raw: EdgeModel8537.Raw, mint: String): DoubleArray {

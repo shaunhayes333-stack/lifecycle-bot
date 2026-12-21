@@ -504,4 +504,31 @@ class Aate9650ProductionRepairsTest {
         assertTrue(com.lifecyclebot.engine.cortex.CortexLedger7885.zeroEncSlice9650(zeroSample, 0, zeroSample.length))
         assertTrue(com.lifecyclebot.engine.cortex.CortexLedger7885.emptyEncSlice9650("", 0, 0))
     }
+
+    @Test
+    fun pendingStreamObjectAndExecutorPools9663() {
+        val raw = """{"epoch":5,"_timing8094":{"SHITCOIN":{"A|B":"1,2,3"}},"SHITCOIN":{"X|Y":"4,5,6"},"esc":"x\"y\n\u0041","unpaired8401":["a","b","c"]}"""
+        val seenKeys = ArrayList<String>()
+        val ok = com.lifecyclebot.engine.cortex.PendingStreamJson9659.forEachObjectEntry(raw, 0, raw.length) { ks, ke, vs, ve ->
+            val k = com.lifecyclebot.engine.cortex.PendingStreamJson9659.unescapeJsonString(raw, ks, ke)
+            seenKeys.add(k)
+            if (k == "esc") {
+                assertEquals("x\"y\nA", com.lifecyclebot.engine.cortex.PendingStreamJson9659.decodeStringSlice(raw, vs, ve))
+            }
+        }
+        assertTrue(ok)
+        assertEquals(listOf("epoch", "_timing8094", "SHITCOIN", "esc", "unpaired8401"), seenKeys)
+
+        val sec = com.lifecyclebot.engine.cortex.PendingStreamJson9659.scanTopLevel(raw, "epoch")!!
+        assertEquals(5, sec.epoch)
+        var unpairedCount = 0
+        assertTrue(com.lifecyclebot.engine.cortex.PendingStreamJson9659.forEachArrayElement(raw, sec.unpairedStart, sec.unpairedEnd) { _, _ -> unpairedCount++ })
+        assertEquals(3, unpairedCount)
+
+        assertFalse(com.lifecyclebot.engine.cortex.PendingStreamJson9659.forEachObjectEntry("{bad", 0, 4) { _, _, _, _ -> })
+        assertFalse(com.lifecyclebot.engine.cortex.PendingStreamJson9659.forEachObjectEntry("{\"a\":\"unterminated", 0, 18) { _, _, _, _ -> })
+
+        assertNotNull(com.lifecyclebot.util.AppDispatchers.lowPriorityPersistence)
+        assertNotNull(com.lifecyclebot.util.AppDispatchers.lowPriorityResearch)
+    }
 }

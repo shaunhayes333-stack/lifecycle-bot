@@ -40,7 +40,7 @@ object LlmBands8875 {
     @Volatile private var loading = false
     private val learned = AtomicLong(0L)
     private val served = ConcurrentHashMap<String, AtomicLong>()
-    private val io = Executors.newSingleThreadExecutor { r -> Thread(r, "llmBands8875").apply { isDaemon = true } }
+    private val io = com.lifecyclebot.util.AppDispatchers.lowPriorityPersistence
 
     /** Pure: the quarter of the probability scale [p] sits in (0..3), or null when there is no answer. */
     fun band8875(p: Double?): Int? = if (p == null || !p.isFinite() || p < 0.0 || p > 1.0) null else minOf(3, (p * 4.0).toInt())

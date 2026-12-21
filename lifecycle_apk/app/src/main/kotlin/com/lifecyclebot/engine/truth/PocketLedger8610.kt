@@ -66,7 +66,7 @@ object PocketLedger8610 {
     @Volatile private var ready = false
     @Volatile private var loading = false
     private val learned = AtomicLong(0L)
-    private val io = Executors.newSingleThreadExecutor { r -> Thread(r, "pocket8610").apply { isDaemon = true } }
+    private val io = com.lifecyclebot.util.AppDispatchers.lowPriorityPersistence
 
     /** Pure: the managed outcome a cell records — the observed downside and a conservative +400 % gain cap. */
     fun managed8610(net: Double): Double = minOf(net, 400.0)

@@ -34,7 +34,7 @@ object ResearchRows8877 {
     private val failed = AtomicLong(0L)
     private val quarantined9043 = AtomicLong(0L)
     @Volatile private var lastAtMs = 0L
-    private val io = Executors.newSingleThreadExecutor { r -> Thread(r, "research8877").apply { isDaemon = true } }
+    private val io = com.lifecyclebot.util.AppDispatchers.lowPriorityPersistence
 
     internal data class FollowRow9320(val receipt: String, val line: String, val observedAtMs: Long = 0L)
     internal data class FiledFollow9320(val line: String, val observedAtMs: Long, val appended: Boolean)

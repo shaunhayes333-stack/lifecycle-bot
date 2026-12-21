@@ -736,12 +736,21 @@ object SpecialistBrainBridge7542 {
         }
         // V5.0.8869 — the learned forecast's proven call answers a lane's adaptable no for THIS coin (edgeStandDown8869).
         if (!OwnershipChain8364.cryptoAssetKey8869(ts.mint)) {
-            val asked8869 = out.filterValues(::edgeMayAnswer8869).keys
-            val verdicts8869 = try { com.lifecyclebot.engine.truth.EdgeModel8537.quietVerdicts8869(ts, asked8869, now) } catch (_: Throwable) { emptyMap() }
-            for (lane in asked8869) {
-                val retired = out[lane]?.let { edgeStandDown8869(it, verdicts8869[lane]) } ?: continue
-                out[lane] = retired
-                try { PipelineHealthCollector.labelInc("NATIVE_EDGE_MODEL_RETIRED_8869_$lane") } catch (_: Throwable) {}
+            var asked8869: ArrayList<String>? = null
+            for ((lane, o) in out) {
+                if (edgeMayAnswer8869(o)) {
+                    if (asked8869 == null) asked8869 = ArrayList(4)
+                    asked8869.add(lane)
+                }
+            }
+            if (asked8869 != null) {
+                val verdicts8869 = try { com.lifecyclebot.engine.truth.EdgeModel8537.quietVerdicts8869(ts, asked8869, now) } catch (_: Throwable) { emptyMap() }
+                for (i in 0 until asked8869.size) {
+                    val lane = asked8869[i]
+                    val retired = out[lane]?.let { edgeStandDown8869(it, verdicts8869[lane]) } ?: continue
+                    out[lane] = retired
+                    try { PipelineHealthCollector.labelInc("NATIVE_EDGE_MODEL_RETIRED_8869_$lane") } catch (_: Throwable) {}
+                }
             }
         }
         // V5.0.8343 — the grab lane: a forming runner refused only on a lane MANDATE is re-asked on its own legs (hard safety,
@@ -753,8 +762,12 @@ object SpecialistBrainBridge7542 {
         // V5.0.8651 — MOONSHOT's native score has a 150-point scale. The old CORE
         // consensus sorted and compared its CLIPPED 100-point value, which could
         // override a stronger 100-scale specialist and suppress CORE's own vote.
-        val s = out.values.filter { it.authoritative && it.eligible }
-            .sortedByDescending { NativeCandidateValues8527.coreRank8651(it) }
+        // V5.0.9663 — collect authoritative eligible opinions directly without intermediate filter+sort copies when size <= 1.
+        val s = ArrayList<NativeLaneOpinion>(4)
+        for (o in out.values) {
+            if (o.authoritative && o.eligible) s.add(o)
+        }
+        if (s.size > 1) s.sortByDescending { NativeCandidateValues8527.coreRank8651(it) }
         val a = s.getOrNull(0); val b = s.getOrNull(1)
         val av = a?.let { NativeCandidateValues8527.coreRank8651(it) } ?: 0.0
         val bv = b?.let { NativeCandidateValues8527.coreRank8651(it) } ?: 0.0

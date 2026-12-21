@@ -2776,67 +2776,171 @@ object LanePlaybook7907 {
             loaded = true
             // V5.0.7920 — pending setup tags survive a restart (labels mature 60-240 min later).
             try {
-                val p = org.json.JSONObject(LearningPersistence.load(PENDING_KEY_7920) ?: "{}")
-                for (k in p.keys()) {
-                    val v = p.optString(k)
-                    if (!pending.containsKey(k) && v.contains('|')) pending[k] = v.substringBefore('|') to v.substringAfter('|')
+                val pRaw = LearningPersistence.load(PENDING_KEY_7920)
+                if (!pRaw.isNullOrEmpty()) {
+                    val pStart = PendingStreamJson9659.skipWs(pRaw, 0, pRaw.length)
+                    val streamed = PendingStreamJson9659.forEachObjectEntry(pRaw, pStart, pRaw.length) { ks, ke, vs, ve ->
+                        val k = PendingStreamJson9659.unescapeJsonString(pRaw, ks, ke)
+                        if (pending.containsKey(k)) return@forEachObjectEntry
+                        val v = PendingStreamJson9659.decodeStringSlice(pRaw, vs, ve)
+                        val sep = v.indexOf('|')
+                        if (sep >= 0) pending[k] = v.substring(0, sep) to v.substring(sep + 1)
+                    }
+                    if (!streamed) {
+                        val p = org.json.JSONObject(pRaw)
+                        for (k in p.keys()) {
+                            val v = p.optString(k)
+                            if (!pending.containsKey(k) && v.contains('|')) pending[k] = v.substringBefore('|') to v.substringAfter('|')
+                        }
+                    }
                 }
             } catch (_: Throwable) {}
             try {
-                val o = org.json.JSONObject(LearningPersistence.load(BOOKS_KEY_7947) ?: return)
-                for (lane in o.keys()) {
-                    if (lane == "_grades8077" || lane == "_outcomeFwd8085") continue
-                    if (lane == TIMING_KEY_8094) {
-                        val tj = o.optJSONObject(lane) ?: continue
-                        for (l in tj.keys()) {
-                            val lj = tj.optJSONObject(l) ?: continue
-                            val tb = timingBooks8094.getOrPut(l) { HashMap() }
-                            for (k in lj.keys()) tb[k] = CortexLedger7885.labelStat8187().also { it.decode(lj.optString(k)) }
-                            timingLaneRev9656[l] = (timingLaneRev9656[l] ?: 0L) + 1L
+                val booksRaw = LearningPersistence.load(BOOKS_KEY_7947) ?: return
+                val bStart = PendingStreamJson9659.skipWs(booksRaw, 0, booksRaw.length)
+                var gradesStart = -1; var gradesEnd = -1
+                val streamedBooks = PendingStreamJson9659.forEachObjectEntry(booksRaw, bStart, booksRaw.length) { ks, ke, vs, ve ->
+                    when {
+                        PendingStreamJson9659.keyEquals(booksRaw, ks, ke, "_grades8077") -> {
+                            gradesStart = vs; gradesEnd = ve
                         }
-                        continue
-                    }
-                    val j = o.optJSONObject(lane) ?: continue
-                    val b = books.getOrPut(lane) { Book() }
-                    for (k in j.keys()) b.stats[k] = CortexLedger7885.labelStat8187().also { it.decode(j.optString(k)) }
-                    bookLaneRev9656[lane] = (bookLaneRev9656[lane] ?: 0L) + 1L
-                }
-                // V5.0.8085 — forward results per classification outcome survive restarts (were session-only).
-                o.optJSONObject("_outcomeFwd8085")?.let { fw ->
-                    for (k in fw.keys()) {
-                        val parts = fw.optString(k).split(',')
-                        val n = parts.getOrNull(0)?.toDoubleOrNull() ?: continue
-                        val sum = parts.getOrNull(1)?.toDoubleOrNull() ?: continue
-                        // V5.0.8187 — a third field counts winners (rows saved before it read wins as unknown: -1).
-                        val wins = parts.getOrNull(2)?.toDoubleOrNull() ?: -1.0
-                        if (n > 0.0 && n.isFinite() && sum.isFinite() && k.contains('|')) outcomeForward8084[k] = doubleArrayOf(n, sum, wins)
-                    }
-                }
-                o.optJSONArray("_grades8077")?.let { rows ->
-                    val now = System.currentTimeMillis()
-                    for (i in 0 until minOf(rows.length(), 600)) {
-                        val row = rows.optJSONObject(i) ?: continue
-                        val at = row.optLong("at"); val key = row.optString("k"); val lane = row.optString("l")
-                        val net = row.optDouble("n", Double.NaN); val gross = row.optDouble("g", Double.NaN)
-                        if (key.isBlank() || lane.isBlank() || !net.isFinite() || at <= 0L || at > now || now - at > 8L * 86_400_000L) continue
-                        val weights = row.optJSONObject("s") ?: continue
-                        val stamps = HashMap<String, Double>()
-                        for (id in weights.keys()) {
-                            val stamp = weights.optDouble(id, Double.NaN)
-                            val st = books[lane]?.stats?.get(id) ?: continue
-                            if (stamp.isFinite() && st.logScale <= stamp + 1e-9) stamps[id] = stamp
+                        PendingStreamJson9659.keyEquals(booksRaw, ks, ke, "_outcomeFwd8085") -> {
+                            if (vs < ve && booksRaw[vs] == '{') {
+                                PendingStreamJson9659.forEachObjectEntry(booksRaw, vs, ve) { fks, fke, fvs, fve ->
+                                    val k = PendingStreamJson9659.unescapeJsonString(booksRaw, fks, fke)
+                                    val v = PendingStreamJson9659.decodeStringSlice(booksRaw, fvs, fve)
+                                    if (!k.contains('|') || v.isEmpty()) return@forEachObjectEntry
+                                    val parts = v.split(',')
+                                    val n = parts.getOrNull(0)?.toDoubleOrNull() ?: return@forEachObjectEntry
+                                    val sum = parts.getOrNull(1)?.toDoubleOrNull() ?: return@forEachObjectEntry
+                                    val wins = parts.getOrNull(2)?.toDoubleOrNull() ?: -1.0
+                                    if (n > 0.0 && n.isFinite() && sum.isFinite()) outcomeForward8084[k] = doubleArrayOf(n, sum, wins)
+                                }
+                            }
                         }
-                        if (stamps.isNotEmpty()) graded7997[key] = Grade8076(lane, stamps, net, gross, at)
+                        PendingStreamJson9659.keyEquals(booksRaw, ks, ke, TIMING_KEY_8094) -> {
+                            if (vs < ve && booksRaw[vs] == '{') {
+                                PendingStreamJson9659.forEachObjectEntry(booksRaw, vs, ve) { lks, lke, lvs, lve ->
+                                    if (lvs >= lve || booksRaw[lvs] != '{') return@forEachObjectEntry
+                                    val l = PendingStreamJson9659.unescapeJsonString(booksRaw, lks, lke)
+                                    val tb = timingBooks8094.getOrPut(l) { HashMap() }
+                                    PendingStreamJson9659.forEachObjectEntry(booksRaw, lvs, lve) { sks, ske, svs, sve ->
+                                        val k = PendingStreamJson9659.unescapeJsonString(booksRaw, sks, ske)
+                                        val enc = PendingStreamJson9659.decodeStringSlice(booksRaw, svs, sve)
+                                        tb[k] = CortexLedger7885.labelStat8187().also { it.decode(enc) }
+                                    }
+                                    timingLaneRev9656[l] = (timingLaneRev9656[l] ?: 0L) + 1L
+                                }
+                            }
+                        }
+                        else -> {
+                            if (vs < ve && booksRaw[vs] == '{') {
+                                val lane = PendingStreamJson9659.unescapeJsonString(booksRaw, ks, ke)
+                                val b = books.getOrPut(lane) { Book() }
+                                PendingStreamJson9659.forEachObjectEntry(booksRaw, vs, ve) { sks, ske, svs, sve ->
+                                    val k = PendingStreamJson9659.unescapeJsonString(booksRaw, sks, ske)
+                                    val enc = PendingStreamJson9659.decodeStringSlice(booksRaw, svs, sve)
+                                    b.stats[k] = CortexLedger7885.labelStat8187().also { it.decode(enc) }
+                                }
+                                bookLaneRev9656[lane] = (bookLaneRev9656[lane] ?: 0L) + 1L
+                            }
+                        }
+                    }
+                }
+                if (streamedBooks) {
+                    if (gradesStart >= 0 && gradesStart < gradesEnd && booksRaw[gradesStart] == '[') {
+                        val now = System.currentTimeMillis()
+                        var count = 0
+                        PendingStreamJson9659.forEachArrayElement(booksRaw, gradesStart, gradesEnd) { es, ee ->
+                            if (count >= 600) return@forEachArrayElement
+                            count++
+                            val row = try { org.json.JSONObject(booksRaw.substring(es, ee)) } catch (_: Throwable) { return@forEachArrayElement }
+                            val at = row.optLong("at"); val key = row.optString("k"); val lane = row.optString("l")
+                            val net = row.optDouble("n", Double.NaN); val gross = row.optDouble("g", Double.NaN)
+                            if (key.isBlank() || lane.isBlank() || !net.isFinite() || at <= 0L || at > now || now - at > 8L * 86_400_000L) return@forEachArrayElement
+                            val weights = row.optJSONObject("s") ?: return@forEachArrayElement
+                            val stamps = HashMap<String, Double>()
+                            for (id in weights.keys()) {
+                                val stamp = weights.optDouble(id, Double.NaN)
+                                val st = books[lane]?.stats?.get(id) ?: continue
+                                if (stamp.isFinite() && st.logScale <= stamp + 1e-9) stamps[id] = stamp
+                            }
+                            if (stamps.isNotEmpty()) graded7997[key] = Grade8076(lane, stamps, net, gross, at)
+                        }
+                    }
+                } else {
+                    val o = org.json.JSONObject(booksRaw)
+                    for (lane in o.keys()) {
+                        if (lane == "_grades8077" || lane == "_outcomeFwd8085") continue
+                        if (lane == TIMING_KEY_8094) {
+                            val tj = o.optJSONObject(lane) ?: continue
+                            for (l in tj.keys()) {
+                                val lj = tj.optJSONObject(l) ?: continue
+                                val tb = timingBooks8094.getOrPut(l) { HashMap() }
+                                for (k in lj.keys()) tb[k] = CortexLedger7885.labelStat8187().also { it.decode(lj.optString(k)) }
+                                timingLaneRev9656[l] = (timingLaneRev9656[l] ?: 0L) + 1L
+                            }
+                            continue
+                        }
+                        val j = o.optJSONObject(lane) ?: continue
+                        val b = books.getOrPut(lane) { Book() }
+                        for (k in j.keys()) b.stats[k] = CortexLedger7885.labelStat8187().also { it.decode(j.optString(k)) }
+                        bookLaneRev9656[lane] = (bookLaneRev9656[lane] ?: 0L) + 1L
+                    }
+                    // V5.0.8085 — forward results per classification outcome survive restarts (were session-only).
+                    o.optJSONObject("_outcomeFwd8085")?.let { fw ->
+                        for (k in fw.keys()) {
+                            val parts = fw.optString(k).split(',')
+                            val n = parts.getOrNull(0)?.toDoubleOrNull() ?: continue
+                            val sum = parts.getOrNull(1)?.toDoubleOrNull() ?: continue
+                            // V5.0.8187 — a third field counts winners (rows saved before it read wins as unknown: -1).
+                            val wins = parts.getOrNull(2)?.toDoubleOrNull() ?: -1.0
+                            if (n > 0.0 && n.isFinite() && sum.isFinite() && k.contains('|')) outcomeForward8084[k] = doubleArrayOf(n, sum, wins)
+                        }
+                    }
+                    o.optJSONArray("_grades8077")?.let { rows ->
+                        val now = System.currentTimeMillis()
+                        for (i in 0 until minOf(rows.length(), 600)) {
+                            val row = rows.optJSONObject(i) ?: continue
+                            val at = row.optLong("at"); val key = row.optString("k"); val lane = row.optString("l")
+                            val net = row.optDouble("n", Double.NaN); val gross = row.optDouble("g", Double.NaN)
+                            if (key.isBlank() || lane.isBlank() || !net.isFinite() || at <= 0L || at > now || now - at > 8L * 86_400_000L) continue
+                            val weights = row.optJSONObject("s") ?: continue
+                            val stamps = HashMap<String, Double>()
+                            for (id in weights.keys()) {
+                                val stamp = weights.optDouble(id, Double.NaN)
+                                val st = books[lane]?.stats?.get(id) ?: continue
+                                if (stamp.isFinite() && st.logScale <= stamp + 1e-9) stamps[id] = stamp
+                            }
+                            if (stamps.isNotEmpty()) graded7997[key] = Grade8076(lane, stamps, net, gross, at)
+                        }
                     }
                 }
                 // Separate key: old pending/grade rows and learned aggregates are not migrated or discarded.
                 LearningPersistence.load(EPISODES_KEY_8372)?.let { saved8372 ->
-                    val e = org.json.JSONObject(saved8372)
+                    val eStart = PendingStreamJson9659.skipWs(saved8372, 0, saved8372.length)
+                    var gS = -1; var gE = -1; var pS = -1; var pE = -1; var oS = -1; var oE = -1; var cS = -1; var cE = -1
+                    val okEp = PendingStreamJson9659.forEachObjectEntry(saved8372, eStart, saved8372.length) { ks, ke, vs, ve ->
+                        when {
+                            PendingStreamJson9659.keyEquals(saved8372, ks, ke, "grades") -> { gS = vs; gE = ve }
+                            PendingStreamJson9659.keyEquals(saved8372, ks, ke, "pending") -> { pS = vs; pE = ve }
+                            PendingStreamJson9659.keyEquals(saved8372, ks, ke, "observations") -> { oS = vs; oE = ve }
+                            PendingStreamJson9659.keyEquals(saved8372, ks, ke, "episodeClocks8871") -> { cS = vs; cE = ve }
+                        }
+                    }
                     val now8372 = System.currentTimeMillis()
-                    episodes8372.restoreGrades(e.optJSONArray("grades"), now8372)
-                    e.optJSONObject("pending")?.let { episodes8372.restorePending(it, now8372) }
-                    episodes8372.restoreObservations(e.optJSONArray("observations"), now8372)
-                    episodes8372.restoreEpisodeClocks8871(e.optJSONObject("episodeClocks8871"), now8372)
+                    if (okEp) {
+                        if (gS >= 0 && gS < gE && saved8372[gS] == '[') episodes8372.restoreGrades(org.json.JSONArray(saved8372.substring(gS, gE)), now8372)
+                        if (pS >= 0 && pS < pE && saved8372[pS] == '{') episodes8372.restorePending(org.json.JSONObject(saved8372.substring(pS, pE)), now8372)
+                        if (oS >= 0 && oS < oE && saved8372[oS] == '[') episodes8372.restoreObservations(org.json.JSONArray(saved8372.substring(oS, oE)), now8372)
+                        if (cS >= 0 && cS < cE && saved8372[cS] == '{') episodes8372.restoreEpisodeClocks8871(org.json.JSONObject(saved8372.substring(cS, cE)), now8372)
+                    } else {
+                        val e = org.json.JSONObject(saved8372)
+                        episodes8372.restoreGrades(e.optJSONArray("grades"), now8372)
+                        e.optJSONObject("pending")?.let { episodes8372.restorePending(it, now8372) }
+                        episodes8372.restoreObservations(e.optJSONArray("observations"), now8372)
+                        episodes8372.restoreEpisodeClocks8871(e.optJSONObject("episodeClocks8871"), now8372)
+                    }
                 }
                 bookRevision8077.incrementAndGet()
             } catch (e: Throwable) { LearningPersistence.decodeFailed8086(BOOKS_KEY_7947, e) } finally {

@@ -1686,12 +1686,27 @@ object Cortex7885 {
         ensureLoaded()
         if (!loaded) return false
         val unpacked = ForwardCheckpoint8401.unpack(raw)
-        if (!CortexForwardEpoch8521.current(org.json.JSONObject(unpacked))) {
+        val sec = PendingStreamJson9659.scanTopLevel(unpacked, CortexForwardEpoch8521.FIELD)
+        if (sec != null) {
+            if (sec.epoch != CortexForwardEpoch8521.EPOCH) {
+                inc("FORWARD_CHECKPOINT_ARCHIVED_EPOCH_8521")
+                return true // Retire the old companion checkpoint; it cannot seed the corrected forward model.
+            }
+            synchronized(this) { restorePending(unpacked, System.currentTimeMillis(), paired8401 = true) }
+            if (sec.unpairedStart >= 0) {
+                var missingCount = 0L
+                PendingStreamJson9659.forEachArrayElement(unpacked, sec.unpairedStart, sec.unpairedEnd) { _, _ -> missingCount++ }
+                if (missingCount > 0L) counters.computeIfAbsent("FORWARD_CHECKPOINT_ORIGINAL_UNAVAILABLE_8401") { AtomicLong(0) }.addAndGet(missingCount)
+            }
+            return true
+        }
+        val parsed = org.json.JSONObject(unpacked)
+        if (!CortexForwardEpoch8521.current(parsed)) {
             inc("FORWARD_CHECKPOINT_ARCHIVED_EPOCH_8521")
             return true // Retire the old companion checkpoint; it cannot seed the corrected forward model.
         }
         synchronized(this) { restorePending(unpacked, System.currentTimeMillis(), paired8401 = true) }
-        val missing = org.json.JSONObject(unpacked).optJSONArray("unpaired8401")
+        val missing = parsed.optJSONArray("unpaired8401")
         if (missing != null && missing.length() > 0) counters.computeIfAbsent("FORWARD_CHECKPOINT_ORIGINAL_UNAVAILABLE_8401") { AtomicLong(0) }.addAndGet(missing.length().toLong())
         return true
     }

@@ -18,9 +18,10 @@ internal object PendingStreamJson9659 {
         var g8013Start: Int = -1, var g8013End: Int = -1,
         var sealStart: Int = -1, var sealEnd: Int = -1,
         var boundStart: Int = -1, var boundEnd: Int = -1,
+        var unpairedStart: Int = -1, var unpairedEnd: Int = -1,
     )
 
-    private fun skipWs(s: String, from: Int, limit: Int): Int {
+    internal fun skipWs(s: String, from: Int, limit: Int): Int {
         var i = from
         while (i < limit) {
             val c = s[i]
@@ -81,7 +82,7 @@ internal object PendingStreamJson9659 {
         }
     }
 
-    private fun parseIntSlice(s: String, start: Int, end: Int, fallback: Int): Int {
+    internal fun parseIntSlice(s: String, start: Int, end: Int, fallback: Int): Int {
         var i = start
         if (i >= end) return fallback
         var neg = false
@@ -97,30 +98,92 @@ internal object PendingStreamJson9659 {
         return if (neg) -acc else acc
     }
 
-    private fun keyEquals(s: String, kStart: Int, kEnd: Int, expected: String): Boolean {
+    internal fun keyEquals(s: String, kStart: Int, kEnd: Int, expected: String): Boolean {
         val len = expected.length
         return kEnd - kStart == len && s.regionMatches(kStart, expected, 0, len)
     }
 
+    /** V5.0.9663 — unescapes the interior `[start, end)` of a JSON string; zero extra copy when no backslash is present. */
+    fun unescapeJsonString(s: String, start: Int, end: Int): String {
+        var hasEsc = false
+        for (i in start until end) {
+            if (s[i] == '\\') { hasEsc = true; break }
+        }
+        if (!hasEsc) return s.substring(start, end)
+        val sb = StringBuilder(end - start)
+        var i = start
+        while (i < end) {
+            val c = s[i]
+            if (c == '\\' && i + 1 < end) {
+                val n = s[i + 1]
+                when (n) {
+                    '"', '\\', '/' -> sb.append(n)
+                    'b' -> sb.append('\b')
+                    'f' -> sb.append('\u000c')
+                    'n' -> sb.append('\n')
+                    'r' -> sb.append('\r')
+                    't' -> sb.append('\t')
+                    'u' -> if (i + 5 < end) {
+                        val hex = s.substring(i + 2, i + 6).toIntOrNull(16)
+                        if (hex != null) { sb.append(hex.toChar()); i += 4 } else { sb.append("\\u") }
+                    } else { sb.append("\\u") }
+                    else -> sb.append(n)
+                }
+                i += 2
+            } else {
+                sb.append(c)
+                i++
+            }
+        }
+        return sb.toString()
+    }
+
+    /** V5.0.9663 — decodes a JSON string value slice `[vStart, vEnd)` (returns "" for null or non-string). */
+    fun decodeStringSlice(s: String, vStart: Int, vEnd: Int): String {
+        if (vEnd - vStart < 2 || s[vStart] != '"' || s[vEnd - 1] != '"') return ""
+        return unescapeJsonString(s, vStart + 1, vEnd - 1)
+    }
+
+    /**
+     * V5.0.9663 — Zero-DOM JSON object iterator for `[objStart, objEnd)`.
+     * Invokes [onEntry] with `(kStart, kEnd, vStart, vEnd)` where `kStart..kEnd` is the key interior
+     * (excluding quotes) and `vStart..vEnd` is the raw value slice. Returns false if malformed.
+     */
+    fun forEachObjectEntry(
+        raw: String,
+        objStart: Int,
+        objEnd: Int,
+        onEntry: (kStart: Int, kEnd: Int, vStart: Int, vEnd: Int) -> Unit,
+    ): Boolean {
+        if (objStart < 0 || objEnd <= objStart || raw[objStart] != '{') return false
+        var i = skipWs(raw, objStart + 1, objEnd)
+        if (i < objEnd && raw[i] == '}') return true
+        while (i < objEnd) {
+            if (raw[i] != '"') return false
+            val kStart = i + 1
+            val afterKey = skipString(raw, i, objEnd)
+            if (afterKey < 0) return false
+            val kEnd = afterKey - 1
+            i = skipWs(raw, afterKey, objEnd)
+            if (i >= objEnd || raw[i] != ':') return false
+            val vStart = skipWs(raw, i + 1, objEnd)
+            val vEnd = skipValue(raw, vStart, objEnd)
+            if (vEnd < 0) return false
+            onEntry(kStart, kEnd, vStart, vEnd)
+            i = skipWs(raw, vEnd, objEnd)
+            if (i >= objEnd) return false
+            val sep = raw[i]
+            if (sep == '}') return true
+            if (sep != ',') return false
+            i = skipWs(raw, i + 1, objEnd)
+        }
+        return false
+    }
+
     /** Returns null if [raw] is not a well-formed top-level JSON object (caller falls back safely). */
     fun scanTopLevel(raw: String, epochField: String): Sections? {
-        val limit = raw.length
-        var i = skipWs(raw, 0, limit)
-        if (i >= limit || raw[i] != '{') return null
-        i = skipWs(raw, i + 1, limit)
         val out = Sections()
-        if (i < limit && raw[i] == '}') return out
-        while (i < limit) {
-            if (raw[i] != '"') return null
-            val kStart = i + 1
-            val afterKey = skipString(raw, i, limit)
-            if (afterKey < 0) return null
-            val kEnd = afterKey - 1
-            i = skipWs(raw, afterKey, limit)
-            if (i >= limit || raw[i] != ':') return null
-            val vStart = skipWs(raw, i + 1, limit)
-            val vEnd = skipValue(raw, vStart, limit)
-            if (vEnd < 0) return null
+        val ok = forEachObjectEntry(raw, skipWs(raw, 0, raw.length), raw.length) { kStart, kEnd, vStart, vEnd ->
             when {
                 keyEquals(raw, kStart, kEnd, epochField) -> out.epoch = parseIntSlice(raw, vStart, vEnd, 0)
                 keyEquals(raw, kStart, kEnd, "dict") -> { out.dictStart = vStart; out.dictEnd = vEnd }
@@ -130,15 +193,10 @@ internal object PendingStreamJson9659 {
                 keyEquals(raw, kStart, kEnd, "g8013") -> { out.g8013Start = vStart; out.g8013End = vEnd }
                 keyEquals(raw, kStart, kEnd, "seal8395") -> { out.sealStart = vStart; out.sealEnd = vEnd }
                 keyEquals(raw, kStart, kEnd, "bound8076") -> { out.boundStart = vStart; out.boundEnd = vEnd }
+                keyEquals(raw, kStart, kEnd, "unpaired8401") -> { out.unpairedStart = vStart; out.unpairedEnd = vEnd }
             }
-            i = skipWs(raw, vEnd, limit)
-            if (i >= limit) return null
-            val sep = raw[i]
-            if (sep == '}') return out
-            if (sep != ',') return null
-            i = skipWs(raw, i + 1, limit)
         }
-        return null
+        return if (ok) out else null
     }
 
     /** Iterates elements inside the JSON array `[arrStart, arrEnd)`, invoking [onElement] with each `(start, end)` slice. */

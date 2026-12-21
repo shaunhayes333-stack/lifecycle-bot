@@ -232,7 +232,7 @@ object StrategyLab8755 {
     @Suppress("UNUSED_PARAMETER")
     internal fun deferredForMemory9033(pressure: String, deferredForMs: Long): Boolean =
         pressure.equals("HARD", true) || pressure.equals("CRITICAL", true)
-    private val exec = Executors.newSingleThreadExecutor { r -> Thread(r, "strategy-lab-8755").apply { isDaemon = true; priority = Thread.MIN_PRIORITY } }
+    private val exec = com.lifecyclebot.util.AppDispatchers.lowPriorityResearch
     private val checkpoint9061 = com.lifecyclebot.engine.truth.NativeZoneCheckpoint9061()
     private var nextNative9063=0L
 

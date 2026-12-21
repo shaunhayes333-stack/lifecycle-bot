@@ -69,7 +69,7 @@ object EpisodeTrace8395 {
     private val byPosition = ConcurrentHashMap<String, String>()
     private val pre = ConcurrentHashMap<String, ArrayList<Event>>()
     private val counters = ConcurrentHashMap<String, AtomicLong>()
-    private val io by lazy { Executors.newSingleThreadExecutor { r -> Thread(r, "episode-trace-8395").apply { isDaemon = true } } }
+    private val io = com.lifecyclebot.util.AppDispatchers.lowPriorityPersistence
 
     private fun inc(name: String) {
         counters.computeIfAbsent(name) { AtomicLong(0L) }.incrementAndGet()

@@ -51,7 +51,7 @@ object AgreementPocket8874 {
     private val learned = AtomicLong(0L)
     private val served = ConcurrentHashMap<String, AtomicLong>()
     private val admission = ConcurrentHashMap<String, AtomicLong>()
-    private val io = Executors.newSingleThreadExecutor { r -> Thread(r, "agreement8874").apply { isDaemon = true } }
+    private val io = com.lifecyclebot.util.AppDispatchers.lowPriorityPersistence
 
     /** Pure: is a coin minted at [mint], at [mcapUsd], with V3 score [v3] and forecast [predPct] (net %) in the pocket? */
     fun inPocket8874(mint: String, mcapUsd: Double, v3: Double, predPct: Double): Boolean =

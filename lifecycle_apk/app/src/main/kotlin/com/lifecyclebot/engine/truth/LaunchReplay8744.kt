@@ -560,7 +560,7 @@ object LaunchReplay8744 {
     @Volatile private var lastRunMs = 0L
     @Volatile private var status = "not-run"
     private val running = AtomicBoolean(false)
-    private val exec = Executors.newSingleThreadExecutor { r -> Thread(r, "launch-replay-8744").apply { isDaemon = true; priority = Thread.MIN_PRIORITY } }
+    private val exec = com.lifecyclebot.util.AppDispatchers.lowPriorityResearch
 
     /** Select from the last completed grades at the latency the bot has now, not only when the replay last ran. */
     fun proven8748(minDelayMs: Long = LaunchSniper8748.requiredDelayMs8749()): Result? = publishedProofs9047.provenAt(minDelayMs)

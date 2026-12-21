@@ -39,7 +39,7 @@ object ManagedBands8719 {
     @Volatile private var loading = false
     private val learned = AtomicLong(0L)
     private val opened = ConcurrentHashMap<String, AtomicLong>()
-    private val io = Executors.newSingleThreadExecutor { r -> Thread(r, "managedBands8719").apply { isDaemon = true } }
+    private val io = com.lifecyclebot.util.AppDispatchers.lowPriorityPersistence
 
     /** Pure: what a position with a [stopPct] stop and a [costPct] round trip banks of a label's [netPct]. */
     fun managed8719(netPct: Double, stopPct: Double, costPct: Double): Double {
