@@ -608,7 +608,7 @@ class TokenMetaCache private constructor(ctx: Context) :
                         stmt.bindLong(19, e.lastInteractedMs)
                         stmt.bindDouble(20, e.supplyTokens)
                         stmt.bindLong(21, e.supplyCapturedAtMs)
-                        stmt.bindString(22, e.birthProof8418)
+                        stmt.bindLong(22, e.birthProof8418.toLong())
                         check(stmt.executeInsert() != -1L) { "token_meta insert failed" }
                         written++
                     }

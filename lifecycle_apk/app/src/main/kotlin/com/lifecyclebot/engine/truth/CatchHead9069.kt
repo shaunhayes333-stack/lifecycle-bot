@@ -206,34 +206,46 @@ object CatchHead9069 {
     private val running = AtomicBoolean(false)
     private val exec = Executors.newSingleThreadExecutor { r -> Thread(r, "catch-head-9069").apply { isDaemon = true; priority = Thread.MIN_PRIORITY } }
 
+    private const val DEFER_RETRY_MS_9652 = 5L * 60_000L
+
     /** Reads the hour paths, then only the dataset lines that hold their decisions; newest [MAX_ROWS_9069] joined rows. */
     internal fun rowsOf9069(research: Sequence<String>, dataset: Sequence<String>, epochMs: Long): List<Row9069> {
         val paths = HashMap<String, MutableMap<String, Path9069>>()
+        val lanePool = HashMap<String, String>(16)
+        val keyPool = HashMap<String, String>(2048)
         for (line in research) {
             com.lifecyclebot.engine.JobCost8813.cooperate9043()
             if (!hourPathLine9069(line)) continue
-            val key = keyOf9069(line) ?: continue
-            if (LearningEpoch8164.preEpoch8164((key.substringAfterLast('|').toLongOrNull() ?: 0L) + HOUR_MS_9069, epochMs)) continue
+            // Fast pre-filter before full JSONObject DOM parse on 200k+ research lines.
+            if (line.contains("SAMPLED_ENDPOINT") || !line.contains("\"peakPct\":") ||
+                !line.contains("\"minPct\":") || !line.contains("\"cost\":")) continue
+            val rawKey = keyOf9069(line) ?: continue
+            if (LearningEpoch8164.preEpoch8164((rawKey.substringAfterLast('|').toLongOrNull() ?: 0L) + HOUR_MS_9069, epochMs)) continue
             val o = try { org.json.JSONObject(line) } catch (_: Throwable) { continue }
-            pathOf9069(o)?.let { paths.getOrPut(key) { HashMap() }[o.optString("lane")] = it }
+            val p = pathOf9069(o) ?: continue
+            val rawLane = o.optString("lane")
+            val lane = lanePool.getOrPut(rawLane) { rawLane }
+            val key = keyPool.getOrPut(rawKey) { rawKey }
+            paths.getOrPut(key) { HashMap(4) }[lane] = p
         }
         val out = ArrayList<Row9069>()
-        val taken = HashSet<Pair<String, String>>()
+        val mintPool = HashMap<String, String>(2048)
         for (line in dataset) {
             com.lifecyclebot.engine.JobCost8813.cooperate9043()
             val key = keyOf9069(line) ?: continue
             val byLane = paths[key] ?: continue
-            if (launchMint9071(key.substringBeforeLast('|'))) continue   // V5.0.9071 — not for launches
+            val sep = key.lastIndexOf('|')
+            if (sep > 0 && launchMint9071(key.substring(0, sep))) continue   // V5.0.9071 — not for launches
             val o = try { org.json.JSONObject(line) } catch (_: Throwable) { continue }
             val lane = o.optString("lane", "")
-            val decision = key to lane
-            val p = byLane[lane] ?: continue
-            if (decision in taken) continue
+            // Removing consumed (key, lane) eliminates HashSet<Pair<String, String>> allocations.
+            val p = byLane.remove(lane) ?: continue
+            if (byLane.isEmpty()) paths.remove(key)
             if (lane.trim().uppercase() !in EdgeModel8537.LANES || !o.optDouble("mcap", Double.NaN).isFinite()) continue
-            val mint = ResearchAsset9085.identity(o)
+            val rawMint = ResearchAsset9085.identity(o)
             // the venue-price provenance gate every learner of the dataset applies (EdgeModel8537.venueScopedForLearning8663)
-            if (!EdgeModel8537.venueScopedForLearning8663(mint, if (o.has("modelEpoch")) o.optInt("modelEpoch") else null)) continue
-            taken.add(decision)
+            if (!EdgeModel8537.venueScopedForLearning8663(rawMint, if (o.has("modelEpoch")) o.optInt("modelEpoch") else null)) continue
+            val mint = mintPool.getOrPut(rawMint) { rawMint }
             out.add(Row9069(mint, o.optLong("t", 0L), TreeRanker8737.rowVector9069(o, mint, lane), p))
         }
         out.sortBy { it.t }
@@ -249,7 +261,11 @@ object CatchHead9069 {
         lastRunMs = nowMs
         exec.execute {
             try { com.lifecyclebot.engine.JobCost8813.measureBackground8817("catchHead9069") { runOnce9069(nowMs) } }
-            catch (_: com.lifecyclebot.engine.JobCost8813.BatchDeferred9043) { lastRunMs = 0L; status = "deferred: batch turn" }
+            catch (_: com.lifecyclebot.engine.JobCost8813.BatchDeferred9043) {
+                // V5.0.9652 — cool down instead of resetting to 0L (which re-read 190 MB files on every decision).
+                lastRunMs = (nowMs - RUN_EVERY_MS + DEFER_RETRY_MS_9652).coerceAtLeast(1L)
+                status = "deferred: batch turn"
+            }
             catch (t: Throwable) { status = "failed:${t.javaClass.simpleName}" }
             finally { running.set(false) }
         }
@@ -266,7 +282,11 @@ object CatchHead9069 {
                 ResearchLineReader9291.rows(d, earliest, com.lifecyclebot.engine.JobCost8813::cooperate9043), epoch)
         } }
         val f = fit9069(rows, nowMs)
-        if (f == null) { status = "unfit rows=${rows.size} coins=${rows.map { it.mint }.toSet().size}"; return }
+        if (f == null) {
+            val coins = HashSet<String>(rows.size).also { s -> for (r in rows) s.add(r.mint) }.size
+            status = "unfit rows=${rows.size} coins=$coins"
+            return
+        }
         policy = f
         status = "ran rows=${f.rows} stop=${f.stop.toInt()}% top${kotlin.math.round((1.0 - f.q) * 100).toInt()}% " + (if (f.armed) "ARMED" else "SHADOW")
     }

@@ -104,7 +104,8 @@ class Aate8289MemoryBoundsTest {
 
     @Test fun tapeKeepsNoPerTradeSignatureCopy() {
         val tape = src("engine/truth/TradeTape8100.kt")
-        assertTrue(tape.contains("pool = MemoryBounds8289.intern8289(poolKey8285(src, pool)), signature = \"\", recvMs = recvMs,"))
+        assertTrue(tape.contains("internal class TapeBuf9652("))
+        assertTrue(tape.contains("signature = \"\", recvMs = recvMs,"))
         assertTrue(tape.contains("MemoryBounds8289.capByAge8289(lastSigned8285, 8_000, 10L * 60_000L, recvMs) { it }"))
     }
 

@@ -1,8 +1,8 @@
 {
-  "version": "5.0.9651",
-  "baseline": "1004aecdbb99e9afc7ed409bfd643f37f031da5f",
+  "version": "5.0.9652",
+  "baseline": "b95cff739af4a7b5c7a9886cc4db477830e2dfa3",
   "behavioral_baseline": "b7b7a63436908e3f06dab190232da50fe3e0384a",
-  "hypothesis": "Cumulative P0 repair batch 2 (AATE 5.0.9651): eliminate the last 4 unbounded Executors.newCachedThreadPool sites (0 remaining across all 2,254 Kotlin production files); restore per-token supported evidence authority over aggregate EdgeModel8537 forecast vetoes (CandidateAdmission8136.liveSpecificProof9178) and demote aggregate cohort/stage/setup vetoes (LIVE_ORIGIN_COHORT_LOSES_8703, LIVE_STAGE_LOSES_8626, LIVE_SETUP_LOSES_8714) to advisory shadow telemetry in LaneAuthority8577; reduce ObservationFanout8527 queue lock contention; harvest already-completed held-position mark futures in HeldHotMarkAuthority7419; guard Cortex7885.restorePending against oversized JSON OOM; skip redundant unchanged non-urgent flat passes in PassInputs9414/BotService; skip redundant full-book JSON rebuilds on unchanged bookRevision8077 in LanePlaybook7907; and intern source strings in TradeTape8100.note8100.",
+  "hypothesis": "Cumulative P0 memory/allocation repair batch 3 (AATE 5.0.9652): fix both Kotlin compile errors from 5.0.9651 CI (TokenMetaCache.kt:611 bindLong for Int birthProof8418; TradeTape8100.kt:107 MemoryBounds8289 package qualifier); replace TradeTape8100 ArrayDeque<Trade> with primitive struct-of-arrays TapeBuf9652 (49 B/slot, 0 per-tick GC objects) and shared SigKey9652 dedup keys (JVM bench: retained heap 37,885->19,979 KB, -47.3%, read8100 alloc 60,135->257 KB/1000 calls, -99.6%, 5.12x faster, diff=0.0); add BatchDeferred cooldown (5 min), pre-filter before JSONObject, and remove Pair allocations in CatchHead9069 (JVM bench: 7,584->2,960 KB, -61.0%, parity 12500/12500); replace Triple key lookup with nested zero-alloc map and stream JSON via BufferedWriter in AuthorityTable8887 (JVM bench: table 5,468->3,695 KB -32.4%, save 2,360->43 KB -98.2%); and classify missing vs stale signed 60s flow explicitly in MemeStrategies8546 (SIGNED_60S_NO_TAPE_9652 / SIGNED_60S_STALE_9652). Live phone/APK/replay/soak outcomes remain UNPROVEN.",
   "authority": {
     "entry": "Earlier idle-only review without order rights. Preserve first work and recover wake claims. Bind setup, remaining upside, market units, identity and time to the specific observation. Rank ties fractionally in research. No increase to limits or promotion of Cortex.",
     "exit": "Refresh protection inputs after five seconds. Bind clock, lease, receipt and balance to the active lot. Preserve stops, ratchet, executable quote and minimum proceeds. An unknown sale stays pending.",
@@ -164,7 +164,12 @@
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaneAuthority8577.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/ObservationFanout8527.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/SolanaWallet.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/SolanaWallet.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/AuthorityTable8887.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CatchHead9069.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/MemeStrategies8546.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8289MemoryBoundsTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9069CatchHeadTest.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -242,26 +247,19 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9178PocketLpAndForecastLossTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8153StopLatencyTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/Aate8527ObservationFanoutTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8582BuyThePullbackTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8582BuyThePullbackTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9069CatchHeadTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PassInputs9414.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/Cortex7885.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/LanePlaybook7907.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9310PlaybookSnapshotTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/sell/ExitDispatchLatency7948.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/sell/ProtectiveExitClass7807.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/sell/StopLatencyCore8153.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8153StopLatencyTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9178PocketLpAndForecastLossTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeldHotMarkAuthority7419.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaneAuthority8577.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8582BuyThePullbackTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/ObservationFanout8527.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/Aate8527ObservationFanoutTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/SolanaWallet.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TokenMetaCache.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/AuthorityTable8887.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CatchHead9069.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9069CatchHeadTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/MemeStrategies8546.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "637868f43c7fab7b6336cfaf461092e0dd87d0f08c6588854cc401dc2dc193ac",
+    "tested_change": "89f48b4f8cbfa47b6aea07def60355572d1bdcf53d67d33bb0bd8c14afb1a479",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],

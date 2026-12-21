@@ -182,30 +182,54 @@ object AuthorityTable8887 {
 
     /** Pure: every cell of one horizon's [rows] (any order), graded; and the cut points used. */
     internal fun table8887(horizonMs: Long, rows: List<Row8887>): Pair<List<Cell8887>, Map<String, DoubleArray>> {
-        val byCell = LinkedHashMap<Triple<String, String, String>, ArrayList<Double>>()
-        val quarantined = HashMap<Triple<String, String, String>, Int>()
+        val byCell = LinkedHashMap<String, ArrayList<Double>>()
+        val cellMeta = LinkedHashMap<String, Triple<String, String, String>>()
+        val quarantined = HashMap<String, Int>()
         val cutsOut = HashMap<String, DoubleArray>()
-        for ((lane, records) in rows.filter { it.mint.isNotBlank() }.groupBy { it.lane }) {
-            val laneRows = records.sortedBy { it.atMs }
-            val first = laneRows.distinctBy { it.mint }
-            val coinIds = first.mapIndexed { i, r -> r.mint to i }.toMap()
-            val counted = HashMap<Triple<String, String, String>, java.util.BitSet>()
-            val cuts = BANDED_8887.associateWith { f ->
-                cuts8887(first.map { when (f) { "v3" -> it.v3; "pred" -> it.pred; "mcap" -> it.mcap; else -> it.liq } })
+        val byLane = LinkedHashMap<String, ArrayList<Row8887>>()
+        for (r in rows) {
+            if (r.mint.isBlank()) continue
+            byLane.getOrPut(r.lane) { ArrayList() }.add(r)
+        }
+        val keyCache = HashMap<String, HashMap<String, HashMap<String, String>>>(16)
+        for ((lane, records) in byLane) {
+            records.sortBy { it.atMs }
+            val coinIds = HashMap<String, Int>(records.size)
+            val first = ArrayList<Row8887>(records.size)
+            for (r in records) {
+                if (coinIds.putIfAbsent(r.mint, first.size) == null) first.add(r)
             }
-            cuts.forEach { (f, c) -> if (c != null) cutsOut["$lane|$f"] = c }
+            val counted = HashMap<String, java.util.BitSet>()
+            val cuts = HashMap<String, DoubleArray>(4)
+            for (f in BANDED_8887) {
+                val vals = ArrayList<Double>(first.size)
+                for (r in first) vals.add(when (f) { "v3" -> r.v3; "pred" -> r.pred; "mcap" -> r.mcap; else -> r.liq })
+                val c = cuts8887(vals)
+                if (c != null) {
+                    cuts[f] = c
+                    cutsOut["$lane|$f"] = c
+                }
+            }
+            val laneCache = keyCache.getOrPut(lane) { HashMap(16) }
             var rowIndex9510 = 0
-            for (r in laneRows) {
+            for (r in records) {
                 if ((rowIndex9510++ and 31) == 0) JobCost8813.cooperate9043()
                 val coinId = coinIds.getValue(r.mint)
                 fun add(factor: String, value: String?) {
                     if (value.isNullOrBlank()) return
-                    val cellKey = Triple(lane, factor, value)
-                    val members = counted.getOrPut(cellKey) { java.util.BitSet() }
+                    val fMap = laneCache.getOrPut(factor) { HashMap(16) }
+                    val fk = fMap.getOrPut(value) { "$lane\u0000$factor\u0000$value" }
+                    val members = counted.getOrPut(fk) { java.util.BitSet() }
                     if (members[coinId]) return
                     members.set(coinId)
-                    byCell.getOrPut(cellKey) { ArrayList() }.add(r.net)
-                    if (r.quarantined9043) quarantined[cellKey] = (quarantined[cellKey] ?: 0) + 1
+                    var list = byCell[fk]
+                    if (list == null) {
+                        list = ArrayList()
+                        byCell[fk] = list
+                        cellMeta[fk] = Triple(lane, factor, value)
+                    }
+                    list.add(r.net)
+                    if (r.quarantined9043) quarantined[fk] = (quarantined[fk] ?: 0) + 1
                 }
                 add("lane", "ALL")
                 add("admitted", if (r.admitted) "Y" else "N")
@@ -221,14 +245,23 @@ object AuthorityTable8887 {
         val k = byCell.values.count { it.size >= MIN_N_8887 }
         val z = com.lifecyclebot.perps.CryptoTrend8886.familyZ8886(k)
         // V5.0.9154 — each lane's own runner rate, the base its cells' runner proof is measured against
-        val laneRate9154 = byCell.filterKeys { it.second == "lane" }.mapKeys { it.key.first }.mapValues { (_, nets) ->
-            RunnerProof9154.rate9154(nets.map { if (it.isFinite()) it else TOTAL_LOSS_8887 }) }
+        val laneRate9154 = HashMap<String, Double>()
+        for ((fk, nets) in byCell) {
+            val meta = cellMeta.getValue(fk)
+            if (meta.second == "lane") {
+                val safe = DoubleArray(nets.size) { i -> val v = nets[i]; if (v.isFinite()) v else TOTAL_LOSS_8887 }
+                laneRate9154[meta.first] = RunnerProof9154.rate9154(safe.toList())
+            }
+        }
         var cellIndex9510 = 0
-        return byCell.map { (key, nets) ->
+        val out = ArrayList<Cell8887>(byCell.size)
+        for ((fk, nets) in byCell) {
             if ((cellIndex9510++ and 31) == 0) JobCost8813.cooperate9043()
-            grade8887(horizonMs, key.first, key.second, key.third, nets, z,
-                quarantined[key] ?: 0, laneRate9154[key.first] ?: Double.NaN)
-        } to cutsOut
+            val meta = cellMeta.getValue(fk)
+            out.add(grade8887(horizonMs, meta.first, meta.second, meta.third, nets, z,
+                quarantined[fk] ?: 0, laneRate9154[meta.first] ?: Double.NaN))
+        }
+        return out to cutsOut
     }
 
     // ── state ──
@@ -292,34 +325,96 @@ object AuthorityTable8887 {
     }
 
     /** The table file: every graded cell (n >= MIN_N) of each horizon, with its cut points. */
+    private fun appendJsonNum9652(w: java.io.BufferedWriter, v: Double) {
+        if (v.isFinite()) w.write(v.toString()) else w.write("null")
+    }
+
+    private fun appendJsonStr9652(w: java.io.BufferedWriter, s: String) {
+        w.write("\"")
+        for (i in 0 until s.length) {
+            val ch = s[i]
+            when {
+                ch == '"' -> w.write("\\\"")
+                ch == '\\' -> w.write("\\\\")
+                ch == '\n' -> w.write("\\n")
+                ch == '\r' -> w.write("\\r")
+                ch == '\t' -> w.write("\\t")
+                ch < ' ' -> w.write(String.format(java.util.Locale.US, "\\u%04x", ch.code))
+                else -> w.write(ch.code)
+            }
+        }
+        w.write("\"")
+    }
+
     private fun save8887(built: Map<Long, Table>) {
         val f = file8887() ?: return
         try {
-            val root = JSONObject()
-            for ((h, t) in built) {
-                val cells = JSONArray()
-                var savedCells9510 = 0
-                t.cells.values.filter { it.n >= MIN_N_8887 }.sortedWith(compareBy({ it.lane }, { it.factor }, { it.value })).forEach { c ->
-                    if ((savedCells9510++ and 31) == 0) JobCost8813.cooperate9043()
-                    fun n(v: Double): Any = if (v.isFinite()) v else JSONObject.NULL
-                    cells.put(JSONObject().put("lane", c.lane).put("factor", c.factor).put("value", c.value).put("n", c.n).put("unpriced", c.unpriced)
-                        .put("mean", n(c.mean)).put("median", n(c.median)).put("exTop3", n(c.exTop3)).put("se", n(c.se))
-                        .put("half1", n(c.half1)).put("half2", n(c.half2)).put("verdict", c.verdict.name)
-                        // V5.0.9038 — the three records, each from one series (the flat keys above are kept for older readers)
-                        .put("observed9038", JSONObject().put("n", c.n - c.unpriced).put("mean", n(c.mean)).put("median", n(c.median))
-                            .put("se", n(c.pricedSe9038)).put("half1", n(c.pricedHalf1_9038)).put("half2", n(c.pricedHalf2_9038)))
-                        .put("coverage9038", JSONObject().put("n", c.n).put("unpriced", c.unpriced)
-                            .put("quarantined9043", c.quarantined9043).put("pricedPct", n(c.coveragePct9038)))
-                        .put("worstCase9038", JSONObject().put("mean", n(c.worstMean9038)).put("exTop3", n(c.exTop3)).put("se", n(c.se))
-                            .put("half1", n(c.half1)).put("half2", n(c.half2))))
-                }
-                val cuts = JSONObject()
-                t.cuts.forEach { (k, v) -> cuts.put(k, JSONArray(v.toList())) }
-                root.put((h / 3_600_000L).toString() + "h", JSONObject().put("atMs", t.atMs).put("rows", t.rows).put("graded", t.k)
-                    .put("z", t.z).put("cuts", cuts).put("cells", cells))
-            }
             val tmp = File(f.parentFile, "$FILE_8887.tmp")
-            tmp.writeText(root.toString())
+            tmp.bufferedWriter(Charsets.UTF_8, 16_384).use { w ->
+                w.write("{")
+                var firstH = true
+                for ((h, t) in built) {
+                    if (!firstH) w.write(",")
+                    firstH = false
+                    appendJsonStr9652(w, (h / 3_600_000L).toString() + "h")
+                    w.write(":{\"atMs\":"); w.write(t.atMs.toString())
+                    w.write(",\"rows\":"); w.write(t.rows.toString())
+                    w.write(",\"graded\":"); w.write(t.k.toString())
+                    w.write(",\"z\":"); appendJsonNum9652(w, t.z)
+                    w.write(",\"cuts\":{")
+                    var firstCut = true
+                    for ((k, v) in t.cuts) {
+                        if (!firstCut) w.write(",")
+                        firstCut = false
+                        appendJsonStr9652(w, k); w.write(":[")
+                        for (i in v.indices) {
+                            if (i > 0) w.write(",")
+                            appendJsonNum9652(w, v[i])
+                        }
+                        w.write("]")
+                    }
+                    w.write("},\"cells\":[")
+                    val graded = t.cells.values.filter { it.n >= MIN_N_8887 }
+                        .sortedWith(compareBy({ it.lane }, { it.factor }, { it.value }))
+                    var savedCells9510 = 0
+                    for (c in graded) {
+                        if ((savedCells9510 and 31) == 0) JobCost8813.cooperate9043()
+                        if (savedCells9510 > 0) w.write(",")
+                        savedCells9510++
+                        w.write("{\"lane\":"); appendJsonStr9652(w, c.lane)
+                        w.write(",\"factor\":"); appendJsonStr9652(w, c.factor)
+                        w.write(",\"value\":"); appendJsonStr9652(w, c.value)
+                        w.write(",\"n\":"); w.write(c.n.toString())
+                        w.write(",\"unpriced\":"); w.write(c.unpriced.toString())
+                        w.write(",\"mean\":"); appendJsonNum9652(w, c.mean)
+                        w.write(",\"median\":"); appendJsonNum9652(w, c.median)
+                        w.write(",\"exTop3\":"); appendJsonNum9652(w, c.exTop3)
+                        w.write(",\"se\":"); appendJsonNum9652(w, c.se)
+                        w.write(",\"half1\":"); appendJsonNum9652(w, c.half1)
+                        w.write(",\"half2\":"); appendJsonNum9652(w, c.half2)
+                        w.write(",\"verdict\":"); appendJsonStr9652(w, c.verdict.name)
+                        // V5.0.9038 — the three records, each from one series
+                        w.write(",\"observed9038\":{\"n\":"); w.write((c.n - c.unpriced).toString())
+                        w.write(",\"mean\":"); appendJsonNum9652(w, c.mean)
+                        w.write(",\"median\":"); appendJsonNum9652(w, c.median)
+                        w.write(",\"se\":"); appendJsonNum9652(w, c.pricedSe9038)
+                        w.write(",\"half1\":"); appendJsonNum9652(w, c.pricedHalf1_9038)
+                        w.write(",\"half2\":"); appendJsonNum9652(w, c.pricedHalf2_9038)
+                        w.write("},\"coverage9038\":{\"n\":"); w.write(c.n.toString())
+                        w.write(",\"unpriced\":"); w.write(c.unpriced.toString())
+                        w.write(",\"quarantined9043\":"); w.write(c.quarantined9043.toString())
+                        w.write(",\"pricedPct\":"); appendJsonNum9652(w, c.coveragePct9038)
+                        w.write("},\"worstCase9038\":{\"mean\":"); appendJsonNum9652(w, c.worstMean9038)
+                        w.write(",\"exTop3\":"); appendJsonNum9652(w, c.exTop3)
+                        w.write(",\"se\":"); appendJsonNum9652(w, c.se)
+                        w.write(",\"half1\":"); appendJsonNum9652(w, c.half1)
+                        w.write(",\"half2\":"); appendJsonNum9652(w, c.half2)
+                        w.write("}}")
+                    }
+                    w.write("]}")
+                }
+                w.write("}")
+            }
             if (!tmp.renameTo(f)) { f.delete(); tmp.renameTo(f) }
         } catch (_: Throwable) { failures.incrementAndGet() }
     }

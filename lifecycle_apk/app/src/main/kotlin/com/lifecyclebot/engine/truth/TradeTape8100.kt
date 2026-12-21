@@ -55,23 +55,202 @@ object TradeTape8100 {
     // The legacy signature guard in note8285 happens AFTER launch side effects, so
     // duplicate prints could re-run chart, paper-exit, buyer and launch-fact logic.
     // Hold a bounded identity claim per stripe; never claim a rejected first decode.
+    // V5.0.9652 — compact shared dedup key: interned 4-byte mintId + shared signature reference + side.
+    // Replaces two separate 30,000-entry "$mint|$sig|$isBuy" String maps (~14.5 MB estimated at cap).
+    internal class SigKey9652(val mintId: Int, val sig: String, val isBuy: Boolean) {
+        private val cachedHash: Int = ((mintId * 31 + sig.hashCode()) * 31 + if (isBuy) 1231 else 1237)
+        override fun hashCode(): Int = cachedHash
+        override fun equals(other: Any?): Boolean =
+            other === this || (other is SigKey9652 && other.cachedHash == cachedHash &&
+                other.mintId == mintId && other.isBuy == isBuy && other.sig == sig)
+    }
+
+    // V5.0.9652 — primitive struct-of-arrays circular tape buffer (49 B/slot payload, 0 per-tick GC objects).
+    // Starts at capacity 16 and doubles up to maxCap=800; O(1) in-order append & head evict, exact sorted insert when out-of-order.
+    internal class TapeBuf9652(initialCap: Int = 16, private val maxCap: Int = MAX_TRADES) {
+        private var atMs = LongArray(initialCap)
+        private var recvMs = LongArray(initialCap)
+        private var priceSol = DoubleArray(initialCap)
+        private var sol = DoubleArray(initialCap)
+        private var tokenQty = DoubleArray(initialCap)
+        private var sourceId = IntArray(initialCap)
+        private var poolId = IntArray(initialCap)
+        private var flags = ByteArray(initialCap) // 1=isBuy, 2=priceOnly, 4=inferred, 8=sourceTimeKnown8386
+        private var head = 0
+        var size = 0; private set
+
+        private fun cap(): Int = atMs.size
+        private fun slot(i: Int): Int {
+            val s = head + i
+            return if (s >= cap()) s - cap() else s
+        }
+        fun isEmpty(): Boolean = size == 0
+        fun atMsAt(i: Int): Long = atMs[slot(i)]
+        fun recvMsAt(i: Int): Long = recvMs[slot(i)]
+        fun priceSolAt(i: Int): Double = priceSol[slot(i)]
+        fun solAt(i: Int): Double = sol[slot(i)]
+        fun tokenQtyAt(i: Int): Double = tokenQty[slot(i)]
+        fun sourceIdAt(i: Int): Int = sourceId[slot(i)]
+        fun poolIdAt(i: Int): Int = poolId[slot(i)]
+        fun isBuyAt(i: Int): Boolean = (flags[slot(i)].toInt() and 1) != 0
+        fun isPriceOnlyAt(i: Int): Boolean = (flags[slot(i)].toInt() and 2) != 0
+        fun isInferredAt(i: Int): Boolean = (flags[slot(i)].toInt() and 4) != 0
+        fun isSourceTimeKnownAt(i: Int): Boolean = (flags[slot(i)].toInt() and 8) != 0
+        fun firstAtMs(): Long = if (size == 0) 0L else atMs[head]
+        fun lastAtMs(): Long = if (size == 0) 0L else atMs[slot(size - 1)]
+        fun lastPriceSol(): Double = if (size == 0) Double.NaN else priceSol[slot(size - 1)]
+        fun poolStrAt(i: Int): String = MintInterner9650.resolve(poolId[slot(i)])
+        fun sourceStrAt(i: Int): String = MintInterner9650.resolve(sourceId[slot(i)])
+
+        fun materialize(i: Int): Trade {
+            val s = slot(i)
+            val f = flags[s].toInt()
+            return Trade(
+                atMs = atMs[s], priceSol = priceSol[s], sol = sol[s], isBuy = (f and 1) != 0,
+                priceOnly = (f and 2) != 0, source = MintInterner9650.resolve(sourceId[s]),
+                pool = MintInterner9650.resolve(poolId[s]), signature = "", recvMs = recvMs[s],
+                tokenQty = tokenQty[s], inferred = (f and 4) != 0, sourceTimeKnown8386 = (f and 8) != 0,
+            )
+        }
+
+        private fun grow() {
+            val oldCap = cap()
+            val newCap = minOf(maxCap, oldCap * 2)
+            if (newCap == oldCap) return
+            val nAt = LongArray(newCap); val nRecv = LongArray(newCap)
+            val nPx = DoubleArray(newCap); val nSol = DoubleArray(newCap); val nQty = DoubleArray(newCap)
+            val nSrc = IntArray(newCap); val nPool = IntArray(newCap); val nFlg = ByteArray(newCap)
+            val firstPart = minOf(size, oldCap - head)
+            System.arraycopy(atMs, head, nAt, 0, firstPart)
+            System.arraycopy(recvMs, head, nRecv, 0, firstPart)
+            System.arraycopy(priceSol, head, nPx, 0, firstPart)
+            System.arraycopy(sol, head, nSol, 0, firstPart)
+            System.arraycopy(tokenQty, head, nQty, 0, firstPart)
+            System.arraycopy(sourceId, head, nSrc, 0, firstPart)
+            System.arraycopy(poolId, head, nPool, 0, firstPart)
+            System.arraycopy(flags, head, nFlg, 0, firstPart)
+            val rem = size - firstPart
+            if (rem > 0) {
+                System.arraycopy(atMs, 0, nAt, firstPart, rem)
+                System.arraycopy(recvMs, 0, nRecv, firstPart, rem)
+                System.arraycopy(priceSol, 0, nPx, firstPart, rem)
+                System.arraycopy(sol, 0, nSol, firstPart, rem)
+                System.arraycopy(tokenQty, 0, nQty, firstPart, rem)
+                System.arraycopy(sourceId, 0, nSrc, firstPart, rem)
+                System.arraycopy(poolId, 0, nPool, firstPart, rem)
+                System.arraycopy(flags, 0, nFlg, firstPart, rem)
+            }
+            atMs = nAt; recvMs = nRecv; priceSol = nPx; sol = nSol; tokenQty = nQty
+            sourceId = nSrc; poolId = nPool; flags = nFlg; head = 0
+        }
+
+        private fun linearizeIfNeeded() {
+            if (head == 0) return
+            val c = cap()
+            val tmpAt = LongArray(size); val tmpRecv = LongArray(size)
+            val tmpPx = DoubleArray(size); val tmpSol = DoubleArray(size); val tmpQty = DoubleArray(size)
+            val tmpSrc = IntArray(size); val tmpPool = IntArray(size); val tmpFlg = ByteArray(size)
+            val firstPart = minOf(size, c - head)
+            System.arraycopy(atMs, head, tmpAt, 0, firstPart)
+            System.arraycopy(recvMs, head, tmpRecv, 0, firstPart)
+            System.arraycopy(priceSol, head, tmpPx, 0, firstPart)
+            System.arraycopy(sol, head, tmpSol, 0, firstPart)
+            System.arraycopy(tokenQty, head, tmpQty, 0, firstPart)
+            System.arraycopy(sourceId, head, tmpSrc, 0, firstPart)
+            System.arraycopy(poolId, head, tmpPool, 0, firstPart)
+            System.arraycopy(flags, head, tmpFlg, 0, firstPart)
+            val rem = size - firstPart
+            if (rem > 0) {
+                System.arraycopy(atMs, 0, tmpAt, firstPart, rem)
+                System.arraycopy(recvMs, 0, tmpRecv, firstPart, rem)
+                System.arraycopy(priceSol, 0, tmpPx, firstPart, rem)
+                System.arraycopy(sol, 0, tmpSol, firstPart, rem)
+                System.arraycopy(tokenQty, 0, tmpQty, firstPart, rem)
+                System.arraycopy(sourceId, 0, tmpSrc, firstPart, rem)
+                System.arraycopy(poolId, 0, tmpPool, firstPart, rem)
+                System.arraycopy(flags, 0, tmpFlg, firstPart, rem)
+            }
+            System.arraycopy(tmpAt, 0, atMs, 0, size)
+            System.arraycopy(tmpRecv, 0, recvMs, 0, size)
+            System.arraycopy(tmpPx, 0, priceSol, 0, size)
+            System.arraycopy(tmpSol, 0, sol, 0, size)
+            System.arraycopy(tmpQty, 0, tokenQty, 0, size)
+            System.arraycopy(tmpSrc, 0, sourceId, 0, size)
+            System.arraycopy(tmpPool, 0, poolId, 0, size)
+            System.arraycopy(tmpFlg, 0, flags, 0, size)
+            head = 0
+        }
+
+        private fun writeAt(s: Int, tAt: Long, tPx: Double, tSol: Double, tBuy: Boolean, tPriceOnly: Boolean,
+                            tSrcId: Int, tPoolId: Int, tRecv: Long, tQty: Double, tInferred: Boolean, tSrcTimeKnown: Boolean) {
+            atMs[s] = tAt; recvMs[s] = tRecv; priceSol[s] = tPx; sol[s] = tSol; tokenQty[s] = tQty
+            sourceId[s] = tSrcId; poolId[s] = tPoolId
+            var f = 0
+            if (tBuy) f = f or 1
+            if (tPriceOnly) f = f or 2
+            if (tInferred) f = f or 4
+            if (tSrcTimeKnown) f = f or 8
+            flags[s] = f.toByte()
+        }
+
+        fun removeFirst() {
+            if (size == 0) return
+            head = if (head + 1 == cap()) 0 else head + 1
+            size--
+        }
+
+        fun insertOrdered(tAt: Long, tPx: Double, tSol: Double, tBuy: Boolean, tPriceOnly: Boolean,
+                          tSrcId: Int, tPoolId: Int, tRecv: Long, tQty: Double, tInferred: Boolean, tSrcTimeKnown: Boolean) {
+            if (size == cap()) {
+                if (cap() < maxCap) grow() else removeFirst()
+            }
+            if (size == 0 || atMs[slot(size - 1)] <= tAt) {
+                writeAt(slot(size), tAt, tPx, tSol, tBuy, tPriceOnly, tSrcId, tPoolId, tRecv, tQty, tInferred, tSrcTimeKnown)
+                size++
+                return
+            }
+            // Rare out-of-order fallback print: linearize and shift right in-place.
+            linearizeIfNeeded()
+            var idx = size
+            while (idx > 0 && atMs[idx - 1] > tAt) idx--
+            val move = size - idx
+            if (move > 0) {
+                System.arraycopy(atMs, idx, atMs, idx + 1, move)
+                System.arraycopy(recvMs, idx, recvMs, idx + 1, move)
+                System.arraycopy(priceSol, idx, priceSol, idx + 1, move)
+                System.arraycopy(sol, idx, sol, idx + 1, move)
+                System.arraycopy(tokenQty, idx, tokenQty, idx + 1, move)
+                System.arraycopy(sourceId, idx, sourceId, idx + 1, move)
+                System.arraycopy(poolId, idx, poolId, idx + 1, move)
+                System.arraycopy(flags, idx, flags, idx + 1, move)
+            }
+            writeAt(idx, tAt, tPx, tSol, tBuy, tPriceOnly, tSrcId, tPoolId, tRecv, tQty, tInferred, tSrcTimeKnown)
+            size++
+        }
+    }
+
     private const val LAUNCH_SIG_CAP_8841 = 30_000
     private val launchSigLocks8841 = Array(128) { Any() }
     private class Published8841(val priceSol: Double, val verdict: PrintWitness8750.Verdict)
-    private val launchPublished8841: MutableMap<String, Published8841> =
+    private val launchPublished8841: MutableMap<SigKey9652, Published8841> =
         java.util.Collections.synchronizedMap(
-            object : java.util.LinkedHashMap<String, Published8841>(1024, 0.75f, true) {
-                override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Published8841>?): Boolean =
+            object : java.util.LinkedHashMap<SigKey9652, Published8841>(1024, 0.75f, true) {
+                override fun removeEldestEntry(eldest: MutableMap.MutableEntry<SigKey9652, Published8841>?): Boolean =
                     size > LAUNCH_SIG_CAP_8841
             },
         )
     private val launchPublishedCount8841 = AtomicLong()
     private val launchDupCount8841 = AtomicLong()
     private val launchConflictCount8841 = AtomicLong()
+    private val lastSigKey9652 = ThreadLocal<SigKey9652?>()
     internal fun launchCounts8841(): Pair<Long, Long> = launchPublishedCount8841.get() to launchDupCount8841.get()
-    private fun launchKey8841(mint: String, sig: String, isBuy: Boolean): String? =
-        sig.trim().takeIf { it.isNotEmpty() }?.let { "$mint|$it|$isBuy" }
-    private fun launchStripe8841(key: String): Any =
+    private fun launchKey8841(mint: String, sig: String, isBuy: Boolean): SigKey9652? {
+        val trimmed = sig.trim()
+        if (trimmed.isEmpty()) return null
+        val mintId = MintInterner9650.intern(mint)
+        return SigKey9652(mintId, trimmed, isBuy)
+    }
+    private fun launchStripe8841(key: SigKey9652): Any =
         launchSigLocks8841[(key.hashCode() and Int.MAX_VALUE) % launchSigLocks8841.size]
     private fun sameSignedPrice8841(priceSol: Double, prior: Published8841): Boolean =
         (priceSol / prior.priceSol).let { it.isFinite() && it in 0.95..1.05 }
@@ -89,7 +268,7 @@ object TradeTape8100 {
             return true
         }
     }
-    private val tapes = ConcurrentHashMap<String, ArrayDeque<Trade>>()
+    private val tapes = ConcurrentHashMap<String, TapeBuf9652>()
     private val notes = AtomicLong(0)
     private val reads = AtomicLong(0)
     private val filled = AtomicLong(0)
@@ -104,9 +283,10 @@ object TradeTape8100 {
         if (mint.isBlank() || !priceSol.isFinite() || priceSol <= 0.0) return
         // V5.0.8285 — a curve-snapshot trade (DataOrchestrator.onCurveTrade8252) is price-only: never a buy, a sell or volume.
         val curve8285 = source == SRC_CURVE_8169
-        val internedSrc = com.lifecyclebot.engine.MemoryBounds8289.intern8289(source)
-        add8169(mint, Trade(atMs, priceSol, if (sol.isFinite() && sol > 0.0) sol else 0.0, isBuy, priceOnly = curve8285,
-            source = internedSrc, pool = poolKey8285(internedSrc, ""), recvMs = atMs, inferred = curve8285), atMs, internedSrc)
+        val internedSrc = MemoryBounds8289.intern8289(source)
+        val internedPool = MemoryBounds8289.intern8289(poolKey8285(internedSrc, ""))
+        add8169(mint, atMs, priceSol, if (sol.isFinite() && sol > 0.0) sol else 0.0, isBuy, curve8285,
+            internedSrc, internedPool, atMs, 0.0, curve8285, false)
     }
 
     /**
@@ -127,6 +307,7 @@ object TradeTape8100 {
         if (recvMs <= 0L || eventMs < 0L || eventMs > recvMs) return PrintWitness8750.Verdict.OUT_OF_BAND
         var lap9209 = System.nanoTime()   // V5.0.9209 — each step of this route is timed (FanoutClock9209); measured only
         val key8841 = launchKey8841(mint, sig, isBuy)
+        lastSigKey9652.set(key8841)
         var fresh8841 = key8841 == null
         var v = PrintWitness8750.Verdict.UNWITNESSED
         if (key8841 == null) {
@@ -196,8 +377,17 @@ object TradeTape8100 {
     /** V5.0.8756 — StopMarkConfirm8418's tape leg: [mint]'s newest two executed (sized, sided) prints as (price SOL, received ms, venue), newest first. */
     fun lastExecuted8756(mint: String): List<Triple<Double, Long, String>> {
         val q = tapes[mint] ?: return emptyList()
-        return synchronized(q) { q.asReversed().asSequence().filter { !it.priceOnly && it.sol > 0.0 && it.tokenQty > 0.0 }.take(2)
-            .map { Triple(it.priceSol, it.recvMs, it.pool) }.toList() }
+        return synchronized(q) {
+            val out = ArrayList<Triple<Double, Long, String>>(2)
+            var i = q.size - 1
+            while (i >= 0 && out.size < 2) {
+                if (!q.isPriceOnlyAt(i) && q.solAt(i) > 0.0 && q.tokenQtyAt(i) > 0.0) {
+                    out.add(Triple(q.priceSolAt(i), q.recvMsAt(i), q.poolStrAt(i)))
+                }
+                i--
+            }
+            out
+        }
     }
 
     fun note8285(
@@ -210,18 +400,27 @@ object TradeTape8100 {
     ): Boolean {
         if (mint.isBlank() || !priceSol.isFinite() || priceSol <= 0.0) return false
         if (recvMs <= 0L || eventMs < 0L || eventMs > recvMs || (historyOnly8751 && eventMs == 0L)) return false
-        val src = source.ifBlank { "other" }
+        val src = MemoryBounds8289.intern8289(source.ifBlank { "other" })
         val sig = signature.trim()
         // V5.0.8750 — every print is judged against an independent price witness (launchEvidence8750, the one route): a
         // disagreeing one never enters the tape; only a witnessed one reaches the launch history and the sniper. [witness8750]
         // is the verdict a caller already took through that route for this very print (HeliusCurveTape8354, before its care filter).
         // Historic decoded prints fill data only. A late replay cannot awaken the launch sniper.
+        val resolvedPool = MemoryBounds8289.intern8289(poolKey8285(src, pool))
+        var reusedKey9652: SigKey9652? = null
         val verdict8750 = witness8750 ?: if (historyOnly8751)
             PrintWitness8750.check8750(mint, priceSol, sol, tokenQty, if (eventMs > 0L) eventMs else recvMs, recvMs, priceBasis8750, src, sig, wallet)
-        else launchEvidence8750(mint, priceSol, sol, tokenQty, isBuy, src, sig, eventMs, recvMs, priceBasis8750, wallet, poolKey8285(src, pool))
+        else {
+            try {
+                launchEvidence8750(mint, priceSol, sol, tokenQty, isBuy, src, sig, eventMs, recvMs, priceBasis8750, wallet, resolvedPool)
+            } finally {
+                reusedKey9652 = lastSigKey9652.get()
+                lastSigKey9652.remove()
+            }
+        }
         if (historyOnly8751 && verdict8750 in setOf(PrintWitness8750.Verdict.RESERVES, PrintWitness8750.Verdict.WITNESSED)) {
             LaunchHour8628.trade(mint, eventMs, sig, isBuy, sol, tokenQty, priceSol, recvMs, src, wallet,
-                poolKey8285(src, pool), historyOnly = true)
+                resolvedPool, historyOnly = true)
         }
         if (verdict8750 == PrintWitness8750.Verdict.OUT_OF_BAND) return false
         // Only a print that passed its independent price witness can populate
@@ -229,8 +428,10 @@ object TradeTape8100 {
         // taught the predictor from out-of-band trades rejected by the tape.
         // Signed walletless swaps contribute size/side, never fabricated buyers.
         if (sig.isNotBlank()) {
+            val sigKey = if (reusedKey9652 != null && reusedKey9652.sig == sig && reusedKey9652.isBuy == isBuy)
+                reusedKey9652 else SigKey9652(MintInterner9650.intern(mint), sig, isBuy)
             val prior = synchronized(seenSig8285) {
-                seenSig8285.putIfAbsent("$mint|$sig|$isBuy", src)
+                seenSig8285.putIfAbsent(sigKey, src)
             }
             if (prior != null) {
                 // V5.0.8843 — 8841 moved BuyerFlow behind signature dedup and correctly stopped duplicate
@@ -259,20 +460,23 @@ object TradeTape8100 {
         val at = if (eventKnown) eventMs else recvMs
         if (eventKnown) noteLatency8285(src, (recvMs - eventMs).coerceAtLeast(0L))
         else noEventTs8285.computeIfAbsent(src) { AtomicLong(0) }.incrementAndGet()
-        // V5.0.8289 — the signature's work is done by [seenSig8285] (nothing reads Trade.signature): the tape keeps no
-        // per-trade copy of it, and the venue / feed strings are shared instances instead of one parsed copy per print.
-        val t = Trade(at, priceSol, if (sol.isFinite() && sol > 0.0) sol else 0.0, isBuy, source = MemoryBounds8289.intern8289(src),
-            pool = MemoryBounds8289.intern8289(poolKey8285(src, pool)), signature = "", recvMs = recvMs,
-            tokenQty = if (tokenQty.isFinite() && tokenQty > 0.0) tokenQty else 0.0, sourceTimeKnown8386 = eventKnown)
-        add8169(mint, t, at, src)
+        // V5.0.9652 — write straight into primitive TapeBuf9652 (zero Trade object retained, no signature field at all).
+        val cleanSol = if (sol.isFinite() && sol > 0.0) sol else 0.0
+        val cleanQty = if (tokenQty.isFinite() && tokenQty > 0.0) tokenQty else 0.0
+        add8169(mint, at, priceSol, cleanSol, isBuy, false, src, resolvedPool, recvMs, cleanQty, false, eventKnown)
         val q = tapes[mint]
-        val newest = q != null && synchronized(q) { q.lastOrNull()?.atMs == t.atMs }
-        if (!historyOnly8751 && newest && freshExecutedMark(t, recvMs)) try { onExecutedTrade?.invoke(mint, t) } catch (_: Throwable) {}
-        if (!historyOnly8751 && eventKnown && sig.isNotBlank() &&
+        val newest = q != null && synchronized(q) { q.size > 0 && q.lastAtMs() == at }
+        val needExecutedTrade = !historyOnly8751 && newest && cleanSol > 0.0 && cleanQty > 0.0 && recvMs - at in 0L..5_000L && onExecutedTrade != null
+        val needLabTrade = !historyOnly8751 && eventKnown && sig.isNotBlank() &&
             (verdict8750 == PrintWitness8750.Verdict.RESERVES || verdict8750 == PrintWitness8750.Verdict.WITNESSED) &&
-            tokenQty.isFinite() && tokenQty > 0.0 && sol.isFinite() && sol > 0.0)
-            try { NativeZoneLab9058.witnessedTrade9058(mint,t) } catch (_: Exception) {}
-        if (!historyOnly8751 && eventKnown && sol.isFinite() && sol > 0 && tokenQty.isFinite() && tokenQty > 0)
+            cleanQty > 0.0 && cleanSol > 0.0
+        if (needExecutedTrade || needLabTrade) {
+            val t = Trade(at, priceSol, cleanSol, isBuy, source = src, pool = resolvedPool, signature = "",
+                recvMs = recvMs, tokenQty = cleanQty, sourceTimeKnown8386 = eventKnown)
+            if (needExecutedTrade && freshExecutedMark(t, recvMs)) try { onExecutedTrade?.invoke(mint, t) } catch (_: Throwable) {}
+            if (needLabTrade) try { NativeZoneLab9058.witnessedTrade9058(mint, t) } catch (_: Exception) {}
+        }
+        if (!historyOnly8751 && eventKnown && cleanSol > 0 && cleanQty > 0)
             com.lifecyclebot.network.HeliusCurveTape8354.onValidEvent8386(mint, eventMs, recvMs)
         return true
     }
@@ -329,30 +533,29 @@ object TradeTape8100 {
      */
     fun notePrice8169(mint: String, priceSol: Double, source: String, atMs: Long = System.currentTimeMillis()) {
         if (mint.isBlank() || !priceSol.isFinite() || priceSol <= 0.0) return
-        // Superseded by V5.0.9311: the price-only row previously discarded its supplied source/venue. Keep them so an
-        // old curve snapshot cannot impersonate the migrated pool; it still contributes no executed side or volume.
-        add8169(mint, Trade(atMs, priceSol, 0.0, false, priceOnly = true,
-            source = source, pool = poolKey8285(source, "")), atMs, source)
+        // V5.0.9311 / V5.0.9652 — retain interned source and venue without duplicate strings.
+        val internedSrc = MemoryBounds8289.intern8289(source)
+        val internedPool = MemoryBounds8289.intern8289(poolKey8285(internedSrc, ""))
+        add8169(mint, atMs, priceSol, 0.0, false, true, internedSrc, internedPool, atMs, 0.0, false, false)
     }
 
-    private fun add8169(mint: String, t: Trade, atMs: Long, source: String) {
-        val q = tapes.computeIfAbsent(mint) { ArrayDeque() }
+    private fun add8169(
+        mint: String, atMs: Long, priceSol: Double, sol: Double, isBuy: Boolean, priceOnly: Boolean,
+        source: String, pool: String, recvMs: Long, tokenQty: Double, inferred: Boolean, sourceTimeKnown: Boolean,
+    ) {
+        val srcId = MintInterner9650.intern(source)
+        val poolId = MintInterner9650.intern(pool)
+        val q = tapes.computeIfAbsent(mint) { TapeBuf9652() }
         synchronized(q) {
-            // V5.0.8285 — event-time order: a print whose event precedes the newest one (a fallback feed's older trade)
-            // is inserted in place, so "newest" and "at/before" read the chain's order, not the arrival order.
-            if (q.isEmpty() || q.last().atMs <= t.atMs) q.addLast(t) else {
-                var i = q.size
-                while (i > 0 && q[i - 1].atMs > t.atMs) i--
-                q.add(i, t)
-            }
-            val newest = maxOf(atMs, q.last().atMs)
-            while (q.size > MAX_TRADES || (q.isNotEmpty() && newest - q.first().atMs > KEEP_MS)) q.removeFirst()
+            q.insertOrdered(atMs, priceSol, sol, isBuy, priceOnly, srcId, poolId, recvMs, tokenQty, inferred, sourceTimeKnown)
+            val newest = maxOf(atMs, q.lastAtMs())
+            while (q.size > MAX_TRADES || (q.size > 0 && newest - q.firstAtMs() > KEEP_MS)) q.removeFirst()
         }
         bumpVersion8681(mint)
-        if (t.priceOnly) {
+        if (priceOnly) {
             // V5.0.8285 FEATURE_ARRIVED_PRICE(mint)
             try { FeatureRevision8283.bumpThrottled8286(mint, FeatureKind8283.PRICE) } catch (_: Throwable) {}  // V5.0.8286
-            (if (t.inferred) inferred8285 else priceOnly8285).incrementAndGet()
+            (if (inferred) inferred8285 else priceOnly8285).incrementAndGet()
         } else {
             // V5.0.8285 FEATURE_ARRIVED_TAPE(mint)
             try { FeatureRevision8283.bumpThrottled8286(mint, FeatureKind8283.TAPE) } catch (_: Throwable) {}  // V5.0.8286
@@ -361,7 +564,7 @@ object TradeTape8100 {
         notes.incrementAndGet()
         bySource8169.computeIfAbsent(source.ifBlank { "other" }) { AtomicLong(0) }.incrementAndGet()
         if (tapes.size > MAX_MINTS) {
-            val drop = tapes.entries.sortedBy { e -> synchronized(e.value) { e.value.lastOrNull()?.atMs ?: 0L } }.take(MAX_MINTS / 10)
+            val drop = tapes.entries.sortedBy { e -> synchronized(e.value) { e.value.lastAtMs() } }.take(MAX_MINTS / 10)
             for (e in drop) { tapes.remove(e.key); forget8681(e.key) }
         }
     }
@@ -395,15 +598,56 @@ object TradeTape8100 {
     internal const val YOUNG_MIN_SPAN_MS_8220 = 30_000L
     private val youngShapes8220 = java.util.concurrent.atomic.AtomicLong(0)
 
-    /** Pure-ish: 15-second-bar shape from [trades] within the last 3 minutes, or null when it cannot be stated. */
-    private fun youngShape8220(trades: List<Trade>, nowMs: Long): Shape? {
-        val recent = trades.filter { !it.priceOnly && nowMs - it.atMs in 0L..3L * 60_000L && it.priceSol.isFinite() && it.priceSol > 0.0 }
-        // V5.0.8236 — no executed prints on the paid stream (AUTH_DENIED) or none yet: the curve account's own price-only
-        // reads (CurveTicks7968 / the fan-out's curve RPC, one pricing function of one account) state the same young shape.
-        // Never mixed with executed prints: either set alone.
-        val src = if (recent.size >= 3) recent else trades.filter { it.priceOnly && nowMs - it.atMs in 0L..3L * 60_000L && it.priceSol.isFinite() && it.priceSol > 0.0 }
-        val curve8236 = src !== recent
-        return youngShapeOf8236(src, curve8236)
+    /** Pure-ish (V5.0.9652): 15-second-bar shape directly over [q] within the last 3 minutes using fixed DoubleArray buckets (zero list/map allocation). */
+    private fun youngShape8220(q: TapeBuf9652, venueId: Int, nowMs: Long): Shape? {
+        val baseBar = (nowMs - 3L * 60_000L) / YOUNG_BAR_MS_8220
+        val barCount = 13 // covers 0..180 s in 15 s steps
+        val closes = DoubleArray(barCount)
+        val seen = BooleanArray(barCount)
+        for (pass in 0..1) {
+            val wantPriceOnly = pass == 1
+            var count = 0
+            var firstAt = 0L
+            var lastAt = 0L
+            var barsSeen = 0
+            for (bi in 0 until barCount) seen[bi] = false
+            for (i in 0 until q.size) {
+                val po = q.isPriceOnlyAt(i)
+                if (po != wantPriceOnly) continue
+                if (venueId != 0) {
+                    val pid = q.poolIdAt(i)
+                    if (pid != 0 && pid != venueId) continue
+                }
+                val t = q.atMsAt(i)
+                val px = q.priceSolAt(i)
+                if (nowMs - t !in 0L..3L * 60_000L || !px.isFinite() || px <= 0.0) continue
+                count++
+                if (firstAt == 0L || t < firstAt) firstAt = t
+                if (t > lastAt) lastAt = t
+                val bi = (t / YOUNG_BAR_MS_8220 - baseBar).toInt()
+                if (bi in 0 until barCount) {
+                    if (!seen[bi]) { seen[bi] = true; barsSeen++ }
+                    closes[bi] = px
+                }
+            }
+            if (count >= 3) {
+                if (lastAt - firstAt < YOUNG_MIN_SPAN_MS_8220 || barsSeen < 3) return null
+                var cur = 0.0; var peak = 0.0; var low = Double.POSITIVE_INFINITY
+                for (bi in 0 until barCount) {
+                    if (!seen[bi]) continue
+                    val p = closes[bi]
+                    cur = p
+                    if (p > peak) peak = p
+                    if (p < low) low = p
+                }
+                if (peak <= 0.0 || !low.isFinite() || low <= 0.0) return null
+                return Shape(((cur - low) / low * 100.0).coerceAtLeast(0.0), (cur / peak).coerceIn(0.0, 2.0), ((peak - cur) / peak * 100.0).coerceAtLeast(0.0)).also {
+                    youngShapes8220.incrementAndGet()
+                    try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc(if (wantPriceOnly) "TAPE_YOUNG_SHAPE_CURVE_8236" else "TAPE_YOUNG_SHAPE_15S_8220") } catch (_: Throwable) {}
+                }
+            }
+        }
+        return null
     }
 
     /** Pure: the 15-second-bar shape of one source's prints spanning >= 30 s, or null. */
@@ -421,9 +665,6 @@ object TradeTape8100 {
     fun read8100(mint: String, nowMs: Long = System.currentTimeMillis()): Read? {
         val q = tapes[mint] ?: return null
         // V5.0.8681 — every lane reads the same coin in the same cycle (8680: reads=257,124 in 98 min, ~86 feature evals/s).
-        // Each read copied the whole tape (up to 800 prints), filtered, boxed and grouped it: a large share of the ~3 GB/min
-        // allocation churn behind the GC pauses and the heap-driven Helius cap. One computed read per tape version is
-        // reused for [READ_TTL_MS_8681]; any new or trimmed print bumps the version and the next read recomputes.
         val version = tapeVersion8681[mint]?.get() ?: 0L
         readCache8681[mint]?.let { c ->
             if (c.version == version && nowMs - c.atMs in 0L..READ_TTL_MS_8681) {
@@ -453,47 +694,101 @@ object TradeTape8100 {
     internal fun revision9302(mint: String): Long = tapeVersion8681[mint]?.get() ?: 0L
     private fun forget8681(mint: String) { tapeVersion8681.remove(mint); readCache8681.remove(mint) }
 
-    private fun compute8100(mint: String, q: ArrayDeque<Trade>, nowMs: Long): Read? {
-        val all8285 = synchronized(q) { q.toList() }
-        // V5.0.8285 — one venue: prints from another pool of the same token never distort this venue's change, shape or flow.
-        val venue8285 = venueOf8285(all8285)
-        val trades = sameVenue8285(all8285, venue8285)
-        if (trades.size < all8285.size) venueSplitReads8285.incrementAndGet()
-        if (trades.isEmpty() || nowMs - trades.last().atMs > FRESH_MS) return null
-        reads.incrementAndGet()
-        val last = trades.last().priceSol
-        // V5.0.9333: keep the original detached venue snapshot, but aggregate flow without temporary
-        // print/side/Pair lists. Both sums retain source order, including zero or nonfinite amounts.
-        var flowBuys9333 = 0; var flowSells9333 = 0
-        var flowSol9333 = 0.0; var buySol9333 = 0.0
-        for (trade in trades) {
-            if (trade.priceOnly || nowMs - trade.atMs !in 0L..BP_WINDOW_MS) continue
-            flowSol9333 += trade.sol
-            if (trade.isBuy) {
-                flowBuys9333++; buySol9333 += trade.sol
-            } else flowSells9333++
+    // V5.0.9652 — zero-copy single-venue aggregation over primitive TapeBuf9652 (no toList/filter/groupBy/toSortedMap).
+    private fun compute8100(mint: String, q: TapeBuf9652, nowMs: Long): Read? {
+        val venueId: Int
+        val lastAt: Long
+        val lastPx: Double
+        val flowBuys9333: Int
+        val flowSells9333: Int
+        val flowSol9333: Double
+        val buySol9333: Double
+        val px5m: Double
+        val px1h: Double
+        val shape: Shape?
+        val splitDetected: Boolean
+        synchronized(q) {
+            if (q.size == 0) return null
+            venueId = venueIdLocked9652(q, false)
+            var lastIdx = -1
+            var matched = 0
+            var buys = 0; var sells = 0
+            var flowSol = 0.0; var buySol = 0.0
+            val cut5m = nowMs - 5L * 60_000L
+            val cut1h = nowMs - 60L * 60_000L
+            var b5m = Double.NaN; var b1h = Double.NaN
+            val baseMin = (nowMs - 24L * 60_000L) / 60_000L
+            val closes = DoubleArray(25)
+            val seenMin = BooleanArray(25)
+            var minsSeen = 0
+            for (i in 0 until q.size) {
+                if (venueId != 0) {
+                    val pid = q.poolIdAt(i)
+                    if (pid != 0 && pid != venueId) continue
+                }
+                matched++
+                lastIdx = i
+                val t = q.atMsAt(i)
+                val px = q.priceSolAt(i)
+                val age = nowMs - t
+                if (!q.isPriceOnlyAt(i) && age in 0L..BP_WINDOW_MS) {
+                    val s = q.solAt(i)
+                    flowSol += s
+                    if (q.isBuyAt(i)) { buys++; buySol += s } else sells++
+                }
+                if (t <= cut5m) b5m = px
+                if (t <= cut1h) b1h = px
+                if (age in 0L..24L * 60_000L && px.isFinite() && px > 0.0) {
+                    val bi = (t / 60_000L - baseMin).toInt()
+                    if (bi in 0..24) {
+                        if (!seenMin[bi]) { seenMin[bi] = true; minsSeen++ }
+                        closes[bi] = px
+                    }
+                }
+            }
+            splitDetected = matched < q.size
+            if (lastIdx < 0) return null
+            lastAt = q.atMsAt(lastIdx)
+            if (nowMs - lastAt > FRESH_MS) return null
+            lastPx = q.priceSolAt(lastIdx)
+            flowBuys9333 = buys; flowSells9333 = sells
+            flowSol9333 = flowSol; buySol9333 = buySol
+            px5m = b5m; px1h = b1h
+            shape = if (minsSeen >= 3) {
+                // Keep exact last-24-minute-bar semantics.
+                val startIdx = if (minsSeen > 24) {
+                    var skip = minsSeen - 24
+                    var idx = 0
+                    while (idx <= 24 && skip > 0) { if (seenMin[idx]) skip--; idx++ }
+                    idx
+                } else 0
+                var cur = 0.0; var peak = 0.0; var low = Double.POSITIVE_INFINITY; var valid = true
+                for (bi in startIdx..24) {
+                    if (!seenMin[bi]) continue
+                    val p = closes[bi]
+                    if (!p.isFinite() || p <= 0.0) { valid = false; break }
+                    cur = p
+                    if (p > peak) peak = p
+                    if (p < low) low = p
+                }
+                if (valid && peak > 0.0 && low.isFinite() && low > 0.0) {
+                    Shape(((cur - low) / low * 100.0).coerceAtLeast(0.0), (cur / peak).coerceIn(0.0, 2.0), ((peak - cur) / peak * 100.0).coerceAtLeast(0.0))
+                } else null
+            } else null ?: youngShape8220(q, venueId, nowMs)
         }
+        if (splitDetected) venueSplitReads8285.incrementAndGet()
+        reads.incrementAndGet()
+        val venue8285 = MintInterner9650.resolve(venueId)
         val flowCount9333 = flowBuys9333 + flowSells9333
         val bp = if (flowCount9333 >= MIN_TRADES_BP && flowSol9333 > 0.0) buySol9333 / flowSol9333 * 100.0 else null
         val bpTx8285 = if (flowCount9333 >= MIN_TRADES_BP) flowBuys9333 * 100.0 / flowCount9333 else null
         val chg = run {
             val launchAt = try { com.lifecyclebot.network.PumpCurveKeys7269.createdAtMs7280(mint) } catch (_: Throwable) { null }
             val launchPx = try { com.lifecyclebot.network.PumpCurveKeys7269.createPriceSol7280(mint) } catch (_: Throwable) { null }
-            // V5.0.8173 — a launch younger than 5 minutes has no trade 5 minutes ago: its launch price is the base (as for 1 h).
-            val base5m = LaunchCohort8173.windowBase8173(trades.lastOrNull { it.atMs <= nowMs - 5L * 60_000L }?.priceSol,
-                launchPx, launchAt, nowMs, 5L * 60_000L) ?: return@run null
-            val base1h = LaunchCohort8173.windowBase8173(trades.lastOrNull { it.atMs <= nowMs - 60L * 60_000L }?.priceSol,
-                launchPx, launchAt, nowMs, 60L * 60_000L) ?: return@run null
-            (last / base5m - 1.0) * 100.0 to (last / base1h - 1.0) * 100.0
+            val base5m = LaunchCohort8173.windowBase8173(px5m.takeIf { it.isFinite() }, launchPx, launchAt, nowMs, 5L * 60_000L) ?: return@run null
+            val base1h = LaunchCohort8173.windowBase8173(px1h.takeIf { it.isFinite() }, launchPx, launchAt, nowMs, 60L * 60_000L) ?: return@run null
+            (lastPx / base5m - 1.0) * 100.0 to (lastPx / base1h - 1.0) * 100.0
         }
-        val closes = trades.filter { nowMs - it.atMs in 0L..24L * 60_000L }
-            .groupBy { it.atMs / 60_000L }.toSortedMap().values.map { it.last().priceSol }
-        // V5.0.8220 — a young coin has fewer than three one-minute bars for its first minutes, so its shape stayed
-        // UNKNOWN, no setup fired and every qualified specialist deferred (8218: "no setup fired; unobserved core inputs:
-        // shape:UNKNOWN", MOONSHOT FDG_DATA_INCOMPLETE_DEFER_8136=760). Its own executed trades, ONE source, in 15-second
-        // bars state the same run-up / peak / drawdown sooner. Requires >= 3 bars of real priced trades spanning >= 30 s;
-        // never mixes sources, never fills a coin that already has minute bars.
-        val shape = shape8100(closes) ?: youngShape8220(trades, nowMs)
         if (bp != null || chg != null || shape != null) filled.incrementAndGet()
         return Read(bp, chg, shape, bpTx8285, flowBuys9333, flowSells9333, venue8285)
     }
@@ -506,25 +801,28 @@ object TradeTape8100 {
     internal fun entryFlow8506(mint: String, nowMs: Long, afterMs: Long): com.lifecyclebot.engine.market.EntryFlow8506? {
         val q = tapes[mint] ?: return null
         synchronized(q) {
-            // Select one venue using the same rule as prints8128. Untagged prints are compatible.
-            val venue = q.lastOrNull { !it.priceOnly && it.pool.isNotBlank() }?.pool.orEmpty()
-            var first: Trade? = null
-            var last: Trade? = null
-            var buys = 0
-            var sells = 0
-            var volume = 0.0
-            for (trade in q) {
-                if (trade.priceOnly || trade.inferred || !trade.sol.isFinite() || trade.sol <= 0.0 ||
-                    (venue.isNotBlank() && trade.pool.isNotBlank() && trade.pool != venue) ||
-                    nowMs - trade.atMs !in 0L..BP_WINDOW_MS) continue
-                if (first == null || trade.atMs < first.atMs) first = trade
-                if (last == null || trade.atMs >= last.atMs) last = trade
-                if (trade.isBuy) buys++ else sells++
-                volume += trade.sol
+            val venueId = venueIdLocked9652(q, true)
+            var firstAt = Long.MAX_VALUE; var firstPx = 0.0
+            var lastAt = Long.MIN_VALUE; var lastPx = 0.0
+            var buys = 0; var sells = 0; var volume = 0.0
+            for (i in 0 until q.size) {
+                val s = q.solAt(i)
+                if (q.isPriceOnlyAt(i) || q.isInferredAt(i) || !s.isFinite() || s <= 0.0) continue
+                if (venueId != 0) {
+                    val pid = q.poolIdAt(i)
+                    if (pid != 0 && pid != venueId) continue
+                }
+                val t = q.atMsAt(i)
+                if (nowMs - t !in 0L..BP_WINDOW_MS) continue
+                val px = q.priceSolAt(i)
+                if (t < firstAt) { firstAt = t; firstPx = px }
+                if (t >= lastAt) { lastAt = t; lastPx = px }
+                if (q.isBuyAt(i)) buys++ else sells++
+                volume += s
             }
-            if (buys + sells < 3 || first == null || last == null || last.atMs <= maxOf(first.atMs, afterMs)) return null
-            return com.lifecyclebot.engine.market.EntryFlow8506(last.atMs, buys, sells, volume,
-                (last.priceSol / first.priceSol - 1.0) * 100.0).takeIf { it.usable(nowMs) }
+            if (buys + sells < 3 || firstAt == Long.MAX_VALUE || lastAt == Long.MIN_VALUE || lastAt <= maxOf(firstAt, afterMs)) return null
+            return com.lifecyclebot.engine.market.EntryFlow8506(lastAt, buys, sells, volume,
+                (lastPx / firstPx - 1.0) * 100.0).takeIf { it.usable(nowMs) }
         }
     }
 
@@ -551,6 +849,21 @@ object TradeTape8100 {
      * from 17 call sites, several a decision. They now read the tape once under its lock and build only the prints they
      * return. Same venue rule ([venueOf8285] / [sameVenue8285]), same window, same order, same values.
      */
+    /** Pure (V5.0.9652): [venueLocked9211] returning interned venue ID directly over [TapeBuf9652]. */
+    internal fun venueIdLocked9652(q: TapeBuf9652, execOnly: Boolean): Int {
+        var anyPoolId = 0
+        var i = q.size - 1
+        while (i >= 0) {
+            val pid = q.poolIdAt(i)
+            if (pid != 0) {
+                if (!q.isPriceOnlyAt(i)) return pid
+                if (!execOnly && anyPoolId == 0) anyPoolId = pid
+            }
+            i--
+        }
+        return anyPoolId
+    }
+
     /** Pure: [venueOf8285] read on the tape itself, newest first; [execOnly] = over its executed prints alone. */
     internal fun venueLocked9211(q: ArrayDeque<Trade>, execOnly: Boolean): String {
         var anyPool = ""
@@ -566,6 +879,21 @@ object TradeTape8100 {
         return anyPool
     }
 
+    /** Pure: [prints8128]'s answer for [TapeBuf9652]. */
+    internal fun printsOf9211(q: TapeBuf9652, nowMs: Long, windowMs: Long): List<Print8128> {
+        val venueId = venueIdLocked9652(q, true)
+        val out = ArrayList<Print8128>()
+        for (i in 0 until q.size) {
+            if (q.isPriceOnlyAt(i) || nowMs - q.atMsAt(i) !in 0L..windowMs) continue
+            if (venueId != 0) {
+                val pid = q.poolIdAt(i)
+                if (pid != 0 && pid != venueId) continue
+            }
+            out.add(Print8128(q.atMsAt(i), q.priceSolAt(i), q.solAt(i), q.isBuyAt(i), q.sourceStrAt(i), q.poolStrAt(i)))
+        }
+        return out
+    }
+
     /** Pure: [prints8128]'s answer for the tape [q]. */
     internal fun printsOf9211(q: ArrayDeque<Trade>, nowMs: Long, windowMs: Long): List<Print8128> {
         val venue = venueLocked9211(q, true)
@@ -575,6 +903,23 @@ object TradeTape8100 {
             if (t.priceOnly || nowMs - t.atMs !in 0L..windowMs) continue
             if (venue.isNotBlank() && t.pool.isNotBlank() && t.pool != venue) continue
             out.add(Print8128(t.atMs, t.priceSol, t.sol, t.isBuy, t.source, t.pool))
+        }
+        return out
+    }
+
+    /** Pure: [observedPrints8287]'s answer for [TapeBuf9652]. */
+    internal fun observedOf9211(q: TapeBuf9652, nowMs: Long, windowMs: Long): List<Print8128> {
+        val venueId = venueIdLocked9652(q, false)
+        val out = ArrayList<Print8128>()
+        for (i in 0 until q.size) {
+            if (venueId != 0) {
+                val pid = q.poolIdAt(i)
+                if (pid != 0 && pid != venueId) continue
+            }
+            val px = q.priceSolAt(i)
+            if (nowMs - q.atMsAt(i) !in 0L..windowMs || !px.isFinite() || px <= 0.0) continue
+            val po = q.isPriceOnlyAt(i)
+            out.add(Print8128(q.atMsAt(i), px, if (po) 0.0 else q.solAt(i), q.isBuyAt(i) && !po, q.sourceStrAt(i), q.poolStrAt(i), po))
         }
         return out
     }
@@ -592,6 +937,21 @@ object TradeTape8100 {
         return out
     }
 
+    /** Pure: [executedCount8287]'s answer for [TapeBuf9652]. */
+    internal fun executedCountOf9211(q: TapeBuf9652, nowMs: Long, windowMs: Long): Int {
+        val venueId = venueIdLocked9652(q, true)
+        var n = 0
+        for (i in 0 until q.size) {
+            if (q.isPriceOnlyAt(i) || nowMs - q.atMsAt(i) !in 0L..windowMs) continue
+            if (venueId != 0) {
+                val pid = q.poolIdAt(i)
+                if (pid != 0 && pid != venueId) continue
+            }
+            n++
+        }
+        return n
+    }
+
     /** Pure: [executedCount8287]'s answer for the tape [q]. */
     internal fun executedCountOf9211(q: ArrayDeque<Trade>, nowMs: Long, windowMs: Long): Int {
         val venue = venueLocked9211(q, true)
@@ -603,6 +963,22 @@ object TradeTape8100 {
             n++
         }
         return n
+    }
+
+    /** Pure (V5.0.9352 / 9652): the SOL executed inside [windowMs] on [TapeBuf9652]. */
+    internal fun executedSolOf9352(q: TapeBuf9652, nowMs: Long, windowMs: Long): Double {
+        val venueId = venueIdLocked9652(q, true)
+        var sol = 0.0
+        for (i in 0 until q.size) {
+            if (q.isPriceOnlyAt(i) || nowMs - q.atMsAt(i) !in 0L..windowMs) continue
+            if (venueId != 0) {
+                val pid = q.poolIdAt(i)
+                if (pid != 0 && pid != venueId) continue
+            }
+            val s = q.solAt(i)
+            if (s.isFinite() && s > 0.0) sol += s
+        }
+        return sol
     }
 
     /** Pure (V5.0.9352): the SOL the executed prints of the tape [q] traded inside [windowMs] before [nowMs] (one venue, no price-only print). */
@@ -643,19 +1019,42 @@ object TradeTape8100 {
 
     /*
      * V5.0.9609 §THE_CHART_IS_READ_FROM_THE_COINS_OWN_TRADE_HISTORY — owner, 18 Dec 02:35: "it pulls the full token history
-     * when it draws the data per mint. theres no excuse". The chart read of 9607 (ChartDirection9607) took its prices from
-     * the bot's own polled candles since first sight (TokenState.history), so a coin the bot had just met had "no chart"
-     * while this tape already held its trades: CT1ZRn (18 Dec 02:33 report, 5.0.9607) was refused NO_CHART_YET with 32
-     * prints on record that put it x7.08 at 15 s and x12.0 at 30 s. This tape is the per-mint history he means: the live
-     * streams write every print here and HeliusCurveTape8354.hydrate9257 replays the coin's whole witnessed history (the
-     * 48 h launch-hour record) into it when a lane first looks. The read below gives the chart its reference prices from
-     * that history in one pass and builds nothing but its answer (the tape's readers that copy prints are among the
-     * largest allocators on the phone, 9211). It does not rely on the deque's order: a replayed history lands after live
-     * prints of the same coin.
+     * when it draws the data per mint. theres no excuse".
      */
     /** One venue's chart references. A price is NaN and its clock 0 when the tape holds no print for it. */
     class ChartMarks9609(val n: Int, val firstAtMs: Long, val newestAtMs: Long, val newestPx: Double,
                          val shortAtMs: Long, val shortPx: Double, val longAtMs: Long, val longPx: Double)
+
+    /** Pure (V5.0.9652): [chartMarksOf9609] directly over [TapeBuf9652]. */
+    internal fun chartMarksOf9609(q: TapeBuf9652, nowMs: Long, shortMs: Long, shortMaxAgeMs: Long, longMs: Long,
+                                  longMaxAgeMs: Long, minSpanMs: Long): ChartMarks9609? {
+        val venueId = venueIdLocked9652(q, false)
+        var n = 0
+        var firstAt = 0L; var newestAt = 0L; var newestPx = Double.NaN
+        var sOldAt = 0L; var sOldPx = Double.NaN; var sInAt = 0L; var sInPx = Double.NaN
+        var lOldAt = 0L; var lOldPx = Double.NaN; var lInAt = 0L; var lInPx = Double.NaN
+        for (i in 0 until q.size) {
+            if (venueId != 0) {
+                val pid = q.poolIdAt(i)
+                if (pid != 0 && pid != venueId) continue
+            }
+            val at = q.atMsAt(i)
+            val px = q.priceSolAt(i)
+            val age = nowMs - at
+            if (at <= 0L || age < 0L || age > longMaxAgeMs || !px.isFinite() || px <= 0.0) continue
+            n++
+            if (firstAt == 0L || at < firstAt) firstAt = at
+            if (at >= newestAt) { newestAt = at; newestPx = px }
+            if (age >= shortMs) { if (age <= shortMaxAgeMs && at >= sOldAt) { sOldAt = at; sOldPx = px } }
+            else if (age >= minSpanMs && (sInAt == 0L || at < sInAt)) { sInAt = at; sInPx = px }
+            if (age >= longMs) { if (at >= lOldAt) { lOldAt = at; lOldPx = px } }
+            else if (age >= minSpanMs && (lInAt == 0L || at < lInAt)) { lInAt = at; lInPx = px }
+        }
+        if (n == 0) return null
+        val sAt = if (sOldAt > 0L) sOldAt else sInAt
+        val lAt = if (lOldAt > 0L) lOldAt else lInAt
+        return ChartMarks9609(n, firstAt, newestAt, newestPx, sAt, if (sOldAt > 0L) sOldPx else sInPx, lAt, if (lOldAt > 0L) lOldPx else lInPx)
+    }
 
     /**
      * Pure: the chart references of the tape [q] at [nowMs] (one venue; executed prints and price observations). The
@@ -700,13 +1099,35 @@ object TradeTape8100 {
      * V5.0.8293 — RunTape8293's scan list: mints whose newest EXECUTED print is within [windowMs] of [nowMs] (bounded by
      * the tape's own [MAX_MINTS]). A copy; the tape is not changed.
      */
-    fun activeMints8293(nowMs: Long, windowMs: Long): List<String> =
-        tapes.entries.filter { (_, q) -> synchronized(q) { q.lastOrNull { !it.priceOnly }?.let { nowMs - it.atMs in 0L..windowMs } == true } }
-            .map { it.key }
+    fun activeMints8293(nowMs: Long, windowMs: Long): List<String> {
+        val out = ArrayList<String>()
+        for ((mint, q) in tapes) {
+            val fresh = synchronized(q) {
+                var hit = false
+                var i = q.size - 1
+                while (i >= 0) {
+                    if (!q.isPriceOnlyAt(i)) { hit = nowMs - q.atMsAt(i) in 0L..windowMs; break }
+                    i--
+                }
+                hit
+            }
+            if (fresh) out.add(mint)
+        }
+        return out
+    }
 
     fun latestValidEvent8386(mint: String): Long {
         val q = tapes[mint] ?: return 0L
-        return synchronized(q) { q.lastOrNull { !it.priceOnly && it.sourceTimeKnown8386 && it.sol > 0 && it.tokenQty > 0 }?.atMs ?: 0L }
+        return synchronized(q) {
+            var i = q.size - 1
+            while (i >= 0) {
+                if (!q.isPriceOnlyAt(i) && q.isSourceTimeKnownAt(i) && q.solAt(i) > 0.0 && q.tokenQtyAt(i) > 0.0) {
+                    return@synchronized q.atMsAt(i)
+                }
+                i--
+            }
+            0L
+        }
     }
 
     fun statusLine8100(): String = "mints=${tapes.size} trades=${notes.get()} reads=${reads.get()} filledReads=${filled.get()} youngShape15s8220=${youngShapes8220.get()} readCacheHits8681=${readCacheHits8681.get()}"
@@ -714,13 +1135,14 @@ object TradeTape8100 {
     /** V5.0.8169 — why the tape could state nothing for [mint] now: NO_PRINTS (never received) or STALE (newest > [FRESH_MS]: 5 min since 8317). */
     fun absentWhy8169(mint: String, nowMs: Long = System.currentTimeMillis()): String {
         val q = tapes[mint] ?: return "NO_PRINTS"
-        val last = synchronized(q) { q.lastOrNull()?.atMs } ?: return "NO_PRINTS"
+        val last = synchronized(q) { if (q.size > 0) q.lastAtMs() else 0L }
+        if (last <= 0L) return "NO_PRINTS"
         return if (nowMs - last > FRESH_MS) "STALE" else "TOO_FEW"
     }
 
     /** V5.0.8169 — mints whose newest print is fresh enough for [read8100] to state anything. */
     private fun freshMints8169(nowMs: Long): Int =
-        tapes.values.count { q -> synchronized(q) { q.lastOrNull()?.let { nowMs - it.atMs in 0L..FRESH_MS } == true } }
+        tapes.values.count { q -> synchronized(q) { q.size > 0 && nowMs - q.lastAtMs() in 0L..FRESH_MS } }
 
     /** V5.0.8169 — tape8169[...]: which received prints reached the tape the setup features read. */
     fun statusLine8169(nowMs: Long = System.currentTimeMillis()): String =
@@ -730,9 +1152,9 @@ object TradeTape8100 {
 
     // ── V5.0.8285 provenance bookkeeping ──
     private const val SEEN_SIG_CAP_8285 = 30_000
-    private val seenSig8285: MutableMap<String, String> = java.util.Collections.synchronizedMap(
-        object : java.util.LinkedHashMap<String, String>(1024, 0.75f, true) {
-            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, String>?): Boolean = size > SEEN_SIG_CAP_8285
+    private val seenSig8285: MutableMap<SigKey9652, String> = java.util.Collections.synchronizedMap(
+        object : java.util.LinkedHashMap<SigKey9652, String>(1024, 0.75f, true) {
+            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<SigKey9652, String>?): Boolean = size > SEEN_SIG_CAP_8285
         })
     private val lastSigned8285 = ConcurrentHashMap<String, Long>()
     private val latency8285 = ConcurrentHashMap<String, java.util.ArrayDeque<Long>>()
@@ -753,11 +1175,11 @@ object TradeTape8100 {
             "venueSplitReads=${venueSplitReads8285.get()} latency{${latencyLine8285()}} noEventTs{" +
             noEventTs8285.entries.sortedBy { it.key }.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" } + "}]"
 
-    // ── V5.0.8289 — memory census and pressure trim (MemoryGuard7977 registry) ──
-    /** ART bytes of one retained [Trade] (header, 5 longs/doubles, 3 flags, 3 shared refs, the deque slot). */
-    const val TRADE_BYTES_8289 = 72L
-    /** One [seenSig8285] entry: the "mint|signature|side" key (~140 chars) and its LinkedHashMap node. */
-    private const val SEEN_SIG_BYTES_8289 = 230L
+    // ── V5.0.8289 / V5.0.9652 — memory census and pressure trim (MemoryGuard7977 registry) ──
+    /** Primitive payload bytes per [TapeBuf9652] slot (2 longs + 3 doubles + 2 ints + 1 byte = 49 B, 0 GC object headers). */
+    const val TRADE_BYTES_8289 = 49L
+    /** One [seenSig8285] entry: [SigKey9652] + shared signature String + LinkedHashMap node. */
+    private const val SEEN_SIG_BYTES_8289 = 160L
 
     fun tapeMints8289(): Int = tapes.size
     fun tradeCount8289(): Int {
@@ -768,9 +1190,9 @@ object TradeTape8100 {
     fun seenSigCount8289(): Int = seenSig8285.size
     internal fun lastSignedCount8289(): Int = lastSigned8285.size
 
-    /** Census estimate: retained trades, the signature dedup window, the per-feed signed stamps and the tape headers. */
+    /** Census estimate: primitive tape slots, shared SigKey9652 dedup windows, per-feed signed stamps and tape headers. */
     fun estBytes8289(): Long = tradeCount8289() * TRADE_BYTES_8289 + seenSigCount8289() * SEEN_SIG_BYTES_8289 +
-        launchPublished8841.size * (SEEN_SIG_BYTES_8289 + 24L) + lastSigned8285.size * 140L + tapes.size * 120L
+        launchPublished8841.size * 48L + lastSigned8285.size * 140L + tapes.size * 192L
 
     /**
      * Pressure trim. Always: a tape whose newest print is older than [KEEP_MS] (nothing reads it). HARD: unprotected
@@ -782,7 +1204,7 @@ object TradeTape8100 {
         var freed = 0
         val keepPrints = if (critical) 200 else 400
         val quietMs = 10L * 60_000L
-        val rows = tapes.entries.map { e -> Triple(e.key, e.value, synchronized(e.value) { e.value.lastOrNull()?.atMs ?: 0L }) }
+        val rows = tapes.entries.map { e -> Triple(e.key, e.value, synchronized(e.value) { e.value.lastAtMs() }) }
         var unprotectedKept = 0
         for ((mint, q, newest) in rows.sortedByDescending { it.third }) {
             val stale = nowMs - newest > KEEP_MS
@@ -811,14 +1233,22 @@ object TradeTape8100 {
     /** Same immutable observation as the legacy pair, retaining source and venue for present-price consumers. */
     internal fun lastObservation9311(mint: String): Trade? {
         val q = tapes[mint] ?: return null
-        val t = synchronized(q) { q.lastOrNull() } ?: return null
+        val t = synchronized(q) { if (q.size > 0) q.materialize(q.size - 1) else null } ?: return null
         return t.takeIf { it.priceSol.isFinite() && it.priceSol > 0.0 && it.atMs > 0L }
     }
 
     /** A source-timed executed witness, not a receipt-stamped unknown or a synthetic reserve price. */
     internal fun lastWitnessedTrade9058(mint:String): Trade? {
         val q=tapes[mint] ?: return null
-        val t=synchronized(q){q.lastOrNull{it.sourceTimeKnown8386 && !it.priceOnly && it.tokenQty>0.0 && it.sol>0.0}} ?: return null
+        val t=synchronized(q){
+            var idx = -1
+            var i = q.size - 1
+            while (i >= 0) {
+                if (q.isSourceTimeKnownAt(i) && !q.isPriceOnlyAt(i) && q.tokenQtyAt(i) > 0.0 && q.solAt(i) > 0.0) { idx = i; break }
+                i--
+            }
+            if (idx >= 0) q.materialize(idx) else null
+        } ?: return null
         return t.takeIf{PrintWitness8750.witnessedPrint8750(mint,it.atMs,it.priceSol)}
     }
 
@@ -830,5 +1260,6 @@ object TradeTape8100 {
         crossFeedDup8285.set(0); sameFeedDup8285.set(0); unsigned8285.set(0); executed8285.set(0)
         priceOnly8285.set(0); inferred8285.set(0); venueSplitReads8285.set(0)
         readCache8681.clear(); tapeVersion8681.clear(); readCacheHits8681.set(0)
+        lastSigKey9652.remove()
     }
 }

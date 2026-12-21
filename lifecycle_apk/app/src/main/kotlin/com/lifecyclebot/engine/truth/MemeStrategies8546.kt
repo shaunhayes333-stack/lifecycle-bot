@@ -281,6 +281,15 @@ object MemeStrategies8546 {
         note8644(if (m1.size >= 9) "M1_READY" else if (m1.isEmpty()) "M1_EMPTY" else "M1_SHORT")
         note8644(if (flow.known) "FLOW_KNOWN" else "FLOW_UNKNOWN")
         note8644(if (signed60s8845 != null) "SIGNED_60S_FRESH_8845" else "SIGNED_60S_MISSING_8845")
+        if (signed60s8845 == null) {
+            // V5.0.9652 — distinguish missing provider coverage from stale prints (never treat missing flow as verified zero demand).
+            val lastEv = try { TradeTape8100.latestValidEvent8386(ts.mint) } catch (_: Throwable) { 0L }
+            note8644(when {
+                lastEv <= 0L -> "SIGNED_60S_NO_TAPE_9652"
+                nowMs - lastEv > 60_000L -> "SIGNED_60S_STALE_9652"
+                else -> "SIGNED_60S_UNDECODED_OR_LAGGED_9652"
+            })
+        }
         val mcap = ts.lastMcap
         fun add(f: Family8546, why: String?, independentlyConfirmed8849: Boolean = false) {
             if (why == null) return

@@ -217,4 +217,80 @@ class Aate9650ProductionRepairsTest {
         assertFalse("armed fires never skip", PassInputs9414.shouldSkipUnchanged9651(mint, fp, "LAUNCH_RULE_8949", isOpen = false))
         assertFalse("changed evidence never skips", PassInputs9414.shouldSkipUnchanged9651(mint, fp + 1L, "SUPERVISOR", isOpen = false))
     }
+
+    @Test
+    fun tapeBuf9652MatchesArrayDequeAcrossOutOfOrderMultiVenueAndWrapAround() {
+        val t = com.lifecyclebot.engine.truth.TradeTape8100
+        val interner = com.lifecyclebot.engine.truth.MintInterner9650
+        val srcId = interner.intern("pumpportal_test_9652")
+        val poolA = interner.intern("poolA_9652")
+        val poolB = interner.intern("poolB_9652")
+        val buf = t.TapeBuf9652(initialCap = 4, maxCap = 6)
+        val dq = java.util.ArrayDeque<com.lifecyclebot.engine.truth.TradeTape8100.Trade>()
+
+        // Insert out-of-order and mixed venue/priceOnly prints triggering grow() + wrap-around eviction.
+        val events = listOf(
+            Triple(2_000L, 1.2, poolA),
+            Triple(1_000L, 1.0, poolA), // out-of-order earlier
+            Triple(3_000L, 1.5, poolB), // different venue
+            Triple(4_000L, 1.8, poolA),
+            Triple(5_000L, 2.0, poolA),
+            Triple(6_000L, 2.2, poolA),
+            Triple(7_000L, 2.5, poolA), // evicts 1_000L (maxCap=6)
+        )
+        for ((idx, ev) in events.withIndex()) {
+            val (at, px, pid) = ev
+            val po = idx == 4
+            val sol = if (po) 0.0 else 0.5 + idx * 0.1
+            val qty = if (po) 0.0 else 100.0
+            val buy = idx % 2 == 0
+            buf.insertOrdered(at, px, sol, buy, po, srcId, pid, at + 10L, qty, false, true)
+            val tr = com.lifecyclebot.engine.truth.TradeTape8100.Trade(
+                at, px, sol, buy, po, interner.resolve(srcId), interner.resolve(pid), "", at + 10L, qty, false, true,
+            )
+            if (dq.isEmpty() || dq.last().atMs <= at) dq.addLast(tr) else {
+                val sorted = (dq.toList() + tr).sortedBy { it.atMs }
+                dq.clear(); dq.addAll(sorted)
+            }
+            while (dq.size > 6) dq.removeFirst()
+        }
+
+        val now = 7_500L
+        assertEquals(dq.size, buf.size)
+        assertEquals(interner.resolve(t.venueIdLocked9652(buf, true)), t.venueLocked9211(dq, true))
+        assertEquals(interner.resolve(t.venueIdLocked9652(buf, false)), t.venueLocked9211(dq, false))
+        assertEquals(t.printsOf9211(dq, now, 10_000L), t.printsOf9211(buf, now, 10_000L))
+        assertEquals(t.observedOf9211(dq, now, 10_000L), t.observedOf9211(buf, now, 10_000L))
+        assertEquals(t.executedCountOf9211(dq, now, 10_000L), t.executedCountOf9211(buf, now, 10_000L))
+        assertEquals(t.executedSolOf9352(dq, now, 10_000L), t.executedSolOf9352(buf, now, 10_000L), 1e-12)
+        val cmOld = t.chartMarksOf9609(dq, now, 2_000L, 10_000L, 5_000L, 20_000L, 500L)!!
+        val cmNew = t.chartMarksOf9609(buf, now, 2_000L, 10_000L, 5_000L, 20_000L, 500L)!!
+        assertEquals(cmOld.n, cmNew.n)
+        assertEquals(cmOld.newestPx, cmNew.newestPx, 1e-12)
+        assertEquals(cmOld.shortPx, cmNew.shortPx, 1e-12)
+        assertEquals(cmOld.longPx, cmNew.longPx, 1e-12)
+        assertEquals(49L, t.TRADE_BYTES_8289)
+    }
+
+    @Test
+    fun sigKey9652AndP0AllocRepairsAreWired() {
+        val t = com.lifecyclebot.engine.truth.TradeTape8100
+        val k1 = t.SigKey9652(7, "sigABC", true)
+        val k2 = t.SigKey9652(7, "sigABC", true)
+        val k3 = t.SigKey9652(7, "sigABC", false)
+        assertEquals(k1, k2)
+        assertEquals(k1.hashCode(), k2.hashCode())
+        assertFalse(k1 == k3)
+
+        val metaSrc = java.io.File("src/main/kotlin/com/lifecyclebot/engine/TokenMetaCache.kt").readText()
+        assertTrue("birthProof8418 must bind as Long", metaSrc.contains("stmt.bindLong(22, e.birthProof8418.toLong())"))
+        val catchSrc = java.io.File("src/main/kotlin/com/lifecyclebot/engine/truth/CatchHead9069.kt").readText()
+        assertTrue("CatchHead9069 must cool down on BatchDeferred", catchSrc.contains("DEFER_RETRY_MS_9652"))
+        assertTrue("CatchHead9069 must pre-filter before JSONObject", catchSrc.contains("line.contains(\"SAMPLED_ENDPOINT\")"))
+        val authSrc = java.io.File("src/main/kotlin/com/lifecyclebot/engine/truth/AuthorityTable8887.kt").readText()
+        assertTrue("AuthorityTable8887 must stream JSON via BufferedWriter", authSrc.contains("tmp.bufferedWriter("))
+        val memeSrc = java.io.File("src/main/kotlin/com/lifecyclebot/engine/truth/MemeStrategies8546.kt").readText()
+        assertTrue("MemeStrategies8546 must distinguish no tape coverage", memeSrc.contains("SIGNED_60S_NO_TAPE_9652"))
+        assertTrue("MemeStrategies8546 must distinguish stale signed flow", memeSrc.contains("SIGNED_60S_STALE_9652"))
+    }
 }
