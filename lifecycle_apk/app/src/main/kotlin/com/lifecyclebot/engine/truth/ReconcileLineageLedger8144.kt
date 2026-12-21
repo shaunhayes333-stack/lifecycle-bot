@@ -47,9 +47,7 @@ object ReconcileLineageLedger8144 {
     @Volatile private var loaded8144 = false
     private val written = AtomicLong(0)
     private val loadedN = AtomicLong(0)
-    private val ioExecutor8144 by lazy {
-        java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "reconcile-lineage-8144").apply { isDaemon = true } }
-    }
+    private val ioExecutor8144 = com.lifecyclebot.util.AppDispatchers.lowPriorityPersistence
 
     /** Pure: which path gave birth to the lot. */
     fun originOf8144(idempotencyKey: String, runId: String, entrySource: String, promoted: Boolean): Origin8144 = when {

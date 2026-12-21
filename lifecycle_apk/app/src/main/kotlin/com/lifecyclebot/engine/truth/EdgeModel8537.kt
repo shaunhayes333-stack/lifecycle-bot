@@ -467,7 +467,7 @@ object EdgeModel8537 {
     private val oldPredictionsIgnored8642 = AtomicLong(0)
     @Volatile private var replayStatus8642 = "not-needed"
     @Volatile private var loaded = false
-    private val io = Executors.newSingleThreadExecutor { r -> Thread(r, "AATE-EdgeModel8537").apply { isDaemon = true } }
+    private val io = com.lifecyclebot.util.AppDispatchers.lowPriorityPersistence
     // Initialization owns the same model monitor as before, but a decision must never
     // wait for its binary/dataset read. A cold observation still freezes every input.
     private class LoadAttempt9329 { val started = java.util.concurrent.atomic.AtomicBoolean(false) }

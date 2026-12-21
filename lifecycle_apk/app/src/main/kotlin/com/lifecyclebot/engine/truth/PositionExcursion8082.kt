@@ -159,9 +159,7 @@ object PositionExcursion8082 {
     private val pending9426 = ConcurrentHashMap<String, Excursion>()
     private val writes9426 = java.util.concurrent.atomic.AtomicLong(0L)
     private val coalesced9426 = java.util.concurrent.atomic.AtomicLong(0L)
-    private val writer9426 by lazy {
-        java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "excursion-writer-9426").apply { isDaemon = true } }
-    }
+    private val writer9426 = com.lifecyclebot.util.AppDispatchers.lowPriorityPersistence
 
     private fun persistLater9426(positionId: String, ex: Excursion) {
         if (pending9426.put(positionId, ex) != null) { coalesced9426.incrementAndGet(); return }   // the queued write carries the newest

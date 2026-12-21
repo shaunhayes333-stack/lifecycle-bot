@@ -191,9 +191,7 @@ object AateEntryIdentityBook8136 {
     private val attributions = ConcurrentHashMap<String, AtomicLong>()
     private val loaded = AtomicBoolean(false)
     private val persistQueued = AtomicBoolean(false)
-    private val writer by lazy {
-        java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "aate-entry-identity-8136").apply { isDaemon = true } }
-    }
+    private val writer = com.lifecyclebot.util.AppDispatchers.lowPriorityPersistence
 
     private fun ensureLoaded() {
         if (loaded.get()) return

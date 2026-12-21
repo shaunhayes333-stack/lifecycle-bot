@@ -291,7 +291,7 @@ object PerTokenRank9144 {
     @Volatile private var prefs9144: android.content.SharedPreferences? = null
     private val lastSaveMs = AtomicLong(0L)
     private val saving = java.util.concurrent.atomic.AtomicBoolean(false)
-    private val writer = java.util.concurrent.Executors.newSingleThreadExecutor()
+    private val writer = com.lifecyclebot.util.AppDispatchers.lowPriorityPersistence
 
     private fun lane(raw: String): String = raw.trim().uppercase()
 

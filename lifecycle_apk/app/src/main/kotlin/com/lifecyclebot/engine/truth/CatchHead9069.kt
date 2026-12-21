@@ -204,7 +204,7 @@ object CatchHead9069 {
     @Volatile private var status = "not-run"
     @Volatile private var lastRunMs = 0L
     private val running = AtomicBoolean(false)
-    private val exec = Executors.newSingleThreadExecutor { r -> Thread(r, "catch-head-9069").apply { isDaemon = true; priority = Thread.MIN_PRIORITY } }
+    private val exec = com.lifecyclebot.util.AppDispatchers.lowPriorityResearch
 
     private const val DEFER_RETRY_MS_9652 = 5L * 60_000L
 

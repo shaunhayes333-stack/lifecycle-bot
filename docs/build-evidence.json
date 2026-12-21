@@ -1,8 +1,8 @@
 {
-  "version": "5.0.9664",
-  "baseline": "ec192a9704496f8e732daa3eb12beaba4c764f4c",
+  "version": "5.0.9665",
+  "baseline": "3dea56aabedf3039688c13f3880cd4440c51387d",
   "behavioral_baseline": "b7b7a63436908e3f06dab190232da50fe3e0384a",
-  "hypothesis": "Live-data sell-latency & publicnode-cap batch 15 (AATE 5.0.9664), directly driven by S22 Ultra 5.0.9652@60d11867d report (20:34:54) and AATE_Live_Trades_LIVE_20261221_2030.csv: (1) RaydiumSellRoute7311.kt: bound auto-fee GET to 2s feeHttp client (built-in FALLBACK_CU_PRICE=200k), tighten compute/build callTimeout 8s->6s, and replace unbounded wallet.rpcCall(getTokenAccountsByOwner) with hedged 4s wallet.boundedTradeRead9292 (fixes Raydium Call->Send p50=47.0s / max=368.3s on 7yV9JzdV -60.78pts and 68AGsjom). (2) SellRouteRace8083.kt: include PROFIT_LOCK, GREEN_FLOOR, FLUID_STOP in urgent() so profit-lock/fluid exits race parallel Raydium prebuilds (fixes 7yV9JzdV PROFIT_LOCK_GREEN_FLOOR and 8rqMjfUc RAPID_FLUID_STOP). (3) KeylessRpc8359.kt + ParallelMarkFanout7088.kt: enforce publicnode 10-account cap per getMultipleAccounts call (eliminates -32602 'maximum of 10 accounts' 4xx errors observed 22x on 5.0.9652). Live phone/APK/soak outcomes for 5.0.9664 remain UNPROVEN.",
+  "hypothesis": "P0 thread consolidation wave 2 (AATE 5.0.9665): migrate 13 additional standalone non-critical daemon single-thread executors (PerTokenRank9144, PositionExcursion8082, CreatorRecord9207, AateEntryIdentity8136, DeskPerformanceAuthority6648, ReconcileLineageLedger8144, ExploreShadow8347 choice+report, EdgeModel8537, RuntimeDoctor, CatchHead9069, MajorTape8910, OnChainCost8024) onto the existing shared MIN_PRIORITY pools in AppDispatchers.kt (0 new OS threads; cumulative consolidation across 5.0.9663+5.0.9665: 32 standalone executors -> 3 shared OS threads, -29 threads). Zero protective-exit, held-mark, or execution executors touched. Note: PerTokenRank9144 writer was previously non-daemon. Live phone/APK/soak outcomes remain UNPROVEN.",
   "authority": {
     "entry": "Earlier idle-only review without order rights. Preserve first work and recover wake claims. Bind setup, remaining upside, market units, identity and time to the specific observation. Rank ties fractionally in research. No increase to limits or promotion of Cortex.",
     "exit": "Refresh protection inputs after five seconds. Bind clock, lease, receipt and balance to the active lot. Preserve stops, ratchet, executable quote and minimum proceeds. An unknown sale stays pending.",
@@ -260,13 +260,21 @@
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/sell/SellRouteRace8083.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/KeylessRpc8359.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/ParallelMarkFanout7088.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/RaydiumSellRoute7311.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RuntimeDoctor.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/AateEntryIdentity8136.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CatchHead9069.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CreatorRecord9207.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/DeskPerformanceAuthority6648.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EdgeModel8537.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ExploreShadow8347.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/OnChainCost8024.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PerTokenRank9144.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PositionExcursion8082.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ReconcileLineageLedger8144.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/perps/MajorTape8910.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "b1e2e28f75ea8bb05f1dbf432f4dcbc298defda826a693be148cf2b01ea1643c",
+    "tested_change": "397d1af8749601c0b7ee05022ed0063271c0e5b8c934349eb95d55bcb3adc4e7",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],

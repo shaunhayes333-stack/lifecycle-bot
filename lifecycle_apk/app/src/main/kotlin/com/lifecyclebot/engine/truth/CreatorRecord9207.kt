@@ -124,7 +124,7 @@ object CreatorRecord9207 {
         recs.entries.removeIf { it.value.lastCoinMs <= cut }
     }
 
-    private val saver by lazy { java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "AATE-CreatorRecord-9207").apply { isDaemon = true } } }
+    private val saver = com.lifecyclebot.util.AppDispatchers.lowPriorityPersistence
 
     private fun save9207(nowMs: Long) {
         if (!dirty) return
