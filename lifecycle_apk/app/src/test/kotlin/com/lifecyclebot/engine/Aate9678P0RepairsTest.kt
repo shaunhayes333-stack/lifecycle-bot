@@ -364,5 +364,12 @@ class Aate9678P0RepairsTest {
         assertTrue(birthSrc.contains("if (anyRpcAnswered) RETRY_COOLDOWN_MS else NO_RPC_COOLDOWN_MS"))
         val cpSrc = mainSrc("engine/cortex/PlaybookCheckpointImage9310.kt")
         assertTrue(cpSrc.contains("buildString(pending.size * 96 + 16)"))
+
+        val lpSrc = mainSrc("engine/cortex/LanePlaybook7907.kt")
+        assertTrue(lpSrc.contains("LearningPersistence.saveTogetherLazy9669"))
+        assertTrue(lpSrc.contains("if (dropLaneJsonCache)"))
+        val orchSrc = mainSrc("engine/DataOrchestrator.kt")
+        assertTrue(orchSrc.contains("tapeResearchDispatcher9684"))
+        assertTrue(orchSrc.contains("tapeEvidencePending9684.add(mint)"))
     }
 }

@@ -945,6 +945,9 @@ class DataOrchestrator(
         return true
     }
 
+    private val tapeResearchDispatcher9684 = Dispatchers.IO.limitedParallelism(2) + com.lifecyclebot.engine.AllocOwner9462.of("DataOrchestratorTapeFanout")
+    private val tapeEvidencePending9684 = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+
     private fun onTapeTrade7773(mint: String, wallet: String, solAmount: Double, isBuy: Boolean, soldFractionOfHolding: Double) {
         // 8666: make executed buyer arrivals/volume visible BEFORE waking a waiting decision.
         // Walletless curve-snapshot inferences are ignored by BuyerFlow8666; they cannot
@@ -961,28 +964,6 @@ class DataOrchestrator(
         } catch (_: Throwable) {}
         try { synchronized(pendingTrades) { handlePumpTrade(mint, isBuy, solAmount, wallet) } } catch (_: Throwable) {}
         try { applyTapeBuyPressure7773(mint) } catch (_: Throwable) {}
-        // V5.0.8252 — a print is tape / swaps / buy-pressure evidence: a held defer waiting for it is due now.
-        try { com.lifecyclebot.engine.truth.CandidateAdmission8136.evidenceArrived8252(mint, com.lifecyclebot.engine.truth.CandidateAdmission8136.TAPE_FEATURES_8252) } catch (_: Throwable) {}
-        // V5.0.7747 — WhaleTrackerAI's only feeder was BirdeyeWhaleFeeder (Birdeye
-        // 401), so every scorer reading it saw stale data. A single trade at or above
-        // the feeder's own whale bar (MIN_VOLUME_USD_TO_CLASSIFY, $1,000) is recorded.
-        // Field Manual §3.4: one large wallet can distort volume, which is why the
-        // tracker counts distinct whale wallets, not raw size.
-        try {
-            val solUsd7747 = com.lifecyclebot.engine.WalletManager.lastKnownSolPrice
-            if (wallet.isNotBlank() && solUsd7747.isFinite() && solUsd7747 > 0.0 && solAmount * solUsd7747 >= WHALE_TRADE_MIN_USD_7747) {
-                val ts7747 = status.tokens[mint]
-                WhaleTrackerAI.recordWhaleActivity(
-                    whaleAddress = wallet,
-                    mint = mint,
-                    symbol = ts7747?.symbol ?: mint.take(6),
-                    action = if (isBuy) WhaleTrackerAI.WhaleAction.BUY else WhaleTrackerAI.WhaleAction.SELL,
-                    amountSol = solAmount,
-                    priceAtAction = ts7747?.lastPrice ?: 0.0,
-                )
-                PipelineHealthCollector.labelInc(if (isBuy) "WHALE_BUY_FROM_TRADE_STREAM_7747" else "WHALE_SELL_FROM_TRADE_STREAM_7747")
-            }
-        } catch (_: Throwable) {}
         if (!isBuy && wallet.isNotBlank()) {
             val dev = try { OperatorRegistry.getDevWallet(mint) } catch (_: Throwable) { null }
             if (dev != null && dev == wallet) {
@@ -991,6 +972,35 @@ class DataOrchestrator(
                     ForensicLogger.lifecycle("DEV_SELL_FROM_TRADE_STREAM_7743", "mint=${mint.take(10)} soldPct=${(soldFractionOfHolding * 100).toInt()} sol=$solAmount")
                 } catch (_: Throwable) {}
                 try { onDevSell(mint, soldFractionOfHolding) } catch (_: Throwable) {}
+            }
+        }
+        // V5.0.9684 — move non-critical admission wakeup (coalesced per mint) and whale research off the socket-critical path.
+        if (tapeEvidencePending9684.add(mint)) {
+            scope.launch(tapeResearchDispatcher9684) {
+                try {
+                    com.lifecyclebot.engine.truth.CandidateAdmission8136.evidenceArrived8252(
+                        mint,
+                        com.lifecyclebot.engine.truth.CandidateAdmission8136.TAPE_FEATURES_8252,
+                    )
+                } catch (_: Throwable) {}
+                finally { tapeEvidencePending9684.remove(mint) }
+            }
+        }
+        val solUsd7747 = com.lifecyclebot.engine.WalletManager.lastKnownSolPrice
+        if (wallet.isNotBlank() && solUsd7747.isFinite() && solUsd7747 > 0.0 && solAmount * solUsd7747 >= WHALE_TRADE_MIN_USD_7747) {
+            scope.launch(tapeResearchDispatcher9684) {
+                try {
+                    val ts7747 = status.tokens[mint]
+                    WhaleTrackerAI.recordWhaleActivity(
+                        whaleAddress = wallet,
+                        mint = mint,
+                        symbol = ts7747?.symbol ?: mint.take(6),
+                        action = if (isBuy) WhaleTrackerAI.WhaleAction.BUY else WhaleTrackerAI.WhaleAction.SELL,
+                        amountSol = solAmount,
+                        priceAtAction = ts7747?.lastPrice ?: 0.0,
+                    )
+                    PipelineHealthCollector.labelInc(if (isBuy) "WHALE_BUY_FROM_TRADE_STREAM_7747" else "WHALE_SELL_FROM_TRADE_STREAM_7747")
+                } catch (_: Throwable) {}
             }
         }
     }

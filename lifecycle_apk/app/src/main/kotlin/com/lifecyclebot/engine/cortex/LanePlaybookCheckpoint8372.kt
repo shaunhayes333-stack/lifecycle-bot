@@ -14,6 +14,12 @@ class LanePlaybookCheckpoint8372 {
         if (blobs.isNotEmpty()) write(blobs)
     }
 
+    /** V5.0.9684 — ordered lazy checkpoint boundary: allows producing and writing one blob at a time. */
+    @Synchronized
+    fun saveLazy9684(run: () -> Unit) {
+        run()
+    }
+
     /** A mutation in memory is not an acknowledgement. Only the exact durable receipt is. */
     @Synchronized
     fun terminal(receipt: String, readReceipt: (String) -> Receipt, applyOnce: () -> Boolean,
