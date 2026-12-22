@@ -277,10 +277,11 @@
       "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/LaneSetupEpisodes8372.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9678P0RepairsTest.kt",
       "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ModeRouter.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9678P0RepairsTest.kt",
       "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ExitRegret7752.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9678P0RepairsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9678P0RepairsTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9678P0RepairsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/NetEdge8030.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9678P0RepairsTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "092b64dd138d5d68ed032a2f097c590d04c65561005b4ff5d567981bb0341193",
+    "tested_change": "06132eaf78fa20d436ac543cd38f7ac3e87c0fbdfddfdd825585315143cc6138",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
