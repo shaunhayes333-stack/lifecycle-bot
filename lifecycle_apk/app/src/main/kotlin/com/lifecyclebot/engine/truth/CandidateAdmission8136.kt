@@ -2873,7 +2873,18 @@ object CandidateAdmission8136 {
                 (if (liquidityMissing8153) listOf("liquidity:UNKNOWN") else emptyList()),
             historyUnavailable8283 = lifecycle8283?.unavailable.orEmpty(),
             // V5.0.8153 — the selected strategy's expected executable move (NetEdge8030.executableMove8153), as the gate judges it.
-            expectedGrossPct = grossOf8418(move8418, cost8153, margin8418),
+            // V5.0.9682 — shadow-only MANDATE_MOVE_SPENT_9526 (proof.binds == false) must not alter admission economics.
+            expectedGrossPct = run {
+                val effectiveMove9682 = if (move8418 != null && move8418.basis == "MANDATE" &&
+                    move8418.uncutGrossPct.isFinite() && move8418.uncutGrossPct > move8418.expectedGrossPct
+                ) {
+                    val laneGraded9682 = LaneGrade9077.DESIGNS_9077.containsKey(lane)
+                    val proof9682 = if (!laneGraded9682) SpentMove9526.Proof9527.LANE_NOT_GRADED
+                    else PerCoinTruth9256.bindingState9527(SpentMove9526.DOOR_9526, ts.mint, lane, nowMs, selected)
+                    if (!proof9682.binds) move8418.copy(expectedGrossPct = move8418.uncutGrossPct) else move8418
+                } else move8418
+                grossOf8418(effectiveMove9682, cost8153, margin8418)
+            },
             uncutGross9612 = move8418?.uncutGrossPct ?: Double.NaN,   // V5.0.9612
             moveWait8418 = NetEdge8030.moveWait8418(move8418, cost8153, margin8418),
             fallingHourProof8418 = if (NetEdge8030.moveWait8418(move8418, cost8153, margin8418) == NetEdge8030.MOVE_WAIT_FALLING_8418)

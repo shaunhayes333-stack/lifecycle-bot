@@ -1,8 +1,8 @@
 {
-  "version": "5.0.9681",
-  "baseline": "431e0b6acb1a7a9655e21e7b8c643293ced5b56e",
+  "version": "5.0.9682",
+  "baseline": "6748b60fa145fe5059601066c6adefdce857235e",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "Targeted runtime saturation, checkpoint heap, and protective-exit lease repairs (AATE 5.0.9681) addressing the 5.0.9679 runtime failures: (1) ToolkitSignalSheet.lockFreeHit9366 adds 500ms lock-free coalescing so rapid-fire fast-lane/poll events share the immutable 12-lane sheet instead of rebuilding under SpecialistBuild8522; (2) FastLane8962 raises CRITICAL pressure slot floor from 6 to 10 to prevent 40k+ heap holds; (3) PlaybookCheckpointImage9310 caps initial StringBuilder pre-allocation at 2 MiB instead of 96 MiB contiguous heap; (4) PositionStateLedger6454 includes PROFIT_LOCK/PROFIT_FLOOR/TRAILING/BREAKEVEN/TAKE_PROFIT in emergencyReason6702 and Executor.kt abandons stranded terminal reservation on RESERVATION_LOT_UNVERIFIED so protective exits cannot strand for 90-174s. MANDATE_MOVE_SPENT_9526 in NetEdge8030 remains audited separately against test_spent_move_9527.py; phone/APK/soak outcomes remain UNPROVEN.",
+  "hypothesis": "Cumulative 5.0.9682 P0 repair build on 5.0.9681 @ 6748b60f: (1) CandidateAdmission8136.candidateFor8136 prevents shadow-only MANDATE_MOVE_SPENT_9526 cuts (proof.binds == false) from depressing live expectedGrossPct so tokens like E5qmdW are not blocked on EXECUTION_ECONOMICS_8136; (2) ToolkitSignalSheet.lockFreeHit9366 requires an exact marketFingerprint(ts) match (removing the 500ms staleness bypass) so material price, flow, liquidity, safety, stage, or mode changes invalidate immediately; (3) FastLane8962 restores SHARED_SLOTS_UNDER_HEAP_PRESSURE_9350 = 6 so heap pressure does not raise concurrency; (4) PositionStateLedger6454.recoverDeadLiveClosing7793 recovers dead/idle CLOSING -> OPEN after 5_000L ms when no CloseLease is in flight and no SellJobStatus tx is active; (5) test_publication_integrity_9541.py refreshes the Executor.kt SHA256 pin from 5.0.9681. Kotlin compile/unit tests/APK/phone soak remain UNPROVEN locally until GitHub CI completes.",
   "authority": {
     "entry": "Earlier idle-only review without order rights. Preserve first work and recover wake claims. Bind setup, remaining upside, market units, identity and time to the specific observation. Rank ties fractionally in research. No increase to limits or promotion of Cortex.",
     "exit": "Refresh protection inputs after five seconds. Bind clock, lease, receipt and balance to the active lot. Preserve stops, ratchet, executable quote and minimum proceeds. An unknown sale stays pending.",
@@ -267,14 +267,13 @@
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9678P0RepairsTest.kt",
       "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ToolkitSignalSheet.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9678P0RepairsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/PlaybookCheckpointImage9310.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9678P0RepairsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9678P0RepairsTest.kt",
       "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/FastLane8962.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9678P0RepairsTest.kt",
       "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PositionStateLedger6454.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9678P0RepairsTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "53c7223fae4a655e1b55a8423d83a11619ed9cd47bc8df902dad7cb92cd58940",
+    "tested_change": "0968e2475281508ca444d0bf196a78e00c0a76b2ac72cadef621c29d14e29d26",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],

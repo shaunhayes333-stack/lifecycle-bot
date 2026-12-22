@@ -123,18 +123,30 @@ object PositionStateLedger6454 {
     private fun recoverDeadLiveClosing7793(positionId: String, reason: String): Boolean {
         if (!canonicalOpenLive7146(positionId)) return false
         val mint = try { CanonicalPositionAuthority6441.getPosition(positionId)?.mint } catch (_: Throwable) { null } ?: return false
-        val job = try { com.lifecyclebot.engine.sell.SellJobRegistry.get(mint) } catch (_: Throwable) { null } ?: return false
-        val dead = job.status == com.lifecyclebot.engine.sell.SellJobStatus.FAILED_FINAL ||
-            job.status == com.lifecyclebot.engine.sell.SellJobStatus.FAILED_RETRYABLE
-        if (!dead) return false
+        val job = try { com.lifecyclebot.engine.sell.SellJobRegistry.get(mint) } catch (_: Throwable) { null }
+        val activeTx9682 = job != null && (
+            job.status == com.lifecyclebot.engine.sell.SellJobStatus.BUILDING ||
+                job.status == com.lifecyclebot.engine.sell.SellJobStatus.BROADCASTING ||
+                job.status == com.lifecyclebot.engine.sell.SellJobStatus.CONFIRMING ||
+                job.status == com.lifecyclebot.engine.sell.SellJobStatus.VERIFYING ||
+                job.status == com.lifecyclebot.engine.sell.SellJobStatus.CLOSING_UNKNOWN
+            )
+        if (activeTx9682) return false
+        val dead = job != null && (
+            job.status == com.lifecyclebot.engine.sell.SellJobStatus.FAILED_FINAL ||
+                job.status == com.lifecyclebot.engine.sell.SellJobStatus.FAILED_RETRYABLE
+            )
         val since = closingSinceMs6702[positionId]
+        val leaseIdle5s9682 = since != null && (System.currentTimeMillis() - since >= 5_000L) &&
+            !try { com.lifecyclebot.engine.sell.CloseLease.sellInFlight7948(mint) } catch (_: Throwable) { true }
+        if (!dead && !leaseIdle5s9682) return false
         if (!states.replace(positionId, Lifecycle.CLOSING, Lifecycle.OPEN)) return false
         if (since != null) closingSinceMs6702.remove(positionId, since)
         try {
             PipelineHealthCollector.labelInc("LIVE_TERMINAL_DEAD_JOB_CLOSING_RELEASED_7793")
             ForensicLogger.lifecycle(
                 "LIVE_TERMINAL_DEAD_JOB_CLOSING_RELEASED_7793",
-                "positionId=${positionId.take(18)} job=${job.status.name} reason=${reason.take(80)} action=closing_to_open_retry_now",
+                "positionId=${positionId.take(18)} job=${job?.status?.name ?: "NONE"} reason=${reason.take(80)} action=closing_to_open_retry_now",
             )
         } catch (_: Throwable) {}
         return true

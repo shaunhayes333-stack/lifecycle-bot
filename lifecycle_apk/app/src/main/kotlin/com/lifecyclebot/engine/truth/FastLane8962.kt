@@ -29,7 +29,7 @@ object FastLane8962 {
     private val chainAnswerSlots = Semaphore(CHAIN_ANSWER_SLOTS_8962)
     /** V5.0.9350 — the shared event slots (were 6), and how many of them a heap under HARD / CRITICAL pressure still gives. */
     const val SHARED_SLOTS_9350 = 25
-    const val SHARED_SLOTS_UNDER_HEAP_PRESSURE_9350 = 10
+    const val SHARED_SLOTS_UNDER_HEAP_PRESSURE_9350 = 6
     /** V5.0.9671 — HARD pressure (76% heap) starved 6,715 live signals at 6 slots (Heard->decision P90 462.9s). Keep 16 for HARD; CRITICAL stays 6. */
     const val SHARED_SLOTS_UNDER_HARD_PRESSURE_9671 = 16
     private val heapHeld9350 = AtomicLong(0L)

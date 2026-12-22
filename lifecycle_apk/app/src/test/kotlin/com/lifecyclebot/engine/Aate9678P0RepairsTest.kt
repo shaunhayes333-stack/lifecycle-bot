@@ -211,14 +211,65 @@ class Aate9678P0RepairsTest {
         // P0-06: Protective exits use faster stale-closing recovery and release on RESERVATION_LOT_UNVERIFIED.
         val ledgerSrc = mainSrc("engine/truth/PositionStateLedger6454.kt")
         assertTrue(ledgerSrc.contains("\"PROFIT_LOCK\", \"PROFIT_FLOOR\", \"TRAILING\", \"BREAKEVEN\", \"TAKE_PROFIT\""))
+        assertTrue(ledgerSrc.contains("leaseIdle5s9682"))
+        assertTrue(ledgerSrc.contains("5_000L"))
         val execSrc = mainSrc("engine/Executor.kt")
         assertTrue(execSrc.contains("abandonTerminalSell(terminalPidLive6455, \"RESERVATION_LOT_UNVERIFIED\")"))
 
-        // P0-01/P0-02: ToolkitSignalSheet 500ms coalescing, FastLane8962 pressure floor, PlaybookCheckpoint 2 MiB cap.
+        // P0-01/P0-02/P0-05: ToolkitSignalSheet exact fingerprint match, FastLane8962 pressure floor 6, PlaybookCheckpoint 2 MiB cap, shadow spent-move bypass.
         val sheetSrc = mainSrc("engine/ToolkitSignalSheet.kt")
-        assertTrue(sheetSrc.contains("ageMs in 0L..500L"))
-        assertEquals(10, com.lifecyclebot.engine.truth.FastLane8962.SHARED_SLOTS_UNDER_HEAP_PRESSURE_9350)
+        assertTrue(sheetSrc.contains("it.marketFingerprint == marketFingerprint(ts)"))
+        assertEquals(6, com.lifecyclebot.engine.truth.FastLane8962.SHARED_SLOTS_UNDER_HEAP_PRESSURE_9350)
         val cpSrc = mainSrc("engine/cortex/PlaybookCheckpointImage9310.kt")
         assertTrue(cpSrc.contains("sizeHint.coerceIn(1_024, 2 * 1024 * 1024)"))
+        val admissionSrc = mainSrc("engine/truth/CandidateAdmission8136.kt")
+        assertTrue(admissionSrc.contains("effectiveMove9682"))
+        assertTrue(admissionSrc.contains("!proof9682.binds"))
+    }
+
+    @Test
+    fun p0_05_shadowSpentMoveDoesNotBlockE5qmdWAdmission() {
+        fun e5qmdWCandidate(expectedGrossPct: Double) = CandidateAdmission8136.Candidate8136(
+            mint = "E5qmdWMint9682",
+            lane = "MOONSHOT",
+            selectedSetup = "BREAKOUT_RUNNER",
+            stage = "BASE",
+            priceAgeMs = 1_000L,
+            expectedGrossPct = expectedGrossPct,
+            costPct = 4.0,
+            costSizeSol = 0.05,
+            nativeQualified8213 = true,
+            nativeSetup8213 = "BREAKOUT_RUNNER",
+            live = true,
+            liveEdge8114 = "CARRIED_8538",
+            firedSetups8528 = setOf("BREAKOUT_RUNNER"),
+            setups = listOf(
+                CandidateAdmission8136.Evidence8136(
+                    kind = "SETUP",
+                    id = "BREAKOUT_RUNNER",
+                    n = 30,
+                    meanPct = 28.0,
+                    sePct = 3.0,
+                    runnerRate = 0.25,
+                )
+            ),
+        )
+
+        val inactiveDoors: (String) -> Boolean = { false }
+        val uncutAdmit = CandidateAdmission8136.decide8136(
+            e5qmdWCandidate(expectedGrossPct = 25.0),
+            doorBinds8393 = inactiveDoors,
+        )
+        assertEquals(CandidateAdmission8136.Terminal8136.ADMIT, uncutAdmit.terminal)
+
+        val shadowCutRefuse = CandidateAdmission8136.decide8136(
+            e5qmdWCandidate(expectedGrossPct = 3.6),
+            doorBinds8393 = inactiveDoors,
+        )
+        assertEquals(CandidateAdmission8136.Terminal8136.REFUSE, shadowCutRefuse.terminal)
+        assertTrue(
+            "expected economics refusal when shadow cut applied, got: ${shadowCutRefuse.reason}",
+            shadowCutRefuse.reason.contains("EXECUTION_ECONOMICS"),
+        )
     }
 }
