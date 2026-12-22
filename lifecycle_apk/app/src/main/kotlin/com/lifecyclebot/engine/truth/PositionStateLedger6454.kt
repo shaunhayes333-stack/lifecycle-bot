@@ -88,6 +88,7 @@ object PositionStateLedger6454 {
         return listOf(
             "STALE", "MAX_HOLD", "CATASTROPHE", "ZOMBIE", "MUST_SELL",
             "EMERGENCY", "RUG", "HARD_FLOOR", "PHANTOM", "SHUTDOWN",
+            "PROFIT_LOCK", "PROFIT_FLOOR", "TRAILING", "BREAKEVEN", "TAKE_PROFIT",
         ).any { r.contains(it) }
     }
 

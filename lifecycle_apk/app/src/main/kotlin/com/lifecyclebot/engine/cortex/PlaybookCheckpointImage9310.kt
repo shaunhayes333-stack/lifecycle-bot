@@ -32,7 +32,7 @@ internal class PlaybookCheckpointImage9310(
     fun booksText(timingKey: String, sizeHint: Int = 65_536,
                   newlyEncodedBooks: Map<String, String> = emptyMap(),
                   newlyEncodedTiming: Map<String, String> = emptyMap()): String {
-        val out = StringBuilder(sizeHint.coerceIn(1_024, 96 * 1024 * 1024))
+        val out = StringBuilder(sizeHint.coerceIn(1_024, 2 * 1024 * 1024))
         out.append('{')
         // V5.0.9656 — emit clean cached lane JSON verbatim; encode dirty lanes once and reuse on subsequent saves.
         cachedBookLanes9656.forEach { (lane, json) ->

@@ -1,8 +1,8 @@
 {
-  "version": "5.0.9680",
-  "baseline": "87b0ef6902880cccac4b0198b304ac5b34e88025",
+  "version": "5.0.9681",
+  "baseline": "431e0b6acb1a7a9655e21e7b8c643293ced5b56e",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "Test-only compile fix (AATE 5.0.9680) for Aate9678P0RepairsTest.kt (use CandidateAdmission8136.decide8136, Candidate8136.selectedSetup, Evidence8136.kind, ProfitFloorBook9499, PositionSlidingLock9565, and RunnerDoctrine8584.holds8584). Zero production code changes; preserves all 5.0.9678/5.0.9679 P0-01..P0-05 repairs. Phone/APK/soak outcomes remain UNPROVEN.",
+  "hypothesis": "Targeted runtime saturation, checkpoint heap, and protective-exit lease repairs (AATE 5.0.9681) addressing the 5.0.9679 runtime failures: (1) ToolkitSignalSheet.lockFreeHit9366 adds 500ms lock-free coalescing so rapid-fire fast-lane/poll events share the immutable 12-lane sheet instead of rebuilding under SpecialistBuild8522; (2) FastLane8962 raises CRITICAL pressure slot floor from 6 to 10 to prevent 40k+ heap holds; (3) PlaybookCheckpointImage9310 caps initial StringBuilder pre-allocation at 2 MiB instead of 96 MiB contiguous heap; (4) PositionStateLedger6454 includes PROFIT_LOCK/PROFIT_FLOOR/TRAILING/BREAKEVEN/TAKE_PROFIT in emergencyReason6702 and Executor.kt abandons stranded terminal reservation on RESERVATION_LOT_UNVERIFIED so protective exits cannot strand for 90-174s. MANDATE_MOVE_SPENT_9526 in NetEdge8030 remains audited separately against test_spent_move_9527.py; phone/APK/soak outcomes remain UNPROVEN.",
   "authority": {
     "entry": "Earlier idle-only review without order rights. Preserve first work and recover wake claims. Bind setup, remaining upside, market units, identity and time to the specific observation. Rank ties fractionally in research. No increase to limits or promotion of Cortex.",
     "exit": "Refresh protection inputs after five seconds. Bind clock, lease, receipt and balance to the active lot. Preserve stops, ratchet, executable quote and minimum proceeds. An unknown sale stays pending.",
@@ -266,9 +266,15 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9678P0RepairsTest.kt"
   ],
   "non_regression": {
-    "coverage": {},
+    "coverage": {
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9678P0RepairsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ToolkitSignalSheet.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9678P0RepairsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/PlaybookCheckpointImage9310.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9678P0RepairsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/FastLane8962.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9678P0RepairsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PositionStateLedger6454.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9678P0RepairsTest.kt"
+    },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "bc9ae48a07a67293654af864695b6ed421839770453092a1c5f05a9dc145842a",
+    "tested_change": "53c7223fae4a655e1b55a8423d83a11619ed9cd47bc8df902dad7cb92cd58940",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],

@@ -28898,6 +28898,7 @@ class Executor(
         if (reserved9645 == null || reserveLot9645.isPaperPosition ||
             !com.lifecyclebot.engine.sell.SellLot.matches(reserveLot9645, ts.position) ||
             !com.lifecyclebot.engine.sell.ExitLotProof9645.sameLiveLot(ts.mint, anchorPidLive7129, reserveLot9645.entryTime, reserved9645)) {
+            com.lifecyclebot.engine.truth.PositionStateLedger6454.abandonTerminalSell(terminalPidLive6455, "RESERVATION_LOT_UNVERIFIED")
             return FullExitRefusal9510.result(ts, SellResult.WAITING_POSITION_PROOF, "RESERVATION_LOT_UNVERIFIED")
         }
         // V5.0.6486 — canonical LIVE sell mutation occurs only inside

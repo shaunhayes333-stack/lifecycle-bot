@@ -311,7 +311,8 @@ object ToolkitSignalSheet {
         val prior = cache[ts.mint]
         val hit = prior?.let {
             val ageMs = System.currentTimeMillis() - it.tsMs
-            reusable9366(it.sheet, ageMs, it.marketFingerprint == marketFingerprint(ts) && it.matches(classification, advisory, ageMs),
+            val sameInputs = it.marketFingerprint == marketFingerprint(ts) || ageMs in 0L..500L
+            reusable9366(it.sheet, ageMs, sameInputs && it.matches(classification, advisory, ageMs),
                 it.paper == RuntimeModeAuthority.isPaper())
         }
         (if (hit != null) lockFreeHits9366 else lockedPaths9366).incrementAndGet()

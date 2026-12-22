@@ -207,5 +207,18 @@ class Aate9678P0RepairsTest {
 
         // SellAmountAuthority recognizes profit-protect exit reason for executable sell authority.
         assertTrue(com.lifecyclebot.engine.sell.SellAmountAuthority.isProfitProtectExitReason("TICK_PROFIT_LOCK_peak46_floor18_now18"))
+
+        // P0-06: Protective exits use faster stale-closing recovery and release on RESERVATION_LOT_UNVERIFIED.
+        val ledgerSrc = mainSrc("engine/truth/PositionStateLedger6454.kt")
+        assertTrue(ledgerSrc.contains("\"PROFIT_LOCK\", \"PROFIT_FLOOR\", \"TRAILING\", \"BREAKEVEN\", \"TAKE_PROFIT\""))
+        val execSrc = mainSrc("engine/Executor.kt")
+        assertTrue(execSrc.contains("abandonTerminalSell(terminalPidLive6455, \"RESERVATION_LOT_UNVERIFIED\")"))
+
+        // P0-01/P0-02: ToolkitSignalSheet 500ms coalescing, FastLane8962 pressure floor, PlaybookCheckpoint 2 MiB cap.
+        val sheetSrc = mainSrc("engine/ToolkitSignalSheet.kt")
+        assertTrue(sheetSrc.contains("ageMs in 0L..500L"))
+        assertEquals(10, com.lifecyclebot.engine.truth.FastLane8962.SHARED_SLOTS_UNDER_HEAP_PRESSURE_9350)
+        val cpSrc = mainSrc("engine/cortex/PlaybookCheckpointImage9310.kt")
+        assertTrue(cpSrc.contains("sizeHint.coerceIn(1_024, 2 * 1024 * 1024)"))
     }
 }
