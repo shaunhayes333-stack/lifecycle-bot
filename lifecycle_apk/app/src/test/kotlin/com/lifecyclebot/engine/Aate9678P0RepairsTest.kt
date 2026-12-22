@@ -272,4 +272,97 @@ class Aate9678P0RepairsTest {
             shadowCutRefuse.reason.contains("EXECUTION_ECONOMICS"),
         )
     }
+
+    @Test
+    fun p0_05_netEdgeUnshadowProtectsAllDownstreamConsumersAndMultiTokenCohort() {
+        val cutRead = com.lifecyclebot.engine.truth.StrategyMove8153.Move8153(
+            expectedGrossPct = 3.6,
+            basis = "MANDATE",
+            deferForHistory = false,
+            uncutGrossPct = 25.0,
+        )
+        val unshadowed = com.lifecyclebot.engine.truth.NetEdge8030.unshadowMandateMove9683(
+            mint = "E5qmdWMint9683",
+            lane = "MOONSHOT",
+            setup = "BREAKOUT_RUNNER",
+            m = cutRead,
+            nowMs = 1_000L,
+        )
+        assertEquals(25.0, unshadowed.expectedGrossPct, 0.0)
+
+        // Own-chart RANGE/H1 cuts are token-specific and must NOT be unshadowed as MANDATE.
+        val rangeRead = cutRead.copy(basis = "RANGE")
+        assertEquals(
+            3.6,
+            com.lifecyclebot.engine.truth.NetEdge8030.unshadowMandateMove9683(
+                mint = "E5qmdWMint9683",
+                lane = "MOONSHOT",
+                setup = "BREAKOUT_RUNNER",
+                m = rangeRead,
+                nowMs = 1_000L,
+            ).expectedGrossPct,
+            0.0,
+        )
+
+        // Replay cohort with causal setup evidence vs adverse controls.
+        val inactiveDoors: (String) -> Boolean = { false }
+        for (mint in listOf("E5qmdW9683", "ARTBLOOM9683", "SILK9683", "PARCEL9683", "KRLY9683")) {
+            val supported = CandidateAdmission8136.decide8136(
+                CandidateAdmission8136.Candidate8136(
+                    mint = mint,
+                    lane = "MOONSHOT",
+                    selectedSetup = "BREAKOUT_RUNNER",
+                    stage = "BASE",
+                    priceAgeMs = 1_000L,
+                    expectedGrossPct = unshadowed.expectedGrossPct,
+                    costPct = 4.0,
+                    costSizeSol = 0.05,
+                    nativeQualified8213 = true,
+                    nativeSetup8213 = "BREAKOUT_RUNNER",
+                    live = true,
+                    liveEdge8114 = "CARRIED_8538",
+                    firedSetups8528 = setOf("BREAKOUT_RUNNER"),
+                    setups = listOf(
+                        CandidateAdmission8136.Evidence8136(
+                            kind = "SETUP",
+                            id = "BREAKOUT_RUNNER",
+                            n = 30,
+                            meanPct = 28.0,
+                            sePct = 3.0,
+                            runnerRate = 0.25,
+                        )
+                    ),
+                ),
+                doorBinds8393 = inactiveDoors,
+            )
+            assertEquals("$mint with causal setup should ADMIT", CandidateAdmission8136.Terminal8136.ADMIT, supported.terminal)
+
+            // Same uncut gross without causal setup (NO_SETUP) must still REFUSE.
+            val noSetup = CandidateAdmission8136.decide8136(
+                CandidateAdmission8136.Candidate8136(
+                    mint = mint,
+                    lane = "MOONSHOT",
+                    selectedSetup = null,
+                    stage = "NO_SETUP",
+                    priceAgeMs = 1_000L,
+                    expectedGrossPct = unshadowed.expectedGrossPct,
+                    costPct = 4.0,
+                    costSizeSol = 0.05,
+                    nativeQualified8213 = true,
+                    nativeSetup8213 = "BREAKOUT_RUNNER",
+                    live = true,
+                    liveEdge8114 = "CARRIED_8538",
+                ),
+                doorBinds8393 = inactiveDoors,
+            )
+            assertEquals("$mint without setup must REFUSE", CandidateAdmission8136.Terminal8136.REFUSE, noSetup.terminal)
+        }
+
+        val retrySrc = mainSrc("engine/truth/FastLaneRetry9054.kt")
+        assertTrue(retrySrc.contains("waitStep9683 = minOf(250L, waitStep9683 * 2L)"))
+        val birthSrc = mainSrc("engine/truth/TokenBirthHydrator7441.kt")
+        assertTrue(birthSrc.contains("if (anyRpcAnswered) RETRY_COOLDOWN_MS else NO_RPC_COOLDOWN_MS"))
+        val cpSrc = mainSrc("engine/cortex/PlaybookCheckpointImage9310.kt")
+        assertTrue(cpSrc.contains("buildString(pending.size * 96 + 16)"))
+    }
 }

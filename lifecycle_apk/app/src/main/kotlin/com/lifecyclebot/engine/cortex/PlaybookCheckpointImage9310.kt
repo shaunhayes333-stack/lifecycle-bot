@@ -95,7 +95,7 @@ internal class PlaybookCheckpointImage9310(
 
     fun episodesText(sizeHint: Int = 65_536): String = episodes.jsonText(sizeHint)
 
-    fun pendingText(): String = buildString {
+    fun pendingText(): String = buildString(pending.size * 96 + 16) {
         append('{')
         pending.forEachIndexed { i, (key, value) ->
             if (i > 0) append(',')

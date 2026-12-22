@@ -469,7 +469,7 @@ object TokenBirthHydrator7441 {
             if (anyRpcAnswered) break
         }
 
-        cooldownUntil[mint] = System.currentTimeMillis() + RETRY_COOLDOWN_MS
+        cooldownUntil[mint] = System.currentTimeMillis() + if (anyRpcAnswered) RETRY_COOLDOWN_MS else NO_RPC_COOLDOWN_MS
         if (!anyRpcAnswered) noAnswer8265.incrementAndGet()
         try {
             PipelineHealthCollector.labelInc(if (anyRpcAnswered) "TOKEN_BIRTH_HYDRATE_CONTINUE_7441" else "TOKEN_BIRTH_HYDRATE_RPC_FAIL_7441")

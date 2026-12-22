@@ -433,13 +433,31 @@ object NetEdge8030 {
         )
         val read = StrategyMove8153.executableRemainder9645(points8529, pos8529)
         val m = spentCutGraded9526(ts, lane, setup, costPct, read, pos8529, nowMs)
+        val effective9683 = unshadowMandateMove9683(ts.mint, lane, setup, m, nowMs)
         // The isolated 8521 setup book already uses the decision's frozen target horizon.
         // Its measured estimate must not be raised by a historical range or lane mandate.
         if (ts.mint.isNotBlank()) {
             if (moves8153.size > 4_000) moves8153.clear()
-            moves8153[ts.mint] = "${m.basis}:${"%.1f".format(m.expectedGrossPct)}/bars${bars.size}"
+            moves8153[ts.mint] = "${effective9683.basis}:${"%.1f".format(effective9683.expectedGrossPct)}/bars${bars.size}"
         }
-        return m
+        return effective9683
+    }
+
+    /** V5.0.9683 — shadow-only MANDATE_MOVE_SPENT_9526 (proof.binds == false) must not bind any live consumer of executableMove8153/expectedGrossFor8153/entryRefusal8030. */
+    internal fun unshadowMandateMove9683(
+        mint: String,
+        lane: String,
+        setup: String?,
+        m: StrategyMove8153.Move8153,
+        nowMs: Long = System.currentTimeMillis(),
+    ): StrategyMove8153.Move8153 {
+        if (m.basis != "MANDATE" || !m.uncutGrossPct.isFinite() || m.uncutGrossPct <= m.expectedGrossPct) return m
+        val l = lane.trim().uppercase()
+        val laneGraded = try { LaneGrade9077.DESIGNS_9077.containsKey(l) } catch (_: Throwable) { false }
+        val proof = if (!laneGraded) SpentMove9526.Proof9527.LANE_NOT_GRADED else try {
+            PerCoinTruth9256.bindingState9527(SpentMove9526.DOOR_9526, mint, l, nowMs, setup)
+        } catch (_: Throwable) { SpentMove9526.Proof9527.LIVE_UNGRADED }
+        return if (!proof.binds) m.copy(expectedGrossPct = m.uncutGrossPct) else m
     }
 
     /**

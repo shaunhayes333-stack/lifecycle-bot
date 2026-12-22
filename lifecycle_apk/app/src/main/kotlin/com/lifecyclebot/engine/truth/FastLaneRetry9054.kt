@@ -84,9 +84,11 @@ internal class FastLaneRetry9054(
                 c = true
             }
             queued.incrementAndGet()
+            var waitStep9683 = 75L
             while (deadlineNs - monotonicNs() > 0L && valid()) {
-                pauseMs(75L)
+                pauseMs(waitStep9683)
                 if (attempt(origin, slots, deadlineNs, valid)) { recovered.incrementAndGet(); return true }
+                waitStep9683 = minOf(250L, waitStep9683 * 2L)
             }
             expired.incrementAndGet()
             return false

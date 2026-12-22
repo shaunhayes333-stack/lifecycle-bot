@@ -1,8 +1,8 @@
 {
-  "version": "5.0.9682",
-  "baseline": "6748b60fa145fe5059601066c6adefdce857235e",
+  "version": "5.0.9683",
+  "baseline": "e14fb9888d7776b96f75c3612d5f47b4ad329887",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "Cumulative 5.0.9682 P0 repair build on 5.0.9681 @ 6748b60f: (1) CandidateAdmission8136.candidateFor8136 prevents shadow-only MANDATE_MOVE_SPENT_9526 cuts (proof.binds == false) from depressing live expectedGrossPct so tokens like E5qmdW are not blocked on EXECUTION_ECONOMICS_8136; (2) ToolkitSignalSheet.lockFreeHit9366 requires an exact marketFingerprint(ts) match (removing the 500ms staleness bypass) so material price, flow, liquidity, safety, stage, or mode changes invalidate immediately; (3) FastLane8962 restores SHARED_SLOTS_UNDER_HEAP_PRESSURE_9350 = 6 so heap pressure does not raise concurrency; (4) PositionStateLedger6454.recoverDeadLiveClosing7793 recovers dead/idle CLOSING -> OPEN after 5_000L ms when no CloseLease is in flight and no SellJobStatus tx is active; (5) test_publication_integrity_9541.py refreshes the Executor.kt SHA256 pin from 5.0.9681. Kotlin compile/unit tests/APK/phone soak remain UNPROVEN locally until GitHub CI completes.",
+  "hypothesis": "Cumulative 5.0.9683 P0/P1 engineering repair build on 5.0.9682 @ e14fb988: (1) NetEdge8030.executableMove8153 calls unshadowMandateMove9683 after spentCutGraded9526 so shadow-only MANDATE_MOVE_SPENT_9526 cuts (proof.binds == false) cannot bind ANY downstream consumer (LiveRiskPolicy7807 FDG/sizing, EntryEconomics8329 ticket creation, MinPromotion8188, RunnerGrabLane8343, LiveEdgeGate7877, CandidateAdmission8136.expectedGrossBySetup, AdmissionRunnerTrace8144) while keeping spentCutGraded9526 intact for test_spent_move_9527.py; (2) FastLaneRetry9054 uses bounded backoff (75ms -> 150ms -> 250ms) to cut contention polling churn; (3) TokenBirthHydrator7441 backs off for NO_RPC_COOLDOWN_MS (60s) when all RPC rungs fail (!anyRpcAnswered) to stop repeated noAnswer storms; (4) PlaybookCheckpointImage9310.pendingText pre-sizes its StringBuilder to avoid repeated array reallocations. Kotlin compile/unit tests/APK/phone soak remain UNPROVEN until GitHub CI and device verification complete.",
   "authority": {
     "entry": "Earlier idle-only review without order rights. Preserve first work and recover wake claims. Bind setup, remaining upside, market units, identity and time to the specific observation. Rank ties fractionally in research. No increase to limits or promotion of Cortex.",
     "exit": "Refresh protection inputs after five seconds. Bind clock, lease, receipt and balance to the active lot. Preserve stops, ratchet, executable quote and minimum proceeds. An unknown sale stays pending.",
@@ -267,13 +267,13 @@
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ToolkitSignalSheet.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9678P0RepairsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9678P0RepairsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/FastLane8962.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9678P0RepairsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PositionStateLedger6454.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9678P0RepairsTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/PlaybookCheckpointImage9310.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9678P0RepairsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/FastLaneRetry9054.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9678P0RepairsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/NetEdge8030.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9678P0RepairsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TokenBirthHydrator7441.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9678P0RepairsTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "0968e2475281508ca444d0bf196a78e00c0a76b2ac72cadef621c29d14e29d26",
+    "tested_change": "03c8bc92cf8415b9ee354abf0a7954e94ca9968f6fe123897dc3d56bc415cd0a",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
