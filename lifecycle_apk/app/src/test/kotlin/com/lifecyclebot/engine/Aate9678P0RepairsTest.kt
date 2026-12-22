@@ -12,6 +12,7 @@ class Aate9678P0RepairsTest {
 
     private fun mainSrc(rel: String): String {
         val candidates = listOf(
+            File("src/main/kotlin/com/lifecyclebot/$rel"),
             File("app/src/main/kotlin/com/lifecyclebot/$rel"),
             File("lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/$rel"),
         )
@@ -174,7 +175,7 @@ class Aate9678P0RepairsTest {
                     CandidateAdmission8136.Evidence8136(
                         kind = "SETUP",
                         id = "RECLAIM_REVERSAL",
-                        n = 25,
+                        n = 30,
                         meanPct = 24.0,
                         sePct = 3.0,
                         runnerRate = 0.20,
@@ -194,8 +195,8 @@ class Aate9678P0RepairsTest {
         assertEquals(18.44, 46.10 * 0.40, 0.01)
 
         // Above floor (25.0% > 18.44%): does not fire; below floor (18.0% < 18.44%): fires breach timestamp.
-        assertEquals(null, book.observe("btcc-lot", 1_000L, 1_000L, 25.0, 18.44, 0.5, 1_000L))
-        assertEquals(2_000L, book.observe("btcc-lot", 2_000L, 2_000L, 18.0, 18.44, 0.5, 1_000L))
+        assertEquals(null, book.observe("btcc-lot", 1_000L, 1_000L, 25.0, 46.10, 18.44, 1_000L))
+        assertEquals(2_000L, book.observe("btcc-lot", 2_000L, 2_000L, 18.0, 46.10, 18.44, 1_000L))
 
         // Restart recovery preserves floor for matching lot and cost basis.
         val receipt = com.lifecyclebot.data.PositionSlidingLock9565("btcc-mint", "btcc-lot", 1_000L, "MOONSHOT", true, 18.44, 2_000L, 0.0001)
@@ -287,10 +288,23 @@ class Aate9678P0RepairsTest {
             setup = "BREAKOUT_RUNNER",
             m = cutRead,
             nowMs = 1_000L,
+            proofOverride9685 = com.lifecyclebot.engine.truth.SpentMove9526.Proof9527.LIVE_UNGRADED,
         )
         assertEquals(25.0, unshadowed.expectedGrossPct, 0.0)
 
-        // Own-chart RANGE/H1 cuts are token-specific and must NOT be unshadowed as MANDATE.
+        // Certified proof (binds == true) preserves the cut; own-chart RANGE/H1 cuts also stay untouched.
+        assertEquals(
+            3.6,
+            com.lifecyclebot.engine.truth.NetEdge8030.unshadowMandateMove9683(
+                mint = "E5qmdWMint9683",
+                lane = "MOONSHOT",
+                setup = "BREAKOUT_RUNNER",
+                m = cutRead,
+                nowMs = 1_000L,
+                proofOverride9685 = com.lifecyclebot.engine.truth.SpentMove9526.Proof9527.CERTIFIED,
+            ).expectedGrossPct,
+            0.0,
+        )
         val rangeRead = cutRead.copy(basis = "RANGE")
         assertEquals(
             3.6,
@@ -300,6 +314,7 @@ class Aate9678P0RepairsTest {
                 setup = "BREAKOUT_RUNNER",
                 m = rangeRead,
                 nowMs = 1_000L,
+                proofOverride9685 = com.lifecyclebot.engine.truth.SpentMove9526.Proof9527.LIVE_UNGRADED,
             ).expectedGrossPct,
             0.0,
         )
@@ -370,6 +385,7 @@ class Aate9678P0RepairsTest {
         assertTrue(lpSrc.contains("if (dropLaneJsonCache)"))
         val orchSrc = mainSrc("engine/DataOrchestrator.kt")
         assertTrue(orchSrc.contains("tapeResearchDispatcher9684"))
-        assertTrue(orchSrc.contains("tapeEvidencePending9684.add(mint)"))
+        assertTrue(orchSrc.contains("tapeEvidenceState9685"))
+        assertTrue(orchSrc.contains("whaleFanoutPermits9685"))
     }
 }

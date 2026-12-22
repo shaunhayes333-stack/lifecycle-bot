@@ -450,13 +450,16 @@ object NetEdge8030 {
         setup: String?,
         m: StrategyMove8153.Move8153,
         nowMs: Long = System.currentTimeMillis(),
+        proofOverride9685: SpentMove9526.Proof9527? = null,
     ): StrategyMove8153.Move8153 {
         if (m.basis != "MANDATE" || !m.uncutGrossPct.isFinite() || m.uncutGrossPct <= m.expectedGrossPct) return m
         val l = lane.trim().uppercase()
-        val laneGraded = try { LaneGrade9077.DESIGNS_9077.containsKey(l) } catch (_: Throwable) { false }
-        val proof = if (!laneGraded) SpentMove9526.Proof9527.LANE_NOT_GRADED else try {
-            PerCoinTruth9256.bindingState9527(SpentMove9526.DOOR_9526, mint, l, nowMs, setup)
-        } catch (_: Throwable) { SpentMove9526.Proof9527.LIVE_UNGRADED }
+        val proof = proofOverride9685 ?: run {
+            val laneGraded = try { LaneGrade9077.DESIGNS_9077.containsKey(l) } catch (_: Throwable) { false }
+            if (!laneGraded) SpentMove9526.Proof9527.LANE_NOT_GRADED else try {
+                PerCoinTruth9256.bindingState9527(SpentMove9526.DOOR_9526, mint, l, nowMs, setup)
+            } catch (_: Throwable) { SpentMove9526.Proof9527.LIVE_UNGRADED }
+        }
         return if (!proof.binds) m.copy(expectedGrossPct = m.uncutGrossPct) else m
     }
 

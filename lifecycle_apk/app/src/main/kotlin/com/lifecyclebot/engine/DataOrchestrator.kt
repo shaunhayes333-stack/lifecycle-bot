@@ -946,7 +946,9 @@ class DataOrchestrator(
     }
 
     private val tapeResearchDispatcher9684 = Dispatchers.IO.limitedParallelism(2) + com.lifecyclebot.engine.AllocOwner9462.of("DataOrchestratorTapeFanout")
-    private val tapeEvidencePending9684 = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+    // 0 = idle, 1 = in-flight, 2 = dirty rerun needed (prevents lost wakeups while bounded to 1 coroutine/mint).
+    private val tapeEvidenceState9685 = java.util.concurrent.ConcurrentHashMap<String, java.util.concurrent.atomic.AtomicInteger>()
+    private val whaleFanoutPermits9685 = java.util.concurrent.Semaphore(64)
 
     private fun onTapeTrade7773(mint: String, wallet: String, solAmount: Double, isBuy: Boolean, soldFractionOfHolding: Double) {
         // 8666: make executed buyer arrivals/volume visible BEFORE waking a waiting decision.
@@ -974,20 +976,29 @@ class DataOrchestrator(
                 try { onDevSell(mint, soldFractionOfHolding) } catch (_: Throwable) {}
             }
         }
-        // V5.0.9684 — move non-critical admission wakeup (coalesced per mint) and whale research off the socket-critical path.
-        if (tapeEvidencePending9684.add(mint)) {
+        // V5.0.9684 / V5.0.9685 — coalesce non-critical admission wakeups with dirty-flag rerun so no fresh print is lost.
+        val state9685 = tapeEvidenceState9685.computeIfAbsent(mint) { java.util.concurrent.atomic.AtomicInteger(0) }
+        if (state9685.getAndSet(2) == 0) {
             scope.launch(tapeResearchDispatcher9684) {
                 try {
-                    com.lifecyclebot.engine.truth.CandidateAdmission8136.evidenceArrived8252(
-                        mint,
-                        com.lifecyclebot.engine.truth.CandidateAdmission8136.TAPE_FEATURES_8252,
-                    )
-                } catch (_: Throwable) {}
-                finally { tapeEvidencePending9684.remove(mint) }
+                    while (true) {
+                        state9685.set(1)
+                        try {
+                            com.lifecyclebot.engine.truth.CandidateAdmission8136.evidenceArrived8252(
+                                mint,
+                                com.lifecyclebot.engine.truth.CandidateAdmission8136.TAPE_FEATURES_8252,
+                            )
+                        } catch (_: Throwable) {}
+                        if (state9685.compareAndSet(1, 0)) break
+                    }
+                } finally {
+                    if (state9685.get() == 0 && tapeEvidenceState9685.size > 4_000) tapeEvidenceState9685.remove(mint, state9685)
+                }
             }
         }
         val solUsd7747 = com.lifecyclebot.engine.WalletManager.lastKnownSolPrice
-        if (wallet.isNotBlank() && solUsd7747.isFinite() && solUsd7747 > 0.0 && solAmount * solUsd7747 >= WHALE_TRADE_MIN_USD_7747) {
+        if (wallet.isNotBlank() && solUsd7747.isFinite() && solUsd7747 > 0.0 && solAmount * solUsd7747 >= WHALE_TRADE_MIN_USD_7747 &&
+            whaleFanoutPermits9685.tryAcquire()) {
             scope.launch(tapeResearchDispatcher9684) {
                 try {
                     val ts7747 = status.tokens[mint]
@@ -1001,6 +1012,7 @@ class DataOrchestrator(
                     )
                     PipelineHealthCollector.labelInc(if (isBuy) "WHALE_BUY_FROM_TRADE_STREAM_7747" else "WHALE_SELL_FROM_TRADE_STREAM_7747")
                 } catch (_: Throwable) {}
+                finally { whaleFanoutPermits9685.release() }
             }
         }
     }

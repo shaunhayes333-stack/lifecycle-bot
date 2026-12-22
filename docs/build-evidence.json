@@ -1,8 +1,8 @@
 {
-  "version": "5.0.9684",
-  "baseline": "23ed9b5a0861fa7649fcc9ab66ca68e6a591e3ed",
+  "version": "5.0.9685",
+  "baseline": "cd1f986b6377fccdb49bc748b7be68156602f089",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "Cumulative 5.0.9684 P0 engineering repair build on 5.0.9683 @ 23ed9b5a: (1) LanePlaybook7907 + LanePlaybookCheckpoint8372.saveLazy9684 stream BOOKS_KEY_7947, PENDING_KEY_7920, EPISODES_KEY_8372, and receipts one blob at a time via LearningPersistence.saveTogetherLazy9669 inside a single atomic SQLite transaction (eliminating simultaneous multi-MB String retention in heap) and evict cachedBookLaneJson9656/cachedTimingLaneJson9656 under non-NORMAL heap pressure; (2) DataOrchestrator.onTapeTrade7773 offloads non-critical admission evidence wakeups (coalesced per mint) and whale research recording onto a bounded IO dispatcher (tapeResearchDispatcher9684) while keeping LaunchTape7921, ChartReader7950, applyTapeBuyPressure7773, and onDevSell synchronous on the authoritative path. Kotlin compile/unit tests/APK/phone soak remain UNPROVEN until GitHub CI and device verification complete.",
+  "hypothesis": "Cumulative 5.0.9685 P0 engineering & CI test-repair build on 5.0.9684 @ cd1f986b: (1) DataOrchestrator.onTapeTrade7773 replaces one-shot Set coalescing with 2-state dirty-flag coalescing (tapeEvidenceState9685) so concurrent prints arriving while evidenceArrived8252 is in flight trigger a rerun against the latest authoritative state without lost wakeups or unbounded coroutines, and bounds whale research fanout via whaleFanoutPermits9685 (Semaphore(64)); (2) NetEdge8030.unshadowMandateMove9683 adds proofOverride9685 test seam so JVM unit tests without Android Application context verify LIVE_UNGRADED unshadowing vs CERTIFIED preservation; (3) Aate9678P0RepairsTest fixes the 50982666967/50986513846 CI failures (mainSrc Gradle cwd path src/main/kotlin/..., ProfitFloorBook9499 peak=46.10/candidate=18.44, Reversal9678 supported n=30, and proofOverride9685). Kotlin compile/unit tests/APK/phone soak remain UNPROVEN until GitHub CI and device verification complete.",
   "authority": {
     "entry": "Earlier idle-only review without order rights. Preserve first work and recover wake claims. Bind setup, remaining upside, market units, identity and time to the specific observation. Rank ties fractionally in research. No increase to limits or promotion of Cortex.",
     "exit": "Refresh protection inputs after five seconds. Bind clock, lease, receipt and balance to the active lot. Preserve stops, ratchet, executable quote and minimum proceeds. An unknown sale stays pending.",
@@ -268,11 +268,10 @@
   "non_regression": {
     "coverage": {
       "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DataOrchestrator.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9678P0RepairsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/LanePlaybook7907.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9678P0RepairsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/LanePlaybookCheckpoint8372.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9678P0RepairsTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/NetEdge8030.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9678P0RepairsTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "41210d5219085f35ff67f96d99e9d993cdf50867b347265ee4d979d37ac30c0e",
+    "tested_change": "451918d07dbf8a0cc534e3b87cd93188f6f66a45e365abd21a61877c50dc2f01",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
