@@ -280,7 +280,7 @@
       "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9678P0RepairsTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "6e1e3d7e4cf3ae864b045eb4a0b659070680e2d9facd957994b23f59807a5c89",
+    "tested_change": "092b64dd138d5d68ed032a2f097c590d04c65561005b4ff5d567981bb0341193",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
