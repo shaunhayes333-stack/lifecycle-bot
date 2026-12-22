@@ -416,6 +416,9 @@ class Aate9678P0RepairsTest {
         assertTrue(labelerSrc2.contains("persistDirtyIncremental9689(limit = 64, critical = isCritical9690)"))
         val botSrc2 = mainSrc("engine/BotService.kt")
         assertTrue(botSrc2.contains("UnifiedPositionRegistry.cachedSnapshotAllOpen9678(System.currentTimeMillis()).size"))
+        assertTrue(lpSrc.contains("if (saveBooks9690) add(BOOKS_KEY_7947)"))
+        assertTrue(lpSrc.contains("if (saveEpisodes9690) add(EPISODES_KEY_8372)"))
+        assertTrue(bridgeSrc.contains("BotRuntimeController.currentGeneration()"))
     }
 
     @Test
