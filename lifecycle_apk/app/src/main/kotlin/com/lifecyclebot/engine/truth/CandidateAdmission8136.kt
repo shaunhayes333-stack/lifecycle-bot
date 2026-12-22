@@ -1188,10 +1188,11 @@ object CandidateAdmission8136 {
         val stageUpper9697 = c.stage?.trim()?.uppercase().orEmpty()
         val setupForDumping9697 = chosen ?: c.nativeSetup8213
         val setupRecForDumping9697 = c.setups.firstOrNull { it.id == setupForDumping9697 } ?: chosenRec
-        val dumpingReversalAllowed9697 =
-            com.lifecyclebot.engine.cortex.EntryClock8535.actsBeforeHourTurns(setupForDumping9697) &&
-                (supported8136(setupRecForDumping9697, c.costPct) ||
-                    (setupForDumping9697 != null && c.firedSetups8528.contains(setupForDumping9697)))
+        val isReversalSetup9697 = com.lifecyclebot.engine.cortex.EntryClock8535.actsBeforeHourTurns(setupForDumping9697) ||
+            (setupForDumping9697 != null && (setupForDumping9697.contains("RECLAIM", ignoreCase = true) || setupForDumping9697.contains("REVERSAL", ignoreCase = true)))
+        val dumpingReversalAllowed9697 = isReversalSetup9697 &&
+            (supported8136(setupRecForDumping9697, c.costPct) ||
+                (setupForDumping9697 != null && c.firedSetups8528.contains(setupForDumping9697)))
         val dumpingRunnerAllowed9697 =
             edge?.kind == KIND_RUNNER_GRAB_8245 || c.nativeSetup8213 == RUNNER_FORMING_8260
         if (c.live && stageUpper9697 == "DUMPING" && !dumpingReversalAllowed9697 && !dumpingRunnerAllowed9697 &&
@@ -1199,6 +1200,13 @@ object CandidateAdmission8136 {
             trace += "liveDumpingUnproven9678 setup=${setupForDumping9697 ?: "-"} edge=${edge?.compact ?: "-"}"
             try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("LIVE_DUMPING_UNPROVEN_9678_${c.lane.uppercase()}") } catch (_: Throwable) {}
             return done(Terminal8136.REFUSE, "LIVE_DUMPING_UNPROVEN_9678", true, chosen)
+        }
+        if (c.live && stageUpper9697 == "NO_SETUP" && !supported8136(chosenRec, c.costPct) &&
+            c.firedSetups8528.isEmpty() && !dumpingRunnerAllowed9697 &&
+            (edge != null || EdgeModel8537.callOf(c.edge8537) == EdgeModel8537.Call.POSITIVE || nativeLive8259)) {
+            trace += "liveNoSetupUnproven9678 native=${c.nativeSetup8213 ?: "-"} edge=${edge?.compact ?: "-"}"
+            try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("LIVE_NO_SETUP_UNPROVEN_9678_${c.lane.uppercase()}") } catch (_: Throwable) {}
+            return done(Terminal8136.REFUSE, "LIVE_NO_SETUP_UNPROVEN_9678", true, chosen)
         }
         // 6. supported candidate-specific edge: the generic score is only a prior.
         if (edge != null) {
