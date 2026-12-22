@@ -1024,9 +1024,8 @@ object ForwardReturnLabeler7731 {
             restoreCheckpointCells9313(p, checkpoint)
             // V5.0.9690 — replay incremental dirty observation rows first so newer state wins over PENDING_KEY_7946.
             val incRows9689 = try {
-                rowStore8409?.entries()?.entries
-                    ?.filter { it.key.startsWith(OBS_PREFIX_9689) }
-                    ?.map { it.value }
+                rowStore8409?.entries()
+                    ?.mapNotNull { (k, v) -> if (k.startsWith(OBS_PREFIX_9689)) v else null }
                     .orEmpty()
             } catch (_: Throwable) { emptyList() }
             val nInc = if (incRows9689.isEmpty()) 0 else restorePendingRows9313({ visit -> incRows9689.forEach(visit); incRows9689.size }, now)
