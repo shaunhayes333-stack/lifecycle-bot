@@ -1254,14 +1254,15 @@ object CandidateAdmission8136 {
         if (nativeLive8259 && c.live) {
             val stageUpper9678 = c.stage?.trim()?.uppercase().orEmpty()
             val setupForDumping9697 = chosen ?: c.nativeSetup8213
+            val setupRecForDumping9697 = c.setups.firstOrNull { it.id == setupForDumping9697 } ?: chosenRec
             val reversalSupported9697 = com.lifecyclebot.engine.cortex.EntryClock8535.actsBeforeHourTurns(setupForDumping9697) &&
-                (chosen != null || cellSupported)
+                supported8136(setupRecForDumping9697, c.costPct)
             if (stageUpper9678 == "DUMPING" && !reversalSupported9697) {
                 trace += "liveDumpingUnproven9678 native=${c.nativeSetup8213 ?: "-"}"
                 try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("LIVE_DUMPING_UNPROVEN_9678_${c.lane.uppercase()}") } catch (_: Throwable) {}
                 return done(Terminal8136.REFUSE, "LIVE_DUMPING_UNPROVEN_9678", true, chosen)
             }
-            if (stageUpper9678 == "NO_SETUP" && chosen == null && c.firedSetups8528.isEmpty()) {
+            if (stageUpper9678 == "NO_SETUP" && !supported8136(chosenRec, c.costPct) && c.firedSetups8528.isEmpty()) {
                 trace += "liveNoSetupUnproven9678 native=${c.nativeSetup8213 ?: "-"}"
                 try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("LIVE_NO_SETUP_UNPROVEN_9678_${c.lane.uppercase()}") } catch (_: Throwable) {}
                 return done(Terminal8136.REFUSE, "LIVE_NO_SETUP_UNPROVEN_9678", true, chosen)

@@ -281,7 +281,7 @@
       "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/sell/CloseLease.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9678P0RepairsTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "e995fd039f5e756c919ca2066650623ecd13120311cf2948d9046c660e8d3036",
+    "tested_change": "1fa5cede718e8333779d9e86eaf65cd570b686b335fab01b7c0bcec6938151d0",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],

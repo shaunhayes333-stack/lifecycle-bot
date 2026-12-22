@@ -557,7 +557,52 @@ class Aate9678P0RepairsTest {
         assertEquals(CandidateAdmission8136.Terminal8136.REFUSE, aggregateOnlyNoSetup.terminal)
         assertEquals("LIVE_NO_SETUP_UNPROVEN_9678", aggregateOnlyNoSetup.reason)
 
-        // 3. Sliding profit-floor breach reasons must get urgent retry cadence in CloseLease.
+        // 3. DUMPING with a non-null reversal setup but INSUFFICIENT/UNSUPPORTED evidence (n=3) must still refuse.
+        val unsupportedReversal = CandidateAdmission8136.decide8136(
+            CandidateAdmission8136.Candidate8136(
+                mint = "MINT_DUMP_THIN_REVERSAL_9697",
+                lane = "MOONSHOT",
+                selectedSetup = "RECLAIM_AFTER_WEAKNESS",
+                stage = "DUMPING",
+                priceAgeMs = 1_000L,
+                expectedGrossPct = 25.0,
+                costPct = 4.0,
+                costSizeSol = 0.05,
+                nativeQualified8213 = true,
+                nativeSetup8213 = "RECLAIM_AFTER_WEAKNESS",
+                live = true,
+                liveEdge8114 = "CARRIED_8538",
+                setups = listOf(
+                    CandidateAdmission8136.Evidence8136("SETUP", "RECLAIM_AFTER_WEAKNESS", 3, 28.0, 3.0, 0.25)
+                ),
+            ),
+            doorBinds8393 = inactiveDoors,
+        )
+        assertEquals(CandidateAdmission8136.Terminal8136.REFUSE, unsupportedReversal.terminal)
+        assertEquals("LIVE_DUMPING_UNPROVEN_9678", unsupportedReversal.reason)
+
+        // 4. NO_SETUP with a live fired early-launch setup is NOT suppressed by LIVE_NO_SETUP_UNPROVEN_9678.
+        val firedEarlyLaunch = CandidateAdmission8136.decide8136(
+            CandidateAdmission8136.Candidate8136(
+                mint = "MINT_EARLY_LAUNCH_9697",
+                lane = "MOONSHOT",
+                selectedSetup = "EARLY_SUSTAINED_DEMAND",
+                stage = "NO_SETUP",
+                priceAgeMs = 1_000L,
+                expectedGrossPct = 25.0,
+                costPct = 4.0,
+                costSizeSol = 0.05,
+                nativeQualified8213 = true,
+                nativeSetup8213 = "EARLY_SUSTAINED_DEMAND",
+                live = true,
+                liveEdge8114 = "CARRIED_8538",
+                firedSetups8528 = listOf("EARLY_SUSTAINED_DEMAND"),
+            ),
+            doorBinds8393 = inactiveDoors,
+        )
+        assertEquals(CandidateAdmission8136.Terminal8136.ADMIT, firedEarlyLaunch.terminal)
+
+        // 5. Sliding profit-floor breach reasons must get urgent retry cadence in CloseLease.
         assertTrue(com.lifecyclebot.engine.sell.CloseLease.urgentProfitCapture7965("SLIDING_FLOOR_BREACH"))
         assertTrue(com.lifecyclebot.engine.sell.CloseLease.urgentProfitCapture7965("PROFIT_FLOOR_ARMED_EXIT"))
     }
