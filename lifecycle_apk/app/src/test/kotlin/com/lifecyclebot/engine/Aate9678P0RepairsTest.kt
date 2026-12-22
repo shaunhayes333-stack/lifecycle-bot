@@ -603,8 +603,47 @@ class Aate9678P0RepairsTest {
         )
         assertEquals(CandidateAdmission8136.Terminal8136.ADMIT, firedEarlyLaunch.terminal)
 
-        // 5. Actual production sliding profit-floor breach reasons must get urgent retry cadence in CloseLease.
+        // 5. Generic-prior NO_SETUP (TINFOIL pattern: nativeQualified=false, genericScore >= genericFloor) must also refuse.
+        val tinfoilNoSetup = CandidateAdmission8136.decide8136(
+            CandidateAdmission8136.Candidate8136(
+                mint = "TINFOIL_NO_SETUP_9697",
+                lane = "MOONSHOT",
+                selectedSetup = null,
+                stage = "NO_SETUP",
+                priceAgeMs = 1_000L,
+                expectedGrossPct = 25.0,
+                costPct = 4.0,
+                costSizeSol = 0.05,
+                genericScore = 80.0,
+                genericFloor = 15.0,
+                nativeQualified8213 = false,
+                nativeSetup8213 = null,
+                live = true,
+                liveEdge8114 = "CARRIED_8538",
+            ),
+            doorBinds8393 = inactiveDoors,
+        )
+        assertEquals(CandidateAdmission8136.Terminal8136.REFUSE, tinfoilNoSetup.terminal)
+        assertEquals("LIVE_NO_SETUP_UNPROVEN_9678", tinfoilNoSetup.reason)
+
+        // 6. Shadow-only RANGE / RANGE_SPARSE cuts in NetEdge8030.unshadowMandateMove9683 must not bind live gross.
+        val cutRange = com.lifecyclebot.engine.truth.StrategyMove8153.Move8153(
+            expectedGrossPct = 3.6,
+            uncutGrossPct = 25.0,
+            basis = "RANGE",
+        )
+        val unshadowedRange = com.lifecyclebot.engine.truth.NetEdge8030.unshadowMandateMove9683(
+            mint = "RANGE_UNSHADOW_9697",
+            lane = "MOONSHOT",
+            setup = "BREAKOUT_RUNNER",
+            m = cutRange,
+            proofOverride9685 = com.lifecyclebot.engine.truth.SpentMove9526.Proof9527.LIVE_UNGRADED,
+        )
+        assertEquals(25.0, unshadowedRange.expectedGrossPct, 1e-6)
+
+        // 7. Actual production sliding profit-floor breach reasons must get urgent retry cadence in CloseLease.
         assertTrue(com.lifecyclebot.engine.sell.CloseLease.urgentProfitCapture7965("PROFIT_LOCK_GREEN_FLOOR"))
         assertTrue(com.lifecyclebot.engine.sell.CloseLease.urgentProfitCapture7965("LIFECYCLE_GREEN_FLOOR_8363"))
+        assertTrue(com.lifecyclebot.engine.sell.CloseLease.urgentProfitCapture7965("COINEXIT_9452_PROFIT_LOCK_GREEN_FLOOR_8363_9499_1797837083668_4"))
     }
 }

@@ -1195,15 +1195,13 @@ object CandidateAdmission8136 {
                 (setupForDumping9697 != null && c.firedSetups8528.contains(setupForDumping9697)))
         val dumpingRunnerAllowed9697 =
             edge?.kind == KIND_RUNNER_GRAB_8245 || c.nativeSetup8213 == RUNNER_FORMING_8260
-        if (c.live && stageUpper9697 == "DUMPING" && !dumpingReversalAllowed9697 && !dumpingRunnerAllowed9697 &&
-            (edge != null || EdgeModel8537.callOf(c.edge8537) == EdgeModel8537.Call.POSITIVE || nativeLive8259)) {
+        if (c.live && stageUpper9697 == "DUMPING" && !dumpingReversalAllowed9697 && !dumpingRunnerAllowed9697) {
             trace += "liveDumpingUnproven9678 setup=${setupForDumping9697 ?: "-"} edge=${edge?.compact ?: "-"}"
             try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("LIVE_DUMPING_UNPROVEN_9678_${c.lane.uppercase()}") } catch (_: Throwable) {}
             return done(Terminal8136.REFUSE, "LIVE_DUMPING_UNPROVEN_9678", true, chosen)
         }
         if (c.live && stageUpper9697 == "NO_SETUP" && !supported8136(chosenRec, c.costPct) &&
-            c.firedSetups8528.isEmpty() && !dumpingRunnerAllowed9697 &&
-            (edge != null || EdgeModel8537.callOf(c.edge8537) == EdgeModel8537.Call.POSITIVE || nativeLive8259)) {
+            c.firedSetups8528.isEmpty() && !dumpingRunnerAllowed9697) {
             trace += "liveNoSetupUnproven9678 native=${c.nativeSetup8213 ?: "-"} edge=${edge?.compact ?: "-"}"
             try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("LIVE_NO_SETUP_UNPROVEN_9678_${c.lane.uppercase()}") } catch (_: Throwable) {}
             return done(Terminal8136.REFUSE, "LIVE_NO_SETUP_UNPROVEN_9678", true, chosen)
