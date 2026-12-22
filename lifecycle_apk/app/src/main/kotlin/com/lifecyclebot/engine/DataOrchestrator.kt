@@ -429,6 +429,7 @@ class DataOrchestrator(
         // V5.0.7819 — the pinned set is now Solana-only; per-mint caches still cover every held row.
         try { live.addAll(com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.protectiveInventoryMints7807()) } catch (_: Throwable) {}
         tokenDevWallets.keys.removeIf { it !in live }
+        tapeEvidenceState9685.entries.removeIf { it.key !in live && it.value.get() == 0 }
         mtfAttempts8521.keys.removeIf { it.substringBefore('|') !in live }
         mtfNextDue8521.keys.removeIf { it.substringBefore('|') !in live }
         mtfBackupAt8521.keys.removeIf { it !in live }
@@ -980,6 +981,7 @@ class DataOrchestrator(
         val state9685 = tapeEvidenceState9685.computeIfAbsent(mint) { java.util.concurrent.atomic.AtomicInteger(0) }
         if (state9685.getAndSet(2) == 0) {
             scope.launch(tapeResearchDispatcher9684) {
+                var completedNormal = false
                 try {
                     while (true) {
                         state9685.set(1)
@@ -988,10 +990,16 @@ class DataOrchestrator(
                                 mint,
                                 com.lifecyclebot.engine.truth.CandidateAdmission8136.TAPE_FEATURES_8252,
                             )
+                        } catch (ce: kotlinx.coroutines.CancellationException) {
+                            throw ce
                         } catch (_: Throwable) {}
-                        if (state9685.compareAndSet(1, 0)) break
+                        if (state9685.compareAndSet(1, 0)) {
+                            completedNormal = true
+                            break
+                        }
                     }
                 } finally {
+                    if (!completedNormal) state9685.set(0)
                     if (state9685.get() == 0 && tapeEvidenceState9685.size > 4_000) tapeEvidenceState9685.remove(mint, state9685)
                 }
             }

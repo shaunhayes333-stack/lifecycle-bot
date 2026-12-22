@@ -265,6 +265,8 @@ object MemoryGuard7977 {
         try { FdgReEvalThrottle.trim8136() } catch (_: Throwable) {}
         try { com.lifecyclebot.engine.truth.OnChainMintAuthorityProof7248.trim8136() } catch (_: Throwable) {}
         if (!hard) return
+        try { com.lifecyclebot.engine.cortex.LanePlaybook7907.trimCachedJson9687() } catch (_: Throwable) {}
+        try { com.lifecyclebot.engine.truth.ForwardReturnLabeler7731.trimCachedPendingRows9689() } catch (_: Throwable) {}
         val now = System.currentTimeMillis()
         val tapeCap = RetentionPolicy8136.chartTapeCap8136(p)
         if (tapeCap != null) {

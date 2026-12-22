@@ -28897,7 +28897,9 @@ if (hotExitHandledSweep) {
             try { PaperPositionCloseAuthority.preSellGuard("PAPER", ts.mint, ts.symbol, "MAIN_LOOP_ALREADY_PENDING") } catch (_: Throwable) {}
             return
         }
-        val openPaperPositions = try { synchronized(status.tokens) { status.tokens.values.count { it.position.isOpen && it.position.isPaperPosition } } } catch (_: Throwable) { 1 }
+        val openPaperPositions = try {
+            UnifiedPositionRegistry.cachedSnapshotAllOpen9678(System.currentTimeMillis()).size
+        } catch (_: Throwable) { 1 }
         if (!PaperExitSweepBudget.allow(ts.mint, openPaperPositions)) return
     }
 

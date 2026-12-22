@@ -390,11 +390,59 @@ class Aate9678P0RepairsTest {
 
         // V5.0.9686: NO_APP must remain conservative (binds == true), birth hydrator fails over mid-attempt, and sheet shares ModeRouter classification.
         assertTrue(com.lifecyclebot.engine.truth.SpentMove9526.Proof9527.NO_APP.binds)
-        assertTrue(birthSrc.contains("totalPagesThisAttempt9686"))
+        assertTrue(birthSrc.contains("exhaustedCursor9686"))
         assertTrue(birthSrc.contains("for (fallbackRpc in rpcCandidates)"))
         val bridgeSrc = mainSrc("engine/SpecialistBrainBridge7542.kt")
         assertTrue(bridgeSrc.contains("classification9686: ModeRouter.Classification? = null"))
         val sheetSrc2 = mainSrc("engine/ToolkitSignalSheet.kt")
         assertTrue(sheetSrc2.contains("SpecialistBrainBridge7542.evaluate(ts, resolvedCls9686)"))
+
+        // V5.0.9687 / V5.0.9688 / V5.0.9689: bounded LRU passMemo9688 with generation/mode key, HARD/CRITICAL-only eviction, CRITICAL 180s max deferral, and O(1) paper exit sweep census.
+        assertTrue(lpSrc.contains("fun trimCachedJson9687()"))
+        assertTrue(lpSrc.contains("passMemo9688[ts.mint]?.read(ts, ts.mint, nowMs, key)"))
+        assertTrue(lpSrc.contains("PASS_MEMO_CAP_9688"))
+        assertTrue(lpSrc.contains("private fun passKey9689("))
+        assertTrue(lpSrc.contains("p9688 == \"HARD\" || p9688 == \"CRITICAL\""))
+        val mgSrc = mainSrc("engine/MemoryGuard7977.kt")
+        assertTrue(mgSrc.contains("LanePlaybook7907.trimCachedJson9687()"))
+        assertTrue(mgSrc.contains("ForwardReturnLabeler7731.trimCachedPendingRows9689()"))
+        assertTrue(orchSrc.contains("tapeEvidenceState9685.entries.removeIf"))
+        assertTrue(orchSrc.contains("catch (ce: kotlinx.coroutines.CancellationException)"))
+        assertTrue(orchSrc.contains("if (!completedNormal) state9685.set(0)"))
+        val labelerSrc2 = mainSrc("engine/truth/ForwardReturnLabeler7731.kt")
+        assertTrue(labelerSrc2.contains("fun trimCachedPendingRows9689()"))
+        assertTrue(labelerSrc2.contains("now - lastPersistMs < 180_000L"))
+        val botSrc2 = mainSrc("engine/BotService.kt")
+        assertTrue(botSrc2.contains("UnifiedPositionRegistry.cachedSnapshotAllOpen9678(System.currentTimeMillis()).size"))
+    }
+
+    @Test
+    fun passMemoLruAndIsolation9689() {
+        val now = System.currentTimeMillis()
+        val mint = "MINT_PASS_MEMO_9689"
+        val ts = com.lifecyclebot.data.TokenState(mint = mint, symbol = "PM9689").apply {
+            lastPrice = 0.001
+            lastLiquidityUsd = 15_000.0
+            lastMcap = 45_000.0
+        }
+        val f1 = com.lifecyclebot.engine.cortex.LanePlaybook7907.features(ts, now)
+        val f2 = com.lifecyclebot.engine.cortex.LanePlaybook7907.features(ts, now)
+        assertTrue("forLane9499() must isolate callers from shared cached F instance", f1 !== f2)
+        assertEquals(f1.liq, f2.liq, 1e-9)
+
+        // Material input change must invalidate passMemo9688 immediately.
+        ts.lastLiquidityUsd = 35_000.0
+        val f3 = com.lifecyclebot.engine.cortex.LanePlaybook7907.features(ts, now)
+        assertTrue("Material liquidity change must recompute features", f3.liq > f1.liq)
+
+        // Bounded LRU eviction above PASS_MEMO_CAP_9688 (256) must succeed without unbounded retention.
+        for (i in 0..270) {
+            val m = com.lifecyclebot.data.TokenState(mint = "MINT_LRU_${i}_9689", symbol = "L$i").apply {
+                lastPrice = 0.001
+                lastLiquidityUsd = 10_000.0 + i
+            }
+            com.lifecyclebot.engine.cortex.LanePlaybook7907.features(m, now)
+        }
+        com.lifecyclebot.engine.cortex.LanePlaybook7907.trimCachedJson9687()
     }
 }

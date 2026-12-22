@@ -869,7 +869,12 @@ object LanePlaybook7907 {
     // of full feature objects and their provenance maps for this one number.
     private class Hour9499(val atMs: Long, val change: Double)
     private val lastF8399 = ConcurrentHashMap<String, Hour9499>()
-    private val samePass9499 = ThreadLocal<com.lifecyclebot.engine.PassFrame9499<F>>()
+    private val passMemo9688: MutableMap<String, com.lifecyclebot.engine.PassFrame9499<F>> =
+        java.util.Collections.synchronizedMap(object : LinkedHashMap<String, com.lifecyclebot.engine.PassFrame9499<F>>(256, 0.75f, true) {
+            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, com.lifecyclebot.engine.PassFrame9499<F>>?): Boolean =
+                size > PASS_MEMO_CAP_9688
+        })
+    private const val PASS_MEMO_CAP_9688 = 256
     internal const val RESOLVED_F_TTL_MS_8399 = 30_000L
     private fun remember8399(mint: String, nowMs: Long, f: F) {
         if (mint.isBlank()) return
@@ -901,8 +906,28 @@ object LanePlaybook7907 {
         return (nowMs - poolOpenedAtMs) / 60_000.0
     }
 
-    fun features(ts: TokenState, nowMs: Long = System.currentTimeMillis()): F =
-        featuresUnmemoized8399(ts, nowMs).also { remember8399(ts.mint, nowMs, it) }
+    private fun passKey9689(ts: TokenState): Long {
+        val base = try { inputKey8084(ts) } catch (_: Throwable) { 0L }
+        if (base == 0L) return 0L
+        val gen = try { com.lifecyclebot.engine.BotRuntimeController.currentGeneration() } catch (_: Throwable) { 0L }
+        val paper = try { if (com.lifecyclebot.engine.RuntimeModeAuthority.isPaper()) 1L else 0L } catch (_: Throwable) { 0L }
+        return base xor ((gen shl 1) or paper)
+    }
+
+    fun features(ts: TokenState, nowMs: Long = System.currentTimeMillis()): F {
+        val key = passKey9689(ts)
+        if (key != 0L && ts.mint.isNotBlank()) {
+            passMemo9688[ts.mint]?.read(ts, ts.mint, nowMs, key)?.let { return it.forLane9499() }
+        }
+        return featuresUnmemoized8399(ts, nowMs).also { built ->
+            remember8399(ts.mint, nowMs, built)
+            if (key != 0L && ts.mint.isNotBlank() && passKey9689(ts) == key) {
+                passMemo9688[ts.mint] = com.lifecyclebot.engine.PassFrame9499(ts, ts.mint, nowMs, key, built)
+            } else if (ts.mint.isNotBlank()) {
+                passMemo9688.remove(ts.mint)
+            }
+        }.forLane9499()
+    }
 
     private fun featuresUnmemoized8399(ts: TokenState, nowMs: Long): F {
         // superseded by V5.0.9465 — snapshot(ts) read a later wall clock inside this supplied-time feature frame.
@@ -1402,14 +1427,8 @@ object LanePlaybook7907 {
             }
         }
         val f = try {
-            // One worker, one token instance, exact decision millisecond and
-            // unchanged price, flow, holder, candle and provider revisions.
-            val base = samePass9499.get()?.read(ts, ts.mint, nowMs, key) ?: features(ts, nowMs).also {
-                if (key != 0L && (try { inputKey8084(ts) } catch (_: Throwable) { 0L }) == key)
-                    samePass9499.set(com.lifecyclebot.engine.PassFrame9499(ts, ts.mint, nowMs, key, it))
-                else samePass9499.remove()
-            }
-            base.forLane9499()
+            // Bounded LRU passMemo9688 keyed by passKey9689; features() already returns forLane9499().
+            features(ts, nowMs)
         } catch (_: Throwable) {
             val c = Classification8084(lane, Outcome8084.CLASSIFIER_ERROR, null, emptyList(), emptyList(), listOf("features"), 0, nowMs, "feature build threw")
             count8084(c); return c
@@ -3077,6 +3096,15 @@ object LanePlaybook7907 {
 
     @Volatile private var lastSavedBookRevision9651 = -1L
 
+    /** V5.0.9687 / V5.0.9688 — evict retained lane JSON strings and pass memo on hard memory-pressure trims without touching durable learning records. */
+    fun trimCachedJson9687(): Int = synchronized(this) {
+        val freed = cachedBookLaneJson9656.size + cachedTimingLaneJson9656.size + passMemo9688.size
+        cachedBookLaneJson9656.clear(); cachedBookLaneRev9656.clear()
+        cachedTimingLaneJson9656.clear(); cachedTimingLaneRev9656.clear()
+        passMemo9688.clear()
+        freed
+    }
+
     /** One ordered batch: selected setup contributions and their receipts survive or roll back together. */
     private fun saveCheckpoint8871() {
         var committed = false
@@ -3205,7 +3233,8 @@ object LanePlaybook7907 {
             if (!saved) return false
             val br = capturedBookRevs; val tr = capturedTimingRevs
             val dropLaneJsonCache = try {
-                com.lifecyclebot.engine.MemoryGuard7977.pressure8144().name != "NORMAL"
+                val p9688 = com.lifecyclebot.engine.MemoryGuard7977.pressure8144().name
+                p9688 == "HARD" || p9688 == "CRITICAL"
             } catch (_: Throwable) { false }
             synchronized(this) {
                 if (dropLaneJsonCache) {

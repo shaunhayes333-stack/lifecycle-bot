@@ -1069,6 +1069,11 @@ object ForwardReturnLabeler7731 {
     private val booksDirty9678 = java.util.concurrent.atomic.AtomicBoolean(true)
     private val pendingDirtyKeys9678 = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
     private val cachedPendingRows9678 = java.util.concurrent.ConcurrentHashMap<String, String>()
+    fun trimCachedPendingRows9689(): Int {
+        val n = cachedPendingRows9678.size
+        cachedPendingRows9678.clear()
+        return n
+    }
     private val tickCursor9678 = java.util.concurrent.atomic.AtomicInteger(0)
     private val checkpointLock8401 = Any()
     private fun persist(force: Boolean = false) = synchronized(checkpointLock8401) { persistLocked8401(force) }
@@ -1085,9 +1090,9 @@ object ForwardReturnLabeler7731 {
         val p = prefs ?: return
         val now = System.currentTimeMillis()
         if (!force && now - lastPersistMs < SAVE_GAP_MS_9407) return   // V5.0.9407 (was 60 s)
-        // V5.0.9678 (P0-01) — skip multi-megabyte checkpoint rebuild when nothing changed or heap is CRITICAL.
+        // V5.0.9678 / V5.0.9689 — skip multi-megabyte checkpoint rebuild under CRITICAL pressure, bounded by 180s max deferral so learning records are never permanently starved.
         val pressure9678 = try { com.lifecyclebot.engine.MemoryGuard7977.pressure8144() } catch (_: Throwable) { com.lifecyclebot.engine.RetentionPolicy8136.Pressure.NORMAL }
-        if (!force && pressure9678 == com.lifecyclebot.engine.RetentionPolicy8136.Pressure.CRITICAL) {
+        if (!force && pressure9678 == com.lifecyclebot.engine.RetentionPolicy8136.Pressure.CRITICAL && now - lastPersistMs < 180_000L) {
             persistDeferredCount8144.incrementAndGet(); return
         }
         if (!force && !dirty9678.get() && !cellsDirty9678.get() && !booksDirty9678.get() && pendingDirtyKeys9678.isEmpty() && bookingsSincePersist.get() == 0L) return

@@ -1,8 +1,8 @@
 {
-  "version": "5.0.9686",
-  "baseline": "289a0785d5ea213534abfac1923c95e81767adde",
+  "version": "5.0.9689",
+  "baseline": "408054a2f02ce5eba1af9560ffdca69532a18cd7",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "Cumulative 5.0.9686 P0 engineering repair build on 5.0.9685 @ 289a0785: (1) TokenBirthHydrator7441.hydrate tracks totalPagesThisAttempt9686 across rpcCandidates and fails over across healthy RPCs on mid-attempt page failures and missing blockTimeMs8144 instead of stopping after a single RPC answers one page; (2) ToolkitSignalSheet.buildLocal8522 shares resolvedCls9686 with SpecialistBrainBridge7542.evaluate(ts, resolvedCls9686) to eliminate duplicate ModeRouter.classify(ts) reconstruction; (3) Verified SpentMove9526.Proof9527.NO_APP.binds == true remains conservative so missing context never grants unearned live authority. Kotlin compile/unit tests/APK/phone soak remain UNPROVEN until GitHub CI and device verification complete.",
+  "hypothesis": "Cumulative P0 repair build 5.0.9689 squashed on origin/main (408054a2): (1) LanePlaybook7907.features replaces ThreadLocal PassFrame9499 with bounded LRU passMemo9688 (cap 256, generation+mode keyed via passKey9689, cleared on hard trims, returning forLane9499()); (2) MemoryGuard7977.trimBoundedCaches8136 + LanePlaybook7907.checkpointLazy9684 only evict cached lane JSON strings on HARD/CRITICAL pressure and clear ForwardReturnLabeler7731.trimCachedPendingRows9689(); (3) ForwardReturnLabeler7731.persistLocked8401 bounds CRITICAL deferral to 180s max so learning records cannot starve; (4) DataOrchestrator.pruneLocalMintCaches7807 evicts idle tapeEvidenceState9685; (5) BotService paper exit sweep uses UnifiedPositionRegistry.cachedSnapshotAllOpen9678 instead of synchronized(status.tokens) scan; (6) TokenBirthHydrator7441 preserves pagesThisAttempt across multi-RPC failover; (7) Committed docs/P0_COMPLETION_REGISTER.md. Kotlin compile/unit tests/APK/device soak remain UNPROVEN until PR #114 CI and device runs complete.",
   "authority": {
     "entry": "Earlier idle-only review without order rights. Preserve first work and recover wake claims. Bind setup, remaining upside, market units, identity and time to the specific observation. Rank ties fractionally in research. No increase to limits or promotion of Cortex.",
     "exit": "Refresh protection inputs after five seconds. Bind clock, lease, receipt and balance to the active lot. Preserve stops, ratchet, executable quote and minimum proceeds. An unknown sale stays pending.",
@@ -267,12 +267,15 @@
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpecialistBrainBridge7542.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9678P0RepairsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ToolkitSignalSheet.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9678P0RepairsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9678P0RepairsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DataOrchestrator.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9678P0RepairsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/MemoryGuard7977.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9678P0RepairsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/LanePlaybook7907.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9678P0RepairsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ForwardReturnLabeler7731.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9678P0RepairsTest.kt",
       "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TokenBirthHydrator7441.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9678P0RepairsTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "01ac05f2036dd293af268c52b810c6619d7a495a1b8fff254a2baa81c224f802",
+    "tested_change": "9bdf5d36305844890aa79508e480df1f3d8874fe1aa205344b003705ef0519a1",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
