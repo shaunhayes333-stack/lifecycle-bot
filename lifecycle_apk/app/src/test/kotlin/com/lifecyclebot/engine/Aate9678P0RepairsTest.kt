@@ -510,7 +510,7 @@ class Aate9678P0RepairsTest {
 
     @Test
     fun dumpingMomentumAndAggregateNoSetup9697() {
-        val inactiveDoors = emptySet<String>()
+        val inactiveDoors: (String) -> Boolean = { false }
         // 1. DUMPING with a momentum/breakout setup must refuse even if setup record is present (only reclaim/reversal allowed).
         val dumpingBreakout = CandidateAdmission8136.decide8136(
             CandidateAdmission8136.Candidate8136(
@@ -596,7 +596,7 @@ class Aate9678P0RepairsTest {
                 nativeSetup8213 = "EARLY_SUSTAINED_DEMAND",
                 live = true,
                 liveEdge8114 = "CARRIED_8538",
-                firedSetups8528 = listOf("EARLY_SUSTAINED_DEMAND"),
+                firedSetups8528 = setOf("EARLY_SUSTAINED_DEMAND"),
             ),
             doorBinds8393 = inactiveDoors,
         )
