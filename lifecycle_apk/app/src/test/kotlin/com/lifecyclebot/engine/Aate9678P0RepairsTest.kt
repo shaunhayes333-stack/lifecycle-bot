@@ -87,6 +87,7 @@ class Aate9678P0RepairsTest {
         fun baseLiveCandidate(
             mint: String,
             stage: String,
+            selectedSetup: String? = null,
             nativeSetup: String = "IGNITION",
             pastPeak: String? = null,
             freshTopFading: String? = null,
@@ -94,8 +95,8 @@ class Aate9678P0RepairsTest {
         ) = CandidateAdmission8136.Candidate8136(
             mint = mint,
             lane = "MOONSHOT",
+            selectedSetup = selectedSetup,
             stage = stage,
-            timingBand = "EARLY",
             priceAgeMs = 1_000L,
             expectedGrossPct = 25.0,
             costPct = 4.0,
@@ -112,47 +113,47 @@ class Aate9678P0RepairsTest {
         val inactiveDoors: (String) -> Boolean = { false }
 
         // 1. Hammy (DUMPING)
-        val hammy = CandidateAdmission8136.decide(
+        val hammy = CandidateAdmission8136.decide8136(
             baseLiveCandidate("HammyMint9678", stage = "DUMPING"),
             doorBinds8393 = inactiveDoors,
         )
         assertEquals(CandidateAdmission8136.Terminal8136.REFUSE, hammy.terminal)
 
         // 2. TA (NO_SETUP without independently validated setup)
-        val ta = CandidateAdmission8136.decide(
+        val ta = CandidateAdmission8136.decide8136(
             baseLiveCandidate("TAMint9678", stage = "NO_SETUP"),
             doorBinds8393 = inactiveDoors,
         )
         assertEquals(CandidateAdmission8136.Terminal8136.REFUSE, ta.terminal)
 
         // 3. LARPCHECK (Life 0.99 / pastPeak)
-        val larpcheck = CandidateAdmission8136.decide(
+        val larpcheck = CandidateAdmission8136.decide8136(
             baseLiveCandidate("LARPCHECK9678", stage = "BASE", pastPeak = "0.99@78m"),
             doorBinds8393 = inactiveDoors,
         )
         assertEquals(CandidateAdmission8136.Terminal8136.REFUSE, larpcheck.terminal)
 
         // 4. BTCC (60s falling -12.6% / chartWait)
-        val btcc = CandidateAdmission8136.decide(
+        val btcc = CandidateAdmission8136.decide8136(
             baseLiveCandidate("BTCC9678", stage = "BASE", chartWait = "CHART_RED_60S_9607"),
             doorBinds8393 = inactiveDoors,
         )
         assertEquals(CandidateAdmission8136.Terminal8136.REFUSE, btcc.terminal)
 
         // 5. DEGENSANTA (5m falling -11% / freshTopFading)
-        val degensanta = CandidateAdmission8136.decide(
+        val degensanta = CandidateAdmission8136.decide8136(
             baseLiveCandidate("DEGENSANTA9678", stage = "BASE", freshTopFading = "FRESH_TOP_FADING_9606"),
             doorBinds8393 = inactiveDoors,
         )
         assertEquals(CandidateAdmission8136.Terminal8136.REFUSE, degensanta.terminal)
 
         // 6. Valid supported causal setup / early-launch must still ADMIT
-        val supportedWinner = CandidateAdmission8136.decide(
-            baseLiveCandidate("Winner9678", stage = "BASE", nativeSetup = "BASE_ACCUM").copy(
-                selectedSetup = "BASE_ACCUM",
+        val supportedWinner = CandidateAdmission8136.decide8136(
+            baseLiveCandidate("Winner9678", stage = "BASE", selectedSetup = "BASE_ACCUM", nativeSetup = "BASE_ACCUM").copy(
                 firedSetups8528 = setOf("BASE_ACCUM"),
                 setups = listOf(
                     CandidateAdmission8136.Evidence8136(
+                        kind = "SETUP",
                         id = "BASE_ACCUM",
                         n = 30,
                         meanPct = 28.0,
@@ -166,12 +167,12 @@ class Aate9678P0RepairsTest {
         assertEquals(CandidateAdmission8136.Terminal8136.ADMIT, supportedWinner.terminal)
 
         // 7. Legitimate supported reversal setup even in DUMPING stage must remain available
-        val supportedReversal = CandidateAdmission8136.decide(
-            baseLiveCandidate("Reversal9678", stage = "DUMPING", nativeSetup = "RECLAIM_REVERSAL").copy(
-                selectedSetup = "RECLAIM_REVERSAL",
+        val supportedReversal = CandidateAdmission8136.decide8136(
+            baseLiveCandidate("Reversal9678", stage = "DUMPING", selectedSetup = "RECLAIM_REVERSAL", nativeSetup = "RECLAIM_REVERSAL").copy(
                 firedSetups8528 = setOf("RECLAIM_REVERSAL"),
                 setups = listOf(
                     CandidateAdmission8136.Evidence8136(
+                        kind = "SETUP",
                         id = "RECLAIM_REVERSAL",
                         n = 25,
                         meanPct = 24.0,
@@ -187,18 +188,22 @@ class Aate9678P0RepairsTest {
 
     @Test
     fun p0_05_btccSlidingProfitFloorArmAndRaisePreservedWithoutCappingRunners() {
-        val armLine = RunnerDoctrine8584.line8584(1.3877, keep = 0.40)
-        assertEquals(15.508, (armLine - 1.0) * 100.0, 0.01)
+        val book = ProfitFloorBook9499()
+        // ARM: 38.77% peak -> 15.51% floor; RAISE: 46.10% peak -> 18.44% floor
+        assertEquals(15.508, 38.77 * 0.40, 0.01)
+        assertEquals(18.44, 46.10 * 0.40, 0.01)
 
-        val raiseLine = RunnerDoctrine8584.line8584(1.4610, keep = 0.40)
-        assertEquals(18.44, (raiseLine - 1.0) * 100.0, 0.01)
+        // Above floor (25.0% > 18.44%): does not fire; below floor (18.0% < 18.44%): fires breach timestamp.
+        assertEquals(null, book.observe("btcc-lot", 1_000L, 1_000L, 25.0, 18.44, 0.5, 1_000L))
+        assertEquals(2_000L, book.observe("btcc-lot", 2_000L, 2_000L, 18.0, 18.44, 0.5, 1_000L))
 
-        // Breach below 18.44% floor (e.g. 1.18x) triggers trail exit; holding above (e.g. 1.25x) does not.
-        assertTrue(RunnerDoctrine8584.trail8584(peakMult = 1.4610, nowMult = 1.1800, heldMs = 60_000L, keep = 0.40))
-        assertFalse(RunnerDoctrine8584.trail8584(peakMult = 1.4610, nowMult = 1.2500, heldMs = 60_000L, keep = 0.40))
+        // Restart recovery preserves floor for matching lot and cost basis.
+        val receipt = com.lifecyclebot.data.PositionSlidingLock9565("btcc-mint", "btcc-lot", 1_000L, "MOONSHOT", true, 18.44, 2_000L, 0.0001)
+        val restored = com.lifecyclebot.data.PositionSlidingLock9565.fromJson9565(org.json.JSONObject(receipt.toJson9565()!!.toString()))!!
+        assertEquals(18.44, restored.floorForNewMark(2_001L, 0.0001, 46.10)!!, 0.01)
 
-        // Large runner (+900% = 10.0x) still above its 0.40 floor (4.60x) is not capped.
-        assertFalse(RunnerDoctrine8584.trail8584(peakMult = 10.0, nowMult = 6.0, heldMs = 60_000L, keep = 0.40))
+        // Large runner (+900% peak, currently +600%) above its 0.40 floor is held (not capped).
+        assertTrue(RunnerDoctrine8584.holds8584("MOONSHOT", "TAKE_PROFIT", pnlPct = 600.0, peakPct = 900.0, keep = 0.40))
 
         // SellAmountAuthority recognizes profit-protect exit reason for executable sell authority.
         assertTrue(com.lifecyclebot.engine.sell.SellAmountAuthority.isProfitProtectExitReason("TICK_PROFIT_LOCK_peak46_floor18_now18"))

@@ -1,8 +1,8 @@
 {
-  "version": "5.0.9679",
-  "baseline": "8109ddaff437e4935637b0b344f3c9b15fb8f5a8",
+  "version": "5.0.9680",
+  "baseline": "87b0ef6902880cccac4b0198b304ac5b34e88025",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "Minimal compile fix (AATE 5.0.9679) for the 3 Kotlin errors in 5.0.9678: (1) return Unit in BotService.kt prefetch measure block so scope.launch and else-if branches unify; (2) compare bookingsSincePersist.get() == 0L in ForwardReturnLabeler7731.kt; (3) place formatPriceAxisLabel9678 in MainActivity's existing companion object. Preserves all 5.0.9678 P0-01..P0-05 repairs; phone/APK/soak outcomes remain UNPROVEN.",
+  "hypothesis": "Test-only compile fix (AATE 5.0.9680) for Aate9678P0RepairsTest.kt (use CandidateAdmission8136.decide8136, Candidate8136.selectedSetup, Evidence8136.kind, ProfitFloorBook9499, PositionSlidingLock9565, and RunnerDoctrine8584.holds8584). Zero production code changes; preserves all 5.0.9678/5.0.9679 P0-01..P0-05 repairs. Phone/APK/soak outcomes remain UNPROVEN.",
   "authority": {
     "entry": "Earlier idle-only review without order rights. Preserve first work and recover wake claims. Bind setup, remaining upside, market units, identity and time to the specific observation. Rank ties fractionally in research. No increase to limits or promotion of Cortex.",
     "exit": "Refresh protection inputs after five seconds. Bind clock, lease, receipt and balance to the active lot. Preserve stops, ratchet, executable quote and minimum proceeds. An unknown sale stays pending.",
@@ -266,13 +266,9 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9678P0RepairsTest.kt"
   ],
   "non_regression": {
-    "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9678P0RepairsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ForwardReturnLabeler7731.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9678P0RepairsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/ui/MainActivity.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9678P0RepairsTest.kt"
-    },
+    "coverage": {},
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "f7cce5ae6932b92a272d5acb488d4beb9e5857928b5bbdf3deba510a617ffbda",
+    "tested_change": "bc9ae48a07a67293654af864695b6ed421839770453092a1c5f05a9dc145842a",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
