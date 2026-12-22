@@ -498,7 +498,7 @@ object SpecialistBrainBridge7542 {
         return readers
     }
 
-    fun evaluate(ts:TokenState):Snapshot {
+    fun evaluate(ts:TokenState, classification9686: ModeRouter.Classification? = null):Snapshot {
         val mode = when {
             com.lifecyclebot.engine.truth.FdgGate8365.shadowOnly8393() -> "SHADOW"
             RuntimeModeAuthority.isLive() -> "LIVE"
@@ -506,7 +506,7 @@ object SpecialistBrainBridge7542 {
             else -> "UNKNOWN"
         }
         return com.lifecyclebot.engine.cortex.CortexCoinStack9287.signals(ts.mint,mode) {
-            SpecialistBuild8522.local8522(ts.mint) { evaluateLocal8522(ts) }
+            SpecialistBuild8522.local8522(ts.mint) { evaluateLocal8522(ts, classification9686) }
         }
     }
 
@@ -522,7 +522,7 @@ object SpecialistBrainBridge7542 {
     fun cryptoDeskScope8549(cryptoDesk: Boolean, scope: Set<String>): Set<String> =
         if (cryptoDesk) scope.intersect(CRYPTO_DESK_SCOPE_8549) else scope
 
-    private fun evaluateLocal8522(ts:TokenState):Snapshot{
+    private fun evaluateLocal8522(ts:TokenState, classification9686: ModeRouter.Classification? = null):Snapshot{
         val pre9413 = AllocMeter9261.begin9263()   // V5.0.9413 — measurement only: SHEET_NATIVE_9367 split into its parts
         // V5.0.8399 — a curve token's market cap comes from its own reserves before any specialist judges "mcap unknown".
         // V5.0.8400 §CAPTURED_WITH_THE_TOKEN_AT_DISCOVERY — the one resolver (DiscoveryCapture8400: reserves, price x supply,
@@ -610,7 +610,7 @@ object SpecialistBrainBridge7542 {
         val src=ts.source.uppercase();val trending=src.contains("TREND")||ts.toolAffinity.any{it.contains("TREND",true)};val boosted=src.contains("BOOST")||ts.toolAffinity.any{it.contains("BOOST",true)}
         val platform=when{com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(ts.mint) || src.contains("PUMP")->ShitCoinTraderAI.LaunchPlatform.PUMP_FUN;src.contains("RAYDIUM")->ShitCoinTraderAI.LaunchPlatform.RAYDIUM;src.contains("MOONSHOT")->ShitCoinTraderAI.LaunchPlatform.MOONSHOT;src.contains("BONK")->ShitCoinTraderAI.LaunchPlatform.BONK_BOT;else->ShitCoinTraderAI.LaunchPlatform.UNKNOWN}
         val bounce = nativeHistory8521.bounce8521(price, observedBp8491 ?: Double.NaN)
-        val cls=try{ModeRouter.classify(ts)}catch(_:Throwable){null};val runner=try{com.lifecyclebot.engine.truth.MoonshotFreshLaunchAdmission7044.isRunnerShaped(ts,cls?.tradeType?:ModeRouter.TradeType.UNKNOWN)}catch(_:Throwable){false}
+        val cls = classification9686 ?: try{ModeRouter.classify(ts)}catch(_:Throwable){null};val runner=try{com.lifecyclebot.engine.truth.MoonshotFreshLaunchAdmission7044.isRunnerShaped(ts,cls?.tradeType?:ModeRouter.TradeType.UNKNOWN)}catch(_:Throwable){false}
 
         // 8168 — resident claims augment bounded native discovery; execution election remains separate.
         // V5.0.8169 — a token proven past the sniper's launch window leaves its scope before the native call (handed on, counted).

@@ -425,12 +425,14 @@ object TokenBirthHydrator7441 {
             return
         }
         var anyRpcAnswered = false
+        var totalPagesThisAttempt9686 = 0
+        var exhaustedCursor9686 = false
         for (rpc in rpcCandidates) {
-            var pagesThisAttempt = 0
-            while (pagesThisAttempt < PAGES_PER_ATTEMPT && state.pages < MAX_PAGES_7770) {
+            if (totalPagesThisAttempt9686 >= PAGES_PER_ATTEMPT || state.pages >= MAX_PAGES_7770 || exhaustedCursor9686) break
+            while (totalPagesThisAttempt9686 < PAGES_PER_ATTEMPT && state.pages < MAX_PAGES_7770) {
                 val page = fetchPage(rpc, mint, state.before) ?: break
                 anyRpcAnswered = true
-                pagesThisAttempt++
+                totalPagesThisAttempt9686++
                 state.pages++
                 state.lastTouchedMs = System.currentTimeMillis()
                 if (page.length() == 0) {
@@ -443,8 +445,15 @@ object TokenBirthHydrator7441 {
                 state.oldestBlockMs = minOf(state.oldestBlockMs, scan.oldestBlockMs)
                 if (scan.oldestOkSignature8418.isNotBlank()) state.oldestOkSig8418 = scan.oldestOkSignature8418
                 if (scan.complete && scan.oldestOkSlotNoTime > 0L) {
-                    // The creation row itself had no time: a newer row's time is NOT the birth (it would read younger).
-                    val bt = blockTimeMs8144(rpc, scan.oldestOkSlotNoTime)
+                    // The creation row itself had no time: fail over across healthy RPCs before deferring.
+                    var bt = blockTimeMs8144(rpc, scan.oldestOkSlotNoTime)
+                    if (bt == null) {
+                        for (fallbackRpc in rpcCandidates) {
+                            if (fallbackRpc == rpc) continue
+                            bt = blockTimeMs8144(fallbackRpc, scan.oldestOkSlotNoTime)
+                            if (bt != null) break
+                        }
+                    }
                     if (bt == null) {
                         if (state.oldestBlockMs != Long.MAX_VALUE) AdmissionBirth8144.noteHistoryFloor8144(mint, state.oldestBlockMs)
                         cooldownUntil[mint] = System.currentTimeMillis() + RETRY_COOLDOWN_MS
@@ -463,10 +472,12 @@ object TokenBirthHydrator7441 {
                     try { PipelineHealthCollector.labelInc("TOKEN_BIRTH_PROVEN_ESTABLISHED_8144") } catch (_: Throwable) {}
                     return
                 }
-                if (scan.cursor.isBlank()) break
+                if (scan.cursor.isBlank()) {
+                    exhaustedCursor9686 = true
+                    break
+                }
                 state.before = scan.cursor
             }
-            if (anyRpcAnswered) break
         }
 
         cooldownUntil[mint] = System.currentTimeMillis() + if (anyRpcAnswered) RETRY_COOLDOWN_MS else NO_RPC_COOLDOWN_MS

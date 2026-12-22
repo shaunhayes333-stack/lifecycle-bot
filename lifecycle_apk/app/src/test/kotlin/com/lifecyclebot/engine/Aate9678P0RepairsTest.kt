@@ -387,5 +387,14 @@ class Aate9678P0RepairsTest {
         assertTrue(orchSrc.contains("tapeResearchDispatcher9684"))
         assertTrue(orchSrc.contains("tapeEvidenceState9685"))
         assertTrue(orchSrc.contains("whaleFanoutPermits9685"))
+
+        // V5.0.9686: NO_APP must remain conservative (binds == true), birth hydrator fails over mid-attempt, and sheet shares ModeRouter classification.
+        assertTrue(com.lifecyclebot.engine.truth.SpentMove9526.Proof9527.NO_APP.binds)
+        assertTrue(birthSrc.contains("totalPagesThisAttempt9686"))
+        assertTrue(birthSrc.contains("for (fallbackRpc in rpcCandidates)"))
+        val bridgeSrc = mainSrc("engine/SpecialistBrainBridge7542.kt")
+        assertTrue(bridgeSrc.contains("classification9686: ModeRouter.Classification? = null"))
+        val sheetSrc2 = mainSrc("engine/ToolkitSignalSheet.kt")
+        assertTrue(sheetSrc2.contains("SpecialistBrainBridge7542.evaluate(ts, resolvedCls9686)"))
     }
 }

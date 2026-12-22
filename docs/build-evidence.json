@@ -1,8 +1,8 @@
 {
-  "version": "5.0.9685",
-  "baseline": "cd1f986b6377fccdb49bc748b7be68156602f089",
+  "version": "5.0.9686",
+  "baseline": "289a0785d5ea213534abfac1923c95e81767adde",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "Cumulative 5.0.9685 P0 engineering & CI test-repair build on 5.0.9684 @ cd1f986b: (1) DataOrchestrator.onTapeTrade7773 replaces one-shot Set coalescing with 2-state dirty-flag coalescing (tapeEvidenceState9685) so concurrent prints arriving while evidenceArrived8252 is in flight trigger a rerun against the latest authoritative state without lost wakeups or unbounded coroutines, and bounds whale research fanout via whaleFanoutPermits9685 (Semaphore(64)); (2) NetEdge8030.unshadowMandateMove9683 adds proofOverride9685 test seam so JVM unit tests without Android Application context verify LIVE_UNGRADED unshadowing vs CERTIFIED preservation; (3) Aate9678P0RepairsTest fixes the 50982666967/50986513846 CI failures (mainSrc Gradle cwd path src/main/kotlin/..., ProfitFloorBook9499 peak=46.10/candidate=18.44, Reversal9678 supported n=30, and proofOverride9685). Kotlin compile/unit tests/APK/phone soak remain UNPROVEN until GitHub CI and device verification complete.",
+  "hypothesis": "Cumulative 5.0.9686 P0 engineering repair build on 5.0.9685 @ 289a0785: (1) TokenBirthHydrator7441.hydrate tracks totalPagesThisAttempt9686 across rpcCandidates and fails over across healthy RPCs on mid-attempt page failures and missing blockTimeMs8144 instead of stopping after a single RPC answers one page; (2) ToolkitSignalSheet.buildLocal8522 shares resolvedCls9686 with SpecialistBrainBridge7542.evaluate(ts, resolvedCls9686) to eliminate duplicate ModeRouter.classify(ts) reconstruction; (3) Verified SpentMove9526.Proof9527.NO_APP.binds == true remains conservative so missing context never grants unearned live authority. Kotlin compile/unit tests/APK/phone soak remain UNPROVEN until GitHub CI and device verification complete.",
   "authority": {
     "entry": "Earlier idle-only review without order rights. Preserve first work and recover wake claims. Bind setup, remaining upside, market units, identity and time to the specific observation. Rank ties fractionally in research. No increase to limits or promotion of Cortex.",
     "exit": "Refresh protection inputs after five seconds. Bind clock, lease, receipt and balance to the active lot. Preserve stops, ratchet, executable quote and minimum proceeds. An unknown sale stays pending.",
@@ -267,11 +267,12 @@
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DataOrchestrator.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9678P0RepairsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/NetEdge8030.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9678P0RepairsTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpecialistBrainBridge7542.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9678P0RepairsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ToolkitSignalSheet.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9678P0RepairsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TokenBirthHydrator7441.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9678P0RepairsTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "451918d07dbf8a0cc534e3b87cd93188f6f66a45e365abd21a61877c50dc2f01",
+    "tested_change": "01ac05f2036dd293af268c52b810c6619d7a495a1b8fff254a2baa81c224f802",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],

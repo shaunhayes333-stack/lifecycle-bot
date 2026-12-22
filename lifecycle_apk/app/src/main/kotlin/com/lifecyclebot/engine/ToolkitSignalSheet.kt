@@ -572,10 +572,11 @@ object ToolkitSignalSheet {
         val bp = ts.lastBuyPressurePct.takeIf { it.isFinite() } ?: 50.0
         val conf = (ts.lastV3Confidence ?: 50).coerceIn(0, 100).toDouble()
         val v3 = (ts.lastV3Score ?: ts.entryScore.toInt()).coerceIn(-100, 150).toDouble()
-        val tt = classification?.tradeType ?: try { part9367("SHEET_CLASSIFY_9367") { ModeRouter.classify(ts) }.tradeType } catch (_: Throwable) { ModeRouter.TradeType.UNKNOWN }
+        val resolvedCls9686 = classification ?: try { part9367("SHEET_CLASSIFY_9367") { ModeRouter.classify(ts) } } catch (_: Throwable) { null }
+        val tt = resolvedCls9686?.tradeType ?: ModeRouter.TradeType.UNKNOWN
         val regime = try { RegimeDetector.current() } catch (_: Throwable) { null }
         val movementSignal = try { part9367("SHEET_MOVEMENT_9367") { MovementPatternSignal.from(ts) } } catch (_: Throwable) { null }
-        val nativeBrains7542 = part9367("SHEET_NATIVE_9367") { SpecialistBrainBridge7542.evaluate(ts) }
+        val nativeBrains7542 = part9367("SHEET_NATIVE_9367") { SpecialistBrainBridge7542.evaluate(ts, resolvedCls9686) }
         val rest9448 = AllocMeter9261.begin9263()   // V5.0.9448 — measurement only: the sheet after its native part
 
         // V5.0.9653/9655 — zero-alloc slice & hint math extracted to keep buildLocal8522 under the 600-line ART budget.
