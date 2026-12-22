@@ -57,7 +57,8 @@ class Aate9678P0RepairsTest {
         assertEquals("12.35", MainActivity.formatPriceAxisLabel9678(12.346f))
         assertEquals("0.054321", MainActivity.formatPriceAxisLabel9678(0.054321f))
         assertEquals("1.23e-05", MainActivity.formatPriceAxisLabel9678(0.00001234f))
-        assertEquals("1.00e-08", MainActivity.formatPriceAxisLabel9678(0.00000000999f))
+        assertEquals("9.99e-09", MainActivity.formatPriceAxisLabel9678(0.00000000999f))
+        assertEquals("1.00e-08", MainActivity.formatPriceAxisLabel9678(0.00000001f))
     }
 
     @Test
