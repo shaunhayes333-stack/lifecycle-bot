@@ -1093,30 +1093,57 @@ object ForwardReturnLabeler7731 {
         return editor.commit().also { if (it) pendingCheckpointDirty9313 = false }
     }
 
-    /** V5.0.9690 — write up to [limit] dirty pending observations incrementally to SQLite without full-book serialization. */
-    private fun persistDirtyIncremental9689(limit: Int = 64, critical: Boolean = false): Int {
+    /** V5.0.9690 / V5.0.9692 — write up to [limit] dirty pending observations incrementally to SQLite without full-book serialization; prioritizes unflushed keys to prevent starvation and commits flushed state only after write success. */
+    private fun persistDirtyIncremental9689(limit: Int = 256, critical: Boolean = false): Int {
         val store = rowStore8409 ?: return 0
         if (pendingDirtyKeys9678.isEmpty()) return 0
         val batch = HashMap<String, String?>(minOf(limit, pendingDirtyKeys9678.size) * 2)
         val processed = ArrayList<String>(limit)
-        val it = pendingDirtyKeys9678.iterator()
-        while (it.hasNext() && processed.size < limit) {
-            val key = it.next()
-            processed.add(key)
-            val obs = pending[key]
+        val flushedAdds = ArrayList<String>(limit)
+        val flushedRemovals = ArrayList<String>(limit)
+        // First pass: prioritize keys never yet flushed to rowStore8409 so new observations cannot starve.
+        val itFirst = pendingDirtyKeys9678.iterator()
+        while (itFirst.hasNext() && processed.size < limit) {
+            val key = itFirst.next()
             val storeKey = OBS_PREFIX_9689 + key
-            if (obs != null) {
-                val encoded = encodeObsRow9689(obs)
-                if (!critical) cachedPendingRows9678[key] = encoded
-                batch[storeKey] = encoded
-                flushedIncKeys9690.add(storeKey)
-            } else {
-                batch[storeKey] = null
-                flushedIncKeys9690.remove(storeKey)
+            if (!flushedIncKeys9690.contains(storeKey)) {
+                processed.add(key)
+                val obs = pending[key]
+                if (obs != null) {
+                    val encoded = encodeObsRow9689(obs)
+                    if (!critical) cachedPendingRows9678[key] = encoded
+                    batch[storeKey] = encoded
+                    flushedAdds.add(storeKey)
+                } else {
+                    batch[storeKey] = null
+                    flushedRemovals.add(storeKey)
+                }
+            }
+        }
+        // Second pass: fill remaining budget with updates to already-flushed keys.
+        if (processed.size < limit) {
+            val itRest = pendingDirtyKeys9678.iterator()
+            while (itRest.hasNext() && processed.size < limit) {
+                val key = itRest.next()
+                val storeKey = OBS_PREFIX_9689 + key
+                if (batch.containsKey(storeKey)) continue
+                processed.add(key)
+                val obs = pending[key]
+                if (obs != null) {
+                    val encoded = encodeObsRow9689(obs)
+                    if (!critical) cachedPendingRows9678[key] = encoded
+                    batch[storeKey] = encoded
+                    flushedAdds.add(storeKey)
+                } else {
+                    batch[storeKey] = null
+                    flushedRemovals.add(storeKey)
+                }
             }
         }
         if (batch.isEmpty()) return 0
         return if (store.write(batch)) {
+            flushedIncKeys9690.addAll(flushedAdds)
+            flushedIncKeys9690.removeAll(flushedRemovals.toSet())
             processed.forEach { pendingDirtyKeys9678.remove(it) }
             batch.size
         } else {
@@ -1138,7 +1165,7 @@ object ForwardReturnLabeler7731 {
         // flush dirty observations incrementally to SQLite even under CRITICAL pressure (no 180s delay),
         // and skip the multi-MB SharedPreferences rebuild while CRITICAL to prevent OOM.
         if (!force && rowStore8409 != null) {
-            persistDirtyIncremental9689(limit = 64, critical = isCritical9690)
+            persistDirtyIncremental9689(limit = 256, critical = isCritical9690)
         }
         if (!force && isCritical9690) {
             persistDeferredCount8144.incrementAndGet(); return
@@ -1194,8 +1221,8 @@ object ForwardReturnLabeler7731 {
                 if (writeBooks9678) booksDirty9678.set(false)
                 pendingWriteFailure9313 = ""
                 if (flushedIncKeys9690.isNotEmpty() && rowStore8409 != null) {
-                    val toPrune = flushedIncKeys9690.toList()
-                    if (removeRows8409(toPrune)) flushedIncKeys9690.removeAll(toPrune.toSet())
+                    val toPrune = flushedIncKeys9690.filter { !pendingDirtyKeys9678.contains(it.removePrefix(OBS_PREFIX_9689)) }
+                    if (toPrune.isNotEmpty() && removeRows8409(toPrune)) flushedIncKeys9690.removeAll(toPrune.toSet())
                 }
                 if (rowStore8409 == null || removeRows8409(acknowledged)) {
                     lastTerminalCleanupFailureAtMs9313 = 0L

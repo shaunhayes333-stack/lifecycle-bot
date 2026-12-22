@@ -413,7 +413,8 @@ class Aate9678P0RepairsTest {
         val labelerSrc2 = mainSrc("engine/truth/ForwardReturnLabeler7731.kt")
         assertTrue(labelerSrc2.contains("fun trimCachedPendingRows9689()"))
         assertTrue(labelerSrc2.contains("private const val OBS_PREFIX_9689 = \"obs_9689|\""))
-        assertTrue(labelerSrc2.contains("persistDirtyIncremental9689(limit = 64, critical = isCritical9690)"))
+        assertTrue(labelerSrc2.contains("persistDirtyIncremental9689(limit = 256, critical = isCritical9690)"))
+        assertTrue(labelerSrc2.contains("!pendingDirtyKeys9678.contains(it.removePrefix(OBS_PREFIX_9689))"))
         val botSrc2 = mainSrc("engine/BotService.kt")
         assertTrue(botSrc2.contains("UnifiedPositionRegistry.cachedSnapshotAllOpen9678(System.currentTimeMillis()).size"))
         assertTrue(lpSrc.contains("if (saveBooks9690) add(BOOKS_KEY_7947)"))
@@ -449,5 +450,43 @@ class Aate9678P0RepairsTest {
             com.lifecyclebot.engine.cortex.LanePlaybook7907.features(m, now)
         }
         com.lifecyclebot.engine.cortex.LanePlaybook7907.trimCachedJson9687()
+    }
+
+    @Test
+    fun positionLedgerAmbiguousTxAndClose9692() {
+        com.lifecyclebot.engine.truth.PositionStateLedger6454.resetForTest()
+        val pid = "pos_wow_9692"
+        com.lifecyclebot.engine.truth.PositionStateLedger6454.onEntry(pid)
+        assertEquals(
+            com.lifecyclebot.engine.truth.PositionStateLedger6454.ReserveResult.RESERVED,
+            com.lifecyclebot.engine.truth.PositionStateLedger6454.reserveTerminalSell(pid, "PROFIT_LOCK_GREEN_FLOOR"),
+        )
+        assertEquals(
+            com.lifecyclebot.engine.truth.PositionStateLedger6454.ReserveResult.REJECTED_ALREADY_CLOSING,
+            com.lifecyclebot.engine.truth.PositionStateLedger6454.reserveTerminalSell(pid, "DUPLICATE_SELL"),
+        )
+        // Ambiguous in-flight signature must keep CLOSING reservation (never release prematurely).
+        assertEquals(
+            "KEPT_TX_IN_FLIGHT",
+            com.lifecyclebot.engine.truth.PositionStateLedger6454.settleLiveAttempt7317(pid, txMayLand = true, "SIG_IN_FLIGHT"),
+        )
+        // Confirmed failed attempt releases CLOSING -> OPEN for immediate retry.
+        assertEquals(
+            "RELEASED",
+            com.lifecyclebot.engine.truth.PositionStateLedger6454.settleLiveAttempt7317(pid, txMayLand = false, "TX_FAILED"),
+        )
+        assertEquals(
+            com.lifecyclebot.engine.truth.PositionStateLedger6454.ReserveResult.RESERVED,
+            com.lifecyclebot.engine.truth.PositionStateLedger6454.reserveTerminalSell(pid, "PROFIT_LOCK_GREEN_FLOOR"),
+        )
+        assertEquals(
+            com.lifecyclebot.engine.truth.PositionStateLedger6454.ConfirmResult.CONFIRMED,
+            com.lifecyclebot.engine.truth.PositionStateLedger6454.confirmTerminalSell(pid),
+        )
+        assertEquals(
+            com.lifecyclebot.engine.truth.PositionStateLedger6454.ReserveResult.REJECTED_ALREADY_CLOSED,
+            com.lifecyclebot.engine.truth.PositionStateLedger6454.reserveTerminalSell(pid, "POST_CLOSE_SELL"),
+        )
+        com.lifecyclebot.engine.truth.PositionStateLedger6454.resetForTest()
     }
 }
