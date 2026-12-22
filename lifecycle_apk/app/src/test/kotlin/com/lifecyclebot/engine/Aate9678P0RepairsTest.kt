@@ -507,4 +507,58 @@ class Aate9678P0RepairsTest {
         assertTrue("Material liquidity change must invalidate ModeRouter.classifyMemo9695", c1 !== c3)
         ModeRouter.trimCache9695()
     }
+
+    @Test
+    fun dumpingMomentumAndAggregateNoSetup9697() {
+        val inactiveDoors = emptySet<String>()
+        // 1. DUMPING with a momentum/breakout setup must refuse even if setup record is present (only reclaim/reversal allowed).
+        val dumpingBreakout = CandidateAdmission8136.decide8136(
+            CandidateAdmission8136.Candidate8136(
+                mint = "MINT_DUMP_MOMENTUM_9697",
+                lane = "MOONSHOT",
+                selectedSetup = "BREAKOUT_RUNNER",
+                stage = "DUMPING",
+                priceAgeMs = 1_000L,
+                expectedGrossPct = 25.0,
+                costPct = 4.0,
+                costSizeSol = 0.05,
+                nativeQualified8213 = true,
+                nativeSetup8213 = "BREAKOUT_RUNNER",
+                live = true,
+                liveEdge8114 = "CARRIED_8538",
+                setups = listOf(
+                    CandidateAdmission8136.Evidence8136("SETUP", "BREAKOUT_RUNNER", 30, 28.0, 3.0, 0.25)
+                ),
+            ),
+            doorBinds8393 = inactiveDoors,
+        )
+        assertEquals(CandidateAdmission8136.Terminal8136.REFUSE, dumpingBreakout.terminal)
+        assertEquals("LIVE_DUMPING_UNPROVEN_9678", dumpingBreakout.reason)
+
+        // 2. NO_SETUP with aggregate cell support only (no individual setup fired) must refuse.
+        val aggregateOnlyNoSetup = CandidateAdmission8136.decide8136(
+            CandidateAdmission8136.Candidate8136(
+                mint = "MINT_NO_SETUP_CELL_9697",
+                lane = "MOONSHOT",
+                selectedSetup = null,
+                stage = "NO_SETUP",
+                priceAgeMs = 1_000L,
+                expectedGrossPct = 25.0,
+                costPct = 4.0,
+                costSizeSol = 0.05,
+                nativeQualified8213 = true,
+                nativeSetup8213 = "MOMENTUM_PUSH",
+                live = true,
+                liveEdge8114 = "CARRIED_8538",
+                cell = CandidateAdmission8136.Evidence8136("CELL", "MOONSHOT|MICRO", 40, 18.0, 2.0, 0.2),
+            ),
+            doorBinds8393 = inactiveDoors,
+        )
+        assertEquals(CandidateAdmission8136.Terminal8136.REFUSE, aggregateOnlyNoSetup.terminal)
+        assertEquals("LIVE_NO_SETUP_UNPROVEN_9678", aggregateOnlyNoSetup.reason)
+
+        // 3. Sliding profit-floor breach reasons must get urgent retry cadence in CloseLease.
+        assertTrue(com.lifecyclebot.engine.sell.CloseLease.urgentProfitCapture7965("SLIDING_FLOOR_BREACH"))
+        assertTrue(com.lifecyclebot.engine.sell.CloseLease.urgentProfitCapture7965("PROFIT_FLOOR_ARMED_EXIT"))
+    }
 }
