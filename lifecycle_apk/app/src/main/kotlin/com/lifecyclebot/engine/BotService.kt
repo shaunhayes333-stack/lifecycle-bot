@@ -28304,7 +28304,16 @@ if (hotExitHandledSweep) {
             // volume, so the toolkit read "accumulation / liquidity depth" on ~3,100
             // tokens and its hold/TP multipliers reached every lane's exits. With fewer
             // than 8 real-volume candles the style shaping stays neutral.
-            val realCandles7389 = try { ts.history.count { !it.synthetic && it.vol > 0.0 } } catch (_: Throwable) { 0 }
+            val realCandles7389 = try {
+                var n9693 = 0
+                synchronized(ts.history) {
+                    for (i in ts.history.lastIndex downTo 0) {
+                        val c = ts.history[i]
+                        if (!c.synthetic && c.vol > 0.0 && ++n9693 >= 8) break
+                    }
+                }
+                n9693
+            } catch (_: Throwable) { 0 }
             if (realCandles7389 >= 8) {
                 ts.styleTpMult = styleDecision.tunedTpMult
                 ts.styleHoldMult = styleDecision.tunedHoldMult

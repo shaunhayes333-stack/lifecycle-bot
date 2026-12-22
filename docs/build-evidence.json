@@ -1,5 +1,5 @@
 {
-  "version": "5.0.9692",
+  "version": "5.0.9693",
   "baseline": "408054a2f02ce5eba1af9560ffdca69532a18cd7",
   "behavioral_baseline": "0bf026832",
   "hypothesis": "Cumulative P0 repair build 5.0.9689 squashed on origin/main (408054a2): (1) LanePlaybook7907.features replaces ThreadLocal PassFrame9499 with bounded LRU passMemo9688 (cap 256, generation+mode keyed via passKey9689, cleared on hard trims, returning forLane9499()); (2) MemoryGuard7977.trimBoundedCaches8136 + LanePlaybook7907.checkpointLazy9684 only evict cached lane JSON strings on HARD/CRITICAL pressure and clear ForwardReturnLabeler7731.trimCachedPendingRows9689(); (3) ForwardReturnLabeler7731.persistLocked8401 bounds CRITICAL deferral to 180s max so learning records cannot starve; (4) DataOrchestrator.pruneLocalMintCaches7807 evicts idle tapeEvidenceState9685; (5) BotService paper exit sweep uses UnifiedPositionRegistry.cachedSnapshotAllOpen9678 instead of synchronized(status.tokens) scan; (6) TokenBirthHydrator7441 preserves pagesThisAttempt across multi-RPC failover; (7) Committed docs/P0_COMPLETION_REGISTER.md. Kotlin compile/unit tests/APK/device soak remain UNPROVEN until PR #114 CI and device runs complete.",
@@ -277,7 +277,7 @@
       "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/LaneSetupEpisodes8372.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9678P0RepairsTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "f894259ab02de7f2d78856c29424554c5dd4f82289d527c71e49e8f0a10e4c93",
+    "tested_change": "f1c9100849f6dfda782671d0fe769a2fd32470bcdb7300de67a4caea69387b4b",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
