@@ -602,8 +602,8 @@ class Aate9678P0RepairsTest {
         )
         assertEquals(CandidateAdmission8136.Terminal8136.ADMIT, firedEarlyLaunch.terminal)
 
-        // 5. Sliding profit-floor breach reasons must get urgent retry cadence in CloseLease.
-        assertTrue(com.lifecyclebot.engine.sell.CloseLease.urgentProfitCapture7965("SLIDING_FLOOR_BREACH"))
-        assertTrue(com.lifecyclebot.engine.sell.CloseLease.urgentProfitCapture7965("PROFIT_FLOOR_ARMED_EXIT"))
+        // 5. Actual production sliding profit-floor breach reasons must get urgent retry cadence in CloseLease.
+        assertTrue(com.lifecyclebot.engine.sell.CloseLease.urgentProfitCapture7965("PROFIT_LOCK_GREEN_FLOOR"))
+        assertTrue(com.lifecyclebot.engine.sell.CloseLease.urgentProfitCapture7965("LIFECYCLE_GREEN_FLOOR_8363"))
     }
 }

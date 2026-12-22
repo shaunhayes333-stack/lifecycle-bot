@@ -604,7 +604,6 @@ object CloseLease {
             // V5.0.9669 — match SellRouteRace8083.urgent (9664): PROFIT_LOCK_GREEN_FLOOR (7yV9JzdV -60.78 pts) and
             // COINEXIT_9452_PROFIT_LOCK_* must bypass the 60s soft backoff in CloseLease.acquireForLot too.
             r.startsWith("TICK_PROFIT_LOCK") || r.startsWith("LIFECYCLE_PROFIT_") ||
-            r.contains("PROFIT_LOCK") || r.contains("GREEN_FLOOR") ||
-            r.contains("PROFIT_FLOOR") || r.contains("SLIDING_FLOOR") || r.contains("FLOOR_BREACH")
+            r.contains("PROFIT_LOCK") || r.contains("GREEN_FLOOR")
     }
 }
