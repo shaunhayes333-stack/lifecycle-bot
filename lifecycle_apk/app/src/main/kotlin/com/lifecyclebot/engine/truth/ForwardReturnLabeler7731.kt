@@ -1023,12 +1023,20 @@ object ForwardReturnLabeler7731 {
                 checkpoint.pending.orEmpty(), ROW_SEP_7735)
             restoreCheckpointCells9313(p, checkpoint)
             // V5.0.9690 — replay incremental dirty observation rows first so newer state wins over PENDING_KEY_7946.
-            val incRows9689 = try {
-                rowStore8409?.entries()
-                    ?.mapNotNull { (k, v) -> if (k.startsWith(OBS_PREFIX_9689)) v else null }
-                    .orEmpty()
-            } catch (_: Throwable) { emptyList() }
-            val nInc = if (incRows9689.isEmpty()) 0 else restorePendingRows9313({ visit -> incRows9689.forEach(visit); incRows9689.size }, now)
+            val nInc = rowStore8409?.let { store ->
+                try {
+                    restorePendingRows9313({ visit ->
+                        var count = 0
+                        store.entries().forEach { (k, v) ->
+                            if (k.startsWith(OBS_PREFIX_9689)) {
+                                visit(v)
+                                count++
+                            }
+                        }
+                        count
+                    }, now)
+                } catch (_: Throwable) { 0 }
+            } ?: 0
             val n = nInc + restorePendingRows9313(rows, now)
             GateOutcome8418.restorePendingTargets9465(targetCheckpoint9465)
             pairedRestore8401 = checkpoint.paired

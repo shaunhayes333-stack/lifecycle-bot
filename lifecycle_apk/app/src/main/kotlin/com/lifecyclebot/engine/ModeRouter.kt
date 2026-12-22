@@ -160,16 +160,20 @@ object ModeRouter {
     }
 
     private fun classifyKey9695(ts: TokenState): Long {
+        val (histSize, lastHolders) = synchronized(ts.history) {
+            ts.history.size to (ts.history.lastOrNull()?.holderCount ?: 0)
+        }
         var h = ts.mint.hashCode().toLong()
         h = h * 31L + java.lang.Double.doubleToRawLongBits(ts.lastPrice)
         h = h * 31L + java.lang.Double.doubleToRawLongBits(ts.lastLiquidityUsd)
         h = h * 31L + java.lang.Double.doubleToRawLongBits(ts.lastMcap)
-        h = h * 31L + ts.history.size.toLong()
+        h = h * 31L + histSize.toLong()
         h = h * 31L + java.lang.Double.doubleToRawLongBits(ts.lastBuyPressurePct)
         h = h * 31L + java.lang.Double.doubleToRawLongBits(ts.lastSellPressurePct)
         h = h * 31L + java.lang.Double.doubleToRawLongBits(ts.lastPriceChange5m)
-        h = h * 31L + ts.holderCount.toLong()
-        h = h * 31L + java.lang.Double.doubleToRawLongBits(ts.top10Pct)
+        h = h * 31L + ts.peakHolderCount.toLong()
+        h = h * 31L + (ts.topHolderPct?.let { java.lang.Double.doubleToRawLongBits(it) } ?: -1L)
+        h = h * 31L + lastHolders.toLong()
         h = h * 31L + (try { BotRuntimeController.currentGeneration() } catch (_: Throwable) { 0L })
         return h
     }
