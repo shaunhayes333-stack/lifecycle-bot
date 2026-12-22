@@ -489,4 +489,22 @@ class Aate9678P0RepairsTest {
         )
         com.lifecyclebot.engine.truth.PositionStateLedger6454.resetForTest()
     }
+
+    @Test
+    fun modeRouterCacheAndInvalidation9695() {
+        ModeRouter.trimCache9695()
+        val ts = com.lifecyclebot.data.TokenState(mint = "MINT_MODE_9695", symbol = "M9695").apply {
+            lastPrice = 0.002
+            lastLiquidityUsd = 12_000.0
+            lastMcap = 30_000.0
+        }
+        val c1 = ModeRouter.classify(ts)
+        val c2 = ModeRouter.classify(ts)
+        assertTrue("Identical inputs within 1s must hit ModeRouter.classifyMemo9695", c1 === c2)
+
+        ts.lastLiquidityUsd = 120_000.0
+        val c3 = ModeRouter.classify(ts)
+        assertTrue("Material liquidity change must invalidate ModeRouter.classifyMemo9695", c1 !== c3)
+        ModeRouter.trimCache9695()
+    }
 }
