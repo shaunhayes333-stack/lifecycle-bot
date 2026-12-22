@@ -133,7 +133,7 @@ object ExitRegret7752 {
             }
             val change = (px / h.exitPx - 1.0) * 100.0
             if (!change.isFinite()) { h.next++; hLost8379.incrementAndGet(); continue }
-            synchronized(this) { hAgg8379.getOrPut("${h.key}|${HORIZONS_MIN_8379[h.next]}m") { HAgg8379() }.add(change) }
+            synchronized(this) { hAgg8379.getOrPut("${h.key}|${HORIZONS_MIN_8379[h.next]}m") { HAgg8379() }.add(change); horizonDirty9695 = true }
             h.next += 1; booked = true
             try { PipelineHealthCollector.labelInc("EXIT_REGRET_HORIZON_BOOKED_8379") } catch (_: Throwable) {}
         }
@@ -284,7 +284,7 @@ object ExitRegret7752 {
                 }
                 recorded.incrementAndGet()
                 try { PipelineHealthCollector.labelInc("OPERATOR_SALE_GRADED_9648") } catch (_: Throwable) {}
-                dirty9678 = true
+                dirty9678 = true; aggDirty9695 = true
                 continue
             }
             synchronized(this) {
@@ -307,7 +307,7 @@ object ExitRegret7752 {
                 )
             } catch (_: Throwable) {}
             try { PipelineHealthCollector.labelInc("EXIT_REGRET_BOOKED_7752") } catch (_: Throwable) {}
-            dirty9678 = true
+            dirty9678 = true; aggDirty9695 = true
         }
         if (dirty9678) persist()
         if (unpriced.isNotEmpty()) fetch(unpriced, nowMs)
@@ -349,20 +349,31 @@ object ExitRegret7752 {
         }
     }
 
+    @Volatile private var aggDirty9695 = true
+    @Volatile private var horizonDirty9695 = true
+
     private fun persist() {
-        try {
-            val o = org.json.JSONObject()
-            synchronized(this) {
-                o.put("lane", org.json.JSONObject().also { j -> byLane.forEach { (k, a) -> j.put(k, a.encode()) } })
-                o.put("family", org.json.JSONObject().also { j -> byFamily.forEach { (k, a) -> j.put(k, a.encode()) } })
-            }
-            LearningPersistence.save(PERSIST_KEY_7752, o.toString())
-        } catch (_: Throwable) {}
-        try {
-            val h = org.json.JSONObject()
-            synchronized(this) { hAgg8379.forEach { (k, a) -> h.put(k, a.encode()) } }
-            LearningPersistence.save(PERSIST_KEY_8379, h.toString())
-        } catch (_: Throwable) {}
+        if (aggDirty9695) {
+            try {
+                val o = org.json.JSONObject()
+                synchronized(this) {
+                    o.put("lane", org.json.JSONObject().also { j -> byLane.forEach { (k, a) -> j.put(k, a.encode()) } })
+                    o.put("family", org.json.JSONObject().also { j -> byFamily.forEach { (k, a) -> j.put(k, a.encode()) } })
+                    aggDirty9695 = false
+                }
+                LearningPersistence.save(PERSIST_KEY_7752, o.toString())
+            } catch (_: Throwable) {}
+        }
+        if (horizonDirty9695) {
+            try {
+                val h = org.json.JSONObject()
+                synchronized(this) {
+                    hAgg8379.forEach { (k, a) -> h.put(k, a.encode()) }
+                    horizonDirty9695 = false
+                }
+                LearningPersistence.save(PERSIST_KEY_8379, h.toString())
+            } catch (_: Throwable) {}
+        }
     }
 
     // ── V5.0.7877 §THE_EXITS_LEARN_FROM_WHAT_HAPPENED_AFTER ──
