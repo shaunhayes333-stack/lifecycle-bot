@@ -631,6 +631,7 @@ class Aate9678P0RepairsTest {
             expectedGrossPct = 3.6,
             uncutGrossPct = 25.0,
             basis = "RANGE",
+            deferForHistory = false,
         )
         val unshadowedRange = com.lifecyclebot.engine.truth.NetEdge8030.unshadowMandateMove9683(
             mint = "RANGE_UNSHADOW_9697",
