@@ -29126,6 +29126,7 @@ if (hotExitHandledSweep) {
                 } else if (beKey.isNotBlank() && !budgetOk) {
                     com.lifecyclebot.engine.BirdeyeBudgetGate.logThrottleIfDue()
                 }
+                Unit
             } catch (_: Throwable) { /* fail-open — prefetch is purely advisory */ }
         }
 

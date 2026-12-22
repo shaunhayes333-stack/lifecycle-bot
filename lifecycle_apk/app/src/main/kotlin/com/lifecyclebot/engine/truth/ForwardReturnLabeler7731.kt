@@ -1090,7 +1090,7 @@ object ForwardReturnLabeler7731 {
         if (!force && pressure9678 == com.lifecyclebot.engine.RetentionPolicy8136.Pressure.CRITICAL) {
             persistDeferredCount8144.incrementAndGet(); return
         }
-        if (!force && !dirty9678.get() && !cellsDirty9678.get() && !booksDirty9678.get() && pendingDirtyKeys9678.isEmpty() && bookingsSincePersist.get() == 0) return
+        if (!force && !dirty9678.get() && !cellsDirty9678.get() && !booksDirty9678.get() && pendingDirtyKeys9678.isEmpty() && bookingsSincePersist.get() == 0L) return
         // V5.0.8144 — under heap pressure automatic rebuilds are spaced out (forced saves still run).
         if (!force && now - lastPersistMs < com.lifecyclebot.engine.MemoryBounds8144.saveIntervalMs8144(SAVE_GAP_MS_9407, pressure9678)) {
             persistDeferredCount8144.incrementAndGet(); return

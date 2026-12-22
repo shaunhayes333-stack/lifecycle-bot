@@ -1,8 +1,8 @@
 {
-  "version": "5.0.9678",
-  "baseline": "1fa34d3241df73c60e142022c252599709ea8345",
+  "version": "5.0.9679",
+  "baseline": "8109ddaff437e4935637b0b344f3c9b15fb8f5a8",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "P0 engineering repairs (AATE 5.0.9678) addressing the 5.0.9675 pipeline failures: (P0-01) move learning-ticks-8020 off Dispatchers.Default onto serialized Dispatchers.IO.limitedParallelism(1) with pre-CRITICAL memory backoff, remove pending/open/horizons .toList() copies, hoist ExitRegret7752 snapshot/persist out of the loop, and add dirty9678 + bounded rotating cursor (512 obs/tick) to ForwardReturnLabeler7731; (P0-02) eliminate String.format(\"%.2e\") in MainActivity.cheapPriceAxisFormatter and skip redundant chart redraws; (P0-03) instrument all 7 PAIR_TO_V3 stages via PairToV3Timers9678, cache UnifiedPositionRegistry.snapshotAllOpen() for 500ms, and move Birdeye/DexScreener prefetch onto Dispatchers.IO; (P0-04) require causal per-token evidence in CandidateAdmission8136 before NATIVE_QUALIFIED_ADMIT_8259 can admit live DUMPING, NO_SETUP, or exhaustion/fading candidates; (P0-05) preserve BTCC sliding profit-floor (38.77%->15.51%, 46.10%->18.44%). Phone/APK/soak outcomes remain UNPROVEN until verified on device.",
+  "hypothesis": "Minimal compile fix (AATE 5.0.9679) for the 3 Kotlin errors in 5.0.9678: (1) return Unit in BotService.kt prefetch measure block so scope.launch and else-if branches unify; (2) compare bookingsSincePersist.get() == 0L in ForwardReturnLabeler7731.kt; (3) place formatPriceAxisLabel9678 in MainActivity's existing companion object. Preserves all 5.0.9678 P0-01..P0-05 repairs; phone/APK/soak outcomes remain UNPROVEN.",
   "authority": {
     "entry": "Earlier idle-only review without order rights. Preserve first work and recover wake claims. Bind setup, remaining upside, market units, identity and time to the specific observation. Rank ties fractionally in research. No increase to limits or promotion of Cortex.",
     "exit": "Refresh protection inputs after five seconds. Bind clock, lease, receipt and balance to the active lot. Preserve stops, ratchet, executable quote and minimum proceeds. An unknown sale stays pending.",
@@ -268,16 +268,11 @@
   "non_regression": {
     "coverage": {
       "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9678P0RepairsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CycleClock9238.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9678P0RepairsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/UnifiedPositionRegistry.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9678P0RepairsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9678P0RepairsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ExitRegret7752.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9678P0RepairsTest.kt",
       "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ForwardReturnLabeler7731.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9678P0RepairsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaneShadowProof7307.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9678P0RepairsTest.kt",
       "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/ui/MainActivity.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9678P0RepairsTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "cb6ce46393945e84f887ec590c23dafebd8108b2ec3f1715d00de8381edca088",
+    "tested_change": "f7cce5ae6932b92a272d5acb488d4beb9e5857928b5bbdf3deba510a617ffbda",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],

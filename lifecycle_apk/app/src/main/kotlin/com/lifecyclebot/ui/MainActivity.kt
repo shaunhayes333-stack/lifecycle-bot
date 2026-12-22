@@ -1716,6 +1716,60 @@ class MainActivity : AppCompatActivity() {
         private const val BATTERY_OPT_BANNER_VIEW_ID = 0x7F990001
         private const val MAX_LEARNING_BACKUP_BYTES_6637C = 96L * 1024L * 1024L
 
+        /**
+         * V5.0.9678 (P0-02) — allocation-light price axis formatter.
+         * Avoids String.format("%.2e") / java.util.Formatter / Locale per axis label per frame.
+         */
+        internal fun formatPriceAxisLabel9678(value: Float): String {
+            if (!value.isFinite() || value <= 0f) return "0"
+            if (value >= 1f) {
+                val cents = (value.toDouble() * 100.0 + 0.5).toLong()
+                val whole = cents / 100L
+                val frac = (cents % 100L).toInt()
+                val sb = StringBuilder(12)
+                sb.append(whole).append('.')
+                if (frac < 10) sb.append('0')
+                sb.append(frac)
+                return sb.toString()
+            }
+            if (value >= 0.0001f) {
+                val scaled = (value.toDouble() * 1_000_000.0 + 0.5).toLong().coerceAtLeast(0L)
+                val sb = StringBuilder(10)
+                sb.append("0.")
+                var div = 100_000L
+                var lastNonZero = sb.length
+                for (i in 0 until 6) {
+                    val d = ((scaled / div) % 10L).toInt()
+                    sb.append(('0'.code + d).toChar())
+                    if (d != 0) lastNonZero = sb.length
+                    div /= 10L
+                }
+                if (lastNonZero == 2) {
+                    sb.setLength(3)
+                    sb.setCharAt(2, '0')
+                } else {
+                    sb.setLength(lastNonZero)
+                }
+                return sb.toString()
+            }
+            val d = value.toDouble()
+            var exp = kotlin.math.floor(kotlin.math.log10(d)).toInt()
+            var scaled = (d / Math.pow(10.0, exp.toDouble()) * 100.0 + 0.5).toInt()
+            if (scaled >= 1000) {
+                scaled = 100
+                exp += 1
+            } else if (scaled < 100) {
+                scaled = 100
+            }
+            val sb = StringBuilder(10)
+            sb.append(scaled / 100).append('.').append((scaled / 10) % 10).append(scaled % 10).append('e')
+            if (exp >= 0) sb.append('+') else sb.append('-')
+            val absExp = kotlin.math.abs(exp)
+            if (absExp < 10) sb.append('0')
+            sb.append(absExp)
+            return sb.toString()
+        }
+
         // V5.9.1265 — ANR KILL: drawable XML-inflation cache.
         // Build 3231 ANR forensics: renderMemeReadiness + token-card renders
         // called ContextCompat.getDrawable / setBackgroundResource 37× per
@@ -2635,62 +2689,6 @@ for legal compliance.
     private val cheapPriceAxisFormatter by lazy {
         object : com.github.mikephil.charting.formatter.ValueFormatter() {
             override fun getFormattedValue(value: Float): String = formatPriceAxisLabel9678(value)
-        }
-    }
-
-    internal companion object PriceAxisFormat9678 {
-        /**
-         * V5.0.9678 (P0-02) — allocation-light price axis formatter.
-         * Avoids String.format("%.2e") / java.util.Formatter / Locale per axis label per frame.
-         */
-        internal fun formatPriceAxisLabel9678(value: Float): String {
-            if (!value.isFinite() || value <= 0f) return "0"
-            if (value >= 1f) {
-                val cents = (value.toDouble() * 100.0 + 0.5).toLong()
-                val whole = cents / 100L
-                val frac = (cents % 100L).toInt()
-                val sb = StringBuilder(12)
-                sb.append(whole).append('.')
-                if (frac < 10) sb.append('0')
-                sb.append(frac)
-                return sb.toString()
-            }
-            if (value >= 0.0001f) {
-                val scaled = (value.toDouble() * 1_000_000.0 + 0.5).toLong().coerceAtLeast(0L)
-                val sb = StringBuilder(10)
-                sb.append("0.")
-                var div = 100_000L
-                var lastNonZero = sb.length
-                for (i in 0 until 6) {
-                    val d = ((scaled / div) % 10L).toInt()
-                    sb.append(('0'.code + d).toChar())
-                    if (d != 0) lastNonZero = sb.length
-                    div /= 10L
-                }
-                if (lastNonZero == 2) {
-                    sb.setLength(3)
-                    sb.setCharAt(2, '0')
-                } else {
-                    sb.setLength(lastNonZero)
-                }
-                return sb.toString()
-            }
-            val d = value.toDouble()
-            var exp = kotlin.math.floor(kotlin.math.log10(d)).toInt()
-            var scaled = (d / Math.pow(10.0, exp.toDouble()) * 100.0 + 0.5).toInt()
-            if (scaled >= 1000) {
-                scaled = 100
-                exp += 1
-            } else if (scaled < 100) {
-                scaled = 100
-            }
-            val sb = StringBuilder(10)
-            sb.append(scaled / 100).append('.').append((scaled / 10) % 10).append(scaled % 10).append('e')
-            if (exp >= 0) sb.append('+') else sb.append('-')
-            val absExp = kotlin.math.abs(exp)
-            if (absExp < 10) sb.append('0')
-            sb.append(absExp)
-            return sb.toString()
         }
     }
 
