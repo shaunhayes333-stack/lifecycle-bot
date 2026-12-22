@@ -1,6 +1,6 @@
 {
-  "version": "5.0.9689",
-  "baseline": "408054a2f02ce5eba1af9560ffdca69532a18cd7",
+  "version": "5.0.9690",
+  "baseline": "38e4a3c4e8a06cad939624323f5c3ccc5310856c",
   "behavioral_baseline": "0bf026832",
   "hypothesis": "Cumulative P0 repair build 5.0.9689 squashed on origin/main (408054a2): (1) LanePlaybook7907.features replaces ThreadLocal PassFrame9499 with bounded LRU passMemo9688 (cap 256, generation+mode keyed via passKey9689, cleared on hard trims, returning forLane9499()); (2) MemoryGuard7977.trimBoundedCaches8136 + LanePlaybook7907.checkpointLazy9684 only evict cached lane JSON strings on HARD/CRITICAL pressure and clear ForwardReturnLabeler7731.trimCachedPendingRows9689(); (3) ForwardReturnLabeler7731.persistLocked8401 bounds CRITICAL deferral to 180s max so learning records cannot starve; (4) DataOrchestrator.pruneLocalMintCaches7807 evicts idle tapeEvidenceState9685; (5) BotService paper exit sweep uses UnifiedPositionRegistry.cachedSnapshotAllOpen9678 instead of synchronized(status.tokens) scan; (6) TokenBirthHydrator7441 preserves pagesThisAttempt across multi-RPC failover; (7) Committed docs/P0_COMPLETION_REGISTER.md. Kotlin compile/unit tests/APK/device soak remain UNPROVEN until PR #114 CI and device runs complete.",
   "authority": {
@@ -267,15 +267,11 @@
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9678P0RepairsTest.kt",
       "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DataOrchestrator.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9678P0RepairsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/MemoryGuard7977.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9678P0RepairsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/LanePlaybook7907.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9678P0RepairsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ForwardReturnLabeler7731.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9678P0RepairsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TokenBirthHydrator7441.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9678P0RepairsTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ForwardReturnLabeler7731.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9678P0RepairsTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "9bdf5d36305844890aa79508e480df1f3d8874fe1aa205344b003705ef0519a1",
+    "tested_change": "4c588729b843455f4023cdb02ec2e019708f2304227f82c7925b3821261d229c",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
