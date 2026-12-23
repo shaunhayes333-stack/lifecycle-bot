@@ -21,8 +21,8 @@ class Aate7510HeldHotBatchMarkTest {
 
     @Test fun batch_fanout_is_bounded() {
         val s = src()
-        // V5.0.7810 deadline 1.2s; V5.0.7546 whole-book remaining-time bound.
-        assertTrue(s.contains("BATCH_FANOUT_DEADLINE_MS_7510 = 1_200L"))
+        // superseded by V5.0.9675 — 1.2 s sat under two 950 ms provider reads and timed whole books out; 2 s, still under HOT_FRESH_MS. V5.0.7546 whole-book remaining-time bound.
+        assertTrue(s.contains("BATCH_FANOUT_DEADLINE_MS_7510 = 2_000L"))
         assertTrue(s.contains("(BATCH_FANOUT_DEADLINE_MS_7510 - (System.currentTimeMillis() - passStart7546))"))
         assertTrue(s.contains("val waitMs = if (fanFuture7546.isDone) 0L else remaining7546()") &&
             s.contains("fanFuture7546.get(waitMs, TimeUnit.MILLISECONDS)"))

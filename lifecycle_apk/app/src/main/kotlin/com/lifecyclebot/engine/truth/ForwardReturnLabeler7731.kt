@@ -1084,7 +1084,15 @@ object ForwardReturnLabeler7731 {
     private val booksDirty9678 = java.util.concurrent.atomic.AtomicBoolean(true)
     private const val OBS_PREFIX_9689 = "obs_9689|"
     private val pendingDirtyKeys9678 = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
-    private val cachedPendingRows9678 = java.util.concurrent.ConcurrentHashMap<String, String>()
+    /**
+     * V5.0.9698 — an encoded row belongs to the observation it was built from. The key is mint|lane, which a later decision on the
+     * same coin reuses: without the owner check the checkpoint could write the previous decision's row for the new one.
+     */
+    private class PendingRow9698(o: Obs, val text: String) {
+        private val owner = java.lang.ref.WeakReference(o)
+        fun of(o: Obs): String? = if (owner.get() === o) text else null
+    }
+    private val cachedPendingRows9678 = java.util.concurrent.ConcurrentHashMap<String, PendingRow9698>()
     private val flushedIncKeys9690 = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
     fun trimCachedPendingRows9689(): Int {
         val n = cachedPendingRows9678.size
@@ -1118,7 +1126,7 @@ object ForwardReturnLabeler7731 {
                 val obs = pending[key]
                 if (obs != null) {
                     val encoded = encodeObsRow9689(obs)
-                    if (!critical) cachedPendingRows9678[key] = encoded
+                    if (!critical) cachedPendingRows9678[key] = PendingRow9698(obs, encoded)
                     batch[storeKey] = encoded
                     flushedAdds.add(storeKey)
                 } else {
@@ -1138,7 +1146,7 @@ object ForwardReturnLabeler7731 {
                 val obs = pending[key]
                 if (obs != null) {
                     val encoded = encodeObsRow9689(obs)
-                    if (!critical) cachedPendingRows9678[key] = encoded
+                    if (!critical) cachedPendingRows9678[key] = PendingRow9698(obs, encoded)
                     batch[storeKey] = encoded
                     flushedAdds.add(storeKey)
                 } else {
@@ -1292,11 +1300,11 @@ object ForwardReturnLabeler7731 {
         val rows = selected.asSequence().map { o ->
             val key = "${o.mint}|${o.lane}"
             activeKeys.add(key)
-            val cached = cachedPendingRows9678[key]
+            val cached = cachedPendingRows9678[key]?.of(o)
             if (cached != null && !pendingDirtyKeys9678.remove(key)) {
                 cached
             } else {
-                encodeObsRow9689(o).also { cachedPendingRows9678[key] = it }
+                encodeObsRow9689(o).also { cachedPendingRows9678[key] = PendingRow9698(o, it) }
             }
         }
         val packed = com.lifecyclebot.engine.cortex.ForwardCheckpoint8401.packRows8521(rows, ROW_SEP_7735)

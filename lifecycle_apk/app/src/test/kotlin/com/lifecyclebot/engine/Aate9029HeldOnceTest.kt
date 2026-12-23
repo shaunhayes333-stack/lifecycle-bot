@@ -120,7 +120,8 @@ class Aate9029HeldOnceTest {
         assertEquals(big, seen.joinToString(""))
         assertEquals(0, LearningPersistence.eachPiece9029("", 10) { _, _ -> error("no piece") })
         val p = src("engine/LearningPersistence.kt")
-        assertTrue(p.contains("val parts = if (json.length <= ROW_CHARS_8086) 0 else eachPiece9029(json) { i, piece ->"))
+        // superseded by V5.0.9669 — the same one-at-a-time cut through a compiled insert
+        assertTrue(p.contains("val parts = if (json.length <= ROW_CHARS_8086) 0 else {") && p.contains("eachPiece9029(json) { i, piece ->"))
         assertFalse("the pieces are no longer all cut first", p.contains("val pieces = if (json.length <= ROW_CHARS_8086) emptyList() else splitRow8086(json)"))
     }
 

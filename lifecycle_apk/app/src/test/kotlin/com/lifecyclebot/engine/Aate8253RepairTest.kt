@@ -97,7 +97,10 @@ class Aate8253RepairTest {
         val handler = orch.substringAfter("private fun onTapeTrade7773(").substringBefore("private fun applyTapeBuyPressure7773(")
         val trade = handler.indexOf("LaunchTape7921.onTrade(mint,")
         val pressure = handler.indexOf("applyTapeBuyPressure7773(mint)")
-        val wake = handler.indexOf("evidenceArrived8252(mint, com.lifecyclebot.engine.truth.CandidateAdmission8136.TAPE_FEATURES_8252)")
+        // superseded by V5.0.9690 — the wake is coalesced per mint; it is still scheduled only after the trade and its pressure are published
+        val wake = handler.substringBefore("internal fun scheduleTapeEvidenceWakeup9690(").indexOf("scheduleTapeEvidenceWakeup9690(mint)")
+        val scheduled = handler.substringAfter("internal fun scheduleTapeEvidenceWakeup9690(").substringBefore("private fun continueWhaleFanout9690(")
+        assertTrue(scheduled.contains("CandidateAdmission8136.evidenceArrived8252(") && scheduled.contains("CandidateAdmission8136.TAPE_FEATURES_8252"))
         assertTrue("Publish the trade and its pressure before waking the deferred decision",
             trade >= 0 && pressure > trade && wake > pressure)
         // superseded by V5.0.8285 — the pair fetch is batched (DexScreener /tokens/v1, 30 mints); every answered mint wakes its defer

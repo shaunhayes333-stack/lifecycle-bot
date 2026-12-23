@@ -84,7 +84,9 @@ class Aate9333TapeFlowAllocationTest {
     }
 
     @Test fun totalVolumeKeepsItsOriginalSourceAdditionOrder() {
-        install(listOf(trade(0L, 1e16, true)) + List(5) { trade((it + 1) * 10_000L, 1.0, false) })
+        // V5.0.9698 — the tape has held its prints in time order since 9652 (insertOrdered), so the large print is the oldest one:
+        // added first it absorbs the five small ones; added last they would survive and the pressure would read under 100.
+        install(listOf(trade(60_000L, 1e16, true)) + List(5) { trade((it + 1) * 10_000L, 1.0, false) })
         val read = TradeTape8100.read8100(mint, now)!!
         bits(100.0, read.bp)
         bits(100.0 / 6.0, read.bpTx8285)

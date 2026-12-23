@@ -4706,6 +4706,10 @@
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/SpentMoveDecision9527.kt",
           "contains": "if (proof.binds) read.expectedGrossPct else read.uncutGrossPct"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/NetEdge8030.kt",
+          "contains": "if (m.basis != \"MANDATE\" || !m.uncutGrossPct.isFinite() || m.uncutGrossPct <= m.expectedGrossPct) return m"
         }
       ],
       "history": [
@@ -4732,6 +4736,12 @@
           "change": "Addition: an OFF_PUMP_POCKET_9612 admission (R179) carries the lane's uncut move when the spent-move cut zeroed it; every other admission keeps the cut.",
           "datamap": "## 5.0.9612. The off-pump pocket buys (hours export 15-17 Dec, graded coin by coin)",
           "approval": "Owner, 18 December: \"because there are hundreds of tokens a day that run on pumpfun hundreds dude!!! we've build ways to trade all of them\"; \"use the actual full fucking memetrader to back test trades\"; \"we have to work with the trading data not against it\"; \"they can fall 15% dude\"."
+        },
+        {
+          "version": "5.0.9698",
+          "change": "Pin added; wording unchanged. 9697 (58fc7acb) restored the uncut number for moves priced on the coin's own hour (RANGE, RANGE_SPARSE) as well; the 9526 door never grades those, so the cut could never bind again. The cut on the coin's own hour is back and pinned.",
+          "datamap": "## 5.0.9698. The 28 failing contracts of 9697: five source repairs, the coin's own remaining move restored",
+          "approval": "Owner 23 December 2026, asked to approve fixing the 28 failures and pushing to main: \"yes mate fix it all!!!!\". Restores the locked text; no rule is loosened."
         }
       ]
     },

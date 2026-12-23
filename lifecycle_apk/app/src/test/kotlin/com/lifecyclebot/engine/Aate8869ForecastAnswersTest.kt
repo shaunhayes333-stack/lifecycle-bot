@@ -48,7 +48,8 @@ class Aate8869ForecastAnswersTest {
 
     @Test fun theStandDownIsReadAtTheDeskAndHonouredAtEveryDoor() {
         val b = src("engine/SpecialistBrainBridge7542.kt")
-        assertTrue(b.contains("val asked8869 = out.filterValues(::edgeMayAnswer8869).keys"))
+        // superseded by V5.0.9663 — the same question asked lane by lane without the intermediate map
+        assertTrue(b.contains("if (edgeMayAnswer8869(o)) {") && b.contains("asked8869.add(lane)"))
         assertTrue(b.contains("EdgeModel8537.quietVerdicts8869(ts, asked8869, now)"))
         assertTrue("the crypto desk's keys are not meme coins", b.contains("if (!OwnershipChain8364.cryptoAssetKey8869(ts.mint)) {"))
         assertTrue("the FDG score floor honours it", b.contains("r.startsWith(EDGE_RETIRED_PREFIX_8869)))   // V5.0.8869"))

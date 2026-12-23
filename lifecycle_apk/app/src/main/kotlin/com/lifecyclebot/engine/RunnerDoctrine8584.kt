@@ -99,8 +99,13 @@ object RunnerDoctrine8584 {
     const val DEFAULT_LIVE_KEEP_9669 = 0.70
 
     fun liveKeep9135(lane: String?): Double {
-        val proven = try { com.lifecyclebot.engine.truth.LaneExitGrade8888.provenKeep8888(foldLane8630(lane.orEmpty())) } catch (_: Throwable) { null }
-        return proven?.takeIf { it.isFinite() && it > 0.0 && it < 1.0 } ?: DEFAULT_LIVE_KEEP_9669
+        val own = foldLane8630(lane.orEmpty())
+        val proven = try { com.lifecyclebot.engine.truth.LaneExitGrade8888.provenKeep8888(own) } catch (_: Throwable) { null }
+        proven?.takeIf { it.isFinite() && it > 0.0 && it < 1.0 }?.let { return it }
+        // V5.0.9698 — 9669's 0.70 is the default before a lane's grade has run. A lane whose own grade ran and proved nothing better
+        // keeps the doctrine's share (9135); 9669 had replaced that answer with the default as well.
+        val graded = try { com.lifecyclebot.engine.truth.LaneExitGrade8888.graded9698(own) } catch (_: Throwable) { false }
+        return if (graded) KEEP_8584 else DEFAULT_LIVE_KEEP_9669
     }
 
     /**

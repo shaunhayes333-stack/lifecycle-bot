@@ -79,6 +79,19 @@ object WhaleDetector {
     }
     private val launchTrades7401 = java.util.concurrent.ConcurrentHashMap<String, java.util.ArrayDeque<LaunchTrade>>()
 
+    /** V5.0.9698 — one mint's launch prints and the sequence of its newest accepted one (guarded by the queue's monitor). */
+    private class LaunchTape9698 : java.util.ArrayDeque<LaunchTrade>() { var revision = 0L }
+    private val launchSequence9698 = java.util.concurrent.atomic.AtomicLong()
+    private fun bumpLaunch9698(q: java.util.ArrayDeque<LaunchTrade>) {
+        (q as? LaunchTape9698)?.revision = launchSequence9698.incrementAndGet()
+    }
+
+    /** V5.0.9698 — changes on every print [launchFlow7401] can read, so a feature frame built before it is never served after it. */
+    internal fun launchRevision9698(mint: String): Long {
+        val q = launchTrades7401[mint] ?: return 0L
+        return synchronized(q) { (q as? LaunchTape9698)?.revision ?: q.size.toLong() }
+    }
+
     data class LargeBuy(
         val ts: Long,
         val walletAddress: String,
@@ -101,9 +114,9 @@ object WhaleDetector {
             } catch (_: Throwable) {}
             if (launchTrades7401.size >= PRE_ADMISSION_MINTS_8190) return
         }
-        val q = launchTrades7401.getOrPut(mint) { java.util.ArrayDeque() }
+        val q = launchTrades7401.getOrPut(mint) { LaunchTape9698() }
         synchronized(q) {
-            q.addLast(LaunchTrade(nowMs, wallet, solAmount, isBuy))
+            q.addLast(LaunchTrade(nowMs, wallet, solAmount, isBuy)); bumpLaunch9698(q)
             while (q.isNotEmpty() && nowMs - q.first().ts > 90_000L) q.removeFirst()
             while (q.size > 512) q.removeFirst()
         }
@@ -120,9 +133,9 @@ object WhaleDetector {
         if (mint.isNotBlank() && solAmount.isFinite() && solAmount > 0.0) {
             // V5.0.8289 — clearToken is never called: without this every mint ever traded kept its last 90 s queue.
             if (!launchTrades7401.containsKey(mint) && launchTrades7401.size >= LAUNCH_TAPE_CAP_8289) boundLaunchTapes8289(now, LAUNCH_TAPE_CAP_8289)
-            val q = launchTrades7401.getOrPut(mint) { java.util.ArrayDeque() }
+            val q = launchTrades7401.getOrPut(mint) { LaunchTape9698() }
             synchronized(q) {
-                q.addLast(LaunchTrade(now, wallet, solAmount, isBuy))
+                q.addLast(LaunchTrade(now, wallet, solAmount, isBuy)); bumpLaunch9698(q)
                 while (q.isNotEmpty() && now - q.first().ts > 90_000L) q.removeFirst()
                 while (q.size > 512) q.removeFirst()
             }

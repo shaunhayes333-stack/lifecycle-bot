@@ -17,7 +17,8 @@ class Aate9135LaneKeepWiredTest {
     @After fun clean() { LaneExitGrade8888.setForTest8888(emptyList()) }
 
     @Test fun aProvenShareReachesTheLiveLine() {
-        assertEquals("no grade yet: the doctrine's own", RunnerDoctrine8584.KEEP_8584, RunnerDoctrine8584.liveKeep9135("SHITCOIN"), 0.0)
+        // superseded by V5.0.9669 — before the grade has run since start the live default is the share it proved on 1,861 decisions
+        assertEquals("no grade yet: the live default", RunnerDoctrine8584.DEFAULT_LIVE_KEEP_9669, RunnerDoctrine8584.liveKeep9135("SHITCOIN"), 0.0)
         // 1 Dec 02:30: SHITCOIN keep-70 % BETTER +1.5 +- 0.6; MOONSHOT SAME
         LaneExitGrade8888.setForTest8888(listOf(
             Lane8888("SHITCOIN", 623, 127, 2.2, -15.5, -8.5, listOf(

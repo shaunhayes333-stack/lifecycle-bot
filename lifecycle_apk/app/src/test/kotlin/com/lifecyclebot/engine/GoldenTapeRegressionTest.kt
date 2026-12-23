@@ -12144,7 +12144,8 @@ class GoldenTapeRegressionTest {
     fun V5_0_7357_fdg_reads_fresh_v3_score_and_v3_exec_has_its_own_fanout_budget() {
         val bs = java.io.File("src/main/kotlin/com/lifecyclebot/engine/BotService.kt").readText()
         // This cycle's V3 score is published right after V3 runs, before lane FDGs.
-        val v3Call = bs.indexOf("val v3Decision = com.lifecyclebot.engine.cortex.CortexCoinStack9287.runV3(")
+        // superseded by V5.0.9678 — the same call inside its stage timer
+        val v3Call = bs.indexOf("val v3Decision = CycleClock9238.PairToV3Timers9678.measure(\"run_v3\") {\n                com.lifecyclebot.engine.cortex.CortexCoinStack9287.runV3(")
         val publish = bs.indexOf("when (val fresh7357 = v3Decision)")
         assertTrue(v3Call > 0 && publish > v3Call && publish - v3Call < 3000)
         // The FDG-internal fanout budget (IntakeFanoutGovernor6835.allowFdgEval) is no longer
@@ -15849,7 +15850,9 @@ class GoldenTapeRegressionTest {
         assertFalse(com.lifecyclebot.engine.truth.CurveReserves7951.accepts8418(10L, 10L, false, true))
         assertTrue(com.lifecyclebot.engine.truth.CurveReserves7951.accepts8418(10L, 10L, true, false))
         assertTrue(com.lifecyclebot.engine.truth.CurveReserves7951.accepts8418(11L, 10L, false, true))
-        assertTrue(curve.contains("val pending8385 = targets.filter") && curve.contains("resolved8385.add(mint)"))
+        // superseded by V5.0.9664 — still only the unanswered targets, cut to what the host accepts in one call
+        assertTrue(curve.contains("val pendingAll9664 = targets.filter { it.first !in resolved8385 }") &&
+            curve.contains("val pending8385 = if (pendingAll9664.size > maxAcct9664) pendingAll9664.take(maxAcct9664) else pendingAll9664") && curve.contains("resolved8385.add(mint)"))
         assertTrue(f("engine/ToolkitSignalSheet.kt").contains("rankDeskCandidates8385"))
         assertTrue(f("engine/truth/LiveRiskPolicy7807.kt").contains("scope=decision_evaluations_not_unique_attempts"))
         assertTrue(f("engine/truth/LiveRiskPolicy7807.kt").contains("refused="))

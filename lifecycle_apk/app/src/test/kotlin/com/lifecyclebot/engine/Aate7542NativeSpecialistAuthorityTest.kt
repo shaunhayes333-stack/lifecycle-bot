@@ -34,7 +34,8 @@ class Aate7542NativeSpecialistAuthorityTest {
 
     @Test fun toolkit_cannot_resurrect_native_rejected_lane(){
         val t=src("engine/ToolkitSignalSheet.kt")
-        assertTrue(t.contains("SpecialistBrainBridge7542.evaluate(ts)"))
+        // superseded by V5.0.9686 — the sheet hands the bridge the classification it already resolved
+        assertTrue(t.contains("SpecialistBrainBridge7542.evaluate(ts, resolvedCls9686)"))
         assertTrue(t.contains("deskHypotheses.remove(lane)"))
         assertTrue(t.contains("NATIVE_BRAIN_VETO_APPLIED_7542_"))
     }

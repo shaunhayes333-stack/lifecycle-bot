@@ -452,8 +452,10 @@ object NetEdge8030 {
         nowMs: Long = System.currentTimeMillis(),
         proofOverride9685: SpentMove9526.Proof9527? = null,
     ): StrategyMove8153.Move8153 {
-        if ((m.basis != "MANDATE" && m.basis != "RANGE" && m.basis != "RANGE_SPARSE") ||
-            !m.uncutGrossPct.isFinite() || m.uncutGrossPct <= m.expectedGrossPct) return m
+        // V5.0.9698 — R151: a move priced on the coin's own hour (RANGE, H1, RANGE_SPARSE) keeps its cut. The 9526 door only ever
+        // grades MANDATE cuts (SpentMove9526.cutDecides9526), so 9697's RANGE extension could never be certified: it switched the
+        // coin's own remaining move off for good and costed a coin at its hour high on the whole hour it had already run.
+        if (m.basis != "MANDATE" || !m.uncutGrossPct.isFinite() || m.uncutGrossPct <= m.expectedGrossPct) return m
         val l = lane.trim().uppercase()
         val proof = proofOverride9685 ?: run {
             val laneGraded = try { LaneGrade9077.DESIGNS_9077.containsKey(l) } catch (_: Throwable) { false }

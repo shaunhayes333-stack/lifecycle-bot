@@ -171,7 +171,8 @@ class Aate7809EntryLastMileTest {
 
     @Test fun heldMarksAndExitWedgeRecoveryAreBoundedToLiveRiskCadence7810() {
         val marks = src("engine/truth/HeldHotMarkAuthority7419.kt")
-        assertTrue(marks.contains("BATCH_FANOUT_DEADLINE_MS_7510 = 1_200L"))
+        // superseded by V5.0.9675 — was 1_200L (see Aate7510HeldHotBatchMarkTest)
+        assertTrue(marks.contains("BATCH_FANOUT_DEADLINE_MS_7510 = 2_000L"))
         val exits = src("engine/sell/ExitHotPath7809.kt")
         assertTrue(exits.contains("UNIT_STUCK_MS_7809 = 8_000L"))
     }

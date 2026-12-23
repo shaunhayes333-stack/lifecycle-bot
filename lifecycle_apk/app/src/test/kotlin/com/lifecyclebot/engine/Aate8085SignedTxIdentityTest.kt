@@ -167,11 +167,11 @@ class Aate8085SignedTxIdentityTest {
         val p = src("engine/cortex/LanePlaybook7907.kt")
         // 9310 moved encoding outside the live playbook monitor; the persisted key and value schema still round-trip.
         // Retain the concurrently published 70ef6dca checkpoint capture/publication contract as well.
-        val checkpoint = p.substringAfter("private fun checkpoint8372(").substringBefore("fun statusLine(")
+        val checkpoint = p.substringAfter("private fun checkpointLazy9684(").substringBefore("fun statusLine(")
         assertTrue(checkpoint.contains("outcomeForward8084.map"))
         assertTrue(checkpoint.contains("image.booksText("))
-        assertTrue(checkpoint.contains("BOOKS_KEY_7947 to json"))
-        assertTrue(p.contains("val json = image.booksText(TIMING_KEY_8094,"))
+        // superseded by V5.0.9684 — each section is encoded as it is written instead of all three being held as text
+        assertTrue(checkpoint.contains("BOOKS_KEY_7947 -> image.booksText(TIMING_KEY_8094,"))
         val image = PlaybookCheckpointImage9310(emptyMap(), emptyList(), emptyMap(),
             listOf(PlaybookCheckpointImage9310.Outcome("MOONSHOT|MATCHED", 3.0, 5688.0, -1.0)),
             LaneSetupEpisodes8372().frozenSnapshot9310(1_000L), emptyList())

@@ -10894,3 +10894,17 @@ The capture also proved a partial-lot unit pairing defect. `PAPER:6p6xgHyF7AeE6T
 - `CanonicalLifecycleAuthority6470` distinguishes two units: occupancy counts distinct lowercased `mode + mint`; position-state, sell-boundary and exit-coordinator projections retain raw funded-lot counts. Closed/open contradiction also keeps mode identity.
 - The required Android selector now includes current release families `Aate9641*`, `Aate9642*` and `Aate9643*`. This repairs the harness gap that let the 9642 provenance contract first fail only in the complete suite. No test is skipped or weakened.
 - Exact baseline is rejected 9642 `e4cf1b1b6707586e1e027c8880b917dcd40f5d10`; device-behaviour baseline remains 9641 `daae10cd3d184874dff42e0b162366e822559066`. Android compilation/XML, upgrade, runtime, release gate, accepted artifact and all LIVE financial outcomes remain open.
+
+## 5.0.9698. The 28 failing contracts of 9697: five source repairs, the coin's own remaining move restored
+
+Reference: main 9e874273 (5.0.9697), Actions run 51099878431 on 61418f03: 14,052 tests, 28 failed, all new against the recorded baseline. No trading record was replayed for this build: every item below is a contract failure read in source, and phone results are unproven.
+
+Source repairs:
+
+- Expected move (`NetEdge8030.unshadowMandateMove9683`, R151). A move priced on the coin's own hour (RANGE, RANGE_SPARSE) keeps its spent-move cut. 9697 gave it back the uncut number whenever the 9526 door had not certified the cut. That door grades MANDATE only (`SpentMove9526.cutDecides9526`), so it never could: a coin at its hour high was costed on the hour it had already run (contract case: 25.0 % instead of the 3.6 % left). The MANDATE behaviour of 9682 / 9683 is unchanged here.
+- Decision features (`LanePlaybook7907.inputKey8084`). The 9688 pass memo and the setup classification are keyed on every input revision except `WhaleDetector.launchFlow7401`, which supplies buyTx15s, buyTxPrev15s and repeatBuyers60s. `launchRevision9698` joins the key, so a print is read by the next look at the same decision time.
+- Setup checkpoint (`LanePlaybook7907.saveCheckpoint8871`). The 9651 skip compared the book revision only. A captured setup moves the pending and episode sections, so it was not written until a later grade; a restart in between lost it. The skip now needs all sections clean, every episode mutation marks its section, and the section revisions are atomic.
+- Pending observation rows (`ForwardReturnLabeler7731.cachedPendingRows9678`). The cached text is bound to the observation it was encoded from; mint|lane alone is reused by the next decision on the coin.
+- Live runner keep (`RunnerDoctrine8584.liveKeep9135`). 0.70 (9669) is the default until a lane's exit grade has run since start. A lane whose own grade ran and proved nothing better answers the doctrine's 0.55 again, as 9135 set.
+
+Contracts brought to the source that superseded them, each named at its line: 9650 (test path), 9663, 9664, 9669, 9675, 9676, 9678, 9684, 9686, 9690, and the 9652 time-ordered tape. No test is removed, skipped or loosened to pass.

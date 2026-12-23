@@ -43,8 +43,10 @@ class Aate8488FastExitsAndBuysTest {
         val planner = src("engine/ProcessorAmountPlanner.kt")
         assertTrue(planner.indexOf("StopLatencyWiring8153.provenHolding8153(ts.mint, owner = wallet.publicKeyB58)") in 0 until planner.indexOf("SellBalanceProof8237.accounts8237("))
         val amount = src("engine/sell/SellAmountAuthority.kt")
-        val auth = amount.substringAfter("fun resolveForExit(").substringBefore("\n    /**")
-        assertTrue(auth.indexOf("warmHolding8488(mint, wallet?.publicKeyB58.orEmpty())?.let { return it }") in 0 until auth.indexOf("val normal = resolve(mint, wallet)"))
+        // superseded by V5.0.9676 — both exit entry points share one body
+        assertTrue(amount.substringAfter("fun resolveForExit(").substringBefore("\n    /**").contains("return resolveForExitBody9676(mint, wallet, reason, skipWholeWalletRetry9676 = false)"))
+        val auth = amount.substringAfter("private fun resolveForExitBody9676(").substringBefore("\n    /**")
+        assertTrue(auth.indexOf("warmHolding8488(mint, wallet?.publicKeyB58.orEmpty())?.let { return it }") in 0 until auth.indexOf("val normal = if (skipWholeWalletRetry9676) Resolution.Unknown else resolve(mint, wallet)"))
         val warm = amount.substringAfter("private fun warmHolding8488(").substringBefore("\n    /**")
         assertTrue(warm.indexOf("WalletTokenAccountStateAuthority7253.isFrozen(mint)) return null") in
             0 until warm.indexOf("StopLatencyWiring8153.provenHolding8153(mint, owner = owner) ?: return null"))

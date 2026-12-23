@@ -93,7 +93,8 @@ class Aate8723PayingCellTest {
         // superseded by V5.0.9651 (21 Dec directive §13): token-specific expertAvoid8692 still binds; aggregate setup mean is shadow telemetry.
         assertTrue("the coin's own avoid shape binds and aggregate setup mean is tracked as shadow",
             lane.contains("if (setupLoses8714(ts, l, nowMs) != null) aggregateSetupShadow9651.incrementAndGet()") &&
-                lane.contains("return if (l in MEME_LANES_8582) expertAvoid8692(ts, nowMs) else null") &&
+                lane.substringAfter("private fun narrowerRefusal8724(").substringBefore("private fun memeEntryState8696(").let {
+                    it.contains("if (l !in MEME_LANES_8582) return null") && it.contains("expertAvoid8692(ts, nowMs)?.let { return it }") } &&
                 lane.contains("narrowerRefusal8724(ts, lane.trim().uppercase(), nowMs) ?: return null"))
         assertTrue(File("src/main/kotlin/com/lifecyclebot/engine/truth/EdgeModel8537.kt").readText().contains("PayingCell8723.learn8723(s.mint, s.raw.lane, s.raw.ageMin, s.raw.liq, netPct, s.atMs)"))
     }

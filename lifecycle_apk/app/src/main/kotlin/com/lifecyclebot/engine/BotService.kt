@@ -29117,6 +29117,9 @@ if (hotExitHandledSweep) {
                 val tradable = DataPipeline8191.premium8191(ts)   // V5.0.8191 — held / near a decision only
                 val budgetOk = beKey.isNotBlank() && com.lifecyclebot.engine.BirdeyeBudgetGate.canAfford(4)
                 if (beKey.isNotBlank() && tradable && budgetOk && birdeyePrefetchInFlight9678.add(ts.mint)) {
+                    // V5.0.4299 — provider-budget accounting belongs at the actual network-call layer, not here: a recordCalls(1) after
+                    // every maybePrefetch() also counted cache, in-flight, TTL and budget skips (5.0.4297 burned 6000 calls in ~10 min).
+                    // Without that phantom/double accounting the daily cap reflects real calls and preserves Birdeye for finalists/exits.
                     scope.launch(prefetchDispatcher9678) {
                         try {
                             try { com.lifecyclebot.engine.BirdeyeSecurityProvider.getTrust(ts.mint, beKey) } catch (_: Throwable) {}

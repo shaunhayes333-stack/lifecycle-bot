@@ -71,7 +71,9 @@ class Aate8703WholeNetworkAndTicketsTest {
         // superseded by V5.0.9651 (21 Dec directive §13): aggregate cohort loss is shadow telemetry only, never an independent per-token veto.
         assertTrue(lane.contains("if (originLoses8703(ts, l, nowMs)) aggregateCohortShadow9651.incrementAndGet()"))
         assertTrue("a coin with a proven edge of its own is still bought", lane.contains("return ownEdge == null"))
-        assertTrue(lane.indexOf("if (originLoses8703(ts, l, nowMs))") < lane.indexOf("if (l !in MEME_LANES_8582) return null"))
+        // V5.0.9698 — read inside the entry-state function: narrowerRefusal8724 above it opens with the same lane line
+        val state = lane.substringAfter("private fun memeEntryState8696(")
+        assertTrue(state.indexOf("if (originLoses8703(ts, l, nowMs))") in 0 until state.indexOf("if (l !in MEME_LANES_8582) return null"))
         assertTrue("the door retires on the one selection-gate rule", lane.contains("if (GateOutcome8418.selectionGateRetired8696(\"CANDIDATE_ADMISSION_8136_\$why\", lane)) return null"))
         assertTrue(com.lifecyclebot.engine.truth.LaneAuthority8577.binding8577("LIVE_ORIGIN_COHORT_LOSES_8703"))
         val gate = src("engine/truth/LiveEdgeGate7877.kt")

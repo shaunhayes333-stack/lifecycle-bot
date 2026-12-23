@@ -21,6 +21,7 @@ import org.junit.Test
 class Aate9650ProductionRepairsTest {
     private fun src(rel: String): String {
         val candidates = listOf(
+            java.io.File("src/main/kotlin/com/lifecyclebot/$rel"),   // V5.0.9698 — Gradle runs unit tests in the app module
             java.io.File("app/src/main/kotlin/com/lifecyclebot/$rel"),
             java.io.File("lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/$rel"),
         )
@@ -306,7 +307,7 @@ class Aate9650ProductionRepairsTest {
     @Test
     fun zeroAllocFeatureMathBuyerFlowAndCortexRestoreAreWired9653() {
         val sheetSrc = java.io.File("src/main/kotlin/com/lifecyclebot/engine/ToolkitSignalSheet.kt").readText()
-        assertTrue("buildLocal8522 must use primitive DoubleArray prices", sheetSrc.contains("val prices = DoubleArray(nHist)"))
+        assertTrue("buildLocal8522 must use primitive DoubleArray prices", sheetSrc.contains("val prices = if (nHist == 0) EMPTY_DOUBLES_9671 else DoubleArray(nHist) { hist[it].priceUsd }"))
         assertTrue("buildLocal8522 must use pctMoveTail9653", sheetSrc.contains("private fun pctMoveTail9653("))
         val bfSrc = java.io.File("src/main/kotlin/com/lifecyclebot/engine/market/BuyerFlow8666.kt").readText()
         assertTrue("BuyerFlow8666 must use SigKey9653 instead of string concat", bfSrc.contains("private class SigKey9653("))
@@ -598,10 +599,12 @@ class Aate9650ProductionRepairsTest {
 
         // Spot loss after subtracting round-trip cost must never go below -100.0% (2A8Bnr -102.06% regression).
         val t0 = 1_797_800_000_000L
-        val crash = listOf(t0 to 1.0, t0 + 1_000L to 0.001, t0 + 5_000L to 0.001)
+        // V5.0.9698 — the fill is the first print ENTRY_DELAY_MS_9248 after the decision, so the crash has to follow it.
+        val fill = t0 + com.lifecyclebot.engine.truth.EdgeTruth9248.ENTRY_DELAY_MS_9248
+        val crash = listOf(t0 to 1.0, fill to 1.0, fill + 1_000L to 0.001, fill + 5_000L to 0.001)
         val net = com.lifecyclebot.engine.truth.EdgeTruth9248.managedNet9248(crash, t0)
         assertNotNull(net)
-        assertTrue("expected net >= -100.0, got $net", net!! >= -100.0)
+        assertEquals("a total loss plus its cost stops at -100 %", -100.0, net!!, 0.0)
     }
 
     @Test

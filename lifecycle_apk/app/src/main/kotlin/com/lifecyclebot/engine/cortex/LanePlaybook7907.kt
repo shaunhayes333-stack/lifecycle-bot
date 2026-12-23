@@ -1347,6 +1347,9 @@ object LanePlaybook7907 {
         // a new swap, repaired buyer identity or holder answer must still invalidate its frame now.
         l(com.lifecyclebot.engine.market.BuyerFlow8666.revision9302(ts.mint))
         l(com.lifecyclebot.engine.truth.TradeTape8100.revision9302(ts.mint))
+        // V5.0.9698 — the frame also reads WhaleDetector.launchFlow7401 (buy counts, repeat buyers); its prints were missing here,
+        // so the 9688 pass memo could answer a decision with the flow from before the newest print.
+        l(com.lifecyclebot.engine.WhaleDetector.launchRevision9698(ts.mint))
         val holders9302 = com.lifecyclebot.engine.truth.TokenFacts.holderSnapshot9302(ts.mint)
         l(holders9302?.observedAtMs ?: 0L); d(holders9302?.value ?: Double.NaN)
         return h
@@ -2430,12 +2433,12 @@ object LanePlaybook7907 {
         // V5.0.8153 — the strategy the coin trades as leads the tag (same graded set), matching the entry snapshot.
         val primary8153 = selectedAtDecision8174 ?: try { selectedSetup8094(ts, lane, nowMs) } catch (_: Throwable) { null }
         pending["${ts.mint}|${labelLane.trim().uppercase()}"] = lane to requireNotNull(primaryTag8153(c, primary8153) ?: decisionTag8091(c))
-        pendingRev9690++
+        pendingRev9690.incrementAndGet()
         if (pendingTiming8094.size > 8_000) pendingTiming8094.keys.take(pendingTiming8094.size / 2).forEach { pendingTiming8094.remove(it) }
         pendingTiming8094["${ts.mint}|${labelLane.trim().uppercase()}"] = timingAtDecision8174 ?: timingBandOf8094(ts)
         episodes8372.capture(ts.mint, labelLane, nowMs, lane,
             requireNotNull(primaryTag8153(c, primary8153) ?: decisionTag8091(c)), timingAtDecision8174 ?: timingBandOf8094(ts), independent8871)
-        episodesRev9690++
+        episodesRev9690.incrementAndGet()
         tagged.computeIfAbsent("$lane|$setup") { AtomicLong(0) }.incrementAndGet()
         for (id in fired) firedCount.computeIfAbsent("$lane|$id") { AtomicLong(0) }.incrementAndGet()
         if (independent8871 != null) persistPendingMaybe(nowMs)
@@ -2507,7 +2510,7 @@ object LanePlaybook7907 {
         val leased = episodes8372.reserveIndependent8871(original) ?: return false
         return try {
             episodes8372.dispose(d.mint, d.lane, d.atMs, "HYGIENE_EXCLUDED_8372").also { disposed ->
-                if (disposed) PipelineHealthCollector.labelInc("SETUP_EXACT_LABEL_HYGIENE_DROPPED_8372")
+                if (disposed) { episodesRev9690.incrementAndGet(); PipelineHealthCollector.labelInc("SETUP_EXACT_LABEL_HYGIENE_DROPPED_8372") }
             }
         } finally {
             episodes8372.releaseIndependent8871(leased)
@@ -2589,7 +2592,7 @@ object LanePlaybook7907 {
         val exact8372 = leasedIndependent8871 ?: if (decisionAtMs8372 > 0L)
             episodes8372.take(mint, labelLane, decisionAtMs8372) ?: return false else null
         val (lane, full) = exact8372?.let { it.lane to it.tag }
-            ?: (pending.remove("$mint|${labelLane.trim().uppercase()}")?.also { pendingRev9690++ } ?: return false)
+            ?: (pending.remove("$mint|${labelLane.trim().uppercase()}")?.also { pendingRev9690.incrementAndGet() } ?: return false)
         // V5.0.8418 — one label per decision episode, across restarts (an exact episode carries its decision time).
         if (!durableIndependent8871 && !com.lifecyclebot.engine.truth.LearnerAttribution8418.admit8418("LanePlaybook7907",
                 if (decisionAtMs8372 > 0L) "$mint|${labelLane.trim().uppercase()}|$decisionAtMs8372" else "", "LABEL")) return false
@@ -2616,10 +2619,10 @@ object LanePlaybook7907 {
             val ok = outcome8084 ?: "LEGACY"
             // V5.0.8187 — [n, sum, wins]: clamped at ingestion, winners counted so the read can be bounded.
             outcomeForward8084.computeIfAbsent("$lane|$ok") { DoubleArray(3) }.let { a -> synchronized(a) { addOutcome8187(a, netPct) } }
-            booksMetaRev9690++
+            booksMetaRev9690.incrementAndGet()
         } catch (_: Throwable) {}
         if (graded.isEmpty()) {
-            if (exact8372 != null) { episodes8372.dispose(mint, labelLane, decisionAtMs8372, "NO_SELECTED_SETUP_8372"); episodesRev9690++ }
+            if (exact8372 != null) { episodes8372.dispose(mint, labelLane, decisionAtMs8372, "NO_SELECTED_SETUP_8372"); episodesRev9690.incrementAndGet() }
             return false
         }
         // V5.0.7997 — kept so later checkpoints can revise this label (ForwardReturnLabeler7731).
@@ -2644,7 +2647,7 @@ object LanePlaybook7907 {
                 stamp
             }
             bookLaneRev9656[lane] = (bookLaneRev9656[lane] ?: 0L) + 1L
-            if (exact8372 != null) episodes8372.record(exact8372, exactContributions8372, System.currentTimeMillis())
+            if (exact8372 != null) { episodes8372.record(exact8372, exactContributions8372, System.currentTimeMillis()); episodesRev9690.incrementAndGet() }
             else {
                 if (graded7997.size >= 8_000) graded7997.entries.minByOrNull { it.value.atMs }?.key?.let { graded7997.remove(it) }
                 // Legacy callback signatures retain the same supplied target in their stored trace.
@@ -2689,11 +2692,12 @@ object LanePlaybook7907 {
         if (decisionAtMs8372 > 0L) {
             if (episodes8372.take(mint, labelLane, decisionAtMs8372) != null) {
                 episodes8372.dispose(mint, labelLane, decisionAtMs8372, "HYGIENE_EXCLUDED_8372")
+                episodesRev9690.incrementAndGet()
                 try { PipelineHealthCollector.labelInc("SETUP_EXACT_LABEL_HYGIENE_DROPPED_8372") } catch (_: Throwable) {}
             }
             return
         }
-        pending.remove("$mint|${labelLane.trim().uppercase()}")
+        if (pending.remove("$mint|${labelLane.trim().uppercase()}") != null) pendingRev9690.incrementAndGet()
         pendingTiming8094.remove("$mint|${labelLane.trim().uppercase()}")
         try { PipelineHealthCollector.labelInc("SETUP_LABEL_HYGIENE_DROPPED_8144") } catch (_: Throwable) {}
     }
@@ -2716,13 +2720,14 @@ object LanePlaybook7907 {
     /** Register every Cortex experiment, including the explicit case where it captured no setup. No setup is invented. */
     fun onShadowObserved8372(mint: String, lane: String, decisionAtMs: Long): Boolean {
         ensureLoaded()
-        return loaded && episodes8372.observe(mint, lane, decisionAtMs)
+        return loaded && episodes8372.observe(mint, lane, decisionAtMs).also { if (it) episodesRev9690.incrementAndGet() }
     }
 
     private fun shadowObservedOnly8372(mint: String, lane: String, decisionAtMs: Long, reason: String): Boolean {
         val previous = episodes8372.disposition(mint, lane, decisionAtMs)
         val accepted = if (reason == "NO_SETUP_CAPTURE_8372") episodes8372.disposeUncaptured(mint, lane, decisionAtMs, reason)
             else episodes8372.dispose(mint, lane, decisionAtMs, reason)
+        if (accepted) episodesRev9690.incrementAndGet()
         if (accepted && previous == null) PipelineHealthCollector.labelInc("SETUP_SHADOW_UNTRACKED_8372_$reason")
         return accepted
     }
@@ -3134,7 +3139,11 @@ object LanePlaybook7907 {
             receipts = independentReady8871.toMap()
             val curRev = bookRevision8077.get()
             // V5.0.9651 — skip full-book JSON rebuild when no book mutation happened since the last committed checkpoint.
-            val skipBooks = !urgent9651 && curRev == lastSavedBookRevision9651 && lastSavedBookRevision9651 >= 0L
+            // V5.0.9698 — "nothing changed" covers every section of the checkpoint. A captured setup moves only the pending and episode
+            // sections, not the book revision, so it was never written until some later grade: a restart lost the capture.
+            val sectionsClean9698 = pendingRev9690.get() == savedPendingRev9690 && episodesRev9690.get() == savedEpisodesRev9690 &&
+                booksMetaRev9690.get() == savedBooksMetaRev9690
+            val skipBooks = !urgent9651 && sectionsClean9698 && curRev == lastSavedBookRevision9651 && lastSavedBookRevision9651 >= 0L
             if (skipBooks) {
                 if (receipts.isEmpty()) return@saveLazy9684
                 savedRev9651 = curRev
@@ -3167,11 +3176,11 @@ object LanePlaybook7907 {
     @Volatile private var lastBooksLength9310 = 0
     @Volatile private var lastEpisodesLength9310 = 0
 
-    @Volatile private var pendingRev9690 = 1L
+    private val pendingRev9690 = AtomicLong(1L)
     @Volatile private var savedPendingRev9690 = 0L
-    @Volatile private var episodesRev9690 = 1L
+    private val episodesRev9690 = AtomicLong(1L)
     @Volatile private var savedEpisodesRev9690 = 0L
-    @Volatile private var booksMetaRev9690 = 1L
+    private val booksMetaRev9690 = AtomicLong(1L)
     @Volatile private var savedBooksMetaRev9690 = 0L
 
     /** V5.0.9684 / V5.0.9690 — freeze immutable dirty values under the monitor, then stream one dirty JSON blob at a time via saveTogetherLazy9669. */
@@ -3187,9 +3196,9 @@ object LanePlaybook7907 {
             var snapPendingRev = 0L
             val image = synchronized(this) {
                 if (!loaded) null else {
-                    snapBooksMetaRev = booksMetaRev9690
-                    snapEpisodesRev = episodesRev9690
-                    snapPendingRev = pendingRev9690
+                    snapBooksMetaRev = booksMetaRev9690.get()
+                    snapEpisodesRev = episodesRev9690.get()
+                    snapPendingRev = pendingRev9690.get()
                     saveEpisodes9690 = snapEpisodesRev != savedEpisodesRev9690
                     savePending9690 = snapPendingRev != savedPendingRev9690
                     val dirtyBooks = HashMap<String, Map<String, CortexLedger7885.Stat>>()

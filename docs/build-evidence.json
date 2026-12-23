@@ -1,8 +1,8 @@
 {
-  "version": "5.0.9697",
-  "baseline": "408054a2f02ce5eba1af9560ffdca69532a18cd7",
+  "version": "5.0.9698",
+  "baseline": "9e874273d5758a4e858fbe2c5a0ba0bebf9cb797",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "Cumulative P0 repair build 5.0.9689 squashed on origin/main (408054a2): (1) LanePlaybook7907.features replaces ThreadLocal PassFrame9499 with bounded LRU passMemo9688 (cap 256, generation+mode keyed via passKey9689, cleared on hard trims, returning forLane9499()); (2) MemoryGuard7977.trimBoundedCaches8136 + LanePlaybook7907.checkpointLazy9684 only evict cached lane JSON strings on HARD/CRITICAL pressure and clear ForwardReturnLabeler7731.trimCachedPendingRows9689(); (3) ForwardReturnLabeler7731.persistLocked8401 bounds CRITICAL deferral to 180s max so learning records cannot starve; (4) DataOrchestrator.pruneLocalMintCaches7807 evicts idle tapeEvidenceState9685; (5) BotService paper exit sweep uses UnifiedPositionRegistry.cachedSnapshotAllOpen9678 instead of synchronized(status.tokens) scan; (6) TokenBirthHydrator7441 preserves pagesThisAttempt across multi-RPC failover; (7) Committed docs/P0_COMPLETION_REGISTER.md. Kotlin compile/unit tests/APK/device soak remain UNPROVEN until PR #114 CI and device runs complete.",
+  "hypothesis": "Repair the 28 contract failures of 5.0.9697 at source: the spent-move cut on the coin's own hour binds again (R151), decision features see every launch print, captured setups are checkpointed when captured, cached observation rows belong to their own observation, and a graded lane keeps its own runner share. Superseded source pins now name the version that moved them. Trading results stay UNPROVEN until matched live evidence exists.",
   "authority": {
     "entry": "Earlier idle-only review without order rights. Preserve first work and recover wake claims. Bind setup, remaining upside, market units, identity and time to the specific observation. Rank ties fractionally in research. No increase to limits or promotion of Cortex.",
     "exit": "Refresh protection inputs after five seconds. Bind clock, lease, receipt and balance to the active lot. Preserve stops, ratchet, executable quote and minimum proceeds. An unknown sale stays pending.",
@@ -177,7 +177,10 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8666BuyerFeedTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9069CatchHeadTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9247ReaderOnlyReadsTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9420EventlessFramesTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9420EventlessFramesTest.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RunnerDoctrine8584.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/WhaleDetector.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaneExitGrade8888.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -263,25 +266,24 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7432ForwardProgressRepairTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9366OwnBytesAndMonitorWaitsTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8962FastLaneTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9678P0RepairsTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9678P0RepairsTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9135LaneKeepWiredTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9047FlowObservationTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8871PlaybookDeliveryTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9313LabelerCheckpointTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9678P0RepairsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DataOrchestrator.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9678P0RepairsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/MemoryGuard7977.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9678P0RepairsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpecialistBrainBridge7542.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9678P0RepairsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/LanePlaybook7907.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9678P0RepairsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ForwardReturnLabeler7731.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9678P0RepairsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TokenBirthHydrator7441.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8527BirthHydrationRetryTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/LaneSetupEpisodes8372.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9678P0RepairsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ModeRouter.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9678P0RepairsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ExitRegret7752.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9678P0RepairsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9678P0RepairsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/GoldenTapeRegressionTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RunnerDoctrine8584.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9135LaneKeepWiredTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/WhaleDetector.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9047FlowObservationTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/LanePlaybook7907.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8871PlaybookDeliveryTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ForwardReturnLabeler7731.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9313LabelerCheckpointTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaneExitGrade8888.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9135LaneKeepWiredTest.kt",
       "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/NetEdge8030.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9678P0RepairsTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "06132eaf78fa20d436ac543cd38f7ac3e87c0fbdfddfdd825585315143cc6138",
+    "tested_change": "a74f1abcf1515c587f84a539cee21e82766684ea5d00ba95c909eec09c8f0c1c",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],

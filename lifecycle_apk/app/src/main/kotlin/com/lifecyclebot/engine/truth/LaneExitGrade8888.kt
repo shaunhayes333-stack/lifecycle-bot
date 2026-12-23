@@ -222,6 +222,9 @@ object LaneExitGrade8888 {
         return l.diffs.filter { it.verdict == Verdict8888.BETTER && it.keep > 0.0 }.maxByOrNull { it.meanDiff - it.se }?.keep
     }
 
+    /** V5.0.9698 — has the exit grade run on [lane]'s own decisions since start (whatever it found)? */
+    fun graded9698(lane: String): Boolean = last.any { it.lane.equals(lane.trim(), ignoreCase = true) && it.diffs.isNotEmpty() }
+
     /** V5.0.9169 — has [lane]'s own record proved the sliding lock banks more than the doctrine? */
     fun provenSliding9169(lane: String?): Boolean {
         if (lane.isNullOrBlank()) return false

@@ -117,7 +117,10 @@ class Aate8527ForwardAuthorityEpochTest {
         assertTrue(restore.indexOf("validatedPendingRows9313(") < restore.indexOf("restoreCheckpointCells9313(p, checkpoint)"))
         assertTrue(restore.contains("restorePendingRows9313(rows, now)"))
         assertTrue(labeler.contains("forwardOutbox8404.restore(forwardPayloads8527(rows8409))"))
-        assertTrue(labeler.contains("putString(CELLS_KEY_7946, enc).putString(PENDING_KEY_7946, encodePending7735"))
+        // superseded by V5.0.9678 — the cell books are written when they changed; same editor, one commit
+        val save = labeler.substringAfter("val editor = p.edit()").substringBefore("commitCheckpoint9313(editor)")
+        assertTrue(save.contains("putString(PENDING_KEY_7946, encodePending7735(now, selected))"))
+        assertTrue(save.contains("if (writeCells9678) {") && save.contains("ed.putString(CELLS_KEY_7946, enc)"))
         assertTrue(labeler.contains("HiveEdge8000.net8000(\"FRL8527|\$key\")"))
         assertTrue(labeler.contains("private const val TERMINAL_PREFIX_8395 = \"terminal8395|\""))
         for (archive in listOf("cells_8521", "pending_8521", "paired_cortex_8521")) {
