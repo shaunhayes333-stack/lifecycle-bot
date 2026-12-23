@@ -1403,3 +1403,4 @@ Keep N315 open for exact-candidate device proof. Require fresh per-lot net quote
 
 5.0.9716: repaired the 9714 red build (Aate9564RunnerDispatchTest pin on deliverClosed9499). Open: the local cortex gate does not run Gradle source-pin tests, so a pin broken by a recovery can pass the local gate and fail CI; run the pin scan against the full Gradle test set before every push.
 5.0.9716: R195 withdrawn (the wait it removed guards the coins with no setup, specialist or edge evidence). Open: DATA_INCOMPLETE_DEFER_8136 still parks coins on a flow read that never arrives; the fix must supply per-coin evidence, not drop the requirement.
+5.0.9717: evidence correction for 9716; push is now gated on the release-check exit code.

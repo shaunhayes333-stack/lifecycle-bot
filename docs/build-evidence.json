@@ -1,8 +1,8 @@
 {
-  "version": "5.0.9716",
-  "baseline": "3a4e6831fa38c5afcf93a444440785e8c07a9b79",
+  "version": "5.0.9717",
+  "baseline": "9f9e3514633a166aa8534476b949e58153a8459d",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "Repair only. (1) 5.0.9714's recovery changed the pinned text of three early returns in RunnerHunter9230.deliverClosed9499; they are restored verbatim and the held reason is recorded on its own line. (2) 5.0.9715's R195 admitted coins with no setup, specialist or edge evidence; CandidateAdmission8136.kt is restored to the 9714 file and R195 is withdrawn. Net behaviour equals the green 5.0.9713 plus the hunter's per-coin rows (R157).",
+  "hypothesis": "Evidence correction only, on top of 5.0.9716: that build's release check failed because the two tests that cover its source changes (Aate9564RunnerDispatchTest, Aate8521SetupAdmissionContinuityTest) were not in the declared test set. No production file changes in this build; behaviour equals 5.0.9716.",
   "authority": {
     "entry": "None added or removed relative to 5.0.9714. The data-incomplete wait is restored; the 9715 loosening is withdrawn. R157's rows decide nothing.",
     "exit": "Refresh protection inputs after five seconds. Bind clock, lease, receipt and balance to the active lot. Preserve stops, ratchet, executable quote and minimum proceeds. An unknown sale stays pending.",
@@ -219,6 +219,7 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8264GhostCloseTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8395EntrySealTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8501MemoryOffloadTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8521SetupAdmissionContinuityTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8527BirthHydrationRetryTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8527DowntimeRecoveryTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8582BuyThePullbackTest.kt",
@@ -250,6 +251,7 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9527LiveEntryReservationTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9528GrowthAccountingTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9533HeardRetryBudgetTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9564RunnerDispatchTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9564StrictFillClockTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9570HunterCoinsTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
@@ -318,12 +320,9 @@
     "tools/test_no_regression.py"
   ],
   "non_regression": {
-    "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHunter9230.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9564RunnerDispatchTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8521SetupAdmissionContinuityTest.kt"
-    },
+    "coverage": {},
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "7bf5768d0635fbbd4a90d2f1432d2d7bc7c66d58bef176b101d0bf8bdf835c59",
+    "tested_change": "fbb139c8d1f4bd0d5de4200176457b82c3a1a0f6448972f80837971813e2d406",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
