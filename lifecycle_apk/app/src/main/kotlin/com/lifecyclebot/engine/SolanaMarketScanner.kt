@@ -4985,12 +4985,6 @@ class SolanaMarketScanner(
         )
     }
 
-    private val rugcheckHttp = SharedHttpClient.builder()
-        .connectTimeout(2, TimeUnit.SECONDS)
-        .readTimeout(2, TimeUnit.SECONDS)
-        .writeTimeout(2, TimeUnit.SECONDS)
-        .build()
-
     // ═══════════════════════════════════════════════════════════════════════════
     // V5.6.9 FIX: RELAXED RC SCORE HANDLING
     // 
@@ -5009,21 +5003,12 @@ class SolanaMarketScanner(
     // ═══════════════════════════════════════════════════════════════════════════
     private fun quickRugcheck(mint: String): Boolean {
         try {
-            val url = "https://api.rugcheck.xyz/v1/tokens/$mint/report/summary"
-            val request = Request.Builder()
-                .url(url)
-                .header("Accept", "application/json")
-                .build()
-
-            val resp = rugcheckHttp.newCall(request).execute()
-            if (!resp.isSuccessful) {
-                resp.close()   // V5.0.8773 — code audit (discovery F6): an error response is closed
+            // V5.0.9515 — through the one RugCheck door (RugcheckScore8399.summary9515): it reads RugCheck's back-off and
+            // shares one answer per coin with the other callers (this was its own 2 s client). No answer passes through.
+            val json = RugcheckScore8399.summary9515(mint, "SCANNER", fast = true) ?: run {
                 ErrorLogger.debug("Scanner", "Rugcheck API failed for ${mint.take(8)}, passing through")
                 return true
             }
-
-            val body = resp.body?.string() ?: return true
-            val json = JSONObject(body)
 
             // V5.0.8399 — the provider's RISK score becomes the app's SAFETY score here too (RugcheckScore8399); unfetched -> 50 neutral.
             val scoreNormalized = RugcheckScore8399.safety8399(json).let { if (it < 0) 50 else it }

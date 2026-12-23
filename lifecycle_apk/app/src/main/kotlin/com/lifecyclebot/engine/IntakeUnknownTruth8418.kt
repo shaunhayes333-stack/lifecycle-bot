@@ -120,6 +120,29 @@ object IntakeUnknownTruth8418 {
         return v3FloorRefuses8418(liquidityUsd, floorUsd, curve)
     }
 
+    /**
+     * V5.0.9576 §A_CURVE_THE_GATE_CALLED_EXIT_SAFE_IS_NOT_COLLAPSED — FatalRiskChecker refused any candidate at or under
+     * $250 of read USD liquidity as LIQUIDITY_COLLAPSED ("can't exit") with no curve reading, one step after
+     * EligibilityGate let the same coin through its $500 floor BECAUSE its curve is exit-safe ([v3FloorRefuses8418]).
+     * Every such fatal was therefore a coin the curve rule had just passed, and a V3 fatal ends the coin's cycle before
+     * any lane, the runner hunter or the final gate runs (5.0.9546: V3_FATAL_EARLY_RETURN 340 in 371 s, every sampled
+     * reason LIQUIDITY_COLLAPSED: 9wcGwev1, B2rjQNab, 5npTXabx). One answer for both steps: a pool at or under the bar
+     * has collapsed; a coin on an active exit-safe curve has not.
+     */
+    const val V3_COLLAPSE_USD_9576 = 250.0
+
+    /** Pure: may V3's liquidity-collapse fatal refuse? Not when the pool is an exit-safe active curve (8320). */
+    fun v3CollapseRefuses9576(liquidityUsd: Double, activeCurveExitSafe: Boolean): Boolean =
+        liquidityUsd <= V3_COLLAPSE_USD_9576 && !activeCurveExitSafe
+
+    /** Runtime: [v3CollapseRefuses9576] for a V3 candidate; reads the 8320 curve rule only at or under the bar. */
+    fun v3CollapseRefuses9576(mint: String, liquidityUsd: Double): Boolean {
+        if (!(liquidityUsd <= V3_COLLAPSE_USD_9576)) return false
+        val curve = LaneAgeLiquidityTruth8140.activeCurveExitSafe8319(mint)
+        if (curve) count8418("V3_COLLAPSE_CURVE_EXIT_SAFE_9576")
+        return v3CollapseRefuses9576(liquidityUsd, curve)
+    }
+
     fun statusLine8418(): String {
         val why = hardRugWhy8418.entries.sortedByDescending { it.value.get() }.take(8)
             .joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" }

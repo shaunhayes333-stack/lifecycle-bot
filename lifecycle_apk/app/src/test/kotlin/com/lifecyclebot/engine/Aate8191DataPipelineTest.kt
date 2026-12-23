@@ -34,7 +34,11 @@ class Aate8191DataPipelineTest {
     @Test fun theFeedRidesHeliusWebSocketsSocket() {
         val h = src("network/HeliusWebSocket.kt")
         assertTrue(h.contains("HeliusSocketShare8191.attach8191(webSocket)"))
-        assertTrue(h.contains("if (HeliusSocketShare8191.offer8191(text)) return"))
+        // V5.0.9515 — the shared frame is still offered first to the feed and returns before parseMessage; it is now metered
+        // under its own consumer and kept out of the per-coin load
+        assertTrue(h.contains("val shared9515 = HeliusSocketShare8191.offer8191(text)"))
+        assertTrue(h.contains("if (shared9515) return"))
+        assertTrue(h.indexOf("if (shared9515) return") < h.indexOf("parseMessage(text)", h.indexOf("val shared9515")))
         assertTrue(h.split("HeliusSocketShare8191.detach8191(").size - 1 >= 4)   // disconnect, failure, closing, closed
         val f = src("network/ChainLaunchFeed8179.kt")
         assertTrue(f.contains("if (HeliusSocketShare8191.attached8191()) {"))

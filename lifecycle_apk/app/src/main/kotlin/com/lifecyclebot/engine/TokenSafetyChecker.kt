@@ -1487,7 +1487,11 @@ class TokenSafetyChecker(private val cfg: () -> BotConfig) {
             .header("User-Agent", "AATE/1.0")
             .header("Accept", "application/json")
             .build()
-        http.newCall(req).execute().use { resp -> resp.code to resp.body?.string() }
+        http.newCall(req).execute().use { resp ->
+            // V5.0.9515 — RugCheck's own Retry-After extends its back-off (RugcheckScore8399.noteRetryAfter9515)
+            RugcheckScore8399.noteRetryAfter9515(resp.code, resp.header("Retry-After"), System.currentTimeMillis())
+            resp.code to resp.body?.string()
+        }
     } catch (_: Exception) {
         -1 to null
     }

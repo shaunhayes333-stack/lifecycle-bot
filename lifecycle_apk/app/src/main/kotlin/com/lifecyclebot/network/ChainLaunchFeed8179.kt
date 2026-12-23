@@ -440,8 +440,21 @@ object ChainLaunchFeed8179 {
         }
     }
 
-    /** Pure core of [decodeTradeEvent8179] with the quote pricer given. */
-    fun decodeTradeEvent8952(b: ByteArray, quoteSol8952: (String) -> Double): TradeEvent8179? {
+    /**
+     * V5.0.9515 — pure: the quote mint of a well-formed TradeEvent on a non-SOL curve (an event [decodeTradeEvent8952] drops
+     * while its quote has no rate), else null. HeliusCurveTape8354 keeps such events until the quote is priced.
+     */
+    fun pairedQuote9515(b: ByteArray): String? {
+        if (b.size < 113) return null
+        for (i in 0 until 8) if (b[i] != TRADE_EVENT_DISC_8179[i]) return null
+        val tail = QuoteTruth8952.tail8952(b) ?: return null
+        if (QuoteTruth8952.kind8952(tail.quoteMint) == QuoteTruth8952.SOL || tail.quoteAmount <= 0.0 || tail.virtualQuote <= 0.0) return null
+        val mint = try { io.github.novacrypto.base58.Base58.base58Encode(b.copyOfRange(8, 40)) } catch (_: Throwable) { return null }
+        return if (tail.quoteMint == mint) null else tail.quoteMint
+    }
+
+    /** Pure core of [decodeTradeEvent8179] with the quote pricer given. [replay9515]: a kept event replayed, not counted again. */
+    fun decodeTradeEvent8952(b: ByteArray, replay9515: Boolean = false, quoteSol8952: (String) -> Double): TradeEvent8179? {
         if (b.size < 113) return null
         for (i in 0 until 8) if (b[i] != TRADE_EVENT_DISC_8179[i]) return null
         val mint = try { io.github.novacrypto.base58.Base58.base58Encode(b.copyOfRange(8, 40)) } catch (_: Throwable) { return null }
@@ -460,8 +473,8 @@ object ChainLaunchFeed8179 {
             realTokens = if (hasReal) u64At8179(b, 121) / 1e6 else Double.NaN,
             fees9106 = CurveFees9106.stated9106(b),
         )
-        val tail = QuoteTruth8952.tail8952(b) ?: return base.also { QuoteTruth8952.noteLayout8952(legacy = true) }
-        QuoteTruth8952.noteLayout8952(legacy = false)
+        val tail = QuoteTruth8952.tail8952(b) ?: return base.also { if (!replay9515) QuoteTruth8952.noteLayout8952(legacy = true) }
+        if (!replay9515) QuoteTruth8952.noteLayout8952(legacy = false)
         val kind = QuoteTruth8952.kind8952(tail.quoteMint)
         if (kind == QuoteTruth8952.SOL) {
             // a SOL curve traded through the v2 instructions: the quote fields carry the lamports when the SOL fields do not
@@ -481,8 +494,10 @@ object ChainLaunchFeed8179 {
         val pxSol = if (dec in 0..18) rate else Double.NaN
         val actualKind = if (spl && dec >= 0) QuoteTruth8952.SPL_QUOTE else kind
         val priced = pxSol.isFinite() && pxSol > 0.0
-        QuoteTruth8952.noteQuote8952(actualKind, priced)
-        QuoteTruth8952.noteQuoteMint9105(tail.quoteMint, mint, rate, dec in 0..18)   // V5.0.9105 — by the quote asset's own mint
+        if (!replay9515) {
+            QuoteTruth8952.noteQuote8952(actualKind, priced)
+            QuoteTruth8952.noteQuoteMint9105(tail.quoteMint, mint, rate, dec in 0..18)   // V5.0.9105 — by the quote asset's own mint
+        }
         val unit = Math.pow(10.0, dec.coerceAtLeast(0).toDouble())
         val out = if (!priced) null else base.copy(
             sol = tail.quoteAmount / unit * pxSol,
@@ -490,7 +505,7 @@ object ChainLaunchFeed8179 {
             realSol = tail.realQuote / unit * pxSol,
             quote8952 = actualKind, quoteMint8952 = tail.quoteMint,
         )
-        QuoteTruth8952.noteNonSol8952(mint, actualKind, out?.let { it.virtualSol / it.virtualTokens } ?: Double.NaN)
+        if (!replay9515) QuoteTruth8952.noteNonSol8952(mint, actualKind, out?.let { it.virtualSol / it.virtualTokens } ?: Double.NaN)
         return out
     }
 

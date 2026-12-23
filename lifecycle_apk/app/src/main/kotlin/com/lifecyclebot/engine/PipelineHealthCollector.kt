@@ -1773,6 +1773,9 @@ object PipelineHealthCollector {
         sb.append("\n===== TUNING (§8618) — paper vs live on the same coins, exits, entry states, learned pockets =====\n")
         try { sb.append(com.lifecyclebot.engine.truth.TuningReport8618.section8618()) } catch (t: Throwable) { sb.append("  TUNING FAILED ").append(t.javaClass.simpleName).append('\n') }
         try { sb.append(com.lifecyclebot.engine.truth.PocketLedger8610.topPockets8618()) } catch (t: Throwable) { sb.append("  POCKETS FAILED ").append(t.javaClass.simpleName).append('\n') }
+        // V5.0.9575 — the chart library's read of each new coin from its first seconds, against named coins (ChartReader7950.pathSection9575)
+        sb.append("\n===== CHART LIBRARY, COIN BY COIN (§9575) — each new coin's path so far against named coins at the same second of their lives, and what each then did; shadow =====\n")
+        try { sb.append(com.lifecyclebot.engine.chart.ChartReader7950.pathSection9575()) } catch (t: Throwable) { sb.append("  CHART PATHS FAILED ").append(t.javaClass.simpleName).append('\n') }
         // V5.0.9395 — every runner of the day on its own line (RunnerCapture8017.coinSection9395)
         sb.append("\n===== RUNNERS, COIN BY COIN (§9395) — every 4x+ runner of the last 24 h: what each lane said, what stopped it, what was banked =====\n")
         try { sb.append(com.lifecyclebot.engine.truth.RunnerCapture8017.coinSection9395()) } catch (t: Throwable) { sb.append("  RUNNERS FAILED ").append(t.javaClass.simpleName).append('\n') }

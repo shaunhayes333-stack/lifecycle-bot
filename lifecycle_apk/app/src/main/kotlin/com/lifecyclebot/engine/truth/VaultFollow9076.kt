@@ -55,6 +55,8 @@ object VaultFollow9076 {
         @Volatile var untilMs = firstMs + HOLD_MS_9076
         @Volatile var lastPointMs = 0L
         @Volatile var lastAskMs = 0L
+        /** V5.0.9515 — the latest decision on the coin (the cadence runs from it, not from the first decision). */
+        @Volatile var lastDecisionMs9515 = firstMs
         @Synchronized fun add(atMs: Long, usd: Double): Boolean {
             if (!(usd.isFinite() && usd > 0.0) || atMs < firstMs) return false
             val s = ((atMs - firstMs) / 1000L).toInt()
@@ -136,12 +138,14 @@ object VaultFollow9076 {
             follows.computeIfAbsent(m) { followed.incrementAndGet(); Series9076(atMs) }
         }
         if (atMs + HOLD_MS_9076 > s.untilMs) s.untilMs = atMs + HOLD_MS_9076
+        redecided9515(s, atMs)
         ensureStarted9076()
     }
 
-    /** Full: the follow furthest past its first four hours gives its place (its 4 h read is behind it). */
+    /** Full: the follow furthest past four hours since its latest decision gives its place (its 4 h read is behind it). */
     private fun makeRoom9076(nowMs: Long): Boolean {
-        val victim = follows.entries.filter { nowMs - it.value.firstMs > 4L * 3_600_000L }.minByOrNull { it.value.firstMs } ?: return false
+        // V5.0.9515 — measured from the latest decision (was the first): a coin decided a minute ago keeps its follow
+        val victim = follows.entries.filter { nowMs - it.value.lastDecisionMs9515 > 4L * 3_600_000L }.minByOrNull { it.value.lastDecisionMs9515 } ?: return false
         return follows.remove(victim.key, victim.value).also { if (it) ended.incrementAndGet() }
     }
 
@@ -196,7 +200,7 @@ object VaultFollow9076 {
             if (inp.readInt() != 9076) return emptyList()
             repeat(inp.readInt()) {
                 val m = inp.readUTF(); val first = inp.readLong(); val until = inp.readLong(); val n = inp.readInt()
-                val s = Series9076(first).also { it.untilMs = until }
+                val s = Series9076(first).also { it.untilMs = until; it.lastDecisionMs9515 = latestDecisionOf9515(first, until) }
                 for (i in 0 until n) { val t = inp.readInt(); val p = inp.readFloat(); s.add(first + t * 1000L, p.toDouble()) }
                 if (nowMs <= until) out += m to s
             }
@@ -241,14 +245,14 @@ object VaultFollow9076 {
         val due = ArrayList<Pair<String, Series9076>>()
         for ((m, s) in follows) {
             if (nowMs > s.untilMs) { if (follows.remove(m, s)) ended.incrementAndGet(); continue }
-            val cadence = cadenceMs9076(nowMs - s.firstMs)
+            val cadence = cadenceMs9076(nowMs - s.lastDecisionMs9515)   // V5.0.9515 — was nowMs - s.firstMs
             if (nowMs - s.lastPointMs < cadence) continue
             val free = freshUsd9076(m, nowMs, cadence)
             if (free.isFinite() && free > 0.0) { if (s.add(nowMs, free)) { points.incrementAndGet(); passive.incrementAndGet() }; continue }
             if (nowMs - s.lastAskMs >= cadence) due += m to s
         }
         if (due.isEmpty()) return
-        due.sortBy { maxOf(it.second.lastPointMs, it.second.lastAskMs) }
+        due.sortWith(compareBy<Pair<String, Series9076>>({ if (decidedRecently9515(it.second.lastDecisionMs9515, nowMs)) 0 else 1 }, { maxOf(it.second.lastPointMs, it.second.lastAskMs) }))
         val (curve, pool) = due.partition { curveCoin9076(it.first) }
         val curveBudget = CURVE_BATCH_9076 * CURVE_CALLS_PER_TICK_9076
         if (curve.size > curveBudget) behind.addAndGet((curve.size - curveBudget).toLong())
@@ -300,6 +304,32 @@ object VaultFollow9076 {
             "\"was\":" + JSONObject.quote(reason.substringBefore(':').substringBefore('/')) + "}}"
     }
 
+    // ── V5.0.9515 §THE_CADENCE_RUNS_FROM_THE_LATEST_DECISION ──
+    // 14 Dec capture: following=4,000 (cap) behind=31,255 rejected{NO_CLOSE=440, NO_ENTRY=195, NOT_FOLLOWED=142, GAP=45}. The
+    // cadence ran from the coin's FIRST decision, so a coin decided again hours later was read every 10 min and its new row
+    // had no point within 60 s of the decision (NO_ENTRY). It now runs from the latest decision (30 s for an hour after it),
+    // and a follow with a decision in the last [RECENT_DECISION_MS_9515] (EdgeTruth9248's entry window: 5 s + 60 s) is read
+    // first in the tick's order. Path definitions (entry window, gaps, horizon) are unchanged.
+    internal const val RECENT_DECISION_MS_9515 = EdgeTruth9248.ENTRY_DELAY_MS_9248 + ENTRY_WINDOW_MS_9076
+    private val refollowed9515 = AtomicLong(0L)
+
+    /** Pure: the latest decision a restored series carries (its hold ends [HOLD_MS_9076] after it), never before [firstMs]. */
+    internal fun latestDecisionOf9515(firstMs: Long, untilMs: Long): Long = maxOf(firstMs, untilMs - HOLD_MS_9076)
+
+    /** Pure: was the latest decision inside [RECENT_DECISION_MS_9515] of [nowMs]? */
+    internal fun decidedRecently9515(lastDecisionMs: Long, nowMs: Long): Boolean = nowMs - lastDecisionMs in 0L..RECENT_DECISION_MS_9515
+
+    /** Pure: does a decision at [atMs] bring back a cadence that had widened since [priorDecisionMs]? */
+    internal fun refollows9515(priorDecisionMs: Long, atMs: Long): Boolean =
+        atMs > priorDecisionMs && cadenceMs9076(atMs - priorDecisionMs) > cadenceMs9076(0L)
+
+    private fun redecided9515(s: Series9076, atMs: Long) {
+        val prior = s.lastDecisionMs9515
+        if (atMs <= prior) return
+        if (refollows9515(prior, atMs)) refollowed9515.incrementAndGet()
+        s.lastDecisionMs9515 = atMs
+    }
+
     private fun reject9076(why: String) { rejected.computeIfAbsent(why) { AtomicLong(0L) }.incrementAndGet() }
 
     private fun perMin9076(n: Long, nowMs: Long): String {
@@ -311,6 +341,7 @@ object VaultFollow9076 {
         "vaultFollow9076[following=${follows.size} followed=${followed.get()} restored=${loaded9076.get()} ended=${ended.get()} overflow=${overflow.get()} points=${points.get()} " +
             "free=${passive.get()} curveCalls=${curveCalls.get()} (${perMin9076(curveCalls.get(), nowMs)}/min) curveAnswers=${curveAnswers.get()} " +
             "poolAsks=${poolAsks.get()} (${perMin9076(poolAsks.get(), nowMs)}/min) behind=${behind.get()} rowsWitnessed=${upgraded.get()} " +
+            "refollowed9515=${refollowed9515.get()} recentFirst9515=${follows.values.count { decidedRecently9515(it.lastDecisionMs9515, nowMs) }} " +
             "rejected{${rejected.entries.sortedByDescending { it.value.get() }.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" }}} " +
             "rule=every meme-lane decision's coin read on chain (curve or vaults) every 30 s / 60 s / 10 min to 24 h; a sampled or unpriced row is refiled from that path when it has a point within 60 s of the decision, one at the horizon and no gap over three cadences]"
 
@@ -318,5 +349,5 @@ object VaultFollow9076 {
     internal fun points9077(mint: String): List<Pair<Long, Double>>? = follows[mint.trim()]?.points()
 
     internal fun seriesForTest9076(mint: String, firstMs: Long): Series9076 = Series9076(firstMs).also { follows[mint] = it }
-    internal fun resetForTest9076() { follows.clear(); rejected.clear(); upgraded.set(0L); followed.set(0L); overflow.set(0L) }
+    internal fun resetForTest9076() { follows.clear(); rejected.clear(); upgraded.set(0L); followed.set(0L); overflow.set(0L); refollowed9515.set(0L) }
 }

@@ -7,8 +7,9 @@ package com.lifecyclebot.engine.truth
  * Nothing here sizes, admits, refuses or closes a trade. A scenario is not an account-growth forecast.
  */
 object GrowthObjective9512 {
-    private const val START_USD_9512 = 25.0
-    private const val GOAL_USD_9512 = 1_000_000.0
+    // V5.0.9578 — the start and the goal are GrowthLadder9578's (R162): one copy.
+    private const val START_USD_9512 = GrowthLadder9578.START_USD_9578
+    private const val GOAL_USD_9512 = GrowthLadder9578.GOAL_USD_9578
     private const val MIN_STAKE_PCT_9512 = 0.5
 
     /** [principalSol] is an observed return denominator, when supplied. Never infer a balance from it. */

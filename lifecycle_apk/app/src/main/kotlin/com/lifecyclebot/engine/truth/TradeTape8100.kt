@@ -305,7 +305,14 @@ object TradeTape8100 {
      * care filter) both use it; the verdict is returned so a print taken through it once is not judged twice.
      */
     fun launchEvidence8750(mint: String, priceSol: Double, sol: Double, tokenQty: Double, isBuy: Boolean, src: String, sig: String,
-                           eventMs: Long, recvMs: Long, basis: PrintWitness8750.Basis, wallet: String = "", venue: String = ""): PrintWitness8750.Verdict {
+                           eventMs: Long, recvMs: Long, basis: PrintWitness8750.Basis, wallet: String = "", venue: String = "",
+                           backfill9515: Boolean = false): PrintWitness8750.Verdict {
+        // V5.0.9515 — a print stamped ahead of this clock by no more than FUTURE_STAMP_TOL_MS_9515 is taken at its receipt
+        if (recvMs > 0L && eventMs > recvMs) {
+            val at9515 = admitStamp9515(eventMs, recvMs)
+            if (at9515 < 0L) return PrintWitness8750.Verdict.OUT_OF_BAND
+            return launchEvidence8750(mint, priceSol, sol, tokenQty, isBuy, src, sig, at9515, recvMs, basis, wallet, venue, backfill9515)
+        }
         // A future event is not a recent trade and must never seed the witness or launch path.
         if (recvMs <= 0L || eventMs < 0L || eventMs > recvMs) return PrintWitness8750.Verdict.OUT_OF_BAND
         var lap9209 = System.nanoTime()   // V5.0.9209 — each step of this route is timed (FanoutClock9209); measured only
@@ -341,7 +348,9 @@ object TradeTape8100 {
                 sol.isFinite() && sol > 0.0 && available9058-eventMs in 0L..5_000L)
                 com.lifecyclebot.engine.market.BuyerFlow8666.noteBeforeWake9058(mint, wallet, sol, isBuy,
                     eventMs, sig, recvMs, available9058)
-            LaunchHour8628.trade(mint, eventMs, sig, isBuy, sol, tokenQty, priceSol, recvMs, src, wallet, venue)
+            // V5.0.9515 — a REST backfill print is history: filed as such, never read as a live (late) print
+            if (backfill9515) LaunchHour8628.trade(mint, eventMs, sig, isBuy, sol, tokenQty, priceSol, recvMs, src, wallet, venue, historyOnly = true)
+            else LaunchHour8628.trade(mint, eventMs, sig, isBuy, sol, tokenQty, priceSol, recvMs, src, wallet, venue)
             lap9209 = FanoutClock9209.lap(FanoutClock9209.LAUNCH_HOUR, lap9209)
             // V5.0.8861 — the runner model reads the print exactly as the tape stores it (the stored price, a signed print only)
             if (sig.isNotBlank()) LaunchHour8628.observedPrice8642(sol, tokenQty, priceSol)?.let { stored ->
@@ -357,19 +366,22 @@ object TradeTape8100 {
             lap9209 = FanoutClock9209.lap(FanoutClock9209.OWN_BARS, lap9209)
             LaunchFacts8840.onPrint8840(mint, eventMs, priceSol, sol, isBuy, wallet, sig, recvMs)   // V5.0.8840 — the launch's chain facts
             lap9209 = FanoutClock9209.lap(FanoutClock9209.LAUNCH_FACTS, lap9209)
-            LaunchSniper8748.onPrint8748(mint, eventMs, priceSol, isBuy, recvMs, sig, sol, wallet)   // V5.0.8748 / 8828 — live prints only (it checks the lag)
+            if (backfill9515) backfillKeptOutOfLive9515(eventMs, recvMs)   // V5.0.9515 — the sniper, the milestone wake and the paper tick are live-only
+            else LaunchSniper8748.onPrint8748(mint, eventMs, priceSol, isBuy, recvMs, sig, sol, wallet)   // V5.0.8748 / 8828 — live prints only (it checks the lag)
             lap9209 = FanoutClock9209.lap(FanoutClock9209.SNIPER, lap9209)
             BaseBreakout8995.onPrint8995(mint, eventMs, recvMs, priceSol, isBuy, sol)   // V5.0.8995 — the base breakout past the first hour, every venue
             lap9209 = FanoutClock9209.lap(FanoutClock9209.BASE_BREAKOUT, lap9209)
-            LaunchPrints8942.onPrint8942(mint, eventMs)   // V5.0.8942 — feature publication precedes the milestone wake
-            try { ProbationPrice9514.onPrint9514(mint, eventMs, priceSol) } catch (_: Throwable) {}   // V5.0.9514 — a parked coin's own price
-            // V5.0.9599 — a followed coin's own curve print marks it now (was: the labeler's 5 s sweep, when a mark existed)
-            try { if (EarlyDesk9600.tracks9600(mint)) EarlyDesk9600.onPrint9600(mint, eventMs, priceSol, recvMs, venue) } catch (_: Throwable) {}   // V5.0.9600
-            try { if (SurvivorFollow9582.follows9599(mint, venue)) SurvivorFollow9582.onPrint9599(mint, eventMs, priceSol, recvMs, venue,
-                com.lifecyclebot.engine.WalletManager.labelSolPrice8580(recvMs)) } catch (_: Throwable) {}
+            if (!backfill9515) {   // V5.0.9515 — a REST backfill print is history: it never marks a live follow, a parked price or the milestone wake
+                LaunchPrints8942.onPrint8942(mint, eventMs)   // V5.0.8942 — feature publication precedes the milestone wake
+                try { ProbationPrice9514.onPrint9514(mint, eventMs, priceSol) } catch (_: Throwable) {}   // V5.0.9514 — a parked coin's own price
+                // V5.0.9599 — a followed coin's own curve print marks it now (was: the labeler's 5 s sweep, when a mark existed)
+                try { if (EarlyDesk9600.tracks9600(mint)) EarlyDesk9600.onPrint9600(mint, eventMs, priceSol, recvMs, venue) } catch (_: Throwable) {}   // V5.0.9600
+                try { if (SurvivorFollow9582.follows9599(mint, venue)) SurvivorFollow9582.onPrint9599(mint, eventMs, priceSol, recvMs, venue,
+                    com.lifecyclebot.engine.WalletManager.labelSolPrice8580(recvMs)) } catch (_: Throwable) {}
+            }
             // V5.0.8756 — a witnessed print is also the fast exit's tick (the paper book stops on the print, not the next sweep)
             // and, with its wallet, the graded smart-money signal's input.
-            try { MemePaperTrader8544.onPrint8756(mint, priceSol, eventMs) } catch (_: Throwable) {}
+            if (!backfill9515) try { MemePaperTrader8544.onPrint8756(mint, priceSol, eventMs) } catch (_: Throwable) {}
             if (wallet.isNotBlank()) try { SmartMoney8756.onPrint8756(mint, wallet, eventMs, isBuy, sol, recvMs) } catch (_: Throwable) {}
             FanoutClock9209.lap(FanoutClock9209.PAPER_AND_SMART, lap9209)
           }
@@ -400,8 +412,12 @@ object TradeTape8100 {
         priceBasis8750: PrintWitness8750.Basis = PrintWitness8750.Basis.TRADE_RATIO,
         witness8750: PrintWitness8750.Verdict? = null,
         historyOnly8751: Boolean = false,
+        backfill9515: Boolean = false,
     ): Boolean {
         if (mint.isBlank() || !priceSol.isFinite() || priceSol <= 0.0) return false
+        if (recvMs > 0L && eventMs > recvMs)   // V5.0.9515 — the same future-stamp tolerance as the witnessed route
+            return admitStamp9515(eventMs, recvMs).let { at -> at >= 0L && note8285(mint, priceSol, sol, tokenQty, isBuy, source, pool, signature,
+                at, recvMs, wallet, priceBasis8750, witness8750, historyOnly8751, backfill9515) }
         if (recvMs <= 0L || eventMs < 0L || eventMs > recvMs || (historyOnly8751 && eventMs == 0L)) return false
         val src = MemoryBounds8289.intern8289(source.ifBlank { "other" })
         val sig = signature.trim()
@@ -415,7 +431,7 @@ object TradeTape8100 {
             PrintWitness8750.check8750(mint, priceSol, sol, tokenQty, if (eventMs > 0L) eventMs else recvMs, recvMs, priceBasis8750, src, sig, wallet)
         else {
             try {
-                launchEvidence8750(mint, priceSol, sol, tokenQty, isBuy, src, sig, eventMs, recvMs, priceBasis8750, wallet, resolvedPool)
+                launchEvidence8750(mint, priceSol, sol, tokenQty, isBuy, src, sig, eventMs, recvMs, priceBasis8750, wallet, resolvedPool, backfill9515)
             } finally {
                 reusedKey9652 = lastSigKey9652.get()
                 lastSigKey9652.remove()
@@ -473,9 +489,10 @@ object TradeTape8100 {
         val cleanQty = if (tokenQty.isFinite() && tokenQty > 0.0) tokenQty else 0.0
         add8169(mint, at, priceSol, cleanSol, isBuy, false, src, resolvedPool, recvMs, cleanQty, false, eventKnown)
         val q = tapes[mint]
+        val live9515 = !historyOnly8751 && !backfill9515   // V5.0.9515 — a REST backfill print is history here too
         val newest = q != null && synchronized(q) { q.size > 0 && q.lastAtMs() == at }
-        val needExecutedTrade = !historyOnly8751 && newest && cleanSol > 0.0 && cleanQty > 0.0 && recvMs - at in 0L..5_000L && onExecutedTrade != null
-        val needLabTrade = !historyOnly8751 && eventKnown && sig.isNotBlank() &&
+        val needExecutedTrade = live9515 && newest && cleanSol > 0.0 && cleanQty > 0.0 && recvMs - at in 0L..5_000L && onExecutedTrade != null
+        val needLabTrade = live9515 && eventKnown && sig.isNotBlank() &&
             (verdict8750 == PrintWitness8750.Verdict.RESERVES || verdict8750 == PrintWitness8750.Verdict.WITNESSED) &&
             cleanQty > 0.0 && cleanSol > 0.0
         if (needExecutedTrade || needLabTrade) {
@@ -484,10 +501,52 @@ object TradeTape8100 {
             if (needExecutedTrade && freshExecutedMark(t, recvMs)) try { onExecutedTrade?.invoke(mint, t) } catch (_: Throwable) {}
             if (needLabTrade) try { NativeZoneLab9058.witnessedTrade9058(mint, t) } catch (_: Exception) {}
         }
-        if (!historyOnly8751 && eventKnown && cleanSol > 0 && cleanQty > 0)
+        if (live9515 && eventKnown && cleanSol > 0 && cleanQty > 0)
             com.lifecyclebot.network.HeliusCurveTape8354.onValidEvent8386(mint, eventMs, recvMs)
         return true
     }
+
+    // ── V5.0.9515 §A_PRINT_AHEAD_OF_THE_PHONE_CLOCK_IS_STILL_A_PRINT — the 14 Dec 22:01 capture: eventMs > recvMs refused
+    //    >= 1,068 fresh prints as OUT_OF_BAND (chain second stamped ahead of the phone clock). The live consumers already
+    //    take a print up to 5 s ahead (LaunchSniper8748 / RunnerModel8861 / LaunchAge9073 / SmartMoney8756: -5_000L); the
+    //    tape now takes it at its receipt within that, and refuses beyond it as FUTURE_STAMP_9515, the skew counted. ──
+    internal const val FUTURE_STAMP_TOL_MS_9515 = 5_000L
+    private val SKEW_EDGES_MS_9515 = longArrayOf(1_000L, 2_000L, 5_000L)
+    private val skewHist9515 = java.util.concurrent.atomic.AtomicLongArray(SKEW_EDGES_MS_9515.size + 1)
+    private val futureAccepted9515 = AtomicLong(0L)
+    private val futureRefused9515 = AtomicLong(0L)
+    private val backfillKeptOut9515 = AtomicLong(0L)
+
+    /** Pure: the time a print stamped [eventMs] and received [recvMs] is taken at; -1 = refused (FUTURE_STAMP_9515). */
+    internal fun stampAt9515(eventMs: Long, recvMs: Long): Long = when {
+        eventMs <= recvMs -> eventMs
+        eventMs - recvMs <= FUTURE_STAMP_TOL_MS_9515 -> recvMs
+        else -> -1L
+    }
+
+    /** [stampAt9515], with the skew of every print stamped ahead counted. */
+    internal fun admitStamp9515(eventMs: Long, recvMs: Long): Long {
+        val at = stampAt9515(eventMs, recvMs)
+        if (eventMs > recvMs) {
+            val skew = eventMs - recvMs
+            skewHist9515.incrementAndGet(SKEW_EDGES_MS_9515.indexOfFirst { skew < it }.let { if (it < 0) SKEW_EDGES_MS_9515.size else it })
+            (if (at < 0L) futureRefused9515 else futureAccepted9515).incrementAndGet()
+            if (at < 0L) try { PipelineHealthCollector.labelInc("FUTURE_STAMP_9515") } catch (_: Throwable) {}
+        }
+        return at
+    }
+
+    /** launchEvidence8750: a REST backfill print kept out of the live consumers; its lag goes to the sniper's backfill histogram. */
+    private fun backfillKeptOutOfLive9515(eventMs: Long, recvMs: Long) {
+        backfillKeptOut9515.incrementAndGet()
+        LaunchSniper8748.noteBackfillLag9515(eventMs, recvMs)
+    }
+
+    /** Report: prints stamped ahead (taken / refused, by skew) and backfill prints kept out of the live consumers. */
+    internal fun line9515(): String = "futureStamp9515{taken=${futureAccepted9515.get()} refused=${futureRefused9515.get()} skew{" +
+        SKEW_EDGES_MS_9515.indices.joinToString(" ") { "<${SKEW_EDGES_MS_9515[it] / 1000}s=${skewHist9515.get(it)}" } +
+        " >=${SKEW_EDGES_MS_9515.last() / 1000}s=${skewHist9515.get(SKEW_EDGES_MS_9515.size)}} tol=${FUTURE_STAMP_TOL_MS_9515 / 1000}s} " +
+        "backfillKeptOutOfLive9515=${backfillKeptOut9515.get()}"
 
     /** V5.0.8285 — did [source] deliver a SIGNED print of [mint] inside [windowMs]? (signature dedup is then authoritative) */
     fun signedFrom8285(mint: String, source: String, nowMs: Long, windowMs: Long): Boolean =
@@ -1181,7 +1240,7 @@ object TradeTape8100 {
             "dupCrossFeed=${crossFeedDup8285.get()} dupSameFeed=${sameFeedDup8285.get()} unsigned=${unsigned8285.get()} " +
             "launchUnique8841=${launchPublishedCount8841.get()} launchDup8841=${launchDupCount8841.get()} launchConflict8841=${launchConflictCount8841.get()} " +
             "venueSplitReads=${venueSplitReads8285.get()} latency{${latencyLine8285()}} noEventTs{" +
-            noEventTs8285.entries.sortedBy { it.key }.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" } + "}]"
+            noEventTs8285.entries.sortedBy { it.key }.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" } + "} " + line9515() + "]"
 
     // ── V5.0.8289 / V5.0.9652 — memory census and pressure trim (MemoryGuard7977 registry) ──
     /** Primitive payload bytes per [TapeBuf9652] slot (2 longs + 3 doubles + 2 ints + 1 byte = 49 B, 0 GC object headers). */
@@ -1269,5 +1328,7 @@ object TradeTape8100 {
         priceOnly8285.set(0); inferred8285.set(0); venueSplitReads8285.set(0)
         readCache8681.clear(); tapeVersion8681.clear(); readCacheHits8681.set(0)
         lastSigKey9652.remove()
+        for (i in 0 until skewHist9515.length()) skewHist9515.set(i, 0L)
+        futureAccepted9515.set(0L); futureRefused9515.set(0L); backfillKeptOut9515.set(0L)
     }
 }

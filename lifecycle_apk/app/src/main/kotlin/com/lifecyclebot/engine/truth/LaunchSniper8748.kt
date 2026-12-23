@@ -151,6 +151,21 @@ object LaunchSniper8748 {
             " >=${LAG_EDGES_S.last()}s=${h[LAG_EDGES_S.size]} rule=prints by seconds between their chain time and their receipt here}"
     }
 
+    // V5.0.9515 — a REST backfill print (HeliusSwapCandles7819) never reaches [onPrint8748]: the capture's latePrints=385
+    // were its >= 15 s buckets (backfillTaped8307=520). Its lag (chain -> taped here) has its own histogram, same edges.
+    private val backfillLagHist9515 = java.util.concurrent.atomic.AtomicLongArray(LAG_EDGES_S.size + 1)
+
+    /** TradeTape8100.launchEvidence8750: one witnessed REST backfill print, chain time [eventMs], taped at [recvMs]. */
+    fun noteBackfillLag9515(eventMs: Long, recvMs: Long) {
+        val lagS = (recvMs - eventMs).coerceAtLeast(0L) / 1_000L
+        backfillLagHist9515.incrementAndGet(LAG_EDGES_S.indexOfFirst { lagS < it }.let { if (it < 0) LAG_EDGES_S.size else it })
+    }
+
+    /** Report: the backfill prints' lag, apart from the live tape lag. */
+    internal fun backfillLagLine9515(): String = "backfillLag9515{n=${(0 until backfillLagHist9515.length()).sumOf { backfillLagHist9515.get(it) }} " +
+        LAG_EDGES_S.indices.filter { backfillLagHist9515.get(it) > 0L }.joinToString(" ") { "<${LAG_EDGES_S[it]}s=${backfillLagHist9515.get(it)}" } +
+        " >=${LAG_EDGES_S.last()}s=${backfillLagHist9515.get(LAG_EDGES_S.size)} rule=REST history is never a live print}"
+
     /** The delay (ms) a rule must be graded at to be traded: tape lag p75 + decide-and-send, or measured trigger->landed p75. */
     fun requiredDelayMs8749(): Long {
         val measured = synchronized(landed) { if (landed.size >= 3) landed.sorted()[(landed.size * 3) / 4] else null }
@@ -733,7 +748,7 @@ object LaunchSniper8748 {
         val lag = "p50=${quantileMs8749(h, LAG_EDGES_S, 0.5)?.div(1000) ?: "-"}s p75=${quantileMs8749(h, LAG_EDGES_S, 0.75)?.div(1000) ?: "-"}s " +
             "p90=${quantileMs8749(h, LAG_EDGES_S, 0.9)?.div(1000) ?: "-"}s"
         val landedLine = synchronized(landed) { if (landed.isEmpty()) "-" else "n${landed.size} p50=${landed.sorted()[landed.size / 2] / 1000}s" }
-        return "sniper8748[launch:$mode base:$baseMode needDelay=${need / 1000}s tapeLag{$lag} armedLanded{$landedLine} tracked=${st.size} livePrints=${livePrints.get()} latePrints=${latePrints.get()} noBirth=${unborn.get()} ${lateFirstSightLine9212()} " +
+        return "sniper8748[launch:$mode base:$baseMode needDelay=${need / 1000}s tapeLag{$lag} armedLanded{$landedLine} tracked=${st.size} livePrints=${livePrints.get()} latePrints=${latePrints.get()} noBirth=${unborn.get()} ${lateFirstSightLine9212()} ${backfillLagLine9515()} " +
             "fires{shadow=${shadowFires.get()} armed=${armedFires.get()}} runNow8949=${runs8949.get()} admitted8949=${admits8949.get()} heldOnRuleStop8949=${held8949.get()} watchAdds=${watchAdds.get()} evidenceServed=${evidenceServed.get()} " +
             "attention8825{on=${LaunchReplay8744.attention8825()?.rule?.id ?: "none"} fires=${attentionFires.get()} watchlistAdds=${attentionAdds.get()}} " +
             "signals8828{${SignalReplay8828.proven8828(need)?.let { "ARMED ${it.key}" } ?: SignalReplay8828.shadow8828()?.let { "SHADOW ${it.key}" } ?: "none"} " +

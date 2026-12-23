@@ -111,6 +111,7 @@ def run(deps, wd, parent):
  object LaunchFacts8840 {fun needsCreateRecovery9310(m:String)=false;fun recoveredCreate9289(m:String,c:String,s:String,t:Long){}}
  object ChainConfirm8950 {fun rerun8957(m:String,t:Long,g:Long){}}
  object StoredBirth8418 {fun statusLine8418()=""}
+ object CanonicalTokenBirthTime7440 {fun statusLine9515()=""}   // V5.0.9712: the 5.0.9572 hydrator's status line names the birth owner; the parent never did
  object AdmissionBirth8144 {var published=0;fun existenceFloorMs8417(m:String):Long?=null;fun epochMs8144(t:Long)=t;fun notePumpCoinRecord8144(m:String,t:Long){};fun noteHistoryFloor8144(m:String,t:Long){};fun noteOldestSignature8144(m:String,t:Long){published++}}
  object MarketEvidence8346 {fun noteWalkSkippedKnown8346(){}}
  object LaunchBirth8169 {class Birth(val birthMs:Long);fun launchBirth8169(m:String,t:Long):Birth?=null}
