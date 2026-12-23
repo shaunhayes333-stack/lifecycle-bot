@@ -1,10 +1,10 @@
 {
-  "version": "5.0.9707",
-  "baseline": "fbc63284d2e3e050dbb9ac398d3e9a1f783c2472",
+  "version": "5.0.9708",
+  "baseline": "04a4d0f87dfb905febfa09cd00b10aefbad40add",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "A lane whose own live closes average below zero no longer refuses the individual tokens in it; each token is judged on its own evidence by the checks that read it. Trading results stay UNPROVEN until measured on the phone.",
+  "hypothesis": "No pooled record (lane, setup, stage, cell, cohort) refuses an individual token; each token is judged on its own evidence, and a sealed ticket dropped by the price band or watch-only is filed and graded on its own path. Trading results stay UNPROVEN until measured on the phone.",
   "authority": {
-    "entry": "The shut-lane refusal (EntryEconomics8329.laneRealisedRefusal8329) records its would-be refusal and returns null; the live local guard that read it (LIVE_LANE_REALISED_LOSING_8325) follows. No increase to limits, size or exposure; safety, liquidity, economics, chart, data, stop and ratchet checks unchanged. Owner instruction 23 Dec 2026, locked rule R193.",
+    "entry": "Pooled-record doors (PerCoinTruth9256 record doors, SelectionDoors8310) file the coin and count the would-be refusal and refuse nothing; the lane-shut refusal is record-only (5.0.9707). Own-coin chart, run, route and liquidity doors, safety, economics at actual route cost, price band and max slippage unchanged. No increase to stake, limits or exposure. Owner instruction 23 Dec 2026, locked rules R193 and R194.",
     "exit": "Refresh protection inputs after five seconds. Bind clock, lease, receipt and balance to the active lot. Preserve stops, ratchet, executable quote and minimum proceeds. An unknown sale stays pending.",
     "accounting": "Preserve unresolved journal records on disk. Reject ambiguous lot, timing and cost evidence. Retry confirmed delivery with matching identity. Missing proof never becomes a win."
   },
@@ -13,7 +13,8 @@
     "Earlier reserve refresh can add provider load. Keep the existing fallback and compare fresh marks, route availability, exits and adverse outcomes by lot.",
     "More conservative proof can lengthen recovery. Block promotion on any dropped journal record, duplicate fill, missing confirmed effect or unexplained change to a paired control.",
     "Denominator corrections can alter admission. Replay signed margin, cap, observed move and actual route costs before attributing any outcome. Preserve unknown, cold and exempt paths.",
-    "A losing lane keeps admitting tokens that its own checks pass. Watch each live entry in a lane with 3+ negative closes by token and lot, and roll back if the paired controls lose a winner or add an unexplained loss. Size, stop and ratchet are unchanged."
+    "A losing lane keeps admitting tokens that its own checks pass. Watch each live entry in a lane with 3+ negative closes by token and lot, and roll back if the paired controls lose a winner or add an unexplained loss. Size, stop and ratchet are unchanged.",
+    "Coins the pooled records would have refused now reach the live buy. Compare each live entry by token and lot with POOLED_RECORD_ONLY_9708 counts; roll back if a paired winner is lost or an unexplained loss is added. Stake, stop and ratchet are unchanged."
   ],
   "metrics": {
     "discovery": {
@@ -23,10 +24,10 @@
       "missing": "No matched candidate phone run. Retain incompletes and unresolved discovery observations. No live improvement claimed."
     },
     "buys": {
-      "mechanism": "A lane's own live record no longer refuses its tokens (R193).",
-      "measure": "Per token and lot: pair mint, lane, setup, decision time and any LANE_REALISED_RECORD_ONLY_9707 count with the fill or refusal that followed.",
-      "acceptance": "Every safety, economics, chart and data refusal unchanged; no paired winner lost and no unexplained loss added.",
-      "missing": "No phone report for this build. The 14:06 export has no row for the lane refusal, so no refused coin can be graded."
+      "mechanism": "No pooled record refuses a token (R194); dropped tickets are filed and graded per coin.",
+      "measure": "Per token and lot: pair mint, lane, setup, decision time and any POOLED_RECORD_ONLY_9708 or TICKET_DROPPED_ record with the fill or refusal that followed.",
+      "acceptance": "Every own-coin, safety, economics, price-band and slippage refusal unchanged; no paired winner lost and no unexplained loss added.",
+      "missing": "No phone report for this build. The exports carry no per-coin grade of what the pooled doors refused, so no refused coin can be graded."
     },
     "decision_delay": {
       "mechanism": "Use idle capacity for a single fresh owned review",
@@ -193,7 +194,9 @@
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/sell/HeldLotOwner9703.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/FloorWatch8856.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EntryEconomics8329.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EntryEconomics8329.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PerCoinTruth9256.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SelectionDoors8310.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -291,14 +294,19 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9703HeldLotOwnerTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9705SteadyChartTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9704ThinPoolLookTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9707LaneRecordIsNotAVetoTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9707LaneRecordIsNotAVetoTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9708PooledRecordOnlyTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9325LearnedGateOwnerTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EntryEconomics8329.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9707LaneRecordIsNotAVetoTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PerCoinTruth9256.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9708PooledRecordOnlyTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SelectionDoors8310.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9708PooledRecordOnlyTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EntryEconomics8329.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9708PooledRecordOnlyTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9708PooledRecordOnlyTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "37fbababe3fd1a6ea960f5f4cc0c494bf8aa9ce466e73fa814c8e0471db8d19d",
+    "tested_change": "d9caee5ce18ed66e3268dc23071be56ff0aa1b2f0af5b50f2c4ae4f7037e5c39",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],

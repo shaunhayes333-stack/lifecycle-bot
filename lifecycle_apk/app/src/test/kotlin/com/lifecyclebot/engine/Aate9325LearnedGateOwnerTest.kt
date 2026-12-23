@@ -43,7 +43,10 @@ class Aate9325LearnedGateOwnerTest {
     private lateinit var positives: ConcurrentHashMap<String, Long>
     private lateinit var savedPositives: Map<String, Long>
 
+    // V5.0.9708 (R194) — these tests exercise the retained pooled-record mechanism; production now defaults it to record-only.
+    private var oldPooledOnly9708 = true
     @Before fun setUp() {
+        oldPooledOnly9708 = PerCoinTruth9256.pooledRecordOnly9708; PerCoinTruth9256.pooledRecordOnly9708 = false
         oldApp = app.get(null); oldWorker = field(PerCoinTruth9256, "worker").get(PerCoinTruth9256)
         @Suppress("UNCHECKED_CAST")
         modeState = field(RuntimeModeAuthority, "state").get(RuntimeModeAuthority) as AtomicReference<RuntimeModeAuthority.Snapshot>
@@ -78,6 +81,7 @@ class Aate9325LearnedGateOwnerTest {
     }
 
     @After fun tearDown() {
+        PerCoinTruth9256.pooledRecordOnly9708 = oldPooledOnly9708
         if (::savedStats.isInitialized) { stats.clear(); stats.putAll(savedStats) }
         if (::savedLanes.isInitialized) { lanes.clear(); lanes.putAll(savedLanes) }
         if (::savedCells.isInitialized) { cells.clear(); cells.putAll(savedCells) }

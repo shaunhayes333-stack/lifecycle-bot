@@ -10,10 +10,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 EXECUTOR = ROOT / "app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt"
-# Refreshed V5.0.9706 for the V5.0.9703 rehydratePositionFromWallet change (a wallet-rebuilt sale names its own lot; +934 bytes, +10 lines).
-EXPECTED_BYTES = 2_256_446
-EXPECTED_LINES = 34_113
-EXPECTED_SHA256 = '2fb6829a28f3077f040a69c3c7ba777aff726e6cadb1394c9e0f41e7b9ddd670'
+# Refreshed V5.0.9708 for the observeOnlyLiveEntry change (a dropped sealed ticket is filed under its drop; +314 bytes, +2 lines).
+EXPECTED_BYTES = 2_256_760
+EXPECTED_LINES = 34_115
+EXPECTED_SHA256 = '83397ca55c77de0a869bdae329a6ed8b18bcbaf7f9817be942da7249c61af0c2'
 
 
 def main() -> None:

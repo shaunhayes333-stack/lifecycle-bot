@@ -332,6 +332,9 @@ object EntryEconomics8329 {
                 impactPct, intent.admissionProof?.hunterPick)?.let { reason ->
                 if (lastChase8726.size > 400) lastChase8726.clear()
                 lastChase8726[ts.mint] = "$source $reason approved=$approvedPrice routePrice=$px setup=${intent.admissionProof?.chosenSetup}"
+                // V5.0.9708 — a sealed ticket dropped by the price band is filed under that drop and graded on its own path
+                // (decision price kept above in lastChase8726): the record that says whether the band cost a coin its run.
+                try { ForwardReturnLabeler7731.noteOverriddenDoor8715(ts.mint, lane, "TICKET_DROPPED_$reason", nowMs) } catch (_: Throwable) {}
                 return com.lifecyclebot.engine.EntryContinuity8418.PREFIX + reason
             }
         }

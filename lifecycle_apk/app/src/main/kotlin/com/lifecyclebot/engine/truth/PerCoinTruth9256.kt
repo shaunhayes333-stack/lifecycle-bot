@@ -81,6 +81,19 @@ object PerCoinTruth9256 {
     internal val FLUID_TIMING_9461: List<String> = listOf("MEME_BUYS_THE_HIGH_8582", "CHASING_SPIKE_8065", "LIVE_RUNNER_STALE_COIN_8627",
         "CANONICAL_V3_SCORE_FLOOR_7243")   // V5.0.9462 — and the generic V3 score floor (FinalDecisionGate.playbookClearsFloor7937)
 
+    /**
+     * V5.0.9708 (R194) — owner, 23 Dec 2026, directive rules 3 and 4: "Never reject an individual token because other tokens
+     * performed poorly. Never use lane, setup, route, stage, cell or cohort profitability as independent entry rejection
+     * authority." A pooled-record door bound once the coins it had refused graded worse on their own paths: still the verdict
+     * of OTHER coins, laid on this one. In the live app those doors now file the coin and grade it (the record keeps growing,
+     * per coin) and never refuse it. The doors that read THIS coin's own chart, run, route or liquidity path stay as they were.
+     * [pooledRecordOnly9708] is the switch (the tests that exercise the retained mechanism set it false).
+     */
+    @Volatile internal var pooledRecordOnly9708: Boolean = true
+    internal val OWN_COIN_DOORS_9708: Set<String> = setOf("MEME_BUYS_THE_HIGH_8582", "CHASING_SPIKE_8065", "LIVE_RUNNER_STALE_COIN_8627",
+        "CANONICAL_V3_SCORE_FLOOR_7243", "LANE_LIQ_BAND_PATH_LOSING_9467", "MANDATE_MOVE_SPENT_9526")
+    internal fun pooledRecordDoor9708(door: String): Boolean = door.substringBefore("@CTX9325:").uppercase() !in OWN_COIN_DOORS_9708
+
     private const val CONTEXT_9325 = "@CTX9325:"
     private val contextChars9325 = Regex("[A-Z0-9_|@.\\-]+")
 
@@ -645,10 +658,14 @@ object PerCoinTruth9256 {
         // Only comparable, complete, identity-bearing lane/setup trials can certify a learned refusal.
         // Missing/corrupt/legacy evidence is advisory; it is not an additional first-mint buy requirement.
         val binds = context != null && recordReady9310() && recordProof9310.protects(context, nowMs, recordWritten9310)
-        (if (binds) bound else stoodAside).computeIfAbsent(door) { AtomicLong(0L) }.incrementAndGet()
-        if (!binds) try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("PER_COIN_TRUTH_STOOD_ASIDE_9256_$door") } catch (_: Throwable) {}
+        // V5.0.9708 (R194): a pooled record has proven the door, and it still refuses nothing; the coin is filed and graded.
+        val pooledOnly9708 = binds && pooledRecordOnly9708 && pooledRecordDoor9708(door)
+        val bindsNow9708 = binds && !pooledOnly9708
+        if (pooledOnly9708) try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("POOLED_RECORD_ONLY_9708_${door.substringBefore(CONTEXT_9325)}") } catch (_: Throwable) {}
+        (if (bindsNow9708) bound else stoodAside).computeIfAbsent(door) { AtomicLong(0L) }.incrementAndGet()
+        if (!bindsNow9708) try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("PER_COIN_TRUTH_STOOD_ASIDE_9256_$door") } catch (_: Throwable) {}
         return when {
-            binds -> SpentMove9526.Proof9527.CERTIFIED
+            bindsNow9708 -> SpentMove9526.Proof9527.CERTIFIED
             context == null -> SpentMove9526.Proof9527.MISSING_CONTEXT
             else -> SpentMove9526.Proof9527.LIVE_UNGRADED
         }
@@ -658,6 +675,7 @@ object PerCoinTruth9256 {
     fun certified9325(reason: String?, mint: String, lane: String, nowMs: Long,
                       setup: String? = null, mode: String? = null): Boolean {
         val door = door9256(reason) ?: return false
+        if (pooledRecordOnly9708 && pooledRecordDoor9708(door)) return false   // V5.0.9708 (R194): a pooled record certifies no refusal
         if (!live9256() || !recordReady9310()) return false
         val context = recordKey9310(door, mint, lane, nowMs, setup, mode) ?: return false
         return recordProof9310.protects(context, nowMs, recordWritten9310)

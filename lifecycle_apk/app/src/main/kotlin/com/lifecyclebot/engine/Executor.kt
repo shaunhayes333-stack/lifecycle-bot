@@ -20683,6 +20683,8 @@ class Executor(
                 )
                 PipelineHealthCollector.labelInc("LIVE_ENTRY_OBSERVED_ONLY")
                 PipelineHealthCollector.labelInc(reason)
+                // V5.0.9708 — a ticket dropped here is filed under its drop and graded on its own path (per coin).
+                try { com.lifecyclebot.engine.truth.ForwardReturnLabeler7731.noteOverriddenDoor8715(ts.mint, canon, "TICKET_DROPPED_$reason", System.currentTimeMillis()) } catch (_: Throwable) {}
             } catch (_: Throwable) {}
             lastLiveBuyStop8252[ts.mint] = "LIVE_ENTRY_OBSERVED_ONLY:$reason"
             return false

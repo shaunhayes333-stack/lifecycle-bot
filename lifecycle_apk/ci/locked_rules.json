@@ -6388,6 +6388,31 @@
           "approval": "Owner, 23 December 2026: \"Never reject an individual token because other tokens performed poorly. Never use lane, setup, route, stage, cell or cohort profitability as independent entry rejection authority.\""
         }
       ]
+    },
+    {
+      "id": "R194_NO_POOLED_RECORD_REFUSES_A_TOKEN_9708",
+      "rule": "No pooled record (lane, setup, stage, cell, cohort, tactic, timing, source, playbook, role) refuses a token. Such a door files the coin and grades it on its own path and never binds; the doors that read the coin's own chart, run, route or liquidity path keep their authority.",
+      "owner": "Owner, 23 December 2026: \"Never reject an individual token because other tokens performed poorly. Never use lane, setup, route, stage, cell or cohort profitability as independent entry rejection authority.\" And: \"nothing left staged\".",
+      "evidence": "5.0.9700 report and 14:06 hours export: the record doors leave no graded row per coin to separate a refused winner from a refused loser. Compliance with the owner rule, no profit claim. Aate9708PooledRecordOnlyTest.",
+      "datamap": "## 5.0.9708. No pooled record refuses a token; dropped tickets are filed (R194)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/PerCoinTruth9256.kt",
+          "contains": "@Volatile internal var pooledRecordOnly9708: Boolean = true"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/PerCoinTruth9256.kt",
+          "contains": "if (pooledRecordOnly9708 && pooledRecordDoor9708(door)) return false"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9708",
+          "change": "New.",
+          "datamap": "## 5.0.9708. No pooled record refuses a token; dropped tickets are filed (R194)",
+          "approval": "Owner, 23 December 2026: \"Never reject an individual token because other tokens performed poorly.\" and \"nothing left staged\"."
+        }
+      ]
     }
   ]
 }

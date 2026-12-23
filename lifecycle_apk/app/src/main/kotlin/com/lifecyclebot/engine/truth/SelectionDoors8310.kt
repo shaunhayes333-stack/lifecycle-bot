@@ -72,6 +72,13 @@ object SelectionDoors8310 {
     private fun laneLosing8310(lane: String): Boolean =
         try { LiveConfidence8296.losing8296(LiveConfidence8296.recentFor8296(lane)) } catch (_: Throwable) { false }
 
+    /** V5.0.9708 (R194) — what a pooled-record door would have refused, counted by name; it refuses nothing. */
+    private fun recordOnly9708(door: String, lane: String) {
+        recordOnly8310.computeIfAbsent("$door@$lane") { AtomicLong(0) }.incrementAndGet()
+        try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("SELECTION_RECORD_ONLY_9708_${door}_$lane") } catch (_: Throwable) {}
+    }
+    private val recordOnly8310 = ConcurrentHashMap<String, AtomicLong>()
+
     private fun refuse8310(door: String, lane: String): String {
         refusals8310.computeIfAbsent("$door@$lane") { AtomicLong(0) }.incrementAndGet()
         try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("SELECTION_DOOR_8310_${door}_$lane") } catch (_: Throwable) {}
@@ -87,11 +94,12 @@ object SelectionDoors8310 {
         val ticket = try { com.lifecyclebot.engine.RunnerTicket8073.isTicket8073(ts.mint, nowMs) } catch (_: Throwable) { false }
         if (!setup.isNullOrBlank()) {
             val rr = try { com.lifecyclebot.engine.cortex.Cortex7885.setupRealised8187(lane, setup) } catch (_: Throwable) { null }
-            if (rr != null && rr.size >= 2 && setupLiveLosing8310(rr[0], rr[1])) return refuse8310("SETUP_LIVE_RECORD_NEGATIVE_8310", lane)
+            // V5.0.9708 (R194) — owner, 23 Dec 2026: a setup's closes on other coins refuse no token. Counted, never returned.
+            if (rr != null && rr.size >= 2 && setupLiveLosing8310(rr[0], rr[1])) recordOnly9708("SETUP_LIVE_RECORD_NEGATIVE_8310", lane)
         }
         if (!ticket && laneLosing8310(lane)) {
             val st = try { ForwardReturnLabeler7731.cellStatFor(ts, lane, nowMs) } catch (_: Throwable) { null }
-            if (st != null && tailOnly8310(st.meanNet60Pct, st.winRate60, st.runnerRate60)) return refuse8310("TAIL_CELL_UNCONFIRMED_LOSING_LANE_8310", lane)
+            if (st != null && tailOnly8310(st.meanNet60Pct, st.winRate60, st.runnerRate60)) recordOnly9708("TAIL_CELL_UNCONFIRMED_LOSING_LANE_8310", lane)
         }
         return null
     }
@@ -112,8 +120,8 @@ object SelectionDoors8310 {
                 true
             }
             TicketDoor8310.SUSPENDED -> {
-                refuse8310("RUNNER_TICKET_RECORD_LOSING_8310", "ANY")
-                false
+                recordOnly9708("RUNNER_TICKET_RECORD_LOSING_8310", "ANY")   // V5.0.9708 (R194): the ticket book's closes refuse no ticket
+                true
             }
         }
     }
