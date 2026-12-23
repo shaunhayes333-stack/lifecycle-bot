@@ -1,10 +1,10 @@
 {
-  "version": "5.0.9712",
-  "baseline": "d327c8847a610360251452b2a8e350e5275fdfc2",
+  "version": "5.0.9713",
+  "baseline": "f1afc4907bbcf41b290c2ca05d21177861d1c693",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "Recover PR 110 (5.0.9581, which contains the 9580 branch): the launch replay starts on the bot's own loop instead of only when a report is opened, so the proofs the launch sniper and the launch-age test read refresh every half hour; and the chart library gains a SHADOW path read that labels each named coin from its first seconds. Per-coin evidence only; trading results stay UNPROVEN until measured on the phone.",
+  "hypothesis": "Recover PR 112 (5.0.9578): the growth ladder's rung tracker, report rows and stake calculation, with the stake no longer assigned as the live order size (superseded live on the owner's 24 Dec instruction, because it overrode the lane's and the setup's grown stakes). Reads no lane record and no average over coins. Trading results stay UNPROVEN until measured on the phone.",
   "authority": {
-    "entry": "A lane can arm or disarm on a refreshed proof without a report being opened (LaunchSniper8748 and LaunchAge9073 read proofs that now refresh every half hour). The arming rules, thresholds, size, limits and every safety, sellability, economics, price-band, slippage and wallet control are unchanged; the new chart path read is shadow only and holds no order authority. Owner instruction of 17 December 2026 quoted in locked rule R164; locked rules R147 and R164 recovered. Downside: more background work on the bot loop, held while memory is HARD or CRITICAL.",
+    "entry": "No live size authority is added: GrowthLadderLive9578.seal9578 is called in FinalDecisionGate for its tracker and report rows but its result is not assigned; the order size stays set by SmallStake9517 (R142) and SetupStake9636 (R190) inside the risk size. Locked rule R162 recovered and superseded live; owner instruction 24 December 2026 \"any rules that dont make sense change.\" Downside: the ladder's earned-size discipline is not applied and its would-be stake per lot is not recorded.",
     "exit": "Refresh protection inputs after five seconds. Bind clock, lease, receipt and balance to the active lot. Preserve stops, ratchet, executable quote and minimum proceeds. An unknown sale stays pending.",
     "accounting": "Preserve unresolved journal records on disk. Reject ambiguous lot, timing and cost evidence. Retry confirmed delivery with matching identity. Missing proof never becomes a win."
   },
@@ -18,7 +18,8 @@
     "A harness stub that differs from production can pass CI while production differs. The stub states the production default (true) and only the own-coin mandate door keeps authority; the full Kotlin suite and the spent-move comparison (144 frozen cases, 36 flips, 0 unexplained) run on the same tree.",
     "More exit-safe curve coins reach the lanes: compare each by token and lot against the coins the final gate refuses on its own evidence; roll back on any unexplained loss or lost paired winner.",
     "A live consumer that depended on a backfilled print now waits for a live one: compare discovery-to-decision per token against the previous build and roll back on any lost paired winner.",
-    "The launch replay now runs on the bot loop: compare cycle time and GC blocking per report against the previous build and hold or roll back if either rises."
+    "The launch replay now runs on the bot loop: compare cycle time and GC blocking per report against the previous build and hold or roll back if either rises.",
+    "The ladder seal is called but not assigned: check each live lot's stake is unchanged against 5.0.9712 and the rung rows still reconcile."
   ],
   "metrics": {
     "discovery": {
@@ -58,10 +59,10 @@
       "missing": "No matched candidate phone run. Retain incompletes and unresolved profit capture observations. No live improvement claimed."
     },
     "net_equity": {
-      "mechanism": "Join exact economic parents and quarantine conflicting costs",
-      "measure": "Match buy, partials, fees, rent, wallet deltas and remaining basis per lot.",
-      "acceptance": "Require reconciled wallet equity and landed automated results separated from manual, paper and shadow.",
-      "missing": "No matched candidate phone run. Retain incompletes and unresolved net equity observations. No live improvement claimed."
+      "mechanism": "Growth ladder rung tracker and per-coin rows (R162), report only; order size set by R142 and R190.",
+      "measure": "Per lot: the stake sealed by R142/R190, the rung at the time and the rung's closes.",
+      "acceptance": "No lot above the risk size or under the sealed minimum; rung rows reconcile to the closed lots; no stake change against 5.0.9712.",
+      "missing": "No phone report for this build. The ladder's would-be stake per lot is not recorded, so its earned-size discipline cannot be graded from this build."
     }
   },
   "sources": [
@@ -310,20 +311,20 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9575ChartPathShadowTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9575ChartPathTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9581ReplayStartsItselfTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9171LiveLearnersRunTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9171LiveLearnersRunTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9578GrowthLadderTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9581ReplayStartsItselfTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/EngineBudget9133.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9581ReplayStartsItselfTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PipelineHealthCollector.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9581ReplayStartsItselfTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/chart/ChartLibrary7950.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9575ChartPathTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/chart/ChartReader7950.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9575ChartPathTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/chart/PathShape9575.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9575ChartPathTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchReplay8744.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9581ReplayStartsItselfTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9578GrowthLadderTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TradePath9074.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9578GrowthLadderTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EconomicScorecard9037.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9578GrowthLadderTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/GrowthLadder9578.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9578GrowthLadderTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/GrowthLadderLive9578.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9578GrowthLadderTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/GrowthObjective9512.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9578GrowthLadderTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "b3f0ac79fff53f018474b870f3d06c6984fca33d751f56389f9525c58aade685",
+    "tested_change": "367f7737173a7e77f46468159f30c27d1686455c2d5b06c84edb880d0fbb0962",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],

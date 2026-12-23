@@ -11138,3 +11138,47 @@ Harness stub, found by the local gate (not by reading): `ci/test_discovery_9645.
 
 Test pin moved, intent kept: `Aate9035LaunchReplayTurnTest` pins that the SOL-price check stays outside the measured block. The branch added `replayed9581 = false;` to that same statement (a pass with no price replayed nothing, so it does not spend the half-hour gap) and did not update the pin, so the branch's own CI could not pass. The pinned text is now the new statement; the position assertion (before the measured block) is unchanged. Both pins sit on the same line of `LaunchReplay8744.kt`.
 
+## The growth ladder: 16 rungs from $25 to $1,000,000, live size earned by the account's own closes (9578)
+
+Owner, 14 December 2026 Brisbane: "give me something specifically around the $25 starting balance to $1,000,000 target"; "start it but actually make it work!!!! no aggregate data bullshit".
+
+Where the account stands (phone report, build 5.0.9546, 15 December 16:29 Brisbane): marked live equity 0.2912 SOL at $55.01 = $16.02. That is under the $25 start line, $8.98 (56.07 %) short of rung 1. Every buy was 0.0515 SOL, about 18 % of the balance: the risk authority asked 0.027 SOL and the $3 / 0.05 SOL route minimum promoted it.
+
+The bot's own live trades of 14 and 15 December, one coin per row, in time order. "Banked" is the bot's realised result at its 0.0515 SOL stake. The ladder columns walk the same closes from $25 with the fixed round trip (0.000756 SOL) charged once per trade: first at the 0.0515 SOL minimum main seals today, then at the 0.0151 SOL small stake of PR 103, which is not on main.
+
+| Coin | Lane | Coin's own peak | Banked % | Bot banked SOL | Ladder at 0.0515 min: stake, banked | Ladder at 0.0151 min: stake, banked | Balance at 0.0515 / 0.0151 |
+|---|---|---:|---:|---:|---:|---:|---:|
+| AU54v1Ku | DIP_HUNTER | +333 % | -1.22 | -0.0006 | 0.0515, -0.0006 | 0.0151, -0.0007 | $24.97 / $24.96 |
+| ORDILINK | CYCLIC | +423 % | -13.62 | -0.0070 | 0.0515, -0.0070 | 0.0151, -0.0026 | $24.58 / $24.82 |
+| WOMAN | CORE | +320 % | +1.57 | +0.0008 | 0.0515, +0.0008 | 0.0151, -0.0003 | $24.62 / $24.80 |
+| 8M8o86 | TREASURY | +1,697 % | -10.53 | -0.0054 | 0.0515, -0.0054 | 0.0151, -0.0021 | $24.33 / $24.68 |
+| 8JRGRK | EXPRESS | not in the runner list | +13.62 | +0.0070 | 0.0515, +0.0070 | 0.0151, +0.0015 | $24.71 / $24.77 |
+| BCAT | CORE | +326 % | -7.32 | -0.0038 | 0.0515, -0.0038 | 0.0153, -0.0017 | $24.50 / $24.68 |
+| EoyU9N | EXPRESS | +373 % | -21.94 | -0.0113 | 0.0515, -0.0113 | 0.0151, -0.0038 | $23.88 / $24.47 |
+| SCRAP (sold by hand) | MOONSHOT | not in the runner list | +9.38 | +0.0048 | 0.0515, +0.0048 | 0.0151, +0.0009 | $24.15 / $24.51 |
+| SI-01 | QUALITY | not in the runner list | -1.93 | -0.0010 | 0.0515, -0.0010 | 0.0152, -0.0008 | $24.09 / $24.47 |
+| BEAT | QUALITY | not in the runner list | -5.50 | -0.0028 | 0.0515, -0.0028 | 0.0151, -0.0014 | $23.94 / $24.39 |
+| TWO | CASHGEN | not in the runner list | +5.13 | +0.0026 | 0.0515, +0.0026 | 0.0151, +0.0002 | $24.08 / $24.41 |
+| 6Hwpem | QUALITY | not in the runner list | -17.34 | -0.0089 | 0.0515, -0.0089 | 0.0151, -0.0032 | $23.59 / $24.23 |
+
+What the rows show. The six coins that ran (+320 % to +1,697 % at their own peak) banked between -21.94 % and +1.57 %: 8M8o86 and EoyU9N were bought after their peak, ORDILINK was sold before its peak. No stake rule turns those closes into growth. The ladder's part is what a losing run costs and what a growing run compounds: on these closes it never earns a lift (earned stays 0.00 to 0.02), so it holds the minimum on every coin. At 0.0515 SOL that is the bot's own stake and the walk ends $23.59. At 0.0151 SOL the same closes end $24.23, and the fixed fee turns WOMAN's +1.57 % into a small loss.
+
+Rule (R162).
+- Rungs: floor of rung k is $25 x 2^k, k = 0..15; the last rung ends at $1,000,000. Under $25 is under the start line.
+- Index: each live close multiplies the index by 1 + realised SOL / balance before the close. Deposits and withdrawals do not move it.
+- Earned: log2(index / anchor), 0 to 1. The anchor is never more than one doubling under the index and never above it, so earned starts at 0, reaches 1 after one doubling by trades, and a halving returns it to 0.
+- Stake: minimum + (risk size - minimum) x earned. Risk size is the risk authority's size for this coin; minimum is the sealed executable minimum. A risk size at or under the minimum is left as it is.
+- Depth: on an active pump.fun curve the lifted stake is cut until the curve's real SOL is at least 4x the stake, never under the minimum (the owner's yes of 14 December to scaling the exit check with the stake).
+
+Code. GrowthLadder9578 (pure: rungs, index, stake, depth cut, state as text, the walk from $25, report rows). GrowthLadderLive9578 holds the state in memory, moves it on every live close from CanonicalTradeFinalizedBus6450, saves it with LearningPersistence and seals the live size. FinalDecisionGate.resolveExecutableSize7835 calls it once, after the risk authority and the sealed minimum and before the ceiling and OrderSizeResolver6441; live only; no disk or network work in the seal; a failure leaves the risk size unchanged. Report: `ladder9578{...}` (balance, rung, what the next rung needs, closes and net on this rung, earned, seals) and `money9578` rows (each coin the ladder sealed with risk size, minimum, stake, banked and the same close at risk size; then the walk from $25 over the last 7 days of live closes, one coin per row).
+
+Old code replaced. GrowthObjective9512 held its own private $25 and $1,000,000; it now reads the ladder's, one copy. Not replaced here because the files belong to the sizing and exit work: LiveRiskPolicy7807's drawdown multiplier still shrinks the risk size before the ladder reads it (the rung guard should absorb it); RunnerCompoundingLadder6440 (a fixed SOL table in OrderSizeResolver6441, inert in live) and GrowthCompoundRing6550 (a paper-only $50 scoreboard) are older balance-stage pieces the ladder makes redundant.
+
+Not proven. At $16.02 the risk size (0.027 SOL) is under the 0.05 SOL minimum, so the ladder changes no live stake until the balance grows past about 0.55 SOL or the minimum falls; until then it tracks and reports. No price-path replay was run (price history is not reachable from the build session). No live outcome is claimed: the phone's `money9578` rows are the trade-by-trade proof. The running wrapper is compiled only by CI.
+
+## 5.0.9713. Recovered from PR 112: the growth ladder sizes a live stake by the account's own closes (R162)
+
+Owner, 24 December 2026, P0 cumulative recovery directive; the rule's own quote is the owner's 14 December 2026 "start it but actually make it work!!!! no aggregate data bullshit". This is `aate-9578-growth-ladder` (commit 0b8d61645, 5.0.9578) applied by a 3-way patch onto 5.0.9712. One file conflicted, `EconomicScorecard9037.kt`, in report text only: main's 5.0.9513 census rows and the branch's `money9578` ladder rows are both kept. `FinalDecisionGate` seals the live stake through `GrowthLadderLive9578.seal9578` (live only, never paper); `GrowthObjective9512` reads the ladder's $25 and $1,000,000 from one copy; the report gets the rung tracker and per-coin rows. R162 re-added.
+
+AUTHORITY, stated plainly: recovered and then superseded live in the same build, on the owner's 24 December 2026 instruction "any rules that dont make sense change." The branch made the ladder the last live stake seal, after `SmallStake9517` (R142, the lane's learnt stake) and `SetupStake9636` (R190, the setup's own stake, up to x3): until the account's own closes had doubled it, every live stake was the sealed minimum, so a winner could not be sized above a loser and R142's "buy size is meant to be fluid not locked" was void. The merged `FinalDecisionGate` therefore still calls `GrowthLadderLive9578.seal9578`, which keeps the rung tracker, the `ladder9578` report line and the per-coin rows current, but does not assign its result: the order size is set by R142 and R190 inside the risk size, as in 5.0.9712. The pin and `Aate9578GrowthLadderTest` follow (the call text is pinned and the assignment is asserted absent). Nothing raises exposure. Downside: the ladder's earned-size discipline is not applied; its would-be stake per lot is not recorded separately, so the effect of applying it later cannot be graded from this build. Re-enabling it is one assignment in `FinalDecisionGate` and needs an owner decision. Result: UNPROVEN on the phone.
+

@@ -324,6 +324,7 @@ jobs:
           ./gradlew --init-script "$GITHUB_WORKSPACE/unit_diagnostics/test-events.init.gradle" testReleaseUnitTest \
             --tests '*Aate9581*' \
             --tests '*Aate9575*' \
+            --tests '*Aate9578*' \
             --tests '*AateA03SafetyProjectionTest*' \
             --tests '*AateFieldManualCandidateVersionTest*' \
             --tests '*AateMoonshotMintWatchTest*' \

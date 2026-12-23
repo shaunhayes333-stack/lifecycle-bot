@@ -303,7 +303,7 @@ def accounting_adapters(events, scorecard, evidence):
 
 def run(deps, output):
     output.mkdir(parents=True, exist_ok=True)
-    owners = ("GrowthObjective9512.kt", "GrowthReplayEvidence9528.kt", "GrowthCash9528.kt", "GrowthAccounting9528.kt")
+    owners = ("GrowthObjective9512.kt", "GrowthLadder9578.kt", "GrowthReplayEvidence9528.kt", "GrowthCash9528.kt", "GrowthAccounting9528.kt")
     selected_tests = ("Aate9528GrowthObjectiveTest.kt", "Aate9528GrowthCashTest.kt", "Aate9528GrowthAccountingTest.kt")
     adapters = ("GateOutcome8418.kt", "EconomicEventSchema6464.kt", "EconomicScorecard9037.kt", "ExitEvidence9483.kt")
     paths = [SOURCE / name for name in owners + adapters] + [TEST / name for name in selected_tests]

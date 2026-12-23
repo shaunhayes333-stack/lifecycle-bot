@@ -5427,6 +5427,53 @@
       ]
     },
     {
+      "id": "R162_GROWTH_LADDER_9578",
+      "rule": "$25 to $1,000,000 is 16 doubling rungs. The live stake for a coin is the sealed executable minimum plus the share of the risk authority's size the account's own closes have earned: 0 at the start or after a halving, all of it after one doubling by trades. Never above the risk size, never under the minimum; on an active curve the lift keeps 4x the stake in the curve. No lane record, no average over coins.",
+      "owner": "Owner 14 December 2026 Brisbane: \"give me something specifically around the $25 starting balance to $1,000,000 target\"; \"start it but actually make it work!!!! no aggregate data bullshit\".",
+      "evidence": "Aate9578GrowthLadderTest: the bot's 12 named live trades of 14-15 December walked from $25 coin by coin (ends $23.59 at the 0.0515 SOL minimum, $24.23 at 0.0151). No price-path replay and no live outcome claimed.",
+      "datamap": "## The growth ladder: 16 rungs from $25 to $1,000,000, live size earned by the account's own closes (9578)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt",
+          "contains": "if (!config.paperMode) com.lifecyclebot.engine.truth.GrowthLadderLive9578.seal9578(ts.mint, lane, riskSized, sealedMinimum8269, cash, solUsd)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/GrowthLadder9578.kt",
+          "contains": "return baseSol + (riskSol - baseSol) * earned.coerceIn(0.0, 1.0)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/GrowthLadder9578.kt",
+          "contains": "return Index9578(idx, minOf(maxOf(i.anchor, idx / 2.0), idx))"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/GrowthLadder9578.kt",
+          "contains": "return minOf(stakeSol, maxOf(baseSol, realSol / EXIT_DEPTH_MULT_9578))"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/GrowthLadderLive9578.kt",
+          "contains": "CanonicalTradeFinalizedBus6450.subscribe { e -> if (e.mode.equals(\"live\", ignoreCase = true)) closed9578(e) }"
+        },
+        {
+          "file": "app/src/test/kotlin/com/lifecyclebot/engine/Aate9578GrowthLadderTest.kt",
+          "contains": "the ladder seals the live size in one place and reads no lane record"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9578",
+          "change": "Growth ladder added: rung tracker, earned live size, curve depth cut, per-coin report rows; GrowthObjective9512 reads the ladder's $25 and $1,000,000.",
+          "datamap": "## The growth ladder: 16 rungs from $25 to $1,000,000, live size earned by the account's own closes (9578)",
+          "approval": "Owner directed 14 December 2026 Brisbane: \"start it but actually make it work!!!! no aggregate data bullshit\""
+        },
+        {
+          "version": "5.0.9713",
+          "change": "Recovered from PR 112, and superseded live in the same build: the ladder keeps its rung tracker, report rows and its stake calculation, but FinalDecisionGate no longer assigns that stake as the order size. Held at the sealed minimum while the account's own closes are net negative, it overrode the lane's learnt stake (R142) and the setup's own stake (R190, up to x3), so a winner could not be sized above a loser. The size is again set by R142 and R190 inside the risk size.",
+          "datamap": "## 5.0.9713. Recovered from PR 112: the growth ladder sizes a live stake by the account's own closes (R162)",
+          "approval": "Owner 24 December 2026: \"any rules that dont make sense change.\" / \"wins to be double the size of loses\" (earlier, same engagement) / R142: \"buy size is meant to be fluid not locked\""
+        }
+      ]
+    },
+    {
       "id": "R163_STOP_VENUE_READ_ANSWERS_THE_BREACH_9580",
       "rule": "A live price-loss stop held for its venue is answered only by a venue read or executable quote observed at or after the breach began (the first ask, kept while the stop keeps asking and ended by a mark back above the line). A second, later mark of the position's own pool past the line, with no recovery between, fires the stop without waiting for the 6 s read; one own-pool print, or marks of another pool or no named pool, still wait as before (30 s bound, -60 % at once). The decision row names the hold: STOP_REFUTED_BY_VENUE_8489 only when a read refuted it, else STOP_HELD_AWAITING_VENUE_READ_8631 or STOP_HELD_OFF_VENUE_MARK_UNREAD_8706. 9606: a later mark of the same position 5 points or more below the mark the breach was first asked on fires the stop without waiting out the unread hold.",
       "owner": "Owner, 14 December Brisbane: \"it needs to speed up the point from where a decision is made to landing\"; 23:54 \"its still full of badly built code built on misinterpreted and old logic. nithing gets updated in full just passed over\"; 16 December: \"brother this is fucking bullshit!!!\" on the 15 Dec report (6Hwpem stop sold at -17 %).",
