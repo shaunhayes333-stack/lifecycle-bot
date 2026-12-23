@@ -425,14 +425,14 @@ object TokenBirthHydrator7441 {
             return
         }
         var anyRpcAnswered = false
-        var totalPagesThisAttempt9686 = 0
+        var pagesThisAttempt = 0
         var exhaustedCursor9686 = false
         for (rpc in rpcCandidates) {
-            if (totalPagesThisAttempt9686 >= PAGES_PER_ATTEMPT || state.pages >= MAX_PAGES_7770 || exhaustedCursor9686) break
-            while (totalPagesThisAttempt9686 < PAGES_PER_ATTEMPT && state.pages < MAX_PAGES_7770) {
+            if (pagesThisAttempt >= PAGES_PER_ATTEMPT || state.pages >= MAX_PAGES_7770 || exhaustedCursor9686) break
+            while (pagesThisAttempt < PAGES_PER_ATTEMPT && state.pages < MAX_PAGES_7770) {
                 val page = fetchPage(rpc, mint, state.before) ?: break
                 anyRpcAnswered = true
-                totalPagesThisAttempt9686++
+                pagesThisAttempt++
                 state.pages++
                 state.lastTouchedMs = System.currentTimeMillis()
                 if (page.length() == 0) {

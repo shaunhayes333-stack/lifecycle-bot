@@ -429,6 +429,7 @@ class DataOrchestrator(
         // V5.0.7819 — the pinned set is now Solana-only; per-mint caches still cover every held row.
         try { live.addAll(com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.protectiveInventoryMints7807()) } catch (_: Throwable) {}
         tokenDevWallets.keys.removeIf { it !in live }
+        tapeEvidenceState9685.entries.removeIf { it.key !in live && it.value.get() == 0 }
         mtfAttempts8521.keys.removeIf { it.substringBefore('|') !in live }
         mtfNextDue8521.keys.removeIf { it.substringBefore('|') !in live }
         mtfBackupAt8521.keys.removeIf { it !in live }
@@ -976,26 +977,51 @@ class DataOrchestrator(
                 try { onDevSell(mint, soldFractionOfHolding) } catch (_: Throwable) {}
             }
         }
-        // V5.0.9684 / V5.0.9685 — coalesce non-critical admission wakeups with dirty-flag rerun so no fresh print is lost.
+        // V5.0.9684 / V5.0.9685 / V5.0.9690 — coalesce non-critical admission wakeups with dirty-flag rerun and race-safe cancellation recovery.
+        scheduleTapeEvidenceWakeup9690(mint)
+        continueWhaleFanout9690(mint, wallet, solAmount, isBuy)
+    }
+
+    internal fun scheduleTapeEvidenceWakeup9690(
+        mint: String,
+        targetScope: kotlinx.coroutines.CoroutineScope = scope,
+        dispatcher: kotlin.coroutines.CoroutineContext = tapeResearchDispatcher9684,
+        onEvidence: (String) -> Unit = { m ->
+            com.lifecyclebot.engine.truth.CandidateAdmission8136.evidenceArrived8252(
+                m,
+                com.lifecyclebot.engine.truth.CandidateAdmission8136.TAPE_FEATURES_8252,
+            )
+        },
+    ) {
         val state9685 = tapeEvidenceState9685.computeIfAbsent(mint) { java.util.concurrent.atomic.AtomicInteger(0) }
         if (state9685.getAndSet(2) == 0) {
-            scope.launch(tapeResearchDispatcher9684) {
+            targetScope.launch(dispatcher) {
+                var completedNormal = false
                 try {
                     while (true) {
                         state9685.set(1)
                         try {
-                            com.lifecyclebot.engine.truth.CandidateAdmission8136.evidenceArrived8252(
-                                mint,
-                                com.lifecyclebot.engine.truth.CandidateAdmission8136.TAPE_FEATURES_8252,
-                            )
+                            onEvidence(mint)
+                        } catch (ce: kotlinx.coroutines.CancellationException) {
+                            throw ce
                         } catch (_: Throwable) {}
-                        if (state9685.compareAndSet(1, 0)) break
+                        if (state9685.compareAndSet(1, 0)) {
+                            completedNormal = true
+                            break
+                        }
                     }
                 } finally {
+                    val hadPendingDirty9690 = if (!completedNormal) state9685.getAndSet(0) == 2 else false
                     if (state9685.get() == 0 && tapeEvidenceState9685.size > 4_000) tapeEvidenceState9685.remove(mint, state9685)
+                    if (hadPendingDirty9690 && targetScope.coroutineContext[kotlinx.coroutines.Job]?.isActive == true) {
+                        scheduleTapeEvidenceWakeup9690(mint, targetScope, dispatcher, onEvidence)
+                    }
                 }
             }
         }
+    }
+
+    private fun continueWhaleFanout9690(mint: String, wallet: String, solAmount: Double, isBuy: Boolean) {
         val solUsd7747 = com.lifecyclebot.engine.WalletManager.lastKnownSolPrice
         if (wallet.isNotBlank() && solUsd7747.isFinite() && solUsd7747 > 0.0 && solAmount * solUsd7747 >= WHALE_TRADE_MIN_USD_7747 &&
             whaleFanoutPermits9685.tryAcquire()) {

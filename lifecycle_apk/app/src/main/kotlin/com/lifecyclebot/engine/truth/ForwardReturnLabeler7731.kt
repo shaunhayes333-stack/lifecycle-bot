@@ -1022,7 +1022,22 @@ object ForwardReturnLabeler7731 {
             val rows = com.lifecyclebot.engine.cortex.ForwardCheckpoint8401.validatedPendingRows9313(
                 checkpoint.pending.orEmpty(), ROW_SEP_7735)
             restoreCheckpointCells9313(p, checkpoint)
-            val n = restorePendingRows9313(rows, now)
+            // V5.0.9690 — replay incremental dirty observation rows first so newer state wins over PENDING_KEY_7946.
+            val nInc = rowStore8409?.let { store ->
+                try {
+                    restorePendingRows9313({ visit ->
+                        var count = 0
+                        store.entries().forEach { (k, v) ->
+                            if (k.startsWith(OBS_PREFIX_9689)) {
+                                visit(v)
+                                count++
+                            }
+                        }
+                        count
+                    }, now)
+                } catch (_: Throwable) { 0 }
+            } ?: 0
+            val n = nInc + restorePendingRows9313(rows, now)
             GateOutcome8418.restorePendingTargets9465(targetCheckpoint9465)
             pairedRestore8401 = checkpoint.paired
             try { com.lifecyclebot.engine.cortex.CrossAssetCortex7931.restorePriceIdentities8402(identities) }
@@ -1067,8 +1082,15 @@ object ForwardReturnLabeler7731 {
     private val dirty9678 = java.util.concurrent.atomic.AtomicBoolean(false)
     private val cellsDirty9678 = java.util.concurrent.atomic.AtomicBoolean(true)
     private val booksDirty9678 = java.util.concurrent.atomic.AtomicBoolean(true)
+    private const val OBS_PREFIX_9689 = "obs_9689|"
     private val pendingDirtyKeys9678 = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
     private val cachedPendingRows9678 = java.util.concurrent.ConcurrentHashMap<String, String>()
+    private val flushedIncKeys9690 = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+    fun trimCachedPendingRows9689(): Int {
+        val n = cachedPendingRows9678.size
+        cachedPendingRows9678.clear()
+        return n
+    }
     private val tickCursor9678 = java.util.concurrent.atomic.AtomicInteger(0)
     private val checkpointLock8401 = Any()
     private fun persist(force: Boolean = false) = synchronized(checkpointLock8401) { persistLocked8401(force) }
@@ -1078,6 +1100,65 @@ object ForwardReturnLabeler7731 {
         return editor.commit().also { if (it) pendingCheckpointDirty9313 = false }
     }
 
+    /** V5.0.9690 / V5.0.9692 — write up to [limit] dirty pending observations incrementally to SQLite without full-book serialization; prioritizes unflushed keys to prevent starvation and commits flushed state only after write success. */
+    private fun persistDirtyIncremental9689(limit: Int = 256, critical: Boolean = false): Int {
+        val store = rowStore8409 ?: return 0
+        if (pendingDirtyKeys9678.isEmpty()) return 0
+        val batch = HashMap<String, String?>(minOf(limit, pendingDirtyKeys9678.size) * 2)
+        val processed = ArrayList<String>(limit)
+        val flushedAdds = ArrayList<String>(limit)
+        val flushedRemovals = ArrayList<String>(limit)
+        // First pass: prioritize keys never yet flushed to rowStore8409 so new observations cannot starve.
+        val itFirst = pendingDirtyKeys9678.iterator()
+        while (itFirst.hasNext() && processed.size < limit) {
+            val key = itFirst.next()
+            val storeKey = OBS_PREFIX_9689 + key
+            if (!flushedIncKeys9690.contains(storeKey)) {
+                processed.add(key)
+                val obs = pending[key]
+                if (obs != null) {
+                    val encoded = encodeObsRow9689(obs)
+                    if (!critical) cachedPendingRows9678[key] = encoded
+                    batch[storeKey] = encoded
+                    flushedAdds.add(storeKey)
+                } else {
+                    batch[storeKey] = null
+                    flushedRemovals.add(storeKey)
+                }
+            }
+        }
+        // Second pass: fill remaining budget with updates to already-flushed keys.
+        if (processed.size < limit) {
+            val itRest = pendingDirtyKeys9678.iterator()
+            while (itRest.hasNext() && processed.size < limit) {
+                val key = itRest.next()
+                val storeKey = OBS_PREFIX_9689 + key
+                if (batch.containsKey(storeKey)) continue
+                processed.add(key)
+                val obs = pending[key]
+                if (obs != null) {
+                    val encoded = encodeObsRow9689(obs)
+                    if (!critical) cachedPendingRows9678[key] = encoded
+                    batch[storeKey] = encoded
+                    flushedAdds.add(storeKey)
+                } else {
+                    batch[storeKey] = null
+                    flushedRemovals.add(storeKey)
+                }
+            }
+        }
+        if (batch.isEmpty()) return 0
+        return if (store.write(batch)) {
+            flushedIncKeys9690.addAll(flushedAdds)
+            flushedIncKeys9690.removeAll(flushedRemovals.toSet())
+            processed.forEach { pendingDirtyKeys9678.remove(it) }
+            batch.size
+        } else {
+            rowStoreFailures8409.incrementAndGet()
+            0
+        }
+    }
+
     private fun persistLocked8401(force: Boolean) {
         if (pendingRestoreBlocked9313 && !retryPendingRestore9313()) return
         // Never overwrite a checkpoint whose original predictions have not been restored yet.
@@ -1085,9 +1166,15 @@ object ForwardReturnLabeler7731 {
         val p = prefs ?: return
         val now = System.currentTimeMillis()
         if (!force && now - lastPersistMs < SAVE_GAP_MS_9407) return   // V5.0.9407 (was 60 s)
-        // V5.0.9678 (P0-01) — skip multi-megabyte checkpoint rebuild when nothing changed or heap is CRITICAL.
         val pressure9678 = try { com.lifecyclebot.engine.MemoryGuard7977.pressure8144() } catch (_: Throwable) { com.lifecyclebot.engine.RetentionPolicy8136.Pressure.NORMAL }
-        if (!force && pressure9678 == com.lifecyclebot.engine.RetentionPolicy8136.Pressure.CRITICAL) {
+        val isCritical9690 = pressure9678 == com.lifecyclebot.engine.RetentionPolicy8136.Pressure.CRITICAL
+        // V5.0.9690 — separate observation capture from full-book rebuilds:
+        // flush dirty observations incrementally to SQLite even under CRITICAL pressure (no 180s delay),
+        // and skip the multi-MB SharedPreferences rebuild while CRITICAL to prevent OOM.
+        if (!force && rowStore8409 != null) {
+            persistDirtyIncremental9689(limit = 256, critical = isCritical9690)
+        }
+        if (!force && isCritical9690) {
             persistDeferredCount8144.incrementAndGet(); return
         }
         if (!force && !dirty9678.get() && !cellsDirty9678.get() && !booksDirty9678.get() && pendingDirtyKeys9678.isEmpty() && bookingsSincePersist.get() == 0L) return
@@ -1140,6 +1227,10 @@ object ForwardReturnLabeler7731 {
                 if (writeCells9678) cellsDirty9678.set(false)
                 if (writeBooks9678) booksDirty9678.set(false)
                 pendingWriteFailure9313 = ""
+                if (flushedIncKeys9690.isNotEmpty() && rowStore8409 != null) {
+                    val toPrune = flushedIncKeys9690.filter { !pendingDirtyKeys9678.contains(it.removePrefix(OBS_PREFIX_9689)) }
+                    if (toPrune.isNotEmpty() && removeRows8409(toPrune)) flushedIncKeys9690.removeAll(toPrune.toSet())
+                }
                 if (rowStore8409 == null || removeRows8409(acknowledged)) {
                     lastTerminalCleanupFailureAtMs9313 = 0L
                     acknowledged.forEach { terminalOutbox8395.remove(it); deliveredTerminals8395.remove(it) }
@@ -1169,8 +1260,29 @@ object ForwardReturnLabeler7731 {
         .sortedWith(compareByDescending<Obs> { followed8013(it, nowMs) }.thenByDescending { it.atMs })
         .take(MAX_PERSISTED_PENDING_7735).toList()
 
+    private fun encodeObsRow9689(o: Obs): String = listOf(
+        o.mint, o.symbol.replace(FIELD_SEP_7735, ' ').replace(ROW_SEP_7735, ' '), o.cell, o.source, o.lane,
+        if (o.admitted) "1" else "0", o.score.toString(), o.quality, o.regime, o.phase,
+        o.entryPrice.toString(), o.costPct.toString(), o.atMs.toString(),
+        if (o.done15) "1" else "0", if (o.done60) "1" else "0", if (o.done240) "1" else "0", o.peakPct.toString(),
+        o.entryMcap.toString(), o.stage, o.lastPx.toString(), o.lastPxAtMs.toString(),
+        o.setup7955.replace(FIELD_SEP_7735, ' ').replace(ROW_SEP_7735, ' '), o.peakAtMs7955.toString(),
+        // V5.0.8013 — the progressive-grading state rides along (fields 23..30).
+        ckField8416(o.ck7997), o.bookedNet7997.toString(), o.bookedGross7997.toString(), o.entryLiq7997.toString(),
+        if (o.exitDeferred8006) "1" else "0", o.minPct7962.toString(), o.dipBeforePeak7962.toString(),
+        o.feats7972.joinToString("\u0002") { it.replace(FIELD_SEP_7735, ' ').replace(ROW_SEP_7735, ' ') },
+        // V5.0.8016 — the refusal reason survives a restart (missed runners read UNKNOWN without it).
+        o.reason7967.replace(FIELD_SEP_7735, ' ').replace(ROW_SEP_7735, ' '),
+        // V5.0.8063 — the coin's kind (field 33).
+        o.kind8063.replace(FIELD_SEP_7735, ' ').replace(ROW_SEP_7735, ' '),
+        o.entryStyle8077,
+        observationStateText9325(o),
+        // 9318: field 36 remains readable by older builds. Entry targets have been frozen since 8521;
+        // their unused revision stamps are neither retained nor written. All observation evidence stays above.
+        "~",
+    ).joinToString(FIELD_SEP_7735.toString())
+
     private fun encodePending7735(nowMs: Long, selected: List<Obs> = selectedPending8401(nowMs)): String {
-        val fs = FIELD_SEP_7735.toString()
         if (selected.isEmpty()) {
             cachedPendingRows9678.clear()
             pendingDirtyKeys9678.clear()
@@ -1184,27 +1296,7 @@ object ForwardReturnLabeler7731 {
             if (cached != null && !pendingDirtyKeys9678.remove(key)) {
                 cached
             } else {
-                listOf(
-                    o.mint, o.symbol.replace(FIELD_SEP_7735, ' ').replace(ROW_SEP_7735, ' '), o.cell, o.source, o.lane,
-                    if (o.admitted) "1" else "0", o.score.toString(), o.quality, o.regime, o.phase,
-                    o.entryPrice.toString(), o.costPct.toString(), o.atMs.toString(),
-                    if (o.done15) "1" else "0", if (o.done60) "1" else "0", if (o.done240) "1" else "0", o.peakPct.toString(),
-                    o.entryMcap.toString(), o.stage, o.lastPx.toString(), o.lastPxAtMs.toString(),
-                    o.setup7955.replace(FIELD_SEP_7735, ' ').replace(ROW_SEP_7735, ' '), o.peakAtMs7955.toString(),
-                    // V5.0.8013 — the progressive-grading state rides along (fields 23..30).
-                    ckField8416(o.ck7997), o.bookedNet7997.toString(), o.bookedGross7997.toString(), o.entryLiq7997.toString(),
-                    if (o.exitDeferred8006) "1" else "0", o.minPct7962.toString(), o.dipBeforePeak7962.toString(),
-                    o.feats7972.joinToString("\u0002") { it.replace(FIELD_SEP_7735, ' ').replace(ROW_SEP_7735, ' ') },
-                    // V5.0.8016 — the refusal reason survives a restart (missed runners read UNKNOWN without it).
-                    o.reason7967.replace(FIELD_SEP_7735, ' ').replace(ROW_SEP_7735, ' '),
-                    // V5.0.8063 — the coin's kind (field 33).
-                    o.kind8063.replace(FIELD_SEP_7735, ' ').replace(ROW_SEP_7735, ' '),
-                    o.entryStyle8077,
-                    observationStateText9325(o),
-                    // 9318: field 36 remains readable by older builds. Entry targets have been frozen since 8521;
-                    // their unused revision stamps are neither retained nor written. All observation evidence stays above.
-                    "~",
-                ).joinToString(fs).also { cachedPendingRows9678[key] = it }
+                encodeObsRow9689(o).also { cachedPendingRows9678[key] = it }
             }
         }
         val packed = com.lifecyclebot.engine.cortex.ForwardCheckpoint8401.packRows8521(rows, ROW_SEP_7735)

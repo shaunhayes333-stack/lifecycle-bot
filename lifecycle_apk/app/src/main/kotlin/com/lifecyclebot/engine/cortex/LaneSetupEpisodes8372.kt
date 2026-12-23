@@ -29,6 +29,7 @@ class LaneSetupEpisodes8372(private val capacity: Int = 8_000) {
 
     companion object {
         private const val PENDING_RETENTION_MS_8871 = 90L * 60_000L
+        internal val EMPTY_SNAPSHOT_9690 = FrozenSnapshot9310(emptyList(), emptyList(), emptyList(), emptyList())
         fun key(mint: String, labelLane: String, atMs: Long): String? =
             if (mint.isBlank() || labelLane.isBlank() || atMs <= 0L) null else "$mint|${labelLane.trim().uppercase()}|$atMs"
     }

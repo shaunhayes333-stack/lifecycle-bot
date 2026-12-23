@@ -869,7 +869,12 @@ object LanePlaybook7907 {
     // of full feature objects and their provenance maps for this one number.
     private class Hour9499(val atMs: Long, val change: Double)
     private val lastF8399 = ConcurrentHashMap<String, Hour9499>()
-    private val samePass9499 = ThreadLocal<com.lifecyclebot.engine.PassFrame9499<F>>()
+    private val passMemo9688: MutableMap<String, com.lifecyclebot.engine.PassFrame9499<F>> =
+        java.util.Collections.synchronizedMap(object : LinkedHashMap<String, com.lifecyclebot.engine.PassFrame9499<F>>(256, 0.75f, true) {
+            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, com.lifecyclebot.engine.PassFrame9499<F>>?): Boolean =
+                size > PASS_MEMO_CAP_9688
+        })
+    private const val PASS_MEMO_CAP_9688 = 256
     internal const val RESOLVED_F_TTL_MS_8399 = 30_000L
     private fun remember8399(mint: String, nowMs: Long, f: F) {
         if (mint.isBlank()) return
@@ -901,8 +906,28 @@ object LanePlaybook7907 {
         return (nowMs - poolOpenedAtMs) / 60_000.0
     }
 
-    fun features(ts: TokenState, nowMs: Long = System.currentTimeMillis()): F =
-        featuresUnmemoized8399(ts, nowMs).also { remember8399(ts.mint, nowMs, it) }
+    private fun passKey9689(ts: TokenState): Long {
+        val base = try { inputKey8084(ts) } catch (_: Throwable) { 0L }
+        if (base == 0L) return 0L
+        val gen = try { com.lifecyclebot.engine.BotRuntimeController.currentGeneration() } catch (_: Throwable) { 0L }
+        val paper = try { if (com.lifecyclebot.engine.RuntimeModeAuthority.isPaper()) 1L else 0L } catch (_: Throwable) { 0L }
+        return base xor ((gen shl 1) or paper)
+    }
+
+    fun features(ts: TokenState, nowMs: Long = System.currentTimeMillis()): F {
+        val key = passKey9689(ts)
+        if (key != 0L && ts.mint.isNotBlank()) {
+            passMemo9688[ts.mint]?.read(ts, ts.mint, nowMs, key)?.let { return it.forLane9499() }
+        }
+        return featuresUnmemoized8399(ts, nowMs).also { built ->
+            remember8399(ts.mint, nowMs, built)
+            if (key != 0L && ts.mint.isNotBlank() && passKey9689(ts) == key) {
+                passMemo9688[ts.mint] = com.lifecyclebot.engine.PassFrame9499(ts, ts.mint, nowMs, key, built)
+            } else if (ts.mint.isNotBlank()) {
+                passMemo9688.remove(ts.mint)
+            }
+        }.forLane9499()
+    }
 
     private fun featuresUnmemoized8399(ts: TokenState, nowMs: Long): F {
         // superseded by V5.0.9465 — snapshot(ts) read a later wall clock inside this supplied-time feature frame.
@@ -1402,14 +1427,8 @@ object LanePlaybook7907 {
             }
         }
         val f = try {
-            // One worker, one token instance, exact decision millisecond and
-            // unchanged price, flow, holder, candle and provider revisions.
-            val base = samePass9499.get()?.read(ts, ts.mint, nowMs, key) ?: features(ts, nowMs).also {
-                if (key != 0L && (try { inputKey8084(ts) } catch (_: Throwable) { 0L }) == key)
-                    samePass9499.set(com.lifecyclebot.engine.PassFrame9499(ts, ts.mint, nowMs, key, it))
-                else samePass9499.remove()
-            }
-            base.forLane9499()
+            // Bounded LRU passMemo9688 keyed by passKey9689; features() already returns forLane9499().
+            features(ts, nowMs)
         } catch (_: Throwable) {
             val c = Classification8084(lane, Outcome8084.CLASSIFIER_ERROR, null, emptyList(), emptyList(), listOf("features"), 0, nowMs, "feature build threw")
             count8084(c); return c
@@ -2411,10 +2430,12 @@ object LanePlaybook7907 {
         // V5.0.8153 — the strategy the coin trades as leads the tag (same graded set), matching the entry snapshot.
         val primary8153 = selectedAtDecision8174 ?: try { selectedSetup8094(ts, lane, nowMs) } catch (_: Throwable) { null }
         pending["${ts.mint}|${labelLane.trim().uppercase()}"] = lane to requireNotNull(primaryTag8153(c, primary8153) ?: decisionTag8091(c))
+        pendingRev9690++
         if (pendingTiming8094.size > 8_000) pendingTiming8094.keys.take(pendingTiming8094.size / 2).forEach { pendingTiming8094.remove(it) }
         pendingTiming8094["${ts.mint}|${labelLane.trim().uppercase()}"] = timingAtDecision8174 ?: timingBandOf8094(ts)
         episodes8372.capture(ts.mint, labelLane, nowMs, lane,
             requireNotNull(primaryTag8153(c, primary8153) ?: decisionTag8091(c)), timingAtDecision8174 ?: timingBandOf8094(ts), independent8871)
+        episodesRev9690++
         tagged.computeIfAbsent("$lane|$setup") { AtomicLong(0) }.incrementAndGet()
         for (id in fired) firedCount.computeIfAbsent("$lane|$id") { AtomicLong(0) }.incrementAndGet()
         if (independent8871 != null) persistPendingMaybe(nowMs)
@@ -2568,7 +2589,7 @@ object LanePlaybook7907 {
         val exact8372 = leasedIndependent8871 ?: if (decisionAtMs8372 > 0L)
             episodes8372.take(mint, labelLane, decisionAtMs8372) ?: return false else null
         val (lane, full) = exact8372?.let { it.lane to it.tag }
-            ?: (pending.remove("$mint|${labelLane.trim().uppercase()}") ?: return false)
+            ?: (pending.remove("$mint|${labelLane.trim().uppercase()}")?.also { pendingRev9690++ } ?: return false)
         // V5.0.8418 — one label per decision episode, across restarts (an exact episode carries its decision time).
         if (!durableIndependent8871 && !com.lifecyclebot.engine.truth.LearnerAttribution8418.admit8418("LanePlaybook7907",
                 if (decisionAtMs8372 > 0L) "$mint|${labelLane.trim().uppercase()}|$decisionAtMs8372" else "", "LABEL")) return false
@@ -2595,9 +2616,10 @@ object LanePlaybook7907 {
             val ok = outcome8084 ?: "LEGACY"
             // V5.0.8187 — [n, sum, wins]: clamped at ingestion, winners counted so the read can be bounded.
             outcomeForward8084.computeIfAbsent("$lane|$ok") { DoubleArray(3) }.let { a -> synchronized(a) { addOutcome8187(a, netPct) } }
+            booksMetaRev9690++
         } catch (_: Throwable) {}
         if (graded.isEmpty()) {
-            if (exact8372 != null) episodes8372.dispose(mint, labelLane, decisionAtMs8372, "NO_SELECTED_SETUP_8372")
+            if (exact8372 != null) { episodes8372.dispose(mint, labelLane, decisionAtMs8372, "NO_SELECTED_SETUP_8372"); episodesRev9690++ }
             return false
         }
         // V5.0.7997 — kept so later checkpoints can revise this label (ForwardReturnLabeler7731).
@@ -3077,6 +3099,15 @@ object LanePlaybook7907 {
 
     @Volatile private var lastSavedBookRevision9651 = -1L
 
+    /** V5.0.9687 / V5.0.9688 — evict retained lane JSON strings and pass memo on hard memory-pressure trims without touching durable learning records. */
+    fun trimCachedJson9687(): Int = synchronized(this) {
+        val freed = cachedBookLaneJson9656.size + cachedTimingLaneJson9656.size + passMemo9688.size
+        cachedBookLaneJson9656.clear(); cachedBookLaneRev9656.clear()
+        cachedTimingLaneJson9656.clear(); cachedTimingLaneRev9656.clear()
+        passMemo9688.clear()
+        freed
+    }
+
     /** One ordered batch: selected setup contributions and their receipts survive or roll back together. */
     private fun saveCheckpoint8871() {
         var committed = false
@@ -3136,13 +3167,31 @@ object LanePlaybook7907 {
     @Volatile private var lastBooksLength9310 = 0
     @Volatile private var lastEpisodesLength9310 = 0
 
-    /** V5.0.9684 — freeze immutable values under the monitor, then stream one JSON blob at a time via saveTogetherLazy9669. */
+    @Volatile private var pendingRev9690 = 1L
+    @Volatile private var savedPendingRev9690 = 0L
+    @Volatile private var episodesRev9690 = 1L
+    @Volatile private var savedEpisodesRev9690 = 0L
+    @Volatile private var booksMetaRev9690 = 1L
+    @Volatile private var savedBooksMetaRev9690 = 0L
+
+    /** V5.0.9684 / V5.0.9690 — freeze immutable dirty values under the monitor, then stream one dirty JSON blob at a time via saveTogetherLazy9669. */
     private fun checkpointLazy9684(receipts: Map<String, String>): Boolean {
         return try {
             var capturedBookRevs: HashMap<String, Long>? = null
             var capturedTimingRevs: HashMap<String, Long>? = null
+            var saveBooks9690 = false
+            var saveEpisodes9690 = false
+            var savePending9690 = false
+            var snapBooksMetaRev = 0L
+            var snapEpisodesRev = 0L
+            var snapPendingRev = 0L
             val image = synchronized(this) {
                 if (!loaded) null else {
+                    snapBooksMetaRev = booksMetaRev9690
+                    snapEpisodesRev = episodesRev9690
+                    snapPendingRev = pendingRev9690
+                    saveEpisodes9690 = snapEpisodesRev != savedEpisodesRev9690
+                    savePending9690 = snapPendingRev != savedPendingRev9690
                     val dirtyBooks = HashMap<String, Map<String, CortexLedger7885.Stat>>()
                     val dirtyBookRevs = HashMap<String, Long>()
                     val cleanBooks = HashMap<String, String>(cachedBookLaneJson9656.size)
@@ -3167,31 +3216,34 @@ object LanePlaybook7907 {
                             dirtyTimingRevs[lane] = rev
                         }
                     }
+                    saveBooks9690 = dirtyBookRevs.isNotEmpty() || dirtyTimingRevs.isNotEmpty() || snapBooksMetaRev != savedBooksMetaRev9690
                     capturedBookRevs = dirtyBookRevs
                     capturedTimingRevs = dirtyTimingRevs
                     PlaybookCheckpointImage9310(
                         dirtyBooks,
-                        graded7997.map { (key, g) -> PlaybookCheckpointImage9310.Grade(key, g.lane, g.atMs,
-                            g.net, g.gross, g.stamps.toMap()) },
+                        if (saveBooks9690) graded7997.map { (key, g) -> PlaybookCheckpointImage9310.Grade(key, g.lane, g.atMs,
+                            g.net, g.gross, g.stamps.toMap()) } else emptyList(),
                         dirtyTiming,
-                        outcomeForward8084.map { (key, a) -> synchronized(a) {
+                        if (saveBooks9690) outcomeForward8084.map { (key, a) -> synchronized(a) {
                             PlaybookCheckpointImage9310.Outcome(key, a[0], a[1], a.getOrElse(2) { -1.0 })
-                        } },
-                        episodes8372.frozenSnapshot9310(System.currentTimeMillis()),
-                        pending.entries.take(3_000).map { it.key to it.value },
+                        } } else emptyList(),
+                        if (saveEpisodes9690) episodes8372.frozenSnapshot9310(System.currentTimeMillis())
+                        else LaneSetupEpisodes8372.EMPTY_SNAPSHOT_9690,
+                        if (savePending9690) pending.entries.take(3_000).map { it.key to it.value } else emptyList(),
                         cleanBooks,
                         cleanTiming,
                     )
                 }
             } ?: return false
-            val encodedBooks = image.encodedDirtyBookLanes9656()
-            val encodedTiming = image.encodedDirtyTimingLanes9656()
+            val encodedBooks = if (saveBooks9690) image.encodedDirtyBookLanes9656() else emptyMap()
+            val encodedTiming = if (saveBooks9690) image.encodedDirtyTimingLanes9656() else emptyMap()
             val keys = ArrayList<String>(3 + receipts.size).apply {
-                add(BOOKS_KEY_7947)
-                add(PENDING_KEY_7920)
-                add(EPISODES_KEY_8372)
+                if (saveBooks9690) add(BOOKS_KEY_7947)
+                if (savePending9690) add(PENDING_KEY_7920)
+                if (saveEpisodes9690) add(EPISODES_KEY_8372)
                 addAll(receipts.keys)
             }
+            if (keys.isEmpty()) return true
             val saved = LearningPersistence.saveTogetherLazy9669(keys) { key ->
                 when (key) {
                     BOOKS_KEY_7947 -> image.booksText(TIMING_KEY_8094, CortexLedger7885.sizeHint9028(lastBooksLength9310, 0), encodedBooks, encodedTiming)
@@ -3205,9 +3257,13 @@ object LanePlaybook7907 {
             if (!saved) return false
             val br = capturedBookRevs; val tr = capturedTimingRevs
             val dropLaneJsonCache = try {
-                com.lifecyclebot.engine.MemoryGuard7977.pressure8144().name != "NORMAL"
+                val p9688 = com.lifecyclebot.engine.MemoryGuard7977.pressure8144().name
+                p9688 == "HARD" || p9688 == "CRITICAL"
             } catch (_: Throwable) { false }
             synchronized(this) {
+                if (saveBooks9690) savedBooksMetaRev9690 = snapBooksMetaRev
+                if (saveEpisodes9690) savedEpisodesRev9690 = snapEpisodesRev
+                if (savePending9690) savedPendingRev9690 = snapPendingRev
                 if (dropLaneJsonCache) {
                     cachedBookLaneJson9656.clear(); cachedBookLaneRev9656.clear()
                     cachedTimingLaneJson9656.clear(); cachedTimingLaneRev9656.clear()

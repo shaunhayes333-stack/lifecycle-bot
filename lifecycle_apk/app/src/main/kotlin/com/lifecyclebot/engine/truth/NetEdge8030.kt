@@ -452,7 +452,8 @@ object NetEdge8030 {
         nowMs: Long = System.currentTimeMillis(),
         proofOverride9685: SpentMove9526.Proof9527? = null,
     ): StrategyMove8153.Move8153 {
-        if (m.basis != "MANDATE" || !m.uncutGrossPct.isFinite() || m.uncutGrossPct <= m.expectedGrossPct) return m
+        if ((m.basis != "MANDATE" && m.basis != "RANGE" && m.basis != "RANGE_SPARSE") ||
+            !m.uncutGrossPct.isFinite() || m.uncutGrossPct <= m.expectedGrossPct) return m
         val l = lane.trim().uppercase()
         val proof = proofOverride9685 ?: run {
             val laneGraded = try { LaneGrade9077.DESIGNS_9077.containsKey(l) } catch (_: Throwable) { false }

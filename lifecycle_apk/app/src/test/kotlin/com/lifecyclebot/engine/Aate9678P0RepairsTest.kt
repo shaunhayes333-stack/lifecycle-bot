@@ -57,7 +57,8 @@ class Aate9678P0RepairsTest {
         assertEquals("12.35", MainActivity.formatPriceAxisLabel9678(12.346f))
         assertEquals("0.054321", MainActivity.formatPriceAxisLabel9678(0.054321f))
         assertEquals("1.23e-05", MainActivity.formatPriceAxisLabel9678(0.00001234f))
-        assertEquals("1.00e-08", MainActivity.formatPriceAxisLabel9678(0.00000000999f))
+        assertEquals("9.99e-09", MainActivity.formatPriceAxisLabel9678(0.00000000999f))
+        assertEquals("1.00e-08", MainActivity.formatPriceAxisLabel9678(0.00000001f))
     }
 
     @Test
@@ -390,11 +391,260 @@ class Aate9678P0RepairsTest {
 
         // V5.0.9686: NO_APP must remain conservative (binds == true), birth hydrator fails over mid-attempt, and sheet shares ModeRouter classification.
         assertTrue(com.lifecyclebot.engine.truth.SpentMove9526.Proof9527.NO_APP.binds)
-        assertTrue(birthSrc.contains("totalPagesThisAttempt9686"))
+        assertTrue(birthSrc.contains("exhaustedCursor9686"))
         assertTrue(birthSrc.contains("for (fallbackRpc in rpcCandidates)"))
         val bridgeSrc = mainSrc("engine/SpecialistBrainBridge7542.kt")
         assertTrue(bridgeSrc.contains("classification9686: ModeRouter.Classification? = null"))
         val sheetSrc2 = mainSrc("engine/ToolkitSignalSheet.kt")
         assertTrue(sheetSrc2.contains("SpecialistBrainBridge7542.evaluate(ts, resolvedCls9686)"))
+
+        // V5.0.9687 / V5.0.9688 / V5.0.9689: bounded LRU passMemo9688 with generation/mode key, HARD/CRITICAL-only eviction, CRITICAL 180s max deferral, and O(1) paper exit sweep census.
+        assertTrue(lpSrc.contains("fun trimCachedJson9687()"))
+        assertTrue(lpSrc.contains("passMemo9688[ts.mint]?.read(ts, ts.mint, nowMs, key)"))
+        assertTrue(lpSrc.contains("PASS_MEMO_CAP_9688"))
+        assertTrue(lpSrc.contains("private fun passKey9689("))
+        assertTrue(lpSrc.contains("p9688 == \"HARD\" || p9688 == \"CRITICAL\""))
+        val mgSrc = mainSrc("engine/MemoryGuard7977.kt")
+        assertTrue(mgSrc.contains("LanePlaybook7907.trimCachedJson9687()"))
+        assertTrue(mgSrc.contains("ForwardReturnLabeler7731.trimCachedPendingRows9689()"))
+        assertTrue(orchSrc.contains("tapeEvidenceState9685.entries.removeIf"))
+        assertTrue(orchSrc.contains("catch (ce: kotlinx.coroutines.CancellationException)"))
+        assertTrue(orchSrc.contains("val hadPendingDirty9690 = if (!completedNormal) state9685.getAndSet(0) == 2 else false"))
+        assertTrue(orchSrc.contains("if (hadPendingDirty9690 && targetScope.coroutineContext[kotlinx.coroutines.Job]?.isActive == true)"))
+        val labelerSrc2 = mainSrc("engine/truth/ForwardReturnLabeler7731.kt")
+        assertTrue(labelerSrc2.contains("fun trimCachedPendingRows9689()"))
+        assertTrue(labelerSrc2.contains("private const val OBS_PREFIX_9689 = \"obs_9689|\""))
+        assertTrue(labelerSrc2.contains("persistDirtyIncremental9689(limit = 256, critical = isCritical9690)"))
+        assertTrue(labelerSrc2.contains("!pendingDirtyKeys9678.contains(it.removePrefix(OBS_PREFIX_9689))"))
+        val botSrc2 = mainSrc("engine/BotService.kt")
+        assertTrue(botSrc2.contains("UnifiedPositionRegistry.cachedSnapshotAllOpen9678(System.currentTimeMillis()).size"))
+        assertTrue(lpSrc.contains("if (saveBooks9690) add(BOOKS_KEY_7947)"))
+        assertTrue(lpSrc.contains("if (saveEpisodes9690) add(EPISODES_KEY_8372)"))
+        assertTrue(bridgeSrc.contains("BotRuntimeController.currentGeneration()"))
+    }
+
+    @Test
+    fun passMemoLruAndIsolation9689() {
+        val now = System.currentTimeMillis()
+        val mint = "MINT_PASS_MEMO_9689"
+        val ts = com.lifecyclebot.data.TokenState(mint = mint, symbol = "PM9689").apply {
+            lastPrice = 0.001
+            lastLiquidityUsd = 15_000.0
+            lastMcap = 45_000.0
+        }
+        val f1 = com.lifecyclebot.engine.cortex.LanePlaybook7907.features(ts, now)
+        val f2 = com.lifecyclebot.engine.cortex.LanePlaybook7907.features(ts, now)
+        assertTrue("forLane9499() must isolate callers from shared cached F instance", f1 !== f2)
+        assertEquals(f1.liq, f2.liq, 1e-9)
+
+        // Material input change must invalidate passMemo9688 immediately.
+        ts.lastLiquidityUsd = 35_000.0
+        val f3 = com.lifecyclebot.engine.cortex.LanePlaybook7907.features(ts, now)
+        assertTrue("Material liquidity change must recompute features", f3.liq > f1.liq)
+
+        // Bounded LRU eviction above PASS_MEMO_CAP_9688 (256) must succeed without unbounded retention.
+        for (i in 0..270) {
+            val m = com.lifecyclebot.data.TokenState(mint = "MINT_LRU_${i}_9689", symbol = "L$i").apply {
+                lastPrice = 0.001
+                lastLiquidityUsd = 10_000.0 + i
+            }
+            com.lifecyclebot.engine.cortex.LanePlaybook7907.features(m, now)
+        }
+        com.lifecyclebot.engine.cortex.LanePlaybook7907.trimCachedJson9687()
+    }
+
+    @Test
+    fun positionLedgerAmbiguousTxAndClose9692() {
+        com.lifecyclebot.engine.truth.PositionStateLedger6454.resetForTest()
+        val pid = "pos_wow_9692"
+        com.lifecyclebot.engine.truth.PositionStateLedger6454.onEntry(pid)
+        assertEquals(
+            com.lifecyclebot.engine.truth.PositionStateLedger6454.ReserveResult.RESERVED,
+            com.lifecyclebot.engine.truth.PositionStateLedger6454.reserveTerminalSell(pid, "PROFIT_LOCK_GREEN_FLOOR"),
+        )
+        assertEquals(
+            com.lifecyclebot.engine.truth.PositionStateLedger6454.ReserveResult.REJECTED_ALREADY_CLOSING,
+            com.lifecyclebot.engine.truth.PositionStateLedger6454.reserveTerminalSell(pid, "DUPLICATE_SELL"),
+        )
+        // Ambiguous in-flight signature must keep CLOSING reservation (never release prematurely).
+        assertEquals(
+            "KEPT_TX_IN_FLIGHT",
+            com.lifecyclebot.engine.truth.PositionStateLedger6454.settleLiveAttempt7317(pid, txMayLand = true, "SIG_IN_FLIGHT"),
+        )
+        // Confirmed failed attempt releases CLOSING -> OPEN for immediate retry.
+        assertEquals(
+            "RELEASED",
+            com.lifecyclebot.engine.truth.PositionStateLedger6454.settleLiveAttempt7317(pid, txMayLand = false, "TX_FAILED"),
+        )
+        assertEquals(
+            com.lifecyclebot.engine.truth.PositionStateLedger6454.ReserveResult.RESERVED,
+            com.lifecyclebot.engine.truth.PositionStateLedger6454.reserveTerminalSell(pid, "PROFIT_LOCK_GREEN_FLOOR"),
+        )
+        assertEquals(
+            com.lifecyclebot.engine.truth.PositionStateLedger6454.ConfirmResult.CONFIRMED,
+            com.lifecyclebot.engine.truth.PositionStateLedger6454.confirmTerminalSell(pid),
+        )
+        assertEquals(
+            com.lifecyclebot.engine.truth.PositionStateLedger6454.ReserveResult.REJECTED_ALREADY_CLOSED,
+            com.lifecyclebot.engine.truth.PositionStateLedger6454.reserveTerminalSell(pid, "POST_CLOSE_SELL"),
+        )
+        com.lifecyclebot.engine.truth.PositionStateLedger6454.resetForTest()
+    }
+
+    @Test
+    fun modeRouterCacheAndInvalidation9695() {
+        ModeRouter.trimCache9695()
+        val ts = com.lifecyclebot.data.TokenState(mint = "MINT_MODE_9695", symbol = "M9695").apply {
+            lastPrice = 0.002
+            lastLiquidityUsd = 12_000.0
+            lastMcap = 30_000.0
+        }
+        val c1 = ModeRouter.classify(ts)
+        val c2 = ModeRouter.classify(ts)
+        assertTrue("Identical inputs within 1s must hit ModeRouter.classifyMemo9695", c1 === c2)
+
+        ts.lastLiquidityUsd = 120_000.0
+        val c3 = ModeRouter.classify(ts)
+        assertTrue("Material liquidity change must invalidate ModeRouter.classifyMemo9695", c1 !== c3)
+        ModeRouter.trimCache9695()
+    }
+
+    @Test
+    fun dumpingMomentumAndAggregateNoSetup9697() {
+        val inactiveDoors: (String) -> Boolean = { false }
+        // 1. DUMPING with a momentum/breakout setup must refuse even if setup record is present (only reclaim/reversal allowed).
+        val dumpingBreakout = CandidateAdmission8136.decide8136(
+            CandidateAdmission8136.Candidate8136(
+                mint = "MINT_DUMP_MOMENTUM_9697",
+                lane = "MOONSHOT",
+                selectedSetup = "BREAKOUT_RUNNER",
+                stage = "DUMPING",
+                priceAgeMs = 1_000L,
+                expectedGrossPct = 25.0,
+                costPct = 4.0,
+                costSizeSol = 0.05,
+                nativeQualified8213 = true,
+                nativeSetup8213 = "BREAKOUT_RUNNER",
+                live = true,
+                liveEdge8114 = "CARRIED_8538",
+                setups = listOf(
+                    CandidateAdmission8136.Evidence8136("SETUP", "BREAKOUT_RUNNER", 30, 28.0, 3.0, 0.25)
+                ),
+            ),
+            doorBinds8393 = inactiveDoors,
+        )
+        assertEquals(CandidateAdmission8136.Terminal8136.REFUSE, dumpingBreakout.terminal)
+        assertEquals("LIVE_DUMPING_UNPROVEN_9678", dumpingBreakout.reason)
+
+        // 2. NO_SETUP with aggregate cell support only (no individual setup fired) must refuse.
+        val aggregateOnlyNoSetup = CandidateAdmission8136.decide8136(
+            CandidateAdmission8136.Candidate8136(
+                mint = "MINT_NO_SETUP_CELL_9697",
+                lane = "MOONSHOT",
+                selectedSetup = null,
+                stage = "NO_SETUP",
+                priceAgeMs = 1_000L,
+                expectedGrossPct = 25.0,
+                costPct = 4.0,
+                costSizeSol = 0.05,
+                nativeQualified8213 = true,
+                nativeSetup8213 = "MOMENTUM_PUSH",
+                live = true,
+                liveEdge8114 = "CARRIED_8538",
+                cell = CandidateAdmission8136.Evidence8136("CELL", "MOONSHOT|MICRO", 40, 18.0, 2.0, 0.2),
+            ),
+            doorBinds8393 = inactiveDoors,
+        )
+        assertEquals(CandidateAdmission8136.Terminal8136.REFUSE, aggregateOnlyNoSetup.terminal)
+        assertEquals("LIVE_NO_SETUP_UNPROVEN_9678", aggregateOnlyNoSetup.reason)
+
+        // 3. DUMPING with a non-null reversal setup but INSUFFICIENT/UNSUPPORTED evidence (n=3) must still refuse.
+        val unsupportedReversal = CandidateAdmission8136.decide8136(
+            CandidateAdmission8136.Candidate8136(
+                mint = "MINT_DUMP_THIN_REVERSAL_9697",
+                lane = "MOONSHOT",
+                selectedSetup = "RECLAIM_AFTER_WEAKNESS",
+                stage = "DUMPING",
+                priceAgeMs = 1_000L,
+                expectedGrossPct = 25.0,
+                costPct = 4.0,
+                costSizeSol = 0.05,
+                nativeQualified8213 = true,
+                nativeSetup8213 = "RECLAIM_AFTER_WEAKNESS",
+                live = true,
+                liveEdge8114 = "CARRIED_8538",
+                setups = listOf(
+                    CandidateAdmission8136.Evidence8136("SETUP", "RECLAIM_AFTER_WEAKNESS", 3, 28.0, 3.0, 0.25)
+                ),
+            ),
+            doorBinds8393 = inactiveDoors,
+        )
+        assertEquals(CandidateAdmission8136.Terminal8136.REFUSE, unsupportedReversal.terminal)
+        assertEquals("LIVE_DUMPING_UNPROVEN_9678", unsupportedReversal.reason)
+
+        // 4. NO_SETUP with a live fired early-launch setup is NOT suppressed by LIVE_NO_SETUP_UNPROVEN_9678.
+        val firedEarlyLaunch = CandidateAdmission8136.decide8136(
+            CandidateAdmission8136.Candidate8136(
+                mint = "MINT_EARLY_LAUNCH_9697",
+                lane = "MOONSHOT",
+                selectedSetup = "EARLY_SUSTAINED_DEMAND",
+                stage = "NO_SETUP",
+                priceAgeMs = 1_000L,
+                expectedGrossPct = 25.0,
+                costPct = 4.0,
+                costSizeSol = 0.05,
+                nativeQualified8213 = true,
+                nativeSetup8213 = "EARLY_SUSTAINED_DEMAND",
+                live = true,
+                liveEdge8114 = "CARRIED_8538",
+                firedSetups8528 = setOf("EARLY_SUSTAINED_DEMAND"),
+            ),
+            doorBinds8393 = inactiveDoors,
+        )
+        assertEquals(CandidateAdmission8136.Terminal8136.ADMIT, firedEarlyLaunch.terminal)
+
+        // 5. Generic-prior NO_SETUP (TINFOIL pattern: nativeQualified=false, genericScore >= genericFloor) must also refuse.
+        val tinfoilNoSetup = CandidateAdmission8136.decide8136(
+            CandidateAdmission8136.Candidate8136(
+                mint = "TINFOIL_NO_SETUP_9697",
+                lane = "MOONSHOT",
+                selectedSetup = null,
+                stage = "NO_SETUP",
+                priceAgeMs = 1_000L,
+                expectedGrossPct = 25.0,
+                costPct = 4.0,
+                costSizeSol = 0.05,
+                genericScore = 80.0,
+                genericFloor = 15.0,
+                nativeQualified8213 = false,
+                nativeSetup8213 = null,
+                live = true,
+                liveEdge8114 = "CARRIED_8538",
+            ),
+            doorBinds8393 = inactiveDoors,
+        )
+        assertEquals(CandidateAdmission8136.Terminal8136.REFUSE, tinfoilNoSetup.terminal)
+        assertEquals("LIVE_NO_SETUP_UNPROVEN_9678", tinfoilNoSetup.reason)
+
+        // 6. Shadow-only RANGE / RANGE_SPARSE cuts in NetEdge8030.unshadowMandateMove9683 must not bind live gross.
+        val cutRange = com.lifecyclebot.engine.truth.StrategyMove8153.Move8153(
+            expectedGrossPct = 3.6,
+            uncutGrossPct = 25.0,
+            basis = "RANGE",
+            deferForHistory = false,
+        )
+        val unshadowedRange = com.lifecyclebot.engine.truth.NetEdge8030.unshadowMandateMove9683(
+            mint = "RANGE_UNSHADOW_9697",
+            lane = "MOONSHOT",
+            setup = "BREAKOUT_RUNNER",
+            m = cutRange,
+            proofOverride9685 = com.lifecyclebot.engine.truth.SpentMove9526.Proof9527.LIVE_UNGRADED,
+        )
+        assertEquals(25.0, unshadowedRange.expectedGrossPct, 1e-6)
+
+        // 7. Actual production sliding profit-floor breach reasons must get urgent retry cadence in CloseLease.
+        assertTrue(com.lifecyclebot.engine.sell.CloseLease.urgentProfitCapture7965("PROFIT_LOCK_GREEN_FLOOR"))
+        assertTrue(com.lifecyclebot.engine.sell.CloseLease.urgentProfitCapture7965("LIFECYCLE_GREEN_FLOOR_8363"))
+        assertTrue(com.lifecyclebot.engine.sell.CloseLease.urgentProfitCapture7965("COINEXIT_9452_PROFIT_LOCK_GREEN_FLOOR_8363_9499_1797837083668_4"))
     }
 }

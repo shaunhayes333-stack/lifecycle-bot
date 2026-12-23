@@ -145,19 +145,59 @@ object ModeRouter {
     // MAIN CLASSIFICATION LOGIC
     // ═══════════════════════════════════════════════════════════════════
     
+    private class CachedCls9695(val key: Long, val atMs: Long, val cls: Classification)
+    private const val CLASSIFY_MEMO_CAP_9695 = 256
+    private val classifyMemo9695: MutableMap<String, CachedCls9695> =
+        java.util.Collections.synchronizedMap(object : LinkedHashMap<String, CachedCls9695>(256, 0.75f, true) {
+            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, CachedCls9695>?): Boolean =
+                size > CLASSIFY_MEMO_CAP_9695
+        })
+
+    internal fun trimCache9695(): Int = synchronized(classifyMemo9695) {
+        val n = classifyMemo9695.size
+        classifyMemo9695.clear()
+        n
+    }
+
+    private fun classifyKey9695(ts: TokenState): Long {
+        val (histSize, lastHolders) = synchronized(ts.history) {
+            ts.history.size to (ts.history.lastOrNull()?.holderCount ?: 0)
+        }
+        var h = ts.mint.hashCode().toLong()
+        h = h * 31L + java.lang.Double.doubleToRawLongBits(ts.lastPrice)
+        h = h * 31L + java.lang.Double.doubleToRawLongBits(ts.lastLiquidityUsd)
+        h = h * 31L + java.lang.Double.doubleToRawLongBits(ts.lastMcap)
+        h = h * 31L + histSize.toLong()
+        h = h * 31L + java.lang.Double.doubleToRawLongBits(ts.lastBuyPressurePct)
+        h = h * 31L + java.lang.Double.doubleToRawLongBits(ts.lastSellPressurePct)
+        h = h * 31L + java.lang.Double.doubleToRawLongBits(ts.lastPriceChange5m)
+        h = h * 31L + ts.peakHolderCount.toLong()
+        h = h * 31L + (ts.topHolderPct?.let { java.lang.Double.doubleToRawLongBits(it) } ?: -1L)
+        h = h * 31L + lastHolders.toLong()
+        h = h * 31L + (try { BotRuntimeController.currentGeneration() } catch (_: Throwable) { 0L })
+        return h
+    }
+
     /**
      * Classify a token into the most appropriate trade type.
      * This determines which mode's logic to apply.
      */
     fun classify(ts: TokenState): Classification {
+        val now = System.currentTimeMillis()
+        val key = classifyKey9695(ts)
+        if (ts.mint.isNotBlank()) {
+            val cached = synchronized(classifyMemo9695) { classifyMemo9695[ts.mint] }
+            if (cached != null && cached.key == key && (now - cached.atMs) in 0L..1_000L) {
+                return cached.cls
+            }
+        }
         val signals = mutableListOf<String>()
         val scores = mutableMapOf<TradeType, Double>()
         
         // Initialize all scores
         TradeType.values().forEach { scores[it] = 0.0 }
         
-        val hist = ts.history.toList()
-        val now = System.currentTimeMillis()
+        val hist = synchronized(ts.history) { ts.history.toList() }
         
         // V5.0.7402 — one launch-time authority everywhere. Candle history can
         // start when AATE discovers a token, so first-candle age is not birth age.
@@ -285,12 +325,16 @@ object ModeRouter {
             else -> 30.0
         }
         
-        return Classification(
+        val result9695 = Classification(
             tradeType = if (bestScore > 25) bestType else TradeType.UNKNOWN,
             confidence = confidence,
             signals = signals,
             subSignals = scores,
         )
+        if (ts.mint.isNotBlank()) {
+            synchronized(classifyMemo9695) { classifyMemo9695[ts.mint] = CachedCls9695(key, now, result9695) }
+        }
+        return result9695
     }
     
     // ═══════════════════════════════════════════════════════════════════

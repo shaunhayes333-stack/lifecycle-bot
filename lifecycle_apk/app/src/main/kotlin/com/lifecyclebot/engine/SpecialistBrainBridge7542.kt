@@ -369,6 +369,7 @@ object SpecialistBrainBridge7542 {
         var h = 1
         h = 31 * h + ts.mint.hashCode()
         h = 31 * h + paper.hashCode()
+        h = 31 * h + (try { BotRuntimeController.currentGeneration() } catch (_: Throwable) { 0L }).hashCode()
         h = 31 * h + ts.history.size.hashCode()
         h = 31 * h + ts.buyPressureObservedAtMs8084.hashCode()
         h = 31 * h + ts.priceChangeObservedAtMs8084.hashCode()
