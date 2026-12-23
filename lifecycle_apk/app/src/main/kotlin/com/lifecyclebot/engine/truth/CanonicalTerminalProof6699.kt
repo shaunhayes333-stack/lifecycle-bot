@@ -61,7 +61,13 @@ object CanonicalTerminalProof6699 {
         }
 
         val terminalSells = try {
-            EconomicEventSchema6464.snapshot().asSequence()
+            // V5.0.9718 — the ledger already keeps its terminal SELLs by position (7500, aligned with the snapshot, same order); this
+            // walked every economic event ever kept once per position asked (3 % of the running stacks, 24 Dec report, 23 min).
+            // The same exact filters read the position's own rows; the whole ledger is walked only if the index cannot be read.
+            val rows9718: List<EconomicEventSchema6464.Event> = try {
+                EconomicEventSchema6464.fullTerminalSellsByPosition7500()[positionId].orEmpty()
+            } catch (_: Throwable) { EconomicEventSchema6464.snapshot() }
+            rows9718.asSequence()
                 .filterIsInstance<EconomicEventSchema6464.Sell>()
                 .filter { !it.partial && it.positionId == positionId }
                 .filter { economicEventId.isBlank() || it.idempotencyKey == economicEventId }

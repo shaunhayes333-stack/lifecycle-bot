@@ -2752,8 +2752,20 @@ object LanePlaybook7907 {
         return setupIndexFor8076(lane, id)
     }
 
-    /** Pure, stable setup identities; appended setups retain their own bin. */
+    // V5.0.9718 — a setup's bin is fixed for the life of the build (every list it is read from is a constant), and working it out
+    // builds about a dozen lists. It is worked out once per lane and setup (bounded).
+    private object SetupBins9718 { val kept = ConcurrentHashMap<String, Double>() }
+
     fun setupIndexFor8076(lane: String, id: String): Double {
+        val k = "$lane|$id"
+        SetupBins9718.kept[k]?.let { return it }
+        val bin = setupBinOf9718(lane, id)
+        if (SetupBins9718.kept.size < 4_096) SetupBins9718.kept[k] = bin
+        return bin
+    }
+
+    /** Pure, stable setup identities; appended setups retain their own bin. */
+    private fun setupBinOf9718(lane: String, id: String): Double {
         // V5.0.7962 — the 7962 setups are appended AFTER NO_TRIGGER's bin, so every setup the
         // voter learned before (and NO_TRIGGER = base menu size) keeps its bin.
         // V5.0.7974 — RANGE_SUPPORT_SWING / SECOND_WAVE appended after them the same way.

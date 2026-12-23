@@ -11216,3 +11216,24 @@ Same build, second repair: 5.0.9715's CI run (51379686583's successor, same test
 ## 5.0.9717. Evidence correction for 5.0.9716
 
 5.0.9716's `--release-check` failed ("Uncovered changed production path") because the tests that cover its two source changes were missing from the declared test set; it was pushed in the same command chain without gating on that result. This build adds both tests to the evidence and changes no production file. The local checks that did pass on 9716 are recorded in its section. Lesson recorded in the rolling audit: gate the push on the release-check exit code.
+
+## 5.0.9718. The same answer without the garbage
+
+Owner, 24 December: "can we redisgn and re implement the garbage collector. this is bullshit". Android's collector belongs to the system and cannot be replaced by an app; what the app hands it can be. The 24 December 04:00 report (build 5.0.9715, 1,369 s) shows 1,206 collections, 213 of them blocking for 543 s, and 93,777 MB allocated, against about 340 MB held in a 512 MB heap. The owner's CPU trace (31.8 s) and the report's own 23-minute stack sampler name the repeated work.
+
+| Read | Before | Now | Its answer changes when |
+|---|---|---|---|
+| Lane's live closes (`EntryEconomics8329`) | every live close renamed and copied per candidate and gate | split by lane once | a trade is finalized |
+| Market regime (`MemeRegime8546`) | up to 4,000 labels copied into three lists per candidate | one pass, then kept | a label is booked, ages out or comes due |
+| Plan minute bars (`TradePlan7739`) | sorted copy and a boxed tree per read | one pass over a history already in order | each read |
+| Research file trim (`ResearchRows8877`) | every line of a 565 MB file made a String, twice | counted and copied as bytes | each trim |
+| Resident lanes (`SpecialistCandidateBooks7803`) | every row of twelve books walked per coin | the coin's own row read | each read |
+| Setup bins (`LanePlaybook7907`), desk names (`CanonicalLaneIdentity6506`) | rebuilt per call | worked out once | never within a build |
+| Eviction order (`MemoryBounds8144`) | numbers boxed per comparison | compared as numbers | each trim |
+| Restart proof (`CanonicalTerminalProof6699`) | the whole event ledger walked per position | the ledger's own index (7500) | an event is appended |
+
+Controlled comparison: the code of 5.0.9717 and of this build, taken from the real sources, were run side by side on randomised inputs (60,000 regime reads with ageing, future-stamped labels and a clock set back; 20,000 bar histories; 20,000 book reads; 4,000 evictions; 300 file trims; 500 close lists) with no difference. Counting the lines of a 462 MB file allocated 610 MB before and none after.
+
+Read and left alone: `EntryStrategySnapshot6450` keeps 3,607 entries (13 MB) whose positions the canonical book does not know. It answered 148,709 reads in the session; dropping them would trade that memory for disk reads and re-parsing. Several methods that read as 3 % in the trace (`CurriculumLevel.values`, `DexscreenerApi.get8095`) rest on one 1.5 s sample each, which is a stop for the collector and not their own cost, so they are not claimed.
+
+Unproven: the effect on the phone. It is judged on blocking collections and blocked seconds per minute, MB allocated per minute and KB per `LANE_ELECTION` pass, against the 24 December report at a similar uptime.

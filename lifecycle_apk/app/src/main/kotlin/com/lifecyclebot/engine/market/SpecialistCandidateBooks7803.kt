@@ -113,6 +113,8 @@ internal object SpecialistCandidateBooks7803 {
         if (lane !in LANES || mint.isBlank()) return null
         val now = System.currentTimeMillis()
         val book = books.getValue(lane)
+        // V5.0.9718 — an expired row is gone, never inherited from: a read of any other coin used to clear it first.
+        book[mint]?.let { if (now - it.updatedAtMs > ttlFor(it.state)) book.remove(mint, it) }
         var published9555 = false
         val next = book.compute(mint) { _, old ->
             if (!generationNotRefused8527(lane, mint, candidateVersion, now)) return@compute old
@@ -230,11 +232,16 @@ internal object SpecialistCandidateBooks7803 {
         return books[lane]?.get(mint)
     }
 
+    // V5.0.9718 §ONE_COIN_IS_LOOKED_UP_NOT_EVERY_COIN — owner's CPU trace, 24 Dec: asking which lanes hold one coin walked every entry
+    // of all twelve books to expire them first (13 samples; 11 % of the specialist sheet). The coin's own entry is read and an
+    // expired one is dropped as before; the walk is needed only for a book over its cap, where it decides who stays.
     internal fun residentLanes(mint: String): Set<String> {
         val now = System.currentTimeMillis()
         return LANES.filterTo(linkedSetOf()) { lane ->
-            pruneLane(lane, now)
-            books[lane]?.containsKey(mint) == true
+            val book = books[lane] ?: return@filterTo false
+            if (book.size > MAX_PER_LANE) pruneLane(lane, now)
+            val e = book[mint] ?: return@filterTo false
+            if (now - e.updatedAtMs <= ttlFor(e.state)) true else { book.remove(mint, e); false }
         }
     }
 

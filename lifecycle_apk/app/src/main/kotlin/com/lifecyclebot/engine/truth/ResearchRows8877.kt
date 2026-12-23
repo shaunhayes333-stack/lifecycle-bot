@@ -548,22 +548,54 @@ object ResearchRows8877 {
 
     /** Keep the newest [KEEP_LINES_8877] lines once the file passes [MAX_LINES_8877] (streamed, never read whole). */
     private fun trim8877(file: File) {
-        var lines = 0
-        file.forEachLine { lines++ }
+        // V5.0.9718 §A_LINE_IS_COUNTED_NOT_READ — owner's report, 24 Dec: this file is 565 MB, and every 5,000 rows each of its lines was
+        // turned into a String to be counted, then again to be copied: over a gigabyte thrown away a pass (38 samples of the
+        // owner's 31.8 s CPU trace). Lines are now counted and copied as bytes through one reused buffer. A row is one JSON
+        // object with no raw line break inside it, so a line feed is exactly a row's end; an unfinished last line still counts.
+        val buf = ByteArray(TRIM_BUFFER_9718)
+        val lines = countLines9718(file, buf)
         if (lines <= MAX_LINES_8877) return
         val skip = lines - KEEP_LINES_8877
         val tmp = File(file.parentFile, "$FILE_8877.trim")
-        var idx = 0
         // The original file may already own acknowledged follow rows. Persist the replacement before renaming it
         // over that owner; a buffered close alone would weaken the completed append's durability guarantee.
         java.io.FileOutputStream(tmp).use { bytes ->
-            bytes.bufferedWriter(Charsets.UTF_8).use { out ->
-                file.forEachLine { l -> if (idx++ >= skip) { out.write(l); out.write("\n") } }
-                out.flush()
-                bytes.fd.sync()
-            }
+            copyAfterLine9718(file, bytes, skip, buf)
+            bytes.fd.sync()
         }
         if (!tmp.renameTo(file)) tmp.delete() else followIndex9320.invalidate()
+    }
+
+    private const val TRIM_BUFFER_9718 = 64 * 1024
+    private const val LF_9718 = '\n'.code.toByte()
+
+    /** The lines of [file]: its line feeds, plus an unfinished last line. [buf] is the caller's scratch. */
+    internal fun countLines9718(file: File, buf: ByteArray): Int {
+        var lines = 0
+        var last = LF_9718
+        java.io.FileInputStream(file).use { input ->
+            while (true) {
+                val n = input.read(buf); if (n < 0) break
+                for (i in 0 until n) if (buf[i] == LF_9718) lines++
+                if (n > 0) last = buf[n - 1]
+            }
+        }
+        return if (last == LF_9718) lines else lines + 1
+    }
+
+    /** Writes every line of [file] after the first [skip] to [out], the last one ended with a line feed. */
+    internal fun copyAfterLine9718(file: File, out: java.io.OutputStream, skip: Int, buf: ByteArray) {
+        var left = skip
+        var last = LF_9718
+        java.io.FileInputStream(file).use { input ->
+            while (true) {
+                val n = input.read(buf); if (n < 0) break
+                var from = 0
+                while (left > 0 && from < n) if (buf[from++] == LF_9718) left--
+                if (from < n) { out.write(buf, from, n - from); last = buf[n - 1] }
+            }
+        }
+        if (last != LF_9718) out.write(LF_9718.toInt())
     }
 
     // V5.0.8891 — hour reads booked on a stale last mark, by the check that refused the marks after it (measurement only)
