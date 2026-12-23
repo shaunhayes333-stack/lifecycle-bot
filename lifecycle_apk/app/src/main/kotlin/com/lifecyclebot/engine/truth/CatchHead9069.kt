@@ -260,7 +260,11 @@ object CatchHead9069 {
         if (!running.compareAndSet(false, true)) return
         lastRunMs = nowMs
         exec.execute {
-            try { com.lifecyclebot.engine.JobCost8813.measureBackground8817("catchHead9069") { runOnce9069(nowMs) } }
+            try {
+                // V5.0.9701 — the run reads two files and returns a fit, so it is made on the lab process's heap; the same code
+                // runs here, under the batch turn, when the lab did not answer
+                if (!runInLab9701(nowMs)) com.lifecyclebot.engine.JobCost8813.measureBackground8817("catchHead9069") { runOnce9069(nowMs) }
+            }
             catch (_: com.lifecyclebot.engine.JobCost8813.BatchDeferred9043) {
                 // V5.0.9652 — cool down instead of resetting to 0L (which re-read 190 MB files on every decision).
                 lastRunMs = (nowMs - RUN_EVERY_MS + DEFER_RETRY_MS_9652).coerceAtLeast(1L)
@@ -275,20 +279,69 @@ object CatchHead9069 {
         val research = ResearchRows8877.file8877()?.takeIf { it.isFile }
         val dataset = EdgeModel8537.datasetFile9069()?.takeIf { it.isFile }
         if (research == null || dataset == null) { status = if (research == null) "no research file" else "no dataset file"; return }
-        val epoch = LearningEpoch8164.epochMs8164()
+        publish9701(outcomeOf9701(research, dataset, LearningEpoch8164.epochMs8164(), nowMs), "here")
+    }
+
+    /** What a run found: the fit (null when the rows cannot split), and the rows and coins it read. */
+    internal class Outcome9701(val fit: Fit9069?, val rows: Int, val coins: Int)
+
+    private fun publish9701(o: Outcome9701, where: String) {
+        val f = o.fit
+        if (f == null) { status = "unfit rows=${o.rows} coins=${o.coins} where9701=$where"; return }
+        policy = f
+        status = "ran rows=${f.rows} stop=${f.stop.toInt()}% top${kotlin.math.round((1.0 - f.q) * 100).toInt()}% " + (if (f.armed) "ARMED" else "SHADOW") + " where9701=$where"
+    }
+
+    private fun runInLab9701(nowMs: Long): Boolean = try {
+        val research = ResearchRows8877.file8877()?.takeIf { it.isFile }
+        val dataset = EdgeModel8537.datasetFile9069()?.takeIf { it.isFile }
+        if (research == null || dataset == null) false else {
+            val out = com.lifecyclebot.engine.LabProcess8906.catchHead9701(research, dataset, LearningEpoch8164.epochMs8164(), nowMs)
+            if (out == null) false else { try { publish9701(readOutcome9701(out), "lab") } finally { out.delete() }; true }
+        }
+    } catch (_: Throwable) { false }
+
+    /** In the lab: one run, written to [out] ([readOutcome9701] reads it back bit for bit). */
+    internal fun runToFile9701(research: java.io.File, dataset: java.io.File, epoch: Long, nowMs: Long, out: java.io.File) =
+        writeOutcome9701(outcomeOf9701(research, dataset, epoch, nowMs), out)
+
+    internal fun writeOutcome9701(o: Outcome9701, out: java.io.File) {
+        java.io.DataOutputStream(java.io.BufferedOutputStream(java.io.FileOutputStream(out))).use { w ->
+            w.writeInt(o.rows); w.writeInt(o.coins)
+            val f = o.fit
+            w.writeBoolean(f != null)
+            if (f == null) return@use
+            w.writeDouble(f.stop); w.writeDouble(f.q); w.writeDouble(f.theta); w.writeBoolean(f.armed); w.writeInt(f.rows); w.writeLong(f.atMs)
+            for (r in listOf(f.test, f.base)) {
+                w.writeInt(r.n); w.writeDouble(r.sum); w.writeDouble(r.sq); w.writeDouble(r.best); w.writeInt(r.hits); w.writeInt(r.runners)
+            }
+            w.writeInt(f.model.edges.size)
+            TreeRanker8737.write8865(w, f.model, EdgeModel8537.MODEL_EPOCH_8642, 0L)
+        }
+    }
+
+    internal fun readOutcome9701(file: java.io.File): Outcome9701 =
+        java.io.DataInputStream(java.io.BufferedInputStream(java.io.FileInputStream(file))).use { i ->
+            val rows = i.readInt(); val coins = i.readInt()
+            if (!i.readBoolean()) return@use Outcome9701(null, rows, coins)
+            val stop = i.readDouble(); val q = i.readDouble(); val theta = i.readDouble(); val armed = i.readBoolean()
+            val fitRows = i.readInt(); val atMs = i.readLong()
+            fun record() = Record9069().apply {
+                n = i.readInt(); sum = i.readDouble(); sq = i.readDouble(); best = i.readDouble(); hits = i.readInt(); runners = i.readInt()
+            }
+            val test = record(); val base = record()
+            val model = requireNotNull(TreeRanker8737.read8865(i, i.readInt(), EdgeModel8537.MODEL_EPOCH_8642, 0L)) { "catch model unreadable" }
+            Outcome9701(Fit9069(stop, q, model, theta, test, base, armed, fitRows, atMs), rows, coins)
+        }
+
+    /** One whole run over the two files: the same code in either process. */
+    internal fun outcomeOf9701(research: java.io.File, dataset: java.io.File, epoch: Long, nowMs: Long): Outcome9701 {
         val rows = research.inputStream().use { r -> dataset.inputStream().use { d ->
             val earliest = (epoch - HOUR_MS_9069).coerceAtLeast(0L)
             rowsOf9069(ResearchLineReader9291.rows(r, earliest, com.lifecyclebot.engine.JobCost8813::cooperate9043),
                 ResearchLineReader9291.rows(d, earliest, com.lifecyclebot.engine.JobCost8813::cooperate9043), epoch)
         } }
-        val f = fit9069(rows, nowMs)
-        if (f == null) {
-            val coins = HashSet<String>(rows.size).also { s -> for (r in rows) s.add(r.mint) }.size
-            status = "unfit rows=${rows.size} coins=$coins"
-            return
-        }
-        policy = f
-        status = "ran rows=${f.rows} stop=${f.stop.toInt()}% top${kotlin.math.round((1.0 - f.q) * 100).toInt()}% " + (if (f.armed) "ARMED" else "SHADOW")
+        return Outcome9701(fit9069(rows, nowMs), rows.size, HashSet<String>(rows.size).also { s -> for (r in rows) s.add(r.mint) }.size)
     }
 
     /** Test seam: publish [f] as the live policy without reading files. */

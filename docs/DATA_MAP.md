@@ -10927,3 +10927,13 @@ Cause: since 5.0.9527 an invocation that entered signing never retired its pendi
 Change (`LiveEntryReservation9527`, `BuySubmissionReceipt8397`): the reservation counts its signing entries and the signatures the wallet confirmed as FAILED on chain (SolanaWallet.OnChainFailed8085: an error at confirmed status or better). When the invocation ends and every signing entry is such a failure, the pending row is retired and the coin can be bought again. One landed, accepted, unknown, expired or unidentified outcome keeps the owner exactly as before. The attempt is still charged for its signature.
 
 Contract changed on purpose: `everyWalletEnteredOutcomeRetainsLiabilityEvenWithoutReturnedSignature` listed the confirmed on-chain failure among the retained outcomes. That case now has its own two tests, one for the release and one for every mixed outcome. Phone results are unproven.
+
+## 5.0.9701. The catch head's hourly fit runs on the lab's heap
+
+Reference: owner report of 23 December 14:02 (5.0.9697, 25.9 min up), `jobCost8813`: catchHead9069 allocated 978 MB on its own thread in the trading process (45 s wall).
+
+- `CatchHead9069.outcomeOf9701` is the whole run (two files in, one fit out). `LabProcess8906.catchHead9701` asks the `:lab8906` process for it and reads the fit back bit for bit; the trading process makes it itself, under the batch turn as before, when the lab does not answer in 9 min. The status line says `where9701=lab|here`.
+- Two inputs lived only in the trading process and are handed over with each ask: the learning line (`LearningEpoch8164`) and the pump.fun registry (`PumpMints9105`), which decides the coins the head may not learn from. The lab's copy is never saved over the real registry.
+- `treeParse` / `treeTrain` stay in the trading process: rows without a frozen target read the lane's learned stop (`FieldManual7715.laneStopPct8392`), which the lab does not hold. launchReplay, strategyLab and edgeSeenSeed9204 are not moved in this build.
+
+Phone results are unproven.

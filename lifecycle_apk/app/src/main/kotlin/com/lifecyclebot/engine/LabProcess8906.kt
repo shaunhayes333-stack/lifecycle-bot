@@ -37,7 +37,7 @@ class LabProcess8906 : Service() {
         val unit = intent?.getLongExtra(EXTRA_UNIT_8906, 0L) ?: 0L
         val inPath = intent?.getStringExtra(EXTRA_IN_8906).orEmpty()
         Thread({
-            try { run8906(applicationContext, kind, token, unit, inPath) } finally {
+            try { run8906(applicationContext, kind, token, unit, inPath, intent) } finally {
                 // V5.0.8978 — a finished job does not stop the service while the research follow-up runs in this process
                 try { if (!com.lifecyclebot.engine.truth.ResearchFollow8884.labFollowing8978()) stopSelf(startId) } catch (_: Throwable) {}
             }
@@ -52,6 +52,10 @@ class LabProcess8906 : Service() {
         internal const val KIND_FOLLOW_8978 = "FOLLOW_8978"
         internal const val KIND_HEAP_MAP_8982 = "HEAP_MAP_8982"
         internal const val KIND_AUTHORITY_9699 = "AUTHORITY_9699"
+        internal const val KIND_CATCH_9701 = "CATCH_HEAD_9701"
+        private const val EXTRA_IN2_9701 = "in2_9701"
+        private const val EXTRA_MINTS_9701 = "mints9701"
+        private const val EXTRA_EPOCH_9701 = "epoch9701"
         // V5.0.9699 — the pass took 83 s in the trading process on 23 Dec (26.5 s of CPU)
         internal const val AUTHORITY_WAIT_MS_9699 = 9L * 60_000L
         // V5.0.9183 — 18 min (was 8): the lab's read may take its object passes plus HeapMapCore8866.HOLDER_CAP_MS_9183 of
@@ -99,7 +103,7 @@ class LabProcess8906 : Service() {
         }
 
         /** In the lab: run one job and leave its done marker (the file's path, [NONE_8906] or [FAIL_8906]). */
-        private fun run8906(ctx: Context, kind: String, token: String, unit: Long, inPath: String) {
+        private fun run8906(ctx: Context, kind: String, token: String, unit: Long, inPath: String, intent: Intent?) {
             if (token.isBlank()) return
             val marker = File(dir8906(ctx), "$token.done")
             val result = try {
@@ -108,6 +112,7 @@ class LabProcess8906 : Service() {
                     KIND_BASE_FAMILY_8906 -> familyJob8906(ctx, inPath, token)
                     KIND_HEAP_MAP_8982 -> heapMapJob8982(ctx, inPath, token)
                     KIND_AUTHORITY_9699 -> authorityJob9699(ctx, inPath, token, unit)
+                    KIND_CATCH_9701 -> if (intent == null) FAIL_8906 else catchJob9701(ctx, intent, token)
                     else -> FAIL_8906
                 }
             } catch (_: Throwable) { FAIL_8906 }
@@ -188,22 +193,56 @@ class LabProcess8906 : Service() {
          * deletes it). Null when the lab did not answer in [AUTHORITY_WAIT_MS_9699]; the caller then makes the pass itself.
          */
         internal fun authorityTable9699(nowMs: Long): File? {
-            val app = com.lifecyclebot.AATEApp.appContextOrNull() ?: return null
             val rows = com.lifecyclebot.engine.truth.ResearchRows8877.file8877() ?: return null
+            return ask9701(KIND_AUTHORITY_9699, "at", AUTHORITY_WAIT_MS_9699) { _, _ ->
+                putExtra(EXTRA_IN_8906, rows.absolutePath).putExtra(EXTRA_UNIT_8906, nowMs)
+            }
+        }
+
+        /** In the trading process (a job's own thread): start [kind] in the lab and wait for its file; null when it did not answer. */
+        private fun ask9701(kind: String, prefix: String, waitMs: Long, fill: Intent.(File, String) -> Unit): File? {
+            val app = com.lifecyclebot.AATEApp.appContextOrNull() ?: return null
             sweep8906(app, System.currentTimeMillis())
-            val token = "at_${System.currentTimeMillis()}_${(Math.random() * 1e9).toLong()}"
+            val token = "${prefix}_${System.currentTimeMillis()}_${(Math.random() * 1e9).toLong()}"
             val marker = File(dir8906(app), "$token.done")
             try {
-                val started = app.startService(Intent(app, LabProcess8906::class.java).putExtra(EXTRA_KIND_8906, KIND_AUTHORITY_9699)
-                    .putExtra(EXTRA_TOKEN_8906, token).putExtra(EXTRA_IN_8906, rows.absolutePath).putExtra(EXTRA_UNIT_8906, nowMs)) != null
-                if (!started) return null
-                val until = System.currentTimeMillis() + AUTHORITY_WAIT_MS_9699
+                val ask = Intent(app, LabProcess8906::class.java).putExtra(EXTRA_KIND_8906, kind).putExtra(EXTRA_TOKEN_8906, token)
+                ask.fill(dir8906(app), token)
+                if (app.startService(ask) == null) return null
+                val until = System.currentTimeMillis() + waitMs
                 while (System.currentTimeMillis() < until && !marker.exists()) { try { Thread.sleep(500L) } catch (_: InterruptedException) { break } }
                 if (!marker.exists()) return null
                 val (handled, file) = readMarker8906(marker.readText())
                 return if (handled) file else null
             } catch (_: Throwable) { return null }
             finally { try { marker.delete() } catch (_: Throwable) {} }
+        }
+
+        // ── V5.0.9701: the catch head's hourly fit (own thread 978 MB a run in the trading heap, report of 23 Dec 14:02) ──
+
+        /** In the lab: one run over the two files, with the trading process's learning line and pump.fun registry. */
+        private fun catchJob9701(ctx: Context, intent: Intent, token: String): String {
+            fun path(k: String) = File(intent.getStringExtra(k).orEmpty())
+            val research = path(EXTRA_IN_8906); val dataset = path(EXTRA_IN2_9701); val mints = path(EXTRA_MINTS_9701)
+            val nowMs = intent.getLongExtra(EXTRA_UNIT_8906, 0L); val epoch = intent.getLongExtra(EXTRA_EPOCH_9701, -1L)
+            if (!research.isFile || !dataset.isFile || !mints.isFile || nowMs <= 0L || epoch < 0L) return FAIL_8906
+            try { com.lifecyclebot.network.PumpMints9105.adoptInLab9701(mints) } finally { mints.delete() }
+            val part = File(dir8906(ctx), "$token.catch.tmp"); val out = File(dir8906(ctx), "$token.catch")
+            com.lifecyclebot.engine.truth.CatchHead9069.runToFile9701(research, dataset, epoch, nowMs, part)
+            return if (part.renameTo(out)) out.absolutePath else FAIL_8906
+        }
+
+        /** In the trading process: the catch head's run made in the lab, as its file (the caller reads and deletes it), or null. */
+        internal fun catchHead9701(research: File, dataset: File, epoch: Long, nowMs: Long): File? {
+            var mints: File? = null
+            try {
+                return ask9701(KIND_CATCH_9701, "ch", AUTHORITY_WAIT_MS_9699) { dir, token ->
+                    val list = File(dir, "$token.mints").also { mints = it }
+                    com.lifecyclebot.network.PumpMints9105.exportFor9701(list)
+                    putExtra(EXTRA_IN_8906, research.absolutePath).putExtra(EXTRA_IN2_9701, dataset.absolutePath)
+                        .putExtra(EXTRA_MINTS_9701, list.absolutePath).putExtra(EXTRA_EPOCH_9701, epoch).putExtra(EXTRA_UNIT_8906, nowMs)
+                }
+            } finally { try { mints?.delete() } catch (_: Throwable) {} }
         }
 
         // ── stage 2: BaseFamily8754's grading (04:38 CPU sample on 5.0.8900: BaseFamily8754.simulate 6.4 s of 30 s) ──

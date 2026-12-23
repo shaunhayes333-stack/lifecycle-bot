@@ -68,6 +68,20 @@ object PumpMints9105 {
         } catch (_: Throwable) {}
     }
 
+    /** V5.0.9701 — the registry as it stands, for a lab job (the saved file is up to ten minutes old and holds half of it). */
+    internal fun exportFor9701(f: java.io.File) {
+        f.bufferedWriter().use { w -> for ((m, at) in known) { w.write(m); w.write(" "); w.write(at.toString()); w.write("\n") } }
+    }
+
+    /** V5.0.9701 — in the lab process only: exactly the trading process's registry; this copy is never saved over the real file. */
+    internal fun adoptInLab9701(f: java.io.File) {
+        val next = HashMap<String, Long>()
+        f.forEachLine { l -> val p = l.trim().split(' '); if (p.size == 2) p[1].toLongOrNull()?.let { next[p[0]] = it } }
+        loading.set(true); savedAtMs = Long.MAX_VALUE / 2
+        known.keys.retainAll(next.keys); known.putAll(next)
+        loaded = true
+    }
+
     private val loading = java.util.concurrent.atomic.AtomicBoolean(false)
 
     /** The saved registry is read once, off the caller's thread (the suffix test runs on every thread, the main one included). */
