@@ -501,16 +501,19 @@ object RunnerHunter9230 {
         val p = pick ?: shadowFire9377(mint, c) ?: return reviewClosed9499(c, closed.index)
         if (p.shadow9377 != null) { dispatchPick9377(mint, p); return }
         if (pairedNow9231(c)) {
-            if (!pairedArmed9231()) { pairedShadowPicks.incrementAndGet(); HunterCoins9570.noteHeld9570(mint, p.atMs, "PAIRED_BOOK_UNARMED"); return }
+            if (!pairedArmed9231()) HunterCoins9570.noteHeld9570(mint, p.atMs, "PAIRED_BOOK_UNARMED")   // recorded first; the pinned return below is unchanged (Aate9564)
+            if (!pairedArmed9231()) { pairedShadowPicks.incrementAndGet(); return }
             pairedPickMints.add(mint)
             if (pairedPickMints.size > 5_000) pairedPickMints.clear()
         } else {
             // R155 must apply at seating as well as activePick9311. The pooled
             // producer book is a diagnostic, not another coin's dispatch veto.
-            if (!ownScore9561(p.score)) { HunterCoins9570.noteHeld9570(mint, p.atMs, "OWN_SCORE_OUTSIDE_BAND_R155"); return }
+            if (!ownScore9561(p.score)) HunterCoins9570.noteHeld9570(mint, p.atMs, "OWN_SCORE_OUTSIDE_BAND_R155")
+            if (!ownScore9561(p.score)) return
             if (!armedProducer9465(p.receipt9465?.producer9465)) producerOutlookAdvisory9564.incrementAndGet()
         }
-        if (RunnerLlm9230.filters9230(mint)) { llmSkips.incrementAndGet(); HunterCoins9570.noteHeld9570(mint, p.atMs, "LLM_FILTER"); return }
+        if (RunnerLlm9230.filters9230(mint)) HunterCoins9570.noteHeld9570(mint, p.atMs, "LLM_FILTER")
+        if (RunnerLlm9230.filters9230(mint)) { llmSkips.incrementAndGet(); return }
         dispatchPick9377(mint, p)
     }
 

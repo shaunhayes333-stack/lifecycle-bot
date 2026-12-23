@@ -1,10 +1,10 @@
 {
-  "version": "5.0.9715",
-  "baseline": "4630e169a2ef12424f235c96ee087b74692c9903",
+  "version": "5.0.9716",
+  "baseline": "3a4e6831fa38c5afcf93a444440785e8c07a9b79",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "An unobservable flow or stage read (launchTape, volAccel, opp, chg, shape, holders, age) parked coins in DATA_INCOMPLETE_DEFER_8136 for a fact that never arrives. Making it optional for a coin whose price is fresh and whose critical facts are read lets that coin reach the remaining gates sooner, without removing any of them (R195).",
+  "hypothesis": "Repair only. (1) 5.0.9714's recovery changed the pinned text of three early returns in RunnerHunter9230.deliverClosed9499; they are restored verbatim and the held reason is recorded on its own line. (2) 5.0.9715's R195 admitted coins with no setup, specialist or edge evidence; CandidateAdmission8136.kt is restored to the 9714 file and R195 is withdrawn. Net behaviour equals the green 5.0.9713 plus the hunter's per-coin rows (R157).",
   "authority": {
-    "entry": "One wait removed: a flow or stage read the bot cannot observe no longer defers a coin whose price is fresh and whose critical facts are read (R195). Safety, sellability, economics at route cost, price band, max slippage and wallet limits unchanged; a missing or stale critical fact still defers.",
+    "entry": "None added or removed relative to 5.0.9714. The data-incomplete wait is restored; the 9715 loosening is withdrawn. R157's rows decide nothing.",
     "exit": "Refresh protection inputs after five seconds. Bind clock, lease, receipt and balance to the active lot. Preserve stops, ratchet, executable quote and minimum proceeds. An unknown sale stays pending.",
     "accounting": "Preserve unresolved journal records on disk. Reject ambiguous lot, timing and cost evidence. Retry confirmed delivery with matching identity. Missing proof never becomes a win."
   },
@@ -30,8 +30,8 @@
       "missing": "No phone report for this build. Live effect unproven."
     },
     "buys": {
-      "mechanism": "An unobservable flow or stage read no longer parks a coin whose price and critical facts are read (R195).",
-      "measure": "Per token and lot: full mint, lane, first-heard clock, the optionalFlow9715 trace, the later verdict and the fill or refusal.",
+      "mechanism": "No change to the data-incomplete wait (R195 withdrawn); the pick-held reason is recorded per coin (R157).",
+      "measure": "Per token and lot: full mint, lane, first-heard clock, the held reason and the fill or refusal.",
       "acceptance": "Every safety, sellability, economics, price-band and slippage refusal unchanged; no paired winner lost and no unexplained loss added among coins that previously deferred.",
       "missing": "No phone report for this build. No export names which fact each live defer waited on, so the per-coin effect on live buys is unproven."
     },
@@ -181,6 +181,7 @@
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ReceiptRetryCache.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ReconcileClassifier8144.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerChartStore9521.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHunter9230.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SelectionDoors8310.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/StrategyRunner8153.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TokenBirthHydrator7441.kt",
@@ -291,7 +292,6 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9705SteadyChartTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9707LaneRecordIsNotAVetoTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9708PooledRecordOnlyTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9715OptionalFlowTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/GoldenTapeRegressionTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/HistoricalSourceContracts9330.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/LiveJournalParentTest.kt",
@@ -319,10 +319,11 @@
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9715OptionalFlowTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHunter9230.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9564RunnerDispatchTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8521SetupAdmissionContinuityTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "8d7e620adfc57bc676b06d997ac21177a1423d9d85212518fdc1702ca02579ba",
+    "tested_change": "7bf5768d0635fbbd4a90d2f1432d2d7bc7c66d58bef176b101d0bf8bdf835c59",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],

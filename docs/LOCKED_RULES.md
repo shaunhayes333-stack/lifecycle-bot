@@ -774,3 +774,5 @@ Every coin the runner hunter grades leaves its own row (`HunterCoins9570`): its 
 
 Owner, 24 December 2026: "the data in complete defer ... this shouldn't exist ... fix it". A flow or stage read the bot cannot observe is optional for every coin whose price is fresh and whose critical facts (price, liquidity, route, sellability, cost, wallet, move) are all read. Such a coin is not deferred as DATA_INCOMPLETE_DEFER_8136; it carries on to the remaining gates and the read is recorded. A missing or stale critical fact still defers. R130 holds: this authorises no larger stake and no order of its own.
 
+**9716: R195 is withdrawn.** The data-incomplete wait is back exactly as in 5.0.9714. The branch R195 loosened runs only for a coin with no supported setup record, no lane-specialist qualification and no positive edge forecast, so removing the wait admitted coins with no positive per-coin evidence; `Aate8521SetupAdmissionContinuityTest` caught it on CI. The per-coin grading that motivated it (data-deferred coins ran +100 % at 13 % against 12 % for the rest) shows only that waiting did not separate them, not that buying them pays.
+

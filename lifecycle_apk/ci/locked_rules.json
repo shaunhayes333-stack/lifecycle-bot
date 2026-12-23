@@ -6718,18 +6718,14 @@
     },
     {
       "id": "R195_OPTIONAL_FLOW_READ_DOES_NOT_PARK_A_COIN_9715",
-      "rule": "A flow or stage read the bot cannot observe is optional for every coin whose price is fresh and whose critical facts are all read; such a coin is not deferred as DATA_INCOMPLETE_DEFER_8136. A missing or stale critical fact still defers.",
+      "rule": "WITHDRAWN in 5.0.9716, and was live only in 5.0.9715 (CI red on Aate8521SetupAdmissionContinuityTest). The wait it removed (DATA_INCOMPLETE_DEFER_8136 on an unobservable flow or stage read) runs only for a coin with no supported setup record, no lane-specialist qualification and no positive edge forecast; removing it admitted coins with no positive evidence of any kind. The wait stands as it was. Was: a flow or stage read the bot cannot observe is optional for every coin whose price and critical facts are read.",
       "owner": "Owner, 24 December 2026: \"the data in complete defer ... this shouldn't exist ... fix it\".",
       "evidence": "24 December hours export, per coin: 136 of 8,829 coins hit a data defer; 18 (13 %) later ran +100 % against 12 % of the rest; 86 were admitted later. Waiting separated nothing. Live effect unproven. Aate9715OptionalFlowTest.",
       "datamap": "## 5.0.9715. An optional flow or stage read no longer parks a coin (R195)",
       "checks": [
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
-          "contains": "val optionalFlowOnly9715 = c.missingInputs.none(::criticalMissing8170) &&"
-        },
-        {
-          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
-          "contains": "if (!specialist8539 && !edgePick8868 && !optionalFlowOnly9715) {"
+          "contains": "if (!specialist8539 && !edgePick8868) {"
         }
       ],
       "history": [
@@ -6738,6 +6734,12 @@
           "change": "New.",
           "datamap": "## 5.0.9715. An optional flow or stage read no longer parks a coin (R195)",
           "approval": "Owner, 24 December 2026: \"the data in complete defer ... this shouldn't exist ... fix it\"."
+        },
+        {
+          "version": "5.0.9716",
+          "change": "Withdrawn: the data-incomplete wait is restored exactly as in 5.0.9714. The 9715 change lived only on this one branch (no specialist, no setup record, no positive edge) and so admitted coins with no per-coin evidence; the 9715 test run caught it.",
+          "datamap": "## 5.0.9716. Repair: the pinned runner-dispatch returns restored (9714 build red)",
+          "approval": "Owner, 24 December 2026: \"never reject an individual token because other tokens performed poorly\" cuts both ways: a token is bought on its own evidence, and a coin with none of it is not bought. Standing rule: never relax a test to pass a build."
         }
       ]
     }
