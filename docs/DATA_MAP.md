@@ -10987,3 +10987,17 @@ No app code changes. 5.0.9702 and 5.0.9705 built their APK or stopped before it,
 - `Aate9702LabTreesTest` used a -60 % loss, which counts as a pulled pool and is kept as printed, so no stop could change it. It now uses a loss the stop fills. The lab's stops were read correctly.
 - `test_publication_integrity_9541.py` pins Executor.kt byte for byte; the pin now names the 5.0.9703 change (+934 bytes, +10 lines).
 - `Aate9703HeldLotOwnerTest` built its position with the paper default; it is a live position.
+
+## 5.0.9707. A lane's record is not a token's veto (R193)
+
+Owner, 23 December 2026, MASTER LOCKED ENGINEERING EXECUTION DIRECTIVE, immutable rules 3 and 4: "Never reject an individual token because other tokens performed poorly. Never use lane, setup, route, stage, cell or cohort profitability as independent entry rejection authority."
+
+What was still binding. `EntryEconomics8329.laneRealisedRefusal8329` shut a lane once its own live closes (3 or more) averaged below zero, and refused every live token in that lane except one probe at a time (`LaneRealisedProbe8424`: LANE_REALISED_LOSING_PROBE_OCCUPIED_8424, PROVEN_WAIT). Each token was refused on the average of other tokens' closes. `CandidateAdmission8136.liveLocalGuard8325` (LIVE_LANE_REALISED_LOSING_8325) refused on the same record when the probe flag was false.
+
+Changed. `laneRealisedRefusal8329` computes the same shut state and the same probe arithmetic, counts the refusal it would have given under `LANE_REALISED_RECORD_ONLY_9707_<lane>_<reason>`, and returns null. The probe flag the admission builds from it (`laneProbe8424 = ... laneRealisedRefusal8329(...) == null`) is therefore true, so the live local guard no longer refuses on the lane's record either. The lane's record is still measured, shown and counted. Nothing replaces the veto: no score penalty, no priority cut, no cooldown, no budget.
+
+Unchanged. Every check on the token's own evidence: safety, liquidity lock, Mayhem, economics at the route's actual cost, data completeness, chart, life spent, creator, stop, ratchet and the owner's $2,000 floor. The record doors that bind only after their own per-coin certification (`PerCoinTruth9256`) are unchanged. Build 9621 had already cut the lane bank out of the setup-evidence governor (`LanePlaybook7907.laneRealised8295` = null).
+
+Evidence. 23 Dec 21:49 report (5.0.9700) and 14:06 hours export, graded by coin: the lane refusal appears once in the report, as `LANE_REALISED_LOSING_PROBE_OCCUPIED_8424 n2`; the export carries no row for it, so no coin it refused can be graded. This is compliance with the owner rule, not a profit claim. Phone results are unproven.
+
+Remaining aggregate-derived authority (not changed here, named so it is not lost): the record doors named above; `LIVE_REGIME_COLD_8546`; `SelectionDoors8310.TAIL_CELL_UNCONFIRMED_LOSING_LANE_8310`; the edge-model refusal (`edgeModelRefusal8537`); the lane-losing size caps (`Cortex7885.LANE_LOSING_CAP_8291`, `LiveTruth8064.LOSING_LANE_SIZE_FACTOR_8083`); `MoonshotPivotArbiter` clean-record split between normal and micro size.

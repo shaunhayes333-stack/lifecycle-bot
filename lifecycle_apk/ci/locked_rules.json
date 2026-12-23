@@ -6363,6 +6363,31 @@
           "approval": "Owner, 23 December 2026: \"if we see a coin at $500 set a multiple relook or probation it\"."
         }
       ]
+    },
+    {
+      "id": "R193_A_LANES_RECORD_IS_NOT_A_TOKENS_VETO_9707",
+      "rule": "A lane's own live closes never refuse a token. The shut-lane refusal records what it would have refused and returns null, and no other lane-, setup-, cell- or cohort-record can refuse a token until it has earned that authority per coin.",
+      "owner": "Owner, 23 December 2026: \"Never reject an individual token because other tokens performed poorly. Never use lane, setup, route, stage, cell or cohort profitability as independent entry rejection authority.\"",
+      "evidence": "5.0.9700 report (23 Dec 21:49): the refusal appears once as LANE_REALISED_LOSING_PROBE_OCCUPIED_8424 n2. The 14:06 hours export carries no row for it, so no refused coin can be graded. Compliance with the owner rule, no profit claim. Aate9707LaneRecordIsNotAVetoTest.",
+      "datamap": "## 5.0.9707. A lane's record is not a token's veto (R193)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/EntryEconomics8329.kt",
+          "contains": "labelInc(\"LANE_REALISED_RECORD_ONLY_9707_${l}_${probe8424.take(48)}\")"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/EntryEconomics8329.kt",
+          "contains": "val probe8424 = LaneRealisedProbe8424.probe8424(l, mint, closes, s.sinceMs, nowMs) ?: return null"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9707",
+          "change": "New.",
+          "datamap": "## 5.0.9707. A lane's record is not a token's veto (R193)",
+          "approval": "Owner, 23 December 2026: \"Never reject an individual token because other tokens performed poorly. Never use lane, setup, route, stage, cell or cohort profitability as independent entry rejection authority.\""
+        }
+      ]
     }
   ]
 }

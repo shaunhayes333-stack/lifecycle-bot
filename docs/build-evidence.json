@@ -1,10 +1,10 @@
 {
-  "version": "5.0.9706",
-  "baseline": "ff37ac6dbd9902badba582af18a28bac104c263e",
+  "version": "5.0.9707",
+  "baseline": "fbc63284d2e3e050dbb9ac398d3e9a1f783c2472",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "A sale rebuilt from the wallet carries its own lot's id; a coin first read with a thin pool is looked at again as its pool fills; and a coin past its first hour is not bought on a red or stalled polled or two-trade chart. Trading results stay UNPROVEN until measured on the phone.",
+  "hypothesis": "A lane whose own live closes average below zero no longer refuses the individual tokens in it; each token is judged on its own evidence by the checks that read it. Trading results stay UNPROVEN until measured on the phone.",
   "authority": {
-    "entry": "Earlier idle-only review without order rights. Preserve first work and recover wake claims. Bind setup, remaining upside, market units, identity and time to the specific observation. Rank ties fractionally in research. No increase to limits or promotion of Cortex.",
+    "entry": "The shut-lane refusal (EntryEconomics8329.laneRealisedRefusal8329) records its would-be refusal and returns null; the live local guard that read it (LIVE_LANE_REALISED_LOSING_8325) follows. No increase to limits, size or exposure; safety, liquidity, economics, chart, data, stop and ratchet checks unchanged. Owner instruction 23 Dec 2026, locked rule R193.",
     "exit": "Refresh protection inputs after five seconds. Bind clock, lease, receipt and balance to the active lot. Preserve stops, ratchet, executable quote and minimum proceeds. An unknown sale stays pending.",
     "accounting": "Preserve unresolved journal records on disk. Reject ambiguous lot, timing and cost evidence. Retry confirmed delivery with matching identity. Missing proof never becomes a win."
   },
@@ -12,7 +12,8 @@
     "An idle wake may consume work needed for the next signal. Monitor each delayed review and roll back priority on displacement or any new late attempt.",
     "Earlier reserve refresh can add provider load. Keep the existing fallback and compare fresh marks, route availability, exits and adverse outcomes by lot.",
     "More conservative proof can lengthen recovery. Block promotion on any dropped journal record, duplicate fill, missing confirmed effect or unexplained change to a paired control.",
-    "Denominator corrections can alter admission. Replay signed margin, cap, observed move and actual route costs before attributing any outcome. Preserve unknown, cold and exempt paths."
+    "Denominator corrections can alter admission. Replay signed margin, cap, observed move and actual route costs before attributing any outcome. Preserve unknown, cold and exempt paths.",
+    "A losing lane keeps admitting tokens that its own checks pass. Watch each live entry in a lane with 3+ negative closes by token and lot, and roll back if the paired controls lose a winner or add an unexplained loss. Size, stop and ratchet are unchanged."
   ],
   "metrics": {
     "discovery": {
@@ -22,10 +23,10 @@
       "missing": "No matched candidate phone run. Retain incompletes and unresolved discovery observations. No live improvement claimed."
     },
     "buys": {
-      "mechanism": "Use exact native setup identity and current-price remaining move",
-      "measure": "Pair mint, lane, version, event, margin, executable quote and fill.",
-      "acceptance": "Keep all safety, liquidity, wallet and cost protections and frozen entry controls.",
-      "missing": "No matched candidate phone run. Retain incompletes and unresolved buys observations. No live improvement claimed."
+      "mechanism": "A lane's own live record no longer refuses its tokens (R193).",
+      "measure": "Per token and lot: pair mint, lane, setup, decision time and any LANE_REALISED_RECORD_ONLY_9707 count with the fill or refusal that followed.",
+      "acceptance": "Every safety, economics, chart and data refusal unchanged; no paired winner lost and no unexplained loss added.",
+      "missing": "No phone report for this build. The 14:06 export has no row for the lane refusal, so no refused coin can be graded."
     },
     "decision_delay": {
       "mechanism": "Use idle capacity for a single fresh owned review",
@@ -191,7 +192,8 @@
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/VerifiedEntryHandoff9508.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/sell/HeldLotOwner9703.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/FloorWatch8856.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/FloorWatch8856.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EntryEconomics8329.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -288,12 +290,15 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9702LabTreesTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9703HeldLotOwnerTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9705SteadyChartTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9704ThinPoolLookTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9704ThinPoolLookTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9707LaneRecordIsNotAVetoTest.kt"
   ],
   "non_regression": {
-    "coverage": {},
+    "coverage": {
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EntryEconomics8329.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9707LaneRecordIsNotAVetoTest.kt"
+    },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "bc79ea1d6cc5e61cfe9a3b95d3ddbd2a08fcb56ac93e5d8212be12c7ae357ddf",
+    "tested_change": "37fbababe3fd1a6ea960f5f4cc0c494bf8aa9ce466e73fa814c8e0471db8d19d",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
