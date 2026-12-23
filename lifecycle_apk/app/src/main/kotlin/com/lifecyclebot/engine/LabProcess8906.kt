@@ -51,6 +51,9 @@ class LabProcess8906 : Service() {
         internal const val KIND_BASE_FAMILY_8906 = "BASE_FAMILY"
         internal const val KIND_FOLLOW_8978 = "FOLLOW_8978"
         internal const val KIND_HEAP_MAP_8982 = "HEAP_MAP_8982"
+        internal const val KIND_AUTHORITY_9699 = "AUTHORITY_9699"
+        // V5.0.9699 — the pass took 83 s in the trading process on 23 Dec (26.5 s of CPU)
+        internal const val AUTHORITY_WAIT_MS_9699 = 9L * 60_000L
         // V5.0.9183 — 18 min (was 8): the lab's read may take its object passes plus HeapMapCore8866.HOLDER_CAP_MS_9183 of
         //    holder levels on a slow phone (9181: ~70 s a pass); past this wait an owner's map is read in the trading process.
         internal const val HEAP_WAIT_MS_8982 = 18L * 60_000L
@@ -104,6 +107,7 @@ class LabProcess8906 : Service() {
                     KIND_LAUNCH_HOUR_8906 -> com.lifecyclebot.engine.truth.LaunchHour8628.export(dir8906(ctx), System.currentTimeMillis(), unit)?.absolutePath ?: NONE_8906
                     KIND_BASE_FAMILY_8906 -> familyJob8906(ctx, inPath, token)
                     KIND_HEAP_MAP_8982 -> heapMapJob8982(ctx, inPath, token)
+                    KIND_AUTHORITY_9699 -> authorityJob9699(ctx, inPath, token, unit)
                     else -> FAIL_8906
                 }
             } catch (_: Throwable) { FAIL_8906 }
@@ -165,6 +169,41 @@ class LabProcess8906 : Service() {
                 try { headerFile.delete() } catch (_: Throwable) {}
                 try { marker.delete() } catch (_: Throwable) {}
             }
+        }
+
+        // ── V5.0.9699: the hourly authority table (own thread 2,444 MB a pass in the trading heap, report of 23 Dec 14:02) ──
+
+        /** In the lab: one authority pass over the research file at [inPath], decided at [nowMs]. */
+        private fun authorityJob9699(ctx: Context, inPath: String, token: String, nowMs: Long): String {
+            val rows = File(inPath).takeIf { it.exists() } ?: return FAIL_8906
+            if (nowMs <= 0L) return FAIL_8906
+            val part = File(dir8906(ctx), "$token.authority.tmp")
+            val out = File(dir8906(ctx), "$token.authority")
+            com.lifecyclebot.engine.truth.AuthorityTable8887.passToFile9699(rows, nowMs, part)
+            return if (part.renameTo(out)) out.absolutePath else FAIL_8906
+        }
+
+        /**
+         * In the trading process (AuthorityTable8887's own thread): the pass made in the lab, as its file (the caller reads and
+         * deletes it). Null when the lab did not answer in [AUTHORITY_WAIT_MS_9699]; the caller then makes the pass itself.
+         */
+        internal fun authorityTable9699(nowMs: Long): File? {
+            val app = com.lifecyclebot.AATEApp.appContextOrNull() ?: return null
+            val rows = com.lifecyclebot.engine.truth.ResearchRows8877.file8877() ?: return null
+            sweep8906(app, System.currentTimeMillis())
+            val token = "at_${System.currentTimeMillis()}_${(Math.random() * 1e9).toLong()}"
+            val marker = File(dir8906(app), "$token.done")
+            try {
+                val started = app.startService(Intent(app, LabProcess8906::class.java).putExtra(EXTRA_KIND_8906, KIND_AUTHORITY_9699)
+                    .putExtra(EXTRA_TOKEN_8906, token).putExtra(EXTRA_IN_8906, rows.absolutePath).putExtra(EXTRA_UNIT_8906, nowMs)) != null
+                if (!started) return null
+                val until = System.currentTimeMillis() + AUTHORITY_WAIT_MS_9699
+                while (System.currentTimeMillis() < until && !marker.exists()) { try { Thread.sleep(500L) } catch (_: InterruptedException) { break } }
+                if (!marker.exists()) return null
+                val (handled, file) = readMarker8906(marker.readText())
+                return if (handled) file else null
+            } catch (_: Throwable) { return null }
+            finally { try { marker.delete() } catch (_: Throwable) {} }
         }
 
         // ── stage 2: BaseFamily8754's grading (04:38 CPU sample on 5.0.8900: BaseFamily8754.simulate 6.4 s of 30 s) ──

@@ -54,6 +54,8 @@ def main():
     formulas = formulas.replace('fun familyZ8886(k: Int): Double {',
         'fun familyZ8886(k: Int): Double {\n        com.lifecyclebot.engine.BatchWitness9510.grade()')
     put('CryptoTrend8886', 'package com.lifecyclebot.perps\nobject CryptoTrend8886 {\n'+formulas+'\n}\n')
+    # V5.0.9699 — no lab process answers here, so the harness proves the in-process fallback.
+    put('LabBoundary9699', 'package com.lifecyclebot.engine\nobject LabProcess8906 { fun authorityTable9699(nowMs: Long): java.io.File? = null }\n')
     put('AndroidBoundary', '''package android.os
 object Debug { fun getRuntimeStat(key: String): String = "0"; fun threadCpuTimeNanos(): Long = System.nanoTime() }
 object Process {

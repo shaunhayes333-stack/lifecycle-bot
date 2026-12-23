@@ -10908,3 +10908,12 @@ Source repairs:
 - Live runner keep (`RunnerDoctrine8584.liveKeep9135`). 0.70 (9669) is the default until a lane's exit grade has run since start. A lane whose own grade ran and proved nothing better answers the doctrine's 0.55 again, as 9135 set.
 
 Contracts brought to the source that superseded them, each named at its line: 9650 (test path), 9663, 9664, 9669, 9675, 9676, 9678, 9684, 9686, 9690, and the 9652 time-ordered tape. No test is removed, skipped or loosened to pass.
+
+## 5.0.9699. The last failing contract of 9698, and the hourly authority pass on the lab's heap
+
+Reference: main 40b4dc6f (5.0.9698), Actions run 51293891024: 14,052 tests, 1 failed (`Aate8871PlaybookDeliveryTest.anUnsampledCaptureRequestsTheExistingCheckpointBeforeItsFirstHorizon`). Owner report of 23 December 14:02 (5.0.9697, 25.9 min up). Phone results of this build are unproven.
+
+- Setup episodes restore (`LanePlaybook7907.ensureLoaded`). Since 9690 the books, pending tags and episodes are saved as separate rows. The loader still returned when the books row was absent, before it read the episodes row, so episodes captured before any book was saved were lost at a restart. An absent books row now reads as an empty book and the episodes are restored. An unreadable books row keeps its 8086 hold: nothing is restored or written over and the load is retried.
+- Hourly authority table (`AuthorityTable8887.run8887`, `LabProcess8906`). Report `jobCost8813`: the pass allocated 2,444 MB on its own thread in the trading process (82.8 s). It reads `aate_edge_research_8877.jsonl` and returns a table, so the same code now runs in the `:lab8906` process and its result comes back as a binary file, read bit for bit. The trading process makes the pass itself, under the batch turn as before, when the lab does not answer in 9 min. `authority8887[... where9699=lab|here]` says which ran.
+
+This is one of six research jobs metered in that report (launchReplay 1,327 MB, strategyLab 1,192 MB, catchHead9069 978 MB, edgeSeenSeed9204 702 MB, treeParse 599 MB remain in the trading process). It does not by itself fix the heap: the same report shows a 255 MB floor and 58 % of the clock blocked on collection.

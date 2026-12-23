@@ -289,35 +289,104 @@ object AuthorityTable8887 {
             FIRST_RUN_DELAY_MS_8887, RUN_EVERY_MS_8887, TimeUnit.MILLISECONDS)
     }
 
+    private fun publish9699(built: Map<Long, Table>, nowMs: Long, where: String) {
+        tables = built
+        lastRunMs = nowMs
+        runs.incrementAndGet()
+        status = "ran where9699=$where"
+        save8887(built)
+    }
+
+    /** One whole pass over the research file at [nowMs]: the tables, unpublished. The same code in either process. */
+    private fun build9699(f: File, nowMs: Long): Map<Long, Table> {
+        val byHorizon = HashMap<Long, ArrayList<Row8887>>()
+        val pool9218 = HashMap<String, String>()   // V5.0.9218 — one String per distinct label for the pass
+        ResearchLineReader9291.forEach(f, nowMs - WINDOW_MS_8887) forEachLine@{ line ->
+            val (t, h) = head8887(line) ?: return@forEachLine
+            if (h !in HORIZONS_8887 || t < nowMs - WINDOW_MS_8887 || t + h > nowMs) return@forEachLine
+            val r = try { row8887(JSONObject(line)) } catch (_: Throwable) { null } ?: return@forEachLine
+            if (inWindow8887(r, nowMs)) byHorizon.getOrPut(h) { ArrayList() }.add(pooled9218(r, pool9218))
+        }
+        val built = HashMap<Long, Table>()
+        for (h in HORIZONS_8887) {
+            JobCost8813.cooperate9043()
+            val rows = byHorizon.remove(h).orEmpty()
+            val (cells, cuts) = table8887(h, rows)
+            val k = cells.count { it.n >= MIN_N_8887 }
+            built[h] = Table(nowMs, rows.size, k, com.lifecyclebot.perps.CryptoTrend8886.familyZ8886(k),
+                cells.associateBy { key(it.lane, it.factor, it.value) }, cuts)
+        }
+        return built
+    }
+
+    /** In the lab: one pass over [f] at [nowMs], written to [out] bit for bit ([readTables9699] reads it back). */
+    internal fun passToFile9699(f: File, nowMs: Long, out: File) = writeTables9699(build9699(f, nowMs), out)
+
+    private fun writeTables9699(built: Map<Long, Table>, out: File) {
+        java.io.DataOutputStream(java.io.BufferedOutputStream(java.io.FileOutputStream(out))).use { o ->
+            // a length-prefixed UTF-8 string: writeUTF refuses one over 64 KB
+            fun s(v: String) { val b = v.toByteArray(Charsets.UTF_8); o.writeInt(b.size); o.write(b) }
+            o.writeInt(built.size)
+            for ((h, t) in built) {
+                o.writeLong(h); o.writeLong(t.atMs); o.writeInt(t.rows); o.writeInt(t.k); o.writeDouble(t.z)
+                o.writeInt(t.cuts.size)
+                for ((k, v) in t.cuts) { s(k); o.writeInt(v.size); for (x in v) o.writeDouble(x) }
+                o.writeInt(t.cells.size)
+                for (c in t.cells.values) {
+                    o.writeLong(c.horizonMs); s(c.lane); s(c.factor); s(c.value); o.writeInt(c.n); o.writeInt(c.unpriced)
+                    o.writeInt(c.verdict.ordinal); o.writeInt(c.quarantined9043)
+                    o.writeDouble(c.mean); o.writeDouble(c.median); o.writeDouble(c.exTop3); o.writeDouble(c.se)
+                    o.writeDouble(c.half1); o.writeDouble(c.half2); o.writeDouble(c.pricedSe9038)
+                    o.writeDouble(c.pricedHalf1_9038); o.writeDouble(c.pricedHalf2_9038); o.writeDouble(c.worstMean9038)
+                }
+            }
+        }
+    }
+
+    private fun readTables9699(f: File): Map<Long, Table> =
+        java.io.DataInputStream(java.io.BufferedInputStream(java.io.FileInputStream(f))).use { i ->
+            fun s(): String { val b = ByteArray(i.readInt()); i.readFully(b); return String(b, Charsets.UTF_8) }
+            val built = HashMap<Long, Table>()
+            repeat(i.readInt()) {
+                val h = i.readLong(); val at = i.readLong(); val rows = i.readInt(); val k = i.readInt(); val z = i.readDouble()
+                val cuts = HashMap<String, DoubleArray>()
+                repeat(i.readInt()) { val name = s(); cuts[name] = DoubleArray(i.readInt()) { i.readDouble() } }
+                val cells = LinkedHashMap<String, Cell8887>()
+                repeat(i.readInt()) {
+                    val ch = i.readLong(); val lane = s(); val factor = s(); val value = s(); val n = i.readInt(); val unpriced = i.readInt()
+                    val verdict = Verdict8887.values()[i.readInt()]; val quarantined = i.readInt()
+                    val d = DoubleArray(10) { i.readDouble() }
+                    cells[key(lane, factor, value)] = Cell8887(ch, lane, factor, value, n, unpriced, d[0], d[1], d[2], d[3], d[4], d[5], verdict,
+                        pricedSe9038 = d[6], pricedHalf1_9038 = d[7], pricedHalf2_9038 = d[8], worstMean9038 = d[9], quarantined9043 = quarantined)
+                }
+                built[h] = Table(at, rows, k, z, cells, cuts)
+            }
+            built
+        }
+
+    /** Tests: a pass in this process and the same pass through the file, both as saved text. */
+    internal fun roundTripForTest9699(f: File, nowMs: Long, tmp: File): Pair<String, String> {
+        fun text(m: Map<Long, Table>) = m.toSortedMap().entries.joinToString("\n") { (h, t) ->
+            "$h ${t.atMs} ${t.rows} ${t.k} ${t.z} " + t.cuts.toSortedMap().entries.joinToString { it.key + it.value.toList() } + t.cells.toSortedMap() }
+        val here = build9699(f, nowMs)
+        writeTables9699(here, tmp)
+        return text(here) to text(readTables9699(tmp))
+    }
+
     private fun run8887(nowMs: Long) {
         if (!running.compareAndSet(false, true)) return
         try {
             val f = ResearchRows8877.file8877()
             if (f == null || !f.exists()) { status = "no research rows yet"; return }
+            // V5.0.9699 — the pass reads one file and returns a table, so it runs in the lab process, on the lab's heap. The same
+            // code runs here, under the batch turn, when the lab did not answer.
+            val lab9699 = try {
+                com.lifecyclebot.engine.LabProcess8906.authorityTable9699(nowMs)?.let { out -> try { readTables9699(out) } finally { out.delete() } }
+            } catch (_: Throwable) { null }
+            if (lab9699 != null) { publish9699(lab9699, nowMs, "lab"); return }
             // Keep retained rows, grading and publication inside the same background memory turn.
             JobCost8813.measureBackground8817("authorityTable8887") {
-                val byHorizon = HashMap<Long, ArrayList<Row8887>>()
-                val pool9218 = HashMap<String, String>()   // V5.0.9218 — one String per distinct label for the pass
-                ResearchLineReader9291.forEach(f, nowMs - WINDOW_MS_8887) forEachLine@{ line ->
-                    val (t, h) = head8887(line) ?: return@forEachLine
-                    if (h !in HORIZONS_8887 || t < nowMs - WINDOW_MS_8887 || t + h > nowMs) return@forEachLine
-                    val r = try { row8887(JSONObject(line)) } catch (_: Throwable) { null } ?: return@forEachLine
-                    if (inWindow8887(r, nowMs)) byHorizon.getOrPut(h) { ArrayList() }.add(pooled9218(r, pool9218))
-                }
-                val built = HashMap<Long, Table>()
-                for (h in HORIZONS_8887) {
-                    JobCost8813.cooperate9043()
-                    val rows = byHorizon.remove(h).orEmpty()
-                    val (cells, cuts) = table8887(h, rows)
-                    val k = cells.count { it.n >= MIN_N_8887 }
-                    built[h] = Table(nowMs, rows.size, k, com.lifecyclebot.perps.CryptoTrend8886.familyZ8886(k),
-                        cells.associateBy { key(it.lane, it.factor, it.value) }, cuts)
-                }
-                tables = built
-                lastRunMs = nowMs
-                runs.incrementAndGet()
-                status = "ran"
-                save8887(built)
+                publish9699(build9699(f, nowMs), nowMs, "here")
             }
         } catch (t: Throwable) {
             failures.incrementAndGet(); status = "failed:${t.javaClass.simpleName}"

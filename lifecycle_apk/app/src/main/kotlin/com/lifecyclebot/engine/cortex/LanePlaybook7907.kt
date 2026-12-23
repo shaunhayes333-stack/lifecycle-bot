@@ -2823,7 +2823,10 @@ object LanePlaybook7907 {
                 }
             } catch (_: Throwable) {}
             try {
-                val booksRaw = LearningPersistence.load(BOOKS_KEY_7947) ?: return
+                // V5.0.9699 — since 9690 each section is its own row, so episodes can be saved before any book is. An absent books
+                // row is an empty book and the episodes below are still read; an unreadable one stays held (8086) and retried.
+                val booksRaw = LearningPersistence.load(BOOKS_KEY_7947)
+                    ?: if (LearningPersistence.readFailed8086(BOOKS_KEY_7947)) return else "{}"
                 val bStart = PendingStreamJson9659.skipWs(booksRaw, 0, booksRaw.length)
                 var gradesStart = -1; var gradesEnd = -1
                 val streamedBooks = PendingStreamJson9659.forEachObjectEntry(booksRaw, bStart, booksRaw.length) { ks, ke, vs, ve ->
