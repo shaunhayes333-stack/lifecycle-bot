@@ -10979,3 +10979,11 @@ Reference: the 18 live buys with a recorded chart read across the owner's report
 - Not tested: which missed runners the wait would hold. The export does not keep the chart read.
 
 Phone results are unproven.
+
+## 5.0.9706. The three checks that stopped 5.0.9702 and 5.0.9705
+
+No app code changes. 5.0.9702 and 5.0.9705 built their APK or stopped before it, and were not released.
+
+- `Aate9702LabTreesTest` used a -60 % loss, which counts as a pulled pool and is kept as printed, so no stop could change it. It now uses a loss the stop fills. The lab's stops were read correctly.
+- `test_publication_integrity_9541.py` pins Executor.kt byte for byte; the pin now names the 5.0.9703 change (+934 bytes, +10 lines).
+- `Aate9703HeldLotOwnerTest` built its position with the paper default; it is a live position.

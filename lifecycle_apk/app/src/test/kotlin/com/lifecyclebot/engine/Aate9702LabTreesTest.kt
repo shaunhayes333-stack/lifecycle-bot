@@ -30,9 +30,11 @@ class Aate9702LabTreesTest {
 
     @Test fun aRowWithoutAFrozenTargetReadsTheHandedOverStop() {
         assertNull("the trading process never holds the lab's table", FieldManual7715.labStops9702)
-        val row = org.json.JSONObject("{\"lane\":\"SHITCOIN\",\"net\":-60,\"cost\":3}")
-        val own = EdgeModel8537.trainingTarget9043(row)
         val stops = EdgeModel8537.LANES.associateWith { FieldManual7715.laneStopPct8392(it) }
+        // past the stop and its cost, short of twice that: a loss the stop fills (a deeper one is a pulled pool and counts as printed)
+        val net = -1.5 * (stops.getValue("SHITCOIN") + 3.0)
+        val row = org.json.JSONObject().put("lane", "SHITCOIN").put("net", net).put("cost", 3)
+        val own = EdgeModel8537.trainingTarget9043(row)
         FieldManual7715.labStops9702 = stops
         assertEquals(own.toRawBits(), EdgeModel8537.trainingTarget9043(row).toRawBits())
         FieldManual7715.labStops9702 = stops + ("SHITCOIN" to stops.getValue("SHITCOIN") + 7.0)

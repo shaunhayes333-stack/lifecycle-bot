@@ -1,6 +1,6 @@
 {
-  "version": "5.0.9705",
-  "baseline": "a3774619a198b1e47bbe63845a31c8c4bcaee6a6",
+  "version": "5.0.9706",
+  "baseline": "ff37ac6dbd9902badba582af18a28bac104c263e",
   "behavioral_baseline": "0bf026832",
   "hypothesis": "A sale rebuilt from the wallet carries its own lot's id; a coin first read with a thin pool is looked at again as its pool fills; and a coin past its first hour is not bought on a red or stalled polled or two-trade chart. Trading results stay UNPROVEN until measured on the phone.",
   "authority": {
@@ -291,15 +291,9 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9704ThinPoolLookTest.kt"
   ],
   "non_regression": {
-    "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9703HeldLotOwnerTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/VerifiedEntryHandoff9508.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9703HeldLotOwnerTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/sell/HeldLotOwner9703.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9703HeldLotOwnerTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9705SteadyChartTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/FloorWatch8856.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9704ThinPoolLookTest.kt"
-    },
+    "coverage": {},
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "3e9f0e7dbf5b5d07be3a540bce4adec04169fd9745f796251f8ef1cf5013ac00",
+    "tested_change": "bc79ea1d6cc5e61cfe9a3b95d3ddbd2a08fcb56ac93e5d8212be12c7ae357ddf",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],

@@ -48,7 +48,8 @@ class Aate9703HeldLotOwnerTest {
         val guarded = Authority.getPosition(pid)!!
         assertEquals(Authority.Lifecycle.QUARANTINED, guarded.lifecycle)
 
-        val rebuilt = Position(positionId = pid, qtyToken = .013498, entryPrice = 4.5e-5, entryTime = guarded.openedAtMs, costSol = .011)
+        val rebuilt = Position(positionId = pid, qtyToken = .013498, entryPrice = 4.5e-5, entryTime = guarded.openedAtMs, costSol = .011,
+            isPaperPosition = false)
         val token = TokenState(mint = mint, symbol = "X").apply { position = rebuilt }
         val captured = VerifiedEntryHandoff9508.installProvisional(token, rebuilt, rebuilt.copy(entryScore = 55.0), pid, "attempt", 1L)
         assertNotNull("the buy's own proof may still complete a guarded reservation", captured)
