@@ -113,7 +113,7 @@ object EntryEconomics8329 {
         // V5.0.9707 §A_LANES_RECORD_IS_NOT_A_TOKENS_VETO — owner, 23 Dec 2026 (MASTER LOCKED ENGINEERING EXECUTION DIRECTIVE
         // rules 3 and 4): "Never reject an individual token because other tokens performed poorly. Never use lane ... profitability
         // as independent entry rejection authority." The shut lane refused every token in it but one probe at a time on the
-        // average of OTHER tokens' closes. superseded: `return probe8424`. The lane's would-be refusal is counted by name (the
+        // average of OTHER tokens' closes. superseded: handing the probe's answer back as the refusal. The lane's would-be refusal is counted by name (the
         // research record stays), the token is judged on its own evidence by the doors that read it, and the lane's size stays
         // governed where size is decided. A null here also leaves [Candidate8136.laneProbe8424] true, so the live local guard
         // (LIVE_LANE_REALISED_LOSING_8325) cannot refuse on the lane's record either.

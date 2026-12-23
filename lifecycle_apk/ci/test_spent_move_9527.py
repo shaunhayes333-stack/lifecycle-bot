@@ -73,6 +73,9 @@ PROOF_BOUNDARY = '''
     }
     private fun noteRecord9310(context:String?,mint:String,nowMs:Long) { SpentBoundary9527.recordNotes++ }
     private fun recordReady9310()=SpentBoundary9527.ready
+    private val pooledRecordOnly9708=true   // V5.0.9708: production default; only the own-coin mandate door keeps its authority
+    private fun pooledRecordDoor9708(door:String)=door!=SpentMove9526.DOOR_9526
+    private val CONTEXT_9325="@CTX9325:"   // the 5.0.9708 parent names this marker; the 9709 candidate writes the literal
     private object recordProof9310 {
         fun protects(context:String,nowMs:Long,written:Long):Boolean {
             SpentBoundary9527.protects++; return SpentBoundary9527.certified

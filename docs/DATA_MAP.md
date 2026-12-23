@@ -11015,3 +11015,13 @@ Unchanged, on purpose. The doors that read THIS coin's own chart, run, route or 
 Dropped tickets. A sealed ticket dropped by the 2 % price band (`PRICE_OUTSIDE_2PCT_9145`, `ENTRY_CONTINUITY`) or observed only (`*_MINT_WATCH_ONLY`) is now filed under `TICKET_DROPPED_<reason>` in `ForwardReturnLabeler7731` and graded on its own forward path, so the next report can say per coin whether each drop cost a run. No gate is loosened on that record yet.
 
 Downside. A token the pooled records would have refused now reaches the checks that read it; the stake, stop and profit ratchet are unchanged. Watch each live entry in a lane with losing closes by token and lot, and compare with the `POOLED_RECORD_ONLY_9708` counts. Compliance with the owner rule, no profit claim; phone results are unproven.
+
+## 5.0.9709. Repair of the two red builds (no change of behaviour)
+
+Owner, 23 December 2026: stop new development, account for the previous work, and recover it. 5.0.9707 and 5.0.9708 were pushed on a red 5.0.9706 and both failed CI; this build only makes them pass.
+
+5.0.9707: `Aate9707LaneRecordIsNotAVetoTest.theLaneShutRefusalNeverReturnsARefusalAndKeepsItsRecord` reads the body of `EntryEconomics8329.laneRealisedRefusal8329` and requires that it does not contain the text of the old return. My own comment inside that body quoted that text. The comment is reworded; the test is unchanged and still pins the record-only label, the probe line and `laneShut8329`.
+
+5.0.9708: the behavioral-regression harness (`ci/test_spent_move_9527.py`) extracts `PerCoinTruth9256.binds9256` through `bindingState9527` and compiles it with stubs. The new switch `pooledRecordOnly9708`, the helper `pooledRecordDoor9708` and the private `CONTEXT_9325` had no stub, so it did not compile. The label now uses the literal `@CTX9325:` marker and the harness states the switch at its production default (true) and the own-coin mandate door test (`door != SpentMove9526.DOOR_9526`).
+
+Not changed: every threshold, lane mandate, the $2,000 floor, safety, economics at route cost, price band, max slippage, sizing and exits. Result: UNPROVEN on the phone.

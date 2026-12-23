@@ -1,10 +1,10 @@
 {
-  "version": "5.0.9708",
-  "baseline": "04a4d0f87dfb905febfa09cd00b10aefbad40add",
+  "version": "5.0.9709",
+  "baseline": "e3815dc7d40ae1769a47118c35bc6516026925f0",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "No pooled record (lane, setup, stage, cell, cohort) refuses an individual token; each token is judged on its own evidence, and a sealed ticket dropped by the price band or watch-only is filed and graded on its own path. Trading results stay UNPROVEN until measured on the phone.",
+  "hypothesis": "Repair of the two red builds only, with no change of behaviour or authority. 5.0.9707's own source test failed because an explanatory comment inside EntryEconomics8329.laneRealisedRefusal8329 quoted the text the test forbids; the comment is reworded and the test is untouched. 5.0.9708's pooled-record switch could not compile in the CI behavioral harness, which extracts PerCoinTruth9256.bindingState9527 with stubs; the label now uses the literal context marker and the harness gains stubs for the switch (production default) and the own-coin door test. Trading results stay UNPROVEN until measured on the phone.",
   "authority": {
-    "entry": "Pooled-record doors (PerCoinTruth9256 record doors, SelectionDoors8310) file the coin and count the would-be refusal and refuse nothing; the lane-shut refusal is record-only (5.0.9707). Own-coin chart, run, route and liquidity doors, safety, economics at actual route cost, price band and max slippage unchanged. No increase to stake, limits or exposure. Owner instruction 23 Dec 2026, locked rules R193 and R194.",
+    "entry": "No change from 5.0.9708 (R193 and R194 stand). This build touches a comment and a harness stub only. No increase to stake, limits or exposure.",
     "exit": "Refresh protection inputs after five seconds. Bind clock, lease, receipt and balance to the active lot. Preserve stops, ratchet, executable quote and minimum proceeds. An unknown sale stays pending.",
     "accounting": "Preserve unresolved journal records on disk. Reject ambiguous lot, timing and cost evidence. Retry confirmed delivery with matching identity. Missing proof never becomes a win."
   },
@@ -14,7 +14,8 @@
     "More conservative proof can lengthen recovery. Block promotion on any dropped journal record, duplicate fill, missing confirmed effect or unexplained change to a paired control.",
     "Denominator corrections can alter admission. Replay signed margin, cap, observed move and actual route costs before attributing any outcome. Preserve unknown, cold and exempt paths.",
     "A losing lane keeps admitting tokens that its own checks pass. Watch each live entry in a lane with 3+ negative closes by token and lot, and roll back if the paired controls lose a winner or add an unexplained loss. Size, stop and ratchet are unchanged.",
-    "Coins the pooled records would have refused now reach the live buy. Compare each live entry by token and lot with POOLED_RECORD_ONLY_9708 counts; roll back if a paired winner is lost or an unexplained loss is added. Stake, stop and ratchet are unchanged."
+    "Coins the pooled records would have refused now reach the live buy. Compare each live entry by token and lot with POOLED_RECORD_ONLY_9708 counts; roll back if a paired winner is lost or an unexplained loss is added. Stake, stop and ratchet are unchanged.",
+    "A harness stub that differs from production can pass CI while production differs. The stub states the production default (true) and only the own-coin mandate door keeps authority; the full Kotlin suite and the spent-move comparison (144 frozen cases, 36 flips, 0 unexplained) run on the same tree."
   ],
   "metrics": {
     "discovery": {
@@ -27,7 +28,7 @@
       "mechanism": "No pooled record refuses a token (R194); dropped tickets are filed and graded per coin.",
       "measure": "Per token and lot: pair mint, lane, setup, decision time and any POOLED_RECORD_ONLY_9708 or TICKET_DROPPED_ record with the fill or refusal that followed.",
       "acceptance": "Every own-coin, safety, economics, price-band and slippage refusal unchanged; no paired winner lost and no unexplained loss added.",
-      "missing": "No phone report for this build. The exports carry no per-coin grade of what the pooled doors refused, so no refused coin can be graded."
+      "missing": "No phone report for this build. 5.0.9709 repairs the build; the pooled-record behaviour of 5.0.9708 is still unmeasured on the phone."
     },
     "decision_delay": {
       "mechanism": "Use idle capacity for a single fresh owned review",
@@ -300,13 +301,11 @@
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PerCoinTruth9256.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9708PooledRecordOnlyTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SelectionDoors8310.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9708PooledRecordOnlyTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EntryEconomics8329.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9708PooledRecordOnlyTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9708PooledRecordOnlyTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EntryEconomics8329.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9707LaneRecordIsNotAVetoTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PerCoinTruth9256.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9708PooledRecordOnlyTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "d9caee5ce18ed66e3268dc23071be56ff0aa1b2f0af5b50f2c4ae4f7037e5c39",
+    "tested_change": "18165ec4891d0046c0eee6d8a3fda7ccafc7b5f986901848141e3ccec1d6085a",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],

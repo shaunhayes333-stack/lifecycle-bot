@@ -661,7 +661,7 @@ object PerCoinTruth9256 {
         // V5.0.9708 (R194): a pooled record has proven the door, and it still refuses nothing; the coin is filed and graded.
         val pooledOnly9708 = binds && pooledRecordOnly9708 && pooledRecordDoor9708(door)
         val bindsNow9708 = binds && !pooledOnly9708
-        if (pooledOnly9708) try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("POOLED_RECORD_ONLY_9708_${door.substringBefore(CONTEXT_9325)}") } catch (_: Throwable) {}
+        if (pooledOnly9708) try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("POOLED_RECORD_ONLY_9708_${door.substringBefore("@CTX9325:")}") } catch (_: Throwable) {}
         (if (bindsNow9708) bound else stoodAside).computeIfAbsent(door) { AtomicLong(0L) }.incrementAndGet()
         if (!bindsNow9708) try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("PER_COIN_TRUTH_STOOD_ASIDE_9256_$door") } catch (_: Throwable) {}
         return when {
