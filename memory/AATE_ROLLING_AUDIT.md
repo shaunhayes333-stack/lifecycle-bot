@@ -1406,3 +1406,4 @@ Keep N315 open for exact-candidate device proof. Require fresh per-lot net quote
 5.0.9717: evidence correction for 9716; push is now gated on the release-check exit code.
 5.0.9717: green on CI (Build AATE APK and Runtime Smoke Test), 23 December.
 5.0.9718: nine repeated reads return the same answer without rebuilding it (allocation, P0 memory item). Open until a phone report shows blocking collections, blocked seconds and MB a minute against 24 December: 213, 543 s and 4,783 MB a minute. Still open: about 340 MB held of 512 MB; LANE_ELECTION at 1,636 KB a pass; the ranked strategy pick is rebuilt by CandidateAdmission8136 beside the memo of 9026.
+5.0.9719: the hours file carries each 4x coin's decision trace and the kept price paths. Open: name, coin by coin, the step that stopped the 790 lane-approved doublers of 20 to 23 December; prove or reject a profit-lock change on the paths. Both wait on the next upload.

@@ -1,39 +1,36 @@
 {
-  "version": "5.0.9718",
-  "baseline": "a0c05d4a8cc0ff01a2e4738bc473cf27e878816b",
+  "version": "5.0.9719",
+  "baseline": "3fdf78e036cf59150f4a9b1d37cf7fe6e27bd349",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "The app discards about 4.7 GB of memory a minute against roughly 340 MB held in a 512 MB heap, so Android stops its threads to collect (24 Dec 04:00 report, build 5.0.9715: 1,206 collections, 213 blocking, 543 s blocked in 1,369 s). Nine reads on the coin's pass, the research file trim and the restart proof rebuilt an answer whose inputs had not moved. Each now returns the same answer from the inputs' own revision, index or a single pass. Expected: fewer blocking collections, so shorter waits before a decision and before a sale. No trading rule, threshold, size, stop or floor changes.",
+  "hypothesis": "790 of the 1,037 coins that doubled after a look had a lane's yes with the double still ahead (hours export, 20 to 23 Dec), and the export does not name the later step that stopped them. The phone keeps that per coin (AdmissionRunnerTrace8144) and never exported it; the second-by-second price paths a profit-lock change must be proven on are in a separate file. Both now ride in the hours file. No trading behaviour changes.",
   "authority": {
-    "entry": "None added, removed or changed. Lane closes, market regime, plan bars, setup bins, desk names and resident lanes return the values they returned in 5.0.9717.",
+    "entry": "None added, removed or changed. An export only; no decision reads it.",
     "exit": "Refresh protection inputs after five seconds. Bind clock, lease, receipt and balance to the active lot. Preserve stops, ratchet, executable quote and minimum proceeds. An unknown sale stays pending.",
     "accounting": "Preserve unresolved journal records on disk. Reject ambiguous lot, timing and cost evidence. Retry confirmed delivery with matching identity. Missing proof never becomes a win."
   },
   "regression_risks": [
-    "A harness stub that differs from production can pass CI while production differs. The stub states the production default (true) and only the own-coin mandate door keeps authority; the full Kotlin suite and the spent-move comparison (144 frozen cases, 36 flips, 0 unexplained) run on the same tree.",
-    "More exit-safe curve coins reach the lanes: compare each by token and lot against the coins the final gate refuses on its own evidence; roll back on any unexplained loss or lost paired winner.",
-    "A live consumer that depended on a backfilled print now waits for a live one: compare discovery-to-decision per token against the previous build and roll back on any lost paired winner.",
-    "The launch replay now runs on the bot loop: compare cycle time and GC blocking per report against the previous build and hold or roll back if either rises.",
     "The ladder seal is called but not assigned: check each live lot's stake is unchanged against 5.0.9712 and the rung rows still reconcile.",
     "HunterCoins9570 adds a per-coin row store on the runner hunter's grade path: compare allocation and GC blocking per report against 5.0.9713 and roll back on a rise.",
     "A remembered answer could outlive its inputs. Each is tied to what it was made from (the finalized-close list object, the label revision and the first moment a label ages out, the entry's own expiry); the old and new code were run side by side on randomised inputs with no difference. Roll back on any verdict that differs for the same inputs.",
     "An expired candidate row is now dropped when its own coin is read or written, not when any coin is read. Watch residentLanes and READY handoffs per token; roll back on a lane that inherits an expired score.",
-    "The effect on the phone is not measured. Compare collections, blocking time and allocation per minute with the 24 Dec report at a similar uptime; if they do not fall, the hypothesis is wrong and is recorded as such."
+    "The effect on the phone is not measured. Compare collections, blocking time and allocation per minute with the 24 Dec report at a similar uptime; if they do not fall, the hypothesis is wrong and is recorded as such.",
+    "The hours file grows by up to 200 runner traces and the kept charts. If a record cannot be read it is left out and counted (HOURS_RUNNER_TRACE_FAILED_9719, HOURS_RUNNER_CHART_FAILED_9719); the hours rows are written first and stay."
   ],
   "metrics": {
     "discovery": {
-      "mechanism": "No change to discovery; resident lanes return the same set for the same coin.",
+      "mechanism": "No change in this build: it adds the per-coin record this outcome is judged on to the uploaded file.",
       "measure": "Per token: full mint, facts at 15 s, creator, ticker origin, score, pick, two trades at live costs, and what became of each pick (not sent, sent, landed).",
       "acceptance": "Rows reconcile to the hunter's graded coins and picks one for one; no row decides anything; no unproven end is booked.",
       "missing": "No phone report for this build. Live effect unproven."
     },
     "buys": {
-      "mechanism": "No change to any buy rule; the same inputs give the same verdict.",
+      "mechanism": "No change in this build: it adds the per-coin record this outcome is judged on to the uploaded file.",
       "measure": "Per token and lot: full mint, lane, first-heard clock, the held reason and the fill or refusal.",
       "acceptance": "Every safety, sellability, economics, price-band and slippage refusal unchanged; no paired winner lost and no unexplained loss added among coins that previously deferred.",
       "missing": "No phone report for this build. Live effect unproven."
     },
     "decision_delay": {
-      "mechanism": "Less collection time and less repeated work inside each coin's pass; decision order unchanged.",
+      "mechanism": "No change in this build: it adds the per-coin record this outcome is judged on to the uploaded file.",
       "measure": "Measure first hearing to decision including overdue and unanswered work.",
       "acceptance": "No older work displaced. Each complete interval below 10000 ms.",
       "missing": "No phone report for this build. Live effect unproven."
@@ -45,13 +42,13 @@
       "missing": "No phone report for this build. Live effect unproven."
     },
     "speed": {
-      "mechanism": "Same answers without rebuilding them: lane closes per finalized trade, regime per label, bars in one pass, research lines counted as bytes, terminal proofs by index.",
+      "mechanism": "No change in this build: it adds the per-coin record this outcome is judged on to the uploaded file.",
       "measure": "Blocking collections and blocked seconds per minute of uptime, MB allocated per minute, KB per LANE_ELECTION pass; before 213 / 543 s in 1,369 s, 4,783 MB a minute, 1,636 KB.",
       "acceptance": "All four fall against the 24 Dec report at a similar uptime, with no dropped record and no added failure.",
       "missing": "No phone report for this build. Live effect unproven."
     },
     "profit_capture": {
-      "mechanism": "Fewer stopped threads between a breached floor and its sale; floors and stops unchanged.",
+      "mechanism": "No change in this build: it adds the per-coin record this outcome is judged on to the uploaded file.",
       "measure": "Follow each position from entry through floor arm, ratchet, breach, dispatch and confirmed sale.",
       "acceptance": "Preserve winners and recovered exits. Require realized after-cost automated receipts and retain censored cases.",
       "missing": "No phone report for this build. Live effect unproven."
@@ -167,6 +164,7 @@
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeardClock9075.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeldExitQuote8189.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeldHotMarkAuthority7419.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HoursSlim9597.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaneAuthority8577.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaneExitGrade8888.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchPrints8942.kt",
@@ -201,6 +199,7 @@
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/SharedHttpClient.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/SolanaOhlcvFeed6916.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/SolanaWallet.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/ui/ReportCopyDialog8198.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/eligibility/EligibilityGate.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/EducationSubLayerAI.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8289MemoryBoundsTest.kt",
@@ -307,6 +306,7 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9707LaneRecordIsNotAVetoTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9708PooledRecordOnlyTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9718SameAnswerLessGarbageTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9719HoursRunnerRecordsTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/GoldenTapeRegressionTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/HistoricalSourceContracts9330.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/LiveJournalParentTest.kt",
@@ -334,18 +334,11 @@
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/MemoryBounds8144.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9718SameAnswerLessGarbageTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/LanePlaybook7907.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9718SameAnswerLessGarbageTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/market/SpecialistCandidateBooks7803.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9718SameAnswerLessGarbageTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalLaneIdentity6506.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9718SameAnswerLessGarbageTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalTerminalProof6699.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate6699RuntimeLoopConvergenceTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EntryEconomics8329.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9718SameAnswerLessGarbageTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/MemeRegime8546.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9718SameAnswerLessGarbageTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ResearchRows8877.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9718SameAnswerLessGarbageTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradePlan7739.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9718SameAnswerLessGarbageTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HoursSlim9597.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9719HoursRunnerRecordsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/ui/ReportCopyDialog8198.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9719HoursRunnerRecordsTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "68a7af8cc3b5298cdfb2cbd06666bf33662e1c2c3926ef34a0b8d3b69f120444",
+    "tested_change": "b531eb5a04506d327d71a7e2a813eff5423fbcd27a450909d4b86101a9a4f428",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],

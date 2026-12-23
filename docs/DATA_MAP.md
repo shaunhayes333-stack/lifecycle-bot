@@ -11237,3 +11237,11 @@ Controlled comparison: the code of 5.0.9717 and of this build, taken from the re
 Read and left alone: `EntryStrategySnapshot6450` keeps 3,607 entries (13 MB) whose positions the canonical book does not know. It answered 148,709 reads in the session; dropping them would trade that memory for disk reads and re-parsing. Several methods that read as 3 % in the trace (`CurriculumLevel.values`, `DexscreenerApi.get8095`) rest on one 1.5 s sample each, which is a stop for the collector and not their own cost, so they are not claimed.
 
 Unproven: the effect on the phone. It is judged on blocking collections and blocked seconds per minute, MB allocated per minute and KB per `LANE_ELECTION` pass, against the 24 December report at a similar uptime.
+
+## 5.0.9719. The uploaded file names the step that stopped each runner
+
+Hours export, 20 to 23 December: 8,859 priced coins; 1,037 rose 100 % or more after a look; a lane said yes to 790 of those while the 100 % was still ahead. The export holds the lane's verdict and not the step after it. `AdmissionRunnerTrace8144` keeps that per coin for the last 200 coins past 4x (each lane's first verdict, admission, FDG, binding refusal, downstream stop, inputs read) in `admission_runner_traces_8144.jsonl`, which no Save path exported.
+
+`HoursSlim9597.append9719` adds those traces (`kind9719=RUNNER_TRACE_8144`) and the kept price paths (`kind9719=RUNNER_CHART_9521`) to the end of the hours file, each record unchanged under `row`. A line without `kind9719` is an hours row as before.
+
+Read and left alone, each coin on its own path: the red-chart wait held 47 coins, one of which later doubled and three of which ended above cost; stalled at the high, 11, 0 and 1; safety, 78, 2 and 13; data incomplete, 117, 6 and 14. The exits in that file are the end of the row's horizon and not a managed sale.
