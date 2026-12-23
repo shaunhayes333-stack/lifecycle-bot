@@ -5231,6 +5231,51 @@
       ]
     },
     {
+      "id": "R147_CHART_PATH_READ_SHADOW_COIN_BY_COIN_9575",
+      "rule": "The chart library's path read (PathShape9575 on ChartLibrary7950's path shelf, read by ChartReader7950) reads each coin only from named coins whose hour was already over at the read second, never from itself, prints one row per coin, and admits, sizes and exits nothing.",
+      "owner": "Owner 14 December 2026 23:40 Brisbane: \"Start all four\" (the pattern matcher among them); \"you keep working on aggregate data which ive banned you from\"; \"the average needs to sit at 25%-200%! no exceptions\".",
+      "evidence": "120 coins of the 14 Dec 22:01 report fetched on chain and replayed coin by coin, each read only by coins already finished: the read cleared its bar on 31 (13 made money, 18 lost), so it is not proven. Aate9575ChartPathTest, Aate9575ChartPathShadowTest. No device run yet.",
+      "datamap": "## The chart library reads a coin from its first seconds against named coins, in shadow (9575)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/chart/ChartReader7950.kt",
+          "contains": "val r = shelf.read(f, at, 0, path.mint, path.t0Ms + at * 1000L) ?: continue"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/chart/ChartReader7950.kt",
+          "contains": "rule=shadow: each coin read at 5/10/20/40/80 s of its life by coins already finished at that second, never by itself; nothing here admits, sizes or exits"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/chart/PathShape9575.kt",
+          "contains": "allowed = (skipMint == null || mints[cn] != skipMint) && (beforeMs <= 0L || doneMs[cn] <= beforeMs)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/chart/PathShape9575.kt",
+          "contains": "r != null && r.neighbours.size >= minCoins && r.netSe.isFinite() && r.netMean - r.netSe >= barPct"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/EngineBudget9133.kt",
+          "contains": "mapOf(\"pathShelf9575\" to { false })"
+        },
+        {
+          "file": "app/src/test/kotlin/com/lifecyclebot/engine/Aate9575ChartPathShadowTest.kt",
+          "contains": "thePathReadReachesNoDecision"
+        },
+        {
+          "file": "app/src/test/kotlin/com/lifecyclebot/engine/Aate9575ChartPathTest.kt",
+          "contains": "aCoinIsReadByNamedCoinsOfItsOwnShapeNeverItselfNeverTheFuture"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9581",
+          "change": "The path read added inside the chart library and its reader, fed by the launch replay's pass, printed coin by coin, shadow only.",
+          "datamap": "## The chart library reads a coin from its first seconds against named coins, in shadow (9575)",
+          "approval": "Owner 14 December 2026 23:40 Brisbane: \"Start all four\""
+        }
+      ]
+    },
+    {
       "id": "R158_FEED_FACTS_OWN_COIN_OWN_CLOCK_9572",
       "rule": "A heard or restored pump.fun create dates the coin's birth and is stored as proven (R122). A print stamped up to 5 s ahead of its arrival takes its arrival time; further ahead it is refused and counted. REST backfill never enters the live consumers. A paired curve print that agrees with its own live curve is admitted, and a print quoted in a pump.fun coin is priced from that coin's own fresh print or kept until it can be, never dropped. A stream slot goes to the lowest-ranked coin below the asker (held, graduated under decision, curve under decision, promoted launch, discovery). Every RugCheck caller goes through one door that shares one answer per coin and honours Retry-After. A truePath row with no path names its cause and venue. The vault follow paces a coin from its latest decision.",
       "owner": "Owner 14 December Brisbane, “got more? what else is broken? you barely looked”, “we have to lift everything” and “nithing gets updated in full just passed over”.",
@@ -5421,6 +5466,47 @@
           "change": "Added: a later, 5-point-deeper mark of the same position fires the stop inside the unread hold. Existing lines unchanged. Downside: a deeper later mark from another pool can fire a stop its venue would have refuted; the venue read is still asked first.",
           "datamap": "## 5.0.9606. A coin falling from a fresh top on a selling tape waits, and a stop that is still falling is not held as a wick (report 23:04, 5.0.9605, LIVE)",
           "approval": "Owner, 17 December: \"nearly everything it buys has just pumped, is at peak or is flat\"; \"build the peak guard and stop landing fix,and anything else that will be additive\". CIA (HkkuEc, 17 Dec 23:04 report): -25 % stop realised -42.8 % after a 4.7 s hold."
+        }
+      ]
+    },
+    {
+      "id": "R164_LAUNCH_REPLAY_STARTS_ON_THE_LOOP_9581",
+      "rule": "The launch replay (LaunchReplay8744) is started by the bot's loop every cycle a pass is due and by the report through the same function (tick9581); a due pass is held while memory pressure is HARD or CRITICAL and a pass with no SOL price is due again a minute later.",
+      "owner": "Owner 14 December 2026: \"its still full of badly built code built on misinterpreted and old logic. nithing gets updated in full just passed over\".",
+      "evidence": "Five saved reports (14 Dec 13:51, 20:49, 22:01, 23:49 and 15 Dec 16:29 Brisbane, build 5.0.9504, 371 to 804 s after start) each read launchReplay8744[not-run and runnerModel8861[not-run; the only caller of the replay's start was its own status line. Aate9581ReplayStartsItselfTest. No device run yet.",
+      "datamap": "## The launch replay starts on the bot's loop, not only when the report is opened (9581)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+          "contains": "try { com.lifecyclebot.engine.truth.LaunchReplay8744.tick9581() } catch (_: Throwable) {}"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchReplay8744.kt",
+          "contains": "tick9581(now9581, byReader = true)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchReplay8744.kt",
+          "contains": "if (holdReason9581(nowMs - lastRunMs, false, hard) != null) { heldForMemory9581.incrementAndGet(); return }"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchReplay8744.kt",
+          "contains": "if (!replayed9581) lastRunMs = retryAfterNoPrice9581(lastRunMs)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/EngineBudget9133.kt",
+          "contains": "val memHard = memoryHard9581()"
+        },
+        {
+          "file": "app/src/test/kotlin/com/lifecyclebot/engine/Aate9581ReplayStartsItselfTest.kt",
+          "contains": "theLoopAndTheReportCallTheSameStart"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9581",
+          "change": "The replay's report-only start (maybeRun8744) replaced by one start called from the bot's loop and the report.",
+          "datamap": "## The launch replay starts on the bot's loop, not only when the report is opened (9581)",
+          "approval": "Owner 17 December 2026 01:20 Brisbane, asked whether the launch replay should run by itself every half hour: \"Merge it\""
         }
       ]
     },

@@ -19,7 +19,7 @@ class Aate9035LaunchReplayTurnTest {
         val measured = rp.indexOf("JobCost8813.measureBackground8817(\"launchReplay\") {")
         assertTrue(measured > 0)
         // the SOL price check stays outside the measured block (a run that cannot start is not a failed run of the job)
-        assertTrue(rp.indexOf("if (!(solUsd > 0.0)) { status = \"no SOL price\"; return@execute }") in 1 until measured)
+        assertTrue(rp.indexOf("if (!(solUsd > 0.0)) { status = \"no SOL price\"; replayed9581 = false; return@execute }") in 1 until measured)
         // everything the replay does is inside it
         for (inside in listOf("LaunchHour8628.forEachLaunch8756(nowMs, MAX_LAUNCHES", "val res = evaluate8748(set, solUsd, cost, rulesFor8829(need))",
                 "RunnerModel8861.evaluate8861(cost, need, nowMs)", "paths8755 = set; solUsd8755 = solUsd; cost8755 = cost"))
