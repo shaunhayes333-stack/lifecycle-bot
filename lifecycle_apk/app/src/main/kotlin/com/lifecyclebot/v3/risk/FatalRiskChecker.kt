@@ -179,8 +179,9 @@ class FatalRiskChecker(
             return FatalRiskResult(true, "RECOVERY_NOT_REPROVEN_7403_$why7403")
         }
 
-        // Liquidity collapsed = can't exit
-        if (candidate.liquidityUsd <= 250.0) {
+        // Liquidity collapsed = can't exit. V5.0.9576 — the same curve answer EligibilityGate reads one step earlier:
+        // a pool at or under the bar has collapsed, a coin on an active exit-safe pump.fun curve has not.
+        if (com.lifecyclebot.engine.IntakeUnknownTruth8418.v3CollapseRefuses9576(candidate.mint, candidate.liquidityUsd)) {
             return FatalRiskResult(true, "LIQUIDITY_COLLAPSED")
         }
         

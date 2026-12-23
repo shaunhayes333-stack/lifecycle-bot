@@ -5264,6 +5264,51 @@
       ]
     },
     {
+      "id": "R160_ONE_CURVE_LIQUIDITY_ANSWER_BEFORE_FDG_9576",
+      "rule": "Before the final gate, a pool under $1,500 is thin and a pool at or under $250 has collapsed; a coin on an active, not-graduated pump.fun curve that activeCurveExitSafe8319 calls exit-safe is refused by neither bar. BotService and FatalRiskChecker keep no liquidity number of their own.",
+      "owner": "Owner 14 December 2026: \"its still full of badly built code built on misinterpreted and old logic. nithing gets updated in full just passed over\"; \"Start the sweep\".",
+      "evidence": "Phone report 15 Dec 16:29 (5.0.9546 LIVE, 371 s): V3_FATAL_EARLY_RETURN 340, sampled reason LIQUIDITY_COLLAPSED on curve coins 9wcGwev1 ($0), B2rjQNab ($2), 5npTXabx ($40, route PUMPFUN_BONDING_CURVE_EXECUTABLE) one step after V3_LIQ_CURVE_EXIT_SAFE_8418=418; PREFDG DROP_THIN_LIQ 321 with curveFloor9396{EXEC=1 LIVE500=1 WATCH=1}, 3XVFew69 at $544. No profit claim: none of these coins is a proven runner. Aate9576OneCurveLiquidityAnswerTest.",
+      "datamap": "## One liquidity answer before the final gate, and it reads the curve (9576)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/LaneAgeLiquidityTruth8140.kt",
+          "contains": "!(liquidityUsd < 0.0) && !(liquidityUsd >= PRE_FDG_POOL_FLOOR_USD_9576) && !curveExempt"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/LaneAgeLiquidityTruth8140.kt",
+          "contains": "return preFdgThinPool9576(liquidityUsd, mint.isNotBlank() && fdgCurveFloorExempt9396(mint, false, floor, nowMs))"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+          "contains": "val liqOk = !LaneAgeLiquidityTruth8140.preFdgThinPool9576(mintForProbe, liquidityUsd, \"PREFDG\")"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+          "contains": "if (LaneAgeLiquidityTruth8140.preFdgThinPool9576(mint, liquidityUsd, \"CHARTBUY\")) return null"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/IntakeUnknownTruth8418.kt",
+          "contains": "liquidityUsd <= V3_COLLAPSE_USD_9576 && !activeCurveExitSafe"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/v3/risk/FatalRiskChecker.kt",
+          "contains": "IntakeUnknownTruth8418.v3CollapseRefuses9576(candidate.mint, candidate.liquidityUsd)"
+        },
+        {
+          "file": "app/src/test/kotlin/com/lifecyclebot/engine/Aate9576OneCurveLiquidityAnswerTest.kt",
+          "contains": "theOldComparisonsAreGoneAndBothSitesAskTheOwner"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9576",
+          "change": "BotService LANE_PROBE_MIN_LIQ_USD (two sites) and FatalRiskChecker's raw <= 250.0 bar replaced by one curve-reading owner each; pool bars unchanged.",
+          "datamap": "## One liquidity answer before the final gate, and it reads the curve (9576)",
+          "approval": "Owner directed 14 December 2026 (sweep; fix in full)"
+        }
+      ]
+    },
+    {
       "id": "R163_STOP_VENUE_READ_ANSWERS_THE_BREACH_9580",
       "rule": "A live price-loss stop held for its venue is answered only by a venue read or executable quote observed at or after the breach began (the first ask, kept while the stop keeps asking and ended by a mark back above the line). A second, later mark of the position's own pool past the line, with no recovery between, fires the stop without waiting for the 6 s read; one own-pool print, or marks of another pool or no named pool, still wait as before (30 s bound, -60 % at once). The decision row names the hold: STOP_REFUTED_BY_VENUE_8489 only when a read refuted it, else STOP_HELD_AWAITING_VENUE_READ_8631 or STOP_HELD_OFF_VENUE_MARK_UNREAD_8706. 9606: a later mark of the same position 5 points or more below the mark the breach was first asked on fires the stop without waiting out the unread hold.",
       "owner": "Owner, 14 December Brisbane: \"it needs to speed up the point from where a decision is made to landing\"; 23:54 \"its still full of badly built code built on misinterpreted and old logic. nithing gets updated in full just passed over\"; 16 December: \"brother this is fucking bullshit!!!\" on the 15 Dec report (6Hwpem stop sold at -17 %).",

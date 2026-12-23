@@ -733,3 +733,7 @@ Owner, 19 December 2026 (quoted in the 9636 DATA_MAP entry). The coin's selected
 ## R191. An exit that proves itself walk-forward runs live
 
 Owner, 19 December 2026 (quoted in the 9636 DATA_MAP entry). A simple shadow exit arm replaces CoinExit9452 only after it beats it on later, unseen coins (paired lower bound above zero, positive after costs) and is demoted when it stops leading. Evidence: Aate9636SelfImproveTest.
+
+## R160. One liquidity answer before the final gate, and it reads the curve
+
+Owner, 14 December 2026: "its still full of badly built code built on misinterpreted and old logic. nithing gets updated in full just passed over". Two liquidity bars ran before the final gate with no curve reading, against R39 and R71: BotService's own $1,500 floor (lane candidate builder and chart-buy shortcut) and FatalRiskChecker's $250 "collapsed" bar. Both now ask one owner beside the curve rule (LaneAgeLiquidityTruth8140.preFdgThinPool9576, IntakeUnknownTruth8418.v3CollapseRefuses9576): a pool under the bar is refused as before; a coin on an active, not-graduated pump.fun curve that activeCurveExitSafe8319 calls exit-safe is judged by its curve. BotService and FatalRiskChecker keep no liquidity number of their own. See the 9576 DATA_MAP entry.
