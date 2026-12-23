@@ -1398,3 +1398,5 @@ Keep N315 open for exact-candidate device proof. Require fresh per-lot net quote
 9570 also amends R55: hunter shadow cells under a 25 % average per trade after live costs no longer fire live picks; they keep grading.
 
 9570 pick rows (14 Dec, after the 23:49 Brisbane 9514 report): every hunter pick and shadow fire is now one named row (full mint, bar close, scored, lag, allowance, score, cut, price, outcome) in HUNTER PICKS, ONE ROW EACH; latePicks9460 / lagHist9460 / noteLag9460 removed and lagLine9460 counts the rows. In that report every step of the print path ran 5-25x slower than at 22:01 (heap peak 100 %, 6 hard trims) and 8,999 of 16,227 prints reached the phone late against 385 of 15,824 at 22:01: the late picks come from that, not from the hunter's allowance.
+
+5.0.9715 (R195): DATA_INCOMPLETE_DEFER_8136 on an unobservable flow or stage read removed for coins with a fresh price and every critical fact read. Open: which fact each live defer waited on is not in any export; the live effect is unproven until a phone report of this build is read per coin. DATA_DEFER_FALLING_HOUR_8418, DATA_NEVER_ARRIVED_8418 and the move-history wait are untouched.

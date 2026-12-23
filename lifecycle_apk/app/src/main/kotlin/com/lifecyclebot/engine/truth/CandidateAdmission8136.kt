@@ -764,14 +764,24 @@ object CandidateAdmission8136 {
             // (8538 run: DATA_INCOMPLETE_DEFER_8136 x3,614, launchTape missing on 36,617 classifications while the PumpPortal
             // per-coin tape is denied) no longer parks a coin its own lane brain has qualified: the read is optional for it.
             val specialist8539 = specialistQualified8539(c)
+            // V5.0.9715 (R195) — owner, 24 Dec 2026: "the data in complete defer ... this shouldn't exist". A flow or stage read the
+            // bot cannot observe is optional for EVERY coin whose price is fresh and whose critical facts (price, liquidity,
+            // route, sellability, cost, wallet, move) are all read, not only a specialist-qualified one: the coin carries on to
+            // safety, structure, economics and the edge steps. The read is recorded. A missing critical fact still defers.
+            val optionalFlowOnly9715 = c.missingInputs.none(::criticalMissing8170) &&
+                !priceStale8136(c.priceAgeMs, c.hotLaunch, c.live, feedPeriodMs8855(c.lane))
             if (missing != null && !fastTrack8520 && bestSetup == null && !carried8723) {
-                if (!specialist8539 && !edgePick8868) {
+                if (!specialist8539 && !edgePick8868 && !optionalFlowOnly9715) {
                 trace += "entryWait8506=$wait"
                 trace += "missing=$missing"
                 return done(Terminal8136.DEFER_DATA, "DATA_INCOMPLETE_DEFER_8136", false, c.selectedSetup)
                 }
                 if (specialist8539) trace += "specialistQualified8539 optionalFlow=$missing"
-                else trace += "edgeModelProven8868 optionalFlow=$missing"
+                else if (edgePick8868) trace += "edgeModelProven8868 optionalFlow=$missing"
+                else {
+                    trace += "optionalFlow9715=$missing"
+                    try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("OPTIONAL_FLOW_NO_DEFER_9715_${c.lane.uppercase()}") } catch (_: Throwable) {}
+                }
             }
             if (missing != null && fastTrack8520) trace += "fastTrack8520=$wait executedTapeObserved; optionalStage=$missing"
             else if (missing != null) trace += "supportedSetup8521=${bestSetup?.id} optionalStage=$missing"

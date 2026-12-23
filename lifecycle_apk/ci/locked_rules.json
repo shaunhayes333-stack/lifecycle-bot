@@ -6715,6 +6715,31 @@
           "approval": "Owner, 23 December 2026: \"Never reject an individual token because other tokens performed poorly.\" and \"nothing left staged\"."
         }
       ]
+    },
+    {
+      "id": "R195_OPTIONAL_FLOW_READ_DOES_NOT_PARK_A_COIN_9715",
+      "rule": "A flow or stage read the bot cannot observe is optional for every coin whose price is fresh and whose critical facts are all read; such a coin is not deferred as DATA_INCOMPLETE_DEFER_8136. A missing or stale critical fact still defers.",
+      "owner": "Owner, 24 December 2026: \"the data in complete defer ... this shouldn't exist ... fix it\".",
+      "evidence": "24 December hours export, per coin: 136 of 8,829 coins hit a data defer; 18 (13 %) later ran +100 % against 12 % of the rest; 86 were admitted later. Waiting separated nothing. Live effect unproven. Aate9715OptionalFlowTest.",
+      "datamap": "## 5.0.9715. An optional flow or stage read no longer parks a coin (R195)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
+          "contains": "val optionalFlowOnly9715 = c.missingInputs.none(::criticalMissing8170) &&"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
+          "contains": "if (!specialist8539 && !edgePick8868 && !optionalFlowOnly9715) {"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9715",
+          "change": "New.",
+          "datamap": "## 5.0.9715. An optional flow or stage read no longer parks a coin (R195)",
+          "approval": "Owner, 24 December 2026: \"the data in complete defer ... this shouldn't exist ... fix it\"."
+        }
+      ]
     }
   ]
 }
