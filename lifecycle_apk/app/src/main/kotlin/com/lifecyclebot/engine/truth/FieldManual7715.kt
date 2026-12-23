@@ -279,7 +279,10 @@ object FieldManual7715 {
     }
 
     /** [stopPct8392] at the lane's measured round trip (CostLedger7962, else the base estimate) for callers without a size. */
-    fun laneStopPct8392(lane: String?): Double =
+    /** V5.0.9702 — set in the lab process only: each meme lane's stop as the trading process read it when it asked for the job. */
+    @Volatile internal var labStops9702: Map<String, Double>? = null
+
+    fun laneStopPct8392(lane: String?): Double = labStops9702?.getValue(lane.orEmpty().trim().uppercase()) ?:
         stopPct8392(lane, try { CostLedger7962.laneCostPct7962(lane.orEmpty()) } catch (_: Throwable) { Double.NaN })
 
     /**

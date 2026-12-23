@@ -40,6 +40,9 @@ object LearningEpoch8164 {
 
     fun epochMs8164(): Long = epochMs8164
 
+    /** V5.0.9702 — in the lab process only: the trading process's line for this job. Nothing is persisted. */
+    internal fun adoptInLab9702(epochMs: Long) { epochMs8164 = epochMs }
+
     /** V5.0.8819 — the clean rebuild sets the learning line to a fixed time (CleanRebuild8819.CLEAN_FROM_MS_8819), persisted. */
     fun set8819(ctx: Context, epochMs: Long) {
         epochMs8164 = epochMs

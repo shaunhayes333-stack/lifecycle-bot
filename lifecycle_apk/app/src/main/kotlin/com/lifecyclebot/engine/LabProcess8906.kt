@@ -53,6 +53,10 @@ class LabProcess8906 : Service() {
         internal const val KIND_HEAP_MAP_8982 = "HEAP_MAP_8982"
         internal const val KIND_AUTHORITY_9699 = "AUTHORITY_9699"
         internal const val KIND_CATCH_9701 = "CATCH_HEAD_9701"
+        internal const val KIND_TREES_9702 = "TREES_9702"
+        private const val EXTRA_STOPS_9702 = "stops9702"
+        // V5.0.9702 — a decision can be waiting for the first fit after a start: no longer than its own batch turn waited
+        internal const val TREES_WAIT_MS_9702 = 3L * 60_000L
         private const val EXTRA_IN2_9701 = "in2_9701"
         private const val EXTRA_MINTS_9701 = "mints9701"
         private const val EXTRA_EPOCH_9701 = "epoch9701"
@@ -113,6 +117,7 @@ class LabProcess8906 : Service() {
                     KIND_HEAP_MAP_8982 -> heapMapJob8982(ctx, inPath, token)
                     KIND_AUTHORITY_9699 -> authorityJob9699(ctx, inPath, token, unit)
                     KIND_CATCH_9701 -> if (intent == null) FAIL_8906 else catchJob9701(ctx, intent, token)
+                    KIND_TREES_9702 -> if (intent == null) FAIL_8906 else treesJob9702(ctx, intent, token)
                     else -> FAIL_8906
                 }
             } catch (_: Throwable) { FAIL_8906 }
@@ -241,6 +246,35 @@ class LabProcess8906 : Service() {
                     com.lifecyclebot.network.PumpMints9105.exportFor9701(list)
                     putExtra(EXTRA_IN_8906, research.absolutePath).putExtra(EXTRA_IN2_9701, dataset.absolutePath)
                         .putExtra(EXTRA_MINTS_9701, list.absolutePath).putExtra(EXTRA_EPOCH_9701, epoch).putExtra(EXTRA_UNIT_8906, nowMs)
+                }
+            } finally { try { mints?.delete() } catch (_: Throwable) {} }
+        }
+
+        // ── V5.0.9702: the tree ranker's parse and fit (treeParse 599 MB + treeTrain 69 MB a run, report of 23 Dec 14:02) ──
+
+        /** In the lab: one parse and fit, with the trading process's learning line, lane stops and pump.fun registry. */
+        private fun treesJob9702(ctx: Context, intent: Intent, token: String): String {
+            val dataset = File(intent.getStringExtra(EXTRA_IN_8906).orEmpty()); val mints = File(intent.getStringExtra(EXTRA_MINTS_9701).orEmpty())
+            val epoch = intent.getLongExtra(EXTRA_EPOCH_9701, -1L); val stops = intent.getDoubleArrayExtra(EXTRA_STOPS_9702)
+            val lanes = com.lifecyclebot.engine.truth.EdgeModel8537.LANES
+            if (!dataset.isFile || !mints.isFile || epoch < 0L || stops == null || stops.size != lanes.size) return FAIL_8906
+            try { com.lifecyclebot.network.PumpMints9105.adoptInLab9701(mints) } finally { mints.delete() }
+            com.lifecyclebot.engine.truth.LearningEpoch8164.adoptInLab9702(epoch)
+            com.lifecyclebot.engine.truth.FieldManual7715.labStops9702 = lanes.indices.associate { lanes[it] to stops[it] }
+            val part = File(dir8906(ctx), "$token.trees.tmp"); val out = File(dir8906(ctx), "$token.trees")
+            com.lifecyclebot.engine.truth.TreeRanker8737.trainToFile9702(dataset, part)
+            return if (part.renameTo(out)) out.absolutePath else FAIL_8906
+        }
+
+        /** In the trading process: the tree ranker's run made in the lab, as its file (the caller reads and deletes it), or null. */
+        internal fun trees9702(dataset: File, epoch: Long, stops: DoubleArray): File? {
+            var mints: File? = null
+            try {
+                return ask9701(KIND_TREES_9702, "tr", TREES_WAIT_MS_9702) { dir, token ->
+                    val list = File(dir, "$token.mints").also { mints = it }
+                    com.lifecyclebot.network.PumpMints9105.exportFor9701(list)
+                    putExtra(EXTRA_IN_8906, dataset.absolutePath).putExtra(EXTRA_MINTS_9701, list.absolutePath)
+                        .putExtra(EXTRA_EPOCH_9701, epoch).putExtra(EXTRA_STOPS_9702, stops)
                 }
             } finally { try { mints?.delete() } catch (_: Throwable) {} }
         }

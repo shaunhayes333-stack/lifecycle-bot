@@ -102,26 +102,19 @@ object TreeRanker8737 {
         lastTryMs = nowMs
         exec.execute {
             try {
-                // V5.0.8740 — 8739 phone: training on 45,557 rows took 349 s of CPU on a loaded phone. The newest
-                // [MAX_LINES_8737] lines only (the market the bot trades now).
-                // V5.0.8798 — counted first, then parsed straight into rows: the tail used to hold 25,000 JSON strings
-                // (~45 MB of heap, more with the wider rows) while it was parsed.
-                // V5.0.8863 — the count is taken on the file's bytes (EdgeModel8537.countLines8863), and a row its own text
-                // refuses is not parsed (rowsOf8737): on the phone this job spent 5.6 s of CPU counting 57,955 lines and
-                // parsing the newest 25,000 of them to keep 409 rows.
-                val rows = com.lifecyclebot.engine.JobCost8813.measureYielding8866("treeParse") {
-                    val total = EdgeModel8537.countLines8863(dataset)
-                    val skip = (total - MAX_LINES_8737).coerceAtLeast(0)
-                    // V5.0.9218 — the lines before the newest MAX_LINES_8737 are skipped as bytes (TailLines9218), not built and dropped
-                    TailLines9218.tail9218(dataset, skip) { seq -> rowsOf8737(seq) }
+                // V5.0.9702 — parse and fit are made on the lab process's heap; here, as before, when the lab did not answer
+                val lab9702 = trainInLab9702(dataset)
+                if (lab9702 != null) {
+                    val fitted = lab9702.model ?: run { lastStatus = "waiting rows=${lab9702.rows}/$MIN_ROWS where9702=lab"; return@execute }
+                    model = fitted
+                    lastStatus = "trained rows=${lab9702.rows} trees=$TREES ms=${lab9702.ms} where9702=lab"
+                } else {
+                    val rows = com.lifecyclebot.engine.JobCost8813.measureYielding8866("treeParse") { parse9702(dataset) }
+                    if (rows.size < MIN_ROWS) { lastStatus = "waiting rows=${rows.size}/$MIN_ROWS where9702=here"; return@execute }
+                    val t0 = System.currentTimeMillis()
+                    model = com.lifecyclebot.engine.JobCost8813.measureYielding8866("treeTrain") { fit9702(rows) }
+                    lastStatus = "trained rows=${rows.size} trees=$TREES ms=${System.currentTimeMillis() - t0} where9702=here"
                 }
-                if (rows.size < MIN_ROWS) { lastStatus = "waiting rows=${rows.size}/$MIN_ROWS"; return@execute }
-                val t0 = System.currentTimeMillis()
-                model = com.lifecyclebot.engine.JobCost8813.measureYielding8866("treeTrain") {
-                    train8737(rows.map { it.first }, rows.map { it.second }, rows.map { it.third }, System.currentTimeMillis(),
-                        rowFrac = ROW_FRAC_8798, colFrac = COL_FRAC_8798)
-                }
-                lastStatus = "trained rows=${rows.size} trees=$TREES ms=${System.currentTimeMillis() - t0}"
                 save8865()
                 try { PipelineHealthCollector.labelInc("TREE_RANKER_TRAINED_8737") } catch (_: Throwable) {}
             } catch (t: Throwable) {
@@ -129,6 +122,54 @@ object TreeRanker8737 {
             } finally { training.set(false) }
         }
     }
+
+    private fun parse9702(dataset: File): List<Triple<DoubleArray, Double, Double>> {
+        // V5.0.8740 — 8739 phone: training on 45,557 rows took 349 s of CPU on a loaded phone. The newest
+        // [MAX_LINES_8737] lines only (the market the bot trades now).
+        // V5.0.8798 — counted first, then parsed straight into rows: the tail used to hold 25,000 JSON strings
+        // (~45 MB of heap, more with the wider rows) while it was parsed.
+        // V5.0.8863 — the count is taken on the file's bytes (EdgeModel8537.countLines8863), and a row its own text
+        // refuses is not parsed (rowsOf8737): on the phone this job spent 5.6 s of CPU counting 57,955 lines and
+        // parsing the newest 25,000 of them to keep 409 rows.
+        val total = EdgeModel8537.countLines8863(dataset)
+        val skip = (total - MAX_LINES_8737).coerceAtLeast(0)
+        // V5.0.9218 — the lines before the newest MAX_LINES_8737 are skipped as bytes (TailLines9218), not built and dropped
+        return TailLines9218.tail9218(dataset, skip) { seq -> rowsOf8737(seq) }
+    }
+
+    private fun fit9702(rows: List<Triple<DoubleArray, Double, Double>>): Model =
+        train8737(rows.map { it.first }, rows.map { it.second }, rows.map { it.third }, System.currentTimeMillis(),
+            rowFrac = ROW_FRAC_8798, colFrac = COL_FRAC_8798)
+
+    /** A lab run's answer: the usable rows, the fit (null under [MIN_ROWS]) and the fit's milliseconds. */
+    internal class Trained9702(val rows: Int, val model: Model?, val ms: Long)
+
+    /** In the lab: one parse and fit of [dataset], written to [out] ([readTrained9702] reads it back bit for bit). */
+    internal fun trainToFile9702(dataset: File, out: File) {
+        val rows = parse9702(dataset)
+        val t0 = System.currentTimeMillis()
+        val m = if (rows.size < MIN_ROWS) null else fit9702(rows)
+        writeTrained9702(Trained9702(rows.size, m, System.currentTimeMillis() - t0), out)
+    }
+
+    internal fun writeTrained9702(r: Trained9702, out: File) {
+        java.io.DataOutputStream(out.outputStream().buffered()).use { w ->
+            w.writeInt(r.rows); w.writeLong(r.ms); w.writeBoolean(r.model != null)
+            r.model?.let { w.writeInt(it.edges.size); write8865(w, it, EdgeModel8537.MODEL_EPOCH_8642, 0L) }
+        }
+    }
+
+    internal fun readTrained9702(f: File): Trained9702 = java.io.DataInputStream(f.inputStream().buffered()).use { i ->
+        val rows = i.readInt(); val ms = i.readLong()
+        Trained9702(rows, if (!i.readBoolean()) null else
+            requireNotNull(read8865(i, i.readInt(), EdgeModel8537.MODEL_EPOCH_8642, 0L)) { "tree model unreadable" }, ms)
+    }
+
+    private fun trainInLab9702(dataset: File): Trained9702? = try {
+        val stops = DoubleArray(EdgeModel8537.LANES.size) { FieldManual7715.laneStopPct8392(EdgeModel8537.LANES[it]) }
+        com.lifecyclebot.engine.LabProcess8906.trees9702(dataset, LearningEpoch8164.epochMs8164(), stops)?.let { out ->
+            try { readTrained9702(out) } finally { out.delete() } }
+    } catch (_: Throwable) { null }
 
     // ── V5.0.8865 §THE_TRAINED_TREES_SURVIVE_A_RESTART ──────────────────────────────────────────────────────────────────
     // Owner's dataset, 19 Nov (5.0.8862): after the 08:42 restart the forecast was -6 +/- 1 in every lane (none at zero or

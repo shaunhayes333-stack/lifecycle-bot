@@ -10937,3 +10937,13 @@ Reference: owner report of 23 December 14:02 (5.0.9697, 25.9 min up), `jobCost88
 - `treeParse` / `treeTrain` stay in the trading process: rows without a frozen target read the lane's learned stop (`FieldManual7715.laneStopPct8392`), which the lab does not hold. launchReplay, strategyLab and edgeSeenSeed9204 are not moved in this build.
 
 Phone results are unproven.
+
+## 5.0.9702. The tree ranker's parse and fit run on the lab's heap
+
+Reference: owner report of 23 December 14:02 (5.0.9697), `jobCost8813` own-thread bytes a run in the trading process: treeParse 599 MB, treeTrain 69 MB.
+
+- `TreeRanker8737.maybeRetrain8737` asks the `:lab8906` process for the parse and the fit and reads the model back bit for bit. When the lab does not answer in 3 min (the longest the job waited for its batch turn before) it parses and fits here, under the same turns as before. The status line says `where9702=lab|here`.
+- 9701 left this job because rows without a frozen target read the lane's own stop. The twelve meme lanes' stops are now handed over with the ask (`FieldManual7715.labStops9702`, set in the lab only), with the learning line and the pump.fun registry.
+- `edgeSeenSeed9204` stays in the trading process on purpose: the edge model does not answer until that seed is in, so a slow lab would hold it unloaded after a start. strategyLab and launchReplay are not moved in this build.
+
+Phone results are unproven.
