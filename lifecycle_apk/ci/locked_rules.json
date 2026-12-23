@@ -6332,6 +6332,31 @@
           "approval": "Owner chose 'Promote automatically, after proof', 19 Dec 2026"
         }
       ]
+    },
+    {
+      "id": "R192_THIN_POOL_IS_LOOKED_AT_AGAIN_9704",
+      "rule": "A pump.fun coin quoted in SOL whose first live print here reads under $500 in its curve is followed on the market-wide feed for an hour, whether or not its birth was witnessed, and is seated and put forward for a fresh decision each time its own live prints take the pool over $500, $1,000, $2,000 and $4,000, once per rung. Seating and order only: every lane, safety, chart and economics check decides as before.",
+      "owner": "Owner, 23 December 2026: \"if we see a coin at $500 set a multiple relook or probation it\".",
+      "evidence": "21:49 report (5.0.9700), by coin: 88 of the 223 coins that went 4x were read with under $500 in the curve (HM15A3 $251 +14,983 %, 3Lbkrn $23 +22,115 %, CqtFdF $3 +5,108 %, ATR7TD $90 +2,981 %); the watch looked again only at the $5k cap (31 crosses) and did not follow 388 prints of coins without a witnessed birth. Aate9704ThinPoolLookTest. No trading result claimed.",
+      "datamap": "## 5.0.9704. A thin pool is looked at again (R192)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/FloorWatch8856.kt",
+          "contains": "THIN_POOL_USD_9704 = com.lifecyclebot.engine.LaneAgeLiquidityScope8140.EXIT_SAFE_HARD_FLOOR_USD_8140"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/FloorWatch8856.kt",
+          "contains": "fun lookRung9704(prior: Int, now: Int): Int = if (prior >= 0 && now > prior) now else 0"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9704",
+          "change": "New.",
+          "datamap": "## 5.0.9704. A thin pool is looked at again (R192)",
+          "approval": "Owner, 23 December 2026: \"if we see a coin at $500 set a multiple relook or probation it\"."
+        }
+      ]
     }
   ]
 }

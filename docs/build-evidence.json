@@ -1,8 +1,8 @@
 {
-  "version": "5.0.9703",
-  "baseline": "a3774619a198b1e47bbe63845a31c8c4bcaee6a6",
+  "version": "5.0.9704",
+  "baseline": "7552347f552c16c40eecaed392d4ab08e638851d",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "A protective sale rebuilt from the wallet carries its own lot's id, so it is not refused REJECTED_BLANK_ID, and the buy's own proof and receipt still complete. Trading results stay UNPROVEN until measured on the phone.",
+  "hypothesis": "A coin first read with under $500 in its curve gets a fresh decision as its own live prints take the pool over $500, $1k, $2k and $4k, instead of one read seconds after birth. Whether those looks become profitable buys stays UNPROVEN until measured on the phone.",
   "authority": {
     "entry": "Earlier idle-only review without order rights. Preserve first work and recover wake claims. Bind setup, remaining upside, market units, identity and time to the specific observation. Rank ties fractionally in research. No increase to limits or promotion of Cortex.",
     "exit": "Refresh protection inputs after five seconds. Bind clock, lease, receipt and balance to the active lot. Preserve stops, ratchet, executable quote and minimum proceeds. An unknown sale stays pending.",
@@ -189,7 +189,8 @@
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LearningEpoch8164.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TreeRanker8737.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/VerifiedEntryHandoff9508.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/sell/HeldLotOwner9703.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/sell/HeldLotOwner9703.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/FloorWatch8856.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -284,16 +285,15 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9527LiveEntryReservationTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9701LabCatchHeadTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9702LabTreesTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9703HeldLotOwnerTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9703HeldLotOwnerTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9704ThinPoolLookTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9703HeldLotOwnerTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/VerifiedEntryHandoff9508.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9703HeldLotOwnerTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/sell/HeldLotOwner9703.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9703HeldLotOwnerTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/FloorWatch8856.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9704ThinPoolLookTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "db5e8308233bc1e590e21daadd028755aeb39251acd48a96ea3ce5b259715c89",
+    "tested_change": "e3186853c45f2914dd15c97814d5c003bba54257e264373ca19a10d88beca821",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],

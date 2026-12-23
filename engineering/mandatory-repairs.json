@@ -1,0 +1,631 @@
+{
+  "source": "Owner's Mandatory Engineering Repair Directive, 23 December 2026",
+  "failed_build": "5.0.9700",
+  "reference_baseline": "5.0.9644 @ 0bf026832",
+  "repairs": [
+    {
+      "id": "R001",
+      "title": "Identify the exact trading regression",
+      "priority": "P0",
+      "status": "OPEN",
+      "root_cause": null,
+      "affected_files": [],
+      "implementation_commits": [],
+      "regression_tests": [],
+      "acceptance_evidence": [],
+      "remaining_blockers": []
+    },
+    {
+      "id": "R002",
+      "title": "Repair dynamic stop-loss authority",
+      "priority": "P0",
+      "status": "OPEN",
+      "root_cause": null,
+      "affected_files": [],
+      "implementation_commits": [],
+      "regression_tests": [],
+      "acceptance_evidence": [],
+      "remaining_blockers": []
+    },
+    {
+      "id": "R003",
+      "title": "Repair sliding profit locks",
+      "priority": "P0",
+      "status": "IN_PROGRESS",
+      "root_cause": "ROKKO: under a +20 % peak the locked rule (R183, revised 5.0.9620) floors at about break-even, so +17.8 % became -1.2 % with the lock working as set. No reset or stale-mark fault found on that coin.",
+      "affected_files": [],
+      "implementation_commits": [],
+      "regression_tests": [],
+      "acceptance_evidence": [],
+      "remaining_blockers": [
+        "GtuJfv, Bc54gP, 3LbdDX and 38M2z4 not replayed yet",
+        "Any higher floor under +20 % is an owner decision with a backtest"
+      ]
+    },
+    {
+      "id": "R004",
+      "title": "Repair protective sell execution",
+      "priority": "P0",
+      "status": "IN_PROGRESS",
+      "root_cause": "An exit during the seconds between a buy's confirmation and its own position being installed rebuilt the runtime row from the wallet with a quantity and no position id. The sale was refused REJECTED_BLANK_ID, and the buy's proof stood down because the row was not its own, so its receipt was backfilled late (FKw3bY, 5.0.9700).",
+      "affected_files": [
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/sell/HeldLotOwner9703.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/VerifiedEntryHandoff9508.kt"
+      ],
+      "implementation_commits": [],
+      "regression_tests": [
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9703HeldLotOwnerTest.kt"
+      ],
+      "acceptance_evidence": [],
+      "remaining_blockers": [
+        "FKw3bY's identity cause is repaired in 5.0.9703; retry price deterioration and execution priority are not done"
+      ]
+    },
+    {
+      "id": "R005",
+      "title": "Repair position identity and sell reservations",
+      "priority": "P0",
+      "status": "IN_PROGRESS",
+      "root_cause": "An exit during the seconds between a buy's confirmation and its own position being installed rebuilt the runtime row from the wallet with a quantity and no position id. The sale was refused REJECTED_BLANK_ID, and the buy's proof stood down because the row was not its own, so its receipt was backfilled late (FKw3bY, 5.0.9700).",
+      "affected_files": [
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/sell/HeldLotOwner9703.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/VerifiedEntryHandoff9508.kt"
+      ],
+      "implementation_commits": [],
+      "regression_tests": [
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9703HeldLotOwnerTest.kt"
+      ],
+      "acceptance_evidence": [],
+      "remaining_blockers": [
+        "Lease recovery and competing sell workers are not audited yet; 5.0.9703 is not measured on the phone"
+      ]
+    },
+    {
+      "id": "R006",
+      "title": "Repair partial-to-full exit transitions",
+      "priority": "P0",
+      "status": "OPEN",
+      "root_cause": null,
+      "affected_files": [],
+      "implementation_commits": [],
+      "regression_tests": [],
+      "acceptance_evidence": [],
+      "remaining_blockers": []
+    },
+    {
+      "id": "R007",
+      "title": "Repair executable price authority",
+      "priority": "P0",
+      "status": "OPEN",
+      "root_cause": null,
+      "affected_files": [],
+      "implementation_commits": [],
+      "regression_tests": [],
+      "acceptance_evidence": [],
+      "remaining_blockers": []
+    },
+    {
+      "id": "R008",
+      "title": "Repair acquisition and settlement accounting",
+      "priority": "P0",
+      "status": "IN_PROGRESS",
+      "root_cause": "An exit during the seconds between a buy's confirmation and its own position being installed rebuilt the runtime row from the wallet with a quantity and no position id. The sale was refused REJECTED_BLANK_ID, and the buy's proof stood down because the row was not its own, so its receipt was backfilled late (FKw3bY, 5.0.9700).",
+      "affected_files": [
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/sell/HeldLotOwner9703.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/VerifiedEntryHandoff9508.kt"
+      ],
+      "implementation_commits": [],
+      "regression_tests": [
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9703HeldLotOwnerTest.kt"
+      ],
+      "acceptance_evidence": [],
+      "remaining_blockers": [
+        "Wallet, inventory and realised P&L reconciliation is not done; 5.0.9703 is not measured on the phone"
+      ]
+    },
+    {
+      "id": "R009",
+      "title": "Enforce decision-to-buy latency",
+      "priority": "P0",
+      "status": "OPEN",
+      "root_cause": null,
+      "affected_files": [],
+      "implementation_commits": [],
+      "regression_tests": [],
+      "acceptance_evidence": [],
+      "remaining_blockers": []
+    },
+    {
+      "id": "R010",
+      "title": "Repair execution queue starvation",
+      "priority": "P0",
+      "status": "OPEN",
+      "root_cause": null,
+      "affected_files": [],
+      "implementation_commits": [],
+      "regression_tests": [],
+      "acceptance_evidence": [],
+      "remaining_blockers": []
+    },
+    {
+      "id": "R011",
+      "title": "Repair stale execution opportunities",
+      "priority": "P0",
+      "status": "OPEN",
+      "root_cause": null,
+      "affected_files": [],
+      "implementation_commits": [],
+      "regression_tests": [],
+      "acceptance_evidence": [],
+      "remaining_blockers": []
+    },
+    {
+      "id": "R012",
+      "title": "Repair transaction routing and landing",
+      "priority": "P0",
+      "status": "OPEN",
+      "root_cause": null,
+      "affected_files": [],
+      "implementation_commits": [],
+      "regression_tests": [],
+      "acceptance_evidence": [],
+      "remaining_blockers": []
+    },
+    {
+      "id": "R013",
+      "title": "Repair lane-election allocation churn",
+      "priority": "P0",
+      "status": "OPEN",
+      "root_cause": null,
+      "affected_files": [],
+      "implementation_commits": [],
+      "regression_tests": [],
+      "acceptance_evidence": [],
+      "remaining_blockers": []
+    },
+    {
+      "id": "R014",
+      "title": "Repair native lane and FDG evaluation churn",
+      "priority": "P0",
+      "status": "OPEN",
+      "root_cause": null,
+      "affected_files": [],
+      "implementation_commits": [],
+      "regression_tests": [],
+      "acceptance_evidence": [],
+      "remaining_blockers": []
+    },
+    {
+      "id": "R015",
+      "title": "Repair thread proliferation",
+      "priority": "P0",
+      "status": "OPEN",
+      "root_cause": null,
+      "affected_files": [],
+      "implementation_commits": [],
+      "regression_tests": [],
+      "acceptance_evidence": [],
+      "remaining_blockers": []
+    },
+    {
+      "id": "R016",
+      "title": "Repair heap retention",
+      "priority": "P0",
+      "status": "OPEN",
+      "root_cause": null,
+      "affected_files": [],
+      "implementation_commits": [],
+      "regression_tests": [],
+      "acceptance_evidence": [],
+      "remaining_blockers": []
+    },
+    {
+      "id": "R017",
+      "title": "Repair garbage-collection interference",
+      "priority": "P0",
+      "status": "IN_PROGRESS",
+      "root_cause": "Hourly research jobs allocated on the trading process's heap; long frames were held by earlier builds. Blocked GC 58 % of the clock on 5.0.9697, 9 % on 5.0.9700.",
+      "affected_files": [
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LabProcess8906.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/AuthorityTable8887.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CatchHead9069.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TreeRanker8737.kt"
+      ],
+      "implementation_commits": [
+        "28915495",
+        "3e0f4b7c",
+        "a3774619"
+      ],
+      "regression_tests": [
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9699LabAuthorityTest.kt",
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9701LabCatchHeadTest.kt",
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9702LabTreesTest.kt"
+      ],
+      "acceptance_evidence": [],
+      "remaining_blockers": [
+        "Per-coin pass allocation (R013, R014) is untouched"
+      ]
+    },
+    {
+      "id": "R018",
+      "title": "Repair research workload isolation",
+      "priority": "P0",
+      "status": "IN_PROGRESS",
+      "root_cause": "Hourly research jobs allocated on the trading process's heap; long frames were held by earlier builds. Blocked GC 58 % of the clock on 5.0.9697, 9 % on 5.0.9700.",
+      "affected_files": [
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LabProcess8906.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/AuthorityTable8887.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CatchHead9069.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TreeRanker8737.kt"
+      ],
+      "implementation_commits": [
+        "28915495",
+        "3e0f4b7c",
+        "a3774619"
+      ],
+      "regression_tests": [
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9699LabAuthorityTest.kt",
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9701LabCatchHeadTest.kt",
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9702LabTreesTest.kt"
+      ],
+      "acceptance_evidence": [],
+      "remaining_blockers": [
+        "strategyLab and launchReplay still run in the trading process"
+      ]
+    },
+    {
+      "id": "R019",
+      "title": "Repair first-heard token intake",
+      "priority": "P0",
+      "status": "IN_PROGRESS",
+      "root_cause": "Coins read seconds after birth with under $500 in the curve were judged once and looked at again only at the $5k cap; coins without a witnessed birth were not followed at all.",
+      "affected_files": [
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/FloorWatch8856.kt"
+      ],
+      "implementation_commits": [],
+      "regression_tests": [
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9704ThinPoolLookTest.kt"
+      ],
+      "acceptance_evidence": [],
+      "remaining_blockers": [
+        "About 540 of 787 first looks are still parked at intake (COLD_OR_SOURCE_BRAIN 377, LIQ_UNREAD_OR_DUST 163)"
+      ]
+    },
+    {
+      "id": "R020",
+      "title": "Repair incomplete data handling",
+      "priority": "P0",
+      "status": "OPEN",
+      "root_cause": null,
+      "affected_files": [],
+      "implementation_commits": [],
+      "regression_tests": [],
+      "acceptance_evidence": [],
+      "remaining_blockers": []
+    },
+    {
+      "id": "R021",
+      "title": "Repair pair hydration",
+      "priority": "P0",
+      "status": "OPEN",
+      "root_cause": null,
+      "affected_files": [],
+      "implementation_commits": [],
+      "regression_tests": [],
+      "acceptance_evidence": [],
+      "remaining_blockers": []
+    },
+    {
+      "id": "R022",
+      "title": "Repair token lifecycle interpretation",
+      "priority": "P0",
+      "status": "IN_PROGRESS",
+      "root_cause": "The 406,797.7 % run is BoM2DJ: its own tape fell 99.7 % and came back, so the low is a drained-pool print, not a unit mix-up found so far.",
+      "affected_files": [],
+      "implementation_commits": [],
+      "regression_tests": [],
+      "acceptance_evidence": [],
+      "remaining_blockers": [
+        "A drained-pool low still anchors the run; not repaired"
+      ]
+    },
+    {
+      "id": "R023",
+      "title": "Repair chart interpretation",
+      "priority": "P0",
+      "status": "IN_PROGRESS",
+      "root_cause": "The chart rule (R177) never holds a buy on polled prices or two prints: BOND, Hatchroom, ELON, SON and Monkey passed that way and lost; ZEPE passed and won.",
+      "affected_files": [],
+      "implementation_commits": [],
+      "regression_tests": [],
+      "acceptance_evidence": [],
+      "remaining_blockers": [
+        "Changing R177 needs the owner's yes and a test against missed runners"
+      ]
+    },
+    {
+      "id": "R024",
+      "title": "Repair liquidity and execution economics",
+      "priority": "P0",
+      "status": "OPEN",
+      "root_cause": null,
+      "affected_files": [],
+      "implementation_commits": [],
+      "regression_tests": [],
+      "acceptance_evidence": [],
+      "remaining_blockers": []
+    },
+    {
+      "id": "R025",
+      "title": "Audit and repair every brain",
+      "priority": "P0",
+      "status": "OPEN",
+      "root_cause": null,
+      "affected_files": [],
+      "implementation_commits": [],
+      "regression_tests": [],
+      "acceptance_evidence": [],
+      "remaining_blockers": []
+    },
+    {
+      "id": "R026",
+      "title": "Repair brain cross-talk",
+      "priority": "P0",
+      "status": "OPEN",
+      "root_cause": null,
+      "affected_files": [],
+      "implementation_commits": [],
+      "regression_tests": [],
+      "acceptance_evidence": [],
+      "remaining_blockers": []
+    },
+    {
+      "id": "R027",
+      "title": "Repair oracle authority",
+      "priority": "P0",
+      "status": "OPEN",
+      "root_cause": null,
+      "affected_files": [],
+      "implementation_commits": [],
+      "regression_tests": [],
+      "acceptance_evidence": [],
+      "remaining_blockers": []
+    },
+    {
+      "id": "R028",
+      "title": "Repair token hunters",
+      "priority": "P0",
+      "status": "OPEN",
+      "root_cause": null,
+      "affected_files": [],
+      "implementation_commits": [],
+      "regression_tests": [],
+      "acceptance_evidence": [],
+      "remaining_blockers": []
+    },
+    {
+      "id": "R029",
+      "title": "Repair hunter-to-lane handoff",
+      "priority": "P0",
+      "status": "OPEN",
+      "root_cause": null,
+      "affected_files": [],
+      "implementation_commits": [],
+      "regression_tests": [],
+      "acceptance_evidence": [],
+      "remaining_blockers": []
+    },
+    {
+      "id": "R030",
+      "title": "Repair every trading lane individually",
+      "priority": "P0",
+      "status": "OPEN",
+      "root_cause": null,
+      "affected_files": [],
+      "implementation_commits": [],
+      "regression_tests": [],
+      "acceptance_evidence": [],
+      "remaining_blockers": []
+    },
+    {
+      "id": "R031",
+      "title": "Repair lane-to-FDG opportunity loss",
+      "priority": "P0",
+      "status": "OPEN",
+      "root_cause": null,
+      "affected_files": [],
+      "implementation_commits": [],
+      "regression_tests": [],
+      "acceptance_evidence": [],
+      "remaining_blockers": []
+    },
+    {
+      "id": "R032",
+      "title": "Repair FDG decision authority",
+      "priority": "P0",
+      "status": "OPEN",
+      "root_cause": null,
+      "affected_files": [],
+      "implementation_commits": [],
+      "regression_tests": [],
+      "acceptance_evidence": [],
+      "remaining_blockers": []
+    },
+    {
+      "id": "R033",
+      "title": "Repair safety classification",
+      "priority": "P0",
+      "status": "OPEN",
+      "root_cause": null,
+      "affected_files": [],
+      "implementation_commits": [],
+      "regression_tests": [],
+      "acceptance_evidence": [],
+      "remaining_blockers": []
+    },
+    {
+      "id": "R034",
+      "title": "Replay all 223 retained runner opportunities",
+      "priority": "P1",
+      "status": "IN_PROGRESS",
+      "root_cause": "Pool when the bot read them: 88 under $500, 36 at $500-2,000, 48 at $2,000 or more, 51 unread.",
+      "affected_files": [],
+      "implementation_commits": [],
+      "regression_tests": [],
+      "acceptance_evidence": [],
+      "remaining_blockers": [
+        "Per-coin replay not started"
+      ]
+    },
+    {
+      "id": "R035",
+      "title": "Repair top-buy behaviour",
+      "priority": "P1",
+      "status": "OPEN",
+      "root_cause": null,
+      "affected_files": [],
+      "implementation_commits": [],
+      "regression_tests": [],
+      "acceptance_evidence": [],
+      "remaining_blockers": []
+    },
+    {
+      "id": "R036",
+      "title": "Repair profitable-position giveback",
+      "priority": "P1",
+      "status": "OPEN",
+      "root_cause": null,
+      "affected_files": [],
+      "implementation_commits": [],
+      "regression_tests": [],
+      "acceptance_evidence": [],
+      "remaining_blockers": []
+    },
+    {
+      "id": "R037",
+      "title": "Recover historical winning behaviour",
+      "priority": "P1",
+      "status": "OPEN",
+      "root_cause": null,
+      "affected_files": [],
+      "implementation_commits": [],
+      "regression_tests": [],
+      "acceptance_evidence": [],
+      "remaining_blockers": []
+    },
+    {
+      "id": "R038",
+      "title": "Repair individual token intelligence",
+      "priority": "P1",
+      "status": "OPEN",
+      "root_cause": null,
+      "affected_files": [],
+      "implementation_commits": [],
+      "regression_tests": [],
+      "acceptance_evidence": [],
+      "remaining_blockers": []
+    },
+    {
+      "id": "R039",
+      "title": "Repair learning and Cortex authority",
+      "priority": "P1",
+      "status": "OPEN",
+      "root_cause": null,
+      "affected_files": [],
+      "implementation_commits": [],
+      "regression_tests": [],
+      "acceptance_evidence": [],
+      "remaining_blockers": []
+    },
+    {
+      "id": "R040",
+      "title": "Repair capital-growth economics",
+      "priority": "P1",
+      "status": "OPEN",
+      "root_cause": null,
+      "affected_files": [],
+      "implementation_commits": [],
+      "regression_tests": [],
+      "acceptance_evidence": [],
+      "remaining_blockers": []
+    },
+    {
+      "id": "R041",
+      "title": "Create a mandatory repair manifest",
+      "priority": "P0",
+      "status": "IN_PROGRESS",
+      "root_cause": "No register held the owner's repair list, so items could be dropped between builds.",
+      "affected_files": [
+        "engineering/mandatory-repairs.json",
+        "tools/verify_mandatory_repairs.py"
+      ],
+      "implementation_commits": [],
+      "regression_tests": [
+        "tools/test_verify_mandatory_repairs.py"
+      ],
+      "acceptance_evidence": [],
+      "remaining_blockers": [
+        "Becomes IMPLEMENTED once its commit id can be listed"
+      ]
+    },
+    {
+      "id": "R042",
+      "title": "Implement a fail-closed release gate",
+      "priority": "P0",
+      "status": "IN_PROGRESS",
+      "root_cause": "Nothing failed when a repair was claimed without evidence.",
+      "affected_files": [
+        "tools/verify_mandatory_repairs.py"
+      ],
+      "implementation_commits": [],
+      "regression_tests": [
+        "tools/test_verify_mandatory_repairs.py"
+      ],
+      "acceptance_evidence": [],
+      "remaining_blockers": [
+        "The all-verified gate runs on request (--release); making it block every build would stop APKs until all 45 are done"
+      ]
+    },
+    {
+      "id": "R043",
+      "title": "Protect the acceptance mechanism",
+      "priority": "P0",
+      "status": "BLOCKED",
+      "root_cause": null,
+      "affected_files": [],
+      "implementation_commits": [],
+      "regression_tests": [],
+      "acceptance_evidence": [],
+      "remaining_blockers": [
+        "Branch protection changes the repository's settings and would stop direct pushes to main; owner decision"
+      ]
+    },
+    {
+      "id": "R044",
+      "title": "Enforce cumulative delivery",
+      "priority": "P0",
+      "status": "OPEN",
+      "root_cause": null,
+      "affected_files": [],
+      "implementation_commits": [],
+      "regression_tests": [],
+      "acceptance_evidence": [],
+      "remaining_blockers": []
+    },
+    {
+      "id": "R045",
+      "title": "Enforce evidence-based completion",
+      "priority": "P0",
+      "status": "OPEN",
+      "root_cause": null,
+      "affected_files": [],
+      "implementation_commits": [],
+      "regression_tests": [],
+      "acceptance_evidence": [],
+      "remaining_blockers": []
+    }
+  ]
+}

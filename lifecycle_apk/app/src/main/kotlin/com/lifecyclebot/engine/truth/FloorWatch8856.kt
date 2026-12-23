@@ -31,6 +31,13 @@ import java.util.concurrent.atomic.AtomicLong
  *
  * It also measures what was never measured: the time from the cross to the bot's first verdict on the coin, how far the
  * price had moved by then, and which gate ruled first ([onDecision8856]).
+ *
+ * V5.0.9704 §A_THIN_POOL_IS_LOOKED_AT_AGAIN — owner, 23 Dec 22:12: "if we see a coin at $500 set a multiple relook or
+ * probation it". 21:49 report (5.0.9700): 88 of the 223 coins that went 4x were read once with under $500 in the curve,
+ * most of them seconds after birth (HM15A3 $251 +14,983 %, 3Lbkrn $23 +22,115 %, CqtFdF $3 +5,108 %), and this watch looked
+ * again only at the $5k cap. 388 prints belonged to coins whose birth was not witnessed, which it did not follow at all.
+ * A coin first seen under [THIN_POOL_USD_9704] is now asked for a fresh look each time its own live prints take the pool
+ * over the next rung ($500, $1k, $2k, $4k), once per rung, whether or not its birth was witnessed.
  * Seating and order only: lanes, safety, structure, sellability, economics and every gate decide exactly as before.
  */
 object FloorWatch8856 {
@@ -43,8 +50,12 @@ object FloorWatch8856 {
     private const val MAX_TRACKED = 30_000
     private const val MAX_SAMPLES = 512
     private const val SUPPLY = 1.0e9
+    /** The exit-safe pool every lane starts from (LaneAgeLiquidityScope8140): the first rung. Each next rung doubles it. */
+    private const val THIN_POOL_USD_9704 = com.lifecyclebot.engine.LaneAgeLiquidityScope8140.EXIT_SAFE_HARD_FLOOR_USD_8140
+    private const val MAX_RUNG_9704 = 4
 
-    internal class W(val bornMs: Long) {
+    internal class W(@Volatile var bornMs: Long, @Volatile var witnessed: Boolean = true) {
+        var rung9704 = -1; var lookAtMs9704 = 0L; var lookUntilMs9704 = 0L; var birthAskedMs9704 = 0L
         var capUsd = 0.0; var lastMs = 0L; var liveBuys = 0
         var crossedAtMs = 0L; var crossCapUsd = 0.0; var dueUntilMs = 0L
         var firstDecisionAtMs = 0L; var firstGate: String? = null; var admittedAtMs = 0L
@@ -55,6 +66,8 @@ object FloorWatch8856 {
     private val crossed = AtomicLong(); private val noBirth = AtomicLong(); private val admitted = AtomicLong()
     private val seats = ConcurrentHashMap<String, AtomicLong>()
     private val firstGates = ConcurrentHashMap<String, AtomicLong>()
+    private val looks9704 = java.util.concurrent.atomic.AtomicLongArray(MAX_RUNG_9704 + 1)
+    private val unwitnessed9704 = AtomicLong()
     private val delaysMs = ArrayDeque<Long>(); private val driftsPct = ArrayDeque<Double>()
 
     // ── pure ──
@@ -70,6 +83,27 @@ object FloorWatch8856 {
     fun holds8856(crossedAtMs: Long, lastCapUsd: Double, lastPrintMs: Long, nowMs: Long,
                   idleMs: Long = TrajectoryGrades8851.FIFTEEN_MIN): Boolean =
         crossedAtMs > 0L && lastCapUsd >= FLOOR_CAP_USD_8856 && nowMs - lastPrintMs in 0L..idleMs
+
+    /** Pure: how many rungs a pool of [poolUsd] has reached (0 = thin, or unread). */
+    fun rungOf9704(poolUsd: Double): Int {
+        if (!poolUsd.isFinite()) return 0
+        var rung = 0; var bar = THIN_POOL_USD_9704
+        while (rung < MAX_RUNG_9704 && poolUsd >= bar) { rung++; bar *= 2.0 }
+        return rung
+    }
+
+    /**
+     * Pure: the rung a coin is looked at for, or 0. [prior] is the deepest rung it already had (-1 = this is its first
+     * print): the first print only sets the mark, and a coin that began at or over the first rung was decided normally.
+     */
+    fun lookRung9704(prior: Int, now: Int): Int = if (prior >= 0 && now > prior) now else 0
+
+    /** The SOL in a pump.fun curve at [priceSol], in USD; NaN when the curve is not quoted in SOL or is complete. */
+    private fun poolUsd9704(mint: String, priceSol: Double, solUsd: Double): Double {
+        if (!com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint) || com.lifecyclebot.network.QuoteTruth8952.nonSol8952(mint)) return Double.NaN
+        CurveReserves7951.curveDepthUsdFromPrice8418(priceSol, solUsd)?.let { return it }
+        return if (CurveReserves7951.realSolFromPrice8418(priceSol) <= 0.0) 0.0 else Double.NaN
+    }
 
     /** Pure: the [q] quantile of [v] (nearest rank), or null when empty. */
     fun quantile8856(v: List<Double>, q: Double): Double? {
@@ -96,24 +130,40 @@ object FloorWatch8856 {
                     noBirth.incrementAndGet()
                     if (unborn.size > MAX_TRACKED) unborn.entries.removeIf { recvMs - it.value > DUE_TTL_MS }
                     unborn[mint] = recvMs
-                    return
+                    // V5.0.9704 — a coin still thin at its first live print here is followed from that print
+                    val sol = com.lifecyclebot.engine.WalletManager.lastKnownSolPrice
+                    val pool = if (sol > 0.0) poolUsd9704(mint, priceSol, sol) else Double.NaN
+                    if (!pool.isFinite() || rungOf9704(pool) > 0) return
                 }
-                if (eventMs - born !in 0L..HOUR_MS) return
+                if (born != null && eventMs - born !in 0L..HOUR_MS) return
                 if (watch.size >= MAX_TRACKED) watch.entries.removeIf { recvMs - it.value.bornMs > HOUR_MS + TrajectoryGrades8851.FIFTEEN_MIN }
                 if (watch.size >= MAX_TRACKED) return
                 unborn.remove(mint)
-                s = watch.computeIfAbsent(mint) { W(born) }
+                s = watch.computeIfAbsent(mint) { if (born == null) unwitnessed9704.incrementAndGet(); W(born ?: eventMs, born != null) }
+            }
+            if (!s.witnessed && recvMs - s.birthAskedMs9704 >= DUE_TTL_MS) {
+                s.birthAskedMs9704 = recvMs
+                CanonicalTokenBirthTime7440.peekBirthMs8418(mint, eventMs)?.let { s.bornMs = it; s.witnessed = true }
             }
             if (eventMs - s.bornMs !in 0L..HOUR_MS) return
             val solUsd = com.lifecyclebot.engine.WalletManager.lastKnownSolPrice
             if (!(solUsd > 0.0)) return
             val cap = priceSol * SUPPLY * solUsd
+            val rung = poolUsd9704(mint, priceSol, solUsd).let { if (it.isFinite()) rungOf9704(it) else -1 }
+            var look = 0
             val cross = synchronized(s) {
+                if (rung >= 0) {
+                    look = lookRung9704(s.rung9704, rung)
+                    if (rung > s.rung9704) s.rung9704 = rung
+                    if (look > 0) { s.lookAtMs9704 = recvMs; s.lookUntilMs9704 = recvMs + DUE_TTL_MS }
+                }
                 s.capUsd = cap; s.lastMs = recvMs
                 if (isBuy) s.liveBuys++
                 if (crosses8856(s.crossedAtMs, cap, live)) { s.crossedAtMs = recvMs; s.crossCapUsd = cap; s.dueUntilMs = recvMs + DUE_TTL_MS; true } else false
             }
+            if (look > 0) looks9704.incrementAndGet(look)
             if (cross) seat(mint, cap, recvMs)
+            else if (look > 0) try { com.lifecyclebot.engine.GlobalTradeRegistry.seatFloorCross8856(mint, cap, recvMs) } catch (_: Throwable) {}
         } catch (_: Throwable) {}
     }
 
@@ -130,7 +180,7 @@ object FloorWatch8856 {
     /** GlobalTradeRegistry: a followed launch still under the floor (it waits here, not on a probation timer or a hot seat). */
     fun underFloor8856(mint: String, nowMs: Long = System.currentTimeMillis()): Boolean {
         val s = watch[mint] ?: return false
-        return synchronized(s) { s.crossedAtMs == 0L && nowMs - s.bornMs in 0L..HOUR_MS }
+        return synchronized(s) { s.witnessed && s.crossedAtMs == 0L && nowMs - s.bornMs in 0L..HOUR_MS }
     }
 
     /** GlobalTradeRegistry (eviction): a crossed coin that keeps its seat ([holds8856]). */
@@ -157,15 +207,21 @@ object FloorWatch8856 {
             .take(limit)
     }
 
-    /** The crossers among [present] inside their claim and still holding their seat, newest cross first (no ban or revisit filter). */
+    /**
+     * The crossers among [present] inside their claim and still holding their seat, newest cross first (no ban or revisit filter);
+     * V5.0.9704 — then the thin coins due a fresh look at the rung they just reached, newest first.
+     */
     internal fun dueCrossers8856(present: Collection<String>, nowMs: Long): List<String> {
         val out = ArrayList<Pair<String, Long>>()
+        val thin = ArrayList<Pair<String, Long>>()
         for (m in present) {
             val s = watch[m] ?: continue
             val at = synchronized(s) { if (s.dueUntilMs >= nowMs && holds8856(s.crossedAtMs, s.capUsd, s.lastMs, nowMs)) s.crossedAtMs else 0L }
-            if (at > 0L) out.add(m to at)
+            if (at > 0L) { out.add(m to at); continue }
+            val look = synchronized(s) { if (s.lookUntilMs9704 >= nowMs) s.lookAtMs9704 else 0L }
+            if (look > 0L) thin.add(m to look)
         }
-        return out.sortedByDescending { it.second }.map { it.first }
+        return (out.sortedByDescending { it.second } + thin.sortedByDescending { it.second }).map { it.first }
     }
 
     /**
@@ -178,6 +234,7 @@ object FloorWatch8856 {
         var delay = -1L; var drift = Double.NaN
         var gate: String? = null; var admit = false
         synchronized(s) {
+            if (nowMs - s.lookAtMs9704 >= 1_000L) s.lookUntilMs9704 = 0L   // V5.0.9704 — one look per rung; a pass already running when it was asked is not it
             if (s.crossedAtMs == 0L) return
             if (s.firstDecisionAtMs == 0L) {
                 s.firstDecisionAtMs = nowMs
@@ -218,12 +275,14 @@ object FloorWatch8856 {
         return "floorWatch8856[floor=\$${FLOOR_CAP_USD_8856.toInt()} followed=${watch.size} underFloor=$under crossed=${crossed.get()} holdingSeat=$holding " +
             "seated{$seated} noBirth=${noBirth.get()} crossToFirstVerdict{n=${d.size} p50=${sec(quantile8856(d, 0.5))} p90=${sec(quantile8856(d, 0.9))} max=${sec(d.maxOrNull())}} " +
             "moveAtFirstVerdict{p50=${pct(quantile8856(dr, 0.5))} p90=${pct(quantile8856(dr, 0.9))}} admitted=${admitted.get()} firstRefusal{$gates} " +
+            "thinLooks9704{\$500=${looks9704.get(1)} \$1k=${looks9704.get(2)} \$2k=${looks9704.get(3)} \$4k=${looks9704.get(4)} followedWithoutBirth=${unwitnessed9704.get()}} " +
             "rule=every witnessed pump.fun launch followed on the market-wide feed for its first hour; the live print at the floor seats it and heads the next cycle; " +
             "it keeps the seat while at or above the floor and printing; seating and order only]"
     }
 
     internal fun resetForTest8856() {
         watch.clear(); unborn.clear(); seats.clear(); firstGates.clear(); crossed.set(0); noBirth.set(0); admitted.set(0)
+        unwitnessed9704.set(0); for (i in 0..MAX_RUNG_9704) looks9704.set(i, 0L)
         synchronized(delaysMs) { delaysMs.clear() }; synchronized(driftsPct) { driftsPct.clear() }
     }
 

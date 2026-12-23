@@ -10957,3 +10957,14 @@ Reference: owner report of 23 December 21:49 (5.0.9700), coin FKw3bY. Its buy co
 - `VerifiedEntryHandoff9508.installProvisional` lets the buy's proof complete a reservation that is already under protective ownership.
 
 No gate, threshold, floor or size changes. Phone results are unproven.
+
+## 5.0.9704. A thin pool is looked at again (R192)
+
+Reference: owner, 23 December 22:12: "if we see a coin at $500 set a multiple relook or probation it", and the 21:49 report (5.0.9700). By coin: 88 of the 223 coins that went 4x were read with under $500 in the curve, most of them seconds after birth. The floor watch looked again only at the $5k cap and did not follow coins without a witnessed birth (388 prints).
+
+- `FloorWatch8856` follows a SOL-quoted pump.fun coin whose first live print here is under the exit-safe pool, witnessed birth or not, for an hour.
+- Its own live prints ask for a fresh decision at $500, $1,000, $2,000 and $4,000 in the pool, once per rung. It is seated through the existing floor-cross seat and sorted after the $5k crossers. A look lapses after 60 s or at its decision.
+- The report's floor-watch line counts the looks (`thinLooks9704`).
+- `engineering/mandatory-repairs.json` holds the owner's 45 repairs. `tools/verify_mandatory_repairs.py` runs in every build; `--release` also fails while any repair is not VERIFIED. None is VERIFIED.
+
+No gate, threshold or size changes. Phone results are unproven.
