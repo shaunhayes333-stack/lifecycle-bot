@@ -1,8 +1,8 @@
 {
-  "version": "5.0.9699",
-  "baseline": "40b4dc6ff96146e9fda97c31c6aed1110d119b09",
+  "version": "5.0.9700",
+  "baseline": "289154954118812e0f2c6be8d9f3a6731bfcaab0",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "Setup episodes saved before any book are restored after a restart, and the hourly authority pass allocates on the lab process's heap instead of the trading heap with an identical result. Memory and trading results stay UNPROVEN until measured on the phone.",
+  "hypothesis": "A live buy whose every signed transaction is confirmed failed on chain releases its coin for the next decision; any other outcome keeps its owner. Trading results stay UNPROVEN until matched live evidence exists.",
   "authority": {
     "entry": "Earlier idle-only review without order rights. Preserve first work and recover wake claims. Bind setup, remaining upside, market units, identity and time to the specific observation. Rank ties fractionally in research. No increase to limits or promotion of Cortex.",
     "exit": "Refresh protection inputs after five seconds. Bind clock, lease, receipt and balance to the active lot. Preserve stops, ratchet, executable quote and minimum proceeds. An unknown sale stays pending.",
@@ -181,7 +181,9 @@
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RunnerDoctrine8584.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/WhaleDetector.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaneExitGrade8888.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LabProcess8906.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LabProcess8906.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BuySubmissionReceipt8397.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LiveEntryReservation9527.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -272,16 +274,16 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9047FlowObservationTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8871PlaybookDeliveryTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9313LabelerCheckpointTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9699LabAuthorityTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9699LabAuthorityTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9527LiveEntryReservationTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LabProcess8906.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9699LabAuthorityTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/LanePlaybook7907.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8871PlaybookDeliveryTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/AuthorityTable8887.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9699LabAuthorityTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BuySubmissionReceipt8397.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9527LiveEntryReservationTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LiveEntryReservation9527.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9527LiveEntryReservationTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "15d844b16e00360b3a338a973dd947144ccc1bc86b477369ff5de751b39346e2",
+    "tested_change": "9ddd4c32c1804d8471cb1edcb0a90332470e6d0f50e67f9e3d1f2a552aed3f65",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],

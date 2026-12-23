@@ -27,6 +27,11 @@ class LiveEntryReservation9527 internal constructor(
 
     val positionId: String get() = reservedPosition.positionId
     private var signingBoundaryEntered = false
+    // V5.0.9700 — every signing entry of this invocation, and the signatures the chain confirmed as FAILED. A confirmed failure
+    // moved no tokens and can never land later. Any other end (unknown, expired, accepted, landed) keeps the owner.
+    private var signingEntries9700 = 0
+    private val failedOnChain9700 = HashSet<String>(2)
+    private var otherOutcome9700 = false
     private var invocationFinished = false
 
     /** Called before the wallet/signing callback, not after a signature returns. */
@@ -35,15 +40,25 @@ class LiveEntryReservation9527 internal constructor(
         if (!CanonicalPositionAuthority6441.signingOwnerCurrent9527(this))
             throw LaunchSniper8748.DispatchRefused9043("LIVE_ENTRY_RESERVATION_CHANGED_9527")
         signingBoundaryEntered = true
+        signingEntries9700++
     }
 
-    @Synchronized internal fun noteSubmitted9527() { signingBoundaryEntered = true }
+    @Synchronized internal fun noteSubmitted9527() { signingBoundaryEntered = true; otherOutcome9700 = true }
+
+    /** The wallet's own confirmed on-chain error for [signature]; an outer route observer may report the same one again. */
+    @Synchronized internal fun noteFailedOnChain9700(signature: String) {
+        signingBoundaryEntered = true
+        if (signature.isBlank()) otherOutcome9700 = true else failedOnChain9700.add(signature)
+    }
+
+    private fun onlyConfirmedFailures9700(): Boolean =
+        !otherOutcome9700 && signingEntries9700 > 0 && failedOnChain9700.size == signingEntries9700
 
     /** Serializes the no-send proof against a concurrent signing callback. */
     @Synchronized internal fun finishUnsent9527(retire: () -> Boolean): Boolean {
         if (invocationFinished) return false
         invocationFinished = true
-        if (signingBoundaryEntered) return false
+        if (signingBoundaryEntered && !onlyConfirmedFailures9700()) return false
         return retire()
     }
 }

@@ -25,6 +25,12 @@ internal class BuySubmissionReceipt8397(val attemptId: String) {
         }
     }
 
+    /** V5.0.9700 — the attempt is still charged for the signature; its reservation learns that it is confirmed dead. */
+    @Synchronized private fun recordFailedOnChain9700(signature: String) {
+        reservation9527?.noteFailedOnChain9700(signature)
+        if (this.signature == null && signature.isNotBlank()) this.signature = signature
+    }
+
     companion object {
         internal fun submittedSignature8397(error: Throwable): String? = when (error) {
             is SolanaWallet.SentButUnconfirmed7733 -> error.signature
@@ -43,7 +49,8 @@ internal class BuySubmissionReceipt8397(val attemptId: String) {
         fun <T : String?> observeRoute9527(receipt: BuySubmissionReceipt8397?, send: () -> T): T = try {
             send().also { receipt?.record(it) }
         } catch (error: Throwable) {
-            receipt?.record(submittedSignature8397(error))
+            if (error is SolanaWallet.OnChainFailed8085) receipt?.recordFailedOnChain9700(error.signature)
+            else receipt?.record(submittedSignature8397(error))
             throw error
         }
     }

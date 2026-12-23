@@ -143,7 +143,6 @@ class Aate9527LiveEntryReservationTest {
     @Test fun everyWalletEnteredOutcomeRetainsLiabilityEvenWithoutReturnedSignature() {
         val outcomes = listOf<Throwable>(IllegalStateException("unknown wallet exception"),
             SolanaWallet.SentButUnconfirmed7733("unknown-signature", IllegalStateException("timeout")),
-            SolanaWallet.OnChainFailed8085("failed-signature", "program error"),
             SolanaWallet.TxExpiredProven8085("expired-signature", 90),
             SolanaWallet.SubmitRejected8085("definite rejection still entered signing"))
         outcomes.forEachIndexed { i, outcome ->
@@ -153,6 +152,41 @@ class Aate9527LiveEntryReservationTest {
             assertFalse(Mirror.finishLiveAttempt9527(owner, "WALLET_RETURNED"))
             assertSame(owner.reservedPosition, Canonical.getPosition(owner.positionId))
             assertSame(Admission.Unavailable, Mirror.reserveLiveAttempt9527(owner.owner.mint, "TEST", intent(owner.owner.mint, "MOONSHOT")))
+        }
+    }
+
+    // V5.0.9700 — J3oGBqq8, 23 Dec 20:18: the buy failed on chain (Custom 6004) and the coin then refused every retry.
+    private fun failOnChain(receipt: BuySubmissionReceipt8397, signature: String) {
+        try { BuySubmissionReceipt8397.observe8397<String>(receipt) { throw SolanaWallet.OnChainFailed8085(signature, "Custom 6004") }; fail("must throw") }
+        catch (_: SolanaWallet.OnChainFailed8085) {}
+    }
+
+    @Test fun aConfirmedOnChainFailureFreesTheCoinForTheNextBuy() {
+        val owner = reserve("failed9700"); val receipt = receipt(owner)
+        failOnChain(receipt, "failed-signature")
+        assertEquals("the attempt is still charged once", "failed-signature", receipt.signature)
+        assertTrue(Mirror.finishLiveAttempt9527(owner, "FAILED_ON_CHAIN"))
+        assertNull(Canonical.getPosition(owner.positionId))
+        assertNotEquals(owner.positionId, reserve("failed9700", "MOONSHOT").positionId)
+        // an outer route observer sees the same failure again: still one dead transaction
+        val routed = reserve("routed9700"); val r = receipt(routed)
+        try { BuySubmissionReceipt8397.observeRoute9527<String>(r) { BuySubmissionReceipt8397.observe8397(r) {
+            throw SolanaWallet.OnChainFailed8085("routed-signature", "Custom 6004") } } } catch (_: SolanaWallet.OnChainFailed8085) {}
+        assertTrue(Mirror.finishLiveAttempt9527(routed, "FAILED_ON_CHAIN"))
+    }
+
+    @Test fun oneConfirmedFailureCannotReleaseAnAttemptWithAnyOtherOutcome() {
+        val others = listOf<() -> String>({ "landed-signature" }, { throw IllegalStateException("unknown wallet exception") },
+            { throw SolanaWallet.SentButUnconfirmed7733("unknown-signature", IllegalStateException("timeout")) },
+            { throw SolanaWallet.TxExpiredProven8085("expired-signature", 90) },
+            { throw SolanaWallet.OnChainFailed8085("", "no identity") })
+        for (failedFirst in listOf(true, false)) others.forEachIndexed { i, other ->
+            val owner = reserve("mixed9700-$failedFirst-$i"); val receipt = receipt(owner)
+            if (failedFirst) failOnChain(receipt, "failed-signature")
+            try { BuySubmissionReceipt8397.observe8397(receipt, other) } catch (_: Throwable) {}
+            if (!failedFirst) failOnChain(receipt, "failed-signature")
+            assertFalse("mixed case $i", Mirror.finishLiveAttempt9527(owner, "MIXED"))
+            assertSame(owner.reservedPosition, Canonical.getPosition(owner.positionId))
         }
     }
 

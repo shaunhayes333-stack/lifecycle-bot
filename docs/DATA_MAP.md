@@ -10917,3 +10917,13 @@ Reference: main 40b4dc6f (5.0.9698), Actions run 51293891024: 14,052 tests, 1 fa
 - Hourly authority table (`AuthorityTable8887.run8887`, `LabProcess8906`). Report `jobCost8813`: the pass allocated 2,444 MB on its own thread in the trading process (82.8 s). It reads `aate_edge_research_8877.jsonl` and returns a table, so the same code now runs in the `:lab8906` process and its result comes back as a binary file, read bit for bit. The trading process makes the pass itself, under the batch turn as before, when the lab does not answer in 9 min. `authority8887[... where9699=lab|here]` says which ran.
 
 This is one of six research jobs metered in that report (launchReplay 1,327 MB, strategyLab 1,192 MB, catchHead9069 978 MB, edgeSeenSeed9204 702 MB, treeParse 599 MB remain in the trading process). It does not by itself fix the heap: the same report shows a 255 MB floor and 58 % of the clock blocked on collection.
+
+## 5.0.9700. A buy the chain confirmed as failed frees its coin
+
+Reference case (owner screenshots, 23 December 20:18, live): J3oGBqq8...2npump. 20:18:14 the pump buy (0.0190 SOL) was broadcast at 2 %; 20:18:18 the chain confirmed it failed (InstructionError 6, Custom 6004); the Jupiter fallback timed out before it signed, 20:18:37. 20:18:49, :52, :55 and :58 four new buys of the coin were refused LIVE_ENTRY_RESERVATION_UNAVAILABLE_9527.
+
+Cause: since 5.0.9527 an invocation that entered signing never retired its pending row, whatever the chain then said. The row held the coin until PendingEntryProjectionGuard6461's 90 s sweep. Neither 9698 nor 9699 touched this path.
+
+Change (`LiveEntryReservation9527`, `BuySubmissionReceipt8397`): the reservation counts its signing entries and the signatures the wallet confirmed as FAILED on chain (SolanaWallet.OnChainFailed8085: an error at confirmed status or better). When the invocation ends and every signing entry is such a failure, the pending row is retired and the coin can be bought again. One landed, accepted, unknown, expired or unidentified outcome keeps the owner exactly as before. The attempt is still charged for its signature.
+
+Contract changed on purpose: `everyWalletEnteredOutcomeRetainsLiabilityEvenWithoutReturnedSignature` listed the confirmed on-chain failure among the retained outcomes. That case now has its own two tests, one for the release and one for every mixed outcome. Phone results are unproven.
