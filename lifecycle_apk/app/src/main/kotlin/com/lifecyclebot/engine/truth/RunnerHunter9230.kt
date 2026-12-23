@@ -243,6 +243,7 @@ object RunnerHunter9230 {
         var copyBits9377 = 0   // V5.0.9377 — copy thresholds already reached by the reference position
         var graded15m9383 = false   // V5.0.9383 — booked in the shadow book's 15-minute book
         var pick9465: Pick9230? = null
+        var cut15AgeMs9570 = -1L   // V5.0.9570 — the coin's age when its 15 s facts were read (the first print past 15 s)
         // Guarded by RunnerHunter9230, not the coin monitor: pruning never reverses the coin -> record lock order.
         val pendingModels9465 = HashSet<ModelKey9465>()
     }
@@ -288,21 +289,15 @@ object RunnerHunter9230 {
      * next print, and a pick's 30 s window counted from that moment: on the 22:18 report (5.0.9454) the tape ran sniper8748
      * tapeLag p50 20 s / p75 30 s / p90 60 s (latePrints 5,293 against livePrints 4,174), so a pick could be dispatched 20-60 s
      * after its bar closed and filled later still - the moments the record says lose. A pick whose bar closed more than
-     * [PICK_MAX_LAG_MS_9460] ago on the chain clock when it is scored is not dispatched (counted latePicks9460, still graded on its
+     * [PICK_MAX_LAG_MS_9460] ago on the chain clock when it is scored is not dispatched (V5.0.9570: each one a named row in HunterCoins9570, still graded on its
      * own coin's bars like every scored moment; the coin may still be picked at a later cap). Every pick's lag is reported.
      */
     internal const val PICK_MAX_LAG_MS_9460 = 15_000L
-    private val latePicks9460 = AtomicLong()
-    private val lagHist9460 = java.util.concurrent.atomic.AtomicLongArray(5)
+    // superseded by V5.0.9570 — latePicks9460 / lagHist9460 counted picks with no names; each pick is now a row in
+    // HunterCoins9570 (full mint, lag, allowance, outcome) and this line counts those rows.
     /** Pure (V5.0.9460): a pick scored [lagMs] after its bar closed on the chain clock is still buyable. */
     internal fun pickFresh9460(lagMs: Long): Boolean = lagMs <= PICK_MAX_LAG_MS_9460
-    private fun noteLag9460(lagMs: Long) {
-        val b = when { lagMs < 5_000L -> 0; lagMs < 10_000L -> 1; lagMs < 15_000L -> 2; lagMs < 30_000L -> 3; else -> 4 }
-        lagHist9460.incrementAndGet(b)
-    }
-    internal fun lagLine9460(): String = "pickLag9460{<5s=${lagHist9460.get(0)} <10s=${lagHist9460.get(1)} <15s=${lagHist9460.get(2)} " +
-        "<30s=${lagHist9460.get(3)} >=30s=${lagHist9460.get(4)} lateNotDispatched=${latePicks9460.get()} rule=chain-clock age of the pick's bar when scored; " +
-        "bought up to the learned allowance} " + lagLine9461()
+    internal fun lagLine9460(): String = HunterCoins9570.lagLine9570() + " " + lagLine9461()
 
     // ── V5.0.9461 §THE_PICK_LAG_IS_LEARNED — owner, 13 Dec 00:33: "everything is meant to be built from a first trade mindset and
     // then self improve from there. we seem to be locking in behaviour instead of it staying fluid." 9460 fixed the allowance at
@@ -331,7 +326,7 @@ object RunnerHunter9230 {
     internal fun allowedLag9461(): Long = allowedLagPure9461(PICK_MAX_LAG_MS_9460,
         synchronized(this) { lagRec9461.map { Triple(it.n, it.mean, it.se) } })
     /** V5.0.9461 — the live test: a pick scored [lagMs] after its bar closed is buyable under the learned allowance. */
-    internal fun pickFresh9461(lagMs: Long): Boolean = lagMs >= 0L && lagMs < allowedLag9461()
+    internal fun pickFresh9461(lagMs: Long, allowMs: Long = allowedLag9461()): Boolean = lagMs >= 0L && lagMs < allowMs
     private fun lagLine9461(): String = synchronized(this) {
         "pickLagLearned9461{allowMs=${allowedLag9461()} default=${PICK_MAX_LAG_MS_9460} " + LAG_EDGES_MS_9461.indices.joinToString(" ") { b ->
             val r = lagRec9461[b]; "<${LAG_EDGES_MS_9461[b] / 1000}s:n${r.n}/${if (r.n > 0) "%.1f".format(r.mean) else "-"}" } + "}"
@@ -376,7 +371,8 @@ object RunnerHunter9230 {
                 val age = eventMs - c.bornMs
                 if (age !in 0L..HOUR) return
                 val bucket = age / BAR_MS_9230
-                if (bucket < c.openBucket || (c.open == null && bucket == c.openBucket)) return
+                // superseded by V5.0.9570 — the dropped print was not counted: if (bucket < c.openBucket || (c.open == null && bucket == c.openBucket)) return
+                if (bucket < c.openBucket || (c.open == null && bucket == c.openBucket)) { HunterCoins9570.noteOutOfOrder9570(); return }
                 c.lastSeen = maxOf(c.lastSeen, recvMs)
                 takeCuts(mint, c, age)
                 var done: DoubleArray? = null
@@ -402,6 +398,7 @@ object RunnerHunter9230 {
         while (c.cutIdx < CUTS_S_9230.size && ageMs > CUTS_S_9230[c.cutIdx] * 1000L) {
             val snap = try { LaunchFacts8840.snapshot8840(mint) } catch (_: Throwable) { null }
             if (snap != null) {
+                if (c.cutIdx == 0) c.cut15AgeMs9570 = ageMs
                 c.cuts[c.cutIdx] = factRow9230(snap.first)
                 if (c.dev == null) c.dev = doubleArrayOf(snap.second.first.toDouble(), snap.second.second.toDouble(), snap.second.third.toDouble())
             }
@@ -446,11 +443,16 @@ object RunnerHunter9230 {
             val decisionMs9465 = c.bornMs + (c.bars[i][0] * 1000.0).toLong() + BAR_MS_9230
             // superseded by V5.0.9465 — val lag9460 = System.currentTimeMillis() - (c.bornMs + (c.bars[i][0] * 1000.0).toLong() + BAR_MS_9230)
             val lag9460 = observedAtMs9465 - decisionMs9465
-            if (isPick) noteLag9460(lag9460)
-            val timely9465 = pickFresh9461(lag9460) // the existing learned allowance, frozen also for counterfactual scores
+            val allow9570 = allowedLag9461()
+            val timely9465 = pickFresh9461(lag9460, allow9570) // the existing learned allowance, frozen also for counterfactual scores
             // superseded by V5.0.9465 — val late9460 = isPick && !pickFresh9461(lag9460)
             val late9460 = isPick && !timely9465   // same allowance, frozen once for this exact scored receipt
-            if (late9460) latePicks9460.incrementAndGet()
+            if (isPick) {   // V5.0.9570 — every pick, on time or late, is its own row (replaces noteLag9460 / latePicks9460)
+                val solUsd9570 = solUsd9465 ?: com.lifecyclebot.engine.WalletManager.lastKnownSolPrice
+                HunterCoins9570.notePick9570(HunterCoins9570.Pick9570(c.mint, c.bornMs, decisionMs9465, observedAtMs9465, lag9460, allow9570,
+                    actualScore9465, actualCut9465, cap, close * (if (solUsd9570 > 0.0) solUsd9570 else Double.NaN), timely9465,
+                    if (self9462 != null) "HUNTER_SELF" else "HUNTER"))
+            }
             // superseded by V5.0.9465 — Scored(..., if (isPick) lag else 0, ..., self != null) could not survive restart or bind a generation.
             val receipt = Scored(i, t, score, isPick, lag9460.coerceAtLeast(0L), x,
                 self9462?.producer9465 ?: if (c.paired) pairedProducer9465 else shippedProducer9465,
@@ -499,16 +501,16 @@ object RunnerHunter9230 {
         val p = pick ?: shadowFire9377(mint, c) ?: return reviewClosed9499(c, closed.index)
         if (p.shadow9377 != null) { dispatchPick9377(mint, p); return }
         if (pairedNow9231(c)) {
-            if (!pairedArmed9231()) { pairedShadowPicks.incrementAndGet(); return }
+            if (!pairedArmed9231()) { pairedShadowPicks.incrementAndGet(); HunterCoins9570.noteHeld9570(mint, p.atMs, "PAIRED_BOOK_UNARMED"); return }
             pairedPickMints.add(mint)
             if (pairedPickMints.size > 5_000) pairedPickMints.clear()
         } else {
             // R155 must apply at seating as well as activePick9311. The pooled
             // producer book is a diagnostic, not another coin's dispatch veto.
-            if (!ownScore9561(p.score)) return
+            if (!ownScore9561(p.score)) { HunterCoins9570.noteHeld9570(mint, p.atMs, "OWN_SCORE_OUTSIDE_BAND_R155"); return }
             if (!armedProducer9465(p.receipt9465?.producer9465)) producerOutlookAdvisory9564.incrementAndGet()
         }
-        if (RunnerLlm9230.filters9230(mint)) { llmSkips.incrementAndGet(); return }
+        if (RunnerLlm9230.filters9230(mint)) { llmSkips.incrementAndGet(); HunterCoins9570.noteHeld9570(mint, p.atMs, "LLM_FILTER"); return }
         dispatchPick9377(mint, p)
     }
 
@@ -605,6 +607,7 @@ object RunnerHunter9230 {
         val d = atMs - p.atMs
         if (d !in 0L..HOUR) return
         pickFills9416.addLast(d)
+        HunterCoins9570.noteLanded9570(mint, atMs)   // V5.0.9570 — the pick's own row says it landed
         while (pickFills9416.size > 500) pickFills9416.pollFirst()
     }
 
@@ -638,6 +641,11 @@ object RunnerHunter9230 {
         val go = dispatch9234
         if (go != null) {
             p.receipt9465?.dispatched9465 = true // attempt, not a wallet fill; the original identity is never renewed
+            // V5.0.9570 — the pick's row says it was sent; a shadow fire gets its own row
+            val sentMs9570 = System.currentTimeMillis()
+            HunterCoins9570.noteSent9570(mint, p.atMs, sentMs9570, p.shadow9377?.let { sh -> {
+                HunterCoins9570.Pick9570(mint, coins[mint]?.bornMs ?: 0L, p.atMs, p.atMs, 0L, 0L, Double.NaN, Double.NaN, p.capSol, p.decisionPxUsd,
+                    true, "SHADOW:${sh.cell}") } })
             dispatched9234.incrementAndGet()
             try { com.lifecyclebot.engine.DecisionEpisode8535.noteRunnerDispatch9326(mint, p.atMs, p.dispatchIdentity9311,
                 "CALLBACK_INVOKED", System.currentTimeMillis()) } catch (_: Throwable) {}
@@ -653,6 +661,9 @@ object RunnerHunter9230 {
                 "CALLBACK_ABSENT", System.currentTimeMillis()) } catch (_: Throwable) {}
         }
     }
+
+    /** V5.0.9570 — is [mint] still on the hunter's books (inside its first hour)? */
+    internal fun tracked9570(mint: String): Boolean = coins.containsKey(mint)
 
     /** Closes bars the chain clock has passed and grades coins past their hour. Bounded by the tracked set. */
     internal fun sweep9230(nowMs: Long, force: Boolean = false) {
@@ -972,7 +983,20 @@ object RunnerHunter9230 {
             val snap9375 = synchronized(c) { Triple(c.bars.toList(), c.scored.associate { it.thrIdx to it.barIdx }, c.scored.firstOrNull { it.pick }?.barIdx) }
             HunterShadow9375.grade9375(snap9375.first, snap9375.second, snap9375.third, c.mint)
             HunterShadow9375.persistSoon9375()
-        }
+            // V5.0.9570 — the coin's own row (HunterCoins9570): its facts, signals, the hunter's view and two trades on its bars
+            var bars9570: List<DoubleArray> = emptyList(); var cut9570: DoubleArray? = null; var dev9570 = -1; var cutAt9570 = -1L
+            var score9570 = Double.NaN; var cap9570 = Double.NaN; var picked9570 = false; var fire9570 = "-"
+            synchronized(c) {
+                val best = c.scored.maxByOrNull { it.actualScore9465 ?: it.score }
+                bars9570 = window9470(c.bars, HOUR); cut9570 = c.cuts[0]?.copyOf(); cutAt9570 = c.cut15AgeMs9570
+                dev9570 = c.dev?.get(0)?.toInt() ?: -1
+                score9570 = best?.let { it.actualScore9465 ?: it.score } ?: Double.NaN
+                cap9570 = best?.let { THR_SOL_9230.getOrNull(it.thrIdx) } ?: Double.NaN
+                picked9570 = c.scored.any { it.pick } || c.pick9465 != null
+                fire9570 = c.pick9465?.shadow9377?.cell ?: "-"
+            }
+            HunterCoins9570.onGraded9570(c.mint, c.bornMs, bars9570, cut9570, dev9570, score9570, cap9570, picked9570, fire9570, cut15AgeMs = cutAt9570)
+        } else if (notify9465) HunterCoins9570.notePaired9570()
         // V5.0.9461 — the pick graded at the price its own lag paid, filed by lag bucket (SOL coins)
         val lagGrade9461 = if (pairedNow9231(c)) null else synchronized(c) {
             c.scored.firstOrNull { it.pick }?.let { s ->

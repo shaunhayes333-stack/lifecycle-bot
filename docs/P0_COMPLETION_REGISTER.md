@@ -2,7 +2,7 @@
 
 **Branch**: `repair/p0-cumulative-9687` (`5.0.9689` squashed on `408054a2f02ce5eba1af9560ffdca69532a18cd7`)  
 **Protected Historical Baseline**: `5.0.9644 @ 0bf026832`  
-**Research Objective**: Grow \$25 into \$1,000,000 through actual after-cost account equity growth (research objective, no added risk/exposure).
+**Research Objective**: Grow \$25 into \$1,000,000 through actual after-cost account equity growth (the only accepted final trading performance; it adds no risk or exposure).
 
 ## Completion Matrix (P0-01 through P0-17)
 

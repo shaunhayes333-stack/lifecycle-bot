@@ -4503,6 +4503,12 @@
           "change": "Lock the owner's goal and work order.",
           "datamap": "## 5.0.9511. The $25 to $1,000,000+ goal, fix first then tune forward",
           "approval": "Owner 14 December Brisbane, “also dont forget we fix and then tune forward. locked goal is $25 starting balsnce to $1,000,000 plus. no exceptions”."
+        },
+        {
+          "version": "5.0.9714",
+          "change": "Wording: the $25 to $1,000,000 after-cost account-equity outcome is the only accepted final trading performance, not a research target; AGENTS.md, BUILD_EVIDENCE.md and the P0 register say so. Rule text and checks unchanged.",
+          "datamap": "## 5.0.9714. Recovered from PR 102: every hunted coin and every hunter pick on its own row (R157), without the R55 average floor",
+          "approval": "Owner 24 December 2026: \"the $25  to $1,000,000 isnt a research targets. its the only accepted final trading performance\""
         }
       ]
     },
@@ -5272,6 +5278,51 @@
           "change": "The path read added inside the chart library and its reader, fed by the launch replay's pass, printed coin by coin, shadow only.",
           "datamap": "## The chart library reads a coin from its first seconds against named coins, in shadow (9575)",
           "approval": "Owner 14 December 2026 23:40 Brisbane: \"Start all four\""
+        }
+      ]
+    },
+    {
+      "id": "R157_HUNTER_COINS_ROW_BY_ROW_9570",
+      "rule": "Every coin the runner hunter grades leaves its own row (facts at 15 s, creator, ticker origin, 35 SOL time, score, pick, two trades on its own bars at live costs), printed beside every runner and in its own section with totals only as counts of rows. A quiet end is booked only when the curve's reserves prove it; unproven or broken ends are printed, never booked. Every pick, on time or late, and every shadow fire is its own row too (full mint, bar close on the chain clock, when scored, lag and the allowance it was held to, score and cut, price, and what became of it: not sent, sent and where the pipeline took it, or landed); the pick-lag counts are counts of those rows. The rows decide nothing.",
+      "owner": "Owner 14 December Brisbane, “because you keep working on aggregate data which ive banned you from”; “build exactly what the bot needs to successfully turn a $25 balance into $1,000,000”.",
+      "evidence": "Aate9570HunterCoinsTest; 22:01 Brisbane 9511 report: runner rows without chain facts or path, hunter given only as averages. 23:49 Brisbane 9514 report: 19 picks, 18 counted late in a histogram, none named.",
+      "datamap": "## 5.0.9570. Every hunted coin on its own row: facts, five candidate signals, the hunter's view, proven quiet ends",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerCapture8017.kt",
+          "contains": "HunterCoins9570.runnerSegment9570(r.mint)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerCapture8017.kt",
+          "contains": "HunterCoins9570.section9570(nowMs)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/HunterCoins9570.kt",
+          "contains": "val booked: Boolean get() = how == How9570.TRIGGER || how == How9570.HOUR || how == How9570.QUIET_PROVEN"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHunter9230.kt",
+          "contains": "HunterCoins9570.onGraded9570(c.mint, c.bornMs, bars9570, cut9570, dev9570, score9570, cap9570, picked9570, fire9570, cut15AgeMs = cutAt9570)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHunter9230.kt",
+          "contains": "HunterCoins9570.notePick9570(HunterCoins9570.Pick9570(c.mint, c.bornMs, decisionMs9465, observedAtMs9465, lag9460, allow9570,"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerCapture8017.kt",
+          "contains": "HunterCoins9570.pickSection9570(nowMs)"
+        },
+        {
+          "file": "../docs/LOCKED_RULES.md",
+          "contains": "R157. The hunter's coins are read row by row"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9570",
+          "change": "Lock per-coin hunter rows, per-pick rows and proven quiet ends.",
+          "datamap": "## 5.0.9570. Every hunted coin on its own row: facts, five candidate signals, the hunter's view, proven quiet ends",
+          "approval": "Owner 14 December Brisbane, “because you keep working on aggregate data which ive banned you from”; “build exactly what the bot needs to successfully turn a $25 balance into $1,000,000”."
         }
       ]
     },

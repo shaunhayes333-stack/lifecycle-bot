@@ -1,10 +1,10 @@
 {
-  "version": "5.0.9713",
-  "baseline": "3dd616e5c657c4612f33d7a530c006fb30569ea8",
+  "version": "5.0.9714",
+  "baseline": "6daffc4937592377b60cc4e9c67ff5758b59e097",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "Recover the four valid unmerged branches onto green 5.0.9709 in one cumulative change, each source-compared and merged by hand where main had moved: PR 108 (one liquidity answer before the final gate reads the coin's own curve, R160), PR 107 (feed faults read coin by coin on the coin's own clock, backfill is history, R158), PR 110 (the launch replay starts on the bot's loop and the chart library's path read ships in shadow, R147/R164) and PR 112 (the growth ladder's tracker and rows; its stake no longer sets the order size, R162 superseded live). Per-coin evidence only; trading results stay UNPROVEN until measured on the phone.",
+  "hypothesis": "Recover PR 102 (5.0.9570, R157): every coin the runner hunter grades and every hunter pick leaves its own row (15-second facts, creator, ticker origin, score, pick, two trades on its own bars at live costs), with quiet ends booked only when the curve's reserves prove them. The rows decide nothing. The branch's R55 average floor is NOT recovered: it gates a token on a cell average. Trading results stay UNPROVEN until measured on the phone.",
   "authority": {
-    "entry": "(1) R160: FatalRiskChecker's $250 collapsed bar no longer refuses a coin whose active pump.fun curve is exit-safe; a pool under $1,500 is still thin. (2) R158: feed intake only; a REST backfill print no longer marks a live follow or the executed-trade mark. (3) R164: a lane can arm or disarm on a launch-replay proof refreshed every half hour without a report being opened; arming rules unchanged; the chart path read is shadow only. (4) R162: GrowthLadderLive9578.seal9578 is called for its tracker but its result is not assigned; order size stays with SmallStake9517 and SetupStake9636. No stake, limit or exposure increase; safety, sellability, economics at route cost, price band, max slippage and wallet limits unchanged. Owner instructions of 14/17 Dec 2026 quoted in R158/R160/R164/R162 and of 24 Dec 2026 ('any rules that dont make sense change.').",
+    "entry": "None added: the per-coin and per-pick rows are report-only and decide nothing. The branch's R55 25 % live-fire floor (a hunter cell's average gating a live pick) is deliberately not recovered because it is an aggregate-based authority banned on 24 December 2026. Safety, sellability, economics at route cost, price band, max slippage and wallet limits unchanged. Locked rule R157 recovered.",
     "exit": "Refresh protection inputs after five seconds. Bind clock, lease, receipt and balance to the active lot. Preserve stops, ratchet, executable quote and minimum proceeds. An unknown sale stays pending.",
     "accounting": "Preserve unresolved journal records on disk. Reject ambiguous lot, timing and cost evidence. Retry confirmed delivery with matching identity. Missing proof never becomes a win."
   },
@@ -19,14 +19,15 @@
     "More exit-safe curve coins reach the lanes: compare each by token and lot against the coins the final gate refuses on its own evidence; roll back on any unexplained loss or lost paired winner.",
     "A live consumer that depended on a backfilled print now waits for a live one: compare discovery-to-decision per token against the previous build and roll back on any lost paired winner.",
     "The launch replay now runs on the bot loop: compare cycle time and GC blocking per report against the previous build and hold or roll back if either rises.",
-    "The ladder seal is called but not assigned: check each live lot's stake is unchanged against 5.0.9712 and the rung rows still reconcile."
+    "The ladder seal is called but not assigned: check each live lot's stake is unchanged against 5.0.9712 and the rung rows still reconcile.",
+    "HunterCoins9570 adds a per-coin row store on the runner hunter's grade path: compare allocation and GC blocking per report against 5.0.9713 and roll back on a rise."
   ],
   "metrics": {
     "discovery": {
-      "mechanism": "The launch replay starts on the bot's loop (R164) and the chart library reads a coin's path from its first seconds in shadow (R147).",
-      "measure": "Per token and lot: first heard clock, the path read at 2-70 s with its named coin, and the arm/disarm proof age that was live at the decision.",
-      "acceptance": "No paired winner loses discovery; the shadow read is graded coin by coin before it gets any authority; replay passes are held under memory pressure.",
-      "missing": "No phone report for this build. The branch's own replay of 120 fetched paths cleared its printed bar on 31 coins, 13 made money and 18 lost: not proven, shadow only."
+      "mechanism": "Every hunted coin and every hunter pick on its own row (R157); quiet ends booked only on reserve proof.",
+      "measure": "Per token: full mint, facts at 15 s, creator, ticker origin, score, pick, two trades at live costs, and what became of each pick (not sent, sent, landed).",
+      "acceptance": "Rows reconcile to the hunter's graded coins and picks one for one; no row decides anything; no unproven end is booked.",
+      "missing": "No phone report for this build. The rows exist only from the first run of this build; no past coin has a row."
     },
     "buys": {
       "mechanism": "One liquidity answer before the final gate (R160): an exit-safe curve is not collapsed.",
@@ -312,52 +313,20 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9575ChartPathTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9581ReplayStartsItselfTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9171LiveLearnersRunTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9578GrowthLadderTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9578GrowthLadderTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9570HunterCoinsTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9581ReplayStartsItselfTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/IntakeUnknownTruth8418.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9576OneCurveLiquidityAnswerTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LaneAgeLiquidityTruth8140.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9576OneCurveLiquidityAnswerTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/risk/FatalRiskChecker.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9576OneCurveLiquidityAnswerTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DataPipeline.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RugcheckScore8399.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SolanaMarketScanner.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TokenSafetyChecker.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalTokenBirthTime7440.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeliusSwapCandles7819.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchFacts8840.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchSniper8748.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PrintWitness8750.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/StoredBirth8418.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TokenBirthHydrator7441.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TruePathLabel9264.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/VaultFollow9076.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/ChainLaunchFeed8179.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/GradStream9447.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusCreatorHistory.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusCurveTape8354.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusSocketShare8191.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusWebSocket.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/PumpSwapTape8307.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/QuoteTruth8952.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v4/meta/ExternalAlphaFeeds.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/EngineBudget9133.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9581ReplayStartsItselfTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PipelineHealthCollector.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9581ReplayStartsItselfTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/chart/ChartLibrary7950.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9575ChartPathTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/chart/ChartReader7950.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9575ChartPathTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/chart/PathShape9575.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9575ChartPathTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchReplay8744.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9581ReplayStartsItselfTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9578GrowthLadderTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TradePath9074.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9578GrowthLadderTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EconomicScorecard9037.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9578GrowthLadderTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/GrowthLadder9578.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9578GrowthLadderTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/GrowthLadderLive9578.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9578GrowthLadderTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/GrowthObjective9512.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9578GrowthLadderTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TradePath9074.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9570HunterCoinsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CurveContinuity8859.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9570HunterCoinsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HunterCoins9570.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9570HunterCoinsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerCapture8017.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9570HunterCoinsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHunter9230.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9570HunterCoinsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerLlm9230.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9570HunterCoinsTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "ef93989487e054436d258e2726ea1b769d80ec1538ac92db7239fe54c91c865c",
+    "tested_change": "07128fadc589073ed683f179927f6a959f2fffc5e080249462da426693d7676c",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],

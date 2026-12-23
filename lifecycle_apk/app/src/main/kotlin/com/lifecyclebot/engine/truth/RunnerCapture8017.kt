@@ -395,8 +395,9 @@ object RunnerCapture8017 {
     fun coinSection9395(nowMs: Long = System.currentTimeMillis()): String {
         try { AdmissionRunnerTrace8144.restore8169(nowMs) } catch (_: Throwable) {}
         val recent = runs.values.filter { nowMs - it.atMs in 0L..KEEP_MS }.sortedByDescending { it.peakPct }.take(MAX_COIN_LINES_9395)
-        if (recent.isEmpty()) return "  no runner (4x+) in the last 24 h\n"
+        // superseded by V5.0.9570 — if (recent.isEmpty()) return "  no runner (4x+) in the last 24 h\n" (the hunter's rows follow either way)
         val sb = StringBuilder()
+        if (recent.isEmpty()) sb.append("  no runner (4x+) in the last 24 h\n")
         for (r in recent) {
             val t = AdmissionRunnerTrace8144.trace9498(r.mint, r.atMs, r.lane)
             synchronized(r) {
@@ -404,9 +405,16 @@ object RunnerCapture8017 {
                 // This receipt has no position key. Retain it separately for investigation only.
                 val unbound = fills9417[r.mint]?.takeIf { nowMs - it.atMs in 0L..KEEP_MS }
                 val heldText = heldText9471(r, nowMs) + (unbound?.let { " unlinkedBuyMs=${it.atMs} unlinkedBuyUsd=${it.pxUsd}" } ?: "")
-                sb.append(coinLine9395(r.mint, r.symbol, r.peakPct, r.lane, a?.stage?.name ?: "?", a?.gate ?: r.refusedBy, downstream8047[r.mint].orEmpty(), heldText, t, nowMs, r.atMs)).append('\n')
+                sb.append(coinLine9395(r.mint, r.symbol, r.peakPct, r.lane, a?.stage?.name ?: "?", a?.gate ?: r.refusedBy, downstream8047[r.mint].orEmpty(), heldText, t, nowMs, r.atMs))
+                // V5.0.9570 — what the hunter held on this runner: its facts, signals, score and trades on its own bars
+                sb.append(try { HunterCoins9570.runnerSegment9570(r.mint) } catch (_: Throwable) { " hunter9570=[ERROR]" }).append('\n')
             }
         }
+        // V5.0.9570 — every coin the hunter graded, one row each, runners first (HunterCoins9570)
+        sb.append("\n===== HUNTER COINS, ROW BY ROW (§9570) — each graded launch: its 15 s facts, the five candidate signals, the hunter's score, two trades on its own bars =====\n")
+        sb.append(try { HunterCoins9570.section9570(nowMs) } catch (t: Throwable) { "  HUNTER ROWS FAILED ${t.javaClass.simpleName}\n" })
+        sb.append("\n===== HUNTER PICKS, ONE ROW EACH (§9570) — every pick of 24 h, on time or late, and every shadow fire: full mint, bar close, lag, score, price, what became of it =====\n")
+        sb.append(try { HunterCoins9570.pickSection9570(nowMs) } catch (t: Throwable) { "  PICK ROWS FAILED ${t.javaClass.simpleName}\n" })
         return sb.toString()
     }
 

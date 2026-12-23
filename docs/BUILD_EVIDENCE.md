@@ -1,6 +1,6 @@
 # AATE build evidence
 
-The research goal is growth from $25 to $1 million in after-cost account equity. Report progress in the same currency, with external transfers removed. Preserve the existing capital, stop, sliding floor, runner reserve and chain safety constraints. A target cannot authorise an order or raise a limit.
+The target is growth from $25 to $1 million in after-cost account equity; it is the only accepted final trading performance, not a research target. Report progress in the same currency, with external transfers removed. Preserve the existing capital, stop, sliding floor, runner reserve and chain safety constraints. A target cannot authorise an order or raise a limit.
 
 The owner reaffirmed on 14 December that signal-to-execution must be strictly under ten seconds, with no exceptions hidden from the applicable population. Preserve the original first-heard timestamp across retries and keep the existing five-second measurements. Report the first verdict, qualification, ticket, send and confirmation clocks separately. Late, expired, never-decided and unfilled cases remain visible; a returned worker or pending result is not a completed decision or fill. Each build must be additive and compare the affected behavior against the accepted reference. Wait for the current candidate's complete release acceptance before stacking another release. Unknown or failed operational and financial outcomes remain open.
 
