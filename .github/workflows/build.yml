@@ -170,6 +170,14 @@ jobs:
           python3 ci/test_locked_rules_check.py
           python3 ci/locked_rules_check.py HEAD~1
 
+      # V5.0.9704 — owner's repair directive, 23 Dec 2026 (R041, R042): the 45-repair register is whole, keeps its tests and
+      # claims nothing without code, commits and evidence. `--release` is the final all-VERIFIED gate.
+      - name: Mandatory repair register
+        working-directory: ${{ github.workspace }}
+        run: |
+          python3 -m unittest discover -s tools -p 'test_verify_mandatory_repairs.py'
+          python3 tools/verify_mandatory_repairs.py --base HEAD~1
+
       # V5.0.7078 — one wrong package segment
       # (com.lifecyclebot.engine.ConfigStore against a declaration in
       # com.lifecyclebot.data) failed builds 7075, 7076 and 7077 on the same

@@ -5759,7 +5759,7 @@
     },
     {
       "id": "R177_EVERY_LIVE_BUY_READS_THE_COINS_OWN_CHART_9607",
-      "rule": "The coin's chart is read from its own trade history (TradeTape8100; polled candles only when the tape has fewer than two prints or none in 60 s). GREEN is up 1 % or more against the price 60 s ago and not below the price 5 minutes ago; RED is down 1 % or more against both. A pass of the bot takes coins whose tape reads GREEN ahead of its other tiers, up to half the pass. A LIVE buy of any lane is refused at step 1 of the single admission (CHART_NOT_GREEN_9607) only on a real read (tape, 3 or more prints, the newest within 60 s): while RED, and while the coin is at 0.97 or more of its own high without being GREEN unless its chart cleared within 15 s. A missing, polled-only or two-print chart never refuses. Binding in LaneAuthority8577 for a lane's own buy and a model pick, hard in PaperMirror8757, never ranked past; an armed launch fire and a launch door pass (R20) are not stopped; no lane exempt; paper not held. Each live BUY and SELL row reads the saved buy and sell events first, each SELL row prints the entry its stop measured against, each BUY row prints its chart read.",
+      "rule": "The coin's chart is read from its own trade history (TradeTape8100; polled candles only when the tape has fewer than two prints or none in 60 s). GREEN is up 1 % or more against the price 60 s ago and not below the price 5 minutes ago; RED is down 1 % or more against both. A pass of the bot takes coins whose tape reads GREEN ahead of its other tiers, up to half the pass. A LIVE buy of any lane is refused at step 1 of the single admission (CHART_NOT_GREEN_9607) only on a real read (tape, 3 or more prints, the newest within 60 s): while RED, and while the coin is at 0.97 or more of its own high without being GREEN unless its chart cleared within 15 s. Once the coin is proven over an hour old, a read of 5 or more polled prices, or of two tape prints with the newest within 60 s, counts the same way (5.0.9705). A missing chart, and a launch's polled-only or two-print chart, never refuses. Binding in LaneAuthority8577 for a lane's own buy and a model pick, hard in PaperMirror8757, never ranked past; an armed launch fire and a launch door pass (R20) are not stopped; no lane exempt; paper not held. Each live BUY and SELL row reads the saved buy and sell events first, each SELL row prints the entry its stop measured against, each BUY row prints its chart read.",
       "owner": "Owner, 18 December 00:38: \"I cant keep buying highs dude\"; \"all lanes should be trying to buy into a green chart as a priority! what its doing currently makes no fucking sense at all\"; 02:34, on build 5.0.9607: \"its blocking everything\"; 02:35: \"it pulls the full token history when it draws the data per m8nt. tbetes no excuse\". 00:35: \"bro i need it to make fucking money\".",
       "evidence": "17 and 18 Dec live, by coin: below the previous bar, 7JmUG1 -21.4 %, jHT5o1 -15.1 %, ALTSZN -9.6 %, 4nudep -8.9 %, 63hc4n -3.7 %, 85cQsF -3.5 %, EQ4DWJ -1.5 %; flat at the high, 62d38G -10.6 %, HfMbPy -0.8 %. Counter-cases bought rising: DCzzug +43.3 %, APKu58 +25.8 %, 8i51XN +13.7 %, 7Z1rLv +11.2 %, 3HKKrX +6.8 %, DUeoVq +5.0 %. 18 Dec 02:33 report (5.0.9607, 630 s, no buy): CT1ZRn refused NO_CHART_YET with 32 prints on its tape; 4kFXFn +116.6 %, CdsnnU +96.6 %, 8hc8um +156.1 %, Cq7vDL +64.5 % since their waits; 95 + 9 launch fires stopped; 24 admitted buys taken back; refused and fell, 71MLU8 -42.1 %, H3wbaX -62.9 %, 6w6F53 -88.7 %. Modelled from the reports' rows, not replayed. Aate9607GreenChartAndSavedRowsTest, Aate9609ChartReadsTheTradeHistoryTest.",
       "datamap": "## 5.0.9607. Every live buy reads the coin's own chart first, and the price rows read the saved trades (report 18 Dec 00:33, 5.0.9606, LIVE)",
@@ -5810,7 +5810,7 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
-          "contains": "!read.real -> null"
+          "contains": "!read.real && !(pastFirstHour && read.steady9705) -> null"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
@@ -5877,6 +5877,12 @@
           "change": "The final gate window check and the entry-state check also stop a role or model pick at the chart wait; armed launch fires unchanged.",
           "datamap": "## 5.0.9611. The two other paths that carried a role pick past the chart wait follow 9610",
           "approval": "Owner, 18 December document D1: give the fire path its own predicate and leave roleDecision9221 and the gate twin without CHART_NOT_GREEN_9607."
+        },
+        {
+          "version": "5.0.9705",
+          "change": "A polled read of 5+ prices or a fresh two-print tape also makes a LIVE buy wait, only for a coin proven over an hour old. Launches unchanged. By coin, 18 recorded buys with a chart read: BOND -2.0 %, Hatchroom -13.6 %, ELON -4.3 %, SON -5.1 %, Monkey -23.2 % would have waited; no buy that paid would have. Downside: which missed runners it would hold cannot be tested yet, because the export does not keep the chart read.",
+          "datamap": "## 5.0.9705. Past its first hour a coin's polled or two-trade chart counts too (R177)",
+          "approval": "Owner, 23 December 2026 22:26, asked whether live buys should also wait when a polled or two-trade chart is red or stalled at its high: \"absolutely beautiful dumb if we didnt\"."
         }
       ]
     },
@@ -6330,6 +6336,31 @@
           "change": "Added.",
           "datamap": "## The stake and the exit learn from their own results (9636)",
           "approval": "Owner chose 'Promote automatically, after proof', 19 Dec 2026"
+        }
+      ]
+    },
+    {
+      "id": "R192_THIN_POOL_IS_LOOKED_AT_AGAIN_9704",
+      "rule": "A pump.fun coin quoted in SOL whose first live print here reads under $500 in its curve is followed on the market-wide feed for an hour, whether or not its birth was witnessed, and is seated and put forward for a fresh decision each time its own live prints take the pool over $500, $1,000, $2,000 and $4,000, once per rung. Seating and order only: every lane, safety, chart and economics check decides as before.",
+      "owner": "Owner, 23 December 2026: \"if we see a coin at $500 set a multiple relook or probation it\".",
+      "evidence": "21:49 report (5.0.9700), by coin: 88 of the 223 coins that went 4x were read with under $500 in the curve (HM15A3 $251 +14,983 %, 3Lbkrn $23 +22,115 %, CqtFdF $3 +5,108 %, ATR7TD $90 +2,981 %); the watch looked again only at the $5k cap (31 crosses) and did not follow 388 prints of coins without a witnessed birth. Aate9704ThinPoolLookTest. No trading result claimed.",
+      "datamap": "## 5.0.9704. A thin pool is looked at again (R192)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/FloorWatch8856.kt",
+          "contains": "THIN_POOL_USD_9704 = com.lifecyclebot.engine.LaneAgeLiquidityScope8140.EXIT_SAFE_HARD_FLOOR_USD_8140"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/FloorWatch8856.kt",
+          "contains": "fun lookRung9704(prior: Int, now: Int): Int = if (prior >= 0 && now > prior) now else 0"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9704",
+          "change": "New.",
+          "datamap": "## 5.0.9704. A thin pool is looked at again (R192)",
+          "approval": "Owner, 23 December 2026: \"if we see a coin at $500 set a multiple relook or probation it\"."
         }
       ]
     }

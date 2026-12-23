@@ -10947,3 +10947,35 @@ Reference: owner report of 23 December 14:02 (5.0.9697), `jobCost8813` own-threa
 - `edgeSeenSeed9204` stays in the trading process on purpose: the edge model does not answer until that seed is in, so a slow lab would hold it unloaded after a start. strategyLab and launchReplay are not moved in this build.
 
 Phone results are unproven.
+
+## 5.0.9703. A sale rebuilt from the wallet names the lot it is selling
+
+Reference: owner report of 23 December 21:49 (5.0.9700), coin FKw3bY. Its buy confirmed at 21:30:57 and its own position was installed at 21:31:08. An exit in that gap rebuilt the empty runtime row from the wallet with a quantity and no position id. The buy's callback then met a funded row it did not own and stood down: BALANCE_PROOF_OK 5 for BALANCE_PROOF_START 6, the receipt was backfilled later (LIVE_BUY_JOURNAL_BACKFILL_7948), and the stop was refused REJECTED_BLANK_ID at 21:31:22, 21:31:25 and 21:31:30.
+
+- `HeldLotOwner9703` names the holding's owner: the mint's one live lot with the wallet's exact quantity, or the one reservation whose own buy the chain confirmed (placed under protective ownership first). Two candidates, another quantity or an unconfirmed buy name nobody and the row stays as before.
+- `Executor.rehydratePositionFromWallet` carries that lot's id, entry price, clock and spend. A position the buy installed while the wallet was read is not overwritten.
+- `VerifiedEntryHandoff9508.installProvisional` lets the buy's proof complete a reservation that is already under protective ownership.
+
+No gate, threshold, floor or size changes. Phone results are unproven.
+
+## 5.0.9704. A thin pool is looked at again (R192)
+
+Reference: owner, 23 December 22:12: "if we see a coin at $500 set a multiple relook or probation it", and the 21:49 report (5.0.9700). By coin: 88 of the 223 coins that went 4x were read with under $500 in the curve, most of them seconds after birth. The floor watch looked again only at the $5k cap and did not follow coins without a witnessed birth (388 prints).
+
+- `FloorWatch8856` follows a SOL-quoted pump.fun coin whose first live print here is under the exit-safe pool, witnessed birth or not, for an hour.
+- Its own live prints ask for a fresh decision at $500, $1,000, $2,000 and $4,000 in the pool, once per rung. It is seated through the existing floor-cross seat and sorted after the $5k crossers. A look lapses after 60 s or at its decision.
+- The report's floor-watch line counts the looks (`thinLooks9704`).
+- `engineering/mandatory-repairs.json` holds the owner's 45 repairs. `tools/verify_mandatory_repairs.py` runs in every build; `--release` also fails while any repair is not VERIFIED. None is VERIFIED.
+
+No gate, threshold or size changes. Phone results are unproven.
+
+## 5.0.9705. Past its first hour a coin's polled or two-trade chart counts too (R177)
+
+Reference: the 18 live buys with a recorded chart read across the owner's reports of 18 and 23 December, and his yes of 23 December 22:26. This build also carries 5.0.9703 and 5.0.9704, which were not published on their own.
+
+- `ChartDirection9607.wait9607` counts a read of 5 or more polled prices, or a two-print tape with a print inside 60 s, for a coin proven over an hour old (`AdmissionBirth8144.provenMinAgeMs8144`). Green, red and the 0.97 high share are unchanged. An unknown age does not count.
+- By coin, held: BOND -2.0 %, Hatchroom -13.6 %, ELON -4.3 %, SON -5.1 %, Monkey -23.2 % (all 19 hours or older). Not held: QBOBO +53.9 %, flatcoin +14.8 %, OIAIAIIAI +2.4 %, ZEPE +3.0 % (25 minutes old).
+- Launches are unchanged: the runners 5.0.9607 held on thin early reads (Ownix81, Cq7vDL) stay unheld.
+- Not tested: which missed runners the wait would hold. The export does not keep the chart read.
+
+Phone results are unproven.

@@ -121,7 +121,8 @@ class Aate9609ChartReadsTheTradeHistoryTest {
         assertEquals(State9607.MIXED, cd.stateOf9609(0.9, 5.0)); assertEquals(State9607.UNREAD, cd.stateOf9609(Double.NaN, 1.0))
         val src = File("src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt").readText()
         assertFalse("no chart yet is not a reason any more", src.contains("UNREAD_REASON_9607") || src.contains("UNREAD_WAIT_MS_9607"))
-        assertTrue(src.contains("!read.real -> null"))
+        // superseded by V5.0.9705 — a steady read also counts, only past the coin's first hour
+        assertTrue(src.contains("!read.real && !(pastFirstHour && read.steady9705) -> null"))
         assertTrue(src.contains("fun readOf9608(ts: TokenState, nowMs: Long): Read9607 = tapeOf9609(ts.mint, nowMs) ?: read9607(marks9607(ts), ts.lastPrice, nowMs)"))
         val adm = File("src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt").readText()
         assertTrue(adm.contains("return done(Terminal8136.REFUSE, c.chartWait9607, true, c.selectedSetup)"))
