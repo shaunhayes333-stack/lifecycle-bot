@@ -49,7 +49,9 @@ object VerifiedEntryHandoff9508 {
         val canonical = reserved.takeIf { it.isNotBlank() }?.let { Canonical.getPosition(it) }
         val alreadyCanonical = current.positionId == reserved && !current.isPaperPosition &&
             canonical != null && canonical.mint == token.mint && canonical.mode.equals("live", true) &&
-            (canonical.lifecycle == Canonical.Lifecycle.OPEN || canonical.lifecycle == Canonical.Lifecycle.PARTIALLY_CLOSED) &&
+            // V5.0.9703 — a protective row on this same reservation is this buy, already guarded: the proof still completes it.
+            (canonical.lifecycle == Canonical.Lifecycle.OPEN || canonical.lifecycle == Canonical.Lifecycle.PARTIALLY_CLOSED ||
+                Canonical.isFundedProtectiveQuarantine7807(canonical)) &&
             canonical.remainingQtyRaw.signum() > 0
         val captured = capturePosition(token.mint, provisional, reserved, attempt, version, alreadyCanonical)
         val foreignFunded = current.qtyToken.isFinite() && current.qtyToken > 0.0 &&

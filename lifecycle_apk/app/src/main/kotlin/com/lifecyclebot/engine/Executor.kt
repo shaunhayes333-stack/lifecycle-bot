@@ -2074,12 +2074,18 @@ class Executor(
         // Best-effort entry price: current price if we have it, else 0
         // (which leaves entryPrice unchanged — caller can still compute
         // qty in lamports for the SELL since qtyToken is what matters).
-        val entryPrice = ts.lastPrice.takeIf { it > 0.0 }
+        // V5.0.9703 — the holding belongs to one of the bot's own live lots: the sale carries that lot's id, entry and clock.
+        val owner9703 = com.lifecyclebot.engine.sell.HeldLotOwner9703.claim(mint, ts.symbol, entry)
+        val entryPrice = owner9703?.entryPriceUsd?.takeIf { it.isFinite() && it > 0.0 }
+            ?: ts.lastPrice.takeIf { it > 0.0 }
             ?: ts.history.lastOrNull()?.priceUsd
             ?: ts.position.entryPrice.takeIf { it > 0.0 }
             ?: 0.0
         synchronized(ts) {
+            // The buy's own callback may have installed its position while the wallet was read: that one stands.
+            if (owner9703 != null && ts.position.qtyToken > 0.0) return ts.position.isOpen
             ts.position = ts.position.copy(
+                positionId     = owner9703?.positionId ?: ts.position.positionId,
                 qtyToken       = qty,
                 // V5.0.3777 — do NOT synthesize SOL basis from USD/token price.
                 // Wallet-only recovery has token proof but no spend proof; invented
@@ -2087,11 +2093,15 @@ class Executor(
                 // cost if known, otherwise leave 0 and mark entry source as basis-unknown.
                 costSol        = ts.position.costSol.takeIf { it > 0.0 } ?: 0.0,
                 entryPrice     = entryPrice.takeIf { it > 0.0 } ?: ts.position.entryPrice,
-                entryTime      = if (ts.position.entryTime > 0L) ts.position.entryTime else System.currentTimeMillis(),
+                entryTime      = owner9703?.openedAtMs?.takeIf { it > 0L }
+                    ?: if (ts.position.entryTime > 0L) ts.position.entryTime else System.currentTimeMillis(),
                 isPaperPosition= false,  // wallet has on-chain tokens → live by definition
                 pendingVerify  = false,
                 entryPriceSource = ts.position.entryPriceSource.ifBlank { "WALLET_REHYDRATE_BASIS_UNKNOWN" },
             )
+            // Not synthesized: the lot's own reserved spend, only where the runtime row knew none.
+            owner9703?.entryCostSol?.takeIf { it.isFinite() && it > 0.0 && ts.position.costSol <= 0.0 }
+                ?.let { ts.position = ts.position.copy(costSol = it) }
         }
         ErrorLogger.warn("Executor",
             "🩹 ON-CHAIN REHYDRATE [Wallet] ${ts.symbol} (${mint.take(8)}…): qty=$qty " +

@@ -1,0 +1,46 @@
+package com.lifecyclebot.engine.sell
+
+import com.lifecyclebot.engine.PipelineHealthCollector
+import com.lifecyclebot.engine.truth.CanonicalTokenAmount
+import com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441 as Authority
+import com.lifecyclebot.network.SignedTxLedger8085
+
+/**
+ * V5.0.9703 — a sale rebuilt from the wallet names the lot it is selling.
+ *
+ * 23 Dec, 5.0.9700, FKw3bY: the buy confirmed at 21:30:57 and its own position was installed 11 s later. In that gap an exit
+ * found an empty runtime row and rebuilt it from the wallet with a quantity and no position id. The buy's callback then saw a
+ * funded row that was not its own and stood down, so the fill was never proven, its receipt never written (the journal was
+ * backfilled) and the stop was refused REJECTED_BLANK_ID three times while the coin fell. The reservation it belonged to was
+ * on the books the whole time.
+ *
+ * The owner is the mint's one live lot whose quantity is the wallet's, or, when no lot is funded yet, the one reservation
+ * whose own buy the chain has confirmed. Two candidates, a foreign quantity or an unconfirmed buy name nobody.
+ */
+internal object HeldLotOwner9703 {
+    /** Pure. [funded] = live lots with quantity, [pending] = live reservations; both already exclude trader-owned rows. */
+    fun choose(mint: String, held: CanonicalTokenAmount, funded: List<Authority.Position>,
+               pending: List<Authority.Position>, buyConfirmed: Boolean): Authority.Position? {
+        fun ours(p: Authority.Position) = p.mint == mint && p.mode.equals("live", true) && p.positionId.isNotBlank()
+        if (mint.isBlank() || held.raw.signum() <= 0) return null
+        val lots = funded.filter { ours(it) && it.remainingQtyRaw.signum() > 0 }
+        if (lots.isNotEmpty()) return lots.singleOrNull()
+            ?.takeIf { it.remainingQtyRaw == held.raw && it.quantityScale == held.decimals }
+        return if (buyConfirmed) pending.filter(::ours).singleOrNull() else null
+    }
+
+    /** The owner of [held], placed under protective ownership first when it is still a reservation. Null leaves the row as it was. */
+    fun claim(mint: String, symbol: String, held: CanonicalTokenAmount): Authority.Position? = try {
+        val owner = choose(mint, held,
+            Authority.protectiveInventory7807("live").filter(Authority::isMemeExecutorExit8866),
+            Authority.pendingEntryPositions6461().filter(Authority::isMemeExecutorExit8866),
+            SignedTxLedger8085.historyFor8090(mint).any { it.side == "BUY" && it.state == SignedTxLedger8085.State.CONFIRMED })
+        val lot = if (owner?.lifecycle != Authority.Lifecycle.PENDING_ENTRY) owner else {
+            Authority.ensureProtectiveLiveOwnership7807(owner.positionId, mint, symbol, owner.lane, held.raw, held.decimals,
+                owner.entryCostSol, owner.entryPriceUsd, "", "WALLET_REHYDRATE_9703")
+            Authority.getPosition(owner.positionId)?.takeIf { it.remainingQtyRaw == held.raw }
+        }
+        if (lot != null) PipelineHealthCollector.labelInc("WALLET_REHYDRATE_OWNED_BY_LOT_9703")
+        lot
+    } catch (_: Exception) { null }
+}

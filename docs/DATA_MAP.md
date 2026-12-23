@@ -10947,3 +10947,13 @@ Reference: owner report of 23 December 14:02 (5.0.9697), `jobCost8813` own-threa
 - `edgeSeenSeed9204` stays in the trading process on purpose: the edge model does not answer until that seed is in, so a slow lab would hold it unloaded after a start. strategyLab and launchReplay are not moved in this build.
 
 Phone results are unproven.
+
+## 5.0.9703. A sale rebuilt from the wallet names the lot it is selling
+
+Reference: owner report of 23 December 21:49 (5.0.9700), coin FKw3bY. Its buy confirmed at 21:30:57 and its own position was installed at 21:31:08. An exit in that gap rebuilt the empty runtime row from the wallet with a quantity and no position id. The buy's callback then met a funded row it did not own and stood down: BALANCE_PROOF_OK 5 for BALANCE_PROOF_START 6, the receipt was backfilled later (LIVE_BUY_JOURNAL_BACKFILL_7948), and the stop was refused REJECTED_BLANK_ID at 21:31:22, 21:31:25 and 21:31:30.
+
+- `HeldLotOwner9703` names the holding's owner: the mint's one live lot with the wallet's exact quantity, or the one reservation whose own buy the chain confirmed (placed under protective ownership first). Two candidates, another quantity or an unconfirmed buy name nobody and the row stays as before.
+- `Executor.rehydratePositionFromWallet` carries that lot's id, entry price, clock and spend. A position the buy installed while the wallet was read is not overwritten.
+- `VerifiedEntryHandoff9508.installProvisional` lets the buy's proof complete a reservation that is already under protective ownership.
+
+No gate, threshold, floor or size changes. Phone results are unproven.
