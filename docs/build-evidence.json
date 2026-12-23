@@ -1,10 +1,10 @@
 {
-  "version": "5.0.9710",
-  "baseline": "3dd616e5c657c4612f33d7a530c006fb30569ea8",
+  "version": "5.0.9711",
+  "baseline": "a2a39bdd79596b582136a36a8e142ee32c8b19b7",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "Recover PR 108 (5.0.9576): one liquidity answer before the final gate that reads the coin's own pump.fun curve. An exit-safe active curve is no longer called LIQUIDITY_COLLAPSED one step after the eligibility gate passed it on that same evidence, and BotService keeps no liquidity number of its own. Per-coin evidence only; trading results stay UNPROVEN until measured on the phone.",
+  "hypothesis": "Recover PR 107 (5.0.9572): feed facts are read coin by coin on the coin's own clock. Heard creates are proven births, prints stamped ahead are held to arrival or refused and counted, a REST backfill print is history and never live, paired curves are admitted only when they agree with their own curve, and one RugCheck door honours Retry-After. TradeTape8100 is merged by hand with main's allocation work. Trading results stay UNPROVEN until measured on the phone.",
   "authority": {
-    "entry": "Loosens one own-coin refusal: FatalRiskChecker's $250 collapsed bar no longer refuses a coin whose active pump.fun curve is exit-safe. A pool under $1,500 is still thin before the final gate; unread liquidity is not a reject; safety, sellability, economics at route cost, price band, max slippage and wallet limits are unchanged. No increase to stake, limits or exposure. Owner instruction 24 Dec 2026; locked rule R160 (recovered).",
+    "entry": "Feed intake only: no entry gate, threshold, size or exposure changes. A REST backfill print no longer marks a live follow, parked price, milestone wake or executed-trade mark; a print stamped ahead of its arrival is held or refused and counted. Safety, sellability, economics at route cost, price band, max slippage and wallet limits are unchanged. Owner instruction 24 Dec 2026; locked rule R158 (recovered).",
     "exit": "Refresh protection inputs after five seconds. Bind clock, lease, receipt and balance to the active lot. Preserve stops, ratchet, executable quote and minimum proceeds. An unknown sale stays pending.",
     "accounting": "Preserve unresolved journal records on disk. Reject ambiguous lot, timing and cost evidence. Retry confirmed delivery with matching identity. Missing proof never becomes a win."
   },
@@ -16,14 +16,15 @@
     "A losing lane keeps admitting tokens that its own checks pass. Watch each live entry in a lane with 3+ negative closes by token and lot, and roll back if the paired controls lose a winner or add an unexplained loss. Size, stop and ratchet are unchanged.",
     "Coins the pooled records would have refused now reach the live buy. Compare each live entry by token and lot with POOLED_RECORD_ONLY_9708 counts; roll back if a paired winner is lost or an unexplained loss is added. Stake, stop and ratchet are unchanged.",
     "A harness stub that differs from production can pass CI while production differs. The stub states the production default (true) and only the own-coin mandate door keeps authority; the full Kotlin suite and the spent-move comparison (144 frozen cases, 36 flips, 0 unexplained) run on the same tree.",
-    "More exit-safe curve coins reach the lanes: compare each by token and lot against the coins the final gate refuses on its own evidence; roll back on any unexplained loss or lost paired winner."
+    "More exit-safe curve coins reach the lanes: compare each by token and lot against the coins the final gate refuses on its own evidence; roll back on any unexplained loss or lost paired winner.",
+    "A live consumer that depended on a backfilled print now waits for a live one: compare discovery-to-decision per token against the previous build and roll back on any lost paired winner."
   ],
   "metrics": {
     "discovery": {
-      "mechanism": "Bounded wake retries and birth hydration",
-      "measure": "Trace each mint through decision, deferral and unanswered state.",
-      "acceptance": "Retain pending claims and recover failed scheduling without double dispatch.",
-      "missing": "No matched candidate phone run. Retain incompletes and unresolved discovery observations. No live improvement claimed."
+      "mechanism": "Feed facts per coin on the coin's own clock (R158): heard creates are proven births, backfill is history.",
+      "measure": "Per token: first heard clock, birth proof, first live print and whether any backfilled print reached a live consumer.",
+      "acceptance": "No live consumer reads a backfilled print; the original first-heard clock is kept; no paired winner loses its discovery.",
+      "missing": "No phone report for this build. Unproven on the phone; the exports carry no per-print backfill flag to grade past coins."
     },
     "buys": {
       "mechanism": "One liquidity answer before the final gate (R160): an exit-safe curve is not collapsed.",
@@ -301,17 +302,39 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9325LearnedGateOwnerTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9576OneCurveLiquidityAnswerTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/v3/risk/FatalRiskCheckerTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9230RunnerHunterTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9230RunnerHunterTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8191DataPipelineTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8773IntakeAndSocketsTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9576OneCurveLiquidityAnswerTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/IntakeUnknownTruth8418.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9576OneCurveLiquidityAnswerTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LaneAgeLiquidityTruth8140.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9576OneCurveLiquidityAnswerTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/risk/FatalRiskChecker.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9576OneCurveLiquidityAnswerTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DataPipeline.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RugcheckScore8399.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SolanaMarketScanner.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TokenSafetyChecker.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalTokenBirthTime7440.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeliusSwapCandles7819.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchFacts8840.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchSniper8748.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PrintWitness8750.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/StoredBirth8418.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TokenBirthHydrator7441.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TruePathLabel9264.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/VaultFollow9076.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/ChainLaunchFeed8179.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/GradStream9447.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusCreatorHistory.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusCurveTape8354.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusSocketShare8191.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusWebSocket.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/PumpSwapTape8307.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/QuoteTruth8952.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v4/meta/ExternalAlphaFeeds.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "d25a5388bebe27a0f5a3514599581e1b95429de8f8daf0d7c387c79adeae355c",
+    "tested_change": "47a0aa005e5c7ff69e052ad6edce6e43d5c0ab09a95f9eae6555693293dc8850",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],

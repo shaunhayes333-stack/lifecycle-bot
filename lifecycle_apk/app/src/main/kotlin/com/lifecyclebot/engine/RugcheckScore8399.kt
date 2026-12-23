@@ -264,7 +264,7 @@ object RugcheckScore8399 {
         if (requestStartedMs < backoffUntilMs9074) return b == "429"
         if (b == "429") {
             limitedStreak9074 += 1
-            backoffUntilMs9074 = nowMs + backoffMs9074(limitedStreak9074)
+            backoffUntilMs9074 = maxOf(backoffUntilMs9074, nowMs + backoffMs9074(limitedStreak9074))   // V5.0.9515 — never shortens a Retry-After
             return true
         }
         if (b == "OK" || b == "OK_NO_REPORT" || code == 400 || code == 404) { limitedStreak9074 = 0; serverStreak9111 = 0 }
@@ -283,7 +283,88 @@ object RugcheckScore8399 {
     /** Pure: RugCheck is silent — 10+ calls this run and not one report. */
     internal fun silent9074(outcomes: Map<String, Long>): Boolean = outcomes.values.sum() >= 10L && (outcomes["OK"] ?: 0L) == 0L
 
+    // ── V5.0.9515 §A_ONE_RUGCHECK_DOOR — 14 Dec 22:01 report: rugcheckCalls9074 counted 768 answers while RugCheck's host
+    //    carried 1,148 calls. Four callers asked RugCheck's summary on their own HTTP and never read its back-off: the scanner
+    //    (SolanaMarketScanner.quickRugcheck), DataPipeline.fetchRugcheck, HeliusCreatorHistory.fetchRugcheckScore and
+    //    ExternalAlphaFeeds.enrichSafety; and no caller read the server's Retry-After. Every one of those asks now goes through
+    //    [summary9515]: one answer per coin shared by all callers for [SUMMARY_SHARED_MS_9515], no call while any RugCheck
+    //    back-off stands, a Retry-After the server sends extends the host's back-off, and every answer is counted by caller.
+    //    TokenSafetyChecker keeps its own report / summary path and now also reads Retry-After ([noteRetryAfter9515]).
+    //    Nothing about what the safety door requires changes. ──
+    internal const val SUMMARY_SHARED_MS_9515 = 60_000L
+    private const val SUMMARY_KEPT_9515 = 2_000
+    private val summaryShared9515 = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, JSONObject?>>()
+    private val byCaller9515 = java.util.concurrent.ConcurrentHashMap<String, java.util.concurrent.atomic.AtomicLong>()
+    private val retryAfterSeen9515 = java.util.concurrent.atomic.AtomicLong(0L)
+    /** The scanner's ask keeps its own 2 s wall (it ran its own 2 s client). */
+    private val fast9515 by lazy {
+        com.lifecyclebot.network.SharedHttpClient.base.newBuilder().callTimeout(2_000L, java.util.concurrent.TimeUnit.MILLISECONDS).build()
+    }
+
+    /** Pure: the Retry-After header's wait in ms (delta seconds; an HTTP date or junk is 0), capped at [BACKOFF_MAX_MS_9074]. */
+    internal fun retryAfterMs9515(header: String?): Long {
+        val s = header?.trim()?.toLongOrNull() ?: return 0L
+        return if (s <= 0L) 0L else minOf(BACKOFF_MAX_MS_9074, s * 1000L)
+    }
+
+    /** Any RugCheck answer: a Retry-After on a 429 or 503 extends the host's back-off ([backingOff9074]). */
+    @Synchronized fun noteRetryAfter9515(code: Int, header: String?, nowMs: Long) {
+        if (code != 429 && code != 503) return
+        val wait = retryAfterMs9515(header)
+        if (wait <= 0L) return
+        retryAfterSeen9515.incrementAndGet()
+        backoffUntilMs9074 = maxOf(backoffUntilMs9074, nowMs + wait)
+    }
+
+    /** Pure: may a summary ask go out now (no rate-limit, Retry-After or summary back-off standing)? */
+    internal fun summaryOpen9515(nowMs: Long, backoffUntil: Long, summaryBackoffUntil: Long): Boolean =
+        nowMs >= backoffUntil && nowMs >= summaryBackoffUntil
+
+    private fun countCaller9515(caller: String, outcome: String) {
+        byCaller9515.computeIfAbsent("$caller:$outcome") { java.util.concurrent.atomic.AtomicLong(0L) }.incrementAndGet()
+    }
+
+    /**
+     * RugCheck's summary of [mint] for [caller] (score, normalised score, risks, rugged), or null when backed off, not indexed,
+     * failed or scoreless. One answer per coin is shared by every caller for [SUMMARY_SHARED_MS_9515].
+     */
+    fun summary9515(mint: String, caller: String, nowMs: Long = System.currentTimeMillis(), fast: Boolean = false): JSONObject? {
+        val m = mint.trim()
+        if (m.isBlank()) return null
+        summaryShared9515[m]?.takeIf { nowMs - it.first in 0L until SUMMARY_SHARED_MS_9515 }?.let { countCaller9515(caller, "SHARED"); return it.second }
+        if (notIndexedRecently8471(m, nowMs)) { countCaller9515(caller, "NOT_INDEXED_RECENT"); return null }
+        if (!summaryOpen9515(nowMs, backoffUntilMs9074, summaryBackoffUntilMs9111)) {
+            skipped9074.incrementAndGet(); countCaller9515(caller, "BACKED_OFF"); return null
+        }
+        var code = -1; var raw: String? = null; var retryAfter: String? = null
+        try {
+            val req = okhttp3.Request.Builder().url("https://api.rugcheck.xyz/v1/tokens/$m/report/summary")
+                .header("User-Agent", "AATE/1.0").header("Accept", "application/json").build()
+            (if (fast) fast9515 else com.lifecyclebot.network.SharedHttpClient.base).newCall(req).execute().use { r ->
+                code = r.code; retryAfter = r.header("Retry-After"); raw = r.body?.string()
+            }
+        } catch (_: Exception) { code = -1 }
+        val doneMs = System.currentTimeMillis()
+        noteRetryAfter9515(code, retryAfter, doneMs)
+        val parsed = code in 200..299 && raw != null && (raw!!.contains("\"score\"") || raw!!.contains("\"score_normalised\""))
+        noteSummary9111(code, parsed, doneMs)
+        countCaller9515(caller, bucket9074(code, parsed))
+        if (notIndexed8471(code, raw)) noteNotIndexed8471(m, doneMs)
+        val json = if (!parsed) null else try { JSONObject(raw!!) } catch (_: Throwable) { null }
+        // a coin's answer (or its definite absence) is shared; a back-off or server failure is not cached as an answer
+        if (json != null || code in 400..499 && code != 429) {
+            if (summaryShared9515.size >= SUMMARY_KEPT_9515) summaryShared9515.clear()
+            summaryShared9515[m] = doneMs to json
+        }
+        return json
+    }
+
+    internal fun sideLine9515(): String = "rugcheckSide9515{" +
+        byCaller9515.entries.sortedByDescending { it.value.get() }.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" } +
+        "} retryAfterSeen9515=${retryAfterSeen9515.get()}"
+
     internal fun resetForTest9074() {
+        summaryShared9515.clear(); byCaller9515.clear(); retryAfterSeen9515.set(0L)
         outcomes9074.clear(); limitedStreak9074 = 0; backoffUntilMs9074 = 0L; skipped9074.set(0L); last9074 = ""; lastAtMs9074 = 0L
         serverStreak9111 = 0; serverBackoffUntilMs9111 = 0L; summaryOutcomes9111.clear(); summaryStreak9111 = 0; summaryBackoffUntilMs9111 = 0L
     }
@@ -294,6 +375,6 @@ object RugcheckScore8399 {
         return "rugcheckCalls9074{$o} last=${last9074.ifBlank { "-" }}${if (lastAtMs9074 > 0L) "@${(nowMs - lastAtMs9074) / 1000}sAgo" else ""} " +
             "backoffS=$wait skippedInBackoff=${skipped9074.get()} serverBackoffS=${(serverBackoffUntilMs9111 - nowMs).coerceAtLeast(0L) / 1000} " +
             "summary9111{${summaryOutcomes9111.entries.sortedByDescending { it.value.get() }.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" }} " +
-            "backoffS=${(summaryBackoffUntilMs9111 - nowMs).coerceAtLeast(0L) / 1000}}"
+            "backoffS=${(summaryBackoffUntilMs9111 - nowMs).coerceAtLeast(0L) / 1000}} " + sideLine9515()
     }
 }

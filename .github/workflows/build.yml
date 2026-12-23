@@ -389,6 +389,7 @@ jobs:
             --tests '*Aate9449OneReadForEveryPocketTest' \
             --tests '*Aate9526*' \
             --tests '*Aate9520*' \
+            --tests '*Aate9572*' \
             --tests '*Aate9513*' \
             --tests '*Aate9512*' \
             --tests '*Aate9513*' \

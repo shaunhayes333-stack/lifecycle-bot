@@ -223,9 +223,9 @@ object ExternalAlphaFeeds {
                 if (buyRatio >= 0.6) safety += 0.10 else if (buyRatio <= 0.35) { safety -= 0.10; flags.add("SELL_PRESSURE") }
             } else flags.add("NO_DEX_DATA")
 
-            // RugCheck (same endpoint the bot already uses)
-            val rcBody = httpGet("https://api.rugcheck.xyz/v1/tokens/$mint/report/summary")
-            val rc = rcBody?.let { runCatching { JSONObject(it) }.getOrNull() }
+            // RugCheck's summary (api.rugcheck.xyz), V5.0.9515: through the one RugCheck door, which shares one answer per coin
+            // with the other callers and sends nothing while RugCheck's back-off stands (it was its own call here)
+            val rc = com.lifecyclebot.engine.RugcheckScore8399.summary9515(mint, "ALPHA_FEEDS")
             if (rc != null) {
                 // V5.0.8399 — read the provider's RISK 0..100 (the raw-score bands 1000/2500/5000 were being applied to the
                 // normalised 0..100 field, so every token landed in "0..1000" and earned the safety bonus).
