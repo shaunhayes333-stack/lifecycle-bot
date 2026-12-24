@@ -38,7 +38,7 @@ object HeliusSocketShare8191 {
     }
 
     private fun claimed9515(stream: String, bytes: Int) {
-        try { com.lifecyclebot.engine.truth.HeliusCreditEconomy7881.meterWs(stream, bytes) } catch (_: Throwable) {}
+        try { com.lifecyclebot.engine.truth.HeliusCreditEconomy7881.meterWs(stream, bytes, free9723 = OwnFeed9723.coinSocketFree) } catch (_: Throwable) {}
     }
 
     fun attach8191(ws: WebSocket) {

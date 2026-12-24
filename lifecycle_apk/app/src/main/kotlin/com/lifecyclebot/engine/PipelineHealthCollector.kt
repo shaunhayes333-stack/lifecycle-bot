@@ -1506,6 +1506,9 @@ object PipelineHealthCollector {
         sb.append("  Chain launches (§8179): ").append(
             try { com.lifecyclebot.network.ChainLaunchFeed8179.statusLine8179() } catch (_: Throwable) { "unavailable" }
         ).append("\n")
+        sb.append("  Own free feed (§9723): ").append(
+            try { com.lifecyclebot.network.OwnFeed9723.statusLine() } catch (_: Throwable) { "unavailable" }
+        ).append("\n")
         sb.append("  Memory guard (§7977): ").append(
             try { MemoryGuard7977.statusLine7977() } catch (_: Throwable) { "unavailable" }
         ).append("\n")

@@ -187,6 +187,12 @@ object ChainLaunchFeed8179 {
         Target8179("BOOP", BOOP_8885, BOOP_8885, Venue8179.OTHER, true, setOf("CreateToken")),             // V5.0.8885
     )
 
+    // V5.0.9723 — pump.fun's launches and graduations, read from the chain for free (OwnFeed9723). Kept apart from TARGETS_8179,
+    // which the validator feed also subscribes: these two are read whole from their logs and never fetched.
+    private val PUMP_LAUNCHES_9723 = Target8179("PUMP_LAUNCHES", HeliusCurveTape8354.PUMP_PROGRAM_8354, OwnFeed9723.PUMP_MINT_AUTHORITY, Venue8179.OTHER, true, emptySet())
+    private val PUMP_GRADUATIONS_9723 = Target8179("PUMP_GRADUATIONS", HeliusCurveTape8354.PUMP_PROGRAM_8354, OwnFeed9723.PUMP_MIGRATOR, Venue8179.OTHER, true, emptySet())
+    private val STREAMS_9723: List<Target8179> = listOf(PUMP_LAUNCHES_9723, PUMP_GRADUATIONS_9723) + TARGETS_8179
+
     /**
      * Account positions per "TARGET|instruction" from each program's IDL. An instruction not listed here, or a layout
      * whose two accounts are not both mints seen in the transaction, falls back to the vault-pair read
@@ -515,7 +521,9 @@ object ChainLaunchFeed8179 {
     /** V5.0.8840 — the leading fields of pump.fun's CreateEvent this bot reads. */
     data class CreateEvent8840(val name: String, val symbol: String, val uri: String, val mint: String, val bondingCurve: String, val user: String,
                               /** V5.0.8952 — the coin's quote mint at birth ("" when the event predates it). */
-                              val quoteMint8952: String = "", val creator: String = "", val timestampSec: Long = 0L)
+                              val quoteMint8952: String = "", val creator: String = "", val timestampSec: Long = 0L,
+                              /** V5.0.9723 — the curve's reserves at birth (SOL-side in the quote's units / 1e9) and the coin's supply; NaN when the event predates them. */
+                              val virtualSol9723: Double = Double.NaN, val virtualTokens9723: Double = Double.NaN, val supply9723: Double = Double.NaN)
 
     /**
      * Pure (V5.0.8840): pump.fun's CreateEvent — discriminator(8) name string, symbol string, uri string (borsh: u32
@@ -541,8 +549,12 @@ object ChainLaunchFeed8179 {
         val q = off + 32 + 40 + 32 + 2
         val quote = if (b.size >= q + 32) try { io.github.novacrypto.base58.Base58.base58Encode(b.copyOfRange(q, q + 32)) } catch (_: Throwable) { "" } else ""
         val timestamp = if (b.size >= off + 40) i64At8179(b, off + 32) else 0L
+        val stated9723 = b.size >= off + 72   // timestamp(8) virtual_token(8) virtual_sol(8) real_token(8) total_supply(8) after creator(32)
+        val vTokens9723 = if (stated9723) u64At8179(b, off + 40) / 1e6 else Double.NaN
+        val vSol9723 = if (stated9723) u64At8179(b, off + 48) / 1e9 else Double.NaN
+        val supply9723 = if (stated9723) u64At8179(b, off + 64) / 1e6 else Double.NaN
         val creator = if (b.size >= off + 32 && (off until off + 32).any { b[it].toInt() != 0 }) key().orEmpty() else ""
-        return CreateEvent8840(name, symbol, uri, mint, curve, user, quote, creator, timestamp)
+        return CreateEvent8840(name, symbol, uri, mint, curve, user, quote, creator, timestamp, vSol9723, vTokens9723, supply9723)
     }
 
     /** Pure (V5.0.8840): a "Program data: <base64>" log line decoded as a CreateEvent, or null. */
@@ -759,9 +771,19 @@ object ChainLaunchFeed8179 {
     /** V5.0.8191 — the Helius side of the tick (also run when HeliusWebSocket's shared socket opens or dies). */
     private fun transportTick8191() {
         if (!running.get()) return
-        if (key8179().isBlank()) { state = "NO_HELIUS_KEY"; standDown8191(); return }
-        if (overBudget8179()) { state = "HELIUS_OVER_BUDGET"; standDown8191(); return }
-        expireUnacked8191(System.currentTimeMillis())
+        // V5.0.9723 — the free node carries this feed whenever it answers: no key, no credits. Helius is the second carrier.
+        val now9723 = System.currentTimeMillis()
+        expireUnacked8191(now9723)
+        if (free9723 && ws != null) { if (open) subscribeMissing8179(); return }
+        if (OwnFeed9723.freeReady(now9723)) {
+            if (shared8191) { unsubscribeAllShared8191(); shared8191 = false }
+            closeSocket8179(); clearSubs8191()
+            connect8179(free = true)
+            return
+        }
+        if (OwnFeed9723.useFree(key8179(), now9723) && !HeliusSocketShare8191.attached8191()) { state = "FREE_NODE_BACKOFF"; return }
+        if (key8179().isBlank() && !HeliusSocketShare8191.attached8191()) { state = "NO_HELIUS_KEY"; standDown8191(); return }
+        if (!OwnFeed9723.coinSocketFree && overBudget8179()) { state = "HELIUS_OVER_BUDGET"; standDown8191(); return }
         if (HeliusSocketShare8191.attached8191()) {
             if (!shared8191) { closeSocket8179(); clearSubs8191(); shared8191 = true }
             state = "SHARED_OPEN"
@@ -782,14 +804,15 @@ object ChainLaunchFeed8179 {
         try { s.close(1000, "standby") } catch (_: Throwable) {}
     }
 
-    private fun connect8179() {
+    private fun connect8179(free: Boolean = false) {
         if (!running.get() || ws != null) return
         val key = key8179()
-        if (key.isBlank()) { state = "NO_HELIUS_KEY"; return }
+        if (!free && key.isBlank()) { state = "NO_HELIUS_KEY"; return }
+        free9723 = free
         connects.incrementAndGet()
         state = "CONNECTING"
         clearSubs8191()
-        val req = Request.Builder().url("wss://mainnet.helius-rpc.com/?api-key=$key").build()
+        val req = Request.Builder().url(if (free) OwnFeed9723.SOCKET_URL else "wss://mainnet.helius-rpc.com/?api-key=$key").build()
         ws = wsClient.newWebSocket(req, object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: Response) {
                 if (ws !== webSocket) return
@@ -801,7 +824,7 @@ object ChainLaunchFeed8179 {
             }
             override fun onMessage(webSocket: WebSocket, text: String) {
                 val m9453 = com.lifecyclebot.engine.AllocMeter9261.begin9263(); try {   // V5.0.9453 — this handler's own allocation, metered
-                try { com.lifecyclebot.engine.truth.HeliusCreditEconomy7881.meterWs("CHAIN_LAUNCH", text.length) } catch (_: Throwable) {}
+                try { com.lifecyclebot.engine.truth.HeliusCreditEconomy7881.meterWs("CHAIN_LAUNCH", text.length, free9723 = free) } catch (_: Throwable) {}
                 if (ws !== webSocket) return
                 try { handle8179(text) } catch (_: Throwable) {}
                 } finally { com.lifecyclebot.engine.AllocMeter9261.end9263("WS_CHAIN_LAUNCH_9453", m9453) }   // V5.0.9453
@@ -813,7 +836,7 @@ object ChainLaunchFeed8179 {
             override fun onClosed(webSocket: WebSocket, code: Int, reason: String) { lost8179(webSocket, "CLOSED_$code") }
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
                 // V5.0.8191 — the handshake's actual answer (code, message, synthetic or provider, Retry-After) is kept.
-                noteHandshake8191(response, t)
+                if (!free) noteHandshake8191(response, t)
                 lost8179(webSocket, "FAIL_" + (response?.code?.toString()?.plus("_") ?: "") + t.javaClass.simpleName)
             }
         })
@@ -827,6 +850,16 @@ object ChainLaunchFeed8179 {
         lastError = why.take(48)
         if (!running.get()) return
         val now = System.currentTimeMillis()
+        if (free9723) {
+            // the tick after the wait goes back to the free node; until then Helius carries the feed when the wait is a long one
+            val wait = OwnFeed9723.freeLost(if (openedAtMs > 0L) now - openedAtMs else 0L, now)
+            free9723 = false; openedAtMs = 0L; state = "FREE_NODE_LOST"
+            label("OWN_FEED_FREE_SOCKET_LOST_9723")
+            fun tickIn(ms: Long) = try { scheduler.schedule({ try { transportTick8191() } catch (_: Throwable) {} }, ms, TimeUnit.MILLISECONDS); Unit } catch (_: Throwable) {}
+            if (wait > 10_000L) tickIn(0L)
+            tickIn(wait)
+            return
+        }
         reconnectMs = if (openedAtMs > 0L && now - openedAtMs >= STABLE_OPEN_MS) RECONNECT_MIN_MS
             else (reconnectMs * 2).coerceAtMost(RECONNECT_MAX_MS)
         // V5.0.8191 — a refused upgrade (429 / 401 / 403) waits out Retry-After and a longer ladder; never the 2 s retry.
@@ -847,7 +880,7 @@ object ChainLaunchFeed8179 {
     private fun subscribeMissing8179() {
         if (!transportUp8191()) return
         val now = System.currentTimeMillis()
-        for (t in TARGETS_8179) {
+        for (t in STREAMS_9723) {
             if (subByTarget.containsKey(t.key) || pendingReq.containsValue(t.key)) continue
             val until = parkedUntil[t.key] ?: 0L
             if (until > now) continue
@@ -904,7 +937,7 @@ object ChainLaunchFeed8179 {
         val p = o.optJSONObject("params") ?: return
         val subId = p.optInt("subscription", -1)
         val targetKey = targetBySub[subId] ?: return
-        val t = TARGETS_8179.firstOrNull { it.key == targetKey } ?: return
+        val t = STREAMS_9723.firstOrNull { it.key == targetKey } ?: return
         notifications.incrementAndGet()
         notesByTarget.computeIfAbsent(targetKey) { AtomicLong(0) }.incrementAndGet()
         val now = System.currentTimeMillis()
@@ -918,6 +951,7 @@ object ChainLaunchFeed8179 {
         val arr = value.optJSONArray("logs") ?: return
         val logs = ArrayList<String>(arr.length())
         for (i in 0 until arr.length()) logs.add(arr.optString(i, ""))
+        if (t === PUMP_LAUNCHES_9723 || t === PUMP_GRADUATIONS_9723) { OwnFeed9723.onPumpLogs(logs, sig, now); return }   // V5.0.9723
         val ix = creationInstruction8179(t, logs)
         if (ix == null) {
             swapsFiltered.incrementAndGet()
@@ -945,22 +979,25 @@ object ChainLaunchFeed8179 {
         val gap = FETCH_MIN_GAP_MS - (System.currentTimeMillis() - lastFetchMs)
         if (gap > 0L) Thread.sleep(gap)
         if (!running.get() || epoch != feedEpoch9496.get()) return
-        val key = key8179()
-        if (key.isBlank()) return
         if (DataBudget9369.launchHeld9496(System.currentTimeMillis())) {
             dataWait9496.incrementAndGet()
             return
         }
         lastFetchMs = System.currentTimeMillis()
+        val body = JSONObject().put("jsonrpc", "2.0").put("id", 1).put("method", "getTransaction")
+            .put("params", JSONArray().put(sig).put(JSONObject().put("encoding", "jsonParsed")
+                .put("maxSupportedTransactionVersion", MARKET_TX_VERSION_9101).put("commitment", "confirmed"))).toString()
+        // V5.0.9723 — the public node first (no credits); Helius reads it only when that node does not answer.
+        val free9723 = freeTransaction9723(body)
+        val text: String? = free9723 ?: run {
+        val key = key8179()
+        if (key.isBlank()) return
         if (try { com.lifecyclebot.engine.ApiBackoff.isLockedOut("helius") } catch (_: Throwable) { false }) { backoffSkipped.incrementAndGet(); return }
         if (!(try { com.lifecyclebot.engine.truth.HeliusCreditEconomy7881.admit(com.lifecyclebot.engine.truth.HeliusCreditEconomy7881.Consumer.MARKET_SWEEP, 1.0) } catch (_: Throwable) { true })) {
             budgetSkipped.incrementAndGet(); return
         }
         fetches.incrementAndGet()
-        val body = JSONObject().put("jsonrpc", "2.0").put("id", 1).put("method", "getTransaction")
-            .put("params", JSONArray().put(sig).put(JSONObject().put("encoding", "jsonParsed")
-                .put("maxSupportedTransactionVersion", MARKET_TX_VERSION_9101).put("commitment", "confirmed"))).toString()
-        val text: String? = try {
+        try {
             http.newCall(Request.Builder().url("https://mainnet.helius-rpc.com/?api-key=$key").post(body.toRequestBody(JSON_8179)).build())
                 .execute().use { resp ->
                     if (HostCircuitInterceptor.isSyntheticBlock(resp)) {
@@ -976,6 +1013,7 @@ object ChainLaunchFeed8179 {
                     }
                 }
         } catch (_: Exception) { null }
+        }
         if (!running.get() || epoch != feedEpoch9496.get()) return
         if (text == null) { fetchFailed.incrementAndGet(); return }
         val result = try { JSONObject(text).optJSONObject("result") } catch (_: Throwable) { null }
@@ -1260,6 +1298,31 @@ object ChainLaunchFeed8179 {
         label("CHAIN_LAUNCH_HANDSHAKE_${if (code > 0) code.toString() else "IO"}_8191")
     }
 
+    /** V5.0.9723 — is the socket this feed opened itself on the free node (never the shared one)? */
+    @Volatile private var free9723 = false
+    private val freeFetches9723 = AtomicLong(0)
+    private val freeFetchMissed9723 = AtomicLong(0)
+
+    /** V5.0.9723 — who carries this feed now. */
+    internal fun carrier9723(): String = when {
+        free9723 && open -> "FREE_NODE"
+        shared8191 -> if (OwnFeed9723.coinSocketFree) "FREE_NODE_SHARED" else "HELIUS_SHARED"
+        open -> "HELIUS"
+        else -> state
+    }
+
+    /** V5.0.9723 — one getTransaction on the public node; null when it does not answer (the caller then asks Helius). */
+    private fun freeTransaction9723(body: String): String? {
+        if (try { com.lifecyclebot.engine.ApiBackoff.isLockedOut("solana_public_9723") } catch (_: Throwable) { false }) return null
+        return try {
+            http.newCall(Request.Builder().url(OwnFeed9723.HTTP_URL).post(body.toRequestBody(JSON_8179)).build()).execute().use { resp ->
+                if (HostCircuitInterceptor.isSyntheticBlock(resp)) null
+                else if (!resp.isSuccessful) { com.lifecyclebot.engine.ApiBackoff.markFailure("solana_public_9723", resp.code); null }
+                else { com.lifecyclebot.engine.ApiBackoff.markSuccess("solana_public_9723"); resp.body?.string()?.takeIf { it.contains("\"result\"") } }
+            }
+        } catch (_: Exception) { null }.also { if (it != null) freeFetches9723.incrementAndGet() else freeFetchMissed9723.incrementAndGet() }
+    }
+
     private fun clearSubs8191() {
         pendingReq.clear(); pendingSentAt8191.clear(); subByTarget.clear(); targetBySub.clear()
     }
@@ -1315,11 +1378,11 @@ object ChainLaunchFeed8179 {
     fun statusLine8179(): String {
         val now = System.currentTimeMillis()
         val parked = parkedUntil.entries.filter { it.value > now }.joinToString(",") { "${it.key}:${(it.value - now) / 60_000}m" }.ifBlank { "-" }
-        val notes = TARGETS_8179.joinToString(",") { "${it.key}=${notesByTarget[it.key]?.get() ?: 0}" }
+        val notes = STREAMS_9723.joinToString(",") { "${it.key}=${notesByTarget[it.key]?.get() ?: 0}" }
         val found = launchesByVenue.entries.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" }
         val age = if (lastLaunchMs > 0L) "${(now - lastLaunchMs) / 1000}s" else "-"
-        return "chainLaunch8179[state=$state subs=${subByTarget.size}/${TARGETS_8179.size} parked{$parked} notes{$notes} " +
-            "swapsFiltered=${swapsFiltered.get()} swapsTaped8307=${swapsTaped8307.get()} matches=${matches.get()} fetches=${fetches.get()} fetchFailed=${fetchFailed.get()} " +
+        return "chainLaunch8179[state=$state subs=${subByTarget.size}/${STREAMS_9723.size} parked{$parked} notes{$notes} " +
+            "swapsFiltered=${swapsFiltered.get()} swapsTaped8307=${swapsTaped8307.get()} matches=${matches.get()} fetches=${fetches.get()} freeFetches9723=${freeFetches9723.get()}/missed=${freeFetchMissed9723.get()} fetchFailed=${fetchFailed.get()} " +
             "dataWait9496=${dataWait9496.get()} circuitWait9496=${circuitWait9496.get()} " +
             "unreadable=${unreadable.get()} queueDropped=${queueDropped.get()} backoffSkipped=${backoffSkipped.get()} budgetSkipped=${budgetSkipped.get()} " +
             "dupMints=${dupMints.get()} rateLimited=${rateLimited.get()} launches{$found} lastLaunch=$age births=${births.get()} floors=${floors.get()} " +

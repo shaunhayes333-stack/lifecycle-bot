@@ -11282,3 +11282,30 @@ Rules (`LeftoverHold9722`):
 - A sale the reservation cannot tie to any position asks again on the old clock 20 times, then once every 10 s (it was refused every time). A coin with a canonical row keeps its sale and its clock.
 - A wallet endpoint that answers 401 or 403 is left out for 30 s, 1, 2, 4, then 5 minutes in a row; a 429, 5xx or timeout keeps 30 s. If every endpoint is out, all are tried, as before.
 - A refused Helius key is the first line of the report's fix queue, as an owner action.
+
+## 5.0.9723. The bot's own free data feed
+
+Owner, 24 December: "build our own free data streams", "don't delete the old streams use the new ones and keep all functional", "use them in combination to reduce costs to users".
+
+Helius's standard socket and PumpPortal's launch stream relay what Solana programs write into transaction logs, which any node serves (`logsSubscribe`). Measured on 24 December on the public node `api.mainnet-beta.solana.com`, no key, from a Linux client and not from the phone:
+
+- Launches (filter: pump.fun's mint authority): 70 of the 70 launches the whole program feed carried in 150 s plus one more, 0.15 MB against 23 MB.
+- Single coins: 40 coins on one connection, 1,166 of 1,166 trades of the whole program feed. With 82 coins 1,196 of 1,315; that run's comparison feed was lagging by seconds, so the gap is not explained.
+- Graduations (filter: pump.fun's migration authority): two were recorded and decoded. Completeness is not measured.
+- The node closes an idle connection after 60 s and refused a third connection opened at once. It promises no uptime.
+
+Who carries what (`OwnFeed9723`):
+
+| Data | First | Then |
+|---|---|---|
+| Pump.fun launches and graduations | whichever of PumpPortal and the free node is first | the other |
+| Pool creations (Raydium, Meteora, PumpSwap, Moonshot, Boop) and their transaction reads | free node | Helius |
+| Per-coin trades and wallet accounts | Helius | free node while Helius answers 401, 403 or 429, or no key is set |
+| Every pump.fun trade at once (21 MB a minute) | Helius, as before | per-coin trades |
+
+- A coin is admitted once, on the first frame. A launch not quoted in SOL states no SOL price and is left to PumpPortal's frame.
+- Helius is tried again after 10, 20, 40, then 60 minutes, and at once when the key is replaced. The free node is tried again after 2 s, doubling to 5 minutes.
+- Bytes from the free node count against the data cap and never as Helius credits.
+- No gate, size, stop, lock or price rule changes. The report line is `ownFeed9723`.
+
+Smoke test of the parent, 5.0.9722 (failed on `heap_map`): the app ended with signal 6 at 08:46:42, 96 s after the restart, `global reference table overflow (max=51200)` raised from Android 11's own `JitCompileTask`, which keeps one class reference per method waiting to be compiled. The phone's exit history of 24 December lists no native crash. The restart check had passed over it, and the later memory-map request was refused by Android because that screen was already on top (`INTENT_FAILED`). The device checks now name every native death, fail on any that is not that exact platform stack, look again after the report is built, and open the map in a new task.

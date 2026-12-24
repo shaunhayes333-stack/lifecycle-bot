@@ -44,7 +44,26 @@ def crash_lines(text: str) -> list:
             out.append(line.strip())
         elif CRASH[2].search(line) and any("FATAL EXCEPTION" in l for l in lines[max(0, i - 3):i + 1]):
             out.append(line.strip())
-    return out
+    return out + native_deaths(text)[0]
+
+
+def native_deaths(text: str) -> tuple:
+    """V5.0.9723: native aborts of the app, as (faults, platform notes). 5.0.9722's run died of one that no check named.
+
+    Android 11 keeps one global class reference per method waiting for its compiler; on a starved emulator that queue filled
+    the 51,200-entry table (JitCompileTask -> AddGlobalRef). That exact stack is the platform's and is reported as a note.
+    Every other native abort of the app is a fault.
+    """
+    faults, notes = [], []
+    lines = text.splitlines()
+    heads = [i for i, l in enumerate(lines) if "F/DEBUG" in l and f">>> {PKG}" in l]
+    for n, i in enumerate(heads):
+        end = heads[n + 1] if n + 1 < len(heads) else len(lines)
+        block = [l for l in lines[i:end] if "F/DEBUG" in l]
+        abort = next((l.split("Abort message:", 1)[1].strip() for l in block if "Abort message:" in l), "no abort message")
+        jit = "global reference table overflow" in abort and any("JitCompileTask" in l for l in block)
+        (notes if jit else faults).append((lines[i].split("F/DEBUG", 1)[1].strip() + " | " + abort)[:300])
+    return faults, notes
 
 
 def screen_layouts(src_main: pathlib.Path, activity: str) -> list:
@@ -177,6 +196,7 @@ def main() -> int:
     s = sub.add_parser("max-tick"); s.add_argument("log")
     s = sub.add_parser("tick-count"); s.add_argument("log")
     s = sub.add_parser("crashes"); s.add_argument("log")
+    s = sub.add_parser("platform-deaths"); s.add_argument("log")
     s = sub.add_parser("screen"); s.add_argument("dump"); s.add_argument("focus"); s.add_argument("activity"); s.add_argument("src_main")
     s = sub.add_parser("find"); s.add_argument("dump"); s.add_argument("mode", choices=["id", "text"]); s.add_argument("value")
     s = sub.add_parser("bootstrap"); s.add_argument("log")
@@ -197,6 +217,9 @@ def main() -> int:
         t = ticks(read(a.log)); print(max(t) if t else 0); return 0
     if a.cmd == "tick-count":
         print(len(ticks(read(a.log)))); return 0
+    if a.cmd == "platform-deaths":
+        print("; ".join(native_deaths(pathlib.Path(a.log).read_text(errors="replace"))[1]))
+        return 0
     if a.cmd == "crashes":
         lines = crash_lines(read(a.log))
         for l in lines[:20]:

@@ -78,6 +78,19 @@ class Logs(unittest.TestCase):
         # an unrelated process crash does not count against the app
         self.assertEqual(dc.crash_lines("E/AndroidRuntime( 1): FATAL EXCEPTION: main\nE/AndroidRuntime( 1): Process: com.android.phone, PID: 1\n"), [])
 
+    def test_native_deaths(self):
+        # the lines 5.0.9722's run logged when the app died, shortened
+        def died(abort, frame, name="com.lifecyclebot.aate"):
+            return (f"12-24 08:46:41.266 F/DEBUG   (12303): pid: 11319, tid: 12132, name: AATE-JournalSna  >>> {name} <<<\n"
+                    f"12-24 08:46:41.266 F/DEBUG   (12303): Abort message: '{abort}\n"
+                    f"12-24 08:46:41.270 F/DEBUG   (12303):       #06 pc 00000000003d5448  libart.so ({frame})\n")
+        full = "JNI ERROR (app bug): global reference table overflow (max=51200)"
+        faults, notes = dc.native_deaths(died(full, "art::jit::JitCompileTask::JitCompileTask(art::ArtMethod*)"))
+        self.assertEqual((len(faults), len(notes)), (0, 1))
+        self.assertEqual(len(dc.crash_lines(died(full, "android::JNI::leak()"))), 1, "the same overflow from another caller is a fault")
+        self.assertEqual(len(dc.crash_lines(died("stack corruption", "libc.so abort"))), 1)
+        self.assertEqual(dc.crash_lines(died("stack corruption", "libc.so abort", "com.android.phone")), [])
+
     def test_bootstrap(self):
         line = "I/F: 🧬[LIFECYCLE] #4 CANONICAL_BOOTSTRAP_READY_6515  events=8192 positions=0 duplicateMints=0 durMs=12 thread=x"
         self.assertEqual(dc.bootstrap(line), {"events": 8192, "positions": 0, "duplicateMints": 0})

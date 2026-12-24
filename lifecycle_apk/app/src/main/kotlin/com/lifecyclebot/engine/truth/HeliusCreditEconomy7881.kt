@@ -218,9 +218,10 @@ object HeliusCreditEconomy7881 {
     }
 
     /** Websocket bytes received on [stream]; SMART_MONEY_STREAM also debits its consumer share. */
-    fun meterWs(stream: String, bytes: Int, nowMs: Long = System.currentTimeMillis()) {
+    fun meterWs(stream: String, bytes: Int, nowMs: Long = System.currentTimeMillis(), free9723: Boolean = false) {
         if (bytes <= 0) return
         try { com.lifecyclebot.network.NetBytes9368.ws(stream, bytes) } catch (_: Throwable) {}   // V5.0.9368 — the one data table
+        if (free9723) return   // V5.0.9723 — a frame from the free node costs data, never a Helius credit
         try {
             rollIfNewDay(nowMs)
             wsBytes.getOrPut(stream) { AtomicLong(0L) }.addAndGet(bytes.toLong())

@@ -1086,10 +1086,8 @@ class DataOrchestrator(
     // ── Helius WebSocket ──────────────────────────────────────────────
 
     private fun startHeliusWebSocket(apiKey: String) {
-        if (apiKey.isBlank()) {
-            onLog("Helius: no API key — add key in settings for real-time stream", "")
-            return
-        }
+        // V5.0.9723 — no key no longer means no coin streams: the socket then uses the free Solana node (OwnFeed9723).
+        if (apiKey.isBlank()) onLog("Helius: no API key — coin streams use the free Solana node", "")
         heliusWs = HeliusWebSocket(
             apiKey            = apiKey,
             onSwap            = { mint, isBuy, solAmt, tokenAmt, wallet, sig ->

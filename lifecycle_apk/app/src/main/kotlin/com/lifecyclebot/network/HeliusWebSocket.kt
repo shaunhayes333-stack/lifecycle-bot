@@ -326,15 +326,18 @@ class HeliusWebSocket(
         return maxOf(escalatingMs, headerMs)
     }
 
+    // V5.0.9723 — a Helius quota wait holds Helius, not the free node that carries this socket meanwhile.
     private fun quotaRemainingMs8790(nowMs: Long = System.currentTimeMillis()): Long =
-        (quotaRetryAfterMs8790 - nowMs).coerceAtLeast(0L)
+        if (OwnFeed9723.useFree(apiKey, nowMs)) 0L else (quotaRetryAfterMs8790 - nowMs).coerceAtLeast(0L)
+
+    /** V5.0.9723 — is the socket opened (or being opened) by [doConnect] on the free node? */
+    @Volatile private var onFree9723 = false
 
     val isConnected get() = running && ws != null && openSocket7819 === ws
 
     fun connect() {
         if (apiKey.isBlank()) {
-            onLog("Helius: no API key — real-time stream disabled (add key in settings)")
-            return
+            onLog("Helius: no API key — coin streams use the free Solana node (V5.0.9723)")
         }
         if (running) return
         running = true
@@ -435,9 +438,16 @@ class HeliusWebSocket(
      */
     fun ensurePinnedSubscriptions7807() {
         val now8397 = System.currentTimeMillis()
+        // V5.0.9723 — Helius's hold is over: move back to it (a refusal returns the socket to the free node within seconds).
+        if (onFree9723 && isConnected && !OwnFeed9723.useFree(apiKey, now8397)) {
+            HeliusSubscriptionTelemetry7807.noteReconnect7819("BACK_TO_HELIUS_9723")
+            disconnect()
+            connect()
+            return
+        }
         expireStaleRequests7807(now8397)
         decisionTape8397.expire(now8397)
-        if (com.lifecyclebot.engine.truth.HeliusCreditEconomy7881.overBudget8066(now8397)) {
+        if (!onFree9723 && com.lifecyclebot.engine.truth.HeliusCreditEconomy7881.overBudget8066(now8397)) {
             // Stop optional old subscriptions too; a fallback allowance cannot coexist with an unbounded old stream.
             releaseTokens7948 { com.lifecyclebot.engine.truth.HeliusCreditEconomy7881.dailyRoom8397(now8397) &&
                 decisionTape8397.active(it, now8397) }
@@ -637,7 +647,9 @@ class HeliusWebSocket(
             scheduleReconnect()
             return
         }
-        val url = "wss://mainnet.helius-rpc.com/?api-key=$apiKey"
+        val free = OwnFeed9723.useFree(apiKey, System.currentTimeMillis())   // V5.0.9723 — refused / out of quota / no key
+        onFree9723 = free
+        val url = if (free) OwnFeed9723.SOCKET_URL else "wss://mainnet.helius-rpc.com/?api-key=$apiKey"
         val req = Request.Builder().url(url).build()
 
         // V5.0.7807 — the previous socket's server ids and in-flight requests die with
@@ -671,7 +683,9 @@ class HeliusWebSocket(
                 // the metered text): the ws-bytes meter counts decompressed characters.
                 HeliusSubscriptionTelemetry7807.deflate8096 =
                     if (response.header("Sec-WebSocket-Extensions").orEmpty().contains("permessage-deflate", true)) "on" else "off"
-                onLog("Helius WebSocket connected")
+                OwnFeed9723.coinSocketFree = free
+                if (!free) OwnFeed9723.heliusOpened()
+                onLog(if (free) "coin streams connected on the free Solana node" else "Helius WebSocket connected")
                 HeliusSocketShare8191.attach8191(webSocket)   // V5.0.8191 — ChainLaunchFeed8179's program streams share this socket
                 networkRetry.recordSuccess()
                 consecutiveQuota4298790 = 0
@@ -719,7 +733,7 @@ class HeliusWebSocket(
                 //    consumer's own stream by HeliusSocketShare8191 and is not per-coin load: it was metered as MINT_LOGS and
                 //    counted by inboundLoad8666, so the curve tape's 16.9 MB/min (14 Dec 22:01) held the per-coin cap at 8.
                 val shared9515 = HeliusSocketShare8191.offer8191(text)   // V5.0.8191 — the chain launch feed's own reply / stream
-                if (!shared9515) try { com.lifecyclebot.engine.truth.HeliusCreditEconomy7881.meterWs("MINT_LOGS", text.length) } catch (_: Throwable) {}
+                if (!shared9515) try { com.lifecyclebot.engine.truth.HeliusCreditEconomy7881.meterWs("MINT_LOGS", text.length, free9723 = free) } catch (_: Throwable) {}
                 if (inboundLoad8666(if (shared9515) 0 else text.length, nowMs9515)) trimSubscriptions8666()
                 trimToHeldIfDue9390(System.currentTimeMillis())   // V5.0.9390
                 releaseGraduatedIfDue9515(nowMs9515)
@@ -747,6 +761,16 @@ class HeliusWebSocket(
                 HeliusSubscriptionTelemetry7807.noteReconnect7819(
                     HeliusEnhancedWS.downReason9246("FAILURE", httpCode8790, t.javaClass.simpleName, t.message.orEmpty()),
                 )
+                if (!free && OwnFeed9723.refusesKey(httpCode8790)) {
+                    // V5.0.9723 — the key is refused or out of quota, which a retry does not change: the free node takes the socket now.
+                    if (httpCode8790 == 429) consecutiveQuota4298790 = (consecutiveQuota4298790 + 1).coerceAtMost(16)
+                    val providerWait = if (httpCode8790 != 429) 0L
+                        else quotaWaitMs8790(consecutiveQuota4298790, response?.header("Retry-After")?.trim()?.toLongOrNull())
+                    OwnFeed9723.heliusRefused(apiKey, httpCode8790, providerWait, System.currentTimeMillis())
+                    reconnectDelay = 2_000L
+                    scheduleReconnect()
+                    return
+                }
                 if (httpCode8790 == 429) {
                     consecutiveQuota4298790 = (consecutiveQuota4298790 + 1).coerceAtMost(16)
                     val waitMs8790 = quotaWaitMs8790(consecutiveQuota4298790,
