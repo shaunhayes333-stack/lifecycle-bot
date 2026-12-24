@@ -58,6 +58,7 @@ object TradePath9074 {
         sb.append("               ").append(try { WalletSpend9514.line9514() } catch (_: Throwable) { "walletSpend9514{read failed}" })
             .append(" · ").append(try { com.lifecyclebot.engine.truth.ProbationPrice9514.line9514() } catch (_: Throwable) { "probationPrintPrice9514{read failed}" }).append('\n')   // V5.0.9514
         sb.append("               ").append(try { com.lifecyclebot.engine.truth.LearntBars9515.line9515() } catch (_: Throwable) { "learntBars9515{read failed}" }).append('\n')   // V5.0.9515
+        sb.append("               ").append(try { com.lifecyclebot.engine.truth.BalanceStake9725.line9725() } catch (_: Throwable) { "balanceStake9725{read failed}" }).append('\n')
         sb.append("               ").append(try { com.lifecyclebot.engine.truth.SmallStake9517.line9517() } catch (_: Throwable) { "smallStake9517{read failed}" }).append('\n')   // V5.0.9517
         sb.append("               ").append(try { com.lifecyclebot.engine.truth.ScoreLedger9121.statusLine9121() } catch (_: Throwable) { "scorers9121{read failed}" }).append('\n')   // V5.0.9121
         sb.append("               ").append(try { com.lifecyclebot.engine.cortex.CortexCombiner9122.statusLine9122() } catch (_: Throwable) { "cortex9122{read failed}" }).append('\n')   // V5.0.9122

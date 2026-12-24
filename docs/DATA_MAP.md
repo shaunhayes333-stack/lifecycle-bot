@@ -11339,3 +11339,116 @@ The on-time sum rests on one coin: without `4gK6jg` (+524 %) it is +34 to +333, 
 Also repaired: `PumpFunWS.launchFrame9723` keeps the exact curve-key line `Aate8657PumpCurveOnlyTest` reads; 5.0.9723 changed only its indentation. 5.0.9723's device run ended when Android 11's compiler queue filled the global reference table (the 5.0.9722 dump: 50,847 of 51,200 entries were classes). Neither the app nor the check is changed for that here, so it can recur.
 
 Not fixed here: `7wqLRb` took 191 s to sell because its sends did not land, during heavy memory pressure.
+
+## 5.0.9725. Every pump.fun trade from the free node, compressed (R06, R198, R199)
+
+Owner, 24 December 2026: "keep working on the late picks while it builds"; "build our own free data streams"; "don't delete the old streams use the new ones and keep all functional"; "use them in combination to reduce costs to users".
+
+Why the hunter's picks were late. A pick is scored when a trade closes the coin's bar, so a trade that reaches the phone late makes a late pick. Four phone reports of 23 and 24 December, none of them with this change:
+
+| Report | Median trade behind the chain | Waited in the app 5 s or more | Dropped for a missed pong | Bytes from Helius |
+|---|---|---|---|---|
+| data12 | 15 s | 0 of 18,079 | 13 | 206 MB in 20 min |
+| data13 | 30 s | 12,772 of 51,547 | 15 | 419 MB in 36 min |
+| data14 | under 5 s | 7,140 of 91,360 | 0 | 1,031 MB in 23 min |
+| data16 | 30 s | 6,693 of 23,673 | 10 | 147 MB in 118 min |
+
+The wait inside the app explains part of `data13` and `data16` and none of `data12`. The rest was there before the trade reached the app's queue. The runs with dropped connections are the late ones, which fits a connection that cannot keep up; the reports do not measure arrival directly, so this is an inference and the new `arrival{}` counts are there to test it. Two more causes are in the code: the Helius byte governor turns the tape off for 30 minutes to 4 hours (`level=2 transport=NONE`), and a refused key (49 HTTP 403 on `data16`) removes it.
+
+The coins agree. Of 157 hunter picks named in the reports, 113 were 15 s late or more. A quiet coin is not the cause: any trade of any coin moves the chain clock that closes every coin's bar. In 56 pairs of different coins scored within 15 s of each other the two lags differ by 3.2 s at the median and by 5 s or less in 37; two picks taken at random differ by 23.6 s and are that close 14 % of the time. The lag climbs from pick to pick and then falls at once (38.9, 46.4, 18.8 s at 02:29; 101, 108, 37.9 s at 19:53), as on a connection that backs up and is replaced. One delay shared by all coins at a time is the feed's, not the coin's.
+
+The change. `FreeTape9725` subscribes to the pump.fun program on `api.mainnet-beta.solana.com` on its own socket, compressed. A connection starts about 1 s behind the chain, now and then slips to 5 to 11 s, and the node ends it after 25 s to some minutes (OkHttp reports that end as `ProtocolException`: the node sends close code 1006). A second connection opened while the first was slipping brought the same trades 5 to 7 s earlier in three of five cases, and no earlier in the others. So a slipping connection gets a successor, at most one in 20 s, and is closed only after it has delivered every trade up to the successor's first. The existing signature check drops what both brought. The frames go through the same worker and checks as Helius's.
+
+Measured on 24 December with this class and OkHttp 4.12 from a Linux client, 8 minutes, beside an independent reference of two connections:
+
+| | |
+|---|---|
+| Trades | 27,090 |
+| First copy behind the chain | 1.9 s median, 3.2 s p75, 6.3 s p95, 17.2 s at most |
+| Later than 15 s | 54 |
+| Trades the reference saw in the shared window | 20,977, none missing |
+| Handovers / connections lost with nothing to follow | 5 / 1 (counted as a gap) |
+| On the wire | 121 MB, about 900 MB an hour |
+
+The reference uses the same node, so a trade the node itself never sent would not show. A connection that ends without a successor leaves about a second unseen; the program stream's continuity then restarts (`QuietCurve8750`), so no curve's last price stands across it.
+
+Data. About 900 MB an hour on the wire at these rates, no Helius credits: a third of the 2.7 GB an hour Helius cost when it delivered fully (`data14`), and more than a run where Helius had stopped (`data16`). As before (R93), the tape's bytes are counted apart from the day's data budget, now from the socket itself.
+
+Each connection's delay is read against its own first 5 s, so a wrong phone clock is not a slip. Whether the stream is alive is judged on when the app reads a trade, so a wait inside the app is not a dead connection.
+
+Not shown: that the phone's link and processor keep up with it, that picks become timely, or that timely picks profit. The report line `freeTape9725[…]` gives arrival times for both carriers, handovers, gaps and bytes.
+
+The paper books (R199). 5.0.9724 failed its smoke run on the account check, not on what it changed. At service start one thread writes old crypto paper sales back into the journal, 32 at a time. `startBot` also runs the repair of lots that lost their sale, and it ran on the half-filled journal: every sale not back yet looked lost and got a second row. The journal keeps 10,000 rows in memory, so the copies pushed real rows out:
+
+| Time | Rows | Buys | Sells |
+|---|---|---|---|
+| 10:58:41 | 8,602 | 4,098 | 4,096 |
+| 10:59:53 | 9,796 | 4,106 | 4,097 |
+| 11:00:05 | 10,000 | 4,021 | 4,012 |
+| 11:00:36 | 10,000 | 3,635 | 3,627 |
+
+9722 and 9723 held only buys and sells, so the race did not strike there; it is older than 9724. The repair now runs only after a finished history repair and never beside another paper transaction; the reconcile pass runs it again within its usual cadence. It touches paper books only. Whether the owner's phone ever wrote such copies is not known; `REBUILT7360` rows in a journal export would show it. Not changed: a real history over 10,000 rows still leaves the window from its oldest end.
+
+## 5.0.9725. A live buy is 17 % of the balance (R200)
+
+Owner, 24 December 2026: "trade sizing is too small. its literally trading with $1"; then, choosing between 10 %, 17 % and 25 % of the balance after seeing that each larger size lost more on the last 46 live trades: "17% of balance".
+
+What set the $1 buys. The risk sizer's size was replaced by the coin's lane: R142 bought at the fee wall unless that lane's last week of closes earned a stake, and no lane did. In the 24 December report all 29 live orders were cut there (`atWall=29 atLearnt=0 keptRiskSize=0`, last 0.0103 SOL). R190 could cut it again to 0.35 of that from the setup's closes, and the resolver to 0.2 from the lane's. All three read other coins' trades.
+
+What sizes a buy now. `BalanceStake9725`: 17 % of free SOL plus the cost still deployed. The risk authority applies its hard caps to that and names the one that binds. The seal and the executor check the same share, so a second buy is not cut because the first is open.
+
+Before and after, the 46 matched live lots closed 23 to 24 December, the same move after proportional costs and a fixed 0.000756 SOL round trip. Extra price impact of the larger order is not in it.
+
+| Coin | Lane | Spent | Move | At 0.0155 | At 0.05 |
+|---|---|---|---|---|---|
+| `svd6AfM6` | CASHGEN | 0.0134 | -6.3 % | -0.0017 | -0.0039 |
+| `4AHTwzXa` | CORE | 0.0125 | +18.0 % | +0.0020 | +0.0082 |
+| `FsEhPWDe` | MOONSHOT | 0.0189 | +8.1 % | +0.0005 | +0.0033 |
+| `9AvytnUK` | CASHGEN | 0.0190 | -7.6 % | -0.0019 | -0.0046 |
+| `E6CPTAm4` | SHITCOIN | 0.0188 | -9.8 % | -0.0023 | -0.0056 |
+| `4dZiccXc` | SHITCOIN | 0.0151 | -14.0 % | -0.0029 | -0.0078 |
+| `8ZAUtf2m` | SHITCOIN | 0.0235 | -5.0 % | -0.0015 | -0.0033 |
+| `CQLL7xLm` | MOONSHOT | 0.0207 | -41.3 % | -0.0072 | -0.0214 |
+| `7K52aYQW` | MOONSHOT | 0.0181 | -4.4 % | -0.0014 | -0.0030 |
+| `FzHT8dVu` | CORE | 0.0200 | +1.8 % | -0.0005 | +0.0002 |
+| `F4qNi7Gc` | MOONSHOT | 0.0178 | -9.4 % | -0.0022 | -0.0054 |
+| `56GLyLm9` | MOONSHOT | 0.0104 | -15.9 % | -0.0032 | -0.0087 |
+| `2akXpuyF` | MOONSHOT | 0.0190 | -0.3 % | -0.0008 | -0.0009 |
+| `6t91Xmy3` | CORE | 0.0127 | +4.2 % | -0.0001 | +0.0013 |
+| `Hnv13n2Q` | EXPRESS | 0.0121 | +0.6 % | -0.0007 | -0.0005 |
+| `8eR2JE36` | MOONSHOT | 0.0148 | +1.0 % | -0.0006 | -0.0003 |
+| `rushTurR` | EXPRESS | 0.0131 | -1.3 % | -0.0010 | -0.0014 |
+| `5kzdAdhs` | MOONSHOT | 0.0142 | +8.0 % | +0.0005 | +0.0032 |
+| `JRgoYsTn` | QUALITY | 0.0104 | +37.1 % | +0.0050 | +0.0178 |
+| `FFGQzvcN` | EXPRESS | 0.0157 | -0.1 % | -0.0008 | -0.0008 |
+| `NV2RYH95` | QUALITY | 0.0104 | +0.5 % | -0.0007 | -0.0005 |
+| `DtR4D9Ft` | CASHGEN | 0.0193 | +1.1 % | -0.0006 | -0.0002 |
+| `AV1eAwuW` | CORE | 0.0106 | -11.6 % | -0.0025 | -0.0065 |
+| `FgKBiVuJ` | EXPRESS | 0.0175 | -32.5 % | -0.0058 | -0.0170 |
+| `EqFwwkh2` | SHITCOIN | 0.0182 | -20.8 % | -0.0040 | -0.0111 |
+| `EjTveWH5` | MOONSHOT | 0.0231 | -2.5 % | -0.0011 | -0.0020 |
+| `7ouJJYMQ` | MOONSHOT | 0.0236 | +4.3 % | -0.0001 | +0.0014 |
+| `57t2zV2m` | MOONSHOT | 0.0193 | -2.9 % | -0.0012 | -0.0022 |
+| `5f8DVedm` | MOONSHOT | 0.0221 | +6.4 % | +0.0002 | +0.0025 |
+| `2dSSA3yX` | MOONSHOT | 0.0208 | +7.2 % | +0.0004 | +0.0028 |
+| `7bRLMFnP` | CORE | 0.0371 | +10.1 % | +0.0008 | +0.0043 |
+| `Gc2xGrps` | MOONSHOT | 0.0212 | -2.9 % | -0.0012 | -0.0022 |
+| `Az8u8yBp` | EXPRESS | 0.0176 | -12.3 % | -0.0027 | -0.0069 |
+| `7ytLAaDw` | EXPRESS | 0.0193 | +31.8 % | +0.0042 | +0.0151 |
+| `E9tNYh1T` | SHITCOIN | 0.0162 | +5.7 % | +0.0001 | +0.0021 |
+| `2YF1qxgY` | EXPRESS | 0.0218 | -10.0 % | -0.0023 | -0.0058 |
+| `8g7BgshV` | MOONSHOT | 0.0226 | -14.5 % | -0.0030 | -0.0080 |
+| `9mzY9rx8` | MOONSHOT | 0.0199 | +7.1 % | +0.0003 | +0.0028 |
+| `4Ak8cuu1` | MOONSHOT | 0.0244 | -81.4 % | -0.0134 | -0.0415 |
+| `7ymF66Z6` | QUALITY | 0.0221 | -12.9 % | -0.0028 | -0.0072 |
+| `DYHe8XLX` | EXPRESS | 0.0172 | +0.1 % | -0.0007 | -0.0007 |
+| `GX2CAfNa` | SHITCOIN | 0.0161 | +22.7 % | +0.0028 | +0.0106 |
+| `55Vr2VpS` | EXPRESS | 0.0147 | +5.5 % | +0.0001 | +0.0020 |
+| `8bKtTZQ7` | QUALITY | 0.0104 | -3.2 % | -0.0013 | -0.0024 |
+| `7wqLRbHX` | MOONSHOT | 0.0144 | -0.6 % | -0.0008 | -0.0011 |
+| `Q1vecEMQ` | EXPRESS | 0.0104 | +3.3 % | -0.0002 | +0.0009 |
+| All 46 | | | | -0.0563 | -0.1043 |
+
+At 0.03 SOL the sum is -0.0765 and at 0.0735 SOL -0.1370. Wins go 12, 15, 16, 17 as the size grows, because the fixed cost is a smaller part of it. The trades themselves lost, so the larger size loses more SOL. This is the owner's choice of stake, not evidence of profit; profit has to come from the entries and exits.
+
+No size cut remains for a losing streak or a drawdown beyond the balance itself falling. Refusals and halts are as before. Report line: `balanceStake9725[…]` gives the balance, the stake, what was sealed and what cut it.

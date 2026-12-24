@@ -886,6 +886,13 @@ object JournalEconomicReplay6619 {
     @Synchronized
     fun repairOrphanedOpenLots6662(): Int {
         repairConfirmedLiveJournals8422()
+        return CanonicalPaperTransaction6486.onRepairedHistory9725 { settleOrphanedLots9725() } ?: run {
+            try { PipelineHealthCollector.labelInc("ORPHAN_REPAIR_WAITS_FOR_HISTORY_9725") } catch (_: Throwable) {}
+            0
+        }
+    }
+
+    private fun settleOrphanedLots9725(): Int {
         val replay = replay()
         if (replay.openBasisByPosition.isEmpty()) return 0
         val allBuys6697 = try {
@@ -1101,6 +1108,8 @@ object JournalEconomicReplay6619 {
         // [REBUILD_RECEIPT_GRACE_MS_8579] and its row's journal write is not in flight; 7360's lots were journal-short for hours.
         if (!receiptSettled8579(terminal.atMs, System.currentTimeMillis())) return skip("RECEIPT_YOUNG_8579")
         if (receipts.any { TradeHistoryStore.isEconomicEventWriteInFlight8579(it.idempotencyKey) }) return skip("JOURNAL_WRITE_IN_FLIGHT_8579")
+        // V5.0.9725 — the sale's own row is on disk: the replay this pass read is older than it. A second row is no repair.
+        if (TradeHistoryStore.isDurableEconomicEvent7371(terminal.idempotencyKey)) return skip("TERMINAL_ALREADY_DURABLE_9725")
         val receiptKeys = receipts.map { it.idempotencyKey }.toSet()
         // V5.0.7367 — a stale 6662 orphan refund the replay rejected is not a sale;
         // it must not block the receipt rebuild (the lot is still open because of it).

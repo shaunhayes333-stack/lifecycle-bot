@@ -48,7 +48,7 @@ object CanonicalPaperTransaction6486 {
         // An unchanged divergence retries every 30 minutes instead.
         val stuck7925 = lastRepair6692 != 0L && kotlin.math.abs(divergence6692 - lastRepairDivergence7925) < 1e-6 &&
             nowRepair6692 - lastRepair6692 < STUCK_REPAIR_BACKOFF_MS_7925
-        if ((lastRepair6692 == 0L || divergence6692 > 0.001) && !stuck7925 &&
+        if ((lastRepair6692 == 0L || divergence6692 > 0.001 || !historyRepaired9725) && !stuck7925 &&
             nowRepair6692 - lastRepair6692 >= CANONICAL_HISTORY_REPAIR_CADENCE_6692_MS &&
             lastCanonicalHistoryRepair6692Ms.compareAndSet(lastRepair6692, nowRepair6692)
         ) {
@@ -381,7 +381,30 @@ object CanonicalPaperTransaction6486 {
         return false
     }
 
-    fun repairCryptoHistory6659(): Boolean {
+    /**
+     * V5.0.9725 — true once a history repair wrote every missing row; false from the start of a pass until its end. While it is
+     * false the journal can hold a buy whose sale is still to be written back.
+     */
+    @Volatile private var historyRepaired9725 = false
+
+    /**
+     * V5.0.9725 §A_SALE_STILL_BEING_WRITTEN_BACK_IS_NOT_LOST. Runs [repair] only while no history repair is running and the last
+     * one finished; otherwise returns null at once. 9533 kept the reconcile pass from handing a half-repaired journal to the orphan
+     * repair, but startBot calls the orphan repair directly: on the 5.0.9724 smoke run it took sales not yet written back
+     * (seed_sell_3101 onward) for lost ones and wrote a second row for each. The copies filled the 10,000-row window, real rows
+     * fell out of it, and the paper account no longer matched its journal. The reconcile pass runs the same repair afterwards.
+     */
+    internal fun <T : Any> onRepairedHistory9725(repair: () -> T): T? {
+        if (!lock.tryLock()) return null
+        return try { if (historyRepaired9725) repair() else null } finally { lock.unlock() }
+    }
+
+    fun repairCryptoHistory6659(): Boolean = lock.withLock {
+        historyRepaired9725 = false
+        projectMissingHistory9725().also { historyRepaired9725 = it }
+    }
+
+    private fun projectMissingHistory9725(): Boolean {
         // V5.0.6697 — this is CROSS-ASSET history repair only. 6696 selected
         // every PAPER position, including SOLANA_TOKEN meme positions, and
         // projected a second CROSS_ASSET_CANONICAL_OPEN_6659 BUY over their

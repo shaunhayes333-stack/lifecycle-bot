@@ -94,7 +94,7 @@ object SmallStake9517 {
 
     fun line9517(): String {
         val wall = wallNow9517()
-        return "smallStake9517{wall=${if (wall.isFinite()) "%.4f".format(java.util.Locale.US, wall) else "-"} " +
+        return "smallStake9517{recordOnly9725 wall=${if (wall.isFinite()) "%.4f".format(java.util.Locale.US, wall) else "-"} " +
             "atWall=${atWall9517.get()} atLearnt=${atLearnt9517.get()} keptRiskSize=${keptRisk9517.get()} " +
             "last=${if (lastStake9517.isFinite()) "%.4f".format(java.util.Locale.US, lastStake9517) else "-"} " +
             "lanes=${lanes9517.entries.joinToString(",") { "${it.key}:${it.value.size}" }.ifBlank { "-" }}}"

@@ -45,8 +45,9 @@ class Aate9636SelfImproveTest {
 
     @Test fun theGateSealsWithTheSetupRecordInsideTheRiskSize() {
         val s = File("src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt").readText()
-        assertTrue(s.contains("val riskSafe9636 = riskSized"))
-        assertTrue(s.contains("riskSized = com.lifecyclebot.engine.truth.SetupStake9636.seal9636(lane,"))
+        // superseded by V5.0.9725 (R200, owner: "17% of balance") — the setup's record is kept beside the order; it no longer sizes it.
+        assertTrue(s.contains("if (!config.paperMode) com.lifecyclebot.engine.truth.SetupStake9636.seal9636(lane,"))
+        assertTrue(s.contains("laneStake9725, riskSized,"))
         val c = File("src/main/kotlin/com/lifecyclebot/engine/cortex/Cortex7885.kt").readText()
         assertTrue(c.contains("gradeBook8144.realisedSeriesBySetup9636(lane, mode)"))
     }

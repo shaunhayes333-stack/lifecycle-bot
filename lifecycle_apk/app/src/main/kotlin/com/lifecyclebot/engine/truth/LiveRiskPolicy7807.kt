@@ -584,6 +584,8 @@ object LiveRiskPolicy7807 {
         val laneOpenLive: Int,
         /** V5.0.8057 — quarter-Kelly share of equity the coin's PROVEN setup earns (0 = no proven edge). */
         val edgeKellyFrac8057: Double = 0.0,
+        /** V5.0.9725 (R200) — the owner's share of the live balance; the size before the hard caps. 0 = sized as before. */
+        val balanceStakeSol9725: Double = 0.0,
         /**
          * V5.0.8094 — the external ceiling (pool depth, curve, candidate wallet share) of an APPROVED proven
          * compounding target. 0 = an ordinary request: the decision never exceeds [upstreamSol].
@@ -711,8 +713,11 @@ object LiveRiskPolicy7807 {
         val raisedForFixedCost8269 = i.execMinSol > 0.0 && executableFloor8269.isFinite() &&
             executableFloor8269 > i.execMinSol + 1e-12
         val probeSize = maxOf(if (i.upstreamSol > 0.0) i.upstreamSol else 0.0, executableFloor8269)
+        // V5.0.9725 (R200) — a balance stake's cost is judged at the size it will be, not at the proposal it replaces.
+        val balance9725 = i.balanceStakeSol9725.isFinite() && i.balanceStakeSol9725 > 0.0
+        val costedSize9725 = if (balance9725) maxOf(minOf(i.balanceStakeSol9725, i.equitySol * b.maxPositionEquityFrac), executableFloor8269) else probeSize
         // V5.0.8153 — the round trip at the size is the realistic one when the caller supplies it (never below 7766's).
-        val cost0 = costAtSizePct8153(i, probeSize)
+        val cost0 = costAtSizePct8153(i, costedSize9725)
         // V5.0.9354 — the cost test reads the move the trade is held for (the plan's full target), not its first partial.
         val heldMove9354 = costTarget9354(firstTarget, i.planTargetPct)
         if (heldMove9354 > firstTarget) labels += "COST_TEST_ON_PLAN_TARGET_9354"
@@ -765,6 +770,8 @@ object LiveRiskPolicy7807 {
         var size = sizeFromInvalidation(i.equitySol, baseRisk8489, total, sizeStop9338, cost0)
         val cost1 = if (size > 0.0) costAtSizePct8153(i, size) else cost0
         size = sizeFromInvalidation(i.equitySol, baseRisk8489, total, sizeStop9338, cost1)
+        // V5.0.9725 (R200) — no lane, setup or book record scales a coin's order; every hard cap below still binds.
+        if (balance9725) { size = i.balanceStakeSol9725; labels += BalanceStake9725.LABEL_9725 }
         val laneCap = i.equitySol * b.maxPositionEquityFrac
         // V5.0.8337 — the impact cap is sized on the depth the trade moves (an active curve's virtual reserve), not real SOL.
         val impactLiq8337 = FieldManual7715.depthUsdForImpact8337(i.mint8329, i.liquidityUsd, i.solUsd)
@@ -789,10 +796,12 @@ object LiveRiskPolicy7807 {
             labels += if (netFrac0 <= 0.0) "KELLY_EDGE_CONSUMED_BY_COST_AT_SIZE_8153" else "KELLY_NET_OF_COST_AT_SIZE_8153"
         val riskBudget8094 = size
         if (kellySol > size) { size = kellySol; labels += "PROVEN_EDGE_COMPOUNDING_SIZE_8057" }
+        // V5.0.9725 (R200) — a setup's record does not raise the owner's share either.
+        if (balance9725 && size > riskBudget8094) { size = riskBudget8094; labels -= "PROVEN_EDGE_COMPOUNDING_SIZE_8057" }
         // V5.0.8094 — an ordinary request is still clamped to the upstream proposal; an APPROVED proven target may
         // exceed the proposal up to its own Kelly size, never above its external ceiling (depth, curve, wallet share).
         val upstreamCeil8094 = LiveSizeTarget8094.upstreamCeiling8094(i.upstreamSol, kellySol, i.compoundingCeilingSol8094)
-        if (upstreamCeil8094 > 0.0 && size > upstreamCeil8094 && !i.tradeOneRisk8489) size = upstreamCeil8094
+        if (upstreamCeil8094 > 0.0 && size > upstreamCeil8094 && !i.tradeOneRisk8489 && !balance9725) size = upstreamCeil8094
         val sizing8094 = if (i.edgeKellyFrac8057 > 0.0) {
             val hardLoss8094 = i.equitySol * hardPerTradeRiskCapFrac(i.equitySol) / ((sizeStop9338 + cost1) / 100.0).coerceAtLeast(0.005)
             val raw8094 = i.equitySol * i.edgeKellyFrac8057
