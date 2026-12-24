@@ -226,6 +226,9 @@ object TokenMetricStageRouter {
         val life9603 = if (current > 0.0 && !isEstablished7306(ts, mcap, liq, ageMin))
             try { com.lifecyclebot.engine.truth.CoinLife9603.observe9603(ts.mint, current, now, history9311.life, ageMin) } catch (_: Throwable) { null }
             else null
+        // V5.0.9724 — the same coin's last hour, by each price's own clock (CoinLife9603.flatHour9724)
+        if (life9603 != null) try { com.lifecyclebot.engine.truth.CoinLife9603.noteHour9724(ts.mint, current,
+            maxOf(ts.lastPriceUpdate, lastHistory?.ts ?: 0L), now, history9311.hour) } catch (_: Throwable) {}
         val pastPeak9603 = !rugProne && life9603?.pastPeak == true
         val tape8316 = if (rugProne || pastPeak9603 || lifecycleFade7401 || peakExhaustion || dumping || baseStart || midAccum || markup || freshLaunch ||
             baseAnyAge8473 || breakout8473) null

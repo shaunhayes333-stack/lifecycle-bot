@@ -1,12 +1,12 @@
 {
-  "version": "5.0.9723",
-  "baseline": "3508eda3dec3e13d4c6cb1eb8cb19e1c3e30dbeb",
+  "version": "5.0.9724",
+  "baseline": "ba3e0ad368629844586d605c183e11b1a251bb43",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "On 24 December every chain stream went dark with one refused Helius key, so coins being decided had no trade data. The same logs are served free by the public Solana node: reading launches, graduations and pool creations there first, and moving the per-coin socket there while Helius refuses, keeps the decision data arriving and spends no credits. That more data makes the trades profitable is not shown.",
+  "hypothesis": "Two of the owner's losing patterns have a cause in the coin's own record: buying a coin whose last hour barely moved, and a profit lock that is refused because another sale of the same coin holds the lock and then waits 3 s while the price falls. Waiting for the coin to move, and asking again 0.4 s after an unsent refusal, removes both. The runner hunter sent none of its own picks because a pooled average of other coins had set its allowance to 0 s; judging each pick on its own clock restores the on-time ones. That the trades then profit after costs is not shown.",
   "authority": {
-    "entry": "No gate, score or size changes. A launch or graduation can now be admitted from the chain itself through the same intake as PumpPortal, once per coin.",
-    "exit": "None changed. Held coins keep their per-coin trades while Helius refuses the key.",
-    "accounting": "None. Free-node bytes are no longer counted as Helius credits."
+    "entry": "A LIVE buy waits while every price of the coin's own last hour sits inside 4 % (R196). A runner-hunter pick scored within 15 s of its own bar is sent again (R107 amended); picks 15 s or later stay unsent. No other gate, score or size changes.",
+    "exit": "A profit lock refused with nothing signed is offered again after 0.4 s, up to 8 times (R197). Floor, trigger, quantity and slippage cap unchanged.",
+    "accounting": "None."
   },
   "regression_risks": [
     "The ladder seal is called but not assigned: check each live lot's stake is unchanged against 5.0.9712 and the rung rows still reconcile.",
@@ -18,19 +18,22 @@
     "A chain-costed coin that keeps falling now sells at its lane's real stop, up to 10 % lower in price than before. Compare each ONCHAIN_COST_8024 lot's fill, quote and sale on the phone; roll back if an entry price sits below its own quote by more than the route's slippage.",
     "The growth log starts again under a new key and may skip a real close delivered more than an hour late whose seal was lost. Compare its closes with the live journal on the next report.",
     "A held coin could lose its runtime row if a complete wallet read missed it. The rule needs a complete read an hour newer than the entry, no canonical row, no unresolved transaction and no freeze, and the wallet reconciler adopts a held coin again; check every LEFTOVER_HOLD_RETIRED_9722 mint against the wallet and roll back if one was held.",
-    "The public node promises no uptime and limits connections: compare ownFeed9723 launches with PumpPortal's, count reconnects per hour, and roll back if a coin PumpPortal named is missing from intake or if held coins lose their stream longer than on the parent."
+    "The public node promises no uptime and limits connections: compare ownFeed9723 launches with PumpPortal's, count reconnects per hour, and roll back if a coin PumpPortal named is missing from intake or if held coins lose their stream longer than on the parent.",
+    "The flat-hour wait can hold a coin that later runs: 26 of 350 such coins reached +10 % in the hour. Read each waited coin's grade in COIN LIFE and roll back if waited coins run as often as bought ones.",
+    "A faster lock retry can reach the sale doors more often. It is bounded to 8 per crossing and never follows a signed sell; roll back on any double sale or a rise in wallet reads per lock.",
+    "Hunter picks spend real money again. 33 on-time picks replayed on their own candles were positive only with their best coin and negative at the worst fill: read every HUNTER pick row on the phone (sent, landed, result) and roll back if the landed lots lose without a runner among them."
   ],
   "metrics": {
     "discovery": {
-      "mechanism": "Launches, graduations and pool creations are also read from the free node; the first source to name a coin admits it.",
-      "measure": "Per token: full mint, which source named it first, and the time between the two.",
+      "mechanism": "The runner hunter's on-time picks are sent instead of being held at a 0 s allowance.",
+      "measure": "Per token: full mint, bar close, lag, sent or not, and what became of it (HUNTER PICKS, ONE ROW EACH).",
       "acceptance": "Every coin PumpPortal names is still admitted; no coin is admitted twice.",
-      "missing": "No phone report for this build. Coverage was measured from a Linux client over minutes."
+      "missing": "No phone report for this build. Live effect unproven."
     },
     "buys": {
-      "mechanism": "Coins being decided keep their trade tape while Helius refuses the key.",
-      "measure": "Per token and lot: full mint, lane, first-heard clock, the held reason and the fill or refusal.",
-      "acceptance": "Every safety, sellability, economics, price-band and slippage refusal unchanged; no paired winner lost and no unexplained loss added among coins that previously deferred.",
+      "mechanism": "A live buy waits while the coin's own last hour stayed inside 4 %.",
+      "measure": "Per token: full mint, hour range at the wait, the first move out of the band and what the price did after.",
+      "acceptance": "Waited coins run less often than bought coins; no paired winner lost without explanation.",
       "missing": "No live fills on this build. Whether the buys are better is unproven."
     },
     "decision_delay": {
@@ -46,15 +49,15 @@
       "missing": "No phone report for this build. Live effect unproven."
     },
     "speed": {
-      "mechanism": "The looping sale of a coin nobody holds ends.",
+      "mechanism": "No direct change in this build.",
       "measure": "Blocking collections and blocked seconds per minute of uptime, MB allocated per minute, KB per LANE_ELECTION pass; before 213 / 543 s in 1,369 s, 4,783 MB a minute, 1,636 KB.",
       "acceptance": "All four fall against the 24 Dec report at a similar uptime, with no dropped record and no added failure.",
       "missing": "No phone report for this build. Live effect unproven."
     },
     "profit_capture": {
-      "mechanism": "No direct change in this build.",
-      "measure": "Follow each position from entry through floor arm, ratchet, breach, dispatch and confirmed sale.",
-      "acceptance": "Preserve winners and recovered exits. Require realized after-cost automated receipts and retain censored cases.",
+      "mechanism": "An unsent lock refusal is retried after 0.4 s instead of 3 s.",
+      "measure": "Per lot: peak, floor, net at the crossing, each refusal and retry, and the confirmed sale; before, 5f8DVe crossed at +10.7 % and sold at +4.6 %.",
+      "acceptance": "Lock sales land nearer the crossing price, with no double sale. Require realized after-cost automated receipts and retain censored cases.",
       "missing": "No phone report for this build. Live effect unproven."
     },
     "net_equity": {
@@ -82,6 +85,7 @@
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LiveCanonicalRecovery6686.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LiveFirst9269.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LiveJournalParent.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LiveProfitLock9499.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LossRecovery9593.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/MemoryBounds8144.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/MemoryGuard7977.kt",
@@ -94,6 +98,7 @@
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PositionProof8189.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PreBuyRead9163.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ProfitExitTruth8163.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ProfitFloorBook9499.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PumpLanding8288.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ReconcileRunner8144.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RunnerBank9499.kt",
@@ -102,9 +107,11 @@
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpecialistBrainBridge7542.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpecialistInputParity8527.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpecialistMarketInputs8522.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/StageHistory9311.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/StopMarkConfirm8418.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TokenLifecycleTracker.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TokenMetaCache.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TokenMetricStageRouter.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ToolkitSignalSheet.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TradeHistoryStore.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TradeLifecycle.kt",
@@ -139,6 +146,7 @@
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/sell/SellRouteEndpoint8144.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/sell/SellRouteProbe8144.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/sell/SellRouteVenueProbe8144.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/sell/StopFast8288.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/sell/StopLatencyCore8153.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/AccountingIntegrity7948.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/AdmissionHandoff8144.kt",
@@ -151,6 +159,7 @@
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalTerminalProof6699.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CatchHead9069.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinLife9603.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CompactTapeBuffer9650.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/DowntimeRecovery8430.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EconomicEventSchema6464.kt",
@@ -254,6 +263,7 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8527DowntimeRecoveryTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8546StrategyFamiliesTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8582BuyThePullbackTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8657PumpCurveOnlyTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8666BuyerFeedTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8773IntakeAndSocketsTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8863StartupLoadTest.kt",
@@ -332,6 +342,8 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9720EntryPriceWithoutFeesTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9721OldCloseTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9722LeftoverHoldTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9724FlatHourAndLockRetryTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9724HunterPickClockTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/GoldenTapeRegressionTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/HistoricalSourceContracts9330.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/LiveJournalParentTest.kt",
@@ -360,18 +372,19 @@
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DataOrchestrator.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/Aate9723OwnFeedTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PipelineHealthCollector.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/Aate9723OwnFeedTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeliusCreditEconomy7881.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/Aate9723OwnFeedTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/ChainLaunchFeed8179.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/Aate9723OwnFeedTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusCurveTape8354.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/Aate9723OwnFeedTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusSocketShare8191.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/Aate9723OwnFeedTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusWebSocket.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/Aate9723OwnFeedTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/OwnFeed9723.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/Aate9723OwnFeedTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/PumpFunWS.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/Aate9723OwnFeedTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9724FlatHourAndLockRetryTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LiveProfitLock9499.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9724FlatHourAndLockRetryTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ProfitFloorBook9499.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9724FlatHourAndLockRetryTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/StageHistory9311.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9724FlatHourAndLockRetryTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TokenMetricStageRouter.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9724FlatHourAndLockRetryTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/sell/StopFast8288.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9724FlatHourAndLockRetryTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9724FlatHourAndLockRetryTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinLife9603.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9724FlatHourAndLockRetryTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHunter9230.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9724HunterPickClockTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/PumpFunWS.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8657PumpCurveOnlyTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "882309c11516425129c6b63ff83f61873fab0aa027a3b077b2cf2628a81e55a6",
+    "tested_change": "519aa465e67e0023c2877aa7e745e931a8b90f5ff46fa299fc73510dfa18de4b",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],

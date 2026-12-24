@@ -18,6 +18,8 @@ internal object StageHistory9311 {
         val validCount: Int,
         val recentRealCount: Int,
         val life: CoinLife9603.Peak9603,
+        /** V5.0.9724 — the last hour's observed prices by five-minute slot, from the same rows; synthetic rows are not prices. */
+        val hour: CoinLife9603.Hour9724 = CoinLife9603.Hour9724(),
     )
 
     /** The reclaim rule consumes five valid prices in insertion order, including synthetic rows.
@@ -45,6 +47,7 @@ internal object StageHistory9311 {
     fun read(history: List<Candle>, nowMs: Long, realWindowMs: Long): Read {
         val trailing = ArrayList<Candle>(PRICE_WINDOW)
         val life = CoinLife9603.Peak9603()
+        val hour = CoinLife9603.Hour9724()
         var validCount = 0
         var recentRealCount = 0
         synchronized(history) {
@@ -55,9 +58,10 @@ internal object StageHistory9311 {
                 if (!candle.synthetic && nowMs - candle.ts in 0L..realWindowMs) recentRealCount++
                 if (trailing.size < PRICE_WINDOW) trailing.add(candle)
                 life.mark(candle.priceUsd, candle.ts)
+                if (!candle.synthetic && nowMs - candle.ts in 0L..3_600_000L) hour.mark(candle.priceUsd, candle.ts)
             }
         }
         trailing.reverse()
-        return Read(trailing, validCount, recentRealCount, life)
+        return Read(trailing, validCount, recentRealCount, life, hour)
     }
 }

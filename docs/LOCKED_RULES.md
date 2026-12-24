@@ -144,7 +144,7 @@ approval.
 | R104 | Opportunity first: read the coins that ran, coin by coin, on the tape's clock; never first-look timing, managed exit or averages | Owner 12 Dec 23:02 | Tape cap-cross +10-11 %/trade 12/12 days; hunter picks +15.4 %; launch edge +12.75 % |
 | R105 | Pump.fun authorities revoked by construction at the grab lane (the door still proves them on chain) | Owner 12 Dec 23:08 | 6 picks, 0 reached admission; SAFETY_AUTHORITY_UNPROVEN 3 |
 | R106 | A curve coin is costed on its own curve's trip, not the lane's median | Owner 12 Dec 23:08 | Lane medians measured on 0 curve trades; picks refused on economics |
-| R107 | A hunter pick is bought within the learned lag allowance of its bar's close on the chain clock; 15 s is the first-trade default, moved per lag bucket by its own graded picks (amended 9461) | Owner 12 Dec 23:31; 13 Dec 00:33 | Fill decay +21.8 % at 10 s to -2.3 % at 70 s; tape lag p50 20 s |
+| R107 | A hunter pick is bought within 15 s of its own bar's close on the chain clock; other coins' picks never move that limit (amended 9724: the pooled lag record is reported only) | Owner 12 Dec 23:31; 24 Dec "fix the hunter now" | 109 picks on their own candles: 6 of 33 on time and 3 of 76 late reached +300 %; the pooled record had set the limit to 0 s |
 | R108 | Fluid from the first trade: every learned or tuned behaviour starts at its designed default and moves with its own graded record; locks hold standards, owner rules and facts only; grades are counts of realised 25-200 % and 200 %+ winners. | Owner 13 Dec 00:33 / 00:35 | 9461 sweep of 9352-9460 |
 | R109 | Every scope has an allocation owner; the hunter self-trains and serves only on a paying walk-forward; doctrine stops start at 15 % and stops / takes follow exit regret; learned doors and the V3 score floor bind only on their target-exit record. | Owner 13 Dec 01:14 | 00:46 report (5.0.9460) |
 | R110 | In LIVE under memory pressure the labeler admits new observations under half its cap; nothing waiting is dropped. | Owner 13 Dec 01:36 | Heap map 00:46:11 |
@@ -349,6 +349,8 @@ R11/R18 checks for the current contract. Historical paragraphs above describe su
 **9459 addition.** R106: active SOL pump.fun curve coins charged their own itemised trip plus band gap.
 
 **9460 addition.** R107: hunter picks gated on the chain-clock age of their bar (15 s); lag histogram reported.
+
+**9724 amendment.** R107: the learned lag allowance (9461) is superseded as authority; the 15 s default stands for every pick.
 
 **9461 addition.** R108: Zero-exception sweep; fixes 9415, 9455, 9456 (timing doors), 9460; re-bases 9446/9457 evidence.
 
@@ -776,3 +778,10 @@ Owner, 24 December 2026: "the data in complete defer ... this shouldn't exist ..
 
 **9716: R195 is withdrawn.** The data-incomplete wait is back exactly as in 5.0.9714. The branch R195 loosened runs only for a coin with no supported setup record, no lane-specialist qualification and no positive edge forecast, so removing the wait admitted coins with no positive per-coin evidence; `Aate8521SetupAdmissionContinuityTest` caught it on CI. The per-coin grading that motivated it (data-deferred coins ran +100 % at 13 % against 12 % for the rest) shows only that waiting did not separate them, not that buying them pays.
 
+## R196. A coin that has not moved in its own last hour waits
+
+Owner, 24 December 2026: "fix the late buying and profit locks next as a priority!!!!" and "you can modify anyrule that is costing money and good trades". A live buy waits while every price of the coin's own last hour sits inside 4 %. The hour counts only when it was read: four or more five-minute slots over at least 20 minutes, the newest within one slot, by the price's own clock, so a stuck feed never reads as flat. An unread hour refuses nothing. The first price outside the band ends the wait. It reads no cost, lane, setup, cohort or other coin. Paper is unchanged.
+
+## R197. A profit lock refused before it was sent asks again at once
+
+Owner, as in R196. When the whole-position lock is refused with nothing signed, it is offered again 0.4 s later and its lease waits 0.25 s, up to 8 times for one crossing, then on the normal 3 s gap. A signed and unsettled sell, or one whose state cannot be read, is never asked again early. The floor, trigger, quantity and slippage cap do not change.

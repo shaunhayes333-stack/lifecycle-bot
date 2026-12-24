@@ -1094,7 +1094,7 @@ object PumpFunWS {
         val curveFrame8657 = pumpCurveFrame8657(j.optString("pool", ""), mint)  // V5.0.8657
         if (!curveFrame8657) nonPumpCurveFrame8657("CREATE")
         if (curveFrame8657) try {
-            PumpCurveKeys7269.remember(mint, j.optString("bondingCurveKey", ""))
+                            PumpCurveKeys7269.remember(mint, j.optString("bondingCurveKey", ""))
         } catch (_: Throwable) {}
         // V5.0.4168 — PumpPortal WS adaptive throttle. Drops
         // dust-mcap creates BEFORE they trigger the cascade

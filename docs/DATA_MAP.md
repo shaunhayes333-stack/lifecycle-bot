@@ -11309,3 +11309,33 @@ Who carries what (`OwnFeed9723`):
 - No gate, size, stop, lock or price rule changes. The report line is `ownFeed9723`.
 
 Smoke test of the parent, 5.0.9722 (failed on `heap_map`): the app ended with signal 6 at 08:46:42, 96 s after the restart, `global reference table overflow (max=51200)` raised from Android 11's own `JitCompileTask`, which keeps one class reference per method waiting to be compiled. The phone's exit history of 24 December lists no native crash. The restart check had passed over it, and the later memory-map request was refused by Android because that screen was already on top (`INTENT_FAILED`). The device checks now name every native death, fail on any that is not that exact platform stack, look again after the report is built, and open the map in a new task.
+
+## 5.0.9724. A coin that has not moved in an hour waits, and a refused profit lock asks again at once (R196, R197)
+
+Owner, 24 December: "fix the late buying and profit locks next as a priority!!!!".
+
+Late buys, on the bot's own looks (14 to 24 December, first look per coin, outcome one hour later):
+
+| Range of the coin's own last hour | Coins | Reached +10 % |
+|---|---|---|
+| under 4 % | 350 | 26 |
+| over 10 % | 713 | 302 |
+
+The gap holds in both halves of the period. Live lots bought in such an hour: `85cQsF` (1.7 %) and `2akXpu` (2.1 %), both lost. Rules on how near the hour's high the price sits were tested and separated nothing in both halves, so none was added. `CoinLife9603.Hour9724` keeps the low and high of twelve five-minute slots by the price's own clock; the wait (`LIFE_SPENT_9603_FLAT_HOUR_9724`) is graded per coin in the COIN LIFE section, so a coin that ran after it waited is shown.
+
+Profit lock, `5f8DVe`, 23 December, by its own marks: peak +33.5 %, floor +13.4 %. At +24.7 % the bank quarter was sent and took the sell lock. 1.4 s later the price was at +10.7 % and the whole-position lock was refused in 9 ms, with nothing signed. The quarter then cancelled itself because the floor was crossed, but the lock waited out its 3 s offer gap and sold at +4.6 %. Now the lock is offered again 0.4 s after a refusal, and its lease uses the short pre-route clock (`StopFast8288`).
+
+What was tested and not changed: the floor's level. On 72 live lots with one-minute candles, keeping 50 to 90 % of the peak and the sliding curve were replayed with both orders of high and low inside the minute. The sliding curve was worse in both (-98 and -176 points over the 72 lots) and no tighter floor was better in both. The six refused 2R slices of `7bRLMF` were the runner plan holding a runner, not a fault.
+
+Runner hunter (R107 amended). The hunter's allowance for a late pick was learned from all past picks pooled by lag. On the phone every bucket had closed (`pickLagLearned9461{allowMs=0 …}`), so none of its own picks was sent: 492 of 641 pick rows were late and the 149 sent were shadow fires. The allowance is now 15 s on the pick's own clock for every pick; the pooled record stays in the report as `pooledRecordOnly9724`. Each pick on its own one-minute candles, bought 8 s after its score, live stop and lock:
+
+| Scored after its bar | Coins | Reached +25 % | Reached +300 % | Won | Sum, by order of high and low |
+|---|---|---|---|---|---|
+| under 15 s | 33 | 11 | 6 | 9 | +558 to +857 |
+| 15 s or later | 76 | 16 | 3 | 9 to 10 | -661 to -982 |
+
+The on-time sum rests on one coin: without `4gK6jg` (+524 %) it is +34 to +333, and if every buy had filled at the minute's high it is -566. The rule therefore restores the standing 15 s limit and does not extend it. Late arrival remains open: most prints reached the phone 20 to 60 s after their chain time, while the same trades read from the free public node on 24 December arrived 1.7 s (median) and 4.7 s (95th percentile) after it.
+
+Also repaired: `PumpFunWS.launchFrame9723` keeps the exact curve-key line `Aate8657PumpCurveOnlyTest` reads; 5.0.9723 changed only its indentation. 5.0.9723's device run ended when Android 11's compiler queue filled the global reference table (the 5.0.9722 dump: 50,847 of 51,200 entries were classes). Neither the app nor the check is changed for that here, so it can recur.
+
+Not fixed here: `7wqLRb` took 191 s to sell because its sends did not land, during heavy memory pressure.

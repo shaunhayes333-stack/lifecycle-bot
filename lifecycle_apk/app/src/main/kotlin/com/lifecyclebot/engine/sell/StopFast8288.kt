@@ -205,7 +205,9 @@ object StopFast8288 {
             com.lifecyclebot.network.SignedTxLedger8085.historyFor8090(mint).any { it.side == "SELL" && it.createdAtMs >= leaseAt }
         } catch (_: Throwable) { true }
         val pre = preRoute8288(
-            emergency = try { ProtectiveExitClass7807.isEmergency(reason) } catch (_: Throwable) { false },
+            // V5.0.9724 — a profit lock refused before any quote ran waits on the same short clock (LiveProfitLock9499.refused9724)
+            emergency = try { ProtectiveExitClass7807.isEmergency(reason) ||
+                com.lifecyclebot.engine.LiveProfitLock9499.isLock(reason) } catch (_: Throwable) { false },
             result = result,
             lastStageIsLease = t.lastStage == SellRouteSpine8144.Stage8144.CLOSE_LEASE,
             failedSinceLease = t.failedSinceLease8288,

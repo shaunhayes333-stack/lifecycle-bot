@@ -26330,6 +26330,9 @@ if (hotExitHandledSweep) {
                         try { RungRefusal9134.begin9134() } catch (_: Throwable) {}
                         val receipt9134 = executor.requestPartialSellConfirmed6566(ts, fraction, reason, wallet, bal)
                         if (RunnerBank9499.bank(reason)) RunnerBank9499.result(reason, receipt9134.applied)
+                        if (!receipt9134.applied && !paper && LiveProfitLock9499.isLock(reason)) LiveProfitLock9499.refused9724(
+                            ts.mint, reason, receipt9134.authorityResult, signedOpen = try { TradeVerifier.activeSellSig(ts.mint) != null ||
+                                com.lifecyclebot.network.SignedTxLedger8085.unresolvedFor(ts.mint, "SELL") != null } catch (_: Throwable) { true })
                         if (!receipt9134.applied && !paper) try { RungRefusal9134.refused9134(ts.symbol, reason, receipt9134.authorityResult, refusal9510 = receipt9134.refusal9510) } catch (_: Throwable) {}
                         receipt9134.applied
                     }
