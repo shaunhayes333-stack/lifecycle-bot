@@ -248,7 +248,14 @@ object TokenMetricStageRouter {
         // launch age (8471: 55,765 UNKNOWN stagings; age=0m peakPos 0.96-1.00 runup 1-31 % bp 66-100 all UNKNOWN), so the
         // launch / markup desks were never routed them and no stage record was ever booked for them. The chart's own
         // position names them now — on real history (5+ prints) and an observed book (bp / sp read, not the 50 / 50 default).
-        val chart8473 = chartStage8473(history9311.recentRealCount, bookObserved8464, ageMin, currentVsPeak, runup, dd, bp, sp,
+        // V5.0.9727 — the same test on the coin's own trades while its stored price rows are too few to be a chart. It can
+        // only name a base or an early breakout: a coin that is neither reads as it did.
+        val shape9727: com.lifecyclebot.engine.truth.TapeStage8316.Shape9727? = if (history9311.recentRealCount >= CHART_MIN_PRINTS_8473) null else try {
+            com.lifecyclebot.engine.truth.TapeStage8316.shape9727(com.lifecyclebot.engine.truth.TradeTape8100.prints8128(ts.mint, now, 15L * 60_000L),
+                now, FlatChart8027.FLAT_WINDOW_MS)
+        } catch (_: Throwable) { null }
+        val chart8473 = chartStage8473(shape9727?.prints ?: history9311.recentRealCount, bookObserved8464, ageMin,
+            shape9727?.vsPeak ?: currentVsPeak, shape9727?.runupPct ?: runup, shape9727?.ddPct ?: dd, bp, sp,
             acute5m7425, liq, tapeLive = !(try { FlatChart8027.deadTape8476(ts.mint, now) } catch (_: Throwable) { true }))
         // A reported intrawindow rise is a lower bound on run-up, even before five local candles arrive.
         val flowMarkup = current > 0.0 && flow != null && flow.active && flow.buys >= 3 && flow.buyPct >= 55.0 && flow.move > 15.0 && flow.move < 70.0 &&
@@ -297,6 +304,7 @@ object TokenMetricStageRouter {
                 (if (stage == Stage.RUG_PRONE) " why8500=$rugWhy8500" else "") +
                 (if (breakout8473 && stage == Stage.CONTROLLED_MARKUP && !markup) " breakoutAtHigh8473" else "") +
                 (if (baseAnyAge8473 && stage == Stage.BASE_START && !baseStart) " baseAnyAge8473" else "") +
+                (if (shape9727 != null && chart8473 != null) " shapeFromTape9727=${shape9727.prints}" else "") +
                 (life9603?.takeIf { it.read }?.let { " life9603=${it.compact}" } ?: "") +
                 (tape8316?.let { " ${it.compact}" } ?: ""),
             lifeVsPeak = life9603?.share ?: Double.NaN, lifePeakAgeMin = life9603?.peakAgeMin ?: Double.NaN)
@@ -574,7 +582,8 @@ object TokenMetricStageRouter {
 
     internal fun entryRead8506(ts: TokenState, lane: String, nowMs: Long): Pair<LaneFit, String?> {
         // V5.0.9727 — every lane of one decision asks this of the same coin: one flow while its tape stands, one stage on it.
-        val tape9727 = com.lifecyclebot.engine.truth.TradeTape8100.state9727(ts.mint)?.stamp ?: 0L
+        val state9727: com.lifecyclebot.engine.truth.TradeTape8100.TapeState9727? = com.lifecyclebot.engine.truth.TradeTape8100.state9727(ts.mint)
+        val tape9727 = state9727?.stamp ?: 0L
         val flow = DecisionAnswers9727.of(DecisionAnswers9727.Metric.ENTRY_FLOW, ts.mint, ts, tape9727, nowMs) { EntryFlow8506.forMint(ts.mint, nowMs) }
         val key = stageKey9727(ts)
         val stage = if (key == 0L) snapshot(ts, nowMs, flow) else DecisionAnswers9727.of(DecisionAnswers9727.Metric.STAGE_ON_FLOW,

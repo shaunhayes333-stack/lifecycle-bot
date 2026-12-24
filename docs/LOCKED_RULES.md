@@ -838,3 +838,11 @@ Owner, 24 December 2026: "reassess rules as you go"; the cumulative engineering 
 Owner, 24 December 2026: "fix the late buying and profit locks next as a priority!!!!"; the cumulative engineering repair order ("follow the attached exactly"). A held coin's stop and lock survive a restart and only tighten. A stop does not wait for a second proof, a transaction that did not land is sent again at once, and a landed buy is published with its own cost.
 
 Changed with these on the same authority: R04, R20, R40, R109, R151, R155, R177, R194. Each carries its own 5.0.9727 history entry.
+
+## R212. One answer per metric per decision
+
+Owner, 24 December 2026: "theres too much being reread constantly that has no use or benefit"; "one answer for the same metric should answer all subsequent questions on the same metric in that decision." Inside one decision on one coin, the first answer for a metric serves every later question about it. New market data, a wait, a new price or one second ends that answer. A fact that cannot change is not read again, and nothing is read again when its source has not changed. Quotes, balances, stops and the check before a send are always read fresh.
+
+## R213. A cleaner read, not another refusal
+
+Owner, 24 December 2026: "the 8dea 8snt more denials is cleaner reads a better more profitable trades" A repair to what the bot reads must not add a refusal. A read nobody answered is recorded as unanswered, says nothing about the coin, and is asked again within about a minute. A coin whose own trades are on the tape is read from them before it is held as unread. A read a waiting decision needs may use the decision reserve.

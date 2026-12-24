@@ -68,6 +68,7 @@ object HeliusSwapCandles7819 {
     private const val MAX_JOBS_PER_HOUR = 720
     private const val MINT_RETRY_MS = 5L * 60_000L
     private const val EMPTY_RETRY_MS = 15L * 60_000L
+    private const val UNANSWERED_RETRY_MS_9727 = 60_000L
     private const val KEY_TTL_MS = 5L * 60_000L
     /** Dust trades price badly (fees and rounding dominate); not used for OHLC. */
     private const val MIN_TRADE_SOL = 0.001
@@ -99,6 +100,7 @@ object HeliusSwapCandles7819 {
     private val barsMerged = AtomicLong(0L)
     private val printsParsed = AtomicLong(0L)
     private val empty = AtomicLong(0L)
+    private val unansweredJobs9727 = AtomicLong(0L)
     private val httpErrors = AtomicLong(0L)
     private val budgetSkips = AtomicLong(0L)
     private val noKey = AtomicLong(0L)
@@ -186,10 +188,11 @@ object HeliusSwapCandles7819 {
         // V5.0.8549 — a near-decision coin gets a bounded priority lease: one page (100 credits), at most
         // [NEAR_LEASES_PER_HOUR_8549] an hour. 8542: without any lease its jobs were refused at the wire (147 local 429s).
         // V5.0.8950 — an UNKNOWN reading's read is one 100-credit page on SWAP_CANDLES' paced share: never the priority lease
+        // V5.0.9727 — and on the decision reserve once that share is spent (reserveStage9727)
         val onePage8950 = priority < PRIORITY_HELD_8284 && StageRead8950.pending8950(mint, nowMs)
         val nearLease8549 = priority == PRIORITY_NEAR_DECISION_8284 && !onePage8950 && claimNearLease8549(nowMs)
         val credits = if (nearLease8549) HeliusCreditEconomy7881.reserve8386(HeliusCreditEconomy7881.Consumer.SWAP_CANDLES, 100.0, true, nowMs)
-            else if (onePage8950) HeliusCreditEconomy7881.reserve8386(HeliusCreditEconomy7881.Consumer.SWAP_CANDLES, 100.0, false, nowMs)
+            else if (onePage8950) HeliusCreditEconomy7881.reserveStage9727(HeliusCreditEconomy7881.Consumer.SWAP_CANDLES, 100.0, nowMs)
             else HeliusCreditEconomy7881.reserve8386(HeliusCreditEconomy7881.Consumer.SWAP_CANDLES,
             200.0, priority >= PRIORITY_HELD_8284, nowMs)  // V5.0.8541 — the lease is the held chart's alone
         if (credits == null) {
@@ -410,13 +413,15 @@ object HeliusSwapCandles7819 {
         val prints = ArrayList<SwapPrint7819>()
         var before = ""
         var page = 0
+        var unanswered9727 = false
         while (page < maxPages) {
             page++
             // Correct Helius Enhanced History pagination is before-signature, NOT before.
             // A time floor excludes ancient transfers on very busy market accounts.
             val url = "$BASE/$marketAddress/transactions?api-key=$key&limit=$PAGE_LIMIT&gte-time=${(startedAt - WINDOW_MS) / 1000L}" +
                 if (before.isNotBlank()) "&before-signature=$before" else ""
-            val body = get(url, credits) ?: break
+            val body = get(url, credits)
+            if (body == null) { if (page == 1) unanswered9727 = true; break }
             pages.incrementAndGet()
             val arr = try { JSONArray(body.trim()) } catch (_: Throwable) { null } ?: break
             if (arr.length() == 0) break
@@ -425,6 +430,11 @@ object HeliusSwapCandles7819 {
             before = last?.optString("signature", "").orEmpty()
             val oldestMs = (last?.optLong("timestamp", 0L) ?: 0L) * 1000L
             if (before.isBlank() || arr.length() < PAGE_LIMIT || oldestMs <= 0L || startedAt - oldestMs >= WINDOW_MS) break
+        }
+        if (unanswered9727) {   // V5.0.9727 — nobody answered: that says nothing about the coin, and it is asked again soon
+            unansweredJobs9727.incrementAndGet()
+            nextAllowedMs[ts.mint] = System.currentTimeMillis() + UNANSWERED_RETRY_MS_9727
+            return
         }
         printsParsed.addAndGet(prints.size.toLong())
         tapeBackfill8307(ts.mint, prints, marketAddress)   // V5.0.8307 — the same paid page also fills the trade tape
@@ -669,21 +679,22 @@ object HeliusSwapCandles7819 {
     fun statusLine7819(): String =
         "requests=${requests.get()} jobs=${jobs.get()} pages=${pages.get()} prints=${printsParsed.get()} " +
             "served=${served.get()} barsDelivered=${barsDelivered.get()} merged=${barsMerged.get()} " +
-            "empty=${empty.get()} httpErr=${httpErrors.get()} budgetSkips=${budgetSkips.get()} noKey=${noKey.get()} noMarket8269=${noMarketAddress8269.get()} " +
+            "empty=${empty.get()} unanswered9727=${unansweredJobs9727.get()} httpErr=${httpErrors.get()} budgetSkips=${budgetSkips.get()} noKey=${noKey.get()} noMarket8269=${noMarketAddress8269.get()} " +
             "admission8386=$refused8386 inFlight=${inFlight.size} budget=${MAX_JOBS_PER_MIN}/min,${MAX_JOBS_PER_HOUR}/h,x${MAX_PAGES}pages backfillTaped8307=${backfillTaped8307.get()}"
 
     /** V5.0.8284 — Helius candles returned vs merged vs replaced vs kept, the local-tape path and coverage / time-to-feature. */
     fun statusLine8284(): String =
         "helius8284[returned=${barsDelivered.get()} merged=${barsMerged.get()} replaced=${heliusReplaced8284.get()} kept=${heliusKept8284.get()} " +
-            "coveredSkips=${coveredSkips8284.get()}] localTape8284[runs=${localTapeRuns8284.get()} unchanged9727=${localTapeUnchanged9727.get()} bars=${localTapeBarCount8284.get()} " +
+            "coveredSkips=${coveredSkips8284.get()}] localTape8284[runs=${localTapeRuns8284.get()} bars=${localTapeBarCount8284.get()} " +
             "changed=${localTapeChanged8284.get()} why{" + localTapeByReason8284.entries.sortedBy { it.key }.joinToString(",") { "${it.key}=${it.value.get()}" } +
-            "}] " + CandleCoverage8284.statusLine8284() + " " + PriceShapeBars8287.statusLine8287()
+            "}] localTapeUnchanged9727=${localTapeUnchanged9727.get()} " + CandleCoverage8284.statusLine8284() + " " + PriceShapeBars8287.statusLine8287()
 
     internal fun resetForTest() {
         inFlight.clear(); nextAllowedMs.clear(); admission8386.reset()
         requests.set(0L); jobs.set(0L); pages.set(0L); served.set(0L); barsDelivered.set(0L)
         barsMerged.set(0L); printsParsed.set(0L); empty.set(0L); httpErrors.set(0L); budgetSkips.set(0L); noKey.set(0L); noMarketAddress8269.set(0L)
         localTapeAt8284.clear(); localTapeRuns8284.set(0L); localTapeBarCount8284.set(0L); localTapeChanged8284.set(0L)
+        binnedTape9727.clear(); localTapeUnchanged9727.set(0L)
         localTapeByReason8284.clear(); coveredSkips8284.set(0L); heliusReplaced8284.set(0L); heliusKept8284.set(0L)
         onCandlesMerged8284Listener = {}
     }

@@ -11614,3 +11614,44 @@ Owner, 24 December 2026: "fix the late buying and profit locks next as a priorit
 A stop no longer waits for a second proof of the balance. A send that did not land is found from its block height and sent again. The profit floor is saved with the position, restored after a restart, and only rises.
 
 These paths are proven by controlled tests. No live sale has used them yet.
+
+## 5.0.9727. One answer per metric per decision (R212)
+
+Owner, 24 December 2026: "theres too much being reread constantly that has no use or benefit"; "one answer for the same metric should answer all subsequent questions on the same metric in that decision."
+
+Counted on the production calls of one three-lane decision over 24 generated coins. Asked is the number of times the same question was put.
+
+| Question | Asked per decision | After |
+|---|---|---|
+| The coin's input key | 265 | 1.5 (worked out) |
+| When was it born | 126 | 1.5 (worked out) |
+| Its supply | 87 | 1.3 (worked out) |
+| Its feature sheet, rebuilt | 12 | 1.5 |
+| Its life stage, rebuilt | 17 | 3.4 |
+
+All repeated calls: 224,883 per decision before, 68,720 after. 2,535 of 2,535 comparable verdicts on 120 generated coins and ten lanes are identical before and after (105 more differ between two runs of the same build).
+
+The first answer now serves the decision. It ends when a pass stage applies new data, after a read that waited, on a new price, and after one second. "Unknown" is an answer for the same instant only.
+
+Outside a decision, a token account's owner and an owner's program are read once in 30 minutes. A coin nobody holds is not asked again until somebody trades it, or for two minutes. A trade tape without a new print is not binned again, and a buyer book without a fresh print is not copied.
+
+A base also starts a new life (R207): a coin that faded, then traded twelve or more of its last fifteen minutes inside 1.6x, is staged from that base. A pooled record names no door of its own (R194, R206).
+
+These paths are proven by controlled tests. The phone has not run them yet.
+
+## 5.0.9727. A cleaner read, not another refusal (R213)
+
+Owner, 24 December 2026: "the 8dea 8snt more denials is cleaner reads a better more profitable trades"
+
+5.0.9724 report, 24 December. The commonest data hold was a life stage the bot could not read: 1,931 holds on EXPRESS, MOONSHOT, SHITCOIN and CORE, against 760 for a stale price.
+
+| Fault | Before | After |
+|---|---|---|
+| Coin has trades on the tape but few stored price rows | stage unread, coin held | the base and early-breakout tests read its trades; six trades over a minute at least |
+| Chart read refused by the bot's own budget | filed as "no trades", coin shut out 15 minutes | recorded as unanswered, asked again in a minute; no job starts when it cannot be sent |
+| Decision reserve (425k credits a day) | never usable: refused by the optional-work share first | pays for a waiting decision's or a held coin's chart page, while the day is under its ordinary pace |
+| First-block scan of a busy coin | newest 80 trades read as the launch; one buyer in the oldest slot read as holding 100 % | launch out of reach: unknown, not concentrated; not bought again |
+
+A coin whose trades show neither a base nor an early breakout reads as it did before. No threshold, floor or safety test changed. The daily credit budget is unchanged; more of it can be used.
+
+These paths are proven by controlled tests. The phone has not run them yet, so no trade result is claimed.

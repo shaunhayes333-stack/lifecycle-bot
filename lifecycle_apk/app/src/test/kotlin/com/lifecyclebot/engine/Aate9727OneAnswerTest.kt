@@ -72,6 +72,10 @@ class Aate9727OneAnswerTest {
         }
     }
 
+    private fun fields(sheet: Any): Map<String, String> = sheet.javaClass.declaredFields
+        .filter { !java.lang.reflect.Modifier.isStatic(it.modifiers) }
+        .associate { it.isAccessible = true; it.name to it.get(sheet).toString() }
+
     @Test fun `the gates of one decision read one stage and one feature sheet, and a new price is read anew`() {
         val now = System.currentTimeMillis()
         val ts = com.lifecyclebot.data.TokenState("DecisionSheet9727" + "1".repeat(23) + "pump", symbol = "ONE", name = "One")
@@ -83,7 +87,7 @@ class Aate9727OneAnswerTest {
             val (asked, _) = DecisionAnswers9727.counts()
             for (ms in 1L..20L) {
                 val next = gate(now + ms)
-                assertEquals(first.first.toString(), next.first.toString())
+                assertEquals("every field of the sheet", fields(first.first), fields(next.first))   // each lane holds its own copy
                 assertTrue("one stage", first.second === next.second)
             }
             assertEquals("nothing was read again", asked, DecisionAnswers9727.counts().first)

@@ -125,6 +125,11 @@ object BundleDetector {
 
     fun requestAsync7763(mint: String, symbol: String, heliusApiKey: String) {
         if (mint.isBlank() || heliusApiKey.isBlank() || cachedFresh7763(mint) != null) return
+        val now = System.currentTimeMillis()
+        if (now < (askAgainAt9727[mint] ?: 0L)) return
+        // V5.0.9727 — the bot's own tape already counts more trades than the page holds: its launch block is out of reach
+        val trades = try { com.lifecyclebot.engine.truth.TradeTape8100.executedCount8287(mint, now, 60L * 60_000L) } catch (_: Throwable) { null }
+        if (trades != null && trades >= PAGE_9727) { outOfReach9727.incrementAndGet(); return }
         if (inFlight7763.size >= 4 || !inFlight7763.add(mint)) return
         try {
             Thread({
@@ -134,6 +139,22 @@ object BundleDetector {
         } catch (_: Throwable) { inFlight7763.remove(mint) }
     }
     private const val CACHE_DURATION_MS = 30 * 60 * 1000L
+    /** The newest transactions one 100-credit page holds. */
+    private const val PAGE_9727 = 80
+    private const val UNANSWERED_RETRY_MS_9727 = 60_000L
+    private val askAgainAt9727 = java.util.concurrent.ConcurrentHashMap<String, Long>()
+    private val outOfReach9727 = java.util.concurrent.atomic.AtomicLong(0L)
+    private class Unanswered9727(why: String) : java.io.IOException(why)
+    private class Page9727(val rows: List<TokenTx>, val full: Boolean)
+
+    /**
+     * Pure (V5.0.9727): does a page of the newest transactions reach the coin's launch? Always when the coin has fewer than
+     * a page; a full page only when its oldest transaction ([oldestMs]) is as old as the coin ([birthMs]). A busy coin
+     * fills the page in seconds: its oldest slot there was read as the launch block, and the one buyer in it as a wallet
+     * holding 100 % of the launch.
+     */
+    internal fun reachesLaunch9727(full: Boolean, oldestMs: Long, birthMs: Long?): Boolean =
+        !full || (birthMs != null && birthMs > 0L && oldestMs > 0L && oldestMs <= birthMs + 2_000L)
     /**
      * V5.0.7881 — a launch block never changes, so a measured analysis is kept
      * for six hours; only an UNKNOWN one is retried on the 30-minute window.
@@ -213,6 +234,8 @@ object BundleDetector {
             afterInsert8169(System.currentTimeMillis())  // V5.0.8169 — prune stale / persist measured
             analysis
         } catch (e: Exception) {
+            if (askAgainAt9727.size > 4_000) askAgainAt9727.clear()
+            askAgainAt9727[mint] = System.currentTimeMillis() + UNANSWERED_RETRY_MS_9727
             ErrorLogger.warn(TAG, "Analysis failed for $symbol: ${e.message}")
             createUnknownAnalysis(mint, symbol, "Analysis failed: ${e.message}")
         }
@@ -242,10 +265,17 @@ object BundleDetector {
         if (!com.lifecyclebot.engine.KeyValidator.isUsableEnhancedHeliusKey(heliusApiKey)) {
             return createUnknownAnalysis(mint, symbol, "Helius Enhanced API key not configured")
         }
-        val transactions = fetchTokenTransactions(mint, heliusApiKey, limit = 80)
+        val page9727 = fetchTokenTransactions(mint, heliusApiKey, limit = PAGE_9727)
+        val transactions = page9727.rows
 
         if (transactions.isEmpty()) {
             return createUnknownAnalysis(mint, symbol, "No transactions found")
+        }
+
+        val birth9727 = try { com.lifecyclebot.engine.truth.CanonicalTokenBirthTime7440.resolve(mint)?.birthMs } catch (_: Throwable) { null }
+        if (!reachesLaunch9727(page9727.full, transactions.minOf { it.timestampSec } * 1_000L, birth9727)) {
+            outOfReach9727.incrementAndGet()
+            return createUnknownAnalysis(mint, symbol, "Launch block is older than the newest $PAGE_9727 transactions")
         }
 
         val txsBySlot = transactions.groupBy { it.slot }
@@ -392,10 +422,10 @@ object BundleDetector {
         mint: String,
         heliusApiKey: String,
         limit: Int,
-    ): List<TokenTx> {
+    ): Page9727 {
         // V5.0.7881 — 100 credits a call; paced on the economy's BUNDLE_SCAN share.
         if (!com.lifecyclebot.engine.truth.HeliusCreditEconomy7881.admit(
-                com.lifecyclebot.engine.truth.HeliusCreditEconomy7881.Consumer.BUNDLE_SCAN, 100.0)) return emptyList()
+                com.lifecyclebot.engine.truth.HeliusCreditEconomy7881.Consumer.BUNDLE_SCAN, 100.0)) throw Unanswered9727("credit pacing")
         val url = "https://api.helius.xyz/v0/addresses/$mint/transactions?api-key=$heliusApiKey&limit=$limit"
 
         val request = Request.Builder()
@@ -406,12 +436,11 @@ object BundleDetector {
         return try {
             client.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) {
-                    ErrorLogger.warn(TAG, "Helius API error: ${response.code}")
-                    return emptyList()
+                    throw Unanswered9727("Helius API error: ${response.code}")
                 }
 
                 val body = response.body?.string().orEmpty()
-                if (body.isBlank()) return emptyList()
+                if (body.isBlank()) throw Unanswered9727("blank answer")
 
                 val txArray = JSONArray(body)
                 val results = mutableListOf<TokenTx>()
@@ -466,11 +495,11 @@ object BundleDetector {
                     }
                 }
 
-                results.sortedBy { it.slot }
+                Page9727(results.sortedBy { it.slot }, full = txArray.length() >= limit)
             }
         } catch (e: Exception) {
-            ErrorLogger.warn(TAG, "Failed to fetch transactions: ${e.message}")
-            emptyList()
+            if (e is Unanswered9727) throw e
+            throw Unanswered9727("Failed to fetch transactions: ${e.message}")
         }
     }
 
@@ -591,6 +620,6 @@ object BundleDetector {
     }
 
     fun getCacheStats(): String {
-        return "BundleCache: ${analysisCache.size} tokens cached"
+        return "BundleCache: ${analysisCache.size} tokens cached launchOutOfReach9727=${outOfReach9727.get()}"
     }
 }

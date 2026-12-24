@@ -415,8 +415,13 @@ object HeliusCreditEconomy7881 {
         val execution = tier8452 == Tier.EXECUTION
         // V5.0.8452 — optional intelligence never takes more than its share of the day, reservation or not: the
         // 1-credit decision reads (mint accounts, supply, pools, holders) keep the rest.
+        // superseded in part by V5.0.9727 — "reservation or not": a request holding a decision lease has its credits set aside
+        // in the decision reserve, so it is not optional work. 24 Dec: 0 of the reserve's 425k were used in the day while the
+        // reads it exists for were refused here (7,082 unread stages asked, 211 answered).
+        val decisionLease9727 = reservation != null && reservation.decision8397 && reservation.dayAt == day.toString() &&
+            reservation.remaining8397() + 1e-9 >= cost
         if (tier8452 == Tier.ENRICHMENT && enrichmentCapped8452(byTier[Tier.ENRICHMENT]?.get(1) ?: 0.0, cost,
-                DAILY_BUDGET_CREDITS, dayFraction(nowMs))) {
+                DAILY_BUDGET_CREDITS, dayFraction(nowMs)) && !decisionLease9727) {
             refused8066.incrementAndGet(); enrichmentCapRefused8452.incrementAndGet(); return@synchronized false
         }
         var reserved = reservation?.let {
@@ -453,7 +458,24 @@ object HeliusCreditEconomy7881 {
      * Enrichment admission: true to spend [estCredits] on [consumer] now. A
      * refusal is the caller's cue to serve its cache or skip — never to retry.
      */
+    /** The consumers whose every request is an Enhanced history page: the wire counts them all in the ENRICHMENT tier. */
+    private val HISTORY_PAGES_9727 = setOf(Consumer.SWAP_CANDLES, Consumer.BUNDLE_SCAN, Consumer.CREATOR_HISTORY)
+
+    /**
+     * V5.0.9727 — would the wire refuse this request for the tier's share of the day ([enrichmentCapped8452])? Until now that
+     * was asked only once the job ran: 24 Dec, 440 of 462 chart reads were admitted, refused at the wire and booked as
+     * "this coin has no trades", and other coins were turned away for want of the slots they held.
+     */
+    internal fun wireWouldRefuse9727(consumer: Consumer, estCredits: Double, nowMs: Long): Boolean {
+        if (consumer !in HISTORY_PAGES_9727) return false
+        rollIfNewDay(nowMs)
+        return synchronized(this) {
+            enrichmentCapped8452(byTier[Tier.ENRICHMENT]?.get(1) ?: 0.0, estCredits, DAILY_BUDGET_CREDITS, dayFraction(nowMs))
+        }
+    }
+
     fun admit(consumer: Consumer, estCredits: Double, nowMs: Long = System.currentTimeMillis()): Boolean {
+        if (wireWouldRefuse9727(consumer, estCredits, nowMs)) { enrichmentCapRefused8452.incrementAndGet(); return false }
         if (exhaustedLatched8094(nowMs)) {
             try { PipelineHealthCollector.labelInc("HELIUS_EXHAUSTED_DEFERRED_8094_${consumer.name}") } catch (_: Throwable) {}
             return false
@@ -479,7 +501,7 @@ object HeliusCreditEconomy7881 {
      */
     fun admitPriority8307(consumer: Consumer, estCredits: Double, nowMs: Long = System.currentTimeMillis()): Boolean {
         if (admit(consumer, estCredits, nowMs)) return true
-        if (exhaustedLatched8094(nowMs)) return false
+        if (exhaustedLatched8094(nowMs) || wireWouldRefuse9727(consumer, estCredits, nowMs)) return false
         return try {
             rollIfNewDay(nowMs)
             val ok = synchronized(this) {
@@ -516,11 +538,25 @@ object HeliusCreditEconomy7881 {
 
     fun reserve8386(consumer: Consumer, estimate: Double, priority: Boolean, nowMs: Long): Reservation8386? = synchronized(this) {
         if (!(estimate > 0) || !estimate.isFinite()) return@synchronized null
+        if (wireWouldRefuse9727(consumer, minOf(estimate, 100.0), nowMs))   // a held or near-decision chart is paid from the reserve
+            return@synchronized if (priority) reserveDecision8397(consumer, estimate, nowMs) else null
         rollIfNewDay(nowMs)
         if (total + estimate > ordinaryLimit8397(DAILY_BUDGET_CREDITS, dayFraction(nowMs)))
             return@synchronized if (priority) reserveDecision8397(consumer, estimate, nowMs) else null
         val ok = if (priority) admitPriority8307(consumer, estimate, nowMs) else admit(consumer, estimate, nowMs)
         if (ok) Reservation8386(consumer, estimate, day.toString(), priority8397 = priority) else null
+    }
+
+    /**
+     * V5.0.9727 — the lease of one history page a waiting decision needs: the consumer's own paced share first, else the
+     * decision reserve, and that only while the day as a whole is under its ordinary pace, so the one-credit safety reads
+     * (8452: 26 allows, 0 buys when they were starved) never wait for it.
+     */
+    fun reserveStage9727(consumer: Consumer, estimate: Double, nowMs: Long): Reservation8386? = synchronized(this) {
+        reserve8386(consumer, estimate, false, nowMs)?.let { return@synchronized it }
+        rollIfNewDay(nowMs)
+        if (total + estimate > ordinaryLimit8397(DAILY_BUDGET_CREDITS, dayFraction(nowMs))) null
+        else reserveDecision8397(consumer, estimate, nowMs)
     }
 
     fun finish8386(reservation: Reservation8386) {

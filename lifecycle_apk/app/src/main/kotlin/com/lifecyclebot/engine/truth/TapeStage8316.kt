@@ -103,6 +103,38 @@ object TapeStage8316 {
         return Read8316(stage, offPeak, fromFirst, buyShare, buySol - sellSol, n, "tape8100")
     }
 
+    /** The coin's position against its own recent high and low, read from the trades that made it. */
+    class Shape9727(val prints: Int, val vsPeak: Double, val runupPct: Double, val ddPct: Double)
+    private const val SHAPE_MIN_SPAN_MS_9727 = 60_000L
+
+    /**
+     * Pure (V5.0.9727): the chart position from [prints] (oldest first), for a coin whose stored price rows are still too few.
+     * 24 Dec report: "stage unresolved" held coins 1,931 times on four lanes while their own trades were on the tape. The high
+     * and the low are the second most extreme trade, so one odd print makes neither; under a minute of trades is no chart.
+     * [Shape9727.prints] counts the trades inside [windowMs], the same window the stored rows are counted over.
+     */
+    fun shape9727(prints: List<TradeTape8100.Print8128>, nowMs: Long, windowMs: Long): Shape9727? {
+        var n = 0; var recent = 0
+        var firstAt = 0L; var lastAt = 0L
+        var last = 0.0
+        var hi = 0.0; var hi2 = 0.0
+        var lo = Double.MAX_VALUE; var lo2 = Double.MAX_VALUE
+        for (i in prints.indices) {
+            val p = prints[i]
+            if (p.priceOnly || !p.priceSol.isFinite() || p.priceSol <= 0.0 || p.atMs > nowMs) continue
+            if (n++ == 0) firstAt = p.atMs
+            lastAt = p.atMs
+            if (nowMs - p.atMs <= windowMs) recent++
+            last = p.priceSol
+            if (last >= hi) { hi2 = hi; hi = last } else if (last > hi2) hi2 = last
+            if (last <= lo) { lo2 = lo; lo = last } else if (last < lo2) lo2 = last
+        }
+        if (n < MIN_PRINTS_8316 || lastAt - firstAt < SHAPE_MIN_SPAN_MS_9727) return null
+        val peak = maxOf(hi2, last)
+        val low = minOf(lo2, last)
+        return Shape9727(recent, last / peak, (last / low - 1.0) * 100.0, (1.0 - last / peak) * 100.0)
+    }
+
     /** Pure: the same read from the launch tape's features (its whole-life buy share / net and price from first / peak). */
     fun classifyLaunch8316(f: LaunchTape7921.Feat?): Read8316? {
         if (f == null || f.trades8287 < MIN_PRINTS_8316 || !f.fromPeakPct.isFinite() || !f.fromFirstPct.isFinite()) return null

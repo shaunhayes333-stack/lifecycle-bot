@@ -27,6 +27,8 @@ class Aate8452HeliusBudgetTest {
         assertFalse(Economy.enrichmentCapped8452(20_000.0, 100.0, budget, 0.25))
     }
 
+    // V5.0.9727: a request holding a decision lease is paid from the decision reserve and is not optional work; every other
+    // enrichment request still meets the cap here first (Aate9727UnansweredReadTest drives both through the real door).
     @Test fun theCapSitsAtTheWireDoorForEveryEnrichmentRequest() {
         val s = File("src/main/kotlin/com/lifecyclebot/engine/truth/HeliusCreditEconomy7881.kt").readText()
         val wire = s.substring(s.indexOf("fun authorizeWire8397("), s.indexOf("fun budgetGated8066("))
