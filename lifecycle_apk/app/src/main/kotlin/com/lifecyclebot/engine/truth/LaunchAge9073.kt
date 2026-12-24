@@ -221,17 +221,24 @@ object LaunchAge9073 {
         idle9473 = null
     }
 
+    /** Pure: the free heap a pack of [n] rows asks for before it starts. */
+    internal fun packReserve9720(n: Int): Long = n * 4L * (FEATURES_9073.size + STOPS_9073.size) + 4L * 1024 * 1024
+
     private fun compact9473() {
         packDeferred9482 = false
         if (idle9473 != null || rows.size < 1024) return
         val rt = Runtime.getRuntime()
         // Leave space for the temporary encoded copy. Never drop rows on a failed attempt.
-        val reserve = rows.size * 8L * (FEATURES_9073.size + STOPS_9073.size + 8)
-        if (rt.maxMemory() - rt.totalMemory() + rt.freeMemory() < reserve + 16L * 1024 * 1024) {
+        // superseded by V5.0.9720 — the reserve was the rows' full raw size + 16 MB (34 MB for 40,000 rows), so the pack was put
+        // off exactly when the heap was full: 24 Dec (5.0.9719, heap 483 / 512 MB) packDeferred=true and 13.5 MB of rows stayed.
+        // LaunchPages9473 writes one 256-row page at a time and gives up when its pages reach the raw size, so its need is the
+        // pages alone; half the raw size + 4 MB, and an attempt that still runs out leaves the rows as they are.
+        if (rt.maxMemory() - rt.totalMemory() + rt.freeMemory() < packReserve9720(rows.size)) {
             packDeferred9482 = true
             return
         }
-        val packed = try { LaunchPages9473.pack(rows) } catch (_: Exception) { null } ?: return
+        val packed = try { LaunchPages9473.pack(rows) } catch (_: Exception) { null }
+            catch (_: OutOfMemoryError) { packDeferred9482 = true; null } ?: return
         idle9473 = packed
         rows = ArrayList()
     }
@@ -323,6 +330,8 @@ object LaunchAge9073 {
         loaded = true
         try {
             val f = file()?.takeIf { it.isFile } ?: return
+            // V5.0.9720 — a launch has up to five rows, each parsed with its own copy of the mint: one String per launch.
+            val mints9720 = HashMap<String, String>()
             f.bufferedReader().useLines { ls ->
                 for ((i, line) in ls.withIndex()) {
                     if (i == 0 && line.startsWith("#")) {
@@ -331,7 +340,11 @@ object LaunchAge9073 {
                         storedSpec9215 = decodeSpec9215(parts.getOrNull(2))   // V5.0.9215 — the last run's policy
                         storedTest9215 = Rec9073.decode(parts.getOrNull(3)); storedBase9215 = Rec9073.decode(parts.getOrNull(4)); continue
                     }
-                    decode9073(line)?.let { rows.add(it); known.add(it.mint) }
+                    decode9073(line)?.let { r0 ->
+                        val m = mints9720.getOrPut(r0.mint) { r0.mint }
+                        val r = if (m === r0.mint) r0 else Row9073(m, r0.bornMs, r0.ageS, r0.x, r0.doubled, r0.net)
+                        rows.add(r); known.add(m)
+                    }
                 }
             }
         } catch (_: Throwable) {}

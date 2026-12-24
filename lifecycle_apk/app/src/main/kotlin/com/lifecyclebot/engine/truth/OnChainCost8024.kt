@@ -33,13 +33,19 @@ object OnChainCost8024 {
     private const val FAIL_RETRY_MS = 5L * 60_000L
 
     /** One on-chain movement of the mint for the wallet owner. */
-    data class Move(val blockTime: Long, val slot: Long, val tokenRaw: BigInteger, val solLamports: Long)
+    data class Move(val blockTime: Long, val slot: Long, val tokenRaw: BigInteger, val solLamports: Long,
+                    /** V5.0.9720 — the part of a buy's SOL that bought no token: the network fee and the rent of an account it opened. */
+                    val overheadLamports9720: Long = 0L)
 
     /** A replay's end state: tokens still held and the SOL (lamports) they cost, plus the moves used. */
-    data class Replay(val heldRaw: BigInteger, val costLamports: Double, val buys: Int, val sells: Int, val transfersIn: Int)
+    data class Replay(val heldRaw: BigInteger, val costLamports: Double, val buys: Int, val sells: Int, val transfersIn: Int,
+                      /** V5.0.9720 — the same average cost without each buy's overhead: what the held tokens were bought for. */
+                      val swapLamports9720: Double = costLamports)
 
     enum class State { PENDING, READY, UNRECONCILED }
-    data class Result(val state: State, val costSol: Double, val heldRaw: BigInteger, val buys: Int, val sells: Int, val atMs: Long, val why: String)
+    data class Result(val state: State, val costSol: Double, val heldRaw: BigInteger, val buys: Int, val sells: Int, val atMs: Long, val why: String,
+                      /** V5.0.9720 — [costSol] without network fee and account rent; the coin's price comes from this, its P&L from [costSol]. */
+                      val swapSol9720: Double = Double.NaN)
 
     // ── pure ──
 
@@ -47,23 +53,51 @@ object OnChainCost8024 {
     fun replay8024(moves: List<Move>): Replay {
         var held = BigInteger.ZERO
         var cost = 0.0
+        var swap = 0.0
         var buys = 0; var sells = 0; var tIn = 0
         for (m in moves.sortedWith(compareBy<Move> { it.slot }.thenBy { it.blockTime })) {
             when {
                 m.tokenRaw.signum() > 0 -> {
-                    if (m.solLamports < 0L) { cost += -m.solLamports.toDouble(); buys++ } else tIn++
+                    if (m.solLamports < 0L) {
+                        val paid = -m.solLamports.toDouble()
+                        cost += paid; swap += (paid - m.overheadLamports9720.coerceAtLeast(0L)).coerceAtLeast(0.0); buys++
+                    } else tIn++
                     held += m.tokenRaw
                 }
                 m.tokenRaw.signum() < 0 -> {
                     val out = m.tokenRaw.negate().min(held)
-                    if (held.signum() > 0) cost -= cost * (out.toDouble() / held.toDouble())
+                    if (held.signum() > 0) { val share = out.toDouble() / held.toDouble(); cost -= cost * share; swap -= swap * share }
                     held -= out
                     sells++
-                    if (held.signum() == 0) cost = 0.0
+                    if (held.signum() == 0) { cost = 0.0; swap = 0.0 }
                 }
             }
         }
-        return Replay(held, cost.coerceAtLeast(0.0), buys, sells, tIn)
+        return Replay(held, cost.coerceAtLeast(0.0), buys, sells, tIn, swap.coerceAtLeast(0.0))
+    }
+
+    /** The most SOL one buy's fixed costs (fee, tip, account rent) can explain; a larger gap is not a fixed cost. */
+    private const val FIXED_COST_MAX_SOL_9720 = 0.0035
+
+    /**
+     * V5.0.9720 §FEES_ARE_NOT_THE_COINS_PRICE — the SOL the held tokens were bought for, which prices the entry.
+     *
+     * The chain cost is everything the wallet paid: swap, network fee, tip, account rent. That is the right cost for P&L and
+     * the wrong price for the coin. 17-24 Dec live, all six buys costed here opened 3.6-10.7 % above their own quote (a fixed
+     * 0.0008-0.0013 SOL on 0.011-0.023 SOL stakes; the 37 buys priced from their saved event: median +0.15 %), so every stop
+     * measured the coin from a price it never traded at: 4nudep "-8.1 %" was -0.2 % against its quote, 5ax5qw "-10.9 %" was
+     * -4.0 %, 64mWsE "-12.6 %" was -6.0 %, 2ZdKQh "-15.2 %" was -6.1 %. All five closed of those closed on a stop.
+     *
+     * [swapSol] (cost less fee and rent) is the upper bound; a tip is not itemised on chain, so when one buy made the holding
+     * the bot's own receipt [receiptSol] (what it sent to the swap) is used when it is lower and the gap to the chain cost is
+     * no more than a fixed cost can be. Nothing usable: the chain cost, as before.
+     */
+    fun priceBasisSol9720(costSol: Double, swapSol: Double, buys: Int, sells: Int, receiptSol: Double?): Double {
+        if (!costSol.isFinite() || costSol <= 0.0) return costSol
+        fun fixedCostGap(v: Double) = v.isFinite() && v > 0.0 && v <= costSol && costSol - v <= FIXED_COST_MAX_SOL_9720 * buys.coerceAtLeast(1) && v >= costSol * 0.5
+        var best = if (fixedCostGap(swapSol)) swapSol else costSol
+        if (buys == 1 && sells == 0 && receiptSol != null && fixedCostGap(receiptSol) && receiptSol < best) best = receiptSol
+        return best
     }
 
     /** Pure: does the replayed quantity match the wallet's on-chain balance (0.1% tolerance)? */
@@ -171,13 +205,14 @@ object OnChainCost8024 {
             val d = p.tokenDeltas[mint]?.rawDelta ?: continue
             if (d.signum() == 0) continue
             val wsol = p.tokenDeltas[WSOL]?.rawDelta?.longValueExact() ?: 0L
-            moves.add(Move(blockTime = at.second, slot = at.first, tokenRaw = d, solLamports = Math.addExact(p.solDeltaLamports, wsol)))
+            moves.add(Move(blockTime = at.second, slot = at.first, tokenRaw = d, solLamports = Math.addExact(p.solDeltaLamports, wsol),
+                overheadLamports9720 = p.feeLamports.coerceAtLeast(0L) + p.rentLamports9720.coerceAtLeast(0L)))
         }
         val r = replay8024(moves)
         return if (reconciles8024(r.heldRaw, walletRaw) && r.buys > 0) {
             reconciled.incrementAndGet()
             try { PipelineHealthCollector.labelInc("ONCHAIN_COST_RECONCILED_8024") } catch (_: Throwable) {}
-            Result(State.READY, r.costLamports / 1e9, walletRaw, r.buys, r.sells, now, "OK")
+            Result(State.READY, r.costLamports / 1e9, walletRaw, r.buys, r.sells, now, "OK", r.swapLamports9720 / 1e9)
         } else {
             unreconciled.incrementAndGet()
             try { PipelineHealthCollector.labelInc("ONCHAIN_COST_UNRECONCILED_8024") } catch (_: Throwable) {}

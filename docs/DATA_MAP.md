@@ -11245,3 +11245,21 @@ Hours export, 20 to 23 December: 8,859 priced coins; 1,037 rose 100 % or more af
 `HoursSlim9597.append9719` adds those traces (`kind9719=RUNNER_TRACE_8144`) and the kept price paths (`kind9719=RUNNER_CHART_9521`) to the end of the hours file, each record unchanged under `row`. A line without `kind9719` is an hours row as before.
 
 Read and left alone, each coin on its own path: the red-chart wait held 47 coins, one of which later doubled and three of which ended above cost; stalled at the high, 11, 0 and 1; safety, 78, 2 and 13; data incomplete, 117, 6 and 14. The exits in that file are the end of the row's horizon and not a managed sale.
+
+## 5.0.9720. Fees are not the coin's price
+
+A live buy that is costed from the chain (`ONCHAIN_COST_8024`) books everything the wallet paid: swap, network fee, tip, account rent. That total also became the entry PRICE, and every stop, profit lock and peak is measured from the entry price. Six live buys of 17 to 24 December took that path. Each opened above its own quote by a fixed 0.0008 to 0.0013 SOL, 3.6 to 10.7 % of these small stakes; the 37 buys priced from their saved event opened a median 0.15 % above.
+
+| coin | the bot measured at the sale | against its own quote |
+|---|---|---|
+| 64mWsE | -12.6 % | -6.0 % |
+| 4nudep | -8.1 % | -0.2 % |
+| FKw3bY | -13.9 % | -7.4 % |
+| 2ZdKQh | -15.2 % | -6.1 % |
+| 5ax5qw | -10.9 % | -4.0 % |
+
+All five closed on a stop. The sixth has no recorded sale. 5ax5qw was 19.3 % higher at its one-hour check and 2ZdKQh was 78.4 % lower; the other three have no later price on file, so what holding them would have paid is unknown.
+
+`OnChainCost8024.priceBasisSol9720` takes the network fee and the rent of an account the buy opened out of the price (read per transaction, `TxParseHelper.rentLamports9720`), and uses the bot's own sent amount when one buy made the holding and the gap is no larger than a fixed cost. The cost, and so every booked result, still holds all of it. Stop levels, locks and lanes are unchanged.
+
+Memory, from the 24 December heap map of 5.0.9719 (483 of 512 MB, threads blocked on collections 57 % of the time): the launch rows (13.5 MB) are packed when idle but the pack asked for 34 MB free and was put off for as long as memory was short, it now asks for what it uses; SQLite kept 6.3 MB of already written text alive, large text is now bound as bytes; repeated mints and recipe names in the launch and hunter rows are one copy each. Stored values and models are unchanged.

@@ -1004,6 +1004,10 @@ object LiveCanonicalRecovery6686 {
         return residualBasis7962(mark, b)
     }
 
+    /** V5.0.9720 — the bases that say what the bot itself sent to one swap (never an observed mark or a restored row). */
+    private val OWN_BUY_RECEIPTS_9720 = setOf(
+        "CANONICAL_PENDING_ENTRY_RESERVATION_7699", "DURABLE_LIVE_BUY_EVENT_7931", "HOST_TRACKER_SIGNED_BUY_7708", "LIVE_FINALIZED_JOURNAL_BASIS_7253")
+
     /** V5.0.8024 — the chain-reconciled basis: SOL the wallet actually paid for the tokens it holds now. */
     private fun chainBasis8024(mint: String, r: com.lifecyclebot.engine.truth.OnChainCost8024.Result?, amount: CanonicalTokenAmount, raw: Basis?): Basis? {
         if (r == null || r.state != com.lifecyclebot.engine.truth.OnChainCost8024.State.READY) return null
@@ -1011,15 +1015,19 @@ object LiveCanonicalRecovery6686 {
         val qty = amount.uiDoubleForDisplay()
         val solUsd = try { WalletManager.lastKnownSolPrice } catch (_: Throwable) { 0.0 }
         if (!qty.isFinite() || qty <= 0.0 || !solUsd.isFinite() || solUsd <= 0.0) return null
+        // V5.0.9720 — the full chain cost stays the cost; the entry price is what the swap itself paid (no fee, tip or rent).
+        val priceSol9720 = com.lifecyclebot.engine.truth.OnChainCost8024.priceBasisSol9720(
+            r.costSol, r.swapSol9720, r.buys, r.sells, raw?.takeIf { it.source in OWN_BUY_RECEIPTS_9720 }?.entryCostSol)
         try {
+            if (priceSol9720 < r.costSol) PipelineHealthCollector.labelInc("ONCHAIN_ENTRY_PRICE_WITHOUT_FEES_9720")
             ForensicLogger.lifecycle(
                 "ONCHAIN_COST_BASIS_8024",
-                "mint=${mint.take(12)} raw=${amount.raw} costSol=${"%.6f".format(r.costSol)} buys=${r.buys} sells=${r.sells} replaced=${raw?.source ?: "none"} action=adopt_live_at_chain_cost",
+                "mint=${mint.take(12)} raw=${amount.raw} costSol=${"%.6f".format(r.costSol)} priceSol9720=${"%.6f".format(priceSol9720)} buys=${r.buys} sells=${r.sells} replaced=${raw?.source ?: "none"} action=adopt_live_at_chain_cost",
             )
         } catch (_: Throwable) {}
         return Basis(
             entryCostSol = r.costSol,
-            entryPriceUsd = r.costSol * solUsd / qty,
+            entryPriceUsd = priceSol9720 * solUsd / qty,
             lane = raw?.lane?.ifBlank { null } ?: "WALLET_RECOVERED",
             openedAtMs = raw?.openedAtMs?.takeIf { it > 0L } ?: System.currentTimeMillis(),
             source = "ONCHAIN_COST_8024",

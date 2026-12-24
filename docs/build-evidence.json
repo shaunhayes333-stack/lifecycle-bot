@@ -1,12 +1,12 @@
 {
-  "version": "5.0.9719",
-  "baseline": "3fdf78e036cf59150f4a9b1d37cf7fe6e27bd349",
+  "version": "5.0.9720",
+  "baseline": "3e70bc160587f5c4b363df99d393cd18dc6d51cf",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "790 of the 1,037 coins that doubled after a look had a lane's yes with the double still ahead (hours export, 20 to 23 Dec), and the export does not name the later step that stopped them. The phone keeps that per coin (AdmissionRunnerTrace8144) and never exported it; the second-by-second price paths a profit-lock change must be proven on are in a separate file. Both now ride in the hours file. No trading behaviour changes.",
+  "hypothesis": "Six live buys costed from the chain opened 3.6 to 10.7 % above their own quote because fee, tip and rent were counted in the entry price; all five with a recorded sale closed on a stop at a real -0.2 to -7.4 % that the bot measured as -8.1 to -15.2 %. Pricing the entry from the swap alone removes that false loss; the booked cost is unchanged. Three lossless heap reductions ride with it.",
   "authority": {
-    "entry": "None added, removed or changed. An export only; no decision reads it.",
-    "exit": "Refresh protection inputs after five seconds. Bind clock, lease, receipt and balance to the active lot. Preserve stops, ratchet, executable quote and minimum proceeds. An unknown sale stays pending.",
-    "accounting": "Preserve unresolved journal records on disk. Reject ambiguous lot, timing and cost evidence. Retry confirmed delivery with matching identity. Missing proof never becomes a win."
+    "entry": "None added, removed or changed.",
+    "exit": "Stop, lock and trail levels unchanged. A chain-costed position's entry price no longer includes network fee, tip and account rent, so its exits measure the coin's own move. Downside: a coin that keeps falling is sold up to 10 % lower than before, at the level its lane already sets.",
+    "accounting": "Cost basis still holds everything the wallet paid; realised results unchanged. Preserve unresolved journal records on disk. Reject ambiguous lot, timing and cost evidence. Retry confirmed delivery with matching identity. Missing proof never becomes a win."
   },
   "regression_risks": [
     "The ladder seal is called but not assigned: check each live lot's stake is unchanged against 5.0.9712 and the rung rows still reconcile.",
@@ -14,23 +14,24 @@
     "A remembered answer could outlive its inputs. Each is tied to what it was made from (the finalized-close list object, the label revision and the first moment a label ages out, the entry's own expiry); the old and new code were run side by side on randomised inputs with no difference. Roll back on any verdict that differs for the same inputs.",
     "An expired candidate row is now dropped when its own coin is read or written, not when any coin is read. Watch residentLanes and READY handoffs per token; roll back on a lane that inherits an expired score.",
     "The effect on the phone is not measured. Compare collections, blocking time and allocation per minute with the 24 Dec report at a similar uptime; if they do not fall, the hypothesis is wrong and is recorded as such.",
-    "The hours file grows by up to 200 runner traces and the kept charts. If a record cannot be read it is left out and counted (HOURS_RUNNER_TRACE_FAILED_9719, HOURS_RUNNER_CHART_FAILED_9719); the hours rows are written first and stay."
+    "The hours file grows by up to 200 runner traces and the kept charts. If a record cannot be read it is left out and counted (HOURS_RUNNER_TRACE_FAILED_9719, HOURS_RUNNER_CHART_FAILED_9719); the hours rows are written first and stay.",
+    "A chain-costed coin that keeps falling now sells at its lane's real stop, up to 10 % lower in price than before. Compare each ONCHAIN_COST_8024 lot's fill, quote and sale on the phone; roll back if an entry price sits below its own quote by more than the route's slippage."
   ],
   "metrics": {
     "discovery": {
-      "mechanism": "No change in this build: it adds the per-coin record this outcome is judged on to the uploaded file.",
+      "mechanism": "No direct change in this build.",
       "measure": "Per token: full mint, facts at 15 s, creator, ticker origin, score, pick, two trades at live costs, and what became of each pick (not sent, sent, landed).",
       "acceptance": "Rows reconcile to the hunter's graded coins and picks one for one; no row decides anything; no unproven end is booked.",
       "missing": "No phone report for this build. Live effect unproven."
     },
     "buys": {
-      "mechanism": "No change in this build: it adds the per-coin record this outcome is judged on to the uploaded file.",
+      "mechanism": "No direct change in this build.",
       "measure": "Per token and lot: full mint, lane, first-heard clock, the held reason and the fill or refusal.",
       "acceptance": "Every safety, sellability, economics, price-band and slippage refusal unchanged; no paired winner lost and no unexplained loss added among coins that previously deferred.",
       "missing": "No phone report for this build. Live effect unproven."
     },
     "decision_delay": {
-      "mechanism": "No change in this build: it adds the per-coin record this outcome is judged on to the uploaded file.",
+      "mechanism": "No direct change in this build.",
       "measure": "Measure first hearing to decision including overdue and unanswered work.",
       "acceptance": "No older work displaced. Each complete interval below 10000 ms.",
       "missing": "No phone report for this build. Live effect unproven."
@@ -42,13 +43,13 @@
       "missing": "No phone report for this build. Live effect unproven."
     },
     "speed": {
-      "mechanism": "No change in this build: it adds the per-coin record this outcome is judged on to the uploaded file.",
+      "mechanism": "No direct change in this build.",
       "measure": "Blocking collections and blocked seconds per minute of uptime, MB allocated per minute, KB per LANE_ELECTION pass; before 213 / 543 s in 1,369 s, 4,783 MB a minute, 1,636 KB.",
       "acceptance": "All four fall against the 24 Dec report at a similar uptime, with no dropped record and no added failure.",
       "missing": "No phone report for this build. Live effect unproven."
     },
     "profit_capture": {
-      "mechanism": "No change in this build: it adds the per-coin record this outcome is judged on to the uploaded file.",
+      "mechanism": "A chain-costed lot's stops, locks and peak measure the coin's own move from what its swap paid.",
       "measure": "Follow each position from entry through floor arm, ratchet, breach, dispatch and confirmed sale.",
       "acceptance": "Preserve winners and recovered exits. Require realized after-cost automated receipts and retain censored cases.",
       "missing": "No phone report for this build. Live effect unproven."
@@ -206,7 +207,13 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8666BuyerFeedTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9069CatchHeadTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9247ReaderOnlyReadsTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9420EventlessFramesTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9420EventlessFramesTest.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LearningPersistence.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LiveCanonicalRecovery6686.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/execution/TxParseHelper.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HunterSelf9462.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchAge9073.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/OnChainCost8024.kt"
   ],
   "tests": [
     "ci/run_full_exit_refusal_9510.py",
@@ -330,15 +337,20 @@
     "tools/build_evidence.py",
     "tools/no_regression.py",
     "tools/paired_evidence.py",
-    "tools/test_no_regression.py"
+    "tools/test_no_regression.py",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9720EntryPriceWithoutFeesTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HoursSlim9597.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9719HoursRunnerRecordsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/ui/ReportCopyDialog8198.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9719HoursRunnerRecordsTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LearningPersistence.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9720EntryPriceWithoutFeesTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LiveCanonicalRecovery6686.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9720EntryPriceWithoutFeesTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/execution/TxParseHelper.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9720EntryPriceWithoutFeesTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HunterSelf9462.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9720EntryPriceWithoutFeesTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchAge9073.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9720EntryPriceWithoutFeesTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/OnChainCost8024.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9720EntryPriceWithoutFeesTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "b531eb5a04506d327d71a7e2a813eff5423fbcd27a450909d4b86101a9a4f428",
+    "tested_change": "9f4dbafbc9b0390f9d277cce7bb309f990e024a29090e0fb2fc1f3dcd660cf15",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
