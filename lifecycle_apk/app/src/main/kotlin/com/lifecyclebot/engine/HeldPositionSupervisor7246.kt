@@ -166,12 +166,10 @@ object HeldPositionSupervisor7246 {
             // reported 12 MISSING while the same report's exit feed had only 3.
             // Read it cache-only; do not create a second provider/refresh loop.
             val runtimeToken = try {
-                synchronized(BotService.status.tokens) {
-                    BotService.status.tokens[p.mint]
-                        ?: BotService.status.tokens.values.firstOrNull {
-                            it.mint.equals(p.mint, ignoreCase = true)
-                        }
-                }
+                BotService.status.tokens[p.mint]   // V5.0.9727 — read without the monitor
+                    ?: BotService.status.tokens.values.firstOrNull {
+                        it.mint.equals(p.mint, ignoreCase = true)
+                    }
             } catch (_: Throwable) { null }
             if (runtimeToken != null) {
                 consider(

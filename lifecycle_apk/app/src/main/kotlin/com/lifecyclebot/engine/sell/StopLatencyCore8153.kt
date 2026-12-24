@@ -184,7 +184,9 @@ object StopLatencyCore8153 {
         java.util.concurrent.ThreadFactory { r ->
             Thread(r, "AATE-StopLatency-EMRG-8153").apply { isDaemon = true; priority = Thread.MAX_PRIORITY - 1 }
         },
-        ThreadPoolExecutor.CallerRunsPolicy(),
+        // V5.0.9727 — was CallerRunsPolicy: a full lane ran a provider read on the selling thread, outside the sale's own read
+        // budget. parallelHeld8153 already skips a reader it could not start and answers from the others.
+        ThreadPoolExecutor.AbortPolicy(),
     ).apply { allowCoreThreadTimeOut(true) }
 
     /** Background prewarm: two min-priority threads, a bounded queue, overflow rejected (the next tick re-picks). */

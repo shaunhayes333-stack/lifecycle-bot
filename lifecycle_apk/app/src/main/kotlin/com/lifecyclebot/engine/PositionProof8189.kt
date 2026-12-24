@@ -159,7 +159,7 @@ object PositionProof8189 {
     }
 
     private fun hold8189(mint: String): String {
-        val ts = try { synchronized(BotService.status.tokens) { BotService.status.tokens[mint] } } catch (_: Throwable) { null } ?: return "NO_RUNTIME_ROW"
+        val ts = try { BotService.status.tokens[mint] } catch (_: Throwable) { null } ?: return "NO_RUNTIME_ROW"
         val lane = ts.position.tradingMode.trim().uppercase()
         val ev = try { LifecycleEvidence8189.evidenceFor8189(ts, lane) } catch (_: Throwable) { null }
         val held = try { LifecycleHold8065.holding8065(ts) } catch (_: Throwable) { false }

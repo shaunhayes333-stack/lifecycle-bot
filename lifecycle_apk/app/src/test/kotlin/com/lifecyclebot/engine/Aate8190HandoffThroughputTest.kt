@@ -26,8 +26,8 @@ class Aate8190HandoffThroughputTest {
     private fun cls(reason: String): Block8153 = HandoffRefusal8190.classify8190(reason,
         SpecialistOwnership7951.laneFitRefusal8132(reason), SpecialistOwnership7951.refusalIsJudgement8136(reason, fdg = false))
 
-    @Before fun setUp() { tk.resetForTests8153(); HandoffTrace8190.resetForTests8190(); ReceiverRecord8190.resetForTests8190() }
-    @After fun tearDown() { tk.resetForTests8153(); HandoffTrace8190.resetForTests8190(); ReceiverRecord8190.resetForTests8190() }
+    @Before fun setUp() { tk.resetForTests8153(); HandoffTrace8190.resetForTests8190() }
+    @After fun tearDown() { tk.resetForTests8153(); HandoffTrace8190.resetForTests8190() }
 
     // ── 1. refusal classification ──
 
@@ -133,27 +133,13 @@ class Aate8190HandoffThroughputTest {
         assertTrue(tasks.contains("HandoffRefusal8190.NATIVE_WAIT_PREFIX_8190 + r, nowMs,"))
     }
 
-    // ── 2. receiver record ──
+    // ── 2. V5.0.9727: a lane's past record never refuses a coin's hand-off ──
 
-    @Test fun receiverRecordIsUnsoundOnlyOnAGenuineLosingRecord() {
-        val nt = com.lifecyclebot.engine.cortex.LanePlaybook7907.NO_TRIGGER
-        val v = ReceiverRecord8190
-        assertEquals(v.DEFER_NO_STATE_8190, v.verdict8190(false, false, null, emptyList(), null, t0))
-        assertNull(v.verdict8190(true, true, "X", emptyList(), null, t0))
-        assertNull(v.verdict8190(true, false, null, emptyList(), null, t0))
-        assertEquals(v.DEFER_INPUTS_8190, v.verdict8190(true, false, nt, listOf("tape:UNKNOWN"), null, t0))
-        assertEquals(v.DEFER_INPUTS_8190, v.verdict8190(true, false, nt, listOf("tape:UNKNOWN"), t0 - 1_000L, t0))
-        // After the re-fetch grace the record is judged on the best data obtained.
-        // V5.0.8221 — a data gap older than the grace window is a PERSISTENT data gap (re-fetched, re-armed), never a losing record.
-        assertEquals(v.DEFER_DATA_GAP_PERSISTENT_8221, v.verdict8190(true, false, nt, listOf("tape:UNKNOWN"), t0 - v.INPUT_GRACE_MS_8190 - 1L, t0))
-        assertEquals(v.UNSOUND_8190, v.verdict8190(true, false, nt, emptyList(), null, t0))
-        assertEquals(v.UNSOUND_8190, v.verdict8190(true, false, "LAUNCH_CONTINUATION", listOf("tape:UNKNOWN"), null, t0))
-        assertEquals(v.DEFER_NO_STATE_8190, v.check8190("mint-nostate8190", "MOONSHOT", t0))
-        assertEquals(1L, v.counts8190()[v.DEFER_NO_STATE_8190])
+    @Test fun noLaneRecordStandsBetweenACoinAndItsReceiver() {
         val own = src("engine/SpecialistOwnership7951.kt")
-        assertTrue(own.contains("ReceiverRecord8190.check8190(mint, lane) != ReceiverRecord8190.UNSOUND_8190"))
-        assertTrue(own.contains("else -> ReceiverRecord8190.check8190(mint, l)"))
-        assertTrue(own.contains("if (ready && native8094 && !receiverRecordSound8094(mint, l)) {"))   // the 8094 guard stands
+        assertFalse(own.contains("ReceiverRecord8190"))
+        assertFalse(own.contains("\"RECEIVER_RECORD_UNSOUND_8094\""))
+        assertTrue(own.contains("ts.safety.isBlocked || ts.safety.hardBlockReasons.isNotEmpty() -> \"TOKEN_SAFETY_BLOCKED\""))   // the coin's own safety still does
     }
 
     // ── 4. live targets are scheduled in the next cycle ──

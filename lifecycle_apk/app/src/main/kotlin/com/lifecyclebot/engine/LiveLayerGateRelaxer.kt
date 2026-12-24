@@ -380,26 +380,22 @@ object LiveLayerGateRelaxer {
  *
  * Now the lane's own live record governs the soft-start multiplier (pure, [governed8327]):
  *   fewer than [MIN_N_8327] closes    unchanged (cold start: nothing to read)
- *   mean realised % < 0               REVERSED: the floor rises above 1.00, by up to half the configured relaxation
- *                                     ((1 - base) / 2, full at [FULL_N_8327] closes; base 0.85 -> up to ×1.075)
+ *   mean realised % < 0               1.00 (V5.0.9727: no loosening; other coins' losses never raise the bar above the lane's own)
  *   WR < [FADE_WR_8327]% (mean >= 0)  FADED: 1.00 (no loosening)
  *   otherwise                         unchanged
  * A multiplier already above 1.00 is never lowered. No threshold of the lane's own table is edited.
  */
 object LiveRecord8327 {
     private const val MIN_N_8327 = 3
-    private const val FULL_N_8327 = 7
     private const val FADE_WR_8327 = 35.0
 
     fun governed8327(softStart: Double, base: Double, rec: DoubleArray?): Double {
         if (rec == null || rec.size < 3) return softStart
         val n = rec[0]; val mean = rec[1]; val wr = rec[2]
         if (!n.isFinite() || n < MIN_N_8327) return softStart
-        if (mean.isFinite() && mean < 0.0) {
-            val w = ((n - (MIN_N_8327 - 1)) / (FULL_N_8327 - (MIN_N_8327 - 1)).toDouble()).coerceIn(0.0, 1.0)
-            val reversal = 1.0 + (1.0 - base.coerceIn(0.5, 1.0)) * 0.5 * w
-            return maxOf(softStart, 1.0, reversal)
-        }
+        // superseded by V5.0.9727 (R194) — a losing record took the bar ABOVE the lane's own (MOONSHOT 30 read 32 on seven closes, and
+        // refused 6AtZFx, +548 %, at 31 for other coins' losses). It still ends the loosening.
+        if (mean.isFinite() && mean < 0.0) return maxOf(softStart, 1.0)
         if (wr.isFinite() && wr < FADE_WR_8327) return maxOf(softStart, 1.0)
         return softStart
     }

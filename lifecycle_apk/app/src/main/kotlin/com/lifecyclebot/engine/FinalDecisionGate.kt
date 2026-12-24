@@ -2801,9 +2801,6 @@ object FinalDecisionGate {
             if (mode == TradeMode.LIVE) try {
                 PipelineHealthCollector.labelInc("FDG_INVENTORY_PRESSURE_EVAL_7432")
             } catch (_: Throwable) {}
-            // V5.0.7925 — LaneExpectancyDamper.admissionScoreFloorDelta (6838) already
-            // raises this lane's SCORE floor (CanonicalEntryFloor7266); adding it to the
-            // confidence floor here raised two bars for one verdict. Counted once there.
             // V5.0.6853 §CORRELATED_STUPIDITY_HAD_NO_VOICE_AT_ADMISSION — fourth term:
             // portfolio correlation heat. PortfolioHeatAI's whole stated purpose is
             // "you may think you have 5 positions but really you have one bet — throttle
@@ -2993,22 +2990,10 @@ object FinalDecisionGate {
         // to a standstill. Keep the lift for STANDARD/MOONSHOT/BLUECHIP
         // (where catastrophic slippage IS the dominant risk) but DO NOT
         // lift for SHITCOIN — its own lane gate suffices.
-        val WATCHLIST_FLOOR = try {
-            val wr = com.lifecyclebot.engine.LiveLayerGateRelaxer.currentLiveWrPct()
-            val liveN = com.lifecyclebot.engine.LiveLayerGateRelaxer.currentLiveTerminalCount()
-            // V5.0.4300 — do not let 3-5 bootstrap losses lift liquidity
-            // floors across non-SHITCOIN lanes. Paper-like learning needs
-            // early soft-start samples; hardening begins once n is meaningful.
-            val isWeakWr = wr < 30.0 && liveN >= 40
-            val isShitCoinLane = tradingModeTag == ModeSpecificGates.TradingModeTag.SHITCOIN
-            val gooseVerdict4523 = try { PatternGoldenGoose.edge(ts.name, ts.symbol).verdict } catch (_: Throwable) { TokenWinMemory.Verdict.NEUTRAL }
-            val learnedWinner4523 = gooseVerdict4523 == TokenWinMemory.Verdict.GOLD || gooseVerdict4523 == TokenWinMemory.Verdict.WINNER
-            val lifted = if (isWeakWr && !isShitCoinLane && !learnedWinner4523) maxOf(WATCHLIST_FLOOR_RAW, 8_000.0) else WATCHLIST_FLOOR_RAW
-            if (isWeakWr && !isShitCoinLane && learnedWinner4523) {
-                try { PipelineHealthCollector.labelInc("FDG_GOLDEN_GOOSE_WR_LIFT_BYPASS_4523") } catch (_: Throwable) {}
-            }
-            if (runnerLane8606) LaneAgeLiquidityScope8140.EXIT_SAFE_HARD_FLOOR_USD_8140 else lifted
-        } catch (_: Throwable) { WATCHLIST_FLOOR_RAW }
+        // superseded by V5.0.9727 (R194) — the $8,000 lift above (live win rate under 30 % on 40+ closes, waived for a coin whose NAME
+        // resembled past winners) made the bot's record on other coins the depth this coin needed. The floor is the coin's own;
+        // whether its pool can pay out THIS stake is measured by the depth, minimum-proceeds and exit-quote checks.
+        val WATCHLIST_FLOOR = if (runnerLane8606) LaneAgeLiquidityScope8140.EXIT_SAFE_HARD_FLOOR_USD_8140 else WATCHLIST_FLOOR_RAW
         // V5.9.696 — Per-trader execution floor override.
         // FluidLearningAI.getExecutionFloor() lerps $800→$10000 as learning progresses.
         // At ~35% learning it reaches ~$4480, which hard-blocks 94% of fresh pump.fun/

@@ -816,6 +816,11 @@ object LiveCanonicalRecovery6686 {
      * with no full-close Sell after it; top-ups of the same position are summed and
      * the entry price is quantity-weighted. Lane and positionId are the bot's own.
      */
+    /** The saved buy event's own position id, when that id is not already on the canonical book. */
+    internal fun savedLotId9727(source: String, identity: String): String? =
+        identity.takeIf { source == "DURABLE_LIVE_BUY_EVENT_7931" && it.startsWith("LIVE") &&
+            CanonicalPositionAuthority6441.getPosition(it) == null }
+
     private fun durableLiveBuyBasis7931(mint: String): Basis? = try {
         val rows = com.lifecyclebot.engine.truth.EconomicEventSchema6464.snapshot()
         val buys = rows.filterIsInstance<com.lifecyclebot.engine.truth.EconomicEventSchema6464.Buy>()
@@ -1387,7 +1392,9 @@ object LiveCanonicalRecovery6686 {
             if (!recoveryHoldingCurrent8527(mint, amount, holdingProofs8527[mint],
                     onRejected9466 = onOutcome9466?.let { report -> { reason -> report(mint, "RECOVER_$reason") } })) continue
             val safeIdentity = basis.identity.replace(Regex("[^A-Za-z0-9]"), "").takeLast(14).ifBlank { "basis" }
+            // V5.0.9727 — a lot rebuilt from its own saved buy event is that lot: under a new id its sale could never find its buy.
             val positionId = runtimePos?.positionId?.takeIf { it.isNotBlank() }
+                ?: savedLotId9727(basis.source, basis.identity)
                 ?: "LIVE_RECOVERED_6686:${mint.take(16)}:$safeIdentity"
 
             // V5.0.7454 — a stale live reservation may already have been
@@ -1424,6 +1431,7 @@ object LiveCanonicalRecovery6686 {
                 }
                 onOutcome9466?.invoke(mint, "RECOVER_QUARANTINE_${recovered7454.name}")
                 if (recovered7454 == CanonicalPositionAuthority6441.MutateResult.APPLIED) {
+                    com.lifecyclebot.engine.truth.AccountingIntegrity7948.onLiveLotOpened9727(quarantinedSameMint7454.positionId)
                     existingLive.add(mint)
                     repaired++
                     rehydrateRecoveredStub7370(status, mint, amount, basis)
@@ -1590,6 +1598,7 @@ object LiveCanonicalRecovery6686 {
 
             onOutcome9466?.invoke(mint, "RECOVER_OPEN_${result.name}")
             if (result == CanonicalPositionAuthority6441.MutateResult.APPLIED) {
+                com.lifecyclebot.engine.truth.AccountingIntegrity7948.onLiveLotOpened9727(positionId)
                 existingLive.add(mint)
                 repaired++
                 rehydrateRecoveredStub7370(status, mint, amount, basis)

@@ -144,6 +144,7 @@ object TradePath9074 {
         { com.lifecyclebot.engine.truth.OpportunityFirst9457.line9457() },
         { ModeLearning.status9465() },   // V5.0.9465 — entry-recipe coverage, separate LIVE/PAPER; existing lazy report only.
         { com.lifecyclebot.engine.truth.NetEdge8030.curveOwnCostLine9459() },   // V5.0.9459 — curve coins charged their own trip   // V5.0.9457 — the locked data-interpretation standard   // V5.0.9455 — one verdict per metric: later checks held vs still bound
+        { com.lifecyclebot.engine.truth.ChartTurn9727.line() },   // V5.0.9727 — coins judged again when their chart turned
         { com.lifecyclebot.engine.truth.ProofLanded9409.line9409() },   // V5.0.9409 — landed proofs that re-ran a deferred coin
         { com.lifecyclebot.engine.truth.FullHolderRead9410.line9410() },   // V5.0.9410 — the buy door's whole-holder-list reads
         { com.lifecyclebot.engine.truth.InputLanded9411.line9411() },   // V5.0.9411 — landed lane inputs that re-ran a deferred coin

@@ -97,7 +97,7 @@ class Aate9645DecisionEvidenceTest {
             assertEquals(minOf(50.0,maxOf(pos.second,100.0*(150.0/(100.0+run)-1.0))),actual,1e-10)
         }
         val path = File(engine,"truth/NetEdge8030.kt").readText().substringAfter("fun executableMove8153(")
-        assertTrue(path.indexOf("val read = StrategyMove8153.executableRemainder9645(points8529, pos8529)") in 0 until path.indexOf("val m = spentCutGraded9526("))
+        assertTrue(path.indexOf("val read = StrategyMove8153.executableRemainder9645(points8529, spentPos9727)") in 0 until path.indexOf("val m = spentCutGraded9526("))
         val adm = File(engine,"truth/CandidateAdmission8136.kt").readText()
         assertEquals(1,adm.split("entryClears8030(decisionGross, c.costPct, c.costMargin8391)").size - 1)
     }

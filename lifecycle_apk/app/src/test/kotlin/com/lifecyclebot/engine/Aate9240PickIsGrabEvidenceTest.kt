@@ -16,7 +16,7 @@ class Aate9240PickIsGrabEvidenceTest {
     @Test fun aPickIsForming() {
         val s = File("src/main/kotlin/com/lifecyclebot/engine/RunnerGrabLane8343.kt").readText()
         val leg = s.substringAfter("private fun evidenceLeg(ts: TokenState, nowMs: Long): String? {").substringBefore("\n    }\n")
-        assertTrue(leg.indexOf("RunnerHunter9230.liveFire9230(ts.mint, nowMs)") in 0 until leg.indexOf("RunnerGrab7967.grab7967(ts.mint, nowMs)"))
+        assertTrue(leg.indexOf("RunnerHunter9230.earnedFire9727(ts.mint, nowMs)") in 0 until leg.indexOf("RunnerGrab7967.grab7967(ts.mint, nowMs)"))
         assertTrue(s.contains("val gross = try { NetEdge8030.expectedGrossFor8153(ts, l, SETUP_8343, cost) }"))
         assertFalse(s.contains("RunnerHunter9230.fireRecord9230"))
         assertFalse(s.contains("pickMargin9341"))

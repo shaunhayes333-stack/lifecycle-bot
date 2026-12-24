@@ -153,54 +153,6 @@ object LaneExpectancyDamper {
         }
     }
 
-    /**
-     * V5.0.6838 §LEARNED_EXPECTANCY_MUST_GATE_ADMISSION — extra confidence points a
-     * lane must clear to be admitted, derived entirely from this damper's OWN
-     * already-computed multiplier. No new thresholds, no new data source.
-     *
-     * Operator diagnostic on 5.0.6835 showed the defect this closes: the canonical
-     * entry authority reported gates=3506 allows=3506 denies=0 while, at the same
-     * moment, this damper had concluded EXPRESS x0.18 and LosingPatternMemory had
-     * EXPRESS|S41-60 at losses=21 wins=1 meanPnl=-67%. EXPRESS was simultaneously
-     * the most heavily damped lane and one of the most heavily executed (31 execs,
-     * 3.8% WR). The learning was correct and simply had no way to refuse a trade —
-     * it could only make the same bad bet smaller.
-     *
-     * Shrinking alone is actively harmful: it drives the ticket under the executable
-     * minimum, so the whole candidate/FDG/mark/sizing pipeline is spent before the
-     * order is rejected (BELOW_MIN_NOTIONAL=124, SHITCOIN buyIntent=39 ->
-     * sizedExecutable=2). Raising the bar instead rejects the cohort early.
-     *
-     * Deliberately a score floor rather than a refusal. A hard refusal removes the
-     * lane's ability to gather non-probe evidence, so its win rate can never recover
-     * and the damper can never lift — the failure mode already documented in
-     * BleederLaneProbation6747. A floor still admits genuinely strong setups, so the
-     * lane keeps earning the evidence that un-damps it.
-     *
-     * Multiplier tiers map straight onto the constants above:
-     *   <= CATASTROPHIC_MIN_MULT (0.08) -> +25  (>=20 closes, <=8% WR, <=-20% mean)
-     *   <= MIN_MULT (0.18)              -> +15  (bleeder: <=-12% mean over >=8 closes)
-     *   <  0.36                         -> +8   (moderate shaping)
-     *   otherwise                       ->  0   (healthy / unshaped lanes unchanged)
-     */
-    fun admissionScoreFloorDelta(lane: String?): Double {
-        if (lane.isNullOrBlank()) return 0.0
-        val m = try { sizeMultiplier(lane) } catch (_: Throwable) { 1.0 }
-        if (!m.isFinite() || m >= 1.0) return 0.0
-        // V5.0.7775 — continuous, not three steps. At this wallet every live order
-        // already sits on the routable minimum (LIVE_ABS_FLOOR_LIFT / OK_MIN_PROMOTED
-        // lift the shrunken size back up), so a multiplier above 0.36 changed
-        // nothing: PROJECT_SNIPER ran x0.88 at -18% a trade and kept taking its
-        // weakest band. Where size cannot shrink, the lane's own record raises the
-        // bar it must clear instead: 1 - m of the way to the old +25 ceiling
-        // (x0.88 -> +5, x0.75 -> +10, x0.36 and below -> +25). Never a refusal; a
-        // strong setup still clears, so the lane keeps earning the evidence that
-        // lifts it. Field Manual §8: risk follows the measured edge.
-        return ((1.0 - m) * ADMISSION_DELTA_PER_UNIT_7775).coerceIn(0.0, 25.0)
-    }
-
-    private const val ADMISSION_DELTA_PER_UNIT_7775 = 40.0
-
     fun statusLine(): String = try {
         val map = snapshot()
         val env6679 = try { if (RuntimeModeAuthority.isPaper()) "PAPER" else "LIVE" } catch (_: Throwable) { "LIVE" }

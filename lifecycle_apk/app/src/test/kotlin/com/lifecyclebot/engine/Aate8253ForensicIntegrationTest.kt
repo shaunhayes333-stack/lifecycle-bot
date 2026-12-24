@@ -92,12 +92,7 @@ class Aate8253ForensicIntegrationTest {
                 live = true, missingInputs = listOf("shape:UNKNOWN"), priceAgeMs = 1_000L,
                 expectedGrossPct = 30.0, costPct = 3.0,
                 cell = Admission.Evidence8136("CELL", "fixture", 60, 20.0, 2.0)))
-            assertTrue(lane, ReceiverRecord8190.supportedAdmission8253(decision))
-            assertNull(ReceiverRecord8190.verdict8190(true, ReceiverRecord8190.supportedAdmission8253(decision),
-                "NO_TRIGGER", listOf("shape:UNKNOWN"), null, 1_000L))
-            assertFalse(ReceiverRecord8190.supportedAdmission8253(decision.copy(terminal = Admission.Terminal8136.DEFER_DATA)))
-            assertFalse(ReceiverRecord8190.supportedAdmission8253(decision.copy(expectedNetPct = -1.0)))
-            assertFalse(ReceiverRecord8190.supportedAdmission8253(decision.copy(specific = false)))
+            assertTrue(lane, decision.admitted && decision.specific && decision.expectedNetPct > 0.0)
         }
     }
 

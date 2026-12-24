@@ -11549,3 +11549,68 @@ Each live exit now records its own flow (`COINEXIT_9452 ... flow60s{...}`, `exit
 
 The lane multiplier no longer moves a stop, a take or a target. It read 1.00 in the last four reports, so today's levels do not change. The owner's 19 December choice of automatic exit promotion (R191) stands; it has never fired.
 
+## 5.0.9727. A coin meets its own lane and its own score (R206, R194, R109)
+
+Owner, 24 December 2026: "reassess rules as you go"; "no average fucking testing"; the cumulative engineering repair order ("follow the attached exactly").
+
+Seven inputs read other coins' results and moved this coin's own bar, score or size of pool:
+
+| Input | Before | Now |
+|---|---|---|
+| Lane desk refusal ahead of the final admission | refused on the receiving lane's record | the coin goes to admission |
+| V3 score bar | raised by the lane's past closes | the lane's own bar |
+| `LiveRecord8327` | a losing lane's bar x1.075 (MOONSHOT 30 to 32) | the lane's own bar at most |
+| `NativeScoreFloor8528` | losing bands raised the bar up to 20 points | recorded, not applied |
+| Name theme (`PatternGoldenGoose`) and look-alike setups | up to -35 points, a refusal in SHITCOIN, a size cut in MOONSHOT | a paying group may add; a losing one takes nothing |
+| Pool depth for non-runner lanes | $8,000 while the live win rate is under 30 % | the coin's own floor |
+| Lane pause begun in paper | held in live while the lane lost | released in live |
+
+Of the runners the bot heard and did not buy, `6AtZFx` (+548 %) scored 31 against 30 raised to 32. `FVc3iu` (+1,750 %) and `3vSAGA` (+1,118 %) scored 29 and would still be refused by MOONSHOT's own bar. The depth lift and the paused lane refused no coin in the reports on file; they are removed as the same defect.
+
+The V3 score barely separates coins that ran from coins that did not. Taking the raise off is not a claim that lower scores win.
+
+## 5.0.9727. The chart is read as it is now (R207, R177, R20, R151)
+
+Owner, 24 December 2026: "reassess rules as you go"; "you can modify anyrule that is costing money and good trades"; the cumulative engineering repair order ("follow the attached exactly").
+
+A chart refusal stood until the coin's next ordinary turn, and a closed one-minute candle outranked the trades after it. `ChartTurn9727` judges a refused coin again when its own trades turn. The plan's three "has not turned" waits accept that turn. The other plan waits stand.
+
+The consumed move ran from the coin's first price, so a coin that had rested for a quarter of an hour still read as spent. It now runs from the base: 12 or more traded minutes of the last 15, high no more than 1.6 times the low. Of coins on a base, 5 of 7 reached +25 % before -20 %; without one, 16 of 48.
+
+MOONSHOT's near-high refusal was checked the same way and is unchanged. Of 14 refused coins with full candles, chosen without looking at the outcome, 8 fell 20 % first and 2 rose 25 % first. The one on a base (`6mfa9H`) fell 33 %.
+
+A launch fire no longer passes a coin whose own trades are falling.
+
+## 5.0.9727. A hunter pick earns its passes (R208, R04, R40, R155)
+
+Owner, 24 December 2026: "reassess rules as you go"; "no average fucking testing"; the cumulative engineering repair order ("follow the attached exactly").
+
+A pick passed lane floors, cost tests and learned doors by being a pick. Of 38 forward picks graded one by one, 4 won. A pick is still found, graded and offered to every lane. It passes a door only when its own fire has earned it.
+
+## 5.0.9727. Missing facts are asked for once, first, and for the coin that needs them (R209)
+
+Owner, 24 December 2026: "reassess rules as you go"; the cumulative engineering repair order ("follow the attached exactly").
+
+38 runners were held out of SHITCOIN and 36 out of PROJECT_SNIPER because their age was unread. The birth reader finished 344 of 1,565 walks. Every coin made by pump.fun's present create instruction names one account no ordinary trade names, so one read of that account finds the birth. 15 of 22 of those coins answered on 24 December. The other 7 are not pump.fun coins and keep the older walk. The row is still proven by its InitializeMint.
+
+The pool-lock reader refused new coins while old ones waited: 3,672 refused against 735 read in one report. It has four readers, takes the newest first, and drops the oldest when 32 wait.
+
+## 5.0.9727. The owner's own trades teach the bot nothing (R210)
+
+Owner, 24 December 2026: "reassess rules as you go"; the cumulative engineering repair order ("follow the attached exactly").
+
+18 of the week's 454 live lots were closed by hand and entered every learner that had no check of its own. A buy from the BUY button was stored under the coin's scanner source and could not be told from the bot's. The button now marks the entry, and the shared record publishes both kinds as not trainable. Cash totals do not change.
+
+## 5.0.9727. A held coin: its stop, its sale and its receipt (R211)
+
+Owner, 24 December 2026: "fix the late buying and profit locks next as a priority!!!!"; the cumulative engineering repair order ("follow the attached exactly").
+
+| Sale | Rule to landing | Where the time went |
+|---|---|---|
+| `3wKcXU` XMASDAY | 122.5 s | 94.7 s from the call to the first send |
+| `5mvYp9` PAWSEVE | 82.7 s | first transaction never landed, 47.8 s |
+| `ESDSyW` Zhdun | 71.4 s | first transaction never landed, 54.3 s |
+
+A stop no longer waits for a second proof of the balance. A send that did not land is found from its block height and sent again. The profit floor is saved with the position, restored after a restart, and only rises.
+
+These paths are proven by controlled tests. No live sale has used them yet.

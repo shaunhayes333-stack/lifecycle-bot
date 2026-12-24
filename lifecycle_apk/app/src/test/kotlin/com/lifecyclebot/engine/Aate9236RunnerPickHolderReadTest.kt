@@ -19,7 +19,7 @@ class Aate9236RunnerPickHolderReadTest {
         assertTrue(i > 0 && j > i)
         assertTrue(g.substring(i, j).contains("if (!firing) return null"))
         assertTrue(g.substring(i, j).contains("if (!singleJudged9020(witnessed.top1Pct, witnessed.top1UnnamedPct).isFinite()) return null"))
-        assertTrue(g.substring(i, j).contains("com.lifecyclebot.engine.truth.RunnerHunter9230.liveFire9230(mint, nowMs)"))
+        assertTrue(g.substring(i, j).contains("com.lifecyclebot.engine.truth.RunnerHunter9230.earnedFire9727(mint, nowMs)"))
         assertTrue(PreTradeHardGate.launchHolderBlock9219(12.0) == "TOP_HOLDER_CONCENTRATION")
         assertTrue(PreTradeHardGate.launchHolderBlock9219(6.0) == null)
     }
@@ -29,7 +29,7 @@ class Aate9236RunnerPickHolderReadTest {
         assertTrue(g.contains("?: return pickChainSingle9349(mint, nowMs)"))
         val i = g.indexOf("internal fun pickChainSingle9349(mint: String, nowMs: Long): Double? {")
         val body = g.substring(i, g.indexOf("\n    }", i))
-        assertTrue("only a live pick", body.contains("RunnerHunter9230.liveFire9230(mint, nowMs)") && body.contains("return null"))
+        assertTrue("only a live pick", body.contains("RunnerHunter9230.earnedFire9727(mint, nowMs)") && body.contains("return null"))
         assertTrue("only a fresh complete chain read", body.contains("OnChainHolderConcentration7379.peek8522(mint, SAFETY_FRESH_MS, nowMs)?.top1UnnamedPct"))
         assertTrue("a coin that is not a live pick has no such read", PreTradeHardGate.pickChainSingle9349("NotAPick1111111111111111111111111111111pump", System.currentTimeMillis()) == null)
     }

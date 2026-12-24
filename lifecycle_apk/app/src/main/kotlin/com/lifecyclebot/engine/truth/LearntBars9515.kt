@@ -56,6 +56,12 @@ object LearntBars9515 {
     /** Pure: the Moonshot bar from the learnt floor and the win-rate nudges, which may lower it and never raise it. */
     fun scoreBar9515(learnt: Int, winRateNudge: Int): Int = (learnt + minOf(0, winRateNudge)).coerceAtLeast(0)
 
+    /**
+     * Pure (V5.0.9727, R194): the part of a score change read from OTHER coins' results (name theme, similar-setup graph) that
+     * may touch this coin's score. A losing group takes nothing off it; a paying one may still add.
+     */
+    fun groupNudge9727(delta: Int): Int = maxOf(0, delta)
+
     /** MoonshotTraderAI: a score the old nudged bar refused and the learnt bar admits. */
     fun noteScore9515(score: Int, learntBar: Int, nudgedBar: Int) {
         if (score in learntBar until nudgedBar) scoreLetThrough.incrementAndGet()

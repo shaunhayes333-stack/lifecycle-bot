@@ -109,8 +109,11 @@ class Aate9465SetupAuthorityTest {
             repeat(60) { GateOutcome8418.fileTarget9462("SHEET_AVOID_8323", "EXPRESS", -12.0, "wrong$it", 3_000L + it) }
             assertFalse("the short key belongs to a different book", A.recordDoor9256(c, 4_000L)("SHEET_AVOID_8323"))
             repeat(60) { GateOutcome8418.fileTarget9462(key, "EXPRESS", -12.0, "target$it", 5_000L + it) }
+            // superseded by V5.0.9727 (R194) — the sheet judges the setup's other coins: it refuses this one no more.
+            assertFalse(A.recordDoor9256(c, 6_000L)("SHEET_AVOID_8323"))
+            com.lifecyclebot.engine.truth.PerCoinTruth9256.pooledRecordOnly9708 = false
             assertTrue(A.recordDoor9256(c, 6_000L)("SHEET_AVOID_8323"))
             assertEquals("SHEET_AVOID_8323", A.decide8136(c, A.recordDoor9256(c, 6_000L)).reason)
-        } finally { GateOutcome8418.resetForTests8418() }
+        } finally { com.lifecyclebot.engine.truth.PerCoinTruth9256.pooledRecordOnly9708 = true; GateOutcome8418.resetForTests8418() }
     }
 }

@@ -114,6 +114,18 @@ class DexscreenerApi {
     fun getBestPair(mint: String): PairInfo? = getBestPairInternal("solana", mint, allowDexPaprika = false)
 
     /**
+     * V5.0.9727 — P0-01: the read of a coin whose own tape is complete (OwnTape9727): created in front of us minutes ago and
+     * its price a chain tick: every trade it ever had is on its own tape, so its first decision does not wait on this host
+     * (5.0.9724: 961 of 9,610 passes waited 0.4-4.8 s here). The answer is asked for in the batch lane and used once it lands.
+     */
+    fun knownPairElseAsk9727(mint: String): PairInfo? {
+        val cached = pairCache["solana|$mint"]
+        if (cached != null && System.currentTimeMillis() - cached.timestamp in 0L until CACHE_TTL_MS) return cached.pair
+        try { com.lifecyclebot.engine.DexBatchLane8287.enqueue8287(mint) } catch (_: Throwable) {}
+        return cached?.pair
+    }
+
+    /**
      * V5.0.6544 — chain-aware DexScreener hydration for Crypto Universe.
      * This does not change MemeTrader's Solana-specialized getBestPair(mint).
      */

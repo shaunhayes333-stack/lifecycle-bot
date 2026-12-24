@@ -121,7 +121,11 @@ class Aate7948AccountingTest {
         val integrity = src("engine/truth/AccountingIntegrity7948.kt")
         assertTrue(integrity.contains("EconomicEventSchema6464.restoredBuy9644(row.positionId, row.signature)"))
         assertFalse(integrity.contains("WalletManager.getWallet("))
-        assertFalse(integrity.contains("EconomicEventSchema6464.recordBuy("))
+        // V5.0.9727 — one writer: the proved buy no route booked, never beside an existing buy leg, under the receipt's own key.
+        assertEquals(1, integrity.split("EconomicEventSchema6464.recordBuy(").size - 1)
+        val missing = integrity.substringAfter("internal fun writeMissingReceipt9727(").substringBefore("internal fun sweepMissingReceipts9727(")
+        assertTrue(missing.indexOf("any { it is EconomicEventSchema6464.Buy }) return false") in 0 until missing.indexOf("EconomicEventSchema6464.recordBuy("))
+        assertTrue(missing.contains("idempotencyKey = \"buy_live_tx_\$sig\""))
     }
 
     // ── host projection (5 canonical vs 4 host) ──────────────────────────────

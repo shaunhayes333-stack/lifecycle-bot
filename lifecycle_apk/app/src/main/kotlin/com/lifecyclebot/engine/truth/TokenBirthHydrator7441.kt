@@ -41,6 +41,8 @@ object TokenBirthHydrator7441 {
         @Volatile var lastTouchedMs: Long = System.currentTimeMillis(),
         var shortAttempts9645: Int = 0,
         var shortFull9645: Boolean = false,
+        /** V5.0.9727 — times the create-only account was asked for this mint; [CREATE_ONLY_DONE_9727] once it answered. */
+        var createOnlyAsks9727: Int = 0,
     ) {
         // The 200-row head read is an existing trading read. One unanswered
         // attempt may be retried under the cap, never paginated around it.
@@ -394,7 +396,12 @@ object TokenBirthHydrator7441 {
         // V5.0.9513 — one short newest-first signature page (keyless rungs first: free, or 1 credit on Helius) before the
         // 100-credit oldest-first read: a young launch's whole history fits on it, and its oldest row is proven exactly as below.
         val spent9645 = com.lifecyclebot.network.DataBudget9369.spent9369()
+        // V5.0.9727 — a pump.fun mint's birth is one small read whatever its age; any other mint is asked it only when the short
+        // page did not end (a suffix-less pump.fun mint is found there), before the 100-credit read and the page walk.
+        val pumpName9727 = try { com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint) } catch (_: Throwable) { false }
+        if (pumpName9727 && createOnlyBirth9727(mint, state)) return
         if (state.canAskShort9645(spent9645) && shortPage9513(mint, state)) return
+        if (!pumpName9727 && createOnlyBirth9727(mint, state)) return
         // 9597 rejects our untagged 1,000-row pages and Helius history locally
         // after the cap. Do not consume public-RPC slots on known refusals, lose
         // the one oldest-first attempt or misreport them as provider failures.
@@ -549,6 +556,55 @@ object TokenBirthHydrator7441 {
     private val shortNotEnded9513 = java.util.concurrent.atomic.AtomicLong(0L)
     private val shortNoAnswer9513 = java.util.concurrent.atomic.AtomicLong(0L)
 
+    /**
+     * V5.0.9727 §THE_CREATE_IS_THE_ONLY_USE_OF_ONE_ACCOUNT — repair order P0-08. 5.0.9724: 1,565 birth walks, 344 resolved; 28 of the
+     * missed runners were held out of SHITCOIN on NATIVE_AGE_UNOBSERVED (4zNvaR +860 % scored 85, 8SvRb9 +347 % scored 85), because a busy
+     * coin's create lies behind thousands of its own trades. pump.fun's create_v2 names the mint's "mayhem-state" address for
+     * EVERY coin (published program definition), and no trade of an ordinary coin names it again: its signature list is one row, the create.
+     * Read on chain 24 Dec for the coins the report had left unproven: 4zNvaR, 8SvRb9, 3hZDcU, B5hLR9, FoZeKd, 3NB4NW, 5CHnBZ, BfaFcj,
+     * 6dC6bN, A1LcKs each returned one row; a coin that did trade in Mayhem mode returned its full list with the create last.
+     * The row is not trusted by itself: it is proven by the same InitializeMint check as every other birth.
+     */
+    internal const val MAYHEM_PROGRAM_9727 = "MAyhSmzXzV1pTf7LsNkrNwkWKTo4ougAJ1PPg47MD4e"
+    private const val CREATE_ONLY_DONE_9727 = 9
+    private val createOnlyAsked9727 = java.util.concurrent.atomic.AtomicLong(0L)
+    private val createOnlyFound9727 = java.util.concurrent.atomic.AtomicLong(0L)
+    private val createOnlyNone9727 = java.util.concurrent.atomic.AtomicLong(0L)
+
+    /** Pure: the address create_v2 names for [mint] and an ordinary coin's trades never do, or null for a malformed mint. */
+    internal fun createOnlyAccount9727(mint: String): String? = try {
+        com.lifecyclebot.network.PumpCurveKeys7269.base58Decode7392(mint.trim())?.takeIf { it.size == 32 }?.let {
+            com.lifecyclebot.network.PumpCurveKeys7269.findProgramAddress7392(listOf("mayhem-state".toByteArray(), it), MAYHEM_PROGRAM_9727)
+        }
+    } catch (_: Throwable) { null }
+
+    /** True when the create-only account answered and the proof has run; false falls through to the reads after it. */
+    private fun createOnlyBirth9727(mint: String, state: Progress): Boolean {
+        if (state.historyComplete8527 || state.createOnlyAsks9727 >= 2) return false
+        val account = createOnlyAccount9727(mint) ?: return false
+        state.createOnlyAsks9727++
+        val rpcs = try { RuntimeProviderAuthority6685.marketReadCandidates8359(null, "getSignaturesForAddress") } catch (_: Throwable) { emptyList() }
+        for (rpc in rpcs) {
+            createOnlyAsked9727.incrementAndGet()
+            val page = fetchPage(rpc, account, null) ?: continue
+            val scan = scanPage8144(rows8144(page), PAGE_LIMIT)
+            if (!shortPageEnds9513(scan)) {
+                state.createOnlyAsks9727 = CREATE_ONLY_DONE_9727   // not a create_v2 mint, or an unfinished list: the older reads decide
+                createOnlyNone9727.incrementAndGet()
+                return false
+            }
+            state.createOnlyAsks9727 = CREATE_ONLY_DONE_9727
+            state.first8951 = true
+            state.oldestOkSig8418 = scan.oldestOkSignature8418
+            state.oldestBlockMs = minOf(state.oldestBlockMs, scan.oldestBlockMs)
+            state.lastTouchedMs = System.currentTimeMillis()
+            createOnlyFound9727.incrementAndGet()
+            proveAndPublish8418(rpc, mint, state)
+            return true
+        }
+        return false
+    }
+
     /** Pure (V5.0.9513): may a short page's [scan] end the birth read (complete history, a successful oldest row with a time)? */
     internal fun shortPageEnds9513(scan: PageScan8144): Boolean =
         scan.complete && scan.oldestOkSignature8418.isNotBlank() && scan.oldestOkSlotNoTime == 0L && scan.oldestBlockMs != Long.MAX_VALUE
@@ -579,6 +635,7 @@ object TokenBirthHydrator7441 {
     /** PumpDataCost9513's line: short pages asked / complete (birth answered without the 100-credit read) / not ended (full, empty or untimed) / no rung answered. */
     fun shortPageLine9513(): String = "shortPage9513{asked=${shortAsked9513.get()} complete=${shortComplete9513.get()} " +
         "notEnded=${shortNotEnded9513.get()} noAnswer=${shortNoAnswer9513.get()} rows=$SHORT_PAGE_9513} " +
+        "createOnly9727{asked=${createOnlyAsked9727.get()} found=${createOnlyFound9727.get()} notCreateV2=${createOnlyNone9727.get()}} " +
         "birthWait9645{walksHeldForData=${budgetHeld9645.get()} queueGe10s=${slowQueue9645.get()} workerGe10s=${slowRead9645.get()} " +
         "pageRungs{governor=${governorHeld9645.get()} local=${synthetic9645.get()} answered=${pageAnswer9645.get()} failed=${pageFailure9645.get()}}}"
 

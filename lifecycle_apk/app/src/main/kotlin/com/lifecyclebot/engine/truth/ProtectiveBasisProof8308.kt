@@ -164,6 +164,7 @@ object ProtectiveBasisProof8308 {
             }
             pending.remove(mint, p)
             promoted.incrementAndGet()
+            try { AccountingIntegrity7948.onLiveLotOpened9727(row.positionId) } catch (_: Throwable) {}
             try { LearningQuarantineGate6470.releaseProvenBasis8308(row.positionId) } catch (_: Throwable) {}
             try {
                 PipelineHealthCollector.labelInc("PROTECTIVE_BUY_PROMOTED_ON_CHAIN_PROOF_8308")

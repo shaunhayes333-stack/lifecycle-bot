@@ -24,6 +24,9 @@ data class Candle(
     val intervalMs8521: Long = 0L,
     val periodVolumeUsd8521: Double? = null,
 ) {
+    /** V5.0.9727 — where this one bar came from (CandleCoverage8284.Tag8284). Outside the constructor: not copied, not compared. */
+    @Volatile @Transient @JvmField internal var provenance9727: Any? = null
+
     val buyRatio: Double get() {
         val t = buysH1 + sellsH1
         if (t == 0) {

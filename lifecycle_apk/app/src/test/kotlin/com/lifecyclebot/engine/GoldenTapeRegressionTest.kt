@@ -5108,7 +5108,8 @@ class GoldenTapeRegressionTest {
         val fdg = java.io.File("src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt").readText()
         assertTrue("V5.0.4300: live relaxer must soft-start before global WR floors harden", relaxer.contains("GLOBAL_SOFT_START_LIVE_CLOSES") && relaxer.contains("applyGlobalWrFloor") && relaxer.contains("soft-start/fade"))
         assertTrue("V5.0.4300: sibling L7 lane suppression must allow meme lanes during live soft-start", bot.contains("L7_LANE_SOFT_START_ALLOWED_4300") && bot.contains("currentLiveTerminalCount()") && bot.contains("liveN >= 40 && wr < 45.0"))
-        assertTrue("V5.0.4300: FDG weak-WR liquidity lift must wait for meaningful live terminal sample", fdg.contains("val isWeakWr = wr < 30.0 && liveN >= 40") && fdg.contains("currentLiveTerminalCount()"))
+// superseded by V5.0.9727 (R194) — no win-rate lift of the depth a coin needs at any sample size
+        assertFalse("V5.0.9727: the bot's win rate never raises FDG's liquidity floor", fdg.contains("isWeakWr"))
     }
 
     @Test
@@ -6724,9 +6725,9 @@ class GoldenTapeRegressionTest {
     @Test
     fun finalDecisionGate_4523LetsGoldenGooseBypassWeakWrWatchlistLiftOnly() {
         val fdg = java.io.File("src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt").readText()
-        assertTrue("V5.0.4523: weak-WR $8k watchlist lift must consult PatternGoldenGoose", fdg.contains("PatternGoldenGoose.edge(ts.name, ts.symbol)") && fdg.contains("gooseVerdict4523"))
-        assertTrue("V5.0.4523: only GOLD/WINNER learned patterns bypass the weak-WR lift", fdg.contains("TokenWinMemory.Verdict.GOLD") && fdg.contains("TokenWinMemory.Verdict.WINNER") && fdg.contains("!learnedWinner4523"))
-        assertTrue("V5.0.4523: bypass must be telemetry-visible and still preserve the raw watchlist floor", fdg.contains("FDG_GOLDEN_GOOSE_WR_LIFT_BYPASS_4523") && fdg.contains("else WATCHLIST_FLOOR_RAW"))
+        // superseded by V5.0.9727 (R194) — the $8k lift it bypassed is gone, for every coin and not only ones with a winning name
+        assertFalse(fdg.contains("gooseVerdict4523") || fdg.contains("maxOf(WATCHLIST_FLOOR_RAW, 8_000.0)"))
+        assertTrue(fdg.contains("else WATCHLIST_FLOOR_RAW"))
     }
 
 
@@ -6770,7 +6771,7 @@ class GoldenTapeRegressionTest {
         val regime = java.io.File("src/main/kotlin/com/lifecyclebot/engine/RegimeDetector.kt").readText()
         val exec = java.io.File("src/main/kotlin/com/lifecyclebot/engine/Executor.kt").readText()
         val bot = java.io.File("src/main/kotlin/com/lifecyclebot/engine/BotService.kt").readText()
-        assertTrue("V5.0.6753: DUMP regime recovery-sized without cross-lane streak mux; floor relaxed to +5 for throughput unlock", regime.contains("Regime.DUMP         -> +5") && regime.contains("Regime.DUMP         -> 0.35") && regime.contains("return regimeDelta") && regime.contains("return regimeMult") && !regime.contains("streakDelta") && !regime.contains("streakMult"))
+        assertTrue("V5.0.6753: DUMP regime recovery-sized without cross-lane streak mux; floor relaxed to +5 for throughput unlock", regime.contains("Regime.DUMP         -> +5") && regime.contains("Regime.DUMP         -> 0.35") && regime.contains("0 else regimeDelta") && regime.contains("return regimeMult") && !regime.contains("streakDelta") && !regime.contains("streakMult"))
         // V5.0.7807/7850: the Executor's in-liveBuy DUMP lane caps were replaced by LiveRiskPolicy7807 and the sealed
         // upstream notional; DUMP recovery sizing lives in RegimeDetector (asserted above).
         assertFalse("V5.0.4528: Executor must not reintroduce DUMP 0.10 live micro caps", exec.contains("dumpRegimeLive"))
@@ -8008,9 +8009,10 @@ class GoldenTapeRegressionTest {
             gate.substring(gate.indexOf("fun recordFdg"), gate.indexOf("fun clearExecutableApproval")).contains("publishTicket("))
         assertTrue("6487 streak denial suppresses FDG tickets and final EXEC gate",
             gate.contains("FDG_SUPPRESSED_ENTRY_AUTHORITY_6487") && gate.contains("EXEC_GATE_BLOCKED_ENTRY_AUTHORITY_6487"))
-        assertTrue("6487 defensive WAIT and zero-signal probes remain shadow-only",
-            bot.contains("DEFENSIVE_WAIT_PROBE_SUPPRESSED_6487") && bot.contains("DEFENSIVE_WAIT_SHADOW_ONLY_6487") &&
-                bot.contains("signal = " + '"' + "WAIT" + '"') && bot.contains("shouldTrade = false"))
+        // V5.0.9727 (R194) — superseded: a lane's losing streak suppressed the coin in front of it. Each coin meets the final admission.
+        assertFalse("a lane's streak suppresses no coin", bot.contains('"' + "DEFENSIVE_WAIT_SHADOW_ONLY_6487"))
+        assertTrue("6487 a WAIT signal opens nothing",
+            bot.contains("signal = " + '"' + "WAIT" + '"') && bot.contains("shouldTrade = false"))
         assertTrue("6488 streak shaping is mode-lane scoped and bounded above zero",
             entry.contains("cohortKey(e.mode, e.entryLane)") && entry.contains("sizeMultiplierFor6488") &&
                 entry.contains("val streakPrior7181 = sizeMultiplierFor6488(lane, mode)") &&
@@ -9845,23 +9847,22 @@ class GoldenTapeRegressionTest {
 
         // Canonical floor: FDG blocks on the resolved floor; 7243's 30/55 remain the mature reference.
         assertTrue(floor.contains("const val MATURE_DEFAULT_FLOOR_7243 = 30.0"))
-        assertTrue(floor.contains("const val WAIT_PROMOTION_MARGIN_7243 = 25.0"))
         assertTrue(floor.contains("LiveEntrySafetyHold.minLiveCandidateScore"))
         assertTrue(floor.contains("ScoreExpectancyTracker.bucketSamples(lane, score)"))
-        assertTrue(floor.contains("LaneExpectancyDamper.sameModeCloses7265(lane)"))
-        assertTrue(floor.contains("RegimeDetector.scoreFloorDelta()"))
-        assertTrue(floor.contains("LaneExpectancyDamper.admissionScoreFloorDelta(lane)"))
+        // superseded by V5.0.9727 — a lane's closes, its damper and the bot's own bad run no longer raise the bar for a new coin
+        // (EXPRESS and MOONSHOT stood at 50 against 15). Was: contains(RegimeDetector.scoreFloorDelta()), admissionScoreFloorDelta(lane).
+        assertTrue(floor.contains("val floor = ownBar9727(bootstrap, learned)"))
+        assertFalse(floor.contains("RegimeDetector.scoreFloorDelta()"))
+        assertFalse(floor.contains("admissionScoreFloorDelta"))
         assertTrue(fdg.contains("CanonicalEntryFloor7266.resolve(floorLane7266)"))
         assertTrue(fdg.contains("val belowCanonicalFloor7243 = effectiveEntryScore7292 < canonicalFloor7266"))
         assertTrue(fdg.contains("effectiveEntryScore7292 < waitFloor7266"))
         assertTrue(fdg.contains("val matureBelow7243 = canonicalV3Score7243 < 30.0"))
 
-        // Arithmetic: a cold lane starts at the governor minimum and converges to the target.
-        val boot = 15.0; val target = 30.0
-        val cold = boot + (target - boot) * (0.0 / (0.0 + 8.0))
-        val n20 = boot + (target - boot) * (20.0 / (20.0 + 8.0))
-        assertTrue(cold == 15.0)
-        assertTrue(n20 > 25.0 && n20 < 26.0)
+        // Arithmetic (V5.0.9727): the bot's own minimum whatever the lane has closed; a lower paying band keeps its lower bar.
+        assertTrue(com.lifecyclebot.engine.truth.CanonicalEntryFloor7266.ownBar9727(15.0, null) == 15.0)
+        assertTrue(com.lifecyclebot.engine.truth.CanonicalEntryFloor7266.ownBar9727(15.0, 60.0) == 15.0)
+        assertTrue(com.lifecyclebot.engine.truth.CanonicalEntryFloor7266.ownBar9727(15.0, 0.0) == 0.0)
 
         // Regime: own-tightened haircut scales with evidence; market-sourced keeps the table.
         assertTrue(regime.contains("val ownTightened7266: Boolean = false"))
@@ -10448,12 +10449,9 @@ class GoldenTapeRegressionTest {
         val clockIdx = coord.indexOf("return System.currentTimeMillis() / TTL_MS")
         assertTrue(sealedIdx > 0 && latchIdx > sealedIdx && clockIdx > latchIdx)
 
-        // Floor: raise capped at the loss band, lowering untouched, same sample bar as the learned floor.
-        assertTrue(floor.contains("private fun lossBandCeiling(lane: String): Double? = try {"))
-        assertTrue(floor.contains("if (mean != null && mean.isFinite() && mean <= 0.0) ceiling = (score + 10).toDouble()"))
-        assertTrue(floor.contains("val raise7276 = evidencedRaise7936(regimeDelta + damperDelta, closes)"))
-        assertTrue(floor.contains("val negativeDelta7276 = (regimeDelta + damperDelta).coerceAtMost(0.0)"))
-        assertTrue(floor.contains("CANONICAL_FLOOR_RAISE_CAPPED_AT_LOSS_BAND_7276"))
+        // Floor: superseded by V5.0.9727 — no raise from a lane's losing band is left to cap.
+        assertFalse(floor.contains("lossBandCeiling("))
+        assertFalse(floor.contains("evidencedRaise7936("))
 
         // Edge forecast: asymmetric lanes read at the mean; the 45% branch is unchanged.
         assertTrue(edge.contains("wr >= minWr && net > minNetSol -> maxOf(mean, wr * 0.8).coerceIn(0.0, cap)"))
@@ -12497,13 +12495,13 @@ class GoldenTapeRegressionTest {
     @Test
     fun V5_0_7377_live_floor_inherits_paper_bands_and_streak_no_longer_locks_wait() {
         val f = java.io.File("src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalEntryFloor7266.kt").readText()
-        assertTrue(f.contains("val maturity = maxOf(liveMaturity7377, inheritedMaturity7377)"))
         assertTrue(f.contains("(0..9).sumOf { ScoreExpectancyTracker.bucketSamples(lane, it * 10) }"))
-        assertTrue(f.contains("waitFloor = floor + waitMargin7936(learned != null, maturity, closes),"))
+        // superseded by V5.0.9727 — one margin for every lane; a lane that has lost no longer asks 25 more of a new coin.
+        assertTrue(f.contains("waitFloor = floor + WAIT_MARGIN_9727"))
         val e = java.io.File("src/main/kotlin/com/lifecyclebot/engine/truth/ExecutableEntryAuthority6450.kt").readText()
-        assertTrue(e.contains("consecutiveLossesFor6488(lane, mode) >= STREAK_HARD_LIMIT && !lanePaysEv7334(lane)"))
+        assertFalse(e.contains("defensiveSuppressWait7377"))   // V5.0.9727 — a lane's streak never drops a coin
         val bs = java.io.File("src/main/kotlin/com/lifecyclebot/engine/BotService.kt").readText()
-        assertTrue(bs.contains("ExecutableEntryAuthority6450.defensiveSuppressWait7377(lane)"))
+        assertFalse(bs.contains("DEFENSIVE_WAIT_SHADOW_ONLY_6487\""))
     }
 
 
@@ -13881,17 +13879,13 @@ class GoldenTapeRegressionTest {
         assertTrue(ea.contains("const val STREAK_SHAPE_TWO_7719 = 5"))
         assertTrue(ea.contains("fun laneHasEvidence7719(lane: String): Boolean = try {"))
         assertTrue(ea.contains("STREAK_TIGHTEN_DEFERRED_NO_EVIDENCE_7719"))
-        val delta = ea.substringAfter("fun scoreFloorDeltaFor6488(").substringBefore("fun sizeMultiplierFor6488(")
-        assertTrue(delta.contains("!streakShapingActive7719(lane, mode) -> 0"))
-        assertTrue(delta.contains("STREAK_SHAPE_TWO_7719 -> 10"))
-        assertTrue(delta.contains("else -> 5"))
-        assertFalse(delta.contains("-> 15"))
+        assertFalse(ea.contains("fun scoreFloorDeltaFor6488("))   // V5.0.9727 — superseded: a lane's losing streak raises no coin's bar
         val mult = ea.substringAfter("fun sizeMultiplierFor6488(").substringBefore("// Compatibility telemetry only")
         assertTrue(mult.contains("!streakShapingActive7719(lane, mode) -> 1.0"))
         assertTrue(mult.contains("STREAK_SHAPE_TWO_7719 -> 0.5"))
         assertTrue(mult.contains("else -> 0.75"))
         assertTrue(ea.contains("val streakPrior7181 = sizeMultiplierFor6488(lane, mode)"))
-        assertTrue(ea.contains("laneHasEvidence7719(lane) // V5.0.7719"))
+        assertFalse(ea.contains("fun defensiveSuppressWait7377("))   // V5.0.9727 — superseded: a lane's streak suppresses no coin
 
         // Pre-buy risk/reward is fluid for launch lanes: cold-start prior and $500 to the mature bars.
         val cs = java.io.File("src/main/kotlin/com/lifecyclebot/engine/CommonSenseTradePlaybook.kt").readText()
@@ -14441,7 +14435,7 @@ class GoldenTapeRegressionTest {
         // V5.0.7784 inserted the live sized-not-paused branch between the shadow check and the pause.
         val shadowAt7734 = pg.indexOf("if ((zeroWin || toxic) && shadowOutranksThinLiveRecord7734(lane, agg.sample)) continue")
         assertTrue(shadowAt7734 > 0 && shadowAt7734 < pg.indexOf("\n                if (zeroWin || toxic) {"))
-        val rel = pg.substringAfter("if (stillZeroWin7209 || stillToxic7209) {").substringBefore("val state = paused.remove(lane) ?: continue")
+        val rel = pg.substringAfter("if ((stillZeroWin7209 || stillToxic7209) && modeTag7209 != \"live\") {").substringBefore("val state = paused.remove(lane) ?: continue")
         assertTrue(rel.contains("if (!shadowOutranksThinLiveRecord7734(lane, a?.sample ?: 0)) continue"))
         assertTrue(rel.contains("LANE_PAUSE_RELEASED_SHADOW_POSITIVE_7734"))
         val helper = pg.substringAfter("private fun shadowOutranksThinLiveRecord7734(lane: String, liveSample: Int): Boolean {").substringBefore("return true\n    }")
@@ -15261,8 +15255,7 @@ class GoldenTapeRegressionTest {
     @Test
     fun V5_0_7775_lane_record_raises_its_own_bar_continuously_and_labels_count_as_evidence() {
         val d = java.io.File("src/main/kotlin/com/lifecyclebot/engine/LaneExpectancyDamper.kt").readText()
-        assertTrue(d.contains("return ((1.0 - m) * ADMISSION_DELTA_PER_UNIT_7775).coerceIn(0.0, 25.0)"))
-        assertTrue(d.contains("if (!m.isFinite() || m >= 1.0) return 0.0"))
+        assertFalse(d.contains("fun admissionScoreFloorDelta("))   // V5.0.9727 — superseded: the lane's expectancy raised every new coin's bar by up to 25
         assertTrue(d.contains("val evidence6715 = maxOf(com.lifecyclebot.engine.truth.EvidenceMaturity7277.weight(m.trades), labelEvidence7775)"))
         assertTrue(d.contains("if (!closeMeanPct.isFinite() || closeMeanPct >= 0.0) return 0.0"))
     }
@@ -15453,7 +15446,7 @@ class GoldenTapeRegressionTest {
         assertTrue(prior.contains("minOf(out[lane] ?: 1.0, prior)"))
         assertTrue(d.contains("coerceIn(MIN_MULT, 1.0)"))
         val floor = java.io.File("src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalEntryFloor7266.kt").readText()
-        assertTrue(floor.contains("LaneExpectancyDamper.admissionScoreFloorDelta(lane)"))
+        assertFalse(floor.contains("admissionScoreFloorDelta"))   // V5.0.9727 — a lane's expectancy raises no coin's bar
     }
 
     @org.junit.Test

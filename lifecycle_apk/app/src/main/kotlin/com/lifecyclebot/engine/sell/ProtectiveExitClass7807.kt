@@ -137,6 +137,22 @@ object ProtectiveExitClass7807 {
             // sell-sweep pre-emption). V5.0.8337 — back to the normal (non-emergency) loss path: the owner's fix block; a
             // fluid stop is a discretionary tick exit, not a catastrophe, and the emergency ladder paid 25-50% slippage on it.
 
+    /**
+     * V5.0.9727 §HOW_FAST_IS_NOT_HOW_MUCH_SLIPPAGE — P0-04 of the 24 Dec repair order. 8337 took RAPID_FLUID_STOP out of the
+     * emergency class because its slippage ladder paid 25-50 %. The same class also decided whether a sell waits for the
+     * whole-wallet scan and a balance proof, so a fluid stop, a time stop and a profit lock all lost that too: 24 Dec
+     * 3wKcXUXe (RAPID_FLUID_STOP) started +0.4 s, ended "balance unknown" +32.9 s, was parked for the proof poller and sold
+     * +122.5 s; 11 Dec LDR (THESIS_TIME_STOP_7739) sold +406 s. A decided stop or profit lock now takes the short balance
+     * read and, when that does not answer, the recorded amount clamped to the wallet's last read (StopBroadcast8363).
+     * Slippage, routes, lease pre-emption and hold bypass still read [isEmergency]. A sale into strength is not included.
+     */
+    fun sellsWithoutProofWait9727(reason: String?): Boolean {
+        if (isEmergency(reason)) return true
+        val r = reason.orEmpty().uppercase()
+        if (r.contains("TAKE_PROFIT") || r.contains("PROFIT_TAKE")) return false
+        return r.contains("STOP") || com.lifecyclebot.engine.ProfitLock8363.profitLock8363(r)
+    }
+
     /** B3 — the one shared emergency bypass class (ranks 1-3). */
     fun isEmergency(reason: String?): Boolean = of(reason).rank <= Priority.HARD_SL.rank
 

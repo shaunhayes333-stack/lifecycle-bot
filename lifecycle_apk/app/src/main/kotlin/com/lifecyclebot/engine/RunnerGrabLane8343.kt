@@ -152,7 +152,7 @@ object RunnerGrabLane8343 {
     /** A mandate the grab lane may look past for [mint] now: the 8343 rule, or a floor ([pickAdapts9249]) on a live runner-hunter pick. */
     fun pickMandate9249(reason: String?, mint: String, nowMs: Long = System.currentTimeMillis()): Boolean =
         mandateRefusal8343(reason) || (pickAdapts9249(reason) &&
-            (try { com.lifecyclebot.engine.truth.RunnerHunter9230.liveFire9230(mint, nowMs) } catch (_: Throwable) { false }).also { if (it) floorsPassed9249.incrementAndGet() })
+            (try { com.lifecyclebot.engine.truth.RunnerHunter9230.earnedFire9727(mint, nowMs) } catch (_: Throwable) { false }).also { if (it) floorsPassed9249.incrementAndGet() })
     private val floorsPassed9249 = AtomicLong(0)
     fun floorsLine9249(): String = "pickFloors9249[hostFloorsLookedPast=${floorsPassed9249.get()} rule=a live runner-hunter pick is not stopped by its host lane's cap / age / liquidity floor]"
 
@@ -218,7 +218,7 @@ object RunnerGrabLane8343 {
         // V5.0.9240 — a live runner-hunter pick is forming-run evidence: its trees were graded walk-forward on every launch
         //    whatever a lane's mandate said (picks n683 +15.5 % +/- 4.1 filled 20 s after); 01:35 report firstGate
         //    NATIVE_THRESHOLD_FAIL_SCORE stopped one of its two judged picks at a lane mandate
-        if (try { com.lifecyclebot.engine.truth.RunnerHunter9230.liveFire9230(ts.mint, nowMs) } catch (_: Throwable) { false }) return EVIDENCE_HUNTER_9240
+        if (try { com.lifecyclebot.engine.truth.RunnerHunter9230.earnedFire9727(ts.mint, nowMs) } catch (_: Throwable) { false }) return EVIDENCE_HUNTER_9240
         if (try { RunnerGrab7967.grab7967(ts.mint, nowMs) } catch (_: Throwable) { false }) return EVIDENCE_GRAB_8343
         return if ((try { RunnerGrab7967.formingNative8260(ts, nowMs) } catch (_: Throwable) { null }) != null) EVIDENCE_FORMING_8343 else null
     }

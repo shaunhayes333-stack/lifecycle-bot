@@ -44,7 +44,8 @@ object NativeHistory8521 {
                              nowMs: Long, expectedPool: String = ""): Read {
         val closed = bars.filter { MultiTimeframeCharts8521.valid8521(it, minute, nowMs) }
         val tape = prints.filter { it.atMs > 0L && nowMs - it.atMs in 0L..WINDOW_MS &&
-            it.priceSol.isFinite() && it.priceSol > 0.0 }.sortedBy { it.atMs }
+            it.priceSol.isFinite() && it.priceSol > 0.0 }
+            .let { t -> if ((1 until t.size).all { t[it - 1].atMs <= t[it].atMs }) t else t.sortedBy { it.atMs } }   // V5.0.9727 — the tape is kept in time order
         val points = closed.map { c -> Point(c.ts + minute.intervalMs, c.priceUsd, c.highUsd, true,
             CandleCoverage8284.tagOf8284(c)?.pool.orEmpty(), CandleCoverage8284.qualityOf8284(c).rank) }.toMutableList()
         if (solUsd != null && solUsd.isFinite() && solUsd > 0.0) tape.forEach { p ->

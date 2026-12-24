@@ -74,7 +74,7 @@ class Aate8094ClosedPositionAndPretradeTest {
         assertTrue(pb.contains("val shapeKnown = shapeObs == Obs8084.OBSERVED"))
         // A primary's native refusal is not a hand-off; only its FDG refusal is.
         val own = src("engine/SpecialistOwnership7951.kt")
-        assertTrue(own.contains("if (ready && native8094 && !receiverRecordSound8094(mint, l)) {"))
+        assertFalse(own.contains("fun receiverRecordSound8094"))   // V5.0.9727 — no lane record refuses a coin
         // Aggregator prices never enter the mark bars.
         val fresh = src("engine/truth/CandidateMarkFresh8094.kt")
         assertFalse(fresh.contains("MarkBars7948.note7948"))
@@ -403,7 +403,7 @@ class Aate8094ClosedPositionAndPretradeTest {
         assertFalse(b.versionCurrent8094(101L, 100L))
         val coord = src("engine/LaneExecutionCoordinator.kt")
         assertTrue(coord.contains("SpecialistOwnership7951.primaryRefused7960(mint, lane)"))
-        // Native hand-off: lane-fit refusals hand on, safety refusals never; the receiver's own record must be sound.
+        // Native hand-off: lane-fit refusals hand on, safety refusals never; the receiver judges the coin itself (9727).
         fun op(eligible: Boolean, reason: String) =
             SpecialistBrainBridge7542.Opinion("CORE", eligible, 40, 40, 0.0, reason, "S", "e", "x", gradeable = true)
         val o = SpecialistOwnership7951
@@ -411,7 +411,7 @@ class Aate8094ClosedPositionAndPretradeTest {
         assertFalse(o.nativeRefusalHandsOff8094(op(false, "HARD BLOCK: rug pattern"), 1_000L, 2_000L))
         assertFalse(o.nativeRefusalHandsOff8094(op(false, "DEV_SELLING"), 1_000L, 2_000L))
         assertFalse(o.nativeRefusalHandsOff8094(op(true, "OK"), 1_000L, 2_000L))
-        assertTrue(src("engine/SpecialistOwnership7951.kt").contains("if (ready && native8094 && !receiverRecordSound8094(mint, l)) {"))
+        assertFalse(src("engine/SpecialistOwnership7951.kt").contains("fun receiverRecordSound8094"))   // V5.0.9727
     }
 
     @Test fun aRefusalRuleTheAuditProvesRefusesWinnersStandsDownOnlyThere() {
@@ -506,7 +506,7 @@ class Aate8094ClosedPositionAndPretradeTest {
 
     @Test fun aShadowedLaneWhoseShadowingRefusesWinnersEvaluatesAndTheFreezeGateAsksTheChain() {
         val own = src("engine/SpecialistOwnership7951.kt")
-        assertTrue(own.contains("val audit = !ok && ts != null && shadowRefusesWinners8094(l) && receiverRecordSound8094(mint, l)"))
+        assertTrue(own.contains("val audit = !ok && ts != null && shadowRefusesWinners8094(l)"))
         assertFalse(SpecialistOwnership7951.shadowRefusesWinners8094("NO_SUCH_LANE_8094"))
         assertTrue(src("engine/truth/FreezeAuthorityHardBlock7238.kt").contains("OnChainMintAuthorityProof7248.resolve(mint, liveGate8094 = true)"))
         assertTrue(src("engine/truth/OnChainMintAuthorityProof7248.kt").contains("MINT_AUTHORITY_PROOF_MISS_8094_"))
@@ -848,7 +848,7 @@ class Aate8094ClosedPositionAndPretradeTest {
         val o = src("engine/SpecialistOwnership7951.kt")
         assertTrue(o.contains("(native8094 && coreYieldedTo8119(mint, primaryLane, l))"))
         assertTrue(o.contains("laneFitRefusal8132(ops[p]?.reason)"))
-        assertTrue(o.contains("if (ready && native8094 && !receiverRecordSound8094(mint, l))"))   // the receiver's record still guards it
+        assertFalse(o.contains("fun receiverRecordSound8094"))   // V5.0.9727 — the receiver judges the coin itself
     }
 
     @Test fun theUiThreadNeverScansTheLeaderboardOrSortsEveryRow() {
@@ -1087,7 +1087,7 @@ class Aate8094ClosedPositionAndPretradeTest {
             assertFalse(judgement.toString(), o.laneFitRefusal8132(judgement))
         val src = src("engine/SpecialistOwnership7951.kt")
         assertTrue(src.contains("val yielded = ops != null && laneFitRefusal8132(ops[p]?.reason)"))
-        assertTrue(src.contains("if (ready && native8094 && !receiverRecordSound8094(mint, l))"))   // receiver record still guards it
+        assertFalse(src.contains("fun receiverRecordSound8094"))   // V5.0.9727 — the receiver judges the coin itself
     }
 
     // V5.0.8133 — the 8128 two-feed rule on every other high/peak writer, not just the canonical peak.

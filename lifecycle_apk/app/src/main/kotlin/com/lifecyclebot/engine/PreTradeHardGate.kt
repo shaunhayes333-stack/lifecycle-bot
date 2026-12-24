@@ -281,7 +281,7 @@ object PreTradeHardGate {
                 // V5.0.9236 — a runner-hunter pick is read the same way: its model was trained on these tape facts. Walk-forward picks
                 //    (20 s fill): largest wallet >= 10 % n15 -23.7 %, < 10 % n357 +16.5 %; 01:35 report: 6 of 7 pick refusals were
                 //    MICRO_CAP_HOLDERS_9138 on the top-10 read, which the picks were never graded on
-                com.lifecyclebot.engine.truth.RunnerHunter9230.liveFire9230(mint, nowMs)
+                com.lifecyclebot.engine.truth.RunnerHunter9230.earnedFire9727(mint, nowMs)   // V5.0.9727 — was every pick
         } catch (_: Throwable) { false }
         // V5.0.9352 — and a pump.fun coin still on its curve in its first two minutes: the measurement the launch rule rests on
         //    (9219, above) was taken on EVERY pump.fun coin first decided at two minutes old or less, not only on armed fires
@@ -367,7 +367,7 @@ object PreTradeHardGate {
 
     /** V5.0.9349 — a live runner pick's largest unnamed wallet from a fresh complete on-chain holder read; null = no such read (or not a pick). */
     internal fun pickChainSingle9349(mint: String, nowMs: Long): Double? {
-        if (!(try { com.lifecyclebot.engine.truth.RunnerHunter9230.liveFire9230(mint, nowMs) } catch (_: Throwable) { false })) return null
+        if (!(try { com.lifecyclebot.engine.truth.RunnerHunter9230.earnedFire9727(mint, nowMs) } catch (_: Throwable) { false })) return null
         val chain = try { com.lifecyclebot.engine.truth.OnChainHolderConcentration7379.peek8522(mint, SAFETY_FRESH_MS, nowMs)?.top1UnnamedPct } catch (_: Throwable) { null }
         val read = chain?.takeIf { it.isFinite() && it >= 0.0 }
         if (!probing8705()) pickHolder9347.computeIfAbsent(if (read == null) "NO_WALLET_READ_GENERIC_RULE_9349" else if (read >= LAUNCH_SINGLE_HOLDER_FATAL_PCT_9219) "CHAIN_READ_ONE_WALLET_10PCT_9349" else "CHAIN_READ_PASSED_9349") { java.util.concurrent.atomic.AtomicLong(0L) }.incrementAndGet()

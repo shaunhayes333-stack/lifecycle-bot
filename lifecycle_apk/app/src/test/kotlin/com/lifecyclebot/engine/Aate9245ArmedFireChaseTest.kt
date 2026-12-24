@@ -24,7 +24,7 @@ class Aate9245ArmedFireChaseTest {
         assertTrue("no fire in a test process", !FreshLaunchSelector7737.armedFire9245("x", 0L))
         val s = src("engine/truth/FreshLaunchSelector7737.kt")
         assertTrue(s.contains("val refusal = structureStands9245(structuralRefusal(lp.devSellTx60s, chg5m, flow, conc, lp.createMultiple), armedFire9245(ts.mint, nowMs))"))
-        assertTrue(s.contains("LaunchAge9073.firing9219(mint, nowMs) || LaunchSniper8748.firing9220(mint, nowMs) || RunnerHunter9230.liveFire9230(mint, nowMs)"))
+        assertTrue(s.contains("LaunchAge9073.firing9219(mint, nowMs) || LaunchSniper8748.firing9220(mint, nowMs) || RunnerHunter9230.earnedFire9727(mint, nowMs)"))
     }
 
     @Test fun theNewestLinesAreInTheBrief() {

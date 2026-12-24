@@ -4,8 +4,6 @@ import com.lifecyclebot.data.Candle
 import com.lifecyclebot.data.TokenState
 import java.util.Collections
 import java.util.IdentityHashMap
-import java.lang.ref.ReferenceQueue
-import java.lang.ref.WeakReference
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 
@@ -50,23 +48,12 @@ object CandleCoverage8284 {
      * V5.0.8653: provenance belongs to a *particular observed bar*, not to its value.
      * Candle is a data class: WeakHashMap compares OHLC values, so an authentic trade
      * bar could overwrite the provenance of an equal-valued synthetic mark (or vice versa).
-     * Weak identity keys retain no candles and are drained whenever a source tags bars.
+     *
+     * V5.0.9727 — the tag is a field of the bar itself (Candle.provenance9727), not an entry in a weak-key map. The map made a
+     * new WeakReference for every read of a tag, and each chart sort reads two per comparison: the 24 Dec 5.0.9724 session ran
+     * out of memory inside that read ("tape-candles", 512 MB used). A field read allocates nothing and there is no queue to
+     * drain. The rule is the same: it belongs to that one bar object. copy() starts untagged and equality ignores it.
      */
-    private class CandleIdentity8653(c: Candle, queue: ReferenceQueue<Candle>? = null) : WeakReference<Candle>(c, queue) {
-        private val identityHash = System.identityHashCode(c)
-        override fun hashCode(): Int = identityHash
-        override fun equals(other: Any?): Boolean = this === other ||
-            (other is CandleIdentity8653 && get() != null && get() === other.get())
-    }
-
-    private val tagQueue8653 = ReferenceQueue<Candle>()
-    private val tags = ConcurrentHashMap<CandleIdentity8653, Tag8284>()
-    private fun reapTags8653() {
-        while (true) tags.remove(tagQueue8653.poll() ?: break)
-    }
-
-    private fun tagOfIdentity8653(c: Candle): Tag8284? = tags[CandleIdentity8653(c)]
-
     /** Authoritative minute history, independent of candidate snapshots and held-position tick history. */
     private val store1m = ConcurrentHashMap<String, ArrayDeque<Candle>>()
 
@@ -80,14 +67,13 @@ object CandleCoverage8284 {
     private val storeBars = AtomicLong(0L)
 
     fun tag8284(c: Candle, quality: Quality8284, source: String, pool: String = ""): Candle {
-        reapTags8653()
-        tags[CandleIdentity8653(c, tagQueue8653)] = Tag8284(quality, source, pool)
+        c.provenance9727 = Tag8284(quality, source, pool)
         return c
     }
 
-    fun tagOf8284(c: Candle): Tag8284? = tagOfIdentity8653(c)
+    fun tagOf8284(c: Candle): Tag8284? = c.provenance9727 as? Tag8284
 
-    fun qualityOf8284(c: Candle): Quality8284 = tagOfIdentity8653(c)?.quality ?: infer8284(c)
+    fun qualityOf8284(c: Candle): Quality8284 = tagOf8284(c)?.quality ?: infer8284(c)
 
     /**
      * Pure: the quality an untagged candle shows on its face. A point without open/high/low is INCOMPLETE; a full OHLC
@@ -155,7 +141,7 @@ object CandleCoverage8284 {
         val qa = qualityOf8284(a); val qb = qualityOf8284(b)
         if (qa.rank != qb.rank) return qa.rank > qb.rank
         if (qa.rank < Quality8284.TRADE_AGGREGATED.rank) return false
-        val pa = tagOfIdentity8653(a)?.pool.orEmpty(); val pb = tagOfIdentity8653(b)?.pool.orEmpty()
+        val pa = tagOf8284(a)?.pool.orEmpty(); val pb = tagOf8284(b)?.pool.orEmpty()
         if (pa.isNotBlank() && pb.isNotBlank() && pa != pb) return false
         return trades(a) > trades(b)
     }
@@ -293,7 +279,8 @@ object CandleCoverage8284 {
     private const val TAG_BYTES_8289 = 88L
     const val BAR_BYTES_8289 = 128L
 
-    fun tagCount8289(): Int { reapTags8653(); return tags.size }
+    /** V5.0.9727 — tags live on their bars: the bars this store keeps, each carrying one. */
+    fun tagCount8289(): Int = store1m.values.sumOf { q -> synchronized(q) { q.count { it.provenance9727 != null } } }
     fun storeMints8289(): Int = store1m.size
     internal fun needCount8289(): Int = needAt.size
     fun storeBarCount8289(): Int {
@@ -307,7 +294,7 @@ object CandleCoverage8284 {
     /**
      * Pressure trim of the compatible 1 m store (coverage reads only its last 30 minutes): a store whose newest bar is
      * older than 2 h always goes; under HARD an unprotected store quiet for 30 min, under CRITICAL every unprotected
-     * store. [tags] is weak (it empties with the candles that hold it) and is never trimmed here. Returns bars freed.
+     * store. The provenance on the candles themselves goes with them. Returns bars freed.
      */
     fun trim8289(hard: Boolean, critical: Boolean, nowMs: Long, protect: (String) -> Boolean): Int {
         var freed = 0
@@ -322,7 +309,7 @@ object CandleCoverage8284 {
     }
 
     internal fun resetForTest8284() {
-        tags.clear(); store1m.clear(); latest.clear(); needAt.clear(); bySource.clear()
+        store1m.clear(); latest.clear(); needAt.clear(); bySource.clear()
         ttfCount.set(0L); ttfSumMs.set(0L); ttfMaxMs.set(0L); storeBars.set(0L)
         synchronized(ttfRecent) { ttfRecent.clear() }
     }

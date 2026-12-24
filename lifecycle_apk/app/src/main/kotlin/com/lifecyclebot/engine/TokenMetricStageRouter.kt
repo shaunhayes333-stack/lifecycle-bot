@@ -62,10 +62,48 @@ object TokenMetricStageRouter {
         }
     }
 
-    fun snapshot(ts: TokenState, now: Long = System.currentTimeMillis()): Snapshot {
+    /**
+     * V5.0.9727 §ONE_STAGE_READ_PER_COIN_CHECK — P0-02 of the 24 Dec repair order. Twenty callers ask for a coin's stage "now",
+     * several per lane, and each built it again (65 % of a coin check's garbage on the profiled sheet build). A caller with no
+     * decision clock of its own is answered with the stage read under [SHARED_STAGE_MS_9727] ago while every input it was
+     * read from is unchanged ([stageKey9727]) — the bound and the key the ranked pick already uses
+     * (LanePlaybook7907.pickFresh9026). A caller that supplies its clock still gets a read at exactly that clock.
+     */
+    fun snapshot(ts: TokenState): Snapshot {
+        val now = System.currentTimeMillis()
+        val key = stageKey9727(ts)
+        shared9727.get(sharedSlot9727(ts.mint))?.let {
+            if (key != 0L && it.key == key && it.mint == ts.mint && it.token.get() === ts && now - it.atMs in 0L..SHARED_STAGE_MS_9727) return it.snapshot
+        }
+        return snapshot(ts, now)
+    }
+
+    internal const val SHARED_STAGE_MS_9727 = 1_000L
+    private const val SHARED_STAGE_SLOTS_9727 = 128
+    private class SharedStage9727(val token: java.lang.ref.WeakReference<TokenState>, val mint: String, val atMs: Long,
+                                  val key: Long, val snapshot: Snapshot)
+    private val shared9727 = java.util.concurrent.atomic.AtomicReferenceArray<SharedStage9727?>(SHARED_STAGE_SLOTS_9727)
+    private fun sharedSlot9727(mint: String): Int = (mint.hashCode() and Int.MAX_VALUE) % SHARED_STAGE_SLOTS_9727
+
+    /** Every input the stage is read from: the playbook's evidence key, and the fields only this router reads. 0 = unreadable. */
+    private fun stageKey9727(ts: TokenState): Long = try {
+        var h = com.lifecyclebot.engine.cortex.LanePlaybook7907.inputKey8084(ts)
+        fun d(v: Double) { h = 31 * h + v.toRawBits() }
+        d(ts.lastFdv); d(ts.safety.topHolderPct); d(ts.topHolderPct ?: Double.NaN)
+        h = 31 * h + ts.hourChangeObservedAtMs8506
+        h = 31 * h + ts.source.hashCode()
+        h
+    } catch (_: Throwable) { 0L }
+
+    fun snapshot(ts: TokenState, now: Long): Snapshot {
         // superseded by V5.0.9465 — val now = System.currentTimeMillis()
         // A caller's decision clock also owns the flow, history and launch-age reads in this snapshot.
-        return snapshot(ts, now, EntryFlow8506.provider(ts.mint, now))
+        val key = stageKey9727(ts)
+        return snapshot(ts, now, EntryFlow8506.provider(ts.mint, now)).also {
+            // Reading the stage may itself fill an input (a hydrated pool); it is shared only when the inputs held still.
+            if (key != 0L && ts.mint.isNotBlank() && stageKey9727(ts) == key)
+                shared9727.set(sharedSlot9727(ts.mint), SharedStage9727(java.lang.ref.WeakReference(ts), ts.mint, now, key, it))
+        }
     }
 
     // V5.0.8950 — every LIVE reading that comes back UNKNOWN is confirmed on chain at once (StageRead8950)

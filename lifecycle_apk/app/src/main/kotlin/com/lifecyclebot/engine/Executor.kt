@@ -15740,7 +15740,7 @@ class Executor(
         val now = System.currentTimeMillis()
         // V5.0.9262 — a held position is sold only for a successor whose measured record pays the victim's forfeit and the cost
         val succ9262 = com.lifecyclebot.engine.truth.OpportunityRotation8098.successorOf9262(lane, now) ?: return false
-        val lower9262 = if (com.lifecyclebot.engine.truth.RunnerHunter9230.liveFire9230(succ9262, now))
+        val lower9262 = if (com.lifecyclebot.engine.truth.RunnerHunter9230.earnedFire9727(succ9262, now))
             com.lifecyclebot.engine.truth.RunnerHunter9230.recordFor9231(succ9262).let { it[1] - 2.0 * it[2] } else Double.NaN
         if (!com.lifecyclebot.engine.truth.OpportunityRotation8098.rotationPays9262(lower9262)) {
             com.lifecyclebot.engine.truth.OpportunityRotation8098.noteNotWorth9262(); return false
@@ -24636,6 +24636,11 @@ class Executor(
         val venueHold9580 = try { StopMarkConfirm8418.stopVenueHold9580(ts, reason) } catch (_: Throwable) { null }
         if (venueHold9580 != null) {
             try { DecisionReasons8031.hold8031(ts, venueHold9580, reason) } catch (_: Throwable) {}
+            try {   // V5.0.9727 — a stop still waiting for its pool's read asks again by itself, not at the next sweep
+                com.lifecyclebot.engine.sell.HeldStopReask9727.arm(ts.position.positionId.ifBlank { ts.mint }, venueHold9580, reason,
+                    sameLot = { ts.position.isOpen && com.lifecyclebot.engine.sell.SellLot.matches(expectedLot, ts.position) },
+                    ask = { requestSell(ts, reason, wallet ?: WalletManager.getWallet(), walletSol, expectedLot = expectedLot) })
+            } catch (_: Throwable) {}
             try { com.lifecyclebot.engine.truth.ExitTelemetryStamper6732.withdrawDeferred7809(ts.mint, ts.position.positionId) } catch (_: Throwable) {}
             return FullExitRefusal9510.result(ts, SellResult.FAILED_RETRYABLE, "STOP_VENUE_CHECK_8489")
         }
@@ -24791,7 +24796,7 @@ class Executor(
         if (isLivePositionEarly) {
             // V5.0.8094 — an emergency does not pay a whole-wallet read (up to ~11 s on a failing RPC) before SELL_START:
             // the tracker / ledger close checks still run, and liveSell's own balance read catches a real zero.
-            val emergency8094 = com.lifecyclebot.engine.sell.ProtectiveExitClass7807.isEmergency(reason)
+            val emergency8094 = com.lifecyclebot.engine.sell.ProtectiveExitClass7807.sellsWithoutProofWait9727(reason)  // V5.0.9727
             // V5.0.8488 — nor does any exit whose holding is already proven warm (positive, newer than every order for the
             // mint): the guard's wallet read only looks for a zero, which that proof rules out.
             val warm8488 = !emergency8094 && (try { com.lifecyclebot.engine.sell.StopLatencyWiring8153.provenHolding8153(ts.mint, owner = wallet?.publicKeyB58.orEmpty()) != null } catch (_: Throwable) { false })
@@ -24864,6 +24869,7 @@ class Executor(
             // lease, and let the reconciler stamp the ledger. We do NOT act on an
             // UNKNOWN/empty-map RPC blip — only a genuine confirmed zero.
             if (!com.lifecyclebot.engine.sell.ProtectiveExitClass7807.isEmergency(reason)) run {  // V5.0.8094 — see preSellGuard above
+                if (com.lifecyclebot.engine.sell.ProtectiveExitClass7807.sellsWithoutProofWait9727(reason)) return@run   // V5.0.9727 — nor does any stop or profit lock
                 // Recheck inside the lease; the earlier preSellGuard proof can expire or be spent meanwhile.
                 val confirmedZero9316 = try {
                     com.lifecyclebot.engine.sell.SellAmountAuthority.isConfirmedZeroForExit(ts.mint, wallet)
@@ -28844,7 +28850,7 @@ class Executor(
         // waits for one bounded single-mint read only; when it does not answer, the read is indeterminate and the stop
         // broadcasts on the canonical buy-receipt quantity (StopBroadcast8363.rescue8363, clamped to the last wallet read
         // after the last landed sell) — the swap fails cleanly if the tokens are not there. Non-protective sells unchanged.
-        val protective8739 = try { com.lifecyclebot.engine.sell.SellAmountAuthority.isEmergencyExitReason(reason) } catch (_: Throwable) { false }
+        val protective8739 = try { com.lifecyclebot.engine.sell.ProtectiveExitClass7807.sellsWithoutProofWait9727(reason) } catch (_: Throwable) { false }  // V5.0.9727
         val one = try {
             wallet.getSingleMintBalanceRead8527(ts.mint, if (protective8739) PROTECTIVE_BALANCE_MS_8739 else 2_500L)
                 ?.takeIf { it.owner == wallet.publicKeyB58 && it.mint == ts.mint }
@@ -29341,7 +29347,7 @@ class Executor(
                 val retryCount = zeroBalanceRetries.merge(retryCountKey, 1) { old, _ -> old + 1 } ?: 1
                 var recovered = false
                 try {
-                    val retryBalances = if (com.lifecyclebot.engine.sell.SellAmountAuthority.isEmergencyExitReason(reason))
+                    val retryBalances = if (com.lifecyclebot.engine.sell.ProtectiveExitClass7807.sellsWithoutProofWait9727(reason))
                         emptyMap() else wallet.getTokenAccountsWithDecimalsBounded(2_000L)
                     if (retryBalances.isNotEmpty()) {
                         // Rebind so the rest of this block sees the recovered map.
@@ -29368,8 +29374,11 @@ class Executor(
                     // emergency sells returned WAITING_BALANCE_PROOF forever even
                     // when the buy path had recorded owner-filtered tx-meta proof.
                     // Ask the authority here before declaring BALANCE_UNKNOWN.
+                    // V5.0.9727 — a protective sale does not start the whole-wallet scan here either: the recorded amount decides next.
                     val authorityResolution = try {
-                        com.lifecyclebot.engine.sell.SellAmountAuthority.resolveForExit(ts.mint, wallet, reason)
+                        if (com.lifecyclebot.engine.sell.ProtectiveExitClass7807.sellsWithoutProofWait9727(reason))
+                            com.lifecyclebot.engine.sell.SellAmountAuthority.resolveForExitNoRetry9676(ts.mint, wallet, reason)
+                        else com.lifecyclebot.engine.sell.SellAmountAuthority.resolveForExit(ts.mint, wallet, reason)
                     } catch (_: Throwable) { null }
                     val authorityConfirmed = authorityResolution as? com.lifecyclebot.engine.sell.SellAmountAuthority.Resolution.Confirmed
                     if (authorityConfirmed != null && authorityConfirmed.rawAmount.signum() > 0) {

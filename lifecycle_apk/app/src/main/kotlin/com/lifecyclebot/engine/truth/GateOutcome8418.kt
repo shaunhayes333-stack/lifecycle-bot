@@ -104,6 +104,7 @@ object GateOutcome8418 {
 
     /** Does [reason]'s own record (this lane's, else every lane's) prove the coins it refuses lose? */
     fun doorProtects8715(reason: String, lane: String = ""): Boolean {
+        if (PerCoinTruth9256.groupVerdict9727(reason)) return false
         val gate = FdgGate8365.gateKey8392(reason)
         // V5.0.9462 — the door answers on its target-exit record (targetStat9462), never the 60-minute endpoint
         val own = if (lane.isNotBlank()) targetStat9462(gate, lane) else null

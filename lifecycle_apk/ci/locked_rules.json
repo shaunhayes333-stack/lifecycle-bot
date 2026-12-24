@@ -101,6 +101,12 @@
           "change": "locked",
           "datamap": "## 354. The money is under the lanes' floors (9249)",
           "approval": "4 Dec 18:33 'lock in things as rules and standards'"
+        },
+        {
+          "version": "5.0.9727",
+          "change": "A live pick passes a lane floor or a learned veto only once its own fire has earned it (RunnerHunter9230.earnedFire9727); every pick is still found, judged and recorded.",
+          "datamap": "## 5.0.9727. A hunter pick earns its passes (R208, R04, R40, R155)",
+          "approval": "Owner, 24 December 2026: \"reassess rules as you go\"; the cumulative engineering repair order (\"follow the attached exactly\")."
         }
       ]
     },
@@ -801,6 +807,12 @@
           "change": "a passing launch is bought past the learned doors (admission, edge gate, final gate); economics only when the edge's gross clears the round trip",
           "datamap": "## 383. The launch edge is bought (9277)",
           "approval": "5 Dec 20:08 'it should change trading tho its over blocking. we have 3 hours of data to prove that'"
+        },
+        {
+          "version": "5.0.9727",
+          "change": "A launch fire passes the chart door only for a coin read at its high; a coin whose own trades are falling waits.",
+          "datamap": "## 5.0.9727. The chart is read as it is now (R207, R177, R20, R151)",
+          "approval": "Owner, 24 December 2026: \"reassess rules as you go\"; the cumulative engineering repair order (\"follow the attached exactly\")."
         }
       ]
     },
@@ -1520,7 +1532,7 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/NetEdge8030.kt",
-          "contains": "(try { RunnerHunter9230.liveFire9230(mint, nowMs) } catch (_: Throwable) { false })"
+          "contains": "(try { RunnerHunter9230.earnedFire9727(mint, nowMs) } catch (_: Throwable) { false })"
         }
       ],
       "history": [
@@ -1529,6 +1541,12 @@
           "change": "Count the dump gap once in the cost tests; finish the held-move change; exempt runner-hunter picks.",
           "datamap": "## 5.0.9359. The cost test counts the dump gap once",
           "approval": "10 Dec 10:27 owner: \"do all 6\"."
+        },
+        {
+          "version": "5.0.9727",
+          "change": "The live pick exemption reads earnedFire9727 in place of the bare fire.",
+          "datamap": "## 5.0.9727. A hunter pick earns its passes (R208, R04, R40, R155)",
+          "approval": "Owner, 24 December 2026: \"reassess rules as you go\"; the cumulative engineering repair order (\"follow the attached exactly\")."
         }
       ]
     },
@@ -3644,7 +3662,7 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
-          "contains": "if (!taken) st.r = liveRisk9462(risk9452(medianSwing9452(st.closes.toList())), rides9462, stopMult9462)   // V5.0.9462"
+          "contains": "val own = liveRisk9462(risk9452(medianSwing9452(st.closes.toList())), rides9462, stopMult9462)   // V5.0.9462"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/GateOutcome8418.kt",
@@ -3696,6 +3714,12 @@
           "change": "Require matched first receipts. Preserve each shipped winner. Separate line from witnessed sale and exclude unobserved outcomes.",
           "datamap": "## 5.0.9470. Decision-time edge grades and executable rule checks",
           "approval": "13 Dec owner: \"oi literal repo rules say do not uses aggregate data averages!!!!!!\""
+        },
+        {
+          "version": "5.0.9727",
+          "change": "The coin's own exit levels are kept from the wider of its saved and present read (keepStop9727). The V3 score bar carries no raise from a lane's past closes.",
+          "datamap": "## 5.0.9727. A coin meets its own lane and its own score (R206, R194, R109)",
+          "approval": "Owner, 24 December 2026: \"reassess rules as you go\"; the cumulative engineering repair order (\"follow the attached exactly\")."
         }
       ]
     },
@@ -4715,7 +4739,7 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/NetEdge8030.kt",
-          "contains": "val m = spentCutGraded9526(ts, lane, setup, costPct, read, pos8529, nowMs)"
+          "contains": "val m = spentCutGraded9526(ts, lane, setup, costPct, read, spentPos9727, nowMs)"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/NetEdge8030.kt",
@@ -4776,6 +4800,12 @@
           "change": "Pin added; wording unchanged. 9697 (58fc7acb) restored the uncut number for moves priced on the coin's own hour (RANGE, RANGE_SPARSE) as well; the 9526 door never grades those, so the cut could never bind again. The cut on the coin's own hour is back and pinned.",
           "datamap": "## 5.0.9698. The 28 failing contracts of 9697: five source repairs, the coin's own remaining move restored",
           "approval": "Owner 23 December 2026, asked to approve fixing the 28 failures and pushing to main: \"yes mate fix it all!!!!\". Restores the locked text; no rule is loosened."
+        },
+        {
+          "version": "5.0.9727",
+          "change": "The consumed move is measured from the base the coin last made: twelve or more traded minutes of the last fifteen inside 1.6x.",
+          "datamap": "## 5.0.9727. The chart is read as it is now (R207, R177, R20, R151)",
+          "approval": "Owner, 24 December 2026: \"reassess rules as you go\"; \"you can modify anyrule that is costing money and good trades\"; the cumulative engineering repair order (\"follow the attached exactly\")."
         }
       ]
     },
@@ -4936,6 +4966,12 @@
           "change": "Pooled arming and the pooled expected net removed from hunter picks; 9557 and 9558 withdrawn.",
           "datamap": "## Runner hunter picks stand on their own coin (9561)",
           "approval": "Owner directed 16 December 2026 Brisbane"
+        },
+        {
+          "version": "5.0.9727",
+          "change": "A pick stands on its own coin and must earn each waiver it uses.",
+          "datamap": "## 5.0.9727. A hunter pick earns its passes (R208, R04, R40, R155)",
+          "approval": "Owner, 24 December 2026: \"reassess rules as you go\"; the cumulative engineering repair order (\"follow the attached exactly\")."
         }
       ]
     },
@@ -6174,7 +6210,7 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LaneAuthority8577.kt",
-          "contains": "\"EDGE_MODEL_NEGATIVE_8537\", \"EDGE_FORECAST_LOSS_LIVE_9140\", \"CHART_NOT_GREEN_9607\")"
+          "contains": "ChartDirection9607.HIGH_REASON_9607)"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
@@ -6219,6 +6255,12 @@
           "change": "A polled read of 5+ prices or a fresh two-print tape also makes a LIVE buy wait, only for a coin proven over an hour old. Launches unchanged. By coin, 18 recorded buys with a chart read: BOND -2.0 %, Hatchroom -13.6 %, ELON -4.3 %, SON -5.1 %, Monkey -23.2 % would have waited; no buy that paid would have. Downside: which missed runners it would hold cannot be tested yet, because the export does not keep the chart read.",
           "datamap": "## 5.0.9705. Past its first hour a coin's polled or two-trade chart counts too (R177)",
           "approval": "Owner, 23 December 2026 22:26, asked whether live buys should also wait when a polled or two-trade chart is red or stalled at its high: \"absolutely beautiful dumb if we didnt\"."
+        },
+        {
+          "version": "5.0.9727",
+          "change": "A coin that turns on its own trades is judged again at once (ChartTurn9727). A closed minute does not outrank the trades after it. The learned-door list of LaneAuthority8577 carries only the high reading.",
+          "datamap": "## 5.0.9727. The chart is read as it is now (R207, R177, R20, R151)",
+          "approval": "Owner, 24 December 2026: \"reassess rules as you go\"; the cumulative engineering repair order (\"follow the attached exactly\")."
         }
       ]
     },
@@ -6759,6 +6801,12 @@
           "change": "New.",
           "datamap": "## 5.0.9708. No pooled record refuses a token; dropped tickets are filed (R194)",
           "approval": "Owner, 23 December 2026: \"Never reject an individual token because other tokens performed poorly.\" and \"nothing left staged\"."
+        },
+        {
+          "version": "5.0.9727",
+          "change": "No pooled record raises a lane's own bar, marks a coin's score down, keeps a lane paused in live, or earns a veto back through an average.",
+          "datamap": "## 5.0.9727. A coin meets its own lane and its own score (R206, R194, R109)",
+          "approval": "Owner, 24 December 2026: \"reassess rules as you go\"; \"no average fucking testing\"; the cumulative engineering repair order (\"follow the attached exactly\")."
         }
       ]
     },
@@ -7060,6 +7108,168 @@
           "change": "locked",
           "datamap": "## 5.0.9726. A held coin is heard to its exit, and its stop is its own (R205, R100)",
           "approval": "Owner, 24 December 2026: \"holds are meant to ne fluid and metrics and signal aware\"; \"no average fucking testing\"."
+        }
+      ]
+    },
+    {
+      "id": "R206_OWN_LANE_AND_OWN_SCORE_9727",
+      "rule": "A coin its lane qualifies goes to the final admission on that lane's own score. No live win rate, lane record, name theme or look-alike group raises a score bar, lowers a coin's score, or lifts the pool depth it needs; a paying record may still loosen.",
+      "owner": "Owner, 24 December 2026: \"reassess rules as you go\"; \"no average fucking testing\"; the cumulative engineering repair order (\"follow the attached exactly\").",
+      "evidence": "6AtZFx scored 31 on a bar of 30 raised to 32 by seven lost closes; +548 %. Aate9727OwnBarTest, Aate9727OwnAdmissionFirstTest, Aate9727LaneScoreTest.",
+      "datamap": "## 5.0.9727. A coin meets its own lane and its own score (R206, R194, R109)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LearntBars9515.kt",
+          "contains": "fun groupNudge9727(delta: Int): Int = maxOf(0, delta)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/NativeScoreFloor8528.kt",
+          "contains": "val floor = minOf(learned9727, bootstrap)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/v3/scoring/ShitCoinTraderAI.kt",
+          "contains": "LearntBars9515.scoreBar9515(minScore, personalityFloorBias)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt",
+          "contains": "else WATCHLIST_FLOOR_RAW"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9727",
+          "change": "locked",
+          "datamap": "## 5.0.9727. A coin meets its own lane and its own score (R206, R194, R109)",
+          "approval": "Owner, 24 December 2026: \"reassess rules as you go\"; \"no average fucking testing\"; the cumulative engineering repair order (\"follow the attached exactly\")."
+        }
+      ]
+    },
+    {
+      "id": "R207_CHART_AS_IT_IS_NOW_9727",
+      "rule": "A coin refused on its chart, stage or zone is judged again when its own trades turn; a closed minute never outranks later trades; a base starts a new move. A falling chart still waits, whoever asks.",
+      "owner": "Owner, 24 December 2026: \"reassess rules as you go\"; the cumulative engineering repair order (\"follow the attached exactly\").",
+      "evidence": "Five of seven coins on a base reached +25 % before -20 %; 16 of 48 without one. Aate9727ChartTurnTest, Aate9727BaseAndPickTest.",
+      "datamap": "## 5.0.9727. The chart is read as it is now (R207, R177, R20, R151)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "fun turnedOnTape9727("
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/TradePlan7739.kt",
+          "contains": "fun turnAnswers9727("
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/StrategyRunner8153.kt",
+          "contains": "fun based9727("
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9727",
+          "change": "locked",
+          "datamap": "## 5.0.9727. The chart is read as it is now (R207, R177, R20, R151)",
+          "approval": "Owner, 24 December 2026: \"reassess rules as you go\"; the cumulative engineering repair order (\"follow the attached exactly\")."
+        }
+      ]
+    },
+    {
+      "id": "R208_A_PICK_EARNS_ITS_PASSES_9727",
+      "rule": "A hunter pick is found, graded and offered to every lane; it passes a floor, cost test or learned door only when its own fire has earned that.",
+      "owner": "Owner, 24 December 2026: \"reassess rules as you go\"; \"no average fucking testing\"; the cumulative engineering repair order (\"follow the attached exactly\").",
+      "evidence": "38 forward picks graded one by one, four won. Aate9727BaseAndPickTest.",
+      "datamap": "## 5.0.9727. A hunter pick earns its passes (R208, R04, R40, R155)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHunter9230.kt",
+          "contains": "fun earnedFire9727("
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9727",
+          "change": "locked",
+          "datamap": "## 5.0.9727. A hunter pick earns its passes (R208, R04, R40, R155)",
+          "approval": "Owner, 24 December 2026: \"reassess rules as you go\"; \"no average fucking testing\"; the cumulative engineering repair order (\"follow the attached exactly\")."
+        }
+      ]
+    },
+    {
+      "id": "R209_MISSING_FACTS_FIRST_9727",
+      "rule": "A lane-qualified coin's missing proofs are asked for at once. A pump.fun coin's birth is read from the account only its creation names. The pool-lock reader takes the newest coin first and drops the oldest when full. A missing fact stays missing.",
+      "owner": "Owner, 24 December 2026: \"reassess rules as you go\"; the cumulative engineering repair order (\"follow the attached exactly\").",
+      "evidence": "15 of 22 coins with no birth on file answered from that one account, 24 December. Aate9727BirthInOneReadTest, ci/test_pool_queue_9644.py.",
+      "datamap": "## 5.0.9727. Missing facts are asked for once, first, and for the coin that needs them (R209)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/TokenBirthHydrator7441.kt",
+          "contains": "fun createOnlyAccount9727("
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/PoolLock8895.kt",
+          "contains": "LOCK_QUEUE_9727"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/EvidenceWait8948.kt",
+          "contains": "OWN_LANE_9727"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9727",
+          "change": "locked",
+          "datamap": "## 5.0.9727. Missing facts are asked for once, first, and for the coin that needs them (R209)",
+          "approval": "Owner, 24 December 2026: \"reassess rules as you go\"; the cumulative engineering repair order (\"follow the attached exactly\")."
+        }
+      ]
+    },
+    {
+      "id": "R210_OWNERS_TRADES_ARE_NOT_LESSONS_9727",
+      "rule": "A coin the owner bought or sold by hand is settled and counted and never teaches a lane, setup, score or exit. The owner's sale of a coin the bot bought keeps its own follow-up book.",
+      "owner": "Owner, 24 December 2026: \"reassess rules as you go\"; the cumulative engineering repair order (\"follow the attached exactly\").",
+      "evidence": "18 of 454 live lots of the week were closed by hand and trainable. Aate9727ManualTradeTest.",
+      "datamap": "## 5.0.9727. The owner's own trades teach the bot nothing (R210)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalFinalizedTradeBus6464.kt",
+          "contains": "ManualTrade9727.ownersTrade9727(given.exitReason, given.entrySource)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+          "contains": "ManualTrade9727.clicked9727(ts.mint)"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9727",
+          "change": "locked",
+          "datamap": "## 5.0.9727. The owner's own trades teach the bot nothing (R210)",
+          "approval": "Owner, 24 December 2026: \"reassess rules as you go\"; the cumulative engineering repair order (\"follow the attached exactly\")."
+        }
+      ]
+    },
+    {
+      "id": "R211_A_HELD_COIN_KEEPS_ITS_STOP_9727",
+      "rule": "A held coin's stop and lock survive a restart and only tighten. A stop does not wait for a second proof, a transaction that did not land is sent again at once, and a landed buy is published with its own cost.",
+      "owner": "Owner, 24 December 2026: \"fix the late buying and profit locks next as a priority!!!!\"; the cumulative engineering repair order (\"follow the attached exactly\").",
+      "evidence": "XMASDAY 122.5 s, PAWSEVE 82.7 s, Zhdun 71.4 s from rule to landing, 24 December. Aate9727ProtectiveSellTest, Aate9727HeldValueAndReceiptTest.",
+      "datamap": "## 5.0.9727. A held coin: its stop, its sale and its receipt (R211)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/sell/ProtectiveExitClass7807.kt",
+          "contains": "fun sellsWithoutProofWait9727("
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
+          "contains": "fun keepStop9727("
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9727",
+          "change": "locked",
+          "datamap": "## 5.0.9727. A held coin: its stop, its sale and its receipt (R211)",
+          "approval": "Owner, 24 December 2026: \"fix the late buying and profit locks next as a priority!!!!\"; the cumulative engineering repair order (\"follow the attached exactly\")."
         }
       ]
     }

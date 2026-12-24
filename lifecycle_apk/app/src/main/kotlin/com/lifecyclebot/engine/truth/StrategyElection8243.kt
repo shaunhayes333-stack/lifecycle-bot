@@ -92,13 +92,14 @@ object StrategyElection8243 {
         owner != null && convictionWinner != null && !owner.equals(convictionWinner, true)
 
     /** The lane's candidate-specific admission read for this generation (memoised [MEMO_MS_8243]); null = no read. */
-    private fun verdictFor8243(ts: TokenState, lane: String, candidateVersion: Long, nowMs: Long): Verdict8243? {
+    private fun verdictFor8243(ts: TokenState, lane: String, candidateVersion: Long, nowMs: Long, laneScore: Double): Verdict8243? {
         val l = lane.trim().uppercase()
         val paper = FdgGate8365.paperContext8393() ?: com.lifecyclebot.engine.RuntimeModeAuthority.isPaper()
         val key = "${ts.mint}|$l|$candidateVersion|$paper|${FdgGate8365.policyKey8393()}"
         val revision = FeatureRevision8283.revision8283(ts.mint)
         memos8243[key]?.takeIf { it.featureRevision == revision && nowMs - it.atMs in 0L..MEMO_MS_8243 }?.let { return it.verdict }
-        val d = try { CandidateAdmission8136.assess8136(ts, l, nowMs, candidateVersion) } catch (_: Throwable) { null }
+        // V5.0.9727 — on the lane's own score of this coin (superseded: assess8136 with no score, which cannot admit a native setup).
+        val d = try { CandidateAdmission8136.assessOnLaneScore9727(ts, l, laneScore, nowMs, candidateVersion) } catch (_: Throwable) { null }
         val v = d?.let { Verdict8243(l, it.terminal, it.specific, it.expectedNetPct, it.chosenSetup, it.reason,
             it.nativePhaseWitness8528 || it.strategyClockWitness8535, it.tokenNetAtSizedCost9553) }
         if (memos8243.size > MAX_MEMO_8243) memos8243.entries.removeIf { nowMs - it.value.atMs > MEMO_MS_8243 }
@@ -107,9 +108,10 @@ object StrategyElection8243 {
         return v
     }
 
-    /** The election's verdict map for [lanes] (one memoised admission read per lane). */
-    fun verdictsFor8243(ts: TokenState, lanes: Collection<String>, candidateVersion: Long, nowMs: Long = System.currentTimeMillis()): Map<String, Verdict8243?> =
-        lanes.associate { it.uppercase() to verdictFor8243(ts, it, candidateVersion, nowMs) }
+    /** The election's verdict map for [lanes] (one memoised admission read per lane). [scores]: each lane's own score of this coin, by upper-case lane. */
+    fun verdictsFor8243(ts: TokenState, lanes: Collection<String>, candidateVersion: Long, nowMs: Long = System.currentTimeMillis(),
+                        scores: Map<String, Double> = emptyMap()): Map<String, Verdict8243?> =
+        lanes.associate { it.uppercase() to verdictFor8243(ts, it, candidateVersion, nowMs, scores[it.uppercase()] ?: Double.NaN) }
 
     /** Counts a strategy-elected owner (and the demoted conviction winner) for the pipeline health report. */
     fun noteElection8243(owner: String?, convictionWinner: String?, verdicts: Map<String, Verdict8243?>) {

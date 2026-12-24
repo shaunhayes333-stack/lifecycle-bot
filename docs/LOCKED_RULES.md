@@ -812,3 +812,29 @@ Owner, 24 December 2026: "when you do these audits your finding issues and ignor
 ## R205. A held coin is heard to its exit
 
 Owner, 24 December 2026: "holds are meant to ne fluid and metrics and signal aware"; "no average fucking testing". Every held coin with a proven PumpSwap pool has its own trade feed from the free node until it is sold, beside the older streams. Each live exit records the coin's own buying and selling in its last minute, or that none was heard. No lane average moves a stop, a take or a target (R100 amended).
+
+## R206. A coin meets its own lane and its own score
+
+Owner, 24 December 2026: "reassess rules as you go"; "no average fucking testing"; the cumulative engineering repair order ("follow the attached exactly"). A coin its lane qualifies goes to the final admission on that lane's own score. No live win rate, lane record, name theme or look-alike group raises a score bar, lowers a coin's score, or lifts the pool depth it needs; a paying record may still loosen.
+
+## R207. The chart is read as it is now
+
+Owner, 24 December 2026: "reassess rules as you go"; the cumulative engineering repair order ("follow the attached exactly"). A coin refused on its chart, stage or zone is judged again when its own trades turn; a closed minute never outranks later trades; a base starts a new move. A falling chart still waits, whoever asks.
+
+## R208. A hunter pick earns its passes
+
+Owner, 24 December 2026: "reassess rules as you go"; "no average fucking testing"; the cumulative engineering repair order ("follow the attached exactly"). A hunter pick is found, graded and offered to every lane; it passes a floor, cost test or learned door only when its own fire has earned that.
+
+## R209. Missing facts are asked for once, first
+
+Owner, 24 December 2026: "reassess rules as you go"; the cumulative engineering repair order ("follow the attached exactly"). A lane-qualified coin's missing proofs are asked for at once. A pump.fun coin's birth is read from the account only its creation names. The pool-lock reader takes the newest coin first and drops the oldest when full. A missing fact stays missing.
+
+## R210. The owner's own trades teach the bot nothing
+
+Owner, 24 December 2026: "reassess rules as you go"; the cumulative engineering repair order ("follow the attached exactly"). A coin the owner bought or sold by hand is settled and counted and never teaches a lane, setup, score or exit. The owner's sale of a coin the bot bought keeps its own follow-up book.
+
+## R211. A held coin keeps its stop
+
+Owner, 24 December 2026: "fix the late buying and profit locks next as a priority!!!!"; the cumulative engineering repair order ("follow the attached exactly"). A held coin's stop and lock survive a restart and only tighten. A stop does not wait for a second proof, a transaction that did not land is sent again at once, and a landed buy is published with its own cost.
+
+Changed with these on the same authority: R04, R20, R40, R109, R151, R155, R177, R194. Each carries its own 5.0.9727 history entry.

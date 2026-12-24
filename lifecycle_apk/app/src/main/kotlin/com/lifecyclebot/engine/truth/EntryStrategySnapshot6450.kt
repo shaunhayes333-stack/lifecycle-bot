@@ -109,7 +109,8 @@ object EntryStrategySnapshot6450 {
             snapIn.entryThresholdSnapshot.split(';').firstOrNull { it.startsWith("adaptiveEntry8527=") }
                 ?.substringAfter('=').orEmpty()
         }
-        val frozen8527 = snapIn.copy(adaptiveEntry8527 = entryWitness8527)
+        val frozen8527 = snapIn.copy(adaptiveEntry8527 = entryWitness8527,
+            entrySource = ManualTrade9727.sourceFor9727(snapIn.mint, snapIn.entrySource))   // V5.0.9727 — the owner's click stays on the entry
         val candidateSnap9320 = if (exact == null) frozen8527 else frozen8527.copy(
             entryTradeType = exact[0], entrySetup = exact[1], entryStyle = exact[2], entryTactic = exact[3],
             cortexSetupTag8085 = com.lifecyclebot.engine.StrategyHypothesisEngine.entrySetupTag8091(

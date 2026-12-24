@@ -20,9 +20,8 @@ import java.util.concurrent.atomic.AtomicLong
  *    and the supervisor slice takes fresh / unseen / cold mints, so a hand-off target could go unprocessed for the whole
  *    120 s election record (RECEIVER_SUPERSEDED_EXPIRED: the record was never touched again). [HandoffPriority8190] puts
  *    every live task target and open election yield in the next cycle's window and slice (bounded).
- *  - RECEIVER_RECORD_UNSOUND_8094 read the lane's NO_TRIGGER cohort as "the coin's strategy" when no setup fired only
- *    because the setups' inputs were unobserved (all-feature coverage 2%), and read a missing TokenState as unsound.
- *    [ReceiverRecord8190] defers those (re-fetching the inputs once) and keeps a genuine losing record a refusal.
+ *  - RECEIVER_RECORD_UNSOUND_8094 judged the coin by the receiving lane's past record. V5.0.9727 removed it: the receiver
+ *    evaluates the coin itself (owner: never refuse a token because others performed poorly).
  *  - Several native "refusals" were data gaps (Insufficient data / thin_data / RC pending / unknown h1 / *_UNKNOWN /
  *    *_STALE), lane floors / bands another eligible lane may meet (LANE_LIQ_BELOW_FLOOR, HIGH_MCAP ...), or a plain WAIT
  *    with no reason — all ended the task as the receiver's judgement. [HandoffRefusal8190] classifies them: data defers
@@ -101,95 +100,6 @@ object HandoffRefusal8190 {
         verdict.startsWith("SCHEDULED_NO_FDG") || verdict.startsWith("SCHEDULED_STOPPED_AT_") || verdict.startsWith("NOT_SCHEDULED") || verdict.startsWith("STALE_NOT_SCHEDULED") -> "UNEVALUATED"
         else -> "OTHER"
     }
-}
-
-/**
- * V5.0.8190 — the receiver's own record for this coin, read on complete data. RECEIVER_RECORD_UNSOUND_8094 stands only
- * when the coin's classified setup in the receiving lane is losing on its own 12+ labels; a NO_TRIGGER read whose setups
- * could not fire because their inputs are unobserved first defers and re-fetches those inputs (once per mint and lane
- * inside [INPUT_GRACE_MS_8190]: after that the record is judged on the best data obtained), and a missing TokenState is
- * a data deferral, never "unsound".
- */
-object ReceiverRecord8190 {
-    const val UNSOUND_8190 = "RECEIVER_RECORD_UNSOUND_8094"
-    const val DEFER_NO_STATE_8190 = "DEFERRED_RECEIVER_RECORD_NO_TOKEN_STATE_8190"
-    const val DEFER_INPUTS_8190 = "DEFERRED_RECEIVER_SETUP_INPUTS_8190"
-    // V5.0.8221 §P0b — a data gap older than the grace window is still a data
-    // gap, NEVER a losing-strategy verdict. Pre-8221 the verdict8190 when-branch
-    // for NO_TRIGGER + missing inputs after INPUT_GRACE_MS_8190 fell through to
-    // UNSOUND_8190, which marked the receiver record losing without any new
-    // evidence. Operator 8220 forensic: 1054 RECEIVER_RECORD_UNSOUND vs 73
-    // DEFERRED_RECEIVER_SETUP_INPUTS — precisely this misclassification class.
-    // The constant uses the DEFERRED_ prefix so rescueIneligible8136 treats it
-    // as a deferral (data pending), never as a terminal receiver-record refusal.
-    const val DEFER_DATA_GAP_PERSISTENT_8221 = "DEFERRED_RECEIVER_DATA_GAP_PERSISTENT_8221"
-    const val INPUT_GRACE_MS_8190 = 60_000L
-    private const val MAX_8190 = 2_048
-
-    private val inputDeferredAt8190 = ConcurrentHashMap<String, Long>()
-    private val recordCounts8190 = ConcurrentHashMap<String, AtomicLong>()
-
-    /**
-     * Pure: null = sound. [negativeSetup] = LanePlaybook7907.pickedSetupNegative8094; [missingInputs] = the unobserved
-     * inputs of a NO_TRIGGER read; [firstDeferAtMs] = when this mint/lane first deferred for inputs (null = never).
-     */
-    fun verdict8190(hasState: Boolean, provenSetup: Boolean, negativeSetup: String?, missingInputs: List<String>,
-                    firstDeferAtMs: Long?, nowMs: Long): String? = when {
-        !hasState -> DEFER_NO_STATE_8190
-        provenSetup || negativeSetup == null -> null
-        // V5.0.8221 §P0b — NO_TRIGGER with missing inputs is a DATA condition
-        // in every window. Within the grace window it is a deferral; after the
-        // grace window it is a persistent data gap, STILL non-terminal. Only a
-        // negative setup with COMPLETE inputs (missingInputs empty) can produce
-        // a learned-losing UNSOUND verdict.
-        negativeSetup == com.lifecyclebot.engine.cortex.LanePlaybook7907.NO_TRIGGER && missingInputs.isNotEmpty() ->
-            if (firstDeferAtMs == null || nowMs - firstDeferAtMs in 0L..INPUT_GRACE_MS_8190) DEFER_INPUTS_8190
-            else DEFER_DATA_GAP_PERSISTENT_8221
-        else -> UNSOUND_8190
-    }
-
-    internal fun supportedAdmission8253(d: com.lifecyclebot.engine.truth.CandidateAdmission8136.Decision8136?): Boolean =
-        d != null && d.terminal == com.lifecyclebot.engine.truth.CandidateAdmission8136.Terminal8136.ADMIT &&
-            d.specific && d.expectedNetPct.isFinite() && d.expectedNetPct > 0.0
-
-    /** SpecialistOwnership7951: the receiver-record verdict for [lane] on [mint] now (null = sound). Never throws. */
-    fun check8190(mint: String, lane: String, nowMs: Long = System.currentTimeMillis()): String? = try {
-        val ts = HandoffRoute8180.tokenFor8180(mint)
-        if (ts == null) verdict8190(false, false, null, emptyList(), null, nowMs).also { count8190(it) } else {
-            val pb = com.lifecyclebot.engine.cortex.LanePlaybook7907
-            // Use the receiver's own current admission before a duplicate classifier verdict.
-            // A supported cell/alternative setup can answer optional playbook gaps, but never grants execution here.
-            val admission = com.lifecyclebot.engine.truth.CandidateAdmission8136.assess8136(ts, lane, nowMs)
-            val proven = supportedAdmission8253(admission) || pb.provenSetup8056(ts, lane, nowMs) != null
-            val negative = if (proven) null else pb.pickedSetupNegative8094(ts, lane, nowMs)
-            val missing = if (negative == pb.NO_TRIGGER) (pb.classify8084(ts, lane, nowMs)?.missing ?: emptyList()) else emptyList()
-            val key = "${ts.mint}|${lane.uppercase()}"
-            val v = verdict8190(true, proven, negative, missing, inputDeferredAt8190[key], nowMs)
-            if (v == DEFER_INPUTS_8190) {
-                if (inputDeferredAt8190.putIfAbsent(key, nowMs) == null) {
-                    if (inputDeferredAt8190.size > MAX_8190) inputDeferredAt8190.entries.removeIf { nowMs - it.value > 10 * INPUT_GRACE_MS_8190 }
-                    try { DataDeferFetch8180.request8180(ts, missing, nowMs) } catch (_: Throwable) {}
-                }
-            } else if (v == DEFER_DATA_GAP_PERSISTENT_8221) {
-                // V5.0.8222 — an exhausted request is re-issued (bounded by the playbook's 30 s gap) and the grace
-                // window re-arms, so the gap is re-fetched and re-read instead of standing as a dead deferral.
-                inputDeferredAt8190[key] = nowMs
-                try { DataDeferFetch8180.request8180(ts, missing, nowMs) } catch (_: Throwable) {}
-            }
-            count8190(v)
-            v
-        }
-    } catch (_: Throwable) { null }
-
-    private fun count8190(v: String?) {
-        val k = v ?: "SOUND"
-        recordCounts8190.computeIfAbsent(k) { AtomicLong(0L) }.incrementAndGet()
-        try { PipelineHealthCollector.labelInc("RECEIVER_RECORD_8190_$k") } catch (_: Throwable) {}
-    }
-
-    fun counts8190(): Map<String, Long> = recordCounts8190.mapValues { it.value.get() }
-
-    internal fun resetForTests8190() { inputDeferredAt8190.clear(); recordCounts8190.clear() }
 }
 
 /**
@@ -317,8 +227,7 @@ object HandoffTrace8190 {
     fun statusLine8190(): String {
         val k = kinds8190.entries.sortedByDescending { it.value.get() }.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" }
         val last = recent8190().takeLast(3).joinToString(";") { "${it.mint.take(6)}>${line8190(it)}" }.ifBlank { "-" }
-        val rec = ReceiverRecord8190.counts8190().entries.joinToString(",") { "${it.key}=${it.value}" }.ifBlank { "-" }
-        return " handoffTrace8190[carried=${carried8190.get()} byKind{$k} record{$rec} last{$last}]"
+        return " handoffTrace8190[carried=${carried8190.get()} byKind{$k} last{$last}]"
     }
 
     internal fun resetForTests8190() { synchronized(ring8190) { ring8190.clear() }; kinds8190.clear(); carried8190.set(0L) }

@@ -40,6 +40,8 @@ object LaunchLifecycle8136 {
         val devSold: Boolean,
         val createMultiple: Double?,
         val fade: Boolean,
+        /** V5.0.9727 — the coin holds a base of its own ([StrategyMove8153.baseHigh9727]). */
+        val based9727: Boolean = false,
     )
 
     /** The launch's ordered state: its stage, when each observed stage was entered, and the last evidence applied. */
@@ -104,6 +106,13 @@ object LaunchLifecycle8136 {
     fun advance8136(prior: State8136?, ev: Evidence8136, nowMs: Long): State8136 {
         if (ev.atMs > nowMs) return prior ?: State8136(Stage8136.BIRTH, emptyMap(), 0L, "FUTURE_EVIDENCE_IGNORED", LaunchEvidence8136.Provenance8136.NONE)
         if (prior != null && ev.atMs < prior.lastEvidenceAtMs) return prior
+        // V5.0.9727 §A_BASE_STARTS_A_NEW_LIFE (P1-04) — DISTRIBUTION had no way out: one fade read refused the coin by that name for
+        // good and handed it to no lane. A coin that is no longer fading and holds a base starts its next move past the launch,
+        // so the runner lanes are handed it again. It never becomes a launch a second time.
+        if (prior?.stage == Stage8136.DISTRIBUTION && ev.based9727 && !ev.fade) {
+            val next = if (ev.migrated) Stage8136.CONTINUATION else Stage8136.EXPANDING
+            return State8136(next, (prior.enteredAtMs - Stage8136.DISTRIBUTION) + (next to ev.atMs), ev.atMs, "BASE_AFTER_FADE_9727", ev.provenance)
+        }
         val (target, why) = target8136(ev, prior)
         val from = prior?.stage ?: Stage8136.BIRTH
         val next = if (target.ordinal > from.ordinal) target else from

@@ -316,7 +316,7 @@ object FreshLaunchSelector7737 {
 
     /** Is [mint] inside a live armed fire's window (launch-age head, proven launch rule, runner-hunter pick)? */
     internal fun armedFire9245(mint: String, nowMs: Long): Boolean = try {
-        LaunchAge9073.firing9219(mint, nowMs) || LaunchSniper8748.firing9220(mint, nowMs) || RunnerHunter9230.liveFire9230(mint, nowMs)
+        LaunchAge9073.firing9219(mint, nowMs) || LaunchSniper8748.firing9220(mint, nowMs) || RunnerHunter9230.earnedFire9727(mint, nowMs)
     } catch (_: Throwable) { false }
 
     /** Pure: the structural refusal that stands — the chase test stands aside inside an armed fire's window. */

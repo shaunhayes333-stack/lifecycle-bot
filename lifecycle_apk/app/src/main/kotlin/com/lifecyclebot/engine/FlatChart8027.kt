@@ -160,6 +160,14 @@ object FlatChart8027 {
     const val DEAD_VOLUME_H1_USD_8539 = 2_000.0
 
     private fun deadTapeOnPrints8476(mint: String, nowMs: Long): Boolean = try {
+        // V5.0.9727 — trades in enough different minutes prove the tape alive without copying it (that many minutes hold at
+        // least that many prints, so both of [deadTapePrints8476]'s bars are met); only a quiet tape is read print by print.
+        val alive9727 = com.lifecyclebot.engine.truth.TradeTape8100.tradesAcrossMinutes9727(mint, nowMs, FLAT_WINDOW_MS, DEAD_TAPE_MAX_PRINTS_8476)
+        if (alive9727) try { PipelineHealthCollector.labelInc("FLATLINE_WAIVED_TRADES_FLOWING_8476") } catch (_: Throwable) {}
+        if (alive9727) false else deadOnFullRead9727(mint, nowMs)
+    } catch (_: Throwable) { true }
+
+    private fun deadOnFullRead9727(mint: String, nowMs: Long): Boolean = try {
         val exec = com.lifecyclebot.engine.truth.TradeTape8100.prints8128(mint, nowMs, FLAT_WINDOW_MS).filter { !it.priceOnly }
         val dead = deadTapePrints8476(exec.size, exec.map { it.atMs / 60_000L }.distinct().size)
         if (!dead) try { PipelineHealthCollector.labelInc("FLATLINE_WAIVED_TRADES_FLOWING_8476") } catch (_: Throwable) {}

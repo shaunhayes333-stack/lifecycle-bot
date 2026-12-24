@@ -93,7 +93,7 @@ class Aate9526SpentMoveWiringTest {
         assertFalse(body.contains("read.copy("))
         assertFalse(src("engine/truth/SpentMoveDecision9527.kt").contains("expectedGrossPct = read.uncutGrossPct"))
         assertTrue(body.contains("} catch (_: Throwable) { read }"))
-        assertTrue(net.contains("val m = spentCutGraded9526(ts, lane, setup, costPct, read, pos8529, nowMs)"))
+        assertTrue(net.contains("val m = spentCutGraded9526(ts, lane, setup, costPct, read, spentPos9727, nowMs)"))
         // the read is taken once: no second pass over the coin for the uncut number
         val move = net.substringAfter("fun executableMove8153(").substringBefore("private fun spentCutGraded9526(")
         assertEquals(1, Regex("StrategyMove8153\\.expectedFromToken8153\\(").findAll(move).count())

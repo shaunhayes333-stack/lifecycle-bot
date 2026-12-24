@@ -1334,7 +1334,8 @@ object LanePlaybook7907 {
         l(ts.history.size.toLong()); l(last?.ts ?: 0L); l((last?.holderCount ?: 0).toLong())
         // A newly closed macro bar changes the current technical evidence even
         // when the latest tick price and the selected setup name stay the same.
-        for (history in listOf(ts.history5m, ts.history15m, ts.history1h, ts.history4h)) {
+        for (frame9727 in 0..3) {   // V5.0.9727 — read on every memo lookup: it builds nothing
+            val history = when (frame9727) { 0 -> ts.history5m; 1 -> ts.history15m; 2 -> ts.history1h; else -> ts.history4h }
             val end = synchronized(history) { l(history.size.toLong()); history.lastOrNull() }
             l(end?.ts ?: 0L); d(end?.priceUsd ?: Double.NaN); d(end?.highUsd ?: Double.NaN)
             d(end?.lowUsd ?: Double.NaN); d(end?.periodVolumeUsd8521 ?: Double.NaN)

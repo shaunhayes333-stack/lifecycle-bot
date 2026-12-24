@@ -16,10 +16,11 @@ class Aate8327RuntimeTest {
     @Test fun relaxerNeverLoosensALosingLane() {
         // SHITCOIN n7 wr14% mean < 0: reversed above 1.00
         val shit = LiveRecord8327.governed8327(0.85, 0.85, doubleArrayOf(7.0, -8.0, 14.3))
-        assertTrue(shit > 1.0 && shit <= 1.075 + 1e-9)
-        // MOONSHOT n4 wr25% mean < 0: reversed, partially
+// superseded by V5.0.9727 (R194) — was up to ×1.075: other coins' losses end the loosening and never raise the lane's own bar
+        assertEquals(1.0, shit, 1e-9)
+        // MOONSHOT n4 wr25% mean < 0: no loosening
         val moon = LiveRecord8327.governed8327(0.85, 0.85, doubleArrayOf(4.0, -3.0, 25.0))
-        assertTrue(moon > 1.0 && moon < shit)
+        assertEquals(1.0, moon, 1e-9)
         // low WR but mean >= 0: faded to 1.00
         assertEquals(1.0, LiveRecord8327.governed8327(0.85, 0.85, doubleArrayOf(6.0, 2.0, 20.0)), 1e-9)
         // cold start and healthy lanes unchanged

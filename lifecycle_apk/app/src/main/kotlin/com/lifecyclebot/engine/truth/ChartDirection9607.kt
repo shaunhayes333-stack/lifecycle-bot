@@ -174,6 +174,9 @@ object ChartDirection9607 {
     /** The pass order's question (BotService): does [mint]'s own trade history read GREEN right now? No side effect. */
     fun greenOnTape9609(mint: String, nowMs: Long): Boolean = tapeOf9609(mint, nowMs)?.green == true
 
+    /** V5.0.9727 — has [mint] turned up on enough of its own current trades for a live decision ([Read9607.real])? No side effect. */
+    fun turnedOnTape9727(mint: String, nowMs: Long): Boolean = tapeOf9609(mint, nowMs)?.let { it.green && it.real } == true
+
     private val greenFirstPasses9609 = AtomicLong(0L)
     private val greenFirstCoins9609 = AtomicLong(0L)
     /** Counted by the pass order: [n] green coins were put ahead of the rest of this pass. */

@@ -16,7 +16,8 @@ class Aate9610RolePickChartTest {
         for (reason in listOf(ChartDirection9607.RED_REASON_9607, ChartDirection9607.HIGH_REASON_9607,
                 "CANDIDATE_ADMISSION_8136_" + ChartDirection9607.HIGH_REASON_9607)) {
             assertFalse("a role pick waits: $reason", LaneAuthority8577.roleAdvisory9610(reason))
-            assertTrue("an armed launch fire still passes (R20): $reason", LaneAuthority8577.fireAdvisory9025(reason))
+            // superseded by V5.0.9727 — a falling chart binds on a fire too; the stall at the high stays advisory for it (R20)
+            assertTrue("a fire: $reason", LaneAuthority8577.fireAdvisory9025(reason) == reason.endsWith(ChartDirection9607.HIGH_REASON_9607))
         }
         // everything else a role pick passed before, it still passes; the never-list still binds
         assertTrue(LaneAuthority8577.roleAdvisory9610("EDGE_MODEL_NEGATIVE_8537"))

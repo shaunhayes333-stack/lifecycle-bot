@@ -87,11 +87,32 @@ object HeldExitQuote8189 {
             com.lifecyclebot.engine.ProfitFloorBook9499.fresh(readAtMs, nowMs)
     internal const val REASK_MIN_MS_9512 = 400L
 
+    /** V5.0.9727 — the newest of the two (was the pool read whenever one existed, up to 20 s behind a streaming curve). */
     private fun venueReadAt9512(mint: String, nowMs: Long): Long = try {
-        OnChainDepth8038.freshRead8198(mint, HeldHotMarkAuthority7419.RESERVE_MARK_MAX_AGE_MS_8198, nowMs)?.atMs
-            ?: CurveReserves7951.activeExitObservation(mint, nowMs, HeldHotMarkAuthority7419.RESERVE_MARK_MAX_AGE_MS_8198)?.observedAtMs
-            ?: 0L
+        maxOf(OnChainDepth8038.freshRead8198(mint, HeldHotMarkAuthority7419.RESERVE_MARK_MAX_AGE_MS_8198, nowMs)?.atMs ?: 0L,
+            CurveReserves7951.activeExitObservation(mint, nowMs, HeldHotMarkAuthority7419.RESERVE_MARK_MAX_AGE_MS_8198)?.observedAtMs ?: 0L)
     } catch (_: Throwable) { 0L }
+
+    /**
+     * V5.0.9727 §A_COINS_OWN_POOL_PRICES_ITS_EXIT_AT_ONCE — P0-05 / P0-03 of the 24 Dec repair order. What a held coin would
+     * sell for is arithmetic on its own pool's reserves, but it ran on the same two threads that wait for Jupiter, and not at
+     * all for a coin whose own Jupiter call was still out. In the 22 Dec report Jupiter failed 930 of 2,678 held asks; every
+     * one of the 19 profit-lock sales fired with the position already red, on a price a median 4.3 s old, and 6,211 polls had
+     * no usable price. A newer read of the coin's own venue is now priced here, in the caller, with no request and no queue:
+     * the lock, the peak and the stop's venue check see each new read as it arrives. The Jupiter ask is unchanged and still
+     * serves a coin whose venue has no read. Exact live lot only; the same estimate, proof fields and publication as before.
+     */
+    private fun priceFromOwnVenue9727(mint: String, canonicalRaw: BigInteger, scale: Int, nowMs: Long, readAtMs: Long) {
+        val lot = CanonicalPositionAuthority6441.firstOpenForMint(mint, "live") ?: return
+        if (lot.remainingQtyRaw != canonicalRaw || lot.quantityScale != scale) return
+        val estimate = try {
+            HeldHotMarkAuthority7419.venueReserveSellEstimate(bare8189(mint), canonicalRaw, scale,
+                com.lifecyclebot.engine.WalletManager.lastKnownSolPrice, nowMs, countMiss = false, heldLive9527 = true, refreshOnMiss = false)
+        } catch (_: Throwable) { null } ?: return
+        if (!estimate.priceUsd.isFinite() || estimate.priceUsd <= 0.0 || estimate.observedAtMs < readAtMs) return
+        if (accept(mint, canonicalRaw, scale, nowMs, lot, estimate) != null) pricedHere9727.incrementAndGet()
+    }
+    private val pricedHere9727 = AtomicLong(0)
 
     // ── cache ──
 
@@ -155,10 +176,14 @@ object HeldExitQuote8189 {
      */
     fun take8189(mint: String, canonicalRaw: BigInteger, scale: Int, nowMs: Long = System.currentTimeMillis()): Quote8189? {
         if (mint.isBlank() || scale !in 0..18) return null
+        val readAt9727 = venueReadAt9512(mint, nowMs)
+        val have9727 = quotes[mint]
+        if (readAt9727 > 0L && (have9727 == null || readAt9727 > have9727.observedAtMs || have9727.rawQty != canonicalRaw))
+            priceFromOwnVenue9727(mint, canonicalRaw, scale, nowMs, readAt9727)
         val cached = fresh8189(mint, nowMs)?.takeIf { matchesQuantity(it, canonicalRaw, nowMs) }
         val last = attempts[mint] ?: 0L
         if (due8189(last, nowMs, mint in inFlight) ||
-            reAsk9512(last, nowMs, mint in inFlight, quotes[mint]?.observedAtMs ?: 0L, venueReadAt9512(mint, nowMs))) {
+            reAsk9512(last, nowMs, mint in inFlight, quotes[mint]?.observedAtMs ?: 0L, readAt9727)) {
             ask8189(mint, canonicalRaw, scale, nowMs)
         }
         if (cached != null) served.incrementAndGet()
@@ -227,6 +252,15 @@ object HeldExitQuote8189 {
             if (missCauses8435.size < 32 || missCauses8435.containsKey(cause8435)) missCauses8435.computeIfAbsent(cause8435) { AtomicLong() }.incrementAndGet()
             return null
         }
+        val q = accept(mint, qty, scale, askedAtMs, lot, estimate) ?: return null
+        answered.incrementAndGet()
+        try { PipelineHealthCollector.labelInc("HELD_EXIT_QUOTE_OK_8189") } catch (_: Throwable) {}
+        return q
+    }
+
+    /** V5.0.9727 — one door for every held sell value, asked or computed here: same lot, newer than what is held, published. */
+    private fun accept(mint: String, qty: BigInteger, scale: Int, askedAtMs: Long, lot: CanonicalPositionAuthority6441.Position?,
+                       estimate: HeldHotMarkAuthority7419.SellEstimate): Quote8189? {
         val q = Quote8189(estimate.priceUsd, minOf(askedAtMs, estimate.observedAtMs), qty, estimate.proceedsSol, estimate.source)
             .copy(lotId9496 = lot?.positionId.orEmpty(), openedAt9496 = lot?.openedAtMs ?: 0L, scale9496 = scale,
                 reservePool9499 = estimate.reservePool9499)
@@ -240,8 +274,6 @@ object HeldExitQuote8189 {
         if (lot != null && current != null) try {
             if (!com.lifecyclebot.engine.RuntimeModeAuthority.isPaper()) refreshExact9496(q, current, System.currentTimeMillis())
         } catch (_: Exception) { try { PipelineHealthCollector.labelInc("HELD_EXACT_ERROR_9496") } catch (_: Exception) {} }
-        answered.incrementAndGet()
-        try { PipelineHealthCollector.labelInc("HELD_EXIT_QUOTE_OK_8189") } catch (_: Throwable) {}
         return q
     }
 
@@ -271,7 +303,7 @@ object HeldExitQuote8189 {
         HeldHotMarkAuthority7419.dustRouteLine8475() + " " +   // V5.0.8475
         HeldHotMarkAuthority7419.reserveFirstLine8486() + " " +   // V5.0.8486
         HeldHotMarkAuthority7419.priority9499.report() + " " +
-        "heldQuote8189[asked=${asked.get()} ok=${answered.get()} noRoute=${empty.get()} served=${served.get()} cached=${quotes.size} inFlight=${inFlight.size}" +
+        "heldQuote8189[asked=${asked.get()} ok=${answered.get()} noRoute=${empty.get()} served=${served.get()} cached=${quotes.size} inFlight=${inFlight.size} pricedFromOwnVenue9727=${pricedHere9727.get()}" +
             " missBy8435{${missCauses8435.entries.sortedByDescending { it.value.get() }.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" }}}]"
 
     internal fun publish8527(mint: String, q: Quote8189): Boolean {

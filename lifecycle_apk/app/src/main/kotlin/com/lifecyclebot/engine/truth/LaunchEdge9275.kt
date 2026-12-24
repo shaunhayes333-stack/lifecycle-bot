@@ -116,7 +116,7 @@ object LaunchEdge9275 {
         //    pick looks. A live runner-hunter pick is graded on every pick, whatever is known of its creator (forward n446
         //    +12.1 %): facts that are merely unread do not hold it. Facts that ARE read still refuse (repeat creator, snipers),
         //    a launch under 30 s still waits, and safety, holders and sizing are asked as before.
-        if (unseenStandsAside9346(v, try { RunnerHunter9230.liveFire9230(ts.mint, nowMs) } catch (_: Throwable) { false })) {
+        if (unseenStandsAside9346(v, try { RunnerHunter9230.earnedFire9727(ts.mint, nowMs) } catch (_: Throwable) { false })) {
             inc("UNSEEN_PICK_PAST_9346_${c.lane}")
             return d.copy(trace = d.trace + "$line pick9346=unreadFactsDoNotHold")
         }
@@ -196,7 +196,9 @@ object LaunchEdge9275 {
         "NO_SUPPORTED_EDGE_8136", "GENERIC_SCORE_FLOOR_8136", "EXPERT_AVOID_STAIRCASE_DOWN_8692",
         // V5.0.9607 — the chart wait (ChartDirection9607) does not hold a launch pass: R20 is the owner's 5 Dec rule and it
         // changes only on his word. 9vSCAK (-32.0 %) and Frdrpr (-49.8 %) came through this door; listed for his say.
-        "CHART_NOT_GREEN_9607"
+        // V5.0.9727 — his word, 24 Dec: "reassess rules as you go". A FALLING chart binds here too; the trade that turns it runs
+        // the launch again (ChartTurn9727). Holding at its high still passes.
+        ChartDirection9607.HIGH_REASON_9607
     )
 
     private val past = ConcurrentHashMap<String, AtomicLong>()

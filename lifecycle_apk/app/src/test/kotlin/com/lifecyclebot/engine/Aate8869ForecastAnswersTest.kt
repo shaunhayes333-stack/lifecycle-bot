@@ -92,7 +92,8 @@ class Aate8869ForecastAnswersTest {
         assertTrue(s.contains("relative8869[l] = computeRelative8869(l, sinceMs) ?: Entry8347.NOW"))
         assertTrue(s.contains("relative8869{\${relativeLine8869()}}"))
         val g = src("engine/truth/LiveEdgeGate7877.kt")
-        assertTrue(g.contains("val wait = if (paper || laneWide || niche != null || ownProof8869) null else"))
+        assertTrue(g.contains("val wait = if (paper || laneWide || niche != null || ownProof8869) null"))
+        assertTrue(g.contains("else shadowAdvisoryOnLive8683(l, try { ExploreShadow8347.liveEntryWait8347("))   // V5.0.9727 (R194) — counted, holds no LIVE coin
         assertTrue(g.contains("(a.reason == \"SPECIFIC_EDGE_PROVEN_8136\" || a.reason == CandidateAdmission8136.EDGE_MODEL_PROVEN_8537)"))
     }
 

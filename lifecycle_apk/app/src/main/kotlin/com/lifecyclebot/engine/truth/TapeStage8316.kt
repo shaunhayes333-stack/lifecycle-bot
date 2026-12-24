@@ -74,21 +74,33 @@ object TapeStage8316 {
      */
     fun classify8316(prints: List<TradeTape8100.Print8128>, nowMs: Long, ageMin: Double): Read8316? {
         if (ageMin.isFinite() && ageMin > MAX_AGE_MIN_8316) return null
-        val exec = prints.filter { !it.priceOnly && it.priceSol.isFinite() && it.priceSol > 0.0 }
-        if (exec.size < MIN_PRINTS_8316) return null
-        val first = exec.first().priceSol
-        val last = exec.last().priceSol
-        val peak = exec.maxOf { it.priceSol }
+        // V5.0.9727 — one pass over the shared prints; it used to build four filtered lists per read (P0-02)
+        var n = 0
+        var first = 0.0
+        var last = 0.0
+        var peak = 0.0
+        var flowN = 0
+        var buySol = 0.0
+        var sellSol = 0.0
+        for (i in prints.indices) {
+            val p = prints[i]
+            if (p.priceOnly || !p.priceSol.isFinite() || p.priceSol <= 0.0) continue
+            if (n == 0) first = p.priceSol
+            n++
+            last = p.priceSol
+            if (p.priceSol > peak) peak = p.priceSol
+            if (nowMs - p.atMs !in 0L..FLOW_WINDOW_MS_8316 || !p.sol.isFinite() || p.sol <= 0.0) continue
+            flowN++
+            if (p.isBuy) buySol += p.sol else sellSol += p.sol
+        }
+        if (n < MIN_PRINTS_8316) return null
         val offPeak = ((1.0 - last / peak) * 100.0).coerceAtLeast(0.0)
         val fromFirst = (last / first - 1.0) * 100.0
-        val flow = exec.filter { nowMs - it.atMs in 0L..FLOW_WINDOW_MS_8316 && it.sol.isFinite() && it.sol > 0.0 }
-        if (flow.size < MIN_FLOW_PRINTS_8316) return null
-        val buySol = flow.filter { it.isBuy }.sumOf { it.sol }
-        val sellSol = flow.filter { !it.isBuy }.sumOf { it.sol }
+        if (flowN < MIN_FLOW_PRINTS_8316) return null
         if (!(buySol + sellSol > 0.0)) return null
         val buyShare = buySol / (buySol + sellSol) * 100.0
         val stage = stageOf8316(offPeak, fromFirst, buyShare, buySol - sellSol, ageMin) ?: return null
-        return Read8316(stage, offPeak, fromFirst, buyShare, buySol - sellSol, exec.size, "tape8100")
+        return Read8316(stage, offPeak, fromFirst, buyShare, buySol - sellSol, n, "tape8100")
     }
 
     /** Pure: the same read from the launch tape's features (its whole-life buy share / net and price from first / peak). */

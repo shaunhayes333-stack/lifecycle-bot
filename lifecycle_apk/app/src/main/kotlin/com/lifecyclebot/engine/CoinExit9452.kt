@@ -84,6 +84,11 @@ object CoinExit9452 {
         px.isFinite() && px > 0.0 && px == lastPrice && entry > 0L &&
             at >= entry && now - at in 0L..SpikeCapture7943.FRESH_MARK_MS_7944
 
+    /** Pure (V5.0.9727): a read of the coin's own venue at [at] may stand in for a listed price last set at [listedAt]. */
+    internal fun venueServes9727(at: Long, listedAt: Long, entry: Long, now: Long): Boolean =
+        entry > 0L && at > listedAt && at >= entry && now - at in 0L..SpikeCapture7943.FRESH_MARK_MS_7944
+    private val venueMarks9727 = AtomicLong(0)
+
     internal fun cooldown9489(lastMs: Long, lastWasSlice: Boolean, fraction: Double, nowMs: Long): Boolean =
         lastMs > 0L && nowMs - lastMs in 0L until SELL_RETRY_MS_9452 && !(lastWasSlice && fraction == 1.0)
 
@@ -105,6 +110,18 @@ object CoinExit9452 {
         val m = d.size / 2
         return if (d.size % 2 == 1) d[m] else (d[m - 1] + d[m]) / 2.0
     }
+
+    /** V5.0.9727 (P0-05): after a restart this exit's peak is the lot's own saved raw high, not the price it happened to restart at. */
+    internal fun savedPeak9727(pos: com.lifecyclebot.data.Position, mint: String, grossPct: Double): Double {
+        val w = pos.profitWitness9465?.takeIf { it.valid9465() && it.hasRawPrice9465() && it.mint == mint &&
+            it.positionId == pos.positionId && it.entryTimeMs == pos.entryTime &&
+            kotlin.math.abs(it.rawEntryUsd / pos.entryPrice - 1.0) <= 1e-6 } ?: return grossPct
+        return maxOf(grossPct, (w.rawHighUsd / pos.entryPrice - 1.0) * 100.0)
+    }
+
+    /** Pure (V5.0.9727, P0-05): the stop of a coin that is under its entry never moves further away (a falling coin swings more). */
+    fun keepStop9727(held: Double, own: Double, grossPct: Double, first: Boolean): Double =
+        if (first || grossPct >= 0.0) own else minOf(held, own)
 
     /** Pure: the coin's own risk R (%) from its median swing. */
     fun risk9452(swing: Double?): Double =
@@ -268,16 +285,25 @@ object CoinExit9452 {
     // ── its own exits (SpikeCapture7943.rapidMark, every open position, ~500 ms) ──
 
     /** Returns true when this exit owns [ts] (the caller then offers no scalp exits for it). */
-    fun onMark9452(ts: TokenState, px: Double?, nowMs: Long, sell: (TokenState, Double, String) -> Unit): Boolean {
+    fun onMark9452(ts: TokenState, listedPx: Double?, nowMs: Long, sell: (TokenState, Double, String) -> Unit): Boolean {
         if (!owns9452(ts)) return false
         val pos = ts.position
         // Poll time cannot renew authority, form bars or ratchet a peak. No fallback
         // history price may borrow a clock from a different observation.
-        val at = ts.lastPriceUpdate
-        if (px == null || !observed9489(px, ts.lastPrice, at, pos.entryTime, nowMs) || at != ts.lastPriceUpdate) {
+        // V5.0.9727 (P0-05) — with the listed price past its freshness limit this stop read nothing (22 Dec: 5,154 polls blind,
+        // 4,047 read) while the coin's own curve or pool had been read seconds before. That read, at its own time, serves then.
+        val listedAt = ts.lastPriceUpdate
+        val listedOk = listedPx != null && observed9489(listedPx, ts.lastPrice, listedAt, pos.entryTime, nowMs) && listedAt == ts.lastPriceUpdate
+        val venue9727 = if (listedOk) null else try {
+            com.lifecyclebot.engine.truth.HeldHotMarkAuthority7419.venueSpot9727(ts.mint, nowMs)
+        } catch (_: Throwable) { null }?.takeIf { venueServes9727(it.second, listedAt, pos.entryTime, nowMs) }
+        val px = if (listedOk) listedPx!! else venue9727?.first
+        val at = if (listedOk) listedAt else venue9727?.second ?: 0L
+        if (px == null) {
             invalidMark9489.incrementAndGet()
             return true
         }
+        if (venue9727 != null) venueMarks9727.incrementAndGet()
         val g = (px / pos.entryPrice - 1.0) * 100.0
         if (!g.isFinite()) return true
         val k = key(ts)
@@ -289,7 +315,7 @@ object CoinExit9452 {
                     states.entries.removeIf { nowMs - it.value.seenAt > 3_600_000L }
                     if (states.size >= 2_000) states.minByOrNull { it.value.seenAt }?.let { states.remove(it.key, it.value) }
                 }
-                State(R_DEFAULT_PCT_9452, g).also { states[k] = it }
+                State(R_DEFAULT_PCT_9452, savedPeak9727(pos, ts.mint, g)).also { states[k] = it }
             }
         }
         val taken = halfTaken9452(pos.partialSoldPct)
@@ -319,7 +345,10 @@ object CoinExit9452 {
             // R is the coin's own until the half is banked; from then it is fixed.
             // Re-sort the closes only when a risk input changes.
             if (completedBar || st.lastStopMult != stopMult9462 || st.lastRides != rides9462) {
-                if (!taken) st.r = liveRisk9462(risk9452(medianSwing9452(st.closes.toList())), rides9462, stopMult9462)   // V5.0.9462
+                if (!taken) {
+                    val own = liveRisk9462(risk9452(medianSwing9452(st.closes.toList())), rides9462, stopMult9462)   // V5.0.9462
+                    st.r = keepStop9727(st.r, own, g, st.lastStopMult.isNaN())
+                }
                 st.lastStopMult = stopMult9462
                 st.lastRides = rides9462
             }
@@ -359,7 +388,7 @@ object CoinExit9452 {
 
     /** The pipeline report's line. */
     fun statusLine9452(): String =
-        "coinExit9452{held=${held.get()} partialsHeld=${partialsHeld.get()} exits=${exits.entries.sortedBy { it.key }.joinToString(",") { "${it.key}:${it.value.get()}" }} tracked=${states.size} invalidMark9489=${invalidMark9489.get()} " +
+        "coinExit9452{held=${held.get()} partialsHeld=${partialsHeld.get()} exits=${exits.entries.sortedBy { it.key }.joinToString(",") { "${it.key}:${it.value.get()}" }} tracked=${states.size} invalidMark9489=${invalidMark9489.get()} ownVenueMarks9727=${venueMarks9727.get()} " +
             "doctrineLossSideMarks9456=${doctrineMarks9456.get()} notRunningReleased9456=${notRunning9456.get()} ownCadenceKept9587=${ownCadenceKept9587.get()} " +
             "stop9462{doctrineFloor=${DOCTRINE_STOP_PCT_9462.toInt()}% basis=THIS_COIN_ONLY} exits9726{withOwnFlow=${exitsWithFlow9726.get()} blind=${exitsBlind9726.get()}}} " +
             LiveProfitLock9499.report()

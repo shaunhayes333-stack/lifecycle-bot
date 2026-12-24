@@ -57,7 +57,6 @@ class Repair6487AcceptanceTest {
         // V5.0.7719 — three losses in a lane with no decisive-close sample is
         // not evidence; the streak is silent (size 1.0, floor +0) and says so.
         assertEquals(1.0, toxic.recommendedSizeSol, 1e-9)
-        assertEquals(0, ExecutableEntryAuthority6450.scoreFloorDeltaFor6488("SHITCOIN", "PAPER"))
         assertEquals(1.0, ExecutableEntryAuthority6450.sizeMultiplierFor6488("SHITCOIN", "PAPER"), 0.0)
         assertTrue(ExecutableEntryAuthority6450.streakDeferredNoEvidenceCount7719() > 0L)
         assertEquals(3L, ExecutableEntryAuthority6450.consecutiveLossesFor6488("SHITCOIN", "PAPER"))

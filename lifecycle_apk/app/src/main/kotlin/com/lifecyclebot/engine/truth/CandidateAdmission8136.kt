@@ -2454,6 +2454,32 @@ object CandidateAdmission8136 {
 
     // ── live adapter: the record from the bot's own stores (read-only peeks; no fetch, no synthetic data) ──
 
+    /**
+     * Pure (V5.0.9727): the score the final gate judges a coin on in one lane: the lane's own score of this coin when it
+     * clears the lane's floor and beats the coin's V3 score, else the V3 score. NaN when neither was read; nothing is guessed.
+     */
+    fun ownScore9727(laneScore: Double, v3Score: Double, floor: Double): Double {
+        val lane = if (laneScore.isFinite()) laneScore.coerceIn(-100.0, 150.0) else Double.NaN
+        val v3 = if (v3Score.isFinite()) v3Score.coerceIn(-100.0, 150.0) else Double.NaN
+        return if (lane.isFinite() && floor.isFinite() && lane >= floor && (!v3.isFinite() || lane > v3)) lane else v3
+    }
+
+    /**
+     * V5.0.9727 (P0-10) — the admission asked before the final gate, on the score the lane already gave this coin. Without a
+     * score every native qualification ended as NO_SUPPORTED_EDGE_8136: 28 of the 92 ordinary runners missed in the 23 and
+     * 24 December reports carry that verdict from the lane election, which ranks lanes on a native admit it could never see.
+     * The final gate still decides on its own snapshot: this score is not kept for later callers.
+     */
+    fun assessOnLaneScore9727(ts: TokenState, laneRaw: String, laneScore: Double, nowMs: Long = System.currentTimeMillis(),
+                              candidateVersion: Long = 0L): Decision8136? {
+        val lane = CanonicalLaneIdentity6506.canonical(laneRaw).uppercase().ifBlank { laneRaw.trim().uppercase() }
+        val floor = try { CanonicalEntryFloor7266.resolve(lane).floor } catch (_: Throwable) { Double.NaN }
+        val score = ownScore9727(laneScore, ts.lastV3Score?.toDouble() ?: Double.NaN, floor)
+        return if (score.isFinite() && floor.isFinite())
+            assess8136(ts, laneRaw, nowMs, candidateVersion, genericScore = score, genericFloor = floor, keepsPrior9727 = false)
+        else assess8136(ts, laneRaw, nowMs, candidateVersion)
+    }
+
     /** The admission record for [ts] in [laneRaw] now, decided. Null only on an internal failure. */
     fun assess8136(
         ts: TokenState, laneRaw: String, nowMs: Long = System.currentTimeMillis(), candidateVersion: Long = 0L,
@@ -2466,6 +2492,8 @@ object CandidateAdmission8136 {
         genericScore: Double = Double.NaN, genericFloor: Double = Double.NaN,
         proposedSizeSol: Double = Double.NaN,   // V5.0.8209 — cost at THIS candidate's size; a material size change re-quotes (identity miss)
         cryptoNative8871: com.lifecyclebot.perps.CryptoNativeSignal8871.Qualification? = null,
+        /** V5.0.9727 — false for a question asked before the final gate: its score is used here and not carried to later callers. */
+        keepsPrior9727: Boolean = true,
     ): Decision8136? = try {
         val mode = FdgGate8365.paperContext8393()?.let { if (it) "PAPER" else "LIVE" }
             ?: (try { if (com.lifecyclebot.engine.RuntimeModeAuthority.isPaper()) "PAPER" else "LIVE" } catch (_: Throwable) { "UNKNOWN" })
@@ -2496,10 +2524,10 @@ object CandidateAdmission8136 {
         val laneKey8223 = CanonicalLaneIdentity6506.canonical(laneRaw).uppercase().ifBlank { laneRaw.trim().uppercase() }
         val priorKey8223 = "$mode|${ts.mint}|$laneKey8223|$version"
         val prior8223 = if (genericScore.isFinite() && genericFloor.isFinite()) {
-            SnapshotPrior8223(genericScore, genericFloor, admissionSize8212, nowMs).also {
+            SnapshotPrior8223(genericScore, genericFloor, admissionSize8212, nowMs).also { if (keepsPrior9727) {
                 if (snapshotPriors8223.size > 4_000) snapshotPriors8223.entries.removeIf { e -> nowMs - e.value.atMs > PRIOR_CARRY_MS_8223 }
                 snapshotPriors8223[priorKey8223] = it
-            }
+            } }
         } else snapshotPriors8223[priorKey8223]?.takeIf { nowMs - it.atMs in 0L..PRIOR_CARRY_MS_8223 }?.also {
             try { PipelineHealthCollector.labelInc("ADMISSION_PRIOR_CARRIED_8223_$laneKey8223") } catch (_: Throwable) {}
         }
@@ -2577,9 +2605,13 @@ object CandidateAdmission8136 {
                 if (mode == "LIVE") try {
                     val evidence9043 = candidate.marketCell8723
                     val launchWait9043 = candidate.launchOpportunity9043?.takeIf { evidence9043?.kind == LaunchSniper8748.KIND_8748 }
-                    EvidenceWait8948.note9043(ts, evidence9043?.kind.orEmpty(), it.terminal.name, it.reason, deferCauses8700(it.trace),
+                    // V5.0.9727 — repair order P0-08: a coin its own LANE qualified has its missing proofs asked at once too. Only a coin
+                    // carrying a group record (market cell) did; every other qualified coin waited for the cycle to come round.
+                    val own9727 = evidence9043 == null && specialistQualified8539(candidate)
+                    EvidenceWait8948.note9043(ts, evidence9043?.kind ?: if (own9727) EvidenceWait8948.OWN_LANE_9727 else "", it.terminal.name, it.reason, deferCauses8700(it.trace),
                         candidate.lane, launchWait9043?.first ?: evidence9043?.let { e ->
-                            EvidenceWait8948.evidenceOpportunity9043(e.kind, e.id, candidate.selectedSetup, candidate.sourceExitAt9043) }.orEmpty(),
+                            EvidenceWait8948.evidenceOpportunity9043(e.kind, e.id, candidate.selectedSetup, candidate.sourceExitAt9043) }
+                            ?: if (own9727) EvidenceWait8948.evidenceOpportunity9043(EvidenceWait8948.OWN_LANE_9727, candidate.lane, candidate.selectedSetup, candidate.sourceExitAt9043) else "",
                         nowMs, deadlineMs = launchWait9043?.second,
                         deadlineElapsedMs = candidate.launchFire9043?.takeIf { launchWait9043 != null }?.let { LaunchSniper8748.deadlineElapsed9043(it) })
                 } catch (_: Throwable) {}
@@ -2614,6 +2646,10 @@ object CandidateAdmission8136 {
             if (mode == "LIVE" && candidate.marketCell8723?.kind == AgreementPocket8874.KIND_8874 && !FdgGate8365.shadowOnly8393()) AgreementPocket8874.noteAdmission8874(it.terminal.name, it.reason)
             if (mode == "LIVE" && candidate.marketCell8723?.kind == ReadyPocket9161.KIND_9161 && !FdgGate8365.shadowOnly8393()) ReadyPocket9161.noteAdmission9161(it.terminal.name, it.reason)   // V5.0.9161
             try { SurvivorFollow9582.noteAdmission(ts.mint, candidate.lane, it.admitted, it.reason, nowMs) } catch (_: Throwable) {}   // V5.0.9582 — record only
+            // V5.0.9727 — a coin its own chart refused is judged again on the trade that turns it green (ChartTurn9727)
+            if (mode == "LIVE" && !FdgGate8365.shadowOnly8393()) try {
+                if (it.admitted) ChartTurn9727.admitted(ts.mint) else ChartTurn9727.refused(ts.mint, it.reason, nowMs)
+            } catch (_: Throwable) {}
             // V5.0.9603 — record only: a life refusal is kept to be graded per coin, and a LIVE admit's door, stage and
             // life read are kept for the buy leg's own row in the report (ExecTrace9087).
             if (mode == "LIVE") try {
@@ -2842,7 +2878,7 @@ object CandidateAdmission8136 {
             // V5.0.8756 — then the graded smart-money signal (a proven wallet's / two converging wallets' buy, armed on its test record)
             marketCell8723 = selectMarketEvidence8961(sequence {
                 // V5.0.9230 — a runner-hunter pick inside its window is the most specific record a launch can carry
-                yield(try { RunnerHunter9230.evidence9230(ts.mint, nowMs) } catch (_: Throwable) { null })
+                yield(try { if (RunnerHunter9230.earnedFire9727(ts.mint, nowMs)) RunnerHunter9230.evidence9230(ts.mint, nowMs) else null } catch (_: Throwable) { null })
                 // V5.0.9569 — the deep pool, graded per token on the owner's 12-16 Dec dataset (58 % reach +25 %, 6 % lose 25 %)
                 yield(try { DeepPool9569.evidence9569(ts, lane, nowMs) } catch (_: Throwable) { null })
                 // V5.0.9589 — an early re-look (1.25-3x in 15 min) whose own top-holder share and pool match, graded per token

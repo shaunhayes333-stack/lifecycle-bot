@@ -443,15 +443,8 @@ object SpecialistOwnership7951 {
             // V5.0.8144 — the receiver the primary's fit refusal named is ready by that naming, also when the primary went
             // on to refuse at the FDG (native8094 is then false and the yield never reached its receiver).
             SpecialistElection8136.isNamedReceiver8144(mint, l)
-        // V5.0.8094 — a native hand-off goes only to a lane whose OWN strategy for this coin is not losing on its graded
-        // record (no fired setup proven and the classified one negative = no hand-off). The withdrawn 8094 hand-off had
-        // no such guard; this one does, and every receiving-lane gate (quarantine, rug, FDG, sizing) still runs.
-        if (ready && native8094 && !receiverRecordSound8094(mint, l)) {
-            try { PipelineHealthCollector.labelInc("READY_HANDOFF_REFUSED_RECEIVER_RECORD_8094_$l") } catch (_: Throwable) {}
-            // V5.0.8136 — a named receiver that is refused ends with that precise reason (yield refused, not silent).
-            SpecialistElection8136.markIneligible8136(mint, l, "RECEIVER_RECORD_UNSOUND_8094", nowMs)
-            return false
-        }
+        // V5.0.9727 — the receiving lane's past record no longer refuses the hand-off (superseded: receiverRecordSound8094,
+        // 1,006 refusals in one 5.0.9724 run). The receiver judges this coin itself, behind every one of its own gates.
         // V5.0.8136 — ONE rescue per candidate. Every READY lane used to be handed the coin at once; now only the best
         // eligible lane on its own scale (independent native evidence, token safety, sound receiver record) takes the
         // slot, and a judgement refusal (safety / rug / token-wide FDG wall) hands it to nobody.
@@ -494,8 +487,8 @@ object SpecialistOwnership7951 {
             if (ok) notePreIntent7951(l, "READY_CELL_PROVEN_EVALUATES_8094")
             // V5.0.8094 — or the lane's OWN graded record of being shadowed proves the shadowing refuses winners
             // (veto audit 4abd6b13a: SHADOW_NOT_PRIMARY@EXPRESS n500 +30.1%; 10 of 16 runners >= +400% lost to it), and
-            // the lane's strategy for this coin is not a losing one. All gates of the evaluating lane still decide.
-            val audit = !ok && ts != null && shadowRefusesWinners8094(l) && receiverRecordSound8094(mint, l)
+            // every gate of the evaluating lane still decides.
+            val audit = !ok && ts != null && shadowRefusesWinners8094(l)
             if (audit) notePreIntent7951(l, "READY_SHADOW_AUDIT_EVALUATES_8094")
             // V5.0.8136 — a proven cell no longer adds an unbounded extra evaluator: it competes for the candidate's ONE
             // rescue slot (own-scale conviction + the proven-cell bonus), so a strong secondary specialist still gets in.
@@ -562,12 +555,6 @@ object SpecialistOwnership7951 {
     private val HANDOFF_BLOCKING_8094 = listOf("RUG", "SAFETY", "HONEYPOT", "BLOCK", "DEV", "BUNDLE", "SCAM", "FREEZE",
         "MINT_AUTH", "BLACKLIST", "ERROR", "ZERO_LIQ", "NO_LIQ", "LIQ_ZERO", "TOXIC", "QUARANTIN")
 
-    /** V5.0.8094 — the receiving lane's strategy for this coin: a proven fired setup, or a classified setup not losing. */
-    // V5.0.8190 — only a genuine losing record is unsound (ReceiverRecord8190): a missing TokenState or a NO_TRIGGER read
-    // on unobserved setup inputs is a data deferral, carried by rescueIneligible8136 (DEFERRED_*), never a refusal here.
-    private fun receiverRecordSound8094(mint: String, lane: String): Boolean =
-        ReceiverRecord8190.check8190(mint, lane) != ReceiverRecord8190.UNSOUND_8190
-
     // ── V5.0.8136 — one causal election contract per candidate (SpecialistElection8136) ──
 
     /**
@@ -617,8 +604,8 @@ object SpecialistOwnership7951 {
     }
 
     /**
-     * V5.0.8136 — why [lane] may not be this candidate's rescue (null = it may): the token's hard safety must pass and
-     * the lane's own strategy for the coin must not be a losing one (8094 receiver record). DEFERRED_ = data missing.
+     * V5.0.8136 — why [lane] may not be this candidate's rescue (null = it may): the token's hard safety must pass.
+     * V5.0.9727 — the lane's past record is not asked. DEFERRED_ = data missing.
      */
     internal fun rescueIneligible8136(mint: String, lane: String): String? = try {
         val l = lane7951(lane)
@@ -626,11 +613,7 @@ object SpecialistOwnership7951 {
         when {
             ts == null -> HandoffRetention8185.noTokenState8185(mint)  // V5.0.8185 — re-hydrate the open target
             ts.safety.isBlocked || ts.safety.hardBlockReasons.isNotEmpty() -> "TOKEN_SAFETY_BLOCKED"
-            else -> ReceiverRecord8190.check8190(mint, l)?.also { v ->  // V5.0.8190 — RECEIVER_RECORD_UNSOUND_8094 only on a genuine losing record
-                // V5.0.8222 — a persistent data gap is counted per lane so the handoff audit can see re-fetch cycles.
-                if (v == ReceiverRecord8190.DEFER_DATA_GAP_PERSISTENT_8221)
-                    try { PipelineHealthCollector.labelInc("RESCUE_DEFERRED_DATA_GAP_PERSISTENT_8222_$l") } catch (_: Throwable) {}
-            }
+            else -> null
         }
     } catch (_: Throwable) { "DEFERRED_RESCUE_CHECK_ERROR" }
 

@@ -10,11 +10,16 @@ object BotImprovementReport8168 {
         val selected: Int, val unknownAge: Int, val unknownCap: Int, val examples: List<String>)
     @Volatile private var huntAt = 0L
     @Volatile private var hunts: List<Hunt> = emptyList()
-    private val setups = ConcurrentHashMap<String, String>()
+    /** V5.0.9727 (P0-02) — the latest classification per lane is kept as it is and written out only when a report is asked for. */
+    private class Setup9727(val mint: String, val outcome: String, val missing: List<String>, val reason: String, val atMs: Long) {
+        override fun toString() = "mint=$mint atMs=$atMs outcome=$outcome missing=${missing.joinToString(",")} reason=${reason.take(300)}"
+    }
+    private val setups = ConcurrentHashMap<String, Setup9727>()
+    private val setupLanes9727 = setOf("QUALITY", "BLUECHIP", "SHITCOIN", "CYCLIC", "EXPRESS", "CORE", "MOONSHOT", "PROJECT_SNIPER", "DIP_HUNTER", "MANIPULATED", "TREASURY", "CASHGEN")
     fun noteSetup(mint: String, lane: String, outcome: String, missing: List<String>, reason: String, atMs: Long) {
         // Lane vocabulary comes from the playbook menu; one latest classification per lane.
-        if (lane !in setOf("QUALITY", "BLUECHIP", "SHITCOIN", "CYCLIC", "EXPRESS", "CORE", "MOONSHOT", "PROJECT_SNIPER", "DIP_HUNTER", "MANIPULATED", "TREASURY", "CASHGEN")) return
-        setups[lane] = "mint=$mint atMs=$atMs outcome=$outcome missing=${missing.joinToString(",")} reason=${reason.take(300)}"
+        if (lane !in setupLanes9727) return
+        setups[lane] = Setup9727(mint, outcome, missing, reason, atMs)
     }
     private val cortex = ConcurrentHashMap<String, AtomicLong>()
 
