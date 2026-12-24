@@ -2040,7 +2040,7 @@ class SolanaWallet(privateKeyB58: String, val rpcUrl: String) {
     private fun readKnownMints7374(mints: List<String>, deadlineMs: Long): Pair<Map<String, CanonicalTokenAmount>, Int> {
         if (mints.isEmpty()) return emptyMap<String, CanonicalTokenAmount>() to 0
         val workerCount = minOf(6, mints.size)
-        val workers = java.util.concurrent.Executors.newFixedThreadPool(workerCount) { r ->
+        val workers = com.lifecyclebot.util.IdleThreads9728.fixed(workerCount) { r ->
             Thread(r, "SolanaWallet-known-mint").apply { isDaemon = true }
         }
         val completed = java.util.concurrent.ExecutorCompletionService<Triple<String, CanonicalTokenAmount?, Boolean>>(workers)
@@ -2162,7 +2162,7 @@ class SolanaWallet(privateKeyB58: String, val rpcUrl: String) {
                 .put(JSONObject()
                     .put("encoding", "jsonParsed")
                     .put("commitment", "confirmed")
-                    .put("maxSupportedTransactionVersion", 0))
+                    .put("maxSupportedTransactionVersion", ChainLaunchFeed8179.MARKET_TX_VERSION_9101))
             val resp = rpc("getTransaction", params)
             val result = resp.optJSONObject("result") ?: return null
             val meta = result.optJSONObject("meta") ?: return null
@@ -2208,7 +2208,7 @@ class SolanaWallet(privateKeyB58: String, val rpcUrl: String) {
                 .put(JSONObject()
                     .put("encoding", "jsonParsed")
                     .put("commitment", "confirmed")
-                    .put("maxSupportedTransactionVersion", 0))
+                    .put("maxSupportedTransactionVersion", ChainLaunchFeed8179.MARKET_TX_VERSION_9101))
             val resp = rpc("getTransaction", params)
             val result = resp.optJSONObject("result") ?: return null
             val meta = result.optJSONObject("meta") ?: return null
@@ -2518,7 +2518,7 @@ class SolanaWallet(privateKeyB58: String, val rpcUrl: String) {
             if (lastValid <= 0 || System.currentTimeMillis()-preparedAt !in 0L..900_000L) return "UNKNOWN"
             val height = rpc("getBlockHeight", JSONArray().put(JSONObject().put("commitment","finalized")))
             if (height.has("error") || height.optLong("result",0L) <= lastValid) return "UNKNOWN"
-            val tx = rpc("getTransaction", JSONArray().put(signature).put(JSONObject().put("commitment","finalized").put("maxSupportedTransactionVersion",0)))
+            val tx = rpc("getTransaction", JSONArray().put(signature).put(JSONObject().put("commitment","finalized").put("maxSupportedTransactionVersion", ChainLaunchFeed8179.MARKET_TX_VERSION_9101)))
             if (tx.has("error") || !tx.has("result")) return "UNKNOWN"
             // Both history lookup and finalized transaction lookup prove absence past blockhash validity.
             return if (tx.isNull("result")) "EXPIRED" else "UNKNOWN"

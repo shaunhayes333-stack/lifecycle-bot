@@ -167,8 +167,8 @@ class Aate8418BrainInfluenceTest {
         val callers = root.walkTopDown().filter { it.isFile && it.name.endsWith(".kt") && it.name != "ScannerSourceBrain.kt" }
             .filter { f -> f.readText().contains("ScannerSourceBrain.shouldSkipIntake(") }.map { it.name }.toList()
         assertTrue("ScannerSourceBrain.shouldSkipIntake is not wired to intake (found: $callers)", callers.isEmpty())
-        // the multiplier IS wired into the scanner score
-        assertTrue(src8418("engine/SolanaMarketScanner.kt").contains("ScannerSourceBrain.intakeMultiplier(token.source.name)"))
+        // V5.0.9728 (R214) — nor is its multiplier wired into a coin's scanner score any more
+        assertFalse(src8418("engine/SolanaMarketScanner.kt").contains("ScannerSourceBrain.intakeMultiplier(token.source.name)"))
     }
 
     @Test fun sizingChainCarriesEveryClaimedSizeBrain8418() {

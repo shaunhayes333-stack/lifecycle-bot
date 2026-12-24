@@ -2,6 +2,8 @@
 
 **Owner reaffirmed: 7 December 2026, Australia/Brisbane. Status: OPEN.**
 
+**24 December 2026 · 9728 · OPEN** The 9727 app code unchanged; two replaced entry-bar tests are declared to the full-suite guard. Run `ci/unit_regression_delta.py`'s missing-name check before a push that renames a test.
+
 **24 December 2026 · 9727 · OPEN** The owner's repair order in one release; item by item in `docs/REPAIR_ORDER_9727.md` (R206 to R213). Open until a phone runs it: buy decision to fill under 10 s with failures counted (P0-01) and the memory soak (P0-02). Open on trading: whether the coins now let through pay after costs, lot by lot; the hunter's trees are not retrained; the owner has yet to choose between 17 %, 5 % and paper for the stake.
 
 **24 December 2026 · 9726 · OPEN** Mayhem coins banned in paper and live on the program's own mark (R201); suffix-less and paired pump.fun coins priced from birth, quote rates kept fresh (R202); untraded launches wait for a first trade; the app lifts Android's compiler thread after the 9723 and 9725 device crash. Open: phone report for pass counts, paired decisions and fills; device test for the crash; the hunter's trees were trained with Mayhem coins in them.

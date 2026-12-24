@@ -223,23 +223,30 @@ class HeliusWebSocket(
     }
 
     // V5.0.9515 — once a minute, a graduated coin's stream that is past its observation lease and neither held nor near a
-    //    decision (GradStream9447.releasable9515) is released, so the slot it took by rank goes back.
+    //    decision (GradStream9447.releasable9515) is released, so the slot it took by rank goes back. V5.0.9728 — so is any stream
+    //    whose trades the free node is bringing (HeliusCurveTape8354.carriedFree9728).
     @Volatile private var gradReleaseAt9515 = 0L
     private fun releaseGraduatedIfDue9515(nowMs: Long) {
         if (nowMs - gradReleaseAt9515 < 60_000L) return
         gradReleaseAt9515 = nowMs
         val removed = ArrayList<Pair<String, Int?>>()
+        var graduated9728 = 0
         val pinned = pinnedMints7807()
         synchronized(subscriptions) {
             val iter = subscriptions.entries.iterator()
             while (iter.hasNext()) {
                 val entry = iter.next()
                 val m = entry.key
-                if (m in pinned || observationLeaseActive(subscriptionStartedAt[m], nowMs)) continue
-                val grad = try { PumpFunWS.pumpSwapMint8307(m) } catch (_: Throwable) { false }
-                if (!grad) continue
-                val near = try { com.lifecyclebot.engine.DataPipeline8191.seedPriority8191(m, nowMs) } catch (_: Throwable) { true }
-                if (!GradStream9447.releasable9515(grad, near)) continue
+                if (m in pinned) continue
+                val copy9728 = HeliusCurveTape8354.carriedFree9728(m, nowMs)
+                if (!copy9728) {
+                    if (observationLeaseActive(subscriptionStartedAt[m], nowMs)) continue
+                    val grad = try { PumpFunWS.pumpSwapMint8307(m) } catch (_: Throwable) { false }
+                    if (!grad) continue
+                    val near = try { com.lifecyclebot.engine.DataPipeline8191.seedPriority8191(m, nowMs) } catch (_: Throwable) { true }
+                    if (!GradStream9447.releasable9515(grad, near)) continue
+                    graduated9728++
+                }
                 subscriptionStartedAt.remove(m)
                 removed.add(m to entry.value)
                 iter.remove()
@@ -250,7 +257,7 @@ class HeliusWebSocket(
             subscriptionToMint7765.entries.removeIf { it.value == mint }
             serverId?.let { sendUnsubscribe7803("logsUnsubscribe", it) }
         }
-        GradStream9447.noteReleased9515(removed.size)
+        GradStream9447.noteReleased9515(graduated9728)
         if (removed.isNotEmpty()) publishGauges7807()
     }
 
@@ -532,6 +539,8 @@ class HeliusWebSocket(
         }
         if (!admitMint7819(mint)) return // V5.0.7819 — Field Manual L186: Solana mints only
         if (undecodableNow8096(mint)) return // V5.0.8096 — its logs never decode into a trade
+        // V5.0.9728 — not a second copy of trades the free node is bringing; a held coin keeps its own stream
+        if (mint !in pinnedMints7807() && HeliusCurveTape8354.carriedFree9728(mint, System.currentTimeMillis())) return
         expireStaleRequests7807(System.currentTimeMillis())
         val pinned = pinnedMints7807()
         val now8397 = System.currentTimeMillis()
@@ -1419,9 +1428,12 @@ internal fun heliusStreamUndecodable8096(frames: Int, decoded: Int, after: Int =
  * ids and EVM 0x addresses all fail it. Field Manual L186.
  */
 object HeliusSolanaScope7819 {
-    private val BASE58_SOLANA_MINT_7819 = Regex("^[1-9A-HJ-NP-Za-km-z]{32,44}$")
-
-    fun isSolanaMint7819(id: String?): Boolean = id != null && BASE58_SOLANA_MINT_7819.matches(id)
+    /** V5.0.9728 — asked many times per coin check: the 32-44 base58 letters are read in place (was a regex Matcher each time). */
+    fun isSolanaMint7819(id: String?): Boolean {
+        if (id == null || id.length !in 32..44) return false
+        for (c in id) if (!(c in '1'..'9' || c in 'A'..'Z' && c != 'I' && c != 'O' || c in 'a'..'z' && c != 'l')) return false
+        return true
+    }
 
     /** Filter a batch to Solana mints; counts what was dropped. */
     fun solanaMintsOnly7819(ids: List<String>): List<String> {

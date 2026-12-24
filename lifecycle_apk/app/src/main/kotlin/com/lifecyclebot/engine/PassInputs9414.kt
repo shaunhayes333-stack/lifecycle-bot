@@ -73,6 +73,18 @@ object PassInputs9414 {
      */
     fun shouldSkipUnchanged9651(mint: String, fp: Long?, origin: String, isOpen: Boolean): Boolean = false
 
+    /**
+     * V5.0.9728 §THE_SECOND_LOOK_NEEDS_SOMETHING_NEW — a fast-lane event is followed 1.5 s later by an automatic second full pass.
+     * True when the pass it follows read exactly these inputs and stopped at a named gate before the lanes: 5.0.9727 (24 Dec)
+     * counted 326 such repeats and 326 of them ended at the same gate. A pass that reached the lanes is always followed (its
+     * wallet, slot and cooldown can have changed without the coin changing: 9672), and every event with news still runs.
+     */
+    fun nothingNew9728(mint: String, fp: Long?): Boolean {
+        val prev = last[mint] ?: return false
+        return (fp != null && prev.fp == fp && prev.gate != "LANES").also { if (it) repeatsNotRun9728.incrementAndGet() }
+    }
+    private val repeatsNotRun9728 = AtomicLong(0L)
+
     /** A pass of [mint] from [origin] that read [fp] ended at [gate] (null gate = it reached the lanes without a named stop). */
     fun completed9414(mint: String, origin: String, fp: Long?, gate: String?) {
         if (fp == null || mint.isBlank()) return
@@ -87,7 +99,7 @@ object PassInputs9414 {
         last[mint] = Last(fp, g)
     }
 
-    fun line9414(): String = "passInputs9414{passes=${passes.get()} skippedUnchanged9651=${skippedUnchanged9651.get()} sameInputsAsPrevious{" +
+    fun line9414(): String = "passInputs9414{passes=${passes.get()} skippedUnchanged9651=${skippedUnchanged9651.get()} secondLooksNotRun9728=${repeatsNotRun9728.get()} sameInputsAsPrevious{" +
         same.entries.sortedByDescending { it.value.get() }.joinToString(" ") { "${it.key}=${it.value.get()}" } + "} ofThoseSameGate{" +
         sameGate.entries.sortedByDescending { it.value.get() }.joinToString(" ") { "${it.key}=${it.value.get()}" } +
         "} rule=measurement only (9672 restored pre-9651 evaluation completeness; zero passes skipped on hash bucket)}"

@@ -97,7 +97,8 @@ def run(deps, source):
         cp = str(deps / "kotlin-stdlib-1.9.24.jar")
         subprocess.run(["java", "-Xmx512m", "-cp", str(deps / "*"),
                         "org.jetbrains.kotlin.cli.jvm.K2JVMCompiler", "-no-stdlib", "-no-reflect",
-                        "-nowarn", "-jvm-target", "17", "-classpath", cp, "-d", str(jar), str(kt)], check=True)
+                        "-nowarn", "-jvm-target", "17", "-classpath", cp, "-d", str(jar), str(kt),
+                        str(SOURCE.parents[2] / "util/IdleThreads9728.kt")], check=True)
         subprocess.run(["java", "-cp", str(jar) + os.pathsep + cp, "Queue9644"], check=True, timeout=60)
 
 

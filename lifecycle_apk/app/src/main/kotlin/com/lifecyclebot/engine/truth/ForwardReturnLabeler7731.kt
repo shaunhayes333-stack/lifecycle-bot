@@ -469,6 +469,7 @@ object ForwardReturnLabeler7731 {
     }
 
     private val EMPTY_FEATS_9435 = emptyArray<String>()
+    private val MIND_HELD_9728 = Any()
 
     private class Obs(
         val mint: String,
@@ -528,6 +529,10 @@ object ForwardReturnLabeler7731 {
         var precursor9049: String
             get() = inflate9434(precursorZ9434)
             set(v) { precursorZ9434 = deflate9434(v) }
+        /** V5.0.9728 — the checkpoint text of the parts fixed at the decision (deflated), and the exact parts it was written from. */
+        @Volatile var frozen9728: Pair<Array<Any?>, ByteArray>? = null
+        fun frozenParts9728(mind: Boolean): Array<Any?> = arrayOf(basis8386, decisionBasis8386, timingPlan8528, flowZ9438, precursorZ9434,
+            labelRecipe9043, expertAtDecision, edge8537, if (mind) MIND_HELD_9728 else null)
         /** Cheap: is a precursor held (no inflate)? */
         fun hasPrecursor9434(): Boolean = precursorZ9434 != null
         @Volatile var ordered9472: OrderedEdge9472? = null
@@ -1084,21 +1089,7 @@ object ForwardReturnLabeler7731 {
     private val booksDirty9678 = java.util.concurrent.atomic.AtomicBoolean(true)
     private const val OBS_PREFIX_9689 = "obs_9689|"
     private val pendingDirtyKeys9678 = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
-    /**
-     * V5.0.9698 — an encoded row belongs to the observation it was built from. The key is mint|lane, which a later decision on the
-     * same coin reuses: without the owner check the checkpoint could write the previous decision's row for the new one.
-     */
-    private class PendingRow9698(o: Obs, val text: String) {
-        private val owner = java.lang.ref.WeakReference(o)
-        fun of(o: Obs): String? = if (owner.get() === o) text else null
-    }
-    private val cachedPendingRows9678 = java.util.concurrent.ConcurrentHashMap<String, PendingRow9698>()
     private val flushedIncKeys9690 = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
-    fun trimCachedPendingRows9689(): Int {
-        val n = cachedPendingRows9678.size
-        cachedPendingRows9678.clear()
-        return n
-    }
     private val tickCursor9678 = java.util.concurrent.atomic.AtomicInteger(0)
     private val checkpointLock8401 = Any()
     private fun persist(force: Boolean = false) = synchronized(checkpointLock8401) { persistLocked8401(force) }
@@ -1109,7 +1100,7 @@ object ForwardReturnLabeler7731 {
     }
 
     /** V5.0.9690 / V5.0.9692 — write up to [limit] dirty pending observations incrementally to SQLite without full-book serialization; prioritizes unflushed keys to prevent starvation and commits flushed state only after write success. */
-    private fun persistDirtyIncremental9689(limit: Int = 256, critical: Boolean = false): Int {
+    private fun persistDirtyIncremental9689(limit: Int = 256): Int {
         val store = rowStore8409 ?: return 0
         if (pendingDirtyKeys9678.isEmpty()) return 0
         val batch = HashMap<String, String?>(minOf(limit, pendingDirtyKeys9678.size) * 2)
@@ -1126,7 +1117,6 @@ object ForwardReturnLabeler7731 {
                 val obs = pending[key]
                 if (obs != null) {
                     val encoded = encodeObsRow9689(obs)
-                    if (!critical) cachedPendingRows9678[key] = PendingRow9698(obs, encoded)
                     batch[storeKey] = encoded
                     flushedAdds.add(storeKey)
                 } else {
@@ -1146,7 +1136,6 @@ object ForwardReturnLabeler7731 {
                 val obs = pending[key]
                 if (obs != null) {
                     val encoded = encodeObsRow9689(obs)
-                    if (!critical) cachedPendingRows9678[key] = PendingRow9698(obs, encoded)
                     batch[storeKey] = encoded
                     flushedAdds.add(storeKey)
                 } else {
@@ -1176,18 +1165,16 @@ object ForwardReturnLabeler7731 {
         if (!force && now - lastPersistMs < SAVE_GAP_MS_9407) return   // V5.0.9407 (was 60 s)
         val pressure9678 = try { com.lifecyclebot.engine.MemoryGuard7977.pressure8144() } catch (_: Throwable) { com.lifecyclebot.engine.RetentionPolicy8136.Pressure.NORMAL }
         val isCritical9690 = pressure9678 == com.lifecyclebot.engine.RetentionPolicy8136.Pressure.CRITICAL
-        // V5.0.9690 — separate observation capture from full-book rebuilds:
-        // flush dirty observations incrementally to SQLite even under CRITICAL pressure (no 180s delay),
-        // and skip the multi-MB SharedPreferences rebuild while CRITICAL to prevent OOM.
-        if (!force && rowStore8409 != null) {
-            persistDirtyIncremental9689(limit = 256, critical = isCritical9690)
-        }
+        // V5.0.9690 — while the whole book is held back (CRITICAL, or spaced out under pressure) the changed observations are
+        // still written row by row. V5.0.9728 — and only then: they were written both ways in every ordinary save.
         if (!force && isCritical9690) {
+            persistDirtyIncremental9689(limit = 256)
             persistDeferredCount8144.incrementAndGet(); return
         }
         if (!force && !dirty9678.get() && !cellsDirty9678.get() && !booksDirty9678.get() && pendingDirtyKeys9678.isEmpty() && bookingsSincePersist.get() == 0L) return
         // V5.0.8144 — under heap pressure automatic rebuilds are spaced out (forced saves still run).
         if (!force && now - lastPersistMs < com.lifecyclebot.engine.MemoryBounds8144.saveIntervalMs8144(SAVE_GAP_MS_9407, pressure9678)) {
+            persistDirtyIncremental9689(limit = 256)
             persistDeferredCount8144.incrementAndGet(); return
         }
         lastPersistMs = now
@@ -1268,48 +1255,40 @@ object ForwardReturnLabeler7731 {
         .sortedWith(compareByDescending<Obs> { followed8013(it, nowMs) }.thenByDescending { it.atMs })
         .take(MAX_PERSISTED_PENDING_7735).toList()
 
-    private fun encodeObsRow9689(o: Obs): String = listOf(
-        o.mint, o.symbol.replace(FIELD_SEP_7735, ' ').replace(ROW_SEP_7735, ' '), o.cell, o.source, o.lane,
-        if (o.admitted) "1" else "0", o.score.toString(), o.quality, o.regime, o.phase,
-        o.entryPrice.toString(), o.costPct.toString(), o.atMs.toString(),
-        if (o.done15) "1" else "0", if (o.done60) "1" else "0", if (o.done240) "1" else "0", o.peakPct.toString(),
-        o.entryMcap.toString(), o.stage, o.lastPx.toString(), o.lastPxAtMs.toString(),
-        o.setup7955.replace(FIELD_SEP_7735, ' ').replace(ROW_SEP_7735, ' '), o.peakAtMs7955.toString(),
+    private fun clean9728(v: String) = v.replace(FIELD_SEP_7735, ' ').replace(ROW_SEP_7735, ' ')
+
+    private fun encodeObsRow9689(o: Obs): String {
+        val sb = StringBuilder(6 * 1024)
+        fun f(v: Any?) { sb.append(v).append(FIELD_SEP_7735) }
+        fun b(v: Boolean) = f(if (v) "1" else "0")
+        f(o.mint); f(clean9728(o.symbol)); f(o.cell); f(o.source); f(o.lane)
+        b(o.admitted); f(o.score); f(o.quality); f(o.regime); f(o.phase)
+        f(o.entryPrice); f(o.costPct); f(o.atMs)
+        b(o.done15); b(o.done60); b(o.done240); f(o.peakPct)
+        f(o.entryMcap); f(o.stage); f(o.lastPx); f(o.lastPxAtMs)
+        f(clean9728(o.setup7955)); f(o.peakAtMs7955)
         // V5.0.8013 — the progressive-grading state rides along (fields 23..30).
-        ckField8416(o.ck7997), o.bookedNet7997.toString(), o.bookedGross7997.toString(), o.entryLiq7997.toString(),
-        if (o.exitDeferred8006) "1" else "0", o.minPct7962.toString(), o.dipBeforePeak7962.toString(),
-        o.feats7972.joinToString("\u0002") { it.replace(FIELD_SEP_7735, ' ').replace(ROW_SEP_7735, ' ') },
+        f(ckField8416(o.ck7997)); f(o.bookedNet7997); f(o.bookedGross7997); f(o.entryLiq7997)
+        b(o.exitDeferred8006); f(o.minPct7962); f(o.dipBeforePeak7962)
+        o.feats7972.forEachIndexed { i, v -> if (i > 0) sb.append('\u0002'); sb.append(clean9728(v)) }; sb.append(FIELD_SEP_7735)
         // V5.0.8016 — the refusal reason survives a restart (missed runners read UNKNOWN without it).
-        o.reason7967.replace(FIELD_SEP_7735, ' ').replace(ROW_SEP_7735, ' '),
+        f(clean9728(o.reason7967))
         // V5.0.8063 — the coin's kind (field 33).
-        o.kind8063.replace(FIELD_SEP_7735, ' ').replace(ROW_SEP_7735, ' '),
-        o.entryStyle8077,
-        observationStateText9325(o),
+        f(clean9728(o.kind8063))
+        f(o.entryStyle8077)
+        appendObservationState9728(o, sb); sb.append(FIELD_SEP_7735)
         // 9318: field 36 remains readable by older builds. Entry targets have been frozen since 8521;
         // their unused revision stamps are neither retained nor written. All observation evidence stays above.
-        "~",
-    ).joinToString(FIELD_SEP_7735.toString())
+        sb.append('~')
+        return sb.toString()
+    }
 
     private fun encodePending7735(nowMs: Long, selected: List<Obs> = selectedPending8401(nowMs)): String {
-        if (selected.isEmpty()) {
-            cachedPendingRows9678.clear()
-            pendingDirtyKeys9678.clear()
-            return ""
-        }
-        val activeKeys = HashSet<String>(selected.size * 2)
-        val rows = selected.asSequence().map { o ->
-            val key = "${o.mint}|${o.lane}"
-            activeKeys.add(key)
-            val cached = cachedPendingRows9678[key]?.of(o)
-            if (cached != null && !pendingDirtyKeys9678.remove(key)) {
-                cached
-            } else {
-                encodeObsRow9689(o).also { cachedPendingRows9678[key] = PendingRow9698(o, it) }
-            }
-        }
-        val packed = com.lifecyclebot.engine.cortex.ForwardCheckpoint8401.packRows8521(rows, ROW_SEP_7735)
-        cachedPendingRows9678.keys.retainAll(activeKeys)
-        return packed
+        // The whole book is written here, so nothing is left to write row by row, a finished observation's key included.
+        // Cleared before the read: a mark that lands meanwhile marks its observation again.
+        pendingDirtyKeys9678.clear()
+        if (selected.isEmpty()) return ""
+        return com.lifecyclebot.engine.cortex.ForwardCheckpoint8401.packRows8521(selected.asSequence().map(::encodeObsRow9689), ROW_SEP_7735)
     }
 
     /** All evidence that changes a replayed return travels with its immutable entry and frozen prediction. */
@@ -1319,39 +1298,41 @@ object ForwardReturnLabeler7731 {
         out.value
     }
 
-    /** Serialize once without retaining a second graph of every numeric path point. */
-    private fun observationStateText9325(o: Obs): String? = synchronized(o.recent8071) {
+    /** Serialize once, straight into the row being built. */
+    private fun appendObservationState9728(o: Obs, sb: StringBuilder): Unit = synchronized(o.recent8071) {
+        val start = sb.length
         try {
-            val out = ObservationCheckpointText9325()
+            val out = ObservationCheckpointText9325(sb)
             writeObservationState9325(o, out)
-            out.finish()
+            out.close9728()
         } catch (_: org.json.JSONException) {
+            sb.setLength(start)
             // Platform JSON implementations differ on invalid nested values. Preserve their exact
             // original construction/serialization behavior, including Android's nullable toString.
             // This fallback is confined to exceptional rows; valid evidence constructs no tree.
             val compatibility: String? = observationState8521(o).toString()
-            compatibility
+            sb.append(compatibility)
         }
     }
+    private fun observationStateText9325(o: Obs): String = StringBuilder(2048).also { appendObservationState9728(o, it) }.toString()
 
     /** One field list feeds both the compatibility tree and ordinary checkpoint text. */
     private fun writeObservationState9325(o: Obs, out: ObservationCheckpointWriter9325) {
         AcceptedCount9485.write(out, o.restored9191, o.accepted8891, o.lane, o.atMs)
-        out.put("v", 8521).put("entry", o.basis8386.json())
-            .put("decision", o.decisionBasis8386.json()).put("last", o.lastMark8386?.json())
+        if (out is ObservationCheckpointText9325) out.members9728(frozenMembers9728(o)) else writeFrozenState9728(o, out)
+        out.put("v", 8521).put("last", o.lastMark8386?.json())
             .put("accepted8395", o.lastAcceptedMark8395?.json())
             .put("staged8418", o.staged8418?.joinToString(":") { it.toString() } ?: "")
             .put("stagedProof8521", o.stagedProof8521?.encode8395().orEmpty())
             .put("rebased", o.rebased8076).put("lateEntry", o.lateEntry8521)
-            .put("timingPlan8528", o.timingPlan8528?.json())
             .put("timingDone8528", org.json.JSONArray(o.timingDone8528.toList()))
             .put("trajectoryBand8851", o.trajectoryBand8851)
             .put("trajectoryVenueEpoch8851", o.trajectoryVenueEpoch8851 ?: 0)
             .put("trajectoryDone8851", org.json.JSONArray(o.trajectoryDone8851.toList()))
             .put("qualifiedLong8851", o.qualifiedLong8851)
             .put("pred8855", o.pred8855.toString()).put("pathNet8855", o.pathNet8855.toString()).put("pathStopped8855", o.pathStopped8855)
-            .put("v38877", o.v38877.toString()).put("age9002", o.age9002.toString()).put("mode9347", o.mode9347).put("flow8924", o.flow8924)
-            .put("precursor9049", o.precursor9049).put("runnerPath9049", o.runnerPath9049?.pack().orEmpty())
+            .put("v38877", o.v38877.toString()).put("age9002", o.age9002.toString()).put("mode9347", o.mode9347)
+            .put("runnerPath9049", o.runnerPath9049?.pack().orEmpty())
             .put("ordered9472", o.ordered9472?.state())
             .put("deskSetup9013",o.deskSetup9013)
             .put("gateNet8856", o.gateNet8856.toString()).put("gateFlags8856", o.gateFlags8856)
@@ -1361,7 +1342,7 @@ object ForwardReturnLabeler7731 {
             .put("giveback5", o.giveback5_7955.toString())
             .put("heldPeak", o.heldPeak8071).put("heldPeakHonest", o.heldPeak8366)
             .put("peakMark9043", o.peakMark9043?.json())
-            .put("labelRecipe9043", o.labelRecipe9043?.json9043()).put("invalidRecipe9043", o.invalidRecipe9043)
+            .put("invalidRecipe9043", o.invalidRecipe9043)
             .put("windowEnd", o.windowEnd8379).put("windowRelease8418", o.windowReleasedAtMs8418)
             .put("windowReleaseGross8418", o.windowReleaseGross8418.toString())
             .path("recent", o.recent8071).path("recentHonest", o.recent8366)
@@ -1369,9 +1350,29 @@ object ForwardReturnLabeler7731 {
             .put("longNet", o.bookedLongNet8080.toString()).put("longGross", o.bookedLongGross8080.toString())
             .put("witness", o.witnessed8324).put("bookedWitness", o.bookedWitness8324)
             .put("nativeTrigger", o.nativeTrigger8468).put("gate", o.gate8418).put("advisoryGate", o.advisoryGate8715)
+            .put("liq8571", o.liqUsd8539.toString())
+    }
+
+    /** V5.0.9728 — the fields fixed at the decision: about three quarters of a row's text. */
+    private fun writeFrozenState9728(o: Obs, out: ObservationCheckpointWriter9325) {
+        out.put("entry", o.basis8386.json()).put("decision", o.decisionBasis8386.json())
+            .put("timingPlan8528", o.timingPlan8528?.json()).put("flow8924", o.flow8924).put("precursor9049", o.precursor9049)
+            .put("labelRecipe9043", o.labelRecipe9043?.json9043())
             // V5.0.8571 — the frozen edge snapshot and the decision's liquidity band survive a restart.
             .put("expert8629", o.expertAtDecision?.let { com.lifecyclebot.engine.ExpertTraderKnowledge7813.snapshotJson(it) })
-            .put("edge8571", o.edge8537?.let { EdgeModel8537.encodeSnap8571(it) }).put("liq8571", o.liqUsd8539.toString())
+            .put("edge8571", o.edge8537?.let { EdgeModel8537.encodeSnap8571(it) })
+    }
+
+    /** V5.0.9728 — that text is written once per decision and kept deflated; any replaced part writes it again. */
+    private fun frozenMembers9728(o: Obs): String {
+        val mind = o.edge8537?.let { Mind8746.frozenFor8767(it.mint, it.raw.lane, it.atMs) != null } == true
+        val parts = o.frozenParts9728(mind)
+        o.frozen9728?.let { held -> if (parts.indices.all { parts[it] === held.first[it] }) return inflate9434(held.second) }
+        val part = ObservationCheckpointText9325()
+        writeFrozenState9728(o, part)
+        val text = part.finish().let { it.substring(1, it.length - 1) }
+        deflate9434(text)?.let { o.frozen9728 = parts to it }
+        return text
     }
 
     private fun restoreObservationState8521(o: Obs, e: org.json.JSONObject, nowMs: Long) {

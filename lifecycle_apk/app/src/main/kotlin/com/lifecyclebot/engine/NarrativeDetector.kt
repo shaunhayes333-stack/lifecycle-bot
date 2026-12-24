@@ -110,7 +110,7 @@ object NarrativeDetector {
             java.util.concurrent.ArrayBlockingQueue<Runnable>(32),
             { r -> Thread(r, "narrative-groq-7809").apply { isDaemon = true } },
             java.util.concurrent.ThreadPoolExecutor.AbortPolicy(),
-        )
+        ).also { com.lifecyclebot.util.IdleThreads9728.release(it) }
     }
 
     private fun scheduleGroq7809(

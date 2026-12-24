@@ -300,26 +300,7 @@ object SmartSizer {
         // ── BotBrain Source/Phase Adjustment ─────────────────────────
         var brainMult = 1.0
         brain?.let { b ->
-            // Source boost/penalty from learned win rates
-            val sourceBoost = b.getSourceBoost(source)
-            when {
-                sourceBoost >= 15 -> brainMult *= 1.30  // This source wins a lot
-                sourceBoost >= 10 -> brainMult *= 1.20
-                sourceBoost >= 5  -> brainMult *= 1.10
-                sourceBoost <= -15 -> brainMult *= 0.60 // This source loses a lot
-                sourceBoost <= -10 -> brainMult *= 0.70
-                sourceBoost <= -5  -> brainMult *= 0.85
-            }
-            
-            // Phase boost from learned patterns
-            val phaseBoost = b.getPhaseBoost(phase)
-            when {
-                phaseBoost >= 10 -> brainMult *= 1.20
-                phaseBoost >= 5  -> brainMult *= 1.10
-                phaseBoost <= -10 -> brainMult *= 0.70
-                phaseBoost <= -5  -> brainMult *= 0.85
-            }
-            
+            // V5.0.9728 (R214) — the source's and the phase's pooled records no longer size a coin
             // Overall regime adjustment
             brainMult *= b.regimeBullMult
         }
@@ -343,18 +324,6 @@ object SmartSizer {
         size *= qualityMult
         ErrorLogger.debug("SmartSizer", "📊 Quality mult: $setupQuality → ${qualityMult}x")
 
-        // ── TradingMemory Pattern Check ─────────────────────────────
-        val memoryMult = run {
-            val patternPenalty = TradingMemory.getPatternPenalty(phase, "UNKNOWN", source)
-            when {
-                patternPenalty >= 20 -> 0.50  // Known bad pattern - half size
-                patternPenalty >= 10 -> 0.70
-                patternPenalty >= 5  -> 0.85
-                else -> 1.0
-            }
-        }
-        size *= memoryMult
-        
         // ── LIQUIDITY DEPTH ADJUSTMENT ─────────────────────────────────
         // V5.9.643 — meme-aware liquidity scaling.
         // Pump.fun / early Solana tokens naturally launch at $1k-$30k liquidity —
@@ -448,7 +417,7 @@ object SmartSizer {
         }
         size *= houseMoneyBonus
         
-        ErrorLogger.info("SmartSizer", "📏 Mults: score=${aiScoreMult} brain=${brainMult.fmt1} mem=${memoryMult} liq=${liquidityMult} conf=${confidenceMult} treasury=${treasuryMult.fmt1} house=${houseMoneyBonus.fmt1}")
+        ErrorLogger.info("SmartSizer", "📏 Mults: score=${aiScoreMult} brain=${brainMult.fmt1} liq=${liquidityMult} conf=${confidenceMult} treasury=${treasuryMult.fmt1} house=${houseMoneyBonus.fmt1}")
 
         // ── Performance multiplier ────────────────────────────────────
         // V5.9.737 — paper-trained wisdom transfers to live. When live mode
@@ -527,7 +496,7 @@ object SmartSizer {
         size *= drawdownMult.coerceAtLeast(if (isPaperMode) 0.0 else 0.30)
         // V5.0.8365 — LIVE: the stacked soft multipliers above count as ONE uncertainty shrink (the deepest) plus their boosts,
         // not their product; the hard limits below are unchanged. Paper sizing is untouched.
-        if (!isPaperMode) size *= com.lifecyclebot.engine.truth.Kelly8365.undoStackedShrink8365(aiScoreMult, brainMult, qualityMult, memoryMult,
+        if (!isPaperMode) size *= com.lifecyclebot.engine.truth.Kelly8365.undoStackedShrink8365(aiScoreMult, brainMult, qualityMult,
             liquidityMult, confidenceMult, treasuryMult, houseMoneyBonus, perfMult, drawdownMult.coerceAtLeast(0.30))
 
         // ── Concurrent position scaling ────────────────────────────────
@@ -872,7 +841,6 @@ object SmartSizer {
             append("base=${(basePct*100).toInt()}% ")
             append("×score=${aiScoreMult.fmt1} ")
             if (brainMult != 1.0) append("×brain=${brainMult.fmt1} ")
-            if (memoryMult != 1.0) append("×mem=${memoryMult.fmt1} ")
             if (treasuryMult != 1.0) append("×treasury=${treasuryMult.fmt1} ")
             if (houseMoneyBonus != 1.0) append("×house=${houseMoneyBonus.fmt1} ")
             if (perfMult != 1.0) append("×perf=${perfMult.fmt1} ")

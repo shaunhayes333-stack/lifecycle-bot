@@ -940,7 +940,7 @@ object Cortex7885 {
             }
             if (!ex.queue.offer(r)) throw java.util.concurrent.RejectedExecutionException()
         },
-    )
+    ).also { com.lifecyclebot.util.IdleThreads9728.release(it) }
     // V5.0.8171: decision-time Cortex captures no longer wait behind a queue
     // of slow native/voter assessments. 8169 measured mean capture lag 3.65 s
     // with 190 queued and 257 late reads. Two single-worker pools retain the
@@ -964,7 +964,7 @@ object Cortex7885 {
                 try { r.run() } catch (_: Throwable) { inc("CAPTURE_REJECTED_8171") }
             }
         },
-    )
+    ).also { com.lifecyclebot.util.IdleThreads9728.release(it) }
 
     // ── V5.0.8187 §ACCOUNTABLE_CAPTURE_QUEUE ──
     /** Non-admitted decisions queue up to this; an admitted decision (a trade's entry verdict) may use the headroom above. */
@@ -2431,7 +2431,7 @@ object Cortex7885 {
         1, 1, 30L, java.util.concurrent.TimeUnit.SECONDS, java.util.concurrent.ArrayBlockingQueue(16),
         { r -> Thread(r, "cortex-live-entry-8653").apply { isDaemon = true; priority = Thread.MIN_PRIORITY } },
         java.util.concurrent.ThreadPoolExecutor.AbortPolicy(),
-    )
+    ).also { com.lifecyclebot.util.IdleThreads9728.release(it) }
     private val priorityQueued8653 = ConcurrentHashMap.newKeySet<String>()
 
     fun scheduleLiveExecutionRead8653(ts: TokenState, laneRaw: String, candidateVersion: Long, nowMs: Long): Boolean {

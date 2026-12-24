@@ -85,7 +85,7 @@ object ScannerSourceBrain {
     private val saveQueued8372 = AtomicBoolean(false)
     private val saveOk8372 = AtomicLong(0)
     private val saveFailed8372 = AtomicLong(0)
-    private val saveExecutor8372 = Executors.newSingleThreadExecutor { work ->
+    private val saveExecutor8372 = com.lifecyclebot.util.IdleThreads9728.single { work ->
         Thread(work, "scanner-source-persist").apply { isDaemon = true }
     }
     private val starvationBoostUntilMs = ConcurrentHashMap<String, AtomicLong>()

@@ -133,6 +133,9 @@ object ChainLaunchFeed8179 {
     )
 
     // Read-only parsed messages and log metadata support legacy, v0 and v1.
+    // V5.0.9728 — and so do this wallet's own reads (balances by owner and mint, whatever the message's version). Six reads still
+    // said 0: a node answers those with error -32015 for a v1 transaction (24 Dec: 4 of 7 launches read were v1), so the first
+    // buyers of a launch, a buy's receipt and a sale's proceeds read as "no answer". One constant for every read.
     internal const val MARKET_TX_VERSION_9101 = 1
     const val WSOL_8179 = SolanaSwapEvidence8506.WSOL
     const val USDC_8179 = SolanaSwapEvidence8506.USDC
@@ -575,6 +578,11 @@ object ChainLaunchFeed8179 {
     fun tradeEventMint9105(line: String): String? {
         if (!line.startsWith("Program data: vdt/007m")) return null   // the TradeEvent discriminator's first six bytes in base64
         val b = try { java.util.Base64.getDecoder().decode(line.substring(14).trim()) } catch (_: Throwable) { return null }
+        return tradeEventMint9728(b)
+    }
+
+    /** V5.0.9728 — the coin a TradeEvent's bytes name, or null when they are not one. */
+    internal fun tradeEventMint9728(b: ByteArray): String? {
         if (b.size < 40) return null
         for (i in 0 until 8) if (b[i] != TRADE_EVENT_DISC_8179[i]) return null
         return try { io.github.novacrypto.base58.Base58.base58Encode(b.copyOfRange(8, 40)) } catch (_: Throwable) { null }

@@ -44,7 +44,7 @@ object OffloadedPrefs8501 {
 
     @Volatile private var helper: Helper? = null
     private val stores = ConcurrentHashMap<String, Store>()
-    private val writer = Executors.newSingleThreadExecutor { r -> Thread(r, "prefs-offload-8501").apply { isDaemon = true } }
+    private val writer = com.lifecyclebot.util.IdleThreads9728.single { r -> Thread(r, "prefs-offload-8501").apply { isDaemon = true } }
     private val migratedKeys = AtomicLong(0); private val migratedNs = AtomicLong(0)
     private val writes = AtomicLong(0); private val writeFailures = AtomicLong(0)
 

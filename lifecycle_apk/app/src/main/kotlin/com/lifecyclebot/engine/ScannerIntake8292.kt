@@ -80,89 +80,41 @@ object ScannerSourceTags8292 {
 }
 
 /**
- * V5.0.8292 — learned source quality from the forward labels (ForwardReturnLabeler7731 SRC|<family> cells: the
- * 5-minute net outcome of every decision on that source's coins, traded or not).
+ * V5.0.8292 — what a source's forward record may do at intake.
  *
- * Used to RANK and THROTTLE intake, never to skip a safety check:
- *  - TokenMergeQueue orders ready entries by static scanner confidence; a proven-losing source now ranks lower
- *    and a proven-winning one higher, and a mint re-served within 10 minutes ranks after new mints;
- *  - probation TIMEOUT_AUTO_PROMOTE is withheld while the PROBATION pathway's own record is proven losing (the
- *    row stays observable and still promotes on a distinct scanner, price or RC evidence);
- *  - the protected-intake admission multiplier is capped when the primary source's record is proven losing.
+ * V5.0.9728 (R214) §A_COIN_IS_NOT_ITS_SCANNER — owner, 24 Dec: "grade coins on their on merits not aggregate data hard rule!".
+ * 5.0.9727, 16 minutes on the phone: 421 parked coins were refused their timeout release because the PROBATION pathway's pooled
+ * record lost, and 323 more were parked at intake because their scanner's did; 351 heard coins with a price never got a look.
+ * The source's record no longer parks, holds, ranks or scores a coin. What the coin itself shows does:
+ *  - a parked coin is released at its timeout unless it is a curve coin whose own hour holds not one buyer's trade
+ *    ([heldAtTimeout9728]); the first trade releases it;
+ *  - the merge queue keeps only the re-serve penalty beside the coin's own tape.
  */
 object ScannerSourceQuality8292 {
-    private const val MIN_N_8292 = 30
-    private const val LOSING_MARGIN_PCT_8292 = -5.0
     const val REPEAT_WINDOW_MS_8292 = 10L * 60_000L
     private const val REPEAT_PENALTY_8292 = 12
-    const val LOSING_ADMISSION_MULT_8292 = 0.60
-    private const val CACHE_MS_8292 = 30_000L
 
-    data class Record8292(val n: Int, val meanPct: Double, val stderrPct: Double, val outlierSuspect: Boolean)
+    /** Pure: rank delta for one merge entry (the re-serve penalty). */
+    fun mergeRankDelta8292(lastEmitAgeMs: Long?): Int =
+        if (lastEmitAgeMs != null && lastEmitAgeMs in 0L until REPEAT_WINDOW_MS_8292) -REPEAT_PENALTY_8292 else 0
 
-    /** Pure: merge-queue rank points in [-20, +10]; 0 until the record is mature and beyond one standard error. */
-    fun rankAdj8292(r: Record8292?): Int {
-        if (r == null || r.n < MIN_N_8292 || !r.meanPct.isFinite()) return 0
-        val se = if (r.stderrPct.isFinite() && r.stderrPct > 0.0) r.stderrPct else 0.0
-        if (r.meanPct > 0.0 && (r.outlierSuspect || r.meanPct - se <= 0.0)) return 0  // an outlier-led win proves nothing
-        if (r.meanPct < 0.0 && r.meanPct + se >= 0.0) return 0
-        val shrunk = r.meanPct * r.n / (r.n + 60.0)
-        return (shrunk * 0.5).roundToInt().coerceIn(-20, 10)
-    }
+    /** Pure: a parked coin waits past its timeout only while it is an active curve coin and no buyer but its creator has traded it. */
+    internal fun heldAtTimeout9728(curveCoin: Boolean, tradedUsd: Double): Boolean = curveCoin && !(tradedUsd > 0.0)
 
-    /** Pure: the record is mature and losing beyond one standard error and the margin. */
-    fun provenLosing8292(r: Record8292?): Boolean {
-        if (r == null || r.n < MIN_N_8292 || !r.meanPct.isFinite()) return false
-        val se = if (r.stderrPct.isFinite() && r.stderrPct > 0.0) r.stderrPct else 0.0
-        return r.meanPct + se < LOSING_MARGIN_PCT_8292
-    }
-
-    /** Pure: rank delta for one merge entry (source record + re-serve penalty). */
-    fun mergeRankDelta8292(sourceAdj: Int, lastEmitAgeMs: Long?): Int =
-        sourceAdj - (if (lastEmitAgeMs != null && lastEmitAgeMs in 0L until REPEAT_WINDOW_MS_8292) REPEAT_PENALTY_8292 else 0)
-
-    /** Pure: admission multiplier capped for a proven-losing primary source. */
-    fun admissionMult8292(brainMult: Double, primary: Record8292?): Double =
-        if (provenLosing8292(primary)) minOf(brainMult, LOSING_ADMISSION_MULT_8292) else brainMult
-
-    private val cache8292 = ConcurrentHashMap<String, Pair<Long, Record8292?>>()
-
-    /** Live: the forward-label record of [source]'s family, cached 30 s. Null when unknown. */
-    fun record8292(source: String, nowMs: Long = System.currentTimeMillis()): Record8292? {
-        val key = ScannerSourceTags8292.realSources8292(source).firstOrNull() ?: return null
-        cache8292[key]?.let { (at, r) -> if (nowMs - at < CACHE_MS_8292) return r }
-        val r = try {
-            ForwardReturnLabeler7731.sourceStat8292(key)?.let {
-                Record8292(it.n60, it.meanNet60Pct, it.stderr60Pct, it.outlierSuspect8185)
-            }
-        } catch (_: Throwable) { null }
-        if (cache8292.size > 512) cache8292.clear()
-        cache8292[key] = nowMs to r
-        return r
-    }
-
-    /** Live: protected-intake admission multiplier — best brain multiplier over real sources, capped by the record. */
-    fun admissionMultFor8292(source: String, allSources: Collection<String>): Double {
-        val real = (listOf(source) + allSources).flatMap { ScannerSourceTags8292.realSources8292(it) }.distinct()
-        val brain = real.map { try { ScannerSourceBrain.intakeMultiplier(it) } catch (_: Throwable) { 1.0 } }.maxOrNull() ?: 1.0
-        return admissionMult8292(brain, real.firstOrNull()?.let { record8292(it) })
-    }
-
-    /**
-     * Live: withhold a probation TIMEOUT promotion while the PROBATION pathway's forward record is proven losing
-     * (5.0.8286: PROBATION|* cells -37% to -42% across lanes; the timeout promoted every parked row after 90 s on
-     * no evidence at all). Logged once per row.
-     */
+    /** Live: [entry]'s own hour, asked at its timeout. Logged once per row. */
     fun timeoutPromoteWithheld8292(entry: GlobalTradeRegistry.ProbationEntry): Boolean {
-        if (!provenLosing8292(record8292("PROBATION"))) return false
-        if (entry.promotionReason != WITHHELD_REASON_8292) {
-            entry.promotionReason = WITHHELD_REASON_8292
-            try { PipelineHealthCollector.labelInc(WITHHELD_REASON_8292) } catch (_: Throwable) {}
+        val curve = try {
+            com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(entry.mint) && !com.lifecyclebot.network.PumpCurveKeys7269.isGraduated7392(entry.mint)
+        } catch (_: Throwable) { false }
+        if (!heldAtTimeout9728(curve, if (curve) com.lifecyclebot.engine.truth.CurveTruth9352.witnessedVolumeUsd9352(entry.mint, 1.0) else 0.0)) return false
+        if (entry.promotionReason != UNTRADED_REASON_9728) {
+            entry.promotionReason = UNTRADED_REASON_9728
+            try { PipelineHealthCollector.labelInc(UNTRADED_REASON_9728) } catch (_: Throwable) {}
         }
         return true
     }
 
-    const val WITHHELD_REASON_8292 = "PROBATION_TIMEOUT_PROMOTE_WITHHELD_LOSING_PATHWAY_8292"
+    private const val UNTRADED_REASON_9728 = "PROBATION_TIMEOUT_HELD_NO_BUYER_YET_9728"
 }
 
 /**

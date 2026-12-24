@@ -20,7 +20,8 @@ class Aate8016StrongClearsWatchFirstTest {
 
     @Test fun theRefusalReasonSurvivesARestart() {
         val f = src("engine/truth/ForwardReturnLabeler7731.kt")
-        assertTrue(f.contains("o.reason7967.replace(FIELD_SEP_7735, ' ').replace(ROW_SEP_7735, ' '),"))
+        assertTrue(f.contains("f(clean9728(o.reason7967))") &&
+            f.contains("private fun clean9728(v: String) = v.replace(FIELD_SEP_7735, ' ').replace(ROW_SEP_7735, ' ')"))
         assertTrue(f.contains("if (f.size >= 32) o.reason7967 = f[31]"))
     }
 }

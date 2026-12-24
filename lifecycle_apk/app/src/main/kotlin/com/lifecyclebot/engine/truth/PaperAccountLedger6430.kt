@@ -499,7 +499,7 @@ object PaperAccountLedger6430 {
 
     private val sweepExec8926: java.util.concurrent.ThreadPoolExecutor by lazy {
         java.util.concurrent.ThreadPoolExecutor(1, 1, 30L, java.util.concurrent.TimeUnit.SECONDS, java.util.concurrent.ArrayBlockingQueue<Runnable>(1),
-            { r -> Thread(r, "stranded-8924").apply { isDaemon = true } }, java.util.concurrent.ThreadPoolExecutor.DiscardPolicy())
+            { r -> Thread(r, "stranded-8924").apply { isDaemon = true } }, java.util.concurrent.ThreadPoolExecutor.DiscardPolicy()).also { com.lifecyclebot.util.IdleThreads9728.release(it) }
     }
 
     /**

@@ -1322,7 +1322,7 @@ object GlobalTradeRegistry {
                     }
                     continue
                 }
-                // V5.0.8292 — no evidence + a proven-losing PROBATION pathway: the row stays observable, not promoted.
+                // V5.0.9728 — a curve coin nobody has bought yet stays parked and observable; its first trade releases it.
                 if (ScannerSourceQuality8292.timeoutPromoteWithheld8292(entry)) continue
                 promoteFromProbation(mint, "TIMEOUT_AUTO_PROMOTE")
                 results.add(ProbationResult(mint, entry.symbol, "PROMOTED", "TIMEOUT_AUTO_PROMOTE", entry.initialMcap, entry.initialLiquidity).withSource8292(entry))

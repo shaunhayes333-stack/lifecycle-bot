@@ -18691,9 +18691,8 @@ class Executor(
             "mcap=\$${(ts.lastMcap/1_000_000).fmt(2)}M | " +
             "attemptId=${preflight.attemptId} | ${sizeSol.fmt(3)} SOL | TP=${takeProfitPct}% SL=${stopLossPct}%")
         
-        // V5.0.3924 — fluid lane score (brain.effectiveEntryThreshold +
-        // phase/source boosts) replacing hardcoded 85.0.
-        val laneScore = brainAdjustedLaneScore(85.0, ts)
+        // V5.0.9728 (R214) — the lane's own score: what other coins of this source or phase did is not added to it
+        val laneScore = 85.0
         if (isPaper) {
             paperBuy(
                 ts = ts,
@@ -18831,9 +18830,8 @@ class Executor(
             "risk=${riskLevel.emoji}${riskLevel.name} | " +
             "attemptId=${preflight.attemptId} | ${sizeSol.fmt(3)} SOL | TP=${takeProfitPct}% SL=${stopLossPct}%")
         
-        // V5.0.3924 — fluid lane score (brain.effectiveEntryThreshold +
-        // phase/source boosts) replacing hardcoded 70.0.
-        val laneScore = brainAdjustedLaneScore(70.0, ts)
+        // V5.0.9728 (R214) — the lane's own score: what other coins of this source or phase did is not added to it
+        val laneScore = 70.0
         if (isPaper) {
             paperBuy(
                 ts = ts,
@@ -18992,30 +18990,11 @@ class Executor(
     // check is guarded so that null-brain or sparse-safety-data does NOT
     // choke the bot. Brain returns its own learned safety defaults
     // (intentionally permissive on bootstrap) until experience adjusts them.
-    // V5.0.3924 — fluid lane-base score helper. Operator: "the overall
-    // scoring for entry isnt meant to be a fixed score anywhere — its
-    // meant to be a fluid learnt value in each lane trader or trading
-    // tool adjusted thru the learning, brain, education, sentience and
-    // intelligence stack." This routes any sub-lane's hard-coded base
-    // score through BotBrain's adaptive entry threshold + per-phase +
-    // per-source boosts so the value actually moves as the bot learns.
-    // Returns the original baseScore unchanged when brain is null
-    // (bootstrap / unit-test) so behaviour stays sane on cold start.
-    private fun brainAdjustedLaneScore(baseScore: Double, ts: TokenState): Double {
-        val b = brain ?: return baseScore
-        return try {
-            val adjusted = baseScore // Evidence score and admission threshold are different units.
-            val phaseBoost = b.getPhaseBoost(ts.phase)
-            val sourceBoost = b.getSourceBoost(ts.source)
-            (adjusted + phaseBoost + sourceBoost).coerceIn(0.0, 100.0)
-        } catch (_: Throwable) { baseScore }
-    }
 
     /**
      * V5.0.6954 §THE_EXIT_HALF_OF_THE_SAME_OPERATOR_DIRECTIVE.
      *
-     * brainAdjustedLaneScore above exists to satisfy one instruction, quoted in
-     * its own comment: a threshold is "meant to be a fluid learnt value ...
+     * The operator's instruction: a threshold is "meant to be a fluid learnt value ...
      * adjusted thru the learning, brain, education, sentience and intelligence
      * stack." That was implemented for ENTRY and only for entry.
      *
@@ -19031,7 +19010,7 @@ class Executor(
      * in when to sell — on a book whose entire problem is the exit side.
      *
      * Returns the raw threshold unchanged when brain is null (bootstrap and
-     * unit tests), matching brainAdjustedLaneScore's contract exactly.
+     * unit tests).
      */
     /** V5.0.8418 — a close's stable id for the sell-path learners (LearnerAttribution8418): position id, else mint|lane|entry. */
     private fun cid8418(ts: TokenState, pos: Position): String =

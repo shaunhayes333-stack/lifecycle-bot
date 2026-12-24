@@ -18,7 +18,7 @@ internal class StageReadQueue9310(
     private val executor = ThreadPoolExecutor(1, 1, 0L, TimeUnit.MILLISECONDS,
         ArrayBlockingQueue<Runnable>(capacity), { job ->
             Thread(job, "stage-read-8950").apply { isDaemon = true }
-        }, ThreadPoolExecutor.AbortPolicy())
+        }, ThreadPoolExecutor.AbortPolicy()).also { com.lifecyclebot.util.IdleThreads9728.release(it) }
 
     init { require(capacity > 0 && maxQueueAgeMs in 1L..60_000L) }
 

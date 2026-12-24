@@ -46,7 +46,7 @@ object CachedDns9157 : Dns {
     private val servedWhileRefreshing9182 = AtomicLong(0L)
     private val refreshing9182: MutableSet<String> = ConcurrentHashMap.newKeySet()
     private val refresher9182 by lazy {
-        java.util.concurrent.Executors.newFixedThreadPool(REFRESH_THREADS_9216) { r -> Thread(r, "dns-refresh-9182").apply { isDaemon = true } }
+        com.lifecyclebot.util.IdleThreads9728.fixed(REFRESH_THREADS_9216) { r -> Thread(r, "dns-refresh-9182").apply { isDaemon = true } }
     }
 
     // ── V5.0.9216 ──

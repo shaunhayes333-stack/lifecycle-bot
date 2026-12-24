@@ -1156,7 +1156,7 @@ object LanePlaybook7907 {
     private val checkpoints8372 = LanePlaybookCheckpoint8372()
     private val checkpointRequested8372 = AtomicBoolean(false)
     private val checkpointRunning8372 = AtomicBoolean(false)
-    private val checkpointWorker8372 = Executors.newSingleThreadExecutor { task ->
+    private val checkpointWorker8372 = com.lifecyclebot.util.IdleThreads9728.single { task ->
         Thread(task, "AatePlaybookCheckpoint8372").apply { isDaemon = true }
     }
     private const val FORWARD_RECEIPT_8871 = "LANE_PLAYBOOK_FORWARD_RECEIPT_8871|"

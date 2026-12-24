@@ -187,6 +187,7 @@ production=(
   "$sources/cortex/CortexTraceArchive8372.kt"
   "$sources/cortex/CrossAssetLearningSeal8372.kt"
   "$sources/ScannerSourceBrain.kt"
+  "$sources/../util/IdleThreads9728.kt"
   "$sources/cortex/CortexAssessmentProvenance8372.kt"
   "$sources/cortex/LaneSetupEpisodes8372.kt"
   "$sources/cortex/SnapshotEncoding9310.kt"

@@ -451,12 +451,13 @@ object LaunchFacts8840 {
         if (!reAskDue9512(lastReAsk9512[mint], now)) { reAskCooled9512.incrementAndGet(); return }
         if (lastReAsk9512.size > 4_000) lastReAsk9512.clear()
         lastReAsk9512[mint] = now
-        reAsked9512.incrementAndGet(); preAsk9436(mint)
+        reAsked9512.incrementAndGet(); preAsk9436(mint, judged = true)
     }
 
-    private fun preAsk9436(mint: String) {
+    /** V5.0.9728 — a coin a lane is judging now is never dropped for a busy queue: the newest ask is walked first and the oldest goes. */
+    private fun preAsk9436(mint: String, judged: Boolean = false) {
         try {
-            if (TokenBirthHydrator7441.queueDepth9436() >= PRE_ASK_MAX_QUEUE_9436) { preAskBusy9436.incrementAndGet(); return }
+            if (!judged && TokenBirthHydrator7441.queueDepth9436() >= PRE_ASK_MAX_QUEUE_9436) { preAskBusy9436.incrementAndGet(); return }
             preAsked9436.incrementAndGet()
             TokenBirthHydrator7441.requestLaunchFacts9310(mint)
         } catch (_: Throwable) {}

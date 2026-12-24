@@ -67,7 +67,7 @@ object TxParseHelper {
             .put(JSONObject()
                 .put("encoding", "jsonParsed")
                 .put("commitment", "confirmed")
-                .put("maxSupportedTransactionVersion", 0))
+                .put("maxSupportedTransactionVersion", com.lifecyclebot.network.ChainLaunchFeed8179.MARKET_TX_VERSION_9101))
         val resp = wallet.rpcCall("getTransaction", params)
         val result = resp.optJSONObject("result") ?: return null
         return parseTransaction8090(wallet.publicKeyB58, signature, result)

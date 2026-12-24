@@ -98,7 +98,7 @@ internal object RunnerRouteQuotes8853 {
     private val worker by lazy {
         ThreadPoolExecutor(1, 1, 0L, TimeUnit.MILLISECONDS, ArrayBlockingQueue<Runnable>(8),
             java.util.concurrent.ThreadFactory { r -> Thread(r, "aate-research-route-8853").apply { isDaemon = true } },
-            ThreadPoolExecutor.AbortPolicy())
+            ThreadPoolExecutor.AbortPolicy()).also { com.lifecyclebot.util.IdleThreads9728.release(it) }
     }
     private val jupiter by lazy { JupiterApi(observationOnly7397 = true) }
 

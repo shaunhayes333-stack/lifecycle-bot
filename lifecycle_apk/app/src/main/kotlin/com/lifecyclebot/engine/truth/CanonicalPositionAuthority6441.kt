@@ -903,6 +903,33 @@ object CanonicalPositionAuthority6441 {
         } finally { lock.unlock() }
     }
 
+    /**
+     * V5.0.9728 §ONE_LOT_ONE_COST — P1-12. A live lot's cost has two writers: its signed buy receipt (the swap, fees booked
+     * beside it) and the wallet recovery (all SOL that left the wallet, fees included). Whichever wrote last was the cost its
+     * sale was booked against, while the buy's own cash record keeps the receipt's: 8bYVQ (5.0.9727, 24 Dec) was bought at
+     * 0.050144 and sold against 0.050917, so the two legs never matched. Before the first sale of a lot with exactly one saved
+     * buy, for exactly this quantity, the lot's cost is that buy's cost. No saved buy, a top-up or a sale already booked: nothing.
+     */
+    fun settleCostToReceipt9728(positionId: String): Boolean {
+        val legs = try { EconomicEventSchema6464.creditLegs(positionId) } catch (_: Throwable) { return false }
+        val buy = legs.singleOrNull() as? EconomicEventSchema6464.Buy ?: return false
+        lock.lock()
+        try {
+            val pos = positions[positionId] ?: return false
+            if (!pos.mode.equals("live", true) || buy.mode != "live" || pos.mint != buy.mint ||
+                (pos.lifecycle != Lifecycle.OPEN && pos.lifecycle != Lifecycle.QUARANTINED) ||
+                pos.soldCostBasisSol != 0.0 || pos.remainingQtyRaw != pos.originalQtyRaw ||
+                pos.originalQtyRaw != buy.filledQty || pos.quantityScale != buy.quantityScale ||
+                !buy.executedCostSol.isFinite() || buy.executedCostSol <= 0.0 ||
+                kotlin.math.abs(pos.entryCostSol - buy.executedCostSol) <= 1e-9) return false
+            positions[positionId] = pos.copy(entryCostSol = buy.executedCostSol,
+                feesSol = maxOf(pos.feesSol, buy.entryFeesSol), lastMutationMs = System.currentTimeMillis())
+            muts.incrementAndGet()
+        } finally { lock.unlock() }
+        try { PipelineHealthCollector.labelInc("LIVE_COST_SETTLED_TO_RECEIPT_9728") } catch (_: Throwable) {}
+        return true
+    }
+
     fun partialSell(
         idempotencyKey: String,
         positionId: String,

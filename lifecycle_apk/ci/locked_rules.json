@@ -813,6 +813,12 @@
           "change": "A launch fire passes the chart door only for a coin read at its high; a coin whose own trades are falling waits.",
           "datamap": "## 5.0.9727. The chart is read as it is now (R207, R177, R20, R151)",
           "approval": "Owner, 24 December 2026: \"reassess rules as you go\"; the cumulative engineering repair order (\"follow the attached exactly\")."
+        },
+        {
+          "version": "5.0.9728",
+          "change": "The verdict is unchanged. The first two seconds are now read from a signature just past them, and every transaction version is read.",
+          "datamap": "## 5.0.9728. A launch's opening is read where it happened (R216, R20)",
+          "approval": "Owner, 24 December 2026: \"the 8dea 8snt more denials is cleaner reads a better more profitable trades\"; \"fix issues as you find them!!!! hard rule!!!\""
         }
       ]
     },
@@ -4160,7 +4166,7 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/SolanaMarketScanner.kt",
-          "contains": "ageHours = token.pairCreatedHoursAgo"
+          "contains": "val ageHours = ScannerLearning.observedAgeHours9465(pair.pairCreatedAtMs, System.currentTimeMillis())"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/SolanaMarketScanner.kt",
@@ -4177,6 +4183,12 @@
           "change": "Added following reproduced owner/consumer contradiction and retained valid controls; operational target acceptance remains separate.",
           "datamap": "## 5.0.9465. Individual-token evidence owns selection, hunter continuity and attributable exits (9465)",
           "approval": "Owner 13 Dec: \"alot of trading tools are being ignored switched off built on wrong data wrong timing wrong interpretation or just bad code\"; \"the sliding profit locks scanners hunters the actual trading intent and targets lane by lane\"; \"I wanted everything checked ... go much deeper ... continue\". See original owner wording in the active conversation."
+        },
+        {
+          "version": "5.0.9728",
+          "change": "The pooled age and depth bonus that read the age is gone (R214). The pin moves to the line that keeps an unknown age unknown.",
+          "datamap": "## 5.0.9728. A coin is graded on its own merits (R214)",
+          "approval": "Owner, 24 December 2026: \"fix issues as you find them!!!! hard rule!!! no regressions or over lapping bad cide and patches hard rule!!!! complete all directives when given to an engineering spec hard rule!!! grade coins on their on merits not aggregate data hard rule!\""
         }
       ]
     },
@@ -5425,7 +5437,7 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/network/HeliusCurveTape8354.kt",
-          "contains": "if (sig.isNotBlank()) keepPaired9515(line, sig, nowMs)"
+          "contains": "PumpSwapTape8307.bufferPaired9515(quote, t.bytes, tx.sig.trim(), nowMs)"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/network/HeliusWebSocket.kt",
@@ -5466,6 +5478,12 @@
           "change": "Births from heard creates stored as proven, stamps ahead of arrival held to arrival or refused, backfill kept out of live, paired curves priced from their quote coin, stream slots by rank, one RugCheck door, truePath causes, follow from the latest decision.",
           "datamap": "## 5.0.9572. Feed faults read coin by coin: births, stamps, backfill, paired pricing, stream slots, one RugCheck door, truePath causes, follow cadence (code names carry 9515)",
           "approval": "Owner 14 December Brisbane, “got more? what else is broken? you barely looked”, “we have to lift everything” and “nithing gets updated in full just passed over”."
+        },
+        {
+          "version": "5.0.9728",
+          "change": "A paired print waiting for its quote coin is kept as its decoded trade bytes, not as the log text decoded again later. What is kept and how it is priced is unchanged.",
+          "datamap": "## 5.0.9728. One reader, one cost, one wait (R215)",
+          "approval": "Owner, 24 December 2026: \"theres too much being reread constantly that has no use or benefit\"; \"fix issues as you find them!!!! hard rule!!!\""
         }
       ]
     },
@@ -7352,6 +7370,85 @@
           "change": "locked",
           "datamap": "## 5.0.9727. A cleaner read, not another refusal (R213)",
           "approval": "Owner, 24 December 2026: \"the 8dea 8snt more denials is cleaner reads a better more profitable trades\""
+        }
+      ]
+    },
+    {
+      "id": "R214_OWN_MERITS_9728",
+      "rule": "A coin is found, listed, scored, sized and refused on its own facts. No record of other coins (its scanner source, pathway, depth or age bucket, phase, trend or look-alikes) parks it, adds to or takes from its score, or changes its size. The coin's own past losses, creator and holders are its own facts and stay.",
+      "owner": "Owner, 24 December 2026: \"fix issues as you find them!!!! hard rule!!! no regressions or over lapping bad cide and patches hard rule!!!! complete all directives when given to an engineering spec hard rule!!! grade coins on their on merits not aggregate data hard rule!\"",
+      "evidence": "5.0.9727 report: 351 heard coins were parked at intake on their scanner source's pooled record and 421 on their pathway's. Aate9728OwnMeritsTest, Aate9465ScannerFactsTest.",
+      "datamap": "## 5.0.9728. A coin is graded on its own merits (R214)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+          "contains": "val ownEvidence9728 = multiSourceConfirmed || liquidityUsd >= 10_000.0 || volumeH1 > 0.0"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/SolanaMarketScanner.kt",
+          "contains": "val adjustedScore = (token.score + totalBoost).coerceIn(0.0, 100.0)"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9728",
+          "change": "locked",
+          "datamap": "## 5.0.9728. A coin is graded on its own merits (R214)",
+          "approval": "Owner, 24 December 2026: \"fix issues as you find them!!!! hard rule!!! no regressions or over lapping bad cide and patches hard rule!!!! complete all directives when given to an engineering spec hard rule!!! grade coins on their on merits not aggregate data hard rule!\""
+        }
+      ]
+    },
+    {
+      "id": "R215_HARD_RULES_OF_WORK_9728",
+      "rule": "A fault that is found is fixed in the same build. A repair replaces what it repairs; no second owner, overlapping patch or regression. An engineering order is completed item by item, and what is not complete is said to be so. Coins are graded one by one, never by a group's average.",
+      "owner": "Owner, 24 December 2026: \"fix issues as you find them!!!! hard rule!!! no regressions or over lapping bad cide and patches hard rule!!!! complete all directives when given to an engineering spec hard rule!!! grade coins on their on merits not aggregate data hard rule!\"",
+      "evidence": "Owner's instruction. A live lot takes one cost from its one signed buy; an idle pool holds no threads. Aate9728OneLotOneCostTest.",
+      "datamap": "## 5.0.9728. One reader, one cost, one wait (R215)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalPositionAuthority6441.kt",
+          "contains": "fun settleCostToReceipt9728("
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/util/IdleThreads9728.kt",
+          "contains": "allowCoreThreadTimeOut(true)"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9728",
+          "change": "locked",
+          "datamap": "## 5.0.9728. One reader, one cost, one wait (R215)",
+          "approval": "Owner, 24 December 2026: \"fix issues as you find them!!!! hard rule!!! no regressions or over lapping bad cide and patches hard rule!!!! complete all directives when given to an engineering spec hard rule!!! grade coins on their on merits not aggregate data hard rule!\""
+        }
+      ]
+    },
+    {
+      "id": "R216_LAUNCH_OPENING_READ_WHERE_IT_HAPPENED_9728",
+      "rule": "A launch's first buyers are read from a signature just past its opening, never by paging back from today. No chain read of a transaction asks with version 0. An opening too padded to read is unread for good and not asked again; a read that failed is asked again within seconds.",
+      "owner": "Owner, 24 December 2026: \"the 8dea 8snt more denials is cleaner reads a better more profitable trades\"; \"fix issues as you find them!!!! hard rule!!!\"",
+      "evidence": "5.0.9727 report: one read of a launch's opening succeeded for 97 that did not, and about 1,700 lane decisions waited on it. The new reader on 17 live launches of 24 December: 14 read, 3 padded openings (200 to 373 transactions in two seconds) ended at once. Aate9292LaunchWindowTest.",
+      "datamap": "## 5.0.9728. A launch's opening is read where it happened (R216, R20)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchWindow9292.kt",
+          "contains": "fun anchor9728("
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/ChainLaunchFeed8179.kt",
+          "contains": "MARKET_TX_VERSION_9101 = 1"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchWindow9292.kt",
+          "contains": "note9346(\"OPENING_PADDED_9728\"); return Double.NaN"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9728",
+          "change": "locked",
+          "datamap": "## 5.0.9728. A launch's opening is read where it happened (R216, R20)",
+          "approval": "Owner, 24 December 2026: \"the 8dea 8snt more denials is cleaner reads a better more profitable trades\"; \"fix issues as you find them!!!! hard rule!!!\""
         }
       ]
     }

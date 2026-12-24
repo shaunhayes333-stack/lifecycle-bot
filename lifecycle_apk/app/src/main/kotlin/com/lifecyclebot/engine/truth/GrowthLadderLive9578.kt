@@ -50,9 +50,13 @@ object GrowthLadderLive9578 {
         try {
             load9578()
             val fixed = fixedNow9578()
-            synchronized(lock) { state9578 = GrowthLadder9578.closed9578(state9578, e.positionId, e.mint, e.netRealizedPnlSol, e.settledAtMs, fixed,
-                System.currentTimeMillis(), observedAtMs9721) }
-            save9578()
+            val changed9728 = synchronized(lock) {
+                val before = state9578
+                state9578 = GrowthLadder9578.closed9578(before, e.positionId, e.mint, e.netRealizedPnlSol, e.settledAtMs, fixed,
+                    System.currentTimeMillis(), observedAtMs9721)
+                state9578 !== before
+            }
+            if (changed9728) save9578()   // V5.0.9728 — a replayed close it already holds changes nothing: no second write
         } catch (_: Throwable) {}
     }
 

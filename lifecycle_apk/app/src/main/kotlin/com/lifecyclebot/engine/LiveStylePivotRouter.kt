@@ -185,23 +185,15 @@ object LiveStylePivotRouter {
             val regimeNow = try { RegimeDetector.currentRegime().name } catch (_: Throwable) { "NORMAL" }
             val launch7403 = try { com.lifecyclebot.engine.truth.LaunchPhaseAuthority7401.snapshot(ts) } catch (_: Throwable) { null }
             val ageMinutes = try { (launch7403?.ageMs ?: com.lifecyclebot.engine.truth.LaunchPhaseAuthority7401.trueAgeMs(ts)) / 60_000.0 } catch (_: Throwable) { 999.0 }
-            val sourceBrainMult = try { ScannerSourceBrain.intakeMultiplier(ts.source) } catch (_: Throwable) { 1.0 }
-            val sourceCleanWrOk = try {
-                val src = ts.source.uppercase()
-                StrategyTelemetry.computeLiveTerminalLeaderboard(limit = 1_500)
-                    .filter { it.trades >= 10 }
-                    .any { it.strategy.uppercase().contains(src) && it.winRatePct >= 35.0 }
-            } catch (_: Throwable) { false }
             val exitCapacityOk = liq > 0.0 || ts.tokenMap.pumpFunExecutable
             val microLiqOk = liq >= 5_000.0
             val normalLiqOk = liq >= 25_000.0
             val momentumOk = (ts.meta.momScore >= 6.0 || (ts.momentum ?: 0.0) >= 6.0)
             val volumeOk = ts.meta.volScore >= 6.0
             val pressureOk = ts.lastBuyPressurePct >= 55.0 || ((ts.history.lastOrNull()?.buyRatio ?: 0.0) * 100.0) >= 55.0
-            val sourceOk = sourceBrainMult >= 0.75 || sourceCleanWrOk
             val noHardSafety = rugProof && try { ts.safety.hardBlockReasons.isEmpty() && !ts.safety.isBlocked } catch (_: Throwable) { true }
             val dumpFresh = ageMinutes <= 3.0 && launch7403?.tooLateForSnipe != true && regimeNow.equals("DUMP", true)
-            val hasDumpProof = routeTrusted && microLiqOk && exitCapacityOk && momentumOk && volumeOk && pressureOk && noHardSafety && sourceOk
+            val hasDumpProof = routeTrusted && microLiqOk && exitCapacityOk && momentumOk && volumeOk && pressureOk && noHardSafety
             if (dumpFresh && !hasDumpProof) {
                 decision = "DEFER"
                 mult = 0.0
@@ -209,7 +201,7 @@ object LiveStylePivotRouter {
                 finalStyle = "${lane}_WATCH_PROBATION_RECHECK"
                 confirm = "WATCH_PROBATION_DUMP_FRESH_RECHECK"
                 reasons += "DUMP_FRESH_LAUNCH_NO_PROOF"
-                reasons += "age=${"%.1f".format(ageMinutes)}m route=$routeTrusted liq=${liq.toInt()} exit=$exitCapacityOk mom=${ts.meta.momScore.toInt()} vol=${ts.meta.volScore.toInt()} buy=${ts.lastBuyPressurePct.toInt()} srcMult=${"%.2f".format(sourceBrainMult)}"
+                reasons += "age=${"%.1f".format(ageMinutes)}m route=$routeTrusted liq=${liq.toInt()} exit=$exitCapacityOk mom=${ts.meta.momScore.toInt()} vol=${ts.meta.volScore.toInt()} buy=${ts.lastBuyPressurePct.toInt()}"
                 try { PipelineHealthCollector.labelInc("DUMP_FRESH_LAUNCH_NO_PROOF") } catch (_: Throwable) {}
             } else if (dumpFresh && normalLiqOk) {
                 reasons += "DUMP_FRESH_LAUNCH_PROOF_NORMAL_READY"

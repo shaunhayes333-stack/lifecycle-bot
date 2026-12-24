@@ -1474,8 +1474,9 @@ class TokenSafetyChecker(private val cfg: () -> BotConfig) {
         return try {
             val ordinary = evidence.pools.filter { !it.isCurve && it.address.isNotBlank() }
             val proven = ordinary.mapNotNull { p -> com.lifecyclebot.engine.truth.PoolLock8895.reportProof8937(mint, p.address)?.let { p.address to it } }.toMap()
-            ordinary.filter { it.address !in proven && (it.lockedPct in 0.0..69.999 || (evidence.explicitUnlocked && it.depthUsd > 0.0)) }
-                .forEach { com.lifecyclebot.engine.truth.PoolLock8895.request8895(mint, it.address) }
+            com.lifecyclebot.engine.truth.PoolLock8895.requestForReport9728(mint, ordinary
+                .filter { it.address !in proven && (it.lockedPct in 0.0..69.999 || (evidence.explicitUnlocked && it.depthUsd > 0.0)) }
+                .map { it.address to it.depthUsd })
             proven
         } catch (_: Throwable) { emptyMap() }
     }

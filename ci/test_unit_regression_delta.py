@@ -47,5 +47,18 @@ class RenamedPendingAttemptContractTest(RenamedTerminalContractTest):
     new = 'pendingAttemptBindsExactPositionAndRemainsReplayableUntilItsOriginalExpiry'
 
 
+
+class RenamedEntryBarContractTest(RenamedTerminalContractTest):
+    cls = 'com.lifecyclebot.engine.Aate7936EntryBarsTest'
+    old = 'aFloorRaiseNeedsTheLanesOwnCloses'
+    new = 'aLanesClosesNeverRaiseTheBarForANewCoin'
+
+
+class RenamedWaitMarginContractTest(RenamedTerminalContractTest):
+    cls = 'com.lifecyclebot.engine.Aate7936EntryBarsTest'
+    old = 'waitMarginFollowsEvidence'
+    new = 'everyLaneWaitsOnTheSameMarginWhateverItsRecord'
+
+
 if __name__ == '__main__':
     unittest.main()

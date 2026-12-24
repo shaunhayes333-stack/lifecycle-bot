@@ -259,7 +259,7 @@ object CanonicalEconomicEvent6635 {
     // every later journal insert queued behind it: CI receipts waited 33-60 s for their journal row, the
     // device showed journalIO8368 p50=620 s. The writer hands its listeners to one FIFO thread instead.
     // They still run strictly after COMMITTED and in commit order; only the writer stops waiting on them.
-    private val listenerThread8570 = java.util.concurrent.Executors.newSingleThreadExecutor { r ->
+    private val listenerThread8570 = com.lifecyclebot.util.IdleThreads9728.single { r ->
         Thread(r, "CommitListener8570").apply { isDaemon = true }
     }
     private val listenerBatchCount8570 = AtomicLong(0L)

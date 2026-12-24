@@ -645,7 +645,10 @@ object DynamicAltTokenRegistry {
     }
 
     /** Synchronous save — fire-and-forget on caller thread. */
-    internal fun persistObservedWindows8957(o: JSONObject, tok: DynToken): JSONObject = o.apply {
+    internal fun persistObservedWindows8957(o: JSONObject, tok: DynToken): JSONObject =
+        o.also { writeObservedWindows9728(tok) { k, v -> it.put(k, v) } }
+
+    private fun writeObservedWindows9728(tok: DynToken, put: (String, Any) -> Unit) {
         fun finite(key: String, value: Double) { put(key, if (value.isFinite()) value else JSONObject.NULL) }
         put("buys5m8832", tok.buys5m8832)
         put("sells5m8832", tok.sells5m8832)
@@ -679,12 +682,12 @@ object DynamicAltTokenRegistry {
             // V5.0.8866 — a held row is always written, whatever its age (persistRows8866)
             val rows8033 = persistRows8866(registry.values.filter { !it.mint.startsWith("cg:") }, heldLedgerKeys8866(), MAX_PERSIST_ROWS_8033)
             file.bufferedWriter().use { w ->
-              w.write("[")
+              val rows = com.lifecyclebot.engine.truth.JsonRows9728(w)
               for (tok in rows8033) {
                 // Skip CoinGecko-only placeholders — they aren't tradeable and
                 // bloat the file. Static keys ARE persisted so logos / sector
                 // tags survive restarts.
-                val o = JSONObject().apply {
+                rows.row {
                     put("mint", tok.mint)
                     put("symbol", tok.symbol)
                     put("name", tok.name)
@@ -716,12 +719,10 @@ object DynamicAltTokenRegistry {
                     if (tok.sector.isNotBlank()) put("sector", tok.sector)
                     put("lastUpdatedMs", tok.lastUpdatedMs)
                     put("priceObservedAtMs8372", tok.priceObservedAtMs8372)
+                    writeObservedWindows9728(tok) { k, v -> put(k, v) }
                 }
-                if (n > 0) w.write(",")
-                w.write(persistObservedWindows8957(o, tok).toString())
-                n++
               }
-              w.write("]")
+              rows.end(); n = rows.count
             }
             ErrorLogger.info(TAG, "💾 Persisted $n tokens to ${file.name} (${file.length() / 1024}KB)")
         } catch (e: Exception) {

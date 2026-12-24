@@ -227,7 +227,7 @@ object GradTicks8018 {
     private val resolved = AtomicLong(0)
     private val unresolved = AtomicLong(0)
     private val basisRefused = AtomicLong(0)
-    private val resolver = Executors.newSingleThreadExecutor { r -> Thread(r, "GradTicks8018").apply { isDaemon = true } }
+    private val resolver = com.lifecyclebot.util.IdleThreads9728.single { r -> Thread(r, "GradTicks8018").apply { isDaemon = true } }
 
     private val client: OkHttpClient by lazy {
         SharedHttpClient.builder().pingInterval(20, TimeUnit.SECONDS).readTimeout(0, TimeUnit.MILLISECONDS).build()

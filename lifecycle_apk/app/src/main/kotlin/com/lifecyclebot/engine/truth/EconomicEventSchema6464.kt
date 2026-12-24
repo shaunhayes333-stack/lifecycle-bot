@@ -206,7 +206,7 @@ object EconomicEventSchema6464 {
     // Writing this log to a private file we own entirely removes it from
     // QueuedWork's reach: appends are cheap (one line), and eviction only
     // rewrites the file in bounded, infrequent batches (COMPACT_EVERY_6558).
-    private val ioExecutor6558 = java.util.concurrent.Executors.newSingleThreadExecutor { r ->
+    private val ioExecutor6558 = com.lifecyclebot.util.IdleThreads9728.single { r ->
         Thread(r, "EconomicEventLog-6558-IO").apply { isDaemon = true }
     }
     private val pendingEvictions6558 = AtomicInteger(0)
@@ -822,6 +822,9 @@ object EconomicEventSchema6464 {
 
     /** Bound temporary storage to this position when validating one new terminal. */
     @Synchronized
+    /** The time of the oldest event still held (0 while nothing has been evicted): a lot opened before it may have lost its buy. */
+    internal fun oldestHeldMs9728(): Long = if (events.size >= CAP) events.peekFirst()?.atMs ?: Long.MAX_VALUE else 0L
+
     internal fun creditLegs(positionId: String): List<Event> = events.filter { it.positionId == positionId }
 
     @Synchronized

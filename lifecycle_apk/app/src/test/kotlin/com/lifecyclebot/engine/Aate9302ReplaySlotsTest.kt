@@ -19,10 +19,10 @@ class Aate9302ReplaySlotsTest {
         val armed = Semaphore(3)
         val retry = FastLaneRetry9054(chain, armed)
         val attempt = FastLaneRetry9054::class.java.getDeclaredMethod("attempt", String::class.java,
-            Semaphore::class.java, Long::class.javaPrimitiveType, kotlin.jvm.functions.Function0::class.java)
+            Semaphore::class.java, Long::class.javaPrimitiveType, kotlin.jvm.functions.Function0::class.java, kotlin.jvm.functions.Function0::class.java)
             .apply { isAccessible = true }
         fun take(slotOrigin: String): Boolean = attempt.invoke(retry, slotOrigin, shared,
-            System.nanoTime() + 1_000_000_000L, { true }) as Boolean
+            System.nanoTime() + 1_000_000_000L, { Unit }, { true }) as Boolean
         assertEquals("CHAIN_ANSWER_8957", origin)
         assertTrue(take(origin)); assertTrue(take(origin))
         assertFalse("a third chain replay cannot consume a shared signal slot", take(origin))

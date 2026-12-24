@@ -223,7 +223,7 @@ object CurveCustody8881 {
             1, 1, 30L, TimeUnit.SECONDS, java.util.concurrent.ArrayBlockingQueue<Runnable>(16),
             { r -> Thread(r, "curve-custody-8881").apply { isDaemon = true } },
             java.util.concurrent.ThreadPoolExecutor.AbortPolicy(),
-        )
+        ).also { com.lifecyclebot.util.IdleThreads9728.release(it) }
     }
 
     private val http: OkHttpClient by lazy {

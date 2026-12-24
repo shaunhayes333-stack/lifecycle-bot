@@ -146,7 +146,7 @@ object LpPull8926 {
             // Superseded by V5.0.9311: silent overflow stranded the pool's inFlight claim.
             // Rejection reaches check8926's cleanup and the regular ten-second retry remains.
             java.util.concurrent.ThreadPoolExecutor.AbortPolicy(),
-        )
+        ).also { com.lifecyclebot.util.IdleThreads9728.release(it) }
     }
 
     private val http: OkHttpClient by lazy {

@@ -401,7 +401,9 @@ class DataOrchestrator(
             // V5.0.8399 — the parsed tape is decision evidence: only the HARD day cap switches it off (HeliusCreditEconomy7881.
             // overHardBudget8399). The pro-rated pace still governs the optional DAS authority batch below.
             val tapeOver8399 = try { com.lifecyclebot.engine.truth.HeliusCreditEconomy7881.overHardBudget8399(nowMs) } catch (_: Throwable) { false }
-            val set = tape.tapeSet8307(held, tape.migratedFirst8307(near), tape.tapeWidth8307(), tapeOver8399)
+            // V5.0.9728 — not a second copy of trades the free node is bringing, nor a stream that brought this coin nothing
+            val ask9728 = near.filter { !com.lifecyclebot.network.HeliusCurveTape8354.carriedFree9728(it, nowMs) && tape.worthStreaming9728(it, nowMs) }
+            val set = tape.tapeSet8307(held, tape.migratedFirst8307(ask9728), tape.tapeWidth8307(), tapeOver8399)
             // V5.0.8399 — 5.0.8398 ran with tapeSub=NONE tapeMints=0 while 462 coins were near a decision and every lane
             // answered tape8100:NO_PRINTS. The empty set names its cause (the only way the per-mint parsed tape goes dark).
             if (set.isEmpty()) {
@@ -409,6 +411,7 @@ class DataOrchestrator(
                     tapeOver8399 -> "OVER_HARD_BUDGET"
                     near.isEmpty() && DataPipeline8191.recentNearDecisionMints8269(tape.TAPE_MAX_8307, nowMs).isEmpty() -> "NEAR0"
                     near.isEmpty() -> "NEAR_FILTERED"
+                    ask9728.isEmpty() -> "NOTHING_TO_ADD_9728"
                     else -> "NON_SOLANA"
                 }
                 try { PipelineHealthCollector.labelInc("HELIUS_TAPE_SET_EMPTY_8399_$why") } catch (_: Throwable) {}

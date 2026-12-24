@@ -13,7 +13,7 @@ class Aate8665RegimeAnrRegressionTest {
         val src = source()
         val current = src.substringAfter("fun current(): RegimeSnapshot {")
             .substringBefore("fun currentRegime(): Regime")
-        assertTrue("one background refresh worker", src.contains("Executors.newSingleThreadExecutor"))
+        assertTrue("one background refresh worker", src.contains("IdleThreads9728.single"))
         assertTrue("single-flight starts before scheduling", current.contains("refreshRunning8665.compareAndSet(false, true)"))
         assertTrue("journal recomputation runs only in the worker", current.contains("refreshExecutor8665.execute {"))
         assertFalse("no regime recomputation before the worker", current.substringBefore("refreshExecutor8665.execute {").contains("recompute("))

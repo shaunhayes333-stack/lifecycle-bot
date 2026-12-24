@@ -565,9 +565,6 @@ object StrategyLab8755 {
     fun launchProven8755(): LaunchReplay8744.Result? = liveLaunch
     fun baseProven8755(): BaseFamily8754.Graded? = liveBase
 
-    /** Scanner intake priority: a discovery source's runner rate against the whole tape's (0.5 .. 2.0; 1.0 when unmeasured). */
-    fun sourceFactor8755(source: String): Double = sourceFactor[source.uppercase()] ?: 1.0
-
     /** CandidateAdmission8136: the best promoted CELL / SCORE / RUNNER strategy this coin matches, as market-cell evidence. */
     fun evidence8755(ts: TokenState, lane: String, nowMs: Long): CandidateAdmission8136.Evidence8136? {
         val cells = liveCells; val runner = liveRunner

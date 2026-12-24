@@ -846,3 +846,17 @@ Owner, 24 December 2026: "theres too much being reread constantly that has no us
 ## R213. A cleaner read, not another refusal
 
 Owner, 24 December 2026: "the 8dea 8snt more denials is cleaner reads a better more profitable trades" A repair to what the bot reads must not add a refusal. A read nobody answered is recorded as unanswered, says nothing about the coin, and is asked again within about a minute. A coin whose own trades are on the tape is read from them before it is held as unread. A read a waiting decision needs may use the decision reserve.
+
+## R214. A coin is graded on its own merits
+
+Owner, 24 December 2026: "fix issues as you find them!!!! hard rule!!! no regressions or over lapping bad cide and patches hard rule!!!! complete all directives when given to an engineering spec hard rule!!! grade coins on their on merits not aggregate data hard rule!" A coin is found, listed, scored, sized and refused on its own facts. No record of other coins (its scanner source, pathway, depth or age bucket, phase, trend or look-alikes) parks it, adds to or takes from its score, or changes its size. The coin's own past losses, creator and holders are its own facts and stay.
+
+## R215. The four hard rules of work
+
+Owner, 24 December 2026: "fix issues as you find them!!!! hard rule!!! no regressions or over lapping bad cide and patches hard rule!!!! complete all directives when given to an engineering spec hard rule!!! grade coins on their on merits not aggregate data hard rule!" A fault that is found is fixed in the same build. A repair replaces what it repairs; no second owner, overlapping patch or regression. An engineering order is completed item by item, and what is not complete is said to be so. Coins are graded one by one, never by a group's average.
+
+## R216. A launch's opening is read where it happened
+
+Owner, 24 December 2026: "the 8dea 8snt more denials is cleaner reads a better more profitable trades"; "fix issues as you find them!!!! hard rule!!!" A launch's first buyers are read from a signature just past its opening, never by paging back from today. No chain read of a transaction asks with version 0. An opening too padded to read is unread for good and not asked again; a read that failed is asked again within seconds.
+
+Changed with these on the same authority: R20, R124 and R158, each with its own 5.0.9728 history entry. No verdict, floor or safety limit changed.

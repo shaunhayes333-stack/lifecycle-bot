@@ -72,6 +72,7 @@ object GhostCloseFromFinalizedSell8264 {
         val closed = ArrayList<String>(ghosts.size)
         for (lot in lots) {
             if (lot.mint !in ghosts) continue
+            try { CanonicalPositionAuthority6441.settleCostToReceipt9728(lot.positionId) } catch (_: Throwable) {}
             val pos = try { CanonicalPositionAuthority6441.getPosition(lot.positionId) } catch (_: Throwable) { null } ?: continue
             if (!pos.mode.equals("live", true) || pos.positionId != lot.positionId || pos.mint != lot.mint ||
                 pos.remainingQtyRaw != lot.remainingRaw || pos.originalQtyRaw != lot.originalRaw ||

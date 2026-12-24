@@ -72,7 +72,10 @@ class Aate8840LaunchFactsTest {
     @Test fun everyReaderIsWired() {
         assertTrue(src("engine/truth/TradeTape8100.kt").contains("LaunchFacts8840.onPrint8840(mint, eventMs, priceSol, sol, isBuy, wallet, sig, recvMs)"))
         val tape = src("network/HeliusCurveTape8354.kt")
-        assertEquals(2, Regex("creates8840\\(logs, sig, nowMs\\)").findAll(tape).count())
+        // V5.0.9728 — both transports read a transaction through the one tape9728, which files its creates before its trades
+        val one = tape.substringAfter("private fun tape9728(").substringBefore("\n    }")
+        assertTrue(one.indexOf("creates9728(tx, nowMs)") in 1 until one.indexOf("trades9728(tx, nowMs)"))
+        assertEquals("enhanced and logs", 2, Regex("(?<!fun )tape9728\\(").findAll(tape).count())
         assertTrue(src("network/PumpFunWS.kt").contains("LaunchFacts8840.onCreate8840("))
         assertTrue(LearnerColumns8798.NAMES.containsAll(listOf("devInitPct", "bundlePct", "sniperPct", "top5Pct", "devPriorRunnerRate")))
         val lh = src("engine/truth/LaunchHour8628.kt")

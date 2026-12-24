@@ -3358,49 +3358,17 @@ class LifecycleStrategy(
         }
 
         // ═══════════════════════════════════════════════════════════════════
-        // TradingMemory - Apply learned pattern penalties
-        // V5.2 FIX: PAPER MODE: NO PENALTIES - learn from everything freely
-        // REAL MODE: Apply learned penalties to minimize risk
+        // V5.0.9728 (R214) — a live coin is scored on its own readings. Live, never paper, took up to 15 points for what other
+        // coins of its phase, trend and source had lost, and more for resembling past losers in size and age, with "no socials"
+        // and "0 % top holder" passed in unread. Only the coin's own losses are asked here.
         // ═══════════════════════════════════════════════════════════════════
         val isPaperMode = cfg().paperMode
-        
-        // V5.2: Skip ALL TradingMemory penalties in Paper Mode
-        // Paper trading is for exploration - let it trade without restrictions
         if (!isPaperMode) {
-            val memoryPatternPenalty = TradingMemory.getPatternPenalty(
-                phase = phase,
-                emaFan = emafan.alignment.name,
-                source = ts.source.ifBlank { "UNKNOWN" },
-            )
-            if (memoryPatternPenalty > 0) {
-                val actualPenalty = (memoryPatternPenalty / 2.0).coerceAtMost(15.0)
-                adjustedEntryScore -= actualPenalty
-                ErrorLogger.debug("AI", "🤖 PENALTY: ${ts.symbol} -${actualPenalty.toInt()} pts (real)")
-            }
-            
             // Check if this token was a loser before (LIVE ONLY)
             val tokenHistory = TradingMemory.getTokenLossHistory(ts.mint)
             if (tokenHistory != null && tokenHistory.lossCount >= 3) {
                 ErrorLogger.info("AI", "🤖 BLOCK: ${ts.symbol} - ${tokenHistory.lossCount} prior losses")
                 return "WAIT"
-            }
-            
-            // Check token risk score (LIVE ONLY)
-            val riskScore = TradingMemory.getTokenRiskScore(
-                liquidity = ts.lastLiquidityUsd,
-                mcap = ts.lastMcap,
-                holderConcentration = 0.0,
-                devHoldingPct = 0.0,
-                ageHours = tokenAgeMins / 60.0,
-                hadSocials = false,
-                isPumpFun = ts.source.contains("pump", ignoreCase = true),
-                volumeToLiqRatio = if (ts.lastLiquidityUsd > 0) hist.lastOrNull()?.vol?.div(ts.lastLiquidityUsd) ?: 0.0 else 0.0,
-            )
-            
-            if (riskScore >= 80) {
-                val penalty = (riskScore - 70) / 3
-                adjustedEntryScore -= penalty
-                ErrorLogger.debug("AI", "🤖 RISK: ${ts.symbol} score=$riskScore -$penalty pts")
             }
         }
 

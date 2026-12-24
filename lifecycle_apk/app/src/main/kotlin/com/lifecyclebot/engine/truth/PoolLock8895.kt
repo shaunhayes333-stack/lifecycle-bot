@@ -455,6 +455,26 @@ object PoolLock8895 {
         try { PipelineHealthCollector.labelInc("LP_LOCK_PROVIDER_CORRECTED_8937_${lock.venue}") } catch (_: Throwable) {}
     }
 
+    /**
+     * V5.0.9728 — a safety report on a coin with many pools asked for every one of them at once: 7,579 reads were pushed out of
+     * the 32-place queue in 16 minutes of 5.0.9727 and asked again on the next visit, and each flood also pushed out the pool a buy
+     * was waiting on. A report asks for its deepest pools first, [REPORT_ASKS_9728] at a time; the next visit asks the ones after
+     * them. A pool read unlocked stays read for [REPORT_PROOF_MS_8937], as a proven one does. The buy door still asks for the pool
+     * it is judging whenever it needs it.
+     */
+    fun requestForReport9728(mint: String, pools: List<Pair<String, Double>>, nowMs: Long = System.currentTimeMillis()) {
+        reportAsks9728(mint.trim(), pools, nowMs).forEach { request8895(mint, it, nowMs) }
+    }
+
+    internal fun reportAsks9728(mint: String, pools: List<Pair<String, Double>>, nowMs: Long): List<String> =
+        pools.asSequence().map { it.first.trim() to it.second }
+            .filter { (p, _) -> !inFlight.contains(p) && askable(mint, p, nowMs) &&
+                locks[p]?.let { nowMs - it.atMs in 0L until REPORT_PROOF_MS_8937 } != true }
+            .sortedByDescending { (_, depth) -> if (depth.isFinite()) depth else 0.0 }
+            .take(REPORT_ASKS_9728).map { it.first }.toList()
+
+    internal const val REPORT_ASKS_9728 = 3
+
     private fun askable(mint: String, pool: String, nowMs: Long): Boolean {
         if (mint.isBlank() || pool.isBlank() || pool == mint || unsupportedByPool.containsKey(pool)) return false
         // superseded by V5.0.8937 — a pump.fun mint is read too: its graduated PumpSwap pool is one this reader proves (its
@@ -621,7 +641,7 @@ object PoolLock8895 {
             1, 1, 30L, TimeUnit.SECONDS, java.util.concurrent.ArrayBlockingQueue<Runnable>(32),
             { r -> Thread(r, "pool-spread-8998").apply { isDaemon = true } },
             java.util.concurrent.ThreadPoolExecutor.AbortPolicy(),
-        )
+        ).also { com.lifecyclebot.util.IdleThreads9728.release(it) }
     }
     private val spreadOutcome8997 = ConcurrentHashMap<String, AtomicLong>()
     private val spreadFailed8997 = AtomicLong(0L)
@@ -985,7 +1005,7 @@ object PoolLock8895 {
                 if (!ex.isShutdown) ((ex.queue as java.util.concurrent.LinkedBlockingDeque<Runnable>).pollLast() as? LockRead9408)?.rejected()
                 if (ex.isShutdown || !ex.queue.offer(task)) (task as LockRead9408).rejected()
             },
-        )
+        ).also { com.lifecyclebot.util.IdleThreads9728.release(it) }
     }
     private const val LOCK_READERS_9727 = 4   // each reader only waits on the network
     private const val LOCK_QUEUE_9727 = 32
