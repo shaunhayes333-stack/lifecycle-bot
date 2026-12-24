@@ -128,6 +128,8 @@ object CandidateAdmission8136 {
         val lifePending9603: Boolean = false,
         /** V5.0.9606 — the coin is under a fresh top of its own and its own last-minute prints are sells (CoinLife9603.fading9606). */
         val freshTopFading9606: String? = null,
+        /** V5.0.9724 — every price of the coin's own last hour sits inside one narrow band (CoinLife9603.flatHour9724). */
+        val flatHour9724: String? = null,
         /** V5.0.9607, V5.0.9609 — the reason this LIVE buy waits on the coin's own chart (ChartDirection9607: its trade history
          * reads red, or stalled at its own high), or null; [chartRead9607] is the read itself, for the trace. */
         val chartWait9607: String? = null,
@@ -656,6 +658,14 @@ object CandidateAdmission8136 {
             trace += "fade9606=${c.freshTopFading9606}"
             try { CoinLife9603.noteFade9606(); com.lifecyclebot.engine.PipelineHealthCollector.labelInc("FRESH_TOP_FADING_9606_${c.lane.uppercase()}") } catch (_: Throwable) {}
             return done(Terminal8136.REFUSE, CoinLife9603.FADE_REASON_9606, true, c.selectedSetup)
+        }
+        // V5.0.9724 §A_COIN_THAT_HAS_NOT_MOVED_IN_AN_HOUR_WAITS (R196) — the coin's own last hour of prices, nothing else:
+        // no cost, lane, setup or cohort. The reason carries LIFE_SPENT_9603, so every list that honours the life read
+        // honours this one, and each waited coin is graded in the COIN LIFE section. The first price outside ends it.
+        if (c.live && c.flatHour9724 != null) {
+            trace += "flat9724=${c.flatHour9724}"
+            try { CoinLife9603.noteFlat9724(); com.lifecyclebot.engine.PipelineHealthCollector.labelInc("FLAT_HOUR_9724_${c.lane.uppercase()}") } catch (_: Throwable) {}
+            return done(Terminal8136.REFUSE, CoinLife9603.FLAT_REASON_9724, true, c.selectedSetup)
         }
         // V5.0.9607 §EVERY_LANE_BUYS_A_GREEN_CHART_FIRST, rewritten in V5.0.9609 — owner, 18 Dec 00:38: "I cant keep buying
         // highs", "all lanes should be trying to buy into a green chart as a priority"; 02:34 on the 9607 build: "its blocking
@@ -2872,6 +2882,7 @@ object CandidateAdmission8136 {
                 (try { CoinLife9603.pending9603(ts.mint, CanonicalTokenBirthTime7440.resolvedAgeMinutes(ts, nowMs) ?: Double.NaN, nowMs) } catch (_: Throwable) { false }),
             freshTopFading9606 = if (live8290 && !lane.equals("DIP_HUNTER", ignoreCase = true))
                 (try { CoinLife9603.fading9606(ts.mint, nowMs) } catch (_: Throwable) { null }) else null,   // V5.0.9606
+            flatHour9724 = if (live8290) (try { CoinLife9603.flatHour9724(ts.mint, nowMs) } catch (_: Throwable) { null }) else null,   // V5.0.9724
             chartWait9607 = chart9607,
             capUsd9612 = ts.lastMcap,   // V5.0.9612
             liqUsd9612 = try { LiquidityTruth8037.hydrate8037(ts) } catch (_: Throwable) { ts.lastLiquidityUsd },   // V5.0.9612

@@ -137,8 +137,30 @@ internal object LiveProfitLock9499 {
         lastFresh9513.remove(key)
         // Two lots can cross in one millisecond. Bind the dispatch to
         // the process-unique verified cost epoch, as well as the mark.
+        if (sent9724.size > KEYS_9513) sent9724.clear()
+        sent9724[ts.mint + "|" + trigger + "_" + key.substringAfterLast('|')] = key
         sell(ts, 1.0, PREFIX + trigger + "_" + key.substringAfterLast('|') + tail9513(p.pnlPct))
     }
+
+    // V5.0.9724 §A_LOCK_REFUSED_BEFORE_IT_WAS_SENT_ASKS_AGAIN_AT_ONCE. 23 Dec, 5f8DVe (peak +33.5 %, floor +13.4 %): the bank
+    // quarter took the sell lock at +24.7 %; 1.4 s later the coin was at +10.7 % and the whole-position lock was refused in
+    // 9 ms because of it. The quarter then cancelled itself (the floor was crossed), but the lock waited out a 3 s offer gap
+    // and the lease's route-failure backoff, and sold at +4.6 %. Nothing had been signed. See ProfitFloorBook9499.unsent9724.
+    private val sent9724 = ConcurrentHashMap<String, String>()
+    private val refusedUnsent9724 = AtomicLong()
+    private val fastRetries9724 = AtomicLong()
+
+    /** The lock sale [reason] came back [authorityResult], not applied; [signedOpen] = a sell of the coin is signed and unsettled. */
+    fun refused9724(mint: String, reason: String, authorityResult: String, signedOpen: Boolean, now: Long = System.currentTimeMillis()) {
+        if (!isLock(reason) || signedOpen || authorityResult !in UNSENT_9724) return
+        refusedUnsent9724.incrementAndGet()
+        val proof = reason.substringAfter(PREFIX)
+        val trigger = proof.substringBefore('_').toLongOrNull() ?: return
+        val epoch = proof.substringAfter('_', "").takeWhile { it.isDigit() }
+        val key = sent9724[mint + "|" + trigger + "_" + epoch] ?: return
+        if (book.unsent9724(key, trigger, now, CoinExit9452.SELL_RETRY_MS_9452)) fastRetries9724.incrementAndGet()
+    }
+    private val UNSENT_9724 = setOf("FAILED_RETRYABLE", "SIGNAL_INVALIDATED")
 
     // A queued lock cannot follow a recovery, another buy, an expired price
     // or a different cost window. Independent hard stops and manual exits pass.
@@ -169,5 +191,6 @@ internal object LiveProfitLock9499 {
     fun report() = "liveFloor9499[waitingPolls=${waiting.get()} offers=${offers.get()} " +
         "invalidated=${invalidated.get()} errors=${errors.get()} ${changes.report()}] " +
         "honest9513[greenOffers=${greenSales9513.get()} redOffers=${redSales9513.get()} " +
+        "refusedUnsent9724=${refusedUnsent9724.get()} fastRetries9724=${fastRetries9724.get()} " +
         "blindMsBeforeSale{${q9513(blindMs9513)}} firstRedToSaleMs{${q9513(redToSaleMs9513)}}] ${RunnerBank9499.report()}"
 }

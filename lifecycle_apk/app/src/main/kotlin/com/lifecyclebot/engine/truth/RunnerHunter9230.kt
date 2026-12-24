@@ -306,6 +306,8 @@ object RunnerHunter9230 {
     // A bucket past the default opens once its own graded picks pay (n >= [LAG_MIN_N_9461], mean - SE > 0); a bucket inside the
     // default closes once its picks lose (n >= [LAG_MIN_N_9461], mean + SE < 0). The allowance is the end of the last open
     // bucket reached without a closed one. The record survives restarts. ──
+    // V5.0.9724 — superseded as authority: other coins' picks no longer move the allowance (owner: no pooled record refuses a token).
+    // The buckets are still graded and reported; the live limit is [PICK_MAX_LAG_MS_9460] on the pick's own clock.
     internal val LAG_EDGES_MS_9461 = longArrayOf(10_000L, 15_000L, 20_000L, 30_000L, 45_000L, 70_000L)
     internal const val LAG_MIN_N_9461 = 30
     private val lagRec9461 = Array(LAG_EDGES_MS_9461.size) { Rec9230() }
@@ -325,10 +327,10 @@ object RunnerHunter9230 {
     }
     internal fun allowedLag9461(): Long = allowedLagPure9461(PICK_MAX_LAG_MS_9460,
         synchronized(this) { lagRec9461.map { Triple(it.n, it.mean, it.se) } })
-    /** V5.0.9461 — the live test: a pick scored [lagMs] after its bar closed is buyable under the learned allowance. */
-    internal fun pickFresh9461(lagMs: Long, allowMs: Long = allowedLag9461()): Boolean = lagMs >= 0L && lagMs < allowMs
+    /** V5.0.9461 — the live test: a pick scored [lagMs] after its bar closed is buyable inside [allowMs] (V5.0.9724: never the pooled record). */
+    internal fun pickFresh9461(lagMs: Long, allowMs: Long = PICK_MAX_LAG_MS_9460): Boolean = lagMs >= 0L && lagMs < allowMs
     private fun lagLine9461(): String = synchronized(this) {
-        "pickLagLearned9461{allowMs=${allowedLag9461()} default=${PICK_MAX_LAG_MS_9460} " + LAG_EDGES_MS_9461.indices.joinToString(" ") { b ->
+        "pickLagLearned9461{allowMs=${PICK_MAX_LAG_MS_9460} pooledRecordOnly9724=${allowedLag9461()} " + LAG_EDGES_MS_9461.indices.joinToString(" ") { b ->
             val r = lagRec9461[b]; "<${LAG_EDGES_MS_9461[b] / 1000}s:n${r.n}/${if (r.n > 0) "%.1f".format(r.mean) else "-"}" } + "}"
     }
     /** V5.0.9461 — the hunter's graded picks counted in the owner's target bands (realised exit net, not the peak). */
@@ -443,8 +445,10 @@ object RunnerHunter9230 {
             val decisionMs9465 = c.bornMs + (c.bars[i][0] * 1000.0).toLong() + BAR_MS_9230
             // superseded by V5.0.9465 — val lag9460 = System.currentTimeMillis() - (c.bornMs + (c.bars[i][0] * 1000.0).toLong() + BAR_MS_9230)
             val lag9460 = observedAtMs9465 - decisionMs9465
-            val allow9570 = allowedLag9461()
-            val timely9465 = pickFresh9461(lag9460, allow9570) // the existing learned allowance, frozen also for counterfactual scores
+            // V5.0.9724 — the pick's own clock decides. The allowance used to be learned from every coin's past picks pooled by lag
+            // (allowedLag9461); on the phone that average had closed all buckets, allowMs=0, and no hunter pick was sent at all.
+            val allow9570 = PICK_MAX_LAG_MS_9460
+            val timely9465 = pickFresh9461(lag9460, allow9570) // one allowance for every pick, frozen also for counterfactual scores
             // superseded by V5.0.9465 — val late9460 = isPick && !pickFresh9461(lag9460)
             val late9460 = isPick && !timely9465   // same allowance, frozen once for this exact scored receipt
             if (isPick) {   // V5.0.9570 — every pick, on time or late, is its own row (replaces noteLag9460 / latePicks9460)

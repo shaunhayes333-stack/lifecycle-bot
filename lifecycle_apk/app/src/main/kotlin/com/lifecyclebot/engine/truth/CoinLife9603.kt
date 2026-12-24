@@ -85,6 +85,83 @@ object CoinLife9603 {
     const val FADE_MIN_PRINTS_9606 = 6.0
     const val FADE_FLOW_AGE_MS_9606 = 30_000L
 
+    /**
+     * V5.0.9724 §A_COIN_THAT_HAS_NOT_MOVED_IN_AN_HOUR_WAITS — owner 24 Dec: "fix the late buying ... as a priority".
+     * A LIVE buy waits while every price of the coin's own last hour sits inside [FLAT_RANGE_PCT_9724]: 85cQsF (1.7 %,
+     * -4.1 %) and 2akXpu (2.1 %, -4.3 %) were bought hours into their lives with nothing left moving. It is a wait on
+     * the coin's own prices, not a cost test: the first price outside the band ends it on the next pass.
+     */
+    const val FLAT_REASON_9724 = "LIFE_SPENT_9603_FLAT_HOUR_9724"
+    private const val FLAT_RANGE_PCT_9724 = 4.0
+    private const val FLAT_SLOT_MS_9724 = 300_000L
+    private const val FLAT_SLOTS_9724 = 12
+    /** An hour is read only from prices in this many different 5-minute slots, the first at least 20 minutes before the last. */
+    private const val FLAT_MIN_SLOTS_9724 = 4
+    private const val FLAT_MIN_SPAN_SLOTS_9724 = 4L
+    private const val FLAT_NEWEST_SLOTS_9724 = 1L
+
+    /** The low and high of each 5-minute slot of the last hour, by the PRICE's own clock: a stuck feed adds no slot. */
+    class Hour9724 {
+        private val slot = LongArray(FLAT_SLOTS_9724)
+        private val lo = DoubleArray(FLAT_SLOTS_9724)
+        private val hi = DoubleArray(FLAT_SLOTS_9724)
+
+        fun mark(px: Double, atMs: Long) {
+            if (!px.isFinite() || px <= 0.0 || atMs <= 0L) return
+            val s = atMs / FLAT_SLOT_MS_9724
+            val i = (s % FLAT_SLOTS_9724).toInt()
+            if (s < slot[i]) return
+            if (s > slot[i]) { slot[i] = s; lo[i] = px; hi[i] = px; return }
+            if (px < lo[i]) lo[i] = px
+            if (px > hi[i]) hi[i] = px
+        }
+
+        fun merge(o: Hour9724) {
+            for (i in 0 until FLAT_SLOTS_9724) if (o.slot[i] > 0L) {
+                val at = o.slot[i] * FLAT_SLOT_MS_9724
+                mark(o.lo[i], at); mark(o.hi[i], at)
+            }
+        }
+
+        /** High over low of the last hour in %, or NaN when the hour is not read (too few slots, too short, or not current). */
+        fun rangePct(nowMs: Long): Double {
+            val now = nowMs / FLAT_SLOT_MS_9724
+            var n = 0; var first = Long.MAX_VALUE; var last = 0L; var low = Double.MAX_VALUE; var high = 0.0
+            for (i in 0 until FLAT_SLOTS_9724) {
+                val s = slot[i]
+                if (s <= 0L || s > now || now - s >= FLAT_SLOTS_9724) continue
+                n++; if (s < first) first = s; if (s > last) last = s
+                if (lo[i] < low) low = lo[i]
+                if (hi[i] > high) high = hi[i]
+            }
+            if (n < FLAT_MIN_SLOTS_9724 || last - first < FLAT_MIN_SPAN_SLOTS_9724 || now - last > FLAT_NEWEST_SLOTS_9724) return Double.NaN
+            return (high / low - 1.0) * 100.0
+        }
+    }
+
+    /** Pure: an hour that was read and stayed inside the band. An unread hour answers false. */
+    fun flat9724(rangePct: Double): Boolean = rangePct.isFinite() && rangePct < FLAT_RANGE_PCT_9724
+
+    private val flats = AtomicLong()
+
+    /** The admission's read: the coin's own last-hour range when a LIVE buy waits on it, else null. */
+    fun flatHour9724(mint: String, nowMs: Long): String? {
+        val rec = recs[mint] ?: return null
+        val range = synchronized(rec) { rec.hour.rangePct(nowMs) }
+        return if (flat9724(range)) "range60m=%.1f%%".format(java.util.Locale.US, range) else null
+    }
+
+    /** The stage read's call: the last hour of [history] rows and the price just read, each by its own clock. */
+    fun noteHour9724(mint: String, current: Double, priceAtMs: Long, nowMs: Long, history: Hour9724?) {
+        val rec = recs[mint] ?: return
+        synchronized(rec) {
+            if (history != null) rec.hour.merge(history)
+            if (priceAtMs in 1L..nowMs) rec.hour.mark(current, priceAtMs)
+        }
+    }
+
+    fun noteFlat9724() { flats.incrementAndGet() }
+
     /** The coin's own last minute of executed prints: buys' share of the SOL, prints in the minute, newest print's time. */
     data class Flow9606(val buySharePct: Double, val printsPerMin: Double, val atMs: Long)
 
@@ -180,6 +257,7 @@ object CoinLife9603 {
 
     private class Rec {
         val peak = Peak9603()
+        val hour = Hour9724()   // V5.0.9724
         var lastPx = 0.0
         var lastAt = 0L
         var seed = SEED_NONE
@@ -357,6 +435,7 @@ object CoinLife9603 {
         appendLine("  rule: a LIVE buy is refused ($REASON_9603) when the coin is at ${DEEP_SHARE_9603} or less of its own peak and that peak is")
         appendLine("        ${DEEP_PEAK_AGE_MIN_9603.toInt()}+ min old, or under ${STALE_SHARE_9603} of a peak ${STALE_PEAK_AGE_MIN_9603.toInt()}+ min old. DIP_HUNTER still buys a confirmed reclaim.")
         appendLine("  fresh top (9606): a LIVE buy also waits while the coin is under ${FADE_SHARE_9606} of a peak ${(FADE_PEAK_AGE_MIN_9606 * 60).toInt()}+ s old and its own last-minute prints are ${FADE_SELL_SHARE_PCT_9606.toInt()}%+ sells by SOL (${FADE_MIN_PRINTS_9606.toInt()}+ prints); waits=${fades.get()} (each is graded in the rows below)")
+        appendLine("  flat hour (9724): a LIVE buy also waits while the coin's own prices of the last hour (4+ five-minute slots over 20+ min, by the price's own clock) stay inside $FLAT_RANGE_PCT_9724 %; the first move out of it ends the wait; waits=${flats.get()} (each is graded in the rows below)")
         appendLine("  coinsRead=${recs.size} refusals=${refusals.get()} waitedForTape=${pendings.get()} tapeSeeds: read=${seedsDone.get()} " +
             "noPrints=${seedsEmpty.get()} unanchored=${seedsUnanchored.get()} failed=${seedsFailed.get()} queueFull=${seedsDropped.get()} waiting=${queue.size}")
         val rows = synchronized(refused) { refused.values.map { r -> gradeLine9603(r, nowMs) } }
@@ -377,7 +456,7 @@ object CoinLife9603 {
     internal fun resetForTest9603() {
         stopSeeder()
         recs.clear(); admits.clear(); queue.clear(); synchronized(refused) { refused.clear(); refusedCount = 0 }
-        fades.set(0L); flowSource9606 = { mint, now -> com.lifecyclebot.engine.market.BuyerFlow8666.read(mint, now)?.let { Flow9606(it.buySharePct, it.txPerMin, it.atMs) } }
+        fades.set(0L); flats.set(0L); flowSource9606 = { mint, now -> com.lifecyclebot.engine.market.BuyerFlow8666.read(mint, now)?.let { Flow9606(it.buySharePct, it.txPerMin, it.atMs) } }
         refusals.set(0L); pendings.set(0L); seedsDone.set(0L); seedsEmpty.set(0L); seedsUnanchored.set(0L); seedsDropped.set(0L); seedsFailed.set(0L)
     }
 }

@@ -3505,9 +3505,9 @@
     },
     {
       "id": "R107_HUNTER_PICK_ON_CHAIN_CLOCK_9460",
-      "rule": "A runner-hunter pick is bought only when scored within the learned lag allowance of its bar's close on the chain clock: 15 s is the first-trade default; a lag bucket past it opens once its own graded picks pay (n >= 30, mean - SE > 0) and one inside it closes once they lose (mean + SE < 0). A later pick is counted and graded, never dispatched.",
+      "rule": "A runner-hunter pick is bought only when scored within 15 s of its own bar's close on the chain clock. The limit is the same for every pick and reads only that pick's clock: the pooled result of other coins' picks by lag is graded and reported, never an allowance or a refusal. A later pick is counted and graded, never dispatched.",
       "owner": "Owner 12 Dec 23:31 \"rebuild the fucking runner hunter and scanners\"",
-      "evidence": "Hunter fill decay +21.8 % at 10 s to -2.3 % at 70 s; tapeLag p50 20 s p90 60 s; forward picks +3.4 % vs every cross +3.6 %",
+      "evidence": "Every hunter pick named in the 24 December phone reports with its own one-minute candles (109 coins; 8 more left out, their report and candle prices are in different units), bought 8 s after the score with the live stop and lock: scored under 15 s after its bar, 33 coins, 11 reached +25 %, 6 reached +300 %, 9 won, sum +558 to +857 points by order of high and low, about break-even without its best coin (4gK6jg, +524 %), and -566 if every buy filled at the minute's high; 15 s or later, 76 coins, 16 reached +25 %, 3 reached +300 %, 9 or 10 won, sum -661 to -982. Before: allowMs=0 on the phone, 0 of the hunter's own picks sent. Live effect unproven.",
       "datamap": "## 5.0.9460. The runner hunter's pick runs on the chain clock: a pick whose bar closed more than 15 s ago when scored is not bought (9460)",
       "checks": [
         {
@@ -3517,6 +3517,10 @@
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHunter9230.kt",
           "contains": "if (isPick && !late9460 && pick == null) {"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHunter9230.kt",
+          "contains": "val allow9570 = PICK_MAX_LAG_MS_9460"
         }
       ],
       "history": [
@@ -3531,6 +3535,12 @@
           "change": "Amended: the 15 s allowance is the first-trade default, learned per lag bucket from picks graded at the price their own lag paid.",
           "datamap": "## 5.0.9461. Fluid from the first trade: learned verdicts graded per coin before they bind, runner rows graded at their trail, the hunter's lag allowance learned (9461)",
           "approval": "Owner 13 Dec 00:33 \"everything is meant to be built from a first trade mindset and then self improve from there ... instead of it staying fluid ... 0 exceptions\""
+        },
+        {
+          "version": "5.0.9724",
+          "change": "Amended: the pooled lag record no longer sets the allowance. It had closed every bucket (allowMs=0), so no hunter pick was sent.",
+          "datamap": "## 5.0.9724. A coin that has not moved in an hour waits, and a refused profit lock asks again at once (R196, R197)",
+          "approval": "Owner, 24 December 2026: \"fix the hunter now\"; \"you can modify anyrule that is costing money and good trades\"; 23 December rule: no pooled record refuses a token."
         }
       ]
     },
@@ -6740,6 +6750,56 @@
           "change": "Withdrawn: the data-incomplete wait is restored exactly as in 5.0.9714. The 9715 change lived only on this one branch (no specialist, no setup record, no positive edge) and so admitted coins with no per-coin evidence; the 9715 test run caught it.",
           "datamap": "## 5.0.9716. Repair: the pinned runner-dispatch returns restored (9714 build red)",
           "approval": "Owner, 24 December 2026: \"never reject an individual token because other tokens performed poorly\" cuts both ways: a token is bought on its own evidence, and a coin with none of it is not bought. Standing rule: never relax a test to pass a build."
+        }
+      ]
+    },
+    {
+      "id": "R196_A_COIN_FLAT_FOR_ITS_OWN_HOUR_WAITS_9724",
+      "rule": "A LIVE buy waits while every price of the coin's own last hour (four or more five-minute slots over 20+ minutes, newest within one slot, by the price's own clock, synthetic rows excluded) sits inside 4 %. It is a wait on that coin's own prices: no cost, lane, setup, cohort or other coin is read, an unread hour refuses nothing, and the first price outside the band ends it. PAPER is unchanged.",
+      "owner": "Owner, 24 December 2026: \"fix the late buying and profit locks next as a priority!!!!\"; \"you can modify anyrule that is costing money and good trades\".",
+      "evidence": "Per coin on the bot's own looks (14 to 24 December, first look per coin, one-hour outcome): of 350 coins whose own last hour moved under 4 %, 26 reached +10 %; of 713 that moved over 10 %, 302 did; the same in both halves of the period. Live lots bought in such an hour: 85cQsF (1.7 %) and 2akXpu (2.1 %), both lost. Buying near the hour's high was tested and separated nothing, so it is not a rule. Live effect unproven. Aate9724FlatHourAndLockRetryTest.",
+      "datamap": "## 5.0.9724. A coin that has not moved in an hour waits, and a refused profit lock asks again at once (R196, R197)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinLife9603.kt",
+          "contains": "const val FLAT_RANGE_PCT_9724 = 4.0"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
+          "contains": "if (c.live && c.flatHour9724 != null) {"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9724",
+          "change": "New.",
+          "datamap": "## 5.0.9724. A coin that has not moved in an hour waits, and a refused profit lock asks again at once (R196, R197)",
+          "approval": "Owner, 24 December 2026: \"fix the late buying and profit locks next as a priority!!!!\"; \"you can modify anyrule that is costing money and good trades\"."
+        }
+      ]
+    },
+    {
+      "id": "R197_A_PROFIT_LOCK_REFUSED_UNSENT_ASKS_AGAIN_AT_ONCE_9724",
+      "rule": "A whole-position profit lock whose sale was refused before anything was signed is offered again 0.4 s after the refusal and its lease waits on the short pre-route clock (0.25 s), up to 8 times for one crossing, then on the normal 3 s gap. A signed and unsettled sell, or one whose state cannot be read, is never asked again early. The floor, the trigger, the quantity and the slippage cap are unchanged.",
+      "owner": "Owner, 24 December 2026: \"fix the late buying and profit locks next as a priority!!!!\"; \"you can modify anyrule that is costing money and good trades\".",
+      "evidence": "5f8DVe, 23 December: peak +33.5 %, floor +13.4 %. The bank quarter took the sell lock at +24.7 %; at +10.7 % the lock was refused in 9 ms with nothing signed, waited 3 s and sold at +4.6 %. Floor levels were replayed on 72 live lots with one-minute candles: no tighter floor beat the current one with both orders of high and low inside the minute, so no level changed. Live effect unproven. Aate9724FlatHourAndLockRetryTest.",
+      "datamap": "## 5.0.9724. A coin that has not moved in an hour waits, and a refused profit lock asks again at once (R196, R197)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/LiveProfitLock9499.kt",
+          "contains": "if (!isLock(reason) || signedOpen || authorityResult !in UNSENT_9724) return"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/ProfitFloorBook9499.kt",
+          "contains": "const val FAST_RETRIES_9724 = 8"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9724",
+          "change": "New.",
+          "datamap": "## 5.0.9724. A coin that has not moved in an hour waits, and a refused profit lock asks again at once (R196, R197)",
+          "approval": "Owner, 24 December 2026: \"fix the late buying and profit locks next as a priority!!!!\"; \"you can modify anyrule that is costing money and good trades\"."
         }
       ]
     }

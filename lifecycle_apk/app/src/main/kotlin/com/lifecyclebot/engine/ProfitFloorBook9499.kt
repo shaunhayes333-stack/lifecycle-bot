@@ -12,6 +12,7 @@ internal class ProfitFloorBook9499(private val capacity: Int = 2_000) {
         var floor = Double.NaN
         var trigger = 0L
         var lastOffer = 0L
+        var unsent9724 = 0
     }
     private val windows = object : LinkedHashMap<String, Window>(16, .75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Window>?) = size > capacity
@@ -41,6 +42,7 @@ internal class ProfitFloorBook9499(private val capacity: Int = 2_000) {
             if (!w.floor.isFinite() || current > w.floor) {
                 w.trigger = 0L
                 w.lastOffer = 0L
+                w.unsent9724 = 0
                 return null
             }
             if (w.trigger == 0L) w.trigger = at
@@ -50,6 +52,19 @@ internal class ProfitFloorBook9499(private val capacity: Int = 2_000) {
         return w.trigger
     }
 
+    /**
+     * V5.0.9724 — the offer made for [trigger] was refused before anything was signed (another sale of the same coin held
+     * the sell lock). The crossing still stands, so the next offer may go [FAST_RETRY_MS_9724] after [now] instead of
+     * waiting out the whole retry gap. The first [FAST_RETRIES_9724] refusals of one crossing only; then the normal gap.
+     */
+    @Synchronized fun unsent9724(key: String, trigger: Long, now: Long, retryMs: Long): Boolean {
+        val w = windows[key] ?: return false
+        if (trigger <= 0L || w.trigger != trigger || w.lastOffer <= 0L || w.unsent9724 >= FAST_RETRIES_9724) return false
+        w.unsent9724++
+        w.lastOffer = minOf(w.lastOffer, now - retryMs + FAST_RETRY_MS_9724).coerceAtLeast(1L)
+        return true
+    }
+
     @Synchronized fun stillDue(key: String, trigger: Long, at: Long, now: Long, current: Double): Boolean {
         val w = windows[key] ?: return false
         return trigger > 0L && w.trigger == trigger && fresh(at, now) && at >= w.at &&
@@ -57,6 +72,8 @@ internal class ProfitFloorBook9499(private val capacity: Int = 2_000) {
     }
 
     companion object {
+        const val FAST_RETRY_MS_9724 = 400L
+        const val FAST_RETRIES_9724 = 8
         fun fresh(at: Long, now: Long): Boolean = at > 0L && now - at in 0L..5_000L
     }
 }
