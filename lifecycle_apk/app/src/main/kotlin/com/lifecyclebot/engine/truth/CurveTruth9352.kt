@@ -59,7 +59,7 @@ object CurveTruth9352 {
     /** The last price of [mint]'s active SOL curve (reserves first, then its last print), or null. Counted by source. */
     fun pxSol9352(mint: String, nowMs: Long = System.currentTimeMillis()): Double? = try {
         val m = mint.trim()
-        val pump = PumpCurveKeys7269.isPumpMint8658(m)
+        val pump = PumpCurveKeys7269.isPumpMint8658(m) && !com.lifecyclebot.network.MayhemMark9726.banned(m)
         val nonSol = pump && com.lifecyclebot.network.QuoteTruth8952.nonSol8952(m)
         val graduated = pump && PumpCurveKeys7269.isGraduated7392(m)
         // a Mayhem curve's virtual reserves are rewritten outside trades (pump.json set_mayhem_virtual_params): never priced here
@@ -82,7 +82,8 @@ object CurveTruth9352 {
     /** The USD [mint]'s own tape witnessed traded in the last hour (executed prints of a SOL curve only); 0.0 = none witnessed. */
     fun witnessedVolumeUsd9352(mint: String, solUsd: Double, nowMs: Long = System.currentTimeMillis()): Double = try {
         val m = mint.trim()
-        if (!PumpCurveKeys7269.isPumpMint8658(m) || com.lifecyclebot.network.QuoteTruth8952.nonSol8952(m)) 0.0
+        // V5.0.9726 — a paired coin's trades are taped in SOL at its quote asset's own rate, so its hour is witnessed the same way
+        if (!PumpCurveKeys7269.isPumpMint8658(m)) 0.0
         else {
             val recorded = TradeTape8100.executedSol9352(m, nowMs, VOLUME_WINDOW_MS_9352)
             val early = if (recorded > 0.0 || PumpCurveKeys7269.isGraduated7392(m)) 0.0 else try {

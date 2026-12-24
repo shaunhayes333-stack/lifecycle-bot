@@ -23,3 +23,9 @@ Before updating main, run the complete local release preflight in docs/BUILD_EVI
 ## Owner's entry rule: fees and slippage are not trade vetoes
 
 Fees and estimated slippage are execution costs, not evidence that a token will lose. Do not block an otherwise qualified mint on either estimate alone or on a generic fee/slippage cutoff. Evaluate the mint's own current setup, lifecycle and executable upside and downside at the proposed size; report the modeled net after actual route costs and book realized results after all costs. Missing or stale estimates are not a loss label. Keep valid-quote, maximum execution slippage, minimum proceeds, route, sellability, depth, wallet and position-risk controls. A fresh quote may rule out the route or size, not the mint's future return. Audit every existing cost-only veto and replay blocked winners, avoided losers, and no-fills before changing live authority. See [the entry-cost standard](docs/LOCKED_RULES.md#s11-entry-costs-are-not-standalone-vetoes).
+
+## Owner's hard rule, 24 December 2026: found is fixed, and no averages
+
+Owner, 24 December 2026: "when you do these audits your finding issues and ignoring them / moving forward you find thrm you fux thrm - hard rule." Owner, 24 December 2026: "no average fucking testing".
+
+An issue found in an audit or a test is fixed in the same build. If it cannot be fixed there, tell the owner plainly which one and why. Accept a trading change only on named coins: what was known at each decision and that coin's own result, over every coin the change touches, losers included. Never accept or reject one on an average.

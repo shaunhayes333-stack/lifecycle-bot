@@ -97,10 +97,12 @@ object OwnFeed9723 {
         for ((i, line) in logs.withIndex()) {
             if (line.startsWith(HeliusCurveTape8354.CREATE_LINE_PREFIX_8840) && i in emitted) {
                 val ev = ChainLaunchFeed8179.decodeCreateEventLine8840(line) ?: continue
+                if (ev.mayhem9726 == true) { lastHeardMs = nowMs; launches.incrementAndGet(); continue }   // V5.0.9726 — banned
                 val devBuy = HeliusCurveTape8354.tradesInLogs8354(logs).lastOrNull { it.mint == ev.mint }
                 lastHeardMs = nowMs
                 launches.incrementAndGet()
                 val frame = createFrame(ev, devBuy, sig)
+                pricePaired9726(frame, ev, devBuy, nowMs)
                 // no SOL reserves (a USDC or coin-quoted curve): left to PumpPortal's frame, never admitted without a price
                 if (!frame.has("vSolInBondingCurve")) { launchesUnpriced.incrementAndGet(); continue }
                 if (PumpFunWS.offerCreate9723(frame)) launchesFirst.incrementAndGet()
@@ -111,6 +113,27 @@ object OwnFeed9723 {
                 if (PumpFunWS.offerMigration9723(mint)) graduationsFirst.incrementAndGet()
             }
         }
+    }
+
+    /**
+     * V5.0.9726 — a launch paired with a stock, a major or another coin is priced from its own reserves at that asset's chain
+     * rate: after the creator's buy in the same transaction, else as the curve was born. No rate now: the frame stays unpriced.
+     */
+    private fun pricePaired9726(j: JSONObject, ev: ChainLaunchFeed8179.CreateEvent8840, devBuy: ChainLaunchFeed8179.TradeEvent8179?, nowMs: Long) {
+        if (QuoteTruth8952.kind8952(ev.quoteMint8952) == QuoteTruth8952.SOL) return
+        val factor = if (devBuy != null) 1.0 else (try { QuoteTruth8952.lamportFactor9106(ev.mint, nowMs) } catch (_: Throwable) { null }) ?: return
+        if (pairedFrame9726(j, (devBuy?.virtualSol ?: ev.virtualSol9723) * factor, devBuy?.virtualTokens ?: ev.virtualTokens9723, devBuy?.realSol ?: 0.0, ev.supply9723))
+            pairedPriced9726.incrementAndGet()
+    }
+
+    private val pairedPriced9726 = AtomicLong(0)
+
+    /** Pure: writes a paired launch's reserves, already in SOL, into the frame [j]; false when they price nothing. */
+    internal fun pairedFrame9726(j: JSONObject, sol: Double, tokens: Double, realSol: Double, supply: Double): Boolean {
+        if (!(sol > 0.0 && tokens > 0.0) || !sol.isFinite() || !tokens.isFinite() || !realSol.isFinite() || realSol < 0.0) return false
+        j.put("vSolInBondingCurve", sol).put("vTokensInBondingCurve", tokens).put("realSolInCurve9726", realSol)
+        if (supply > 0.0 && supply.isFinite()) j.put("marketCapSol", sol / tokens * supply)
+        return true
     }
 
     /**
@@ -146,7 +169,7 @@ object OwnFeed9723 {
     fun statusLine(nowMs: Long = System.currentTimeMillis()): String {
         val held = synchronized(this) { (heldUntilMs - nowMs).coerceAtLeast(0L) / 60_000L to refusals }
         return "ownFeed9723[launchSocket=${ChainLaunchFeed8179.carrier9723()} coinSocket=${if (coinSocketFree) "FREE_NODE" else "HELIUS"} " +
-            "launches=${launches.get()} first=${launchesFirst.get()} notSolQuoted=${launchesUnpriced.get()} graduations=${graduations.get()} first=${graduationsFirst.get()} " +
+            "launches=${launches.get()} first=${launchesFirst.get()} notSolQuoted=${launchesUnpriced.get()} pairedPriced9726=${pairedPriced9726.get()} graduations=${graduations.get()} first=${graduationsFirst.get()} " +
             "lastHeard=${if (lastHeardMs > 0L) "${(nowMs - lastHeardMs) / 1000}s" else "-"} heliusHeldMin=${held.first} heliusRefusals=${held.second} " +
             "freeRetryInSec=${(freeNotBeforeMs - nowMs).coerceAtLeast(0L) / 1000} " +
             "rule=free node first for launches, graduations and pool creations; per-coin trades on Helius, on the free node while Helius refuses; first = coins this feed brought before PumpPortal]"

@@ -56,6 +56,7 @@ class AATEApp : Application() {
     override fun onCreate() {
         super.onCreate()
         _appCtx = applicationContext
+        com.lifecyclebot.engine.CompilerPriority9726.raise9726()   // V5.0.9726 — first, in the lab process too
         // V5.0.8906 — the lab process (LabProcess8906, android:process=":lab8906") runs offline exports on its own heap: it
         // must not sweep, mark a process start, apply a learning reset, start the memory guard, open the journal or the bot.
         if (com.lifecyclebot.engine.LabProcess8906.isLabProcess8906(this)) return

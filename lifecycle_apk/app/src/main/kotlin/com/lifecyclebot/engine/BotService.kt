@@ -1418,7 +1418,7 @@ class BotService : Service() {
                 // V5.0.7955 — runner exits follow the setup's learned profile, not the lane alone.
                 ExitProfile7955.runnerExits7955(plan7955, RunnerExitProfile7277.isRunnerLane(pos.tradingMode)),
                 com.lifecyclebot.engine.truth.TradePlan7739.underwaterMsFor7877(pos.tradingMode),
-                if (pos.isPaperPosition) 1.0 else com.lifecyclebot.engine.truth.ExitRegret7752.profitMultFor7888(pos.tradingMode),
+                1.0,   // V5.0.9726 — no lane average stretches this coin's target
             ) ?: (if (TradeExitContract8077.longHold(ts) == true) null  // V5.0.8094 — a runner-style trade has no pop-fade clock
                 else if (TradeExitContract8077.runnerFromEntry8104(ts)) null  // V5.0.8104 — nor does a live meme buy (runner from entry)
                 else ExitProfile7955.maxHoldExit7955(plan7955, now - pos.entryTime, pnlPctNow, planCostPct7766(ts)))?.let {
@@ -11295,6 +11295,7 @@ class BotService : Service() {
             }
         }
         // The exact heard claim remains pending until its actual full pass returns, or is released for retry.
+        com.lifecyclebot.network.MayhemMark9726.onBanned = { m -> scope.launch(Dispatchers.IO) { dropBanned9726(m) } }   // V5.0.9726
         com.lifecyclebot.engine.truth.HeardClock9075.nudge9079 = { claim -> dispatchHeardNudge9321(claim, cfg, streamGeneration) }
         OfferWake9499.live.start(streamGeneration)
         val clock9478 = com.lifecyclebot.engine.truth.HeardClock9075
@@ -16727,6 +16728,7 @@ class BotService : Service() {
         recovery8961: com.lifecyclebot.engine.market.PocketRecovery8961.Pending? = null,
     ): Boolean {
         if (recovery8961 != null && recovery8961.token.mint != mint) return false
+        if (com.lifecyclebot.network.MayhemMark9726.banned(mint)) { com.lifecyclebot.network.MayhemMark9726.intakeRefused(); return false }   // V5.0.9726
         claims8394?.noteBirth8394(mint)
         // V5.0.6548 §P0-C — background pipeline instrumentation. Every
         // successful intake admit call must record an INTAKE progress
@@ -26553,6 +26555,17 @@ if (hotExitHandledSweep) {
         return c.copy(paperMode = try { RuntimeModeAuthority.isPaper() } catch (_: Throwable) { c.paperMode })
     }
 
+    /** V5.0.9726 — the same for a coin paired with a stock, a major or another coin: its prints are taped in SOL at that asset's rate. */
+    private fun seedPairedFromTape9726(mint: String) {
+        try {
+            if (!com.lifecyclebot.network.QuoteTruth8952.nonSol8952(mint)) return
+            val ts = status.tokens[mint] ?: return
+            if (ts.lastPrice > 0.0) return
+            if (com.lifecyclebot.engine.truth.FirePrice9217.refreshFromTape9223(ts, System.currentTimeMillis()))
+                PipelineHealthCollector.labelInc("FAST_LANE_PAIRED_PRICE_SEEDED_9726")
+        } catch (_: Throwable) {}
+    }
+
     /** V5.0.9217 — FirePrice9217: a pump.fun coin with no price takes the tape's newest print (15 s at most) before its pass. */
     private fun seedPriceFromTape9217(mint: String) {
         try {
@@ -26573,7 +26586,8 @@ if (hotExitHandledSweep) {
      * notWatched=426 intakeAdmitted8945=9: promotions of coins the launch tape had no birth for were priced 0.
      */
     private fun tapePxSol9237(mint: String): Double? = try {
-        if (!com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint) || com.lifecyclebot.network.QuoteTruth8952.nonSol8952(mint)) null
+        // V5.0.9726 — a paired coin's print is already in SOL
+        if (!com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint)) null
         else com.lifecyclebot.engine.truth.TradeTape8100.lastPrint8360(mint)
             ?.takeIf { it.first.isFinite() && it.first > 0.0 && System.currentTimeMillis() - it.second in 0L..30_000L }?.first
     } catch (_: Throwable) { null }
@@ -26993,6 +27007,7 @@ if (hotExitHandledSweep) {
                     if (review9499 != null) com.lifecyclebot.engine.truth.RunnerReview9499.live.begin(review9499, System.currentTimeMillis())
                     if (cross9645 != null && !cross9645.begin()) return@launch
                     started9645()
+                    seedPairedFromTape9726(mint)
                     seedPriceFromTape9217(mint)   // V5.0.9217 — a coin with no price yet is judged on the print the tape holds
                     fastLanePass9238.set(true)   // V5.0.9238
                     fastLaneOrigin9302.set(origin)
@@ -27105,7 +27120,21 @@ if (hotExitHandledSweep) {
         return false
     }
 
+    /** V5.0.9726 — a Mayhem coin leaves the watchlist (paper and live); a held one stays until its position is sold. */
+    private fun dropBanned9726(mint: String) {
+        try {
+            if (GlobalTradeRegistry.isMintHeldAnywhere(mint)) return
+            GlobalTradeRegistry.removeFromWatchlist(mint, "MAYHEM_BANNED_9726")
+            synchronized(status.tokens) { if (status.tokens[mint]?.position?.isOpen == false) status.tokens.remove(mint) }
+        } catch (_: Throwable) {}
+    }
+
     private fun processTokenCycle(mint: String, cfg: BotConfig, wallet: SolanaWallet?, lastSuccessfulPollMs: Long) {
+        if (com.lifecyclebot.network.MayhemMark9726.banned(mint) && status.tokens[mint]?.position?.isOpen != true) {   // V5.0.9726
+            com.lifecyclebot.network.MayhemMark9726.passStopped()
+            dropBanned9726(mint)
+            return cycleExit8869("MAYHEM_BANNED_9726")
+        }
         // The trace wrapper resolves canonical opens before its entry-work lease (§9302), so an
         // exit request can never queue behind a slow entry pass for this mint.
         // V5.0.6399 — SCANNER HEAT WIRE-UP. Every hydrated token that

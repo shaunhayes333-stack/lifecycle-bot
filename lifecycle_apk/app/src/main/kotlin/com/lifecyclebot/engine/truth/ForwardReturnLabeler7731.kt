@@ -3115,7 +3115,7 @@ object ForwardReturnLabeler7731 {
             val solUsd = com.lifecyclebot.engine.WalletManager.labelSolPrice8580(nowMs)
             if (vr != null && !(solUsd.isFinite() && solUsd > 0.0)) noSolRate8508.incrementAndGet()
             if (vr != null && solUsd.isFinite() && solUsd > 0.0) {
-                val px = OnChainDepth8038.priceUsd8038(vr.quoteSol, vr.baseTokens, solUsd)
+                val px = OnChainDepth8038.sellableUsd9726(vr.quoteSol, vr.baseTokens, solUsd, vr.vaultSol)   // V5.0.9726
                 if (px.isFinite() && px > 0.0) candidates.add(LabelMark8386(mint, vr.pool, px, vr.atMs, nowMs, VAULT_MARK_SOURCE_8571,
                     independentBasis = true))
             }
@@ -3157,8 +3157,21 @@ object ForwardReturnLabeler7731 {
             NativePriceEvidence9062.publish(mint, fresh, nowMs, decimals9062)
             NativeZoneLab9058.acceptedCandidates9063(mint, fresh, nowMs, decimals9062)
         } catch (_: Exception) {}
+        // V5.0.9726 — this coin's own pool is read drained: a provider's copy of the old price, or an older print of the same pool,
+        // is not a price anybody can sell at. A witnessed print in another pool stands.
+        val vault9726 = OnChainDepth8038.freshRead8198(mint, MARK_MAX_AGE_MS_7731, nowMs)
+        drainedMark9726(fresh, vault9726)?.let { drainedMarks9726.incrementAndGet(); return it }
         return (fresh.filter { liveMark8454(it) }.takeIf { it.isNotEmpty() } ?: fresh)
             .maxWithOrNull(compareBy<LabelMark8386> { it.observedAtMs }.thenBy { it.independentBasis })
+    }
+
+    private val drainedMarks9726 = AtomicLong(0)
+
+    /** Pure: the sale price of [read]'s drained pool as the mark, unless a chain witness in another pool still prices the coin. */
+    internal fun drainedMark9726(fresh: List<LabelMark8386>, read: OnChainDepth8038.Read?): LabelMark8386? {
+        if (read == null || !OnChainDepth8038.drained9726(read.quoteSol, read.vaultSol)) return null
+        if (fresh.any { it.independentBasis && it.venue.isNotBlank() && it.venue != read.pool }) return null
+        return fresh.firstOrNull { it.source == VAULT_MARK_SOURCE_8571 && it.venue == read.pool }
     }
 
     private fun markFor(mint: String, priceFor: (String) -> Double?, nowMs: Long): Double? =
@@ -3515,7 +3528,7 @@ object ForwardReturnLabeler7731 {
                                       nowMs: Long): LabelMark8386? {
         if (mint.isBlank() || read == null || !OnChainDepth8038.usableRead(read, CHAIN_MARK_MAX_AGE_MS_8540, nowMs) ||
             !solUsd.isFinite() || solUsd <= 0.0) return null
-        val px = OnChainDepth8038.priceUsd8038(read.quoteSol, read.baseTokens, solUsd)
+        val px = OnChainDepth8038.sellableUsd9726(read.quoteSol, read.baseTokens, solUsd, read.vaultSol)   // V5.0.9726
         if (!px.isFinite() || px <= 0.0) return null
         return LabelMark8386(mint, read.pool, px, read.atMs, nowMs, VAULT_MARK_SOURCE_8571, independentBasis = true)
     }
@@ -3607,7 +3620,7 @@ object ForwardReturnLabeler7731 {
 
     fun horizonPricerLine8583(): String =
         "horizonPricer8583[running=${hpRunning8583.get()} passes=${hpPasses8583.get()} asked=${hpAsked8583.get()} " +
-            "priced{curve=${hpCurve8583.get()} dex=${hpDex8583.get()} jup=${hpJup8583.get()} chain=${hpChain8583.get()}} unpriced=${hpUnpriced8583.get()} ${stateMarkLine8989()}]"
+            "priced{curve=${hpCurve8583.get()} dex=${hpDex8583.get()} jup=${hpJup8583.get()} chain=${hpChain8583.get()}} unpriced=${hpUnpriced8583.get()} drainedPoolMarks9726=${drainedMarks9726.get()} ${stateMarkLine8989()}]"
 
     private fun fetchOffWatchMarks7737(due: List<String>, nowMs: Long) {
         if (due.isEmpty() || nowMs - offWatchLastFetchMs7737 < OFFWATCH_FETCH_GAP_MS_7737) return

@@ -1256,7 +1256,7 @@ object FinalDecisionGate {
         try {
             com.lifecyclebot.engine.truth.CandidateAdmission8136.note8136("FLOOR", a.terminal, a.reason)
             PipelineHealthCollector.labelInc("FDG_SCORE_FLOOR_ADMISSION_8136_${a.reason}")
-            if (a.reason == com.lifecyclebot.engine.truth.CandidateAdmission8136.OFF_PUMP_POCKET_9612) PipelineHealthCollector.labelInc("FDG_POCKET_SIGNAL_9613_${com.lifecyclebot.engine.truth.PocketSignal9613.OFF_PUMP_POCKET}")   // V5.0.9613
+            if (a.trace.any { it.startsWith("offPumpPocket9612") }) PipelineHealthCollector.labelInc("FDG_POCKET_SIGNAL_9613_${com.lifecyclebot.engine.truth.PocketSignal9613.OFF_PUMP_POCKET}")   // V5.0.9613
             if (verdict != null && ForensicEmitRateLimiter6356.shouldEmit("FDG_SCORE_FLOOR_ADMISSION_8136", "$lane|${ts.mint}")) {
                 ForensicLogger.lifecycle("FDG_SCORE_FLOOR_ADMISSION_8136", "mint=${ts.mint.take(10)} sym=${ts.symbol} ${a.compact.take(400)}")
             }

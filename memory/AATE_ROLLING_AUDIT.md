@@ -2,6 +2,8 @@
 
 **Owner reaffirmed: 7 December 2026, Australia/Brisbane. Status: OPEN.**
 
+**24 December 2026 · 9726 · OPEN** Mayhem coins banned in paper and live on the program's own mark (R201); suffix-less and paired pump.fun coins priced from birth, quote rates kept fresh (R202); untraded launches wait for a first trade; the app lifts Android's compiler thread after the 9723 and 9725 device crash. Open: phone report for pass counts, paired decisions and fills; device test for the crash; the hunter's trees were trained with Mayhem coins in them.
+
 **24 December 2026 · 9725 · OPEN** Live stake: 29 of 29 live orders were cut to about 0.0103 SOL by their lane's losing record. The owner chose 17 % of the balance; lane and setup records no longer size an order (R200 supersedes R142 and R190). The last 46 matched lots lose more SOL at that size, so entries and exits still have to earn it. Close when each live lot's sealed size and its cap are read from `balanceStake9725` on the phone and graded per lot.
 
 **24 December 2026 · 9725 · OPEN** Late picks: trades reached the phone 15 to 30 s late on the runs with dropped Helius connections. Every pump.fun trade now comes first from the free node on its own compressed socket, where a slipping connection gets a successor before it ends (R198, R06 amended). 9724 failed its smoke run on paper books: the orphan repair wrote second copies of sales still being written back; it now waits for that repair (R199). Close on `freeTape9725` arrival times and on the lag of each hunter pick row on the phone.
@@ -1417,3 +1419,11 @@ Keep N315 open for exact-candidate device proof. Require fresh per-lot net quote
 5.0.9721: the growth log no longer recounts old closes or takes them off today's balance (7,625 counted on 2,477 real). Record only, no order size reads it. Open: the next report's `ladder9578` closes must equal the live closes booked since the install.
 5.0.9722: 47 saved live rows from November with no position ID, restored on every start, held all 12 stream slots and one asked for a sale every 2 s, using up the free wallet endpoints while Helius refused the key (403). They now leave once the wallet is proven without them. Open: the owner must fix the Helius key; the next report must show `pinnedHeld` equal to the real live positions, `LEFTOVER_HOLD_RETIRED_9722` above 0, no repeating REJECTED_BLANK_ID row, and `blind=false`; still open: profit-lock giveback per coin on the 24 December hours file.
 5.0.9723: the bot reads pump.fun launches, graduations and pool creations itself from the free public Solana node, beside PumpPortal and Helius, and its per-coin streams move there while Helius refuses the key. Open: the next report's `ownFeed9723` must show launches above 0 and, with the key still refused, `coinSocket=FREE_NODE`; compare its launches with PumpPortal's and count how often the phone's connection drops; repeated wallet reads (5,815 of 6,294 `SolanaWallet` Helius calls came within 10 s of the same call on the 5.0.9719 run) are the larger credit saving and are not changed yet.
+
+### 5.0.9726, found and fixed in the same build
+- Off-pump exception (R179) withdrawn: 38 of 39 sampled pools emptied.
+- Drained pools graded at their leftover ratio: fixed (R203). Still open: a coin no source answers stays unpriced and counted.
+- Hunter trained on Mayhem coins: only stated ordinary coins are fitted (R203). Still open: the shipped trees are the old ones; no retrain on ordinary coins has shown a profit.
+- Longer holds and re-buys checked lot by lot: worse on most lots, not shipped. No entry edge on ordinary coins is shown yet.
+- Held coins went unheard after graduating: free per-coin feed added (R205). Still open: coins on Meteora or Raydium pools, and the flow-following hold itself, to be judged on the first report with heard exits.
+- Lane-pooled stop and target multipliers removed from live exits (R100). R191's automatic exit promotion was the owner's own choice and stands.

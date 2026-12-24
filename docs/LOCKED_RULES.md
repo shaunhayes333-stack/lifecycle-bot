@@ -351,6 +351,7 @@ R11/R18 checks for the current contract. Historical paragraphs above describe su
 **9460 addition.** R107: hunter picks gated on the chain-clock age of their bar (15 s); lag histogram reported.
 
 **9725 addition.** R198: every pump.fun trade comes from the free node on its own compressed socket, first; Helius, PumpPortal and the per-coin streams carry the tape whenever it does not deliver (R06 amended). A connection that slips more than 4 s behind its own start gets a successor and ends once it has delivered every trade up to the successor's first. R199: the repair of paper lots that lost their sale waits for a finished history repair, and a sale already on disk is not written twice.
+**9726 addition.** R201: Mayhem coins are banned, paper and live, on the program's own mark. R202: suffix-less and paired pump.fun coins are priced from birth. R31: a paired coin carries the hour volume its own tape witnessed; its curve price is still not used.
 
 **9724 amendment.** R107: the learned lag allowance (9461) is superseded as authority; the 15 s default stands for every pick.
 
@@ -661,7 +662,7 @@ Evidence, coin by coin (18 Dec 00:33 report, tape moves, not banked results): re
 
 Owner, 18 December: "because there are hundreds of tokens a day that run on pumpfun hundreds dude!!! we've build ways to trade all of them"; "use the actual full fucking memetrader to back test trades"; "we have to work with the trading data not against it"; "they can fall 15% dude".
 
-A LIVE coin that is not a pump.fun mint, with market cap $10k to under $30k and pool $15k to under $50k, with a fresh price and every critical fact read, is admitted (`OFF_PUMP_POCKET_9612`) ahead of the economics, data and edge steps of the single admission. Safety including the LP lock, structure, R174, R176 and R177 stand first and are unchanged, as are route, sellability, depth, wallet, position-risk, maximum execution slippage, sizing and exits. The lane's uncut move is carried when the spent-move cut zeroed it. Evidence: Owner's hours export (aate_hours_9597, 76.7 h, 5,027 coins with a one-hour outcome), first decision per coin, graded on that coin's own readings: a coin that is not a pump.fun mint, with market cap $10k to under $30k and pool $15k to under $50k, was 69 coins; 43 reached +25 % (62 %), 15 reached +100 %, 3 reached +800 %, 6 fell 50 % without reaching +25 % (9 %), 46 were up at one hour, and the share reaching +25 % was above the day's base on every day (per day coins/reached: 10/5, 20/15, 35/21, 4/2). The same band on pump.fun mints: 25 % reached +25 % and 35 % died. Base across all coins: 18 % reach +25 %, 24 % die. Aate9612OffPumpPocketTest.
+Changed in 5.0.9726: such a coin is now only recorded and is judged like any other, because 38 of 39 sampled coins in the band had their pools emptied. What follows is the rule as it stood from 5.0.9612. A LIVE coin that is not a pump.fun mint, with market cap $10k to under $30k and pool $15k to under $50k, with a fresh price and every critical fact read, is admitted (`OFF_PUMP_POCKET_9612`) ahead of the economics, data and edge steps of the single admission. Safety including the LP lock, structure, R174, R176 and R177 stand first and are unchanged, as are route, sellability, depth, wallet, position-risk, maximum execution slippage, sizing and exits. The lane's uncut move is carried when the spent-move cut zeroed it. Evidence: Owner's hours export (aate_hours_9597, 76.7 h, 5,027 coins with a one-hour outcome), first decision per coin, graded on that coin's own readings: a coin that is not a pump.fun mint, with market cap $10k to under $30k and pool $15k to under $50k, was 69 coins; 43 reached +25 % (62 %), 15 reached +100 %, 3 reached +800 %, 6 fell 50 % without reaching +25 % (9 %), 46 were up at one hour, and the share reaching +25 % was above the day's base on every day (per day coins/reached: 10/5, 20/15, 35/21, 4/2). The same band on pump.fun mints: 25 % reached +25 % and 35 % died. Base across all coins: 18 % reach +25 %, 24 % die. Aate9612OffPumpPocketTest.
 
 ## R180. A path-aware grade and one pocket signal
 
@@ -791,3 +792,23 @@ Owner, as in R196. When the whole-position lock is refused with nothing signed, 
 ## R200. A live buy is 17 % of the balance
 
 Owner, 24 December 2026: "trade sizing is too small. its literally trading with $1"; then, choosing between 10 %, 17 % and 25 % of the balance after seeing that each larger size lost more on the last 46 live trades: "17% of balance". A live buy is 17 % of the live balance (free SOL plus the cost deployed in open live positions). Only hard caps can lower it: the lane's position cap (15 % PROJECT_SNIPER, 10 % MANIPULATED, 20 % or more elsewhere), the lane's half of the book, pool and curve depth, the hard loss at the stop, spendable cash, and the absolute maximum. No lane, setup, council, lab or book record, drawdown or governor scales it. Every refusal and halt is unchanged. It supersedes R142 and R190 as the order's size; both are still printed beside it. Paper sizing is unchanged. The choice is the owner's and is not a claim of profit: on the last 46 matched live lots the same trades lose about 0.104 SOL at 17 % and 0.056 SOL at the old size.
+
+## R201. Mayhem coins are banned
+
+Owner, 24 December 2026: "mayhem coins are banned because they are shit". A coin pump.fun marks as Mayhem is never bought, paper or live, and no learned rule can except it. The mark is the program's own, on the launch event and on every trade event; a 2 billion supply still convicts. A marked coin is dropped at its first message: no clock, tape, chart, training row or watchlist place. A position already held keeps its prices until it is sold. It supersedes the earlier "only good mayhem coins can trade".
+
+## R202. The whole of pump.fun is read
+
+Owner, 24 December 2026: "theres a whole eco system on pumpfun that we are ignoring. the tokens paired with stocks and majors snd other tokens we totally ignore"; "not all pumpfun coins end in pump anymore either". Every coin pump.fun's program launches is a pump.fun coin whatever its address ends in, and a coin paired with a stock, a major or another coin is priced from birth from its own reserves and prints at its quote asset's chain rate. The program's own launch frame completes a launch filed without a price. A quote asset in use is re-read before its rate lapses. No rate is ever assumed: without one the coin stays unpriced.
+
+## R203. A coin is graded at what it pays
+
+Owner, 18 December 2026: "the grading tools are wrong, so is the trade calculator. i keep saying theres a heap of wrong things and im ignored". A coin's grade is what a small sale would be paid by its pool: a drained pool is never graded at its leftover token ratio, and a provider's copy of the old price cannot outrank a drained pool. The hunter trains only on coins the program itself stated are not Mayhem. Grading and learning only; no order reads it.
+
+## R204. Found is fixed, and no averages
+
+Owner, 24 December 2026: "when you do these audits your finding issues and ignoring them / moving forward you find thrm you fux thrm - hard rule." Owner, 24 December 2026: "no average fucking testing". An issue found in an audit or a test is fixed in the same build; one that cannot be fixed there is named to the owner with the reason, never left unsaid. A trading change is accepted on named coins, each with what was known at its decision and its own result, over every coin the change touches, losers included. An average decides nothing.
+
+## R205. A held coin is heard to its exit
+
+Owner, 24 December 2026: "holds are meant to ne fluid and metrics and signal aware"; "no average fucking testing". Every held coin with a proven PumpSwap pool has its own trade feed from the free node until it is sold, beside the older streams. Each live exit records the coin's own buying and selling in its last minute, or that none was heard. No lane average moves a stop, a take or a target (R100 amended).

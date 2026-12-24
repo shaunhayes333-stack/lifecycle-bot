@@ -1062,14 +1062,53 @@ object PumpFunWS {
     /** V5.0.9723 — a graduation read from the chain. True when it was the first to report it. */
     fun offerMigration9723(mint: String): Boolean = running.get() && try { graduationFrame9723(mint, fromPumpPortal = false) } catch (_: Throwable) { false }
 
+    // V5.0.9726 — owner, 24 Dec: "not all pumpfun coins end in pump anymore". PumpPortal's frame usually lands first, and a
+    // coin without the ending is not pump.fun's until the program itself has named it, so that frame was filed with no curve
+    // address and no price; the program's own frame a second later held both and was thrown away as a repeat. 24 Dec, on chain:
+    // 308 of 411 launches in five minutes had no `pump` ending. The program's frame now completes such a launch.
+    private val filedUnpriced9726 = object : LinkedHashMap<String, Boolean>(256, 0.75f, false) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Boolean>?): Boolean = size > 4_096
+    }
+    private val launchesCompleted9726 = AtomicLong(0L)
+    fun completedLine9726(): String = "launchesCompleted9726=${launchesCompleted9726.get()}"
+
+    /** Pure: does the program's frame add anything to a launch the other source already filed? */
+    internal fun completes9726(filedUnpriced: Boolean, paired: Boolean, vSol: Double, vTokens: Double): Boolean =
+        (filedUnpriced || paired) && vSol.isFinite() && vTokens.isFinite() && vSol > 0.0 && vTokens > 0.0
+
+    /** The curve's reserves in a launch frame: a paired curve's are stated with their real side; a SOL curve's follow from 30 SOL. */
+    private fun fileReserves9726(mint: String, j: JSONObject, vSol: Double, vTokens: Double): Boolean {
+        val real = j.optDouble("realSolInCurve9726", Double.NaN)
+        if (!real.isFinite()) return false
+        com.lifecyclebot.engine.truth.CurveReserves7951.noteAccount7951(mint, vSol, vTokens, real, converted9106 = true)
+        return true
+    }
+
+    private fun completeLaunch9726(mint: String, j: JSONObject) {
+        val paired = j.has("realSolInCurve9726")
+        val vSol = j.optDouble("vSolInBondingCurve", 0.0)
+        val vTokens = j.optDouble("vTokensInBondingCurve", 0.0)
+        val unpriced = synchronized(filedUnpriced9726) { filedUnpriced9726.remove(mint) != null }
+        if (!pumpCurveFrame8657(j.optString("pool", ""), mint) || !completes9726(unpriced, paired, vSol, vTokens)) return
+        val price = vSol / vTokens
+        launchesCompleted9726.incrementAndGet()
+        try { PumpCurveKeys7269.remember(mint, j.optString("bondingCurveKey", "")) } catch (_: Throwable) {}
+        try { PumpCurveKeys7269.rememberCreate7280(mint, price, System.currentTimeMillis()) } catch (_: Throwable) {}
+        try { if (!fileReserves9726(mint, j, vSol, vTokens)) com.lifecyclebot.engine.truth.CurveReserves7951.noteFrame7951(mint, vSol, vTokens) } catch (_: Throwable) {}
+        val mark = onTradeCb
+        runCreateIntake8773 { mark?.invoke(mint, price, j.optDouble("marketCapSol", 0.0), true) }   // after the launch's own intake, in order
+    }
+
     private fun launchFrame9723(j: JSONObject, fromPumpPortal: Boolean): Boolean {
         val mint = j.optString("mint", "")
         val symbol = j.optString("symbol", "?")
         val name = j.optString("name", "?")
         val marketCapSol = j.optDouble("marketCapSol", 0.0)
         if (mint.isBlank()) return false
+        if (MayhemMark9726.banned(mint)) return false   // V5.0.9726
         if (!firstHeard9723(mint)) {   // the other source already brought this launch: admitted once, on the first frame
             if (fromPumpPortal) PumpDataCost9513.heard9513(mint, PumpDataCost9513.Heard9513.PUMPPORTAL)
+            else completeLaunch9726(mint, j)   // V5.0.9726
             return false
         }
         // V5.0.7401 — creator identity is launch timing evidence.
@@ -1109,14 +1148,18 @@ object PumpFunWS {
         // evaluation instead of after the first aggregator poll.
         // V5.0.7280 — and remembered as the launch price before the
         // throttle, so a later ticket's multiple over it is known.
-        val vSol0 = j.optDouble("vSolInBondingCurve", 0.0)
+        // V5.0.9726 — a paired coin's frame prices it only when the reserves are stated in SOL (OwnFeed9723.pricePaired9726)
+        val pairedUnstated9726 = !j.has("realSolInCurve9726") && (try { QuoteTruth8952.nonSol8952(mint) } catch (_: Throwable) { false })
+        val vSol0 = if (pairedUnstated9726) 0.0 else j.optDouble("vSolInBondingCurve", 0.0)
         val vTok0 = j.optDouble("vTokensInBondingCurve", 0.0)
         val priceSol0 = if (curveFrame8657 && vSol0.isFinite() && vTok0.isFinite() && vSol0 > 0.0 && vTok0 > 0.0) vSol0 / vTok0 else 0.0
+        if (!(priceSol0.isFinite() && priceSol0 > 0.0)) synchronized(filedUnpriced9726) { filedUnpriced9726.put(mint, true) }   // V5.0.9726
         try { com.lifecyclebot.engine.truth.AdmissionBirth8144.noteCreateFrame8144(mint) } catch (_: Throwable) {}  // V5.0.8144 — every frame's birth, before the throttle
         try { com.lifecyclebot.engine.truth.LaunchCohort8173.noteCreateIntake8173(mint, priceSol0.isFinite() && priceSol0 > 0.0) } catch (_: Throwable) {}  // V5.0.8173 — no reserves in the frame: read the curve now
         if (priceSol0.isFinite() && priceSol0 > 0.0) {
             try { PumpCurveKeys7269.rememberCreate7280(mint, priceSol0, System.currentTimeMillis()) } catch (_: Throwable) {}
             // V5.0.7951 — the create frame's reserves are the curve's first liquidity reading.
+            if (!(try { fileReserves9726(mint, j, vSol0, vTok0) } catch (_: Throwable) { false }))   // V5.0.9726
             try { com.lifecyclebot.engine.truth.CurveReserves7951.noteFrame7951(mint, vSol0, vTok0) } catch (_: Throwable) {}
             // V5.0.8136 — the create frame is a PRICE observation (the dev's seed buy is no crowd buyer).
             try { com.lifecyclebot.engine.truth.LaunchEvidence8136.notePrice8136(mint) } catch (_: Throwable) {}

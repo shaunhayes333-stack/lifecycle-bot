@@ -839,6 +839,12 @@ object ResearchFollow8884 {
 
     /** [mint]'s USD price as the chain last answered inside [CHAIN_AGE_MS_8993]: its pool (vaults or state), else its active curve. */
     private fun chainUsd8993(mint: String, nowMs: Long): Double {
+        val sol9726 = try { com.lifecyclebot.engine.WalletManager.lastKnownSolPrice } catch (_: Throwable) { 0.0 }
+        // V5.0.9726 — a drained pool finishes the row at what it would pay, not at the ratio of what is left in it
+        try { OnChainDepth8038.freshRead8198(mint, CHAIN_AGE_MS_8993, nowMs) } catch (_: Throwable) { null }
+            ?.takeIf { OnChainDepth8038.drained9726(it.quoteSol, it.vaultSol) }
+            ?.let { OnChainDepth8038.sellableUsd9726(it.quoteSol, it.baseTokens, sol9726, it.vaultSol) }
+            ?.let { if (it.isFinite() && it > 0.0) return it }
         val pool = try { OnChainDepth8038.chainPriceUsd8540(mint, CHAIN_AGE_MS_8993, nowMs) } catch (_: Throwable) { Double.NaN }
         if (pool.isFinite() && pool > 0.0) return pool
         val sol = try { com.lifecyclebot.engine.WalletManager.lastKnownSolPrice } catch (_: Throwable) { 0.0 }

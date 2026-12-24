@@ -1099,17 +1099,14 @@ object CandidateAdmission8136 {
         // coin is admitted here, ahead of the economics, data and edge steps, with a fresh price and every critical fact read.
         // Everything above still stood first: safety (LP, holders, authorities), structure, the life read, a fresh top
         // fading and the chart wait (R179).
+        // V5.0.9726 — the admission is withdrawn; the coin is counted here and then judged like any other. That evidence was read
+        // from prices nobody could sell at: of 51 such coins sampled at random against market candles, 50 have an emptied pool, half
+        // had stopped trading within 12 minutes of the look, and 9 of the 20 this record had graded as 15-minute wins had already
+        // stopped trading by then.
         if (offPumpPocket9612(c, criticalMissing8170.isEmpty() && !stale)) {
-            // The send re-checks the sealed move against the trip; a lane move the spent-move cut zeroed is carried uncut here,
-            // named in the trace, so the coin's own pocket record (not a zero from its past run) is what this buy stands on.
-            if (c.uncutGross9612.isFinite() && c.costPct.isFinite() && !(net.isFinite() && net >= c.uncutGross9612 - c.costPct)) {
-                trace += "uncutMove9612=${fmt8136(c.uncutGross9612)} cutMove=${fmt8136(decisionGross)}"
-                net = c.uncutGross9612 - c.costPct
-            }
             trace += PocketSignal9613.read9613(c.mint, c.capUsd9612, c.liqUsd9612, c.chartWait9607, c.pastPeak9603, c.freshTopFading9606, true, true).fdgLine9613()
             trace += "offPumpPocket9612 cap=${fmt8136(c.capUsd9612)} liq=${fmt8136(c.liqUsd9612)} gross=${fmt8136(decisionGross)} cost=${fmt8136(c.costPct)} chart=${c.chartRead9607}"
             try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("${OFF_PUMP_POCKET_9612}_${c.lane.uppercase()}") } catch (_: Throwable) {}
-            return done(Terminal8136.ADMIT, OFF_PUMP_POCKET_9612, true, chosen ?: c.nativeSetup8213, "OFF_PUMP_POCKET_9612:${c.lane}")
         }
         // V5.0.9619 (R184) — an early-desk coin, decided on its own readings. Owner, 18 Dec: "you have to fucking fix this!!!";
         // "no aggregate data thats a hard chat rule"; "I made the 15% stop fluid". A LIVE coin an early engine named in the last
