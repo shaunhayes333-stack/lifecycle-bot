@@ -1,5 +1,6 @@
 package com.lifecyclebot.engine.truth
 
+import com.lifecyclebot.data.Candle
 import com.lifecyclebot.data.TokenState
 
 /**
@@ -161,34 +162,39 @@ object StrategyMove8153 {
      * Dec, 38 readable refusals): based 8SvRb9 +36 %, E5Crvr +151 %, HoYZYZ +29 %, 8WEWaT +93 %, 32xwe7 +260 % first reached +25 %
      * before -20 %; based AqiLGo and Aa64Ln did not. Coins without a base (mostly their first vertical minutes): 10 of 31, and
      * they keep the cut. Seven coins is a small sample; the chart, life, safety, flow and cost reads all still judge the coin.
-     * [minutes]: (epoch ms, low, high) of the coin's real marks, any order.
+     * [bars]: the coin's real marks, any order, read where they are.
      */
-    fun based9727(minutes: List<Triple<Long, Double, Double>>, priceUsd: Double, nowMs: Long): Boolean =
-        baseHigh9727(minutes, priceUsd, nowMs) != null
-
-    /** Pure: the high of the base [based9727] sees, or null when the coin is not on one. */
-    fun baseHigh9727(minutes: List<Triple<Long, Double, Double>>, priceUsd: Double, nowMs: Long): Double? {
-        if (!priceUsd.isFinite() || priceUsd <= 0.0) return null
-        var lo = priceUsd; var hi = priceUsd
-        val seen = HashSet<Long>()
-        for ((at, l, h) in minutes) {
-            if (nowMs - at !in 0L..BASE_WINDOW_MS_9727 || !l.isFinite() || !h.isFinite() || l <= 0.0 || h < l) continue
-            seen.add(at / 60_000L); if (l < lo) lo = l; if (h > hi) hi = h
-        }
-        return hi.takeIf { seen.size >= BASE_MIN_MINUTES_9727 && hi <= lo * BASE_MAX_RANGE_9727 }
+    fun basedOnBars9727(bars: List<Candle>, priceUsd: Double, nowMs: Long): Boolean {
+        val base = Base9727(priceUsd, nowMs)
+        for (i in bars.indices) base.add(bars[i])
+        return base.high() != null
     }
 
-    /** The coin's own observed marks as (time, low, high) of the last quarter hour, for [baseHigh9727]. Synthetic marks are no witness. */
-    fun baseHighOf9727(ts: TokenState, priceUsd: Double, nowMs: Long): Double? {
-        val marks = ArrayList<Triple<Long, Double, Double>>()
-        synchronized(ts.history) {
-            for (i in ts.history.lastIndex downTo 0) {
-                val b = ts.history.getOrNull(i) ?: continue
-                if (b.synthetic || nowMs - b.ts !in 0L..BASE_WINDOW_MS_9727) continue
-                marks.add(Triple(b.ts, minOf(b.lowUsd.takeIf { it > 0.0 } ?: b.priceUsd, b.priceUsd), maxOf(b.highUsd, b.priceUsd)))
-            }
+    /** One pass over a coin's marks, kept in place: the lowest, the highest and the minutes that traded. */
+    private class Base9727(private val priceUsd: Double, private val nowMs: Long) {
+        private var lo = priceUsd
+        private var hi = priceUsd
+        private var minutesSeen = 0L   // one bit per minute back from now; the window holds at most sixteen
+        fun add(b: Candle) {
+            val atMs = b.ts
+            val low = minOf(b.lowUsd.takeIf { it > 0.0 } ?: b.priceUsd, b.priceUsd)
+            val high = maxOf(b.highUsd, b.priceUsd)
+            if (nowMs - atMs !in 0L..BASE_WINDOW_MS_9727 || !low.isFinite() || !high.isFinite() || low <= 0.0 || high < low) return
+            minutesSeen = minutesSeen or (1L shl (nowMs / 60_000L - atMs / 60_000L).toInt())
+            if (low < lo) lo = low
+            if (high > hi) hi = high
         }
-        return baseHigh9727(marks, priceUsd, nowMs)
+        fun high(): Double? = if (!priceUsd.isFinite() || priceUsd <= 0.0) null else
+            hi.takeIf { java.lang.Long.bitCount(minutesSeen) >= BASE_MIN_MINUTES_9727 && hi <= lo * BASE_MAX_RANGE_9727 }
+    }
+
+    /** The coin's own observed marks of the last quarter hour: the high of the base it is on, or null. Synthetic marks are no witness. */
+    fun baseHighOf9727(ts: TokenState, priceUsd: Double, nowMs: Long): Double? {
+        val base = Base9727(priceUsd, nowMs)
+        synchronized(ts.history) {
+            for (i in ts.history.lastIndex downTo 0) ts.history.getOrNull(i)?.let { if (!it.synthetic) base.add(it) }
+        }
+        return base.high()
     }
     private const val BASE_WINDOW_MS_9727 = 15 * 60_000L
     private const val BASE_MIN_MINUTES_9727 = 12

@@ -311,6 +311,11 @@ object HeliusSwapCandles7819 {
     private fun ageMin8317(ts: TokenState, nowMs: Long): Double =
         (try { CanonicalTokenBirthTime7440.launchAgeMs7767(ts, nowMs) } catch (_: Throwable) { null })?.let { it / 60_000.0 } ?: Double.NaN
     private val localTapeRuns8284 = AtomicLong(0L)
+    private val localTapeUnchanged9727 = AtomicLong(0L)
+    /** mint -> the tape stamp whose every minute was closed when it was last binned */
+    private val binnedTape9727 = ConcurrentHashMap<String, Long>()
+    /** Pure (V5.0.9727): the minute of the tape's last print is over, so its bar is final. */
+    internal fun minuteClosed9727(lastPrintMs: Long, nowMs: Long): Boolean = nowMs / BUCKET_MS > lastPrintMs / BUCKET_MS
     private val localTapeBarCount8284 = AtomicLong(0L)
     private val localTapeChanged8284 = AtomicLong(0L)
     private val localTapeByReason8284 = ConcurrentHashMap<String, AtomicLong>()
@@ -334,12 +339,22 @@ object HeliusSwapCandles7819 {
         if (nowMs - last in 0L until localTapeGapMs8317(ageMin8317(ts, nowMs))) return null   // V5.0.8317 — 10 s for a launch
         localTapeAt8284[mint] = nowMs
         if (localTapeAt8284.size > 4_000) MemoryBounds8289.capByAge8289(localTapeAt8284, 4_000, 600_000L, nowMs) { it }  // V5.0.8289 — hard cap
+        // V5.0.9727 — 24 Dec: 13,462 runs, 1,307 changed bars. A tape without a new print since its last closed minute was binned
+        // has the same bars, and they are already in the store.
+        val tape9727 = TradeTape8100.state9727(mint)
+        if (tape9727 != null && binnedTape9727[mint] == tape9727.stamp && CandleCoverage8284.oneMinuteBars8284(mint).isNotEmpty()) {
+            localTapeUnchanged9727.incrementAndGet(); return null
+        }
         localTapeRuns8284.incrementAndGet()
         localTapeByReason8284.computeIfAbsent(reason) { AtomicLong(0L) }.incrementAndGet()
         val prints = try { TradeTape8100.prints8128(mint, nowMs, WINDOW_MS) } catch (_: Throwable) { emptyList() }
         val bars = localTapeBars8284(prints, solUsd, nowMs)
         if (bars.isEmpty()) return null
         localTapeBarCount8284.addAndGet(bars.size.toLong())
+        if (tape9727 != null && minuteClosed9727(tape9727.lastAtMs, nowMs)) {
+            if (binnedTape9727.size > 4_000) binnedTape9727.clear()
+            binnedTape9727[mint] = tape9727.stamp
+        } else binnedTape9727.remove(mint)
         val r = CandleCoverage8284.merge8284(ts, bars, CandleCoverage8284.Quality8284.TRADE_AGGREGATED, "local_tape8100", "", nowMs)
         if (r.changed > 0) {
             localTapeChanged8284.addAndGet(r.changed.toLong())
@@ -660,7 +675,7 @@ object HeliusSwapCandles7819 {
     /** V5.0.8284 — Helius candles returned vs merged vs replaced vs kept, the local-tape path and coverage / time-to-feature. */
     fun statusLine8284(): String =
         "helius8284[returned=${barsDelivered.get()} merged=${barsMerged.get()} replaced=${heliusReplaced8284.get()} kept=${heliusKept8284.get()} " +
-            "coveredSkips=${coveredSkips8284.get()}] localTape8284[runs=${localTapeRuns8284.get()} bars=${localTapeBarCount8284.get()} " +
+            "coveredSkips=${coveredSkips8284.get()}] localTape8284[runs=${localTapeRuns8284.get()} unchanged9727=${localTapeUnchanged9727.get()} bars=${localTapeBarCount8284.get()} " +
             "changed=${localTapeChanged8284.get()} why{" + localTapeByReason8284.entries.sortedBy { it.key }.joinToString(",") { "${it.key}=${it.value.get()}" } +
             "}] " + CandleCoverage8284.statusLine8284() + " " + PriceShapeBars8287.statusLine8287()
 

@@ -2494,6 +2494,16 @@ object CandidateAdmission8136 {
         cryptoNative8871: com.lifecyclebot.perps.CryptoNativeSignal8871.Qualification? = null,
         /** V5.0.9727 — false for a question asked before the final gate: its score is used here and not carried to later callers. */
         keepsPrior9727: Boolean = true,
+    ): Decision8136? = com.lifecyclebot.engine.DecisionAnswers9727.decide(ts.mint) {   // V5.0.9727 — one answer per metric
+        assessNow9727(ts, laneRaw, nowMs, candidateVersion, genericScore, genericFloor, proposedSizeSol, cryptoNative8871, keepsPrior9727)
+    }
+
+    private fun assessNow9727(
+        ts: TokenState, laneRaw: String, nowMs: Long, candidateVersion: Long,
+        genericScore: Double, genericFloor: Double,
+        proposedSizeSol: Double,
+        cryptoNative8871: com.lifecyclebot.perps.CryptoNativeSignal8871.Qualification?,
+        keepsPrior9727: Boolean,
     ): Decision8136? = try {
         val mode = FdgGate8365.paperContext8393()?.let { if (it) "PAPER" else "LIVE" }
             ?: (try { if (com.lifecyclebot.engine.RuntimeModeAuthority.isPaper()) "PAPER" else "LIVE" } catch (_: Throwable) { "UNKNOWN" })

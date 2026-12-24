@@ -47,6 +47,7 @@ object CycleClock9238 {
         }
     }
     private const val KEEP = 600
+    private const val WAITED_MS_9727 = 20L
     private class Ring { val ms = LongArray(KEEP); var n = 0L }
     private val rings = ConcurrentHashMap<String, Ring>()
     data class Identity9508(val mint: String, val origin: String, val generation: Long,
@@ -98,6 +99,7 @@ object CycleClock9238 {
         private var lastBytes9261 = if (metered9261) AllocMeter9261.threadBytes9261() else 0L
         val bytes9261 = ArrayList<Pair<String, Long>>(if (metered9261) 8 else 0)
         fun mark(stage: String) {
+            DecisionAnswers9727.renew()   // V5.0.9727 — the stage applied its data: the next one asks afresh
             val now = System.nanoTime()
             stages += stage to (now - last) / 1_000_000L
             last = now
@@ -136,7 +138,7 @@ object CycleClock9238 {
     fun <T> withPass9508(pass: Pass9238, block: () -> T): T {
         val previous = passBinding9508.get()
         passBinding9508.set(pass)
-        try { return block() } finally {
+        try { return DecisionAnswers9727.decide(pass.identity9508?.mint.orEmpty(), block) } finally {
             if (previous == null) passBinding9508.remove() else passBinding9508.set(previous)
         }
     }
@@ -149,6 +151,7 @@ object CycleClock9238 {
         val t0 = System.nanoTime()
         try { return block() } finally {
             val elapsed = (System.nanoTime() - t0) / 1_000_000L
+            if (elapsed >= WAITED_MS_9727) DecisionAnswers9727.renew()   // V5.0.9727 — a read that waited may have brought new facts
             if (pass != null) pass.timedStage9508 = previousStage
             add(stage, elapsed)
             recordChild9508(pass, stage, elapsed)

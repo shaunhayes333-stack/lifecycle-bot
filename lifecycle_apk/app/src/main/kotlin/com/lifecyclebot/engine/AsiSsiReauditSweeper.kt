@@ -102,7 +102,7 @@ object AsiSsiReauditSweeper {
                     // Assert the contract instead of the over-correction: bounded
                     // both ways, and the score still floors at 0 so no consumer
                     // can be driven negative.
-                    shit.contains("if (semanticBias.scoreDelta != 0)") &&
+                    shit.contains("LearntBars9515.groupNudge9727(semanticBias.scoreDelta)") &&
                     shit.contains("coerceAtLeast(0)") &&
                     semantic.contains("avgPnl <= -15.0 -> EntryBias(0.94, -4") &&
                     semantic.contains("raw.scoreDelta.coerceIn(-5, 5)"),

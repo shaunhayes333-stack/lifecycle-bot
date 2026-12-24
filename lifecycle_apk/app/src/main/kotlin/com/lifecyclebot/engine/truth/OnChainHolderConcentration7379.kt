@@ -49,14 +49,16 @@ object OnChainHolderConcentration7379 {
     private val cache = ConcurrentHashMap<String, Observation8522>()
     private val missAt = ConcurrentHashMap<String, Long>()
     private const val TTL_MS = 10 * 60_000L
+    private const val SUPPLY_FRESH_MS_9727 = 120_000L
+    private const val CLOCK_SLACK_MS_9727 = 5_000L
     private const val MISS_RETRY_MS = 15_000L   // a buy's 3 deferrals in 5 min each get a fresh read (was 60 s: one read for all three)
 
     internal fun usable8522(observation: Observation8522, nowMs: Long, maxAgeMs: Long): Boolean =
         observation.pct.isFinite() && observation.pct in 0.0..100.0 && observation.observedAtMs > 0L &&
             nowMs - observation.observedAtMs in 0L..minOf(TTL_MS, maxAgeMs.coerceAtLeast(0L))
 
-    /** Informational callers retain the wider cache; live safety requests its shorter proof window. */
-    fun top10Pct(mint: String): Double? = observation8522(mint)?.pct
+    /** V5.0.9727 — an informational caller is told what is known; it never asks the chain (the safety check does, for the same coin). */
+    fun top10Pct(mint: String): Double? = peek8522(mint, TTL_MS)?.pct
 
     fun peek8522(mint: String, maxAgeMs: Long, nowMs: Long = System.currentTimeMillis()): Observation8522? =
         cache[mint]?.takeIf { usable8522(it, nowMs, maxAgeMs) }
@@ -121,7 +123,7 @@ object OnChainHolderConcentration7379 {
             "resolved=${resolved9401.get()} unavailable=${unavailable9401.get()} pending=${pending.size} " +
             "waitMs p50=${quantile9401(w, 0.5)} p90=${quantile9401(w, 0.9)} n=${w.size} " +
             "unansweredBy9403{" + misses9403.entries.sortedBy { it.key }.joinToString(" ") { "${it.key}=${it.value.get()}" } + "} " +
-            "lastUnknown9410[" + unknownRing9410.toList().takeLast(12).joinToString("; ") + "]}"
+            "lastUnknown9410[" + unknownRing9410.toList().takeLast(12).joinToString("; ") + "]} " + HolderMemory9727.statusLine()
     }
 
     fun requestFresh(mint: String, ageMs: Long) {
@@ -140,7 +142,7 @@ object OnChainHolderConcentration7379 {
                         ProofLanded9409.landed9409(mint)   // V5.0.9409 — the holder proof landed: re-run a coin deferred on it
                     } else {
                         unavailable9401.incrementAndGet()
-                        FullHolderRead9410.ask9410(mint)   // V5.0.9410 — still unanswered: read the coin's whole holder list once
+                        if (!HolderMemory9727.empty(mint, System.currentTimeMillis())) FullHolderRead9410.ask9410(mint)   // V5.0.9410 — still unanswered: read the coin's whole holder list once
                     }
                     waits9401.addLast(System.currentTimeMillis() - at)
                     while (waits9401.size > 500) waits9401.pollFirst()
@@ -151,6 +153,23 @@ object OnChainHolderConcentration7379 {
 
     fun observation8522(mint: String, maxAgeMs: Long = TTL_MS, fresh9410: Boolean = false): Observation8522? {
         if (mint.isBlank()) return null
+        val now = System.currentTimeMillis()
+        cache[mint]?.let { if (usable8522(it, now, maxAgeMs)) return it }
+        if (HolderMemory9727.empty(mint, now)) return null   // V5.0.9727 — nobody holds it and nobody has traded it since: still so
+        // V5.0.9727 — one read a coin at a time: a second caller takes the answer of the read already on the wire
+        val mine = java.util.concurrent.FutureTask { read9727(mint, maxAgeMs, fresh9410) }
+        val running = reading9727.putIfAbsent(mint, mine)
+        if (running != null) {
+            HolderMemory9727.noteJoined()
+            return try { running.get(20, TimeUnit.SECONDS) } catch (_: InterruptedException) { Thread.currentThread().interrupt(); null } catch (_: Exception) { null }
+                ?.takeIf { usable8522(it, System.currentTimeMillis(), maxAgeMs) }
+        }
+        return try { mine.run(); mine.get() } catch (_: java.util.concurrent.ExecutionException) { null } finally { reading9727.remove(mint, mine) }
+    }
+
+    private val reading9727 = ConcurrentHashMap<String, java.util.concurrent.FutureTask<Observation8522?>>()
+
+    private fun read9727(mint: String, maxAgeMs: Long, fresh9410: Boolean): Observation8522? {
         val now = System.currentTimeMillis()
         cache[mint]?.let { if (usable8522(it, now, maxAgeMs)) return it }
         missAt[mint]?.let { if (now - it in 0L until MISS_RETRY_MS) { if (fresh9410) miss9403("doorRecentMiss"); return null } }   // V5.0.9410 — counted
@@ -172,9 +191,13 @@ object OnChainHolderConcentration7379 {
     }
 
     private fun compute(mint: String, fresh9410: Boolean = false): Verdict8418? {
-        val supplyRaw = rpc("getTokenSupply", JSONArray().put(mint), cached = !fresh9410)
-            ?.optJSONObject("value")?.optString("amount", "")
-            ?.toBigIntegerOrNull()?.takeIf { it.signum() > 0 } ?: return miss9403("supply")
+        // V5.0.9727 — the mint's own supply, read by any part of the app inside the caller's window, is not read again
+        val supplyRaw = HolderMemory9727.supply(mint, System.currentTimeMillis(), if (fresh9410) SUPPLY_FRESH_MS_9727 else TTL_MS)
+            ?: rpc("getTokenSupply", JSONArray().put(mint), cached = !fresh9410)
+                ?.also { if (fresh9410) MintSupply8418.accept8418(MintSupply8418.fromTokenSupplyResult8418(mint, it, System.currentTimeMillis())) }
+                ?.optJSONObject("value")?.optString("amount", "")
+                ?.toBigIntegerOrNull()?.takeIf { it.signum() > 0 } ?: return miss9403("supply")
+        val listAsked9727 = (if (fresh9410) System.currentTimeMillis() else listAt9410(mint, false)) - CLOCK_SLACK_MS_9727   // a trade the list may not show counts as later
         val largest = rpc("getTokenLargestAccounts", JSONArray().put(mint), cached = !fresh9410)
             ?.optJSONArray("value") ?: return miss9403("largest")
         val listAt9410 = listAt9410(mint, fresh9410)
@@ -188,14 +211,17 @@ object OnChainHolderConcentration7379 {
             if (addr.isBlank()) { malformed8418++; null } else if (amt.signum() <= 0) null else addr to amt
         }
         if (accounts.isEmpty()) return miss9403("noAccounts")
-        val infos = rpc(
-            "getMultipleAccounts",
-            JSONArray().put(JSONArray(accounts.map { it.first })).put(JSONObject().put("encoding", "jsonParsed")),
-        )?.optJSONArray("value") ?: return miss9403("owners")
-        val owners = accounts.indices.map { i ->
-            infos.optJSONObject(i)?.optJSONObject("data")?.optJSONObject("parsed")
-                ?.optJSONObject("info")?.optString("owner", "").orEmpty()
-        }
+        // V5.0.9727 — a token account keeps its owner: only accounts not seen before are read
+        val ownerOf9727 = HolderMemory9727.owners(accounts.map { it.first }, System.currentTimeMillis()) { unseen ->
+            rpc("getMultipleAccounts", JSONArray().put(JSONArray(unseen)).put(JSONObject().put("encoding", "jsonParsed")))
+                ?.optJSONArray("value")?.let { infos ->
+                    unseen.indices.associate { i ->
+                        unseen[i] to infos.optJSONObject(i)?.optJSONObject("data")?.optJSONObject("parsed")
+                            ?.optJSONObject("info")?.optString("owner", "").orEmpty()
+                    }
+                }
+        } ?: return miss9403("owners")
+        val owners = accounts.map { ownerOf9727[it.first].orEmpty() }
         val programs = ownerPrograms8418(owners.filter { it.isNotBlank() && it !in BURN_OWNERS_8418 && it !in VENUE_AUTHORITIES_8418 && !isOnCurve(it) }.distinct())
         val rows = accounts.indices.map { i ->
             val owner = owners[i]
@@ -203,7 +229,10 @@ object OnChainHolderConcentration7379 {
             Row8418(owner, accounts[i].second, classify8418(owner, programs[owner], read))
         } + List(malformed8418) { Row8418("", BigInteger.ZERO, Holder8418.OWNER_UNREAD) }
         val verdict = verdict8418(supplyRaw, rows, listTruncated = largest.length() >= LARGEST_ACCOUNTS_CAP_8418)
-            ?: return miss9403("noWalletHolders").also { unknown9410(mint, "noWalletHolders", null, rows.size) }   // V5.0.9405 — every listed account a venue, burn or unread owner
+            ?: return miss9403("noWalletHolders").also {
+                // V5.0.9727 — a whole list of venues and burned tokens, every owner read: nobody holds this coin
+                if (largest.length() < LARGEST_ACCOUNTS_CAP_8418 && rows.none { it.kind == Holder8418.OWNER_UNREAD }) HolderMemory9727.noteEmpty(mint, listAsked9727)
+                unknown9410(mint, "noWalletHolders", null, rows.size) }   // V5.0.9405 — every listed account a venue, burn or unread owner
         val pct = decisive8418(verdict)
         if (pct == null) unknown9410(mint, unknownWhy9410(verdict, missingAccounts9410 = owners.count { it.isBlank() }), verdict, rows.size)
         try {
@@ -445,11 +474,15 @@ object OnChainHolderConcentration7379 {
     /** owner -> the program that owns that account ("" when it has no account); a key is absent when it was not read. */
     private fun ownerPrograms8418(owners: List<String>): Map<String, String> {
         if (owners.isEmpty()) return emptyMap()
+        return HolderMemory9727.programs(owners, System.currentTimeMillis()) { unseen -> programsRead9727(unseen) }
+    }
+
+    private fun programsRead9727(owners: List<String>): Map<String, String>? {
         val arr = rpc(
             "getMultipleAccounts",
             JSONArray().put(JSONArray(owners)).put(JSONObject().put("encoding", "base64").put("dataSlice", JSONObject().put("offset", 0).put("length", 0))),
-        )?.optJSONArray("value") ?: return emptyMap()
-        if (arr.length() != owners.size) return emptyMap()
+        )?.optJSONArray("value") ?: return null
+        if (arr.length() != owners.size) return null
         val out = HashMap<String, String>()
         for (i in owners.indices) {
             out[owners[i]] = if (arr.isNull(i)) "" else arr.optJSONObject(i)?.optString("owner", "").orEmpty()

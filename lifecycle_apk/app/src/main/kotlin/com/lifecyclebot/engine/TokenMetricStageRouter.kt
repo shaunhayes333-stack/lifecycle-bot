@@ -99,12 +99,16 @@ object TokenMetricStageRouter {
         // superseded by V5.0.9465 — val now = System.currentTimeMillis()
         // A caller's decision clock also owns the flow, history and launch-age reads in this snapshot.
         val key = stageKey9727(ts)
-        return snapshot(ts, now, EntryFlow8506.provider(ts.mint, now)).also {
+        return if (key == 0L) read9727(ts, now, key) else
+            DecisionAnswers9727.of(DecisionAnswers9727.Metric.STAGE, ts.mint, ts, key, now) { read9727(ts, now, key) }!!
+    }
+
+    private fun read9727(ts: TokenState, now: Long, key: Long): Snapshot =
+        snapshot(ts, now, EntryFlow8506.provider(ts.mint, now)).also {
             // Reading the stage may itself fill an input (a hydrated pool); it is shared only when the inputs held still.
             if (key != 0L && ts.mint.isNotBlank() && stageKey9727(ts) == key)
                 shared9727.set(sharedSlot9727(ts.mint), SharedStage9727(java.lang.ref.WeakReference(ts), ts.mint, now, key, it))
         }
-    }
 
     // V5.0.8950 — every LIVE reading that comes back UNKNOWN is confirmed on chain at once (StageRead8950)
     internal fun snapshot(ts: TokenState, now: Long, flow: EntryFlow8506?): Snapshot = snapshotRead8950(ts, now, flow).also { s ->
@@ -569,8 +573,13 @@ object TokenMetricStageRouter {
             com.lifecyclebot.network.HeliusSolanaScope7819.isSolanaMint7819(mint)
 
     internal fun entryRead8506(ts: TokenState, lane: String, nowMs: Long): Pair<LaneFit, String?> {
-        val flow = EntryFlow8506.forMint(ts.mint, nowMs)
-        val fit = laneFit(ts, lane, nowMs, flow)
+        // V5.0.9727 — every lane of one decision asks this of the same coin: one flow while its tape stands, one stage on it.
+        val tape9727 = com.lifecyclebot.engine.truth.TradeTape8100.state9727(ts.mint)?.stamp ?: 0L
+        val flow = DecisionAnswers9727.of(DecisionAnswers9727.Metric.ENTRY_FLOW, ts.mint, ts, tape9727, nowMs) { EntryFlow8506.forMint(ts.mint, nowMs) }
+        val key = stageKey9727(ts)
+        val stage = if (key == 0L) snapshot(ts, nowMs, flow) else DecisionAnswers9727.of(DecisionAnswers9727.Metric.STAGE_ON_FLOW,
+            ts.mint, ts, 31L * key + (flow?.hashCode() ?: 0), nowMs) { snapshot(ts, nowMs, flow) }!!
+        val fit = laneFit(ts, com.lifecyclebot.engine.cortex.LaneCheatSheet8323.key8323(lane), nowMs, flow, stage)
         return fit to entryWait8506(fit, flow)
     }
 

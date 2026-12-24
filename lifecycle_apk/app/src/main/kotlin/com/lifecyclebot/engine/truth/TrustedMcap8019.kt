@@ -54,7 +54,12 @@ object TrustedMcap8019 {
      * The supply [ts] is capped on: the mint account's verified whole-token supply, else 0.0 (UNKNOWN; a chain read is
      * requested). superseded by V5.0.8418 — was "1e9 for a pump.fun curve mint", a suffix guess.
      */
-    fun supplyFor8019(ts: TokenState): Double {
+    fun supplyFor8019(ts: TokenState): Double =   // V5.0.9727 — a coin's supply is asked once in a decision
+        com.lifecyclebot.engine.DecisionAnswers9727.of(com.lifecyclebot.engine.DecisionAnswers9727.Metric.MCAP_SUPPLY, ts.mint, ts) {
+            readSupply9727(ts)
+        } ?: 0.0
+
+    private fun readSupply9727(ts: TokenState): Double {
         val verified = try { MintSupply8418.wholeOrRequest8418(ts.mint) } catch (_: Throwable) { 0.0 }
         if (verified > 0.0) {
             try { MintSupply8418.stamp8418(ts) } catch (_: Throwable) {}

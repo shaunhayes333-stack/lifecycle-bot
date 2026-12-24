@@ -40,7 +40,7 @@ object LaunchLifecycle8136 {
         val devSold: Boolean,
         val createMultiple: Double?,
         val fade: Boolean,
-        /** V5.0.9727 — the coin holds a base of its own ([StrategyMove8153.baseHigh9727]). */
+        /** V5.0.9727 — the coin holds a base of its own ([StrategyMove8153.baseHighOf9727]). */
         val based9727: Boolean = false,
     )
 

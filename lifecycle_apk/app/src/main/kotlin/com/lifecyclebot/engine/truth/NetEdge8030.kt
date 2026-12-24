@@ -423,9 +423,8 @@ object NetEdge8030 {
             bars.minOf { minOf(it.lowUsd.takeIf { l -> l > 0.0 } ?: it.priceUsd, it.priceUsd) },
             maxOf(bars.maxOf { maxOf(it.highUsd, it.priceUsd) }, price8529.takeIf { it.isFinite() } ?: 0.0),
             price8529.takeIf { it.isFinite() && it > 0.0 } ?: bars.maxByOrNull { it.ts }!!.priceUsd)
-        // V5.0.9727 — a coin that has built a base starts a new move: the run into the base is not taken off it (based9727)
-        val based9727 = pos8529 != null && StrategyMove8153.based9727(bars.map { b ->
-            Triple(b.ts, minOf(b.lowUsd.takeIf { it > 0.0 } ?: b.priceUsd, b.priceUsd), maxOf(b.highUsd, b.priceUsd)) }, price8529, nowMs)
+        // V5.0.9727 — a coin that has built a base starts a new move: the run into the base is not taken off it (basedOnBars9727)
+        val based9727 = pos8529 != null && StrategyMove8153.basedOnBars9727(bars, price8529, nowMs)
         val spentPos9727 = if (based9727) null else pos8529
         if (based9727) try { PipelineHealthCollector.labelInc("BASE_STARTS_NEW_MOVE_9727") } catch (_: Throwable) {}
         // Freeze both numbers from this observation. The unspent target is a shadow comparison only.

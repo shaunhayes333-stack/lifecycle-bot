@@ -20,7 +20,7 @@ class Aate9727OwnBarTest {
     }
 
     @Test fun `no lane score reads the win rate as a bar or refuses on a name`() {
-        val shit = src("v3/scoring/ShitCoinTraderAI.kt")
+        val shit = src("v3/scoring/ShitCoinTraderAI.kt").lineSequence().filterNot { it.trim().startsWith("//") }.joinToString("\n")
         assertFalse(shit.contains("WrRecoveryPartial.minScoreFloor") || shit.contains("\"PATTERN_CATASTROPHIC_VETO"))
         assertTrue(shit.contains("scoreBar9515(minScore, personalityFloorBias)"))
         assertTrue(src("engine/truth/NativeScoreFloor8528.kt").contains("minOf(learned9727, bootstrap)"))

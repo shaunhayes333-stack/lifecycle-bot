@@ -1014,6 +1014,12 @@ object TradeTape8100 {
         }
         return false
     }
+    /** V5.0.9727 — a coin's tape as it stands: ([stamp]: changes with every print kept or dropped, [lastAtMs]). Null without a tape. */
+    class TapeState9727(val stamp: Long, val lastAtMs: Long)
+    fun state9727(mint: String): TapeState9727? {
+        val q = tapes[mint] ?: return null
+        return synchronized(q) { TapeState9727((System.identityHashCode(q).toLong() shl 32) or (q.version9727 and 0xffffffffL), q.lastAtMs()) }
+    }
     fun tradesAcrossMinutes9727(mint: String, nowMs: Long, windowMs: Long, need: Int): Boolean {
         val q = tapes[mint] ?: return false
         return synchronized(q) { tradesAcrossMinutesOf9727(q, nowMs, windowMs, need) }
@@ -1373,6 +1379,12 @@ object TradeTape8100 {
         val q = tapes[mint] ?: return null
         val t = synchronized(q) { if (q.size > 0) q.materialize(q.size - 1) else null } ?: return null
         return t.takeIf { it.priceSol.isFinite() && it.priceSol > 0.0 && it.atMs > 0L }
+    }
+
+    /** V5.0.9727 — when somebody last traded [mint], whatever a second source says of the price; null without a trade. */
+    internal fun lastExecutedAt9727(mint: String): Long? {
+        val q = tapes[mint] ?: return null
+        return synchronized(q) { (q.size - 1 downTo 0).firstOrNull { !q.isPriceOnlyAt(it) }?.let { q.atMsAt(it) } }
     }
 
     /** A source-timed executed witness, not a receipt-stamped unknown or a synthetic reserve price. */

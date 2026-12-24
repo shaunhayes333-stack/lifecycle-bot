@@ -4715,7 +4715,7 @@ class GoldenTapeRegressionTest {
         val shit = java.io.File("src/main/kotlin/com/lifecyclebot/v3/scoring/ShitCoinTraderAI.kt").readText()
         assertTrue("V5.0.4255: SemanticPatternGraph must expose cached entryBias readback with no API/hot-path provider call", graph.contains("fun entryBias") && graph.contains("querySimilar") && graph.contains("No API, no hard block") && !graph.contains("OkHttpClient"))
         assertTrue("V5.0.4255/4278: ShitCoin entry must consume semantic readback as bounded score/size soft-shape", shit.contains("SHITCOIN_DNA_SEMANTIC_ENTRY_READBACK_4278") && shit.contains("SemanticPatternGraph.entryDnaBias") && shit.contains("semanticEntrySizeMult4255"))
-        assertTrue("V5.0.4255: semantic negative memory must not create a hard threshold block", graph.contains("avgPnl <= -15.0 -> EntryBias(0.94, -4") && graph.contains("It remains advisory: a -4 on a score, not a veto.") && shit.contains("if (semanticBias.scoreDelta > 0)"))
+        assertTrue("V5.0.4255: semantic negative memory must not create a hard threshold block", graph.contains("avgPnl <= -15.0 -> EntryBias(0.94, -4") && graph.contains("It remains advisory: a -4 on a score, not a veto.") && shit.contains("LearntBars9515.groupNudge9727(semanticBias.scoreDelta)"))
     }
 
     @Test
@@ -7804,7 +7804,7 @@ class GoldenTapeRegressionTest {
         assertTrue("V5.0.6476: cached replay must expire on event mutation", econ.contains("eventVersion.incrementAndGet()") && replay.contains("it.eventVersion == try"))
         assertTrue("V5.0.6476: forced close sweep must iterate and release real occupancy rows", occ.contains("fun snapshotEntries()") && sweep.contains("FORCED_CLOSE_SLOT_RELEASED_BY_SWEEP_6476") && sweep.contains("markClosed(entry.mode, entry.mint)"))
         assertTrue("V5.0.6476: losing pattern accumulator must be 64-bit and live decisions mode-local", loss.contains("LongArray(3)") && loss.contains("if (RuntimeModeAuthority.isLive()) liveCache else cache"))
-        assertTrue("V5.0.6476: finalized mux must carry position mode proof and reject non-terminal events", bus.contains("val proofState: String") && bus.contains("!env.terminal") && rich.contains("one terminal identity across the rich 6450 event"))
+        assertTrue("V5.0.6476: finalized mux must carry position mode proof and reject non-terminal events", bus.contains("val proofState: String") && bus.contains("!given.terminal") && rich.contains("one terminal identity across the rich 6450 event"))
         assertFalse("V5.0.6476: partial paper sells must not publish finalized bus events", java.io.File("src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalPaperTerminalBridge6469.kt").readText().contains("tradeId = idKey" + ","))
     }
 
@@ -13499,7 +13499,7 @@ class GoldenTapeRegressionTest {
         assertTrue(fdg.contains("TradeHistoryStore.liveDecisive7706()"))
         assertTrue(fdg.contains("val canonicalDecisive = canonicalWins7706 + (liveDecisive7706?.losses ?: canonicalLearning?.totalLosses ?: 0)"))
         val shit = java.io.File("src/main/kotlin/com/lifecyclebot/v3/scoring/ShitCoinTraderAI.kt").readText()
-        assertTrue(shit.contains("WrRecoveryPartial.minScoreFloor(\"SHITCOIN\")"))
+        assertFalse(shit.lineSequence().any { !it.trim().startsWith("//") && it.contains("WrRecoveryPartial.minScoreFloor(") })   // V5.0.9727 — superseded: the lane's win rate is no coin's bar
         assertFalse(shit.contains("WrRecoveryPartial.minScoreFloor() }"))
 
         // 5. The doctrine's position never undercuts the routable minimum.

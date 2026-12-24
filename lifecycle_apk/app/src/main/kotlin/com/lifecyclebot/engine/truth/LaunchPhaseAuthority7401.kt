@@ -216,7 +216,7 @@ object LaunchPhaseAuthority7401 {
         val pumpedThenReversed7425 = LaunchPriceTruth9308.pumpedThenReversed(hourlyChange9308, acute5m7425)
         // V5.0.9727 §A_BASE_STARTS_A_NEW_LIFE (P1-04) — the session peak is never forgotten, so a coin once 20 % under it read
         // POST_PUMP_FADE for the rest of its life: -25 on the V3 score, -10 in MOONSHOT, its breakout tactics zeroed, however long
-        // it had since held a base. A coin on a base ([StrategyMove8153.baseHigh9727]) is measured from the base's own high: under
+        // it had since held a base. A coin on a base ([StrategyMove8153.baseHighOf9727]) is measured from the base's own high: under
         // 80 % of THAT it is falling again. A sharp five-minute fall, a developer sale and a pump just reversed still fade it.
         val underPeak9727 = protectiveRatio9476 < 0.80 || peakPos < 0.80
         val basePos9727 = if (!underPeak9727 || age <= 180_000L) null else try {
