@@ -1,12 +1,12 @@
 {
-  "version": "5.0.9722",
-  "baseline": "c63e27435d803c7a9b28e805d18527f76bca087c",
+  "version": "5.0.9723",
+  "baseline": "3508eda3dec3e13d4c6cb1eb8cb19e1c3e30dbeb",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "The bot traded nothing on 24 December because 47 saved live rows from November, which no wallet or canonical record backs, held every live-stream slot and kept one emergency sale looping against the wallet endpoints while Helius refused the key. Dropping a row only when the wallet is proven not to hold the coin frees the streams and the endpoints for coins being decided. The Helius refusal itself is not fixed by code.",
+  "hypothesis": "On 24 December every chain stream went dark with one refused Helius key, so coins being decided had no trade data. The same logs are served free by the public Solana node: reading launches, graduations and pool creations there first, and moving the per-coin socket there while Helius refuses, keeps the decision data arriving and spends no credits. That more data makes the trades profitable is not shown.",
   "authority": {
-    "entry": "None added, removed or changed. The wallet-blind door stands.",
-    "exit": "A live row with no canonical row, proven absent from the wallet, is dropped instead of asked to sell; a sale no position backs repeats every 10 s after 20 quick tries. Stops, locks and sale clocks of canonical positions are unchanged.",
-    "accounting": "None. A dropped leftover books no trade and teaches nothing."
+    "entry": "No gate, score or size changes. A launch or graduation can now be admitted from the chain itself through the same intake as PumpPortal, once per coin.",
+    "exit": "None changed. Held coins keep their per-coin trades while Helius refuses the key.",
+    "accounting": "None. Free-node bytes are no longer counted as Helius credits."
   },
   "regression_risks": [
     "The ladder seal is called but not assigned: check each live lot's stake is unchanged against 5.0.9712 and the rung rows still reconcile.",
@@ -17,20 +17,21 @@
     "The hours file grows by up to 200 runner traces and the kept charts. If a record cannot be read it is left out and counted (HOURS_RUNNER_TRACE_FAILED_9719, HOURS_RUNNER_CHART_FAILED_9719); the hours rows are written first and stay.",
     "A chain-costed coin that keeps falling now sells at its lane's real stop, up to 10 % lower in price than before. Compare each ONCHAIN_COST_8024 lot's fill, quote and sale on the phone; roll back if an entry price sits below its own quote by more than the route's slippage.",
     "The growth log starts again under a new key and may skip a real close delivered more than an hour late whose seal was lost. Compare its closes with the live journal on the next report.",
-    "A held coin could lose its runtime row if a complete wallet read missed it. The rule needs a complete read an hour newer than the entry, no canonical row, no unresolved transaction and no freeze, and the wallet reconciler adopts a held coin again; check every LEFTOVER_HOLD_RETIRED_9722 mint against the wallet and roll back if one was held."
+    "A held coin could lose its runtime row if a complete wallet read missed it. The rule needs a complete read an hour newer than the entry, no canonical row, no unresolved transaction and no freeze, and the wallet reconciler adopts a held coin again; check every LEFTOVER_HOLD_RETIRED_9722 mint against the wallet and roll back if one was held.",
+    "The public node promises no uptime and limits connections: compare ownFeed9723 launches with PumpPortal's, count reconnects per hour, and roll back if a coin PumpPortal named is missing from intake or if held coins lose their stream longer than on the parent."
   ],
   "metrics": {
     "discovery": {
-      "mechanism": "Leftover rows no longer take the live-stream slots of coins being decided.",
-      "measure": "Per token: full mint, facts at 15 s, creator, ticker origin, score, pick, two trades at live costs, and what became of each pick (not sent, sent, landed).",
-      "acceptance": "Rows reconcile to the hunter's graded coins and picks one for one; no row decides anything; no unproven end is booked.",
-      "missing": "No phone report for this build. Live effect unproven."
+      "mechanism": "Launches, graduations and pool creations are also read from the free node; the first source to name a coin admits it.",
+      "measure": "Per token: full mint, which source named it first, and the time between the two.",
+      "acceptance": "Every coin PumpPortal names is still admitted; no coin is admitted twice.",
+      "missing": "No phone report for this build. Coverage was measured from a Linux client over minutes."
     },
     "buys": {
-      "mechanism": "Fewer reads against the free wallet endpoints, so the wallet can be read and the unchanged wallet-blind door can open.",
+      "mechanism": "Coins being decided keep their trade tape while Helius refuses the key.",
       "measure": "Per token and lot: full mint, lane, first-heard clock, the held reason and the fill or refusal.",
       "acceptance": "Every safety, sellability, economics, price-band and slippage refusal unchanged; no paired winner lost and no unexplained loss added among coins that previously deferred.",
-      "missing": "No phone report for this build. Live effect unproven."
+      "missing": "No live fills on this build. Whether the buys are better is unproven."
     },
     "decision_delay": {
       "mechanism": "No direct change in this build.",
@@ -177,6 +178,7 @@
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeardClock9075.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeldExitQuote8189.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeldHotMarkAuthority7419.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeliusCreditEconomy7881.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HoursSlim9597.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HunterSelf9462.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaneAuthority8577.kt",
@@ -205,9 +207,13 @@
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradePlan7739.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TreeRanker8737.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/ChainLaunchFeed8179.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusCurveTape8354.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusEnhancedWS.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusSocketShare8191.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusWebSocket.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/ObservationFanout8527.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/OwnFeed9723.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/PumpFunWS.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/PumpMints9105.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/PythHermesStream.kt",
@@ -323,6 +329,9 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9708PooledRecordOnlyTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9718SameAnswerLessGarbageTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9719HoursRunnerRecordsTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9720EntryPriceWithoutFeesTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9721OldCloseTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9722LeftoverHoldTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/GoldenTapeRegressionTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/HistoricalSourceContracts9330.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/LiveJournalParentTest.kt",
@@ -334,6 +343,7 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/truth/FinalityReceiptFlushTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/truth/ReceiptRetryCacheTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/Aate8527ObservationFanoutTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/Aate9723OwnFeedTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/v3/risk/FatalRiskCheckerTest.kt",
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
@@ -346,23 +356,22 @@
     "tools/build_evidence.py",
     "tools/no_regression.py",
     "tools/paired_evidence.py",
-    "tools/test_no_regression.py",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9720EntryPriceWithoutFeesTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9721OldCloseTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9722LeftoverHoldTest.kt"
+    "tools/test_no_regression.py"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9722LeftoverHoldTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DataOrchestrator.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9722LeftoverHoldTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DiagnosisBrief8438.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9722LeftoverHoldTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9722LeftoverHoldTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LeftoverHold9722.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9722LeftoverHoldTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalPositionAuthority6441.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9722LeftoverHoldTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/SolanaWallet.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9722LeftoverHoldTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DataOrchestrator.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/Aate9723OwnFeedTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PipelineHealthCollector.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/Aate9723OwnFeedTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeliusCreditEconomy7881.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/Aate9723OwnFeedTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/ChainLaunchFeed8179.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/Aate9723OwnFeedTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusCurveTape8354.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/Aate9723OwnFeedTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusSocketShare8191.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/Aate9723OwnFeedTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusWebSocket.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/Aate9723OwnFeedTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/OwnFeed9723.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/Aate9723OwnFeedTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/PumpFunWS.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/Aate9723OwnFeedTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "c15e99902ba61cbd68ae962ec5829ced99a19b7fe99f1c5c39b0b9ae4bbdb7ad",
+    "tested_change": "882309c11516425129c6b63ff83f61873fab0aa027a3b077b2cf2628a81e55a6",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],

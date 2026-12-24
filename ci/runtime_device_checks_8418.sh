@@ -372,6 +372,10 @@ cr=$(crashes_since "$M") || { rs_ok=0; rs_detail+="crash/ANR after restart: $cr;
 if pipeline_report "$OUT/report_after_restart.txt" && rd=$(h report "$OUT/report_after_restart.txt" --require-restore --before "$OUT/report_before_restart.txt"); then :; else
     rs_ok=0; rd="$(h report "$OUT/report_after_restart.txt" --require-restore --before "$OUT/report_before_restart.txt" 2>&1 | head -c 300)"; rs_detail+="report: $rd; "
 fi
+# V5.0.9723 — a death while the report is built counts too (5.0.9722 died there and this check passed)
+cr=$(crashes_since "$M") || { rs_ok=0; rs_detail+="crash/ANR while the report was built: $cr; "; }
+pd=$(h platform-deaths "$OUT/crash_probe.txt" || true)
+[ -z "$pd" ] || { echo "::warning::the emulator's Android 11 compiler queue overflowed and ended the app: $pd"; rs_detail+="platform death (Android 11 compiler queue): ${pd:0:160}; "; }
 pid=$(app_pid)
 [[ "$pid" =~ ^[0-9]+$ ]] || { rs_ok=0; rs_detail+="process not alive at end; "; }
 record restart "$([ $rs_ok -eq 1 ] && echo PASS || echo FAIL)" \
@@ -383,7 +387,9 @@ echo "::endgroup::"
 echo "::group::V5.0.8866 memory map: heap dump -> class names and sizes only"
 M=$(mark)
 PIDH=$(app_pid)
-adb shell am start -W -n "$PKG/com.lifecyclebot.ui.PipelineHealthActivity" --ez aate_heap_map_8866 true >/dev/null 2>&1 || true
+# V5.0.9723 — a new task (NEW_TASK|MULTIPLE_TASK): with this screen already on top Android refused the launch (INTENT_FAILED)
+# and the request never reached the app
+adb shell am start -W -f 0x18000000 -n "$PKG/com.lifecyclebot.ui.PipelineHealthActivity" --ez aate_heap_map_8866 true >/dev/null 2>&1 || true
 hm_ok=0; hm_detail="no HEAP_MAP_WRITTEN_8866 line within 480s"
 deadline=$((SECONDS + 480))
 while [ "$SECONDS" -lt "$deadline" ]; do

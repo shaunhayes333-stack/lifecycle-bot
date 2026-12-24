@@ -1049,6 +1049,113 @@ object PumpFunWS {
         ws = client?.newWebSocket(req, listener)
     }
 
+    // V5.0.9723 — launches and graduations now arrive from two sources (PumpPortal and the bot's own free feed, OwnFeed9723). Both
+    // use the one reader below; the first to name a coin admits it and the second adds nothing.
+    private val heardFirst9723 = object : LinkedHashMap<String, Boolean>(1_024, 0.75f, false) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Boolean>?): Boolean = size > 8_192
+    }
+    private fun firstHeard9723(key: String): Boolean = synchronized(heardFirst9723) { heardFirst9723.put(key, true) == null }
+
+    /** V5.0.9723 — a launch read from the chain, in PumpPortal's create-frame fields. True when it was the first to bring the coin. */
+    fun offerCreate9723(frame: JSONObject): Boolean = running.get() && try { launchFrame9723(frame, fromPumpPortal = false) } catch (_: Throwable) { false }
+
+    /** V5.0.9723 — a graduation read from the chain. True when it was the first to report it. */
+    fun offerMigration9723(mint: String): Boolean = running.get() && try { graduationFrame9723(mint, fromPumpPortal = false) } catch (_: Throwable) { false }
+
+    private fun launchFrame9723(j: JSONObject, fromPumpPortal: Boolean): Boolean {
+        val mint = j.optString("mint", "")
+        val symbol = j.optString("symbol", "?")
+        val name = j.optString("name", "?")
+        val marketCapSol = j.optDouble("marketCapSol", 0.0)
+        if (mint.isBlank()) return false
+        if (!firstHeard9723(mint)) {   // the other source already brought this launch: admitted once, on the first frame
+            if (fromPumpPortal) PumpDataCost9513.heard9513(mint, PumpDataCost9513.Heard9513.PUMPPORTAL)
+            return false
+        }
+        // V5.0.7401 — creator identity is launch timing evidence.
+        // Persist it on the fastest create socket BEFORE any
+        // adaptive create throttle or downstream enrichment.
+        try {
+            com.lifecyclebot.engine.OperatorRegistry.set(
+                mint, j.optString("traderPublicKey", "")
+            )
+        } catch (_: Throwable) {}
+        try { com.lifecyclebot.engine.truth.RunnerLlm9230.onCreate9230(mint, name, symbol) } catch (_: Throwable) {}   // V5.0.9230 — the LLM grade's name and ticker
+        // V5.0.8840 — the same creator and create transaction into the launch's chain facts
+        try {
+            com.lifecyclebot.engine.truth.LaunchFacts8840.onCreate8840(
+                mint, j.optString("creator", "").takeIf { it.length in 32..44 }.orEmpty(), j.optString("signature", "")
+            )
+        } catch (_: Throwable) {}
+        // V5.0.7269 — the curve address rides in this payload; keep
+        // it so the mark fan-out can read the curve from chain state
+        // when no aggregator lists the mint. Recorded before the
+        // throttle so a held mint is never left without its key.
+        val curveFrame8657 = pumpCurveFrame8657(j.optString("pool", ""), mint)  // V5.0.8657
+        if (!curveFrame8657) nonPumpCurveFrame8657("CREATE")
+        if (curveFrame8657) try {
+            PumpCurveKeys7269.remember(mint, j.optString("bondingCurveKey", ""))
+        } catch (_: Throwable) {}
+        // V5.0.4168 — PumpPortal WS adaptive throttle. Drops
+        // dust-mcap creates BEFORE they trigger the cascade
+        // (provider proofs, rugcheck, Birdeye/DexScreener
+        // enrichment) that drives the bulk of mobile-data
+        // burn. Threshold rises when watchlist saturates.
+        // V5.0.7279 — the create frame carries the curve's virtual
+        // reserves after the dev buy: the spot price at t=0, from
+        // the same field pair every trade frame carries. Delivered
+        // through the trade callback after intake has created the
+        // token row, so the first mark exists before the first
+        // evaluation instead of after the first aggregator poll.
+        // V5.0.7280 — and remembered as the launch price before the
+        // throttle, so a later ticket's multiple over it is known.
+        val vSol0 = j.optDouble("vSolInBondingCurve", 0.0)
+        val vTok0 = j.optDouble("vTokensInBondingCurve", 0.0)
+        val priceSol0 = if (curveFrame8657 && vSol0.isFinite() && vTok0.isFinite() && vSol0 > 0.0 && vTok0 > 0.0) vSol0 / vTok0 else 0.0
+        try { com.lifecyclebot.engine.truth.AdmissionBirth8144.noteCreateFrame8144(mint) } catch (_: Throwable) {}  // V5.0.8144 — every frame's birth, before the throttle
+        try { com.lifecyclebot.engine.truth.LaunchCohort8173.noteCreateIntake8173(mint, priceSol0.isFinite() && priceSol0 > 0.0) } catch (_: Throwable) {}  // V5.0.8173 — no reserves in the frame: read the curve now
+        if (priceSol0.isFinite() && priceSol0 > 0.0) {
+            try { PumpCurveKeys7269.rememberCreate7280(mint, priceSol0, System.currentTimeMillis()) } catch (_: Throwable) {}
+            // V5.0.7951 — the create frame's reserves are the curve's first liquidity reading.
+            try { com.lifecyclebot.engine.truth.CurveReserves7951.noteFrame7951(mint, vSol0, vTok0) } catch (_: Throwable) {}
+            // V5.0.8136 — the create frame is a PRICE observation (the dev's seed buy is no crowd buyer).
+            try { com.lifecyclebot.engine.truth.LaunchEvidence8136.notePrice8136(mint) } catch (_: Throwable) {}
+        }
+        // V5.0.8118 — remembered for a later admission when the launch enters the proven $10k-$100k band.
+        try { com.lifecyclebot.engine.truth.PumpBandEntry8118.noteCreate8118(mint, symbol, name) } catch (_: Throwable) {}
+        if (fromPumpPortal) PumpDataCost9513.heard9513(mint, PumpDataCost9513.Heard9513.PUMPPORTAL)   // V5.0.9513 — launches heard today
+        if (!com.lifecyclebot.engine.PumpPortalThrottle.allowCreate(marketCapSol)) return true
+        if (fromPumpPortal) createStreamObserved7432.set(true)
+        registerFreshLifecycle7420(mint)
+        if (fromPumpPortal) try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("PUMP_CREATE_STREAM_ACTIVE_7432") } catch (_: Throwable) {}
+        // V5.0.8773 — code audit (discovery F5): the create intake (~1,000 lines, global monitors) ran on this
+        // WebSocket reader thread, so while a scanner or the bot loop held the registry / token-map monitor every
+        // frame queued behind it (creates and held-coin marks late). It runs on its own single thread, in order;
+        // the create's mark follows its admission there. A full queue runs it here, as before (never dropped).
+        val createCb8773 = onNewTokenCb
+        val tradeCb8773 = onTradeCb
+        runCreateIntake8773 {
+            createCb8773?.invoke(mint, symbol, name, marketCapSol)
+            if (priceSol0.isFinite() && priceSol0 > 0.0) {
+                try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("PUMP_CREATE_MARK_EMITTED_7279") } catch (_: Throwable) {}
+                // V5.0.8136 — a mark only: the trade callback's side flag is ignored by its reader and this
+                // emission never reaches the buyer tape (onTradeDetailCb7743 / TradeTape8100 get swaps only).
+                tradeCb8773?.invoke(mint, priceSol0, marketCapSol, true)
+            }
+        }
+        return true
+    }
+
+    private fun graduationFrame9723(mint: String, fromPumpPortal: Boolean): Boolean {
+        if (mint.isBlank() || !firstHeard9723("GRADUATED:$mint")) return false
+        com.lifecyclebot.engine.PumpPortalThrottle.allowMigrate()
+        if (fromPumpPortal) migrationStreamObserved7432.set(true)
+        noteMigrationFrame8307(mint)   // V5.0.8307 — migration evidence for the PumpSwap scope
+        if (fromPumpPortal) try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("PUMP_MIGRATION_STREAM_ACTIVE_7432") } catch (_: Throwable) {}
+        onMigrationCb?.invoke(mint)
+        return true
+    }
+
     private val listener = object : WebSocketListener() {
         override fun onOpen(webSocket: WebSocket, response: Response) {
             reconnectAttempt.set(0)
@@ -1212,91 +1319,10 @@ object PumpFunWS {
                         onTradeCb?.invoke(mint, priceSol, mcapSol, txType == "buy")
                     }
                     txType == "create" || j.has("name") && j.has("symbol") && j.has("mint") -> {
-                        val mint = j.optString("mint", "")
-                        val symbol = j.optString("symbol", "?")
-                        val name = j.optString("name", "?")
-                        val marketCapSol = j.optDouble("marketCapSol", 0.0)
-                        if (mint.isBlank()) return
-                        // V5.0.7401 — creator identity is launch timing evidence.
-                        // Persist it on the fastest create socket BEFORE any
-                        // adaptive create throttle or downstream enrichment.
-                        try {
-                            com.lifecyclebot.engine.OperatorRegistry.set(
-                                mint, j.optString("traderPublicKey", "")
-                            )
-                        } catch (_: Throwable) {}
-                        try { com.lifecyclebot.engine.truth.RunnerLlm9230.onCreate9230(mint, name, symbol) } catch (_: Throwable) {}   // V5.0.9230 — the LLM grade's name and ticker
-                        // V5.0.8840 — the same creator and create transaction into the launch's chain facts
-                        try {
-                            com.lifecyclebot.engine.truth.LaunchFacts8840.onCreate8840(
-                                mint, j.optString("creator", "").takeIf { it.length in 32..44 }.orEmpty(), j.optString("signature", "")
-                            )
-                        } catch (_: Throwable) {}
-                        // V5.0.7269 — the curve address rides in this payload; keep
-                        // it so the mark fan-out can read the curve from chain state
-                        // when no aggregator lists the mint. Recorded before the
-                        // throttle so a held mint is never left without its key.
-                        val curveFrame8657 = pumpCurveFrame8657(j.optString("pool", ""), mint)  // V5.0.8657
-                        if (!curveFrame8657) nonPumpCurveFrame8657("CREATE")
-                        if (curveFrame8657) try {
-                            PumpCurveKeys7269.remember(mint, j.optString("bondingCurveKey", ""))
-                        } catch (_: Throwable) {}
-                        // V5.0.4168 — PumpPortal WS adaptive throttle. Drops
-                        // dust-mcap creates BEFORE they trigger the cascade
-                        // (provider proofs, rugcheck, Birdeye/DexScreener
-                        // enrichment) that drives the bulk of mobile-data
-                        // burn. Threshold rises when watchlist saturates.
-                        // V5.0.7279 — the create frame carries the curve's virtual
-                        // reserves after the dev buy: the spot price at t=0, from
-                        // the same field pair every trade frame carries. Delivered
-                        // through the trade callback after intake has created the
-                        // token row, so the first mark exists before the first
-                        // evaluation instead of after the first aggregator poll.
-                        // V5.0.7280 — and remembered as the launch price before the
-                        // throttle, so a later ticket's multiple over it is known.
-                        val vSol0 = j.optDouble("vSolInBondingCurve", 0.0)
-                        val vTok0 = j.optDouble("vTokensInBondingCurve", 0.0)
-                        val priceSol0 = if (curveFrame8657 && vSol0.isFinite() && vTok0.isFinite() && vSol0 > 0.0 && vTok0 > 0.0) vSol0 / vTok0 else 0.0
-                        try { com.lifecyclebot.engine.truth.AdmissionBirth8144.noteCreateFrame8144(mint) } catch (_: Throwable) {}  // V5.0.8144 — every frame's birth, before the throttle
-                        try { com.lifecyclebot.engine.truth.LaunchCohort8173.noteCreateIntake8173(mint, priceSol0.isFinite() && priceSol0 > 0.0) } catch (_: Throwable) {}  // V5.0.8173 — no reserves in the frame: read the curve now
-                        if (priceSol0.isFinite() && priceSol0 > 0.0) {
-                            try { PumpCurveKeys7269.rememberCreate7280(mint, priceSol0, System.currentTimeMillis()) } catch (_: Throwable) {}
-                            // V5.0.7951 — the create frame's reserves are the curve's first liquidity reading.
-                            try { com.lifecyclebot.engine.truth.CurveReserves7951.noteFrame7951(mint, vSol0, vTok0) } catch (_: Throwable) {}
-                            // V5.0.8136 — the create frame is a PRICE observation (the dev's seed buy is no crowd buyer).
-                            try { com.lifecyclebot.engine.truth.LaunchEvidence8136.notePrice8136(mint) } catch (_: Throwable) {}
-                        }
-                        // V5.0.8118 — remembered for a later admission when the launch enters the proven $10k-$100k band.
-                        try { com.lifecyclebot.engine.truth.PumpBandEntry8118.noteCreate8118(mint, symbol, name) } catch (_: Throwable) {}
-                        PumpDataCost9513.heard9513(mint, PumpDataCost9513.Heard9513.PUMPPORTAL)   // V5.0.9513 — launches heard today
-                        if (!com.lifecyclebot.engine.PumpPortalThrottle.allowCreate(marketCapSol)) return
-                        createStreamObserved7432.set(true)
-                        registerFreshLifecycle7420(mint)
-                        try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("PUMP_CREATE_STREAM_ACTIVE_7432") } catch (_: Throwable) {}
-                        // V5.0.8773 — code audit (discovery F5): the create intake (~1,000 lines, global monitors) ran on this
-                        // WebSocket reader thread, so while a scanner or the bot loop held the registry / token-map monitor every
-                        // frame queued behind it (creates and held-coin marks late). It runs on its own single thread, in order;
-                        // the create's mark follows its admission there. A full queue runs it here, as before (never dropped).
-                        val createCb8773 = onNewTokenCb
-                        val tradeCb8773 = onTradeCb
-                        runCreateIntake8773 {
-                            createCb8773?.invoke(mint, symbol, name, marketCapSol)
-                            if (priceSol0.isFinite() && priceSol0 > 0.0) {
-                                try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("PUMP_CREATE_MARK_EMITTED_7279") } catch (_: Throwable) {}
-                                // V5.0.8136 — a mark only: the trade callback's side flag is ignored by its reader and this
-                                // emission never reaches the buyer tape (onTradeDetailCb7743 / TradeTape8100 get swaps only).
-                                tradeCb8773?.invoke(mint, priceSol0, marketCapSol, true)
-                            }
-                        }
+                        launchFrame9723(j, fromPumpPortal = true)
                     }
                     txType == "migrate" || j.optString("event", "") == "migration" -> {
-                        val mint = j.optString("mint", j.optString("address", ""))
-                        if (mint.isBlank()) return
-                        com.lifecyclebot.engine.PumpPortalThrottle.allowMigrate()
-                        migrationStreamObserved7432.set(true)
-                        noteMigrationFrame8307(mint)   // V5.0.8307 — migration evidence for the PumpSwap scope
-                        try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("PUMP_MIGRATION_STREAM_ACTIVE_7432") } catch (_: Throwable) {}
-                        onMigrationCb?.invoke(mint)
+                        graduationFrame9723(j.optString("mint", j.optString("address", "")), fromPumpPortal = true)
                     }
                 }
             } catch (_: OutOfMemoryError) { NetParseGuard8305.dropOom8305("PUMP_PORTAL")  // V5.0.8305 — never fatal on the reader thread

@@ -138,7 +138,7 @@ jobs:
           for f in "$GITHUB_WORKSPACE"/logcat_full.txt "$GITHUB_WORKSPACE"/logcat_second_start.txt "$GITHUB_WORKSPACE"/device_checks_8418/*.txt "$GITHUB_WORKSPACE"/device_checks_8418/*.log; do
             [ -f "$f" ] || continue
             echo "=== $(basename "$f")"
-            grep -n -E "FATAL EXCEPTION|AndroidRuntime: (java|kotlin|Caused by|\s+at com\.lifecyclebot)|OutOfMemoryError|ANR in com\.lifecyclebot|Reason: |lowmemorykiller|Killing [0-9]+:com\.lifecyclebot|Process com\.lifecyclebot\.aate .* has died|am_proc_died|am_anr|VerifyError|Verifier rejected|StackOverflowError|SERVICE_BOOTSTRAP_(STALL|FAILED)|MAIN_THREAD_BLOCK|ANR_WATCHDOG|main-thread blocked" "$f" \
+            grep -n -E "Fatal signal|exited due to signal 6|F/DEBUG .*(>>> com\.lifecyclebot|Abort message|#0[0-9] pc)|FATAL EXCEPTION|AndroidRuntime: (java|kotlin|Caused by|\s+at com\.lifecyclebot)|OutOfMemoryError|ANR in com\.lifecyclebot|Reason: |lowmemorykiller|Killing [0-9]+:com\.lifecyclebot|Process com\.lifecyclebot\.aate .* has died|am_proc_died|am_anr|VerifyError|Verifier rejected|StackOverflowError|SERVICE_BOOTSTRAP_(STALL|FAILED)|MAIN_THREAD_BLOCK|ANR_WATCHDOG|main-thread blocked" "$f" \
               | cut -c1-420 | tail -n 60 || true
           done
           if [ -d "$GITHUB_WORKSPACE/runtime_anr" ]; then

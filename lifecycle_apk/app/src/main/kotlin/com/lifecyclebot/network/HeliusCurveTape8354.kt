@@ -386,7 +386,8 @@ object HeliusCurveTape8354 {
             }
             val affordable = programAffordable8354(programCreditsToday(), bytesLastMinute, dayFraction(nowMs), over, budget = dailyCredits8731())
             val enhancedOk = try { HeliusEnhancedWS.enhancedOk8354() } catch (_: Throwable) { false }
-            val sharedUp = sharedLogsEligible8509(HeliusSocketShare8191.attached8191(), logsRefusedUntilMs8509, nowMs)
+            // V5.0.9723 — every pump.fun trade is 21 MB a minute: on the free node the tape stays per coin (its trades are complete there).
+            val sharedUp = !OwnFeed9723.coinSocketFree && sharedLogsEligible8509(HeliusSocketShare8191.attached8191(), logsRefusedUntilMs8509, nowMs)
             val (src, tr) = decide8354(pumpPortalOn, level, inHold, affordable, enhancedOk, sharedUp)
             why = fallbackWhy8354(src, pumpPortalOn, inHold, affordable, over, level, tr)
             apply(src, tr, nowMs)
@@ -429,7 +430,7 @@ object HeliusCurveTape8354 {
         val pumpPortalOn = try { PumpFunWS.tradeStreamDelivering8462(nowMs) } catch (_: Throwable) { false }   // V5.0.8462
         val enhancedOk = try { HeliusEnhancedWS.enhancedOk8354() } catch (_: Throwable) { false }
         val inHold = nowMs < fallbackUntilMs
-        val (src, tr) = decide8354(pumpPortalOn, level, inHold, true, enhancedOk, HeliusSocketShare8191.attached8191())
+        val (src, tr) = decide8354(pumpPortalOn, level, inHold, true, enhancedOk, !OwnFeed9723.coinSocketFree && HeliusSocketShare8191.attached8191())
         why = fallbackWhy8354(src, pumpPortalOn, inHold, true, false, level, tr)
         apply(src, tr, nowMs)
     }
