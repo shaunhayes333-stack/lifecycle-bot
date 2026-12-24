@@ -2,6 +2,10 @@
 
 **Owner reaffirmed: 7 December 2026, Australia/Brisbane. Status: OPEN.**
 
+**24 December 2026 · 9725 · OPEN** Live stake: 29 of 29 live orders were cut to about 0.0103 SOL by their lane's losing record. The owner chose 17 % of the balance; lane and setup records no longer size an order (R200 supersedes R142 and R190). The last 46 matched lots lose more SOL at that size, so entries and exits still have to earn it. Close when each live lot's sealed size and its cap are read from `balanceStake9725` on the phone and graded per lot.
+
+**24 December 2026 · 9725 · OPEN** Late picks: trades reached the phone 15 to 30 s late on the runs with dropped Helius connections. Every pump.fun trade now comes first from the free node on its own compressed socket, where a slipping connection gets a successor before it ends (R198, R06 amended). 9724 failed its smoke run on paper books: the orphan repair wrote second copies of sales still being written back; it now waits for that repair (R199). Close on `freeTape9725` arrival times and on the lag of each hunter pick row on the phone.
+
 **24 December 2026 · 9724 · OPEN** Runner hunter: a pooled record had set its lag limit to 0 s and no pick was sent; the 15 s limit on each pick's own clock is back (R107 amended). Close on landed hunter lots, row by row. Late buys and profit locks: a live buy waits on a coin whose own last hour stayed inside 4 % (R196), and a lock refused before signing asks again at once (R197). Source and controlled tests only; close on the phone's flat-hour grades and on lock sales landing at or above their floor. Still open: slow landings (`7wqLRb`, 191 s), hunter picks arriving late, repeated wallet reads.
 
 **20 December 2026 · 9645 · OPEN** The owner’s 01–60 directive extends all existing IDs. Compare against 9644 at `0bf026832` and preserve the scheduled corpus refresh. Test per-mint review timing, stale-mark refresh, entry and exit lineage, economic recovery, learning and memory together. Retain failed, missed, manual and censored controls. Acceptance still requires device, receipt, latency and after-cost equity evidence.

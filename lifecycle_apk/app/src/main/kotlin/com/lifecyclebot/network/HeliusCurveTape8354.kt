@@ -67,7 +67,8 @@ object HeliusCurveTape8354 {
     private const val LOGS_ID_BASE_8354 = 900_000_000
 
     enum class Source8354 { PUMPPORTAL, HELIUS_PROGRAM, HELIUS_PER_MINT, OFF }
-    enum class Transport8354 { ENHANCED, LOGS, NONE }
+    // V5.0.9725 — FREE_NODE: the same program stream from the free node, compressed, on its own socket (FreeTape9725)
+    enum class Transport8354 { ENHANCED, LOGS, FREE_NODE, NONE }
 
     // ── pure ──
 
@@ -284,6 +285,7 @@ object HeliusCurveTape8354 {
         val ack = when (transport) {
             Transport8354.ENHANCED -> try { HeliusEnhancedWS.curveSubState8354() == "ACK" } catch (_: Throwable) { false }
             Transport8354.LOGS -> logsSubId >= 0L || eaSubId9513 >= 0L   // V5.0.9513 — either mention carries the tape
+            Transport8354.FREE_NODE -> FreeTape9725.carries(nowMs)
             Transport8354.NONE -> false
         }
         val selectedAge = (nowMs - transportSelectedAt8751).coerceAtLeast(0L)
@@ -372,6 +374,15 @@ object HeliusCurveTape8354 {
             heldSet = held.toSet(); nearSet = near.toSet(); watch = watchlist; perMint = perMintAsk
             installShare()
             rollClocks(nowMs)
+            // V5.0.9725 — while the free node delivers every pump.fun trade, Helius is not asked for the same stream: no credits, no
+            // byte governor. The moment it does not, the choice below is made as before.
+            FreeTape9725.tick(nowMs)
+            if (FreeTape9725.carries(nowMs)) {
+                why = "-"
+                apply(Source8354.HELIUS_PROGRAM, Transport8354.FREE_NODE, nowMs)
+                rehomePending8751(nowMs)
+                return
+            }
             // V5.0.8462 — PumpPortal carries the tape only while it delivers (switch on is not enough: 8457 wallet unfunded).
             val pumpPortalOn = try { PumpFunWS.tradeStreamDelivering8462(nowMs) } catch (_: Throwable) { false }
             // V5.0.8399 — the program curve tape has its own byte governor (programAffordable8354): only the HARD day cap stops it.
@@ -444,7 +455,8 @@ object HeliusCurveTape8354 {
         else { enhFrames8829.incrementAndGet(); enhBytes8829.addAndGet(bytes.toLong()) }
         bytesToday.addAndGet(bytes.toLong())
         try { DataBudget9369.noteProgramTape9429(bytes.toLong(), nowMs) } catch (_: Throwable) {}   // V5.0.9429 — counted apart from the budget
-        if (bytesMinute.addAndGet(bytes.toLong()) > highBytesPerMin8731(dailyCredits8731()) && transport != Transport8354.NONE) stepDownNow(nowMs)
+        if (bytesMinute.addAndGet(bytes.toLong()) > highBytesPerMin8731(dailyCredits8731()) &&
+            transport != Transport8354.NONE && transport != Transport8354.FREE_NODE) stepDownNow(nowMs)   // V5.0.9725 — the last Helius frames after the free node took over
     }
 
     // ── decoded trades ──
@@ -976,7 +988,7 @@ object HeliusCurveTape8354 {
     // valid-print coverage under overload remains an explicit runtime acceptance check.
     internal const val LOGS_QUEUE_CAP_9247 = 4_096
     internal const val PROGRAM_DATA_9420 = "Program data: "
-    private class QueuedLogsFrame9654(val text: String, val arrivedMs: Long)
+    private class QueuedLogsFrame9654(val text: String, val arrivedMs: Long, val link9725: Long = 0L)
     internal class ParsedLogsFrame9654(val sig: String, val logs: ArrayList<String>)
     private val noEventFrames9420 = AtomicLong(0L)
     private val logsDropped9247 = AtomicLong(0L)
@@ -1024,16 +1036,21 @@ object HeliusCurveTape8354 {
         return null
     }
 
-    private fun enqueueLogs9247(text: String, arrivedMs: Long) {
+    /** V5.0.9725 — FreeTape9725's reader: one frame of the free node's program stream, read by the same worker as Helius's. */
+    internal fun onFreeFrame9725(text: String, arrivedMs: Long, link: Long) = enqueueLogs9247(text, arrivedMs, link)
+
+    private fun enqueueLogs9247(text: String, arrivedMs: Long, link9725: Long = 0L) {
         if (LogsEnvelope9290.failed(text)) {
             failedTx.incrementAndGet()
-            logsFailed8829.incrementAndGet()
+            if (link9725 == 0L) logsFailed8829.incrementAndGet()
             return
         }
         // V5.0.9420 — a frame with no "Program data: " line carries no CreateEvent or TradeEvent (creates8840 / tradesInLogs8354
         // decode only such lines): it is counted and never queued or parsed.
         if (!text.contains(PROGRAM_DATA_9420)) { noEventFrames9420.incrementAndGet(); return }
-        logsQueue9247.offer(QueuedLogsFrame9654(text, arrivedMs))
+        // V5.0.9725 — a free-node frame carries its connection; every other frame is queued as before.
+        if (link9725 == 0L) logsQueue9247.offer(QueuedLogsFrame9654(text, arrivedMs))
+        else logsQueue9247.offer(QueuedLogsFrame9654(text, arrivedMs, link9725))
         if (logsWorker9247 == null) startLogsWorker9247()
     }
 
@@ -1052,7 +1069,9 @@ object HeliusCurveTape8354 {
                     if (fast != null) {
                         val nowMs = System.currentTimeMillis()
                         creates8840(fast.logs, fast.sig, nowMs)
-                        for (ev in tradesInLogs8354(fast.logs)) onTradeEvent8354(ev, fast.sig, nowMs)
+                        val trades = tradesInLogs8354(fast.logs)
+                        trades.firstOrNull()?.let { FreeTape9725.noteArrival(it.timestampSec, arrivedMs, frame.link9725) }
+                        for (ev in trades) onTradeEvent8354(ev, fast.sig, nowMs)
                     } else {
                         val o = NetParseGuard8305.parseObject8305("CURVE_TAPE_8354", text, NetParseGuard8305.FRAME_CAP_TX_8305)
                         val value = o?.optJSONObject("params")?.optJSONObject("result")?.optJSONObject("value")

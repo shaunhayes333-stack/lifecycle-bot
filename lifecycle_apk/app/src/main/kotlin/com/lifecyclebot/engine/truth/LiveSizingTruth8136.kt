@@ -82,6 +82,12 @@ object LiveSizingTruth8136 {
             "LANE_PORTFOLIO_ENVELOPE_CAP_8153" in d.labels -> return "LANE_PORTFOLIO_ENVELOPE"
             "TRADEABLE_CASH_CAP_8153" in d.labels -> return "TRADEABLE_CASH"
         }
+        // V5.0.9725 (R200) — a balance stake is cut only by the caps above, depth or the lane's position cap.
+        if (BalanceStake9725.LABEL_9725 in d.labels) return when {
+            "LIQUIDITY_IMPACT_CAP_7807" in d.labels -> "LIQUIDITY"
+            "LANE_MAX_POSITION_CAP_7807" in d.labels -> "LANE_CAP"
+            else -> "BALANCE_STAKE"
+        }
         if (sz == null) {
             return when {
                 i.upstreamSol > 0.0 && d.sizeSol >= i.upstreamSol - eps -> "UPSTREAM_PROPOSAL"

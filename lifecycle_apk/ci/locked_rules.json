@@ -127,7 +127,7 @@
     },
     {
       "id": "R06_LOGS_FIRST_TAPE",
-      "rule": "The pump.fun program tape rides the logs transport whenever the shared socket is up; Enhanced carries it only while that socket is down.",
+      "rule": "The free node carries the pump.fun program tape while it delivers (R198). While it does not, the tape rides the Helius logs transport whenever the shared socket is up; Enhanced carries it only while that socket is down.",
       "owner": "29 Nov 'all buy and sell decisions must process rapidly'",
       "evidence": "logs 2.3-5.7 kB per decoded trade vs Enhanced 7.5-10.1 kB; prints < 2 s behind chain 53-73 % vs 22-36 % (12 builds, 1-4 Dec)",
       "datamap": "## 351. The bot's eyes on pump.fun (9246)",
@@ -143,6 +143,12 @@
           "change": "locked",
           "datamap": "## 351. The bot's eyes on pump.fun (9246)",
           "approval": "4 Dec 18:33 'lock in things as rules and standards'"
+        },
+        {
+          "version": "5.0.9725",
+          "change": "Amended: the free node's compressed stream comes first; the Helius order is unchanged behind it.",
+          "datamap": "## 5.0.9725. Every pump.fun trade from the free node, compressed (R06, R198, R199)",
+          "approval": "Owner, 24 December 2026: \"keep working on the late picks while it builds\"; \"build our own free data streams\"; \"don't delete the old streams use the new ones and keep all functional\"; \"use them in combination to reduce costs to users\"."
         }
       ]
     },
@@ -5130,7 +5136,7 @@
     },
     {
       "id": "R142_SMALL_STAKE_9517",
-      "rule": "A live stake is the coin's lane's learnt stake (FluidSize9513 from that lane's last 7 days of live closes at the current balance) when it is above 0; when the learnt stake says skip, the bot buys at the fee wall, the smallest order whose fixed round trip is 5 % of it (0.0151 SOL at the measured 0.000756 SOL), plus the 3 % seal headroom. The fee wall is the live route minimum; the $3 / 2.5 % cost floor / 0.05 SOL minimum applies only when no fixed cost can be read. The stake never exceeds the risk sizer's safe size (loss at the stop, lane cap, depth, tradeable cash); every money-safety check stays. Every report prints the stake line (smallStake9517) and the replay (fluidSize9513 PROBE is this rule).",
+      "rule": "Superseded by R200 (5.0.9725) as the live order's size: the lane's learnt stake, or the fee wall when it says skip, is recorded beside each order and sizes nothing. The fee wall stays the live route minimum. Before: A live stake is the coin's lane's learnt stake (FluidSize9513 from that lane's last 7 days of live closes at the current balance) when it is above 0; when the learnt stake says skip, the bot buys at the fee wall, the smallest order whose fixed round trip is 5 % of it (0.0151 SOL at the measured 0.000756 SOL), plus the 3 % seal headroom. The fee wall is the live route minimum; the $3 / 2.5 % cost floor / 0.05 SOL minimum applies only when no fixed cost can be read. The stake never exceeds the risk sizer's safe size (loss at the stop, lane cap, depth, tradeable cash); every money-safety check stays. Every report prints the stake line (smallStake9517) and the replay (fluidSize9513 PROBE is this rule).",
       "owner": "Owner 14 December Brisbane, choosing between “Small stake: when the learnt stake says skip, buy at the 0.0151 SOL minimum” and “Keep 0.05 SOL”: “Small stake”; earlier “buy size is meant to be fluid not locked” and “any locked rules that no longer make sense modify”.",
       "evidence": "22:01 9511 capture: the $3 route minimum (0.05 ceiling at SOL $57.21) set 73 of 76 live stakes at 0.0515 SOL, among them BEAT, SCRAP, AUGHHH, SI-01, TWO, HOGE and Pikku, while the growth sizer asked 0 in every lane. The 7 days' 307 live closes (-1.0182 SOL at ~0.0515) give no lane a learnt stake, so each would have bought at 0.0156 SOL: the same % move, about 30 % of the SOL won or lost. Aate9517SmallStakeTest.",
       "datamap": "## 5.0.9517. Small stake: the fee wall when the learnt stake says skip",
@@ -5141,7 +5147,7 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt",
-          "contains": "if (!config.paperMode) riskSized = com.lifecyclebot.engine.truth.SmallStake9517.seal9517(lane, riskSized,"
+          "contains": "val laneStake9725 = if (config.paperMode) riskSized else com.lifecyclebot.engine.truth.SmallStake9517.seal9517(lane, riskSized,"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/SmallStake9517.kt",
@@ -5164,6 +5170,12 @@
           "change": "Renumbered from R137 (that number is R137 pump data). Binding: the learnt stake, or the fee wall when it says skip; the fee wall replaces the $3 route minimum.",
           "datamap": "## 5.0.9517. Small stake: the fee wall when the learnt stake says skip",
           "approval": "Owner 14 December Brisbane, choosing between “Small stake: when the learnt stake says skip, buy at the 0.0151 SOL minimum” and “Keep 0.05 SOL”: “Small stake”; earlier “buy size is meant to be fluid not locked” and “any locked rules that no longer make sense modify”."
+        },
+        {
+          "version": "5.0.9725",
+          "change": "Superseded as the order size by R200: a lane's past results no longer size a coin's buy. Kept as a report row; the fee wall stays the route minimum.",
+          "datamap": "## 5.0.9725. A live buy is 17 % of the balance (R200)",
+          "approval": "Owner, 24 December 2026: \"trade sizing is too small. its literally trading with $1\"; then, choosing between 10 %, 17 % and 25 % of the balance after seeing that each larger size lost more on the last 46 live trades: \"17% of balance\"."
         }
       ]
     },
@@ -6595,14 +6607,14 @@
     },
     {
       "id": "R190_SETUP_STAKE_9636",
-      "rule": "A live stake is re-sized by the coin's own selected setup's realised live closes: x1 under 10 closes; grows to at most x3 only when the 95% one-sided lower bound is above zero after costs; shrinks to no less than x0.35 when the upper bound is below zero; never above the risk sizer's safe size, never under the sealed minimum; never decides whether to buy.",
+      "rule": "Superseded by R200 (5.0.9725) as the live order's size: the setup multiplier is recorded beside each order and sizes nothing. Before: A live stake is re-sized by the coin's own selected setup's realised live closes: x1 under 10 closes; grows to at most x3 only when the 95% one-sided lower bound is above zero after costs; shrinks to no less than x0.35 when the upper bound is below zero; never above the risk sizer's safe size, never under the sealed minimum; never decides whether to buy.",
       "owner": "Owner 19 Dec 2026: 'its meant to be a self improving Autonomous super trader ... over time win rate should improve, wins should get bigger, entries should get bigger and loses should reduce' — chose 'Yes, grow and shrink, capped' and 'Promote automatically, after proof'",
       "evidence": "5.0.9631 report: every live buy sealed at SmallStake9517's 0.0151 SOL wall; LaneExpectancyDamper and lane Kelly only shrink.",
       "datamap": "## The stake and the exit learn from their own results (9636)",
       "checks": [
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt",
-          "contains": "riskSized = com.lifecyclebot.engine.truth.SetupStake9636.seal9636(lane,"
+          "contains": "if (!config.paperMode) com.lifecyclebot.engine.truth.SetupStake9636.seal9636(lane,"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/SetupStake9636.kt",
@@ -6619,6 +6631,12 @@
           "change": "Added.",
           "datamap": "## The stake and the exit learn from their own results (9636)",
           "approval": "Owner chose 'Yes, grow and shrink, capped', 19 Dec 2026"
+        },
+        {
+          "version": "5.0.9725",
+          "change": "Superseded as the order size by R200: a setup's past results no longer size a coin's buy, up or down. Kept as a report row.",
+          "datamap": "## 5.0.9725. A live buy is 17 % of the balance (R200)",
+          "approval": "Owner, 24 December 2026: \"trade sizing is too small. its literally trading with $1\"; then, choosing between 10 %, 17 % and 25 % of the balance after seeing that each larger size lost more on the last 46 live trades: \"17% of balance\"."
         }
       ]
     },
@@ -6800,6 +6818,93 @@
           "change": "New.",
           "datamap": "## 5.0.9724. A coin that has not moved in an hour waits, and a refused profit lock asks again at once (R196, R197)",
           "approval": "Owner, 24 December 2026: \"fix the late buying and profit locks next as a priority!!!!\"; \"you can modify anyrule that is costing money and good trades\"."
+        }
+      ]
+    },
+    {
+      "id": "R198_FREE_TAPE_FIRST_REPLACED_WHEN_BEHIND_9725",
+      "rule": "Every pump.fun trade is read from the free node on its own compressed socket, spending no Helius credits; while it has delivered a trade within 15 s, Helius is not asked for the same stream. A connection whose trades arrive more than 4 s later than it began, for 3 s, gets a successor, and is closed only after it has delivered every trade up to the successor's first one; a trade both brought is read once. When it does not deliver, Helius, PumpPortal and the per-coin streams carry the tape as before.",
+      "owner": "Owner, 24 December 2026: \"keep working on the late picks while it builds\"; \"build our own free data streams\"; \"don't delete the old streams use the new ones and keep all functional\"; \"use them in combination to reduce costs to users\".",
+      "evidence": "Phone reports 23 and 24 December: median trade 15, 30 and 30 s behind the chain on the runs with 13, 15 and 10 connections dropped for a missed pong, under 5 s on the run with none; Helius sends the stream uncompressed (wireDeflate=off). This class with OkHttp 4.12 on the free node from a Linux client, 24 December, 8 minutes: 27,090 trades, first copy 1.9 s behind the chain at the median and 6.3 s at the 95th percentile, 54 over 15 s; none of the 20,977 trades an independent two-connection reference saw was missing; 121 MB on the wire. Not measured on the phone. Aate9725FreeTapeTest.",
+      "datamap": "## 5.0.9725. Every pump.fun trade from the free node, compressed (R06, R198, R199)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/HeliusCurveTape8354.kt",
+          "contains": "if (FreeTape9725.carries(nowMs)) {"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/FreeTape9725.kt",
+          "contains": "if (l.endAfterSec > 0L) { if (chainSec > l.endAfterSec) end(l); return }"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/FreeTape9725.kt",
+          "contains": "if (l.slip.note(arrivedMs - chainSec * 1_000L, arrivedMs) && links.size == 1 && nowMs - lastOpenMs >= BETWEEN_MS) open(nowMs)"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9725",
+          "change": "New.",
+          "datamap": "## 5.0.9725. Every pump.fun trade from the free node, compressed (R06, R198, R199)",
+          "approval": "Owner, 24 December 2026: \"keep working on the late picks while it builds\"; \"build our own free data streams\"; \"don't delete the old streams use the new ones and keep all functional\"; \"use them in combination to reduce costs to users\"."
+        }
+      ]
+    },
+    {
+      "id": "R199_ORPHAN_REPAIR_WAITS_FOR_THE_HISTORY_REPAIR_9725",
+      "rule": "The repair of paper lots that lost their sale runs only on a journal whose history repair has finished, and never beside another paper transaction. A sale already on disk is not written a second time.",
+      "owner": "Owner, 24 December 2026: \"you can modify anyrule that is costing money and good trades\"; standing: no red-on-red builds.",
+      "evidence": "5.0.9724 smoke run 51567575654: startBot's orphan repair ran while old sales were still being written back; REBUILT7360 copies (seed_sell_3101 onward) grew the journal from 8,602 to 10,000 rows, real buys in the window fell from 4,107 to 3,539, and the paper account failed CASH, BASIS, REALIZED and QUANTITY. Aate9725OrphanRepairWaitsTest.",
+      "datamap": "## 5.0.9725. Every pump.fun trade from the free node, compressed (R06, R198, R199)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/JournalEconomicReplay6619.kt",
+          "contains": "CanonicalPaperTransaction6486.onRepairedHistory9725 { settleOrphanedLots9725() }"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalPaperTransaction6486.kt",
+          "contains": "return try { if (historyRepaired9725) repair() else null } finally { lock.unlock() }"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9725",
+          "change": "New.",
+          "datamap": "## 5.0.9725. Every pump.fun trade from the free node, compressed (R06, R198, R199)",
+          "approval": "Owner, 24 December 2026: \"you can modify anyrule that is costing money and good trades\"; standing: no red-on-red builds."
+        }
+      ]
+    },
+    {
+      "id": "R200_BALANCE_STAKE_9725",
+      "rule": "A live buy is 17 % of the live balance (free SOL plus the cost deployed in open live positions). Only hard caps can lower it: the lane's position cap (15 % PROJECT_SNIPER, 10 % MANIPULATED, 20 % or more elsewhere), the lane's half of the book, pool and curve depth, the hard loss at the stop, spendable cash, and the absolute maximum. No lane, setup, council, lab or book record, drawdown or governor scales it. Every refusal and halt is unchanged.",
+      "owner": "Owner, 24 December 2026: \"trade sizing is too small. its literally trading with $1\"; then, choosing between 10 %, 17 % and 25 % of the balance after seeing that each larger size lost more on the last 46 live trades: \"17% of balance\".",
+      "evidence": "24 December report: 29 of 29 live orders were sealed at the fee wall (about 0.0103 SOL) by the lane's own losing record. Replay of the 46 matched live lots of 23-24 December, same moves and fixed cost: 0.0155 SOL 12 wins -0.0563 SOL; 0.03 SOL 15 wins -0.0765; 0.05 SOL 16 wins -0.1043; 0.0735 SOL 17 wins -0.1370. A larger stake turns fee losses into wins and loses more in total: it is not shown to be profitable. Aate9725BalanceStakeTest.",
+      "datamap": "## 5.0.9725. A live buy is 17 % of the balance (R200)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/BalanceStake9725.kt",
+          "contains": "const val SHARE_9725 = 0.17"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LiveRiskPolicy7807.kt",
+          "contains": "if (balance9725) { size = i.balanceStakeSol9725; labels += BalanceStake9725.LABEL_9725 }"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt",
+          "contains": "minOf(risk.sizeSol, depthCap, curveCap)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt",
+          "contains": "alreadyShaped7925 = priorShaping9320 || balance9725,"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9725",
+          "change": "New; supersedes R142 and R190 as the live order size.",
+          "datamap": "## 5.0.9725. A live buy is 17 % of the balance (R200)",
+          "approval": "Owner, 24 December 2026: \"trade sizing is too small. its literally trading with $1\"; then, choosing between 10 %, 17 % and 25 % of the balance after seeing that each larger size lost more on the last 46 live trades: \"17% of balance\"."
         }
       ]
     }

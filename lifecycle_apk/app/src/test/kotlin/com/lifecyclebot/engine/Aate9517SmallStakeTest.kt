@@ -40,7 +40,8 @@ class Aate9517SmallStakeTest {
 
     @Test fun the_route_minimum_and_the_seal_use_the_small_stake() {
         assertTrue(src("v3/sizing/SmartSizerV3.kt").contains("val wall9517 = com.lifecyclebot.engine.truth.SmallStake9517.wallNow9517()"))
-        assertTrue(src("engine/FinalDecisionGate.kt").contains("if (!config.paperMode) riskSized = com.lifecyclebot.engine.truth.SmallStake9517.seal9517(lane, riskSized,"))
+        // superseded by V5.0.9725 (R200, owner: "17% of balance") — the lane stake is recorded beside the order; it no longer sizes it.
+        assertTrue(src("engine/FinalDecisionGate.kt").contains("val laneStake9725 = if (config.paperMode) riskSized else com.lifecyclebot.engine.truth.SmallStake9517.seal9517(lane, riskSized,"))
         assertTrue(src("engine/TradePath9074.kt").contains("SmallStake9517.line9517()"))
     }
 }

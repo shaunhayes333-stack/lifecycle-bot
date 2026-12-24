@@ -54,7 +54,7 @@ def run(apk_dir: Path, deps: Path, out: Path) -> None:
     if decide not in (out/'LiveRiskPolicy7807.kt').read_text():
         raise ValueError('Complete production decide body was not preserved')
     print('Actual decide SHA256',hashlib.sha256(decide.encode()).hexdigest(),flush=True)
-    for name in ['CanonicalLaneIdentity6506','SizingNetEdge8153','LiveSizingTruth8136','LiveSizeTarget8094','DeskMandate9336','EvidenceMaturity7277']:
+    for name in ['CanonicalLaneIdentity6506','SizingNetEdge8153','LiveSizingTruth8136','LiveSizeTarget8094','DeskMandate9336','EvidenceMaturity7277','BalanceStake9725']:
      put(name,read('engine/truth/'+name+'.kt'))
     k=read('engine/truth/Kelly8365.kt')
     obj('Kelly8365',[cut(k,'    const val KELLY_FRACTION_8365 =','    /** Pure: [factors] combined')])
@@ -122,9 +122,9 @@ def run(apk_dir: Path, deps: Path, out: Path) -> None:
     ''')
 
     cp=os.pathsep.join(str(deps/n) for n in ['kotlin-stdlib-1.9.24.jar','annotations-13.0.jar','junit-4.13.2.jar','hamcrest-core-1.3.jar'])
-    test=apk_dir/'app/src/test/kotlin/com/lifecyclebot/engine/Aate9507ExecutableFloorTest.kt'
-    subprocess.run(['java','-Xmx768m','-cp',str(deps/'*'),'org.jetbrains.kotlin.cli.jvm.K2JVMCompiler','-jvm-target','17','-no-stdlib','-no-reflect','-nowarn','-classpath',cp,'-d',str(out/'risk.jar'),*[str(p) for p in generated],str(test)],check=True)
-    subprocess.run(['java','-cp',str(out/'risk.jar')+os.pathsep+cp,'org.junit.runner.JUnitCore','com.lifecyclebot.engine.Aate9507ExecutableFloorTest'],cwd=apk_dir/'app',check=True)
+    tests=[apk_dir/'app/src/test/kotlin/com/lifecyclebot/engine'/(n+'.kt') for n in ('Aate9507ExecutableFloorTest','Aate9725BalanceStakeTest')]
+    subprocess.run(['java','-Xmx768m','-cp',str(deps/'*'),'org.jetbrains.kotlin.cli.jvm.K2JVMCompiler','-jvm-target','17','-no-stdlib','-no-reflect','-nowarn','-classpath',cp,'-d',str(out/'risk.jar'),*[str(p) for p in generated],*[str(t) for t in tests]],check=True)
+    subprocess.run(['java','-cp',str(out/'risk.jar')+os.pathsep+cp,'org.junit.runner.JUnitCore',*['com.lifecyclebot.engine.'+t.stem for t in tests]],cwd=apk_dir/'app',check=True)
 
 
 def main() -> None:

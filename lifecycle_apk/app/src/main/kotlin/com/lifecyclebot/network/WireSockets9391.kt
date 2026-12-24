@@ -40,10 +40,10 @@ object WireSockets9391 {
     internal fun hostOf9391(address: SocketAddress?): String = (address as? InetSocketAddress)?.hostString.orEmpty()
 
     /** A socket that counts its stream bytes under the host it connects to. */
-    private class Counted : Socket() {
+    private class Counted(private val rowName9725: String? = null) : Socket() {
         @Volatile private var r: Row? = null
         override fun connect(endpoint: SocketAddress?, timeout: Int) {
-            r = row(hostOf9391(endpoint)).also { it.sockets.incrementAndGet() }
+            r = row(rowName9725 ?: hostOf9391(endpoint)).also { it.sockets.incrementAndGet() }
             super.connect(endpoint, timeout)
         }
         override fun getInputStream(): InputStream {
@@ -77,6 +77,20 @@ object WireSockets9391 {
         override fun createSocket(address: InetAddress?, port: Int, localAddress: InetAddress?, localPort: Int): Socket =
             Counted().apply { bind(InetSocketAddress(localAddress, localPort)); connect(InetSocketAddress(address, port)) }
     }
+
+    /** V5.0.9725 — a factory whose sockets are counted under [name] instead of their host (one host can serve several streams). */
+    internal fun named9725(name: String): SocketFactory = object : SocketFactory() {
+        override fun createSocket(): Socket = Counted(name)
+        override fun createSocket(host: String?, port: Int): Socket = Counted(name).apply { connect(InetSocketAddress(host, port)) }
+        override fun createSocket(host: String?, port: Int, localHost: InetAddress?, localPort: Int): Socket =
+            Counted(name).apply { bind(InetSocketAddress(localHost, localPort)); connect(InetSocketAddress(host, port)) }
+        override fun createSocket(host: InetAddress?, port: Int): Socket = Counted(name).apply { connect(InetSocketAddress(host, port)) }
+        override fun createSocket(address: InetAddress?, port: Int, localAddress: InetAddress?, localPort: Int): Socket =
+            Counted(name).apply { bind(InetSocketAddress(localAddress, localPort)); connect(InetSocketAddress(address, port)) }
+    }
+
+    /** V5.0.9725 — the bytes received so far by the sockets counted under [name]. */
+    internal fun inBytes9725(name: String): Long = rows[name]?.inBytes?.get() ?: 0L
 
     private fun labProcess(): Boolean = inLab ?: (try {
         val name = if (android.os.Build.VERSION.SDK_INT >= 28) android.app.Application.getProcessName() else ""

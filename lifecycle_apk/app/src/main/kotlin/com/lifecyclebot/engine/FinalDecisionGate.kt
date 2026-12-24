@@ -6476,6 +6476,9 @@ object FinalDecisionGate {
             com.lifecyclebot.engine.truth.LiveSizeTarget8094.walletShareCeiling8094(tier8094, config.maxWalletRiskPerTradePct),
             if (config.paperMode) 0.0 else try { com.lifecyclebot.engine.truth.LiveConcentrationDoctrine7697.share(tradeable8079) } catch (_: Throwable) { 0.0 })
             .let { com.lifecyclebot.engine.truth.PerTokenRank9144.walletShare9153(it, strong9153) }
+            // V5.0.9725 (R200) — the stake is a share of the balance, so the share of FREE cash it needs grows as positions open.
+            .let { if (config.paperMode) it else com.lifecyclebot.engine.truth.BalanceStake9725.walletShare9725(it,
+                com.lifecyclebot.engine.truth.BalanceStake9725.stakeSol9725(com.lifecyclebot.engine.truth.LiveRiskPolicy7807.liveEquitySol(cash)), cash) }
         // Same cap the seal and the executor enforce (route floor bridge includes the headroom, LiveRiskPolicy7807).
         val cap8079 = if (routeFloorBinds8079) try {
             com.lifecyclebot.engine.truth.LiveRiskPolicy7807.routeAwareSpendCap7842(
@@ -6529,13 +6532,16 @@ object FinalDecisionGate {
                 compoundingCeilingSol8094 = compoundingCeiling8094,
                 edgeKellyFracFromFdg8094 = edgeKelly8094,
                 candidateVersion8622 = candidateVersion8198,
-            )
+            ).let { it.copy(balanceStakeSol9725 = com.lifecyclebot.engine.truth.BalanceStake9725.stakeSol9725(it.equitySol)) }   // V5.0.9725 (R200)
             val risk = com.lifecyclebot.engine.truth.LiveRiskPolicy7807.record("FDG", ts.mint, ts.symbol,
                 inputs, com.lifecyclebot.engine.truth.LiveRiskPolicy7807.decide(inputs))
             if (!risk.open) return TicketExec8304.fdgSizeZero8304(lane, "RISK_" + risk.reason)
             risk8094 = risk
             val compoundingApproved8094 = compoundingCeiling8094 > 0.0 && "PROVEN_EDGE_COMPOUNDING_SIZE_8057" in risk.labels
-            riskSized = if (compoundingApproved8094) {
+            riskSized = if (com.lifecyclebot.engine.truth.BalanceStake9725.sized9725(risk)) {
+                // V5.0.9725 (R200) — the owner's share of the balance after every hard cap; pool and curve depth still bind.
+                minOf(risk.sizeSol, depthCap, curveCap)
+            } else if (compoundingApproved8094) {
                 com.lifecyclebot.engine.truth.LiveSizeTarget8094.fdgRiskSized8094(riskSized, risk.sizeSol, risk.reason, true)
             } else if (risk.reason in setOf("OPEN_RISK_SAFE_MIN_PROMOTED_7840", "OPEN_RISK_SAFE_COST_FLOOR_PROMOTED_8269") &&
                 risk.sizeSol > riskSized) {
@@ -6557,14 +6563,12 @@ object FinalDecisionGate {
                 risk.sizeSol
             } else minOf(riskSized, risk.sizeSol)
         }
-        // V5.0.9517 R142 — Small stake: the lane's learnt stake, or the fee wall when it says skip; never above the risk size.
-        val riskSafe9636 = riskSized
-        if (!config.paperMode) riskSized = com.lifecyclebot.engine.truth.SmallStake9517.seal9517(lane, riskSized,
+        // V5.0.9725 (R200) — R142's lane stake and R190's setup multiplier are recorded beside the order and no longer size it.
+        val laneStake9725 = if (config.paperMode) riskSized else com.lifecyclebot.engine.truth.SmallStake9517.seal9517(lane, riskSized,
             com.lifecyclebot.engine.truth.LiveSizeTarget8094.sealedCostViableMinimum8269(minimum, risk8094?.reason, risk8094?.sizeSol ?: 0.0), cash)
-        // V5.0.9636 R190 — the coin's setup sizes its own stake from its realised live closes (x0.35..x3), inside the risk size.
-        if (!config.paperMode) riskSized = com.lifecyclebot.engine.truth.SetupStake9636.seal9636(lane,
+        if (!config.paperMode) com.lifecyclebot.engine.truth.SetupStake9636.seal9636(lane,
             try { com.lifecyclebot.engine.cortex.LanePlaybook7907.selectedSetup8094(ts, lane, System.currentTimeMillis()) } catch (_: Throwable) { null },
-            riskSized, riskSafe9636,
+            laneStake9725, riskSized,
             com.lifecyclebot.engine.truth.LiveSizeTarget8094.sealedCostViableMinimum8269(minimum, risk8094?.reason, risk8094?.sizeSol ?: 0.0))
         if (!riskSized.isFinite() || riskSized <= 0.0) return TicketExec8304.fdgSizeZero8304(lane, if (depthCap <= 0.0) "DEPTH_UNKNOWN" else "RISK_SIZED_ZERO")
         val configuredCap = if (config.paperMode) maxOf(cash * 0.12, minimum) else {
@@ -6598,6 +6602,8 @@ object FinalDecisionGate {
         val ceiling8552 = TicketExec8304.sealCeiling8552(config.paperMode, riskSized, depthCap, curveCap, sealedMinimum8269)  // V5.0.8552 paper = live parity
         val priorShaping9320 = com.lifecyclebot.engine.truth.ResolvedSizingProposal9320.applied(
             sizingReceipt9320, ts.mint, lane, config.paperMode, candidateVersion8198, originalProposalSol9320)
+        // V5.0.9725 (R200) — the resolver's lane multipliers (council, lab, EXPRESS record) do not re-size a balance stake.
+        val balance9725 = com.lifecyclebot.engine.truth.BalanceStake9725.sized9725(risk8094)
         val resolution = com.lifecyclebot.engine.truth.OrderSizeResolver6441.resolve(
             requestedSol = riskSized, laneName = lane, walletSol = cash, paperMode = config.paperMode,
             laneRiskCapSol = minOf(configuredCap, ceiling8552), laneMinExecutableSol = sealedMinimum8269,
@@ -6609,8 +6615,8 @@ object FinalDecisionGate {
             // V5.0.9320 — 8094 risk limits remain authoritative. They do not prove adaptive or bridge factors ran.
             // Only this proposal's actual resolver receipt suppresses its repeated common shaping. Blank-mint
             // producers did not apply mint contributors/probe; those still run here for the first time.
-            alreadyShaped7925 = priorShaping9320,
-            mintShapingAlreadyApplied9320 = priorShaping9320 && sizingReceipt9320?.mintFactorsApplied == true,
+            alreadyShaped7925 = priorShaping9320 || balance9725,
+            mintShapingAlreadyApplied9320 = balance9725 || (priorShaping9320 && sizingReceipt9320?.mintFactorsApplied == true),
         )
         if (!resolution.executable) TicketExec8304.fdgSizeZero8304(lane, "RESOLVER_" + resolution.reason)
         if (!resolution.executable) return 0.0
@@ -6621,6 +6627,14 @@ object FinalDecisionGate {
         if (!config.paperMode) try {
             com.lifecyclebot.engine.truth.LiveSizeTarget8094.recordCeiling8094(ts.mint, walletShare8094, resolution.finalSizeSol)
             val sz = risk8094?.sizing8094
+            com.lifecyclebot.engine.truth.LiveRiskPolicy7807.liveEquitySol(cash).let { eq ->
+                com.lifecyclebot.engine.truth.BalanceStake9725.note9725(ts.mint, lane, eq, resolution.finalSizeSol,
+                    if (!balance9725) risk8094?.reason ?: "NO_RISK_READ" else when {
+                        riskSized + 1e-9 < risk8094!!.sizeSol -> "POOL_OR_CURVE_DEPTH"
+                        resolution.finalSizeSol + 1e-9 < riskSized -> "RESOLVER_OR_WALLET_CAP"
+                        else -> risk8094!!.labels.lastOrNull { "CAP" in it || "CLAMP" in it } ?: "OTHER"
+                    })
+            }
             val stopPct8094 = risk8094?.stopPct ?: 0.0
             val costPct8094 = risk8094?.costPct ?: 0.0
             com.lifecyclebot.engine.truth.LiveSizeTarget8094.recordSealed8094(com.lifecyclebot.engine.truth.LiveSizeTarget8094.Row(

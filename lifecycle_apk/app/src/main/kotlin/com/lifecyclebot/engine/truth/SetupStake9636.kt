@@ -79,6 +79,6 @@ object SetupStake9636 {
         return out
     }
 
-    fun line9636(): String = "setupStake9636{grown=${grown.get()} shrunk=${shrunk.get()} neutral=${neutral.get()} " +
+    fun line9636(): String = "setupStake9636{recordOnly9725 grown=${grown.get()} shrunk=${shrunk.get()} neutral=${neutral.get()} " +
         "cap=x${MAX_MULT_9636} floor=x${MIN_MULT_9636} minCloses=$MIN_CLOSES_9636 last=$last9636}"
 }

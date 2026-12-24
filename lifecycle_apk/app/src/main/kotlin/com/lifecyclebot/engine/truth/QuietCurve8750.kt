@@ -34,6 +34,9 @@ object QuietCurve8750 {
         lastProgramPrintMs = nowMs
     }
 
+    /** V5.0.9725 — the program stream began again on a new connection: the trades between the two were not seen. */
+    fun streamRestarted9725() { if (lastProgramPrintMs != 0L) gaps.incrementAndGet(); lastProgramPrintMs = 0L }
+
     /** Pure: may a curve print at [printMs] (price [priceSol]) still stand at [nowMs]? */
     fun stands8750(printMs: Long, priceSol: Double, nowMs: Long, lastProgramMs: Long, continuousSince: Long, graduated: Boolean): Boolean =
         !graduated && priceSol > 0.0 && priceSol * 1.0e9 < GRAD_GUARD_SOL && lastProgramMs > 0L && nowMs - lastProgramMs in 0L..GAP_MS &&

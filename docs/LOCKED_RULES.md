@@ -43,7 +43,7 @@ approval.
 | R03 | No model refuses on labels it was not graded on; the edge model stands aside until it separates on true paths. | 4 Dec "bad data reads" | admitted +0.29 vs refused +0.81 |
 | R04 | A live hunter pick is not stopped by a lane's cap / age / liquidity floor. | 4 Dec | section 354 |
 | R05 | An armed fire is not refused as a chase. | 4 Dec "still blocks everything" | section 350 |
-| R06 | The pump.fun tape rides logs while the shared socket is up. | 29 Nov "process rapidly" | 53-73 % vs 22-36 % prints < 2 s |
+| R06 | The free node carries the pump.fun tape while it delivers (9725); else it rides Helius logs while the shared socket is up. | 29 Nov "process rapidly" | 53-73 % vs 22-36 % prints < 2 s |
 | R07 | Safety doors decide on their own reads, never a record. | 2 Dec "rugged three times" | section 299 |
 | R08 | Live never buys a thin off-pump.fun pool. | 3 Dec "stop the meteora bullshit" | section 328 |
 | R10 | **Superseded live by R100 (9452).** Was: the runner exit stays stop 15 % / arm +25 % / give 15 % until an exit beats it on the fair harness; the constants remain the shadow book's R10 arm. | 4 Dec "not about loosening"; 12 Dec "just replace it" | structure exit -1.80 ±0.44 with delay |
@@ -349,6 +349,8 @@ R11/R18 checks for the current contract. Historical paragraphs above describe su
 **9459 addition.** R106: active SOL pump.fun curve coins charged their own itemised trip plus band gap.
 
 **9460 addition.** R107: hunter picks gated on the chain-clock age of their bar (15 s); lag histogram reported.
+
+**9725 addition.** R198: every pump.fun trade comes from the free node on its own compressed socket, first; Helius, PumpPortal and the per-coin streams carry the tape whenever it does not deliver (R06 amended). A connection that slips more than 4 s behind its own start gets a successor and ends once it has delivered every trade up to the successor's first. R199: the repair of paper lots that lost their sale waits for a finished history repair, and a sale already on disk is not written twice.
 
 **9724 amendment.** R107: the learned lag allowance (9461) is superseded as authority; the 15 s default stands for every pick.
 
@@ -785,3 +787,7 @@ Owner, 24 December 2026: "fix the late buying and profit locks next as a priorit
 ## R197. A profit lock refused before it was sent asks again at once
 
 Owner, as in R196. When the whole-position lock is refused with nothing signed, it is offered again 0.4 s later and its lease waits 0.25 s, up to 8 times for one crossing, then on the normal 3 s gap. A signed and unsettled sell, or one whose state cannot be read, is never asked again early. The floor, trigger, quantity and slippage cap do not change.
+
+## R200. A live buy is 17 % of the balance
+
+Owner, 24 December 2026: "trade sizing is too small. its literally trading with $1"; then, choosing between 10 %, 17 % and 25 % of the balance after seeing that each larger size lost more on the last 46 live trades: "17% of balance". A live buy is 17 % of the live balance (free SOL plus the cost deployed in open live positions). Only hard caps can lower it: the lane's position cap (15 % PROJECT_SNIPER, 10 % MANIPULATED, 20 % or more elsewhere), the lane's half of the book, pool and curve depth, the hard loss at the stop, spendable cash, and the absolute maximum. No lane, setup, council, lab or book record, drawdown or governor scales it. Every refusal and halt is unchanged. It supersedes R142 and R190 as the order's size; both are still printed beside it. Paper sizing is unchanged. The choice is the owner's and is not a claim of profit: on the last 46 matched live lots the same trades lose about 0.104 SOL at 17 % and 0.056 SOL at the old size.

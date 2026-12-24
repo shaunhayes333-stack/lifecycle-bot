@@ -735,6 +735,7 @@ object ChainLaunchFeed8179 {
         installShare8191()
         if (!running.compareAndSet(false, true)) return
         state = "STARTING"
+        FreeTape9725.start()   // V5.0.9725
         if (!tickScheduled.compareAndSet(false, true)) { try { scheduler.execute { try { tick8179() } catch (_: Throwable) {} } } catch (_: Throwable) {}; return }
         try {
             scheduler.scheduleWithFixedDelay({ try { tick8179() } catch (_: Throwable) {} }, 0L, TICK_MS, TimeUnit.MILLISECONDS)
@@ -743,6 +744,7 @@ object ChainLaunchFeed8179 {
 
     fun stop8179() {
         running.set(false)
+        FreeTape9725.stop()   // V5.0.9725 — the bot stopped: the trade stream ends with the launch feed
         feedEpoch9496.incrementAndGet()
         state = "STOPPED"
         if (shared8191) unsubscribeAllShared8191()
