@@ -77,6 +77,11 @@ object EntryZone9627 {
     private val waiting9628 = Crossings9645(MAX_WAITING_9628)
     private val restored9645 = java.util.concurrent.atomic.AtomicLong(0)
     private val started9645 = java.util.concurrent.atomic.AtomicLong(0)
+    private val passed9727 = java.util.concurrent.atomic.AtomicLong(0)
+    private val joined9727 = java.util.concurrent.atomic.AtomicLong(0)
+    private val unfinished9727 = java.util.concurrent.atomic.AtomicLong(0)
+    /** (started, passed, joined, unfinished) — a started wake not yet in the last three is still running. */
+    internal fun wakeEnds9727(): List<Long> = listOf(started9645.get(), passed9727.get(), joined9727.get(), unfinished9727.get())
 
     // Only the exact unstarted crossing may restore an earlier refusal. A later
     // refusal supersedes its claim, even when both prints share a millisecond.
@@ -101,12 +106,30 @@ object EntryZone9627 {
             if (ran) entries.remove(mint) else entries[mint] = Wait(claim.at, 0L)
             return true
         }
+        /** V5.0.9727 — a pass that began and never finished puts its refusal back; a newer refusal of the coin stands. */
+        @Synchronized fun restore(mint: String, claim: Wait): Boolean {
+            if (claim.id == 0L || entries.containsKey(mint)) return false
+            if (entries.size >= capacity) entries.remove(entries.keys.first())
+            entries[mint] = Wait(claim.at, 0L)
+            return true
+        }
     }
 
     internal class Cross9645(val mint: String, private val claim: Crossings9645.Wait) {
         val id get() = claim.id
         fun current() = waiting9628.current(mint, claim)
-        fun begin(): Boolean = waiting9628.finish(mint, claim, true).also { if (it) started9645.incrementAndGet() }
+        // V5.0.9727 §EVERY_STARTED_WAKE_ENDS — P0-09 of the 24 Dec repair order ("76 started, zero returns"). [begin] took the coin
+        // off the waiting list and nothing recorded how its pass ended, so a pass that threw or was cancelled lost the crossing.
+        // A started wake now ends once: PASSED, JOINED (the coin's running cycle took the request), or UNFINISHED, which waits again.
+        private val open9727 = java.util.concurrent.atomic.AtomicBoolean(false)
+        fun begin(): Boolean = waiting9628.finish(mint, claim, true).also { if (it) { open9727.set(true); started9645.incrementAndGet() } }
+        fun passed9727() { if (open9727.compareAndSet(true, false)) passed9727.incrementAndGet() }
+        fun joined9727() { if (open9727.compareAndSet(true, false)) joined9727.incrementAndGet() }
+        fun unfinished9727() {
+            if (!open9727.compareAndSet(true, false)) return
+            unfinished9727.incrementAndGet()
+            waiting9628.restore(mint, claim)
+        }
         fun release() {
             if (waiting9628.finish(mint, claim, false)) restored9645.incrementAndGet()
         }
@@ -148,7 +171,7 @@ object EntryZone9627 {
         return claim9645(mint, capUsd, System.currentTimeMillis())?.begin() == true
     }
 
-    fun line9628(): String = "entryZone9628[doorRefused=${doorRefused9628.get()} waiting=${waiting9628.size} wokenAtCross=${woken9628.get()} started9645=${started9645.get()} returned9645=${restored9645.get()} floorUsd=${activePumpFloorUsd9673().toInt()} ${receiverLine9628()} " +
+    fun line9628(): String = "entryZone9628[doorRefused=${doorRefused9628.get()} waiting=${waiting9628.size} wokenAtCross=${woken9628.get()} started9645=${started9645.get()} ended9727{passed=${passed9727.get()} joinedRunningCycle=${joined9727.get()} unfinishedWaitsAgain=${unfinished9727.get()}} returned9645=${restored9645.get()}(no slot, waits again) floorUsd=${activePumpFloorUsd9673().toInt()} ${receiverLine9628()} " +
         "rule=fluid pump.fun floor (default \$2k, adjustable [\$2k, \$50k], 9673); aligns assessment, wake and live-buy zone with zero dead zone]"
 
     /**

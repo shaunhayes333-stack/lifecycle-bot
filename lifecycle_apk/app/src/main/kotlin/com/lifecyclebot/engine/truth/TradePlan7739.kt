@@ -485,6 +485,24 @@ object TradePlan7739 {
         lastMarkMs > decisionAtMs && nowMs - lastMarkMs in 0L..30_000L
 
     /**
+     * V5.0.9727 §A_CLOSED_MINUTE_DOES_NOT_OUTRANK_THE_TRADES_AFTER_IT — repair order P1-03 ("repair candle freshness"; "prevent a
+     * single transient red candle from overriding stronger valid evidence"). The stage wait reads CLOSED minute bars, 60-119 s
+     * old, and could say "not turning up" of a coin whose own trades since that bar had already turned: 24 Dec rows
+     * 6mfa9H +364 % (low -1 %), CwT57s +368 % (low -1 %), Bc7KjE +1,070 % (low -9 %), 8q6YXf +268 % (low -8 %), beside 30 of the 66
+     * coins under that word that fell and did not turn. So the three words that say only "it has not turned" yield to
+     * the coin's own current trades when those read GREEN; the coins that kept falling never read green. Depth, chase,
+     * extension, sell-dominance and the unretraced impulse are other facts and stand.
+     */
+    internal fun turnAnswers9727(stage: String?, turnedNow: Boolean): Boolean =
+        turnedNow && (stage == "STILL_FALLING" || stage == "NOT_TURNING_UP" || stage == "NO_RECLAIM")
+
+    private fun stageStands9727(mint: String, stage: String?, nowMs: Long): String? {
+        if (!turnAnswers9727(stage, stage != null && ChartDirection9607.turnedOnTape9727(mint, nowMs))) return stage
+        try { PipelineHealthCollector.labelInc("PLAN_STAGE_TURNED_ON_OWN_TRADES_9727_$stage") } catch (_: Throwable) {}
+        return null
+    }
+
+    /**
      * The Jupiter and Pump-first signing doors: if the price tape UPDATED while an order was being built, check the
      * current stage again against that observed tape. No new mark means no redundant veto; a changed, sell-dominated
      * or failed-reclaim chart is a retryable WAIT, not a fabricated historical risk or an execution permission.
@@ -493,7 +511,7 @@ object TradePlan7739 {
         if (!postDecisionMark8850(ts.lastPriceUpdate, decisionAtMs, nowMs)) return null
         val bars = barsFrom(ts, nowMs, entry8317 = true)
         val read = readForEntry7837(ts, nowMs, bars)
-        val danger = currentStageWait8849(read, bars, tierFor(ts.lastMcap), minBars8317(ageMin8317(ts, nowMs)), nowMs)
+        val danger = stageStands9727(ts.mint, currentStageWait8849(read, bars, tierFor(ts.lastMcap), minBars8317(ageMin8317(ts, nowMs)), nowMs), nowMs)
             ?: return null
         try { PipelineHealthCollector.labelInc("PRE_BROADCAST_STAGE_WAIT_8850_$danger") } catch (_: Throwable) {}
         return "PRE_BROADCAST_STAGE_WAIT_8850_$danger"
@@ -542,8 +560,9 @@ object TradePlan7739 {
         // as soon as the sell-off stabilises and a reclaim is observed.
         val stageBars8849 = barsFrom(ts, nowMs, entry8317 = true)
         val read8418 = readForEntry7837(ts, nowMs, stageBars8849)
-        val currentStage8849 = currentStageWait8849(read8418, stageBars8849, tierFor(ts.lastMcap), minBars8317(ageMin8317(ts, nowMs)), nowMs)
+        val currentStage8849 = stageStands9727(ts.mint, currentStageWait8849(read8418, stageBars8849, tierFor(ts.lastMcap), minBars8317(ageMin8317(ts, nowMs)), nowMs), nowMs)
         if (currentStage8849 != null) {
+            ChartTurn9727.refused(ts.mint, "NO_PLAN_WAIT_7739:CURRENT_STAGE_$currentStage8849", nowMs)   // V5.0.9727 — judged again when it turns
             waited.incrementAndGet()
             waitReasons.computeIfAbsent("CURRENT_STAGE_8849_$currentStage8849") { AtomicLong(0) }.incrementAndGet()
             try {

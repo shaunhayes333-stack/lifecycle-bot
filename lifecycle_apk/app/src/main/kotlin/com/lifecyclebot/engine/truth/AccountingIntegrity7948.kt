@@ -46,7 +46,65 @@ object AccountingIntegrity7948 {
         if (positionId.isBlank()) return
         if (committed7948.size > 2_000) committed7948.clear()
         committed7948.putIfAbsent(positionId, nowMs)
+        onLiveLotOpened9727(positionId, nowMs)
     }
+
+    /** V5.0.9727 — every route that opens a LIVE lot (receipt, reservation, quarantine, late proof, wallet) owes a buy event. */
+    fun onLiveLotOpened9727(positionId: String, nowMs: Long = System.currentTimeMillis()) {
+        if (positionId.isBlank()) return
+        if (receiptDue9727.size > 2_000) receiptDue9727.clear()
+        val fees = try { CanonicalPositionAuthority6441.getPosition(positionId)?.feesSol } catch (_: Throwable) { null } ?: 0.0
+        receiptDue9727.putIfAbsent(positionId, ReceiptDue9727(nowMs, fees))
+    }
+
+    /**
+     * V5.0.9727 §A_BUY_THE_WALLET_PROVED_IS_A_BUY_IN_THE_BOOKS — P0-06 / P1-12 of the 24 Dec repair order. The signed-receipt
+     * path writes the buy's cash event; the two wallet-recovery paths opened the position and wrote none. Its sale was then
+     * booked against a buy that is not there: 11 of the 17 unresolved live lots on file read NO_BUY_RECEIPT, and the journal
+     * backfill of them could never be settled (economicRecovered9644=0). After the same grace, a committed LIVE buy with no
+     * cash event gets one from its own canonical position: its raw quantity, cost, entry-time fees and open time, under the
+     * confirmed buy signature. No confirmed signature, quantity or cost, no event: the lot stays unresolved, never guessed.
+     * The key is the receipt path's key, so a late receipt for the same signature is a duplicate, not a second buy.
+     */
+    private class ReceiptDue9727(val atMs: Long, val feesSol: Double)
+    private val receiptDue9727 = ConcurrentHashMap<String, ReceiptDue9727>()
+    private val receiptWritten9727 = AtomicLong(0L)
+    private val receiptUnproved9727 = AtomicLong(0L)
+
+    internal fun writeMissingReceipt9727(p: CanonicalPositionAuthority6441.Position, sig: String, entryFeesSol: Double): Boolean {
+        if (!p.mode.equals("live", true) || sig.isBlank() || sig != sig.trim() || p.openedAtMs <= 0L || p.lane.isBlank() ||
+            p.originalQtyRaw.signum() <= 0 || !p.entryCostSol.isFinite() || p.entryCostSol <= 0.0 ||
+            !entryFeesSol.isFinite() || entryFeesSol < 0.0 || p.quantityScale !in 0..18) return false
+        if (EconomicEventSchema6464.creditLegs(p.positionId).any { it is EconomicEventSchema6464.Buy }) return false
+        return EconomicEventSchema6464.recordBuy(mode = "live", positionId = p.positionId, mint = p.mint, symbol = p.symbol,
+            idempotencyKey = "buy_live_tx_$sig", executedCostSol = p.entryCostSol, filledQty = p.originalQtyRaw,
+            fillPrice = p.entryPriceUsd, entryFeesSol = entryFeesSol, tokenDecimals = p.tokenDecimals,
+            quantityScale = p.quantityScale, lane = p.lane, assetClassTag = p.assetClass.tag, filledAtMs9727 = p.openedAtMs)
+    }
+
+    internal fun sweepMissingReceipts9727(nowMs: Long, signatureOf: (CanonicalPositionAuthority6441.Position) -> String): Int {
+        var written = 0
+        for ((pid, due) in receiptDue9727.entries.toList()) {
+            if (nowMs - due.atMs < GRACE_MS_7948) continue
+            receiptDue9727.remove(pid)
+            if (EconomicEventSchema6464.creditLegs(pid).any { it is EconomicEventSchema6464.Buy }) continue
+            val pos = try { CanonicalPositionAuthority6441.getPosition(pid) } catch (_: Throwable) { null }
+            if (pos != null && writeMissingReceipt9727(pos, signatureOf(pos), due.feesSol)) {
+                written++; receiptWritten9727.incrementAndGet()
+                try { PipelineHealthCollector.labelInc("LIVE_BUY_RECEIPT_RECOVERED_9727") } catch (_: Throwable) {}
+            } else {
+                receiptUnproved9727.incrementAndGet()
+                try { PipelineHealthCollector.labelInc("LIVE_BUY_RECEIPT_UNPROVED_9727") } catch (_: Throwable) {}
+            }
+        }
+        return written
+    }
+
+    /** The confirmed BUY signature of this position: the signed ledger's one match, else the tracker's. */
+    private fun buySignatureOf9727(p: CanonicalPositionAuthority6441.Position): String =
+        ledgerBuySig8169(p.mint, p.openedAtMs).ifBlank {
+            try { com.lifecyclebot.engine.HostWalletTokenTracker.getEntry(p.mint)?.buySignature.orEmpty() } catch (_: Throwable) { "" }
+        }
 
     /** A LIVE BUY journal row landed for this canonical position. */
     fun onLiveBuyJournaled7948(positionId: String) {
@@ -148,6 +206,7 @@ object AccountingIntegrity7948 {
      */
     fun sweepLiveBuyJournal7948(nowMs: Long = System.currentTimeMillis()): Int {
         var written = 0
+        try { sweepMissingReceipts9727(nowMs, ::buySignatureOf9727) } catch (_: Throwable) {}
         for ((pid, at) in committed7948.entries.toList()) {
             if (!dueForBackfill7948(at, nowMs, pid in journaled7948)) continue
             committed7948.remove(pid)
@@ -214,6 +273,7 @@ object AccountingIntegrity7948 {
             "awaitingJournal=${committed7948.size} backfilled=${backfilled7948.get()} unpriced=${unbackfillable7948.get()} " +
             "economicRetryCached9644=${economicRetry9644.size()} economicRecovered9644=${economicRecovered9644.get()} " +
             "economicUnproved9644=${economicUnproved9644.get()} " +
+            "receiptsRecovered9727=${receiptWritten9727.get()} receiptsUnproved9727=${receiptUnproved9727.get()} " +
             "graceS=${GRACE_MS_7948 / 1000}"
     }
 
@@ -250,5 +310,6 @@ object AccountingIntegrity7948 {
         committed7948.clear(); journaled7948.clear(); backfilled7948.set(0L); unbackfillable7948.set(0L)
         economicRecovered9644.set(0L); economicUnproved9644.set(0L)
         economicRetry9644.clear()
+        receiptDue9727.clear(); receiptWritten9727.set(0L); receiptUnproved9727.set(0L)
     }
 }

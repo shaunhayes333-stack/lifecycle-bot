@@ -1077,11 +1077,10 @@ object PumpFunWS {
         (filedUnpriced || paired) && vSol.isFinite() && vTokens.isFinite() && vSol > 0.0 && vTokens > 0.0
 
     /** The curve's reserves in a launch frame: a paired curve's are stated with their real side; a SOL curve's follow from 30 SOL. */
-    private fun fileReserves9726(mint: String, j: JSONObject, vSol: Double, vTokens: Double): Boolean {
+    private fun fileReserves9726(mint: String, j: JSONObject, vSol: Double, vTokens: Double) {
         val real = j.optDouble("realSolInCurve9726", Double.NaN)
-        if (!real.isFinite()) return false
-        com.lifecyclebot.engine.truth.CurveReserves7951.noteAccount7951(mint, vSol, vTokens, real, converted9106 = true)
-        return true
+        if (real.isFinite()) com.lifecyclebot.engine.truth.CurveReserves7951.noteAccount7951(mint, vSol, vTokens, real, converted9106 = true)
+        else com.lifecyclebot.engine.truth.CurveReserves7951.noteFrame7951(mint, vSol, vTokens)
     }
 
     private fun completeLaunch9726(mint: String, j: JSONObject) {
@@ -1094,7 +1093,7 @@ object PumpFunWS {
         launchesCompleted9726.incrementAndGet()
         try { PumpCurveKeys7269.remember(mint, j.optString("bondingCurveKey", "")) } catch (_: Throwable) {}
         try { PumpCurveKeys7269.rememberCreate7280(mint, price, System.currentTimeMillis()) } catch (_: Throwable) {}
-        try { if (!fileReserves9726(mint, j, vSol, vTokens)) com.lifecyclebot.engine.truth.CurveReserves7951.noteFrame7951(mint, vSol, vTokens) } catch (_: Throwable) {}
+        try { fileReserves9726(mint, j, vSol, vTokens) } catch (_: Throwable) {}
         val mark = onTradeCb
         runCreateIntake8773 { mark?.invoke(mint, price, j.optDouble("marketCapSol", 0.0), true) }   // after the launch's own intake, in order
     }
@@ -1159,8 +1158,7 @@ object PumpFunWS {
         if (priceSol0.isFinite() && priceSol0 > 0.0) {
             try { PumpCurveKeys7269.rememberCreate7280(mint, priceSol0, System.currentTimeMillis()) } catch (_: Throwable) {}
             // V5.0.7951 — the create frame's reserves are the curve's first liquidity reading.
-            if (!(try { fileReserves9726(mint, j, vSol0, vTok0) } catch (_: Throwable) { false }))   // V5.0.9726
-            try { com.lifecyclebot.engine.truth.CurveReserves7951.noteFrame7951(mint, vSol0, vTok0) } catch (_: Throwable) {}
+            try { fileReserves9726(mint, j, vSol0, vTok0) } catch (_: Throwable) {}   // V5.0.9726
             // V5.0.8136 — the create frame is a PRICE observation (the dev's seed buy is no crowd buyer).
             try { com.lifecyclebot.engine.truth.LaunchEvidence8136.notePrice8136(mint) } catch (_: Throwable) {}
         }

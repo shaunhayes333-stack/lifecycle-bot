@@ -45,8 +45,9 @@ class Aate8683RunnerTicketTest {
         val g = File("src/main/kotlin/com/lifecyclebot/engine/truth/LiveEdgeGate7877.kt").readText()
         assertTrue(g.contains("shadowAdvisoryOnLive8683(l, try { ExploreShadow8347.nicheRefusal8351("))
         // V5.0.8687 — the proven entry-timing wait (a relative verdict) binds on LIVE again; only the niche stays advisory
-        assertFalse(g.contains("shadowAdvisoryOnLive8683(l, try { ExploreShadow8347.liveEntryWait8347("))
-        assertTrue(g.contains("else try { ExploreShadow8347.liveEntryWait8347(ts, l, EvidenceHold8336.startMs8336, nowMs) }"))
+        // superseded by V5.0.9727 — 8687 bound the lane-wide timing verdict; per coin it filled the fallers and missed the runners,
+        // and a lane's record holds no coin (R194). Was: assertFalse(contains(this)) and the binding form below.
+        assertTrue(g.contains("shadowAdvisoryOnLive8683(l, try { ExploreShadow8347.liveEntryWait8347("))
     }
 
     @Test fun aPaperStopNeedsASecondMarkLikeLive() {

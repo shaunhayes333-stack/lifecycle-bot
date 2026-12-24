@@ -664,6 +664,13 @@ object CanonicalPositionAuthority6441 {
                 invariantViolations.incrementAndGet()
                 return MutateResult.UNKNOWN_POSITION
             }
+            // V5.0.9727 (P0-06 / P1-12) — the wallet recovery promotes a RESERVATION. It read the row as pending, and by the
+            // time it got here the buy's own signed receipt had opened it: the exact fill cost was then replaced by the wallet's
+            // fee-inclusive one (BpqKHf, 5jPE64, BCP7KB: booked 0.00097235 SOL above the fill, each BASIS_MISMATCH at the close).
+            if (walletRecovery8527 && (prev.lifecycle == Lifecycle.OPEN || prev.lifecycle == Lifecycle.PARTIALLY_CLOSED)) {
+                try { PipelineHealthCollector.labelInc("WALLET_RECOVERY_KEPT_RECEIPT_COST_9727") } catch (_: Throwable) {}
+                return MutateResult.DUPLICATE
+            }
             if (walletRecovery8527 && (!prev.mode.equals("live", true) || paperMode ||
                 !com.lifecyclebot.engine.LiveCanonicalRecovery6686.recoveryHoldingCurrent8527(
                     prev.mint, CanonicalTokenAmount(actualQtyRaw, quantityScale), holdingRead8527))) {

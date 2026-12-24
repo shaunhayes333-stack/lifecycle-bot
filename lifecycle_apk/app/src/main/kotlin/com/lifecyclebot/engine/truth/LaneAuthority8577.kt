@@ -705,7 +705,11 @@ object LaneAuthority8577 {
     //    graded record and changes only on his word; 9607's chart wait stopped 104 armed fire decisions in 630 s. The chart
     //    wait is advisory inside a fire's window, as it already was for a launch door pass (LaunchEdge9275).
     private val FIRE_ADVISORY_9025 = listOf("NO_PLAN_WAIT_7739", "CANONICAL_V3_SCORE_FLOOR_7243",
-        "EDGE_MODEL_NEGATIVE_8537", "EDGE_FORECAST_LOSS_LIVE_9140", "CHART_NOT_GREEN_9607")
+        "EDGE_MODEL_NEGATIVE_8537", "EDGE_FORECAST_LOSS_LIVE_9140",
+        // V5.0.9727 — was the whole CHART_NOT_GREEN_9607. A coin whose own trades are falling is not bought by a fire either: the
+        // 24 Dec report shows 113 fire decisions admitted past a RED chart, on a rule's record over other launches. The trade
+        // that turns the coin green runs it again at once (ChartTurn9727). A coin holding at its high still passes, as before.
+        ChartDirection9607.HIGH_REASON_9607)
 
     /**
      * V5.0.9610 §A_ROLE_PICK_WAITS_FOR_A_GREEN_CHART — 9609 put CHART_NOT_GREEN_9607 on the armed launch fire's advisory list, and
@@ -739,7 +743,7 @@ object LaneAuthority8577 {
     ): CandidateAdmission8136.Decision8136 {
         // V5.0.9074 — a launch-age fire (9073) is an armed fire graded at the bot's own delay: its held-out record is its rule's
         val fire9074 = fireNetPct ?: c.marketCell8723?.takeIf { it.kind == LaunchAge9073.KIND_9073 }?.meanPct
-            ?: (try { RunnerHunter9230.fireRecord9230(c.mint) } catch (_: Throwable) { null })   // V5.0.9230 — a runner-hunter pick is an armed fire
+            ?: (try { if (RunnerHunter9230.earnedFire9727(c.mint)) RunnerHunter9230.fireRecord9230(c.mint) else null } catch (_: Throwable) { null })   // V5.0.9230 — a runner-hunter pick is an armed fire; V5.0.9727 — once its own model has proven itself forward
         if (!c.live || fire9074 == null || !fire9074.isFinite() || fire9074 <= 0.0) return d
         val fireNetPct = fire9074
         if (d.trace.any { it.startsWith(PICK_TRACE_9022) }) return d   // already carried as the model's pick

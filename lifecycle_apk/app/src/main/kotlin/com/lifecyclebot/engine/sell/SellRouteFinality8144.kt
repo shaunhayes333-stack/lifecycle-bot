@@ -115,7 +115,8 @@ object SellRouteFinality8144 {
         ProtectiveExitClass7807.Priority.CAPITAL_PRESERVATION, ProtectiveExitClass7807.Priority.STRUCTURAL_EMERGENCY -> Work8144.CATASTROPHIC_EXIT
         ProtectiveExitClass7807.Priority.HARD_SL -> Work8144.PROTECTIVE_EXIT
         ProtectiveExitClass7807.Priority.PROFIT_PROTECTION -> Work8144.PROFIT_EXIT
-        else -> Work8144.DISCRETIONARY_EXIT
+        // V5.0.9727 — a decided stop with no emergency slippage (RAPID_FLUID_STOP, a time stop) is still a protective sale.
+        else -> if (SellProof9727.sellsWithoutProofWait9727(reason)) Work8144.PROTECTIVE_EXIT else Work8144.DISCRETIONARY_EXIT
     }
 
     data class WorkItem8144(val key: String, val work: Work8144, val queuedAtMs: Long)

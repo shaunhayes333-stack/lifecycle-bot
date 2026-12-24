@@ -81,6 +81,8 @@ object TradeTape8100 {
         private var flags = ByteArray(initialCap) // 1=isBuy, 2=priceOnly, 4=inferred, 8=sourceTimeKnown8386
         private var head = 0
         var size = 0; private set
+        /** V5.0.9727 — moves on every print added or dropped, so a shared read ([SharedPrints9727]) knows it is still the tape. */
+        var version9727 = 0L; private set
 
         private fun cap(): Int = atMs.size
         private fun slot(i: Int): Int {
@@ -198,12 +200,14 @@ object TradeTape8100 {
 
         fun removeFirst() {
             if (size == 0) return
+            version9727++
             head = if (head + 1 == cap()) 0 else head + 1
             size--
         }
 
         fun insertOrdered(tAt: Long, tPx: Double, tSol: Double, tBuy: Boolean, tPriceOnly: Boolean,
                           tSrcId: Int, tPoolId: Int, tRecv: Long, tQty: Double, tInferred: Boolean, tSrcTimeKnown: Boolean) {
+            version9727++
             if (size == cap()) {
                 if (cap() < maxCap) grow() else removeFirst()
             }
@@ -946,19 +950,79 @@ object TradeTape8100 {
         return anyPool
     }
 
-    /** Pure: [prints8128]'s answer for [TapeBuf9652]. */
+    /**
+     * V5.0.9727 §ONE_READ_OF_THE_TAPE_SERVES_THE_WHOLE_CHECK — P0-02 of the 24 Dec repair order. The 5.0.9724 report: 5.1 GB
+     * allocated a minute and 52 % of the clock in blocking collections. Profiled on the real sheet build (24 coins of 300
+     * prints each), 42 % of a coin check's garbage was this copy: every lane's stage read built the same hour of the same
+     * tape again. A read is now shared while it is provably the same answer: the same tape, no print added or dropped since,
+     * and no print inside it leaving, or outside it entering, the window at the asked clock ([fromMs]..[untilMs]). The
+     * table is fixed ([SHARED_SLOTS_9727]); a different tape in the slot replaces it. The list is never changed once built.
+     */
+    private class SharedPrints9727(tape: TapeBuf9652, val version: Long, val windowMs: Long, val fromMs: Long,
+                                   val untilMs: Long, prints: List<Print8128>) {
+        // Weak: sharing serves the reads of one check, and must never keep a dropped tape or an old copy on the heap.
+        private val tapeRef = java.lang.ref.WeakReference(tape)
+        private val printsRef = java.lang.ref.WeakReference(prints)
+        fun answers(q: TapeBuf9652, nowMs: Long, window: Long): List<Print8128>? =
+            if (version == q.version9727 && windowMs == window && nowMs in fromMs..untilMs && tapeRef.get() === q) printsRef.get() else null
+    }
+    private const val SHARED_SLOTS_9727 = 64
+    private val sharedPrints9727 = java.util.concurrent.atomic.AtomicReferenceArray<SharedPrints9727?>(SHARED_SLOTS_9727)
+    private fun sharedSlot9727(q: TapeBuf9652, windowMs: Long): Int =
+        ((System.identityHashCode(q) * 31 + windowMs.hashCode()) and Int.MAX_VALUE) % SHARED_SLOTS_9727
+
+    /** Pure: [prints8128]'s answer for [TapeBuf9652]. The caller holds the tape's lock. */
     internal fun printsOf9211(q: TapeBuf9652, nowMs: Long, windowMs: Long): List<Print8128> {
+        val slot = sharedSlot9727(q, windowMs)
+        sharedPrints9727.get(slot)?.answers(q, nowMs, windowMs)?.let { return it }
         val venueId = venueIdLocked9652(q, true)
         val out = ArrayList<Print8128>()
+        var from = Long.MIN_VALUE
+        var until = Long.MAX_VALUE
         for (i in 0 until q.size) {
-            if (q.isPriceOnlyAt(i) || nowMs - q.atMsAt(i) !in 0L..windowMs) continue
+            if (q.isPriceOnlyAt(i)) continue
             if (venueId != 0) {
                 val pid = q.poolIdAt(i)
                 if (pid != 0 && pid != venueId) continue
             }
-            out.add(Print8128(q.atMsAt(i), q.priceSolAt(i), q.solAt(i), q.isBuyAt(i), q.sourceStrAt(i), q.poolStrAt(i)))
+            val at = q.atMsAt(i)
+            val age = nowMs - at
+            if (age < 0L) { until = minOf(until, at - 1L); continue }                 // enters the window at its own clock
+            if (age > windowMs) { from = maxOf(from, at + windowMs + 1L); continue }  // inside it for an earlier clock
+            from = maxOf(from, at)
+            until = minOf(until, at + windowMs)
+            out.add(Print8128(at, q.priceSolAt(i), q.solAt(i), q.isBuyAt(i), q.sourceStrAt(i), q.poolStrAt(i)))
         }
+        sharedPrints9727.set(slot, SharedPrints9727(q, q.version9727, windowMs, from, until, out))
         return out
+    }
+
+    /** Pure (V5.0.9727): the tape holds executed prints of its venue in [need] different minutes of the window. Builds nothing. */
+    internal fun tradesAcrossMinutesOf9727(q: TapeBuf9652, nowMs: Long, windowMs: Long, need: Int): Boolean {
+        val venueId = venueIdLocked9652(q, true)
+        var minutes = 0
+        var last = Long.MIN_VALUE
+        var i = q.size - 1
+        while (i >= 0) {   // the tape is kept in time order, so a new minute is a different one from the last seen
+            val at = q.atMsAt(i)
+            val pid = q.poolIdAt(i)
+            if (!q.isPriceOnlyAt(i) && nowMs - at in 0L..windowMs && (venueId == 0 || pid == 0 || pid == venueId)) {
+                val minute = at / 60_000L
+                if (minute != last) { last = minute; if (++minutes >= need) return true }
+            }
+            i--
+        }
+        return false
+    }
+    /** V5.0.9727 — a coin's tape as it stands: ([stamp]: changes with every print kept or dropped, [lastAtMs]). Null without a tape. */
+    class TapeState9727(val stamp: Long, val lastAtMs: Long)
+    fun state9727(mint: String): TapeState9727? {
+        val q = tapes[mint] ?: return null
+        return synchronized(q) { TapeState9727((System.identityHashCode(q).toLong() shl 32) or (q.version9727 and 0xffffffffL), q.lastAtMs()) }
+    }
+    fun tradesAcrossMinutes9727(mint: String, nowMs: Long, windowMs: Long, need: Int): Boolean {
+        val q = tapes[mint] ?: return false
+        return synchronized(q) { tradesAcrossMinutesOf9727(q, nowMs, windowMs, need) }
     }
 
     /** Pure: [prints8128]'s answer for the tape [q]. */
@@ -976,18 +1040,31 @@ object TradeTape8100 {
 
     /** Pure: [observedPrints8287]'s answer for [TapeBuf9652]. */
     internal fun observedOf9211(q: TapeBuf9652, nowMs: Long, windowMs: Long): List<Print8128> {
+        // V5.0.9727 — shared as [printsOf9211] is: each lane's native history read copied the same hour of the same tape again.
+        val kind = -1L - windowMs   // this answer also carries the price-only marks, so it never stands in for the executed one
+        val slot = sharedSlot9727(q, kind)
+        sharedPrints9727.get(slot)?.answers(q, nowMs, kind)?.let { return it }
         val venueId = venueIdLocked9652(q, false)
         val out = ArrayList<Print8128>()
+        var from = Long.MIN_VALUE
+        var until = Long.MAX_VALUE
         for (i in 0 until q.size) {
             if (venueId != 0) {
                 val pid = q.poolIdAt(i)
                 if (pid != 0 && pid != venueId) continue
             }
             val px = q.priceSolAt(i)
-            if (nowMs - q.atMsAt(i) !in 0L..windowMs || !px.isFinite() || px <= 0.0) continue
+            if (!px.isFinite() || px <= 0.0) continue
+            val at = q.atMsAt(i)
+            val age = nowMs - at
+            if (age < 0L) { until = minOf(until, at - 1L); continue }
+            if (age > windowMs) { from = maxOf(from, at + windowMs + 1L); continue }
+            from = maxOf(from, at)
+            until = minOf(until, at + windowMs)
             val po = q.isPriceOnlyAt(i)
-            out.add(Print8128(q.atMsAt(i), px, if (po) 0.0 else q.solAt(i), q.isBuyAt(i) && !po, q.sourceStrAt(i), q.poolStrAt(i), po))
+            out.add(Print8128(at, px, if (po) 0.0 else q.solAt(i), q.isBuyAt(i) && !po, q.sourceStrAt(i), q.poolStrAt(i), po))
         }
+        sharedPrints9727.set(slot, SharedPrints9727(q, q.version9727, kind, from, until, out))
         return out
     }
 
@@ -1302,6 +1379,12 @@ object TradeTape8100 {
         val q = tapes[mint] ?: return null
         val t = synchronized(q) { if (q.size > 0) q.materialize(q.size - 1) else null } ?: return null
         return t.takeIf { it.priceSol.isFinite() && it.priceSol > 0.0 && it.atMs > 0L }
+    }
+
+    /** V5.0.9727 — when somebody last traded [mint], whatever a second source says of the price; null without a trade. */
+    internal fun lastExecutedAt9727(mint: String): Long? {
+        val q = tapes[mint] ?: return null
+        return synchronized(q) { (q.size - 1 downTo 0).firstOrNull { !q.isPriceOnlyAt(it) }?.let { q.atMsAt(it) } }
     }
 
     /** A source-timed executed witness, not a receipt-stamped unknown or a synthetic reserve price. */

@@ -50,7 +50,7 @@ class Aate8849EntryStageAndCryptoFdgTest {
 
     @Test fun theChartBuyAndHistoricalEvidenceShortcutsBothFollowCurrentStage() {
         val source = File("src/main/kotlin/com/lifecyclebot/engine/truth/TradePlan7739.kt").readText()
-        val stage = source.indexOf("val currentStage8849 = currentStageWait8849")
+        val stage = source.indexOf("val currentStage8849 = stageStands9727(ts.mint, currentStageWait8849(")
         val chart = source.indexOf("if (LiveEdgeGate7877.chartAdmits7950", stage)
         val evidence = source.indexOf("if (evidenceAdmit8418 && read8418.setup", stage)
         val specific = source.indexOf("if (specific8171?.admitted == true && optionalChartForAdmit", stage)

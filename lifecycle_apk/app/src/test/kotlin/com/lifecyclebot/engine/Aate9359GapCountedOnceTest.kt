@@ -37,7 +37,7 @@ class Aate9359GapCountedOnceTest {
         assertTrue(l.contains("executableFloor8269, tradeable8153, laneRoom8153, heldMove9354, minCost7840, gross8606, i.gapPct9359)"))
         assertTrue(File("src/main/kotlin/com/lifecyclebot/engine/SizingQuoteRecheck8153.kt").readText()
             .contains("costVerdictOnce9359(seal.firstTargetPct - drift, effectiveCost, seal.gapPct9359)"))
-        assertTrue(File("src/main/kotlin/com/lifecyclebot/engine/truth/NetEdge8030.kt").readText().contains("RunnerHunter9230.liveFire9230(mint, nowMs)"))
+        assertTrue(File("src/main/kotlin/com/lifecyclebot/engine/truth/NetEdge8030.kt").readText().contains("RunnerHunter9230.earnedFire9727(mint, nowMs)"))
         assertTrue(File("../../docs/DATA_MAP.md").readText().contains("## 5.0.9359. The cost test counts the dump gap once"))
     }
 }

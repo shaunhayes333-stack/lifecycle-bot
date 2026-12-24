@@ -207,10 +207,13 @@ object LaneExecutionCoordinator {
     } catch (_: Throwable) { emptyMap() }
 
     private fun strategyReadyContest(mint: String, candidateVersion: Long): Set<String> {
-        val ready = readyProposalScores7803(mint, candidateVersion).keys
-        val qualified = currentQualifiedContest7621(mint, candidateVersion)
+        val readyScores9727 = readyProposalScores7803(mint, candidateVersion)
+        val ready = readyScores9727.keys
+        val qualifiedScores9727 = currentQualifiedScores7803(mint, candidateVersion)
+        val qualified = qualifiedScores9727.keys
         val ts = HandoffRoute8180.tokenFor8180(mint) ?: return ready
-        val verdicts = com.lifecyclebot.engine.truth.StrategyElection8243.verdictsFor8243(ts, qualified, candidateVersion)
+        val verdicts = com.lifecyclebot.engine.truth.StrategyElection8243.verdictsFor8243(ts, qualified, candidateVersion,
+            scores = qualifiedScores9727 + readyScores9727)
         return com.lifecyclebot.engine.truth.StrategyElection8243.contestLanes(ready, qualified, verdicts)
     }
 
@@ -280,7 +283,7 @@ object LaneExecutionCoordinator {
         val ts = try { HandoffRoute8180.tokenFor8180(mint) } catch (_: Throwable) { null }
             ?: return convictionWinner
         val verdicts = try {
-            com.lifecyclebot.engine.truth.StrategyElection8243.verdictsFor8243(ts, qualified, candidateVersion)
+            com.lifecyclebot.engine.truth.StrategyElection8243.verdictsFor8243(ts, qualified, candidateVersion, scores = q + ready)
         } catch (_: Throwable) { emptyMap() }
         val tokenScores9553 = qualified.mapNotNull { lane ->
             (ready[lane.uppercase()] ?: q[lane.uppercase()])?.let { lane to it }

@@ -1289,31 +1289,11 @@ object ShitCoinTraderAI {
         // V5.0.7706 — pass the lane: SHITCOIN is a runner lane and 7693 exempted
         // runner lanes from the WR-recovery floor, but this call never said
         // which lane it was (5.0.7705: "WR_RECOVERY_SCORE_FLOOR: score=27<55").
-        val wrFloor = try { com.lifecyclebot.engine.WrRecoveryPartial.minScoreFloor("SHITCOIN") } catch (_: Throwable) { 0 }
-        // V5.0.4128 — PATTERN GOLDEN GOOSE. Sharp asymmetric edge applied to
-        // the lane score itself (additive, ±35 bounded). Catastrophic
-        // verdict (n≥15, WR≤5%) → hard reject. Same goose used by Moonshot
-        // so both meme-traders learn the same pattern leverage.
+        // superseded by V5.0.9727 (R194) — neither the bot's lifetime win rate nor the record of OTHER coins whose name looks alike
+        // (theme_musk, theme_inu ...) refuses this coin or lowers its score: the floor above was exempt for this lane already, and
+        // PATTERN_CATASTROPHIC_VETO refused a coin outright on fifteen strangers' closes. A good record may still lift the score.
         val gooseEdge = try { com.lifecyclebot.engine.PatternGoldenGoose.edge("", symbol) } catch (_: Throwable) { null }
-        if (gooseEdge?.verdict == com.lifecyclebot.engine.TokenWinMemory.Verdict.CATASTROPHIC) {
-            try { ShitCoinDecisionMatrixReport.recordReject("PATTERN_CATASTROPHIC_VETO", mode.name, launchPlatform.name, isPaperMode) } catch (_: Throwable) {}
-            return ShitCoinSignal(
-                shouldEnter = false,
-                positionSizeSol = 0.0,
-                takeProfitPct = 0.0,
-                stopLossPct = 0.0,
-                confidence = shitConfidence,
-                reason = "PATTERN_CATASTROPHIC_VETO: ${gooseEdge.tag}",
-                mode = mode,
-                isPaperMode = isPaperMode,
-                launchPlatform = launchPlatform,
-                riskLevel = riskLevel,
-                socialScore = socialBonus,
-                bundleWarning = bundleWarning,
-                graduationImminent = graduationImminent,
-            )
-        }
-        val gooseBias = gooseEdge?.scoreBias ?: 0
+        val gooseBias = com.lifecyclebot.engine.truth.LearntBars9515.groupNudge9727(gooseEdge?.scoreBias ?: 0)
         if (gooseBias != 0) {
             shitScore = (shitScore + gooseBias).coerceAtLeast(0)
             scoreReasons.add("goose${if (gooseBias >= 0) "+" else ""}$gooseBias")
@@ -1336,22 +1316,23 @@ object ShitCoinTraderAI {
             semanticEntrySizeMult4255 = semanticBias.sizeMult.coerceIn(0.92, 1.08)
             // V5.0.7112 — accept the graph's negative verdict too. Still soft:
             // a bounded score nudge, never a veto, and the score floors at 0.
-            if (semanticBias.scoreDelta != 0) {
-                shitScore = (shitScore + semanticBias.scoreDelta).coerceAtLeast(0)
-                scoreReasons.add(if (semanticBias.scoreDelta > 0) "sem+${semanticBias.scoreDelta}" else "sem${semanticBias.scoreDelta}")
+            val semanticDelta9727 = com.lifecyclebot.engine.truth.LearntBars9515.groupNudge9727(semanticBias.scoreDelta)   // V5.0.9727 — similar coins' losses do not mark this one down
+            if (semanticDelta9727 != 0) {
+                shitScore = (shitScore + semanticDelta9727).coerceAtLeast(0)
+                scoreReasons.add("sem+$semanticDelta9727")
             }
             if (semanticEntrySizeMult4255 != 1.0) {
                 ErrorLogger.debug(TAG, "💩🧬 SHITCOIN_DNA_SEMANTIC_ENTRY_READBACK_4278: $symbol ${semanticBias.reason} score=$shitScore size×${semanticEntrySizeMult4255.fmt(2)}")
             }
         } catch (_: Throwable) { semanticEntrySizeMult4255 = 1.0 }
-        val effectiveMinScore = maxOf(minScore, wrFloor) + personalityFloorBias
+        val effectiveMinScore = com.lifecyclebot.engine.truth.LearntBars9515.scoreBar9515(minScore, personalityFloorBias)   // V5.0.9727 — as MOONSHOT since 9515: may lower the bar, never raise it
         val passesScore = shitScore >= effectiveMinScore
         val passesConf = shitConfidence >= minConf
         
         if (!passesScore || !passesConf) {
-            val failTag = if (wrFloor > 0 && shitScore < wrFloor) "WR_RECOVERY_SCORE_FLOOR" else "THRESHOLD_FAIL"
+            val failTag = "THRESHOLD_FAIL"
             // V5.0.7948 — print the operator that actually holds for each pair (was always '<').
-            val failReason7948 = com.lifecyclebot.engine.SpecialistExecution7948.thresholdFailReason7948(failTag, shitScore, effectiveMinScore, shitConfidence, minConf, "(base=$minScore wr_floor=$wrFloor)")
+            val failReason7948 = com.lifecyclebot.engine.SpecialistExecution7948.thresholdFailReason7948(failTag, shitScore, effectiveMinScore, shitConfidence, minConf, "(base=$minScore)")
             try { ShitCoinDecisionMatrixReport.recordReject(failReason7948, mode.name, launchPlatform.name, isPaperMode) } catch (_: Throwable) {}
             return ShitCoinSignal(
                 shouldEnter = false,

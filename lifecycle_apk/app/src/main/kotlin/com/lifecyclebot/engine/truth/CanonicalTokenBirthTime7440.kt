@@ -32,6 +32,14 @@ object CanonicalTokenBirthTime7440 {
     fun resolve(mint: String, nowMs: Long = System.currentTimeMillis()): Resolution? {
         val m = mint.trim()
         if (m.isBlank()) return null
+        // V5.0.9727 — a birth does not change: one decision resolved it 116 times (nine witnesses each, and one more
+        // hydration request each time it was unknown).
+        return com.lifecyclebot.engine.DecisionAnswers9727.of(com.lifecyclebot.engine.DecisionAnswers9727.Metric.BIRTH, m) {
+            resolveNow9727(m, nowMs)
+        }
+    }
+
+    private fun resolveNow9727(m: String, nowMs: Long): Resolution? {
         val candidates = candidates8418(m, nowMs)
 
         // Ordinary pool creation is only an age lower bound (AdmissionBirth8144), never verified birth.

@@ -257,7 +257,7 @@ object StopBroadcast8363 {
     } catch (_: Throwable) { null }
 
     private fun eligible8363(ts: TokenState, reason: String, nowMs: Long): com.lifecyclebot.engine.truth.CanonicalTokenAmount? {
-        if (ts.position.isPaperPosition || !stopClass8363(reason)) return null
+        if (ts.position.isPaperPosition || !com.lifecyclebot.engine.sell.SellProof9727.sellsWithoutProofWait9727(reason)) return null  // V5.0.9727
         if (try { com.lifecyclebot.engine.truth.WalletTokenAccountStateAuthority7253.isFrozen(ts.mint) } catch (_: Throwable) { true }) return null
         val absent = try { com.lifecyclebot.engine.sell.SellAmountAuthority.absentFromCompleteSnapshot7733(ts.mint) } catch (_: Throwable) { null }
         if (absent != null && absent.count >= 2) return null

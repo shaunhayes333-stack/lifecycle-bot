@@ -8,18 +8,18 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** V5.0.7936 — entry bars rise only on the lane's own evidence; cold lanes trade to learn. */
+/** V5.0.7936, superseded in part by V5.0.9727 — no lane's closes raise the bar for a new coin; every lane has one WAIT margin. */
 class Aate7936EntryBarsTest {
-    @Test fun aFloorRaiseNeedsTheLanesOwnCloses() {
-        assertEquals(0.0, CanonicalEntryFloor7266.evidencedRaise7936(10.0, 2), 1e-9)
-        assertEquals(10.0, CanonicalEntryFloor7266.evidencedRaise7936(10.0, 15), 1e-9)
-        assertEquals(0.0, CanonicalEntryFloor7266.evidencedRaise7936(-5.0, 40), 1e-9)
+    @Test fun aLanesClosesNeverRaiseTheBarForANewCoin() {
+        // Was: evidencedRaise7936(10.0, 15) = 10 and waitMargin7936(false, 0.6, 30) = 25 (EXPRESS and MOONSHOT at 50 / 75).
+        assertEquals(15.0, CanonicalEntryFloor7266.ownBar9727(15.0, null), 1e-9)
+        assertEquals(15.0, CanonicalEntryFloor7266.ownBar9727(15.0, 50.0), 1e-9)
+        assertEquals(10.0, CanonicalEntryFloor7266.WAIT_MARGIN_9727, 1e-9)
     }
 
-    @Test fun waitMarginFollowsEvidence() {
-        assertEquals(10.0, CanonicalEntryFloor7266.waitMargin7936(false, 0.0, 2), 1e-9)
-        assertEquals(25.0, CanonicalEntryFloor7266.waitMargin7936(false, 0.6, 30), 1e-9)
-        assertEquals(12.5, CanonicalEntryFloor7266.waitMargin7936(true, 0.5, 30), 1e-9)
+    @Test fun aLaneThatEarnedLowerKeepsItsLowerBar() {
+        assertEquals(0.0, CanonicalEntryFloor7266.ownBar9727(15.0, 0.0), 1e-9)
+        assertEquals(10.0, CanonicalEntryFloor7266.ownBar9727(15.0, 10.0), 1e-9)
     }
 
     @Test fun noTriggerExploresUntilMeasured() {

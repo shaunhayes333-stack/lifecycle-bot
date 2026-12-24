@@ -107,7 +107,7 @@ class Aate8171IntegratedRepairTest {
         // admission can skip optional chart evidence. The admission is still
         // read once and can plan a non-dumping launch with short bars.
         val start = p.indexOf("val specific8171 = candidateAdmission ?: try {")
-        val stage = p.indexOf("val currentStage8849 = currentStageWait8849(")
+        val stage = p.indexOf("val currentStage8849 = stageStands9727(ts.mint, currentStageWait8849(")
         val wait = p.indexOf("val read8418 = readForEntry7837(ts, nowMs, stageBars8849)")
         assertTrue(start > 0)
         assertTrue(wait in 0 until stage && stage < start)

@@ -186,11 +186,18 @@ object HeardClock9075 {
     private val obsoleteRelease9645 = AtomicLong(0L)
     private val replacedListener9645 = AtomicLong(0L)
 
+    /** V5.0.9727 §EVERY_HANDOFF_ENDS_FOR_A_REASON — P0-10 of the 24 Dec repair order. What each hand-off without a full pass ended on. */
+    private val ends9727 = ConcurrentHashMap<String, AtomicLong>()
+    internal fun ends9727(): Map<String, Long> = ends9727.mapValues { it.value.get() }
+
     /** One pending handoff for this exact heard episode; a returned pass may still have no lane verdict. */
     class Nudge9321 internal constructor(val mint: String, private val heard: Heard) {
         private val finished = AtomicBoolean(false)
         @Volatile private var retryOwned9644 = false
         @Volatile private var priorAttemptedAt9644 = 0L
+        /** V5.0.9727 — why no full pass is coming, set where it is known; a hand-off that names nothing is counted UNNAMED. */
+        @Volatile internal var why9727: String? = null
+        @Volatile internal var whyOf9727: (() -> String)? = null
 
         internal fun owned9644(retry: Boolean, priorAttemptedAt: Long) {
             retryOwned9644 = retry
@@ -209,7 +216,11 @@ object HeardClock9075 {
          */
         fun finish9321(completedPass: Boolean) {
             if (!finished.compareAndSet(false, true)) return
-            if (completedPass) fullPassNudges9533.incrementAndGet() else noFullPassNudges9533.incrementAndGet()
+            if (completedPass) fullPassNudges9533.incrementAndGet() else {
+                noFullPassNudges9533.incrementAndGet()
+                val why = why9727 ?: if (resolved.containsKey(mint)) "ALREADY_DECIDED" else whyOf9727?.invoke() ?: "UNNAMED"
+                if (ends9727.size < 64 || ends9727.containsKey(why)) ends9727.computeIfAbsent(why) { AtomicLong(0L) }.incrementAndGet()
+            }
             if (!completedPass || open[mint] === heard) heard.nudge9321.compareAndSet(this, null)
         }
 
@@ -443,7 +454,8 @@ object HeardClock9075 {
             "noSlotReleased9644=${noSlotReleased9644.get()} alreadyResolved9645=${obsoleteRelease9645.get()} " +
             "listenerReplaced9645=${replacedListener9645.get()} " +
             "fallbackCap9640=1 fallbackFromHeardMs=$FALLBACK_FROM_HEARD_MS_9640 minAfterFirstMs=$MIN_AFTER_FIRST_MS_9640 " +
-            "scope=original_heard_episode} mayhemClosed9726=${bannedN9726.get()}"
+            "scope=original_heard_episode} noFullPassWhy9727{" + ends9727.entries.sortedByDescending { it.value.get() }.take(16)
+                .joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" } + "} mayhemClosed9726=${bannedN9726.get()}"
     }
 
     // ── V5.0.9080 §FROM_THE_DECISION_TO_THE_FILL — the spec's entry build: the 5 s acceptance is heard -> decision; what the
@@ -504,7 +516,7 @@ object HeardClock9075 {
         timing9080.clear(); filled9080.clear(); fillUntimed9080.set(0L)
         synchronized(decisionToFill9080) { decisionToFill9080.n = 0L }; synchronized(heardToFill9080) { heardToFill9080.n = 0L }
         nudges9079.set(0L); firstNudges9533.set(0L); retryNudges9533.set(0L)
-        fullPassNudges9533.set(0L); noFullPassNudges9533.set(0L); noSlotReleased9644.set(0L); nudge9079 = null
+        fullPassNudges9533.set(0L); noFullPassNudges9533.set(0L); noSlotReleased9644.set(0L); nudge9079 = null; ends9727.clear()
         obsoleteRelease9645.set(0L); replacedListener9645.set(0L)
         open.clear(); resolved.clear(); rings.clear(); heardN.clear(); decidedN.set(0L); neverN.set(0L); overflow.set(0L); lastSweep.set(0L)
     }

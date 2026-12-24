@@ -114,7 +114,7 @@ object PumpCurveKeys7269 {
         return try { findProgramAddress7392(listOf("bonding-curve".toByteArray(), b), PUMP_PROGRAM_7392) } catch (_: Throwable) { null }
     }
 
-    private fun base58Decode7392(s: String): ByteArray? = try {
+    internal fun base58Decode7392(s: String): ByteArray? = try {
         io.github.novacrypto.base58.Base58.base58Decode(s).takeIf { it.size == 32 }
     } catch (_: Throwable) { null }
 

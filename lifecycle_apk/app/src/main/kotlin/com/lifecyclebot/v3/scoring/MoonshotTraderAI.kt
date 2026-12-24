@@ -823,13 +823,12 @@ object MoonshotTraderAI {
         // can clear the floor and a strong-but-toxic token gets pushed
         // below. Catastrophic verdict (n≥15, WR≤5%) → hard reject.
         val gooseEdge = try { com.lifecyclebot.engine.PatternGoldenGoose.edge("", symbol) } catch (_: Throwable) { null }
-        var moonshotPatternSizeMult7791=1.0
+        val moonshotPatternSizeMult7791=1.0
         if(gooseEdge?.verdict==com.lifecyclebot.engine.TokenWinMemory.Verdict.CATASTROPHIC){
-            score=(score-10).coerceAtLeast(0)
-            moonshotPatternSizeMult7791=0.70
-            try{com.lifecyclebot.engine.PipelineHealthCollector.labelInc("MOONSHOT_PATTERN_CATASTROPHIC_SOFTENED_7791")}catch(_:Throwable){}
+            // V5.0.9727 (R194) — other coins with a like name lost: counted, never a mark or a size cut on this coin
+            try{com.lifecyclebot.engine.PipelineHealthCollector.labelInc("MOONSHOT_PATTERN_CATASTROPHIC_RECORD_ONLY_9727")}catch(_:Throwable){}
         }else{
-            val gooseBias=gooseEdge?.scoreBias?:0
+            val gooseBias=com.lifecyclebot.engine.truth.LearntBars9515.groupNudge9727(gooseEdge?.scoreBias?:0)
             if(gooseBias!=0)score=(score+gooseBias).coerceAtLeast(0)
         }
         // V5.0.9515 — the learnt floor binds; the lane win-rate nudges may lower it, never raise it (LearntBars9515)

@@ -45,7 +45,7 @@ class Aate8025NeverFullyLearntTest {
 
     @Test fun runnersBrokenBasisAndMemoryAreHandled() {
         assertTrue(RunnerPlay8018.confirmsRun8018(150.0, 3 * 60 * 60_000L, firming = true, held = false))  // 3 h after the decision
-        assertTrue(src("engine/BotService.kt").contains("if (!runTicket8025 && !com.lifecyclebot.engine.ExecutableOpenGate.probeShouldEmit6747(\"DUST_PROBE\"))"))
+        assertTrue(src("engine/BotService.kt").contains("if (!cortexSignal8019 && !runTicket8025 && !com.lifecyclebot.engine.ExecutableOpenGate.probeShouldEmit6747(\"DUST_PROBE\"))"))
         assertFalse(BasisBreak8019.released8025(60_000L))
         assertTrue(BasisBreak8019.released8025(BasisBreak8019.RELEASE_MS_8025))
         assertTrue(MemoryGuard7977.prunable8025(watched = false, open = false, ticketed = false, staleMs = 31 * 60_000L))

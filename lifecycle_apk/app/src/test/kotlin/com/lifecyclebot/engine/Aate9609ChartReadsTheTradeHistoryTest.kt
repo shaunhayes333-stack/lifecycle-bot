@@ -142,7 +142,7 @@ class Aate9609ChartReadsTheTradeHistoryTest {
     }
 
     @Test fun anArmedLaunchFireIsNotStoppedAndAModelPickStillIs() {
-        for (reason in listOf(cd.RED_REASON_9607, cd.HIGH_REASON_9607, "CANDIDATE_ADMISSION_8136_" + cd.HIGH_REASON_9607)) {
+        for (reason in listOf(cd.HIGH_REASON_9607, "CANDIDATE_ADMISSION_8136_" + cd.HIGH_REASON_9607)) {
             assertTrue("launch fire passes: $reason", LaneAuthority8577.fireAdvisory9025(reason))
             assertFalse("a pick does not pass: $reason", LaneAuthority8577.pickAdvisory9022(reason))
             assertTrue("binding for a lane's own buy: $reason", LaneAuthority8577.binding8577(reason))
@@ -151,7 +151,9 @@ class Aate9609ChartReadsTheTradeHistoryTest {
         assertFalse(LaneAuthority8577.fireAdvisory9025("SAFETY_REFUSED_8136"))
         assertFalse(LaneAuthority8577.fireAdvisory9025("LIFE_SPENT_9603"))
         val auth = File("src/main/kotlin/com/lifecyclebot/engine/truth/LaneAuthority8577.kt").readText()
-        assertTrue(auth.contains("\"EDGE_MODEL_NEGATIVE_8537\", \"EDGE_FORECAST_LOSS_LIVE_9140\", \"CHART_NOT_GREEN_9607\")"))
+        // superseded by V5.0.9727 — a falling chart binds on a fire too; only the stall at the high stays advisory
+        assertFalse(LaneAuthority8577.fireAdvisory9025(ChartDirection9607.RED_REASON_9607))
+        assertTrue(LaneAuthority8577.fireAdvisory9025(ChartDirection9607.HIGH_REASON_9607))
         assertFalse(auth.substringAfter("private val PICK_NEVER_9022 = listOf(").substringBefore("\n\n").contains("CHART_NOT_GREEN"))
     }
 

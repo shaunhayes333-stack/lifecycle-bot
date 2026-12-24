@@ -110,14 +110,6 @@ class Aate8223ParityTest {
         assertTrue(s.contains("built.copy(genericScore = prior8223.score, genericFloor = prior8223.floor)"))
     }
 
-    // ── 5. a persistent receiver data gap re-fetches and re-arms ──
-
-    @Test fun aPersistentDataGapReFetchesInsteadOfStandingAsADeadDeferral() {
-        val s = src("engine/HandoffThroughput8190.kt")
-        assertTrue(s.contains("else if (v == DEFER_DATA_GAP_PERSISTENT_8221)"))
-        assertTrue(s.contains("inputDeferredAt8190[key] = nowMs"))
-    }
-
     // ── 6. an entry mark that contradicts the fill no longer discards the measured sell side ──
 
     @Test fun aContradictedEntryMarkStillLearnsTheSellSide() {

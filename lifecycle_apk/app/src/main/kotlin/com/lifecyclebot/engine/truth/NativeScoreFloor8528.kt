@@ -14,7 +14,11 @@ object NativeScoreFloor8528 {
         val source = key(lane)
         val bands = (0..10).map { b -> Triple(b * 10, ScoreExpectancyTracker.bucketSamples(source, b * 10),
             ScoreExpectancyTracker.bucketMean(source, b * 10)) }
-        val floor = choose(bootstrap, bands)
+        // V5.0.9727 (R194) — a paying band may lower the lane's own bar (a coin the lane has shown it can trade); its past losses
+        // no longer raise it: that judged the next coin on the last ones.
+        val learned9727 = choose(bootstrap, bands)
+        val floor = minOf(learned9727, bootstrap)
+        if (learned9727 > floor) receipt("RAISE_RECORD_ONLY_9727")
         val mode = com.lifecyclebot.engine.LearningEnvironment7835.mode()
         last["$mode|$lane"] = "$mode:$lane boot=$bootstrap floor=$floor n=${bands.sumOf { it.second }}"
         return floor

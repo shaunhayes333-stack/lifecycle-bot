@@ -12,7 +12,7 @@ class Aate8418ChartTimingTest {
         val body = plan.substringAfter("fun liveBlockReason(").substringBefore("private fun chartPlanRefusal8136(")
         val bars = body.indexOf("val stageBars8849 = barsFrom(ts, nowMs, entry8317 = true)")
         val read = body.indexOf("val read8418 = readForEntry7837(ts, nowMs, stageBars8849)")
-        val stage = body.indexOf("val currentStage8849 = currentStageWait8849(")
+        val stage = body.indexOf("val currentStage8849 = stageStands9727(ts.mint, currentStageWait8849(")
         val specificPlan = body.indexOf("if (specific8171?.admitted == true && optionalChartForAdmit(specific8171.specific, read8418.why)) {")
         assertTrue("the same observed chart is read before both stage and evidence admits", bars in 0 until read && read < stage && stage < specificPlan)
         assertTrue("a current sell-off or unretraced impulse must wait before the chart and evidence shortcuts",

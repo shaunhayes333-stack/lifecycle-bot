@@ -589,7 +589,9 @@ object LaneAutoPauseGuard {
                 val stillZeroWin7209 = a != null && a.sample >= ZERO_WIN_MIN_SAMPLE && a.wins == 0
                 val stillToxic7209 = a != null && a.sample >= TOXIC_MIN_SAMPLE &&
                     wr7209 < TOXIC_WR_PCT && ev7209 <= TOXIC_EV_PCT
-                if (stillZeroWin7209 || stillToxic7209) {
+                // V5.0.9727 (R194) — LIVE never starts a pause on a lane's record (7784); it no longer keeps one that paper started
+                // either: a paper pause used to hold on live for as long as the lane's live closes read losing.
+                if ((stillZeroWin7209 || stillToxic7209) && modeTag7209 != "live") {
                     // V5.0.7734 — a pause earned on fewer than ten closes yields to a
                     // positive shadow record; it re-arms when the live record reaches ten.
                     if (!shadowOutranksThinLiveRecord7734(lane, a?.sample ?: 0)) continue

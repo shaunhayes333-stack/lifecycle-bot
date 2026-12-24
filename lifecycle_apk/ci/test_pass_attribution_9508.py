@@ -15,7 +15,7 @@ import subprocess
 import tempfile
 
 SCRIPT_DIR = Path(__file__).resolve().parent
-PRODUCTION = ["CycleClock9238.kt", "AllocMeter9261.kt"]
+PRODUCTION = ["CycleClock9238.kt", "AllocMeter9261.kt", "DecisionAnswers9727.kt"]  # 9727: the clock ends the decision's answers
 WIRING = ["BotService.kt", "ToolkitSignalSheet.kt", "SpecialistBrainBridge7542.kt"]
 TESTS = [
     "Aate9508PassAttributionTest", "Aate9238PassStagesTest", "Aate9261AllocMeterTest",

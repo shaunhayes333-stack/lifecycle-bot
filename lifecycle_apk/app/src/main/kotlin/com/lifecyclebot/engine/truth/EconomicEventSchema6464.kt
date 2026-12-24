@@ -333,7 +333,8 @@ object EconomicEventSchema6464 {
         tokenDecimals: Int = 9, quantityScale: Int = tokenDecimals,
         lane: String = "",
         assetClassTag: String = "",
-    ) {
+        filledAtMs9727: Long = System.currentTimeMillis(),   // V5.0.9727 — a receipt recovered later keeps its own fill time
+    ): Boolean {
         // V5.0.6879 — stamp the originating lane onto the durable event. Callers may
         // pass it explicitly; when they do not, resolve it from
         // LaneAttributionLedger6427 HERE, because a buy is being recorded right now
@@ -346,7 +347,7 @@ object EconomicEventSchema6464 {
             try { PipelineHealthCollector.labelInc("ECONOMIC_EVENT_BUY_NO_LANE_6879") } catch (_: Throwable) {}
         }
         val e = Buy(
-            atMs = System.currentTimeMillis(), mode = mode.lowercase(),
+            atMs = filledAtMs9727, mode = mode.lowercase(),
             positionId = positionId, mint = mint, symbol = symbol,
             idempotencyKey = idempotencyKey.ifBlank { "buy_${System.nanoTime()}" },
             executedCostSol = executedCostSol, entryFeesSol = entryFeesSol.coerceAtLeast(0.0),
@@ -355,9 +356,10 @@ object EconomicEventSchema6464 {
             lane = resolvedLane6879,
             assetClassTag = assetClassTag,
         )
-        if (!appendBounded(e)) return
+        if (!appendBounded(e)) return false
         recordedBuys.incrementAndGet()
         try { PipelineHealthCollector.labelInc("ECONOMIC_EVENT_BUY_6464") } catch (_: Throwable) {}
+        return true
     }
 
     /**

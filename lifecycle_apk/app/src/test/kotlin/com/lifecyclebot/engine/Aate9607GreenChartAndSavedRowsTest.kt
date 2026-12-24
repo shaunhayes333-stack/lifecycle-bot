@@ -114,7 +114,7 @@ class Aate9607GreenChartAndSavedRowsTest {
         assertTrue(File("$dir/PerTokenRank9144.kt").readText().contains("\"CHART_NOT_GREEN_9607\",   // V5.0.9607 — a rank never overrides the coin's own chart read"))
         // R20 (the launch door, owner 5 Dec) is not changed: the wait is advisory for a launch that passes
         val launch = File("$dir/LaunchEdge9275.kt").readText()
-        assertTrue(launch.substringAfter("private val LAUNCH_ADVISORIES_9278 = listOf(").substringBefore("\n    )").contains("\"CHART_NOT_GREEN_9607\""))
+        assertTrue(launch.substringAfter("private val LAUNCH_ADVISORIES_9278 = listOf(").substringBefore("\n    )").contains("ChartDirection9607.HIGH_REASON_9607"))   // superseded by V5.0.9727 — only the stall at the high; a falling chart binds
         assertFalse(launch.substringAfter("private val NEVER_9277 = listOf(").substringBefore("\n    )").contains("CHART_NOT_GREEN"))
         val adm = File("$dir/CandidateAdmission8136.kt").readText()
         assertTrue(adm.contains("if (c.live && c.chartWait9607 != null) {"))

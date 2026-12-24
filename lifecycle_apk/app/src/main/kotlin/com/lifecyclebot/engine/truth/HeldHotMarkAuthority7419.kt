@@ -100,7 +100,7 @@ object HeldHotMarkAuthority7419 {
     }
 
     private fun runtimeTokenAgeMs(mint: String, now: Long): Long {
-        val ts = try { synchronized(BotService.status.tokens) { BotService.status.tokens[mint] } } catch (_: Throwable) { null }
+        val ts = try { BotService.status.tokens[mint] } catch (_: Throwable) { null }
         val at = ts?.lastPriceUpdate ?: 0L
         return if (at > 0L) (now - at).coerceAtLeast(0L) else Long.MAX_VALUE
     }
@@ -262,9 +262,7 @@ object HeldHotMarkAuthority7419 {
             requests.incrementAndGet()
             try { PipelineHealthCollector.labelInc("HELD_HOT_MARK_REQUEST") } catch (_: Throwable) {}
             val beforeRuntime = try {
-                synchronized(BotService.status.tokens) {
-                    BotService.status.tokens[p.mint]?.lastPriceUpdate ?: 0L
-                }
+                BotService.status.tokens[p.mint]?.lastPriceUpdate ?: 0L   // V5.0.9727 — a concurrent map needs no monitor to read one row
             } catch (_: Throwable) { 0L }
             val beforeTs = maxOf(currentCanonicalTs(p.mint), beforeRuntime)
             var px = 0.0
@@ -395,7 +393,7 @@ object HeldHotMarkAuthority7419 {
 
             if (publishOk) {
                 try {
-                    val ts = synchronized(BotService.status.tokens) { BotService.status.tokens[p.mint] }
+                    val ts = BotService.status.tokens[p.mint]
                     val publishedAt7835 = currentCanonicalTs(p.mint)
                     if (ts != null) synchronized(ts) {
                         // V5.0.8418 — a chain-fed row keeps its tick (ChainFedMarks8418); the registry mark above still published
@@ -407,9 +405,7 @@ object HeldHotMarkAuthority7419 {
             }
 
             val afterRuntime = try {
-                synchronized(BotService.status.tokens) {
-                    BotService.status.tokens[p.mint]?.lastPriceUpdate ?: 0L
-                }
+                BotService.status.tokens[p.mint]?.lastPriceUpdate ?: 0L   // V5.0.9727 — a concurrent map needs no monitor to read one row
             } catch (_: Throwable) { 0L }
             val afterTs = maxOf(currentCanonicalTs(p.mint), afterRuntime)
             if (publishOk && afterTs > beforeTs) {
@@ -595,6 +591,18 @@ object HeldHotMarkAuthority7419 {
     }
 
     /** V5.0.8198 — held sell mark from the venue's chain-read reserves when no aggregator route answers. */
+    /** V5.0.9727 — the spot USD price of [mint] on its own venue (the newer of its active curve and its pool) and that read's time. */
+    internal fun venueSpot9727(mint: String, nowMs: Long): Pair<Double, Long>? {
+        val solUsd = com.lifecyclebot.engine.WalletManager.lastKnownSolPrice
+        if (!solUsd.isFinite() || solUsd <= 0.0) return null
+        val pool = OnChainDepth8038.freshRead8198(mint, RESERVE_MARK_MAX_AGE_MS_8198, nowMs)
+        val curve = CurveReserves7951.activeExitObservation(mint, nowMs, RESERVE_MARK_MAX_AGE_MS_8198)
+        val read = if (curve != null && (pool == null || curve.observedAtMs >= pool.atMs))
+            curve.virtualSol / curve.virtualTokens * solUsd to curve.observedAtMs
+        else if (pool != null) pool.quoteSol / pool.baseTokens * solUsd to pool.atMs else return null
+        return read.takeIf { it.first.isFinite() && it.first > 0.0 }
+    }
+
     internal fun venueReserveSellPriceUsd8198(mint: String, rawQty: java.math.BigInteger, decimals: Int, solUsd: Double,
                                               nowMs: Long = System.currentTimeMillis()): Double? =
         venueReserveSellEstimate(mint, rawQty, decimals, solUsd, nowMs)?.priceUsd
@@ -606,11 +614,14 @@ object HeldHotMarkAuthority7419 {
         val tokens = scaledHeldQuantity9567(rawQty, decimals)
         if (!tokens.isFinite() || tokens <= 0.0) return null
         val pool = try { OnChainDepth8038.freshRead8198(mint, RESERVE_MARK_MAX_AGE_MS_8198, nowMs) } catch (_: Throwable) { null }
-        val curve = if (pool == null) try { CurveReserves7951.activeExitObservation(mint, nowMs, RESERVE_MARK_MAX_AGE_MS_8198) } catch (_: Throwable) { null } else null
+        // V5.0.9727 — an active curve is where the coin trades: its read prices the bag unless the pool read is the newer one
+        // (was: any pool read up to 20 s old hid a curve that streams every trade).
+        val curve = try { CurveReserves7951.activeExitObservation(mint, nowMs, RESERVE_MARK_MAX_AGE_MS_8198) } catch (_: Throwable) { null }
+            ?.takeIf { pool == null || it.observedAtMs >= pool.atMs }
         val outSol = when {
-            pool != null -> cpSellOutSol8198(pool.quoteSol, pool.baseTokens, tokens, RESERVE_MARK_FEE_8198)
             curve != null -> cpSellOutSol8198(curve.virtualSol, curve.virtualTokens, tokens, RESERVE_MARK_FEE_8198)
                 ?.takeIf { it <= curve.realSol }
+            pool != null -> cpSellOutSol8198(pool.quoteSol, pool.baseTokens, tokens, RESERVE_MARK_FEE_8198)
             else -> null
         }
         if (outSol == null) {
@@ -625,12 +636,12 @@ object HeldHotMarkAuthority7419 {
             } catch (_: Throwable) {}
             return null
         }
-        val venue = if (pool != null) "POOL" else "CURVE"
-        val observedAt = pool?.atMs ?: curve?.observedAtMs ?: return null
+        val venue = if (curve != null) "CURVE" else "POOL"
+        val observedAt = curve?.observedAtMs ?: pool?.atMs ?: return null
         reserveMarks8198.incrementAndGet()
         try { PipelineHealthCollector.labelInc("HELD_MARK_VENUE_RESERVE_8198_$venue") } catch (_: Throwable) {}
         val px = outSol * solUsd / tokens
-        return if (px.isFinite() && px > 0.0) SellEstimate(px, outSol, observedAt, "VENUE_RESERVE_$venue", pool?.pool.orEmpty()) else null
+        return if (px.isFinite() && px > 0.0) SellEstimate(px, outSol, observedAt, "VENUE_RESERVE_$venue", if (curve == null) pool?.pool.orEmpty() else "") else null
     }
 
     fun summary(): Summary = Summary(requests.get(), advanced.get(), unchanged.get(), timeouts.get(), fallbacks.get(), waitedOnEnrichment.get(), waitedOnUi.get(), waitedOnKeyless.get())

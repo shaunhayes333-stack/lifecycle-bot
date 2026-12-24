@@ -68,7 +68,11 @@ class Aate8715AuditInversionsTest {
         repeat(39) { GateOutcome8418.fileTarget9462(key, "QUALITY", -9.0 + (it % 3), "", 0L) }
         assertFalse("39 graded: still advisory", LaneAuthority8577.binding8577(door))
         GateOutcome8418.fileTarget9462(key, "QUALITY", -9.0, "", 0L)
-        assertTrue("40 graded, proven losing: binds", LaneAuthority8577.binding8577(door))
+        // superseded by V5.0.9727 (R194) — this door judges the coin's group; the mechanism is read with the group rule off.
+        assertFalse("a group's record never refuses this coin", LaneAuthority8577.binding8577(door))
+        com.lifecyclebot.engine.truth.PerCoinTruth9256.pooledRecordOnly9708 = false
+        try { assertTrue("40 graded, proven losing: binds", LaneAuthority8577.binding8577(door)) }
+        finally { com.lifecyclebot.engine.truth.PerCoinTruth9256.pooledRecordOnly9708 = true }
         // a door whose refused coins do not lose stays advisory, and one that refuses winners is not protecting
         repeat(60) { GateOutcome8418.book8418(com.lifecyclebot.engine.truth.FdgGate8365.gateKey8392("CHASING_SPIKE_8065"), "EXPRESS", if (it % 2 == 0) 12.0 else -10.0, false) }
         assertFalse(LaneAuthority8577.binding8577("CHASING_SPIKE_8065"))

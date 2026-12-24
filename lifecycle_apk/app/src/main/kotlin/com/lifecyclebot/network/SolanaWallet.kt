@@ -219,6 +219,13 @@ class SolanaWallet(privateKeyB58: String, val rpcUrl: String) {
         // This pool's only job is to host orphan RPC threads after a timeout
         // fires. Daemon threads let JVM exit cleanly even if a thread is
         // still blocked in OkHttp socket read.
+        /** V5.0.9727 — one coin's balance (what a sale waits for) never queues behind whole-wallet scans that hang for a minute. */
+        private val oneMintReads9727: java.util.concurrent.ExecutorService by lazy {
+            java.util.concurrent.ThreadPoolExecutor(6, 6, 30L, java.util.concurrent.TimeUnit.SECONDS,
+                java.util.concurrent.LinkedBlockingQueue<Runnable>(32),
+                java.util.concurrent.ThreadFactory { r -> Thread(r, "SolanaWallet-one-mint-9727").apply { isDaemon = true } },
+                java.util.concurrent.ThreadPoolExecutor.AbortPolicy()).apply { allowCoreThreadTimeOut(true) }
+        }
         @Volatile private var rpcBoundedExec: java.util.concurrent.ExecutorService? = null
         private fun boundedRpcExecutor(): java.util.concurrent.ExecutorService {
             rpcBoundedExec?.let { return it }
@@ -234,7 +241,10 @@ class SolanaWallet(privateKeyB58: String, val rpcUrl: String) {
                     16, 16, 30L, java.util.concurrent.TimeUnit.SECONDS,
                     java.util.concurrent.LinkedBlockingQueue<Runnable>(64),
                     tf,
-                    java.util.concurrent.ThreadPoolExecutor.CallerRunsPolicy(),
+                    // V5.0.9727 — was CallerRunsPolicy: with the pool full the caller ran the read itself, with none of the
+                    // time limit it had asked for (its get(timeout) starts after submit returns). Every caller already treats a
+                    // refused submit as "no read"; a sell then uses the proof it holds instead of waiting on a hung scan.
+                    java.util.concurrent.ThreadPoolExecutor.AbortPolicy(),
                 ).apply { allowCoreThreadTimeOut(true) }
                 rpcBoundedExec = ex
                 return ex
@@ -880,6 +890,8 @@ class SolanaWallet(privateKeyB58: String, val rpcUrl: String) {
         // An on-chain error still throws; not found after 30 s still means expired.
         val start = System.currentTimeMillis()
         val deadline = start + timeoutMs
+        // V5.0.9727 — the re-broadcast runs until the signature is seen, expiry is proven or the wait ends, and expiry is
+        // asked from 10 s: two 24 Dec Jupiter stops stopped being re-sent at 25 s and were re-signed 41-44 s after sending.
         // V5.0.8009 — while the signature is not yet seen, the signed bytes are re-broadcast every
         // 2 s (both routes) until ~25 s: Sender/RPC were sent once with maxRetries 0, so a dropped
         // transaction used to wait the full 30 s "not found" window before anything happened.
@@ -891,7 +903,7 @@ class SolanaWallet(privateKeyB58: String, val rpcUrl: String) {
         while (System.currentTimeMillis() < deadline) {
             val elapsed = System.currentTimeMillis() - start
             val pause = if (elapsed < 10_000L) 400L else 1_000L
-            if (echo != null && elapsed in 1_500L..25_000L && System.currentTimeMillis() - lastEcho >= 2_000L) {
+            if (echo != null && UnlandedSend9727.resend(elapsed, System.currentTimeMillis() - lastEcho)) {
                 lastEcho = System.currentTimeMillis()
                 echoSend8009(signature, echo.first, echo.second)
             }
@@ -904,7 +916,7 @@ class SolanaWallet(privateKeyB58: String, val rpcUrl: String) {
                         // V5.0.8085 — "not found after 30 s" was thrown as if expired. Expiry is now PROVEN (signature
                         // unseen + recent blockhash invalid) before the caller may build a new transaction; otherwise
                         // the wait runs to its deadline and the outcome stays unknown under this signature.
-                        if (elapsed > 30_000L && System.currentTimeMillis() - lastExpiryCheck8085 >= 4_000L) {
+                        if (UnlandedSend9727.askExpiry(elapsed, System.currentTimeMillis() - lastExpiryCheck8085)) {
                             lastExpiryCheck8085 = System.currentTimeMillis()
                             val bh = SignedTxLedger8085.get(signature)?.blockhash.orEmpty()
                             if (SignedTxLedger8085.expiredProven(false, blockhashValid8085(bh))) {
@@ -1932,7 +1944,7 @@ class SolanaWallet(privateKeyB58: String, val rpcUrl: String) {
             }
         } catch (_: Throwable) {}
         val fut = try {
-            boundedRpcExecutor().submit(java.util.concurrent.Callable {
+            oneMintReads9727.submit(java.util.concurrent.Callable {
                 val readStarted8527 = System.currentTimeMillis()
                 readKnownMints7374(listOf(mint), readStarted8527 + timeoutMs - 100L).first[mint]
                     ?.takeIf { it.raw > java.math.BigInteger.ONE }
@@ -1955,7 +1967,7 @@ class SolanaWallet(privateKeyB58: String, val rpcUrl: String) {
     fun singleMintAbsent9625(mint: String, timeoutMs: Long = 2_500L): Boolean? {
         if (mint.isBlank() || timeoutMs <= 100L) return null
         val fut = try {
-            boundedRpcExecutor().submit(java.util.concurrent.Callable {
+            oneMintReads9727.submit(java.util.concurrent.Callable {
                 val json = rpcTokenAccountsByOwnerFiltered(JSONObject().put("mint", mint), "absent9625:${mint.take(8)}",
                     System.currentTimeMillis() + timeoutMs - 100L)
                 absentFromAccounts9625(json.optJSONObject("result")?.optJSONArray("value"))

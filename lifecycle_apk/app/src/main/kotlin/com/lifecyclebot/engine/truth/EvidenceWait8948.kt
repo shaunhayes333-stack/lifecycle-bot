@@ -37,6 +37,8 @@ object EvidenceWait8948 {
     /** BotService: run [mint]'s full pipeline pass now (the fast lane), keyed by [slot] so one request runs once. */
     @Volatile var direct8948: ((mint: String, slot: Long) -> Unit)? = null
     private const val CAP_8948 = 256
+    /** V5.0.9727 — the kind of a coin its own lane qualified, with no market-cell record beside it. */
+    const val OWN_LANE_9727 = "OWN_LANE_9727"
     private const val MAX_REASONS_8948 = 24
 
     private data class Key9043(val mint: String, val lane: String, val opportunity: String)
@@ -199,7 +201,7 @@ object EvidenceWait8948 {
         val a = admitted.get()
         return "evidenceWait8948[waiting=${waits.values.count { !it.ended }} noted=${noted.get()} asked=${asked.get()} direct=${directs.get()} kinds{${top(kinds)}} admitted=$a" +
             "${if (a > 0L) " meanWaitS=${waitMsAdmitted.get() / a / 1000L}" else ""} refused{${top(refused)}} expired{${top(expired)}} " +
-            "rule=a LIVE coin with market-cell evidence that defers on data has its proofs requested directly (fresh safety report with the " +
+            "rule=a LIVE coin its lane qualified, or with market-cell evidence, that defers on data has its proofs requested directly (fresh safety report with the " +
             "chain reads, its own pipeline pass now and 1.5 s on, price, authority; at most every ${DIRECT_GAP_MS_8948 / 1000}s) and keeps a cycle " +
             "slot up to ${WINDOW_MS_8948 / 1000}s per lane/opportunity (source deadline preserved); suppressedReopen9043=${suppressedReopen9043.get()} capacityDeclined9043=${capacityDeclined9043.get()}; nothing admitted here, every gate unchanged]"
     }

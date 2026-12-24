@@ -378,10 +378,12 @@ object ShitCoinExpress {
 
         // superseded by V5.0.8605 — the CHASE_EXTENDED refusal (chaseExtended8555) is removed; see the note on the object.
         
-        // CRITICAL: Must have strong buy pressure (fluid gate)
-        if (buyPressurePct < fluidMinBuyPressure) {
-            return noRide("WEAK_BUYS: ${buyPressurePct.toInt()}% < ${fluidMinBuyPressure.toInt()}% (learning=${(learningProgress*100).toInt()}%)")
-        }
+        // V5.0.9727 §A_COUNT_OF_BUYS_IS_ONE_READ_NOT_THE_ANSWER — repair order P1-07 ("ensure strong volume is not automatically interpreted as
+        // directional demand"; "prevent single flow statistics from overriding complete evidence"). The WEAK_BUYS refusal here turned
+        // on the SHARE OF TRANSACTIONS that were buys, which says nothing of their size. Read coin by coin on the owner's 15-18 Dec
+        // exports the coins under the line ran as often as the coins over it (D9QQz +432 % at 11 %, 2e7K6 +2,038 % at 41 %, 3Fss1
+        // +2,761 % at 36 %) and died less often. The share stays in the ride's score below, where a weak one earns 0 of its 22
+        // points; the chart, sell-dominance, safety and exact-size gates after this lane are unchanged.
         
         // ═══════════════════════════════════════════════════════════════════
         // EXPRESS SCORING - How hot is this ride?

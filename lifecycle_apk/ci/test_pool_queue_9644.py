@@ -10,7 +10,7 @@ import tempfile
 SOURCE = Path(__file__).resolve().parents[1] / "app/src/main/kotlin/com/lifecyclebot/engine/truth/PoolLock8895.kt"
 
 
-def fixture(body, reference=False):
+def fixture(body):
     def section(start, end):
         i = body.index(start)
         return body[i:body.index(end, i)]
@@ -25,7 +25,7 @@ object Queue9644 {
         "    private fun askable(", "    private fun read8895("
     ) + section("    private val exec: java.util.concurrent.ThreadPoolExecutor", "    private val http: OkHttpClient") + """
     // No cache approaches its eviction threshold in the fixture.
-    private fun trim8895(nowMs: Long) { check(lastAsk.size <= 35) }
+    private fun trim8895(nowMs: Long) { check(lastAsk.size <= 38) }
     private val release = CountDownLatch(1)
     private val seen = ConcurrentLinkedQueue<String>()
     private fun read8895(mint: String, pool: String) {
@@ -42,30 +42,30 @@ object Queue9644 {
 
     @JvmStatic fun main(args: Array<String>) {
         try {
-            repeat(34) { request8895("a", "p$it", 1000L) }
-            check(exec.poolSize == 2 && exec.queue.size == 32 && inFlight.size == 34)
+            repeat(36) { request8895("a", "p$it", 1000L) }
+            check(exec.poolSize == 4 && exec.queue.size == 32 && inFlight.size == 36)
             request8895("a", "p0", 1001L)
             request8895("a", "p1", 45000L) // already in flight beyond cooldown
             request8895("a", "a", 1001L)
             unsupportedByPool["other"] = "unrelated"
             request8895("b", "other", 1001L)
-            repeat(13772) { request8895("b", "rejected", 1000L + it) }
-            check(queueDropped9408.get() == 13772L)
-            // This fixture has a single producer. Exactly 34 jobs belong to accepted requests.
-            println("saturated queue job constructions = " + (constructed - 34))
-            check(constructed - 34 == __EXPECTED_JOBS__)
-            check(inFlight.size == 34 && lastAsk.size == 34)
-            check("rejected" !in inFlight && !lastAsk.containsKey("rejected"))
+            check(constructed == 36 && queueDropped9408.get() == 0L)
+            // The queue is full: the pool being judged now is taken, the one that has waited longest leaves.
+            repeat(13772) { request8895("b", "now", 1000L + it) }
+            println("saturated queue job constructions = " + (constructed - 36))
+            check(constructed - 36 == 1) // the 13,771 repeats of a waiting pool allocate nothing
+            check(queueDropped9408.get() == 1L && exec.queue.size == 32 && inFlight.size == 36)
+            check("now" in inFlight && "p4" !in inFlight && !lastAsk.containsKey("p4"))
             release.countDown()
             drained()
-            request8895("a", "p2", 16000L) // failed read keeps the cooldown
-            request8895(" b ", " rejected ", 16000L) // rejected read does not
+            check(seen.toList()[4] == "b|now") // newest first: read before every pool that was already waiting
+            request8895("a", "p2", 15999L) // failed read keeps the cooldown
+            request8895(" a ", " p4 ", 16000L) // the displaced pool may ask again at once
             drained()
-            val expected = (0..33).map { "a|p$it" } + "b|rejected"
+            val expected = (0..35).map { "a|p$it" } + "b|now"
             check(seen.sorted() == expected.sorted())
-            check(lastAsk["rejected"] == 16000L && lastAsk["p2"] == 1000L)
-            check(queueDropped9408.get() == 13772L)
-            println("LP queue 9644 passed. Two workers, 32 waiting, 13772 drops, one retry, no duplicate or retained reservation.")
+            check(lastAsk["p4"] == 16000L && lastAsk["p2"] == 1000L)
+            println("LP queue passed. Four readers, 32 waiting, newest first, oldest displaced and free to ask again, no duplicate or retained reservation.")
         } finally {
             release.countDown()
             exec.shutdownNow()
@@ -77,31 +77,23 @@ object Queue9644 {
     marker = "val askedAt: Long) : Runnable {"
     if fixture_body.count(marker) != 1:
         raise ValueError("Expected exactly one lock request constructor")
-    return fixture_body.replace(marker, marker + "\n        init { constructed++ }").replace(
-        "__EXPECTED_JOBS__", "13772" if reference else "0"
-    )
+    return fixture_body.replace(marker, marker + "\n        init { constructed++ }")
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--deps-dir", required=True, type=Path)
-    parser.add_argument("--compare-9644", action="store_true")
     args = parser.parse_args()
     deps = args.deps_dir.resolve()
-    if args.compare_9644:
-        repo = Path(__file__).resolve().parents[2]
-        prior = subprocess.check_output(["git", "show", f"0bf026832:{SOURCE.relative_to(repo)}"], cwd=repo)
-        run(deps, prior, reference=True)
-    run(deps, SOURCE.read_bytes(), reference=False)
+    run(deps, SOURCE.read_bytes())
 
 
-def run(deps, source, reference):
-    print("Reference 0bf026832" if reference else "Candidate", flush=True)
+def run(deps, source):
     print("LP queue source SHA256", hashlib.sha256(source).hexdigest(), flush=True)
     with tempfile.TemporaryDirectory(prefix="pool-9644-") as folder:
         kt = Path(folder) / "Queue9644.kt"
         jar = kt.with_suffix(".jar")
-        kt.write_text(fixture(source.decode(), reference))
+        kt.write_text(fixture(source.decode()))
         cp = str(deps / "kotlin-stdlib-1.9.24.jar")
         subprocess.run(["java", "-Xmx512m", "-cp", str(deps / "*"),
                         "org.jetbrains.kotlin.cli.jvm.K2JVMCompiler", "-no-stdlib", "-no-reflect",

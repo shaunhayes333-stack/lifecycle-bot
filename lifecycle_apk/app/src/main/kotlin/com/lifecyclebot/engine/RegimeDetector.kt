@@ -329,10 +329,9 @@ object RegimeDetector {
             Regime.DEAD         ->   0
             Regime.BOOTSTRAP    ->   0
         }
-        // V5.0.7266 — an own-performance tightening scales with its evidence.
-        val snap7266 = current()
-        if (regimeDelta <= 0 || !snap7266.ownTightened7266) return regimeDelta
-        return Math.round(regimeDelta * ownSeverity7266(snap7266)).toInt().coerceIn(0, regimeDelta)
+        // V5.0.9727 — a regime the bot tightened on its OWN closes is no reading of the market and none of this coin: it raises
+        // no coin's bar. A regime read from the market still does. superseded: 7266 scaled the raise by its evidence.
+        return if (regimeDelta > 0 && current().ownTightened7266) 0 else regimeDelta
     }
 
     fun sizeMultiplier(): Double {

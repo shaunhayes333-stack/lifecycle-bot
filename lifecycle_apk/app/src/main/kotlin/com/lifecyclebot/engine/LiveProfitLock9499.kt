@@ -84,14 +84,16 @@ internal object LiveProfitLock9499 {
         // The runner's upper-tier whole-position floor and the separate bank are unchanged.
         val usesRunnerFloor = (p.peakPct >= RunnerBank9499.ARM && riding) ||
             (!sliding && (riding || RunnerExitProfile7277.runnerExits8468(lane, p.peakPct)))
-        val restoreFloor = if (sliding)
+        // V5.0.9727 (P0-05) — every established floor survives a restart, not only the sliding one: the ordinary floor is a
+        // reading of the coin's volatility and age at the time, so rebuilt from the peak alone it could come back lower.
+        val restoreFloor = if (newPositiveMark)
             checkpoint?.floorForNewMark(p.markAtMs, p.unitCost9565, p.peakPct) else null
         if (ts.position !== lot) return
         val before = book.saved(key)
         if (lastFresh9513.size > KEYS_9513) { lastFresh9513.clear(); firstRed9513.clear() }
         val prevFresh9513 = lastFresh9513.put(key, p.markAtMs)
         if (before != null && p.pnlPct < 0.0) firstRed9513.putIfAbsent(key, p.markAtMs)
-        if (sliding && before == null && checkpoint != null && p.markAtMs <= checkpoint.floorMarkAtMs &&
+        if (newPositiveMark && before == null && checkpoint != null && p.markAtMs <= checkpoint.floorMarkAtMs &&
             checkpoint.sameFloorBasis(p.unitCost9565, p.peakPct)) return
         if (restoreFloor != null && (before == null || restoreFloor > before)) book.restoreLevel9565(key, restoreFloor)
         val prior = book.saved(key)
@@ -116,7 +118,7 @@ internal object LiveProfitLock9499 {
         val floor = book.saved(key) ?: return
         // Save the unchanged sliding calculation on the normal position checkpoint.
         // No write on cached prints or on the hot path to disk; no saved sell intent.
-        if (sliding && floor != prior && ts.position === lot &&
+        if (newPositiveMark && floor != prior && ts.position === lot &&
             p.unitCost9565.isFinite() && p.unitCost9565 > 0.0 && p.markAtMs >= lot.entryTime) {
             val forecastSlide = ExitStyle9175.forecastSlideBound9565(lot.positionId, ts.mint, lane, lot.entryTime, checkpoint)
             lot.slidingLock9565 = PositionSlidingLock9565(ts.mint, lot.positionId, lot.entryTime, lane, forecastSlide,

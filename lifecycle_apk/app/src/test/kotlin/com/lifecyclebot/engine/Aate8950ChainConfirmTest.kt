@@ -58,7 +58,14 @@ class Aate8950ChainConfirmTest {
         assertTrue(StageRead8950.askDue8950(0L, now)); assertFalse(StageRead8950.askDue8950(now, now + 59_999L))
         val h = src("engine/truth/HeliusSwapCandles7819.kt")
         assertTrue(h.contains("val firstAsk = if (StageRead8950.pending8950(ts.mint, nowMs)) 0L else HeliusCandleGate8418.firstAsk8418(ts.mint, nowMs)"))
-        assertTrue("one page on the paced share, never the lease", h.contains("else if (onePage8950) HeliusCreditEconomy7881.reserve8386(HeliusCreditEconomy7881.Consumer.SWAP_CANDLES, 100.0, false, nowMs)"))
+        // V5.0.9727 (R213): "never the lease" left the reserve unspent (0 of 425k on 24 Dec) while 7,082 stage asks got 211 answers. The
+        // paced share is still asked first; past it a stage read may take at most half of the reserve, so held coins keep the rest.
+        assertTrue("one page through the stage lease", h.contains("else if (onePage8950) HeliusCreditEconomy7881.reserveStage9727(HeliusCreditEconomy7881.Consumer.SWAP_CANDLES, 100.0, nowMs)"))
+        val e = src("engine/truth/HeliusCreditEconomy7881.kt").substringAfter("fun reserveStage9727(").substringBefore("\n    }")
+        assertTrue("paced share first", e.indexOf("reserve8386(consumer, estimate, false, nowMs)") in 0 until e.indexOf("reserveDecision8397("))
+        assertTrue("half of the reserve stays for held coins", e.contains("!stageShareFits9727(decisionReserved8397, estimate)"))
+        assertTrue(com.lifecyclebot.engine.truth.HeliusCreditEconomy7881.stageShareFits9727(100_000.0, 100.0, 2_000_000.0))
+        assertFalse(com.lifecyclebot.engine.truth.HeliusCreditEconomy7881.stageShareFits9727(150_000.0, 100.0, 2_000_000.0))
         assertTrue(h.contains("200.0, priority >= PRIORITY_HELD_8284, nowMs)"))
     }
 

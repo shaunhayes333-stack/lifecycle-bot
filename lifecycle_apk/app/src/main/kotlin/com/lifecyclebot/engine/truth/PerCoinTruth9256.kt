@@ -94,6 +94,26 @@ object PerCoinTruth9256 {
         "CANONICAL_V3_SCORE_FLOOR_7243", "LANE_LIQ_BAND_PATH_LOSING_9467", "MANDATE_MOVE_SPENT_9526")
     internal fun pooledRecordDoor9708(door: String): Boolean = door.substringBefore("@CTX9325:").uppercase() !in OWN_COIN_DOORS_9708
 
+    /**
+     * V5.0.9727 (R194) — 9708 left one way back in: GateOutcome8418.doorProtects8715 let a learned door bind again once the MEAN of
+     * the coins it had refused was below zero, so WATCH_FIRST / playbook / cell / source / "no proven record" refusals could still
+     * stop a coin on other coins' closes. A refusal whose subject is a group's record never binds that way: neither the
+     * pooled-record doors nor LIVE_UNPROVEN_EDGE_8536, which says only that no group this coin belongs to is proven (it was the
+     * final gate on De6f5U +883 % and 3NB4NW +314 %). A door about the coin's OWN facts (nobody has bought its curve, it is too flat
+     * for the trade) may still earn its place on its graded record.
+     */
+    internal fun groupVerdict9727(reason: String): Boolean = pooledRecordOnly9708 &&
+        (reason.uppercase().contains(CandidateAdmission8136.LIVE_UNPROVEN_EDGE_8536) ||
+            (namedDoor9727(reason) ?: door9256(reason))?.let { pooledRecordDoor9708(it) } == true)
+
+    /**
+     * The record door [reason] opens with. A refusal carries the group it judged in its tail, and [NEVER_9256] read that name as
+     * the subject: PLAYBOOK_SETUP_EXPECTED_NEGATIVE_7948_QUALITY_LP_LOCKED_BASE passed for an LP safety refusal, so a setup named
+     * after its LP lock, its holders or a rug check kept the group veto. Used only to deny a group's record its veto.
+     */
+    private fun namedDoor9727(reason: String): String? = reason.uppercase().removePrefix("CANDIDATE_ADMISSION_8136_")
+        .let { r -> RECORD_DOORS_9256.firstOrNull { r.startsWith(it) } }
+
     private const val CONTEXT_9325 = "@CTX9325:"
     private val contextChars9325 = Regex("[A-Z0-9_|@.\\-]+")
 

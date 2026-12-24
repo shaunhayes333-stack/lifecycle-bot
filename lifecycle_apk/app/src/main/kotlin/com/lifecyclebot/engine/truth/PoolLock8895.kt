@@ -413,7 +413,6 @@ object PoolLock8895 {
     private val notOurs = AtomicLong(0L)
     private val unsupportedByPool = ConcurrentHashMap<String, String>()
     private val queueDropped9408 = AtomicLong(0L)
-    private val fullBeforeAllocation9645 = AtomicLong(0L)
     private val duplicateHeld9645 = AtomicLong(0L)
     private val slowQueue9645 = AtomicLong(0L)
     fun unsupportedProgram9290(pool: String): String? = unsupportedByPool[pool]
@@ -473,14 +472,10 @@ object PoolLock8895 {
         val m = mint.trim(); val p = pool.trim()
         if (!askable(m, p, nowMs)) return
         if (inFlight.contains(p)) { duplicateHeld9645.incrementAndGet(); return }
-        // A saturated two-worker pool cannot admit another read. Avoid creating
-        // a reservation, touching the cooldown map, trimming caches or allocating
-        // a Runnable for every repeated miss. Keep the rejection handler for races.
-        if (exec.queue.remainingCapacity() == 0) {
-            fullBeforeAllocation9645.incrementAndGet()
-            queueDropped9408.incrementAndGet()
-            return
-        }
+        // superseded by V5.0.9727 — a full queue refused the pool being judged NOW and kept the ones asked longest ago: 5.0.9724
+        // read 152 pools and refused 628, 23 Dec 735 and 3,672, each refusal a coin left on LP_OWNERSHIP_PROOF_PENDING. The newest
+        // ask is read first and displaces the oldest waiting one, whose cooldown is lifted so its next visit asks again. A pool
+        // already waiting or being read is still answered above without allocating anything.
         if (!inFlight.add(p)) { duplicateHeld9645.incrementAndGet(); return }
         // The previous reader may have completed after the optimistic check.
         if (!askable(m, p, nowMs)) { inFlight.remove(p); return }
@@ -981,13 +976,19 @@ object PoolLock8895 {
 
     private val exec: java.util.concurrent.ThreadPoolExecutor by lazy {
         java.util.concurrent.ThreadPoolExecutor(
-            2, 2, 30L, TimeUnit.SECONDS, java.util.concurrent.ArrayBlockingQueue<Runnable>(32),   // V5.0.9408 — was 1 thread / 16
+            LOCK_READERS_9727, LOCK_READERS_9727, 30L, TimeUnit.SECONDS,   // V5.0.9408 — was 1 thread / 16; V5.0.9727 — was 2 / first come first read
+            object : java.util.concurrent.LinkedBlockingDeque<Runnable>(LOCK_QUEUE_9727) {
+                override fun offer(e: Runnable): Boolean = super.offerFirst(e)
+            },
             { r -> Thread(r, "pool-lock-8895").apply { isDaemon = true } },
-            java.util.concurrent.RejectedExecutionHandler { task, _ ->
-                (task as LockRead9408).rejected()
+            java.util.concurrent.RejectedExecutionHandler { task, ex ->
+                if (!ex.isShutdown) ((ex.queue as java.util.concurrent.LinkedBlockingDeque<Runnable>).pollLast() as? LockRead9408)?.rejected()
+                if (ex.isShutdown || !ex.queue.offer(task)) (task as LockRead9408).rejected()
             },
         )
     }
+    private const val LOCK_READERS_9727 = 4   // each reader only waits on the network
+    private const val LOCK_QUEUE_9727 = 32
 
     private val http: OkHttpClient by lazy {
         com.lifecyclebot.network.SharedHttpClient.builder()
@@ -1002,7 +1003,7 @@ object PoolLock8895 {
     fun statusLine8895(): String =
         "poolLock8895[asked=${asked.get()} found{${outcome.entries.sortedBy { it.key }.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" }}} " +
             "notOurs=${notOurs.get()} tooManyPositions=${tooMany.get()} rpcFailed=${rpcFailed.get()} held=${locks.size} queueDropped9408=${queueDropped9408.get()} " +
-            "rejectedBeforeAllocation9645=${fullBeforeAllocation9645.get()} duplicatePending9645=${duplicateHeld9645.get()} queueGe10s9645=${slowQueue9645.get()} " +
+            "duplicatePending9645=${duplicateHeld9645.get()} queueGe10s9645=${slowQueue9645.get()} " +
             "providerCorrected8937{${corrected8937.entries.sortedBy { it.key }.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" }}} " +
             "otherPrograms8937{${otherPrograms8937.entries.sortedByDescending { it.value.get() }.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" }}} " +
             "rule=Meteora DAMM v2 permanent lock + vesting held past 24 h (8925) / DLMM positions locked 24 h+ (smallest locked share of any bin) / " +

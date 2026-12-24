@@ -596,7 +596,13 @@ object LiveEdgeGate7877 {
             a != null && a.terminal == CandidateAdmission8136.Terminal8136.ADMIT && a.specific &&
                 (a.reason == "SPECIFIC_EDGE_PROVEN_8136" || a.reason == CandidateAdmission8136.EDGE_MODEL_PROVEN_8537)
         }
-        val wait = if (paper || laneWide || niche != null || ownProof8869) null else try { ExploreShadow8347.liveEntryWait8347(ts, l, EvidenceHold8336.startMs8336, nowMs) } catch (_: Throwable) { null }
+        // V5.0.9727 — the shadow book's per-lane timing verdict is other coins' record: on LIVE it is counted and holds no coin. Read
+        // coin by coin (owner's hours exports, 17-18 and 23-24 Dec, the 16 coins it held): the PULLBACK waits on 9YcXtS (+127 %),
+        // 2Z5CDW (+96 %) and GwfN3U (+43 %) never filled, because those coins never dipped; the ones that dipped to a fill kept
+        // falling (3umHFk, 2oCoQP, 6c8yjU). This coin's own chart (ChartDirection9607), entry zone and top read time its entry.
+        // superseded: 8687 / 8869 bound it (333 refusals in the 5.0.9724 report).
+        val wait = if (paper || laneWide || niche != null || ownProof8869) null
+            else shadowAdvisoryOnLive8683(l, try { ExploreShadow8347.liveEntryWait8347(ts, l, EvidenceHold8336.startMs8336, nowMs) } catch (_: Throwable) { null })
         if (laneWide) try {
             if (ExploreShadow8347.bestFor8351(l, EvidenceHold8336.startMs8336)?.dim != null) PipelineHealthCollector.labelInc("NICHE_PREFERENCE_NOT_VETO_8392_$l")
         } catch (_: Throwable) {}

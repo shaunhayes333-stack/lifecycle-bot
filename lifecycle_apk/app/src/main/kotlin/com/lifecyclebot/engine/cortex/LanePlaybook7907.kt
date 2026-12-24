@@ -914,10 +914,20 @@ object LanePlaybook7907 {
         return base xor ((gen shl 1) or paper)
     }
 
+    /**
+     * V5.0.9727 — one decision built this frame 12 times: the 9688 memo answers only the very same millisecond and the
+     * questions of one pass each carry their own. Its first frame now answers them all while the coin's inputs stand.
+     */
     fun features(ts: TokenState, nowMs: Long = System.currentTimeMillis()): F {
         val key = passKey9689(ts)
+        if (key == 0L) return frame9727(ts, nowMs, key).forLane9499()
+        return com.lifecyclebot.engine.DecisionAnswers9727.of(com.lifecyclebot.engine.DecisionAnswers9727.Metric.FEATURES,
+            ts.mint, ts, key, nowMs) { frame9727(ts, nowMs, key) }!!.forLane9499()
+    }
+
+    private fun frame9727(ts: TokenState, nowMs: Long, key: Long): F {
         if (key != 0L && ts.mint.isNotBlank()) {
-            passMemo9688[ts.mint]?.read(ts, ts.mint, nowMs, key)?.let { return it.forLane9499() }
+            passMemo9688[ts.mint]?.read(ts, ts.mint, nowMs, key)?.let { return it }
         }
         return featuresUnmemoized8399(ts, nowMs).also { built ->
             remember8399(ts.mint, nowMs, built)
@@ -926,7 +936,7 @@ object LanePlaybook7907 {
             } else if (ts.mint.isNotBlank()) {
                 passMemo9688.remove(ts.mint)
             }
-        }.forLane9499()
+        }
     }
 
     private fun featuresUnmemoized8399(ts: TokenState, nowMs: Long): F {
@@ -1324,6 +1334,14 @@ object LanePlaybook7907 {
 
     /** Pure-ish: the token-local setup inputs, hashed (no provider call, no feature build). */
     internal fun inputKey8084(ts: TokenState): Long {
+        // V5.0.9727 — one decision looked its frame up 265 times and hashed the 25 inputs each time; a new price is a new key.
+        val stamp = (31L * ts.lastPriceUpdate + java.lang.Double.doubleToLongBits(ts.lastPrice)) * 31L +
+            java.lang.Double.doubleToLongBits(ts.lastMcap) + (if (ts.position.isOpen) 1L else 0L)
+        return com.lifecyclebot.engine.DecisionAnswers9727.of(com.lifecyclebot.engine.DecisionAnswers9727.Metric.INPUT_KEY,
+            ts.mint, ts, stamp) { hashInputs9727(ts) } ?: 0L
+    }
+
+    private fun hashInputs9727(ts: TokenState): Long {
         var h = 1125899906842597L
         fun l(v: Long) { h = 31 * h + v }
         fun d(v: Double) { h = 31 * h + (if (v.isNaN()) 0x7ff8L else java.lang.Double.doubleToLongBits(v)) }
@@ -1334,7 +1352,8 @@ object LanePlaybook7907 {
         l(ts.history.size.toLong()); l(last?.ts ?: 0L); l((last?.holderCount ?: 0).toLong())
         // A newly closed macro bar changes the current technical evidence even
         // when the latest tick price and the selected setup name stay the same.
-        for (history in listOf(ts.history5m, ts.history15m, ts.history1h, ts.history4h)) {
+        for (frame9727 in 0..3) {   // V5.0.9727 — read on every memo lookup: it builds nothing
+            val history = when (frame9727) { 0 -> ts.history5m; 1 -> ts.history15m; 2 -> ts.history1h; else -> ts.history4h }
             val end = synchronized(history) { l(history.size.toLong()); history.lastOrNull() }
             l(end?.ts ?: 0L); d(end?.priceUsd ?: Double.NaN); d(end?.highUsd ?: Double.NaN)
             d(end?.lowUsd ?: Double.NaN); d(end?.periodVolumeUsd8521 ?: Double.NaN)

@@ -67,7 +67,12 @@ def run(deps, wd, parent):
  object SharedHttpClient { fun builder()=okhttp3.Http() }
  object DataBudget9369 {fun spent9369()=true}
  object HostCircuitInterceptor {fun isSyntheticBlock(resp:okhttp3.Response) = resp.code==599}
- object PumpCurveKeys7269 {fun isPumpMint8658(m:String)=m.endsWith("pump") /* Fixture recognizes only the suffix used here. */}
+ object PumpCurveKeys7269 {fun isPumpMint8658(m:String)=m.endsWith("pump") /* Fixture recognizes only the suffix used here. */
+  /* 5.0.9727: the birth reader derives a create-only address first. Decoding is real; a fixture mint is not a 32-byte key, so
+     production takes its malformed-mint path. A 32-byte mint here must fail loudly, never silently skip the read. */
+  fun base58Decode7392(s:String):ByteArray? {var n=java.math.BigInteger.ZERO;for(c in s){val i="123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz".indexOf(c);if(i<0)return null;n=n*java.math.BigInteger.valueOf(58)+java.math.BigInteger.valueOf(i.toLong())}
+   val body=n.toByteArray().dropWhile{it==0.toByte()}.toByteArray();val out=ByteArray(s.takeWhile{it=='1'}.length)+body;return out.takeIf{it.size==32}}
+  fun findProgramAddress7392(seeds:List<ByteArray>,programId:String):String? =throw AssertionError("fixture mint became a real key")}
  object KeylessRpc8359 {var syntheticFailures=0;fun beforeCall8359(s:String)=true;fun afterCall8359(s:String,i:Int,n:Int=0){if(i==599)syntheticFailures++};fun label8359(s:String)=s;fun noteRpcError8441(s:String,n:String,i:Int,r:String){}}
  object HeliusCurveTape8354 {fun pumpEmitted9105(logs:List<String>):List<Int> =emptyList()}
  object ChainLaunchFeed8179 {const val MARKET_TX_VERSION_9101=0;class Data(val mint:String,val creator:String);fun decodeCreateEventLine8840(s:String):Data?=null}

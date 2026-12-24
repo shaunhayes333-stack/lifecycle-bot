@@ -62,11 +62,53 @@ object TokenMetricStageRouter {
         }
     }
 
-    fun snapshot(ts: TokenState, now: Long = System.currentTimeMillis()): Snapshot {
+    /**
+     * V5.0.9727 §ONE_STAGE_READ_PER_COIN_CHECK — P0-02 of the 24 Dec repair order. Twenty callers ask for a coin's stage "now",
+     * several per lane, and each built it again (65 % of a coin check's garbage on the profiled sheet build). A caller with no
+     * decision clock of its own is answered with the stage read under [SHARED_STAGE_MS_9727] ago while every input it was
+     * read from is unchanged ([stageKey9727]) — the bound and the key the ranked pick already uses
+     * (LanePlaybook7907.pickFresh9026). A caller that supplies its clock still gets a read at exactly that clock.
+     */
+    fun snapshot(ts: TokenState): Snapshot {
+        val now = System.currentTimeMillis()
+        val key = stageKey9727(ts)
+        shared9727.get(sharedSlot9727(ts.mint))?.let {
+            if (key != 0L && it.key == key && it.mint == ts.mint && it.token.get() === ts && now - it.atMs in 0L..SHARED_STAGE_MS_9727) return it.snapshot
+        }
+        return snapshot(ts, now)
+    }
+
+    internal const val SHARED_STAGE_MS_9727 = 1_000L
+    private const val SHARED_STAGE_SLOTS_9727 = 128
+    private class SharedStage9727(val token: java.lang.ref.WeakReference<TokenState>, val mint: String, val atMs: Long,
+                                  val key: Long, val snapshot: Snapshot)
+    private val shared9727 = java.util.concurrent.atomic.AtomicReferenceArray<SharedStage9727?>(SHARED_STAGE_SLOTS_9727)
+    private fun sharedSlot9727(mint: String): Int = (mint.hashCode() and Int.MAX_VALUE) % SHARED_STAGE_SLOTS_9727
+
+    /** Every input the stage is read from: the playbook's evidence key, and the fields only this router reads. 0 = unreadable. */
+    private fun stageKey9727(ts: TokenState): Long = try {
+        var h = com.lifecyclebot.engine.cortex.LanePlaybook7907.inputKey8084(ts)
+        fun d(v: Double) { h = 31 * h + v.toRawBits() }
+        d(ts.lastFdv); d(ts.safety.topHolderPct); d(ts.topHolderPct ?: Double.NaN)
+        h = 31 * h + ts.hourChangeObservedAtMs8506
+        h = 31 * h + ts.source.hashCode()
+        h
+    } catch (_: Throwable) { 0L }
+
+    fun snapshot(ts: TokenState, now: Long): Snapshot {
         // superseded by V5.0.9465 — val now = System.currentTimeMillis()
         // A caller's decision clock also owns the flow, history and launch-age reads in this snapshot.
-        return snapshot(ts, now, EntryFlow8506.provider(ts.mint, now))
+        val key = stageKey9727(ts)
+        return if (key == 0L) read9727(ts, now, key) else
+            DecisionAnswers9727.of(DecisionAnswers9727.Metric.STAGE, ts.mint, ts, key, now) { read9727(ts, now, key) }!!
     }
+
+    private fun read9727(ts: TokenState, now: Long, key: Long): Snapshot =
+        snapshot(ts, now, EntryFlow8506.provider(ts.mint, now)).also {
+            // Reading the stage may itself fill an input (a hydrated pool); it is shared only when the inputs held still.
+            if (key != 0L && ts.mint.isNotBlank() && stageKey9727(ts) == key)
+                shared9727.set(sharedSlot9727(ts.mint), SharedStage9727(java.lang.ref.WeakReference(ts), ts.mint, now, key, it))
+        }
 
     // V5.0.8950 — every LIVE reading that comes back UNKNOWN is confirmed on chain at once (StageRead8950)
     internal fun snapshot(ts: TokenState, now: Long, flow: EntryFlow8506?): Snapshot = snapshotRead8950(ts, now, flow).also { s ->
@@ -206,8 +248,17 @@ object TokenMetricStageRouter {
         // launch age (8471: 55,765 UNKNOWN stagings; age=0m peakPos 0.96-1.00 runup 1-31 % bp 66-100 all UNKNOWN), so the
         // launch / markup desks were never routed them and no stage record was ever booked for them. The chart's own
         // position names them now — on real history (5+ prints) and an observed book (bp / sp read, not the 50 / 50 default).
+        // V5.0.9727 — the same test on the coin's own trades while its stored price rows are too few to be a chart. It can
+        // only name a base or an early breakout: a coin that is neither reads as it did.
+        val shape9727: com.lifecyclebot.engine.truth.TapeStage8316.Shape9727? = if (history9311.recentRealCount >= CHART_MIN_PRINTS_8473) null else try {
+            com.lifecyclebot.engine.truth.TapeStage8316.shape9727(com.lifecyclebot.engine.truth.TradeTape8100.prints8128(ts.mint, now, 15L * 60_000L),
+                now, FlatChart8027.FLAT_WINDOW_MS)
+        } catch (_: Throwable) { null }
+        val tapeLive8476 = !(try { FlatChart8027.deadTape8476(ts.mint, now) } catch (_: Throwable) { true })
         val chart8473 = chartStage8473(history9311.recentRealCount, bookObserved8464, ageMin, currentVsPeak, runup, dd, bp, sp,
-            acute5m7425, liq, tapeLive = !(try { FlatChart8027.deadTape8476(ts.mint, now) } catch (_: Throwable) { true }))
+            acute5m7425, liq, tapeLive = tapeLive8476)
+            ?: shape9727?.let { chartStage8473(it.prints, bookObserved8464, ageMin, it.vsPeak, it.runupPct, it.ddPct, bp, sp,
+                acute5m7425, liq, tapeLive = tapeLive8476) }
         // A reported intrawindow rise is a lower bound on run-up, even before five local candles arrive.
         val flowMarkup = current > 0.0 && flow != null && flow.active && flow.buys >= 3 && flow.buyPct >= 55.0 && flow.move > 15.0 && flow.move < 70.0 &&
             currentVsPeak >= 0.92 && liq >= 6_000.0 && runup < 70.0
@@ -255,6 +306,7 @@ object TokenMetricStageRouter {
                 (if (stage == Stage.RUG_PRONE) " why8500=$rugWhy8500" else "") +
                 (if (breakout8473 && stage == Stage.CONTROLLED_MARKUP && !markup) " breakoutAtHigh8473" else "") +
                 (if (baseAnyAge8473 && stage == Stage.BASE_START && !baseStart) " baseAnyAge8473" else "") +
+                (if (shape9727 != null && chart8473 != null) " shapeFromTape9727=${shape9727.prints}" else "") +
                 (life9603?.takeIf { it.read }?.let { " life9603=${it.compact}" } ?: "") +
                 (tape8316?.let { " ${it.compact}" } ?: ""),
             lifeVsPeak = life9603?.share ?: Double.NaN, lifePeakAgeMin = life9603?.peakAgeMin ?: Double.NaN)
@@ -531,8 +583,14 @@ object TokenMetricStageRouter {
             com.lifecyclebot.network.HeliusSolanaScope7819.isSolanaMint7819(mint)
 
     internal fun entryRead8506(ts: TokenState, lane: String, nowMs: Long): Pair<LaneFit, String?> {
-        val flow = EntryFlow8506.forMint(ts.mint, nowMs)
-        val fit = laneFit(ts, lane, nowMs, flow)
+        // V5.0.9727 — every lane of one decision asks this of the same coin: one flow while its tape stands, one stage on it.
+        val state9727: com.lifecyclebot.engine.truth.TradeTape8100.TapeState9727? = com.lifecyclebot.engine.truth.TradeTape8100.state9727(ts.mint)
+        val tape9727 = state9727?.stamp ?: 0L
+        val flow = DecisionAnswers9727.of(DecisionAnswers9727.Metric.ENTRY_FLOW, ts.mint, ts, tape9727, nowMs) { EntryFlow8506.forMint(ts.mint, nowMs) }
+        val key = stageKey9727(ts)
+        val stage = if (key == 0L) snapshot(ts, nowMs, flow) else DecisionAnswers9727.of(DecisionAnswers9727.Metric.STAGE_ON_FLOW,
+            ts.mint, ts, 31L * key + (flow?.hashCode() ?: 0), nowMs) { snapshot(ts, nowMs, flow) }!!
+        val fit = laneFit(ts, com.lifecyclebot.engine.cortex.LaneCheatSheet8323.key8323(lane), nowMs, flow, stage)
         return fit to entryWait8506(fit, flow)
     }
 

@@ -20,7 +20,7 @@ import java.util.concurrent.atomic.AtomicLong
  */
 object BuyerFlow8666 {
     private const val WINDOW_MS = 60_000L
-    private const val FRESH_MS = 20_000L
+    internal const val FRESH_MS = 20_000L
     private const val MAX_FUTURE_SKEW_MS_9650 = 5_000L
     private const val MAX_MINTS = 512
     private const val MAX_PRINTS_PER_MINT = 256
@@ -268,13 +268,19 @@ object BuyerFlow8666 {
     /** Exact accepted-flow/identity mutation, independent of the shared two-second wake throttle. */
     internal fun revision9302(mint: String): Long = prints[mint]?.revision9302 ?: 0L
 
+    /** Pure (V5.0.9727): a print that by itself gives a live read a view: executed, and no older than [FRESH_MS]. */
+    internal fun freshPrint9727(p: Print, nowMs: Long): Boolean =
+        nowMs - p.atMs in -MAX_FUTURE_SKEW_MS_9650..FRESH_MS && p.sol.isFinite() && p.sol > 0.0
+
     /** A non-fetching, freshness-stamped read; null is genuinely unobserved. */
     fun read(mint: String, nowMs: Long = System.currentTimeMillis()): View? {
         // calculate() is pure over immutable prints and this exact clock. Reuse only
         // that result; all other setup/risk/provider reads stay live in LanePlaybook.
         val view = reads9302.read(mint, nowMs, { revision9302(mint) }) {
             val q = prints[mint]
-            Read9302(if (q == null) null else calculate(synchronized(q) { q.prints.toList() }, nowMs, allowFutureSkew = true))
+            // V5.0.9727 — a book without one fresh print has no view ([calculate] answers null): it is not copied to learn that
+            val rows = if (q == null) null else synchronized(q) { if (q.prints.any { freshPrint9727(it, nowMs) }) q.prints.toList() else null }
+            Read9302(if (rows == null) null else calculate(rows, nowMs, allowFutureSkew = true))
         }.view
         if (view == null) emptyReads8790.incrementAndGet() else freshReads8790.incrementAndGet()
         return view
