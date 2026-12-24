@@ -230,6 +230,9 @@ object DiagnosisBrief8438 {
                 "runtime degraded (heap ${"%.0f".format(heapPct)}%, cycle ${cycle}ms${if (oom) ", OutOfMemoryError" else ""}): every price, label and entry waits on the loop -> Memory guard (§7977) blobs8440 / census unattributedMb, the largest restored states")
             // V5.0.9037 — the money first: equity, realised closes and missed runners (owner's specification, section 13)
             try { sb.append(com.lifecyclebot.engine.truth.EconomicScorecard9037.block9037(nowMs)) } catch (_: Throwable) {}
+            // V5.0.9722 — a refused Helius key is the owner's to fix and was named only in the key table, 5,000 lines down
+            val helius9722 = try { KeyValidator.snapshot()["helius"] } catch (_: Throwable) { null }
+            helius9722?.let { LeftoverHold9722.heliusRefusal9722(it.first, it.second) }?.let { fixes += Fix8438(20_000.0, "OWNER_ACTION", it) }
             // Correlated transport failures explain missing inputs, but do not identify their root cause.
             val net8894 = NetworkVerdict8894.hosts8894()
             sb.append("               ").append(NetworkVerdict8894.line8894(net8894)).append('\n')

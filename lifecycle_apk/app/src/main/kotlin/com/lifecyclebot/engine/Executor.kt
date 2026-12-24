@@ -24387,6 +24387,7 @@ class Executor(
                     receiptCapture8527: com.lifecyclebot.engine.truth.CanonicalPartialReceipt8527.Capture8527? = null,
                     expectedLot: com.lifecyclebot.data.Position = ts.position): SellResult {
         if (baseQuoteSellRefused8096(ts.mint, reason)) return SellResult.FAILED_FATAL  // V5.0.8096
+        if (unbackedSaleTooSoon9722(ts, reason)) return SellResult.WAITING_POSITION_PROOF
         // Every full exit, including a protective request that did not originate at the partial door, owns one exact-lot
         // attempt. Reuse only a matching inherited attempt; an unrelated ThreadLocal can never lend its receipt identity.
         val inherited9510 = FullExitRefusal9510.current()?.takeIf { it.matches(ts.mint, expectedLot) }
@@ -24415,11 +24416,20 @@ class Executor(
                     throw t
                 }
             }
+            if (result8756 == SellResult.WAITING_POSITION_PROOF) LeftoverHold9722.noteUnbackedSale9722(ts.mint, System.currentTimeMillis())
             if (slipKey8756 != null && result8756 == SellResult.CONFIRMED)
                 try { com.lifecyclebot.engine.truth.StopSlip8756.noteLiveFill8756(slipKey8756, ts.lastExitPnlPct, ts.lastExitTs) } catch (_: Throwable) {}
             result8756
         }
     }
+
+    /** V5.0.9722 — an old saved row with no position behind it: its sale was refused every time, so it is asked less often. */
+    private fun unbackedSaleTooSoon9722(ts: TokenState, reason: String): Boolean = try {
+        val pos = ts.position
+        !pos.isPaperPosition && !reason.contains("MANUAL", true) && LeftoverHold9722.saleTooSoon9722(ts.mint, pos.entryTime, System.currentTimeMillis()) {
+            com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.hasUnfinishedLive9722(ts.mint)
+        }
+    } catch (_: Throwable) { false }
 
     /** V5.0.8756 — a live price-loss stop's trigger (StopSlip8756): its key, or null for any other exit / paper. */
     private fun stopSlipTrigger8756(ts: TokenState, reason: String): String? = try {
@@ -24516,7 +24526,8 @@ class Executor(
                 heldRaw = snap8094?.get(mint)?.raw,
                 dustRaw = com.lifecyclebot.engine.sell.SellAmountAuthority.SELL_DUST_RAW,
             )
-            if (!closedRuntimeRetirable8094(pos.entryTime, closedAt, zeroAt8094)) return false
+            val closeProven9722 = closedRuntimeRetirable8094(pos.entryTime, closedAt, zeroAt8094)
+            if (!closeProven9722 && !leftoverRetirable9722(mint, pos, zeroAt8094)) return false
             val retired9043 = synchronized(ts) {
                 // The wallet proof belongs to the captured position. A same-mint replacement
                 // published while those proofs were read must never be cleared by this callback.
@@ -24527,6 +24538,7 @@ class Executor(
                 true
             }
             if (!retired9043) return false
+            if (!closeProven9722) return forgetLeftover9722(ts, pos, zeroAt8094, reason)
             try { PositionPersistence.savePosition(ts) } catch (_: Throwable) {}
             try { BotService.recentlyClosedMs[mint] = System.currentTimeMillis() } catch (_: Throwable) {}
             try { com.lifecyclebot.engine.truth.ExitTelemetryStamper6732.clearTrigger7807(mint) } catch (_: Throwable) {}
@@ -24538,6 +24550,40 @@ class Executor(
             )
             true
         } catch (_: Throwable) { false }
+    }
+
+    /** V5.0.9722 — after a wallet read: the exit sweep walks canonical rows, so it never reaches a row that has none. */
+    fun retireLeftovers9722(tokens: List<TokenState>) {
+        for (ts in tokens) if (ts.position.isOpen && !ts.position.isPaperPosition &&
+            com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.firstOpenForMint(ts.mint, "live") == null)
+            retireClosedRuntimePosition8094(ts, "LEFTOVER_SWEEP_9722")
+    }
+
+    /** V5.0.9722 — a saved live row with no canonical row behind it, on a coin the wallet is proven not to hold (LeftoverHold9722). */
+    private fun leftoverRetirable9722(mint: String, pos: Position, walletZeroAtMs: Long): Boolean = LeftoverHold9722.retirable9722(
+        // the snapshot leaves out issuer-frozen coins, so for one of those "not in it" is not "not held"
+        frozenInWallet = com.lifecyclebot.engine.truth.WalletTokenAccountStateAuthority7253.isFrozen(mint),
+        entryTimeMs = pos.entryTime, pendingVerify = pos.pendingVerify,
+        canonicalReady = com.lifecyclebot.engine.truth.CanonicalFinalityPersistence6486.isReady8076(),
+        unfinishedCanonicalRow = com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.hasUnfinishedLive9722(mint),
+        transactionUnresolved = com.lifecyclebot.network.SignedTxLedger8085.unresolvedFor(mint, "SELL") != null ||
+            com.lifecyclebot.network.SignedTxLedger8085.unresolvedFor(mint, "BUY") != null,
+        walletZeroProvenAtMs = walletZeroAtMs,
+    )
+
+    /** V5.0.9722 — drop the leftover from disk and end its sale; nothing was sold, so nothing is booked. */
+    private fun forgetLeftover9722(ts: TokenState, pos: Position, walletZeroAtMs: Long, reason: String): Boolean {
+        val mint = ts.mint
+        try { PositionPersistence.removePosition(mint, pos.positionId, false) } catch (_: Throwable) {}
+        try { PendingSellQueue.remove(mint) } catch (_: Throwable) {}
+        try { com.lifecyclebot.engine.sell.CloseLease.release(mint, "LEFTOVER_HOLD_9722") } catch (_: Throwable) {}
+        try { com.lifecyclebot.engine.truth.ExitTelemetryStamper6732.clearTrigger7807(mint) } catch (_: Throwable) {}
+        try { com.lifecyclebot.engine.truth.MissingMarkExitVeto6835.release8094(mint) } catch (_: Throwable) {}
+        PipelineHealthCollector.labelInc("LEFTOVER_HOLD_RETIRED_9722")
+        ForensicLogger.lifecycle("LEFTOVER_HOLD_RETIRED_9722",
+            "mint=$mint symbol=${ts.symbol} entryAt=${pos.entryTime} pid=${pos.positionId.ifBlank { "NONE" }} lane=${pos.tradingMode} " +
+                "walletZeroAt=$walletZeroAtMs reason=${reason.take(60)} action=runtime_row_dropped_nothing_sold_or_booked")
+        return true
     }
 
     /** V5.0.8094 — the exit sweeps retire a canonically closed runtime position before any exit (or veto) reads it. */

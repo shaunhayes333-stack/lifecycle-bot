@@ -2119,6 +2119,7 @@ class BotService : Service() {
             scope.launch(Dispatchers.IO) {
                 try {
                     WalletReconciler.reconcileWalletHoldings(status, w, isPaperMode = false)
+                    executor.retireLeftovers9722(synchronized(status.tokens) { status.tokens.values.toList() })
                 } catch (e: Exception) {
                     ErrorLogger.debug("BotService", "WalletReconciler error: ${e.message?.take(80)}")
                 } finally { walletReconcileInFlight8094.set(false) }

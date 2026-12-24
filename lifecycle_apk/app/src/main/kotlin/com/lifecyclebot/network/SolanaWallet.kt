@@ -116,10 +116,15 @@ class SolanaWallet(privateKeyB58: String, val rpcUrl: String) {
         private val rpcRoundRobinIndex = java.util.concurrent.atomic.AtomicInteger(0)
         private val rpcCooldownUntil = java.util.concurrent.ConcurrentHashMap<String, Long>()
         private const val RPC_COOLDOWN_MS = 30_000L
+        private val rpcRefusals9722 = java.util.concurrent.ConcurrentHashMap<String, Int>()
 
         internal fun markEndpointUnhealthy(endpoint: String, code: String) {
             try {
-                rpcCooldownUntil[endpoint] = System.currentTimeMillis() + RPC_COOLDOWN_MS
+                // V5.0.9722 — a provider that refuses the caller (401 / 403) is left out longer each time in a row
+                val refusals9722 = if (com.lifecyclebot.engine.LeftoverHold9722.refused9722(code)) (rpcRefusals9722[endpoint] ?: 0) + 1 else 0
+                rpcRefusals9722[endpoint] = refusals9722
+                rpcCooldownUntil[endpoint] = System.currentTimeMillis() +
+                    com.lifecyclebot.engine.LeftoverHold9722.endpointCooldownMs9722(code, refusals9722, RPC_COOLDOWN_MS)
                 com.lifecyclebot.engine.PipelineHealthCollector.labelInc("WALLET_RPC_ENDPOINT_COOLDOWN_4595")
             } catch (_: Throwable) {}
         }
@@ -1574,6 +1579,7 @@ class SolanaWallet(privateKeyB58: String, val rpcUrl: String) {
                     } catch (_: Throwable) {}
                     continue
                 }
+                rpcRefusals9722.remove(endpoint)
                 return json
             } catch (e: Throwable) {
                 // V5.0.4595 — network-level throw → 30s cooldown before retry

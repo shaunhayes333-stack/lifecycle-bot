@@ -1740,6 +1740,10 @@ object CanonicalPositionAuthority6441 {
         positions.ofMint9036(mint).filter { it.mint == mint && it.mode.equals("live", true) && it.lifecycle == Lifecycle.CLOSED }   // V5.0.9036
             .maxOfOrNull { it.lastMutationMs } ?: 0L
 
+    /** V5.0.9722 — a live row of [mint] that is not closed: pending, open, part sold or quarantined. */
+    fun hasUnfinishedLive9722(mint: String): Boolean =
+        positions.ofMint9036(mint).any { it.mode.equals("live", true) && it.lifecycle != Lifecycle.CLOSED }
+
     fun hasOpenMint(mint: String): Boolean = positions.ofMint9036(mint).any {   // V5.0.9036 — the mint's rows, not every row
         it.mint == mint && isOpenLifecycleWithQty6743(it)
     }
