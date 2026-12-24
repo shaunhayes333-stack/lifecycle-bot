@@ -14,7 +14,7 @@ import java.util.concurrent.ConcurrentHashMap
  * bought is still followed in its own books (ExitRegret7752, 9648).
  */
 object ManualTrade9727 {
-    const val SOURCE_9727 = "MANUAL_BUY_9727"
+    private const val SOURCE_9727 = "MANUAL_BUY_9727"
     const val WHY_9727 = "MANUAL_TRADE_9727"
     private const val CLICK_TO_FILL_MS_9727 = 180_000L
     private val clicks = ConcurrentHashMap<String, Long>()

@@ -24796,7 +24796,7 @@ class Executor(
         if (isLivePositionEarly) {
             // V5.0.8094 — an emergency does not pay a whole-wallet read (up to ~11 s on a failing RPC) before SELL_START:
             // the tracker / ledger close checks still run, and liveSell's own balance read catches a real zero.
-            val emergency8094 = com.lifecyclebot.engine.sell.ProtectiveExitClass7807.sellsWithoutProofWait9727(reason)  // V5.0.9727
+            val emergency8094 = com.lifecyclebot.engine.sell.SellProof9727.sellsWithoutProofWait9727(reason)  // V5.0.9727
             // V5.0.8488 — nor does any exit whose holding is already proven warm (positive, newer than every order for the
             // mint): the guard's wallet read only looks for a zero, which that proof rules out.
             val warm8488 = !emergency8094 && (try { com.lifecyclebot.engine.sell.StopLatencyWiring8153.provenHolding8153(ts.mint, owner = wallet?.publicKeyB58.orEmpty()) != null } catch (_: Throwable) { false })
@@ -24869,7 +24869,7 @@ class Executor(
             // lease, and let the reconciler stamp the ledger. We do NOT act on an
             // UNKNOWN/empty-map RPC blip — only a genuine confirmed zero.
             if (!com.lifecyclebot.engine.sell.ProtectiveExitClass7807.isEmergency(reason)) run {  // V5.0.8094 — see preSellGuard above
-                if (com.lifecyclebot.engine.sell.ProtectiveExitClass7807.sellsWithoutProofWait9727(reason)) return@run   // V5.0.9727 — nor does any stop or profit lock
+                if (com.lifecyclebot.engine.sell.SellProof9727.sellsWithoutProofWait9727(reason)) return@run   // V5.0.9727 — nor does any stop or profit lock
                 // Recheck inside the lease; the earlier preSellGuard proof can expire or be spent meanwhile.
                 val confirmedZero9316 = try {
                     com.lifecyclebot.engine.sell.SellAmountAuthority.isConfirmedZeroForExit(ts.mint, wallet)
@@ -28850,7 +28850,7 @@ class Executor(
         // waits for one bounded single-mint read only; when it does not answer, the read is indeterminate and the stop
         // broadcasts on the canonical buy-receipt quantity (StopBroadcast8363.rescue8363, clamped to the last wallet read
         // after the last landed sell) — the swap fails cleanly if the tokens are not there. Non-protective sells unchanged.
-        val protective8739 = try { com.lifecyclebot.engine.sell.ProtectiveExitClass7807.sellsWithoutProofWait9727(reason) } catch (_: Throwable) { false }  // V5.0.9727
+        val protective8739 = try { com.lifecyclebot.engine.sell.SellProof9727.sellsWithoutProofWait9727(reason) } catch (_: Throwable) { false }  // V5.0.9727
         val one = try {
             wallet.getSingleMintBalanceRead8527(ts.mint, if (protective8739) PROTECTIVE_BALANCE_MS_8739 else 2_500L)
                 ?.takeIf { it.owner == wallet.publicKeyB58 && it.mint == ts.mint }
@@ -29347,7 +29347,7 @@ class Executor(
                 val retryCount = zeroBalanceRetries.merge(retryCountKey, 1) { old, _ -> old + 1 } ?: 1
                 var recovered = false
                 try {
-                    val retryBalances = if (com.lifecyclebot.engine.sell.ProtectiveExitClass7807.sellsWithoutProofWait9727(reason))
+                    val retryBalances = if (com.lifecyclebot.engine.sell.SellProof9727.sellsWithoutProofWait9727(reason))
                         emptyMap() else wallet.getTokenAccountsWithDecimalsBounded(2_000L)
                     if (retryBalances.isNotEmpty()) {
                         // Rebind so the rest of this block sees the recovered map.
@@ -29376,7 +29376,7 @@ class Executor(
                     // Ask the authority here before declaring BALANCE_UNKNOWN.
                     // V5.0.9727 — a protective sale does not start the whole-wallet scan here either: the recorded amount decides next.
                     val authorityResolution = try {
-                        if (com.lifecyclebot.engine.sell.ProtectiveExitClass7807.sellsWithoutProofWait9727(reason))
+                        if (com.lifecyclebot.engine.sell.SellProof9727.sellsWithoutProofWait9727(reason))
                             com.lifecyclebot.engine.sell.SellAmountAuthority.resolveForExitNoRetry9676(ts.mint, wallet, reason)
                         else com.lifecyclebot.engine.sell.SellAmountAuthority.resolveForExit(ts.mint, wallet, reason)
                     } catch (_: Throwable) { null }

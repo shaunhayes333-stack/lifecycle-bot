@@ -419,13 +419,13 @@ object NetEdge8030 {
         val age = try { CanonicalTokenBirthTime7440.resolvedAgeMinutes(ts, nowMs) } catch (_: Throwable) { null }
         // V5.0.8529 — where the price sits in the hour it just moved through (StrategyMove8153.remaining8529).
         val price8529 = ts.lastPrice
-        val pos8529 = if (bars.isEmpty()) null else StrategyMove8153.hourPosition8529(
+        val hourPos9727 = if (bars.isEmpty()) null else StrategyMove8153.hourPosition8529(
             bars.minOf { minOf(it.lowUsd.takeIf { l -> l > 0.0 } ?: it.priceUsd, it.priceUsd) },
             maxOf(bars.maxOf { maxOf(it.highUsd, it.priceUsd) }, price8529.takeIf { it.isFinite() } ?: 0.0),
             price8529.takeIf { it.isFinite() && it > 0.0 } ?: bars.maxByOrNull { it.ts }!!.priceUsd)
         // V5.0.9727 — a coin that has built a base starts a new move: the run into the base is not taken off it (basedOnBars9727)
-        val based9727 = pos8529 != null && StrategyMove8153.basedOnBars9727(bars, price8529, nowMs)
-        val spentPos9727 = if (based9727) null else pos8529
+        val based9727 = hourPos9727 != null && TokenBase9727.basedOnBars9727(bars, price8529, nowMs)
+        val pos8529 = if (based9727) null else hourPos9727
         if (based9727) try { PipelineHealthCollector.labelInc("BASE_STARTS_NEW_MOVE_9727") } catch (_: Throwable) {}
         // Freeze both numbers from this observation. The unspent target is a shadow comparison only.
         val points8529 = StrategyMove8153.expectedFromToken8153(
@@ -433,10 +433,10 @@ object NetEdge8030 {
             costPct = costPct, freshLaunch = StrategyMove8153.fresh8153(age),
             signedHourPct = hour8399, momentumEntry = StrategyMove8153.momentumEntry8535(lane, strategy8535),
             inLaunchWindow8418 = FallingHourCohort8418.inLaunchWindow8418(age),
-            runupFromHourLowPct8529 = spentPos9727?.first, roomToHourHighPct8529 = spentPos9727?.second,
+            runupFromHourLowPct8529 = pos8529?.first, roomToHourHighPct8529 = pos8529?.second,
         )
-        val read = StrategyMove8153.executableRemainder9645(points8529, spentPos9727)
-        val m = spentCutGraded9526(ts, lane, setup, costPct, read, spentPos9727, nowMs)
+        val read = StrategyMove8153.executableRemainder9645(points8529, pos8529)
+        val m = spentCutGraded9526(ts, lane, setup, costPct, read, pos8529, nowMs)
         val effective9683 = unshadowMandateMove9683(ts.mint, lane, setup, m, nowMs)
         // The isolated 8521 setup book already uses the decision's frozen target horizon.
         // Its measured estimate must not be raised by a historical range or lane mandate.

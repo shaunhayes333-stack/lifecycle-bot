@@ -5,7 +5,7 @@ import com.lifecyclebot.engine.truth.ChartDirection9607
 import com.lifecyclebot.engine.truth.HunterShadow9375
 import com.lifecyclebot.engine.truth.LaneAuthority8577
 import com.lifecyclebot.engine.truth.RunnerHunter9230
-import com.lifecyclebot.engine.truth.StrategyMove8153
+import com.lifecyclebot.engine.truth.TokenBase9727
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -17,16 +17,16 @@ class Aate9727BaseAndPickTest {
     private fun minutes(n: Int, low: Double, high: Double) = (0 until n).map { bar(now - it * 60_000L, low, high) }
 
     @Test fun aQuarterHourOfTradeInsideItsRangeIsABase() {
-        assertTrue(StrategyMove8153.basedOnBars9727(minutes(15, 1.0, 1.44), 1.35, now))
-        assertFalse("a vertical coin is not based", StrategyMove8153.basedOnBars9727(minutes(15, 1.0, 4.5), 4.4, now))
-        assertFalse("three minutes of trade is not a base", StrategyMove8153.basedOnBars9727(minutes(3, 1.0, 1.2), 1.2, now))
-        assertFalse("the present price counts: broken far out of the range", StrategyMove8153.basedOnBars9727(minutes(15, 1.0, 1.3), 2.4, now))
-        assertFalse(StrategyMove8153.basedOnBars9727(minutes(15, 1.0, 1.2), Double.NaN, now))
+        assertTrue(TokenBase9727.basedOnBars9727(minutes(15, 1.0, 1.44), 1.35, now))
+        assertFalse("a vertical coin is not based", TokenBase9727.basedOnBars9727(minutes(15, 1.0, 4.5), 4.4, now))
+        assertFalse("three minutes of trade is not a base", TokenBase9727.basedOnBars9727(minutes(3, 1.0, 1.2), 1.2, now))
+        assertFalse("the present price counts: broken far out of the range", TokenBase9727.basedOnBars9727(minutes(15, 1.0, 1.3), 2.4, now))
+        assertFalse(TokenBase9727.basedOnBars9727(minutes(15, 1.0, 1.2), Double.NaN, now))
     }
 
     @Test fun manyMarksInOneMinuteAreOneMinuteAndOldMarksAreNone() {
-        assertFalse(StrategyMove8153.basedOnBars9727((0 until 40).map { bar(now - it * 1_000L, 1.0, 1.1) }, 1.05, now))
-        assertFalse(StrategyMove8153.basedOnBars9727(minutes(15, 1.0, 1.1).map { it.copy(ts = it.ts - 3_600_000L) }, 1.05, now))
+        assertFalse(TokenBase9727.basedOnBars9727((0 until 40).map { bar(now - it * 1_000L, 1.0, 1.1) }, 1.05, now))
+        assertFalse(TokenBase9727.basedOnBars9727(minutes(15, 1.0, 1.1).map { it.copy(ts = it.ts - 3_600_000L) }, 1.05, now))
     }
 
     @Test fun aPickEarnsItsWaiversOnItsOwnForwardRecordAndAReplayCellNeverDoes() {

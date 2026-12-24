@@ -8,10 +8,10 @@ package com.lifecyclebot.network
  * at most once, and a new sell is still signed only when the old one is proven dead (SignedTxLedger8085.expiredProven).
  */
 object UnlandedSend9727 {
-    const val FIRST_RESEND_MS = 1_500L
-    const val RESEND_EVERY_MS = 2_000L
-    const val ASK_EXPIRY_AFTER_MS = 10_000L
-    const val ASK_EXPIRY_EVERY_MS = 4_000L
+    private const val FIRST_RESEND_MS = 1_500L
+    private const val RESEND_EVERY_MS = 2_000L
+    private const val ASK_EXPIRY_AFTER_MS = 10_000L
+    private const val ASK_EXPIRY_EVERY_MS = 4_000L
 
     /** Pure: re-send now, [elapsedMs] after the wait began and [sinceLastMs] after the last send? */
     fun resend(elapsedMs: Long, sinceLastMs: Long): Boolean = elapsedMs >= FIRST_RESEND_MS && sinceLastMs >= RESEND_EVERY_MS

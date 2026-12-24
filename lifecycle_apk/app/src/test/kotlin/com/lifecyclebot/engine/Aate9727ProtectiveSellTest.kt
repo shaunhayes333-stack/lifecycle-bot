@@ -1,6 +1,7 @@
 package com.lifecyclebot.engine
 
 import com.lifecyclebot.engine.sell.ProtectiveExitClass7807
+import com.lifecyclebot.engine.sell.SellProof9727
 import com.lifecyclebot.engine.sell.SellRouteFinality8144
 import com.lifecyclebot.network.UnlandedSend9727
 import org.junit.Assert.*
@@ -15,14 +16,14 @@ class Aate9727ProtectiveSellTest {
         // 3wKcXUXe 122.5 s, LDR 406 s, 7wqLRbHX 191.6 s
         for (r in listOf("RAPID_FLUID_STOP", "THESIS_TIME_STOP_7739", "UNDERWATER_TIME_STOP_7739",
             "COINEXIT_9452_PROFIT_LOCK_GREEN_FLOOR_8363", "TRAIL_STOP", "HARD_STOP", "RAPID_CATASTROPHE_STOP", "RUG_DRAIN")) {
-            assertTrue(r, ProtectiveExitClass7807.sellsWithoutProofWait9727(r))
+            assertTrue(r, SellProof9727.sellsWithoutProofWait9727(r))
             assertTrue("$r is read on the short proof clock", SellRouteFinality8144.bypassesQueue8144(r))
         }
     }
 
     @Test fun aSaleIntoStrengthOrAnIdleExitKeepsTheStrictBalance() {
         for (r in listOf("TAKE_PROFIT", "PROFIT_TAKE_25", "SPIKE_CAPTURE_TIER_2", "TIME_EXIT", "STALE_FLAT_CULL_7353", "", null))
-            assertFalse("$r", ProtectiveExitClass7807.sellsWithoutProofWait9727(r))
+            assertFalse("$r", SellProof9727.sellsWithoutProofWait9727(r))
     }
 
     @Test fun theFluidStopStillPaysNoEmergencySlippage() {
@@ -45,10 +46,10 @@ class Aate9727ProtectiveSellTest {
 
     @Test fun everyBalanceDoorOfASellAsksTheSameQuestion() {
         val x = src("engine/Executor.kt")
-        assertTrue(x.contains("val protective8739 = try { com.lifecyclebot.engine.sell.ProtectiveExitClass7807.sellsWithoutProofWait9727(reason) }"))
-        assertTrue(x.contains("val emergency8094 = com.lifecyclebot.engine.sell.ProtectiveExitClass7807.sellsWithoutProofWait9727(reason)"))
+        assertTrue(x.contains("val protective8739 = try { com.lifecyclebot.engine.sell.SellProof9727.sellsWithoutProofWait9727(reason) }"))
+        assertTrue(x.contains("val emergency8094 = com.lifecyclebot.engine.sell.SellProof9727.sellsWithoutProofWait9727(reason)"))
         val empty = x.substringAfter("// V5.9.751 — Base44 ticket item #5.").substringBefore("val stop8363 = StopBroadcast8363.rescue8363(")
-        assertTrue(empty.contains("val retryBalances = if (com.lifecyclebot.engine.sell.ProtectiveExitClass7807.sellsWithoutProofWait9727(reason))"))
+        assertTrue(empty.contains("val retryBalances = if (com.lifecyclebot.engine.sell.SellProof9727.sellsWithoutProofWait9727(reason))"))
         assertTrue(empty.contains("SellAmountAuthority.resolveForExitNoRetry9676(ts.mint, wallet, reason)"))
         // The recorded amount is still clamped to the wallet's last read and refused for an absent or frozen account.
         val e = src("engine/Exits8363.kt").substringAfter("private fun eligible8363(").substringBefore("fun releaseWait8363(")

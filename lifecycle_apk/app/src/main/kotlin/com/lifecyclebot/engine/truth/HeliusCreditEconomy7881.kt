@@ -547,6 +547,10 @@ object HeliusCreditEconomy7881 {
         if (ok) Reservation8386(consumer, estimate, day.toString(), priority8397 = priority) else null
     }
 
+    /** Pure (V5.0.9727): stage reads may use the decision reserve up to its half; a held coin's read is never starved by them. */
+    internal fun stageShareFits9727(reserved: Double, estimate: Double, budget: Double = DAILY_BUDGET_CREDITS): Boolean =
+        reserved + estimate <= budget * DECISION_RESERVE_SHARE_8397 / 2.0
+
     /**
      * V5.0.9727 — the lease of one history page a waiting decision needs: the consumer's own paced share first, else the
      * decision reserve, and that only while the day as a whole is under its ordinary pace, so the one-credit safety reads
@@ -555,7 +559,8 @@ object HeliusCreditEconomy7881 {
     fun reserveStage9727(consumer: Consumer, estimate: Double, nowMs: Long): Reservation8386? = synchronized(this) {
         reserve8386(consumer, estimate, false, nowMs)?.let { return@synchronized it }
         rollIfNewDay(nowMs)
-        if (total + estimate > ordinaryLimit8397(DAILY_BUDGET_CREDITS, dayFraction(nowMs))) null
+        if (total + estimate > ordinaryLimit8397(DAILY_BUDGET_CREDITS, dayFraction(nowMs)) ||
+            !stageShareFits9727(decisionReserved8397, estimate)) null   // the other half stays for held coins and near decisions
         else reserveDecision8397(consumer, estimate, nowMs)
     }
 

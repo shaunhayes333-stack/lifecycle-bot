@@ -2,8 +2,8 @@ package com.lifecyclebot.engine
 
 /** V5.0.9727 — whether a coin's own trade tape is its whole history, read from held fields only. */
 internal object OwnTape9727 {
-    const val WITHIN_MS = 120_000L
-    const val PRICE_AGE_MS = 15_000L
+    private const val WITHIN_MS = 120_000L
+    private const val PRICE_AGE_MS = 15_000L
 
     /** Pure: created in front of us at most two minutes ago, on its own curve, with a chain price at most 15 s old. */
     fun complete(bornAtMs: Long?, chainFed: Boolean, graduated: Boolean, priceUsd: Double, priceAtMs: Long, nowMs: Long): Boolean =

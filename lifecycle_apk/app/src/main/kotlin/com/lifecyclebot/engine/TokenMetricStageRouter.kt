@@ -254,9 +254,11 @@ object TokenMetricStageRouter {
             com.lifecyclebot.engine.truth.TapeStage8316.shape9727(com.lifecyclebot.engine.truth.TradeTape8100.prints8128(ts.mint, now, 15L * 60_000L),
                 now, FlatChart8027.FLAT_WINDOW_MS)
         } catch (_: Throwable) { null }
-        val chart8473 = chartStage8473(shape9727?.prints ?: history9311.recentRealCount, bookObserved8464, ageMin,
-            shape9727?.vsPeak ?: currentVsPeak, shape9727?.runupPct ?: runup, shape9727?.ddPct ?: dd, bp, sp,
-            acute5m7425, liq, tapeLive = !(try { FlatChart8027.deadTape8476(ts.mint, now) } catch (_: Throwable) { true }))
+        val tapeLive8476 = !(try { FlatChart8027.deadTape8476(ts.mint, now) } catch (_: Throwable) { true })
+        val chart8473 = chartStage8473(history9311.recentRealCount, bookObserved8464, ageMin, currentVsPeak, runup, dd, bp, sp,
+            acute5m7425, liq, tapeLive = tapeLive8476)
+            ?: shape9727?.let { chartStage8473(it.prints, bookObserved8464, ageMin, it.vsPeak, it.runupPct, it.ddPct, bp, sp,
+                acute5m7425, liq, tapeLive = tapeLive8476) }
         // A reported intrawindow rise is a lower bound on run-up, even before five local candles arrive.
         val flowMarkup = current > 0.0 && flow != null && flow.active && flow.buys >= 3 && flow.buyPct >= 55.0 && flow.move > 15.0 && flow.move < 70.0 &&
             currentVsPeak >= 0.92 && liq >= 6_000.0 && runup < 70.0

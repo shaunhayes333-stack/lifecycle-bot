@@ -81,6 +81,20 @@ def main():
                        '            try { DecisionReasons8031.hold8031(ts, "STOP_REFUTED_BY_VENUE_8489", reason) } catch (_: Throwable) {}\n')
     assert authority.count(named_hold) == 1, 'The named stop hold moved'
     authority = authority.replace(named_hold, historical_hold, 1)
+    # 5.0.9727 (R211, P0-04 of the owner's 24 December order): a stop waiting for its pool's read asks again by itself, and a
+    # stop or profit lock no longer waits for the whole-wallet scan or the zero recheck. Pin these exact lines once each;
+    # everything else in the request authority and its order stays frozen.
+    stop_reask = ("            try {   // V5.0.9727 — a stop still waiting for its pool's read asks again by itself, not at the next sweep\n"
+                  '                com.lifecyclebot.engine.sell.HeldStopReask9727.arm(ts.position.positionId.ifBlank { ts.mint }, venueHold9580, reason,\n'
+                  '                    sameLot = { ts.position.isOpen && com.lifecyclebot.engine.sell.SellLot.matches(expectedLot, ts.position) },\n'
+                  '                    ask = { requestSell(ts, reason, wallet ?: WalletManager.getWallet(), walletSol, expectedLot = expectedLot) })\n'
+                  '            } catch (_: Throwable) {}\n')
+    no_proof_wait = ('            val emergency8094 = com.lifecyclebot.engine.sell.SellProof9727.sellsWithoutProofWait9727(reason)  // V5.0.9727\n')
+    historical_wait = ('            val emergency8094 = com.lifecyclebot.engine.sell.ProtectiveExitClass7807.isEmergency(reason)\n')
+    no_zero_recheck = ('                if (com.lifecyclebot.engine.sell.SellProof9727.sellsWithoutProofWait9727(reason)) return@run   // V5.0.9727 — nor does any stop or profit lock\n')
+    for added, historical in ((stop_reask, ''), (no_proof_wait, historical_wait), (no_zero_recheck, '')):
+        assert authority.count(added) == 1, 'A 9727 protective sell line moved'
+        authority = authority.replace(added, historical, 1)
     assert hashlib.sha256(authority.encode()).hexdigest() == REQUEST_CORE_9509_SHA256, 'Request authority/order changed'
     for name in ['FullExitRefusal9510.kt', 'RungRefusal9134.kt']:
         put(name[:-3], read(name))

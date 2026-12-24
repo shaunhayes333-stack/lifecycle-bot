@@ -9324,7 +9324,7 @@ Owner, 11 Dec 15:04: "fix both of these" (the sells that went silent between att
 
 ## 5.0.9431. The score ledger keeps each grade's features in two arrays, not a map of boxed values (9431)
 
-Owner, 11 Dec 15:04: "fix both of these" (the phone blocked on garbage collection). The 14:40 report: gc9246 blockedSinceStart=61 %; java heap used 388-512 of 512 MB (largeHeap max), the lowest in 31 min 304 MB (census 91 MB); HeapTaskDaemon 717 s of CPU. The heaviest blocking came with the heap near its cap and allocation low: TIMELINE -14 m 470 MB used, 572 MB/min, 10 GCs, 113.7 s blocking; -7 m 438 MB, 543 MB/min, 80.6 s; -2 m 512 MB, 706 MB/min, 37.0 s; while -27 m at 12,535 MB/min blocked 2 GCs. So the resident set is what holds the collector, not only the allocation rate. The heap map (10:26, 5.0.9405, 445 MB) names the biggest static owners: ForwardReturnLabeler7731.pending 22.1 MB, ScoreLedger9121.outcomes 21.1 MB, LaunchAge9073.rows 14.3 MB (40,000 training rows, already arrays), InsiderWalletTracker.prevHoldingsSnapshot 11.0 MB, EntryStrategySnapshot6450.snapshots 8.9 MB, LanePocket8934.extBooks8991 8.7 MB. ScoreLedger9121 (offline scorer diagnostics) keeps up to 3,000 lane x mint grades at each of three horizons, each with a HashMap of its features: a node, a boxed Double and its own key String per feature (parsed from each row's JSON). Each grade now keeps one shared sorted key array (one pooled String per feature name, one array per distinct key set; pools bounded) and one double array; lookups by binary search return the same values (Aate9121 unchanged). About a tenth of the bytes per feature (12 instead of ~100+). The other owners are next, one at a time, each read in its own source first.
+Owner, 11 Dec 15:04: "fix both of these" (the phone blocked on garbage collection). The 14:40 report: gc9246 blockedSinceStart=61 %; java heap used 388-512 of 512 MB (largeHeap max), the lowest in 31 min 304 MB (census 91 MB); HeapTaskDaemon 717 s of CPU. The heaviest blocking came with the heap near its cap and allocation low: TIMELINE -14 m 470 MB used, 572 MB/min, 10 GCs, 113.7 s blocking; -7 m 438 MB, 543 MB/min, 80.6 s; -2 m 512 MB, 706 MB/min, 37.0 s; while -27 m at 12,544 MB/min blocked 2 GCs. So the resident set is what holds the collector, not only the allocation rate. The heap map (10:26, 5.0.9405, 445 MB) names the biggest static owners: ForwardReturnLabeler7731.pending 22.1 MB, ScoreLedger9121.outcomes 21.1 MB, LaunchAge9073.rows 14.3 MB (40,000 training rows, already arrays), InsiderWalletTracker.prevHoldingsSnapshot 11.0 MB, EntryStrategySnapshot6450.snapshots 8.9 MB, LanePocket8934.extBooks8991 8.7 MB. ScoreLedger9121 (offline scorer diagnostics) keeps up to 3,000 lane x mint grades at each of three horizons, each with a HashMap of its features: a node, a boxed Double and its own key String per feature (parsed from each row's JSON). Each grade now keeps one shared sorted key array (one pooled String per feature name, one array per distinct key set; pools bounded) and one double array; lookups by binary search return the same values (Aate9121 unchanged). About a tenth of the bytes per feature (12 instead of ~100+). The other owners are next, one at a time, each read in its own source first.
 
 ## 5.0.9432. The insider holdings snapshot is kept in two arrays with pooled mints (9432)
 
@@ -11629,7 +11629,7 @@ Counted on the production calls of one three-lane decision over 24 generated coi
 | Its feature sheet, rebuilt | 12 | 1.5 |
 | Its life stage, rebuilt | 17 | 3.4 |
 
-All repeated calls: 224,883 per decision before, 68,720 after. 2,535 of 2,535 comparable verdicts on 120 generated coins and ten lanes are identical before and after (105 more differ between two runs of the same build).
+All repeated calls: 224,883 per decision before, 62,569 after. 2,544 of 2,544 comparable verdicts on 120 generated coins and ten lanes are identical before and after (96 more differ between two runs of the same build).
 
 The first answer now serves the decision. It ends when a pass stage applies new data, after a read that waited, on a new price, and after one second. "Unknown" is an answer for the same instant only.
 
@@ -11651,6 +11651,8 @@ Owner, 24 December 2026: "the 8dea 8snt more denials is cleaner reads a better m
 | Chart read refused by the bot's own budget | filed as "no trades", coin shut out 15 minutes | recorded as unanswered, asked again in a minute; no job starts when it cannot be sent |
 | Decision reserve (425k credits a day) | never usable: refused by the optional-work share first | pays for a waiting decision's or a held coin's chart page, while the day is under its ordinary pace |
 | First-block scan of a busy coin | newest 80 trades read as the launch; one buyer in the oldest slot read as holding 100 % | launch out of reach: unknown, not concentrated; not bought again |
+
+Stage reads may take at most half of the decision reserve; the other half stays for held coins.
 
 A coin whose trades show neither a base nor an early breakout reads as it did before. No threshold, floor or safety test changed. The daily credit budget is unchanged; more of it can be used.
 

@@ -6,7 +6,7 @@ import com.lifecyclebot.engine.truth.LaunchEvidence8136
 import com.lifecyclebot.engine.truth.LaunchLifecycle8136
 import com.lifecyclebot.engine.truth.LaunchLifecycle8136.Stage8136
 import com.lifecyclebot.engine.truth.LaunchPhaseAuthority7401
-import com.lifecyclebot.engine.truth.StrategyMove8153
+import com.lifecyclebot.engine.truth.TokenBase9727
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -30,14 +30,14 @@ class Aate9727NewLifeTest {
     @Test fun aCoinHoldingABaseIsNoLongerCalledFaded() {
         val now = System.currentTimeMillis()
         val base = coin(now, List(14) { if (it % 2 == 0) 4.0 else 4.6 }, 4.5)
-        assertEquals(4.6, StrategyMove8153.baseHighOf9727(base, 4.5, now)!!, 1e-9)
+        assertEquals(4.6, TokenBase9727.baseHighOf9727(base, 4.5, now)!!, 1e-9)
         assertNotEquals(LaunchPhaseAuthority7401.Phase.POST_PUMP_FADE, phase(base, now))
     }
 
     @Test fun aCoinStillFallingOrFallingOutOfItsBaseIsFaded() {
         val now = System.currentTimeMillis()
         val falling = coin(now, List(14) { 9.0 - it * 0.55 }, 1.8)
-        assertNull(StrategyMove8153.baseHighOf9727(falling, 1.8, now))
+        assertNull(TokenBase9727.baseHighOf9727(falling, 1.8, now))
         assertEquals(LaunchPhaseAuthority7401.Phase.POST_PUMP_FADE, phase(falling, now))
         val broken = coin(now, List(14) { if (it % 2 == 0) 4.0 else 4.6 }, 3.2)   // inside the range rule, 30 % under the base's high
         assertEquals(LaunchPhaseAuthority7401.Phase.POST_PUMP_FADE, phase(broken, now))

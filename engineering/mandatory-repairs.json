@@ -19,13 +19,22 @@
       "id": "R002",
       "title": "Repair dynamic stop-loss authority",
       "priority": "P0",
-      "status": "OPEN",
-      "root_cause": null,
-      "affected_files": [],
+      "status": "IN_PROGRESS",
+      "root_cause": "With the listed price stale the exit read nothing; a restart set the high to the restart price; a falling coin widened its own stop.",
+      "affected_files": [
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LiveProfitLock9499.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeldExitQuote8189.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeldHotMarkAuthority7419.kt"
+      ],
       "implementation_commits": [],
-      "regression_tests": [],
+      "regression_tests": [
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727HeldValueAndReceiptTest.kt"
+      ],
       "acceptance_evidence": [],
-      "remaining_blockers": []
+      "remaining_blockers": [
+        "5.0.9727 (P0-05): source and tests done; needs a phone report of this build before it can be called verified"
+      ]
     },
     {
       "id": "R003",
@@ -33,13 +42,21 @@
       "priority": "P0",
       "status": "IN_PROGRESS",
       "root_cause": "ROKKO: under a +20 % peak the locked rule (R183, revised 5.0.9620) floors at about break-even, so +17.8 % became -1.2 % with the lock working as set. No reset or stale-mark fault found on that coin.",
-      "affected_files": [],
+      "affected_files": [
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LiveProfitLock9499.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeldExitQuote8189.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeldHotMarkAuthority7419.kt"
+      ],
       "implementation_commits": [],
-      "regression_tests": [],
+      "regression_tests": [
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727HeldValueAndReceiptTest.kt"
+      ],
       "acceptance_evidence": [],
       "remaining_blockers": [
         "GtuJfv, Bc54gP, 3LbdDX and 38M2z4 not replayed yet",
-        "Any higher floor under +20 % is an owner decision with a backtest"
+        "Any higher floor under +20 % is an owner decision with a backtest",
+        "5.0.9727 (P0-05): source and tests done; needs a phone report of this build before it can be called verified"
       ]
     },
     {
@@ -51,15 +68,25 @@
       "affected_files": [
         "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/sell/HeldLotOwner9703.kt",
         "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
-        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/VerifiedEntryHandoff9508.kt"
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/VerifiedEntryHandoff9508.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/sell/ProtectiveExitClass7807.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Exits8363.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/sell/SellRouteFinality8144.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/UnlandedSend9727.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/SolanaWallet.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ExecTrace9087.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/sell/SellProof9727.kt"
       ],
       "implementation_commits": [],
       "regression_tests": [
-        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9703HeldLotOwnerTest.kt"
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9703HeldLotOwnerTest.kt",
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727ProtectiveSellTest.kt",
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727LatencyRepairsTest.kt"
       ],
       "acceptance_evidence": [],
       "remaining_blockers": [
-        "FKw3bY's identity cause is repaired in 5.0.9703; retry price deterioration and execution priority are not done"
+        "FKw3bY's identity cause is repaired in 5.0.9703; retry price deterioration and execution priority are not done",
+        "5.0.9727 (P0-04): source and tests done; needs a phone report of this build before it can be called verified"
       ]
     },
     {
@@ -71,15 +98,23 @@
       "affected_files": [
         "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/sell/HeldLotOwner9703.kt",
         "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
-        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/VerifiedEntryHandoff9508.kt"
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/VerifiedEntryHandoff9508.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/AccountingIntegrity7948.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalPositionAuthority6441.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LiveCanonicalRecovery6686.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EconomicEventSchema6464.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ProtectiveBasisProof8308.kt"
       ],
       "implementation_commits": [],
       "regression_tests": [
-        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9703HeldLotOwnerTest.kt"
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9703HeldLotOwnerTest.kt",
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727HeldValueAndReceiptTest.kt",
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7948AccountingTest.kt"
       ],
       "acceptance_evidence": [],
       "remaining_blockers": [
-        "Lease recovery and competing sell workers are not audited yet; 5.0.9703 is not measured on the phone"
+        "Lease recovery and competing sell workers are not audited yet; 5.0.9703 is not measured on the phone",
+        "5.0.9727 (P0-06): source and tests done; needs a phone report of this build before it can be called verified"
       ]
     },
     {
@@ -98,13 +133,22 @@
       "id": "R007",
       "title": "Repair executable price authority",
       "priority": "P0",
-      "status": "OPEN",
-      "root_cause": null,
-      "affected_files": [],
+      "status": "IN_PROGRESS",
+      "root_cause": "With the listed price stale the exit read nothing; a restart set the high to the restart price; a falling coin widened its own stop.",
+      "affected_files": [
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LiveProfitLock9499.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeldExitQuote8189.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeldHotMarkAuthority7419.kt"
+      ],
       "implementation_commits": [],
-      "regression_tests": [],
+      "regression_tests": [
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727HeldValueAndReceiptTest.kt"
+      ],
       "acceptance_evidence": [],
-      "remaining_blockers": []
+      "remaining_blockers": [
+        "5.0.9727 (P0-05): source and tests done; needs a phone report of this build before it can be called verified"
+      ]
     },
     {
       "id": "R008",
@@ -115,40 +159,68 @@
       "affected_files": [
         "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/sell/HeldLotOwner9703.kt",
         "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
-        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/VerifiedEntryHandoff9508.kt"
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/VerifiedEntryHandoff9508.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/AccountingIntegrity7948.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalPositionAuthority6441.kt"
       ],
       "implementation_commits": [],
       "regression_tests": [
-        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9703HeldLotOwnerTest.kt"
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9703HeldLotOwnerTest.kt",
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727HeldValueAndReceiptTest.kt",
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7948AccountingTest.kt"
       ],
       "acceptance_evidence": [],
       "remaining_blockers": [
-        "Wallet, inventory and realised P&L reconciliation is not done; 5.0.9703 is not measured on the phone"
+        "Wallet, inventory and realised P&L reconciliation is not done; 5.0.9703 is not measured on the phone",
+        "5.0.9727 (P1-12): source and tests done; needs a phone report of this build before it can be called verified"
       ]
     },
     {
       "id": "R009",
       "title": "Enforce decision-to-buy latency",
       "priority": "P0",
-      "status": "OPEN",
-      "root_cause": null,
-      "affected_files": [],
+      "status": "IN_PROGRESS",
+      "root_cause": "Every pass held one app-wide token lock, waited for DexScreener even for a coin whose whole history the bot had watched, and asked the same coin the same questions hundreds of times.",
+      "affected_files": [
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RowLock9727.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/OwnTape9727.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/DexscreenerApi.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DecisionAnswers9727.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CycleClock9238.kt"
+      ],
       "implementation_commits": [],
-      "regression_tests": [],
+      "regression_tests": [
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727LatencyRepairsTest.kt",
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727OneAnswerTest.kt"
+      ],
       "acceptance_evidence": [],
-      "remaining_blockers": []
+      "remaining_blockers": [
+        "5.0.9727 (P0-01): source and tests done; needs a phone report of this build before it can be called verified"
+      ]
     },
     {
       "id": "R010",
       "title": "Repair execution queue starvation",
       "priority": "P0",
-      "status": "OPEN",
-      "root_cause": null,
-      "affected_files": [],
+      "status": "IN_PROGRESS",
+      "root_cause": "Reads of a held position waited on the lock that candidate evaluation holds, and a stop with no fresh read waited for the next sweep.",
+      "affected_files": [
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeldHotMarkAuthority7419.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PositionProof8189.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/HeldPositionSupervisor7246.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/sell/HeldStopReask9727.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RowLock9727.kt"
+      ],
       "implementation_commits": [],
-      "regression_tests": [],
+      "regression_tests": [
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727LatencyRepairsTest.kt",
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727HeldValueAndReceiptTest.kt"
+      ],
       "acceptance_evidence": [],
-      "remaining_blockers": []
+      "remaining_blockers": [
+        "5.0.9727 (P0-03): source and tests done; needs a phone report of this build before it can be called verified"
+      ]
     },
     {
       "id": "R011",
@@ -166,37 +238,83 @@
       "id": "R012",
       "title": "Repair transaction routing and landing",
       "priority": "P0",
-      "status": "OPEN",
-      "root_cause": null,
-      "affected_files": [],
+      "status": "IN_PROGRESS",
+      "root_cause": "Stops that carry no emergency slippage were treated as ordinary sales and waited for a balance proof; a sale that never landed was not sent again until the lease lapsed.",
+      "affected_files": [
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/sell/ProtectiveExitClass7807.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Exits8363.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/sell/SellRouteFinality8144.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/UnlandedSend9727.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/SolanaWallet.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ExecTrace9087.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/sell/SellProof9727.kt"
+      ],
       "implementation_commits": [],
-      "regression_tests": [],
+      "regression_tests": [
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727ProtectiveSellTest.kt",
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727LatencyRepairsTest.kt"
+      ],
       "acceptance_evidence": [],
-      "remaining_blockers": []
+      "remaining_blockers": [
+        "5.0.9727 (P0-04): source and tests done; needs a phone report of this build before it can be called verified"
+      ]
     },
     {
       "id": "R013",
       "title": "Repair lane-election allocation churn",
       "priority": "P0",
-      "status": "OPEN",
-      "root_cause": null,
-      "affected_files": [],
+      "status": "IN_PROGRESS",
+      "root_cause": "Tapes, candles, stage reads and holder owners were rebuilt on every ask; each stored candle carried a map entry that every collection had to walk; refused background work ran on the caller.",
+      "affected_files": [
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandleCoverage8284.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/data/Models.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TokenMetricStageRouter.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/LanePlaybook7907.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HolderMemory9727.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/SolanaWallet.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/sell/StopLatencyCore8153.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/market/BuyerFlow8666.kt"
+      ],
       "implementation_commits": [],
-      "regression_tests": [],
+      "regression_tests": [
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727SharedReadTest.kt",
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727HolderMemoryTest.kt",
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727OneAnswerTest.kt"
+      ],
       "acceptance_evidence": [],
-      "remaining_blockers": []
+      "remaining_blockers": [
+        "5.0.9727 (P0-02): source and tests done; needs a phone report of this build before it can be called verified"
+      ]
     },
     {
       "id": "R014",
       "title": "Repair native lane and FDG evaluation churn",
       "priority": "P0",
-      "status": "OPEN",
-      "root_cause": null,
-      "affected_files": [],
+      "status": "IN_PROGRESS",
+      "root_cause": "Tapes, candles, stage reads and holder owners were rebuilt on every ask; each stored candle carried a map entry that every collection had to walk; refused background work ran on the caller.",
+      "affected_files": [
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandleCoverage8284.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/data/Models.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TokenMetricStageRouter.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/LanePlaybook7907.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HolderMemory9727.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/SolanaWallet.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/sell/StopLatencyCore8153.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/market/BuyerFlow8666.kt"
+      ],
       "implementation_commits": [],
-      "regression_tests": [],
+      "regression_tests": [
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727SharedReadTest.kt",
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727HolderMemoryTest.kt",
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727OneAnswerTest.kt"
+      ],
       "acceptance_evidence": [],
-      "remaining_blockers": []
+      "remaining_blockers": [
+        "5.0.9727 (P0-02): source and tests done; needs a phone report of this build before it can be called verified"
+      ]
     },
     {
       "id": "R015",
@@ -232,7 +350,16 @@
         "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LabProcess8906.kt",
         "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/AuthorityTable8887.kt",
         "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CatchHead9069.kt",
-        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TreeRanker8737.kt"
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TreeRanker8737.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandleCoverage8284.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/data/Models.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TokenMetricStageRouter.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/LanePlaybook7907.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HolderMemory9727.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/SolanaWallet.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/sell/StopLatencyCore8153.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/market/BuyerFlow8666.kt"
       ],
       "implementation_commits": [
         "28915495",
@@ -242,11 +369,15 @@
       "regression_tests": [
         "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9699LabAuthorityTest.kt",
         "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9701LabCatchHeadTest.kt",
-        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9702LabTreesTest.kt"
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9702LabTreesTest.kt",
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727SharedReadTest.kt",
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727HolderMemoryTest.kt",
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727OneAnswerTest.kt"
       ],
       "acceptance_evidence": [],
       "remaining_blockers": [
-        "Per-coin pass allocation (R013, R014) is untouched"
+        "Per-coin pass allocation (R013, R014) is untouched",
+        "5.0.9727 (P0-02): source and tests done; needs a phone report of this build before it can be called verified"
       ]
     },
     {
@@ -298,25 +429,53 @@
       "id": "R020",
       "title": "Repair incomplete data handling",
       "priority": "P0",
-      "status": "OPEN",
-      "root_cause": null,
-      "affected_files": [],
+      "status": "IN_PROGRESS",
+      "root_cause": "A page nobody answered was filed as \"no trades\"; a credit check passed what the wire then refused; the decision reserve was never spent (0 of 425k); a busy coin's launch block was read from its newest 80 trades; a coin's birth cost a walk through thousands of trades.",
+      "affected_files": [
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeliusSwapCandles7819.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeliusCreditEconomy7881.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BundleDetector.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TokenBirthHydrator7441.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HolderMemory9727.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/OnChainHolderConcentration7379.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PoolLock8895.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EvidenceWait8948.kt"
+      ],
       "implementation_commits": [],
-      "regression_tests": [],
+      "regression_tests": [
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727UnansweredReadTest.kt",
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727BirthInOneReadTest.kt",
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727HolderMemoryTest.kt",
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8452HeliusBudgetTest.kt"
+      ],
       "acceptance_evidence": [],
-      "remaining_blockers": []
+      "remaining_blockers": [
+        "5.0.9727 (P0-08): source and tests done; needs a phone report of this build before it can be called verified"
+      ]
     },
     {
       "id": "R021",
       "title": "Repair pair hydration",
       "priority": "P0",
-      "status": "OPEN",
-      "root_cause": null,
-      "affected_files": [],
+      "status": "IN_PROGRESS",
+      "root_cause": "Every pass held one app-wide token lock, waited for DexScreener even for a coin whose whole history the bot had watched, and asked the same coin the same questions hundreds of times.",
+      "affected_files": [
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RowLock9727.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/OwnTape9727.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/DexscreenerApi.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DecisionAnswers9727.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CycleClock9238.kt"
+      ],
       "implementation_commits": [],
-      "regression_tests": [],
+      "regression_tests": [
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727LatencyRepairsTest.kt",
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727OneAnswerTest.kt"
+      ],
       "acceptance_evidence": [],
-      "remaining_blockers": []
+      "remaining_blockers": [
+        "5.0.9727 (P0-01): source and tests done; needs a phone report of this build before it can be called verified"
+      ]
     },
     {
       "id": "R022",
@@ -324,12 +483,21 @@
       "priority": "P0",
       "status": "IN_PROGRESS",
       "root_cause": "The 406,797.7 % run is BoM2DJ: its own tape fell 99.7 % and came back, so the low is a drained-pool print, not a unit mix-up found so far.",
-      "affected_files": [],
+      "affected_files": [
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchPhaseAuthority7401.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchLifecycle8136.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TapeStage8316.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TokenMetricStageRouter.kt"
+      ],
       "implementation_commits": [],
-      "regression_tests": [],
+      "regression_tests": [
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727NewLifeTest.kt",
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727TapeShapeTest.kt"
+      ],
       "acceptance_evidence": [],
       "remaining_blockers": [
-        "A drained-pool low still anchors the run; not repaired"
+        "A drained-pool low still anchors the run; not repaired",
+        "5.0.9727 (P1-04): source and tests done; needs a phone report of this build before it can be called verified"
       ]
     },
     {
@@ -339,16 +507,21 @@
       "status": "IN_PROGRESS",
       "root_cause": "Polled prices and two-print tapes never made a live buy wait (BOND, Hatchroom, ELON, SON, Monkey bought that way and lost).",
       "affected_files": [
-        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt"
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartTurn9727.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradePlan7739.kt"
       ],
       "implementation_commits": [],
       "regression_tests": [
-        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9705SteadyChartTest.kt"
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9705SteadyChartTest.kt",
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727ChartTurnTest.kt",
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9607GreenChartAndSavedRowsTest.kt"
       ],
       "acceptance_evidence": [],
       "remaining_blockers": [
         "Not tested against missed runners: the export does not keep the chart read",
-        "Rejected historical setups not replayed yet"
+        "Rejected historical setups not replayed yet",
+        "5.0.9727 (P1-03): source and tests done; needs a phone report of this build before it can be called verified"
       ]
     },
     {
@@ -403,61 +576,117 @@
       "id": "R028",
       "title": "Repair token hunters",
       "priority": "P0",
-      "status": "OPEN",
-      "root_cause": null,
-      "affected_files": [],
+      "status": "IN_PROGRESS",
+      "root_cause": "Every pick was treated as a proven launch fire on the strength of a replay table.",
+      "affected_files": [
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHunter9230.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PreTradeHardGate.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/FreshLaunchSelector7737.kt"
+      ],
       "implementation_commits": [],
-      "regression_tests": [],
+      "regression_tests": [
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727BaseAndPickTest.kt",
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9236RunnerPickHolderReadTest.kt"
+      ],
       "acceptance_evidence": [],
-      "remaining_blockers": []
+      "remaining_blockers": [
+        "5.0.9727 (P1-05): source and tests done; needs a phone report of this build before it can be called verified"
+      ]
     },
     {
       "id": "R029",
       "title": "Repair hunter-to-lane handoff",
       "priority": "P0",
-      "status": "OPEN",
-      "root_cause": null,
-      "affected_files": [],
+      "status": "IN_PROGRESS",
+      "root_cause": "Every pick was treated as a proven launch fire on the strength of a replay table.",
+      "affected_files": [
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHunter9230.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PreTradeHardGate.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/FreshLaunchSelector7737.kt"
+      ],
       "implementation_commits": [],
-      "regression_tests": [],
+      "regression_tests": [
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727BaseAndPickTest.kt",
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9236RunnerPickHolderReadTest.kt"
+      ],
       "acceptance_evidence": [],
-      "remaining_blockers": []
+      "remaining_blockers": [
+        "5.0.9727 (P1-05): source and tests done; needs a phone report of this build before it can be called verified"
+      ]
     },
     {
       "id": "R030",
       "title": "Repair every trading lane individually",
       "priority": "P0",
-      "status": "OPEN",
-      "root_cause": null,
-      "affected_files": [],
+      "status": "IN_PROGRESS",
+      "root_cause": "Past results of a lane or a name group raised a new coin's bar, and a fixed 50 overrode each lane's own score.",
+      "affected_files": [
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalEntryFloor7266.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/NativeScoreFloor8528.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LearntBars9515.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/ShitCoinTraderAI.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/MoonshotTraderAI.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LaneAutoPauseGuard.kt"
+      ],
       "implementation_commits": [],
-      "regression_tests": [],
+      "regression_tests": [
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727OwnBarTest.kt",
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727LaneScoreTest.kt",
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7936EntryBarsTest.kt"
+      ],
       "acceptance_evidence": [],
-      "remaining_blockers": []
+      "remaining_blockers": [
+        "5.0.9727 (P1-08): source and tests done; needs a phone report of this build before it can be called verified"
+      ]
     },
     {
       "id": "R031",
       "title": "Repair lane-to-FDG opportunity loss",
       "priority": "P0",
-      "status": "OPEN",
-      "root_cause": null,
-      "affected_files": [],
+      "status": "IN_PROGRESS",
+      "root_cause": "A generic pre-check, a lane's losing streak or the receiving lane's past record could drop a coin its own lane had qualified, and an ended hand-off left no reason.",
+      "affected_files": [
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/OwnAdmissionFirst9727.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/HandoffThroughput8190.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpecialistOwnership7951.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeardClock9075.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/StrategyElection8243.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LaneExecutionCoordinator.kt"
+      ],
       "implementation_commits": [],
-      "regression_tests": [],
+      "regression_tests": [
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727OwnAdmissionFirstTest.kt",
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727LaneScoreTest.kt",
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727LatencyRepairsTest.kt",
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8190HandoffThroughputTest.kt"
+      ],
       "acceptance_evidence": [],
-      "remaining_blockers": []
+      "remaining_blockers": [
+        "5.0.9727 (P0-10): source and tests done; needs a phone report of this build before it can be called verified"
+      ]
     },
     {
       "id": "R032",
       "title": "Repair FDG decision authority",
       "priority": "P0",
-      "status": "OPEN",
-      "root_cause": null,
-      "affected_files": [],
+      "status": "IN_PROGRESS",
+      "root_cause": "Learned doors could bind again on the average of a group.",
+      "affected_files": [
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PerCoinTruth9256.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LiveEdgeGate7877.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaneAuthority8577.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchEdge9275.kt"
+      ],
       "implementation_commits": [],
-      "regression_tests": [],
+      "regression_tests": [
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727GroupVerdictTest.kt"
+      ],
       "acceptance_evidence": [],
-      "remaining_blockers": []
+      "remaining_blockers": [
+        "5.0.9727 (P1-09): source and tests done; needs a phone report of this build before it can be called verified"
+      ]
     },
     {
       "id": "R033",
@@ -477,37 +706,63 @@
       "priority": "P1",
       "status": "IN_PROGRESS",
       "root_cause": "Pool when the bot read them: 88 under $500, 36 at $500-2,000, 48 at $2,000 or more, 51 unread.",
-      "affected_files": [],
+      "affected_files": [
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalEntryFloor7266.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TokenBirthHydrator7441.kt"
+      ],
       "implementation_commits": [],
-      "regression_tests": [],
+      "regression_tests": [
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727LaneScoreTest.kt",
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727BirthInOneReadTest.kt"
+      ],
       "acceptance_evidence": [],
       "remaining_blockers": [
-        "Per-coin replay not started"
+        "Per-coin replay not started",
+        "5.0.9727 (P1-01): source and tests done; needs a phone report of this build before it can be called verified"
       ]
     },
     {
       "id": "R035",
       "title": "Repair top-buy behaviour",
       "priority": "P1",
-      "status": "OPEN",
-      "root_cause": null,
-      "affected_files": [],
+      "status": "IN_PROGRESS",
+      "root_cause": "The run into a base was taken off the base's own move for ever.",
+      "affected_files": [
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TokenBase9727.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/NetEdge8030.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartTurn9727.kt"
+      ],
       "implementation_commits": [],
-      "regression_tests": [],
+      "regression_tests": [
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727BaseAndPickTest.kt",
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9526SpentMoveWiringTest.kt"
+      ],
       "acceptance_evidence": [],
-      "remaining_blockers": []
+      "remaining_blockers": [
+        "5.0.9727 (P1-02): source and tests done; needs a phone report of this build before it can be called verified"
+      ]
     },
     {
       "id": "R036",
       "title": "Repair profitable-position giveback",
       "priority": "P1",
-      "status": "OPEN",
-      "root_cause": null,
-      "affected_files": [],
+      "status": "IN_PROGRESS",
+      "root_cause": "With the listed price stale the exit read nothing; a restart set the high to the restart price; a falling coin widened its own stop.",
+      "affected_files": [
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LiveProfitLock9499.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeldExitQuote8189.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeldHotMarkAuthority7419.kt"
+      ],
       "implementation_commits": [],
-      "regression_tests": [],
+      "regression_tests": [
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727HeldValueAndReceiptTest.kt"
+      ],
       "acceptance_evidence": [],
-      "remaining_blockers": []
+      "remaining_blockers": [
+        "5.0.9727 (P0-05): source and tests done; needs a phone report of this build before it can be called verified"
+      ]
     },
     {
       "id": "R037",
@@ -525,25 +780,50 @@
       "id": "R038",
       "title": "Repair individual token intelligence",
       "priority": "P1",
-      "status": "OPEN",
-      "root_cause": null,
-      "affected_files": [],
+      "status": "IN_PROGRESS",
+      "root_cause": "A page nobody answered was filed as \"no trades\"; a credit check passed what the wire then refused; the decision reserve was never spent (0 of 425k); a busy coin's launch block was read from its newest 80 trades; a coin's birth cost a walk through thousands of trades.",
+      "affected_files": [
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeliusSwapCandles7819.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeliusCreditEconomy7881.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BundleDetector.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TokenBirthHydrator7441.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HolderMemory9727.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/OnChainHolderConcentration7379.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PoolLock8895.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EvidenceWait8948.kt"
+      ],
       "implementation_commits": [],
-      "regression_tests": [],
+      "regression_tests": [
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727UnansweredReadTest.kt",
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727BirthInOneReadTest.kt",
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727HolderMemoryTest.kt",
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8452HeliusBudgetTest.kt"
+      ],
       "acceptance_evidence": [],
-      "remaining_blockers": []
+      "remaining_blockers": [
+        "5.0.9727 (P0-08): source and tests done; needs a phone report of this build before it can be called verified"
+      ]
     },
     {
       "id": "R039",
       "title": "Repair learning and Cortex authority",
       "priority": "P1",
-      "status": "OPEN",
-      "root_cause": null,
-      "affected_files": [],
+      "status": "IN_PROGRESS",
+      "root_cause": "Learned doors could bind again on the average of a group.",
+      "affected_files": [
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PerCoinTruth9256.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LiveEdgeGate7877.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaneAuthority8577.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchEdge9275.kt"
+      ],
       "implementation_commits": [],
-      "regression_tests": [],
+      "regression_tests": [
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727GroupVerdictTest.kt"
+      ],
       "acceptance_evidence": [],
-      "remaining_blockers": []
+      "remaining_blockers": [
+        "5.0.9727 (P1-09): source and tests done; needs a phone report of this build before it can be called verified"
+      ]
     },
     {
       "id": "R040",
