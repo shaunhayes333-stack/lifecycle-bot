@@ -218,7 +218,7 @@ object KeylessLlmClient {
      * into a starved scanner.
      */
     private val councilPool7151: java.util.concurrent.ExecutorService =
-        java.util.concurrent.Executors.newFixedThreadPool(LLM_RING_CONCURRENCY_7155) { r ->
+        com.lifecyclebot.util.IdleThreads9728.fixed(LLM_RING_CONCURRENCY_7155) { r ->
             Thread(r, "aate-llm-ring").apply { isDaemon = true; priority = Thread.MIN_PRIORITY }
         }
     // V5.0.7016 — concurrent. runChat is called from the entry dispatcher, the

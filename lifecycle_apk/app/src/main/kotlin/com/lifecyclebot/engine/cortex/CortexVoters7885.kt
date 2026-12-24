@@ -576,7 +576,7 @@ object CortexVoters7885 {
         // for good and that (voter, coin) was never refreshed again (abstained=79094 vs cacheServed=19418 in 5.0.8286).
         // A rejected job now releases its coin and is counted exactly.
         java.util.concurrent.RejectedExecutionHandler { r, _ -> (r as? RefreshTask8291)?.let { refreshJobs8291.remove(it.key) }; refreshDropped8187.incrementAndGet() },
-    )
+    ).also { com.lifecyclebot.util.IdleThreads9728.release(it) }
 
     /** Pure (V5.0.8187): is a voter served from its cache on this read (slow on average, or the read is over budget)? */
     fun servedFromCache8187(avgMs: Double, elapsedMs: Double): Boolean = avgMs > CACHED_MS_8187 || elapsedMs > ASSESS_BUDGET_MS_8187

@@ -82,6 +82,22 @@ object AccountingIntegrity7948 {
             quantityScale = p.quantityScale, lane = p.lane, assetClassTag = p.assetClass.tag, filledAtMs9727 = p.openedAtMs)
     }
 
+    private val owedChecked9728 = ConcurrentHashMap.newKeySet<String>()
+
+    /**
+     * V5.0.9728 — what a lot owes was remembered in memory only: a process killed inside the grace forgot it, the lot was never
+     * given its buy, and its sale became an orphan. Once per process each open LIVE lot nothing has been sold from is asked again.
+     * [oldestEventMs] is the oldest event still held: a lot opened before it may have had a buy that has since left the log.
+     */
+    internal fun owedAfterRestart9728(open: List<CanonicalPositionAuthority6441.Position>, oldestEventMs: Long, nowMs: Long) {
+        for (p in open) {
+            if (!p.mode.equals("live", true) || p.openedAtMs <= 0L || p.openedAtMs < oldestEventMs ||
+                p.originalQtyRaw.signum() <= 0 || p.remainingQtyRaw != p.originalQtyRaw || !owedChecked9728.add(p.positionId)) continue
+            if (EconomicEventSchema6464.creditLegs(p.positionId).none { it is EconomicEventSchema6464.Buy })
+                onLiveLotOpened9727(p.positionId, nowMs)
+        }
+    }
+
     internal fun sweepMissingReceipts9727(nowMs: Long, signatureOf: (CanonicalPositionAuthority6441.Position) -> String): Int {
         var written = 0
         for ((pid, due) in receiptDue9727.entries.toList()) {
@@ -206,7 +222,11 @@ object AccountingIntegrity7948 {
      */
     fun sweepLiveBuyJournal7948(nowMs: Long = System.currentTimeMillis()): Int {
         var written = 0
-        try { sweepMissingReceipts9727(nowMs, ::buySignatureOf9727) } catch (_: Throwable) {}
+        try {
+            if (EconomicEventSchema6464.isReady8521()) owedAfterRestart9728(CanonicalPositionAuthority6441.openPositions(),
+                EconomicEventSchema6464.oldestHeldMs9728(), nowMs)
+            sweepMissingReceipts9727(nowMs, ::buySignatureOf9727)
+        } catch (_: Throwable) {}
         for ((pid, at) in committed7948.entries.toList()) {
             if (!dueForBackfill7948(at, nowMs, pid in journaled7948)) continue
             committed7948.remove(pid)
@@ -310,6 +330,6 @@ object AccountingIntegrity7948 {
         committed7948.clear(); journaled7948.clear(); backfilled7948.set(0L); unbackfillable7948.set(0L)
         economicRecovered9644.set(0L); economicUnproved9644.set(0L)
         economicRetry9644.clear()
-        receiptDue9727.clear(); receiptWritten9727.set(0L); receiptUnproved9727.set(0L)
+        owedChecked9728.clear(); receiptDue9727.clear(); receiptWritten9727.set(0L); receiptUnproved9727.set(0L)
     }
 }

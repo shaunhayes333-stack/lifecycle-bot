@@ -41,7 +41,7 @@ class Aate9216SlowResolverAndWalletStreamTest {
         assertTrue(once.contains("else system9216(hostname) ?: doh9216(hostname)"))
         assertTrue(once.contains("retryAtMs9216[hostname] = now + RETRY_MS_9216"))
         assertTrue(dns.contains("if ((retryAtMs9216[hostname] ?: 0L) > System.currentTimeMillis()) return"))
-        assertTrue(dns.contains("newFixedThreadPool(REFRESH_THREADS_9216)"))
+        assertTrue(dns.contains("IdleThreads9728.fixed(REFRESH_THREADS_9216)"))
         val doh = src("network/CloudflareDns.kt").substringAfter("fun doh9216(hostname: String): List<InetAddress> {").substringBefore("\n    }\n")
         assertTrue(doh.contains("listOf(cloudflareDns, googleDns, quad9Dns)"))
         assertFalse("no system fallback inside it", doh.contains("Dns.SYSTEM"))

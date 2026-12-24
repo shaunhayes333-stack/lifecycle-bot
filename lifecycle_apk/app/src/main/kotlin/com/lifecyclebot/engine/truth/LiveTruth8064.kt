@@ -88,12 +88,12 @@ object LiveTruth8064 {
         if (!loaded && (try { LearningPersistence.ready() } catch (_: Throwable) { false })) synchronized(this) {
             if (loaded) return
             loaded = true
+            val restoredAt9728 = System.currentTimeMillis()
             try {
-                val o = org.json.JSONObject(LearningPersistence.load(KEY) ?: return)
+                val o = org.json.JSONObject(LearningPersistence.load(KEY) ?: "{}")   // V5.0.9728 — an absent lane record no longer skips the setup record below
                 for (lane in o.keys()) {
                     val a = o.optJSONArray(lane) ?: continue
-                    val q = byLane.getOrPut(lane) { ArrayDeque() }
-                    for (i in 0 until a.length()) a.optJSONArray(i)?.let { r -> q.addLast(doubleArrayOf(r.optDouble(0), r.optDouble(1))) }
+                    for (i in 0 until a.length()) a.optJSONArray(i)?.let { r -> fileOnce9728(byLane, lane, r.optDouble(0).toLong(), r.optDouble(1), restoredAt9728) }
                 }
             } catch (_: Throwable) {}
             try {
@@ -102,8 +102,7 @@ object LiveTruth8064 {
                 o.optJSONObject("books")?.let { b ->
                     for (k in b.keys()) {
                         val a = b.optJSONArray(k) ?: continue
-                        val q = bySetup8083.getOrPut(k) { ArrayDeque() }
-                        for (i in 0 until a.length()) a.optJSONArray(i)?.let { r -> q.addLast(doubleArrayOf(r.optDouble(0), r.optDouble(1))) }
+                        for (i in 0 until a.length()) a.optJSONArray(i)?.let { r -> fileOnce9728(bySetup8083, k, r.optDouble(0).toLong(), r.optDouble(1), restoredAt9728) }
                     }
                 }
                 o.optJSONObject("pending")?.let { p -> for (k in p.keys()) pendingSetup8083[k] = p.optString(k) }
@@ -111,12 +110,26 @@ object LiveTruth8064 {
         }
     }
 
+    /**
+     * V5.0.9728 — every Start publishes every stored close again (CanonicalFinalityPersistence6486.initAndReplay). Each was filed
+     * once more beside the row restored from disk, so a close inside the window counted twice after a restart, and each rewrote the
+     * whole record: 2,259 rebuilds in the first minutes of 5.0.9727. A close is filed once, and only while the window can read it.
+     */
+    private fun fileOnce9728(book: ConcurrentHashMap<String, ArrayDeque<DoubleArray>>, key: String, atMs: Long, netPct: Double, nowMs: Long): Boolean {
+        if (nowMs - atMs > WINDOW_MS) return false
+        val q = book.getOrPut(key) { ArrayDeque() }
+        if (q.any { it[0] == atMs.toDouble() && it[1] == netPct }) return false
+        q.removeAll { nowMs - it[0].toLong() > WINDOW_MS }
+        q.addLast(doubleArrayOf(atMs.toDouble(), netPct))
+        while (q.size > MAX_PER_LANE) q.removeFirst()
+        return true
+    }
+
     private fun record(lane: String, netPct: Double, atMs: Long) {
         if (!netPct.isFinite()) return
-        val t = if (atMs > 0L) atMs else System.currentTimeMillis()
-        synchronized(this) {
-            byLane.getOrPut(lane) { ArrayDeque() }.apply { addLast(doubleArrayOf(t.toDouble(), netPct)); while (size > MAX_PER_LANE) removeFirst() }
-        }
+        val now = System.currentTimeMillis()
+        val t = if (atMs > 0L) atMs else now
+        if (!synchronized(this) { fileOnce9728(byLane, lane, t, netPct, now) }) return
         recorded.incrementAndGet()
         try {
             val o = org.json.JSONObject()
@@ -201,6 +214,9 @@ object LiveTruth8064 {
      */
     internal fun recordSetup8083(mint: String, lane: String, netPct: Double, atMs: Long, positionId: String = "") {
         if (!netPct.isFinite()) return
+        val now = System.currentTimeMillis()
+        val t = if (atMs > 0L) atMs else now
+        if (now - t > WINDOW_MS) return   // V5.0.9728 — nothing reads it, and it is not the close of the admit now pending
         val l = laneOf(lane)
         var key: String? = null
         if (positionId.isNotBlank()) {
@@ -217,17 +233,13 @@ object LiveTruth8064 {
                 }
             } catch (_: Throwable) {}
         }
-        val p = pendingSetup8083.remove(mint)
+        val p = pendingSetup8083[mint]?.takeIf { (it.substringAfterLast('|').toLongOrNull() ?: 0L) <= t }?.also { pendingSetup8083.remove(mint, it) }
         if (key == null) {
             key = p?.substringBeforeLast('|')?.takeIf { it.substringBefore('|') == l } ?: setupKey8083(lane, null)
         }
         if (key.endsWith("|$UNATTRIBUTED_SETUP_8083")) try { PipelineHealthCollector.labelInc("LIVE_CLOSE_SETUP_UNATTRIBUTED_8083_$lane") } catch (_: Throwable) {}
-        val t = if (atMs > 0L) atMs else System.currentTimeMillis()
-        synchronized(this) {
-            setupImage9497.invalidate()
-            bySetup8083.getOrPut(key) { ArrayDeque() }.apply { addLast(doubleArrayOf(t.toDouble(), netPct)); while (size > MAX_PER_LANE) removeFirst() }
-        }
-        persistSetup8083()
+        val filed9728 = synchronized(this) { fileOnce9728(bySetup8083, key, t, netPct, now).also { if (it) setupImage9497.invalidate() } }
+        if (filed9728 || p != null) persistSetup8083()
     }
 
     private fun persistSetup8083() {

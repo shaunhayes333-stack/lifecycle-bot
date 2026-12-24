@@ -53,7 +53,7 @@ object RegimeDetector {
     private val refreshRunning8665 = AtomicBoolean(false)
     private val refreshGeneration8665 = AtomicLong(0L)
     private val refreshPublishLock8665 = Any()
-    private val refreshExecutor8665 = Executors.newSingleThreadExecutor { task ->
+    private val refreshExecutor8665 = com.lifecyclebot.util.IdleThreads9728.single { task ->
         Thread(task, "RegimeSnapshot8665").apply { isDaemon = true }
     }
 

@@ -65,7 +65,7 @@ object AppDispatchers {
         }, RejectedExecutionHandler { _, _ ->
             rejectedCount8144.incrementAndGet()
             throw RejectedExecutionException("side-effect queue full (${SIDE_EFFECT_QUEUE_CAP_8144})")
-        })
+        }).also { com.lifecyclebot.util.IdleThreads9728.release(it) }
 
     /** Use for ALL non-trade-critical fire-and-forget background coroutines. */
     val sideEffect: CoroutineDispatcher = sideEffectExecutor.asCoroutineDispatcher()
@@ -76,7 +76,7 @@ object AppDispatchers {
      * while consolidating standalone OS threads. Never used for protective exits or held marks.
      * V5.0.9674 — Slow report/cold-load/doctor IO moved to [lowPriorityHeavyIo] so ledgers never wait behind multi-second reads.
      */
-    val lowPriorityPersistence: ExecutorService = Executors.newSingleThreadExecutor { r ->
+    val lowPriorityPersistence: ExecutorService = com.lifecyclebot.util.IdleThreads9728.single { r ->
         Thread(r, "AATE-LowPrioPersist-9663").apply {
             isDaemon = true
             priority = Thread.MIN_PRIORITY
@@ -87,7 +87,7 @@ object AppDispatchers {
      * V5.0.9674 — Dedicated single MIN_PRIORITY daemon thread for slow cold-load, doctor snapshot, and report
      * generation tasks so they cannot stall fast durable ledger persistence on [lowPriorityPersistence].
      */
-    val lowPriorityHeavyIo: ExecutorService = Executors.newSingleThreadExecutor { r ->
+    val lowPriorityHeavyIo: ExecutorService = com.lifecyclebot.util.IdleThreads9728.single { r ->
         Thread(r, "AATE-HeavyIo-9674").apply {
             isDaemon = true
             priority = Thread.MIN_PRIORITY
@@ -101,7 +101,7 @@ object AppDispatchers {
      * (OnChainCost8024, MajorTape8910, DexExtras9016, EarlyBuyers9573, ExploreShadow8347 choice refresh) so
      * slow offline LLM/replay jobs on [lowPriorityResearch] cannot starve them.
      */
-    val liveMarketAux: ExecutorService = Executors.newFixedThreadPool(2) { r ->
+    val liveMarketAux: ExecutorService = com.lifecyclebot.util.IdleThreads9728.fixed(2) { r ->
         Thread(r, "AATE-LiveMarketAux-9674-${liveMarketThreadCounter.incrementAndGet()}").apply {
             isDaemon = true
             priority = Thread.NORM_PRIORITY - 1
@@ -113,7 +113,7 @@ object AppDispatchers {
      * and non-critical LLM analysis tasks. Prevents concurrent lab/replay bursts from starving live execution,
      * held-position valuation, or [liveMarketAux] feeds.
      */
-    val lowPriorityResearch: ExecutorService = Executors.newFixedThreadPool(2) { r ->
+    val lowPriorityResearch: ExecutorService = com.lifecyclebot.util.IdleThreads9728.fixed(2) { r ->
         Thread(r, "AATE-LowPrioResearch-9663-${researchThreadCounter.incrementAndGet()}").apply {
             isDaemon = true
             priority = Thread.MIN_PRIORITY

@@ -340,8 +340,8 @@ class Aate9650ProductionRepairsTest {
         assertNull(com.lifecyclebot.network.HeliusCurveTape8354.parseLogsFrame9654(errFrame))
         val escFrame = frame.replace("Program log: hi", "Program log: \\\"hi\\\"")
         assertNull(com.lifecyclebot.network.HeliusCurveTape8354.parseLogsFrame9654(escFrame))
-        val tapeSrc = java.io.File("src/main/kotlin/com/lifecyclebot/network/HeliusCurveTape8354.kt").readText()
-        assertTrue(tapeSrc.contains("if (!line.startsWith(PROGRAM_DATA_9420)) continue"))
+        // superseded by V5.0.9728 — a line that is no event was skipped after the frame was copied out; now it is never copied out
+        assertTrue(com.lifecyclebot.network.PumpTx9728.read(frame)!!.trades.isEmpty())
     }
 
     @Test

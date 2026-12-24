@@ -518,7 +518,7 @@ object OnChainDepth8038 {
             2, 2, 30L, TimeUnit.SECONDS, java.util.concurrent.ArrayBlockingQueue<Runnable>(32),
             { r -> Thread(r, "onchain-depth-8038").apply { isDaemon = true } },
             java.util.concurrent.ThreadPoolExecutor.AbortPolicy(),
-        )
+        ).also { com.lifecyclebot.util.IdleThreads9728.release(it) }
     }
 
     private val http: OkHttpClient by lazy {
@@ -734,7 +734,7 @@ object OnChainDepth8038 {
     const val STALE_RESERVES_8385 = "CURVE_RESERVES_STALE_DEFER_8174"
     const val UNVERIFIED_RESERVES_8385 = "CURVE_RESERVES_UNVERIFIED_DEFER_8253"
     const val PRICE_CHAIN_REPRICE_PENDING_8847 = "PRICE_CHAIN_REPRICE_PENDING_8847"
-    fun reserveCause8385(reason: String): String? = listOf(STALE_RESERVES_8385, UNVERIFIED_RESERVES_8385)
+    fun reserveCause8385(reason: String): String? = if (!reason.contains("CURVE_RESERVES_")) null else listOf(STALE_RESERVES_8385, UNVERIFIED_RESERVES_8385)
         .firstOrNull { cause -> reason.split(':').any { it == cause || it == "DEFERRED_$cause" } }
     sealed class Preflight8385 {
         object Ready : Preflight8385()

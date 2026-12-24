@@ -15,6 +15,12 @@ import xml.etree.ElementTree as ET
 # 8090 replaces two source-contract tests with assertions for the repaired
 # attribution and HOLD semantics. Both replacements are mandatory release tests.
 RENAMED_TESTS = {
+    # 9727 (R206, owner's repair order of 24 December): a lane's own closes no longer raise the bar for a new coin, and every lane
+    # has one WAIT margin. The two tests that pinned the old raise and the old margin are replaced by their opposites.
+    ('com.lifecyclebot.engine.Aate7936EntryBarsTest', 'aFloorRaiseNeedsTheLanesOwnCloses'):
+        ('com.lifecyclebot.engine.Aate7936EntryBarsTest', 'aLanesClosesNeverRaiseTheBarForANewCoin'),
+    ('com.lifecyclebot.engine.Aate7936EntryBarsTest', 'waitMarginFollowsEvidence'):
+        ('com.lifecyclebot.engine.Aate7936EntryBarsTest', 'everyLaneWaitsOnTheSameMarginWhateverItsRecord'),
     # 9517 (R142, owner: "Small stake") replaced the $3 / 2.5 % routable minimum with the fee wall; 9585 renamed the test to say so.
     ('com.lifecyclebot.engine.Aate7951CapitalThroughputTest', 'three_dollar_minimum_keeps_fixed_cost_under_two_and_a_half_percent'):
         ('com.lifecyclebot.engine.Aate7951CapitalThroughputTest', 'routable_minimum_is_the_fee_wall_at_any_price'),

@@ -971,12 +971,50 @@ object TradeTape8100 {
     private fun sharedSlot9727(q: TapeBuf9652, windowMs: Long): Int =
         ((System.identityHashCode(q) * 31 + windowMs.hashCode()) and Int.MAX_VALUE) % SHARED_SLOTS_9727
 
+    /**
+     * V5.0.9728 — a print already built for this tape is handed out again. Each window asked of a coin (15 s to an hour), and each
+     * new print, built the rest of its hour anew: the largest single share of a coin check's garbage. A print never changes, so an
+     * equal one from the tape's last long read stands for it. Weak, as the shared reads are: nothing is kept for this.
+     */
+    private class BuiltPrints9728(tape: TapeBuf9652, val windowMs: Long, prints: List<Print8128>) {
+        private val tapeRef = java.lang.ref.WeakReference(tape)
+        private val printsRef = java.lang.ref.WeakReference(prints)
+        fun of(q: TapeBuf9652): List<Print8128>? = if (tapeRef.get() === q) printsRef.get() else null
+    }
+    private val builtPrints9728 = java.util.concurrent.atomic.AtomicReferenceArray<BuiltPrints9728?>(SHARED_SLOTS_9727)
+    private fun builtSlot9728(q: TapeBuf9652): Int = (System.identityHashCode(q) and Int.MAX_VALUE) % SHARED_SLOTS_9727
+    private class PrintMaker9728(private val held: List<Print8128>?) {
+        private var j = 0
+        /** The last answer's size and a little: the list was grown from ten, copying itself at every step. */
+        fun expected(tape: Int): Int = minOf(tape, (held?.size ?: 16) + 32)
+        fun make(at: Long, px: Double, sol: Double, buy: Boolean, source: String, pool: String, po: Boolean): Print8128 {
+            if (held != null) {   // both in time order
+                while (j < held.size && held[j].atMs < at) j++
+                var k = j
+                while (k < held.size) {
+                    val p = held[k]
+                    if (p.atMs != at) break
+                    if (p.priceSol.toRawBits() == px.toRawBits() && p.sol.toRawBits() == sol.toRawBits() && p.isBuy == buy &&
+                        p.priceOnly == po && p.source == source && p.pool == pool) return p
+                    k++
+                }
+            }
+            return Print8128(at, px, sol, buy, source, pool, po)
+        }
+    }
+    private fun keepBuilt9728(q: TapeBuf9652, windowMs: Long, out: List<Print8128>) {
+        val slot = builtSlot9728(q)
+        val last = builtPrints9728.get(slot)
+        if (last == null || windowMs >= last.windowMs || last.of(q) == null) builtPrints9728.set(slot, BuiltPrints9728(q, windowMs, out))
+    }
+
     /** Pure: [prints8128]'s answer for [TapeBuf9652]. The caller holds the tape's lock. */
     internal fun printsOf9211(q: TapeBuf9652, nowMs: Long, windowMs: Long): List<Print8128> {
         val slot = sharedSlot9727(q, windowMs)
         sharedPrints9727.get(slot)?.answers(q, nowMs, windowMs)?.let { return it }
         val venueId = venueIdLocked9652(q, true)
-        val out = ArrayList<Print8128>()
+        val maker = PrintMaker9728(builtPrints9728.get(builtSlot9728(q))?.of(q))
+        val out = ArrayList<Print8128>(maker.expected(q.size))
         var from = Long.MIN_VALUE
         var until = Long.MAX_VALUE
         for (i in 0 until q.size) {
@@ -991,8 +1029,9 @@ object TradeTape8100 {
             if (age > windowMs) { from = maxOf(from, at + windowMs + 1L); continue }  // inside it for an earlier clock
             from = maxOf(from, at)
             until = minOf(until, at + windowMs)
-            out.add(Print8128(at, q.priceSolAt(i), q.solAt(i), q.isBuyAt(i), q.sourceStrAt(i), q.poolStrAt(i)))
+            out.add(maker.make(at, q.priceSolAt(i), q.solAt(i), q.isBuyAt(i), q.sourceStrAt(i), q.poolStrAt(i), false))
         }
+        keepBuilt9728(q, windowMs, out)
         sharedPrints9727.set(slot, SharedPrints9727(q, q.version9727, windowMs, from, until, out))
         return out
     }
@@ -1045,7 +1084,8 @@ object TradeTape8100 {
         val slot = sharedSlot9727(q, kind)
         sharedPrints9727.get(slot)?.answers(q, nowMs, kind)?.let { return it }
         val venueId = venueIdLocked9652(q, false)
-        val out = ArrayList<Print8128>()
+        val maker = PrintMaker9728(builtPrints9728.get(builtSlot9728(q))?.of(q))
+        val out = ArrayList<Print8128>(maker.expected(q.size))
         var from = Long.MIN_VALUE
         var until = Long.MAX_VALUE
         for (i in 0 until q.size) {
@@ -1062,8 +1102,9 @@ object TradeTape8100 {
             from = maxOf(from, at)
             until = minOf(until, at + windowMs)
             val po = q.isPriceOnlyAt(i)
-            out.add(Print8128(at, px, if (po) 0.0 else q.solAt(i), q.isBuyAt(i) && !po, q.sourceStrAt(i), q.poolStrAt(i), po))
+            out.add(maker.make(at, px, if (po) 0.0 else q.solAt(i), q.isBuyAt(i) && !po, q.sourceStrAt(i), q.poolStrAt(i), po))
         }
+        keepBuilt9728(q, windowMs, out)
         sharedPrints9727.set(slot, SharedPrints9727(q, q.version9727, kind, from, until, out))
         return out
     }

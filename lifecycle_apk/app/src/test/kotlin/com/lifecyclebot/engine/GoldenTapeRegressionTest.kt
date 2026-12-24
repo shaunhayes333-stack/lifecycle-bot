@@ -3634,7 +3634,7 @@ class GoldenTapeRegressionTest {
             exec.contains("""lane=${'$'}safeLane""") && exec.contains("""style=${'$'}safeStyle""") && exec.contains("""scanner=${'$'}scannerSource""") && exec.contains("""planned=${'$'}{plannedSol.fmt(4)}""") && exec.contains("""final=${'$'}{finalSol.fmt(4)}""") && exec.contains("""sizeMult=${'$'}{mult.fmt(3)}"""))
         assertTrue("V5.0.4194: AdvancedExitManager must be wired as advisory severity input, not a parallel direct sell authority", exec.contains("advancedExitAdvisory") && exec.contains("AdvancedExitManager.evaluateExit") && exec.contains("ADVANCED_EXIT_MANAGER_ADVISORY_4194") && exec.contains("advancedHardSafety") && exec.contains("advancedRunnerProtect"))
         val bot = java.io.File("src/main/kotlin/com/lifecyclebot/engine/BotService.kt").readText()
-        assertTrue("V5.0.4195: ScannerSourceBrain must shape protected intake admission, not only reports/sizing", bot.contains("ScannerSourceQuality8292.admissionMultFor8292(source, allSources)") /* superseded by V5.0.8292: real-source brain read */ && bot.contains("sourceBrainProbationOnly") && bot.contains("sourceBrainHotRescue") && bot.contains("SCANNER_SOURCE_BRAIN_ADMISSION_SHAPED_4195"))
+        assertTrue("V5.0.4195 superseded by V5.0.9728 (R214): the coin's own second source, depth or trading answers a pressure park; its scanner's record does not", bot.contains("val ownEvidence9728 = multiSourceConfirmed || liquidityUsd >= 10_000.0 || volumeH1 > 0.0") && !bot.contains("sourceBrain"))
         assertTrue("Legacy exit-head observer remains wired, but historical bias must not shape runtime severity", exec.contains("unifiedExitSignalsFor") && exec.contains("UnifiedExitPolicyHead.stamp") && exec.contains("UnifiedExitPolicyHead.exitBias") && exec.contains("UNIFIED_EXIT_POLICY_HEAD_SHAPED_4196") && exec.contains("exitPolicyBankSoon") && exec.contains("exitPolicyLetRun"))
         assertTrue("Native CORE must use its measured score/confidence without legacy LLM veto", bot.contains("NativeCandidateValues8527.apply8527(base, laneScore, laneConfidence)") && bot.contains("CoreNativeDispatch8527.currentCore8527(") && !bot.contains("V3_PERSONALITY_VETO_PREBUY"))
         val safety4199 = java.io.File("src/main/kotlin/com/lifecyclebot/engine/TokenSafetyChecker.kt").readText()
@@ -8152,7 +8152,7 @@ class GoldenTapeRegressionTest {
         val main = java.io.File("src/main/kotlin/com/lifecyclebot/ui/MainActivity.kt").readText()
 
         assertTrue("6489 maintenance and scanner recovery must be isolated from BOT_LOOP",
-            worker.contains("Thread(task, \"AATE-maint-") && worker.contains("newFixedThreadPool") &&
+            worker.contains("Thread(task, \"AATE-maint-") && worker.contains("IdleThreads9728.fixed(") &&
                 bot.contains("inert_scanner_hard_recovery_6489") && bot.contains("MaintenanceWorker6448.submit"))
         assertTrue("6489 intake work must be bounded and rotating without shrinking the registry",
             merge.contains("maxScan: Int = 512") && merge.contains("maxEmit: Int = 96") &&
@@ -13053,7 +13053,7 @@ class GoldenTapeRegressionTest {
         assertTrue(src.contains("pendingEvictions6558.addAndGet(evictedN)"))
         assertTrue(src.contains("pendingEvictions6558.get() >= COMPACT_EVERY_6558"))
         assertTrue(src.contains("private const val COMPACT_EVERY_6558 = 512"))
-        assertTrue(src.contains("Executors.newSingleThreadExecutor"))
+        assertTrue(src.contains("private val ioExecutor6558 = com.lifecyclebot.util.IdleThreads9728.single {"))
         assertTrue(appendBoundedBody.contains("if (persist)"))
         assertTrue(appendBoundedBody.contains("captureCheckpoint9324()"))
         assertTrue(src.contains("out.fd.sync()"))

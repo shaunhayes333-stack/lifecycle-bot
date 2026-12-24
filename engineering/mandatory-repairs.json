@@ -161,18 +161,23 @@
         "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
         "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/VerifiedEntryHandoff9508.kt",
         "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/AccountingIntegrity7948.kt",
-        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalPositionAuthority6441.kt"
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalPositionAuthority6441.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LiveTruth8064.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/sell/SellFinalizationCoordinator.kt"
       ],
       "implementation_commits": [],
       "regression_tests": [
         "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9703HeldLotOwnerTest.kt",
         "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727HeldValueAndReceiptTest.kt",
-        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7948AccountingTest.kt"
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7948AccountingTest.kt",
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9728OneLotOneCostTest.kt",
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9728CloseFiledOnceTest.kt"
       ],
       "acceptance_evidence": [],
       "remaining_blockers": [
         "Wallet, inventory and realised P&L reconciliation is not done; 5.0.9703 is not measured on the phone",
-        "5.0.9727 (P1-12): source and tests done; needs a phone report of this build before it can be called verified"
+        "5.0.9727 (P1-12): source and tests done; needs a phone report of this build before it can be called verified",
+        "5.0.9728 (A-8): source and tests done; needs a phone report of this build before it can be called verified"
       ]
     },
     {
@@ -187,16 +192,21 @@
         "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/DexscreenerApi.kt",
         "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DecisionAnswers9727.kt",
         "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
-        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CycleClock9238.kt"
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CycleClock9238.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusCurveTape8354.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchFacts8840.kt"
       ],
       "implementation_commits": [],
       "regression_tests": [
         "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727LatencyRepairsTest.kt",
-        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727OneAnswerTest.kt"
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727OneAnswerTest.kt",
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9728TapeHandoffTest.kt",
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9292LaunchWindowTest.kt"
       ],
       "acceptance_evidence": [],
       "remaining_blockers": [
-        "5.0.9727 (P0-01): source and tests done; needs a phone report of this build before it can be called verified"
+        "5.0.9727 (P0-01): source and tests done; needs a phone report of this build before it can be called verified",
+        "5.0.9728 (A-7): source and tests done; needs a phone report of this build before it can be called verified"
       ]
     },
     {
@@ -275,17 +285,23 @@
         "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HolderMemory9727.kt",
         "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/SolanaWallet.kt",
         "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/sell/StopLatencyCore8153.kt",
-        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/market/BuyerFlow8666.kt"
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/market/BuyerFlow8666.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinGrades9286.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PassInputs9414.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt"
       ],
       "implementation_commits": [],
       "regression_tests": [
         "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727SharedReadTest.kt",
         "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727HolderMemoryTest.kt",
-        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727OneAnswerTest.kt"
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727OneAnswerTest.kt",
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9728OneLotOneCostTest.kt",
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9414PassInputsTest.kt"
       ],
       "acceptance_evidence": [],
       "remaining_blockers": [
-        "5.0.9727 (P0-02): source and tests done; needs a phone report of this build before it can be called verified"
+        "5.0.9727 (P0-02): source and tests done; needs a phone report of this build before it can be called verified",
+        "5.0.9728 (A-2): source and tests done; needs a phone report of this build before it can be called verified"
       ]
     },
     {
@@ -303,17 +319,22 @@
         "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HolderMemory9727.kt",
         "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/SolanaWallet.kt",
         "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/sell/StopLatencyCore8153.kt",
-        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/market/BuyerFlow8666.kt"
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/market/BuyerFlow8666.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ForwardReturnLabeler7731.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ObservationCheckpointWriter9325.kt"
       ],
       "implementation_commits": [],
       "regression_tests": [
         "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727SharedReadTest.kt",
         "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727HolderMemoryTest.kt",
-        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727OneAnswerTest.kt"
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727OneAnswerTest.kt",
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9728LabelRowTest.kt",
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9678P0RepairsTest.kt"
       ],
       "acceptance_evidence": [],
       "remaining_blockers": [
-        "5.0.9727 (P0-02): source and tests done; needs a phone report of this build before it can be called verified"
+        "5.0.9727 (P0-02): source and tests done; needs a phone report of this build before it can be called verified",
+        "5.0.9728 (A-3): source and tests done; needs a phone report of this build before it can be called verified"
       ]
     },
     {
@@ -359,7 +380,11 @@
         "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HolderMemory9727.kt",
         "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/SolanaWallet.kt",
         "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/sell/StopLatencyCore8153.kt",
-        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/market/BuyerFlow8666.kt"
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/market/BuyerFlow8666.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/util/IdleThreads9728.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/util/AppDispatchers.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/CachedDns9157.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/MaintenanceWorker6448.kt"
       ],
       "implementation_commits": [
         "28915495",
@@ -372,12 +397,15 @@
         "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9702LabTreesTest.kt",
         "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727SharedReadTest.kt",
         "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727HolderMemoryTest.kt",
-        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727OneAnswerTest.kt"
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727OneAnswerTest.kt",
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9728OneLotOneCostTest.kt",
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8665RegimeAnrRegressionTest.kt"
       ],
       "acceptance_evidence": [],
       "remaining_blockers": [
         "Per-coin pass allocation (R013, R014) is untouched",
-        "5.0.9727 (P0-02): source and tests done; needs a phone report of this build before it can be called verified"
+        "5.0.9727 (P0-02): source and tests done; needs a phone report of this build before it can be called verified",
+        "5.0.9728 (A-4): source and tests done; needs a phone report of this build before it can be called verified"
       ]
     },
     {
@@ -439,18 +467,24 @@
         "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HolderMemory9727.kt",
         "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/OnChainHolderConcentration7379.kt",
         "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PoolLock8895.kt",
-        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EvidenceWait8948.kt"
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EvidenceWait8948.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchWindow9292.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchFacts8840.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/OnChainDepth8038.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/ChainLaunchFeed8179.kt"
       ],
       "implementation_commits": [],
       "regression_tests": [
         "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727UnansweredReadTest.kt",
         "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727BirthInOneReadTest.kt",
         "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727HolderMemoryTest.kt",
-        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8452HeliusBudgetTest.kt"
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8452HeliusBudgetTest.kt",
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9292LaunchWindowTest.kt"
       ],
       "acceptance_evidence": [],
       "remaining_blockers": [
-        "5.0.9727 (P0-08): source and tests done; needs a phone report of this build before it can be called verified"
+        "5.0.9727 (P0-08): source and tests done; needs a phone report of this build before it can be called verified",
+        "5.0.9728 (A-5): source and tests done; needs a phone report of this build before it can be called verified"
       ]
     },
     {

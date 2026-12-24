@@ -236,9 +236,10 @@ object CoinGrades9286 {
         queue.put(e)
     }
     /** Only explicit, signed-off gate exemptions may be replayed. A refusal mention is not a waiver. */
+    private val CLEARED_DOORS_9728 = Regex("""(?:^|[ ;|,])(?:stoodAside|passed|advisory)=([A-Z0-9_@]+)(?=$|[ ;|,])""")
     internal fun clearedDoors(reason: String): org.json.JSONArray {
         val found = org.json.JSONArray()
-        for (match in Regex("""(?:^|[ ;|,])(?:stoodAside|passed|advisory)=([A-Z0-9_@]+)(?=$|[ ;|,])""").findAll(reason))
+        for (match in CLEARED_DOORS_9728.findAll(reason))
             found.put(match.groupValues[1])
         return found
     }

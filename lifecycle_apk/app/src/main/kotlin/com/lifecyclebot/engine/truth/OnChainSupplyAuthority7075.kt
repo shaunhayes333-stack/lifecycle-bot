@@ -224,7 +224,7 @@ object OnChainSupplyAuthority7075 {
             java.util.concurrent.ArrayBlockingQueue<Runnable>(64),
             { r -> Thread(r, "onchain-supply-7075").apply { isDaemon = true } },
             java.util.concurrent.ThreadPoolExecutor.AbortPolicy(),
-        )
+        ).also { com.lifecyclebot.util.IdleThreads9728.release(it) }
     }
 
     /** ApiBackoff / ApiHealthMonitor label, so the storm is visible and throttled. */

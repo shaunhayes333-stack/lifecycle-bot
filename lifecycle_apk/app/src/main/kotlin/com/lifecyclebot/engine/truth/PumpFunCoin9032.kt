@@ -255,7 +255,7 @@ object PumpFunCoin9032 {
             1, 2, 30L, TimeUnit.SECONDS, java.util.concurrent.ArrayBlockingQueue<Runnable>(128),
             { r -> Thread(r, "pump-origin-9399").apply { isDaemon = true } },
             java.util.concurrent.ThreadPoolExecutor.AbortPolicy(),
-        )
+        ).also { com.lifecyclebot.util.IdleThreads9728.release(it) }
     }
 
     // ── V5.0.9408 §THE_POOL_READER_THAT_FINDS_A_PUMP_CURVE_PROVES_THE_ORIGIN — owner, 11 Dec 04:14: "address all of this now
@@ -333,7 +333,7 @@ object PumpFunCoin9032 {
             1, 2, 30L, TimeUnit.SECONDS, java.util.concurrent.ArrayBlockingQueue<Runnable>(64),
             { r -> Thread(r, "pump-coin-9032").apply { isDaemon = true } },
             java.util.concurrent.ThreadPoolExecutor.AbortPolicy(),
-        )
+        ).also { com.lifecyclebot.util.IdleThreads9728.release(it) }
     }
 
     private val http: OkHttpClient by lazy {

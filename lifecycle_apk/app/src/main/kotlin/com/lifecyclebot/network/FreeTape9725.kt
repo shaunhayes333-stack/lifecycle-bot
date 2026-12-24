@@ -115,8 +115,8 @@ object FreeTape9725 {
         }
 
         /**
-         * Connection [id] brought a trade of [chainSec] at [arrivedMs]; the tape's worker reads it at [nowMs]. The delay is judged on
-         * the arrival; whether the stream is alive is judged on [nowMs], so a wait inside the app never looks like a dead connection.
+         * Connection [id] brought a trade of [chainSec] at [arrivedMs], read at [nowMs]. The delay is judged on the arrival; whether
+         * the stream is alive is judged on [nowMs]. V5.0.9728 — the socket's own reader calls this, so [nowMs] is the arrival too.
          */
         @Synchronized fun onTrade(id: Long, chainSec: Long, arrivedMs: Long, nowMs: Long) {
             val l = links.firstOrNull { it.id == id } ?: return
@@ -209,7 +209,7 @@ object FreeTape9725 {
     /** Is the free node carrying the program tape now? */
     fun carries(nowMs: Long): Boolean = relay.delivering(nowMs)
 
-    /** The tape's worker decoded a trade of [chainSec] from a frame that arrived at [arrivedMs]; [link] 0 = from Helius. */
+    /** A socket's reader took a trade of [chainSec] from a frame that arrived at [arrivedMs]; [link] 0 = from Helius. */
     fun noteArrival(chainSec: Long, arrivedMs: Long, link: Long) {
         if (chainSec <= 0L) return
         (if (link > 0L) arrivalFree else arrivalHelius).incrementAndGet(bucket(arrivedMs - chainSec * 1_000L))

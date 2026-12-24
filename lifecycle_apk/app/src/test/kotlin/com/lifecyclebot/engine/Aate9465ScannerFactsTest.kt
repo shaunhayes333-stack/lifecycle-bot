@@ -96,7 +96,9 @@ class Aate9465ScannerFactsTest {
         val file = listOf(File(relative), File("lifecycle_apk/$relative"), File("../$relative")).firstOrNull { it.isFile }
             ?: error("scanner source unavailable")
         val code = file.readLines().filterNot { it.trimStart().startsWith("//") }.joinToString("\n")
-        assertTrue(code.contains("ageHours = token.pairCreatedHoursAgo"))
+        // V5.0.9728 (R214) — the score no longer asks what coins of this source and age did, so no unread age reaches it at all
+        assertFalse(code.contains("ScannerLearning.getDiscoveryBonus("))
+        assertFalse(code.contains("intakeMultiplier("))
         assertTrue(code.contains("AdmissionBirth8144.epochMs8144(createdTs), now)"))
         assertFalse(code.contains("ageHours = if (token.pairCreatedHoursAgo > 0)"))
         assertFalse(code.contains("it else 500.0"))

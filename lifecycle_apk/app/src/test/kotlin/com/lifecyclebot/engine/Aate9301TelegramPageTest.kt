@@ -56,9 +56,9 @@ class Aate9301TelegramPageTest {
     @Test fun theTapeThreadsAllocationIsMeteredAsAJob() {
         val tape = File("src/main/kotlin/com/lifecyclebot/network/HeliusCurveTape8354.kt").readText()
         val begin = tape.indexOf("val a9301 = try { com.lifecyclebot.engine.AllocMeter9261.begin9263() }")
-        val parse = tape.indexOf("NetParseGuard8305.parseObject8305(\"CURVE_TAPE_8354\", text", begin)
+        val parse = tape.indexOf("try { tape9728(q.tx, nowMs) }", begin)   // V5.0.9728 — the frame is parsed where it arrives; its fan-out is here
         val end = tape.indexOf("AllocMeter9261.end9263(\"CURVE_TAPE_FRAME_9301\", a9301)", parse)
-        assertTrue("the meter opens before the frame is parsed and closes after its fan-out", begin in 0 until parse && parse < end)
+        assertTrue("the meter opens before the transaction is taped and closes after its fan-out", begin in 0 until parse && parse < end)
         assertTrue("on the tape thread's own timing line", end < tape.indexOf("noteFrameWork9208(System.nanoTime() - t0)", end))
     }
 }

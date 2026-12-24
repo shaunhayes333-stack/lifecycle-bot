@@ -115,7 +115,6 @@ class Aate8755StrategyLabTest {
         val feed = File("src/main/kotlin/com/lifecyclebot/engine/lab/LabPromotedFeed.kt").readText()
         assertTrue(feed.contains("if (!StrategyLab8755.honestPass8755(s)) return \"LIVE_BAR_HONEST_RECORD_8755_n${'$'}{s.honestN8755}\""))
         val scan = File("src/main/kotlin/com/lifecyclebot/engine/SolanaMarketScanner.kt").readText()
-        assertTrue(scan.contains("StrategyLab8755.sourceFactor8755(token.source.name)"))
-        assertEquals(1.0, StrategyLab8755.sourceFactor8755("NEVER_SEEN"), 0.0)
+        assertFalse(scan.contains("StrategyLab8755.sourceFactor8755(token.source.name)"))   // V5.0.9728 (R214)
     }
 }

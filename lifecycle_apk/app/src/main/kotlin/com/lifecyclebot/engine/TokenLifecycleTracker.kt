@@ -51,6 +51,8 @@ object TokenLifecycleTracker {
     private const val TAG = "Lifecycle"
     private const val PERSIST_FILE = "token_lifecycle.json"
     private const val PERSIST_DEBOUNCE_MS = 5_000L
+    private const val LOOK_SAVE_MS_9728 = 60_000L
+    private var lookSavedAtMs9728 = 0L   // guarded by this
     private const val DUST_UI_AMOUNT = 0.000_001        // below this we consider the token cleared
     private const val WALLET_RECONCILE_RETRIES = 5
     private const val WALLET_RECONCILE_BACKOFF_MS = 1_500L
@@ -249,10 +251,16 @@ object TokenLifecycleTracker {
     @Synchronized
     fun onTokenLanded(mint: String, walletUiAmount: Double) {
         val r = records[mint] ?: return
+        // V5.0.9728 — a wallet read that found the same amount again rewrote the whole ledger every 5 s (136 saves, 728 MB, in 16
+        // minutes of 5.0.9727). It moves only the time of the last look, which is written at most once a minute.
+        val same9728 = r.status == Status.HELD && r.currentWalletTokenQty == walletUiAmount && r.entryTokenQtyConfirmed > 0
         r.currentWalletTokenQty = walletUiAmount
         if (r.entryTokenQtyConfirmed <= 0) r.entryTokenQtyConfirmed = walletUiAmount
         r.status = Status.HELD
-        r.lastReconcileMs = System.currentTimeMillis()
+        val now = System.currentTimeMillis()
+        r.lastReconcileMs = now
+        if (same9728 && now - lookSavedAtMs9728 in 0L until LOOK_SAVE_MS_9728) return
+        lookSavedAtMs9728 = now
         scheduleSave()
     }
 
@@ -608,44 +616,43 @@ object TokenLifecycleTracker {
         }
         try {
             val file = File(ctx.filesDir, PERSIST_FILE)
-            val arr = JSONArray()
-            for (r in snapshot.rows) {
-                arr.put(JSONObject().apply {
-                    put("mint", r.mint)
-                    put("symbol", r.symbol)
-                    put("venue", r.venue)
-                    r.buyTx?.let { put("buyTx", it) }
-                    if (r.sellTxs.isNotEmpty()) put("sellTxs", JSONArray(r.sellTxs))
-                    put("sellSettlement9645", JSONObject()
-                        .put("cash", JSONArray(r.appliedSellCash9645))
-                        .put("balance", JSONArray(r.appliedSellBalance9645))
-                        .put("unresolved", JSONArray(r.unresolvedSellHistory9645)))
-                    put("entrySolSpent", r.entrySolSpent)
-                    put("entryTokenQtyConfirmed", r.entryTokenQtyConfirmed)
-                    put("entryTokenRawConfirmed", r.entryTokenRawConfirmed)
-                    put("currentWalletTokenQty", r.currentWalletTokenQty)
-                    put("soldTokenQty", r.soldTokenQty)
-                    put("solRecovered", r.solRecovered)
-                    put("realizedPnlSol", r.realizedPnlSol)
-                    put("status", r.status.name)
-                    put("lastReconcileMs", r.lastReconcileMs)
-                    put("openedAtMs", r.openedAtMs)
-                    r.closedAtMs?.let { put("closedAtMs", it) }
-                    r.reconcileFailReason?.let { put("reconcileFailReason", it) }
-                    // V5.9.495z39 entry-metadata
-                    put("entryPriceSol", r.entryPriceSol)
-                    put("entryPriceUsd", r.entryPriceUsd)
-                    put("entryDecimals", r.entryDecimals)
-                    put("poolLiquidityUsd", r.poolLiquidityUsd)
-                    put("poolTokenReservesRaw", r.poolTokenReservesRaw)
-                    put("poolSolReservesLamports", r.poolSolReservesLamports)
-                    put("entryMetadataAtMs", r.entryMetadataAtMs)
-                })
-            }
             val temp = File(file.parentFile, "$PERSIST_FILE.tmp")
             try {
                 FileOutputStream(temp).use { output ->
-                    output.write(arr.toString().toByteArray(Charsets.UTF_8))
+                    val writer = output.bufferedWriter(Charsets.UTF_8)
+                    val rows = com.lifecyclebot.engine.truth.JsonRows9728(writer)
+                    for (r in snapshot.rows) rows.row {
+                        put("mint", r.mint)
+                        put("symbol", r.symbol)
+                        put("venue", r.venue)
+                        r.buyTx?.let { put("buyTx", it) }
+                        if (r.sellTxs.isNotEmpty()) put("sellTxs", JSONArray(r.sellTxs))
+                        put("sellSettlement9645", JSONObject()
+                            .put("cash", JSONArray(r.appliedSellCash9645))
+                            .put("balance", JSONArray(r.appliedSellBalance9645))
+                            .put("unresolved", JSONArray(r.unresolvedSellHistory9645)))
+                        put("entrySolSpent", r.entrySolSpent)
+                        put("entryTokenQtyConfirmed", r.entryTokenQtyConfirmed)
+                        put("entryTokenRawConfirmed", r.entryTokenRawConfirmed)
+                        put("currentWalletTokenQty", r.currentWalletTokenQty)
+                        put("soldTokenQty", r.soldTokenQty)
+                        put("solRecovered", r.solRecovered)
+                        put("realizedPnlSol", r.realizedPnlSol)
+                        put("status", r.status.name)
+                        put("lastReconcileMs", r.lastReconcileMs)
+                        put("openedAtMs", r.openedAtMs)
+                        r.closedAtMs?.let { put("closedAtMs", it) }
+                        r.reconcileFailReason?.let { put("reconcileFailReason", it) }
+                        // V5.9.495z39 entry-metadata
+                        put("entryPriceSol", r.entryPriceSol)
+                        put("entryPriceUsd", r.entryPriceUsd)
+                        put("entryDecimals", r.entryDecimals)
+                        put("poolLiquidityUsd", r.poolLiquidityUsd)
+                        put("poolTokenReservesRaw", r.poolTokenReservesRaw)
+                        put("poolSolReservesLamports", r.poolSolReservesLamports)
+                        put("entryMetadataAtMs", r.entryMetadataAtMs)
+                    }
+                    rows.end(); writer.flush()
                     output.fd.sync()
                 }
                 check(temp.renameTo(file)) { "lifecycle snapshot publication failed" }
@@ -655,7 +662,7 @@ object TokenLifecycleTracker {
             // A failed write keeps the prior revision and prior complete file.
             // An update made during this write remains newer than this receipt.
             writtenRevision.set(snapshot.revision)
-            ErrorLogger.debug(TAG, "💾 persisted ${arr.length()} lifecycle records")
+            ErrorLogger.debug(TAG, "💾 persisted ${snapshot.rows.size} lifecycle records")
         } catch (e: Exception) {
             ErrorLogger.warn(TAG, "saveToDisk failed: ${e.message}")
         }

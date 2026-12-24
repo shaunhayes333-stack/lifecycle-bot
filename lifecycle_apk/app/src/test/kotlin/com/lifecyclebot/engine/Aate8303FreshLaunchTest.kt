@@ -94,8 +94,8 @@ class Aate8303FreshLaunchTest {
     @Test fun theWiringIsOneLineEach() {
         val bot = src("engine/BotService.kt")
         // superseded by V5.0.9234 — a live runner pick is neither cold-parked nor pressure-parked; the park stays one call
-        assertTrue(bot.contains("val coldPump = FreshLaunchIntake8303.park8303(coldPumpBase || (sourceBrainProbationOnly && !pick9234),"))
-        assertTrue(bot.contains("pressureDecision.probationOnly && !sourceBrainHotRescue && !pick9234, source, mint, volumeH1 = volumeH1)  // V5.0.8303"))
+        assertTrue(bot.contains("val coldPump = FreshLaunchIntake8303.park8303(coldPumpBase,"))
+        assertTrue(bot.contains("pressureDecision.probationOnly && !ownEvidence9728 && !pick9234, source, mint, volumeH1 = volumeH1)  // V5.0.8303"))
         assertFalse(bot.contains("val coldPump = coldPumpBase || sourceBrainProbationOnly ||"))
         // superseded by V5.0.9234 — a live runner pick adds its own source to the heat sources
         assertTrue(bot.contains("allSources = FreshLaunchIntake8303.heatSourcesFor8303(mint) + (if (runnerPick9234(source8945, mint)) setOf(source8945) else emptySet()),"))

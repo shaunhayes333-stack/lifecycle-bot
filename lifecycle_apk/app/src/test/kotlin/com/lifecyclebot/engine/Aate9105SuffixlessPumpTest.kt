@@ -132,8 +132,9 @@ class Aate9105SuffixlessPumpTest {
         assertTrue(left.joinToString("\n"), left.isEmpty())
         assertTrue(src("network/PumpCurveKeys7269.kt").contains("it.endsWith(\"pump\", ignoreCase = true) || PumpMints9105.known9105(it)"))
         val tape = src("network/HeliusCurveTape8354.kt")
-        assertTrue(tape.contains("if (!PumpCurveKeys7269.isPumpMint8658(ev.mint) && i in emitted) try { PumpMints9105.confirm9105(ev.mint, \"PROGRAM_TRADE\") }"))
-        assertTrue(tape.contains("val emitted by lazy(LazyThreadSafetyMode.NONE) { pumpEmitted9105(logs) }"))
+        // V5.0.9728 — the same question, asked once where the frame arrives: only a trade the pump.fun program logged names its coin
+        assertTrue(tape.contains("if (t.emitted == true) try { PumpMints9105.confirm9105(t.mint, \"PROGRAM_TRADE\") }"))
+        assertTrue(src("network/PumpLogEvents9728.kt").contains("val emitted by lazy(LazyThreadSafetyMode.NONE) { HeliusCurveTape8354.pumpEmitted9105(logs) }"))
         assertTrue(tape.contains("PumpMints9105.confirm9105(ev.mint, \"PROGRAM_CREATE\")"))
         assertTrue(src("network/PumpSwapPools8750.kt").contains("PumpMints9105.confirm9105(base, \"PUMPSWAP_MIGRATED_POOL\")"))
     }

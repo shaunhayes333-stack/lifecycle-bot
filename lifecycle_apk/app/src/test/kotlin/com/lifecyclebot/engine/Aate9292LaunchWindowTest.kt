@@ -43,6 +43,43 @@ class Aate9292LaunchWindowTest {
         assertFalse(e.unseenStandsAside9346(com.lifecyclebot.engine.truth.LaunchEdge9275.Verdict9275.TOO_YOUNG, true))
     }
 
+    /** V5.0.9728 — the opening is asked for from a signature just past it: one small page however busy the coin became. */
+    @Test fun theOpeningIsReadFromJustPastItNotFromToday() {
+        val mint = "So11111111111111111111111111111111111111112"; val creator = "Maker9728"
+        val asked = ArrayList<String>()
+        fun balances(vararg raw: String) = JSONArray().apply { raw.forEach { put(JSONObject().put("mint", mint)
+            .put("uiTokenAmount", JSONObject().put("amount", it).put("decimals", 6))) } }
+        val create = JSONObject().put("slot", 500L).put("blockTime", 100L)
+            .put("meta", JSONObject().put("err", JSONObject.NULL).put("postTokenBalances", balances("999000000000000", "1000000000000")))
+        assertEquals(1e9, LaunchWindow9292.createdSupply9728(create, mint), 0.0)
+        assertEquals("another coin's balances are not this one's", 0.0, LaunchWindow9292.createdSupply9728(create, "other"), 0.0)
+        assertNull("a block inside the window proves nothing", LaunchWindow9292.anchor9728(JSONObject().put("blockTime", 102L).put("signatures", JSONArray().put("a")), 100))
+        assertEquals("b", LaunchWindow9292.anchor9728(JSONObject().put("blockTime", 103L).put("signatures", JSONArray().put("a").put("b")), 100))
+        val out = LaunchWindow9292.window9728(mint, creator, "create", 100_000L, System.nanoTime() + 5_000_000_000L) { method, params ->
+            asked += method + ":" + params.opt(0) + ":" + (params.optJSONObject(1)?.optString("before") ?: "")
+            when (method) {
+                "getTransaction" -> JSONObject().put("result", create)
+                "getBlock" -> if (params.getLong(0) == 516L) null else JSONObject().put("result", JSONObject().put("blockTime", 104L).put("signatures", JSONArray().put("x").put("edge")))
+                else -> JSONObject().put("result", JSONArray().put(row("create", 100)))
+            }
+        }
+        assertNull("a create with no readable event is not an answer", out)
+        assertEquals("a skipped slot asks the next one", listOf("getTransaction:create:", "getBlock:516:", "getBlock:517:"), asked.take(3))
+        assertEquals("one page, asked from the signature past the window", 1, asked.count { it.startsWith("getSignaturesForAddress") })
+        assertTrue(asked[3].endsWith(":edge"))
+        assertEquals("every read of the version constant", 1, com.lifecyclebot.network.ChainLaunchFeed8179.MARKET_TX_VERSION_9101)
+        assertEquals("rows from an anchored page need no row after the window", listOf("create" to 100L, "buy" to 102L),
+            LaunchWindow9292.bracket(JSONArray().put(row("buy", 102)).put(row("create", 100)), "create", 100, anchored9728 = true))
+        val idle = listOf("Program 11111111111111111111111111111111 invoke [1]", "Program 11111111111111111111111111111111 success")
+        assertTrue("no pump program, no trade", LaunchWindow9292.collectWindowTrade(mint, creator, false, 100, idle, HashMap()))
+        assertFalse("the create must prove itself", LaunchWindow9292.collectWindowTrade(mint, creator, true, 100, idle, HashMap()))
+        assertFalse("cut logs prove nothing", LaunchWindow9292.collectWindowTrade(mint, creator, false, 100, idle + "Log truncated", HashMap()))
+        // no chain read of a transaction may ask with version 0: a v1 transaction is refused to it (-32015)
+        java.io.File("src/main/kotlin").walk().filter { it.extension == "kt" }.forEach { f ->
+            assertFalse(f.path, Regex("maxSupportedTransactionVersion\"\\s*,\\s*0").containsMatchIn(f.readText()))
+        }
+    }
+
     @Test fun aPromotionSaysWhatItEndedOn9346() {
         val f = com.lifecyclebot.engine.truth.PromoteFate9346
         f.resetForTest9346()

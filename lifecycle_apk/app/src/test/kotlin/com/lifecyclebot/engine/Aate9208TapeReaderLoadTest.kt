@@ -28,7 +28,7 @@ class Aate9208TapeReaderLoadTest {
             t.noteFrameWork9208(40_000_000L, 10_500L)      // 40 ms: longer than a 29-a-second frame has
             t.noteFrameWork9208(700_000_000L, 11_000L)     // 700 ms
             val line = t.readerLine9208(12_000L)
-            assertTrue(line, line.contains("programFrames=3") && line.contains("framesPerSec=1.5") && line.contains("readerBusy=37%"))
+            assertTrue(line, line.contains("programFrames=3") && line.contains("framesPerSec=1.5") && line.contains("readerBusy=12%"))   // V5.0.9728 — of three lanes
             assertTrue(line, line.contains("<2ms=1") && line.contains("<100ms=1") && line.contains(">=500ms=1") && line.contains("maxMs=700"))
         } finally { t.resetReaderForTest9208() }
     }

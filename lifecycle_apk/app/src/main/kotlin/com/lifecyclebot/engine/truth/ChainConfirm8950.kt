@@ -35,7 +35,7 @@ object ChainConfirm8950 {
 
     private val lastAsk = ConcurrentHashMap<String, Long>()   // "mint|input" -> last asked
     private val asks = ConcurrentHashMap<String, AtomicLong>()  // "use:input" -> count
-    private val io = Executors.newFixedThreadPool(2) { r -> Thread(r, "chain-confirm-8950").apply { isDaemon = true } }
+    private val io = com.lifecyclebot.util.IdleThreads9728.fixed(2) { r -> Thread(r, "chain-confirm-8950").apply { isDaemon = true } }
     private data class Read9052(val ts: TokenState, val input: Input8950, val use: String, val generation: Long)
     private val readQueue9052 = EvidenceReadQueue9052<Read9052>()
     private val queued9052 = AtomicLong()

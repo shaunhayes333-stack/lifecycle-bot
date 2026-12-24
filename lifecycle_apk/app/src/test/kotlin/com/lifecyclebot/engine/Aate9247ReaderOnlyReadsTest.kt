@@ -3,6 +3,7 @@ package com.lifecyclebot.engine
 import com.lifecyclebot.network.HeliusCurveTape8354
 import com.lifecyclebot.network.LatestFrameQueue9320
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -19,14 +20,12 @@ class Aate9247ReaderOnlyReadsTest {
         val t = src("network/HeliusCurveTape8354.kt")
         val i = t.indexOf("noteBytes8354(text.length, viaLogs = true)")
         assertTrue(i > 0 && t.indexOf("enqueueLogs9247(text, System.currentTimeMillis())") in i until i + 120)
-        assertTrue("one ordered tape thread", t.contains("}, \"curve-tape-9247\").apply { isDaemon = true; start() }"))
-        assertTrue("the reader uses the bounded owner and its exact eviction counter", t.contains(
-            "private val logsQueue9247 = LatestFrameQueue9320<QueuedLogsFrame9654>(LOGS_QUEUE_CAP_9247) { logsDropped9247.incrementAndGet() }"))
-        val enqueue = t.substringAfter("private fun enqueueLogs9247(").substringBefore("@Synchronized private fun startLogsWorker9247(")
-        assertTrue(enqueue.contains("logsQueue9247.offer(QueuedLogsFrame9654(text, arrivedMs))"))
-        val worker = t.substringAfter("private fun startLogsWorker9247(").substringBefore("/** Pure: the hand-off wait bucket")
-        assertTrue(worker.contains("val frame = try { logsQueue9247.take() }"))
-        assertTrue(worker.contains("onLogsNotification8354(value)"))
+        // superseded by V5.0.9728 — the whole frame went to one tape thread; its event lines now go to their coin's ordered lane
+        assertTrue("the lanes use the unchanged bound and its exact eviction counter", t.contains(
+            "CoinLanes9728<Queued9728>(\"curve-tape\", TAPE_LANES_9728, LOGS_QUEUE_CAP_9247, { logsDropped9247.incrementAndGet() }, ::onQueued9728)"))
+        val enqueue = t.substringAfter("private fun enqueueLogs9247(").substringBefore("private fun onQueued9728(")
+        assertTrue(enqueue.contains("for ((coin, part) in tx.byCoin()) lanes9728.offer(coin, Queued9728(part, arrivedMs))"))
+        assertFalse("nothing of the tape's own work runs on the socket's reader", enqueue.contains("tape9728("))
         assertEquals(4_096, HeliusCurveTape8354.LOGS_QUEUE_CAP_9247)
         var evicted = 0
         val queue = LatestFrameQueue9320<Pair<String, Long>>(HeliusCurveTape8354.LOGS_QUEUE_CAP_9247) { evicted++ }

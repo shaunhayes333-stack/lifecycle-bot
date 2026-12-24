@@ -198,10 +198,9 @@ object MemeMintRegistry {
             var n = 0
             // Streamed one row at a time: never one string the size of the whole file.
             file.bufferedWriter().use { w ->
-                w.write("[")
+                val rows = com.lifecyclebot.engine.truth.JsonRows9728(w)
                 for (m in registry.values) {
-                    if (n > 0) w.write(",")
-                    w.write(JSONObject().apply {
+                    rows.row {
                         put("mint", m.mint)
                         put("symbol", m.symbol)
                         put("name", m.name)
@@ -210,10 +209,9 @@ object MemeMintRegistry {
                         put("lastSeenMs", m.lastSeenMs)
                         put("sightings", m.sightings)
                         if (m.gradeAtFirstSeen.isNotBlank()) put("grade", m.gradeAtFirstSeen)
-                    }.toString())
-                    n++
+                    }
                 }
-                w.write("]")
+                rows.end(); n = rows.count
             }
             ErrorLogger.info(TAG, "💾 persisted $n meme mints (${file.length() / 1024}KB)")
         } catch (e: Exception) {

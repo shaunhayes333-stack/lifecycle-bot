@@ -113,6 +113,7 @@ object ReceiptBooking8418 {
         }
 
         override fun bookSell(positionId: String, mint: String, signature: String, soldRaw: BigInteger, proceedsSol: Double): String {
+            try { com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.settleCostToReceipt9728(positionId) } catch (_: Throwable) {}
             val pos = com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.getPosition(positionId) ?: return "UNKNOWN_POSITION"
             if (pos.mint != mint || !pos.mode.equals("live", true)) return "OWNER_MISMATCH"
             val sold = soldRaw.min(pos.remainingQtyRaw)

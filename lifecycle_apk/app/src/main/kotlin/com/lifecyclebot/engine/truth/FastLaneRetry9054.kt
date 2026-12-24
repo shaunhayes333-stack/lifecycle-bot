@@ -42,6 +42,7 @@ internal class FastLaneRetry9054(
     private val recovered = AtomicLong()
     private val expired = AtomicLong()
     private val full = AtomicLong()
+    internal val heapHeld9728 = AtomicLong()
     private fun chain(origin: String) = origin == "CHAIN_ANSWER_8957"
     private fun launch(origin: String) = origin == "LAUNCH_RULE_8949" || origin == "BASE_BREAKOUT_8995" || origin == "LAUNCH_AGE_9073" ||
         origin == RunnerHunter9230.ORIGIN_9234   // V5.0.9234 — a runner pick takes the armed reserve and waits out its window
@@ -52,14 +53,14 @@ internal class FastLaneRetry9054(
         origin == "ZONE_CROSS_10K_9628" || origin == "ENTRY_HYDRATION_LANDED_9641" ||
         origin == "PROOF_LANDED_9409"   // V5.0.9409 — a landed proof's re-run waits for a slot like an evidence wait
 
-    private fun attempt(origin: String, slots: Semaphore, deadlineNs: Long, valid: () -> Boolean): Boolean {
+    private fun attempt(origin: String, slots: Semaphore, deadlineNs: Long, onHeap9728: () -> Unit, valid: () -> Boolean): Boolean {
         if (deadlineNs - monotonicNs() <= 0L || !valid()) return false
         val c = chain(origin)
         if (c && !chainSlots.tryAcquire()) return false
         // V5.0.9209 — an armed fire takes a reserved slot first; the shared six stay as its second chance
         if (armedSlots != null && launch(origin) && armedSlots.tryAcquire()) { armedHeld9209.incrementAndGet(); armedTaken9209.incrementAndGet() }
         else if (!slots.tryAcquire()) { if (c) chainSlots.release(); return false }
-        else if (heapHolds9350(slots)) { slots.release(); if (c) chainSlots.release(); return false }   // V5.0.9350
+        else if (heapHolds9350(slots)) { onHeap9728(); slots.release(); if (c) chainSlots.release(); return false }   // V5.0.9350
         var keep = false
         try {
             keep = deadlineNs - monotonicNs() > 0L && valid()
@@ -68,7 +69,10 @@ internal class FastLaneRetry9054(
     }
 
     suspend fun acquire(origin: String, slots: Semaphore, deadlineNs: Long, valid: () -> Boolean): Boolean {
-        if (attempt(origin, slots, deadlineNs, valid)) return true
+        // V5.0.9728 — a request held by the heap is counted once, not at every look it takes while waiting
+        var heapNoted9728 = false
+        val onHeap9728 = { if (!heapNoted9728) { heapNoted9728 = true; heapHeld9728.incrementAndGet() }; Unit }
+        if (attempt(origin, slots, deadlineNs, onHeap9728, valid)) return true
         if (!retryable(origin)) return false
         if (deadlineNs - monotonicNs() <= 0L || !valid()) { expired.incrementAndGet(); return false }
         if (!allWait.tryAcquire()) { full.incrementAndGet(); return false }
@@ -87,7 +91,7 @@ internal class FastLaneRetry9054(
             var waitStep9683 = 75L
             while (deadlineNs - monotonicNs() > 0L && valid()) {
                 pauseMs(waitStep9683)
-                if (attempt(origin, slots, deadlineNs, valid)) { recovered.incrementAndGet(); return true }
+                if (attempt(origin, slots, deadlineNs, onHeap9728, valid)) { recovered.incrementAndGet(); return true }
                 waitStep9683 = minOf(250L, waitStep9683 * 2L)
             }
             expired.incrementAndGet()

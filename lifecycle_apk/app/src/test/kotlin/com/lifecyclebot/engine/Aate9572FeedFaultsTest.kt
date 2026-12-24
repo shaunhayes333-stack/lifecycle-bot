@@ -87,7 +87,7 @@ class Aate9572FeedFaultsTest {
         assertTrue(src("network/PumpSwapTape8307.kt").contains("return rated9515(RATE_POOL_9515, mark.quoteSol / mark.baseTokens)"))
         assertTrue(src("network/QuoteTruth8952.kt").contains("fullMints9515(rows.take(12).map { it.key to it.value.coins })"))
         assertTrue(src("network/ChainLaunchFeed8179.kt").contains("fun decodeTradeEvent8952(b: ByteArray, replay9515: Boolean = false, quoteSol8952: (String) -> Double)"))
-        assertTrue(src("network/HeliusCurveTape8354.kt").contains("if (sig.isNotBlank()) keepPaired9515(line, sig, nowMs)"))
+        assertTrue(src("network/HeliusCurveTape8354.kt").contains("PumpSwapTape8307.bufferPaired9515(quote, t.bytes, tx.sig.trim(), nowMs)"))
     }
 
     // ── stream slots ──

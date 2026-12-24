@@ -31,7 +31,7 @@ class Aate8475HeliusTapeTest {
         assertEquals("the budget still binds", Source8354.HELIUS_PER_MINT to Transport8354.NONE, d.decide8354(true, 0, false, affordable = false, enhancedOk = true, sharedUp = true))
         assertEquals("a fallback hold still binds", Source8354.HELIUS_PER_MINT to Transport8354.NONE, d.decide8354(true, 0, inFallbackHold = true, affordable = true, enhancedOk = true, sharedUp = true))
         val tape = src("network/HeliusCurveTape8354.kt")
-        val ev = tape.substringAfter("fun onTradeEvent8354(").substringBefore("internal fun tradesInLogs8354(")
+        val ev = tape.substringAfter("fun onTradeEvent8354(").substringBefore("internal const val CREATE_LINE_PREFIX_8840")
         assertTrue("reserves for every decoded trade, before the care filter",
             ev.indexOf("CurveReserves7951.noteFrame7951(mint, ev.virtualSol, ev.virtualTokens)") in 0 until ev.indexOf("if (!cares8354(mint, nowMs))"))
         assertTrue(tape.contains("ForwardReturnLabeler7731.isPendingMint8475(mint, nowMs)"))

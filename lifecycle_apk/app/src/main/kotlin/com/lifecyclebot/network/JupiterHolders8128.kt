@@ -38,7 +38,7 @@ object JupiterHolders8128 {
             java.util.concurrent.ArrayBlockingQueue<Runnable>(16),
             { r -> Thread(r, "jup-holders-8128").apply { isDaemon = true } },
             java.util.concurrent.ThreadPoolExecutor.AbortPolicy(),
-        )
+        ).also { com.lifecyclebot.util.IdleThreads9728.release(it) }
     }
 
     /** Pure: [mint]'s holderCount in a `/tokens/v2/search` body; null when absent or not positive. */

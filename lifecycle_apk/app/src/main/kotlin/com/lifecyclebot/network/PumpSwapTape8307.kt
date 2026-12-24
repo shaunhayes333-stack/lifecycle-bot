@@ -546,6 +546,28 @@ object PumpSwapTape8307 {
         return out.toList()
     }
 
+    // V5.0.9728 — 7,912 of the 10,003 transactions this stream brought in 16 minutes (166 MB, report of 25 Dec) held no trade of the
+    //    coin they were asked for. Each coin's own yield is counted; one whose stream brings none is rested, then asked again.
+    private class Yield9728 { var frames = 0; var prints = 0 }
+    private val yield9728 = java.util.concurrent.ConcurrentHashMap<String, Yield9728>()
+    private val restUntil9728 = java.util.concurrent.ConcurrentHashMap<String, Long>()
+    private val rested9728 = java.util.concurrent.atomic.AtomicLong(0L)
+    internal const val REST_MS_9728 = 30L * 60_000L
+
+    /** One transaction naming [mint] arrived; [printed] = it held a trade of it. */
+    internal fun noteYield9728(mint: String, printed: Boolean, nowMs: Long) {
+        if (yield9728.size > 256) yield9728.clear()
+        val y = yield9728.computeIfAbsent(mint) { Yield9728() }
+        val spent = synchronized(y) { y.frames++; if (printed) y.prints++; heliusStreamLowYield8191(y.frames, y.prints, 0L) }
+        if (!spent) return
+        yield9728.remove(mint)
+        restUntil9728.entries.removeIf { nowMs >= it.value }
+        if (restUntil9728.put(mint, nowMs + REST_MS_9728) == null) rested9728.incrementAndGet()
+    }
+
+    /** Is the parsed stream worth opening for [mint]? Not while its own last one brought nothing. Held coins are never asked this. */
+    fun worthStreaming9728(mint: String, nowMs: Long): Boolean = nowMs >= (restUntil9728[mint] ?: 0L)
+
     /** Pure: the one included mint a transaction touched (null when none or several: never guessed). */
     internal fun attributeMint8307(present: Collection<String>, included: Set<String>): String? {
         val hit = present.filter { it in included }.distinct()
@@ -620,6 +642,7 @@ object PumpSwapTape8307 {
                     )) { n++; balancePrints8734.incrementAndGet() }
             }
             if (n == 0 && amm.isEmpty()) enhancedNoSwap.incrementAndGet()
+            for (m in PoolBalanceSwap8734.mintsOf8734(meta)) if (m in included) noteYield9728(m, n > 0 || amm.isNotEmpty(), nowMs)   // V5.0.9728
             enhancedPrints.addAndGet(n.toLong())
             eventsThisMinute.addAndGet(n.toLong())
             n
@@ -637,7 +660,7 @@ object PumpSwapTape8307 {
         val projected = if (f > 0.01) today / f else today
         return "helius8307[capabilities{${try { HeliusEnhancedWS.capabilityLine8307() } catch (_: Throwable) { "-" }}} " +
             "tape{width=$tapeWidth tx=${enhancedTx.get()} prints=${enhancedPrints.get()} curve=${enhancedCurvePrints.get()} " +
-            "amm=${enhancedAmmPrints.get()} anyDex8734=${balancePrints8734.get()} printsLastMin=$eventsLastMinute noSwap=${enhancedNoSwap.get()} " +
+            "amm=${enhancedAmmPrints.get()} anyDex8734=${balancePrints8734.get()} printsLastMin=$eventsLastMinute noSwap=${enhancedNoSwap.get()} rested9728=${rested9728.get()} " +
             "unattributed=${enhancedUnattributed.get()} failedTx=${enhancedFailedTx.get()}} " +
             "das{${try { HeliusDasAuthority8307.line8307() } catch (_: Throwable) { "-" }} tapeMintsWithFacts=${dasFacts8307()}} tapeBudget8399=${tapeBudget8399()} " +
             "credits{today=${"%.0f".format(today)} projectedDay=${"%.0f".format(projected)}}]"

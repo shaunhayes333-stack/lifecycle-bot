@@ -703,7 +703,7 @@ object RunnerHunter9230 {
     private val tapeSaving9384 = java.util.concurrent.atomic.AtomicBoolean(false)
     private val tapeSaves9384 = AtomicLong(); private val tapeRestored9384 = AtomicLong(); private val tapeStale9384 = AtomicLong()
     private val tapeIo9384: java.util.concurrent.ExecutorService by lazy {
-        java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "hunter-tape-9384").apply { isDaemon = true; priority = Thread.MIN_PRIORITY } }
+        com.lifecyclebot.util.IdleThreads9728.single { r -> Thread(r, "hunter-tape-9384").apply { isDaemon = true; priority = Thread.MIN_PRIORITY } }
     }
 
     internal fun enqueueTapeIo9465(work: () -> Unit) { tapeIo9384.execute(work) }

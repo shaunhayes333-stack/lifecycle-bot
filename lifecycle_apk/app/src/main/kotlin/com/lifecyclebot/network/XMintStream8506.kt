@@ -11,7 +11,7 @@ import java.util.concurrent.TimeUnit
 
 /** Receive the operator's existing X filtered-stream rules. Only original posts with a dated, explicit CA can correlate. */
 internal object XMintStream8506 {
-    private val worker = Executors.newSingleThreadExecutor { r -> Thread(r, "x-mint-stream").apply { isDaemon = true } }
+    private val worker = com.lifecyclebot.util.IdleThreads9728.single { r -> Thread(r, "x-mint-stream").apply { isDaemon = true } }
     private val http by lazy { SharedHttpClient.builder().readTimeout(30, TimeUnit.SECONDS).callTimeout(0, TimeUnit.SECONDS)
         .followRedirects(false).build() }
     private var generation = 0L

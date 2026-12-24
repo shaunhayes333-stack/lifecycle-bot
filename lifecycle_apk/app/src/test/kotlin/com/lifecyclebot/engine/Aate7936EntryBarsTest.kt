@@ -17,6 +17,14 @@ class Aate7936EntryBarsTest {
         assertEquals(10.0, CanonicalEntryFloor7266.WAIT_MARGIN_9727, 1e-9)
     }
 
+    @Test fun everyLaneWaitsOnTheSameMarginWhateverItsRecord() {
+        // Was: waitMargin7936 = 10 for a cold lane, 25 for a lane that had lost, 12.5 when half matured.
+        for (lane in listOf("SHITCOIN", "MOONSHOT", "EXPRESS", "QUALITY", "CORE", "MANIPULATED")) {
+            val r = CanonicalEntryFloor7266.resolve(lane)
+            assertEquals(lane, 10.0, r.waitFloor - r.floor, 1e-9)
+        }
+    }
+
     @Test fun aLaneThatEarnedLowerKeepsItsLowerBar() {
         assertEquals(0.0, CanonicalEntryFloor7266.ownBar9727(15.0, 0.0), 1e-9)
         assertEquals(10.0, CanonicalEntryFloor7266.ownBar9727(15.0, 10.0), 1e-9)

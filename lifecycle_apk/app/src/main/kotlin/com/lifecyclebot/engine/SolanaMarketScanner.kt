@@ -2996,9 +2996,8 @@ class SolanaMarketScanner(
                 // val ageHours = (System.currentTimeMillis() - pair.pairCreatedAtMs) / 3_600_000.0
                 val ageHours = ScannerLearning.observedAgeHours9465(pair.pairCreatedAtMs, System.currentTimeMillis())
                 val token = buildScannedToken(mint, pair, TokenSource.DEX_BOOSTED, fallbackLiq) ?: continue
-                // V5.0.8292 — a paid boost earns its +15 only while DEX_BOOSTED's forward record is not proven losing.
-                val boostBonus8292 = if (ScannerSourceQuality8292.provenLosing8292(ScannerSourceQuality8292.record8292(TokenSource.DEX_BOOSTED.name))) 0.0 else 15.0
-                val boostedToken = token.copy(score = (token.score + boostBonus8292).coerceAtMost(100.0))
+                // V5.0.9728 (R214) — a paid advert says nothing about the coin: no bonus (was +15 while the boosted group's record held)
+                val boostedToken = token
 
                 if (passesFilter(boostedToken)) {
                     emit(boostedToken)
@@ -4502,20 +4501,6 @@ class SolanaMarketScanner(
         return s.coerceIn(0.0, 100.0)
     }
 
-    private fun getAISourceBoost(source: TokenSource): Double {
-        val brain = getBrain() ?: return 0.0
-        val boost = brain.getSourceBoost(source.name)
-        return when {
-            boost >= 15.0 -> 15.0
-            boost >= 10.0 -> 10.0
-            boost >= 5.0 -> 5.0
-            boost <= -15.0 -> -15.0
-            boost <= -10.0 -> -10.0
-            boost <= -5.0 -> -5.0
-            else -> 0.0
-        }
-    }
-
     private fun aiShouldSkipToken(mint: String, symbol: String, liquidity: Double, mcap: Double): Boolean {
         val tokenHistory = TradingMemory.getTokenLossHistory(mint)
         if (tokenHistory != null && tokenHistory.lossCount >= 2) {
@@ -4892,15 +4877,6 @@ class SolanaMarketScanner(
             ErrorLogger.debug("Scanner", "🛡 INTAKE_SHADOW_AI_SKIP: ${token.symbol} — emitted anyway")
         }
 
-        val aiBoost = getAISourceBoost(token.source)
-        val scannerLearningBoost = ScannerLearning.getDiscoveryBonus(
-            source = token.source.name,
-            liqUsd = token.liquidityUsd,
-            // superseded by V5.0.9465 — unobserved age/depth is not a measured candidate fact.
-            // ageHours = if (token.pairCreatedHoursAgo > 0) token.pairCreatedHoursAgo else 1.0
-            ageHours = token.pairCreatedHoursAgo
-        )
-
         // V5.9.907 — VELOCITY BOOST.
         // Soft-shape additive score bump for tokens showing accelerating
         // engagement on both trade-count AND distinct-wallet axes. Either
@@ -4921,19 +4897,10 @@ class SolanaMarketScanner(
             } else 0.0
         }
 
-        val totalBoost = aiBoost + scannerLearningBoost + velocityBoost
-        // V5.0.4097 — ScannerSourceBrain multiplier (per-source AGI head).
-        // Authority graduates from BOOTSTRAP (×1.0) to AUTHORITATIVE (×0.4‒1.8)
-        // as the brain learns which sources actually produce winners. Applied
-        // as a multiplicative shape on top of the additive boosts, but clamped
-        // so a poor brain can never zero a score (doctrine: soft-shape only).
-        val brainMult = try {
-            // V5.0.8755 — times the source's measured runner rate against the tape's (StrategyLab8755, 0.5..2.0, 1.0 unmeasured)
-            ScannerSourceBrain.intakeMultiplier(token.source.name) *
-                (try { com.lifecyclebot.engine.lab.StrategyLab8755.sourceFactor8755(token.source.name) } catch (_: Throwable) { 1.0 })
-        } catch (_: Throwable) { 1.0 }
-        val brainShaped = (token.score + totalBoost) * brainMult
-        val adjustedScore = brainShaped.coerceIn(0.0, 100.0)
+        // V5.0.9728 (R214) — the coin's own velocity is the only shape left on its score. The source's, the depth bucket's and the
+        // age bucket's pooled win rates added up to 35 points and the source's record then multiplied the whole score by 0.2-3.6.
+        val totalBoost = velocityBoost
+        val adjustedScore = (token.score + totalBoost).coerceIn(0.0, 100.0)
         val adjustedToken = token.copy(score = adjustedScore)
 
         seenMints[token.mint] = System.currentTimeMillis()

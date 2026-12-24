@@ -32,7 +32,6 @@ object FastLane8962 {
     const val SHARED_SLOTS_UNDER_HEAP_PRESSURE_9350 = 6
     /** V5.0.9671 — HARD pressure (76% heap) starved 6,715 live signals at 6 slots (Heard->decision P90 462.9s). Keep 16 for HARD; CRITICAL stays 6. */
     const val SHARED_SLOTS_UNDER_HARD_PRESSURE_9671 = 16
-    private val heapHeld9350 = AtomicLong(0L)
     /** Pure: with [free] of the shared slots left after taking one, is that slot one of the extra ones a [pressure]d heap withholds? */
     internal fun heapHoldsPure9350(free: Int, pressure: String): Boolean {
         val cap = when (pressure) {
@@ -44,7 +43,7 @@ object FastLane8962 {
     }
     private fun heapHolds9350(slots: Semaphore): Boolean {
         val p = try { com.lifecyclebot.engine.MemoryGuard7977.pressure8144().name } catch (_: Throwable) { "NORMAL" }
-        return heapHoldsPure9350(slots.availablePermits(), p).also { if (it) heapHeld9350.incrementAndGet() }
+        return heapHoldsPure9350(slots.availablePermits(), p)
     }
     private val retry9054 = FastLaneRetry9054(chainAnswerSlots, Semaphore(ARMED_SLOTS_9209)).also { it.heapHolds9350 = ::heapHolds9350 }
     private val ran = ConcurrentHashMap<String, AtomicLong>()
@@ -99,7 +98,7 @@ object FastLane8962 {
         fun show(m: Map<String, AtomicLong>) = m.entries.sortedByDescending { it.value.get() }.take(12)
             .joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" }
         return "fastLane8962[ran{${show(ran)}} noSlot{${show(refused)}} chainAnswerYielded=${yielded.get()} ${retry9054.line()} " +
-            "heapHeld9350=${heapHeld9350.get()} rule=$SHARED_SLOTS_9350 event slots ($SHARED_SLOTS_UNDER_HEAP_PRESSURE_9350 under heap pressure); chain-answer re-runs hold at most $CHAIN_ANSWER_SLOTS_8962, an UNKNOWN-stage read is not a decision ping; " +
+            "heapHeld9350=${retry9054.heapHeld9728.get()} rule=$SHARED_SLOTS_9350 event slots ($SHARED_SLOTS_UNDER_HEAP_PRESSURE_9350 under heap pressure); chain-answer re-runs hold at most $CHAIN_ANSWER_SLOTS_8962, an UNKNOWN-stage read is not a decision ping; " +
             "$ARMED_SLOTS_9209 more slots are an armed fire's alone (9209)]"
     }
 

@@ -657,11 +657,11 @@ class BotService : Service() {
     // provider/discovery pressure cannot queue the exit consumer indefinitely.
     private val serviceJob6647 = SupervisorJob()
     private val serviceExecutor6647: java.util.concurrent.ExecutorService =
-        java.util.concurrent.Executors.newFixedThreadPool(6) { r ->
+        com.lifecyclebot.util.IdleThreads9728.fixed(6) { r ->
             Thread(r, "AATE-Service-6647").apply { isDaemon = true }
         }
     private val supervisorExecutor6647: java.util.concurrent.ExecutorService =
-        java.util.concurrent.Executors.newFixedThreadPool(16) { r ->
+        com.lifecyclebot.util.IdleThreads9728.fixed(16) { r ->
             Thread(r, "AATE-Entry-6647").apply { isDaemon = true }
         }
     private val exitExecutor6647: java.util.concurrent.ExecutorService =
@@ -16653,18 +16653,6 @@ class BotService : Service() {
         }
     }
 
-    private fun noteSourceAdmission9499(symbol: String, mint: String, source: String, sourceBrainMult: Double,
-        sourceBrainProbationOnly: Boolean, sourceBrainHotRescue: Boolean, multiSourceConfirmed: Boolean,
-        liquidityUsd: Double, volumeH1: Double, pressurePark: Boolean, pressureReason: String?) {
-        try {
-            ForensicLogger.lifecycle(
-                "SCANNER_SOURCE_BRAIN_ADMISSION_SHAPED_4195",
-                "symbol=${symbol.ifBlank { mint.take(6) }} mint=${mint.take(10)} src=$source mult=${"%.2f".format(sourceBrainMult)} probation=$sourceBrainProbationOnly hotRescue=$sourceBrainHotRescue multi=$multiSourceConfirmed liq=${liquidityUsd.toInt()} vol1h=${volumeH1.toInt()} pressure=${pressurePark}:${pressureReason}"
-            )
-            PipelineHealthCollector.labelInc(if (sourceBrainProbationOnly) "SCANNER_SOURCE_BRAIN_PROBATION_4195" else "SCANNER_SOURCE_BRAIN_HOT_RESCUE_4195")
-        } catch (_: Throwable) {}
-    }
-
     private fun admitProtectedMemeIntake(
         mint: String,
         symbol: String,
@@ -17072,27 +17060,18 @@ class BotService : Service() {
                     supervisorLiveCap = supervisorEffectiveCap(),
                 )
             } catch (_: Throwable) { com.lifecyclebot.engine.ProtectedIntakeAdmissionGate.Decision(false, "gate_error_fail_open") }
-            // V5.0.4195 — wire ScannerSourceBrain into admission pressure, not just
-            // downstream size/reporting. This remains soft-shape only: weak learned
-            // single-source feeds go probation; strong learned or multi-source feeds
-            // can avoid generic pressure quarantine. No source is hard-blocked.
-            // V5.0.8292 — real sources only (no pathway tag as a source / second source), capped by the forward record.
-            val sourceBrainMult = try { ScannerSourceQuality8292.admissionMultFor8292(source, allSources) } catch (_: Throwable) { 1.0 }
+            // V5.0.9728 (R214) — the scanner's own record parks nobody and rescues nobody: a second source, real depth or real
+            // trading of this coin answers a pressure park (was: a winning source's coins only).
             val multiSourceConfirmed = ScannerSourceTags8292.independentSourceCount8292(source, allSources) >= 2 || allSources.any { hasNonPumpConfirmationTag(it) }
-            val sourceBrainProbationOnly = !lenientIntake && !isUserAdded && !isRestoredVetted && !multiSourceConfirmed &&
-                sourceBrainMult < 0.65 && liquidityUsd < 7_500.0 && volumeH1 <= 0.0
-            val sourceBrainHotRescue = sourceBrainMult >= 1.25 && (multiSourceConfirmed || liquidityUsd >= 10_000.0 || volumeH1 > 0.0)
+            val ownEvidence9728 = multiSourceConfirmed || liquidityUsd >= 10_000.0 || volumeH1 > 0.0
             // V5.0.7384 — $1.5k, not $5k: a fresh pump.fun create at ~28 SOL is ~$4.8k,
             // so the $5k cut parked nearly every live launch in probation while paper
             // (lenient) took them straight in. Only dust launches wait now.
             // V5.0.9234 — a live runner-hunter pick is not cold dust: it is the signal, inside a 30 s window (no park, no pressure park)
             val pick9234 = runnerPick9234(source, mint)
             val coldPumpBase = !lenientIntake && isPumpPortalWs && !isUserAdded && !isRestoredVetted && !pick9234 && volumeH1 <= 0.0 && liquidityUsd < 1_500.0
-            val coldPump = FreshLaunchIntake8303.park8303(coldPumpBase || (sourceBrainProbationOnly && !pick9234),
-                pressureDecision.probationOnly && !sourceBrainHotRescue && !pick9234, source, mint, volumeH1 = volumeH1)  // V5.0.8303
-            if (sourceBrainProbationOnly || sourceBrainHotRescue)
-                noteSourceAdmission9499(symbol, mint, source, sourceBrainMult, sourceBrainProbationOnly, sourceBrainHotRescue,
-                    multiSourceConfirmed, liquidityUsd, volumeH1, pressureDecision.probationOnly, pressureDecision.reason)
+            val coldPump = FreshLaunchIntake8303.park8303(coldPumpBase,
+                pressureDecision.probationOnly && !ownEvidence9728 && !pick9234, source, mint, volumeH1 = volumeH1)  // V5.0.8303
             if (coldPump) {
                 val (laneAffinity, toolAffinity) = intakeAffinity8394(source, allSources, trustedMarketCapUsd6492, liquidityUsd, claims8394, mint)
                 val added = try {
@@ -17114,7 +17093,7 @@ class BotService : Service() {
                     val probationResult = added?.reason ?: "err"
                     ForensicLogger.lifecycle(
                         "INTAKE_PROBATION_ONLY",
-                        "symbol=${symbol.ifBlank { mint.take(6) }} mint=${mint.take(10)} src=$source liq=${liquidityUsd.toInt()} mcap=${trustedMarketCapUsd6492.toInt()} vol1h=${volumeH1.toInt()} sourceNeutralPressure=${pressureDecision.probationOnly} pressureReason=${pressureDecision.reason} sourceBrainMult=${"%.2f".format(sourceBrainMult)} sourceBrainProbation=$sourceBrainProbationOnly result=$probationResult"
+                        "symbol=${symbol.ifBlank { mint.take(6) }} mint=${mint.take(10)} src=$source liq=${liquidityUsd.toInt()} mcap=${trustedMarketCapUsd6492.toInt()} vol1h=${volumeH1.toInt()} sourceNeutralPressure=${pressureDecision.probationOnly} pressureReason=${pressureDecision.reason} result=$probationResult"
                     )
                 } catch (_: Throwable) {}
                 return added?.probation == true || added?.reason?.contains("PROBATION", ignoreCase = true) == true
@@ -26995,6 +26974,7 @@ if (hotExitHandledSweep) {
                     (origin == "CHAIN_ANSWER_8957" && onceKey.contains("|market8959|"))) return@launch
                 delay(1_500L)
                 if (!valid9054()) return@launch
+                if (PassInputs9414.nothingNew9728(mint, PassInputs9414.fingerprint9414(status.tokens[mint], System.currentTimeMillis()))) return@launch
                 val alreadyOpen7278 = try {
                     com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.firstOpenForMint(
                         mint, if (RuntimeModeAuthority.isLive()) "live" else "paper",
@@ -36065,7 +36045,7 @@ if (hotExitHandledSweep) {
     // supervisor workers' 16 threads, so every hydration queued a worker behind it (SupervisorWorkerBudget8418). It has
     // its own pool now; the per-mint pending set already bounds the queue to one task per mint.
     private val entryHydrationExecutor8418: java.util.concurrent.ExecutorService =
-        java.util.concurrent.Executors.newFixedThreadPool(4) { r ->
+        com.lifecyclebot.util.IdleThreads9728.fixed(4) { r ->
             Thread(r, "AATE-EntryHydration-8418").apply { isDaemon = true }
         }
     private val entryHydrationDispatcher8418: CoroutineDispatcher = entryHydrationExecutor8418.asCoroutineDispatcher()

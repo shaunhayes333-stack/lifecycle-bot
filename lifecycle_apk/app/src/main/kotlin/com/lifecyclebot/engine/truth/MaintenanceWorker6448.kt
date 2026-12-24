@@ -44,7 +44,7 @@ object MaintenanceWorker6448 {
     // can starve BOT_LOOP even when callers never await the Job. A dedicated,
     // bounded, low-priority pool makes offload a physical boundary.
     private val threadSeq = AtomicInteger(0)
-    private val dispatcher = Executors.newFixedThreadPool(2) { task ->
+    private val dispatcher = com.lifecyclebot.util.IdleThreads9728.fixed(2) { task ->
         Thread(task, "AATE-maint-${threadSeq.incrementAndGet()}").apply {
             isDaemon = true
             priority = Thread.MIN_PRIORITY

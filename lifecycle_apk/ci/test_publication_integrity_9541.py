@@ -12,10 +12,10 @@ ROOT = Path(__file__).resolve().parents[1]
 EXECUTOR = ROOT / "app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt"
 # Refreshed V5.0.9708 for the observeOnlyLiveEntry change (a dropped sealed ticket is filed under its drop; +314 bytes, +2 lines).
 # Refreshed V5.0.9722 for the leftover-row retirement and the unbacked sale's wait (LeftoverHold9722; +3672 bytes, +46 lines).
-# Refreshed V5.0.9727: stops and profit locks sell on the recorded amount without a proof wait; an unlanded sale is re-sent (P0-04; +1121 bytes, +9 lines).
-EXPECTED_BYTES = 2_261_553
-EXPECTED_LINES = 34_170
-EXPECTED_SHA256 = '710994373b0331bf301e6a6c76f38d23631be2b6393effe4b4609dfcdd5d2593'
+# Refreshed V5.0.9727: stops and profit locks sell on the recorded amount without a proof wait; an unlanded sale is re-sent (P0-04; +-210 bytes, +-12 lines).
+EXPECTED_BYTES = 2_260_222
+EXPECTED_LINES = 34_149
+EXPECTED_SHA256 = '4da8373639c1e5a70674a428bc5f85f694236f0eb98e67471bcd0e7ff5de6b55'
 
 
 def main() -> None:

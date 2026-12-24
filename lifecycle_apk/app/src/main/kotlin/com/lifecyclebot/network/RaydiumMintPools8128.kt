@@ -60,7 +60,7 @@ object RaydiumMintPools8128 {
             java.util.concurrent.ArrayBlockingQueue<Runnable>(64),
             { r -> Thread(r, "raydium-mint-8128").apply { isDaemon = true } },
             java.util.concurrent.ThreadPoolExecutor.AbortPolicy(),
-        )
+        ).also { com.lifecyclebot.util.IdleThreads9728.release(it) }
     }
 
     /** Pure: the first pool of a `/pools/info/mint` body when it really holds [mint]; null otherwise. */

@@ -100,7 +100,7 @@ object OnChainHolderConcentration7379 {
         java.util.concurrent.ThreadPoolExecutor(THREADS_9401, THREADS_9401, 0L, java.util.concurrent.TimeUnit.SECONDS,
             NewestFirst9401(QUEUE_9401), java.util.concurrent.ThreadFactory { job ->
                 Thread(job, "holder-proof").apply { isDaemon = true }
-            })
+            }).also { com.lifecyclebot.util.IdleThreads9728.release(it) }
     }
 
     /** Pure: the [q] quantile of [xs] (ms), or -1 when empty. */

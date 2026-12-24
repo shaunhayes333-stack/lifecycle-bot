@@ -510,7 +510,7 @@ object HeliusCurveTape8354 {
     private val hydrateFailed9320 = AtomicLong(0L)
     private val hydrator9257 by lazy {
         java.util.concurrent.ThreadPoolExecutor(1, 1, 30L, java.util.concurrent.TimeUnit.SECONDS,
-            java.util.concurrent.LinkedBlockingQueue<Runnable>(2_000)) { r -> Thread(r, "tape-hydrate-9257").apply { isDaemon = true } }
+            java.util.concurrent.LinkedBlockingQueue<Runnable>(2_000)) { r -> Thread(r, "tape-hydrate-9257").apply { isDaemon = true } }.also { com.lifecyclebot.util.IdleThreads9728.release(it) }
             .apply { rejectedExecutionHandler = java.util.concurrent.ThreadPoolExecutor.AbortPolicy() }
     }
     private val hydration9320 by lazy { HistoryHydrationScheduler9320(
@@ -553,6 +553,16 @@ object HeliusCurveTape8354 {
         }
         hydratedMints9257.incrementAndGet(); hydratedPrints9257.addAndGet(n)
     }
+
+    /**
+     * V5.0.9728 — is the free node already bringing [mint]'s trades? Its program stream carries every bonding-curve trade, so while
+     * it delivers and has brought this coin's in the last [FREE_CARRIED_MS_9728], the same coin's own Helius streams are second
+     * copies: 109,181 per-coin messages (123 MB) in 16 minutes beside it on the report of 25 Dec. A coin on a pool is never carried.
+     */
+    fun carriedFree9728(mint: String, nowMs: Long): Boolean =
+        FreeTape9725.carries(nowMs) && PumpCurveKeys7269.isPumpMint8658(mint) && !PumpFunWS.pumpSwapMint8307(mint) &&
+            recentPrints9260(mint, nowMs, FREE_CARRIED_MS_9728) > 0
+    private const val FREE_CARRIED_MS_9728 = 5L * 60_000L
 
     /** V5.0.9260 — executed prints of [mint] the phone saw in the last [windowMs]: the lanes' tape (a watched coin) or the pre-care buffer. */
     fun recentPrints9260(mint: String, nowMs: Long, windowMs: Long): Int {
@@ -697,28 +707,23 @@ object HeliusCurveTape8354 {
     internal const val CREATE_LINE_PREFIX_8840 = "Program data: G3KpTd7r"
 
     /** V5.0.8840 — every pump.fun CreateEvent in one transaction's logs names its creator (LaunchFacts8840). */
-    internal fun creates8840(logs: List<String>, sig: String, nowMs: Long): Int {
+    internal fun creates8840(logs: List<String>, sig: String, nowMs: Long): Int = creates9728(PumpTx9728.of(logs, sig), nowMs)
+
+    /** V5.0.9105 — a CreateEvent the pump.fun program emitted is a pump.fun coin whatever its address ([PumpTx9728.creates] holds only those). */
+    private fun creates9728(tx: PumpTx9728, nowMs: Long): Int {
         var n = 0
-        var emitters: Set<Int>? = null
-        for ((index, line) in logs.withIndex()) {
-            // the CreateEvent discriminator's first six bytes are "G3KpTd7r" in base64: no other line is decoded
-            if (!line.startsWith(CREATE_LINE_PREFIX_8840)) continue
-            val ev = try { ChainLaunchFeed8179.decodeCreateEventLine8840(line) } catch (_: Throwable) { null } ?: continue
-            // V5.0.9105 — a CreateEvent the pump.fun program emitted is a pump.fun coin whatever its address (the log stack is
-            //    walked only for a coin not already known: the suffixed majority costs nothing)
-            val proven = emitters ?: pumpEmitted9105(logs).toSet().also { emitters = it }
-            if (index !in proven) continue
+        for (ev in tx.creates) {
             if (!PumpCurveKeys7269.isPumpMint8658(ev.mint))
                 try { PumpMints9105.confirm9105(ev.mint, "PROGRAM_CREATE") } catch (_: Throwable) {}
             if (!PumpCurveKeys7269.isPumpMint8658(ev.mint)) continue
             // V5.0.9726 — a Mayhem coin is banned from its launch message on: nothing about it is recorded
             ev.mayhem9726?.let { MayhemMark9726.note(ev.mint, it, nowMs) }
             if (ev.mayhem9726 == true) continue
-            LaunchTraded9726.launched(ev.mint, tradedAtBirth = logs.any { l -> l.startsWith(PROGRAM_DATA_9420) && ChainLaunchFeed8179.tradeEventMint9105(l) == ev.mint }, nowMs = nowMs)
+            LaunchTraded9726.launched(ev.mint, tradedAtBirth = tx.trades.any { it.mint == ev.mint }, nowMs = nowMs)
             // V5.0.8952 — a coin born on a USDC or pump.fun-coin quote is never read on the 30-SOL curve
             QuoteTruth8952.kind8952(ev.quoteMint8952).let { k -> if (k != QuoteTruth8952.SOL) QuoteTruth8952.noteNonSol8952(ev.mint, k, Double.NaN, nowMs) }
             QuoteTruth8952.notePair9106(ev.mint, ev.quoteMint8952)   // V5.0.9106 — the coin's quote asset by its own mint, from birth
-            try { com.lifecyclebot.engine.truth.LaunchFacts8840.onCreate8840(ev.mint, ev.creator, sig.trim(), nowMs, chainSecond = ev.timestampSec) } catch (_: Throwable) {}
+            try { com.lifecyclebot.engine.truth.LaunchFacts8840.onCreate8840(ev.mint, ev.creator, tx.sig.trim(), nowMs, chainSecond = ev.timestampSec) } catch (_: Throwable) {}
             // V5.0.9079 — the program tape's CreateEvent is the launch's birth, witnessed as directly as a PumpPortal create
             // frame (the 12:18 run: 556 PumpPortal creates in 88 min against ~10 tape births a minute; a coin born on the tape
             // read NATIVE_AGE_UNOBSERVED_DEFER in every lane until a hydrator walked its history)
@@ -735,34 +740,29 @@ object HeliusCurveTape8354 {
      * The TradeEvents in one transaction's log lines (pure without [sig]). V5.0.9515 — with the transaction's [sig], a trade
      * on a paired curve whose quote has no rate yet is kept (PumpSwapTape8307.bufferPaired9515) and replayed as history.
      */
-    internal fun tradesInLogs8354(logs: List<String>, sig: String = "", nowMs: Long = 0L): List<ChainLaunchFeed8179.TradeEvent8179> {
-        val out = ArrayList<ChainLaunchFeed8179.TradeEvent8179>(2)
-        // V5.0.9105 — the log stack is walked once, and only when a line names a coin not already known as pump.fun's
-        val emitted by lazy(LazyThreadSafetyMode.NONE) { pumpEmitted9105(logs) }
-        for ((i, line) in logs.withIndex()) {
-            if (!line.startsWith(PROGRAM_DATA_9420)) continue
-            val ev = try { ChainLaunchFeed8179.decodeTradeEventLine8179(line) } catch (_: Throwable) { null }
-            if (ev == null) {
-                if (sig.isNotBlank()) keepPaired9515(line, sig, nowMs)
-                // a trade whose quote asset has no price yet is not taped, but the program still named its coin
-                val m = try { ChainLaunchFeed8179.tradeEventMint9105(line) } catch (_: Throwable) { null } ?: continue
-                if (sig.isNotBlank()) LaunchTraded9726.traded(m, nowMs)
-                if (!PumpCurveKeys7269.isPumpMint8658(m) && i in emitted) try { PumpMints9105.confirm9105(m, "PROGRAM_TRADE") } catch (_: Throwable) {}
-                continue
+    internal fun tradesInLogs8354(logs: List<String>, sig: String = "", nowMs: Long = 0L): List<ChainLaunchFeed8179.TradeEvent8179> =
+        trades9728(PumpTx9728.of(logs, sig), nowMs)
+
+    private fun trades9728(tx: PumpTx9728, nowMs: Long): List<ChainLaunchFeed8179.TradeEvent8179> {
+        val out = ArrayList<ChainLaunchFeed8179.TradeEvent8179>(tx.trades.size)
+        for (t in tx.trades) {
+            val ev = try { ChainLaunchFeed8179.decodeTradeEvent8179(t.bytes) } catch (_: Throwable) { null }
+            // a trade whose quote asset has no price yet is not taped, but the program still named its coin
+            if (ev == null && tx.sig.isNotBlank()) {
+                ChainLaunchFeed8179.pairedQuote9515(t.bytes)?.let { quote -> PumpSwapTape8307.bufferPaired9515(quote, t.bytes, tx.sig.trim(), nowMs) }
+                LaunchTraded9726.traded(t.mint, nowMs)
             }
-            if (!PumpCurveKeys7269.isPumpMint8658(ev.mint) && i in emitted) try { PumpMints9105.confirm9105(ev.mint, "PROGRAM_TRADE") } catch (_: Throwable) {}
-            out.add(ev)
+            if (t.emitted == true) try { PumpMints9105.confirm9105(t.mint, "PROGRAM_TRADE") } catch (_: Throwable) {}
+            if (ev != null) out.add(ev)
         }
-        if (sig.isNotBlank()) replayPaired9515(nowMs)
+        if (tx.sig.isNotBlank()) replayPaired9515(nowMs)
         return out
     }
 
-    /** V5.0.9515 — a TradeEvent line the decoder dropped for want of a quote rate is kept by its quote mint. */
-    private fun keepPaired9515(line: String, sig: String, nowMs: Long) {
-        if (!line.startsWith("Program data: vdt/007m")) return   // the TradeEvent discriminator, as tradeEventMint9105 reads it
-        val b = try { java.util.Base64.getDecoder().decode(line.substring(14).trim()) } catch (_: Throwable) { return }
-        val quote = ChainLaunchFeed8179.pairedQuote9515(b) ?: return
-        PumpSwapTape8307.bufferPaired9515(quote, b, sig.trim(), nowMs)
+    /** V5.0.9728 — one transaction, whichever stream brought it: its creates, then its trades. Returns the prints taped. */
+    private fun tape9728(tx: PumpTx9728, nowMs: Long): Int {
+        creates9728(tx, nowMs)   // V5.0.8840 — the creator, before the create transaction's own buy is taped
+        return trades9728(tx, nowMs).count { onTradeEvent8354(it, tx.sig, nowMs) }
     }
 
     /** V5.0.9515 — kept paired trades whose quote now has a rate: decoded at that rate and taped as history (never live). */
@@ -840,25 +840,7 @@ object HeliusCurveTape8354 {
             val arr = meta.optJSONArray("logMessages")
             val logs = ArrayList<String>(arr?.length() ?: 0)
             if (arr != null) for (i in 0 until arr.length()) logs.add(arr.optString(i, ""))
-            creates8840(logs, sig, nowMs)   // V5.0.8840 — the creator, before the create transaction's own buy is taped
-            var n = 0
-            for (ev in tradesInLogs8354(logs, sig, nowMs)) if (onTradeEvent8354(ev, sig, nowMs)) n++
-            n
-        }
-    } catch (_: Throwable) { 0 }
-
-    /** The shared standard socket: one logsNotification of the program subscription. Returns prints taped. Never throws. */
-    private fun onLogsNotification8354(value: JSONObject, nowMs: Long = System.currentTimeMillis()): Int = try {
-        val sig = value.optString("signature", "")
-        if (sig.isBlank() || !isNull(value.opt("err"))) { failedTx.incrementAndGet(); logsFailed8829.incrementAndGet(); 0 }
-        else {
-            val arr = value.optJSONArray("logs")
-            val logs = ArrayList<String>(arr?.length() ?: 0)
-            if (arr != null) for (i in 0 until arr.length()) logs.add(arr.optString(i, ""))
-            creates8840(logs, sig, nowMs)   // V5.0.8840 — the creator, before the create transaction's own buy is taped
-            var n = 0
-            for (ev in tradesInLogs8354(logs, sig, nowMs)) if (onTradeEvent8354(ev, sig, nowMs)) n++
-            n
+            tape9728(PumpTx9728.of(logs, sig), nowMs)
         }
     } catch (_: Throwable) { 0 }
 
@@ -1003,20 +985,21 @@ object HeliusCurveTape8354 {
     // 4 Dec 15:48 report (5.0.9246, the program tape on logs): 12,698 logs frames in 340 s, prints behind the chain
     // <2 s=281, 20-60 s=1,024 of 1,794; the standard socket's own reader parsed every frame and ran the whole tape on it
     // (TradeTape8100's fan-out), so the next frame — and the socket's pong — waited behind that work (OkHttp reads the pong
-    // on the same thread). A logs frame is now handed to one ordered tape thread at arrival; the reader goes straight back to
-    // the socket. The wait in the hand-off is measured apart from the work, so the report tells network lag from tape lag.
+    // on the same thread). A logs frame is now handed over at arrival (V5.0.9728: its event lines only, to its coin's ordered
+    // lane); the reader goes straight back to the socket. The wait in the hand-off is measured apart from the work, so the report tells network lag from tape lag.
     // A print's receive time stays the time its work starts (what the bot can act on). The queue is bounded: past
     // [LOGS_QUEUE_CAP_9247] frames the oldest is dropped and counted. Capacity alone does not prove a frame stale;
     // valid-print coverage under overload remains an explicit runtime acceptance check.
     internal const val LOGS_QUEUE_CAP_9247 = 4_096
     internal const val PROGRAM_DATA_9420 = "Program data: "
-    private class QueuedLogsFrame9654(val text: String, val arrivedMs: Long, val link9725: Long = 0L)
+    private class Queued9728(val tx: PumpTx9728, val arrivedMs: Long)
     internal class ParsedLogsFrame9654(val sig: String, val logs: ArrayList<String>)
     private val noEventFrames9420 = AtomicLong(0L)
     private val logsDropped9247 = AtomicLong(0L)
-    private val logsQueue9247 = LatestFrameQueue9320<QueuedLogsFrame9654>(LOGS_QUEUE_CAP_9247) { logsDropped9247.incrementAndGet() }
+    // V5.0.9728 — ordered per coin, on [TAPE_LANES_9728] threads; the cap counts transactions of a few hundred bytes, not whole frames
+    internal const val TAPE_LANES_9728 = 3
+    private val lanes9728 = CoinLanes9728<Queued9728>("curve-tape", TAPE_LANES_9728, LOGS_QUEUE_CAP_9247, { logsDropped9247.incrementAndGet() }, ::onQueued9728)
     private val logsWaitHist9247 = java.util.concurrent.atomic.AtomicLongArray(WAIT_EDGES_MS_9247.size + 1)
-    @Volatile private var logsWorker9247: Thread? = null
 
     /**
      * V5.0.9654 — zero-DOM extractor for standard Solana logsNotification JSON frames (no JSONObject/HashMap/JSONArray).
@@ -1058,7 +1041,7 @@ object HeliusCurveTape8354 {
         return null
     }
 
-    /** V5.0.9725 — FreeTape9725's reader: one frame of the free node's program stream, read by the same worker as Helius's. */
+    /** V5.0.9725 — FreeTape9725's reader: one frame of the free node's program stream, taped the same way as Helius's. */
     internal fun onFreeFrame9725(text: String, arrivedMs: Long, link: Long) = enqueueLogs9247(text, arrivedMs, link)
 
     private fun enqueueLogs9247(text: String, arrivedMs: Long, link9725: Long = 0L) {
@@ -1067,53 +1050,34 @@ object HeliusCurveTape8354 {
             if (link9725 == 0L) logsFailed8829.incrementAndGet()
             return
         }
-        // V5.0.9420 — a frame with no "Program data: " line carries no CreateEvent or TradeEvent (creates8840 / tradesInLogs8354
-        // decode only such lines): it is counted and never queued or parsed.
+        // V5.0.9420 — a frame with no "Program data: " line carries no CreateEvent or TradeEvent: it is counted and never queued or parsed.
         if (!text.contains(PROGRAM_DATA_9420)) { noEventFrames9420.incrementAndGet(); return }
-        // V5.0.9725 — a free-node frame carries its connection; every other frame is queued as before.
-        if (link9725 == 0L) logsQueue9247.offer(QueuedLogsFrame9654(text, arrivedMs))
-        else logsQueue9247.offer(QueuedLogsFrame9654(text, arrivedMs, link9725))
-        if (logsWorker9247 == null) startLogsWorker9247()
+        val tx = try { PumpTx9728.read(text) } catch (_: OutOfMemoryError) { NetParseGuard8305.dropOom8305("CURVE_TAPE_8354"); null } catch (_: Throwable) { null }
+        if (tx == null || (tx.creates.isEmpty() && tx.trades.isEmpty())) { noEventFrames9420.incrementAndGet(); return }
+        // V5.0.9728 — how late a stream is, and whether it is alive, is read where the frame arrives. It was read when the tape's
+        // thread got to the frame: a busy app made a healthy free node look dead, and Helius's whole stream was opened beside it.
+        tx.trades.firstOrNull()?.let { FreeTape9725.noteArrival(it.chainSec, arrivedMs, link9725) }
+        for ((coin, part) in tx.byCoin()) lanes9728.offer(coin, Queued9728(part, arrivedMs))
     }
 
-    @Synchronized private fun startLogsWorker9247() {
-        if (logsWorker9247 != null) return
-        logsWorker9247 = Thread({
-            while (true) {
-                val frame = try { logsQueue9247.take() } catch (_: InterruptedException) { continue }
-                val text = frame.text
-                val arrivedMs = frame.arrivedMs
-                val t0 = System.nanoTime()
-                logsWaitHist9247.incrementAndGet(waitBucket9247(System.currentTimeMillis() - arrivedMs))
-                val a9301 = try { com.lifecyclebot.engine.AllocMeter9261.begin9263() } catch (_: Throwable) { null }
-                try {
-                    val fast = parseLogsFrame9654(text)
-                    if (fast != null) {
-                        val nowMs = System.currentTimeMillis()
-                        creates8840(fast.logs, fast.sig, nowMs)
-                        val trades = tradesInLogs8354(fast.logs)
-                        trades.firstOrNull()?.let { FreeTape9725.noteArrival(it.timestampSec, arrivedMs, frame.link9725) }
-                        for (ev in trades) onTradeEvent8354(ev, fast.sig, nowMs)
-                    } else {
-                        val o = NetParseGuard8305.parseObject8305("CURVE_TAPE_8354", text, NetParseGuard8305.FRAME_CAP_TX_8305)
-                        val value = o?.optJSONObject("params")?.optJSONObject("result")?.optJSONObject("value")
-                        if (value != null) onLogsNotification8354(value)
-                    }
-                } catch (_: OutOfMemoryError) { NetParseGuard8305.dropOom8305("CURVE_TAPE_8354")
-                } catch (_: Throwable) {}
-                try { com.lifecyclebot.engine.AllocMeter9261.end9263("CURVE_TAPE_FRAME_9301", a9301) } catch (_: Throwable) {}
-                noteFrameWork9208(System.nanoTime() - t0)   // the tape thread's work per frame (the 9208 reader meter)
-            }
-        }, "curve-tape-9247").apply { isDaemon = true; start() }
+    /** One transaction of one coin, on that coin's lane. */
+    private fun onQueued9728(q: Queued9728) {
+        val t0 = System.nanoTime()
+        val nowMs = System.currentTimeMillis()
+        logsWaitHist9247.incrementAndGet(waitBucket9247(nowMs - q.arrivedMs))
+        val a9301 = try { com.lifecyclebot.engine.AllocMeter9261.begin9263() } catch (_: Throwable) { null }
+        try { tape9728(q.tx, nowMs) } catch (_: OutOfMemoryError) { NetParseGuard8305.dropOom8305("CURVE_TAPE_8354") } catch (_: Throwable) {}
+        try { com.lifecyclebot.engine.AllocMeter9261.end9263("CURVE_TAPE_FRAME_9301", a9301) } catch (_: Throwable) {}
+        noteFrameWork9208(System.nanoTime() - t0)   // the lanes' work per transaction (the 9208 reader meter)
     }
 
     /** Pure: the hand-off wait bucket of [waitMs] (edges [WAIT_EDGES_MS_9247]). */
     internal fun waitBucket9247(waitMs: Long): Int = WAIT_EDGES_MS_9247.indexOfFirst { waitMs < it }.let { if (it < 0) WAIT_EDGES_MS_9247.size else it }
 
-    fun handoffLine9247(): String = "logsHandoff9247{queued=${logsQueue9247.size} dropped=${logsDropped9247.get()} noEventNotQueued9420=${noEventFrames9420.get()} wait{" +
+    fun handoffLine9247(): String = "logsHandoff9247{queued=${lanes9728.size} dropped=${logsDropped9247.get()} noEventNotQueued9420=${noEventFrames9420.get()} wait{" +
         WAIT_EDGES_MS_9247.indices.joinToString(" ") { "<${WAIT_EDGES_MS_9247[it]}ms=${logsWaitHist9247.get(it)}" } +
-        " >=${WAIT_EDGES_MS_9247.last()}ms=${logsWaitHist9247.get(WAIT_EDGES_MS_9247.size)}} rule=a logs frame's wait between the socket " +
-        "reader handing it over and the tape thread starting it; remaining lag may include source, transport or scheduling}"
+        " >=${WAIT_EDGES_MS_9247.last()}ms=${logsWaitHist9247.get(WAIT_EDGES_MS_9247.size)}} rule=a trade's wait between the socket " +
+        "reader handing it over and its coin's lane ($TAPE_LANES_9728 of them) starting it; remaining lag may include source, transport or scheduling}"
 
     // ── report ──
 
@@ -1167,9 +1131,9 @@ object HeliusCurveTape8354 {
         val hist = FRAME_EDGES_MS_9208.indices.joinToString(" ") { "<${FRAME_EDGES_MS_9208[it]}ms=${frameHist9208.get(it)}" } +
             " >=${FRAME_EDGES_MS_9208.last()}ms=${frameHist9208.get(FRAME_EDGES_MS_9208.size)}"
         return "tapeReader9208{programFrames=$n framesPerSec=${if (wall > 0L) "%.1f".format(n * 1000.0 / wall) else "-"} " +
-            "readerBusy=${"%.0f".format(busyPct9208(frameNs9208.get(), wall))}% perFrame{$hist} maxMs=${frameMaxNs9208.get() / 1_000_000L} " +
-            "rule=one thread reads every program frame and runs the whole tape on it; at 29 frames a second each has 34 ms; " +
-            "a reader busy near 100 % is reading late}"
+            "readerBusy=${"%.0f".format(busyPct9208(frameNs9208.get() / TAPE_LANES_9728, wall))}% perFrame{$hist} maxMs=${frameMaxNs9208.get() / 1_000_000L} " +
+            "rule=$TAPE_LANES_9728 lanes run the whole tape on every transaction, ordered per coin; busy = mean of the lanes; " +
+            "lanes busy near 100 % are reading late}"
     }
 
     internal fun resetReaderForTest9208() {

@@ -41,7 +41,8 @@ class Aate8292ScannerAuditTest {
         assertEquals(2, ScannerSourceTags8292.independentSourceCount8292("PUMP_FUN_NEW", setOf("PUMP_FUN_NEW", "DEX_TRENDING")))
         val bot = src("engine/BotService.kt")
         assertTrue(bot.contains("val multiSourceConfirmed = ScannerSourceTags8292.independentSourceCount8292(source, allSources) >= 2"))
-        assertTrue(bot.contains("val sourceBrainMult = try { ScannerSourceQuality8292.admissionMultFor8292(source, allSources) }"))
+        // V5.0.9728 (R214) — a scanner's pooled record neither parks nor rescues a coin
+        assertFalse(bot.contains("sourceBrain"))
     }
 
     @Test fun sourceBrainLearnsAndReadsCanonicalSources() {
@@ -91,53 +92,34 @@ class Aate8292ScannerAuditTest {
     }
 
     @Test fun timeoutPromotionWithheldOnlyForAProvenLosingPathway() {
+        // V5.0.9728 (R214) — superseded: the coin's own trades decide, never the pathway's record
         val reg = src("engine/GlobalTradeRegistry.kt")
         val withheld = reg.indexOf("if (ScannerSourceQuality8292.timeoutPromoteWithheld8292(entry)) continue")
         assertTrue(withheld > 0 && withheld < reg.indexOf("promoteFromProbation(mint, \"TIMEOUT_AUTO_PROMOTE\")"))
         // The evidence promotions (distinct scanner, price, RC) are untouched.
         assertTrue(reg.contains("promoteFromProbation(mint, \"MULTI_CONFIRM\")"))
-        val entry = GlobalTradeRegistry.ProbationEntry(
-            mint = "Mint8292xxxxxxxxxxxxxxxxxxxxxxxxxxxx", symbol = "P", addedAt = 0L,
+        fun entry(mint: String) = GlobalTradeRegistry.ProbationEntry(
+            mint = mint, symbol = "P", addedAt = 0L,
             addedBy = "PUMP_FUN_NEW", source = "PUMP_FUN_NEW", initialMcap = 5_000.0, initialLiquidity = 2_000.0,
             initialConfidence = 40, isEstimatedLiquidity = false, isSingleSource = true,
         )
-        // No PROBATION record in a fresh JVM: never withheld (fail-open to the old behaviour).
-        assertFalse(ScannerSourceQuality8292.timeoutPromoteWithheld8292(entry))
-        assertEquals("PROBATION_TIMEOUT_PROMOTE_WITHHELD_LOSING_PATHWAY_8292", ScannerSourceQuality8292.WITHHELD_REASON_8292)
+        assertFalse("a pool coin is released", ScannerSourceQuality8292.timeoutPromoteWithheld8292(entry("Mint8292xxxxxxxxxxxxxxxxxxxxxxxxxxxx")))
+        val curve = entry("Curve9728xxxxxxxxxxxxxxxxxxxxxxxxxxxpump")
+        assertTrue("a curve coin nobody has bought waits", ScannerSourceQuality8292.timeoutPromoteWithheld8292(curve))
+        assertEquals("PROBATION_TIMEOUT_HELD_NO_BUYER_YET_9728", curve.promotionReason)
+        assertFalse("one buyer releases it", ScannerSourceQuality8292.heldAtTimeout9728(curveCoin = true, tradedUsd = 4.0))
     }
 
     // ── learned source quality ──────────────────────────────────────────────
 
-    private fun rec(n: Int, mean: Double, se: Double, suspect: Boolean = false) =
-        ScannerSourceQuality8292.Record8292(n, mean, se, suspect)
-
-    @Test fun rankAdjustmentNeedsAMatureRecordBeyondNoise() {
-        assertEquals(0, ScannerSourceQuality8292.rankAdj8292(null))
-        assertEquals(0, ScannerSourceQuality8292.rankAdj8292(rec(10, -60.0, 2.0)))
-        assertEquals(0, ScannerSourceQuality8292.rankAdj8292(rec(200, -3.0, 5.0)))       // inside one SE
-        assertEquals(0, ScannerSourceQuality8292.rankAdj8292(rec(200, 80.0, 5.0, true))) // outlier-led win
-        assertEquals(-15, ScannerSourceQuality8292.rankAdj8292(rec(200, -40.0, 5.0)))
-        assertEquals(-20, ScannerSourceQuality8292.rankAdj8292(rec(1000, -72.0, 4.0)))
-        assertEquals(10, ScannerSourceQuality8292.rankAdj8292(rec(140, 40.0, 5.0)))
-    }
-
-    @Test fun provenLosingCapsAdmission() {
-        assertTrue(ScannerSourceQuality8292.provenLosing8292(rec(139, -37.0, 6.0)))
-        assertFalse(ScannerSourceQuality8292.provenLosing8292(rec(139, -4.0, 0.5)))
-        assertFalse(ScannerSourceQuality8292.provenLosing8292(rec(12, -60.0, 1.0)))
-        assertEquals(ScannerSourceQuality8292.LOSING_ADMISSION_MULT_8292, ScannerSourceQuality8292.admissionMult8292(1.3, rec(139, -37.0, 6.0)), 1e-9)
-        assertEquals(1.3, ScannerSourceQuality8292.admissionMult8292(1.3, null), 1e-9)
-        assertEquals(0.5, ScannerSourceQuality8292.admissionMult8292(0.5, rec(139, -37.0, 6.0)), 1e-9)
-    }
-
     @Test fun mergeQueueRanksNewMintsAndLearnedSources() {
-        assertEquals(-27, ScannerSourceQuality8292.mergeRankDelta8292(-15, 60_000L))
-        assertEquals(0, ScannerSourceQuality8292.mergeRankDelta8292(0, null))
-        assertEquals(0, ScannerSourceQuality8292.mergeRankDelta8292(0, ScannerSourceQuality8292.REPEAT_WINDOW_MS_8292 + 1))
+        assertEquals(-12, ScannerSourceQuality8292.mergeRankDelta8292(60_000L))
+        assertEquals(0, ScannerSourceQuality8292.mergeRankDelta8292(null))
+        assertEquals(0, ScannerSourceQuality8292.mergeRankDelta8292(ScannerSourceQuality8292.REPEAT_WINDOW_MS_8292 + 1))
         val q = src("engine/TokenMergeQueue.kt")
         assertTrue(q.contains("compareByDescending<MergeEntry> { it.confidence + agePressure6877(it) + (delta8292[it.mint] ?: 0) }"))
         assertTrue(q.contains("lastEmitAt8292[mint] = now"))
-        assertTrue(q.contains("ScannerSourceQuality8292.record8292(e.firstScanner, now)"))
+        assertFalse(q.contains("firstScanner, now)"))   // V5.0.9728 (R214) — no source record in the order
         val frl = src("engine/truth/ForwardReturnLabeler7731.kt")
         assertTrue(frl.contains("fun sourceStat8292(source: String): CellStat? = cellStat(sourceKey(sourceFamily(source)))"))
     }
@@ -202,8 +184,12 @@ class Aate8292ScannerAuditTest {
     }
 
     @Test fun paidBoostBonusFollowsTheBoostRecord() {
+        // V5.0.9728 (R214) — an advert earns no points, and no pooled win rate shapes a scanned coin's score
         val scanner = src("engine/SolanaMarketScanner.kt")
-        assertTrue(scanner.contains("val boostBonus8292 = if (ScannerSourceQuality8292.provenLosing8292(ScannerSourceQuality8292.record8292(TokenSource.DEX_BOOSTED.name))) 0.0 else 15.0"))
+        assertTrue(scanner.contains("val boostedToken = token\n"))
         assertFalse(scanner.contains("token.copy(score = (token.score + 15.0).coerceAtMost(100.0))"))
+        val emit = scanner.substringAfter("    private fun emit(token: ScannedToken) {").substringBefore("val adjustedToken")
+        for (pooled in listOf("getDiscoveryBonus", "ScannerSourceBrain", "StrategyLab8755", "getAISourceBoost")) assertFalse(pooled, emit.contains(pooled))
+        assertTrue(emit.contains("val adjustedScore = (token.score + totalBoost).coerceIn(0.0, 100.0)"))
     }
 }

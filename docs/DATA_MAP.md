@@ -11657,3 +11657,54 @@ Stage reads may take at most half of the decision reserve; the other half stays 
 A coin whose trades show neither a base nor an early breakout reads as it did before. No threshold, floor or safety test changed. The daily credit budget is unchanged; more of it can be used.
 
 These paths are proven by controlled tests. The phone has not run them yet, so no trade result is claimed.
+
+## 5.0.9728. A coin is graded on its own merits (R214)
+
+Owner, 24 December 2026: "fix issues as you find them!!!! hard rule!!! no regressions or over lapping bad cide and patches hard rule!!!! complete all directives when given to an engineering spec hard rule!!! grade coins on their on merits not aggregate data hard rule!"
+
+| Where | Before | After |
+|---|---|---|
+| Intake list | 351 heard coins parked on their scanner source's record, 421 on their pathway's (5.0.9727 report) | a second source, $10,000 of depth or an hour of trading admits the coin; otherwise it waits on probation as before |
+| Scanner score | up to 35 points from the source's, depth's and age's pooled win rates, then times 0.2 to 3.6 from the source's record | the coin's own rate of trades and wallets |
+| Live entry score | up to 15 points off for coins of the same phase, trend and source, and a "looks like past losers" score with two inputs that were never measured | removed |
+| Size | multiplied by source, phase and pattern records | removed; the live stake is the owner's share of the balance |
+| Kept | the coin's own three losses, its creator, its holders | unchanged |
+
+2,535 of 2,535 steady decisions on the comparison coins read the same as 5.0.9727. Whether the coins now listed pay after costs is not shown.
+
+## 5.0.9728. A launch's opening is read where it happened (R216, R20)
+
+Owner, 24 December 2026: "the 8dea 8snt more denials is cleaner reads a better more profitable trades"; "fix issues as you find them!!!! hard rule!!!"
+
+About 1,700 live lane decisions of the 5.0.9727 report waited on a launch's first buyers, and one read succeeded for 97 that did not. Two causes. Reads asked with transaction version 0 are refused for version 1 transactions, which most launches of 24 December were. And the history was paged back from the newest trade, so a busy coin never reached its own launch.
+
+| Read | Before | After |
+|---|---|---|
+| Transaction version | 0 on six reads, among them the buy receipt and the sale proceeds | 1 on every read |
+| Way to the opening | up to four pages of 1,000 back from now | the last signature of a block a few slots after the launch, then one small page |
+| Rows allowed in two seconds | 12 | 40; more is a padded opening: unread, not asked again |
+| A transaction that never calls pump.fun | failed the read | holds no trade; skipped |
+| After a failed read | 30 s | 8 s |
+
+The app's own reader on 17 launches spread over 16 minutes: 14 read with 3 to 9 calls and 34 to 105 KB each; 3 padded openings ended after 3 calls. The verdict on the facts (R20) is unchanged, so a coin with a repeat creator or snipers at 10 % is still refused.
+
+## 5.0.9728. One reader, one cost, one wait (R215)
+
+Owner, 24 December 2026: "fix issues as you find them!!!! hard rule!!! no regressions or over lapping bad cide and patches hard rule!!!! complete all directives when given to an engineering spec hard rule!!! grade coins on their on merits not aggregate data hard rule!"
+
+| Fault | Before | After |
+|---|---|---|
+| A live lot's cost | wallet cost or signed cost, whichever wrote last; 19 past lots disagree by about 0.00097 SOL | its one signed buy's cost, settled before the first sale |
+| A buy owed after a restart | the debt was held in memory and forgotten with the process | asked again once per process for a lot nothing was sold from |
+| Tape prints | booked on the socket's thread | handed to three ordered lanes; one coin stays in one lane |
+| A paired print waiting for its quote | log text decoded twice | its trade bytes, decoded once |
+| Threads | 437 on the phone, most of them idle | an idle pool ends its threads after 20 s; sell, stop and close pools are not touched |
+| Label save | 275 MB at 1,600 labels | 87 MB |
+| One coin check | 463 KB | 365 KB |
+| Pool-lock reads for one safety report | every pool at once; 7,579 pushed out of the queue in 16 minutes | the three deepest, then the next |
+| Second look with nothing new | run | skipped |
+| A request held by a full heap | counted at every look | counted once |
+
+The 68 unresolved lots of the last seven days and two sales with no buy on record stay unresolved: their buys were never written and nothing on file proves them.
+
+Proven by controlled tests and by replay on the test machine. The phone has not run this build.

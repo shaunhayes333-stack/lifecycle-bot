@@ -59,7 +59,7 @@ object FullHolderRead9410 {
                 val old = (ex.queue as? java.util.concurrent.LinkedBlockingDeque<Runnable>)?.pollFirst()
                 (old as? Job9410)?.let { inFlight.remove(it.mint); inc("droppedOldest") }
                 if (!ex.queue.offer(job)) { (job as? Job9410)?.let { inFlight.remove(it.mint) }; inc("droppedOldest") }
-            })
+            }).also { com.lifecyclebot.util.IdleThreads9728.release(it) }
     }
 
     /** Pure: may [mint] be read now, its last full read having been asked at [lastAskMs]? */

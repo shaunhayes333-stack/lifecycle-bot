@@ -102,7 +102,7 @@ class Aate8937PoolsOwnLockTest {
         val safety = src("engine/TokenSafetyChecker.kt")
         assertTrue(safety.contains("val locked = LiquidityOwnership8522.lockedAt8937(providerLocked8937, chain8937?.lockedPct)"))
         assertTrue(safety.contains("lpLockPct = if (lpOwnership8522.explicitUnlocked && !chainAll8937) minOf("))
-        assertTrue(safety.contains(".forEach { com.lifecyclebot.engine.truth.PoolLock8895.request8895(mint, it.address) }"))
+        assertTrue(safety.contains("PoolLock8895.requestForReport9728(mint, ordinary"))   // V5.0.9728 — its deepest pools first, three a visit
         assertTrue(src("engine/HardRugPreFilter.kt").contains("com.lifecyclebot.engine.truth.LpStateRecord8725.noteLpBlocked8937(ts, ts.safety.hardBlockReasons)"))
         assertEquals("LT30", LpStateRecord8725.lpOnlyBand8937(listOf("LP only 0% locked — EXTREME RUG RISK, devs can pull liquidity instantly")))
         assertEquals("30_70", LpStateRecord8725.lpOnlyBand8937(listOf("LP only 55% locked — needs ≥70% locked for live buy")))
@@ -113,5 +113,16 @@ class Aate8937PoolsOwnLockTest {
             LpStateRecord8725.lpOnlyBand8937(listOf("LP only 0% locked — EXTREME RUG RISK, devs can pull liquidity instantly", "Mint authority active")))
         assertNull(LpStateRecord8725.lpOnlyBand8937(emptyList()))
         assertTrue(File("../../docs/DATA_MAP.md").readText().contains("## 125. The LP lock is the pool's own (8937)"))
+    }
+
+    /** V5.0.9728 — a coin with hundreds of pools no longer floods the reader that a waiting buy depends on. */
+    @Test fun aReportAsksForItsDeepestUnreadPoolsAFewAtATime() {
+        val mint = "ReportMint9728"
+        val now = System.currentTimeMillis()
+        val pools = (1..200).map { "ReportPool9728x$it" to if (it == 7) Double.NaN else it.toDouble() }
+        val asks = PoolLock8895.reportAsks9728(mint, pools, now)
+        assertEquals(listOf("ReportPool9728x200", "ReportPool9728x199", "ReportPool9728x198"), asks)
+        assertEquals(emptyList<String>(), PoolLock8895.reportAsks9728(mint, emptyList(), now))
+        assertEquals(1, PoolLock8895.reportAsks9728(mint, listOf("OnlyPool9728" to Double.NaN), now).size)
     }
 }

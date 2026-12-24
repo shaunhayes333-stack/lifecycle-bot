@@ -239,7 +239,7 @@ object LaunchpadMigration8911 {
             { r -> Thread(r, "launchpad-migration-8911").apply { isDaemon = true } },
             // Superseded by V5.0.9311: DiscardPolicy could never return the dropped claim to enqueueRead9311.
             java.util.concurrent.ThreadPoolExecutor.AbortPolicy(),
-        )
+        ).also { com.lifecyclebot.util.IdleThreads9728.release(it) }
 
     private val exec: java.util.concurrent.ThreadPoolExecutor by lazy { newReadExecutor9311() }
 

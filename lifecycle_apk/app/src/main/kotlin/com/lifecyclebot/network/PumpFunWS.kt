@@ -1423,7 +1423,7 @@ object PumpFunWS {
         java.util.concurrent.ThreadPoolExecutor(1, 1, 0L, java.util.concurrent.TimeUnit.MILLISECONDS,
             java.util.concurrent.LinkedBlockingQueue<Runnable>(4_096),
             java.util.concurrent.ThreadFactory { r -> Thread(r, "pumpportal-create-8773").apply { isDaemon = true } },
-            java.util.concurrent.ThreadPoolExecutor.CallerRunsPolicy())
+            java.util.concurrent.ThreadPoolExecutor.CallerRunsPolicy()).also { com.lifecyclebot.util.IdleThreads9728.release(it) }
     }
 
     internal fun runCreateIntake8773(work: () -> Unit) {

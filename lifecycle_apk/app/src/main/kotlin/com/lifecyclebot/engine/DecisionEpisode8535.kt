@@ -159,10 +159,13 @@ object DecisionEpisode8535 {
     /** Pure: a short stable hash of an admission trace, so two reports can prove they read the same evidence. */
     fun hash8535(trace: List<String>): String = Integer.toHexString(trace.joinToString("\u0001").hashCode())
 
+    /** A score as a whole number, half away from zero as "%.0f" writes it; "?" when unread. */
+    private fun whole9728(v: Double): String = if (!v.isFinite()) "?" else (if (v < 0.0) -Math.round(-v) else Math.round(v)).toString()
+
     @Synchronized fun noteNative8535(lane: String, mint: String, version: Long, rawScore: Double, scaleMax: Double, eligible: Boolean, firedSetup: String?, nowMs: Long = System.currentTimeMillis()) {
         val observedAtMs9308 = System.currentTimeMillis() // callback body entered after acquiring the episode monitor
         val e = episode(lane, mint, version, nowMs) ?: return
-        e.nativeScore = "${if (rawScore.isFinite()) "%.0f".format(rawScore) else "?"}/${if (scaleMax.isFinite()) "%.0f".format(scaleMax) else "?"}:${if (eligible) "Y" else "N"}"
+        e.nativeScore = "${whole9728(rawScore)}/${whole9728(scaleMax)}:${if (eligible) "Y" else "N"}"
         e.nativeAtMs9302 = nowMs
         e.nativeObservedAtMs9308 = observedAtMs9308
         if (!firedSetup.isNullOrBlank()) e.firedSetup = firedSetup

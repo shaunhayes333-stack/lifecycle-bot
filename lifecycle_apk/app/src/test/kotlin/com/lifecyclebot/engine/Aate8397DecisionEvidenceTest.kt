@@ -124,7 +124,7 @@ class Aate8397DecisionEvidenceTest {
         set("total", Economy.DAILY_BUDGET_CREDITS)   // superseded by V5.0.8453 — the day cap is the constant (was 300k)
         assertTrue(Economy.overHardBudget8399(now))
         val orch = java.io.File("src/main/kotlin/com/lifecyclebot/engine/DataOrchestrator.kt").readText()
-        assertTrue(orch.contains("val set = tape.tapeSet8307(held, tape.migratedFirst8307(near), tape.tapeWidth8307(), tapeOver8399)"))
+        assertTrue(orch.contains("val set = tape.tapeSet8307(held, tape.migratedFirst8307(ask9728), tape.tapeWidth8307(), tapeOver8399)"))
         assertTrue("the optional DAS batch still follows the pace", orch.contains("if (!over) com.lifecyclebot.network.HeliusDasAuthority8307.request8307("))
         val curve = java.io.File("src/main/kotlin/com/lifecyclebot/network/HeliusCurveTape8354.kt").readText()
         assertTrue(curve.contains("val over = try { com.lifecyclebot.engine.truth.HeliusCreditEconomy7881.overHardBudget8399(nowMs) }"))

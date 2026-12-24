@@ -53,7 +53,7 @@ object LockedVenueMarks7392 {
         2, 4, 15L, TimeUnit.SECONDS, SynchronousQueue<Runnable>(),
         { r -> Thread(r, "locked-venue-7432").apply { isDaemon = true } },
         ThreadPoolExecutor.AbortPolicy(),
-    )
+    ).also { com.lifecyclebot.util.IdleThreads9728.release(it) }
 
     private fun <T> boundedProvider7432(label: String, block: () -> T): T? {
         val future = try { providerExecutor7432.submit<T> { block() } } catch (_: Throwable) {

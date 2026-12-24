@@ -101,6 +101,10 @@ object PerformanceFees8391 {
     /** Persisted canonical close, including this fee, is required before collection. Never a UI-mode read. */
     @Synchronized fun activate(pid: String, mode: String, feeSol: Double) {
         val db = helper?.writableDatabase ?: return
+        // V5.0.9728 — every Start activates every stored close again: one already active, on an account nothing holds, is not written
+        val settled9728 = db.rawQuery("SELECT 1 FROM assessments a WHERE a.pid=? AND (a.active=0 OR EXISTS (SELECT 1 FROM held_accounts h WHERE h.account=a.account)) LIMIT 1",
+            arrayOf(pid)).use { !it.moveToFirst() }
+        if (settled9728) return
         db.beginTransaction()
         try {
             db.execSQL("UPDATE assessments SET active=1 WHERE pid=? AND mode=? AND fee=?", arrayOf(pid, mode, lamports(feeSol)))
