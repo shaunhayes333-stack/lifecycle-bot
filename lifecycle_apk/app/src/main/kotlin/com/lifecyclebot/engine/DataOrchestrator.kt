@@ -317,7 +317,14 @@ class DataOrchestrator(
             }
         } catch (_: Throwable) {}
         try {
-            status.tokens.values.forEach { ts -> if (ts.position.isOpen && ts.position.isPaperPosition == RuntimeModeAuthority.isPaper()) out.add(ts.mint) }
+            // V5.0.9722 — an old saved live row with no canonical row takes no stream slot from a coin being decided (LeftoverHold9722)
+            val now9722 = System.currentTimeMillis()
+            status.tokens.values.forEach { ts ->
+                val pos = ts.position
+                if (pos.isOpen && pos.isPaperPosition == RuntimeModeAuthority.isPaper() && (pos.isPaperPosition || LeftoverHold9722.streams9722(
+                        pos.entryTime, pos.pendingVerify,
+                        com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.hasUnfinishedLive9722(ts.mint), now9722))) out.add(ts.mint)
+            }
         } catch (_: Throwable) {}
         val pinned7819 = out.filterTo(HashSet()) { it !in nonSolana7819 && com.lifecyclebot.network.HeliusSolanaScope7819.isSolanaMint7819(it) }
         com.lifecyclebot.network.HeliusSubscriptionTelemetry7807.pinnedExcludedNonSolana7819 = (out + nonSolana7819).size - pinned7819.size

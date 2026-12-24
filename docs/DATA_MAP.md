@@ -11269,3 +11269,16 @@ Memory, from the 24 December heap map of 5.0.9719 (483 of 512 MB, threads blocke
 The growth log (`GrowthLadder9578`, record only: it sets no order size) counted 7,625 live closes on 24 December; the journal holds 2,477. The close bus delivers its history again after a restart and the log remembered only the last 32 ids. Closes of early November were joined to that day's seals for the same coins and their losses taken off that day's balance, which read $0.00 to $15.82 beside a wallet of 0.294 SOL.
 
 A close now counts when it settled within the last hour, or after the coin's own waiting seal, and it moves the balance only when it settled after the balance was read. The log starts again under a new key, because the stored totals cannot be separated from the recounts; the old row stays in the store.
+
+## 5.0.9722. A saved position the wallet does not hold is not a holding
+
+24 December 16:33, 5.0.9720, mode LIVE, no buys in 356 s. The canonical record held 0 live rows while 47 coins read as open live positions. The leftovers read row by row have no position ID and entry times of 19 to 21 November (`RoSeiV`, `26VfKb`, `WXMRyR`, `KMNo3n`, `BZLbGT`, `J8qXHS`). They came back on every start: `PositionPersistence.canRemove8521` matches a closing row on its position ID, and these have none.
+
+What they did to other coins: `pinnedHeld=47` on a cap of 12 streams, so new coins were refused `STREAM_CAP_12/h47` and had no trade tape. `RoSeiV` asked for an emergency sale about every 2 s (`REJECTED_BLANK_ID`, `NO_CANONICAL_MATCH`); each attempt read the wallet through several providers while api.mainnet-beta answered 429 and Helius 403, and the wallet-blind door (`WALLET_BLIND_8074`, unchanged) refused every buy.
+
+Rules (`LeftoverHold9722`):
+- A saved live row leaves the runtime book and the position file when a complete wallet read at least an hour newer than its entry does not hold the coin, the canonical record is loaded and has no unfinished live row for it, no transaction for it is unresolved and the coin is not issuer-frozen (the wallet read leaves frozen coins out). Nothing is sold, booked or learned. A coin the wallet does hold stays and is adopted as before.
+- A live row with no canonical row holds a stream slot for its first hour only.
+- A sale the reservation cannot tie to any position asks again on the old clock 20 times, then once every 10 s (it was refused every time). A coin with a canonical row keeps its sale and its clock.
+- A wallet endpoint that answers 401 or 403 is left out for 30 s, 1, 2, 4, then 5 minutes in a row; a 429, 5xx or timeout keeps 30 s. If every endpoint is out, all are tried, as before.
+- A refused Helius key is the first line of the report's fix queue, as an owner action.
