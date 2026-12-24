@@ -1,12 +1,12 @@
 {
-  "version": "5.0.9720",
-  "baseline": "3e70bc160587f5c4b363df99d393cd18dc6d51cf",
+  "version": "5.0.9721",
+  "baseline": "52f2707f135c240bca5c55f3c74366e18f0992ad",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "Six live buys costed from the chain opened 3.6 to 10.7 % above their own quote because fee, tip and rent were counted in the entry price; all five with a recorded sale closed on a stop at a real -0.2 to -7.4 % that the bot measured as -8.1 to -15.2 %. Pricing the entry from the swap alone removes that false loss; the booked cost is unchanged. Three lossless heap reductions ride with it.",
+  "hypothesis": "The growth log counted 7,625 live closes on a journal of 2,477 and took losses of early November off the 24 December balance, because replayed closes were counted again. Counting a close only when it is recent or belongs to the coin's own waiting seal makes the log's balance and closes true. Record only: no order size, entry or exit reads it.",
   "authority": {
     "entry": "None added, removed or changed.",
-    "exit": "Stop, lock and trail levels unchanged. A chain-costed position's entry price no longer includes network fee, tip and account rent, so its exits measure the coin's own move. Downside: a coin that keeps falling is sold up to 10 % lower than before, at the level its lane already sets.",
-    "accounting": "Cost basis still holds everything the wallet paid; realised results unchanged. Preserve unresolved journal records on disk. Reject ambiguous lot, timing and cost evidence. Retry confirmed delivery with matching identity. Missing proof never becomes a win."
+    "exit": "None changed in this build.",
+    "accounting": "The growth log's own counters only; the journal, cost basis and realised results are unchanged."
   },
   "regression_risks": [
     "The ladder seal is called but not assigned: check each live lot's stake is unchanged against 5.0.9712 and the rung rows still reconcile.",
@@ -15,7 +15,8 @@
     "An expired candidate row is now dropped when its own coin is read or written, not when any coin is read. Watch residentLanes and READY handoffs per token; roll back on a lane that inherits an expired score.",
     "The effect on the phone is not measured. Compare collections, blocking time and allocation per minute with the 24 Dec report at a similar uptime; if they do not fall, the hypothesis is wrong and is recorded as such.",
     "The hours file grows by up to 200 runner traces and the kept charts. If a record cannot be read it is left out and counted (HOURS_RUNNER_TRACE_FAILED_9719, HOURS_RUNNER_CHART_FAILED_9719); the hours rows are written first and stay.",
-    "A chain-costed coin that keeps falling now sells at its lane's real stop, up to 10 % lower in price than before. Compare each ONCHAIN_COST_8024 lot's fill, quote and sale on the phone; roll back if an entry price sits below its own quote by more than the route's slippage."
+    "A chain-costed coin that keeps falling now sells at its lane's real stop, up to 10 % lower in price than before. Compare each ONCHAIN_COST_8024 lot's fill, quote and sale on the phone; roll back if an entry price sits below its own quote by more than the route's slippage.",
+    "The growth log starts again under a new key and may skip a real close delivered more than an hour late whose seal was lost. Compare its closes with the live journal on the next report."
   ],
   "metrics": {
     "discovery": {
@@ -49,13 +50,13 @@
       "missing": "No phone report for this build. Live effect unproven."
     },
     "profit_capture": {
-      "mechanism": "A chain-costed lot's stops, locks and peak measure the coin's own move from what its swap paid.",
+      "mechanism": "No direct change in this build.",
       "measure": "Follow each position from entry through floor arm, ratchet, breach, dispatch and confirmed sale.",
       "acceptance": "Preserve winners and recovered exits. Require realized after-cost automated receipts and retain censored cases.",
       "missing": "No phone report for this build. Live effect unproven."
     },
     "net_equity": {
-      "mechanism": "Growth ladder rung tracker and per-coin rows (R162), report only; order size set by R142 and R190.",
+      "mechanism": "The growth log counts each live close once and keeps the balance that was read.",
       "measure": "Per lot: the stake sealed by R142/R190, the rung at the time and the rung's closes.",
       "acceptance": "No lot above the risk size or under the sealed minimum; rung rows reconcile to the closed lots; no stake change against 5.0.9712.",
       "missing": "No phone report for this build. Live effect unproven."
@@ -213,7 +214,9 @@
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/execution/TxParseHelper.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HunterSelf9462.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchAge9073.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/OnChainCost8024.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/OnChainCost8024.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/GrowthLadder9578.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/GrowthLadderLive9578.kt"
   ],
   "tests": [
     "ci/run_full_exit_refusal_9510.py",
@@ -338,19 +341,16 @@
     "tools/no_regression.py",
     "tools/paired_evidence.py",
     "tools/test_no_regression.py",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9720EntryPriceWithoutFeesTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9720EntryPriceWithoutFeesTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9721OldCloseTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LearningPersistence.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9720EntryPriceWithoutFeesTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LiveCanonicalRecovery6686.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9720EntryPriceWithoutFeesTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/execution/TxParseHelper.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9720EntryPriceWithoutFeesTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HunterSelf9462.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9720EntryPriceWithoutFeesTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchAge9073.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9720EntryPriceWithoutFeesTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/OnChainCost8024.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9720EntryPriceWithoutFeesTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/GrowthLadder9578.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9721OldCloseTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/GrowthLadderLive9578.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9721OldCloseTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "9f4dbafbc9b0390f9d277cce7bb309f990e024a29090e0fb2fc1f3dcd660cf15",
+    "tested_change": "e966de32cd8d59649305d24aad4d1983c11db0fe7a41be2fc82fbebf2ffb7ef7",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],

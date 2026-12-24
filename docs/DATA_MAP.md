@@ -11263,3 +11263,9 @@ All five closed on a stop. The sixth has no recorded sale. 5ax5qw was 19.3 % hig
 `OnChainCost8024.priceBasisSol9720` takes the network fee and the rent of an account the buy opened out of the price (read per transaction, `TxParseHelper.rentLamports9720`), and uses the bot's own sent amount when one buy made the holding and the gap is no larger than a fixed cost. The cost, and so every booked result, still holds all of it. Stop levels, locks and lanes are unchanged.
 
 Memory, from the 24 December heap map of 5.0.9719 (483 of 512 MB, threads blocked on collections 57 % of the time): the launch rows (13.5 MB) are packed when idle but the pack asked for 34 MB free and was put off for as long as memory was short, it now asks for what it uses; SQLite kept 6.3 MB of already written text alive, large text is now bound as bytes; repeated mints and recipe names in the launch and hunter rows are one copy each. Stored values and models are unchanged.
+
+## 5.0.9721. An old close is not today's
+
+The growth log (`GrowthLadder9578`, record only: it sets no order size) counted 7,625 live closes on 24 December; the journal holds 2,477. The close bus delivers its history again after a restart and the log remembered only the last 32 ids. Closes of early November were joined to that day's seals for the same coins and their losses taken off that day's balance, which read $0.00 to $15.82 beside a wallet of 0.294 SOL.
+
+A close now counts when it settled within the last hour, or after the coin's own waiting seal, and it moves the balance only when it settled after the balance was read. The log starts again under a new key, because the stored totals cannot be separated from the recounts; the old row stays in the store.
