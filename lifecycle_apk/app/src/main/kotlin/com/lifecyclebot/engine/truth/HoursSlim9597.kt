@@ -49,4 +49,33 @@ object HoursSlim9597 {
         if (rows == 0L) { out.delete(); return null }
         return out
     }
+
+    const val RUNNER_TRACE_9719 = "RUNNER_TRACE_8144"
+    const val RUNNER_CHART_9719 = "RUNNER_CHART_9521"
+
+    /** Pure: one record of another store as a line of the hours file: its [kind] and the record unchanged. Null when it is not a JSON object. */
+    internal fun tagged9719(kind: String, line: String): String? {
+        val o = try { org.json.JSONObject(line) } catch (_: Throwable) { return null }
+        return org.json.JSONObject().put("kind9719", kind).put("row", o).toString()
+    }
+
+    /**
+     * V5.0.9719 — the hours file says a lane said yes to a coin and not which later step stopped it, nor how its price moved
+     * second by second. The phone keeps both ([RUNNER_TRACE_9719]: every lane's verdict, the binding refusal and the downstream
+     * stop of each 4x coin, never exported before; [RUNNER_CHART_9719]: the kept price paths, a separate file). Both ride at
+     * the end of the one file the owner uploads. Returns the lines added to [hours]; [src] is read one line at a time.
+     */
+    fun append9719(hours: File, kind: String, src: File?): Int {
+        if (src == null || !src.exists()) return 0
+        var n = 0
+        java.io.FileOutputStream(hours, true).bufferedWriter().use { w ->
+            src.bufferedReader().use { r ->
+                while (true) {
+                    val line = tagged9719(kind, r.readLine() ?: break) ?: continue
+                    w.write(line); w.newLine(); n++
+                }
+            }
+        }
+        return n
+    }
 }

@@ -12,7 +12,9 @@ import java.util.concurrent.atomic.AtomicReference
  * The state is written after each live close and when the report is built, and read back once at start.
  */
 object GrowthLadderLive9578 {
-    private const val KEY_9578 = "GROWTH_LADDER_9578"
+    // superseded by V5.0.9721 — "GROWTH_LADDER_9578": its totals hold recounted closes (countsClose9721); the row stays in the store, unread.
+    private const val KEY_9578 = "GROWTH_LADDER_9721"
+    @Volatile private var observedAtMs9721 = 0L
     private val lock = Any()
     @Volatile private var state9578 = GrowthLadder9578.State9578()
     private val loaded9578 = AtomicBoolean(false)
@@ -48,7 +50,8 @@ object GrowthLadderLive9578 {
         try {
             load9578()
             val fixed = fixedNow9578()
-            synchronized(lock) { state9578 = GrowthLadder9578.closed9578(state9578, e.positionId, e.mint, e.netRealizedPnlSol, e.settledAtMs, fixed) }
+            synchronized(lock) { state9578 = GrowthLadder9578.closed9578(state9578, e.positionId, e.mint, e.netRealizedPnlSol, e.settledAtMs, fixed,
+                System.currentTimeMillis(), observedAtMs9721) }
             save9578()
         } catch (_: Throwable) {}
     }
@@ -72,6 +75,7 @@ object GrowthLadderLive9578 {
         val now = System.currentTimeMillis()
         synchronized(lock) {
             val observed = GrowthLadder9578.observe9578(state9578, equity, solUsd, now)
+            if (equity.isFinite() && equity > 0.0) observedAtMs9721 = now
             val (next, seal) = GrowthLadder9578.seal9578(observed, mint, LiveRiskPolicy7807.canonicalLane(lane), riskSol, baseSol, real, now)
             state9578 = next
             if (baseSol.isFinite() && baseSol > 0.0) lastBaseSol9578 = baseSol
@@ -96,7 +100,8 @@ object GrowthLadderLive9578 {
         val solUsd = try { com.lifecyclebot.engine.WalletManager.lastKnownSolPrice } catch (_: Throwable) { Double.NaN }
         if (wallet.isFinite() && wallet > 0.0) {
             val equity = try { LiveRiskPolicy7807.liveEquitySol(wallet) } catch (_: Throwable) { Double.NaN }
-            synchronized(lock) { state9578 = GrowthLadder9578.observe9578(state9578, equity, solUsd, System.currentTimeMillis()) }
+            synchronized(lock) { state9578 = GrowthLadder9578.observe9578(state9578, equity, solUsd, System.currentTimeMillis())
+                if (equity.isFinite() && equity > 0.0) observedAtMs9721 = System.currentTimeMillis() }
         }
         save9578()
         return GrowthLadder9578.line9578(state9578)

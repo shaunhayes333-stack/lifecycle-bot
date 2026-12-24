@@ -301,13 +301,16 @@ object HunterSelf9462 {
         val oldNf = if (legacy) inp.readInt().also { require(it in 1..512) } else 0
         val n = inp.readInt(); require(n in 0..MAX_ROWS_9462); val got = ArrayList<Row9462>(n)
         val keys = HashSet<ObservationKey9465>()
+        // V5.0.9720 — the recipe, producer and market names are a handful of texts repeated on every row: one String each.
+        val names9720 = HashMap<String, String>()
+        fun name9720(): String = inp.readUTF().let { s -> names9720.getOrPut(s) { s } }
         repeat(n) {
             val nf = if (legacy) oldNf else inp.readInt().also { require(it in 1..512) }
             val birth = inp.readLong(); val y = inp.readFloat(); val x = FloatArray(nf) { inp.readFloat() }
             val o = if (legacy || !inp.readBoolean()) null else {
                 val mint = inp.readUTF(); val decision = inp.readLong(); val observed = inp.readLong(); val available = inp.readLong()
-                val threshold = inp.readInt(); val receipt = inp.readUTF(); val feature = inp.readUTF(); val target = inp.readUTF()
-                val producer = inp.readUTF(); val market = inp.readUTF(); val timely = inp.readBoolean()
+                val threshold = inp.readInt(); val receipt = inp.readUTF(); val feature = name9720(); val target = name9720()
+                val producer = name9720(); val market = name9720(); val timely = inp.readBoolean()
                 val exact = HunterTape9384.readArray9465(inp) ?: error("missing exact feature vector")
                 require(exact.size == nf && keys.add(ObservationKey9465(mint, receipt)))
                 Observation9465(mint, decision, observed, available, threshold, receipt, feature, target, producer, market, timely, exact, inp.readDouble(), if (version >= 2) inp.readDouble() else Double.NaN)

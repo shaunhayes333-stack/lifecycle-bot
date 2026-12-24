@@ -261,8 +261,20 @@ object TradePlan7739 {
     /** One-minute bars rebuilt from a history that may mix ticks, synthetic and fetched candles. */
     private fun historyBars7739(ts: TokenState, nowMs: Long): List<Bar> {
         val pts = try { synchronized(ts) { ts.history.toList() } } catch (_: Throwable) { emptyList() }
-        val byMinute = java.util.TreeMap<Long, DoubleArray>()   // minute -> [open, high, low, close, lastTs]
-        for (c in pts.sortedBy { it.ts }) {
+        return minuteBars9718(pts, nowMs)
+    }
+
+    /**
+     * Pure: one-minute bars of [pts], oldest first. V5.0.9718 §IN_ORDER_IS_NOT_SORTED_AGAIN — a history is kept in time order, so a minute's
+     * points are consecutive and one bar is open at a time: no copy is sorted and no tree of boxed minutes is built for
+     * every read of every candidate. A history that is out of order is sorted first, as before.
+     */
+    internal fun minuteBars9718(pts: List<com.lifecyclebot.data.Candle>, nowMs: Long): List<Bar> {
+        var ordered = true
+        for (i in 1 until pts.size) if (pts[i].ts < pts[i - 1].ts) { ordered = false; break }
+        val out = ArrayList<Bar>()
+        var minute = Long.MIN_VALUE; var bo = 0.0; var bh = 0.0; var bl = 0.0; var bc = 0.0
+        for (c in if (ordered) pts else pts.sortedBy { it.ts }) {
             if (c.ts <= 0L || nowMs - c.ts > WINDOW_MS_7739 || c.ts > nowMs + 60_000L) continue
             val p = c.priceUsd
             if (!p.isFinite() || p <= 0.0) continue
@@ -270,15 +282,17 @@ object TradePlan7739 {
             val lo = if (c.lowUsd.isFinite() && c.lowUsd > 0.0 && c.lowUsd <= p) c.lowUsd else p
             val op = if (c.openUsd.isFinite() && c.openUsd > 0.0) c.openUsd else p
             val m = c.ts / 60_000L
-            val b = byMinute[m]
-            if (b == null) byMinute[m] = doubleArrayOf(op, hi, lo, p, c.ts.toDouble())
-            else {
-                if (hi > b[1]) b[1] = hi
-                if (lo < b[2]) b[2] = lo
-                if (c.ts.toDouble() >= b[4]) { b[3] = p; b[4] = c.ts.toDouble() }
+            if (m != minute) {
+                if (minute != Long.MIN_VALUE) out.add(Bar(minute * 60_000L, bo, bh, bl, bc))
+                minute = m; bo = op; bh = hi; bl = lo; bc = p
+            } else {
+                if (hi > bh) bh = hi
+                if (lo < bl) bl = lo
+                bc = p   // time order: the newest point of the minute is the last one read
             }
         }
-        return byMinute.entries.map { (m, b) -> Bar(m * 60_000L, b[0], b[1], b[2], b[3]) }
+        if (minute != Long.MIN_VALUE) out.add(Bar(minute * 60_000L, bo, bh, bl, bc))
+        return out
     }
 
     /**

@@ -30,6 +30,8 @@ object TxParseHelper {
         val postExisted: Boolean,
     )
 
+    private const val WSOL_9720 = "So11111111111111111111111111111111111111112"
+
     data class ParseResult(
         val signature: String,
         val confirmed: Boolean,
@@ -40,6 +42,8 @@ object TxParseHelper {
         val blockTime: Long = 0L,
         val feeLamports: Long = 0L,
         val tokenAccounts: Set<String> = emptySet(),
+        /** V5.0.9720 — lamports now sitting as rent in the owner's token accounts this transaction opened. */
+        val rentLamports9720: Long = 0L,
     )
 
     /**
@@ -105,6 +109,7 @@ object TxParseHelper {
         val preMap = HashMap<String, TokSlot>()
         val postMap = HashMap<String, TokSlot>()
         val tokenAccounts = linkedSetOf<String>()
+        val postAccounts9720 = linkedSetOf<Int>()
 
         fun ingest(arr: JSONArray, target: HashMap<String, TokSlot>) {
             for (i in 0 until arr.length()) {
@@ -119,6 +124,7 @@ object TxParseHelper {
                 val accountKey = keys.opt(o.getInt("accountIndex"))
                 val account = if (accountKey is JSONObject) accountKey.optString("pubkey") else accountKey as? String
                 if (!account.isNullOrBlank()) tokenAccounts.add(account)
+                if (target === postMap && mint != WSOL_9720) postAccounts9720.add(o.getInt("accountIndex"))
                 val slot = target.getOrPut(mint) { TokSlot() }
                 require(!slot.existed || slot.dec == dec)
                 slot.raw += raw
@@ -128,6 +134,11 @@ object TxParseHelper {
         }
         ingest(preTok, preMap)
         ingest(postTok, postMap)
+
+        // V5.0.9720 — an owner token account with no lamports before and some after was opened (and its rent paid) here.
+        val rent9720 = postAccounts9720.sumOf { i ->
+            if (i in 0 until preBalArr.length() && i in 0 until postBalArr.length() && preBalArr.getLong(i) == 0L) postBalArr.getLong(i).coerceAtLeast(0L) else 0L
+        }
 
         val allMints = (preMap.keys + postMap.keys).toSet()
         val deltas = HashMap<String, MintDelta>()
@@ -154,7 +165,7 @@ object TxParseHelper {
             tokenDeltas = deltas,
             slot = result.optLong("slot"), blockTime = result.optLong("blockTime"),
             feeLamports = meta.getLong("fee"), tokenAccounts = tokenAccounts,
-
+            rentLamports9720 = rent9720,
         )
     }
 

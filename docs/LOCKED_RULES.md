@@ -421,6 +421,8 @@ Owner, 14 December Brisbane: “also dont forget we fix and then tune forward. l
 
 The goal is a $25 starting balance grown to $1,000,000 plus. Work goes in this order: fix what is broken first, then tune forward. Each build's evidence states how it moves the bot toward compounding from a small balance. R130 still holds: the goal alone authorises no increase in exposure and no live order.
 
+Owner, 24 December 2026: "the $25  to $1,000,000 isnt a research targets. its the only accepted final trading performance". The $25-to-$1,000,000 outcome in real after-cost account equity is the only accepted final trading performance, not a research target. A build, test, replay, simulation or PAPER result is not that outcome; progress is stated only in live after-cost equity, per lot, with external transfers removed. R130 still holds: the goal alone authorises no increase in exposure and no live order.
+
 ## R135. One growth objective for every brain, layer and gate
 
 Owner, 14 December Brisbane: “bro give me more. the meme trader needs to be trained, every brain, layer with the growth centric mindset” and “this work actually has to have an end resulting in actual profitable doubling!!! no exceptions”.
@@ -757,3 +759,20 @@ Owner, 14 December 2026: "its still full of badly built code built on misinterpr
 Owner, 14 December 2026 Brisbane: "give me something specifically around the $25 starting balance to $1,000,000 target", then "start it but actually make it work!!!! no aggregate data bullshit". The goal is 16 doubling rungs from $25. The live stake for a coin is the sealed executable minimum plus the share of the risk authority's size the account has earned back by its own closes: nothing at the start or after a halving, all of it after one doubling by trades. A deposit earns nothing. A drop shrinks the stake by the share of a rung lost and the bot keeps trading. On an active pump.fun curve the lift is cut so the curve holds 4x this coin's stake. The ladder reads this account's closes and this coin; it reads no lane record and no average over coins. It never lifts a stake above the risk authority's size and never cuts one under the executable minimum. Safety, the stop, every exit and every live-money door are unchanged. See the 9578 DATA_MAP entry.
 
 Superseded live, 5.0.9713. Owner, 24 December 2026: "any rules that dont make sense change." The ladder's tracker, rung rows and stake calculation stay, but the stake is reported beside the lot and no longer sets the order size: held at the sealed minimum while the account's own closes are net negative it overrode R142 (the lane's learnt stake) and R190 (the setup's own stake), so wins could not be sized above losses. See the 9713 DATA_MAP entry.
+
+## R157. The hunter's coins are read row by row
+
+Owner, 14 December Brisbane: “because you keep working on aggregate data which ive banned you from”; 12 December: start from the coins that ran, coin by coin, then test those signals on the coins that did not run, trade by trade.
+
+Every coin the runner hunter grades leaves its own row (`HunterCoins9570`): its 15 s chain facts, creator history, ticker origin, 35 SOL time, the hunter's score and pick, and two trades on its own bars at live costs. The report prints the row beside every runner and in its own section, with totals only as counts of rows. A trade on a coin that went quiet is booked at its last print only when the curve's own reserves prove it stood there (`CurveContinuity8859.quietThrough9570`); an unproven or broken quiet end is printed as such and never booked. The rows decide nothing: no buy, refusal, size or exit reads them.
+
+**Pick rows (9570).** Every hunter pick, on time or late, and every shadow fire is its own row in "HUNTER PICKS, ONE ROW EACH": full mint, its bar's close on the chain clock, when it was scored, the lag and the learned allowance it was held to, score and cut, cap and price, and what became of it (NOT_SENT_LATE, NOT_SENT, SENT with the pipeline's own trace, or LANDED). The 9460 pick-lag line counts those rows; its unnamed histogram and counter are gone. Reason: the 23:49 Brisbane report on 14 December counted 19 picks and 18 late and named none.
+
+**9570 change.** R55 amended: a shadow cell needs an average per trade of at least 25 % after live costs before it fires a live pick (`HunterShadow9375.LIVE_FIRE_MIN_AVG_PCT_9570`). The 22:01 report on 14 December showed six W+1 cells armed at +3.1 % to +5.9 % averages over every coin the hunter graded, the kind of read the owner has banned, and those cells could fire live under the old proof. The shadow book still grades every cell; nothing is removed. The report prints no shadow-fire coin by name, so the named coins for this change come from the R157 rows on the next capture.
+
+## R195. An optional flow or stage read does not park a coin
+
+Owner, 24 December 2026: "the data in complete defer ... this shouldn't exist ... fix it". A flow or stage read the bot cannot observe is optional for every coin whose price is fresh and whose critical facts (price, liquidity, route, sellability, cost, wallet, move) are all read. Such a coin is not deferred as DATA_INCOMPLETE_DEFER_8136; it carries on to the remaining gates and the read is recorded. A missing or stale critical fact still defers. R130 holds: this authorises no larger stake and no order of its own.
+
+**9716: R195 is withdrawn.** The data-incomplete wait is back exactly as in 5.0.9714. The branch R195 loosened runs only for a coin with no supported setup record, no lane-specialist qualification and no positive edge forecast, so removing the wait admitted coins with no positive per-coin evidence; `Aate8521SetupAdmissionContinuityTest` caught it on CI. The per-coin grading that motivated it (data-deferred coins ran +100 % at 13 % against 12 % for the rest) shows only that waiting did not separate them, not that buying them pays.
+

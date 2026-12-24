@@ -69,10 +69,26 @@ object EntryEconomics8329 {
     fun rearms8329(reopenedAtMs: Long, latestCloseAtMs: Long, latestClosePnlSol: Double): Boolean =
         latestCloseAtMs > reopenedAtMs && latestClosePnlSol < 0.0
 
+    // V5.0.9718 §A_LANES_CLOSES_ARE_LISTED_ONCE_PER_CLOSE — owner's CPU trace, 24 Dec (31.8 s): this list was the largest app cost
+    // of a coin's pass (12 % of it, 13 separate samples), rebuilt for every candidate and gate: every live close's lane name
+    // trimmed, upper-cased and re-mapped, then a Triple per match. terminalEnvelopes7863 hands back the SAME list object until a
+    // trade is finalized (9026), so the split by lane is kept with the list it was made from. Same rows, same order.
+    private class LaneCloses9718(val source: List<*>, val byLane: Map<String, List<Triple<Long, Double, Double>>>)
+    @Volatile private var laneCloses9718: LaneCloses9718? = null
+
+    /** Pure: [source] split by desk lane, each lane's rows in source order. */
+    internal fun splitByLane9718(source: List<CanonicalFinalizedTradeBus6464.Envelope>): Map<String, List<Triple<Long, Double, Double>>> {
+        val out = HashMap<String, ArrayList<Triple<Long, Double, Double>>>()
+        for (e in source) out.getOrPut(CanonicalLaneIdentity6506.desk8392(e.lane)) { ArrayList() }
+            .add(Triple(e.atMs, e.realizedPnlSol, e.realizedReturnPct))
+        return out
+    }
+
     private fun laneCloses8329(lane: String): List<Triple<Long, Double, Double>> = try {
-        CanonicalFinalizedTradeBus6464.terminalEnvelopes7863("live")
-            .filter { CanonicalLaneIdentity6506.desk8392(it.lane) == lane }
-            .map { Triple(it.atMs, it.realizedPnlSol, it.realizedReturnPct) }
+        val source = CanonicalFinalizedTradeBus6464.terminalEnvelopes7863("live")
+        val kept = laneCloses9718?.takeIf { it.source === source }
+            ?: LaneCloses9718(source, splitByLane9718(source)).also { laneCloses9718 = it }
+        kept.byLane[lane] ?: emptyList()
     } catch (_: Throwable) { emptyList() }
 
     /**

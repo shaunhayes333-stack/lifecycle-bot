@@ -123,13 +123,27 @@ object GrowthLadder9578 {
             cuts = s.cuts + if (cut) 1 else 0) to seal
     }
 
+    internal const val LATE_CLOSE_MS_9721 = 3_600_000L
+
+    /**
+     * V5.0.9721 §AN_OLD_CLOSE_IS_NOT_TODAYS. The close bus delivers its history again after a restart, and [State9578.seen] keeps
+     * a bounded number of ids: the 24 Dec report (5.0.9719) counted 7,625 closes on a journal of 2,477, joined closes of early
+     * November to that day's seals and took their losses off that day's balance ($0.00 to $15.82 beside a wallet near $20).
+     * Pure: a close counts when it settled within the hour, or when it settled after this coin's own waiting seal.
+     */
+    internal fun countsClose9721(sealAtMs: Long?, settledAtMs: Long, nowMs: Long): Boolean =
+        nowMs - settledAtMs <= LATE_CLOSE_MS_9721 || (sealAtMs != null && settledAtMs >= sealAtMs)
+
     /** Pure: the state after one live close. A close already counted (same [positionId]) changes nothing. */
-    fun closed9578(s: State9578, positionId: String, mint: String, pnlSol: Double, atMs: Long, fixedSol: Double): State9578 {
+    fun closed9578(s: State9578, positionId: String, mint: String, pnlSol: Double, atMs: Long, fixedSol: Double,
+                   nowMs: Long = atMs, observedAtMs: Long = 0L): State9578 {
         val id = clean9578(positionId)
         if (!pnlSol.isFinite() || (id.isNotBlank() && id in s.seen)) return s
+        if (!countsClose9721(s.pending[clean9578(mint)]?.atMs, atMs, nowMs)) return s
         val indexed = s.equitySol.isFinite() && s.equitySol > 0.0
         val index = if (indexed) step9578(s.index, pnlSol, s.equitySol) else s.index
-        val equity = if (indexed) maxOf(0.0, s.equitySol + pnlSol) else s.equitySol
+        // V5.0.9721 — a balance read after the sale settled already holds its result; only a later sale moves it.
+        val equity = if (indexed && atMs > observedAtMs) maxOf(0.0, s.equitySol + pnlSol) else s.equitySol
         val stat = s.stats[s.rung] ?: RungStat9578()
         val stats = s.stats + (s.rung to RungStat9578(stat.closes + 1, stat.wins + if (pnlSol > 0.0) 1 else 0, stat.netSol + pnlSol))
         val rungAfter = if (indexed && s.solUsd.isFinite()) rungOf9578(equity * s.solUsd) else s.rung

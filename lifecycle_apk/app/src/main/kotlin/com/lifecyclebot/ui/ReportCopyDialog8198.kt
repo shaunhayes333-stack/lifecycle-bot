@@ -175,6 +175,7 @@ object ReportCopyDialog8198 {
             val hours9597 = if (where.startsWith("FAILED")) null else try {
                 com.lifecyclebot.engine.truth.ResearchRows8877.file8877()?.takeIf { it.exists() }?.let { src ->
                     com.lifecyclebot.engine.truth.HoursSlim9597.export9597(src, app.cacheDir)?.let { f ->
+                        withRunnerRecords9719(app, f)
                         try { saveGzip8985(app, f, "aate_hours_9597_${System.currentTimeMillis()}.jsonl") } finally { f.delete() }
                     }
                 }
@@ -221,6 +222,18 @@ object ReportCopyDialog8198 {
             }
           } finally { saving9622.set(false) }
         }, "AATE-ReportSave-8381").start()
+    }
+
+    /** V5.0.9719 — each 4x coin's decision trace and the kept price paths ride in the hours file. One that fails is left out; the hours rows stay. */
+    private fun withRunnerRecords9719(app: android.content.Context, hours: File) {
+        val slim = com.lifecyclebot.engine.truth.HoursSlim9597
+        try { slim.append9719(hours, slim.RUNNER_TRACE_9719, com.lifecyclebot.engine.truth.AdmissionRunnerTrace8144.export8144()) }
+        catch (_: Exception) { try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("HOURS_RUNNER_TRACE_FAILED_9719") } catch (_: Throwable) {} }
+        try {
+            com.lifecyclebot.engine.truth.RunnerChartStore9521.export9521(app.cacheDir, System.currentTimeMillis())?.let { c ->
+                try { slim.append9719(hours, slim.RUNNER_CHART_9719, c) } finally { c.delete() }
+            }
+        } catch (_: Exception) { try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("HOURS_RUNNER_CHART_FAILED_9719") } catch (_: Throwable) {} }
     }
 
     /** V5.0.9622 (R186): true while a complete-report save runs; a second Save waits for it. */

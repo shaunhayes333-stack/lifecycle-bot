@@ -139,8 +139,15 @@ object CanonicalLaneIdentity6506 {
 
     fun size(): Int = aliases.size
     fun aliasesForTest(): Map<String, String> = aliases
-    fun desk8392(lane: String?): String =
-        expressAlias8392((try { canonical(lane) } catch (_: Throwable) { "" }).uppercase().ifBlank { lane.orEmpty().trim().uppercase() })
+    fun desk8392(lane: String?): String {
+        // V5.0.9718 — a lane name's desk never changes: [canonical] was remembered (9462) and its upper-casing was not.
+        val raw = lane.orEmpty()
+        deskMemo9718[raw]?.let { return it }
+        val desk = expressAlias8392((try { canonical(lane) } catch (_: Throwable) { "" }).uppercase().ifBlank { raw.trim().uppercase() })
+        if (deskMemo9718.size < 2_048) deskMemo9718[raw] = desk
+        return desk
+    }
+    private val deskMemo9718 = java.util.concurrent.ConcurrentHashMap<String, String>()
 
     /**
      * V5.0.8365 — pure: the specialist side (SpecialistOwnership7951, ToolkitSignalSheet, RuntimeConfigOverlay) files the

@@ -126,6 +126,7 @@ object TradePath9074 {
         { CycleClock9238.statusLine9238() },
         { AllocMeter9261.statusLine9261() },   // V5.0.9261 — who allocates the gigabytes
         { com.lifecyclebot.engine.truth.HunterShadow9375.statusLine9375() },   // V5.0.9375 — the hunter's shadow book
+        { com.lifecyclebot.engine.truth.TickerOrigin9570.statusLine9570() },   // V5.0.9570 — new tickers vs copies (the hunter's rows)
         { CoinExit9452.statusLine9452() },   // V5.0.9452 — the one per-coin exit on every live meme position
         { com.lifecyclebot.engine.truth.SetupStake9636.line9636() },   // V5.0.9636 R190 — the setup's own live record sizes its stake
         { com.lifecyclebot.engine.truth.ExitPromotion9636.line9636() },   // V5.0.9636 R191 — the exit that proved itself walk-forward

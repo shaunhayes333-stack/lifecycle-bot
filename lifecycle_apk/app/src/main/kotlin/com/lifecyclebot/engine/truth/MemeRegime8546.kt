@@ -31,6 +31,7 @@ object MemeRegime8546 {
         if (!netPct.isFinite() || !grossPct.isFinite() || atMs <= 0L) return
         synchronized(this) {
             rows.addLast(Triple(atMs, netPct, grossPct))
+            revision9718++
             while (rows.size > MAX_ROWS_8546) rows.removeFirst()
             while (rows.isNotEmpty() && atMs - rows.first().first > WINDOW_MS_8546) rows.removeFirst()
         }
@@ -39,9 +40,14 @@ object MemeRegime8546 {
     /** Pure: the regime of [nets] / [grosses] (same length) read together. */
     fun regimeOf8546(nets: List<Double>, grosses: List<Double>): Regime8546 {
         val n = minOf(nets.size, grosses.size)
+        return regimeFrom9718(n, nets.take(n).sum(), grosses.take(n).count { it > 0.0 })
+    }
+
+    /** Pure: the regime of [n] labels whose nets sum to [sum], [risingN] of them up on gross. */
+    private fun regimeFrom9718(n: Int, sum: Double, risingN: Int): Regime8546 {
         if (n < MIN_N_8546) return Regime8546.NEUTRAL
-        val mean = nets.take(n).average()
-        val rising = grosses.take(n).count { it > 0.0 }.toDouble() / n
+        val mean = sum / n
+        val rising = risingN.toDouble() / n
         return when {
             mean < COLD_MEAN_PCT_8546 && rising < COLD_RISING_8546 -> Regime8546.COLD
             mean > HOT_MEAN_PCT_8546 && rising > HOT_RISING_8546 -> Regime8546.HOT
@@ -52,9 +58,29 @@ object MemeRegime8546 {
     private fun window(nowMs: Long): List<Triple<Long, Double, Double>> =
         synchronized(this) { rows.filter { nowMs - it.first in 0L..WINDOW_MS_8546 } }
 
-    fun regime8546(nowMs: Long = System.currentTimeMillis()): Regime8546 {
-        val w = window(nowMs)
-        return regimeOf8546(w.map { it.second }, w.map { it.third })
+    // V5.0.9718 §THE_MARKET_IS_READ_ONCE_PER_LABEL — owner's CPU trace, 24 Dec: every candidate in every lane copied up to 4,000
+    // labels into three new lists to reach one word (31 + 19 separate samples in 31.8 s). The answer can only change when a label
+    // is booked, when a label ages out of the window, or when one stamped ahead of the clock comes into it; it is kept until the
+    // first of those. Read in one pass with no list built, in the same order, so the mean is the same to the last bit.
+    private var revision9718 = 0L                      // guarded by this
+    private var kept9718 = Regime8546.NEUTRAL          // guarded by this
+    private var keptRevision9718 = -1L                 // guarded by this
+    private var keptFromMs9718 = 0L                    // guarded by this
+    private var keptUntilMs9718 = -1L                  // guarded by this
+
+    fun regime8546(nowMs: Long = System.currentTimeMillis()): Regime8546 = synchronized(this) {
+        if (keptRevision9718 == revision9718 && nowMs in keptFromMs9718..keptUntilMs9718) return@synchronized kept9718
+        var n = 0; var rising = 0; var sum = 0.0; var until = Long.MAX_VALUE
+        for (r in rows) {
+            val age = nowMs - r.first
+            if (age < 0L) { until = minOf(until, r.first - 1L); continue }
+            if (age > WINDOW_MS_8546) continue
+            n++; sum += r.second; if (r.third > 0.0) rising++
+            until = minOf(until, r.first + WINDOW_MS_8546)
+        }
+        val regime = regimeFrom9718(n, sum, rising)
+        kept9718 = regime; keptRevision9718 = revision9718; keptFromMs9718 = nowMs; keptUntilMs9718 = until
+        regime
     }
 
     fun statusLine8546(nowMs: Long = System.currentTimeMillis()): String {

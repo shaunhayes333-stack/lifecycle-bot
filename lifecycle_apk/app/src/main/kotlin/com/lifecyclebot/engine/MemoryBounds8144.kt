@@ -32,6 +32,16 @@ object MemoryBounds8144 {
     /** One resident entry as eviction sees it: higher [value] = more evidence; [isProtected] is never evicted. */
     class Candidate8144(val key: String, val value: Double, val touchedMs: Long, val isProtected: Boolean)
 
+    // V5.0.9718 — the same order (value with NaN lowest, then least recently touched, then key) compared as numbers: compareBy's
+    // selectors boxed a Double and a Long for both sides of every comparison (12 + 7 samples of the owner's 24 Dec CPU trace).
+    private val EVICTION_ORDER_9718 = Comparator<Candidate8144> { a, b ->
+        val va = if (a.value.isNaN()) Double.NEGATIVE_INFINITY else a.value
+        val vb = if (b.value.isNaN()) Double.NEGATIVE_INFINITY else b.value
+        var c = va.compareTo(vb)
+        if (c == 0) c = a.touchedMs.compareTo(b.touchedMs)
+        if (c == 0) a.key.compareTo(b.key) else c
+    }
+
     /**
      * Pure: keys to evict so that at most [cap] entries remain. Protected entries are never chosen (they still count
      * toward the cap, so a store full of protected entries stays over it). The rest go lowest value first, then least
@@ -42,7 +52,7 @@ object MemoryBounds8144 {
         if (excess <= 0) return emptyList()
         return entries.asSequence()
             .filter { !it.isProtected }
-            .sortedWith(compareBy<Candidate8144>({ if (it.value.isNaN()) Double.NEGATIVE_INFINITY else it.value }, { it.touchedMs }, { it.key }))
+            .sortedWith(EVICTION_ORDER_9718)
             .take(excess)
             .map { it.key }
             .toList()

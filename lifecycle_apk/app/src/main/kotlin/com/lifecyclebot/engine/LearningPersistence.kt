@@ -577,6 +577,7 @@ object LearningPersistence {
     // whose read failed this session is never overwritten until it has been read.
 
     private const val ROW_CHARS_8086 = 256_000
+    private const val BYTES_BOUND_CHARS_9720 = 8_000
     private const val PART_PREFIX_8086 = "@@PARTS_8086:"
     @Volatile private var restoreComplete8086 = false
     private val unreadable8086 = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
@@ -691,25 +692,31 @@ object LearningPersistence {
         }
         // V5.0.9029 §ONE_PIECE_AT_A_TIME — each piece is cut, written and dropped one at a time.
         val parts = if (json.length <= ROW_CHARS_8086) 0 else {
-            val insSql = "INSERT OR REPLACE INTO kv (tracker, bucket, payload, updated) VALUES ('BLOBPART',?,?,?)"
+            // V5.0.9720 §SQLITE_KEEPS_BOUND_TEXT — Android's connection keeps the arguments of its last 20 statements (its operation
+            // log); a String stays alive there, a byte[] is replaced by an empty one. The 24 Dec 13:52 heap map (5.0.9719) traced
+            // 6.3 MB to 26 of these 256 KB pieces. Bound as UTF-8 bytes and cast back, the stored row is the same text.
+            val insSql = "INSERT OR REPLACE INTO kv (tracker, bucket, payload, updated) VALUES ('BLOBPART',?,CAST(? AS TEXT),?)"
             val ins = try { d.compileStatement(insSql) } catch (_: Throwable) { null }
             if (ins != null) {
                 try {
                     eachPiece9029(json) { i, piece ->
                         ins.clearBindings()
                         ins.bindString(1, "$name#p$i")
-                        ins.bindString(2, piece)
+                        ins.bindBlob(2, piece.toByteArray(Charsets.UTF_8))
                         ins.bindLong(3, now)
                         check(ins.executeInsert() != -1L) { "BLOBPART insert failed" }
                     }
                 } finally { ins.close() }
             } else {
                 eachPiece9029(json) { i, piece ->
-                    d.execSQL(insSql, arrayOf("$name#p$i", piece, now))
+                    d.execSQL(insSql, arrayOf<Any>("$name#p$i", piece.toByteArray(Charsets.UTF_8), now))
                 }
             }
         }
-        d.execSQL(
+        if (parts == 0 && json.length > BYTES_BOUND_CHARS_9720) d.execSQL(   // V5.0.9720 — a large single row, bound as its pieces are
+            "INSERT OR REPLACE INTO kv (tracker, bucket, payload, updated) VALUES ('BLOB',?,CAST(? AS TEXT),?)",
+            arrayOf<Any>(name, json.toByteArray(Charsets.UTF_8), now),
+        ) else d.execSQL(
             "INSERT OR REPLACE INTO kv (tracker, bucket, payload, updated) VALUES ('BLOB',?,?,?)",
             arrayOf(name, if (parts == 0) json else "$PART_PREFIX_8086$parts", now),
         )
