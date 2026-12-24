@@ -257,6 +257,16 @@ object HeliusCurveTape8354 {
 
     private fun askedNow(mint: String, nowMs: Long): Boolean = (askedAt[mint] ?: 0L).let { it > 0L && nowMs - it <= ASK_TTL_MS_8354 }
 
+    /** V5.0.9726 — records the program's Mayhem mark for [mint]; true when its message is to be dropped (banned and not held). */
+    internal fun dropMayhem9726(mint: String, stated: Boolean?): Boolean {
+        if (stated != null) MayhemMark9726.note(mint, stated)
+        if (!MayhemMark9726.banned(mint)) return false
+        val held = mint in heldSet || (try { com.lifecyclebot.engine.BotService.status.tokens[mint]?.position?.isOpen == true } catch (_: Throwable) { false })
+        if (held) return false
+        MayhemMark9726.printDropped()
+        return true
+    }
+
     /** Does the bot care about [mint] right now (held / watchlist / lifecycle launch / setup watch / near decision / asked)? */
     private fun cares8354(mint: String, nowMs: Long): Boolean {
         if (mint.isBlank()) return false
@@ -377,6 +387,7 @@ object HeliusCurveTape8354 {
             // V5.0.9725 — while the free node delivers every pump.fun trade, Helius is not asked for the same stream: no credits, no
             // byte governor. The moment it does not, the choice below is made as before.
             FreeTape9725.tick(nowMs)
+            try { HeldTape9726.sync(held, nowMs) } catch (_: Throwable) {}   // V5.0.9726
             if (FreeTape9725.carries(nowMs)) {
                 why = "-"
                 apply(Source8354.HELIUS_PROGRAM, Transport8354.FREE_NODE, nowMs)
@@ -584,6 +595,8 @@ object HeliusCurveTape8354 {
      */
     fun onTradeEvent8354(ev: ChainLaunchFeed8179.TradeEvent8179, sig: String, nowMs: Long = System.currentTimeMillis()): Boolean {
         val mint = ev.mint
+        LaunchTraded9726.traded(mint, nowMs)
+        if (dropMayhem9726(mint, ev.mayhem9726)) { dropped.incrementAndGet(); return false }   // V5.0.9726 — banned: read no further
         var lap9209 = System.nanoTime()   // V5.0.9209 — each step of a print's path on this thread is timed (FanoutClock9209); measured only
         // A decoded pump.fun-shaped event is not authority to apply its invariant to a non-pump launchpad.
         if (!PumpCurveKeys7269.isPumpMint8658(mint)) { dropped.incrementAndGet(); return false }
@@ -616,6 +629,9 @@ object HeliusCurveTape8354 {
         try {
             if (ev.quote8952 != QuoteTruth8952.SOL && ev.realSol.isFinite() && ev.realSol >= 0.0)
                 com.lifecyclebot.engine.truth.CurveReserves7951.noteAccount7951(mint, ev.virtualSol, ev.virtualTokens, ev.realSol, converted9106 = true)
+            // V5.0.9726 — a held Mayhem coin's real SOL is what the event states, never its rewritten virtual side less 30
+            else if (ev.mayhem9726 == true && ev.realSol.isFinite() && ev.realSol >= 0.0)
+                com.lifecyclebot.engine.truth.CurveReserves7951.noteAccount7951(mint, ev.virtualSol, ev.virtualTokens, ev.realSol)
             else com.lifecyclebot.engine.truth.CurveReserves7951.noteFrame7951(mint, ev.virtualSol, ev.virtualTokens)
         } catch (_: Throwable) {}
         // V5.0.8859 — does this print start where the coin's last one ended? (the curve's own proof of a quiet stretch; measured)
@@ -695,6 +711,10 @@ object HeliusCurveTape8354 {
             if (!PumpCurveKeys7269.isPumpMint8658(ev.mint))
                 try { PumpMints9105.confirm9105(ev.mint, "PROGRAM_CREATE") } catch (_: Throwable) {}
             if (!PumpCurveKeys7269.isPumpMint8658(ev.mint)) continue
+            // V5.0.9726 — a Mayhem coin is banned from its launch message on: nothing about it is recorded
+            ev.mayhem9726?.let { MayhemMark9726.note(ev.mint, it, nowMs) }
+            if (ev.mayhem9726 == true) continue
+            LaunchTraded9726.launched(ev.mint, tradedAtBirth = logs.any { l -> l.startsWith(PROGRAM_DATA_9420) && ChainLaunchFeed8179.tradeEventMint9105(l) == ev.mint }, nowMs = nowMs)
             // V5.0.8952 — a coin born on a USDC or pump.fun-coin quote is never read on the 30-SOL curve
             QuoteTruth8952.kind8952(ev.quoteMint8952).let { k -> if (k != QuoteTruth8952.SOL) QuoteTruth8952.noteNonSol8952(ev.mint, k, Double.NaN, nowMs) }
             QuoteTruth8952.notePair9106(ev.mint, ev.quoteMint8952)   // V5.0.9106 — the coin's quote asset by its own mint, from birth
@@ -726,6 +746,7 @@ object HeliusCurveTape8354 {
                 if (sig.isNotBlank()) keepPaired9515(line, sig, nowMs)
                 // a trade whose quote asset has no price yet is not taped, but the program still named its coin
                 val m = try { ChainLaunchFeed8179.tradeEventMint9105(line) } catch (_: Throwable) { null } ?: continue
+                if (sig.isNotBlank()) LaunchTraded9726.traded(m, nowMs)
                 if (!PumpCurveKeys7269.isPumpMint8658(m) && i in emitted) try { PumpMints9105.confirm9105(m, "PROGRAM_TRADE") } catch (_: Throwable) {}
                 continue
             }
@@ -746,6 +767,7 @@ object HeliusCurveTape8354 {
 
     /** V5.0.9515 — kept paired trades whose quote now has a rate: decoded at that rate and taped as history (never live). */
     private fun replayPaired9515(nowMs: Long) {
+        try { PumpSwapTape8307.warmQuotes9726(nowMs) } catch (_: Throwable) {}   // V5.0.9726 — active quote assets are re-read before their rate lapses
         val due = try { PumpSwapTape8307.duePaired9515(nowMs) } catch (_: Throwable) { emptyList() }
         for ((rate, kept) in due) for (p in kept) try {
             val ev = ChainLaunchFeed8179.decodeTradeEvent8952(p.bytes, replay9515 = true) { rate } ?: continue

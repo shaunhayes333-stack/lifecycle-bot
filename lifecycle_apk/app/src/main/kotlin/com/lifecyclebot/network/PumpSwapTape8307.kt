@@ -148,6 +148,7 @@ object PumpSwapTape8307 {
     }
 
     internal fun quoteRate9100(quote: String, pool: String, nowMs: Long): Double {
+        noteAsked9726(quote, nowMs)
         if (quote == ChainLaunchFeed8179.USDC_8179 || quote == ChainLaunchFeed8179.USDT_8179) {
             val usd = com.lifecyclebot.engine.WalletManager.freshSolPrice8163(nowMs)
             return rated9515(RATE_STABLE_9515, if (usd.isFinite() && usd > 0) 1.0 / usd else Double.NaN)
@@ -167,6 +168,49 @@ object PumpSwapTape8307 {
             if (own.isFinite() && own > 0.0) return rated9515(RATE_OWN_PRINT_9515, own)
         }
         return rated9515(RATE_NONE_9515, Double.NaN)
+    }
+
+    // ── V5.0.9726 §A_QUOTE_IN_USE_IS_RE_READ_BEFORE_ITS_RATE_LAPSES — owner, 24 Dec: "the tokens paired with stocks and majors
+    //    and other tokens we totally ignore". A rate is good for 60 s and was asked for only after a trade had already missed
+    //    it, so the first trades after every quiet minute were unpriced (24 Dec phone: 1,615 of 5,615 asks found none; rates
+    //    89 to 1,139 s old). Z6QhFE took 4.79 SOL in its first nine seconds and ran x8.85; it was never priced in time. An
+    //    asset asked for in the last ten minutes is now re-read once its rate is 25 s old, through the same batched pool
+    //    reads. No rate is assumed: a failed read still leaves the trade unpriced and kept for replay. ──
+    internal const val WARM_AFTER_MS_9726 = 25_000L
+    private const val WARM_ACTIVE_MS_9726 = 10L * 60_000L
+    private const val WARM_EVERY_MS_9726 = 5_000L
+    private const val WARM_MAX_9726 = 40
+    private val asked9726 = ConcurrentHashMap<String, Long>()
+    private val warmReads9726 = AtomicLong(0L)
+    @Volatile private var warmedAt9726 = 0L
+
+    private fun noteAsked9726(quote: String, nowMs: Long) {
+        if (quote.isBlank() || quote == ChainLaunchFeed8179.WSOL_8179) return
+        if (asked9726.size > 512) asked9726.entries.removeIf { nowMs - it.value > WARM_ACTIVE_MS_9726 }
+        if (asked9726.size <= 1_024 || asked9726.containsKey(quote)) asked9726[quote] = nowMs
+    }
+
+    /** Pure: which of the [asked] quotes to re-read now, the latest used first. */
+    internal fun warmDue9726(asked: Map<String, Long>, nowMs: Long, fresh: (String) -> Boolean): List<String> =
+        asked.entries.filter { nowMs - it.value in 0L..WARM_ACTIVE_MS_9726 && !fresh(it.key) }.sortedByDescending { it.value }.take(WARM_MAX_9726).map { it.key }
+
+    private fun rateFresh9726(quote: String, nowMs: Long): Boolean =
+        quote == ChainLaunchFeed8179.USDC_8179 || quote == ChainLaunchFeed8179.USDT_8179 ||
+            com.lifecyclebot.engine.truth.OnChainDepth8038.freshRead8198(quote, WARM_AFTER_MS_9726, nowMs) != null ||
+            com.lifecyclebot.engine.truth.ConcentratedPrice8418.fresh8418(quote, WARM_AFTER_MS_9726, nowMs) != null ||
+            (QuoteTruth8952.kind8952(quote) == QuoteTruth8952.PUMP &&
+                com.lifecyclebot.engine.truth.CurveReserves7951.priceSolFor7951(quote, nowMs, WARM_AFTER_MS_9726) > 0.0)
+
+    /** HeliusCurveTape8354, at most every [WARM_EVERY_MS_9726]: asks for the pool or curve of each quote asset in use. */
+    internal fun warmQuotes9726(nowMs: Long) {
+        if (nowMs - warmedAt9726 in 0L until WARM_EVERY_MS_9726) return
+        warmedAt9726 = nowMs
+        for (q in warmDue9726(asked9726, nowMs) { rateFresh9726(it, nowMs) }) {
+            warmReads9726.incrementAndGet()
+            if (QuoteTruth8952.kind8952(q) == QuoteTruth8952.PUMP && !PumpCurveKeys7269.isGraduated7392(q))
+                try { com.lifecyclebot.engine.truth.OnChainDepth8038.needCurve8039(q, nowMs) } catch (_: Throwable) {}
+            requestQuoteMarket9101(q, "", nowMs)
+        }
     }
 
     // ── V5.0.9515 §A_PAIRED_QUOTE_IS_PRICED_BY_ITS_OWN_PRINTS — the 14 Dec 22:01 capture: three pump.fun quote coins
@@ -250,7 +294,7 @@ object PumpSwapTape8307 {
     internal fun pairedLine9515(): String = "quoteRateBy9515{" +
         rateBy9515.entries.sortedByDescending { it.value.get() }.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" } +
         "} pairedKept9515{quotes=${synchronized(pairedLock9515) { pairedPrints9515.size }},buffered=${pairedBuffered9515.get()}," +
-        "replayed=${pairedReplayed9515.get()},expired=${pairedExpired9515.get()}}"
+        "replayed=${pairedReplayed9515.get()},expired=${pairedExpired9515.get()}} warmQuotes9726{inUse=${asked9726.size},reads=${warmReads9726.get()}}"
 
 
     private val quoteRequests = java.util.LinkedHashMap<String, Long>()

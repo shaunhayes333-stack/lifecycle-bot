@@ -29,7 +29,9 @@ class Aate8486ReliableSourcesTest {
         assertEquals("hold beat the sale by 5 points", 1.5, ExitRegret7752.profitMult8486(ExitRegret7752.Read7877(20, 10.0, 15.0, 4.0, 0.5)), 1e-9)
         assertEquals("capped", ExitRegret7752.PROFIT_MULT_MAX_8486, ExitRegret7752.profitMult8486(ExitRegret7752.Read7877(20, 10.0, 40.0, 25.0, 0.7)), 1e-9)
         assertEquals("sold before a drop: tighten", 0.9, ExitRegret7752.profitMult8486(ExitRegret7752.Read7877(20, 10.0, 2.0, -8.0, 0.1)), 1e-9)
-        assertTrue(src("engine/CoinExit9452.kt").contains("takeDue9462(g, st.r, try { com.lifecyclebot.engine.truth.ExitRegret7752.profitMultFor7888(lane9462)"))
+        // superseded by V5.0.9726 (R100, owner "no average fucking testing"): the live exit asked for this lane's pooled multiplier
+        val live = src("engine/CoinExit9452.kt")
+        assertFalse(live.contains("ExitRegret7752.profitMultFor7888(") || live.contains("ExitRegret7752.stopMultFor("))
         assertFalse(src("engine/learning/LaneExitTuner.kt").contains("ExitRegret7752.profitMultFor7888(lane)"))
     }
 }

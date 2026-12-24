@@ -151,7 +151,7 @@ object CoinExit9452 {
     // 8 % stop sits inside one sell's impact on a thin curve. Every piece of opportunity evidence the entries rest on was graded
     // with a 15 % stop (the tape's first closes +10-11 % a trade on 12 of 12 days, the launch edge, the hunter's picks; R104).
     // On a runner-doctrine lane the stop now starts at that 15 % (the coin's own swing widens it to 25 %), and on every lane
-    // the stop distance and the +2R take follow the regret book (ExitRegret7752: what the coin did after each of this exit's
+    // the stop distance and the +2R take follow the regret book (until V5.0.9726; ExitRegret7752: what the coin did after each of this exit's
     // own stops and takes, per lane): stops the hold beat get room, takes the price ran past sell later. Pure. ──
     internal const val DOCTRINE_STOP_PCT_9462 = 15.0
     internal const val DOCTRINE_STOP_MAX_PCT_9462 = 25.0
@@ -163,8 +163,13 @@ object CoinExit9452 {
     /** Pure: is the +2R half due at gross [g] with risk [r] once the regret book's target multiplier [takeMult] is applied? */
     fun takeDue9462(g: Double, r: Double, takeMult: Double): Boolean =
         g >= TAKE_R_9452 * r * (if (takeMult.isFinite()) takeMult.coerceIn(0.9, 3.0) else 1.0)
-    private val takeHeldByRegret9462 = AtomicLong(0)
-    private val stopRoom9462 = AtomicLong(0)
+    private val exitsWithFlow9726 = AtomicLong(0)
+    private val exitsBlind9726 = AtomicLong(0)
+
+    /** V5.0.9726 — what the coin's own buyers and sellers were doing when this exit sold it. Recorded, so a hold that follows them can be judged on each coin. */
+    internal fun ownFlow9726(v: com.lifecyclebot.engine.market.BuyerFlow8666.View?): String =
+        if (v == null) "flow60s=NONE" else "flow60s{netSol=${"%.3f".format(java.util.Locale.US, v.netSol60s)} buyShare=${v.buySharePct.toInt()}% " +
+            "buyers=${v.distinctBuyers60s} new15s=${v.newBuyers15s} txPerMin=${v.txPerMin.toInt()}}"
 
     /** V5.0.9636 R191 — a promoted exit arm runs the whole position: the doctrine ladder's rungs wait while it does. */
     private fun promotedOwns9636(): Boolean = try { com.lifecyclebot.engine.truth.ExitPromotion9636.promoted9636() != null } catch (_: Throwable) { false }
@@ -290,8 +295,9 @@ object CoinExit9452 {
         val taken = halfTaken9452(pos.partialSoldPct)
         val lane9462 = try { RunnerDoctrine8584.entryLane8630(ts) } catch (_: Throwable) { "" }
         val rides9462 = try { RunnerDoctrine8584.rides8584(lane9462) } catch (_: Throwable) { false }
-        val stopMult9462 = try { com.lifecyclebot.engine.truth.ExitRegret7752.stopMultFor(lane9462) } catch (_: Throwable) { 1.0 }
-        if (stopMult9462 > 1.0) stopRoom9462.incrementAndGet()
+        // V5.0.9726 — owner: "no average fucking testing". This stop follows this coin's own swing; what a lane's other coins did after
+        // their stops (ExitRegret7752, still recorded) moves nothing here.
+        val stopMult9462 = 1.0
         synchronized(st) {
             if (at < st.seenAt || (at == st.seenAt && g != st.lastGross)) return true
             if (st.seenAt > 0L && at > st.seenAt) {   // V5.0.9587 — one more gap of this coin's own marks
@@ -326,11 +332,6 @@ object CoinExit9452 {
                 nowMs - pos.entryTime, PREFIX_9452 + KIND_STOP_9452, PREFIX_9452 + KIND_TRAIL_9452)
             else if (doctrine9456) decideLoss9456(g, st.r) else decide9452(g, st.peak, st.r, taken)) ?: return true
         if (promoted9636 != null) try { com.lifecyclebot.engine.truth.ExitPromotion9636.noteLiveExit9636() } catch (_: Throwable) {}
-        // V5.0.9462 — the +2R half waits while the regret book says this lane's takes were followed by the price running on
-        if (why.first.removePrefix(PREFIX_9452).startsWith(KIND_TAKE_9452) &&
-            !takeDue9462(g, st.r, try { com.lifecyclebot.engine.truth.ExitRegret7752.profitMultFor7888(lane9462) } catch (_: Throwable) { 1.0 })) {
-            takeHeldByRegret9462.incrementAndGet(); return true
-        }
         val (reason, frac) = why
         synchronized(st) {
             if (st.seenAt != at || pos !== ts.position || k != key(ts)) return true
@@ -346,10 +347,12 @@ object CoinExit9452 {
         val kind = listOf(KIND_BREAKEVEN_9452, KIND_TRAIL_9452, KIND_TAKE_9452, KIND_STOP_9452)
             .first { reason.removePrefix(PREFIX_9452).startsWith(it) }
         exits.getOrPut(kind) { AtomicLong(0) }.incrementAndGet()
+        val flow9726 = try { com.lifecyclebot.engine.market.BuyerFlow8666.read(ts.mint, nowMs) } catch (_: Throwable) { null }
+        (if (flow9726 == null) exitsBlind9726 else exitsWithFlow9726).incrementAndGet()
         try {
             PipelineHealthCollector.labelInc("COINEXIT_${kind}_9452")
             ForensicLogger.lifecycle("COINEXIT_9452", "mint=${ts.mint.take(10)} sym=${ts.symbol} gross=${"%.1f".format(g)}% " +
-                "peak=${"%.1f".format(st.peak)}% R=${"%.1f".format(st.r)} taken=$taken frac=$frac why=$reason")
+                "peak=${"%.1f".format(st.peak)}% R=${"%.1f".format(st.r)} taken=$taken frac=$frac why=$reason ${ownFlow9726(flow9726)}")
         } catch (_: Throwable) {}
         return true
     }
@@ -358,6 +361,6 @@ object CoinExit9452 {
     fun statusLine9452(): String =
         "coinExit9452{held=${held.get()} partialsHeld=${partialsHeld.get()} exits=${exits.entries.sortedBy { it.key }.joinToString(",") { "${it.key}:${it.value.get()}" }} tracked=${states.size} invalidMark9489=${invalidMark9489.get()} " +
             "doctrineLossSideMarks9456=${doctrineMarks9456.get()} notRunningReleased9456=${notRunning9456.get()} ownCadenceKept9587=${ownCadenceKept9587.get()} " +
-            "stop9462{doctrineFloor=${DOCTRINE_STOP_PCT_9462.toInt()}% marksWithRegretRoom=${stopRoom9462.get()} takeHeldByRegret=${takeHeldByRegret9462.get()}}} " +
+            "stop9462{doctrineFloor=${DOCTRINE_STOP_PCT_9462.toInt()}% basis=THIS_COIN_ONLY} exits9726{withOwnFlow=${exitsWithFlow9726.get()} blind=${exitsBlind9726.get()}}} " +
             LiveProfitLock9499.report()
 }

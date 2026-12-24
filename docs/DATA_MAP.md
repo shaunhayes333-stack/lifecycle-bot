@@ -11452,3 +11452,100 @@ Before and after, the 46 matched live lots closed 23 to 24 December, the same mo
 At 0.03 SOL the sum is -0.0765 and at 0.0735 SOL -0.1370. Wins go 12, 15, 16, 17 as the size grows, because the fixed cost is a smaller part of it. The trades themselves lost, so the larger size loses more SOL. This is the owner's choice of stake, not evidence of profit; profit has to come from the entries and exits.
 
 No size cut remains for a losing streak or a drawdown beyond the balance itself falling. Refusals and halts are as before. Report line: `balanceStake9725[…]` gives the balance, the stake, what was sealed and what cut it.
+
+## 5.0.9726. Mayhem coins are banned on the program's own mark (R201)
+
+Owner, 24 December 2026: "mayhem coins are banned because they are shit". Asked "are you sure they are mayhem coins", three independent reads agree:
+
+| Read | Marked coins | Unmarked coins |
+|---|---|---|
+| Field in pump.fun's published program definition | `is_mayhem_mode` true | false |
+| Supply minted, mint account | 100 of 100 at 2.00 billion | 77 of 77 at 1.00 billion or less |
+| Every later trade carries the launch's mark | 1,528 of 1,528 | 649 of 649 |
+
+pump.fun rewrites a marked coin's virtual reserves outside trades, so its price moves with nobody buying. 101 of the 157 pump.fun coins in the phone's 24-hour runner list have the 2 billion supply. None of the 135 coins bought live has. The live losses did not come from Mayhem coins.
+
+Paper did buy them. First admitted verdict per coin in the two hour exports: 614 of 1,508 Mayhem coins were up at the check, 687 of 3,624 others. Paper's win rate was read partly from prices nobody could sell into.
+
+Before: a coin was convicted after its supply read, for live orders only, and two learned rules could pass one. Now `MayhemMark9726` reads the mark from the launch event and from every trade event. A marked coin gets no clock, tape, chart, training row, watchlist place or buy, in paper or live. The two learned rules only count. A held position keeps its prices until it is sold; its real SOL is the event's own figure. Superseded: the owner's earlier "only good mayhem coins can trade".
+
+The hunter's shipped trees were trained on launches that included Mayhem coins. They are not retrained here.
+
+## 5.0.9726. Coins without the pump ending and paired coins are priced from birth (R202, R31)
+
+Owner, 24 December 2026: "theres a whole eco system on pumpfun that we are ignoring. the tokens paired with stocks and majors snd other tokens we totally ignore"; "not all pumpfun coins end in pump anymore either". On chain, 24 December: 308 of 411 launches in five minutes had no `pump` ending.
+
+Replay of 795 launches in nine minutes, coin by coin: 239 Mayhem, 479 never traded (460 paired launches came from one quote coin), 77 left. The two largest runs of the 77 were from the ignored groups.
+
+| Coin | Kind | Run | Wallets |
+|---|---|---|---|
+| `GGdaFnXj` | paired | x6.95 at 117 s | 6 |
+| `GNZCfnWR` | SOL, no `pump` ending | x5.29 at 40 s | 127 |
+| `APhoqK3f` | SOL | x4.81 at 206 s | 450 |
+| `5N52DsEs` | SOL | x4.12 at 339 s | 129 |
+
+Faults and repairs:
+
+- A coin without the ending was filed from PumpPortal's frame with no price and no curve address, and the program's own frame a second later was discarded as a repeat. It now completes the launch (`completeLaunch9726`).
+- A paired launch was never priced at birth. It now is, from its own reserves at its quote asset's chain rate (`pricePaired9726`). With no rate it stays unpriced. A frame that does not state SOL never prices a coin known to be paired.
+- A quote rate lives 60 s and was asked for only after a trade had missed it: 1,615 of 5,615 asks found none. A quote asset used in the last ten minutes is re-read once its rate is 25 s old, at most 40 at a time, by the existing batched reads (`warmQuotes9726`).
+- Three price and volume seeds skipped every paired coin although its prints are taped in SOL. They now read them. `CurveTruth9352` still prices no paired curve.
+- A launch nobody has traded waits for its first trade before it takes a fast-lane turn. It keeps its first heard time. If it is never traded it still counts as never decided, and is also named apart (`untradedLaunches9726`). A silent trade stream holds nothing back.
+
+The 20 SOL price floor is unchanged: all ten coins read below it were Mayhem.
+
+Not shown: that paired or suffix-less coins make money after costs. 15 earlier paired live lots won twice and lost 0.0222 SOL. The hunter's paired picks stay unbought on their own record.
+
+## 5.0.9726. Android's compiler thread keeps up
+
+The 5.0.9723 and 5.0.9725 device runs ended with "global reference table overflow (max=51200)". Android 11 queues a method for compiling each time its counter fills and holds a global reference for each entry (`jit.cc`, `EnqueueCompilationFromNterp`), and the one compiler thread runs at nice 9, below every worker. `CompilerPriority9726` lifts the app's own compiler thread to nice -4 at process start. The device test is unchanged. Whether this ends the overflow is for that test to show. Report: `compilerThread9726{nice=…}`.
+
+## 5.0.9726. The off-pump pocket no longer buys (R179)
+
+The 5.0.9612 exception was graded on the last price each coin showed. Market candles, 24 December, for 39 sampled coins inside the band: 38 pools now hold under $100, and 9 of 20 recorded fifteen-minute wins had stopped trading before the window ended. The coins rose because nobody could sell them. Before: such a coin was admitted ahead of the economics, data and edge steps, and the lane authority's net check did not re-refuse it. Now it is recorded (`offPumpPocket9612` trace, `OFF_PUMP_POCKET_9612` counter) and judged like any other coin. None of the sampled coins was bought live. Lost: any coin of that shape that could have been sold at a profit.
+
+## 5.0.9726. A drained pool is graded at what it pays, and the hunter learns from ordinary coins (R203)
+
+Owner, 18 December 2026: "the grading tools are wrong, so is the trade calculator. i keep saying theres a heap of wrong things and im ignored".
+
+A pool emptied on both sides keeps its token ratio, so a coin nobody could sell was graded at its old price. `OnChainDepth8038.sellableUsd9726` grades a pool holding under 2 SOL at what a 0.02 SOL sale would be paid, and never more than its vault holds. A pool with 2 SOL or more grades exactly as before. While the coin's own pool reads drained, a provider's copy of the old price cannot outrank it; a witnessed print in another pool stands. Grading only: no order, stop or size reads it. A coin whose vault reads exactly zero, or that no source answers, stays unpriced and counted.
+
+The hunter's own training set held Mayhem coins. A row now records whether the program stated the coin is not Mayhem, and only such rows are fitted. Rows filed before 5.0.9726 cannot say so and are left out, so the shipped trees keep picking until 100 or more proven rows over two days exist. The shipped record is labelled as not proof for ordinary coins.
+
+## 5.0.9726. Found is fixed, and tests are read coin by coin (R204)
+
+Owner, 24 December 2026: "when you do these audits your finding issues and ignoring them / moving forward you find thrm you fux thrm - hard rule." Owner, 24 December 2026: "no average fucking testing".
+
+Exits were checked lot by lot on the owner's live buys (one-minute candles, costs included). Neither idea ships.
+
+| Idea, on every lot it touches | Better | Worse | Worst single result |
+|---|---|---|---|
+| Hold a green lot on a 30 % trail, half sold at 2x | 5 | 11 | `EQ4DWJ7m` +7 % becomes a total loss |
+| Buy again when a stopped coin reclaims our price | 3 | 16 | `8atToNdN` total loss |
+
+Listing only the coins that later ran would have made both look good (`4AHTwzXa` +12 % to +87 %, `5f8DVedm` +3 % to +85 %).
+
+The hunter's 14 ordinary SOL picks on the charted coins: `3gGahAkj` rose 875 %, `374JBsRT` 395 %, `9ZzrXMz7` 277 % after the pick, and each then fell about 97 % inside one candle. Its exit booked +35 %, +9 % and -20 %. A wider trail would have ridden those falls.
+
+## 5.0.9726. A held coin is heard to its exit, and its stop is its own (R205, R100)
+
+Owner, 24 December 2026: "holds are meant to ne fluid and metrics and signal aware"; "no average fucking testing".
+
+The live hold read price, the coin's own swing, and a multiplier pooled over its lane (`ExitRegret7752`). It read none of the coin's own buying and selling, and mostly could not have. 93 live lots have a trade tape; 27 show no trade near the buy, and at nearly every replayed exit the coin's last minute was empty. The free stream carries pump.fun's curve only, so a coin that had moved to its PumpSwap pool was heard through the paid stream, which the credit budget cuts.
+
+`HeldTape9726` asks the free node for each held coin with a proven PumpSwap pool. Against the whole PumpSwap stream on 24 December: 228 of 235, 221 of 226 and 187 of 193 trades arrived. All older streams still run. A coin on another program's pool is not covered and stays with the paid stream.
+
+A hold that gives back more while its own buyers lead and less while its sellers lead was replayed on the taped lots and is not shipped: the flow was missing on most. Where it was present results went both ways, coin by coin:
+
+| Coin | Today's rule | Flow hold |
+|---|---|---|
+| `CQLL7xLm` | -21.6 % | -4.9 % |
+| `DCzzuggk` | +10.8 % | +14.8 % |
+| `9MYpp915` | +162.9 % | +169.3 % |
+| `6DHFFGa2` | +22.1 % | +13.8 % |
+| `FrdrprK3` | +3.0 % | -18.4 % |
+
+Each live exit now records its own flow (`COINEXIT_9452 ... flow60s{...}`, `exits9726{withOwnFlow, blind}`), so the rule can be judged coin by coin on heard coins.
+
+The lane multiplier no longer moves a stop, a take or a target. It read 1.00 in the last four reports, so today's levels do not change. The owner's 19 December choice of automatic exit promotion (R191) stands; it has never fired.
+

@@ -86,6 +86,13 @@ object HunterSelf9462 {
         saveSoon9462()
     }
 
+    /** V5.0.9726 — the market family of a row whose coin pump.fun's program stated is not a Mayhem coin. */
+    internal const val ORDINARY_9726 = "PUMP_SOL_ORDINARY_9726"
+    @Volatile private var ordinaryRows9726 = 0
+    internal fun family9726(mint: String): String =
+        if (com.lifecyclebot.network.MayhemMark9726.stated(mint) == false) ORDINARY_9726 else "PUMP_SOL"
+    internal fun ordinary9726(r: Row9462): Boolean = r.observation9465?.marketFamily == ORDINARY_9726
+
     /** The actual scored receipt is the row's identity; repeat checkpoint replay cannot add it twice. Unknown targets stay NaN. */
     internal fun addObservation9465(mint: String, bornMs: Long, score: HunterTape9384.Scored9465,
                                     net: Double, peak: Double, labelAvailableMs: Long, lineNet9470: Double = Double.NaN) {
@@ -100,7 +107,7 @@ object HunterSelf9462 {
         synchronized(rows) {
             if (!rowKeys9465.add(key)) return
             val observation = Observation9465(mint, decision, observed, labelAvailableMs, score.thrIdx, receipt,
-                producer.featureRecipe, TARGET_RECIPE_9465, producer.generation, "PUMP_SOL", timely, x.copyOf(), peak, lineNet9470)
+                producer.featureRecipe, TARGET_RECIPE_9465, producer.generation, family9726(mint), timely, x.copyOf(), peak, lineNet9470)
             rows.add(Row9462(FloatArray(x.size) { x[it].toFloat() }, net.toFloat(), bornMs, observation))
             while (rows.size > MAX_ROWS_9462) rows.removeAt(0).observation9465?.let { rowKeys9465.remove(ObservationKey9465(it.mint, it.receipt)) }
         }
@@ -203,7 +210,7 @@ object HunterSelf9462 {
     internal fun fitCausal9465(data: List<Row9462>, nowMs: Long, shippedPick: (DoubleArray) -> Boolean): Self9462? {
         val compatible = data.filter { r -> r.observation9465?.let { o ->
             o.mint.isNotBlank() && o.receipt.isNotBlank() && o.producerGeneration.isNotBlank() &&
-                o.featureRecipe == FEATURE_RECIPE_9465 && o.targetRecipe == TARGET_RECIPE_9465 && o.marketFamily == "PUMP_SOL" &&
+                o.featureRecipe == FEATURE_RECIPE_9465 && o.targetRecipe == TARGET_RECIPE_9465 && (o.marketFamily == "PUMP_SOL" || o.marketFamily == ORDINARY_9726) &&
                 r.x.size == 45 && o.exactX.size == r.x.size && r.bornMs > 0L && o.decisionMs >= r.bornMs &&
                 o.observedMs >= o.decisionMs && o.labelAvailableMs >= o.observedMs && o.observedMs <= nowMs &&
                 r.x.none { it.isInfinite() } && o.exactX.none { it.isInfinite() } // NaN is the existing model's explicit missing branch
@@ -261,7 +268,10 @@ object HunterSelf9462 {
         newSince.set(0L)
         Thread({
             try {
-                val data = synchronized(rows) { ArrayList(rows) }
+                // V5.0.9726 — only coins the program itself stated are not Mayhem. Rows filed before the mark was read cannot say so.
+                val held9726 = synchronized(rows) { ArrayList(rows) }
+                val data = held9726.filter { ordinary9726(it) }
+                ordinaryRows9726 = data.size
                 val shipped = try { RunnerHunter9230.model9230() } catch (_: Throwable) { null }
                 // superseded by V5.0.9465 — fit9462 row70 remains a historical diagnostic/test, not runtime serving authority.
                 val fit = fitCausal9465(data, System.currentTimeMillis()) { x -> requireNotNull(shipped).predict(x) >= shipped.cut }
@@ -371,7 +381,7 @@ object HunterSelf9462 {
     fun line9462(): String {
         fun st(s: Stat9462) = "n${s.n} won25-200=${s.won25} over200=${s.won200} wins=${s.wins} ordinaryWinMean=${s.ordinaryWinMean}"
         val s = self
-        return "hunterSelf9462{rows=${synchronized(rows) { rows.size }}/${MAX_ROWS_9462} fits=${trainRuns.get()} " +
+        return "hunterSelf9462{rows=${synchronized(rows) { rows.size }}/${MAX_ROWS_9462} ordinaryRowsAtLastFit9726=$ordinaryRows9726 fits=${trainRuns.get()} " +
             (if (s == null) "model=none($lastWhy)" else "serving=${if (s.serving) "SELF" else "SHIPPED"} fitRows=${s.rows} cut=${"%.1f".format(java.util.Locale.US, s.cut)} " +
                 "walkForward{selfPicks ${st(s.picks)} | shippedPicks ${st(s.shipped)} | firstCross ${st(s.all)}}") +
             (s?.validation9465?.let { " causal9465{trainMints=${it.trainMints} testMints=${it.testMints} selected=${it.selected} unknown=${it.unknownSelected}/${it.unknownBaseline}/${it.unknownShipped} lastTrainLabel=${it.lastTrainLabelMs} firstTestDecision=${it.firstTestDecisionMs}}" } ?: "") +

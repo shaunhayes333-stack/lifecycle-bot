@@ -180,6 +180,21 @@ object OnChainDepth8038 {
     fun priceUsd8038(quoteSol: Double, baseTokens: Double, solUsd: Double): Double =
         if (quoteSol > 0.0 && baseTokens > 0.0 && solUsd > 0.0) quoteSol / baseTokens * solUsd else Double.NaN
 
+    /**
+     * V5.0.9726 §A_DRAINED_POOL_IS_GRADED_AT_WHAT_IT_PAYS — owner, 18 Dec: "the grading tools are wrong". Two vaults emptied
+     * together keep their ratio, so a coin nobody could sell was graded at its old price. A grade reads what a small sale
+     * would be paid: the pool's own curve, and never more SOL than its vault holds ([Read.vaultSol]; a virtual quote pays
+     * nobody). A pool holding a hundred sales or more is spot, unchanged. Grading only: no order, stop or sizing path reads it.
+     */
+    internal const val GRADE_SALE_SOL_9726 = 0.02
+    internal fun drained9726(quoteSol: Double, vaultSol: Double = quoteSol): Boolean = quoteSol.isFinite() && vaultSol.isFinite() &&
+        quoteSol >= 0.0 && vaultSol >= 0.0 && (quoteSol < 100.0 * GRADE_SALE_SOL_9726 || vaultSol < GRADE_SALE_SOL_9726)
+    fun sellableUsd9726(quoteSol: Double, baseTokens: Double, solUsd: Double, vaultSol: Double = quoteSol): Double {
+        val px = priceUsd8038(quoteSol, baseTokens, solUsd)
+        if (!px.isFinite() || !drained9726(quoteSol, vaultSol)) return px
+        return px * minOf(quoteSol / (quoteSol + GRADE_SALE_SOL_9726), vaultSol / GRADE_SALE_SOL_9726)
+    }
+
     /** The API claims [CONTRADICTION_MULT_8038]x+ the depth the chain holds. */
     fun liquidityContradicted8038(apiUsd: Double, chainUsd: Double): Boolean =
         apiUsd.isFinite() && chainUsd.isFinite() && apiUsd > 0.0 && chainUsd > 0.0 && apiUsd >= CONTRADICTION_MULT_8038 * chainUsd

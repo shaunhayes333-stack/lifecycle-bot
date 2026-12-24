@@ -155,6 +155,19 @@ object HeardClock9075 {
         if (timed) sweep9075(atMs)
     }
 
+    private val bannedN9726 = AtomicLong(0L)
+    /** V5.0.9726 — set by LaunchTraded9726: is this a launch nobody has traded yet; and the call when such a clock runs out. */
+    @Volatile internal var untradedLaunch9726: ((String, Long) -> Boolean)? = null
+    @Volatile internal var launchExpired9726: ((String) -> Unit)? = null
+
+    /** V5.0.9726 — [mint] is a Mayhem coin: no lane will judge it, so its clock is closed and counted apart, never as a decision. */
+    internal fun banned9726(mint: String, nowMs: Long) {
+        open.compute(mint.trim()) { m, prior ->
+            if (resolved.putIfAbsent(m, nowMs) == null && prior != null) bannedN9726.incrementAndGet()
+            null
+        }
+    }
+
     private fun add9075(src: String, ms: Long) {
         val r = rings.computeIfAbsent(src) { Ring() }
         synchronized(r) { r.ms[(r.n % KEEP_9075).toInt()] = ms; r.n++ }
@@ -281,6 +294,7 @@ object HeardClock9075 {
                         if (!resolved.containsKey(m)) {
                             resolved[m] = nowMs
                             neverN.incrementAndGet()
+                            try { launchExpired9726?.invoke(m) } catch (_: Throwable) {}
                             add9075(h.src, NEVER_9075)
                         }
                         null
@@ -289,6 +303,7 @@ object HeardClock9075 {
                 continue
             }
             if (listener == null || !nudgeDue9079(age) || h.nudge9321.get() != null) continue
+            if (untradedLaunch9726?.invoke(m, nowMs) == true) continue   // V5.0.9726 — its turn comes with its first trade
             if (!h.attempted9321) {
                 if (age <= TARGET_MS_9075 && firstBefore9645(h, timely?.value)) timely = entry
                 if (firstBefore9645(h, oldest?.value)) {
@@ -428,7 +443,7 @@ object HeardClock9075 {
             "noSlotReleased9644=${noSlotReleased9644.get()} alreadyResolved9645=${obsoleteRelease9645.get()} " +
             "listenerReplaced9645=${replacedListener9645.get()} " +
             "fallbackCap9640=1 fallbackFromHeardMs=$FALLBACK_FROM_HEARD_MS_9640 minAfterFirstMs=$MIN_AFTER_FIRST_MS_9640 " +
-            "scope=original_heard_episode}"
+            "scope=original_heard_episode} mayhemClosed9726=${bannedN9726.get()}"
     }
 
     // ── V5.0.9080 §FROM_THE_DECISION_TO_THE_FILL — the spec's entry build: the 5 s acceptance is heard -> decision; what the

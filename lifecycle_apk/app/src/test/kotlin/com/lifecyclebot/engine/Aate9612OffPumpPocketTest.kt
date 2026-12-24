@@ -12,6 +12,9 @@ import java.io.File
 /**
  * V5.0.9612 (R179) — the off-pump pocket buys. Owner's hours export, graded coin by coin on the first decision, one hour on:
  * not a pump.fun mint, cap $10k-$30k, pool $15k-$50k: 69 coins, 43 reached +25 %, 15 +100 %, 3 +800 %, 6 died; every day.
+ *
+ * V5.0.9726 — withdrawn as an admission. Market candles for 51 such coins drawn at random: 50 have an emptied pool and half stopped
+ * trading within 12 minutes, so those gains could not be sold. The band is still recorded; the coin is judged like any other.
  */
 class Aate9612OffPumpPocketTest {
     private val offPump = "So11Pocket9612OffPumpMintAAAAAAAAAAAAAAAAAA"
@@ -34,11 +37,14 @@ class Aate9612OffPumpPocketTest {
         assertFalse("unread", CandidateAdmission8136.inPocket9612(offPump, Double.NaN, 24_000.0))
     }
 
-    @Test fun aLiveCoinInThePocketIsAdmittedPastTheMandateEconomics() {
+    @Test fun aLiveCoinInThePocketIsRecordedAndJudgedLikeAnyOther() {
         val d = CandidateAdmission8136.decide8136(cand())
-        assertEquals(Terminal8136.ADMIT, d.terminal)
-        assertEquals(CandidateAdmission8136.OFF_PUMP_POCKET_9612, d.reason)
-        assertEquals("the send re-checks the uncut lane move, not the cut zero", 19.0, d.expectedNetPct, 1e-9)
+        val outside = CandidateAdmission8136.decide8136(cand(cap = 40_000.0))
+        assertNotEquals("no move of its own, so not admitted", Terminal8136.ADMIT, d.terminal)
+        assertEquals("the same verdict as the same coin outside the band", outside.terminal to outside.reason, d.terminal to d.reason)
+        assertEquals("the lane's own move stands", outside.expectedNetPct, d.expectedNetPct, 1e-9)
+        assertTrue("still on the record", d.trace.any { it.startsWith("offPumpPocket9612") })
+        assertFalse(outside.trace.any { it.startsWith("offPumpPocket9612") })
     }
 
     @Test fun everythingThatStandsFirstStillDoes() {
@@ -53,6 +59,6 @@ class Aate9612OffPumpPocketTest {
         assertFalse(CandidateAdmission8136.offPumpPocket9612(c.copy(structuralRisk = "RUG_PRONE"), true))
         assertFalse(CandidateAdmission8136.offPumpPocket9612(c, false))
         val auth = File("src/main/kotlin/com/lifecyclebot/engine/truth/LaneAuthority8577.kt").readText()
-        assertTrue(auth.contains("d.expectedNetPct <= 0.0 && d.reason != CandidateAdmission8136.OFF_PUMP_POCKET_9612"))
+        assertFalse("no exemption from the net check", auth.contains("OFF_PUMP_POCKET_9612"))
     }
 }

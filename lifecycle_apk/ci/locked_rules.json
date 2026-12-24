@@ -1252,6 +1252,12 @@
           "change": "\"Its own tape\" includes the coin's launch record: the hour volume carried into intake is the larger of TradeTape8100's executed SOL and the launch record's crowd SOL (the program tape writes unwatched launches only there). Pinned lines unchanged.",
           "datamap": "## 5.0.9406. A coin heard trading carries its trades into intake (9406)",
           "approval": "Owner 11 Dec 04:14: \"address all of this now properly\""
+        },
+        {
+          "version": "5.0.9726",
+          "change": "A paired coin carries the hour volume its own tape witnessed: its trades are taped in SOL at its quote asset's chain rate. Its curve price is still not used. Pinned lines unchanged.",
+          "datamap": "## 5.0.9726. Coins without the pump ending and paired coins are priced from birth (R202, R31)",
+          "approval": "Owner, 24 December 2026: \"theres a whole eco system on pumpfun that we are ignoring. the tokens paired with stocks and majors snd other tokens we totally ignore\"; \"not all pumpfun coins end in pump anymore either\"."
         }
       ]
     },
@@ -3242,7 +3248,7 @@
     },
     {
       "id": "R100_ONE_PER_COIN_EXIT_OWNS_LIVE_MEME_9452",
-      "rule": "AMENDED 5.0.9456 (owner 12 Dec 22:48 \"break any locked rule that doesn't make sense\"): on a runner-doctrine lane (RunnerDoctrine8584.rides8584 of the entry lane) CoinExit9452 is the loss side only (stop -R, R starting at 15 % (the coin's own swings widen it to 25 %) and following the lane's exit regret since 5.0.9462, no break-even, no 2R half, no trail of its own) and the 9060 doctrine ladder (TIERS_7967 rungs) and trails (RunnerDoctrine8584.ownExit8630) sell the green side; it holds other exits only while its own mark loop ran for the position in the last 15 s. Other lanes unchanged: One per-coin exit (CoinExit9452) owns every open live meme position the lifecycle hold does not: R from the coin's own 10 s swings (3x median move, 8-15 %), stop -R, break-even after +R, half at +2R, the rest trails max(R, 30 % of the peak gain). Every other ordinary exit is held at the sell doors; integrity, money-safety, manual, reconciler and rotation exits pass. It is graded beside R10 in the shadow book (PC9452).",
+      "rule": "AMENDED 5.0.9456 (owner 12 Dec 22:48 \"break any locked rule that doesn't make sense\"): on a runner-doctrine lane (RunnerDoctrine8584.rides8584 of the entry lane) CoinExit9452 is the loss side only (stop -R, R starting at 15 % (the coin's own swings widen it to 25 %) from this coin alone; the lane's exit regret, followed from 5.0.9462 to 5.0.9725, moves nothing since 5.0.9726, no break-even, no 2R half, no trail of its own) and the 9060 doctrine ladder (TIERS_7967 rungs) and trails (RunnerDoctrine8584.ownExit8630) sell the green side; it holds other exits only while its own mark loop ran for the position in the last 15 s. Other lanes unchanged: One per-coin exit (CoinExit9452) owns every open live meme position the lifecycle hold does not: R from the coin's own 10 s swings (3x median move, 8-15 %), stop -R, break-even after +R, half at +2R, the rest trails max(R, 30 % of the peak gain). Every other ordinary exit is held at the sell doors; integrity, money-safety, manual, reconciler and rotation exits pass. It is graded beside R10 in the shadow book (PC9452).",
       "owner": "Owner 12 Dec: \"it needs wins to be double the size of loses\"; \"just replace it .\"; \"we interpret data incorrectly and grade coins in aggregate data which is wrong\"",
       "evidence": "37 live positions 11-12 Dec closed by ~25 layers, none by R10; payoff 0.58. 31 hold paths: actual -189.1 (0.89), R10 10 s -111.7 (1.36), CoinExit9452 10 s -123.1 (1.22) / at line -70.8 (1.59); vs R10 -0.37 +-0.74 per position (not separated).",
       "datamap": "## 5.0.9452. One per-coin exit owns every live meme position; R10 is replaced live (9452)",
@@ -3290,6 +3296,12 @@
           "change": "Amended: on a doctrine lane the stop starts at 15 % (was the 8-15 % swing clamp: 6 of 6 closes on 13 Dec stopped at R8) and every lane's stop and +2R take follow ExitRegret7752.",
           "datamap": "## 5.0.9462. Every byte has an owner; the hunter trains itself on the tape it trades; stops, takes, the score floor and learned doors start at the design and follow their own target-exit record (9462)",
           "approval": "Owner 13 Dec 01:14 \"do all 4 now plus the issues you find in the data logs\"; 00:33 \"built from a first trade mindset and then self improve from there\""
+        },
+        {
+          "version": "5.0.9726",
+          "change": "Amended: the stop, the +2R take and the plan target follow this coin alone. The lane's pooled exit regret is recorded and moves nothing.",
+          "datamap": "## 5.0.9726. A held coin is heard to its exit, and its stop is its own (R205, R100)",
+          "approval": "Owner, 24 December 2026: \"holds are meant to ne fluid and metrics and signal aware\"; \"no average fucking testing\"."
         }
       ]
     },
@@ -6265,10 +6277,10 @@
     },
     {
       "id": "R179_THE_OFF_PUMP_POCKET_BUYS_9612",
-      "rule": "A LIVE coin that is not a pump.fun mint, with market cap $10k to under $30k and pool $15k to under $50k, with a fresh price and every critical fact read, is admitted as OFF_PUMP_POCKET_9612 ahead of the economics, data and edge steps. Safety including the LP lock, structure, R174, R176 and R177 stand first and are unchanged, as are route, sellability, depth, wallet, position-risk, maximum execution slippage, sizing and exits. The lane's uncut move is carried when the spent-move cut zeroed it; the lane authority's later net check does not re-refuse it.",
+      "rule": "A LIVE coin that is not a pump.fun mint, with market cap $10k to under $30k and pool $15k to under $50k, with a fresh price and every critical fact read, is recorded in the admission trace and counted. It is judged by the same economics, data, edge and lane steps as any other coin. (Until 5.0.9726 it was admitted ahead of them.)",
       "owner": "Owner, 18 December: \"because there are hundreds of tokens a day that run on pumpfun hundreds dude!!! we've build ways to trade all of them\"; \"use the actual full fucking memetrader to back test trades\"; \"we have to work with the trading data not against it\"; \"they can fall 15% dude\".",
       "evidence": "Owner's hours export (aate_hours_9597, 76.7 h, 5,027 coins with a one-hour outcome), first decision per coin, graded on that coin's own readings: a coin that is not a pump.fun mint, with market cap $10k to under $30k and pool $15k to under $50k, was 69 coins; 43 reached +25 % (62 %), 15 reached +100 %, 3 reached +800 %, 6 fell 50 % without reaching +25 % (9 %), 46 were up at one hour, and the share reaching +25 % was above the day's base on every day (per day coins/reached: 10/5, 20/15, 35/21, 4/2). The same band on pump.fun mints: 25 % reached +25 % and 35 % died. Base across all coins: 18 % reach +25 %, 24 % die. Aate9612OffPumpPocketTest.",
-      "datamap": "## 5.0.9612. The off-pump pocket buys (hours export 15-17 Dec, graded coin by coin)",
+      "datamap": "## 5.0.9726. The off-pump pocket no longer buys (R179)",
       "checks": [
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
@@ -6285,6 +6297,12 @@
           "change": "New.",
           "datamap": "## 5.0.9612. The off-pump pocket buys (hours export 15-17 Dec, graded coin by coin)",
           "approval": "Owner, 18 December: \"because there are hundreds of tokens a day that run on pumpfun hundreds dude!!! we've build ways to trade all of them\"; \"use the actual full fucking memetrader to back test trades\"; \"we have to work with the trading data not against it\"; \"they can fall 15% dude\"."
+        },
+        {
+          "version": "5.0.9726",
+          "change": "The admission exception is withdrawn: 38 of 39 sampled coins in the band had their pools emptied. The signal is still recorded.",
+          "datamap": "## 5.0.9726. The off-pump pocket no longer buys (R179)",
+          "approval": "Owner, 24 December 2026: \"you can modify anyrule that is costing money and good trades\"; \"you find thrm you fux thrm - hard rule.\""
         }
       ]
     },
@@ -6905,6 +6923,143 @@
           "change": "New; supersedes R142 and R190 as the live order size.",
           "datamap": "## 5.0.9725. A live buy is 17 % of the balance (R200)",
           "approval": "Owner, 24 December 2026: \"trade sizing is too small. its literally trading with $1\"; then, choosing between 10 %, 17 % and 25 % of the balance after seeing that each larger size lost more on the last 46 live trades: \"17% of balance\"."
+        }
+      ]
+    },
+    {
+      "id": "R201_MAYHEM_BANNED_9726",
+      "rule": "A coin pump.fun marks as Mayhem is never bought, paper or live, and no learned rule can except it. The mark is the program's own, on the launch event and on every trade event; a 2 billion supply still convicts. A marked coin is dropped at its first message: no clock, tape, chart, training row or watchlist place. A position already held keeps its prices until it is sold.",
+      "owner": "Owner, 24 December 2026: \"mayhem coins are banned because they are shit\".",
+      "evidence": "24 December: 100 of 100 marked coins had 2.00 billion minted, 77 of 77 unmarked at most 1.00 billion; 2,177 of 2,177 trades carried their launch's mark; 101 of 157 phone runners were Mayhem, 0 of 135 live coins. Aate9726PumpEcosystemTest.",
+      "datamap": "## 5.0.9726. Mayhem coins are banned on the program's own mark (R201)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+          "contains": "return cycleExit8869(\"MAYHEM_BANNED_9726\")"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/SpikeCapture7943.kt",
+          "contains": "if (com.lifecyclebot.network.MayhemMark9726.banned(ts.mint)) {"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/HeliusCurveTape8354.kt",
+          "contains": "if (dropMayhem9726(mint, ev.mayhem9726))"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9726",
+          "change": "locked",
+          "datamap": "## 5.0.9726. Mayhem coins are banned on the program's own mark (R201)",
+          "approval": "Owner, 24 December 2026: \"mayhem coins are banned because they are shit\"."
+        }
+      ]
+    },
+    {
+      "id": "R202_WHOLE_PUMP_ECOSYSTEM_9726",
+      "rule": "Every coin pump.fun's program launches is a pump.fun coin whatever its address ends in, and a coin paired with a stock, a major or another coin is priced from birth from its own reserves and prints at its quote asset's chain rate. The program's own launch frame completes a launch filed without a price. A quote asset in use is re-read before its rate lapses. No rate is ever assumed: without one the coin stays unpriced.",
+      "owner": "Owner, 24 December 2026: \"theres a whole eco system on pumpfun that we are ignoring. the tokens paired with stocks and majors snd other tokens we totally ignore\"; \"not all pumpfun coins end in pump anymore either\".",
+      "evidence": "24 December: 308 of 411 launches had no pump ending; of 77 real launches in nine minutes the two largest runs were a paired coin (x6.95) and a suffix-less coin (x5.29). Not shown to profit after costs. Aate9726PumpEcosystemTest.",
+      "datamap": "## 5.0.9726. Coins without the pump ending and paired coins are priced from birth (R202, R31)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/PumpFunWS.kt",
+          "contains": "else completeLaunch9726(mint, j)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/OwnFeed9723.kt",
+          "contains": "pricePaired9726(frame, ev, devBuy, nowMs)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/PumpSwapTape8307.kt",
+          "contains": "internal const val WARM_AFTER_MS_9726 = 25_000L"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9726",
+          "change": "locked",
+          "datamap": "## 5.0.9726. Coins without the pump ending and paired coins are priced from birth (R202, R31)",
+          "approval": "Owner, 24 December 2026: \"theres a whole eco system on pumpfun that we are ignoring. the tokens paired with stocks and majors snd other tokens we totally ignore\"; \"not all pumpfun coins end in pump anymore either\"."
+        }
+      ]
+    },
+    {
+      "id": "R203_GRADED_AT_WHAT_IT_PAYS_9726",
+      "rule": "A coin's grade is what a small sale would be paid by its pool: a drained pool is never graded at its leftover token ratio, and a provider's copy of the old price cannot outrank a drained pool. The hunter trains only on coins the program itself stated are not Mayhem. Grading and learning only; no order reads it.",
+      "owner": "Owner, 18 December 2026: \"the grading tools are wrong, so is the trade calculator. i keep saying theres a heap of wrong things and im ignored\".",
+      "evidence": "39 sampled coins in the off-pump band: 38 pools emptied, 9 of 20 recorded wins had stopped trading. 142 of the hunter's 218 recorded picks were Mayhem coins. Aate9726GradeAndHunterTest.",
+      "datamap": "## 5.0.9726. A drained pool is graded at what it pays, and the hunter learns from ordinary coins (R203)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/OnChainDepth8038.kt",
+          "contains": "fun sellableUsd9726(quoteSol: Double, baseTokens: Double, solUsd: Double, vaultSol: Double = quoteSol): Double {"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ForwardReturnLabeler7731.kt",
+          "contains": "drainedMark9726(fresh, vault9726)?.let { drainedMarks9726.incrementAndGet(); return it }"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/HunterSelf9462.kt",
+          "contains": "val data = held9726.filter { ordinary9726(it) }"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9726",
+          "change": "locked",
+          "datamap": "## 5.0.9726. A drained pool is graded at what it pays, and the hunter learns from ordinary coins (R203)",
+          "approval": "Owner, 18 December 2026: \"the grading tools are wrong, so is the trade calculator. i keep saying theres a heap of wrong things and im ignored\"."
+        }
+      ]
+    },
+    {
+      "id": "R204_FOUND_IS_FIXED_NO_AVERAGES_9726",
+      "rule": "An issue found in an audit or a test is fixed in the same build; one that cannot be fixed there is named to the owner with the reason, never left unsaid. A trading change is accepted on named coins, each with what was known at its decision and its own result, over every coin the change touches, losers included. An average decides nothing.",
+      "owner": "Owner, 24 December 2026: \"when you do these audits your finding issues and ignoring them / moving forward you find thrm you fux thrm - hard rule.\" Owner, 24 December 2026: \"no average fucking testing\".",
+      "evidence": "Two exit ideas looked good on the coins that ran and were worse on 11 of 16 and 16 of 19 of the lots they touched.",
+      "datamap": "## 5.0.9726. Found is fixed, and tests are read coin by coin (R204)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/HunterSelf9462.kt",
+          "contains": "val data = held9726.filter { ordinary9726(it) }"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9726",
+          "change": "locked",
+          "datamap": "## 5.0.9726. Found is fixed, and tests are read coin by coin (R204)",
+          "approval": "Owner, 24 December 2026: \"when you do these audits your finding issues and ignoring them / moving forward you find thrm you fux thrm - hard rule.\" Owner, 24 December 2026: \"no average fucking testing\"."
+        }
+      ]
+    },
+    {
+      "id": "R205_A_HELD_COIN_IS_HEARD_9726",
+      "rule": "Every held coin with a proven PumpSwap pool has its own trade feed from the free node until it is sold, beside the older streams. Each live exit records the coin's own buying and selling in its last minute, or that none was heard.",
+      "owner": "Owner, 24 December 2026: \"holds are meant to ne fluid and metrics and signal aware\"; \"no average fucking testing\".",
+      "evidence": "228 of 235, 221 of 226 and 187 of 193 trades of three pools arrived per coin, 24 December. Aate9726HeldTapeTest.",
+      "datamap": "## 5.0.9726. A held coin is heard to its exit, and its stop is its own (R205, R100)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/HeliusCurveTape8354.kt",
+          "contains": "HeldTape9726.sync(held, nowMs)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
+          "contains": "${ownFlow9726(flow9726)}"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
+          "contains": "val stopMult9462 = 1.0"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9726",
+          "change": "locked",
+          "datamap": "## 5.0.9726. A held coin is heard to its exit, and its stop is its own (R205, R100)",
+          "approval": "Owner, 24 December 2026: \"holds are meant to ne fluid and metrics and signal aware\"; \"no average fucking testing\"."
         }
       ]
     }

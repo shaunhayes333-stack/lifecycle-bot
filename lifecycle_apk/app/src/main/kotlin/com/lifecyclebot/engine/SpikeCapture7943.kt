@@ -409,9 +409,11 @@ object MayhemMode7943 {
     /** LiveEdgeGate7877: the live refusal for a mayhem coin, or null. */
     /** V5.0.7979 — is this a mayhem-mode coin? Cached supply or the mcap/price-implied supply; no side effects. */
     fun isMayhem7979(ts: TokenState): Boolean {
+        if (com.lifecyclebot.network.MayhemMark9726.banned(ts.mint)) return true   // V5.0.9726 — the program says so
         if (!com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(ts.mint)) return false
         val onChain = try { com.lifecyclebot.engine.truth.OnChainSupplyAuthority7075.supplyOf7075(ts.mint) } catch (_: Throwable) { 0.0 }
         if (onChain > 0.0) return mayhemSupply(onChain)
+        if (com.lifecyclebot.network.MayhemMark9726.stated(ts.mint) == false) return false
         val implied = if (ts.lastMcap > 0.0 && ts.lastPrice > 0.0) ts.lastMcap / ts.lastPrice else 0.0
         return mayhemSupply(implied)
     }
@@ -419,9 +421,16 @@ object MayhemMode7943 {
     private val goodPassed7979 = java.util.concurrent.atomic.AtomicLong(0)
 
     fun liveRefusal(ts: TokenState, nowMs: Long = System.currentTimeMillis()): String? {
+        if (com.lifecyclebot.network.MayhemMark9726.banned(ts.mint)) {   // V5.0.9726 — banned on the program's own mark, no exception
+            refused.incrementAndGet()
+            try { PipelineHealthCollector.labelInc("MAYHEM_MODE_REFUSED_7943") } catch (_: Throwable) {}
+            return "MAYHEM_MODE_7943"
+        }
         if (!com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(ts.mint)) return null
         val onChain = try { com.lifecyclebot.engine.truth.OnChainSupplyAuthority7075.supplyOf7075(ts.mint) } catch (_: Throwable) { 0.0 }
         if (onChain <= 0.0) try { com.lifecyclebot.engine.truth.OnChainSupplyAuthority7075.requestAsync7075(ts.mint) } catch (_: Throwable) {}
+        // V5.0.9726 — the program stated this coin is not Mayhem: nothing to wait for
+        if (onChain <= 0.0 && com.lifecyclebot.network.MayhemMark9726.stated(ts.mint) == false) return null
         val implied = if (ts.lastMcap > 0.0 && ts.lastPrice > 0.0) ts.lastMcap / ts.lastPrice else 0.0
         val since = if (onChain <= 0.0 && mayhemSupply(implied)) {
             if (firstSuspectAt.size > 5_000) firstSuspectAt.clear()
@@ -435,9 +444,8 @@ object MayhemMode7943 {
                 if (try { com.lifecyclebot.engine.truth.SpecialistMiner7972.goodMayhem7979(ts, nowMs) } catch (_: Throwable) { false } ||
                     // V5.0.7996 — or the Mayhem rule's own cell pays on the 4-hour ladder replay.
                     try { com.lifecyclebot.engine.truth.TailHunter7996.goodMayhemTail7996(ts, nowMs) } catch (_: Throwable) { false }) {
+                    // superseded by V5.0.9726 — owner, 24 Dec: "mayhem coins are banned because they are shit". Counted, never let through.
                     goodPassed7979.incrementAndGet()
-                    try { PipelineHealthCollector.labelInc("MAYHEM_GOOD_SPECIALIST_PASSED_7979") } catch (_: Throwable) {}
-                    return null
                 }
                 refused.incrementAndGet()
                 try { PipelineHealthCollector.labelInc("MAYHEM_MODE_REFUSED_7943") } catch (_: Throwable) {}
@@ -454,5 +462,5 @@ object MayhemMode7943 {
         }
     }
 
-    fun statusLine(): String = "refusedOnChain=${refused.get()} waitedUnverified7947=${deferred.get()} clearedAfterWait7947=${cleared.get()} goodPassed7979=${goodPassed7979.get()}"
+    fun statusLine(): String = "refusedOnChain=${refused.get()} waitedUnverified7947=${deferred.get()} clearedAfterWait7947=${cleared.get()} formerExceptionRefused9726=${goodPassed7979.get()}"
 }

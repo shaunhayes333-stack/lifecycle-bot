@@ -128,6 +128,8 @@ object ChainLaunchFeed8179 {
         val quoteMint8952: String = "",
         /** V5.0.9106 — the fees this trade's own event states (CurveFees9106); null when its bytes carry none. */
         val fees9106: CurveFees9106.Stated9106? = null,
+        /** V5.0.9726 — the program's own `mayhem_mode` on this trade; null when the event predates it. */
+        val mayhem9726: Boolean? = null,
     )
 
     // Read-only parsed messages and log metadata support legacy, v0 and v1.
@@ -478,6 +480,7 @@ object ChainLaunchFeed8179 {
             realSol = if (hasReal) u64At8179(b, 113) / 1e9 else Double.NaN,
             realTokens = if (hasReal) u64At8179(b, 121) / 1e6 else Double.NaN,
             fees9106 = CurveFees9106.stated9106(b),
+            mayhem9726 = MayhemMark9726.tradeMark(b),
         )
         val tail = QuoteTruth8952.tail8952(b) ?: return base.also { if (!replay9515) QuoteTruth8952.noteLayout8952(legacy = true) }
         if (!replay9515) QuoteTruth8952.noteLayout8952(legacy = false)
@@ -523,7 +526,9 @@ object ChainLaunchFeed8179 {
                               /** V5.0.8952 — the coin's quote mint at birth ("" when the event predates it). */
                               val quoteMint8952: String = "", val creator: String = "", val timestampSec: Long = 0L,
                               /** V5.0.9723 — the curve's reserves at birth (SOL-side in the quote's units / 1e9) and the coin's supply; NaN when the event predates them. */
-                              val virtualSol9723: Double = Double.NaN, val virtualTokens9723: Double = Double.NaN, val supply9723: Double = Double.NaN)
+                              val virtualSol9723: Double = Double.NaN, val virtualTokens9723: Double = Double.NaN, val supply9723: Double = Double.NaN,
+                              /** V5.0.9726 — the program's own `is_mayhem_mode`; null when the event predates it. */
+                              val mayhem9726: Boolean? = null)
 
     /**
      * Pure (V5.0.8840): pump.fun's CreateEvent — discriminator(8) name string, symbol string, uri string (borsh: u32
@@ -553,8 +558,9 @@ object ChainLaunchFeed8179 {
         val vTokens9723 = if (stated9723) u64At8179(b, off + 40) / 1e6 else Double.NaN
         val vSol9723 = if (stated9723) u64At8179(b, off + 48) / 1e9 else Double.NaN
         val supply9723 = if (stated9723) u64At8179(b, off + 64) / 1e6 else Double.NaN
+        val mayhem9726 = if (b.size > off + 104) MayhemMark9726.mark(b[off + 104]) else null   // after creator(32) five u64 and token_program(32)
         val creator = if (b.size >= off + 32 && (off until off + 32).any { b[it].toInt() != 0 }) key().orEmpty() else ""
-        return CreateEvent8840(name, symbol, uri, mint, curve, user, quote, creator, timestamp, vSol9723, vTokens9723, supply9723)
+        return CreateEvent8840(name, symbol, uri, mint, curve, user, quote, creator, timestamp, vSol9723, vTokens9723, supply9723, mayhem9726)
     }
 
     /** Pure (V5.0.8840): a "Program data: <base64>" log line decoded as a CreateEvent, or null. */
@@ -744,6 +750,7 @@ object ChainLaunchFeed8179 {
 
     fun stop8179() {
         running.set(false)
+        HeldTape9726.stop()   // V5.0.9726
         FreeTape9725.stop()   // V5.0.9725 — the bot stopped: the trade stream ends with the launch feed
         feedEpoch9496.incrementAndGet()
         state = "STOPPED"
@@ -1100,6 +1107,7 @@ object ChainLaunchFeed8179 {
             val ev = decodeTradeEvent8179(bytes) ?: return
             if (ev.mint != mint || !(ev.sol > 0.0)) return
             tradeEvents.incrementAndGet()
+            if (HeliusCurveTape8354.dropMayhem9726(mint, ev.mayhem9726)) return   // V5.0.9726
             val key = com.lifecyclebot.engine.truth.LaunchEvidence8136.dedupKey8136(
                 mint, signature, ev.user, ev.isBuy, ev.sol, ev.virtualSol, ev.virtualTokens,
             )

@@ -41,7 +41,8 @@ object FirePrice9217 {
 
     /** CandidateAdmission8136.candidateFor8136: a pump.fun coin's price from its tape when the tape is newer. True when written. */
     fun refreshFromTape9223(ts: com.lifecyclebot.data.TokenState, nowMs: Long): Boolean = try {
-        if (!com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(ts.mint) || com.lifecyclebot.network.QuoteTruth8952.nonSol8952(ts.mint)) false
+        // V5.0.9726 — a paired coin's prints are taped in SOL at its quote asset's own chain rate: the same newest print prices it
+        if (!com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(ts.mint)) false
         else {
             val last = TradeTape8100.lastPrint8360(ts.mint)
             val usd = last?.takeIf { newerPrint9223(it.second, ts.lastPriceUpdate) }
