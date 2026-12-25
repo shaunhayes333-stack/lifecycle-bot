@@ -80,6 +80,7 @@ object FlatChart8027 {
             flatCandles8076(bars, now, nowMs) && deadTape8476(ts.mint, nowMs) -> {
                 flatRefused.incrementAndGet(); "FLATLINE_8027"
             }
+            quietHour9730(ts, nowMs) -> { quietRefused.incrementAndGet(); QUIET_HOUR_9730 }
             // V5.0.8036 — USDP (CASHGEN, entry "$204M"): a market cap climbing $140M -> $250M in a straight line
             // with no pullback, on depth nowhere near that size, then rugged to -99.99%. Organic charts breathe.
             manufacturedClimb8036(bars.filter { nowMs - it.ts in 0L..CLIMB_WINDOW_MS_8036 }.sortedBy { it.ts }.map { it.priceUsd }) -> {
@@ -111,6 +112,7 @@ object FlatChart8027 {
             deadRunner8027(peak, now) -> "DEAD_RUNNER_8027"
             deadByMemory9031(ts, count = false) -> "DEAD_RUNNER_8027"   // V5.0.9031 — the remembered top (the executor's check counts it)
             flatCandles8076(bars, now, nowMs) && deadTape8476(ts.mint, nowMs) -> "FLATLINE_8027"
+            quietHour9730(ts, nowMs) -> QUIET_HOUR_9730
             else -> null
         }
     }
@@ -139,7 +141,7 @@ object FlatChart8027 {
     internal fun tapeBlindVerdict8539(mint: String, nowMs: Long): Boolean? {
         val seen = com.lifecyclebot.engine.truth.TradeTape8100.executedCount8287(mint, nowMs, 60L * 60_000L)
         if (seen != null && seen > 0) return null
-        val h = try { HandoffRoute8180.tokenFor8180(mint)?.let { t -> synchronized(t.history) { t.history.lastOrNull() } } } catch (_: Throwable) { null }
+        val h = try { HandoffRoute8180.tokenFor8180(mint)?.let { t -> hourRow9730(t, nowMs) } } catch (_: Throwable) { null }
         val dead = venueTradesDead8539(h?.buysH1, h?.sellsH1, h?.volumeH1)
         try { PipelineHealthCollector.labelInc(if (dead) "FLATLINE_TAPE_BLIND_VENUE_QUIET_8539" else "FLATLINE_WAIVED_VENUE_TRADES_8539") } catch (_: Throwable) {}
         return dead
@@ -158,6 +160,52 @@ object FlatChart8027 {
     }
     /** An hour with this much USD volume traded is alive whatever its counted trades. */
     const val DEAD_VOLUME_H1_USD_8539 = 2_000.0
+
+    // ── V5.0.9730 — a coin nobody is trading, read by the dollars its own hour traded ──
+    // FLATLINE needs a price inside 2 % as well, so one stray trade on an empty market passed it. The owner's 110 live buys of
+    // 15-24 December with candles, read one coin at a time, the hour's dollars summed over up to six of each coin's pools: 33
+    // were an hour old or more and had traded under $5,000 in the hour before the buy. 28 of the 33 lost; the five that won
+    // made +6.3, +4.1, +1.8, +1.2 and +0.3 %; none of the eight that doubled was among them. 15-18 December: 20 refused, 17
+    // lost; 23-24 December: 13 refused, 11 lost. An hour that was not read is unread, never quiet; a coin that wakes passes.
+    const val QUIET_HOUR_9730 = "QUIET_HOUR_9730"
+    const val QUIET_HOUR_USD_9730 = 5_000.0
+    private const val HOUR_MS_9730 = 60L * 60_000L
+    private const val HOUR_ROW_MAX_AGE_MS_9730 = 15L * 60_000L
+    private val quietRefused = AtomicLong(0)
+
+    /**
+     * Pure: [c] is a market's rolling reading, at most 15 minutes old. The same field holds one bar's volume in the bars built
+     * from the coin's own trades; only a rolling reading also carries the day's trade counts.
+     */
+    internal fun isHourRow9730(c: Candle, nowMs: Long): Boolean =
+        !c.synthetic && c.buys24h + c.sells24h > 0 && nowMs - c.ts in 0L..HOUR_ROW_MAX_AGE_MS_9730
+
+    private fun hourRow9730(ts: TokenState, nowMs: Long): Candle? =
+        synchronized(ts.history) { ts.history.lastOrNull { isHourRow9730(it, nowMs) } }
+
+    /** Pure: the dollars the hour of [row] traded; null when the row counts trades but carries no volume (unread). */
+    internal fun hourUsd9730(row: Candle?): Double? = when {
+        row == null || !row.volumeH1.isFinite() || row.volumeH1 < 0.0 -> null
+        row.volumeH1 == 0.0 && row.buysH1 + row.sellsH1 > 0 -> null
+        else -> row.volumeH1
+    }
+
+    /**
+     * Pure: [row] shows trades from before its own last hour (so the coin is over an hour old, whatever its birth record says),
+     * and both the market's hour and the coin's own tape ([ownSol] at [solUsd]) are under the bar. Trades on the tape with no
+     * SOL price to value them are unread, so they never call a coin quiet.
+     */
+    internal fun quietHourOf9730(row: Candle?, ownSol: Double, solUsd: Double): Boolean {
+        val usd = hourUsd9730(row) ?: return false
+        if (row == null || row.buys24h + row.sells24h <= row.buysH1 + row.sellsH1 || usd >= QUIET_HOUR_USD_9730) return false
+        if (ownSol == 0.0) return true
+        return ownSol > 0.0 && solUsd > 0.0 && ownSol * solUsd < QUIET_HOUR_USD_9730
+    }
+
+    private fun quietHour9730(ts: TokenState, nowMs: Long): Boolean = try {
+        quietHourOf9730(hourRow9730(ts, nowMs),
+            com.lifecyclebot.engine.truth.TradeTape8100.executedSol9352(ts.mint, nowMs, HOUR_MS_9730), WalletManager.lastKnownSolPrice)
+    } catch (_: Throwable) { false }
 
     private fun deadTapeOnPrints8476(mint: String, nowMs: Long): Boolean = try {
         // V5.0.9727 — trades in enough different minutes prove the tape alive without copying it (that many minutes hold at
@@ -197,5 +245,5 @@ object FlatChart8027 {
     fun thinDepthForCap8036(capUsd: Double, liqUsd: Double): Boolean =
         capUsd.isFinite() && liqUsd.isFinite() && capUsd > 0.0 && liqUsd > 0.0 && capUsd / liqUsd > MAX_CAP_TO_DEPTH_8036
 
-    fun statusLine(): String = "deadRunnerRefused=${deadRefused.get()} flatlineRefused=${flatRefused.get()} manufacturedClimb=${climbRefused.get()} thinDepth=${thinRefused.get()} bar=top>=${DEAD_RATIO.toInt()}x now | ${FLAT_MIN_BARS}+ bars in ${FLAT_WINDOW_MS / 60_000}m inside ${FLAT_RANGE_PCT}%"
+    fun statusLine(): String = "deadRunnerRefused=${deadRefused.get()} flatlineRefused=${flatRefused.get()} quietHourRefused9730=${quietRefused.get()} manufacturedClimb=${climbRefused.get()} thinDepth=${thinRefused.get()} bar=top>=${DEAD_RATIO.toInt()}x now | ${FLAT_MIN_BARS}+ bars in ${FLAT_WINDOW_MS / 60_000}m inside ${FLAT_RANGE_PCT}%"
 }

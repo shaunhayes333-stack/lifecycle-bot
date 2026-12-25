@@ -48,6 +48,19 @@ class Aate9729RowAndAddressTest {
         assertTrue(runCatching { read.getString("absent") }.isFailure)
     }
 
+    @Test fun `a number read from the text is the number the full parse reads`() {
+        same("{\"a\":-0.05,\"b\":0.1,\"c\":-56.3361,\"d\":1.34067e+06,\"e\":-1E-9,\"f\":0.0,\"g\":-0.0,\"h\":123456789012345.6,\"i\":0.30000000000000004," +
+            "\"j\":9007199254740993,\"k\":\"12.5\",\"l\":true,\"m\":false,\"n\":null,\"o\":-7,\"p\":0,\"q\":0.000000000000000000001234}")
+        val random = java.util.Random(9730)
+        repeat(20_000) {
+            val v = (random.nextLong() % 1_000_000_000L) / 1000.0 * Math.pow(10.0, (random.nextInt(13) - 6).toDouble())
+            for (text in listOf(v.toString(), java.math.BigDecimal(v).setScale(5, java.math.RoundingMode.HALF_UP).toPlainString())) {
+                val line = "{\"v\":$text}"
+                assertEquals(text, JSONObject(line).optDouble("v"), ResearchRow9729.of(line).optDouble("v"), 0.0)
+            }
+        }
+    }
+
     @Test fun `a written row becomes a plain object that keeps every field`() {
         val read = ResearchRow9729.of(row)
         read.put("lane", "TREASURY").put("added", 2L)
