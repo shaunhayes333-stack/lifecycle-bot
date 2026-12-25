@@ -304,14 +304,39 @@ object PositionDisplayTruth8078 {
 
     /**
      * V5.0.8128 — a peak may not more than double in one ratchet past +100% on one mark alone (SAC: one tick from
-     * ~0% to +1988%, ~23x the coin's real price). Such a step needs the mark within 25% of a price two independent
-     * feeds agreed on in the last few minutes. A real run climbs through many ratchets, each under the bar.
+     * ~0% to +1988%, ~23x the coin's real price). Such a step needs the mark within 25% of the coin's own executed trades
+     * ([tapeAgrees9729]) or of a price two independent feeds agreed on in the last few minutes. A real run climbs through many ratchets, each under the bar.
      */
     fun peakStepCorroborated8128(mint: String, oldPeakPct: Double, newPeakPct: Double, markUsd: Double): Boolean {
         if (!jumpNeedsCorroboration8128(oldPeakPct, newPeakPct)) return true
+        val now = System.currentTimeMillis()
+        val own9729 = try { tapeAgrees9729(TradeTape8100.prints8128(mint, now, OWN_TRADES_WINDOW_MS_9729), markUsd,
+            com.lifecyclebot.engine.WalletManager.lastKnownSolPrice) } catch (_: Throwable) { false }
+        if (own9729) {
+            try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("PEAK_JUMP_PROVEN_BY_OWN_TRADES_9729") } catch (_: Throwable) {}
+            return true
+        }
         val agreed = try { com.lifecyclebot.network.ParallelMarkFanout7088.corroboratedPrice8128(mint) } catch (_: Throwable) { null }
         return markAgrees8128(markUsd, agreed)
     }
+
+    /** How far back the coin's own executed trades still speak for a new high. */
+    internal const val OWN_TRADES_WINDOW_MS_9729 = 15_000L
+
+    /**
+     * V5.0.9729 §A_RUN_ITS_OWN_TRADES_PROVE_IS_A_RUN — 8128 believed a high that more than doubled between two reads only when two
+     * OUTSIDE feeds agreed on it. A pump coin minutes old is priced by none of them, so a coin that ran while the phone was paused
+     * kept its old peak and its profit lock never armed. The trades that moved it are the better witness: two or more executed
+     * trades at different times in the last [OWN_TRADES_WINDOW_MS_9729], at least one decoded from the chain itself, each within
+     * 25 % of the mark. One tick, one feed's own trades or a unit error still proves nothing.
+     */
+    internal fun tapeAgrees9729(prints: List<TradeTape8100.Print8128>, markUsd: Double, solUsd: Double): Boolean {
+        if (!(markUsd > 0.0) || !markUsd.isFinite() || !(solUsd > 0.0) || !solUsd.isFinite()) return false
+        val near = prints.filter { !it.priceOnly && it.sol >= OWN_TRADE_MIN_SOL_9729 && markAgrees8128(markUsd, it.priceSol * solUsd) }
+        return near.distinctBy { it.atMs }.size >= 2 && near.any {
+            it.source == TradeTape8100.SRC_HELIUS_8169 || it.source == com.lifecyclebot.network.HeliusCurveTape8354.SRC_HELIUS_CURVE_8354 }
+    }
+    private const val OWN_TRADE_MIN_SOL_9729 = 0.02
 
     /** Pure: the step from [oldPeakPct] to [newPeakPct] more than doubles the position's value multiple, past +100%. */
     fun jumpNeedsCorroboration8128(oldPeakPct: Double, newPeakPct: Double): Boolean =

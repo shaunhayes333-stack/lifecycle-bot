@@ -91,6 +91,26 @@ class Aate8419ReturnMagnitudeTest {
         assertNull(CanonicalTradeFinalizedBus6450.economicInvalidReasonForTest6495(event(0.6, 6.0, 600.0, "LIVE", "confirmed_signature")))
     }
 
+    @Test fun a_rug_the_fees_carry_past_total_loss_is_learned_and_an_unexplained_one_is_not_9729() {
+        fun close(gross: Double, fees: Double, basis: Double, quality: String) = event(gross - fees, (gross - fees) / basis,
+            (gross - fees) / basis * 100.0, "LIVE", quality).copy(grossRealizedPnlSol = gross, feesSol = fees)
+        // The live close of 23 Dec: 0.02307689 SOL bought, 0.00011141 back, 0.000121370 of fees = -100.04 %.
+        val rug = close(0.00011141 - 0.02307689, 0.00012137045, 0.02307689, "confirmed_signature")
+        assertTrue(rug.netReturnPct < -100.0001)
+        assertNull(CanonicalTradeFinalizedBus6450.economicInvalidReasonForTest6495(rug))
+        // nothing came back at all
+        assertNull(CanonicalTradeFinalizedBus6450.economicInvalidReasonForTest6495(close(-0.02307689, 0.00012137045, 0.02307689, "confirmed_signature")))
+        // the same cash without a confirmed sale proves nothing
+        assertEquals("RETURN_OUTSIDE_TRAINABLE_RANGE", CanonicalTradeFinalizedBus6450.economicInvalidReasonForTest6495(
+            close(0.00011141 - 0.02307689, 0.00012137045, 0.02307689, "estimated")))
+        // the sale cannot lose more than the coin cost: fees do not explain this one
+        assertEquals("RETURN_OUTSIDE_TRAINABLE_RANGE", CanonicalTradeFinalizedBus6450.economicInvalidReasonForTest6495(
+            close(-0.030, 0.00012137045, 0.02307689, "confirmed_signature")))
+        assertEquals(-100.0, ReturnMagnitude8419.provenCloseForPctBook9729(rug.netReturnPct), 0.0)
+        assertEquals(-42.5, ReturnMagnitude8419.provenCloseForPctBook9729(-42.5), 0.0)
+        assertEquals(900.0, ReturnMagnitude8419.provenCloseForPctBook9729(900.0), 0.0)
+    }
+
     @Test fun the_specialist_miner_books_plus_500_and_plus_600_as_different_records() {
         LearnerAttribution8418.resetForTest8418()
         SpecialistMiner7972.resetForTest7972()

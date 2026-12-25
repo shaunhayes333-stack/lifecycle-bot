@@ -42,7 +42,33 @@ class Aate8985LiveDisciplineTest {
         assertTrue("older than 72 h is out", d.window8985(listOf(doubleArrayOf((now - 73L * 3_600_000L).toDouble(), -50.0)), now).isEmpty())
     }
 
+    /** V5.0.9729 (R194): in the app a door's closes, which are other coins', refuse nothing. */
+    @Test fun aLosingDoorRefusesNoCoinInTheApp() {
+        d.resetForTest8985()
+        listOf(-9.0, -6.0, 4.0, -12.0, -3.0, -8.0).forEachIndexed { i, pct ->
+            val mint = "Mint9729Loss$i"
+            d.discipline8985(cand(mint), admit, now + i)
+            d.onLiveBuy8985(mint, "MOONSHOT", "SPECIFIC_EDGE_PROVEN_8136", now + i)
+            d.onLiveClose8985(mint, pct, now + i + 1)
+        }
+        d.discipline8985(cand("Mint9729Open"), admit, now + 100)
+        d.onLiveBuy8985("Mint9729Open", "MOONSHOT", "SPECIFIC_EDGE_PROVEN_8136", now + 101)
+        assertEquals("the coin is judged on its own facts", Terminal8136.ADMIT, d.discipline8985(cand("Mint9729Second"), admit, now + 102).terminal)
+        val refusedByItsOwnFacts = admit.copy(terminal = Terminal8136.REFUSE, reason = "SAFETY_REFUSED_8136")
+        assertEquals("a refusal on the coin's own facts is untouched", Terminal8136.REFUSE,
+            d.discipline8985(cand("Mint9729Unsafe"), refusedByItsOwnFacts, now + 103).terminal)
+        assertTrue("the record is kept and counted", d.line8985(now + 300).contains("filed=6 ") && d.line8985(now + 300).contains("otherCoinsRecordNotUsed9729="))
+        d.resetForTest8985()
+    }
+
+    /** The mechanism that was retired, exercised with the switch off (as Aate9325LearnedGateOwnerTest does). */
     @Test fun aLosingDoorKeepsOneProbeOpen() {
+        val pooledOnly = com.lifecyclebot.engine.truth.PerCoinTruth9256.pooledRecordOnly9708
+        com.lifecyclebot.engine.truth.PerCoinTruth9256.pooledRecordOnly9708 = false
+        try { losingDoorKeepsOneProbe() } finally { com.lifecyclebot.engine.truth.PerCoinTruth9256.pooledRecordOnly9708 = pooledOnly }
+    }
+
+    private fun losingDoorKeepsOneProbe() {
         d.resetForTest8985()
         // six live closes through MOONSHOT | SPECIFIC_EDGE_PROVEN | LANE_POCKET, all losing
         listOf(-9.0, -6.0, 4.0, -12.0, -3.0, -8.0).forEachIndexed { i, pct ->

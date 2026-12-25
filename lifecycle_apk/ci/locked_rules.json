@@ -1435,6 +1435,12 @@
           "change": "The held move now reaches the route-minimum promotion and the pre-broadcast recheck; the band gap is counted once (R40).",
           "datamap": "## 5.0.9359. The cost test counts the dump gap once",
           "approval": "10 Dec 10:27 owner: \"do all 6\"."
+        },
+        {
+          "version": "5.0.9729",
+          "change": "Superseded in part by S11. The test still reads the held move, but for a coin its own admission passed a cost above the target no longer ends the trade: the size is halved once and quoted again. Downside: some of these buys will lose to their costs. The coins this refused have no fill to replay.",
+          "datamap": "## 5.0.9729. No door, cost or queue speaks for other coins (R194, R214, S11)",
+          "approval": "Owner, AGENTS.md: \"Fees and estimated slippage are execution costs, not evidence that a token will lose.\"; owner, 24 December 2026: \"you can modify anyrule that is costing money and good trades\""
         }
       ]
     },
@@ -3355,6 +3361,12 @@
           "change": "Added (owner 12 Dec, \"Yes, trading first\").",
           "datamap": "## 5.0.9453. Trading first: in LIVE, short on memory, the learning work waits; the unattributed allocation is metered where it runs (9453)",
           "approval": "Owner 12 Dec 20:28 \"its not trading at all\" -> chose \"Yes, trading first\""
+        },
+        {
+          "version": "5.0.9729",
+          "change": "The shadow evidence books follow the price of what they hold, so they fall under this rule's 30 s limit for path work. They were on the 5 minute gap. What only opens paper positions still waits.",
+          "datamap": "## 5.0.9729. A pick is watched until its result, and a loss is a loss (R101, R219)",
+          "approval": "Owner, 24 December 2026: \"fix issues as you find them!!!! hard rule!!! no regressions or over lapping bad cide and patches hard rule!!!! complete all directives when given to an engineering spec hard rule!!! grade coins on their on merits not aggregate data hard rule!\""
         }
       ]
     },
@@ -6825,6 +6837,12 @@
           "change": "No pooled record raises a lane's own bar, marks a coin's score down, keeps a lane paused in live, or earns a veto back through an average.",
           "datamap": "## 5.0.9727. A coin meets its own lane and its own score (R206, R194, R109)",
           "approval": "Owner, 24 December 2026: \"reassess rules as you go\"; \"no average fucking testing\"; the cumulative engineering repair order (\"follow the attached exactly\")."
+        },
+        {
+          "version": "5.0.9729",
+          "change": "LIVE_DOOR_PROVEN_LOSING_8985 was still refusing: it judged a coin by its door's losses on other coins. It now files and grades the coin and does not refuse it. Downside: coins from doors that have lost are bought again, and some will lose.",
+          "datamap": "## 5.0.9729. No door, cost or queue speaks for other coins (R194, R214, S11)",
+          "approval": "Owner, 24 December 2026: \"fix issues as you find them!!!! hard rule!!! no regressions or over lapping bad cide and patches hard rule!!!! complete all directives when given to an engineering spec hard rule!!! grade coins on their on merits not aggregate data hard rule!\""
         }
       ]
     },
@@ -7395,6 +7413,12 @@
           "change": "locked",
           "datamap": "## 5.0.9728. A coin is graded on its own merits (R214)",
           "approval": "Owner, 24 December 2026: \"fix issues as you find them!!!! hard rule!!! no regressions or over lapping bad cide and patches hard rule!!!! complete all directives when given to an engineering spec hard rule!!! grade coins on their on merits not aggregate data hard rule!\""
+        },
+        {
+          "version": "5.0.9729",
+          "change": "Extended to the order in which coins are looked at: a launch is no longer sent to the back of the queue for what other launches did. A pump launch heard from its own feed before its depth is known goes to a decision instead of waiting for a second source.",
+          "datamap": "## 5.0.9729. No door, cost or queue speaks for other coins (R194, R214, S11)",
+          "approval": "Owner, 24 December 2026: \"fix issues as you find them!!!! hard rule!!! no regressions or over lapping bad cide and patches hard rule!!!! complete all directives when given to an engineering spec hard rule!!! grade coins on their on merits not aggregate data hard rule!\""
         }
       ]
     },
@@ -7449,6 +7473,97 @@
           "change": "locked",
           "datamap": "## 5.0.9728. A launch's opening is read where it happened (R216, R20)",
           "approval": "Owner, 24 December 2026: \"the 8dea 8snt more denials is cleaner reads a better more profitable trades\"; \"fix issues as you find them!!!! hard rule!!!\""
+        }
+      ]
+    },
+    {
+      "id": "R217_HEAVY_DATA_OUTSIDE_THE_HEAP_9729",
+      "rule": "A large, long-lived table is held in packed blocks outside the managed heap, with a fixed limit, and gives back exactly what it was given. What a decision does not need is not built.",
+      "owner": "Owner, 25 December 2026: \"the garbage collector needs to be moved to advanced jvm or something else in a new advanced code type thats super smart and uses minimal memory!!!!!  th8s applies to any memory heavy processes. this is a hard directive\"",
+      "evidence": "5.0.9728 report: heap 480 of 512 MB, threads blocked on collection 70 % of the run. About 96 MB of tables moved; a coin check 601 KB before, 407 KB after; 2,545 of 2,545 decisions the same. Aate9729NativeMemoryTest, Aate9729RowAndAddressTest, Aate9729KeptExactTest.",
+      "datamap": "## 5.0.9729. Data the collector never walks (R217)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/NativeMemory9729.kt",
+          "contains": "object NativeMemory9729"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/QuoteTruth8952.kt",
+          "contains": "NativeMemory9729.holder(\"quotePairs\")"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchFacts8840.kt",
+          "contains": "NativeMemory9729.holder(\"creatorHistory\")"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9729",
+          "change": "locked",
+          "datamap": "## 5.0.9729. Data the collector never walks (R217)",
+          "approval": "Owner, 25 December 2026: \"the garbage collector needs to be moved to advanced jvm or something else in a new advanced code type thats super smart and uses minimal memory!!!!!  th8s applies to any memory heavy processes. this is a hard directive\""
+        }
+      ]
+    },
+    {
+      "id": "R218_A_PRICE_KEEPS_ITS_OWN_CLOCK_9729",
+      "rule": "A price carries the time of the trade or account state it came from. An account the chain reports as unchanged keeps its price. A new high that more than doubles is proven by two of the coin's own executed trades, one read from the chain, or by two outside feeds; never by one tick.",
+      "owner": "Owner, 24 December 2026: \"fix issues as you find them!!!! hard rule!!! no regressions or over lapping bad cide and patches hard rule!!!! complete all directives when given to an engineering spec hard rule!!! grade coins on their on merits not aggregate data hard rule!\"",
+      "evidence": "5.0.9728 report: held coins priced late, stops waiting on a quiet coin, and a coin whose real peak was about 8.5 times its price seen by the bot at 3.1 times. Aate9729PriceClockTest, Aate9729ExitTruthTest.",
+      "datamap": "## 5.0.9729. A price keeps its own clock, and a run is proven by its own trades (R218)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/PositionDisplayTruth8078.kt",
+          "contains": "internal fun tapeAgrees9729("
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/CurveTicks7968.kt",
+          "contains": "fun unchangedSince9729("
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CurveReserves7951.kt",
+          "contains": "fun tradeTime9729("
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9729",
+          "change": "locked",
+          "datamap": "## 5.0.9729. A price keeps its own clock, and a run is proven by its own trades (R218)",
+          "approval": "Owner, 24 December 2026: \"fix issues as you find them!!!! hard rule!!! no regressions or over lapping bad cide and patches hard rule!!!! complete all directives when given to an engineering spec hard rule!!! grade coins on their on merits not aggregate data hard rule!\""
+        }
+      ]
+    },
+    {
+      "id": "R219_A_PICK_IS_WATCHED_TO_ITS_RESULT_9729",
+      "rule": "Time in which nobody looked is not a lost price. A live buy is bound to the completed opinion its lane was acting on, never to one finished after the fill. A confirmed total loss that fees carry past -100 % is settled and learned.",
+      "owner": "Owner, 24 December 2026: \"fix issues as you find them!!!! hard rule!!! no regressions or over lapping bad cide and patches hard rule!!!! complete all directives when given to an engineering spec hard rule!!! grade coins on their on merits not aggregate data hard rule!\"",
+      "evidence": "5.0.9728 report: the grading job ran 49 times and was held 1,161 times; 2,310 picks were written off without a price; 9 of 14 closed trades taught no voter; one rug at -100.043 % stayed unresolved. Aate9729KeptExactTest, Aate8419ReturnMagnitudeTest.",
+      "datamap": "## 5.0.9729. A pick is watched until its result, and a loss is a loss (R101, R219)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+          "contains": "LiveFirst9269.mayRunPath9453(\"SHADOW_PATH_9729\", 5_000L)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ShadowPersist8355.kt",
+          "contains": "internal fun unwatched9729("
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/cortex/Cortex7885.kt",
+          "contains": "internal fun hotRead9729("
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalTradeFinalizedBus6450.kt",
+          "contains": "fun feesPastTotalLoss9729("
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9729",
+          "change": "locked",
+          "datamap": "## 5.0.9729. A pick is watched until its result, and a loss is a loss (R101, R219)",
+          "approval": "Owner, 24 December 2026: \"fix issues as you find them!!!! hard rule!!! no regressions or over lapping bad cide and patches hard rule!!!! complete all directives when given to an engineering spec hard rule!!! grade coins on their on merits not aggregate data hard rule!\""
         }
       ]
     }

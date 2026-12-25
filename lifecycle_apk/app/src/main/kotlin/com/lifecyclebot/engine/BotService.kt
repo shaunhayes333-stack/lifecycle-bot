@@ -1778,7 +1778,7 @@ class BotService : Service() {
      * loop. There is at most one worker process-wide, no pending snapshot queue.
      * The generic Executor shadow book stays on its existing serialized path.
      */
-    private fun dispatchShadowEvidenceTicks8372(tokenStatesCopy: Map<String, com.lifecyclebot.data.TokenState>) {
+    private fun dispatchShadowEvidenceTicks8372(tokenStatesCopy: Map<String, com.lifecyclebot.data.TokenState>, pathOnly9729: Boolean = false) {
         val epoch = shadowEvidenceTickEpoch8372.get()
         if (!status.running || stopInProgress || !scope.isActive) return
         if (!shadowEvidenceTickInFlight8372.compareAndSet(false, true)) {
@@ -1805,7 +1805,8 @@ class BotService : Service() {
                     // large shadow sweeps and paper bookkeeping on this single worker.
                     // Scan the live tape first; the families still open PAPER only, and
                     // the existing shadow order and durability barriers remain intact.
-                    try { com.lifecyclebot.engine.truth.MemeStrategies8546.tick8546(tokenStatesCopy, nowShadow7307) }
+                    // V5.0.9729 — a path-only run marks and closes what is open; it opens nothing new.
+                    if (!pathOnly9729) try { com.lifecyclebot.engine.truth.MemeStrategies8546.tick8546(tokenStatesCopy, nowShadow7307) }
                     catch (cancelled: CancellationException) { throw cancelled }
                     catch (_: Throwable) { try { PipelineHealthCollector.labelInc("MEME_FAMILY_TICK_ERROR_8546") } catch (_: Throwable) {} }
                     try { com.lifecyclebot.engine.truth.EvidenceShadow8344.tick8344(tokenStatesCopy, nowShadow7307) }
@@ -22669,6 +22670,8 @@ if (hotExitHandledSweep) {
                     try { markProgress("POST_SUPERVISOR/SHADOW_EVIDENCE_DISPATCH") } catch (_: Throwable) {}
                     // V5.0.9269 — paper and shadow books decide no live trade: in LIVE they run at full cadence only while the heap has room
                     if (cfg.paperMode || LiveFirst9269.mayRun9269("SHADOW_EVIDENCE_8372", 5_000L)) dispatchShadowEvidenceTicks8372(tokenStatesCopy)
+                    // V5.0.9729 — but a pick already open follows a price path, and path work is held 30 s at most, not 5 min
+                    else if (LiveFirst9269.mayRunPath9453("SHADOW_PATH_9729", 5_000L)) dispatchShadowEvidenceTicks8372(tokenStatesCopy, pathOnly9729 = true)
                 } catch (e: Exception) {
                     ErrorLogger.debug("BotService", "Shadow position check error: ${e.message}")
                 }
@@ -26593,7 +26596,12 @@ if (hotExitHandledSweep) {
             // head of every cycle: 5.0.8853 spent about five looks in six on LAUNCH / PEAK / DUMP stage coins (-10 .. -22 %)
             // and one on BASE (+1.0 .. +4.4 %, 12-15 % runners). Once the trajectory record has graded two stages, the same
             // span follows the coin's stage rank on that record (TrajectoryVerdict8855); until then the boosts stand.
-            val stageShare8855 = try {
+            // V5.0.9729 §A_COIN_IS_NOT_LATE_FOR_WHAT_OTHER_COINS_DID (R194) — both ranks below are the average result of OTHER coins:
+            // on 5.0.9728 the stage record read FRESH_LAUNCH=-20 % (last of eight), so a coin seconds old lost its own 510 points and
+            // was looked at after every base and past-peak coin on the list. 5.0.8096 and 5.0.8112 ordered by the coin's own age and
+            // source; with a group's record barred from deciding for a coin, they do again. The records keep being graded.
+            val ownFactsOrder9729 = com.lifecyclebot.engine.truth.PerCoinTruth9256.pooledRecordOnly9708
+            val stageShare8855 = if (ownFactsOrder9729) null else try {
                 com.lifecyclebot.engine.truth.TrajectoryVerdict8855.stageShare8855(
                     com.lifecyclebot.engine.truth.TrajectoryVerdict8855.stageOf8855(ts, nowMs), nowMs)
             } catch (_: Throwable) { null }
@@ -26601,7 +26609,7 @@ if (hotExitHandledSweep) {
                 else freshBoost + sourceBoost
             // V5.0.8895 — and where the coin was minted, its age and its pool, ranked on that book's own forward record
             // (MarketCohort8701.cohortShare8895): the same span again, so the cohorts that pay are looked at first. Order only.
-            val cohortShare8895 = try { com.lifecyclebot.engine.truth.MarketCohort8701.cohortShare8895(ts, nowMs) } catch (_: Throwable) { null }
+            val cohortShare8895 = if (ownFactsOrder9729) null else try { com.lifecyclebot.engine.truth.MarketCohort8701.cohortShare8895(ts, nowMs) } catch (_: Throwable) { null }
             if (cohortShare8895 != null) priority += cohortShare8895 * com.lifecyclebot.engine.truth.TrajectoryVerdict8855.PRIORITY_SPAN_8855
 
             // Keep quality signals, but cap liquidity so giant older pools do

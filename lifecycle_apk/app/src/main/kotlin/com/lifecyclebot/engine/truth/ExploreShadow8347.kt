@@ -121,6 +121,7 @@ object ExploreShadow8347 {
         var lastPx = signalPx
         var lastPxAtMs = atMs
         var restoredAtMs8418 = 0L   // V5.0.8418 — restore time (0 = opened in this process): the lost-mark clock restarts there
+        var lookedAtMs9729 = atMs   // V5.0.9729 — when a tick last looked for this ticket's price
         // V5.0.8355 — persistence state: a leg's tier / peak / trough moved (coalesced write); a leg armed or closed (forced write)
         var dirty8355 = false
         var force8355 = false
@@ -813,6 +814,10 @@ object ExploreShadow8347 {
                     val fresh: Double? = observation?.priceUsd
                     if (observation != null) { t.lastPx = observation.priceUsd; t.lastPxAtMs = observation.observedAtMs }
                     want8360(t.mint, nowMs)   // V5.0.8360 — keep the data side pricing an open ticket
+                    // V5.0.9729 — time in which nobody looked is not time in which the coin had no price (5.0.9728: this tick ran 49
+                    // times and was held 1,161; 2,310 picks were booked LOST_MARK and Cortex read THIN in every lane).
+                    if (ShadowPersist8355.unwatched9729(t.lookedAtMs9729, nowMs, LOST_MARK_MS_8347)) t.restoredAtMs8418 = nowMs
+                    t.lookedAtMs9729 = nowMs
                     // superseded by V5.0.8418 — a restored ticket gets a full lost-mark window after the restart (ShadowPersist8355.lostMark8418)
                     val lost = ShadowPersist8355.lostMark8418(t.lastPxAtMs, t.restoredAtMs8418, nowMs, LOST_MARK_MS_8347)
                     for (leg in t.legs) {

@@ -434,6 +434,14 @@ object LiveRiskPolicy7807 {
         return costVerdict(targetPct - g, costPct - g)
     }
 
+    /**
+     * V5.0.9729 (S11) — may the cost estimate alone refuse this size? A coin holding its own live admission proof was judged net of its
+     * cost there; asking again that its target be twice an estimate that carries a liquidity band's average gap is the generic cutoff
+     * S11 forbids. Such a coin is refused on cost only when its target does not cover the cost at this size, and is halved otherwise.
+     */
+    fun costVetoes9729(admissionProven: Boolean, targetPct: Double, costPct: Double): Boolean =
+        !admissionProven || !targetPct.isFinite() || !costPct.isFinite() || targetPct <= costPct
+
     fun costVerdict(firstTargetPct: Double, roundTripCostPct: Double): CostVerdict {
         if (!firstTargetPct.isFinite() || !roundTripCostPct.isFinite() || roundTripCostPct <= 0.0) return CostVerdict.OK
         return when {
@@ -722,7 +730,10 @@ object LiveRiskPolicy7807 {
         val heldMove9354 = costTarget9354(firstTarget, i.planTargetPct)
         if (heldMove9354 > firstTarget) labels += "COST_TEST_ON_PLAN_TARGET_9354"
         val costMult = when (costVerdictOnce9359(heldMove9354, cost0, i.gapPct9359)) {
-            CostVerdict.PASS -> return Decision(false, 0.0, "COST_CONSUMES_MOVE_7807", labels, stop, cost0, 0.0)
+            CostVerdict.PASS -> {
+                if (costVetoes9729(i.admissionProven8319, heldMove9354, cost0)) return Decision(false, 0.0, "COST_CONSUMES_MOVE_7807", labels, stop, cost0, 0.0)
+                labels += "COST_HIGH_SIZE_HALVED_9729"; COST_REDUCE_MULT_7807
+            }
             CostVerdict.REDUCE -> { labels += "COST_NEAR_MOVE_SIZE_HALVED_7807"; COST_REDUCE_MULT_7807 }
             CostVerdict.OK -> 1.0
         }
@@ -843,6 +854,7 @@ object LiveRiskPolicy7807 {
                 // book envelope and still clear the cost (and the setup's expected return) at THAT size, or it is refused.
                 val envelopeRefusal8153 = SizingNetEdge8153.promotionRefusal8153(
                     executableFloor8269, tradeable8153, laneRoom8153, heldMove9354, minCost7840, gross8606, i.gapPct9359)   // V5.0.9359
+                    ?.takeUnless { it == "ROUTE_MIN_COST_CONSUMES_MOVE_8153" && !costVetoes9729(i.admissionProven8319, heldMove9354, minCost7840) }
                 if (envelopeRefusal8153 != null) {
                     return Decision(false, 0.0, envelopeRefusal8153, labels, stop, minCost7840, total, sizing8094)
                 }
@@ -1254,6 +1266,7 @@ object LiveRiskPolicy7807 {
         val impactOneWay = try { FieldManual7715.impactRoundTripPct(sizeUsd, i.liquidityUsd) / 2.0 } catch (_: Throwable) { 0.0 }
         com.lifecyclebot.engine.SizingQuoteRecheck8153.noteDecision8153(mint, com.lifecyclebot.engine.SizingQuoteRecheck8153.SealedEconomics8153(
             sizeSol = d.sizeSol, expectedGrossPct = i.setupExpectedGrossPct8153, firstTargetPct = d.firstTargetPct8153, gapPct9359 = i.gapPct9359,
+            admissionProven9729 = i.admissionProven8319,
             costPct = costAtSizePct8153(i, d.sizeSol), impactOneWayPct = if (sizeUsd > 0.0 && i.liquidityUsd > 0.0) impactOneWay else Double.NaN,
             priceUsd = i.markPriceUsd8153, atMs = nowMs, lane8198 = i.lane,
         ))

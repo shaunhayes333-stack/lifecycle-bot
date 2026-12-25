@@ -11708,3 +11708,57 @@ Owner, 24 December 2026: "fix issues as you find them!!!! hard rule!!! no regres
 The 68 unresolved lots of the last seven days and two sales with no buy on record stay unresolved: their buys were never written and nothing on file proves them.
 
 Proven by controlled tests and by replay on the test machine. The phone has not run this build.
+
+## 5.0.9729. Data the collector never walks (R217)
+
+Owner, 25 December 2026: "the garbage collector needs to be moved to advanced jvm or something else in a new advanced code type thats super smart and uses minimal memory!!!!!  th8s applies to any memory heavy processes. this is a hard directive"
+
+An Android app cannot replace the system's garbage collector. What it can do is give the collector less to walk.
+
+| Data | Before | After |
+|---|---|---|
+| Pump mints, quote pairs, creator history, labels, launch pages, replay paths and chart rows | about 96 MB of small objects in the heap | packed blocks outside it, each with a limit |
+| One full lane admission (fixture) | 601 KB | 407 KB |
+| The live block (fixture) | 249 KB | 129 KB |
+
+The packed row reader and the full parser agree on 7,495,339 stored fields. 2,545 of 2,545 steady decisions are the same as 5.0.9728. The phone's own figures are not yet known.
+
+## 5.0.9729. A price keeps its own clock, and a run is proven by its own trades (R218)
+
+Owner, 24 December 2026: "fix issues as you find them!!!! hard rule!!! no regressions or over lapping bad cide and patches hard rule!!!! complete all directives when given to an engineering spec hard rule!!! grade coins on their on merits not aggregate data hard rule!"
+
+| Fault | Before | After |
+|---|---|---|
+| A trade's price | stamped when handled | stamped when it traded |
+| A quiet coin | no new trade read as no price | an unchanged account keeps its price |
+| A graduated coin | could be read from its finished curve | read from its own pool |
+| A high that more than doubles | needed two outside feeds, which do not price a coin minutes old | two of its own executed trades, one from the chain, are enough |
+| A sale that expired | still counted as landing | frees the lot at once |
+| A direct build with no answer | held off for a minute | asked again after 2 s |
+
+## 5.0.9729. No door, cost or queue speaks for other coins (R194, R214, S11)
+
+Owner, 24 December 2026: "fix issues as you find them!!!! hard rule!!! no regressions or over lapping bad cide and patches hard rule!!!! complete all directives when given to an engineering spec hard rule!!! grade coins on their on merits not aggregate data hard rule!"
+
+| Door | Before | After |
+|---|---|---|
+| LIVE_DOOR_PROVEN_LOSING_8985 | refused a coin for its door's losses on other coins | files and grades the coin |
+| Cost above target | ended the trade | halves the size once and quotes again |
+| Queue order | up to 1,020 places lost for other launches' results | the coin's own age and facts |
+| A pump launch with no depth figure | waited for a second source | goes to a decision |
+
+Read one coin at a time and left as they are: CURVE_NOBODY_BOUGHT, 17 of 19 lost; CHART_NOT_GREEN, 67 of 75 ended below cost; repeat creators, 19 of 22 lost; snipers, 13 of 13 lost; dumping and unproven, 11 of 12 lost. No graded coin exists for STAGE_LANE_MISFIT, SWING_LANE_ALREADY_RAN or CANONICAL_V3_SCORE_FLOOR_7243, so they are not changed. More coins will now be bought and some will lose. Profit is not shown.
+
+## 5.0.9729. A pick is watched until its result, and a loss is a loss (R101, R219)
+
+Owner, 24 December 2026: "fix issues as you find them!!!! hard rule!!! no regressions or over lapping bad cide and patches hard rule!!!! complete all directives when given to an engineering spec hard rule!!! grade coins on their on merits not aggregate data hard rule!"
+
+| Fault | Before | After |
+|---|---|---|
+| Open picks | priced every 5 minutes under memory pressure; 2,310 written off as having no price | at least every 30 s; unwatched time does not count against them |
+| A live buy's opinion | only one under 5 s old counted; the new one often finished after the fill | the completed opinion its lane was acting on, up to 30 s old |
+| A rug past -100 % by its fees | corrupt, unsettled, not learned | settled and learned as a total loss |
+
+Older lots with no buy on file stay unresolved. An opinion finished after the fill still teaches nothing.
+
+Proven by controlled tests on the test machine. The phone has not run this build.

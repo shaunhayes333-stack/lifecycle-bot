@@ -32161,11 +32161,13 @@ class Executor(
             }
         }
         if (jq7325 == null) {
+            var curveAsked9729 = false
             raydiumBuy7325 = tryRaydiumBuy7325(ts, wallet, sol, tradeKey, submission8397, intent8198)
             if (raydiumBuy7325 != null) return JupiterBuyPreparation8090(directFill = raydiumBuy7325)
             // V5.0.9031 — Jupiter has no quote: a coin on an active pump.fun curve takes the curve route in this same attempt.
             if (pumpNotTried9031.get() == true) {
                 pumpNotTried9031.remove()
+                curveAsked9729 = onActivePumpCurve8693(ts.mint) || localPumpPool9118(ts.mint)
                 pumpAfterNoQuote9031(ts, wallet, effectiveSol, c, tradeKey, intent8198, submission8397)?.let { return JupiterBuyPreparation8090(directFill = it, pumpFill9031 = true) }
             }
             onLog("🚫 BUY ABORTED: all slippage levels failed (${slippageLadder.joinToString()}bps): ${lastQuoteError?.message?.take(80)}", ts.mint)
@@ -32182,8 +32184,9 @@ class Executor(
                 "mint=${ts.mint.take(10)} sol=$sol reason=QUOTE_EXHAUSTED",
             ) } catch (_: Throwable) {}
             try { PipelineHealthCollector.labelInc("JUPITER_QUOTE_FAIL") } catch (_: Throwable) {}
+            // V5.0.9729 — name the leg that ended it: a curve coin's own route was asked after Jupiter and refused or did not fill
             val terminal = "NO_QUOTE:JUPITER_QUOTE_EXHAUSTED"
-            buyTerminalFail("BUY_TERMINAL_ROUTE_FAIL:$terminal")
+            buyTerminalFail("BUY_TERMINAL_ROUTE_FAIL:" + if (curveAsked9729) "NO_QUOTE:CURVE_ROUTE_DID_NOT_FILL" else terminal)
             return null
         }
 

@@ -138,7 +138,7 @@ object CanonicalTradeFinalizedBus6450 {
         if (kotlin.math.abs(event.netReturnPct - expectedPct) > pctTolerance) return "RETURN_FRACTION_PCT_MISMATCH"
         val feeTolerance = maxOf(0.000001, kotlin.math.abs(event.grossRealizedPnlSol) * 0.01)
         if (kotlin.math.abs((event.grossRealizedPnlSol - event.feesSol) - event.netRealizedPnlSol) > feeTolerance) return "NET_GROSS_FEE_MISMATCH"
-        if (event.netReturnPct < com.lifecyclebot.engine.LearningPnlSanitizer.MIN_TRAINABLE_PNL_PCT) return "RETURN_OUTSIDE_TRAINABLE_RANGE"
+        if (event.netReturnPct < com.lifecyclebot.engine.LearningPnlSanitizer.MIN_TRAINABLE_PNL_PCT && !feesPastTotalLoss9729(event)) return "RETURN_OUTSIDE_TRAINABLE_RANGE"
         // V5.0.8419 §CLASSIFY_DONT_CLAMP — a return above the trainable ceiling: a unit break (its implied basis is dust) is
         // corrupt by name; otherwise a chain-finalized / reconciled close is an on-chain fact and trains at its full value
         // (owner: no win caps on chain-provable data), and only an UNVERIFIED close is still quarantined above the ceiling.
@@ -160,6 +160,20 @@ object CanonicalTradeFinalizedBus6450 {
     }
 
     internal fun economicInvalidReasonForTest6495(event: Event): String? = economicInvalidReason6495(event)
+
+    /**
+     * V5.0.9729 §A_RUG_IS_A_LOSS_NOT_A_BROKEN_ROW — the entry basis excludes the entry fees, so a coin that went to nothing closes a
+     * little BELOW -100 % of it: 0.02307689 SOL bought, 0.00011141 back, 0.00012137 of fees is -100.04 %. That close was filed as
+     * corrupt, no learner saw it and the lot stayed UNRESOLVED: the worst outcomes were the ones left out of every record. A
+     * confirmed live close is a total loss when the sale itself returned something (or nothing) and the fees alone carry it past the
+     * basis. A return the fees do not explain is still a unit break and still refused.
+     */
+    internal fun feesPastTotalLoss9729(event: Event): Boolean {
+        if (!chainFinalized8419(event.economicFinality) || event.feesSol <= 0.0 || event.returnFraction >= 0.0) return false
+        val basis = event.netRealizedPnlSol / event.returnFraction
+        if (!basis.isFinite() || basis <= 0.0) return false
+        return event.grossRealizedPnlSol >= -basis - 1e-9 && event.netRealizedPnlSol >= -basis - event.feesSol - 1e-9
+    }
 
     /** Pure (V5.0.8419): is [economicFinality] a chain-proven LIVE terminal (signed transaction confirmed / wallet delta reconciled)? */
     fun chainFinalized8419(economicFinality: String): Boolean =

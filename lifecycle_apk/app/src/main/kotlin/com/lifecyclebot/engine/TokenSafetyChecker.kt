@@ -543,10 +543,6 @@ class TokenSafetyChecker(private val cfg: () -> BotConfig) {
                 liquidityObservedAtMs8522 > 0L && System.currentTimeMillis() - liquidityObservedAtMs8522 in 0L..120_000L
         }
 
-        // V5.0.9729 — the mint account is read beside RugCheck, not after it: both the opinion below and the authority check join this
-        // read (one ask a coin, OnChainMintAuthorityProof7248), so a slow RugCheck no longer adds its wait to the chain's.
-        com.lifecyclebot.engine.truth.HedgedAsk9729.beside { checkMintFreezeViaRpc(mint) }
-
         // ── 1. Rugcheck
         // V5.0.9112 — RugCheck gave nothing: the mint account's own checks and GoPlus form the report (SafetyOpinion9112)
         val rugcheck = (fetchRugcheck(mint) ?: try {
@@ -1287,6 +1283,9 @@ class TokenSafetyChecker(private val cfg: () -> BotConfig) {
     }
 
     private fun fetchRugcheck(mint: String): JSONObject? {
+        // V5.0.9729 — the mint account is read beside RugCheck, not after it: the opinion and the authority check that follow join this
+        // read (one ask a coin, OnChainMintAuthorityProof7248), so a slow RugCheck no longer adds its wait to the chain's.
+        com.lifecyclebot.engine.truth.HedgedAsk9729.beside { checkMintFreezeViaRpc(mint) }
         val url = "https://api.rugcheck.xyz/v1/tokens/$mint/report"
         val maxRetries = 3
         val retryDelayMs = 500L

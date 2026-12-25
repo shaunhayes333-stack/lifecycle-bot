@@ -2443,16 +2443,22 @@ object Cortex7885 {
      */
     private val priorityPool8653: java.util.concurrent.ThreadPoolExecutor = java.util.concurrent.ThreadPoolExecutor(
         1, 1, 30L, java.util.concurrent.TimeUnit.SECONDS, java.util.concurrent.ArrayBlockingQueue(16),
-        { r -> Thread(r, "cortex-live-entry-8653").apply { isDaemon = true; priority = Thread.MIN_PRIORITY } },
+        { r -> Thread(r, "cortex-live-entry-8653").apply { isDaemon = true; priority = Thread.NORM_PRIORITY - 1 } },   // V5.0.9729 — it has to finish before the fill (was MIN_PRIORITY)
         java.util.concurrent.ThreadPoolExecutor.AbortPolicy(),
     ).also { com.lifecyclebot.util.IdleThreads9728.release(it) }
     private val priorityQueued8653 = ConcurrentHashMap.newKeySet<String>()
+
+    /** Pure (V5.0.9729): does a completed read from [readAtMs] still stand for a buy decided at [nowMs]? Never one from the future. */
+    internal fun hotRead9729(readAtMs: Long, nowMs: Long): Boolean = nowMs - readAtMs in 0L..CANDIDATE_READ_MAX_AGE_MS_8654
 
     fun scheduleLiveExecutionRead8653(ts: TokenState, laneRaw: String, candidateVersion: Long, nowMs: Long): Boolean {
         if (VOTER_GRAPH_RETIRED_8623 || ts.mint.isBlank() || candidateVersion <= 0L) return false
         val lane = canon(laneRaw)
         val key = "${ts.mint}|$lane"
-        val hot = assessCache[key]?.takeIf { nowMs - it.atMs in 0L..5_000L }
+        // V5.0.9729 — an opinion the coin's lanes are still acting on ([CANDIDATE_READ_MAX_AGE_MS_8654], well inside ASSESS_TTL_MS)
+        // is this buy's own pre-entry read. Only one 5 s old counted, so 104 buys queued a new one and 2 used what stood; 9 of the
+        // 14 closed trades then had a read finished after their fill, refused, and taught no voter anything (5.0.9728).
+        val hot = assessCache[key]?.takeIf { hotRead9729(it.atMs, nowMs) }
         if (hot != null) {
             registerCandidateRead8654(ts.mint, "LIVE", lane, candidateVersion, hot)
             noteEntryRead(ts.mint, false, hot, nowMs)

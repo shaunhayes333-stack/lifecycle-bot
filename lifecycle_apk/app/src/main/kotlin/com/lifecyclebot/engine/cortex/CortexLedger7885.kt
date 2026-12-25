@@ -54,6 +54,12 @@ class CortexLedger7885(
             return sb.toString()
         }
 
+        internal fun ledgerInto9729(key: String, ledger: CortexLedger7885, into: com.lifecyclebot.engine.truth.NativeText9729) {
+            val sb = into.buffer()
+            sb.append('{'); quote9028(sb, key); sb.append(':')
+            ledger.appendJson9028(sb) { into.drain() }
+        }
+
         /**
          * V5.0.9729 — [withLedger9028]'s text, member by member into [into] (outside the heap) instead of one buffer of the whole
          * snapshot and its String copy. [ledger] null: the ledger's own text is already in [into] ([ledgerInto9729]).
@@ -64,12 +70,6 @@ class CortexLedger7885(
             val r = rest.toString()
             if (r.length > 2) into.write(",").write(r.subSequence(1, r.length)) else into.write("}")
             return into.close()
-        }
-
-        internal fun ledgerInto9729(key: String, ledger: CortexLedger7885, into: com.lifecyclebot.engine.truth.NativeText9729) {
-            val sb = into.buffer()
-            sb.append('{'); quote9028(sb, key); sb.append(':')
-            ledger.appendJson9028(sb) { into.drain() }
         }
 
         /** Pure: the buffer to open for the next snapshot after one of [lastLen] characters (an eighth of headroom). */

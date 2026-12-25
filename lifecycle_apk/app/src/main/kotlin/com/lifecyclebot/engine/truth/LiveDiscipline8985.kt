@@ -52,6 +52,7 @@ object LiveDiscipline8985 {
     private val held = ConcurrentHashMap<String, String>()
     private val probes = AtomicLong(0)
     private val refused = AtomicLong(0)
+    private val stoodAside9729 = AtomicLong(0)   // V5.0.9729 — coins the losing record of a door would have refused, and did not
     /** V5.0.9179 — admissions judged on their own door only ([ownDoorOnly9177]), so the report shows the rule acting. */
     private val ownDoor9177 = AtomicLong(0)
     private val filed = AtomicLong(0)
@@ -166,7 +167,14 @@ object LiveDiscipline8985 {
         val coarse = coarse8985(c.lane, d.reason)
         val judged = if (ownDoorOnly9177(c.marketCell8723?.kind)) fine.also { ownDoor9177.incrementAndGet() } else judgedKey8985(fine, coarse, nowMs)   // V5.0.9177
         val xs = windowOf(judged, nowMs)
-        if (provenLosing8985(xs) && openThrough8985(judged) > 0) {
+        // V5.0.9729 (R194, R214) — the closes of a door are the closes of OTHER coins, so they refuse no coin. 9708 left this door out
+        // of its list. 25 Dec: 6jWn6h passed MOONSHOT's own admission at a $2.9k cap, was refused here alone and ran +882 %.
+        // The door keeps its record and is counted; the coin is judged on its own facts by every gate before and after this one.
+        val otherCoinsOnly9729 = PerCoinTruth9256.pooledRecordOnly9708
+        if (provenLosing8985(xs) && openThrough8985(judged) > 0 && otherCoinsOnly9729) {
+            stoodAside9729.incrementAndGet()
+            try { PipelineHealthCollector.labelInc("POOLED_RECORD_ONLY_9708_$REASON_8985") } catch (_: Throwable) {}
+        } else if (provenLosing8985(xs) && openThrough8985(judged) > 0) {
             refused.incrementAndGet()
             try { PipelineHealthCollector.labelInc("${REASON_8985}_${judged.take(80)}") } catch (_: Throwable) {}
             val (m, se) = meanSe8985(xs)
@@ -325,7 +333,7 @@ object LiveDiscipline8985 {
             val mint = row?.mint ?: receipt.split('\u0001').getOrNull(3) ?: id
             "$id/$mint=${row?.reason ?: "AWAITING_RECONCILE"}"
         }
-        return "liveDiscipline8985[filed=${filed.get()} unattributed=${unattributed.get()} held=${held.size} probes=${probes.get()} refused=${refused.get()} ownDoorOnly9177=${ownDoor9177.get()} " +
+        return "liveDiscipline8985[filed=${filed.get()} unattributed=${unattributed.get()} held=${held.size} probes=${probes.get()} refused=${refused.get()} otherCoinsRecordNotUsed9729=${stoodAside9729.get()} ownDoorOnly9177=${ownDoor9177.get()} " +
             "inventoryAgeMs=${if (check.checkedAt > 0L) nowMs - check.checkedAt else -1L} probes9224{$probeRows} doors{$body} rule=each LIVE admission is filed under its door (reason + evidence carried); a door whose last $WINDOW_N_8985 live closes " +
             "(72 h, n>=$MIN_N_8985) are mean+SE<0 keeps one probe position open at a time, the rest refused until its record stops proving a loss]"
     }

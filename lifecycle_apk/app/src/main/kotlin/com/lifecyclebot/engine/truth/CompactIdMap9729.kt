@@ -73,6 +73,8 @@ internal class CompactIdMap9729 {
         return out
     }
 
+    private fun drop(id: String): Boolean = remove(id) != null
+
     /** The same rows as a mutable set of ids (iteration walks a copy). */
     fun asSet(): MutableSet<String> = object : AbstractMutableSet<String>() {
         override val size: Int get() = this@CompactIdMap9729.size
@@ -80,14 +82,14 @@ internal class CompactIdMap9729 {
         override fun add(element: String): Boolean = synchronized(this@CompactIdMap9729) {
             if (containsKey(element)) false else { put(element, ""); true }
         }
-        override fun remove(element: String): Boolean = this@CompactIdMap9729.remove(element) != null
+        override fun remove(element: String): Boolean = drop(element)
         override fun iterator(): MutableIterator<String> {
             val copy = idSet().iterator()
             return object : MutableIterator<String> {
                 private var last: String? = null
                 override fun hasNext() = copy.hasNext()
                 override fun next() = copy.next().also { last = it }
-                override fun remove() { last?.let { this@CompactIdMap9729.remove(it) } }
+                override fun remove() { last?.let { drop(it) } }
             }
         }
     }
