@@ -66,10 +66,14 @@ object TokenAccountsStream9216 {
      * The token accounts of a getTokenAccountsByOwner (jsonParsed) response that hold a balance, read from [stream].
      * Throws what the decoder throws on a body that is not that response; the caller treats it as a failed read.
      */
+    fun read9216(stream: java.io.InputStream): List<Holding> = readAnswered9732(stream) ?: emptyList()
+
+    /** V5.0.9732 — as [read9216], but null when the body carries no result (an RPC error): that is no answer, not an empty wallet. */
     @OptIn(ExperimentalSerializationApi::class)
-    fun read9216(stream: java.io.InputStream): List<Holding> {
+    fun readAnswered9732(stream: java.io.InputStream): List<Holding>? {
         val rpc = json.decodeFromStream(Rpc.serializer(), stream)
-        val items = rpc.result?.value ?: emptyList()
+        val result: Result? = rpc.result
+        val items: List<Item> = (result ?: return null).value
         val out = ArrayList<Holding>()
         for (item in items) {
             val d = item.account?.data ?: continue

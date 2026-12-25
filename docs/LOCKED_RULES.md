@@ -878,3 +878,7 @@ Changed with these on the same authority: R36, R101, R194 and R214, each with it
 ## R224. Each ticket and each reading stands on its own
 
 Owner, 25 December 2026: "thats already getting done pick ten others"; "push to main". A ticket is judged on its own sealed size and share, never on another lane's or ticket's. A tape on which nobody holds anything is no holder reading. A launch curve the custody reader can still prove waits; it is not called unreadable. A runner bank proven net is not refused again on an estimate.
+
+## R225. A refused read is not an answer
+
+Owner, 25 December 2026: "do another 10?", after "push to main". A read nobody answered is never recorded as an answer: a tracked wallet keeps its last snapshot, a coin is not shut out of a supply read, and a header lookup does not lock the price feed. What a tracked wallet already held at the first look is not a new buy.

@@ -11779,3 +11779,18 @@ Source: the 25 December phone report of 5.0.9729. Each line is one item of the m
 - **Refusal anchor (R011, 78jVSG).** A buy ended because the price ran up keeps the price it was approved at. Recording only; it refuses nothing.
 
 Stops, stake share, holder limits, market-cap floor and lock levels are unchanged. The phone has not run this build and no profit is claimed.
+
+## 5.0.9732. A refused read is not an answer: ten more register items (R225)
+
+Source: the 25 December phone report of 5.0.9729. That day was past its data cap (11,457 MB of 10,000), so reads the budget calls research were refused on the phone. Several readers took a refusal for an answer.
+
+- **Tracked wallets (R028, R029, R018).** `InsiderWalletTracker` read a refused request as an empty wallet: every holding "closed", then every holding over $500 "opened" at the next good read, which fires a copy buy. No answer now keeps the last snapshot, the first look after a start is a baseline, and the read asks `KeylessRpc8359`'s limiter first.
+- **Insider voter (R039).** `getInsiderScore` reads a sorted table of the mints a wallet held over $100, kept for up to 15 minutes, instead of walking 44,142 rows a coin that were dropped 60 s after each scan.
+- **Blind wallet (R032, NeeDoh, E7j5X6).** `WALLET_BLIND_8074` still refuses; it now also asks for the wallet read, at most every 5 s.
+- **Log (R017).** One component writes at most 20 INFO rows a second. 247,883 rows in 20 minutes went into a table of 500.
+- **Birth read (R038).** The create-only account is asked for 200 rows, not the 1,000 the budget holds back. 4,023 asks had found nothing.
+- **Chart of a coin first heard late (R034, zANT, 4i3YcS).** A near-decision or held coin with under 3 real bars reads its swap history as the buy door does, at most 40 coins an hour.
+- **Supply batch (R016).** An unanswered batch gives its coins back and rests; it had failed 108 of 108 and shut its coins out for ten minutes each time.
+- **DexScreener lookups (R030).** Dex Paid, boosts and profiles carry their own health label, not the price feed's, and the orders worker rests 30 s after a refusal.
+
+No stop, stake, holder limit, market-cap floor, lock level or data cap changed. The phone has not run this build and no profit is claimed.

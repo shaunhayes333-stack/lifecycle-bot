@@ -172,11 +172,31 @@ object DexScreenerSocialSource {
         } catch (_: Throwable) { orderWorker8809.set(false) }
     }
 
+    /**
+     * V5.0.9732 (R030) §A_HEADER_LOOKUP_DOES_NOT_LOCK_THE_PRICE_FEED — phone, 25 Dec (5.0.9729): 528 of 712 Dex Paid lookups failed, one every
+     * 1.5 s straight through each refusal, and 446 more coins were pushed out of the queue meanwhile. Their failures were filed
+     * under "dexscreener", the label the pair lookups that price coins back off on. They now carry their own label, and a
+     * refusal rests this worker for [ORDER_REST_MS_9732] with the coin put back at the front.
+     */
+    internal const val HEALTH_HOST_9732 = "dexscreener_social"
+    internal const val ORDER_REST_MS_9732 = 30_000L
+    @Volatile private var ordersRestUntilMs9732 = 0L
+    private val ordersRests9732 = java.util.concurrent.atomic.AtomicLong(0L)
+    internal fun ordersRefused9732(mint: String, nowMs: Long) {
+        ordersRestUntilMs9732 = nowMs + ORDER_REST_MS_9732
+        ordersRests9732.incrementAndGet()
+        synchronized(orderQueue8809) { orderQueue8809.addFirst(mint); while (orderQueue8809.size > ORDER_QUEUE_MAX_8809) { orderQueue8809.removeLast(); ordersDropped8809.incrementAndGet() } }
+    }
+    internal fun ordersResting9732(nowMs: Long): Boolean = nowMs < ordersRestUntilMs9732
+
     private fun drainOrders8809() {
         while (true) {
+            if (ordersResting9732(System.currentTimeMillis())) return   // the next coin under decision starts the worker again
             val mint = synchronized(orderQueue8809) { orderQueue8809.pollFirst() } ?: return
             ordersAsked8809.incrementAndGet()
-            val got = try { parseOrders8809(getBody8809("$BASE/orders/v1/solana/$mint")) } catch (_: Throwable) { null }
+            val body9732 = try { getBody8809("$BASE/orders/v1/solana/$mint") } catch (_: Throwable) { null }
+            if (body9732 == null) { ordersFailed8809.incrementAndGet(); ordersRefused9732(mint, System.currentTimeMillis()); return }
+            val got = try { parseOrders8809(body9732) } catch (_: Throwable) { null }
             if (got == null) ordersFailed8809.incrementAndGet()
             else {
                 ordersAnswered8809.incrementAndGet()
@@ -189,12 +209,12 @@ object DexScreenerSocialSource {
 
     private fun getBody8809(url: String): String? {
         val req = Request.Builder().url(url).header("Accept", "application/json").build()
-        return HealthAwareHttp.execute(http, req, host = "dexscreener").use { r -> if (r.isSuccessful) r.body?.string() else null }
+        return HealthAwareHttp.execute(http, req, host = HEALTH_HOST_9732).use { r -> if (r.isSuccessful) r.body?.string() else null }
     }
 
     fun statusLine8809(): String = "dexSocial8809[cached=${cache.size} pairsObserved=${pairsObserved8809.get()} orders{asked=${ordersAsked8809.get()} " +
         "answered=${ordersAnswered8809.get()} paid=${ordersPaid8809.get()} failed=${ordersFailed8809.get()} queued=${synchronized(orderQueue8809) { orderQueue8809.size }} " +
-        "dropped=${ordersDropped8809.get()}} rule=socials and boosts from every served pair; Dex Paid from the orders endpoint, one paced call per coin under decision]"
+        "dropped=${ordersDropped8809.get()} rests9732=${ordersRests9732.get()}} rule=socials and boosts from every served pair; Dex Paid from the orders endpoint, one paced call per coin under decision]"
 
     private fun refreshIfDue() {
         val now = System.currentTimeMillis()
@@ -274,7 +294,7 @@ object DexScreenerSocialSource {
     private fun getArray(url: String): JSONArray? {
         val req = Request.Builder().url(url)
             .header("Accept", "application/json").build()
-        val resp = HealthAwareHttp.execute(http, req, host = "dexscreener")
+        val resp = HealthAwareHttp.execute(http, req, host = HEALTH_HOST_9732)
         return resp.use { r ->
             if (!r.isSuccessful) return null
             val body = r.body?.string().orEmpty()

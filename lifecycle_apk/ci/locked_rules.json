@@ -7603,6 +7603,43 @@
           "approval": "Owner, 25 December 2026: \"thats already getting done pick ten others\"; \"push to main\"."
         }
       ]
+    },
+    {
+      "id": "R225_A_REFUSED_READ_IS_NOT_AN_ANSWER_9732",
+      "rule": "A read nobody answered is never recorded as an answer: a tracked wallet keeps its last snapshot, a coin is not shut out of a supply read, and a header lookup does not lock the price feed. What a tracked wallet already held at the first look is not a new buy.",
+      "owner": "Owner, 25 December 2026: \"do another 10?\", after \"push to main\".",
+      "evidence": "5.0.9729 report, 25 December: InsiderTracker 78,938 log rows in 6 scans; heliusSupply8533 calls=108 failed=108 resolved=0; createOnly9727 asked=4023 found=0; dexSocial8809 failed=528 of 712; unanswered9727=466. Aate9732NextTenTest.",
+      "datamap": "## 5.0.9732. A refused read is not an answer: ten more register items (R225)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/perps/InsiderWalletTracker.kt",
+          "contains": "rpcGetTokenAccounts(walletAddress, program) ?: run {"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/perps/InsiderWalletTracker.kt",
+          "contains": "baselines9732.incrementAndGet()"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/HeliusSupplyBatch8533.kt",
+          "contains": "for (id in ids) askedAt.remove(id)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/DexScreenerSocialSource.kt",
+          "contains": "internal const val HEALTH_HOST_9732 = \"dexscreener_social\""
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/TokenBirthHydrator7441.kt",
+          "contains": "fetchPage(rpc, account, null, SHORT_PAGE_9513)"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9732",
+          "change": "locked",
+          "datamap": "## 5.0.9732. A refused read is not an answer: ten more register items (R225)",
+          "approval": "Owner, 25 December 2026: \"do another 10?\", after \"push to main\"."
+        }
+      ]
     }
   ]
 }

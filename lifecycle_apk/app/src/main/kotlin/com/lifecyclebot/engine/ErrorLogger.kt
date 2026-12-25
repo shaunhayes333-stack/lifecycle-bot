@@ -87,6 +87,24 @@ object ErrorLogger {
         c.incrementAndGet()
     }
 
+    // V5.0.9732 (R017) §A_LOG_NOBODY_CAN_READ_IS_NOT_WRITTEN — phone, 25 Dec (5.0.9729): 247,883 rows went through logcat and SQLite in 20
+    // minutes into a table that keeps 500 INFO rows, two and a half seconds of them, while blocking GC held 21 % of the clock.
+    // Each component writes its first [INFO_PER_SECOND_9732] INFO rows of a second; the rest are counted here. WARN, ERROR and
+    // CRASH rows are never held, nor the components the app's own checks read.
+    internal const val INFO_PER_SECOND_9732 = 20
+    private val NEVER_HELD_9732 = setOf("System", "BotService", "Lifecycle")
+    private class Second9732 { var at = 0L; var n = 0 }
+    private val seconds9732 = java.util.concurrent.ConcurrentHashMap<String, Second9732>()
+    private val infoHeld9732 = AtomicLong(0L)
+    internal fun infoRoom9732(component: String, nowMs: Long): Boolean {
+        if (component in NEVER_HELD_9732) return true
+        val s = seconds9732[component] ?: if (seconds9732.size >= 512) return true else seconds9732.computeIfAbsent(component) { Second9732() }
+        val second = nowMs / 1_000L
+        val room = synchronized(s) { if (s.at != second) { s.at = second; s.n = 0 }; ++s.n <= INFO_PER_SECOND_9732 }
+        if (!room) infoHeld9732.incrementAndGet()
+        return room
+    }
+
     // ── Initialize ────────────────────────────────────────────────────
 
     fun init(context: Context) {
@@ -144,6 +162,7 @@ object ErrorLogger {
             return
         }
         noteComponent8821(component)
+        if (level == Level.INFO && !infoRoom9732(component, System.currentTimeMillis())) return
 
         // V5.9.476 — BATTERY-USE FIX: skip the SQLite write for DEBUG-level
         // logs.
@@ -328,7 +347,7 @@ object ErrorLogger {
     /** Report line: rows written, transactions, trims, rows dropped under pressure, rows waiting. */
     fun statusLine8818(): String =
         "errorLog8818[rows=${rowsWritten8818.get()} transactions=${batches8818.get()} trims=${trims8818.get()} " +
-            "droppedUnderPressure=${droppedUnderPressure.get()} droppedHard8821=${droppedHard8821.get()} " +
+            "infoHeld9732=${infoHeld9732.get()} droppedUnderPressure=${droppedUnderPressure.get()} droppedHard8821=${droppedHard8821.get()} " +
             "failedRows9645=${failedRows9645.get()} cancelledRows9645=${cancelledRows9645.get()} " +
             "droppedCrash9644=${droppedCrash9644.get()} pending=${pendingWrites.get()} pendingCrash9644=${pendingCrash9644.get()} " +
             "top8821=${byComponent8821.entries.map { it.key to it.value.get() }.sortedByDescending { it.second }.take(8).joinToString(",") { "${it.first}:${it.second}" }} " +

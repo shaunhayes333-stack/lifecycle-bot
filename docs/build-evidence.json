@@ -1,55 +1,55 @@
 {
- "version": "5.0.9731",
- "baseline": "33e4dd42f2524436e9327ae802aff86bbe81579c",
+ "version": "5.0.9732",
+ "baseline": "c4fb957e1a490884cf0b2de80755e3e069906f1f",
  "behavioral_baseline": "0bf026832",
- "hypothesis": "Ten items of the mandatory register, each traced from a named coin in the 25 December report of 5.0.9729. A second ticket or lane lost its approved size, a provable Meteora launch curve was called unreadable, a profit bank proven net was refused on an estimate, a tape that saw no holder read as 0 %, and one empty price answer closed the feeds for 30 s. Each is repaired where it arises. Two of the ten (R019, R011) correct the record only. 5.0.9730 is separate work on its own branch and is not in this build. Whether the bot now makes money is not shown.",
+ "hypothesis": "Ten more register items from the 25 December report of 5.0.9729. Past the day's data cap the phone refuses its own research reads, and several readers took that refusal for an answer: a tracked wallet that seemed to sell everything and buy it again (a false copy buy), a supply batch that shut its coins out, a birth read that never left the phone, a chart that never came for a coin first heard late. A blind wallet now asks to see, one component cannot flood the log, and the insider voter reads a table. Whether the bot now makes money is not shown.",
  "authority": {
-  "entry": "A ticket keeps its own seal and share; the wallet reserve, 15 % drop and SOL price tests stand. A DBC or LaunchLab curve waits for its custody proof and is not bought without it. A holder reading of 0 % from an empty tape is unread, which is stricter. Bounds on one side of the 35 % and 50 % lines decide. Downside: some coins that were stopped by these faults will now be bought, and some will lose.",
-  "exit": "A runner bank proven net passes the modelled cost door; its quote, slice cost and signing checks stand. No stop, lock or floor changed. Downside: a quarter may be banked earlier on a coin that runs on.",
-  "accounting": "Unchanged. The parked count splits dust from unread."
+  "entry": "Copy buys from the wallet scan need a real change between two answered reads. WALLET_BLIND_8074 still refuses and now asks for the read. A near-decision coin with no chart may read one past the data cap, 40 an hour. Downside: a tracked wallet's true first buy inside the first scan after a start is taken as baseline and not copied.",
+  "exit": "Exit copies from the scan also need an answered read, so a refused read no longer reports a trader as out. No stop, lock or floor changed.",
+  "accounting": "Unchanged."
  },
  "regression_risks": [
-  "More live tickets keep their size, so more buys may be sent. Read each lot on its own result.",
-  "A coin whose tape shows no holder now needs a chain read or meets the 35 % top-ten line, so some will wait longer.",
-  "A launch curve whose custody read keeps failing waits instead of being refused.",
-  "Empty price answers are asked up to twice more, which costs a few more reads.",
+  "Copy buys will be fewer: those from refused reads are gone. Read each remaining one on its own result.",
+  "Up to 40 chart reads an hour now go out past the data cap, about 100 credits each inside the same credit budget.",
+  "INFO rows over 20 a second from one component are not in the log; warnings and errors are.",
+  "The tracked-wallet read may wait when the shared node limiter is full, so a signal can come a scan later.",
   "The branch claude/modest-dirac-q73sfk (5.0.9730) must be put on top of this commit and take a later version number."
  ],
  "metrics": {
   "discovery": {
-   "mechanism": "An empty price answer is asked again after 3 s. Dust and unread pools are counted apart.",
-   "measure": "fanRetry9731 and liquidity9731 in the report.",
-   "acceptance": "More than 0 of the retries end priced.",
+   "mechanism": "The birth read asks for a page the budget lets out.",
+   "measure": "createOnly9727 found beside asked.",
+   "acceptance": "found above 0.",
    "missing": "No phone report for this build. Live effect unproven."
   },
   "buys": {
-   "mechanism": "Each ticket keeps its own size; a provable launch curve waits.",
-   "measure": "Per attempt: approval, ticket, send, fill or the named stop.",
-   "acceptance": "No SEALED_SIZE_EXCEEDS_CURRENT_CAP_7835 while the wallet is unchanged; no LP_UNREADABLE_FOR_POOL on a DBC curve that is later proven.",
+   "mechanism": "No copy buy from an unanswered read; a blind wallet asks to see.",
+   "measure": "insiderScan8305 unanswered and baselines; seeAsks9732 beside refusedBlind.",
+   "acceptance": "No NEW_POSITION for a mint already held at the previous answered read.",
    "missing": "No phone report for this build. Live effect unproven."
   },
   "decision_delay": {
-   "mechanism": "The feeds answer inside the ten seconds a decision has.",
-   "measure": "First hearing to first decision per coin.",
-   "acceptance": "Each complete interval below 10000 ms.",
+   "mechanism": "A coin first heard late gets its chart; the insider vote is a lookup.",
+   "measure": "chartless9732, and INSIDER_WALLET_SCORE among the slow voters.",
+   "acceptance": "INSIDER_WALLET_SCORE leaves the slow voters.",
    "missing": "No phone report for this build. Live effect unproven."
   },
   "buy_delay": {
-   "mechanism": "A lost seal no longer ends a ticket or sets a backoff.",
+   "mechanism": "The wallet scan yields to our own wallet on the shared node.",
    "measure": "Decision, ticket, send and confirm times of every attempt.",
    "acceptance": "Each complete attempt below 10000 ms.",
    "missing": "No phone report for this build. Live effect unproven."
   },
   "speed": {
-   "mechanism": "No new background work.",
-   "measure": "MB a minute and share of time blocked on collection.",
-   "acceptance": "Not above 5.0.9729.",
+   "mechanism": "Fewer log rows and no batches that cannot be answered.",
+   "measure": "errorLog8818 rows and infoHeld9732; MB a minute.",
+   "acceptance": "Fewer rows a minute than 5.0.9729.",
    "missing": "No phone report for this build. Live effect unproven."
   },
   "profit_capture": {
-   "mechanism": "A runner bank proven net is sent when it is due.",
-   "measure": "Per lot: bank asks, refusals by name and the confirmed slice.",
-   "acceptance": "No NET_PROFIT refusal of a runner bank.",
+   "mechanism": "An exit copy needs an answered read.",
+   "measure": "Per lot: peak, exit reason and the confirmed sale.",
+   "acceptance": "No exit named for a tracked wallet whose read was unanswered.",
    "missing": "No phone report for this build. Live effect unproven."
   },
   "net_equity": {
@@ -60,24 +60,17 @@
   }
  },
  "sources": [
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ExecutionAttemptLease.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LiquidityOwnership8522.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PreTradeHardGate.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/WalletCapacitySeal7868.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/AdmissionRunnerTrace8144.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CurveCustody8881.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EntryEconomics8329.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EntryHydrationWake9641.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/IntakePark9405.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LearnerColumns8798.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LiveSizeTarget8094.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/NetEdge8030.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/OnChainHolderConcentration7379.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RefusalAnchor9131.kt"
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ErrorLogger.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeliusSwapCandles7819.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LiveBootRecovery8074.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TokenBirthHydrator7441.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/DexScreenerSocialSource.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusSupplyBatch8533.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/TokenAccountsStream9216.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/perps/InsiderWalletTracker.kt"
  ],
  "tests": [
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9731TenItemsTest.kt",
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9732NextTenTest.kt",
   "lifecycle_apk/ci/EntryReplay9529.kt.inc",
   "lifecycle_apk/ci/entry_guard_9529.py",
   "lifecycle_apk/ci/test_spent_move_9527.py",
@@ -89,24 +82,17 @@
  ],
  "non_regression": {
   "coverage": {
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9731TenItemsTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ExecutionAttemptLease.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9731TenItemsTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LiquidityOwnership8522.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9731TenItemsTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PreTradeHardGate.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9731TenItemsTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/WalletCapacitySeal7868.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9731TenItemsTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/AdmissionRunnerTrace8144.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9731TenItemsTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CurveCustody8881.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9731TenItemsTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EntryEconomics8329.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9731TenItemsTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EntryHydrationWake9641.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9731TenItemsTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/IntakePark9405.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9731TenItemsTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LearnerColumns8798.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9731TenItemsTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LiveSizeTarget8094.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9731TenItemsTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/NetEdge8030.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9731TenItemsTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/OnChainHolderConcentration7379.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9731TenItemsTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RefusalAnchor9131.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9731TenItemsTest.kt"
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ErrorLogger.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9732NextTenTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeliusSwapCandles7819.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9732NextTenTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LiveBootRecovery8074.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9732NextTenTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TokenBirthHydrator7441.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9732NextTenTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/DexScreenerSocialSource.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9732NextTenTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusSupplyBatch8533.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9732NextTenTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/TokenAccountsStream9216.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9732NextTenTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/perps/InsiderWalletTracker.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9732NextTenTest.kt"
   },
   "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-  "tested_change": "9a1fd7d050ec7ab5529529ceef8c62512db7b4932ce96b1896b382ca4563e410",
+  "tested_change": "8491e79105f27c5c14f2c4c6bca0f0d487ed0b7f2e49d1b8a80e0aea404a935b",
   "controls": 144,
   "historical_failure_flips": 36,
   "unexplained_changes": [],

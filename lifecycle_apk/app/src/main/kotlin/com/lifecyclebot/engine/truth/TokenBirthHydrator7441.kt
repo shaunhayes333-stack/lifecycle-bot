@@ -586,8 +586,11 @@ object TokenBirthHydrator7441 {
         val rpcs = try { RuntimeProviderAuthority6685.marketReadCandidates8359(null, "getSignaturesForAddress") } catch (_: Throwable) { emptyList() }
         for (rpc in rpcs) {
             createOnlyAsked9727.incrementAndGet()
-            val page = fetchPage(rpc, account, null) ?: continue
-            val scan = scanPage8144(rows8144(page), PAGE_LIMIT)
+            // V5.0.9732 (R038) — phone, 25 Dec (5.0.9729): asked=4023 found=0 notCreateV2=0. This asked for 1,000 rows, the size the day's
+            // data budget holds back as research (DataBudget9369.LONG_HISTORY_ROWS_9597), so past the cap no ask left the phone.
+            // The account has the coin's create and little else: the short page holds it, and a full one still decides nothing.
+            val page = fetchPage(rpc, account, null, SHORT_PAGE_9513) ?: continue
+            val scan = scanPage8144(rows8144(page), SHORT_PAGE_9513)
             if (!shortPageEnds9513(scan)) {
                 state.createOnlyAsks9727 = CREATE_ONLY_DONE_9727   // not a create_v2 mint, or an unfinished list: the older reads decide
                 createOnlyNone9727.incrementAndGet()

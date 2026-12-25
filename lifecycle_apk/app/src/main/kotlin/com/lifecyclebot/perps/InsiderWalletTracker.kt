@@ -462,7 +462,10 @@ object InsiderWalletTracker {
 
             // Fetch SPL token accounts (both Token and Token-2022 programs)
             for (program in listOf(TOKEN_PROGRAM, TOKEN_2022_PROGRAM)) {
-                val tokenAccounts = rpcGetTokenAccounts(walletAddress, program)
+                val tokenAccounts = rpcGetTokenAccounts(walletAddress, program) ?: run {   // V5.0.9732 — nobody answered: not an empty wallet
+                    unansweredReads9732.incrementAndGet()
+                    return@withContext null
+                }
                 tokenAccounts.forEach { account ->
                     val mint = account.mint       // V5.0.9216 — read from the response stream (TokenAccountsStream9216)
                     val uiAmount = account.uiAmount
@@ -490,6 +493,7 @@ object InsiderWalletTracker {
             val totalUsd = sorted.sumOf { it.usdValue }
             val result = CachedHoldings(sorted, totalUsd, System.currentTimeMillis())
             holdingsCache[walletAddress] = result
+            noteWorthHolding9732(walletAddress, sorted.asSequence().filter { it.usdValue > 100 }.map { it.mint }.toList(), result.fetchedAt)
 
             ErrorLogger.info(TAG, "Fetched ${sorted.size} holdings for ${insiderWallets[walletAddress]?.label ?: walletAddress}: \$${"%,.2f".format(totalUsd)}")
             return@withContext result
@@ -648,7 +652,10 @@ object InsiderWalletTracker {
         holdingsCache.values.sumOf { it.holdings.size.toLong() } * 120L + prevHoldingsSnapshot.values.sumOf { it.size.toLong() } * 90L +
             (tokenPriceCache.size + tokenSymbolCache.size).toLong() * 110L + recentTxCache.values.sumOf { it.transactions.size.toLong() } * 110L
 
-    fun scanLine8305(): String = "insiderScan8305[run=${scansRun8305.get()} coalesced=${scansCoalesced8305.get()} inFlight=${scanInFlight8305.get()}]"
+    private val unansweredReads9732 = java.util.concurrent.atomic.AtomicLong(0L)
+    private val baselines9732 = java.util.concurrent.atomic.AtomicLong(0L)
+    fun scanLine8305(): String = "insiderScan8305[run=${scansRun8305.get()} coalesced=${scansCoalesced8305.get()} inFlight=${scanInFlight8305.get()} " +
+        "unanswered9732=${unansweredReads9732.get()} baselines9732=${baselines9732.get()} scored9732=${worthHolding9732.size}]"
 
     private suspend fun scanForSignalsInner8305(): List<InsiderSignal> = withContext(Dispatchers.IO) {
         val signals = mutableListOf<InsiderSignal>()
@@ -657,7 +664,12 @@ object InsiderWalletTracker {
             try {
                 val current = fetchHoldings(wallet.address) ?: return@forEach
                 val currentMap = current.holdings.associate { it.mint to it.amount }
-                val prevMap    = prevHoldingsSnapshot[wallet.address] ?: emptyMap()
+                // V5.0.9732 (R029) — the first look at a wallet after a start is its baseline: what it already held was not bought now
+                val prevMap    = prevHoldingsSnapshot[wallet.address] ?: run {
+                    prevHoldingsSnapshot[wallet.address] = compact9432(currentMap)
+                    baselines9732.incrementAndGet()
+                    return@forEach
+                }
 
                 val confidence = when (wallet.category) {
                     InsiderCategory.POLITICAL  -> 85
@@ -754,18 +766,33 @@ object InsiderWalletTracker {
         try { onInsiderSignalCallback?.invoke(signal) } catch (_: Throwable) {}
     }
 
+    /** V5.0.9732 — the mints one wallet held over $100 at [atMs], sorted. */
+    internal class Worth9732(private val mints: Array<String>, private val atMs: Long) {
+        fun holds(mint: String, nowMs: Long): Boolean =
+            nowMs - atMs in 0L..WORTH_MAX_AGE_MS_9732 && java.util.Arrays.binarySearch(mints, mint) >= 0
+    }
+    internal const val WORTH_MAX_AGE_MS_9732 = 15L * 60_000L
+    private val worthHolding9732 = ConcurrentHashMap<String, Worth9732>()
+    internal fun worthOf9732(mints: Collection<String>, atMs: Long): Worth9732 =
+        Worth9732(mints.map { com.lifecyclebot.engine.truth.IdPool9029.canon9029(it) }.distinct().sorted().toTypedArray(), atMs)
+    private fun noteWorthHolding9732(address: String, mints: Collection<String>, atMs: Long) { worthHolding9732[address] = worthOf9732(mints, atMs) }
+
     /**
      * Get the insider signal score for a given token mint.
      * Returns 0-100 based on how many tracked insiders hold it.
      */
     fun getInsiderScore(tokenMint: String): Int {
         var score = 0
-        holdingsCache.forEach { (address, cached) ->
+        // V5.0.9732 (R039) §WHAT_A_TRADER_HOLDS_IS_REMEMBERED_BETWEEN_SCANS — phone, 25 Dec (5.0.9729): INSIDER_WALLET_SCORE took 34.9 ms
+        // and was skipped 231 times: it walked 44,142 holdings for each coin. Those rows are also dropped 60 s after a scan and
+        // the scan runs every five minutes, so between scans every coin read as held by no tracked trader. The mints a wallet
+        // holds over $100 are now kept sorted, one lookup a wallet, until its next good read or [WORTH_MAX_AGE_MS_9732].
+        val now9732 = System.currentTimeMillis()
+        worthHolding9732.forEach { (address, held) ->
             val wallet = insiderWallets[address] ?: return@forEach
             if (!wallet.isActive) return@forEach
 
-            val holds = cached.holdings.any { it.mint == tokenMint && it.usdValue > 100 }
-            if (holds) {
+            if (held.holds(tokenMint, now9732)) {
                 score += when (wallet.category) {
                     InsiderCategory.POLITICAL -> 30
                     InsiderCategory.SMART_MONEY -> 20
@@ -782,8 +809,17 @@ object InsiderWalletTracker {
 
     // V5.0.9216 — the response is decoded from the stream (was: the whole body as a String, then an org.json tree; 7.5 MB for one
     //   wallet on 3 Dec). Only accounts holding a balance come back.
-    private suspend fun rpcGetTokenAccounts(owner: String, programId: String): List<com.lifecyclebot.network.TokenAccountsStream9216.Holding> = withContext(Dispatchers.IO) {
-        var results: List<com.lifecyclebot.network.TokenAccountsStream9216.Holding> = emptyList()
+    /**
+     * V5.0.9732 (R028, R018) §A_REFUSED_READ_IS_NOT_AN_EMPTY_WALLET — phone, 25 Dec (5.0.9729): this tracker wrote 78,938 log rows in
+     * 20 minutes and six scans. A read the node refused came back as an empty list, so every token the trader held was reported
+     * closed, and the next good read reported every holding over $500 as newly opened: a copy buy at up to 95 confidence for a
+     * coin nobody had bought. Null now means nobody answered; the wallet keeps its last snapshot. The read also asks the node's
+     * shared limiter (KeylessRpc8359) first, as our own wallet's reads do: it went around it, and a node that limits us is what
+     * turns the bot wallet-blind.
+     */
+    private suspend fun rpcGetTokenAccounts(owner: String, programId: String): List<com.lifecyclebot.network.TokenAccountsStream9216.Holding>? = withContext(Dispatchers.IO) {
+        if (!com.lifecyclebot.network.KeylessRpc8359.beforeCall8359(SOLANA_RPC)) return@withContext null
+        var results: List<com.lifecyclebot.network.TokenAccountsStream9216.Holding>? = null
         try {
             val body = JSONObject().apply {
                 put("jsonrpc", "2.0")
@@ -803,9 +839,13 @@ object InsiderWalletTracker {
 
             client.newCall(request).execute().use { response ->
                 val stream = if (response.isSuccessful) response.body?.byteStream() else null
-                if (stream != null) results = com.lifecyclebot.network.TokenAccountsStream9216.read9216(stream)
+                if (stream != null) results = com.lifecyclebot.network.TokenAccountsStream9216.readAnswered9732(stream)
+                // an RPC error inside a 200 carries no result; the limiter hears of it as a refusal
+                com.lifecyclebot.network.KeylessRpc8359.afterCall8359(SOLANA_RPC, response.code, if (stream != null && results == null) 429 else 0)
             }
         } catch (e: Exception) {
+            results = null
+            com.lifecyclebot.network.KeylessRpc8359.afterCall8359(SOLANA_RPC, 0)
             ErrorLogger.debug(TAG, "RPC getTokenAccountsByOwner error: ${e.message}")
         }
         return@withContext results

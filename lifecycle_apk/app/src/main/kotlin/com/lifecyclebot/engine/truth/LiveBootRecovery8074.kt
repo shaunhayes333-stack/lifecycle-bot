@@ -70,11 +70,35 @@ object LiveBootRecovery8074 {
         return proofOrFirstFailureMs > 0L && nowMs - proofOrFirstFailureMs >= BLIND_AFTER_MS
     }
 
+    /**
+     * V5.0.9732 (R032) §A_BLIND_WALLET_ASKS_TO_SEE — NeeDoh (DAGRKC, +1,582 %) and santa (E7j5X6, +349 %) were admitted and then refused
+     * WALLET_BLIND_8074. The refusal waited for some other part of the app to read the wallet. A coin admitted while blind now
+     * asks for that read itself, off this thread, at most every [SEE_GAP_MS_9732]; the reader's own single flight and backoff
+     * still bound it. Nothing is bought until a read succeeds, exactly as before.
+     */
+    internal const val SEE_GAP_MS_9732 = 5_000L
+    private val seeAskedAt9732 = AtomicLong(0L)
+    private val seeAsks9732 = AtomicLong(0L)
+    /** True when this call may ask; two callers in one gap get one ask. */
+    internal fun claimSee9732(nowMs: Long): Boolean {
+        val last = seeAskedAt9732.get()
+        return (last <= 0L || nowMs - last >= SEE_GAP_MS_9732) && seeAskedAt9732.compareAndSet(last, nowMs)
+    }
+    private fun askToSee9732(nowMs: Long) {
+        val wallet = try { com.lifecyclebot.engine.WalletManager.getWallet() } catch (_: Throwable) { null } ?: return
+        if (!claimSee9732(nowMs)) return
+        seeAsks9732.incrementAndGet()
+        try {
+            Thread({ try { wallet.getTokenAccountsWithDecimalsStrict() } catch (_: Throwable) {} }, "wallet-see-9732").apply { isDaemon = true }.start()
+        } catch (_: Throwable) {}
+    }
+
     /** LiveEdgeGate7877: the refusal for a live buy while the wallet cannot be read, else null. */
     fun blind8074(nowMs: Long = System.currentTimeMillis()): String? {
         if (!blindPure8074(lastReadOkMs, lastReadFailMs, nowMs, firstConsecutiveFailMs8268)) return null
         refusedBlind.incrementAndGet()
         try { PipelineHealthCollector.labelInc("WALLET_BLIND_8074") } catch (_: Throwable) {}
+        askToSee9732(nowMs)
         return "WALLET_BLIND_8074"
     }
 
@@ -116,6 +140,6 @@ object LiveBootRecovery8074 {
     }
 
     fun statusLine(nowMs: Long = System.currentTimeMillis()): String =
-        "unmanagedLiveBuys=$lastCandidates kicks=${kicks.get()} walletRead[ok=${if (lastReadOkMs > 0) "${(nowMs - lastReadOkMs) / 1000}s ago" else "never"} " +
+        "seeAsks9732=${seeAsks9732.get()} unmanagedLiveBuys=$lastCandidates kicks=${kicks.get()} walletRead[ok=${if (lastReadOkMs > 0) "${(nowMs - lastReadOkMs) / 1000}s ago" else "never"} " +
             "fail=${if (lastReadFailMs > 0) "${(nowMs - lastReadFailMs) / 1000}s ago" else "never"}] blind=${blindPure8074(lastReadOkMs, lastReadFailMs, nowMs, firstConsecutiveFailMs8268)} failStreak=${failStreak8399.get()} lastFail=${lastFailReason8399.ifBlank { "-" }} refusedBlind=${refusedBlind.get()}"
 }
