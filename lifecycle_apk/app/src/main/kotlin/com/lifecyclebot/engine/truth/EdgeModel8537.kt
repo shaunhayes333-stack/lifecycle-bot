@@ -640,7 +640,7 @@ object EdgeModel8537 {
      * coin's inputs, score and source stand.
      */
     private fun uncosted9729(ts: TokenState, laneRaw: String, nowMs: Long): Raw {
-        val key = com.lifecyclebot.engine.cortex.LanePlaybook7907.passKey9689(ts)
+        val key = com.lifecyclebot.engine.cortex.LanePlaybook7907.inputStamp9729(ts)
         if (key == 0L) return rawOf(ts, laneRaw, Double.NaN, nowMs)
         val stamp = ((key * 31 + (ts.lastV3Score ?: Int.MIN_VALUE)) * 31 + ts.entryScore.toRawBits()) * 31 +
             ts.source.ifBlank { ts.tokenMap.sourceScanner }.hashCode()
@@ -1270,7 +1270,7 @@ object EdgeModel8537 {
         val seen = streamLatestDatasetRows8844(file) row8844@{ line ->
             try {
                 if (refusedUnparsed8863(line)) return@row8844   // V5.0.8863 — refused by its own text: no object built
-                val o = org.json.JSONObject(line)
+                val o = ResearchRow9729.of(line)
                 if (!replayAccept8642(o)) return@row8844
                 fun d(k: String) = column8801(o, k)
                 val r = Raw(o.optString("lane").trim().uppercase(), o.optString("src"), d("liq"), d("mcap"), d("age"),
@@ -1545,7 +1545,7 @@ object EdgeModel8537 {
         val seen = streamLatestDatasetRows8844(file) row@{ line ->
             try {
                 if (refusedUnparsed8863(line)) return@row
-                val observation = org.json.JSONObject(line)
+                val observation = ResearchRow9729.of(line)
                 val r = tierSeedRow8868(observation) ?: return@row
                 if (seed.record(observation, r.third) != EdgeObservationBook9645.Result.FIRST) return@row
                 oos.getOrPut(r.first) { Oos() }.addTier8868(r.second, r.third)
@@ -1564,7 +1564,7 @@ object EdgeModel8537 {
             streamLatestDatasetRows8844(file) row@{ line ->
                 try {
                     if (refusedUnparsed8863(line, requireFilled = false)) return@row
-                    val o = org.json.JSONObject(line)
+                    val o = ResearchRow9729.of(line)
                     if (LearningEpoch8164.preEpoch8164(o.optLong("t", 0L))) return@row
                     if (!o.optBoolean("admitted")) return@row
                     if (!o.optBoolean("fill", false)) { AgeProof9001.note9001(o.optString("lane"), column8801(o, "age"), Double.NaN, true, false); return@row }   // V5.0.9006

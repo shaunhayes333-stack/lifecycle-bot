@@ -176,7 +176,7 @@ object LaneGrade9077 {
     /** ResearchRows8877.note8877: [line] with its lane grade added (once), or as it was when the lane or the path cannot say. */
     internal fun stamp9077(line: String, pointsOf: (String) -> List<Pair<Long, Double>>? = { VaultFollow9076.points9077(it) }): String {
         if (line.contains("\"laneExit9077\":")) return line
-        val o = JSONObject(line)
+        val o = ResearchRow9729.of(line)
         val lane = o.optString("lane")
         val d = DESIGNS_9077[lane] ?: return line
         val mint = o.optString("mint"); val t = o.optLong("t", 0L); val horizon = o.optLong("horizonMs", 0L)

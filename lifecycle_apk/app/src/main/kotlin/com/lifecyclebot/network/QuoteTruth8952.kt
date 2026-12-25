@@ -62,7 +62,7 @@ object QuoteTruth8952 {
         if (holders > 64) return null
         at += (holders * 34).toInt()
         if (b.size < at + 32 + 24) return null
-        val quote = try { io.github.novacrypto.base58.Base58.base58Encode(b.copyOfRange(at, at + 32)) } catch (_: Throwable) { return null }
+        val quote = try { com.lifecyclebot.engine.truth.AddressText9729.at(b, at) } catch (_: Throwable) { return null }
         return Tail8952(quote, u64(b, at + 32), u64(b, at + 40), u64(b, at + 48))
     }
 

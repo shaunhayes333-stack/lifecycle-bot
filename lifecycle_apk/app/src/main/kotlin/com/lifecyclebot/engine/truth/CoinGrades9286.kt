@@ -302,7 +302,7 @@ object CoinGrades9286 {
                     batch.clear()
                 }
                 source.useLines { lines -> lines.forEach { line ->
-                    val row = try { JSONObject(line) } catch (_: org.json.JSONException) { null }
+                    val row = try { ResearchRow9729.of(line) } catch (_: org.json.JSONException) { null }
                     if (row != null) outcome(row,System.currentTimeMillis())?.let { e ->
                         batch.add(e)
                         row.optJSONObject("precursor9049")?.takeIf { it.optString("assetId") == e.key.mint &&

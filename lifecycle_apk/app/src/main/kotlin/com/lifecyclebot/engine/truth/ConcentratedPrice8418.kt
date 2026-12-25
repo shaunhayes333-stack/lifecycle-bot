@@ -57,7 +57,7 @@ object ConcentratedPrice8418 {
 
     private fun key(data: ByteArray, off: Int): String? {
         if (off < 0 || data.size < off + 32) return null
-        return try { io.github.novacrypto.base58.Base58.base58Encode(data.copyOfRange(off, off + 32)) } catch (_: Throwable) { null }
+        return try { AddressText9729.at(data, off) } catch (_: Throwable) { null }
     }
 
     /** Pure: (sqrtX64 / 2^64)^2 — the raw (base-unit) price of token 1 / b in token 0 / a. Null when not positive. */

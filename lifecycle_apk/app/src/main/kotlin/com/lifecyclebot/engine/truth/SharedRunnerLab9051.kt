@@ -161,7 +161,7 @@ internal object SharedRunnerLab9051 {
     fun note(line: String) {
         if (!line.contains("\"precursor9049\"") || !line.contains("\"horizonMs\":3600000")) return
         try {
-            val r=historical(JSONObject(line))
+            val r=historical(ResearchRow9729.of(line))
             if (r==null) censored.incrementAndGet() else write(r.copy(row=r.row.copy(available=maxOf(r.row.available,System.currentTimeMillis()))))
         } catch (_: Exception) { writeFailed.incrementAndGet() }
     }

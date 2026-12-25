@@ -48,7 +48,7 @@ object PumpSwapPools8750 {
         if (data.size < 43) return null
         return try {
             ((data[9].toInt() and 0xff) or ((data[10].toInt() and 0xff) shl 8)) to
-                io.github.novacrypto.base58.Base58.base58Encode(data.copyOfRange(11, 43))
+                com.lifecyclebot.engine.truth.AddressText9729.at(data, 11)
         } catch (_: Throwable) { null }
     }
 
@@ -65,8 +65,8 @@ object PumpSwapPools8750 {
     fun mintsOf8750(data: ByteArray): Pair<String, String>? {
         if (data.size < QUOTE_MINT_AT + 32) return null
         return try {
-            io.github.novacrypto.base58.Base58.base58Encode(data.copyOfRange(BASE_MINT_AT, BASE_MINT_AT + 32)) to
-                io.github.novacrypto.base58.Base58.base58Encode(data.copyOfRange(QUOTE_MINT_AT, QUOTE_MINT_AT + 32))
+            com.lifecyclebot.engine.truth.AddressText9729.at(data, BASE_MINT_AT) to
+                com.lifecyclebot.engine.truth.AddressText9729.at(data, QUOTE_MINT_AT)
         } catch (_: Throwable) { null }
     }
 

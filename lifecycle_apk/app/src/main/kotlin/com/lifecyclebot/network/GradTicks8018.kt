@@ -129,7 +129,7 @@ object GradTicks8018 {
         else "PUMPSWAP"
 
     private fun b58(b: ByteArray, off: Int): String =
-        io.github.novacrypto.base58.Base58.base58Encode(b.copyOfRange(off, off + 32))
+        com.lifecyclebot.engine.truth.AddressText9729.at(b, off)
 
     /** The pool's (base vault, quote vault) when this pool trades [mint] against wrapped SOL, else null. */
     fun vaults8018(data: ByteArray, mint: String): Pair<String, String>? {

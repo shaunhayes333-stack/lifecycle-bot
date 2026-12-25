@@ -210,7 +210,21 @@ object OnChainMintAuthorityProof7248 {
         // V5.0.8130 — a live buy asks Helius first, then every public node (8127: 4 of 5 live buys refused
         // FREEZE_AUTHORITY_UNVERIFIED while publicnode answered 0-33% and Helius answered). Scans keep public-first.
         val ordered8130 = if (liveGate8094) (heliusEps7365.take(1) + publicAll7369).distinct() else endpoints
-        for (rpc in ordered8130) {
+        // V5.0.9729 — a node that has not answered in HEDGE_MS_9729 no longer holds the others back
+        HedgedAsk9729.first(ordered8130.map { rpc -> { askNode9729(rpc, payload, mint) } }, HEDGE_MS_9729, ASK_CAP_MS_9729)?.let { return it }
+        try { PipelineHealthCollector.labelInc("MINT_AUTHORITY_ONCHAIN_PROOF_UNAVAILABLE_7248") } catch (_: Throwable) {}
+        if (unansweredAt7365.size > 5_000) unansweredAt7365.clear()
+        unansweredAt7365[mint] = System.currentTimeMillis()
+        AuthorityProofState8136.observeUnanswered8136(mint)
+        return null
+    }
+
+    private const val HEDGE_MS_9729 = 700L
+    private const val ASK_CAP_MS_9729 = 7_000L
+
+    /** One node's answer about [mint]'s authorities, recorded when it is a proof; null when it gave none. */
+    private fun askNode9729(rpc: String, payload: String, mint: String): Proof? {
+        run {
             val provider = if (rpc.contains("helius", ignoreCase = true)) "helius" else "solana_rpc"
             val hostKey7369 = if (provider == "helius") provider else backoffKey7369(rpc)
             try {
@@ -266,10 +280,6 @@ object OnChainMintAuthorityProof7248 {
                 miss8094("THREW_${t.javaClass.simpleName.take(24)}")
             }
         }
-        try { PipelineHealthCollector.labelInc("MINT_AUTHORITY_ONCHAIN_PROOF_UNAVAILABLE_7248") } catch (_: Throwable) {}
-        if (unansweredAt7365.size > 5_000) unansweredAt7365.clear()
-        unansweredAt7365[mint] = System.currentTimeMillis()
-        AuthorityProofState8136.observeUnanswered8136(mint)
         return null
     }
 

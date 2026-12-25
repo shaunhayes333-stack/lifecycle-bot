@@ -55,7 +55,7 @@ object DatasetReplay8863 {
             tally.lines = tally.lines + 1L
             if (!line.contains("\"horizonMs\"")) continue
             if (refused(line)) { tally.refusedUnparsed = tally.refusedUnparsed + 1L; continue }
-            val o = try { JSONObject(line) } catch (_: Throwable) { continue }
+            val o = try { ResearchRow9729.of(line) } catch (_: Throwable) { continue }
             tally.parsed = tally.parsed + 1L
             val taken = try { accept(o) } catch (_: Throwable) { false }
             if (!taken) continue

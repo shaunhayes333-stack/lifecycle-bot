@@ -304,7 +304,7 @@ object AuthorityTable8887 {
         ResearchLineReader9291.forEach(f, nowMs - WINDOW_MS_8887) forEachLine@{ line ->
             val (t, h) = head8887(line) ?: return@forEachLine
             if (h !in HORIZONS_8887 || t < nowMs - WINDOW_MS_8887 || t + h > nowMs) return@forEachLine
-            val r = try { row8887(JSONObject(line)) } catch (_: Throwable) { null } ?: return@forEachLine
+            val r = try { row8887(ResearchRow9729.of(line)) } catch (_: Throwable) { null } ?: return@forEachLine
             if (inWindow8887(r, nowMs)) byHorizon.getOrPut(h) { ArrayList() }.add(pooled9218(r, pool9218))
         }
         val built = HashMap<Long, Table>()

@@ -283,7 +283,7 @@ object TreeRanker8737 {
         for (line in lines) {
             com.lifecyclebot.engine.JobCost8813.cooperate9043()
             if (EdgeModel8537.refusedUnparsed8863(line)) continue   // V5.0.8863 — replayAccept8642 below would refuse it: no object built
-            val o = try { org.json.JSONObject(line) } catch (_: Throwable) { continue }
+            val o = try { ResearchRow9729.of(line) } catch (_: Throwable) { continue }
             val net = o.optDouble("net", Double.NaN)
             val lane = o.optString("lane", "")
             if (!net.isFinite() || net < -100.0 || lane.startsWith("LPSTATE") || lane.startsWith("SETUP") ||

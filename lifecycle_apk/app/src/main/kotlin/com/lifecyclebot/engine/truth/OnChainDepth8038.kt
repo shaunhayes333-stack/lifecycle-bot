@@ -138,8 +138,8 @@ object OnChainDepth8038 {
         val (a, b) = vaultOffsets8038(owner) ?: return null
         if (data.size < maxOf(a, b) + 32) return null
         return try {
-            io.github.novacrypto.base58.Base58.base58Encode(data.copyOfRange(a, a + 32)) to
-                io.github.novacrypto.base58.Base58.base58Encode(data.copyOfRange(b, b + 32))
+            AddressText9729.at(data, a) to
+                AddressText9729.at(data, b)
         } catch (_: Throwable) { null }
     }
 

@@ -78,7 +78,7 @@ object FilterLedger9078 {
     fun learn9078(line: String, load: Boolean = true) {
         if (load) ensureLoaded9078()
         if (!wanted9385(line)) return
-        val o = try { JSONObject(line) } catch (_: Throwable) { return }
+        val o = try { ResearchRow9729.of(line) } catch (_: Throwable) { return }
         learnRow9385(o)
     }
 

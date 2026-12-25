@@ -165,7 +165,7 @@ object FullHolderRead9410 {
             val data = accounts.optJSONObject(i)?.optJSONObject("account")?.optJSONArray("data") ?: return null
             val raw = decode9410(data.optString(0, "")) ?: return null
             if (raw.size != 40) return null
-            val owner = try { io.github.novacrypto.base58.Base58.base58Encode(raw.copyOfRange(0, 32)) } catch (_: Throwable) { return null }
+            val owner = try { AddressText9729.at(raw, 0) } catch (_: Throwable) { return null }
             rows.add(owner to u64le9410(raw, 32))
         }
         val next = if (value.isNull("paginationKey")) null else value.optString("paginationKey", "").ifBlank { null }

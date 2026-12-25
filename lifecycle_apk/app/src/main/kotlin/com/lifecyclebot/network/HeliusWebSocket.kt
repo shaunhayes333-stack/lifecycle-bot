@@ -1017,7 +1017,7 @@ class HeliusWebSocket(
             val solAmt = u64le7765(b, 40) / 1_000_000_000.0
             val tokenAmt = u64le7765(b, 48) / 1_000_000.0
             val isBuy = (b[56].toInt() and 0xFF) == 1
-            val wallet = try { io.github.novacrypto.base58.Base58.base58Encode(b.copyOfRange(57, 89)) } catch (_: Throwable) { "" }
+            val wallet = try { com.lifecyclebot.engine.truth.AddressText9729.at(b, 57) } catch (_: Throwable) { "" }
             if (solAmt > 0.0) {
                 noteDecoded8096(mint); dispatchCallback7863(mint) { onSwap(mint, isBuy, solAmt, tokenAmt, wallet, sig) }
                 if (slot > 0L && line in SolanaSwapEvidence8506.ownedLogs((0 until logs.length()).map { logs.optString(it) })[SolanaSwapEvidence8506.PUMP].orEmpty()) {
@@ -1408,8 +1408,8 @@ internal object PumpSwapEvents8191 {
         val px = quoteRaw / baseRaw
         val poolPx = poolQuote / poolBase
         if (!(px.isFinite() && poolPx.isFinite()) || px <= 0.0 || kotlin.math.abs(px / poolPx - 1.0) > 0.25) return null
-        val user = try { io.github.novacrypto.base58.Base58.base58Encode(b.copyOfRange(152, 184)) } catch (_: Throwable) { "" }
-        val pool = try { io.github.novacrypto.base58.Base58.base58Encode(b.copyOfRange(120, 152)) } catch (_: Throwable) { "" }   // V5.0.8307
+        val user = try { com.lifecyclebot.engine.truth.AddressText9729.at(b, 152) } catch (_: Throwable) { "" }
+        val pool = try { com.lifecyclebot.engine.truth.AddressText9729.at(b, 120) } catch (_: Throwable) { "" }   // V5.0.8307
         var ts = 0L
         for (k in 7 downTo 0) ts = (ts shl 8) or (b[8 + k].toLong() and 0xFF)
         // V5.0.8952 — the pool's virtual quote reserves as of this swap: the vault-balance price reads it (OnChainDepth8038)

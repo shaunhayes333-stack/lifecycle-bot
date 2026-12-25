@@ -460,7 +460,7 @@ object ChainLaunchFeed8179 {
         for (i in 0 until 8) if (b[i] != TRADE_EVENT_DISC_8179[i]) return null
         val tail = QuoteTruth8952.tail8952(b) ?: return null
         if (QuoteTruth8952.kind8952(tail.quoteMint) == QuoteTruth8952.SOL || tail.quoteAmount <= 0.0 || tail.virtualQuote <= 0.0) return null
-        val mint = try { io.github.novacrypto.base58.Base58.base58Encode(b.copyOfRange(8, 40)) } catch (_: Throwable) { return null }
+        val mint = try { com.lifecyclebot.engine.truth.AddressText9729.at(b, 8) } catch (_: Throwable) { return null }
         return if (tail.quoteMint == mint) null else tail.quoteMint
     }
 
@@ -468,8 +468,8 @@ object ChainLaunchFeed8179 {
     fun decodeTradeEvent8952(b: ByteArray, replay9515: Boolean = false, quoteSol8952: (String) -> Double): TradeEvent8179? {
         if (b.size < 113) return null
         for (i in 0 until 8) if (b[i] != TRADE_EVENT_DISC_8179[i]) return null
-        val mint = try { io.github.novacrypto.base58.Base58.base58Encode(b.copyOfRange(8, 40)) } catch (_: Throwable) { return null }
-        val user = try { io.github.novacrypto.base58.Base58.base58Encode(b.copyOfRange(57, 89)) } catch (_: Throwable) { "" }
+        val mint = try { com.lifecyclebot.engine.truth.AddressText9729.at(b, 8) } catch (_: Throwable) { return null }
+        val user = try { com.lifecyclebot.engine.truth.AddressText9729.at(b, 57) } catch (_: Throwable) { "" }
         val hasReal = b.size >= 129
         val base = TradeEvent8179(
             mint = mint,
@@ -550,12 +550,12 @@ object ChainLaunchFeed8179 {
         }
         val name = str() ?: return null; val symbol = str() ?: return null; val uri = str() ?: return null
         if (off + 96 > b.size) return null
-        fun key(): String? = try { io.github.novacrypto.base58.Base58.base58Encode(b.copyOfRange(off, off + 32)).also { off += 32 } } catch (_: Throwable) { null }
+        fun key(): String? = try { com.lifecyclebot.engine.truth.AddressText9729.at(b, off).also { off += 32 } } catch (_: Throwable) { null }
         val mint = key() ?: return null; val curve = key() ?: return null; val user = key() ?: return null
         // V5.0.8952 — creator(32) timestamp, virtual_token, virtual_sol, real_token, total_supply (u64 x5) token_program(32)
         // is_mayhem_mode u8 is_cashback_enabled u8, then quote_mint(32)
         val q = off + 32 + 40 + 32 + 2
-        val quote = if (b.size >= q + 32) try { io.github.novacrypto.base58.Base58.base58Encode(b.copyOfRange(q, q + 32)) } catch (_: Throwable) { "" } else ""
+        val quote = if (b.size >= q + 32) try { com.lifecyclebot.engine.truth.AddressText9729.at(b, q) } catch (_: Throwable) { "" } else ""
         val timestamp = if (b.size >= off + 40) i64At8179(b, off + 32) else 0L
         val stated9723 = b.size >= off + 72   // timestamp(8) virtual_token(8) virtual_sol(8) real_token(8) total_supply(8) after creator(32)
         val vTokens9723 = if (stated9723) u64At8179(b, off + 40) / 1e6 else Double.NaN
@@ -585,7 +585,7 @@ object ChainLaunchFeed8179 {
     internal fun tradeEventMint9728(b: ByteArray): String? {
         if (b.size < 40) return null
         for (i in 0 until 8) if (b[i] != TRADE_EVENT_DISC_8179[i]) return null
-        return try { io.github.novacrypto.base58.Base58.base58Encode(b.copyOfRange(8, 40)) } catch (_: Throwable) { null }
+        return try { com.lifecyclebot.engine.truth.AddressText9729.at(b, 8) } catch (_: Throwable) { null }
     }
 
     fun decodeTradeEventLine8179(line: String): TradeEvent8179? {

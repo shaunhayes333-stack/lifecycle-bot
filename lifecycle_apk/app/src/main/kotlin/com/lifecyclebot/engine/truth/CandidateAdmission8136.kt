@@ -2545,6 +2545,10 @@ object CandidateAdmission8136 {
         val evidenceRevision8870 = FeatureRevision8283.revision8283(ts.mint)
         val sourceContext9326 = ts.source
         val scannerContext9326 = ts.tokenMap.sourceScanner
+        val ask9729 = Ask9729(laneKey8223, "$mode|${FdgGate8365.policyKey8393()}", version, evidenceRevision8870,
+            com.lifecyclebot.engine.cortex.LanePlaybook7907.inputStamp9729(ts), sizeForQuote8223,
+            prior8223?.score ?: Double.NaN, prior8223?.floor ?: Double.NaN)
+        if (cryptoNative8871 == null) refusals9729.get()!!.of(ts, ask9729, nowMs)?.let { return it }
         // The builder and its net-edge reads are synchronous. Retain only this supplied admission identity; direct
         // candidate builders remain unjoined, and a nested/failing build restores the previous diagnostic context.
         val built = SpentMove9526.withEpisode9527(ts.mint, laneKey8223, mode, version, nowMs,
@@ -2576,9 +2580,10 @@ object CandidateAdmission8136 {
             .let { VerdictLedger9455.bindHeldNo9455(ts, candidate, it, nowMs) }   // V5.0.9455 — a later check's held no is answered once, here
             .let { LaunchEdge9275.gate9275(ts, candidate, it, nowMs) }.also {   // V5.0.9275 — a launch answers for its creator and snipers
             // V5.0.9729 — a remembered answer (same facts, same evidence) is not a new decision: it was recorded when it was made. Every
-            // repeat wrote its own JSON row and ran two database reads, for ten lanes a pass.
-            if (cached == null) {
+            // repeat wrote its own JSON row and ran two database reads, for ten lanes a pass; the same refusal in new numbers is written
+            // every 30 s, every admission and every change of verdict at once.
             val coinMode = if (FdgGate8365.shadowOnly8393()) "SHADOW" else mode
+            if (cached == null && writesVerdict9729(ts.mint, candidate.lane, coinMode, it.terminal, it.reason, nowMs)) {
             val decisionDetail = com.lifecyclebot.engine.cortex.CortexCoinStack9287.describe(ts.mint,coinMode,nowMs).put("terminal",it.terminal.name).put("reason",it.reason)
                 .put("basis",it.basis).put("nativeQualified",candidate.nativeQualified8213)
                 .put("nativeSetup",candidate.nativeSetup8213).put("candidateVersion",version)
@@ -2676,8 +2681,47 @@ object CandidateAdmission8136 {
             if (mode == "LIVE" && !FdgGate8365.shadowOnly8393()) try { MemePaperTrader8544.consider8544(ts, candidate, nowMs) } catch (_: Throwable) {}
             if (memos8153.size > 4_000) memos8153.entries.removeIf { e -> nowMs - e.value.atMs > MEMO_MS_8153 }
             rememberMemo8870(key, identity, it, nowMs, evidenceRevision8870)
+            if (cryptoNative8871 == null && it.terminal == Terminal8136.REFUSE) refusals9729.get()!!.keep(ts, ask9729, it, nowMs)
         }
     } catch (_: Throwable) { null }
+
+    /** Everything a lane's answer on a coin was asked with. */
+    private data class Ask9729(val lane: String, val mode: String, val version: Long, val evidence: Long, val inputs: Long,
+                               val size: Double, val score: Double, val floor: Double)
+
+    /**
+     * V5.0.9729 — one pass asks a lane's admission in the election, at the final gate and again in the plan. A refusal given within the last
+     * second, asked again on the same inputs, evidence, size and prior, is that refusal: the whole record was rebuilt only to be found
+     * equal to the one kept. Refusals only: an admission or a wait for data is always read again.
+     */
+    private class Refusals9729 {
+        private var coin: TokenState? = null
+        private val held = HashMap<Ask9729, Pair<Long, Decision8136>>()
+        fun of(ts: TokenState, ask: Ask9729, nowMs: Long): Decision8136? =
+            if (coin !== ts || ask.inputs == 0L) null else held[ask]?.takeIf { nowMs - it.first in 0L..REFUSAL_STANDS_MS_9729 }?.second
+        fun keep(ts: TokenState, ask: Ask9729, d: Decision8136, nowMs: Long) {
+            if (coin !== ts || held.size >= 64) { held.clear(); coin = ts }
+            if (ask.inputs != 0L) held[ask] = nowMs to d
+        }
+    }
+    private const val REFUSAL_STANDS_MS_9729 = 1_000L
+    private val refusals9729 = ThreadLocal.withInitial { Refusals9729() }
+
+    /** When a lane's verdict on a coin was last written to the grade record, by the verdict's own words (numbers aside). */
+    private const val WRITTEN_SLOTS_9729 = 16_384
+    private val written9729 = NativeLongs9729(2 * WRITTEN_SLOTS_9729)
+    private const val SAME_VERDICT_MS_9729 = 30_000L
+    /** Is this verdict new to the record? An admission always is; a repeat of the same refusal or wait is written every 30 s. */
+    internal fun writesVerdict9729(mint: String, lane: String, mode: String, terminal: Terminal8136, reason: String, nowMs: Long): Boolean {
+        if (terminal == Terminal8136.ADMIT) return true
+        val key = HashedKeys9218.hash9218(mint, lane, mode)
+        val said = key * 31L + terminal.ordinal * 7L + com.lifecyclebot.engine.DecisionReasons8031.rule8031(reason).hashCode()
+        // One slot a (coin, lane, mode): a coin that takes another's slot only has its verdict written once more.
+        val slot = 2 * ((key xor (key ushr 32)).toInt() and (WRITTEN_SLOTS_9729 - 1))
+        if (written9729[slot] == said && nowMs - written9729[slot + 1] in 0L until SAME_VERDICT_MS_9729) return false
+        written9729[slot] = said; written9729[slot + 1] = nowMs
+        return true
+    }
 
     /** An actual classic signal supplies only its native qualification and the floors it already passed.
      * Current costs, expected move, price, safety, loss records and live edge remain the ordinary admission's inputs.
