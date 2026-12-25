@@ -36,6 +36,24 @@ object IntakePark9405 {
             launchSolWhileZero.incrementAndGet()
     }
 
+    /**
+     * V5.0.9731 (R019) §A_DUST_POOL_IS_NOT_A_COIN_WE_COULD_NOT_READ — phone, 25 Dec (5.0.9729): "parked=1893" was read as 1,893 first
+     * looks lost. 1,592 of them were refused on a liquidity that WAS read and is a few dollars; 299 had none. Both went under
+     * one name, and a coin was counted again at every scan. Looks and distinct coins are now counted apart.
+     */
+    private val unreadLooks9731 = AtomicLong(0L)
+    private val dustLooks9731 = AtomicLong(0L)
+    private val unreadCoins9731 = ConcurrentHashMap.newKeySet<Int>()
+    private val dustCoins9731 = ConcurrentHashMap.newKeySet<Int>()
+    private const val COINS_KEPT_9731 = 20_000
+    fun noteLiquidity9731(mint: String, unread: Boolean) {
+        (if (unread) unreadLooks9731 else dustLooks9731).incrementAndGet()
+        val coins = if (unread) unreadCoins9731 else dustCoins9731
+        if (mint.isNotBlank() && coins.size < COINS_KEPT_9731) coins.add(mint.hashCode())
+    }
+    internal fun resetForTest9731() { unreadLooks9731.set(0L); dustLooks9731.set(0L); unreadCoins9731.clear(); dustCoins9731.clear() }
+
     fun line9405(): String = "intakePark9405{parked=${parkedTotal.get()} launchRecordTradedWhileHourVolumeZero=${launchSolWhileZero.get()} " +
+        "liquidity9731{unreadCoins=${unreadCoins9731.size} unreadLooks=${unreadLooks9731.get()} dustCoins=${dustCoins9731.size} dustLooks=${dustLooks9731.get()}} " +
         parks.entries.sortedByDescending { it.value.get() }.take(16).joinToString(" ") { "${it.key}=${it.value.get()}" } + "}"
 }

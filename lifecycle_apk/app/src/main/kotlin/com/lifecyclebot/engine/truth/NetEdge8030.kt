@@ -437,6 +437,32 @@ object NetEdge8030 {
     const val MOVE_WAIT_HISTORY_8418 = "HISTORY_SPARSE"
     const val MOVE_WAIT_FALLING_8418 = "FALLING_HOUR_UNPROVEN"
 
+    /**
+     * V5.0.9731 (R022) §A_DUST_PRINT_IS_NOT_WHERE_THE_RUN_BEGAN — BoM2DJ was read as +406,797 % off a print of an emptied pool; DqCGfY's
+     * kept chart (25 Dec) has one 0.0009 SOL sale at 1.7 % of the price before it, and the next trade is back over half of it. The
+     * low of [bars], leaving out a bar at 5 % or less of BOTH the bar before it and one of the three after it: nobody could
+     * buy there. A coin that fell and stayed down, or climbed back over more bars, keeps its real low.
+     */
+    internal fun standingLow9731(bars: List<Candle>): Double {
+        fun lowOf(c: Candle) = minOf(c.lowUsd.takeIf { it > 0.0 } ?: c.priceUsd, c.priceUsd)
+        val sorted = if ((1 until bars.size).all { bars[it - 1].ts <= bars[it].ts }) bars else bars.sortedBy { it.ts }
+        var low = Double.POSITIVE_INFINITY
+        for (i in sorted.indices) {
+            val at = lowOf(sorted[i])
+            if (at >= low) continue
+            val before = if (i > 0) sorted[i - 1].priceUsd else 0.0
+            var after = 0.0
+            for (k in i + 1..minOf(i + 3, sorted.lastIndex)) after = maxOf(after, sorted[k].priceUsd)
+            if (before > 0.0 && after > 0.0 && at <= DUST_PRINT_SHARE_9731 * minOf(before, after)) {
+                try { PipelineHealthCollector.labelInc("DUST_PRINT_NOT_THE_LOW_9731") } catch (_: Throwable) {}
+                continue
+            }
+            low = at
+        }
+        return if (low.isFinite()) low else sorted.minOfOrNull { lowOf(it) } ?: Double.NaN
+    }
+    private const val DUST_PRINT_SHARE_9731 = 0.05
+
     /** V5.0.8153 — the expected executable move of [setup] (default: the strategy the coin trades as) for this entry. */
     fun executableMove8153(ts: TokenState, lane: String, mandatePct: Double, costPct: Double, setup: String? = null): StrategyMove8153.Move8153 {
         val nowMs = System.currentTimeMillis()
@@ -454,7 +480,7 @@ object NetEdge8030 {
         // V5.0.8529 — where the price sits in the hour it just moved through (StrategyMove8153.remaining8529).
         val price8529 = ts.lastPrice
         val hourPos9727 = if (bars.isEmpty()) null else StrategyMove8153.hourPosition8529(
-            bars.minOf { minOf(it.lowUsd.takeIf { l -> l > 0.0 } ?: it.priceUsd, it.priceUsd) },
+            standingLow9731(bars),
             maxOf(bars.maxOf { maxOf(it.highUsd, it.priceUsd) }, price8529.takeIf { it.isFinite() } ?: 0.0),
             price8529.takeIf { it.isFinite() && it > 0.0 } ?: bars.maxByOrNull { it.ts }!!.priceUsd)
         // V5.0.9727 — a coin that has built a base starts a new move: the run into the base is not taken off it (basedOnBars9727)
@@ -813,6 +839,12 @@ object NetEdge8030 {
         // V5.0.8468 — a fast lane's own designed exit (momentum death, time exit, take-profit, ...) before promotion acts:
         // holding a fading +3 % for cost + 1 % rode it down to the stop (LaneExitContract8468).
         if (try { com.lifecyclebot.engine.LaneExitContract8468.acts8468(ts, reason) } catch (_: Throwable) { false }) return false
+        // V5.0.9731 (R036) §A_BANK_PROVEN_NET_IS_NOT_JUDGED_AGAIN_ON_A_GUESS — phone, 25 Dec 21:04-21:05 (5.0.9729): Depxqk (MOONSHOT)
+        // asked to bank a quarter seven times in 19 s and was refused NET_PROFIT each time; it was sent 40 s later. A runner bank
+        // fires only while the lot is up on what its own sale returns net of costs (RunnerBank9499.valid, checked on this
+        // request just before this door, and again before signing). This door then took a second price and a modelled cost
+        // off a gain already net of both. Its quote, slice-cost and finality checks still answer for it.
+        if (partial && com.lifecyclebot.engine.RunnerBank9499.bank(reason)) return false
         val structural = structural8030(reason)
         if (structural) return false
         try { OnChainDepth8038.request8038(ts) } catch (_: Throwable) {}

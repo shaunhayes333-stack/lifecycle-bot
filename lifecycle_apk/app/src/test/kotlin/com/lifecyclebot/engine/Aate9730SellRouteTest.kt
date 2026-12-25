@@ -33,11 +33,11 @@ class Aate9730SellRouteTest {
     }
 
     @Test fun `a refused build is skipped and a silent simulator refuses nothing`() {
-        assertFalse(SellRouteEndpoint8144.buildRefused9730(null))
-        assertFalse(SellRouteEndpoint8144.buildRefused9730(CostMeter8151.SIM_TIMED_OUT_9421))
-        assertFalse(SellRouteEndpoint8144.buildRefused9730("Simulate failed: \"BlockhashNotFound\""))
-        assertTrue(SellRouteEndpoint8144.buildRefused9730("RPC error: base64 encoded solana_transaction too large: 1780 bytes"))
-        assertTrue(SellRouteEndpoint8144.buildRefused9730("Simulate failed: {\"InstructionError\":[3,{\"Custom\":6003}]}"))
+        assertFalse(CostTrim8151.buildRefused9730(null))
+        assertFalse(CostTrim8151.buildRefused9730(CostMeter8151.SIM_TIMED_OUT_9421))
+        assertFalse(CostTrim8151.buildRefused9730("Simulate failed: \"BlockhashNotFound\""))
+        assertTrue(CostTrim8151.buildRefused9730("RPC error: base64 encoded solana_transaction too large: 1780 bytes"))
+        assertTrue(CostTrim8151.buildRefused9730("Simulate failed: {\"InstructionError\":[3,{\"Custom\":6003}]}"))
     }
 
     @Test fun `PumpPortal's own build is simulated before it is signed`() {

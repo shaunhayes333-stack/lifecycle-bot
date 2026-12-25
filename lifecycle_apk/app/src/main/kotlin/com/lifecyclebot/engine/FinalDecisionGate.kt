@@ -5434,12 +5434,12 @@ object FinalDecisionGate {
             // right to have its silence treated as a no.
             val oracleProvenExc7263 = try {
                 com.lifecyclebot.engine.truth.OracleEdgeProof7263.tier() ==
-                    com.lifecyclebot.engine.truth.OracleEdgeProof7263.Tier.PROVEN
+                    com.lifecyclebot.engine.truth.OracleEdgeProof7263.Tier.PROVEN && com.lifecyclebot.engine.truth.OracleEdgeProof7263.mayRefuse9730()   // V5.0.9730 (R194)
             } catch (_: Throwable) { false }
             val oracleDegenerateExc7380 = try {
                 com.lifecyclebot.engine.truth.PredictiveEntryOracle6915.isDegenerateNow7120()
             } catch (_: Throwable) { true }
-            if (oracleProvenExc7263 && com.lifecyclebot.engine.truth.OracleEdgeProof7263.mayRefuse9730() && !oracleDegenerateExc7380 && !com.lifecyclebot.engine.RuntimeModeAuthority.isPaper()) {
+            if (oracleProvenExc7263 && !oracleDegenerateExc7380 && !com.lifecyclebot.engine.RuntimeModeAuthority.isPaper()) {
                 shouldTradeFinal = false
                 blockReasonFinal = "BRAIN_CONSENSUS_UNAVAILABLE_7260"
                 blockLevelFinal = BlockLevel.HARD

@@ -52,7 +52,7 @@ object RejectTaxonomy {
             r.contains("SCAM") || r.contains("HONEYPOT") || r.contains("HARD_BLOCK") || r.contains("BLACKLIST") || r.contains("MINT_AUTH") || r.contains("FREEZE") || r.contains("MAYHEM") -> Category.HARD_SAFETY
             r.contains("TOKEN_MAP_INCOMPLETE") || r.contains("PAIR_") || r.contains("HYDRAT") || r.contains("STALE") || r.contains("NOT_FRESH") || r.contains("NO_PRICE") -> Category.PENALTY
             blockLevel != TradeAuthorizer.BlockLevel.HARD && listOf("WATCH_FIRST", "NET_EDGE", "REPEAT_LOSER", "EXPLORATION", "NATIVE_", "TOO_OLD",
-                "MCAP", "FLATLINE", "QUIET_HOUR", "CURVE_NOBODY", "LAUNCH_CAP", "PRICE_COLLAPSED", "MOMENTUM", "STAGE", "TACTIC", "VETO", "OWNED_BY", "SIZE_",
+                "MCAP", "FLATLINE", "CURVE_NOBODY", "LAUNCH_CAP", "PRICE_COLLAPSED", "MOMENTUM", "STAGE", "TACTIC", "VETO", "OWNED_BY", "SIZE_",
                 "CONVICTION", "BAND", "CELL", "SPECIALIST", "REGIME", "CHOP", "DUMP", "EXHAUST", "CHASING", "SPREAD", "BUY_PRESSURE", "HOLDER",
                 "NARRATIVE", "DISTRIBUTION", "PIVOT", "THRESHOLD", "NOT_PRIMARY", "PRIMARY",
                 // V5.0.8058 — 5.0.8055 "Unclassified refusals": these are graded evidence too.

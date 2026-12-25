@@ -572,20 +572,6 @@ object CloseLease {
         return true
     }
 
-    /**
-     * V5.0.9730 — a slice holds the sell lock but no close lease, so a stop raised meanwhile was invisible to it: the slice
-     * went on to sign while the stop waited behind it. An unsigned, non-emergency slice stands down when an emergency holds
-     * the mint's lease; one already on the wire is finished first ([SignedTxLedger8085]), so nothing is sold twice.
-     */
-    fun sliceYieldsToStop9730(mint: String, sliceReason: String): Boolean {
-        val l = current(mint) ?: return false
-        if (l.signalInvalidating8521 || ProtectiveExitClass7807.isEmergency(sliceReason)) return false
-        if (!ProtectiveExitClass7807.isEmergency(l.emergencyReason7807 ?: l.originalExitReason)) return false
-        if (try { com.lifecyclebot.network.SignedTxLedger8085.unresolvedFor(mint, "SELL") != null } catch (_: Throwable) { true }) return false
-        try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("SLICE_YIELDED_TO_STOP_9730") } catch (_: Throwable) {}
-        return true
-    }
-
     private fun queueCause8087(mint: String, reason: String, cause: String) {
         try {
             com.lifecyclebot.engine.PipelineHealthCollector.labelInc("EXIT_QUEUE_CAUSE_${cause}_8087")

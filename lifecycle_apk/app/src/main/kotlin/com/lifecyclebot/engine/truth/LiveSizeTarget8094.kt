@@ -104,7 +104,10 @@ object LiveSizeTarget8094 {
     /** FDG: the ceiling this candidate's sealed ticket ([sealedSol]) was approved under. */
     fun recordCeiling8094(mint: String, walletSharePct: Double, sealedSol: Double, nowMs: Long = System.currentTimeMillis()) {
         if (mint.isBlank()) return
-        ceilings[mint] = Sealed8094(walletSharePct, lamports(sealedSol), nowMs)
+        // V5.0.9731 (R031) — kept per coin AND size: another lane sealing the coin at its own size no longer erases the share this
+        // ticket was approved under (its size was then judged against the plain 18 % share and refused as over the cap)
+        val size9731 = lamports(sealedSol)
+        ceilings["$mint|$size9731"] = Sealed8094(walletSharePct, size9731, nowMs)
         if (ceilings.size > 2_000) ceilings.entries.removeIf { nowMs - it.value.atMs > CEILING_TTL_MS }
     }
 
@@ -113,7 +116,9 @@ object LiveSizeTarget8094 {
      * sealed for this mint (another candidate on the mint, or an unsealed size, gets the configured baseline).
      */
     fun walletShareFor8094(mint: String, ticketSol: Double, configuredPct: Double, nowMs: Long = System.currentTimeMillis()): Double {
-        val c = ceilings[mint]?.takeIf { nowMs - it.atMs in 0L..CEILING_TTL_MS } ?: return configuredPct
+        val size9731 = lamports(ticketSol)
+        val c = longArrayOf(size9731, size9731 - 1L, size9731 + 1L).asSequence()   // one lamport of rounding, as below
+            .mapNotNull { ceilings["$mint|$it"] }.firstOrNull { nowMs - it.atMs in 0L..CEILING_TTL_MS } ?: return configuredPct
         if (c.sealedLamports <= 0L || kotlin.math.abs(c.sealedLamports - lamports(ticketSol)) > 1L) return configuredPct
         return if (c.share.isFinite() && c.share > 0.0) maxOf(c.share, configuredPct) else configuredPct
     }

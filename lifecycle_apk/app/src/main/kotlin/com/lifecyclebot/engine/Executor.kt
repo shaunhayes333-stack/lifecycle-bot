@@ -8130,7 +8130,7 @@ class Executor(
             // V5.9.1533 — spec item 7: skip Pump-direct when this mint's pump route was
             // invalidated by a prior 0x1787; let the Jupiter/venue ladder re-resolve.
             val profitLockPumpFirst6099 = shouldTryPumpDirectFirst6099(ts, "PROFIT-LOCK")
-            if (com.lifecyclebot.engine.sell.CloseLease.sliceYieldsToStop9730(ts.mint, reason)) return   // V5.0.9730 — a waiting stop sells the whole bag first
+            if (com.lifecyclebot.engine.sell.SellExecutionLocks.sliceYieldsToStop9730(ts.mint, reason)) return   // V5.0.9730 — a waiting stop sells the whole bag first
             sig = if (!profitLockPumpFirst6099) {
                 try { ForensicLogger.lifecycle("PUMP_DIRECT_SKIPPED_BUY_ROUTE_6099",
                     "mint=${ts.mint.take(10)} symbol=${ts.symbol} label=PROFIT-LOCK priority=${sellRoutePriorityFromBuyRoute6099(ts)} action=jupiter_first") } catch (_: Throwable) {}
@@ -8248,7 +8248,7 @@ class Executor(
                     val jitoTip = effectiveJitoTipLamports(c, urgent = isDrainExit)
                     val ultraReqId = if (activeQuote7228.isUltra) txResult.requestId else null
 
-                    if (com.lifecyclebot.engine.sell.CloseLease.sliceYieldsToStop9730(ts.mint, reason)) return
+                    if (com.lifecyclebot.engine.sell.SellExecutionLocks.sliceYieldsToStop9730(ts.mint, reason)) return
                     LiveTradeLogStore.log(
                         sellTradeKey, ts.mint, ts.symbol, "SELL",
                         LiveTradeLogStore.Phase.SELL_BROADCAST,
@@ -24838,6 +24838,7 @@ class Executor(
                 // duplicate. The owning close job will complete or terminally fail.
                 return FullExitRefusal9510.result(ts, SellResult.FAILED_RETRYABLE, "CLOSE_LEASE_UNAVAILABLE")
             }
+            com.lifecyclebot.engine.sell.SellExecutionLocks.noteSale9730(ts.mint, lease)
             com.lifecyclebot.engine.sell.SellRouteSpine8144.mark8144(ts.mint, com.lifecyclebot.engine.sell.SellRouteSpine8144.Stage8144.CLOSE_LEASE)
             // V5.9.1539 — ROOT FIX (operator spec item C): before retrying a sell
             // under an existing lease, short-circuit if the wallet is CONCLUSIVELY
@@ -25700,7 +25701,7 @@ class Executor(
                             val ultraReqId = if (quote.isUltra) txResult.requestId else null
 
                             if (bank9499 && !RunnerBank9499.beforeSend(ts, reason, pct, acquired9499, sellUnits)) return
-                            if (com.lifecyclebot.engine.sell.CloseLease.sliceYieldsToStop9730(ts.mint, reason)) { spikeRefused8337(reason, "STOP_WAITING_9730"); return }
+                            if (com.lifecyclebot.engine.sell.SellExecutionLocks.sliceYieldsToStop9730(ts.mint, reason)) { spikeRefused8337(reason, "STOP_WAITING_9730"); return }
                             onLog("📊 LIVE PARTIAL: Signing and broadcasting @ ${currentSlip}bps (attempt $broadcastAttempts)...", ts.mint)
                             LiveTradeLogStore.log(
                                 sellTradeKey, ts.mint, ts.symbol, "SELL",
@@ -32779,7 +32780,7 @@ class Executor(
      */
     private fun portalBuildRefused9730(mint: String, tx: String, wallet: SolanaWallet, sellTradeKey: String, traderTag: String, labelTag: String): Boolean {
         val err = try { CostMeter8151.simulateBounded9421(CostMeter8151.SELL_SIM_BUDGET_MS_9421) { jupiter.simulateSwap(tx, wallet.rpcUrl) } } catch (_: Throwable) { null }
-        if (!com.lifecyclebot.engine.sell.SellRouteEndpoint8144.buildRefused9730(err)) return false
+        if (!CostTrim8151.buildRefused9730(err)) return false
         try {
             PipelineHealthCollector.labelInc("PUMPPORTAL_BUILD_REFUSED_BY_SIM_9730")
             LiveTradeLogStore.log(sellTradeKey, mint, "", "SELL", LiveTradeLogStore.Phase.SELL_ROUTE_SKIPPED,
@@ -33634,7 +33635,7 @@ class Executor(
         val route = com.lifecyclebot.network.PumpRoute9118
         // V5.0.9452 — the sell build's chain reads, timed (11-12 Dec: SELL_TX_BUILT +4.2 / +10.4 / +14.6 s on PUMP_LOCAL sells)
         val t0_9452 = System.currentTimeMillis()
-        val resolved9452 = route.resolve9118(wallet, ts.mint)
+        val resolved9452 = route.resolveSell9730(wallet, ts.mint)
         try { com.lifecyclebot.engine.truth.BuildClock9418.note9418("SELL_LOCAL_RESOLVE_9452", System.currentTimeMillis() - t0_9452) } catch (_: Throwable) {}
         val (coinProgram, buyHops) = resolved9452 ?: run {
             // V5.0.9400 — a curve paired with a non-pump token: the paired sell (curve sell + Jupiter back to SOL, one transaction)

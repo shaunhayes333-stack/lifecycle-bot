@@ -35,13 +35,14 @@ class Aate9730SliceLockTest {
     }
 
     @Test fun `an unsigned slice stands aside for a stop and for nothing else`() {
-        assertFalse("no sale waits", CloseLease.sliceYieldsToStop9730(mint, "profit_lock_2.0x"))
-        assertNotNull(CloseLease.acquire(mint, "X", "TAKE_PROFIT"))
-        assertFalse("a take-profit is not a stop", CloseLease.sliceYieldsToStop9730(mint, "profit_lock_2.0x"))
+        assertFalse("no sale waits", SellExecutionLocks.sliceYieldsToStop9730(mint, "profit_lock_2.0x"))
+        SellExecutionLocks.noteSale9730(mint, CloseLease.acquire(mint, "X", "TAKE_PROFIT")!!)
+        assertFalse("a take-profit is not a stop", SellExecutionLocks.sliceYieldsToStop9730(mint, "profit_lock_2.0x"))
         CloseLease.release(mint, "TEST")
-        assertNotNull(CloseLease.acquire(mint, "X", "RAPID_CATASTROPHE_STOP"))
-        assertTrue(CloseLease.sliceYieldsToStop9730(mint, "profit_lock_2.0x"))
-        assertFalse("a stop's own slice goes on", CloseLease.sliceYieldsToStop9730(mint, "RAPID_CATASTROPHE_STOP"))
+        assertFalse("the sale has ended", SellExecutionLocks.sliceYieldsToStop9730(mint, "profit_lock_2.0x"))
+        SellExecutionLocks.noteSale9730(mint, CloseLease.acquire(mint, "X", "RAPID_CATASTROPHE_STOP")!!)
+        assertTrue(SellExecutionLocks.sliceYieldsToStop9730(mint, "profit_lock_2.0x"))
+        assertFalse("a stop's own slice goes on", SellExecutionLocks.sliceYieldsToStop9730(mint, "RAPID_CATASTROPHE_STOP"))
     }
 
     @Test fun `both slice paths free the lock in a finally and ask for a waiting stop before they sign`() {
@@ -56,5 +57,8 @@ class Aate9730SliceLockTest {
             val yields = locked.lastIndexOf("sliceYieldsToStop9730(", send)
             assertTrue(door, yields in 0 until send)
         }
+        val lease = src.indexOf("CloseLease.acquireForLot(ts.mint")
+        assertEquals("the one place a sale takes its lease", lease, src.lastIndexOf("CloseLease.acquireForLot(ts.mint"))
+        assertTrue("and it hands that lease to the lock", src.indexOf("SellExecutionLocks.noteSale9730(ts.mint, lease)", lease) - lease in 1..900)
     }
 }

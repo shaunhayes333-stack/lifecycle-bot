@@ -246,11 +246,6 @@ object SellRouteEndpoint8144 {
     internal const val DEMOTE_NEWEST_9730 = 8
     private const val DEMOTE_CACHE_MS_8529 = 5_000L
 
-    /** Pure (V5.0.9730): the chain itself refused this build. A simulator that did not answer (its own error) refuses nothing. */
-    // A node behind the one that gave us the blockhash does not know it yet: not a refusal. A build over the wire limit can never land.
-    fun buildRefused9730(simErr: String?): Boolean = simErr != null && !simErr.contains("blockhash", true) &&
-        (com.lifecyclebot.engine.CostTrim8151.simDefiniteReject8151(simErr) || (simErr.startsWith("RPC error:") && simErr.contains("too large", true)))
-
     /** Pure (V5.0.9730): [newestFirst] = each resolved sell's (route, landed); a route answers for its newest [DEMOTE_NEWEST_9730]. */
     fun tally9730(newestFirst: List<Pair<Route8144, Boolean>>): Map<Route8144, Pair<Int, Int>> =
         newestFirst.groupBy({ it.first }, { it.second }).mapValues { (_, v) -> v.take(DEMOTE_NEWEST_9730).let { n -> n.count { it } to n.size } }

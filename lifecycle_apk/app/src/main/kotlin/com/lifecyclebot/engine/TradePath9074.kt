@@ -153,6 +153,7 @@ object TradePath9074 {
         { com.lifecyclebot.engine.truth.EntryHydrationWake9641.line9641() },   // V5.0.9641 — provider prices returned to their exact pre-lane mint
         { com.lifecyclebot.engine.truth.BuildClock9418.line9418() },   // V5.0.9418 — where a pump buy's build spends its seconds
         { com.lifecyclebot.network.PumpRoute9118.line9574() },   // V5.0.9574 — migrated-coin routes read in one chain read
+        { com.lifecyclebot.network.PumpRoute9118.line9730() },   // V5.0.9730 — sales built from the route on file
         { com.lifecyclebot.engine.truth.WorkerBudget9574.line9574() },   // V5.0.9574 — sent buys the worker budget waited for
         { CostMeter8151.simTimedOutLine9421() },   // V5.0.9421 — sell simulations that did not answer in time
         { LaneAgeLiquidityTruth8140.curveFloorLine9396() },   // V5.0.9396 — final-gate floors that stood aside for a live curve

@@ -382,6 +382,14 @@ object AdmissionRunnerTrace8144 {
         val s = try { tokenOf8144(mint)?.safety } catch (_: Throwable) { null }
         val now = System.currentTimeMillis()
         val seen = s?.topHolderObservedAtMs8522 ?: 0L
+        // V5.0.9731 (R033) — the door judges the freshest dated reading (holderProof8960), not only the safety report's: L76y8W
+        // (HOPE, +623 %) was refused on a share this row then printed as unread. The row now names what the door read.
+        if (!((s?.topHolderPct ?: Double.NaN) >= 0.0)) try {
+            tokenOf8144(mint)?.let { ts -> com.lifecyclebot.engine.PreTradeHardGate.holderProof8960(ts, ts.safety, now).adversePct }
+                ?.takeIf { it.isFinite() && it > 0.0 }?.let { door ->
+                    return GateRead9577.safety9577(finding, door, "BUY_DOOR_9731", -1L, com.lifecyclebot.engine.PreTradeHardGate.singleHolderPct9019(mint))
+                }
+        } catch (_: Throwable) {}
         return GateRead9577.safety9577(finding, s?.topHolderPct ?: Double.NaN, s?.topHolderSource8522.orEmpty(),
             if (seen in 1L..now) now - seen else -1L,
             try { com.lifecyclebot.engine.PreTradeHardGate.singleHolderPct9019(mint) } catch (_: Throwable) { Double.NaN })

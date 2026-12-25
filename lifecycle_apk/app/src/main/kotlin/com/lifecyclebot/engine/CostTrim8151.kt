@@ -171,6 +171,11 @@ object CostTrim8151 {
 
     // ── simulation before send ──
 
+    /** Pure (V5.0.9730): the chain itself refused this build. A simulator that did not answer (its own error) refuses nothing. */
+    // A node behind the one that gave us the blockhash does not know it yet: not a refusal. A build over the wire limit can never land.
+    fun buildRefused9730(simErr: String?): Boolean = simErr != null && !simErr.contains("blockhash", true) &&
+        (simDefiniteReject8151(simErr) || (simErr.startsWith("RPC error:") && simErr.contains("too large", true)))
+
     /** Pure: a JupiterApi.simulateSwap reply that proves the transaction would fail (not an unavailable simulator). */
     fun simDefiniteReject8151(err: String?): Boolean =
         err != null && err.startsWith("Simulate failed:") && !err.startsWith("Simulate failed: null")

@@ -875,11 +875,15 @@ Owner, 24 December 2026: "fix issues as you find them!!!! hard rule!!! no regres
 
 Changed with these on the same authority: R36, R101, R194 and R214, each with its own 5.0.9729 history entry and its downside. No safety limit, stake share, stop level or market-cap floor changed.
 
-## R220. A quiet market is not bought
+## R224. Each ticket and each reading stands on its own
 
-Owner, 25 December 2026: "add the current fixes to the 45band complete all now!!! this is bullshit!" A coin an hour old or more whose own last hour traded under $5,000 is not bought live while it stays that quiet. An hour that was not read is unread, never quiet. A coin that wakes up passes on its next look. Launches under an hour old are not asked.
+Owner, 25 December 2026: "thats already getting done pick ten others"; "push to main". A ticket is judged on its own sealed size and share, never on another lane's or ticket's. A tape on which nobody holds anything is no holder reading. A launch curve the custody reader can still prove waits; it is not called unreadable. A runner bank proven net is not refused again on an estimate.
 
-Downside: it refuses some winners. HQZK, +18.3 % on 25 December, is one.
+## R220. An older coin is not bought on its own spike
+
+Owner, 25 December 2026, handover for this build: "After one of those refusals, the coin is bought only once its own chart shows a pullback and reclaim, or a new base. A new approval at the same or a higher price is not a new setup." "Keep the doors as they are otherwise. No lane, setup or group average decides any of this." A coin proven over ten minutes old is not bought live while its own one-minute chart is an unretraced spike, whatever word the setup reader stopped at; two traded minutes are enough. After UNRETRACED_IMPULSE, EXTENDED_PAST_BASE or CHASING_THE_HIGH it waits until its own chart shows a pullback and reclaim, or a new base. The send door asks again with or without a new price. An age not on file is read from the chain, not guessed. Launches under ten minutes keep their path.
+
+Downside: it holds back some coins that run. rRwu79 (+7.7 %, sold by hand) is a live one; ten of the 51 unbought coins it would have held back later doubled. The ten-minute line was chosen after seeing these results. It stops losses of this shape and does not show a profit.
 
 ## R221. A sale that cannot land is not sent
 
@@ -893,4 +897,8 @@ Owner, 25 December 2026: "the garbage collector needs to be moved to advanced jv
 
 Owner, 24 December 2026: "fix issues as you find them!!!! hard rule!!! no regressions or over lapping bad cide and patches hard rule!!!! complete all directives when given to an engineering spec hard rule!!! grade coins on their on merits not aggregate data hard rule!" A confirmed withdrawal stays on file across a restart, so the day's profit and loss does not count it as a trading loss. Money that arrives and matches no trade is shown beside the day's split and is never counted as profit.
 
-Changed with these on the same authority: R145, with its own 5.0.9730 history entry and its downside. No safety limit, stake share, stop level or market-cap floor changed.
+## R225. A held coin keeps a price, and a stop does not wait for the node
+
+Owner, 24 December 2026: "fix issues as you find them!!!! hard rule!!! no regressions or over lapping bad cide and patches hard rule!!!! complete all directives when given to an engineering spec hard rule!!! grade coins on their on merits not aggregate data hard rule!" A held coin on its bonding curve whose streams are quiet has its own curve account read, one read at a time. A held coin's sale is built from the route its buy resolved and its streamed reserves when the node has not answered in 1.2 seconds; reserves older than 20 seconds are never used.
+
+Changed with these on the same authority: R145, with its own 5.0.9732 history entry and its downside. No safety limit, stake share, stop level or market-cap floor changed.

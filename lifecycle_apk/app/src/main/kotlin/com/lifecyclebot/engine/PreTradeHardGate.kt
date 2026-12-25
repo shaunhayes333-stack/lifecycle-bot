@@ -294,6 +294,7 @@ object PreTradeHardGate {
         //    (walk-forward: >= 10 % n15 -23.7 %, < 10 % n357 +16.5 %). When the tape has no reading, a complete on-chain
         //    holder read of the same fact answers it at the same 10 %. No reading at all: the generic rule, as before.
         val witnessed = com.lifecyclebot.engine.truth.LaunchFacts8840.snapshot8840(mint)?.first
+            ?.takeIf { tapeSawHolder9731(it.top1Pct) }   // V5.0.9731 — else the chain's own holder read answers
             ?: return pickChainSingle9349(mint, nowMs) ?: (if (young9352) youngCurveChainSingle9352(mint, nowMs) else null)
         if (!singleJudged9020(witnessed.top1Pct, witnessed.top1UnnamedPct).isFinite()) return null
         if (young9352 && !probing8705()) try { PipelineHealthCollector.labelInc("YOUNG_CURVE_TAPE_WALLET_READ_9352") } catch (_: Throwable) {}
@@ -429,9 +430,18 @@ object PreTradeHardGate {
             ?: largestUnnamedPct9445(mint, f)
     } catch (_: Throwable) { Double.NaN }
 
+    /**
+     * V5.0.9731 (R033) §NOBODY_SEEN_HOLDING_IS_NOT_ZERO_PERCENT — phone, 25 Dec (5.0.9729): GFG1Zo, FQQCdV, 8njoDz and one more runner
+     * printed "oneWallet=0.0%" beside ten wallets holding 54 to 67 %. The launch tape nets each wallet's seen buys and sells;
+     * joined after the buys, it sees only sales and nets every wallet to zero. That zero passed the 10 % wallet rule of a
+     * launch, dropped its holder-data waits, and moved the top-ten line from 35 to 50 %. Some wallet always holds a coin that
+     * trades, so a largest holding of zero is no reading. A named trader as the only holder still reads 0 % UNNAMED.
+     */
+    internal fun tapeSawHolder9731(top1Pct: Double): Boolean = top1Pct.isFinite() && top1Pct > 0.0
+
     /** The largest unnamed wallet's share of [mint] (tape, else the fresh chain read; the larger of both) — the rule before 9445. */
     internal fun largestUnnamedPct9445(mint: String, f: com.lifecyclebot.engine.truth.LaunchFacts8840.Facts?): Double = try {
-        val tape = singleJudged9020(f?.top1Pct ?: Double.NaN, f?.top1UnnamedPct ?: Double.NaN)
+        val tape = if (f == null || !tapeSawHolder9731(f.top1Pct)) Double.NaN else singleJudged9020(f.top1Pct, f.top1UnnamedPct)
         val chain = com.lifecyclebot.engine.truth.OnChainHolderConcentration7379.peek8522(mint, SAFETY_FRESH_MS)?.top1UnnamedPct
         if (chain == null || !chain.isFinite()) tape else if (tape.isFinite()) maxOf(tape, chain) else chain
     } catch (_: Throwable) { Double.NaN }

@@ -69,6 +69,29 @@ object SellExecutionLocks {
      */
     fun releaseSlice9730(mint: String, acquiredAtMs: Long?): Boolean = acquiredAtMs != null && releaseOwned7835(mint, acquiredAtMs)
 
+    /** V5.0.9730 — the full sale that holds each mint's close lease, as its own worker handed it over (the one live acquire). */
+    private val saleOf9730 = ConcurrentHashMap<String, CloseLease.Lease>()
+
+    fun noteSale9730(mint: String, lease: CloseLease.Lease) {
+        if (saleOf9730.size > 64) saleOf9730.keys.removeIf { !CloseLease.isLeased(it) }
+        saleOf9730[mint] = lease
+    }
+
+    /**
+     * V5.0.9730 — a slice holds this sell lock but no close lease, so a stop raised meanwhile was invisible to it: the slice
+     * went on to sign while the stop waited behind it. An unsigned, non-emergency slice stands down when an emergency holds
+     * the mint's lease; one already on the wire is finished first (SignedTxLedger8085), so nothing is sold twice.
+     */
+    fun sliceYieldsToStop9730(mint: String, sliceReason: String): Boolean {
+        val l = saleOf9730[mint] ?: return false
+        if (!CloseLease.isLeased(mint)) { saleOf9730.remove(mint, l); return false }
+        if (l.signalInvalidating8521 || ProtectiveExitClass7807.isEmergency(sliceReason)) return false
+        if (!ProtectiveExitClass7807.isEmergency(l.emergencyReason7807 ?: l.originalExitReason)) return false
+        if (try { com.lifecyclebot.network.SignedTxLedger8085.unresolvedFor(mint, "SELL") != null } catch (_: Throwable) { true }) return false
+        try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("SLICE_YIELDED_TO_STOP_9730") } catch (_: Throwable) {}
+        return true
+    }
+
     fun release(mint: String) {
         if (mint.isNotBlank()) locks.remove(mint)
     }

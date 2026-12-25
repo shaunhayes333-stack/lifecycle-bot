@@ -153,6 +153,12 @@ object CurveCustody8881 {
     fun custody8881(mint: String, nowMs: Long = System.currentTimeMillis(), maxAgeMs: Long = PROOF_MS_8881): Custody8881? =
         custody[mint.trim()]?.takeIf { nowMs - it.atMs in -5_000L..maxAgeMs }
 
+    /** V5.0.9731 — is [pool], of [program] (named in full or by its first eight letters), a curve this reader proves and has not ruled out? */
+    fun canStillProve9731(pool: String, program: String, nowMs: Long = System.currentTimeMillis()): Boolean =
+        pool.isNotBlank() && program.length >= 8 &&
+            (DBC_PROGRAM_8881.startsWith(program) || LAUNCHLAB_PROGRAM_8881.startsWith(program)) &&
+            notCurve[pool.trim()]?.let { nowMs - it in 0L until NOT_CURVE_RETRY_MS_8881 } != true
+
     private fun askable(mint: String, pool: String, nowMs: Long): Boolean {
         if (mint.isBlank() || pool.isBlank() || pool == mint) return false
         if (try { com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint) } catch (_: Throwable) { false }) return false
@@ -199,6 +205,7 @@ object CurveCustody8881 {
         val vaultSol = vaultSol8881(vr.optJSONObject("value"), curve.authority)
         if (vaultSol == null) {
             vaultRefused.incrementAndGet(); custody.remove(mint)
+            notCurve[pool] = System.currentTimeMillis()   // V5.0.9731 — read, and not a SOL vault of the program: an answer, not a wait
             try { PipelineHealthCollector.labelInc("CURVE_CUSTODY_VAULT_REFUSED_8881_${curve.venue}") } catch (_: Throwable) {}
             return null
         }
