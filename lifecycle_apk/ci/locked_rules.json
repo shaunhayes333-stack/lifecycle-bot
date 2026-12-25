@@ -761,7 +761,7 @@
     },
     {
       "id": "R20_LAUNCH_EDGE",
-      "rule": "A pump.fun launch in its first hour is bought (LIVE) only when its creator has not launched before on this phone and snipers hold under 10 % of supply (30 s+ old, folded by LaunchFacts8840); a position bought on a pass holds every exit that is not a stop, safety, rug, liquidity, manual or tier-1 exit above -10 % until a +50 % peak (for the hour), then while the price is above 60 % of the peak multiple (LaunchEdge9275). Since 9277 a learned refusal (records, ranks, stage, the high, timing, plan, score floor, edge model) does not stop a LIVE launch that passes; safety, structure, proofs, critical data, wallet, liquidity floors, loss locks, danger stages, sizing and the kill switch bind.",
+      "rule": "A pump.fun launch in its first hour is bought (LIVE) only when its creator has not launched before on this phone and snipers hold under 10 % of supply (30 s+ old, folded by LaunchFacts8840); a position bought on a pass holds every exit that is not a stop, safety, rug, liquidity, manual or tier-1 exit above -10 % until a +50 % peak (for the hour), then while the price is above 60 % of the peak multiple (LaunchEdge9275). Since 9277 a learned refusal (records, ranks, stage, the high, timing, plan, score floor, edge model) does not stop a LIVE launch that passes; safety, structure, proofs, critical data, wallet, liquidity floors, loss locks, danger stages, sizing and the kill switch bind. Changed in 5.0.9735 (R227): a coin with no buyers now, with sellers ahead, or at its high with no pullback waits here too, launch pass or fire included.",
       "owner": "5 Dec 13:34 'if its losing money we need to assess why and develope the correct behaviour so it does make money'",
       "evidence": "20 Nov - 5 Dec 10 s paths: first launch & snipers < 10 % n3,786 +12.75 +- 4.08 (halves +13.08 / +12.23, 13/13 days); creator launched before n1,380 -9.35 +- 1.50; today's exits on the same coins -10.0",
       "datamap": "## 381. The launch edge: who launched it, and holding the tail (9275)",
@@ -819,6 +819,12 @@
           "change": "The verdict is unchanged. The first two seconds are now read from a signature just past them, and every transaction version is read.",
           "datamap": "## 5.0.9728. A launch's opening is read where it happened (R216, R20)",
           "approval": "Owner, 24 December 2026: \"the 8dea 8snt more denials is cleaner reads a better more profitable trades\"; \"fix issues as you find them!!!! hard rule!!!\""
+        },
+        {
+          "version": "5.0.9735",
+          "change": "changed",
+          "datamap": "## 5.0.9735. A live buy is not taken high, flat or dying (R227)",
+          "approval": "Owner, 26 December 2026 00:31: \"I want you to change any rule costing money.\"; \"you built it to buy high flat or dying coins\"."
         }
       ]
     },
@@ -4692,9 +4698,9 @@
           "approval": "Owner 14 December Brisbane, “you keep working on aggregate data which ive banned you from”; “youve made it read, scan, judge and score and trade on aggregate data”; “any l9cked rules that no longer make sense modify”."
         },
         {
-          "version": "5.0.9732",
+          "version": "5.0.9733",
           "change": "Superseded in part by R194. Being right about other coins on average no longer lets a forecast end a coin's trade: a proven forecast's no is filed and graded, and the coin is judged on its own reading. A recorded hard-safety fact about the coin still refuses. No forecast had reached PROVEN on the phone, so no past refusal changes. Downside: if a forecast does become reliable, the coins it would have refused are bought, and some will lose.",
-          "datamap": "## 5.0.9732. A forecast judges no coin, and a withdrawal is remembered (R145, R223)",
+          "datamap": "## 5.0.9733. A forecast judges no coin, and a withdrawal is remembered (R145, R223)",
           "approval": "Owner, 24 December 2026: \"fix issues as you find them!!!! hard rule!!! no regressions or over lapping bad cide and patches hard rule!!!! complete all directives when given to an engineering spec hard rule!!! grade coins on their on merits not aggregate data hard rule!\""
         }
       ]
@@ -6167,7 +6173,7 @@
     },
     {
       "id": "R177_EVERY_LIVE_BUY_READS_THE_COINS_OWN_CHART_9607",
-      "rule": "The coin's chart is read from its own trade history (TradeTape8100; polled candles only when the tape has fewer than two prints or none in 60 s). GREEN is up 1 % or more against the price 60 s ago and not below the price 5 minutes ago; RED is down 1 % or more against both. A pass of the bot takes coins whose tape reads GREEN ahead of its other tiers, up to half the pass. A LIVE buy of any lane is refused at step 1 of the single admission (CHART_NOT_GREEN_9607) only on a real read (tape, 3 or more prints, the newest within 60 s): while RED, and while the coin is at 0.97 or more of its own high without being GREEN unless its chart cleared within 15 s. Once the coin is proven over an hour old, a read of 5 or more polled prices, or of two tape prints with the newest within 60 s, counts the same way (5.0.9705). A missing chart, and a launch's polled-only or two-print chart, never refuses. Binding in LaneAuthority8577 for a lane's own buy and a model pick, hard in PaperMirror8757, never ranked past; an armed launch fire and a launch door pass (R20) are not stopped; no lane exempt; paper not held. Each live BUY and SELL row reads the saved buy and sell events first, each SELL row prints the entry its stop measured against, each BUY row prints its chart read.",
+      "rule": "The coin's chart is read from its own trade history (TradeTape8100; polled candles only when the tape has fewer than two prints or none in 60 s). GREEN is up 1 % or more against the price 60 s ago and not below the price 5 minutes ago; RED is down 1 % or more against both. A pass of the bot takes coins whose tape reads GREEN ahead of its other tiers, up to half the pass. A LIVE buy of any lane is refused at step 1 of the single admission (CHART_NOT_GREEN_9607) only on a real read (tape, 3 or more prints, the newest within 60 s): while RED, and while the coin is at 0.97 or more of its own high without being GREEN unless its chart cleared within 15 s. Once the coin is proven over an hour old, a read of 5 or more polled prices, or of two tape prints with the newest within 60 s, counts the same way (5.0.9705). A missing chart, and a launch's polled-only or two-print chart, never refuses. Binding in LaneAuthority8577 for a lane's own buy and a model pick, hard in PaperMirror8757, never ranked past; an armed launch fire and a launch door pass (R20) are not stopped; no lane exempt; paper not held. Each live BUY and SELL row reads the saved buy and sell events first, each SELL row prints the entry its stop measured against, each BUY row prints its chart read. Changed in 5.0.9735 (R227): a coin with no buyers now, with sellers ahead, or at its high with no pullback waits here too, chart or no chart.",
       "owner": "Owner, 18 December 00:38: \"I cant keep buying highs dude\"; \"all lanes should be trying to buy into a green chart as a priority! what its doing currently makes no fucking sense at all\"; 02:34, on build 5.0.9607: \"its blocking everything\"; 02:35: \"it pulls the full token history when it draws the data per m8nt. tbetes no excuse\". 00:35: \"bro i need it to make fucking money\".",
       "evidence": "17 and 18 Dec live, by coin: below the previous bar, 7JmUG1 -21.4 %, jHT5o1 -15.1 %, ALTSZN -9.6 %, 4nudep -8.9 %, 63hc4n -3.7 %, 85cQsF -3.5 %, EQ4DWJ -1.5 %; flat at the high, 62d38G -10.6 %, HfMbPy -0.8 %. Counter-cases bought rising: DCzzug +43.3 %, APKu58 +25.8 %, 8i51XN +13.7 %, 7Z1rLv +11.2 %, 3HKKrX +6.8 %, DUeoVq +5.0 %. 18 Dec 02:33 report (5.0.9607, 630 s, no buy): CT1ZRn refused NO_CHART_YET with 32 prints on its tape; 4kFXFn +116.6 %, CdsnnU +96.6 %, 8hc8um +156.1 %, Cq7vDL +64.5 % since their waits; 95 + 9 launch fires stopped; 24 admitted buys taken back; refused and fell, 71MLU8 -42.1 %, H3wbaX -62.9 %, 6w6F53 -88.7 %. Modelled from the reports' rows, not replayed. Aate9607GreenChartAndSavedRowsTest, Aate9609ChartReadsTheTradeHistoryTest.",
       "datamap": "## 5.0.9607. Every live buy reads the coin's own chart first, and the price rows read the saved trades (report 18 Dec 00:33, 5.0.9606, LIVE)",
@@ -6297,6 +6303,12 @@
           "change": "A coin that turns on its own trades is judged again at once (ChartTurn9727). A closed minute does not outrank the trades after it. The learned-door list of LaneAuthority8577 carries only the high reading.",
           "datamap": "## 5.0.9727. The chart is read as it is now (R207, R177, R20, R151)",
           "approval": "Owner, 24 December 2026: \"reassess rules as you go\"; the cumulative engineering repair order (\"follow the attached exactly\")."
+        },
+        {
+          "version": "5.0.9735",
+          "change": "changed",
+          "datamap": "## 5.0.9735. A live buy is not taken high, flat or dying (R227)",
+          "approval": "Owner, 26 December 2026 00:31: \"I want you to change any rule costing money.\"; \"you built it to buy high flat or dying coins\"."
         }
       ]
     },
@@ -7611,11 +7623,48 @@
       ]
     },
     {
+      "id": "R225_A_REFUSED_READ_IS_NOT_AN_ANSWER_9732",
+      "rule": "A read nobody answered is never recorded as an answer: a tracked wallet keeps its last snapshot, a coin is not shut out of a supply read, and a header lookup does not lock the price feed. What a tracked wallet already held at the first look is not a new buy.",
+      "owner": "Owner, 25 December 2026: \"do another 10?\", after \"push to main\".",
+      "evidence": "5.0.9729 report, 25 December: InsiderTracker 78,938 log rows in 6 scans; heliusSupply8533 calls=108 failed=108 resolved=0; createOnly9727 asked=4023 found=0; dexSocial8809 failed=528 of 712; unanswered9727=466. Aate9732NextTenTest.",
+      "datamap": "## 5.0.9732. A refused read is not an answer: ten more register items (R225)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/perps/InsiderWalletTracker.kt",
+          "contains": "rpcGetTokenAccounts(walletAddress, program) ?: run {"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/perps/InsiderWalletTracker.kt",
+          "contains": "baselines9732.incrementAndGet()"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/HeliusSupplyBatch8533.kt",
+          "contains": "for (id in ids) askedAt.remove(id)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/DexScreenerSocialSource.kt",
+          "contains": "internal const val HEALTH_HOST_9732 = \"dexscreener_social\""
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/TokenBirthHydrator7441.kt",
+          "contains": "fetchPage(rpc, account, null, SHORT_PAGE_9513)"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9732",
+          "change": "locked",
+          "datamap": "## 5.0.9732. A refused read is not an answer: ten more register items (R225)",
+          "approval": "Owner, 25 December 2026: \"do another 10?\", after \"push to main\"."
+        }
+      ]
+    },
+    {
       "id": "R220_AN_OLDER_COIN_IS_NOT_BOUGHT_ON_ITS_OWN_SPIKE_9730",
       "rule": "A coin proven over ten minutes old is not bought live while its own one-minute chart is an unretraced spike, whatever word the setup reader stopped at; two traded minutes are enough. After UNRETRACED_IMPULSE, EXTENDED_PAST_BASE or CHASING_THE_HIGH it waits until its own chart shows a pullback and reclaim, or a new base. The send door asks again with or without a new price. An age not on file is read from the chain, not guessed. Launches under ten minutes keep their path.",
       "owner": "Owner, 25 December 2026, handover for this build: \"After one of those refusals, the coin is bought only once its own chart shows a pullback and reclaim, or a new base. A new approval at the same or a higher price is not a new setup.\" \"Keep the doors as they are otherwise. No lane, setup or group average decides any of this.\"",
       "evidence": "Live buys read one coin at a time. 15 to 24 December, candles on file: 14 older coins bought on such a spike, all 14 closed at or below cost. 24 and 25 December, the owner's list: nine more, nine lost, -0.0855 SOL. One winner would have been refused: rRwu79, +7.7 %, sold by hand. BwKdUC (-99.5 %) is a spike only on the phone's thinner chart, not on public candles. 1,968 older coins the bot did not buy: 51 newly held back by the spike test; on the hunter's own exit 42 lost and nine won, and ten at least doubled later (9pxxZh, HkybU7, 5mJhHD, 6mfa9H, HvLwpX, FBd45n, 5o84Ya, 6tnF34, 12cM3E, Gw4Np7), each released by its own chart afterwards. Aate9730TopBuyTest.",
-      "datamap": "## 5.0.9732. An older coin is not bought on its own spike (R220)",
+      "datamap": "## 5.0.9733. An older coin is not bought on its own spike (R220)",
       "checks": [
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/TradePlan7739.kt",
@@ -7632,19 +7681,19 @@
       ],
       "history": [
         {
-          "version": "5.0.9732",
+          "version": "5.0.9733",
           "change": "locked",
-          "datamap": "## 5.0.9732. An older coin is not bought on its own spike (R220)",
+          "datamap": "## 5.0.9733. An older coin is not bought on its own spike (R220)",
           "approval": "Owner, 25 December 2026, handover for this build: \"After one of those refusals, the coin is bought only once its own chart shows a pullback and reclaim, or a new base. A new approval at the same or a higher price is not a new setup.\" \"Keep the doors as they are otherwise. No lane, setup or group average decides any of this.\""
         }
       ]
     },
     {
       "id": "R221_A_SALE_THAT_CANNOT_LAND_IS_NOT_SENT_9730",
-      "rule": "A sale built by an outside service is simulated before it is signed, like every other route. A route answers for its newest eight resolved sales and goes behind the routes that land when it lands under half. A part sale owns and releases its own lock and makes way for a stop unless it is already on the wire.",
+      "rule": "A sale built by an outside service is simulated before it is signed, like every other route. A route answers for its newest eight resolved sales and goes behind the routes that land when it lands under half. A part sale owns and releases its own lock and makes way for a stop unless it is already on the wire. A stop whose Jupiter quote is already in hand is sent through Jupiter first, slow or not; PumpPortal stays behind it.",
       "owner": "Owner, 24 December 2026: \"fix issues as you find them!!!! hard rule!!! no regressions or over lapping bad cide and patches hard rule!!!! complete all directives when given to an engineering spec hard rule!!! grade coins on their on merits not aggregate data hard rule!\"",
       "evidence": "Reports of 22 to 25 December: PumpPortal-built sales landed 2 of 5, 2 of 5, 2 of 8, 0 of 8 and 1 of 8, each miss about 24 s of a stop; 71yxWDMn fell from -18 % to -29 % while one expired. Aate9730SellRouteTest, Aate9730SliceLockTest.",
-      "datamap": "## 5.0.9732. A sale that cannot land is not sent, and a slice makes way for a stop (R221)",
+      "datamap": "## 5.0.9736. A quote in hand is sent (R221)",
       "checks": [
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/sell/SellRouteEndpoint8144.kt",
@@ -7657,14 +7706,28 @@
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/sell/SellExecutionLocks.kt",
           "contains": "fun releaseSlice9730("
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
+          "contains": "val slowWithVenue8489 = routable && !quoteInHand9736 && "
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
+          "contains": "val exitPumpFirst6099 = exitPumpFirst8189(ts, reason, quoteInHand9736 = quote != null)"
         }
       ],
       "history": [
         {
-          "version": "5.0.9732",
+          "version": "5.0.9733",
           "change": "locked",
-          "datamap": "## 5.0.9732. A sale that cannot land is not sent, and a slice makes way for a stop (R221)",
+          "datamap": "## 5.0.9733. A sale that cannot land is not sent, and a slice makes way for a stop (R221)",
           "approval": "Owner, 24 December 2026: \"fix issues as you find them!!!! hard rule!!! no regressions or over lapping bad cide and patches hard rule!!!! complete all directives when given to an engineering spec hard rule!!! grade coins on their on merits not aggregate data hard rule!\""
+        },
+        {
+          "version": "5.0.9736",
+          "change": "Extended: a stop with its Jupiter quote in hand is not handed to PumpPortal because Jupiter is slow. Nothing removed.",
+          "datamap": "## 5.0.9736. A quote in hand is sent (R221)",
+          "approval": "Owner, 26 December 2026: \"not fixed\", with the 5.0.9732 phone report; Owner, 24 December 2026: \"fix issues as you find them!!!! hard rule!!!\""
         }
       ]
     },
@@ -7673,7 +7736,7 @@
       "rule": "A coin whose last pass read exactly these inputs and stopped at a named check is not run again by the regular sweep. A new trade, a held coin, or a coin that reached its lanes is always run. Background timers share one clock and borrow a thread only while they work.",
       "owner": "Owner, 25 December 2026: \"the garbage collector needs to be moved to advanced jvm or something else in a new advanced code type thats super smart and uses minimal memory!!!!!  th8s applies to any memory heavy processes. this is a hard directive\"; Owner, 24 December 2026: \"theres too much being reread constantly that has no use or benefit\"",
       "evidence": "Four phone reports: 2,458 repeat passes on the same inputs, 2,449 of which stopped at the same check; on 5.0.9729, 895 of 895. Fifteen timers each held a thread for the life of the app. Aate9730NothingNewTest, Aate9730SharedClockTest.",
-      "datamap": "## 5.0.9732. One clock, and nothing read twice for the same answer (R222)",
+      "datamap": "## 5.0.9733. One clock, and nothing read twice for the same answer (R222)",
       "checks": [
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/PassInputs9414.kt",
@@ -7690,9 +7753,9 @@
       ],
       "history": [
         {
-          "version": "5.0.9732",
+          "version": "5.0.9733",
           "change": "locked",
-          "datamap": "## 5.0.9732. One clock, and nothing read twice for the same answer (R222)",
+          "datamap": "## 5.0.9733. One clock, and nothing read twice for the same answer (R222)",
           "approval": "Owner, 25 December 2026: \"the garbage collector needs to be moved to advanced jvm or something else in a new advanced code type thats super smart and uses minimal memory!!!!!  th8s applies to any memory heavy processes. this is a hard directive\"; Owner, 24 December 2026: \"theres too much being reread constantly that has no use or benefit\""
         }
       ]
@@ -7702,7 +7765,7 @@
       "rule": "A confirmed withdrawal stays on file across a restart, so the day's profit and loss does not count it as a trading loss. Money that arrives and matches no trade is shown beside the day's split and is never counted as profit.",
       "owner": "Owner, 24 December 2026: \"fix issues as you find them!!!! hard rule!!! no regressions or over lapping bad cide and patches hard rule!!!! complete all directives when given to an engineering spec hard rule!!! grade coins on their on merits not aggregate data hard rule!\"",
       "evidence": "25 December: 5.0.9728 recorded a withdrawal of 0.0663 SOL; after the update to 5.0.9729 the same day read no flows at all and 0.1215 SOL was unexplained. Aate9730FlowsSurviveRestartTest.",
-      "datamap": "## 5.0.9732. A forecast judges no coin, and a withdrawal is remembered (R145, R223)",
+      "datamap": "## 5.0.9733. A forecast judges no coin, and a withdrawal is remembered (R145, R223)",
       "checks": [
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CapitalDrawdown7948.kt",
@@ -7715,19 +7778,19 @@
       ],
       "history": [
         {
-          "version": "5.0.9732",
+          "version": "5.0.9733",
           "change": "locked",
-          "datamap": "## 5.0.9732. A forecast judges no coin, and a withdrawal is remembered (R145, R223)",
+          "datamap": "## 5.0.9733. A forecast judges no coin, and a withdrawal is remembered (R145, R223)",
           "approval": "Owner, 24 December 2026: \"fix issues as you find them!!!! hard rule!!! no regressions or over lapping bad cide and patches hard rule!!!! complete all directives when given to an engineering spec hard rule!!! grade coins on their on merits not aggregate data hard rule!\""
         }
       ]
     },
     {
-      "id": "R225_A_HELD_COIN_KEEPS_A_PRICE_AND_A_STOP_IS_BUILT_FROM_FILE_9730",
+      "id": "R226_A_HELD_COIN_KEEPS_A_PRICE_AND_A_STOP_IS_BUILT_FROM_FILE_9730",
       "rule": "A held coin on its bonding curve whose streams are quiet has its own curve account read, one read at a time. A held coin's sale is built from the route its buy resolved and its streamed reserves when the node has not answered in 1.2 seconds; reserves older than 20 seconds are never used.",
       "owner": "Owner, 24 December 2026: \"fix issues as you find them!!!! hard rule!!! no regressions or over lapping bad cide and patches hard rule!!!! complete all directives when given to an engineering spec hard rule!!! grade coins on their on merits not aggregate data hard rule!\"",
       "evidence": "AuJHnr, 25 December, before 9729: no price for 257 s while it went from +139 % to -44 %; a coin on its curve has no pool, so the held read asked for nothing. CBDKuM, 25 December, 5.0.9729: the stop waited 2.5 s for the route read, 4.5 s for a quote and 4 s for a remote build and was sent 14.2 s after its call; the owner's own sale of the same coin was sent in 0.7 s. Aate9730HeldCurveReadTest, Aate9730StopFromFileTest.",
-      "datamap": "## 5.0.9732. A held coin keeps a price, and a stop does not wait for the node (R225)",
+      "datamap": "## 5.0.9733. A held coin keeps a price, and a stop does not wait for the node (R226)",
       "checks": [
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/OnChainDepth8038.kt",
@@ -7744,10 +7807,47 @@
       ],
       "history": [
         {
-          "version": "5.0.9732",
+          "version": "5.0.9733",
           "change": "locked",
-          "datamap": "## 5.0.9732. A held coin keeps a price, and a stop does not wait for the node (R225)",
+          "datamap": "## 5.0.9733. A held coin keeps a price, and a stop does not wait for the node (R226)",
           "approval": "Owner, 24 December 2026: \"fix issues as you find them!!!! hard rule!!! no regressions or over lapping bad cide and patches hard rule!!!! complete all directives when given to an engineering spec hard rule!!! grade coins on their on merits not aggregate data hard rule!\""
+        }
+      ]
+    },
+    {
+      "id": "R227_NOT_HIGH_NOT_FLAT_NOT_DYING_9735",
+      "rule": "A LIVE buy, launches and launch fires included, waits (CHART_NOT_GREEN_9607_...) while the coin has under 3 buys, or no more SOL bought than sold, on its own trades in the last 60 seconds (10 minutes once the coin is proven over an hour old), and while it is within 5 % of its own high without having pulled back 10 % from it. A coin with no trades on the tape waits. No lane, pick, rank, fire or launch pass goes round it.",
+      "owner": "Owner, 26 December 2026 00:31: \"I want you to change any rule costing money.\"; \"you built it to buy high flat or dying coins\".",
+      "evidence": "His 344 closed live buys of 15 to 25 December, each read on its own chart bars that had ended before the buy: 280 were one of the three (71 won, -0.418 SOL; -0.086 to the 21st, -0.331 from the 22nd). The other 64 also lost (22 won, -0.136 SOL). Stopped losers include ESDSyW -78 %, 6gXPdM -61 %, E55wwj -52 %; stopped winners include 84CcPq +379 %, HtZLTV +118 %, 4Ry24R +58 %, DCzzug +43 %. Aate9735NotHighFlatOrDyingTest.",
+      "datamap": "## 5.0.9735. A live buy is not taken high, flat or dying (R227)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "const val MIN_BUYS_9735 = 3"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "w.buySol <= w.sellSol -> SELLERS_REASON_9735"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "const val PULLBACK_9735 = 0.10"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "const val TOP_SHARE_9735 = 0.95"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "val unheld = wait9607(read, share, pastFirstHour = old) ?: waveWait"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9735",
+          "change": "locked",
+          "datamap": "## 5.0.9735. A live buy is not taken high, flat or dying (R227)",
+          "approval": "Owner, 26 December 2026 00:31: \"I want you to change any rule costing money.\"; \"you built it to buy high flat or dying coins\"."
         }
       ]
     }

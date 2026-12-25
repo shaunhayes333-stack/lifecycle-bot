@@ -143,6 +143,7 @@ object OnChainDepth8038 {
     private fun priceInState8418(owner: String) = false
     private fun recordStatePrice8418(m: String, p: String, o: String, a: JSONObject?, b: JSONObject?, c: JSONObject?, at: Long) {}
     private fun venueName8418(owner: String) = owner
+    private fun heldCurveRead9730(mint: String, maxAgeMs: Long) {}   // V5.0.9733 — these coins trade in pools; the curve read has its own test
     private fun solUsd() = 100.0
     private fun priceConversion9067() = 100.0
     private fun depthUsd8038(sol: Double, usd: Double) = 2 * sol * usd

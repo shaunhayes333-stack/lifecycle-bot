@@ -57,6 +57,7 @@ object HeliusSupplyBatch8533 {
         if (m.isBlank()) return
         if (!HeliusSolanaScope7819.isSolanaMint7819(m)) { nonSolana.incrementAndGet(); return }
         if (try { MintSupply8418.wholeOrZero8418(m) } catch (_: Throwable) { 0.0 } > 0.0) return
+        if (nowMs < pausedUntilMs9732) return
         if (!due8533(askedAt[m], nowMs)) return
         if (pending.size >= MAX_PENDING) return
         if (pending.putIfAbsent(m, nowMs) != null) return
@@ -99,6 +100,23 @@ object HeliusSupplyBatch8533 {
         }
     }
 
+    // V5.0.9732 (R016) §A_REFUSED_BATCH_IS_NOT_AN_ANSWER — phone, 25 Dec (5.0.9729): 108 batches asked, 108 failed, every one refused on the
+    // phone by its own data budget. Each still shut its coins out for ten minutes and was asked again six times a minute. A
+    // batch nobody answered gives its coins back and this reader rests: a minute after our own refusal, 30 s after the
+    // provider's. The mint-account read (OnChainSupplyAuthority7075) answers those coins meanwhile, as it did.
+    internal const val OWN_WAIT_MS_9732 = 60_000L
+    internal const val FAIL_WAIT_MS_9732 = 30_000L
+    @Volatile private var pausedUntilMs9732 = 0L
+    private val ownWaits9732 = AtomicLong(0L)
+    internal fun unanswered9732(ids: List<String>, nowMs: Long, own: Boolean) {
+        for (id in ids) askedAt.remove(id)
+        pending.clear()   // asked again by their own next look
+        pausedUntilMs9732 = nowMs + if (own) OWN_WAIT_MS_9732 else FAIL_WAIT_MS_9732
+        if (own) ownWaits9732.incrementAndGet() else failed.incrementAndGet()
+    }
+    internal fun resting9732(nowMs: Long): Boolean = nowMs < pausedUntilMs9732
+    internal fun resetForTest9732() { pausedUntilMs9732 = 0L; askedAt.clear(); pending.clear(); ownWaits9732.set(0L); failed.set(0L) }
+
     private fun readBatch(ids: List<String>, nowMs: Long) {
         val url = try { com.lifecyclebot.engine.RuntimeProviderAuthority6685.configuredHeliusRpc() } catch (_: Throwable) { "" }
         if (url.isBlank()) { failed.incrementAndGet(); return }
@@ -108,9 +126,9 @@ object HeliusSupplyBatch8533 {
                 """"params":{"ids":[${ids.joinToString(",") { "\"$it\"" }}],"displayOptions":{"showFungible":true}}}"""
             val req = Request.Builder().url(url).post(payload.toRequestBody("application/json".toMediaType())).build()
             com.lifecyclebot.engine.HealthAwareHttp.execute(http, req, host = "helius").use { resp ->
-                if (!resp.isSuccessful) { failed.incrementAndGet(); return }
-                val body = resp.body?.string() ?: run { failed.incrementAndGet(); return }
-                val arr = JSONObject(body).optJSONArray("result") ?: run { failed.incrementAndGet(); return }
+                if (!resp.isSuccessful) { unanswered9732(ids, nowMs, own = HostCircuitInterceptor.isSyntheticBlock(resp)); return }
+                val body = resp.body?.string() ?: run { unanswered9732(ids, nowMs, own = false); return }
+                val arr = JSONObject(body).optJSONArray("result") ?: run { unanswered9732(ids, nowMs, own = false); return }
                 var n = 0L
                 for (i in 0 until arr.length()) {
                     val s = MintSupply8418.fromDasAsset8418(arr.optJSONObject(i), nowMs) ?: continue
@@ -119,10 +137,10 @@ object HeliusSupplyBatch8533 {
                 resolved.addAndGet(n)
                 if (n > 0L) try { PipelineHealthCollector.labelAdd("HELIUS_DAS_SUPPLY_RESOLVED_8533", n) } catch (_: Throwable) {}
             }
-        } catch (_: Throwable) { failed.incrementAndGet() }
+        } catch (_: Throwable) { unanswered9732(ids, nowMs, own = false) }
     }
 
     fun statusLine(): String =
         "heliusSupply8533[requested=${requested.get()} calls=${calls.get()} resolved=${resolved.get()} throttled=${throttled.get()} " +
-            "failed=${failed.get()} nonSolana=${nonSolana.get()} pending=${pending.size}]"
+            "failed=${failed.get()} ownWaits9732=${ownWaits9732.get()} nonSolana=${nonSolana.get()} pending=${pending.size}]"
 }

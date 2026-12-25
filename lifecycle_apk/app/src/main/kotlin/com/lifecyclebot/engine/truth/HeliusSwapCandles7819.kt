@@ -201,6 +201,7 @@ object HeliusSwapCandles7819 {
             localTape8284(ts, nowMs, "credit_pacing"); priceBars8287(ts, nowMs)
             return false
         }
+        claimChartless9732(mint, priority, synchronized(ts.history) { ts.history.count { !it.synthetic } }, nowMs)
         return try {
             Thread({
                 try {
@@ -215,6 +216,7 @@ object HeliusSwapCandles7819 {
                 } catch (_: Exception) { refusal8386("worker_failure") }
                 finally {
                     HeliusCreditEconomy7881.finish8386(credits)
+                    chartlessJobs9732.remove(mint)
                     inFlight.remove(mint); admission8386.finish(mint)
                 }
             }, "helius-candles-7819").apply { isDaemon = true }.start()
@@ -222,6 +224,7 @@ object HeliusSwapCandles7819 {
         } catch (_: Exception) {
             refusal8386("worker_start_failed")
             HeliusCreditEconomy7881.finish8386(credits)
+            chartlessJobs9732.remove(mint)
             inFlight.remove(mint); admission8386.finish(mint)
             false
         }
@@ -420,7 +423,7 @@ object HeliusSwapCandles7819 {
             // A time floor excludes ancient transfers on very busy market accounts.
             val url = "$BASE/$marketAddress/transactions?api-key=$key&limit=$PAGE_LIMIT&gte-time=${(startedAt - WINDOW_MS) / 1000L}" +
                 if (before.isNotBlank()) "&before-signature=$before" else ""
-            val body = get(url, credits)
+            val body = get(url, credits, ts.mint in chartlessJobs9732)
             if (body == null) { if (page == 1) unanswered9727 = true; break }
             pages.incrementAndGet()
             val arr = try { JSONArray(body.trim()) } catch (_: Throwable) { null } ?: break
@@ -493,9 +496,35 @@ object HeliusSwapCandles7819 {
         } catch (_: Throwable) {}
     }
 
-    private fun get(url: String, credits: HeliusCreditEconomy7881.Reservation8386): String? {
+    /**
+     * V5.0.9732 (R034) §A_COIN_WE_NEVER_WATCHED_HAS_NO_CHART_OF_OURS — zANT (6beEYC, two days old, $35,632 pool, +356 %) and 4i3YcS (12 h old,
+     * +456 %) were held on DATA_INCOMPLETE with one bar on file. Our own tape has no past for a coin first heard late, and this
+     * read is its only source, but past the day's data cap it was held back as research: 466 of 466 went unanswered on 25 Dec.
+     * A near-decision or held coin with fewer than [CHARTLESS_BARS_9732] real bars now reads as the buy door does
+     * (DoorRead9425), at most [CHARTLESS_PER_HOUR_9732] coins an hour. The credit budget and page size are unchanged.
+     */
+    internal const val CHARTLESS_BARS_9732 = 3
+    internal const val CHARTLESS_PER_HOUR_9732 = 40
+    private val chartlessJobs9732 = ConcurrentHashMap.newKeySet<String>()
+    private val chartlessAt9732 = java.util.ArrayDeque<Long>()
+    private val chartlessLet9732 = AtomicLong(0L)
+    internal fun claimChartless9732(mint: String, priority: Int, realBars: Int, nowMs: Long): Boolean {
+        if (priority < PRIORITY_NEAR_DECISION_8284 || realBars >= CHARTLESS_BARS_9732) return false
+        synchronized(chartlessAt9732) {
+            while (chartlessAt9732.isNotEmpty() && nowMs - chartlessAt9732.peekFirst() >= 3_600_000L) chartlessAt9732.pollFirst()
+            if (chartlessAt9732.size >= CHARTLESS_PER_HOUR_9732) return false
+            chartlessAt9732.addLast(nowMs)
+        }
+        chartlessJobs9732.add(mint); chartlessLet9732.incrementAndGet()
+        return true
+    }
+    internal fun resetChartless9732() { chartlessJobs9732.clear(); synchronized(chartlessAt9732) { chartlessAt9732.clear() }; chartlessLet9732.set(0L) }
+
+    private fun get(url: String, credits: HeliusCreditEconomy7881.Reservation8386, doorRead: Boolean = false): String? {
         val started = System.currentTimeMillis()
-        val req = Request.Builder().url(url).header("Accept", "application/json").tag(HeliusCreditEconomy7881.Reservation8386::class.java, credits).build()
+        val ask = Request.Builder().url(url).header("Accept", "application/json").tag(HeliusCreditEconomy7881.Reservation8386::class.java, credits)
+        if (doorRead) ask.tag(com.lifecyclebot.network.DataBudget9369.DoorRead9425::class.java, com.lifecyclebot.network.DataBudget9369.DoorRead9425)
+        val req = ask.build()
         return try {
             http.newCall(req).execute().use { resp ->
                 // V5.0.9425 — our own wait is never written to Helius's health table (it read helius-enhanced 5xx=115 on DATA_BUDGET_9369)
@@ -674,7 +703,7 @@ object HeliusSwapCandles7819 {
     }
 
     /** Served / bars for the per-source split in the §6916 and §7055 lines. */
-    fun servedBars7819(): String = "served=${served.get()} bars=${barsDelivered.get()}"
+    fun servedBars7819(): String = "served=${served.get()} bars=${barsDelivered.get()} chartless9732=${chartlessLet9732.get()}"
 
     fun statusLine7819(): String =
         "requests=${requests.get()} jobs=${jobs.get()} pages=${pages.get()} prints=${printsParsed.get()} " +

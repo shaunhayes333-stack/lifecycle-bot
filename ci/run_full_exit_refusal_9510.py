@@ -95,6 +95,13 @@ def main():
     for added, historical in ((stop_reask, ''), (no_proof_wait, historical_wait), (no_zero_recheck, '')):
         assert authority.count(added) == 1, 'A 9727 protective sell line moved'
         authority = authority.replace(added, historical, 1)
+    # 5.0.9733 (R221): the sale that took the close lease is written down, so a part sale can make way for a stop. The line
+    # decides nothing here. Pinned once in its exact place, right after the lease; everything else and its order stay frozen.
+    lease_taken = ('                return FullExitRefusal9510.result(ts, SellResult.FAILED_RETRYABLE, "CLOSE_LEASE_UNAVAILABLE")\n            }\n')
+    lease_taken = re.sub(r'FullExitRefusal9510\.result\(ts, (SellResult\.\w+), "[^"]+"\)', r'\1', lease_taken)
+    sale_noted = '            com.lifecyclebot.engine.sell.SellExecutionLocks.noteSale9730(ts.mint, lease)\n'
+    assert authority.count(sale_noted) == 1 and authority.count(lease_taken + sale_noted) == 1, 'The sale note moved'
+    authority = authority.replace(sale_noted, '', 1)
     assert hashlib.sha256(authority.encode()).hexdigest() == REQUEST_CORE_9509_SHA256, 'Request authority/order changed'
     for name in ['FullExitRefusal9510.kt', 'RungRefusal9134.kt']:
         put(name[:-3], read(name))

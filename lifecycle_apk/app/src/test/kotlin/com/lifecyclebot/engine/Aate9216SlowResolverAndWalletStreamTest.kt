@@ -82,7 +82,11 @@ class Aate9216SlowResolverAndWalletStreamTest {
         val t = src("perps/InsiderWalletTracker.kt")
         val rpc = t.substringAfter("private suspend fun rpcGetTokenAccounts(").substringBefore("// PRICE + SYMBOL RESOLUTION")
         assertTrue(rpc.contains("response.body?.byteStream()"))
-        assertTrue(rpc.contains("com.lifecyclebot.network.TokenAccountsStream9216.read9216(stream)"))
+        // V5.0.9734 — 5.0.9732 reads the same stream through the reader that tells a refusal from an empty wallet
+        assertTrue(rpc.contains("com.lifecyclebot.network.TokenAccountsStream9216.readAnswered9732(stream)"))
+        fun read(body: String) = com.lifecyclebot.network.TokenAccountsStream9216.readAnswered9732(body.byteInputStream())
+        org.junit.Assert.assertNull("a refusal is not an empty wallet", read("""{"jsonrpc":"2.0","error":{"code":429,"message":"Too many requests"},"id":1}"""))
+        org.junit.Assert.assertEquals(0, read("""{"jsonrpc":"2.0","result":{"value":[]},"id":1}""")!!.size)
         assertFalse("the body is not taken as text", rpc.contains("body?.string()"))
         assertTrue(t.contains("val mint = account.mint       // V5.0.9216"))
         assertTrue(File("../../docs/DATA_MAP.md").readText().contains("## 322. A slow resolver and a 7.5 MB wallet response (9216)"))

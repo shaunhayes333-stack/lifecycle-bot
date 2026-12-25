@@ -11780,7 +11780,22 @@ Source: the 25 December phone report of 5.0.9729. Each line is one item of the m
 
 Stops, stake share, holder limits, market-cap floor and lock levels are unchanged. The phone has not run this build and no profit is claimed.
 
-## 5.0.9732. An older coin is not bought on its own spike (R220)
+## 5.0.9732. A refused read is not an answer: ten more register items (R225)
+
+Source: the 25 December phone report of 5.0.9729. That day was past its data cap (11,457 MB of 10,000), so reads the budget calls research were refused on the phone. Several readers took a refusal for an answer.
+
+- **Tracked wallets (R028, R029, R018).** `InsiderWalletTracker` read a refused request as an empty wallet: every holding "closed", then every holding over $500 "opened" at the next good read, which fires a copy buy. No answer now keeps the last snapshot, the first look after a start is a baseline, and the read asks `KeylessRpc8359`'s limiter first.
+- **Insider voter (R039).** `getInsiderScore` reads a sorted table of the mints a wallet held over $100, kept for up to 15 minutes, instead of walking 44,142 rows a coin that were dropped 60 s after each scan.
+- **Blind wallet (R032, NeeDoh, E7j5X6).** `WALLET_BLIND_8074` still refuses; it now also asks for the wallet read, at most every 5 s.
+- **Log (R017).** One component writes at most 20 INFO rows a second. 247,883 rows in 20 minutes went into a table of 500.
+- **Birth read (R038).** The create-only account is asked for 200 rows, not the 1,000 the budget holds back. 4,023 asks had found nothing.
+- **Chart of a coin first heard late (R034, zANT, 4i3YcS).** A near-decision or held coin with under 3 real bars reads its swap history as the buy door does, at most 40 coins an hour.
+- **Supply batch (R016).** An unanswered batch gives its coins back and rests; it had failed 108 of 108 and shut its coins out for ten minutes each time.
+- **DexScreener lookups (R030).** Dex Paid, boosts and profiles carry their own health label, not the price feed's, and the orders worker rests 30 s after a refusal.
+
+No stop, stake, holder limit, market-cap floor, lock level or data cap changed. The phone has not run this build and no profit is claimed.
+
+## 5.0.9733. An older coin is not bought on its own spike (R220)
 
 Owner, 25 December 2026, handover for this build: "After one of those refusals, the coin is bought only once its own chart shows a pullback and reclaim, or a new base. A new approval at the same or a higher price is not a new setup." "Keep the doors as they are otherwise. No lane, setup or group average decides any of this."
 
@@ -11800,7 +11815,7 @@ Owner, 25 December 2026, handover for this build: "After one of those refusals, 
 | 4Ry24R, E6RL8m, CBDKuM first buy, HQZKYH, DepxqkLr | no new refusal | won |
 | 78jVSG, 3Uc8RD, 2PqvVK, CBDKuM second buy | no | lost: this rule does not cover them |
 
-## 5.0.9732. A sale that cannot land is not sent, and a slice makes way for a stop (R221)
+## 5.0.9733. A sale that cannot land is not sent, and a slice makes way for a stop (R221)
 
 Owner, 24 December 2026: "fix issues as you find them!!!! hard rule!!! no regressions or over lapping bad cide and patches hard rule!!!! complete all directives when given to an engineering spec hard rule!!! grade coins on their on merits not aggregate data hard rule!"
 
@@ -11810,7 +11825,7 @@ Owner, 24 December 2026: "fix issues as you find them!!!! hard rule!!! no regres
 | A failing route | judged on 30 minutes, which almost never held three sales | judged on its newest eight of the day |
 | A part sale | held the sell lock without owning it, and could not see a waiting stop | owns it, releases it, and stands down for a stop |
 
-## 5.0.9732. One clock, and nothing read twice for the same answer (R222)
+## 5.0.9733. One clock, and nothing read twice for the same answer (R222)
 
 Owner, 25 December 2026: "the garbage collector needs to be moved to advanced jvm or something else in a new advanced code type thats super smart and uses minimal memory!!!!!  th8s applies to any memory heavy processes. this is a hard directive"; Owner, 24 December 2026: "theres too much being reread constantly that has no use or benefit"
 
@@ -11820,7 +11835,7 @@ Owner, 25 December 2026: "the garbage collector needs to be moved to advanced jv
 | Fifteen background timers | one thread each | one clock, threads borrowed while working |
 | Launch replay | in the first minutes of a session | after eight minutes of live trading |
 
-## 5.0.9732. A forecast judges no coin, and a withdrawal is remembered (R145, R223)
+## 5.0.9733. A forecast judges no coin, and a withdrawal is remembered (R145, R223)
 
 Owner, 24 December 2026: "fix issues as you find them!!!! hard rule!!! no regressions or over lapping bad cide and patches hard rule!!!! complete all directives when given to an engineering spec hard rule!!! grade coins on their on merits not aggregate data hard rule!"
 
@@ -11832,7 +11847,7 @@ Owner, 24 December 2026: "fix issues as you find them!!!! hard rule!!! no regres
 | A refused coin's largest wallet | printed as 0.0 % beside ten that held 54 to 67 % | printed as unread |
 | A launch refused because Mayhem coins are banned | filed as refused at intake with a price | filed as MAYHEM_BANNED |
 
-## 5.0.9732. A held coin keeps a price, and a stop does not wait for the node (R225)
+## 5.0.9733. A held coin keeps a price, and a stop does not wait for the node (R226)
 
 Owner, 24 December 2026: "fix issues as you find them!!!! hard rule!!! no regressions or over lapping bad cide and patches hard rule!!!! complete all directives when given to an engineering spec hard rule!!! grade coins on their on merits not aggregate data hard rule!"
 
@@ -11840,3 +11855,23 @@ Owner, 24 December 2026: "fix issues as you find them!!!! hard rule!!! no regres
 |---|---|---|
 | A held coin on its curve whose streams go quiet | no read of its own; no price until a stream or the shared pass answered | its curve account read about every 1.5 s until a stream speaks |
 | A stop while the node is slow | 2.5 s, then a quote, then a remote build | after 1.2 s, built from the route on file and the streamed reserves |
+
+## 5.0.9735. A live buy is not taken high, flat or dying (R227)
+
+Owner, 26 December 2026 00:31: "I want you to change any rule costing money."; "you built it to buy high flat or dying coins".
+
+Before: `ChartDirection9607` held a buy only on a good chart that read badly. A coin with no trades on the tape, or whose buyers had gone, went straight through, and a coin rising at its own high was bought there. HJEDWN was bought with no buy and three sells in the minute before; E29Nt8 with no trade on the tape.
+
+After: `waveWait9735` reads the coin's own trades at the same single place in the admission. It waits for buyers, for more SOL bought than sold, and for a pullback from the high. The authorizer's second look inside 15 seconds is the same decision, except that a coin whose sellers have taken over is not bought. `ChartTurn9727` runs a waiting coin again when its trades turn up.
+
+Evidence, coin by coin: His 344 closed live buys of 15 to 25 December, each read on its own chart bars that had ended before the buy: 280 were one of the three (71 won, -0.418 SOL; -0.086 to the 21st, -0.331 from the 22nd). The other 64 also lost (22 won, -0.136 SOL). Stopped losers include ESDSyW -78 %, 6gXPdM -61 %, E55wwj -52 %; stopped winners include 84CcPq +379 %, HtZLTV +118 %, 4Ry24R +58 %, DCzzug +43 %. Aate9735NotHighFlatOrDyingTest.
+
+Downside: about four live buys in five of that period would have waited, winners among them. The rule was chosen on the same buys it is measured on. The buys it leaves also lost, so it limits losses and is not shown to make a profit. A coin whose trades the phone cannot hear is not bought. It changes R177 (a missing chart never waits) and R20 (a launch pass is not stopped), on the owner's word. No stop, stake, holder limit or market-cap floor changed. No phone has run this build.
+
+## 5.0.9736. A quote in hand is sent (R221)
+
+`Executor.jupiterFirstFor8189` moved a stop to PumpPortal whenever Jupiter was slow and the coin sells on a pump.fun venue. That test ran after the quote step, so it could throw away a quote that had already arrived. It now takes whether the quote is in hand (`quoteInHand9736`); slowness counts only while there is no quote. The quote ladder reuses that quote on its first try, and asks again only if it has gone stale. A Jupiter route that is blocked for the coin, a missing quote and a non-protective sale choose their route as before.
+
+Coin: MANYU (6YnRUC), 5.0.9732, 25 December. Stop fired near -11 %; quote in hand at +2.7 s; PumpPortal sale sent at +3.1 s; proven expired at +37 s; Jupiter sale at +40 s, closed at -28.4 %. Across eleven phone reports (overlapping windows) PumpPortal-built sales landed between none and two thirds; Jupiter 91 to 100 %.
+
+Checked and not changed: the 2 % price band compares a price with the pool fee inside it to one without. Nine coins it dropped for that were replayed on their own candles: ROKKO +67 % and VAR +23 % paid; slop, OSIRIS, TWO, HKNk6, DzHM2L and JESUS each touched -15 % first; FOLD did neither. PELICAN could not be read. Widening the band would have cost more than it made on these coins, so it stands.

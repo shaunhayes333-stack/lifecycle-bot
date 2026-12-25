@@ -19,7 +19,7 @@
       "acceptance_evidence": [],
       "remaining_blockers": [
         "Replaying the 5.0.8096 hold, 48 stop and lock settings and 30 dip entries over the same 110 live buys does not make them profitable: most of the damage is which coin is bought and when",
-        "5.0.9732 adds a source change here with controlled tests; it needs a phone report, and its commit id can be listed from the next build"
+        "5.0.9733 adds a source change here with controlled tests; it needs a phone report, and its commit id can be listed from the next build"
       ]
     },
     {
@@ -99,7 +99,7 @@
       ],
       "acceptance_evidence": [],
       "remaining_blockers": [
-        "AuJHnr (25 December, before 5.0.9729) went from +139 % to -44 % in 257 s without a price. A coin on its curve has no pool, so its own held read asked for nothing; from 5.0.9732 its curve account is read. 5.0.9732 adds a source change here with controlled tests; it needs a phone report, and its commit id can be listed from the next build",
+        "AuJHnr (25 December, before 5.0.9729) went from +139 % to -44 % in 257 s without a price. A coin on its curve has no pool, so its own held read asked for nothing; from 5.0.9733 its curve account is read. 5.0.9733 adds a source change here with controlled tests; it needs a phone report, and its commit id can be listed from the next build",
         "GtuJfv, Bc54gP, 3LbdDX and 38M2z4 are not replayed: their own trades between buy and sale are not in the exports",
         "A higher floor under +20 % is an owner decision with a backtest",
         "No lock fired on 5.0.9729, so the phone has not shown it"
@@ -164,7 +164,7 @@
         }
       ],
       "remaining_blockers": [
-        "Three later sales on 5.0.9729 missed 10 s: rRwu79, CBDKuM, 98BxsV. The stop waited for a node read, then a quote, then a remote build. 5.0.9732 adds a source change here with controlled tests; it needs a phone report, and its commit id can be listed from the next build"
+        "Three later sales on 5.0.9729 missed 10 s: rRwu79, CBDKuM, 98BxsV. The stop waited for a node read, then a quote, then a remote build. 5.0.9733 adds a source change here with controlled tests; it needs a phone report, and its commit id can be listed from the next build"
       ]
     },
     {
@@ -210,7 +210,7 @@
         }
       ],
       "remaining_blockers": [
-        "Competing workers: a slice did not own the lock it held. 5.0.9732 adds a source change here with controlled tests; it needs a phone report, and its commit id can be listed from the next build"
+        "Competing workers: a slice did not own the lock it held. 5.0.9733 adds a source change here with controlled tests; it needs a phone report, and its commit id can be listed from the next build"
       ]
     },
     {
@@ -229,7 +229,7 @@
       ],
       "acceptance_evidence": [],
       "remaining_blockers": [
-        "No partial sale was made on 5.0.9728 or 5.0.9729. 5.0.9732 adds a source change here with controlled tests; it needs a phone report, and its commit id can be listed from the next build"
+        "No partial sale was made on 5.0.9728 or 5.0.9729. 5.0.9733 adds a source change here with controlled tests; it needs a phone report, and its commit id can be listed from the next build"
       ]
     },
     {
@@ -312,7 +312,7 @@
       "remaining_blockers": [
         "The day's equity is not explained by its trades: +0.1215 SOL is unmatched on 5.0.9729. A withdrawal of 0.0663 SOL seen before the update was forgotten at the restart, and money that arrived was not shown",
         "Three old sales have no buy on file and stay unresolved; they are not guessed",
-        "5.0.9732 adds a source change here with controlled tests; it needs a phone report, and its commit id can be listed from the next build"
+        "5.0.9733 adds a source change here with controlled tests; it needs a phone report, and its commit id can be listed from the next build"
       ]
     },
     {
@@ -357,8 +357,8 @@
       ],
       "remaining_blockers": [
         "The owner requires every interval under 10 s. 63 % still miss it",
-        "260 of the undecided are launches refused at intake with a price; Mayhem coins are the likely cause and 5.0.9732 names them",
-        "5.0.9732 adds a source change here with controlled tests; it needs a phone report, and its commit id can be listed from the next build"
+        "260 of the undecided are launches refused at intake with a price; Mayhem coins are the likely cause and 5.0.9733 names them",
+        "5.0.9733 adds a source change here with controlled tests; it needs a phone report, and its commit id can be listed from the next build"
       ]
     },
     {
@@ -463,7 +463,8 @@
       "remaining_blockers": [
         "CBDKuM was sent 14.2 s after its call: the local build waited 2.5 s for the node and was then not asked again before a quote and a remote build.",
         "98BxsV: after its first sale failed the next try came 116 s later, at shutdown, though a 5 s retry exists; the log for those minutes has not been seen, so the cause is not proven.",
-        "A build from PumpPortal was sent without being simulated, and a failing route was never moved back. 5.0.9732 adds a source change here with controlled tests; it needs a phone report, and its commit id can be listed from the next build"
+        "A build from PumpPortal was sent without being simulated, and a failing route was never moved back. 5.0.9733 adds a source change here with controlled tests; it needs a phone report, and its commit id can be listed from the next build",
+        "MANYU (6YnRUC), 5.0.9732: a stop with its Jupiter quote in hand was sent through PumpPortal and expired after 34 s. Changed in 5.0.9736; needs a phone report with a named coin whose stop landed first time."
       ]
     },
     {
@@ -511,7 +512,7 @@
       ],
       "remaining_blockers": [
         "One coin pass still allocates about 1.8 MB, about 650 passes a minute",
-        "5.0.9732 adds a source change here with controlled tests; it needs a phone report, and its commit id can be listed from the next build"
+        "5.0.9733 adds a source change here with controlled tests; it needs a phone report, and its commit id can be listed from the next build"
       ]
     },
     {
@@ -586,7 +587,7 @@
       ],
       "acceptance_evidence": [],
       "remaining_blockers": [
-        "367 threads on 5.0.9729, against 344 before. 5.0.9732 adds a source change here with controlled tests; it needs a phone report, and its commit id can be listed from the next build"
+        "367 threads on 5.0.9729, against 344 before. 5.0.9733 adds a source change here with controlled tests; it needs a phone report, and its commit id can be listed from the next build"
       ]
     },
     {
@@ -604,16 +605,19 @@
         "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchReplay8744.kt",
         "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/PumpMints9105.kt",
         "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/QuoteTruth8952.kt",
-        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LearningPersistence.kt"
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LearningPersistence.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusSupplyBatch8533.kt"
       ],
       "implementation_commits": [
         "98deb63a47af1e4d7046eff247fe81b130a6f2e8",
-        "33e4dd42f2524436e9327ae802aff86bbe81579c"
+        "33e4dd42f2524436e9327ae802aff86bbe81579c",
+        "a3b9bd357d6223d7919c640a8426f67cafdff864"
       ],
       "regression_tests": [
         "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9729NativeMemoryTest.kt",
         "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9729RowAndAddressTest.kt",
-        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9729KeptExactTest.kt"
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9729KeptExactTest.kt",
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9732NextTenTest.kt"
       ],
       "acceptance_evidence": [
         {
@@ -625,7 +629,8 @@
         }
       ],
       "remaining_blockers": [
-        "The highest heap is not lower yet; 20 minutes is too short to accept"
+        "The highest heap is not lower yet; 20 minutes is too short to accept",
+        "The build before this one changed this in source with a controlled test; no phone has run it"
       ]
     },
     {
@@ -660,7 +665,8 @@
         "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchReplay8744.kt",
         "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/PumpMints9105.kt",
         "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/QuoteTruth8952.kt",
-        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LearningPersistence.kt"
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LearningPersistence.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ErrorLogger.kt"
       ],
       "implementation_commits": [
         "28915495",
@@ -668,7 +674,8 @@
         "a3774619",
         "d5ce70edfcdd11b33523f8088248ecf07ce717ed",
         "98deb63a47af1e4d7046eff247fe81b130a6f2e8",
-        "33e4dd42f2524436e9327ae802aff86bbe81579c"
+        "33e4dd42f2524436e9327ae802aff86bbe81579c",
+        "a3b9bd357d6223d7919c640a8426f67cafdff864"
       ],
       "regression_tests": [
         "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9699LabAuthorityTest.kt",
@@ -681,7 +688,8 @@
         "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8665RegimeAnrRegressionTest.kt",
         "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9729NativeMemoryTest.kt",
         "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9729RowAndAddressTest.kt",
-        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9729KeptExactTest.kt"
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9729KeptExactTest.kt",
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9732NextTenTest.kt"
       ],
       "acceptance_evidence": [
         {
@@ -694,7 +702,8 @@
       ],
       "remaining_blockers": [
         "Trading is still blocked about 13 % of the time (70 % before)",
-        "An Android app cannot replace the system collector; it can only give it less to do"
+        "An Android app cannot replace the system collector; it can only give it less to do",
+        "The build before this one changed this in source with a controlled test; no phone has run it"
       ]
     },
     {
@@ -708,23 +717,27 @@
         "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/AuthorityTable8887.kt",
         "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CatchHead9069.kt",
         "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TreeRanker8737.kt",
-        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchReplay8744.kt"
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchReplay8744.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/perps/InsiderWalletTracker.kt"
       ],
       "implementation_commits": [
         "28915495",
         "3e0f4b7c",
         "a3774619",
-        "33e4dd42f2524436e9327ae802aff86bbe81579c"
+        "33e4dd42f2524436e9327ae802aff86bbe81579c",
+        "a3b9bd357d6223d7919c640a8426f67cafdff864"
       ],
       "regression_tests": [
         "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9699LabAuthorityTest.kt",
         "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9701LabCatchHeadTest.kt",
         "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9702LabTreesTest.kt",
-        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9730NothingNewTest.kt"
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9730NothingNewTest.kt",
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9732NextTenTest.kt"
       ],
       "acceptance_evidence": [],
       "remaining_blockers": [
-        "strategyLab and launchReplay still run inside the trading process; launchReplay is held for the first eight minutes from 5.0.9732"
+        "strategyLab and launchReplay still run inside the trading process; launchReplay is held for the first eight minutes from 5.0.9733",
+        "The build before this one changed this in source with a controlled test; no phone has run it"
       ]
     },
     {
@@ -900,7 +913,7 @@
       "remaining_blockers": [
         "Not tested against missed runners: the export does not keep the chart read",
         "No historical setup on file for the refused coins",
-        "5.0.9732 adds a source change here with controlled tests; it needs a phone report, and its commit id can be listed from the next build"
+        "5.0.9733 adds a source change here with controlled tests; it needs a phone report, and its commit id can be listed from the next build"
       ]
     },
     {
@@ -949,7 +962,7 @@
       "acceptance_evidence": [],
       "remaining_blockers": [
         "The 34 unfed parts are neither fed nor removed",
-        "5.0.9732 adds a source change here with controlled tests; it needs a phone report, and its commit id can be listed from the next build",
+        "5.0.9733 adds a source change here with controlled tests; it needs a phone report, and its commit id can be listed from the next build",
         "5.0.9731 changed this in source with a controlled test; no phone has run it"
       ]
     },
@@ -968,7 +981,7 @@
       ],
       "acceptance_evidence": [],
       "remaining_blockers": [
-        "5.0.9732 adds a source change here with controlled tests; it needs a phone report, and its commit id can be listed from the next build"
+        "5.0.9733 adds a source change here with controlled tests; it needs a phone report, and its commit id can be listed from the next build"
       ]
     },
     {
@@ -990,7 +1003,7 @@
       ],
       "acceptance_evidence": [],
       "remaining_blockers": [
-        "5.0.9732 adds a source change here with controlled tests; it needs a phone report, and its commit id can be listed from the next build"
+        "5.0.9733 adds a source change here with controlled tests; it needs a phone report, and its commit id can be listed from the next build"
       ]
     },
     {
@@ -1002,19 +1015,23 @@
       "affected_files": [
         "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHunter9230.kt",
         "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PreTradeHardGate.kt",
-        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/FreshLaunchSelector7737.kt"
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/FreshLaunchSelector7737.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/perps/InsiderWalletTracker.kt"
       ],
       "implementation_commits": [
         "d5ce70edfcdd11b33523f8088248ecf07ce717ed",
-        "98deb63a47af1e4d7046eff247fe81b130a6f2e8"
+        "98deb63a47af1e4d7046eff247fe81b130a6f2e8",
+        "a3b9bd357d6223d7919c640a8426f67cafdff864"
       ],
       "regression_tests": [
         "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727BaseAndPickTest.kt",
-        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9236RunnerPickHolderReadTest.kt"
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9236RunnerPickHolderReadTest.kt",
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9732NextTenTest.kt"
       ],
       "acceptance_evidence": [],
       "remaining_blockers": [
-        "No hunter pick was bought on 5.0.9729, so the phone has not shown it"
+        "No hunter pick was bought on 5.0.9729, so the phone has not shown it",
+        "The build before this one changed this in source with a controlled test; no phone has run it"
       ]
     },
     {
@@ -1026,19 +1043,23 @@
       "affected_files": [
         "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHunter9230.kt",
         "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PreTradeHardGate.kt",
-        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/FreshLaunchSelector7737.kt"
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/FreshLaunchSelector7737.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/perps/InsiderWalletTracker.kt"
       ],
       "implementation_commits": [
         "d5ce70edfcdd11b33523f8088248ecf07ce717ed",
-        "98deb63a47af1e4d7046eff247fe81b130a6f2e8"
+        "98deb63a47af1e4d7046eff247fe81b130a6f2e8",
+        "a3b9bd357d6223d7919c640a8426f67cafdff864"
       ],
       "regression_tests": [
         "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727BaseAndPickTest.kt",
-        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9236RunnerPickHolderReadTest.kt"
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9236RunnerPickHolderReadTest.kt",
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9732NextTenTest.kt"
       ],
       "acceptance_evidence": [],
       "remaining_blockers": [
-        "No hunter pick was bought on 5.0.9729, so the phone has not shown it"
+        "No hunter pick was bought on 5.0.9729, so the phone has not shown it",
+        "The build before this one changed this in source with a controlled test; no phone has run it"
       ]
     },
     {
@@ -1054,20 +1075,24 @@
         "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/ShitCoinTraderAI.kt",
         "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/MoonshotTraderAI.kt",
         "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt",
-        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LaneAutoPauseGuard.kt"
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LaneAutoPauseGuard.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/DexScreenerSocialSource.kt"
       ],
       "implementation_commits": [
         "d5ce70edfcdd11b33523f8088248ecf07ce717ed",
-        "33e4dd42f2524436e9327ae802aff86bbe81579c"
+        "33e4dd42f2524436e9327ae802aff86bbe81579c",
+        "a3b9bd357d6223d7919c640a8426f67cafdff864"
       ],
       "regression_tests": [
         "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727OwnBarTest.kt",
         "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727LaneScoreTest.kt",
-        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7936EntryBarsTest.kt"
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7936EntryBarsTest.kt",
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9732NextTenTest.kt"
       ],
       "acceptance_evidence": [],
       "remaining_blockers": [
-        "Three checks have no graded coin, so they are unchanged: STAGE_LANE_MISFIT, SWING_LANE_ALREADY_RAN, CANONICAL_V3_SCORE_FLOOR_7243"
+        "Three checks have no graded coin, so they are unchanged: STAGE_LANE_MISFIT, SWING_LANE_ALREADY_RAN, CANONICAL_V3_SCORE_FLOOR_7243",
+        "The build before this one changed this in source with a controlled test; no phone has run it"
       ]
     },
     {
@@ -1119,20 +1144,24 @@
         "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchEdge9275.kt",
         "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LiveDiscipline8985.kt",
         "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LiveRiskPolicy7807.kt",
-        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SizingQuoteRecheck8153.kt"
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SizingQuoteRecheck8153.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LiveBootRecovery8074.kt"
       ],
       "implementation_commits": [
         "d5ce70edfcdd11b33523f8088248ecf07ce717ed",
-        "33e4dd42f2524436e9327ae802aff86bbe81579c"
+        "33e4dd42f2524436e9327ae802aff86bbe81579c",
+        "a3b9bd357d6223d7919c640a8426f67cafdff864"
       ],
       "regression_tests": [
         "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727GroupVerdictTest.kt",
         "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8985LiveDisciplineTest.kt",
-        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9729CostIsNotAVetoTest.kt"
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9729CostIsNotAVetoTest.kt",
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9732NextTenTest.kt"
       ],
       "acceptance_evidence": [],
       "remaining_blockers": [
-        "Not judged by a phone result yet"
+        "Not judged by a phone result yet",
+        "The build before this one changed this in source with a controlled test; no phone has run it"
       ]
     },
     {
@@ -1156,7 +1185,7 @@
       "remaining_blockers": [
         "HOPE (L76y8W) was refused with neither figure on file; the cause is not proven",
         "The limits are the owner's and are unchanged",
-        "5.0.9732 adds a source change here with controlled tests; it needs a phone report, and its commit id can be listed from the next build",
+        "5.0.9733 adds a source change here with controlled tests; it needs a phone report, and its commit id can be listed from the next build",
         "5.0.9731 changed this in source with a controlled test; no phone has run it"
       ]
     },
@@ -1169,19 +1198,23 @@
       "affected_files": [
         "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
         "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalEntryFloor7266.kt",
-        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TokenBirthHydrator7441.kt"
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TokenBirthHydrator7441.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeliusSwapCandles7819.kt"
       ],
       "implementation_commits": [
         "d5ce70edfcdd11b33523f8088248ecf07ce717ed",
-        "33e4dd42f2524436e9327ae802aff86bbe81579c"
+        "33e4dd42f2524436e9327ae802aff86bbe81579c",
+        "a3b9bd357d6223d7919c640a8426f67cafdff864"
       ],
       "regression_tests": [
         "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727LaneScoreTest.kt",
-        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727BirthInOneReadTest.kt"
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727BirthInOneReadTest.kt",
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9732NextTenTest.kt"
       ],
       "acceptance_evidence": [],
       "remaining_blockers": [
-        "Not done: the exports keep the decision and later price of a runner, not the account state a replay of a buy needs"
+        "Not done: the exports keep the decision and later price of a runner, not the account state a replay of a buy needs",
+        "The build before this one changed this in source with a controlled test; no phone has run it"
       ]
     },
     {
@@ -1207,7 +1240,7 @@
         "Phone, 5.0.9729: GEsWXD, Chtv1P, 4zNvaR, Byds8S, BwKdUC, Bw4GRK, AHX65M, 8siAMY and 3g431E were older coins on a spike or of unread age, and all nine lost, 0.0855 SOL",
         "On public candles the new rule refuses all of these but BwKdUC, whose spike shows only on the phone's thinner chart; it would also have refused rRwu79 (+7.7 %, sold by hand)",
         "It does not cover 78jVSG, 3Uc8RD, 2PqvVK or the second CBDKuM buy",
-        "5.0.9732 adds a source change here with controlled tests; it needs a phone report, and its commit id can be listed from the next build"
+        "5.0.9733 adds a source change here with controlled tests; it needs a phone report, and its commit id can be listed from the next build"
       ]
     },
     {
@@ -1261,7 +1294,7 @@
       "acceptance_evidence": [],
       "remaining_blockers": [
         "Only 8 of the 110 coins doubled after the buy; none of those is refused by the top check",
-        "5.0.9732 adds a source change here with controlled tests; it needs a phone report, and its commit id can be listed from the next build"
+        "5.0.9733 adds a source change here with controlled tests; it needs a phone report, and its commit id can be listed from the next build"
       ]
     },
     {
@@ -1283,17 +1316,20 @@
       "implementation_commits": [
         "d5ce70edfcdd11b33523f8088248ecf07ce717ed",
         "98deb63a47af1e4d7046eff247fe81b130a6f2e8",
-        "33e4dd42f2524436e9327ae802aff86bbe81579c"
+        "33e4dd42f2524436e9327ae802aff86bbe81579c",
+        "a3b9bd357d6223d7919c640a8426f67cafdff864"
       ],
       "regression_tests": [
         "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727UnansweredReadTest.kt",
         "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727BirthInOneReadTest.kt",
         "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727HolderMemoryTest.kt",
-        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8452HeliusBudgetTest.kt"
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8452HeliusBudgetTest.kt",
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9732NextTenTest.kt"
       ],
       "acceptance_evidence": [],
       "remaining_blockers": [
-        "Not judged by a phone result yet"
+        "Not judged by a phone result yet",
+        "The build before this one changed this in source with a controlled test; no phone has run it"
       ]
     },
     {
@@ -1310,21 +1346,25 @@
         "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
         "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ExploreShadow8347.kt",
         "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ShadowPersist8355.kt",
-        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/Cortex7885.kt"
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/Cortex7885.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/perps/InsiderWalletTracker.kt"
       ],
       "implementation_commits": [
         "d5ce70edfcdd11b33523f8088248ecf07ce717ed",
         "98deb63a47af1e4d7046eff247fe81b130a6f2e8",
-        "33e4dd42f2524436e9327ae802aff86bbe81579c"
+        "33e4dd42f2524436e9327ae802aff86bbe81579c",
+        "a3b9bd357d6223d7919c640a8426f67cafdff864"
       ],
       "regression_tests": [
         "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727GroupVerdictTest.kt",
         "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9729KeptExactTest.kt",
-        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8418StateFreshnessTest.kt"
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8418StateFreshnessTest.kt",
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9732NextTenTest.kt"
       ],
       "acceptance_evidence": [],
       "remaining_blockers": [
-        "The lanes stay thin until new results arrive"
+        "The lanes stay thin until new results arrive",
+        "The build before this one changed this in source with a controlled test; no phone has run it"
       ]
     },
     {
