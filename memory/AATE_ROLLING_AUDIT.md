@@ -2,6 +2,8 @@
 
 **Owner reaffirmed: 7 December 2026, Australia/Brisbane. Status: OPEN.**
 
+**25 December 2026 · 9729 · OPEN** The 18 repairs named after 5.0.9728 failed on the phone, and heavy data moved out of the heap; item by item in `docs/REPAIR_ORDER_9729.md` (R217 to R219; R36, R101, R194, R214 changed). Open until a phone runs it: memory (P0-01, P0-02), hearing to decision (P0-07) and every live result. Open for lack of evidence: a full replay of past live trades (P0-17), and the doors with no graded coin (STAGE_LANE_MISFIT, SWING_LANE_ALREADY_RAN, CANONICAL_V3_SCORE_FLOOR_7243).
+
 **24 December 2026 · 9728 · OPEN** The 9727 app code unchanged; two replaced entry-bar tests are declared to the full-suite guard. Run `ci/unit_regression_delta.py`'s missing-name check before a push that renames a test.
 
 **24 December 2026 · 9727 · OPEN** The owner's repair order in one release; item by item in `docs/REPAIR_ORDER_9727.md` (R206 to R213). Open until a phone runs it: buy decision to fill under 10 s with failures counted (P0-01) and the memory soak (P0-02). Open on trading: whether the coins now let through pay after costs, lot by lot; the hunter's trees are not retrained; the owner has yet to choose between 17 %, 5 % and paper for the stake.

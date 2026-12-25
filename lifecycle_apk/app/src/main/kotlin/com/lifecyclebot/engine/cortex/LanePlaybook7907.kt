@@ -906,6 +906,9 @@ object LanePlaybook7907 {
         return (nowMs - poolOpenedAtMs) / 60_000.0
     }
 
+    /** V5.0.9729 — the stamp of everything a coin's frame is read from (0 = not stampable), for the other answers of its decision. */
+    internal fun inputStamp9729(ts: TokenState): Long = passKey9689(ts)
+
     private fun passKey9689(ts: TokenState): Long {
         val base = try { inputKey8084(ts) } catch (_: Throwable) { 0L }
         if (base == 0L) return 0L

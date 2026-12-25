@@ -138,8 +138,8 @@ object OnChainDepth8038 {
         val (a, b) = vaultOffsets8038(owner) ?: return null
         if (data.size < maxOf(a, b) + 32) return null
         return try {
-            io.github.novacrypto.base58.Base58.base58Encode(data.copyOfRange(a, a + 32)) to
-                io.github.novacrypto.base58.Base58.base58Encode(data.copyOfRange(b, b + 32))
+            AddressText9729.at(data, a) to
+                AddressText9729.at(data, b)
         } catch (_: Throwable) { null }
     }
 
@@ -234,7 +234,10 @@ object OnChainDepth8038 {
 
     /** V5.0.8198 — the chain-confirmed vault read of [mint]'s pool when at most [maxAgeMs] old, else null. Never requests. */
     fun freshRead8198(mint: String, maxAgeMs: Long, nowMs: Long = System.currentTimeMillis()): Read? =
-        reads[mint]?.takeIf { usableRead(it, maxAgeMs, nowMs) }
+        reads[mint]?.let { r ->   // V5.0.9729 — a streamed pool that has not moved since the read is known as of the stream's last message
+            val through = try { com.lifecyclebot.network.GradTicks8018.unchangedSince9729(mint, r.pool, r.atMs) } catch (_: Throwable) { 0L }
+            if (through in (r.atMs + 1L)..nowMs) r.copy(atMs = through) else r
+        }?.takeIf { usableRead(it, maxAgeMs, nowMs) }
 
     internal fun usableRead(read: Read, maxAgeMs: Long, nowMs: Long): Boolean =
         read.pool.isNotBlank() && nowMs - read.atMs in 0L..maxAgeMs &&
@@ -617,6 +620,18 @@ object OnChainDepth8038 {
                     Accept8418.CONSTANT_PRODUCT else Accept8418.CONCENTRATED
             },
             publish = { acceptCurrent9527(mint, p, owner8418, acctA, acctB, poolAcct, observedAt) })
+    }
+
+    /**
+     * V5.0.9729 — a held coin's pool as its own socket states it (GradTicks8018: both vaults of one swap, already in SOL and on
+     * the pool's effective quote). Kept under the same order guard as every answered read, so an older one never replaces it.
+     * The held sell value, the peak and the stop read [reads]; they waited for the next request to be answered.
+     */
+    internal fun noteHeldVaults9729(mint: String, pool: String, quoteSol: Double, baseTokens: Double, vaultSol: Double, atMs: Long): Boolean {
+        val read = Read(pool, quoteSol, baseTokens, atMs, vaultSol = vaultSol)
+        if (mint.isBlank() || !usableRead(read, 0L, atMs)) return false
+        return readOrder9527.accept(mint, atMs, newestAt = { reads[mint]?.atMs ?: Long.MIN_VALUE }, superseded = { false },
+            publish = { reads[mint] = read; true })
     }
 
     private fun acceptCurrent9527(mint: String, p: String, owner8418: String, acctA: JSONObject?, acctB: JSONObject?, poolAcct: JSONObject?, observedAt: Long): Accept8418 {

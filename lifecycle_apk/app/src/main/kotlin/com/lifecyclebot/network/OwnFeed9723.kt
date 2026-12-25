@@ -163,7 +163,7 @@ object OwnFeed9723 {
         val b = try { java.util.Base64.getDecoder().decode(line.substring(14).trim()) } catch (_: Throwable) { return null }
         if (b.size < 72) return null
         for (i in 0 until 8) if (b[i] != GRADUATION_DISC[i]) return null
-        return try { io.github.novacrypto.base58.Base58.base58Encode(b.copyOfRange(40, 72)) } catch (_: Throwable) { null }
+        return try { com.lifecyclebot.engine.truth.AddressText9729.at(b, 40) } catch (_: Throwable) { null }
     }
 
     fun statusLine(nowMs: Long = System.currentTimeMillis()): String {

@@ -45,6 +45,8 @@ object HunterSelf9462 {
 
     // superseded by V5.0.9465 — Row9462(x,y,birth) remains the legacy codec/diagnostic constructor, not causal serving evidence.
     class Row9462(val x: FloatArray, val y: Float, val bornMs: Long, val observation9465: Observation9465? = null)
+    private val NO_FLOATS_9729 = FloatArray(0)
+    private val NO_DOUBLES_9729 = DoubleArray(0)
     data class Validation9465(val trainRows: Int, val trainMints: Int, val testRows: Int, val testMints: Int,
         val selected: Int, val unknownSelected: Int, val unknownBaseline: Int, val unknownShipped: Int,
         val firstTestDecisionMs: Long, val lastTrainLabelMs: Long, val trainDays: List<Long>, val testDays: List<Long>)
@@ -58,7 +60,14 @@ object HunterSelf9462 {
             picks.n, picks.mean, picks.se, peak2xRate9465)
     }
 
-    private val rows = ArrayList<Row9462>()
+    // V5.0.9729 — each row's exact features live outside the heap; the single-precision copy is made from them when the row is
+    // read (it is that cast, checked bit for bit before a row is packed). 9.7 MB of arrays in the 24 Dec heap map.
+    private val rows = com.lifecyclebot.engine.truth.NativeRowList9729<Row9462>(
+        numbers = { r -> r.observation9465?.exactX?.takeIf { e -> e.size == r.x.size && e.indices.all { e[it].toFloat().toRawBits() == r.x[it].toRawBits() } } },
+        strip = { r -> Row9462(NO_FLOATS_9729, r.y, r.bornMs, r.observation9465!!.copy(exactX = NO_DOUBLES_9729)) },
+        fill = { r, x -> Row9462(FloatArray(x.size) { x[it].toFloat() }, r.y, r.bornMs, r.observation9465!!.copy(exactX = x)) },
+    )
+    init { com.lifecyclebot.engine.truth.NativeMemory9729.holder("hunterRows") { synchronized(rows) { rows.bytes() } } }
     private data class ObservationKey9465(val mint: String, val receipt: String)
     private val rowKeys9465 = HashSet<ObservationKey9465>()
     private val saving9465 = AtomicBoolean(false)

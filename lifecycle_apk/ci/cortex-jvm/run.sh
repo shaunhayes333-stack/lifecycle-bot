@@ -100,6 +100,7 @@ production=(
   "$sources/truth/SpentMove9526.kt"
   "$output_dir/move/Proof8198.kt"
   "$sources/truth/SheetFence8323.kt"
+  "$sources/truth/NativeMemory9729.kt"
   "$sources/truth/EpisodeReturns9496.kt"
   "$sources/truth/PerCoinBind9520.kt"
   "$sources/truth/RunnerChart9521.kt"
@@ -205,6 +206,7 @@ java -Xmx1536m -cp "$deps_dir/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler \
   "${production[@]}" "$output_dir/FieldManual7715.kt" "$script_dir/ServiceAdapters.kt" "$script_dir/RunnerAdapter.kt" \
   "$script_dir/EpisodeTraceAdapter.kt" \
   "$script_dir/AndroidPreferenceAdapters.kt" "$script_dir/ScannerAdapters.kt" \
+  "$script_dir/AndroidMemoryAdapters.kt" \
   "$script_dir/ScannerHunterAdapter.kt" "$script_dir/FirstSightModelAdapters.kt" \
   "$script_dir/FirstSightEngineAdapters.kt" "$script_dir/FirstSightTruthAdapters.kt" \
   "$script_dir/LearningDisplayAdapters.kt" "$script_dir/HeadroomServiceAdapters.kt"

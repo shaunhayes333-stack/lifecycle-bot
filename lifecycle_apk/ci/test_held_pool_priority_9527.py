@@ -76,7 +76,10 @@ object KeylessRpc8359 {
         })
     }
 }
-object GradTicks8018 { fun vaultRatioPrices8419(owner: String) = true }
+object GradTicks8018 {
+    fun vaultRatioPrices8419(owner: String) = true
+    fun unchangedSince9729(mint: String, pool: String, readAtMs: Long) = 0L
+}
 '''
 TRUTH = '''package com.lifecyclebot.engine.truth
 import org.json.JSONObject
@@ -289,6 +292,8 @@ def run(args, out: Path) -> None:
         paths.append(path)
     write("PoolBatch8418.kt", bodies["PoolBatch8418.kt"])
     write("PoolVirtualQuote8952.kt", bodies["PoolVirtualQuote8952.kt"])
+    if "AddressText9729" in bodies["OnChainDepth8038.kt"]:
+        write("AddressText9729.kt", read("AddressText9729.kt"))
     write("ConcentratedPrice8418.kt", bodies["ConcentratedPrice8418.kt"])
     custody_constants = [next(line for line in bodies["CurveCustody8881.kt"].splitlines() if "val " + name + " =" in line)
                          for name in ["DBC_DISC_8881", "DBC_SIZE_8881", "DBC_SIZE_9130"]]

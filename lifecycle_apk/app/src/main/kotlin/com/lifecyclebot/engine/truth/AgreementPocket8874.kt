@@ -343,7 +343,7 @@ object AgreementPocket8874 {
     fun learnLine8929(line: String) {
         if (!line.contains("\"horizonMs\":3600000") || line.contains("\"pred\":null")) return
         ensureResearch8929()
-        try { researchRow8929(JSONObject(line))?.let { (m, t, n) -> addResearch8929(m, t, n) } } catch (_: Throwable) {}
+        try { researchRow8929(ResearchRow9729.of(line))?.let { (m, t, n) -> addResearch8929(m, t, n) } } catch (_: Throwable) {}
     }
 
     /** (n, sum, sum of squares, runners) of the research coin record; empty until the file has been read. */

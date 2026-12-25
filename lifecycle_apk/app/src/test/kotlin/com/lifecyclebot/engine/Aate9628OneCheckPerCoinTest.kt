@@ -93,7 +93,7 @@ class Aate9628OneCheckPerCoinTest {
         assertTrue(late > b.indexOf("return cycleExit8869(\"FATAL_SUPPRESSION\")"))
         assertTrue(late < b.indexOf("return cycleExit8869(\"V3_FATAL\")"))
         assertTrue(b.contains("acceptedPrice9645 && acceptedCap9645 && !ts.position.isOpen && RuntimeModeAuthority.isLive()"))
-        assertTrue(b.contains("EntryZone9627.claim9645(mint, ts.lastMcap, now)"))
+        assertTrue(b.contains("EntryZone9627.claim9645(mint, ts.lastMcap, wall9729)"))
         assertTrue(b.contains("if (cross9645 != null && !cross9645.begin()) return@launch"))
         assertTrue(b.contains("cross9645?.release()"))
         assertTrue(b.contains("EntryZone9627.WAKE_ORIGIN_9628, onceKey = \"\$mint|9628\""))

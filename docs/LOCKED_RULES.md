@@ -860,3 +860,17 @@ Owner, 24 December 2026: "fix issues as you find them!!!! hard rule!!! no regres
 Owner, 24 December 2026: "the 8dea 8snt more denials is cleaner reads a better more profitable trades"; "fix issues as you find them!!!! hard rule!!!" A launch's first buyers are read from a signature just past its opening, never by paging back from today. No chain read of a transaction asks with version 0. An opening too padded to read is unread for good and not asked again; a read that failed is asked again within seconds.
 
 Changed with these on the same authority: R20, R124 and R158, each with its own 5.0.9728 history entry. No verdict, floor or safety limit changed.
+
+## R217. Heavy data stays outside the heap
+
+Owner, 25 December 2026: "the garbage collector needs to be moved to advanced jvm or something else in a new advanced code type thats super smart and uses minimal memory!!!!!  th8s applies to any memory heavy processes. this is a hard directive" A large, long-lived table is held in packed blocks outside the managed heap, with a fixed limit, and gives back exactly what it was given. What a decision does not need is not built.
+
+## R218. A price keeps its own clock
+
+Owner, 24 December 2026: "fix issues as you find them!!!! hard rule!!! no regressions or over lapping bad cide and patches hard rule!!!! complete all directives when given to an engineering spec hard rule!!! grade coins on their on merits not aggregate data hard rule!" A price carries the time of the trade or account state it came from. An account the chain reports as unchanged keeps its price. A new high that more than doubles is proven by two of the coin's own executed trades, one read from the chain, or by two outside feeds; never by one tick.
+
+## R219. A pick is watched to its result
+
+Owner, 24 December 2026: "fix issues as you find them!!!! hard rule!!! no regressions or over lapping bad cide and patches hard rule!!!! complete all directives when given to an engineering spec hard rule!!! grade coins on their on merits not aggregate data hard rule!" Time in which nobody looked is not a lost price. A live buy is bound to the completed opinion its lane was acting on, never to one finished after the fill. A confirmed total loss that fees carry past -100 % is settled and learned.
+
+Changed with these on the same authority: R36, R101, R194 and R214, each with its own 5.0.9729 history entry and its downside. No safety limit, stake share, stop level or market-cap floor changed.

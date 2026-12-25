@@ -94,7 +94,7 @@ object CurveCustody8881 {
 
     private fun key(data: ByteArray, off: Int): String? =
         if (data.size < off + 32) null
-        else try { io.github.novacrypto.base58.Base58.base58Encode(data.copyOfRange(off, off + 32)) } catch (_: Throwable) { null }
+        else try { AddressText9729.at(data, off) } catch (_: Throwable) { null }
 
     private fun u64(data: ByteArray, off: Int): Double {
         var v = 0.0

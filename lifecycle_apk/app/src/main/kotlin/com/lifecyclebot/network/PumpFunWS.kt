@@ -440,19 +440,26 @@ object PumpFunWS {
     /** BotService's mark callback: the source of the print being emitted on this thread (PumpPortal unless a Helius curve print). */
     fun currentMarkSource8354(): String = markSource8354.get() ?: "PUMP_PORTAL_TRADE_WS_7278"
 
+    private val markAt9729 = ThreadLocal<Long>()
+    /** V5.0.9729 — the chain time of the print being emitted on this thread; now for a frame that states none. */
+    fun currentMarkAt9729(): Long = markAt9729.get() ?: System.currentTimeMillis()
+
     /**
      * HeliusCurveTape8354: a decoded, kept bonding-curve trade fires the same callbacks a PumpPortal trade frame does —
      * the mark (band entry, position mark, candles) and the detail (launch tape, candles). The seller's remaining balance
      * is not in the TradeEvent, so soldFractionOfHolding is 0 (unknown), never estimated.
      */
-    fun emitHeliusCurve8354(mint: String, priceSol: Double, marketCapSol: Double, isBuy: Boolean, wallet: String, solAmount: Double, vSolInCurve: Double) {
+    fun emitHeliusCurve8354(mint: String, priceSol: Double, marketCapSol: Double, isBuy: Boolean, wallet: String, solAmount: Double, vSolInCurve: Double,
+                            /** V5.0.9729 — the trade's place in time; 0 = the curve is already known later: who traded is news, its price is not. */
+                            tradeAt9729: Long = System.currentTimeMillis()) {
         if (!PumpCurveKeys7269.isPumpMint8658(mint) || !priceSol.isFinite() || priceSol <= 0.0) return
         markSource8354.set(HeliusCurveTape8354.SRC_HELIUS_CURVE_8354)
+        markAt9729.set(tradeAt9729)
         try {
             try { onTradeDetailCb7743?.invoke(mint, wallet, if (solAmount.isFinite() && solAmount > 0.0) solAmount else 0.0, isBuy, 0.0, vSolInCurve) } catch (_: Throwable) {}
-            onTradeCb?.invoke(mint, priceSol, marketCapSol, isBuy)
+            if (tradeAt9729 > 0L) onTradeCb?.invoke(mint, priceSol, marketCapSol, isBuy)
         } catch (_: Throwable) {
-        } finally { markSource8354.remove() }
+        } finally { markSource8354.remove(); markAt9729.remove() }
     }
 
     private fun tradeStreamKeyed7284(): Boolean = tradeStreamEnabled8354 && apiKey7284.isNotBlank() && !tradeAuthDenied7432.get()   // V5.0.8354 — opt-in

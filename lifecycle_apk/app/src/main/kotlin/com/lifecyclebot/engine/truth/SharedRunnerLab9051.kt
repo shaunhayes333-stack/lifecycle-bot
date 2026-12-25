@@ -122,10 +122,9 @@ internal object SharedRunnerLab9051 {
     }
 
     fun enroll9098(asset: String,lane: String,t: Long,basis: LabelMark8386,recipe: ForwardLabelRecipe9043?,
-                   cost: Double,precursor: String) {
+                   cost: Double,p: JSONObject) {
         if (scope(lane)==null || recipe==null || recipe.decidedAtMs!=t || asset!=basis.mint ||
             !com.lifecyclebot.network.HeliusSolanaScope7819.isSolanaMint7819(asset)) return
-        val p = JSONObject(precursor)
         if (p.optString("assetId")!=asset || p.optString("lane")!=lane || p.optLong("atMs")!=t ||
             p.optDouble("agePrice",Double.NaN) !in 0.0..5.0) return
         val anchor = NativeZoneLab9058.runnerAnchor9098(asset,basis,t) ?: return
@@ -162,7 +161,7 @@ internal object SharedRunnerLab9051 {
     fun note(line: String) {
         if (!line.contains("\"precursor9049\"") || !line.contains("\"horizonMs\":3600000")) return
         try {
-            val r=historical(JSONObject(line))
+            val r=historical(ResearchRow9729.of(line))
             if (r==null) censored.incrementAndGet() else write(r.copy(row=r.row.copy(available=maxOf(r.row.available,System.currentTimeMillis()))))
         } catch (_: Exception) { writeFailed.incrementAndGet() }
     }

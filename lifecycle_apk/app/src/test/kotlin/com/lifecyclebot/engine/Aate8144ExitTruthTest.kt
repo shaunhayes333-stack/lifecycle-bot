@@ -360,7 +360,7 @@ class Aate8144ExitTruthTest {
         assertTrue(src("engine/RunnerGrab7967.kt").contains("ExitTruthArbiterLive8144.claimProtective8144(ts, why, nowMs)"))
         assertTrue(src("engine/RunnerPlay8018.kt").contains("ExitTruthArbiter8144.runnerBasis8144(ExitTruthArbiterLive8144.inputsFor8144(ts, null).copy(laneHostsRunners = true))"))
         val bot = src("engine/BotService.kt")
-        val held = bot.indexOf("RunnerGrab7967.heldExit7967(ts, px, now) { t, frac, reason -> sellIntoSpike7943(t, frac, reason) }")
+        val held = bot.indexOf("RunnerGrab7967.heldExit7967(ts, px, wall9729) { t, frac, reason -> sellIntoSpike7943(t, frac, reason) }")
         assertTrue(held in 1 until bot.indexOf("SpikeCapture7943.onMark(ts, px) { t, frac, reason -> sellIntoSpike7943(t, frac, reason) }"))
         val e = src("engine/Executor.kt")
         assertTrue(e.contains("RecoveryFallbackLedger8141.stageFillQty8144(proof?.sig.orEmpty(), proof?.rawTokenConsumed)"))

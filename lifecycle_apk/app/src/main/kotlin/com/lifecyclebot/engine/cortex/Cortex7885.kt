@@ -1520,7 +1520,15 @@ object Cortex7885 {
     private fun storedEdges(id: String, e: DoubleArray?, cache: MutableMap<String, DoubleArray?>? = null): Any =
         if (e != null && edgeReference8513(id, cache)?.contentEquals(e) == true) org.json.JSONObject.NULL else jsonNumbers(e)
 
-    private fun pendingSnapshot8076(episodes8401: Set<String>?, generation8403: Long?): () -> String {
+    private fun pendingSnapshot8076(episodes8401: Set<String>?, generation8403: Long?): () -> String =
+        pendingSnapshot8076(episodes8401, generation8403, null)
+
+    /**
+     * V5.0.9729 — with [into9729] the full checkpoint leaves the heap row by row and the encoder answers "" (the text is
+     * [into9729]'s); without it a one-episode companion is a plain String as before.
+     */
+    private fun pendingSnapshot8076(episodes8401: Set<String>?, generation8403: Long?,
+                                    into9729: com.lifecyclebot.engine.truth.NativeText9729?): () -> String {
         val now8144 = System.currentTimeMillis()
         // The memo lives only while this generation is detached. The returned
         // encoder retains detached rows, never this map or its live-array keys.
@@ -1568,7 +1576,8 @@ object Cortex7885 {
             val edgeCache8513 = HashMap<String, DoubleArray?>()
             // Write the pending rows in the final builder. Dictionary keys are read by name on restore.
             val vectors9497 = PendingVectors9497()
-            val arr = StringBuilder((rows8372.size.coerceAtMost(512) * 2048) + 128).append("{\"p\":[")
+            val arr = into9729?.buffer() ?: StringBuilder((rows8372.size.coerceAtMost(512) * 2048) + 128)
+            arr.append("{\"p\":[")
             var firstPending9497 = true
             rows8372.forEach { (k, p, shadow8372) ->
                 val a = p.a
@@ -1598,17 +1607,22 @@ object Cortex7885 {
                         .put("provenance8372", provenance8372(a).encode()).toString())
                 arr.append(section8418("p", vectors9497.encode(metadata9497, dict, a.ids, a.raws,
                     a.prediction8076?.preds, a.prediction8076?.pWins, a.edges) { edgeReference8513(it, edgeCache8513) }))
+                into9729?.drain()
             }
             // V5.0.8013 — graded decisions held for progressive revision ride along (newest decisions first),
             // so a 5 h / 24 h / later re-grade still reaches the voters after an app restart.
-            val garr = StringBuilder("[")
+            // V5.0.9729 — written straight after the pending rows; the dictionary both use follows them (members are read by name).
+            arr.append("],\"g8013\":[")
+            var firstGraded9729 = true
             gradedRows.forEach { (k, g) ->
-                if (garr.length > 1) garr.append(',')
+                if (!firstGraded9729) arr.append(',')
+                firstGraded9729 = false
                 val a = g.p.a
                 val header = section8418("gradedMetadata9498", gradedMetadata9498(k, g).toString())
                 val revision = PendingVectors9497.Revision(g.trace.scales, g.trace.scoreAt)
-                garr.append(section8418("g8013", vectors9497.encode(header, dict, a.ids, a.raws,
+                arr.append(section8418("g8013", vectors9497.encode(header, dict, a.ids, a.raws,
                     g.trace.preds, g.trace.pWins, a.edges, revision) { edgeReference8513(it, edgeCache8513) }))
+                into9729?.drain()
             }
             val seals8395 = StringBuilder("[")
             sealRows8395.forEach { (rk, e, v) ->
@@ -1624,7 +1638,6 @@ object Cortex7885 {
             arr.apply {
                 append("],\"dict\":").append(org.json.JSONArray(dict.keys.toList()))
                 append(",\"forwardEpoch8521\":").append(CortexForwardEpoch8521.EPOCH)
-                append(",\"g8013\":").append(garr.append(']'))
                 append(",\"bound8076\":").append(bound.append(']'))
                 append(",\"seal8395\":").append(seals8395.append(']'))
                 // V5.0.8418 §PENDING_SECTIONS_VALIDATED — every spliced section is a complete JSON value before it is committed:
@@ -1635,7 +1648,8 @@ object Cortex7885 {
                 append(",\"unpaired8401\":").append(org.json.JSONArray(missing8401.toList()))
                 generation8403?.let { append(",\"snapshotGeneration8386\":").append(it) }
                 append('}')
-            }.toString()
+            }
+            if (into9729 == null) arr.toString() else { into9729.close(); "" }
         }
     }
 
@@ -2429,16 +2443,22 @@ object Cortex7885 {
      */
     private val priorityPool8653: java.util.concurrent.ThreadPoolExecutor = java.util.concurrent.ThreadPoolExecutor(
         1, 1, 30L, java.util.concurrent.TimeUnit.SECONDS, java.util.concurrent.ArrayBlockingQueue(16),
-        { r -> Thread(r, "cortex-live-entry-8653").apply { isDaemon = true; priority = Thread.MIN_PRIORITY } },
+        { r -> Thread(r, "cortex-live-entry-8653").apply { isDaemon = true; priority = Thread.NORM_PRIORITY - 1 } },   // V5.0.9729 — it has to finish before the fill (was MIN_PRIORITY)
         java.util.concurrent.ThreadPoolExecutor.AbortPolicy(),
     ).also { com.lifecyclebot.util.IdleThreads9728.release(it) }
     private val priorityQueued8653 = ConcurrentHashMap.newKeySet<String>()
+
+    /** Pure (V5.0.9729): does a completed read from [readAtMs] still stand for a buy decided at [nowMs]? Never one from the future. */
+    internal fun hotRead9729(readAtMs: Long, nowMs: Long): Boolean = nowMs - readAtMs in 0L..CANDIDATE_READ_MAX_AGE_MS_8654
 
     fun scheduleLiveExecutionRead8653(ts: TokenState, laneRaw: String, candidateVersion: Long, nowMs: Long): Boolean {
         if (VOTER_GRAPH_RETIRED_8623 || ts.mint.isBlank() || candidateVersion <= 0L) return false
         val lane = canon(laneRaw)
         val key = "${ts.mint}|$lane"
-        val hot = assessCache[key]?.takeIf { nowMs - it.atMs in 0L..5_000L }
+        // V5.0.9729 — an opinion the coin's lanes are still acting on ([CANDIDATE_READ_MAX_AGE_MS_8654], well inside ASSESS_TTL_MS)
+        // is this buy's own pre-entry read. Only one 5 s old counted, so 104 buys queued a new one and 2 used what stood; 9 of the
+        // 14 closed trades then had a read finished after their fill, refused, and taught no voter anything (5.0.9728).
+        val hot = assessCache[key]?.takeIf { hotRead9729(it.atMs, nowMs) }
         if (hot != null) {
             registerCandidateRead8654(ts.mint, "LIVE", lane, candidateVersion, hot)
             noteEntryRead(ts.mint, false, hot, nowMs)
@@ -2810,7 +2830,6 @@ object Cortex7885 {
     @Volatile private var snapshotEncodeMs8386 = 0L
     @Volatile private var snapshotDbMs8386 = 0L
     @Volatile private var snapshotParts8491 = "-"
-    @Volatile private var booksLen9028 = 0   // V5.0.9028 — the last books blob's length: the next buffer's size
     @Volatile private var closeCommitsJoined8818 = 0L    // written under persistLock8325
     @Volatile private var closeCommitsEncoded8818 = 0L
 
@@ -2939,7 +2958,7 @@ object Cortex7885 {
         return true
     }
 
-    private fun snapshotEncoder8386(periodic: Boolean): (() -> MutableMap<String, String>)? {
+    private fun snapshotEncoder8386(periodic: Boolean): (() -> MutableMap<String, CharSequence>)? {
         val started = System.nanoTime()
         return synchronized(this) {
             val acquired = System.nanoTime()
@@ -2947,12 +2966,18 @@ object Cortex7885 {
             snapshotWaitMs8386 = (acquired - started) / 1_000_000
             if (periodic && uncommittedCloseGrades8198.isNotEmpty()) return@synchronized null
             val generation = ++snapshotGeneration8386
-            val l = ledger.detached8386(); val b = board.detached8386(); val c = calibration.detached8386()
+            // V5.0.9729 — under memory pressure the ledger is written out of the heap under this lock (as the grade book is
+            // encoded below) instead of being copied whole first; at NORMAL pressure the detached copy keeps the lock short.
+            val books9729 = com.lifecyclebot.engine.truth.NativeText9729()
+            val l: CortexLedger7885? = if (snapshotEncodesInLock8418(memoryPressure8418())) { CortexLedger7885.ledgerInto9729("ledger", ledger, books9729); null }
+                else ledger.detached8386()
+            val b = board.detached8386(); val c = calibration.detached8386()
             val real = realLedgers.mapValues { it.value.detached8386() }
             val veto = vetoBook.mapValues { it.value.detached8386() }; val joint = jointBook7961.mapValues { it.value.detached8386() }
             val generations = jointGenerations8372.toMap(); val next = jointNextGeneration8372
             val shadowLedger8418Json = shadowLedger8418.encode().toString()   // V5.0.8418 — small; encoded under the lock
-            val pend = pendingSnapshot8076(null, generation)
+            val pending9729 = com.lifecyclebot.engine.truth.NativeText9729()
+            val pend = pendingSnapshot8076(null, generation, pending9729)
             // V5.0.8418 §NO_DOUBLE_COPY_UNDER_PRESSURE — ed394a086 deep-copied the grade book (8,000 rows x ~40 fields) on every
             // checkpoint and then encoded the copy: two resident copies at the peak. Under memory pressure it is encoded straight
             // to its string here (one copy; the lock is held for the encode); at NORMAL pressure the detached copy keeps the
@@ -2973,9 +2998,9 @@ object Cortex7885 {
             val captureCpuEnd9045 = try { android.os.Debug.threadCpuTimeNanos() } catch (_: Throwable) { 0L }
             snapshotCaptureCpuMs9045 = if (captureCpuAt9045 > 0L && captureCpuEnd9045 >= captureCpuAt9045)
                 (captureCpuEnd9045 - captureCpuAt9045) / 1_000_000L else -1L
-            val encode: () -> MutableMap<String, String> = { com.lifecyclebot.engine.JobCost8813.measure8813(if (periodic) "cortexSnapshot" else "cortexCloseCommit") {
+            val encode: () -> MutableMap<String, CharSequence> = { com.lifecyclebot.engine.JobCost8813.measure8813(if (periodic) "cortexSnapshot" else "cortexCloseCommit") {
                 val encodeAt = System.nanoTime()
-                val out = HashMap<String, String>()
+                val out = HashMap<String, CharSequence>()
                 // V5.0.9028 — the ledger (most of the blob's 18.5 MB) is written straight into one buffer sized from the last
                 // snapshot; only the small members go through a JSONObject (CortexLedger7885.appendJson9028).
                 val rest9028 = org.json.JSONObject().put("board", b.encode()).put("calibration", c.encode())
@@ -2987,12 +3012,12 @@ object Cortex7885 {
                     .put("snapshotGeneration8386", generation)
                     .put("shadowLedger8418", org.json.JSONObject(shadowLedger8418Json))
                 out[PERSIST_KEY] = CortexLedger7885.withLedger9028("ledger", l, rest9028,
-                    CortexLedger7885.sizeHint9028(booksLen9028, l.seatCount9028())).also { booksLen9028 = it.length }
+                    books9729)
                 // The typed streaming builder emits p/g8013 and the generation directly.
                 // Do not inflate the entire pending graph three times merely to add/check keys.
                 // JSON objects validate each row when constructed; round-trip tests pin the full wire contract.
                 val booksAt8491 = System.nanoTime()
-                out[PENDING_PERSIST_KEY] = pend()
+                pend(); out[PENDING_PERSIST_KEY] = pending9729
                 val pendAt8491 = System.nanoTime()
                 out[GRADES_KEY_8144] = gradesEncoded8418 ?: grades?.encode().orEmpty()
                 val gradesAt8491 = System.nanoTime()
@@ -3015,7 +3040,7 @@ object Cortex7885 {
     /** Pure (V5.0.8418): encode the grade book under the lock (one copy) rather than detach-then-encode (two)? */
     internal fun snapshotEncodesInLock8418(pressure: String): Boolean = !pressure.equals("NORMAL", true)
 
-    private fun durableCloseCommitLocked8325(receipt: String, additionalBlobs8372: Map<String, String> = emptyMap()): Boolean {
+    private fun durableCloseCommitLocked8325(receipt: String, additionalBlobs8372: Map<String, CharSequence> = emptyMap()): Boolean {
         // V5.0.8324 — never commit a snapshot of books that were not read from the store: a boot-replayed close racing the
         // store opening wrote the EMPTY ledger over the stored one (loaded is false until ensureLoaded has read it).
         if (!loaded) { inc("CORTEX_CLOSE_COMMIT_UNLOADED_REFUSED_8324"); return false }

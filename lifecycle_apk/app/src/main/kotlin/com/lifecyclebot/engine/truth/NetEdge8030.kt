@@ -180,7 +180,41 @@ object NetEdge8030 {
      * locale) without a Formatter; a non-finite value as Kotlin prints it.
      */
     fun fixed8949(v: Double, places: Int): String =
-        if (!v.isFinite()) v.toString() else java.math.BigDecimal.valueOf(v).setScale(places, java.math.RoundingMode.HALF_UP).toPlainString()
+        if (!v.isFinite()) v.toString() else plain9729(v, places, false) ?: java.math.BigDecimal.valueOf(v).setScale(places, java.math.RoundingMode.HALF_UP).toPlainString()
+
+    /** [fixed8949] that keeps the minus of a negative that rounds to zero, as "%.Nf" prints it. */
+    internal fun fixedSigned9729(v: Double, places: Int): String =
+        if (!v.isFinite()) v.toString() else plain9729(v, places, true)
+            ?: fixed8949(v, places).let { if (v.toRawBits() < 0L && !it.startsWith("-")) "-$it" else it }
+
+    private val POW10_9729 = longArrayOf(1L, 10L, 100L, 1_000L, 10_000L, 100_000L, 1_000_000L)
+
+    /**
+     * V5.0.9729 — [v] rounded and printed in whole-number arithmetic: a decimal conversion, a BigDecimal and three Strings per number
+     * made the cost line a tenth of every lane admission's memory. Null (the caller's exact path) when the value is large, has more
+     * places than the table, or stands too near a rounding tie for its binary value to decide.
+     */
+    private fun plain9729(v: Double, places: Int, signedZero: Boolean): String? {
+        if (places !in 0..6) return null
+        val pow = POW10_9729[places]
+        val scaled = Math.abs(v) * pow
+        if (scaled >= 1e9) return null
+        val whole = scaled.toLong()
+        val rest = scaled - whole
+        if (Math.abs(rest - 0.5) < 1e-5) return null
+        val n = if (rest > 0.5) whole + 1 else whole
+        val out = StringBuilder(16)
+        if (v.toRawBits() < 0L && (n != 0L || signedZero)) out.append('-')
+        out.append(n / pow)
+        if (places > 0) {
+            out.append('.')
+            val f = n % pow
+            var p = pow / 10
+            while (p > 1 && f < p) { out.append('0'); p /= 10 }
+            out.append(f)
+        }
+        return out.toString()
+    }
 
     /** V5.0.8169 — one priced round trip, per side: fees per side, the fixed leg, rent, slippage and impact halves. */
     private fun breakdown8169(lane: String, size: Double, liq: Double, componentModel: Boolean, impactRtPct: Double,

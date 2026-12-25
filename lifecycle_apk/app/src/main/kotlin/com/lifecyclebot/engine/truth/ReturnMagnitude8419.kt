@@ -78,6 +78,13 @@ object ReturnMagnitude8419 {
         return if (v.train) v.value else TOTAL_LOSS_PCT_8419
     }
 
+    /**
+     * V5.0.9729 — pure: what a percent-only book records for a close the finalized bus already proved. The fees of a coin that went to
+     * nothing carry its return a little past -100 % of its principal (CanonicalTradeFinalizedBus6450.feesPastTotalLoss9729); a book that
+     * holds no SOL records the total loss it is, and the SOL books keep the exact cash. Any other value passes unchanged.
+     */
+    fun provenCloseForPctBook9729(pct: Double): Double = if (pct < TOTAL_LOSS_PCT_8419) TOTAL_LOSS_PCT_8419 else pct
+
     /** Pure: the text a profit factor prints — "inf" when there were wins and no losses, "-" when nothing was measured. */
     fun pfText8419(pf: Double): String = when {
         pf.isNaN() -> "-"

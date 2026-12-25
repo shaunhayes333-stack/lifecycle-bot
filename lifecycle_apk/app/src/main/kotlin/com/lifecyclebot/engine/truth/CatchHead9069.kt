@@ -221,7 +221,7 @@ object CatchHead9069 {
                 !line.contains("\"minPct\":") || !line.contains("\"cost\":")) continue
             val rawKey = keyOf9069(line) ?: continue
             if (LearningEpoch8164.preEpoch8164((rawKey.substringAfterLast('|').toLongOrNull() ?: 0L) + HOUR_MS_9069, epochMs)) continue
-            val o = try { org.json.JSONObject(line) } catch (_: Throwable) { continue }
+            val o = try { ResearchRow9729.of(line) } catch (_: Throwable) { continue }
             val p = pathOf9069(o) ?: continue
             val rawLane = o.optString("lane")
             val lane = lanePool.getOrPut(rawLane) { rawLane }
@@ -235,7 +235,7 @@ object CatchHead9069 {
             val key = keyOf9069(line) ?: continue
             val byLane = paths[key] ?: continue
             if (launchMint9071(key.substringBeforeLast('|'))) continue   // V5.0.9071 — not for launches
-            val o = try { org.json.JSONObject(line) } catch (_: Throwable) { continue }
+            val o = try { ResearchRow9729.of(line) } catch (_: Throwable) { continue }
             val lane = o.optString("lane", "")
             // V5.0.9672 — validate lane, mcap and venue provenance BEFORE removing (key, lane) from paths (fixes 9652 ordering defect).
             val p = byLane[lane] ?: continue

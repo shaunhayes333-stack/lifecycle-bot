@@ -67,7 +67,7 @@ object LaunchpadMigration8911 {
         if (data == null || mint.isBlank()) return null
         fun disc(d: IntArray) = data.size >= 8 && (0 until 8).all { (data[it].toInt() and 0xFF) == d[it] }
         fun key(off: Int): String? = if (data.size < off + 32) null
-            else try { io.github.novacrypto.base58.Base58.base58Encode(data.copyOfRange(off, off + 32)) } catch (_: Throwable) { null }
+            else try { AddressText9729.at(data, off) } catch (_: Throwable) { null }
         fun byte(off: Int) = data[off].toInt() and 0xFF
         return when (owner) {
             CurveCustody8881.DBC_PROGRAM_8881 ->

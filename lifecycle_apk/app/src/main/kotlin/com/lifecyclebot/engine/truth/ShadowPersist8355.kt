@@ -114,6 +114,10 @@ object ShadowPersist8355 {
     fun lostMark8418(lastPxAtMs: Long, restoredAtMs: Long, nowMs: Long, lostMarkMs: Long = LOST_MARK_MS_8355): Boolean =
         nowMs - maxOf(lastPxAtMs, restoredAtMs) >= lostMarkMs
 
+    /** V5.0.9729 — was a ticket last looked at [lookedAtMs] left alone so long that its lost-mark window starts again, as after a restart? */
+    internal fun unwatched9729(lookedAtMs: Long, nowMs: Long, lostMarkMs: Long = LOST_MARK_MS_8355): Boolean =
+        nowMs - lookedAtMs >= lostMarkMs / 2
+
     /** The coalescing rule: a forced write (open, arm, close) always goes; a changed record waits [coalesceMs] since its last write. */
     fun writeDue8355(dirty: Boolean, lastWriteMs: Long, nowMs: Long, force: Boolean = false, coalesceMs: Long = COALESCE_MS_8355): Boolean =
         force || (dirty && (lastWriteMs <= 0L || nowMs - lastWriteMs >= coalesceMs || nowMs < lastWriteMs))

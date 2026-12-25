@@ -252,15 +252,36 @@ object EntryStrategySnapshot6450 {
     internal fun droppable9193(closed: Boolean, durable: Boolean, enteredAtMs: Long, nowMs: Long, residentMs: Long): Boolean =
         closed && durable && enteredAtMs > 0L && nowMs - enteredAtMs >= residentMs
 
+    // V5.0.9729 — "closed" was asked of the position book alone. A position that has left the book reads null there, which
+    // counted as unknown: every old entry a learner re-read from disk was put back in [snapshots] and could never be dropped
+    // (5.0.9728, 84 min: resident=3821, dropped=219, +14 MB, the largest grower of the run). Once the book holds positions,
+    // one that is absent from it, holds no canonical exposure on its mint and was entered more than a day ago is history.
+    internal const val ABSENT_AGE_MS_9729 = 24L * 60L * 60_000L
+
+    /** Pure: is a position with this [lifecycle] (null: not in the book) over, so its durable entry may leave memory? */
+    internal fun over9729(lifecycle: CanonicalPositionAuthority6441.Lifecycle?, bookLoaded: Boolean, mintHeld: Boolean, enteredAtMs: Long, nowMs: Long): Boolean =
+        when (lifecycle) {
+            CanonicalPositionAuthority6441.Lifecycle.CLOSED, CanonicalPositionAuthority6441.Lifecycle.QUARANTINED -> true
+            null -> bookLoaded && !mintHeld && enteredAtMs > 0L && nowMs - enteredAtMs >= ABSENT_AGE_MS_9729
+            else -> false
+        }
+
+    private fun over9729(positionId: String, s: Snapshot, nowMs: Long): Boolean {
+        val lifecycle = try { CanonicalPositionAuthority6441.getPosition(positionId)?.lifecycle } catch (_: Throwable) { return false }
+        if (lifecycle != null) return over9729(lifecycle, true, true, s.entryTimestampMs, nowMs)
+        return try {
+            over9729(null, CanonicalPositionAuthority6441.bookLoaded9729(),
+                CanonicalPositionAuthority6441.openPositions().any { it.mint == s.mint }, s.entryTimestampMs, nowMs)
+        } catch (_: Throwable) { false }
+    }
+
     /** MemoryGuard7977 (census "entrySnapshots9193"): drop the closed, durable, old entries; returns how many were dropped. */
     fun trim9193(hard: Boolean, nowMs: Long = System.currentTimeMillis()): Int {
         val resident = if (hard) RESIDENT_HARD_MS_9193 else RESIDENT_MS_9193
         if (hard) history9482.clear()
         var n = 0
         for ((pid, s) in snapshots.entries) {
-            val lifecycle = try { CanonicalPositionAuthority6441.getPosition(pid)?.lifecycle } catch (_: Throwable) { null }
-            val closed = lifecycle == CanonicalPositionAuthority6441.Lifecycle.CLOSED || lifecycle == CanonicalPositionAuthority6441.Lifecycle.QUARANTINED
-            if (droppable9193(closed, pid in durable9193, s.entryTimestampMs, nowMs, resident) && snapshots.remove(pid, s)) n++
+            if (droppable9193(over9729(pid, s, nowMs), pid in durable9193, s.entryTimestampMs, nowMs, resident) && snapshots.remove(pid, s)) n++
         }
         if (n > 0) dropped9193.addAndGet(n.toLong())
         return n
@@ -325,10 +346,7 @@ object EntryStrategySnapshot6450 {
         missAt8867.remove(positionId)
         durable9193.add(positionId)   // V5.0.9193 — read back from disk: durable by definition
         val restored = decodeSnapshot(raw, positionId)
-        val state = CanonicalPositionAuthority6441.getPosition(positionId)?.lifecycle
-        val closed = state == CanonicalPositionAuthority6441.Lifecycle.CLOSED ||
-            state == CanonicalPositionAuthority6441.Lifecycle.QUARANTINED
-        if (droppable9193(closed, true, restored.entryTimestampMs, now, RESIDENT_MS_9193)) {
+        if (droppable9193(over9729(positionId, restored, now), true, restored.entryTimestampMs, now, RESIDENT_MS_9193)) {
             history9482.put(positionId, restored)
         } else {
             snapshots.putIfAbsent(positionId, restored)
@@ -377,7 +395,7 @@ object EntryStrategySnapshot6450 {
     }
 
     /** V5.0.8384: management reads sealed, already-hydrated identity without synchronous disk/provider work. */
-    internal fun cachedManagement8384(positionId: String): Snapshot? = snapshots[positionId]
+    internal fun cachedManagement8384(positionId: String): Snapshot? = snapshots[positionId] ?: history9482.get(positionId)
 
     fun snapshot(positionId: String): Snapshot? {
         // V5.0.8332 — every read is counted (entrySnap8332[readOk, missing]); a miss first retries any seal still queued.

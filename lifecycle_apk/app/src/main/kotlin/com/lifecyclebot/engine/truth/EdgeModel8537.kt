@@ -632,7 +632,23 @@ object EdgeModel8537 {
     fun phaseOf8553(ageMin: Double): String = if (ageMin.isFinite() && ageMin > 30.0) "MATURE" else "UNKNOWN_AGE"
 
     /** V5.0.8610 — PocketLedger8610.verdict8610: the same observation the ledger learned from, read now. */
-    fun rawFor8610(ts: TokenState, laneRaw: String, nowMs: Long): Raw = rawOf(ts, laneRaw, Double.NaN, nowMs)
+    fun rawFor8610(ts: TokenState, laneRaw: String, nowMs: Long): Raw = uncosted9729(ts, laneRaw, nowMs)
+
+    /**
+     * V5.0.9729 — the coin's observation is the coin's, not the lane's: about five questions in each of ten lane admissions built it again
+     * (feature copy, learner columns, tape reads). One decision builds it once and every lane reads it under its own name, while the
+     * coin's inputs, score and source stand.
+     */
+    private fun uncosted9729(ts: TokenState, laneRaw: String, nowMs: Long): Raw {
+        val key = com.lifecyclebot.engine.cortex.LanePlaybook7907.inputStamp9729(ts)
+        if (key == 0L) return rawOf(ts, laneRaw, Double.NaN, nowMs)
+        val stamp = ((key * 31 + (ts.lastV3Score ?: Int.MIN_VALUE)) * 31 + ts.entryScore.toRawBits()) * 31 +
+            ts.source.ifBlank { ts.tokenMap.sourceScanner }.hashCode()
+        val shared = com.lifecyclebot.engine.DecisionAnswers9727.of(com.lifecyclebot.engine.DecisionAnswers9727.Metric.OBSERVATION,
+            ts.mint, ts, stamp, nowMs) { rawOf(ts, laneRaw, Double.NaN, nowMs) }!!
+        val own = lane(laneRaw)
+        return if (shared.lane == own) shared else shared.copy(lane = own)
+    }
 
     /** V5.0.9069 — CatchHead9069: the same observation at the entry's cost, as the dataset row it trained on recorded it. */
     fun rawCosted9069(ts: TokenState, laneRaw: String, costPct: Double, nowMs: Long): Raw = rawOf(ts, laneRaw, costPct, nowMs)
@@ -1254,7 +1270,7 @@ object EdgeModel8537 {
         val seen = streamLatestDatasetRows8844(file) row8844@{ line ->
             try {
                 if (refusedUnparsed8863(line)) return@row8844   // V5.0.8863 — refused by its own text: no object built
-                val o = org.json.JSONObject(line)
+                val o = ResearchRow9729.of(line)
                 if (!replayAccept8642(o)) return@row8844
                 fun d(k: String) = column8801(o, k)
                 val r = Raw(o.optString("lane").trim().uppercase(), o.optString("src"), d("liq"), d("mcap"), d("age"),
@@ -1529,7 +1545,7 @@ object EdgeModel8537 {
         val seen = streamLatestDatasetRows8844(file) row@{ line ->
             try {
                 if (refusedUnparsed8863(line)) return@row
-                val observation = org.json.JSONObject(line)
+                val observation = ResearchRow9729.of(line)
                 val r = tierSeedRow8868(observation) ?: return@row
                 if (seed.record(observation, r.third) != EdgeObservationBook9645.Result.FIRST) return@row
                 oos.getOrPut(r.first) { Oos() }.addTier8868(r.second, r.third)
@@ -1548,7 +1564,7 @@ object EdgeModel8537 {
             streamLatestDatasetRows8844(file) row@{ line ->
                 try {
                     if (refusedUnparsed8863(line, requireFilled = false)) return@row
-                    val o = org.json.JSONObject(line)
+                    val o = ResearchRow9729.of(line)
                     if (LearningEpoch8164.preEpoch8164(o.optLong("t", 0L))) return@row
                     if (!o.optBoolean("admitted")) return@row
                     if (!o.optBoolean("fill", false)) { AgeProof9001.note9001(o.optString("lane"), column8801(o, "age"), Double.NaN, true, false); return@row }   // V5.0.9006

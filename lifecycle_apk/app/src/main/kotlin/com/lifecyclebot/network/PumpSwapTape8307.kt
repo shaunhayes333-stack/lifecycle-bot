@@ -106,7 +106,7 @@ object PumpSwapTape8307 {
         if (poolMint.size > POOL_CAP_8307) { poolMint.clear(); provenMints8801.clear() }
         val pair = PairMints(mint, quote)
         if ((poolMint.putIfAbsent(pool, pair) ?: pair) != pair) return
-        provenMints8801.add(mint)
+        if (provenMints8801.add(mint)) HeldTape9726.poolProven9729(mint)   // V5.0.9729 — a held coin's own trades are asked for at once
         if (quote == ChainLaunchFeed8179.WSOL_8179) replayUnknownPool8751(pool, mint, nowMs)
         else synchronized(unknownPoolLock8751) { unknownPoolPrints8751.remove(pool) }
     }
@@ -119,7 +119,7 @@ object PumpSwapTape8307 {
     internal fun noteCanonical9105(base: String, pool: String, quote: String) {
         if (!realPool8307(pool) || base.isBlank() || quote.isBlank()) return
         if (canonical9105.size > POOL_CAP_8307) canonical9105.clear()
-        canonical9105.putIfAbsent(base, pool to quote)
+        if (canonical9105.putIfAbsent(base, pool to quote) == null) HeldTape9726.poolProven9729(base)
     }
     /** The (pool, quote mint) of [mint]'s pump.fun-migrated PumpSwap pool, once chain proved it. */
     fun canonicalPair9105(mint: String): Pair<String, String>? = canonical9105[mint.trim()]

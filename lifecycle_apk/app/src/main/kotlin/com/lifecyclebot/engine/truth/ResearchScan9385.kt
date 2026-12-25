@@ -92,7 +92,7 @@ object ResearchScan9385 {
         if ((linesRead.get() and 31L) == 0L) com.lifecyclebot.engine.JobCost8813.cooperate9043()
         var tried = false
         var o: JSONObject? = null
-        val get = { if (!tried) { tried = true; o = try { JSONObject(l).also { parsed.incrementAndGet() } } catch (_: Throwable) { null } }; o }
+        val get = { if (!tried) { tried = true; o = try { ResearchRow9729.of(l).also { parsed.incrementAndGet() } } catch (_: Throwable) { null } }; o }
         for (c in cs) if (!seed || c.seed) try { c.line(l, get, seed) } catch (_: Throwable) {}
     }
 

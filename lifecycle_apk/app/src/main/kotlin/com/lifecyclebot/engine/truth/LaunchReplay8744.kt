@@ -202,7 +202,16 @@ object LaunchReplay8744 {
     }
 
     /** V5.0.8755 — the last run's launch paths, SOL price and cost, kept so the lab can grade the rules it invents. */
-    @Volatile internal var paths8755: List<Path8748> = emptyList()
+    // V5.0.9729 — the last replay's price paths wait outside the heap for the one reader (StrategyLab8755), which gets its own copy
+    @Volatile private var held9729: NativeBytes9729? = null
+    init { NativeMemory9729.holder("replayPaths") { held9729?.bytes() ?: 0L } }
+    internal var paths8755: List<Path8748>
+        get() = held9729?.let { b -> java.io.DataInputStream(b.input().buffered(1 shl 16)).use { i -> List(i.readInt()) { com.lifecyclebot.engine.LabProcess8906.readPath9729(i) } } } ?: emptyList()
+        set(set) {
+            held9729 = if (set.isEmpty()) null else NativeBytes9729().also { b ->
+                java.io.DataOutputStream(b.output().buffered(1 shl 16)).use { o -> o.writeInt(set.size); for (x in set) com.lifecyclebot.engine.LabProcess8906.writePath9729(o, x) }
+            }
+        }
     @Volatile internal var solUsd8755 = Double.NaN
     @Volatile internal var cost8755 = Double.NaN
 

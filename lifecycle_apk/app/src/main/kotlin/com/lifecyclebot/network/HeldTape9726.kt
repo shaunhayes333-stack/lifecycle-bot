@@ -80,8 +80,17 @@ object HeldTape9726 {
     private val opened = AtomicLong(); private val lost = AtomicLong(); private val trades = AtomicLong(); private val refused = AtomicLong()
     @Volatile private var lastEnd = "-"
 
+    @Volatile private var held9729: List<String> = emptyList()
+
+    /** V5.0.9729 — [mint]'s pool was just proven: a held coin is asked for now, not at the next ten-second round. */
+    fun poolProven9729(mint: String) {
+        val held = held9729
+        if (mint.trim() in held) sync(held, System.currentTimeMillis())
+    }
+
     /** [HeliusCurveTape8354.sync8354], every 10 s while the bot runs, with the coins held now. */
     @Synchronized fun sync(held: Collection<String>, nowMs: Long) {
+        held9729 = held.map { it.trim() }
         want = wanted(held) { PumpSwapTape8307.hasProvenPool8801(it) || PumpSwapTape8307.canonicalPair9105(it) != null }
         val s = socket
         if (s == null) { if (want.isNotEmpty() && nowMs >= notBeforeMs) connect() }

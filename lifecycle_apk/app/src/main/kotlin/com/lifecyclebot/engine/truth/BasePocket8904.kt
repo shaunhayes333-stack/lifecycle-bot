@@ -148,7 +148,7 @@ object BasePocket8904 {
     fun learnLine8904(line: String) {
         if (!line.contains("\"horizonMs\":$HORIZON_MS_8904") || !line.contains("\"stage\":\"$STAGE_8904\"")) return
         ensureLoaded()
-        try { rowOf8904(JSONObject(line))?.let { r -> add(r.mint, r.lane, r.atMs, r.net, r.hold) } } catch (_: Throwable) {}
+        try { rowOf8904(ResearchRow9729.of(line))?.let { r -> add(r.mint, r.lane, r.atMs, r.net, r.hold) } } catch (_: Throwable) {}
     }
 
     /** (n, sum, sum of squares, runners) of the record: each coin at its worst meme-lane hour read, gain kept to the cap. */

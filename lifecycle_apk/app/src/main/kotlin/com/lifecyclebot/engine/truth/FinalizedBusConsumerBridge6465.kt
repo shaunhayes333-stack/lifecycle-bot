@@ -504,7 +504,7 @@ object FinalizedBusConsumerBridge6465 {
         } else {
             val band = env.scoreBand.ifBlank { com.lifecyclebot.engine.LosingPatternMemory.scoreBand(env.entryScore) }
             com.lifecyclebot.engine.learning.TacticSwitcher.onCanonicalTradeClosed6486(
-                env.lane, band, env.entryTactic, env.realizedReturnPct, env.tradeId,
+                env.lane, band, env.entryTactic, ReturnMagnitude8419.provenCloseForPctBook9729(env.realizedReturnPct), env.tradeId,
             )
         }
         true
@@ -614,7 +614,7 @@ object FinalizedBusConsumerBridge6465 {
             if (firstAttribution7169(env.tradeId)) {
                 try { NativeScoreFloor8528.record(env) } catch (_: Throwable) {}
                 // Preserve the settled live return in the score record. Risk models below use a bounded response.
-                val scoreReturn = if (env.mode.equals("LIVE", true)) env.realizedReturnPct else pnlPctLearn6707
+                val scoreReturn = if (env.mode.equals("LIVE", true)) ReturnMagnitude8419.provenCloseForPctBook9729(env.realizedReturnPct) else pnlPctLearn6707
                 if (env.realizedReturnPct.isFinite()) {
                     try { com.lifecyclebot.engine.ScoreExpectancyTracker.record(env.lane, env.entryScore, scoreReturn) } catch (_: Throwable) {}
                 }

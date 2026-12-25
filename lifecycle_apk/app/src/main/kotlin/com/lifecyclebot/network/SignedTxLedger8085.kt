@@ -180,6 +180,16 @@ object SignedTxLedger8085 {
         return rows.values.filter { it.mint == mint && it.side == side && it.signature != exceptSignature && it.unresolved }.maxByOrNull { it.createdAtMs }
     }
 
+    /**
+     * V5.0.9729 — is [signature] proven never to land (failed on chain, expired, or refused before sending), with no other sell of
+     * [mint] still open? A failed sell's job kept its dead signature, so the attempt's end read "may still land" and the position
+     * stayed CLOSING: 25 Dec DISCOFROG failed at +38.5 s and the retry at +39.1 s was refused ALREADY_CLOSING.
+     */
+    fun sellDead9729(mint: String, signature: String?): Boolean {
+        val s = rows[signature?.trim().orEmpty()]?.state ?: return false
+        return (s == State.FAILED_ON_CHAIN || s == State.EXPIRED_PROVEN || s == State.SUBMIT_REJECTED) && unresolvedFor(mint, "SELL") == null
+    }
+
     fun unresolved(nowMs: Long = System.currentTimeMillis()): List<Entry> =
         rows.values.filter { it.unresolved }
 

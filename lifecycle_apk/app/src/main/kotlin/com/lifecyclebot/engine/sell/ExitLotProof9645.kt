@@ -12,6 +12,13 @@ internal object ExitLotProof9645 {
             if (runtimeId.isNotBlank()) candidate.positionId == runtimeId
             else runtimeEntryMs > 0L && candidate.openedAtMs == runtimeEntryMs
 
+    /** V5.0.9729 — does the canonical book still hold tokens of [lot] now (its latest row, not the witness)? */
+    fun lotHeld9729(lot: Authority.Position): Boolean = held9729(try { Authority.getPosition(lot.positionId) } catch (_: Throwable) { lot })
+
+    /** Pure: an open or partly closed live row with tokens left. */
+    internal fun held9729(row: Authority.Position?): Boolean = row != null && row.mode.equals("live", true) && row.remainingQtyRaw.signum() > 0 &&
+        row.lifecycle in setOf(Authority.Lifecycle.OPEN, Authority.Lifecycle.PARTIALLY_CLOSED)
+
     /** A later wallet snapshot cannot increase the token quantity consumed by an older transaction. */
     fun matchesDelta(remaining: BigInteger, sold: BigInteger, postOwned: BigInteger, txConsumed: BigInteger): Boolean =
         remaining.signum() > 0 && sold.signum() > 0 && postOwned.signum() >= 0 &&

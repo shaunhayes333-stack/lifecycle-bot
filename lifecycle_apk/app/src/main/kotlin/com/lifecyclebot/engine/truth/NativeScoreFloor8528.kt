@@ -34,7 +34,7 @@ object NativeScoreFloor8528 {
         val lane = CanonicalLaneIdentity6506.canonical(snap.entryLane)
         val score = values[AdaptiveEntryWitness8527.PREFIX + "nativeScore8528_$lane"] ?: run { receipt("NO_FROZEN_NATIVE_SCORE"); return }
         if (score in 0.0..100.0) {
-            ScoreExpectancyTracker.record(key(lane), score.toInt(), env.realizedReturnPct)
+            ScoreExpectancyTracker.record(key(lane), score.toInt(), ReturnMagnitude8419.provenCloseForPctBook9729(env.realizedReturnPct))
             receipt("DELIVERED")
         } else receipt("INVALID_NATIVE_SCORE")
     }

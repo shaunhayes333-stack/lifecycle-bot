@@ -62,7 +62,7 @@ object QuoteTruth8952 {
         if (holders > 64) return null
         at += (holders * 34).toInt()
         if (b.size < at + 32 + 24) return null
-        val quote = try { io.github.novacrypto.base58.Base58.base58Encode(b.copyOfRange(at, at + 32)) } catch (_: Throwable) { return null }
+        val quote = try { com.lifecyclebot.engine.truth.AddressText9729.at(b, at) } catch (_: Throwable) { return null }
         return Tail8952(quote, u64(b, at + 32), u64(b, at + 40), u64(b, at + 48))
     }
 
@@ -193,7 +193,7 @@ object QuoteTruth8952 {
         dirty9107 = false
         val tmp = java.io.File(target.parentFile, target.name + ".tmp")
         try {
-            val rows = quoteOf9105.entries.map { it.key to it.value }
+            val rows = quoteOf9105.rows()
             java.io.FileOutputStream(tmp).use { stream ->
                 val out = stream.bufferedWriter()
                 for ((mint, quote) in rows) { out.write("$mint $quote"); out.write("\n") }
@@ -252,7 +252,34 @@ object QuoteTruth8952 {
         @Volatile var rateAt = 0L
     }
     private val byQuote9105 = ConcurrentHashMap<String, Quote9105>()
-    private val quoteOf9105 = ConcurrentHashMap<String, String>()   // base mint -> its quote mint
+    private val quoteOf9105 = PairBook9729()   // base mint -> its quote mint
+
+    /**
+     * V5.0.9729 — base mint -> quote mint, 40 bytes a pair outside the heap (23,332 pairs were 3.6 MB of map nodes). The quote is
+     * a number into the few quote assets seen; the rest of the value is the order the pair was last written in, so a full book
+     * drops its oldest pairs (it dropped arbitrary ones).
+     */
+    internal class PairBook9729 {
+        private val pairs = com.lifecyclebot.engine.truth.AddressMap9729()
+        private val quotes = ArrayList<String>()
+        private val numberOf = HashMap<String, Int>()
+        private var order = 0L
+        private fun code(quote: String): Long = (++order shl 24) or numberOf.getOrPut(quote) { quotes.add(quote); quotes.size - 1 }.toLong()
+        private fun text(v: Long): String? = if (v == com.lifecyclebot.engine.truth.AddressMap9729.ABSENT) null else quotes[(v and 0xffffffL).toInt()]
+        val size: Int get() = pairs.size()
+        @Synchronized operator fun get(base: String): String? = text(pairs.get(base))
+        fun containsKey(base: String): Boolean = pairs.contains(base)
+        @Synchronized fun put(base: String, quote: String): String? = text(pairs.put(base, code(quote)))
+        @Synchronized fun putIfAbsent(base: String, quote: String): String? = text(pairs.putIfAbsent(base, code(quote)))
+        @Synchronized fun dropOldest(n: Int) {
+            val at = pairs.values().also { it.sort() }
+            if (n >= at.size) clear() else { val from = at[n]; pairs.retain { it >= from } }
+        }
+        @Synchronized fun rows(): List<Pair<String, String>> = ArrayList<Pair<String, String>>(pairs.size()).also { out -> pairs.forEach { b, v -> out.add(b to text(v)!!) } }
+        @Synchronized fun clear() { pairs.clear(); quotes.clear(); numberOf.clear(); order = 0L }
+        fun bytes(): Long = pairs.bytes()
+    }
+    init { com.lifecyclebot.engine.truth.NativeMemory9729.holder("quotePairs") { quoteOf9105.bytes() } }
 
     /**
      * One decoded curve trade or pool swap of [baseMint] quoted in [quoteMint]: converted at [rateSol] SOL per whole quote
@@ -260,7 +287,7 @@ object QuoteTruth8952 {
      */
     fun noteQuoteMint9105(quoteMint: String, baseMint: String, rateSol: Double, decimalsKnown: Boolean, nowMs: Long = System.currentTimeMillis()) {
         if (quoteMint.isBlank() || baseMint.isBlank() || kind8952(quoteMint) == SOL) return
-        if (quoteOf9105.size > CAP_8952 * 4) quoteOf9105.keys.take(CAP_8952 / 2).forEach { quoteOf9105.remove(it) }
+        if (quoteOf9105.size > CAP_8952 * 4) quoteOf9105.dropOldest(CAP_8952 / 2)
         if (quoteOf9105.put(baseMint.trim(), quoteMint) != quoteMint) saveSoon9107(nowMs)
         if (byQuote9105.size >= 400 && !byQuote9105.containsKey(quoteMint)) return
         val q = byQuote9105.computeIfAbsent(quoteMint) { Quote9105() }
@@ -275,7 +302,7 @@ object QuoteTruth8952 {
     /** V5.0.9106 — chain named [baseMint]'s quote asset (its CreateEvent, or the pool its migration created). */
     fun notePair9106(baseMint: String, quoteMint: String) {
         if (baseMint.isBlank() || quoteMint.isBlank() || kind8952(quoteMint) == SOL) return
-        if (quoteOf9105.size > CAP_8952 * 4) quoteOf9105.keys.take(CAP_8952 / 2).forEach { quoteOf9105.remove(it) }
+        if (quoteOf9105.size > CAP_8952 * 4) quoteOf9105.dropOldest(CAP_8952 / 2)
         if (quoteOf9105.put(baseMint.trim(), quoteMint) != quoteMint) saveSoon9107(System.currentTimeMillis())
     }
 

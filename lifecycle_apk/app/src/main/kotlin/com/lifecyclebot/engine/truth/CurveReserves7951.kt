@@ -42,6 +42,7 @@ object CurveReserves7951 {
         @Volatile var accountObserved: Boolean,
         @Volatile var version8385: Long = 0L,
         var accountSnapshot8522: ExitReserveObservation? = null,
+        var byTrade9729: Boolean = false,
     )
 
     private val rows = ConcurrentHashMap<String, Row>()
@@ -61,11 +62,11 @@ object CurveReserves7951 {
     }
 
     /** A PumpPortal create/trade frame: virtual SOL and virtual tokens (whole units). */
-    fun noteFrame7951(mint: String, virtualSol: Double, virtualTokens: Double, atMs: Long = System.currentTimeMillis()) {
+    fun noteFrame7951(mint: String, virtualSol: Double, virtualTokens: Double, atMs: Long = System.currentTimeMillis(), byTrade9729: Boolean = false) {
         if (!PumpCurveKeys7269.isPumpMint8658(mint)) return
         if (!virtualSol.isFinite() || virtualSol <= 0.0) return
         val real8346 = realSolFromVirtual7951(virtualSol)
-        if (put(mint, virtualSol, virtualTokens, real8346, atMs, false) == null) return
+        if (put(mint, virtualSol, virtualTokens, real8346, atMs, false, byTrade9729 = byTrade9729) == null) return
         try { LiquidityTruth8037.onCurveObserved8346(mint, real8346, fromAccount = false, atMs = atMs) } catch (_: Throwable) {}   // V5.0.8346 — the frame writes the tick
         try { ChainConfirm8950.curveObserved9326(mint.trim()) } catch (_: Throwable) {}   // V5.0.9326 — a coin parked on this answer is promoted now
     }
@@ -73,11 +74,11 @@ object CurveReserves7951 {
     /** The RPC curve read: virtual and real reserves, in SOL and whole tokens. */
     fun noteAccount7951(mint: String, virtualSol: Double, virtualTokens: Double, realSol: Double, atMs: Long = System.currentTimeMillis(),
                         /** V5.0.9106 — a paired curve's reserves already valued in SOL at its quote asset's chain rate. */
-                        converted9106: Boolean = false) {
+                        converted9106: Boolean = false, byTrade9729: Boolean = false) {
         if (!PumpCurveKeys7269.isPumpMint8658(mint)) return
         if (!virtualSol.isFinite() || virtualSol <= 0.0) return
         if (!realSol.isFinite() || realSol < 0.0) return
-        if (put(mint, virtualSol, virtualTokens, realSol, atMs, true, converted9106) == null) return
+        if (put(mint, virtualSol, virtualTokens, realSol, atMs, true, converted9106, byTrade9729) == null) return
         if (converted9106) pairedWrites9106.incrementAndGet()
         try { LiquidityTruth8037.onCurveObserved8346(mint, realSol, fromAccount = true, atMs = atMs) } catch (_: Throwable) {}   // V5.0.8346 — the curve read writes the tick
         try { ChainConfirm8950.curveObserved9326(mint.trim()) } catch (_: Throwable) {}   // V5.0.9326
@@ -155,6 +156,36 @@ object CurveReserves7951 {
     fun accepts8418(newAtMs: Long, storedAtMs: Long, newAccount: Boolean, storedAccount: Boolean): Boolean =
         newAtMs > storedAtMs || (newAtMs == storedAtMs && newAccount && !storedAccount)
 
+    // ── V5.0.9729 §A_TRADE_IS_AS_OLD_AS_THE_CHAIN_SAYS — the program tape wrote every trade's reserves, and the coin's price,
+    //    stamped with the moment the phone read it. On the 25 Dec report 37 % of the free tape's trades reached the phone 5 to 30 s
+    //    after the chain, so an old trade replaced a newer read of the curve account and passed every freshness limit as a price
+    //    of now: 4PFY still read x1.78 for its partial after the pool had fallen under the entry. A trade now carries its
+    //    own chain second, and one older than what is already known about the curve changes nothing. ──
+    private val lateTrades9729 = AtomicLong(0)
+
+    /**
+     * Pure: the time to file a trade of chain time [eventMs] under, or 0 when the curve is already known later than that. The
+     * program states whole seconds: a second trade of the same second follows the first one filed; an account read of that same
+     * second (stamped at receipt, after the trades it contains) stands.
+     */
+    fun tradeTime9729(eventMs: Long, storedAtMs: Long, storedByTrade: Boolean, nowMs: Long): Long {
+        val at = if (eventMs <= 0L) nowMs else minOf(eventMs, nowMs)
+        return when {
+            at > storedAtMs -> at
+            storedByTrade && storedAtMs / 1_000L == at / 1_000L -> storedAtMs + 1L
+            else -> 0L
+        }
+    }
+
+    /** The time to file this coin's trade under ([tradeTime9729]), 0 = the curve is already known later. */
+    fun tradeAt9729(mint: String, eventMs: Long, nowMs: Long): Long {
+        val r = rows[mint.trim()]
+        val at = if (r == null) tradeTime9729(eventMs, 0L, false, nowMs)
+            else synchronized(r) { tradeTime9729(eventMs, r.atMs, r.byTrade9729, nowMs) }
+        if (at == 0L) lateTrades9729.incrementAndGet()
+        return at
+    }
+
     private val pairedWrites9106 = AtomicLong(0)
 
     /**
@@ -166,7 +197,8 @@ object CurveReserves7951 {
         else if (com.lifecyclebot.network.QuoteTruth8952.nonSol8952(mint.trim())) realSolIfActive8046(mint, nowMs) ?: 0.0
         else realSolFromPrice8418(priceSol)
 
-    private fun put(mint: String, vSol: Double, vTok: Double, real: Double, atMs: Long, accountObserved: Boolean, converted9106: Boolean = false): AcceptedObservation8385? {
+    private fun put(mint: String, vSol: Double, vTok: Double, real: Double, atMs: Long, accountObserved: Boolean, converted9106: Boolean = false,
+                    byTrade9729: Boolean = false): AcceptedObservation8385? {
         val m = mint.trim()
         if (!PumpCurveKeys7269.isPumpMint8658(m) || atMs <= 0L) return null
         // V5.0.8952 — a curve quoted in USDC or another pump.fun coin is not a 30-SOL curve: its reserves are not lamports
@@ -190,6 +222,7 @@ object CurveReserves7951 {
             r.realSol = real
             r.atMs = atMs
             r.accountObserved = accountObserved
+            r.byTrade9729 = byTrade9729
             r.version8385 = notes.incrementAndGet()
             AcceptedObservation8385(atMs, if (accountObserved) "ACCOUNT" else "FRAME", r.version8385)
         }
@@ -275,6 +308,10 @@ object CurveReserves7951 {
     data class ExitReserveObservation(val virtualSol: Double, val virtualTokens: Double,
                                       val realSol: Double, val observedAtMs: Long)
 
+    /** V5.0.9729 — a curve whose account is streamed and has not moved since [r] was read is known as of the stream's last message. */
+    private fun knownAt9729(mint: String, r: Row): Long =
+        maxOf(r.atMs, try { com.lifecyclebot.network.CurveTicks7968.unchangedSince9729(mint, r.atMs) } catch (_: Throwable) { 0L })
+
     fun activeExitObservation(mint: String, nowMs: Long, maxAgeMs: Long): ExitReserveObservation? {
         if (!PumpCurveKeys7269.isPumpMint8658(mint)) return null
         val r = rows[mint.trim()] ?: return null
@@ -282,16 +319,17 @@ object CurveReserves7951 {
         return synchronized(r) {
             // V5.0.8512 — a row the stream wrote after the caller read its clock is the freshest read, not an unknown one
             // (the same future-stamp defect as WalletManager.freshSolPrice8163): accepted up to 60 s newer than nowMs.
-            if (nowMs - r.atMs !in -60_000L..maxAgeMs || !r.virtualSol.isFinite() || r.virtualSol <= 0.0 ||
+            val at = knownAt9729(mint.trim(), r)
+            if ((nowMs - r.atMs !in -60_000L..maxAgeMs && nowMs - at !in -60_000L..maxAgeMs) || !r.virtualSol.isFinite() || r.virtualSol <= 0.0 ||
                 !r.virtualTokens.isFinite() || r.virtualTokens <= 0.0 || !r.realSol.isFinite() || r.realSol < 0.0) null
-            else ExitReserveObservation(r.virtualSol, r.virtualTokens, r.realSol, r.atMs)
+            else ExitReserveObservation(r.virtualSol, r.virtualTokens, r.realSol, at)
         }
     }
 
     fun priceSolFor7951(mint: String, nowMs: Long, maxAgeMs: Long): Double {
         if (!PumpCurveKeys7269.isPumpMint8658(mint)) return 0.0
         val r = rows[mint.trim()] ?: return 0.0
-        if (nowMs - r.atMs !in 0L..maxAgeMs) return 0.0
+        if (nowMs - knownAt9729(mint.trim(), r) !in 0L..maxAgeMs) return 0.0
         if (try { com.lifecyclebot.network.PumpCurveKeys7269.isGraduated7392(mint) } catch (_: Throwable) { false }) return 0.0
         return priceSol7951(r.virtualSol, r.virtualTokens)
     }
@@ -315,7 +353,7 @@ object CurveReserves7951 {
     fun freshRealSol9007(mint: String, nowMs: Long, maxAgeMs: Long = 30_000L): Double? {
         if (!PumpCurveKeys7269.isPumpMint8658(mint)) return null
         val r = rows[mint.trim()] ?: return null
-        if (nowMs - r.atMs !in -5_000L..maxAgeMs) return null
+        if (nowMs - knownAt9729(mint.trim(), r) !in -5_000L..maxAgeMs) return null
         if (try { com.lifecyclebot.network.PumpCurveKeys7269.isGraduated7392(mint) } catch (_: Throwable) { true }) return null
         return r.realSol.takeIf { it.isFinite() && it >= 0.0 }
     }
@@ -352,7 +390,7 @@ object CurveReserves7951 {
     /** True when this mint's curve reserves have been observed. */
     fun known7951(mint: String): Boolean = PumpCurveKeys7269.isPumpMint8658(mint) && rows.containsKey(mint.trim())
 
-    fun statusLine7951(): String = "curveReserves7951 mints=${rows.size} notes=${notes.get()} liqServed=${liquidityServed.get()} pairedWrites9106=${pairedWrites9106.get()}"
+    fun statusLine7951(): String = "curveReserves7951 mints=${rows.size} notes=${notes.get()} liqServed=${liquidityServed.get()} pairedWrites9106=${pairedWrites9106.get()} olderTrades9729=${lateTrades9729.get()}"
 
     internal fun resetForTest7951() { rows.clear(); notes.set(0); liquidityServed.set(0); pairedWrites9106.set(0) }
 }

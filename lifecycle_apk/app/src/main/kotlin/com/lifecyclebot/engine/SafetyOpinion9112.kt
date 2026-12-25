@@ -35,6 +35,8 @@ object SafetyOpinion9112 {
     internal const val GOPLUS_GAP_MS_9112 = 2_000L
     internal const val GOPLUS_CACHE_MS_9112 = 90_000L
     private const val GOPLUS_BACKOFF_MS_9112 = 60_000L
+    /** GoPlus's own call cap is 5 s; it was asked before the chain. */
+    private const val GOPLUS_WAIT_MS_9729 = 5_200L
     private val goplusCache = ConcurrentHashMap<String, Pair<JSONObject, Long>>()
     @Volatile private var goplusLastAskMs = 0L
     @Volatile private var goplusDownUntilMs = 0L
@@ -162,11 +164,13 @@ object SafetyOpinion9112 {
      * GoPlus, or null when the chain did not answer.
      */
     fun opinion9112(mint: String, liveWaiting: Boolean, nowMs: Long = System.currentTimeMillis()): JSONObject? {
+        // V5.0.9729 — GoPlus is asked beside the chain, not after it
+        val goplus9729 = if (liveWaiting) com.lifecyclebot.engine.truth.HedgedAsk9729.beside { goplus9112(mint, nowMs) } else null
         val proof = try { com.lifecyclebot.engine.truth.OnChainMintAuthorityProof7248.resolve(mint, liveGate8094 = liveWaiting) } catch (_: Throwable) { null }
         if (proof == null) { noChain.incrementAndGet(); return null }
         val chain = Chain9112(proof.mintAuthorityDisabled, proof.freezeAuthorityDisabled, proof.hostileExtension8123,
             proof.mutableExtension8136, proof.transferFeeBps8936)
-        val gp = if (liveWaiting) goplus9112(mint, nowMs) else null
+        val gp = goplus9729?.invoke(GOPLUS_WAIT_MS_9729)
         val r = report9112(mint, chain, gp)
         formed.incrementAndGet()
         if (gp != null) withGoplus.incrementAndGet() else chainOnly.incrementAndGet()

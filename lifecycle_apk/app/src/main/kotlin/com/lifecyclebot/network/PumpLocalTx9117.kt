@@ -305,7 +305,28 @@ object PumpLocalProof9117 {
      */
     fun marketMiss9206(error: String?, amm: Boolean): Boolean {
         val e = error?.lowercase() ?: return false
+        // V5.0.9729 — the chain states the code in decimal ({"Custom":6003}); only the simulator's hex form was read, so a price
+        // that fell past the floor on chain counted as a broken build: the coin was held off the direct route for a minute
+        val dec = customCode9729(e)
+        if (dec != null && (dec == 6002 || dec == 6003 || dec == 6042 || (amm && dec == 6004))) return true
         return e.contains("slippage") || e.contains("0x1772") || e.contains("0x1773") || e.contains("0x179a") || (amm && e.contains("0x1774"))
+    }
+
+    private val CUSTOM_DEC_9729 = Regex("\"?custom\"?\\s*:\\s*(\\d+)")
+    private fun customCode9729(lower: String): Int? = CUSTOM_DEC_9729.find(lower)?.groupValues?.get(1)?.toIntOrNull()
+
+    /**
+     * Pure (V5.0.9729): the token or system program's "insufficient funds" (custom 1): the tokens were already gone or the wallet
+     * lacked the fee. 25 Dec: one such failure dropped the proof, and the next four sells waited for a simulation first.
+     */
+    fun balanceMiss9729(error: String?): Boolean {
+        val e = error?.lowercase() ?: return false
+        return customCode9729(e) == 1 || Regex("0x1(?![0-9a-f])").containsMatchIn(e) || e.contains("insufficient funds") || e.contains("insufficient lamports")
+    }
+
+    /** What a refused or failed local sell means for the route: a moved price or balance is asked again at once, a wrong build after a minute. */
+    fun noteSellError9729(mint: String, error: String?, amm: Boolean, nowMs: Long = System.currentTimeMillis()) {
+        if (marketMiss9206(error, amm) || balanceMiss9729(error)) noteSellUnanswered9729(mint, nowMs) else noteSellMiss9206(mint, noRoute = false, nowMs = nowMs)
     }
 
     /** A local sell's simulation: a market miss proves nothing about the build either way; any other failure counts as one. */
@@ -313,6 +334,7 @@ object PumpLocalProof9117 {
         load9248()
         val e = error ?: run { sellClean9206.incrementAndGet(); failedInRow.set(0); inc9117("sellSimClean"); save9248(); return }
         if (marketMiss9206(e, amm)) { inc9117("sellSlipMiss"); return }
+        if (balanceMiss9729(e)) { inc9117("sellBalanceMiss"); return }
         sellClean9206.set(0); failedInRow.incrementAndGet(); lastError = "sell sim: " + e.take(105); inc9117("sellSimFailed")
         save9248()
     }
@@ -322,6 +344,7 @@ object PumpLocalProof9117 {
         load9248()
         val e = error ?: run { failedInRow.set(0); sellClean9206.incrementAndGet(); inc9117("sellChainOk"); save9248(); return }
         if (marketMiss9206(e, amm)) { inc9117("sellSlipMiss"); return }
+        if (balanceMiss9729(e)) { inc9117("sellBalanceMiss"); return }
         sellClean9206.set(0); failedInRow.incrementAndGet(); lastError = "sell chain: " + e.take(103); inc9117("sellChainFailed")
         save9248()
     }
@@ -344,6 +367,18 @@ object PumpLocalProof9117 {
         sellNotBefore9206.merge(mint.trim(), nowMs + (if (noRoute) NO_ROUTE_MS_9206 else SELL_RETRY_MS_9206)) { a, b -> maxOf(a, b) }
         inc9117(if (noRoute) "sellNoRoute" else "sellMiss")
     }
+
+    /**
+     * V5.0.9729 — the local sell was not ANSWERED in time, or its profit check said no: neither says anything about the route,
+     * yet both held the coin off it for a minute, so the stop that followed had only the quoted routes (25 Dec GOKU: local miss
+     * at 4.7 s, quote failed at 9.8 s, route failed at 15.8 s, sent at 20.2 s; the coins whose local build answered were sent in
+     * 0.5-1.8 s). The coin is offered again after [SELL_UNANSWERED_MS_9729], which only keeps one pass from asking twice at once.
+     */
+    fun noteSellUnanswered9729(mint: String, nowMs: Long = System.currentTimeMillis()) {
+        sellNotBefore9206.merge(mint.trim(), nowMs + SELL_UNANSWERED_MS_9729) { a, b -> maxOf(a, b) }
+        inc9117("sellUnanswered9729")
+    }
+    const val SELL_UNANSWERED_MS_9729 = 2_000L
 
     // V5.0.9210 — why a built, clean local buy was not sent: the final doors between the simulation and the broadcast, by reason
     private val buyStops9210 = java.util.concurrent.ConcurrentHashMap<String, java.util.concurrent.atomic.AtomicLong>()

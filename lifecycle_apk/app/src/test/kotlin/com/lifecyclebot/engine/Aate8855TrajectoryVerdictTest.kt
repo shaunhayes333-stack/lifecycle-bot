@@ -2,6 +2,7 @@ package com.lifecyclebot.engine
 
 import com.lifecyclebot.engine.truth.CandidateAdmission8136
 import com.lifecyclebot.engine.truth.MemePaperTrader8544
+import com.lifecyclebot.engine.truth.PerCoinTruth9256
 import com.lifecyclebot.engine.truth.TrajectoryGrades8851
 import com.lifecyclebot.engine.truth.TrajectoryVerdict8855
 import org.junit.Assert.assertEquals
@@ -73,6 +74,16 @@ class Aate8855TrajectoryVerdictTest {
         val bot = src("engine/BotService.kt")
         assertTrue(bot.contains("priority += if (stageShare8855 != null) stageShare8855 * com.lifecyclebot.engine.truth.TrajectoryVerdict8855.PRIORITY_SPAN_8855"))
         assertTrue(bot.contains("else freshBoost + sourceBoost"))
+    }
+
+    @Test fun aNewCoinIsNotSentToTheBackForWhatOtherLaunchesDid_9729() {
+        // The two group ranks (other coins' results by stage and by cohort) are off in the app, so the coin's own age and source order it.
+        assertTrue(PerCoinTruth9256.pooledRecordOnly9708)
+        val bot = src("engine/BotService.kt")
+        assertTrue(bot.contains("val ownFactsOrder9729 = com.lifecyclebot.engine.truth.PerCoinTruth9256.pooledRecordOnly9708"))
+        assertTrue(bot.contains("val stageShare8855 = if (ownFactsOrder9729) null else try {"))
+        assertTrue(bot.contains("val cohortShare8895 = if (ownFactsOrder9729) null else try {"))
+        assertTrue(bot.contains("ageMs < 60_000L -> 350.0"))
     }
 
     @Test fun everyObservedReadReachesTheRecord() {

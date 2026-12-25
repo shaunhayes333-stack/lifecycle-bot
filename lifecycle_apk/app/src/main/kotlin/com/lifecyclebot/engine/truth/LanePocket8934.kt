@@ -515,7 +515,7 @@ object LanePocket8934 {
         if (!wanted8991(line)) return
         ensureLoaded()
         io.execute {
-            try { file(JSONObject(line)) } catch (_: Throwable) {}
+            try { file(ResearchRow9729.of(line)) } catch (_: Throwable) {}
             mineIfDue(System.currentTimeMillis())
         }
     }
@@ -579,7 +579,7 @@ object LanePocket8934 {
     @Volatile private var seeded8990 = false
     private fun fileLine8990(l: String) {
         if (wanted8991(l)) try {
-            val row = JSONObject(l)
+            val row = ResearchRow9729.of(l)
             file(row)
             SharedRunnerLab9051.restore9098(row)
         } catch (_: Exception) {}

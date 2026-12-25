@@ -285,13 +285,26 @@ class LabProcess8906 : Service() {
         internal fun writePaths8906(f: File, set: List<com.lifecyclebot.engine.truth.LaunchReplay8744.Path8748>, solUsd: Double, costPct: Double, needMs: Long) {
             java.io.DataOutputStream(java.io.BufferedOutputStream(java.io.FileOutputStream(f))).use { o ->
                 o.writeDouble(solUsd); o.writeDouble(costPct); o.writeLong(needMs); o.writeInt(set.size)
-                for (x in set) {
-                    val n = x.t.size; o.writeInt(n); o.writeInt(x.spikes); o.writeLong(x.bornMs)
-                    for (i in 0 until n) { o.writeLong(x.t[i]); o.writeDouble(x.p[i]); o.writeBoolean(x.buy[i]); o.writeBoolean(x.live[i]) }
-                    val sol = x.sol; o.writeBoolean(sol != null); if (sol != null) for (v in sol) o.writeDouble(v)
-                    val w = x.wallet; o.writeBoolean(w != null); if (w != null) for (v in w) o.writeInt(v)
-                }
+                for (x in set) writePath9729(o, x)
             }
+        }
+
+        /** One path, every field exactly as held. */
+        internal fun writePath9729(o: java.io.DataOutputStream, x: com.lifecyclebot.engine.truth.LaunchReplay8744.Path8748) {
+            val n = x.t.size; o.writeInt(n); o.writeInt(x.spikes); o.writeLong(x.bornMs)
+            for (i in 0 until n) { o.writeLong(x.t[i]); o.writeDouble(x.p[i]); o.writeBoolean(x.buy[i]); o.writeBoolean(x.live[i]) }
+            val sol = x.sol; o.writeBoolean(sol != null); if (sol != null) for (v in sol) o.writeDouble(v)
+            val w = x.wallet; o.writeBoolean(w != null); if (w != null) for (v in w) o.writeInt(v)
+        }
+
+        /** Reads what [writePath9729] wrote. */
+        internal fun readPath9729(i: java.io.DataInputStream): com.lifecyclebot.engine.truth.LaunchReplay8744.Path8748 {
+            val n = i.readInt(); val spikes = i.readInt(); val born = i.readLong()
+            val t = LongArray(n); val p = DoubleArray(n); val b = BooleanArray(n); val l = BooleanArray(n)
+            for (k in 0 until n) { t[k] = i.readLong(); p[k] = i.readDouble(); b[k] = i.readBoolean(); l[k] = i.readBoolean() }
+            val sv = if (i.readBoolean()) DoubleArray(n) { i.readDouble() } else null
+            val wv = if (i.readBoolean()) IntArray(n) { i.readInt() } else null
+            return com.lifecyclebot.engine.truth.LaunchReplay8744.Path8748(t, p, b, l, spikes, sv, wv, born)
         }
 
         /** Read what [writePaths8906] wrote: (solUsd, cost, need) and the paths. */
@@ -299,14 +312,7 @@ class LabProcess8906 : Service() {
             java.io.DataInputStream(java.io.BufferedInputStream(java.io.FileInputStream(f))).use { i ->
                 val sol = i.readDouble(); val cost = i.readDouble(); val need = i.readLong(); val count = i.readInt()
                 val out = ArrayList<com.lifecyclebot.engine.truth.LaunchReplay8744.Path8748>(count)
-                repeat(count) {
-                    val n = i.readInt(); val spikes = i.readInt(); val born = i.readLong()
-                    val t = LongArray(n); val p = DoubleArray(n); val b = BooleanArray(n); val l = BooleanArray(n)
-                    for (k in 0 until n) { t[k] = i.readLong(); p[k] = i.readDouble(); b[k] = i.readBoolean(); l[k] = i.readBoolean() }
-                    val sv = if (i.readBoolean()) DoubleArray(n) { i.readDouble() } else null
-                    val wv = if (i.readBoolean()) IntArray(n) { i.readInt() } else null
-                    out += com.lifecyclebot.engine.truth.LaunchReplay8744.Path8748(t, p, b, l, spikes, sv, wv, born)
-                }
+                repeat(count) { out += readPath9729(i) }
                 Triple(sol, cost, need) to out
             }
 

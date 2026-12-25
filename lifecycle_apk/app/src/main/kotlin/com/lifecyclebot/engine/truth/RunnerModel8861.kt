@@ -237,7 +237,11 @@ object RunnerModel8861 {
 
     private class Candidate(val r: LaunchHour8628.Launch8756, val crossT: Long, val crossP: Double, val x: DoubleArray)
 
-    private val rows = ArrayList<Row>()
+    // V5.0.9729 — the feature vectors live outside the heap and are put back when a row is read
+    private val NO_DOUBLES_9729 = DoubleArray(0)
+    private val rows = NativeRowList9729<Row>(numbers = { it.x },
+        strip = { Row(it.mint, it.bornMs, NO_DOUBLES_9729, it.doubled, it.net, it.pastHour, it.mine) },
+        fill = { r, x -> Row(r.mint, r.bornMs, x, r.doubled, r.net, r.pastHour, r.mine) })
     private val known = HashSet<String>()
     private val picks = Record(); private val everyCross = Record()
     private var loaded = false

@@ -439,7 +439,7 @@ object LearningPersistence {
     }
 
     /** A terminal reward and its receipt commit together. Never acknowledge an async or failed write. */
-    fun commitOnce8090(receipt: String, blobs: Map<String, String>): Commit8090 {
+    fun commitOnce8090(receipt: String, blobs: Map<String, CharSequence>): Commit8090 {
         val d = db ?: return Commit8090.RETRY
         if (Looper.getMainLooper()?.thread == Thread.currentThread() || d.inTransaction()) return Commit8090.RETRY
         var result = Commit8090.RETRY
@@ -465,7 +465,7 @@ object LearningPersistence {
 
     /** Paired learning books and revision receipts must survive or roll back together. */
     /** Synchronous all-or-nothing checkpoint for ordered writers. Never queues a stale snapshot behind a newer one. */
-    fun saveTogetherVerified8386(blobs: Map<String, String>): Boolean {
+    fun saveTogetherVerified8386(blobs: Map<String, CharSequence>): Boolean {
         val d = db ?: return false
         if (Looper.getMainLooper()?.thread == Thread.currentThread() || d.inTransaction()) return false  // V5.0.8418 test seam: null-safe (JVM has no main looper), same as Commit8090 above
         return try {
@@ -681,15 +681,13 @@ object LearningPersistence {
     }
 
     /** One logical row. Large payloads go to BLOBPART rows `name#p<i>`; the BLOB row holds the part count. */
-    private fun writeRow8086(d: SQLiteDatabase, name: String, json: String, now: Long) {
+    private fun writeRow8086(d: SQLiteDatabase, name: String, body9729: CharSequence, now: Long) {
+        // V5.0.9729 — a text held outside the heap goes to the store piece by piece and is never one String
+        if (body9729 is com.lifecyclebot.engine.truth.NativeText9729 && body9729.utf8Length() > ROW_CHARS_8086) return writeNativeRow9729(d, name, body9729, now)
+        val json = body9729.toString()
         // V5.0.9669 — read the prior part count from the single BLOB header (O(1)) instead of scanning all
         // BLOBPART rows with LIKE on every write; only fall back to LIKE when the prior header isn't a part count.
-        val prevParts: Int? = d.rawQuery(
-            "SELECT payload FROM kv WHERE tracker = 'BLOB' AND bucket = ? AND payload LIKE ?",
-            arrayOf(name, "$PART_PREFIX_8086%"),
-        ).use { c ->
-            if (c.moveToNext()) c.getString(0)?.removePrefix(PART_PREFIX_8086)?.toIntOrNull() else 0
-        }
+        val prevParts: Int? = priorParts9729(d, name)
         // V5.0.9029 §ONE_PIECE_AT_A_TIME — each piece is cut, written and dropped one at a time.
         val parts = if (json.length <= ROW_CHARS_8086) 0 else {
             // V5.0.9720 §SQLITE_KEEPS_BOUND_TEXT — Android's connection keeps the arguments of its last 20 statements (its operation
@@ -720,6 +718,43 @@ object LearningPersistence {
             "INSERT OR REPLACE INTO kv (tracker, bucket, payload, updated) VALUES ('BLOB',?,?,?)",
             arrayOf(name, if (parts == 0) json else "$PART_PREFIX_8086$parts", now),
         )
+        pruneParts9729(d, name, prevParts, parts)
+    }
+
+    /** Bounded pieces that never split a surrogate pair (a lone half would not survive UTF-8). */
+    internal fun splitRow8086(json: String, max: Int = ROW_CHARS_8086): List<String> {
+        val out = ArrayList<String>()
+        eachPiece9029(json, max) { _, piece -> out.add(piece) }
+        return out
+    }
+
+    /** V5.0.9729 — [writeRow8086] for a text outside the heap: the same rows, through one reused piece buffer. */
+    private fun writeNativeRow9729(d: SQLiteDatabase, name: String, text: com.lifecyclebot.engine.truth.NativeText9729, now: Long) {
+        val prevParts = priorParts9729(d, name)
+        val ins = d.compileStatement("INSERT OR REPLACE INTO kv (tracker, bucket, payload, updated) VALUES ('BLOBPART',?,CAST(? AS TEXT),?)")
+        val parts = try {
+            text.pieces(ROW_CHARS_8086) { i, piece ->
+                ins.clearBindings()
+                ins.bindString(1, "$name#p$i")
+                ins.bindBlob(2, piece)   // copied by SQLite when it runs, before the buffer is filled again
+                ins.bindLong(3, now)
+                check(ins.executeInsert() != -1L) { "BLOBPART insert failed" }
+            }
+        } finally { ins.close() }
+        d.execSQL("INSERT OR REPLACE INTO kv (tracker, bucket, payload, updated) VALUES ('BLOB',?,?,?)", arrayOf<Any>(name, "$PART_PREFIX_8086$parts", now))
+        pruneParts9729(d, name, prevParts, parts)
+    }
+
+    /** How many parts the stored row has: 0 = one plain row or none, null = its header does not say. */
+    private fun priorParts9729(d: SQLiteDatabase, name: String): Int? =
+        d.rawQuery(
+            "SELECT payload FROM kv WHERE tracker = 'BLOB' AND bucket = ? AND payload LIKE ?",
+            arrayOf(name, "$PART_PREFIX_8086%"),
+        ).use { c ->
+            if (c.moveToNext()) c.getString(0)?.removePrefix(PART_PREFIX_8086)?.toIntOrNull() else 0
+        }
+
+    private fun pruneParts9729(d: SQLiteDatabase, name: String, prevParts: Int?, parts: Int) {
         // Parts beyond the new count belong to an older, longer version.
         if (prevParts != null) {
             if (prevParts > parts) {
@@ -748,13 +783,6 @@ object LearningPersistence {
                 for (b in stale) d.execSQL("DELETE FROM kv WHERE tracker = 'BLOBPART' AND bucket = ?", arrayOf(b))
             }
         }
-    }
-
-    /** Bounded pieces that never split a surrogate pair (a lone half would not survive UTF-8). */
-    internal fun splitRow8086(json: String, max: Int = ROW_CHARS_8086): List<String> {
-        val out = ArrayList<String>()
-        eachPiece9029(json, max) { _, piece -> out.add(piece) }
-        return out
     }
 
     /** V5.0.9029 — [splitRow8086]'s pieces handed to [use] one at a time, in order; returns how many. */

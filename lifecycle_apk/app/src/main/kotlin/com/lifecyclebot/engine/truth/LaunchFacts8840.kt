@@ -241,10 +241,30 @@ object LaunchFacts8840 {
 
     /** Per creator: launches seen to retire, those that reached [RUNNER_CAP_USD], those dumped by the creator in 10 min. */
     object DevHistory8840 {
-        class H(var launches: Int = 0, var runners: Int = 0, var dumps: Int = 0)
         private const val MAX = 50_000
-        private val map = object : LinkedHashMap<String, H>(4_096, 0.75f, true) {
-            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, H>?): Boolean = size > MAX
+        private const val SLACK_9729 = 5_000
+        // V5.0.9729 — creator -> its three counts (21 bits each), and creator -> when it was last read or written, both outside the
+        // heap. The least recently used creators over [MAX] go together once [SLACK_9729] have gathered.
+        private var counts9729 = AddressMap9729()
+        private var used9729 = AddressMap9729()
+        private var tick9729 = 0L
+        private val map = Any()
+        init { NativeMemory9729.holder("creatorHistory") { synchronized(map) { counts9729.bytes() + used9729.bytes() } } }
+        private const val PART_9729 = 0x1fffffL
+        internal fun pack9729(launches: Int, runners: Int, dumps: Int): Long {
+            fun part(v: Int) = v.toLong().coerceIn(0L, PART_9729)
+            return (part(launches) shl 42) or (part(runners) shl 21) or part(dumps)
+        }
+        internal fun unpack9729(v: Long): Triple<Int, Int, Int> =
+            Triple(((v ushr 42) and PART_9729).toInt(), ((v ushr 21) and PART_9729).toInt(), (v and PART_9729).toInt())
+        private fun store9729(creator: String, v: Long) {
+            counts9729.put(creator, v); used9729.put(creator, ++tick9729)
+            if (counts9729.size() > MAX + SLACK_9729) {
+                val from = used9729.values().also { it.sort() }.let { it[it.size - MAX] }
+                val keptCounts = AddressMap9729(); val keptUse = AddressMap9729()
+                used9729.forEach { c, at -> if (at >= from) { keptCounts.put(c, counts9729.get(c)); keptUse.put(c, at) } }
+                counts9729 = keptCounts; used9729 = keptUse
+            }
         }
         @Volatile private var loaded = false
         @Volatile private var dirty = false
@@ -254,13 +274,19 @@ object LaunchFacts8840 {
         fun of(creator: String): Triple<Int, Int, Int> {
             if (creator.isBlank()) return Triple(0, 0, 0)
             ensureLoaded()
-            return synchronized(map) { map[creator]?.let { Triple(it.launches, it.runners, it.dumps) } ?: Triple(0, 0, 0) }
+            return synchronized(map) {
+                val v = counts9729.get(creator)
+                if (v == AddressMap9729.ABSENT) Triple(0, 0, 0) else { used9729.put(creator, ++tick9729); unpack9729(v) }
+            }
         }
 
         fun note(creator: String, runner: Boolean, dump: Boolean) {
             if (creator.isBlank()) return
             ensureLoaded()
-            synchronized(map) { val h = map.getOrPut(creator) { H() }; h.launches++; if (runner) h.runners++; if (dump) h.dumps++ }
+            synchronized(map) {
+                val had = counts9729.get(creator).let { if (it == AddressMap9729.ABSENT) Triple(0, 0, 0) else unpack9729(it) }
+                store9729(creator, pack9729(had.first + 1, had.second + (if (runner) 1 else 0), had.third + (if (dump) 1 else 0)))
+            }
             dirty = true
             maybeSave(System.currentTimeMillis())
         }
@@ -277,7 +303,7 @@ object LaunchFacts8840 {
                 try {
                     f.forEachLine { l ->
                         val p = l.split('\t')
-                        if (p.size == 4) synchronized(map) { map[p[0]] = H(p[1].toIntOrNull() ?: 0, p[2].toIntOrNull() ?: 0, p[3].toIntOrNull() ?: 0) }
+                        if (p.size == 4) synchronized(map) { store9729(p[0], pack9729(p[1].toIntOrNull() ?: 0, p[2].toIntOrNull() ?: 0, p[3].toIntOrNull() ?: 0)) }
                     }
                 } catch (_: Throwable) {}
             }
@@ -288,13 +314,24 @@ object LaunchFacts8840 {
             lastSaveMs = nowMs; dirty = false
             val f = file() ?: return
             try {
-                val text = synchronized(map) { map.entries.joinToString("\n") { (k, h) -> "$k\t${h.launches}\t${h.runners}\t${h.dumps}" } }
-                val tmp = File(f.path + ".tmp"); tmp.writeText(text); tmp.renameTo(f)
+                // least recently used first, as before: the file is read back in that order
+                val rows = ArrayList<Triple<Long, String, Long>>()
+                synchronized(map) { used9729.forEach { c, at -> rows.add(Triple(at, c, counts9729.get(c))) } }
+                rows.sortBy { it.first }
+                val tmp = File(f.path + ".tmp")
+                tmp.bufferedWriter().use { w ->
+                    rows.forEachIndexed { i, (_, c, v) ->
+                        val (launches, runners, dumps) = unpack9729(v)
+                        if (i > 0) w.write("\n")
+                        w.write(c); w.write("\t$launches\t$runners\t$dumps")
+                    }
+                }
+                tmp.renameTo(f)
             } catch (_: Throwable) {}
         }
 
-        fun size(): Int = synchronized(map) { map.size }
-        internal fun resetForTest8840() { synchronized(map) { map.clear() }; loaded = true; dirty = false }
+        fun size(): Int = synchronized(map) { counts9729.size() }
+        internal fun resetForTest8840() { synchronized(map) { counts9729.clear(); used9729.clear() }; loaded = true; dirty = false }
     }
 
     // ── live ──
