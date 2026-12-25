@@ -1,94 +1,91 @@
 {
-  "version": "5.0.9736",
-  "baseline": "11d900164fbfd710b385d839ac92699eea601170",
-  "behavioral_baseline": "0bf026832",
-  "hypothesis": "A stop that already holds a Jupiter quote is sent on it instead of being handed to PumpPortal because Jupiter is slow. MANYU (6YnRUC, 25 December) lost 34 s that way and closed at -28.4 %.",
-  "authority": {
-    "entry": "No change from 5.0.9735. The 2 % price band was replayed on nine coins it dropped and left as it is.",
-    "exit": "Changed: a stop whose Jupiter quote is in hand is sent through Jupiter first even while Jupiter is slow (R221). No stop level, size, slippage or lock changed. Downside: if Jupiter's build then stalls, PumpPortal is tried later than before.",
-    "accounting": "No change from 5.0.9735."
+ "version": "5.0.9737",
+ "baseline": "961cbf2308097be18aedf15296f12632613bf7ae",
+ "behavioral_baseline": "0bf026832",
+ "hypothesis": "5.0.9735 copied a coin's whole tape on every live-rules admission. The same answer is now read from the tape in place, so the emulator's compiler queue and the garbage collector get less work. Whether that was what ended the app in the 9735 and 9736 device tests is for the device test to show.",
+ "authority": {
+  "entry": "Unchanged: the same three waits (R227) with the same answers.",
+  "exit": "Unchanged from 5.0.9736.",
+  "accounting": "Unchanged."
+ },
+ "regression_risks": [
+  "The device test may still fail if the overflow has another cause.",
+  "The place under the high is not shown in the chart read of a coin that waits for buyers, because it is no longer read there."
+ ],
+ "metrics": {
+  "discovery": {
+   "mechanism": "Unchanged.",
+   "measure": "First heard and first decision per coin.",
+   "acceptance": "No worse than 5.0.9736.",
+   "missing": "No phone report for this build. Live effect unproven."
   },
-  "regression_risks": [
-    "If Jupiter answers a quote and then stalls on the build, PumpPortal is tried later than before. Read each stop's quote, send and landing times one by one.",
-    "Far fewer live buys; hours with none are possible.",
-    "The rule was picked on the same buys it is measured on, so the saving may be smaller on new coins.",
-    "A coin whose trades the phone does not hear, for example past the data cap, is not bought.",
-    "A coin that runs straight up without a pullback is missed."
-  ],
-  "metrics": {
-    "discovery": {
-      "mechanism": "Unchanged from 5.0.9735: Unchanged.",
-      "measure": "First heard and first decision per coin.",
-      "acceptance": "No worse than 5.0.9734.",
-      "missing": "No phone report for this build. Live effect unproven."
-    },
-    "buys": {
-      "mechanism": "Unchanged from 5.0.9735: A live buy waits for buyers, for more bought than sold and for a pullback.",
-      "measure": "Per buy: wave9735 on its chart read. Per waited coin: price since, in the chart direction section.",
-      "acceptance": "No live buy with under 3 buys, sellers ahead, or at its top on its chart read.",
-      "missing": "No phone report for this build. Live effect unproven."
-    },
-    "decision_delay": {
-      "mechanism": "Unchanged from 5.0.9735: A waiting coin is run again when its trades turn up.",
-      "measure": "chartTurn9727 beside each waited coin.",
-      "acceptance": "Each complete interval below 10000 ms.",
-      "missing": "No phone report for this build. Live effect unproven."
-    },
-    "buy_delay": {
-      "mechanism": "No step added after the decision.",
-      "measure": "Decision, ticket, send and confirm times of every attempt.",
-      "acceptance": "Each complete attempt below 10000 ms.",
-      "missing": "No phone report for this build. Live effect unproven."
-    },
-    "speed": {
-      "mechanism": "Unchanged from 5.0.9735: One pass over the coin's own tape per live admission.",
-      "measure": "Loop times and MB a minute.",
-      "acceptance": "No slower than 5.0.9734.",
-      "missing": "No phone report for this build. Live effect unproven."
-    },
-    "profit_capture": {
-      "mechanism": "A stop with its Jupiter quote in hand is sent on it, not through PumpPortal because Jupiter is slow.",
-      "measure": "Per lot: peak, exit reason and the confirmed sale.",
-      "acceptance": "Each stop's first sale confirmed below 10000 ms. MANYU (6YnRUC) on 5.0.9732 took over 40000 ms.",
-      "missing": "No phone report for this build. Live effect unproven."
-    },
-    "net_equity": {
-      "mechanism": "Unchanged from 5.0.9735: Fewer losing entries.",
-      "measure": "Net SOL per lot after every cost.",
-      "acceptance": "Profit is not claimed: read net SOL per lot.",
-      "missing": "No phone report for this build. Live effect unproven."
-    }
+  "buys": {
+   "mechanism": "Unchanged: same waits, same answers.",
+   "measure": "Per buy: wave9735 on its chart read.",
+   "acceptance": "No live buy with under 3 buys, sellers ahead, or at its top on its chart read.",
+   "missing": "No phone report for this build. Live effect unproven."
   },
-  "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
-    "lifecycle_apk/ci/test_stop_route_order_9528.py"
-  ],
-  "tests": [
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9735NotHighFlatOrDyingTest.kt",
-    "lifecycle_apk/ci/EntryReplay9529.kt.inc",
-    "lifecycle_apk/ci/entry_guard_9529.py",
-    "lifecycle_apk/ci/test_spent_move_9527.py",
-    "tools/no_regression.py",
-    "tools/test_no_regression.py",
-    "tools/build_evidence.py",
-    "tools/paired_evidence.py",
-    "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8189ExitBankingTest.kt"
-  ],
-  "non_regression": {
-    "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8189ExitBankingTest.kt"
-    },
-    "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "b009e76b80f95484b83e0dcbaa98d0f1bd2b95f787354a88a20d1831f3753c95",
-    "controls": 144,
-    "historical_failure_flips": 36,
-    "unexplained_changes": [],
-    "phone_status": "unproven"
+  "decision_delay": {
+   "mechanism": "Less work per admission.",
+   "measure": "First heard to first decision per coin.",
+   "acceptance": "Each complete interval below 10000 ms.",
+   "missing": "No phone report for this build. Live effect unproven."
   },
-  "controlled_comparison": [
-    "Keep all 144 frozen cases across 12 lanes, 36 historical failure flips, protected winners, recovery and adverse fixtures. Require zero unexplained changes.",
-    "Compare stale reserve ages one by one and reuse original successful sale legs alongside damaged variants. Verify durable recovery and ownership for unresolved records.",
-    "Compare current-price arithmetic per token and timing of the same as-of inputs at 250 and 1250 ms. A screen match or later price cannot count as a fill. Compare realized outcomes only with verified matched legs and clocks."
-  ]
+  "buy_delay": {
+   "mechanism": "Unchanged.",
+   "measure": "Decision, ticket, send and confirm times of every attempt.",
+   "acceptance": "Each complete attempt below 10000 ms.",
+   "missing": "No phone report for this build. Live effect unproven."
+  },
+  "speed": {
+   "mechanism": "No print objects built for the wave; the walk normally ends inside the flow window.",
+   "measure": "Loop times and MB a minute; process deaths in the device test.",
+   "acceptance": "No slower than 5.0.9736 and no process death.",
+   "missing": "No phone report for this build. Live effect unproven."
+  },
+  "profit_capture": {
+   "mechanism": "Unchanged.",
+   "measure": "Per lot: peak, exit reason and the confirmed sale.",
+   "acceptance": "Read per lot.",
+   "missing": "No phone report for this build. Live effect unproven."
+  },
+  "net_equity": {
+   "mechanism": "Unchanged.",
+   "measure": "Net SOL per lot after every cost.",
+   "acceptance": "Profit is not claimed: read net SOL per lot.",
+   "missing": "No phone report for this build. Live effect unproven."
+  }
+ },
+ "sources": [
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt"
+ ],
+ "tests": [
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9735NotHighFlatOrDyingTest.kt",
+  "lifecycle_apk/ci/EntryReplay9529.kt.inc",
+  "lifecycle_apk/ci/entry_guard_9529.py",
+  "lifecycle_apk/ci/test_spent_move_9527.py",
+  "tools/no_regression.py",
+  "tools/test_no_regression.py",
+  "tools/build_evidence.py",
+  "tools/paired_evidence.py",
+  "lifecycle_apk/ci/cortex-jvm/run.sh"
+ ],
+ "non_regression": {
+  "coverage": {
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9735NotHighFlatOrDyingTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9735NotHighFlatOrDyingTest.kt"
+  },
+  "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
+  "tested_change": "c9797c71d118411a5286345815e86ec7365a214ee1ba53078e50f818108a1cb6",
+  "controls": 144,
+  "historical_failure_flips": 36,
+  "unexplained_changes": [],
+  "phone_status": "unproven"
+ },
+ "controlled_comparison": [
+  "Keep all 144 frozen cases across 12 lanes, 36 historical failure flips, protected winners, recovery and adverse fixtures. Require zero unexplained changes.",
+  "Compare stale reserve ages one by one and reuse original successful sale legs alongside damaged variants. Verify durable recovery and ownership for unresolved records.",
+  "Compare current-price arithmetic per token and timing of the same as-of inputs at 250 and 1250 ms. A screen match or later price cannot count as a fill. Compare realized outcomes only with verified matched legs and clocks."
+ ]
 }

@@ -11875,3 +11875,13 @@ Downside: about four live buys in five of that period would have waited, winners
 Coin: MANYU (6YnRUC), 5.0.9732, 25 December. Stop fired near -11 %; quote in hand at +2.7 s; PumpPortal sale sent at +3.1 s; proven expired at +37 s; Jupiter sale at +40 s, closed at -28.4 %. Across eleven phone reports (overlapping windows) PumpPortal-built sales landed between none and two thirds; Jupiter 91 to 100 %.
 
 Checked and not changed: the 2 % price band compares a price with the pool fee inside it to one without. Nine coins it dropped for that were replayed on their own candles: ROKKO +67 % and VAR +23 % paid; slop, OSIRIS, TWO, HKNk6, DzHM2L and JESUS each touched -15 % first; FOLD did neither. PELICAN could not be read. Widening the band would have cost more than it made on these coins, so it stands.
+
+## 5.0.9737. The wave of a coin is read without copying its tape (R227)
+
+Owner, 26 December 2026 02:09: "it failed".
+
+Before: `ChartDirection9607.waveOfCoin9735` built a list of up to 800 print objects from the coin's tape on every live-rules admission, paper's included, even for a coin already waiting on its direction.
+
+After: `waveOf9735` walks the tape itself back from the newest print under its lock (`TradeTape8100.onTape9737`), copies nothing, and stops at the end of the flow window unless the coin has buyers ahead and may be at its top. A coin already waiting on its direction is not read for its wave. The answers are the same: Aate9735NotHighFlatOrDyingTest compares both readings on 20,000 made-up tapes.
+
+Evidence: the device test of 5.0.9735 ended the app four times, and that of 5.0.9736 (same code) twice, on `global reference table overflow` in Android 11's compiler queue. 5.0.9733 met the same overflow once and passed. That the copied lists caused the extra ones is not proven; no entry, exit, stake or safety rule changed and the device test is not relaxed. No phone has run this build.

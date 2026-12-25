@@ -2,6 +2,7 @@ package com.lifecyclebot.engine
 
 import com.lifecyclebot.engine.truth.ChartDirection9607
 import com.lifecyclebot.engine.truth.LaneAuthority8577
+import com.lifecyclebot.engine.truth.TradeTape8100
 import com.lifecyclebot.engine.truth.TradeTape8100.Print8128
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -15,8 +16,22 @@ class Aate9735NotHighFlatOrDyingTest {
     private val cd = ChartDirection9607
     private val now = 1_798_207_298_000L
     private fun p(agoS: Long, px: Double, sol: Double, buy: Boolean) = Print8128(now - agoS * 1_000L, px, sol, buy)
+    private fun tape(prints: List<Print8128>) = TradeTape8100.TapeBuf9652().also { q ->
+        prints.forEach { q.insertOrdered(it.atMs, it.priceSol, it.sol, it.isBuy, it.priceOnly, 0, 0, it.atMs, 0.0, false, false) }
+    }
     private fun wait(prints: List<Print8128>, life: Double = Double.NaN, flowMs: Long = cd.LAUNCH_FLOW_MS_9735) =
-        cd.waveWait9735(cd.waveOf9735(prints, now, flowMs), life)
+        cd.waveWait9735(cd.waveOf9735(tape(prints), now, flowMs, life), life)
+
+    /** 5.0.9735's reading, over a copied list: the answer every later reading has to give. */
+    private fun waitOf9735(prints: List<Print8128>, life: Double, flowMs: Long): String? {
+        val flow = prints.filter { !it.priceOnly && it.sol > 0.0 && it.atMs <= now && now - it.atMs <= flowMs }
+        if (flow.count { it.isBuy } < 3) return cd.NO_BUYERS_REASON_9735
+        if (flow.filter { it.isBuy }.sumOf { it.sol } <= flow.filter { !it.isBuy }.sumOf { it.sol }) return cd.SELLERS_REASON_9735
+        val seen = prints.filter { it.atMs <= now && now - it.atMs <= 3_900_000L }.map { it.priceSol }
+        val at = seen.indices.maxByOrNull { seen[it] } ?: return null
+        val top = seen.last() / seen[at] > 0.95 && 1.0 - seen.drop(at).minOf { it } / seen[at] < 0.10
+        return if (top && !(life.isFinite() && life <= 0.95)) cd.TOP_REASON_9735 else null
+    }
 
     @Test fun aCoinNobodyIsBuyingIsNotBought() {
         assertEquals("E29Nt8: no trade on the tape", cd.NO_BUYERS_REASON_9735, wait(emptyList()))
@@ -50,6 +65,27 @@ class Aate9735NotHighFlatOrDyingTest {
         assertNull(wait(slow, flowMs = cd.OLDER_FLOW_MS_9735))
     }
 
+    @Test fun theLighterReadGivesTheSameAnswer() {
+        val r = java.util.Random(9737L)
+        val seen = HashMap<String?, Int>()
+        repeat(20_000) { k ->
+            var px = 1.0; var at = now - (r.nextInt(4_500) * 1_000L)
+            val prints = ArrayList<Print8128>()
+            repeat(r.nextInt(60)) {
+                px *= 1.0 + (r.nextDouble() - 0.46) * 0.12
+                at += r.nextInt(if (k % 2 == 0) 4_000 else 200_000)
+                val quote = r.nextInt(6) == 0
+                prints.add(Print8128(at, px, if (quote) 0.0 else r.nextInt(300) / 100.0, !quote && r.nextInt(5) > 1, priceOnly = quote))
+            }
+            val life = when (r.nextInt(3)) { 0 -> Double.NaN; 1 -> 0.5 + r.nextDouble() * 0.5; else -> 1.0 }
+            val flowMs = if (r.nextBoolean()) cd.LAUNCH_FLOW_MS_9735 else cd.OLDER_FLOW_MS_9735
+            val want = waitOf9735(prints, life, flowMs)
+            assertEquals("case $k", want, wait(prints, life, flowMs))
+            seen[want] = (seen[want] ?: 0) + 1
+        }
+        assertEquals("every answer was reached: $seen", 4, seen.count { it.value > 200 })
+    }
+
     @Test fun noDoorWalksPastIt() {
         for (r in listOf(cd.NO_BUYERS_REASON_9735, cd.SELLERS_REASON_9735, cd.TOP_REASON_9735)) {
             val full = "CANDIDATE_ADMISSION_8136_$r"
@@ -60,5 +96,6 @@ class Aate9735NotHighFlatOrDyingTest {
         val src = File("src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt").readText()
         assertTrue(src.contains("val unheld = wait9607(read, share, pastFirstHour = old) ?: waveWait"))
         assertTrue(src.contains("?: waveWait?.takeIf { it == SELLERS_REASON_9735 || clearedAgo !in 0L..CLEAR_HOLD_MS_9609 }"))
+        assertFalse("no copy of the tape per admission", src.contains("observedPrints8287("))
     }
 }

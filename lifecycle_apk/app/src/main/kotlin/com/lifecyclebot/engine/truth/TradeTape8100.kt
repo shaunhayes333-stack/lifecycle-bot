@@ -1273,6 +1273,12 @@ object TradeTape8100 {
         return ChartMarks9609(n, firstAt, newestAt, newestPx, sAt, if (sOldAt > 0L) sOldPx else sInPx, lAt, if (lOldAt > 0L) lOldPx else lInPx)
     }
 
+    /** V5.0.9737 — [read] on [mint]'s own tape under its lock, nothing copied; null when the tape has never seen the mint. */
+    internal fun <T> onTape9737(mint: String, read: (TapeBuf9652) -> T): T? {
+        val q = tapes[mint] ?: return null
+        return synchronized(q) { read(q) }
+    }
+
     /** V5.0.9609 — [mint]'s chart references from its own trade history, or null when the tape has never seen the mint. */
     fun chartMarks9609(mint: String, nowMs: Long, shortMs: Long, shortMaxAgeMs: Long, longMs: Long, longMaxAgeMs: Long,
                        minSpanMs: Long): ChartMarks9609? {

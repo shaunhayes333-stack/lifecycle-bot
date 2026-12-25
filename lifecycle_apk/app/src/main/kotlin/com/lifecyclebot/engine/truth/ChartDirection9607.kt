@@ -81,18 +81,39 @@ object ChartDirection9607 {
     /** What the coin's own trades say about its wave now: buys and SOL each way in the flow window, and its place under its high. */
     data class Wave9735(val buys: Int, val buySol: Double, val sellSol: Double, val share: Double, val pulledBack: Double)
 
-    /** Pure: the wave of [prints] (one venue, oldest first) at [nowMs], its flow counted over [flowMs]. */
-    internal fun waveOf9735(prints: List<TradeTape8100.Print8128>, nowMs: Long, flowMs: Long): Wave9735 {
+    /**
+     * Pure: the wave of the tape [q] (its deciding venue) at [nowMs], its flow counted over [flowMs]. V5.0.9737 — one walk
+     * back from the newest print, nothing copied: 9735 built up to 800 print objects on every admission. The tape is in time
+     * order, so the walk ends with the flow window unless the coin has buyers ahead and may be at its top; only then is its
+     * place under its high (first print of the high, lowest after it) read, and otherwise that is unread (NaN).
+     */
+    internal fun waveOf9735(q: TradeTape8100.TapeBuf9652, nowMs: Long, flowMs: Long, lifeShare: Double): Wave9735 {
+        val venueId = TradeTape8100.venueIdLocked9652(q, false)
+        val underLifeHigh = lifeShare.isFinite() && lifeShare <= TOP_SHARE_9735
         var buys = 0; var buySol = 0.0; var sellSol = 0.0
-        var high = 0.0; var low = Double.NaN; var last = Double.NaN
-        for (p in prints) {
-            if (p.atMs > nowMs) continue
-            if (p.priceSol.isFinite() && p.priceSol > 0.0) {
-                last = p.priceSol
-                if (last > high) { high = last; low = last } else if (last < low) low = last
+        var high = 0.0; var low = Double.NaN; var last = Double.NaN; var least = Double.MAX_VALUE
+        var inFlow = true
+        var i = q.size - 1
+        while (i >= 0) {
+            val at = q.atMsAt(i)
+            val age = nowMs - at
+            if (inFlow && age > flowMs) {
+                inFlow = false
+                if (buys < MIN_BUYS_9735 || buySol <= sellSol || underLifeHigh) return Wave9735(buys, buySol, sellSol, Double.NaN, Double.NaN)
             }
-            if (p.priceOnly || nowMs - p.atMs > flowMs || !p.sol.isFinite() || p.sol <= 0.0) continue
-            if (p.isBuy) { buys++; buySol += p.sol } else sellSol += p.sol
+            if (age > WAVE_MS_9735) break
+            val px = q.priceSolAt(i)
+            val pid = q.poolIdAt(i)
+            if (age >= 0L && px.isFinite() && px > 0.0 && (venueId == 0 || pid == 0 || pid == venueId)) {
+                if (last.isNaN()) last = px
+                if (px < least) least = px
+                if (px >= high) { high = px; low = least }
+                if (inFlow && !q.isPriceOnlyAt(i)) {
+                    val sol = q.solAt(i)
+                    if (sol.isFinite() && sol > 0.0) { if (q.isBuyAt(i)) { buys++; buySol += sol } else sellSol += sol }
+                }
+            }
+            i--
         }
         return if (high > 0.0) Wave9735(buys, buySol, sellSol, last / high, 1.0 - low / high)
             else Wave9735(buys, buySol, sellSol, Double.NaN, Double.NaN)
@@ -110,9 +131,9 @@ object ChartDirection9607 {
         else -> null
     }
 
-    private fun waveOfCoin9735(mint: String, nowMs: Long, older: Boolean): Wave9735 = waveOf9735(
-        try { TradeTape8100.observedPrints8287(mint, nowMs, WAVE_MS_9735) ?: emptyList() } catch (_: Throwable) { emptyList() },
-        nowMs, if (older) OLDER_FLOW_MS_9735 else LAUNCH_FLOW_MS_9735)
+    private fun waveOfCoin9735(mint: String, nowMs: Long, older: Boolean, lifeShare: Double): Wave9735 =
+        (try { TradeTape8100.onTape9737(mint) { waveOf9735(it, nowMs, if (older) OLDER_FLOW_MS_9735 else LAUNCH_FLOW_MS_9735, lifeShare) } }
+        catch (_: Throwable) { null }) ?: Wave9735(0, 0.0, 0.0, Double.NaN, Double.NaN)
 
     const val SHORT_MS_9607 = 60_000L
     const val LONG_MS_9607 = 300_000L
@@ -288,10 +309,12 @@ object ChartDirection9607 {
         val old = !read.real && read.steady9705 && pastHour9735
         // V5.0.9735 — the coin's wave answers wherever the direction read lets the buy through. The authorizer's second look
         // inside [CLEAR_HOLD_MS_9609] is the same decision, except that a coin whose sellers have taken over is not bought.
-        val wave = waveOfCoin9735(ts.mint, nowMs, pastHour9735)
-        val waveWait = waveWait9735(wave, share)
+        // V5.0.9737 — a coin already waiting on its direction is not read again for its wave.
+        val direction = wait9607(read, share, clearedAgo, old)
+        val wave = if (direction == null) waveOfCoin9735(ts.mint, nowMs, pastHour9735, share) else null
+        val waveWait = wave?.let { waveWait9735(it, share) }
         val unheld = wait9607(read, share, pastFirstHour = old) ?: waveWait
-        val reason = wait9607(read, share, clearedAgo, old)
+        val reason = direction
             ?: waveWait?.takeIf { it == SELLERS_REASON_9735 || clearedAgo !in 0L..CLEAR_HOLD_MS_9609 }
         if (unheld == null) { if (cleared.size >= CAP_9607) cleared.clear(); cleared[ts.mint] = nowMs }
         if (unheld != null && reason == null) heldClear.incrementAndGet()
@@ -304,7 +327,7 @@ object ChartDirection9607 {
         sourceCount.incrementAndGet()
         if (notes.size >= CAP_9607) notes.clear()
         notes[ts.mint] = Note(nowMs, "${read.compact} high=${if (share.isFinite()) "%.2f".format(java.util.Locale.US, share) else "?"}" +
-            " wave9735=${wave.buys}b/${"%.2f".format(java.util.Locale.US, wave.buySol)}/${"%.2f".format(java.util.Locale.US, wave.sellSol)}SOL" +
+            (if (wave == null) "" else " wave9735=${wave.buys}b/${"%.2f".format(java.util.Locale.US, wave.buySol)}/${"%.2f".format(java.util.Locale.US, wave.sellSol)}SOL") +
             (if (reason != null) " waited=${reason.removePrefix(REASON_9607 + "_")}" else ""))
         if (reason != null) {
             waits.getOrPut(reason) { AtomicLong(0L) }.incrementAndGet()
