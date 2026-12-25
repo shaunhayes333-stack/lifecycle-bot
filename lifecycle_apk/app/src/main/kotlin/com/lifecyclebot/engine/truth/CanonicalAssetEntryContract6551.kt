@@ -353,7 +353,7 @@ object CanonicalEntryAuthority6551 {
         val evidencedRefuse7391 = oracle7259?.verdict == PredictiveEntryOracle6915.Verdict.REFUSE &&
             oracle7259.reason == "NEGATIVE_EXPECTANCY_WITH_EVIDENCE_6915"
         val refuseCohortRet7391 = try { OracleEdgeProof7263.refuseCohortMeanReturn7384() } catch (_: Throwable) { null }
-        val refuseBinds7391 = evidencedRefuse7391 && (refuseCohortRet7391 == null || refuseCohortRet7391 <= 0.0)
+        val refuseBinds7391 = evidencedRefuse7391 && OracleEdgeProof7263.mayRefuse9730() && (refuseCohortRet7391 == null || refuseCohortRet7391 <= 0.0)
         val provenNonBindingPass7391 = oracleProven7263 && !provenAdmit7287 && !oracleHardSafety7287 && !refuseBinds7391
         if (provenNonBindingPass7391) {
             try {
@@ -410,7 +410,7 @@ object CanonicalEntryAuthority6551 {
         val shaping = CanonicalAssetEntryShaping6551(
             scorePenalty = if (candidate.score < 0.0) 1 else 0,
             // V5.0.7391 — an evidenced refusal whose refused cohort still pays trades at the floor size.
-            sizeMultiplier = if (provenNonBindingPass7391 && evidencedRefuse7391) 0.35
+            sizeMultiplier = if (provenNonBindingPass7391 && evidencedRefuse7391 && OracleEdgeProof7263.mayRefuse9730()) 0.35
                 else if (candidate.confidence.isFinite()) candidate.confidence.coerceIn(0.35, 1.0) else 0.35,
             // An admitted trade may still be sized conservatively, but it is
             // never relabelled PROBE_ONLY. V5.0.7287 — the 7262 paper

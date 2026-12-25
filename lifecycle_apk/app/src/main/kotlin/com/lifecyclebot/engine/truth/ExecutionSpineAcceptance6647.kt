@@ -181,9 +181,7 @@ object ExecutionSpineAcceptanceWindow6647 {
     private val newReceiptEdgeWaitSince8846 = java.util.concurrent.atomic.AtomicLong(0L)
     private val retryPending8339 = java.util.concurrent.atomic.AtomicBoolean(false)
     private val retryExecutor8339: java.util.concurrent.ScheduledExecutorService by lazy {
-        java.util.concurrent.Executors.newSingleThreadScheduledExecutor { r ->
-            Thread(r, "AATE-Acceptance-Retry-8339").apply { isDaemon = true }
-        }
+        com.lifecyclebot.util.SharedClock9730.lane("AATE-Acceptance-Retry-8339")
     }
 
     /**

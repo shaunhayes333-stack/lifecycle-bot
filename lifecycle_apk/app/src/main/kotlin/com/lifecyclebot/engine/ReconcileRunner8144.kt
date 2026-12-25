@@ -45,7 +45,7 @@ object ReconcileRunner8144 {
     @Volatile private var sigAmbiguous8169 = 0
 
     private val scheduler8144 by lazy {
-        Executors.newSingleThreadScheduledExecutor { r -> Thread(r, "reconcile-8144").apply { isDaemon = true } }
+        com.lifecyclebot.util.SharedClock9730.lane("reconcile-8144")
     }
 
     /** WalletReconciler: the wallet token snapshot it just read (and whether both token programs answered). */

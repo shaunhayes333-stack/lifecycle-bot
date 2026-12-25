@@ -882,3 +882,27 @@ Owner, 25 December 2026: "thats already getting done pick ten others"; "push to 
 ## R225. A refused read is not an answer
 
 Owner, 25 December 2026: "do another 10?", after "push to main". A read nobody answered is never recorded as an answer: a tracked wallet keeps its last snapshot, a coin is not shut out of a supply read, and a header lookup does not lock the price feed. What a tracked wallet already held at the first look is not a new buy.
+
+## R220. An older coin is not bought on its own spike
+
+Owner, 25 December 2026, handover for this build: "After one of those refusals, the coin is bought only once its own chart shows a pullback and reclaim, or a new base. A new approval at the same or a higher price is not a new setup." "Keep the doors as they are otherwise. No lane, setup or group average decides any of this." A coin proven over ten minutes old is not bought live while its own one-minute chart is an unretraced spike, whatever word the setup reader stopped at; two traded minutes are enough. After UNRETRACED_IMPULSE, EXTENDED_PAST_BASE or CHASING_THE_HIGH it waits until its own chart shows a pullback and reclaim, or a new base. The send door asks again with or without a new price. An age not on file is read from the chain, not guessed. Launches under ten minutes keep their path.
+
+Downside: it holds back some coins that run. rRwu79 (+7.7 %, sold by hand) is a live one; ten of the 51 unbought coins it would have held back later doubled. The ten-minute line was chosen after seeing these results. It stops losses of this shape and does not show a profit.
+
+## R221. A sale that cannot land is not sent
+
+Owner, 24 December 2026: "fix issues as you find them!!!! hard rule!!! no regressions or over lapping bad cide and patches hard rule!!!! complete all directives when given to an engineering spec hard rule!!! grade coins on their on merits not aggregate data hard rule!" A sale built by an outside service is simulated before it is signed, like every other route. A route answers for its newest eight resolved sales and goes behind the routes that land when it lands under half. A part sale owns and releases its own lock and makes way for a stop unless it is already on the wire.
+
+## R222. Nothing is read twice for the same answer
+
+Owner, 25 December 2026: "the garbage collector needs to be moved to advanced jvm or something else in a new advanced code type thats super smart and uses minimal memory!!!!!  th8s applies to any memory heavy processes. this is a hard directive"; Owner, 24 December 2026: "theres too much being reread constantly that has no use or benefit" A coin whose last pass read exactly these inputs and stopped at a named check is not run again by the regular sweep. A new trade, a held coin, or a coin that reached its lanes is always run. Background timers share one clock and borrow a thread only while they work.
+
+## R223. Money taken out is not a loss
+
+Owner, 24 December 2026: "fix issues as you find them!!!! hard rule!!! no regressions or over lapping bad cide and patches hard rule!!!! complete all directives when given to an engineering spec hard rule!!! grade coins on their on merits not aggregate data hard rule!" A confirmed withdrawal stays on file across a restart, so the day's profit and loss does not count it as a trading loss. Money that arrives and matches no trade is shown beside the day's split and is never counted as profit.
+
+## R226. A held coin keeps a price, and a stop does not wait for the node
+
+Owner, 24 December 2026: "fix issues as you find them!!!! hard rule!!! no regressions or over lapping bad cide and patches hard rule!!!! complete all directives when given to an engineering spec hard rule!!! grade coins on their on merits not aggregate data hard rule!" A held coin on its bonding curve whose streams are quiet has its own curve account read, one read at a time. A held coin's sale is built from the route its buy resolved and its streamed reserves when the node has not answered in 1.2 seconds; reserves older than 20 seconds are never used.
+
+Changed with these on the same authority: R145, with its own 5.0.9733 history entry and its downside. No safety limit, stake share, stop level or market-cap floor changed.

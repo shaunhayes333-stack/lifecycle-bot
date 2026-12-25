@@ -231,7 +231,11 @@ object EconomicScorecard9037 {
             val realised = all?.filter { it.atMs >= rec.atMs }?.sumOf { it.sol }
             val flowsSince = try { CapitalDrawdown7948.flowsSince8136(rec.atMs) } catch (_: Throwable) { null }
             val split = observedSplit9320(rec, now, realised, upnlNow, flowsSince)
-            sb.append(splitLine9040(split, rec.equitySol)).append('\n')
+            sb.append(splitLine9040(split, rec.equitySol))
+            // V5.0.9730 — SOL seen arriving that no trade explains; shown, never counted as trading
+            val arrived9730 = try { CapitalDrawdown7948.inflowsSeenSince9730(rec.atMs) } catch (_: Throwable) { 0.0 }
+            if (arrived9730 > 0.0) sb.append(" | arrived in the wallet and matched to no trade: +").append(f4(arrived9730)).append(" SOL")
+            sb.append('\n')
         }
         if (all == null) {
             sb.append("               money9037 today / 7 days / all kept closes=UNAVAILABLE (canonical source read failed)\n")

@@ -48,7 +48,7 @@ object CashbackClaim9120 {
 
     @Synchronized fun start9120() {
         if (exec != null) return
-        exec = Executors.newSingleThreadScheduledExecutor { r -> Thread(r, "AATE-Cashback-9120").apply { isDaemon = true } }.also {
+        exec = com.lifecyclebot.util.SharedClock9730.lane("AATE-Cashback-9120").also {
             it.scheduleWithFixedDelay({ try { tick9120() } catch (e: Throwable) { lastError = e.javaClass.simpleName; inc("failed") } },
                 5L * 60_000L, PERIOD_MS_9120, TimeUnit.MILLISECONDS)
         }

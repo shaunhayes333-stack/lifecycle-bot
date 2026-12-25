@@ -237,8 +237,18 @@ object SellRouteEndpoint8144 {
     // [DEMOTE_WINDOW_MS_8529] landing under [DEMOTE_MAX_RATE_8529] puts it behind the routes that land. Nothing is removed.
     internal const val DEMOTE_MIN_DONE_8529 = 3
     internal const val DEMOTE_MAX_RATE_8529 = 0.5
-    internal const val DEMOTE_WINDOW_MS_8529 = 30L * 60_000L
+    // V5.0.9730 §A_ROUTE_IS_JUDGED_ON_ITS_LAST_SELLS — was the last 30 min, and the bot sells a few times an hour, so three resolved
+    // sells of one route were almost never in it: 22-25 Dec reports kept PUMPPORTAL first at 2/5, 2/5, 2/8, 0/8 and 1/8 landed (every
+    // miss EXPIRED_BLOCKHASH, about 24 s of a stop each: 71yxWDMn fell from -18 % to -29 %) while JUPITER landed 91-100 % and "routesDemoted8529=-" on
+    // every one. A route now answers for its newest [DEMOTE_NEWEST_9730] resolved sells of the last day; it is only placed
+    // behind the routes that land, and is measured afresh once those sells are a day old.
+    internal const val DEMOTE_WINDOW_MS_8529 = 24L * 3_600_000L
+    internal const val DEMOTE_NEWEST_9730 = 8
     private const val DEMOTE_CACHE_MS_8529 = 5_000L
+
+    /** Pure (V5.0.9730): [newestFirst] = each resolved sell's (route, landed); a route answers for its newest [DEMOTE_NEWEST_9730]. */
+    fun tally9730(newestFirst: List<Pair<Route8144, Boolean>>): Map<Route8144, Pair<Int, Int>> =
+        newestFirst.groupBy({ it.first }, { it.second }).mapValues { (_, v) -> v.take(DEMOTE_NEWEST_9730).let { n -> n.count { it } to n.size } }
 
     /** Pure: the routes whose resolved sells (route -> landed, resolved) land under the demotion rate. */
     fun demoted8529(landedResolved: Map<Route8144, Pair<Int, Int>>): Set<Route8144> =
@@ -262,22 +272,20 @@ object SellRouteEndpoint8144 {
     @Volatile private var demotedAt8529 = 0L
     @Volatile private var demotedCache8529: Set<Route8144> = emptySet()
 
-    /** The routes currently demoted by their own landing record (signed SELLs, last 30 min); cached 5 s. */
+    /** The routes currently demoted by their own landing record (its newest signed SELLs of the last day); cached 5 s. */
     fun liveDemoted8529(nowMs: Long = System.currentTimeMillis()): Set<Route8144> {
         if (nowMs - demotedAt8529 in 0L until DEMOTE_CACHE_MS_8529) return demotedCache8529
-        val tally = HashMap<Route8144, IntArray>()
+        val resolved = ArrayList<Pair<Route8144, Boolean>>()
         try {
-            for (e in com.lifecyclebot.network.SignedTxLedger8085.allRows8144()) {
+            for (e in com.lifecyclebot.network.SignedTxLedger8085.allRows8144().sortedByDescending { it.createdAtMs }) {
                 if (!e.side.equals("SELL", true) || nowMs - e.createdAtMs !in 0L..DEMOTE_WINDOW_MS_8529 || e.unresolved) continue
                 val r = routeOf8529(e.route) ?: continue
                 val c = com.lifecyclebot.engine.SellLanding8368.classify8368(e.state.name, e.detail, e.submittedAtMs8087 > 0L)
                 if (c == com.lifecyclebot.engine.SellLanding8368.Reason8368.NOT_SENT || c == com.lifecyclebot.engine.SellLanding8368.Reason8368.PENDING) continue
-                val t = tally.getOrPut(r) { IntArray(2) }
-                if (c == com.lifecyclebot.engine.SellLanding8368.Reason8368.LANDED) t[0]++
-                t[1]++
+                resolved.add(r to (c == com.lifecyclebot.engine.SellLanding8368.Reason8368.LANDED))
             }
         } catch (_: Throwable) {}
-        val out = demoted8529(tally.mapValues { it.value[0] to it.value[1] })
+        val out = demoted8529(tally9730(resolved))
         demotedCache8529 = out; demotedAt8529 = nowMs
         return out
     }

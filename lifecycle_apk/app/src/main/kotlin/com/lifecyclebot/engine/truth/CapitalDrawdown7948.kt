@@ -214,6 +214,7 @@ object CapitalDrawdown7948 {
                             // by itself. Withdrawals (flow < 0) still rebase below.
                             cancelled7986.incrementAndGet()
                             inflowNotRebased8319.incrementAndGet()
+                            noteInflowSeen9730(flow, nowMs)
                             try {
                                 com.lifecyclebot.engine.PipelineHealthCollector.labelInc("DRAWDOWN_INFLOW_NOT_REBASED_8319")
                                 com.lifecyclebot.engine.ForensicLogger.lifecycle("DRAWDOWN_INFLOW_NOT_REBASED_8319", "flow=${"%.4f".format(flow)} equity=${"%.4f".format(equitySol)} peak=${"%.4f".format(peak7948.peakSol)}")
@@ -277,11 +278,61 @@ object CapitalDrawdown7948 {
     private fun noteExternalFlow8136(flowSol: Double, nowMs: Long) {
         if (!flowSol.isFinite()) return
         flowLog8136.addLast(nowMs to flowSol)
-        while (flowLog8136.size > 200) flowLog8136.pollFirst()
+        while (flowLog8136.size > FLOWS_KEPT_9730) flowLog8136.pollFirst()
+        saveFlows9730()
         try { AntiRewardHackingGuard6439.noteExternalFlow8136(flowSol) } catch (_: Throwable) {}
     }
 
-    /** Net external flow (deposits +) confirmed at or after [sinceMs] (this process; KillSwitch's daily P&L). */
+    // ── V5.0.9730 §A_WITHDRAWAL_IS_STILL_A_WITHDRAWAL_AFTER_A_RESTART ── the confirmed flows lived in memory only. On
+    // 25 Dec the 5.0.9728 report carried a withdrawal of 0.0663 SOL; the next report, the same UTC day after the update,
+    // read flows +0.0000, so the day's profit and loss (the scorecard's and KillSwitch's) counted money taken out as money
+    // lost. They are now saved with the peak they belong to and come back with it. Money that arrives is kept apart: 8319
+    // showed a sell's late proceeds can look like a deposit, so an arrival is shown beside the day's split and is never
+    // added to the profit and loss or to the peak. ──
+    private const val FLOWS_KEPT_9730 = 200
+    private const val INFLOWS_KEPT_9730 = 50
+    const val FLOWS_KEY_9730 = "external_flows_9730"
+    const val INFLOWS_KEY_9730 = "wallet_arrivals_9730"
+    private val inflowsSeen9730 = java.util.concurrent.ConcurrentLinkedDeque<Pair<Long, Double>>()
+
+    private fun saveFlows9730() { try { PeakLedger8188.persist8188?.invoke() } catch (_: Throwable) {} }
+
+    private fun noteInflowSeen9730(flowSol: Double, nowMs: Long) {
+        if (!flowSol.isFinite()) return
+        inflowsSeen9730.addLast(nowMs to flowSol)
+        while (inflowsSeen9730.size > INFLOWS_KEPT_9730) inflowsSeen9730.pollFirst()
+        saveFlows9730()
+    }
+
+    /** SOL seen arriving in the wallet at or after [sinceMs] that no trade explains; report only. */
+    fun inflowsSeenSince9730(sinceMs: Long): Double = inflowsSeen9730.filter { it.first >= sinceMs }.sumOf { it.second }
+
+    internal fun encodeFlows9730(rows: List<Pair<Long, Double>>): String = rows.joinToString(";") { "${it.first},${it.second}" }
+
+    internal fun decodeFlows9730(s: String?, max: Int = FLOWS_KEPT_9730): List<Pair<Long, Double>> =
+        s.orEmpty().split(";").mapNotNull { r ->
+            val f = r.split(",")
+            val at = f.getOrNull(0)?.toLongOrNull()
+            val sol = f.getOrNull(1)?.toDoubleOrNull()
+            if (f.size != 2 || at == null || at <= 0L || sol == null || !sol.isFinite()) null else at to sol
+        }.takeLast(max)
+
+    fun encodedFlows9730(): String = encodeFlows9730(flowLog8136.toList())
+    fun encodedInflows9730(): String = encodeFlows9730(inflowsSeen9730.toList())
+
+    /** KillSwitch init, before the peak is seeded. A flow this process already holds is never added twice. */
+    fun restoreFlows9730(flows: String?, inflows: String?) = synchronized(this) {
+        restoreInto9730(flowLog8136, decodeFlows9730(flows))
+        restoreInto9730(inflowsSeen9730, decodeFlows9730(inflows, INFLOWS_KEPT_9730))
+    }
+
+    private fun restoreInto9730(into: java.util.concurrent.ConcurrentLinkedDeque<Pair<Long, Double>>, saved: List<Pair<Long, Double>>) {
+        val merged = (saved + into.toList()).distinct().sortedBy { it.first }
+        into.clear()
+        into.addAll(merged)
+    }
+
+    /** Net external flow (deposits +) confirmed at or after [sinceMs] (kept across a restart since 9730; KillSwitch's daily P&L). */
     fun flowsSince8136(sinceMs: Long): Double = flowLog8136.filter { it.first >= sinceMs }.sumOf { it.second }
 
     private fun heroUpnl8136(): Double =

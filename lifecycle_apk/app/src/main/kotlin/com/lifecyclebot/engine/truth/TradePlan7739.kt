@@ -473,8 +473,13 @@ object TradePlan7739 {
      * confirmed downtrend. A fresh sell-dominated 60 s tape is independently
      * observable and needs no chart minimum.
      */
-    internal fun currentStageWait8849(read: Read, bars: List<Bar>, tier: Tier, minBars: Int, nowMs: Long): String? {
+    internal fun currentStageWait8849(read: Read, bars: List<Bar>, tier: Tier, minBars: Int, nowMs: Long,
+                                      pastLaunch9730: Boolean? = false): String? {
         if (read.why == "SELL_DOMINANT_TAPE") return "SELL_DOMINANT_TAPE"
+        // V5.0.9730 (R035) — a coin past its first ten minutes is asked the spike question by the SHAPE of its chart, not by the
+        // word the setup reader stopped at: a steep run reads BASE_TOO_WIDE and a thin one TOO_FEW_BARS, and both walked past it.
+        if (pastLaunch9730 != false && read.setup == null && unretracedImpulse8419(bars, tier))
+            return if (pastLaunch9730 == null) TOP_AGE_UNREAD_9730 else "UNRETRACED_IMPULSE"
         if (bars.size < minBars || read.setup != null) return null
         // Old chart bars cannot veto a newer setup. A closed minute can be
         // 60-119 seconds old; anything older than two minutes needs a new read.
@@ -487,6 +492,69 @@ object TradePlan7739 {
             else -> null
         }
     }
+
+    /**
+     * V5.0.9730 §A_TOP_IS_NOT_BOUGHT_ON_ITS_OWN_SPIKE (R035). Live buys of 15 to 25 December read one coin at a time: every older
+     * coin bought on an unretraced spike lost (14 of 14 to 24 December, then nine of nine in the owner's list of the 25th). AHX65M was refused as
+     * EXTENDED_PAST_BASE and bought 17 s later with nothing changed on its chart. So after one of these answers the coin
+     * waits until ITS chart shows a pullback and reclaim, or a new base; a fresh approval is not a new setup. It lapses when
+     * the spike has left the chart's window. Launches under ten minutes are not held: that is where the early buys won.
+     */
+    internal const val TOP_AGE_UNREAD_9730 = "UNRETRACED_IMPULSE_AGE_UNREAD"
+    private const val LAUNCH_MIN_9730 = 10.0
+    private val TOP_WORDS_9730 = setOf("UNRETRACED_IMPULSE", "EXTENDED_PAST_BASE", "CHASING_THE_HIGH")
+    private class Top9730(val word: String, val atMs: Long)
+    private val tops9730 = ConcurrentHashMap<String, Top9730>()
+
+    /** Is the coin proven past its first ten minutes? null: no birth on file yet and nothing proves ten minutes (the chain is asked). */
+    private fun pastLaunch9730(ts: TokenState, nowMs: Long): Boolean? {
+        val age = ageMin8317(ts, nowMs)
+        if (age.isFinite()) return age > LAUNCH_MIN_9730
+        val floorMin = (try { AdmissionBirth8144.provenMinAgeMs8144(ts, nowMs) } catch (_: Throwable) { null } ?: 0L) / 60_000.0
+        if (floorMin > LAUNCH_MIN_9730) return true
+        try { TokenBirthHydrator7441.request(ts.mint) } catch (_: Throwable) {}
+        return null
+    }
+
+    /** Pure: has this chart pulled back from its high and turned up again, or held a new base since that high? */
+    internal fun settled9730(bars: List<Bar>, tier: Tier): Boolean {
+        val n = bars.size
+        val p = pullbackReclaim(bars, tier, 3)
+        if (p.setup != null || p.why.startsWith("PULLBACK_RECLAIM_")) return true
+        if (n < 5) return false
+        val base = bars.subList(n - 4, n)
+        val top = base.maxOf { it.high }
+        val low = base.minOf { it.low }
+        return low > 0.0 && (top / low - 1.0) * 100.0 <= tier.maxBaseWidthPct && bars.subList(0, n - 4).maxOf { it.high } > top
+    }
+
+    /** The stage answer of [mint], with an earlier top still standing against an older coin whose chart has not settled. */
+    internal fun topStands9730(mint: String, stage: String?, read: Read, bars: List<Bar>, tier: Tier, pastLaunch: Boolean?, nowMs: Long): String? {
+        if (pastLaunch != true) return stage
+        if (stage != null) {
+            if (stage in TOP_WORDS_9730) {
+                if (tops9730.size > 2_048) tops9730.entries.removeIf { nowMs - it.value.atMs !in 0L..WINDOW_MS_7739 }
+                tops9730[mint] = Top9730(stage, nowMs)
+            }
+            return stage
+        }
+        if (read.setup != null || settled9730(bars, tier)) {
+            tops9730.remove(mint)
+            return null
+        }
+        // The chart shows the top itself when nobody asked a minute ago (GEsWXD: high 128 s before the buy, one red minute, -19.8 %).
+        if (bars.size > 2 && unretracedImpulse8419(bars.subList(0, bars.size - 1), tier)) return "TOP_NOT_SETTLED_UNRETRACED_IMPULSE"
+        val top = tops9730[mint] ?: return null
+        if (nowMs - top.atMs !in 0L..WINDOW_MS_7739) {
+            tops9730.remove(mint, top)
+            return null
+        }
+        return "TOP_NOT_SETTLED_${top.word}"
+    }
+
+    /** Pure: does [stage] stand at the send door with no new price since the decision? A top is a top on the chart in hand. */
+    internal fun standsUnmoved9730(stage: String): Boolean =
+        stage in TOP_WORDS_9730 || stage == TOP_AGE_UNREAD_9730 || stage.startsWith("TOP_NOT_SETTLED_")
 
     /** Pure (8850): the last on-chain/market mark is newer than the FDG decision and still fresh at signing time. */
     internal fun postDecisionMark8850(lastMarkMs: Long, decisionAtMs: Long, nowMs: Long): Boolean =
@@ -514,13 +582,18 @@ object TradePlan7739 {
      * The Jupiter and Pump-first signing doors: if the price tape UPDATED while an order was being built, check the
      * current stage again against that observed tape. No new mark means no redundant veto; a changed, sell-dominated
      * or failed-reclaim chart is a retryable WAIT, not a fabricated historical risk or an execution permission.
+     * V5.0.9730 (R035) — except a top: with no new price the coin is still on it ([standsUnmoved9730]).
      */
     fun preBroadcastStageRefusal8850(ts: TokenState, decisionAtMs: Long, nowMs: Long = System.currentTimeMillis()): String? {
-        if (!postDecisionMark8850(ts.lastPriceUpdate, decisionAtMs, nowMs)) return null
+        val moved = postDecisionMark8850(ts.lastPriceUpdate, decisionAtMs, nowMs)
         val bars = barsFrom(ts, nowMs, entry8317 = true)
         val read = readForEntry7837(ts, nowMs, bars)
-        val danger = stageStands9727(ts.mint, currentStageWait8849(read, bars, tierFor(ts.lastMcap), minBars8317(ageMin8317(ts, nowMs)), nowMs), nowMs)
+        val past = pastLaunch9730(ts, nowMs)
+        val tier = tierFor(ts.lastMcap)
+        val danger = topStands9730(ts.mint, stageStands9727(ts.mint,
+            currentStageWait8849(read, bars, tier, minBars8317(ageMin8317(ts, nowMs)), nowMs, past), nowMs), read, bars, tier, past, nowMs)
             ?: return null
+        if (!moved && !standsUnmoved9730(danger)) return null
         try { PipelineHealthCollector.labelInc("PRE_BROADCAST_STAGE_WAIT_8850_$danger") } catch (_: Throwable) {}
         return "PRE_BROADCAST_STAGE_WAIT_8850_$danger"
     }
@@ -568,7 +641,9 @@ object TradePlan7739 {
         // as soon as the sell-off stabilises and a reclaim is observed.
         val stageBars8849 = barsFrom(ts, nowMs, entry8317 = true)
         val read8418 = readForEntry7837(ts, nowMs, stageBars8849)
-        val currentStage8849 = stageStands9727(ts.mint, currentStageWait8849(read8418, stageBars8849, tierFor(ts.lastMcap), minBars8317(ageMin8317(ts, nowMs)), nowMs), nowMs)
+        val past9730 = pastLaunch9730(ts, nowMs)
+        val currentStage8849 = stageStands9727(ts.mint, currentStageWait8849(read8418, stageBars8849, tierFor(ts.lastMcap), minBars8317(ageMin8317(ts, nowMs)), nowMs, past9730), nowMs)
+            .let { topStands9730(ts.mint, it, read8418, stageBars8849, tierFor(ts.lastMcap), past9730, nowMs) }
         if (currentStage8849 != null) {
             ChartTurn9727.refused(ts.mint, "NO_PLAN_WAIT_7739:CURRENT_STAGE_$currentStage8849", nowMs)   // V5.0.9727 — judged again when it turns
             waited.incrementAndGet()

@@ -11794,3 +11794,64 @@ Source: the 25 December phone report of 5.0.9729. That day was past its data cap
 - **DexScreener lookups (R030).** Dex Paid, boosts and profiles carry their own health label, not the price feed's, and the orders worker rests 30 s after a refusal.
 
 No stop, stake, holder limit, market-cap floor, lock level or data cap changed. The phone has not run this build and no profit is claimed.
+
+## 5.0.9733. An older coin is not bought on its own spike (R220)
+
+Owner, 25 December 2026, handover for this build: "After one of those refusals, the coin is bought only once its own chart shows a pullback and reclaim, or a new base. A new approval at the same or a higher price is not a new setup." "Keep the doors as they are otherwise. No lane, setup or group average decides any of this."
+
+| Fault | Before | After |
+|---|---|---|
+| A steep or thin chart | read BASE_TOO_WIDE or TOO_FEW_BARS, and the spike test was never run | the spike test runs whatever the word, for a coin proven over ten minutes old |
+| No new price since the approval | the last check before sending was skipped | a top on the chart in hand is still refused (AHX65M: refused, then bought 17 s later) |
+| One red minute after the top | passed (GEsWXD, -19.8 %) | waits for a pullback and reclaim, or a new base |
+| Age not on file | not asked | read from the chain; the coin waits for the answer only when its chart is a spike |
+
+| Coins, each on its own candles | Refused at the buy | Result |
+|---|---|---|
+| Chtv1P, 4zNvaR, Byds8S, AHX65M, GEsWXD, 8siAMY, 3g431E | yes | all lost |
+| Bw4GRK | yes, on the chart since the phone first heard it | lost |
+| BwKdUC | not on public candles | lost 99.5 % |
+| rRwu79, first buy | yes | won 7.7 % by hand |
+| 4Ry24R, E6RL8m, CBDKuM first buy, HQZKYH, DepxqkLr | no new refusal | won |
+| 78jVSG, 3Uc8RD, 2PqvVK, CBDKuM second buy | no | lost: this rule does not cover them |
+
+## 5.0.9733. A sale that cannot land is not sent, and a slice makes way for a stop (R221)
+
+Owner, 24 December 2026: "fix issues as you find them!!!! hard rule!!! no regressions or over lapping bad cide and patches hard rule!!!! complete all directives when given to an engineering spec hard rule!!! grade coins on their on merits not aggregate data hard rule!"
+
+| Fault | Before | After |
+|---|---|---|
+| A sale built by PumpPortal | sent without simulation; misses expired after about 24 s | simulated first; one the chain refuses goes to the next route |
+| A failing route | judged on 30 minutes, which almost never held three sales | judged on its newest eight of the day |
+| A part sale | held the sell lock without owning it, and could not see a waiting stop | owns it, releases it, and stands down for a stop |
+
+## 5.0.9733. One clock, and nothing read twice for the same answer (R222)
+
+Owner, 25 December 2026: "the garbage collector needs to be moved to advanced jvm or something else in a new advanced code type thats super smart and uses minimal memory!!!!!  th8s applies to any memory heavy processes. this is a hard directive"; Owner, 24 December 2026: "theres too much being reread constantly that has no use or benefit"
+
+| Work | Before | After |
+|---|---|---|
+| A coin with nothing new, on the regular sweep | full pass again | skipped until an input changes or 30 s pass |
+| Fifteen background timers | one thread each | one clock, threads borrowed while working |
+| Launch replay | in the first minutes of a session | after eight minutes of live trading |
+
+## 5.0.9733. A forecast judges no coin, and a withdrawal is remembered (R145, R223)
+
+Owner, 24 December 2026: "fix issues as you find them!!!! hard rule!!! no regressions or over lapping bad cide and patches hard rule!!!! complete all directives when given to an engineering spec hard rule!!! grade coins on their on merits not aggregate data hard rule!"
+
+| Fault | Before | After |
+|---|---|---|
+| A forecast proven right on average | could end a coin's trade in five places | files its no; the coin is read on its own |
+| A withdrawal | forgotten at a restart and counted as a loss | saved with the peak it belongs to |
+| Money arriving that matches no trade | only a counter | shown in SOL beside the day's split, never as profit |
+| A refused coin's largest wallet | printed as 0.0 % beside ten that held 54 to 67 % | printed as unread |
+| A launch refused because Mayhem coins are banned | filed as refused at intake with a price | filed as MAYHEM_BANNED |
+
+## 5.0.9733. A held coin keeps a price, and a stop does not wait for the node (R226)
+
+Owner, 24 December 2026: "fix issues as you find them!!!! hard rule!!! no regressions or over lapping bad cide and patches hard rule!!!! complete all directives when given to an engineering spec hard rule!!! grade coins on their on merits not aggregate data hard rule!"
+
+| Fault | Before | After |
+|---|---|---|
+| A held coin on its curve whose streams go quiet | no read of its own; no price until a stream or the shared pass answered | its curve account read about every 1.5 s until a stream speaks |
+| A stop while the node is slow | 2.5 s, then a quote, then a remote build | after 1.2 s, built from the route on file and the streamed reserves |

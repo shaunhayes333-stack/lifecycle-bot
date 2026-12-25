@@ -328,6 +328,7 @@ object OnChainDepth8038 {
     fun requestHeld9512(mint: String, maxAgeMs: Long) {
         val m = mint.trim()
         if (m.isBlank() || freshRead8198(m, maxAgeMs, System.currentTimeMillis()) != null) return
+        heldCurveRead9730(m, maxAgeMs)   // V5.0.9730 — its curve, beside any pool
         if (!inFlight.add(m)) {
             // An analytics request already owns this mint. It may still be queued: promote that same request
             // atomically. An ACTIVE read keeps its existing I/O and completion; never issue a duplicate here.
@@ -342,6 +343,44 @@ object OnChainDepth8038 {
             pool.execute { try { fetch(m, ps) } finally { inFlight.remove(m) } }
         } catch (_: Throwable) { inFlight.remove(m) }
     }
+
+    // ── V5.0.9730 (R003) §A_HELD_CURVE_COIN_IS_READ_TOO — a coin still on its bonding curve has no pool, so [requestHeld9512]
+    //    returned without asking for anything. GCAT (AuJHnr, 25 Dec) ran from +139 % to -44 % in 257 s with no price: its curve
+    //    was read only by streams and by the shared book pass, whose 2 s deadline passed 783 times on that report. A held coin on
+    //    an active curve now has its own read of that one account, one at a time and no more often than [maxAgeMs]. ──
+    private val heldCurveInFlight9730 = ConcurrentHashMap.newKeySet<String>()
+    private val heldCurveAsked9730 = ConcurrentHashMap<String, Long>()
+    private val heldCurveReads9730 = AtomicLong(0); private val heldCurveAnswered9730 = AtomicLong(0)
+
+    /** Pure: is a held coin's curve account to be read now? [observedAtMs] = its last known state, 0 = none in the exit's age limit. */
+    internal fun heldCurveDue9730(onCurve: Boolean, observedAtMs: Long, lastAskMs: Long, maxAgeMs: Long, nowMs: Long): Boolean =
+        onCurve && nowMs - observedAtMs >= maxAgeMs && nowMs - lastAskMs >= maxAgeMs
+
+    /** Reads [mint]'s curve account when due. A curve that answers "complete" marks the coin graduated, and the next ask finds its pool. */
+    private fun heldCurveRead9730(mint: String, maxAgeMs: Long) {
+        // a held pump.fun coin not known graduated: its curve may be unread since a restart, and this read settles that too
+        val onCurve = try {
+            !com.lifecyclebot.network.PumpCurveKeys7269.isGraduated7392(mint) &&
+                com.lifecyclebot.network.PumpCurveKeys7269.canonicalCurveKey7392(mint) != null
+        } catch (_: Exception) { false }
+        if (!onCurve) return
+        val now = System.currentTimeMillis()
+        val seen = CurveReserves7951.activeExitObservation(mint, now, HeldHotMarkAuthority7419.RESERVE_MARK_MAX_AGE_MS_8198)?.observedAtMs ?: 0L
+        if (!heldCurveDue9730(true, seen, heldCurveAsked9730[mint] ?: 0L, maxAgeMs, now) || !heldCurveInFlight9730.add(mint)) return
+        if (heldCurveAsked9730.size > 500) heldCurveAsked9730.clear()
+        heldCurveAsked9730[mint] = now
+        try {
+            pool.execute {
+                try {
+                    heldCurveReads9730.incrementAndGet()
+                    if (com.lifecyclebot.network.ParallelMarkFanout7088.curvePrices7392(listOf(mint), latencyCritical8527 = true).isNotEmpty())
+                        heldCurveAnswered9730.incrementAndGet()
+                } catch (_: Exception) { /* the next ask reads again */ } finally { heldCurveInFlight9730.remove(mint) }
+            }
+        } catch (_: java.util.concurrent.RejectedExecutionException) { heldCurveInFlight9730.remove(mint) }
+    }
+    fun heldCurveLine9730(): String = "heldCurveRead9730{asked=${heldCurveReads9730.get()} answered=${heldCurveAnswered9730.get()} " +
+        "rule=a held coin on its curve is read from its own curve account when its streams are quiet}"
 
     /**
      * V5.0.8540 — owner: "everything is available on the block chain". A coin no longer on the watchlist (a forward label

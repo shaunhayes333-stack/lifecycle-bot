@@ -623,9 +623,21 @@ object LaunchReplay8744 {
     @Volatile private var endedMs9581 = 0L
     private val loopStarts9581 = AtomicLong(); private val readerStarts9581 = AtomicLong(); private val heldForMemory9581 = AtomicLong()
 
+    /**
+     * V5.0.9730 — the replay is 48 hours of old launches; nothing a live decision needs waits on it. On 5.0.9729 it ran in the same
+     * first three minutes as the loads the lanes do need, while memory was being taken at 7.5-10.6 GB a minute (2.3-4.8 later).
+     * Live, its first pass now waits until the bot has been trading for [SETTLE_MS_9730]; later passes keep their schedule. Pure.
+     */
+    internal fun settles9730(sinceFirstTickMs: Long, live: Boolean): Boolean = live && sinceFirstTickMs < SETTLE_MS_9730
+    internal const val SETTLE_MS_9730 = 8L * 60_000L
+    @Volatile private var firstTickMs9730 = 0L
+
     /** Start a pass when one is due; never blocks the caller. [byReader] = the report's status line asked, not the loop. */
     fun tick9581(nowMs: Long = System.currentTimeMillis(), byReader: Boolean = false) {
         if (running.get() || nowMs - lastRunMs < RUN_EVERY_MS) return
+        if (firstTickMs9730 == 0L) firstTickMs9730 = nowMs
+        val live9730 = try { com.lifecyclebot.engine.RuntimeModeAuthority.isLive() } catch (_: Throwable) { false }
+        if (!byReader && settles9730(nowMs - firstTickMs9730, live9730)) return
         val hard = try { com.lifecyclebot.engine.EngineBudget9133.memoryHard9581() } catch (_: Throwable) { false }
         if (holdReason9581(nowMs - lastRunMs, false, hard) != null) { heldForMemory9581.incrementAndGet(); return }
         if (start8744(nowMs)) (if (byReader) readerStarts9581 else loopStarts9581).incrementAndGet()

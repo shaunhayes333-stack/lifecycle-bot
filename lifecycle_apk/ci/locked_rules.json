@@ -4690,6 +4690,12 @@
           "change": "The sniper lane binds the pooled forecast's refusal only as every other caller does; each refused coin is printed on its own row.",
           "datamap": "## 5.0.9520. A pooled forecast binds one coin only once its own calls are proven",
           "approval": "Owner 14 December Brisbane, “you keep working on aggregate data which ive banned you from”; “youve made it read, scan, judge and score and trade on aggregate data”; “any l9cked rules that no longer make sense modify”."
+        },
+        {
+          "version": "5.0.9733",
+          "change": "Superseded in part by R194. Being right about other coins on average no longer lets a forecast end a coin's trade: a proven forecast's no is filed and graded, and the coin is judged on its own reading. A recorded hard-safety fact about the coin still refuses. No forecast had reached PROVEN on the phone, so no past refusal changes. Downside: if a forecast does become reliable, the coins it would have refused are bought, and some will lose.",
+          "datamap": "## 5.0.9733. A forecast judges no coin, and a withdrawal is remembered (R145, R223)",
+          "approval": "Owner, 24 December 2026: \"fix issues as you find them!!!! hard rule!!! no regressions or over lapping bad cide and patches hard rule!!!! complete all directives when given to an engineering spec hard rule!!! grade coins on their on merits not aggregate data hard rule!\""
         }
       ]
     },
@@ -7638,6 +7644,147 @@
           "change": "locked",
           "datamap": "## 5.0.9732. A refused read is not an answer: ten more register items (R225)",
           "approval": "Owner, 25 December 2026: \"do another 10?\", after \"push to main\"."
+        }
+      ]
+    },
+    {
+      "id": "R220_AN_OLDER_COIN_IS_NOT_BOUGHT_ON_ITS_OWN_SPIKE_9730",
+      "rule": "A coin proven over ten minutes old is not bought live while its own one-minute chart is an unretraced spike, whatever word the setup reader stopped at; two traded minutes are enough. After UNRETRACED_IMPULSE, EXTENDED_PAST_BASE or CHASING_THE_HIGH it waits until its own chart shows a pullback and reclaim, or a new base. The send door asks again with or without a new price. An age not on file is read from the chain, not guessed. Launches under ten minutes keep their path.",
+      "owner": "Owner, 25 December 2026, handover for this build: \"After one of those refusals, the coin is bought only once its own chart shows a pullback and reclaim, or a new base. A new approval at the same or a higher price is not a new setup.\" \"Keep the doors as they are otherwise. No lane, setup or group average decides any of this.\"",
+      "evidence": "Live buys read one coin at a time. 15 to 24 December, candles on file: 14 older coins bought on such a spike, all 14 closed at or below cost. 24 and 25 December, the owner's list: nine more, nine lost, -0.0855 SOL. One winner would have been refused: rRwu79, +7.7 %, sold by hand. BwKdUC (-99.5 %) is a spike only on the phone's thinner chart, not on public candles. 1,968 older coins the bot did not buy: 51 newly held back by the spike test; on the hunter's own exit 42 lost and nine won, and ten at least doubled later (9pxxZh, HkybU7, 5mJhHD, 6mfa9H, HvLwpX, FBd45n, 5o84Ya, 6tnF34, 12cM3E, Gw4Np7), each released by its own chart afterwards. Aate9730TopBuyTest.",
+      "datamap": "## 5.0.9733. An older coin is not bought on its own spike (R220)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/TradePlan7739.kt",
+          "contains": "if (!moved && !standsUnmoved9730(danger)) return null"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/TradePlan7739.kt",
+          "contains": "private const val LAUNCH_MIN_9730 = 10.0"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/TradePlan7739.kt",
+          "contains": "fun topStands9730("
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9733",
+          "change": "locked",
+          "datamap": "## 5.0.9733. An older coin is not bought on its own spike (R220)",
+          "approval": "Owner, 25 December 2026, handover for this build: \"After one of those refusals, the coin is bought only once its own chart shows a pullback and reclaim, or a new base. A new approval at the same or a higher price is not a new setup.\" \"Keep the doors as they are otherwise. No lane, setup or group average decides any of this.\""
+        }
+      ]
+    },
+    {
+      "id": "R221_A_SALE_THAT_CANNOT_LAND_IS_NOT_SENT_9730",
+      "rule": "A sale built by an outside service is simulated before it is signed, like every other route. A route answers for its newest eight resolved sales and goes behind the routes that land when it lands under half. A part sale owns and releases its own lock and makes way for a stop unless it is already on the wire.",
+      "owner": "Owner, 24 December 2026: \"fix issues as you find them!!!! hard rule!!! no regressions or over lapping bad cide and patches hard rule!!!! complete all directives when given to an engineering spec hard rule!!! grade coins on their on merits not aggregate data hard rule!\"",
+      "evidence": "Reports of 22 to 25 December: PumpPortal-built sales landed 2 of 5, 2 of 5, 2 of 8, 0 of 8 and 1 of 8, each miss about 24 s of a stop; 71yxWDMn fell from -18 % to -29 % while one expired. Aate9730SellRouteTest, Aate9730SliceLockTest.",
+      "datamap": "## 5.0.9733. A sale that cannot land is not sent, and a slice makes way for a stop (R221)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/sell/SellRouteEndpoint8144.kt",
+          "contains": "internal const val DEMOTE_NEWEST_9730 = 8"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/sell/SellExecutionLocks.kt",
+          "contains": "fun sliceYieldsToStop9730("
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/sell/SellExecutionLocks.kt",
+          "contains": "fun releaseSlice9730("
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9733",
+          "change": "locked",
+          "datamap": "## 5.0.9733. A sale that cannot land is not sent, and a slice makes way for a stop (R221)",
+          "approval": "Owner, 24 December 2026: \"fix issues as you find them!!!! hard rule!!! no regressions or over lapping bad cide and patches hard rule!!!! complete all directives when given to an engineering spec hard rule!!! grade coins on their on merits not aggregate data hard rule!\""
+        }
+      ]
+    },
+    {
+      "id": "R222_NOTHING_IS_READ_TWICE_FOR_THE_SAME_ANSWER_9730",
+      "rule": "A coin whose last pass read exactly these inputs and stopped at a named check is not run again by the regular sweep. A new trade, a held coin, or a coin that reached its lanes is always run. Background timers share one clock and borrow a thread only while they work.",
+      "owner": "Owner, 25 December 2026: \"the garbage collector needs to be moved to advanced jvm or something else in a new advanced code type thats super smart and uses minimal memory!!!!!  th8s applies to any memory heavy processes. this is a hard directive\"; Owner, 24 December 2026: \"theres too much being reread constantly that has no use or benefit\"",
+      "evidence": "Four phone reports: 2,458 repeat passes on the same inputs, 2,449 of which stopped at the same check; on 5.0.9729, 895 of 895. Fifteen timers each held a thread for the life of the app. Aate9730NothingNewTest, Aate9730SharedClockTest.",
+      "datamap": "## 5.0.9733. One clock, and nothing read twice for the same answer (R222)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/PassInputs9414.kt",
+          "contains": "fun sweepRepeats9730("
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/util/SharedClock9730.kt",
+          "contains": "object SharedClock9730"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchReplay8744.kt",
+          "contains": "fun settles9730("
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9733",
+          "change": "locked",
+          "datamap": "## 5.0.9733. One clock, and nothing read twice for the same answer (R222)",
+          "approval": "Owner, 25 December 2026: \"the garbage collector needs to be moved to advanced jvm or something else in a new advanced code type thats super smart and uses minimal memory!!!!!  th8s applies to any memory heavy processes. this is a hard directive\"; Owner, 24 December 2026: \"theres too much being reread constantly that has no use or benefit\""
+        }
+      ]
+    },
+    {
+      "id": "R223_MONEY_TAKEN_OUT_IS_NOT_A_LOSS_9730",
+      "rule": "A confirmed withdrawal stays on file across a restart, so the day's profit and loss does not count it as a trading loss. Money that arrives and matches no trade is shown beside the day's split and is never counted as profit.",
+      "owner": "Owner, 24 December 2026: \"fix issues as you find them!!!! hard rule!!! no regressions or over lapping bad cide and patches hard rule!!!! complete all directives when given to an engineering spec hard rule!!! grade coins on their on merits not aggregate data hard rule!\"",
+      "evidence": "25 December: 5.0.9728 recorded a withdrawal of 0.0663 SOL; after the update to 5.0.9729 the same day read no flows at all and 0.1215 SOL was unexplained. Aate9730FlowsSurviveRestartTest.",
+      "datamap": "## 5.0.9733. A forecast judges no coin, and a withdrawal is remembered (R145, R223)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CapitalDrawdown7948.kt",
+          "contains": "fun restoreFlows9730("
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/KillSwitch.kt",
+          "contains": "restoreFlows9730("
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9733",
+          "change": "locked",
+          "datamap": "## 5.0.9733. A forecast judges no coin, and a withdrawal is remembered (R145, R223)",
+          "approval": "Owner, 24 December 2026: \"fix issues as you find them!!!! hard rule!!! no regressions or over lapping bad cide and patches hard rule!!!! complete all directives when given to an engineering spec hard rule!!! grade coins on their on merits not aggregate data hard rule!\""
+        }
+      ]
+    },
+    {
+      "id": "R226_A_HELD_COIN_KEEPS_A_PRICE_AND_A_STOP_IS_BUILT_FROM_FILE_9730",
+      "rule": "A held coin on its bonding curve whose streams are quiet has its own curve account read, one read at a time. A held coin's sale is built from the route its buy resolved and its streamed reserves when the node has not answered in 1.2 seconds; reserves older than 20 seconds are never used.",
+      "owner": "Owner, 24 December 2026: \"fix issues as you find them!!!! hard rule!!! no regressions or over lapping bad cide and patches hard rule!!!! complete all directives when given to an engineering spec hard rule!!! grade coins on their on merits not aggregate data hard rule!\"",
+      "evidence": "AuJHnr, 25 December, before 9729: no price for 257 s while it went from +139 % to -44 %; a coin on its curve has no pool, so the held read asked for nothing. CBDKuM, 25 December, 5.0.9729: the stop waited 2.5 s for the route read, 4.5 s for a quote and 4 s for a remote build and was sent 14.2 s after its call; the owner's own sale of the same coin was sent in 0.7 s. Aate9730HeldCurveReadTest, Aate9730StopFromFileTest.",
+      "datamap": "## 5.0.9733. A held coin keeps a price, and a stop does not wait for the node (R226)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/OnChainDepth8038.kt",
+          "contains": "heldCurveRead9730(m, maxAgeMs)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/PumpRoute9118.kt",
+          "contains": "fun resolveSell9730("
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
+          "contains": "route.resolveSell9730(wallet, ts.mint)"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9733",
+          "change": "locked",
+          "datamap": "## 5.0.9733. A held coin keeps a price, and a stop does not wait for the node (R226)",
+          "approval": "Owner, 24 December 2026: \"fix issues as you find them!!!! hard rule!!! no regressions or over lapping bad cide and patches hard rule!!!! complete all directives when given to an engineering spec hard rule!!! grade coins on their on merits not aggregate data hard rule!\""
         }
       ]
     }

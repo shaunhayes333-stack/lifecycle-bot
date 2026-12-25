@@ -117,9 +117,7 @@ object ForensicReconciliation6635 {
     )
     internal fun awaitCurrentPassForJournal9320(): Boolean = journalProjectionWake9320.awaitActivePass()
     private val continuationWorker9304 by lazy {
-        java.util.concurrent.Executors.newSingleThreadScheduledExecutor { task ->
-            Thread(task, "AATE-Forensic-FollowUp-9304").apply { isDaemon = true }
-        }
+        com.lifecyclebot.util.SharedClock9730.lane("AATE-Forensic-FollowUp-9304")
     }
     private val passRunner9304 by lazy {
         ReconciliationPassRunner9304<JournalEconomicReplay6619.ReplayResult>(

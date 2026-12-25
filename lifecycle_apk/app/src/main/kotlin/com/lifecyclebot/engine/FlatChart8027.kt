@@ -139,7 +139,7 @@ object FlatChart8027 {
     internal fun tapeBlindVerdict8539(mint: String, nowMs: Long): Boolean? {
         val seen = com.lifecyclebot.engine.truth.TradeTape8100.executedCount8287(mint, nowMs, 60L * 60_000L)
         if (seen != null && seen > 0) return null
-        val h = try { HandoffRoute8180.tokenFor8180(mint)?.let { t -> synchronized(t.history) { t.history.lastOrNull() } } } catch (_: Throwable) { null }
+        val h = try { HandoffRoute8180.tokenFor8180(mint)?.let { t -> hourRow9730(t, nowMs) } } catch (_: Throwable) { null }
         val dead = venueTradesDead8539(h?.buysH1, h?.sellsH1, h?.volumeH1)
         try { PipelineHealthCollector.labelInc(if (dead) "FLATLINE_TAPE_BLIND_VENUE_QUIET_8539" else "FLATLINE_WAIVED_VENUE_TRADES_8539") } catch (_: Throwable) {}
         return dead
@@ -158,6 +158,19 @@ object FlatChart8027 {
     }
     /** An hour with this much USD volume traded is alive whatever its counted trades. */
     const val DEAD_VOLUME_H1_USD_8539 = 2_000.0
+
+    // ── V5.0.9730 — the venue's rolling hour, not the last bar ──
+    private const val HOUR_ROW_MAX_AGE_MS_9730 = 15L * 60_000L
+
+    /**
+     * Pure: [c] is a market's rolling reading, at most 15 minutes old. The same field holds one bar's volume in the bars built
+     * from the coin's own trades; only a rolling reading also carries the day's trade counts.
+     */
+    internal fun isHourRow9730(c: Candle, nowMs: Long): Boolean =
+        !c.synthetic && c.buys24h + c.sells24h > 0 && nowMs - c.ts in 0L..HOUR_ROW_MAX_AGE_MS_9730
+
+    private fun hourRow9730(ts: TokenState, nowMs: Long): Candle? =
+        synchronized(ts.history) { ts.history.lastOrNull { isHourRow9730(it, nowMs) } }
 
     private fun deadTapeOnPrints8476(mint: String, nowMs: Long): Boolean = try {
         // V5.0.9727 — trades in enough different minutes prove the tape alive without copying it (that many minutes hold at
