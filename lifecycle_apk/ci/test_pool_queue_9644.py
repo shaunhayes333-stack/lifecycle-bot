@@ -26,11 +26,11 @@ object Queue9644 {
     ) + section("    private val exec: java.util.concurrent.ThreadPoolExecutor", "    private val http: OkHttpClient") + """
     // No cache approaches its eviction threshold in the fixture.
     private fun trim8895(nowMs: Long) { check(lastAsk.size <= 38) }
-    private val release = CountDownLatch(1)
+    private val release = Semaphore(0)
     private val seen = ConcurrentLinkedQueue<String>()
     private fun read8895(mint: String, pool: String) {
         seen.add("$mint|$pool")
-        release.await()
+        release.acquire()
         if (pool == "p2") error("controlled read failure")
     }
 
@@ -56,9 +56,14 @@ object Queue9644 {
             check(constructed - 36 == 1) // the 13,771 repeats of a waiting pool allocate nothing
             check(queueDropped9408.get() == 1L && exec.queue.size == 32 && inFlight.size == 36)
             check("now" in inFlight && "p4" !in inFlight && !lastAsk.containsKey("p4"))
-            release.countDown()
-            drained()
+            // One reader is let go first: four at once raced to write down what they had taken (6 of 150 runs on unchanged code).
+            release.release()
+            val limit = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
+            while (seen.size < 5 && System.nanoTime() < limit) Thread.sleep(1)
+            check(seen.size == 5)
             check(seen.toList()[4] == "b|now") // newest first: read before every pool that was already waiting
+            release.release(1_000)
+            drained()
             request8895("a", "p2", 15999L) // failed read keeps the cooldown
             request8895(" a ", " p4 ", 16000L) // the displaced pool may ask again at once
             drained()
@@ -67,7 +72,7 @@ object Queue9644 {
             check(lastAsk["p4"] == 16000L && lastAsk["p2"] == 1000L)
             println("LP queue passed. Four readers, 32 waiting, newest first, oldest displaced and free to ask again, no duplicate or retained reservation.")
         } finally {
-            release.countDown()
+            release.release(1_000)
             exec.shutdownNow()
             check(exec.awaitTermination(10, TimeUnit.SECONDS))
         }
