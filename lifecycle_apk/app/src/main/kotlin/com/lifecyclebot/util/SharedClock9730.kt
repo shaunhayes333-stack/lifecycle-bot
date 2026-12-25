@@ -33,6 +33,10 @@ internal object SharedClock9730 {
 
     internal fun workerCount(): Int = workers.poolSize
 
+    /** True when [lane] is timed by this clock, whose queue lets a cancelled task go at once. */
+    internal fun dropsCancelled(lane: ScheduledExecutorService): Boolean = lane is Lane && clock.removeOnCancelPolicy
+    internal fun waitingCount(): Int = clock.queue.size
+
     private class Lane(private val name: String, private val priority: Int) : AbstractExecutorService(), ScheduledExecutorService {
         private val queue = ArrayDeque<Runnable>()
         private var running = false

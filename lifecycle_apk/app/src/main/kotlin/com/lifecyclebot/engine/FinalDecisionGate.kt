@@ -5203,7 +5203,8 @@ object FinalDecisionGate {
                         // with zero closes behind them.
                         val oracleProven7263 = try {
                             com.lifecyclebot.engine.truth.OracleEdgeProof7263.tier() ==
-                                com.lifecyclebot.engine.truth.OracleEdgeProof7263.Tier.PROVEN
+                                com.lifecyclebot.engine.truth.OracleEdgeProof7263.Tier.PROVEN &&
+                                com.lifecyclebot.engine.truth.OracleEdgeProof7263.mayRefuse9730()   // V5.0.9730 (R194)
                         } catch (_: Throwable) { false }
                         // V5.0.7380 — a live veto needs the oracle proven AND not degenerate
                         // (5.0.7377: it refused 762/762, reported DEGENERATE) AND at least two
@@ -5438,7 +5439,7 @@ object FinalDecisionGate {
             val oracleDegenerateExc7380 = try {
                 com.lifecyclebot.engine.truth.PredictiveEntryOracle6915.isDegenerateNow7120()
             } catch (_: Throwable) { true }
-            if (oracleProvenExc7263 && !oracleDegenerateExc7380 && !com.lifecyclebot.engine.RuntimeModeAuthority.isPaper()) {
+            if (oracleProvenExc7263 && com.lifecyclebot.engine.truth.OracleEdgeProof7263.mayRefuse9730() && !oracleDegenerateExc7380 && !com.lifecyclebot.engine.RuntimeModeAuthority.isPaper()) {
                 shouldTradeFinal = false
                 blockReasonFinal = "BRAIN_CONSENSUS_UNAVAILABLE_7260"
                 blockLevelFinal = BlockLevel.HARD

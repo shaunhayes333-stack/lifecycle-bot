@@ -874,3 +874,23 @@ Owner, 24 December 2026: "fix issues as you find them!!!! hard rule!!! no regres
 Owner, 24 December 2026: "fix issues as you find them!!!! hard rule!!! no regressions or over lapping bad cide and patches hard rule!!!! complete all directives when given to an engineering spec hard rule!!! grade coins on their on merits not aggregate data hard rule!" Time in which nobody looked is not a lost price. A live buy is bound to the completed opinion its lane was acting on, never to one finished after the fill. A confirmed total loss that fees carry past -100 % is settled and learned.
 
 Changed with these on the same authority: R36, R101, R194 and R214, each with its own 5.0.9729 history entry and its downside. No safety limit, stake share, stop level or market-cap floor changed.
+
+## R220. A quiet market is not bought
+
+Owner, 25 December 2026: "add the current fixes to the 45band complete all now!!! this is bullshit!" A coin an hour old or more whose own last hour traded under $5,000 is not bought live while it stays that quiet. An hour that was not read is unread, never quiet. A coin that wakes up passes on its next look. Launches under an hour old are not asked.
+
+Downside: it refuses some winners. HQZK, +18.3 % on 25 December, is one.
+
+## R221. A sale that cannot land is not sent
+
+Owner, 24 December 2026: "fix issues as you find them!!!! hard rule!!! no regressions or over lapping bad cide and patches hard rule!!!! complete all directives when given to an engineering spec hard rule!!! grade coins on their on merits not aggregate data hard rule!" A sale built by an outside service is simulated before it is signed, like every other route. A route answers for its newest eight resolved sales and goes behind the routes that land when it lands under half. A part sale owns and releases its own lock and makes way for a stop unless it is already on the wire.
+
+## R222. Nothing is read twice for the same answer
+
+Owner, 25 December 2026: "the garbage collector needs to be moved to advanced jvm or something else in a new advanced code type thats super smart and uses minimal memory!!!!!  th8s applies to any memory heavy processes. this is a hard directive"; Owner, 24 December 2026: "theres too much being reread constantly that has no use or benefit" A coin whose last pass read exactly these inputs and stopped at a named check is not run again by the regular sweep. A new trade, a held coin, or a coin that reached its lanes is always run. Background timers share one clock and borrow a thread only while they work.
+
+## R223. Money taken out is not a loss
+
+Owner, 24 December 2026: "fix issues as you find them!!!! hard rule!!! no regressions or over lapping bad cide and patches hard rule!!!! complete all directives when given to an engineering spec hard rule!!! grade coins on their on merits not aggregate data hard rule!" A confirmed withdrawal stays on file across a restart, so the day's profit and loss does not count it as a trading loss. Money that arrives and matches no trade is shown beside the day's split and is never counted as profit.
+
+Changed with these on the same authority: R145, with its own 5.0.9730 history entry and its downside. No safety limit, stake share, stop level or market-cap floor changed.

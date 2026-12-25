@@ -26376,7 +26376,7 @@ if (hotExitHandledSweep) {
                 curveAnswer9327?.intakeParked()   // V5.0.9333 — the intake answered: not re-run on every later curve frame
                 fate9346 = com.lifecyclebot.engine.truth.PromoteFate9346.fateOf9346(
                     try { if (ScannerHardRejectStore.isRejected(mint)) ScannerHardRejectStore.reason(mint) else null } catch (_: Throwable) { null },
-                    px9346, liq9346, cap9346)
+                    px9346, liq9346, cap9346, com.lifecyclebot.network.MayhemMark9726.banned(mint))
                 return // do not consume the evaluation key for an unadmitted mint
             }
             fate9346 = "CLAIM_LAPSED_AFTER_INTAKE"
@@ -32209,7 +32209,7 @@ if (hotExitHandledSweep) {
                             hardSafety = sniperOracle7406?.hardSafety7287 == true,
                             proven = try {
                                 com.lifecyclebot.engine.truth.OracleEdgeProof7263.tier() ==
-                                    com.lifecyclebot.engine.truth.OracleEdgeProof7263.Tier.PROVEN
+                                    com.lifecyclebot.engine.truth.OracleEdgeProof7263.Tier.PROVEN && com.lifecyclebot.engine.truth.OracleEdgeProof7263.mayRefuse9730()
                             } catch (_: Throwable) { false },
                             degenerate = try {
                                 com.lifecyclebot.engine.truth.PredictiveEntryOracle6915.isDegenerateNow7120()
@@ -34789,6 +34789,8 @@ if (hotExitHandledSweep) {
                 try { PipelineHealthCollector.labelInc("PASS_SKIPPED_UNCHANGED_9651") } catch (_: Throwable) {}
                 return true
             }
+            // V5.0.9730 — the regular sweep asks a coin again only when something it reads has changed (PassInputs9414.sweepRepeats9730)
+            if (origin == null && ts9651 != null && PassInputs9414.sweepRepeats9730(mint, inputs9414, ts9651.position.isOpen)) return true
             val trace = CycleTrace8869(CycleClock9238.Identity9508(
                 mint, origin ?: "SUPERVISOR", key.generation, key.paper, System.currentTimeMillis()))
             cycleTrace8869.set(trace)

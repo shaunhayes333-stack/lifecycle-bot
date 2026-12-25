@@ -2,6 +2,8 @@
 
 **Owner reaffirmed: 7 December 2026, Australia/Brisbane. Status: OPEN.**
 
+**25 December 2026 · 9730 · OPEN** The 5.0.9729 phone report was read and its evidence filed against all 45 repairs in `engineering/mandatory-repairs.json`: 3 verified on the phone, 26 in source and tested, 15 with work or proof missing, 1 waiting for the owner. New: R220 to R223; R145 changed. Still failing on the phone: hearing to decision under 10 s (37 %), buys at 90 to 100 % of the coin's own high (12 of 12), net SOL per trade. Not possible yet: a replay of the missed runners.
+
 **25 December 2026 · 9729 · OPEN** The 18 repairs named after 5.0.9728 failed on the phone, and heavy data moved out of the heap; item by item in `docs/REPAIR_ORDER_9729.md` (R217 to R219; R36, R101, R194, R214 changed). Open until a phone runs it: memory (P0-01, P0-02), hearing to decision (P0-07) and every live result. Open for lack of evidence: a full replay of past live trades (P0-17), and the doors with no graded coin (STAGE_LANE_MISFIT, SWING_LANE_ALREADY_RAN, CANONICAL_V3_SCORE_FLOOR_7243).
 
 **24 December 2026 · 9728 · OPEN** The 9727 app code unchanged; two replaced entry-bar tests are declared to the full-suite guard. Run `ci/unit_regression_delta.py`'s missing-name check before a push that renames a test.

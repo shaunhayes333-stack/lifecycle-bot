@@ -85,6 +85,22 @@ object PassInputs9414 {
     }
     private val repeatsNotRun9728 = AtomicLong(0L)
 
+    /**
+     * V5.0.9730 §ONE_ANSWER_STANDS_UNTIL_THE_FACTS_MOVE — owner, 25 Dec: "theres too much being reread constantly that has no use
+     * or benefit". The regular sweep re-ran the whole check of a coin whose facts had not moved: 2,458 such repeats in the last
+     * four reports, 2,449 of them stopped at the very same gate (5.0.9729: 895 of 895). True when this coin's last pass read
+     * exactly these inputs less than 30 s ago and stopped at a named gate before the lanes. Any print, chain answer, safety or
+     * holder answer, price step, pool or cap change, or the 30 s clock step makes the inputs new and the coin is read again at
+     * once. A pass that reached the lanes (where the wallet, a slot or a cooldown decides: 9672), a held coin and every event's
+     * own pass are never skipped.
+     */
+    fun sweepRepeats9730(mint: String, fp: Long?, held: Boolean): Boolean {
+        if (held || fp == null) return false
+        val prev = last[mint] ?: return false
+        return (prev.fp == fp && prev.gate != "LANES").also { if (it) sweepsNotRepeated9730.incrementAndGet() }
+    }
+    private val sweepsNotRepeated9730 = AtomicLong(0L)
+
     /** A pass of [mint] from [origin] that read [fp] ended at [gate] (null gate = it reached the lanes without a named stop). */
     fun completed9414(mint: String, origin: String, fp: Long?, gate: String?) {
         if (fp == null || mint.isBlank()) return
@@ -99,8 +115,8 @@ object PassInputs9414 {
         last[mint] = Last(fp, g)
     }
 
-    fun line9414(): String = "passInputs9414{passes=${passes.get()} skippedUnchanged9651=${skippedUnchanged9651.get()} secondLooksNotRun9728=${repeatsNotRun9728.get()} sameInputsAsPrevious{" +
+    fun line9414(): String = "passInputs9414{passes=${passes.get()} skippedUnchanged9651=${skippedUnchanged9651.get()} secondLooksNotRun9728=${repeatsNotRun9728.get()} sweepsNotRepeated9730=${sweepsNotRepeated9730.get()} sameInputsAsPrevious{" +
         same.entries.sortedByDescending { it.value.get() }.joinToString(" ") { "${it.key}=${it.value.get()}" } + "} ofThoseSameGate{" +
         sameGate.entries.sortedByDescending { it.value.get() }.joinToString(" ") { "${it.key}=${it.value.get()}" } +
-        "} rule=measurement only (9672 restored pre-9651 evaluation completeness; zero passes skipped on hash bucket)}"
+        "} rule=a sweep or automatic second look is not repeated on facts a named gate has just answered; a pass that reached the lanes, a held coin and every event always run (9672, 9728, 9730)}"
 }

@@ -11762,3 +11762,48 @@ Owner, 24 December 2026: "fix issues as you find them!!!! hard rule!!! no regres
 Older lots with no buy on file stay unresolved. An opinion finished after the fill still teaches nothing.
 
 Proven by controlled tests on the test machine. The phone has not run this build.
+
+## 5.0.9730. A market nobody is trading (R220)
+
+Owner, 25 December 2026: "add the current fixes to the 45band complete all now!!! this is bullshit!"
+
+The check that a chart is flat also needs the price inside 2 %, so one stray trade on an empty market passed it. This one reads the dollars the coin's own hour traded.
+
+| Live buys | Refused | Lost | Won |
+|---|---|---|---|
+| 110 buys, 15 to 24 December, with candles | 33 | 28 | five: +6.3, +4.1, +1.8, +1.2, +0.3 % |
+| 12 buys, 25 December, not used to set the line | 7: AHX65M, 2PqvVK, 78jVSG, wizardcat, 8siAMY, 3g431E, HQZK | 6 at the last reading, some still open | one: HQZK +18.3 % |
+
+None of the eight coins that doubled was refused. The market's rolling hour and the coin's own tape must both be under $5,000. An unread hour, a tape with no SOL price, or a coin with no trades older than an hour is never called quiet.
+
+## 5.0.9730. A sale that cannot land is not sent, and a slice makes way for a stop (R221)
+
+Owner, 24 December 2026: "fix issues as you find them!!!! hard rule!!! no regressions or over lapping bad cide and patches hard rule!!!! complete all directives when given to an engineering spec hard rule!!! grade coins on their on merits not aggregate data hard rule!"
+
+| Fault | Before | After |
+|---|---|---|
+| A sale built by PumpPortal | sent without simulation; misses expired after about 24 s | simulated first; one the chain refuses goes to the next route |
+| A failing route | judged on 30 minutes, which almost never held three sales | judged on its newest eight of the day |
+| A part sale | held the sell lock without owning it, and could not see a waiting stop | owns it, releases it, and stands down for a stop |
+
+## 5.0.9730. One clock, and nothing read twice for the same answer (R222)
+
+Owner, 25 December 2026: "the garbage collector needs to be moved to advanced jvm or something else in a new advanced code type thats super smart and uses minimal memory!!!!!  th8s applies to any memory heavy processes. this is a hard directive"; Owner, 24 December 2026: "theres too much being reread constantly that has no use or benefit"
+
+| Work | Before | After |
+|---|---|---|
+| A coin with nothing new, on the regular sweep | full pass again | skipped until an input changes or 30 s pass |
+| Fifteen background timers | one thread each | one clock, threads borrowed while working |
+| Launch replay | in the first minutes of a session | after eight minutes of live trading |
+
+## 5.0.9730. A forecast judges no coin, and a withdrawal is remembered (R145, R223)
+
+Owner, 24 December 2026: "fix issues as you find them!!!! hard rule!!! no regressions or over lapping bad cide and patches hard rule!!!! complete all directives when given to an engineering spec hard rule!!! grade coins on their on merits not aggregate data hard rule!"
+
+| Fault | Before | After |
+|---|---|---|
+| A forecast proven right on average | could end a coin's trade in five places | files its no; the coin is read on its own |
+| A withdrawal | forgotten at a restart and counted as a loss | saved with the peak it belongs to |
+| Money arriving that matches no trade | only a counter | shown in SOL beside the day's split, never as profit |
+| A refused coin's largest wallet | printed as 0.0 % beside ten that held 54 to 67 % | printed as unread |
+| A launch refused because Mayhem coins are banned | filed as refused at intake with a price | filed as MAYHEM_BANNED |

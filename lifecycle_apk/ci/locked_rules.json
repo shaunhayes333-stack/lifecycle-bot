@@ -4690,6 +4690,12 @@
           "change": "The sniper lane binds the pooled forecast's refusal only as every other caller does; each refused coin is printed on its own row.",
           "datamap": "## 5.0.9520. A pooled forecast binds one coin only once its own calls are proven",
           "approval": "Owner 14 December Brisbane, “you keep working on aggregate data which ive banned you from”; “youve made it read, scan, judge and score and trade on aggregate data”; “any l9cked rules that no longer make sense modify”."
+        },
+        {
+          "version": "5.0.9730",
+          "change": "Superseded in part by R194. Being right about other coins on average no longer lets a forecast end a coin's trade: a proven forecast's no is filed and graded, and the coin is judged on its own reading. A recorded hard-safety fact about the coin still refuses. No forecast had reached PROVEN on the phone, so no past refusal changes. Downside: if a forecast does become reliable, the coins it would have refused are bought, and some will lose.",
+          "datamap": "## 5.0.9730. A forecast judges no coin, and a withdrawal is remembered (R145, R223)",
+          "approval": "Owner, 24 December 2026: \"fix issues as you find them!!!! hard rule!!! no regressions or over lapping bad cide and patches hard rule!!!! complete all directives when given to an engineering spec hard rule!!! grade coins on their on merits not aggregate data hard rule!\""
         }
       ]
     },
@@ -7563,6 +7569,114 @@
           "version": "5.0.9729",
           "change": "locked",
           "datamap": "## 5.0.9729. A pick is watched until its result, and a loss is a loss (R101, R219)",
+          "approval": "Owner, 24 December 2026: \"fix issues as you find them!!!! hard rule!!! no regressions or over lapping bad cide and patches hard rule!!!! complete all directives when given to an engineering spec hard rule!!! grade coins on their on merits not aggregate data hard rule!\""
+        }
+      ]
+    },
+    {
+      "id": "R220_A_QUIET_MARKET_IS_NOT_BOUGHT_9730",
+      "rule": "A coin an hour old or more whose own last hour traded under $5,000 is not bought live while it stays that quiet. An hour that was not read is unread, never quiet. A coin that wakes up passes on its next look. Launches under an hour old are not asked.",
+      "owner": "Owner, 25 December 2026: \"add the current fixes to the 45band complete all now!!! this is bullshit!\"",
+      "evidence": "110 live buys of 15 to 24 December with candles, read one coin at a time: 33 qualified, 28 of them lost; the five that won made +6.3, +4.1, +1.8, +1.2 and +0.3 %; none of the eight that doubled was among them. 25 December, 12 further buys not used to set the line: seven refused, six losing and one winner, HQZK at +18.3 %. Aate9730QuietHourTest.",
+      "datamap": "## 5.0.9730. A market nobody is trading (R220)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/FlatChart8027.kt",
+          "contains": "const val QUIET_HOUR_USD_9730 = 5_000.0"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/RejectTaxonomy.kt",
+          "contains": "\"QUIET_HOUR\""
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9730",
+          "change": "locked",
+          "datamap": "## 5.0.9730. A market nobody is trading (R220)",
+          "approval": "Owner, 25 December 2026: \"add the current fixes to the 45band complete all now!!! this is bullshit!\""
+        }
+      ]
+    },
+    {
+      "id": "R221_A_SALE_THAT_CANNOT_LAND_IS_NOT_SENT_9730",
+      "rule": "A sale built by an outside service is simulated before it is signed, like every other route. A route answers for its newest eight resolved sales and goes behind the routes that land when it lands under half. A part sale owns and releases its own lock and makes way for a stop unless it is already on the wire.",
+      "owner": "Owner, 24 December 2026: \"fix issues as you find them!!!! hard rule!!! no regressions or over lapping bad cide and patches hard rule!!!! complete all directives when given to an engineering spec hard rule!!! grade coins on their on merits not aggregate data hard rule!\"",
+      "evidence": "Reports of 22 to 25 December: PumpPortal-built sales landed 2 of 5, 2 of 5, 2 of 8, 0 of 8 and 1 of 8, each miss about 24 s of a stop; 71yxWDMn fell from -18 % to -29 % while one expired. Aate9730SellRouteTest, Aate9730SliceLockTest.",
+      "datamap": "## 5.0.9730. A sale that cannot land is not sent, and a slice makes way for a stop (R221)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/sell/SellRouteEndpoint8144.kt",
+          "contains": "internal const val DEMOTE_NEWEST_9730 = 8"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/sell/CloseLease.kt",
+          "contains": "fun sliceYieldsToStop9730("
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/sell/SellExecutionLocks.kt",
+          "contains": "fun releaseSlice9730("
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9730",
+          "change": "locked",
+          "datamap": "## 5.0.9730. A sale that cannot land is not sent, and a slice makes way for a stop (R221)",
+          "approval": "Owner, 24 December 2026: \"fix issues as you find them!!!! hard rule!!! no regressions or over lapping bad cide and patches hard rule!!!! complete all directives when given to an engineering spec hard rule!!! grade coins on their on merits not aggregate data hard rule!\""
+        }
+      ]
+    },
+    {
+      "id": "R222_NOTHING_IS_READ_TWICE_FOR_THE_SAME_ANSWER_9730",
+      "rule": "A coin whose last pass read exactly these inputs and stopped at a named check is not run again by the regular sweep. A new trade, a held coin, or a coin that reached its lanes is always run. Background timers share one clock and borrow a thread only while they work.",
+      "owner": "Owner, 25 December 2026: \"the garbage collector needs to be moved to advanced jvm or something else in a new advanced code type thats super smart and uses minimal memory!!!!!  th8s applies to any memory heavy processes. this is a hard directive\"; Owner, 24 December 2026: \"theres too much being reread constantly that has no use or benefit\"",
+      "evidence": "Four phone reports: 2,458 repeat passes on the same inputs, 2,449 of which stopped at the same check; on 5.0.9729, 895 of 895. Fifteen timers each held a thread for the life of the app. Aate9730NothingNewTest, Aate9730SharedClockTest.",
+      "datamap": "## 5.0.9730. One clock, and nothing read twice for the same answer (R222)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/PassInputs9414.kt",
+          "contains": "fun sweepRepeats9730("
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/util/SharedClock9730.kt",
+          "contains": "object SharedClock9730"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchReplay8744.kt",
+          "contains": "fun settles9730("
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9730",
+          "change": "locked",
+          "datamap": "## 5.0.9730. One clock, and nothing read twice for the same answer (R222)",
+          "approval": "Owner, 25 December 2026: \"the garbage collector needs to be moved to advanced jvm or something else in a new advanced code type thats super smart and uses minimal memory!!!!!  th8s applies to any memory heavy processes. this is a hard directive\"; Owner, 24 December 2026: \"theres too much being reread constantly that has no use or benefit\""
+        }
+      ]
+    },
+    {
+      "id": "R223_MONEY_TAKEN_OUT_IS_NOT_A_LOSS_9730",
+      "rule": "A confirmed withdrawal stays on file across a restart, so the day's profit and loss does not count it as a trading loss. Money that arrives and matches no trade is shown beside the day's split and is never counted as profit.",
+      "owner": "Owner, 24 December 2026: \"fix issues as you find them!!!! hard rule!!! no regressions or over lapping bad cide and patches hard rule!!!! complete all directives when given to an engineering spec hard rule!!! grade coins on their on merits not aggregate data hard rule!\"",
+      "evidence": "25 December: 5.0.9728 recorded a withdrawal of 0.0663 SOL; after the update to 5.0.9729 the same day read no flows at all and 0.1215 SOL was unexplained. Aate9730FlowsSurviveRestartTest.",
+      "datamap": "## 5.0.9730. A forecast judges no coin, and a withdrawal is remembered (R145, R223)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CapitalDrawdown7948.kt",
+          "contains": "fun restoreFlows9730("
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/KillSwitch.kt",
+          "contains": "restoreFlows9730("
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9730",
+          "change": "locked",
+          "datamap": "## 5.0.9730. A forecast judges no coin, and a withdrawal is remembered (R145, R223)",
           "approval": "Owner, 24 December 2026: \"fix issues as you find them!!!! hard rule!!! no regressions or over lapping bad cide and patches hard rule!!!! complete all directives when given to an engineering spec hard rule!!! grade coins on their on merits not aggregate data hard rule!\""
         }
       ]

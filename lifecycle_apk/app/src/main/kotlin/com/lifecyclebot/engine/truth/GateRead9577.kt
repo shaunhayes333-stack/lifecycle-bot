@@ -84,6 +84,9 @@ object GateRead9577 {
         if (f.isBlank() || !holderFinding9577(f)) return f.take(SAFETY_MAX_9577)
         val top = if (top10Pct.isFinite() && top10Pct >= 0.0)
             "${pct9577(top10Pct)}/${top10Source.ifBlank { "source?" }.take(16)}@${age9577(top10AgeMs)}" else "unread"
-        return ("${f.take(120)} top10=$top oneWallet=${pct9577(oneWalletPct)}").take(SAFETY_MAX_9577)
+        // V5.0.9730 — ten wallets cannot hold a share while the largest holds none: a launch joined late has seen only dust
+        // buys, so its "0.0%" is no reading (25 Dec: four refused runners printed top10 54-67 % beside oneWallet 0.0 %).
+        val joinedLate9730 = oneWalletPct.isFinite() && oneWalletPct < 0.05 && top10Pct.isFinite() && top10Pct >= 1.0
+        return ("${f.take(120)} top10=$top oneWallet=${pct9577(if (joinedLate9730) Double.NaN else oneWalletPct)}").take(SAFETY_MAX_9577)
     }
 }

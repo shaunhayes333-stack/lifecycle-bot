@@ -330,10 +330,12 @@ object LearnedAdmissionAuthority6846 {
                     // (5.0.7382: refuse n=285 ret=+4.5%): while that cohort still
                     // returns > 0 on average, the refusal shapes the entry to a probe
                     // instead of denying it (FDG_SUPPRESSED_ENTRY_AUTHORITY_6487 = 458).
-                    val refRet7384 = try { OracleEdgeProof7263.refuseCohortMeanReturn7384() } catch (_: Throwable) { null }
+                    // V5.0.9730 (R194) — a group's record, even a proven one, files its no and the coin is judged on its own below
+                    val refRet7384 = if (!OracleEdgeProof7263.mayRefuse9730()) Double.NaN else try { OracleEdgeProof7263.refuseCohortMeanReturn7384() } catch (_: Throwable) { null }
                     if (refRet7384 == null || refRet7384 <= 0.0) {
                         return deny("ORACLE_PROVEN_REFUSE_7287", inputs, "oracle=REFUSE tier=PROVEN")
                     }
+                    if (!refRet7384.isNaN()) {
                     try { PipelineHealthCollector.labelInc("ORACLE_PROVEN_REFUSE_PROBE_POSITIVE_COHORT_7384") } catch (_: Throwable) {}
                     val probe7384 = maxOf(inputs.probeSizeSol, inputs.minExecutableSol)
                         .coerceAtMost(inputs.requestedSizeSol).coerceAtLeast(0.0)
@@ -342,6 +344,8 @@ object LearnedAdmissionAuthority6846 {
                         "probe:ORACLE_PROVEN_REFUSE_POSITIVE_COHORT_7384:refuseRet=${"%.3f".format(refRet7384)}",
                         "ORACLE_PROVEN_REFUSE_PROBE_7384",
                     )
+                    }
+                    try { PipelineHealthCollector.labelInc("ORACLE_PROVEN_REFUSE_FILED_NOT_BINDING_9730") } catch (_: Throwable) {}
                 } else {
                     try { PipelineHealthCollector.labelInc("ORACLE_PROVEN_UNEVIDENCED_REFUSE_NOT_BINDING_7340") } catch (_: Throwable) {}
                 }

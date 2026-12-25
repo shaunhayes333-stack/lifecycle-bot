@@ -315,7 +315,7 @@ class Aate8144ReconcileTest {
 
     @Test fun reconciliationRunsPeriodicallyAndIsOnTheStatusLine() {
         val runner = src("engine/ReconcileRunner8144.kt")
-        assertTrue(runner.contains("newSingleThreadScheduledExecutor"))
+        assertTrue(runner.contains("SharedClock9730.lane(\"reconcile-8144\")"))   // V5.0.9730: its own one-at-a-time lane on the shared clock
         assertTrue(runner.contains("scheduleWithFixedDelay({ runSafely8144() }"))
         assertTrue(src("engine/WalletReconciler.kt").contains("ReconcileRunner8144.ensureStarted8144()"))
         assertTrue(src("engine/PipelineHealthCollector.kt").contains("ReconcileRunner8144.statusLine8144()"))

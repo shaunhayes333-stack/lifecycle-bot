@@ -75,6 +75,16 @@ class Aate9730SharedClockTest {
         assertFalse(try { lane.execute { }; true } catch (_: RejectedExecutionException) { false })
     }
 
+    @Test fun `a cancelled task leaves the clock's queue at once`() {
+        val lane = SharedClock9730.lane("lane-queue")
+        assertTrue(SharedClock9730.dropsCancelled(lane))
+        val before = SharedClock9730.waitingCount()
+        val due = (0 until 500).map { lane.schedule({ }, 10, TimeUnit.MINUTES) }
+        assertTrue(SharedClock9730.waitingCount() >= before + 400)
+        due.forEach { it.cancel(false) }
+        assertTrue(SharedClock9730.waitingCount() < before + 100)
+    }
+
     @Test fun `forty idle timers hold no thread each`() {
         val fired = CountDownLatch(40)
         repeat(40) { n -> SharedClock9730.lane("lane-many-$n").scheduleWithFixedDelay({ fired.countDown() }, n * 3L, 60_000, TimeUnit.MILLISECONDS) }

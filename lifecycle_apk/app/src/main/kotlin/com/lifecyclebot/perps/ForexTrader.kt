@@ -72,7 +72,7 @@ object ForexTrader {
     private var monitorJob: Job? = null
     private val scope = CoroutineScope(Dispatchers.Default + SupervisorJob() + com.lifecyclebot.engine.AllocOwner9462.of("ForexTrader"))
     // Process-owned exit worker, independent of entry scoring on the shared CPU pool.
-    internal val monitorDispatcher8402 = java.util.concurrent.Executors.newSingleThreadExecutor { r ->
+    internal val monitorDispatcher8402 = com.lifecyclebot.util.IdleThreads9728.single { r ->
         Thread(r, "forex-exit-monitor-8402").apply { isDaemon = true }
     }.asCoroutineDispatcher()
     
