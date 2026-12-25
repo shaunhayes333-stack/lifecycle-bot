@@ -200,6 +200,13 @@ object LiquidityOwnership8522 {
             //    also starts that read on this first look); a coin pump.fun did not make is judged exactly as before
             if (r.status == Status.PENDING && unsupported != null && mint9032.isNotBlank() &&
                 (try { com.lifecyclebot.engine.truth.PumpFunCoin9032.proofOpen9352(mint9032, nowMs) } catch (_: Throwable) { false })) return r
+            // V5.0.9731 (R024) §A_CURVE_WE_CAN_READ_IS_NOT_UNREADABLE — phone, 25 Dec 21:09 (5.0.9729): unboxfi (6zFVNS), admitted and
+            // ticketed, was hard-blocked here because its pool is Meteora's launch curve. PoolLock8895 reads LP locks and a curve
+            // has no LP; CurveCustody8881 reads whose vault holds the SOL and proved 23 of these in that run, for 30 s each. Between
+            // two proofs the coin was refused for good. It now waits for that read (asked at the door on every look). A pool that
+            // read answered "not a live SOL curve of this coin" is refused as before, and nothing is bought on a missing proof.
+            if (r.status == Status.PENDING && unsupported != null &&
+                com.lifecyclebot.engine.truth.CurveCustody8881.canStillProve9731(selectedPoolAddress, unsupported, nowMs)) return r
             if (r.status == Status.PENDING && unsupported != null)
                 return Result(Status.BLOCKED, "LP_UNREADABLE_FOR_POOL", "pool=$selectedPoolAddress program=$unsupported")
             return r

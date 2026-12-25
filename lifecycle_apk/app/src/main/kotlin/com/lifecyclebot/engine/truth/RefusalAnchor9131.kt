@@ -54,6 +54,19 @@ object RefusalAnchor9131 {
         if (anchors.size > 2_000) anchors.entries.removeIf { nowMs - it.value.second > WINDOW_MS_9131 }
     }
 
+    /**
+     * V5.0.9731 (R011) — 78jVSG (25 Dec): approved at 3.899e-6, refused at the send because the route asked 4.631e-6 (+18.8 %),
+     * approved again 40 s later at 4.539e-6 and bought; -24.9 %. This record missed it: a price-band ending was not kept at
+     * all. A buy that ended because the price had run UP now keeps the price it was approved at, so the next door reached
+     * above it is recorded. Recording only, as the rest of this object: one coin is not a rule.
+     */
+    fun noteRanAway9731(mint: String, approvedUsd: Double, routeUsd: Double, nowMs: Long = System.currentTimeMillis()) {
+        if (mint.isBlank() || !(approvedUsd.isFinite() && approvedUsd > 0.0) || !routeUsd.isFinite() || routeUsd <= approvedUsd) return
+        anchors.compute(mint) { _, old -> merge9131(old, approvedUsd, nowMs) }
+        noted.incrementAndGet()
+        if (anchors.size > 2_000) anchors.entries.removeIf { nowMs - it.value.second > WINDOW_MS_9131 }
+    }
+
     private val observed = java.util.ArrayDeque<String>()
     private val observedKeys = ConcurrentHashMap.newKeySet<String>()
 

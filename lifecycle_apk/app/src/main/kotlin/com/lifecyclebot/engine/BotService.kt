@@ -16532,6 +16532,7 @@ class BotService : Service() {
                                        liquidityUsd: Double, mcapUsd: Double, confidence: Int, claims8394: IntakeClaims8394?): Boolean {
         try { com.lifecyclebot.engine.truth.IntakePark9405.note9405("LIQ_UNREAD_OR_DUST", source, 0.0, mint) } catch (_: Throwable) {}   // V5.0.9405
         val sym = symbol.ifBlank { mint.take(6) }
+        try { com.lifecyclebot.engine.truth.IntakePark9405.noteLiquidity9731(mint, IntakeUnknownTruth8418.intakeUnread8418(liquidityUsd, mcapUsd)) } catch (_: Throwable) {}
         if (!IntakeUnknownTruth8418.intakeUnread8418(liquidityUsd, mcapUsd)) {
             try {
                 ForensicLogger.lifecycle(
@@ -36161,13 +36162,14 @@ if (hotExitHandledSweep) {
                 // cascade still runs for liquidity and pool metadata.
                 val nowFan7273 = System.currentTimeMillis()
                 val lastFan7273 = entryHydrationFanoutLastMs7273[mint] ?: 0L
-                if (nowFan7273 - lastFan7273 >= 30_000L) {
+                if (nowFan7273 - lastFan7273 >= com.lifecyclebot.engine.truth.EntryHydrationWake9641.fanGapMs9731(mint)) {
                     entryHydrationFanoutLastMs7273[mint] = nowFan7273
                     val fan7273 = try {
                         com.lifecyclebot.network.ParallelMarkFanout7088.resolve7088(listOf(mint))[mint]
                     } catch (_: Throwable) { null }
                     val usable7273 = fan7273 != null && fan7273.priceUsd.isFinite() && fan7273.priceUsd > 0.0 &&
                         !(fan7273.sourceCount >= 2 && !fan7273.corroborated)
+                    com.lifecyclebot.engine.truth.EntryHydrationWake9641.noteFan9731(mint, usable7273)
                     if (usable7273 && fan7273 != null) {
                         val label7273 = if (fan7273.corroborated) "FANOUT_CORROBORATED_7088_x${fan7273.agreeingCount}" else "FANOUT_UNCORROBORATED_7088"
                         synchronized(ts) {

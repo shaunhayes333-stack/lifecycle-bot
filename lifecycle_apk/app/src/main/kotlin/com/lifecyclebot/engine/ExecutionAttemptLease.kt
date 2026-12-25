@@ -258,6 +258,14 @@ object ExecutionAttemptLease {
             emit("EXEC_LEASE_CLEARED", side, mint, symbol, "terminal=STALE_DECISION_NO_BACKOFF reason=$reason")
             return
         }
+        // V5.0.9731 (R031) — a size the wallet can no longer carry says nothing about the coin either: nothing was quoted, built
+        // or sent. Same treatment and the same bound as a stale decision (three a minute per coin), then the ordinary backoff.
+        if (side.equals("BUY", true) && walletSizeEnding9731(reason) && staleRoom9592(mint, n)) {
+            if (old != null) states[key] = old.copy(activeUntilMs = 0L, lastReason = reason, symbol = symbol)
+            emit("BUY_TERMINAL_WALLET_SIZE_NO_BACKOFF_9731", side, mint, symbol, "reason=$reason processor=$processor failures=${old?.failures ?: 0}")
+            emit("EXEC_LEASE_CLEARED", side, mint, symbol, "terminal=WALLET_SIZE_NO_BACKOFF reason=$reason")
+            return
+        }
         val backoff = backoffFor(failures, side)
         if (old != null) {
             states[key] = old.copy(
@@ -282,6 +290,10 @@ object ExecutionAttemptLease {
     /** Pure (V5.0.9592): a buy that ended on DecisionWindow9145's age or price-band check. */
     internal fun staleDecisionEnding9592(reason: String): Boolean =
         reason.contains(DecisionWindow9145.LATE_9145) || reason.contains(DecisionWindow9145.MOVED_9145)
+    /** Pure (V5.0.9731): a buy that ended because the wallet, not the coin, no longer fits the sealed size. */
+    internal fun walletSizeEnding9731(reason: String): Boolean = reason.trim().let {
+        it == "SEALED_SIZE_EXCEEDS_CURRENT_CAP_7835" || it == "SEALED_SIZE_BELOW_CURRENT_MINIMUM_7835" ||
+            it == "SEALED_INTENT_INVALIDATED_CAPACITY_CHANGED_7868" }
     /** Pure (V5.0.9592): room for another no-backoff stale ending: under three inside the coin's current minute. */
     internal fun staleRoomPure9592(windowStartMs: Long, count: Int, nowMs: Long): Boolean =
         nowMs - windowStartMs !in 0L..STALE_WINDOW_MS_9592 || count < STALE_MAX_9592

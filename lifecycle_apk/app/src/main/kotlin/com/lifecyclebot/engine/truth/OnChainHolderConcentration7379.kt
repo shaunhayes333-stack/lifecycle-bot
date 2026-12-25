@@ -468,8 +468,20 @@ object OnChainHolderConcentration7379 {
         v.complete -> v.pct
         v.pct > LOWER_BOUND_DECISIVE_PCT_8418 -> v.pct
         v.upperPct.isFinite() && v.upperPct < UPPER_DECISIVE_PCT_9387 -> v.upperPct   // V5.0.9387 — a proven ceiling under the line
+        sameSide9731(v.pct, v.upperPct) -> v.upperPct
         else -> null
     }
+
+    /**
+     * V5.0.9731 (R020) §BOTH_BOUNDS_ON_ONE_SIDE_IS_AN_ANSWER — phone, 25 Dec (5.0.9729): 4x5Z3n's top ten were proven to hold between
+     * 36.5 % and 36.9 % (16 accounts listed, one closed since) and the read was filed UNKNOWN, so the coin waited on holder
+     * data it already had; 14 reads of that run ended this way. The share is between [lowerPct] and [upperPct]; when no line
+     * the buy door judges on (35 %, and 50 % beside a known largest wallet) lies between them, every value inside gives the
+     * same verdict, and the higher bound is the reading. Bounds that straddle a line stay UNKNOWN.
+     */
+    internal val DOOR_LINES_9731 = doubleArrayOf(UPPER_DECISIVE_PCT_9387, 50.0)
+    internal fun sameSide9731(lowerPct: Double, upperPct: Double): Boolean =
+        lowerPct.isFinite() && upperPct.isFinite() && lowerPct in 0.0..upperPct && DOOR_LINES_9731.none { lowerPct < it && upperPct >= it }
 
     /** owner -> the program that owns that account ("" when it has no account); a key is absent when it was not read. */
     private fun ownerPrograms8418(owners: List<String>): Map<String, String> {
