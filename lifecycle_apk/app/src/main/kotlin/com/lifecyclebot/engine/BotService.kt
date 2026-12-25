@@ -677,9 +677,7 @@ class BotService : Service() {
     // prevents blocking provider tasks from starving the mandatory 120-second
     // smoke verdict (observed after the CI Stop -> Start lifecycle exercise).
     private val acceptanceWindowExecutor6668: java.util.concurrent.ScheduledExecutorService =
-        java.util.concurrent.Executors.newSingleThreadScheduledExecutor { r ->
-            Thread(r, "AATE-Acceptance-6668").apply { isDaemon = true }
-        }
+        com.lifecyclebot.util.SharedClock9730.lane("AATE-Acceptance-6668")
     @Volatile
     private var acceptanceWindowFuture6668: java.util.concurrent.ScheduledFuture<*>? = null
     private val serviceDispatcher6647 = serviceExecutor6647.asCoroutineDispatcher()

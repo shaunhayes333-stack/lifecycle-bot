@@ -34,9 +34,7 @@ object PumpSwapPools8750 {
     private val asked = AtomicLong(); private val mapped = AtomicLong(); private val notPumpSwap = AtomicLong()
     private val nonSolQuote = AtomicLong(); private val failedCalls = AtomicLong(); private val nonPumpBase = AtomicLong()
 
-    private val scheduler = java.util.concurrent.Executors.newSingleThreadScheduledExecutor { r ->
-        Thread(r, "AATE-pumpswap-pools-8750").apply { isDaemon = true }
-    }
+    private val scheduler = com.lifecyclebot.util.SharedClock9730.lane("AATE-pumpswap-pools-8750")
     private val http: OkHttpClient by lazy {
         SharedHttpClient.builder().connectTimeout(3, TimeUnit.SECONDS).readTimeout(6, TimeUnit.SECONDS).callTimeout(8, TimeUnit.SECONDS).build()
     }

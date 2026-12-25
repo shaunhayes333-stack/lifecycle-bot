@@ -5921,9 +5921,7 @@ object Cortex7885 {
     // itself runs to completion on the persistence thread either way.
     private const val FLUSH_WAIT_MS_8094 = 250L
     private fun onMainThread8094(): Boolean = Thread.currentThread().name == "main"
-    private val persistPool8094 = java.util.concurrent.ScheduledThreadPoolExecutor(1) { r ->
-        Thread(r, "cortex-persist-8094").apply { isDaemon = true; priority = Thread.MIN_PRIORITY }
-    }.apply { removeOnCancelPolicy = true }
+    private val persistPool8094 = com.lifecyclebot.util.SharedClock9730.lane("cortex-persist-8094", Thread.MIN_PRIORITY)
     private val persistQueued8094 = java.util.concurrent.atomic.AtomicBoolean(false)
 
     private val closeCheckpoint9045 = CortexCloseCheckpoint9045(

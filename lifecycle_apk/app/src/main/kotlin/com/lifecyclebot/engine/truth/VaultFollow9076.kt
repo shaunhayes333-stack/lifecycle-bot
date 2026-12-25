@@ -112,7 +112,7 @@ object VaultFollow9076 {
 
     private val follows = ConcurrentHashMap<String, Series9076>()
     private val started = AtomicBoolean(false)
-    private val exec by lazy { Executors.newSingleThreadScheduledExecutor { r -> Thread(r, "AATE-vault-follow-9076").apply { isDaemon = true } } }
+    private val exec by lazy { com.lifecyclebot.util.SharedClock9730.lane("AATE-vault-follow-9076") }
     private val followed = AtomicLong(0L)
     private val overflow = AtomicLong(0L)
     private val points = AtomicLong(0L)

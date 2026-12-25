@@ -8088,6 +8088,7 @@ class Executor(
             traderTag = "MEME",
         )
 
+        val sliceLock9730 = com.lifecyclebot.engine.sell.SellExecutionLocks.acquiredAtMs(ts.mint)
         try {
             LiveTradeLogStore.log(
                 sellTradeKey, ts.mint, ts.symbol, "SELL",
@@ -8129,6 +8130,7 @@ class Executor(
             // V5.9.1533 — spec item 7: skip Pump-direct when this mint's pump route was
             // invalidated by a prior 0x1787; let the Jupiter/venue ladder re-resolve.
             val profitLockPumpFirst6099 = shouldTryPumpDirectFirst6099(ts, "PROFIT-LOCK")
+            if (com.lifecyclebot.engine.sell.CloseLease.sliceYieldsToStop9730(ts.mint, reason)) return   // V5.0.9730 — a waiting stop sells the whole bag first
             sig = if (!profitLockPumpFirst6099) {
                 try { ForensicLogger.lifecycle("PUMP_DIRECT_SKIPPED_BUY_ROUTE_6099",
                     "mint=${ts.mint.take(10)} symbol=${ts.symbol} label=PROFIT-LOCK priority=${sellRoutePriorityFromBuyRoute6099(ts)} action=jupiter_first") } catch (_: Throwable) {}
@@ -8246,6 +8248,7 @@ class Executor(
                     val jitoTip = effectiveJitoTipLamports(c, urgent = isDrainExit)
                     val ultraReqId = if (activeQuote7228.isUltra) txResult.requestId else null
 
+                    if (com.lifecyclebot.engine.sell.CloseLease.sliceYieldsToStop9730(ts.mint, reason)) return
                     LiveTradeLogStore.log(
                         sellTradeKey, ts.mint, ts.symbol, "SELL",
                         LiveTradeLogStore.Phase.SELL_BROADCAST,
@@ -8624,7 +8627,6 @@ class Executor(
                         )
                         onLog("🚨 SELL meta.err [$reason] ${ts.symbol}: ${vsr.txErr} — position unchanged.", ts.mint)
                         TradeVerifier.endSell(ts.mint, finalSig)
-                        com.lifecyclebot.engine.sell.SellExecutionLocks.release(ts.mint)
                         return
                     }
                     TradeVerifier.Outcome.INCONCLUSIVE_PENDING,
@@ -8636,13 +8638,11 @@ class Executor(
                             sig = finalSig, tokenAmount = sellQty, traderTag = "MEME",
                         )
                         TradeVerifier.endSell(ts.mint, finalSig)
-                        com.lifecyclebot.engine.sell.SellExecutionLocks.release(ts.mint)
                         return
                     }
                     null -> {
                         // verifier threw — for safety, decline to mutate position; operator can re-trigger exit.
                         TradeVerifier.endSell(ts.mint, finalSig)
-                        com.lifecyclebot.engine.sell.SellExecutionLocks.release(ts.mint)
                         return
                     }
                 }
@@ -8786,10 +8786,10 @@ class Executor(
                         },
                         traderTag = "MEME",
                     )
-                    com.lifecyclebot.engine.sell.SellExecutionLocks.release(ts.mint)
+                    com.lifecyclebot.engine.sell.SellExecutionLocks.releaseSlice9730(ts.mint, sliceLock9730)
                 }
             } catch (_: Throwable) {
-                com.lifecyclebot.engine.sell.SellExecutionLocks.release(ts.mint)
+                com.lifecyclebot.engine.sell.SellExecutionLocks.releaseSlice9730(ts.mint, sliceLock9730)
                 /* never break the live path on reconcile */
             }
             onLog("✅ LIVE $reason: ${solBack.fmt(4)} SOL | pnl ${pnlSol.fmt(4)} SOL | sig=${finalSig.take(16)}…", ts.mint)
@@ -8843,7 +8843,7 @@ class Executor(
             }
             val failureClass = routeCls.name
             if (routePolicy.releaseLock) {
-                try { com.lifecyclebot.engine.sell.SellExecutionLocks.release(ts.mint) } catch (_: Throwable) {}
+                try { com.lifecyclebot.engine.sell.SellExecutionLocks.releaseSlice9730(ts.mint, sliceLock9730) } catch (_: Throwable) {}
                 try { com.lifecyclebot.engine.HostWalletTokenTracker.clearSellInFlight(ts.mint, "ROUTE_FAILED_" + routeCls.name) } catch (_: Throwable) {}
             }
             LiveTradeLogStore.log(
@@ -8852,10 +8852,10 @@ class Executor(
                 "$failureClass — ${e.javaClass.simpleName}: ${safe.take(120)} (attempt $broadcastRetries)",
                 traderTag = "MEME",
             )
-            com.lifecyclebot.engine.sell.SellExecutionLocks.release(ts.mint)
+            com.lifecyclebot.engine.sell.SellExecutionLocks.releaseSlice9730(ts.mint, sliceLock9730)
             ErrorLogger.warn("Executor", "PROFIT-LOCK SELL POST-QUOTE FAILURE: ${ts.symbol} class=$failureClass exc=${e.javaClass.simpleName} retry=$broadcastRetries")
             onLog("❌ Profit lock sell FAILED: $failureClass — ${safe.take(80)} (retry $broadcastRetries)", ts.mint)
-        }
+        } finally { com.lifecyclebot.engine.sell.SellExecutionLocks.releaseSlice9730(ts.mint, sliceLock9730) }
     }
 
     // ── partial sell ─────────────────────────────────────────────────
@@ -25542,13 +25542,12 @@ class Executor(
                             "SELL_BLOCKED_ALREADY_IN_PROGRESS partial reason=$reason", traderTag = "MEME")
                     return
                 }
-                val acquired9499 = if (bank9499) com.lifecyclebot.engine.sell.SellExecutionLocks.acquiredAtMs(ts.mint) else null
+                val acquired9499 = com.lifecyclebot.engine.sell.SellExecutionLocks.acquiredAtMs(ts.mint)   // V5.0.9730 — every slice names the lock it took
                 // V5.6.27: Implement actual partial sell for LIVE mode
                 try {
                     val c = cfg()
                     val pos = ts.position
                     if (!com.lifecyclebot.engine.sell.SellLot.matches(expectedLot, pos)) {
-                        com.lifecyclebot.engine.sell.SellExecutionLocks.release(ts.mint)
                         return
                     }
                     if (bank9499 && !RunnerBank9499.beforeSend(ts, reason, pct, acquired9499)) return
@@ -25566,7 +25565,6 @@ class Executor(
                         traderTag = "MEME",
                         onRefusal = { plannerRefusal9162 = it },
                     ) ?: run {
-                        com.lifecyclebot.engine.sell.SellExecutionLocks.release(ts.mint)
                         onLog("🛑 PARTIAL SELL BLOCKED: ${ts.symbol} ${plannerRefusal9162 ?: "BALANCE_UNKNOWN_8502"}", ts.mint)
                         spikeRefused8337(reason, plannerRefusal9162 ?: "BALANCE_UNKNOWN_8502")
                         return
@@ -25609,7 +25607,6 @@ class Executor(
                         sellTradeKey = sellTradeKey,
                         traderTag = "MEME",
                     ) ?: run {
-                        com.lifecyclebot.engine.sell.SellExecutionLocks.release(ts.mint)
                         spikeRefused8337(reason, "SLICE_NOT_SIZED_8502")
                         return
                     }
@@ -25648,7 +25645,6 @@ class Executor(
                                         sellTradeKey = sellTradeKey,
                                         traderTag = "MEME",
                                     ) ?: run {
-                                        com.lifecyclebot.engine.sell.SellExecutionLocks.release(ts.mint)
                                         spikeRefused8337(reason, "LADDER_SLICE_NOT_SIZED_8502")
                                         return
                                     }
@@ -25704,6 +25700,7 @@ class Executor(
                             val ultraReqId = if (quote.isUltra) txResult.requestId else null
 
                             if (bank9499 && !RunnerBank9499.beforeSend(ts, reason, pct, acquired9499, sellUnits)) return
+                            if (com.lifecyclebot.engine.sell.CloseLease.sliceYieldsToStop9730(ts.mint, reason)) { spikeRefused8337(reason, "STOP_WAITING_9730"); return }
                             onLog("📊 LIVE PARTIAL: Signing and broadcasting @ ${currentSlip}bps (attempt $broadcastAttempts)...", ts.mint)
                             LiveTradeLogStore.log(
                                 sellTradeKey, ts.mint, ts.symbol, "SELL",
@@ -25889,7 +25886,7 @@ class Executor(
                         solAmount = solBack,
                         traderTag = "MEME",
                     )
-                    com.lifecyclebot.engine.sell.SellExecutionLocks.release(ts.mint)
+                    com.lifecyclebot.engine.sell.SellExecutionLocks.releaseSlice9730(ts.mint, acquired9499)
 
                     // V5.9.743 — wire 70/30 treasury siphon onto the LIVE branch
                     // of the manual requestPartialSell entry point. The PAPER
@@ -25951,7 +25948,7 @@ class Executor(
             }
             val failureClass = routeCls.name
             if (routePolicy.releaseLock) {
-                try { com.lifecyclebot.engine.sell.SellExecutionLocks.release(ts.mint) } catch (_: Throwable) {}
+                try { com.lifecyclebot.engine.sell.SellExecutionLocks.releaseSlice9730(ts.mint, acquired9499) } catch (_: Throwable) {}
                 try { com.lifecyclebot.engine.HostWalletTokenTracker.clearSellInFlight(ts.mint, "ROUTE_FAILED_" + routeCls.name) } catch (_: Throwable) {}
             }
                     LiveTradeLogStore.log(
@@ -25960,10 +25957,10 @@ class Executor(
                         "$failureClass — ${e.javaClass.simpleName}: ${safe.take(120)} (partial-sell attempt $broadcastRetries)",
                         traderTag = "MEME",
                     )
-                    com.lifecyclebot.engine.sell.SellExecutionLocks.release(ts.mint)
+                    com.lifecyclebot.engine.sell.SellExecutionLocks.releaseSlice9730(ts.mint, acquired9499)
                     ErrorLogger.error("Executor", "❌ LIVE PARTIAL SELL FAILED: ${ts.symbol} | class=$failureClass | ${e.message}")
                     onLog("❌ Live partial sell FAILED: $failureClass — ${safe.take(80)} (retry $broadcastRetries)", ts.mint)
-                }
+                } finally { com.lifecyclebot.engine.sell.SellExecutionLocks.releaseSlice9730(ts.mint, acquired9499) }   // V5.0.9730 — five verified-exit returns left it held for up to 60 s
             }
         }
     }
@@ -32775,6 +32772,23 @@ class Executor(
     // ═══════════════════════════════════════════════════════════════════
 
     /**
+     * V5.0.9730 §A_SALE_THE_CHAIN_REFUSES_IS_NOT_WAITED_FOR — a local build is simulated before it is sent; PumpPortal's own build was
+     * not. Its sells landed 1 of 8 (5.0.9728, 25 Dec; 0 of 8 the report before), each miss held for its whole expiry: 71yxWDMn's
+     * stop broadcast at +14.1 s, failed at +38.5 s and sold 11 points lower through Jupiter. The same bounded simulation now
+     * answers first: a definite refusal goes to the next route at once. No answer is not a refusal: it is sent as before.
+     */
+    private fun portalBuildRefused9730(mint: String, tx: String, wallet: SolanaWallet, sellTradeKey: String, traderTag: String, labelTag: String): Boolean {
+        val err = try { CostMeter8151.simulateBounded9421(CostMeter8151.SELL_SIM_BUDGET_MS_9421) { jupiter.simulateSwap(tx, wallet.rpcUrl) } } catch (_: Throwable) { null }
+        if (!com.lifecyclebot.engine.sell.SellRouteEndpoint8144.buildRefused9730(err)) return false
+        try {
+            PipelineHealthCollector.labelInc("PUMPPORTAL_BUILD_REFUSED_BY_SIM_9730")
+            LiveTradeLogStore.log(sellTradeKey, mint, "", "SELL", LiveTradeLogStore.Phase.SELL_ROUTE_SKIPPED,
+                "PUMPPORTAL [$labelTag] simulation refused — the next route sells: ${security.sanitiseForLog(err.orEmpty()).take(120)}", traderTag = traderTag)
+        } catch (_: Throwable) {}
+        return true
+    }
+
+    /**
      * V5.9.495 — try PumpPortal-FIRST sell. Returns sig on success, null
      * on any failure (caller falls through to Jupiter). Logs to
      * LiveTradeLogStore + onLog with the supplied trader/journal tags.
@@ -33033,7 +33047,7 @@ class Executor(
                 }
                 com.lifecyclebot.network.PumpLocalProof9117.inc9117("sent")
                 localSellSent9127 = true
-            }
+            } else if (portalBuildRefused9730(ts.mint, sellTx8308, wallet, sellTradeKey, traderTag, labelTag)) return null
             val pumpEnv7311 = try {
                 com.lifecyclebot.network.HeliusSenderEnvelope7250.build(
                     sellTx8308, wallet.publicKeyB58, costSenderTip8151(cfg(), urgent = labelTag.contains("DRAIN") || sellUnlanded8164(ts.mint), ordinary = ordinarySliceLabel8151(labelTag) && !sellUnlanded8164(ts.mint)),

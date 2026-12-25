@@ -410,6 +410,7 @@ object CostMeter8151 {
             java.util.concurrent.ArrayBlockingQueue<Runnable>(16),
             java.util.concurrent.ThreadFactory { r -> Thread(r, "cost-sim-8151").apply { isDaemon = true } },
             java.util.concurrent.ThreadPoolExecutor.AbortPolicy())
+            .also { com.lifecyclebot.util.IdleThreads9728.release(it) }
     }
 
     // V5.0.9421 §A_SELLS_SIMULATION_HAS_A_CLOCK — the decision-to-fill study (bank exec trace, last 100 sell legs: p50 6.4 s,

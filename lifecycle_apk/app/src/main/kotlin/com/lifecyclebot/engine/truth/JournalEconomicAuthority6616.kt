@@ -95,9 +95,7 @@ object JournalEconomicAuthority6616 {
     private val parityFail = AtomicLong(0L)
     private val heroRenders = AtomicLong(0L)
     private val mutationsObserved = AtomicLong(0L)
-    private val snapshotWorker8077 = java.util.concurrent.Executors.newSingleThreadScheduledExecutor { r ->
-        Thread(r, "AATE-JournalSnapshot-8077").apply { isDaemon = true }
-    }
+    private val snapshotWorker8077 = com.lifecyclebot.util.SharedClock9730.lane("AATE-JournalSnapshot-8077")
     private val snapshotWork8077 = CoalescedJournalWork8077(
         schedule = { snapshotWorker8077.schedule(it, 250L, java.util.concurrent.TimeUnit.MILLISECONDS) },
         publish = { publishMutation8077(it, revision()) },

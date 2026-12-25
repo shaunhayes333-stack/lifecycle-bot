@@ -740,9 +740,7 @@ object PerCoinTruth9256 {
     private val formingWriteQueued9302 = java.util.concurrent.atomic.AtomicBoolean(false)
     // At most one coalesced write is queued/running; no decision thread performs file writes.
     private val formingWriter9302 by lazy {
-        java.util.concurrent.Executors.newSingleThreadScheduledExecutor { r ->
-            Thread(r, "forming-proof-writer-9302").apply { isDaemon = true }
-        }
+        com.lifecyclebot.util.SharedClock9730.lane("forming-proof-writer-9302")
     }
 
     internal fun noteFormingPass9302(mint: String, lane: String, nowMs: Long, paper: Boolean) {

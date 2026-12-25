@@ -62,6 +62,13 @@ object SellExecutionLocks {
 
     fun releaseOwned7835(mint: String, acquiredAtMs: Long): Boolean = locks.remove(mint, acquiredAtMs)
 
+    /**
+     * V5.0.9730 — a slice frees the lock IT took, on every way out. The partial-sell door returned from a failed, unanswered
+     * or unsettled slice with the lock still held, so the stop behind it was refused "already in progress" for the rest of
+     * the 60 s; and a slice that outlived its own lock freed whatever sale had taken it since.
+     */
+    fun releaseSlice9730(mint: String, acquiredAtMs: Long?): Boolean = acquiredAtMs != null && releaseOwned7835(mint, acquiredAtMs)
+
     fun release(mint: String) {
         if (mint.isNotBlank()) locks.remove(mint)
     }

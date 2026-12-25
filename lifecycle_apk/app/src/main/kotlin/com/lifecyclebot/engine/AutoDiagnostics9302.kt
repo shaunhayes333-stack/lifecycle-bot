@@ -39,9 +39,7 @@ object AutoDiagnostics9302 {
     private val started = AtomicBoolean()
     private val manualQueued = AtomicBoolean()
     private val worker by lazy {
-        Executors.newSingleThreadScheduledExecutor { r ->
-            Thread(r, "AATE-AutoDiagnostics-9302").apply { isDaemon = true; priority = Thread.MIN_PRIORITY }
-        }
+        com.lifecyclebot.util.SharedClock9730.lane("AATE-AutoDiagnostics-9302", Thread.MIN_PRIORITY)
     }
     private val processId = UUID.randomUUID().toString()
     @Volatile private var status = "Local capture scheduled; remote delivery OFF"

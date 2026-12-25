@@ -105,7 +105,7 @@ object ResearchFollow8884 {
     @Volatile private var savedAtMs = 0L
     private val checkpointIo9320 = Any()
     @Volatile private var checkpointFailure9320: String? = null
-    private val exec = Executors.newSingleThreadScheduledExecutor { r -> Thread(r, "research-follow-8884").apply { isDaemon = true } }
+    private val exec = com.lifecyclebot.util.SharedClock9730.lane("research-follow-8884")
     @Volatile private var started = false
 
     private val http: OkHttpClient by lazy {
