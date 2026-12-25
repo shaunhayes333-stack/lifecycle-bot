@@ -11855,3 +11855,15 @@ Owner, 24 December 2026: "fix issues as you find them!!!! hard rule!!! no regres
 |---|---|---|
 | A held coin on its curve whose streams go quiet | no read of its own; no price until a stream or the shared pass answered | its curve account read about every 1.5 s until a stream speaks |
 | A stop while the node is slow | 2.5 s, then a quote, then a remote build | after 1.2 s, built from the route on file and the streamed reserves |
+
+## 5.0.9735. A live buy is not taken high, flat or dying (R227)
+
+Owner, 26 December 2026 00:31: "I want you to change any rule costing money."; "you built it to buy high flat or dying coins".
+
+Before: `ChartDirection9607` held a buy only on a good chart that read badly. A coin with no trades on the tape, or whose buyers had gone, went straight through, and a coin rising at its own high was bought there. HJEDWN was bought with no buy and three sells in the minute before; E29Nt8 with no trade on the tape.
+
+After: `waveWait9735` reads the coin's own trades at the same single place in the admission. It waits for buyers, for more SOL bought than sold, and for a pullback from the high. The authorizer's second look inside 15 seconds is the same decision, except that a coin whose sellers have taken over is not bought. `ChartTurn9727` runs a waiting coin again when its trades turn up.
+
+Evidence, coin by coin: His 344 closed live buys of 15 to 25 December, each read on its own chart bars that had ended before the buy: 280 were one of the three (71 won, -0.418 SOL; -0.086 to the 21st, -0.331 from the 22nd). The other 64 also lost (22 won, -0.136 SOL). Stopped losers include ESDSyW -78 %, 6gXPdM -61 %, E55wwj -52 %; stopped winners include 84CcPq +379 %, HtZLTV +118 %, 4Ry24R +58 %, DCzzug +43 %. Aate9735NotHighFlatOrDyingTest.
+
+Downside: about four live buys in five of that period would have waited, winners among them. The rule was chosen on the same buys it is measured on. The buys it leaves also lost, so it limits losses and is not shown to make a profit. A coin whose trades the phone cannot hear is not bought. It changes R177 (a missing chart never waits) and R20 (a launch pass is not stopped), on the owner's word. No stop, stake, holder limit or market-cap floor changed. No phone has run this build.

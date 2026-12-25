@@ -46,7 +46,7 @@ import java.util.concurrent.atomic.AtomicLong
  *             newest within [TAPE_FRESH_MS_9609]. It waits while that read is RED, and while the coin is at
  *             [HIGH_SHARE_9607]+ of its own high (CoinLife9603) without being GREEN, unless its chart cleared in the last
  *             [CLEAR_HOLD_MS_9609] (the admission took it on that read; the authorizer's second look seconds later is
- *             the same decision). A missing chart never makes a buy wait.
+ *             the same decision). A missing chart never makes a buy wait on DIRECTION (since 9735 it waits for buyers).
  *             V5.0.9705 — owner, 23 Dec 22:26, asked whether a live buy should also wait on a red or stalled chart read from
  *             polled prices or two trades: "dumb if we didnt". BOND (RED -13.2 %, polled 8) -2.0 %, Hatchroom (+0.0 % at its
  *             high, polled 8) -13.6 %, ELON (polled 7) -4.3 %, SON (polled 5) -5.1 % and Monkey (two trades) -23.2 % were
@@ -55,13 +55,64 @@ import java.util.concurrent.atomic.AtomicLong
  *             launches, whose thin early reads still never make a buy wait.
  * The wait binds for a lane's own buy and a model pick (LaneAuthority8577, PaperMirror8757, PerTokenRank9144). An armed
  * launch fire and a launch door pass are not stopped by it (LaneAuthority8577.FIRE_ADVISORY_9025, LaunchEdge9275): R20
- * is unchanged. Not a learned door; it changes with a backtest and the owner's word (LOCKED RULE R177). Paper is not
+ * is unchanged for a coin stalled at its high; the three waits of [waveWait9735] bind there too. Not a learned door; it changes with a backtest and the owner's word (LOCKED RULE R177). Paper is not
  * held. Every wait is kept by coin, by reason, with the first and the latest read, so the report grades it coin by coin.
  */
 object ChartDirection9607 {
     const val REASON_9607 = "CHART_NOT_GREEN_9607"
     const val RED_REASON_9607 = "CHART_NOT_GREEN_9607_RED"
     const val HIGH_REASON_9607 = "CHART_NOT_GREEN_9607_STALLED_AT_HIGH"
+
+    // ── V5.0.9735 §NOT_HIGH_NOT_FLAT_NOT_DYING — owner, 26 Dec 00:31: "I want you to change any rule costing money", "you built
+    //    it to buy high flat or dying coins". The wait above needs a good chart that reads badly, so a coin with no trades, or
+    //    whose buyers had left, was bought. Of his 344 closed live buys of 15 to 25 Dec, read on each coin's own bars before the
+    //    buy, 280 were one of the three below: 71 won, -0.418 SOL (-0.086 to the 21st, -0.331 after). The other 64 lost too
+    //    (22 won, -0.136), so this stops losses and is not a profit rule. It also stops winners: 84CcPq +379 %, HtZLTV +118 %.
+    const val NO_BUYERS_REASON_9735 = "CHART_NOT_GREEN_9607_NO_BUYERS_9735"
+    const val SELLERS_REASON_9735 = "CHART_NOT_GREEN_9607_SELLERS_AHEAD_9735"
+    const val TOP_REASON_9735 = "CHART_NOT_GREEN_9607_AT_TOP_NO_PULLBACK_9735"
+    private const val MIN_BUYS_9735 = 3
+    private const val TOP_SHARE_9735 = 0.95
+    private const val PULLBACK_9735 = 0.10
+    const val LAUNCH_FLOW_MS_9735 = 60_000L
+    const val OLDER_FLOW_MS_9735 = 600_000L
+    private const val WAVE_MS_9735 = 3_900_000L
+
+    /** What the coin's own trades say about its wave now: buys and SOL each way in the flow window, and its place under its high. */
+    data class Wave9735(val buys: Int, val buySol: Double, val sellSol: Double, val share: Double, val pulledBack: Double)
+
+    /** Pure: the wave of [prints] (one venue, oldest first) at [nowMs], its flow counted over [flowMs]. */
+    internal fun waveOf9735(prints: List<TradeTape8100.Print8128>, nowMs: Long, flowMs: Long): Wave9735 {
+        var buys = 0; var buySol = 0.0; var sellSol = 0.0
+        var high = 0.0; var low = Double.NaN; var last = Double.NaN
+        for (p in prints) {
+            if (p.atMs > nowMs) continue
+            if (p.priceSol.isFinite() && p.priceSol > 0.0) {
+                last = p.priceSol
+                if (last > high) { high = last; low = last } else if (last < low) low = last
+            }
+            if (p.priceOnly || nowMs - p.atMs > flowMs || !p.sol.isFinite() || p.sol <= 0.0) continue
+            if (p.isBuy) { buys++; buySol += p.sol } else sellSol += p.sol
+        }
+        return if (high > 0.0) Wave9735(buys, buySol, sellSol, last / high, 1.0 - low / high)
+            else Wave9735(buys, buySol, sellSol, Double.NaN, Double.NaN)
+    }
+
+    /**
+     * Pure: why a LIVE buy waits on the coin's wave, or null. Dying or flat: under [MIN_BUYS_9735] buys in the window, or no
+     * more SOL bought than sold. High: within 5 % of its high without having pulled back 10 % from it. [lifeShare] is the
+     * share of the coin's whole-life high ([CoinLife9603]); a coin well under that is not at its top whatever the tape holds.
+     */
+    fun waveWait9735(w: Wave9735, lifeShare: Double): String? = when {
+        w.buys < MIN_BUYS_9735 -> NO_BUYERS_REASON_9735
+        w.buySol <= w.sellSol -> SELLERS_REASON_9735
+        w.share > TOP_SHARE_9735 && w.pulledBack < PULLBACK_9735 && !(lifeShare.isFinite() && lifeShare <= TOP_SHARE_9735) -> TOP_REASON_9735
+        else -> null
+    }
+
+    private fun waveOfCoin9735(mint: String, nowMs: Long, older: Boolean): Wave9735 = waveOf9735(
+        try { TradeTape8100.observedPrints8287(mint, nowMs, WAVE_MS_9735) ?: emptyList() } catch (_: Throwable) { emptyList() },
+        nowMs, if (older) OLDER_FLOW_MS_9735 else LAUNCH_FLOW_MS_9735)
 
     const val SHORT_MS_9607 = 60_000L
     const val LONG_MS_9607 = 300_000L
@@ -212,6 +263,7 @@ object ChartDirection9607 {
         @Volatile var lastRead = firstRead
         val red = AtomicLong(0L)
         val high = AtomicLong(0L)
+        val dying = AtomicLong(0L)
     }
     private val cleared = ConcurrentHashMap<String, Long>()
     private val notes = ConcurrentHashMap<String, Note>()
@@ -232,11 +284,16 @@ object ChartDirection9607 {
         val read = readOf9608(ts, nowMs)
         val share = try { CoinLife9603.position9603(ts.mint, nowMs).share } catch (_: Throwable) { Double.NaN }
         val clearedAgo = cleared[ts.mint]?.let { nowMs - it } ?: -1L
-        val old = !read.real && read.steady9705 &&
-            (try { AdmissionBirth8144.provenMinAgeMs8144(ts, nowMs) } catch (_: Throwable) { null })?.let { it >= FIRST_HOUR_MS_9705 } == true
-        val unheld = wait9607(read, share, pastFirstHour = old)
+        val pastHour9735 = (try { AdmissionBirth8144.provenMinAgeMs8144(ts, nowMs) } catch (_: Throwable) { null })?.let { it >= FIRST_HOUR_MS_9705 } == true
+        val old = !read.real && read.steady9705 && pastHour9735
+        // V5.0.9735 — the coin's wave answers wherever the direction read lets the buy through. The authorizer's second look
+        // inside [CLEAR_HOLD_MS_9609] is the same decision, except that a coin whose sellers have taken over is not bought.
+        val wave = waveOfCoin9735(ts.mint, nowMs, pastHour9735)
+        val waveWait = waveWait9735(wave, share)
+        val unheld = wait9607(read, share, pastFirstHour = old) ?: waveWait
         val reason = wait9607(read, share, clearedAgo, old)
-        if ((read.real || old) && unheld == null) { if (cleared.size >= CAP_9607) cleared.clear(); cleared[ts.mint] = nowMs }
+            ?: waveWait?.takeIf { it == SELLERS_REASON_9735 || clearedAgo !in 0L..CLEAR_HOLD_MS_9609 }
+        if (unheld == null) { if (cleared.size >= CAP_9607) cleared.clear(); cleared[ts.mint] = nowMs }
         if (unheld != null && reason == null) heldClear.incrementAndGet()
         reads.incrementAndGet(); if (read.green) greens.incrementAndGet()
         val sourceCount = when {
@@ -247,13 +304,18 @@ object ChartDirection9607 {
         sourceCount.incrementAndGet()
         if (notes.size >= CAP_9607) notes.clear()
         notes[ts.mint] = Note(nowMs, "${read.compact} high=${if (share.isFinite()) "%.2f".format(java.util.Locale.US, share) else "?"}" +
+            " wave9735=${wave.buys}b/${"%.2f".format(java.util.Locale.US, wave.buySol)}/${"%.2f".format(java.util.Locale.US, wave.sellSol)}SOL" +
             (if (reason != null) " waited=${reason.removePrefix(REASON_9607 + "_")}" else ""))
         if (reason != null) {
             waits.getOrPut(reason) { AtomicLong(0L) }.incrementAndGet()
             if (waited.size >= CAP_9607) waited.clear()
             val w = waited.getOrPut(ts.mint) { Waited(lane.uppercase(), read.compact, ts.lastPrice, nowMs) }
             w.lane = lane.uppercase(); w.lastAtMs = nowMs; w.lastRead = read.compact
-            (if (reason == RED_REASON_9607) w.red else w.high).incrementAndGet()
+            when (reason) {
+                RED_REASON_9607 -> w.red
+                NO_BUYERS_REASON_9735, SELLERS_REASON_9735 -> w.dying
+                else -> w.high
+            }.incrementAndGet()
         }
         return reason
     }
@@ -281,14 +343,16 @@ object ChartDirection9607 {
         appendLine("CHART DIRECTION (§9607, R177 as rewritten in 9609): the coin's own trade history is read before every LIVE buy")
         appendLine("  green = up ${MOVE_PCT_9607}%+ against the price 60 s ago and not below the price 5 min ago; red = down ${MOVE_PCT_9607}%+ against both.")
         appendLine("  prices: the lanes' trade tape (the coin's full witnessed history; a coin younger than a window uses its first trade); polled candles only when the tape has under 2 prints or none in ${TAPE_FRESH_MS_9609 / 1000} s.")
-        appendLine("  a buy waits only on a tape read of $REAL_MIN_PRINTS_9609+ prints (past a coin's first hour also two fresh prints or $STEADY_MIN_MARKS_9705+ polled prices): while red, and at ${HIGH_SHARE_9607}+ of the coin's own high unless green. No chart never waits. Launch fires and launch door passes (R20) are not stopped.")
+        appendLine("  direction: a buy waits on a tape read of $REAL_MIN_PRINTS_9609+ prints (past a coin's first hour also two fresh prints or $STEADY_MIN_MARKS_9705+ polled prices): while red, and at ${HIGH_SHARE_9607}+ of the coin's own high unless green. Launch fires and launch door passes (R20) are not stopped for holding at the high.")
+        appendLine("  wave (9735): every LIVE buy, launches included, also waits with under $MIN_BUYS_9735 buys or no more SOL bought than sold in ${LAUNCH_FLOW_MS_9735 / 1000} s (${OLDER_FLOW_MS_9735 / 60_000} min past the first hour), and within 5 % of its high with no 10 % pullback. No trades on the tape waits too.")
         appendLine("  reads=${reads.get()} green=${greens.get()} source{tape=${tapeReads.get()} polled=${polledReads.get()} unread=${unreadReads.get()}} waits{${waits.entries.sortedBy { it.key }.joinToString(" ") { "${it.key.removePrefix(REASON_9607 + "_")}=${it.value.get()}" }.ifBlank { "-" }}} heldAfterClear=${heldClear.get()} coinsWaited=${waited.size}")
         appendLine("  greenFirst9609: passes=${greenFirstPasses9609.get()} coinsPutFirst=${greenFirstCoins9609.get()} (green coins go ahead of the other watched coins, up to half a pass)")
         appendLine("  coreGreen9608=${coreGreens9608.get()} (R178: CORE takes a GREEN coin no specialist lane qualified on; setup $GREEN_SETUP_9608)")
         val rows = waited.entries.sortedByDescending { it.value.lastAtMs }.take(24)
         for ((mint, w) in rows) {
             val nowPx = try { com.lifecyclebot.engine.BotService.status.tokens[mint]?.lastPrice ?: Double.NaN } catch (_: Throwable) { Double.NaN }
-            appendLine(waitedLine9609(mint, w.lane, w.red.get(), w.high.get(), w.firstRead, w.lastRead, w.px, (nowMs - w.firstAtMs) / 60_000.0, nowPx))
+            appendLine(waitedLine9609(mint, w.lane, w.red.get(), w.high.get(), w.firstRead, w.lastRead, w.px, (nowMs - w.firstAtMs) / 60_000.0, nowPx) +
+                " NO_BUYERS_OR_SELLERS_AHEAD x${w.dying.get()}")
         }
     }
 

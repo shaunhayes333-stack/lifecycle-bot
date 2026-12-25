@@ -906,3 +906,11 @@ Owner, 24 December 2026: "fix issues as you find them!!!! hard rule!!! no regres
 Owner, 24 December 2026: "fix issues as you find them!!!! hard rule!!! no regressions or over lapping bad cide and patches hard rule!!!! complete all directives when given to an engineering spec hard rule!!! grade coins on their on merits not aggregate data hard rule!" A held coin on its bonding curve whose streams are quiet has its own curve account read, one read at a time. A held coin's sale is built from the route its buy resolved and its streamed reserves when the node has not answered in 1.2 seconds; reserves older than 20 seconds are never used.
 
 Changed with these on the same authority: R145, with its own 5.0.9733 history entry and its downside. No safety limit, stake share, stop level or market-cap floor changed.
+
+## R227. A live buy is not taken high, flat or dying
+
+Owner, 26 December 2026 00:31: "I want you to change any rule costing money."; "you built it to buy high flat or dying coins". A LIVE buy, launches and launch fires included, waits (CHART_NOT_GREEN_9607_...) while the coin has under 3 buys, or no more SOL bought than sold, on its own trades in the last 60 seconds (10 minutes once the coin is proven over an hour old), and while it is within 5 % of its own high without having pulled back 10 % from it. A coin with no trades on the tape waits. No lane, pick, rank, fire or launch pass goes round it.
+
+Downside: about four buys in five wait, winners among them, and the buys left over also lost. It limits losses; it does not show a profit.
+
+Changed with it on the same authority: R20 and R177, each with its own 5.0.9735 history entry.
