@@ -54,6 +54,24 @@ class CortexLedger7885(
             return sb.toString()
         }
 
+        /**
+         * V5.0.9729 — [withLedger9028]'s text, member by member into [into] (outside the heap) instead of one buffer of the whole
+         * snapshot and its String copy. [ledger] null: the ledger's own text is already in [into] ([ledgerInto9729]).
+         */
+        internal fun withLedger9028(key: String, ledger: CortexLedger7885?, rest: org.json.JSONObject,
+                                    into: com.lifecyclebot.engine.truth.NativeText9729): com.lifecyclebot.engine.truth.NativeText9729 {
+            if (ledger != null) ledgerInto9729(key, ledger, into)
+            val r = rest.toString()
+            if (r.length > 2) into.write(",").write(r.subSequence(1, r.length)) else into.write("}")
+            return into.close()
+        }
+
+        internal fun ledgerInto9729(key: String, ledger: CortexLedger7885, into: com.lifecyclebot.engine.truth.NativeText9729) {
+            val sb = into.buffer()
+            sb.append('{'); quote9028(sb, key); sb.append(':')
+            ledger.appendJson9028(sb) { into.drain() }
+        }
+
         /** Pure: the buffer to open for the next snapshot after one of [lastLen] characters (an eighth of headroom). */
         fun sizeHint9028(lastLen: Int, seats: Int): Int =
             if (lastLen > 0) (lastLen.toLong() + lastLen / 8 + 4_096L).coerceAtMost(96L * 1024 * 1024).toInt()
@@ -1118,16 +1136,19 @@ class CortexLedger7885(
      * snapshot ([withLedger9028]): no tree, no doubling. The text parses to the same object (the same keys and the same
      * strings; key order within an object carries no meaning to [decode]).
      */
-    fun appendJson9028(sb: StringBuilder) {
+    fun appendJson9028(sb: StringBuilder) = appendJson9028(sb) {}
+
+    /** [drain] runs between members, so a writer that empties [sb] there holds one member at a time. */
+    internal inline fun appendJson9028(sb: StringBuilder, drain: () -> Unit) {
         // V5.0.9449 — each book's text is appended straight into [sb] (appendEnc9449), the same characters as quote9028 of its
         // encode(): a book's text is digits, signs, '.', 'E', ',', ';', '#', letters and '_' (Infinity, NaN, the proof epoch's
         // name), none of which quote9028 escapes. Keys still go through quote9028.
         sb.append("{\"lanes\":{")
         var first = true
-        lanes.forEach { (k, v) -> if (!first) sb.append(','); first = false; quote9028(sb, k); sb.append(":\""); v.appendEnc9449(sb); sb.append('"') }
+        lanes.forEach { (k, v) -> if (!first) sb.append(','); first = false; quote9028(sb, k); sb.append(":\""); v.appendEnc9449(sb); sb.append('"'); drain() }
         sb.append("},\"seats\":{")
         first = true
-        seats.forEach { (k, v) -> if (!first) sb.append(','); first = false; quote9028(sb, k); sb.append(":\"").append(v.binCount9029()).append('#'); v.appendEnc9449(sb); sb.append('"') }
+        seats.forEach { (k, v) -> if (!first) sb.append(','); first = false; quote9028(sb, k); sb.append(":\"").append(v.binCount9029()).append('#'); v.appendEnc9449(sb); sb.append('"'); drain() }
         sb.append("},\"pairs\":{")
         first = true
         pairs.forEach { (k, v) -> if (!first) sb.append(','); first = false; quote9028(sb, k); sb.append(":\"").append(v[0]).append(',').append(v[1]).append(',').append(v[2]).append('"') }

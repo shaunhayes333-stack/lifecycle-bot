@@ -11388,7 +11388,7 @@ class BotService : Service() {
             // applyPumpTradeMark7278 and the subscription sync in the hot loop.
             com.lifecyclebot.network.PumpFunWS.setOnTrade7278 { mint, priceSol, mcapSol, _ ->
                 try { bandEntry8118(mint, priceSol, mcapSol, cfg, streamGeneration) } catch (_: Throwable) {}  // V5.0.8118
-                try { applyPumpTradeMark7278(mint, priceSol, mcapSol, com.lifecyclebot.network.PumpFunWS.currentMarkSource8354()) } catch (_: Throwable) {}  // V5.0.8354 — a Helius curve print names its source
+                try { applyPumpTradeMark7278(mint, priceSol, mcapSol, com.lifecyclebot.network.PumpFunWS.currentMarkSource8354(), observedAtMs9729 = com.lifecyclebot.network.PumpFunWS.currentMarkAt9729()) } catch (_: Throwable) {}  // V5.0.8354 — a Helius curve print names its source
                 // V5.0.7819 — the curve's post-trade price is also a candle print.
                 try { orchestrator?.onTradePrint7819(mint, priceSol) } catch (_: Throwable) {}
             }
@@ -11430,7 +11430,7 @@ class BotService : Service() {
             com.lifecyclebot.engine.truth.TradeTape8100.setOnExecutedTrade { mint, trade ->
                 if (status.tokens[mint]?.position?.isOpen == true) {
                     applyPumpTradeMark7278(mint, trade.priceSol, 0.0,
-                        "${trade.source.uppercase()}_EXECUTED_TRADE", trade.pool)
+                        "${trade.source.uppercase()}_EXECUTED_TRADE", trade.pool, observedAtMs9729 = trade.atMs)
                 } else com.lifecyclebot.engine.truth.ChartTurn9727.onTrade(mint, System.currentTimeMillis())   // V5.0.9727
             }
             // V5.0.7743 — wallet, size and side reach the launch tape, the
@@ -17069,7 +17069,8 @@ class BotService : Service() {
             // (lenient) took them straight in. Only dust launches wait now.
             // V5.0.9234 — a live runner-hunter pick is not cold dust: it is the signal, inside a 30 s window (no park, no pressure park)
             val pick9234 = runnerPick9234(source, mint)
-            val coldPumpBase = !lenientIntake && isPumpPortalWs && !isUserAdded && !isRestoredVetted && !pick9234 && volumeH1 <= 0.0 && liquidityUsd < 1_500.0
+            val coldPumpBase = !lenientIntake && isPumpPortalWs && !isUserAdded && !isRestoredVetted && !pick9234 && volumeH1 <= 0.0 && liquidityUsd < 1_500.0 &&
+                !FreshLaunchIntake8303.calledForDecision9729(source, liquidityUsd)   // V5.0.9729 — called for a decision with money in its curve: judged, not parked
             val coldPump = FreshLaunchIntake8303.park8303(coldPumpBase,
                 pressureDecision.probationOnly && !ownEvidence9728 && !pick9234, source, mint, volumeH1 = volumeH1)  // V5.0.8303
             if (coldPump) {
@@ -26106,6 +26107,7 @@ if (hotExitHandledSweep) {
         // V5.0.8018 — a PumpSwap vault tick (GradTicks8018) rides the same path with its own source and pool.
         source8018: String = "PUMP_PORTAL_TRADE_WS_7278", pool8018: String = "",
         liquidityUsd8418: Double = 0.0,   // V5.0.8418 — a vault tick knows the pool's SOL side; the registry may then promote it
+        observedAtMs9729: Long = 0L,      // V5.0.9729 — the trade's own chain time; 0 = read now (an account or vault notification)
     ) {
         // V5.0.8658 — a PumpPortal/Helius curve mark cannot become a non-pump mint's price or sell trigger.
         // Actual pool/vault/swap marks retain their original venue routing.
@@ -26120,7 +26122,12 @@ if (hotExitHandledSweep) {
         if (!solUsd.isFinite() || solUsd <= 0.0) return
         val px = priceSolPerToken * solUsd
         if (!px.isFinite() || px <= 0.0) return
-        val now = System.currentTimeMillis()
+        val wall9729 = System.currentTimeMillis()
+        // V5.0.9729 — [now] is the moment this price was true: a trade's own chain second, or the read itself. A trade older than
+        // the coin's newest chain price neither replaces it nor drives an exit or a buy.
+        val now = if (observedAtMs9729 > 0L) minOf(observedAtMs9729, wall9729) else wall9729
+        val prior9729 = TokenFacts.priceFact(ts)
+        if (prior9729 != null && prior9729.rank >= TokenFacts.Rank.CHAIN && now < prior9729.observedAtMs) return
         // V5.0.8418 §ONE_PRINT_IS_NOT_A_PRICE — a held position's print that implies a 3x jump inside a minute is an
         // observation until a second print agrees (MarkGate8418); it never becomes the row's price or drives an exit.
         if (ts.position.isOpen && ts.position.entryPrice > 0.0) {
@@ -26148,7 +26155,7 @@ if (hotExitHandledSweep) {
             val acceptedCap9645 = com.lifecyclebot.engine.truth.MintSupply8418.capUsd8418(mint, px).takeIf { it.isFinite() }?.let { com.lifecyclebot.engine.truth.TokenFacts.writeSnapshot(ts, com.lifecyclebot.engine.truth.TokenFacts.Field.MCAP_USD, it, "CHAIN_PRINT_X_SUPPLY", com.lifecyclebot.engine.truth.TokenFacts.Rank.CHAIN, now) } == true
             // Missing supply leaves an older cap in the row. Only an accepted print and its own cap can spend a wake.
             if (acceptedPrice9645 && acceptedCap9645 && !ts.position.isOpen && RuntimeModeAuthority.isLive())
-                com.lifecyclebot.engine.truth.EntryZone9627.claim9645(mint, ts.lastMcap, now) else null
+                com.lifecyclebot.engine.truth.EntryZone9627.claim9645(mint, ts.lastMcap, wall9729) else null
         }
         if (cross9645 != null) {
             val generation = BotRuntimeController.currentGeneration()
@@ -26182,7 +26189,7 @@ if (hotExitHandledSweep) {
         // V5.0.7982 — a runner's peak capture / hard stop fires on the print too, not on the next
         // 500 ms sweep (heldExit7967's own per-position retry gap stops a double sell).
         // V5.0.8144 — first: it takes the arbitration ticket, so the spike rung below waits instead of racing it.
-        try { RunnerGrab7967.heldExit7967(ts, px, now) { t, frac, reason -> sellIntoSpike7943(t, frac, reason) } } catch (_: Throwable) {}
+        try { RunnerGrab7967.heldExit7967(ts, px, wall9729) { t, frac, reason -> sellIntoSpike7943(t, frac, reason) } } catch (_: Throwable) {}
         // V5.0.7943 — a spike is sold into on the print that carries it.
         try { SpikeCapture7943.onMark(ts, px) { t, frac, reason -> sellIntoSpike7943(t, frac, reason) } } catch (_: Throwable) {}
         try { wakeRapidOnFall8008(ts, px) } catch (_: Throwable) {}
@@ -26204,7 +26211,7 @@ if (hotExitHandledSweep) {
                 priceUsd = px,
                 liquidityUsd = if (liquidityUsd8418.isFinite() && liquidityUsd8418 > 0.0) liquidityUsd8418 else 0.0,
                 evidenceTimestampMs = now,
-                nowMs = now,
+                nowMs = wall9729,
             )
             PipelineHealthCollector.labelInc(
                 if (promotion7279.promoted) "PUMP_TRADE_MARK_REGISTRY_PUBLISHED_7279"

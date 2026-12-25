@@ -39,6 +39,6 @@ class Aate7982FreshChartsAndPrintExitsTest {
 
     @Test fun runnerPeakCaptureFiresOnThePrint() {
         val bot = src("engine/BotService.kt")
-        assertTrue(bot.contains("RunnerGrab7967.heldExit7967(ts, px, now) { t, frac, reason -> sellIntoSpike7943(t, frac, reason) }"))
+        assertTrue(bot.contains("RunnerGrab7967.heldExit7967(ts, px, wall9729) { t, frac, reason -> sellIntoSpike7943(t, frac, reason) }"))
     }
 }

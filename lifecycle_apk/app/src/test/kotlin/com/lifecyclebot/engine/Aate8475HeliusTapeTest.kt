@@ -33,7 +33,7 @@ class Aate8475HeliusTapeTest {
         val tape = src("network/HeliusCurveTape8354.kt")
         val ev = tape.substringAfter("fun onTradeEvent8354(").substringBefore("internal const val CREATE_LINE_PREFIX_8840")
         assertTrue("reserves for every decoded trade, before the care filter",
-            ev.indexOf("CurveReserves7951.noteFrame7951(mint, ev.virtualSol, ev.virtualTokens)") in 0 until ev.indexOf("if (!cares8354(mint, nowMs))"))
+            ev.indexOf("CurveReserves7951.noteFrame7951(mint, ev.virtualSol, ev.virtualTokens, tradeAt9729, byTrade9729 = true)") in 0 until ev.indexOf("if (!cares8354(mint, nowMs))"))
         assertTrue(tape.contains("ForwardReturnLabeler7731.isPendingMint8475(mint, nowMs)"))
     }
 

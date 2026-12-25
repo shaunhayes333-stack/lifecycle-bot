@@ -1303,6 +1303,9 @@ object CanonicalPositionAuthority6441 {
 
     fun openPositions(): List<Position> = positionViews7496().open
 
+    /** V5.0.9729 — the book holds at least one position (a position absent from an empty book says nothing about it). */
+    internal fun bookLoaded9729(): Boolean = positions.isNotEmpty()
+
     // ─────────────────────────────────────────────────────────────────────
     // V5.0.7807 §PROTECTIVE_INVENTORY — QUARANTINE IS NOT "UNMANAGED".
     //

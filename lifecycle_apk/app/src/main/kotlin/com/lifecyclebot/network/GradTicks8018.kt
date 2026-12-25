@@ -201,6 +201,40 @@ object GradTicks8018 {
     private val resolveGate8144 = com.lifecyclebot.engine.ProofDataCoalescer8144(
         windowMs = 60L * 60_000L, maxAttemptsPerWindow = 6, baseRetryMs = RETRY_MS, maxRetryMs = 30L * 60_000L,
     )
+    // ── V5.0.9729 §A_GRADUATED_COIN_IS_PRICED_AT_ONCE — GCAT, 25 Dec: bought on its curve, graduated 15 minutes later at x4 and
+    //    ran to x8.5 in its pool before one owner emptied it. The bot's own peak stayed x3.1. While the coin was still on its
+    //    curve this feed had already looked for a pool that could not exist yet at 0, 3 and 9 minutes, and the back-off put the
+    //    next look at 21 minutes: past the whole pool life. Now a curve that is still trading is not asked about at all, and
+    //    a graduated coin has its own gate that starts at one second. ──
+    private val graduatedGate9729 = com.lifecyclebot.engine.ProofDataCoalescer8144(
+        windowMs = 60L * 60_000L, maxAttemptsPerWindow = 240, baseRetryMs = 1_000L, maxRetryMs = 15_000L,
+    )
+    private const val CURVE_ALIVE_MS_9729 = 20_000L
+    private val curveStillTrading9729 = AtomicLong(0)
+    private val ownPools9729 = ConcurrentHashMap<String, String>()
+
+    /** Pure: which gate asks for a coin's pool: its graduation is proven, its curve still trades (no pool exists), or neither. */
+    internal enum class Lookup9729 { GRADUATED, STILL_ON_CURVE, UNKNOWN }
+    internal fun lookup9729(graduated: Boolean, curveTrading: Boolean): Lookup9729 = when {
+        graduated -> Lookup9729.GRADUATED
+        curveTrading -> Lookup9729.STILL_ON_CURVE
+        else -> Lookup9729.UNKNOWN
+    }
+
+    /**
+     * Is [pool] the one pump.fun's migration created for [mint] (the program's own address for it, or the pair chain proved)?
+     * No other pool can stand there, so its price needs no agreement with an older mark: a coin that moved more than 3x
+     * while it was unread is the coin that most needs this price.
+     */
+    internal fun ownPool9729(mint: String, pool: String): Boolean {
+        if (mint.isBlank() || pool.isBlank()) return false
+        if (try { PumpSwapTape8307.canonicalPair9105(mint)?.first == pool } catch (_: Throwable) { false }) return true
+        if (!PumpCurveKeys7269.isPumpMint8658(mint)) return false
+        if (ownPools9729.size > 2_000) ownPools9729.clear()
+        val own = ownPools9729[mint] ?: (try { canonicalPool8144(mint) } catch (_: Throwable) { null } ?: return false).also { ownPools9729[mint] = it }
+        return own == pool
+    }
+
     private val noCandidate8144 = AtomicLong(0)
     private val notPumpSwap8144 = AtomicLong(0)
     private val rpcUnanswered8144 = AtomicLong(0)
@@ -254,13 +288,19 @@ object GradTicks8018 {
             val p = pools[m]
             if (p != null) { want[m] = p; continue }
             if (now - (failedAt[m] ?: 0L) < RETRY_MS) continue
-            if (resolveGate8144.admit8144(m, now) != com.lifecyclebot.engine.ProofDataCoalescer8144.Admit8144.RUN) continue
+            val gate = when (lookup9729(PumpCurveKeys7269.isGraduated7392(m),
+                try { com.lifecyclebot.engine.truth.CurveReserves7951.activeExitObservation(m, now, CURVE_ALIVE_MS_9729) != null } catch (_: Throwable) { false })) {
+                Lookup9729.GRADUATED -> graduatedGate9729
+                Lookup9729.STILL_ON_CURVE -> { curveStillTrading9729.incrementAndGet(); continue }
+                Lookup9729.UNKNOWN -> resolveGate8144
+            }
+            if (gate.admit8144(m, now) != com.lifecyclebot.engine.ProofDataCoalescer8144.Admit8144.RUN) continue
             try {
                 resolver.execute {
                     var ok = false
-                    try { ok = resolve(m) } finally { resolveGate8144.done8144(m, ok, System.currentTimeMillis()) }
+                    try { ok = resolve(m) } finally { gate.done8144(m, ok, System.currentTimeMillis()) }
                 }
-            } catch (_: Throwable) { resolveGate8144.done8144(m, false, now) }
+            } catch (_: Throwable) { gate.done8144(m, false, now) }
         }
         for (m in desired.keys.toList()) if (m !in want) { desired.remove(m)?.let { unwatch(it) } }
         for ((m, p) in want) if (desired.put(m, p) == null) watch(p)
@@ -323,6 +363,8 @@ object GradTicks8018 {
             if (found8418 == null) continue
             pools[mint] = found8418
             failedAt.remove(mint)
+            // V5.0.9729 — the same account read proves the pool for the held coin's trade feed, which waited for a migration event
+            if (owner8418 == PUMP_AMM) try { PumpSwapTape8307.noteVerifiedPair9100(addr, mint, found8418.quoteMint9109) } catch (_: Throwable) {}
             resolved.incrementAndGet()
             try {
                 PipelineHealthCollector.labelInc("PUMPSWAP_POOL_RESOLVED_8018")
@@ -391,7 +433,7 @@ object GradTicks8018 {
     private fun unwatch(p: Pool) {
         verified.remove(p.mint)
         for (v in accounts8418(p)) {
-            vaultMint.remove(v); sides.remove(v)
+            vaultMint.remove(v); sides.remove(v); quiet9729.unsubscribed(v)
             val sub = subByVault.remove(v) ?: continue
             vaultBySub.remove(sub)
             ws?.send(JSONObject().put("jsonrpc", "2.0").put("id", nextId.getAndIncrement()).put("method", "accountUnsubscribe").put("params", JSONArray().put(sub)).toString())
@@ -420,7 +462,9 @@ object GradTicks8018 {
                 val m9453 = com.lifecyclebot.engine.AllocMeter9261.begin9263(); try {   // V5.0.9453 — this handler's own allocation, metered
                 // V5.0.8066 — metered like every Helius stream (2 credits per 0.1 MB).
                 try { com.lifecyclebot.engine.truth.HeliusCreditEconomy7881.meterWs("GRAD_TICKS", text.length) } catch (_: Throwable) {}
+                val arrived9729 = System.currentTimeMillis()
                 try { handle(text) } catch (_: Throwable) {}
+                quiet9729.message(arrived9729)
                 } finally { com.lifecyclebot.engine.AllocMeter9261.end9263("WS_GRAD_TICKS_9453", m9453) }   // V5.0.9453
             }
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) { closed(webSocket) }
@@ -428,7 +472,13 @@ object GradTicks8018 {
         })
     }
 
-    private fun closed(s: WebSocket) { if (ws === s) { ws = null; open = false } }
+    private fun closed(s: WebSocket) { if (ws === s) { ws = null; open = false; quiet9729.ended() } }
+    private val quiet9729 = AccountQuiet9729()
+    /** V5.0.9729 — the time through which a read of [mint]'s [pool] at [readAtMs] is known unchanged (both vaults streamed); 0 = not known. */
+    fun unchangedSince9729(mint: String, pool: String, readAtMs: Long): Long {
+        val p = desired[mint]?.takeIf { open && it.pool == pool && it.stateAccount.isBlank() } ?: return 0L
+        return quiet9729.holdsThrough(readAtMs, p.baseVault, p.quoteVault)
+    }
 
     private fun subscribe(vault: String) {
         val id = nextId.getAndIncrement()
@@ -468,11 +518,13 @@ object GradTicks8018 {
                 return
             }
             subByVault[vault] = sub; vaultBySub[sub] = vault
+            quiet9729.subscribed(vault, System.currentTimeMillis())
             return
         }
         if (o.optString("method") != "accountNotification") return
         val res = o.optJSONObject("params")?.optJSONObject("result") ?: return
         val vault = vaultBySub[o.optJSONObject("params")?.optInt("subscription", -1) ?: -1] ?: return
+        quiet9729.changed(vault, System.currentTimeMillis())
         val mint = vaultMint[vault] ?: return
         val pool = desired[mint] ?: return
         val data = res.optJSONObject("value")?.optJSONArray("data")?.optString(0) ?: return
@@ -506,6 +558,11 @@ object GradTicks8018 {
                 val effective = PoolVirtualQuote8952.effectiveUnits9105(pool.pool, units, pool.quoteDecimals9109) ?: return
                 if (effective != units) effectiveApplied9109.incrementAndGet()
                 quoteSol8418 = units * rate   // the pool's depth is its actual vault; its price is the effective quote's
+                // V5.0.9729 — the two vaults of one swap are the pool's reserves: what the held bag sells for follows each swap
+                try {
+                    com.lifecyclebot.engine.truth.OnChainDepth8038.noteHeldVaults9729(mint, pool.pool, effective * rate,
+                        base.amount / Math.pow(10.0, pool.baseDecimals.toDouble()), quoteSol8418, System.currentTimeMillis())
+                } catch (_: Throwable) {}
                 effectivePrice9109(base.amount, pool.baseDecimals, effective, rate)
             } else {
                 quoteSol8418 = quote.amount / 1e9
@@ -514,7 +571,7 @@ object GradTicks8018 {
         }
         if (!px.isFinite() || px <= 0.0) return
         if (mint !in verified) {
-            if (!basisAgrees8018(px, try { refSol(mint) } catch (_: Throwable) { Double.NaN })) {
+            if (!ownPool9729(mint, pool.pool) && !basisAgrees8018(px, try { refSol(mint) } catch (_: Throwable) { Double.NaN })) {
                 basisRefused.incrementAndGet()
                 try { PipelineHealthCollector.labelInc("PUMPSWAP_TICK_BASIS_REFUSED_8018") } catch (_: Throwable) {}
                 desired.remove(mint)?.let { unwatch(it) }
@@ -535,7 +592,7 @@ object GradTicks8018 {
         val age = if (lastTickMs > 0L) "${(System.currentTimeMillis() - lastTickMs) / 1000}s" else "-"
         return "open=$open pools=${desired.size} subs=${subByVault.size} ticks=${ticks.get()} lastTick=$age resolved=${resolved.get()} unresolved=${unresolved.get()} basisRefused=${basisRefused.get()} " +
             "noCandidate8144=${noCandidate8144.get()} notPumpSwap8144=${notPumpSwap8144.get()} rpcUnanswered8144=${rpcUnanswered8144.get()} " +
-            "subErrors8144=${subErrors8144.get()} subResent8144=${subResent8144.get()} lastError8144=$lastError8144 benched8191=${benched8191.get()} resolveGate8144[${resolveGate8144.line8144()}] " +
+            "subErrors8144=${subErrors8144.get()} subResent8144=${subResent8144.get()} lastError8144=$lastError8144 benched8191=${benched8191.get()} resolveGate8144[${resolveGate8144.line8144()}] graduatedGate9729[${graduatedGate9729.line8144()}] curveStillTrading9729=${curveStillTrading9729.get()} " +
             "pairedPools9109=${pairedPools9109.get()} poolAccountTicks9109=${poolAccountTicks9109.get()} effectiveQuoteApplied9109=${effectiveApplied9109.get()} pairedUnpriced9109=${pairedUnpriced9109.get()}"
     }
 }

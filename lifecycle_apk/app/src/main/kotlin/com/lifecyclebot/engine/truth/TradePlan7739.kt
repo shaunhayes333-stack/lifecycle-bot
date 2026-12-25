@@ -164,6 +164,14 @@ object TradePlan7739 {
      * third-party candles. A 4H-seeded history no longer reads as zero bars.
      */
     private fun barsFrom(ts: TokenState, nowMs: Long, entry8317: Boolean = false): List<Bar> {
+        // V5.0.9729 — one decision reads one chart: each lane's plan check built the minute bars twice from the same history and marks.
+        val key = com.lifecyclebot.engine.cortex.LanePlaybook7907.passKey9689(ts)
+        if (key == 0L) return buildBars9729(ts, nowMs, entry8317)
+        val metric = if (entry8317) com.lifecyclebot.engine.DecisionAnswers9727.Metric.ENTRY_BARS else com.lifecyclebot.engine.DecisionAnswers9727.Metric.PLAN_BARS
+        return com.lifecyclebot.engine.DecisionAnswers9727.of(metric, ts.mint, ts, key, nowMs) { buildBars9729(ts, nowMs, entry8317) }!!
+    }
+
+    private fun buildBars9729(ts: TokenState, nowMs: Long, entry8317: Boolean): List<Bar> {
         val hist = if (ts.candleTimeframeMinutes > 1) emptyList() else historyBars7739(ts, nowMs)
         // V5.0.7951 — the token's one-minute history seeds its mark tape at first sight, so
         // the bars outlive a provider re-seed clearing ts.history and (MarkBarsStore7951) a restart.

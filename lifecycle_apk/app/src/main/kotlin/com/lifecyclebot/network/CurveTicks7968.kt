@@ -57,6 +57,10 @@ object CurveTicks7968 {
     private val liveSince9371 = ConcurrentHashMap<String, Long>()
     /** V5.0.9371 — the time since which [mint]'s curve account has streamed without a break, or null. */
     fun liveSince9371(mint: String): Long? = liveSince9371[mint]
+
+    private val quiet9729 = AccountQuiet9729()
+    /** V5.0.9729 — the time through which a read of [mint]'s curve at [readAtMs] is known unchanged ([AccountQuiet9729]); 0 = not known. */
+    fun unchangedSince9729(mint: String, readAtMs: Long): Long = if (open) quiet9729.holdsThrough(readAtMs, mint) else 0L
     private val mintBySub = ConcurrentHashMap<Int, String>()
     private val nextId = AtomicInteger(1)
     private val wsEndpointAttempt8079 = AtomicInteger(0)
@@ -97,6 +101,9 @@ object CurveTicks7968 {
         if (!price.isFinite() || price <= 0.0) return null
         return price to (if (supply > 0.0) price * supply / 1e6 else 0.0)
     }
+
+    /** Pure: does this bonding-curve account state the curve complete (byte 48, the pump.fun IDL)? */
+    internal fun completed9729(b: ByteArray): Boolean = b.size >= 49 && b[48].toInt() != 0
 
     /** BotService.wireExternalStreams: where ticks go and which Helius key to use. */
     fun start7968(key: () -> String, cb: (mint: String, priceSol: Double, mcapSol: Double) -> Unit) {
@@ -190,9 +197,11 @@ object CurveTicks7968 {
             }
             override fun onMessage(webSocket: WebSocket, text: String) {
                 val m9453 = com.lifecyclebot.engine.AllocMeter9261.begin9263(); try {   // V5.0.9453 — this handler's own allocation, metered
+                val arrived9729 = System.currentTimeMillis()
                 // V5.0.8066 — metered like every Helius stream (2 credits per 0.1 MB).
                 try { com.lifecyclebot.engine.truth.HeliusCreditEconomy7881.meterWs("CURVE_TICKS", text.length) } catch (_: Throwable) {}
                 try { handle(text) } catch (_: Throwable) {}
+                quiet9729.message(arrived9729)   // after the message is filed: it may be a coin's own change
                 } finally { com.lifecyclebot.engine.AllocMeter9261.end9263("WS_CURVE_TICKS_9453", m9453) }   // V5.0.9453
             }
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) { failures.incrementAndGet(); closed(webSocket) }
@@ -213,6 +222,7 @@ object CurveTicks7968 {
     }
 
     private fun closed(s: WebSocket) {
+        if (ws === s) quiet9729.ended()
         if (ws === s) { ws = null; open = false; liveSince9371.clear() }
     }
 
@@ -228,6 +238,7 @@ object CurveTicks7968 {
     private fun unsubscribe(mint: String) {
         lastReserves8252.remove(mint)
         liveSince9371.remove(mint)
+        quiet9729.unsubscribed(mint)
         val sub = subByMint.remove(mint) ?: return
         mintBySub.remove(sub)
         ws?.send(JSONObject().put("jsonrpc", "2.0").put("id", nextId.getAndIncrement()).put("method", "accountUnsubscribe")
@@ -259,14 +270,23 @@ object CurveTicks7968 {
                 return
             }
             subByMint[mint] = sub; mintBySub[sub] = mint
+            quiet9729.subscribed(mint, System.currentTimeMillis())
             liveSince9371.putIfAbsent(mint, System.currentTimeMillis())   // V5.0.9371 — every trade of this curve now reaches here
             return
         }
         if (o.optString("method") != "accountNotification") return
         val p = o.optJSONObject("params") ?: return
         val mint = mintBySub[p.optInt("subscription", -1)] ?: return
+        quiet9729.changed(mint, System.currentTimeMillis())
         val data = p.optJSONObject("result")?.optJSONObject("value")?.optJSONArray("data") ?: return
         val bytes = try { java.util.Base64.getDecoder().decode(data.optString(0)) } catch (_: Throwable) { return }
+        // V5.0.9729 — the frame that says this curve is complete was dropped here (decode7968 answers null for it), so a held
+        // coin stayed "on its curve" to every reader and its pool was not looked for. It is the graduation itself.
+        if (completed9729(bytes)) {
+            try { com.lifecyclebot.engine.truth.TokenFacts.markGraduated(mint, "CURVE_ACCOUNT_COMPLETE") } catch (_: Throwable) {}
+            try { com.lifecyclebot.engine.TicketRetry8327.onVerifiedMigration8385(mint, System.currentTimeMillis()) } catch (_: Throwable) {}
+            return
+        }
         // V5.0.9108 — the curve's token side (the same for every quote asset)
         try { com.lifecyclebot.engine.truth.CurveProgress9108.fromAccount9108(bytes)?.let { (v, r) -> com.lifecyclebot.engine.truth.CurveProgress9108.note9108(mint, v, r) } } catch (_: Throwable) {}
         // V5.0.9106 — a paired curve's account holds raw units of its own quote asset, not lamports

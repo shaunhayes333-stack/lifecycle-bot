@@ -54,14 +54,15 @@ object ToolkitSignalSheet {
     // V5.0.7481 — this is telemetry idempotency, not trading authority.
     // Keep a bounded timestamped cache aligned with the causal-funnel horizon
     // instead of an unbounded lifetime set.
-    private val deskStageOnce7481 = ConcurrentHashMap<String, Long>()
+    private val deskStageOnce7481 = com.lifecyclebot.engine.truth.NativeTable9729()   // V5.0.9729 — stage identity -> when, outside the heap
+    init { com.lifecyclebot.engine.truth.NativeMemory9729.holder("deskStages") { deskStageOnce7481.bytes() } }
     private const val DESK_STAGE_TTL_MS_7481 = 1_800_000L
     private const val DESK_STAGE_SOFT_CAP_7481 = 48_000
     private val deskStagePruneAt7481 = java.util.concurrent.atomic.AtomicLong(0L)
 
     private fun firstDeskStage7481(key: String): Boolean {
         val now = System.currentTimeMillis()
-        val prior = deskStageOnce7481.putIfAbsent(key, now)
+        val prior = deskStageOnce7481.putIfAbsent(key, now).takeIf { it != com.lifecyclebot.engine.truth.NativeTable9729.ABSENT }
         if (prior != null && now - prior <= DESK_STAGE_TTL_MS_7481) return false
         if (prior != null) {
             // Expired telemetry identity: atomically refresh it. The canonical
@@ -74,14 +75,8 @@ object ToolkitSignalSheet {
             deskStagePruneAt7481.compareAndSet(deskStagePruneAt7481.get(), now)
         ) {
             val cutoff = now - DESK_STAGE_TTL_MS_7481
-            deskStageOnce7481.entries.removeIf { it.value < cutoff }
-            if (deskStageOnce7481.size > DESK_STAGE_SOFT_CAP_7481) {
-                val overflow = deskStageOnce7481.size - DESK_STAGE_SOFT_CAP_7481
-                deskStageOnce7481.entries
-                    .sortedBy { it.value }
-                    .take(overflow)
-                    .forEach { deskStageOnce7481.remove(it.key, it.value) }
-            }
+            deskStageOnce7481.removeIf { it < cutoff }
+            deskStageOnce7481.keepLargest(DESK_STAGE_SOFT_CAP_7481)   // the newest stay
             try { PipelineHealthCollector.labelInc("DESK_STAGE_DEDUPE_CACHE_PRUNED_7481") } catch (_: Throwable) {}
         }
         return true
@@ -1848,7 +1843,7 @@ object ToolkitSignalSheet {
         if (l.isBlank()) return false
         val now = System.currentTimeMillis()
         val terminated = listOf("EXEC", "EXEC_REFUSED").any { st ->
-            deskStageOnce7481["$l|$st|$attemptId"]?.let { now - it <= DESK_STAGE_TTL_MS_7481 } == true
+            deskStageOnce7481.get("$l|$st|$attemptId").let { it != com.lifecyclebot.engine.truth.NativeTable9729.ABSENT && now - it <= DESK_STAGE_TTL_MS_7481 }
         }
         if (terminated) return false
         val ticket9551 = ExecutableOpenGate.ticketForAttempt(attemptId)

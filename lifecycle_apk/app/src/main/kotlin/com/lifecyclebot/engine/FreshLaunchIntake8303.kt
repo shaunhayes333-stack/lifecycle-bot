@@ -62,6 +62,20 @@ object FreshLaunchIntake8303 {
     fun youngWitnessed9455(pumpMint: Boolean, createBirthMs: Long?, nowMs: Long): Boolean =
         pumpMint && createBirthMs != null && createBirthMs > 0L && nowMs - createBirthMs in -CLOCK_SKEW_MS_8303..HOT_WINDOW_MS_8303
 
+    /**
+     * Pure (V5.0.9729 §A_COIN_CALLED_FOR_A_DECISION_IS_NOT_COLD): 25 Dec report, 84 min live — 985 coins handed to the fast lane
+     * by the heard clock (and 88 by their print milestones or their own curve read) were parked here as "nobody trades it", and
+     * 1,213 of the 1,690 coins first heard on an executed trade never got a lane's answer. The print that made the coin heard
+     * was filed to the launch database, never to the volume this park reads; the birth of a coin heard mid-life has no create
+     * witness, so the fresh-launch exemption could not see it either; and paper mode never parks, so paper judged coins live
+     * did not. A coin one of these paths called for a decision is judged when its own curve holds money ([liquidityUsd] at
+     * least a dollar: somebody bought it). An empty curve still waits for its first buyer. Every later gate is unchanged.
+     */
+    fun calledForDecision9729(source: String, liquidityUsd: Double): Boolean =
+        liquidityUsd.isFinite() && liquidityUsd >= 1.0 && source.trim().uppercase() in CALLED_9729
+
+    private val CALLED_9729 = setOf("HEARD_NUDGE_9079", "LAUNCH_PRINTS_8942", "CHAIN_CURVE_READ_8951", "SURVIVOR_RELOOK_9582")
+
     /** Pure: fewer than [perMin] fresh creates went hot in the minute before [nowMs]. */
     fun budgetOpen8303(recentHotMs: Collection<Long>, nowMs: Long, perMin: Int = HOT_PER_MIN_8303): Boolean =
         recentHotMs.count { nowMs - it in 0L until MINUTE_MS_8303 } < perMin

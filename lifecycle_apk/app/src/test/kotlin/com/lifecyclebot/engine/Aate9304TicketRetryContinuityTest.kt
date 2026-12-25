@@ -68,7 +68,8 @@ class Aate9304TicketRetryContinuityTest {
             executableMarkPriceUsd6613 = 1.0, expiresAtMs6613 = System.currentTimeMillis() + 90_000L)
         private val tickets = map<ExecutableOpenGate.ExecutionIntent>(ExecutableOpenGate, "executionTickets")
         private val intents = map<ExecutableOpenGate.ExecutionIntent>(ExecutableOpenGate, "activeExecutionIntents6519")
-        private val stages = map<Long>(ToolkitSignalSheet, "deskStageOnce7481")
+        private val stages = ToolkitSignalSheet::class.java.getDeclaredField("deskStageOnce7481").apply { isAccessible = true }
+            .get(ToolkitSignalSheet) as com.lifecyclebot.engine.truth.NativeTable9729
         private val tokens = BotService.status.tokens
         private val intentKey = "LIVE:$mint:9"
         init {
@@ -89,7 +90,7 @@ class Aate9304TicketRetryContinuityTest {
         }
         fun removeToken() { synchronized(tokens) { tokens.remove(mint) } }
         fun restoreToken() { synchronized(tokens) { tokens[mint] = token } }
-        fun terminalRecorded(): Boolean = stages.containsKey("CORE|EXEC_REFUSED|$attempt")
+        fun terminalRecorded(): Boolean = stages.contains("CORE|EXEC_REFUSED|$attempt")
         override fun close() {
             TicketRetry8327.resetForTests8327()
             poolField.set(TicketRetry8327, priorPool)

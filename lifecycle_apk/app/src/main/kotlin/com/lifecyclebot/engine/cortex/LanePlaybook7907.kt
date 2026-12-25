@@ -906,7 +906,7 @@ object LanePlaybook7907 {
         return (nowMs - poolOpenedAtMs) / 60_000.0
     }
 
-    private fun passKey9689(ts: TokenState): Long {
+    internal fun passKey9689(ts: TokenState): Long {
         val base = try { inputKey8084(ts) } catch (_: Throwable) { 0L }
         if (base == 0L) return 0L
         val gen = try { com.lifecyclebot.engine.BotRuntimeController.currentGeneration() } catch (_: Throwable) { 0L }

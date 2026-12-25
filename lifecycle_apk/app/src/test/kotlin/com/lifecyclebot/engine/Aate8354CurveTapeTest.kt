@@ -101,7 +101,8 @@ class Aate8354CurveTapeTest {
         assertTrue(HeliusCurveTape8354.onTradeEvent8354(ev, "sigKept8354", t0))
         // exactly what a PumpPortal frame wrote: the reserves (price, real SOL -> the 8346 tick) and one executed print
         assertTrue(CurveReserves7951.known7951(MINT))
-        assertEquals(11.5, CurveReserves7951.realSolIfActive8046(MINT, System.currentTimeMillis())!!, 1e-9)
+        assertEquals(11.5, CurveReserves7951.realSolIfActive8046(MINT, t0)!!, 1e-9)
+        assertNull("V5.0.9729 — a trade is as old as the chain says, not as new as its arrival", CurveReserves7951.realSolIfActive8046(MINT, System.currentTimeMillis()))
         val prints = TradeTape8100.prints8128(MINT, t0, 600_000L)
         assertEquals(1, prints.size)
         assertEquals(41.5 / 775_000_000.0, prints[0].priceSol, 1e-18)
@@ -339,15 +340,15 @@ class Aate8354CurveTapeTest {
 
     @Test fun aKeptTradeWritesWhatAPumpPortalFrameWroteAndThe8346HookStillFires() {
         val c = src("network/HeliusCurveTape8354.kt")
-        assertTrue(c.contains("CurveReserves7951.noteFrame7951(mint, ev.virtualSol, ev.virtualTokens)"))
+        assertTrue(c.contains("CurveReserves7951.noteFrame7951(mint, ev.virtualSol, ev.virtualTokens, tradeAt9729, byTrade9729 = true)"))
         assertTrue(c.contains("LaunchEvidence8136.dedupKey8136(mint, sig, ev.user, ev.isBuy, ev.sol, ev.virtualSol, ev.virtualTokens)"))
-        assertTrue(c.contains("PumpFunWS.emitHeliusCurve8354(mint, priceSol, mcapSol, ev.isBuy, ev.user, ev.sol, vSolIn8952)"))   // V5.0.8952
+        assertTrue(c.contains("PumpFunWS.emitHeliusCurve8354(mint, priceSol, mcapSol, ev.isBuy, ev.user, ev.sol, vSolIn8952, tradeAt9729)"))   // V5.0.8952; V5.0.9729 — with the trade's chain time
         assertTrue(c.contains("mint, priceSol, ev.sol, ev.tokens, ev.isBuy, SRC_HELIUS_CURVE_8354,"))
         assertTrue(c.contains("pool = com.lifecyclebot.engine.truth.TradeTape8100.VENUE_CURVE_8285, signature = sig,"))
         // the frame path's reserve write carries the 8346 liquidity tick (CurveReserves7951 is the one writer both feeds share)
         assertTrue(src("engine/truth/CurveReserves7951.kt").contains("LiquidityTruth8037.onCurveObserved8346(mint, real8346, fromAccount = false, atMs = atMs)"))  // superseded: no atMs — V5.0.8551 the frame's own time
         // the mark names its source on BotService's callback (a ThreadLocal set only around the Helius emission)
-        assertTrue(src("engine/BotService.kt").contains("applyPumpTradeMark7278(mint, priceSol, mcapSol, com.lifecyclebot.network.PumpFunWS.currentMarkSource8354())"))
+        assertTrue(src("engine/BotService.kt").contains("applyPumpTradeMark7278(mint, priceSol, mcapSol, com.lifecyclebot.network.PumpFunWS.currentMarkSource8354(), observedAtMs9729 = com.lifecyclebot.network.PumpFunWS.currentMarkAt9729())"))
         assertEquals("PUMP_PORTAL_TRADE_WS_7278", PumpFunWS.currentMarkSource8354())
         assertFalse(PumpFunWS.caresAbout8354(MINT))   // not held, not a launch, not setup-watched: the socket's bookkeeping does not care
     }

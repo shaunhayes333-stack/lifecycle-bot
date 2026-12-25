@@ -636,13 +636,15 @@ object HeliusCurveTape8354 {
         try { com.lifecyclebot.engine.truth.CurveProgress9108.note9108(mint, ev.virtualTokens, ev.realTokens, PumpSwapTape8307.eventMs8307(ev.timestampSec, nowMs), receivedMs = nowMs) } catch (_: Throwable) {}
         // V5.0.9106 — a paired curve's event states its own virtual and real reserves, already valued in SOL at its quote
         //    asset's chain rate: filed as the curve's reading (the 30-SOL arithmetic of a frame never runs on it)
-        try {
+        // V5.0.9729 — the trade's own chain second, and only when nothing later is known about this curve (0 = older)
+        val tradeAt9729 = com.lifecyclebot.engine.truth.CurveReserves7951.tradeAt9729(mint, PumpSwapTape8307.eventMs8307(ev.timestampSec, nowMs), nowMs)
+        if (tradeAt9729 > 0L) try {
             if (ev.quote8952 != QuoteTruth8952.SOL && ev.realSol.isFinite() && ev.realSol >= 0.0)
-                com.lifecyclebot.engine.truth.CurveReserves7951.noteAccount7951(mint, ev.virtualSol, ev.virtualTokens, ev.realSol, converted9106 = true)
+                com.lifecyclebot.engine.truth.CurveReserves7951.noteAccount7951(mint, ev.virtualSol, ev.virtualTokens, ev.realSol, tradeAt9729, converted9106 = true, byTrade9729 = true)
             // V5.0.9726 — a held Mayhem coin's real SOL is what the event states, never its rewritten virtual side less 30
             else if (ev.mayhem9726 == true && ev.realSol.isFinite() && ev.realSol >= 0.0)
-                com.lifecyclebot.engine.truth.CurveReserves7951.noteAccount7951(mint, ev.virtualSol, ev.virtualTokens, ev.realSol)
-            else com.lifecyclebot.engine.truth.CurveReserves7951.noteFrame7951(mint, ev.virtualSol, ev.virtualTokens)
+                com.lifecyclebot.engine.truth.CurveReserves7951.noteAccount7951(mint, ev.virtualSol, ev.virtualTokens, ev.realSol, tradeAt9729, byTrade9729 = true)
+            else com.lifecyclebot.engine.truth.CurveReserves7951.noteFrame7951(mint, ev.virtualSol, ev.virtualTokens, tradeAt9729, byTrade9729 = true)
         } catch (_: Throwable) {}
         // V5.0.8859 — does this print start where the coin's last one ended? (the curve's own proof of a quiet stretch; measured)
         try {
@@ -696,7 +698,7 @@ object HeliusCurveTape8354 {
             // consumers subtract (they read raised = vSol - 30); its virtual reserves are not a 30-SOL curve's
             val vSolIn8952 = if (ev.quote8952 == QuoteTruth8952.SOL) ev.virtualSol
                 else (if (ev.realSol.isFinite() && ev.realSol >= 0.0) ev.realSol else 0.0) + PumpFunWS.PUMP_INITIAL_VIRTUAL_SOL_7744
-            try { PumpFunWS.emitHeliusCurve8354(mint, priceSol, mcapSol, ev.isBuy, ev.user, ev.sol, vSolIn8952) } catch (_: Throwable) {}
+            try { PumpFunWS.emitHeliusCurve8354(mint, priceSol, mcapSol, ev.isBuy, ev.user, ev.sol, vSolIn8952, tradeAt9729) } catch (_: Throwable) {}
             heliusPrints.incrementAndGet()
             try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc(if (ev.isBuy) "CURVE_TAPE_PRINT_BUY_8354" else "CURVE_TAPE_PRINT_SELL_8354") } catch (_: Throwable) {}
         }

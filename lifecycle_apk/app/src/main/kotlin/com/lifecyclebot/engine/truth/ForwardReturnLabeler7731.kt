@@ -1834,6 +1834,7 @@ object ForwardReturnLabeler7731 {
             try { PipelineHealthCollector.labelInc("FORWARD_LABELER_PENDING_FULL_7731") } catch (_: Throwable) {}
             return
         }
+        var frozenRow9729: Pair<Obs, org.json.JSONObject>? = null
         val ageMs = cellAgeMs8208(ts, nowMs)
         // V5.0.8164 — the hydrated depth (curve / chain / map), not the raw tick field: an unread tick on a curve coin
         // charged every label the 20% unknown-depth impact, and those labels refused whole stages as PROVEN_LOSING.
@@ -1905,10 +1906,15 @@ object ForwardReturnLabeler7731 {
                 try { it.edge8537?.let { e -> PocketFunnel9125.decision9125(it.mint, e.raw.liq, e.raw.ageMin, e.pred, nowMs) } } catch (_: Throwable) {}
                 it.age9002 = try { CanonicalTokenBirthTime7440.resolvedAgeMinutes(ts, nowMs) ?: Double.NaN } catch (_: Throwable) { Double.NaN }
                 it.mode9347 = SetupBand9342.modeOf9347(ts, nowMs)
-                it.flow8924 = try { ResearchRows8877.flowJson8924(com.lifecyclebot.engine.market.BuyerFlow8666.readForLearning9056(ts.mint, nowMs)) } catch (_: Throwable) { "" }
-                it.precursor9049 = try { ResearchRows8877.precursor9049(it.mint, l, it.atMs, it.edge8537, it.flow8924, ts.decisionCharts9097, observationMode9059) } catch (_: Throwable) { "" }
-                if (labelCost8534.second && liq > 0.0 && it.precursor9049.isNotEmpty()) try {
-                    SharedRunnerLab9051.enroll9098(it.mint,l,it.atMs,basisMark8571,it.labelRecipe9043,it.costPct,it.precursor9049)
+                var flow9729 = ""
+                it.flow8924 = try { ResearchRows8877.flowJson8924(com.lifecyclebot.engine.market.BuyerFlow8666.readForLearning9056(ts.mint, nowMs)) } catch (_: Throwable) { "" }.also { f -> flow9729 = f }
+                val row9729 = try { ResearchRows8877.precursor9049(it.mint, l, it.atMs, it.edge8537, flow9729, ts.decisionCharts9097, observationMode9059) } catch (_: Throwable) { "" }
+                it.precursor9049 = row9729
+                // V5.0.9729 — the row is read once here for the runner lab and the grade record; both unpacked and parsed it again.
+                val parsed9729 = if (row9729.isEmpty()) null else try { org.json.JSONObject(row9729) } catch (_: Throwable) { null }
+                if (parsed9729 != null) frozenRow9729 = it to parsed9729
+                if (labelCost8534.second && liq > 0.0 && parsed9729 != null) try {
+                    SharedRunnerLab9051.enroll9098(it.mint,l,it.atMs,basisMark8571,it.labelRecipe9043,it.costPct,parsed9729)
                 } catch (_: Exception) { PipelineHealthCollector.labelInc("RUNNER_ENROLL_FAILED_9098") }
                 it.liqUsd8539 = liq  // V5.0.8539
                 it.entryLiq7997 = if (ts.lastLiquidityUsd.isFinite() && ts.lastLiquidityUsd > 0.0) ts.lastLiquidityUsd else 0.0
@@ -1926,7 +1932,8 @@ object ForwardReturnLabeler7731 {
         // V5.0.7955 — the setup this decision is traded as keys its exit profile (classify is cached by the capture above).
         try { pending[key]?.setup7955 = com.lifecyclebot.engine.ExitProfile7955.entrySetup7955(ts, l, nowMs) } catch (_: Throwable) {}
         pending[key]?.takeIf { it.atMs == nowMs }?.let { o ->
-            val frozen = o.precursor9049.takeIf { it.isNotEmpty() }?.let { org.json.JSONObject(it) } ?: org.json.JSONObject()
+            val frozen = frozenRow9729?.takeIf { it.first === o }?.second
+                ?: o.precursor9049.takeIf { it.isNotEmpty() }?.let { org.json.JSONObject(it) } ?: org.json.JSONObject()
             val setup = rowSetup9013(l, o.setup7955, o.deskSetup9013)
             o.runMode9492 = when (frozen.optString("mode9286")) {
                 "LIVE" -> "LIVE"

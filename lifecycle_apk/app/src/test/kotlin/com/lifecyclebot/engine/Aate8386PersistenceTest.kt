@@ -84,13 +84,13 @@ class Aate8386PersistenceTest {
         val method = Cortex7885::class.java.getDeclaredMethod("snapshotEncoder8386", Boolean::class.javaPrimitiveType)
         method.isAccessible = true
         @Suppress("UNCHECKED_CAST")
-        val encode = method.invoke(Cortex7885, false) as () -> MutableMap<String, String>
+        val encode = method.invoke(Cortex7885, false) as () -> MutableMap<String, CharSequence>
         assertFalse(Thread.holdsLock(Cortex7885))
         val blobs = encode()
-        val pending = blobs.entries.first { it.key.startsWith("CORTEX_PENDING_") }.value
+        val pending = blobs.entries.first { it.key.startsWith("CORTEX_PENDING_") }.value.toString()
         val root = JSONObject(pending)
         assertTrue(root.has("dict")); assertTrue(root.has("p")); assertTrue(root.has("g8013")); assertTrue(root.has("bound8076"))
-        val model = JSONObject(blobs.entries.first { it.key.startsWith("CORTEX_7885_") }.value)
+        val model = JSONObject(blobs.entries.first { it.key.startsWith("CORTEX_7885_") }.value.toString())
         assertEquals(model.getLong("snapshotGeneration8386"), root.getLong("snapshotGeneration8386"))
         assertNotNull(root.getJSONArray("p")); assertNotNull(root.getJSONArray("g8013"))
     }

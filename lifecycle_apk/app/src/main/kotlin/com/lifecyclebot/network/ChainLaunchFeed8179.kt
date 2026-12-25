@@ -1120,9 +1120,11 @@ object ChainLaunchFeed8179 {
                 mint, signature, ev.user, ev.isBuy, ev.sol, ev.virtualSol, ev.virtualTokens,
             )
             if (com.lifecyclebot.engine.truth.LaunchEvidence8136.noteSwap8136(mint, key)) tradeSwapsNew.incrementAndGet()
-            if (ev.virtualSol > 0.0 && ev.virtualTokens > 0.0) {
-                com.lifecyclebot.engine.truth.CurveReserves7951.noteAccount7951(mint, ev.virtualSol, ev.virtualTokens, ev.realSol,
-                    converted9106 = ev.quote8952 != QuoteTruth8952.SOL)   // V5.0.9106 — a paired event's amounts are already SOL
+            val now9729 = System.currentTimeMillis()
+            val tradeAt9729 = com.lifecyclebot.engine.truth.CurveReserves7951.tradeAt9729(mint, PumpSwapTape8307.eventMs8307(ev.timestampSec, now9729), now9729)
+            if (ev.virtualSol > 0.0 && ev.virtualTokens > 0.0 && tradeAt9729 > 0L) {
+                com.lifecyclebot.engine.truth.CurveReserves7951.noteAccount7951(mint, ev.virtualSol, ev.virtualTokens, ev.realSol, tradeAt9729,
+                    converted9106 = ev.quote8952 != QuoteTruth8952.SOL, byTrade9729 = true)   // V5.0.9106 — a paired event's amounts are already SOL
                 tradeReserves.incrementAndGet()
             }
         } catch (_: Throwable) {}

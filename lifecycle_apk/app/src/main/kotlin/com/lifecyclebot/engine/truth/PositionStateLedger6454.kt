@@ -124,7 +124,12 @@ object PositionStateLedger6454 {
         if (!canonicalOpenLive7146(positionId)) return false
         val mint = try { CanonicalPositionAuthority6441.getPosition(positionId)?.mint } catch (_: Throwable) { null } ?: return false
         val job = try { com.lifecyclebot.engine.sell.SellJobRegistry.get(mint) } catch (_: Throwable) { null }
-        val activeTx9682 = job != null && (
+        // V5.0.9729 — a job that waits on a signature the ledger proved dead is not an active transaction
+        val deadTx9729 = job != null && (job.status == com.lifecyclebot.engine.sell.SellJobStatus.CONFIRMING ||
+            job.status == com.lifecyclebot.engine.sell.SellJobStatus.VERIFYING ||
+            job.status == com.lifecyclebot.engine.sell.SellJobStatus.CLOSING_UNKNOWN) &&
+            com.lifecyclebot.network.SignedTxLedger8085.sellDead9729(mint, job.signature)
+        val activeTx9682 = job != null && !deadTx9729 && (
             job.status == com.lifecyclebot.engine.sell.SellJobStatus.BUILDING ||
                 job.status == com.lifecyclebot.engine.sell.SellJobStatus.BROADCASTING ||
                 job.status == com.lifecyclebot.engine.sell.SellJobStatus.CONFIRMING ||
@@ -132,7 +137,7 @@ object PositionStateLedger6454 {
                 job.status == com.lifecyclebot.engine.sell.SellJobStatus.CLOSING_UNKNOWN
             )
         if (activeTx9682) return false
-        val dead = job != null && (
+        val dead = deadTx9729 || job != null && (
             job.status == com.lifecyclebot.engine.sell.SellJobStatus.FAILED_FINAL ||
                 job.status == com.lifecyclebot.engine.sell.SellJobStatus.FAILED_RETRYABLE
             )

@@ -9,7 +9,10 @@ class Aate7481BoundedDeskStageDedupeTest {
 
     @Test fun stage_dedupe_is_bounded_and_timestamped() {
         val s = src()
-        assertTrue(s.contains("deskStageOnce7481 = ConcurrentHashMap<String, Long>()"))
+        // V5.0.9729 — the same timestamped cache, held outside the heap: expired keys go, then only the newest [soft cap] stay
+        assertTrue(s.contains("deskStageOnce7481 = com.lifecyclebot.engine.truth.NativeTable9729()"))
+        assertTrue(s.contains("deskStageOnce7481.removeIf { it < cutoff }"))
+        assertTrue(s.contains("deskStageOnce7481.keepLargest(DESK_STAGE_SOFT_CAP_7481)"))
         assertTrue(s.contains("DESK_STAGE_TTL_MS_7481 = 1_800_000L"))
         assertTrue(s.contains("DESK_STAGE_SOFT_CAP_7481 = 48_000"))
         assertTrue(s.contains("DESK_STAGE_DEDUPE_CACHE_PRUNED_7481"))

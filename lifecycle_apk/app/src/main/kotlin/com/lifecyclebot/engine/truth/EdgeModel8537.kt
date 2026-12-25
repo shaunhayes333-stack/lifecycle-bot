@@ -632,7 +632,23 @@ object EdgeModel8537 {
     fun phaseOf8553(ageMin: Double): String = if (ageMin.isFinite() && ageMin > 30.0) "MATURE" else "UNKNOWN_AGE"
 
     /** V5.0.8610 — PocketLedger8610.verdict8610: the same observation the ledger learned from, read now. */
-    fun rawFor8610(ts: TokenState, laneRaw: String, nowMs: Long): Raw = rawOf(ts, laneRaw, Double.NaN, nowMs)
+    fun rawFor8610(ts: TokenState, laneRaw: String, nowMs: Long): Raw = uncosted9729(ts, laneRaw, nowMs)
+
+    /**
+     * V5.0.9729 — the coin's observation is the coin's, not the lane's: about five questions in each of ten lane admissions built it again
+     * (feature copy, learner columns, tape reads). One decision builds it once and every lane reads it under its own name, while the
+     * coin's inputs, score and source stand.
+     */
+    private fun uncosted9729(ts: TokenState, laneRaw: String, nowMs: Long): Raw {
+        val key = com.lifecyclebot.engine.cortex.LanePlaybook7907.passKey9689(ts)
+        if (key == 0L) return rawOf(ts, laneRaw, Double.NaN, nowMs)
+        val stamp = ((key * 31 + (ts.lastV3Score ?: Int.MIN_VALUE)) * 31 + ts.entryScore.toRawBits()) * 31 +
+            ts.source.ifBlank { ts.tokenMap.sourceScanner }.hashCode()
+        val shared = com.lifecyclebot.engine.DecisionAnswers9727.of(com.lifecyclebot.engine.DecisionAnswers9727.Metric.OBSERVATION,
+            ts.mint, ts, stamp, nowMs) { rawOf(ts, laneRaw, Double.NaN, nowMs) }!!
+        val own = lane(laneRaw)
+        return if (shared.lane == own) shared else shared.copy(lane = own)
+    }
 
     /** V5.0.9069 — CatchHead9069: the same observation at the entry's cost, as the dataset row it trained on recorded it. */
     fun rawCosted9069(ts: TokenState, laneRaw: String, costPct: Double, nowMs: Long): Raw = rawOf(ts, laneRaw, costPct, nowMs)

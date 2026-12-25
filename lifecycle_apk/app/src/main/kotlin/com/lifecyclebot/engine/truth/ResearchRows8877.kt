@@ -475,12 +475,13 @@ object ResearchRows8877 {
         // V5.0.9121 — the whole scoring stack at the decision (unified components, V4, Cortex), within the frozen size
         try {
             ScoreLedger9121.snapshot9121(mint, lane, atMs)?.let { sc ->
-                if (o.toString().length + sc.toString().length < 3_900) o.put("sc9121", sc)
+                val room9729 = 3_900 - o.toString().length
+                if (sc.toString().length < room9729) o.put("sc9121", sc)
                 else {
                     val native = JSONObject()
                     for (k in listOf("native.score", "native.scaleMax", "native.setup", "native.signalAt", "native.eligible", "native.confidence", "v4.fragility"))
                         if (sc.has(k)) native.put(k, sc.get(k))
-                    if (native.length() > 0 && o.toString().length + native.toString().length < 3_900)
+                    if (native.length() > 0 && native.toString().length < room9729)
                         o.put("sc9121", native)
                 }
                 Unit
@@ -497,13 +498,17 @@ object ResearchRows8877 {
         val stack = com.lifecyclebot.engine.cortex.CortexCoinStack9287.describe(mint,mode,atMs)
         if (stack.length() > 0) o.put("stack9287",stack)
         o.put("nativeGrade9286",com.lifecyclebot.engine.cortex.CortexCombiner9122.read(o))
-        if (o.toString().length > 4096) o.remove("charts9097")
-        val frozen = o.toString().takeIf { it.length <= 4096 } ?: JSONObject().apply {
+        // V5.0.9729 — written once: the row went to text here three times, whole, to learn its length.
+        var text9729 = o.toString()
+        if (text9729.length > 4096) { o.remove("charts9097"); text9729 = o.toString() }
+        val frozen = text9729.takeIf { it.length <= 4096 } ?: JSONObject().apply {
             for (k in listOf("v","assetId","lane","atMs","rawPresent","pred","v3","liq","mcap","cost",
                 "mode9286","cortexRecipe9286","nativeGrade9286","stack9287")) if (o.has(k)) put(k,o.get(k))
         }.toString()
-        try { SharedRunnerLab9051.prediction(o)?.let { o.put("shadow9051",it) } } catch (_: Exception) {}
-        return o.toString().takeIf { it.length <= 4096 } ?: frozen
+        val shadow9729 = try { SharedRunnerLab9051.prediction(o) } catch (_: Exception) { null } ?: return frozen
+        // A new last field: the text already written, with the field appended as the writer would.
+        val field9729 = JSONObject().put("shadow9051", shadow9729).toString()
+        return (text9729.dropLast(1) + "," + field9729.substring(1)).takeIf { it.length <= 4096 } ?: frozen
     }
 
     internal fun validPrecursor9049(raw: String, mint: String, lane: String, atMs: Long): String {

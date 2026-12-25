@@ -1919,6 +1919,19 @@ object HostWalletTokenTracker {
         return closed
     }
 
+    /**
+     * V5.0.9729 — a sell signature on the coin's row is not proof THIS lot is gone: a partial's signature, or one whose sale
+     * failed on chain, stays on the row. While the canonical book still owns live tokens of the coin and no two providers have
+     * read zero, the row stays open (the sale's own receipt closes the lot). 25 Dec, Stake: the row was closed with the whole
+     * bag in the wallet and its stop was then refused as already closed.
+     */
+    private fun soldBySignatureOnly9729(p: TrackedTokenPosition): Boolean =
+        signatureOnlyClose9729(p.zeroBalanceConfirmedByTwoProviders,
+            com.lifecyclebot.engine.truth.AccountingIntegrity7948.canonicalLiveOpen7948(p.mint))
+
+    internal fun signatureOnlyClose9729(zeroByTwoProviders: Boolean, canonicalLiveOpen: Boolean): Boolean =
+        !zeroByTwoProviders && canonicalLiveOpen
+
     fun reapZeroBalanceGhosts(): Int {
         val now = System.currentTimeMillis()
         var reaped = 0
@@ -1983,6 +1996,7 @@ object HostWalletTokenTracker {
                     "NO_CURRENT_HELD_PROOF ${p.symbol ?: p.mint.take(6)} no independent zero/sell finality")
                 continue
             }
+            if (soldBySignatureOnly9729(p)) continue
             p.status = PositionStatus.CLOSED
             p.uiAmount = 0.0
             p.activeSellAttemptId = null
@@ -2136,6 +2150,10 @@ object HostWalletTokenTracker {
             markNoCurrentHeldProof(p, "SELL_FINALITY_REJECTED_SIG_FLAG_WITHOUT_SIGNATURE:$reason")
             save()
             return null
+        }
+        if (soldBySignatureOnly9729(p)) {   // before the row's amount is touched
+            try { PipelineHealthCollector.labelInc("TRACKER_SIGNATURE_CLOSE_REFUSED_LOT_OPEN_9729") } catch (_: Throwable) {}
+            return null   // nothing else changes: a sale in progress keeps its lease
         }
         // Defensive: only act on genuinely-empty rows. V5.9.1585: when the
         // live reconciler explicitly passes WALLET_BALANCE_ZERO, that observation

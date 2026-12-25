@@ -26,7 +26,8 @@ object PumpMints9105 {
     private const val CAP_9105 = 100_000
     private const val FILE_9105 = "pump_mints_9105.txt"
     private const val SAVE_EVERY_MS_9105 = 10L * 60_000L
-    private val known = ConcurrentHashMap<String, Long>()
+    private val known = com.lifecyclebot.engine.truth.AddressMap9729()   // V5.0.9729 — 51,703 mints as 32 bytes each, not text nodes
+    init { com.lifecyclebot.engine.truth.NativeMemory9729.holder("pumpMints") { known.bytes() } }
     private val confirmed = AtomicLong(0L)
     private val bySource = ConcurrentHashMap<String, AtomicLong>()
     @Volatile private var savedAtMs = 0L
@@ -35,24 +36,24 @@ object PumpMints9105 {
     /** Is [mint] vouched for by the pump.fun program (suffix-less coins included)? */
     fun known9105(mint: String): Boolean {
         if (!loaded) loadSoon9105()
-        return known.containsKey(mint.trim())
+        return known.contains(mint.trim())
     }
 
     /** The pump.fun program (or PumpPortal's "pump" pool) vouched for [mint] at [nowMs] through [source]. */
     fun confirm9105(mint: String, source: String, nowMs: Long = System.currentTimeMillis()) {
         val m = mint.trim()
         if (m.length !in 32..44) return
-        if (known.put(m, nowMs) == null) {
+        if (known.put(m, nowMs) == com.lifecyclebot.engine.truth.AddressMap9729.ABSENT) {
             confirmed.incrementAndGet()
             bySource.computeIfAbsent(source) { AtomicLong(0L) }.incrementAndGet()
-            if (known.size > CAP_9105) prune9105()
+            if (known.size() > CAP_9105) prune9105()
         }
         if (loaded && nowMs - savedAtMs >= SAVE_EVERY_MS_9105) save9105(nowMs)
     }
 
     private fun prune9105() {
-        val cut = known.values.sorted().let { it[it.size - CAP_9105 * 4 / 5] }
-        known.entries.removeIf { it.value < cut }
+        val cut = known.values().also { it.sort() }.let { it[(it.size - CAP_9105 * 4 / 5).coerceAtLeast(0)] }
+        known.retain { it >= cut }
     }
 
     private fun file9105(): java.io.File? = try { com.lifecyclebot.AATEApp.appContextOrNull()?.filesDir?.let { java.io.File(it, FILE_9105) } } catch (_: Throwable) { null }
@@ -62,15 +63,17 @@ object PumpMints9105 {
         val f = file9105() ?: return
         try {
             val tmp = java.io.File(f.parentFile, f.name + ".tmp")
-            tmp.writeText(known.entries.filter { !it.key.endsWith("pump", ignoreCase = true) }.sortedByDescending { it.value }
-                .take(CAP_9105 / 2).joinToString("\n") { "${it.key} ${it.value}" })
+            val rows = ArrayList<Pair<String, Long>>(known.size())
+            known.forEach { m, at -> if (!m.endsWith("pump", ignoreCase = true)) rows.add(m to at) }
+            rows.sortByDescending { it.second }
+            tmp.bufferedWriter().use { w -> for (i in 0 until minOf(rows.size, CAP_9105 / 2)) { if (i > 0) w.write("\n"); w.write("${rows[i].first} ${rows[i].second}") } }
             if (!tmp.renameTo(f)) tmp.delete()
         } catch (_: Throwable) {}
     }
 
     /** V5.0.9701 — the registry as it stands, for a lab job (the saved file is up to ten minutes old and holds half of it). */
     internal fun exportFor9701(f: java.io.File) {
-        f.bufferedWriter().use { w -> for ((m, at) in known) { w.write(m); w.write(" "); w.write(at.toString()); w.write("\n") } }
+        f.bufferedWriter().use { w -> known.forEach { m, at -> w.write(m); w.write(" "); w.write(at.toString()); w.write("\n") } }
     }
 
     /** V5.0.9701 — in the lab process only: exactly the trading process's registry; this copy is never saved over the real file. */
@@ -78,7 +81,7 @@ object PumpMints9105 {
         val next = HashMap<String, Long>()
         f.forEachLine { l -> val p = l.trim().split(' '); if (p.size == 2) p[1].toLongOrNull()?.let { next[p[0]] = it } }
         loading.set(true); savedAtMs = Long.MAX_VALUE / 2
-        known.keys.retainAll(next.keys); known.putAll(next)
+        known.clear(); for ((m, at) in next) known.put(m, at)
         loaded = true
     }
 
@@ -102,8 +105,9 @@ object PumpMints9105 {
 
     /** Report: how many suffix-less pump.fun coins the program has vouched for, and through which source. */
     fun statusLine9105(): String {
-        val noSuffix = known.keys.count { !it.endsWith("pump", ignoreCase = true) }
-        return "pumpMints9105[known=${known.size} withoutPumpSuffix=$noSuffix confirmed=${confirmed.get()} " +
+        var noSuffix = 0
+        known.forEach { m, _ -> if (!m.endsWith("pump", ignoreCase = true)) noSuffix++ }
+        return "pumpMints9105[known=${known.size()} withoutPumpSuffix=$noSuffix confirmed=${confirmed.get()} " +
             "bySource{${bySource.entries.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" }}}]"
     }
 

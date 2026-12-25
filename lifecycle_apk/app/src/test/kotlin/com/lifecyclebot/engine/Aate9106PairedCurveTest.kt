@@ -84,7 +84,7 @@ class Aate9106PairedCurveTest {
 
     @Test fun everyCurveReaderIsWired() {
         val tape = src("network/HeliusCurveTape8354.kt")
-        assertTrue(tape.contains("CurveReserves7951.noteAccount7951(mint, ev.virtualSol, ev.virtualTokens, ev.realSol, converted9106 = true)"))
+        assertTrue(tape.contains("CurveReserves7951.noteAccount7951(mint, ev.virtualSol, ev.virtualTokens, ev.realSol, tradeAt9729, converted9106 = true, byTrade9729 = true)"))
         assertTrue(tape.contains("QuoteTruth8952.notePair9106(ev.mint, ev.quoteMint8952)"))
         val fan = src("network/ParallelMarkFanout7088.kt")
         assertTrue(fan.contains("val f9106 = QuoteTruth8952.lamportFactor9106(mint)"))
@@ -95,7 +95,7 @@ class Aate9106PairedCurveTest {
         val pools = src("network/PumpSwapPools8750.kt")
         assertTrue(pools.contains("TokenFacts.markGraduated(base, \"PUMPSWAP_MIGRATED_POOL_9106\")"))
         assertTrue(pools.contains("QuoteTruth8952.notePair9106(base, quote)"))
-        assertTrue(src("network/ChainLaunchFeed8179.kt").contains("converted9106 = ev.quote8952 != QuoteTruth8952.SOL)"))
+        assertTrue(src("network/ChainLaunchFeed8179.kt").contains("converted9106 = ev.quote8952 != QuoteTruth8952.SOL, byTrade9729 = true)"))
         assertTrue(src("network/ValidatorMarket8506.kt").contains("converted9106 = trade.quote8952 != QuoteTruth8952.SOL)"))
         val bot = src("engine/BotService.kt")
         assertTrue(bot.contains("CurveReserves7951.realSolFor9106(mint, priceSol) * solUsd)"))

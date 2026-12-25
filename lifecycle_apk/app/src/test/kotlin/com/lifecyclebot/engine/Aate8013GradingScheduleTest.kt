@@ -64,7 +64,8 @@ class Aate8013GradingScheduleTest {
         assertTrue(hour.contains("extended7997.incrementAndGet()"))
         assertTrue(f.contains("o.feats7972 = f[30].split('\\u0002').filter { it.isNotBlank() }"))
         val c = src("engine/cortex/Cortex7885.kt")
-        assertTrue(c.contains("append(\",\\\"g8013\\\":\").append(garr.append(']'))"))
+        // superseded by V5.0.9729 — the graded rows are written straight after the pending rows, before the dictionary both use (restore reads members by name).
+        assertTrue(c.contains("arr.append(\"],\\\"g8013\\\":[\")") && c.indexOf("arr.append(\"],\\\"g8013\\\":[\")") < c.indexOf("gradedRows.forEach { (k, g) ->"))
         assertTrue(c.contains("restoreGraded8013(root, dict, nowMs)"))
     }
 

@@ -156,7 +156,7 @@ object CanonicalFinalizedTradeBus6464 {
         val beforeAck7494 = consumerAcks[name]?.size ?: -1
         val beforeEx7494 = consumerExcluded[name]?.size ?: -1
         val acks = consumerAcks.computeIfAbsent(name) { java.util.Collections.synchronizedSet(HashSet()) }
-        val exclusions = consumerExcluded.computeIfAbsent(name) { java.util.Collections.synchronizedSet(HashSet()) }
+        val exclusions = consumerExcluded.computeIfAbsent(name) { CompactIdMap9729().asSet() }   // V5.0.9729
         // getAll() copies the full preference map. Registration is called again
         // on each ACK/exclusion/retry; durable history only needs hydration once.
         // Registration before the store opens must not latch an empty history.

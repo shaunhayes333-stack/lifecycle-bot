@@ -13,7 +13,7 @@ package com.lifecyclebot.engine
  * is an answer for that same instant only. Prices, quotes, balances and stops are never kept here.
  */
 object DecisionAnswers9727 {
-    enum class Metric { BIRTH, INPUT_KEY, MCAP_SUPPLY, FEATURES, STAGE, ENTRY_FLOW, STAGE_ON_FLOW }
+    enum class Metric { BIRTH, INPUT_KEY, MCAP_SUPPLY, FEATURES, STAGE, ENTRY_FLOW, STAGE_ON_FLOW, OBSERVATION, PLAN_BARS, ENTRY_BARS }
 
     const val INSTANT_MS = 1_000L
     private object Unknown

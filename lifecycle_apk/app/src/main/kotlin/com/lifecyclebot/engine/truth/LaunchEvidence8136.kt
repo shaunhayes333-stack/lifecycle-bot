@@ -46,7 +46,8 @@ object LaunchEvidence8136 {
     private const val MAX_MINTS = 4_000
     internal const val SWAP_COVERAGE_MS_8136 = 5L * 60_000L
 
-    private val seenKeys = ConcurrentHashMap<String, Long>()
+    private val seenKeys = NativeTable9729()   // V5.0.9729 — swap identity -> when, outside the heap
+    init { NativeMemory9729.holder("swapKeys") { seenKeys.bytes() } }
     private val lastSwapAt = ConcurrentHashMap<String, Long>()
     private val lastPriceAt = ConcurrentHashMap<String, Long>()
     private val swaps = AtomicLong(0)
@@ -137,15 +138,15 @@ object LaunchEvidence8136 {
     fun noteSwap8136(mint: String, key: String, atMs: Long = System.currentTimeMillis()): Boolean {
         if (mint.isBlank() || key.isBlank()) return false
         val prior = seenKeys.putIfAbsent(key, atMs)
-        if (prior != null && atMs - prior <= DEDUP_KEEP_MS) {
+        if (prior != NativeTable9729.ABSENT && atMs - prior <= DEDUP_KEEP_MS) {
             duplicates.incrementAndGet()
             return false
         }
-        if (prior != null) seenKeys[key] = atMs
+        if (prior != NativeTable9729.ABSENT) seenKeys.put(key, atMs)
         lastSwapAt[mint] = atMs
         swaps.incrementAndGet()
-        if (seenKeys.size > MAX_DEDUP_KEYS) seenKeys.entries.removeIf { atMs - it.value > DEDUP_KEEP_MS }
-        if (seenKeys.size > MAX_DEDUP_KEYS) seenKeys.clear()
+        if (seenKeys.size() > MAX_DEDUP_KEYS) seenKeys.removeIf { atMs - it > DEDUP_KEEP_MS }
+        if (seenKeys.size() > MAX_DEDUP_KEYS) seenKeys.clear()
         if (lastSwapAt.size > MAX_MINTS) lastSwapAt.entries.removeIf { atMs - it.value > SWAP_COVERAGE_MS_8136 }
         return true
     }

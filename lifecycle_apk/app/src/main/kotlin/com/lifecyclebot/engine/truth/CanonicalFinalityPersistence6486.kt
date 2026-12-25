@@ -133,7 +133,7 @@ object CanonicalFinalityPersistence6486 {
         if (consumer.isBlank() || tradeId.isBlank()) return
         if (migrated8094) {
             val un = acks8094[consumer]?.remove(tradeId) == true
-            val prev = excluded8094.computeIfAbsent(consumer) { java.util.concurrent.ConcurrentHashMap() }.put(IdPool9029.canon9029(tradeId), reason.intern())  // V5.0.8899; V5.0.9029 — and one String per trade id
+            val prev = excluded8094.computeIfAbsent(consumer) { CompactIdMap9729() }.put(IdPool9029.canon9029(tradeId), reason.intern())  // V5.0.8899; V5.0.9029 — and one String per trade id
             if (prev != reason || un) markDirty8094(consumer)
             return
         }
@@ -145,7 +145,7 @@ object CanonicalFinalityPersistence6486 {
     }
 
     fun excludedIds6734(consumer: String): Set<String> {
-        if (migrated8094) return excluded8094[consumer]?.keys?.toSet() ?: emptySet()
+        if (migrated8094) return excluded8094[consumer]?.idSet() ?: emptySet()
         val prefix = EXCLUDED_PREFIX_6734 + consumer + ":"
         return prefs?.all?.asSequence()?.filter { it.key.startsWith(prefix) && it.value is String }
             ?.map { it.key.removePrefix(prefix) }?.toSet() ?: emptySet()
@@ -180,7 +180,7 @@ object CanonicalFinalityPersistence6486 {
     // moves and the prefs path keeps working exactly as before. Finality rows ("final:") stay where they are.
     @Volatile private var migrated8094 = false
     private val acks8094 = java.util.concurrent.ConcurrentHashMap<String, MutableSet<String>>()
-    private val excluded8094 = java.util.concurrent.ConcurrentHashMap<String, java.util.concurrent.ConcurrentHashMap<String, String>>()
+    private val excluded8094 = java.util.concurrent.ConcurrentHashMap<String, CompactIdMap9729>()   // V5.0.9729 — flat rows, no node per exclusion
     // Only the startup migration and then the single flush worker own this index.
     private val persistedConsumers8094 = sortedSetOf<String>()
     private val flushPool8094 by lazy {
@@ -223,7 +223,7 @@ object CanonicalFinalityPersistence6486 {
             check(!com.lifecyclebot.engine.LearningPersistence.readFailed8086(blobKey8094(c)))
             persistedConsumers8094.add(c)
             acks8094.computeIfAbsent(c) { java.util.concurrent.ConcurrentHashMap.newKeySet() }.addAll(a)
-            excluded8094.computeIfAbsent(c) { java.util.concurrent.ConcurrentHashMap() }.putAll(x)
+            excluded8094.computeIfAbsent(c) { CompactIdMap9729() }.putAll(x)
         }
         // 2. the prefs keys still to move
         val moved = ArrayList<String>()
@@ -236,7 +236,7 @@ object CanonicalFinalityPersistence6486 {
                 }
                 k.startsWith(EXCLUDED_PREFIX_6734) && v is String -> {
                     val rest = k.removePrefix(EXCLUDED_PREFIX_6734); val c = rest.substringBefore(':'); val id = rest.substringAfter(':', "")
-                    if (c.isNotBlank() && id.isNotBlank()) { excluded8094.computeIfAbsent(c) { java.util.concurrent.ConcurrentHashMap() }[IdPool9029.canon9029(id)] = v.intern(); moved += k; consumers.add(c) }
+                    if (c.isNotBlank() && id.isNotBlank()) { excluded8094.computeIfAbsent(c) { CompactIdMap9729() }[IdPool9029.canon9029(id)] = v.intern(); moved += k; consumers.add(c) }
                 }
             }
         }

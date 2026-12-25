@@ -91,7 +91,11 @@ class Aate8325CortexLockTest {
         assertTrue(commit.indexOf("blobs.putAll(encode())") in 0 until commit.indexOf("LearningPersistence.commitOnce8090(receipt, blobs)"))
         // V5.0.8386 — encoding happens after the monitor is released: only copies are taken inside synchronized(this).
         val enc = fn("private fun snapshotEncoder8386(", "private fun durableCloseCommitLocked8325(")
-        val locked = enc.substringBefore("val encode: () -> MutableMap<String, String> = {")
+        // superseded by V5.0.9729 — the encoded books may be texts outside the heap, so the map's values are CharSequence.
+        val locked = enc.substringBefore("val encode: () -> MutableMap<String, CharSequence> = {")
+        assertTrue(locked.length < enc.length)
+        // superseded by V5.0.9729 — under memory pressure only, the ledger is written out under the lock instead of being copied whole.
+        assertTrue(locked.contains("if (snapshotEncodesInLock8418(memoryPressure8418())) { CortexLedger7885.ledgerInto9729("))
         // superseded by V5.0.8418 — two encodes are deliberately taken under the monitor: the small shadow ledger (<= 512 rows) and,
         // only under memory pressure (snapshotEncodesInLock8418), the grade book (one copy instead of detach-then-encode). Every
         // other book is still copied under the lock and encoded after it; no store IO is ever done under it.

@@ -2546,7 +2546,7 @@ class Executor(
             //    build). Bounded here; past the bound the local route steps aside and the ladder (its own acceptQuote) sells.
             val preBudget9343 = if (preflighted) null else com.lifecyclebot.network.ExitQuoteBudget7863.begin(budgetMs = LOCAL_PREFLIGHT_MS_9343)
             val preOk9343 = try { preflighted || ProfitExitTruth8163.preflight(ts, reason, tokenUnits, jupiter, releaseLocks = false) } finally { preBudget9343?.close() }
-            if (!preOk9343) { proof.noteSellMiss9206(ts.mint, noRoute = false); return null }
+            if (!preOk9343) { proof.noteSellUnanswered9729(ts.mint); return null }   // V5.0.9729 — the profit check's no is not the route's
             val emergency = com.lifecyclebot.engine.sell.ProtectiveExitClass7807.isEmergency(reason) || isEmergencySellReason(reason)
             PumpLanding8288.prefetchBlockhash8337(wallet)
             // V5.0.9625 — 9624 capture: LOCAL_NOT_BUILT max 10,048 ms and SELL_LOCAL_RESOLVE 4,379 ms ran before the quoted routes were
@@ -2554,7 +2554,8 @@ class Executor(
             //    [LOCAL_SELL_BUILD_BUDGET_MS_9625] or steps aside; nothing is sent from a build that did not answer.
             val b = localSellBuildBounded9625 { localSellBuild9206(ts, wallet, tokenUnits, slipPct, if (urgent) 0.0005 else 0.0001, if (emergency) null else SELL_SLIPPAGE_ABORT_PCT) }
             val built = b?.built
-            if (b == null || built == null) { proof.noteSellMiss9206(ts.mint, noRoute = b?.noRoute == true); return null }
+            if (b == null) { proof.noteSellUnanswered9729(ts.mint); return null }   // V5.0.9729 — no answer in time is not a coin without a route
+            if (built == null) { proof.noteSellMiss9206(ts.mint, noRoute = b.noRoute); return null }
             amm = b.amm
             proof.inc9117("sellBuilt")
             LiveTradeLogStore.log(sellTradeKey, ts.mint, ts.symbol, "SELL", LiveTradeLogStore.Phase.SELL_TX_BUILT,
@@ -2564,13 +2565,13 @@ class Executor(
             if (proof.mustSimulateSell9206()) {
                 val simErr = CostMeter8151.simulateBounded9421(CostMeter8151.SELL_SIM_BUDGET_MS_9421) { jupiter.simulateSwap(tx, wallet.rpcUrl) }   // V5.0.9421 — bounded
                 if (simErr != null && !CostTrim8151.simDefiniteReject8151(simErr)) {   // the simulator did not answer: unproven, so not sent
-                    proof.inc9117("sellSimUnavailable"); proof.noteSellMiss9206(ts.mint, noRoute = false); return null
+                    proof.inc9117("sellSimUnavailable"); proof.noteSellUnanswered9729(ts.mint); return null
                 }
                 proof.noteSellSim9206(simErr, amm)
                 if (simErr != null) {
                     LiveTradeLogStore.log(sellTradeKey, ts.mint, ts.symbol, "SELL", LiveTradeLogStore.Phase.SELL_ROUTE_SKIPPED,
                         "${proof.ROUTE_9206} [$labelTag] simulation refused — the quoted routes sell: ${security.sanitiseForLog(simErr).take(120)}", traderTag = traderTag)
-                    proof.noteSellMiss9206(ts.mint, noRoute = false)
+                    proof.noteSellError9729(ts.mint, simErr, amm)
                     return null
                 }
             }
@@ -2610,7 +2611,7 @@ class Executor(
         } catch (e: Exception) {
             val safe = security.sanitiseForLog(e.message ?: e.javaClass.simpleName)
             if (sent) proof.noteSellChain9206(safe.ifBlank { e.javaClass.simpleName }, amm)
-            proof.noteSellMiss9206(ts.mint, noRoute = false)
+            proof.noteSellError9729(ts.mint, safe, amm)
             LiveTradeLogStore.log(sellTradeKey, ts.mint, ts.symbol, "SELL", LiveTradeLogStore.Phase.SELL_FAILED,
                 "${proof.ROUTE_9206} [$labelTag] failed: ${safe.take(200)} — the quoted routes sell", traderTag = traderTag)
             null
@@ -28750,7 +28751,7 @@ class Executor(
                     val jobDead7793 = job != null && (
                         job.status == com.lifecyclebot.engine.sell.SellJobStatus.FAILED_FINAL ||
                             job.status == com.lifecyclebot.engine.sell.SellJobStatus.FAILED_RETRYABLE)
-                    val txMayLand = job != null && !jobDead7793 && job.status != com.lifecyclebot.engine.sell.SellJobStatus.LANDED && (
+                    val txMayLand = job != null && !jobDead7793 && !com.lifecyclebot.network.SignedTxLedger8085.sellDead9729(ts.mint, job.signature) && job.status != com.lifecyclebot.engine.sell.SellJobStatus.LANDED && (
                         !job.signature.isNullOrBlank() ||
                             job.status == com.lifecyclebot.engine.sell.SellJobStatus.BROADCASTING ||
                             job.status == com.lifecyclebot.engine.sell.SellJobStatus.CONFIRMING ||
@@ -28989,7 +28990,15 @@ class Executor(
                 hostRow.status == HostWalletTokenTracker.PositionStatus.CLOSED_EXTERNALLY_MANUAL_SWAP ||
                 hostRow.status == HostWalletTokenTracker.PositionStatus.SOLD_CONFIRMED
             )
-            if (hostClosed && (hostRow?.uiAmount ?: 0.0) <= 0.0) {
+            // V5.0.9729 — the coin's tracker / close stamp is not this lot's: the canonical row this very attempt just reserved still
+            // holds tokens. 25 Dec, Stake: two unanswered reads ended a -98 % stop here as ALREADY_CLOSED (4.5 s and 18.1 s, its
+            // quantity set to 0) while the wallet held the bag; the sale left at 41 s. Six of twelve protective sells ended here.
+            // A stop goes straight on to its own bounded balance read and the recorded amount (StopBroadcast8363); any other exit
+            // is confirmed below and, unanswered, waits for the balance proof instead of being called closed.
+            val lotStillHeld9729 = com.lifecyclebot.engine.sell.ExitLotProof9645.lotHeld9729(reserved9645)
+            val stopOnHeldLot9729 = lotStillHeld9729 && com.lifecyclebot.engine.sell.SellProof9727.sellsWithoutProofWait9727(reason)
+            if (hostClosed && lotStillHeld9729) try { PipelineHealthCollector.labelInc("SELL_TRACKER_CLOSED_BUT_LOT_HELD_9729") } catch (_: Throwable) {}
+            if (hostClosed && !stopOnHeldLot9729 && (hostRow?.uiAmount ?: 0.0) <= 0.0) {
                 // Confirm with SellAmountAuthority before acting (no-current-held-proof still defers).
                 val resolution = try {
                     com.lifecyclebot.engine.sell.SellAmountAuthority.resolve(ts.mint, wallet)
@@ -29027,7 +29036,7 @@ class Executor(
                         hostRow.status == HostWalletTokenTracker.PositionStatus.SOLD_CONFIRMED ||
                         (hostRow.status == HostWalletTokenTracker.PositionStatus.CLOSED && !hostRow.sellSignature.isNullOrBlank())
                     )
-                    if (ledgerClosed || hostAuthoritativeClosed) {
+                    if ((ledgerClosed || hostAuthoritativeClosed) && !lotStillHeld9729) {
                         try { ts.position = pos.copy(qtyToken = 0.0, pendingVerify = false) } catch (_: Throwable) {}
                         try { PendingSellQueue.remove(ts.mint) } catch (_: Throwable) {}
                         try {

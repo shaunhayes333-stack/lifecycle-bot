@@ -328,7 +328,7 @@ object CandidateAdmission8136 {
         missing.substringBefore(':').trim().uppercase() in CRITICAL_MISSING_8170
 
 
-    internal fun fmt8136(v: Double): String = if (v.isFinite()) "%+.1f".format(v) else "-"
+    internal fun fmt8136(v: Double): String = if (v.isFinite()) (if (v.toRawBits() < 0L) "" else "+") + NetEdge8030.fixedSigned9729(v, 1) else "-"   // V5.0.9729 — "%+.1f" without a Formatter
 
     /** Remove only a classifier's absent liquidity claim when a fresh source supplied that fact.
      * Low-liquidity/sellability refusals remain binding downstream. */
@@ -2575,6 +2575,9 @@ object CandidateAdmission8136 {
             .let { MicroCapHolders9138.gate9138(ts, candidate, it, nowMs) }   // V5.0.9138 — a micro-cap buy needs spread holders
             .let { VerdictLedger9455.bindHeldNo9455(ts, candidate, it, nowMs) }   // V5.0.9455 — a later check's held no is answered once, here
             .let { LaunchEdge9275.gate9275(ts, candidate, it, nowMs) }.also {   // V5.0.9275 — a launch answers for its creator and snipers
+            // V5.0.9729 — a remembered answer (same facts, same evidence) is not a new decision: it was recorded when it was made. Every
+            // repeat wrote its own JSON row and ran two database reads, for ten lanes a pass.
+            if (cached == null) {
             val coinMode = if (FdgGate8365.shadowOnly8393()) "SHADOW" else mode
             val decisionDetail = com.lifecyclebot.engine.cortex.CortexCoinStack9287.describe(ts.mint,coinMode,nowMs).put("terminal",it.terminal.name).put("reason",it.reason)
                 .put("basis",it.basis).put("nativeQualified",candidate.nativeQualified8213)
@@ -2593,6 +2596,7 @@ object CandidateAdmission8136 {
             candidate.edge8537?.let { edge -> number("forecast",edge.predPct) }
             CoinGrades9286.decision(ts.mint,candidate.lane,it.chosenSetup ?: candidate.nativeSetup8213,coinMode,
                 nowMs,"DECISION",version.toString(),decisionDetail)
+            }
             // A held shadow rehearsal must not publish an ADMIT into live sizing, strategy identity or the runner trace.
             if (!FdgGate8365.shadowOnly8393()) {
                 if (it.admitted) PerCoinTruth9256.noteAdmitted9256(ts.mint, nowMs)   // V5.0.9256 — the side every record door is graded against
