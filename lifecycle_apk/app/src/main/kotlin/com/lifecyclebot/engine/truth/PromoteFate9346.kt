@@ -13,7 +13,9 @@ object PromoteFate9346 {
     private val fates = ConcurrentHashMap<String, AtomicLong>()
 
     /** Pure: the end of a promotion that left no watch row. */
-    internal fun fateOf9346(hardReject: String?, pxSol: Double, liqUsd: Double, capUsd: Double): String = when {
+    // V5.0.9730 — a banned Mayhem coin says so (5.0.9729: 278 unexplained priced refusals beside 300 Mayhem intakes refused)
+    internal fun fateOf9346(hardReject: String?, pxSol: Double, liqUsd: Double, capUsd: Double, bannedMayhem: Boolean = false): String = when {
+        bannedMayhem -> "MAYHEM_BANNED"
         !hardReject.isNullOrBlank() -> "HARD_REJECT:" + hardReject.substringBefore(':').take(28)
         !(pxSol > 0.0) -> "NO_PRICE"
         liqUsd.isNaN() -> "NON_PUMP_DEPTH_UNREAD"

@@ -142,7 +142,7 @@ object TokenizedStockTrader {
     private val scope = CoroutineScope(Dispatchers.Default + SupervisorJob() + com.lifecyclebot.engine.AllocOwner9462.of("TokenizedStockTrader"))
     // Exit monitoring must remain schedulable while entry scoring blocks the shared CPU pool.
     // One process-owned thread; stop/start cancels the child job, not this reusable dispatcher.
-    internal val monitorDispatcher8401 = java.util.concurrent.Executors.newSingleThreadExecutor { r ->
+    internal val monitorDispatcher8401 = com.lifecyclebot.util.IdleThreads9728.single { r ->
         Thread(r, "stock-exit-monitor-8401").apply { isDaemon = true }
     }.asCoroutineDispatcher()
     

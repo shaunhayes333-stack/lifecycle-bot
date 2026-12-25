@@ -28,7 +28,7 @@ object LabelClock8442 {
     private val heldForMemory9453 = AtomicLong(0L)
 
     private val exec by lazy {
-        Executors.newSingleThreadScheduledExecutor { r -> Thread(r, "label-clock-8442").apply { isDaemon = true } }
+        com.lifecyclebot.util.SharedClock9730.lane("label-clock-8442")
     }
 
     /** BotService's learning-tick dispatch: the loop is alive. Starts the clock on the first beat. */

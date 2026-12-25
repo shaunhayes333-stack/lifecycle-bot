@@ -1106,6 +1106,14 @@ object CryptoAltTrader {
             ?.let { com.lifecyclebot.data.ConfigStore.load(it) }?.cryptoAltsEnabled == false
     } catch (_: Throwable) { false }
 
+    /**
+     * V5.0.9730 — with the operator's crypto switch off no live crypto buy can follow from this scan (CRYPTO_TOGGLE_OFF_8043
+     * refused 706 of them in one 5.0.9728 run): it is study for the paper twins, and like other study it waits for live
+     * trading while the heap is short ([held], R101). Switched on, or in paper, it runs on its own clock. Open positions are
+     * watched by the monitor loop, which this does not touch.
+     */
+    internal fun studyWaits9730(switchedOff: Boolean, held: () -> Boolean): Boolean = switchedOff && held()
+
     private fun runtimeDisabledReason(): String? {
         if (com.lifecyclebot.engine.BotService.isShuttingDown) return "runtime_stopping"
         // V5.0.3744 — OPERATOR EXPLICIT-ENABLE ESCAPE HATCH (crypto-isolated fix).
@@ -1243,8 +1251,9 @@ object CryptoAltTrader {
                         stop()
                         return@launch
                     }
-                    if (isEnabled.get()) runScanCycle()
-                    else ErrorLogger.debug(TAG, "🪙 Alt trading DISABLED — skipping scan")
+                    if (!isEnabled.get()) ErrorLogger.debug(TAG, "🪙 Alt trading DISABLED — skipping scan")
+                    else if (!studyWaits9730(cryptoToggleOff8043()) {
+                            com.lifecyclebot.engine.LiveFirst9269.holds9453("CRYPTO_STUDY_9730", SCAN_INTERVAL_MS, path = false) }) runScanCycle()
                 } catch (e: CancellationException) { throw e }
                   catch (e: Exception) { ErrorLogger.error(TAG, "Scan cycle error: ${e.message}", e) }
             }

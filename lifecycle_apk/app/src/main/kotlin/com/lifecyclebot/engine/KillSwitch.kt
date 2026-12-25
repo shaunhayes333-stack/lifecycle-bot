@@ -382,6 +382,8 @@ object KillSwitch {
         }
         // V5.0.8188 — the peak's recorded event and rebases come back with it (PeakLedger8188); never revalued here.
         com.lifecyclebot.engine.truth.PeakLedger8188.restore8188(prefs.getString(com.lifecyclebot.engine.truth.PeakLedger8188.EVENT_KEY_8188, null), prefs.getString(com.lifecyclebot.engine.truth.PeakLedger8188.REBASES_KEY_8188, null), prefs.getString(com.lifecyclebot.engine.truth.PeakLedger8188.RECONCILED_KEY_8188, null))
+        // V5.0.9730 — the day's withdrawals come back too, before anything can save an empty list over them.
+        com.lifecyclebot.engine.truth.CapitalDrawdown7948.restoreFlows9730(prefs.getString(com.lifecyclebot.engine.truth.CapitalDrawdown7948.FLOWS_KEY_9730, null), prefs.getString(com.lifecyclebot.engine.truth.CapitalDrawdown7948.INFLOWS_KEY_9730, null))
         com.lifecyclebot.engine.truth.PeakLedger8188.persist8188 = { persistPeak8188(context.applicationContext) }
         com.lifecyclebot.engine.truth.CapitalDrawdown7948.seed7948(peakBalance, peakAt7948)
         // V5.0.8188 — a legacy peak (no recorded components) is RECONCILED against independent witnesses, not reset.
@@ -766,6 +768,8 @@ object KillSwitch {
     private fun putLedger8188(ed: android.content.SharedPreferences.Editor) {
         ed.putString(com.lifecyclebot.engine.truth.PeakLedger8188.EVENT_KEY_8188, com.lifecyclebot.engine.truth.PeakLedger8188.encodedEvent8188())
         ed.putString(com.lifecyclebot.engine.truth.PeakLedger8188.REBASES_KEY_8188, com.lifecyclebot.engine.truth.PeakLedger8188.encodedRebases8188())
+        ed.putString(com.lifecyclebot.engine.truth.CapitalDrawdown7948.FLOWS_KEY_9730, com.lifecyclebot.engine.truth.CapitalDrawdown7948.encodedFlows9730())
+        ed.putString(com.lifecyclebot.engine.truth.CapitalDrawdown7948.INFLOWS_KEY_9730, com.lifecyclebot.engine.truth.CapitalDrawdown7948.encodedInflows9730())
         ed.putString(com.lifecyclebot.engine.truth.PeakLedger8188.RECONCILED_KEY_8188, com.lifecyclebot.engine.truth.PeakLedger8188.encodedReconciled8188())
         com.lifecyclebot.engine.truth.PeakLedger8188.antiRewardHigh8188()?.let { (h, at) -> ed.putFloat(com.lifecyclebot.engine.truth.PeakLedger8188.ARH_HIGH_KEY_8188, h.toFloat()); ed.putLong(com.lifecyclebot.engine.truth.PeakLedger8188.ARH_HIGH_AT_KEY_8188, at) }
     }

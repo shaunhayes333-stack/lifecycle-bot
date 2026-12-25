@@ -19,7 +19,8 @@ class Aate9421SellSimBoundedTest {
 
     @Test fun theWiring() {
         val e = File("src/main/kotlin/com/lifecyclebot/engine/Executor.kt").readText()
-        assertEquals(2, Regex("CostMeter8151\\.simulateBounded9421\\(CostMeter8151\\.SELL_SIM_BUDGET_MS_9421\\)").findAll(e).count())
+        // V5.0.9730: PumpPortal's own sell build is simulated under the same budget (was: the two local builds only)
+        assertEquals(3, Regex("CostMeter8151\\.simulateBounded9421\\(CostMeter8151\\.SELL_SIM_BUDGET_MS_9421\\)").findAll(e).count())
         assertTrue(File("../../docs/DATA_MAP.md").readText().contains("## 5.0.9421."))
     }
 }

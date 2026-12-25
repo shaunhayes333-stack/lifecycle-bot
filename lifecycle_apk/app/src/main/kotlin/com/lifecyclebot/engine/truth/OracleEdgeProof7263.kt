@@ -421,6 +421,14 @@ object OracleEdgeProof7263 {
      */
     fun tier(): Tier = if (try { com.lifecyclebot.engine.RuntimeModeAuthority.isPaper() } catch (_: Throwable) { false }) tier else liveTier7807
 
+    /**
+     * V5.0.9730 (R194) — may the forecast's no end a coin's trade? Its number comes from what other coins did in the same
+     * lane or book, and being right about them on average ([Tier.PROVEN]) does not make it a reading of this coin. So its
+     * no is filed and graded and the coin walks on to the checks that read the coin itself. A recorded hard-safety fact
+     * about the coin is not this question and still refuses at every caller.
+     */
+    fun mayRefuse9730(): Boolean = tier() == Tier.PROVEN && !PerCoinTruth9256.pooledRecordOnly9708
+
     /** V5.0.7807 — the mixed (paper + live) proof tier, for telemetry. */
     fun allModesTier7807(): Tier = tier
 

@@ -55,9 +55,7 @@ object HotLabelCoalescer6626 {
     private const val FLUSH_INTERVAL_MS_6626 = 1_000L
 
     private val scheduler: ScheduledExecutorService by lazy {
-        val exec = Executors.newSingleThreadScheduledExecutor { r ->
-            Thread(r, "HotLabelCoalescer6626-flush").apply { isDaemon = true }
-        }
+        val exec = com.lifecyclebot.util.SharedClock9730.lane("HotLabelCoalescer6626-flush")
         exec.scheduleAtFixedRate(
             { safeFlush6626() },
             FLUSH_INTERVAL_MS_6626, FLUSH_INTERVAL_MS_6626, TimeUnit.MILLISECONDS,

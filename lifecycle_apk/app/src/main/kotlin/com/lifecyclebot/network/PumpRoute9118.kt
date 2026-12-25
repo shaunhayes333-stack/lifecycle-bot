@@ -265,9 +265,14 @@ object PumpRoute9118 {
     @Volatile private var global9118: Pair<Long, Global9118>? = null
 
     private fun accounts(wallet: SolanaWallet, keys: List<String>): List<org.json.JSONObject?> {
-        val r = wallet.tradeRead9258("getMultipleAccounts", org.json.JSONArray().put(org.json.JSONArray().apply { keys.forEach { put(it) } })   // V5.0.9258 — hedged
-            .put(org.json.JSONObject().put("encoding", "base64").put("commitment", "processed")))
-        val v = r.optJSONObject("result")?.optJSONArray("value") ?: return keys.map { null }
+        sellReadUntil9730.get()?.let { until -> return accountsOf9730(keys, wallet.boundedTradeRead9292("getMultipleAccounts", params9730(keys), until - System.currentTimeMillis())) }
+        val r = wallet.tradeRead9258("getMultipleAccounts", params9730(keys))   // V5.0.9258 — hedged
+        return accountsOf9730(keys, r)
+    }
+    private fun params9730(keys: List<String>) = org.json.JSONArray().put(org.json.JSONArray().apply { keys.forEach { put(it) } })
+        .put(org.json.JSONObject().put("encoding", "base64").put("commitment", "processed"))
+    private fun accountsOf9730(keys: List<String>, r: org.json.JSONObject?): List<org.json.JSONObject?> {
+        val v = r?.optJSONObject("result")?.optJSONArray("value") ?: return keys.map { null }
         return keys.indices.map { v.optJSONObject(it) }
     }
     private fun data(o: org.json.JSONObject?): ByteArray? = o?.optJSONArray("data")?.optString(0)?.takeIf { it.isNotBlank() }?.let { Base64.getDecoder().decode(it) }
@@ -371,6 +376,63 @@ object PumpRoute9118 {
             val (_, prev) = hopFor(wallet, chain.first().quote, nowMs) ?: return null   // a non-pump quote (USDC, xStock) has no pump hop
             chain.add(0, prev)
         }
+        keep9730(mint, program, chain, nowMs)
         return program to chain
     }
+
+    // ── V5.0.9730 (R012) §A_STOP_IS_BUILT_FROM_WHAT_THE_PHONE_ALREADY_KNOWS — 25 Dec, CBDKuM: the stop waited 2.5 s for this
+    //    route read, 4.5 s for a quote, then 4 s for a remote build, and was sent 14.2 s after its call; the owner's own sale of
+    //    the same coin, its read answered, was sent in 0.7 s. Nothing in the read is new to a held coin but the reserves, and
+    //    those are streamed: when the node has not answered in [SELL_READ_MS_9730], the sell is built from the route its buy
+    //    (or last sale) resolved and the reserves on file, never older than an exit price may be. ──
+    internal const val SELL_READ_MS_9730 = 1_200L
+    private const val KEPT_MAX_9730 = 256
+    private class Kept9730(val program: String, val hop: Hop9118, val atMs: Long)
+    private val kept9730 = java.util.concurrent.ConcurrentHashMap<String, Kept9730>()
+    private val sellReadUntil9730 = ThreadLocal<Long?>()
+    private val keptUsed9730 = java.util.concurrent.atomic.AtomicLong()
+
+    private fun keep9730(mint: String, program: String, hops: List<Hop9118>, nowMs: Long) {
+        val hop = hops.singleOrNull()?.takeIf { it.quote == PumpLocalTx9117.WSOL_9117 } ?: return
+        if (kept9730.size >= KEPT_MAX_9730 && !kept9730.containsKey(mint)) kept9730.minByOrNull { it.value.atMs }?.let { kept9730.remove(it.key) }
+        kept9730[mint] = Kept9730(program, hop, nowMs)
+    }
+
+    /** Pure: [hop] with these reserves (SOL and coins in UI units; every pump coin has 6 decimals), or null when they are not a state. */
+    internal fun withReserves9730(hop: Hop9118, sol: Double, tokens: Double): Hop9118? {
+        if (!sol.isFinite() || !tokens.isFinite() || sol <= 0.0 || tokens <= 0.0) return null
+        val lamports = (sol * 1e9).toLong(); val raw = (tokens * 1e6).toLong()
+        return when (hop) {
+            is Hop9118.Curve -> hop.curve.let { c -> Hop9118.Curve(hop.base, hop.quote, PumpLocalTx9117.Curve9117(raw, lamports, c.realTokens, false,
+                c.mayhem, c.cashback, c.quoteMint, c.creatorFeeBps, c.realQuote), hop.baseProgram, hop.curveBaseAmount, hop.global) }
+            is Hop9118.Pool -> Hop9118.Pool(hop.base, hop.quote, hop.pool, hop.state, raw, lamports, hop.baseProgram)
+        }
+    }
+
+    /** The kept route of a held coin on its present reserves; null when the coin moved venue or no read is fresh enough. */
+    private fun fromFile9730(mint: String, nowMs: Long): Pair<String, List<Hop9118>>? {
+        val k = kept9730[mint] ?: return null
+        val maxAge = com.lifecyclebot.engine.truth.HeldHotMarkAuthority7419.RESERVE_MARK_MAX_AGE_MS_8198
+        val hop = when (k.hop) {
+            is Hop9118.Curve -> com.lifecyclebot.engine.truth.CurveReserves7951.activeExitObservation(mint, nowMs, maxAge)
+                ?.let { withReserves9730(k.hop, it.virtualSol, it.virtualTokens) }
+            is Hop9118.Pool -> com.lifecyclebot.engine.truth.OnChainDepth8038.freshRead8198(mint, maxAge, nowMs)
+                ?.takeIf { it.pool == k.hop.pool }?.let { withReserves9730(k.hop, it.vaultSol, it.baseTokens) }
+        } ?: return null
+        return k.program to listOf(hop)
+    }
+
+    /** [resolve9118] for a sale: a held coin whose route and reserves are on file does not wait longer than [SELL_READ_MS_9730] for the node. */
+    internal fun resolveSell9730(wallet: SolanaWallet, mint: String): Pair<String, List<Hop9118>>? {
+        if (fromFile9730(mint, System.currentTimeMillis()) == null) return resolve9118(wallet, mint)
+        sellReadUntil9730.set(System.currentTimeMillis() + SELL_READ_MS_9730)
+        val read = try { resolve9118(wallet, mint) } catch (_: Exception) { null } finally { sellReadUntil9730.remove() }
+        if (read != null || lastResolveNoRoute9206()) return read
+        return fromFile9730(mint, System.currentTimeMillis())?.also {
+            keptUsed9730.incrementAndGet()
+            try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("LOCAL_SELL_FROM_KEPT_ROUTE_9730") } catch (_: Throwable) {}
+        }
+    }
+    fun line9730(): String = "sellRouteOnFile9730{kept=${kept9730.size} used=${keptUsed9730.get()} rule=a held coin's sale is built from its kept route " +
+        "and streamed reserves when the node has not answered in ${SELL_READ_MS_9730} ms}"
 }

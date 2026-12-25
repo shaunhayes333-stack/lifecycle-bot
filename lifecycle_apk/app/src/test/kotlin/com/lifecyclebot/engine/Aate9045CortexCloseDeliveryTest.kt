@@ -158,7 +158,7 @@ class Aate9045CortexCloseDeliveryTest {
         init {
             worker.submit {}.get(10, TimeUnit.SECONDS)
             assertTrue("the isolated store fixture must begin without another fixture's pending grades", savedSets.getValue("uncommittedCloseGrades8198").isEmpty())
-            assertTrue("canceled close timers must leave the actual worker queue", (worker as ScheduledThreadPoolExecutor).removeOnCancelPolicy)
+            assertTrue("canceled close timers must leave the actual worker queue", com.lifecyclebot.util.SharedClock9730.dropsCancelled(worker))
             write(LearningPersistence, "db", store.database)
             write(LearningPersistence, "importAwaitingRestart8086", false)
             unreadable.clear(); readFailures.clear()

@@ -275,7 +275,7 @@ object AuthorityTable8887 {
     private val runs = AtomicLong(0L)
     private val failures = AtomicLong(0L)
     @Volatile private var started = false
-    private val exec = Executors.newSingleThreadScheduledExecutor { r -> Thread(r, "authority-8887").apply { isDaemon = true } }
+    private val exec = com.lifecyclebot.util.SharedClock9730.lane("authority-8887")
 
     private fun key(lane: String, factor: String, value: String) = "${lane.trim().uppercase()}|$factor|$value"
 

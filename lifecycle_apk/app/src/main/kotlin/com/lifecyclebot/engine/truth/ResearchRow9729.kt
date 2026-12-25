@@ -30,6 +30,35 @@ internal class ResearchRow9729 private constructor(private val line: String, pri
     private fun plain(from: Int, to: Int): Boolean { for (p in from until to) if (line[p] == '\\') return false; return true }
     private fun digits(from: Int, to: Int): Boolean { for (p in from until to) if (line[p] !in '0'..'9') return false; return true }
 
+    /**
+     * The number written at [from] until [to], or NaN when it is not one written plainly. Up to fifteen digits and a power of
+     * ten no greater than 10^22 divide to the same double the full parse gives, and nothing is created on the way.
+     */
+    private fun number(from: Int, to: Int): Double {
+        val neg = line[from] == '-'
+        val first = if (neg) from + 1 else from
+        if (first >= to || line[first] !in '0'..'9') return Double.NaN
+        if (line[first] == '0' && first + 1 < to && line[first + 1] != '.') return Double.NaN
+        var m = 0L; var digits = 0; var after = -1
+        for (p in first until to) {
+            val c = line[p]
+            when {
+                c in '0'..'9' -> { m = m * 10 + (c - '0'); if (m != 0L) digits++; if (after >= 0) after++; if (digits > 15) return written(from, to) }
+                c == '.' && after < 0 -> after = 0
+                else -> return written(from, to)
+            }
+        }
+        if (after == 0 || after > 22 || m == 0L && neg) return Double.NaN
+        val v = if (after > 0) m / TEN[after] else m.toDouble()
+        return if (neg) -v else v
+    }
+
+    private fun written(from: Int, to: Int): Double {
+        for (p in from until to) line[p].let { if (!(it in '0'..'9' || it == '.' || it == '-' || it == '+' || it == 'e' || it == 'E')) return Double.NaN }
+        val v = line.substring(from, to).toDoubleOrNull() ?: return Double.NaN
+        return if (v.isInfinite() || v == 0.0) Double.NaN else v
+    }
+
     private fun value(i: Int): Any {
         nested?.get(i)?.let { return it }
         val from = spans[i * 4 + 2]; val to = spans[i * 4 + 3]
@@ -40,6 +69,10 @@ internal class ResearchRow9729 private constructor(private val line: String, pri
             for (p in from until to) v = v * 10 + (line[p] - '0')
             return if (v <= Int.MAX_VALUE) v.toInt() else v
         }
+        if (first == 'n' && to - from == 4 && line.startsWith("null", from)) return NULL
+        if (first == 't' && to - from == 4 && line.startsWith("true", from)) return true
+        if (first == 'f' && to - from == 5 && line.startsWith("false", from)) return false
+        if (first == '0' && to - from == 1) return 0
         val read = JSONTokener(line.substring(from, to)).nextValue()
         if (first == '{' || first == '[') (nested ?: arrayOfNulls<Any?>(fields).also { nested = it })[i] = read
         return read
@@ -54,7 +87,16 @@ internal class ResearchRow9729 private constructor(private val line: String, pri
     override fun opt(name: String?): Any? = if (full) super.opt(name) else if (name == null) null else at(name).let { if (it < 0) null else value(it) }
     override fun get(name: String): Any = if (full) super.get(name) else at(name).let { if (it < 0) super.get(name) else value(it) }
     override fun has(name: String?): Boolean = if (full) super.has(name) else name != null && at(name) >= 0
-    override fun isNull(name: String?): Boolean = opt(name).let { it == null || it === NULL }
+    override fun isNull(name: String?): Boolean {
+        if (full || name == null) return opt(name).let { it == null || it === NULL }
+        val i = at(name)
+        return i < 0 || line[spans[i * 4 + 2]] == 'n' && value(i) === NULL
+    }
+    override fun optDouble(name: String?): Double = optDouble(name, Double.NaN)
+    override fun optDouble(name: String?, fallback: Double): Double {
+        val i = if (full || name == null) -1 else at(name)
+        return if (i < 0) super.optDouble(name, fallback) else number(spans[i * 4 + 2], spans[i * 4 + 3]).let { if (it.isNaN()) super.optDouble(name, fallback) else it }
+    }
     override fun length(): Int { unpack(); return super.length() }
     override fun keys(): MutableIterator<String> { unpack(); return super.keys() }
     override fun names(): org.json.JSONArray? { unpack(); return super.names() }
@@ -68,6 +110,7 @@ internal class ResearchRow9729 private constructor(private val line: String, pri
     override fun toString(indentFactor: Int): String { unpack(); return super.toString(indentFactor) }
 
     companion object {
+        private val TEN = DoubleArray(23).also { it[0] = 1.0; for (i in 1..22) it[i] = it[i - 1] * 10.0 }
         private val work = ThreadLocal.withInitial { IntArray(4 * 96) }
 
         /** [line] as a row, or as the full parse reads it when it is not one plain object of plainly named fields. */

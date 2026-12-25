@@ -171,6 +171,11 @@ object CostTrim8151 {
 
     // ── simulation before send ──
 
+    /** Pure (V5.0.9730): the chain itself refused this build. A simulator that did not answer (its own error) refuses nothing. */
+    // A node behind the one that gave us the blockhash does not know it yet: not a refusal. A build over the wire limit can never land.
+    fun buildRefused9730(simErr: String?): Boolean = simErr != null && !simErr.contains("blockhash", true) &&
+        (simDefiniteReject8151(simErr) || (simErr.startsWith("RPC error:") && simErr.contains("too large", true)))
+
     /** Pure: a JupiterApi.simulateSwap reply that proves the transaction would fail (not an unavailable simulator). */
     fun simDefiniteReject8151(err: String?): Boolean =
         err != null && err.startsWith("Simulate failed:") && !err.startsWith("Simulate failed: null")
@@ -410,6 +415,7 @@ object CostMeter8151 {
             java.util.concurrent.ArrayBlockingQueue<Runnable>(16),
             java.util.concurrent.ThreadFactory { r -> Thread(r, "cost-sim-8151").apply { isDaemon = true } },
             java.util.concurrent.ThreadPoolExecutor.AbortPolicy())
+            .also { com.lifecyclebot.util.IdleThreads9728.release(it) }
     }
 
     // V5.0.9421 §A_SELLS_SIMULATION_HAS_A_CLOCK — the decision-to-fill study (bank exec trace, last 100 sell legs: p50 6.4 s,

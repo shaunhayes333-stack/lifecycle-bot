@@ -1826,7 +1826,7 @@ class MainActivity : AppCompatActivity() {
     // a dedicated background thread; only the final string post stays
     // on Main.
     private val pipelineTileBgExecutor: java.util.concurrent.ExecutorService by lazy {
-        java.util.concurrent.Executors.newSingleThreadExecutor { r ->
+        com.lifecyclebot.util.IdleThreads9728.single { r ->
             Thread(r, "PipelineTileSnapshot").apply { isDaemon = true }
         }
     }

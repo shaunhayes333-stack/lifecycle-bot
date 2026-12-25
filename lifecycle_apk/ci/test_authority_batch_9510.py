@@ -42,6 +42,8 @@ def main():
     put('AuthorityTable8887', current)
     if 'ResearchRow9729' in current:
         put('ResearchRow9729', read('engine/truth/ResearchRow9729.kt'))
+    if 'SharedClock9730' in current:
+        put('SharedClock9730', read('util/SharedClock9730.kt'))
     put('LegacyAuthorityTable9509', old.replace('object AuthorityTable8887 {', 'object LegacyAuthorityTable9509 {', 1))
     for name in ['ResearchEvidence9043','ResearchAsset9085','LabelEvidence8386','ForwardLabelRecipe9043',
                  'ForwardLabelCost','RunnerProof9154','ResearchLineReader9291']:
