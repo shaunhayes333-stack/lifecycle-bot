@@ -11885,3 +11885,23 @@ Before: `ChartDirection9607.waveOfCoin9735` built a list of up to 800 print obje
 After: `waveOf9735` walks the tape itself back from the newest print under its lock (`TradeTape8100.onTape9737`), copies nothing, and stops at the end of the flow window unless the coin has buyers ahead and may be at its top. A coin already waiting on its direction is not read for its wave. The answers are the same: Aate9735NotHighFlatOrDyingTest compares both readings on 20,000 made-up tapes.
 
 Evidence: the device test of 5.0.9735 ended the app four times, and that of 5.0.9736 (same code) twice, on `global reference table overflow` in Android 11's compiler queue. 5.0.9733 met the same overflow once and passed. That the copied lists caused the extra ones is not proven; no entry, exit, stake or safety rule changed and the device test is not relaxed. No phone has run this build.
+
+## 5.0.9738. A coin is judged on its own fresh read, paired coins are reviewed, and the old scorer weighting is back (R227)
+
+Owner, 26 December 2026: "I want the old good trading behaviour and scoring integrated into the current build", "its not buying the paired tokens", "I need a build i can test".
+
+Before, each found in the code against the 5.0.9736 phone report:
+
+- A chart approval up to 15 s old could stand over a fresh "no buyers" or "at the top" read of the same coin.
+- A later print on another pool changed which earlier prints a coin's read saw; the second-look counter reset on a fixed minute boundary.
+- A runner pick could be judged on a later pick's price or market type for the same mint.
+- Eight lanes' setup record (`SetupBand9342`) learned the one-hour price after the lane's own exit had already fired.
+- `RunnerHunter9230.reviewClosed9499` returned for every paired coin and every pump.fun coin without the pump suffix. Of the 30 paired coins named in the 9736 report none could be reviewed.
+- `LaunchWindow9292.collectWindowTrade` decoded opening trades through the live quote rate, which is refused for an event over 15 s old, so a paired coin's opening buyers were never counted and it waited on `LAUNCH_FACTS_WAIT_9275` (HTZMw8: first qualified at 0.0000067, refused there, high 0.0000311).
+- `UnifiedScorer` skipped the layer weighting for every Solana coin in all three scoring paths. APK 8076, 8096, 8098, 8114, 8117 and 8200 all carry the same scorer file and applied it.
+
+After: the fresh read decides; picks carry their own price and market; the setup record learns the lane's exit; a paired or suffix-less pump.fun coin is reviewed when its quote asset has a rate under 60 s old and is not Mayhem; opening buyers are counted from token amounts (`ChainLaunchFeed8179.openingTrade`), no price read; the weighting is applied from settled outcomes per mode and lane (`SealedLayerTrust`), clamped 0.7 to 1.5, from 20 outcomes for an inner layer and 50 for an outer one. It starts empty.
+
+Evidence: 30 of 30 named paired coins eligible with a fresh quote, 0 with an expired quote, 0 when marked Mayhem. Old and current entry planner agree on 1,975 of 1,985 replayed reads. 1,093 unit tests pass. Checked and not changed: extending the breakout review past two minutes (9 signals at 2 to 10 minutes, mean -5.1 % after cost); taking runner-hunter paired picks out of shadow (51 picks, -13.3 %).
+
+Limits: no phone report for this build. No backtest shows the weighting or the paired review making money. Still open: 5,343 of 11,396 quote-rate asks found no rate; `NO_CREATE_HEARD_9348` 884 and `CREATE_RECOVERED` 422 unread launch facts in 390 s; exits inside five seconds; wallet reconciliation of the 60 unmatched lots; memory.

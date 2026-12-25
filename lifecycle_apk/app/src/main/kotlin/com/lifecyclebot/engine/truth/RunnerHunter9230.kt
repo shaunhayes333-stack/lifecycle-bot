@@ -257,6 +257,10 @@ object RunnerHunter9230 {
         internal val dispatchIdentity9311 = savedIdentity9465 ?: pickSequence9311.incrementAndGet()
         /** V5.0.9234 — the pick's bar close in SOL per token (its cap over the 1e9 pump supply). */
         val priceSol9234: Double get() = capSol / SUPPLY
+        // Set only before publication. A later pick, prune or restore cannot change this pick's quote book.
+        internal var pairedAtDispatch = receipt9465?.producer9465?.source == HunterTape9384.Source9465.PAIRED
+            private set
+        internal fun markPairedBeforeSeat() { pairedAtDispatch = true }
     }
 
     /**
@@ -477,22 +481,37 @@ object RunnerHunter9230 {
     // this bar. Do not write picks, opportunities, candidate evidence or prices.
     private fun reviewClosed9499(c: Coin, index: Int) {
         val submit = review9499 ?: return
-        if (index < 1 || c.paired) return
+        if (index < 1) return
         val e = synchronized(c) {
-            if (c.picked || c.bars.lastIndex != index || c.bars[index][0] > 110.0) return
+            if (!ordinaryReviewAvailable(c) || c.bars.lastIndex != index || c.bars[index][0] > 110.0) return
             RunnerReview9499.live.signal(c.mint, c.bornMs, c.bars[index - 1], c.bars[index], System.currentTimeMillis())
         } ?: return
         if (reviewCurrent9499(e, System.currentTimeMillis())) submit(e)
     }
 
+    // A shadow-only model pick is not a trade and must not consume a real breakout review.
+    private fun ordinaryReviewAvailable(c: Coin): Boolean = !c.picked ||
+        (c.paired && c.pick9465?.receipt9465?.dispatched9465 == false && !picks.containsKey(c.mint))
+
+    internal fun marketForReview(mint: String, paired: Boolean, now: Long): Boolean {
+        if (com.lifecyclebot.network.MayhemMark9726.banned(mint)) return false
+        val markets = com.lifecyclebot.network.MarketKey9107
+        val market = markets.of9107(mint)
+        if (!paired) return market == markets.PUMP_SOL || market == markets.PUMP_SOL_NS
+        if (!markets.paired9107(market)) return false
+        val q = com.lifecyclebot.network.QuoteTruth8952
+        val quote = q.quoteMintOf9105(mint) ?: return false
+        // Eligibility to read only. Never use this cached conversion as an order price.
+        return quote != mint && q.pairRate9290(quote, now).let { it.isFinite() && it > 0.0 }
+    }
+
     internal fun reviewCurrent9499(e: RunnerReview9499.Event, now: Long): Boolean {
         if (!e.fresh(now) || RunnerLlm9230.filters9230(e.mint) || activePickAt(e.mint, now) != null) return false
         val c = coins[e.mint] ?: return false
-        if (c.bornMs != e.birth || pairedNow9231(c) ||
-            com.lifecyclebot.network.MarketKey9107.of9107(e.mint) != com.lifecyclebot.network.MarketKey9107.PUMP_SOL) return false
+        if (c.bornMs != e.birth || !marketForReview(e.mint, pairedNow9231(c), now)) return false
         return synchronized(c) {
             val last = c.bars.lastOrNull() ?: return@synchronized false
-            !c.picked && c.bornMs + last[0].toLong() * 1_000L + BAR_MS_9230 == e.close &&
+            ordinaryReviewAvailable(c) && c.bornMs + last[0].toLong() * 1_000L + BAR_MS_9230 == e.close &&
                 last[4] > e.high && (c.open?.get(4) ?: last[4]) > e.high
         }
     }
@@ -505,10 +524,12 @@ object RunnerHunter9230 {
         val p = pick ?: shadowFire9377(mint, c) ?: return reviewClosed9499(c, closed.index)
         if (p.shadow9377 != null) { dispatchPick9377(mint, p); return }
         if (pairedNow9231(c)) {
-            if (!pairedArmed9231()) HunterCoins9570.noteHeld9570(mint, p.atMs, "PAIRED_BOOK_UNARMED")   // recorded first; the pinned return below is unchanged (Aate9564)
-            if (!pairedArmed9231()) { pairedShadowPicks.incrementAndGet(); return }
-            pairedPickMints.add(mint)
-            if (pairedPickMints.size > 5_000) pairedPickMints.clear()
+            if (!pairedArmed9231()) {
+                HunterCoins9570.noteHeld9570(mint, p.atMs, "PAIRED_BOOK_UNARMED")
+                pairedShadowPicks.incrementAndGet()
+                return reviewClosed9499(c, closed.index)
+            }
+            p.markPairedBeforeSeat()
         } else {
             // R155 must apply at seating as well as activePick9311. The pooled
             // producer book is a diagnostic, not another coin's dispatch veto.
@@ -749,8 +770,8 @@ object RunnerHunter9230 {
                     tapeRestored9384.incrementAndGet()
                     c.pick9465?.let { p ->
                         if (System.currentTimeMillis() - p.atMs in 0L..FIRE_WINDOW_MS_9230 && p.receipt9465?.dispatched9465 == true) {
+                            if (c.paired) p.markPairedBeforeSeat()
                             picks.putIfAbsent(s.mint, p) // preserve the original remaining window; do not redispatch
-                            if (c.paired) pairedPickMints.add(s.mint)
                         }
                     }
                 }
@@ -1055,7 +1076,7 @@ object RunnerHunter9230 {
     private val pairedPickRec = Rec9230()
     private val pairedAllRec = Rec9230()
     private val pairedShadowPicks = AtomicLong()
-    private val pairedPickMints: MutableSet<String> = ConcurrentHashMap.newKeySet()
+
 
     private fun pairedNow9231(c: Coin): Boolean {
         if (!c.paired && (try { com.lifecyclebot.network.QuoteTruth8952.nonSol8952(c.mint) } catch (_: Throwable) { false })) c.paired = true
@@ -1122,10 +1143,10 @@ object RunnerHunter9230 {
         if (pick.shadow9377 != null) return false
         val producer = pick.receipt9465?.producer9465
         return synchronized(this) {
-            val rec = if (mint in pairedPickMints || producer?.source == HunterTape9384.Source9465.PAIRED) pairedPickRec
+            val rec = if (pick.pairedAtDispatch) pairedPickRec
                 else if (producer?.source == HunterTape9384.Source9465.SELF) modelRecs9465[modelKey9465(producer)]?.record
                 else shippedBook9468()
-            rec != null && pairedProves9231(rec.n, rec.mean, rec.se)
+            picks[mint] === pick && rec != null && pairedProves9231(rec.n, rec.mean, rec.se)
         }
     }
 
@@ -1146,7 +1167,7 @@ object RunnerHunter9230 {
 
     /** V5.0.9462 — a live SOL-quoted pick's market cap in SOL at its bar's close (the hunter's own witnessed print); else null. */
     fun activePickCapSol9462(mint: String, nowMs: Long = System.currentTimeMillis()): Double? =
-        activePick9311(mint, nowMs)?.takeIf { mint !in pairedPickMints }?.capSol?.takeIf { it.isFinite() && it > 0.0 }
+        activePick9311(mint, nowMs)?.takeIf { !it.pairedAtDispatch }?.capSol?.takeIf { it.isFinite() && it > 0.0 }
 
     private fun pickKey9311(mint: String, pick: Pick9230): String = "$mint|9234|${pick.atMs}|${pick.dispatchIdentity9311}"
 
@@ -1167,11 +1188,12 @@ object RunnerHunter9230 {
     }
 
     /** V5.0.9231: the record [mint]'s pick carries: the paired market's own for a paired pick, else [record9230]. */
-    internal fun recordFor9231(mint: String): DoubleArray {
-        val p = picks[mint]
-        val shadow = picks[mint]?.shadow9377?.let { s -> doubleArrayOf(s.n.toDouble(), s.mean, s.se, s.runRate) }   // V5.0.9377 — a shadow fire's own cell
+    internal fun recordFor9231(mint: String): DoubleArray = recordOfPick(picks[mint])
+
+    private fun recordOfPick(p: Pick9230?): DoubleArray {
+        val shadow = p?.shadow9377?.let { s -> doubleArrayOf(s.n.toDouble(), s.mean, s.se, s.runRate) }   // V5.0.9377 — a shadow fire's own cell
         if (shadow != null) return shadow
-        val model = if (mint in pairedPickMints) synchronized(this) {
+        val model = if (p?.pairedAtDispatch == true) synchronized(this) {
             doubleArrayOf(pairedPickRec.n.toDouble(), pairedPickRec.mean, pairedPickRec.se, if (pairedPickRec.n > 0) pairedPickRec.twoX.toDouble() / pairedPickRec.n else 0.0)
         } else recordProducer9465(p?.receipt9465?.producer9465)
         // V5.0.9561 (R155) — the expected net a pick carries is its own coin's score; the model's record supplies only the spread.
@@ -1183,8 +1205,9 @@ object RunnerHunter9230 {
 
     /** LaneAuthority8577.fireDecision9025: the pick's expected net (net of cost) inside its window, else null. */
     fun fireRecord9230(mint: String, nowMs: Long = System.currentTimeMillis()): Double? {
-        if (!liveFire9230(mint, nowMs)) return null
-        return recordFor9231(mint)[1].takeIf { it.isFinite() && it > 0.0 }
+        val p = activePick9311(mint, nowMs) ?: return null
+        val net = p.shadow9377?.mean ?: p.score
+        return net.takeIf { it.isFinite() && it > 0.0 && picks[mint] === p }
     }
 
     private val served = AtomicLong()
@@ -1192,7 +1215,8 @@ object RunnerHunter9230 {
     fun evidence9230(mint: String, nowMs: Long): CandidateAdmission8136.Evidence8136? {
         val p = picks[mint] ?: return null
         if (activePick9311(mint, nowMs) !== p || !p.decisionPxUsd.isFinite() || p.decisionPxUsd <= 0.0) return null
-        val r = recordFor9231(mint)
+        val r = recordOfPick(p)
+        if (picks[mint] !== p) return null
         served.incrementAndGet()
         return CandidateAdmission8136.Evidence8136(KIND_9230, "runner hunter pick, cap threshold ${p.thrIdx}",
             r[0].toInt(), r[1], r[2], runnerRate = r[3], netOfCost = true, hunterPick = EntryPick(mint, p.atMs, p.decisionPxUsd, p.dispatchIdentity9311))
@@ -1226,7 +1250,10 @@ object RunnerHunter9230 {
      */
     fun bandAnswer9230(pick: EntryPick?, mint: String, execPxUsd: Double, nowMs: Long = System.currentTimeMillis()): Boolean? {
         if (pick == null) return null
-        val ok = pick.mint == mint && activePickAt(mint, nowMs) == pick.atMs &&
+        val active = activePick9311(mint, nowMs)
+        val ok = active != null && pick.mint == mint && active.atMs == pick.atMs &&
+            active.dispatchIdentity9311 == pick.identity9326 && active.decisionPxUsd == pick.priceUsd &&
+            pick.priceUsd.isFinite() && pick.priceUsd > 0.0 &&
             inBand9230(execPxUsd / pick.priceUsd - 1.0)
         (if (ok) bandIn else bandOut).incrementAndGet()
         return ok
@@ -1361,7 +1388,7 @@ object RunnerHunter9230 {
     }
 
     internal fun resetForTest9230() {
-        coins.clear(); picks.clear(); marks.clear(); firstGate.clear(); decided.clear(); pairedPickMints.clear()
+        coins.clear(); picks.clear(); marks.clear(); firstGate.clear(); decided.clear()
         synchronized(this) { (listOf(priorPick9468, pickRec, allRec, pairedPickRec, pairedAllRec, selfPickRec9462, legacyUnknownRec9465) + lagRec9461).forEach {
             it.n = 0; it.sum = 0.0; it.sq = 0.0; it.best = Double.NEGATIVE_INFINITY; it.twoX = 0; it.win25to200 = 0; it.win200plus = 0
             it.targetObserved9465 = 0; it.targetWon25to2009465 = 0; it.targetWon200plus9465 = 0
@@ -1370,7 +1397,7 @@ object RunnerHunter9230 {
     }
 
     internal fun pickForTest9230(mint: String, p: Pick9230) { picks[mint] = p }
-    internal fun pairedPickForTest9231(mint: String, p: Pick9230) { picks[mint] = p; pairedPickMints.add(mint) }
+    internal fun pairedPickForTest9231(mint: String, p: Pick9230) { p.markPairedBeforeSeat(); picks[mint] = p }
     internal fun gradeForTest9230(net: Double, peak: Double) { synchronized(this) { pickRec.add(net, peak) } }
 
     fun statusLine9230(): String {

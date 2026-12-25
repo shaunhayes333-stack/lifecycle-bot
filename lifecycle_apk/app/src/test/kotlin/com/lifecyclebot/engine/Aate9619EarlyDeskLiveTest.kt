@@ -19,6 +19,11 @@ class Aate9619EarlyDeskLiveTest {
     private val t0 = 1_797_600_000_000L
     private val coin = "DeskLiveCoin111111111111111111111111111111pump"
 
+    @Test fun placeholdersAreNotEntryEvents() {
+        for (id in listOf("", "NONE", "no_trigger", " NO_SETUP ", "UNKNOWN"))
+            assertFalse(com.lifecyclebot.engine.cortex.SetupAuthority8535.executable8535(id, null))
+        assertTrue(com.lifecyclebot.engine.cortex.SetupAuthority8535.namedEvent("BREAKOUT"))
+    }
     @Test fun aCoinIsFreshForThirtySecondsAfterAnEngineNamedIt() {
         EarlyDesk9600.resetForTest9600()
         try {

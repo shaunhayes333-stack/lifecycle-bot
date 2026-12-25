@@ -73,6 +73,8 @@ class Aate9230RunnerHunterTest {
         assertEquals(30.0, RunnerHunter9230.fireRecord9230(mint, now)!!, 1e-9)
         val pick = RunnerHunter9230.evidence9230(mint, now)!!.hunterPick!!
         assertNull(RunnerHunter9230.bandAnswer9230(null, mint, 1.3e-5, now))
+        assertEquals(false, RunnerHunter9230.bandAnswer9230(pick.copy(identity9326 = pick.identity9326 + 1L), mint, 1.3e-5, now))
+        assertEquals(false, RunnerHunter9230.bandAnswer9230(pick.copy(priceUsd = 1.1e-5), mint, 1.3e-5, now))
         assertEquals(true, RunnerHunter9230.bandAnswer9230(pick, mint, 1.3e-5, now))
         assertEquals(true, RunnerHunter9230.bandAnswer9230(pick, mint, 0.92e-5, now))
         assertEquals(false, RunnerHunter9230.bandAnswer9230(pick, mint, 1.45e-5, now))

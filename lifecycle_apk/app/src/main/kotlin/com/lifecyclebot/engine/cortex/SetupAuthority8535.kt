@@ -82,7 +82,13 @@ object SetupAuthority8535 {
             breakoutWitness8535(bp, volAccel, txVelocity, chg5m, runup)
 
     /** Pure: the authority a fire of [setup] carries on the observed inputs. */
+    internal fun namedEvent(setup: String?): Boolean = when (setup?.trim()?.uppercase()) {
+        null, "", "NA", "NONE", "NO_TRIGGER", "NO_SETUP", "UNKNOWN" -> false
+        else -> true
+    }
+
     fun authorityOf8535(setup: String, bp: Double, volAccel: Double, txVelocity: Double, chg5m: Double, runup: Double): Authority = when {
+        !namedEvent(setup) -> Authority.SETUP_FORMING
         setup in QUALITY_ONLY_8535 -> Authority.TOKEN_QUALITY
         setup in PARTIAL_ON_UNKNOWN_BP_8535 && !bp.isFinite() -> Authority.SETUP_FORMING
         setup in NEAR_HIGH_8535 && !breakoutWitness8535(bp, volAccel, txVelocity, chg5m, runup) -> Authority.SETUP_FORMING

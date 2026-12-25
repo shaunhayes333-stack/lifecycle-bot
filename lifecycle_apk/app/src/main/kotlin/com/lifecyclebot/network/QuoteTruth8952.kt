@@ -325,8 +325,9 @@ object QuoteTruth8952 {
         val q = quoteOf9105[m]
         val stable = q == ChainLaunchFeed8179.USDC_8179 || q == ChainLaunchFeed8179.USDT_8179
         val dec = if (q == null) null else if (stable) 6 else mintDecimals9101(q)
-        val f = if (q == null || dec == null) null
-            else lamportFactorOf9106(dec, try { PumpSwapTape8307.quoteRate9100(q, "", nowMs) } catch (_: Throwable) { Double.NaN })
+        // Start both independent requests on the first observation. Neither missing input is a price.
+        val rate = if (q == null) Double.NaN else try { PumpSwapTape8307.quoteRate9100(q, "", nowMs) } catch (_: Throwable) { Double.NaN }
+        val f = if (dec == null) null else lamportFactorOf9106(dec, rate)
         (if (f == null) lamportReadsUnpriced9106 else lamportReadsConverted9106).incrementAndGet()
         return f
     }

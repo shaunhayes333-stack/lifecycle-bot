@@ -86,6 +86,18 @@ class Aate9735NotHighFlatOrDyingTest {
         assertEquals("every answer was reached: $seen", 4, seen.count { it.value > 200 })
     }
 
+    @Test fun previousDirectionClearCannotEraseCurrentFlow() {
+        // 9736 report line 1611: D4wKoM at 120s, [60,120] only. No price path inferred.
+        val thin = ChartDirection9607.Wave9735(1, 0.03, 1.88, Double.NaN, Double.NaN)
+        assertEquals(cd.NO_BUYERS_REASON_9735, cd.recheck9735(null, cd.waveWait9735(thin, Double.NaN)))
+        // Same mint, first 60s (four disjoint buckets), sellers behind. Unknown high is not a fake price.
+        val demand = ChartDirection9607.Wave9735(51, 79.98, 66.34, Double.NaN, Double.NaN)
+        assertNull(cd.recheck9735(null, cd.waveWait9735(demand, Double.NaN)))
+        assertEquals(cd.RED_REASON_9607, cd.recheck9735(cd.RED_REASON_9607, null))
+        for (why in listOf(cd.TOP_REASON_9735, cd.SELLERS_REASON_9735, cd.NO_BUYERS_REASON_9735))
+            assertEquals(why, cd.recheck9735(null, why))
+    }
+
     @Test fun noDoorWalksPastIt() {
         for (r in listOf(cd.NO_BUYERS_REASON_9735, cd.SELLERS_REASON_9735, cd.TOP_REASON_9735)) {
             val full = "CANDIDATE_ADMISSION_8136_$r"
@@ -95,7 +107,7 @@ class Aate9735NotHighFlatOrDyingTest {
         }
         val src = File("src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt").readText()
         assertTrue(src.contains("val unheld = wait9607(read, share, pastFirstHour = old) ?: waveWait"))
-        assertTrue(src.contains("?: waveWait?.takeIf { it == SELLERS_REASON_9735 || clearedAgo !in 0L..CLEAR_HOLD_MS_9609 }"))
+        assertTrue(src.contains("val reason = recheck9735(direction, waveWait)"))
         assertFalse("no copy of the tape per admission", src.contains("observedPrints8287("))
     }
 }

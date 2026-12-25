@@ -8,6 +8,16 @@ import org.junit.Test
 /** V5.0.9730 — a withdrawal confirmed before a restart is still a withdrawal after it, not a trading loss. */
 class Aate9730FlowsSurviveRestartTest {
 
+    @Test fun noFutureMovementCanReconcileAnEarlierSnapshot() {
+        val at = 3_900_000_000_000L
+        val c = CapitalDrawdown7948
+        c.restoreFlows9730(c.encodeFlows9730(listOf(at to -0.0663, at+1 to -0.032)),
+            c.encodeFlows9730(listOf(at+1 to 0.0587)))
+        assertEquals(-0.0663, c.flowsSince8136(at, at), 1e-12)
+        assertEquals(0.0, c.inflowsSeenSince9730(at, at), 0.0)
+        assertEquals(0.0587, c.inflowsSeenSince9730(at, at+1), 1e-12)
+    }
+
     @Test fun `a saved withdrawal is counted once in the day it was made`() {
         val dayStart = 4_100_000_000_000L
         val saved = CapitalDrawdown7948.encodeFlows9730(listOf(dayStart + 5_000L to -0.0663, dayStart - 5_000L to -0.01))

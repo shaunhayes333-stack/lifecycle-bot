@@ -14,6 +14,17 @@ import java.util.zip.GZIPInputStream
 
 /** V5.0.9342 — owner, 9 Dec: "per set up bands everywhere". Each lane x setup x cap zone carries its own record. */
 class Aate9342SetupBandTest {
+    @Test fun normalizedLearningAndLookupShareOneMint() {
+        SetupBand9342.resetForTest()
+        try {
+            repeat(20) {
+                SetupBand9342.learn(" express ", "TEST", "id$it", 15000.0, 10.0)
+                SetupBand9342.learn("EXPRESS", "TEST", "id$it", 15000.0, -90.0)
+            }
+            assertEquals(Verdict.PAYS, SetupBand9342.verdictOf("EXPRESS", "TEST", 15000.0))
+            assertEquals(Verdict.UNPROVEN, SetupBand9342.verdictOf("CORE", "TEST", 15000.0))
+        } finally { SetupBand9342.resetForTest() }
+    }
     @Test fun zonesAndThePureVerdict() {
         assertEquals(-1, SetupBand9342.zone(Double.NaN)); assertEquals(-1, SetupBand9342.zone(0.0))
         assertEquals("<5k", SetupBand9342.zoneName(SetupBand9342.zone(4_999.0)))
@@ -114,7 +125,7 @@ class Aate9342SetupBandTest {
         assertTrue(helper.contains("try { EdgeModel8537.rawFor8610(ts, lane, nowMs).ageMin } catch (_: Throwable) { Double.NaN },"))
         assertTrue(adm.contains("SetupBand9342.modeOf9347(ts, nowMs)) } catch (_: Throwable) { sheet }"))
         val pocket = File("src/main/kotlin/com/lifecyclebot/engine/truth/LanePocket8934.kt").readText()
-        assertTrue(pocket.indexOf("SetupBand9342.learn(lane, o.optString(\"setup\"), ResearchAsset9085.identity(o), mcap, net, d(\"liq\"), rowExtras9002(o).first, o.optString(\"mode9347\"))") in 1 until pocket.lastIndexOf("if (!inBand8934(mcap, lo, hi)) return"))
+        assertTrue(pocket.indexOf("SetupBand9342.learn(lane, o.optString(\"setup\"), ResearchAsset9085.identity(o), mcap, graded, d(\"liq\"), rowExtras9002(o).first, o.optString(\"mode9347\"))") in 1 until pocket.lastIndexOf("if (!inBand8934(mcap, lo, hi)) return"))
         assertTrue(pocket.contains("SetupBand9342.statusLine()"))
     }
 }

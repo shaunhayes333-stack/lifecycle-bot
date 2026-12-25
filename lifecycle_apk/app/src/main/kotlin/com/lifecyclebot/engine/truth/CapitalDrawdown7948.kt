@@ -305,7 +305,9 @@ object CapitalDrawdown7948 {
     }
 
     /** SOL seen arriving in the wallet at or after [sinceMs] that no trade explains; report only. */
-    fun inflowsSeenSince9730(sinceMs: Long): Double = inflowsSeen9730.filter { it.first >= sinceMs }.sumOf { it.second }
+    fun inflowsSeenSince9730(sinceMs: Long): Double = inflowsSeenSince9730(sinceMs, Long.MAX_VALUE)
+    internal fun inflowsSeenSince9730(sinceMs: Long, throughMs: Long): Double =
+        inflowsSeen9730.sumOf { if (it.first in sinceMs..throughMs) it.second else 0.0 }
 
     internal fun encodeFlows9730(rows: List<Pair<Long, Double>>): String = rows.joinToString(";") { "${it.first},${it.second}" }
 
@@ -333,7 +335,9 @@ object CapitalDrawdown7948 {
     }
 
     /** Net external flow (deposits +) confirmed at or after [sinceMs] (kept across a restart since 9730; KillSwitch's daily P&L). */
-    fun flowsSince8136(sinceMs: Long): Double = flowLog8136.filter { it.first >= sinceMs }.sumOf { it.second }
+    fun flowsSince8136(sinceMs: Long): Double = flowsSince8136(sinceMs, Long.MAX_VALUE)
+    internal fun flowsSince8136(sinceMs: Long, throughMs: Long): Double =
+        flowLog8136.sumOf { if (it.first in sinceMs..throughMs) it.second else 0.0 }
 
     private fun heroUpnl8136(): Double =
         try { HeroSnapshotAuthority6503.current()?.liveTotalUnrealizedSol ?: 0.0 } catch (_: Throwable) { 0.0 }

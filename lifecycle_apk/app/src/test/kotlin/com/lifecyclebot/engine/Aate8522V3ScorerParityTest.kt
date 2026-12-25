@@ -16,9 +16,9 @@ class Aate8522V3ScorerParityTest {
         assertFalse(s.usesMintScore9553("FOREX", com.lifecyclebot.v3.scanner.SourceType.PUMP_FUN_NEW))
         assertFalse(s.usesMintScore9553("UNKNOWN", src))
         val code = java.io.File("src/main/kotlin/com/lifecyclebot/v3/scoring/UnifiedScorer.kt").readText()
-        assertTrue(code.contains("if (mintScore9553) return@map comp"))
-        assertTrue(code.contains("if (usesMintScore9553(candidate)) preTrust else"))
-        assertTrue(code.contains("if (mintScore9553 || c.value == 0) return c"))
+        assertTrue(code.contains("if (mintScore9553) return@map sealedTrust?.vote(comp, false) ?: comp"))
+        assertTrue(code.contains("trust.vote(c, i >= innerRingScaled.size)"))
+        assertTrue(code.contains("if (mintScore9553) return sealedTrust?.vote(c, isOuter) ?: c"))
         assertTrue(code.contains("value = if (advisory) 0 else nudge"))
     }
 

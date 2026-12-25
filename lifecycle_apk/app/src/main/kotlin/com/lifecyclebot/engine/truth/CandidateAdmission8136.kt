@@ -536,8 +536,7 @@ object CandidateAdmission8136 {
      */
     internal fun nativeQualifiedClears8259(c: Candidate8136, gross: Double): Boolean =
         c.nativeQualified8213 &&
-            !c.nativeSetup8213.isNullOrBlank() &&
-            !c.nativeSetup8213.equals("NONE", true) &&
+            com.lifecyclebot.engine.cortex.SetupAuthority8535.namedEvent(c.nativeSetup8213) &&
             c.costPct.isFinite() && c.costPct > 0.0 &&
             !priceStale8136(c.priceAgeMs, c.hotLaunch, c.live, feedPeriodMs8855(c.lane)) &&
             c.missingInputs.none(::criticalMissing8170) &&
@@ -1119,7 +1118,8 @@ object CandidateAdmission8136 {
         if (earlyDesk9619(c, criticalMissing8170.isEmpty() && !stale)) {
             trace += "earlyDesk9619 young=${c.historyUnavailable8283.joinToString(",").ifBlank { "hotLaunch" }} move=${fmt8136(decisionGross)} " +
                 "uncut=${fmt8136(c.uncutGross9612)} cost=${fmt8136(c.costPct)} native=${c.nativeSetup8213 ?: "-"}"
-            if (c.uncutGross9612.isFinite() && c.costPct.isFinite()) net = c.uncutGross9612 - c.costPct
+            // The uncut lane target is not a fresh forecast. Preserve the elected strategy net,
+            // including a binding spent move or an unread result. Never transfer another setup's target.
             EarlyDesk9600.noteAdmit9619()
             try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("${EARLY_DESK_FIRST_9619}_${c.lane.uppercase()}") } catch (_: Throwable) {}
             return done(Terminal8136.ADMIT, EARLY_DESK_FIRST_9619, true, chosen ?: c.nativeSetup8213, "EARLY_DESK_FIRST_9619:${c.lane}")
@@ -1509,6 +1509,7 @@ object CandidateAdmission8136 {
     fun earlyDesk9619(c: Candidate8136, factsRead: Boolean, nowMs: Long = System.currentTimeMillis()): Boolean {
         if (!c.live || !factsRead || c.chartWait9607 != null || c.pastPeak9603 != null || c.freshTopFading9606 != null ||
             c.safetyRefusal != null || c.structuralRisk != null || !c.nativeQualified8213) return false
+        if (!com.lifecyclebot.engine.cortex.SetupAuthority8535.namedEvent(c.nativeSetup8213)) return false
         if (!(c.hotLaunch || c.historyUnavailable8283.isNotEmpty())) return false
         return EarlyDesk9600.freshFirst9619(c.mint, nowMs)
     }

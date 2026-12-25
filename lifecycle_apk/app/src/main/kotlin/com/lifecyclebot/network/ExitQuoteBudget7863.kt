@@ -13,6 +13,11 @@ internal object ExitQuoteBudget7863 {
     internal const val TOTAL_MS = 5_000L
     internal const val HOP_CAP_MS = 2_000L
     private val deadline = ThreadLocal<Long?>()
+    /** A retry must leave a usable HTTP millisecond after any backoff, including under an outer deadline. */
+    fun canRetry(backoffMs: Long = 0L, nowNanos: Long = System.nanoTime()): Boolean {
+        val end = deadline.get() ?: return false
+        return (end - nowNanos) / 1_000_000L > backoffMs
+    }
     fun remainingMs(nowNanos: Long = System.nanoTime()): Long? {
         val end = deadline.get() ?: return null
         val left = (end - nowNanos) / 1_000_000L

@@ -29716,7 +29716,7 @@ class Executor(
                 } catch (_: Throwable) {}
             }
 
-            val quoteLadderDeadline7863 = System.nanoTime() + 6_000_000_000L
+            val quoteLadderStart7863 = System.nanoTime()
             val confirmedJupiterPlan7863 by lazy {
                 recalcSellPlanForProcessor(ts, wallet, "JUPITER_ULTRA_METIS", confirmedSellUiQty,
                     exitReason = reason, sellTradeKey = sellTradeKey, traderTag = "MEME")
@@ -29724,13 +29724,13 @@ class Executor(
             var jupiterProviderClassFailure7228 = false
             // V5.0.7807 — B4: a funded emergency that already failed once skips the
             // aggregator quote ladder and goes straight to the direct routes.
-            // The same six-second clock must reach every HTTP fallback, not only the next loop iteration.
+            // One monotonic clock covers every unsigned fallback, including queue and retry time.
             // The scope ends before any route build, simulation, signature, broadcast or finality work.
-            val quoteBudget8527 = com.lifecyclebot.network.ExitQuoteBudget7863.begin(budgetMs = 6_000L)
+            val quoteBudget8527 = com.lifecyclebot.network.ExitQuoteBudget7863.begin(quoteLadderStart7863)
             try {
             jupiterLadder7228@ for (slipLevel in if (jupiterCircuitOpen || skipQuoteLadder8009(ts, reason)) emptyList() else slippageLevels) {
                 for (attempt in 1..2) {
-                    if (System.nanoTime() >= quoteLadderDeadline7863) break@jupiterLadder7228
+                    if (!com.lifecyclebot.network.ExitQuoteBudget7863.canRetry()) break@jupiterLadder7228
                     try {
                         onLog("SELL: Quote attempt slippage=${slipLevel}bps try=$attempt...", tradeId.mint)
                         // V5.9.456 — forensics: emit SELL_QUOTE_TRY before Jupiter
@@ -29780,7 +29780,10 @@ class Executor(
                             }
                         } catch (_: Throwable) {}
                         if (jupiterProviderClassFailure7228) break
-                        if (attempt < 2) Thread.sleep(300)
+                        if (attempt < 2) {
+                            if (!com.lifecyclebot.network.ExitQuoteBudget7863.canRetry(300L)) break@jupiterLadder7228
+                            Thread.sleep(300)
+                        }
                     }
                 }
                 if (jupiterProviderClassFailure7228) break@jupiterLadder7228

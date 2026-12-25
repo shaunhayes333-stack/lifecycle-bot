@@ -204,8 +204,9 @@ class UnifiedScorer(
         // penalty cap but BEFORE meta/behavior/fresh bonuses.
         // ═══════════════════════════════════════════════════════════════════
         val mintScore9553 = usesMintScore9553(candidate)
+        val sealedTrust = if (mintScore9553) SealedLayerTrust.view(ctx.mode.name, candidate.extraString("tradingMode")) else null
         val weightedComponents = allComponents.map { comp ->
-            if (mintScore9553) return@map comp
+            if (mintScore9553) return@map sealedTrust?.vote(comp, false) ?: comp
             val layerName = try { EducationSubLayerAI.componentNameToLayer(comp.name) } catch (_: Exception) { comp.name }
             // V5.9.1274 — read the ASSET-CLASS-SCOPED accuracy so each universe
             // (MEME / ALT / STOCK / ...) weights layers by its own learned edge,
@@ -568,7 +569,10 @@ class UnifiedScorer(
         val preTrust = innerRingScaled + outerRingScaled
 
         // AITrustNetworkAI: apply during bootstrap too (needs early data to learn)
-        val preBaseComponents = if (usesMintScore9553(candidate)) preTrust else preTrust.map { c ->
+        val preBaseComponents = if (usesMintScore9553(candidate)) {
+            val trust = SealedLayerTrust.view(ctx.mode.name, candidate.extraString("tradingMode"))
+            if (trust == null) preTrust else preTrust.mapIndexed { i,c -> trust.vote(c, i >= innerRingScaled.size) }
+        } else preTrust.map { c ->
             if (c.value > 0) {
                 val w = AITrustNetworkAI.getTrustWeight(c.name)
                 c.copy(value = (c.value * w).toInt())
@@ -980,8 +984,10 @@ class UnifiedScorer(
         // Minimum samples=20 inner / 50 outer before any adjustment (per
         // AITrustNetworkAI's existing two-tier rule).
         val mintScore9553 = usesMintScore9553(candidate)
+        val sealedTrust = if (mintScore9553) SealedLayerTrust.view(ctx.mode.name, candidate.extraString("tradingMode")) else null
         fun symmetricTrust(c: ScoreComponent, isOuter: Boolean): ScoreComponent {
-            if (mintScore9553 || c.value == 0) return c
+            if (mintScore9553) return sealedTrust?.vote(c, isOuter) ?: c
+            if (c.value == 0) return c
             val layerName = try { EducationSubLayerAI.componentNameToLayer(c.name) } catch (_: Exception) { c.name }
             val maturity = try { EducationSubLayerAI.getLayerMaturity(layerName) } catch (_: Exception) { null }
             val minSamples = if (isOuter) 50 else 20

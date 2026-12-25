@@ -87,7 +87,7 @@ object CortexAuthority8366 {
         val restCoverage8392: Double = 1.0,
     ) {
         val spread: Double get() = if (topMean.isFinite() && bottomMean.isFinite()) topMean - bottomMean else Double.NaN
-        val granted: Boolean get() = (verdict == Verdict8366.GRANTED || verdict == Verdict8366.RAMP_8399) && fraction > 0.0   // V5.0.8399 — a ramp grant is a grant
+        val granted: Boolean get() = (verdict == Verdict8366.GRANTED || verdict == Verdict8366.RAMP_8399) && costPct.isFinite() && costPct >= 0.0 && fraction.isFinite() && fraction > 0.0   // V5.0.8399 — a ramp grant is a grant
         fun compact(): String = "${verdict.name} oos=n$oosN ic=${f(ic)} top=${f(topMean)}(n$topN) bot=${f(bottomMean)}(n$bottomN) " +
             "spread=${f(spread)} cost=${f(costPct)} auth=${(kotlin.math.round(fraction * 100.0) / 100.0)}" +
             if (cohort == "RANK_QUANTILES_8366") "" else " cohort=$cohort excluded=$excludedRows8372 matured=$matured8392 missing=$missing8392 pending=$pending8392 coverageS=${f(strongCoverage8392)} coverageRest=${f(restCoverage8392)}"
@@ -134,7 +134,7 @@ object CortexAuthority8366 {
 
     /** Pure: the single walk-forward test of [rows] (any order) at round-trip cost [costPct]. */
     fun test8366(rows: List<Row8366>, costPct: Double, folds: Int = FOLDS_8366): Result8366 {
-        val cost = if (costPct.isFinite() && costPct > 0.0) costPct else 0.0
+        val cost = costPct
         val xs = rows.filter { it.atMs > 0L && it.score.isFinite() && it.netPct.isFinite() }.sortedBy { it.atMs }
         val k = folds.coerceIn(2, 10)
         val oosScore = ArrayList<Double>(); val oosNet = ArrayList<Double>()
@@ -170,7 +170,7 @@ object CortexAuthority8366 {
      * The legacy [test8366] remains available as a clearly separate diagnostic, not another runtime gate.
      */
     fun test8372(rows: List<Row8366>, costPct: Double, asOfMs: Long, folds: Int = FOLDS_8366): Result8366 {
-        val cost = if (costPct.isFinite() && costPct > 0.0) costPct else 0.0
+        val cost = costPct
         val buckets = CortexScoreboard7885.Bucket.values().indices
         val xs = rows.filter {
             it.atMs > 0L && it.atMs <= asOfMs && it.score.isFinite() && it.netPct.isFinite() &&
@@ -247,7 +247,7 @@ object CortexAuthority8366 {
         val ramp = n < MIN_OOS_N_8366 || top.size < MIN_BUCKET_N_8366 || bottom.size < MIN_BUCKET_N_8366
         if (!ic.isFinite() || ic <= 0.0) return out(Verdict8366.NO_RANK, 0.0)
         val spread = tm - bm
-        if (!(spread > cost)) return out(Verdict8366.SPREAD_BELOW_COST, 0.0)
+        if (!cost.isFinite() || cost < 0.0 || !(spread > cost)) return out(Verdict8366.SPREAD_BELOW_COST, 0.0)
         if (!(tm > 0.0)) return out(Verdict8366.TOP_NOT_POSITIVE, 0.0)
         if (!ramp) return out(Verdict8366.GRANTED, graduated8366(spread, cost))
         // V5.0.8399 — the ramp: a small sample must show its edge beyond its own noise (lower bound positive), then earns
@@ -279,8 +279,8 @@ object CortexAuthority8366 {
 
     /** Pure: the authority fraction a granted OOS spread earns over [costPct]: (spread - cost) / max(cost, 2 points), in [0, 1]. */
     fun graduated8366(spreadPct: Double, costPct: Double): Double {
-        if (!spreadPct.isFinite()) return 0.0
-        val c = if (costPct.isFinite() && costPct > 0.0) costPct else 0.0
+        if (!spreadPct.isFinite() || !costPct.isFinite() || costPct < 0.0) return 0.0
+        val c = costPct
         val m = spreadPct - c
         if (!(m > 0.0)) return 0.0
         return (m / maxOf(c, MIN_FULL_MARGIN_PCT_8366)).coerceIn(0.0, 1.0)

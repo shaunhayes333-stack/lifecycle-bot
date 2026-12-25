@@ -334,7 +334,7 @@ object StopMarkConfirm8418 {
             val raw = java.math.BigDecimal.valueOf(pos.qtyToken).movePointRight(dec).toBigInteger()
             val est = com.lifecyclebot.engine.truth.HeldHotMarkAuthority7419.venueReserveSellEstimate(
                 ts.mint, raw, dec, WalletManager.lastKnownSolPrice, nowMs, countMiss = false) ?: return null
-            if (nowMs - est.observedAtMs > maxAgeMs || !readAnswersBreach9580(est.observedAtMs, notBeforeMs)) return null
+            if (nowMs - est.observedAtMs !in 0L..maxAgeMs || !readAnswersBreach9580(est.observedAtMs, notBeforeMs)) return null
             (est.priceUsd / pos.entryPrice - 1.0) * 100.0
         } catch (_: Throwable) { null }
     }

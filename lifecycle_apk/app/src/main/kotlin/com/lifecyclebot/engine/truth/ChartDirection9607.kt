@@ -88,7 +88,7 @@ object ChartDirection9607 {
      * place under its high (first print of the high, lowest after it) read, and otherwise that is unread (NaN).
      */
     internal fun waveOf9735(q: TradeTape8100.TapeBuf9652, nowMs: Long, flowMs: Long, lifeShare: Double): Wave9735 {
-        val venueId = TradeTape8100.venueIdLocked9652(q, false)
+        val venueId = TradeTape8100.venueIdLocked9652(q, false, nowMs)
         val underLifeHigh = lifeShare.isFinite() && lifeShare <= TOP_SHARE_9735
         var buys = 0; var buySol = 0.0; var sellSol = 0.0
         var high = 0.0; var low = Double.NaN; var last = Double.NaN; var least = Double.MAX_VALUE
@@ -130,6 +130,9 @@ object ChartDirection9607 {
         w.share > TOP_SHARE_9735 && w.pulledBack < PULLBACK_9735 && !(lifeShare.isFinite() && lifeShare <= TOP_SHARE_9735) -> TOP_REASON_9735
         else -> null
     }
+
+    // R177 carries a stalled direction, never a standing R227 waiver for fresh flow or a new top.
+    internal fun recheck9735(direction: String?, waveWait: String?): String? = direction ?: waveWait
 
     private fun waveOfCoin9735(mint: String, nowMs: Long, older: Boolean, lifeShare: Double): Wave9735 =
         (try { TradeTape8100.onTape9737(mint) { waveOf9735(it, nowMs, if (older) OLDER_FLOW_MS_9735 else LAUNCH_FLOW_MS_9735, lifeShare) } }
@@ -206,16 +209,32 @@ object ChartDirection9607 {
      * than the window uses its first mark inside it, which must be [MIN_SPAN_MS_9607] old. Never a REAL read.
      */
     fun read9607(marks: List<Pair<Long, Double>>, current: Double, nowMs: Long): Read9607 {
-        val usable = marks.filter { it.first in 1L..nowMs && it.second.isFinite() && it.second > 0.0 }.sortedBy { it.first }
-        if (!current.isFinite() || current <= 0.0 || usable.isEmpty()) return unread(usable.size)
-        fun reference(windowMs: Long, maxAgeMs: Long): Pair<Long, Double>? =
-            usable.lastOrNull { it.first <= nowMs - windowMs && it.first >= nowMs - maxAgeMs }
-                ?: usable.firstOrNull { it.first > nowMs - windowMs && it.first <= nowMs - MIN_SPAN_MS_9607 }
-        val short = reference(SHORT_MS_9607, SHORT_MAX_AGE_MS_9607) ?: return unread(usable.size)
-        val long = reference(LONG_MS_9607, LONG_MAX_AGE_MS_9607) ?: short
-        val s = (current / short.second - 1.0) * 100.0
-        val l = (current / long.second - 1.0) * 100.0
-        return Read9607(stateOf9609(s, l), s, l, nowMs - short.first, usable.size)
+        return references(marks, current, nowMs, { it.first }, { it.second })
+    }
+
+    // Stable ties: last on/before the boundary, first inside the window. History may be unordered.
+    private inline fun <T> references(rows: Iterable<T>, current: Double, now: Long,
+                                      time: (T) -> Long, price: (T) -> Double): Read9607 {
+        var count = 0
+        var shortAt = 0L; var longAt = 0L
+        var shortPx = 0.0; var longPx = 0.0
+        for (row in rows) {
+            val at = time(row); val px = price(row)
+            if (at !in 1L..now || !px.isFinite() || px <= 0.0) continue
+            count++
+            if (better(at, shortAt, now, SHORT_MS_9607, SHORT_MAX_AGE_MS_9607)) { shortAt = at; shortPx = px }
+            if (better(at, longAt, now, LONG_MS_9607, LONG_MAX_AGE_MS_9607)) { longAt = at; longPx = px }
+        }
+        if (shortAt == 0L || !current.isFinite() || current <= 0.0) return unread(count)
+        val s = (current / shortPx - 1.0) * 100.0
+        val l = (current / (if (longAt == 0L) shortPx else longPx) - 1.0) * 100.0
+        return Read9607(stateOf9609(s, l), s, l, now - shortAt, count)
+    }
+
+    private fun better(at: Long, best: Long, now: Long, window: Long, limit: Long): Boolean {
+        if (now - at !in MIN_SPAN_MS_9607..limit) return false
+        val cut = now - window
+        return best == 0L || if (at <= cut) best > cut || at >= best else best > cut && at < best
     }
 
     /**
@@ -233,9 +252,11 @@ object ChartDirection9607 {
     }
 
     /** The polled candles of [ts]: the read's second source. Empty when the history cannot be read. */
-    private fun marks9607(ts: TokenState): List<Pair<Long, Double>> = try {
-        synchronized(ts.history) { ts.history.map { it.ts to it.priceUsd } }
-    } catch (_: Throwable) { emptyList() }
+    private fun marks9607(ts: TokenState) = ts.history
+
+    private fun read9607(history: ArrayDeque<com.lifecyclebot.data.Candle>, current: Double, nowMs: Long): Read9607 = try {
+        synchronized(history) { references(history, current, nowMs, { it.ts }, { it.priceUsd }) }
+    } catch (_: Exception) { unread(0) }
 
     /** The coin's read from its own trade history; null when the tape cannot give one. No side effect. */
     private fun tapeOf9609(mint: String, nowMs: Long): Read9607? = try {
@@ -308,14 +329,13 @@ object ChartDirection9607 {
         val pastHour9735 = (try { AdmissionBirth8144.provenMinAgeMs8144(ts, nowMs) } catch (_: Throwable) { null })?.let { it >= FIRST_HOUR_MS_9705 } == true
         val old = !read.real && read.steady9705 && pastHour9735
         // V5.0.9735 — the coin's wave answers wherever the direction read lets the buy through. The authorizer's second look
-        // inside [CLEAR_HOLD_MS_9609] is the same decision, except that a coin whose sellers have taken over is not bought.
+        // inside [CLEAR_HOLD_MS_9609] may carry direction only. Always use current wave evidence.
         // V5.0.9737 — a coin already waiting on its direction is not read again for its wave.
         val direction = wait9607(read, share, clearedAgo, old)
         val wave = if (direction == null) waveOfCoin9735(ts.mint, nowMs, pastHour9735, share) else null
         val waveWait = wave?.let { waveWait9735(it, share) }
         val unheld = wait9607(read, share, pastFirstHour = old) ?: waveWait
-        val reason = direction
-            ?: waveWait?.takeIf { it == SELLERS_REASON_9735 || clearedAgo !in 0L..CLEAR_HOLD_MS_9609 }
+        val reason = recheck9735(direction, waveWait)
         if (unheld == null) { if (cleared.size >= CAP_9607) cleared.clear(); cleared[ts.mint] = nowMs }
         if (unheld != null && reason == null) heldClear.incrementAndGet()
         reads.incrementAndGet(); if (read.green) greens.incrementAndGet()

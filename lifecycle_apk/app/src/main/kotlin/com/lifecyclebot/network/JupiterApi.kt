@@ -382,10 +382,13 @@ class JupiterApi(
         //    Each worker carries this thread's execution scope and exit budget.
         if (!observationOnly7397) {
             val scoped9116 = ExitHttpScope7314.active()
-            val left9116 = ExitQuoteBudget7863.leftMs9116()
+            val started9116 = System.nanoTime()
+            val left9116 = ExitQuoteBudget7863.leftMs9116(started9116)
             fun <T> carried9116(f: () -> T): T {
-                val budget = left9116?.let { ExitQuoteBudget7863.begin(budgetMs = it.coerceIn(1L, 60_000L)) }
-                try { return if (scoped9116) ExitHttpScope7314.run { f() } else f() } finally { budget?.close() }
+                val budget = left9116?.let { ExitQuoteBudget7863.begin(started9116, it.coerceIn(1L, 60_000L)) }
+                try {
+                    if (budget != null) ExitQuoteBudget7863.remainingMs()
+                    return if (scoped9116) ExitHttpScope7314.run { f() } else f() } finally { budget?.close() }
             }
             val won = QuoteHedge9116.race9116(
                 // V5.0.9239 — a buy (SOL in, not an exit) asks Jupiter's one-call /swap/v2/build first: route, instructions, lookup

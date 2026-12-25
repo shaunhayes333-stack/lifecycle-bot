@@ -81,7 +81,7 @@ object PassInputs9414 {
      */
     fun nothingNew9728(mint: String, fp: Long?): Boolean {
         val prev = last[mint] ?: return false
-        return (fp != null && prev.fp == fp && prev.gate != "LANES").also { if (it) repeatsNotRun9728.incrementAndGet() }
+        return (fp != null && prev.fp == fp && prev.gate != "LANES" && prev.gate != "RETURNED_BEFORE_LANES" && prev.gate.isNotBlank()).also { if (it) repeatsNotRun9728.incrementAndGet() }
     }
     private val repeatsNotRun9728 = AtomicLong(0L)
 
@@ -97,7 +97,7 @@ object PassInputs9414 {
     fun sweepRepeats9730(mint: String, fp: Long?, held: Boolean): Boolean {
         if (held || fp == null) return false
         val prev = last[mint] ?: return false
-        return (prev.fp == fp && prev.gate != "LANES").also { if (it) sweepsNotRepeated9730.incrementAndGet() }
+        return (prev.fp == fp && prev.gate != "LANES" && prev.gate != "RETURNED_BEFORE_LANES" && prev.gate.isNotBlank()).also { if (it) sweepsNotRepeated9730.incrementAndGet() }
     }
     private val sweepsNotRepeated9730 = AtomicLong(0L)
 

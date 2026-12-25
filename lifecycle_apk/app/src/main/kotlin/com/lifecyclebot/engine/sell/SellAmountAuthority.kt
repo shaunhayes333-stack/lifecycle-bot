@@ -140,7 +140,7 @@ object SellAmountAuthority {
     private fun consumeProofReady(mint: String): Resolution.Confirmed? {
         val e = proofReadyCache[mint] ?: return null
         val ageMs = System.currentTimeMillis() - e.capturedAtMs
-        if (ageMs > PROOF_READY_CACHE_MS || e.rawAmount.signum() <= 0) {
+        if (ageMs !in 0L..PROOF_READY_CACHE_MS || e.rawAmount.signum() <= 0) {
             proofReadyCache.remove(mint)
             return null
         }
@@ -185,7 +185,7 @@ object SellAmountAuthority {
     /** A buy-tied owner-delta younger than FRESH_TX_PARSE_MS: indexer lag, not absence. */
     fun hasFreshTxParse7733(mint: String, nowMs: Long = System.currentTimeMillis()): Boolean {
         val c = txParseCache[mint] ?: return false
-        return nowMs - c.capturedAtMs <= FRESH_TX_PARSE_MS
+        return nowMs - c.capturedAtMs in 0L..FRESH_TX_PARSE_MS
     }
 
     // ── Recent TX_PARSE cache (operator spec — only fresh, only buy-tied) ──
@@ -296,7 +296,7 @@ object SellAmountAuthority {
 
     private fun tryFreshTxParseFallback(mint: String, maxAgeMs: Long = FRESH_TX_PARSE_MS): Resolution.Confirmed? {
         val e = txParseCache[mint] ?: return null
-        if (System.currentTimeMillis() - e.capturedAtMs > maxAgeMs) return null
+        if (System.currentTimeMillis() - e.capturedAtMs !in 0L..maxAgeMs) return null
         if (e.rawAmount.signum() <= 0) return null
         ErrorLogger.warn(TAG,
             "🟡 RPC empty for ${mint.take(8)}… — using TX_PARSE fallback raw=${e.rawAmount} " +
@@ -477,7 +477,7 @@ object SellAmountAuthority {
         val ageMs = cached?.let { System.currentTimeMillis() - it.capturedAtMs } ?: Long.MAX_VALUE
         val completeAbsence7815 = absentFromCompleteSnapshot7733(mint)
         if (cached != null && (emergency7815 || profitProtect7815) &&
-            ageMs <= maxAgeMs && cached.rawAmount.signum() > 0 &&
+            ageMs in 0L..maxAgeMs && cached.rawAmount.signum() > 0 &&
             cached.txSignature.isNotBlank() && completeAbsence7815 == null
         ) {
             try {
@@ -541,7 +541,7 @@ object SellAmountAuthority {
         }
         val ageMs = cached?.let { System.currentTimeMillis() - it.capturedAtMs } ?: Long.MAX_VALUE
         val sizeOk = requestedRawAmount == null || (cached != null && requestedRawAmount <= cached.rawAmount)
-        if (cached != null && emergencyOrProtect && ageMs <= maxAgeMs && cached.rawAmount.signum() > 0 && sizeOk) {
+        if (cached != null && emergencyOrProtect && ageMs in 0L..maxAgeMs && cached.rawAmount.signum() > 0 && sizeOk) {
             try {
                 com.lifecyclebot.engine.ForensicLogger.lifecycle(
                     "EXEC_TRACE_AUTHORITY",

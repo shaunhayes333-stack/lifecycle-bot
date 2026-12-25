@@ -102,7 +102,7 @@ object HeldHotMarkAuthority7419 {
     private fun runtimeTokenAgeMs(mint: String, now: Long): Long {
         val ts = try { BotService.status.tokens[mint] } catch (_: Throwable) { null }
         val at = ts?.lastPriceUpdate ?: 0L
-        return if (at > 0L) (now - at).coerceAtLeast(0L) else Long.MAX_VALUE
+        return if (at in 1L..now) now - at else Long.MAX_VALUE
     }
 
     private fun currentCanonicalTs(mint: String): Long = try {
@@ -143,7 +143,7 @@ object HeldHotMarkAuthority7419 {
         val stale = held8077.filter { p ->
             val runtimeStale7822 = runtimeTokenAgeMs(p.mint, now) > HOT_FRESH_MS
             val canonicalTs7822 = currentCanonicalTs(p.mint)
-            val canonicalStale7822 = canonicalTs7822 <= 0L || now - canonicalTs7822 > HOT_FRESH_MS
+            val canonicalStale7822 = canonicalTs7822 <= 0L || now - canonicalTs7822 !in 0L..HOT_FRESH_MS
             if (!runtimeStale7822 && canonicalStale7822) {
                 try { PipelineHealthCollector.labelInc("HELD_HOT_CANONICAL_MARK_GAP_7822") } catch (_: Throwable) {}
             }
@@ -245,7 +245,7 @@ object HeldHotMarkAuthority7419 {
             solanaPriced7960(p) &&
                 !(locked != null && locked.priceUsd.isFinite() && locked.priceUsd > 0.0) &&
                 !(fan != null && fan.corroborated && fan.priceUsd.isFinite() && fan.priceUsd > 0.0) &&
-                now - currentCanonicalTs(p.mint) > EXEC_FALLBACK_STALE_MS_7876 &&
+                now - currentCanonicalTs(p.mint) !in 0L..EXEC_FALLBACK_STALE_MS_7876 &&
                 now - (execAttempt7876[p.mint] ?: 0L) >= EXEC_DEBOUNCE_MS_7876 &&
                 p.remainingQtyRaw.signum() > 0 && p.remainingQtyRaw.bitLength() <= 62
         }.sortedBy { execAttempt7876[it.mint] ?: 0L }
@@ -334,7 +334,7 @@ object HeldHotMarkAuthority7419 {
             // A single unverified feed is refused by the registry, so it counts as no mark here.
             if ((!(px.isFinite() && px > 0.0) || source == "HELD_HOT_SINGLE_SOURCE_7419") &&
                 solanaPriced7960(p) &&
-                now - currentCanonicalTs(p.mint) > EXEC_FALLBACK_STALE_MS_7876
+                now - currentCanonicalTs(p.mint) !in 0L..EXEC_FALLBACK_STALE_MS_7876
             ) {
                 val ex = quotes8077[p.positionId]
                 timedOut = timedOut || (ex?.timedOut == true)

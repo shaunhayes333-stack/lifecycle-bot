@@ -746,7 +746,9 @@ object TradeTape8100 {
         }
         val computed = compute8100(mint, q, nowMs)
         if (readCache8681.size > MAX_MINTS * 2) readCache8681.clear()
-        readCache8681[mint] = CachedRead8681(version, nowMs, computed)
+        // A historical prefix may change as soon as the next already-stored print becomes visible.
+        if (synchronized(q) { q.size == 0 || q.atMsAt(q.size - 1) <= nowMs })
+            readCache8681[mint] = CachedRead8681(version, nowMs, computed)
         return computed
     }
 
@@ -780,9 +782,10 @@ object TradeTape8100 {
         val splitDetected: Boolean
         synchronized(q) {
             if (q.size == 0) return null
-            venueId = venueIdLocked9652(q, false)
+            venueId = venueIdLocked9652(q, false, nowMs)
             var lastIdx = -1
             var matched = 0
+            var visible = 0
             var buys = 0; var sells = 0
             var flowSol = 0.0; var buySol = 0.0
             val cut5m = nowMs - 5L * 60_000L
@@ -793,6 +796,8 @@ object TradeTape8100 {
             val seenMin = BooleanArray(25)
             var minsSeen = 0
             for (i in 0 until q.size) {
+                if (q.atMsAt(i) > nowMs) continue
+                visible++
                 if (venueId != 0) {
                     val pid = q.poolIdAt(i)
                     if (pid != 0 && pid != venueId) continue
@@ -817,7 +822,7 @@ object TradeTape8100 {
                     }
                 }
             }
-            splitDetected = matched < q.size
+            splitDetected = matched < visible
             if (lastIdx < 0) return null
             lastAt = q.atMsAt(lastIdx)
             if (nowMs - lastAt > FRESH_MS) return null
@@ -872,7 +877,7 @@ object TradeTape8100 {
     internal fun entryFlow8506(mint: String, nowMs: Long, afterMs: Long): com.lifecyclebot.engine.market.EntryFlow8506? {
         val q = tapes[mint] ?: return null
         synchronized(q) {
-            val venueId = venueIdLocked9652(q, true)
+            val venueId = venueIdLocked9652(q, true, nowMs)
             var firstAt = Long.MAX_VALUE; var firstPx = 0.0
             var lastAt = Long.MIN_VALUE; var lastPx = 0.0
             var buys = 0; var sells = 0; var volume = 0.0
@@ -921,10 +926,11 @@ object TradeTape8100 {
      * return. Same venue rule ([venueOf8285] / [sameVenue8285]), same window, same order, same values.
      */
     /** Pure (V5.0.9652): [venueLocked9211] returning interned venue ID directly over [TapeBuf9652]. */
-    internal fun venueIdLocked9652(q: TapeBuf9652, execOnly: Boolean): Int {
+    internal fun venueIdLocked9652(q: TapeBuf9652, execOnly: Boolean, asOf: Long = Long.MAX_VALUE): Int {
         var anyPoolId = 0
         var i = q.size - 1
         while (i >= 0) {
+            if (q.atMsAt(i) > asOf) { i--; continue }
             val pid = q.poolIdAt(i)
             if (pid != 0) {
                 if (!q.isPriceOnlyAt(i)) return pid
@@ -936,10 +942,11 @@ object TradeTape8100 {
     }
 
     /** Pure: [venueOf8285] read on the tape itself, newest first; [execOnly] = over its executed prints alone. */
-    internal fun venueLocked9211(q: ArrayDeque<Trade>, execOnly: Boolean): String {
+    internal fun venueLocked9211(q: ArrayDeque<Trade>, execOnly: Boolean, asOf: Long = Long.MAX_VALUE): String {
         var anyPool = ""
         var i = q.size - 1
         while (i >= 0) {
+            if (q[i].atMs > asOf) { i--; continue }
             val t = q[i]
             if (t.pool.isNotBlank()) {
                 if (!t.priceOnly) return t.pool
@@ -1012,10 +1019,10 @@ object TradeTape8100 {
     internal fun printsOf9211(q: TapeBuf9652, nowMs: Long, windowMs: Long): List<Print8128> {
         val slot = sharedSlot9727(q, windowMs)
         sharedPrints9727.get(slot)?.answers(q, nowMs, windowMs)?.let { return it }
-        val venueId = venueIdLocked9652(q, true)
+        val venueId = venueIdLocked9652(q, true, nowMs)
         val maker = PrintMaker9728(builtPrints9728.get(builtSlot9728(q))?.of(q))
         val out = ArrayList<Print8128>(maker.expected(q.size))
-        var from = Long.MIN_VALUE
+        var from = if (q.size == 0) Long.MIN_VALUE else q.atMsAt(q.size - 1)  // never reuse across a venue change on rewind
         var until = Long.MAX_VALUE
         for (i in 0 until q.size) {
             if (q.isPriceOnlyAt(i)) continue
@@ -1032,13 +1039,15 @@ object TradeTape8100 {
             out.add(maker.make(at, q.priceSolAt(i), q.solAt(i), q.isBuyAt(i), q.sourceStrAt(i), q.poolStrAt(i), false))
         }
         keepBuilt9728(q, windowMs, out)
-        sharedPrints9727.set(slot, SharedPrints9727(q, q.version9727, windowMs, from, until, out))
+        // A later pool can replace the selected venue before any matching print expires.
+        if (q.size == 0 || q.atMsAt(q.size - 1) <= nowMs)
+            sharedPrints9727.set(slot, SharedPrints9727(q, q.version9727, windowMs, from, until, out))
         return out
     }
 
     /** Pure (V5.0.9727): the tape holds executed prints of its venue in [need] different minutes of the window. Builds nothing. */
     internal fun tradesAcrossMinutesOf9727(q: TapeBuf9652, nowMs: Long, windowMs: Long, need: Int): Boolean {
-        val venueId = venueIdLocked9652(q, true)
+        val venueId = venueIdLocked9652(q, true, nowMs)
         var minutes = 0
         var last = Long.MIN_VALUE
         var i = q.size - 1
@@ -1066,7 +1075,7 @@ object TradeTape8100 {
 
     /** Pure: [prints8128]'s answer for the tape [q]. */
     internal fun printsOf9211(q: ArrayDeque<Trade>, nowMs: Long, windowMs: Long): List<Print8128> {
-        val venue = venueLocked9211(q, true)
+        val venue = venueLocked9211(q, true, nowMs)
         val out = ArrayList<Print8128>()
         for (i in 0 until q.size) {
             val t = q[i]
@@ -1083,10 +1092,10 @@ object TradeTape8100 {
         val kind = -1L - windowMs   // this answer also carries the price-only marks, so it never stands in for the executed one
         val slot = sharedSlot9727(q, kind)
         sharedPrints9727.get(slot)?.answers(q, nowMs, kind)?.let { return it }
-        val venueId = venueIdLocked9652(q, false)
+        val venueId = venueIdLocked9652(q, false, nowMs)
         val maker = PrintMaker9728(builtPrints9728.get(builtSlot9728(q))?.of(q))
         val out = ArrayList<Print8128>(maker.expected(q.size))
-        var from = Long.MIN_VALUE
+        var from = if (q.size == 0) Long.MIN_VALUE else q.atMsAt(q.size - 1)  // never reuse across a venue change on rewind
         var until = Long.MAX_VALUE
         for (i in 0 until q.size) {
             if (venueId != 0) {
@@ -1105,13 +1114,15 @@ object TradeTape8100 {
             out.add(maker.make(at, px, if (po) 0.0 else q.solAt(i), q.isBuyAt(i) && !po, q.sourceStrAt(i), q.poolStrAt(i), po))
         }
         keepBuilt9728(q, windowMs, out)
-        sharedPrints9727.set(slot, SharedPrints9727(q, q.version9727, kind, from, until, out))
+        // A later pool can replace the selected venue before any matching print expires.
+        if (q.size == 0 || q.atMsAt(q.size - 1) <= nowMs)
+            sharedPrints9727.set(slot, SharedPrints9727(q, q.version9727, kind, from, until, out))
         return out
     }
 
     /** Pure: [observedPrints8287]'s answer for the tape [q]. */
     internal fun observedOf9211(q: ArrayDeque<Trade>, nowMs: Long, windowMs: Long): List<Print8128> {
-        val venue = venueLocked9211(q, false)
+        val venue = venueLocked9211(q, false, nowMs)
         val out = ArrayList<Print8128>()
         for (i in 0 until q.size) {
             val t = q[i]
@@ -1124,7 +1135,7 @@ object TradeTape8100 {
 
     /** Pure: [executedCount8287]'s answer for [TapeBuf9652]. */
     internal fun executedCountOf9211(q: TapeBuf9652, nowMs: Long, windowMs: Long): Int {
-        val venueId = venueIdLocked9652(q, true)
+        val venueId = venueIdLocked9652(q, true, nowMs)
         var n = 0
         for (i in 0 until q.size) {
             if (q.isPriceOnlyAt(i) || nowMs - q.atMsAt(i) !in 0L..windowMs) continue
@@ -1139,7 +1150,7 @@ object TradeTape8100 {
 
     /** Pure: [executedCount8287]'s answer for the tape [q]. */
     internal fun executedCountOf9211(q: ArrayDeque<Trade>, nowMs: Long, windowMs: Long): Int {
-        val venue = venueLocked9211(q, true)
+        val venue = venueLocked9211(q, true, nowMs)
         var n = 0
         for (i in 0 until q.size) {
             val t = q[i]
@@ -1152,7 +1163,7 @@ object TradeTape8100 {
 
     /** Pure (V5.0.9352 / 9652): the SOL executed inside [windowMs] on [TapeBuf9652]. */
     internal fun executedSolOf9352(q: TapeBuf9652, nowMs: Long, windowMs: Long): Double {
-        val venueId = venueIdLocked9652(q, true)
+        val venueId = venueIdLocked9652(q, true, nowMs)
         var sol = 0.0
         for (i in 0 until q.size) {
             if (q.isPriceOnlyAt(i) || nowMs - q.atMsAt(i) !in 0L..windowMs) continue
@@ -1168,7 +1179,7 @@ object TradeTape8100 {
 
     /** Pure (V5.0.9352): the SOL the executed prints of the tape [q] traded inside [windowMs] before [nowMs] (one venue, no price-only print). */
     internal fun executedSolOf9352(q: ArrayDeque<Trade>, nowMs: Long, windowMs: Long): Double {
-        val venue = venueLocked9211(q, true)
+        val venue = venueLocked9211(q, true, nowMs)
         var sol = 0.0
         for (i in 0 until q.size) {
             val t = q[i]
@@ -1213,7 +1224,7 @@ object TradeTape8100 {
     /** Pure (V5.0.9652): [chartMarksOf9609] directly over [TapeBuf9652]. */
     internal fun chartMarksOf9609(q: TapeBuf9652, nowMs: Long, shortMs: Long, shortMaxAgeMs: Long, longMs: Long,
                                   longMaxAgeMs: Long, minSpanMs: Long): ChartMarks9609? {
-        val venueId = venueIdLocked9652(q, false)
+        val venueId = venueIdLocked9652(q, false, nowMs)
         var n = 0
         var firstAt = 0L; var newestAt = 0L; var newestPx = Double.NaN
         var sOldAt = 0L; var sOldPx = Double.NaN; var sInAt = 0L; var sInPx = Double.NaN
@@ -1249,7 +1260,7 @@ object TradeTape8100 {
      */
     internal fun chartMarksOf9609(q: ArrayDeque<Trade>, nowMs: Long, shortMs: Long, shortMaxAgeMs: Long, longMs: Long,
                                   longMaxAgeMs: Long, minSpanMs: Long): ChartMarks9609? {
-        val venue = venueLocked9211(q, false)
+        val venue = venueLocked9211(q, false, nowMs)
         var n = 0
         var firstAt = 0L; var newestAt = 0L; var newestPx = Double.NaN
         var sOldAt = 0L; var sOldPx = Double.NaN; var sInAt = 0L; var sInPx = Double.NaN

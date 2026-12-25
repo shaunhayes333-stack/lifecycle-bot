@@ -37,7 +37,7 @@ class Aate9718SameAnswerLessGarbageTest {
             val now = t + 60_000L
             val tree = java.util.TreeMap<Long, DoubleArray>()
             for (c in pts.sortedBy { it.ts }) {
-                if (now - c.ts > 30L * 60_000L || c.ts > now + 60_000L) continue
+                if (now - c.ts > 30L * 60_000L || c.ts > now) continue
                 val p = c.priceUsd; if (!p.isFinite() || p <= 0.0) continue
                 val hi = if (c.highUsd.isFinite() && c.highUsd >= p) c.highUsd else p
                 val lo = if (c.lowUsd.isFinite() && c.lowUsd > 0.0 && c.lowUsd <= p) c.lowUsd else p

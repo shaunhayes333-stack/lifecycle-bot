@@ -4243,13 +4243,65 @@ class GoldenTapeRegressionTest {
     }
 
 
+    @Test fun liveWaveMustSurviveDirectionCarry() {
+        val c = com.lifecyclebot.engine.truth.ChartDirection9607
+        val w = com.lifecyclebot.engine.truth.ChartDirection9607.Wave9735(1, 0.03, 1.88, Double.NaN, Double.NaN)
+        assertEquals(c.NO_BUYERS_REASON_9735, c.recheck9735(null, c.waveWait9735(w, Double.NaN)))
+        assertTrue(java.io.File("src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt").readText().contains("val reason = recheck9735(direction, waveWait)"))
+    }
+
+    @Test fun historicalOpeningCannotUseTodaysConversion() {
+        val body = java.io.File("src/main/kotlin/com/lifecyclebot/engine/truth/LaunchWindow9292.kt").readText().substringAfter("fun collectWindowTrade(")
+        assertTrue(body.contains("ChainLaunchFeed8179.openingTrade(line)"))
+        assertTrue(body.contains("pumpEmitted9105(logs)"))
+        assertFalse(body.contains("decodeTradeEventLine8179(line)"))
+    }
+
+    @Test fun ordinaryReviewIncludesPricedCustomPairsWithoutAnArmedPick() {
+        val h = java.io.File("src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHunter9230.kt").readText()
+        assertTrue(h.contains("!marketForReview(e.mint, pairedNow9231(c), now)"))
+        assertTrue(h.contains("MayhemMark9726.banned(mint)"))
+        assertTrue(h.contains("q.pairRate9290(quote, now)"))
+        assertFalse(h.contains("if (index < 1 || c.paired) return"))
+    }
+
+    @Test fun oldScoringUsesOnlySealedTerminalVotes() {
+        val root = java.io.File("src/main/kotlin/com/lifecyclebot")
+        val scorer = root.resolve("v3/scoring/UnifiedScorer.kt").readText()
+        assertTrue(scorer.contains("sealedTrust?.vote(c, isOuter)"))
+        assertTrue(root.resolve("engine/truth/CanonicalFinalizedTradeBus6464.kt").readText().contains("SealedLayerTrust.terminal(env)"))
+        assertTrue(root.resolve("engine/LearningPersistence.kt").readText().contains("SealedLayerTrust.let { putBlob(it.KEY, it.exportState()) }"))
+    }
+    @Test fun pickSetupAndWalletRetainEventLocalEvidence() {
+        val root = java.io.File("src/main/kotlin/com/lifecyclebot/engine/truth")
+        val hunter = root.resolve("RunnerHunter9230.kt").readText()
+        assertTrue(hunter.contains("val r = recordOfPick(p)"))
+        assertTrue(hunter.contains("if (picks[mint] !== p) return null"))
+        assertTrue(hunter.contains("takeIf { !it.pairedAtDispatch }"))
+        val pocket = root.resolve("LanePocket8934.kt").readText()
+        assertTrue(pocket.contains("if (graded != null) try { SetupBand9342.learn"))
+        assertTrue(pocket.contains("ResearchAsset9085.identity(o), mcap, graded,"))
+        val cash = root.resolve("EconomicScorecard9037.kt").readText()
+        assertTrue(cash.contains("flowsSince8136(rec.atMs, nowMs)"))
+        assertTrue(cash.contains("ManualTrade9727.ownersTrade9727(it.exitReason, it.entrySource)"))
+    }
+
+    @Test fun operatorTerminalDoesNotBecomeAutomaticEvidence() {
+        val root = java.io.File("src/main/kotlin/com/lifecyclebot/engine/truth")
+        val bus = root.resolve("CanonicalFinalizedTradeBus6464.kt").readText()
+        assertTrue(bus.contains("owners9727 && !expressIntegrityNonTrainable6831"))
+        assertTrue(bus.contains("ExitEvidence9483.operatorOutcome9648(given.exitReason, given.entrySource"))
+        assertTrue(root.resolve("ExitRegret7752.kt").readText().contains("operatorTerminal = p.family == OPERATOR_EXIT_9648"))
+        assertTrue(root.resolve("ExitEvidence9483.kt").readText().contains("manual(e.exitReason8422) != (operatorTerminal && !e.partial)"))
+    }
+
     @Test
     fun emergency_owner_delta_can_broadcast_only_through_bounded_emergency_helper() {
         val authority = java.io.File("src/main/kotlin/com/lifecyclebot/engine/sell/SellAmountAuthority.kt").readText()
         assertTrue("Emergency/profit-protect exits must be able to use buy-tied owner-delta cache when wallet proof is temporarily indeterminate",
             authority.contains("BROADCAST_AUTH_ALLOW_TX_META_EMERGENCY") &&
             authority.contains("isEmergencyExitReason(reason) || isProfitProtectExitReason(reason)") &&
-            authority.contains("ageMs <= maxAgeMs") &&
+            authority.split("ageMs in 0L..maxAgeMs").size == 3 &&
             authority.contains("requestedRawAmount == null") && authority.contains("requestedRawAmount <= cached.rawAmount"))
         assertTrue("TX_META owner delta must remain UNKNOWN as a balance source; helper is an emergency broadcast exception, not wallet authority",
             authority.contains("Source.TX_META_OWNER_DELTA -> BalanceSource.UNKNOWN"))

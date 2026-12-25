@@ -60,7 +60,15 @@ internal class FastLaneRetry9054(
         // V5.0.9209 — an armed fire takes a reserved slot first; the shared six stay as its second chance
         if (armedSlots != null && launch(origin) && armedSlots.tryAcquire()) { armedHeld9209.incrementAndGet(); armedTaken9209.incrementAndGet() }
         else if (!slots.tryAcquire()) { if (c) chainSlots.release(); return false }
-        else if (heapHolds9350(slots)) { onHeap9728(); slots.release(); if (c) chainSlots.release(); return false }   // V5.0.9350
+        else {
+            var proceed = false
+            try {
+                if (heapHolds9350(slots)) { onHeap9728(); return false }
+                proceed = true
+            } finally {
+                if (!proceed) { slots.release(); if (c) chainSlots.release() }
+            }
+        }   // V5.0.9350
         var keep = false
         try {
             keep = deadlineNs - monotonicNs() > 0L && valid()

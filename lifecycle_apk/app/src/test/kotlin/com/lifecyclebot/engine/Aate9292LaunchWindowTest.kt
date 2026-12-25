@@ -6,6 +6,26 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class Aate9292LaunchWindowTest {
+    @Test fun historicCustomPairUsesBuyerQuantityNotTodaysQuote() {
+        val base = "HTZMw8Mc9eEPD3xVmqrWgpguoNEmRdAzFVmrZm6Qpump"
+        val quote = "3NZ9JMVBmGAqocybic2c7LQCJScmgsAZ6vQqTDzcqmJh"
+        val feed = com.lifecyclebot.network.ChainLaunchFeed8179
+        val program = com.lifecyclebot.network.HeliusCurveTape8354.PUMP_PROGRAM_8354
+        val b = java.nio.ByteBuffer.allocate(355).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        b.put(byteArrayOf(-67,-37,127,-45,78,-26,97,-18)).put(io.github.novacrypto.base58.Base58.base58Decode(base))
+        b.position(48); b.putLong(100000000000000L).put(1.toByte()).put(ByteArray(32){7}).putLong(100L)
+        b.position(299); b.put(io.github.novacrypto.base58.Base58.base58Decode(quote)).putLong(1).putLong(2).putLong(1)
+        fun logs(bytes: ByteArray) = listOf("Program $program invoke [1]", "Program data: " + java.util.Base64.getEncoder().encodeToString(bytes), "Program $program success")
+        val tx = logs(b.array()); val buys = HashMap<String, Pair<Long,Double>>()
+        assertNull(feed.decodeTradeEventLine8179(tx[1]))
+        assertTrue(LaunchWindow9292.collectWindowTrade(base,"creator",false,100,tx,buys))
+        assertEquals(100000000.0,buys.values.single().second,0.0)
+        assertTrue(LaunchWindow9292.collectWindowTrade(base,buys.keys.first(),false,100,tx,buys))
+        assertEquals(100000000.0,buys.values.single().second,0.0)
+        assertFalse(LaunchWindow9292.collectWindowTrade(base,"creator",false,100,logs(b.array().copyOf(348)),buys))
+        b.put(262,1.toByte()); assertNull(feed.openingTrade(logs(b.array())[1]))
+    }
+
     private fun row(sig: String, t: Long, err: Any = JSONObject.NULL) =
         JSONObject().put("signature", sig).put("blockTime", t).put("err", err)
 

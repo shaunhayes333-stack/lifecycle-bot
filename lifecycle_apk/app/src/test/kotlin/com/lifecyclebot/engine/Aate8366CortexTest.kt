@@ -274,6 +274,10 @@ class Aate8366CortexTest {
         assertEquals(0.2, CortexAuthority8366.BOTTOM_Q_8366, 0.0)
         assertEquals(8.0, CortexAuthority8366.quantile8366((0..10).map { it.toDouble() }, 0.8), 0.0)
         assertTrue(CortexAuthority8366.quantile8366(emptyList(), 0.5).isNaN())
+        for (missing in listOf(Double.NaN, Double.POSITIVE_INFINITY, -1.0)) {
+            assertEquals(0.0, CortexAuthority8366.graduated8366(100.0, missing), 0.0)
+            assertFalse(CortexAuthority8366.test8366(rankingRows(300), missing).granted)
+        }
         // Graduated by the margin over cost.
         assertEquals(0.5, CortexAuthority8366.graduated8366(4.5, 3.0), 1e-12)
         assertEquals(0.0, CortexAuthority8366.graduated8366(2.9, 3.0), 0.0)

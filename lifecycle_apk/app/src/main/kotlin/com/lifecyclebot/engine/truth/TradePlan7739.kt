@@ -283,7 +283,7 @@ object TradePlan7739 {
         val out = ArrayList<Bar>()
         var minute = Long.MIN_VALUE; var bo = 0.0; var bh = 0.0; var bl = 0.0; var bc = 0.0
         for (c in if (ordered) pts else pts.sortedBy { it.ts }) {
-            if (c.ts <= 0L || nowMs - c.ts > WINDOW_MS_7739 || c.ts > nowMs + 60_000L) continue
+            if (c.ts <= 0L || nowMs - c.ts !in 0L..WINDOW_MS_7739) continue
             val p = c.priceUsd
             if (!p.isFinite() || p <= 0.0) continue
             val hi = if (c.highUsd.isFinite() && c.highUsd >= p) c.highUsd else p

@@ -467,7 +467,10 @@ object LanePocket8934 {
         val mcap = ResearchAsset9085.decisionCap9492(o)
         // V5.0.9342 — every lane x setup x cap zone keeps its own record (before the hunt-band cut: a zone outside it is a zone too)
         if (SetupBand9342.frozenHigh9348(d("gross"), d("peakPct"), d("minPct"))) SetupBand9342.noteFrozen9348()   // V5.0.9348 — counted; superseded by V5.0.9415: not filed (rowNet8983 reads it UNKNOWN)
-        try { SetupBand9342.learn(lane, o.optString("setup"), ResearchAsset9085.identity(o), mcap, net, d("liq"), rowExtras9002(o).first, o.optString("mode9347")) } catch (_: Throwable) {}
+        // The setup and its owning lane must grade the same witnessed exit. An unobserved
+        // managed path cannot spend the mint's first-sight slot with a later endpoint.
+        val graded = LanePocketBasis9308.outcome(lane, h8991, hold9308, net, lane9077)
+        if (graded != null) try { SetupBand9342.learn(lane, o.optString("setup"), ResearchAsset9085.identity(o), mcap, graded, d("liq"), rowExtras9002(o).first, o.optString("mode9347")) } catch (_: Throwable) {}
         if (!lane.startsWith("CRYPTO_")) {
             val (lo, hi) = band(lane) ?: return
             if (!inBand8934(mcap, lo, hi)) return
@@ -489,8 +492,7 @@ object LanePocket8934 {
         // Superseded by V5.0.9308: an absent/legacy lane exit cannot fall through to an unordered
         // low/peak doctrine and then count as the lane's witnessed managed result. Both startup imports
         // and new rows use this same reader; original research and seed files are retained unchanged.
-        val graded = LanePocketBasis9308.outcome(lane, h8991, hold9308, net, lane9077)
-            ?: run { if (managed9308) unavailableManaged9308.incrementAndGet(); return }
+        if (graded == null) { if (managed9308) unavailableManaged9308.incrementAndGet(); return }
         if (lane9077 != null) laneGraded9077.incrementAndGet()
         // A native/extended horizon shorter than the lane design (e.g. CORE 1h / BLUECHIP 4h)
         // remains endpoint research, not a completed longer-held position. Crypto endpoints remain separate.

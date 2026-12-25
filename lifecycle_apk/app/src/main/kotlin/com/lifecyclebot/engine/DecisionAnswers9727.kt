@@ -55,7 +55,7 @@ object DecisionAnswers9727 {
         val i = metric.ordinal
         val held = sheet.answers[i]
         if (held != null && sheet.subjects[i] === subject && sheet.stamps[i] == stamp &&
-            kotlin.math.abs(sheet.clocks[i] - atMs) <= INSTANT_MS) { served.incrementAndGet(); return if (held === Unknown) null else held as T }
+            atMs - sheet.clocks[i] in 0L..INSTANT_MS) { served.incrementAndGet(); return if (held === Unknown) null else held as T }
         val opened = sheet.openedNs
         val answer = ask()
         asked.incrementAndGet()

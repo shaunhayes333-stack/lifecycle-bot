@@ -215,10 +215,10 @@ object EconomicScorecard9037 {
         val sb = StringBuilder(1024)
         val (day, open, now) = try { LiveRiskPolicy7807.dayEquity9037() } catch (_: Throwable) { Triple("", 0.0, 0.0) }
         val dayStart = utcDayStartMs9037(nowMs)
-        val flows = try { CapitalDrawdown7948.flowsSince8136(dayStart) } catch (_: Throwable) { Double.NaN }
+        val flows = try { CapitalDrawdown7948.flowsSince8136(dayStart, nowMs) } catch (_: Throwable) { Double.NaN }
         sb.append("               money9037 equity: UTC day ").append(day.ifBlank { "-" }).append(" open=").append(f4(open))
             .append(" now=").append(f4(now)).append(" SOL (marked live equity)\n")
-        val all = rows9037(0L)
+        val all = rows9037(0L)?.filter { it.atMs <= nowMs }
         // V5.0.9040 — the change, split; growth is not printed as trading growth unless the parts add up
         val rec = openFor9040(day)
         sb.append("               money9040 ")
@@ -229,11 +229,11 @@ object EconomicScorecard9037 {
         } else {
             val upnlNow = try { HeroSnapshotAuthority6503.current()?.liveTotalUnrealizedSol } catch (_: Throwable) { null }
             val realised = all?.filter { it.atMs >= rec.atMs }?.sumOf { it.sol }
-            val flowsSince = try { CapitalDrawdown7948.flowsSince8136(rec.atMs) } catch (_: Throwable) { null }
+            val flowsSince = try { CapitalDrawdown7948.flowsSince8136(rec.atMs, nowMs) } catch (_: Throwable) { null }
             val split = observedSplit9320(rec, now, realised, upnlNow, flowsSince)
             sb.append(splitLine9040(split, rec.equitySol))
             // V5.0.9730 — SOL seen arriving that no trade explains; shown, never counted as trading
-            val arrived9730 = try { CapitalDrawdown7948.inflowsSeenSince9730(rec.atMs) } catch (_: Throwable) { 0.0 }
+            val arrived9730 = try { CapitalDrawdown7948.inflowsSeenSince9730(rec.atMs, nowMs) } catch (_: Throwable) { 0.0 }
             if (arrived9730 > 0.0) sb.append(" | arrived in the wallet and matched to no trade: +").append(f4(arrived9730)).append(" SOL")
             sb.append('\n')
         }
@@ -249,14 +249,14 @@ object EconomicScorecard9037 {
                 catch (_: Exception) { "growthAccounting9528 UNAVAILABLE (canonical/event join failed)" }
             sb.append("               money9512 7 days ").append(growth).append('\n')
             // V5.0.9513 — the fluid-size replay and every run that reached +20 %, from the same 7 days of live closes.
-            val census = census9513(nowMs - 7L * DAY_MS_9037)
+            val census = census9513(nowMs - 7L * DAY_MS_9037)?.filter { it.atMs <= nowMs }
             if (census != null) {
                 val fixed = try { com.lifecyclebot.engine.CostMeter8151.roundTripFixedSol8151() } catch (_: Throwable) { Double.NaN }
                 val closes = census.map { FluidSize9513.Close9513(it.atMs, LiveRiskPolicy7807.canonicalLane(it.lane),
-                    FluidSize9513.stake9513(it.realizedPnlSol, it.realizedReturnPct), it.realizedPnlSol, ExitEvidence9483.manual(it.exitReason)) }
+                    FluidSize9513.stake9513(it.realizedPnlSol, it.realizedReturnPct), it.realizedPnlSol, ManualTrade9727.ownersTrade9727(it.exitReason, it.entrySource)) }
                 sb.append("               money9513 7 days ").append(FluidSize9513.block9513(closes, now, fixed, solUsd9512())).append('\n')
                 val runs = census.map { RunCapture9513.Run9513(it.atMs, LiveRiskPolicy7807.canonicalLane(it.lane), it.mint, it.mfePct,
-                    it.realizedReturnPct, it.realizedPnlSol, it.exitReason, it.holdingTimeMs, ExitEvidence9483.manual(it.exitReason)) }
+                    it.realizedReturnPct, it.realizedPnlSol, it.exitReason, it.holdingTimeMs, ManualTrade9727.ownersTrade9727(it.exitReason, it.entrySource)) }
                 sb.append("               money9513 7 days ").append(RunCapture9513.block9513(runs)).append('\n')
             }
             // V5.0.9578 — R162: the ladder's own closed coins, then the walk from $25 over the same 7 days, one coin per row.

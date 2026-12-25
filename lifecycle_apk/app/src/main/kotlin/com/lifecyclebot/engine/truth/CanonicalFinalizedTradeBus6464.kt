@@ -346,9 +346,12 @@ object CanonicalFinalizedTradeBus6464 {
             // consumer bridge, so it never met the 8164 line: after RESET ALL LEARNING it kept raising intake floors on
             // closes the reset had retired for every other learner. A close settled before the line is history here too.
             // V5.0.9727 — the owner's sale of a coin the bot bought keeps its own follow-up book (9648); it teaches nothing else.
-            if (owners9727 && env.lane.isNotBlank() && !LearningEpoch8164.preEpoch8164(env.atMs)) try { ExitRegret7752.onClose(given) } catch (_: Throwable) {}
+            if (owners9727 && !expressIntegrityNonTrainable6831 && !ManualTrade9727.ownersTrade9727("", given.entrySource) &&
+                ExitEvidence9483.operatorOutcome9648(given.exitReason, given.entrySource, given.realizedPnlSol, given.realizedReturnPct) &&
+                env.lane.isNotBlank() && !LearningEpoch8164.preEpoch8164(env.atMs)) try { ExitRegret7752.onClose(given) } catch (_: Throwable) {}
             if (finalLearningEligible6831 && env.lane.isNotBlank() && !LearningEpoch8164.preEpoch8164(env.atMs)) {
                 // V5.0.9483 — exit learning honours the same integrity exclusions and reset epoch.
+                try { com.lifecyclebot.v3.scoring.SealedLayerTrust.terminal(env) } catch (_: Exception) { PipelineHealthCollector.labelInc("SEALED_LAYER_FAILED") }
                 try { ExitRegret7752.onClose(env) } catch (_: Throwable) {}
                 try { com.lifecyclebot.engine.AICrossTalk.recordStampedEntryOutcome(env) }
                 catch (_: Exception) { PipelineHealthCollector.labelInc("CROSS_TALK_TERMINAL_ERROR") }

@@ -34806,7 +34806,7 @@ if (hotExitHandledSweep) {
                     val gate = trace.gate ?: if (trace.lanesReached) null else "RETURNED_BEFORE_LANES"
                     if (gate != null) OwnershipChain8364.onCycleExit8869(mint, gate)
                     PassInputs9414.completed9414(mint,
-                        PassInputs9414.origin9640(fastLanePass9238.get() == true, origin), inputs9414, gate)
+                        PassInputs9414.origin9640(fastLanePass9238.get() == true, origin), inputs9414, if (trace.lanesReached) null else gate)
                 }
             }
             return true

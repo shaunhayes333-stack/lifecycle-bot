@@ -46,7 +46,8 @@ internal object ExitEvidence9483 {
         cash9493(position, mint, events)?.finalShare
 
     /** One ordered pass over actual legs. Check every allocation and fee against its own event. */
-    fun cash9493(position: String, mint: String, events: List<EconomicEventSchema6464.Event>): Cash9493? {
+    fun cash9493(position: String, mint: String, events: List<EconomicEventSchema6464.Event>,
+                 operatorTerminal: Boolean = false): Cash9493? {
         var principal = 0.0
         var unallocated = 0.0
         var entryFees = 0.0
@@ -75,7 +76,10 @@ internal object ExitEvidence9483 {
                 }
                 is EconomicEventSchema6464.Sell -> {
                     if (e.soldQty.signum() <= 0 || !e.netProceedsSol.isFinite() || e.netProceedsSol < 0.0) return null
-                    if (manual(e.exitReason8422) || bought - sold - e.soldQty != e.remainingQty) return null
+                    // Manual partials mix owners. Only the operator book may price a manual terminal.
+                    if (manual(e.exitReason8422) != (operatorTerminal && !e.partial)) return null
+                    if (operatorTerminal && !e.partial && e.confirmedSignature8422.isBlank()) return null
+                    if (bought - sold - e.soldQty != e.remainingQty) return null
                     if (sold >= bought || e.soldQty > bought - sold || e.basisDerived8418 ||
                         !e.grossProceedsSol.isFinite() || e.grossProceedsSol < 0.0 ||
                         !e.exitFeesSol.isFinite() || e.exitFeesSol < 0.0 ||

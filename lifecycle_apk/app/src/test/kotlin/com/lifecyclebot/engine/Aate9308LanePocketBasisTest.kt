@@ -28,6 +28,23 @@ class Aate9308LanePocketBasisTest {
         return books[lane]?.get(mint)
     }
 
+    @Test fun setupFollowsItsOwnExitNotTheLaterPrice() {
+        val band = com.lifecyclebot.engine.truth.SetupBand9342
+        band.resetForTest()
+        try {
+            for (i in 1..25) {
+                val x = row("QUALITY", "stopped$i", 80.0)
+                LanePocket8934.fileForTest8934(x)
+                LanePocket8934.fileForTest8934(Aate9308PocketFixture.stamp(x, -13.0))
+                val y = row("QUALITY", "won$i", -45.0).put("setup", "WIN")
+                LanePocket8934.fileForTest8934(Aate9308PocketFixture.stamp(y, 30.0))
+            }
+            assertEquals("LOSES", band.verdictOf("QUALITY", "BASE", 200000.0).name)
+            assertEquals("PAYS", band.verdictOf("QUALITY", "WIN", 200000.0).name)
+            assertEquals("UNPROVEN", band.verdictOf("EXPRESS", "WIN", 200000.0).name)
+        } finally { band.resetForTest() }
+    }
+
     @Test fun witnessedShortDesignAndDeclaredLongDesignEndpointsHaveDifferentBases() {
         assertTrue(LanePocketBasis9308.requiresManagedExit("QUALITY", 3_600_000L, 3_600_000L))
         assertTrue(LanePocketBasis9308.requiresManagedExit("MOONSHOT", 3_600_000L, 3_600_000L))
