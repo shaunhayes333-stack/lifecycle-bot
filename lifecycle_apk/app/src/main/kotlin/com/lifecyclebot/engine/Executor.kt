@@ -24303,13 +24303,15 @@ class Executor(
      * mint the aggregator is not blocked on; the venue-native routes follow it (StopRoute8189). 5.0.8186: a TRAILING_STOP
      * spent 16 attempts / 54 s on PumpPortal-first and Raydium, VENUE_RESOLVE=12 / SIGN=9, before anything broadcast.
      */
-    private fun jupiterFirstFor8189(ts: TokenState, reason: String): Boolean {
+    private fun jupiterFirstFor8189(ts: TokenState, reason: String, quoteInHand9736: Boolean = false): Boolean {
         val routable = try {
             com.lifecyclebot.engine.sell.SellRouteEndpoint8144.peek8144(ts.mint, com.lifecyclebot.engine.sell.SellRouteEndpoint8144.Route8144.JUPITER,
                 System.currentTimeMillis()) == com.lifecyclebot.engine.sell.SellRouteEndpoint8144.Admit8144.ALLOWED
         } catch (_: Throwable) { true }
         // V5.0.8489 — a slow Jupiter is not "routable first" for a coin whose own venue route (PumpPortal: curve / PumpSwap) can sell it.
-        val slowWithVenue8489 = routable && (try { com.lifecyclebot.network.JupiterLatency.slow() } catch (_: Throwable) { false }) &&
+        // V5.0.9736 — slowness is a reason not to wait for a quote; one already in hand is sent (MANYU 6YnRUC, 25 Dec: quote at +2.7 s,
+        // sent through PumpPortal at +3.1 s, expired unlanded at +37 s, sold through Jupiter at -28 %).
+        val slowWithVenue8489 = routable && !quoteInHand9736 && (try { com.lifecyclebot.network.JupiterLatency.slow() } catch (_: Throwable) { false }) &&
             sellRoutePriorityFromBuyRoute6099(ts) == SellRoutePriority6099.PUMP_FIRST &&
             !(try { com.lifecyclebot.engine.sell.MemeVenueRouter.isPumpRouteInvalid(ts.mint) } catch (_: Throwable) { false })
         if (slowWithVenue8489) try { PipelineHealthCollector.labelInc("STOP_VENUE_FIRST_JUPITER_SLOW_8489") } catch (_: Throwable) {}
@@ -24317,9 +24319,9 @@ class Executor(
     }
 
     /** V5.0.8189 — liveSellInScope7314's PumpPortal-first decision: never ahead of the aggregator for a stop. */
-    private fun exitPumpFirst8189(ts: TokenState, reason: String): Boolean {
+    private fun exitPumpFirst8189(ts: TokenState, reason: String, quoteInHand9736: Boolean): Boolean {
         if (localSellSig9206.containsKey(ts.mint)) return false   // V5.0.9206 — the local sell is out: the route step adopts it (uncounted: no route is chosen here)
-        if (jupiterFirstFor8189(ts, reason)) { com.lifecyclebot.engine.sell.StopRoute8189.noteJupiterFirst8189(); Costs8369.noteSellFirstRoute8418(false); return false }
+        if (jupiterFirstFor8189(ts, reason, quoteInHand9736)) { com.lifecyclebot.engine.sell.StopRoute8189.noteJupiterFirst8189(); Costs8369.noteSellFirstRoute8418(false); return false }
         return shouldTryPumpDirectFirst6099(ts, "EXIT").also { Costs8369.noteSellFirstRoute8418(it) }  // V5.0.8418 — counted
     }
 
@@ -29947,7 +29949,7 @@ class Executor(
                     "reason=${if (pumpMint) "pump_mint" else "primary"} " +
                     "mint=${ts.mint.take(10)} symbol=${ts.symbol} jupiterQuote=${if (jupiterQuoteUnavailable) "unavailable" else "available_fallback"}")
             } catch (_: Throwable) {}
-            val exitPumpFirst6099 = exitPumpFirst8189(ts, reason)
+            val exitPumpFirst6099 = exitPumpFirst8189(ts, reason, quoteInHand9736 = quote != null)
             sig = if (!exitPumpFirst6099) localSigOrSkipNote9206(ts)   // V5.0.9206 — the local sell sent before the ladder, else the skip is noted
             else tryPumpPortalSell(
                 exitReason8168 = reason,

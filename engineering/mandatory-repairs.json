@@ -463,7 +463,8 @@
       "remaining_blockers": [
         "CBDKuM was sent 14.2 s after its call: the local build waited 2.5 s for the node and was then not asked again before a quote and a remote build.",
         "98BxsV: after its first sale failed the next try came 116 s later, at shutdown, though a 5 s retry exists; the log for those minutes has not been seen, so the cause is not proven.",
-        "A build from PumpPortal was sent without being simulated, and a failing route was never moved back. 5.0.9733 adds a source change here with controlled tests; it needs a phone report, and its commit id can be listed from the next build"
+        "A build from PumpPortal was sent without being simulated, and a failing route was never moved back. 5.0.9733 adds a source change here with controlled tests; it needs a phone report, and its commit id can be listed from the next build",
+        "MANYU (6YnRUC), 5.0.9732: a stop with its Jupiter quote in hand was sent through PumpPortal and expired after 34 s. Changed in 5.0.9736; needs a phone report with a named coin whose stop landed first time."
       ]
     },
     {

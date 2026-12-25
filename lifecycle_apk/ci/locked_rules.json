@@ -7690,10 +7690,10 @@
     },
     {
       "id": "R221_A_SALE_THAT_CANNOT_LAND_IS_NOT_SENT_9730",
-      "rule": "A sale built by an outside service is simulated before it is signed, like every other route. A route answers for its newest eight resolved sales and goes behind the routes that land when it lands under half. A part sale owns and releases its own lock and makes way for a stop unless it is already on the wire.",
+      "rule": "A sale built by an outside service is simulated before it is signed, like every other route. A route answers for its newest eight resolved sales and goes behind the routes that land when it lands under half. A part sale owns and releases its own lock and makes way for a stop unless it is already on the wire. A stop whose Jupiter quote is already in hand is sent through Jupiter first, slow or not; PumpPortal stays behind it.",
       "owner": "Owner, 24 December 2026: \"fix issues as you find them!!!! hard rule!!! no regressions or over lapping bad cide and patches hard rule!!!! complete all directives when given to an engineering spec hard rule!!! grade coins on their on merits not aggregate data hard rule!\"",
       "evidence": "Reports of 22 to 25 December: PumpPortal-built sales landed 2 of 5, 2 of 5, 2 of 8, 0 of 8 and 1 of 8, each miss about 24 s of a stop; 71yxWDMn fell from -18 % to -29 % while one expired. Aate9730SellRouteTest, Aate9730SliceLockTest.",
-      "datamap": "## 5.0.9733. A sale that cannot land is not sent, and a slice makes way for a stop (R221)",
+      "datamap": "## 5.0.9736. A quote in hand is sent (R221)",
       "checks": [
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/sell/SellRouteEndpoint8144.kt",
@@ -7706,6 +7706,14 @@
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/sell/SellExecutionLocks.kt",
           "contains": "fun releaseSlice9730("
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
+          "contains": "val slowWithVenue8489 = routable && !quoteInHand9736 && "
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
+          "contains": "val exitPumpFirst6099 = exitPumpFirst8189(ts, reason, quoteInHand9736 = quote != null)"
         }
       ],
       "history": [
@@ -7714,6 +7722,12 @@
           "change": "locked",
           "datamap": "## 5.0.9733. A sale that cannot land is not sent, and a slice makes way for a stop (R221)",
           "approval": "Owner, 24 December 2026: \"fix issues as you find them!!!! hard rule!!! no regressions or over lapping bad cide and patches hard rule!!!! complete all directives when given to an engineering spec hard rule!!! grade coins on their on merits not aggregate data hard rule!\""
+        },
+        {
+          "version": "5.0.9736",
+          "change": "Extended: a stop with its Jupiter quote in hand is not handed to PumpPortal because Jupiter is slow. Nothing removed.",
+          "datamap": "## 5.0.9736. A quote in hand is sent (R221)",
+          "approval": "Owner, 26 December 2026: \"not fixed\", with the 5.0.9732 phone report; Owner, 24 December 2026: \"fix issues as you find them!!!! hard rule!!!\""
         }
       ]
     },

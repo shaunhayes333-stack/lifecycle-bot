@@ -349,7 +349,9 @@ class Aate8189ExitBankingTest {
 
     @Test fun stopRouteIsWiredIntoTheLiveSell() {
         val ex = src("engine/Executor.kt")
-        assertTrue(ex.contains("val exitPumpFirst6099 = exitPumpFirst8189(ts, reason)"))
+        // V5.0.9736 — the same call, now told whether the sale's Jupiter quote is already in hand (MANYU 6YnRUC, 25 Dec)
+        assertTrue(ex.contains("val exitPumpFirst6099 = exitPumpFirst8189(ts, reason, quoteInHand9736 = quote != null)"))
+        assertTrue(ex.contains("if (jupiterFirstFor8189(ts, reason, quoteInHand9736)) { com.lifecyclebot.engine.sell.StopRoute8189.noteJupiterFirst8189()"))
         assertTrue(ex.contains("if (jupiterFirstFor8189(ts, reason)) return false  // V5.0.8189"))
         assertEquals(2, ex.split("StopRoute8189.skipRaydium8189(ts.mint, reason)").size - 1)
         assertEquals(2, ex.split("StopRoute8189.noteVenueFailure8189(ts.mint, com.lifecyclebot.engine.sell.SellRouteEndpoint8144.Route8144.RAYDIUM)").size - 1)

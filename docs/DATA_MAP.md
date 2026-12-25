@@ -11867,3 +11867,11 @@ After: `waveWait9735` reads the coin's own trades at the same single place in th
 Evidence, coin by coin: His 344 closed live buys of 15 to 25 December, each read on its own chart bars that had ended before the buy: 280 were one of the three (71 won, -0.418 SOL; -0.086 to the 21st, -0.331 from the 22nd). The other 64 also lost (22 won, -0.136 SOL). Stopped losers include ESDSyW -78 %, 6gXPdM -61 %, E55wwj -52 %; stopped winners include 84CcPq +379 %, HtZLTV +118 %, 4Ry24R +58 %, DCzzug +43 %. Aate9735NotHighFlatOrDyingTest.
 
 Downside: about four live buys in five of that period would have waited, winners among them. The rule was chosen on the same buys it is measured on. The buys it leaves also lost, so it limits losses and is not shown to make a profit. A coin whose trades the phone cannot hear is not bought. It changes R177 (a missing chart never waits) and R20 (a launch pass is not stopped), on the owner's word. No stop, stake, holder limit or market-cap floor changed. No phone has run this build.
+
+## 5.0.9736. A quote in hand is sent (R221)
+
+`Executor.jupiterFirstFor8189` moved a stop to PumpPortal whenever Jupiter was slow and the coin sells on a pump.fun venue. That test ran after the quote step, so it could throw away a quote that had already arrived. It now takes whether the quote is in hand (`quoteInHand9736`); slowness counts only while there is no quote. The quote ladder reuses that quote on its first try, and asks again only if it has gone stale. A Jupiter route that is blocked for the coin, a missing quote and a non-protective sale choose their route as before.
+
+Coin: MANYU (6YnRUC), 5.0.9732, 25 December. Stop fired near -11 %; quote in hand at +2.7 s; PumpPortal sale sent at +3.1 s; proven expired at +37 s; Jupiter sale at +40 s, closed at -28.4 %. Across eleven phone reports (overlapping windows) PumpPortal-built sales landed between none and two thirds; Jupiter 91 to 100 %.
+
+Checked and not changed: the 2 % price band compares a price with the pool fee inside it to one without. Nine coins it dropped for that were replayed on their own candles: ROKKO +67 % and VAR +23 % paid; slop, OSIRIS, TWO, HKNk6, DzHM2L and JESUS each touched -15 % first; FOLD did neither. PELICAN could not be read. Widening the band would have cost more than it made on these coins, so it stands.

@@ -335,6 +335,28 @@ class StopRouteWitness9528Test {
 '''
 
 
+# V5.0.9736 - only where the production method takes the quote-in-hand fact, so --ref still judges older trees unchanged.
+OWNER_9736 = r'''    fun jupiterFirstWithQuote(ts: TokenState, reason: String) = jupiterFirstFor8189(ts, reason, true)
+'''
+TESTS_9736 = r'''    @Test fun aQuoteInHandIsSentThoughTheAggregatorIsSlow() {
+        // MANYU (6YnRUC), 25 Dec: quote in hand at +2.7 s, sent through PumpPortal at +3.1 s, expired unlanded at +37 s
+        JupiterLatency.isSlow = true
+        val pump = ts.copy(pumpFirst = true)
+        assertFalse(owner.jupiterFirst(pump, hard))
+        assertTrue(owner.jupiterFirstWithQuote(pump, hard))
+        assertTrue(owner.jupiterFirstWithQuote(pump, "TRAILING_STOP"))
+    }
+    @Test fun aQuoteInHandOpensNoBlockedRouteAndNoManualSale() {
+        JupiterLatency.isSlow = true
+        val pump = ts.copy(pumpFirst = true)
+        assertFalse(owner.jupiterFirstWithQuote(pump, "MANUAL"))
+        blockedJupiter()
+        assertFalse(owner.jupiterFirstWithQuote(pump, hard))
+    }
+}
+'''
+
+
 def run(args, out: Path) -> None:
     source_hashes = {}
     def read(name: str) -> str:
@@ -351,7 +373,8 @@ def run(args, out: Path) -> None:
     functions = {name: method(source, name) for name in METHODS}
     drain = source[source.index("    private fun drainExit8083("):].split("\n\n    /**", 1)[0]
     functions["drainExit8083"] = drain
-    write("Owner.kt", ENGINE + "\n".join(functions.values()) + "\n}\n")
+    told9736 = "quoteInHand9736" in functions["jupiterFirstFor8189"]
+    write("Owner.kt", ENGINE + (OWNER_9736 if told9736 else "") + "\n".join(functions.values()) + "\n}\n")
     write("Network.kt", NETWORK)
     write("SellAdapters.kt", SELL)
     write("Data.kt", '''package com.lifecyclebot.data
@@ -367,7 +390,7 @@ object RuntimeBasisSync8308 { fun statusLine8308() = "adapted" }
     intent = read("engine/sell/SellIntent.kt")
     reason = "enum class ExitReason {" + intent.split("enum class ExitReason {", 1)[1].split("\n}", 1)[0] + "\n}"
     write("ExitReason.kt", "package com.lifecyclebot.engine.sell\n" + reason)
-    write("WitnessTest.kt", TESTS)
+    write("WitnessTest.kt", TESTS.rstrip()[:-1] + TESTS_9736 if told9736 else TESTS)
     # Verify the actual live caller still adopts an existing route before this helper,
     # skips its Jupiter ladder when a signature exists, and preserves post-Jupiter Raydium.
     early = source.index("if (sig == null) sig = raceOrResend8308(ts, wallet, c, race8083,")
@@ -389,7 +412,7 @@ object RuntimeBasisSync8308 { fun statusLine8308() = "adapted" }
     manifest = {"source_ref": args.ref or "working-tree", "scope": __doc__, "production_sha256": source_hashes,
         "verbatim_methods_sha256": {name: hashlib.sha256(body.encode()).hexdigest() for name, body in functions.items()},
         "witness_sha256": hashlib.sha256(TESTS.encode()).hexdigest(), "exit_code": result.returncode,
-        "caller_order_preserved": True, "tests": 16}
+        "caller_order_preserved": True, "tests": 18 if told9736 else 16}
     (out / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
     print(result.stdout)
     if args.expect_regression:
