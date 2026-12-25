@@ -32,9 +32,27 @@ internal object WalletCapacitySeal7868 {
 
     private val seals = ConcurrentHashMap<String, Seal>()
 
+    // V5.0.9731 (R031) §EACH_TICKET_KEEPS_ITS_OWN_SEAL — phone, 25 Dec 21:11 (5.0.9729): 2PqvVK's first MOONSHOT ticket died at
+    // 30 s and its second, one second later, ended SEALED_SIZE_EXCEEDS_CURRENT_CAP_7835. This book held one seal per COIN:
+    // [record] kept the first ticket's while that ticket was on file, so the second was bound to nothing, and an unsealed size
+    // is judged against the plain wallet share. A second lane sealing the coin before the first ticket was bound replaced the
+    // seal the same way. A seal is now kept per (coin, decision, lane) until its ticket is made, then under that ticket.
+    // The size, the reserve, the 15 % wallet-drop and 7 % SOL-price tests are unchanged.
+    private val decided9731 = ConcurrentHashMap<String, Seal>()
+    private val byTicket9731 = ConcurrentHashMap<String, Seal>()
+    private fun decisionKey9731(mint: String, version: Long, lane: String) = "$mint|$version|${lane.trim().uppercase()}"
+    private fun trim9731(m: ConcurrentHashMap<String, Seal>, nowMs: Long) {
+        if (m.size > 2_000) m.entries.removeIf { nowMs - it.value.atMs > TTL_MS }
+    }
+    /** The seal ticket [attemptId] was made under, or null. */
+    internal fun sealOf9731(mint: String, attemptId: String): Seal? = if (attemptId.isBlank()) null else
+        byTicket9731["$mint|$attemptId"] ?: seals[mint]?.takeIf { it.attemptId == attemptId }
+
     @Synchronized
     fun record(mint: String, sizeSol: Double, walletSol: Double, solUsd: Double, nowMs: Long = System.currentTimeMillis(), candidateVersion: Long = 0L, lane: String = "") {
         if (mint.isBlank() || !sizeSol.isFinite() || sizeSol <= 0.0 || !walletSol.isFinite() || walletSol <= 0.0) return
+        decided9731[decisionKey9731(mint, candidateVersion, lane)] = Seal(sizeSol, walletSol, solUsd, nowMs, candidateVersion, lane)   // V5.0.9731
+        trim9731(decided9731, nowMs)
         val prior = reservations[mint]
         if (prior != null && prior.attemptId.isNotBlank() && prior.candidateVersion == candidateVersion &&
             prior.lane.equals(lane, true) && nowMs - prior.atMs in 0L..RESERVATION_TTL_MS &&
@@ -89,6 +107,12 @@ internal object WalletCapacitySeal7868 {
     @Synchronized
     fun bindAttempt8198(intent: ExecutableOpenGate.ExecutionIntent) {
         if (intent.mode != "LIVE") return
+        // V5.0.9731 — this ticket's own seal, whichever ticket or lane of the coin holds the reservation
+        if (intent.attemptId.isNotBlank()) decided9731[decisionKey9731(intent.mint, intent.candidateVersion, intent.canonicalLane)]
+            ?.takeIf { sealHonours8153(it.sizeSol, intent.resolvedSize) }?.let {
+                byTicket9731["${intent.mint}|${intent.attemptId}"] = it.copy(attemptId = intent.attemptId)
+                trim9731(byTicket9731, System.currentTimeMillis())
+            }
         val old = reservations[intent.mint] ?: return
         if (old.candidateVersion != intent.candidateVersion ||
             !old.lane.equals(intent.canonicalLane, true) || !sealHonours8153(old.sizeSol, intent.resolvedSize)) return
@@ -135,7 +159,7 @@ internal object WalletCapacitySeal7868 {
     fun executionRefusal(mint: String, sol: Double, walletNow: Double, capNow: Double, minNow: Double, attemptId8198: String): String? {
         val base = SealedExecutionSize7835.boundsRefusal(sol, capNow, minNow)
         val verdict = decide(
-            seals[mint]?.takeIf { it.attemptId == attemptId8198 && attemptId8198.isNotBlank() }, sol, walletNow, WalletManager.lastKnownSolPrice,
+            sealOf9731(mint, attemptId8198), sol, walletNow, WalletManager.lastKnownSolPrice,
             com.lifecyclebot.engine.truth.LiveSpendReserveAuthority7255.RESERVE_SOL, base, System.currentTimeMillis(),
         )
         if (base != null && verdict == null) try {

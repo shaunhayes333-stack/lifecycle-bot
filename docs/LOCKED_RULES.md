@@ -874,3 +874,7 @@ Owner, 24 December 2026: "fix issues as you find them!!!! hard rule!!! no regres
 Owner, 24 December 2026: "fix issues as you find them!!!! hard rule!!! no regressions or over lapping bad cide and patches hard rule!!!! complete all directives when given to an engineering spec hard rule!!! grade coins on their on merits not aggregate data hard rule!" Time in which nobody looked is not a lost price. A live buy is bound to the completed opinion its lane was acting on, never to one finished after the fill. A confirmed total loss that fees carry past -100 % is settled and learned.
 
 Changed with these on the same authority: R36, R101, R194 and R214, each with its own 5.0.9729 history entry and its downside. No safety limit, stake share, stop level or market-cap floor changed.
+
+## R224. Each ticket and each reading stands on its own
+
+Owner, 25 December 2026: "thats already getting done pick ten others"; "push to main". A ticket is judged on its own sealed size and share, never on another lane's or ticket's. A tape on which nobody holds anything is no holder reading. A launch curve the custody reader can still prove waits; it is not called unreadable. A runner bank proven net is not refused again on an estimate.

@@ -66,6 +66,28 @@ object EntryHydrationWake9641 {
         }
     }
 
+    /**
+     * V5.0.9731 (R021) §AN_EMPTY_ANSWER_IS_ASKED_AGAIN_IN_TIME — phone, 25 Dec (5.0.9729): the feeds answered empty 93 times and in
+     * disagreement 19 times out of 284; 52 of 289 wake-ups ended with no price. The 30 s gap between asks started at the ASK,
+     * so one empty answer closed the feeds to that coin for three times the ten seconds a decision has. A priced answer
+     * keeps the 30 s gap; an empty or contested one is asked again after 3 s, twice, then waits 30 s like any other.
+     */
+    internal const val FAN_GAP_MS_9731 = 30_000L
+    internal const val FAN_RETRY_MS_9731 = 3_000L
+    internal const val FAN_RETRIES_9731 = 2
+    private val fanMisses9731 = java.util.concurrent.ConcurrentHashMap<String, Int>()
+    private val fanRetries9731 = AtomicLong(0L)
+    private val fanRetryPriced9731 = AtomicLong(0L)
+    /** How long after the last ask of [mint]'s feeds the next may start. */
+    fun fanGapMs9731(mint: String): Long = if ((fanMisses9731[mint] ?: 0) in 1..FAN_RETRIES_9731) FAN_RETRY_MS_9731 else FAN_GAP_MS_9731
+    fun noteFan9731(mint: String, priced: Boolean) {
+        val before = fanMisses9731[mint] ?: 0
+        if (before in 1..FAN_RETRIES_9731) { fanRetries9731.incrementAndGet(); if (priced) fanRetryPriced9731.incrementAndGet() }
+        if (priced) { fanMisses9731.remove(mint); return }
+        if (fanMisses9731.size > 4_000) fanMisses9731.clear()
+        fanMisses9731[mint] = if (before > FAN_RETRIES_9731) 1 else before + 1   // after the long wait a new round begins
+    }
+
     fun noteRerun9641() { rerun.incrementAndGet() }
     fun noteStaleGeneration9641() { staleGeneration.incrementAndGet() }
     fun noteModeChanged9641() { modeChanged.incrementAndGet() }
@@ -76,12 +98,14 @@ object EntryHydrationWake9641 {
 
     fun line9641(): String = "entryHydrationWake9641{completed=${completed.get()} advanced=${advanced.get()} " +
         "unchanged=${unchanged.get()} noUsablePrice=${noUsablePrice.get()} rerun=${rerun.get()} " +
+        "fanRetry9731{asked=${fanRetries9731.get()} priced=${fanRetryPriced9731.get()}} " +
         "refused{generation=${staleGeneration.get()} mode=${modeChanged.get()} token=${tokenReplaced.get()} " +
         "stopped=${runtimeStopped.get()} strictDeadline=${strictDeadlinePassed.get()} " +
         "noOpenClock=${noOpenHeardClock.get()}} rule=new accepted price; current unresolved heard clock; " +
         "same generation/mode/token; full gates rerun}"
 
     internal fun clearForTest9641() {
+        fanMisses9731.clear(); fanRetries9731.set(0L); fanRetryPriced9731.set(0L)
         listOf(completed, advanced, unchanged, noUsablePrice, rerun, staleGeneration, modeChanged,
             tokenReplaced, runtimeStopped, strictDeadlinePassed, noOpenHeardClock).forEach { it.set(0L) }
     }

@@ -11762,3 +11762,20 @@ Owner, 24 December 2026: "fix issues as you find them!!!! hard rule!!! no regres
 Older lots with no buy on file stay unresolved. An opinion finished after the fill still teaches nothing.
 
 Proven by controlled tests on the test machine. The phone has not run this build.
+
+## 5.0.9731. Ten register items, each on the coin that showed it (R224)
+
+Source: the 25 December phone report of 5.0.9729. Each line is one item of the mandatory repair register, with the coin that showed it.
+
+- **Size seal (R031, 2PqvVK).** `WalletCapacitySeal7868` kept one seal per coin. It now keeps one per decision and lane until the ticket is made, then one per ticket. `LiveSizeTarget8094` keeps the approved share per coin and size. A buy ended by the wallet's size sets no backoff on the coin, three a minute at most.
+- **Launch curve custody (R024, 6zFVNS unboxfi).** A Meteora DBC or LaunchLab pool that `CurveCustody8881` can still prove waits for that read. A pool it read as not a live SOL curve is refused as before.
+- **Runner bank (R036, Depxqk).** A bank proven net on the same request is not judged again by `NetEdge8030.exitRefusal8030`.
+- **Largest wallet (R033, GFG1Zo, L76y8W).** A tape on which nobody holds anything gives no reading, not 0 %. The refusal row prints the share the buy door read.
+- **Learner columns (R025).** The holder columns are "not observed" in that same case.
+- **Holder bounds (R020, 4x5Z3n).** A share proven to lie on one side of both door lines (35 % and 50 %) is a reading. Bounds that straddle a line stay unknown.
+- **Price ask (R021).** An empty or contested answer is asked again after 3 s, twice, then after 30 s.
+- **Hour low (R022, DqCGfY).** One print at 5 % or less of both neighbours is not the low. One of 9,512 kept charts has one.
+- **Intake count (R019).** Dust pools and unread pools are counted apart, by look and by coin. Counting only.
+- **Refusal anchor (R011, 78jVSG).** A buy ended because the price ran up keeps the price it was approved at. Recording only; it refuses nothing.
+
+Stops, stake share, holder limits, market-cap floor and lock levels are unchanged. The phone has not run this build and no profit is claimed.

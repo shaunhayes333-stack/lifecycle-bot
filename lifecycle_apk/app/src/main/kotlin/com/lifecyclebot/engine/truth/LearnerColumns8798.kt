@@ -159,8 +159,12 @@ object LearnerColumns8798 {
                 put("devSoldFrac", fa.devSoldFrac); put("devSold10mFrac", fa.devSold10mFrac)
                 put("bundleBuyers", fa.bundleBuyers.toDouble()); put("bundlePct", fa.bundlePct)
                 put("sniperBuyers", fa.sniperBuyers.toDouble()); put("sniperPct", fa.sniperPct)
-                put("top1Pct", fa.top1Pct); put("top5Pct", fa.top5Pct); put("uniqueBuyers", fa.uniqueBuyers.toDouble())
-                put("top1UnnamedPct", fa.top1UnnamedPct); put("namedTop10Pct", fa.namedTop10Pct)   // V5.0.9020
+                put("uniqueBuyers", fa.uniqueBuyers.toDouble())
+                // V5.0.9731 (R025) — a tape that saw nobody holding has no holder reading: the learners get "not observed", not 0 %
+                if (com.lifecyclebot.engine.PreTradeHardGate.tapeSawHolder9731(fa.top1Pct)) {
+                    put("top1Pct", fa.top1Pct); put("top5Pct", fa.top5Pct)
+                    put("top1UnnamedPct", fa.top1UnnamedPct); put("namedTop10Pct", fa.namedTop10Pct)   // V5.0.9020
+                }
                 if (fa.creatorKnown) {
                     put("devPriorLaunches", prior.first.toDouble())
                     put("devPriorRunnerRate", if (prior.first > 0) prior.second.toDouble() / prior.first else Double.NaN)
