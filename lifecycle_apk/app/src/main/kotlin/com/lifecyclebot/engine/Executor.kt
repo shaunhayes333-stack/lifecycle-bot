@@ -2707,7 +2707,7 @@ class Executor(
                             submission8397: BuySubmissionReceipt8397? = null, owner8418: com.lifecyclebot.network.SignedTxLedger8085.Intent? = null): String {
         BuyRouteSafety8522.requireAllowed(ts, BuyRouteSafety8522.jupiter(tx.executionQuote8521), "JUPITER_FINAL_SIGN")
         BuyRouteSafety8522.requireSellable8736(ts, tx.executionQuote8521,
-            { raw -> com.lifecyclebot.engine.truth.SellProof9115.take9115(ts.mint, raw) ?: jupiter.getQuote(ts.mint, JupiterApi.SOL_MINT, raw, 1_500) }, "JUPITER_FINAL_SIGN")   // V5.0.9115 — the prefetched proof
+            { raw -> com.lifecyclebot.engine.truth.SellProof9115.takeOrQuote9738(ts.mint, raw, { r -> jupiter.getQuote(ts.mint, JupiterApi.SOL_MINT, r, 1_500) }) }, "JUPITER_FINAL_SIGN")   // V5.0.9115 — the prefetched proof; V5.0.9738 — an unanswered one is raced, not waited on
         // V5.0.9604 — the sell-back proof's end is a step on this buy's own path (DuQSvq, 17 Dec: 3.7 s between submit start and the send, unnamed).
         try { com.lifecyclebot.engine.truth.ExecTrace9087.mark9115(ts.mint, "BUY", "SELL_PROOF_DONE_9604") } catch (_: Throwable) {}
         // A resumed order may have crossed Stop/restart while the route was being built. This is still unsigned:

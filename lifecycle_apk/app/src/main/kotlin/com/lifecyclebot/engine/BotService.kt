@@ -27075,6 +27075,24 @@ if (hotExitHandledSweep) {
     }
 
     /** V5.0.9726 — a Mayhem coin leaves the watchlist (paper and live); a held one stays until its position is sold. */
+    /** V5.0.9738 — the row of a coin just sold in profit moves to probation at the price it holds now; false: it stays where it is. */
+    private fun returnGreenToProbation9738(ts: TokenState): Boolean = try {
+        val mint = ts.mint
+        val blocked = com.lifecyclebot.engine.BannedTokens.isBanned(mint) || com.lifecyclebot.engine.QuarantineStore.isQuarantined(mint) ||
+            com.lifecyclebot.engine.TokenBlacklist.isBlocked(mint) || ts.safety.isBlocked || ts.safety.hardBlockReasons.isNotEmpty()
+        if (blocked || ts.position.isOpen || ts.position.pendingVerify || GlobalTradeRegistry.isMintHeldAnywhere(mint)) false else {
+            val now = System.currentTimeMillis()
+            val liq = ts.lastLiquidityUsd.takeIf { it.isFinite() && it > 0.0 } ?: 0.0
+            val px = ts.lastPrice.takeIf { it.isFinite() && it > 0.0 && ts.lastPriceUpdate > 0L && now - ts.lastPriceUpdate in 0L..15_000L } ?: 0.0
+            val ok = GlobalTradeRegistry.demoteWatchlistToProbation(mint, "SOLD_GREEN_9738", liq, 0, px, liq <= 0.0)
+            if (ok) {
+                synchronized(status.tokens) { if (status.tokens[mint]?.position?.isOpen == false) status.tokens.remove(mint) }
+                PipelineHealthCollector.labelInc("SOLD_GREEN_TO_PROBATION_9738")
+            }
+            ok
+        }
+    } catch (_: Throwable) { false }
+
     private fun dropBanned9726(mint: String) {
         try {
             if (GlobalTradeRegistry.isMintHeldAnywhere(mint)) return
@@ -28773,7 +28791,15 @@ if (hotExitHandledSweep) {
 
         // 1. RE-ENTRY COOLDOWN — active at guardLevel >= 2 (1000+ trades)
         val closedAgoMs = System.currentTimeMillis() - (BotService.recentlyClosedMs[ts.mint] ?: 0L)
-        if (guardLvl >= 2 && closedAgoMs < BotService.RE_ENTRY_COOLDOWN_MS) {
+        // V5.0.9738 — a coin sold in profit goes back to probation at once and is judged again from there (GreenExitReturn9738)
+        val mode9738 = if (cfg.paperMode) "paper" else "live"
+        if (com.lifecyclebot.engine.truth.GreenExitReturn9738.claimReturn9738(ts.mint, mode9738)) {
+            val moved9738 = returnGreenToProbation9738(ts)
+            com.lifecyclebot.engine.truth.GreenExitReturn9738.moved9738(moved9738)
+            if (moved9738) return cycleExit8869("SOLD_GREEN_TO_PROBATION_9738")
+        }
+        if (guardLvl >= 2 && closedAgoMs < BotService.RE_ENTRY_COOLDOWN_MS &&
+            !com.lifecyclebot.engine.truth.GreenExitReturn9738.lastCloseGreen9738(ts.mint, mode9738)) {
             ErrorLogger.debug("BotService", "⏳ [COOLDOWN] ${identity.symbol} | SKIP | closed ${closedAgoMs/1000}s ago (min ${BotService.RE_ENTRY_COOLDOWN_MS/1000}s)")
             return cycleExit8869("REENTRY_COOLDOWN")   // V5.0.8869
         }

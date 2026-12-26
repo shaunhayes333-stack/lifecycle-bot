@@ -308,6 +308,7 @@ object QuoteTruth8952 {
 
     private val lamportReadsConverted9106 = AtomicLong(0L)
     private val lamportReadsUnpriced9106 = AtomicLong(0L)
+    private val unpricedWhy9738 = ConcurrentHashMap<String, AtomicLong>()
 
     /** Pure: what a quote amount read as lamports (raw / 1e9) is multiplied by to be SOL: 10^(9 - decimals) x SOL per whole unit. */
     fun lamportFactorOf9106(decimals: Int, rateSol: Double): Double? =
@@ -329,6 +330,12 @@ object QuoteTruth8952 {
         val rate = if (q == null) Double.NaN else try { PumpSwapTape8307.quoteRate9100(q, "", nowMs) } catch (_: Throwable) { Double.NaN }
         val f = if (dec == null) null else lamportFactorOf9106(dec, rate)
         (if (f == null) lamportReadsUnpriced9106 else lamportReadsConverted9106).incrementAndGet()
+        // V5.0.9738 — which input was missing, by the quote's kind (26 Dec: 4,204 of 7,816 reads unpriced, cause not shown)
+        if (f == null) unpricedWhy9738.computeIfAbsent(when {
+            q == null -> "NO_QUOTE_MINT"
+            dec == null -> "NO_DECIMALS:" + kind8952(q)
+            else -> "NO_RATE:" + kind8952(q)
+        }) { AtomicLong(0L) }.incrementAndGet()
         return f
     }
 
@@ -365,13 +372,13 @@ object QuoteTruth8952 {
     fun statusLine8952(): String =
         "quoteTruth8952[events{quoteLayout=${quoteLayout.get()} legacyLayout=${legacyLayout.get()}} nonSol{" +
             byKind.entries.sortedByDescending { it.value.get() }.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" } +
-            "} nonSolMints=${nonSol.size} pairRestore=${if (loaded9107) "LOADED" else "UNAVAILABLE"}:${pairFailure9320 ?: "OK"} solCurveWritesRefused=${curveWritesRefused.get()} accountReads9106{converted=${lamportReadsConverted9106.get()},unpriced=${lamportReadsUnpriced9106.get()}} rule=a pump.fun curve is read in its own " +
+            "} nonSolMints=${nonSol.size} pairRestore=${if (loaded9107) "LOADED" else "UNAVAILABLE"}:${pairFailure9320 ?: "OK"} solCurveWritesRefused=${curveWritesRefused.get()} accountReads9106{converted=${lamportReadsConverted9106.get()},unpriced=${lamportReadsUnpriced9106.get()}} unpricedWhy9738{${unpricedWhy9738.entries.sortedByDescending { it.value.get() }.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" }}} rule=a pump.fun curve is read in its own " +
             "quote: USDC via SOL/USD, a pump.fun quote coin via its own chain price; the 30-SOL curve math never runs on a non-SOL " +
             "curve; an unpriced quote is dropped, never read as SOL]"
 
     internal fun resetForTest8952() {
         nonSol.clear(); convertedPx.clear(); byKind.clear(); legacyLayout.set(0L); quoteLayout.set(0L); curveWritesRefused.set(0L)
-        byQuote9105.clear(); quoteOf9105.clear(); lamportReadsConverted9106.set(0L); lamportReadsUnpriced9106.set(0L)
+        byQuote9105.clear(); quoteOf9105.clear(); lamportReadsConverted9106.set(0L); lamportReadsUnpriced9106.set(0L); unpricedWhy9738.clear()
         loaded9107 = true; loading9107.set(true); savedAt9107 = Long.MAX_VALUE / 2
         dirty9107 = false; saveAttempt9320 = 0L; loadAttempt9320 = 0L; pairFailure9320 = null
     }

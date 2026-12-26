@@ -250,6 +250,8 @@ object CanonicalFinalizedTradeBus6464 {
         }
         val prev = canonicalSeen.putIfAbsent(env.tradeId, env)
         publishes.incrementAndGet()
+        // V5.0.9738 — a coin sold in profit goes back to probation (GreenExitReturn9738); once per unique terminal, in its own mode
+        if (prev == null) try { GreenExitReturn9738.noteClose9738(env.mint, env.mode, env.realizedPnlSol, env.realizedReturnPct, env.exitReason) } catch (_: Throwable) {}
         if (prev != null) {
             duplicates.incrementAndGet()
             try { PipelineHealthCollector.labelInc("FINALIZED_BUS_DUPLICATE_6464") } catch (_: Throwable) {}

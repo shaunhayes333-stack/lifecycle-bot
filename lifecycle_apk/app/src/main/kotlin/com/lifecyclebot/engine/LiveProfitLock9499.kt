@@ -23,6 +23,7 @@ internal object LiveProfitLock9499 {
     private val book = ProfitFloorBook9499()
     private val offers = AtomicLong()
     private val waiting = AtomicLong()
+    private val waitingWhy9738 = ConcurrentHashMap<String, AtomicLong>()
     private val errors = AtomicLong()
     private val invalidated = AtomicLong()
     private val changes = ExitAudit9497.Events(16)
@@ -70,6 +71,12 @@ internal object LiveProfitLock9499 {
         if (p == null || p.returnBasis != ExitReturnBasis9465.NET_SOL_ON_COST ||
             !ProfitFloorBook9499.fresh(p.markAtMs, now)) {
             waiting.incrementAndGet()
+            // V5.0.9738 — which input the floor is waiting on (26 Dec: 533 polls waiting, 0 offers, cause not shown)
+            waitingWhy9738.computeIfAbsent(when {
+                p == null -> "NO_VERIFIED_RETURN"
+                p.returnBasis != ExitReturnBasis9465.NET_SOL_ON_COST -> "NOT_NET_SOL_BASIS"
+                else -> "MARK_OVER_5S"
+            }) { AtomicLong() }.incrementAndGet()
             return
         }
         val key = p.comparisonKey
@@ -190,7 +197,7 @@ internal object LiveProfitLock9499 {
         return if (v.isEmpty()) "-" else "p50=${SellLane9511.quantile9511(v, 0.5)} p90=${SellLane9511.quantile9511(v, 0.9)} max=${v.maxOrNull()} n=${v.size}"
     }
 
-    fun report() = "liveFloor9499[waitingPolls=${waiting.get()} offers=${offers.get()} " +
+    fun report() = "liveFloor9499[waitingPolls=${waiting.get()} waitingOn9738{${waitingWhy9738.entries.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" }}} offers=${offers.get()} " +
         "invalidated=${invalidated.get()} errors=${errors.get()} ${changes.report()}] " +
         "honest9513[greenOffers=${greenSales9513.get()} redOffers=${redSales9513.get()} " +
         "refusedUnsent9724=${refusedUnsent9724.get()} fastRetries9724=${fastRetries9724.get()} " +

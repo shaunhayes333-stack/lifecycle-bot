@@ -57,6 +57,7 @@ object TradePath9074 {
         sb.append("               ").append(try { com.lifecyclebot.engine.truth.ExecTrace9087.line9115() } catch (_: Throwable) { "exec5s9115{read failed}" }).append('\n')
         sb.append("               ").append(try { WalletSpend9514.line9514() } catch (_: Throwable) { "walletSpend9514{read failed}" })
             .append(" · ").append(try { com.lifecyclebot.engine.truth.ProbationPrice9514.line9514() } catch (_: Throwable) { "probationPrintPrice9514{read failed}" }).append('\n')   // V5.0.9514
+        sb.append("               ").append(try { com.lifecyclebot.engine.truth.GreenExitReturn9738.line9738() } catch (_: Throwable) { "greenExitReturn9738{read failed}" }).append("\n")
         sb.append("               ").append(try { com.lifecyclebot.engine.truth.LearntBars9515.line9515() } catch (_: Throwable) { "learntBars9515{read failed}" }).append('\n')   // V5.0.9515
         sb.append("               ").append(try { com.lifecyclebot.network.MayhemMark9726.line() + " · " + com.lifecyclebot.network.LaunchTraded9726.line() + " · " + com.lifecyclebot.network.PumpFunWS.completedLine9726() + " · " + CompilerPriority9726.line9726() } catch (_: Throwable) { "mayhemBan9726{read failed}" }).append('\n')   // V5.0.9726
         sb.append("               ").append(try { com.lifecyclebot.engine.truth.BalanceStake9725.line9725() } catch (_: Throwable) { "balanceStake9725{read failed}" }).append('\n')
