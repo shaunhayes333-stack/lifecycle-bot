@@ -112,10 +112,13 @@ internal object SealedLayerTrust {
             keys.put(id)
             times.put(JSONArray().put(stamp.scope).put(stamp.at))
         }
+        // Android exposes a raw Map constructor. Preserve each scoped Long as a JSON number.
+        val floors = JSONObject()
+        for ((scope, at) in retired) floors.put(scope, at)
         // Older readers use the conservative maximum cutoff and the full key list.
         return JSONObject().put("epoch",epoch).put("seen",keys).put("rows",rows)
             .put("through", maxOf(through, retired.values.maxOrNull() ?: 0L))
-            .put("originalThrough", through).put("retired", JSONObject(retired))
+            .put("originalThrough", through).put("retired", floors)
             .put("legacySize", legacy.size).put("stamps", times).toString()
     }
     @Synchronized fun importState(raw: String) {

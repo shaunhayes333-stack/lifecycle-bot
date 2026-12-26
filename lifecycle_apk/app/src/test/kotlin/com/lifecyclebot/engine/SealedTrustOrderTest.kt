@@ -78,4 +78,22 @@ class SealedTrustOrderTest {
         assertFalse(add(4097, now))
         assertEquals(14, book.view("LIVE","QUALITY")!!.vote(ScoreComponent("momentum",10,"test"),false).value)
     }
+    @Test fun retiredClocksStayNumericAndIndependentAcrossModes() {
+        for (i in 1..4097) {
+            assertTrue(add(i, now - 5000))
+            assertTrue(add(i, now - 4000, paper = true))
+        }
+        val state = org.json.JSONObject(book.exportState())
+        val floors = state.getJSONObject("retired")
+        assertEquals(2, floors.length())
+        for (mode in listOf("LIVE", "PAPER")) {
+            val scope = floors.keys().asSequence().single { it.startsWith("$mode:") }
+            assertTrue(floors.get(scope) is Number)
+            assertEquals(now - (if (mode == "LIVE") 5000L else 4000L), floors.getLong(scope))
+        }
+        restore()
+        assertTrue(add(5000, now - 4500))
+        assertFalse(add(5000, now - 4500, paper = true))
+        assertTrue(add(5000, now - 3500, paper = true))
+    }
 }

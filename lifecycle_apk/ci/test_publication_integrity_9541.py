@@ -18,10 +18,10 @@ EXECUTOR = ROOT / "app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt"
 # Private 9738 receipt comparison. Keep the original lot witness through confirmed projections.
 # Private 9739 clock witness attached to partial callbacks only (+571 bytes, +7 lines).
 # Private lock comparison. Bind the owner immediately and protect setup with the cleanup.
-# Private comparison. Keep paper and unowned refusals out of execution lock cleanup.
-EXPECTED_BYTES = 2_265_529
-EXPECTED_LINES = 34_193
-EXPECTED_SHA256 = '33785f56bf50622376b175baf8fa4cbd7781ff2aeaf4bbf8a0002fc4f3853ff5'
+# 9741 preserves the two recovery predicates and extracts paper ledger validation.
+EXPECTED_BYTES = 2_265_784
+EXPECTED_LINES = 34_199
+EXPECTED_SHA256 = 'a41734036ccdde5c3f2f2bc2f57ed1a0ce934fa567675cf8f705c7187a0b2eac'
 
 
 def main() -> None:

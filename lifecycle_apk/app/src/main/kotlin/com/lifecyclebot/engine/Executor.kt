@@ -8052,7 +8052,7 @@ class Executor(
                               (com.lifecyclebot.engine.sell.SellSafetyPolicy.isHardRug(reason) ||
                                com.lifecyclebot.engine.sell.SellSafetyPolicy.isManualEmergency(reason))
             val isProfitLock      = reason.contains("profit_lock", ignoreCase = true)
-            val isCapitalRecovery = reason.contains("capital_recovery", ignoreCase = true)
+            val isRecoveryRoute = reason.contains("capital_recovery", ignoreCase = true)
             val broadcastSlipLadder = com.lifecyclebot.engine.sell.SellSafetyPolicy.ladder(reason)
             // Forensic guard — if we ever try to take a profit_lock/cap_rec
             // sell with slippage above its cap, surface a SELL_AMOUNT_VIOLATION
@@ -8060,7 +8060,7 @@ class Executor(
             run {
                 val maxAllowed = when {
                     isProfitLock      -> com.lifecyclebot.engine.sell.SellSafetyPolicy.maxSlippageBps(reason)
-                    isCapitalRecovery -> com.lifecyclebot.engine.sell.SellSafetyPolicy.maxSlippageBps(reason)
+                    isRecoveryRoute -> com.lifecyclebot.engine.sell.SellSafetyPolicy.maxSlippageBps(reason)
                     isDrainExit       -> com.lifecyclebot.engine.sell.SellSafetyPolicy.maxSlippageBps(reason)
                     else              -> com.lifecyclebot.engine.sell.SellSafetyPolicy.maxSlippageBps(reason)
                 }
@@ -8082,7 +8082,7 @@ class Executor(
             // escalate past the cap.
             val maxLadderBps = when {
                 isDrainExit       -> com.lifecyclebot.engine.sell.SellSafetyPolicy.maxSlippageBps(reason)
-                isCapitalRecovery -> com.lifecyclebot.engine.sell.SellSafetyPolicy.maxSlippageBps(reason)
+                isRecoveryRoute -> com.lifecyclebot.engine.sell.SellSafetyPolicy.maxSlippageBps(reason)
                 isProfitLock      -> com.lifecyclebot.engine.sell.SellSafetyPolicy.maxSlippageBps(reason)
                 else              -> com.lifecyclebot.engine.sell.SellSafetyPolicy.maxSlippageBps(reason)
             }
@@ -8091,7 +8091,7 @@ class Executor(
             LiveTradeLogStore.log(
                 sellTradeKey, ts.mint, ts.symbol, "SELL",
                 LiveTradeLogStore.Phase.SELL_START,
-                "executeProfitLockSell: $reason | sellFraction=${(sellFraction*100).toInt()}% | qty=$sellUnits | slip=${sellSlippage}bps | ladder=${broadcastSlipLadderCapped.joinToString(",")}${if (isDrainExit) " [DRAIN-EXIT]" else if (isProfitLock) " [PROFIT-LOCK]" else if (isCapitalRecovery) " [CAPITAL-RECOVERY]" else ""}",
+                "executeProfitLockSell: $reason | sellFraction=${(sellFraction*100).toInt()}% | qty=$sellUnits | slip=${sellSlippage}bps | ladder=${broadcastSlipLadderCapped.joinToString(",")}${if (isDrainExit) " [DRAIN-EXIT]" else if (isProfitLock) " [PROFIT-LOCK]" else if (isRecoveryRoute) " [CAPITAL-RECOVERY]" else ""}",
                 tokenAmount = sellQty,
                 slippageBps = sellSlippage,
                 traderTag = "MEME",
@@ -25170,6 +25170,19 @@ class Executor(
         receipt6566?.invoke(PartialSellReceipt6566(false, authorityResult = authorityResult))
     }
 
+    /** Paper only. Check the exact lot selected by the caller before pricing a partial. */
+    private fun paperPartialHasLedgerPosition(ts: TokenState, pos: Position, pct: Double): Boolean {
+        try { ForensicLogger.lifecycle("PAPER_BALANCE_PROOF_BYPASSED_LEDGER_AUTHORITY", "mint=${ts.mint.take(10)} symbol=${ts.symbol} reason=REQUEST_PARTIAL_SELL qty=${pos.qtyToken}") } catch (_: Throwable) {}
+        try { PipelineHealthCollector.labelInc("PAPER_BALANCE_PROOF_BYPASSED_LEDGER_AUTHORITY") } catch (_: Throwable) {}
+        if (pos.qtyToken <= 1e-12 || pos.costSol <= 0.0) {
+            try { ForensicLogger.lifecycle("PAPER_PARTIAL_CLOSE_REJECTED_NO_LEDGER_POSITION", "mint=${ts.mint.take(10)} symbol=${ts.symbol} qty=${pos.qtyToken} cost=${pos.costSol}") } catch (_: Throwable) {}
+            try { PipelineHealthCollector.labelInc("PAPER_PARTIAL_CLOSE_REJECTED_NO_LEDGER_POSITION") } catch (_: Throwable) {}
+            return false
+        }
+        try { ForensicLogger.lifecycle("PAPER_PARTIAL_CLOSE_REQUESTED", "mint=${ts.mint.take(10)} symbol=${ts.symbol} pct=$pct qty=${pos.qtyToken}") } catch (_: Throwable) {}
+        return true
+    }
+
     private fun requestPartialSellWithDelivery8527(
         ts: TokenState,
         sellPercentage: Double,
@@ -25332,14 +25345,7 @@ class Executor(
         
         if (isPaper) {
             val pos = ts.position
-            try { ForensicLogger.lifecycle("PAPER_BALANCE_PROOF_BYPASSED_LEDGER_AUTHORITY", "mint=${ts.mint.take(10)} symbol=${ts.symbol} reason=REQUEST_PARTIAL_SELL qty=${pos.qtyToken}") } catch (_: Throwable) {}
-            try { PipelineHealthCollector.labelInc("PAPER_BALANCE_PROOF_BYPASSED_LEDGER_AUTHORITY") } catch (_: Throwable) {}
-            if (pos.qtyToken <= 1e-12 || pos.costSol <= 0.0) {
-                try { ForensicLogger.lifecycle("PAPER_PARTIAL_CLOSE_REJECTED_NO_LEDGER_POSITION", "mint=${ts.mint.take(10)} symbol=${ts.symbol} qty=${pos.qtyToken} cost=${pos.costSol}") } catch (_: Throwable) {}
-                try { PipelineHealthCollector.labelInc("PAPER_PARTIAL_CLOSE_REJECTED_NO_LEDGER_POSITION") } catch (_: Throwable) {}
-                return
-            }
-            try { ForensicLogger.lifecycle("PAPER_PARTIAL_CLOSE_REQUESTED", "mint=${ts.mint.take(10)} symbol=${ts.symbol} pct=$pct qty=${pos.qtyToken}") } catch (_: Throwable) {}
+            if (!paperPartialHasLedgerPosition(ts, pos, pct)) return
             // V5.0.7029 — see the §THE_GATE_FALLBACK_BECAME_THE_PRICE block
             // above. A partial whose basis the authority refused is DECLINED,
             // not priced from a hand-recomputed percentage.
