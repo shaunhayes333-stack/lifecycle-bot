@@ -2661,10 +2661,11 @@ class Executor(
     /** V5.0.8085 — every Jupiter live SELL send: bound to (mint, SELL); a sent-but-unconfirmed outcome is ADOPTED. */
     private fun sellSend8085(wallet: SolanaWallet, mint: String, tx: com.lifecyclebot.network.SwapTxResult, useJito: Boolean,
                              jitoTip: Long, ultraReqId: String?, c: com.lifecyclebot.data.BotConfig, tradeKey: String = "",
-                             owner9043: com.lifecyclebot.network.SignedTxLedger8085.Intent? = null): com.lifecyclebot.engine.sell.TxResult8087 {
+                             owner9043: com.lifecyclebot.network.SignedTxLedger8085.Intent? = null,
+                             partialClock: com.lifecyclebot.network.SignedTxLedger8085.PartialCall? = null): com.lifecyclebot.engine.sell.TxResult8087 {
         val route8087 = if (ultraReqId != null) "JUPITER_ULTRA" else "JUPITER"
         com.lifecyclebot.network.SignedTxLedger8085.intend(com.lifecyclebot.network.SignedTxLedger8085.Intent(mint, "SELL",
-            rawQty = owner9043?.rawQty ?: 0L, positionId = owner9043?.positionId.orEmpty(), intentId = owner9043?.intentId.orEmpty(), route = route8087))
+            rawQty = owner9043?.rawQty ?: 0L, positionId = owner9043?.positionId.orEmpty(), intentId = owner9043?.intentId.orEmpty(), route = route8087).also { it.partialCall = partialClock })
         return try {
             com.lifecyclebot.engine.sell.TxResult8087.afterSend(wallet.signSendAndConfirm(tx.txBase64, useJito, jitoTip, ultraReqId, c.jupiterApiKey, tx.isRfqRoute, tx.senderCompatible), mint, "SELL", route8087)
         } catch (e: SolanaWallet.SentButUnconfirmed7733) {
@@ -7845,12 +7846,18 @@ class Executor(
         com.lifecyclebot.engine.sell.ProfitEscalation8189.count8189(v)
         if (v != com.lifecyclebot.engine.sell.ProfitEscalation8189.Verdict8189.ESCALATE_FULL) return null
         try { ForensicLogger.lifecycle("PROFIT_SLICE_ESCALATED_FULL_8189", "mint=${ts.mint.take(10)} symbol=${ts.symbol} slice=${reason.take(48)} fullProceeds=${"%.6f".format(full)} cost=${"%.6f".format(remainingCost)}") } catch (_: Throwable) {}
-        val capture8527 = com.lifecyclebot.engine.truth.CanonicalPartialReceipt8527.Capture8527(delivery8527)
+        // Carry the lot whose economics were checked through the existing sale owner and its confirmed projection.
+        val attempt9510 = FullExitRefusal9510.begin(ts, pos, com.lifecyclebot.engine.sell.ProfitEscalation8189.reason8189(reason))
+        val capture8527 = attempt9510.captureWithDelivery(delivery8527)
         val result8527 = ProfitEscalationReceipt8397.request8397 {
-            requestSell(ts, com.lifecyclebot.engine.sell.ProfitEscalation8189.reason8189(reason), wallet, walletSol,
-                receiptCapture8527 = capture8527)
+            FullExitRefusal9510.within(attempt9510) {
+                requestSell(ts, com.lifecyclebot.engine.sell.ProfitEscalation8189.reason8189(reason), wallet, walletSol,
+                    expectedLot = pos, receiptCapture8527 = capture8527)
+            }
         }
+        val proof = attempt9510.receipt(result8527.authorityResult.removePrefix("ESCALATED_FULL_8189_"))
         return result8527.copy(canonicalSlice8527 = capture8527.receipt)
+            .copy(fullWitness9510 = proof, refusal9510 = if (result8527.applied) null else proof)
     }
 
     private fun executeProfitLockSell(
@@ -8017,79 +8024,79 @@ class Executor(
             }
             return
         }
-        val sellSlippage = com.lifecyclebot.engine.sell.SellSafetyPolicy.initialSlippageBps(reason)
-            .coerceAtMost(com.lifecyclebot.engine.sell.SellSafetyPolicy.maxSlippageBps(reason)) // V5.9.1533 hard 500bps cap
+        val sliceLock9730 = com.lifecyclebot.engine.sell.SellExecutionLocks.workerStamp(ts.mint) ?: return
+        try {
+            val sellSlippage = com.lifecyclebot.engine.sell.SellSafetyPolicy.initialSlippageBps(reason)
+                .coerceAtMost(com.lifecyclebot.engine.sell.SellSafetyPolicy.maxSlippageBps(reason)) // V5.9.1533 hard 500bps cap
 
-        // V5.9.479 — DRAIN-EXIT detection + in-line slippage ladder mirroring
-        // V5.9.478 in liveSell. Profit-lock sells previously did a single
-        // broadcast attempt and on 0x1788 only escalated across ticks (slow).
-        // Now: a profit-lock fail at 200bps immediately re-tries at the next
-        // tier in this same call.
-        // V5.9.495v — operator triage 06 May 2026: WCOR capital_recovery_85.1x
-        // failed every slippage tier 200/400/600/1000/2000bps because the
-        // reason string didn't match any drain keyword and got the
-        // CONSERVATIVE ladder. (Re-evaluated below — see z38.)
-        // V5.9.495z38 — operator-reported real-money safety bug:
-        // PROFIT-LOCK sell ran at 75% slippage and consumed ~3.6× the
-        // intended quantity. Root cause: profit_lock and
-        // capital_recovery were being treated as DRAIN-EXIT, allowing
-        // the 5000→7500→9999bps escalation. This is wrong: those
-        // exits are "we've already made our money, want out cleanly",
-        // NOT "rug emergency". Per operator spec:
-        //   - PROFIT_LOCK         max 500–800 bps
-        //   - CAPITAL_RECOVERY    max 1000–1500 bps
-        //   - 7500/9999 bps is RUG_DRAIN territory only.
-        val isDrainExit = com.lifecyclebot.engine.sell.SellSafetyPolicy.maxSlippageBps(reason) > 1200 &&
-                          (com.lifecyclebot.engine.sell.SellSafetyPolicy.isHardRug(reason) ||
-                           com.lifecyclebot.engine.sell.SellSafetyPolicy.isManualEmergency(reason))
-        val isProfitLock      = reason.contains("profit_lock", ignoreCase = true)
-        val isCapitalRecovery = reason.contains("capital_recovery", ignoreCase = true)
-        val broadcastSlipLadder = com.lifecyclebot.engine.sell.SellSafetyPolicy.ladder(reason)
-        // Forensic guard — if we ever try to take a profit_lock/cap_rec
-        // sell with slippage above its cap, surface a SELL_AMOUNT_VIOLATION
-        // event so the operator sees it in forensics.
-        run {
-            val maxAllowed = when {
-                isProfitLock      -> com.lifecyclebot.engine.sell.SellSafetyPolicy.maxSlippageBps(reason)
-                isCapitalRecovery -> com.lifecyclebot.engine.sell.SellSafetyPolicy.maxSlippageBps(reason)
+            // V5.9.479 — DRAIN-EXIT detection + in-line slippage ladder mirroring
+            // V5.9.478 in liveSell. Profit-lock sells previously did a single
+            // broadcast attempt and on 0x1788 only escalated across ticks (slow).
+            // Now: a profit-lock fail at 200bps immediately re-tries at the next
+            // tier in this same call.
+            // V5.9.495v — operator triage 06 May 2026: WCOR capital_recovery_85.1x
+            // failed every slippage tier 200/400/600/1000/2000bps because the
+            // reason string didn't match any drain keyword and got the
+            // CONSERVATIVE ladder. (Re-evaluated below — see z38.)
+            // V5.9.495z38 — operator-reported real-money safety bug:
+            // PROFIT-LOCK sell ran at 75% slippage and consumed ~3.6× the
+            // intended quantity. Root cause: profit_lock and
+            // capital_recovery were being treated as DRAIN-EXIT, allowing
+            // the 5000→7500→9999bps escalation. This is wrong: those
+            // exits are "we've already made our money, want out cleanly",
+            // NOT "rug emergency". Per operator spec:
+            //   - PROFIT_LOCK         max 500–800 bps
+            //   - CAPITAL_RECOVERY    max 1000–1500 bps
+            //   - 7500/9999 bps is RUG_DRAIN territory only.
+            val isDrainExit = com.lifecyclebot.engine.sell.SellSafetyPolicy.maxSlippageBps(reason) > 1200 &&
+                              (com.lifecyclebot.engine.sell.SellSafetyPolicy.isHardRug(reason) ||
+                               com.lifecyclebot.engine.sell.SellSafetyPolicy.isManualEmergency(reason))
+            val isProfitLock      = reason.contains("profit_lock", ignoreCase = true)
+            val isCapitalRecovery = reason.contains("capital_recovery", ignoreCase = true)
+            val broadcastSlipLadder = com.lifecyclebot.engine.sell.SellSafetyPolicy.ladder(reason)
+            // Forensic guard — if we ever try to take a profit_lock/cap_rec
+            // sell with slippage above its cap, surface a SELL_AMOUNT_VIOLATION
+            // event so the operator sees it in forensics.
+            run {
+                val maxAllowed = when {
+                    isProfitLock      -> com.lifecyclebot.engine.sell.SellSafetyPolicy.maxSlippageBps(reason)
+                    isCapitalRecovery -> com.lifecyclebot.engine.sell.SellSafetyPolicy.maxSlippageBps(reason)
+                    isDrainExit       -> com.lifecyclebot.engine.sell.SellSafetyPolicy.maxSlippageBps(reason)
+                    else              -> com.lifecyclebot.engine.sell.SellSafetyPolicy.maxSlippageBps(reason)
+                }
+                // V5.9.1533 — spec item 2: HARD 500bps cap for non-emergency live sells.
+                // A path attempting >cap must FAIL-CLOSED and queue, not broadcast at a
+                // silently-raised slippage. Emergency exits log the override in the policy.
+                val isEmergency = com.lifecyclebot.engine.sell.SellSafetyPolicy.isEmergencyExit(reason)
+                if (sellSlippage > maxAllowed) {
+                    ForensicLogger.lifecycle("SELL_SLIPPAGE_CAP_ENFORCED",
+                        "mint=${ts.mint.take(10)} reason=$reason attemptedBps=$sellSlippage slippageCapBps=$maxAllowed emergency=$isEmergency action=clamp_to_cap")
+                    ErrorLogger.warn("Executor",
+                        "🚨 SLIPPAGE_CAP_VIOLATION: ${ts.symbol} reason=$reason slippage=${sellSlippage}bps > max=${maxAllowed}bps — clamping to cap.")
+                } else {
+                    ForensicLogger.lifecycle("SELL_SLIPPAGE_WITHIN_CAP",
+                        "mint=${ts.mint.take(10)} slippageCapBps=$maxAllowed attemptedBps=$sellSlippage")
+                }
+            }
+            // Tail-clamp the ladder so the broadcast loop physically cannot
+            // escalate past the cap.
+            val maxLadderBps = when {
                 isDrainExit       -> com.lifecyclebot.engine.sell.SellSafetyPolicy.maxSlippageBps(reason)
+                isCapitalRecovery -> com.lifecyclebot.engine.sell.SellSafetyPolicy.maxSlippageBps(reason)
+                isProfitLock      -> com.lifecyclebot.engine.sell.SellSafetyPolicy.maxSlippageBps(reason)
                 else              -> com.lifecyclebot.engine.sell.SellSafetyPolicy.maxSlippageBps(reason)
             }
-            // V5.9.1533 — spec item 2: HARD 500bps cap for non-emergency live sells.
-            // A path attempting >cap must FAIL-CLOSED and queue, not broadcast at a
-            // silently-raised slippage. Emergency exits log the override in the policy.
-            val isEmergency = com.lifecyclebot.engine.sell.SellSafetyPolicy.isEmergencyExit(reason)
-            if (sellSlippage > maxAllowed) {
-                ForensicLogger.lifecycle("SELL_SLIPPAGE_CAP_ENFORCED",
-                    "mint=${ts.mint.take(10)} reason=$reason attemptedBps=$sellSlippage slippageCapBps=$maxAllowed emergency=$isEmergency action=clamp_to_cap")
-                ErrorLogger.warn("Executor",
-                    "🚨 SLIPPAGE_CAP_VIOLATION: ${ts.symbol} reason=$reason slippage=${sellSlippage}bps > max=${maxAllowed}bps — clamping to cap.")
-            } else {
-                ForensicLogger.lifecycle("SELL_SLIPPAGE_WITHIN_CAP",
-                    "mint=${ts.mint.take(10)} slippageCapBps=$maxAllowed attemptedBps=$sellSlippage")
-            }
-        }
-        // Tail-clamp the ladder so the broadcast loop physically cannot
-        // escalate past the cap.
-        val maxLadderBps = when {
-            isDrainExit       -> com.lifecyclebot.engine.sell.SellSafetyPolicy.maxSlippageBps(reason)
-            isCapitalRecovery -> com.lifecyclebot.engine.sell.SellSafetyPolicy.maxSlippageBps(reason)
-            isProfitLock      -> com.lifecyclebot.engine.sell.SellSafetyPolicy.maxSlippageBps(reason)
-            else              -> com.lifecyclebot.engine.sell.SellSafetyPolicy.maxSlippageBps(reason)
-        }
-        val broadcastSlipLadderCapped = broadcastSlipLadder.map { it.coerceAtMost(maxLadderBps) }.distinct()
+            val broadcastSlipLadderCapped = broadcastSlipLadder.map { it.coerceAtMost(maxLadderBps) }.distinct()
 
-        LiveTradeLogStore.log(
-            sellTradeKey, ts.mint, ts.symbol, "SELL",
-            LiveTradeLogStore.Phase.SELL_START,
-            "executeProfitLockSell: $reason | sellFraction=${(sellFraction*100).toInt()}% | qty=$sellUnits | slip=${sellSlippage}bps | ladder=${broadcastSlipLadderCapped.joinToString(",")}${if (isDrainExit) " [DRAIN-EXIT]" else if (isProfitLock) " [PROFIT-LOCK]" else if (isCapitalRecovery) " [CAPITAL-RECOVERY]" else ""}",
-            tokenAmount = sellQty,
-            slippageBps = sellSlippage,
-            traderTag = "MEME",
-        )
+            LiveTradeLogStore.log(
+                sellTradeKey, ts.mint, ts.symbol, "SELL",
+                LiveTradeLogStore.Phase.SELL_START,
+                "executeProfitLockSell: $reason | sellFraction=${(sellFraction*100).toInt()}% | qty=$sellUnits | slip=${sellSlippage}bps | ladder=${broadcastSlipLadderCapped.joinToString(",")}${if (isDrainExit) " [DRAIN-EXIT]" else if (isProfitLock) " [PROFIT-LOCK]" else if (isCapitalRecovery) " [CAPITAL-RECOVERY]" else ""}",
+                tokenAmount = sellQty,
+                slippageBps = sellSlippage,
+                traderTag = "MEME",
+            )
 
-        val sliceLock9730 = com.lifecyclebot.engine.sell.SellExecutionLocks.acquiredAtMs(ts.mint)
-        try {
             LiveTradeLogStore.log(
                 sellTradeKey, ts.mint, ts.symbol, "SELL",
                 LiveTradeLogStore.Phase.SELL_QUOTE_TRY,
@@ -8227,7 +8234,7 @@ class Executor(
                         }
                     }
                     val activeQuote7228 = quote ?: continue
-                    if (!ProfitExitTruth8163.acceptQuote(ts, reason, activeQuote7228, com.lifecyclebot.engine.sell.SellSafetyPolicy.maxSlippageBps(reason))) return
+                    if (!ProfitExitTruth8163.acceptQuote(ts, reason, activeQuote7228, com.lifecyclebot.engine.sell.SellSafetyPolicy.maxSlippageBps(reason), releaseLocks = false)) return
                     val dynSlipCap = com.lifecyclebot.engine.sell.SellSafetyPolicy.maxSlippageBps(reason).coerceAtLeast(currentSlip)
                     val txResult = buildTxWithRetry(
                         activeQuote7228, wallet.publicKeyB58, dynamicSlippageMaxBps = dynSlipCap,
@@ -11261,7 +11268,7 @@ class Executor(
                     val quote     = getQuoteWithSlippageGuard(
                         ts.mint, JupiterApi.SOL_MINT, partialJupiterPlan.rawAmount, sellSlippage, isBuy = false)
                     // 8168: the ladder's mark is a trigger, not executable proceeds.
-                    if (!ProfitExitTruth8163.acceptQuote(ts, "PARTIAL_TAKE_PROFIT", quote, sellSlippage)) return false
+                    if (!ProfitExitTruth8163.acceptQuote(ts, "PARTIAL_TAKE_PROFIT", quote, sellSlippage, releaseLocks = false)) return false
                     val txResult  = buildTxWithRetry(
                         quote, wallet.publicKeyB58, dynamicSlippageMaxBps = SellLanding8368.sellDynCapBps8368(sellSlippage),  // V5.0.8368 — the policy's dynamic headroom (was a zero-width band)
                         senderTipLamports = costSenderTip8151(c, urgent = false, ordinary = true),
@@ -25036,7 +25043,7 @@ class Executor(
             com.lifecyclebot.engine.sell.CloseLease.recordPreRouteWait8288(ts.mint, lease)
             return
         }
-        val stamp = com.lifecyclebot.engine.sell.SellExecutionLocks.acquiredAtMs(ts.mint) ?: return
+        val stamp = com.lifecyclebot.engine.sell.SellExecutionLocks.workerStamp(ts.mint) ?: return
         try {
         val anotherOwns = try {
             com.lifecyclebot.network.SignedTxLedger8085.unresolvedFor(ts.mint, "SELL") != null ||
@@ -25074,6 +25081,7 @@ class Executor(
         val confirmedRemainingRaw8527: java.math.BigInteger? = null,
         val canonicalSlice8527: com.lifecyclebot.engine.truth.CanonicalPartialReceipt8527? = null,
         val refusal9510: FullExitRefusal9510.Receipt? = null,
+        val fullWitness9510: FullExitRefusal9510.Receipt? = null,
     )
 
     fun requestPartialSellConfirmed6566(
@@ -25091,6 +25099,11 @@ class Executor(
         var receipt = PartialSellReceipt6566(false)
         requestPartialSellWithDelivery8527(ts, sellPercentage, reason, wallet, walletBalance, delivery8527) { receipt = it }
         val slice8527 = receipt.canonicalSlice8527
+        val witness = receipt.fullWitness9510
+        if (witness != null && !witness.confirmsFull(receipt.authorityResult.removePrefix("ESCALATED_FULL_8189_"), slice8527)) {
+            // Keep terminal/idempotent authority and the original door. Never project a recorded-only mutation.
+            return receipt.copy(applied = false, refusal9510 = witness)
+        }
         if (!receipt.applied || slice8527 == null) return receipt.copy(applied = false)
         // Synchronous PAPER uses this publication; async LIVE publishes from its actual finalizer.
         delivery8527?.deliver8527(slice8527)
@@ -25126,7 +25139,8 @@ class Executor(
         }
         val done8769 = full8769 in setOf(SellResult.CONFIRMED, SellResult.PAPER_CONFIRMED, SellResult.ALREADY_CLOSED)
         receipt6566?.invoke(PartialSellReceipt6566(applied = done8769, terminal = done8769, authorityResult = full8769.name,
-            canonicalSlice8527 = capture8769.receipt, refusal9510 = if (done8769) null else attempt9510.receipt(full8769.name)))
+            canonicalSlice8527 = capture8769.receipt, refusal9510 = if (done8769) null else attempt9510.receipt(full8769.name),
+            fullWitness9510 = if (done8769) attempt9510.receipt(full8769.name) else null))
         try { PipelineHealthCollector.labelInc("PARTIAL_DOOR_FULL_EXIT_ROUTED_8769") } catch (_: Throwable) {}
     }
 
@@ -25167,6 +25181,7 @@ class Executor(
     ) {
         // V5.0.8337 — the net-profit and uneconomic doors run BEFORE the share budget (which takes the arbiter ticket), so a
         // refused tranche never holds the position's ticket; they read the requested fraction.
+        val partialCalledAt = System.currentTimeMillis()
         val requestedLot = ts.position
         val requested8337 = sellPercentage.coerceIn(0.0, 1.0)
         val bank9499 = RunnerBank9499.bank(reason)
@@ -25226,6 +25241,9 @@ class Executor(
         rehydratePositionFromSubTraders(ts)
 
         val expectedLot = ts.position
+        val partialPositionId = expectedLot.positionId
+        val partialOpenedAt = expectedLot.entryTime
+        val partialMint = ts.mint
         if ((requestedLot.positionId.isNotBlank() || requestedLot.entryTime > 0L) &&
             !com.lifecyclebot.engine.sell.SellLot.matches(requestedLot, expectedLot)) return
         val originalHolding = expectedLot.qtyToken
@@ -25545,7 +25563,7 @@ class Executor(
                             "SELL_BLOCKED_ALREADY_IN_PROGRESS partial reason=$reason", traderTag = "MEME")
                     return
                 }
-                val acquired9499 = com.lifecyclebot.engine.sell.SellExecutionLocks.acquiredAtMs(ts.mint)   // V5.0.9730 — every slice names the lock it took
+                val acquired9499 = com.lifecyclebot.engine.sell.SellExecutionLocks.workerStamp(ts.mint) ?: return   // V5.0.9730 — every slice names the lock it took
                 // V5.6.27: Implement actual partial sell for LIVE mode
                 try {
                     val c = cfg()
@@ -25680,7 +25698,7 @@ class Executor(
                                 RunnerBank9499.cancelBeforeSend(ts.mint, acquired9499)
                                 return
                             }
-                            if (!ProfitExitTruth8163.acceptQuote(ts, reason, quote, dynSlipCap)) {
+                            if (!ProfitExitTruth8163.acceptQuote(ts, reason, quote, dynSlipCap, releaseLocks = false)) {
                                 spikeRefused8337(reason, "QUOTE_REFUSED_8502")
                                 receipt6566?.invoke(PartialSellReceipt6566(false))
                                 return
@@ -25712,7 +25730,9 @@ class Executor(
                                 traderTag = "MEME",
                             )
                             val sent8087 = sellSend8085(activeWallet, ts.mint, txResult, useJito, jitoTip, ultraReqId, c, sellTradeKey,
-                                RunnerLive8153.sellIntent9043(ts, reason, sellUnits, "JUPITER"))
+                                RunnerLive8153.sellIntent9043(ts, reason, sellUnits, "JUPITER"),
+                                partialClock = com.lifecyclebot.network.SignedTxLedger8085.PartialCall(
+                                    partialMint, partialPositionId, partialOpenedAt, partialCalledAt, ts.symbol, reason))
                     sig = sent8087.signature
                             LiveTradeLogStore.log(
                                 sellTradeKey, ts.mint, ts.symbol, "SELL",
@@ -26508,7 +26528,7 @@ class Executor(
                         "SELL_BLOCKED_ALREADY_IN_PROGRESS full reason=$reason", traderTag = "MEME")
                 return SellResult.FAILED_RETRYABLE
             }
-            executionLockStamp7835 = com.lifecyclebot.engine.sell.SellExecutionLocks.acquiredAtMs(ts.mint)
+            executionLockStamp7835 = com.lifecyclebot.engine.sell.SellExecutionLocks.workerStamp(ts.mint) ?: return SellResult.FAILED_RETRYABLE
             onLog("💰 Routing to liveSell", tradeId.mint)
             val result = liveSell(ts, reason, wallet, walletSol, tradeId, receiptCapture8527)
             // V5.7.7 FIX: Auto-requeue on retryable failure so SL/TP never gets silently dropped
@@ -26859,7 +26879,6 @@ class Executor(
         try { PaperStopLaneRegistry8521.retire(positionId) } catch (_: Exception) {}
         try { com.lifecyclebot.engine.sell.CloseLease.release(ts.mint, "RETIRED_UNSELLABLE_9017") } catch (_: Throwable) {}
         try { com.lifecyclebot.engine.HostWalletTokenTracker.clearSellInFlight(ts.mint, "RETIRED_UNSELLABLE_9017") } catch (_: Throwable) {}
-        try { com.lifecyclebot.engine.sell.SellExecutionLocks.forceRelease(ts.mint) } catch (_: Throwable) {}
         onLog("🧹 PAPER lot left the books: ${ts.symbol} (nobody could sell it; nothing booked, nothing learned)", ts.mint)
     }
 
@@ -26869,7 +26888,6 @@ class Executor(
         ts.position = Position()
         try { com.lifecyclebot.engine.sell.CloseLease.release(ts.mint, "CANONICAL_ALREADY_CLOSED_6509") } catch (_: Throwable) {}
         try { com.lifecyclebot.engine.HostWalletTokenTracker.clearSellInFlight(ts.mint, "CANONICAL_ALREADY_CLOSED_6509") } catch (_: Throwable) {}
-        try { com.lifecyclebot.engine.sell.SellExecutionLocks.forceRelease(ts.mint) } catch (_: Throwable) {}
         try { releasePaperSellLock(ts.mint) } catch (_: Throwable) {}
         try { PipelineHealthCollector.labelInc("PAPER_SELL_CANONICAL_CLOSED_RECONCILED_6509") } catch (_: Throwable) {}
         return true
@@ -27106,7 +27124,6 @@ class Executor(
             try { PaperPositionCloseAuthority.markFailed("PAPER", ts.mint, ts.symbol, "CANONICAL_POSITION_MALFORMED_6600:$reason") } catch (_: Throwable) {}
             try { com.lifecyclebot.engine.sell.CloseLease.release(ts.mint, "CANONICAL_POSITION_MALFORMED_6600") } catch (_: Throwable) {}
             try { com.lifecyclebot.engine.HostWalletTokenTracker.clearSellInFlight(ts.mint, "CANONICAL_POSITION_MALFORMED_6600") } catch (_: Throwable) {}
-            try { com.lifecyclebot.engine.sell.SellExecutionLocks.forceRelease(ts.mint) } catch (_: Throwable) {}
             try { releasePaperSellLock(ts.mint) } catch (_: Throwable) {}
             return null
         }
@@ -27226,7 +27243,6 @@ class Executor(
             try { PaperPositionCloseAuthority.markFailed("PAPER", ts.mint, ts.symbol, "CANONICAL_POSITION_MISSING_6498:$reason") } catch (_: Throwable) {}
             try { com.lifecyclebot.engine.sell.CloseLease.release(ts.mint, "CANONICAL_POSITION_MISSING_6498") } catch (_: Throwable) {}
             try { com.lifecyclebot.engine.HostWalletTokenTracker.clearSellInFlight(ts.mint, "CANONICAL_POSITION_MISSING_6498") } catch (_: Throwable) {}
-            try { com.lifecyclebot.engine.sell.SellExecutionLocks.forceRelease(ts.mint) } catch (_: Throwable) {}
             return SellResult.FAILED_RETRYABLE
         }
         val terminalPid6455 = canonicalTerminalCandidate6492.positionId
@@ -27257,7 +27273,6 @@ class Executor(
             } catch (_: Throwable) {}
             try { com.lifecyclebot.engine.sell.CloseLease.release(ts.mint, "TERMINAL_RESERVE_REJECTED_6485") } catch (_: Throwable) {}
             try { com.lifecyclebot.engine.HostWalletTokenTracker.clearSellInFlight(ts.mint, "TERMINAL_RESERVE_REJECTED_6485") } catch (_: Throwable) {}
-            try { com.lifecyclebot.engine.sell.SellExecutionLocks.forceRelease(ts.mint) } catch (_: Throwable) {}
             try { releasePaperSellLock(ts.mint) } catch (_: Throwable) {}
             return SellResult.ALREADY_CLOSED
         }
@@ -28807,7 +28822,6 @@ class Executor(
 
     /** V5.0.8122 — a frozen coin's sell goes to the balance-proof poller at once (same hand-off as an absent mint). */
     private fun frozenHandOff8122(ts: TokenState, reason: String): SellResult {
-        try { com.lifecyclebot.engine.sell.SellExecutionLocks.release(ts.mint) } catch (_: Throwable) {}
         try { com.lifecyclebot.engine.sell.CloseLease.release(ts.mint, "FROZEN_BY_ISSUER_8122") } catch (_: Throwable) {}
         // V5.0.8141 — settled FROZEN_HELD_UNSELLABLE (terminal, slot released, tracked for a thaw): no merge every exit tick.
         if (try { FrozenHeldUnsellableLive8141.settle8141(ts, reason) } catch (_: Throwable) { false }) return SellResult.WAITING_BALANCE_PROOF
@@ -29402,7 +29416,6 @@ class Executor(
                         traderTag = "MEME",
                     )
                     try { ForensicLogger.lifecycle("SELL_WAITING_BALANCE_PROOF", "mint=${ts.mint.take(10)} symbol=${ts.symbol} reason=WALLET_TOKEN_READ_INDETERMINATE close_lease_released=true") } catch (_: Throwable) {}
-                    try { com.lifecyclebot.engine.sell.SellExecutionLocks.release(ts.mint) } catch (_: Throwable) {}
                     try { com.lifecyclebot.engine.sell.CloseLease.release(ts.mint, "BALANCE_UNKNOWN_NO_SIGNATURE") } catch (_: Throwable) {}
                     try { HostWalletTokenTracker.markSellWaitingBalanceProof(ts.mint, ts.symbol, "BALANCE_UNKNOWN_WALLET_TOKEN_READ_INDETERMINATE") } catch (_: Throwable) {}
                     // V5.0.3746 — operator spec items 1, 2, 5: hand off to
@@ -29448,7 +29461,6 @@ class Executor(
                 val absent7736 = try { com.lifecyclebot.engine.sell.SellAmountAuthority.absentFromCompleteSnapshot7733(ts.mint) } catch (_: Throwable) { null }
                 if (frozenByIssuer8122(ts)) return frozenHandOff8122(ts, reason)
                 if (absent7736 != null && absent7736.count >= 2) {
-                    try { com.lifecyclebot.engine.sell.SellExecutionLocks.release(ts.mint) } catch (_: Throwable) {}
                     try { com.lifecyclebot.engine.sell.CloseLease.release(ts.mint, "ABSENT_FROM_COMPLETE_SNAPSHOT_7736") } catch (_: Throwable) {}
                     try {
                         com.lifecyclebot.engine.sell.BalanceProofWaitState.markWaiting(

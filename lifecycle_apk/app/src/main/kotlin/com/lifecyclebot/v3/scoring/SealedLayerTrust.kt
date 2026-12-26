@@ -10,7 +10,34 @@ internal object SealedLayerTrust {
     const val KEY = "ENTRY_LAYER_TRUST_8096_V1"
     private data class Stat(var n: Int = 0, var mass: Double = 0.0, var hits: Double = 0.0)
     private val books = mutableMapOf<String, MutableMap<String, Stat>>()
-    private val seen = LinkedHashSet<String>()
+    // V1 did not persist event times for individual IDs. Keep those exact keys
+    // until reset. Never invent clocks for them from the last delivery.
+    private const val LIMIT = 4096
+    private val legacy = LinkedHashSet<String>()
+    private data class Stamp(val scope: String, val at: Long)
+    private val recent = HashMap<String, LinkedHashMap<String, Stamp>>()
+    private val retired = HashMap<String, Long>()
+
+    // Called under the learning lock. Retire the oldest batch of a busy lane
+    // by event time, never by the arrival time of an unrelated callback.
+    private fun remember(mode: String, scope: String, id: String, at: Long): Boolean {
+        if (at <= through || at <= (retired[scope] ?: 0L) || id in legacy) return false
+        val index = recent.getOrPut(mode) { LinkedHashMap() }
+        if (id in index) return false
+        index[id] = Stamp(scope, at)
+        if (index.size > LIMIT) {
+            val busy = index.values.groupingBy { it.scope }.eachCount().maxByOrNull { it.value }!!.key
+            val times = index.values.filter { it.scope == busy }.map { it.at }.sorted()
+            val cutoff = times[(times.size - 1) / 16]
+            retired[busy] = cutoff
+            val iter = index.values.iterator()
+            while (iter.hasNext()) {
+                val stamp = iter.next()
+                if (stamp.scope == busy && stamp.at <= cutoff) iter.remove()
+            }
+        }
+        return true
+    }
     private var through = 0L
     @Volatile private var epoch = 0L
     @Volatile private var views: Map<String, View> = emptyMap()
@@ -60,8 +87,7 @@ internal object SealedLayerTrust {
         val weight = 1.0 + kotlin.math.abs(e.realizedReturnPct.coerceIn(-95.0,1000.0)) / 25.0
         synchronized(this) {
             if (epoch != LearningEpoch8164.epochMs8164()) clear()
-            if (e.atMs <= through || !seen.add(id)) return false
-            if (seen.size > 4096) { through = maxOf(through, e.atMs - 1); seen.retainAll(setOf(id)) }
+            if (!remember(mode, scope, id, e.atMs)) return false
             val book = books.getOrPut(scope) { mutableMapOf() }
             for ((name,v) in votes) if (v != 0) {
                 val s = book.getOrPut(name) { Stat() }
@@ -73,13 +99,24 @@ internal object SealedLayerTrust {
         return true
     }
     @Synchronized fun clear() {
-        views = emptyMap(); books.clear(); seen.clear(); through = 0L; epoch = LearningEpoch8164.epochMs8164()
+        views = emptyMap(); books.clear(); legacy.clear(); recent.clear(); retired.clear(); through = 0L; epoch = LearningEpoch8164.epochMs8164()
     }
     @Synchronized fun exportState(): String {
         val rows = JSONArray()
         for ((scope, book) in books) for ((name,s) in book)
             rows.put(JSONArray().put(scope).put(name).put(s.n).put(s.mass).put(s.hits))
-        return JSONObject().put("epoch",epoch).put("through",through).put("seen",JSONArray(seen.toList())).put("rows",rows).toString()
+        val keys = JSONArray()
+        val times = JSONArray()
+        for (id in legacy) keys.put(id)
+        for (index in recent.values) for ((id, stamp) in index) {
+            keys.put(id)
+            times.put(JSONArray().put(stamp.scope).put(stamp.at))
+        }
+        // Older readers use the conservative maximum cutoff and the full key list.
+        return JSONObject().put("epoch",epoch).put("seen",keys).put("rows",rows)
+            .put("through", maxOf(through, retired.values.maxOrNull() ?: 0L))
+            .put("originalThrough", through).put("retired", JSONObject(retired))
+            .put("legacySize", legacy.size).put("stamps", times).toString()
     }
     @Synchronized fun importState(raw: String) {
         val o = JSONObject(raw); if (o.getLong("epoch") != LearningEpoch8164.epochMs8164()) return
@@ -88,9 +125,39 @@ internal object SealedLayerTrust {
         for (i in 0 until rows.length()) {
             val r = rows.getJSONArray(i); val s = Stat(r.getInt(2),r.getDouble(3),r.getDouble(4))
             require(s.n > 0 && s.mass.isFinite() && s.mass >= s.n && s.hits in 0.0..s.mass)
-            next.getOrPut(r.getString(0)) { mutableMapOf() }[r.getString(1)] = s
+            require(next.getOrPut(r.getString(0)) { mutableMapOf() }.put(r.getString(1), s) == null)
         }
-        val keys = (0 until ids.length()).map { ids.getString(it) }; val cutoff = o.getLong("through")
-        clear(); through = cutoff; seen.addAll(keys); books.putAll(next); books.keys.forEach { publish(it) }
+        val scoped = o.has("originalThrough")
+        val cutoff = o.getLong(if (scoped) "originalThrough" else "through")
+        val legacySize = if (scoped) o.getInt("legacySize") else ids.length()
+        val stamps = if (scoped) o.getJSONArray("stamps") else JSONArray()
+        val floors = if (scoped) o.getJSONObject("retired") else JSONObject()
+        require(cutoff >= 0 && legacySize in 0..LIMIT && ids.length() <= LIMIT * 3 &&
+            stamps.length() == ids.length() - legacySize)
+        val limits = floors.keys().asSequence().associateWith { key ->
+            floors.getLong(key).also { require(key in next && it > cutoff) }
+        }
+        require(o.getLong("through") == maxOf(cutoff, limits.values.maxOrNull() ?: 0L))
+        val old = LinkedHashSet<String>()
+        val restored = HashMap<String, LinkedHashMap<String, Stamp>>()
+        for (i in 0 until ids.length()) {
+            val id = ids.getString(i)
+            val mode = id.substringBefore(':')
+            require(mode in setOf("LIVE", "PAPER") && id.substringAfter(':', "").isNotBlank())
+            if (i < legacySize) { require(old.add(id)); continue }
+            val row = stamps.getJSONArray(i - legacySize)
+            val scope = row.getString(0)
+            val at = row.getLong(1)
+            require(scope in next && scope.startsWith("$mode:") && at > (limits[scope] ?: cutoff))
+            val index = restored.getOrPut(mode) { LinkedHashMap() }
+            require(id !in old && index.size < LIMIT && index.put(id, Stamp(scope, at)) == null)
+        }
+        clear()
+        through = cutoff
+        legacy.addAll(old)
+        retired.putAll(limits)
+        recent.putAll(restored)
+        books.putAll(next)
+        books.keys.forEach { publish(it) }
     }
 }

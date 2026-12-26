@@ -113,8 +113,12 @@ object PumpCurveKeys7269 { fun isPumpMint8658(mint: String) = false }
 object SignedTxLedger8085 {
     enum class State { BUILT, SIGNED, SUBMIT_ATTEMPTED, ACCEPTED, OUTCOME_UNKNOWN,
         CONFIRMED, FAILED_ON_CHAIN, EXPIRED_PROVEN, SUBMIT_REJECTED }
+    data class PartialCall(val mint: String, val positionId: String, val opened: Long, val call: Long,
+        val symbol: String, val reason: String)
     data class Intent(val mint: String, val side: String, val rawQty: Long = 0L,
-        val positionId: String = "", val intentId: String = "", val route: String = "")
+        val positionId: String = "", val intentId: String = "", val route: String = "") {
+        var partialCall: PartialCall? = null
+    }
     data class Row(val signature: String, val mint: String, val side: String, val route: String,
         var state: State, val createdAtMs: Long = System.currentTimeMillis(), var updatedAtMs: Long = createdAtMs) {
         val unresolved get() = state in setOf(State.SIGNED, State.SUBMIT_ATTEMPTED, State.ACCEPTED, State.OUTCOME_UNKNOWN)

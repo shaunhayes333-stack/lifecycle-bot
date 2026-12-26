@@ -35,7 +35,9 @@ object SpecialistBrainBridge7542 {
                         /** V5.0.9465 — the actual hunter event read by this native evaluation, not a renewed window. */
                         val hunterPickKey9465: String? = null)
     /** The assessment clock stays causal; cache freshness starts only after the build completes. */
-    private data class Cached(val snapshot:Snapshot,val completedAtMs9638:Long)
+    private data class Cached(val snapshot: Snapshot, val completedAtMs9638: Long,
+                              val paper: Boolean, val shadow: Boolean, val requestedType: ModeRouter.TradeType?)
+    private fun shadowContext() = com.lifecyclebot.engine.truth.FdgGate8365.shadowOnly8393()
     private val cache=ConcurrentHashMap<String,Cached>()
     private val initialized=AtomicBoolean(false)
     private const val CACHE_MS=2500L
@@ -241,6 +243,7 @@ object SpecialistBrainBridge7542 {
      */
     fun cachedSnapshot7650(mint:String, nowMs:Long=System.currentTimeMillis()):Snapshot? {
         val c=cache[mint]?:return null
+        if (c.paper != RuntimeModeAuthority.isPaper() || c.shadow != shadowContext()) return null
         return if(completedCacheReadable9638(c.completedAtMs9638,nowMs))c.snapshot else null
     }
 
@@ -553,14 +556,23 @@ object SpecialistBrainBridge7542 {
         val hunterPickKey9465 = try { com.lifecyclebot.engine.truth.RunnerHunter9230.activePickKey9311(ts.mint, now) } catch (_: Throwable) { null }
         val f = fp(ts, paper, residentScope7828, NativeLaneAge8521.fingerprint8521(birthRead8521, now), wave?.recentMovePct, hunterPickKey9465)
         // superseded by V5.0.9465 — cache[ts.mint]?.snapshot?.let { if (it.fingerprint == f && now - it.evaluatedAtMs in 0L..CACHE_MS) return it }
-        cache[ts.mint]?.let { cached9638 ->
-            val it = cached9638.snapshot
-            if (hunterPickKey9465 == null || it.hunterPickKey9465 != hunterPickKey9465 ||
-                !RunnerGrabLane8343.refreshNative9499(ts, hunterPickKey9465, now)) {
-                if (completedCacheReusable9638(it, cached9638.completedAtMs9638, f, now, hunterPickKey9465)) return it
+        // The supplied trade type can change the fresh-launch runner input even
+        // when fp is unchanged. A missing classifier requests local classification.
+        val shadow = shadowContext()
+        val requestedType = classification9686?.tradeType
+        try {
+            cache[ts.mint]?.let { cached9638 ->
+                if (cached9638.paper != paper || cached9638.shadow != shadow ||
+                    cached9638.requestedType != requestedType) return@let
+                val it = cached9638.snapshot
+                if (hunterPickKey9465 == null || it.hunterPickKey9465 != hunterPickKey9465 ||
+                    !RunnerGrabLane8343.refreshNative9499(ts, hunterPickKey9465, now)) {
+                    if (completedCacheReusable9638(it, cached9638.completedAtMs9638, f, now, hunterPickKey9465)) return it
+                }
             }
+        } finally {
+            AllocMeter9261.end9263("NATIVE_PRE_9413", pre9413)
         }
-        AllocMeter9261.end9263("NATIVE_PRE_9413", pre9413)
         val inputs9413 = AllocMeter9261.begin9263()
         val marketInputs8522 = SpecialistMarketInputs8522.read8522(ts, now, birthRead8521, wave = wave)
         AllocMeter9261.end9263("NATIVE_INPUTS_9413", inputs9413)
@@ -768,10 +780,10 @@ object SpecialistBrainBridge7542 {
         for (o in out.values) {
             if (o.authoritative && o.eligible) s.add(o)
         }
-        if (s.size > 1) s.sortByDescending { NativeCandidateValues8527.coreRank8651(it) }
+        val ranks = NativeCandidateValues8527.sortCoreVoters(s) { NativeCandidateValues8527.coreRank8651(it) }
         val a = s.getOrNull(0); val b = s.getOrNull(1)
-        val av = a?.let { NativeCandidateValues8527.coreRank8651(it) } ?: 0.0
-        val bv = b?.let { NativeCandidateValues8527.coreRank8651(it) } ?: 0.0
+        val av = ranks?.get(0) ?: 0.0
+        val bv = ranks?.get(1) ?: 0.0
         val ensemble = a != null && b != null && av < 75.0 && (av - bv <= 10.0 || av < 65.0)
         // 50% was the default for a MISSING buy-pressure reading, not an observed
         // vote. The fallback must never turn that default into a live native BUY.
@@ -798,7 +810,7 @@ object SpecialistBrainBridge7542 {
                     green9608 -> com.lifecyclebot.engine.truth.ChartDirection9607.CORE_GREEN_REASON_9608
                     else -> RunnerGrabLane8343.coreYieldReason8343(s.isEmpty(), out.values) },
                 a?.setup ?: "MAINSTREAM_CRYPTO_SWING", "core_native_ensemble", "core_inherit_ensemble_exit",
-                1.0, 0.8, 1.0, s.take(4).flatMap { it.tools }.toSet() + "CORE_ENSEMBLE")
+                1.0, 0.8, 1.0, NativeCandidateValues8527.coreTools(s))
                 .copy(firedSetup8535 = fired8651, signalAtMs8535 = now)
             val triggered8651 = if (base8651.eligible && fired8651 == null &&
                 com.lifecyclebot.engine.cortex.SetupAuthority8535.requiresNamedSetup8535("CORE")) {
@@ -848,8 +860,8 @@ object SpecialistBrainBridge7542 {
             NativeLaneAge8521.fingerprint8521(completedBirth9638, completedAt9638), completedWave9638?.recentMovePct, completedHunter9638)
         val completedPaper9638 = try { RuntimeModeAuthority.isPaper() } catch (_: Throwable) { paper }
         if (stableNativePublication9638(f, completedFingerprint9638, paper, completedPaper9638,
-                hunterPickKey9465, completedHunter9638)) {
-            cache[ts.mint] = Cached(snapshot8372, completedAt9638)
+                hunterPickKey9465, completedHunter9638) && shadow == shadowContext()) {
+            cache[ts.mint] = Cached(snapshot8372, completedAt9638, paper, shadow, requestedType)
         } else try { PipelineHealthCollector.labelInc("NATIVE_CACHE_PUBLICATION_CHANGED_9638") } catch (_: Throwable) {}
         pruneOnInsert8169(now)
         // Every gradeable native YES and NO is offered from this same published decision.

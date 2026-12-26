@@ -75,7 +75,7 @@ internal object LiveProfitLock9499 {
             waitingWhy9738.computeIfAbsent(when {
                 p == null -> "NO_VERIFIED_RETURN"
                 p.returnBasis != ExitReturnBasis9465.NET_SOL_ON_COST -> "NOT_NET_SOL_BASIS"
-                else -> "MARK_OVER_5S"
+                else -> ExitAudit9497.rejectedMarkClock(p.markAtMs, now)
             }) { AtomicLong() }.incrementAndGet()
             return
         }
@@ -104,6 +104,11 @@ internal object LiveProfitLock9499 {
             checkpoint.sameFloorBasis(p.unitCost9565, p.peakPct)) return
         if (restoreFloor != null && (before == null || restoreFloor > before)) book.restoreLevel9565(key, restoreFloor)
         val prior = book.saved(key)
+        // Carry the exact observations into the existing bounded private event.
+        // Never recompute a learned stop or read volatility a second time.
+        var observedVol: Double? = null
+        var dynamicLevel = Double.NaN
+        var fluidLevel = Double.NaN
         val candidate = if (!newPositiveMark) Double.NaN else {
             if (usesRunnerFloor) {
                 // The return is already net of remaining basis and estimated sell costs.
@@ -112,14 +117,17 @@ internal object LiveProfitLock9499 {
                 // The dynamic stop starts above +3%, earlier than the explicit
                 // profit-floor curve. Use both and keep only positive levels.
                 val age = (p.markAtMs - lot.entryTime).coerceAtLeast(0L) / 1000.0
-                val vol = ts.volatility ?: 50.0
+                observedVol = ts.volatility
+                val vol = observedVol ?: 50.0
                 val dynamic = FluidLearningAI.getDynamicFluidStop(20.0, p.pnlPct, p.peakPct, age, vol, lane)
                 val floor = FluidLearningAI.fluidProfitFloor(p.peakPct, vol, age, lane, unclamped9175 = sliding)
+                dynamicLevel = dynamic
+                fluidLevel = floor
                 if (dynamic.isFinite()) maxOf(dynamic, floor) else floor
             }
         }
         if (ts.position !== lot) return
-        // V5.0.9593 — the floor is not below the level that repays the last automatic live loss, once the peak is clear of it
+        // Retain the policy return separately from the candidate level.
         val candidate9593 = if (newPositiveMark) LossRecovery9593.floorFor9593(candidate, p.peakPct, lot.costSol) else candidate
         val trigger = book.observe(key, p.markAtMs, now, p.pnlPct, p.peakPct, candidate9593, CoinExit9452.SELL_RETRY_MS_9452)
         val floor = book.saved(key) ?: return
@@ -131,9 +139,13 @@ internal object LiveProfitLock9499 {
             lot.slidingLock9565 = PositionSlidingLock9565(ts.mint, lot.positionId, lot.entryTime, lane, forecastSlide,
                 floor, p.markAtMs, p.unitCost9565)
         }
-        if (before != floor || trigger != null) changes.add(
-            "key=$key mark=${p.markAtMs} net=${p.pnlPct} peak=${p.peakPct} floor=$floor " +
-                "event=${if (trigger != null) "OFFER" else if (before == null) "ARM" else "RAISE"}")
+        if (before != floor || trigger != null) {
+            try {
+                changes.add(ExitAudit9497.floorRow(key, p.markAtMs, now, p.pnlPct, p.peakPct, floor,
+                    before, restoreFloor, prior, trigger, lane, newPositiveMark, usesRunnerFloor, sliding,
+                    observedVol, dynamicLevel, fluidLevel, candidate, candidate9593, p.unitCost9565))
+            } catch (_: Exception) { errors.incrementAndGet() }
+        }
         if (ts.position !== lot) return
         if (trigger == null) {
             RunnerBank9499.offer(ts, p, now, floor, sell)

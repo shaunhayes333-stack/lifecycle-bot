@@ -675,7 +675,7 @@ object CandidateAdmission8136 {
         // (+116.6 % since) and CdsnnU (+96.6 %) the same way, 8hc8um (+156.1 %) on a polled mark that had not moved. The read
         // now comes from the coin's own trade history (TradeTape8100, the history HeliusCurveTape8354.hydrate9257 fills), and
         // a LIVE buy waits only on a real read of it: while the price is down 1 %+ against both 60 s and 5 min ago, and at
-        // 0.97+ of the coin's own high unless it is up 1 %+ over 60 s (ChartDirection9607). A missing chart never refuses.
+        // 0.97+ of the coin's own high unless it is up 1 %+ over 60 s (ChartDirection9607). An unread direction can still wait on the separate 9735 wave check.
         // It sits at step 1 for the reason 9603 does: every later step is a way round a timing read. Binding in
         // LaneAuthority8577 for a lane's own buy and a model pick, hard in PaperMirror8757; an armed launch fire and a launch
         // door pass (R20) are not stopped by it. Not a learned door; it changes with a backtest and the owner's word (R177).
@@ -1146,10 +1146,6 @@ object CandidateAdmission8136 {
         //    with no supported evidence of its own (its setup cannot be judged yet).
         // V5.0.8283 — history the token is too young to have is recorded here, never waited for (LifecycleData8283).
         if (c.historyUnavailable8283.isNotEmpty()) trace += "historyUnavailable8283=${c.historyUnavailable8283.joinToString(",")} judgedOnLaunchEvidence"
-        val nativeOptional8213 = c.missingInputs.isNotEmpty() && edge == null &&
-            optionalNativeContextClears8213(c, decisionGross)
-        // V5.0.8279 — the native admit sits behind the generic V3 floor again (8114 doctrine, 7843 second floor).
-        val nativeLive8259 = edge == null && optionalNativeContextClears8213(c, decisionGross)
         // V5.0.8531 §MINIMUM_GATE_DECIDES — owner: "if we can clear a minimum gate for tokenomics, metadata etc then the buy
         // should proceed". Only the minimum (fresh price, known economics, every CRITICAL_MISSING_8170 fact: liquidity, route,
         // sellability, mint / decimals / supply, depth, quote, wallet, cost, move) defers; optional chart / tape / context gaps
@@ -1178,6 +1174,10 @@ object CandidateAdmission8136 {
             }
             return done(Terminal8136.DEFER_DATA, "DATA_INCOMPLETE_DEFER_8136", false, chosen)
         }
+        // Both flags refer to the same candidate, costs and V3 floor. A deferred
+        // decision returns before either flag can be consumed.
+        val nativeLive8259 = edge == null && optionalNativeContextClears8213(c, decisionGross)
+        val nativeOptional8213 = c.missingInputs.isNotEmpty() && nativeLive8259
         // A price/route/cost-proven candidate with POSITIVE candidate-specific graded
         // evidence may trade through an OPTIONAL shape/tape/context gap. Do not
         // reclassify optional absence as a fake signal; retain the gap in its seal.
@@ -1839,11 +1839,50 @@ object CandidateAdmission8136 {
     private val reevals8144 = ConcurrentHashMap<String, Reeval8144>()
     /** A cached verdict is valid only for the same candidate evidence and generation. */
     private data class Memo8153(val atMs: Long, val candidate: Candidate8136, val decision: Decision8136, val evidenceRevision8870: Long)
-    private val memos8153 = ConcurrentHashMap<String, Memo8153>()
+    /** Evidence belongs to one full mint. Serialize writes and bucket retirement on that mint
+     * so a producer cannot publish into a detached bucket. Readers retain the full policy key,
+     * candidate equality, TTL and revision checks. Count decisions, including every version. */
+    internal class MintMemos8153<V : Any> {
+        private val buckets = ConcurrentHashMap<String, ConcurrentHashMap<String, V>>()
+        private val count = java.util.concurrent.atomic.AtomicInteger()
+        val size: Int get() = count.get()
+
+        operator fun get(mint: String, key: String): V? = buckets[mint]?.get(key)
+
+        operator fun set(mint: String, key: String, value: V) {
+            buckets.compute(mint) { _, old ->
+                val bucket = old ?: ConcurrentHashMap<String, V>(2)
+                if (bucket.put(key, value) == null) count.incrementAndGet()
+                bucket
+            }
+        }
+
+        private inline fun prune(mint: String, crossinline remove: (ConcurrentHashMap<String, V>) -> Unit) {
+            buckets.computeIfPresent(mint) { _, bucket ->
+                val before = bucket.size
+                remove(bucket)
+                count.addAndGet(bucket.size - before)
+                bucket.takeUnless { it.isEmpty() }
+            }
+        }
+
+        fun invalidate(mint: String) {
+            prune(mint) { memos8153 ->
+                memos8153.keys.removeIf { memoForMint8289(it, mint) }
+            }
+        }
+
+        fun trim(expired: (V) -> Boolean) {
+            for (mint in buckets.keys) prune(mint) { bucket ->
+                bucket.entries.removeIf { expired(it.value) }
+            }
+        }
+    }
+    private val memos8153 = MintMemos8153<Memo8153>()
     private const val MEMO_MS_8153 = 1_500L
     /** [candidate] is the adapter's already-normalized cache identity; don't copy a full feature record a second time. */
     internal fun memoDecision8870(key: String, candidate: Candidate8136, nowMs: Long): Decision8136? =
-        memos8153[key]?.takeIf { nowMs - it.atMs in 0L..MEMO_MS_8153 &&
+        memos8153[candidate.mint, key]?.takeIf { nowMs - it.atMs in 0L..MEMO_MS_8153 &&
             it.evidenceRevision8870 == FeatureRevision8283.revision8283(candidate.mint) &&
             it.candidate == candidate }?.decision
 
@@ -1851,7 +1890,7 @@ object CandidateAdmission8136 {
                                  evidenceRevision: Long = FeatureRevision8283.revision8283(candidate.mint)) {
         // A producer may advance the revision while an assessment is running, including its coalesced (no-wake) path.
         // Keep the revision read before assessment; an older result cannot repopulate a freshly invalidated memo.
-        memos8153[key] = Memo8153(nowMs, candidate, decision, evidenceRevision)
+        memos8153[candidate.mint, key] = Memo8153(nowMs, candidate, decision, evidenceRevision)
     }
     /** V5.0.8223 — the FDG snapshot prior (score, fluid floor, admission size) carried per candidate generation. */
     private data class SnapshotPrior8223(val score: Double, val floor: Double, val sizeSol: Double, val atMs: Long)
@@ -1901,7 +1940,7 @@ object CandidateAdmission8136 {
         // Both readers cache decisions; waking only the defer scheduler leaves stale elections in place.
         // V5.0.8289 — allocation-free match: substringAfter copied every memo key on every evidence bump (a few hundred a
         // second since 8286's per-print bumps), a GC storm of its own.
-        memos8153.keys.removeIf { memoForMint8289(it, mint) }
+        memos8153.invalidate(mint)
         StrategyElection8243.invalidateEvidence(mint)
         com.lifecyclebot.engine.LaneExecutionCoordinator.invalidateUnsealedEvidence8253(mint)
         // 8847: new price / buyers can turn a past terminal NO into a fresh runner. The old wake path below only
@@ -1962,7 +2001,7 @@ object CandidateAdmission8136 {
      */
     fun trim8289(nowMs: Long = System.currentTimeMillis()): Int {
         val before = decisionCacheCount8289()
-        memos8153.entries.removeIf { nowMs - it.value.atMs > MEMO_MS_8153 }
+        memos8153.trim { nowMs - it.atMs > MEMO_MS_8153 }
         held8144.entries.removeIf { nowMs - it.value.atMs > REEVAL_MAX_MS_8144 }
         snapshotPriors8223.entries.removeIf { nowMs - it.value.atMs > PRIOR_CARRY_MS_8223 }
         reevals8144.entries.removeIf { nowMs - it.value.dueMs > DEFER_RESET_MS_8136 }
@@ -2046,7 +2085,7 @@ object CandidateAdmission8136 {
                 mode, candidateVersion, com.lifecyclebot.engine.cortex.LanePlaybook7907.selectionRevision8198(), d.admitted)
             AdmissionRunnerTrace8144.noteIdentity8153(mint, d.chosenSetup, d.basis)
         } catch (_: Throwable) {}
-        if (memos8153.size > 4_000) memos8153.entries.removeIf { nowMs - it.value.atMs > MEMO_MS_8153 }
+        if (memos8153.size > 4_000) memos8153.trim { nowMs - it.atMs > MEMO_MS_8153 }
         rememberMemo8870("$mode|$mint|${candidate.lane}|$candidateVersion", cacheIdentity8144(candidate), d, nowMs, evidenceRevision8870)
     }
 
@@ -2680,7 +2719,7 @@ object CandidateAdmission8136 {
             // V5.0.9214 — in either mode (was LIVE only): a paper position exits by the style a live one would
             if (it.admitted) com.lifecyclebot.engine.ExitStyle9175.noteAdmit9175(ts.mint, candidate.lane, candidate.edge8537?.predPct ?: Double.NaN, nowMs)   // V5.0.9175
             if (mode == "LIVE" && !FdgGate8365.shadowOnly8393()) try { MemePaperTrader8544.consider8544(ts, candidate, nowMs) } catch (_: Throwable) {}
-            if (memos8153.size > 4_000) memos8153.entries.removeIf { e -> nowMs - e.value.atMs > MEMO_MS_8153 }
+            if (memos8153.size > 4_000) memos8153.trim { nowMs - it.atMs > MEMO_MS_8153 }
             rememberMemo8870(key, identity, it, nowMs, evidenceRevision8870)
             if (cryptoNative8871 == null && it.terminal == Terminal8136.REFUSE) refusals9729.get()!!.keep(ts, ask9729, it, nowMs)
         }
@@ -2714,13 +2753,21 @@ object CandidateAdmission8136 {
     private const val SAME_VERDICT_MS_9729 = 30_000L
     /** Is this verdict new to the record? An admission always is; a repeat of the same refusal or wait is written every 30 s. */
     internal fun writesVerdict9729(mint: String, lane: String, mode: String, terminal: Terminal8136, reason: String, nowMs: Long): Boolean {
-        if (terminal == Terminal8136.ADMIT) return true
         val key = HashedKeys9218.hash9218(mint, lane, mode)
-        val said = key * 31L + terminal.ordinal * 7L + com.lifecyclebot.engine.DecisionReasons8031.rule8031(reason).hashCode()
-        // One slot a (coin, lane, mode): a coin that takes another's slot only has its verdict written once more.
         val slot = 2 * ((key xor (key ushr 32)).toInt() and (WRITTEN_SLOTS_9729 - 1))
-        if (written9729[slot] == said && nowMs - written9729[slot + 1] in 0L until SAME_VERDICT_MS_9729) return false
-        written9729[slot] = said; written9729[slot + 1] = nowMs
+        val admit = terminal == Terminal8136.ADMIT
+        // Include the terminal as a separate field. An admission must also end the previous
+        // refusal/wait streak, even when the next non-admission repeats its exact rule.
+        val said = if (admit) 0L else HashedKeys9218.mix9218(HashedKeys9218.mix9218(key, terminal.name),
+            com.lifecyclebot.engine.DecisionReasons8031.rule8031(reason))
+        // NativeLongs9729 requires owner synchronization. Publish the identity and clock together.
+        synchronized(written9729) {
+            val at = written9729[slot + 1]
+            if (!admit && at != Long.MIN_VALUE && written9729[slot] == said &&
+                nowMs - at in 0L until SAME_VERDICT_MS_9729) return false
+            written9729[slot] = said
+            written9729[slot + 1] = if (admit) Long.MIN_VALUE else nowMs
+        }
         return true
     }
 
@@ -2975,10 +3022,10 @@ object CandidateAdmission8136 {
             freshTopFading9606 = if (live8290 && !lane.equals("DIP_HUNTER", ignoreCase = true))
                 (try { CoinLife9603.fading9606(ts.mint, nowMs) } catch (_: Throwable) { null }) else null,   // V5.0.9606
             flatHour9724 = if (live8290) (try { CoinLife9603.flatHour9724(ts.mint, nowMs) } catch (_: Throwable) { null }) else null,   // V5.0.9724
-            chartWait9607 = chart9607,
+            chartWait9607 = chart9607?.reason,
             capUsd9612 = ts.lastMcap,   // V5.0.9612
             liqUsd9612 = try { LiquidityTruth8037.hydrate8037(ts) } catch (_: Throwable) { ts.lastLiquidityUsd },   // V5.0.9612
-            chartRead9607 = if (live8290) (try { ChartDirection9607.lastCompact9607(ts.mint, nowMs) } catch (_: Throwable) { "" }) else "",   // V5.0.9607
+            chartRead9607 = chart9607?.compact.orEmpty(),   // Bind the exact observation used above, even across same-mint interleavings.
             highVelocityTape8520 = try { com.lifecyclebot.engine.RunTape8293.freshHighVelocity8520(ts.mint, nowMs) } catch (_: Throwable) { false },
             priceAgeMs = priceAge,
             admissionPrice9067 = TokenFacts.priceFact(ts)?.takeIf {

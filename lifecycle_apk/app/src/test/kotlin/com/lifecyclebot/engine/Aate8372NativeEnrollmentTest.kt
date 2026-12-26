@@ -92,7 +92,7 @@ class Aate8372NativeEnrollmentTest {
     @Test fun completeNativeSnapshotIsPublishedBeforeLearningOrShadowReadsIt() {
         val src = File("src/main/kotlin/com/lifecyclebot/engine/SpecialistBrainBridge7542.kt").readText()
         val stable = src.indexOf("stableNativePublication9638(f, completedFingerprint9638")
-        val publish = src.indexOf("cache[ts.mint] = Cached(snapshot8372, completedAt9638)")
+        val publish = src.indexOf("cache[ts.mint] = Cached(snapshot8372, completedAt9638, paper, shadow, requestedType)")
         val enroll = src.indexOf("DecisionReasons8031.nativeVerdicts8031(ts, snapshot8372.originalOpinions8522.values)")
         val shadow = src.indexOf("ExploreShadow8347.onOpinions8347(ts, snapshot8372.originalOpinions8522, now)")
         assertTrue("Publication is fenced by a completed-input stability check", stable >= 0 && stable < publish)

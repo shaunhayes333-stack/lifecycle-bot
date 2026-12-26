@@ -140,13 +140,16 @@ object HeardClock9075 {
         var timed = false
         open.compute(m) { _, prior ->
             if (!resolved.containsKey(m)) {
-                val h = prior ?: if (watchlistMs in (atMs - 3_600_000L)..atMs) Heard(watchlistMs, "WATCHLIST")
+                val h = prior ?: if (watchlistMs > 0L && watchlistMs in (atMs - 3_600_000L)..atMs) Heard(watchlistMs, "WATCHLIST")
                     .also { heardN.computeIfAbsent("WATCHLIST") { AtomicLong(0L) }.incrementAndGet() } else null
                 resolved[m] = atMs
                 if (h != null) {
-                    timing9080[m] = Discovery9496(h.atMs, atMs, filled9080.contains(m))
+                    synchronized(filled9080) {
+                        timing9080[m] = Discovery9496(h.atMs, atMs, filled9080.contains(m))
+                    }
                     decidedN.incrementAndGet()
-                    add9075(h.src, (atMs - h.atMs).coerceAtLeast(0L))
+                    // Keep the decision but distinguish an invalid clock from a real zero span.
+                    add9075(h.src, if (h.atMs in 1L..atMs) atMs - h.atMs else -1L)
                     timed = true
                 }
             }
@@ -392,10 +395,13 @@ object HeardClock9075 {
         val late = waiting.filter { it > TARGET_MS_9075 }   // already past the target: at least this late
         val all = done + late
         if (all.isEmpty()) return "n=0"
-        val inside = all.count { it <= TARGET_MS_9075 }
+        val measurable = all.filter { it >= 0L }
+        val inside = measurable.count { it <= TARGET_MS_9075 }
+        val unknown = all.size - measurable.size
         fun s(ms: Long) = when { ms < 0L -> "-"; ms == NEVER_9075 -> "never"; else -> "%.1fs".format(java.util.Locale.US, ms / 1000.0) }
-        return "n=${all.size} within5s=${100 * inside / all.size}% p50=${s(quantile9075(all, 0.5))} p90=${s(quantile9075(all, 0.9))} " +
-            "never=${done.count { it == NEVER_9075 }} waitingPast5s=${late.size}"
+        return "n=${all.size} within5s=${100 * inside / all.size}% p50=${s(quantile9075(measurable, 0.5))} p90=${s(quantile9075(measurable, 0.9))} " +
+            "never=${done.count { it == NEVER_9075 }} waitingPast5s=${late.size}" +
+            if (unknown > 0) " unknownClock=$unknown" else ""
     }
 
     /** Strict owner target, alongside the unchanged five-second view. Pending coins cannot count as successes. */
@@ -404,17 +410,19 @@ object HeardClock9075 {
         val late = done.count { it >= TARGET_MS_9508 && it != NEVER_9075 }
         val never = done.count { it == NEVER_9075 }
         val overdue = waiting.count { it >= TARGET_MS_9508 }
-        val pending = waiting.size - overdue
+        val pending = waiting.count { it in 0L until TARGET_MS_9508 }
+        val unknown = done.count { it < 0L } + waiting.size - pending - overdue
         val total = done.size + waiting.size
         val percent = if (total == 0) "-" else "${100 * inside / total}%"
         return "n=$total within10s=$percent passed=$inside failed=${late + never + overdue} " +
-            "lateDecided=$late never=$never waitingPast10s=$overdue pendingUnder10s=$pending"
+            "lateDecided=$late never=$never waitingPast10s=$overdue pendingUnder10s=$pending" +
+            if (unknown > 0) " unknownClock=$unknown" else ""
     }
 
     private fun snapshot9075(nowMs: Long): Map<String, Pair<List<Long>, List<Long>>> {
         val out = HashMap<String, Pair<List<Long>, List<Long>>>()
         val waiting = open.values.groupBy({ it.src }, { nowMs - it.atMs })
-        for (src in (SOURCES_9075 + rings.keys).distinct()) {
+        for (src in (SOURCES_9075 + rings.keys + waiting.keys).distinct()) {
             val done = rings[src]?.let { r -> synchronized(r) { (0 until minOf(r.n, KEEP_9075.toLong()).toInt()).map { r.ms[it] } } } ?: emptyList()
             out[src] = done to (waiting[src] ?: emptyList())
         }
@@ -424,7 +432,7 @@ object HeardClock9075 {
     /** The p90 of every source together, ms (NEVER_9075 when the p90 coin was never decided; -1 with no coins). */
     fun p90Ms9075(nowMs: Long = System.currentTimeMillis()): Long {
         val s = snapshot9075(nowMs).values
-        return quantile9075(s.flatMap { it.first } + s.flatMap { v -> v.second.filter { it > TARGET_MS_9075 } }, 0.9)
+        return quantile9075(s.flatMap { it.first }.filter { it >= 0L } + s.flatMap { v -> v.second.filter { it > TARGET_MS_9075 } }, 0.9)
     }
 
     fun coins9075(nowMs: Long = System.currentTimeMillis()): Int {
@@ -465,7 +473,9 @@ object HeardClock9075 {
         fun stamps() = longArrayOf(heard, decided)
     }
     private val timing9080 = ConcurrentHashMap<String, Discovery9496>()
-    private val filled9080 = ConcurrentHashMap.newKeySet<String>()
+    // Retain recent untimed receipts. A timed mint also carries a consumed bit on
+    // its actual episode, so evicting an old key cannot time that episode again.
+    private val filled9080 = java.util.Collections.synchronizedSet(LinkedHashSet<String>())
     private val decisionToFill9080 = Ring()
     private val heardToFill9080 = Ring()
     private val fillUntimed9080 = AtomicLong(0L)
@@ -487,10 +497,17 @@ object HeardClock9075 {
         val m = mint.trim()
         try { RunnerHunter9230.filled9416(m, atMs) } catch (_: Throwable) {}   // V5.0.9416 — a pick's own pick -> fill clock
         if (m.isBlank()) return
-        timing9080[m]?.consumed = true
-        if (!filled9080.add(m)) return
-        if (filled9080.size > 20_000) filled9080.clear()
-        val t = timing9087(m)
+        val t = synchronized(filled9080) {
+            val episode = timing9080[m]
+            if (episode?.consumed == true || !filled9080.add(m)) return
+            episode?.consumed = true
+            if (filled9080.size > 20_000) {
+                val oldest = filled9080.iterator()
+                oldest.next()
+                oldest.remove()
+            }
+            episode?.stamps()
+        }
         val gap = discoveryFillSpans9564(t?.get(0) ?: 0L, t?.get(1) ?: 0L, atMs)
             ?: run { fillUntimed9080.incrementAndGet(); return }
         synchronized(decisionToFill9080) { decisionToFill9080.ms[(decisionToFill9080.n % KEEP_9075).toInt()] = gap.first; decisionToFill9080.n++ }

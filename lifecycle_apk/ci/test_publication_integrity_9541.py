@@ -15,9 +15,13 @@ EXECUTOR = ROOT / "app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt"
 # Refreshed V5.0.9727: stops and profit locks sell on the recorded amount without a proof wait; an unlanded sale is re-sent (P0-04; +1441 bytes, +0 lines).
 # Refreshed V5.0.9730: a slice makes way for a stop, an outside build is simulated, a sale is built from file (R221, R224; +2331 bytes, +17 lines).
 # Refreshed V5.0.9738: one monotonic clock covers every unsigned exit-quote fallback, queue and retry time included (+161 bytes, +3 lines).
-EXPECTED_BYTES = 2_264_434
-EXPECTED_LINES = 34_181
-EXPECTED_SHA256 = 'a04f2aff54202a936066553af164b6421e69e63c8bfd53de6b5a56ec19c9cfda'
+# Private 9738 receipt comparison. Keep the original lot witness through confirmed projections.
+# Private 9739 clock witness attached to partial callbacks only (+571 bytes, +7 lines).
+# Private lock comparison. Bind the owner immediately and protect setup with the cleanup.
+# Private comparison. Keep paper and unowned refusals out of execution lock cleanup.
+EXPECTED_BYTES = 2_265_529
+EXPECTED_LINES = 34_193
+EXPECTED_SHA256 = '33785f56bf50622376b175baf8fa4cbd7781ff2aeaf4bbf8a0002fc4f3853ff5'
 
 
 def main() -> None:

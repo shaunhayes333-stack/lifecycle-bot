@@ -81,6 +81,9 @@ python3 "$apk_dir/ci/test_heard_progress_9508.py" --deps-dir "$deps_dir"
 python3 "$apk_dir/ci/test_pass_attribution_9508.py" --deps-dir "$deps_dir"
 python3 "$apk_dir/ci/test_pool_queue_9644.py" --deps-dir "$deps_dir"
 python3 "$apk_dir/ci/test_discovery_9645.py" --deps-dir "$deps_dir"
+python3 "$apk_dir/ci/test_cortex_reads.py" --deps-dir "$deps_dir"
+python3 "$apk_dir/ci/test_ledger_restart.py" --deps-dir "$deps_dir"
+python3 "$apk_dir/ci/test_receipt_recovery.py" --deps-dir "$deps_dir"
 python3 -m unittest discover -s "$apk_dir/../ci" -p 'test_receipt_cursor.py'
 python3 -m unittest discover -s "$apk_dir/../ci" -p 'test_chart_bounds.py'
 python3 "$apk_dir/../ci/run_canonical_exit_projection_9508.py" --deps-dir "$deps_dir"

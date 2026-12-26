@@ -390,7 +390,9 @@ object ForwardOutcomeModel {
                 // reads live closes alone; without them it is bootstrap (neutral pWin 0.5, nudge 1.0), never seeded.
                 isPaper && lfs7734 != null && lfs7734.n >= MIN_SAMPLES -> { cell = lfs7734; src = "fine_label_prior" }
                 isPaper && lcs7734 != null && lcs7734.n >= MIN_SAMPLES -> { cell = lcs7734; src = "coarse_label_prior" }
-                else -> return Forecast(0.5, 0.0, 0.0, 0.0, (fc?.n ?: 0L) + (cc?.n ?: 0L), 1.0, "bootstrap")
+                // Both cells observe the same close. This fallback uses neither estimate.
+                // A positive count could give the neutral default weight in LiveProbabilityEngine.
+                else -> return Forecast(0.5, 0.0, 0.0, 0.0, 0L, 1.0, "bootstrap")
             }
             if (src.endsWith("_label_prior")) {
                 try { PipelineHealthCollector.labelInc("FORWARD_LABEL_PRIOR_SERVED_7734") } catch (_: Throwable) {}
@@ -406,44 +408,18 @@ object ForwardOutcomeModel {
             val dispPenalty = (cell.stdev / 100.0).coerceAtMost(0.25)  // wide outcomes → trim
             val nudge = (1.0 + edge * 0.35 + expSign - rugPenalty - dispPenalty)
                 .coerceIn(NUDGE_FLOOR, NUDGE_CAP)
-            // V5.0.6991 §PAPER_MAY_WARN_LIVE_AT_FULL_VOLUME_AND_ENCOURAGE_IT_ONLY_SOFTLY.
-            //
-            // 6869 already lets live fall back to the paper cell when its own
-            // evidence is thin — the "fine_paper_prior" / "coarse_paper_prior"
-            // sources above. That part was right, and my V5.0.6988 note
-            // claiming this model resolves to zero samples on the flip was
-            // wrong; it does not.
-            //
-            // What was wrong is the STRENGTH. `cell = ofc` handed live the
-            // paper cell verbatim: its pWin, its mean, its sample count, all at
-            // face value, feeding the conviction nudge that sizes real orders.
-            // Paper fills cost nothing — no slippage, no partial fills, no MEV,
-            // no failed route legs — so a paper win rate is the one number in
-            // this system that is systematically too good.
-            //
-            // Operator doctrine: "anything passed from paper must be
-            // intelligently assessed before directly passed into live trading."
-            // So when live is leaning on paper:
-            //
-            //   pWin and mean  shrink toward neutral and fade out entirely by
-            //                  LIVE_AUTONOMY_N live samples (optimism)
-            //   pRug           passes WHOLE (caution — paper understates it)
-            //
-            // A paper cell can therefore still stop live from taking a rugging
-            // signature at full force, while only mildly encouraging it into a
-            // winning one. Own-mode cells are untouched.
-            // V5.0.7734 — a label prior is costless in both modes and is shrunk in both.
-            // V5.0.8418 — live reaches no prior at all (the branches above are PAPER-only), so the only prior left is a
-            // label prior inside PAPER, still shrunk as 6991 shrinks one.
+            // Only PAPER can reach a label prior. LIVE uses its own mature closes or neutral bootstrap.
             val fromPaperPrior6991 = isPaper && src.endsWith("_label_prior")
             if (!fromPaperPrior6991) {
                 return Forecast(cell.pWin, cell.mean, cell.pRug, cell.stdev, cell.n, nudge, src)
             }
-            val liveN6991 = ((fc?.n ?: 0L) + (cc?.n ?: 0L))
+            // Fine is nested under coarse. Keep the larger retained count if a parent is missing
+            // or independent decay rounded the cells differently. Never add overlapping evidence.
+            val ownN6991 = maxOf(fc?.n ?: 0L, cc?.n ?: 0L)
             val pWin6991 = com.lifecyclebot.engine.truth.PaperSeededPrior6991
-                .shrinkOptimism(cell.pWin, 0.5, liveN6991)
+                .shrinkOptimism(cell.pWin, 0.5, ownN6991)
             val mean6991 = com.lifecyclebot.engine.truth.PaperSeededPrior6991
-                .shrinkOptimism(cell.mean, 0.0, liveN6991)
+                .shrinkOptimism(cell.mean, 0.0, ownN6991)
             val edge6991 = (pWin6991 - 0.5) * 2.0
             val expSign6991 = if (mean6991 > 0) (mean6991 / 100.0).coerceAtMost(0.18)
                               else (mean6991 / 60.0).coerceAtLeast(-0.40)

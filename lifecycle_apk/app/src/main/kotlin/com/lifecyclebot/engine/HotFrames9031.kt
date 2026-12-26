@@ -9,11 +9,11 @@ import java.util.concurrent.atomic.AtomicBoolean
  * the report names the code that allocates. The heap map names what is HELD; the job meter (§8813) sees only its batch jobs,
  * and as an upper bound; the CPU sample (§8892) needs the owner's tap and a file sent back.
  *
- * This is a sampler that needs neither: every [PERIOD_MS_9031] ms it reads the stack of each thread that is running (not
+ * This is a sampler that needs neither: every [PERIOD_MS_9031] ms it samples a rotating window of runnable threads (not
  * waiting, sleeping or blocked on a socket) and counts three names per stack — the app method at the top of the stack (the
  * code executing or calling into a library), the outermost app method (the job that owns the work), and the library call at
  * the very top (StringBuilder, JSON, formatting: the allocators). The report prints the largest of each as a share of the
- * running stacks. The code that runs most is the code that allocates most.
+ * running stacks. Frame frequency alone cannot identify allocation volume.
  *
  * What it holds: class and method names and counts — no argument, field or variable value, no key, nothing of the wallet.
  * Its own cost is bounded: at most [MAX_STACKS_9031] stacks a sample, the next sample waits [COST_MULT_9031] times the last
@@ -76,7 +76,8 @@ object HotFrames9031 {
     }
 
     /** Pure: a thread's family — its name without its numbers ("DefaultDispatcher-worker-12" -> "DefaultDispatcher-worker-#"). */
-    fun family9031(name: String): String = name.replace(Regex("[0-9]+"), "#").take(40)
+    private val threadDigits9031 = Regex("[0-9]+")
+    fun family9031(name: String): String = name.replace(threadDigits9031, "#").take(40)
 
     private fun bump(m: HashMap<String, IntArray>, k: String) {
         val c = m[k]
@@ -97,14 +98,29 @@ object HotFrames9031 {
         while (true) { g = g.parent ?: break }
         val arr = arrayOfNulls<Thread>(g.activeCount() + 32)
         val n = g.enumerate(arr, true)
-        var taken = 0
-        for (i in 0 until n) {
-            val t = arr[i] ?: continue
-            if (t === me || t.state != Thread.State.RUNNABLE) continue
-            val st = try { t.stackTrace } catch (_: Throwable) { continue }
-            if (note9031(st, t.name) && ++taken >= MAX_STACKS_9031) break
-        }
+        nextThread9031 = sampleWindow9031(arr, n, me, nextThread9031)
         samples++
+    }
+
+    // Index only. Never retain a thread or a stack between samples.
+    private var nextThread9031 = 0
+
+    internal fun sampleWindow9031(arr: Array<Thread?>, n: Int, me: Thread, start: Int): Int {
+        if (n == 0) return 0
+        var next = start % n
+        var reads = 0
+        repeat(n) {
+            if (reads == MAX_STACKS_9031) return next
+            val t = arr[next]
+            next = (next + 1) % n
+            if (t != null && t !== me && t.state == Thread.State.RUNNABLE) {
+                // Reading the stack incurs the cost even if the idle filter discards it.
+                reads++
+                val stack = try { t.stackTrace } catch (_: Throwable) { return@repeat }
+                note9031(stack, t.name)
+            }
+        }
+        return next
     }
 
     internal const val DORMANT_GAP_MS_9602 = 30_000L
@@ -163,8 +179,8 @@ object HotFrames9031 {
         val s = samples
         val upS = if (startedAtMs > 0L) (System.currentTimeMillis() - startedAtMs) / 1000L else 0L
         val head = "  HOT CODE   hotFrames9031[samples=$s runningStacks=$total over=${upS}s meanRunning=${if (s > 0L) "%.1f".format(total.toDouble() / s) else "-"} " +
-            "costMs=${if (s > 0L) "%.1f".format(costNs / 1_000_000.0 / s) else "-"} failed=$failed dormantSleeps9602=$dormantSkips9602 rule=every ${PERIOD_MS_9031} ms the stack of each running thread " +
-            "(not waiting or on a socket), up to $MAX_STACKS_9031; shares are of the running stacks; class and method names only]\n"
+            "costMs=${if (s > 0L) "%.1f".format(costNs / 1_000_000.0 / s) else "-"} failed=$failed dormantSleeps9602=$dormantSkips9602 rule=every ${PERIOD_MS_9031} ms a rotating sample of runnable threads " +
+            "(not waiting or on a socket), up to $MAX_STACKS_9031 read attempts per sample; shares are of the running stacks; class and method names only]\n"
         if (total <= 0L) return head
         return head +
             "    app method running (top of the stack inside the app): ${top(self, n, total)}\n" +

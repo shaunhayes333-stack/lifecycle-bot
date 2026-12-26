@@ -293,12 +293,13 @@ class GrowthCommitHook9528Test {
 def accounting_adapters(events, scorecard, evidence):
     event_types = section(events, "    sealed class Event {", "    data class ReplayCarry6489(")
     row = section(scorecard, "    data class Row9037(", "    /** Pure: the growth")
-    eligibility = section(evidence, "    fun manual(", "    fun inWindow(")
+    # Include the actual leg reconciliation. The unrelated stop-family classifier depends on Android.
+    eligibility = evidence[evidence.index("    fun manual("):]
     return {
         "EconomicEventTypes.kt": "package com.lifecyclebot.engine.truth\nobject EconomicEventSchema6464 {\n" + event_types + "}\n",
         "EconomicScorecardRow.kt": "package com.lifecyclebot.engine.truth\nobject EconomicScorecard9037 {\n" +
             declaration(scorecard, "    internal const val FINAL_PROOF_9037 =") + row + "}\n",
-        "ExitEvidenceEligibility.kt": "package com.lifecyclebot.engine.truth\ninternal object ExitEvidence9483 {\n" + eligibility + "}\n",
+        "ExitEvidenceEligibility.kt": "package com.lifecyclebot.engine.truth\nimport java.math.BigInteger\ninternal object ExitEvidence9483 {\n" + eligibility,
     }
 
 def run(deps, output):

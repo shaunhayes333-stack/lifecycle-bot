@@ -902,7 +902,7 @@ object AICrossTalk {
         }
         // All legs must agree, including principal and fees. cash9493 excludes any manual partial.
         val cash = ExitEvidence9483.cash9493(env.positionId, env.mint,
-            EconomicEventSchema6464.creditLegs(env.positionId))
+            EconomicEventSchema6464.creditLegs(env.positionId), requireConfirmedLegs = true)
         if (cash == null || cash.soldAt > env.atMs || kotlin.math.abs(cash.net - env.realizedPnlSol) > 1e-9 ||
             !ExitEvidence9483.matchesReturn9493(cash.principal, cash.net, env.realizedReturnPct) ||
             !LearnerAttribution8418.admit8418("CrossTalk.entry", env.tradeId, env.mode)) {

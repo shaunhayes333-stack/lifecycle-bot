@@ -74,7 +74,8 @@ object ProfitExitTruth8163 {
         return expectedSlippageBps8189(m?.first, m?.second ?: 0, capBps)
     }
 
-    fun preflight(ts: TokenState, reason: String, raw: Long, jupiter: JupiterApi, releaseLocks: Boolean = true): Boolean {
+    // A refusal before acquisition cannot surrender a concurrent close or its balance proof.
+    fun preflight(ts: TokenState, reason: String, raw: Long, jupiter: JupiterApi, releaseLocks: Boolean = false): Boolean {
         if (!ts.position.isPaperPosition && ProfitLock8363.profitLock8363(reason) && !ExitTruthArbiter8144.protective8144(reason)) ProfitLock8363.notePassed8363()  // V5.0.8363
         if (ts.position.isPaperPosition || !profitTaking(reason)) return true
         PipelineHealthCollector.labelInc("PROFIT_EXIT_TRUTH_CHECK_DIRECT_8168")
@@ -121,12 +122,12 @@ object ProfitExitTruth8163 {
     }
 
     /** Recheck the actual route at every retry, so an earlier quote cannot authorize a later losing fill. */
-    fun acceptQuote(ts: TokenState, reason: String, quote: SwapQuote, slip: Int): Boolean {
+    fun acceptQuote(ts: TokenState, reason: String, quote: SwapQuote, slip: Int, releaseLocks: Boolean = true): Boolean {
         if (ts.position.isPaperPosition || !profitTaking(reason)) return true
         PipelineHealthCollector.labelInc("PROFIT_EXIT_TRUTH_CHECK_QUOTE_8168")
-        if (quote.inputMint != ts.mint || quote.outputMint != JupiterApi.SOL_MINT) return refused(ts, "QUOTE_IDENTITY_MISMATCH")
+        if (quote.inputMint != ts.mint || quote.outputMint != JupiterApi.SOL_MINT) return refused(ts, "QUOTE_IDENTITY_MISMATCH", releaseLocks)
         reconcileMark8237(ts, quote.inAmount, quote.outAmount)
-        return if (clears(basis(ts, quote.inAmount), quote.outAmount, expectedSlip8189(ts, slip), CostMeter8151.sellLegFixedSol8151())) true else refused(ts, "REQUOTE_BELOW_SLICE_COST")
+        return if (clears(basis(ts, quote.inAmount), quote.outAmount, expectedSlip8189(ts, slip), CostMeter8151.sellLegFixedSol8151())) true else refused(ts, "REQUOTE_BELOW_SLICE_COST", releaseLocks)
     }
 
     fun acceptProceeds8168(ts: TokenState, reason: String, raw: Long, outLamports: Long, slip: Int): Boolean {
@@ -198,10 +199,10 @@ object ProfitExitTruth8163 {
         } catch (_: Throwable) {}
     }
 
-    private fun refused(ts: TokenState, why: String, releaseLocks: Boolean = true): Boolean {
-        // Both preflight and retry rejection occur before a new broadcast. Do not strand a close lease.
+    private fun refused(ts: TokenState, why: String, releaseLocks: Boolean): Boolean {
+        // Full-route refusal retains the existing pre-broadcast lease handoff.
+        // Only the acquiring worker can release the execution lock, in its finally.
         if (releaseLocks && TradeVerifier.activeSellSig(ts.mint) == null) {
-            com.lifecyclebot.engine.sell.SellExecutionLocks.release(ts.mint)
             com.lifecyclebot.engine.sell.CloseLease.release(ts.mint, "PROFIT_QUOTE_REFUSED_8163")
             HostWalletTokenTracker.clearSellInFlight(ts.mint, "PROFIT_QUOTE_REFUSED_8163")
             // No verifier is owned by this preflight. A concurrent signature must survive.

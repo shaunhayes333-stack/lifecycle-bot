@@ -134,9 +134,13 @@ object ChartDirection9607 {
     // R177 carries a stalled direction, never a standing R227 waiver for fresh flow or a new top.
     internal fun recheck9735(direction: String?, waveWait: String?): String? = direction ?: waveWait
 
+    // Keep the same conservative wait while distinguishing an unavailable tape
+    // from a successful observation with fewer than three qualifying buys.
+    private val absentTape = Wave9735(0, 0.0, 0.0, Double.NaN, Double.NaN)
+    private val failedTape = absentTape.copy()
     private fun waveOfCoin9735(mint: String, nowMs: Long, older: Boolean, lifeShare: Double): Wave9735 =
         (try { TradeTape8100.onTape9737(mint) { waveOf9735(it, nowMs, if (older) OLDER_FLOW_MS_9735 else LAUNCH_FLOW_MS_9735, lifeShare) } }
-        catch (_: Throwable) { null }) ?: Wave9735(0, 0.0, 0.0, Double.NaN, Double.NaN)
+        catch (_: Throwable) { failedTape }) ?: absentTape
 
     const val SHORT_MS_9607 = 60_000L
     const val LONG_MS_9607 = 300_000L
@@ -299,7 +303,7 @@ object ChartDirection9607 {
     }
 
     // ── what the admission asked, kept for the buy leg's row and the report ──
-    private class Note(val atMs: Long, val compact: String)
+    internal class Note(val atMs: Long, val compact: String, val reason: String?)
     private class Waited(@Volatile var lane: String, val firstRead: String, val px: Double, val firstAtMs: Long) {
         @Volatile var lastAtMs = firstAtMs
         @Volatile var lastRead = firstRead
@@ -322,7 +326,7 @@ object ChartDirection9607 {
      * The admission's one call for a LIVE candidate: reads the chart of [ts], keeps the read for the buy leg's row, and
      * returns the wait reason or null. The share of the coin's own high is CoinLife9603's.
      */
-    fun liveWait9607(ts: TokenState, lane: String, nowMs: Long): String? {
+    internal fun liveWait9607(ts: TokenState, lane: String, nowMs: Long): Note {
         val read = readOf9608(ts, nowMs)
         val share = try { CoinLife9603.position9603(ts.mint, nowMs).share } catch (_: Throwable) { Double.NaN }
         val clearedAgo = cleared[ts.mint]?.let { nowMs - it } ?: -1L
@@ -346,9 +350,11 @@ object ChartDirection9607 {
         }
         sourceCount.incrementAndGet()
         if (notes.size >= CAP_9607) notes.clear()
-        notes[ts.mint] = Note(nowMs, "${read.compact} high=${if (share.isFinite()) "%.2f".format(java.util.Locale.US, share) else "?"}" +
-            (if (wave == null) "" else " wave9735=${wave.buys}b/${"%.2f".format(java.util.Locale.US, wave.buySol)}/${"%.2f".format(java.util.Locale.US, wave.sellSol)}SOL") +
-            (if (reason != null) " waited=${reason.removePrefix(REASON_9607 + "_")}" else ""))
+        val note = Note(nowMs, "${read.compact} high=${if (share.isFinite()) "%.2f".format(java.util.Locale.US, share) else "?"}" +
+            (if (wave == null) "" else if (wave === absentTape) " wave9735=NO_TAPE"
+             else if (wave === failedTape) " wave9735=READ_FAILED" else " wave9735=${wave.buys}b/${"%.2f".format(java.util.Locale.US, wave.buySol)}/${"%.2f".format(java.util.Locale.US, wave.sellSol)}SOL") +
+            (if (reason != null) " waited=${reason.removePrefix(REASON_9607 + "_")}" else ""), reason)
+        notes[ts.mint] = note
         if (reason != null) {
             waits.getOrPut(reason) { AtomicLong(0L) }.incrementAndGet()
             if (waited.size >= CAP_9607) waited.clear()
@@ -360,7 +366,7 @@ object ChartDirection9607 {
                 else -> w.high
             }.incrementAndGet()
         }
-        return reason
+        return note
     }
 
     /** The last chart read the admission took of [mint], for the buy leg opened at [nowMs]; "" when none is fresh. */

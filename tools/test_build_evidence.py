@@ -86,6 +86,65 @@ class BuildEvidenceTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             read_capture(self.x, self.a)
 
+
+    def test_retry_dispositions_keep_pre_dispatch_replacements_separate(self):
+        line = ("heardRetry9533{handoffs=9 first=6 retry=3 fullPass=2 noFullPass=3 inFlight=1 "
+                "noSlotReleased9644=2 alreadyResolved9645=1 listenerReplaced9645=7 "
+                "fallbackCap9640=1 fallbackFromHeardMs=6000 minAfterFirstMs=3000 scope=original_heard_episode}\n")
+        self.x.write_text(self.raw + line)
+        v=read_capture(self.x,self.a)["measured"]["heard_retry"]["value"]
+        self.assertEqual((2,1,7),(v["no_slot"],v["already_resolved"],v["listener_replaced"]))
+        for bad in ("alreadyResolved9645=0", "unknown=1"):
+            self.x.write_text(self.raw + line.replace("alreadyResolved9645=1",bad))
+            with self.assertRaises(ValueError):
+                read_capture(self.x,self.a)
+
+    def test_live_fill_first_lane_and_legacy_origins(self):
+        for name,origin in [("decision","legacy_decision"),("firstLaneDecision","first_lane_decision")]:
+            self.x.write_text(self.raw+"liveFill9080{n=1 "+name+"->fill p50=23.0s p90=23.0s heard->fill p50=26.9s p90=26.9s untimed=1}\n")
+            m=read_capture(self.x,self.a)["measured"]
+            self.assertEqual(origin,m["fill_origin"]["value"])
+            self.assertEqual(1,m["untimed_fills"]["value"])
+            self.assertEqual("23.0s",m["decision_fill_p50"]["value"])
+
+    def test_unknown_clocks_do_not_become_a_pass(self):
+        self.x.write_text(self.raw+"heardUnder10s9508{n=2 within10s=50% passed=1 failed=0 lateDecided=0 never=0 waitingPast10s=0 pendingUnder10s=0 unknownClock=1 overflowUnknown=0 target=each<10s scope=retained_decisions_plus_all_waiting}\n")
+        v=read_capture(self.x,self.a)["measured"]["heard_under10"]["value"]
+        self.assertEqual(1,v["unknown_clock"])
+        self.assertEqual("UNPROVEN",v["status"])
+
+    def test_exact_sell_budget_has_its_own_denominator(self):
+        old=("strictFillClock9564{BUY{retained=1 exact=1 under10s=0 atOrOver10s=1 unknown=0} "
+             "SELL{retained=3 exact=2 under10s=1 atOrOver10s=1 unknown=1} scope=retained_confirmed_legs_not_all_qualified_attempts}\n")
+        new=old.replace(" SELL{"," BUYExactWithin5s=0 SELL{").replace(" scope="," SELLExactWithin5s=1 scope=")
+        for line,expected in [(old,None),(new,1)]:
+            self.x.write_text(self.raw+line)
+            v=read_capture(self.x,self.a)["measured"]["sell_strict_fill"]["value"]
+            self.assertEqual((3,2,1,expected),(v["retained"],v["exact"],v["unknown"],v["exact_within5"]))
+        for bad in [new.replace("retained=3","retained=4"), new.replace("SELLExactWithin5s=1","SELLExactWithin5s=2"),old+old]:
+            self.x.write_text(self.raw+bad)
+            with self.assertRaises(ValueError):
+                read_capture(self.x,self.a)
+
+
+    def test_sell_coverage_and_per_leg_exact_timing(self):
+        summary="sellTiming9497{exact=3 within5s=1 callFallback=2 legacyTriggerUnknown=0 incompleteOrInvalid=0}\n"
+        line="SELL X STOP: decided->call 0.0s call->send 0.5s send->confirmed 1.4s total 1.9s mint="+"A"*40+" confirmMs=23456 confirmedReason=MANUAL sellTiming9497{origin="
+        self.x.write_text(self.raw+summary+line+"CALL_FALLBACK}\n")
+        v=read_capture(self.x,self.a)
+        self.assertEqual(2,v["measured"]["sell_origin_coverage"]["value"]["call_fallback"])
+        self.assertEqual("MANUAL",v["legs"][0]["confirmed_reason"])
+        self.assertIsNone(v["legs"][0]["strict_under10"])
+        for total,expected in [(9999,True),(10000,False),(5000,True)]:
+            self.x.write_text(self.raw+line+f"TRIGGER toCallMs=100 retryMs={total-300} callToSignedSendMs=150 chainMs=50 totalMs={total}"+"}\n")
+            leg=read_capture(self.x,self.a)["legs"][0]
+            self.assertEqual(expected,leg["strict_under10"])
+            self.assertEqual(total<=5000,leg["within5"])
+        self.x.write_text(self.raw+line+"TRIGGER toCallMs=1 retryMs=1 callToSignedSendMs=1 chainMs=2 totalMs=1}\n")
+        leg=read_capture(self.x,self.a)["legs"][0]
+        self.assertIn("clock_conflict",leg)
+        self.assertIsNone(leg["strict_under10"])
+
     def test_reverse(self):
         self.r.update(fdg=116,allowed=117,ticket=118,sent=119,confirmed=120,position_id="lot")
         result = self.compare()

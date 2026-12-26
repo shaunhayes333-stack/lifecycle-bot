@@ -1219,8 +1219,9 @@ object Cortex7885 {
         val lane = canon(laneRaw)
         val currentMode = accountMode8077()
         val original = originalOpinions8522 ?: SpecialistBrainBridge7542.cachedSnapshot7650(ts.mint)?.originalOpinions8522
-        val source = operatorSource8522(ts, lane, mode, original, nowMs) ?: CortexOpportunityPolarity8522.Source(ts.mint, lane, mode,
+        fun unavailable() = CortexOpportunityPolarity8522.Source(ts.mint, lane, mode,
             0L, 0L, 0L, Double.NaN, 0L, Double.NaN, 0L, Double.NaN, 0L, Double.NaN, 0, 0L, Double.NaN, null, null)
+        var captured: CortexOpportunityPolarity8522.Source? = null
         // V5.0.8539 — the operator's inverse opportunity is a Cortex lever too: LIVE only once the Cortex beats the main stack.
         var missing = "NO_CURRENT_ASSESSMENT"
         val assessment = when {
@@ -1228,14 +1229,19 @@ object Cortex7885 {
             !CortexOpportunityPolarity8522.appliesToLane8522(lane) -> { missing = "OUTSIDE_SOLANA_NATIVE_SCOPE"; null }
             else -> {
                 if ((mode != "LIVE" || provenOverStack8539(lane))) {
+                    // Only a schedulable assessment consumes this first observation. The
+                    // second read below still validates every assessment against fresh state.
+                    val source = operatorSource8522(ts, lane, mode, original, nowMs) ?: unavailable()
+                    captured = source
                     try { cachedOrSchedule(ts, lane, nowMs, onMiss = { missing = it }, opportunitySource8522 = source) }
                     catch (_: Throwable) { missing = "SCHEDULE_ERROR"; null }
                 } else { missing = "LIVE_STACK_UNPROVEN"; null }
             }
         }
         // A changed observation or account mode during the read cannot inherit the earlier projection.
-        val latest = operatorSource8522(ts, lane, mode, original) ?: source.copy(priceAtMs = 0L, price = Double.NaN)
-        val rankedEvidence8527 = rankCache8325.peekFresh8527(nowMs)?.get(lane)
+        val latest = operatorSource8522(ts, lane, mode, original)
+            ?: captured?.copy(priceAtMs = 0L, price = Double.NaN) ?: unavailable()
+        val rankedEvidence8527 = if (assessment == null) null else rankCache8325.peekFresh8527(nowMs)?.get(lane)
         return CortexOpportunityPolarity8522.note8522(CortexOpportunityPolarity8522.project8522(latest, assessment,
             nowMs, accountMode8077(), rankedEvidence8527, missing))
     }

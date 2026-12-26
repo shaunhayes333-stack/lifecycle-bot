@@ -200,4 +200,45 @@ class Aate9508HeardProgressTest {
         assertTrue(method.contains("RuntimeModeAuthority.isPaper() != heardNudge9321.paper"))
         assertFalse(method.contains("decided9075("))
     }
+
+    @Test fun reversedHearingDoesNotEarnEitherBudget() {
+        clock.heard9075(mint,t0+50,"CREATE")
+        clock.decided9075(mint,t0,0L)
+        val line = clock.line9075(t0+500)
+        assertTrue(line,line.contains("n=1 within5s=0% p50=- p90=-"))
+        assertTrue(line,line.contains("n=1 within10s=0% passed=0 failed=0"))
+        assertTrue(line,line.contains("unknownClock=1"))
+        assertNull(clock.timingForBuy9496(mint,t0+100,t0+200))
+    }
+
+    @Test fun unknownWatchlistTimeCannotCreateAnInstantDecision() {
+        clock.decided9075(mint,0L,0L)
+        assertFalse(clock.line9075(t0).contains("passed=1"))
+        assertNull(clock.timingForBuy9496(mint,t0,t0))
+    }
+
+    @Test fun waitingOnlySourceIsIncludedBeforeAnyDecision() {
+        clock.heard9075(mint,t0,"OTHER_FEED")
+        val line=clock.line9075(t0+10_000L)
+        assertTrue(line,line.contains("OTHER_FEED{n=1"))
+        assertTrue(line,line.contains("n=1 within10s=0% passed=0 failed=1"))
+    }
+
+    @Test fun negativeWaitingAgeIsUnknownNotPending() {
+        val line=clock.figures9508(listOf(9_999L,10_000L,-1L),listOf(-2L,4L,10_000L))
+        assertTrue(line,line.contains("n=6 within10s=16% passed=1 failed=2"))
+        assertTrue(line,line.contains("pendingUnder10s=1 unknownClock=2"))
+    }
+
+    @Test fun duplicateFillDoesNotReappearWhenReceiptSetReachesCapacity() {
+        clock.heard9075(mint,t0,"PRINT")
+        clock.decided9075(mint,t0+1,0L)
+        clock.filled9080(mint,t0+2)
+        repeat(20_000) { clock.filled9080("X".repeat(35)+it,t0+5) }
+        clock.filled9080(mint,t0+10_000)
+        val line=clock.fillLine9080()
+        assertTrue(line,line.contains("liveFill9080{n=1 "))
+        assertTrue(line,line.contains("untimed=20000"))
+        assertNull(clock.timingForBuy9496(mint,t0+20_000,t0+21_000))
+    }
 }

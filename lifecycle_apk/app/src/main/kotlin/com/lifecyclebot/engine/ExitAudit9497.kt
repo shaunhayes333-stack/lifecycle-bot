@@ -5,6 +5,13 @@ package com.lifecyclebot.engine
  * Source times belong to the original observations. The rows have no execution or learning readers.
  */
 internal object ExitAudit9497 {
+    // Only called after ProfitFloorBook9499.fresh has refused this mark.
+    fun rejectedMarkClock(at: Long, now: Long): String = when {
+        at <= 0L -> "MARK_CLOCK_MISSING"
+        at > now -> "MARK_CLOCK_FUTURE"
+        else -> "MARK_OVER_5S"
+    }
+
     class Trail {
         var firstArmAt = 0L
             private set
@@ -54,6 +61,28 @@ internal object ExitAudit9497 {
         fun report(): String {
             val (total, rows) = synchronized(this) { count to recent.toList() }
             return "observations=$total retained=${rows.size}" + rows.joinToString("") { "\n    $it" }
+        }
+    }
+
+    /** An offer records the book decision only. Dispatch and receipt require separate proof. */
+    fun floorRow(key: String, mark: Long, evaluated: Long, net: Double, peak: Double, saved: Double,
+                 before: Double?, restored: Double?, prior: Double?, trigger: Long?, lane: String,
+                 calculated: Boolean, runner: Boolean, sliding: Boolean, vol: Double?, dynamic: Double,
+                 fluid: Double, candidate: Double, policy: Double, unitCost: Double): String = buildString(512) {
+        append("key=").append(key).append(" mark=").append(mark).append(" net=").append(net)
+        append(" peak=").append(peak).append(" floor=").append(saved)
+        append(" event=").append(if (trigger != null) "OFFER" else if (before == null) "ARM" else "RAISE")
+        append(" evaluated=").append(evaluated).append(" trigger=").append(trigger ?: "NONE")
+        append(" before=").append(before ?: "NONE").append(" restoreCandidate=").append(restored ?: "NONE")
+        append(" prior=").append(prior ?: "NONE").append(" unitCost9565=").append(unitCost)
+        append(" branch=").append(if (!calculated) "REUSE" else if (runner) "RUNNER" else "FLUID")
+        if (calculated) {
+            append(" lane=").append(lane.ifBlank { "UNKNOWN" }).append(" sliding=").append(sliding)
+            if (!runner) {
+                append(" observedVol=").append(vol ?: "MISSING").append(" usedVol=").append(vol ?: 50.0)
+                append(" dynamic=").append(dynamic).append(" fluid=").append(fluid)
+            }
+            append(" candidate=").append(candidate).append(" policy=").append(policy)
         }
     }
 

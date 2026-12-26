@@ -681,6 +681,7 @@ class TradeJournal(private val ctx: Context) {
             val acct = deriveRowAccounting(e, solPrice)
             val leg = if (e.mode.equals("live", true)) runCatching {
                 com.lifecyclebot.engine.truth.ExecTrace9087.journalLeg9278(e.mint, e.side, e.signature9278)
+                    ?.takeIf { it.matchesJournal(e.positionId, e.entryTsMs) }
             }.getOrNull() else null
             val invariantStr = if (acct.invariantViolations.isEmpty()) "OK"
                                else acct.invariantViolations.joinToString("|")

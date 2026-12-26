@@ -38,9 +38,11 @@ object InternetEdgeDesk {
 
     fun snapshot(): Brief = cached
 
-    fun setupScoreBias(setupName: String): Double = try {
-        val b = cached
-        if (System.currentTimeMillis() - b.atMs > TTL_MS) 0.0
+    fun setupScoreBias(setupName: String): Double =
+        setupScoreBias(setupName, snapshot(), System.currentTimeMillis())
+
+    internal fun setupScoreBias(setupName: String, b: Brief?, nowMs: Long): Double = try {
+        if (b == null || nowMs - b.atMs > TTL_MS) 0.0
         else (b.setupBias[setupName.uppercase(Locale.US)] ?: 0.0).coerceIn(-8.0, 8.0)
     } catch (_: Throwable) { 0.0 }
 

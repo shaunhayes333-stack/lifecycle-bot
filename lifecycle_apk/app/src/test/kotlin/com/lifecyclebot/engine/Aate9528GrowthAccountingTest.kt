@@ -4,6 +4,7 @@ import com.lifecyclebot.engine.truth.EconomicEventSchema6464 as E
 import com.lifecyclebot.engine.truth.EconomicScorecard9037 as Card
 import com.lifecyclebot.engine.truth.GrowthAccounting9528 as Accounting
 import com.lifecyclebot.engine.truth.GrowthObjective9512 as Growth
+import com.lifecyclebot.engine.truth.ExitEvidence9483 as Evidence
 import org.junit.Assert.*
 import org.junit.Test
 import java.math.BigInteger
@@ -18,6 +19,45 @@ class Aate9528GrowthAccountingTest {
     private fun row(pid: String = "position:1", mint: String = "FullMint111111111111111111111111111111pump",
         reason: String = "PEAK_CAPTURE_TRAIL") = Card.Row9037(30, .04, 40.0, Double.NaN, "LIVE_FINALIZED", reason, true,
         mint, "MOONSHOT", pid, "$pid:trade", "live", "BREAKOUT", "SCANNER")
+
+    @Test fun recoveredControlRetainsCashButCannotClaimAutomatedPerformance() {
+        for (r in listOf("RECOVERED_RECEIPT_8418", " unknown ")) {
+            for ((terminal, leg) in listOf(r to "TRAIL", "TRAIL" to r)) {
+                val read = Accounting.read(listOf(row(reason=terminal)), listOf(buy(),sell(reason=leg)))
+                assertEquals(.04, read.allCloses().single().sol, 1e-12)
+                assertEquals("UNRESOLVED", read.rows.single().group)
+                assertTrue(read.nonManualCloses().single().pct.isNaN())
+            }
+        }
+        assertEquals("MANUAL", Accounting.read(listOf(row()),listOf(buy(),sell(reason="  User_Close "))).rows.single().group)
+    }
+
+    @Test fun aSignatureCannotFundBothSidesOfOnePosition() {
+        val b = buy().copy(idempotencyKey="buy_live_tx_" + sell().confirmedSignature8422)
+        assertEquals("SHARED_LIVE_SIGNATURE", Accounting.read(listOf(row()),listOf(b,sell())).rows.single().status)
+        assertNotNull(Accounting.read(listOf(row()),listOf(b.copy(idempotencyKey="buy_live_tx_other"),sell())).rows.single().cash)
+    }
+
+    @Test fun aRecoveredPartialCannotTeachAnAutomaticClose() {
+        val b = buy().copy(idempotencyKey="buy_live_tx_original")
+        val p = sell().copy(atMs=20,partial=true,idempotencyKey="part",confirmedSignature8422="first",
+            soldQty=BigInteger.valueOf(5),remainingQty=BigInteger.valueOf(5),allocatedCostBasisSol=.05,
+            remainingCostBasisSol=.05,grossProceedsSol=.08,exitFeesSol=.005,netProceedsSol=.075,realizedPnlSol=.03)
+        val end = p.copy(atMs=30,partial=false,idempotencyKey="end",confirmedSignature8422="second",
+            remainingQty=BigInteger.ZERO,remainingCostBasisSol=0.0)
+        fun credit(first:E.Sell=p, last:E.Sell=end) =
+            Evidence.cash9493(b.positionId,b.mint,listOf(last,b,first,first.copy(mode="paper")), requireConfirmedLegs = true)
+        assertEquals(.04, credit()!!.net, 1e-12)
+        for (r in listOf("RECOVERED_RECEIPT_8418"," User_close"," UNKNOWN ","MANUAL")) {
+            assertNull(r,credit(first=p.copy(exitReason8422=r)))
+            assertNull(r,credit(last=end.copy(exitReason8422=r)))
+            assertFalse(Evidence.eligibleOutcome(r,-.02,-20.0))
+        }
+        assertNull(credit(first=p.copy(confirmedSignature8422="second")))
+        assertNull(credit(first=p.copy(confirmedSignature8422="")))
+        assertNull(credit(last=end.copy(exitReason8422="")))
+        assertNull(credit(last=end.copy(confirmedSignature8422="original")))
+    }
 
     @Test fun exactCashDenominatorIncludesRecordedEntryFeesOnce() {
         val r = Accounting.read(listOf(row()), listOf(buy(), sell()))
@@ -141,5 +181,18 @@ class Aate9528GrowthAccountingTest {
         assertTrue(audit.contains("\"raw\":\"9007199254740993\""))
         assertFalse(audit.contains("unrelated"))
         assertTrue(snapshot.report(.5, 50.0).contains("omittedLotRows=417"))
+    }
+
+    @Test fun privateCashLegRetainsSignatureAndExplicitUnknownWithoutChangingTheBrief() {
+        val events = listOf(buy(), sell(), sell("missing").copy(confirmedSignature8422 = ""))
+        val snapshot = Accounting.read(listOf(row(), row("missing")), events)
+        val audit = buildString { snapshot.writeAudit(this, events, 40L) }
+        val sales = audit.lineSequence().filter { it.startsWith("cashLeg ") }
+            .map { org.json.JSONObject(it.removePrefix("cashLeg ")) }.filter { it.getString("side") == "FINAL" }
+            .associateBy { it.getString("positionId") }
+        assertEquals(sell().confirmedSignature8422, sales.getValue(row().positionId).getString("confirmedSignature"))
+        assertTrue(sales.getValue("missing").has("confirmedSignature"))
+        assertTrue(sales.getValue("missing").isNull("confirmedSignature"))
+        assertFalse(snapshot.report(.5, 50.0).contains(sell().confirmedSignature8422))
     }
 }

@@ -109,6 +109,25 @@ class Aate8418ReceiptBookingTest {
             ReceiptBooking8418.soldBasisSol8418(0.1, 0.05, BigInteger.valueOf(4), BigInteger.TEN), 1e-12)
     }
 
+    @Test fun aForeignReceiptCannotResolveAnotherOperation() {
+        val books = FakeBooks()
+        assertEquals(ReceiptBooking8418.Outcome8418.PENDING,
+            ReceiptBooking8418.onBuyReceipt8418(pid, "wrong", mint, "expected", buy("foreign"), false, books))
+        assertEquals(ReceiptBooking8418.Outcome8418.NO_EFFECT_NO_RECEIPT,
+            ReceiptBooking8418.onSellReceipt8418(pid, mint, "expected", sell("expected").copy(mint = "other"), true, books))
+        assertEquals(ReceiptBooking8418.Outcome8418.PENDING,
+            ReceiptBooking8418.onSellReceipt8418(pid, mint, "expected",
+                sell("foreign", TradeVerifier.Outcome.FAILED_CONFIRMED), false, books))
+        assertTrue(books.buys.isEmpty() && books.sells.isEmpty())
+        assertEquals(ReceiptBooking8418.Outcome8418.BOOKED,
+            ReceiptBooking8418.onSellReceipt8418(pid, mint, "expected", sell("expected"), true, books))
+    }
+
+    @Test fun oneRawUnitCanCarryPositiveBasisBelowTwelveDecimalPlaces() {
+        assertEquals(1e-15, ReceiptBooking8418.soldBasisSol8418(0.1, 0.0,
+            BigInteger.TEN.pow(14), BigInteger.ONE), 1e-28)
+    }
+
     @Test fun theQueueBooksThroughTheReceiptOwner() {
         val q = java.io.File("src/main/kotlin/com/lifecyclebot/engine/PendingReconcileQueue.kt").readText()
         assertTrue(q.contains("ReceiptBooking8418.onBuyReceipt8418(owner8418, attempt8418, e.mint, e.sig,"))

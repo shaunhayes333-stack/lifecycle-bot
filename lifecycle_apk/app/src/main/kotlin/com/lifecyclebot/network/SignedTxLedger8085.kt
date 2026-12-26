@@ -31,14 +31,24 @@ object SignedTxLedger8085 {
         // V5.0.8087 — first real submission time (expiry attribution: sign -> submit -> expiry).
         @Volatile var submittedAtMs8087: Long = 0L,
     ) {
+        // Process-local observation only. Never an order key, booking flag or recovery authority.
+        internal var partialCall: PartialCall? = null
         /** Restoring bytes restores liability evidence, never an unsent entry's in-memory execution authorization. */
         @Volatile internal var recovered9043: Boolean = false
+        // Keep the accounting acknowledgement independent of later provider text.
+        @Volatile internal var booked8418 = detail == BOOKED_8418 || detail.endsWith(";" + BOOKED_8418)
+        internal var evidenceOnly8418 = false
         val unresolved: Boolean get() = state == State.SIGNED || state == State.SUBMIT_ATTEMPTED ||
             state == State.ACCEPTED || state == State.OUTCOME_UNKNOWN
     }
 
+    internal data class PartialCall(val mint: String, val positionId: String, val opened: Long,
+                                    val call: Long, val symbol: String, val reason: String)
+
     /** The caller's intent for the NEXT signature on this thread (consumed once, so it never leaks to a later send). */
-    class Intent(val mint: String, val side: String, val rawQty: Long = 0L, val positionId: String = "", val intentId: String = "", val route: String = "")
+    class Intent(val mint: String, val side: String, val rawQty: Long = 0L, val positionId: String = "", val intentId: String = "", val route: String = "") {
+        internal var partialCall: PartialCall? = null
+    }
 
     private val intent = ThreadLocal<Intent?>()
     private val rows = ConcurrentHashMap<String, Entry>()
@@ -54,12 +64,15 @@ object SignedTxLedger8085 {
             throw SolanaWallet.DuplicateOrderPrevented8085(it.signature, i.side)
         }
         val e = rows[signature] ?: Entry(signature, signedB64, blockhash, i?.mint.orEmpty(), i?.side.orEmpty(), i?.rawQty ?: 0L,
-            owner8418(i), i?.intentId.orEmpty(), i?.route.orEmpty(), nowMs, State.SIGNED, nowMs)
+            owner8418(i), i?.intentId.orEmpty(), i?.route.orEmpty(), nowMs, State.SIGNED, nowMs).also {
+                // Never rebind an existing signature when a duplicate record arrives.
+                if (it.side == "SELL") it.partialCall = i?.partialCall
+            }
         rows[signature] = e
         trim(nowMs)
         if (requireDurable) {
             val writer = persister ?: throw IllegalStateException("SIGNED_ORDER_STORAGE_UNAVAILABLE")
-            writer(durableRows8094(rows.values.toList())) // throws before broadcast; retain the signed identity for retry/proof
+            writer(snapshot8094()) // throws before broadcast; retain the signed identity for retry/proof
         } else persist()
         // The ledger is durable before this hook: recovery can reconstruct the exact rung
         // even if the process dies before its own checkpoint. A changed request cannot sign/send.
@@ -100,12 +113,12 @@ object SignedTxLedger8085 {
 
     /** V5.0.8418 — chain-confirmed rows owned by a position whose receipt was never booked (restart: re-queue them). */
     fun confirmedUnbooked8418(): List<Entry> =
-        rows.values.filter { it.state == State.CONFIRMED && it.positionId.isNotBlank() && it.mint.isNotBlank() && !isBooked8418(it) }
+        rows.values.filter { needsReceipt8418(it) }
 
     private const val BOOKED_8418 = "BOOKED_8418"
 
     /** V5.0.8418 — this row's receipt has been booked to its position (persisted with the row's detail). */
-    fun isBooked8418(e: Entry): Boolean = e.detail.contains(BOOKED_8418)
+    fun isBooked8418(e: Entry): Boolean = e.booked8418
 
     /**
      * V5.0.8418 — record that [signature]'s receipt was booked (once). Returns false when it already was. A booked row
@@ -114,6 +127,7 @@ object SignedTxLedger8085 {
     @Synchronized fun markBooked8418(signature: String, nowMs: Long = System.currentTimeMillis()): Boolean {
         val e = rows[signature] ?: return false
         if (isBooked8418(e)) return false
+        e.booked8418 = true
         e.detail = (e.detail.take(120) + ";" + BOOKED_8418).trimStart(';')
         e.updatedAtMs = nowMs
         persist()
@@ -156,7 +170,17 @@ object SignedTxLedger8085 {
         if (to == State.EXPIRED_PROVEN) attributeExpiry8087(e, detail, nowMs)
         if (to == State.EXPIRED_PROVEN && e.side == "BUY") try { com.lifecyclebot.engine.LandingMeter8169.noteBuyUnlanded8169(e.mint, nowMs) } catch (_: Throwable) {}  // V5.0.8169
         e.state = to; e.updatedAtMs = nowMs
-        try { com.lifecyclebot.engine.truth.ExecTrace9087.onTx9087(e.mint, e.side, to.name, e.route, nowMs, e.signature, e.intentId) } catch (_: Throwable) {}   // V5.0.9087
+        try {
+            val partial = e.partialCall
+            if (partial == null) {
+                com.lifecyclebot.engine.truth.ExecTrace9087.onTx9087(e.mint, e.side, to.name, e.route, nowMs, e.signature, e.intentId)
+            } else if (to == State.CONFIRMED && partial.mint == e.mint && partial.positionId == e.positionId) {
+                // A partial must never update the open full-exit trace, even if its own clocks are missing.
+                com.lifecyclebot.engine.truth.ExecTrace9087.confirmedPartial(
+                    e.mint, e.positionId, partial.opened, partial.symbol, partial.reason, partial.call,
+                    e.createdAtMs, e.submittedAtMs8087, nowMs, e.signature, e.route)
+            }
+        } catch (_: Throwable) {}
         try { com.lifecyclebot.engine.truth.WorkerBudget9574.onTx9574(e.mint, e.side, to.name, nowMs) } catch (_: Throwable) {}   // V5.0.9574 — a sent buy holds its worker
         if (e.side == "BUY") try { com.lifecyclebot.engine.truth.LaunchCohort8173.noteBuyOutcome8173(e.mint, e.route, to.name, nowMs, e.intentId, e.signature) } catch (_: Throwable) {}  // V5.0.9043 exact signed attempt
         if (detail.isNotBlank()) e.detail = try { com.lifecyclebot.engine.SellLanding8368.mergeDetail8368(e.detail, detail) } catch (_: Throwable) { detail.take(160) }  // V5.0.8368 — an expiry keeps the preflight rejection text
@@ -196,50 +220,123 @@ object SignedTxLedger8085 {
     /** Recovery may retry an existing submit, but SIGNED alone is not proof that a first broadcast was authorized. */
     internal fun mayRebroadcast9043(e: Entry): Boolean = e.unresolved && e.state != State.SIGNED
 
+    private fun needsReceipt8418(e: Entry): Boolean =
+        e.state == State.CONFIRMED && e.positionId.isNotBlank() && e.mint.isNotBlank() && !isBooked8418(e)
+
+    // Keep the original automatic restore window. Older owned confirmations may already
+    // have been applied in-flow. Retain a bounded evidence copy, never requeue it for
+    // automatic credit or dispatch. This is not an accounting journal.
+    private val review8418 = ConcurrentHashMap<String, Entry>()
+    private const val REVIEW_CAP_8418 = 60
+    internal fun reviewCount8418(): Int = review8418.size
+
+    private fun forReview8418(e: Entry): Entry = Entry(e.signature, "", e.blockhash, e.mint,
+        e.side, e.rawQty, e.positionId, e.intentId, e.route, e.createdAtMs, State.CONFIRMED,
+        e.updatedAtMs, e.acceptedBy, e.detail, e.submittedAtMs8087).also {
+            it.evidenceOnly8418 = true
+            it.booked8418 = false
+        }
+
     private fun trim(nowMs: Long) {
         if (rows.size <= MAX_ROWS) return
-        rows.values.filter { !it.unresolved }.sortedBy { it.updatedAtMs }.take(rows.size - MAX_ROWS)
-            .forEach { rows.remove(it.signature) }
+        // Retain recent resolved history as well as every unresolved order. Prefer
+        // an unbooked owner over expendable history outside the restart window.
+        val history = rows.values.filter { !it.unresolved }.sortedByDescending { it.updatedAtMs }
+        val excess = rows.size - MAX_ROWS
+        var remaining = excess
+        // A single history sort, then at most two linear passes over the cold end.
+        for (index in history.lastIndex downTo KEEP_RESOLVED_ON_DISK_8094) {
+            val e = history[index]
+            if (!needsReceipt8418(e) && rows.remove(e.signature, e) && --remaining == 0) return
+        }
+        for (e in history.asReversed()) {
+            if (!rows.remove(e.signature, e)) continue
+            if (needsReceipt8418(e)) count("RECEIPT_OWNER_EVICTED_8418")
+            if (--remaining == 0) break
+        }
     }
 
-    private fun persist() { try { persister?.invoke(durableRows8094(rows.values.toList())) } catch (_: Throwable) {} }
+    private fun snapshot8094(): List<Entry> {
+        val all = rows.values.toMutableList()
+        for (e in review8418.values) if (!rows.containsKey(e.signature)) all.add(e)
+        return durableRows8094(all)
+    }
 
-    /**
-     * V5.0.8094 — what is written to disk: every unresolved row and the newest [KEEP_RESOLVED_ON_DISK_8094] resolved ones.
-     * Every write used to re-encrypt up to 400 rows, each with the full signed bytes, in one string on each sign and
-     * state change (8094: SIGNED_ORDER_STORAGE_COMMIT_FAILED refused a live buy, plus heap churn). The in-memory ledger
-     * is unchanged.
-     */
-    fun durableRows8094(all: List<Entry>): List<Entry> =
-        all.filter { it.unresolved } + all.filter { !it.unresolved }.sortedByDescending { it.updatedAtMs }.take(KEEP_RESOLVED_ON_DISK_8094)
+    private fun persist() { try { persister?.invoke(snapshot8094()) } catch (_: Throwable) { count("LEDGER_PERSIST_FAILED_8418") } }
+
+    fun durableRows8094(all: List<Entry>): List<Entry> {
+        val resolved = all.filter { !it.unresolved && !it.evidenceOnly8418 }.sortedByDescending { it.updatedAtMs }
+        val active = all.filterTo(ArrayList()) { it.unresolved }
+        active.addAll(resolved.take(KEEP_RESOLVED_ON_DISK_8094))
+        if (resolved.size <= KEEP_RESOLVED_ON_DISK_8094 && all.size == active.size) return active
+        val review = (resolved.asSequence().drop(KEEP_RESOLVED_ON_DISK_8094) +
+            all.asSequence().filter { it.evidenceOnly8418 }).filter { needsReceipt8418(it) }
+            .distinctBy { it.signature }.sortedByDescending { it.updatedAtMs }
+        val ceiling = active.size + REVIEW_CAP_8418
+        for (e in review) {
+            if (active.size >= ceiling) {
+                count("RECEIPT_REVIEW_OVERFLOW_8418")
+                break
+            }
+            active.add(if (e.evidenceOnly8418) e else forReview8418(e))
+        }
+        return active
+    }
 
     const val KEEP_RESOLVED_ON_DISK_8094 = 60
 
-    // ── durable row codec (no org.json: pure JVM, field order fixed; base64 bytes contain no '|') ──
-    // V5.0.8094 — a resolved row's bytes are never re-broadcast, so they are not written.
-    fun encode(e: Entry): String = listOf(e.signature, if (e.unresolved) e.signedB64 else "", e.blockhash, e.mint, e.side, e.rawQty.toString(), e.positionId,
-        e.intentId, e.route, e.createdAtMs.toString(), e.state.name, e.updatedAtMs.toString(), e.acceptedBy, e.detail, e.submittedAtMs8087.toString())
-        .joinToString("|") { it.replace("|", "/") }
+    // Only text fields containing a separator need encoding. The suffix distinguishes
+    // literal sequences in historical rows. Restore percent last to prevent double decode.
+    private fun field8418(v: String): String =
+        if ('%' !in v && '|' !in v && '\n' !in v && '\r' !in v) v else
+            v.replace("%", "%25").replace("|", "%7C").replace("\r", "%0D").replace("\n", "%0A")
+    private fun unfield8418(v: String): String =
+        if ('%' !in v) v else v.replace("%0A", "\n").replace("%0D", "\r").replace("%7C", "|").replace("%25", "%")
+
+    fun encode(e: Entry): String = listOf(e.signature, if (e.unresolved) e.signedB64 else "", e.blockhash,
+        e.mint, e.side, e.rawQty.toString(), e.positionId, e.intentId, e.route, e.createdAtMs.toString(),
+        if (e.evidenceOnly8418) "REVIEW_8418" else e.state.name, e.updatedAtMs.toString(), e.acceptedBy,
+        e.detail, e.submittedAtMs8087.toString(), if (e.booked8418) "V2_BOOKED" else "V2")
+        .joinToString("|") { field8418(it) }
 
     fun decode(line: String): Entry? = try {
-        val f = line.split('|')
-        if (f.size < 14) null else Entry(f[0], f[1], f[2], f[3], f[4], f[5].toLong(), f[6], f[7], f[8], f[9].toLong(),
-            State.valueOf(f[10]), f[11].toLong(), f[12], f[13], f.getOrNull(14)?.toLongOrNull() ?: 0L)
+        val parts = line.split('|')
+        val v2 = parts.size == 16 && (parts[15] == "V2" || parts[15] == "V2_BOOKED")
+        val f = if (v2) parts.map { unfield8418(it) } else parts
+        val review = v2 && f[10] == "REVIEW_8418"
+        if (f.size < 14) null else Entry(f[0], if (review) "" else f[1], f[2], f[3], f[4], f[5].toLong(),
+            f[6], f[7], f[8], f[9].toLong(), if (review) State.CONFIRMED else State.valueOf(f[10]),
+            f[11].toLong(), f[12], f[13], f.getOrNull(14)?.toLongOrNull() ?: 0L).also {
+                if (v2) it.booked8418 = f[15] == "V2_BOOKED"
+                it.evidenceOnly8418 = review
+            }
     } catch (_: Throwable) { null }
 
-    /** Restore rows saved before a restart; unresolved ones are handed to [onRecovered] for a finality read. */
+    /** Publish the entire recovered set before a zero-delay callback can persist a partial set.
+     * Never invoke a runner, resolver or storage callback while holding the restore lock. */
     fun restore(lines: List<String>, onRecovered: (Entry) -> Unit = {}): Int {
-        var n = 0
-        for (l in lines) decode(l)?.let { e ->
-            e.recovered9043 = true
-            if (rows.putIfAbsent(e.signature, e) == null) {
-                n++
-                if (e.side == "SELL" && e.intentId.startsWith("RUNG9043:"))
-                    try { com.lifecyclebot.engine.RunnerLive8153.recovered9043(e) } catch (_: Throwable) { count("RUNG_LEDGER_RECOVERY_FAILED_9043") }
-                if (e.unresolved) { count("TX_SIGNATURE_RECOVERED_8085"); try { onRecovered(e) } catch (_: Throwable) {} }
+        val added = ArrayList<Entry>()
+        synchronized(this) {
+            for (line in lines) {
+                val e = decode(line) ?: continue
+                e.recovered9043 = true
+                if (e.evidenceOnly8418) {
+                    if (review8418.size < REVIEW_CAP_8418 && !rows.containsKey(e.signature))
+                        review8418.putIfAbsent(e.signature, e)
+                    continue
+                }
+                if (rows.putIfAbsent(e.signature, e) == null) {
+                    review8418.remove(e.signature)
+                    added.add(e)
+                }
             }
         }
-        return n
+        for (e in added) {
+            if (e.side == "SELL" && e.intentId.startsWith("RUNG9043:"))
+                try { com.lifecyclebot.engine.RunnerLive8153.recovered9043(e) } catch (_: Throwable) { count("RUNG_LEDGER_RECOVERY_FAILED_9043") }
+            if (e.unresolved) { count("TX_SIGNATURE_RECOVERED_8085"); try { onRecovered(e) } catch (_: Throwable) {} }
+        }
+        return added.size
     }
 
     // ── pure classification (unit-tested) ──
@@ -359,8 +456,8 @@ object SignedTxLedger8085 {
         val open = unresolved(nowMs)
         return "rows=${rows.size} ${by.entries.joinToString(",") { "${it.key.name}=${it.value}" }} unresolved=${open.size}" +
             open.take(4).joinToString("") { " [${it.side} ${it.mint.take(6)} ${it.signature.take(10)} ${it.state.name} via=${it.acceptedBy.ifBlank { "-" }}]" } +
-            " expiries=${expiryLine8087()}"
+            " reviewOnly8418=${reviewCount8418()} expiries=${expiryLine8087()}"
     }
 
-    internal fun resetForTest() { rows.clear(); intent.set(null); expiryByRoute8087.clear() }
+    internal fun resetForTest() { rows.clear(); review8418.clear(); intent.set(null); expiryByRoute8087.clear() }
 }

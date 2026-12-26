@@ -111,13 +111,11 @@ object CortexVoters7885 {
             fin(com.lifecyclebot.engine.CapitalEfficiencyBrain.sizeMultiplier(lane, ts.source))
         },
         // ── forecasters ──
-        Voter("FORWARD_MODEL_EV", "FORECASTER", PCT, setOf("fwd_labels")) { ts, lane, _ ->
-            val f = com.lifecyclebot.engine.truth.ForwardReturnLabeler7731.signature8051(ts, lane).let { sig -> com.lifecyclebot.engine.ForwardOutcomeModel.forecast(lane, ts.entryScore.toInt(), sig.first, regime(), sig.second) }
-            if (f.samples <= 0L) null else fin(f.expectedPnl)
+        Voter("FORWARD_MODEL_EV", "FORECASTER", PCT, setOf("fwd_labels")) { ts, lane, now ->
+            forwardRead(ts, lane, now)?.let { fin(it.expectedPnl) }
         },
-        Voter("FORWARD_MODEL_PWIN", "FORECASTER", PROB, setOf("fwd_labels")) { ts, lane, _ ->
-            val f = com.lifecyclebot.engine.truth.ForwardReturnLabeler7731.signature8051(ts, lane).let { sig -> com.lifecyclebot.engine.ForwardOutcomeModel.forecast(lane, ts.entryScore.toInt(), sig.first, regime(), sig.second) }
-            if (f.samples <= 0L) null else fin(f.pWin)
+        Voter("FORWARD_MODEL_PWIN", "FORECASTER", PROB, setOf("fwd_labels")) { ts, lane, now ->
+            forwardRead(ts, lane, now)?.let { fin(it.pWin) }
         },
         Voter("SCORE_EXPECTANCY", "FORECASTER", e(-10.0, -3.0, 0.0, 3.0, 10.0), setOf("closes")) { ts, lane, _ ->
             fin(com.lifecyclebot.engine.ScoreExpectancyTracker.bucketMean(lane, ts.entryScore.toInt()))
@@ -531,13 +529,42 @@ object CortexVoters7885 {
         return null
     }
 
-    // One stage snapshot per (mint, read time) — five timing voters share it.
-    @Volatile private var stageMemo: Triple<String, Long, com.lifecyclebot.engine.TokenMetricStageRouter.Snapshot>? = null
+    // One stage snapshot per assessment. Same mint and millisecond can refer
+    // to different frozen inputs. Never retain a TokenState after readAll.
+    private class ReadFrame(val token: TokenState, val lane: String, val at: Long) {
+        var stage: com.lifecyclebot.engine.TokenMetricStageRouter.Snapshot? = null
+        var forecast: com.lifecyclebot.engine.ForwardOutcomeModel.Forecast? = null
+        var forecastRead = false
+    }
+    private val activeRead = ThreadLocal<ReadFrame>()
+    private inline fun <T> withinRead(ts: TokenState, lane: String, now: Long, read: () -> T): T {
+        val previous = activeRead.get()
+        activeRead.set(ReadFrame(ts, lane, now))
+        return try { read() } finally {
+            if (previous == null) activeRead.remove() else activeRead.set(previous)
+        }
+    }
+
+    private fun forwardRead(ts: TokenState, lane: String, now: Long): com.lifecyclebot.engine.ForwardOutcomeModel.Forecast? {
+        val frame = activeRead.get()?.takeIf { it.token === ts && it.lane == lane && it.at == now }
+        if (frame?.forecastRead == true) return frame.forecast
+        val sig = com.lifecyclebot.engine.truth.ForwardReturnLabeler7731.signature8051(ts, lane)
+        // Sparse cells can have a positive count and still return the bootstrap defaults.
+        val forecast = com.lifecyclebot.engine.ForwardOutcomeModel.forecast(
+            lane, ts.entryScore.toInt(), sig.first, regime(), sig.second
+        ).takeIf { it.samples > 0L && it.source != "bootstrap" }
+        if (frame != null) {
+            frame.forecast = forecast
+            frame.forecastRead = true
+        }
+        return forecast
+    }
 
     private fun stage(ts: TokenState, now: Long): com.lifecyclebot.engine.TokenMetricStageRouter.Snapshot? {
-        stageMemo?.let { (m, t, snap) -> if (m == ts.mint && t == now) return snap }
-        val snap = try { com.lifecyclebot.engine.TokenMetricStageRouter.snapshot(ts) } catch (_: Throwable) { return null }
-        stageMemo = Triple(ts.mint, now, snap)
+        val frame = activeRead.get()?.takeIf { it.token === ts && it.at == now }
+        frame?.stage?.let { return it }
+        val snap = try { com.lifecyclebot.engine.TokenMetricStageRouter.snapshot(ts, now) } catch (_: Throwable) { return null }
+        frame?.stage = snap
         return snap
     }
 
@@ -575,7 +602,7 @@ object CortexVoters7885 {
         // V5.0.8291 — was DiscardPolicy: a discarded refresh never reached its finally, so its key stayed in the queued set
         // for good and that (voter, coin) was never refreshed again (abstained=79094 vs cacheServed=19418 in 5.0.8286).
         // A rejected job now releases its coin and is counted exactly.
-        java.util.concurrent.RejectedExecutionHandler { r, _ -> (r as? RefreshTask8291)?.let { refreshJobs8291.remove(it.key) }; refreshDropped8187.incrementAndGet() },
+        java.util.concurrent.RejectedExecutionHandler { r, _ -> (r as RefreshTask8291).drop() },
     ).also { com.lifecyclebot.util.IdleThreads9728.release(it) }
 
     /** Pure (V5.0.8187): is a voter served from its cache on this read (slow on average, or the read is over budget)? */
@@ -603,14 +630,21 @@ object CortexVoters7885 {
         // V5.0.8291 — one background job per coin x lane reads every voter of that coin the hot path asked for (it was one
         // job per voter: ~290 jobs a coin against a 512-slot queue, so most refreshes were dropped and the cache never filled).
         val now = System.currentTimeMillis()
-        if (!refreshClaim8291(refreshQueued8291.putIfAbsent(key, now), now)) return
-        refreshQueued8291[key] = now
-        val jobKey = "${ts.mint}|$lane"
-        var created = false
-        val job = refreshJobs8291.computeIfAbsent(jobKey) { created = true; RefreshJob8291(ts, lane) }
-        job.indices.add(i)
-        if (!created) return
-        try { refreshPool8187.execute(RefreshTask8291(jobKey)) } catch (_: Throwable) { refreshJobs8291.remove(jobKey); refreshDropped8187.incrementAndGet() }
+        // Joining a batch and detaching it must be mutually exclusive. Neither
+        // executor submission nor voter computation runs under this lock.
+        val task = synchronized(refreshJobs8291) {
+            if (!refreshClaim8291(refreshQueued8291[key]?.at, now)) return
+            val jobKey = "${ts.mint}|$lane"
+            val pending = refreshJobs8291[jobKey]
+            val job = pending ?: RefreshJob8291(ts, lane)
+            val claim = RefreshClaim8291(key, now)
+            refreshQueued8291[key] = claim
+            job.indices[i] = claim
+            if (pending != null) return
+            refreshJobs8291[jobKey] = job
+            RefreshTask8291(jobKey, job)
+        }
+        try { refreshPool8187.execute(task) } catch (_: Throwable) { task.drop() }
     }
 
     // ── V5.0.8291 §REFRESH_FILLS_THE_CACHE ──
@@ -621,28 +655,39 @@ object CortexVoters7885 {
     fun refreshClaim8291(prevAtMs: Long?, nowMs: Long): Boolean = prevAtMs == null || nowMs - prevAtMs !in 0L until REFRESH_STALE_MS_8291
 
     /** "voter|coin" -> when its refresh was queued. Was a plain set whose dropped entries were never released. */
-    private val refreshQueued8291 = java.util.concurrent.ConcurrentHashMap<String, Long>()
+    private class RefreshClaim8291(val key: String, val at: Long)
+    private val refreshQueued8291 = java.util.concurrent.ConcurrentHashMap<String, RefreshClaim8291>()
     private class RefreshJob8291(val ts: TokenState, val lane: String) {
-        val indices: MutableSet<Int> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+        val indices = LinkedHashMap<Int, RefreshClaim8291>()
     }
-    private class RefreshTask8291(val key: String) : Runnable {
-        override fun run() { CortexVoters7885.runRefresh8291(key) }
+    private class RefreshTask8291(val key: String, val job: RefreshJob8291) : Runnable {
+        private fun detach() = synchronized(refreshJobs8291) { refreshJobs8291.remove(key, job) }
+        fun drop() {
+            if (!detach()) return
+            for (claim in job.indices.values) refreshQueued8291.remove(claim.key, claim)
+            refreshDropped8187.incrementAndGet()
+        }
+        override fun run() { if (detach()) CortexVoters7885.runRefresh8291(job) }
     }
     private val refreshJobs8291 = java.util.concurrent.ConcurrentHashMap<String, RefreshJob8291>()
     private val refreshFilled8291 = java.util.concurrent.atomic.AtomicLong(0)
 
-    private fun runRefresh8291(jobKey: String) {
-        val job = refreshJobs8291.remove(jobKey) ?: return
-        if (refreshQueued8291.size > VOTER_CACHE_MAX_8187) { val now = System.currentTimeMillis(); refreshQueued8291.entries.removeIf { now - it.value >= REFRESH_STALE_MS_8291 } }
-        for (i in job.indices.toList()) {
-            val key = cacheKey8187(i, job.ts.mint, job.lane)
+    private fun runRefresh8291(job: RefreshJob8291) {
+        for ((i, claim) in job.indices) {
+            val key = claim.key
             try {
+                if (refreshQueued8291[key] !== claim) continue
                 val wall = System.currentTimeMillis()
                 val r = timedRead8187(i, job.ts, job.lane, wall, null)
                 if (voterCache8187.size >= VOTER_CACHE_MAX_8187) voterCache8187.entries.removeIf { !cacheFresh8187(it.value.atMs, wall) }
-                if (voterCache8187.size < VOTER_CACHE_MAX_8187) { voterCache8187[key] = CachedRead8187(r, wall); refreshFilled8291.incrementAndGet() }
+                synchronized(refreshJobs8291) {
+                    if (refreshQueued8291[key] === claim && voterCache8187.size < VOTER_CACHE_MAX_8187) {
+                        voterCache8187[key] = CachedRead8187(r, wall)
+                        refreshFilled8291.incrementAndGet()
+                    }
+                }
             } catch (_: Throwable) {
-            } finally { refreshQueued8291.remove(key) }
+            } finally { refreshQueued8291.remove(key, claim) }
         }
     }
 
@@ -715,10 +760,12 @@ object CortexVoters7885 {
         var t0 = 0L
         // V5.0.8291 — cheapest first; the lane's seated voters inline whatever the budget (see §VOTE_COVERAGE).
         val tally = ReadTally8291()
-        val out = launchRead.within(ts.mint, nowMs) {
-            memo8169.read(ts.mint, ts, ts.lastPriceUpdate, nowMs, core8291, readOrder8291(wall)) { i ->
-                if (t0 == 0L) t0 = System.nanoTime()
-                readOne8169(i, ts, lane, nowMs, failures, (System.nanoTime() - t0) / 1_000_000.0, core8291?.getOrNull(i) == true, tally)
+        val out = withinRead(ts, lane, nowMs) {
+            launchRead.within(ts.mint, nowMs) {
+                memo8169.read(ts.mint, ts, ts.lastPriceUpdate, nowMs, core8291, readOrder8291(wall)) { i ->
+                    if (t0 == 0L) t0 = System.nanoTime()
+                    readOne8169(i, ts, lane, nowMs, failures, (System.nanoTime() - t0) / 1_000_000.0, core8291?.getOrNull(i) == true, tally)
+                }
             }
         }
         noteCoverage8291(coverage8291(tally.abstained, ALL.size))

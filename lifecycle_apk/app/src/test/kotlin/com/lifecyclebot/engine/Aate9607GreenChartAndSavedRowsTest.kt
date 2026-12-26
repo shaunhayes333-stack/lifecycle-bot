@@ -119,6 +119,9 @@ class Aate9607GreenChartAndSavedRowsTest {
         val adm = File("$dir/CandidateAdmission8136.kt").readText()
         assertTrue(adm.contains("if (c.live && c.chartWait9607 != null) {"))
         assertTrue("read for every lane, live only", adm.contains("val chart9607 = if (live8290) (try { ChartDirection9607.liveWait9607(ts, lane, nowMs) }"))
+        assertTrue(adm.contains("chartWait9607 = chart9607?.reason,"))
+        assertTrue(adm.contains("chartRead9607 = chart9607?.compact.orEmpty(),"))
+        assertFalse(adm.contains("ChartDirection9607.lastCompact9607(ts.mint, nowMs)"))
     }
 
     private val qi = "QI9607${"1".repeat(34)}"

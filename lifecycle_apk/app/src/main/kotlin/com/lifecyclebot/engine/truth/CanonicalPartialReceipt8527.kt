@@ -60,6 +60,8 @@ class CanonicalPartialReceipt8527 private constructor(
 
     /** Per-call result carrier. Only the canonical mutation may freeze its exact applied transition. */
     class Capture8527(private val delivery8527: Delivery8527? = null) {
+        // Only recovered sales opt into compare-and-apply. Existing settlement captures stay unbound.
+        internal var expectedBefore8418: CanonicalPositionAuthority6441.Position? = null
         @Volatile var receipt: CanonicalPartialReceipt8527? = null
             private set
         @Volatile internal var afterPosition: CanonicalPositionAuthority6441.Position? = null

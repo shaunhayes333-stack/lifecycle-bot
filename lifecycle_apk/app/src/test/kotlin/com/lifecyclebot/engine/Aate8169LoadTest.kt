@@ -97,7 +97,7 @@ class Aate8169LoadTest {
         assertTrue(b.contains("cache.entries.removeIf{!completedCacheReadable9638(it.value.completedAtMs9638,nowMs)}"))
         // 8372 moved insertion out of the return expression so all observers see the same complete decision.
         // Keep pruning immediately after publication, before either learning or shadow reads that snapshot.
-        val publish = b.indexOf("cache[ts.mint] = Cached(snapshot8372, completedAt9638)")
+        val publish = b.indexOf("cache[ts.mint] = Cached(snapshot8372, completedAt9638, paper, shadow, requestedType)")
         val prune = b.indexOf("pruneOnInsert8169(now)", publish.coerceAtLeast(0))
         val enroll = b.indexOf("DecisionReasons8031.nativeVerdicts8031(ts, snapshot8372.originalOpinions8522.values)")
         val shadow = b.indexOf("ExploreShadow8347.onOpinions8347(ts, snapshot8372.originalOpinions8522, now)")

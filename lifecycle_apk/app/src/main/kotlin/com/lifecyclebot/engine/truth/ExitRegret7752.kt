@@ -260,7 +260,7 @@ object ExitRegret7752 {
                 EconomicEventSchema6464.snapshot().also { eventSnapshot9678 = it }
             } catch (_: Exception) { null }
             val cash: ExitEvidence9483.Cash9493? = try {
-                if (snap != null) ExitEvidence9483.cash9493(p.positionId, p.mint, snap, operatorTerminal = p.family == OPERATOR_EXIT_9648) else null
+                if (snap != null) ExitEvidence9483.cash9493(p.positionId, p.mint, snap, operatorTerminal = p.family == OPERATOR_EXIT_9648, requireConfirmedLegs = true) else null
             } catch (_: Exception) { null }
             val share = cash?.finalShare
             val hold = cash?.let { ExitEvidence9483.markedHold9493(it, p.realizedSol, p.realizedPct, after, p.closedMs) }

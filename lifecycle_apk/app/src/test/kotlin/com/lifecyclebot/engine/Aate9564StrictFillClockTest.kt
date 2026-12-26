@@ -38,4 +38,21 @@ class Aate9564StrictFillClockTest {
         val invalid = leg("SELL", 5000).apply { confirmedCallMs9465 = 1100L }
         assertNull(ExecTrace9087.strictFillSpan9564(invalid))
     }
+
+    @Test fun bothBudgetsRequireConsistentFirstAndConfirmedSends() {
+        val valid = leg("SELL", 5000)
+        val bad = listOf(leg("SELL", 3000).apply { submits = 0 },
+            leg("SELL", 3000).apply { submitMs = 1199L },
+            leg("SELL", 3000).apply { submitMs = 1351L },
+            leg("SELL", 3000).apply {
+                sendsBySignature["test-signed"] = ExecTrace9087.SubmittedQuote("r", 0.0, 0.0, 1350L, 1251L, "test")
+            })
+        for (row in bad) {
+            assertNull(ExecTrace9087.span9497(row))
+            assertNull(ExecTrace9087.strictFillSpan9564(row))
+        }
+        val line = ExecTrace9087.strictFillLine9564(bad + valid + leg("SELL", 5001))
+        assertTrue(line, line.contains("SELL{retained=6 exact=2 under10s=2 atOrOver10s=0 unknown=4}"))
+        assertTrue(line, line.contains("SELLExactWithin5s=1"))
+    }
 }

@@ -17,10 +17,15 @@ internal object ExitEvidence9483 {
     }
 
     fun manual(reason: String): Boolean = reason.contains("MANUAL", true) ||
-        reason.startsWith("OPERATOR_", true) || reason.startsWith("USER_", true)
+        reason.trimStart().startsWith("OPERATOR_", true) || reason.trimStart().startsWith("USER_", true)
+
+    // ReceiptBooking8418 proves a settlement. It cannot identify who initiated the order.
+    fun unknownControl(reason: String): Boolean = reason.trim().let {
+        it.isEmpty() || it.equals("UNKNOWN", true) || it.equals("RECOVERED_RECEIPT_8418", true)
+    }
 
     fun eligibleOutcome(reason: String, sol: Double, pct: Double): Boolean =
-        reason.isNotBlank() && !manual(reason) && sol.isFinite() && pct.isFinite() &&
+        !unknownControl(reason) && !manual(reason) && sol.isFinite() && pct.isFinite() &&
             ((sol > 0 && pct > 0) || (sol < 0 && pct < 0) || (sol == 0.0 && pct == 0.0))
 
     /** V5.0.9648 — the operator's own sale of a position the bot opened, with settled economics: a demonstration, not a bot exit. */
@@ -47,7 +52,7 @@ internal object ExitEvidence9483 {
 
     /** One ordered pass over actual legs. Check every allocation and fee against its own event. */
     fun cash9493(position: String, mint: String, events: List<EconomicEventSchema6464.Event>,
-                 operatorTerminal: Boolean = false): Cash9493? {
+                 operatorTerminal: Boolean = false, requireConfirmedLegs: Boolean = false): Cash9493? {
         var principal = 0.0
         var unallocated = 0.0
         var entryFees = 0.0
@@ -58,6 +63,7 @@ internal object ExitEvidence9483 {
         var terminal: EconomicEventSchema6464.Sell? = null
         var previous = 0L
         val ids = HashSet<String>()
+        val signatures = HashSet<String>()
         val legs = events.filter { it.positionId == position && it.mode.equals("live", true) }.sortedBy { it.atMs }
         for (e in legs) {
             // Tied clocks have no ordering proof. Never spend a later top-up retroactively.
@@ -66,6 +72,10 @@ internal object ExitEvidence9483 {
             if (e.mint != mint || e.idempotencyKey.isBlank() || !ids.add(e.idempotencyKey) || e.atMs <= 0L) return null
             when (e) {
                 is EconomicEventSchema6464.Buy -> {
+                    if (e.idempotencyKey.startsWith("buy_live_tx_")) {
+                        val sig = e.idempotencyKey.removePrefix("buy_live_tx_")
+                        if (sig.isBlank() || sig != sig.trim() || !signatures.add(sig)) return null
+                    } else if (requireConfirmedLegs) return null
                     if (e.filledQty.signum() <= 0) return null
                     if (!e.executedCostSol.isFinite() || e.executedCostSol <= 0.0 ||
                         !e.entryFeesSol.isFinite() || e.entryFeesSol < 0.0) return null
@@ -75,6 +85,11 @@ internal object ExitEvidence9483 {
                     bought += e.filledQty
                 }
                 is EconomicEventSchema6464.Sell -> {
+                    val sig = e.confirmedSignature8422
+                    if (sig.isNotEmpty() && (sig != sig.trim() || !signatures.add(sig))) return null
+                    // Preserve historical unsigned arithmetic for finalShare. Do not train on it.
+                    if (requireConfirmedLegs && sig.isBlank()) return null
+                    if ((requireConfirmedLegs || e.exitReason8422.isNotBlank()) && unknownControl(e.exitReason8422)) return null
                     if (e.soldQty.signum() <= 0 || !e.netProceedsSol.isFinite() || e.netProceedsSol < 0.0) return null
                     // Manual partials mix owners. Only the operator book may price a manual terminal.
                     if (manual(e.exitReason8422) != (operatorTerminal && !e.partial)) return null

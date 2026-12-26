@@ -30,11 +30,48 @@ internal object NativeCandidateValues8527 {
             observedBuyPressurePct != null && observedBuyPressurePct.isFinite() && observedBuyPressurePct >= 50.0 &&
             liquidityUsd.isFinite() && liquidityUsd > 0.0 && !safetyBlocked
 
+    // A small lane ballot. Preserve encounter order on ties, including below the
+    // top four where a fired setup may still be inherited. No rank needed for a singleton.
+    inline fun sortCoreVoters(voters: ArrayList<SpecialistBrainBridge7542.Opinion>,
+                              rank: (SpecialistBrainBridge7542.Opinion) -> Double): DoubleArray? {
+        if (voters.size < 2) return null
+        val ranks = DoubleArray(voters.size)
+        for (i in voters.indices) {
+            val voter = voters[i]
+            val value = rank(voter)
+            var j = i
+            while (j > 0 && ranks[j - 1].compareTo(value) < 0) {
+                ranks[j] = ranks[j - 1]
+                voters[j] = voters[j - 1]
+                j--
+            }
+            voters[j] = voter
+            ranks[j] = value
+        }
+        return ranks
+    }
+
+    fun coreTools(voters: List<SpecialistBrainBridge7542.Opinion>): Set<String> {
+        if (voters.isEmpty()) return setOf("CORE_ENSEMBLE")
+        val tools = LinkedHashSet<String>()
+        for (i in 0 until minOf(4, voters.size)) tools.addAll(voters[i].tools)
+        tools.add("CORE_ENSEMBLE")
+        return tools
+    }
+
     /** Keep the existing ensemble's voters; average the normalized score and actual confidence independently. */
     fun coreEnsemble8527(voters: List<SpecialistBrainBridge7542.Opinion>, fallbackScore: Int,
                          fallbackConfidence: Int): Pair<Int, Int> {
-        val score = if (voters.isEmpty()) fallbackScore else voters.take(4).map(::coreScorePct8651).average().toInt()
-        val confidence = if (voters.isEmpty()) fallbackConfidence else voters.take(4).map { it.confidence }.average().toInt()
+        val n = minOf(4, voters.size)
+        var scoreSum = 0.0
+        var confidenceSum = 0.0
+        for (i in 0 until n) {
+            val voter = voters[i]
+            scoreSum += coreScorePct8651(voter)
+            confidenceSum += voter.confidence
+        }
+        val score = if (n == 0) fallbackScore else (scoreSum / n).toInt()
+        val confidence = if (n == 0) fallbackConfidence else (confidenceSum / n).toInt()
         return score.coerceIn(0, 100) to confidence.coerceIn(0, 100)
     }
 }
