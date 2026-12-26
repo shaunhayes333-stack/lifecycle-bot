@@ -107,6 +107,48 @@ object TradeTape8100 {
         fun poolStrAt(i: Int): String = MintInterner9650.resolve(poolId[slot(i)])
         fun sourceStrAt(i: Int): String = MintInterner9650.resolve(sourceId[slot(i)])
 
+        /** Same reverse scan as venueLocked9211. Skip future rows before considering their venue.
+         * An untagged tape can require every row. Wrap the physical cursor once, not once per field. */
+        internal fun venueIdLocked(execOnly: Boolean, asOf: Long): Int {
+            var fallback = 0
+            var p = head + size
+            if (p >= atMs.size) p -= atMs.size
+            for (i in 0 until size) {
+                if (p == 0) p = atMs.size
+                p--
+                if (atMs[p] > asOf) continue
+                val pool = poolId[p]
+                if (pool == 0) continue
+                if ((flags[p].toInt() and 2) == 0) return pool
+                if (!execOnly && fallback == 0) fallback = pool
+            }
+            return fallback
+        }
+
+        /** Same execution window as printsOf9211, in insertion order for time ties. Caller holds the tape lock.
+         * Walk the ring once. Flow additionally excludes inferred and unsized rows. Bars only need times and prices. */
+        internal inline fun forEachExecution(nowMs: Long, windowMs: Long, includeInferred: Boolean,
+            visit: (atMs: Long, priceSol: Double, sol: Double, buyCount: Int) -> Unit) {
+            val excluded = if (includeInferred) 2 else 2 or 4 // price-only, plus inferred for entry flow
+            val venue = venueIdLocked9652(this, true, nowMs)
+            val times = atMs; val pools = poolId; val bits = flags; val prices = priceSol; val amounts = sol
+            val stop = head + size
+            val split = minOf(stop, times.size)
+            for (part in 0..1) {
+                val start = if (part == 0) head else 0
+                val end = if (part == 0) split else stop - split
+                for (p in start until end) {
+                    val at = times[p]
+                    if (nowMs - at !in 0L..windowMs) continue
+                    val f = bits[p].toInt()
+                    if ((f and excluded) != 0) continue
+                    val pool = pools[p]
+                    if (venue != 0 && pool != 0 && pool != venue) continue
+                    visit(at, prices[p], amounts[p], f and 1)
+                }
+            }
+        }
+
         fun materialize(i: Int): Trade {
             val s = slot(i)
             val f = flags[s].toInt()
@@ -911,30 +953,26 @@ object TradeTape8100 {
 
     internal fun entryFlow8506(mint: String, nowMs: Long, afterMs: Long): com.lifecyclebot.engine.market.EntryFlow8506? {
         val q = tapes[mint] ?: return null
-        synchronized(q) {
-            val venueId = venueIdLocked9652(q, true, nowMs)
-            var firstAt = Long.MAX_VALUE; var firstPx = 0.0
-            var lastAt = Long.MIN_VALUE; var lastPx = 0.0
-            var buys = 0; var sells = 0; var volume = 0.0
-            for (i in 0 until q.size) {
-                val s = q.solAt(i)
-                if (q.isPriceOnlyAt(i) || q.isInferredAt(i) || !s.isFinite() || s <= 0.0) continue
-                if (venueId != 0) {
-                    val pid = q.poolIdAt(i)
-                    if (pid != 0 && pid != venueId) continue
-                }
-                val t = q.atMsAt(i)
-                if (nowMs - t !in 0L..BP_WINDOW_MS) continue
-                val px = q.priceSolAt(i)
-                if (t < firstAt) { firstAt = t; firstPx = px }
-                if (t >= lastAt) { lastAt = t; lastPx = px }
-                if (q.isBuyAt(i)) buys++ else sells++
-                volume += s
-            }
-            if (buys + sells < 3 || firstAt == Long.MAX_VALUE || lastAt == Long.MIN_VALUE || lastAt <= maxOf(firstAt, afterMs)) return null
-            return com.lifecyclebot.engine.market.EntryFlow8506(lastAt, buys, sells, volume,
-                (lastPx / firstPx - 1.0) * 100.0).takeIf { it.usable(nowMs) }
+        return synchronized(q) { entryFlowOf8506(q, nowMs, afterMs) }
+    }
+
+    internal fun entryFlowOf8506(q: TapeBuf9652, nowMs: Long, afterMs: Long): com.lifecyclebot.engine.market.EntryFlow8506? {
+        var firstAt = Long.MAX_VALUE; var firstPx = 0.0
+        var lastAt = Long.MIN_VALUE; var lastPx = 0.0
+        var buys = 0; var count = 0; var volume = 0.0
+        q.forEachExecution(nowMs, BP_WINDOW_MS, includeInferred = false) { t, px, s, buyCount ->
+            if (!s.isFinite() || s <= 0.0) return@forEachExecution
+            // insertOrdered preserves time order and insertion order for ties.
+            if (count == 0) { firstAt = t; firstPx = px }
+            lastAt = t; lastPx = px
+            count++
+            buys += buyCount
+            volume += s
         }
+        val sells = count - buys
+        if (buys + sells < 3 || firstAt == Long.MAX_VALUE || lastAt == Long.MIN_VALUE || lastAt <= maxOf(firstAt, afterMs)) return null
+        return com.lifecyclebot.engine.market.EntryFlow8506(lastAt, buys, sells, volume,
+            (lastPx / firstPx - 1.0) * 100.0).takeIf { it.usable(nowMs) }
     }
 
     /** V5.0.8128 — one executed curve print (SOL per token, SOL size), read by the chart backfill's keyless local rung. */
@@ -961,20 +999,8 @@ object TradeTape8100 {
      * return. Same venue rule ([venueOf8285] / [sameVenue8285]), same window, same order, same values.
      */
     /** Pure (V5.0.9652): [venueLocked9211] returning interned venue ID directly over [TapeBuf9652]. */
-    internal fun venueIdLocked9652(q: TapeBuf9652, execOnly: Boolean, asOf: Long = Long.MAX_VALUE): Int {
-        var anyPoolId = 0
-        var i = q.size - 1
-        while (i >= 0) {
-            if (q.atMsAt(i) > asOf) { i--; continue }
-            val pid = q.poolIdAt(i)
-            if (pid != 0) {
-                if (!q.isPriceOnlyAt(i)) return pid
-                if (!execOnly && anyPoolId == 0) anyPoolId = pid
-            }
-            i--
-        }
-        return anyPoolId
-    }
+    internal fun venueIdLocked9652(q: TapeBuf9652, execOnly: Boolean, asOf: Long = Long.MAX_VALUE): Int =
+        q.venueIdLocked(execOnly, asOf)
 
     /** Pure: [venueOf8285] read on the tape itself, newest first; [execOnly] = over its executed prints alone. */
     internal fun venueLocked9211(q: ArrayDeque<Trade>, execOnly: Boolean, asOf: Long = Long.MAX_VALUE): String {
