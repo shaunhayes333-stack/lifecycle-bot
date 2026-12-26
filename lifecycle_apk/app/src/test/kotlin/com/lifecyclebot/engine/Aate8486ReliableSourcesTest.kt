@@ -18,7 +18,8 @@ class Aate8486ReliableSourcesTest {
 
     @Test fun stopConfirmAndProfitPreflightAskTheReservesFirst() {
         val stop = src("engine/StopMarkConfirm8418.kt")
-        assertTrue(stop.indexOf("reserveVerdict8485(ts, asked, nowMs, thresholdPct)") in 0 until stop.indexOf("executableSnapshot7301(ts.mint, nowMs)"))
+        assertTrue(stop.indexOf("reserveVerdict8485(ts, asked, nowMs, thresholdPct)") in 0 until stop.indexOf("heldStopQuote9751(ts, asked, nowMs)"))
+        assertFalse("a SOL to token probe cannot answer a sell", stop.contains("executableSnapshot7301("))
         val pre = src("engine/ProfitExitTruth8163.kt")
         assertTrue(pre.indexOf("PROFIT_EXIT_RESERVE_FIRST_8486") in 0 until pre.indexOf("jupiter.getQuote("))
     }

@@ -544,7 +544,7 @@ object LaneAuthority8577 {
 
     // A verified rule record qualifies the setup for consideration. Pricing
     // that decision still needs independent evidence for this mint and setup.
-    private fun candidateNet9549(c: CandidateAdmission8136.Candidate8136, d: CandidateAdmission8136.Decision8136): Double? {
+    internal fun candidateNet9549(c: CandidateAdmission8136.Candidate8136, d: CandidateAdmission8136.Decision8136): Double? {
         val chosen = d.chosenSetup ?: c.selectedSetup ?: return null
         val gross = if (chosen == c.selectedSetup) c.expectedGrossPct else c.expectedGrossBySetup[chosen] ?: return null
         val net = gross - c.costPct

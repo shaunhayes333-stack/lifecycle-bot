@@ -7,6 +7,9 @@ import com.lifecyclebot.engine.PipelineHealthCollector
  * also accepts cap and liquidity. Neither reads outcomes of unrelated positions. */
 object EarlyMoonshotHunter6415 {
 
+    internal fun inBand9751(mcapUsd: Double) = mcapUsd.isFinite() && mcapUsd > 0.0 && mcapUsd <= 25_000.0
+    internal const val HEALTHY_HOLDER_MAX9751 = 20.0
+
     // Standalone description only. No symbol points in the native lane.
     private val CULTURE_KEYWORDS = setOf(
         // dogs / cats
@@ -71,7 +74,7 @@ object EarlyMoonshotHunter6415 {
         volumeAlreadyCounted: Boolean = false,
     ): Verdict {
         // Fast rejection: no mcap OR mcap way above 25k → NORMAL.
-        if (!mcapUsd.isFinite() || mcapUsd <= 0.0 || mcapUsd > 25_000.0) {
+        if (!inBand9751(mcapUsd)) {
             return Verdict(Tier.NORMAL, 0.0, mcapUsd, emptySet(), "mcap_out_of_moonshot_band")
         }
 
@@ -121,7 +124,7 @@ object EarlyMoonshotHunter6415 {
             }
         }
         if (holderCount >= 100) { fired += Signal("HOLDER_BREADTH", 8.0); signals.add("HOLDER_BREADTH") }
-        if (topHolderPct in 0.0..20.0) { fired += Signal("TOP_HOLDER_HEALTHY", 8.0); signals.add("TOP_HOLDER_HEALTHY") }
+        if (topHolderPct in 0.0..HEALTHY_HOLDER_MAX9751) { fired += Signal("TOP_HOLDER_HEALTHY", 8.0); signals.add("TOP_HOLDER_HEALTHY") }
 
         when {
             smartMoneyBuys60s >= 3 -> { fired += Signal("SMART_MONEY_CONVERGENCE", 16.0); signals.add("SMART_MONEY_CONVERGENCE") }

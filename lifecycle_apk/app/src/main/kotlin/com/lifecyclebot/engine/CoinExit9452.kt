@@ -128,6 +128,12 @@ object CoinExit9452 {
         if (swing == null || !swing.isFinite()) R_DEFAULT_PCT_9452
         else (SWING_K_9452 * swing).coerceIn(R_MIN_PCT_9452, R_MAX_PCT_9452)
 
+    // Preserve the line separately from the observed loss, even on fractional swings.
+    private fun lossReason9751(r: Double, g: Double): String {
+        val line = if (r == r.toInt().toDouble()) r.toInt().toString() else r.toString()
+        return "${PREFIX_9452}${KIND_STOP_9452}_R${line}_${g.toInt()}PCT"
+    }
+
     /**
      * Pure: the exit due at gross [g] with peak gross [peak], risk [r] and whether the half was [taken]:
      * (reason, fraction of the current holding) or null.
@@ -138,7 +144,7 @@ object CoinExit9452 {
         val ri = r.toInt()
         if (!taken) {
             if (pk >= r) { if (g <= 0.0) return "${PREFIX_9452}${KIND_BREAKEVEN_9452}_R${ri}_${pk.toInt()}PK" to 1.0 }
-            else if (g <= -r) return "${PREFIX_9452}${KIND_STOP_9452}_R${ri}_${g.toInt()}PCT" to 1.0
+            else if (g <= -r) return lossReason9751(r, g) to 1.0
             if (g >= TAKE_R_9452 * r) return "${PREFIX_9452}${KIND_TAKE_9452}_R${ri}_${g.toInt()}PCT" to TAKE_FRAC_9452
             return null
         }
@@ -150,7 +156,7 @@ object CoinExit9452 {
     /** Pure: has the half been sold, read from the position's chain-confirmed sold share (Position.partialSoldPct, 0-100)? */
     /** Pure (V5.0.9456): the loss side alone — the whole holding at gross <= -R, nothing else. */
     fun decideLoss9456(g: Double, r: Double): Pair<String, Double>? =
-        if (g.isFinite() && r.isFinite() && r > 0.0 && g <= -r) "${PREFIX_9452}${KIND_STOP_9452}_R${r.toInt()}_${g.toInt()}PCT" to 1.0 else null
+        if (g.isFinite() && r.isFinite() && r > 0.0 && g <= -r) lossReason9751(r, g) to 1.0 else null
 
     /** Pure (V5.0.9456): an exit the runner doctrine sells with — its ladder rungs and its trails (doctrine, hunter, launch). */
     fun doctrineExit9456(reason: String): Boolean = reason.startsWith("SPIKE_CAPTURE_7943_T") ||

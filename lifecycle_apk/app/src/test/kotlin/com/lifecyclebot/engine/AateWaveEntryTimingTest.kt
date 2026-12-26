@@ -75,13 +75,36 @@ class AateWaveEntryTimingTest {
     @Test fun sameRunClockCanExpireWhileBuildingWithoutAnotherPriceTick() {
         val q = tape.TapeBuf9652()
         for ((i,p) in listOf(1.00, 1.1, 1.4, 1.2, 1.3).withIndex())
-            q.print(50_000L - 10_000L * i, p, 0.5)
+            q.print(50_000L - 10_000L * i, p, 1.0)
+        // R227/R233: the third buy and the first 2 SOL outside the opener coincide.
+        val run = chart.runOf9744(q, t)
+        assertEquals(t - 30_000L, run.thirdBuyAtMs)
+        assertEquals(run.thirdBuyAtMs, run.moneyAtMs9751)
         assertNull(sign(q, t - 1L, launch = true))
         assertEquals(chart.SAME_RUN_REASON_9744, sign(q, launch = true))
         assertNull(sign(q, launch = false))
         val flat = tape.TapeBuf9652()
         repeat(4) { flat.print(20_000L - 4_000L * it, 1.0, 0.5) }
+        assertEquals("a stalled launch still needs outside money", chart.EARLY_REASON_9751,
+            sign(flat, launch = true, share = 1.0))
+        flat.print(4_000L, 1.0, 0.5)
         assertNull("an eligible stalled launch keeps its exception", sign(flat, launch = true, share = 1.0))
+    }
+
+    @Test fun delayedProbationTriggerGetsOneClockWithoutRefreshingOnSigning() {
+        // Keep the original half-SOL tape. Outside buying reaches 2 SOL on the fifth print.
+        val q = tape.TapeBuf9652()
+        for ((i,p) in listOf(1.00, 1.1, 1.4, 1.2, 1.3).withIndex())
+            q.print(50_000L - 10_000L * i, p, 0.5)
+        val run = chart.runOf9744(q, t)
+        assertEquals(t - 30_000L, run.thirdBuyAtMs)
+        assertEquals(t - 10_000L, run.moneyAtMs9751)
+        assertEquals(chart.SAME_RUN_REASON_9744, chart.runWait9744(run, t))
+        assertNull(sign(q, t - 1L, launch = true))
+        assertNull(sign(q, t, launch = true))
+        assertNull(sign(q, t + 19_999L, launch = true))
+        assertEquals(chart.SAME_RUN_REASON_9744, sign(q, t + 20_000L, launch = true))
+        assertNull(sign(q, t, launch = false))
     }
 
     @Test fun realFlowComesFirstInsideTheExistingReviewBudget() {

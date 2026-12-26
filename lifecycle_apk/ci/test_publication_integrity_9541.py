@@ -25,9 +25,10 @@ EXECUTOR = ROOT / "app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt"
 # 9746 re-identifies an unnamed sale row. Reconstructed from 9745 plus this single 135-byte insertion.
 # Verified post-bank remainder hook, reconstructed from b7063086 with a single 391-byte insertion.
 # 9749 reapply the reviewed wallet, unsigned emergency and source-account edits to 9748.
-EXPECTED_BYTES = 2_270_659
-EXPECTED_LINES = 34_252
-EXPECTED_SHA256 = 'a4786e75f5855aa79a68422a448fa8d10436fa651c65265f98dc260d411352f2'
+# 9751 reapply the unsigned Jupiter post-proof guard, paper fill clock and local sell fallback budget to 9750.
+EXPECTED_BYTES = 2_271_860
+EXPECTED_LINES = 34_268
+EXPECTED_SHA256 = '814fd80400493c753d6c9645bc83ab501fbda3c6ea8635a9f249c7d07e11f1a0'
 
 
 def main() -> None:

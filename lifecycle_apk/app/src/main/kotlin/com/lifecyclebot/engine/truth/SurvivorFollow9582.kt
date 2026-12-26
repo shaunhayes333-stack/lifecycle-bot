@@ -67,6 +67,7 @@ object SurvivorFollow9582 {
     private val venueOf = arrayOfNulls<String>(CAP_9582)
     private val reLooks = IntArray(CAP_9582)
     private val lastReLookMs = LongArray(CAP_9582)
+    private val stepBase9751 = DoubleArray(CAP_9582)
     private val earlyX9589 = DoubleArray(CAP_9582)
     private val earlyAtMs9589 = LongArray(CAP_9582)
     private val lastDoubleMs9589 = LongArray(CAP_9582)    // the 2x rule's own per-coin limit: an early step never delays a doubling
@@ -122,10 +123,17 @@ object SurvivorFollow9582 {
         px.isFinite() && lookPx.isFinite() && lookPx > 0.0 && px >= EARLY_X_9589 * lookPx && px < EARLY_MAX_X_9589 * lookPx &&
             printAgeMs in 0L..PRINT_FRESH_MS_9582 && sinceFirstMs in 0L..EARLY_WINDOW_MS_9589
 
+    private fun retireStep9751(i: Int) {
+        earlyAtMs9589[i] = 0L
+        earlyX9589[i] = 0.0
+        stepBase9751[i] = 0.0
+    }
+
     /** EarlyReLook9589: the step (x the last look) of [mint]'s early re-look fired in the last minute, else NaN. */
     @Synchronized fun earlyStepFor9589(mint: String, nowMs: Long): Double {
         val i = index[mint] ?: return Double.NaN
-        return if (earlyAtMs9589[i] > 0L && nowMs - earlyAtMs9589[i] in 0L..EARLY_VALID_MS_9589) earlyX9589[i] else Double.NaN
+        return if (earlyAtMs9589[i] > 0L && nowMs - earlyAtMs9589[i] in 0L..EARLY_VALID_MS_9589 &&
+            nowMs >= lastMarkMs[i] && nowMs - firstQualMs[i] in 0L..EARLY_WINDOW_MS_9589) earlyX9589[i] else Double.NaN
     }
 
     /**
@@ -222,6 +230,8 @@ object SurvivorFollow9582 {
                 if (observedAtMs - lastMarkMs[i] <= PRINT_FRESH_MS_9582) { otherVenueMarks++; return false }
                 // The coin's own venue went silent and another is printing: the follow moves there and starts a new look.
                 if (shState[i].toInt() != 0) { venueClosed++; close(i, if (shState[i].toInt() == 2) "WON50_REST_VENUE_CHANGED" else "VENUE_CHANGED", (lastPx[i] / shEntryPx[i] - 1.0) * 100.0, nowMs) }
+                retireStep9751(i)
+                lastPrintEventMs9599[i] = printEventMs
                 venueOf[i] = venue; venueMoves++
                 lastPx[i] = px; lastMarkMs[i] = observedAtMs; lastLookPx[i] = px; earlyLookPx9589[i] = px
                 return false
@@ -231,6 +241,7 @@ object SurvivorFollow9582 {
             if (unitJump9596(px, lastPx[i])) {
                 // V5.0.9596 — a new look starts at the jumped price: no doubling, no early step, no shadow buy on it
                 if (shState[i].toInt() != 0) close(i, if (shState[i].toInt() == 2) "WON50_REST_PRICE_JUMP_9596" else "PRICE_JUMP_9596", (lastPx[i] / shEntryPx[i] - 1.0) * 100.0, nowMs)
+                retireStep9751(i)
                 unitJumps9596++
                 lastPx[i] = px; lastMarkMs[i] = observedAtMs; lastLookPx[i] = px; earlyLookPx9589[i] = px
                 return false
@@ -240,6 +251,10 @@ object SurvivorFollow9582 {
             if (px > highPx[i]) highPx[i] = px
             if (shState[i].toInt() != 0) gradeOpen(i, px, nowMs)
             val doubling9589 = triggers9582(px, lastLookPx[i], ageMs)
+            // A follow step belongs to the move that opened it. A collapse, an
+            // overshoot or a new doubling ends it even if the next review is throttled.
+            if (earlyAtMs9589[i] > 0L && (doubling9589 ||
+                !earlyStep9589(px, stepBase9751[i], ageMs, nowMs - firstQualMs[i]))) retireStep9751(i)
             // V5.0.9589 — a 1.25x-3x step inside the first 15 minutes is a re-look too (no shadow buy: that grades the 2x rule)
             val earlyBase9589 = if (earlyLookPx9589[i] > 0.0) earlyLookPx9589[i] else lastLookPx[i]
             val early9589 = !doubling9589 && earlyStep9589(px, earlyBase9589, ageMs, nowMs - firstQualMs[i])
@@ -249,10 +264,17 @@ object SurvivorFollow9582 {
             if (nowMs - since9589 < PER_MINT_MS_9582 && since9589 > 0L || !minuteRoom(nowMs)) { rateLimited++; return false }
             val look = lastLookPx[i]
             reLooks[i]++; lastReLookMs[i] = nowMs; reLookCount++
+            verdict[i] = null
+            verdictMs[i] = 0L
             minuteStamps[minuteAt] = nowMs; minuteAt = (minuteAt + 1) % PER_MINUTE_9582
             if (doubling9589) { lastLookPx[i] = px; lastDoubleMs9589[i] = nowMs }
             earlyLookPx9589[i] = px
-            if (early9589) { earlyX9589[i] = px / earlyBase9589; earlyAtMs9589[i] = nowMs }
+            if (early9589) {
+                stepBase9751[i] = earlyBase9589
+                earlyX9589[i] = px / earlyBase9589
+                // A delayed review must not renew the lifetime of a stale print.
+                earlyAtMs9589[i] = if (print) printEventMs else observedAtMs
+            }
             if (doubling9589 && shState[i].toInt() == 0) {
                 // The fill is the mark that showed the doubling, not the 2.0x level: the gap between the two is measured.
                 shState[i] = 1; shEntryPx[i] = px; shLevelPx[i] = TRIGGER_X_9582 * look; shLookPx[i] = look; shTrigMs[i] = nowMs
@@ -334,7 +356,7 @@ object SurvivorFollow9582 {
 
     private fun clear(i: Int) {
         mints[i] = null; firstQualMs[i] = 0L; firstPx[i] = 0.0; lastLookPx[i] = 0.0; highPx[i] = 0.0; lastPx[i] = 0.0
-        lastMarkMs[i] = 0L; lastPrintEventMs9599[i] = 0L; venueOf[i] = null; reLooks[i] = 0; lastReLookMs[i] = 0L; earlyX9589[i] = 0.0; earlyAtMs9589[i] = 0L; earlyLookPx9589[i] = 0.0; lastDoubleMs9589[i] = 0L; shState[i] = 0; verdict[i] = null; verdictMs[i] = 0L; verdictAdmitMs[i] = 0L
+        lastMarkMs[i] = 0L; lastPrintEventMs9599[i] = 0L; venueOf[i] = null; reLooks[i] = 0; lastReLookMs[i] = 0L; retireStep9751(i); earlyLookPx9589[i] = 0.0; lastDoubleMs9589[i] = 0L; shState[i] = 0; verdict[i] = null; verdictMs[i] = 0L; verdictAdmitMs[i] = 0L
     }
 
     /** ForwardReturnLabeler7731 tick: the followed mint in slot [i], or null. */
@@ -378,6 +400,10 @@ object SurvivorFollow9582 {
             val m = mints[i] ?: continue
             append(m).append('|').append(firstQualMs[i]).append('|').append(firstPx[i]).append('|').append(lastLookPx[i]).append('|')
                 .append(highPx[i]).append('|').append(lastPx[i]).append('|').append(lastMarkMs[i]).append('|').append(reLooks[i])
+                // Keep both reference prices and both cooldowns. A restart never
+                // revives an early admission signal or an open shadow position.
+                .append('|').append(earlyLookPx9589[i]).append('|').append(lastReLookMs[i])
+                .append('|').append(lastDoubleMs9589[i]).append('|').append(lastPrintEventMs9599[i])
                 .append('|').append(venueOf[i] ?: "").append('\n')
         }
     }
@@ -385,7 +411,7 @@ object SurvivorFollow9582 {
     @Synchronized fun restore(text: String, nowMs: Long) {
         for (row in text.lineSequence()) {
             val p = row.split('|')
-            if (p.size !in 8..9 || index.containsKey(p[0]) || size >= CAP_9582) continue
+            if ((p.size !in 8..9 && p.size != 13) || index.containsKey(p[0]) || size >= CAP_9582) continue
             val at = p[1].toLongOrNull() ?: continue
             if (p[0].isBlank() || nowMs - at > LIFE_MS || at > nowMs) continue
             val slot = freeSlot(); if (slot < 0) return
@@ -394,7 +420,17 @@ object SurvivorFollow9582 {
             firstPx[slot] = p[2].toDoubleOrNull() ?: 0.0; lastLookPx[slot] = p[3].toDoubleOrNull() ?: 0.0
             highPx[slot] = p[4].toDoubleOrNull() ?: 0.0; lastPx[slot] = p[5].toDoubleOrNull() ?: 0.0
             lastMarkMs[slot] = p[6].toLongOrNull() ?: 0L; reLooks[slot] = p[7].toIntOrNull() ?: 0
-            venueOf[slot] = p.getOrNull(8)?.takeIf { it.isNotBlank() }
+            if (p.size == 13) {
+                earlyLookPx9589[slot] = p[8].toDoubleOrNull()?.takeIf { it.isFinite() && it > 0.0 } ?: 0.0
+                lastReLookMs[slot] = p[9].toLongOrNull()?.takeIf { it in at..nowMs } ?: 0L
+                lastDoubleMs9589[slot] = p[10].toLongOrNull()?.takeIf { it in at..lastReLookMs[slot] } ?: 0L
+                lastPrintEventMs9599[slot] = p[11].toLongOrNull()?.takeIf { it in 1L..nowMs } ?: 0L
+                // The previous pass belongs to the old process. No subsequent
+                // ordinary admission may answer it as though it just fired.
+                verdictMs[slot] = lastReLookMs[slot]
+                verdictAdmitMs[slot] = lastReLookMs[slot]
+            }
+            venueOf[slot] = p.getOrNull(if (p.size == 13) 12 else 8)?.takeIf { it.isNotBlank() }
         }
     }
 

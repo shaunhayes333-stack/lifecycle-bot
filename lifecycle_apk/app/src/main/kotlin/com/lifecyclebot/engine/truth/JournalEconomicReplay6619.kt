@@ -225,7 +225,7 @@ object JournalEconomicReplay6619 {
         val rows = allRows7251.asSequence()
             .filterNot { it.mode.equals("paper", true) && it.positionId.isNotBlank() && it.positionId in quarantinedPositionIds7251 }
             .sortedBy { it.ts }
-            .toList()
+            .toMutableList()
         if (excludedQuarantineRows7251 > 0) {
             val signature7251 = "${quarantinedPositionIds7251.size}:$excludedQuarantineRows7251:${quarantinedPositionIds7251.sorted().hashCode()}"
             if (quarantineScopeSignature7251.getAndSet(signature7251) != signature7251) try {
@@ -239,12 +239,9 @@ object JournalEconomicReplay6619 {
 
         // V5.0.6697 — a historical 6659 repair projection is superseded when
         // the same position already has its native durable BUY.
-        val nativeBuyPositions6697 = rows.asSequence()
-            .filter { it.mode.equals("paper", true) && it.side.equals("BUY", true) }
-            .filter { it.positionId.isNotBlank() }
-            .filterNot { it.reason.contains("CROSS_ASSET_CANONICAL_OPEN_6659", ignoreCase = true) }
-            .map { it.positionId }
-            .toSet()
+        // Fix inverted paper receipts in this private snapshot before the recovery
+        // path can synthesize an entry for a lot whose actual BUY follows its SELL.
+        val nativeBuyPositions6697 = PaperReceiptOrder9751.restore(rows)
 
         val lots = mutableMapOf<String, Lot>()
         val writtenOffResidual8710 = mutableMapOf<String, Lot>()   // positionId -> the residual its terminal SELL wrote off

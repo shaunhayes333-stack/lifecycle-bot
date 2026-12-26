@@ -414,6 +414,9 @@ object SpecialistBrainBridge7542 {
         h = 31 * h + ts.meta.spikeDetected.hashCode()
         h = 31 * h + ts.meta.curveProgress.toInt().hashCode()
         h = 31 * h + ts.safety.checkedAt.hashCode()
+        if (com.lifecyclebot.engine.truth.EarlyMoonshotHunter6415.inBand9751(ts.lastMcap)) {
+            h = 31 * h + PreTradeHardGate.moonshotHolder9751(ts, nowMs).hashCode()
+        }
         h = 31 * h + ts.safety.rugcheckScore.hashCode()
         h = 31 * h + ts.safety.firstBlockSupplyPct.toInt().hashCode()
         h = 31 * h + ts.safety.isBlocked.hashCode()

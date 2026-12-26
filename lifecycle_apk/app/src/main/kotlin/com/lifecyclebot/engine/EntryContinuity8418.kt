@@ -120,6 +120,31 @@ object EntryContinuity8418 {
         return check8418(ts.mint, intent, executedQuote.inAmount, price, quoteOf8418(approvedQuote, slippageBps), quoteOf8418(executedQuote, slippageBps))
     }
 
+    /** A successful sell-back read can outlive the quote-time checks. Do not grant a new
+     * clock or count another quote. Use the original entry and the same current stage rules. */
+    internal fun afterSellProofRefusal(ts: TokenState, approved: ExecutableOpenGate.ExecutionIntent): String? {
+        val current = try { ExecutableOpenGate.ticketForAttempt(approved.attemptId) } catch (_: Throwable) { null }
+        return afterSellProofRefusal(ts.mint, approved, current, System.currentTimeMillis()) { since, now ->
+            com.lifecyclebot.engine.truth.TradePlan7739.preBroadcastStageRefusal8850(ts, since, now)
+        }
+    }
+
+    internal fun afterSellProofRefusal(
+        mint: String, approved: ExecutableOpenGate.ExecutionIntent, current: ExecutableOpenGate.ExecutionIntent?,
+        nowMs: Long, stage: (Long, Long) -> String?,
+    ): String? {
+        DecisionWindow9145.timeRefusal9562(approved.createdAt, nowMs)?.let { return PREFIX + it }
+        if (approved.mint != mint) return PREFIX + "MINT"
+        if (current == null) return PREFIX + "APPROVAL_GONE"
+        // bindApprovalClass7525 can annotate the same live ticket after the entry read.
+        // A first LIVE label alone leaves the original authority, price, size and clock intact.
+        if (current != approved && !(approved.mode == "LIVE" && approved.approvalClass7525.isBlank() &&
+                current.approvalClass7525 == "LIVE" && approved.copy(approvalClass7525 = "LIVE") == current)) {
+            return PREFIX + "STRATEGY"
+        }
+        return stage(maxOf(approved.createdAt, approved.executableMarkTimestampMs6613), nowMs)
+    }
+
     /** Executor.tryPumpPortalBuy (entry, no quote; liveBuy already ran the 8329 curve-mark check): size / strategy / price. */
     fun pumpRefusal8418(ts: TokenState, attemptId: String, plannedSol: Double): String? {
         val approved = if (attemptId.isBlank()) null else try { ExecutableOpenGate.ticketForAttempt(attemptId) } catch (_: Throwable) { null }

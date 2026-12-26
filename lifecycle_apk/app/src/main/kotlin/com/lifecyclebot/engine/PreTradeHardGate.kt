@@ -182,7 +182,8 @@ object PreTradeHardGate {
         listOfNotNull(statePct, reportPct).filter { it.isFinite() && it >= 0.0 }
             .maxOrNull()?.coerceAtMost(100.0) ?: -1.0
 
-    internal data class HolderProof8522(val adversePct: Double, val freshPct: Double?)
+    internal data class HolderProof8522(val adversePct: Double, val freshPct: Double?,
+                                       val stateDated9751: Boolean = false)
 
     /** Undated state can preserve a warning; only dated current report evidence can authorize spending. */
     internal fun holderProof8522(statePct: Double?, report: SafetyReport, nowMs: Long): HolderProof8522 {
@@ -220,8 +221,17 @@ object PreTradeHardGate {
             fresh != null -> fresh
             else -> topHolderPct8522(statePct, report.topHolderPct)
         }
-        return HolderProof8522(adverse, fresh)
+        return HolderProof8522(adverse, fresh, freshState != null)
     }
+
+    // Native scoring cannot award a healthy distribution from an undated launch
+    // snapshot. Preserve an adverse warning in the absence of a dated replacement.
+    // freshPct remains the separate spending proof used by the hard gate.
+    internal fun moonshotHolder9751(proof: HolderProof8522): Double =
+        if (proof.freshPct != null || proof.stateDated9751 || proof.adversePct > com.lifecyclebot.engine.truth.EarlyMoonshotHunter6415.HEALTHY_HOLDER_MAX9751) proof.adversePct else -1.0
+
+    internal fun moonshotHolder9751(ts: TokenState, nowMs: Long): Double =
+        moonshotHolder9751(holderProof8960(ts, ts.safety, nowMs))
 
     /** The coin's own dated holder evidence (TokenFacts), so the fatal is applied to a reading, not a memory. */
     internal fun holderProof8960(ts: TokenState, report: SafetyReport, nowMs: Long): HolderProof8522 {

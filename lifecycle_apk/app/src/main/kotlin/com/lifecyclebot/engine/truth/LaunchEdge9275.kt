@@ -250,10 +250,29 @@ object LaunchEdge9275 {
         .joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" } + "} stoppedBefore{" + upstream.entries.sortedByDescending { it.value.get() }.take(6)
         .joinToString(",") { "${it.key.take(28)}=${it.value.get()}" }.ifBlank { "-" } + "}}"
 
+    // A launch pass can answer a learned refusal only on this setup's economics.
+    // A sparse launch may carry a lane target. The old limit can only reduce
+    // the amount carried forward, never supply a missing move or lift the net.
+    internal fun pricedPass9277(c: CandidateAdmission8136.Candidate8136, d: CandidateAdmission8136.Decision8136):
+        CandidateAdmission8136.Decision8136? {
+        if (!c.live || d.terminal != CandidateAdmission8136.Terminal8136.REFUSE ||
+            !c.costSizeSol.isFinite() || c.costSizeSol <= 0.0) return null
+        val setup = d.chosenSetup ?: c.selectedSetup ?: return null
+        if (setup.isBlank()) return null
+        val currentNet = LaneAuthority8577.candidateNet9549(c, d) ?: return null
+        val net = minOf(currentNet, EDGE_GROSS_PCT_9277 - c.costPct)
+        if (net <= 0.0) return null
+        val limit = if (net < currentNet) " capped=LEGACY_LAUNCH_LIMIT_9277" else ""
+        return d.copy(terminal = CandidateAdmission8136.Terminal8136.ADMIT, reason = REASON_ADMIT_9277, specific = true,
+            chosenSetup = setup, expectedNetPct = net, basis = "LAUNCH_EDGE_9277", costPct = c.costPct,
+            costSizeSol = c.costSizeSol, costMargin8391 = c.costMargin8391,
+            trace = d.trace + "$TRACE_9277 advisory=${d.reason} setup=$setup projectedNet=$currentNet allowedNet=$net$limit")
+    }
+
     /** A LIVE refusal of a launch that passes this rule, when the refusal is a learned one: the admission the edge makes. */
     private fun edgePast9277(mint: String, c: CandidateAdmission8136.Candidate8136, d: CandidateAdmission8136.Decision8136,
                              nowMs: Long): CandidateAdmission8136.Decision8136? {
-        if (!c.live || d.terminal != CandidateAdmission8136.Terminal8136.REFUSE) return null
+        if (c.mint != mint || !c.live || d.terminal != CandidateAdmission8136.Terminal8136.REFUSE) return null
         // V5.0.9437 — the refusal's class first (cost 0), the rule's verdict next, its cost last: a pass is known before its
         //    economics are tested, so the pass can lift the band gap it would otherwise be charged twice ([gapExempt9437]).
         if (!edgeAdvisoryPure9277(d.reason, 0.0, c.costMargin8391)) return null
@@ -267,19 +286,19 @@ object LaunchEdge9275 {
         notePass9436(mint, nowMs)
         if (!edgeAdvisoryPure9277(d.reason, c.costPct, c.costMargin8391) ||
             !NetEdge8030.entryClears8030(EDGE_GROSS_PCT_9277, c.costPct, c.costMargin8391)) { costStopped9437.incrementAndGet(); return null }
+        val priced = pricedPass9277(c, d) ?: run { notePast9277("TOKEN_ECONOMICS_REQUIRED", d.reason); return null }
         notePast9277("ADMITTED_PAST", d.reason)
         try { PipelineHealthCollector.labelInc("LAUNCH_EDGE_ADMITTED_PAST_9277_${c.lane}") } catch (_: Throwable) {}
-        val net = EDGE_GROSS_PCT_9277 - c.costPct
-        return d.copy(terminal = CandidateAdmission8136.Terminal8136.ADMIT, reason = REASON_ADMIT_9277, specific = true,
-            expectedNetPct = net, basis = "LAUNCH_EDGE_9277", costPct = c.costPct, costSizeSol = c.costSizeSol,
-            costMargin8391 = c.costMargin8391,
-            trace = d.trace + "$TRACE_9277 advisory=${d.reason}")
+        return priced
     }
 
     /** LiveEdgeGate7877 / FinalDecisionGate (through LaneAuthority8577): the gate's learned refusal does not stop an admitted pass. */
     fun passesAtGate9277(reason: String?, admission: CandidateAdmission8136.Decision8136?): Boolean {
         if (admission == null || !admission.admitted || reason.isNullOrBlank() || admission.trace.none { it.startsWith(TRACE_9277) }) return false
-        val pass = NetEdge8030.entryClears8030(EDGE_GROSS_PCT_9277, admission.costPct, admission.costMargin8391) &&
+        val pass = admission.costSizeSol.isFinite() && admission.costSizeSol > 0.0 &&
+            admission.expectedNetPct.isFinite() && admission.expectedNetPct > 0.0 &&
+            NetEdge8030.entryClears8030(admission.expectedNetPct + admission.costPct, admission.costPct, admission.costMargin8391) &&
+            NetEdge8030.entryClears8030(EDGE_GROSS_PCT_9277, admission.costPct, admission.costMargin8391) &&
             edgeAdvisoryPure9277(reason, admission.costPct, admission.costMargin8391)
         notePast9277(if (pass) "GATE_PASSED" else "GATE_STOPPED", reason)
         return pass

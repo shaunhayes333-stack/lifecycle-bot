@@ -19,15 +19,25 @@ class AateStopProbeFreshnessTest {
     private val hard = "CATASTROPHIC_HARD_BACKSTOP_-25"
     private fun live() = TokenState(mint = mint, symbol = "TEST").apply {
         position = position.copy(isPaperPosition = false, positionId = id, entryPrice = 1.0,
-            entryTime = t - 20_000L, qtyToken = 10.0)
+            entryTime = t - 20_000L, qtyToken = 10.0, costSol = 1.0)
         lastPriceSource = "DEXSCREENER_BATCH"
         lastPrice = 0.34
         lastPriceUpdate = t
     }
 
+    private var fixture: LiveProfitFixture9465? = null
+
     @Before @After fun reset() {
+        fixture?.close()
+        fixture = null
         stops.resetForTest8419()
         cache.invalidateExecutable8432(mint)
+    }
+
+    // Keep the old generic cache controls. Only a bound sell answers the stop.
+    private fun sell(ts: TokenState, price: Double, at: Long) {
+        if (fixture == null) fixture = LiveProfitFixture9465(ts)
+        heldStopSample9751(ts, price, at)
     }
 
     @Test fun aLateAnswerCannotRewriteTheStartOfTheFall() {
@@ -43,6 +53,7 @@ class AateStopProbeFreshnessTest {
     @Test fun aFreshRefutationStillHoldsButTheGenericMinuteCannotHoldACollapse() {
         val ts = live()
         cache.recordExecutableForTest8419(mint, 0.98, t)
+        sell(ts, 0.98, t)
         assertEquals(stops.HOLD_REFUTED_9580, stops.stopVenueHold9580(ts, hard, t))
         assertFalse(stops.sellsWithoutRouteQuote8706(ts, hard, t + 8_000L))
         assertNotNull("generic mark remains cached", cache.executableSnapshot7301(mint, t + 8_001L))
@@ -66,6 +77,7 @@ class AateStopProbeFreshnessTest {
             return stops.stopVenueHold9580(ts, hard, ts.lastPriceUpdate)
         }
         cache.recordExecutableForTest8419(mint, 1.36, t)
+        sell(ts, 1.36, t)
         assertEquals(stops.HOLD_REFUTED_9580, checkAt(70, 0.83925))
         assertEquals(stops.HOLD_REFUTED_9580, checkAt(78, 0.93476))
         assertEquals(stops.HOLD_AWAITING_9580, checkAt(79, 1.0157))
@@ -96,10 +108,12 @@ class AateStopProbeFreshnessTest {
         try {
             // mew's -6.85% read confirms the latched -9.24% but would refute a generic -15%.
             cache.recordExecutableForTest8419(mint, 0.9315, t)
+            sell(ts, 0.9315, t)
             assertNull(stops.stopVenueHold9580(ts, reason, t))
             assertTrue(stops.sellsWithoutRouteQuote8706(ts, reason, t + 1))
             assertFalse("named depth still wins", stops.sellsWithoutRouteQuote8706(ts, hard, t + 2))
             cache.recordExecutableForTest8419(mint, 0.98, t + 3)
+            sell(ts, 0.98, t + 3)
             assertFalse(stops.sellsWithoutRouteQuote8706(ts, reason, t + 3))
             assertTrue(stops.sellsWithoutRouteQuote8706(ts, "DEV_DUMP_PUSH_100PCT_8008", t + 3))
             ts.position = ts.position.copy(isPaperPosition = true)
