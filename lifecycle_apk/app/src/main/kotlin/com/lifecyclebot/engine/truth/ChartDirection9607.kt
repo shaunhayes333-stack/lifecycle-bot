@@ -131,11 +131,95 @@ object ChartDirection9607 {
         else -> null
     }
 
+    // ── V5.0.9744 §A_COIN_IS_BOUGHT_IN_ITS_FIRST_WAVE_OR_AFTER_ITS_RUN_HAS_RESET — owner, 26 Dec 23:46: "it still doesn't
+    //    identify the right time to buy a token", "most tokens it does buy its buying in the wrong wave this is a code and
+    //    logic issue". The wave read above ([waveWait9735]) asks only whether buyers are ahead in the last minute and whether
+    //    the coin sits at its top. It does not ask WHICH wave: a coin whose buyers arrived two minutes ago and one whose run is
+    //    ten minutes old read the same. The phone's own saved 10-second tape (runner_hunter_tape_9384, 20 Dec: 1,333 pump.fun
+    //    launches, 225 with enough bars, every read this wait lets through, filled at the next trade, 5.5 % cost, 15 % stop,
+    //    35 % trail past +50 %):
+    //      within 30 s of the coin's third buy (its first wave)   n105 / 89 coins  +29.7 %, +12.7 % without the best three
+    //      later, the run reset                                   n131 / 37 coins   +5.8 %,  +2.6 %, 43 % won
+    //      later, still the same run                              n230 / 62 coins   -9.4 %, -12.2 %, 15 % won
+    //    The last row is negative in both halves of the coins (-5.1 % / -14.9 %) and at a 60 s window and 7 % / 15 % swings
+    //    (-7.5 % to -12.1 %). Inside it: a new high after a higher low -16.6 % (5 % won), a higher-low reclaim -13.7 %, a bounce
+    //    under a lower low -18.5 %. "Reset" is read on the coin's own 10-second closes: its swings of [SWING_9744] or more;
+    //    the run has reset when no swing high has completed yet (the coin is still on its first leg) or its last completed
+    //    swing high is under the one before (the run ended and came down). Everything else after the first wave is the same
+    //    run, bought late. It binds LIVE, on a pump.fun coin whose birth is known and under an hour old (what the tape covers);
+    //    an older coin, a coin of unknown birth and paper are unchanged. No fixed score, size, stop or lane rule moves. ──
+    const val SAME_RUN_REASON_9744 = "CHART_NOT_GREEN_9607_SAME_RUN_LATE_9744"
+    internal const val FIRST_WAVE_MS_9744 = 30_000L
+    internal const val SWING_9744 = 0.10
+    internal const val RUN_BAR_MS_9744 = 10_000L
+    private const val LAUNCH_HOUR_MS_9744 = 3_600_000L
+
+    /** The coin's run on its own tape: when its third buy printed (0 = not yet), its completed swing highs, and whether the last is under the one before. */
+    data class Run9744(val thirdBuyAtMs: Long, val swingHighs: Int, val highsFalling: Boolean) {
+        val reset: Boolean get() = swingHighs == 0 || highsFalling
+    }
+
+    /** Pure: swings of [swing] or more over a price path fed in time order (a zigzag); only the last two completed highs are kept. */
+    internal class Swings9744(private val swing: Double = SWING_9744) {
+        private var dir = 0; private var lo = Double.NaN; private var hi = Double.NaN; private var ext = Double.NaN
+        var highs = 0; private set
+        private var lastHigh = Double.NaN; private var prevHigh = Double.NaN
+        val highsFalling: Boolean get() = highs >= 2 && lastHigh < prevHigh
+        private fun high(p: Double) { prevHigh = lastHigh; lastHigh = p; highs++ }
+        fun add(p: Double) {
+            if (!p.isFinite() || p <= 0.0) return
+            if (lo.isNaN()) { lo = p; hi = p; ext = p; return }
+            when (dir) {
+                0 -> {
+                    if (p < lo) lo = p
+                    if (p > hi) hi = p
+                    if (p >= lo * (1.0 + swing)) { dir = 1; ext = p } else if (p <= hi * (1.0 - swing)) { high(hi); dir = -1; ext = p }
+                }
+                1 -> if (p > ext) ext = p else if (p <= ext * (1.0 - swing)) { high(ext); dir = -1; ext = p }
+                else -> if (p < ext) ext = p else if (p >= ext * (1.0 + swing)) { dir = 1; ext = p }
+            }
+        }
+    }
+
+    /** Pure: the run of the tape [q] (its deciding venue) at [nowMs]: one walk in time order over its [RUN_BAR_MS_9744] closes, nothing copied but the walker. */
+    internal fun runOf9744(q: TradeTape8100.TapeBuf9652, nowMs: Long): Run9744 {
+        val venueId = TradeTape8100.venueIdLocked9652(q, false, nowMs)
+        val z = Swings9744()
+        var buys = 0; var third = 0L; var bucket = Long.MIN_VALUE; var close = Double.NaN
+        for (i in 0 until q.size) {
+            val at = q.atMsAt(i)
+            if (at <= 0L || at > nowMs) continue
+            val px = q.priceSolAt(i)
+            val pid = q.poolIdAt(i)
+            if (!px.isFinite() || px <= 0.0 || !(venueId == 0 || pid == 0 || pid == venueId)) continue
+            if (third == 0L && !q.isPriceOnlyAt(i) && q.isBuyAt(i) && ++buys == MIN_BUYS_9735) third = at
+            val b = at / RUN_BAR_MS_9744
+            if (b != bucket) { z.add(if (close.isNaN()) px else close); bucket = b }
+            close = px
+        }
+        if (!close.isNaN()) z.add(close)
+        return Run9744(third, z.highs, z.highsFalling)
+    }
+
+    /** Pure: why a LIVE buy of a launch-hour coin waits on its run, or null: past its first wave and its run has not reset. */
+    fun runWait9744(r: Run9744, nowMs: Long): String? =
+        if (r.thirdBuyAtMs > 0L && nowMs - r.thirdBuyAtMs >= FIRST_WAVE_MS_9744 && !r.reset) SAME_RUN_REASON_9744 else null
+
+    /** Is [ts] a pump.fun coin whose birth is known and under an hour ago (the coins the 9744 tape covers)? Unknown is no. */
+    private fun launchHour9744(ts: TokenState, nowMs: Long): Boolean = try {
+        com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(ts.mint) &&
+            CanonicalTokenBirthTime7440.launchAgeMs7767(ts, nowMs)?.let { it in 0L..LAUNCH_HOUR_MS_9744 } == true
+    } catch (_: Throwable) { false }
+
+    private val sameRunWaits9744 = AtomicLong(0L)
+    private val firstWavePasses9744 = AtomicLong(0L)
+    private val resetPasses9744 = AtomicLong(0L)
+
     // R177 carries a stalled direction, never a standing R227 waiver for fresh flow or a new top.
     // V5.0.9742 — a launch door and an armed fire pass STALLED_AT_HIGH (R20), so that answer must not stand in front of "nobody is
     // buying" or "sellers are ahead", which nothing passes (R227). Gemini (DkTQGi, 26 Dec, two buys in its life) was bought that way.
     internal fun recheck9735(direction: String?, waveWait: String?): String? =
-        if (direction == HIGH_REASON_9607 && (waveWait == NO_BUYERS_REASON_9735 || waveWait == SELLERS_REASON_9735)) waveWait
+        if (direction == HIGH_REASON_9607 && (waveWait == NO_BUYERS_REASON_9735 || waveWait == SELLERS_REASON_9735 || waveWait == SAME_RUN_REASON_9744)) waveWait
         else direction ?: waveWait
 
     /** Pure: is the wave read? Not for a RED coin: nothing passes RED, so its wave cannot change the answer (9737). */
@@ -317,6 +401,7 @@ object ChartDirection9607 {
         val red = AtomicLong(0L)
         val high = AtomicLong(0L)
         val dying = AtomicLong(0L)
+        val lateRun9744 = AtomicLong(0L)
     }
     private val cleared = ConcurrentHashMap<String, Long>()
     private val notes = ConcurrentHashMap<String, Note>()
@@ -345,7 +430,13 @@ object ChartDirection9607 {
         // its high, which a launch passes: its buyers and sellers are read first.
         val direction = wait9607(read, share, clearedAgo, old)
         val wave = if (readsWave9742(direction)) waveOfCoin9735(ts.mint, nowMs, pastHour9735, share) else null
-        val waveWait = wave?.let { waveWait9735(it, share) }
+        val flowWait = wave?.let { waveWait9735(it, share) }
+        // V5.0.9744 — buyers are ahead and the coin is not at its top: is this its first wave, or a run that has reset?
+        val run = if (wave != null && flowWait == null && launchHour9744(ts, nowMs))
+            (try { TradeTape8100.onTape9737(ts.mint) { runOf9744(it, nowMs) } } catch (_: Throwable) { null }) else null
+        val runWait = run?.let { runWait9744(it, nowMs) }
+        if (run != null) (if (runWait != null) sameRunWaits9744 else if (run.thirdBuyAtMs > 0L && nowMs - run.thirdBuyAtMs < FIRST_WAVE_MS_9744) firstWavePasses9744 else resetPasses9744).incrementAndGet()
+        val waveWait = flowWait ?: runWait
         val unheld = wait9607(read, share, pastFirstHour = old) ?: waveWait
         val reason = recheck9735(direction, waveWait)
         if (unheld == null) { if (cleared.size >= CAP_9607) cleared.clear(); cleared[ts.mint] = nowMs }
@@ -361,6 +452,7 @@ object ChartDirection9607 {
         val note = Note(nowMs, "${read.compact} high=${if (share.isFinite()) "%.2f".format(java.util.Locale.US, share) else "?"}" +
             (if (wave == null) "" else if (wave === absentTape) " wave9735=NO_TAPE"
              else if (wave === failedTape) " wave9735=READ_FAILED" else " wave9735=${wave.buys}b/${"%.2f".format(java.util.Locale.US, wave.buySol)}/${"%.2f".format(java.util.Locale.US, wave.sellSol)}SOL") +
+            (if (run == null) "" else " run9744=${if (run.thirdBuyAtMs > 0L) "${(nowMs - run.thirdBuyAtMs) / 1000L}s" else "?"}/${run.swingHighs}h/${if (run.reset) "RESET" else "SAME_RUN"}") +
             (if (reason != null) " waited=${reason.removePrefix(REASON_9607 + "_")}" else ""), reason)
         notes[ts.mint] = note
         if (reason != null) {
@@ -371,6 +463,7 @@ object ChartDirection9607 {
             when (reason) {
                 RED_REASON_9607 -> w.red
                 NO_BUYERS_REASON_9735, SELLERS_REASON_9735 -> w.dying
+                SAME_RUN_REASON_9744 -> w.lateRun9744
                 else -> w.high
             }.incrementAndGet()
         }
@@ -403,18 +496,19 @@ object ChartDirection9607 {
         appendLine("  direction: a buy waits on a tape read of $REAL_MIN_PRINTS_9609+ prints (past a coin's first hour also two fresh prints or $STEADY_MIN_MARKS_9705+ polled prices): while red, and at ${HIGH_SHARE_9607}+ of the coin's own high unless green. Launch fires and launch door passes (R20) are not stopped for holding at the high while buyers are there (9742).")
         appendLine("  wave (9735): every LIVE buy, launches included, also waits with under $MIN_BUYS_9735 buys or no more SOL bought than sold in ${LAUNCH_FLOW_MS_9735 / 1000} s (${OLDER_FLOW_MS_9735 / 60_000} min past the first hour), and within 5 % of its high with no 10 % pullback. No trades on the tape waits too.")
         appendLine("  reads=${reads.get()} green=${greens.get()} source{tape=${tapeReads.get()} polled=${polledReads.get()} unread=${unreadReads.get()}} waits{${waits.entries.sortedBy { it.key }.joinToString(" ") { "${it.key.removePrefix(REASON_9607 + "_")}=${it.value.get()}" }.ifBlank { "-" }}} heldAfterClear=${heldClear.get()} coinsWaited=${waited.size}")
+        appendLine("  run (9744): a LIVE buy of a pump.fun coin under an hour old, past ${FIRST_WAVE_MS_9744 / 1000} s from its third buy, waits unless its run has reset (no ${(SWING_9744 * 100).toInt()} % swing high completed yet, or its last swing high under the one before). firstWave=${firstWavePasses9744.get()} reset=${resetPasses9744.get()} sameRunWaits=${sameRunWaits9744.get()}")
         appendLine("  greenFirst9609: passes=${greenFirstPasses9609.get()} coinsPutFirst=${greenFirstCoins9609.get()} (green coins go ahead of the other watched coins, up to half a pass)")
         appendLine("  coreGreen9608=${coreGreens9608.get()} (R178: CORE takes a GREEN coin no specialist lane qualified on; setup $GREEN_SETUP_9608)")
         val rows = waited.entries.sortedByDescending { it.value.lastAtMs }.take(24)
         for ((mint, w) in rows) {
             val nowPx = try { com.lifecyclebot.engine.BotService.status.tokens[mint]?.lastPrice ?: Double.NaN } catch (_: Throwable) { Double.NaN }
             appendLine(waitedLine9609(mint, w.lane, w.red.get(), w.high.get(), w.firstRead, w.lastRead, w.px, (nowMs - w.firstAtMs) / 60_000.0, nowPx) +
-                " NO_BUYERS_OR_SELLERS_AHEAD x${w.dying.get()}")
+                " NO_BUYERS_OR_SELLERS_AHEAD x${w.dying.get()} SAME_RUN_LATE x${w.lateRun9744.get()}")
         }
     }
 
     internal fun resetForTest9607() {
         cleared.clear(); notes.clear(); waited.clear(); waits.clear(); reads.set(0L); greens.set(0L); coreGreens9608.set(0L)
-        tapeReads.set(0L); polledReads.set(0L); unreadReads.set(0L); heldClear.set(0L); greenFirstPasses9609.set(0L); greenFirstCoins9609.set(0L)
+        tapeReads.set(0L); polledReads.set(0L); unreadReads.set(0L); heldClear.set(0L); sameRunWaits9744.set(0L); firstWavePasses9744.set(0L); resetPasses9744.set(0L); greenFirstPasses9609.set(0L); greenFirstCoins9609.set(0L)
     }
 }

@@ -65,7 +65,24 @@ object LanePocket8934 {
         val id: String get() = conds.joinToString("&")
     }
 
-    private data class Publication9061(val at:Long,val native:Map<String,List<Cell8934>>,val extended:Map<String,List<Cell8934>>)
+    private data class Publication9061(val at:Long,val native:Map<String,List<Cell8934>>,val extended:Map<String,List<Cell8934>>,
+                                       val paired9744:Map<String,Int> = emptyMap())
+
+    // ── V5.0.9744 §A_PAIRED_COIN_WITH_NO_RECORD_OF_ITS_OWN_IS_READ_ON_PUMP_FUN_S — 9110 gave a pump.fun coin paired with
+    //    another asset its own origin word (PUMP_PAIRED), so no cell earned on pump.fun coins (origin=PUMP) ever fitted one,
+    //    and a paired cell needs [MIN_COINS_8934] paired coins in the lane's book. Paired coins were mostly unpriced (26 Dec:
+    //    47 % of quote-rate asks found none), so that book stayed empty and every paired coin carried no pocket: unknown was
+    //    read as "no evidence". Until a lane's book (or a longer horizon's) holds [MIN_COINS_8934] paired coins, a paired coin
+    //    that fits none of the lane's cells as PUMP_PAIRED is read as the pump.fun coin it is. From then on only its own. ──
+    internal const val PAIRED_WORD_9744 = "origin=PUMP_PAIRED"
+    internal const val PUMP_WORD_9744 = "origin=PUMP"
+    private val pairedBackoff9744 = AtomicLong(0L)
+
+    /** Pure: the features a paired coin is also read with while its lane has [pairedCoins] paired coins on record; null = none. */
+    internal fun pairedParent9744(feats: Set<String>, pairedCoins: Int): Set<String>? =
+        if (PAIRED_WORD_9744 !in feats || pairedCoins >= MIN_COINS_8934) null else (feats - PAIRED_WORD_9744) + PUMP_WORD_9744
+
+    private fun pairedKey9744(lane: String, horizon: Long) = if (horizon == horizon8934(lane)) lane else extKey8991(lane, horizon)
     @Volatile private var publication9061:Publication9061?=null
 
     /** One immutable miner publication shared by native timing research and live admission. */
@@ -74,6 +91,11 @@ object LanePocket8934 {
         p.native[lane].orEmpty().firstOrNull{fits9003(it.conds,feats,blind)}?.let{return it to horizon8934(lane)}
         for(h in EXT_HORIZONS_8991)p.extended[extKey8991(lane,h)].orEmpty()
             .firstOrNull{fits9003(it.conds,feats,blind)}?.let{return it to h}
+        // V5.0.9744 — a paired coin with no paired record in this lane yet: the lane's pump.fun cells
+        pairedParent9744(feats,p.paired9744[lane]?:0)?.let{parent->
+            p.native[lane].orEmpty().firstOrNull{fits9003(it.conds,parent,blind)}?.let{pairedBackoff9744.incrementAndGet();return it to horizon8934(lane)}}
+        for(h in EXT_HORIZONS_8991)pairedParent9744(feats,p.paired9744[extKey8991(lane,h)]?:0)?.let{parent->
+            p.extended[extKey8991(lane,h)].orEmpty().firstOrNull{fits9003(it.conds,parent,blind)}?.let{pairedBackoff9744.incrementAndGet();return it to h}}
         return null
     }
 
@@ -607,8 +629,10 @@ object LanePocket8934 {
         minedAtMs = nowMs
         val surveys = HashMap<String, Survey9012>()
         val out = HashMap<String, List<Cell8934>>()
+        val paired9744 = HashMap<String, Int>()
         for ((lane, book) in books) {
             val coins = synchronized(book) { book.values.sortedBy { it.atMs } }
+            paired9744[lane] = coins.count { PAIRED_WORD_9744 in it.feats }
             if (coins.size < MIN_COINS_8934) continue
             val split = coins[coins.size / 2].atMs
             val both = try { mineAll9012(coins, split) } catch (_: Throwable) { null }   // V5.0.9012 — the survey from the same pass
@@ -620,6 +644,7 @@ object LanePocket8934 {
         val ext = HashMap<String, List<Cell8934>>()
         for ((key, book) in extBooks8991) {
             val coins = synchronized(book) { book.values.sortedBy { it.atMs } }
+            paired9744[key] = coins.count { PAIRED_WORD_9744 in it.feats }
             if (coins.size < MIN_COINS_8934) continue
             val both = try { mineAll9012(coins, coins[coins.size / 2].atMs) } catch (_: Throwable) { null }
             ext[key] = both?.first ?: emptyList()
@@ -627,7 +652,7 @@ object LanePocket8934 {
         }
         provenExt8991 = ext
         survey9012 = surveys
-        publication9061=Publication9061(maxOf(nowMs,System.currentTimeMillis()),out.toMap(),ext.toMap())
+        publication9061=Publication9061(maxOf(nowMs,System.currentTimeMillis()),out.toMap(),ext.toMap(),paired9744.toMap())
     }
 
     /**

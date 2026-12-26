@@ -39,7 +39,9 @@ class Aate8701MarketCohortTest {
         assertTrue(labeler.contains("laneKeys7928(o).let { if (o.origin8701.isEmpty()) it else it + laneKey(o.origin8701) }"))
         assertFalse(labeler.contains("MarketCohort8701.observe8701("))
         val cohort = src("engine/truth/MarketCohort8701.kt")
-        assertTrue(cohort.contains("return if (LiveEdgeGate7877.cohortProvenPositive7948(stat)) cohort else null"))
+        // superseded by V5.0.9744 — the single-line return: a paired cohort with too few labels of its own is then read on pump.fun's
+        assertTrue(cohort.contains("if (LiveEdgeGate7877.cohortProvenPositive7948(stat)) return cohort"))
+        assertTrue(cohort.contains("return if (LiveEdgeGate7877.cohortProvenPositive7948(parentStat)) parent else null"))
         val gate = src("engine/truth/LiveEdgeGate7877.kt")
         assertTrue(gate.contains("MarketCohort8701.measuredProven8701(ts) } catch (_: Throwable) { null }) != null -> \"ORIGIN_MEASURED_8701\""))
     }

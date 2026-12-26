@@ -99,8 +99,18 @@ object MarketCohort8701 {
         if (!solana(ts)) return null
         val cohort = cohortOf8717(ts, System.currentTimeMillis())
         val stat = try { ForwardReturnLabeler7731.laneStatFor7737(cohort) } catch (_: Throwable) { null }
-        return if (LiveEdgeGate7877.cohortProvenPositive7948(stat)) cohort else null
+        if (LiveEdgeGate7877.cohortProvenPositive7948(stat)) return cohort
+        // V5.0.9744 — a paired cohort with too few labels of its own to be judged either way is read on pump.fun's cohort of
+        // the same age and pool band (LanePocket8934.pairedParent9744). Once it has its own labels, only they speak.
+        val parent = pairedParentCohort9744(cohort, stat?.n60 ?: 0) ?: return null
+        val parentStat = try { ForwardReturnLabeler7731.laneStatFor7737(parent) } catch (_: Throwable) { null }
+        return if (LiveEdgeGate7877.cohortProvenPositive7948(parentStat)) parent else null
     }
+
+    /** Pure: the pump.fun cohort a paired [cohort] with [ownLabels] labels is also read on; null when it has its own record or is not paired. */
+    internal fun pairedParentCohort9744(cohort: String, ownLabels: Int): String? =
+        if (!cohort.startsWith(PREFIX_8701 + "PUMP_PAIRED_") || ownLabels >= LanePocket8934.MIN_COINS_8934) null
+        else PREFIX_8701 + "PUMP_" + cohort.removePrefix(PREFIX_8701 + "PUMP_PAIRED_")
 
     /**
      * V5.0.8969 — ChainConfirm8950: [ts]'s cohort when its own forward record is CLEARLY losing (n100+, 75 %+ resolved,
