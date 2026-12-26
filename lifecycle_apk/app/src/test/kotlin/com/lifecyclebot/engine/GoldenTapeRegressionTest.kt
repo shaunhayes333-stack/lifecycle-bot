@@ -4243,13 +4243,65 @@ class GoldenTapeRegressionTest {
     }
 
 
+    @Test fun liveWaveMustSurviveDirectionCarry() {
+        val c = com.lifecyclebot.engine.truth.ChartDirection9607
+        val w = com.lifecyclebot.engine.truth.ChartDirection9607.Wave9735(1, 0.03, 1.88, Double.NaN, Double.NaN)
+        assertEquals(c.NO_BUYERS_REASON_9735, c.recheck9735(null, c.waveWait9735(w, Double.NaN)))
+        assertTrue(java.io.File("src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt").readText().contains("val reason = recheck9735(direction, waveWait)"))
+    }
+
+    @Test fun historicalOpeningCannotUseTodaysConversion() {
+        val body = java.io.File("src/main/kotlin/com/lifecyclebot/engine/truth/LaunchWindow9292.kt").readText().substringAfter("fun collectWindowTrade(")
+        assertTrue(body.contains("ChainLaunchFeed8179.openingTrade(line)"))
+        assertTrue(body.contains("pumpEmitted9105(logs)"))
+        assertFalse(body.contains("decodeTradeEventLine8179(line)"))
+    }
+
+    @Test fun ordinaryReviewIncludesPricedCustomPairsWithoutAnArmedPick() {
+        val h = java.io.File("src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHunter9230.kt").readText()
+        assertTrue(h.contains("!marketForReview(e.mint, pairedNow9231(c), now)"))
+        assertTrue(h.contains("MayhemMark9726.banned(mint)"))
+        assertTrue(h.contains("q.pairRate9290(quote, now)"))
+        assertFalse(h.contains("if (index < 1 || c.paired) return"))
+    }
+
+    @Test fun oldScoringUsesOnlySealedTerminalVotes() {
+        val root = java.io.File("src/main/kotlin/com/lifecyclebot")
+        val scorer = root.resolve("v3/scoring/UnifiedScorer.kt").readText()
+        assertTrue(scorer.contains("sealedTrust?.vote(c, isOuter)"))
+        assertTrue(root.resolve("engine/truth/CanonicalFinalizedTradeBus6464.kt").readText().contains("SealedLayerTrust.terminal(env)"))
+        assertTrue(root.resolve("engine/LearningPersistence.kt").readText().contains("SealedLayerTrust.let { putBlob(it.KEY, it.exportState()) }"))
+    }
+    @Test fun pickSetupAndWalletRetainEventLocalEvidence() {
+        val root = java.io.File("src/main/kotlin/com/lifecyclebot/engine/truth")
+        val hunter = root.resolve("RunnerHunter9230.kt").readText()
+        assertTrue(hunter.contains("val r = recordOfPick(p)"))
+        assertTrue(hunter.contains("if (picks[mint] !== p) return null"))
+        assertTrue(hunter.contains("takeIf { !it.pairedAtDispatch }"))
+        val pocket = root.resolve("LanePocket8934.kt").readText()
+        assertTrue(pocket.contains("if (graded != null) try { SetupBand9342.learn"))
+        assertTrue(pocket.contains("ResearchAsset9085.identity(o), mcap, graded,"))
+        val cash = root.resolve("EconomicScorecard9037.kt").readText()
+        assertTrue(cash.contains("flowsSince8136(rec.atMs, nowMs)"))
+        assertTrue(cash.contains("ManualTrade9727.ownersTrade9727(it.exitReason, it.entrySource)"))
+    }
+
+    @Test fun operatorTerminalDoesNotBecomeAutomaticEvidence() {
+        val root = java.io.File("src/main/kotlin/com/lifecyclebot/engine/truth")
+        val bus = root.resolve("CanonicalFinalizedTradeBus6464.kt").readText()
+        assertTrue(bus.contains("owners9727 && !expressIntegrityNonTrainable6831"))
+        assertTrue(bus.contains("ExitEvidence9483.operatorOutcome9648(given.exitReason, given.entrySource"))
+        assertTrue(root.resolve("ExitRegret7752.kt").readText().contains("operatorTerminal = p.family == OPERATOR_EXIT_9648"))
+        assertTrue(root.resolve("ExitEvidence9483.kt").readText().contains("manual(e.exitReason8422) != (operatorTerminal && !e.partial)"))
+    }
+
     @Test
     fun emergency_owner_delta_can_broadcast_only_through_bounded_emergency_helper() {
         val authority = java.io.File("src/main/kotlin/com/lifecyclebot/engine/sell/SellAmountAuthority.kt").readText()
         assertTrue("Emergency/profit-protect exits must be able to use buy-tied owner-delta cache when wallet proof is temporarily indeterminate",
             authority.contains("BROADCAST_AUTH_ALLOW_TX_META_EMERGENCY") &&
             authority.contains("isEmergencyExitReason(reason) || isProfitProtectExitReason(reason)") &&
-            authority.contains("ageMs <= maxAgeMs") &&
+            authority.split("ageMs in 0L..maxAgeMs").size == 3 &&
             authority.contains("requestedRawAmount == null") && authority.contains("requestedRawAmount <= cached.rawAmount"))
         assertTrue("TX_META owner delta must remain UNKNOWN as a balance source; helper is an emergency broadcast exception, not wallet authority",
             authority.contains("Source.TX_META_OWNER_DELTA -> BalanceSource.UNKNOWN"))
@@ -5275,7 +5327,9 @@ class GoldenTapeRegressionTest {
         val moon = java.io.File("src/main/kotlin/com/lifecyclebot/v3/scoring/MoonshotTraderAI.kt").readText()
         val quality = java.io.File("src/main/kotlin/com/lifecyclebot/v3/scoring/QualityTraderAI.kt").readText()
         assertTrue("V5.0.4317: Manipulated expectancy reject must soft-size", manip.contains("MANIP_EXPECTANCY_RECOVERY_PROBE_4317") && manip.contains("manipExpectancySoftSize4317 = 0.25") && manip.contains("manipExpectancySoftSize4317 * dangerSoftSize"))
-        assertTrue("V5.0.4317: Moonshot expectancy reject must soft-size", moon.contains("MOONSHOT_EXPECTANCY_RECOVERY_PROBE_4317") && moon.contains("moonshotExpectancySoftSize4317 = 0.60") && moon.contains("moonshotExpectancySoftSize4317 * moonshotPatternSizeMult7791"))
+        assertTrue("V5.0.4317: Moonshot expectancy reject must soft-size", moon.contains("MOONSHOT_EXPECTANCY_RECOVERY_PROBE_4317") && moon.contains("moonshotExpectancySoftSize4317 = 0.60") && moon.contains("ScoreExpectancyTracker.shouldReject(\"MOONSHOT\", score)") &&
+            moon.contains("min(baseSizeAdj * behaviorSizeMult * behaviorGradeMult * moonshotExpectancySoftSize4317, MAX_POSITION_SOL)") &&
+            !moon.contains("moonshotPatternSizeMult7791"))
         assertTrue("V5.0.4317: Quality expectancy reject must soft-size", quality.contains("QUALITY_EXPECTANCY_RECOVERY_PROBE_4317") && quality.contains("qualityExpectancySoftSize4317 = 0.25") && quality.contains("positionSize * qualityExpectancySoftSize4317 * dangerSoftSize"))
         assertFalse("V5.0.4317: stale expectancy hard-return literals must not survive in these three lanes", manip.contains("EXPECTANCY_REJECT_score_") || moon.contains("expectancy_reject_score_") || quality.contains("reason = \"EXPECTANCY_REJECT: score="))
     }
@@ -5441,8 +5495,18 @@ class GoldenTapeRegressionTest {
         val scorer = java.io.File("src/main/kotlin/com/lifecyclebot/v3/scoring/UnifiedScorer.kt").readText()
         val sizer = java.io.File("src/main/kotlin/com/lifecyclebot/engine/SmartSizer.kt").readText()
         val finalizedBridge = java.io.File("src/main/kotlin/com/lifecyclebot/engine/truth/FinalizedBusConsumerBridge6465.kt").readText()
-        assertTrue("V5.0.4343: CloudLearningSync must be classified active only if BotService and UnifiedScorer consume it", registry.contains("CloudLearningSync") && registry.contains("RuntimeClass.ACTIVE") && bot.contains("CloudLearningSync.init") && bot.contains("CloudLearningSync.downloadCommunityWeights") && scorer.contains("CloudLearningSync") && scorer.contains("downloads community pattern multipliers"))
-        assertTrue("V5.0.6568: ColdStreakDamper must be classified active only if sizing and eligible canonical outcomes consume it", registry.contains("ColdStreakDamper") && registry.contains("cloud_and_cold_streak_active=true") && sizer.contains("ColdStreakDamper.sizeMultiplier") && finalizedBridge.contains("ColdStreakDamper.noteOutcome") && finalizedBridge.contains("!env.learningEligible"))
+        val adaptive = java.io.File("src/main/kotlin/com/lifecyclebot/engine/AdaptiveLearningEngine.kt").readText()
+        assertTrue("Cloud sync must name the active transfer consumer and prove its compatibility guard",
+            registry.contains("SmartSystem(\"CloudLearningSync\", RuntimeClass.ACTIVE, \"hive_sync\", \"BotService sync and compatible AdaptiveLearningEngine") &&
+            registry.contains("cloud_sync_active=true cloud_pattern_score=false") &&
+            bot.contains("CloudLearningSync.init") && bot.contains("CloudLearningSync.downloadCommunityWeights") &&
+            bot.contains("CloudLearningSync.isUsingCommunityWeights()") &&
+            bot.contains("AdaptiveLearningEngine.applyCommunityWeights(weights.featureWeights, weights.totalTrades, compatible8527 = weights.adaptive8527)") &&
+            bot.contains("AdaptiveLearningEngine.applyCommunityWeights(communityWeights.featureWeights, communityWeights.totalTrades, compatible8527 = communityWeights.adaptive8527)") &&
+            adaptive.contains("AdaptiveWeightTransfer8527.communityBlend8527(current, compatible8527, getTradeCount())"))
+        assertFalse("A community multiplier cannot supply this mint's score",
+            scorer.contains("CloudLearningSync") || scorer.contains("getCommunityPatternMultiplier") || scorer.contains("community_weight"))
+        assertTrue("V5.0.6568: ColdStreakDamper must be classified active only if sizing and eligible canonical outcomes consume it", registry.contains("SmartSystem(\"ColdStreakDamper\", RuntimeClass.ACTIVE") && registry.contains("cold_streak_active=true") && sizer.contains("ColdStreakDamper.sizeMultiplier") && finalizedBridge.contains("ColdStreakDamper.noteOutcome") && finalizedBridge.contains("!env.learningEligible"))
     }
 
 

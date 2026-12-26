@@ -220,6 +220,17 @@ class Aate9510FullExitRefusalTest {
         assertEquals("APPLIED_EXACT_RECEIPT", applied.workerState9644)
         assertEquals("CONFIRMED", applied.authorityResult)
         assertEquals("PQC-exact-signature", applied.canonicalOperationId9644)
+        assertTrue(applied.confirmsFull("CONFIRMED", exact))
+        assertFalse(applied.confirmsFull("ALREADY_CLOSED", exact))
+        assertFalse(applied.confirmsFull("PAPER_CONFIRMED", exact))
+        assertFalse(applied.confirmsFull("CONFIRMED", null))
+        assertFalse(applied.copy(canonicalOperationId9644 = "another").confirmsFull("CONFIRMED", exact))
+        assertFalse(applied.copy(workerState9644 = "IN_FLIGHT").confirmsFull("CONFIRMED", exact))
+        assertEquals("FAILED_RETRYABLE", applied.firstWorkerAuthority9644)
+        assertEquals(125L, applied.firstWorkerCompletedMs9644)
+        assertEquals(130L, applied.workerCompletedMs9644)
+        attempt.workerCompleted9644("FAILED_RETRYABLE", null, 150L)
+        assertEquals(applied, attempt.receipt("WAIT", 140L))
     }
 
     @Test fun theProductionCaptureCallbackUpgradesAfterTheCallerHasStoppedWaiting() {

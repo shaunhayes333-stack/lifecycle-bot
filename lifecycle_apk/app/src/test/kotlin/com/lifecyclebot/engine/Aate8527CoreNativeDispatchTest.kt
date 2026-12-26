@@ -54,6 +54,23 @@ class Aate8527CoreNativeDispatchTest {
         assertNull(core(current = refreshed.copy(evaluatedAtMs = 7_699L), now = 12_700L))
     }
 
+    @Test fun originalStampedConsensusSurvivesTheSameScopeAndCannotBorrowAReplacement() {
+        val stamp = snap.evaluatedAtMs
+        val elected = original.copy(signalAtMs8535 = stamp, firedSetup8535 = "GREEN_CHART_9608",
+            reason = "CORE_GREEN_CHART_9608")
+        val opinions = mapOf("CORE" to elected, "EXPRESS" to elected.copy(lane = "EXPRESS", eligible = false))
+        val sheet = snap.copy(opinions = opinions, originalOpinions8522 = opinions)
+        assertEquals(stamp, core(s = sheet, current = sheet)!!.signalAtMs8535)
+        val restamped = opinions.mapValues { it.value.copy(signalAtMs8535 = stamp + 1) }
+        assertNull(core(s = sheet, current = sheet.copy(evaluatedAtMs = stamp + 1,
+            opinions = restamped, originalOpinions8522 = restamped)))
+        assertNull(core(s = sheet, current = sheet.copy(opinions = opinions +
+            ("EXPRESS" to opinions.getValue("EXPRESS").copy(eligible = true)))))
+        assertNull(core(s = sheet, current = sheet.copy(fingerprint = 26)))
+        assertNull(core(s = sheet, owner = "SHITCOIN"))
+        assertNull(core(s = sheet, now = stamp + 5_001))
+    }
+
     @Test fun inversePolicyIsConsumedOnceAndAnExpiredProjectionCannotRemainExecutable() {
         val refuse = NativeOpportunityPolicy8522.decision8522(original, "REFUSE", 15.0,
             "mint8527", "LIVE", 9L, 4L, 10_000L, 10_000L, 10_000L, true)!!
@@ -89,7 +106,10 @@ class Aate8527CoreNativeDispatchTest {
         assertTrue(at > cycle.indexOf("V3_REJECTED_TERMINAL_EARLY_RETURN"))
         assertTrue(at < cycle.indexOf("val treasuryLaneAllowedThisCycle4483"))
         val body = b.substringAfter("private fun executeNativeCore8527(").substringBefore("private fun laneScoredBase7389(")
-        assertTrue(body.contains("SpecialistBrainBridge7542.evaluate(ts)"))
+        assertTrue(cycle.contains("ToolkitSignalSheet.electionSnapshot8522(ts, modeClassification)"))
+        assertTrue(cycle.contains("cyclePrimaryLane, cycleSheet8522, decision, canProposeEarly, modeClassification))"))
+        assertTrue(body.contains("SpecialistBrainBridge7542.evaluate(ts, classification)"))
+        assertFalse(body.contains("SpecialistBrainBridge7542.evaluate(ts)"))
         assertTrue(body.contains("CoreNativeDispatch8527.currentCore8527("))
         assertTrue(body.contains("SpecialistBrainBridge7542.opportunityDecision8522"))
         assertTrue(body.contains("shouldRunBuyLaneForCycle(ts, \"CORE\", primaryLane, sheet)"))

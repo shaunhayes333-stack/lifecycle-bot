@@ -89,7 +89,7 @@ object LaunchEdge9275 {
     fun gate9275(ts: TokenState, c: CandidateAdmission8136.Candidate8136, d: CandidateAdmission8136.Decision8136,
                  nowMs: Long): CandidateAdmission8136.Decision8136 {
         val evaluated = evaluate9278(ts, c, d, nowMs)
-        if (d.admitted || !evaluated.admitted) return evaluated
+        if (d.admitted || !evaluated.admitted) return NamedSetup9742.require(c, evaluated)
         val proved = CandidateAdmission8136.awaitBuyDoorProof8703(ts, c.live, evaluated, nowMs, c.lane)
         if (!proved.admitted) noteDownstream9436(ts.mint, "DOOR", proved.reason, nowMs)
         return MicroCapHolders9138.gate9138(ts, c, proved, nowMs).also { if (proved.admitted && !it.admitted) noteDownstream9436(ts.mint, "HOLDERS", it.reason, nowMs) }
@@ -261,7 +261,8 @@ object LaunchEdge9275 {
             c.missingInputs.any(CandidateAdmission8136::criticalMissing8170) ||
             CandidateAdmission8136.priceStale8136(c.priceAgeMs, c.hotLaunch, true, CandidateAdmission8136.feedPeriodMs8855(c.lane)) ||
             !c.costSizeSol.isFinite() || c.costSizeSol <= 0.0 ||
-            c.stage.uppercase() in setOf("DUMPING", "RUG_PRONE", "PEAK_EXHAUSTION", "PAST_PEAK")) return null
+            c.stage.uppercase() in setOf("DUMPING", "RUG_PRONE", "PEAK_EXHAUSTION", "PAST_PEAK", "NO_SETUP") ||   // V5.0.9742 — WAR (BufbGK) -30.3 %
+            NamedSetup9742.missing(c, null)) return null
         if (try { verdictOf9275(mint, nowMs) } catch (_: Throwable) { Verdict9275.NOT_LAUNCH } != Verdict9275.PASS) return null
         notePass9436(mint, nowMs)
         if (!edgeAdvisoryPure9277(d.reason, c.costPct, c.costMargin8391) ||

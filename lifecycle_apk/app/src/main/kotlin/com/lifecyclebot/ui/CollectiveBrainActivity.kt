@@ -306,7 +306,7 @@ class CollectiveBrainActivity : AppCompatActivity() {
         // V4.0: Get REAL collective stats from the network
         val collectiveStats = if (isTursoEnabled) {
             try {
-                CollectiveLearning.getCollectiveStats()
+                CollectiveLearning.getCollectiveStats().takeIf { it.lastUpdated > 0L }
             } catch (_: Exception) { null }
         } else null
         
@@ -364,7 +364,7 @@ class CollectiveBrainActivity : AppCompatActivity() {
         
         if (hasNetworkData) {
             val stats = collectiveStats!!
-            dataSourceLabel = "🌐 HIVE MIND"
+            dataSourceLabel = "HIVE • All modes"
             displayTrades = stats.totalTrades
             displayWinRate = stats.winRate
             displayAvgPnl = stats.avgPnlPct
@@ -374,7 +374,7 @@ class CollectiveBrainActivity : AppCompatActivity() {
             // Show local trades but indicate we're connected
             val localTradeCount = localStats.totalStoredTrades
             if (localTradeCount > 0) {
-                dataSourceLabel = "🌐 SYNCING..."
+                dataSourceLabel = "LOCAL • Hive returned zero trades"
                 displayTrades = localTradeCount
                 displayWinRate = localWinRate
                 displayAvgPnl = 0.0
@@ -388,7 +388,7 @@ class CollectiveBrainActivity : AppCompatActivity() {
             }
         } else if (isTursoEnabled) {
             // Turso enabled but connection may be failing
-            dataSourceLabel = "⚠️ CONNECTION ISSUE"
+            dataSourceLabel = "LOCAL • Hive trade query unavailable"
             displayTrades = localStats.totalStoredTrades
             displayWinRate = localWinRate
             displayAvgPnl = 0.0
@@ -402,6 +402,7 @@ class CollectiveBrainActivity : AppCompatActivity() {
         }
         
         withContext(Dispatchers.Main) {
+            updateSyncStatus()
             // Update data source label
             tvDataSource.text = dataSourceLabel
             tvDataSource.setTextColor(when {
@@ -1164,7 +1165,7 @@ class AnimatedBrainView @JvmOverloads constructor(
         }
         
         // 2. Get collective stats for backtesting
-        val stats = try { CollectiveLearning.getCollectiveStats() } catch (_: Exception) { null }
+        val stats = try { CollectiveLearning.getCollectiveStats().takeIf { it.lastUpdated > 0L } } catch (_: Exception) { null }
         val topModes = try { CollectiveLearning.getTopModes(10) } catch (_: Exception) { emptyList() }
         val avoidModes = try { CollectiveLearning.getModesToAvoid(5) } catch (_: Exception) { emptyList() }
         

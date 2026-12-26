@@ -26,7 +26,30 @@ object LaunchPrints8942 {
     private const val WINDOW_MS_8942 = 15L * 60_000L
     private const val MAX_TRACKED_8942 = 4_000
 
-    private class Count8942(val firstMs: Long) { var n = 0; var waveStart9649 = 0L; var waveN9649 = 0; var lastWave9649 = 0L; var waves9649 = 0 }
+    private class Count8942(val firstMs: Long) {
+        var n = 0
+        @Volatile var latest = firstMs
+        var wave: Rolling9649? = null
+    }
+
+    // Last 20 witnessed times, sorted descending. Bounded even under bursts; a delayed
+    // print is inserted at its event time, never stamped as new demand at receipt.
+    internal class Rolling9649 {
+        private val times = LongArray(WAVE_N_9649)
+        private var last = 0L
+        private var sequence = 0
+        fun add(at: Long): Long {
+            if (at <= 0L || at < times.last()) return 0L
+            var i = times.lastIndex
+            while (i > 0 && times[i - 1] < at) { times[i] = times[i - 1]; i-- }
+            times[i] = at
+            val newest = times[0]
+            if (times.last() == 0L || newest - times.last() > WAVE_WINDOW_MS_9649) return 0L
+            return if (last == 0L || wave9649(times.size, newest - last)) newest else 0L
+        }
+        fun accepted(at: Long): Int { last = at; return ++sequence }
+    }
+    private val nextSweep = AtomicLong(0L)
     private val counts = ConcurrentHashMap<String, Count8942>()
     private val fired = ConcurrentHashMap<Int, AtomicLong>()
     private val late = AtomicLong(0L)
@@ -90,7 +113,7 @@ object LaunchPrints8942 {
     /** Pure: the print that completes a wave ([windowN] in the window) fires when the coin's last wave is old enough. */
     internal fun wave9649(windowN: Int, sinceLastWaveMs: Long): Boolean = windowN == WAVE_N_9649 && sinceLastWaveMs >= WAVE_GAP_MS_9649
 
-    private fun waveBudget9649(nowMs: Long): Boolean {
+    @Synchronized private fun waveBudget9649(nowMs: Long): Boolean {
         while (true) { val h = waveAt9649.peekFirst() ?: break; if (nowMs - h > 60_000L) waveAt9649.pollFirst() else break }
         if (waveAt9649.size >= WAVE_PER_MIN_9649) return false
         waveAt9649.addLast(nowMs); return true
@@ -98,9 +121,15 @@ object LaunchPrints8942 {
 
     fun onPrint8942(mint: String, eventMs: Long) {
         if (!com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint.trim()) || eventMs <= 0L) return
-        if (counts.size > MAX_TRACKED_8942) counts.entries.removeIf { eventMs - it.value.firstMs > WINDOW_MS_8942 }
+        // Never scan every coin on every print at capacity. Only sweep on a new mint.
+        if (counts.size >= MAX_TRACKED_8942 && !counts.containsKey(mint)) {
+            val next = nextSweep.get()
+            if (eventMs >= next && nextSweep.compareAndSet(next, eventMs + WAVE_WINDOW_MS_9649)) {
+                counts.entries.removeIf { eventMs - it.value.latest > WINDOW_MS_8942 }
+            }
+        }
         val c = counts.computeIfAbsent(mint) { Count8942(eventMs) }
-        val n = synchronized(c) { c.n += 1; c.n }
+        val n = synchronized(c) { c.latest = maxOf(c.latest, eventMs); c.n += 1; c.n }
         if (early9079(n, c.firstMs, eventMs)) {
             if (earlyBudget9079(System.currentTimeMillis())) {
                 early9079.incrementAndGet()
@@ -109,17 +138,21 @@ object LaunchPrints8942 {
             } else earlyOverBudget9079.incrementAndGet()
             return
         }
-        if (!inWindow8942(c.firstMs, eventMs)) {
+        if (eventMs - c.firstMs > WINDOW_MS_8942) {
+            val listener = listener8942
             val wave = synchronized(c) {
-                if (c.waveStart9649 <= 0L || eventMs - c.waveStart9649 !in 0L..WAVE_WINDOW_MS_9649) { c.waveStart9649 = eventMs; c.waveN9649 = 1 } else c.waveN9649 += 1
-                if (wave9649(c.waveN9649, eventMs - c.lastWave9649)) { c.lastWave9649 = eventMs; c.waves9649 += 1; c.waves9649 } else 0
+                val window = c.wave ?: Rolling9649().also { c.wave = it }
+                val ready = window.add(eventMs)
+                when {
+                    ready == 0L || listener == null -> 0
+                    !waveBudget9649(System.currentTimeMillis()) -> { wavesOverBudget9649.incrementAndGet(); 0 }
+                    else -> window.accepted(ready)
+                }
             }
-            if (wave > 0) {
-                if (waveBudget9649(System.currentTimeMillis())) {
-                    waves9649.incrementAndGet()
-                    try { PipelineHealthCollector.labelInc("LAUNCH_PRINTS_9649_WAVE") } catch (_: Throwable) {}
-                    try { listener8942?.invoke(mint, WAVE_CODE_9649 + wave.coerceAtMost(9)) } catch (_: Throwable) {}
-                } else wavesOverBudget9649.incrementAndGet()
+            if (wave > 0 && listener != null) {
+                waves9649.incrementAndGet()
+                try { PipelineHealthCollector.labelInc("LAUNCH_PRINTS_9649_WAVE") } catch (_: Throwable) {}
+                try { listener.invoke(mint, WAVE_CODE_9649 + wave) } catch (_: Throwable) {}
                 return
             }
         }
@@ -142,5 +175,5 @@ object LaunchPrints8942 {
             "late=${late.get()} waves9649{read=${waves9649.get()} overBudget=${wavesOverBudget9649.get()} at=$WAVE_N_9649 prints in ${WAVE_WINDOW_MS_9649 / 1000}s past the launch window} notWatched=${notWatched.get()} intakeAdmitted8945=${admitted8945.get()} rule=a pump.fun launch is run through the full pipeline at its 20th, 40th " +
             "and 80th witnessed print within 15 min of its first (the 20th-print entry paid best on the launch paths); no gate bypassed]"
 
-    internal fun resetForTest8942() { waveAt9649.clear(); waves9649.set(0L); wavesOverBudget9649.set(0L); earlyAt9079.clear(); early9079.set(0L); earlyOverBudget9079.set(0L); counts.clear(); fired.clear(); late.set(0L); notWatched.set(0L); admitted8945.set(0L); listener8942 = null }
+    internal fun resetForTest8942() { nextSweep.set(0L); waveAt9649.clear(); waves9649.set(0L); wavesOverBudget9649.set(0L); earlyAt9079.clear(); early9079.set(0L); earlyOverBudget9079.set(0L); counts.clear(); fired.clear(); late.set(0L); notWatched.set(0L); admitted8945.set(0L); listener8942 = null }
 }

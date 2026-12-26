@@ -205,6 +205,7 @@ object LearningPersistence {
             saveTracker(d, "HOLD",  HoldDurationTracker.exportState())
             saveTracker(d, "EXIT",  ExitReasonTracker.exportState())
             // V5.9.439 — generic brain-state blobs.
+            com.lifecyclebot.v3.scoring.SealedLayerTrust.let { putBlob(it.KEY, it.exportState()) }
             putBlob("FLUID_LEARNING", com.lifecyclebot.v3.scoring.FluidLearningAI.exportState())
             putBlob("SENTIENCE",      com.lifecyclebot.engine.SentienceOrchestrator.exportState())
             try { putBlob("DAMAGE_CONTROL_WINDOW", com.lifecyclebot.engine.runtime.DamageControlGate.exportState()) } catch (_: Throwable) {}  // V5.9.1357
@@ -312,6 +313,7 @@ object LearningPersistence {
         try { HoldDurationTracker.importState(loadTracker(d, "HOLD")) } catch (e: Throwable) { ErrorLogger.warn(TAG, "restore HOLD: ${e.message}") }
         try { ExitReasonTracker.importState(loadTracker(d, "EXIT")) } catch (e: Throwable) { ErrorLogger.warn(TAG, "restore EXIT: ${e.message}") }
         // V5.9.439 — restore every brain-state blob.
+        try { com.lifecyclebot.v3.scoring.SealedLayerTrust.let { getBlob(it.KEY)?.let(it::importState) } } catch (e: Throwable) { decodeFailed8086(com.lifecyclebot.v3.scoring.SealedLayerTrust.KEY, e) }
         try { getBlob("FLUID_LEARNING")?.let { com.lifecyclebot.v3.scoring.FluidLearningAI.importState(it) } } catch (e: Throwable) { decodeFailed8086("FLUID_LEARNING", e) }
         try { getBlob("SENTIENCE")?.let      { com.lifecyclebot.engine.SentienceOrchestrator.importState(it) } } catch (e: Throwable) { decodeFailed8086("SENTIENCE", e) }
         try { getBlob("DAMAGE_CONTROL_WINDOW")?.let { com.lifecyclebot.engine.runtime.DamageControlGate.importState(it) } } catch (_: Throwable) {}  // V5.9.1357

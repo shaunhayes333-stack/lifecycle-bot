@@ -147,9 +147,12 @@ object CortexOpportunityPolarity8522 {
         }
     }
 
+    // ForwardOutcomeModel returns the same forecast to any mint with the
+    // same cell key. EV and pWin can still inform fusion, but together they
+    // are one pooled estimate and cannot by themselves prove this candidate.
     private val candidateIds = setOf(
         "ENTRY_SCORE", "SETUP_QUALITY", "MOMENTUM_SCORE", "PRESSURE_SCORE",
-        "VOLUME_SCORE", "RSI", "FORWARD_MODEL_EV", "FORWARD_MODEL_PWIN", "PATTERN_CLASSIFIER")
+        "VOLUME_SCORE", "RSI", "PATTERN_CLASSIFIER")
 
     /** Pure projection: the caller still applies all mandate, data, safety, account, route and size checks. */
     fun project8522(source: Source, assessment: Cortex7885.Assessment?, nowMs: Long, currentMode: String,

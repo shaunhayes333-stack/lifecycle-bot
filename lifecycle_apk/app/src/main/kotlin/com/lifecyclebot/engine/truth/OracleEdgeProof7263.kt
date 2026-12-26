@@ -330,7 +330,8 @@ object OracleEdgeProof7263 {
             return
         }
         if (event.mode.equals("LIVE", true)) {
-            val cash = ExitEvidence9483.cash9493(event.positionId, event.mint, EconomicEventSchema6464.creditLegs(event.positionId))
+            val cash = ExitEvidence9483.cash9493(event.positionId, event.mint,
+                EconomicEventSchema6464.creditLegs(event.positionId), requireConfirmedLegs = true)
             if (cash == null || cash.soldAt > event.settledAtMs || kotlin.math.abs(cash.net - event.netRealizedPnlSol) > 1e-9 ||
                 !ExitEvidence9483.matchesReturn9493(cash.principal, cash.net, event.returnFraction * 100.0)) {
                 unmatched.incrementAndGet()

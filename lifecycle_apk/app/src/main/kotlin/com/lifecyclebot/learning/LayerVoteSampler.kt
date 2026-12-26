@@ -55,7 +55,7 @@ object LayerVoteSampler {
             safeVote("WhaleTrackerAI", ::voteWhale, ts, votes)
             safeVote("UltraFastRugDetectorAI", ::voteRugDetector, ts, votes)
             safeVote("OrderFlowImbalanceAI", ::voteOrderFlow, ts, votes)
-            safeVote("CollectiveIntelligenceAI", ::voteCollective, ts, votes)
+            // entryScore is the result under evaluation. It cannot supply an independent Hive vote.
 
             // V5.0.7542 — specialist learning grades the exact native brain
             // opinions used by ownership, not duplicated hand-written predicates.
@@ -344,16 +344,6 @@ object LayerVoteSampler {
         return when {
             bp >= 70 -> Pair(true, (bp - 70) / 30.0 + 0.4)
             bp <= 30 -> Pair(false, (30 - bp) / 30.0 + 0.4)
-            else -> null
-        }
-    }
-
-    private fun voteCollective(ts: TokenState): Pair<Boolean, Double>? {
-        // Collective intelligence — agrees with entryScore direction but only
-        // at high conviction thresholds.
-        return when {
-            ts.entryScore >= 75 -> Pair(true, 0.85)
-            ts.entryScore <= 20 -> Pair(false, 0.75)
             else -> null
         }
     }

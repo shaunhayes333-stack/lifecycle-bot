@@ -438,13 +438,14 @@ object TokenFacts {
         if (!activeCurve && isReading(liquidityUsd)) writeLiquidity(ts, liquidityUsd, "MARKET_SWEEP", Rank.AGGREGATE, observedAtMs)
     }
 
-    /** The tape read a reader fell back to ADDS itself (executed swaps: CHAIN, at the read's time). */
-    fun noteTapeRead(ts: TokenState, bp: Double?, chg5m: Double?, nowMs: Long = System.currentTimeMillis()) {
+    /** Record the contributing print time. Reading a cached window does not create another observation. */
+    fun noteTapeRead(ts: TokenState, bp: Double?, chg5m: Double?, observedAtMs: Long, nowMs: Long = observedAtMs) {
+        if (observedAtMs <= 0L || observedAtMs > nowMs) return
         if (bp != null && validFor(Field.BUY_PRESSURE_PCT, bp)) {
-            writeSnapshot(ts, Field.BUY_PRESSURE_PCT, bp, "TAPE_8100", Rank.CHAIN, nowMs, nowMs)
-            writeSnapshot(ts, Field.SELL_PRESSURE_PCT, 100.0 - bp, "TAPE_8100", Rank.CHAIN, nowMs, nowMs)
+            writeSnapshot(ts, Field.BUY_PRESSURE_PCT, bp, "TAPE_8100", Rank.CHAIN, observedAtMs, nowMs)
+            writeSnapshot(ts, Field.SELL_PRESSURE_PCT, 100.0 - bp, "TAPE_8100", Rank.CHAIN, observedAtMs, nowMs)
         }
-        if (chg5m != null && chg5m.isFinite()) writeSnapshot(ts, Field.CHANGE_5M_PCT, chg5m, "TAPE_8100", Rank.CHAIN, nowMs, nowMs)
+        if (chg5m != null && chg5m.isFinite()) writeSnapshot(ts, Field.CHANGE_5M_PCT, chg5m, "TAPE_8100", Rank.CHAIN, observedAtMs, nowMs)
     }
 
     private val archivedAt = ConcurrentHashMap<String, Long>()

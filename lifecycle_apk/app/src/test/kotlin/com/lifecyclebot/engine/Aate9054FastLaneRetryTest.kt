@@ -46,4 +46,50 @@ class Aate9054FastLaneRetryTest {
         } finally { ordinary.forEach{it.cancelAndJoin()}; launch.cancelAndJoin() }
         assertTrue(r.line().contains("waiting=0")); assertEquals(2,chain.availablePermits())
     }
+    @Test fun chartTurnsWaitOnlyForAnOrdinarySlotWhileStillCurrentAndInsideTheDeadline() = runBlocking {
+        val origin = com.lifecyclebot.engine.truth.ChartTurn9727.ORIGIN
+        for (case in listOf("free", "expired", "invalid", "heap")) {
+            val slots = Semaphore(0)
+            val armed = Semaphore(3)
+            val chain = Semaphore(2)
+            var clock = 0L
+            val retry = FastLaneRetry9054(chain, armed, { clock }, { ms ->
+                if (clock == 0L) slots.release()
+                clock += ms * 1_000_000L
+            })
+            retry.heapHolds9350 = { case == "heap" }
+            val deadline = if (case == "expired") 75_000_000L else 3_000_000_000L
+            val owns = retry.acquire(origin, slots, deadline) { case != "invalid" || clock == 0L }
+            assertEquals(case, case == "free", owns)
+            assertEquals(3, armed.availablePermits())
+            assertEquals(2, chain.availablePermits())
+            if (owns) {
+                assertEquals(75_000_000L, clock)
+                assertEquals(0, slots.availablePermits())
+                retry.release(origin, slots)
+            }
+            assertEquals(1, slots.availablePermits())
+            assertTrue(retry.line().contains("waiting=0 queued=1"))
+        }
+    }
+
+    @Test fun chartTurnsRespectTheNormalQueueLimitAndCancellationFreesEveryWait() = runBlocking {
+        val origin = com.lifecyclebot.engine.truth.ChartTurn9727.ORIGIN
+        val slots = Semaphore(0)
+        val armed = Semaphore(3)
+        val retry = FastLaneRetry9054(Semaphore(2), armed, { 0L }, { awaitCancellation() })
+        val pending = List(16) {
+            async(start = CoroutineStart.UNDISPATCHED) { retry.acquire(origin, slots, 5_000_000_000L) { true } }
+        }
+        try {
+            assertTrue(retry.line().contains("waiting=16"))
+            assertFalse(retry.acquire(origin, slots, 5_000_000_000L) { true })
+            assertEquals(3, armed.availablePermits())
+            assertTrue(retry.acquire("LAUNCH_RULE_8949", slots, 5_000_000_000L) { true })
+            retry.release("LAUNCH_RULE_8949", slots)
+        } finally { pending.forEach { it.cancelAndJoin() } }
+        assertTrue(retry.line().contains("waiting=0"))
+        assertEquals(3, armed.availablePermits())
+        assertEquals(0, slots.availablePermits())
+    }
 }

@@ -29,3 +29,9 @@ Fees and estimated slippage are execution costs, not evidence that a token will 
 Owner, 24 December 2026: "when you do these audits your finding issues and ignoring them / moving forward you find thrm you fux thrm - hard rule." Owner, 24 December 2026: "no average fucking testing".
 
 An issue found in an audit or a test is fixed in the same build. If it cannot be fixed there, tell the owner plainly which one and why. Accept a trading change only on named coins: what was known at each decision and that coin's own result, over every coin the change touches, losers included. Never accept or reject one on an average.
+
+## Owner's continuity and grading rules, 26 December 2026
+
+An interruption adds work unless the owner explicitly cancels or replaces something. Preserve the active changes, baseline, failing controls, rejected experiments and next steps privately before switching tasks. Reconcile every item against the current main tree and its running jobs. Fix related reproducible faults in the same repair set. State the exact blocker and retain the failing case if a change cannot be verified safely.
+
+Never grade or score a token or trade with aggregate data. Keep pooled statistics in research and diagnostics. Trace every contributing read to this mint, its source and observation time, and every realized result to this position's cash receipts and costs. Missing data stays unknown. Preserve independent safety controls. Distinguish demonstrated profitable trades from evidence of sustained after-cost account growth. Neither a failed build nor a losing sample proves the bot incapable of profit.

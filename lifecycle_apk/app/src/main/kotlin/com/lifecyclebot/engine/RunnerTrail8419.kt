@@ -56,7 +56,7 @@ object RunnerTrail8419 {
         return if (t.isFinite()) peakPct - t else Double.NaN
     }
 
-    /** Pure: the effective runner exit level: max(owner 8337 3a rule, the trail) — GreenFloor8363.floor8370; NaN until armed. */
+    /** Pure: the effective runner exit level: max(owner 8337 3a rule, the trail, the 9742 ratchet) — GreenFloor8363.floor8370; NaN until armed. */
     fun exitLevelPct8419(peakPct: Double, costPct: Double): Double = GreenFloor8363.floor8370(peakPct, costPct)
 
     /**

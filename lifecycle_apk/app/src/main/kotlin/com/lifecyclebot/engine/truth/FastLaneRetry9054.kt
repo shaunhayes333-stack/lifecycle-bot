@@ -51,6 +51,7 @@ internal class FastLaneRetry9054(
         origin == "EVIDENCE_WAIT_8948" || origin == "ONCHAIN_FLOW_8506" || origin == "COPY_SIGNAL" ||
         origin.startsWith("LAUNCH_PRINTS_8942") || origin == "PUMP_PORTAL_WS" || origin == "PUMP_BAND_ENTRY_8118" ||
         origin == "ZONE_CROSS_10K_9628" || origin == "ENTRY_HYDRATION_LANDED_9641" ||
+        origin == "CHART_TURN_9727" ||   // ordinary waiting budget, no armed reserve
         origin == "PROOF_LANDED_9409"   // V5.0.9409 — a landed proof's re-run waits for a slot like an evidence wait
 
     private fun attempt(origin: String, slots: Semaphore, deadlineNs: Long, onHeap9728: () -> Unit, valid: () -> Boolean): Boolean {
@@ -60,7 +61,15 @@ internal class FastLaneRetry9054(
         // V5.0.9209 — an armed fire takes a reserved slot first; the shared six stay as its second chance
         if (armedSlots != null && launch(origin) && armedSlots.tryAcquire()) { armedHeld9209.incrementAndGet(); armedTaken9209.incrementAndGet() }
         else if (!slots.tryAcquire()) { if (c) chainSlots.release(); return false }
-        else if (heapHolds9350(slots)) { onHeap9728(); slots.release(); if (c) chainSlots.release(); return false }   // V5.0.9350
+        else {
+            var proceed = false
+            try {
+                if (heapHolds9350(slots)) { onHeap9728(); return false }
+                proceed = true
+            } finally {
+                if (!proceed) { slots.release(); if (c) chainSlots.release() }
+            }
+        }   // V5.0.9350
         var keep = false
         try {
             keep = deadlineNs - monotonicNs() > 0L && valid()

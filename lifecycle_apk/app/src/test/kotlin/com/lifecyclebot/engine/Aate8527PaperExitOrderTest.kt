@@ -9,7 +9,7 @@ class Aate8527PaperExitOrderTest {
 
     @Test fun earnedProfitRulesActDuringWarmupBeforeAnOrdinaryWait() {
         val level = requireNotNull(RunnerTrail8419.holdLayerLevel8419(100.0, Double.NaN))
-        assertEquals(40.0, level.levelPct, 1e-9)
+        assertEquals(65.0, level.levelPct, 1e-9)   // V5.0.9742 — was 40
         assertEquals(PaperExitOrder8527.Decision.PROFIT_FLOOR,
             policy.choose8527(1.0, 10.0 < level.levelPct, 100.0 - 10.0 >= level.pointsUnderPeak))
         assertEquals(PaperExitOrder8527.Decision.TRAIL,

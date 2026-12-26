@@ -24,9 +24,12 @@ internal object LiveSellLane9511 {
     /** BotService: true when the live exit [sale] for [mint] was started on the lane; false = the caller launches it. */
     fun launch9511(scope: CoroutineScope, paper: Boolean, mint: String, reason: String, sale: suspend () -> Boolean): Boolean {
         if (paper || mint.isBlank()) return false
+        // A quarter has its own lot-bound clock. It must never overwrite or withdraw a full stop.
+        val bank = RunnerBank9499.bank(reason)
+        var stamp: Pair<Long, String>? = null
         lane.launch(scope, reason, System.currentTimeMillis(),
-            stamp = { decided -> ExecTrace9087.sellTrigger9087(mint, reason, decided) },
-            withdraw = { ExecTrace9087.withdrawTrigger9142(mint) },
+            stamp = { decided -> if (!bank) stamp = ExecTrace9087.sellTrigger9087(mint, reason, decided) },
+            withdraw = { if (!bank) ExecTrace9087.withdrawLaunch9747(mint, stamp) },
             sale = sale)
         return true
     }

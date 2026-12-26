@@ -16,7 +16,8 @@ class Aate8728StopReadDecidesTest {
         val fn = src.substringAfter("fun sellsWithoutRouteQuote8706(").substringBefore("\n    }\n")
         assertFalse("presence of a read no longer sells", fn.contains("if (venuePnlPct8489(ts, nowMs) != null) return true"))
         // superseded by V5.0.9580 (R163) — the read must be newer than the breach; was: venuePnlPct8489(ts, nowMs) ?: executablePnlSinceAsk8681(ts, <position key>)
-        assertTrue(fn.contains("val read8728 = venuePnlPct8489(ts, nowMs, notBeforeMs = since9580) ?: executablePnlSinceAsk8681(ts, key9580)"))
+        assertTrue(fn.contains("val venue = venuePnlPct8489(ts, nowMs, notBeforeMs = since9580)"))
+        assertTrue(fn.contains("val read8728 = venue ?: executablePnlSinceAsk8681(ts, key9580, nowMs)"))
         assertTrue(fn.contains("return !refutes"))
         assertTrue("a rug or a non-price exit still sells", fn.contains("if (ts.position.isPaperPosition || !priceLossStop8489(reason)) return true"))
     }

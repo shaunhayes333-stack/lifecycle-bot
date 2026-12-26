@@ -283,6 +283,13 @@ object FinalizedLearningReconciler7423 {
             val lane = (rich?.entryLane ?: entry?.entryLane ?: p.lane).ifBlank { p.lane }
             if (lane.isBlank()) { skip8214("BLANK_LANE"); continue }
 
+            // Do not reintroduce an unbounded live extreme on recovery.
+            val bounded = if (rich == null && sell.mode.equals("live", true)) {
+                if (sells[p.positionId]?.size == 1 && sell.mint == p.mint && sell.positionId == p.positionId &&
+                    sell.idempotencyKey == "live|${p.positionId}|${p.openedAtMs}|FULL_CLOSE")
+                    ConfirmedHold.live(p.positionId, p.mint, p.openedAtMs, sell.confirmedSignature8422, sell.atMs)
+                else ConfirmedHold.unknown
+            } else null
             val env = CanonicalFinalizedTradeBus6464.Envelope(
                 tradeId = p.positionId,
                 atMs = rich?.settledAtMs ?: sell.atMs,
@@ -298,8 +305,8 @@ object FinalizedLearningReconciler7423 {
                     ?: if ((sell.mode).equals("live", true)) "LIVE_RECONCILED" else "PAPER_SIMULATED",
                 dataQuality = rich?.dataQuality ?: "DURABLE_TYPED_SELL_RECONSTRUCTED_7459",
                 priceIntegrity = rich?.priceIntegrity.orEmpty(),
-                mfePct = rich?.mfePct ?: PositionExcursion8082.mfeFor(p.positionId),
-                maePct = rich?.maePct ?: PositionExcursion8082.maeFor(p.positionId),
+                mfePct = rich?.mfePct ?: bounded?.high ?: PositionExcursion8082.mfeFor(p.positionId),
+                maePct = rich?.maePct ?: bounded?.low ?: PositionExcursion8082.maeFor(p.positionId),
                 holdingTimeMs = rich?.holdingTimeMs
                     ?: entry?.let { (sell.atMs - it.entryTimestampMs).coerceAtLeast(0L) }
                     ?: 0L,

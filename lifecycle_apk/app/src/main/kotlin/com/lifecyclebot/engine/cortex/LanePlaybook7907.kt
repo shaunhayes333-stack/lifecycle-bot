@@ -848,7 +848,8 @@ object LanePlaybook7907 {
      * Null means an external native identity, whose own event authority remains with its owner.
      */
     fun namedSetupFires9325(lane: String, setup: String, f: F?): Boolean? {
-        val named = menuOf7962(canon(lane))?.firstOrNull { it.id == setup } ?: namedSetups9325[setup] ?: return null
+        val named = menuOf7962(canon(lane))?.firstOrNull { it.id == setup } ?: namedSetups9325[setup]
+            ?: return if (SetupAuthority8535.externalEvent8535(lane, setup, f)) null else false
         if (f == null) return false
         return try { named.fires(f) } catch (_: Throwable) { false }
     }
@@ -961,7 +962,7 @@ object LanePlaybook7907 {
         // sells-only window still has zero buys; no new entry gate is introduced.
         val observedCountFlow9047 = flow?.takeIf { it.countsObserved9047(nowMs) }
         val opp = try { com.lifecyclebot.engine.market.MarketSweep7297.opportunityFor7777(ts.mint) } catch (_: Throwable) { null }
-        val social = try { com.lifecyclebot.network.DexScreenerSocialSource.peek7895(ts.mint) } catch (_: Throwable) { null }
+        val social = try { com.lifecyclebot.network.DexScreenerSocialSource.peek7895(ts.mint, nowMs) } catch (_: Throwable) { null }
         val creator = try {
             com.lifecyclebot.engine.OperatorRegistry.getDevWallet(ts.mint)?.let { com.lifecyclebot.network.HeliusCreatorHistory.peek7895(it) }
         } catch (_: Throwable) { null }
@@ -977,8 +978,12 @@ object LanePlaybook7907 {
         // V5.0.8407 — a thin history is first filled from the exchange's own reported 5m/1h changes (DiscoveryCapture8400).
         if (ts.history.size < 3) try { com.lifecyclebot.engine.truth.DiscoveryCapture8400.seedShape8407(ts, nowMs) } catch (_: Throwable) {}
         val shapeObs = try { shapeObs8084(com.lifecyclebot.engine.SignalHistory9302.tail(ts.history, 64), nowMs) } catch (_: Throwable) { Obs8084.UNKNOWN }
-        val bpObs = bpObs8084(bpRaw, ts.lastSellPressurePct, ts.buyPressureObservedAtMs8084, nowMs)
-        val chgObs = chgObs8084(ts.lastPriceChange5m, ts.lastPriceChange1h, ts.priceChangeObservedAtMs8084, nowMs)
+        // The shared store may contain a prior tape fallback. Read that window again below
+        // so a seller turn, expiry or real 1h change cannot be hidden by the previous snapshot.
+        val bpObs = if (ts.facts8551[com.lifecyclebot.engine.truth.TokenFacts.Field.BUY_PRESSURE_PCT]?.source == "TAPE_8100")
+            Obs8084.UNKNOWN else bpObs8084(bpRaw, ts.lastSellPressurePct, ts.buyPressureObservedAtMs8084, nowMs)
+        val chgObs = if (ts.facts8551[com.lifecyclebot.engine.truth.TokenFacts.Field.CHANGE_5M_PCT]?.source == "TAPE_8100")
+            Obs8084.UNKNOWN else chgObs8084(ts.lastPriceChange5m, ts.lastPriceChange1h, ts.priceChangeObservedAtMs8084, nowMs)
         // V5.0.8094 entry repair — the 8094 tick-shape fallback is withdrawn: a handful of mixed-source ticks
         // "classified" fresh tokens the minute history could not, and LIVE_PROVEN_SETUP_ONLY then admitted them
         // (live WR 15-35%). Unobserved shape / change stays unobserved (DATA_INCOMPLETE), as through 8093.
@@ -989,7 +994,7 @@ object LanePlaybook7907 {
         // coin's own EXECUTED pump trades (TradeTape8100, one source, one-minute bars). Never overrides a reading.
         val tape8100 = try { com.lifecyclebot.engine.truth.TradeTape8100.read8100(ts.mint, nowMs) } catch (_: Throwable) { null }
         val tapeShape8100 = if (!shapeKnown) tape8100?.shape else null
-        val tapeBp8100 = if (!bpKnown) tape8100?.bp else null
+        val tapeBp8100 = if (!bpKnown) tape8100?.executedBp else null
         val tapeChg8100 = if (!chgKnown) tape8100?.chg else null
         try {
             if (tapeShape8100 != null) com.lifecyclebot.engine.truth.TradeTape8100.noteFilled8100("shape")
@@ -1070,7 +1075,7 @@ object LanePlaybook7907 {
             oppTxAccel = opp?.txAcceleration ?: Double.NaN,
             oppLiqDelta = opp?.liquidityDeltaPct ?: Double.NaN,
             boost = social?.boostTotal ?: Double.NaN,
-            socials = social?.socialCount?.toDouble() ?: Double.NaN,
+            socials = social?.links() ?: Double.NaN,
             cto = social?.communityTakeover == true,
             devTokens = creator?.takeIf { it.tokensCreated > 0 }?.tokensCreated?.toDouble() ?: Double.NaN,
             devRugRate = creator?.takeIf { it.tokensCreated > 0 }?.rugRate ?: Double.NaN,

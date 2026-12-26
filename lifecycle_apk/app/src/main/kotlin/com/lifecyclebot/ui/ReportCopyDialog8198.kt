@@ -154,14 +154,23 @@ object ReportCopyDialog8198 {
                     val values = ContentValues().apply {
                         put(MediaStore.MediaColumns.DISPLAY_NAME, name)
                         put(MediaStore.MediaColumns.MIME_TYPE, "text/plain")
+                        put(MediaStore.MediaColumns.IS_PENDING, 1)
                         put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/AATE")
                     }
                     val uri = app.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: error("no Downloads entry")
-                    app.contentResolver.openOutputStream(uri)?.use { it.write(fullText.toByteArray(Charsets.UTF_8)) } ?: error("no stream")
+                    try {
+                        app.contentResolver.openOutputStream(uri)?.use { ReportSave8381.write(fullFile, fullText, it) }
+                            ?: error("no stream")
+                        val ready = ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }
+                        check(app.contentResolver.update(uri, ready, null, null) == 1)
+                    } catch (failure: Throwable) {
+                        try { app.contentResolver.delete(uri, null, null) } catch (_: Exception) {}
+                        throw failure
+                    }
                     "Downloads/AATE/$name"
                 } else {
                     val dir = File(app.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), "AATE").apply { mkdirs() }
-                    File(dir, name).apply { writeText(fullText) }.absolutePath
+                    ReportSave8381.saveFile(dir, name, fullFile, fullText).absolutePath
                 }
             } catch (t: Throwable) { "FAILED: ${t.javaClass.simpleName}" }
             try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc(if (where.startsWith("FAILED")) "REPORT_SAVE_DOWNLOADS_FAIL_8381" else "REPORT_SAVE_DOWNLOADS_OK_8381") } catch (_: Throwable) {}
@@ -218,7 +227,7 @@ object ReportCopyDialog8198 {
                 } ?: "no runner charts yet"
             } catch (_: Exception) { "runner charts export failed" }
             activity.runOnUiThread {
-                Toast.makeText(app, if (where.startsWith("FAILED")) "Save failed ($where); use Share" else "Saved complete report (${fullText.length} chars) to $where" + (dataset8537?.let { " + $it" } ?: "") + (research8877?.let { " + $it" } ?: "") + (hours9597?.let { " + $it" } ?: "") + (coins9286?.let { " + $it" } ?: "") + (truePath9266?.let { " + $it" } ?: "") + (table8887?.let { " + $it" } ?: "") + " · $hour · $runnerStudy · $charts9521", Toast.LENGTH_LONG).show()
+                Toast.makeText(app, if (where.startsWith("FAILED")) "Save failed ($where); use Share" else "Saved report to $where" + (dataset8537?.let { " + $it" } ?: "") + (research8877?.let { " + $it" } ?: "") + (hours9597?.let { " + $it" } ?: "") + (coins9286?.let { " + $it" } ?: "") + (truePath9266?.let { " + $it" } ?: "") + (table8887?.let { " + $it" } ?: "") + " · $hour · $runnerStudy · $charts9521", Toast.LENGTH_LONG).show()
             }
           } finally { saving9622.set(false) }
         }, "AATE-ReportSave-8381").start()

@@ -31,6 +31,22 @@ class Aate9231PairedMarketAndStrongTrailTest {
         assertTrue(src("engine/truth/LearningResetSweep7781.kt").contains("JitoTipFetcher.getDynamicTip(0L)"))
     }
 
+    @Test fun quoteIdentityBelongsToThePickNotTheMint() {
+        val h = RunnerHunter9230
+        h.resetForTest9230()
+        val mint = "Pair9231AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAApump"
+        val now = System.currentTimeMillis()
+        try {
+            h.pairedPickForTest9231(mint, RunnerHunter9230.Pick9230(now, 1e-5, 30.0, 1, 120.0))
+            assertNull(h.activePickCapSol9462(mint, now))
+            val old = requireNotNull(h.evidence9230(mint, now)?.hunterPick)
+            h.pickForTest9230(mint, RunnerHunter9230.Pick9230(now, 1e-5, 22.0, 1, 160.0))
+            assertEquals(160.0, h.activePickCapSol9462(mint, now)!!, 0.0)
+            assertEquals(22.0, h.fireRecord9230(mint, now)!!, 0.0)
+            assertEquals(false, h.bandAnswer9230(old, mint, 1e-5, now))
+        } finally { h.resetForTest9230() }
+    }
+
     @Test fun pairedPicksArmOnlyOnTheirOwnProvenRecord() {
         RunnerHunter9230.resetForTest9230()
         assertFalse(RunnerHunter9230.pairedProves9231(59, 20.0, 1.0))

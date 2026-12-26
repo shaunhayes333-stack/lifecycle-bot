@@ -45,6 +45,30 @@ class Aate9649SecondWaveTest {
         } finally { LaunchPrints8942.listener8942 = null; LaunchPrints8942.resetForTest8942() }
     }
 
+    @Test fun minuteBoundaryAndBudgetDoNotEraseDemand() {
+        val w = LaunchPrints8942.Rolling9649()
+        val start = 1_798_212_727_000L
+        assertEquals(0L, w.add(start))
+        for (i in 0..17) assertEquals(0L, w.add(start + 50000L + 500L*i))
+        assertEquals(0L, w.add(start + 61000L))
+        // 20 recent prints, despite the older isolated print starting a previous window.
+        assertEquals(start + 62000L, w.add(start + 62000L))
+        // No budget at the threshold. Next print must still find this wave.
+        val ready = w.add(start + 63000L)
+        assertEquals(start + 63000L, ready)
+        assertEquals(1, w.accepted(ready))
+        assertEquals(0L, w.add(start + 64000L))
+        assertEquals(0L, w.add(start + 100L))
+    }
+
+    @Test fun theTwentiethTradeAtSixtySecondsCountsButNotAfter() {
+        for (extra in 0L..1L) {
+            val w = LaunchPrints8942.Rolling9649()
+            for (i in 0..18) assertEquals(0L, w.add(1000L + i*100L))
+            assertEquals(if (extra == 0L) 61000L else 0L, w.add(61000L + extra))
+        }
+    }
+
     @Test fun theWakeUsesTheMilestonesOwnPath() {
         val svc = java.io.File("src/main/kotlin/com/lifecyclebot/engine/BotService.kt").readText()
         assertTrue(svc.contains("""fastLaneEvaluate7277(mint, ConfigStore.load(applicationContext), "LAUNCH_PRINTS_8942_${'$'}n", onceKey = "${'$'}mint|8942|${'$'}n")"""))

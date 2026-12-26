@@ -57,7 +57,7 @@ object NetworkSignalAutoBuyer {
         val requireAIConfirmation: Boolean = true,   // Require AI layer approval
     )
     
-    private var config = AutoBuyerConfig()
+    @Volatile private var config = AutoBuyerConfig()
     
     // ═══════════════════════════════════════════════════════════════════════════
     // STATE
@@ -205,7 +205,17 @@ object NetworkSignalAutoBuyer {
     // SIGNAL VALIDATION
     // ═══════════════════════════════════════════════════════════════════════════
     
+    private fun currentPaperReport(signal: CollectiveLearning.NetworkSignal): Boolean {
+        val snapshot = config
+        return com.lifecyclebot.v3.scoring.HiveEvidence.paperObservation(
+            signal.mode, snapshot.paperModeOnly, snapshot.useLeverage,
+            com.lifecyclebot.engine.RuntimeModeAuthority.isPaper(), signal.id,
+            signal.timestamp, signal.expiresAt, System.currentTimeMillis()) &&
+            CollectiveIntelligenceAI.isCurrentReport(signal)
+    }
+
     private fun isSignalActionable(signal: CollectiveLearning.NetworkSignal): Boolean {
+        if (!currentPaperReport(signal)) return false
         // Check signal type
         val isAllowedType = when (signal.signalType) {
             "MEGA_WINNER" -> config.autoBuyMegaWinners
@@ -246,6 +256,7 @@ object NetworkSignalAutoBuyer {
         ErrorLogger.info(TAG, "📡 Evaluating signal: ${signal.symbol} (${signal.signalType}) " +
             "PnL=${signal.pnlPct.toInt()}% | Acks=${signal.ackCount}")
         
+        if (!currentPaperReport(signal)) return false
         // Optional: AI layer confirmation
         if (config.requireAIConfirmation) {
             val aiApproved = getAILayerApproval(signal)
@@ -257,7 +268,8 @@ object NetworkSignalAutoBuyer {
         
         // Determine execution method
         return if (config.useLeverage) {
-            executeLeveragedBuy(signal)
+            // No network report has verified execution provenance for leverage.
+            false
         } else {
             executeSpotBuy(signal)
         }
@@ -276,32 +288,8 @@ object NetworkSignalAutoBuyer {
             val hasPositive = CollectiveIntelligenceAI.hasPositiveNetworkSignal(signal.mint)
             if (!hasPositive) return false
 
-            // V5.0.6872 §THE_NETWORK_COULD_READ_CORROBORATION_BUT_NEVER_WRITE_IT —
-            // CollectiveLearning.acknowledgeSignal() had ZERO callers, so ack_count
-            // stayed 0 on every network_signals row forever. Two things depended on
-            // it and both were dead:
-            //
-            //   getNetworkBoostForMint adds `(ackCount * 2)` capped at +10 for a
-            //   MEGA_WINNER and +8 for a HOT_TOKEN, so a token ten instances had
-            //   independently confirmed scored exactly the same as one only its
-            //   broadcaster ever saw. The whole point of a network is that
-            //   corroboration means something.
-            //
-            //   Worse, the HOT_TOKEN branch below requires `ackCount >= 2`. With
-            //   ack_count pinned at 0 that condition can never be true, so EVERY
-            //   HOT_TOKEN signal was rejected by every instance in the network,
-            //   permanently. And because acknowledgement would only ever have
-            //   happened on execution, it was a deadlock even in principle: no
-            //   instance could be the first to act, so no ack could ever be written,
-            //   so no instance could ever act.
-            //
-            // The deadlock is why the ack belongs HERE and not after a fill. An ack
-            // means "I have independently looked at this and I agree" — this
-            // instance's own blacklist and collective-sentiment checks have just
-            // passed on the broadcaster's mint. That is corroboration whether or not
-            // our wallet, size or cooldown gates then permit a buy, and it is what
-            // makes the count meaningful to everyone else. Deduped per signal id so
-            // a single instance cannot inflate it across 15-second rescans.
+            // One attempt per report. An uncertain write is not retried because
+            // this schema cannot attest a unique acknowledgement after a timeout.
             if (ackedSignals6872.putIfAbsent(signal.id, System.currentTimeMillis()) == null) {
                 if (ackedSignals6872.size > 4096) {
                     try {
@@ -313,9 +301,9 @@ object NetworkSignalAutoBuyer {
                 // same way line ~427 already dispatches its collective write.
                 CoroutineScope(Dispatchers.IO + com.lifecyclebot.engine.AllocOwner9462.of("NetworkSignalAutoBuyer")).launch {
                     try {
-                        CollectiveLearning.acknowledgeSignal(signal.id)
-                        com.lifecyclebot.engine.PipelineHealthCollector
-                            .labelInc("NETWORK_SIGNAL_ACKNOWLEDGED_6872")
+                        val saved = currentPaperReport(signal) && CollectiveLearning.acknowledgeSignal(signal.id)
+                        com.lifecyclebot.engine.PipelineHealthCollector.labelInc(
+                            if (saved) "NETWORK_SIGNAL_ACKNOWLEDGED_6872" else "NETWORK_SIGNAL_ACK_UNCONFIRMED")
                     } catch (_: Throwable) {}
                 }
             }
@@ -352,13 +340,16 @@ object NetworkSignalAutoBuyer {
                 return false
             }
             
+            // Never reinterpret a queued paper observation across a mode change.
+            val snapshot = config
+            if (!snapshot.paperModeOnly || snapshot.useLeverage || !currentPaperReport(signal)) return false
             // Use existing Executor to queue a buy
             val success = executor.queueNetworkSignalBuy(
                 mint = signal.mint,
                 symbol = signal.symbol,
                 sizePct = config.positionSizePct,
                 reason = "Auto-buy: ${signal.signalType} from network (${signal.ackCount} acks)",
-                isPaper = config.paperModeOnly,
+                isPaper = snapshot.paperModeOnly,
             )
             
             if (success) {

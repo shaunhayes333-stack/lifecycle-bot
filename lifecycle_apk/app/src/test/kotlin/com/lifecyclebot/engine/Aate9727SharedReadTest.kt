@@ -22,6 +22,36 @@ class Aate9727SharedReadTest {
     private fun fresh(q: TradeTape8100.TapeBuf9652, now: Long, w: Long): List<TradeTape8100.Print8128> =
         t.printsOf9211(ArrayDeque((0 until q.size).map { q.materialize(it) }), now, w)
 
+    @Test fun laterPoolCannotHideCurrentDemandOrSurviveClockRewind() {
+        val q = TradeTape8100.TapeBuf9652()
+        val pools = com.lifecyclebot.engine.truth.MintInterner9650
+        val a = pools.intern("curve-prefix"); val b = pools.intern("amm-after")
+        for (at in 1000L..3000L step 1000L) q.insertOrdered(at,1.0,1.0,true,false,0,a,at,1.0,false,true)
+        q.insertOrdered(4000L,2.0,5.0,false,false,0,b,4000L,1.0,false,true)
+        for (now in listOf(3999L,4000L,3999L)) {
+            val count = if (now < 4000L) 3 else 1
+            assertEquals(count, t.printsOf9211(q,now,60000L).size)
+            assertEquals(count, t.observedOf9211(q,now,60000L).size)
+            assertEquals(count, t.executedCountOf9211(q,now,60000L))
+            assertEquals(if (count == 3) 3.0 else 5.0, t.executedSolOf9352(q,now,60000L),0.0)
+            val wave = com.lifecyclebot.engine.truth.ChartDirection9607.waveOf9735(q,now,60000L,0.75)
+            assertEquals(if (count == 3) 3 else 0, wave.buys)
+        }
+    }
+
+    @Test fun noForwardPriceInPlanOrRewoundCache() {
+        val mark = com.lifecyclebot.engine.truth.MarkBars7948
+        val mint = "causalClockFixture"
+        mark.note7948(mint,1.0,120000L); mark.note7948(mint,2.0,180000L)
+        assertEquals(1.0,mark.bars7948(mint,179999L,120000L).single().close,0.0)
+        val pts = listOf(120000L,180000L).map { com.lifecyclebot.data.Candle(it,it/60000.0,0.0,0.0,0.0) }
+        assertEquals(2.0,com.lifecyclebot.engine.truth.TradePlan7739.minuteBars9718(pts,179999L).single().close,0.0)
+        DecisionAnswers9727.decide(mint) {
+            fun ask(at: Long) = DecisionAnswers9727.of(DecisionAnswers9727.Metric.ENTRY_BARS,mint,atMs=at) { at }
+            assertEquals(180000L,ask(180000L)); assertEquals(179999L,ask(179999L))
+        }
+    }
+
     @Test fun aSharedTapeReadIsAlwaysTheFreshReadAsTheTapeAndTheClockMove() {
         var compared = 0
         for (seed in 1L..25L) {

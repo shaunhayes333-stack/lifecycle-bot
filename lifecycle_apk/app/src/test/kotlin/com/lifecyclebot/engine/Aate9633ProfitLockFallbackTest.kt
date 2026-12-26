@@ -8,9 +8,9 @@ import java.io.File
 
 class Aate9633ProfitLockFallbackTest {
     @Test fun aPositionThatPeakedAt93IsLockedWithoutTheVerifiedView() {
-        // Frdrpr: peak +93 %, banked -51 %. The floor arms at max(40 % of 93, the 65 %-of-peak-price trail) = +37.2 %.
+        // Frdrpr: peak +93 %, banked -51 %. The floor arms at 65 % of the peak gain (V5.0.9742; was 40 %) = +60.45 %.
         val c = GreenFloor8363.fallbackComparison9633(1.0, 1.30, 2_000L, 93.0, 6.0)!!
-        assertEquals(37.2, c.floorPct, 1e-9)
+        assertEquals(60.45, c.floorPct, 1e-9)
         assertEquals(30.0, c.currentPct, 1e-9)
         assertTrue("at +30 % it sells, it does not ride to -51 %", c.currentPct <= c.floorPct)
     }

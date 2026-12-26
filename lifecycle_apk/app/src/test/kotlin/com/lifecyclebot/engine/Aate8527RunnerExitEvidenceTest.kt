@@ -16,6 +16,18 @@ import java.net.SocketTimeoutException
 
 /** Real exit-state regressions: retain proved peaks, reject late mark rollback, bound only unsigned quotes. */
 class Aate8527RunnerExitEvidenceTest {
+    @Test fun noSleepOrRetryAfterTheOriginalClockIsSpent() {
+        val start = 1_000_000_000L
+        ExitQuoteBudget7863.begin(start).use {
+            assertTrue(ExitQuoteBudget7863.canRetry(300, start + 4_699_000_000L))
+            assertFalse(ExitQuoteBudget7863.canRetry(300, start + 4_700_000_000L))
+            ExitQuoteBudget7863.begin(start + 4_990_000_000L).use {
+                assertFalse(ExitQuoteBudget7863.canRetry(0, start + 5_000_000_000L))
+            }
+        }
+        assertNull(ExitQuoteBudget7863.leftMs9116(start))
+    }
+
     @Before fun resetState() {
         Cpa.resetForTest()
         PositionExcursion8082.clearForTest()
@@ -209,8 +221,9 @@ class Aate8527RunnerExitEvidenceTest {
         assertTrue(held.substringAfter("fun rememberStopQuote8521(").substringBefore("fun take8189(")
             .contains("publish8527(mint, q)"))
         val ex = src("engine/Executor.kt")
-        val ladder = ex.substringAfter("val quoteLadderDeadline7863 =").substringBefore("val jupiterQuoteUnavailable =")
-        assertTrue(ladder.contains("ExitQuoteBudget7863.begin(budgetMs = 6_000L)"))
+        val ladder = ex.substringAfter("val quoteLadderStart7863 =").substringBefore("val jupiterQuoteUnavailable =")
+        assertTrue(ladder.contains("ExitQuoteBudget7863.begin(quoteLadderStart7863)"))
+        assertTrue(ladder.contains("if (!com.lifecyclebot.network.ExitQuoteBudget7863.canRetry(300L)) break@jupiterLadder7228"))
         assertTrue(ladder.contains("finally { quoteBudget8527.close() }"))
         assertTrue(ladder.indexOf("ExitQuoteBudget7863.begin(") < ladder.indexOf("jupiterLadder7228@ for"))
         assertTrue(ladder.indexOf("getQuoteWithSlippageGuard(") < ladder.indexOf("quoteBudget8527.close()"))

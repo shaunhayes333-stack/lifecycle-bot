@@ -247,7 +247,12 @@ object ErrorLogger {
         return slot
     }
 
-    private class Pending8818(val ts: Long, val level: Level, val component: String, val msg: String, val throwable: Throwable?, val sid: String)
+    private class Pending8818(val ts: Long, val level: Level, val component: String, val msg: String, var throwable: Throwable?, val sid: String) {
+        // Only the drain thread owns the row after polling. Do not keep the
+        // whole exception graph alive until the SQLite transaction commits.
+        var stack: String? = null
+    }
+    private val failedStacks = AtomicLong()
     private val queue8818 = java.util.concurrent.ConcurrentLinkedQueue<Pending8818>()
     private val flushPosted8818 = java.util.concurrent.atomic.AtomicBoolean(false)
     private const val TRIM_EVERY_8818 = 1_000
@@ -288,6 +293,16 @@ object ErrorLogger {
                         Level.CRASH -> android.util.Log.e(tag, "CRASH: ${p.msg}", p.throwable)
                     }
                 } catch (_: Throwable) {}
+                try {
+                    p.stack = p.throwable?.let(Diagnostics9644::stackPrefix)
+                } catch (ex: Exception) {
+                    // A custom stack renderer can throw. Preserve its row, flag
+                    // the missing trace and keep unrelated rows in this batch.
+                    failedStacks.incrementAndGet()
+                    p.stack = "[stack unavailable: ${ex.javaClass.name}]".take(2000)
+                } finally {
+                    p.throwable = null
+                }
             }
             try {
                 database.beginTransaction()
@@ -300,7 +315,7 @@ object ErrorLogger {
                     )
                     try {
                         for (p in batch) writeToDb9644(insert9644, p.ts, p.level.name, p.component, p.msg,
-                            p.throwable?.let(Diagnostics9644::stackPrefix), p.sid)
+                            p.stack, p.sid)
                     } finally { insert9644.close() }
                     database.setTransactionSuccessful()
                 } finally { database.endTransaction() }
@@ -348,7 +363,7 @@ object ErrorLogger {
     fun statusLine8818(): String =
         "errorLog8818[rows=${rowsWritten8818.get()} transactions=${batches8818.get()} trims=${trims8818.get()} " +
             "infoHeld9732=${infoHeld9732.get()} droppedUnderPressure=${droppedUnderPressure.get()} droppedHard8821=${droppedHard8821.get()} " +
-            "failedRows9645=${failedRows9645.get()} cancelledRows9645=${cancelledRows9645.get()} " +
+            "failedRows9645=${failedRows9645.get()} failedStacks=${failedStacks.get()} cancelledRows9645=${cancelledRows9645.get()} " +
             "droppedCrash9644=${droppedCrash9644.get()} pending=${pendingWrites.get()} pendingCrash9644=${pendingCrash9644.get()} " +
             "top8821=${byComponent8821.entries.map { it.key to it.value.get() }.sortedByDescending { it.second }.take(8).joinToString(",") { "${it.first}:${it.second}" }} " +
             "rule=queued rows written in one transaction (rows wait up to ${FLUSH_WAIT_MS_8863}ms for each other; errors and $FLUSH_NOW_ROWS_8863 waiting rows at once), " +

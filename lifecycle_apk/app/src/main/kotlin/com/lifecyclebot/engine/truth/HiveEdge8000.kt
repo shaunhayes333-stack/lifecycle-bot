@@ -99,7 +99,7 @@ object HiveEdge8000 {
     private fun storeAggregate8681(batch: List<Pair<String, DoubleArray>>) {
         if (batch.isEmpty()) return
         val r = rows()
-        r.putAggregate(batch)
+        check(r.putAggregate(batch)) { "Hive aggregate not stored" }
         invalidateNet8681()
         refreshCounts8681(r)
     }
@@ -107,7 +107,7 @@ object HiveEdge8000 {
     private fun storeUploaded8681(batch: List<Pair<String, DoubleArray>>) {
         if (batch.isEmpty()) return
         val r = rows()
-        r.putUploaded(batch)
+        check(r.putUploaded(batch)) { "Hive upload ledger not stored" }
         invalidateNet8681()
         refreshCounts8681(r)
     }
@@ -121,9 +121,11 @@ object HiveEdge8000 {
         DoubleArray(6) { i -> row[ROW_COLUMNS_8681[i]]?.toString()?.toDoubleOrNull() ?: 0.0 }
     private val ROW_COLUMNS_8681 = arrayOf("n", "s", "ss", "w", "r", "b")
 
-    @Volatile private var lastPullMs = 0L
+    @Volatile private var cursor = HiveCursor(0L, "")
+    private val lastPullMs get() = cursor.ms
     @Volatile private var lastUploadMs = 0L
-    @Volatile private var lastRunnerPullMs = 0L
+    private var runnerCursor = HiveCursor(0L, "")
+    private val runnerInFlight = java.util.concurrent.atomic.AtomicBoolean()
     @Volatile private var loaded = false
     @Volatile private var tableReady = false
     private val uploadedRows = AtomicLong(0)
@@ -236,7 +238,7 @@ object HiveEdge8000 {
 
     private fun file(): File? = com.lifecyclebot.AATEApp.appContextOrNull()?.let { File(it.filesDir, FILE) }
 
-    private fun ensureLoaded() {
+    @Synchronized private fun ensureLoaded() {
         if (loaded) return
         if (com.lifecyclebot.AATEApp.appContextOrNull() == null) return   // V5.0.8086 — no store yet: latching now made the next save replace the file with empty state
         loaded = true
@@ -246,7 +248,7 @@ object HiveEdge8000 {
             // once, in chunks, then archived beside itself (renamed, never removed).
             val legacy = file()
             if (legacy != null && legacy.exists()) migrateUploadedFile8681(r, legacy)
-            lastPullMs = maxOf(lastPullMs, r.meta(META_LAST_PULL_8681)?.toLongOrNull() ?: 0L)
+            cursor = HiveCursor.restore(r.meta(META_LAST_PULL_8681))
             if (r.uploadedCount() == 0 && r.meta(META_BASELINED_8681) == null) baselineDue8028 = true
             refreshCounts8681(r)
         } catch (_: Throwable) {}
@@ -270,21 +272,21 @@ object HiveEdge8000 {
 
     /** V5.0.8681 — the upload ledger is written row by row as it changes; only the pull cursor is saved here. */
     private fun save() {
-        try { rows().putMeta(META_LAST_PULL_8681, lastPullMs.toString()) } catch (_: Throwable) {}
+        try { rows().putMeta(META_LAST_PULL_8681, cursor.encode()) } catch (_: Throwable) {}
     }
 
     /** V5.0.8681 — where a boot page-in starts: the saved cursor when the book on disk holds the network, else the start. */
-    private fun resumeFrom8681(): Long = if (lastPullMs > 0L && aggCount8681 > 0) lastPullMs else 0L
+    private fun resumeFrom8681(): HiveCursor = if (aggCount8681 > 0) cursor else HiveCursor(0L, "")
     @Volatile private var lastPageOk8681 = false
 
     // ── sync (CollectiveLearning background loop) ──
 
     private suspend fun ensureTables(client: com.lifecyclebot.collective.TursoClient) {
         if (tableReady) return
-        client.execute("CREATE TABLE IF NOT EXISTS $EDGE_TABLE_8028 (k TEXT PRIMARY KEY, n REAL, s REAL, ss REAL, w REAL, r REAL, b REAL, updated_ms INTEGER, build TEXT)")
-        client.execute("CREATE INDEX IF NOT EXISTS ${EDGE_TABLE_8028}_upd ON $EDGE_TABLE_8028(updated_ms)")
-        client.execute("CREATE TABLE IF NOT EXISTS $RUNNER_TABLE_8028 (mint TEXT PRIMARY KEY, symbol TEXT, peak REAL, first_ms INTEGER, updated_ms INTEGER, instance TEXT, build TEXT)")
-        client.execute("CREATE INDEX IF NOT EXISTS ${RUNNER_TABLE_8028}_upd ON $RUNNER_TABLE_8028(updated_ms)")
+        check(client.execute("CREATE TABLE IF NOT EXISTS $EDGE_TABLE_8028 (k TEXT PRIMARY KEY, n REAL, s REAL, ss REAL, w REAL, r REAL, b REAL, updated_ms INTEGER, build TEXT)").success)
+        check(client.execute("CREATE INDEX IF NOT EXISTS ${EDGE_TABLE_8028}_upd ON $EDGE_TABLE_8028(updated_ms)").success)
+        check(client.execute("CREATE TABLE IF NOT EXISTS $RUNNER_TABLE_8028 (mint TEXT PRIMARY KEY, symbol TEXT, peak REAL, first_ms INTEGER, updated_ms INTEGER, instance TEXT, build TEXT)").success)
+        check(client.execute("CREATE INDEX IF NOT EXISTS ${RUNNER_TABLE_8028}_upd ON $RUNNER_TABLE_8028(updated_ms)").success)
         tableReady = true
     }
 
@@ -332,31 +334,21 @@ object HiveEdge8000 {
                     "r = r + excluded.r, b = MAX(b, excluded.b), updated_ms = excluded.updated_ms, build = excluded.build" to
                     listOf<Any?>(k, d[0], d[1], d[2], d[3], d[4], d[5], now, build8028())
             }
-            val ok = try { client.batch(stmts).all { it.success } } catch (_: Throwable) { false }
-            if (!ok) break
-            storeUploaded8681(chunk.mapNotNull { (k, _) -> local[k]?.let { k to it.copyOf() } })
-            uploadedRows.addAndGet(chunk.size.toLong())
+            val replies = client.batch(stmts)
+            // Deltas add to shared totals. Never resend a successful sibling
+            // merely because another statement in this batch was rejected.
+            val applied = chunk.filterIndexed { i, _ -> replies.getOrNull(i)?.success == true }
+            storeUploaded8681(applied.map { (k, _) -> k to local.getValue(k).copyOf() })
+            uploadedRows.addAndGet(applied.size.toLong())
+            if (applied.size != chunk.size) break
         }
-        // Pull the network's changes since the last pull.
-        val res = client.query(
-            "SELECT k, n, s, ss, w, r, b, updated_ms FROM $EDGE_TABLE_8028 WHERE updated_ms > ? ORDER BY updated_ms LIMIT $PULL_LIMIT",
-            listOf<Any?>(lastPullMs),
-        )
-        if (res.success) {
-            var maxTs = lastPullMs
-            val pulled8681 = ArrayList<Pair<String, DoubleArray>>(res.rows.size)
-            for (row in res.rows) {
-                val k = row["k"]?.toString().orEmpty()
-                if (k.isBlank()) continue
-                pulled8681 += k to rowValues8681(row)
-                maxTs = maxOf(maxTs, row["updated_ms"]?.toString()?.toDoubleOrNull()?.toLong() ?: 0L)
-            }
-            storeAggregate8681(pulled8681)
-            pulledRows.addAndGet(res.rows.size.toLong())
-            lastPullMs = maxTs
-            capAggregate8144(aggregateCapNow8144())   // V5.0.8144
-        }
-        save()
+        if (!fullPulledThisProcess8094 || !pageInFlight8505.compareAndSet(false, true)) return
+        try {
+            val (count, _) = pageIn8094(client, cursor, maxPages = 1)
+            pulledRows.addAndGet(count.toLong())
+            fullPulledThisProcess8094 = lastPageOk8681
+            if (!lastPageOk8681) return
+        } finally { pageInFlight8505.set(false) }
         // What the network proves becomes local authority.
         inherit()
         // V5.0.8862 — the install census, and the runner model's rows (a union keyed by launch, not a sum)
@@ -395,53 +387,62 @@ object HiveEdge8000 {
             // V5.0.8681 — the book survives restarts on disk: a boot resumes from its saved cursor and pages in only what
             // the network changed since (the whole network only when the book is empty).
             val from8681 = resumeFrom8681()
-            val (rows, to) = pageIn8094(client, from8681)
+            val (rows, _) = pageIn8094(client, from8681)
             // An unreachable hive (rows=0) retries the full page-in on the next sync; a resumed book that the hive
             // answered with nothing new is already current.
-            val current8681 = rows > 0 || (from8681 > 0L && lastPageOk8681)
+            val current8681 = lastPageOk8681 && (rows > 0 || from8681.ms > 0L)
             if (current8681) fullPulledThisProcess8094 = true else pageInEmpty8505.incrementAndGet()
-            lastPullMs = maxOf(lastPullMs, to)
             pulledRows.addAndGet(rows.toLong())
             try { PipelineHealthCollector.labelInc(if (rows > 0) "HIVE_FULL_PAGE_IN_AT_BOOT_8094" else "HIVE_PAGE_IN_EMPTY_8505") } catch (_: Throwable) {}
-            if (from8681 > 0L) try { PipelineHealthCollector.labelInc("HIVE_BOOK_RESUMED_FROM_DISK_8681") } catch (_: Throwable) {}
-            if (rows > 0) { save(); inherit() }
+            if (from8681.ms > 0L) try { PipelineHealthCollector.labelInc("HIVE_BOOK_RESUMED_FROM_DISK_8681") } catch (_: Throwable) {}
+            if (current8681) inherit()
         } catch (t: Throwable) {
             pageInError8505 = (t.message ?: t.javaClass.simpleName).take(80)
             try { PipelineHealthCollector.labelInc("HIVE_PAGE_IN_EXCEPTION_8505") } catch (_: Throwable) {}
         } finally { pageInFlight8505.set(false) }
     }
 
-    private suspend fun pageIn8094(client: com.lifecyclebot.collective.TursoClient, start: Long): Pair<Int, Long> {
-        var from = start
-        var rows = 0
-        var pages = 0
-        lastPageOk8681 = false
-        while (pages < 40) {
-            val res = client.query(
-                "SELECT k, n, s, ss, w, r, b, updated_ms FROM $EDGE_TABLE_8028 WHERE updated_ms > ? ORDER BY updated_ms LIMIT $PULL_LIMIT",
-                listOf<Any?>(from),
-            )
-            if (!res.success) pageInError8505 = (res.error ?: "query failed").take(80)   // V5.0.8505
-            if (res.success) lastPageOk8681 = true
-            if (!res.success || res.rows.isEmpty()) break
-            var maxTs = from
-            // V5.0.8681 — each page goes straight to the book on disk; nothing of it stays resident.
-            val page8681 = ArrayList<Pair<String, DoubleArray>>(res.rows.size)
-            for (row in res.rows) {
-                val k = row["k"]?.toString().orEmpty()
-                if (k.isBlank()) continue
-                page8681 += k to rowValues8681(row)
-                maxTs = maxOf(maxTs, row["updated_ms"]?.toString()?.toDoubleOrNull()?.toLong() ?: 0L)
-            }
-            storeAggregate8681(page8681)
-            rows += res.rows.size
-            pages++
-            capAggregate8144(aggregateCapNow8144())   // V5.0.8144 — bounded while paging, not after
+    private suspend fun pageIn8094(client: com.lifecyclebot.collective.TursoClient, start: Long) =
+        pageIn8094(client, HiveCursor(start, ""))
 
-            if (maxTs <= from || res.rows.size < PULL_LIMIT) { from = maxTs; break }
-            from = maxTs
+    private suspend fun pageIn8094(client: com.lifecyclebot.collective.TursoClient, start: HiveCursor, maxPages: Int = 40): Pair<Int, HiveCursor> {
+        var from = start
+        var count = 0
+        lastPageOk8681 = false
+        pageInError8505 = "incomplete"
+        repeat(maxPages) {
+            val res = client.query(
+                "SELECT k, n, s, ss, w, r, b, updated_ms FROM $EDGE_TABLE_8028 " +
+                    HiveCursor.WINDOW + " LIMIT $PULL_LIMIT", listOf<Any?>(from.ms, from.key)
+            )
+            if (!res.success) {
+                pageInError8505 = "query failed"
+                return count to from
+            }
+            if (res.rows.isNotEmpty()) {
+                val next = HiveCursor.after(res.rows.last())
+                check(next != from)
+                val page = res.rows.map { row ->
+                    val key = HiveCursor.after(row).key
+                    check(ROW_COLUMNS_8681.all { row[it]?.toString()?.toDoubleOrNull()?.isFinite() == true })
+                    key to rowValues8681(row)
+                }
+                // Idempotent replacements commit before the cursor. A failed
+                // write or a crash can replay this page without adding it twice.
+                storeAggregate8681(page)
+                check(rows().putMeta(META_LAST_PULL_8681, next.encode())) { "Hive cursor not stored" }
+                cursor = next
+                from = next
+                count += page.size
+                capAggregate8144(aggregateCapNow8144())
+            }
+            if (res.rows.size < PULL_LIMIT) {
+                lastPageOk8681 = true
+                pageInError8505 = "-"
+                return count to from
+            }
         }
-        return rows to from
+        return count to from
     }
 
     /**
@@ -452,14 +453,17 @@ object HiveEdge8000 {
     suspend fun boost8001(client: com.lifecyclebot.collective.TursoClient): String {
         ensureLoaded()
         ensureTables(client)
-        val (rows, from) = pageIn8094(client, 0L)
-        fullPulledThisProcess8094 = true
-        lastPullMs = maxOf(lastPullMs, from)
-        pulledRows.addAndGet(rows.toLong())
-        save()
-        val got = inherit()
-        try { PipelineHealthCollector.labelInc("HIVE_BOOST_8001") } catch (_: Throwable) {}
-        return "Hive brain: $aggCount8681 shared keys ($rows rows read) — inherited $got"
+        if (!pageInFlight8505.compareAndSet(false, true)) return "Hive download already in progress"
+        try {
+            fullPulledThisProcess8094 = false
+            val (rows, _) = pageIn8094(client, 0L)
+            pulledRows.addAndGet(rows.toLong())
+            if (!lastPageOk8681 || rows == 0) return "Hive download incomplete ($rows rows). Retry pending"
+            fullPulledThisProcess8094 = true
+            val got = inherit()
+            try { PipelineHealthCollector.labelInc("HIVE_BOOST_8001") } catch (_: Throwable) {}
+            return "Hive brain: $aggCount8681 shared keys ($rows rows read) — inherited $got"
+        } finally { pageInFlight8505.set(false) }
     }
 
     // ── runner signals ──
@@ -477,7 +481,11 @@ object HiveEdge8000 {
 
     /** Every minute: broadcast this instance's runners, pull everyone else's into intake. */
     suspend fun fastSync8000(client: com.lifecyclebot.collective.TursoClient, instanceId: String) {
-        if (instanceId.isBlank()) return
+        if (instanceId.isBlank() || !runnerInFlight.compareAndSet(false, true)) return
+        try { exchangeRunners(client, instanceId) } finally { runnerInFlight.set(false) }
+    }
+
+    private suspend fun exchangeRunners(client: com.lifecyclebot.collective.TursoClient, instanceId: String) {
         ensureTables(client)
         if (!fullPulledThisProcess8094) bootPageIn8505(client)   // V5.0.8505
         val now = System.currentTimeMillis()
@@ -488,30 +496,43 @@ object HiveEdge8000 {
                     "ON CONFLICT(mint) DO UPDATE SET peak = MAX(peak, excluded.peak), updated_ms = excluded.updated_ms, build = excluded.build" to
                     listOf<Any?>(m, t.first.take(24), t.second, t.third, now, instanceId, build8028())
             }
-            if (try { client.batch(stmts).all { it.success } } catch (_: Throwable) { false }) {
-                send.forEach { pendingRunners.remove(it.key, it.value) }
-                runnersSent.addAndGet(send.size.toLong())
+            val replies = client.batch(stmts)
+            if (replies.size == send.size) send.forEachIndexed { index, item ->
+                if (replies[index].success) {
+                    pendingRunners.remove(item.key, item.value)
+                    runnersSent.incrementAndGet()
+                }
             }
         }
-        val since = maxOf(lastRunnerPullMs, now - RUNNER_PULL_WINDOW_MS)
+        val start = runnerCursor.takeIf { it.ms >= now - RUNNER_PULL_WINDOW_MS }
+            ?: HiveCursor(now - RUNNER_PULL_WINDOW_MS, "")
         val res = client.query(
-            "SELECT mint, symbol, peak, updated_ms FROM $RUNNER_TABLE_8028 WHERE updated_ms > ? AND instance != ? ORDER BY updated_ms DESC LIMIT 50",
-            listOf<Any?>(since, instanceId),
+            "SELECT mint, symbol, peak, updated_ms FROM $RUNNER_TABLE_8028 WHERE (updated_ms, mint) > (?, ?) AND updated_ms <= ? AND instance != ? ORDER BY updated_ms, mint LIMIT 50",
+            listOf<Any?>(start.ms, start.key, now, instanceId),
         )
-        lastRunnerPullMs = now
-        if (!res.success) return
+        if (!res.success) {
+            PipelineHealthCollector.labelInc("HIVE_RUNNER_PULL_FAILED_8000")
+            return
+        }
         for (row in res.rows) {
-            val mint = row["mint"]?.toString().orEmpty()
-            if (mint.length < 30 || runnerSeen.putIfAbsent("PULL|$mint", now) != null) continue
-            val sym = row["symbol"]?.toString().orEmpty().ifBlank { mint.take(6) }
-            try {
-                com.lifecyclebot.engine.TokenMergeQueue.enqueue(
-                    mint = mint, symbol = sym, scanner = "HIVE_RUNNER_8000",
-                    laneAffinity = setOf("SHITCOIN", "MOONSHOT", "EXPRESS"),
-                )
+            val next = HiveCursor.after(row, "mint")
+            val mint = next.key
+            val id = "PULL|$mint"
+            if (mint.length in 32..44 && runnerSeen.putIfAbsent(id, now) == null) {
+                val sym = row["symbol"]?.toString().orEmpty().ifBlank { mint.take(6) }
+                try {
+                    com.lifecyclebot.engine.TokenMergeQueue.enqueue(
+                        mint = mint, symbol = sym, scanner = "HIVE_RUNNER_8000",
+                        laneAffinity = setOf("SHITCOIN", "MOONSHOT", "EXPRESS"),
+                    )
+                } catch (failure: Throwable) {
+                    runnerSeen.remove(id, now)
+                    throw failure
+                }
                 runnersPulled.incrementAndGet()
                 PipelineHealthCollector.labelInc("HIVE_RUNNER_INTAKE_8000")
-            } catch (_: Throwable) {}
+            }
+            runnerCursor = next
         }
         if (runnerSeen.size > 10_000) runnerSeen.entries.removeIf { now - it.value > 24L * 3_600_000L }
     }

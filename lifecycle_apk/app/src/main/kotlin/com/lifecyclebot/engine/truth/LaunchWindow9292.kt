@@ -221,7 +221,7 @@ internal object LaunchWindow9292 {
         for (i in emitted) {
             val line = logs[i]
             if (!line.startsWith("Program data: vdt/007m")) continue
-            val ev = ChainLaunchFeed8179.decodeTradeEventLine8179(line) ?: return false
+            val ev = ChainLaunchFeed8179.openingTrade(line) ?: return false
             if (ev.mint != mint) continue
             matchedTrade = true
             if (!ev.isBuy || ev.user == creator) continue

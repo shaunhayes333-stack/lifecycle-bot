@@ -37,6 +37,11 @@ class Aate9645ProtectionProofTest {
             assertFalse(PositionProof8189.freshForFloor(p, q.copy(observedAtMs = now + 1), now))
             assertFalse(PositionProof8189.freshForFloor(p, q.copy(positionId8521 = ""), now))
             assertFalse(PositionProof8189.freshForFloor(p, q.copy(positionId8521 = "reentry"), now))
+            assertFalse(PositionProof8189.freshForFloor(p, q.copy(lotId9496 = ""), now))
+            val background = HeldExitQuote8189.Quote8189(q.priceUsd, q.observedAtMs, q.rawQty, q.proceedsSol,
+                lotId9496 = p.positionId, openedAt9496 = p.openedAtMs, scale9496 = p.quantityScale)
+            assertTrue(PositionProof8189.freshForFloor(p, background, now))
+            assertFalse(PositionProof8189.freshForFloor(p, background.copy(positionId8521 = p.positionId), now))
             assertFalse(PositionProof8189.freshForFloor(p, q.copy(proceedsSol = Double.NaN), now))
             assertFalse(PositionProof8189.freshForFloor(p, q.copy(rawQty = q.rawQty.shiftRight(2)), now))
             val reason = "COINEXIT_9452_RUNNER_BANK_TAKE_PROFIT_9499_123_1"

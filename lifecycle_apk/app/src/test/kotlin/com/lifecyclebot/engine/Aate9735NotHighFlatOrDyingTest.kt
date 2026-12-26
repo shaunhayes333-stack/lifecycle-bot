@@ -2,6 +2,7 @@ package com.lifecyclebot.engine
 
 import com.lifecyclebot.engine.truth.ChartDirection9607
 import com.lifecyclebot.engine.truth.LaneAuthority8577
+import com.lifecyclebot.engine.truth.TradeTape8100
 import com.lifecyclebot.engine.truth.TradeTape8100.Print8128
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -15,8 +16,22 @@ class Aate9735NotHighFlatOrDyingTest {
     private val cd = ChartDirection9607
     private val now = 1_798_207_298_000L
     private fun p(agoS: Long, px: Double, sol: Double, buy: Boolean) = Print8128(now - agoS * 1_000L, px, sol, buy)
+    private fun tape(prints: List<Print8128>) = TradeTape8100.TapeBuf9652().also { q ->
+        prints.forEach { q.insertOrdered(it.atMs, it.priceSol, it.sol, it.isBuy, it.priceOnly, 0, 0, it.atMs, 0.0, false, false) }
+    }
     private fun wait(prints: List<Print8128>, life: Double = Double.NaN, flowMs: Long = cd.LAUNCH_FLOW_MS_9735) =
-        cd.waveWait9735(cd.waveOf9735(prints, now, flowMs), life)
+        cd.waveWait9735(cd.waveOf9735(tape(prints), now, flowMs, life), life)
+
+    /** 5.0.9735's reading, over a copied list: the answer every later reading has to give. */
+    private fun waitOf9735(prints: List<Print8128>, life: Double, flowMs: Long): String? {
+        val flow = prints.filter { !it.priceOnly && it.sol > 0.0 && it.atMs <= now && now - it.atMs <= flowMs }
+        if (flow.count { it.isBuy } < 3) return cd.NO_BUYERS_REASON_9735
+        if (flow.filter { it.isBuy }.sumOf { it.sol } <= flow.filter { !it.isBuy }.sumOf { it.sol }) return cd.SELLERS_REASON_9735
+        val seen = prints.filter { it.atMs <= now && now - it.atMs <= 3_900_000L }.map { it.priceSol }
+        val at = seen.indices.maxByOrNull { seen[it] } ?: return null
+        val top = seen.last() / seen[at] > 0.95 && 1.0 - seen.drop(at).minOf { it } / seen[at] < 0.10
+        return if (top && !(life.isFinite() && life <= 0.95)) cd.TOP_REASON_9735 else null
+    }
 
     @Test fun aCoinNobodyIsBuyingIsNotBought() {
         assertEquals("E29Nt8: no trade on the tape", cd.NO_BUYERS_REASON_9735, wait(emptyList()))
@@ -50,6 +65,60 @@ class Aate9735NotHighFlatOrDyingTest {
         assertNull(wait(slow, flowMs = cd.OLDER_FLOW_MS_9735))
     }
 
+    @Test fun theLighterReadGivesTheSameAnswer() {
+        val r = java.util.Random(9737L)
+        val seen = HashMap<String?, Int>()
+        repeat(20_000) { k ->
+            var px = 1.0; var at = now - (r.nextInt(4_500) * 1_000L)
+            val prints = ArrayList<Print8128>()
+            repeat(r.nextInt(60)) {
+                px *= 1.0 + (r.nextDouble() - 0.46) * 0.12
+                at += r.nextInt(if (k % 2 == 0) 4_000 else 200_000)
+                val quote = r.nextInt(6) == 0
+                prints.add(Print8128(at, px, if (quote) 0.0 else r.nextInt(300) / 100.0, !quote && r.nextInt(5) > 1, priceOnly = quote))
+            }
+            val life = when (r.nextInt(3)) { 0 -> Double.NaN; 1 -> 0.5 + r.nextDouble() * 0.5; else -> 1.0 }
+            val flowMs = if (r.nextBoolean()) cd.LAUNCH_FLOW_MS_9735 else cd.OLDER_FLOW_MS_9735
+            val want = waitOf9735(prints, life, flowMs)
+            assertEquals("case $k", want, wait(prints, life, flowMs))
+            seen[want] = (seen[want] ?: 0) + 1
+        }
+        assertEquals("every answer was reached: $seen", 4, seen.count { it.value > 200 })
+    }
+
+    @Test fun previousDirectionClearCannotEraseCurrentFlow() {
+        // 9736 report line 1611: D4wKoM at 120s, [60,120] only. No price path inferred.
+        val thin = ChartDirection9607.Wave9735(1, 0.03, 1.88, Double.NaN, Double.NaN)
+        assertEquals(cd.NO_BUYERS_REASON_9735, cd.recheck9735(null, cd.waveWait9735(thin, Double.NaN)))
+        // Same mint, first 60s (four disjoint buckets), sellers behind. Unknown high is not a fake price.
+        val demand = ChartDirection9607.Wave9735(51, 79.98, 66.34, Double.NaN, Double.NaN)
+        assertNull(cd.recheck9735(null, cd.waveWait9735(demand, Double.NaN)))
+        assertEquals(cd.RED_REASON_9607, cd.recheck9735(cd.RED_REASON_9607, null))
+        for (why in listOf(cd.TOP_REASON_9735, cd.SELLERS_REASON_9735, cd.NO_BUYERS_REASON_9735))
+            assertEquals(why, cd.recheck9735(null, why))
+    }
+
+    /** V5.0.9742 — "stalled at its high" passes a launch door, so it may not hide that nobody is buying. 26 Dec, 5.0.9739. */
+    @Test fun aStalledLaunchStillNeedsBuyers() {
+        // DkTQGi (Gemini): 4 trades in its life, 2 of them buys (0.04 SOL), flat; bought at 31 s; creator price gone at 38 s; -52.0 %.
+        // The two buys are both put before the buy here, which is the reading kindest to the coin.
+        val gemini = wait(listOf(p(31, 1.0, 0.02, true), p(5, 1.0, 0.02, true)), life = 1.0)
+        assertEquals(cd.NO_BUYERS_REASON_9735, gemini)
+        val now9742 = cd.recheck9735(cd.HIGH_REASON_9607, gemini)
+        assertEquals(cd.NO_BUYERS_REASON_9735, now9742)
+        assertFalse("the launch door does not pass it", LaneAuthority8577.fireAdvisory9025(now9742))
+        assertEquals(cd.SELLERS_REASON_9735, cd.recheck9735(cd.HIGH_REASON_9607, cd.SELLERS_REASON_9735))
+        // A launch holding at its high with buyers ahead keeps R20's pass, topped or not.
+        assertEquals(cd.HIGH_REASON_9607, cd.recheck9735(cd.HIGH_REASON_9607, null))
+        assertEquals(cd.HIGH_REASON_9607, cd.recheck9735(cd.HIGH_REASON_9607, cd.TOP_REASON_9735))
+        assertTrue(LaneAuthority8577.fireAdvisory9025(cd.HIGH_REASON_9607))
+        // RED stays RED and is not read twice.
+        assertEquals(cd.RED_REASON_9607, cd.recheck9735(cd.RED_REASON_9607, cd.NO_BUYERS_REASON_9735))
+        assertTrue(cd.readsWave9742(null)); assertTrue(cd.readsWave9742(cd.HIGH_REASON_9607)); assertFalse(cd.readsWave9742(cd.RED_REASON_9607))
+        assertTrue(File("src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt").readText()
+            .contains("val wave = if (readsWave9742(direction)) waveOfCoin9735("))
+    }
+
     @Test fun noDoorWalksPastIt() {
         for (r in listOf(cd.NO_BUYERS_REASON_9735, cd.SELLERS_REASON_9735, cd.TOP_REASON_9735)) {
             val full = "CANDIDATE_ADMISSION_8136_$r"
@@ -59,6 +128,7 @@ class Aate9735NotHighFlatOrDyingTest {
         }
         val src = File("src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt").readText()
         assertTrue(src.contains("val unheld = wait9607(read, share, pastFirstHour = old) ?: waveWait"))
-        assertTrue(src.contains("?: waveWait?.takeIf { it == SELLERS_REASON_9735 || clearedAgo !in 0L..CLEAR_HOLD_MS_9609 }"))
+        assertTrue(src.contains("val reason = recheck9735(direction, waveWait)"))
+        assertFalse("no copy of the tape per admission", src.contains("observedPrints8287("))
     }
 }

@@ -1216,6 +1216,10 @@ object TradeHistoryStore {
             }
             journalRevision7343.get() to latestBuyByMintCache9306.generation()
         }
+        // Use the incoming proof. A reason normalized for display is not a fill.
+        if (WalletReadWindow.settled(trade.mode, trade.side, trade.proofState, historicalProjection9528)) {
+            try { WalletManager.onSettledWalletLeg() } catch (_: Exception) {}
+        }
         // V5.0.7948 — journal coverage: this canonical LIVE buy now has its BUY row.
         if (tradeToStore.side.equals("BUY", true) && tradeToStore.mode.equals("live", true)) {
             try { com.lifecyclebot.engine.truth.AccountingIntegrity7948.onLiveBuyJournaled7948(tradeToStore.positionId) } catch (_: Throwable) {}

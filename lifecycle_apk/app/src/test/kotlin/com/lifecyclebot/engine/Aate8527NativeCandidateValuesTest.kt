@@ -44,8 +44,10 @@ class Aate8527NativeCandidateValuesTest {
         assertEquals(82.0, p.coreRank8651(shitcoin), 0.01)
         assertEquals(76 to 74, p.coreEnsemble8527(listOf(shitcoin, moonshot), 0, 0))
         val bridge = File("src/main/kotlin/com/lifecyclebot/engine/SpecialistBrainBridge7542.kt").readText()
-        // superseded by V5.0.9663 — sorted in place
-        assertTrue(bridge.contains("s.sortByDescending { NativeCandidateValues8527.coreRank8651(it) }"))
+        assertTrue(bridge.contains("NativeCandidateValues8527.sortCoreVoters(s) { NativeCandidateValues8527.coreRank8651(it) }"))
+        val ballot = arrayListOf(moonshot, shitcoin)
+        assertArrayEquals(doubleArrayOf(82.0, 70.0), p.sortCoreVoters(ballot, p::coreRank8651)!!, 0.0)
+        assertEquals(listOf(shitcoin, moonshot), ballot)
         assertTrue(bridge.contains(".copy(firedSetup8535 = fired8651, signalAtMs8535 = now)"))
         assertTrue(bridge.contains("NativeLaneAge8521.review8521(triggered8651, ageEvidence8521)"))
     }

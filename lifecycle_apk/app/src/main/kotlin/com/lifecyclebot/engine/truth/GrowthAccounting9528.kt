@@ -86,6 +86,7 @@ internal object GrowthAccounting9528 {
                         .put("feeSol", number(event.exitFeesSol)).put("performanceFeeIncludedSol", number(event.performanceFeeSol8391))
                         .put("exitReason", event.exitReason8422).put("basisDerived", event.basisDerived8418)
                         .put("signatureRecorded", event.confirmedSignature8422.isNotBlank())
+                        .put("confirmedSignature", event.confirmedSignature8422.takeIf { it.isNotBlank() } ?: JSONObject.NULL)
                 }
                 out.append("cashLeg ").append(j.toString()).append('\n')
                 legs++
@@ -101,7 +102,7 @@ internal object GrowthAccounting9528 {
         val byLot = events.asSequence().filter { (it.mode to it.positionId) in keys }.groupBy { it.mode to it.positionId }
         // One signed live settlement cannot fund two lots. Keep both identities
         // unresolved even when one is a prior re-entry outside this report window.
-        val owners = HashMap<String, String>()
+        val owners = HashMap<String, EconomicEventSchema6464.Event>()
         val conflicts = HashSet<String>()
         for (event in events) {
             if (event.mode != "live") continue
@@ -111,9 +112,9 @@ internal object GrowthAccounting9528 {
                 is EconomicEventSchema6464.Sell -> event.confirmedSignature8422
             }
             if (signature.isBlank()) continue
-            val previous = owners.putIfAbsent(signature, event.positionId)
-            if (previous != null && previous != event.positionId) {
-                conflicts.add(previous)
+            val previous = owners.putIfAbsent(signature, event)
+            if (previous != null && (previous.positionId != event.positionId || previous.javaClass != event.javaClass)) {
+                conflicts.add(previous.positionId)
                 conflicts.add(event.positionId)
             }
         }

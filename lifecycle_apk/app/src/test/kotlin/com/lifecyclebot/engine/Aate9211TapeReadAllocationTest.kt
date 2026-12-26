@@ -29,17 +29,17 @@ class Aate9211TapeReadAllocationTest {
 
     // what the three readers computed before 9211, from the same pure rules
     private fun oldPrints(q: ArrayDeque<TradeTape8100.Trade>, now: Long, w: Long): List<TradeTape8100.Print8128> {
-        val exec = q.toList().filter { !it.priceOnly }
+        val exec = q.toList().filter { it.atMs <= now && !it.priceOnly }
         return t.sameVenue8285(exec, t.venueOf8285(exec)).filter { now - it.atMs in 0L..w }
             .map { TradeTape8100.Print8128(it.atMs, it.priceSol, it.sol, it.isBuy, it.source, it.pool) }
     }
     private fun oldObserved(q: ArrayDeque<TradeTape8100.Trade>, now: Long, w: Long): List<TradeTape8100.Print8128> {
-        val all = q.toList()
+        val all = q.toList().filter { it.atMs <= now }
         return t.sameVenue8285(all, t.venueOf8285(all)).filter { now - it.atMs in 0L..w && it.priceSol.isFinite() && it.priceSol > 0.0 }
             .map { TradeTape8100.Print8128(it.atMs, it.priceSol, if (it.priceOnly) 0.0 else it.sol, it.isBuy && !it.priceOnly, it.source, it.pool, it.priceOnly) }
     }
     private fun oldCount(q: ArrayDeque<TradeTape8100.Trade>, now: Long, w: Long): Int {
-        val exec = q.toList().filter { !it.priceOnly }
+        val exec = q.toList().filter { it.atMs <= now && !it.priceOnly }
         return t.sameVenue8285(exec, t.venueOf8285(exec)).count { now - it.atMs in 0L..w }
     }
 

@@ -347,7 +347,7 @@ object CanonicalPositionAuthority6441 {
             if (pendingOwner9527 != null) pendingEntryReservations9527.entries.removeIf {
                 positions[it.key] !== it.value.reservedPosition
             }
-            if (isDuplicate(idempotencyKey)) return MutateResult.DUPLICATE
+            if (isDuplicate(idempotencyKey, reserveEntry = true)) return MutateResult.DUPLICATE
             val canonicalMode6490 = modeOverride?.trim()?.lowercase()?.takeIf { it in setOf("paper", "live") }
                 ?: if (paperMode) "paper" else "live"
             if (pendingOwner9527 != null && (!pendingOwner9527.valid() || paperMode ||
@@ -970,6 +970,14 @@ object CanonicalPositionAuthority6441 {
                 lifecycle = newLifecycle,
                 lastMutationMs = System.currentTimeMillis(),
             )
+            // A recovery computed its basis on an immutable row outside this lock. A
+            // later top-up or slice requires a new computation, never a stale write.
+            val expected = receiptCapture8527?.expectedBefore8418
+            if (expected != null && (expected !== pos ||
+                    CanonicalPartialReceipt8527.fromApplied8527(true, pos, appliedPosition8527,
+                        idempotencyKey, soldQtyRaw, newRemaining) == null)) {
+                return MutateResult.INVARIANT_VIOLATION
+            }
             positions[positionId] = appliedPosition8527
             if (paperMode) paperCashSol.getAndUpdate { it + proceedsSol - feesSol }
             markKeyUsed(idempotencyKey)
@@ -1154,9 +1162,12 @@ object CanonicalPositionAuthority6441 {
         } finally { lock.unlock() }
     }
 
-    private fun isDuplicate(key: String): Boolean {
+    // All callers hold lock. Preserve the entry reservation even on refusal. For fills
+    // and fees only commit a key after its position update, or a failed first attempt
+    // can masquerade as a successfully applied receipt at the next checkpoint.
+    private fun isDuplicate(key: String, reserveEntry: Boolean = false): Boolean {
         if (key.isBlank()) return false
-        val prev = mutationKeys.putIfAbsent(key, System.currentTimeMillis())
+        val prev = if (reserveEntry) mutationKeys.putIfAbsent(key, System.currentTimeMillis()) else mutationKeys[key]
         if (prev != null) {
             duplicates.incrementAndGet()
             try { PipelineHealthCollector.labelInc("CANONICAL_MUTATION_DUPLICATE_6441") } catch (_: Throwable) {}
@@ -1167,6 +1178,7 @@ object CanonicalPositionAuthority6441 {
 
     private fun markKeyUsed(key: String) {
         if (key.isBlank()) return
+        mutationKeys.putIfAbsent(key, System.currentTimeMillis())
         // Trim old keys periodically.
         if (mutationKeys.size > 50_000) {
             val cutoff = System.currentTimeMillis() - 24L * 60L * 60L * 1000L
@@ -1489,6 +1501,10 @@ object CanonicalPositionAuthority6441 {
         protectiveExitScope7809("live").mapTo(HashSet()) { it.mint },
     )
 
+    /** Only the reservation for this exact pending object can supply the in-process attempt. */
+    internal fun pendingAttempt9747(row: Position): String? =
+        pendingEntryReservations9527[row.positionId]?.takeIf { it.reservedPosition === row }?.owner?.attemptId
+
     /** V5.0.7807 — outcome of [ensureProtectiveLiveOwnership7807]. */
     enum class ProtectiveOwnership7807 { ALREADY_OPEN, ALREADY_PROTECTED, ATTACHED_TO_EXISTING_ROW, CREATED, REFUSED }
 
@@ -1516,12 +1532,18 @@ object CanonicalPositionAuthority6441 {
         reason: String,
         walletRecovery8527: Boolean = false,
         holdingRead8527: WalletHoldingRead8527? = null,
+        expectedPending9747: Position? = null,
     ): ProtectiveOwnership7807 {
         if (mint.isBlank() || actualQtyRaw <= BigInteger.ONE || tokenDecimals !in 0..18) return ProtectiveOwnership7807.REFUSED
         var target7807: Position? = null
         var outcome7807 = ProtectiveOwnership7807.REFUSED
         lock.lock()
         try {
+            // A delayed lookup for a reservation cannot transfer to a sibling or create a new owner.
+            if (expectedPending9747 != null && (positions[positionIdHint] !== expectedPending9747 ||
+                    expectedPending9747.lifecycle != Lifecycle.PENDING_ENTRY || expectedPending9747.mint != mint ||
+                    expectedPending9747.mode != "live" || expectedPending9747.soldCostBasisSol != 0.0 ||
+                    expectedPending9747.realizedProceedsSol != 0.0)) return ProtectiveOwnership7807.REFUSED
             // An asynchronous receipt for a CLOSED position must never create a sibling owner.
             // Genuine post-sale residuals use wallet recovery with a new owner-account observation.
             if (positionIdHint.isNotBlank() && positions[positionIdHint]?.let {

@@ -11,7 +11,10 @@ class Aate9564RunnerDispatchTest {
         assertTrue(body.contains("if (!ownScore9561(p.score)) return"))
         assertTrue(body.contains("if (!armedProducer9465(p.receipt9465?.producer9465)) producerOutlookAdvisory9564.incrementAndGet()"))
         assertFalse(body.substringAfter("!armedProducer9465").substringBefore("if (RunnerLlm9230").contains("return"))
-        assertTrue(body.contains("if (!pairedArmed9231()) { pairedShadowPicks.incrementAndGet(); return }"))
+        val unarmed = body.substringAfter("if (!pairedArmed9231()) {").substringBefore("p.markPairedBeforeSeat()")
+        assertTrue(unarmed.contains("pairedShadowPicks.incrementAndGet()"))
+        assertTrue(unarmed.contains("return reviewClosed9499(c, closed.index)"))
+        assertFalse(unarmed.contains("dispatchPick9377("))
         assertTrue(body.contains("if (RunnerLlm9230.filters9230(mint)) { llmSkips.incrementAndGet(); return }"))
     }
 }

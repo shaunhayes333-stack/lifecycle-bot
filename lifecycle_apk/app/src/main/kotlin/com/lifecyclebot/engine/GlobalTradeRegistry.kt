@@ -1128,6 +1128,11 @@ object GlobalTradeRegistry {
      * V5.0: Promote a token from probation to watchlist.
      */
     fun promoteFromProbation(mint: String, reason: String): AddResult {
+        // V5.0.9751 — an early launch leaves probation on its own money trigger only, never on a timer, a scanner or a tick (R233)
+        if (com.lifecyclebot.engine.truth.EarlyProbation9751.holds(mint, System.currentTimeMillis())) {
+            com.lifecyclebot.engine.truth.EarlyProbation9751.spare()
+            return AddResult(false, "EARLY_PROBATION_9751", probation = true)
+        }
         val entry = probation.remove(mint) ?: return AddResult(false, "NOT_IN_PROBATION")
         // V5.0.7868 — the same ownership barrier addToWatchlist enforces: a held
         // mint belongs to the held supervisor, never back in discovery (5.0.7866/7
@@ -1252,6 +1257,7 @@ object GlobalTradeRegistry {
 
         for ((mint, entry) in probation) {
             val elapsed = now - entry.addedAt
+            if (com.lifecyclebot.engine.truth.EarlyProbation9751.holds(mint, now)) continue   // V5.0.9751
 
             // V5.9.1328 — ROOT FIX E: TIMEOUT must not auto-reject.
             // Under Train-First doctrine, cold mints with no oracle price

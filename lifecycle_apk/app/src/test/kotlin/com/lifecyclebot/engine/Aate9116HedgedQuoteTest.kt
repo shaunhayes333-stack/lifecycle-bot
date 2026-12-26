@@ -51,8 +51,10 @@ class Aate9116HedgedQuoteTest {
         val j = src("network/JupiterApi.kt")
         val hedge = j.indexOf("val won = QuoteHedge9116.race9116(")
         assertTrue("the hedge runs before the serial exit path", hedge in 0 until j.indexOf("// V5.0.7314 — EXITS GO v6 + HELIUS SENDER FIRST."))
-        assertTrue(j.contains("val left9116 = ExitQuoteBudget7863.leftMs9116()"))
-        assertTrue(j.contains("try { return if (scoped9116) ExitHttpScope7314.run { f() } else f() } finally { budget?.close() }"))
+        assertTrue(j.contains("val left9116 = ExitQuoteBudget7863.leftMs9116(started9116)"))
+        assertTrue(j.contains("ExitQuoteBudget7863.begin(started9116, it.coerceIn(1L, 60_000L))"))
+        assertTrue(j.contains("if (budget != null) ExitQuoteBudget7863.remainingMs()"))
+        assertTrue(j.contains("return if (scoped9116) ExitHttpScope7314.run { f() } else f() } finally { budget?.close() }"))
         val ex = src("engine/Executor.kt")
         // superseded by V5.0.9514 (R139 funded second buy) — the release also frees the buy's wallet reservation.
         assertEquals("released at both confirmed buy sends", 2,

@@ -34,7 +34,12 @@ class Aate9647LatchedStopDepthTest {
     @Test fun theVenueHoldReadsTheLatch() {
         val src = java.io.File("src/main/kotlin/com/lifecyclebot/engine/StopMarkConfirm8418.kt").readText()
         val fn = src.substringAfter("fun stopVenueHold9580(").substringBefore("\n    }\n")
-        assertTrue(fn.contains("val depth9647 = stopDepthPct8489(reason) ?: shallowerDepth9647(impliedStopDepthPct8681(reason), latchedDepth9647(ts, reason))"))
+        val depth = src.substringAfter("private fun stopDepth9647(").substringBefore("\n\n")
+        assertTrue(depth.contains("stopDepthPct8489(reason) ?: shallowerDepth9647(impliedStopDepthPct8681(reason), latchedDepth9647(ts, reason))"))
+        assertTrue(fn.contains("val depth9647 = stopDepth9647(ts, reason)"))
+        val fallback = src.substringAfter("fun sellsWithoutRouteQuote8706(").substringBefore("\n    }\n")
+        assertTrue(fallback.contains("val depth9647 = stopDepth9647(ts, reason)"))
+        assertTrue(fallback.contains("venueRefutes8489(read8728, depth9647)"))
         assertEquals(4, fn.split("depth9647").size - 1)
         assertTrue(src.contains("""if (!reason.contains("_6450")) return null"""))
     }

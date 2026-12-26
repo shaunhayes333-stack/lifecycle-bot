@@ -114,7 +114,7 @@ object MoonshotSignalLearner6415 {
         return (1.0 + (edge / EDGE_SCALE).coerceIn(-0.75, 1.0) * shrink).coerceIn(0.25, 2.0)
     }
 
-    /** Multiplier for a POSITIVE signal's contribution; negative signals use the reciprocal (see hunter). */
+    /** Historical signal calibration for diagnostics only. */
     fun signalWeight(signal: String): Double {
         ensure()
         val s = stats[signal] ?: return 1.0
@@ -125,7 +125,7 @@ object MoonshotSignalLearner6415 {
     fun statusLine(): String {
         val top = stats.entries.filter { it.value.n >= MIN_SAMPLE }.sortedByDescending { signalWeight(it.key) }.take(3)
             .joinToString(",") { "${it.key.take(20)}(w=${"%.2f".format(signalWeight(it.key))} n=${it.value.n})" }
-        return "LIVE signals=${stats.size} n=${global.n} wins=${global.wins} mean=${"%.3f".format(mean(global))} bound=${bindings.size} top=[$top]"
+        return "LIVE scope=RESEARCH_ONLY signals=${stats.size} n=${global.n} wins=${global.wins} mean=${"%.3f".format(mean(global))} bound=${bindings.size} top=[$top]"
     }
 
     private fun ensure() {

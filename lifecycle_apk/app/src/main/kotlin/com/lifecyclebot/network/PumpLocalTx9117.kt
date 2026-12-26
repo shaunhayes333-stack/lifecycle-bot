@@ -390,7 +390,7 @@ object PumpLocalProof9117 {
         .joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" }
 
     fun statusLine9206(): String = "localRoute9206{" + listOf("sellTried", "sellBuilt", "sellSimClean", "sellSimFailed", "sellSlipMiss", "sellSent",
-        "sellChainOk", "sellChainFailed", "sellUnconfirmed", "sellSimUnavailable", "sellNoRoute", "sellMiss", "sellImpactHeld", "slipMiss", "buyNoRead", "buyThrew",
+        "sellChainOk", "sellChainFailed", "sellUnconfirmed", "sellNoBlockhash9742", "sellSimUnavailable", "sellNoRoute", "sellMiss", "sellImpactHeld", "slipMiss", "buyNoRead", "buyThrew",
         "buySimUnavailable", "buyRemoteBuild")
         .joinToString(" ") { "$it=${counts[it]?.get() ?: 0}" } + " sellProven=${!mustSimulateSell9206()} heldOff=${sellNotBefore9206.size}" +
         " buyStoppedBeforeSend9210{${buyStopsLine9210()}}" +

@@ -41,6 +41,12 @@ object TreasuryBrain {
     )
 
     fun evaluate(ts: TokenState): ScalpVerdict {
+        val now = System.currentTimeMillis()
+        return evaluate(ts, LaneInputTruth8236.change5m8491(ts, now), LaneInputTruth8236.buyPressure8491(ts, now))
+    }
+
+    /** A missing observation in the specialist cycle must not fall back to a previous value on TokenState. */
+    internal fun evaluate(ts: TokenState, change5mPct: Double?, buyPressurePct: Double?): ScalpVerdict {
         val reasons = mutableListOf<String>()
         var score = 50.0  // neutral start
 
@@ -104,10 +110,10 @@ object TreasuryBrain {
         // 7542 the native brain is authoritative from the common specialist
         // bridge, so it must prove its own scalp setup before it can own a token.
         // Keep score as the ranker; require distinct positive setup evidence.
-        val momentumConfirmed7547 =
-            mom >= 60.0 || ts.lastPriceChange5m >= 1.5
-        val pressureConfirmed7547 =
-            press >= 55.0 || ts.lastBuyPressurePct >= 55.0
+        val change = change5mPct?.takeIf { it.isFinite() }
+        val pressure = buyPressurePct?.takeIf { it in 0.0..100.0 }
+        val momentumConfirmed7547 = mom >= 60.0 || (change != null && change >= 1.5)
+        val pressureConfirmed7547 = press >= 55.0 || (pressure != null && pressure >= 55.0)
         val continuationConfirmed7547 =
             vel > 0.0 ||
                 ts.meta.emafanAlignment == "BULL_FAN" ||
@@ -122,6 +128,14 @@ object TreasuryBrain {
                 !ts.meta.spikeDetected
 
         val (category, sizeMult) = if (!setupConfirmed7547) {
+            // Only defer a missing alternative if all the independent setup checks passed.
+            // An observed failure or an exhaustion signal remains a real refusal.
+            if (score >= 50.0 && continuationConfirmed7547 && liquidityConfirmed7547 &&
+                !ts.meta.exhaustion && !ts.meta.spikeDetected &&
+                (momentumConfirmed7547 || change == null) && (pressureConfirmed7547 || pressure == null)) {
+                if (!momentumConfirmed7547) reasons += LaneInputTruth8236.MOMENTUM_DEFER
+                if (!pressureConfirmed7547) reasons += "NATIVE_BUY_PRESSURE_UNOBSERVED_DEFER_8236"
+            }
             reasons += "NO_CONFIRMED_SCALP_SETUP_7547"
             "SKIP" to 0.15
         } else when {

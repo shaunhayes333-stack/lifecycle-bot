@@ -87,24 +87,24 @@ class Aate8189ExitBankingTest {
         // superseded by V5.0.8363 — with the green floor, the evidence hold defers only exits ABOVE the armed floor (a peak
         // under +25 % is an unproven loser and released by 8109; any peak at or above +20 % arms the floor). So the hold is
         // exercised at +70 % after a +120 % peak (floor +60 %): an ordinary exit there is still held and named.
-        // V5.0.8370 — owner restored the 8114 trail: the floor at a +120 % peak is max(3a +48, trail +43) = +48 %; +70 % is held.
-        val ts = live("proven8189", "DIAMOND_HANDS_RUNNER", price = 1.70, peak = 120.0).also {
+        // V5.0.8370 — owner restored the 8114 trail: the floor at a +120 % peak is max(3a +48, trail +43) = +48 %; V5.0.9742 — the ratchet makes it +72 %, so +80 % is held.
+        val ts = live("proven8189", "DIAMOND_HANDS_RUNNER", price = 1.80, peak = 120.0).also {
             it.position = it.position.copy(positionId = "LIVE:${it.mint}:8189", costSol = 1.0)
         }
         LiveProfitFixture9465(ts).use { f ->
             val at = System.currentTimeMillis() - 1_000L
             f.mark(60.0, atMs = at)
             f.mark(120.0, atMs = at + 1L)
-            f.mark(70.0, atMs = at + 2L)
+            f.mark(80.0, atMs = at + 2L)
             assertEquals(120.0, PositionDisplayTruth8078.profitReturn9465(ts)!!.peakPct, 1e-9)
             // Unknown or another lot's quote cannot keep an ordinary hold armed, even with a historical peak.
             f.loseQuote()
             assertFalse(LifecycleHold8065.holding8065(ts))
             assertNull(LifecycleHold8065.defer8065(ts, "CORTEX_EXIT_7897_MOONSHOT_FWD-7PCT"))
-            f.mark(70.0, atMs = at + 3L, quotePositionId = "LIVE:other-lot:8189")
+            f.mark(80.0, atMs = at + 3L, quotePositionId = "LIVE:other-lot:8189")
             assertNull(PositionDisplayTruth8078.profitReturn9465(ts))
             assertFalse(LifecycleHold8065.holding8065(ts))
-            f.mark(70.0, atMs = at + 4L)
+            f.mark(80.0, atMs = at + 4L)
             assertTrue(LifecycleHold8065.holding8065(ts))
             val named = LifecycleHold8065.defer8065(ts, "CORTEX_EXIT_7897_MOONSHOT_FWD-7PCT")
             assertNotNull(named)

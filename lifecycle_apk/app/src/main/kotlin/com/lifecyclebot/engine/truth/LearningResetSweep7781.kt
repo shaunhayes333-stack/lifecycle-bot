@@ -113,6 +113,7 @@ object LearningResetSweep7781 {
         z("SCANNER_BRIDGE") { com.lifecyclebot.engine.ScannerLaneBridge.reset() }
         z("TOKEN_WIN_MEMORY") { com.lifecyclebot.engine.TokenWinMemory.reset() }
         z("TRADING_MEMORY") { com.lifecyclebot.engine.TradingMemory.clearLearned7781() }
+        z("SEALED_LAYER_TRUST") { com.lifecyclebot.v3.scoring.SealedLayerTrust.clear() }
         z("EDUCATION") { com.lifecyclebot.v3.scoring.EducationSubLayerAI.resetAllLearning() }
         // 8093: a CLEAN run needs to zero its own 30D proof counters.
         // Neither the paper nor live history is removed from canonical economic records.

@@ -99,9 +99,12 @@ object MarkBars7948 {
     fun bars7948(mint: String, nowMs: Long, windowMs: Long): List<TradePlan7739.Bar> {
         val tape = tapes[mint] ?: return emptyList()
         val from = (nowMs - windowMs) / BUCKET_MS
-        val to = (nowMs + BUCKET_MS) / BUCKET_MS
+        val to = nowMs / BUCKET_MS
         return synchronized(tape) {
-            tape.bars.subMap(from, true, to, true).map { (m, b) -> TradePlan7739.Bar(m * BUCKET_MS, b[0], b[1], b[2], b[3]) }
+            tape.bars.subMap(from, true, to, true).mapNotNull { (m, b) ->
+                // A forming bar may already include a later tick. Its high/low cannot be rolled back safely.
+                if (b[4].toLong() > nowMs) null else TradePlan7739.Bar(m * BUCKET_MS, b[0], b[1], b[2], b[3])
+            }
         }
     }
 

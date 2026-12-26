@@ -9627,16 +9627,9 @@ class BotService : Service() {
             )
             addLog("🧠 V4 Meta-Intelligence: ${com.lifecyclebot.v4.meta.CrossTalkFusionEngine.getStats()}")
             
-            // Wire Turso persistence + load saved memory
-            com.lifecyclebot.v4.meta.TradeLessonRecorder.tursoClient = com.lifecyclebot.collective.CollectiveLearning.getClient()
-            scope.launch(kotlinx.coroutines.Dispatchers.IO) {
-                try {
-                    com.lifecyclebot.v4.meta.TradeLessonRecorder.loadFromTurso()
-                    addLog("🧠 V4 Memory loaded from Turso: ${com.lifecyclebot.v4.meta.TradeLessonRecorder.getTotalLessons()} lessons")
-                } catch (e: Exception) {
-                    ErrorLogger.debug("BotService", "V4 Turso load (non-fatal): ${e.message}")
-                }
-            }
+            // A null startup snapshot must not permanently disconnect V4.
+            com.lifecyclebot.v4.meta.TradeLessonRecorder.onV4Ready()
+
         } catch (e: Exception) {
             ErrorLogger.error("BotService", "V4 Meta init failed (non-fatal): ${e.message}", e)
         }
@@ -11306,6 +11299,8 @@ class BotService : Service() {
                     delay(250L)
                     if (status.running && BotRuntimeController.isLiveGeneration(streamGeneration))
                         clock9478.pulse9478(listener, System.currentTimeMillis())
+                    try { reviewWalletRecovery(cfg, streamGeneration) }
+                    catch (_: Exception) { PipelineHealthCollector.labelInc("WALLET_RECOVERY_REVIEW_ERROR") }
                     try { reviewOpenOffer9499(cfg, streamGeneration) }
                     catch (_: Exception) { PipelineHealthCollector.labelInc("OFFER_REVIEW_ERROR_9499") }
                 }
@@ -11322,9 +11317,32 @@ class BotService : Service() {
             if (status.running && status.tokens.containsKey(mint)) fastLaneEvaluate7277(mint, cfg, "PROOF_LANDED_9409", onceKey = "$mint|9409|$slot")
         }
         // V5.0.9727 — a coin its own chart refused runs its full pipeline on the trade that turns it green (every gate stands)
-        com.lifecyclebot.engine.truth.ChartTurn9727.rerun = { mint, wakeKey ->
+        com.lifecyclebot.engine.truth.ChartTurn9727.rerun = { mint, historyKey ->
             if (status.running && BotRuntimeController.isLiveGeneration(streamGeneration) && status.tokens.containsKey(mint))
-                fastLaneEvaluate7277(mint, cfg, com.lifecyclebot.engine.truth.ChartTurn9727.ORIGIN, onceKey = wakeKey)
+                fastLaneEvaluate7277(mint, cfg, com.lifecyclebot.engine.truth.ChartTurn9727.ORIGIN, onceKey = historyKey,
+                    evidenceCurrent9645 = { BotRuntimeController.isLiveGeneration(streamGeneration) && RuntimeModeAuthority.isLive() })
+        }
+        com.lifecyclebot.engine.truth.ChartTurn9727.dispatchGreen = { mint, wake ->
+            if (status.running && BotRuntimeController.isLiveGeneration(streamGeneration) && status.tokens.containsKey(mint))
+                fastLaneEvaluate7277(mint, cfg, com.lifecyclebot.engine.truth.ChartTurn9727.ORIGIN, onceKey = wake.key,
+                    chartWake = wake, evidenceCurrent9645 = { BotRuntimeController.isLiveGeneration(streamGeneration) && RuntimeModeAuthority.isLive() })
+            else if (status.running && BotRuntimeController.isLiveGeneration(streamGeneration) && RuntimeModeAuthority.isLive() &&
+                (GlobalTradeRegistry.isInProbation(mint) || com.lifecyclebot.engine.truth.EarlyProbation9751.parked(mint))) {
+                // V5.0.9751 — the coin turned while it was being watched in probation: it comes back for its full re-look now
+                val key9751 = wake.key
+                wake.taken()
+                scope.launch(Dispatchers.IO) {
+                    val (sym9751, name9751) = com.lifecyclebot.engine.market.LaunchTape7921.symbolName8945(mint)
+                    GlobalTradeRegistry.promoteFromProbation(mint, "OWN_TRIGGER_9751")
+                    if (BotRuntimeController.isLiveGeneration(streamGeneration))
+                        promoteHotLaunchNow7921(mint, sym9751, name9751, streamGeneration,
+                            source8945 = com.lifecyclebot.engine.truth.ChartTurn9727.ORIGIN, onceKey8945 = key9751)
+                    // intake did not seat it: its next trade may ask again, inside the same capped wakes
+                    if (!status.tokens.containsKey(mint)) com.lifecyclebot.engine.truth.ChartTurn9727.refused(mint,
+                        com.lifecyclebot.engine.truth.ChartDirection9607.EARLY_REASON_9751, System.currentTimeMillis())
+                }
+            }
+            else wake.retry()
         }
         // V5.0.8957 — a coin whose missing inputs were pinged on chain runs its full pipeline when the answers land
         com.lifecyclebot.engine.truth.ChainConfirm8950.answered8957 = { mint, onceKey ->
@@ -11347,6 +11365,10 @@ class BotService : Service() {
             // Stream callbacks only enqueue. The fast-lane worker's cycleCfg8779
             // reloads current config/mode; do not block the trade feed on a duplicate load.
             if (!status.running || !BotRuntimeController.isLiveGeneration(streamGeneration)) return
+            // V5.0.9751 — a launch waiting in probation is called back by its own trigger, not by another engine's early fire
+            if (com.lifecyclebot.engine.truth.EarlyProbation9751.holds(mint, System.currentTimeMillis())) {
+                com.lifecyclebot.engine.truth.EarlyProbation9751.spare(); return
+            }
             if (status.tokens.containsKey(mint))
                 fastLaneEvaluate7277(mint, cfg, source, onceKey = fireKey)
             else {
@@ -14414,13 +14436,15 @@ class BotService : Service() {
         ts: com.lifecyclebot.data.TokenState, cfg: BotConfig, wallet: SolanaWallet?,
         lastSuccessfulPollMs: Long, effectiveBalance: Double,
         primaryLane: String, sheet: ToolkitSignalSheet.Sheet,
-        base: com.lifecyclebot.data.CandidateDecision, canPropose: Boolean,
+        base: com.lifecyclebot.data.CandidateDecision, canPropose: Boolean, classification: ModeRouter.Classification,
     ): Boolean {
         if (!primaryLane.equals("CORE", true)) return false
         val version = LaneExecutionCoordinator.candidateVersionFor(ts.mint)
         val snapshot = sheet.nativeSnapshot8522
         cycleMark9238("NATIVE_CORE_SCOPE")
-        val current = SpecialistBrainBridge7542.evaluate(ts)
+        // Resolve the elected sheet and its revalidation in the same classification scope.
+        // Dropping the type here forces a cache miss and restamps every lane's signal.
+        val current = SpecialistBrainBridge7542.evaluate(ts, classification)
         cycleMark9238("NATIVE_CORE_SPECIALIST")
         val ready = com.lifecyclebot.engine.market.SpecialistCandidateBooks7803.entry("CORE", ts.mint)
             ?.takeIf { it.state == com.lifecyclebot.engine.market.SpecialistCandidateBooks7803.State.READY }
@@ -19514,12 +19538,11 @@ class BotService : Service() {
         val green9609 = try {
             val now9609 = System.currentTimeMillis()
             val cap9609 = ((budget - picked.size) / 2).coerceAtLeast(0)
-            val out9609 = ArrayList<String>()
-            for (mint in balancedFresh + balancedUnseen + balancedCold) {
-                if (out9609.size >= cap9609) break
-                if (mint !in pickedSet9302 && com.lifecyclebot.engine.truth.ChartDirection9607.greenOnTape9609(mint, now9609)) out9609.add(mint)
-            }
-            out9609
+            com.lifecyclebot.engine.truth.ChartDirection9607.greenReviews9750(
+                balancedFresh + balancedUnseen + balancedCold, pickedSet9302, cap9609,
+                green = { mint -> com.lifecyclebot.engine.truth.ChartDirection9607.greenOnTape9609(mint, now9609) },
+                leading = { mint -> paper9302 || com.lifecyclebot.engine.truth.ChartDirection9607.leadingMinute9750(mint, now9609) }
+            )
         } catch (_: Throwable) { ArrayList<String>() }
         addTier9302(green9609)
         try { com.lifecyclebot.engine.truth.ChartDirection9607.noteGreenFirst9609(green9609.size) } catch (_: Throwable) {}
@@ -20310,6 +20333,7 @@ class BotService : Service() {
                         backoffMs = 20_000L
                         delay(120_000L)
                     } else {
+                        val reconnectStarted = android.os.SystemClock.elapsedRealtime()
                         val ok = try {
                             com.lifecyclebot.collective.CollectiveLearning.ensureConnected(force = true)
                         } catch (_: Throwable) { false }
@@ -20318,7 +20342,7 @@ class BotService : Service() {
                             // every other provider. TursoClient reported to
                             // ApiHealthMonitor nowhere, which is why a silent
                             // fallback to local cache surfaced nowhere either.
-                            if (ok) ApiHealthMonitor.record("turso", 200, 0L)
+                            if (ok) ApiHealthMonitor.record("turso", 200, android.os.SystemClock.elapsedRealtime() - reconnectStarted)
                             else ApiHealthMonitor.recordNetworkError(
                                 "turso",
                                 com.lifecyclebot.collective.CollectiveLearning.lastInitErrorPublic6943(),
@@ -22021,8 +22045,8 @@ class BotService : Service() {
             scope.launch {
                 try {
                     walletManager.refreshBalance()
-                    val freshSol = walletManager.state.value.solBalance
-                    status.walletSol = freshSol
+                    val freshSol = walletManager.publishCurrentBalance { status.walletSol = it }
+                        ?: if (cfg.paperMode) walletManager.state.value.solBalance else Double.NaN
 
                     // V5.0.4586 — DAILY COMPOUND RULE 4 tracker feed. Read-only
                     // shaper: snapshots UTC-day-open wallet balance so
@@ -22092,7 +22116,7 @@ class BotService : Service() {
                             } catch (_: Throwable) {}
                             return@run
                         }
-                        val balanceSol = if (cfg.paperMode) paperAccount6647!!.equitySol else freshSol
+                        val balanceSol = if (cfg.paperMode) paperAccount6647!!.equitySol else freshSol.takeIf { it.isFinite() } ?: return@run
                         TreasuryManager.onWalletUpdate(
                             walletSol    = balanceSol,
                             solPrice     = solPx,
@@ -26842,6 +26866,26 @@ if (hotExitHandledSweep) {
         job.invokeOnCompletion { if (!handedToPromotion.get()) claim.releaseNoSlot9644() }
     }
 
+    private fun reviewWalletRecovery(cfg: BotConfig, generation: Long) {
+        if (!status.running) return
+        val w = WalletRecoveryReviews.next(generation, System.currentTimeMillis()) ?: return
+        val token = status.tokens[w.mint]
+        if (token == null || token.position.isOpen) {
+            WalletRecoveryReviews.done(w, true)
+            return
+        }
+        try {
+            fastLaneEvaluate7277(w.mint, cfg, "WALLET_RECOVERED", onceKey = "${w.mint}|${w.sinceMs}",
+                walletReview = w, evidenceCurrent9645 = {
+                    status.tokens[w.mint] === token && !token.position.isOpen &&
+                        WalletRecoveryReviews.valid(w, System.currentTimeMillis())
+                })
+        } catch (e: Exception) {
+            WalletRecoveryReviews.done(w, false)
+            throw e
+        }
+    }
+
     private fun fastLaneEvaluate7277(mint: String, cfg: BotConfig, origin: String, onceKey: String = mint,
                                      slotOrigin9302: String = origin,
                                      heardNudge9321: com.lifecyclebot.engine.truth.HeardNudgeDispatch9321? = null,
@@ -26850,10 +26894,14 @@ if (hotExitHandledSweep) {
                                      review9499: com.lifecyclebot.engine.truth.RunnerReview9499.Event? = null,
                                      reviewSession9499: Long = 0L,
                                      cross9645: com.lifecyclebot.engine.truth.EntryZone9627.Cross9645? = null,
-                                     evidenceCurrent9645: (() -> Boolean)? = null) {
+                                     evidenceCurrent9645: (() -> Boolean)? = null,
+                                     chartWake: com.lifecyclebot.engine.truth.ChartTurn9727.Wake? = null,
+                                     walletReview: WalletRecoveryReviews.Wait? = null) {
         fun abandoned9645() {
             heardNudge9321?.claim?.releaseNoSlot9644()
             cross9645?.release()
+            chartWake?.retry()
+            walletReview?.let { WalletRecoveryReviews.done(it, false) }
         }
         if (mint.isBlank() || !status.running) { abandoned9645(); curveAnswer9327?.finish(false); return }
         val generation9054 = BotRuntimeController.currentGeneration()
@@ -26871,6 +26919,7 @@ if (hotExitHandledSweep) {
         fun valid9054(): Boolean {
             if (!status.running || !BotRuntimeController.isLiveGeneration(generation9054) ||
                 !status.tokens.containsKey(mint) || deadline9054 - System.nanoTime() <= 0L) return false
+            if (!completedHeardPass9321 && chartWake?.current() == false) return false
             if (evidenceCurrent9645?.invoke() == false || (!completedHeardPass9321 && cross9645 != null && !cross9645.current())) return false
             if (offer9499 != null && (completedHeardPass9321 || !currentOffer9499(offer9499, generation9054))) return false
             if (review9499 != null && (completedHeardPass9321 || cfg.paperMode || generation9054 != reviewSession9499 ||
@@ -26906,7 +26955,7 @@ if (hotExitHandledSweep) {
         val scheduled9321 = fastLaneOnce7277.launch(scope, Dispatchers.IO + CoroutineName("fast-lane-7277"), key9054,
             cooldownAfterPass = com.lifecyclebot.engine.truth.FastLaneClaims9321.cooldownAfterPass9508(
                 replayKey9302 != null, heardNudge9321 != null),
-            onNotStarted9645 = if (heardNudge9321 != null || cross9645 != null) ::abandoned9645 else null,
+            onNotStarted9645 = if (heardNudge9321 != null || cross9645 != null || walletReview != null || chartWake != null) ::abandoned9645 else null,
             onFinished = { heardNudge9321?.finish9321(it); curveAnswer9327?.finish(it) }) {
             val t0 = System.currentTimeMillis()
             try {
@@ -26960,8 +27009,19 @@ if (hotExitHandledSweep) {
                     seedPriceFromTape9217(mint)   // V5.0.9217 — a coin with no price yet is judged on the print the tape holds
                     fastLanePass9238.set(true)   // V5.0.9238
                     fastLaneOrigin9302.set(origin)
-                    val completed9302 = try { processTokenCycleTraced8869(mint, cycleCfg8779(cfg), wallet, System.currentTimeMillis()) }
-                        finally { fastLanePass9238.set(null); fastLaneOrigin9302.set(null) }
+                    val completed9302 = try {
+                        if (chartWake == null && walletReview == null) {
+                            processTokenCycleTraced8869(mint, cycleCfg8779(cfg), wallet, System.currentTimeMillis())
+                        } else {
+                            // Seeding the tape and loading configuration can outlast this particular refusal.
+                            val liveCfg = cycleCfg8779(cfg)
+                            if (liveCfg.paperMode || !kotlinx.coroutines.currentCoroutineContext().isActive || !valid9054()) return@launch
+                            processTokenCycleTraced8869(mint, liveCfg, wallet, System.currentTimeMillis())
+                        }
+                    } finally { fastLanePass9238.set(null); fastLaneOrigin9302.set(null) }
+                    // A coalesced entry is already retained by DecisionCycleQueue9302 for this mint.
+                    chartWake?.taken()
+                    walletReview?.let { WalletRecoveryReviews.done(it, true) }
                     if (!completed9302) { cross9645?.joined9727(); heardNudge9321?.claim?.why9727 = "RUNNING_CYCLE_TOOK_IT" }
                     if (!completed9302) return@launch  // latest request is retained; do not schedule a duplicate follow-up
                     completedHeardPass9321 = true
@@ -26972,6 +27032,8 @@ if (hotExitHandledSweep) {
                     PipelineHealthCollector.labelInc("FAST_LANE_EVALUATED_7277_$origin")
                     com.lifecyclebot.engine.truth.FastLane8962.notePassEnd9209(origin, onceKey)   // V5.0.9209
                 } finally {
+                    walletReview?.let { WalletRecoveryReviews.done(it, false) }
+                    chartWake?.retry() // no-op once the cycle or its retained replay took ownership
                     cross9645?.unfinished9727()   // V5.0.9727 — a pass that threw or was cancelled leaves its coin waiting
                     com.lifecyclebot.engine.truth.FastLane8962.release9054(slotOrigin9302, fastLaneSemaphore7277)
                     DecisionWait9478.record(mint, origin, generation9054, cfg.paperMode, t0, nowNs9311,
@@ -26984,7 +27046,7 @@ if (hotExitHandledSweep) {
                 // generic 1.5 s second pass here doubled unchanged work and kept the
                 // claim alive across the next one-second clock sweep (9530: 741
                 // handoffs / 89 CREATE episodes). It never created a lane verdict.
-                if (offer9499 != null || replayKey9302 != null || heardNudge9321 != null ||
+                if (walletReview != null || offer9499 != null || replayKey9302 != null || heardNudge9321 != null ||
                     (origin == "CHAIN_ANSWER_8957" && onceKey.contains("|market8959|"))) return@launch
                 delay(1_500L)
                 if (!valid9054()) return@launch
@@ -27075,6 +27137,39 @@ if (hotExitHandledSweep) {
     }
 
     /** V5.0.9726 — a Mayhem coin leaves the watchlist (paper and live); a held one stays until its position is sold. */
+    /** V5.0.9738 — the row of a coin just sold in profit moves to probation at the price it holds now; false: it stays where it is. */
+    private fun returnGreenToProbation9738(ts: TokenState, early9751: Boolean = false): Boolean = try {
+        val mint = ts.mint
+        val blocked = com.lifecyclebot.engine.BannedTokens.isBanned(mint) || com.lifecyclebot.engine.QuarantineStore.isQuarantined(mint) ||
+            com.lifecyclebot.engine.TokenBlacklist.isBlocked(mint) || ts.safety.isBlocked || ts.safety.hardBlockReasons.isNotEmpty()
+        if (blocked || ts.position.isOpen || ts.position.pendingVerify || GlobalTradeRegistry.isMintHeldAnywhere(mint)) false else {
+            val now = System.currentTimeMillis()
+            val liq = ts.lastLiquidityUsd.takeIf { it.isFinite() && it > 0.0 } ?: 0.0
+            val px = ts.lastPrice.takeIf { it.isFinite() && it > 0.0 && ts.lastPriceUpdate > 0L && now - ts.lastPriceUpdate in 0L..15_000L } ?: 0.0
+            val ok = if (early9751) GlobalTradeRegistry.demoteWatchlistToProbation(mint, "EARLY_9751", liq, 0, px, liq <= 0.0)
+                else GlobalTradeRegistry.demoteWatchlistToProbation(mint, "SOLD_GREEN_9738", liq, 0, px, liq <= 0.0)
+            if (ok) {
+                synchronized(status.tokens) { if (status.tokens[mint]?.position?.isOpen == false) status.tokens.remove(mint) }
+                PipelineHealthCollector.labelInc(if (early9751) "EARLY_TO_PROBATION_9751" else "SOLD_GREEN_TO_PROBATION_9738")
+            }
+            ok
+        }
+    } catch (_: Throwable) { false }
+
+    /** V5.0.9751 — a LIVE launch without its money trigger leaves this pass for probation; its own trade brings it back (R233). */
+    private fun earlyToProbation9751(ts: TokenState): Boolean = try {
+        val now = System.currentTimeMillis()
+        val why = if (ts.position.pendingVerify || GlobalTradeRegistry.isMintHeldAnywhere(ts.mint)) null
+            else com.lifecyclebot.engine.truth.ChartDirection9607.earlyOf9751(ts, now)
+        if (why != null) {
+            com.lifecyclebot.engine.truth.CanonicalTokenBirthTime7440.launchAgeMs7767(ts, now)
+                ?.let { com.lifecyclebot.engine.truth.EarlyProbation9751.hold(ts.mint, now - it, now) }
+            com.lifecyclebot.engine.truth.ChartTurn9727.refused(ts.mint, why, now)
+            returnGreenToProbation9738(ts, early9751 = true)
+        }
+        why != null
+    } catch (_: Throwable) { false }
+
     private fun dropBanned9726(mint: String) {
         try {
             if (GlobalTradeRegistry.isMintHeldAnywhere(mint)) return
@@ -28751,6 +28846,8 @@ if (hotExitHandledSweep) {
         ErrorLogger.info("BotService", "[FATAL] ${identity.symbol} | BLOCK | $reason")
         return cycleExit8869("FATAL_SUPPRESSION")   // V5.0.8869
     }
+    // V5.0.9751 — an early launch waits in probation for money that is not its opener's (EarlyProbation9751)
+    if (!ts.position.isOpen && !cfg.paperMode && earlyToProbation9751(ts)) return cycleExit8869("EARLY_PROBATION_9751")
     // V5.0.9628 — a live pump.fun coin under $10k is answered once here for every lane; its cap crossing $10k wakes it.
     if (!ts.position.isOpen && !cfg.paperMode) {
         val zone9628 = try { com.lifecyclebot.engine.truth.EntryZone9627.refuseBeforeLanes9628(ts) } catch (_: Throwable) { null }
@@ -28773,7 +28870,15 @@ if (hotExitHandledSweep) {
 
         // 1. RE-ENTRY COOLDOWN — active at guardLevel >= 2 (1000+ trades)
         val closedAgoMs = System.currentTimeMillis() - (BotService.recentlyClosedMs[ts.mint] ?: 0L)
-        if (guardLvl >= 2 && closedAgoMs < BotService.RE_ENTRY_COOLDOWN_MS) {
+        // V5.0.9738 — a coin sold in profit goes back to probation at once and is judged again from there (GreenExitReturn9738)
+        val mode9738 = if (cfg.paperMode) "paper" else "live"
+        if (com.lifecyclebot.engine.truth.GreenExitReturn9738.claimReturn9738(ts.mint, mode9738)) {
+            val moved9738 = returnGreenToProbation9738(ts)
+            com.lifecyclebot.engine.truth.GreenExitReturn9738.moved9738(moved9738)
+            if (moved9738) return cycleExit8869("SOLD_GREEN_TO_PROBATION_9738")
+        }
+        if (guardLvl >= 2 && closedAgoMs < BotService.RE_ENTRY_COOLDOWN_MS &&
+            !com.lifecyclebot.engine.truth.GreenExitReturn9738.lastCloseGreen9738(ts.mint, mode9738)) {
             ErrorLogger.debug("BotService", "⏳ [COOLDOWN] ${identity.symbol} | SKIP | closed ${closedAgoMs/1000}s ago (min ${BotService.RE_ENTRY_COOLDOWN_MS/1000}s)")
             return cycleExit8869("REENTRY_COOLDOWN")   // V5.0.8869
         }
@@ -29384,7 +29489,7 @@ if (hotExitHandledSweep) {
             // CYCLIC remains owned by its ring; specialist lanes retain their own blocks below.
             cycleMark9238("V3_TO_NATIVE")   // V5.0.9238
             if (executeNativeCore8527(ts, cfg, wallet, lastSuccessfulPollMs, effectiveBalance,
-                    cyclePrimaryLane, cycleSheet8522, decision, canProposeEarly)) return cycleExit8869("NATIVE_CORE_PATH")   // V5.0.8869
+                    cyclePrimaryLane, cycleSheet8522, decision, canProposeEarly, modeClassification)) return cycleExit8869("NATIVE_CORE_PATH")   // V5.0.8869
             cycleMark9238("NATIVE_CORE")   // V5.0.9238
 
             // ═══════════════════════════════════════════════════════════════════
@@ -30615,9 +30720,6 @@ if (hotExitHandledSweep) {
                             // 8527 — the native opinion and actual entry read identical volume and lifecycle evidence.
                             val moonshotInputs8527 = SpecialistInputParity8527.moonshotInputs8527(ts)
                             
-                            // Check for collective intelligence boost
-                            val isCollectiveWinner = com.lifecyclebot.v3.scoring.MoonshotTraderAI.isCollectiveWinner(ts.mint)
-                            
                             var moonshotScore = laneDoor8105(com.lifecyclebot.v3.scoring.MoonshotTraderAI.scoreToken(
                                 mint = ts.mint,
                                 symbol = ts.symbol,
@@ -30633,18 +30735,8 @@ if (hotExitHandledSweep) {
                                 runnerShaped7266 = runnerShaped7266,
                             ), ts.mint)
 
-                            // V5.9.618 — BRIDGE ADVISORY BOOST for Moonshot (additive).
-                            // When the proven 79% WR architecture (MemeUnifiedScorerBridge)
-                            // agrees, bump confidence by +0.05 and score by +3. Never
-                            // creates eligibility the evaluator rejected.
-                            if (ts.bridgeAdvisoryAgrees && moonshotScore.eligible) {
-                                moonshotScore = moonshotScore.copy(
-                                    score = (moonshotScore.score + 3).coerceAtMost(150),
-                                    // V5.0.7389 — confidence is 0-100 here; the old 0-1 clamp collapsed it to <=1.
-                                    confidence = (moonshotScore.confidence + 5.0).coerceAtMost(100.0)
-                                )
-                            }
-
+                            // Keep the native grade through FDG. A second interpretation
+                            // of the same frame is not independent confirmation.
                             // V5.9.619 — MEME EDGE AI for Moonshot. Same bounded
                             // pattern-readback / WR sizing / streak / cluster guard
                             // pipeline as ShitCoin. Cold-start no-op; ramps to 20%.
@@ -30676,16 +30768,10 @@ if (hotExitHandledSweep) {
                                 openClusterCount = moonshotOpenInCluster,
                                 executionMode = if (cfg.paperMode) "PAPER" else "LIVE",
                             )
-                            if (moonshotScore.eligible &&
-                                (moonshotEdge.scoreNudge != 0.0 ||
-                                 moonshotEdge.confidenceNudge != 0.0 ||
-                                 moonshotEdge.sizeMultiplier != 1.0)) {
+                            if (moonshotScore.eligible && moonshotEdge.sizeMultiplier != 1.0) {
                                 val edgeSized = (moonshotScore.suggestedSizeSol * moonshotEdge.sizeMultiplier)
                                     .coerceAtLeast(0.01)
-                                moonshotScore = moonshotScore.resized9320(edgeSized).copy(
-                                    score = (moonshotScore.score + moonshotEdge.scoreNudge.toInt()).coerceIn(0, 150),
-                                    confidence = (moonshotScore.confidence + moonshotEdge.confidenceNudge).coerceIn(0.0, 100.0), // V5.0.7389 — 0-100 scale
-                                )
+                                moonshotScore = moonshotScore.resized9320(edgeSized)
                             }
 
                             // V5.9.1575 — Agentic style shaping for Moonshot. Same lane,
@@ -32443,10 +32529,11 @@ if (hotExitHandledSweep) {
                         // ═══════════════════════════════════════════════════════════
                         val dipHistory9304 = EntryHistory9304.dip(ts.history15m, ts.history)
                         val candleHigh = dipHistory9304.candleHigh
-                        // Honest high: real peak from history, never below current price,
-                        // never a fabricated multiple. If nothing higher exists it equals
-                        // current → DipHunterAI computes 0% dip → clean NOT_A_DIP reject.
-                        val recentHigh = maxOf(candleHigh, ts.ref)
+                        val dipSheet = cycleSheet8522.nativeSnapshot8522?.takeIf { it.mint == ts.mint }
+                        val rowWitness = dipSheet?.originalOpinions8522?.get("DIP_HUNTER")
+                            ?.takeIf { it.authoritative && it.eligible && it.lane == "DIP_HUNTER" }?.dipRow
+                        val recentHigh = com.lifecyclebot.engine.market.DipHistory8535.entryHigh(
+                            ts.mint, ts.ref, candleHigh, dipSheet?.evaluatedAtMs ?: 0L, rowWitness, System.currentTimeMillis())
                         // Real volume ratio: latest candle volume vs trailing average.
                         val dipVolVsAvg = dipHistory9304.volumeVsAverage
                         
@@ -34806,7 +34893,7 @@ if (hotExitHandledSweep) {
                     val gate = trace.gate ?: if (trace.lanesReached) null else "RETURNED_BEFORE_LANES"
                     if (gate != null) OwnershipChain8364.onCycleExit8869(mint, gate)
                     PassInputs9414.completed9414(mint,
-                        PassInputs9414.origin9640(fastLanePass9238.get() == true, origin), inputs9414, gate)
+                        PassInputs9414.origin9640(fastLanePass9238.get() == true, origin), inputs9414, if (trace.lanesReached) null else gate)
                 }
             }
             return true

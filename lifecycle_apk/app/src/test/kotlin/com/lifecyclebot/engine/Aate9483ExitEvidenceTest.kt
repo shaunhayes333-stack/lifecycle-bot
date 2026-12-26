@@ -39,6 +39,19 @@ class Aate9483ExitEvidenceTest {
     private val last = E.Sell(30, "live", "p", "m", "tok", "z", false, BigInteger.valueOf(6),
         0.6, 0.65, 0.0, 0.65, 0.05, 100.0 / 12, BigInteger.ZERO, 0.0)
 
+    @Test fun onlySignedManualTerminalReachesOperatorComparison() {
+        val owner = last.copy(exitReason8422 = "MANUAL", confirmedSignature8422 = "fixture-sig")
+        val legs = listOf(buy, part, owner)
+        assertNull(Evidence.cash9493("p", "m", legs))
+        val cash = Evidence.cash9493("p", "m", legs, operatorTerminal = true)!!
+        assertEquals(90.0, Evidence.markedHold9493(cash, .25, 25.0, 100.0, 30)!!, 1e-9)
+        for (bad in listOf(last, owner.copy(confirmedSignature8422 = ""), owner.copy(mode = "paper"),
+            owner.copy(soldQty = BigInteger.ONE), owner.copy(mint = "other"), owner.copy(exitFeesSol = .01)))
+            assertNull(Evidence.cash9493("p", "m", listOf(buy, part, bad), true))
+        assertNull(Evidence.cash9493("p", "m", legs + owner, true))
+        assertNull(Evidence.cash9493("p", "m", listOf(buy, part.copy(exitReason8422 = "MANUAL"), owner), true))
+    }
+
     @Test fun onlyTheFinalSaleMovesWithTheLaterMark() {
         val share = Evidence.finalShare("p", "m", listOf(buy, part, last, last.copy(positionId = "reentry"),
             last.copy(mode = "paper")))!!

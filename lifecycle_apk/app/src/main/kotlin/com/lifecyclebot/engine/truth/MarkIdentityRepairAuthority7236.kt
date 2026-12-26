@@ -244,7 +244,24 @@ object MarkIdentityRepairAuthority7236 {
     private const val EXEC_DEBOUNCE_MS_7301 = 30_000L
     private const val EXEC_QUOTE_LAMPORTS_7301 = 10_000_000L
     private val executable7301 = ConcurrentHashMap<String, Repaired>()
-    private val execAttempt7301 = ConcurrentHashMap<String, Long>()
+    // Keep the request clock and its invalidation generation together. An overlapping
+    // slow response may still help until a newer answer lands, never after a failed sell.
+    internal class ExecutableAttempt(val requestedAtMs: Long, val generation: Any)
+    private val execAttempt7301 = ConcurrentHashMap<String, ExecutableAttempt>()
+    private val executableLock = Any()
+
+    internal fun beginExecutable(mint: String, nowMs: Long, minGapMs: Long): ExecutableAttempt? = synchronized(executableLock) {
+        val previous = execAttempt7301[mint]
+        if (previous != null && nowMs - previous.requestedAtMs < minGapMs.coerceIn(1_000L, EXEC_DEBOUNCE_MS_7301)) return@synchronized null
+        ExecutableAttempt(nowMs, previous?.generation ?: Any()).also { execAttempt7301[mint] = it }
+    }
+
+    internal fun publishExecutable(mint: String, attempt: ExecutableAttempt, priceUsd: Double): Boolean = synchronized(executableLock) {
+        if (!priceUsd.isFinite() || priceUsd <= 0.0 || execAttempt7301[mint]?.generation !== attempt.generation ||
+            (executable7301[mint]?.tsMs ?: 0L) >= attempt.requestedAtMs) return@synchronized false
+        executable7301[mint] = Repaired(priceUsd, "JUPITER_EXECUTABLE_QUOTE_7301", attempt.requestedAtMs, attempt.requestedAtMs)
+        true
+    }
 
     /**
      * V5.0.8432 §A_QUOTE_IS_KEYED_BY_THE_ATTEMPT_IT_SERVED — a sell attempt failed (SellRouteSpine8144.fail8144): the executable
@@ -253,8 +270,10 @@ object MarkIdentityRepairAuthority7236 {
      */
     fun invalidateExecutable8432(mint: String) {
         if (mint.isBlank()) return
-        executable7301.remove(mint)
-        execAttempt7301.remove(mint)
+        synchronized(executableLock) {
+            executable7301.remove(mint)
+            execAttempt7301.remove(mint)
+        }
         try { PipelineHealthCollector.labelInc("EXECUTABLE_QUOTE_INVALIDATED_ON_FAILED_SELL_8432") } catch (_: Throwable) {}
     }
 
@@ -263,10 +282,10 @@ object MarkIdentityRepairAuthority7236 {
     private const val MAX_MINTS_8418 = 4_000
     private const val KEEP_MS_8418 = 30L * 60_000L
     fun count8418(): Int = executable7301.size + execAttempt7301.size
-    internal fun stampAttemptForTest8418(mint: String, atMs: Long) { execAttempt7301[mint] = atMs }
+    internal fun stampAttemptForTest8418(mint: String, atMs: Long) { execAttempt7301[mint] = ExecutableAttempt(atMs, Any()) }
     fun bound8418(nowMs: Long = System.currentTimeMillis()): Int =
         MemoryBounds8289.capByAge8289(executable7301, MAX_MINTS_8418, KEEP_MS_8418, nowMs) { it.tsMs } +
-            MemoryBounds8289.capByAge8289(execAttempt7301, MAX_MINTS_8418, KEEP_MS_8418, nowMs) { it }
+            MemoryBounds8289.capByAge8289(execAttempt7301, MAX_MINTS_8418, KEEP_MS_8418, nowMs) { it.requestedAtMs }
     private val quoteApi7301 by lazy { com.lifecyclebot.network.JupiterApi("", observationOnly7397 = true) }
 
     /** V5.0.8419 — a test injects an observed executable quote (StopMarkConfirm8418's verdicts are judged on its timestamp). */
@@ -280,8 +299,7 @@ object MarkIdentityRepairAuthority7236 {
         val bare = mint.removePrefix("solana|").trim()
         if (bare.isBlank() || bare.contains('|') || tokenDecimals !in 0..18) return
         val now = System.currentTimeMillis()
-        if (now - (execAttempt7301[mint] ?: 0L) < minGapMs.coerceIn(1_000L, EXEC_DEBOUNCE_MS_7301)) return
-        execAttempt7301[mint] = now
+        val attempt = beginExecutable(mint, now, minGapMs) ?: return
         if (execAttempt7301.size > MAX_MINTS_8418) bound8418(now)
         scope.launch {
             try {
@@ -296,7 +314,7 @@ object MarkIdentityRepairAuthority7236 {
                 val tokens = q.outAmount.toDouble() / Math.pow(10.0, tokenDecimals.toDouble())
                 val px = if (tokens > 0.0) (EXEC_QUOTE_LAMPORTS_7301 / 1e9 * solUsd) / tokens else 0.0
                 if (px.isFinite() && px > 0.0) {
-                    executable7301[mint] = Repaired(px, "JUPITER_EXECUTABLE_QUOTE_7301", System.currentTimeMillis())
+                    if (!publishExecutable(mint, attempt, px)) return@launch
                     try { PipelineHealthCollector.labelInc("MARK_EXECUTABLE_QUOTE_OK_7301") } catch (_: Throwable) {}
                 } else {
                     try { PipelineHealthCollector.labelInc("MARK_EXECUTABLE_QUOTE_EMPTY_7301") } catch (_: Throwable) {}
@@ -310,11 +328,12 @@ object MarkIdentityRepairAuthority7236 {
     /** V5.0.7884 — when the executable quote behind getExecutablePriceIfFresh7301 was observed. */
     fun executableObservedAtMs7884(mint: String): Long = executable7301[mint]?.tsMs ?: 0L
 
-    fun getExecutablePriceIfFresh7301(mint: String): Double? {
-        val e = executable7301[mint] ?: return null
-        if (System.currentTimeMillis() - e.tsMs > EXEC_FRESH_MS_7301) return null
-        return e.priceUsd
-    }
+    /** Read price and request time from the same cache entry, even during a refresh. */
+    internal fun executableSnapshot7301(mint: String, nowMs: Long): Repaired? =
+        executable7301[mint]?.takeIf { nowMs - it.tsMs in 0L..EXEC_FRESH_MS_7301 }
+
+    fun getExecutablePriceIfFresh7301(mint: String): Double? =
+        executableSnapshot7301(mint, System.currentTimeMillis())?.priceUsd
 
     /**
      * V5.0.7392 — a price read from the position's locked venue (its bonding

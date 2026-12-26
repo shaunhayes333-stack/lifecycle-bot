@@ -38,7 +38,7 @@ object ToolkitSignalSheet {
     private const val UNCHANGED_CACHE_TTL_MS_7476 = 15_000L
     private data class CacheEntry(
         val sheet: Sheet, val tsMs: Long, val marketFingerprint: Int, val paper: Boolean,
-        val tradeType: ModeRouter.TradeType?, val confidence: Int?, val buildId8522: Long,
+        val tradeType: ModeRouter.TradeType?, val confidence: Int?, val buildId8522: Long, val shadow: Boolean,
     ) {
         fun matches(classification: ModeRouter.Classification?, advisory: Boolean, ageMs: Long): Boolean {
             // A reader with no classification already receives this fresh sheet while queuing a rebuild.
@@ -202,9 +202,11 @@ object ToolkitSignalSheet {
     internal fun withinUnchangedAdvisoryWindow7476(ageMs: Long): Boolean =
         ageMs in 0L..UNCHANGED_CACHE_TTL_MS_7476
 
+    private fun shadowContext() = com.lifecyclebot.engine.truth.FdgGate8365.shadowOnly8393()
+
     fun snapshot(ts: TokenState, classification: ModeRouter.Classification? = null): Sheet {
         val now = System.currentTimeMillis()
-        val existing = cache[ts.mint]?.takeIf { it.paper == RuntimeModeAuthority.isPaper() }
+        val existing = cache[ts.mint]?.takeIf { it.paper == RuntimeModeAuthority.isPaper() && it.shadow == shadowContext() }
         if (existing != null) {
             val age7476 = now - existing.tsMs
             if (withinUnchangedAdvisoryWindow7476(age7476) && existing.matches(classification, true, age7476) &&
@@ -267,25 +269,26 @@ object ToolkitSignalSheet {
     private fun underMonitor9386(ts: TokenState, classification: ModeRouter.Classification?, advisory: Boolean, currentBuild: () -> Sheet): Sheet {
         val startedAtMs = System.currentTimeMillis()
         val paper = RuntimeModeAuthority.isPaper()
+        val shadow = shadowContext()
         val inputs = marketFingerprint(ts)
         val prior = cache[ts.mint]
         val ageMs = prior?.let { startedAtMs - it.tsMs } ?: Long.MAX_VALUE
         return electionSheet8522(prior?.sheet, ageMs,
-            prior != null && prior.marketFingerprint == inputs && prior.matches(classification, advisory, ageMs), prior?.paper == paper) {
+            prior != null && prior.marketFingerprint == inputs && prior.matches(classification, advisory, ageMs), prior != null && prior.paper == paper && prior.shadow == shadow) {
             val buildId = buildSequence8522.incrementAndGet()
             val built = currentBuild()
             val completedAtMs = System.currentTimeMillis()
             val completedPaper = RuntimeModeAuthority.isPaper()
             val completedInputs = marketFingerprint(ts)
-            if (stableSheetPublication9638(inputs, completedInputs, paper, completedPaper)) {
+            if (stableSheetPublication9638(inputs, completedInputs, paper, completedPaper) && shadow == shadowContext()) {
                 // V5.0.9638 — a slow 9637 build was expired as soon as it published because the cache used
                 // its start time. Freshness now starts at completion; changed token/mode inputs are never cached.
                 publish8522(ts.mint, CacheEntry(built, completedAtMs, completedInputs, completedPaper, classification?.tradeType,
-                    classification?.confidence?.toInt(), buildId))
+                    classification?.confidence?.toInt(), buildId, shadow))
                 built
             } else {
                 try { PipelineHealthCollector.labelInc("TOOLKIT_CACHE_PUBLICATION_CHANGED_9638") } catch (_: Throwable) {}
-                if (paper == completedPaper) built else fallbackSheet(ts, classification)
+                if (paper == completedPaper && shadow == shadowContext()) built else fallbackSheet(ts, classification)
             }
         }
     }
@@ -307,7 +310,7 @@ object ToolkitSignalSheet {
         val hit = prior?.let {
             val ageMs = System.currentTimeMillis() - it.tsMs
             reusable9366(it.sheet, ageMs, it.marketFingerprint == marketFingerprint(ts) && it.matches(classification, advisory, ageMs),
-                it.paper == RuntimeModeAuthority.isPaper())
+                it.paper == RuntimeModeAuthority.isPaper() && it.shadow == shadowContext())
         }
         (if (hit != null) lockFreeHits9366 else lockedPaths9366).incrementAndGet()
         return hit
@@ -379,11 +382,16 @@ object ToolkitSignalSheet {
 
     private fun refreshAsync(ts: TokenState, classification: ModeRouter.Classification?) {
         val mint = ts.mint
-        if (mint.isBlank()) return
+        // The FDG shadow flag is thread-local and does not follow GlobalScope.
+        if (mint.isBlank() || shadowContext()) return
+        val queuedPaper = RuntimeModeAuthority.isPaper()
+        val queuedGeneration = BotRuntimeController.currentGeneration()
         if (!inFlight.add(mint)) return
         GlobalScope.launch(AppDispatchers.sideEffect) {
             val a9263 = AllocMeter9261.begin9263()   // V5.0.9263
             try {
+                if (queuedPaper != RuntimeModeAuthority.isPaper() || shadowContext() ||
+                    queuedGeneration != BotRuntimeController.currentGeneration()) return@launch
                 try {
                     InternetEdgeDesk.refreshAsync(
                         trigger = "toolkit_sheet",
@@ -1011,13 +1019,18 @@ object ToolkitSignalSheet {
             reasons = listOf("mevRisk=$mevRisk", "upperWicks=$upperWicks", "sell=${sellPressure.toInt()}", "vol=${volatility.toInt()}")
         ))
 
-        val internetRiskMode = try { InternetEdgeDesk.snapshot().riskMode } catch (_: Throwable) { "unknown" }
+        // Bind risk mode and every setup bias to the same brief and expiry check for this sheet.
+        val brief = try { InternetEdgeDesk.snapshot() } catch (_: Throwable) { null }
+        val biasAtMs = System.currentTimeMillis()
+        val internetRiskMode = brief?.riskMode ?: "unknown"
         // V5.0.4052 — report showed InternetEdge riskMode=hostile while degen_micro_snipe
         // and fresh_pool_momentum still dominated setup selection. Treat HOSTILE as a
         // defensive/risk-off state and combine it with DUMP regime bias before choosing.
         val defensiveRisk = internetRiskMode.equals("risk_off", ignoreCase = true) || internetRiskMode.equals("hostile", ignoreCase = true)
-        fun causalScore(c: Candidate): Double = c.score + InternetEdgeDesk.setupScoreBias(c.setup.name) +
-            regimeSetupBias(c.setup, regime) + riskOffSetupBias(c.setup, defensiveRisk)
+        val scores = SetupScorePass<Candidate>()
+        fun causalScore(c: Candidate): Double = scores.offer(c, c.score,
+            InternetEdgeDesk.setupScoreBias(c.setup.name, brief, biasAtMs),
+            regimeSetupBias(c.setup, regime), riskOffSetupBias(c.setup, defensiveRisk))
         val bestByDesk = rankDeskCandidates8385(candidates, nativeBrains7542) { causalScore(it) }
         val deskHypotheses = bestByDesk.mapValuesTo(linkedMapOf()) { (lane, pair) ->
             val c = pair.first
@@ -1190,12 +1203,11 @@ object ToolkitSignalSheet {
         //   produced an actionable hypothesis").
         // No fabricated pool/liveness credit for desks that did not observe
         // this candidate. Runtime liveness is owned by registered jobs below.
-        val best = candidates.maxByOrNull { causalScore(it) } ?: Candidate(
+        val best = scores.winner ?: Candidate(
             setup = Setup.NONE, score = 0.0, chart = "none", entry = "none", exit = "default", hold = 1.0, size = 1.0, tp = 1.0,
             lanes = emptySet(), tools = emptySet(), reasons = listOf("no_toolkit_setup")
-        )
-        val finalBias = InternetEdgeDesk.setupScoreBias(best.setup.name) + regimeSetupBias(best.setup, regime) + riskOffSetupBias(best.setup, defensiveRisk)
-        val boundedConf = (best.score + finalBias).coerceIn(0.0, 100.0)
+        ).also { causalScore(it) }
+        val boundedConf = scores.confidence
         AllocMeter9261.end9263("SHEET_REST_9448", rest9448)
         return Sheet(
             setup = if (boundedConf >= 25.0) best.setup else Setup.NONE,
@@ -1212,7 +1224,7 @@ object ToolkitSignalSheet {
             nativeSnapshot8522 = nativeBrains7542,
             deskHypotheses = deskHypotheses,
             toolVotes = best.tools,
-            reasons = best.reasons + listOf("internetBias=${InternetEdgeDesk.setupScoreBias(best.setup.name).toInt()}", "regimeBias=${regimeSetupBias(best.setup, regime).toInt()}", "riskOffBias=${riskOffSetupBias(best.setup, defensiveRisk).toInt()}", "regime=${regime?.regime ?: "unknown"}", internetRiskMode),
+            reasons = best.reasons + listOf("internetBias=${scores.internet.toInt()}", "regimeBias=${scores.regime.toInt()}", "riskOffBias=${scores.risk.toInt()}", "regime=${regime?.regime ?: "unknown"}", internetRiskMode),
         )
     }
 

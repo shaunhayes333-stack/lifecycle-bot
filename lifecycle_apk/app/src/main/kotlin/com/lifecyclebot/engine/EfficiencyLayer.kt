@@ -309,47 +309,16 @@ object EfficiencyLayer {
     // 4. WALLET/PRICE CACHE - Reduce refresh frequency
     // ═══════════════════════════════════════════════════════════════════════════
     
-    data class CachedWallet(
-        val solBalance: Double,
-        val timestamp: Long,
-    )
-    
+    internal val walletReads = WalletReadWindow()
+
     data class CachedPrice(
         val solPriceUsd: Double,
         val timestamp: Long,
     )
     
-    @Volatile private var cachedWallet: CachedWallet? = null
     @Volatile private var cachedPrice: CachedPrice? = null
     
-    private const val WALLET_CACHE_MS = 25_000L   // 25 seconds
     private const val PRICE_CACHE_MS = 90_000L    // 90 seconds
-    
-    /**
-     * Check if wallet balance is still fresh.
-     */
-    fun isCachedWalletFresh(): Boolean {
-        val cached = cachedWallet ?: return false
-        return System.currentTimeMillis() - cached.timestamp < WALLET_CACHE_MS
-    }
-    
-    /**
-     * Get cached wallet balance if fresh.
-     */
-    fun getCachedWallet(): CachedWallet? {
-        val cached = cachedWallet ?: return null
-        if (System.currentTimeMillis() - cached.timestamp < WALLET_CACHE_MS) {
-            return cached
-        }
-        return null
-    }
-    
-    /**
-     * Update wallet cache.
-     */
-    fun updateWalletCache(balance: Double) {
-        cachedWallet = CachedWallet(balance, System.currentTimeMillis())
-    }
     
     /**
      * Check if SOL price is still fresh.
@@ -381,7 +350,7 @@ object EfficiencyLayer {
      * Force cache invalidation (use before order placement/after fill).
      */
     fun invalidateCaches() {
-        cachedWallet = null
+        walletReads.invalidate()
         cachedPrice = null
     }
     
@@ -575,7 +544,7 @@ object EfficiencyLayer {
         liquiditySnapshots.clear()
         liqRejections.clear()
         candidateQueue.clear()
-        cachedWallet = null
+        walletReads.invalidate()
         cachedPrice = null
         lastLoggedFdgStatePerMode.clear()
         lastFdgLogMs = 0L

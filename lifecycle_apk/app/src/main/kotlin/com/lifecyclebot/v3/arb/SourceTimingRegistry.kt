@@ -26,8 +26,12 @@ object SourceTimingRegistry {
     private const val MAX_TOKENS = 5000
     private const val RECORD_TTL_MS = 30 * 60 * 1000L  // 30 minutes
     
-    // Thread-safe storage: mint -> list of source records
-    private val firstSeen = ConcurrentHashMap<String, MutableList<SourceSeenRecord>>()
+    // Each published list is an immutable snapshot. Readers can race scoring,
+    // scanner updates and cleanup without observing a half-applied change.
+    private val firstSeen = ConcurrentHashMap<String, List<SourceSeenRecord>>()
+
+    private fun current(record: SourceSeenRecord, now: Long): Boolean =
+        record.seenAtMs > 0L && now - record.seenAtMs in 0L..RECORD_TTL_MS
     
     // Stats
     @Volatile private var totalRecords = 0
@@ -39,9 +43,12 @@ object SourceTimingRegistry {
      */
     fun record(record: SourceSeenRecord) {
         try {
-            val list = firstSeen.getOrPut(record.mint) { mutableListOf() }
-            
-            synchronized(list) {
+            firstSeen.compute(record.mint) { _, previous ->
+                val now = System.currentTimeMillis()
+                if (!current(record, now)) return@compute previous
+                // An expired first sighting must not suppress the next observation
+                // of the same source while the registry is below its cleanup cap.
+                val list = previous.orEmpty().filterTo(ArrayList()) { current(it, now) }
                 // Check if this source already recorded
                 if (list.none { it.source == record.source }) {
                     list.add(record)
@@ -65,6 +72,7 @@ object SourceTimingRegistry {
                         }
                     }
                 }
+                list
             }
             
             // Cleanup if too many tokens
@@ -101,7 +109,9 @@ object SourceTimingRegistry {
      */
     fun getRecords(mint: String): List<SourceSeenRecord> {
         return try {
-            firstSeen[mint]?.toList().orEmpty()
+            val records = firstSeen[mint] ?: return emptyList()
+            val now = System.currentTimeMillis()
+            records.filter { current(it, now) }
         } catch (e: Exception) {
             emptyList()
         }
@@ -112,7 +122,7 @@ object SourceTimingRegistry {
      */
     fun getFirstSeen(mint: String): SourceSeenRecord? {
         return try {
-            firstSeen[mint]?.minByOrNull { it.seenAtMs }
+            getRecords(mint).minByOrNull { it.seenAtMs }
         } catch (e: Exception) {
             null
         }
@@ -123,7 +133,7 @@ object SourceTimingRegistry {
      */
     fun getLatestSeen(mint: String): SourceSeenRecord? {
         return try {
-            firstSeen[mint]?.maxByOrNull { it.seenAtMs }
+            getRecords(mint).maxByOrNull { it.seenAtMs }
         } catch (e: Exception) {
             null
         }
@@ -133,9 +143,10 @@ object SourceTimingRegistry {
      * Check if venue lag exists for a token.
      * Returns lag in milliseconds, or null if no lag detected.
      */
-    fun getVenueLagMs(mint: String): Long? {
+    fun getVenueLagMs(mint: String): Long? = venueLag(getRecords(mint))
+
+    private fun venueLag(records: List<SourceSeenRecord>): Long? {
         return try {
-            val records = firstSeen[mint] ?: return null
             if (records.size < 2) return null
             
             val first = records.minByOrNull { it.seenAtMs } ?: return null
@@ -153,7 +164,7 @@ object SourceTimingRegistry {
      */
     fun getSourceCount(mint: String): Int {
         return try {
-            firstSeen[mint]?.map { it.source }?.distinct()?.size ?: 0
+            getRecords(mint).size
         } catch (e: Exception) {
             0
         }
@@ -181,21 +192,18 @@ object SourceTimingRegistry {
             val now = System.currentTimeMillis()
             val cutoff = now - RECORD_TTL_MS
             
-            val toRemove = mutableListOf<String>()
-            
+            var removed = 0
             firstSeen.forEach { (mint, records) ->
-                synchronized(records) {
-                    records.removeAll { it.seenAtMs < cutoff }
-                    if (records.isEmpty()) {
-                        toRemove.add(mint)
+                if (records.any { it.seenAtMs < cutoff }) {
+                    firstSeen.computeIfPresent(mint) { _, latest ->
+                        latest.filter { it.seenAtMs >= cutoff }.takeIf { it.isNotEmpty() }
+                            ?: run { removed++; null }
                     }
                 }
             }
-            
-            toRemove.forEach { firstSeen.remove(it) }
-            
-            if (toRemove.isNotEmpty()) {
-                ErrorLogger.debug(TAG, "Cleaned up ${toRemove.size} stale tokens")
+
+            if (removed > 0) {
+                ErrorLogger.debug(TAG, "Cleaned up $removed stale tokens")
             }
         } catch (e: Exception) {
             ErrorLogger.debug(TAG, "cleanup error: ${e.message}")
@@ -242,7 +250,7 @@ object SourceTimingRegistry {
      */
     fun getSourceTimingPenalty(mint: String): Pair<Int, String> {
         return try {
-            val records = firstSeen[mint] ?: return Pair(0, "no_source_data")
+            val records = getRecords(mint)
             if (records.isEmpty()) return Pair(0, "no_source_data")
             
             val sources = records.map { it.source.uppercase() }.distinct()
@@ -264,7 +272,7 @@ object SourceTimingRegistry {
                 
                 // Good: seen on trending but also has early source data
                 hasEarlySource && firstWasTrending -> {
-                    val lag = getVenueLagMs(mint)
+                    val lag = venueLag(records)
                     if (lag != null && lag > 60_000) {
                         // More than 1 minute lag = more penalty
                         Pair(-8, "late_arrival:${lag/1000}s_lag")

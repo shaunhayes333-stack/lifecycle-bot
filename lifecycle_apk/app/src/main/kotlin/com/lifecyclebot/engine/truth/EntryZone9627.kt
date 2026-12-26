@@ -4,7 +4,7 @@ package com.lifecyclebot.engine.truth
  * V5.0.9627 §THE_COIN_IS_INSIDE_ITS_LANE_ZONE — owner, 18 Dec 2026: "we buy tokens at 700k market cap trying to moonshot. thats
  * dumb. pumpfun new launches need to clear around the 10k range market cap before they are safer to buy." The last live check
  * before any buy reads the coin's own trusted market cap against its lane's own zone (LaneCheatSheet8323, MOONSHOT up to $500k)
- * and a $10k floor for every pump.fun mint. No pick, pocket, mandate or answered prior steps past it; an unread cap refuses.
+ * and the active 9673 floor for every recognised pump.fun mint ($2k by default). No pick, pocket, mandate or answered prior steps past it; an unread cap refuses.
  */
 object EntryZone9627 {
     // V5.0.9673 — owner 21 Dec: "drop to 2k but keep it fluid". Default aligns live execution & wake with the
@@ -38,21 +38,45 @@ object EntryZone9627 {
     }
 
     /** The coin's trusted market cap and its lane's zone, read from held fields only. */
-    fun refusalFor9627(ts: com.lifecyclebot.data.TokenState, lane: String): String? {
+    fun refusalFor9627(ts: com.lifecyclebot.data.TokenState, lane: String): String? =
+        checkZone(ts, lane, execution = true)
+
+    private fun checkZone(ts: com.lifecyclebot.data.TokenState, lane: String, execution: Boolean): String? {
         val sheet = com.lifecyclebot.engine.cortex.LaneCheatSheet8323
         val l = lane.trim().uppercase()
-        val cap = try {
-            com.lifecyclebot.engine.MarketDataIntegrity6492.trustedMarketCapUsd(ts.lastMcap, ts.symbol, "ENTRY_ZONE_9627", ts.lastLiquidityUsd)
-        } catch (_: Throwable) { null }
-        return refusal9627(ts.mint, l, cap, try { sheet.mcapMin8323(l) } catch (_: Throwable) { 0.0 },
+        val cap = trustedCap(ts)
+        val zone = refusal9627(ts.mint, l, cap, try { sheet.mcapMin8323(l) } catch (_: Throwable) { 0.0 },
             try { sheet.mcapMax8323(l) } catch (_: Throwable) { Double.MAX_VALUE })
+        if (zone != null || !execution || cap == null) return zone
+        return launchWait(ts.mint, cap, System.currentTimeMillis())
+    }
+
+    private fun trustedCap(ts: com.lifecyclebot.data.TokenState): Double? = try {
+        com.lifecyclebot.engine.MarketDataIntegrity6492.trustedMarketCapUsd(ts.lastMcap, ts.symbol, "ENTRY_ZONE_9627", ts.lastLiquidityUsd)
+    } catch (_: Throwable) { null }
+
+    internal fun beforeSigning(ts: com.lifecyclebot.data.TokenState, nowMs: Long): String? {
+        if (!com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(ts.mint)) return null
+        val cap = trustedCap(ts) ?: return "ENTRY_ZONE_MCAP_UNREAD_9627"
+        if (!cap.isFinite() || cap <= 0.0) return "ENTRY_ZONE_MCAP_UNREAD_9627"
+        if (cap < activePumpFloorUsd9673()) return "ENTRY_ZONE_PUMP_LAUNCH_BELOW_FLOOR_9673"
+        return launchWait(ts.mint, cap, nowMs)
+    }
+
+    // Candidate experiment. The early assessment band stays open to discovery and handoff.
+    // Re-read on each live attempt. Three transactions by one wallet are still one buyer.
+    internal fun launchWait(mint: String, cap: Double, nowMs: Long): String? {
+        if (cap >= 10_000.0 || !com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint)) return null
+        val observed = com.lifecyclebot.engine.market.BuyerFlow8666.launchBreadth(mint, nowMs)
+            ?: return "ENTRY_ZONE_BUYER_EVIDENCE_UNAVAILABLE"
+        return if (observed < 3) "ENTRY_ZONE_WAIT_FOR_DISTINCT_BUYERS:$observed" else null
     }
 
     // ── V5.0.9628 / V5.0.9650 §EARLY_ASSESSMENT_FROM_2K ───────────────────────────────────────────────────────────────────
     // 21 Dec directive §10: do not block pump.fun tokens below $10k before specialist assessment. Tokens from
     // EARLY_ASSESSMENT_MIN_MCAP_USD_9650 ($2k) to $10k now enter safety and specialist lanes for observation and
-    // qualification; the live-buy execution zone guard (refusal9627 / PUMP_LAUNCH_MIN_MCAP_USD_9627 = $10k) stays
-    // enforced in Executor.kt until separate live execution proof authorizes earlier buys.
+    // qualification. The later 9673 change also set the execution default to $2k.
+    // WAKE_ORIGIN_9628 retains the legacy label for compatibility. It does not report the cap.
 
     /** V5.0.9650 — explicit liquidity read classification so unread liquidity is never collapsed to zero. */
     enum class LiquidityState9650 {
@@ -140,14 +164,14 @@ object EntryZone9627 {
     private val doorRefused9628 = java.util.concurrent.atomic.AtomicLong(0)
     private val woken9628 = java.util.concurrent.atomic.AtomicLong(0)
 
-    /** Pure: the coin-level pre-lane refusal, or null. Pump.fun launches >= $2k are assessed by lanes; live buy stays >= $10k. */
+    /** Pure: the coin-level pre-lane refusal, or null. Pump.fun launches >= $2k are assessed by lanes; execution uses the active floor. */
     fun coinDoor9628(mint: String, mcapUsd: Double?, belowUsd: Double = EARLY_ASSESSMENT_MIN_MCAP_USD_9650): String? {
         val cap = mcapUsd?.takeIf { it.isFinite() && it > 0.0 } ?: return null
         val floor = minOf(belowUsd, EARLY_ASSESSMENT_MIN_MCAP_USD_9650)
         return if (com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint) && cap < floor) "ENTRY_ZONE_PUMP_LAUNCH_BELOW_2K_9650" else null
     }
 
-    /** V5.0.9650 — early assessment & safety read run from $2k; Executor.kt still enforces the $10k live-buy zone. */
+    /** V5.0.9650 — early assessment & safety read run from $2k; Executor.kt separately checks the active floor. */
     const val WARM_FROM_MCAP_USD_9628 = EARLY_ASSESSMENT_MIN_MCAP_USD_9650
 
     /** The coin door for [ts]; a refused coin waits for its cap to cross the floor. */
@@ -172,7 +196,7 @@ object EntryZone9627 {
     }
 
     fun line9628(): String = "entryZone9628[doorRefused=${doorRefused9628.get()} waiting=${waiting9628.size} wokenAtCross=${woken9628.get()} started9645=${started9645.get()} ended9727{passed=${passed9727.get()} joinedRunningCycle=${joined9727.get()} unfinishedWaitsAgain=${unfinished9727.get()}} returned9645=${restored9645.get()}(no slot, waits again) floorUsd=${activePumpFloorUsd9673().toInt()} ${receiverLine9628()} " +
-        "rule=fluid pump.fun floor (default \$2k, adjustable [\$2k, \$50k], 9673); aligns assessment, wake and live-buy zone with zero dead zone]"
+        "rule=fluid pump.fun floor (default \$2k, adjustable [\$2k, \$50k], 9673); assessment starts at USD 2000, wake and live cap checks use floorUsd, no automatic adjustment implied]"
 
     /**
      * V5.0.9628 — a yield / hand-off names only a lane whose own zone holds the coin (5.0.9624: EXPRESS surrendered to MOONSHOT,
@@ -180,7 +204,7 @@ object EntryZone9627 {
      */
     fun receiverFits9628(mint: String, lane: String): Boolean {
         val ts = try { com.lifecyclebot.engine.BotService.status.tokens[mint] } catch (_: Throwable) { null } ?: return true
-        val why = try { refusalFor9627(ts, lane) } catch (_: Throwable) { null } ?: return true
+        val why = try { checkZone(ts, lane, execution = false) } catch (_: Throwable) { null } ?: return true
         if (why == "ENTRY_ZONE_MCAP_UNREAD_9627") return true
         receiverExcluded9628.incrementAndGet()
         return false

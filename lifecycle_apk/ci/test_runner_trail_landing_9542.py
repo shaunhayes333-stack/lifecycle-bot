@@ -61,7 +61,7 @@ def main() -> None:
     )
     for path in (SAFETY,):
         assert current(path) == git("show", f"{IMPLEMENTATION}:{path}"), path
-    # Keep CloseLease.kt byte-identical to 9542 except for the intentional 5.0.9669
+    # Keep CloseLease.kt byte-identical to 9542 up to the intentional 5.0.9669
     # PROFIT_LOCK/GREEN_FLOOR addition to urgentProfitCapture7965 (7yV9JzdV -60.78 pts).
     close_9669_old = '            r.startsWith("TICK_PROFIT_LOCK") || r.startsWith("LIFECYCLE_PROFIT_")'
     close_9669_new = (
@@ -70,7 +70,20 @@ def main() -> None:
         '            r.startsWith("TICK_PROFIT_LOCK") || r.startsWith("LIFECYCLE_PROFIT_") ||\n'
         '            r.contains("PROFIT_LOCK") || r.contains("GREEN_FLOOR")'
     )
-    assert current(CLOSE) == git("show", f"{IMPLEMENTATION}:{CLOSE}").replace(close_9669_old, close_9669_new, 1), CLOSE
+    # 9749 keeps a duplicate urgent request from interrupting its own unsigned attempt.
+    # Reconstruct the entire file with exactly these two reviewed changes.
+    close_9749_old = """
+        if (l.emergencyWaiting8087 == null) return false
+        if (ProtectiveExitClass7807.isEmergency(runningReason)) return false"""
+    close_9749_new = """
+        val waiting = l.emergencyWaiting8087 ?: return false
+        if (ProtectiveExitClass7807.isEmergency(runningReason)) return false
+        // A repeated profit lock can request a retry if this attempt fails. It must not
+        // interrupt its own unsigned route. A queued hard stop still takes priority.
+        if (urgentProfitCapture7965(waiting) && waiting == canonicalReason(runningReason)) return false"""
+    expected_close = git("show", f"{IMPLEMENTATION}:{CLOSE}").replace(close_9669_old, close_9669_new, 1)
+    assert expected_close.count(close_9749_old) == 1
+    assert current(CLOSE) == expected_close.replace(close_9749_old, close_9749_new, 1), CLOSE
     # Keep the complete ProtectiveExitClass7807 classifier byte-identical while
     # allowing EmergencyExitDispatcher7807's thread pool to be bounded (9651).
     def protective_classifier(text: str) -> str:

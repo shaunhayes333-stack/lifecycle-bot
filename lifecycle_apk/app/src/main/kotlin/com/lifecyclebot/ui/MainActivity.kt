@@ -2031,16 +2031,30 @@ for legal compliance.
     // ── bind ──────────────────────────────────────────────────────────
 
     private fun bindViews() {
+        // Index the static controls once for this synchronous bind. No activity cache,
+        // no capture by click listeners. Keep platform lookup for dynamically added views.
+        val controls9743 = android.util.SparseArray<View>()
+        fun index9743(view: View) {
+            if (view.id != View.NO_ID && controls9743[view.id] == null) controls9743.put(view.id, view)
+            if (view is android.view.ViewGroup) {
+                for (i in 0 until view.childCount) index9743(view.getChildAt(i))
+            }
+        }
+        index9743(findViewById<View>(android.R.id.content))
+        @Suppress("UNCHECKED_CAST")
+        fun <T : View> boundView9743(id: Int): T =
+            (controls9743[id] ?: findViewById<View>(id)) as T
+
         tvNetworkLabel  = findViewById(R.id.tvNetworkLabel)
         btnWalletTop    = findViewById(R.id.btnWalletTop)
         tvWalletDot     = findViewById(R.id.tvWalletDot)
         tvWalletShort   = findViewById(R.id.tvWalletShort)
 
         // V5.9.29: Live readiness banner
-        readinessBanner    = try { findViewById(R.id.readinessBanner) } catch (_: Exception) { View(this) }
-        tvReadinessDot     = try { findViewById(R.id.tvReadinessDot) } catch (_: Exception) { TextView(this) }
-        tvReadinessStatus  = try { findViewById(R.id.tvReadinessStatus) } catch (_: Exception) { TextView(this) }
-        tvReadinessLatency = try { findViewById(R.id.tvReadinessLatency) } catch (_: Exception) { TextView(this) }
+        readinessBanner    = try { boundView9743(R.id.readinessBanner) } catch (_: Exception) { View(this) }
+        tvReadinessDot     = try { boundView9743(R.id.tvReadinessDot) } catch (_: Exception) { TextView(this) }
+        tvReadinessStatus  = try { boundView9743(R.id.tvReadinessStatus) } catch (_: Exception) { TextView(this) }
+        tvReadinessLatency = try { boundView9743(R.id.tvReadinessLatency) } catch (_: Exception) { TextView(this) }
         readinessBanner.setOnClickListener {
             com.lifecyclebot.network.LiveReadinessChecker.triggerCheck()
             android.widget.Toast.makeText(this, "Re-checking live endpoints…", android.widget.Toast.LENGTH_SHORT).show()
@@ -2049,9 +2063,9 @@ for legal compliance.
         }
 
         // Brain learning indicator
-        brainContainer   = try { findViewById(R.id.brainContainer) } catch (_: Exception) { FrameLayout(this) }
-        pbBrainProgress  = try { findViewById(R.id.pbBrainProgress) } catch (_: Exception) { ProgressBar(this) }
-        tvBrainEmoji     = try { findViewById(R.id.tvBrainEmoji) } catch (_: Exception) { TextView(this) }
+        brainContainer   = try { boundView9743(R.id.brainContainer) } catch (_: Exception) { FrameLayout(this) }
+        pbBrainProgress  = try { boundView9743(R.id.pbBrainProgress) } catch (_: Exception) { ProgressBar(this) }
+        tvBrainEmoji     = try { boundView9743(R.id.tvBrainEmoji) } catch (_: Exception) { TextView(this) }
 
         // Click brain icon to open Collective Brain Activity
         brainContainer.setOnClickListener {
@@ -2068,8 +2082,8 @@ for legal compliance.
         tvBalanceUsd    = findViewById(R.id.tvBalanceUsd)
         tvPnlChange     = findViewById(R.id.tvPnlChange)
         tvPnlChangePct  = findViewById(R.id.tvPnlChangePct)
-        tvSolPrice      = try { findViewById(R.id.tvSolPrice) } catch (_: Exception) { TextView(this) }
-        btnCurrencySelector = try { findViewById(R.id.btnCurrencySelector) } catch (_: Exception) { TextView(this) }
+        tvSolPrice      = try { boundView9743(R.id.tvSolPrice) } catch (_: Exception) { TextView(this) }
+        btnCurrencySelector = try { boundView9743(R.id.btnCurrencySelector) } catch (_: Exception) { TextView(this) }
         tvTokenName     = findViewById(R.id.tvTokenName)
         tvTokenPhase    = findViewById(R.id.tvTokenPhase)
         tvSignalChip    = findViewById(R.id.tvSignalChip)
@@ -2091,12 +2105,12 @@ for legal compliance.
         llTradeList     = findViewById(R.id.llTradeList)
         tvTradeCount    = findViewById(R.id.tvTradeCount)
         tvNoTrades         = findViewById(R.id.tvNoTrades)
-        pbBondingCurve     = try { findViewById(R.id.pbBondingCurve) } catch (_:Exception) { android.widget.ProgressBar(this) }
-        tvCurveStage       = try { findViewById(R.id.tvCurveStage) } catch (_:Exception) { android.widget.TextView(this) }
-        pbWhale            = try { findViewById(R.id.pbWhale) } catch (_:Exception) { android.widget.ProgressBar(this) }
-        tvWhaleSummary     = try { findViewById(R.id.tvWhaleSummary) } catch (_:Exception) { android.widget.TextView(this) }
-        btnOpenJournal     = try { findViewById(R.id.btnOpenJournal) } catch (_:Exception) { android.widget.TextView(this) }
-        btnOpenAlerts      = try { findViewById(R.id.btnOpenAlerts) } catch (_:Exception) { android.widget.TextView(this) }
+        pbBondingCurve     = try { boundView9743(R.id.pbBondingCurve) } catch (_:Exception) { android.widget.ProgressBar(this) }
+        tvCurveStage       = try { boundView9743(R.id.tvCurveStage) } catch (_:Exception) { android.widget.TextView(this) }
+        pbWhale            = try { boundView9743(R.id.pbWhale) } catch (_:Exception) { android.widget.ProgressBar(this) }
+        tvWhaleSummary     = try { boundView9743(R.id.tvWhaleSummary) } catch (_:Exception) { android.widget.TextView(this) }
+        btnOpenJournal     = try { boundView9743(R.id.btnOpenJournal) } catch (_:Exception) { android.widget.TextView(this) }
+        btnOpenAlerts      = try { boundView9743(R.id.btnOpenAlerts) } catch (_:Exception) { android.widget.TextView(this) }
         btnOpenJournal.setOnClickListener { startActivity(android.content.Intent(this, JournalActivity::class.java)) }
         try {
             findViewById<android.widget.TextView>(R.id.btnOpenBacktest)
@@ -2182,221 +2196,221 @@ for legal compliance.
 
         cardOpenPositions  = findViewById(R.id.cardOpenPositions)
         llOpenPositions    = findViewById(R.id.llOpenPositions)
-        tvTotalExposure    = try { findViewById(R.id.tvTotalExposure) } catch (_: Exception) { TextView(this) }
-        tvTotalUnrealisedPnl = try { findViewById(R.id.tvTotalUnrealisedPnl) } catch (_: Exception) { TextView(this) }
+        tvTotalExposure    = try { boundView9743(R.id.tvTotalExposure) } catch (_: Exception) { TextView(this) }
+        tvTotalUnrealisedPnl = try { boundView9743(R.id.tvTotalUnrealisedPnl) } catch (_: Exception) { TextView(this) }
 
         // V4.0: Treasury positions panel bindings
-        cardTreasuryPositions = try { findViewById(R.id.cardTreasuryPositions) } catch (_: Exception) { android.view.View(this) }
-        llTreasuryPositions = try { findViewById(R.id.llTreasuryPositions) } catch (_: Exception) { LinearLayout(this) }
-        tvTreasuryExposure = try { findViewById(R.id.tvTreasuryExposure) } catch (_: Exception) { TextView(this) }
-        tvTreasuryPnl = try { findViewById(R.id.tvTreasuryPnl) } catch (_: Exception) { TextView(this) }
+        cardTreasuryPositions = try { boundView9743(R.id.cardTreasuryPositions) } catch (_: Exception) { android.view.View(this) }
+        llTreasuryPositions = try { boundView9743(R.id.llTreasuryPositions) } catch (_: Exception) { LinearLayout(this) }
+        tvTreasuryExposure = try { boundView9743(R.id.tvTreasuryExposure) } catch (_: Exception) { TextView(this) }
+        tvTreasuryPnl = try { boundView9743(R.id.tvTreasuryPnl) } catch (_: Exception) { TextView(this) }
 
         // V4.0: Blue Chip positions panel bindings
-        cardBlueChipPositions = try { findViewById(R.id.cardBlueChipPositions) } catch (_: Exception) { android.view.View(this) }
-        llBlueChipPositions = try { findViewById(R.id.llBlueChipPositions) } catch (_: Exception) { LinearLayout(this) }
-        tvBlueChipExposure = try { findViewById(R.id.tvBlueChipExposure) } catch (_: Exception) { TextView(this) }
-        tvBlueChipPnl = try { findViewById(R.id.tvBlueChipPnl) } catch (_: Exception) { TextView(this) }
+        cardBlueChipPositions = try { boundView9743(R.id.cardBlueChipPositions) } catch (_: Exception) { android.view.View(this) }
+        llBlueChipPositions = try { boundView9743(R.id.llBlueChipPositions) } catch (_: Exception) { LinearLayout(this) }
+        tvBlueChipExposure = try { boundView9743(R.id.tvBlueChipExposure) } catch (_: Exception) { TextView(this) }
+        tvBlueChipPnl = try { boundView9743(R.id.tvBlueChipPnl) } catch (_: Exception) { TextView(this) }
 
         // Quality positions panel bindings
-        cardQualityPositions = try { findViewById(R.id.cardQualityPositions) } catch (_: Exception) { android.view.View(this) }
-        llQualityPositions = try { findViewById(R.id.llQualityPositions) } catch (_: Exception) { LinearLayout(this) }
-        tvQualityExposure = try { findViewById(R.id.tvQualityExposure) } catch (_: Exception) { TextView(this) }
-        tvQualityPnl = try { findViewById(R.id.tvQualityPnl) } catch (_: Exception) { TextView(this) }
+        cardQualityPositions = try { boundView9743(R.id.cardQualityPositions) } catch (_: Exception) { android.view.View(this) }
+        llQualityPositions = try { boundView9743(R.id.llQualityPositions) } catch (_: Exception) { LinearLayout(this) }
+        tvQualityExposure = try { boundView9743(R.id.tvQualityExposure) } catch (_: Exception) { TextView(this) }
+        tvQualityPnl = try { boundView9743(R.id.tvQualityPnl) } catch (_: Exception) { TextView(this) }
 
         // V4.0: ShitCoin positions panel bindings
-        cardShitCoinPositions = try { findViewById(R.id.cardShitCoinPositions) } catch (_: Exception) { android.view.View(this) }
-        llShitCoinPositions = try { findViewById(R.id.llShitCoinPositions) } catch (_: Exception) { LinearLayout(this) }
-        tvShitCoinExposure = try { findViewById(R.id.tvShitCoinExposure) } catch (_: Exception) { TextView(this) }
-        tvShitCoinPnl = try { findViewById(R.id.tvShitCoinPnl) } catch (_: Exception) { TextView(this) }
-        tvShitCoinMode = try { findViewById(R.id.tvShitCoinMode) } catch (_: Exception) { TextView(this) }
-        tvShitCoinWinRate = try { findViewById(R.id.tvShitCoinWinRate) } catch (_: Exception) { TextView(this) }
-        tvShitCoinDailyPnl = try { findViewById(R.id.tvShitCoinDailyPnl) } catch (_: Exception) { TextView(this) }
+        cardShitCoinPositions = try { boundView9743(R.id.cardShitCoinPositions) } catch (_: Exception) { android.view.View(this) }
+        llShitCoinPositions = try { boundView9743(R.id.llShitCoinPositions) } catch (_: Exception) { LinearLayout(this) }
+        tvShitCoinExposure = try { boundView9743(R.id.tvShitCoinExposure) } catch (_: Exception) { TextView(this) }
+        tvShitCoinPnl = try { boundView9743(R.id.tvShitCoinPnl) } catch (_: Exception) { TextView(this) }
+        tvShitCoinMode = try { boundView9743(R.id.tvShitCoinMode) } catch (_: Exception) { TextView(this) }
+        tvShitCoinWinRate = try { boundView9743(R.id.tvShitCoinWinRate) } catch (_: Exception) { TextView(this) }
+        tvShitCoinDailyPnl = try { boundView9743(R.id.tvShitCoinDailyPnl) } catch (_: Exception) { TextView(this) }
 
         // V5.9: ShitCoinExpress positions panel bindings
-        cardExpressPositions = try { findViewById(R.id.cardExpressPositions) } catch (_: Exception) { android.view.View(this) }
-        llExpressPositions = try { findViewById(R.id.llExpressPositions) } catch (_: Exception) { LinearLayout(this) }
-        tvExpressExposure = try { findViewById(R.id.tvExpressExposure) } catch (_: Exception) { TextView(this) }
-        tvExpressPnl = try { findViewById(R.id.tvExpressPnl) } catch (_: Exception) { TextView(this) }
-        tvExpressWinRate = try { findViewById(R.id.tvExpressWinRate) } catch (_: Exception) { TextView(this) }
-        tvExpressDailyPnl = try { findViewById(R.id.tvExpressDailyPnl) } catch (_: Exception) { TextView(this) }
+        cardExpressPositions = try { boundView9743(R.id.cardExpressPositions) } catch (_: Exception) { android.view.View(this) }
+        llExpressPositions = try { boundView9743(R.id.llExpressPositions) } catch (_: Exception) { LinearLayout(this) }
+        tvExpressExposure = try { boundView9743(R.id.tvExpressExposure) } catch (_: Exception) { TextView(this) }
+        tvExpressPnl = try { boundView9743(R.id.tvExpressPnl) } catch (_: Exception) { TextView(this) }
+        tvExpressWinRate = try { boundView9743(R.id.tvExpressWinRate) } catch (_: Exception) { TextView(this) }
+        tvExpressDailyPnl = try { boundView9743(R.id.tvExpressDailyPnl) } catch (_: Exception) { TextView(this) }
 
         // MANIP The Manipulated positions panel bindings
-        cardManipulatedPositions = try { findViewById(R.id.cardManipulatedPositions) } catch (_: Exception) { android.view.View(this) }
-        llManipPositions = try { findViewById(R.id.llManipPositions) } catch (_: Exception) { LinearLayout(this) }
-        tvManipExposure = try { findViewById(R.id.tvManipExposure) } catch (_: Exception) { TextView(this) }
-        tvManipPnl = try { findViewById(R.id.tvManipPnl) } catch (_: Exception) { TextView(this) }
-        tvManipWinRate = try { findViewById(R.id.tvManipWinRate) } catch (_: Exception) { TextView(this) }
-        tvManipDailyPnl = try { findViewById(R.id.tvManipDailyPnl) } catch (_: Exception) { TextView(this) }
-        tvManipCaught = try { findViewById(R.id.tvManipCaught) } catch (_: Exception) { TextView(this) }
+        cardManipulatedPositions = try { boundView9743(R.id.cardManipulatedPositions) } catch (_: Exception) { android.view.View(this) }
+        llManipPositions = try { boundView9743(R.id.llManipPositions) } catch (_: Exception) { LinearLayout(this) }
+        tvManipExposure = try { boundView9743(R.id.tvManipExposure) } catch (_: Exception) { TextView(this) }
+        tvManipPnl = try { boundView9743(R.id.tvManipPnl) } catch (_: Exception) { TextView(this) }
+        tvManipWinRate = try { boundView9743(R.id.tvManipWinRate) } catch (_: Exception) { TextView(this) }
+        tvManipDailyPnl = try { boundView9743(R.id.tvManipDailyPnl) } catch (_: Exception) { TextView(this) }
+        tvManipCaught = try { boundView9743(R.id.tvManipCaught) } catch (_: Exception) { TextView(this) }
 
         // V5.2: Moonshot positions panel bindings
-        cardMoonshotPositions = try { findViewById(R.id.cardMoonshotPositions) } catch (_: Exception) { android.view.View(this) }
-        llMoonshotPositions = try { findViewById(R.id.llMoonshotPositions) } catch (_: Exception) { LinearLayout(this) }
-        tvMoonshotExposure = try { findViewById(R.id.tvMoonshotExposure) } catch (_: Exception) { TextView(this) }
-        tvMoonshotPnl = try { findViewById(R.id.tvMoonshotPnl) } catch (_: Exception) { TextView(this) }
-        tvMoonshotMode = try { findViewById(R.id.tvMoonshotMode) } catch (_: Exception) { TextView(this) }
-        tvMoonshotWinRate = try { findViewById(R.id.tvMoonshotWinRate) } catch (_: Exception) { TextView(this) }
-        tvMoonshotDailyPnl = try { findViewById(R.id.tvMoonshotDailyPnl) } catch (_: Exception) { TextView(this) }
-        tvMoonshotLearning = try { findViewById(R.id.tvMoonshotLearning) } catch (_: Exception) { TextView(this) }
+        cardMoonshotPositions = try { boundView9743(R.id.cardMoonshotPositions) } catch (_: Exception) { android.view.View(this) }
+        llMoonshotPositions = try { boundView9743(R.id.llMoonshotPositions) } catch (_: Exception) { LinearLayout(this) }
+        tvMoonshotExposure = try { boundView9743(R.id.tvMoonshotExposure) } catch (_: Exception) { TextView(this) }
+        tvMoonshotPnl = try { boundView9743(R.id.tvMoonshotPnl) } catch (_: Exception) { TextView(this) }
+        tvMoonshotMode = try { boundView9743(R.id.tvMoonshotMode) } catch (_: Exception) { TextView(this) }
+        tvMoonshotWinRate = try { boundView9743(R.id.tvMoonshotWinRate) } catch (_: Exception) { TextView(this) }
+        tvMoonshotDailyPnl = try { boundView9743(R.id.tvMoonshotDailyPnl) } catch (_: Exception) { TextView(this) }
+        tvMoonshotLearning = try { boundView9743(R.id.tvMoonshotLearning) } catch (_: Exception) { TextView(this) }
 
         // V5.6.29d: Network Signals panel bindings (Collective Intelligence)
-        cardNetworkSignals = try { findViewById(R.id.cardNetworkSignals) } catch (_: Exception) { android.view.View(this) }
-        llNetworkSignals = try { findViewById(R.id.llNetworkSignals) } catch (_: Exception) { LinearLayout(this) }
-        tvNetworkSignalCount = try { findViewById(R.id.tvNetworkSignalCount) } catch (_: Exception) { TextView(this) }
-        tvNetworkMegaWinners = try { findViewById(R.id.tvNetworkMegaWinners) } catch (_: Exception) { TextView(this) }
-        tvNetworkHotTokens = try { findViewById(R.id.tvNetworkHotTokens) } catch (_: Exception) { TextView(this) }
-        tvNetworkAvoid = try { findViewById(R.id.tvNetworkAvoid) } catch (_: Exception) { TextView(this) }
-        tvNetworkLastSync = try { findViewById(R.id.tvNetworkLastSync) } catch (_: Exception) { TextView(this) }
+        cardNetworkSignals = try { boundView9743(R.id.cardNetworkSignals) } catch (_: Exception) { android.view.View(this) }
+        llNetworkSignals = try { boundView9743(R.id.llNetworkSignals) } catch (_: Exception) { LinearLayout(this) }
+        tvNetworkSignalCount = try { boundView9743(R.id.tvNetworkSignalCount) } catch (_: Exception) { TextView(this) }
+        tvNetworkMegaWinners = try { boundView9743(R.id.tvNetworkMegaWinners) } catch (_: Exception) { TextView(this) }
+        tvNetworkHotTokens = try { boundView9743(R.id.tvNetworkHotTokens) } catch (_: Exception) { TextView(this) }
+        tvNetworkAvoid = try { boundView9743(R.id.tvNetworkAvoid) } catch (_: Exception) { TextView(this) }
+        tvNetworkLastSync = try { boundView9743(R.id.tvNetworkLastSync) } catch (_: Exception) { TextView(this) }
 
         // V5.6.29d: Project Sniper panel bindings
-        cardSniperPositions = try { findViewById(R.id.cardSniperPositions) } catch (_: Exception) { android.view.View(this) }
-        llSniperMissions = try { findViewById(R.id.llSniperMissions) } catch (_: Exception) { LinearLayout(this) }
-        tvSniperExposure = try { findViewById(R.id.tvSniperExposure) } catch (_: Exception) { TextView(this) }
-        tvSniperRank = try { findViewById(R.id.tvSniperRank) } catch (_: Exception) { TextView(this) }
-        tvSniperWinRate = try { findViewById(R.id.tvSniperWinRate) } catch (_: Exception) { TextView(this) }
-        tvSniperDailyPnl = try { findViewById(R.id.tvSniperDailyPnl) } catch (_: Exception) { TextView(this) }
+        cardSniperPositions = try { boundView9743(R.id.cardSniperPositions) } catch (_: Exception) { android.view.View(this) }
+        llSniperMissions = try { boundView9743(R.id.llSniperMissions) } catch (_: Exception) { LinearLayout(this) }
+        tvSniperExposure = try { boundView9743(R.id.tvSniperExposure) } catch (_: Exception) { TextView(this) }
+        tvSniperRank = try { boundView9743(R.id.tvSniperRank) } catch (_: Exception) { TextView(this) }
+        tvSniperWinRate = try { boundView9743(R.id.tvSniperWinRate) } catch (_: Exception) { TextView(this) }
+        tvSniperDailyPnl = try { boundView9743(R.id.tvSniperDailyPnl) } catch (_: Exception) { TextView(this) }
 
         // V5.2: Tile stats TextViews - show wins/trades on each tile
-        tvV3Stats = try { findViewById(R.id.tvV3Stats) } catch (_: Exception) { TextView(this) }
-        tvTreasuryStats = try { findViewById(R.id.tvTreasuryStats) } catch (_: Exception) { TextView(this) }
-        tvBlueChipStats = try { findViewById(R.id.tvBlueChipStats) } catch (_: Exception) { TextView(this) }
-        tvShitCoinStats = try { findViewById(R.id.tvShitCoinStats) } catch (_: Exception) { TextView(this) }
-        tvExpressStats = try { findViewById(R.id.tvExpressStats) } catch (_: Exception) { TextView(this) }
-        tvManipStats = try { findViewById(R.id.tvManipStats) } catch (_: Exception) { TextView(this) }
-        tvMoonshotStats = try { findViewById(R.id.tvMoonshotStats) } catch (_: Exception) { TextView(this) }
-        tvPerpsStats = try { findViewById(R.id.tvPerpsStats) } catch (_: Exception) { null }
-        tvAiBrainStats = try { findViewById(R.id.tvAiBrainStats) } catch (_: Exception) { null }
-        tvShadowStats = try { findViewById(R.id.tvShadowStats) } catch (_: Exception) { null }
-        tvRegimesStats = try { findViewById(R.id.tvRegimesStats) } catch (_: Exception) { null }
-        tv25AIsStats = try { findViewById(R.id.tv25AIsStats) } catch (_: Exception) { null }
+        tvV3Stats = try { boundView9743(R.id.tvV3Stats) } catch (_: Exception) { TextView(this) }
+        tvTreasuryStats = try { boundView9743(R.id.tvTreasuryStats) } catch (_: Exception) { TextView(this) }
+        tvBlueChipStats = try { boundView9743(R.id.tvBlueChipStats) } catch (_: Exception) { TextView(this) }
+        tvShitCoinStats = try { boundView9743(R.id.tvShitCoinStats) } catch (_: Exception) { TextView(this) }
+        tvExpressStats = try { boundView9743(R.id.tvExpressStats) } catch (_: Exception) { TextView(this) }
+        tvManipStats = try { boundView9743(R.id.tvManipStats) } catch (_: Exception) { TextView(this) }
+        tvMoonshotStats = try { boundView9743(R.id.tvMoonshotStats) } catch (_: Exception) { TextView(this) }
+        tvPerpsStats = try { boundView9743(R.id.tvPerpsStats) } catch (_: Exception) { null }
+        tvAiBrainStats = try { boundView9743(R.id.tvAiBrainStats) } catch (_: Exception) { null }
+        tvShadowStats = try { boundView9743(R.id.tvShadowStats) } catch (_: Exception) { null }
+        tvRegimesStats = try { boundView9743(R.id.tvRegimesStats) } catch (_: Exception) { null }
+        tv25AIsStats = try { boundView9743(R.id.tv25AIsStats) } catch (_: Exception) { null }
 
         // V5.7: Perps Trading UI bindings
-        cardPerpsTrading = try { findViewById(R.id.cardPerpsTrading) } catch (_: Exception) { null }
-        tvPerpsModeBadge = try { findViewById(R.id.tvPerpsModeBadge) } catch (_: Exception) { null }
-        tvPerpsBalance = try { findViewById(R.id.tvPerpsBalance) } catch (_: Exception) { null }
-        tvPerpsPnl = try { findViewById(R.id.tvPerpsPnl) } catch (_: Exception) { null }
-        tvPerpsWinRate = try { findViewById(R.id.tvPerpsWinRate) } catch (_: Exception) { null }
-        tvPerpsTrades = try { findViewById(R.id.tvPerpsTrades) } catch (_: Exception) { null }
-        tvPerpsReadinessPhase = try { findViewById(R.id.tvPerpsReadinessPhase) } catch (_: Exception) { null }
-        viewPerpsReadinessBar = try { findViewById(R.id.viewPerpsReadinessBar) } catch (_: Exception) { null }
-        tvPerpsReadinessText = try { findViewById(R.id.tvPerpsReadinessText) } catch (_: Exception) { null }
-        tvPerpsSolPrice = try { findViewById(R.id.tvPerpsSolPrice) } catch (_: Exception) { null }
-        tvPerpsSolChange = try { findViewById(R.id.tvPerpsSolChange) } catch (_: Exception) { null }
-        llPerpsPositions = try { findViewById(R.id.llPerpsPositions) } catch (_: Exception) { null }
+        cardPerpsTrading = try { boundView9743(R.id.cardPerpsTrading) } catch (_: Exception) { null }
+        tvPerpsModeBadge = try { boundView9743(R.id.tvPerpsModeBadge) } catch (_: Exception) { null }
+        tvPerpsBalance = try { boundView9743(R.id.tvPerpsBalance) } catch (_: Exception) { null }
+        tvPerpsPnl = try { boundView9743(R.id.tvPerpsPnl) } catch (_: Exception) { null }
+        tvPerpsWinRate = try { boundView9743(R.id.tvPerpsWinRate) } catch (_: Exception) { null }
+        tvPerpsTrades = try { boundView9743(R.id.tvPerpsTrades) } catch (_: Exception) { null }
+        tvPerpsReadinessPhase = try { boundView9743(R.id.tvPerpsReadinessPhase) } catch (_: Exception) { null }
+        viewPerpsReadinessBar = try { boundView9743(R.id.viewPerpsReadinessBar) } catch (_: Exception) { null }
+        tvPerpsReadinessText = try { boundView9743(R.id.tvPerpsReadinessText) } catch (_: Exception) { null }
+        tvPerpsSolPrice = try { boundView9743(R.id.tvPerpsSolPrice) } catch (_: Exception) { null }
+        tvPerpsSolChange = try { boundView9743(R.id.tvPerpsSolChange) } catch (_: Exception) { null }
+        llPerpsPositions = try { boundView9743(R.id.llPerpsPositions) } catch (_: Exception) { null }
 
         // V5.7.1: Layer Confidence Dashboard bindings
-        tvLayerSyncCount = try { findViewById(R.id.tvLayerSyncCount) } catch (_: Exception) { null }
-        tvLayer1Name = try { findViewById(R.id.tvLayer1Name) } catch (_: Exception) { null }
-        tvLayer1Score = try { findViewById(R.id.tvLayer1Score) } catch (_: Exception) { null }
-        tvLayer2Name = try { findViewById(R.id.tvLayer2Name) } catch (_: Exception) { null }
-        tvLayer2Score = try { findViewById(R.id.tvLayer2Score) } catch (_: Exception) { null }
-        tvLayer3Name = try { findViewById(R.id.tvLayer3Name) } catch (_: Exception) { null }
-        tvLayer3Score = try { findViewById(R.id.tvLayer3Score) } catch (_: Exception) { null }
-        tvLayer4Name = try { findViewById(R.id.tvLayer4Name) } catch (_: Exception) { null }
-        tvLayer4Score = try { findViewById(R.id.tvLayer4Score) } catch (_: Exception) { null }
-        tvLayerLearningEvents = try { findViewById(R.id.tvLayerLearningEvents) } catch (_: Exception) { null }
-        tvLayerCrossSync = try { findViewById(R.id.tvLayerCrossSync) } catch (_: Exception) { null }
+        tvLayerSyncCount = try { boundView9743(R.id.tvLayerSyncCount) } catch (_: Exception) { null }
+        tvLayer1Name = try { boundView9743(R.id.tvLayer1Name) } catch (_: Exception) { null }
+        tvLayer1Score = try { boundView9743(R.id.tvLayer1Score) } catch (_: Exception) { null }
+        tvLayer2Name = try { boundView9743(R.id.tvLayer2Name) } catch (_: Exception) { null }
+        tvLayer2Score = try { boundView9743(R.id.tvLayer2Score) } catch (_: Exception) { null }
+        tvLayer3Name = try { boundView9743(R.id.tvLayer3Name) } catch (_: Exception) { null }
+        tvLayer3Score = try { boundView9743(R.id.tvLayer3Score) } catch (_: Exception) { null }
+        tvLayer4Name = try { boundView9743(R.id.tvLayer4Name) } catch (_: Exception) { null }
+        tvLayer4Score = try { boundView9743(R.id.tvLayer4Score) } catch (_: Exception) { null }
+        tvLayerLearningEvents = try { boundView9743(R.id.tvLayerLearningEvents) } catch (_: Exception) { null }
+        tvLayerCrossSync = try { boundView9743(R.id.tvLayerCrossSync) } catch (_: Exception) { null }
 
         // V5.7.4: Perps Card - Quick Stock Prices (AAPL, TSLA, NVDA in header)
-        tvPerpsAaplPrice = try { findViewById(R.id.tvPerpsAaplPrice) } catch (_: Exception) { null }
-        tvPerpsTslaPrice = try { findViewById(R.id.tvPerpsTslaPrice) } catch (_: Exception) { null }
-        tvPerpsNvdaPrice = try { findViewById(R.id.tvPerpsNvdaPrice) } catch (_: Exception) { null }
+        tvPerpsAaplPrice = try { boundView9743(R.id.tvPerpsAaplPrice) } catch (_: Exception) { null }
+        tvPerpsTslaPrice = try { boundView9743(R.id.tvPerpsTslaPrice) } catch (_: Exception) { null }
+        tvPerpsNvdaPrice = try { boundView9743(R.id.tvPerpsNvdaPrice) } catch (_: Exception) { null }
 
         // V5.7.3: Tokenized Stocks UI bindings
-        cardTokenizedStocks = try { findViewById(R.id.cardTokenizedStocks) } catch (_: Exception) { null }
-        tvStocksModeBadge = try { findViewById(R.id.tvStocksModeBadge) } catch (_: Exception) { null }
-        tvStocksBalance = try { findViewById(R.id.tvStocksBalance) } catch (_: Exception) { null }
-        tvStocksPnl = try { findViewById(R.id.tvStocksPnl) } catch (_: Exception) { null }
-        tvStocksWinRate = try { findViewById(R.id.tvStocksWinRate) } catch (_: Exception) { null }
-        tvStocksTrades = try { findViewById(R.id.tvStocksTrades) } catch (_: Exception) { null }
-        tvStocksStats = try { findViewById(R.id.tvStocksStats) } catch (_: Exception) { null }
-        llStocksPositions = try { findViewById(R.id.llStocksPositions) } catch (_: Exception) { null }
-        tvStocksMarketHours = try { findViewById(R.id.tvStocksMarketHours) } catch (_: Exception) { null }
-        tvStocksAaplPrice = try { findViewById(R.id.tvStocksAaplPrice) } catch (_: Exception) { null }
-        tvStocksAaplChange = try { findViewById(R.id.tvStocksAaplChange) } catch (_: Exception) { null }
-        tvStocksTslaPrice = try { findViewById(R.id.tvStocksTslaPrice) } catch (_: Exception) { null }
-        tvStocksTslaChange = try { findViewById(R.id.tvStocksTslaChange) } catch (_: Exception) { null }
-        tvStocksNvdaPrice = try { findViewById(R.id.tvStocksNvdaPrice) } catch (_: Exception) { null }
-        tvStocksNvdaChange = try { findViewById(R.id.tvStocksNvdaChange) } catch (_: Exception) { null }
-        tvStocksGooglPrice = try { findViewById(R.id.tvStocksGooglPrice) } catch (_: Exception) { null }
-        tvStocksGooglChange = try { findViewById(R.id.tvStocksGooglChange) } catch (_: Exception) { null }
-        tvStocksAmznPrice = try { findViewById(R.id.tvStocksAmznPrice) } catch (_: Exception) { null }
-        tvStocksMetaPrice = try { findViewById(R.id.tvStocksMetaPrice) } catch (_: Exception) { null }
-        tvStocksMsftPrice = try { findViewById(R.id.tvStocksMsftPrice) } catch (_: Exception) { null }
-        tvStocksCoinPrice = try { findViewById(R.id.tvStocksCoinPrice) } catch (_: Exception) { null }
+        cardTokenizedStocks = try { boundView9743(R.id.cardTokenizedStocks) } catch (_: Exception) { null }
+        tvStocksModeBadge = try { boundView9743(R.id.tvStocksModeBadge) } catch (_: Exception) { null }
+        tvStocksBalance = try { boundView9743(R.id.tvStocksBalance) } catch (_: Exception) { null }
+        tvStocksPnl = try { boundView9743(R.id.tvStocksPnl) } catch (_: Exception) { null }
+        tvStocksWinRate = try { boundView9743(R.id.tvStocksWinRate) } catch (_: Exception) { null }
+        tvStocksTrades = try { boundView9743(R.id.tvStocksTrades) } catch (_: Exception) { null }
+        tvStocksStats = try { boundView9743(R.id.tvStocksStats) } catch (_: Exception) { null }
+        llStocksPositions = try { boundView9743(R.id.llStocksPositions) } catch (_: Exception) { null }
+        tvStocksMarketHours = try { boundView9743(R.id.tvStocksMarketHours) } catch (_: Exception) { null }
+        tvStocksAaplPrice = try { boundView9743(R.id.tvStocksAaplPrice) } catch (_: Exception) { null }
+        tvStocksAaplChange = try { boundView9743(R.id.tvStocksAaplChange) } catch (_: Exception) { null }
+        tvStocksTslaPrice = try { boundView9743(R.id.tvStocksTslaPrice) } catch (_: Exception) { null }
+        tvStocksTslaChange = try { boundView9743(R.id.tvStocksTslaChange) } catch (_: Exception) { null }
+        tvStocksNvdaPrice = try { boundView9743(R.id.tvStocksNvdaPrice) } catch (_: Exception) { null }
+        tvStocksNvdaChange = try { boundView9743(R.id.tvStocksNvdaChange) } catch (_: Exception) { null }
+        tvStocksGooglPrice = try { boundView9743(R.id.tvStocksGooglPrice) } catch (_: Exception) { null }
+        tvStocksGooglChange = try { boundView9743(R.id.tvStocksGooglChange) } catch (_: Exception) { null }
+        tvStocksAmznPrice = try { boundView9743(R.id.tvStocksAmznPrice) } catch (_: Exception) { null }
+        tvStocksMetaPrice = try { boundView9743(R.id.tvStocksMetaPrice) } catch (_: Exception) { null }
+        tvStocksMsftPrice = try { boundView9743(R.id.tvStocksMsftPrice) } catch (_: Exception) { null }
+        tvStocksCoinPrice = try { boundView9743(R.id.tvStocksCoinPrice) } catch (_: Exception) { null }
 
         // V5.7.3: Learning Insights Panel bindings
-        cardLearningInsights = try { findViewById(R.id.cardLearningInsights) } catch (_: Exception) { null }
-        tvInsightsCount = try { findViewById(R.id.tvInsightsCount) } catch (_: Exception) { null }
-        tvInsightsPatternsCount = try { findViewById(R.id.tvInsightsPatternsCount) } catch (_: Exception) { null }
-        tvInsightsReplaysCount = try { findViewById(R.id.tvInsightsReplaysCount) } catch (_: Exception) { null }
-        tvInsightsOptimizations = try { findViewById(R.id.tvInsightsOptimizations) } catch (_: Exception) { null }
-        llRecentInsights = try { findViewById(R.id.llRecentInsights) } catch (_: Exception) { null }
-        btnViewAllInsights = try { findViewById(R.id.btnViewAllInsights) } catch (_: Exception) { null }
+        cardLearningInsights = try { boundView9743(R.id.cardLearningInsights) } catch (_: Exception) { null }
+        tvInsightsCount = try { boundView9743(R.id.tvInsightsCount) } catch (_: Exception) { null }
+        tvInsightsPatternsCount = try { boundView9743(R.id.tvInsightsPatternsCount) } catch (_: Exception) { null }
+        tvInsightsReplaysCount = try { boundView9743(R.id.tvInsightsReplaysCount) } catch (_: Exception) { null }
+        tvInsightsOptimizations = try { boundView9743(R.id.tvInsightsOptimizations) } catch (_: Exception) { null }
+        llRecentInsights = try { boundView9743(R.id.llRecentInsights) } catch (_: Exception) { null }
+        btnViewAllInsights = try { boundView9743(R.id.btnViewAllInsights) } catch (_: Exception) { null }
 
         // V5.2: Side-by-side Treasury + Moonshot
-        rowTreasuryMoonshot = try { findViewById(R.id.rowTreasuryMoonshot) } catch (_: Exception) { android.view.View(this) }
-        cardTreasuryMini = try { findViewById(R.id.cardTreasuryMini) } catch (_: Exception) { android.view.View(this) }
-        cardMoonshotMini = try { findViewById(R.id.cardMoonshotMini) } catch (_: Exception) { android.view.View(this) }
-        llTreasuryMiniPositions = try { findViewById(R.id.llTreasuryMiniPositions) } catch (_: Exception) { LinearLayout(this) }
-        llMoonshotMiniPositions = try { findViewById(R.id.llMoonshotMiniPositions) } catch (_: Exception) { LinearLayout(this) }
-        tvTreasuryMiniPnl = try { findViewById(R.id.tvTreasuryMiniPnl) } catch (_: Exception) { TextView(this) }
-        tvMoonshotMiniPnl = try { findViewById(R.id.tvMoonshotMiniPnl) } catch (_: Exception) { TextView(this) }
+        rowTreasuryMoonshot = try { boundView9743(R.id.rowTreasuryMoonshot) } catch (_: Exception) { android.view.View(this) }
+        cardTreasuryMini = try { boundView9743(R.id.cardTreasuryMini) } catch (_: Exception) { android.view.View(this) }
+        cardMoonshotMini = try { boundView9743(R.id.cardMoonshotMini) } catch (_: Exception) { android.view.View(this) }
+        llTreasuryMiniPositions = try { boundView9743(R.id.llTreasuryMiniPositions) } catch (_: Exception) { LinearLayout(this) }
+        llMoonshotMiniPositions = try { boundView9743(R.id.llMoonshotMiniPositions) } catch (_: Exception) { LinearLayout(this) }
+        tvTreasuryMiniPnl = try { boundView9743(R.id.tvTreasuryMiniPnl) } catch (_: Exception) { TextView(this) }
+        tvMoonshotMiniPnl = try { boundView9743(R.id.tvMoonshotMiniPnl) } catch (_: Exception) { TextView(this) }
 
         // V5.2: Chart enhancements
-        tvChartSymbol = try { findViewById(R.id.tvChartSymbol) } catch (_: Exception) { TextView(this) }
-        tvChartPrice = try { findViewById(R.id.tvChartPrice) } catch (_: Exception) { TextView(this) }
-        candleChart = try { findViewById(R.id.candleChart) } catch (_: Exception) { com.github.mikephil.charting.charts.CandleStickChart(this) }
+        tvChartSymbol = try { boundView9743(R.id.tvChartSymbol) } catch (_: Exception) { TextView(this) }
+        tvChartPrice = try { boundView9743(R.id.tvChartPrice) } catch (_: Exception) { TextView(this) }
+        candleChart = try { boundView9743(R.id.candleChart) } catch (_: Exception) { com.github.mikephil.charting.charts.CandleStickChart(this) }
 
         // V5.6: DexScreener-style chart metrics
-        tvChartMcap = try { findViewById(R.id.tvChartMcap) } catch (_: Exception) { null }
-        tvChart5mVol = try { findViewById(R.id.tvChart5mVol) } catch (_: Exception) { null }
-        tvChartLiq = try { findViewById(R.id.tvChartLiq) } catch (_: Exception) { null }
-        tvChartHolders = try { findViewById(R.id.tvChartHolders) } catch (_: Exception) { null }
-        tvChartBuyPressure = try { findViewById(R.id.tvChartBuyPressure) } catch (_: Exception) { null }
+        tvChartMcap = try { boundView9743(R.id.tvChartMcap) } catch (_: Exception) { null }
+        tvChart5mVol = try { boundView9743(R.id.tvChart5mVol) } catch (_: Exception) { null }
+        tvChartLiq = try { boundView9743(R.id.tvChartLiq) } catch (_: Exception) { null }
+        tvChartHolders = try { boundView9743(R.id.tvChartHolders) } catch (_: Exception) { null }
+        tvChartBuyPressure = try { boundView9743(R.id.tvChartBuyPressure) } catch (_: Exception) { null }
 
         // V5.9.1019 — setupChartControls() moved to deferred onCreate post-frame block.
         // It was the #1 ANR offender at 1321ms (setOnClickListener → ImeFocusController init).
 
         // V4.0: AI Status panel bindings
-        tvAiHealth = try { findViewById(R.id.tvAiHealth) } catch (_: Exception) { TextView(this) }
-        tvAiTradingMode = try { findViewById(R.id.tvAiTradingMode) } catch (_: Exception) { TextView(this) }
-        tvAiRegime = try { findViewById(R.id.tvAiRegime) } catch (_: Exception) { TextView(this) }
-        tvAiTreasury = try { findViewById(R.id.tvAiTreasury) } catch (_: Exception) { TextView(this) }
-        tvAiShitCoin = try { findViewById(R.id.tvAiShitCoin) } catch (_: Exception) { TextView(this) }
-        tvAiLearning = try { findViewById(R.id.tvAiLearning) } catch (_: Exception) { TextView(this) }
-        tvAiLayers = try { findViewById(R.id.tvAiLayers) } catch (_: Exception) { TextView(this) }
+        tvAiHealth = try { boundView9743(R.id.tvAiHealth) } catch (_: Exception) { TextView(this) }
+        tvAiTradingMode = try { boundView9743(R.id.tvAiTradingMode) } catch (_: Exception) { TextView(this) }
+        tvAiRegime = try { boundView9743(R.id.tvAiRegime) } catch (_: Exception) { TextView(this) }
+        tvAiTreasury = try { boundView9743(R.id.tvAiTreasury) } catch (_: Exception) { TextView(this) }
+        tvAiShitCoin = try { boundView9743(R.id.tvAiShitCoin) } catch (_: Exception) { TextView(this) }
+        tvAiLearning = try { boundView9743(R.id.tvAiLearning) } catch (_: Exception) { TextView(this) }
+        tvAiLayers = try { boundView9743(R.id.tvAiLayers) } catch (_: Exception) { TextView(this) }
 
         // V5.2.8: 30-Day Run Stats bindings
-        card30DayRun = try { findViewById(R.id.card30DayRun) } catch (_: Exception) { View(this) }
-        tv30DayCounter = try { findViewById(R.id.tv30DayCounter) } catch (_: Exception) { TextView(this) }
-        tv30DayBalance = try { findViewById(R.id.tv30DayBalance) } catch (_: Exception) { TextView(this) }
-        tv30DayReturn = try { findViewById(R.id.tv30DayReturn) } catch (_: Exception) { TextView(this) }
-        tv30DayDrawdown = try { findViewById(R.id.tv30DayDrawdown) } catch (_: Exception) { TextView(this) }
-        tv30DayTrades = try { findViewById(R.id.tv30DayTrades) } catch (_: Exception) { TextView(this) }
-        tv30DayWLS = try { findViewById(R.id.tv30DayWLS) } catch (_: Exception) { TextView(this) }
-        tv30DayWinRate = try { findViewById(R.id.tv30DayWinRate) } catch (_: Exception) { TextView(this) }
-        tv30DayLearning = try { findViewById(R.id.tv30DayLearning) } catch (_: Exception) { TextView(this) }
-        tv30DayAccuracy = try { findViewById(R.id.tv30DayAccuracy) } catch (_: Exception) { TextView(this) }
-        tv30DayIntegrity = try { findViewById(R.id.tv30DayIntegrity) } catch (_: Exception) { TextView(this) }
-        btn30DayExport = try { findViewById(R.id.btn30DayExport) } catch (_: Exception) { TextView(this) }
+        card30DayRun = try { boundView9743(R.id.card30DayRun) } catch (_: Exception) { View(this) }
+        tv30DayCounter = try { boundView9743(R.id.tv30DayCounter) } catch (_: Exception) { TextView(this) }
+        tv30DayBalance = try { boundView9743(R.id.tv30DayBalance) } catch (_: Exception) { TextView(this) }
+        tv30DayReturn = try { boundView9743(R.id.tv30DayReturn) } catch (_: Exception) { TextView(this) }
+        tv30DayDrawdown = try { boundView9743(R.id.tv30DayDrawdown) } catch (_: Exception) { TextView(this) }
+        tv30DayTrades = try { boundView9743(R.id.tv30DayTrades) } catch (_: Exception) { TextView(this) }
+        tv30DayWLS = try { boundView9743(R.id.tv30DayWLS) } catch (_: Exception) { TextView(this) }
+        tv30DayWinRate = try { boundView9743(R.id.tv30DayWinRate) } catch (_: Exception) { TextView(this) }
+        tv30DayLearning = try { boundView9743(R.id.tv30DayLearning) } catch (_: Exception) { TextView(this) }
+        tv30DayAccuracy = try { boundView9743(R.id.tv30DayAccuracy) } catch (_: Exception) { TextView(this) }
+        tv30DayIntegrity = try { boundView9743(R.id.tv30DayIntegrity) } catch (_: Exception) { TextView(this) }
+        btn30DayExport = try { boundView9743(R.id.btn30DayExport) } catch (_: Exception) { TextView(this) }
 
         // V5.6.9: Live Readiness Indicator views
-        cardLiveReadiness = try { findViewById(R.id.cardLiveReadiness) } catch (_: Exception) { View(this) }
-        tvLiveReadinessBadge = try { findViewById(R.id.tvLiveReadinessBadge) } catch (_: Exception) { TextView(this) }
-        tvReadinessWinRate = try { findViewById(R.id.tvReadinessWinRate) } catch (_: Exception) { TextView(this) }
-        tvReadinessTrades = try { findViewById(R.id.tvReadinessTrades) } catch (_: Exception) { TextView(this) }
-        tvReadinessPhase = try { findViewById(R.id.tvReadinessPhase) } catch (_: Exception) { TextView(this) }
-        tvReadinessProgress = try { findViewById(R.id.tvReadinessProgress) } catch (_: Exception) { TextView(this) }
-        viewReadinessProgressBar = try { findViewById(R.id.viewReadinessProgressBar) } catch (_: Exception) { View(this) }
-        tvReadinessRecommendation = try { findViewById(R.id.tvReadinessRecommendation) } catch (_: Exception) { TextView(this) }
+        cardLiveReadiness = try { boundView9743(R.id.cardLiveReadiness) } catch (_: Exception) { View(this) }
+        tvLiveReadinessBadge = try { boundView9743(R.id.tvLiveReadinessBadge) } catch (_: Exception) { TextView(this) }
+        tvReadinessWinRate = try { boundView9743(R.id.tvReadinessWinRate) } catch (_: Exception) { TextView(this) }
+        tvReadinessTrades = try { boundView9743(R.id.tvReadinessTrades) } catch (_: Exception) { TextView(this) }
+        tvReadinessPhase = try { boundView9743(R.id.tvReadinessPhase) } catch (_: Exception) { TextView(this) }
+        tvReadinessProgress = try { boundView9743(R.id.tvReadinessProgress) } catch (_: Exception) { TextView(this) }
+        viewReadinessProgressBar = try { boundView9743(R.id.viewReadinessProgressBar) } catch (_: Exception) { View(this) }
+        tvReadinessRecommendation = try { boundView9743(R.id.tvReadinessRecommendation) } catch (_: Exception) { TextView(this) }
 
         // V5.9.348: Per-trader tab bindings (Meme/Alts/Perps)
-        tvTradersSummary = try { findViewById(R.id.tvTradersSummary) } catch (_: Exception) { null }
-        tabTraderMeme    = try { findViewById(R.id.tabTraderMeme) } catch (_: Exception) { null }
-        tabTraderAlts    = try { findViewById(R.id.tabTraderAlts) } catch (_: Exception) { null }
-        tabTraderPerps   = try { findViewById(R.id.tabTraderPerps) } catch (_: Exception) { null }
-        tvLiveReadinessTitle = try { findViewById(R.id.tvLiveReadinessTitle) } catch (_: Exception) { null }
+        tvTradersSummary = try { boundView9743(R.id.tvTradersSummary) } catch (_: Exception) { null }
+        tabTraderMeme    = try { boundView9743(R.id.tabTraderMeme) } catch (_: Exception) { null }
+        tabTraderAlts    = try { boundView9743(R.id.tabTraderAlts) } catch (_: Exception) { null }
+        tabTraderPerps   = try { boundView9743(R.id.tabTraderPerps) } catch (_: Exception) { null }
+        tvLiveReadinessTitle = try { boundView9743(R.id.tvLiveReadinessTitle) } catch (_: Exception) { null }
         tabTraderMeme?.setOnClickListener  { selectReadinessTab("MEME") }
         tabTraderAlts?.setOnClickListener  { selectReadinessTab("ALTS") }
         tabTraderPerps?.setOnClickListener { selectReadinessTab("PERPS") }
@@ -2438,21 +2452,21 @@ for legal compliance.
         etSlippage      = findViewById(R.id.etSlippage)
         etPoll          = findViewById(R.id.etPoll)
         etRpc           = findViewById(R.id.etRpc)
-        etTreasuryWalletAddress = try { findViewById(R.id.etTreasuryWalletAddress) } catch (_: Exception) { EditText(this) }
+        etTreasuryWalletAddress = try { boundView9743(R.id.etTreasuryWalletAddress) } catch (_: Exception) { EditText(this) }
         etTgBotToken    = findViewById(R.id.etTgBotToken)
         etTgChatId          = findViewById(R.id.etTgChatId)
         etWatchlist     = findViewById(R.id.etWatchlist)
-        etHeliusKey     = try { findViewById(R.id.etHeliusKey) } catch (_: Exception) { EditText(this) }
-        etBirdeyeKey    = try { findViewById(R.id.etBirdeyeKey) } catch (_: Exception) { EditText(this) }
-        etGroqKey       = try { findViewById(R.id.etGroqKey) } catch (_: Exception) { EditText(this) }
-        etGeminiKey     = try { findViewById(R.id.etGeminiKey) } catch (_: Exception) { EditText(this) }
-        etJupiterKey    = try { findViewById(R.id.etJupiterKey) } catch (_: Exception) { EditText(this) }
+        etHeliusKey     = try { boundView9743(R.id.etHeliusKey) } catch (_: Exception) { EditText(this) }
+        etBirdeyeKey    = try { boundView9743(R.id.etBirdeyeKey) } catch (_: Exception) { EditText(this) }
+        etGroqKey       = try { boundView9743(R.id.etGroqKey) } catch (_: Exception) { EditText(this) }
+        etGeminiKey     = try { boundView9743(R.id.etGeminiKey) } catch (_: Exception) { EditText(this) }
+        etJupiterKey    = try { boundView9743(R.id.etJupiterKey) } catch (_: Exception) { EditText(this) }
         // V5.0.7962 — chart / market-data keys on this card.
         // V5.0.9030 — the card saves on top of the STORED config: vm.ui.value.config is an empty BotConfig() until the first poll
         DataKeysCard7962.bind(this, { ConfigStore.load(this) }) { c -> vm.saveConfig(c, allowRestart = false) }
-        switchNotifications = try { findViewById(R.id.switchNotifications) } catch (_: Exception) { android.widget.Switch(this) }
-        switchSounds    = try { findViewById(R.id.switchSounds) } catch (_: Exception) { android.widget.Switch(this) }
-        switchDarkMode  = try { findViewById(R.id.switchDarkMode) } catch (_: Exception) { androidx.appcompat.widget.SwitchCompat(this) }
+        switchNotifications = try { boundView9743(R.id.switchNotifications) } catch (_: Exception) { android.widget.Switch(this) }
+        switchSounds    = try { boundView9743(R.id.switchSounds) } catch (_: Exception) { android.widget.Switch(this) }
+        switchDarkMode  = try { boundView9743(R.id.switchDarkMode) } catch (_: Exception) { androidx.appcompat.widget.SwitchCompat(this) }
         btnSave         = findViewById(R.id.btnSave)
 
         // Notification toggle listener - save immediately when toggled
@@ -2504,55 +2518,55 @@ for legal compliance.
         } catch (_: Exception) {}
 
         // decision log
-        cardLogScores = try { findViewById(R.id.cardLogScores) } catch (_: Exception) { android.view.View(this) }
-        tvLogToken    = try { findViewById(R.id.tvLogToken)  } catch (_: Exception) { TextView(this) }
-        tvLogPhase    = try { findViewById(R.id.tvLogPhase)  } catch (_: Exception) { TextView(this) }
-        tvLogSignal   = try { findViewById(R.id.tvLogSignal) } catch (_: Exception) { TextView(this) }
-        tvLogEntry    = try { findViewById(R.id.tvLogEntry)  } catch (_: Exception) { TextView(this) }
+        cardLogScores = try { boundView9743(R.id.cardLogScores) } catch (_: Exception) { android.view.View(this) }
+        tvLogToken    = try { boundView9743(R.id.tvLogToken)  } catch (_: Exception) { TextView(this) }
+        tvLogPhase    = try { boundView9743(R.id.tvLogPhase)  } catch (_: Exception) { TextView(this) }
+        tvLogSignal   = try { boundView9743(R.id.tvLogSignal) } catch (_: Exception) { TextView(this) }
+        tvLogEntry    = try { boundView9743(R.id.tvLogEntry)  } catch (_: Exception) { TextView(this) }
         // V5.9.992 — visual bars
-        barLogEntry = try { findViewById(R.id.barLogEntry) } catch (_: Exception) { null }
-        barLogVol   = try { findViewById(R.id.barLogVol)   } catch (_: Exception) { null }
-        barLogPress = try { findViewById(R.id.barLogPress) } catch (_: Exception) { null }
-        barLogMom   = try { findViewById(R.id.barLogMom)   } catch (_: Exception) { null }
+        barLogEntry = try { boundView9743(R.id.barLogEntry) } catch (_: Exception) { null }
+        barLogVol   = try { boundView9743(R.id.barLogVol)   } catch (_: Exception) { null }
+        barLogPress = try { boundView9743(R.id.barLogPress) } catch (_: Exception) { null }
+        barLogMom   = try { boundView9743(R.id.barLogMom)   } catch (_: Exception) { null }
         try {
             barLogEntry?.label = "ENTRY"; barLogEntry?.barColor = AateUi.PURPLE
             barLogVol?.label   = "VOL";   barLogVol?.barColor   = AateUi.BLUE
             barLogPress?.label = "BUY%";  barLogPress?.barColor = AateUi.GREEN
             barLogMom?.label   = "MOM";   barLogMom?.barColor   = AateUi.AMBER
         } catch (_: Throwable) {}
-        tvLogExit     = try { findViewById(R.id.tvLogExit)   } catch (_: Exception) { TextView(this) }
-        tvLogVol      = try { findViewById(R.id.tvLogVol)    } catch (_: Exception) { TextView(this) }
-        tvLogPress    = try { findViewById(R.id.tvLogPress)  } catch (_: Exception) { TextView(this) }
-        tvLogMom      = try { findViewById(R.id.tvLogMom)    } catch (_: Exception) { TextView(this) }
-        tvLogEmaFan   = try { findViewById(R.id.tvLogEmaFan) } catch (_: Exception) { TextView(this) }
-        tvLogFlags    = try { findViewById(R.id.tvLogFlags)  } catch (_: Exception) { TextView(this) }
-        tvLogReason   = try { findViewById(R.id.tvLogReason) } catch (_: Exception) { TextView(this) }
-        tvDecisionLog = try { findViewById(R.id.tvDecisionLog) } catch (_: Exception) { TextView(this) }
-        scrollLog     = try { findViewById(R.id.scrollLog)   } catch (_: Exception) { android.widget.ScrollView(this) }
-        btnClearLog   = try { findViewById(R.id.btnClearLog) } catch (_: Exception) { TextView(this) }
+        tvLogExit     = try { boundView9743(R.id.tvLogExit)   } catch (_: Exception) { TextView(this) }
+        tvLogVol      = try { boundView9743(R.id.tvLogVol)    } catch (_: Exception) { TextView(this) }
+        tvLogPress    = try { boundView9743(R.id.tvLogPress)  } catch (_: Exception) { TextView(this) }
+        tvLogMom      = try { boundView9743(R.id.tvLogMom)    } catch (_: Exception) { TextView(this) }
+        tvLogEmaFan   = try { boundView9743(R.id.tvLogEmaFan) } catch (_: Exception) { TextView(this) }
+        tvLogFlags    = try { boundView9743(R.id.tvLogFlags)  } catch (_: Exception) { TextView(this) }
+        tvLogReason   = try { boundView9743(R.id.tvLogReason) } catch (_: Exception) { TextView(this) }
+        tvDecisionLog = try { boundView9743(R.id.tvDecisionLog) } catch (_: Exception) { TextView(this) }
+        scrollLog     = try { boundView9743(R.id.scrollLog)   } catch (_: Exception) { android.widget.ScrollView(this) }
+        btnClearLog   = try { boundView9743(R.id.btnClearLog) } catch (_: Exception) { TextView(this) }
         btnClearLog.setOnClickListener { clearDecisionLog() }
 
         // V5.9.317: Manual BUY/SELL buttons (paper + live, end-to-end)
-        btnManualBuy  = try { findViewById(R.id.btnManualBuy)  } catch (_: Exception) { android.widget.Button(this) }
-        btnManualSell = try { findViewById(R.id.btnManualSell) } catch (_: Exception) { android.widget.Button(this) }
+        btnManualBuy  = try { boundView9743(R.id.btnManualBuy)  } catch (_: Exception) { android.widget.Button(this) }
+        btnManualSell = try { boundView9743(R.id.btnManualSell) } catch (_: Exception) { android.widget.Button(this) }
         btnManualBuy.setOnClickListener { onManualBuyClicked() }
         btnManualSell.setOnClickListener { onManualSellClicked() }
 
         // top-up
-        switchTopUp    = try { findViewById(R.id.switchTopUp)    } catch (_: Exception) { android.widget.Switch(this) }
-        etTopUpMinGain = try { findViewById(R.id.etTopUpMinGain) } catch (_: Exception) { EditText(this) }
+        switchTopUp    = try { boundView9743(R.id.switchTopUp)    } catch (_: Exception) { android.widget.Switch(this) }
+        etTopUpMinGain = try { boundView9743(R.id.etTopUpMinGain) } catch (_: Exception) { EditText(this) }
         etTopUpGainStep= try { findViewById(R.id.etTopUpGainStep)} catch (_: Exception) { EditText(this) }
         etTopUpMaxCount= try { findViewById(R.id.etTopUpMaxCount)} catch (_: Exception) { EditText(this) }
-        etTopUpMaxSol  = try { findViewById(R.id.etTopUpMaxSol)  } catch (_: Exception) { EditText(this) }
+        etTopUpMaxSol  = try { boundView9743(R.id.etTopUpMaxSol)  } catch (_: Exception) { EditText(this) }
 
         statusDot       = findViewById(R.id.statusDot)
         tvBotStatus     = findViewById(R.id.tvBotStatus)
         tvMode          = findViewById(R.id.tvMode)
-        tvAutoMode      = try { findViewById(R.id.tvAutoMode) } catch (_:Exception) { android.widget.TextView(this) }
+        tvAutoMode      = try { boundView9743(R.id.tvAutoMode) } catch (_:Exception) { android.widget.TextView(this) }
         btnToggle       = findViewById(R.id.btnToggle)
 
         // NEW: Pull-to-refresh
-        swipeRefresh    = try { findViewById(R.id.swipeRefresh) } catch (_: Exception) {
+        swipeRefresh    = try { boundView9743(R.id.swipeRefresh) } catch (_: Exception) {
             androidx.swiperefreshlayout.widget.SwipeRefreshLayout(this)
         }
         swipeRefresh.setColorSchemeColors(purple, green, amber)
@@ -2566,20 +2580,20 @@ for legal compliance.
         }
 
         // NEW: Quick stats
-        tvStats24hTrades = try { findViewById(R.id.tvStats24hTrades) } catch (_: Exception) { TextView(this) }
-        tvStatsWinRate   = try { findViewById(R.id.tvStatsWinRate) } catch (_: Exception) { TextView(this) }
-        tvStatsOpenPos   = try { findViewById(R.id.tvStatsOpenPos) } catch (_: Exception) { TextView(this) }
-        tvStatsAiConf    = try { findViewById(R.id.tvStatsAiConf) } catch (_: Exception) { TextView(this) }
+        tvStats24hTrades = try { boundView9743(R.id.tvStats24hTrades) } catch (_: Exception) { TextView(this) }
+        tvStatsWinRate   = try { boundView9743(R.id.tvStatsWinRate) } catch (_: Exception) { TextView(this) }
+        tvStatsOpenPos   = try { boundView9743(R.id.tvStatsOpenPos) } catch (_: Exception) { TextView(this) }
+        tvStatsAiConf    = try { boundView9743(R.id.tvStatsAiConf) } catch (_: Exception) { TextView(this) }
 
         // NEW: Token logo
-        ivTokenLogo      = try { findViewById(R.id.ivTokenLogo) } catch (_: Exception) { ImageView(this) }
+        ivTokenLogo      = try { boundView9743(R.id.ivTokenLogo) } catch (_: Exception) { ImageView(this) }
 
         // NEW: Position PnL card
-        cardPositionPnl  = try { findViewById(R.id.cardPositionPnl) } catch (_: Exception) { LinearLayout(this) }
-        tvPnlSymbol      = try { findViewById(R.id.tvPnlSymbol) } catch (_: Exception) { TextView(this) }
-        tvPnlEntry       = try { findViewById(R.id.tvPnlEntry) } catch (_: Exception) { TextView(this) }
-        tvPnlPercent     = try { findViewById(R.id.tvPnlPercent) } catch (_: Exception) { TextView(this) }
-        tvPnlValue       = try { findViewById(R.id.tvPnlValue) } catch (_: Exception) { TextView(this) }
+        cardPositionPnl  = try { boundView9743(R.id.cardPositionPnl) } catch (_: Exception) { LinearLayout(this) }
+        tvPnlSymbol      = try { boundView9743(R.id.tvPnlSymbol) } catch (_: Exception) { TextView(this) }
+        tvPnlEntry       = try { boundView9743(R.id.tvPnlEntry) } catch (_: Exception) { TextView(this) }
+        tvPnlPercent     = try { boundView9743(R.id.tvPnlPercent) } catch (_: Exception) { TextView(this) }
+        tvPnlValue       = try { boundView9743(R.id.tvPnlValue) } catch (_: Exception) { TextView(this) }
 
         // V5.0.6517 — command wiring is a view invariant, not a dashboard-render
         // side effect. Bind immediately so a stalled/failed first UiState render can

@@ -3,45 +3,11 @@ package com.lifecyclebot.engine.truth
 import com.lifecyclebot.engine.ForensicLogger
 import com.lifecyclebot.engine.PipelineHealthCollector
 
-/**
- * V5.0.6415 §C — EARLY MOONSHOT HUNTER.
- *
- * OPERATOR DIRECTIVE (Feb 2026):
- * "several tokens have 26x or better this week we need to find them
- *  before 25k buy a good sized chunk and hold for huge profits. that
- *  should be easy for aate as it looks at every metric in a live state.
- *  it needs to be SMART, LEARN and INTEGRATE ACROSS THE STACK. wire it thru."
- *
- * DESIGN
- * ──────
- * Score every sub-$25k mcap candidate on 8 signals AATE already
- * captures live. Each signal is a boolean fire + a raw weight
- * multiplied by the learned weight from [MoonshotSignalLearner6415].
- *
- *   MCAP_SUB_25K              (weight 20)  entry mcap USD < 25000
- *   MCAP_SUB_10K              (weight 15)  entry mcap USD < 10000  (stacked)
- *   LP_DEPTH_HEALTHY          (weight 10)  entry liquidity USD  >=  1500
- *   VOLUME_ACCEL              (weight 10)  vol1h > lp * 0.5
- *   MULTI_SOURCE_CONFIDENCE   (weight 12)  sourceCount >= 2
- *   RUG_SAFETY_PROOF          (weight 15)  mint authority renounced / LP burned
- *   LOW_SELL_PRESSURE         (weight 10)  buys > sells * 1.5 in the last window
- *   CULTURE_RESONANCE_NAME    (weight  8)  symbol matches a curated keyword hit list
- *
- * Composite total possible ≈ 100 (before learning weights).
- *
- *   composite >= 70  ELITE   sizeMult 2.0×  + PATIENT_HOLD profile
- *   composite 55-69  STRONG  sizeMult 1.5×  + STRONG profile
- *   below 55         NORMAL  sizeMult 1.0×  + no override
- *
- * scoreCandidate() emits EXEC_MOONSHOT_ELITE_6415 / STRONG_6415 /
- * PROBED_6415 with the full signal set so operators see WHY the
- * boost fired (or didn't). Every closed trade feeds the learner via
- * `onTradeClosed(mint, tier, signalsFired, pnlPct)`.
- */
+/** Native Moonshot consumes only incremental evidence. The standalone classifier
+ * also accepts cap and liquidity. Neither reads outcomes of unrelated positions. */
 object EarlyMoonshotHunter6415 {
 
-    // Culture-resonance curated keyword list. Kept short & broad —
-    // learner will demote noise over time via signalWeight() adaptation.
+    // Standalone description only. No symbol points in the native lane.
     private val CULTURE_KEYWORDS = setOf(
         // dogs / cats
         "DOG", "PUPPY", "SHIB", "BONK", "WIF", "PUP", "CAT", "MEOW", "KITTY", "PEPE", "FROG",
@@ -76,10 +42,7 @@ object EarlyMoonshotHunter6415 {
                 "signals=[${signalsFired.joinToString(",")}] reason=${reason.take(60)}"
     }
 
-    /**
-     * Compute a moonshot verdict for a candidate. Report-only —
-     * caller decides whether/how to apply the sizing lift.
-     */
+    /** The native lane uses the tier for its score and conviction check. */
     fun scoreCandidate(
         mint: String,
         symbol: String,
@@ -103,6 +66,9 @@ object EarlyMoonshotHunter6415 {
         devSelling: Boolean = false,
         socialVelocityScore: Double = 0.0,
         emitTelemetry: Boolean = true,
+        nativeLane: Boolean = false,
+        pressureAlreadyCounted: Boolean = false,
+        volumeAlreadyCounted: Boolean = false,
     ): Verdict {
         // Fast rejection: no mcap OR mcap way above 25k → NORMAL.
         if (!mcapUsd.isFinite() || mcapUsd <= 0.0 || mcapUsd > 25_000.0) {
@@ -112,28 +78,36 @@ object EarlyMoonshotHunter6415 {
         val signals = mutableSetOf<String>()
         val fired = mutableListOf<Signal>()
 
-        // MCAP_SUB_25K — always fires (we've already gated above).
-        fired += Signal("MCAP_SUB_25K", 20.0); signals.add("MCAP_SUB_25K")
-        if (mcapUsd < 10_000.0) { fired += Signal("MCAP_SUB_10K", 15.0); signals.add("MCAP_SUB_10K") }
-
-        if (liquidityUsd.isFinite() && liquidityUsd >= 1500.0) {
-            fired += Signal("LP_DEPTH_HEALTHY", 10.0); signals.add("LP_DEPTH_HEALTHY")
+        // The native scorer already grades cap and depth. A tighter cap band
+        // is a more specific description of one reading, never a second vote.
+        if (!nativeLane) {
+            val band = if (mcapUsd < 10_000.0) "MCAP_SUB_10K" else "MCAP_SUB_25K"
+            fired += Signal(band, 20.0)
+            signals.add(band)
+            if (liquidityUsd.isFinite() && liquidityUsd >= 1500.0) {
+                fired += Signal("LP_DEPTH_HEALTHY", 10.0)
+                signals.add("LP_DEPTH_HEALTHY")
+            }
         }
-        if (vol1hUsd.isFinite() && vol1hUsd > liquidityUsd * 0.5) {
+        if (!volumeAlreadyCounted && liquidityUsd.isFinite() && liquidityUsd > 0.0 &&
+            vol1hUsd.isFinite() && vol1hUsd > liquidityUsd * 0.5) {
             fired += Signal("VOLUME_ACCEL", 10.0); signals.add("VOLUME_ACCEL")
         }
-        if (sourceCount >= 2) {
+        if (!nativeLane && sourceCount >= 2) {
             fired += Signal("MULTI_SOURCE_CONFIDENCE", 12.0); signals.add("MULTI_SOURCE_CONFIDENCE")
         }
         if (rugSafetyConfirmed) {
             fired += Signal("RUG_SAFETY_PROOF", 15.0); signals.add("RUG_SAFETY_PROOF")
         }
-        val totalTrades = buysLastWindow + sellsLastWindow
-        if (totalTrades >= 4 && buysLastWindow > sellsLastWindow * 1.5) {
+        val totalTrades = buysLastWindow.toLong() + sellsLastWindow
+        // Transaction count alone cannot establish independent demand. Use the
+        // existing first breadth band and reject impossible paired readings.
+        val breadth = if (!nativeLane || distinctBuyers60s in 0..buysLastWindow) distinctBuyers60s else -1
+        if ((!nativeLane || breadth >= 3) && !pressureAlreadyCounted && sellsLastWindow >= 0 && totalTrades >= 4 && buysLastWindow > sellsLastWindow * 1.5) {
             fired += Signal("LOW_SELL_PRESSURE", 10.0); signals.add("LOW_SELL_PRESSURE")
         }
         val upperSym = symbol.uppercase()
-        if (CULTURE_KEYWORDS.any { upperSym.contains(it) }) {
+        if (!nativeLane && CULTURE_KEYWORDS.any { upperSym.contains(it) }) {
             fired += Signal("CULTURE_RESONANCE_NAME", 8.0); signals.add("CULTURE_RESONANCE_NAME")
         }
 
@@ -156,9 +130,9 @@ object EarlyMoonshotHunter6415 {
         }
 
         when {
-            distinctBuyers60s >= 8 -> { fired += Signal("INDEPENDENT_BUYER_BREADTH_STRONG", 16.0); signals.add("INDEPENDENT_BUYER_BREADTH_STRONG") }
-            distinctBuyers60s >= 5 -> { fired += Signal("INDEPENDENT_BUYER_BREADTH", 11.0); signals.add("INDEPENDENT_BUYER_BREADTH") }
-            distinctBuyers60s >= 3 -> { fired += Signal("INDEPENDENT_BUYERS_BUILDING", 6.0); signals.add("INDEPENDENT_BUYERS_BUILDING") }
+            breadth >= 8 -> { fired += Signal("INDEPENDENT_BUYER_BREADTH_STRONG", 16.0); signals.add("INDEPENDENT_BUYER_BREADTH_STRONG") }
+            breadth >= 5 -> { fired += Signal("INDEPENDENT_BUYER_BREADTH", 11.0); signals.add("INDEPENDENT_BUYER_BREADTH") }
+            breadth >= 3 -> { fired += Signal("INDEPENDENT_BUYERS_BUILDING", 6.0); signals.add("INDEPENDENT_BUYERS_BUILDING") }
         }
 
         when {
@@ -171,7 +145,7 @@ object EarlyMoonshotHunter6415 {
         }
 
         val bundle = bundleRisk.uppercase()
-        if (bundle in setOf("LOW", "CLEAN", "NONE") && (firstBlockSupplyPct < 0.0 || firstBlockSupplyPct <= 20.0)) {
+        if (bundle in setOf("LOW", "CLEAN", "NONE") && firstBlockSupplyPct in 0.0..20.0) {
             fired += Signal("DISTRIBUTION_CLEAN", 8.0); signals.add("DISTRIBUTION_CLEAN")
         }
 
@@ -184,16 +158,9 @@ object EarlyMoonshotHunter6415 {
         if (top3BuyerSharePct60s >= 85.0) negative += Signal("TOP3_BUYERS_DOMINATE_FLOW", -14.0)
         if (holderGrowthPct.isFinite() && holderGrowthPct <= -5.0) negative += Signal("HOLDER_GROWTH_SHRINKING", -12.0)
 
-        // Apply learned weights.
-        var composite = 0.0
-        for (s in fired + negative) {
-            val learned0 = try { MoonshotSignalLearner6415.signalWeight(s.name) } catch (_: Throwable) { 1.0 }
-            // V5.0.8083 — a penalty whose tokens did WELL live should penalise LESS, not more: reciprocal for negatives.
-            val learned = if (s.weight < 0.0) (1.0 / learned0).coerceIn(0.25, 2.0) else learned0
-            composite += s.weight * learned
-            if (s.weight < 0.0) signals.add(s.name)
-        }
-
+        // Retain adverse evidence even when the corresponding positive is unavailable.
+        negative.forEach { signals.add(it.name) }
+        val composite = fired.sumOf { it.weight } + negative.sumOf { it.weight }
         val tier = when {
             composite >= 70.0 -> Tier.ELITE
             composite >= 55.0 -> Tier.STRONG
@@ -251,6 +218,11 @@ object EarlyMoonshotHunter6415 {
     fun onTradeClosed(mint: String, symbol: String, tier: String, signalsFired: Set<String>, pnlPct: Double) {
         try { PipelineHealthCollector.labelInc("MOONSHOT_LEGACY_REWARD_EMITTER_RETIRED_8083") } catch (_: Throwable) {}
     }
+
+    // Historical calibration shown only in diagnostics. No candidate, mint or
+    // live authority reaches this calculation.
+    internal fun diagnosticWeight(s: Signal, learned0: Double): Double =
+        if (s.weight < 0.0) (1.0 / learned0).coerceIn(0.25, 2.0) else learned0
 
     fun statusLine(): String = try {
         val learner = MoonshotSignalLearner6415.statusLine()

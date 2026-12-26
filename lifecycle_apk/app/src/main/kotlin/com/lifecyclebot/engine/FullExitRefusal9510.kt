@@ -7,6 +7,12 @@ import java.util.concurrent.atomic.AtomicReference
 
 /** Observation only: one full exit's refusing door and worker result, bound to its original lot. */
 object FullExitRefusal9510 {
+    private fun ownsSlice(mint: String, positionId: String, entryMs: Long, paper: Boolean,
+                          slice: com.lifecyclebot.engine.truth.CanonicalPartialReceipt8527): Boolean =
+        mint.isNotBlank() && slice.mint == mint && slice.mode == (if (paper) "paper" else "live") &&
+            positionId.isNotBlank() && slice.positionId == positionId && entryMs > 0L && slice.openedAtMs == entryMs &&
+            slice.operationId.isNotBlank() && !slice.operationId.startsWith("canonical-slice8527:")
+
     data class Receipt(
         val attempt: Long, val mint: String, val positionId: String, val entryMs: Long, val paper: Boolean,
         val reason: String, val startedMs: Long, val refusedMs: Long, val returnedMs: Long,
@@ -15,11 +21,19 @@ object FullExitRefusal9510 {
         val workerStartedMs9644: Long = 0L,
         val workerCompletedMs9644: Long = 0L,
         val canonicalOperationId9644: String = "",
+        val firstWorkerAuthority9644: String = "",
+        val firstWorkerCompletedMs9644: Long = 0L,
     ) {
+        // A successful routing result alone cannot acknowledge a new full sale.
+        internal fun confirmsFull(result: String, slice: com.lifecyclebot.engine.truth.CanonicalPartialReceipt8527?): Boolean =
+            result == (if (paper) "PAPER_CONFIRMED" else "CONFIRMED") && authorityResult == result &&
+                workerState9644 == "APPLIED_EXACT_RECEIPT" && slice != null && slice.terminal &&
+                slice.operationId == canonicalOperationId9644 && ownsSlice(mint, positionId, entryMs, paper, slice)
+
         fun line(): String = "attempt=$attempt mint=$mint pid=$positionId entryMs=$entryMs paper=$paper " +
             "startedMs=$startedMs refusedMs=$refusedMs returnedMs=$returnedMs authority=$authorityResult " +
             "worker=$workerState9644 workerStart=$workerStartedMs9644 workerDone=$workerCompletedMs9644 " +
-            "operation=$canonicalOperationId9644 detail=$detail"
+            "operation=$canonicalOperationId9644 firstWorker=$firstWorkerAuthority9644 firstDone=$firstWorkerCompletedMs9644 detail=$detail"
     }
 
     private data class Door(val name: String, val atMs: Long, val detail: String)
@@ -28,6 +42,8 @@ object FullExitRefusal9510 {
         val completedAtMs: Long,
         val canonicalOperationId: String,
         val terminal: Boolean,
+        val firstAuthority: String = authority,
+        val firstCompletedAtMs: Long = completedAtMs,
     )
 
     class Attempt internal constructor(
@@ -66,7 +82,9 @@ object FullExitRefusal9510 {
                         if (paper) workerCompleted9644("PAPER_CONFIRMED", receipt)
                         else workerCompleted9644("CONFIRMED", receipt)
                     } catch (_: Throwable) {}
-                    native?.deliver8527(receipt) ?: true
+                    // A booked remainder still projects once. An unrelated or synthetic slice cannot consume the callback.
+                    if (ownsSlice(mint, positionId, entryMs, paper, receipt)) native?.deliver8527(receipt) ?: true
+                    else false
                 },
             )
 
@@ -76,20 +94,20 @@ object FullExitRefusal9510 {
             nowMs: Long = System.currentTimeMillis(),
         ) {
             workerStarted9644(nowMs)
-            val exact = receipt?.takeIf {
-                it.mint == mint && it.mode == (if (paper) "paper" else "live") &&
-                    positionId.isNotBlank() && it.positionId == positionId && entryMs > 0L && it.openedAtMs == entryMs &&
-                    it.operationId.isNotBlank() && !it.operationId.startsWith("canonical-slice8527:")
-            }
+            val exact = receipt?.takeIf { ownsSlice(mint, positionId, entryMs, paper, it) }
             // A canonical mutation captured before a failed accounting fanout is not a settled worker.
             val settled = authority == (if (paper) "PAPER_CONFIRMED" else "CONFIRMED")
-            val result = WorkerResult9644(authority, nowMs, exact?.operationId.orEmpty(), settled && exact?.terminal == true)
+            val incoming = WorkerResult9644(authority, nowMs, exact?.operationId.orEmpty(), settled && exact?.terminal == true)
             // A request may return FAILED_RETRYABLE before the exact finality callback lands. Retain that first result,
             // but permit one monotonic upgrade to the exact terminal receipt. Never replace an already-proven terminal.
+            var result = incoming
             var recorded = false
             while (true) {
                 val prior = workerResult9644.get()
                 if (prior?.terminal == true || (prior != null && !result.terminal)) break
+                // Publish the original refusal and its eventual resolution in the same atomic snapshot.
+                result = if (prior == null) incoming else incoming.copy(
+                    firstAuthority = prior.firstAuthority, firstCompletedAtMs = prior.firstCompletedAtMs)
                 if (workerResult9644.compareAndSet(prior, result)) { recorded = true; break }
             }
             val workerElapsed9644 = (nowMs - workerStarted9644.get()).coerceAtLeast(0L)
@@ -103,7 +121,7 @@ object FullExitRefusal9510 {
                         "FULL_EXIT_WORKER_RECEIPT_9644",
                         "attempt=$id mint=$mint positionId=$positionId entryMs=$entryMs paper=$paper reason=$reason " +
                             "authority=$authority operation=${result.canonicalOperationId.ifBlank { "none" }} " +
-                            "terminal=${result.terminal} workerMs=$workerElapsed9644",
+                            "terminal=${result.terminal} workerMs=$workerElapsed9644 firstWorker=${result.firstAuthority} firstDone=${result.firstCompletedAtMs}",
                     )
                 } catch (_: Throwable) {}
             }
@@ -111,8 +129,9 @@ object FullExitRefusal9510 {
 
         fun receipt(result: String, nowMs: Long = System.currentTimeMillis()): Receipt {
             val stop = refusal.get()
-            val workerStart = workerStarted9644.get()
+            // A completed result publishes its start first. Acquire in reverse order to avoid a completed worker with no start.
             val workerResult = workerResult9644.get()
+            val workerStart = workerStarted9644.get()
             val workerState = when {
                 workerResult?.terminal == true && workerResult.canonicalOperationId.isNotBlank() -> "APPLIED_EXACT_RECEIPT"
                 workerResult != null -> "COMPLETED_NO_EXACT_RECEIPT"
@@ -127,7 +146,8 @@ object FullExitRefusal9510 {
             }
             return Receipt(id, mint, positionId, entryMs, paper, reason, startedMs, stop?.atMs ?: 0L, nowMs,
                 stop?.name ?: fallbackDoor, workerResult?.authority ?: result, stop?.detail.orEmpty(),
-                workerState, workerStart, workerResult?.completedAtMs ?: 0L, workerResult?.canonicalOperationId.orEmpty())
+                workerState, workerStart, workerResult?.completedAtMs ?: 0L, workerResult?.canonicalOperationId.orEmpty(),
+                workerResult?.firstAuthority.orEmpty(), workerResult?.firstCompletedAtMs ?: 0L)
         }
     }
 

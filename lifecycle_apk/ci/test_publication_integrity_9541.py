@@ -14,9 +14,20 @@ EXECUTOR = ROOT / "app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt"
 # Refreshed V5.0.9722 for the leftover-row retirement and the unbacked sale's wait (LeftoverHold9722; +3672 bytes, +46 lines).
 # Refreshed V5.0.9727: stops and profit locks sell on the recorded amount without a proof wait; an unlanded sale is re-sent (P0-04; +1441 bytes, +0 lines).
 # Refreshed V5.0.9730: a slice makes way for a stop, an outside build is simulated, a sale is built from file (R221, R224; +2331 bytes, +17 lines).
-EXPECTED_BYTES = 2_264_204
-EXPECTED_LINES = 34_178
-EXPECTED_SHA256 = 'efa49b206cd404d262fd08fb0837e04c7bdea0465337fd34dbff732de544dd32'
+# Refreshed V5.0.9738: one monotonic clock covers every unsigned exit-quote fallback, queue and retry time included (+161 bytes, +3 lines).
+# Private 9738 receipt comparison. Keep the original lot witness through confirmed projections.
+# Private 9739 clock witness attached to partial callbacks only (+571 bytes, +7 lines).
+# Private lock comparison. Bind the owner immediately and protect setup with the cleanup.
+# 9741 preserves the two recovery predicates and extracts paper ledger validation.
+# Refreshed V5.0.9742: a confirmed buy is booked on the receipt read since its confirmation; the older poll moved to landedArrival9742; a sale without a blockhash is offered again in 2 s (R230, R231; +2301 bytes, +27 lines).
+# Private verifier ownership and single receipt reuse, byte-compared with independent patch application.
+# Private ticket setup attribution and explicit paper source (+520 bytes, +7 lines).
+# 9746 re-identifies an unnamed sale row. Reconstructed from 9745 plus this single 135-byte insertion.
+# Verified post-bank remainder hook, reconstructed from b7063086 with a single 391-byte insertion.
+# 9749 reapply the reviewed wallet, unsigned emergency and source-account edits to 9748.
+EXPECTED_BYTES = 2_270_659
+EXPECTED_LINES = 34_252
+EXPECTED_SHA256 = 'a4786e75f5855aa79a68422a448fa8d10436fa651c65265f98dc260d411352f2'
 
 
 def main() -> None:
@@ -30,6 +41,8 @@ def main() -> None:
             f"sha256={actual[2]}/{EXPECTED_SHA256}"
         )
     for marker in (
+        b"LiveProfitLock9499.banked.confirm(reason, settled7835.canonicalSlice8527, partialCompletion8527.afterPosition)",
+        b"HeldLotOwner9703.nameRow9746(ts)",
         b"private fun rejectPartial9539(",
         b"private fun requestPartialSellWithDelivery8527(",
         b"private fun Double.fmtPct()",

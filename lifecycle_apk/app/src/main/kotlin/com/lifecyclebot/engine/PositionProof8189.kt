@@ -138,9 +138,7 @@ object PositionProof8189 {
             (p.lifecycle != CanonicalPositionAuthority6441.Lifecycle.OPEN &&
                 p.lifecycle != CanonicalPositionAuthority6441.Lifecycle.PARTIALLY_CLOSED) ||
             q.proceedsSol == null || !q.proceedsSol.isFinite() || q.proceedsSol <= 0.0) return false
-        if (q.positionId8521.isNotBlank() && q.positionId8521 != p.positionId) return false
-        return if (q.lotId9496.isNotBlank()) HeldExitQuote8189.bound9496(q, p.mint, p)
-               else q.positionId8521 == p.positionId
+        return HeldExitQuote8189.bound9496(q, p.mint, p)
     }
 
     private fun mark8189(p: CanonicalPositionAuthority6441.Position, nowMs: Long): String {

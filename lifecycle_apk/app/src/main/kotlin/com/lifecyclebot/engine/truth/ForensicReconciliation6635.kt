@@ -209,6 +209,7 @@ object ForensicReconciliation6635 {
                 requestedKey = key7387, replayRevision = comparedReplay9319?.journalRevision8358,
                 finishKey = finishKey9324, coherent = coherent8372, published = published8372,
             ))
+            if (published8372) ExecutionSpineAcceptanceWindow6647.accountingPublished9743()
             if (!published8372) try { PipelineHealthCollector.labelInc("FORENSIC_RECONCILE_REVISION_MOVED_8372") } catch (_: Throwable) {}
         }
         return false

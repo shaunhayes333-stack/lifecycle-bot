@@ -38,14 +38,18 @@ class Aate9110MarketBooksTest {
         }
         assertTrue(f.refusesWinners9078("NATIVE_NO_CONTINUATION", "EXPRESS", t0, mint9110 = SOL_COIN))
         QuoteTruth8952.noteNonSol8952(PAIRED, QuoteTruth8952.OTHER, Double.NaN, t0)
-        assertFalse("the SOL record does not stand the rule down for a paired coin",
+        // superseded by V5.0.9744 — assertFalse("the SOL record does not stand the rule down for a paired coin", ...): a paired
+        // coin whose lane has no paired record yet is read on the lane's pump.fun record (unknown is not "the rule holds")
+        assertTrue("no paired record yet: the lane's pump.fun record is read",
             f.refusesWinners9078("NATIVE_NO_CONTINUATION", "EXPRESS", t0, mint9110 = PAIRED))
-        // the paired market's own record, once it exists, decides for it
+        // the paired market's own record, once it exists, decides for it: here its refused coins lose, so the rule holds
         for (i in 0 until 120) {
-            f.learn9078(row(i, false, "NATIVE_NO_CONTINUATION", if (i % 3 == 0) -10.0 else 15.0, "PUMP_PAIRED_ASSET"), load = false)
+            f.learn9078(row(i, false, "NATIVE_NO_CONTINUATION", if (i % 3 == 0) 10.0 else -15.0, "PUMP_PAIRED_ASSET"), load = false)
             if (i % 2 == 0) f.learn9078(row(i, true, "NATIVE_READY", if (i % 4 == 0) -12.0 else 10.0, "PUMP_PAIRED_ASSET"), load = false)
         }
-        assertTrue(f.refusesWinners9078("NATIVE_NO_CONTINUATION", "EXPRESS", t0 + 1_000_000L, mint9110 = PAIRED))
+        assertFalse("its own 100+ graded coins now decide, against the pump.fun record",
+            f.refusesWinners9078("NATIVE_NO_CONTINUATION", "EXPRESS", t0 + 1_000_000L, mint9110 = PAIRED))
+        assertTrue("a SOL-curve coin is unchanged", f.refusesWinners9078("NATIVE_NO_CONTINUATION", "EXPRESS", t0 + 1_000_000L, mint9110 = SOL_COIN))
         assertTrue(f.statusLine9078().contains("EXPRESS~PAIRED{"))
     }
 

@@ -7,6 +7,20 @@ import java.math.BigInteger
 
 /** A confirmed fill survives its exit; mint-keyed open-position projections do not. */
 object VerifiedBuyContinuation9508 {
+    /** Only called after a definitive failure for this signed attempt. */
+    internal fun clearFailedDraft(token: TokenState, captured: VerifiedEntryHandoff9508.Captured?): Boolean =
+        synchronized(token) {
+            val draft = token.position
+            if (captured == null || !captured.isOriginal(draft) || !captured.ownsReserved(draft) ||
+                !ownsProofCompletion(token, captured) || captured.reservedPositionId.isBlank()) return@synchronized false
+            val row = Canonical.getPosition(captured.reservedPositionId)
+            if (row == null || row.mint != captured.mint || !row.mode.equals("live", true) ||
+                row.lifecycle != Canonical.Lifecycle.PENDING_ENTRY || row.remainingQtyRaw.signum() != 0 ||
+                token.position !== draft || !draft.pendingVerify) return@synchronized false
+            token.position = Position()
+            true
+        }
+
     /** Wallet projection may clear pendingVerify before this exact signed callback completes. */
     fun ownsProofCompletion(token: TokenState, captured: VerifiedEntryHandoff9508.Captured?): Boolean =
         synchronized(token) {

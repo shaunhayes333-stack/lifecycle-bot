@@ -145,11 +145,11 @@ object LearnerColumns8798 {
         try {
             val src = com.lifecyclebot.network.DexScreenerSocialSource
             src.wantOrders8809(mint, nowMs)
-            src.peek7895(mint)?.let { s ->
+            src.peek7895(mint, nowMs)?.let { s ->
                 if (s.dexPaid >= 0) put("dexPaid", s.dexPaid.toDouble())
                 if (s.dexPaid == 1 && s.paidAtMs in 1L..nowMs) put("dexPaidAgeMin", (nowMs - s.paidAtMs) / 60_000.0)
                 INDEX["boost"]?.let { if (x[it].isNaN()) x[it] = s.boostTotal }
-                INDEX["socials"]?.let { if (x[it].isNaN()) x[it] = s.socialCount.toDouble() }
+                INDEX["socials"]?.let { if (x[it].isNaN()) x[it] = s.links() ?: Double.NaN }
             }
         } catch (_: Throwable) {}
         // V5.0.8840 — the launch's chain facts as of now, and its creator's record as of its birth (NaN when not observed)

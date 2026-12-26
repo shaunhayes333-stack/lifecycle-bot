@@ -4,6 +4,8 @@
 Compiles the actual current full-exit method, receipt and fraction-1 dispatch
 prefix beside the frozen 9509 full-exit method. Only downstream sell authority,
 canonical delivery, logging and TokenState/Position data are boundary adapters.
+Also run the confirmed wrapper and post-verdict profit escalation tail. No quote,
+economic verdict, reason formatting or live settlement is simulated as evidence.
 The authority's outcome and canonical slice are invariant; the old method is a
 negative control for missing door/lot evidence. This does not execute a trade.
 """
@@ -179,16 +181,32 @@ data class BoundaryReceipt(val applied: Boolean, val terminal: Boolean, val auth
 object ExitDispatchLatency7948 { const val SUPERVISOR_SELL_WAIT_MS_7948 = 10_000L }
 ''')
     put('SellResult', 'package com.lifecyclebot.engine\n' + cut(executor, '    enum class SellResult {', '    // ═══ V5.0.7362'))
+    # Exercise the same receipt boundary after an affirmative escalation verdict.
+    put('ProfitReasonBoundary', '''package com.lifecyclebot.engine.sell
+object ProfitEscalation8189 { fun reason8189(reason: String) = "escalated:" + reason }
+''')
+    escalation = cut(executor, '    private fun profitEscalated8189(', '    private fun executeProfitLockSell(')
+    tail = escalation[escalation.index('\n', escalation.index('ForensicLogger.lifecycle("PROFIT_SLICE_ESCALATED_FULL_8189"')):]
+    post_verdict = '''
+    var escalate = false
+    private fun afterVerdict(ts: TokenState, reason: String, wallet: SolanaWallet?, walletSol: Double,
+        delivery8527: com.lifecyclebot.engine.truth.CanonicalPartialReceipt8527.Delivery8527?): PartialSellReceipt6566 {
+        val pos = ts.position
+''' + tail
     receipt = cut(executor, '    data class PartialSellReceipt6566(', '    fun requestPartialSellConfirmed6566(')
+    confirmed = cut(executor, '    fun requestPartialSellConfirmed6566(', '    /** V5.0.8337')
     full = cut(executor, '    private fun fullExitFromPartialDoor8769(', '    private fun recordUnpricedPartial(')
     # Execute the production fraction-one branch and all preceding guards. The
     # partial-only remainder is intentionally an observed boundary, not a fake sale.
     prefix = cut(executor, '    private fun requestPartialSellWithDelivery8527(', '        // V5.0.8584')
+    prefix += '        if (escalate) { receipt6566?.invoke(afterVerdict(ts, reason, wallet, walletBalance, delivery8527)); return }\n'
     prefix += '        partialReached = true\n    }\n'
     boundary = '''
     var expectedResult = SellResult.FAILED_RETRYABLE
     var expectedDoor = "CLOSE_LEASE_UNAVAILABLE"
     var suppliedSlice: com.lifecyclebot.engine.truth.CanonicalPartialReceipt8527? = null
+    var worker = false
+    var publish = false
     var calls = 0
     var partialReached = false
     var submittedReason = ""
@@ -198,6 +216,8 @@ object ExitDispatchLatency7948 { const val SUPERVISOR_SELL_WAIT_MS_7948 = 10_000
         expectedLot: Position = ts.position): SellResult {
         calls++; submittedReason = reason; submittedLot = expectedLot
         receiptCapture8527?.receipt = suppliedSlice
+        if (publish) receiptCapture8527?.publishSettled8527()
+        if (worker) FullExitRefusal9510.current()?.workerCompleted9644(expectedResult.name, suppliedSlice)
         return FullExitRefusal9510.result(ts, expectedResult, expectedDoor, expectedLot)
     }
     fun route(ts: TokenState, fraction: Double, reason: String): BoundaryReceipt? {
@@ -208,9 +228,11 @@ object ExitDispatchLatency7948 { const val SUPERVISOR_SELL_WAIT_MS_7948 = 10_000
         return result
     }
 '''
+    profit = read('ProfitEscalationReceipt8397.kt').split('package com.lifecyclebot.engine', 1)[1]
     for name, method in [('CurrentFullExit9510', full), ('FrozenFullExit9509', frozen['FullExitDoor9509.kt.inc'])]:
         put(name, 'package com.lifecyclebot.engine\nimport com.lifecyclebot.data.*\nclass ' + name + ' {\n' +
-            receipt + method + prefix + boundary + '\n}\n')
+            receipt + method + confirmed + prefix + boundary + post_verdict +
+            profit.replace('Executor.', '') + '\n}\n')
     put('FullDoorRouting9510Test', '''package com.lifecyclebot.engine
 import com.lifecyclebot.data.*
 import org.junit.Assert.*
@@ -218,6 +240,69 @@ import org.junit.Test
 class FullDoorRouting9510Test {
     private val reason = "COINEXIT_9452_HARD_STOP_R8_-8PCT"
     private val ts = TokenState("full-mint-9510", Position("LIVE:full-mint-9510:lot", 10L, false))
+    private fun exercise(result: SellResult, pid: String = ts.position.positionId, entry: Long = 10L,
+        mode: String = "live", op: String = "settled-op", terminal: Boolean = true, publish: Boolean = true,
+        absent: Boolean = false, mint: String = ts.mint, paper: Boolean = false, escalate: Boolean = false, worker: Boolean = false): Pair<CurrentFullExit9510.PartialSellReceipt6566,Int> {
+        val owner = CurrentFullExit9510()
+        owner.expectedResult = result
+        owner.escalate = escalate
+        owner.worker = worker
+        owner.publish = publish
+        if (!absent) owner.suppliedSlice = com.lifecyclebot.engine.truth.CanonicalPartialReceipt8527(
+            pid, mint, mode, entry, op, terminal)
+        var delivered = 0
+        val input = ts.copy(position = ts.position.copy(isPaperPosition = paper))
+        val reply = owner.requestPartialSellConfirmed6566(input, if (escalate) 0.5 else 1.0, reason, null, 1.0) { delivered++; true }
+        assertEquals(1, owner.calls)
+        assertSame(input.position, owner.submittedLot)
+        assertEquals(if (escalate) "ESCALATED_FULL_8189_" + result.name else result.name, reply.authorityResult)
+        assertEquals(if (escalate) "escalated:" + reason else reason, owner.submittedReason)
+        return reply to delivered
+    }
+    @Test fun completedPaperWorkerCanAcknowledgeBeforeTheNativeProjection() {
+        val (r,n) = exercise(SellResult.PAPER_CONFIRMED, mode = "paper", paper = true, publish = false, worker = true)
+        assertTrue(r.applied); assertTrue(r.terminal); assertEquals(1, n)
+    }
+    @Test fun escalationKeepsItsAuthorityButNeverAppliesAnotherLotsClose() {
+        val ok = SellResult.CONFIRMED
+        val (valid,n) = exercise(ok, escalate = true)
+        assertTrue(valid.applied); assertEquals(1, n)
+        val invalid = listOf(exercise(ok, escalate = true, entry = 99L), exercise(ok, escalate = true, pid = "other"),
+            exercise(ok, escalate = true, op = ""), exercise(SellResult.ALREADY_CLOSED, escalate = true, publish = false))
+        assertEquals(0, invalid.count { it.first.applied })
+        assertEquals(0, invalid.sumOf { it.second })
+        assertTrue(invalid.all { it.first.refusal9510 != null })
+    }
+    @Test fun missingSliceKeepsTheOriginalAttemptEvenOnAnIdempotentClose() {
+        for (result in listOf(SellResult.ALREADY_CLOSED, SellResult.CONFIRMED)) {
+            val (r, n) = exercise(result, absent = true)
+            assertFalse(r.applied); assertEquals(0, n)
+            assertEquals(ts.position.positionId, requireNotNull(r.refusal9510).positionId)
+        }
+    }
+    @Test fun closedIsNotANewReceiptAndARecordedMutationIsNotAccounting() {
+        for ((r, n) in listOf(exercise(SellResult.ALREADY_CLOSED, publish = false),
+            exercise(SellResult.CONFIRMED, publish = false))) {
+            assertFalse(r.applied); assertEquals(0, n); assertNotNull(r.refusal9510)
+        }
+    }
+    @Test fun foreignAndSyntheticSlicesCannotSpendTheNativeDelivery() {
+        val ok = SellResult.CONFIRMED
+        val cases = listOf(exercise(ok, pid = "other"), exercise(ok, mint = "other"),
+            exercise(ok, entry = 11L), exercise(ok, mode = "paper"), exercise(ok, op = ""),
+            exercise(ok, op = "canonical-slice8527:old"))
+        assertEquals("bad applications", 0, cases.count { it.first.applied })
+        assertEquals("bad callbacks", 0, cases.sumOf { it.second })
+        assertTrue(cases.all { it.first.refusal9510 != null })
+    }
+    @Test fun exactLivePaperAndBookedRemaindersStillProjectOnce() {
+        for ((r,n) in listOf(exercise(SellResult.CONFIRMED),
+            exercise(SellResult.PAPER_CONFIRMED, mode = "paper", paper = true))) {
+            assertTrue(r.applied); assertTrue(r.terminal); assertEquals(1, n); assertNull(r.refusal9510)
+        }
+        val (partial,n) = exercise(SellResult.FAILED_RETRYABLE, terminal = false)
+        assertFalse(partial.applied); assertFalse(partial.terminal); assertEquals(1, n)
+    }
     @Test fun fractionOneKeepsTheOriginalAuthorityAndAddsTheMissingExactDoor() {
         val before = FrozenFullExit9509(); val after = CurrentFullExit9510()
         val old = requireNotNull(before.route(ts, 1.0, reason))

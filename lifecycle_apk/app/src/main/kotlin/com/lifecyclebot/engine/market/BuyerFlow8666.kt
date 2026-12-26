@@ -31,7 +31,7 @@ object BuyerFlow8666 {
                               val firstSeenBuyer: Boolean = true,
                               /** Retained only on walletless prints so a richer duplicate can fill its identity. */
                               val missingWalletSignature: String = "", val signed9056: Boolean = false,
-                              val sourceTimeKnown9058: Boolean = true)
+                              val sourceTimeKnown9058: Boolean = true, val liveIdentity: Boolean = false)
     private class SigKey9653(val sig: String, val buy: Boolean) {
         private val h: Int = sig.hashCode() * 31 + if (buy) 1231 else 1237
         override fun hashCode(): Int = h
@@ -89,7 +89,7 @@ object BuyerFlow8666 {
     /** Pre-care launch publication must not churn the entire buyer book on every new program mint.
      * The normal tape path still admits/replaces quiet mints under its existing bounded policy.
      */
-    internal fun noteBeforeWake9058(mint:String,wallet:String,sol:Double,buy:Boolean,event:Long,sig:String,received:Long,available:Long) {
+    internal fun noteBeforeWake9058(mint:String,wallet:String,sol:Double,buy:Boolean,event:Long,sig:String,received:Long,available:Long,liveIdentity:Boolean = true) {
         if(!prints.containsKey(mint) && prints.size>=MAX_MINTS){
             // V5.0.9602 — earlyCap9058 was 583 in 620 s on 5.0.9601 with all 512 places held: each of those launches lost the prints it
             // was born with, so the first nudge read volume 0 and parked it (COLD_OR_SOURCE_BRAIN@HEARD_NUDGE_9079 386). A mint whose
@@ -97,7 +97,7 @@ object BuyerFlow8666 {
             // A mint with a print inside the window is never retired here: the pre-care publication still cannot churn the live book.
             if(!retireExpired9602(received)){earlyCap9058.incrementAndGet();return}
         }
-        note(mint,wallet,sol,buy,event,sig,received,availableAtMs9058=available)
+        note(mint,wallet,sol,buy,event,sig,received,availableAtMs9058=available,liveIdentity=liveIdentity)
     }
 
     private val earlyRetired9602 = AtomicLong(0L)
@@ -122,7 +122,8 @@ object BuyerFlow8666 {
 
     fun note(mint: String, wallet: String, sol: Double, buy: Boolean, nowMs: Long = System.currentTimeMillis(),
              signature: String = "", receivedAtMs: Long = nowMs,
-             availableAtMs9058: Long = receivedAtMs, sourceTimeKnown9058: Boolean = true) {
+             availableAtMs9058: Long = receivedAtMs, sourceTimeKnown9058: Boolean = true,
+             liveIdentity: Boolean = true) {
         // A walletless signed swap is still measured trade volume; do not throw that
         // evidence away because the provider omitted the trader identity. Unsigned
         // AND walletless records are ambiguous and cannot prove an actual print.
@@ -159,7 +160,8 @@ object BuyerFlow8666 {
                         }
                         val amended = q.prints.map {
                             when {
-                                it === older -> it.copy(wallet = wallet, firstSeenBuyer = firstSeen, missingWalletSignature = "")
+                                it === older -> it.copy(wallet = wallet, firstSeenBuyer = firstSeen, missingWalletSignature = "",
+                                    liveIdentity = older.liveIdentity && liveIdentity && sourceTimeKnown9058 && older.atMs == nowMs)
                                 firstSeen && it.wallet == wallet && it.buy -> it.copy(firstSeenBuyer = false)
                                 else -> it
                             }
@@ -198,7 +200,7 @@ object BuyerFlow8666 {
             while (q.seenBuyerAtMs.size > MAX_KNOWN_WALLETS) q.seenBuyerAtMs.remove(q.seenBuyerAtMs.keys.first())
             val row = Print(nowMs, wallet, sol, buy, firstSeen,
                 missingWalletSignature = if (wallet.isBlank()) signature else "", signed9056 = signature.isNotBlank(),
-                sourceTimeKnown9058 = sourceTimeKnown9058)
+                sourceTimeKnown9058 = sourceTimeKnown9058, liveIdentity = liveIdentity)
             q.latestMutationReceipt9056 = maxOf(q.latestMutationReceipt9056, availableAtMs9058)
             accepted8790.incrementAndGet()
             if (wallet.isBlank()) signedWalletless8790.incrementAndGet()
@@ -262,6 +264,37 @@ object BuyerFlow8666 {
             for (p in q.prints) if (p.signed9056 && p.sourceTimeKnown9058 &&
                 nowMs - p.atMs in 0L..WINDOW_MS && p.sol.isFinite() && p.sol > 0.0) total += p.sol
             if (total.isFinite()) total else 0.0
+        }
+    }
+
+    // At the live execution door only. Keep volume-only and historical observations
+    // available to their existing readers. Wallet count is a lower bound, capped at three.
+    internal fun launchBreadth(mint: String, at: Long): Int? {
+        val q = prints[mint] ?: return null
+        return synchronized(q) {
+            if (q.latestMutationReceipt9056 !in 1L..at) return@synchronized null
+            var first: String? = null
+            var second: String? = null
+            var count = 0
+            var earliest = Long.MAX_VALUE
+            var latest = 0L
+            for (p in q.prints) {
+                val age = at - p.atMs
+                if (!p.buy || !p.liveIdentity || !p.signed9056 || !p.sourceTimeKnown9058 ||
+                    age !in 0L..WINDOW_MS || !p.sol.isFinite() || p.sol <= 0.0) continue
+                val wallet = p.wallet.trim()
+                if (wallet.length !in 32..44 || wallet.any { it !in "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz" }) continue
+                earliest = minOf(earliest, p.atMs)
+                latest = maxOf(latest, p.atMs)
+                if (count < 3 && wallet != first && wallet != second) {
+                    if (count == 0) first = wallet else if (count == 1) second = wallet
+                    count++
+                }
+                // A single creation burst does not prove follow-through.
+                if (count == 3 && at - latest <= FRESH_MS && latest - earliest >= 1_000L)
+                    return@synchronized 3
+            }
+            if (count in 1..2 && at - latest <= FRESH_MS) count else null
         }
     }
 

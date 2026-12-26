@@ -588,6 +588,24 @@ object ChainLaunchFeed8179 {
         return try { com.lifecyclebot.engine.truth.AddressText9729.at(b, 8) } catch (_: Throwable) { null }
     }
 
+    /** Opening ownership needs only base units. Never turn historical quote units into a trade price. */
+    internal data class OpeningTrade(val mint: String, val user: String, val isBuy: Boolean, val tokens: Double)
+    internal fun openingTrade(line: String): OpeningTrade? {
+        if (!line.startsWith("Program data: vdt/007m")) return null
+        val bytes = try { java.util.Base64.getDecoder().decode(line.substring(14).trim()) } catch (_: IllegalArgumentException) { return null }
+        if (bytes.size < 113 || bytes[56].toInt() !in 0..1) return null
+        val mint = tradeEventMint9728(bytes) ?: return null
+        val tail = QuoteTruth8952.tail8952(bytes)
+        if (bytes.size >= 299 && tail == null) return null
+        if (tail != null && QuoteTruth8952.kind8952(tail.quoteMint) != QuoteTruth8952.SOL &&
+            (pairedQuote9515(bytes) == null || MayhemMark9726.tradeMark(bytes) != false)) return null
+        if (MayhemMark9726.tradeMark(bytes) == true) return null
+        val user = com.lifecyclebot.engine.truth.AddressText9729.at(bytes, 57)
+        val tokens = u64At8179(bytes, 48) / 1e6
+        if (tokens <= 0.0 || user.isBlank() || user == "11111111111111111111111111111111") return null
+        return OpeningTrade(mint, user, bytes[56].toInt() == 1, tokens)
+    }
+
     fun decodeTradeEventLine8179(line: String): TradeEvent8179? {
         if (!line.startsWith("Program data: ")) return null
         val bytes = try { java.util.Base64.getDecoder().decode(line.substring(14).trim()) } catch (_: Throwable) { return null }

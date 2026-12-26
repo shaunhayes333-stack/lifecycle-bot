@@ -57,6 +57,7 @@ object TradePath9074 {
         sb.append("               ").append(try { com.lifecyclebot.engine.truth.ExecTrace9087.line9115() } catch (_: Throwable) { "exec5s9115{read failed}" }).append('\n')
         sb.append("               ").append(try { WalletSpend9514.line9514() } catch (_: Throwable) { "walletSpend9514{read failed}" })
             .append(" · ").append(try { com.lifecyclebot.engine.truth.ProbationPrice9514.line9514() } catch (_: Throwable) { "probationPrintPrice9514{read failed}" }).append('\n')   // V5.0.9514
+        sb.append("               ").append(try { com.lifecyclebot.engine.truth.GreenExitReturn9738.line9738() } catch (_: Throwable) { "greenExitReturn9738{read failed}" }).append("\n")
         sb.append("               ").append(try { com.lifecyclebot.engine.truth.LearntBars9515.line9515() } catch (_: Throwable) { "learntBars9515{read failed}" }).append('\n')   // V5.0.9515
         sb.append("               ").append(try { com.lifecyclebot.network.MayhemMark9726.line() + " · " + com.lifecyclebot.network.LaunchTraded9726.line() + " · " + com.lifecyclebot.network.PumpFunWS.completedLine9726() + " · " + CompilerPriority9726.line9726() } catch (_: Throwable) { "mayhemBan9726{read failed}" }).append('\n')   // V5.0.9726
         sb.append("               ").append(try { com.lifecyclebot.engine.truth.BalanceStake9725.line9725() } catch (_: Throwable) { "balanceStake9725{read failed}" }).append('\n')
@@ -172,6 +173,7 @@ object TradePath9074 {
         { com.lifecyclebot.engine.truth.EdgeTruth9248.statusLine9248() },   // V5.0.9248 — the edge model graded on real paths
         { com.lifecyclebot.engine.truth.PerCoinTruth9256.statusLine9256() },   // V5.0.9256 — every record door graded on the coins it refused
         { com.lifecyclebot.network.HeliusCurveTape8354.hydrateLine9257() },   // V5.0.9257 — each coin's whole history in the lanes' tape
+        { com.lifecyclebot.engine.truth.LandedBuy9742.statusLine9742() },   // V5.0.9742 — confirmed buy -> receipt -> booked
         { com.lifecyclebot.network.TradeRead9258.statusLine9258() },   // V5.0.9258 — the live trade's account read, hedged and timed
         { com.lifecyclebot.engine.truth.OnChainDepth8038.openCurveLine9260() },
         { com.lifecyclebot.engine.StallSentinel9268.statusLine9268() },

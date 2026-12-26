@@ -48,7 +48,7 @@ internal class LiveProfitFixture9465(private val ts: TokenState) : AutoCloseable
         quotes[ts.mint] = Q.Quote8189(ts.lastPrice, atMs, raw,
             p.costSol * (1.0 + net / 100.0) + CostMeter8151.sellLegFixedSol8151(), positionId8521 = quotePositionId,
             source = if (reservePool9499 == null) Q.SOURCE_8189 else "VENUE_RESERVE_POOL",
-            lotId9496 = if (reservePool9499 == null) "" else quotePositionId,
+            lotId9496 = quotePositionId,
             openedAt9496 = p.entryTime, scale9496 = 6, reservePool9499 = reservePool9499.orEmpty())
         P.ratchetPeak8080(ts, rawReturn, "9465_TEST")
     }
@@ -80,6 +80,25 @@ class Aate9465ProfitConsumerTest {
             isPaperPosition = paper, positionId = "${if (paper) "PAPER" else "LIVE"}:$mint",
             entryPolicySnapshot = "style=DIAMOND_HANDS_RUNNER", entryLiquidityUsd = 1_000_000.0),
             lastPrice = 1.0, lastPriceUpdate = System.currentTimeMillis(), lastLiquidityUsd = 1_000_000.0)
+    }
+
+    @Test fun stopIdentityAloneCannotRefreshAProfitWindow() {
+        val ts = token("lot_binding")
+        LiveProfitFixture9465(ts).use { f ->
+            val at = System.currentTimeMillis() - 100L
+            f.mark(50.0, atMs = at)
+            val current = Q.fresh8189(ts.mint, at)!!
+            assertEquals(ts.position.positionId, current.lotId9496)
+            for (bad in listOf(current.copy(lotId9496 = ""), current.copy(openedAt9496 = ts.position.entryTime - 1L),
+                current.copy(positionId8521 = "other"), current.copy(scale9496 = 9))) {
+                Q.putForTest8189(ts.mint, bad)
+                assertNull(Q.fresh8189(ts.mint, at))
+            }
+            Q.putForTest8189(ts.mint, current)
+            assertSame(current, Q.fresh8189(ts.mint, at))
+            f.confirmQuarter9499()
+            assertNull(Q.fresh8189(ts.mint, at))
+        }
     }
 
     @Test fun theSameCachedQuoteReusesItsImmutableCheckpointRecord() {
@@ -204,10 +223,10 @@ class Aate9465ProfitConsumerTest {
             val exits = mutableListOf<String>()
             f.mark(100.0, atMs = at)
             RunnerGrab7967.heldExit7967(ts, ts.lastPrice, at) { _, _, why -> exits += why }
-            f.mark(45.0, atMs = at + 1L)
+            f.mark(70.0, atMs = at + 1L)
             RunnerGrab7967.heldExit7967(ts, ts.lastPrice, at + 1L) { _, _, why -> exits += why }
             assertTrue(exits.toString(), exits.isEmpty())
-            f.mark(39.0, atMs = at + 2L)
+            f.mark(64.0, atMs = at + 2L)
             RunnerGrab7967.heldExit7967(ts, ts.lastPrice, at + 2L) { _, _, why -> exits += why }
             assertEquals(1, exits.size)
             assertTrue(exits.single().startsWith("RUNNER_GREEN_FLOOR_8363"))
@@ -307,7 +326,7 @@ class Aate9465ProfitConsumerTest {
         val paper = token("paper", paper = true)
         paper.position.peakGainPct = 25.0
         paper.lastPrice = 1.09
-        assertEquals(10.0, GreenFloor8363.floorFor8363(paper), 1e-9)
+        assertEquals(16.25, GreenFloor8363.floorFor8363(paper), 1e-9)
         assertTrue(GreenFloor8363.breachedFor8363(paper, 9.0))
         val live = token("hard")
         LiveProfitFixture9465(live).use { f ->

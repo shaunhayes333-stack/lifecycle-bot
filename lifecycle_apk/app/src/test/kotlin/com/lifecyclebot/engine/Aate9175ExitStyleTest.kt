@@ -40,10 +40,10 @@ class Aate9175ExitStyleTest {
     }
 
     @Test fun aSlidingPositionKeepsTheFluidFloorItself() {
-        // +40 % peak on a runner lane: the runner trail holds the floor at +16 %; the sliding lock keeps ~+32 %
+        // +40 % peak on a runner lane: the runner floor is +26 % (V5.0.9742; was +16 %); the sliding lock keeps ~+32 %
         val clamped = FluidLearningAI.fluidProfitFloor(40.0, holdSeconds = 600.0, lane = "MOONSHOT")
         val own = FluidLearningAI.fluidProfitFloor(40.0, 50.0, 600.0, "MOONSHOT", unclamped9175 = true)
-        assertEquals(16.0, clamped, 0.5)
+        assertEquals(26.0, clamped, 0.5)
         assertTrue("sliding lock: $own", own > 28.0)
         assertEquals(clamped, ExitStyle9175.floor9175(high, clamped, 40.0, 600.0, "MOONSHOT"), 1e-9)
         ExitStyle9175.noteAdmit9175(low, "MOONSHOT", 3.0, 1_000L)

@@ -29,7 +29,9 @@ object PositionDisplayTruth8078 {
      * hold; it cannot suppress a stop or safety exit. */
     internal data class ProfitScope9465(val mint: String, val positionId: String, val entryTime: Long, val generation: Long)
     data class ProfitReturn9465(val pnlPct: Double, val peakPct: Double, val markAtMs: Long, val comparisonKey: String,
-                               val returnBasis: String, val unitCost9565: Double = Double.NaN)
+                               val returnBasis: String, val unitCost9565: Double = Double.NaN,
+                               val runnerEntryFeePct: Double = 0.0,
+                               val heldQuote: HeldExitQuote8189.Quote8189? = null)
     private data class ProfitWitness9465(val basis: String, val denominator: Double, val peak: Double,
                                         val observedAtMs: Long, val epoch: Long,
                                         val rawEntryUsd: Double, val rawHighUsd: Double)
@@ -174,7 +176,7 @@ object PositionDisplayTruth8078 {
         val at = nowMs - v.markAgeMs
         if (at < scope.entryTime || at < w.observedAtMs) return null
         return ProfitReturn9465(v.pnlPct, w.peak, at,
-            "${scope.mint}|${scope.positionId}|${scope.entryTime}|${scope.generation}|${w.epoch}", basis, denominator)
+            "${scope.mint}|${scope.positionId}|${scope.entryTime}|${scope.generation}|${w.epoch}", basis, denominator, v.runnerEntryFeePct, v.heldQuote)
     }
 
     internal fun resetProfitWitnessForTest9465() = synchronized(profitWitness9465) { profitWitness9465.clear() }
@@ -200,6 +202,7 @@ object PositionDisplayTruth8078 {
         val asOf9495: Long = 0L, val entryTime9495: Long = 0L,
         val lot9495: String = "", val mint9495: String = "",
         val heldQuote: HeldExitQuote8189.Quote8189? = null,
+        val runnerEntryFeePct: Double = 0.0,
     ) {
         fun canDisplayPnl(paper: Boolean): Boolean = basisOk &&
             (paper || !solanaPosition || (executablePnlPct?.isFinite() == true && executablePnlSol?.isFinite() == true))
@@ -243,6 +246,22 @@ object PositionDisplayTruth8078 {
         return acceptLive9499(ts, pos, scope9465, v, now9465, candidatePnlPct, writer)
     }
 
+    private val venueRefresh9743 = HeldRefresh9743()
+
+    // A quiet stream and an occupied sell-quote worker must not put a held curve or pool
+    // behind a route call. Only enqueue a read. The regular quote path validates the answer.
+    private fun refreshVenue9743(mint: String, id: String, now: Long, quote: HeldExitQuote8189.Quote8189?) {
+        val interval = HeldHotMarkAuthority7419.HELD_RESERVE_TOPUP_MS_9512
+        if (quote != null && now - quote.observedAtMs in 0L until interval) return
+        val lot = CanonicalPositionAuthority6441.getPosition(id) ?: return
+        if (!lot.mode.equals("live", true) || lot.mint != mint || lot.positionId != id ||
+            (lot.lifecycle != CanonicalPositionAuthority6441.Lifecycle.OPEN &&
+                lot.lifecycle != CanonicalPositionAuthority6441.Lifecycle.PARTIALLY_CLOSED) ||
+            !com.lifecyclebot.engine.RuntimeModeAuthority.isLive()) return
+        if (venueRefresh9743.claim(mint, id, lot.openedAtMs, lot.remainingQtyRaw, quote?.observedAtMs ?: 0L, now, interval))
+            OnChainDepth8038.requestHeld9512(mint.removePrefix("solana|"), interval)
+    }
+
     // The rapid loop can receive a new sell quote even when the raw price feed
     // is quiet. Feed it through the same basis, jump and checkpoint writer,
     // exactly once per observed quote. No synthetic price or time is supplied.
@@ -250,6 +269,9 @@ object PositionDisplayTruth8078 {
         val pos = ts.position
         val scope = profitScope9465(ts) ?: return null
         val v = view(ts, nowMs)
+        if (v.solanaPosition && pos === ts.position) try {
+            refreshVenue9743(ts.mint, pos.positionId, nowMs, v.heldQuote)
+        } catch (_: Exception) { /* A rejected refresh must not prevent an existing stop or lock. */ }
         if (!v.solanaPosition || !v.canonicalBasis || !v.markVerified || !v.basisOk ||
             !v.pnlPct.isFinite() || v.markAgeMs !in 0L..5_000L || pos !== ts.position ||
             scope != profitScope9465(ts)) return null
@@ -446,6 +468,19 @@ object PositionDisplayTruth8078 {
         }
     }
 
+    // The verified return deducts the estimated sale cost. The canonical buy books entry
+    // fees separately from principal. Once any quantity is sold, feesSol can contain sale
+    // costs as well, so the total can no longer establish the untouched lot's entry fee.
+    internal fun runnerEntryFeePct(row: CanonicalPositionAuthority6441.Position?,
+                                   quote: HeldExitQuote8189.Quote8189?): Double {
+        if (row == null || quote == null || row.lifecycle != CanonicalPositionAuthority6441.Lifecycle.OPEN ||
+            row.originalQtyRaw.signum() <= 0 || row.remainingQtyRaw != row.originalQtyRaw ||
+            row.soldCostBasisSol != 0.0 || row.realizedProceedsSol != 0.0 || row.realizedPnlSol != 0.0 ||
+            !row.feesSol.isFinite() || row.feesSol <= 0.0 || !row.entryCostSol.isFinite() || row.entryCostSol <= 0.0 ||
+            !HeldExitQuote8189.bound9496(quote, row.mint, row)) return 0.0
+        return (row.feesSol / row.entryCostSol * 100.0).takeIf { it.isFinite() } ?: 0.0
+    }
+
     fun view(ts: TokenState, nowMs: Long = System.currentTimeMillis()): View {
         val pos = ts.position
         val mode = if (pos.isPaperPosition) "PAPER" else "LIVE"
@@ -515,7 +550,7 @@ object PositionDisplayTruth8078 {
         return View(
             entryUsd = entryUsd, qty = qty, costSol = costSol,
             asOf9495 = nowMs, entryTime9495 = pos.entryTime, lot9495 = pos.positionId, mint9495 = ts.mint,
-            heldQuote = exitQuote,
+            heldQuote = exitQuote, runnerEntryFeePct = runnerEntryFeePct(canon, exitQuote),
             markUsd = markUsd, markSource = markSource, markAgeMs = markAge, markVerified = if (solanaPosition) exitPnl != null else verified != null,
             canonicalBasis = canon != null, basisOk = ok, basisReason = verdict?.reason.orEmpty(),
             pnlPct = if (ok && exitPnl != null) exitPnl / costSol * 100.0 else pct,

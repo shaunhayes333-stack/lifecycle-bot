@@ -18,4 +18,11 @@ object UnlandedSend9727 {
 
     /** Pure: ask the chain whether the signature's blockhash has expired? */
     fun askExpiry(elapsedMs: Long, sinceLastMs: Long): Boolean = elapsedMs > ASK_EXPIRY_AFTER_MS && sinceLastMs >= ASK_EXPIRY_EVERY_MS
+
+    /**
+     * Pure (V5.0.9742): seconds to the next look at a send whose own wait has ended. A sale is looked at every 3 s for its first
+     * two minutes, because no new sale is signed until the old one is proven dead; it was every 15 s. 26 Dec, 7H9uoaK9: sent at
+     * +26.0 s, its wait ended at +47.2 s, the sale that landed was signed at +108 s.
+     */
+    fun nextLookS9742(side: String, sinceFirstLookMs: Long): Long = if (side == "SELL" && sinceFirstLookMs in 0L until 120_000L) 3L else 15L
 }

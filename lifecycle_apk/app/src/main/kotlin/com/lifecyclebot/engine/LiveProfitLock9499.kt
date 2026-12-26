@@ -21,8 +21,10 @@ import java.util.concurrent.atomic.AtomicLong
 internal object LiveProfitLock9499 {
     private const val PREFIX = "COINEXIT_9452_PROFIT_LOCK_GREEN_FLOOR_8363_9499_"
     private val book = ProfitFloorBook9499()
+    internal val banked = BankedRunnerFloor()
     private val offers = AtomicLong()
     private val waiting = AtomicLong()
+    private val waitingWhy9738 = ConcurrentHashMap<String, AtomicLong>()
     private val errors = AtomicLong()
     private val invalidated = AtomicLong()
     private val changes = ExitAudit9497.Events(16)
@@ -64,12 +66,28 @@ internal object LiveProfitLock9499 {
             PositionSlidingLock9565(ts.mint, lot.positionId, lot.entryTime, lane, true) else null
     }
 
+    /** Keep the existing arm and ratchet. Below the first ratchet, cover the same lot's
+     * separately booked entry fee when the peak also clears the runner's existing margin. */
+    internal fun runnerFloor(p: ProfitReturn9465): Double {
+        val base = GreenFloor8363.floor8370(p.peakPct, 0.0)
+        if (!base.isFinite() || p.peakPct >= GreenFloor8363.RULE_3A_PEAK_PCT_8370 ||
+            !p.runnerEntryFeePct.isFinite() || p.runnerEntryFeePct <= 0.0) return base
+        val covered = GreenFloor8363.floor8370(p.peakPct, p.runnerEntryFeePct)
+        return if (covered.isFinite()) maxOf(base, covered) else base
+    }
+
     fun offer(ts: TokenState, p: ProfitReturn9465?, now: Long, sell: (TokenState, Double, String) -> Unit) {
         val lot = ts.position
         if (lot.isPaperPosition || !lot.isOpen || lot.positionId.isBlank()) return
         if (p == null || p.returnBasis != ExitReturnBasis9465.NET_SOL_ON_COST ||
             !ProfitFloorBook9499.fresh(p.markAtMs, now)) {
             waiting.incrementAndGet()
+            // V5.0.9738 — which input the floor is waiting on (26 Dec: 533 polls waiting, 0 offers, cause not shown)
+            waitingWhy9738.computeIfAbsent(when {
+                p == null -> "NO_VERIFIED_RETURN"
+                p.returnBasis != ExitReturnBasis9465.NET_SOL_ON_COST -> "NOT_NET_SOL_BASIS"
+                else -> ExitAudit9497.rejectedMarkClock(p.markAtMs, now)
+            }) { AtomicLong() }.incrementAndGet()
             return
         }
         val key = p.comparisonKey
@@ -97,22 +115,34 @@ internal object LiveProfitLock9499 {
             checkpoint.sameFloorBasis(p.unitCost9565, p.peakPct)) return
         if (restoreFloor != null && (before == null || restoreFloor > before)) book.restoreLevel9565(key, restoreFloor)
         val prior = book.saved(key)
+        // Carry the exact observations into the existing bounded private event.
+        // Never recompute a learned stop or read volatility a second time.
+        var observedVol: Double? = null
+        var dynamicLevel = Double.NaN
+        var fluidLevel = Double.NaN
+        var bankedLevel: Double? = null
         val candidate = if (!newPositiveMark) Double.NaN else {
             if (usesRunnerFloor) {
-                // The return is already net of remaining basis and estimated sell costs.
-                GreenFloor8363.floor8370(p.peakPct, 0.0)
+                val base = runnerFloor(p)
+                if (riding && p.pnlPct >= LifecycleHold8065.PROMOTE_PCT && p.pnlPct == p.peakPct) {
+                    bankedLevel = banked.level(p, now, com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.getPosition(lot.positionId))
+                }
+                maxOf(base, bankedLevel ?: base)
             } else {
                 // The dynamic stop starts above +3%, earlier than the explicit
                 // profit-floor curve. Use both and keep only positive levels.
                 val age = (p.markAtMs - lot.entryTime).coerceAtLeast(0L) / 1000.0
-                val vol = ts.volatility ?: 50.0
+                observedVol = ts.volatility
+                val vol = observedVol ?: 50.0
                 val dynamic = FluidLearningAI.getDynamicFluidStop(20.0, p.pnlPct, p.peakPct, age, vol, lane)
                 val floor = FluidLearningAI.fluidProfitFloor(p.peakPct, vol, age, lane, unclamped9175 = sliding)
+                dynamicLevel = dynamic
+                fluidLevel = floor
                 if (dynamic.isFinite()) maxOf(dynamic, floor) else floor
             }
         }
         if (ts.position !== lot) return
-        // V5.0.9593 — the floor is not below the level that repays the last automatic live loss, once the peak is clear of it
+        // Retain the policy return separately from the candidate level.
         val candidate9593 = if (newPositiveMark) LossRecovery9593.floorFor9593(candidate, p.peakPct, lot.costSol) else candidate
         val trigger = book.observe(key, p.markAtMs, now, p.pnlPct, p.peakPct, candidate9593, CoinExit9452.SELL_RETRY_MS_9452)
         val floor = book.saved(key) ?: return
@@ -124,9 +154,13 @@ internal object LiveProfitLock9499 {
             lot.slidingLock9565 = PositionSlidingLock9565(ts.mint, lot.positionId, lot.entryTime, lane, forecastSlide,
                 floor, p.markAtMs, p.unitCost9565)
         }
-        if (before != floor || trigger != null) changes.add(
-            "key=$key mark=${p.markAtMs} net=${p.pnlPct} peak=${p.peakPct} floor=$floor " +
-                "event=${if (trigger != null) "OFFER" else if (before == null) "ARM" else "RAISE"}")
+        if (before != floor || trigger != null) {
+            try {
+                changes.add(ExitAudit9497.floorRow(key, p.markAtMs, now, p.pnlPct, p.peakPct, floor,
+                    before, restoreFloor, prior, trigger, lane, newPositiveMark, usesRunnerFloor, sliding,
+                    observedVol, dynamicLevel, fluidLevel, candidate, candidate9593, p.unitCost9565, p.runnerEntryFeePct, bankedLevel))
+            } catch (_: Exception) { errors.incrementAndGet() }
+        }
         if (ts.position !== lot) return
         if (trigger == null) {
             RunnerBank9499.offer(ts, p, now, floor, sell)
@@ -190,7 +224,7 @@ internal object LiveProfitLock9499 {
         return if (v.isEmpty()) "-" else "p50=${SellLane9511.quantile9511(v, 0.5)} p90=${SellLane9511.quantile9511(v, 0.9)} max=${v.maxOrNull()} n=${v.size}"
     }
 
-    fun report() = "liveFloor9499[waitingPolls=${waiting.get()} offers=${offers.get()} " +
+    fun report() = "liveFloor9499[waitingPolls=${waiting.get()} waitingOn9738{${waitingWhy9738.entries.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" }}} offers=${offers.get()} " +
         "invalidated=${invalidated.get()} errors=${errors.get()} ${changes.report()}] " +
         "honest9513[greenOffers=${greenSales9513.get()} redOffers=${redSales9513.get()} " +
         "refusedUnsent9724=${refusedUnsent9724.get()} fastRetries9724=${fastRetries9724.get()} " +

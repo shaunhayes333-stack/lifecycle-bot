@@ -12,6 +12,10 @@ import java.io.File
 
 /** V5.0.9730 (R003) — a runner held on its bonding curve whose streams go silent for four minutes (GCAT, 25 Dec) keeps a price. */
 class Aate9730HeldCurveReadTest {
+    @org.junit.Before @org.junit.After fun isolateCurveAndQuoteRegistry() {
+        com.lifecyclebot.network.QuoteTruth8952.resetForTest8952()
+        CurveReserves7951.resetForTest7951()
+    }
     private val t0 = 1_798_168_418_000L
     private val gap = HeldHotMarkAuthority7419.HELD_RESERVE_TOPUP_MS_9512
 
@@ -40,7 +44,8 @@ class Aate9730HeldCurveReadTest {
     @Test fun `the read reaches the held exit price and goes stale with it`() {
         val mint = "HeldCurve9730TestMint111111111111111111pump"
         CurveReserves7951.noteAccount7951(mint, 60.0, 536_500_000.0, 30.0, t0)
-        val px = CurveReserves7951.activeExitObservation(mint, t0 + 1_000L, HeldHotMarkAuthority7419.RESERVE_MARK_MAX_AGE_MS_8198)!!
+        assertEquals(t0, CurveReserves7951.readingAtMs8173(mint))
+        val px = requireNotNull(CurveReserves7951.activeExitObservation(mint, t0 + 1_000L, HeldHotMarkAuthority7419.RESERVE_MARK_MAX_AGE_MS_8198))
         assertEquals(60.0 / 536_500_000.0, px.virtualSol / px.virtualTokens, 1e-15)
         assertNull("silence without a new read is not a price", CurveReserves7951.activeExitObservation(mint, t0 + 60_000L, HeldHotMarkAuthority7419.RESERVE_MARK_MAX_AGE_MS_8198))
     }

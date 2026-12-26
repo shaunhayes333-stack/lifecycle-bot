@@ -37,8 +37,8 @@ class Aate9377ShadowFiresLiveTest {
     @Test fun theWiring() {
         val h = File("src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHunter9230.kt").readText()
         assertTrue(h.contains("val p = pick ?: shadowFire9377(mint, c) ?: return"))
-        assertTrue(h.contains("val armed = pick.shadow9377 != null || if (mint in pairedPickMints) pairedArmed9231() else armed9230()"))
-        assertTrue(h.contains("picks[mint]?.shadow9377?.let { s -> doubleArrayOf(s.n.toDouble(), s.mean, s.se, s.runRate) }"))
+        assertTrue(h.contains("if (pick.shadow9377 == null && !ownScore9561(pick.score)) return null"))
+        assertTrue(h.contains("p?.shadow9377?.let { s -> doubleArrayOf(s.n.toDouble(), s.mean, s.se, s.runRate) }"))
         assertTrue(h.contains("HunterShadow9375.noteRefusal9377(mint, reason)"))
         assertTrue(h.contains("private const val SHADOW_FIRES_PER_MIN_9377 = 2"))
         assertTrue(File("src/main/kotlin/com/lifecyclebot/engine/truth/EarlyEntryAndPeakCapture6390.kt").readText()

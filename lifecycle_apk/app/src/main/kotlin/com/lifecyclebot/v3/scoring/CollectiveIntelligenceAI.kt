@@ -75,11 +75,11 @@ object CollectiveIntelligenceAI {
     // Cached collective insights (refreshed periodically)
     private val patternQualityCache = ConcurrentHashMap<String, PatternQuality>()
     private val modePerformanceCache = ConcurrentHashMap<String, ModePerformance>()
-    private val tokenPredictionCache = ConcurrentHashMap<String, TokenPrediction>()
-    private val consensusCache = ConcurrentHashMap<String, ConsensusSignal>()
+    @Volatile private var consensusCache: Map<String, ConsensusSignal> = emptyMap()
     
     // V4.0: Network signals cache - Hot tokens from other bots
-    private val networkSignalsCache = ConcurrentHashMap<String, CollectiveLearning.NetworkSignal>()
+    private val peerEpoch = java.util.concurrent.atomic.AtomicLong()
+    @Volatile private var networkSignalsCache = ConcurrentHashMap<String, CollectiveLearning.NetworkSignal>()
 
     // V5.9.1551 — durable mint-level hive memory. networkSignals are fast/2h;
     // this cache is the longer-lived per-mint outcome edge from collective_trades.
@@ -104,8 +104,15 @@ object CollectiveIntelligenceAI {
 
     /** V5.9.1353 — TRUE RESET: drop all learned caches + counters. */
     fun reset() {
-        patternQualityCache.clear(); modePerformanceCache.clear(); tokenPredictionCache.clear()
-        consensusCache.clear(); networkSignalsCache.clear(); mintMemoryCache.clear()
+        patternQualityCache.clear(); modePerformanceCache.clear()
+        consensusCache = emptyMap()
+        synchronized(peerEpoch) {
+            peerEpoch.incrementAndGet()
+            networkSignalsCache = ConcurrentHashMap()
+            MoonshotTraderAI.cleanCollectiveWinners()
+            lastObserved.set(null)
+        }
+        mintMemoryCache.clear()
         sourceReliabilityCache.clear(); creatorReputationCache.clear()
         rugClusterCache.clear(); liquidityDrainCache.clear(); endpointHealthCache.clear()
         patternsAnalyzed.set(0); patternsPruned.set(0); anomaliesDetected.set(0)
@@ -184,6 +191,7 @@ object CollectiveIntelligenceAI {
         val consensusStrength: Double,   // 0-100%
         val signal: Signal,
         val timestamp: Long,
+        val expiresAt: Long,
     )
     
     data class CollectiveInsight(
@@ -196,17 +204,38 @@ object CollectiveIntelligenceAI {
     )
     
     // ═══════════════════════════════════════════════════════════════════════════
-    // MAIN SCORING FUNCTION (Called by UnifiedScorer)
+    // Research readout. No ScoreComponent or vote is emitted.
     // ═══════════════════════════════════════════════════════════════════════════
     
-    /**
-     * Score a token based on collective intelligence.
-     * Returns a score adjustment (-20 to +20) and confidence adjustment.
-     * 
-     * V4.0: Now integrates NETWORK SIGNALS - hot tokens broadcast by other bots
-     * get significant score boosts, making the hive mind work together!
-     */
-    fun score(
+    private val lastObserved = java.util.concurrent.atomic.AtomicReference<HiveEvidence.Observation?>()
+    fun observeCandidate(mint: String, marketCapUsd: Double, buyPressurePct: Double) {
+        val now = System.currentTimeMillis()
+        val peer = currentPeer(mint, now)
+        lastObserved.set(HiveEvidence.Observation(mint, now,
+            marketCapUsd.takeIf { it.isFinite() && it > 0.0 },
+            buyPressurePct.takeIf { it in 0.0..100.0 },
+            peer?.id, peer?.timestamp))
+    }
+
+    fun lastObservation() = lastObserved.get()
+
+    private fun currentPeer(mint: String, now: Long = System.currentTimeMillis()) =
+        networkSignalsCache[mint]?.takeIf { it.mint == mint && HiveEvidence.current(it.timestamp, it.expiresAt, now) }
+
+    internal fun isCurrentReport(signal: CollectiveLearning.NetworkSignal) =
+        CollectiveLearning.isEnabled() && com.lifecyclebot.engine.BotService.status.running &&
+            currentPeer(signal.mint) === signal
+
+    internal fun matchesReport(mint: String, reportId: Long, at: Long): Boolean {
+        val signal = currentPeer(mint) ?: return false
+        return reportId > 0 && signal.id == reportId && signal.timestamp == at
+    }
+
+    private fun currentConsensus(mint: String, now: Long = System.currentTimeMillis()) =
+        consensusCache[mint]?.takeIf { HiveEvidence.current(it.timestamp, it.expiresAt, now) }
+
+    /** Offline comparison with the previous algorithm only. */
+    internal fun historicalComparison(
         mint: String,
         symbol: String,
         source: String,
@@ -233,19 +262,19 @@ object CollectiveIntelligenceAI {
             // Was dead code before — predictTokenSuccess was defined but never
             // invoked, so the strongest hivemind signal (±15/-18 score, ±8/-10
             // conf) never reached scoring. Now we compute it on demand.
-            val prediction = tokenPredictionCache[mint] ?: try {
+            val prediction = try {
                 predictTokenSuccess(mint, symbol, source, liquidityUsd)
             } catch (_: Exception) { null }
             
             // 2. Check consensus signals
-            val consensus = consensusCache[mint]
+            val consensus = currentConsensus(mint)
             
             // 3. Get pattern quality for this source
             val patternKey = "${source}_${getLiquidityBucket(liquidityUsd)}"
             val patternQuality = patternQualityCache[patternKey]
             
             // 4. V4.0: Check network signals cache for hot tokens from other bots
-            val networkSignal = networkSignalsCache[mint]
+            val networkSignal = currentPeer(mint)
 
             // 5. V5.9.1551: Durable mint-level hive memory from collective_trades.
             val mintMemory = mintMemoryCache[mint]
@@ -290,11 +319,8 @@ object CollectiveIntelligenceAI {
                     }
                 }
                 
-                // Extra boost if multiple bots acknowledged this signal
-                if (networkSignal.ackCount >= 3) {
-                    scoreAdj += 5
-                    reasoning.add("MULTI_ACK(${networkSignal.ackCount})")
-                }
+                // Acknowledgements are neither direction nor independent outcomes.
+
             }
             
             // ═══════════════════════════════════════════════════════════════════
@@ -749,17 +775,14 @@ object CollectiveIntelligenceAI {
         
         try {
             val signals = CollectiveLearning.downloadRecentSignals()
-            val tokenSignals = mutableMapOf<String, MutableList<String>>()  // mint -> list of signals
-            
-            // Group signals by token
-            for (signal in signals) {
-                tokenSignals.getOrPut(signal.mint) { mutableListOf() }.add(signal.signal)
-            }
-            
-            // Calculate consensus for each token
+            val now = System.currentTimeMillis()
+            val next = HashMap<String, ConsensusSignal>()
+            val tokenSignals = HiveEvidence.distinct(signals.map {
+                HiveEvidence.Report(it.mint, it.instanceId, it.timestamp, it.expiresAt, it.signal)
+            }, now, CollectiveLearning.getInstanceId())
             for ((mint, signalList) in tokenSignals) {
-                val bullish = signalList.count { it in listOf("BUY", "STRONG_BUY", "EXECUTE") }
-                val bearish = signalList.count { it in listOf("SELL", "STRONG_SELL", "REJECT") }
+                val bullish = signalList.count { it.direction > 0 }
+                val bearish = signalList.count { it.direction < 0 }
                 val neutral = signalList.size - bullish - bearish
                 val total = signalList.size
                 
@@ -776,7 +799,7 @@ object CollectiveIntelligenceAI {
                     else -> Signal.NEUTRAL
                 }
                 
-                consensusCache[mint] = ConsensusSignal(
+                next[mint] = ConsensusSignal(
                     mint = mint,
                     bullishInstances = bullish,
                     bearishInstances = bearish,
@@ -784,10 +807,12 @@ object CollectiveIntelligenceAI {
                     totalInstances = total,
                     consensusStrength = consensusStrength,
                     signal = signal,
-                    timestamp = System.currentTimeMillis()
+                    timestamp = signalList.maxOf { it.at },
+                    expiresAt = signalList.minOf { it.until }
                 )
             }
             
+            consensusCache = next
             ErrorLogger.info(TAG, "🤝 Consensus synthesized for ${tokenSignals.size} tokens")
             
         } catch (e: Exception) {
@@ -900,13 +925,11 @@ object CollectiveIntelligenceAI {
         liquidityUsd: Double,
     ): TokenPrediction {
         
-        // Check cache first
-        tokenPredictionCache[mint]?.let { return it }
         
         // Calculate prediction based on available data
         val patternKey = "${source}_${getLiquidityBucket(liquidityUsd)}"
         val patternQuality = patternQualityCache[patternKey]
-        val consensus = consensusCache[mint]
+        val consensus = currentConsensus(mint)
         
         val historicalWinRate = patternQuality?.winRate ?: 50.0
         val avgPnl = patternQuality?.avgPnlPct ?: 0.0
@@ -940,7 +963,6 @@ object CollectiveIntelligenceAI {
             confidence = (successProb * 0.8 + instanceCount * 2).toInt().coerceIn(0, 100)
         )
         
-        tokenPredictionCache[mint] = prediction
         return prediction
     }
     
@@ -981,7 +1003,7 @@ object CollectiveIntelligenceAI {
      * Returns true if token has sufficient consensus to trade.
      */
     fun hasConsensus(mint: String): Boolean {
-        val consensus = consensusCache[mint] ?: return false
+        val consensus = currentConsensus(mint) ?: return false
         return consensus.totalInstances >= MIN_INSTANCES_FOR_CONSENSUS &&
                consensus.consensusStrength >= CONSENSUS_AGREEMENT_PCT
     }
@@ -1160,51 +1182,52 @@ object CollectiveIntelligenceAI {
             return
         }
         try {
+            val generation = synchronized(peerEpoch) { peerEpoch.incrementAndGet() }
             val signals = CollectiveLearning.getNetworkSignals(50)
             
-            // Clear old and update cache
-            networkSignalsCache.clear()
+            // Publish a complete read. No old generation may win a race with reset.
+            val networkSignalsCache = ConcurrentHashMap<String, CollectiveLearning.NetworkSignal>()
             
+            val observedNow = System.currentTimeMillis()
             for (signal in signals) {
+                if (signal.mint.isBlank() || !signal.pnlPct.isFinite() || !HiveEvidence.current(signal.timestamp, signal.expiresAt, observedNow) ||
+                    signal.broadcasterId.isBlank() || signal.broadcasterId == CollectiveLearning.getInstanceId()) continue
                 // V5.0.7631 — retain the strongest current peer outcome for a
                 // mint. getNetworkSignals is sorted by pnl DESC, but plain map
                 // assignment let a later weaker row overwrite an earlier 10x.
                 networkSignalsCache.merge(signal.mint, signal) { old, incoming ->
-                    if (incoming.pnlPct > old.pnlPct) incoming else old
+                    if (incoming.signalType == "AVOID" && old.signalType != "AVOID") incoming
+                    else if (old.signalType == "AVOID" && incoming.signalType != "AVOID") old
+                    else if (incoming.pnlPct > old.pnlPct) incoming else old
                 }
 
-                // Moonshot's dormant collective-winner memory is explicitly a
-                // 10x+ concept. Do NOT map the much looser MEGA_WINNER label
-                // (which starts at +50%) into it. Raw sanitized peer PnL is the
-                // authority. One broadcaster is the only guaranteed trader;
-                // ackCount is acknowledgements, not a unique-trader count.
-                if (signal.mint.isNotBlank() && signal.pnlPct >= 900.0) {
-                    MoonshotTraderAI.recordCollectiveWinner(
-                        mint = signal.mint,
-                        symbol = signal.symbol,
-                        peakGainPct = signal.pnlPct,
-                        networkTraders = 1,
-                        avgEntryMcap = 0.0, // unavailable in NetworkSignal; preserve UNKNOWN
-                        confidence = (signal.confidence.coerceIn(0, 100) / 100.0),
-                    )
-                    try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("MOONSHOT_COLLECTIVE_10X_FEED_7631") } catch (_: Throwable) {}
+            }
+            synchronized(peerEpoch) {
+                if (generation != peerEpoch.get() || !CollectiveLearning.isEnabled() ||
+                    !com.lifecyclebot.engine.BotService.status.running) return
+                this.networkSignalsCache = networkSignalsCache
+                // Publish the research mirror under the same generation lock as
+                // reset. Network and database work remains outside this section.
+                for (signal in networkSignalsCache.values) {
+                    if (signal.signalType == "MEGA_WINNER" && signal.pnlPct >= 900.0) {
+                        val changed = MoonshotTraderAI.recordCollectiveWinner(
+                            mint = signal.mint, symbol = signal.symbol, peakGainPct = signal.pnlPct,
+                            networkTraders = 1, avgEntryMcap = 0.0,
+                            confidence = (signal.confidence.coerceIn(0, 100) / 100.0),
+                            reportId = signal.id, reportedAt = signal.timestamp, expiresAt = signal.expiresAt,
+                        )
+                        if (changed) try {
+                            com.lifecyclebot.engine.PipelineHealthCollector.labelInc("MOONSHOT_COLLECTIVE_10X_FEED_7631")
+                        } catch (_: Throwable) {}
+                    }
                 }
-                
-                // Log significant signals
-                if (signal.signalType == "MEGA_WINNER" || signal.signalType == "HOT_TOKEN") {
-                    ErrorLogger.info(TAG, "📡 NETWORK SIGNAL: ${signal.signalType} ${signal.symbol} " +
-                        "+${signal.pnlPct.toInt()}% from ${signal.broadcasterId.take(8)}...")
-                }
+                MoonshotTraderAI.cleanCollectiveWinners()
             }
 
-            // Prune the lane-local 24h collective memory on the same existing
-            // background refresh; this does not add hot-path work.
-            MoonshotTraderAI.cleanCollectiveWinners()
-            
             // Also cleanup expired signals in the database
             CollectiveLearning.cleanupExpiredSignals()
             
-            ErrorLogger.info(TAG, "📡 Loaded ${signals.size} network signals from hive")
+            ErrorLogger.info(TAG, "📡 Loaded ${networkSignalsCache.size} distinct active mints from hive")
         } catch (e: Exception) {
             ErrorLogger.debug(TAG, "refreshNetworkSignals error: ${e.message}")
         }
@@ -1216,44 +1239,15 @@ object CollectiveIntelligenceAI {
      */
     fun getNetworkHotMints(): List<String> {
         return networkSignalsCache.filter { 
-            it.value.signalType in listOf("MEGA_WINNER", "HOT_TOKEN")
+            HiveEvidence.current(it.value.timestamp, it.value.expiresAt, System.currentTimeMillis()) && it.value.signalType in listOf("MEGA_WINNER", "HOT_TOKEN")
         }.keys.toList()
     }
     
-    /**
-     * V4.0: Check if a mint has a positive network signal.
-     */
-    /**
-     * V5.9.1287 — SYNC hive boost for the live scorer. Reads the already-populated
-     * networkSignalsCache (refreshed periodically off-thread) so unifiedScore can
-     * fold in cross-instance conviction WITHOUT a suspend call. Bounded, signed:
-     * MEGA_WINNER/HOT from peer bots boost; AVOID damps. 0 when the hive is silent
-     * or disabled. This is the consume side of the hive — the download path already
-     * works; nothing was reading it at meme-scoring time.
-     */
-    fun networkBoostForMint(mint: String): Int {
-        return try {
-            if (mint.isBlank()) return 0
-            val sig = networkSignalsCache[mint] ?: return 0
-            if (System.currentTimeMillis() > sig.expiresAt) return 0
-            val ackBonus = (sig.ackCount).coerceIn(0, 5)
-            when (sig.signalType) {
-                "MEGA_WINNER" -> 18 + ackBonus
-                "HOT_TOKEN"   -> 10 + ackBonus
-                "AVOID"       -> -15
-                else -> when {
-                    sig.pnlPct > 30.0 -> 12
-                    sig.pnlPct > 15.0 -> 8
-                    sig.pnlPct > 5.0  -> 4
-                    sig.pnlPct < -10.0 -> -8
-                    else -> 0
-                }
-            }.coerceIn(-15, 25)
-        } catch (_: Throwable) { 0 }
-    }
+    /** The legacy voter has a stable index. Zero is converted to abstention by its reader. */
+    fun networkBoostForMint(mint: String): Int = 0
 
     fun hasPositiveNetworkSignal(mint: String): Boolean {
-        val signal = networkSignalsCache[mint] ?: return false
+        val signal = currentPeer(mint) ?: return false
         return signal.signalType in listOf("MEGA_WINNER", "HOT_TOKEN")
     }
     
@@ -1261,7 +1255,7 @@ object CollectiveIntelligenceAI {
      * V4.0: Check if a mint should be avoided (negative network signal).
      */
     fun shouldAvoid(mint: String): Boolean {
-        val signal = networkSignalsCache[mint] ?: return false
+        val signal = currentPeer(mint) ?: return false
         return signal.signalType == "AVOID"
     }
     
@@ -1269,7 +1263,8 @@ object CollectiveIntelligenceAI {
      * V5.6.29d: Get all active network signals for UI display.
      */
     fun getActiveNetworkSignals(): List<CollectiveLearning.NetworkSignal> {
-        return networkSignalsCache.values.toList()
+        val now = System.currentTimeMillis()
+        return networkSignalsCache.values.filter { HiveEvidence.current(it.timestamp, it.expiresAt, now) }
     }
 
     fun getMintMemory(mint: String): CollectiveLearning.CollectiveMintMemory? = mintMemoryCache[mint]

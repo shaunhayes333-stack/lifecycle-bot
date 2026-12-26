@@ -94,8 +94,12 @@ object LiveBootRecovery8074 {
     }
 
     /** LiveEdgeGate7877: the refusal for a live buy while the wallet cannot be read, else null. */
-    fun blind8074(nowMs: Long = System.currentTimeMillis()): String? {
-        if (!blindPure8074(lastReadOkMs, lastReadFailMs, nowMs, firstConsecutiveFailMs8268)) return null
+    internal fun blindNow(nowMs: Long): Boolean =
+        blindPure8074(lastReadOkMs, lastReadFailMs, nowMs, firstConsecutiveFailMs8268)
+
+    fun blind8074(nowMs: Long = System.currentTimeMillis(), mint: String = ""): String? {
+        if (!blindNow(nowMs)) return null
+        if (mint.isNotBlank()) try { com.lifecyclebot.engine.WalletRecoveryReviews.waiting(mint, tokens = true) } catch (_: Exception) {}
         refusedBlind.incrementAndGet()
         try { PipelineHealthCollector.labelInc("WALLET_BLIND_8074") } catch (_: Throwable) {}
         askToSee9732(nowMs)

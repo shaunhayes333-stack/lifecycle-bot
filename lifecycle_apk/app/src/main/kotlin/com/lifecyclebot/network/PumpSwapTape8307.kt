@@ -167,6 +167,10 @@ object PumpSwapTape8307 {
             val own = witnessedRate9515(com.lifecyclebot.engine.truth.PrintWitness8750.lastWitnessed9515(quote), nowMs)
             if (own.isFinite() && own > 0.0) return rated9515(RATE_OWN_PRINT_9515, own)
         }
+        // V5.0.9744 — no pool, curve or print of its own in hand: the asset's routed price over SOL's (QuoteRouteRate9744)
+        val routed = QuoteRouteRate9744.rateSol9744(quote, nowMs)
+        if (routed.isFinite() && routed > 0.0) return rated9515(RATE_ROUTE_9744, routed)
+        QuoteRouteRate9744.request9744(quote, nowMs)
         return rated9515(RATE_NONE_9515, Double.NaN)
     }
 
@@ -210,6 +214,7 @@ object PumpSwapTape8307 {
             if (QuoteTruth8952.kind8952(q) == QuoteTruth8952.PUMP && !PumpCurveKeys7269.isGraduated7392(q))
                 try { com.lifecyclebot.engine.truth.OnChainDepth8038.needCurve8039(q, nowMs) } catch (_: Throwable) {}
             requestQuoteMarket9101(q, "", nowMs)
+            QuoteRouteRate9744.request9744(q, nowMs)   // V5.0.9744 — and its routed price, should its own market give nothing
         }
     }
 
@@ -222,6 +227,7 @@ object PumpSwapTape8307 {
     internal const val RATE_CONCENTRATED_9515 = "CONCENTRATED"
     internal const val RATE_CURVE_9515 = "CURVE"
     internal const val RATE_OWN_PRINT_9515 = "OWN_PRINT"
+    internal const val RATE_ROUTE_9744 = "ROUTE"
     internal const val RATE_NONE_9515 = "NONE"
     private const val OWN_PRINT_FRESH_MS_9515 = 60_000L
     private val rateBy9515 = ConcurrentHashMap<String, AtomicLong>()
@@ -294,7 +300,8 @@ object PumpSwapTape8307 {
     internal fun pairedLine9515(): String = "quoteRateBy9515{" +
         rateBy9515.entries.sortedByDescending { it.value.get() }.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" } +
         "} pairedKept9515{quotes=${synchronized(pairedLock9515) { pairedPrints9515.size }},buffered=${pairedBuffered9515.get()}," +
-        "replayed=${pairedReplayed9515.get()},expired=${pairedExpired9515.get()}} warmQuotes9726{inUse=${asked9726.size},reads=${warmReads9726.get()}}"
+        "replayed=${pairedReplayed9515.get()},expired=${pairedExpired9515.get()}} warmQuotes9726{inUse=${asked9726.size},reads=${warmReads9726.get()}}" +
+        " " + QuoteRouteRate9744.statusLine9744()
 
 
     private val quoteRequests = java.util.LinkedHashMap<String, Long>()

@@ -11875,3 +11875,143 @@ Downside: about four live buys in five of that period would have waited, winners
 Coin: MANYU (6YnRUC), 5.0.9732, 25 December. Stop fired near -11 %; quote in hand at +2.7 s; PumpPortal sale sent at +3.1 s; proven expired at +37 s; Jupiter sale at +40 s, closed at -28.4 %. Across eleven phone reports (overlapping windows) PumpPortal-built sales landed between none and two thirds; Jupiter 91 to 100 %.
 
 Checked and not changed: the 2 % price band compares a price with the pool fee inside it to one without. Nine coins it dropped for that were replayed on their own candles: ROKKO +67 % and VAR +23 % paid; slop, OSIRIS, TWO, HKNk6, DzHM2L and JESUS each touched -15 % first; FOLD did neither. PELICAN could not be read. Widening the band would have cost more than it made on these coins, so it stands.
+
+## 5.0.9737. The wave of a coin is read without copying its tape (R227)
+
+Owner, 26 December 2026 02:09: "it failed".
+
+Before: `ChartDirection9607.waveOfCoin9735` built a list of up to 800 print objects from the coin's tape on every live-rules admission, paper's included, even for a coin already waiting on its direction.
+
+After: `waveOf9735` walks the tape itself back from the newest print under its lock (`TradeTape8100.onTape9737`), copies nothing, and stops at the end of the flow window unless the coin has buyers ahead and may be at its top. A coin already waiting on its direction is not read for its wave. The answers are the same: Aate9735NotHighFlatOrDyingTest compares both readings on 20,000 made-up tapes.
+
+Evidence: the device test of 5.0.9735 ended the app four times, and that of 5.0.9736 (same code) twice, on `global reference table overflow` in Android 11's compiler queue. 5.0.9733 met the same overflow once and passed. That the copied lists caused the extra ones is not proven; no entry, exit, stake or safety rule changed and the device test is not relaxed. No phone has run this build.
+
+## 5.0.9738. A coin is judged on its own fresh read, paired coins are reviewed, and the old scorer weighting is back (R227)
+
+Owner, 26 December 2026: "I want the old good trading behaviour and scoring integrated into the current build", "its not buying the paired tokens", "I need a build i can test".
+
+Before, each found in the code against the 5.0.9736 phone report:
+
+- A chart approval up to 15 s old could stand over a fresh "no buyers" or "at the top" read of the same coin.
+- A later print on another pool changed which earlier prints a coin's read saw; the second-look counter reset on a fixed minute boundary.
+- A runner pick could be judged on a later pick's price or market type for the same mint.
+- Eight lanes' setup record (`SetupBand9342`) learned the one-hour price after the lane's own exit had already fired.
+- `RunnerHunter9230.reviewClosed9499` returned for every paired coin and every pump.fun coin without the pump suffix. Of the 30 paired coins named in the 9736 report none could be reviewed.
+- `LaunchWindow9292.collectWindowTrade` decoded opening trades through the live quote rate, which is refused for an event over 15 s old, so a paired coin's opening buyers were never counted and it waited on `LAUNCH_FACTS_WAIT_9275` (HTZMw8: first qualified at 0.0000067, refused there, high 0.0000311).
+- `UnifiedScorer` skipped the layer weighting for every Solana coin in all three scoring paths. APK 8076, 8096, 8098, 8114, 8117 and 8200 all carry the same scorer file and applied it.
+
+After: the fresh read decides; picks carry their own price and market; the setup record learns the lane's exit; a paired or suffix-less pump.fun coin is reviewed when its quote asset has a rate under 60 s old and is not Mayhem; opening buyers are counted from token amounts (`ChainLaunchFeed8179.openingTrade`), no price read; the weighting is applied from settled outcomes per mode and lane (`SealedLayerTrust`), clamped 0.7 to 1.5, from 20 outcomes for an inner layer and 50 for an outer one. It starts empty.
+
+Evidence: 30 of 30 named paired coins eligible with a fresh quote, 0 with an expired quote, 0 when marked Mayhem. Old and current entry planner agree on 1,975 of 1,985 replayed reads. 1,093 unit tests pass. Checked and not changed: extending the breakout review past two minutes (9 signals at 2 to 10 minutes, mean -5.1 % after cost); taking runner-hunter paired picks out of shadow (51 picks, -13.3 %).
+
+Limits: no phone report for this build. No backtest shows the weighting or the paired review making money. Still open: 5,343 of 11,396 quote-rate asks found no rate; `NO_CREATE_HEARD_9348` 884 and `CREATE_RECOVERED` 422 unread launch facts in 390 s; exits inside five seconds; wallet reconciliation of the 60 unmatched lots; memory.
+
+## 5.0.9739. Release receipt for the second 5.0.9738 commit (R228)
+
+Commit 54780429e was pushed as 5.0.9738, the same version as its parent 84b39f270, so the release check (the plan must name the actual parent) stopped the GitHub build in its first step. No production source differs between 54780429e and this release. Its changes: the final sign's sell-back quote is raced (SellProof9115.takeOrQuote9738); a green live close returns the coin to probation (GreenExitReturn9738); the profit floor and paired curve reads count the input they wait on. None is phone-tested.
+
+## 5.0.9742. A stalled launch still needs buyers (R227)
+
+Owner, 26 December 2026 17:11: "change any rules that no longer apply or make sense".
+
+Before: `ChartDirection9607.liveWait9607` returned one reason. A coin flat at its own high returned `STALLED_AT_HIGH` first, and its buyers and sellers were not read. The launch door (R20) passes `STALLED_AT_HIGH`, so a launch nobody was buying was bought although R227 says no launch pass goes round that. The 26 December report (5.0.9739, 30 minutes) shows 93 launch decisions admitted past `STALLED_AT_HIGH`, and three live buys whose own rows read `waited=STALLED_AT_HIGH` with no buyers read beside it.
+
+After: for a coin stalled at its high the wave is read too. Under 3 buys, or no more SOL bought than sold, is the answer returned, and no door passes it. With buyers ahead the answer stays `STALLED_AT_HIGH` and R20 passes it as before. A RED coin is still not read twice.
+
+Evidence, coin by coin (live, 26 December):
+- Gemini (DkTQGi), -52.0 %: its kept trades are 4, 2 of them buys. Refused now on those trades (the buy row counted 7 tape entries, which include price readings).
+- WAR (BufbGK), -30.3 %, and SOLARA (Ag4gsR), -49.8 %: same door, same reading. Their trades are not in the report, so whether they had 3 buys is not known. The buy row now prints it.
+- 5PTAjr, +113.3 %, sold by hand: flat within 1 % of its high at 146 s with 3 buys in its last 30 s, so the buyer count does not refuse it; whether its last minute had more SOL bought than sold is not known. The door that admitted it is not in the report. All its prices to then lay within about 7 %, so the top check of R227 would have refused it; that check is therefore still not asked of a stalled launch.
+
+Downside: it stops a launch whose trades the phone has not heard. It is measured on four coins, one of them certain. No stop, stake, exit, holder limit or floor changed. Not run on a phone.
+
+Also repaired: `Aate6614MemeTraderOnlyAcceptanceTest` failed once on GitHub at 07:53:00.1. A lane's owner is kept per 30 s of the wall clock and the test asked twice across the edge of one. The test now starts clear of the edge; its assertions are the same. The sell-back quote pool that failed 5.0.9739's unit gate, and the build failures of 5.0.9740, are repaired in 5.0.9740 and 5.0.9741 on main and kept as they are.
+
+Found and not repaired here: a buy confirmed on chain was booked 46.5 s (Gemini), 28.4 s (ˣFly), 25.3 s (CASTRO) and 8.9 s (Spikeloop) later. ˣFly's stop fired 10.4 s after its confirmation, was refused as an unknown position for 16.5 s, and landed 113.6 s after it fired.
+
+## 5.0.9742. The profit lock ratchets with the peak, and no live buy without a setup (R229, R130)
+
+Owner, 26 December 2026 17:51: "the no set up bullshit needs to be fixed now! the ratcheting profit locks do not slide up and lock peak profits".
+
+**The lock.** Before: on a runner lane the floor was `max(40 % of the peak gain, 35 % under the peak price)` from a +20 % peak (`GreenFloor8363.floor8370`). A +49 % peak kept +19.6 %, a +100 % peak +40 %. Past +100 % the lifecycle hold owns the coin and `LiveProfitLock9499` no longer runs for it; that hold read the same 40 % floor. After: `peakLock9742` keeps 65 % of the peak gain up to +100 %, then 35 points for each further 100. From about +214 % the trail under the peak price is above it, so a big runner has the room it had. It sits in the one shared floor, so the live lock, the lifecycle hold, the runner hold, the tail bag and paper read the same level. Under +20 % nothing changed: arming there would have sold CASTRO (+108.9 %) at +2 %.
+
+Replay, 26 December live paths (net %, recorded marks; a sale is taken at the next mark): BUBBLE old +4, new +19 (whole trade banked +11.4); E93x78 old +5, new +24, though its price later rose to about 5.5x; CASTRO, 5PTAjr and the owner's three manual winners in Aate9499LiveProfitTest are held as before. ALIEN fell from +20.5 % to -21.7 % between two marks: no lock sells inside a gap. CqWwmM peaked under +8 %: unchanged.
+
+Replay, the coins charted in the same report, bought at 30, 60 or 120 s of the chart, 5 % cost, on coarse bar closes (a dip inside a bar is not seen), so this is a screen and not a proof. Of 223 / 200 / 181 coins that reached +20 %, the new level did better on 13 / 9 / 11 and worse on 6 / 3 / 2; the rest were the same. Better, bought at 60 s: 8EAFNu -6 to +275, DBTMXn -42 to +152, ATkL7Q +27 to +119, 9RwRiE -22 to +51, CBDKuM +2 to +33, 8siAMY -15 to +17, M2PZbu, 3E1R5U, A6C14g. Worse: 7dwDRT +73 to +9, 9Cdtd4 +80 to +56, 2bvMWL -3 to -5. Worst of all entries: BesbnK +565 to +82 (30 s). A flat 65 % at every peak was tried and refused: 8RXajq +847 to +182.
+
+**The setup.** The launch door (R20) and the early desk admit before the admission's own setup check runs. WAR (BufbGK) was bought live at stage NO_SETUP, -30.3 %. `NamedSetup9742` asks last, of every LIVE admission: a named setup fired on this coin or was named by its own lane. The launch door never passes stage NO_SETUP. It reads no setup's record. Of the live buys in the 26 December file only WAR is certain to be refused: every other coin carried a setup name in its close record or has none in the report (SOLARA). A name is not proof of a good one: Gemini was labelled VOLUME_IGNITION_SCALP on two buys, which the buyer check above refuses.
+
+Downside: a coin that dips more than 35 % of its gain and then runs is sold earlier. A real launch the setup readers cannot name waits. Not run on a phone.
+
+## 5.0.9742. A confirmed buy is booked at once (R230)
+
+Owner, 26 December 2026 18:33: "fix it", of "Buys are booked up to 46 seconds late, and the bot can't sell until they are. ˣFly's stop took 113 seconds to land. That's the next build."
+
+**Before.** After a buy confirmed, `Executor.liveBuyBody9574` put its booking in the shared side-effect queue (8 threads below normal priority, which also carry LLM and other network calls), slept 1.5 s, and read the transaction through the full RPC ladder. A node that had not indexed it yet cost a further 6 s sleep, up to ten times. When the read worked, `TradeVerifier.verifyBuy` asked for the signature's status and then for the same transaction again before anything was booked; if that did not answer in 15 s the buy went to protective custody unbooked. Until it was booked, every stop was refused `REJECTED_UNKNOWN`. On 26 December (5.0.9739) from confirmation to booking: Gemini 46.5 s, ˣFly 28.4 s, CASTRO 25.3 s, Spikeloop 8.9 s; 10 bookings were started and 7 proved. How much of each wait was the queue, the sleep or the read is not in the report.
+
+**After.** `LandedBuy9742.begin` starts reading the receipt when the buy confirms, before the entry's own paperwork. `SolanaWallet.confirmedTransaction9742` asks up to three nodes, the next one at once when one says "not yet" (250 ms when it says nothing), and the read repeats every 250 ms, then every second, for 12 s. The booking runs on its own threads and uses that one receipt: same parser, same exact signature check, same cost and quantity. A Jupiter fill's decimals come from the receipt before the whole wallet is scanned. With no receipt in 12 s the older poll runs as it did, moved to `landedArrival9742`.
+
+**A sale that has not landed.** ˣFly's stop fired at 0 s, was refused as unknown until +16.5 s, was first sent at +26.0 s, had its wait end at +47.2 s, and landed on a third send signed at +108 s. A new sale is signed only when the old one is proven dead, and a send whose own wait had ended was looked at every 15 s. A sale is now looked at every 3 s for two minutes. The proof itself is unchanged, so nothing can be sold twice.
+
+`landedBuy9742` in the report prints confirmed->receipt and confirmed->booked for each of the last buys.
+
+Downside: up to about 20 small reads for a buy a node is slow to index. A dead RPC still means a late booking. Why these sales went to the slow route at all is the next section. Not run on a phone.
+
+## 5.0.9742. A built sale is not lost for a blockhash (R231)
+
+Owner, 26 December 2026 18:33: "fix it", of "ˣFly's stop took 113 seconds to land".
+
+**What the file shows, sale by sale (live, 26 December).** Morning, all nine built on the phone (PUMP_LOCAL): sent 0.4 to 2.5 s after the call, confirmed in 0.8 to 2.7 s, 4L5kLF 8.5 s. From 16:44 (5.0.9739), one of ten (WAR, 1.3 s); the rest through Jupiter: ALIEN 1.8 s, Gemini 11.1, CqWwmM 58.3 from its first send, BUBBLE 22.4, Spikeloop 13.4, CASTRO 16.5, SOLARA 30.9, ˣFly 83.4.
+
+**Why.** The afternoon paths read `SELL_TX_BUILT`, a gap of 0.8 s, then the quoted routes. The report counts 11 local sales tried, 10 built, 1 sent, 9 missed, no simulation run and none refused, route proven. After the build, `tryLocalPumpSell9206` has one other way to end without a send or a named failure: no blockhash. `PumpLanding8288` waited 0.8 s (`BLOCKHASH_BUDGET_MS_8288`) for one read, asked of the first RPC alone with a 10 s connect limit; past it the read was cancelled, so its answer was lost, and the coin was held off its fast route for 60 s. Local buys use the same step: 42 built, 5 sent, 26 dropped as `fallback`, others stopped by price or stage. This is read from the counters and the code; the report does not print the step itself.
+
+**After.** The blockhash is asked of up to three nodes, 150 ms apart. A slow read is not cancelled. A hash read in the last 20 s is used when the new one is not there in 0.3 s; with none, the wait is 1.5 s. While a live coin is held one is read every 10 s. A sale that still has none says so in its path, is counted `sellNoBlockhash9742`, and its coin is offered to the fast route again after 2 s. A finished read is never handed out again once it is older than the cache.
+
+Downside: a transaction may be signed with a blockhash up to 20 s old, which leaves it about 40 s to land instead of 60. Six small reads a minute while a coin is held. No stop, stake, slippage or fee changed. Not run on a phone.
+
+## 5.0.9742. A curve coin has phases too (R229)
+
+Owner, 26 December 2026 19:11: "thete should never be no setup wtf".
+
+`Stage.NO_SETUP` means the chart was read and no phase matched it. The phases ask for pool dollars: base 3,000, markup 6,000, pullback 8,000, launch 800 and three minutes old at most. A coin on its pump.fun curve shows only the SOL raised so far. From the phone's own research file, 24 to 26 December, coins under an hour old and still on their curve (`curve` under 1): the middle one showed 527 USD, three in four under 1,390. Of 5,544 whose price path and book were read, 4,444 never had a phase in that hour; without the dollar floor 2,147 of them do, on the same rules for chart, buyers and clock.
+
+After: on an active curve (`CurveReserves7951`) the phase tests do not read pool dollars (`phaseLiq9742`), for the reason 8698 took the thin-pool test off the curve. Pools keep every floor. The rug, dump, exhaustion and past-peak tests run first and are unchanged, and so are the chart, buyer, holder, cost and impact doors. A phase is a name and never an approval.
+
+Coins newly named, from the 272 of them whose later path was followed: Bw98Kuim base at 6.6 min, peak +1588 %; FSDnbsFi launch, +832; HjNBKdDv base, +803; BesbnKzj launch, +529; 6c8Jn6AY pullback, +325; Bc54gP5Q markup, +298. And losers: 2wQW8fNt base, managed -74 %; 3hLg79Ww base, -40; 4S9Uwdfi markup, -72; 36PC5Pni pullback, -87. 27 of the 272 doubled from the read. The research file's chart fields stand in for the router's own, so this shows which coins it could not name and not what it would earn.
+
+Downside: more curve coins reach the later doors, losers among them. Not changed: the lane playbooks' own setups, which still answer DATA_INCOMPLETE when volume acceleration, launch tape or momentum was not read (SHITCOIN: 1,692 of 13,288 checks). Not run on a phone.
+
+
+## 5.0.9746. A live buy needs a live yes (R232)
+
+Owner, 27 December 2026 01:11: "maintain the good behaviour, while eliminating the bad behaviour it keeps repeating", "i want proper fixes"; 26 December 2026 00:31: "I want you to change any rule costing money."
+
+**A live yes.** Before: the live gate (`LiveEdgeGate7877`) stopped a coin only on a refusal marked specific. `LIFE_LOOKUP_9603`, the wait for a coin's own history, is not, so the coin went on and was bought. A coin on a run ticket whose flow was unread had its whole admission dropped (`RunnerDefer8297`), so nothing after that read was asked. After: `liveNo9746` answers first. A refusal is a no, an unread admission is a no, and the run or measured edge answers the unread flow or stage inside `decide8136`, where the chart, the losing records, the cost and the launch checks still read the coin. A coin that waited for its history is judged when the history lands (`CoinLife9603.judgeAgain9746`), once a coin, instead of on its next scheduled pass. Crypto and paper are unchanged.
+
+Evidence, coin by coin: In his three reports of 25 to 27 December, three live buys carry no live admission: HOPE -18.8 %, HODL (Hh3oTa) -4.6 %, 4o8bsh -5.2 %. HODL was bought 0.4 s after its own chart read said no buyers. The two chart rules this stops a coin from walking past, no buyers and sellers ahead, were re-read on the trades made after they were written (26 December on): 11 trades, 1 won, -0.055 SOL.
+
+**A stop that waited 305 seconds.** POP (2JEc4y, 26 December) was triggered at -1.9 % and booked at -21.5 %. Its row had been rebuilt from the wallet before the buy was on the books, so it had no id, and an owner was only looked for while the row was empty. The sale was refused for a blank id at 0.2 s and 32 s. `HeldLotOwner9703.nameRow9746` asks again on every sale of a live row without an id, from the wallet's own quantity, by the 9703 rule: one lot, the same quantity, or nobody.
+
+**The followed sales.** `operatorSales9648` read graded=0 in all three reports. A sale is graded an hour after its buy and the list was in memory only, so each restart dropped it. It is now kept with the grades and written by the tick, not on the sale's own path. What it will show is not assumed: 40 of the owner's own sales, read on the saved charts, made +29.3 % on average against +30.9 % for holding to the hour, and holding was better in 21 of them. On that record the learnt level stays unproven.
+
+**The 9744 wait, read again.** On the owner's own live buys that pass the 9735 rule (55 under an hour old), the 22 it stops won 5 and lost 0.111 SOL, negative in all three periods; the 33 it lets through won 11 and lost 0.078. It shipped with no lock of its own, so R227 now records it. Its build is repaired by 5.0.9745 (the other session's), which this release sits on.
+
+Looked for and not changed, because it did not hold: selling all, half or a quarter at +10 % to +100 %, stops of 4 to 15 %, and leaving a coin that has not lifted in 20 to 600 s, each on 175 trades with a full price path in three periods. One part did hold: on the 151 trades the bot closed itself, a full sale at +30 % was better in every period (+0.014, +0.089, +0.013 SOL, 16 trades). On all 175 it was worse by 0.044, because it sells the coins the owner rode. The 9742 lock, made after those trades, keeps 65 % of the peak and has to be read on new trades before anything is added to it. Of the 151 the bot closed itself, 99 never reached +5 % and lost 0.474 SOL; the other 52 made 0.018. The loss is at the buy.
+
+Downside: fewer live buys. The three buys are few. The trades the rules still let through have not been shown to make a profit. Not run on a phone.
+
+## 5.0.9751. An early launch waits in probation for its money (R233)
+
+Owner, 27 December 2026: "they can go to probation and be watched. we dont use the relook or probation lane features enough."; "scratch the candles just probate early launches until they show a quality trigger".
+
+A LIVE pump.fun launch of known birth under an hour old is not bought until its own tape holds 2 SOL more bought than sold after its opener's first 3 seconds (CHART_NOT_GREEN_9607_EARLY_PROBATION_9751). Until then it leaves the watchlist for the probation lane, where its trades are still heard. No timer, second scanner, price tick or other engine's fire brings it back: the trade that completes the trigger does, as one ordinary full re-look with every gate standing. The same-run clock of R227 then starts at that money, not at the third dust buy. A held coin, paper, a coin of unknown birth and a coin with no tape are not moved by this rule.
+
+Each launch of the recorded trades replayed on its own tape against 5.0.9750's rules, with a 3 s fill delay and the same exit. No longer bought: JDm5xe -64 %, ApFvSg -57 %, 42cLrq -73 %, 9y4rKL -53 %, 72aDMz -53 %, fBfUB4 -79 %, 2BbbBx -60 %. Better: 13tWAN -76 to +2 %, GcQXoJ -73 to +25 %, EGyNbG not bought to +1282 %, kjAxFy not bought to +455 %, Frb5uZ +3 to +361 %. Given up: AhkqDU, 5oyBbw, 84CcPq, 6ejNms, GBJzKB, DR7DZE, AzZssi. Of his live buys of 26 December with almost only the opener's money in: DkTQGi -53 %, DrguLM -50 %, 26tw7K -53 %, E55wwj -53 %, 7H9uoa -28 %, D4wKoM -44 %; B8oaW9 +16 % and E93x78 +12 % also wait. Not separated: Frdrpr -50 % and 9vSCAK -32 % had their money and are still bought. Aate9751EarlyProbationTest.
+
+- Sum: `ChartDirection9607.Run9744.outsideSol9751`, folded with the swing read from the coin's executed trades (`TradeTape8100`), venue by venue, across the ring's evictions. Price-only marks do not count. Unknown (NaN) when the tape's start is gone and cannot be resumed: no wait.
+- Moved by: `BotService.earlyToProbation9751`, before any lane runs. Held by `EarlyProbation9751`, read by `GlobalTradeRegistry.promoteFromProbation` and `processProbation`, and by armed calls.
+- Brought back by: `ChartTurn9727.onTrade` (needsMoney), then the protected intake and the fast lane. Its wakes stay capped at 6; the coin's own window starts when the money has come.
+- Read again by `liveWait9607` at admission and by `signingWait9750` before signing.
+- Report: `early (9751): ... waitingNow= held= moneyCame= callsSpared=`.
+
+Downside: the fastest runs move before any outside money can be counted and are missed (AhkqDU, 5oyBbw, 6ejNms). Most ordinary launches that pass the trigger still lost in the replay. After an app restart a launch needs 2 SOL of new money. It limits losses; it does not show a profit.

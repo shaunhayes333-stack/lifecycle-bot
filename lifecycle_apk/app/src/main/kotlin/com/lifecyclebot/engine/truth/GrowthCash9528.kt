@@ -156,8 +156,8 @@ internal object GrowthCash9528 {
             performanceFees += e.performanceFeeSol8391
             sales++
             when {
-                e.exitReason8422.isBlank() -> unknownControl++
-                manualReason(e.exitReason8422) -> manual++
+                ExitEvidence9483.unknownControl(e.exitReason8422) -> unknownControl++
+                ExitEvidence9483.manual(e.exitReason8422) -> manual++
                 else -> nonManual++
             }
             if (!e.partial) terminal = e
@@ -189,6 +189,4 @@ internal object GrowthCash9528 {
         }
     }
 
-    private fun manualReason(reason: String): Boolean = reason.contains("MANUAL", ignoreCase = true) ||
-        reason.startsWith("OPERATOR_", ignoreCase = true) || reason.startsWith("USER_", ignoreCase = true)
 }

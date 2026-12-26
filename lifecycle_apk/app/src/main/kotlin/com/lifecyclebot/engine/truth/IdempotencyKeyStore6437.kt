@@ -165,6 +165,21 @@ object IdempotencyKeyStore6437 {
         } catch (_: Throwable) { null }
     }
 
+    /** Same key and note written by ExecutorCanonicalMirror6442 before the reservation. */
+    internal fun buyAttempt9747(run: String, positionId: String): String? {
+        if (run.isBlank() || positionId.isBlank()) return null
+        val h = helperRef.get() ?: return null
+        return try {
+            h.readableDatabase.query(TABLE, arrayOf("note"), "key=? AND mode=?",
+                arrayOf(buyKey(run, positionId), "LIVE"), null, null, null).use { c ->
+                if (c.moveToFirst()) attemptNote9747(c.getString(0)) else null
+            }
+        } catch (_: Exception) { null }
+    }
+
+    internal fun attemptNote9747(note: String?): String? =
+        note?.takeIf { it.startsWith("buy_attempt:") }?.removePrefix("buy_attempt:")?.takeIf { it.isNotBlank() }
+
     fun isInFlight(key: String): Boolean {
         val h = helperRef.get() ?: return false
         return try {

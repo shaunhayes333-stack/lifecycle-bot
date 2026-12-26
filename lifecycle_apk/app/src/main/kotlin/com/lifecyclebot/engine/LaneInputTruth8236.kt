@@ -1,6 +1,8 @@
 package com.lifecyclebot.engine
 
 import com.lifecyclebot.data.TokenState
+import com.lifecyclebot.engine.truth.TokenFacts
+import com.lifecyclebot.engine.truth.TradeTape8100
 
 /**
  * V5.0.8236 §A_DEFAULT_IS_NOT_A_READING — across every trader, lane and specialist.
@@ -61,23 +63,28 @@ object LaneInputTruth8236 {
     // runners with NATIVE_ELIGIBLE_ON_UNOBSERVED_INPUT_DEFER_8535:BUY_PRESSURE. Match the tape's 300 s window.
     internal fun fresh8491(atMs: Long, nowMs: Long): Boolean = atMs > 0L && nowMs - atMs in 0L..300_000L
 
+    // Preserve the provider-first rule. A previous fallback is a rolling window, never a
+    // second independent provider. Reuse the versioned tape cache until a print arrives or ages out.
     internal fun buyPressure8491(ts: TokenState, nowMs: Long): Double? {
-        ts.lastBuyPressurePct.takeIf {
-            fresh8491(ts.buyPressureObservedAtMs8084, nowMs) && it.isFinite() && it in 0.0..100.0
-        }?.let { return it }
-        // V5.0.8554 — the tape read adds itself to the one store (it used to be used here and dropped)
-        return try { com.lifecyclebot.engine.truth.TradeTape8100.read8100(ts.mint, nowMs)?.bp }
-            catch (_: Throwable) { null }
-            ?.also { try { com.lifecyclebot.engine.truth.TokenFacts.noteTapeRead(ts, it, null, nowMs) } catch (_: Throwable) {} }
+        val prior = TokenFacts.fact(ts, TokenFacts.Field.BUY_PRESSURE_PCT)
+        if (prior?.source != "TAPE_8100" && fresh8491(ts.buyPressureObservedAtMs8084, nowMs))
+            ts.lastBuyPressurePct.takeIf { it.isFinite() && it in 0.0..100.0 }?.let { return it }
+        val tape = try { TradeTape8100.read8100(ts.mint, nowMs) } catch (_: Throwable) { null } ?: return null
+        val bp = tape.executedBp?.takeIf { fresh8491(tape.flowAtMs, nowMs) && it.isFinite() && it in 0.0..100.0 } ?: return null
+        if (prior?.observedAtMs != tape.flowAtMs || prior.value != bp)
+            TokenFacts.noteTapeRead(ts, bp, null, tape.flowAtMs, nowMs)
+        return bp
     }
 
     internal fun change5m8491(ts: TokenState, nowMs: Long): Double? {
-        ts.lastPriceChange5m.takeIf {
-            fresh8491(ts.priceChangeObservedAtMs8084, nowMs) && it.isFinite()
-        }?.let { return it }
-        return try { com.lifecyclebot.engine.truth.TradeTape8100.read8100(ts.mint, nowMs)?.chg?.first }
-            catch (_: Throwable) { null }
-            ?.also { try { com.lifecyclebot.engine.truth.TokenFacts.noteTapeRead(ts, null, it, nowMs) } catch (_: Throwable) {} }
+        val prior = TokenFacts.fact(ts, TokenFacts.Field.CHANGE_5M_PCT)
+        if (prior?.source != "TAPE_8100" && fresh8491(ts.priceChangeObservedAtMs8084, nowMs))
+            ts.lastPriceChange5m.takeIf { it.isFinite() }?.let { return it }
+        val tape = try { TradeTape8100.read8100(ts.mint, nowMs) } catch (_: Throwable) { null } ?: return null
+        val change = tape.chg?.first?.takeIf { fresh8491(tape.markAtMs, nowMs) && it.isFinite() } ?: return null
+        if (prior?.observedAtMs != tape.markAtMs || prior.value != change)
+            TokenFacts.noteTapeRead(ts, null, change, tape.markAtMs, nowMs)
+        return change
     }
 
     private val MCAP_RULES = listOf("MCAP_TOO_LOW", "MCAP TOO LOW", "MCAP_TOO_LOW_", "MCAP=UNKNOWN")

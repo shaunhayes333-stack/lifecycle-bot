@@ -30,7 +30,7 @@ class Aate8554CacheBundleTest {
         assertFalse("a cap comes from verified supply, not the pair", t.contains("Field.MCAP_USD"))
         assertTrue(src("engine/market/MarketSweep7297.kt").contains("com.lifecyclebot.engine.truth.TokenFacts.noteSweepRow(r.mint, r.priceChange5mPct,"))
         val lit = src("engine/LaneInputTruth8236.kt")
-        assertTrue(lit.contains("TokenFacts.noteTapeRead(ts, it, null, nowMs)") && lit.contains("TokenFacts.noteTapeRead(ts, null, it, nowMs)"))
+        assertTrue(lit.contains("TokenFacts.noteTapeRead(ts, bp, null, tape.flowAtMs, nowMs)") && lit.contains("TokenFacts.noteTapeRead(ts, null, change, tape.markAtMs, nowMs)"))
     }
 
     @Test fun aTapeReadIsAChainFact() {

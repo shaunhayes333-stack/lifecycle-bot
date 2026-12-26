@@ -201,6 +201,14 @@ object TokenFacts {
     copy_type = between(copy, "data class CopyEntryEvidence9311(", "/** The token cycle is synchronous.")
     write("CopyEntryEvidence9311.kt", "package com.lifecyclebot.engine\nimport org.json.JSONObject\n" + copy_type)
 
+    # The profit witness carries the exact held-quantity quote. Compile its
+    # production value type without loading the provider or quote threads.
+    held = read("com/lifecyclebot/engine/truth/HeldExitQuote8189.kt")
+    source_constant = next(line for line in held.splitlines() if "const val SOURCE_8189 =" in line)
+    quote_type = between(held, "    data class Quote8189(", "    // ── pure")
+    write("HeldExitQuote8189.kt", "package com.lifecyclebot.engine.truth\nimport java.math.BigInteger\n" +
+          "object HeldExitQuote8189 {\n" + source_constant + "\n" + quote_type + "}\n")
+
     display = read("com/lifecyclebot/engine/truth/PositionDisplayTruth8078.kt")
     witness_scope = between(display, "    internal data class ProfitScope9465(", "    private fun profitBasis9465(")
     raw_guard = between(display, "    internal fun verifiedRawHigh9465(", "    /** Read-only live profit inputs.")

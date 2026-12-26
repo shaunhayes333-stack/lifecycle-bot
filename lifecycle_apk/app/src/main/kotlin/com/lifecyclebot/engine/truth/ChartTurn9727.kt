@@ -21,11 +21,38 @@ object ChartTurn9727 {
     internal const val SETTLE_MS = 1_000L
     private const val CAP = 2_048
 
-    /** BotService wires this to the coin's full fast pass (mint, wake key). */
-    @Volatile var rerun: ((String, String) -> Unit)? = null
+    /** History completion has its own once key. It does not consume a green-turn reservation. */
+    @Volatile internal var rerun: ((String, String) -> Unit)? = null
+    /** The dispatcher owns a reservation until rejection, a returned pass or a retained replay. */
+    @Volatile internal var dispatchGreen: ((String, Wake) -> Unit)? = null
 
     internal class Wait(@Volatile var atMs: Long, @Volatile var armed: Boolean, val windowAtMs: Long, @Volatile var wakes: Int) {
         @Volatile var readAtMs = 0L
+        var pending: Wake? = null
+        var needsBuyers = false
+        var nativePressure = false
+        /** V5.0.9751 — an early launch in probation: the trade that completes its money trigger wakes it. */
+        var needsMoney = false
+    }
+
+    /** Only the exact reservation can spend a wake or put it back. Never reinsert a removed wait. */
+    internal class Wake(private val mint: String, private val wait: Wait, val key: String) {
+        @Volatile internal var rejected = false
+            private set
+        fun current(): Boolean = synchronized(wait) { wait.pending === this && waits[mint] === wait }
+        fun retry() = synchronized(wait) {
+            if (wait.pending !== this) return@synchronized
+            wait.pending = null
+            rejected = true
+            wait.armed = true
+        }
+        fun taken() = synchronized(wait) {
+            if (wait.pending !== this) return@synchronized
+            wait.pending = null
+            if (++wait.wakes == MAX_WAKES) capped.incrementAndGet()
+            woken.incrementAndGet()
+            // A fresh refusal issued inside the cycle owns its own arm and settle time.
+        }
     }
     private val waits = ConcurrentHashMap<String, Wait>()
     private val parked = AtomicLong(0L)
@@ -35,46 +62,94 @@ object ChartTurn9727 {
     private val OWN_CHART_REASONS = listOf(ChartDirection9607.REASON_9607, CoinLife9603.REASON_9603, "LIVE_DUMPING_UNPROVEN_9678",
         "MANDATE_MOVE_SPENT_9526", "EXECUTION_ECONOMICS_8136", "NO_PLAN_WAIT_7739:CURRENT_STAGE_")
 
+    // Only a previously eligible native lane waiting for its buyer evidence.
+    // A score refusal, missing volume or a safety decision is not this deferral.
+    internal const val NATIVE_PRESSURE =
+        com.lifecyclebot.engine.LaneInputTruth8236.ELIGIBLE_UNOBSERVED_DEFER_8535 + ":BUY_PRESSURE"
+
+    internal fun pressureAvailable(mint: String, nowMs: Long): Boolean {
+        val tape = try { TradeTape8100.read8100(mint, nowMs) } catch (_: Throwable) { null } ?: return false
+        return tape.executedBp != null && com.lifecyclebot.engine.LaneInputTruth8236.fresh8491(tape.flowAtMs, nowMs)
+    }
+
     /** Pure: is [reason] a refusal the coin's own chart can answer by turning? */
-    fun answerable(reason: String?): Boolean = !reason.isNullOrBlank() && reason.uppercase().let { r -> OWN_CHART_REASONS.any { it in r } }
+    fun answerable(reason: String?): Boolean = reason == NATIVE_PRESSURE || !reason.isNullOrBlank() && reason.uppercase().let { r -> OWN_CHART_REASONS.any { it in r } }
 
     /** A LIVE admission refused [mint] for [reason]: it waits for its chart to turn. */
     fun refused(mint: String, reason: String?, nowMs: Long) {
-        if (mint.isBlank() || !answerable(reason)) return
+        if (mint.isBlank() || reason == null || !answerable(reason)) return
+        val nativePressure = reason == NATIVE_PRESSURE
+        val needsBuyers = nativePressure || reason.contains(ChartDirection9607.NO_BUYERS_REASON_9735, ignoreCase = true) ||
+            reason.contains(ChartDirection9607.SELLERS_REASON_9735, ignoreCase = true)
+        val needsMoney = reason.contains(ChartDirection9607.EARLY_REASON_9751, ignoreCase = true)
         waits.compute(mint) { _, old ->
-            if (old == null || nowMs - old.windowAtMs !in 0L..WINDOW_MS) { parked.incrementAndGet(); Wait(nowMs, true, nowMs, 0) }
-            else old.also { if (!it.armed) { it.atMs = nowMs; it.armed = true } }
+            // V5.0.9751 — the launch hour is one wait; the refusal after the money came starts the coin's own window and wakes.
+            if (old == null || nowMs - old.windowAtMs !in 0L..window(old) || old.needsMoney && !needsMoney) {
+                parked.incrementAndGet()
+                Wait(nowMs, true, nowMs, 0).also { it.needsBuyers = needsBuyers; it.nativePressure = nativePressure; it.needsMoney = needsMoney }
+            } else old.also { synchronized(it) {
+                // A native deferral must not narrow a pending chart review.
+                if (nativePressure && it.armed && !it.nativePressure) return@synchronized
+                if (!it.armed || it.nativePressure && nowMs - it.atMs > InputLanded9411.MEMORY_MS_9411) {
+                    it.atMs = nowMs
+                    it.armed = true
+                }
+                it.needsBuyers = needsBuyers
+                it.nativePressure = nativePressure
+                it.needsMoney = needsMoney
+            } }
         }
-        if (waits.size > CAP) waits.entries.removeIf { nowMs - it.value.windowAtMs !in 0L..WINDOW_MS }
+        if (waits.size > CAP) waits.entries.removeIf { nowMs - it.value.windowAtMs !in 0L..window(it.value) }
         if (waits.size > CAP) waits.entries.minByOrNull { it.value.atMs }?.let { waits.remove(it.key, it.value) }
     }
 
     /** An admitted coin waits for nothing. */
     fun admitted(mint: String) { waits.remove(mint) }
 
+    private fun window(w: Wait): Long = if (w.needsMoney) 2 * WINDOW_MS else WINDOW_MS
+
     /** Pure: may this print read the tape for [w]? */
     internal fun due(w: Wait, nowMs: Long): Boolean =
-        w.armed && w.wakes < MAX_WAKES && nowMs - w.atMs in SETTLE_MS..WINDOW_MS && nowMs - w.readAtMs >= READ_GAP_MS
+        w.armed && w.pending == null && w.wakes < MAX_WAKES &&
+            nowMs - w.atMs in SETTLE_MS..(if (w.nativePressure) InputLanded9411.MEMORY_MS_9411 else window(w)) &&
+            nowMs - w.readAtMs >= READ_GAP_MS
+
+    // The price may already be green throughout a demand refusal. Six passes on
+    // unchanged flow would spend every wake before buyers arrive. Skip only when
+    // neither age window could clear the same binding check. No birth lookup on
+    // the feed thread. The full pass still selects the actual window and gates.
+    private fun buyersPossible(mint: String, nowMs: Long): Boolean = TradeTape8100.onTape9737(mint) { q ->
+        with(ChartDirection9607) {
+            liveDemandWait(waveOf9735(q, nowMs, LAUNCH_FLOW_MS_9735, Double.NaN, flowOnly = true)) == null ||
+                liveDemandWait(waveOf9735(q, nowMs, OLDER_FLOW_MS_9735, Double.NaN, flowOnly = true)) == null
+        }
+    } == true
+
+    @Volatile internal var moneyCame: (String, Long) -> Boolean = ChartDirection9607::moneyCame9751
 
     /** Every executed print passes here; a coin that is not waiting costs one map lookup. */
     fun onTrade(mint: String, nowMs: Long, greenNow: (String, Long) -> Boolean = ChartDirection9607::turnedOnTape9727): Boolean {
         val w = waits[mint] ?: return false
-        val key = synchronized(w) {
-            if (!due(w, nowMs)) return false
+        val f = dispatchGreen ?: return false
+        val wake = synchronized(w) {
+            if (waits[mint] !== w || !due(w, nowMs)) return false
+            // An incomplete sample cannot consume the chart read interval.
+            // The very next executed print may be the sixth and last one.
+            if (w.nativePressure && !pressureAvailable(mint, nowMs)) return false
             w.readAtMs = nowMs
-            if (!(try { greenNow(mint, nowMs) } catch (_: Throwable) { false })) return false
+            val ready = try {
+                if (w.needsMoney) moneyCame(mint, nowMs) && buyersPossible(mint, nowMs)
+                else greenNow(mint, nowMs) && (!w.needsBuyers || buyersPossible(mint, nowMs))
+            } catch (_: Throwable) { false }
+            if (!ready) return false
             w.armed = false
-            w.wakes++
-            if (w.wakes >= MAX_WAKES) capped.incrementAndGet()
-            "$mint|9727|${w.windowAtMs}|${w.wakes}"
+            Wake(mint, w, "$mint|9727|${w.windowAtMs}|${w.wakes + 1}").also { w.pending = it }
         }
-        val f = rerun ?: return false
-        woken.incrementAndGet()
-        try { f(mint, key) } catch (_: Throwable) { return false }
-        return true
+        try { f(mint, wake) } catch (_: Throwable) { wake.retry(); return false }
+        return !wake.rejected
     }
 
     fun line(): String = "chartTurn9727{waiting=${waits.values.count { it.armed }} parked=${parked.get()} wokenOnGreen=${woken.get()} capped=${capped.get()}}"
 
-    internal fun resetForTest() { waits.clear(); parked.set(0L); woken.set(0L); capped.set(0L); rerun = null }
+    internal fun resetForTest() { waits.clear(); parked.set(0L); woken.set(0L); capped.set(0L); rerun = null; dispatchGreen = null }
 }

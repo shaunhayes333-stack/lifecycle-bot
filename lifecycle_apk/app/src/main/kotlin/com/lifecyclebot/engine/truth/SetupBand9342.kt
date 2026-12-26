@@ -123,20 +123,21 @@ object SetupBand9342 {
     /** LanePocket8934.file: one hour row of [lane] ([net] % net of cost; NaN = unread, not filed). */
     @Synchronized fun learn(lane: String, setup: String, mint: String, mcapUsd: Double, net: Double,
                             liqUsd: Double = Double.NaN, ageMin: Double = Double.NaN, mode: String = "") {
+        val canonicalLane = lane.trim().uppercase()
         val s = setup.trim().uppercase()
         val z = zone(mcapUsd); val lz = liqZone(liqUsd); val az = ageZone(ageMin); val tm = modeKey9347(mode)
-        if (lane.isBlank() || mint.isBlank() || (z < 0 && lz < 0 && az < 0 && tm.isEmpty()) || !net.isFinite() || s in NO_SETUP) return
-        if (!firstSight(hash("$lane|$s|$mint"))) return
+        if (canonicalLane.isBlank() || mint.isBlank() || (z < 0 && lz < 0 && az < 0 && tm.isEmpty()) || !net.isFinite() || s in NO_SETUP) return
+        if (!firstSight(hash("$canonicalLane|$s|$mint"))) return
         val v = net.coerceIn(-100.0, 300.0)
         fun add(k: String) {
             val st = stats[k] ?: run { if (stats.size >= MAX_KEYS) return; Stat().also { stats[k] = it } }
             st.n++; st.sum += v; st.sumSq += v * v
             if (st.n % 2 == 1) { st.nA++; st.sumA += v } else { st.nB++; st.sumB += v }
         }
-        if (z >= 0) add(key(lane, s, z))
-        if (lz >= 0) add(key(lane, s, lz, 'L'))
-        if (az >= 0) add(key(lane, s, az, 'A'))
-        if (tm.isNotEmpty()) add("$lane|$s|T$tm")   // V5.0.9347 — the setup's own record in this trading mode
+        if (z >= 0) add(key(canonicalLane, s, z))
+        if (lz >= 0) add(key(canonicalLane, s, lz, 'L'))
+        if (az >= 0) add(key(canonicalLane, s, az, 'A'))
+        if (tm.isNotEmpty()) add("$canonicalLane|$s|T$tm")   // V5.0.9347 — the setup's own record in this trading mode
         learned.incrementAndGet()
     }
 
@@ -148,9 +149,15 @@ object SetupBand9342 {
         // the coin's cap, liquidity and age zones each have their own record: one that loses avoids; else one that pays favours
         var pays = false
         val tm = modeKey9347(mode)
-        val keys = listOf(zone(mcapUsd) to 'M', liqZone(liqUsd) to 'L', ageZone(ageMin) to 'A').filter { it.first >= 0 }.map { key(l, s, it.first, it.second) } +
-            (if (tm.isNotEmpty()) listOf("$l|$s|T$tm") else emptyList())
-        for (k in keys) {
+        // No per-setup Pair, filter/map, or concatenated lists on the lane hot path.
+        val cap = zone(mcapUsd); val liq = liqZone(liqUsd); val age = ageZone(ageMin)
+        for (dimension in 0..3) {
+            val k = when (dimension) {
+                0 -> if (cap >= 0) key(l, s, cap) else continue
+                1 -> if (liq >= 0) key(l, s, liq, 'L') else continue
+                2 -> if (age >= 0) key(l, s, age, 'A') else continue
+                else -> if (tm.isNotEmpty()) "$l|$s|T$tm" else continue
+            }
             val st = stats[k] ?: continue
             when (synchronized(this) { verdict(st.n, st.sum, st.sumSq, st.nA, st.sumA, st.nB, st.sumB) }) {
                 Verdict.LOSES -> return Verdict.LOSES

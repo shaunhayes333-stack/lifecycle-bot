@@ -257,7 +257,7 @@ object CrossTalkFusionEngine {
 
     fun getSnapshot(): CrossTalkSnapshot? {
         val now = System.currentTimeMillis()
-        val cached = currentSnapshot.get()
+        val cached = currentSnapshot.get()?.takeIf { it.timestamp in 1L..now }
         if (cached != null && cached.evidenceMode8491 == mode8491() && now - cached.timestamp < SIGNAL_TTL_MS) return cached
 
         // Expired or never fused. fuse() only reads already-computed state
@@ -269,7 +269,7 @@ object CrossTalkFusionEngine {
             return try { fuse() } catch (_: Throwable) { null }
         }
         // Never hand back a snapshot past its TTL.
-        return currentSnapshot.get()?.takeIf { it.evidenceMode8491 == mode8491() && System.currentTimeMillis() - it.timestamp < SIGNAL_TTL_MS }
+        return currentSnapshot.get()?.takeIf { it.evidenceMode8491 == mode8491() && System.currentTimeMillis() - it.timestamp in 0L until SIGNAL_TTL_MS }
     }
 
     fun getLatestSignal(source: String): AATESignal? {

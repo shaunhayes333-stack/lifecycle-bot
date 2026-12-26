@@ -316,12 +316,18 @@ object SellFinalizationCoordinator {
                             canonicalPosition6522.realizedProceedsSol + sellSolReceived - canonicalPosition6522.entryCostSol - canonicalPosition6522.feesSol - feesSol)
                         else 0.0
                     val settlementFees8391 = feesSol + performanceFee8391
+                    // Freeze the row after reconciliation. The earlier intent may include fees or predate a slice.
+                    val bookedBasis = com.lifecyclebot.engine.ReceiptBooking8418.soldBasisSol8418(
+                        canonicalPosition6522.entryCostSol, canonicalPosition6522.soldCostBasisSol,
+                        canonicalPosition6522.remainingQtyRaw, actualConsumedRaw,
+                    )
+                    capture8527.expectedBefore8418 = canonicalPosition6522
                     val positionApplied6486 = com.lifecyclebot.engine.truth.ExecutorCanonicalMirror6442.mirrorSell(
                         mint = intent.mint,
                         generation = canonicalPosition6522.openedAtMs,
                         soldQtyRaw = actualConsumedRaw,
                         proceedsSol = sellSolReceived,
-                        soldCostBasisSol = pnl.proportionalCostBasisSol,
+                        soldCostBasisSol = bookedBasis,
                         feesSol = settlementFees8391,
                         paperMode = false,
                         terminal = !partial,
@@ -362,6 +368,8 @@ object SellFinalizationCoordinator {
                             requireNotNull(com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.getPosition(positionId)))
                         val realizedPct = whole7835.returnPct
                         val settledAt6485 = System.currentTimeMillis()
+                        val holdLabels = com.lifecyclebot.engine.truth.ConfirmedHold.live(
+                            positionId, intent.mint, canonicalPosition6522.openedAtMs, sellSig, settledAt6485)
                         val entrySnap6485 = com.lifecyclebot.engine.truth.EntryStrategySnapshot6450.snapshot(positionId)
                         val outcome6485 = when {
                             whole7835.returnPct > 0.5 -> com.lifecyclebot.engine.truth.CanonicalTradeFinalizedBus6450.Outcome.WIN
@@ -382,6 +390,7 @@ object SellFinalizationCoordinator {
                                 holdingTimeMs = if (entrySnap6485 != null) settledAt6485 - entrySnap6485.entryTimestampMs else 0L,
                                 dataQuality = "confirmed_signature", priceIntegrity = "confirmed_signature",
                                 mode = "live", settledAtMs = settledAt6485,
+                                mfePct = holdLabels.high, maePct = holdLabels.low,
                                 economicEventId = idKey,
                                 performanceFeeSol8391 = performanceFee8391,
                                 // V5.0.8082 — finality stated from the evidence in hand: a signed sell that consumed tokens.
@@ -420,6 +429,15 @@ object SellFinalizationCoordinator {
             intent.entrySolSpent, intent.entryTokenRaw, actualConsumedRaw, sellSolReceived, feesSol + assessedFee8391)) else result6486
         if (canonicalMutationFailed6486) return netResult8391.copy(pendingRetry = true)
         // Return evidence only. Executor completes native terminal bookkeeping before publishing any callback.
+        val applied = capture8527.receipt
+        if (applied != null) {
+            // Net accounting for this confirmed slice uses exactly the booked cost, proceeds and fees.
+            val bookedPnl = RealizedPnLCalculator.calculate(
+                applied.soldCostSol, applied.consumedRaw, applied.consumedRaw,
+                applied.grossProceedsSol, applied.feesSol,
+            )
+            return netResult8391.copy(realizedPnl = bookedPnl, canonicalSlice8527 = applied)
+        }
         return netResult8391.copy(canonicalSlice8527 = capture8527.receipt)
     }
 }

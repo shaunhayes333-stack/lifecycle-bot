@@ -208,7 +208,8 @@ object FinalDecisionGate {
         featureRevision8283: Long,
         admission: com.lifecyclebot.engine.truth.CandidateAdmission8136.Decision8136?,
     ): String = key + "|priorShape9320=${receipt?.cacheKey ?: "NONE"}" +
-        fdgEvidenceKey9550(featureRevision8283, admission)
+        fdgEvidenceKey9550(featureRevision8283, admission) +
+        (if (RuntimeModeAuthority.isLive()) "|cash=${EfficiencyLayer.walletReads.revision}|blind=${com.lifecyclebot.engine.truth.LiveBootRecovery8074.blindNow(System.currentTimeMillis())}" else "")
 
     internal fun fdgEvidenceKey9550(
         revision: Long,
@@ -5673,7 +5674,11 @@ object FinalDecisionGate {
         // entry authority after a specialist owner has already been selected.
         // Non-specialist/trunk paths retain its BLOCK semantics.
         val policyAllows7848 = specialistLane?.isNotBlank() == true || aateEnvelope6512?.action != "BLOCK"
-        val executableSize7835 = if (shouldTradeFinal && canonicalEconomicApproval7548 && policyAllows7848) {
+        val pendingCash = shouldTradeFinal && canonicalEconomicApproval7548 && policyAllows7848 &&
+            mode == TradeMode.LIVE && WalletManager.liveBuyBalancePending()
+        if (pendingCash) WalletRecoveryReviews.waiting(ts.mint, tokens = false)
+        if (pendingCash && blockReasonFinal == null) blockReasonFinal = "WALLET_BALANCE_REFRESH_PENDING_DEFER"
+        val executableSize7835 = if (shouldTradeFinal && canonicalEconomicApproval7548 && policyAllows7848 && !pendingCash) {
             resolveExecutableSize7835(ts, canonicalPrimaryLane6658, finalSize, config, candidateVersion7623,
                 proposedSizeSol, sizingReceipt9320)
         } else 0.0

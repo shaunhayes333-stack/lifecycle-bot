@@ -218,7 +218,7 @@ class Aate8169DataTest {
     @Test fun theFeaturesReadTheResolverAndTheReportCarriesBothLines() {
         val pb = src("engine/cortex/LanePlaybook7907.kt")
         assertTrue(pb.contains("SetupFeatureResolver8169.fillFor8169(ts.mint, nowMs"))
-        assertTrue(pb.contains("val tapeBp8100 = if (!bpKnown) tape8100?.bp else null"))
+        assertTrue(pb.contains("val tapeBp8100 = if (!bpKnown) tape8100?.executedBp else null"))
         assertTrue(pb.contains("val shapeKnown = shapeObs == Obs8084.OBSERVED"))
         assertTrue(pb.contains("\"bp\" to (if (tapeBp8100 != null || altBp8169 != null) Obs8084.OBSERVED else bpObs)"))
         val dx = src("network/DexscreenerApi.kt")

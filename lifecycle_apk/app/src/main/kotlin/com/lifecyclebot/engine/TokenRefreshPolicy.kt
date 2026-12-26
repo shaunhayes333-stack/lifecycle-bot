@@ -193,7 +193,9 @@ object WalletAccountCache {
     private const val DEFAULT_TTL_MS = 10_000L
 
     data class Evidence(val tokens: Map<String, com.lifecyclebot.engine.truth.CanonicalTokenAmount>,
-                        val observedAtMs: Long, val complete: Boolean, val owner: String)
+                        val observedAtMs: Long, val complete: Boolean, val owner: String,
+                        // Only two fully parsed program responses can prove a missing pre-buy mint.
+                        val absenceExclusions: Set<String>? = null)
     @Volatile private var cached: Evidence? = null
     private val generation = AtomicLong(0L)
     private val publicationLock = Any()
@@ -228,12 +230,31 @@ object WalletAccountCache {
     /** Store a fresh snapshot. */
     fun put(tokens: Map<String, com.lifecyclebot.engine.truth.CanonicalTokenAmount>,
             observedAtMs: Long = System.currentTimeMillis(), complete: Boolean = false, owner: String = "",
-            expectedGeneration: Long = generation.get()): Boolean = synchronized(publicationLock) {
-        if (expectedGeneration != generation.get() || observedAtMs <= 0L || observedAtMs > System.currentTimeMillis()) return@synchronized false
+            expectedGeneration: Long = generation.get()): Boolean =
+        publish(tokens, observedAtMs, complete, owner, expectedGeneration, null) != null
+
+    /** The caller and all cache hits receive this exact immutable map, even for an empty wallet. */
+    internal fun publish(tokens: Map<String, com.lifecyclebot.engine.truth.CanonicalTokenAmount>,
+                         observedAtMs: Long, complete: Boolean, owner: String, expectedGeneration: Long,
+                         absenceExclusions: Set<String>?): Evidence? = synchronized(publicationLock) {
+        if (expectedGeneration != generation.get() || observedAtMs <= 0L || observedAtMs > System.currentTimeMillis()) return@synchronized null
         val previous = cached
-        if (previous != null && previous.owner == owner && previous.observedAtMs > observedAtMs) return@synchronized false
-        cached = Evidence(tokens.toMap(), observedAtMs, complete, owner)
-        true
+        if (previous != null && previous.owner == owner && previous.observedAtMs > observedAtMs) return@synchronized null
+        val immutable = java.util.Collections.unmodifiableMap(LinkedHashMap(tokens))
+        Evidence(immutable, observedAtMs, complete, owner, absenceExclusions?.toSet()).also { cached = it }
+    }
+
+    /** Positive balances are useful even from partial reads. A missing key needs proof from this response. */
+    internal fun observedTokenQuantity(owner: String, mint: String,
+                                tokens: Map<String, com.lifecyclebot.engine.truth.CanonicalTokenAmount>,
+                                nowMs: Long = System.currentTimeMillis()): Double {
+        if (owner.isBlank() || mint.isBlank()) return Double.NaN
+        tokens[mint]?.let { return it.uiDoubleForDisplay() }
+        val proof = cached ?: return Double.NaN
+        if (proof.tokens !== tokens || !proof.complete || proof.owner != owner ||
+            nowMs - proof.observedAtMs !in 0L until 5_000L ||
+            proof.absenceExclusions == null || mint in proof.absenceExclusions) return Double.NaN
+        return 0.0
     }
 
     /** Force-invalidate. Called by sell/buy post-broadcast paths. */

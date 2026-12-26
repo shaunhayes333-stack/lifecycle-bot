@@ -72,7 +72,8 @@ object FilterLedger9078 {
      * stands down on its own record only.
      */
     internal fun book9110(lane: String, market: String): String =
-        if (com.lifecyclebot.network.MarketKey9107.paired9107(market)) "$lane~PAIRED" else lane
+        if (com.lifecyclebot.network.MarketKey9107.paired9107(market)) lane + PAIRED_BOOK_9744 else lane
+    internal const val PAIRED_BOOK_9744 = "~PAIRED"
 
     /** ResearchRows8877.note8877: one row with its lane grade. A native lane's pass or one rule's refusal, once per coin. */
     fun learn9078(line: String, load: Boolean = true) {
@@ -142,7 +143,11 @@ object FilterLedger9078 {
         val rule = if (reason.startsWith("NATIVE_")) reason else "NATIVE_" + com.lifecyclebot.engine.DecisionReasons8031.rule8031(reason)
         val key = "$rule@$l"
         verdicts[key]?.let { (at, v) -> if (nowMs - at < RECHECK_MS_9078) { if (v) retired.computeIfAbsent(key) { AtomicLong(0L) }.incrementAndGet(); return v } }
-        val v = standable9078(rule) && (readOf(rule, l)?.let { refusesWinners9078(it) } ?: false)
+        // V5.0.9744 — a paired coin whose lane has not yet graded [MIN_COINS_9078] paired coins on this rule is read on the
+        // lane's pump.fun record (LanePocket8934.pairedParent9744: unknown is not "the rule holds"); then only on its own.
+        val own = readOf(rule, l)
+        val read = if (l.endsWith(PAIRED_BOOK_9744) && (own == null || own.n < MIN_COINS_9078)) readOf(rule, l.removeSuffix(PAIRED_BOOK_9744)) else own
+        val v = standable9078(rule) && (read?.let { refusesWinners9078(it) } ?: false)
         verdicts[key] = nowMs to v
         if (v) retired.computeIfAbsent(key) { AtomicLong(0L) }.incrementAndGet()
         return v

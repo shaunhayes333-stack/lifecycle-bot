@@ -47,12 +47,36 @@ object NoSignatureLease8315 {
 
     fun retryUnsubmitted9465(mint: String, lot: Position, reason: String, generation: Long,
                             signatureMayLand: Boolean, nowMs: Long = System.currentTimeMillis()): Boolean {
-        val wake = normalRetry9465 ?: return false
         if (!eligible9465(reason, "ROUTE_FAILED_NO_SIGNATURE", signatureMayLand, lot.isPaperPosition) ||
             mint.isBlank() || !lot.isOpen || lot.entryTime <= 0L || generation < 0L) return false
+        return queue9465(mint, lot, reason, generation, nowMs, ProtectiveExitClass7807.capNormalWindowMs(Long.MAX_VALUE))
+    }
+
+    // Only the exhausted ladder creates this failure, after unresolved signature adoption.
+    // An exception from an attempted broadcast, even one saying NO_SIGNATURE, is never this type.
+    class ProvidersExhausted(message: String) : RuntimeException(message) {
+        fun wakeEmergency(mint: String, lot: Position, reason: String, generation: Long, signatureMayLand: Boolean,
+                          nowMs: Long = System.currentTimeMillis()): Boolean {
+            if (!ProtectiveExitClass7807.isEmergency(reason) || signatureMayLand || generation <= 0L ||
+                mint.isBlank() || !lot.isOpen || lot.isPaperPosition || lot.positionId.isBlank() ||
+                lot.entryTime <= 0L || !idleUnsigned(mint)) return false
+            // The no-signature branch already released its lease. A direct sweep never had one.
+            // Use the same lot and generation checks as the ordinary wake, on the emergency cadence.
+            return queue9465(mint, lot, reason, generation, nowMs,
+                ProtectiveExitClass7807.emergencyRetryDelayMs(ProtectiveExitClass7807.attemptFor(mint, 1)))
+        }
+    }
+
+    private fun idleUnsigned(mint: String): Boolean {
+        val job = SellJobRegistry.get(mint) ?: return false
+        return job.status == SellJobStatus.IDLE && job.signature.isNullOrBlank() &&
+            !CloseLease.isLeased(mint) && !BalanceProofWaitState.isWaiting(mint)
+    }
+
+    private fun queue9465(mint: String, lot: Position, reason: String, generation: Long, nowMs: Long, delayMs: Long): Boolean {
+        val wake = normalRetry9465 ?: return false
         val key = Key9465(mint, lot.positionId, lot.entryTime, generation, lot.isPaperPosition)
-        val retry = Retry9465(key, lot, CloseLease.canonicalReason(reason), nowMs,
-            nowMs + ProtectiveExitClass7807.capNormalWindowMs(Long.MAX_VALUE))
+        val retry = Retry9465(key, lot, CloseLease.canonicalReason(reason), nowMs, nowMs + delayMs)
         if (retries9465.putIfAbsent(key, retry) != null) return false
         return try {
             wake(retry)
@@ -69,7 +93,8 @@ object NoSignatureLease8315 {
         running && mint == retry.key.mint && generation == retry.key.generation &&
             paper == retry.key.paper && lot.isOpen && lot.isPaperPosition == retry.key.paper &&
             lot.positionId == retry.key.positionId && lot.entryTime == retry.key.entryTimeMs &&
-            SellLot.matches(retry.lot, lot)
+            SellLot.matches(retry.lot, lot) &&
+            (!ProtectiveExitClass7807.isEmergency(retry.reason) || idleUnsigned(mint))
 
     /** One timer owns this wake. Consume before requestSell so a new route failure can schedule its next wake. */
     fun take9465(retry: Retry9465, nowMs: Long): Boolean =
@@ -92,6 +117,7 @@ object NoSignatureLease8315 {
             return false
         }
         val attempt = CloseLease.recordRetry(mint, "NO_SIGNATURE")
+        if (attempt == 0) return false
         try {
             PipelineHealthCollector.labelInc("EMERGENCY_NO_SIGNATURE_LEASE_KEPT_8315")
             ForensicLogger.lifecycle("EMERGENCY_NO_SIGNATURE_LEASE_KEPT_8315",

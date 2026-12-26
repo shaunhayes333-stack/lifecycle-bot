@@ -363,6 +363,7 @@ object SmartMoneyFeed6394 {
 
     /** Bird eye / on-chain observer pushes whale buys into this sink. */
     fun onWhaleBuy(mint: String, wallet: String, nowMs: Long = System.currentTimeMillis()) {
+        if (mint.isBlank() || wallet.isBlank() || nowMs <= 0L) return
         recentBuys.addLast(BuyEvent(mint, wallet, nowMs))
         whaleWallets.add(wallet)
         // Trim entries older than 5 minutes.
@@ -381,21 +382,21 @@ object SmartMoneyFeed6394 {
      * independent corroboration.
      */
     fun smartMoneyBuysLast60s(mint: String, nowMs: Long = System.currentTimeMillis()): Int {
-        val cutoff = nowMs - 60_000L
+        return smartWallets8546(mint, 60_000L, nowMs)
+    }
+
+    fun knownWhaleCount(): Int = whaleWallets.size
+
+    // A scan can race a later feed write. Bound both ends at the decision clock.
+    fun smartWallets8546(mint: String, windowMs: Long, nowMs: Long = System.currentTimeMillis()): Int {
+        if (mint.isBlank() || nowMs <= 0L || windowMs < 0L) return 0
+        val cutoff = nowMs - windowMs
         return recentBuys.asSequence()
-            .filter { it.mint == mint && it.timestampMs >= cutoff }
+            .filter { it.mint == mint && it.timestampMs in cutoff..nowMs }
             .map { it.wallet }
             .filter { it.isNotBlank() }
             .distinct()
             .count()
-    }
-    fun knownWhaleCount(): Int = whaleWallets.size
-
-    /** V5.0.8546 — distinct tracked wallets that bought [mint] in the last [windowMs] (the feed keeps 5 minutes). */
-    fun smartWallets8546(mint: String, windowMs: Long, nowMs: Long = System.currentTimeMillis()): Int {
-        val cutoff = nowMs - windowMs
-        return recentBuys.asSequence().filter { it.mint == mint && it.timestampMs >= cutoff && it.wallet.isNotBlank() }
-            .map { it.wallet }.distinct().count()
     }
     internal fun clearForTest() { recentBuys.clear(); whaleWallets.clear() }
 }
