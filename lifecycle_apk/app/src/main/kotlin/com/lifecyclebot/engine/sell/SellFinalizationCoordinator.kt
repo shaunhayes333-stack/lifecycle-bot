@@ -362,6 +362,8 @@ object SellFinalizationCoordinator {
                             requireNotNull(com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.getPosition(positionId)))
                         val realizedPct = whole7835.returnPct
                         val settledAt6485 = System.currentTimeMillis()
+                        val holdLabels = com.lifecyclebot.engine.truth.ConfirmedHold.live(
+                            positionId, intent.mint, canonicalPosition6522.openedAtMs, sellSig, settledAt6485)
                         val entrySnap6485 = com.lifecyclebot.engine.truth.EntryStrategySnapshot6450.snapshot(positionId)
                         val outcome6485 = when {
                             whole7835.returnPct > 0.5 -> com.lifecyclebot.engine.truth.CanonicalTradeFinalizedBus6450.Outcome.WIN
@@ -382,6 +384,7 @@ object SellFinalizationCoordinator {
                                 holdingTimeMs = if (entrySnap6485 != null) settledAt6485 - entrySnap6485.entryTimestampMs else 0L,
                                 dataQuality = "confirmed_signature", priceIntegrity = "confirmed_signature",
                                 mode = "live", settledAtMs = settledAt6485,
+                                mfePct = holdLabels.high, maePct = holdLabels.low,
                                 economicEventId = idKey,
                                 performanceFeeSol8391 = performanceFee8391,
                                 // V5.0.8082 — finality stated from the evidence in hand: a signed sell that consumed tokens.

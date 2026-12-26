@@ -79,7 +79,7 @@ class TursoClient(
                     .toString()
 
                 val responseText = requestBudget8077.run { httpPost(body) }
-                parseBatchResponse(responseText)
+                parseBatchResponse(responseText, statements.size)
             } catch (cancelled: kotlinx.coroutines.CancellationException) {
                 throw cancelled
             } catch (e: Exception) {
@@ -157,6 +157,8 @@ class TursoClient(
     suspend fun testConnectionResult(): QueryResult {
         return try {
             val result = query("SELECT 1 as test")
+            if (result.success && result.rows.singleOrNull()?.get("test") != 1L)
+                return QueryResult(false, emptyList(), error = "Missing SELECT 1 witness")
             if (!result.success) {
                 Log.e(TAG, "Connection test failed: ${result.error}")
             }
@@ -221,8 +223,6 @@ class TursoClient(
                     .put("requests", requests)
                     .toString()
 
-                Log.d(TAG, "SQL: ${sql.take(180)}")
-                Log.d(TAG, "ARGS: ${args.joinToString(prefix = "[", postfix = "]") { describeArg(it) }}")
 
                 val responseText = requestBudget8077.run { httpPost(body) }
                 parseSingleResponse(responseText, expectRows)
@@ -348,18 +348,15 @@ class TursoClient(
             .header(com.lifecyclebot.network.HostCircuitInterceptor.PROBE_HEADER_6976, "1")
             .post(body.toRequestBody("application/json".toMediaType()))
             .build()
-        Log.d(TAG, "POST $url")
-        Log.d(TAG, "BODY ${body.take(1500)}")
         httpClient.newCall(request).execute().use { response ->
             val responseText = response.body?.string() ?: "HTTP ${response.code} with empty body"
             Log.d(TAG, "HTTP ${response.code}")
-            Log.d(TAG, "RESP ${responseText.take(1500)}")
-            if (!response.isSuccessful) throw RuntimeException("HTTP ${response.code}: $responseText")
+            if (!response.isSuccessful) throw RuntimeException("HTTP ${response.code}" + if (responseText.contains("DATA_BUDGET_9369")) " DATA_BUDGET_9369" else "")
             return responseText
         }
     }
 
-    private fun parseSingleResponse(responseJson: String, expectRows: Boolean): QueryResult {
+    internal fun parseSingleResponse(responseJson: String, expectRows: Boolean): QueryResult {
         return try {
             val json = JSONObject(responseJson)
             val results = json.optJSONArray("results")
@@ -388,35 +385,12 @@ class TursoClient(
         }
     }
 
-    private fun parseBatchResponse(responseJson: String): List<QueryResult> {
-        return try {
-            val json = JSONObject(responseJson)
-            val results = json.optJSONArray("results")
-                ?: return listOf(
-                    QueryResult(
-                        success = false,
-                        rows = emptyList(),
-                        error = "No results in response"
-                    )
-                )
-
-            val parsed = mutableListOf<QueryResult>()
-            for (i in 0 until results.length()) {
-                val item = results.optJSONObject(i) ?: continue
-                val type = item.optString("type", "")
-                if (type == "close") continue
-                parsed.add(parsePipelineResult(item, expectRows = false))
-            }
-            parsed
-        } catch (e: Exception) {
-            Log.e(TAG, "Parse batch response error: ${e.message}", e)
-            listOf(
-                QueryResult(
-                    success = false,
-                    rows = emptyList(),
-                    error = e.message
-                )
-            )
+    internal fun parseBatchResponse(responseJson: String, expected: Int): List<QueryResult> {
+        val results = try { JSONObject(responseJson).optJSONArray("results") } catch (_: Exception) { null }
+        // Exactly one answer per statement. The trailing close is not an
+        // execute result and a missing slot must never shift ownership.
+        return List(expected) { i ->
+            parsePipelineResult(results?.optJSONObject(i), expectRows = false)
         }
     }
 
@@ -445,7 +419,11 @@ class TursoClient(
         val responseObj = item.optJSONObject("response")
         val resultObj = responseObj?.optJSONObject("result")
 
-        val rowsAffected = resultObj?.optInt("affected_row_count", 0) ?: 0
+        if (type != "ok" || responseObj?.optString("type") != "execute" || resultObj == null)
+            return QueryResult(false, emptyList(), error = "Missing execute result")
+        if (expectRows && (resultObj.optJSONArray("cols") == null || resultObj.optJSONArray("rows") == null))
+            return QueryResult(false, emptyList(), error = "Missing query rows or columns")
+        val rowsAffected = resultObj.optInt("affected_row_count", 0)
         val lastInsertId = resultObj
             ?.opt("last_insert_rowid")
             ?.toString()
@@ -483,7 +461,8 @@ class TursoClient(
         val rows = mutableListOf<Map<String, Any?>>()
 
         for (i in 0 until rowsArray.length()) {
-            val rowArray = rowsArray.optJSONArray(i) ?: continue
+            val rowArray = rowsArray.getJSONArray(i)
+            require(rowArray.length() == columnNames.size) { "Incomplete Hive result row" }
             val rowMap = linkedMapOf<String, Any?>()
 
             for (j in columnNames.indices) {
@@ -511,17 +490,16 @@ class TursoClient(
                         val v = cell.opt("value")
                         when (v) {
                             is Number -> v.toLong()
-                            is String -> v.toLongOrNull() ?: 0L
-                            else -> 0L
+                            is String -> v.toLong()
+                            else -> error("Invalid Hive integer")
                         }
                     }
 
                     "float" -> {
                         val v = cell.opt("value")
                         when (v) {
-                            is Number -> sanitizeDouble(v.toDouble())
-                            is String -> sanitizeDouble(v.toDoubleOrNull() ?: 0.0)
-                            else -> 0.0
+                            is Number, is String -> v.toString().toDouble().also { require(it.isFinite()) }
+                            else -> error("Invalid Hive float")
                         }
                     }
 

@@ -24,6 +24,39 @@ class ActualVerifiedBuyContinuationTest {
         HostWalletTokenTracker.opened = true
     }
 
+    @Test fun failedVerificationCannotDiscardAnotherLotOrFundedInventory() {
+        val pending = Aate9508CanonicalExitProjectionTest().row(id = first, original = 0L,
+            lifecycle = Canonical.Lifecycle.PENDING_ENTRY)
+        val draft = Position(positionId = first, pendingVerify = true, isPaperPosition = false)
+        val token = TokenState(mint = mint, symbol = "FIXTURE", position = draft)
+        val cap = requireNotNull(VerifiedEntryHandoff9508.capture(token, first, "A", 11L))
+        fun preserve() {
+            val before = token.position
+            assertFalse(VerifiedBuyContinuation9508.clearFailedDraft(token, cap))
+            assertSame(before, token.position)
+        }
+        preserve()
+        for (row in listOf(pending.copy(mode="paper"), pending.copy(mint="other"),
+            pending.copy(remainingQtyRaw=BigInteger.ONE), pending.copy(lifecycle=Canonical.Lifecycle.CLOSED),
+            pending.copy(lifecycle=Canonical.Lifecycle.OPEN), pending.copy(lifecycle=Canonical.Lifecycle.QUARANTINED),
+            pending.copy(lifecycle=Canonical.Lifecycle.PARTIALLY_CLOSED))) {
+            Canonical.rows = listOf(row)
+            preserve()
+        }
+        Canonical.rows = listOf(pending)
+        token.position = draft.copy(positionId = second)
+        preserve()
+        token.position = draft.copy()
+        preserve()
+        token.position = draft
+        BotService.status.tokens[mint] = token.copy()
+        preserve()
+        BotService.status.tokens[mint] = token
+        assertTrue(VerifiedBuyContinuation9508.clearFailedDraft(token, cap))
+        assertFalse(token.position.pendingVerify)
+        preserve()
+    }
+
     private fun fixture(guideQty: Double = 1000.0): Fixture {
         val row = Aate9508CanonicalExitProjectionTest().row(id = first)
         val token = TokenState(mint = mint, symbol = "FIXTURE", position = Position(positionId = first,

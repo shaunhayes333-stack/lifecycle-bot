@@ -87,6 +87,18 @@ object SetupAuthority8535 {
         else -> true
     }
 
+    // A missing registry entry alone is not a native witness. Recognise only
+    // identities produced by the runner, the CORE chart, or a native event
+    // with observed direction. Caller still checks exact producer ownership.
+    internal fun externalEvent8535(lane: String, setup: String, frame: LanePlaybook7907.F?): Boolean =
+        when {
+            setup == com.lifecyclebot.engine.truth.CandidateAdmission8136.RUNNER_FORMING_8260 -> true
+            setup == com.lifecyclebot.engine.truth.ChartDirection9607.GREEN_SETUP_9608 -> lane == "CORE"
+            setup.startsWith(NATIVE_READY_PREFIX_8727) || setup.startsWith(NATIVE_RULE_PREFIX_9325) ->
+                namedEvent(setup.substringAfter(':')) && executable8535(setup, frame)
+            else -> false
+        }
+
     fun authorityOf8535(setup: String, bp: Double, volAccel: Double, txVelocity: Double, chg5m: Double, runup: Double): Authority = when {
         !namedEvent(setup) -> Authority.SETUP_FORMING
         setup in QUALITY_ONLY_8535 -> Authority.TOKEN_QUALITY

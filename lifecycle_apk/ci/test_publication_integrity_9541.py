@@ -20,9 +20,11 @@ EXECUTOR = ROOT / "app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt"
 # Private lock comparison. Bind the owner immediately and protect setup with the cleanup.
 # 9741 preserves the two recovery predicates and extracts paper ledger validation.
 # Refreshed V5.0.9742: a confirmed buy is booked on the receipt read since its confirmation; the older poll moved to landedArrival9742; a sale without a blockhash is offered again in 2 s (R230, R231; +2301 bytes, +27 lines).
-EXPECTED_BYTES = 2_268_085
-EXPECTED_LINES = 34_226
-EXPECTED_SHA256 = '21a30b9e8f780e3ecda641ce898f892c985697b0834d18f18293642d843822fc'
+# Private verifier ownership and single receipt reuse, byte-compared with independent patch application.
+# Private ticket setup attribution and explicit paper source (+520 bytes, +7 lines).
+EXPECTED_BYTES = 2_269_470
+EXPECTED_LINES = 34_241
+EXPECTED_SHA256 = '9882ea292fd05f130f630bfcd037f52a758717b7a50a8bcc50a9cb1f90835330'
 
 
 def main() -> None:

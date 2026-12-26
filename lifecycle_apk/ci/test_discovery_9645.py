@@ -26,7 +26,7 @@ classes = [
 ] + [main / "network/OhlcvRequestQueue8401.kt", eng / "DecisionCycleQueue9302.kt"]
 tests = [
     "Aate8527BirthHydrationRetryTest", "Aate8527DowntimeRecoveryTest", "Aate8430DowntimeRecoveryTest",
-    "Aate9641EntryHydrationWakeTest", "Aate9628OneCheckPerCoinTest",
+    "Aate9641EntryHydrationWakeTest", "Aate9628OneCheckPerCoinTest", "AateLaunchBreadthTest",
 ]
 
 
@@ -40,7 +40,13 @@ def run(deps, wd, parent):
     def K(name, s):
         (wd / name).write_text(s)
 
-    for path in classes:
+    # The current EntryZone reads the real per-mint buyer tape. The 9644 reference
+    # predates that dependency and keeps its own source set.
+    demand = [] if parent else [
+        eng / "DecisionSnapshot9302.kt", eng / "market/BuyerFlow8666.kt",
+        eng / "market/BuyerFlowEvidence9056.kt",
+    ]
+    for path in classes + demand:
         K(path.name, sp.check_output(
             ["git", "show", f"0bf026832:{path.relative_to(repo)}"], cwd=repo, text=True
         ) if parent else path.read_text())

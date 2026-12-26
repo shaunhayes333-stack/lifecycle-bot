@@ -96,11 +96,26 @@ class Aate8862HiveRunnerRowsTest {
         assertTrue(old.mine); assertEquals("MintOld", old.mint); assertEquals(7.0, old.net, 0.0); assertTrue(old.doubled && old.pastHour)
     }
 
+    @Test fun tiedBirthsSurviveChunkBoundariesAndUnknownLabelsStayUnknown() {
+        val rows = own(301).map { RunnerModel8861.Row(it.mint, 100L, it.x, it.doubled, it.net, it.pastHour) }
+        M.resetForTest8861()
+        M.seedForTest8861(rows.reversed(), emptyList(), emptyList(), 0L)
+        val page = M.ownRowsAfter8862(0L, 300, "")
+        val tail = M.ownRowsAfter8862(100L, 300, page.last().mint)
+        assertEquals(rows.map { it.mint }.sorted(), (page + tail).map { it.mint })
+        for (key in listOf("past", "doubled")) {
+            for (value in listOf(null, 2, -1, 0.5, Double.NaN))
+                assertNull(HiveRunnerRows8862.rowOf8862(dbRow() + (key to value), now))
+        }
+        assertNull(HiveRunnerRows8862.rowOf8862(dbRow(x = List(nF) { "Infinity" }.joinToString(",")), now))
+    }
+
     @Test fun theHiveMarksTheInstallSendsOnceAndNeverPullsItsOwn() {
         val hive = src("engine/truth/HiveRunnerRows8862.kt")
         assertTrue("the first install to grade a launch keeps its row", hive.contains("\"INSERT OR IGNORE INTO \$ROWS_TABLE_8862 (mint, born, x, doubled, net, past, updated_ms, instance, build) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)\""))
-        assertTrue(hive.contains("FROM \$ROWS_TABLE_8862 WHERE updated_ms > ? AND instance != ? ORDER BY updated_ms LIMIT \$PULL_LIMIT"))
+        assertTrue(hive.contains("FROM \$ROWS_TABLE_8862 WHERE (updated_ms, mint) > (?, ?) AND updated_ms <= ? AND instance != ? ORDER BY updated_ms, mint LIMIT ?"))
         assertTrue(hive.contains("\"SELECT COUNT(*) AS n FROM \$INSTALLS_TABLE_8862 WHERE updated_ms > ? AND instance != ?\""))
+        assertTrue(hive.contains("listOf<Any?>(lastPull, pullMint, nowMs, instanceId, minOf(room, PULL_LIMIT))"))
         assertEquals("hive_runner_rows_8861", HiveRunnerRows8862.ROWS_TABLE_8862)
         val edge = src("engine/truth/HiveEdge8000.kt").substringAfter("suspend fun sync8000")
         assertTrue(edge.indexOf("HiveRunnerRows8862.sync8862(client, instanceId, now)") > edge.indexOf("inherit()"))

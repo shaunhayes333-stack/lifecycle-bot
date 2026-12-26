@@ -243,6 +243,22 @@ object PositionDisplayTruth8078 {
         return acceptLive9499(ts, pos, scope9465, v, now9465, candidatePnlPct, writer)
     }
 
+    private val venueRefresh9743 = HeldRefresh9743()
+
+    // A quiet stream and an occupied sell-quote worker must not put a held curve or pool
+    // behind a route call. Only enqueue a read. The regular quote path validates the answer.
+    private fun refreshVenue9743(mint: String, id: String, now: Long, quote: HeldExitQuote8189.Quote8189?) {
+        val interval = HeldHotMarkAuthority7419.HELD_RESERVE_TOPUP_MS_9512
+        if (quote != null && now - quote.observedAtMs in 0L until interval) return
+        val lot = CanonicalPositionAuthority6441.getPosition(id) ?: return
+        if (!lot.mode.equals("live", true) || lot.mint != mint || lot.positionId != id ||
+            (lot.lifecycle != CanonicalPositionAuthority6441.Lifecycle.OPEN &&
+                lot.lifecycle != CanonicalPositionAuthority6441.Lifecycle.PARTIALLY_CLOSED) ||
+            !com.lifecyclebot.engine.RuntimeModeAuthority.isLive()) return
+        if (venueRefresh9743.claim(mint, id, lot.openedAtMs, lot.remainingQtyRaw, quote?.observedAtMs ?: 0L, now, interval))
+            OnChainDepth8038.requestHeld9512(mint.removePrefix("solana|"), interval)
+    }
+
     // The rapid loop can receive a new sell quote even when the raw price feed
     // is quiet. Feed it through the same basis, jump and checkpoint writer,
     // exactly once per observed quote. No synthetic price or time is supplied.
@@ -250,6 +266,9 @@ object PositionDisplayTruth8078 {
         val pos = ts.position
         val scope = profitScope9465(ts) ?: return null
         val v = view(ts, nowMs)
+        if (v.solanaPosition && pos === ts.position) try {
+            refreshVenue9743(ts.mint, pos.positionId, nowMs, v.heldQuote)
+        } catch (_: Exception) { /* A rejected refresh must not prevent an existing stop or lock. */ }
         if (!v.solanaPosition || !v.canonicalBasis || !v.markVerified || !v.basisOk ||
             !v.pnlPct.isFinite() || v.markAgeMs !in 0L..5_000L || pos !== ts.position ||
             scope != profitScope9465(ts)) return null

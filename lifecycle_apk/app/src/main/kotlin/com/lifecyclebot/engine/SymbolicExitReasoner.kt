@@ -475,20 +475,8 @@ object SymbolicExitReasoner {
         signals["v3_metacognition"] = metaSignal
         totalConviction += metaSignal * 0.06
 
-        // 16. CollectiveIntelligenceAI — Network Consensus (weight: 0.04) — NEW V5.9.212
-        val collectiveSignal = try {
-            if (mint.isNotEmpty()) {
-                when {
-                    com.lifecyclebot.v3.scoring.CollectiveIntelligenceAI.shouldAvoid(mint) -> 0.7
-                    !com.lifecyclebot.v3.scoring.CollectiveIntelligenceAI.hasConsensus(mint) &&
-                        currentPnlPct < 0 -> 0.3
-                    com.lifecyclebot.v3.scoring.CollectiveIntelligenceAI.hasConsensus(mint) -> 0.0
-                    else -> 0.1
-                }
-            } else 0.1
-        } catch (_: Exception) { 0.1 }
-        signals["v3_collective"] = collectiveSignal
-        totalConviction += collectiveSignal * 0.04
+        // Peer consensus cannot supply exit conviction. In particular, missing
+        // peers must not invent a sell signal and bearish agreement is not bullish.
 
         // 17. AITrustNetworkAI — Layer Trust Degradation (weight: 0.03) — NEW V5.9.212
         val trustNetSignal = try {
@@ -788,16 +776,6 @@ object SymbolicExitReasoner {
         try { snap["MomentumPred"]     = MarketRegimeAI.getRegimeConfidence() } catch (_: Exception) { snap["MomentumPred"] = 0.5 }
 
         // V3 — NEW V5.9.212
-        try {
-            val shouldAvoid = if (mint.isNotEmpty()) com.lifecyclebot.v3.scoring.CollectiveIntelligenceAI.shouldAvoid(mint) else false
-            val hasConsensus = if (mint.isNotEmpty()) com.lifecyclebot.v3.scoring.CollectiveIntelligenceAI.hasConsensus(mint) else true
-            snap["CollectiveConsensus"] = when {
-                shouldAvoid    -> 0.0
-                hasConsensus   -> 1.0
-                else           -> 0.5
-            }
-        } catch (_: Exception) { snap["CollectiveConsensus"] = 0.5 }
-
         try {
             val top = com.lifecyclebot.v3.scoring.AITrustNetworkAI.topWeights(5)
             snap["TrustNetAvg"] = if (top.isNotEmpty()) top.map { it.second }.average().coerceIn(0.0, 2.0) / 2.0 else 0.5

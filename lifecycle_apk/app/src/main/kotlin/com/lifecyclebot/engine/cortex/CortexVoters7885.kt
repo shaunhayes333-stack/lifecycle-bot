@@ -777,6 +777,10 @@ object CortexVoters7885 {
                             failures: java.util.concurrent.ConcurrentHashMap<String, java.util.concurrent.atomic.AtomicLong>?,
                             elapsedMs8187: Double = 0.0, core8291: Boolean = false, tally8291: ReadTally8291? = null): Double {
         val v = ALL[i]
+        if (com.lifecyclebot.v3.scoring.HiveEvidence.researchOnly(v.family, v.id)) {
+            tally8291?.let { it.abstained++ }
+            return Double.NaN
+        }
         val avg = readMs[v.id] ?: 0.0
         // V5.0.8291 — a voter seated in this lane is never abstained by the budget: fusion weighs it.
         if (core8291) { tally8291?.let { it.core++ }; return timedRead8187(i, ts, lane, nowMs, failures) }

@@ -732,6 +732,14 @@ object ExecTrace9087 {
             .map { it.confirmedSignature9278 to it.mint } }
     }
 
+    /** Only the signed terminal leg already observed in this process or restored.
+     * No disk load, timestamp approximation or first-send fallback during close. */
+    internal fun uniqueFullExit(mint: String, signature: String): Leg9087? = synchronized(done) {
+        if (mint.isBlank() || signature.isBlank()) return@synchronized null
+        done.singleOrNull { it.side == "SELL" && it.confirmedSignature9278 == signature }
+            ?.takeIf { it.mint == mint && it.partialPosition == null && it.partialOpened == 0L }
+    }
+
     /** A partial and a final sale of one mint can confirm seconds apart. Only the same signed transaction identifies a journal row. */
     fun journalLeg9278(mint: String, side: String, signature: String): Leg9087? {
         if (signature.isBlank()) return null

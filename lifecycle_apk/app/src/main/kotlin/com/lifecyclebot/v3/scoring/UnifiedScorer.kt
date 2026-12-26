@@ -161,27 +161,11 @@ class UnifiedScorer(
         val baseComponents = SignedCap8535.capNegatives(baseComponentsRaw, -5, null) { it.name.lowercase() in softPenaltyNames }
 
         // CollectiveIntelligenceAI — hive mind (was present in build ~1920)
-        val collectiveComponent = try {
-            val insight = CollectiveIntelligenceAI.score(
-                mint = candidate.mint,
-                symbol = candidate.symbol,
-                source = candidate.source.name,
-                liquidityUsd = candidate.liquidityUsd,
-                v3Score = baseComponents.sumOf { it.value },
-                v3Confidence = 70,
-                marketCapUsd = candidate.marketCapUsd,
-                buyPressurePct = candidate.buyPressurePct
-            )
-            ScoreComponent(
-                name = "COLLECTIVE_AI",
-                value = insight.score,
-                reason = "🧠 ${insight.reasoning} (${insight.signal.name}) conf=${insight.confidence}"
-            )
-        } catch (e: Exception) {
-            ScoreComponent(name = "COLLECTIVE_AI", value = 0, reason = "🧠 NO_DATA")
-        }
-
-        val allComponents = baseComponents + collectiveComponent
+        // Record only the current observation. History carries no candidate vote.
+        CollectiveIntelligenceAI.observeCandidate(
+            candidate.mint, marketCapUsd = candidate.marketCapUsd, buyPressurePct = candidate.buyPressurePct
+        )
+        val allComponents = baseComponents
 
         // ═══════════════════════════════════════════════════════════════════
         // V5.9.351 — RESTORE V5.9.344 TWO-SIDED ACCURACY-WEIGHTED SCORING
@@ -204,7 +188,7 @@ class UnifiedScorer(
         // penalty cap but BEFORE meta/behavior/fresh bonuses.
         // ═══════════════════════════════════════════════════════════════════
         val mintScore9553 = usesMintScore9553(candidate)
-        val sealedTrust = if (mintScore9553) SealedLayerTrust.view(ctx.mode.name, candidate.extraString("tradingMode")) else null
+        val sealedTrust = if (mintScore9553) SealedLayerTrust.view(ctx.mode.name, candidate.extraString("tradingMode"))?.forCandidate(candidate.mint) else null
         val weightedComponents = allComponents.map { comp ->
             if (mintScore9553) return@map sealedTrust?.vote(comp, false) ?: comp
             val layerName = try { EducationSubLayerAI.componentNameToLayer(comp.name) } catch (_: Exception) { comp.name }
@@ -307,7 +291,7 @@ class UnifiedScorer(
 
             val metaResult    = MetaCognitionAI.calculateMetaConfidence(predictions)
             val baseTotal     = weightedComponents.sumOf { it.value }
-            val adjustedTotal = MetaCognitionAI.adjustScore(baseTotal, predictions)
+            val adjustedTotal = if (usesMintScore9553(candidate)) baseTotal else MetaCognitionAI.adjustScore(baseTotal, predictions)
             val metaAdjustment = adjustedTotal - baseTotal
             val vetoReason    = MetaCognitionAI.checkVeto(predictions, metaResult.confidence)
 
@@ -465,8 +449,9 @@ class UnifiedScorer(
         fun fluidScale8535(cs: List<ScoreComponent>): List<ScoreComponent> =
             SignedCap8535.scaleGroup(cs, newLayerNegScale, "FLUID") { it.name.lowercase() in newLayerNames }
 
+        val observedV4 = try { CrossTalkFusionEngine.getSnapshot() } catch (_: Exception) { null }
         val v4KillPenalty: Int = try {
-            val snap = CrossTalkFusionEngine.getSnapshot()
+            val snap = observedV4
             when {
                 snap == null -> 0
                 "NO_MEME" in snap.killFlags       -> -15
@@ -570,7 +555,7 @@ class UnifiedScorer(
 
         // AITrustNetworkAI: apply during bootstrap too (needs early data to learn)
         val preBaseComponents = if (usesMintScore9553(candidate)) {
-            val trust = SealedLayerTrust.view(ctx.mode.name, candidate.extraString("tradingMode"))
+            val trust = SealedLayerTrust.view(ctx.mode.name, candidate.extraString("tradingMode"))?.forCandidate(candidate.mint)
             if (trust == null) preTrust else preTrust.mapIndexed { i,c -> trust.vote(c, i >= innerRingScaled.size) }
         } else preTrust.map { c ->
             if (c.value > 0) {
@@ -583,7 +568,7 @@ class UnifiedScorer(
         try { LayerHealthTracker.record(baseComponents) } catch (_: Exception) {}
 
         val v4Component = if (v4KillPenalty != 0) {
-            val snap = try { CrossTalkFusionEngine.getSnapshot() } catch (_: Exception) { null }
+            val snap = observedV4
             val reason = snap?.killFlags?.joinToString(",")?.ifBlank { snap?.globalRiskMode?.name } ?: "V4_SIGNAL"
             ScoreComponent("v4_crosstalk", v4KillPenalty, "🌐 V4: $reason")
         } else null
@@ -604,27 +589,11 @@ class UnifiedScorer(
         // V5.0.8535 §C01 — apportioned to exactly -25 (SignedCap8535); superseded: per-vote `(value * scale).toInt()`.
         val v59123CappedComponents = SignedCap8535.capNegatives(cappedBaseComponents, -25, null) { it.name.lowercase() in v59123LayerNames }
 
-        val collectiveComponent = try {
-            val insight = CollectiveIntelligenceAI.score(
-                mint = candidate.mint,
-                symbol = candidate.symbol,
-                source = candidate.source.name,
-                liquidityUsd = candidate.liquidityUsd,
-                v3Score = v59123CappedComponents.sumOf { it.value },
-                v3Confidence = 70,
-                marketCapUsd = candidate.marketCapUsd,
-                buyPressurePct = candidate.buyPressurePct
-            )
-            ScoreComponent(
-                name = "COLLECTIVE_AI",
-                value = insight.score,
-                reason = "🧠 ${insight.reasoning} (${insight.signal.name}) conf=${insight.confidence}"
-            )
-        } catch (e: Exception) {
-            ScoreComponent(name = "COLLECTIVE_AI", value = 0, reason = "🧠 NO_DATA")
-        }
-
-        val allComponents = v59123CappedComponents + collectiveComponent
+        // Record only the current observation. History carries no candidate vote.
+        CollectiveIntelligenceAI.observeCandidate(
+            candidate.mint, marketCapUsd = candidate.marketCapUsd, buyPressurePct = candidate.buyPressurePct
+        )
+        val allComponents = v59123CappedComponents
 
         return try {
             MetaCognitionAI.recordFromScoreCard(candidate.mint, candidate.symbol, allComponents)
@@ -633,7 +602,7 @@ class UnifiedScorer(
 
             val metaResult     = MetaCognitionAI.calculateMetaConfidence(predictions)
             val baseTotal      = allComponents.sumOf { it.value }
-            val adjustedTotal  = MetaCognitionAI.adjustScore(baseTotal, predictions)
+            val adjustedTotal = if (usesMintScore9553(candidate)) baseTotal else MetaCognitionAI.adjustScore(baseTotal, predictions)
             val metaAdjustment = adjustedTotal - baseTotal
             val vetoReason     = MetaCognitionAI.checkVeto(predictions, metaResult.confidence)
 
@@ -676,7 +645,7 @@ class UnifiedScorer(
             // V5.9.339: Enable approval_memory during bootstrap at reduced weight
             // Old: returned 0/"BOOTSTRAP" → approval pattern memory never fired during 1000 trades
             val (approvalNudgeRaw, approvalReason) = try {
-                EducationSubLayerAI.approvalBoostFor(votesForApproval)
+                if (usesMintScore9553(candidate)) 0 to "No pooled approval" else EducationSubLayerAI.approvalBoostFor(votesForApproval)
             } catch (_: Exception) { 0 to "ERR" }
             val approvalNudge = if (bootstrapBypass) {
                 // Scale approval nudge by bootstrap ramp so it grows as we learn
@@ -688,7 +657,7 @@ class UnifiedScorer(
             val boostedNames = mutableListOf<String>()
             val allComponentsRaw = v59123CappedComponents + metaComponent + behaviorComponent + approvalComponent
             val gatedComponents = allComponentsRaw.map { c ->
-                if (c.value == 0) return@map c
+                if (c.value == 0 || usesMintScore9553(candidate)) return@map c
                 val layerName = EducationSubLayerAI.normalizeComponentName(c.name)
                 val (newVote, mult, status) = try {
                     EducationSubLayerAI.applyMuteBoost(layerName, c.value)
@@ -752,50 +721,9 @@ class UnifiedScorer(
                 }
             } catch (_: Exception) { null }  // fail-open: arb never blocks or penalises
 
-            // ─── PHASE 14: HIVE-MIND NETWORK SIGNAL — SOFT SIGNAL (V5.9.1287) ──
-            // The collective-learning download path populates a per-mint signal
-            // cache from OTHER instances (MEGA_WINNER / HOT_TOKEN / AVOID), but
-            // nothing read it at meme-scoring time — the hive was upload-only here.
-            // Fold the peer conviction in as a bounded signed nudge. Fail-open.
-            val hiveComponent: ScoreComponent? = try {
-                val boost = com.lifecyclebot.v3.scoring.CollectiveIntelligenceAI
-                    .networkBoostForMint(candidate.mint)
-                if (boost == 0) null
-                else ScoreComponent(
-                    name = "hive_signal",
-                    value = boost,
-                    reason = "HIVE peer-instance conviction ($boost)"
-                )
-            } catch (_: Exception) { null }
-
-            // ─── PHASE 15: COMMUNITY PATTERN WEIGHT — SOFT SIGNAL (V5.9.1287) ──
-            // CloudLearningSync downloads community pattern multipliers (opt-in,
-            // on by default) but getCommunityPatternMultiplier had ZERO consumers.
-            // Apply it as a small signed nudge keyed on this candidate's lane
-            // pattern, so crowd-validated patterns lift and crowd-flagged ones
-            // fade. Multiplier ~1.0 = neutral. Bounded ±6, fail-open.
-            val communityComponent: ScoreComponent? = try {
-                val laneKey = candidate.extraString("tradingMode").ifBlank { "STANDARD" }
-                val mult = com.lifecyclebot.engine.CloudLearningSync
-                    .getCommunityPatternMultiplier(laneKey)
-                val nudge = ((mult - 1.0) * 12.0).toInt().coerceIn(-6, 6)
-                if (nudge == 0) null
-                else ScoreComponent(
-                    name = "community_weight",
-                    value = nudge,
-                    reason = "COMMUNITY $laneKey ×${"%.2f".format(mult)} ($nudge)"
-                )
-            } catch (_: Exception) { null }
-
+            // Don't introduce the same peer signal again after the education gate.
+            // A community-wide multiplier is also not an observation of this mint.
             var extras = gatedComponents
-            if (communityComponent != null) {
-                extras = extras + communityComponent
-                Log.i("UnifiedScorer", "🌐 COMMUNITY[SOFT] ${candidate.symbol} ${if (communityComponent.value>0) "+" else ""}${communityComponent.value} ${communityComponent.reason}")
-            }
-            if (hiveComponent != null) {
-                extras = extras + hiveComponent
-                Log.i("UnifiedScorer", "🐝 HIVE[SOFT] ${candidate.symbol} ${if (hiveComponent.value>0) "+" else ""}${hiveComponent.value} ${hiveComponent.reason}")
-            }
             if (bandComponent != null) {
                 extras = extras + bandComponent
                 Log.i("UnifiedScorer", "🎯 BAND[SOFT] ${candidate.symbol} ${if (bandComponent.value>0) "+" else ""}${bandComponent.value} ${bandComponent.reason}")
@@ -984,7 +912,7 @@ class UnifiedScorer(
         // Minimum samples=20 inner / 50 outer before any adjustment (per
         // AITrustNetworkAI's existing two-tier rule).
         val mintScore9553 = usesMintScore9553(candidate)
-        val sealedTrust = if (mintScore9553) SealedLayerTrust.view(ctx.mode.name, candidate.extraString("tradingMode")) else null
+        val sealedTrust = if (mintScore9553) SealedLayerTrust.view(ctx.mode.name, candidate.extraString("tradingMode"))?.forCandidate(candidate.mint) else null
         fun symmetricTrust(c: ScoreComponent, isOuter: Boolean): ScoreComponent {
             if (mintScore9553) return sealedTrust?.vote(c, isOuter) ?: c
             if (c.value == 0) return c
@@ -1083,8 +1011,9 @@ class UnifiedScorer(
         val phase6Outer = SignedCap8535.capNegatives(phase4Outer, -10, "OUTERCAP") { true }
 
         // ─── PHASE 7: V4 CROSSTALK (MODERN, penalties halved per doctrine #86) ───
+        val observedV4 = try { CrossTalkFusionEngine.getSnapshot() } catch (_: Exception) { null }
         val v4Penalty: Int = try {
-            val snap = CrossTalkFusionEngine.getSnapshot()
+            val snap = observedV4
             when {
                 snap == null -> 0
                 "NO_MEME" in snap.killFlags        -> -8   // was -15
@@ -1095,34 +1024,18 @@ class UnifiedScorer(
             }
         } catch (_: Exception) { 0 }
         val v4Component: ScoreComponent? = if (v4Penalty != 0) {
-            val snap = try { CrossTalkFusionEngine.getSnapshot() } catch (_: Exception) { null }
+            val snap = observedV4
             val reason = snap?.killFlags?.joinToString(",")?.ifBlank { snap?.globalRiskMode?.name } ?: "V4_SIGNAL"
             ScoreComponent("v4_crosstalk", v4Penalty, "🌐 V4: $reason | SOFT")
         } else null
 
         // ─── PHASE 8: COLLECTIVE INTELLIGENCE (hive mind) ───────────────────
-        val collectiveComp = try {
-            val insight = CollectiveIntelligenceAI.score(
-                mint = candidate.mint,
-                symbol = candidate.symbol,
-                source = candidate.source.name,
-                liquidityUsd = candidate.liquidityUsd,
-                v3Score = (phase5Classic + phase6Outer).sumOf { it.value },
-                v3Confidence = 70,
-                marketCapUsd = candidate.marketCapUsd,
-                buyPressurePct = candidate.buyPressurePct,
-            )
-            ScoreComponent(
-                name = "COLLECTIVE_AI",
-                value = insight.score,
-                reason = "🧠 ${insight.reasoning} (${insight.signal.name}) conf=${insight.confidence}"
-            )
-        } catch (_: Exception) {
-            ScoreComponent(name = "COLLECTIVE_AI", value = 0, reason = "🧠 NO_DATA")
-        }
-
+        // Record only the current observation. History carries no candidate vote.
+        CollectiveIntelligenceAI.observeCandidate(
+            candidate.mint, marketCapUsd = candidate.marketCapUsd, buyPressurePct = candidate.buyPressurePct
+        )
         // Layer health tracking (UI/diagnostics only)
-        val allBase = phase5Classic + phase6Outer + (if (v4Component != null) listOf(v4Component) else emptyList()) + collectiveComp
+        val allBase = phase5Classic + phase6Outer + (if (v4Component != null) listOf(v4Component) else emptyList())
         try { LayerHealthTracker.record(allBase) } catch (_: Exception) {}
 
         return try {
@@ -1131,7 +1044,7 @@ class UnifiedScorer(
             val predictions = MetaCognitionAI.predictionsFromComponents8527(allBase)
             val metaResult     = MetaCognitionAI.calculateMetaConfidence(predictions)
             val baseTotal      = allBase.sumOf { it.value }
-            val adjustedTotal  = MetaCognitionAI.adjustScore(baseTotal, predictions)
+            val adjustedTotal = if (usesMintScore9553(candidate)) baseTotal else MetaCognitionAI.adjustScore(baseTotal, predictions)
             val metaAdjustment = adjustedTotal - baseTotal
             val vetoReason     = MetaCognitionAI.checkVeto(predictions, metaResult.confidence)
 
@@ -1171,7 +1084,7 @@ class UnifiedScorer(
             val votesForApproval = (allBase + metaComponent + behaviorComponent)
                 .associate { it.name to it.value }
             val (approvalRaw, approvalReason) = try {
-                EducationSubLayerAI.approvalBoostFor(votesForApproval)
+                if (usesMintScore9553(candidate)) 0 to "No pooled approval" else EducationSubLayerAI.approvalBoostFor(votesForApproval)
             } catch (_: Exception) { 0 to "ERR" }
             val approvalScaled = if (bootstrapBypass) {
                 (approvalRaw * BootstrapAdaptiveEngine.getBootstrapRamp()).toInt()
@@ -1193,7 +1106,7 @@ class UnifiedScorer(
             val boostedNames = mutableListOf<String>()
             val allBeforeGate = allBase + metaComponent + behaviorComponent + approvalComponent
             val gatedComponents = allBeforeGate.map { c ->
-                if (c.value == 0) return@map c
+                if (c.value == 0 || usesMintScore9553(candidate)) return@map c
                 val layerName = EducationSubLayerAI.normalizeComponentName(c.name)
                 val (newVote, mult, status) = try {
                     EducationSubLayerAI.applyMuteBoost(layerName, c.value)

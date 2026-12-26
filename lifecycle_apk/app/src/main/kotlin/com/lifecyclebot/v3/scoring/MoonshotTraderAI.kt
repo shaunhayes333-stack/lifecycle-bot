@@ -258,6 +258,8 @@ object MoonshotTraderAI {
         val avgEntryMcap: Double,
         val lastUpdate: Long,
         val confidence: Double,
+        val reportId: Long,
+        val expiresAt: Long,
     )
     
     enum class ExitSignal {
@@ -438,12 +440,7 @@ object MoonshotTraderAI {
 
     internal fun rugcheckPenalty8528(score: Int): Int = com.lifecyclebot.engine.truth.RugCheckContract8535.penalty8535(score)
 
-    private fun detectSpaceMode(marketCapUsd: Double, isCollectiveWinner: Boolean = false): SpaceMode {
-        // Collective winners get JUPITER mode regardless of mcap
-        if (isCollectiveWinner && marketCapUsd >= 5_000_000.0) {
-            return SpaceMode.JUPITER
-        }
-        
+    private fun detectSpaceMode(marketCapUsd: Double): SpaceMode {
         return when {
             marketCapUsd >= 2_000_000.0 -> SpaceMode.JUPITER
             marketCapUsd >= 500_000.0 -> SpaceMode.MARS
@@ -582,18 +579,13 @@ object MoonshotTraderAI {
         // Soft-scoring branches downstream still penalise weak setups.
         // ── END HARD GATES (NOW REMOVED) ────────────────────────────────────────
         
-        // ─── DETECT IF COLLECTIVE WINNER ───
-        val isCollective = collectiveWinners.containsKey(mint)
-        val collectiveBonus = if (isCollective) {
-            val winner = collectiveWinners[mint]!!
-            (winner.confidence * 20).toInt()  // Up to +20 bonus from collective
-        } else 0
-        
+        // Peer reports have no lot receipts or live provenance. They cannot
+        // supply this candidate's score, promotion flag or space mode.
         // ─── SCORING ───
         var score = -rugcheckPenalty8528(rugcheckScore)
         
         // Market cap bonus - sweet spots by mode
-        val mode = detectSpaceMode(marketCapUsd, isCollective)
+        val mode = detectSpaceMode(marketCapUsd)
         val mcapScore = when (mode) {
             SpaceMode.ORBITAL -> if (marketCapUsd in 10_000.0..400_000.0) 25 else 18  // V5.9.1307: extend sweet spot DOWN to $10K (earliest gems = most upside)
             SpaceMode.LUNAR -> if (marketCapUsd in 700_000.0..1_500_000.0) 22 else 15
@@ -644,22 +636,8 @@ object MoonshotTraderAI {
         val saturation8535 = SaturationPenalty8535.moonshot8535(buyPressurePct, phase)
         score -= saturation8535
 
-        // V3 score integration (use V3's intelligence)
-        val v3Score = when {
-            v3EntryScore > 90 -> 15
-            v3EntryScore > 80 -> 12
-            v3EntryScore > 70 -> 8
-            v3EntryScore > 60 -> 5
-            else -> 0
-        }
-        score += v3Score
-        
-        // V5.0.7555 — bridge passes LaunchPhaseAuthority7401 enum names.
-        // Score the actual canonical lifecycle instead of stale textual labels.
-        // Moonshot wants pre/early expansion; fade/unknown never receive free
-        // bullish points.
-        // V5.0.8555 §LANE_SWEEP — superseded PRE_IGNITION +15 / IGNITION +12 / EXPANDING +7: the launch / breakout stages lost
-        // 22-28 % at 5 minutes for MOONSHOT (BASE +20.7 %); the phase no longer buys points, a fade still costs them.
+        // The unversioned V3 composite cannot establish additional independent
+        // evidence after its volume and pressure components. Keep the phase penalty.
         val phaseScore = when (phase.trim().uppercase()) {
             "PRE_IGNITION", "IGNITION", "EXPANDING" -> 0
             "POST_PUMP_FADE" -> -10
@@ -667,70 +645,10 @@ object MoonshotTraderAI {
             else -> 0
         }
         score += phaseScore
-        
-        // Collective intelligence bonus
-        score += collectiveBonus
 
-        // V5.9.404 — SYMBOLIC LAYER: NarrativeAI + CultMomentumAI.
-        // Memecoins are linguistic objects — the symbol *is* the alpha.
-        // We add a deterministic bonus when the symbol/name maps to a known
-        // memetic cluster (frog/dog/cat/political/AI-theme/cult/rocket/etc),
-        // and a further bonus when that cluster is "alive" (≥2 fires in the
-        // last hour). These are additive and never subtract — the bot leans
-        // into running narratives but a non-meme symbol still scores normally.
-        val narrative = try { MemeNarrativeAI.detect(symbol = symbol, name = symbol) } catch (_: Throwable) { null }
-        val rawNarrativeBonus = narrative?.baseBonus ?: 0
-        val cultBonus = try { CultMomentumAI.bonusFor(narrative?.cluster ?: MemeNarrativeAI.Cluster.UNKNOWN) } catch (_: Throwable) { 0 }
-        // V5.9.618 — closed feedback loop: scale narrative bonus by the cluster's
-        // proven win-rate (≥30 trades). Fail-open before then; net effect at low
-        // sample size is unchanged. This finally consumes the per-cluster WR data
-        // MemeNarrativeAI has been collecting since V5.9.404.
-        val clusterMult = try { MemeNarrativeAI.getClusterMultiplier(narrative?.cluster ?: MemeNarrativeAI.Cluster.UNKNOWN) } catch (_: Throwable) { 1.0 }
-        val narrativeBonus = (rawNarrativeBonus * clusterMult).toInt()
-        if (narrativeBonus > 0 || cultBonus > 0) {
-            ErrorLogger.info(TAG, "${narrative?.cluster?.emoji ?: ""} ${symbol} narrative=${narrativeBonus} (raw=${rawNarrativeBonus} ×${"%.2f".format(clusterMult)}) cult=${cultBonus} (kw=${narrative?.matchedKeyword})")
-        }
-        score += narrativeBonus + cultBonus
-        // Stash the cluster on the position later via addPosition (read by closePosition)
-
-        // ═══════════════════════════════════════════════════════════════════
-        // V5.9.932 — HARVARD BRAIN PATTERN MEMORY (Pass 2: Moonshot lane).
-        //
-        // Replicates the V5.9.927-928 ShitCoin wiring. The Harvard brain
-        // (EducationSubLayerAI) maintains a cross-trade pattern memory of
-        // which feature signatures have historically won vs lost — but
-        // only UnifiedScorer + ShitCoinTraderAI consumed it pre-932.
-        //
-        // Moonshot wins are the bot's biggest hitters (500%+ runs); having
-        // them re-decide from base scoring every time while their own past
-        // winning signatures sat unused in approvalPatterns was the second
-        // biggest dropped-AGI gap. This closes it.
-        //
-        // Bounded: Harvard's own [-4, +10] clamp. Fail-open per FDG doctrine.
-        // ═══════════════════════════════════════════════════════════════════
-        try {
-            val harvardSig = mapOf(
-                "MOONSHOT_TRADER"  to score.coerceIn(0, 100),
-                "MCAP"             to mcapScore,
-                "LIQUIDITY"        to liqScore,
-                "VOLUME"           to volScore,
-                "BUY_PRESSURE"     to buyScore,
-                "V3_SCORE"         to v3Score,
-                "PHASE"            to phaseScore,
-                "NARRATIVE"        to narrativeBonus,
-                "CULT"             to cultBonus,
-            ).filterValues { it > 0 }
-            val (harvardNudge, harvardReason) = com.lifecyclebot.v3.scoring.EducationSubLayerAI.approvalBoostFor(harvardSig)
-            if (harvardNudge != 0) {
-                score = (score + harvardNudge).coerceAtLeast(0)
-                ErrorLogger.debug(TAG, "🎓 HARVARD PATTERN MEMORY: nudge=${if (harvardNudge >= 0) "+" else ""}$harvardNudge | $harvardReason → score=$score")
-            }
-            val harvardComponents = harvardSig.map { (k, v) ->
-                ScoreComponent(name = k, value = v, reason = "moonshot_harvard")
-            }
-            com.lifecyclebot.v3.scoring.EducationSubLayerAI.recordEntryScores(mint, harvardComponents)
-        } catch (_: Throwable) { /* fail-open per FDG doctrine */ }
-
+        // This call also runs during unselected specialist probes. It has no
+        // sealed attempt and cannot overwrite the selected entry's lesson.
+        // The bound hunter trace follows the actual execution intent instead.
         // Minimum threshold — fluid by learning + paper mode
         // V5.9.404 — restored build #1941-era permissiveness. The bootstrap
         // floor of 30 (V5.9.235) was strangling fresh-launch entries that
@@ -775,13 +693,10 @@ object MoonshotTraderAI {
         // V5.0.7791 — dedicated early-runner evidence reaches the native brain before ownership.
         val earlyHunter7791 = try {
             val ts=com.lifecyclebot.engine.BotService.status.tokens[mint]
-            if(ts!=null){
-                val sc=setOf(ts.source,ts.lastPriceSource,ts.lastPriceDex).map{it.trim()}.filter{it.isNotBlank()&&!it.equals("UNKNOWN",true)}.size.coerceAtLeast(1)
-                val pr=(ts.lastBuyPressurePct+ts.lastSellPressurePct).coerceAtLeast(1.0)
-                val buys=((ts.lastBuyPressurePct/pr)*10.0).toInt().coerceAtLeast(0)
-                val sells=((ts.lastSellPressurePct/pr)*10.0).toInt().coerceAtLeast(0)
+            if(ts != null && ts.mint == mint){
+                // Feed names, dex labels and discovery sources do not prove distinct observations.
                 val safe=ts.safety.freezeAuthorityDisabled==true&&ts.safety.mintAuthorityDisabled==true&&ts.safety.tier!=com.lifecyclebot.engine.SafetyTier.HARD_BLOCK
-                val holders7798=(ts.history.lastOrNull()?.holderCount?:0).coerceAtLeast(ts.peakHolderCount)
+                val holders7798 = if (ts.holderDataResolved) ts.history.lastOrNull()?.holderCount ?: 0 else 0
                 val top7798=ts.topHolderPct?:ts.safety.topHolderPct
                 val launch7798=try{com.lifecyclebot.engine.truth.LaunchPhaseAuthority7401.snapshot(ts)}catch(_:Throwable){null}
                 val smart7798=launch7798?.smartMoneyBuyers60s?:try{com.lifecyclebot.engine.truth.SmartMoneyFeed6394.smartMoneyBuysLast60s(mint)}catch(_:Throwable){0}
@@ -796,17 +711,20 @@ object MoonshotTraderAI {
                 }catch(_:Throwable){0.0}
                 com.lifecyclebot.engine.truth.EarlyMoonshotHunter6415.scoreCandidate(
                     mint=mint,symbol=symbol,mcapUsd=marketCapUsd,liquidityUsd=liquidityObserved7389,
-                    vol1hUsd=ts.tokenMap.volume1hUsd?:0.0,sourceCount=sc,
-                    buysLastWindow=launch7798?.buyTx60s?:buys,sellsLastWindow=launch7798?.sellTx60s?:sells,
-                    rugSafetyConfirmed=safe,holderCount=holders7798,holderGrowthPct=ts.holderGrowthRate,
+                    vol1hUsd=ts.tokenMap.volume1hUsd ?: Double.NaN, sourceCount=0,
+                    buysLastWindow=launch7798?.buyTxKnown8136 ?: -1,
+                    sellsLastWindow=launch7798?.sellTx60s ?: -1,
+                    rugSafetyConfirmed=safe,holderCount=holders7798,holderGrowthPct=if (ts.holderDataResolved || ts.holderGrowthRate < 0.0) ts.holderGrowthRate else Double.NaN,
                     topHolderPct=top7798,smartMoneyBuys60s=smart7798,
-                    distinctBuyers60s=launch7798?.distinctBuyers60s?:0,
+                    distinctBuyers60s=launch7798?.distinctBuyers60s?.takeIf { it == launch7798?.buyersKnown8136 } ?: -1,
                     largestBuyerSharePct60s=launch7798?.largestBuyerSharePct60s?:-1.0,
                     top3BuyerSharePct60s=launch7798?.top3BuyerSharePct60s?:-1.0,
                     momentumScore=momentum7798,bundleRisk=ts.safety.bundleRisk,
                     firstBlockSupplyPct=ts.safety.firstBlockSupplyPct,
                     devSelling=devSelling7798||(launch7798?.devSellTx60s?:0)>0,
-                    socialVelocityScore=social7798,emitTelemetry=false
+                    socialVelocityScore=social7798,emitTelemetry=false, nativeLane=true,
+                    pressureAlreadyCounted=buyScore > 0 || saturation8535 > 0,
+                    volumeAlreadyCounted=volScore > 0
                 )
             } else null
         } catch (_:Throwable){null}
@@ -816,31 +734,16 @@ object MoonshotTraderAI {
             else->0
         }
         if(hunterLift7791>0){score=(score+hunterLift7791).coerceAtMost(150);try{com.lifecyclebot.engine.PipelineHealthCollector.labelInc("MOONSHOT_EARLY_HUNTER_NATIVE_LIFT_7791_"+(earlyHunter7791?.tier?.name?:"NONE"))}catch(_:Throwable){}}
-        // V5.0.4128 — PATTERN GOLDEN GOOSE. Sharp asymmetric bias from
-        // TokenWinMemory pattern data (e.g. theme_space 82% WR n=75 = GOLD;
-        // theme_musk 0% WR n=11 = TOXIC). Bias is applied to the SCORE
-        // itself (additive, ±35 bounded) so a marginal gold-pattern token
-        // can clear the floor and a strong-but-toxic token gets pushed
-        // below. Catastrophic verdict (n≥15, WR≤5%) → hard reject.
-        val gooseEdge = try { com.lifecyclebot.engine.PatternGoldenGoose.edge("", symbol) } catch (_: Throwable) { null }
-        val moonshotPatternSizeMult7791=1.0
-        if(gooseEdge?.verdict==com.lifecyclebot.engine.TokenWinMemory.Verdict.CATASTROPHIC){
-            // V5.0.9727 (R194) — other coins with a like name lost: counted, never a mark or a size cut on this coin
-            try{com.lifecyclebot.engine.PipelineHealthCollector.labelInc("MOONSHOT_PATTERN_CATASTROPHIC_RECORD_ONLY_9727")}catch(_:Throwable){}
-        }else{
-            val gooseBias=com.lifecyclebot.engine.truth.LearntBars9515.groupNudge9727(gooseEdge?.scoreBias?:0)
-            if(gooseBias!=0)score=(score+gooseBias).coerceAtLeast(0)
-        }
+        // A profitable name pattern on other mints cannot award this one points.
         // V5.0.9515 — the learnt floor binds; the lane win-rate nudges may lower it, never raise it (LearntBars9515)
         val nudgedMinScore9515 = (maxOf(minScore, wrFloor) + personalityFloorBias + moonshotAdaptiveBias).coerceAtLeast(0)
         val effectiveMinScore = com.lifecyclebot.engine.truth.LearntBars9515.scoreBar9515(maxOf(minScore, wrFloor), personalityFloorBias + moonshotAdaptiveBias)
         try { com.lifecyclebot.engine.truth.LearntBars9515.noteScore9515(score, effectiveMinScore, nudgedMinScore9515) } catch (_: Throwable) {}
         if (score < effectiveMinScore) {
             val gateTag = try { com.lifecyclebot.engine.MoonshotAdaptiveGate.phaseTag() } catch (_: Throwable) { "gate_off" }
-            val gooseTag = gooseEdge?.tag ?: "no_goose"
             val tag = if (wrFloor > 0 && score < wrFloor) "wr_recovery_score_floor" else "score"
             return MoonshotScore(false, score, 0.0,
-                "${tag}_${score}_below_${effectiveMinScore}_(base=${minScore}_wr=${wrFloor}_gate=${gateTag}_goose=${gooseTag})",
+                "${tag}_${score}_below_${effectiveMinScore}_(base=${minScore}_wr=${wrFloor}_gate=${gateTag})",
                 effectiveFloor8535 = effectiveMinScore)
         }
 
@@ -857,7 +760,7 @@ object MoonshotTraderAI {
         }
         
         // Calculate confidence
-        val confidence = min(100.0, (score.toDouble() / 120) * 100 + (v3Confidence * 0.2))
+        val confidence = (score.toDouble() / 120 * 100).coerceIn(0.0, 100.0)
         
         // Position sizing based on score and mode
         val baseSize = when (mode) {
@@ -914,7 +817,7 @@ object MoonshotTraderAI {
             }
         } catch (_: Throwable) { /* fail-open per FDG doctrine */ }
 
-        var sizeSol = min(baseSizeAdj * behaviorSizeMult * behaviorGradeMult * moonshotExpectancySoftSize4317 * moonshotPatternSizeMult7791, MAX_POSITION_SOL)
+        var sizeSol = min(baseSizeAdj * behaviorSizeMult * behaviorGradeMult * moonshotExpectancySoftSize4317, MAX_POSITION_SOL)
 
         // V5.9.1455 — CALIBRATION SIZE SHAPE (parity with Quality/BlueChip/Manip/etc).
         // Moonshot had shouldReject but NOT the graduated calibrationSizeMult, so
@@ -934,13 +837,11 @@ object MoonshotTraderAI {
         try {
             val edgeCard4326 = com.lifecyclebot.engine.UltimateEdgeEngine.cached(mint, "MOONSHOT")
             if (edgeCard4326 != null) {
-                // V5.0.7112 — accept the graph's negative verdict too.
-                val edgeBias4326 = edgeCard4326.scoreBias.coerceIn(-5, 5)
-                if (edgeBias4326 != 0) score = (score + edgeBias4326).coerceAtLeast(0)
+                // Do not rewrite the score after eligibility, confidence and grading.
                 val edgeSize4326 = edgeCard4326.sizeMult.coerceIn(0.90, 1.08)
                 sizeSol = (sizeSol * edgeSize4326).coerceAtLeast(0.01)
                 if (edgeSize4326 != 1.0) {
-                    ErrorLogger.debug(TAG, "🚀🧠 ULTIMATE_EDGE_MOONSHOT_CACHE_SHAPE_4326: $symbol score+$edgeBias4326 size×${edgeSize4326.fmt(3)} ${edgeCard4326.semanticReason.take(90)}")
+                    ErrorLogger.debug(TAG, "🚀🧠 ULTIMATE_EDGE_MOONSHOT_CACHE_SHAPE_4326: $symbol size×${edgeSize4326.fmt(3)} ${edgeCard4326.semanticReason.take(90)}")
                 }
             }
         } catch (_: Throwable) { /* fail-open cache read */ }
@@ -1020,7 +921,7 @@ object MoonshotTraderAI {
             takeProfitPct = fluidTp,
             stopLossPct = clampedSl,  // V5.9.235: hard floor applied
             spaceMode = mode,
-            isCollectiveBoost = isCollective,
+            isCollectiveBoost = false,
         )
     }
     
@@ -1134,48 +1035,27 @@ object MoonshotTraderAI {
     // COLLECTIVE LEARNING INTEGRATION
     // ═══════════════════════════════════════════════════════════════════════════
     
-    /**
-     * Called when a raw, sanitized 10x+ (>= +900%) trade is reported from the
-     * collective network. avgEntryMcap may be 0.0 when the peer signal schema
-     * does not carry entry market cap; that value is retained as UNKNOWN and is
-     * not used to manufacture scoring evidence.
-     */
-    fun recordCollectiveWinner(
-        mint: String,
-        symbol: String,
-        peakGainPct: Double,
-        networkTraders: Int,
-        avgEntryMcap: Double,
-        confidence: Double,
-    ) {
-        collectiveWinners[mint] = CollectiveWinner(
-            mint = mint,
-            symbol = symbol,
-            peakGainPct = peakGainPct,
-            networkTraders = networkTraders,
-            avgEntryMcap = avgEntryMcap,
-            lastUpdate = System.currentTimeMillis(),
-            confidence = confidence,
-        )
-        
-        ErrorLogger.info(TAG, "🪐 COLLECTIVE WINNER: $symbol | " +
-            "+${peakGainPct.toInt()}% peak | $networkTraders traders | " +
-            "conf=${(confidence * 100).toInt()}%")
+    /** Research only. Re-reading a peer row never renews its clock. */
+    internal fun recordCollectiveWinner(
+        mint: String, symbol: String, peakGainPct: Double, networkTraders: Int,
+        avgEntryMcap: Double, confidence: Double, reportId: Long, reportedAt: Long, expiresAt: Long,
+    ): Boolean {
+        if (reportId <= 0 || !HiveEvidence.current(reportedAt, expiresAt, System.currentTimeMillis())) return false
+        val row = CollectiveWinner(mint, symbol, peakGainPct, networkTraders, avgEntryMcap,
+            reportedAt, confidence, reportId, expiresAt)
+        return collectiveWinners.put(mint, row) != row
     }
-    
-    /**
-     * Check if a token is a collective winner
-     */
-    fun isCollectiveWinner(mint: String): Boolean = collectiveWinners.containsKey(mint)
-    
-    /**
-     * Clean old collective winners (older than 24h)
-     */
+
+    fun isCollectiveWinner(mint: String): Boolean {
+        val row = collectiveWinners[mint] ?: return false
+        return HiveEvidence.current(row.lastUpdate, row.expiresAt, System.currentTimeMillis()) &&
+            CollectiveIntelligenceAI.matchesReport(mint, row.reportId, row.lastUpdate)
+    }
+
     fun cleanCollectiveWinners() {
-        val cutoff = System.currentTimeMillis() - 24 * 60 * 60 * 1000
-        collectiveWinners.entries.removeIf { it.value.lastUpdate < cutoff }
+        collectiveWinners.keys.removeIf { !isCollectiveWinner(it) }
     }
-    
+
     // ═══════════════════════════════════════════════════════════════════════════
     // POSITION MANAGEMENT
     // ═══════════════════════════════════════════════════════════════════════════

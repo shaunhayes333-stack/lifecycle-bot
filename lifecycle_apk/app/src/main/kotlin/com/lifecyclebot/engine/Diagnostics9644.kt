@@ -23,6 +23,11 @@ internal object Diagnostics9644 {
         }
     }
 
+    // Stop traversal when the stored prefix is complete. One signal per call, no shared exception state.
+    private class PrefixComplete : RuntimeException() {
+        override fun fillInStackTrace(): Throwable = this
+    }
+
     /** SQLite stores the first 2,000 UTF-16 units. Avoid buffering the discarded tail. */
     fun stackPrefix(error: Throwable): String {
         val prefix = StringBuilder(512)
@@ -30,15 +35,21 @@ internal object Diagnostics9644 {
             override fun write(str: String, off: Int, len: Int) {
                 val n = minOf(2000 - prefix.length, len)
                 if (n > 0) prefix.append(str, off, off + n)
+                if (prefix.length == 2000) throw PrefixComplete()
             }
             override fun write(buf: CharArray, off: Int, len: Int) {
                 val n = minOf(2000 - prefix.length, len)
                 if (n > 0) prefix.append(buf, off, n)
+                if (prefix.length == 2000) throw PrefixComplete()
             }
             override fun flush() = Unit
             override fun close() = Unit
         }
-        PrintWriter(sink).use { error.printStackTrace(it) }
+        try {
+            PrintWriter(sink).use { error.printStackTrace(it) }
+        } catch (_: PrefixComplete) {
+            check(prefix.length == 2000)
+        }
         return prefix.toString()
     }
 }
