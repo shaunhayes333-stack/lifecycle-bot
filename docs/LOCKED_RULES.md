@@ -936,3 +936,11 @@ Downside: more small reads while a node is slow. Without a receipt in 12 s the o
 Owner, 26 December 2026 18:33: "fix it", of "ˣFly's stop took 113 seconds to land". The blockhash is asked of several nodes beside each other, a slow read keeps its answer, one read in the last 20 s is used when a new one is not there, and one is kept at hand while a live coin is held. A sale without one says so and its coin is offered to the fast route again in 2 s.
 
 Downside: a transaction may carry a blockhash up to 20 s old and so has about 40 s to land.
+
+## R232. A live buy needs a live yes
+
+Owner, 27 December 2026 01:11: "maintain the good behaviour, while eliminating the bad behaviour it keeps repeating", "i want proper fixes"; 26 December 2026 00:31: "I want you to change any rule costing money." A LIVE buy of a meme coin goes on only when its own live admission says ADMIT. A refusal is obeyed whether or not it is marked specific, an admission that could not be read is LIVE_ADMISSION_UNREAD_9746, and a coin on a confirmed run or with a measured edge may answer only its unread flow or stage: every later check still reads it.
+
+Downside: fewer live buys. It closes the ways round the checks; it does not show a profit.
+
+Changed only with a backtest and the owner's word.

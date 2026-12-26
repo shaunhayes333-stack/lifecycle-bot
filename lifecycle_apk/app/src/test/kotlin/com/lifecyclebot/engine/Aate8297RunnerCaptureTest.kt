@@ -102,7 +102,8 @@ class Aate8297RunnerCaptureTest {
 
     @Test fun wiredIntoTheLiveDoorTheEscalationTheCycleAndTheReport() {
         val door = src("engine/truth/LiveEdgeGate7877.kt")
-        assertTrue(door.contains("when (RunnerDefer8297.terminalFor8297(ts, admission8136, nowMs) {"))
+        // V5.0.9746 — a live meme coin is no longer released past its admission: its run answers the unread flow inside it (Aate9746LiveYesTest).
+        assertTrue(door.contains("when (if (liveMeme9746) admission8136?.terminal else RunnerDefer8297.terminalFor8297(ts, admission8136, nowMs) {"))
         // V5.0.8399 — the candidate's own measured edge / lifecycle runner ticket passes the optional-only deferral too (P1 precedence).
         assertTrue(door.contains("measuredEdge8060(ts, l8059, nowMs, candidateVersion, paper) || (try { com.lifecyclebot.engine.RunnerTicket8073.admits8073(ts, nowMs) } catch (_: Throwable) { false })"))
         val measured = door.substringAfter("private fun measuredEdge8060(").substringBefore("// ── V5.0.7994")

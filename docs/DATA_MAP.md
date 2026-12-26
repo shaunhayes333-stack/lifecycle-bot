@@ -11981,3 +11981,21 @@ Coins newly named, from the 272 of them whose later path was followed: Bw98Kuim 
 
 Downside: more curve coins reach the later doors, losers among them. Not changed: the lane playbooks' own setups, which still answer DATA_INCOMPLETE when volume acceleration, launch tape or momentum was not read (SHITCOIN: 1,692 of 13,288 checks). Not run on a phone.
 
+
+## 5.0.9746. A live buy needs a live yes (R232)
+
+Owner, 27 December 2026 01:11: "maintain the good behaviour, while eliminating the bad behaviour it keeps repeating", "i want proper fixes"; 26 December 2026 00:31: "I want you to change any rule costing money."
+
+**A live yes.** Before: the live gate (`LiveEdgeGate7877`) stopped a coin only on a refusal marked specific. `LIFE_LOOKUP_9603`, the wait for a coin's own history, is not, so the coin went on and was bought. A coin on a run ticket whose flow was unread had its whole admission dropped (`RunnerDefer8297`), so nothing after that read was asked. After: `liveNo9746` answers first. A refusal is a no, an unread admission is a no, and the run or measured edge answers the unread flow or stage inside `decide8136`, where the chart, the losing records, the cost and the launch checks still read the coin. A coin that waited for its history is judged when the history lands (`CoinLife9603.judgeAgain9746`), once a coin, instead of on its next scheduled pass. Crypto and paper are unchanged.
+
+Evidence, coin by coin: In his three reports of 25 to 27 December, three live buys carry no live admission: HOPE -18.8 %, HODL (Hh3oTa) -4.6 %, 4o8bsh -5.2 %. HODL was bought 0.4 s after its own chart read said no buyers. The two chart rules this stops a coin from walking past, no buyers and sellers ahead, were re-read on the trades made after they were written (26 December on): 11 trades, 1 won, -0.055 SOL.
+
+**A stop that waited 305 seconds.** POP (2JEc4y, 26 December) was triggered at -1.9 % and booked at -21.5 %. Its row had been rebuilt from the wallet before the buy was on the books, so it had no id, and an owner was only looked for while the row was empty. The sale was refused for a blank id at 0.2 s and 32 s. `HeldLotOwner9703.nameRow9746` asks again on every sale of a live row without an id, from the wallet's own quantity, by the 9703 rule: one lot, the same quantity, or nobody.
+
+**The followed sales.** `operatorSales9648` read graded=0 in all three reports. A sale is graded an hour after its buy and the list was in memory only, so each restart dropped it. It is now kept with the grades and written by the tick, not on the sale's own path. What it will show is not assumed: 40 of the owner's own sales, read on the saved charts, made +29.3 % on average against +30.9 % for holding to the hour, and holding was better in 21 of them. On that record the learnt level stays unproven.
+
+**The 9744 wait, read again.** On the owner's own live buys that pass the 9735 rule (55 under an hour old), the 22 it stops won 5 and lost 0.111 SOL, negative in all three periods; the 33 it lets through won 11 and lost 0.078. It shipped with no lock of its own, so R227 now records it. Its build is repaired by 5.0.9745 (the other session's), which this release sits on.
+
+Looked for and not changed, because it did not hold: selling all, half or a quarter at +10 % to +100 %, stops of 4 to 15 %, and leaving a coin that has not lifted in 20 to 600 s, each on 175 trades with a full price path in three periods. One part did hold: on the 151 trades the bot closed itself, a full sale at +30 % was better in every period (+0.014, +0.089, +0.013 SOL, 16 trades). On all 175 it was worse by 0.044, because it sells the coins the owner rode. The 9742 lock, made after those trades, keeps 65 % of the peak and has to be read on new trades before anything is added to it. Of the 151 the bot closed itself, 99 never reached +5 % and lost 0.474 SOL; the other 52 made 0.018. The loss is at the buy.
+
+Downside: fewer live buys. The three buys are few. The trades the rules still let through have not been shown to make a profit. Not run on a phone.

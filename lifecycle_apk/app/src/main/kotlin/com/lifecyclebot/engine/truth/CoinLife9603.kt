@@ -362,7 +362,7 @@ object CoinLife9603 {
             val me = Thread.currentThread()
             try {
                 while (seeder.get() === me) {
-                    try { seedOne9603(queue.takeFirst(), System.currentTimeMillis()) } catch (_: InterruptedException) { break } catch (_: Throwable) {}
+                    try { val mint = queue.takeFirst(); try { seedOne9603(mint, System.currentTimeMillis()) } finally { judgeAgain9746(mint) } } catch (_: InterruptedException) { break } catch (_: Throwable) {}
                 }
             } finally { seeder.compareAndSet(me, null) }
         }, "coin-life-9603").apply { isDaemon = true; priority = Thread.NORM_PRIORITY - 1 }
@@ -391,7 +391,7 @@ object CoinLife9603 {
         }
     }
 
-    internal fun drain9603(nowMs: Long) { while (true) { val m = queue.pollFirst() ?: break; seedOne9603(m, nowMs) } }
+    internal fun drain9603(nowMs: Long) { while (true) { val m = queue.pollFirst() ?: break; seedOne9603(m, nowMs); judgeAgain9746(m) } }
 
     private fun evict(nowMs: Long) {
         val cutoff = nowMs - 30 * 60_000L
@@ -417,7 +417,23 @@ object CoinLife9603 {
         }
     }
 
-    fun notePending9603() { pendings.incrementAndGet() }
+    fun notePending9603(mint: String) {
+        pendings.incrementAndGet()
+        if (waiting9746.size >= NOTES_9603) waiting9746.clear()
+        waiting9746.add(mint)
+        // The answer may have landed while this decision was being made.
+        val rec = recs[mint]
+        if (rec != null && synchronized(rec) { rec.seed != SEED_ASKED }) judgeAgain9746(mint)
+    }
+
+    /**
+     * V5.0.9746 — a live coin told to wait for its history is judged on the answer, not on the next scheduled pass. The history is
+     * asked once a coin, so this runs it once. Nothing is bought here: the pass reads the coin afresh and every check stands.
+     */
+    private val waiting9746: MutableSet<String> = ConcurrentHashMap.newKeySet()
+    private fun judgeAgain9746(mint: String) {
+        if (waiting9746.remove(mint)) try { ChartTurn9727.rerun?.invoke(mint, "$mint|9746") } catch (_: Throwable) {}
+    }
 
     /** A live admission, by coin and lane: the door that said yes, the stage it read and the coin's life at that moment. */
     fun noteAdmit9603(mint: String, lane: String, door: String, stage: String, nowMs: Long) {
@@ -455,7 +471,7 @@ object CoinLife9603 {
 
     internal fun resetForTest9603() {
         stopSeeder()
-        recs.clear(); admits.clear(); queue.clear(); synchronized(refused) { refused.clear(); refusedCount = 0 }
+        recs.clear(); admits.clear(); queue.clear(); waiting9746.clear(); synchronized(refused) { refused.clear(); refusedCount = 0 }
         fades.set(0L); flats.set(0L); flowSource9606 = { mint, now -> com.lifecyclebot.engine.market.BuyerFlow8666.read(mint, now)?.let { Flow9606(it.buySharePct, it.txPerMin, it.atMs) } }
         refusals.set(0L); pendings.set(0L); seedsDone.set(0L); seedsEmpty.set(0L); seedsUnanchored.set(0L); seedsDropped.set(0L); seedsFailed.set(0L)
     }

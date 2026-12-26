@@ -37,7 +37,36 @@ object ExitRegret7752 {
     private const val PERSIST_KEY_7752 = "EXIT_REGRET_9493"
 
     private class Pending(val positionId: String, val mint: String, val lane: String, val family: String, val realizedPct: Double, val exitPx: Double, val dueMs: Long,
-        val reason: String, val holdMin: Int, val setup: String, val closedMs: Long, val realizedSol: Double)
+        val reason: String, val holdMin: Int, val setup: String, val closedMs: Long, val realizedSol: Double) {
+        fun row9746(id: String): org.json.JSONArray = org.json.JSONArray(listOf(id, positionId, mint, lane, family, realizedPct, exitPx, dueMs,
+            reason, holdMin, setup, closedMs, realizedSol))
+    }
+
+    // ── V5.0.9746 §A_FOLLOWED_SALE_SURVIVES_A_RESTART ──
+    //    Reports of 25, 26 and 27 Dec: operatorSales9648{graded=0}, and booked=0 of 3 followed exits. A sale is graded an hour after the buy
+    //    and the list of sales being followed lived in memory only, so every restart (a new build, several a day) dropped all of
+    //    them. The list is now kept with the grades, and a sale whose hour passed while the app was down is still lost, as before.
+    private const val PENDING_KEY_9746 = "EXIT_REGRET_PENDING_9746"
+    private const val PENDING_CAP_9746 = 200
+    private fun pendingOf9746(a: org.json.JSONArray): Pair<String, Pending>? {
+        if (a.length() != 13) return null
+        val p = Pending(a.getString(1), a.getString(2), a.getString(3), a.getString(4), a.getDouble(5), a.getDouble(6), a.getLong(7),
+            a.getString(8), a.getInt(9), a.getString(10), a.getLong(11), a.getDouble(12))
+        return (a.getString(0) to p).takeIf { it.first.isNotBlank() && p.mint.isNotBlank() && p.exitPx > 0.0 && p.realizedPct.isFinite() && p.realizedSol.isFinite() }
+    }
+    internal fun encodePending9746(): String = org.json.JSONArray().also { out ->
+        pending.entries.sortedByDescending { it.value.closedMs }.take(PENDING_CAP_9746).forEach { out.put(it.value.row9746(it.key)) } }.toString()
+    internal fun restorePending9746(text: String?, nowMs: Long): Int {
+        val rows = try { org.json.JSONArray(text ?: return 0) } catch (_: Exception) { return 0 }
+        var kept = 0
+        for (i in 0 until rows.length()) try {
+            val (id, p) = pendingOf9746(rows.getJSONArray(i)) ?: continue
+            if (nowMs <= p.dueMs + LOST_GRACE_MS_7752 && pending.putIfAbsent(id, p) == null) kept++
+        } catch (_: Exception) {}
+        return kept
+    }
+    @Volatile private var pendingDirty9746 = false
+    private fun persistPending9746() { pendingDirty9746 = false; try { LearningPersistence.save(PENDING_KEY_9746, encodePending9746()) } catch (_: Throwable) {} }
 
     // Diagnostic receipts only. No aggregation or disk write on the sale path.
     private val recent9483 = ArrayDeque<String>()
@@ -218,6 +247,7 @@ object ExitRegret7752 {
         val due = maxOf(entryMs + HOLD_MS_7752, env.atMs + MIN_AFTER_CLOSE_MS_7752)
         pending[env.tradeId] = Pending(env.positionId, env.mint, CanonicalLaneIdentity6506.canonical(env.lane), if (operator9648) OPERATOR_EXIT_9648 else family(env.exitReason), env.realizedReturnPct, exitPx, due,
             env.exitReason, (held / 60_000L).toInt(), env.entrySetup, env.atMs, env.realizedPnlSol)
+        pendingDirty9746 = true   // written by the next tick: no disk work on the sale's own path
         try { PipelineHealthCollector.labelInc("EXIT_REGRET_TRACKED_7752") } catch (_: Throwable) {}
     }
 
@@ -231,6 +261,7 @@ object ExitRegret7752 {
         try { com.lifecyclebot.engine.market.LaunchTape7921.tick() } catch (_: Throwable) {}
         try { com.lifecyclebot.engine.RentReclaimer7927.maybeRun() } catch (_: Throwable) {}
         ensureLoaded()
+        if (pendingDirty9746) persistPending9746()
         val unpriced = ArrayList<String>()
         synchronized(horizonTickLock9483) { tickHorizons8379(priceFor, nowMs, unpriced) }
         if (pending.isEmpty()) { if (unpriced.isNotEmpty()) fetch(unpriced, nowMs); return }
@@ -241,7 +272,7 @@ object ExitRegret7752 {
             val due = p.dueMs
             if (!ExitEvidence9483.inWindow(nowMs, due, LOST_GRACE_MS_7752)) {
                 if (pending.remove(id, p)) {
-                    lost.incrementAndGet()
+                    pendingDirty9746 = true; lost.incrementAndGet()
                     receipt9483(p, nowMs, "EXPIRED")
                     try { PipelineHealthCollector.labelInc("EXIT_REGRET_LOST_MARK_7752") } catch (_: Throwable) {}
                 }
@@ -250,6 +281,7 @@ object ExitRegret7752 {
             val px = horizonPrice(p.mint, due, nowMs, priceFor)
             if (px == null) { unpriced.add(p.mint); continue }
             if (!pending.remove(id, p)) continue
+            pendingDirty9746 = true
             if (ForwardReturnLabeler7731.basisSuspect7738(p.exitPx, px)) {
                 lost.incrementAndGet()
                 receipt9483(p, nowMs, "BASIS_SUSPECT")
@@ -310,6 +342,7 @@ object ExitRegret7752 {
             dirty9678 = true; aggDirty9695 = true
         }
         if (dirty9678) persist()
+        if (pendingDirty9746) persistPending9746()
         if (unpriced.isNotEmpty()) fetch(unpriced, nowMs)
     }
 
@@ -346,6 +379,7 @@ object ExitRegret7752 {
                 val h = org.json.JSONObject(LearningPersistence.load(PERSIST_KEY_8379) ?: "{}")
                 for (k in h.keys()) hAgg8379.getOrPut(k) { HAgg8379() }.decode(h.optString(k))
             } catch (_: Throwable) {}
+            try { restorePending9746(LearningPersistence.load(PENDING_KEY_9746), System.currentTimeMillis()) } catch (_: Throwable) {}
         }
     }
 

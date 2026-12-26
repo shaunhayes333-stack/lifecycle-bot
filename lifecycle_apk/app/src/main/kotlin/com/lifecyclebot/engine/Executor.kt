@@ -28964,6 +28964,7 @@ class Executor(
         // A recovered row without a runtime anchor may use only one current
         // LIVE meme position. The mirror can return a paper, stale or fabricated id.
         var canonicalMatches9497 = 0
+        com.lifecyclebot.engine.sell.HeldLotOwner9703.nameRow9746(ts) { wallet.getSingleMintBalanceRead8527(ts.mint, 1_500L)?.amount }
         val reserveLot9645 = ts.position
         val anchorPidLive7129 = reserveLot9645.positionId.trim()
         val terminalPidLive6455 = if (anchorPidLive7129.isNotBlank()) {

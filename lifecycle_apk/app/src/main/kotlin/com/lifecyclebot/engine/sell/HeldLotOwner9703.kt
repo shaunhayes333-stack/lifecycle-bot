@@ -29,6 +29,25 @@ internal object HeldLotOwner9703 {
         return if (buyConfirmed) pending.filter(::ours).singleOrNull() else null
     }
 
+    /**
+     * V5.0.9746 — POP (2JEc4y, 26 Dec, live): its row was rebuilt from the wallet before the buy was on the books, so no owner was
+     * found, and the owner is looked for only while a row is empty. Its stop was refused REJECTED_BLANK_ID at 0.2 s and 32 s and
+     * sold at 305 s, triggered at -1.9 % and booked at -21.5 %. Every sale of a live row without an id asks again, from the wallet's
+     * own quantity. Only the id and an unknown cost are filled in: the row's clock is what the running sale knows it by.
+     */
+    fun nameRow9746(ts: com.lifecyclebot.data.TokenState, held: () -> CanonicalTokenAmount?) {
+        fun unnamed() = ts.position.let { it.positionId.isBlank() && it.qtyToken > 0.0 && !it.isPaperPosition }
+        if (!unnamed()) return
+        val lot = try { held()?.let { claim(ts.mint, ts.symbol, it) } } catch (_: Exception) { null } ?: return
+        synchronized(ts) {
+            if (!unnamed()) return
+            val row = ts.position
+            ts.position = row.copy(positionId = lot.positionId,
+                costSol = row.costSol.takeIf { it > 0.0 } ?: lot.entryCostSol.takeIf { it.isFinite() && it > 0.0 } ?: row.costSol)
+        }
+        PipelineHealthCollector.labelInc("SALE_ROW_NAMED_9746")
+    }
+
     /** The owner of [held], placed under protective ownership first when it is still a reservation. Null leaves the row as it was. */
     fun claim(mint: String, symbol: String, held: CanonicalTokenAmount): Authority.Position? = try {
         val owner = choose(mint, held,

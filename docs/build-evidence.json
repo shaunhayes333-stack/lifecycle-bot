@@ -1,79 +1,74 @@
 {
- "version": "5.0.9745",
- "baseline": "24b9d50379d55fe9c6280a55dad9b39986137182",
+ "version": "5.0.9746",
+ "baseline": "3309fcb3f9f8bd68115816fb2e8c82ebf02ec9c6",
  "behavioral_baseline": "0bf026832",
- "hypothesis": "Build 51964504720 rejected the inline quote-asset conversion. Apply the same SOL price validity check as every other consumer, so USD per quote unit becomes SOL per quote unit only when both inputs and the result are valid. Preserve the original R227 buyer and seller priority and the added late-run refusal independently.",
+ "hypothesis": "Three live buys of 25 to 27 December were taken with no live admission: one while the coin still waited for its history, one on a run ticket that dropped every later check. All three lost. A live meme buy now needs the admission's own ADMIT. A stop refused for a blank id finds its lot on the next try, a followed sale survives a restart.",
  "authority": {
-  "entry": "The last fallback of PumpSwapTape8307 consults the economic unit authority for each routed quote asset. No change to launch, discovery priority or admission rules. ChartDirection9607 keeps the same refusals as the parent.",
-  "exit": "No change to sale or risk authority. Invalid valuation stays unpriced. Check freshness and exact mint, pool and position before measuring any effect on execution."
+  "entry": "New rule R232 on the owner's word: a live meme buy needs the live admission's ADMIT. A confirmed run answers only its unread flow or stage. No threshold, stake, lane or chart rule changed.",
+  "exit": "No stop, floor, slice or trail changed. A sale of a live row with no id looks its lot up again by the 9703 rule.",
+  "accounting": "Unchanged.",
+  "research": "The list of followed sales is kept across restarts. What grades and steers from it is unchanged."
  },
  "regression_risks": [
-  "A routed quote may now remain missing when the SOL reference is below the economic floor. Record unresolved cases and recover only on fresh evidence.",
-  "A quote retrieval time does not prove exchange observation time. Follow paired inputs through the actual held path."
+  "Fewer live buys: a coin the old gate walked past a non-specific refusal now waits.",
+  "A confirmed run with a losing setup record or a bad cost is now refused where it was bought.",
+  "A sale of a row with no id makes one bounded wallet read of at most 1.5 s before it is refused or sent.",
+  "The learnt sale level may stay unproven once sales are graded."
  ],
  "metrics": {
   "discovery": {
-   "mechanism": "Keep original source order and 60 second age checks. Enforce shared valuation at the paired route fallback.",
-   "measure": "Count by mint the first observed print, unpriced assets and recovered tape with source times.",
-   "acceptance": "Retain valid paired results on the same mint and lot and no unexplained changes or missing controls. Reject invalid conversions.",
-   "missing": "Need matched device and route evidence for every affected mint and position against the current parent and accepted source."
+   "mechanism": "Unchanged.",
+   "measure": "First heard and first decision per coin.",
+   "acceptance": "No worse than 5.0.9745.",
+   "missing": "No phone report for this build. Live effect unproven."
   },
   "buys": {
-   "mechanism": "Keep original source order and 60 second age checks. Enforce shared valuation at the paired route fallback.",
-   "measure": "Follow each qualified offer through final verdict to confirmed buy and whole-lot receipt. Distinguish rejected, delayed and unfilled.",
-   "acceptance": "Retain valid paired results on the same mint and lot and no unexplained changes or missing controls. Reject invalid conversions.",
-   "missing": "Need matched device and route evidence for every affected mint and position against the current parent and accepted source."
+   "mechanism": "A live buy needs its own live ADMIT.",
+   "measure": "Per buy: admit9603 on its execution row. Counts: LIVE_NO_OBEYED_9746 by reason.",
+   "acceptance": "No live meme buy with admit9603 not recorded.",
+   "missing": "No phone report for this build. Live effect unproven."
   },
   "decision_delay": {
-   "mechanism": "Keep original source order and 60 second age checks. Enforce shared valuation at the paired route fallback.",
-   "measure": "First heard to verdict, qualification, seal and all waits on original clocks.",
-   "acceptance": "Retain valid paired results on the same mint and lot and no unexplained changes or missing controls. Reject invalid conversions.",
-   "missing": "Need matched device and route evidence for every affected mint and position against the current parent and accepted source."
+   "mechanism": "A coin that waited for its history is judged when it lands.",
+   "measure": "Time from LIFE_LOOKUP_9603 to the next decision of the coin.",
+   "acceptance": "Each complete interval below 10000 ms.",
+   "missing": "No phone report for this build. Live effect unproven."
   },
   "buy_delay": {
-   "mechanism": "Keep original source order and 60 second age checks. Enforce shared valuation at the paired route fallback.",
-   "measure": "Decision through call, every send and proof. Report five seconds and strictly under ten, retaining unknowns and timeouts.",
-   "acceptance": "Retain valid paired results on the same mint and lot and no unexplained changes or missing controls. Reject invalid conversions.",
-   "missing": "Need matched device and route evidence for every affected mint and position against the current parent and accepted source."
+   "mechanism": "No step added after the decision.",
+   "measure": "Decision, ticket, send and confirm times of every attempt.",
+   "acceptance": "Each complete attempt below 10000 ms.",
+   "missing": "No phone report for this build. Live effect unproven."
   },
   "speed": {
-   "mechanism": "Keep original source order and 60 second age checks. Enforce shared valuation at the paired route fallback.",
-   "measure": "Route reads, local conversion cost, queue delay and GC pauses per device window.",
-   "acceptance": "Retain valid paired results on the same mint and lot and no unexplained changes or missing controls. Reject invalid conversions.",
-   "missing": "Need matched device and route evidence for every affected mint and position against the current parent and accepted source."
+   "mechanism": "The run read is made only for a coin whose chart passes and whose flow is unread.",
+   "measure": "Loop times and MB a minute.",
+   "acceptance": "No slower than 5.0.9743.",
+   "missing": "No phone report for this build. Live effect unproven."
   },
   "profit_capture": {
-   "mechanism": "Keep original source order and 60 second age checks. Enforce shared valuation at the paired route fallback.",
-   "measure": "Follow exact-size quote and partials through peak, floor, trigger, signature and applied proceeds, separating manual closes.",
-   "acceptance": "Retain valid paired results on the same mint and lot and no unexplained changes or missing controls. Reject invalid conversions.",
-   "missing": "Need matched device and route evidence for every affected mint and position against the current parent and accepted source."
+   "mechanism": "Exits unchanged; a sale without an id finds its lot.",
+   "measure": "Per lot: trigger, reservation result and confirmed sale.",
+   "acceptance": "No sale refused REJECTED_BLANK_ID twice for one lot that is on the books.",
+   "missing": "No phone report for this build. Live effect unproven."
   },
   "net_equity": {
-   "mechanism": "Keep original source order and 60 second age checks. Enforce shared valuation at the paired route fallback.",
-   "measure": "Reconcile all costs and transfers with open risk, drawdown, loss frequency and realized 25 to 200 percent and larger wins.",
-   "acceptance": "Retain valid paired results on the same mint and lot and no unexplained changes or missing controls. Reject invalid conversions.",
-   "missing": "Need matched device and route evidence for every affected mint and position against the current parent and accepted source."
+   "mechanism": "Fewer unadmitted entries and no five-minute stop.",
+   "measure": "Net SOL per lot after every cost.",
+   "acceptance": "Profit is not claimed: read net SOL per lot.",
+   "missing": "No phone report for this build. Live effect unproven."
   }
  },
  "sources": [
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EconomicUnitInvariant7061.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/PumpSwapTape8307.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/QuoteRouteRate9744.kt"
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/sell/HeldLotOwner9703.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinLife9603.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ExitRegret7752.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LiveEdgeGate7877.kt"
  ],
  "tests": [
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9744FirstWaveAndPairedTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9110MarketBooksTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8701MarketCohortTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9735NotHighFlatOrDyingTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateLaunchBreadthTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateStopFeedbackLotTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateHeldRefresh9743Test.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727HeldValueAndReceiptTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9730TopBuyTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8527RunnerExitEvidenceTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8675BuyerFlowTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8850FreshEntryBarsTest.kt",
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9746LiveYesTest.kt",
   "lifecycle_apk/ci/EntryReplay9529.kt.inc",
   "lifecycle_apk/ci/entry_guard_9529.py",
   "lifecycle_apk/ci/test_spent_move_9527.py",
@@ -81,49 +76,27 @@
   "tools/test_no_regression.py",
   "tools/build_evidence.py",
   "tools/paired_evidence.py",
-  "lifecycle_apk/ci/cortex-jvm/run.sh",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateNativeMoonshotEvidenceTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateNativeDemandClockTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateRunnerAdmissionBoundaryTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateSetupBoundaryTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateEntrySetupCreditTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateConfirmedHoldTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateJournalBuyEvidenceTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateReceiptBoundaryTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9644ErrorLoggerReservationTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8862HiveRunnerRowsTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateHiveBoundaryTest.kt",
-  "ci/fixtures/canonical_exit_9508/ActualVerifiedBuyContinuationTest.kt",
-  "lifecycle_apk/ci/test_discovery_9645.py",
-  "lifecycle_apk/ci/test_publication_integrity_9541.py",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateAppliedSaleBasisTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/GoldenTapeRegressionTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9743ObservationPauseTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8493JupiterLatencyTruthTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9645ProtectionProofTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9743DashboardTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9743PublicationRetickTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8397AccountingFreshnessTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8339SmokeTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9465ProfitConsumerTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8521RunnerCapabilityTest.kt",
-  "lifecycle_apk/ci/economic_units_scan.py"
+  "lifecycle_apk/ci/cortex-jvm/run.sh"
  ],
  "non_regression": {
   "coverage": {
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9744FirstWaveAndPairedTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/QuoteRouteRate9744.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9744FirstWaveAndPairedTest.kt"
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9746LiveYesTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/sell/HeldLotOwner9703.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9746LiveYesTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9746LiveYesTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinLife9603.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9746LiveYesTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ExitRegret7752.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9746LiveYesTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LiveEdgeGate7877.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9746LiveYesTest.kt"
   },
   "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-  "tested_change": "21075c051360121fe5ca7b0a97f58b4971174406c42c06eac2eff59c2ddf85ce",
+  "tested_change": "6c5b8b88aee317f2eecc00bcaf2e0f78273a12c1c6a0a55ab5f7d03efcc4f48c",
   "controls": 144,
   "historical_failure_flips": 36,
   "unexplained_changes": [],
   "phone_status": "unproven"
  },
  "controlled_comparison": [
-  "Kotlin authority and rate controls on 24b9d5037 and proposed source. The existing case passes both. Additional boundary test fails on the parent and passes after routing the conversion through usdToSol. USD 40 at USD 20 per SOL equals 2 SOL. At USD 19.99 per SOL the result becomes unknown. Invalid and underflow cases cannot manufacture a price.",
-  "The economic scan failed at QuoteRouteRate9744.kt line 44 before and passed across 2321 files after. Run the entire existing suite. No claim of restored live behavior.",
-  "Parent 24b9d5037 merged the late-run reason into R227, breaking the required buyer and seller check. Restore that exact check first. Keep the same-run refusal on a separate branch. Compare null, red and stalled directions with every cause and unrelated values. No change to refusal precedence or owner rule."
+  "Per trade, admit9603 on the execution rows of three reports: HOPE -18.8 %, HODL -4.6 %, 4o8bsh -5.2 % have no live admission. No other buy in those rows lacks one.",
+  "No buyers / sellers ahead, re-read on trades from 26 December: 11 stopped, 1 won, -0.055 SOL; 1 at its top, +0.005; 16 kept, 5 won, -0.044.",
+  "9744 same-run wait on live buys that pass 9735: 22 stopped, 5 won, -0.111 SOL; 33 kept, 11 won, -0.078."
  ]
 }

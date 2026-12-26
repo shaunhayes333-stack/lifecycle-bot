@@ -7816,7 +7816,7 @@
     },
     {
       "id": "R227_NOT_HIGH_NOT_FLAT_NOT_DYING_9735",
-      "rule": "A LIVE buy, launches and launch fires included, waits (CHART_NOT_GREEN_9607_...) while the coin has under 3 buys, or no more SOL bought than sold, on its own trades in the last 60 seconds (10 minutes once the coin is proven over an hour old), and while it is within 5 % of its own high without having pulled back 10 % from it. A coin with no trades on the tape waits. No lane, pick, rank, fire or launch pass goes round it. Since 5.0.9742 a launch flat at its own high answers for its buyers and sellers as well (STALLED_AT_HIGH, which R20 passes, no longer hides them); with buyers ahead R20 passes it as before and the pullback check is not asked of it.",
+      "rule": "A LIVE buy, launches and launch fires included, waits (CHART_NOT_GREEN_9607_...) while the coin has under 3 buys, or no more SOL bought than sold, on its own trades in the last 60 seconds (10 minutes once the coin is proven over an hour old), and while it is within 5 % of its own high without having pulled back 10 % from it. A coin with no trades on the tape waits. No lane, pick, rank, fire or launch pass goes round it. Since 5.0.9742 a launch flat at its own high answers for its buyers and sellers as well (STALLED_AT_HIGH, which R20 passes, no longer hides them); with buyers ahead R20 passes it as before and the pullback check is not asked of it. Changed in 5.0.9744: a pump.fun coin of known birth under an hour old, 30 seconds or more past its third buy, also waits until its run has reset.",
       "owner": "Owner, 26 December 2026 00:31: \"I want you to change any rule costing money.\"; \"you built it to buy high flat or dying coins\".",
       "evidence": "His 344 closed live buys of 15 to 25 December, each read on its own chart bars that had ended before the buy: 280 were one of the three (71 won, -0.418 SOL; -0.086 to the 21st, -0.331 from the 22nd). The other 64 also lost (22 won, -0.136 SOL). Stopped losers include ESDSyW -78 %, 6gXPdM -61 %, E55wwj -52 %; stopped winners include 84CcPq +379 %, HtZLTV +118 %, 4Ry24R +58 %, DCzzug +43 %. Aate9735NotHighFlatOrDyingTest.",
       "datamap": "## 5.0.9735. A live buy is not taken high, flat or dying (R227)",
@@ -7848,6 +7848,14 @@
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
           "contains": "if (direction == HIGH_REASON_9607 && (waveWait == NO_BUYERS_REASON_9735 || waveWait == SELLERS_REASON_9735)) waveWait"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "const val FIRST_WAVE_MS_9744 = 30_000L"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "if (r.thirdBuyAtMs > 0L && nowMs - r.thirdBuyAtMs >= FIRST_WAVE_MS_9744 && !r.reset) SAME_RUN_REASON_9744 else null"
         }
       ],
       "history": [
@@ -7862,6 +7870,12 @@
           "change": "A coin stalled at its high is also read for its buyers and sellers, and those two answers are returned ahead of STALLED_AT_HIGH, so a launch door cannot pass a coin nobody is buying. The pullback check stays unasked of a stalled launch, as the running build does.",
           "datamap": "## 5.0.9742. A stalled launch still needs buyers (R227)",
           "approval": "Owner, 26 December 2026 17:11: \"change any rules that no longer apply or make sense\"."
+        },
+        {
+          "version": "5.0.9746",
+          "change": "Records the 5.0.9744 change, which shipped no lock of its own: the same-run wait is part of this rule and is returned ahead of STALLED_AT_HIGH too.",
+          "datamap": "## 5.0.9746. A live buy needs a live yes (R232)",
+          "approval": "Owner, 27 December 2026 01:11: \"maintain the good behaviour, while eliminating the bad behaviour it keeps repeating\", \"i want proper fixes\"; 26 December 2026 00:31: \"I want you to change any rule costing money.\""
         }
       ]
     },
@@ -7969,6 +7983,43 @@
           "change": "locked",
           "datamap": "## 5.0.9742. A built sale is not lost for a blockhash (R231)",
           "approval": "Owner, 26 December 2026 18:33: \"fix it\", of \"ˣFly's stop took 113 seconds to land\"."
+        }
+      ]
+    },
+    {
+      "id": "R232_A_LIVE_BUY_NEEDS_A_LIVE_YES_9746",
+      "rule": "A LIVE buy of a meme coin goes on only when its own live admission says ADMIT. A refusal is obeyed whether or not it is marked specific, an admission that could not be read is LIVE_ADMISSION_UNREAD_9746, and a coin on a confirmed run or with a measured edge may answer only its unread flow or stage: every later check still reads it.",
+      "owner": "Owner, 27 December 2026 01:11: \"maintain the good behaviour, while eliminating the bad behaviour it keeps repeating\", \"i want proper fixes\"; 26 December 2026 00:31: \"I want you to change any rule costing money.\"",
+      "evidence": "In his three reports of 25 to 27 December, three live buys carry no live admission: HOPE -18.8 %, HODL (Hh3oTa) -4.6 %, 4o8bsh -5.2 %. HODL was bought 0.4 s after its own chart read said no buyers. The two chart rules this stops a coin from walking past, no buyers and sellers ahead, were re-read on the trades made after they were written (26 December on): 11 trades, 1 won, -0.055 SOL.",
+      "datamap": "## 5.0.9746. A live buy needs a live yes (R232)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LiveEdgeGate7877.kt",
+          "contains": "if (liveMeme9746) liveNo9746(admission8136)?.let { no ->"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LiveEdgeGate7877.kt",
+          "contains": "null -> LIVE_UNREAD_9746"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LiveEdgeGate7877.kt",
+          "contains": "CandidateAdmission8136.Terminal8136.REFUSE -> \"CANDIDATE_ADMISSION_8136_${d.reason}\""
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LiveEdgeGate7877.kt",
+          "contains": "when (if (liveMeme9746) admission8136?.terminal else RunnerDefer8297.terminalFor8297(ts, admission8136, nowMs)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
+          "contains": "val runAnswers9746 = c.answersFlow9746 && missing != null"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9746",
+          "change": "locked",
+          "datamap": "## 5.0.9746. A live buy needs a live yes (R232)",
+          "approval": "Owner, 27 December 2026 01:11: \"maintain the good behaviour, while eliminating the bad behaviour it keeps repeating\", \"i want proper fixes\"; 26 December 2026 00:31: \"I want you to change any rule costing money.\""
         }
       ]
     }

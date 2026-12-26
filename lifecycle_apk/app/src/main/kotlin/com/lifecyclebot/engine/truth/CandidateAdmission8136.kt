@@ -134,6 +134,8 @@ object CandidateAdmission8136 {
          * reads red, or stalled at its own high), or null; [chartRead9607] is the read itself, for the trace. */
         val chartWait9607: String? = null,
         val chartRead9607: String = "",
+        /** V5.0.9746 — LIVE: this coin's own run or measured edge answers an unread flow / stage. It answers nothing else. */
+        val answersFlow9746: Boolean = false,
         /** V5.0.9612 — the coin's own market cap and pool liquidity (USD) at this decision; NaN when unread. */
         val capUsd9612: Double = Double.NaN,
         val liqUsd9612: Double = Double.NaN,
@@ -777,12 +779,13 @@ object CandidateAdmission8136 {
             val specialist8539 = specialistQualified8539(c)
             if (missing != null && !fastTrack8520 && bestSetup == null && !carried8723) {
                 if (!specialist8539 && !edgePick8868) {
-                trace += "entryWait8506=$wait"
-                trace += "missing=$missing"
-                return done(Terminal8136.DEFER_DATA, "DATA_INCOMPLETE_DEFER_8136", false, c.selectedSetup)
-                }
-                if (specialist8539) trace += "specialistQualified8539 optionalFlow=$missing"
-                else trace += "edgeModelProven8868 optionalFlow=$missing"
+                    if (!c.answersFlow9746) {
+                        trace += "entryWait8506=$wait"
+                        trace += "missing=$missing"
+                        return done(Terminal8136.DEFER_DATA, "DATA_INCOMPLETE_DEFER_8136", false, c.selectedSetup)
+                    }
+                    trace += "confirmedRun9746 optionalFlow=$missing"
+                } else trace += (if (specialist8539) "specialistQualified8539" else "edgeModelProven8868") + " optionalFlow=$missing"
             }
             if (missing != null && fastTrack8520) trace += "fastTrack8520=$wait executedTapeObserved; optionalStage=$missing"
             else if (missing != null) trace += "supportedSetup8521=${bestSetup?.id} optionalStage=$missing"
@@ -800,7 +803,9 @@ object CandidateAdmission8136 {
             // V5.0.8868 — the model's proven call answers the same unobservable flow / stage read (a read the bot could not
             // take, not an observation of the coin); an observed wait (dumping, rug-prone, no trigger) still meets its door.
             val edgeAnswers8868 = edgePick8868 && missing != null
-            if (!fastTrack8520 && !specialistAnswers8539 && !edgeAnswers8868 && !(paperExplore8539 && wait != "RUG_PRONE")) {
+            // V5.0.9746 — so does a confirmed run, and every check below still reads the coin (8297 skipped them all).
+            val runAnswers9746 = c.answersFlow9746 && missing != null
+            if (!fastTrack8520 && !specialistAnswers8539 && !edgeAnswers8868 && !runAnswers9746 && !(paperExplore8539 && wait != "RUG_PRONE")) {
                 // The original 8511 binding door remains unchanged for ordinary candidates.
                 if (supported8511 == null && !(carried8723 && wait != "RUG_PRONE") && !nativePhase8528 && !strategyClock8535 && doorBinds8393("ENTRY_${wait}_8506"))
                     return done(Terminal8136.REFUSE, "ENTRY_${wait}_8506", true, c.selectedSetup)
@@ -810,6 +815,7 @@ object CandidateAdmission8136 {
                 else if (nativePhase8528) "entryWait8506=$wait observedSetup8528=${c.selectedSetup} nativeOpinionNotProvenEdge"
                 else if (strategyClock8535) "entryWait8506=$wait ownClock8535=${c.selectedSetup} nativeOpinionNotProvenEdge"
                 else if (edgeAnswers8868 && !specialistAnswers8539) "entryWait8506=$wait overriddenBy=EDGE_MODEL_8868"
+                else if (runAnswers9746 && !specialistAnswers8539) "entryWait8506=$wait overriddenBy=CONFIRMED_RUN_9746"
                 else "entryWait8506=$wait doorAdvisory"
             try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc(
                 (if (supported8511 != null) "ENTRY_WAIT_SUPPORTED_SETUP_FALLTHROUGH_8511_" else "ENTRY_WAIT_DOOR_ADVISORY_8511_") + c.lane.uppercase()) } catch (_: Throwable) {}
@@ -2716,14 +2722,14 @@ object CandidateAdmission8136 {
             if (mode == "LIVE") try {
                 if (it.admitted) CoinLife9603.noteAdmit9603(ts.mint, candidate.lane, it.reason, it.evaluatedStage, nowMs)
                 else if (it.reason.contains(CoinLife9603.REASON_9603)) CoinLife9603.noteRefusal9603(ts.mint, candidate.lane, nowMs)
-                else if (it.reason.contains(CoinLife9603.PENDING_9603)) CoinLife9603.notePending9603()
+                else if (it.reason.contains(CoinLife9603.PENDING_9603)) CoinLife9603.notePending9603(ts.mint)
             } catch (_: Throwable) {}
             // V5.0.9214 — in either mode (was LIVE only): a paper position exits by the style a live one would
             if (it.admitted) com.lifecyclebot.engine.ExitStyle9175.noteAdmit9175(ts.mint, candidate.lane, candidate.edge8537?.predPct ?: Double.NaN, nowMs)   // V5.0.9175
             if (mode == "LIVE" && !FdgGate8365.shadowOnly8393()) try { MemePaperTrader8544.consider8544(ts, candidate, nowMs) } catch (_: Throwable) {}
             if (memos8153.size > 4_000) memos8153.trim { nowMs - it.atMs > MEMO_MS_8153 }
             rememberMemo8870(key, identity, it, nowMs, evidenceRevision8870)
-            if (cryptoNative8871 == null && it.terminal == Terminal8136.REFUSE) refusals9729.get()!!.keep(ts, ask9729, it, nowMs)
+            if (cryptoNative8871 == null && it.terminal == Terminal8136.REFUSE && it.reason != CoinLife9603.PENDING_9603) refusals9729.get()!!.keep(ts, ask9729, it, nowMs)
         }
     } catch (_: Throwable) { null }
 
@@ -3032,6 +3038,8 @@ object CandidateAdmission8136 {
                 (try { CoinLife9603.fading9606(ts.mint, nowMs) } catch (_: Throwable) { null }) else null,   // V5.0.9606
             flatHour9724 = if (live8290) (try { CoinLife9603.flatHour9724(ts.mint, nowMs) } catch (_: Throwable) { null }) else null,   // V5.0.9724
             chartWait9607 = chart9607?.reason,
+            answersFlow9746 = live8290 && chart9607?.reason == null && (entry?.second == "FLOW_UNOBSERVED" || entry?.second == "STAGE_UNRESOLVED") &&
+                (try { LiveEdgeGate7877.answersFlow9746(ts, lane, nowMs) } catch (_: Throwable) { false }),
             capUsd9612 = ts.lastMcap,   // V5.0.9612
             liqUsd9612 = try { LiquidityTruth8037.hydrate8037(ts) } catch (_: Throwable) { ts.lastLiquidityUsd },   // V5.0.9612
             chartRead9607 = chart9607?.compact.orEmpty(),   // Bind the exact observation used above, even across same-mint interleavings.

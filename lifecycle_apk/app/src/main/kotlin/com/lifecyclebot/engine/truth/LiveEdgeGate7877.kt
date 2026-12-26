@@ -802,7 +802,15 @@ object LiveEdgeGate7877 {
             entryContext8392.get()?.evaluatedAdmission = admission8136
             resolvedAdmission = admission8136
             genericNative8211 = genericNativeClearsProvenOnly8211(admission8136)
-            when (RunnerDefer8297.terminalFor8297(ts, admission8136, nowMs) {   // V5.0.8297 — a confirmed run passes an optional-only data defer
+            // V5.0.9746 §A_LIVE_BUY_NEEDS_A_LIVE_YES (R232) — a live meme coin's admission is taken exactly as it was given ([liveNo9746]).
+            val liveMeme9746 = !paper && MemePaperTrader8544.memeLane8544(l8059)
+            if (liveMeme9746) liveNo9746(admission8136)?.let { no ->
+                try { PipelineHealthCollector.labelInc("LIVE_NO_OBEYED_9746_${no.removePrefix("CANDIDATE_ADMISSION_8136_")}") } catch (_: Throwable) {}
+                recordAssessment8083(ts, l8059, admission8136?.chosenSetup, if (admission8136 == null) Verdict8083.DEFER else Verdict8083.REFUSE, no, 1.0, nowMs)
+                observeTail7996(ts, lane, no, nowMs)
+                return no
+            }
+            when (if (liveMeme9746) admission8136?.terminal else RunnerDefer8297.terminalFor8297(ts, admission8136, nowMs) {   // V5.0.8297 — a confirmed run passes an optional-only data defer
                 // V5.0.8399 — so does the candidate's own measured edge or lifecycle runner ticket (P1 precedence)
                 measuredEdge8060(ts, l8059, nowMs, candidateVersion, paper) || (try { com.lifecyclebot.engine.RunnerTicket8073.admits8073(ts, nowMs) } catch (_: Throwable) { false })
             }) {
@@ -1284,6 +1292,27 @@ object LiveEdgeGate7877 {
         if (ok) try { PipelineHealthCollector.labelInc("LIVE_PROVEN_SHADOW_AUDIT_8113_$lane") } catch (_: Throwable) {}
         return ok
     }
+
+    /**
+     * V5.0.9746 §A_LIVE_BUY_NEEDS_A_LIVE_YES (R232) — owner, 27 Dec 2026: "eliminating the bad behaviour it keeps repeating".
+     * Three of his live buys carry no live admission at all, and all three lost. HODL (Hh3oTa) was still waiting for its history:
+     * LIFE_LOOKUP_9603 is a refusal that is not "specific", this gate obeyed only specific ones, and its own chart read, 0.4 s
+     * before the call, said no buyers. 4o8bsh carried a run ticket: for such a coin RunnerDefer8297 turned one unread input into no
+     * decision at all, so no check after it was asked. A live meme buy now needs the admission's ADMIT.
+     * An admission that could not be read is [LIVE_UNREAD_9746]. Pure: the no the gate gives for [d], null when it may go on
+     * (an ADMIT) or when the data wait below answers it.
+     */
+    internal fun liveNo9746(d: CandidateAdmission8136.Decision8136?): String? = when (d?.terminal) {
+        null -> LIVE_UNREAD_9746
+        CandidateAdmission8136.Terminal8136.REFUSE -> "CANDIDATE_ADMISSION_8136_${d.reason}"
+        else -> null
+    }
+    internal const val LIVE_UNREAD_9746 = "LIVE_ADMISSION_UNREAD_9746"
+
+    /** The run or measured edge that used to skip the whole admission (8297, 8399) answers only the unread flow / stage. No ticket is issued here. */
+    internal fun answersFlow9746(ts: TokenState, lane: String, nowMs: Long): Boolean =
+        runnerForming8113(ts, nowMs) || (try { com.lifecyclebot.engine.RunnerTicket8073.wouldAdmit8538(ts, nowMs) } catch (_: Throwable) { false }) ||
+            measuredEdge8060(ts, lane, nowMs, paper9320 = false)
 
     private fun measuredEdge8060(ts: TokenState, lane: String, nowMs: Long,
                                  candidateVersion9320: Long = 0L, paper9320: Boolean? = null): Boolean {
