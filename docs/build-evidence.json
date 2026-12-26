@@ -1,14 +1,15 @@
 {
- "version": "5.0.9738",
- "baseline": "e013733d7e7a7d182e1fd3bf91ae76e594f8dcec",
+ "version": "5.0.9739",
+ "baseline": "54780429eeb85d8911b5d89da7090386fe29789b",
  "behavioral_baseline": "0bf026832",
- "hypothesis": "Seven source faults found by replaying the 5.0.9736 phone report against the code: a chart approval up to 15 s old could override a fresh 'no buyers' or 'at the top' read; a later print on another pool could change which earlier prints a coin's read saw; the second-look counter reset on a fixed minute boundary; a runner pick could be judged on another pick's price or market type; eight lanes' setup scorer learned from the one-hour price after the lane's own exit had fired; the ordinary breakout review refused every paired coin and every pump.fun coin without the pump suffix; and the opening-buyer count of a paired coin needed a live quote rate for an old transaction. The 8096/8114/8200 scorer weighting is reconnected for Solana coins on settled outcomes, live and paper apart, and starts with no samples. Whether these raise realised profit is for the phone to show.",
+ "hypothesis": "Release receipt for the second 5.0.9738 commit (54780429e), which was pushed under the same version as its parent and so failed the parent check before anything was compiled. No production file differs from 54780429e. That commit's changes, now released: the final sign's sell-back quote is raced against a second quote instead of waited on for 1.5 s and then asked again (26 Dec report: three Jupiter buys spent 3.1 to 3.3 s there with the transaction already built); a live close with positive net returns the coin to the watchlist probation lane; the profit floor and the paired curve read count which input they wait on. Earlier in 5.0.9738 (84b39f270): Seven source faults found by replaying the 5.0.9736 phone report against the code: a chart approval up to 15 s old could override a fresh 'no buyers' or 'at the top' read; a later print on another pool could change which earlier prints a coin's read saw; the second-look counter reset on a fixed minute boundary; a runner pick could be judged on another pick's price or market type; eight lanes' setup scorer learned from the one-hour price after the lane's own exit had fired; the ordinary breakout review refused every paired coin and every pump.fun coin without the pump suffix; and the opening-buyer count of a paired coin needed a live quote rate for an old transaction. The 8096/8114/8200 scorer weighting is reconnected for Solana coins on settled outcomes, live and paper apart, and starts with no samples. Whether these raise realised profit is for the phone to show.",
  "authority": {
   "entry": "A fresh chart refusal is not overridden by an older approval. Paired and suffix-less pump.fun coins may be reviewed when their quote asset has a rate under 60 s old; a review is not a buy and every admission, safety, holder and sizing check still runs. Runner-hunter paired picks stay in shadow (51 picks, -13.3 %).",
   "exit": "A queued profit-lock sale keeps its original quote deadline. No stop, floor or ladder value changed.",
   "accounting": "The day's withdrawals and deposits are read from the same opening the day's equity is read from. A manual sell's receipt is graded once."
  },
  "regression_risks": [
+  "The raced sell-back quote asks Jupiter for one more quote when the first has not answered; the sellability rule and its 50 % round-trip threshold are unchanged.",
   "The scorer weighting moves a Solana coin's score once a layer has 20 settled outcomes in that mode and lane; it is clamped to the old 0.7 to 1.5 range.",
   "More paired coins reach a decision; their setup bands are all losing in the 9736 report, so the admission checks they then meet matter.",
   "No phone report exists for this build. Live effect unproven."
@@ -33,9 +34,9 @@
    "missing": "No phone report for this build. Live effect unproven."
   },
   "buy_delay": {
-   "mechanism": "Unchanged.",
+   "mechanism": "The final sign's sell-back quote is raced, not waited on and then re-asked.",
    "measure": "Decision to confirmed buy per coin.",
-   "acceptance": "No worse than 5.0.9737.",
+   "acceptance": "TX_SUBMIT_START to SELL_PROOF_DONE_9604 under 1.5 s per Jupiter buy; no worse than 5.0.9737 overall.",
    "missing": "No phone report for this build. Live effect unproven."
   },
   "speed": {
@@ -90,7 +91,11 @@
   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/JupiterApi.kt",
   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/QuoteTruth8952.kt",
   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/SealedLayerTrust.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/UnifiedScorer.kt"
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/UnifiedScorer.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SellProof9115.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/GreenExitReturn9738.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LiveProfitLock9499.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TradePath9074.kt"
  ],
  "tests": [
   "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9054FastLaneRetryTest.kt",
@@ -125,46 +130,15 @@
   "tools/test_no_regression.py",
   "tools/build_evidence.py",
   "tools/paired_evidence.py",
-  "lifecycle_apk/ci/cortex-jvm/run.sh"
+  "lifecycle_apk/ci/cortex-jvm/run.sh",
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9115FiveSecondsTest.kt",
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9738GreenExitReturnTest.kt",
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9738PairedReviewTest.kt"
  ],
  "non_regression": {
-  "coverage": {
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9230RunnerHunterTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DecisionAnswers9727.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727SharedReadTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8527RunnerExitEvidenceTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LearningPersistence.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/GoldenTapeRegressionTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PassInputs9414.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9414PassInputsTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/StopMarkConfirm8418.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/GoldenTapeRegressionTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/CortexAuthority8366.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8366CortexTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/SetupAuthority8535.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9619EarlyDeskLiveTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/sell/SellAmountAuthority.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/GoldenTapeRegressionTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9342SetupBandTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalFinalizedTradeBus6464.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9718SameAnswerLessGarbageTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CapitalDrawdown7948.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9730FlowsSurviveRestartTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9735NotHighFlatOrDyingTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EconomicScorecard9037.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9483ExitEvidenceTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ExitEvidence9483.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9483ExitEvidenceTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ExitRegret7752.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9483ExitEvidenceTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/FastLaneRetry9054.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9054FastLaneRetryTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeldHotMarkAuthority7419.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9730HeldCurveReadTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LanePocket8934.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9308LanePocketBasisTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchPrints8942.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9649SecondWaveTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchWindow9292.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9292LaunchWindowTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LearningResetSweep7781.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9230RunnerHunterTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/MarkBars7948.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727SharedReadTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHunter9230.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9230RunnerHunterTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SetupBand9342.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9342SetupBandTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradePlan7739.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9718SameAnswerLessGarbageTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9211TapeReadAllocationTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/ChainLaunchFeed8179.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9292LaunchWindowTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/ExitQuoteBudget7863.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8527RunnerExitEvidenceTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/JupiterApi.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9116HedgedQuoteTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/QuoteTruth8952.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9499RunnerTapeTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/SealedLayerTrust.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateSealedTrustTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/UnifiedScorer.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8522V3ScorerParityTest.kt"
-  },
+  "coverage": {},
   "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-  "tested_change": "48604507e61ee388285eff055e07ab54552bdd22e2d145f7a6d19b734e210bca",
+  "tested_change": "b9fd2bb7bfa173590d010007bba297cd3a2fcda7fb920bba7211143aab8e3c97",
   "controls": 144,
   "historical_failure_flips": 36,
   "unexplained_changes": [],

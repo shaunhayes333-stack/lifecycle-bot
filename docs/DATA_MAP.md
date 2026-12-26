@@ -11905,3 +11905,7 @@ After: the fresh read decides; picks carry their own price and market; the setup
 Evidence: 30 of 30 named paired coins eligible with a fresh quote, 0 with an expired quote, 0 when marked Mayhem. Old and current entry planner agree on 1,975 of 1,985 replayed reads. 1,093 unit tests pass. Checked and not changed: extending the breakout review past two minutes (9 signals at 2 to 10 minutes, mean -5.1 % after cost); taking runner-hunter paired picks out of shadow (51 picks, -13.3 %).
 
 Limits: no phone report for this build. No backtest shows the weighting or the paired review making money. Still open: 5,343 of 11,396 quote-rate asks found no rate; `NO_CREATE_HEARD_9348` 884 and `CREATE_RECOVERED` 422 unread launch facts in 390 s; exits inside five seconds; wallet reconciliation of the 60 unmatched lots; memory.
+
+## 5.0.9739. Release receipt for the second 5.0.9738 commit (R228)
+
+Commit 54780429e was pushed as 5.0.9738, the same version as its parent 84b39f270, so the release check (the plan must name the actual parent) stopped the GitHub build in its first step. No production source differs between 54780429e and this release. Its changes: the final sign's sell-back quote is raced (SellProof9115.takeOrQuote9738); a green live close returns the coin to probation (GreenExitReturn9738); the profit floor and paired curve reads count the input they wait on. None is phone-tested.
