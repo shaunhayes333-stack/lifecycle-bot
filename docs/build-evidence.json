@@ -1,63 +1,64 @@
 {
- "version": "5.0.9749",
- "baseline": "dae84c9b1f1652a68f7161a13bbc65905f2aaaa4",
+ "version": "5.0.9750",
+ "baseline": "0303310d30288af4284ef9c3da53f8481c2107df",
  "behavioral_baseline": "0bf026832",
- "hypothesis": "Restore an elected specialist proposal when only its evaluation scope was dropped. Carry the dip hunter’s dated high to the same decision. Correct unrelated mint evidence and partial arithmetic. Remove avoidable exit stalls and prevent a late or incomplete wallet read from defining a fill.",
+ "hypothesis": "At the owner’s request improve selection and entry timing. Compare executable demand with price direction at the actual decision. Align the launch swing clock to the same witnessed mint birth as the hunter. A ticket may outlive a wave. Test renewed strength and the loss of strength independently.",
  "authority": {
-  "entry": "Owner requested an end-to-end lane repair. CORE rechecks the same cycle classification without relaxing equality, five-second age, ownership, final gate, safety or size. For a fresh qualified dip preserve the actual row object if the local maximum did not exceed current price. Require the independent bounce, volume, age, holder and final execution checks.",
-  "dispatch": "Only an unsigned provider-exhaustion result after checking all known signatures may reawaken the same open emergency lot. Keep generation, verifier, sell queue, held amount, lease and signer checks. A repeated identical profit request must not preempt itself. Real stop escalation still takes priority.",
-  "exit": "Use the existing confirmed read race to find one owner account with the required mint and amount before preparing a Raydium sale. Share four seconds across the original configured providers. An unproved source cannot sign or disable a venue. Keep the one-writer ladder and venue failure memory for actual rejection.",
-  "wallet": "Only a fresh complete, direct, same-wallet snapshot with both token programs and no relevant exclusion can prove an omitted mint is zero. Never substitute the result of a pending request after submission. Receipts, cash and exact position ownership remain authoritative.",
-  "learning": "Preserve identity across mints, social field timestamps, sale legs and modes. A reported price is not a new observation on every lookup. Use the existing trade slice reader for cost and net on both terminal and partial legs. No new learned veto, score boost, size or order permission.",
-  "sources": "Apply the existing thirty-minute expiry at lookup and replacement in the source registry. Preserve source weights and current same-mint observations."
+  "entry": "R177 green reviews keep the original half budget and fresh-source order within groups. In live mode put a green with current minute demand first. Preserve R20 stalled launch treatment, R227 long-window demand, hard safety, named lane and sizing. The last 15 seconds can defer a new live entry only on corroborating declines in price, count and SOL flow on current executions. The authorization must be fresh on a retry.",
+  "dispatch": "At the existing live signing check, repeat the tape test for a real red, an unretraced top and a late first launch run on the latest same-venue observations. Recheck stalled launch exceptions and third-buy time even without an intervening polled price. Keep the existing bounded re-evaluation. No signature or ticket is reused.",
+  "exit": "No exit authority changes. Check protection and emergency sales on every existing and newly observed lot.",
+  "wallet": "No account or sizing override. Existing exposure, reservations, cost proof and confirmed cash remain authoritative.",
+  "learning": "Restore the verified legacy proceeds layout when the partial entry amount plus signed gross result reconciles to proceeds. Preserve explicit sold basis, the notional layout, fee semantics and isolation. No change to score weights or live learning permission. Use the known launch clock already used for hunter bars, including across a tape rollover. Leave the legacy origin for absent evidence or a previously folded prefix.",
+  "sources": "Use the current five-minute move and pressure for Treasury confirmations, including explicit absence. Invalidate a cached decision at source expiry and when fractional velocity changes. Preserve independent composite confirmations."
  },
  "regression_risks": [
-  "Preserving CORE and DIP proposals can expose losing signals. Check every elected, expired, changed, unqualified and blocked competitor. Preserve safety and one buyer per version.",
-  "A four-second owner budget may miss a late provider. Check fast replies, provider rotation, actual rejection, rescue, signature adoption, signed ambiguity and the same lot after retry. Report all no-fills.",
-  "Unknown wallet inventory may require receipt-based reconciliation. Check complete zero and pre-existing positions alongside partial or stale reads. Retain all failed and late attempts.",
-  "Corrected partial economics or expired social information can alter later learning. Check both writers, ticker collisions, matching mints and every individual fee and partial. Withdraw any change with an unexplained lost case."
+  "Legacy rows with inconsistent amounts can be ambiguous. Compare the two previous failed tests unchanged, contradictory proceeds, sold notional, explicit basis, fee and percentage fields. Refuse to infer a quantity sold from a return percentage.",
+  "Additional tape checks can cost time and defer a recovery during a build. Compare real rushed tickets, prices, last observations and missed subsequent turns. Preserve earlier qualified buys and every safety refusal.",
+  "Ordering may delay a green with a quiet minute. Check first-look coverage, pressure, cap, queue age, paper parity and every recovered review. No scheduler result authorizes an order.",
+  "Shifting the ten-second closing boundary can change a swing. Require a verified same-mint origin, test unknown and contradicting clocks, compare retained and evicted history and log every change in either direction.",
+  "Missing or stale observations can defer a Treasury entry and affect Treasury category sizing. Check present observations and independent composites, fresh and expired reads, explicit provider absence and all final guards."
  ],
  "metrics": {
   "discovery": {
-   "mechanism": "Keep observation identity, order timestamps and the first-heard clock per mint.",
+   "mechanism": "Order only eligible green mints with present demand ahead of green fallbacks.",
    "measure": "Count by mint the first observed print, unpriced assets and recovered tape with source times.",
-   "acceptance": "No lookup refreshes an old social signal or borrows the other TAPP mint. Keep valid observed zero, new assets, missing and expired observations.",
+   "acceptance": "Once the old green budget is filled, inspect at most one more green-budget slice of eligible mints. Keep all first observations, caps, forced open coins and pending requests. No missing or failed discovery is a success.",
    "missing": "Candidate device run unavailable. Original signals, per-provider delays, actual route quotes, wallet holdings and live after-cost effect remain unproven where not independently witnessed."
   },
   "buys": {
-   "mechanism": "Use the same native election scope at dispatch. Carry a dated row only on the same dip.",
+   "mechanism": "Resolve the actual mint clock, falling sales pressure and dated Treasury inputs before an entry.",
    "measure": "Follow each qualified offer through final verdict to confirmed buy and whole-lot receipt. Distinguish rejected, delayed and unfilled.",
-   "acceptance": "An unchanged current election can propose. Preserve independently refused, newly ineligible, superseded, unselected and unsafe mints. No fixed lane quota or automatic admission.",
+   "acceptance": "Compare every proposal with same-mint sales and missed moves. Preserve safety, owner, setup, quote and admission on recovery.",
    "missing": "Candidate device run unavailable. Original signals, per-provider delays, actual route quotes, wallet holdings and live after-cost effect remain unproven where not independently witnessed."
   },
   "decision_delay": {
-   "mechanism": "Reuse native reads only within the existing cache rules and classification.",
+   "mechanism": "Use one bounded pass over the existing tape for current order flow.",
    "measure": "First heard to verdict, qualification, seal and all waits on original clocks.",
-   "acceptance": "Preserve five-second checks and require every decision under ten seconds. Keep every timeout, waiting and missing decision in the evaluation.",
+   "acceptance": "Check first signal to decision by mint at five seconds and under ten including missing, deferred, idle and lost cases.",
    "missing": "Candidate device run unavailable. Original signals, per-provider delays, actual route quotes, wallet holdings and live after-cost effect remain unproven where not independently witnessed."
   },
   "buy_delay": {
-   "mechanism": "Freeze prior inventory before the transaction can be sent.",
+   "mechanism": "Re-read the current tape at the existing check before signing.",
    "measure": "Decision through call, every send and proof. Report five seconds and strictly under ten, retaining unknowns and timeouts.",
-   "acceptance": "No added wait before sending. Match all clocks individually at five seconds and strictly under ten through confirmation. A delayed baseline never owns the arriving quantity.",
+   "acceptance": "Verify each side, quote, call, send and first proof. Count expired, failed and refused tickets. Measure at five seconds and strictly under ten per order.",
    "missing": "Candidate device run unavailable. Original signals, per-provider delays, actual route quotes, wallet holdings and live after-cost effect remain unproven where not independently witnessed."
   },
   "speed": {
-   "mechanism": "Reuse the existing cancellation-aware provider race. Separate missing source proof from unsupported venue.",
+   "mechanism": "No provider fetch or timer added. Cache keys include data expiry.",
    "measure": "Route reads, local conversion cost, queue delay and GC pauses per device window.",
-   "acceptance": "A silent wallet lookup cannot start a general retry ladder. Preserve a later provider answering inside the deadline. Measure each venue and include unconfirmed sends.",
+   "acceptance": "Check queue debt, no extra work for non-green coins and no cross-mode hits. Verify over sustained memory and CPU pressure.",
    "missing": "Candidate device run unavailable. Original signals, per-provider delays, actual route quotes, wallet holdings and live after-cost effect remain unproven where not independently witnessed."
   },
   "profit_capture": {
-   "mechanism": "Keep an identical profit exit on its route. Reconsider a proven unsigned emergency on the original lot.",
+   "mechanism": "Preserve sell and profit-lock authority.",
    "measure": "Follow exact-size quote and partials through peak, floor, trigger, signature and applied proceeds, separating manual closes.",
-   "acceptance": "Pair the pixel, ANIMA, OWL and UNITY route traces with the controlled read tests. Keep the 9748 peaks, loss controls and current quantity. Never resubmit an unresolved signature.",
+   "acceptance": "Trace peak, protected level, actual executable quote, partial net, final net and delay for each entry. Separate mixed and manual outcomes.",
    "missing": "Candidate device run unavailable. Original signals, per-provider delays, actual route quotes, wallet holdings and live after-cost effect remain unproven where not independently witnessed."
   },
   "net_equity": {
-   "mechanism": "Normalize signed and fallback partial rows with the existing basis and fee semantics.",
+   "mechanism": "Do not learn from unexecuted moves or credit a refusal with a hypothetical gain.",
    "measure": "Reconcile all costs and transfers with open risk, drawdown, loss frequency and realized 25 to 200 percent and larger wins.",
-   "acceptance": "Match every complete archived leg group, retaining manual and mixed separately. Recheck GCAT and BENDSWAP. Separate entry charges, missing receipts and open inventory from terminal return.",
+   "acceptance": "Compare filled amounts after recorded costs by exact lot, reconcile cash and exposure, and report all open or unresolved positions.",
    "missing": "Candidate device run unavailable. Original signals, per-provider delays, actual route quotes, wallet holdings and live after-cost effect remain unproven where not independently witnessed."
   }
  },
@@ -80,6 +81,7 @@
   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TokenRefreshPolicy.kt",
   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TradeHistoryStore.kt",
   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TradeJournal.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TreasuryBrain.kt",
   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/WalletCapacitySeal7868.kt",
   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/WalletManager.kt",
   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/WalletReadWindow.kt",
@@ -90,6 +92,7 @@
   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/sell/CloseLease.kt",
   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/sell/HeldLotOwner9703.kt",
   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/sell/NoSignatureLease8315.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalPartialReceipt8527.kt",
   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalPositionAuthority6441.kt",
   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartTurn9727.kt",
@@ -197,44 +200,38 @@
   "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateRaydiumSellSourceTest.kt",
   "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/v3/arb/AateSourceTimingFreshnessTest.kt",
   "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/v4/meta/AateFragilityMintIsolationTest.kt",
-  "lifecycle_apk/ci/test_stop_route_order_9528.py"
+  "lifecycle_apk/ci/test_stop_route_order_9528.py",
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateWaveEntryTimingTest.kt",
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/TreasuryObservationTest.kt",
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateWaveBarClockTest.kt",
+  "lifecycle_apk/ci/check_native_cache.py",
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9306StrategyCleanTest.kt",
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9309StrategyEligibilityTest.kt"
  ],
  "non_regression": {
   "coverage": {
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8527CoreNativeDispatchTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/EmergencyNoSignatureWakeTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PreBuyRead9163.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AatePreBuyReadFailureTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpecialistBrainBridge7542.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateDipRowContinuityTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/StrategyTruthLedger.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AatePartialLegEconomicsTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TokenRefreshPolicy.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AatePreBuySnapshotTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/CortexVoters7885.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateSocialSourceClockTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/LanePlaybook7907.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateSocialSourceClockTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/market/DipHistory8535.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateDipRowContinuityTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/sell/CloseLease.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateProfitLockPreemptionTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/sell/NoSignatureLease8315.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/EmergencyNoSignatureWakeTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LearnerColumns8798.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateSocialSourceClockTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/DexScreenerSocialSource.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateSocialSourceClockTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/RaydiumSellRoute7311.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateRaydiumSellSourceTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/RaydiumSellSource.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateRaydiumSellSourceTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/SolanaWallet.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateRaydiumSellSourceTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/arb/SourceTimingRegistry.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/v3/arb/AateSourceTimingFreshnessTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v4/meta/LiquidityFragilityAI.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/v4/meta/AateFragilityMintIsolationTest.kt"
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateWaveEntryTimingTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpecialistBrainBridge7542.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/TreasuryObservationTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TreasuryBrain.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/TreasuryObservationTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalPartialReceipt8527.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AatePartialLegEconomicsTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateWaveEntryTimingTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartTurn9727.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateWaveEntryTimingTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHunter9230.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateWaveBarClockTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateWaveBarClockTest.kt"
   },
   "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-  "tested_change": "40c93e44df6effab7ca0bdc7fa6343adf4cd44f69936291b62fae1f294a3f4e3",
+  "tested_change": "0d0fcd33e0060d5ed4944f1c61d8138c4662450b4028abad771f46937bd8192a",
   "controls": 144,
   "historical_failure_flips": 36,
   "unexplained_changes": [],
   "phone_status": "unproven"
  },
  "controlled_comparison": [
-  "Force two native evaluations of the same classified chart fifty milliseconds apart. Previously the second dropped the classification and restamped the signal. Preserve the original election, reject any changed competitor or stale stamp and keep every FDG check.",
-  "Four prints with a current local high previously suppressed an earlier dated 30 percent drawdown. Carry only that same row for a qualified recovery. Reject three points, foreign, replaced or expired rows and keep a larger candle peak for risk.",
-  "Repeat the same ticker on two mints and repeat a cached observation after its expiry. Preserve direct evidence and the distinct unknown state. Retain legacy display lookups.",
-  "The pixel trigger and Raydium build were far apart. Do not attribute that entire interval to one RPC. Reproduce the unbounded fallback and check silent, fourth-provider, bad-owner, frozen and duplicate or conflicting route cases. No simulated receipt.",
-  "Compare a repeated lock during an unsigned route against a genuine emergency. Test a released lease and direct sweep after exhausted providers. No retry on a possible signature, stale lot or new generation.",
-  "Incomplete or late pre-buy account reads cannot be positive proof of absence. Compare true zero, a known pre-existing balance, one-page fallback and missing program. Check both current buy routes and the sell watchdog.",
-  "Replay both layouts on 450 matched lots with 38 partial legs. Reconcile the sold basis and leg net exactly once. The cost-encoded layout had wrong percentages on 33 split lots. Preserve all 417 single sales and actual signed projections. This does not establish which historical writer was used.",
-  "Check aged trending and aged early sightings separately. An expired early print cannot excuse a current late source and an expired late print cannot penalize a current early source. Preserve mixed live provider order."
+  "Mandatory 9749 regression reproducer. Aate9306 and Aate9309 require a legacy receipt for 0.16 with 0.06 PnL to contribute 0.10 plus the 0.10 runner. Confirm 0.20 invested and 25 percent. Reconcile both ambiguous and explicit bases, gross, losses, fees and proven zero net. Preserve 450 paired positions, 33 partials, duplicates, caches and isolation. The 9749 release failed these two checks. No 9749 APK is accepted.",
+  "H3Zk28cw: the minute led on buys but the complete bars inside the last 15 seconds fell 1.99 percent with 12 sells versus 11 buys, also more SOL sold. Check a retryable wait and the contrary 8sjsGHRN rebound. The ticket setup and final label for H3 differ. Chart bars are proxies only.",
+  "Compare the same first run at three clock offsets and through an 800-slot rollover. Check losing and winning controls, including 57t2zV2 and 5TmThPR. A later peak cannot justify a decision.",
+  "Compare a real red, a fresh high, a late run while building, an eligible stalled launch and a rebound. Preserve no-buyer and negative flow waits and the same hard safety walls. Re-read only on the current mint.",
+  "Compare zero and fractional Treasury continuation, time-expired, future and fresh alternative readings. Check the original independent pressure and momentum confirmations and the same candidate through cache expiry.",
+  "Run native cache checks with classification, mode, shadow, pressure arrival and both TTL boundaries. Compare the economics and eligibility of all twelve lanes to parent controls."
  ]
 }

@@ -278,6 +278,10 @@ object RunnerHunter9230 {
     private val undispatched9234 = AtomicLong()
 
     private val coins = ConcurrentHashMap<String, Coin>()
+
+    /** The verified, immutable birth used for this mint's own ten-second bars. No lookup outside the hunter. */
+    internal fun barBirthMs(mint: String): Long = coins[mint]?.bornMs ?: 0L
+
     private val picks = ConcurrentHashMap<String, Pick9230>()
     private val chainTime9499 = AtomicLong(0L)
     private val chainNowMs: Long get() = chainTime9499.get()

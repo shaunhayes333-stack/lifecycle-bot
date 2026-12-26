@@ -244,12 +244,30 @@ object NativePartialProjection8527 {
 /** Accounting read for an already journaled slice. No market mark, requested share, or remaining-position basis. */
 object TradeSliceEconomics8527 {
     data class Economics(val costBasisSol: Double?, val netPnlSol: Double, val returnPct: Double?)
+    // Some legacy journals wrote proceeds in sol. Others wrote sold notional there
+    // and retained the entire position in entryCostSol. Never use a requested fraction
+    // or infer basis from a reported percentage. Require the actual amounts to balance.
+    private fun legacyPartialBasis(trade: com.lifecyclebot.data.Trade): Double? {
+        val amount = trade.sol.takeIf { it.isFinite() && it > 0.0 } ?: return null
+        val entry = trade.entryCostSol.takeIf { it.isFinite() && it > 0.0 } ?: return amount
+        val pnl = trade.pnlSol
+        if (!pnl.isFinite() || pnl == 0.0) return amount
+        val tolerance = 8.0 * Math.ulp(maxOf(amount, entry, kotlin.math.abs(pnl)))
+        val gross = trade.grossProceedsSol
+        if (gross != 0.0 && (!gross.isFinite() || kotlin.math.abs(gross - amount) > tolerance)) return amount
+        if (kotlin.math.abs(amount - entry - pnl) > tolerance) return amount
+        // A loss can also make a whole-lot basis look plausible. A contradictory
+        // reported return disqualifies that interpretation, even for a paper row.
+        val pct = trade.pnlPct
+        if (pct != 0.0 && (!pct.isFinite() || kotlin.math.abs(pnl / entry * 100.0 - pct) > 1e-8)) return amount
+        return entry
+    }
+
     fun read(trade: com.lifecyclebot.data.Trade): Economics {
-        // entryCostSol may be the original whole lot on legacy partial rows. trade.sol is the sold notional.
-        val candidates = if (trade.side.equals("PARTIAL_SELL", true))
-            sequenceOf(trade.soldCostBasisSol, trade.sol)
-        else sequenceOf(trade.soldCostBasisSol, trade.entryCostSol, trade.sol)
-        val cost = candidates.firstOrNull { it.isFinite() && it > 0.0 }
+        val cost = trade.soldCostBasisSol.takeIf { it.isFinite() && it > 0.0 }
+            ?: if (trade.side.equals("PARTIAL_SELL", true)) legacyPartialBasis(trade)
+               else trade.entryCostSol.takeIf { it.isFinite() && it > 0.0 }
+                   ?: trade.sol.takeIf { it.isFinite() && it > 0.0 }
         val explicitNet = trade.netPnlSol != 0.0 ||
             (trade.positionId.isNotBlank() && trade.soldCostBasisSol.isFinite() && trade.soldCostBasisSol > 0.0 &&
                 (trade.canonicalConsumedRaw.signum() > 0 || trade.operationId.isNotBlank() ||

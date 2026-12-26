@@ -19518,12 +19518,11 @@ class BotService : Service() {
         val green9609 = try {
             val now9609 = System.currentTimeMillis()
             val cap9609 = ((budget - picked.size) / 2).coerceAtLeast(0)
-            val out9609 = ArrayList<String>()
-            for (mint in balancedFresh + balancedUnseen + balancedCold) {
-                if (out9609.size >= cap9609) break
-                if (mint !in pickedSet9302 && com.lifecyclebot.engine.truth.ChartDirection9607.greenOnTape9609(mint, now9609)) out9609.add(mint)
-            }
-            out9609
+            com.lifecyclebot.engine.truth.ChartDirection9607.greenReviews9750(
+                balancedFresh + balancedUnseen + balancedCold, pickedSet9302, cap9609,
+                green = { mint -> com.lifecyclebot.engine.truth.ChartDirection9607.greenOnTape9609(mint, now9609) },
+                leading = { mint -> paper9302 || com.lifecyclebot.engine.truth.ChartDirection9607.leadingMinute9750(mint, now9609) }
+            )
         } catch (_: Throwable) { ArrayList<String>() }
         addTier9302(green9609)
         try { com.lifecyclebot.engine.truth.ChartDirection9607.noteGreenFirst9609(green9609.size) } catch (_: Throwable) {}

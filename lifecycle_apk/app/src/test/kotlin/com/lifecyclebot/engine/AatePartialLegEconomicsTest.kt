@@ -64,6 +64,29 @@ class AatePartialLegEconomicsTest {
         checkLot(0.050, 0.008, bank, bank.copy(sig = "another-rung"), leg(false, 0.030, 0.028))
     }
 
+    @Test fun legacyProceedsAndSoldNotionalRoundTripToTheSameLot() {
+        val close = leg(false, 0.10, 0.09)
+        val bank = leg(true, 0.10, 0.16).copy(soldCostBasisSol = 0.0, grossProceedsSol = 0.0, netPnlSol = 0.0)
+        for (mode in listOf("live","paper")) {
+            val proof = if (mode == "live") "LIVE_SIG_CONFIRMED" else "PAPER_SIMULATED"
+            val end = close.copy(mode = mode, proofState = proof)
+            val receipt = bank.copy(mode = mode, proofState = proof, sol = 0.16)
+            checkLot(0.20, 0.05, receipt, end, receipt.copy(), end.copy())
+            checkLot(0.20, 0.05, receipt.copy(sol = 0.10, entryCostSol = 0.20), end)
+        }
+    }
+
+    @Test fun legacyLossDoesNotBorrowAnOriginalLotsCost() {
+        fun basis(t: Trade) = com.lifecyclebot.engine.truth.TradeSliceEconomics8527.read(t).costBasisSol
+        val bank = leg(true, 0.10, 0.06).copy(soldCostBasisSol = 0.0, grossProceedsSol = 0.0, sol = 0.06)
+        assertEquals(0.10, basis(bank)!!, 0.0)
+        assertEquals(0.06, basis(bank.copy(pnlPct = -100.0 * 0.04 / 0.06))!!, 0.0)
+        assertEquals(0.06, basis(bank.copy(grossProceedsSol = 0.02))!!, 0.0)
+        assertEquals(0.04, basis(bank.copy(soldCostBasisSol = 0.04))!!, 0.0)
+        assertNull(basis(bank.copy(sol = 0.0)))
+        assertNull(basis(bank.copy(sol = Double.NaN)))
+    }
+
     @Test fun noMatchingBankLeavesTerminalUntouchedAndAloneTheBankIsNotAClosedTrade() {
         val bank = leg(true, 0.010, 0.015)
         val close = leg(false, 0.030, 0.028)

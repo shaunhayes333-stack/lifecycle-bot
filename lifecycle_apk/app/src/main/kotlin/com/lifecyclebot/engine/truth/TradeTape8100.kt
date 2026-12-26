@@ -198,12 +198,20 @@ object TradeTape8100 {
             flags[s] = f.toByte()
         }
 
+        // Keep the hunter's actual bar origin once available. A print predating
+        // it contradicts that clock. Never re-bucket an already folded prefix.
+        private var runBirthMs = 0L
+        fun rememberRunBirth(birthMs: Long) {
+            if (birthMs > 0L && runBirthMs == 0L && runPrefix == null) runBirthMs = birthMs
+        }
+        fun runOriginMs(): Long = if (size > 0 && firstAtMs() >= runBirthMs) runBirthMs else 0L
+
         // Lazily allocated on first eviction. The tape lock protects updates and reads.
         internal var runPrefix: ChartDirection9607.RunPrefix? = null
             private set
         fun removeFirst() {
             if (size == 0) return
-            val prefix = runPrefix ?: ChartDirection9607.RunPrefix().also { runPrefix = it }
+            val prefix = runPrefix ?: ChartDirection9607.RunPrefix(runOriginMs()).also { runPrefix = it }
             prefix.evict(this)
             version9727++
             head = if (head + 1 == cap()) 0 else head + 1
@@ -623,6 +631,8 @@ object TradeTape8100 {
         val poolId = MintInterner9650.intern(pool)
         val q = tapes.computeIfAbsent(mint) { TapeBuf9652() }
         synchronized(q) {
+            if (!priceOnly && q.runPrefix == null && q.runOriginMs() == 0L)
+                q.rememberRunBirth(RunnerHunter9230.barBirthMs(mint))
             q.insertOrdered(atMs, priceSol, sol, isBuy, priceOnly, srcId, poolId, recvMs, tokenQty, inferred, sourceTimeKnown)
             val newest = maxOf(atMs, q.lastAtMs())
             while (q.size > MAX_TRADES || (q.size > 0 && newest - q.firstAtMs() > KEEP_MS)) q.removeFirst()

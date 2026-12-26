@@ -24,7 +24,8 @@ def emit(i,root):
  val pre9413=0
  val hunterPickKey9465:String?=null
 '''+read+'''
- val snapshot8372=Snapshot(f,null)
+ val snapshot8372=Snapshot(f,null,ts.mint,
+  if(ts.mint.startsWith("waiting")) mapOf("MOONSHOT" to Opinion(ChartTurn9727.NATIVE_PRESSURE)) else emptyMap())
  val completedAt9638=now
  val completedPaper9638=paper
  val completedHunter9638=hunterPickKey9465
@@ -53,7 +54,14 @@ var shadowFlag=false
 object RuntimeModeAuthority{var paper=false;fun isPaper()=paper}
 object ModeRouter{enum class TradeType{FRESH_LAUNCH,UNKNOWN};data class Classification(val tradeType:TradeType,val confidence:Double=40.0)}
 class TokenState(val mint:String)
-class Snapshot(val fingerprint:Int,val hunterPickKey9465:String?)
+class Opinion(val reason:String)
+object ChartTurn9727{
+ const val NATIVE_PRESSURE="PRESSURE"
+ var pressureMint = ""
+ fun pressureAvailable(mint:String, nowMs:Long)=mint == pressureMint
+}
+class Snapshot(val fingerprint:Int,val hunterPickKey9465:String?,val mint:String,
+ val originalOpinions8522:Map<String,Opinion> = emptyMap())
 class Sheet
 object AllocMeter9261{var calls=0;fun end9263(key:String,x:Int){calls++}}
 object PipelineHealthCollector{fun labelInc(s:String){}}
@@ -88,6 +96,23 @@ fun main(){
  }
  println("impl=$i pairs=$k correctHits=$ok missedHits=$misses wrongReuse=$wrong mixedRead=$badRead outerMismatch=$badSheet preMeters=${AllocMeter9261.calls}/${k*2}")
  check(wrong+misses+badRead+badSheet==0 && ok==48 && k==1728 && AllocMeter9261.calls==k*2)
+ RuntimeModeAuthority.paper=false
+ shadowFlag=false
+ val waiting=TokenState("waiting-live")
+ val before=native(waiting,null,clock)
+ ChartTurn9727.pressureMint="other"
+ check(native(waiting,null,clock+1)===before)
+ ChartTurn9727.pressureMint=waiting.mint
+ check(native(waiting,null,clock+2)!==before)
+ for ((paper,shadow) in listOf(true to false,false to true)) {
+    RuntimeModeAuthority.paper=paper
+    shadowFlag=shadow
+    val control=TokenState("waiting-$paper-$shadow")
+    ChartTurn9727.pressureMint=control.mint
+    val original=native(control,null,clock)
+    check(native(control,null,clock+2)===original)
+ }
+ println("pressure cache controls passed")
  }
 }
 '''

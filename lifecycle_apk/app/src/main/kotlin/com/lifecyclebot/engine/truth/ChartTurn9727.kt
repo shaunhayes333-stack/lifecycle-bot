@@ -113,8 +113,8 @@ object ChartTurn9727 {
     // the feed thread. The full pass still selects the actual window and gates.
     private fun buyersPossible(mint: String, nowMs: Long): Boolean = TradeTape8100.onTape9737(mint) { q ->
         with(ChartDirection9607) {
-            demandWait(waveOf9735(q, nowMs, LAUNCH_FLOW_MS_9735, Double.NaN, flowOnly = true)) == null ||
-                demandWait(waveOf9735(q, nowMs, OLDER_FLOW_MS_9735, Double.NaN, flowOnly = true)) == null
+            liveDemandWait(waveOf9735(q, nowMs, LAUNCH_FLOW_MS_9735, Double.NaN, flowOnly = true)) == null ||
+                liveDemandWait(waveOf9735(q, nowMs, OLDER_FLOW_MS_9735, Double.NaN, flowOnly = true)) == null
         }
     } == true
 

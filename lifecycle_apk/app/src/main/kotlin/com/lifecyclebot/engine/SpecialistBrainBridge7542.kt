@@ -375,7 +375,7 @@ object SpecialistBrainBridge7542 {
     // volatility, holder/bundle state and Treasury meta fields, allowing a
     // 2.5-second stale ALLOW/VETO to survive a fast lifecycle change.
     // superseded by V5.0.9465 — the old market-only fingerprint omitted a newly armed, replaced or expired hunter event.
-    private fun fp(ts: TokenState, paper: Boolean, residents8168: Set<String>, birthFingerprint8521: Int, recentMove: Double?, hunterPickKey9465: String?): Int {
+    private fun fp(ts: TokenState, paper: Boolean, residents8168: Set<String>, birthFingerprint8521: Int, recentMove: Double?, hunterPickKey9465: String?, nowMs: Long): Int {
         // V5.0.9655 — exact same Int as listOf(...).hashCode() without allocating a 48-slot Object[] or boxing ~24 primitives.
         var h = 1
         h = 31 * h + ts.mint.hashCode()
@@ -384,6 +384,9 @@ object SpecialistBrainBridge7542 {
         h = 31 * h + ts.history.size.hashCode()
         h = 31 * h + ts.buyPressureObservedAtMs8084.hashCode()
         h = 31 * h + ts.priceChangeObservedAtMs8084.hashCode()
+        // A provider fallback can expire during the native cache window without another write.
+        h = 31 * h + LaneInputTruth8236.fresh8491(ts.priceChangeObservedAtMs8084, nowMs).hashCode()
+        h = 31 * h + LaneInputTruth8236.fresh8491(ts.buyPressureObservedAtMs8084, nowMs).hashCode()
         h = 31 * h + birthFingerprint8521.hashCode()
         h = 31 * h + (recentMove?.hashCode() ?: 0)
         h = 31 * h + (hunterPickKey9465?.hashCode() ?: 0)
@@ -405,7 +408,7 @@ object SpecialistBrainBridge7542 {
         h = 31 * h + ts.peakHolderCount.hashCode()
         h = 31 * h + ts.meta.momScore.toInt().hashCode()
         h = 31 * h + ts.meta.pressScore.toInt().hashCode()
-        h = 31 * h + ts.meta.velocityScore.toInt().hashCode()
+        h = 31 * h + ts.meta.velocityScore.hashCode()
         h = 31 * h + ts.meta.emafanAlignment.hashCode()
         h = 31 * h + ts.meta.exhaustion.hashCode()
         h = 31 * h + ts.meta.spikeDetected.hashCode()
@@ -562,7 +565,7 @@ object SpecialistBrainBridge7542 {
         val birthRead8521 = try { com.lifecyclebot.engine.truth.AdmissionBirth8144.readFor8144(ts, now) }
             catch (_: Throwable) { null }
         val hunterPickKey9465 = try { com.lifecyclebot.engine.truth.RunnerHunter9230.activePickKey9311(ts.mint, now) } catch (_: Throwable) { null }
-        val f = fp(ts, paper, residentScope7828, NativeLaneAge8521.fingerprint8521(birthRead8521, now), wave?.recentMovePct, hunterPickKey9465)
+        val f = fp(ts, paper, residentScope7828, NativeLaneAge8521.fingerprint8521(birthRead8521, now), wave?.recentMovePct, hunterPickKey9465, now)
         // superseded by V5.0.9465 — cache[ts.mint]?.snapshot?.let { if (it.fingerprint == f && now - it.evaluatedAtMs in 0L..CACHE_MS) return it }
         // The supplied trade type can change the fresh-launch runner input even
         // when fp is unchanged. A missing classifier requests local classification.
@@ -679,7 +682,7 @@ object SpecialistBrainBridge7542 {
                         dipState8535 == com.lifecyclebot.engine.market.DipHistory8535.State.ROW_REFERENCE })
             }}catch(t:Throwable){err("DIP_HUNTER",t)}
         if (owns7828("MANIPULATED")) out["MANIPULATED"]=try{val x=SpecialistInputParity8527.manipulated8527(ts, marketInputs8522, paper);op("MANIPULATED",x.shouldEnter,x.manipScore,x.manipScore,x.positionSizeSol,x.reason,"VOLUME_IGNITION_SCALP","manipulated_native_pump_ride","manipulated_native_fast_exit",0.4,0.6,0.82,TAGS_MANIP_9662)}catch(t:Throwable){err("MANIPULATED",t)}
-        if (owns7828("TREASURY")) out["TREASURY"]=try{val x=TreasuryBrain.evaluate(ts);val floor8031=treasuryFloorOk8031(ts);val ok=x.category!="SKIP"&&x.score>=50.0&&floor8031;op("TREASURY",ok,x.score.toInt(),x.score.toInt(),0.0,if(!floor8031)"TREASURY_ROLE_FLOOR_8031" else x.reasons.joinToString(";").ifBlank{x.category},"CASHFLOW_SCALP","treasury_native_confirmed_scalp","treasury_native_bank",0.75,x.sizeMultiplier.coerceIn(0.3,1.15),0.9,TAGS_TREASURY_9662)}catch(t:Throwable){err("TREASURY",t)}
+        if (owns7828("TREASURY")) out["TREASURY"]=try{val x=TreasuryBrain.evaluate(ts, observedChange8491, observedBp8491);val floor8031=treasuryFloorOk8031(ts);val ok=x.category!="SKIP"&&x.score>=50.0&&floor8031;op("TREASURY",ok,x.score.toInt(),x.score.toInt(),0.0,if(!floor8031)"TREASURY_ROLE_FLOOR_8031" else x.reasons.joinToString(";").ifBlank{x.category},"CASHFLOW_SCALP","treasury_native_confirmed_scalp","treasury_native_bank",0.75,x.sizeMultiplier.coerceIn(0.3,1.15),0.9,TAGS_TREASURY_9662)}catch(t:Throwable){err("TREASURY",t)}
         if (owns7828("CASHGEN")) out["CASHGEN"]=try{val x=CashGenerationAI.evaluate(ts.mint,ts.symbol,price,liquidity9467,top,bp,v3,v3c,mom,vol,ts.source,ts.lastPriceSource,ts.lastPriceDex,ageMin,ownerLane="CASHGEN");op("CASHGEN",x.shouldEnter,if(x.entryScore>0)x.entryScore else x.confidence,x.confidence,x.positionSizeSol,x.reason,"CASHFLOW_SCALP","cashgen_native_cashflow","cashgen_native_quick_bank",0.55,0.82,0.78,TAGS_CASHGEN_9662)}catch(t:Throwable){err("CASHGEN",t)}
         if (owns7828("CYCLIC")) out["CYCLIC"]=try{val x=CyclicTradeEngine.evaluateCandidate7542(ts,!paper);op("CYCLIC",x.eligible,x.score,x.confidence,0.0,x.reason,"CYCLIC_COMPOUND","cyclic_native_compound_pick","cyclic_inherit_owner_exit",1.35,0.72,1.18,TAGS_CYCLIC_9662)}catch(t:Throwable){err("CYCLIC",t)}
 
@@ -872,7 +875,7 @@ object SpecialistBrainBridge7542 {
             com.lifecyclebot.engine.market.LaneHunter7297.waveReaders8506(ts.mint, completedAt9638, completedWave9638)
         val completedBirth9638 = try { com.lifecyclebot.engine.truth.AdmissionBirth8144.readFor8144(ts, completedAt9638) } catch (_: Throwable) { null }
         val completedFingerprint9638 = fp(ts, paper, completedResidents9638,
-            NativeLaneAge8521.fingerprint8521(completedBirth9638, completedAt9638), completedWave9638?.recentMovePct, completedHunter9638)
+            NativeLaneAge8521.fingerprint8521(completedBirth9638, completedAt9638), completedWave9638?.recentMovePct, completedHunter9638, completedAt9638)
         val completedPaper9638 = try { RuntimeModeAuthority.isPaper() } catch (_: Throwable) { paper }
         if (stableNativePublication9638(f, completedFingerprint9638, paper, completedPaper9638,
                 hunterPickKey9465, completedHunter9638) && shadow == shadowContext()) {
