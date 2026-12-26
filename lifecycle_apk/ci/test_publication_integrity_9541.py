@@ -24,9 +24,10 @@ EXECUTOR = ROOT / "app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt"
 # Private ticket setup attribution and explicit paper source (+520 bytes, +7 lines).
 # 9746 re-identifies an unnamed sale row. Reconstructed from 9745 plus this single 135-byte insertion.
 # Verified post-bank remainder hook, reconstructed from b7063086 with a single 391-byte insertion.
-EXPECTED_BYTES = 2_269_996
-EXPECTED_LINES = 34_246
-EXPECTED_SHA256 = '5a0cb08bd57cea6e4c201674c698346735dbb8e184a5ccbec4c922222eb2aeba'
+# 9749 reapply the reviewed wallet, unsigned emergency and source-account edits to 9748.
+EXPECTED_BYTES = 2_270_659
+EXPECTED_LINES = 34_252
+EXPECTED_SHA256 = 'a4786e75f5855aa79a68422a448fa8d10436fa651c65265f98dc260d411352f2'
 
 
 def main() -> None:

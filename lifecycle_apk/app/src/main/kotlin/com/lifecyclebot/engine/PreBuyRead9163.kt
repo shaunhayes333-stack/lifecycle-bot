@@ -9,8 +9,8 @@ import java.util.concurrent.atomic.AtomicLong
  * secinds after a buy signal". 02:50 (5.0.9162) WEIRDCORE: LIVE BUY START at +0.1 s, the pump leg's first mark at +4.0 s.
  * Between them the leg read the wallet's whole token-account set (SolanaWallet.getTokenAccountsWithDecimalsBounded, up to
  * 5 s) only to know how many of this coin were held before the buy — a number used after the broadcast, to measure what
- * arrived (and 0 for a coin not held). The read now starts at the same point on its own thread and is awaited where it is
- * used, after the send. A failed, cancelled or timed-out read is unknown. Substituting zero would count the
+ * arrived (and 0 for a coin not held). The read now starts at the same point on its own thread and is sampled once without waiting
+ * immediately before submission. A later result may already include the buy. A failed, cancelled or timed-out read is unknown. Substituting zero would count the
  * entire pre-existing holding as newly purchased.
  */
 object PreBuyRead9163 {
@@ -51,6 +51,13 @@ object PreBuyRead9163 {
             .also { awaited.incrementAndGet(); awaitedMs.addAndGet(System.currentTimeMillis() - t0) }
     }
 
+    /** Freeze prior inventory before the submission boundary. A delayed job must never read its own fill. */
+    fun beforeSend(f: Future<Double>): Double {
+        if (f.isDone) return await(f, 0L)
+        f.cancel(false)
+        return Double.NaN
+    }
+
     /** A diagnostic must not turn an unavailable balance into an observed zero. */
     fun peek(f: Future<Double>): String {
         if (!f.isDone) return "pending"
@@ -59,5 +66,5 @@ object PreBuyRead9163 {
     }
 
     fun statusLine9163(): String = "preBuyRead9163{started=${started.get()} awaited=${awaited.get()} waitAfterSendMs=${awaitedMs.get()} " +
-        "rule=the pre-buy token read runs beside the buy and is awaited after the send}"
+        "rule=the pre-buy token read runs beside the buy and must finish before the send to establish prior inventory}"
 }

@@ -294,10 +294,10 @@ object CortexVoters7885 {
             com.lifecyclebot.network.DexScreenerSocialSource.peek7895(ts.mint)?.boostTotal?.let { fin(it) }
         },
         Voter("DEX_SOCIAL_LINKS", "UNUSED_DATA", e(1.0, 2.0, 4.0), setOf("dex_social")) { ts, _, _ ->
-            com.lifecyclebot.network.DexScreenerSocialSource.peek7895(ts.mint)?.socialCount?.toDouble()
+            com.lifecyclebot.network.DexScreenerSocialSource.peek7895(ts.mint)?.links()
         },
         Voter("DEX_COMMUNITY_TAKEOVER", "UNUSED_DATA", FLAG, setOf("dex_social")) { ts, _, _ ->
-            com.lifecyclebot.network.DexScreenerSocialSource.peek7895(ts.mint)?.let { if (it.communityTakeover) 1.0 else 0.0 }
+            com.lifecyclebot.network.DexScreenerSocialSource.peek7895(ts.mint)?.takeIf { it.socialObserved() }?.let { if (it.communityTakeover) 1.0 else 0.0 }
         },
         // V3 modules with per-mint caches read only for exits / lessons
         Voter("REGIME_TRANSITION", "UNUSED_TECH", e(-3.0, -0.5, 0.5, 3.0), setOf("regime_transition")) { ts, _, _ ->

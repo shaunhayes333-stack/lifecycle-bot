@@ -2,6 +2,7 @@ package com.lifecyclebot.engine
 
 import com.lifecyclebot.data.Trade
 import com.lifecyclebot.engine.truth.StrategyEligibility9309
+import com.lifecyclebot.engine.truth.TradeSliceEconomics8527
 import kotlin.math.abs
 
 /**
@@ -602,7 +603,7 @@ object StrategyTruthLedger {
         t.tradingMode.ifBlank { "STANDARD" }.uppercase()
     }
 
-    private class PartialLegs7333(var pnlSol: Double = 0.0, var costSol: Double = 0.0, var n: Int = 0)
+    private class PartialLegs7333(var pnlSol: Double = 0.0, var costSol: Double = 0.0)
 
     /**
      * V5.0.7333 — the terminal SELL row prices only the RUNNER leg (its cost is
@@ -610,9 +611,9 @@ object StrategyTruthLedger {
      * rungs and stopped the runner at -8% was a LOSS to every learner that
      * reads this ledger (5.0.7324: blended WR 7.9% against 37.9% per
      * position; PROJECT_SNIPER 1W/17L here, 7W/17L on the per-position book).
-     * Non-terminal partial legs are summed per positionId so the terminal row
-     * can carry the whole position's result. Each leg's cost is
-     * proceeds - realized PnL (fees land in the cost, a conservative read).
+     * Executor's partial sol is sold cost. The signed receipt replay uses
+     * gross proceeds instead. Both publish soldCostBasisSol. Use the same
+     * slice reader as execution for the basis and already-net result.
      */
     private fun partialLegsByPosition7333(rows: List<Trade>): Map<String, PartialLegs7333> {
         val out = HashMap<String, PartialLegs7333>()
@@ -620,27 +621,33 @@ object StrategyTruthLedger {
         for (r in rows) {
             if (!r.side.trim().equals("PARTIAL_SELL", true)) continue
             if (r.remainingQtyToken <= 0.000000001) continue
-            val pid = r.positionId.trim()
-            if (pid.isEmpty()) continue
-            val cost = r.sol - r.pnlSol
-            if (!cost.isFinite() || cost <= 0.0 || !r.pnlSol.isFinite()) continue
-            if (!seen.add("$pid|${r.ts}|${r.sol}|${r.sig}")) continue
-            val legs = out.getOrPut(pid) { PartialLegs7333() }
-            legs.pnlSol += r.pnlSol
+            if (r.positionId.isBlank() || r.mint.isBlank()) continue
+            val slice = TradeSliceEconomics8527.read(r)
+            val cost = slice.costBasisSol ?: continue
+            if (!slice.netPnlSol.isFinite()) continue
+            val key = generationKey(r)
+            // A retry can have a new timestamp and a different sol encoding.
+            val event = when {
+                r.mode.equals("live", true) && r.sig.isNotBlank() -> "sig:${r.sig}"
+                r.economicEventId.isNotBlank() -> "id:${r.economicEventId}"
+                else -> "${r.ts}|${r.sol}|${r.sig}"
+            }
+            if (!seen.add("$key|$event")) continue
+            val legs = out.getOrPut(key) { PartialLegs7333() }
+            legs.pnlSol += slice.netPnlSol
             legs.costSol += cost
-            legs.n++
         }
         return out
     }
 
     private fun foldPartialLegs7333(t: Trade, legs: Map<String, PartialLegs7333>): Trade {
-        val l = legs[t.positionId.trim()] ?: return t
-        if (l.n <= 0) return t
-        val runnerCost = t.sol - t.pnlSol
-        if (!runnerCost.isFinite() || runnerCost < 0.0) return t
+        if (legs.isEmpty() || t.positionId.isBlank()) return t
+        val l = legs[generationKey(t)] ?: return t
+        val runner = TradeSliceEconomics8527.read(t)
+        val runnerCost = runner.costBasisSol ?: return t
         val positionCost = runnerCost + l.costSol
-        if (positionCost <= 0.0) return t
-        val positionPnl = t.pnlSol + l.pnlSol
+        val positionPnl = runner.netPnlSol + l.pnlSol
+        if (!positionCost.isFinite() || positionCost <= 0.0 || !positionPnl.isFinite()) return t
         // V5.0.7478 — folding is deterministic analytics. Count the canonical
         // terminal once, not once per reader/cache miss.
         if (seenTerminalKeysLifetime.add("FOLDED:" + terminalKey(t))) {

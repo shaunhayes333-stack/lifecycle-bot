@@ -2810,6 +2810,10 @@ class Executor(
         if (reuse8083 != null) try { PipelineHealthCollector.labelInc("SELL_RACE_PREBUILD_REUSED_8083") } catch (_: Throwable) {}
         val built7311 = reuse8083 ?: try {
             com.lifecyclebot.network.RaydiumSellRoute7311.buildSell(wallet, ts.mint, rayPlan7311.rawAmount, raySlip7311)
+        } catch (_: com.lifecyclebot.network.SellSourceUnavailable) {
+            // No wallet proof. Preserve the next venue attempt and the ordinary unsigned rescue.
+            try { PipelineHealthCollector.labelInc("RAYDIUM_SELL_SOURCE_UNVERIFIED") } catch (_: Throwable) {}
+            return null
         } catch (e: Throwable) {
             try { PipelineHealthCollector.labelInc("TX_ROUTE_BUILD_FAILED_8085") } catch (_: Throwable) {}
             throw e
@@ -30361,7 +30365,7 @@ class Executor(
                 // catch so we get a classified route failure. V5.0.4029 keeps
                 // this as non-closing/non-blocking ROUTE_FAILED_NO_SIGNATURE,
                 // not a sell-finality fault and not a PendingSellQueue latch.
-                throw lastBroadcastException ?: RuntimeException(
+                throw lastBroadcastException ?: com.lifecyclebot.engine.sell.NoSignatureLease8315.ProvidersExhausted(
                     "NO_SIGNATURE: ${ts.symbol}: all providers exhausted without broadcast signature at ${broadcastSlipLadder.last()}bps")
             }
 
@@ -30990,6 +30994,8 @@ class Executor(
                     val signatureMayLand9465 = !closeAuthoritySig.isNullOrBlank() ||
                         com.lifecyclebot.network.SignedTxLedger8085.unresolvedFor(ts.mint, "SELL") != null ||
                         TradeVerifier.activeSellSig(ts.mint) != null
+                    if (e is com.lifecyclebot.engine.sell.NoSignatureLease8315.ProvidersExhausted)
+                        e.wakeEmergency(ts.mint, pos, reason, routeGeneration9465, signatureMayLand9465)
                     com.lifecyclebot.engine.sell.NoSignatureLease8315.retryUnsubmitted9465(
                         ts.mint, pos, reason, routeGeneration9465, signatureMayLand9465)
                 } catch (_: Throwable) {}
@@ -33186,7 +33192,7 @@ class Executor(
                         poll++
                         val curSol = try { wallet.getSolBalance() } catch (_: Throwable) { -1.0 }
                         val curTok = try {
-                            wallet.getTokenAccountsWithDecimalsBounded()[ts.mint]?.first ?: 0.0
+                            WalletAccountCache.observedTokenQuantity(wallet.publicKeyB58, ts.mint, wallet.getTokenAccountsWithDecimalsBounded())
                         } catch (_: Throwable) { -1.0 }
                         if (!seenTokenGone && preTokenQty > 0.0 && curTok in 0.0..(preTokenQty * 0.05)) {
                             seenTokenGone = true
@@ -33438,8 +33444,7 @@ class Executor(
             val lamports = (solAmount * 1_000_000_000.0).toLong()
             if (lamports <= 0L) return null
             // V5.0.9235 — the pre-buy token read runs beside the build (it was up to 5 s in front of it); awaited after the send
-            val preRead9235 = PreBuyRead9163.start { try { wallet.getTokenAccountsWithDecimalsBounded()[ts.mint]?.first ?: 0.0 } catch (_: Exception) { Double.NaN } }
-            val preTokenQty: Double by lazy { PreBuyRead9163.await(preRead9235) }   // NaN = the read failed
+            val preRead9235 = PreBuyRead9163.start { WalletAccountCache.observedTokenQuantity(wallet.publicKeyB58, ts.mint, wallet.getTokenAccountsWithDecimalsBounded()) }
             val quoteStarted8521 = System.currentTimeMillis()
             val slipBps = DecisionWindow9145.buySlippageBps9145(c.slippageBps)
             val built = com.lifecyclebot.network.RaydiumSellRoute7311.buildBuy(wallet, ts.mint, lamports, slipBps)
@@ -33470,6 +33475,7 @@ class Executor(
                 "RAYDIUM buy (third builder) ${"%.4f".format(solAmount)}◎ | txs=${built.transactions.size} | sender=HELIUS_FIRST",
                 traderTag = "MEME",
             )
+            val preTokenQty = PreBuyRead9163.beforeSend(preRead9235)
             val sig = BuySubmissionReceipt8397.observeRoute9527(submission8397) {
                 com.lifecyclebot.network.RaydiumSellRoute7311.sendBuilt(
                     wallet, built, effectiveSenderTipLamports(c, urgent = false), c.jitoEnabled, effectiveJitoTipLamports(c, urgent = false),
@@ -33775,8 +33781,7 @@ class Executor(
             val preWalletSol: Double = WalletManager.cachedSolBalance().takeIf { it > 0.0 }
                 ?: try { wallet.getSolBalance() } catch (_: Throwable) { -1.0 }
             // V5.0.9163 — the pre-buy token read runs beside the buy (it was up to 5 s in front of it); awaited after the send
-            val preTokenRead9163 = PreBuyRead9163.start { wallet.getTokenAccountsWithDecimalsBounded()[ts.mint]?.first ?: 0.0 }
-            val preTokenQty: Double by lazy { PreBuyRead9163.await(preTokenRead9163) }
+            val preTokenRead9163 = PreBuyRead9163.start { WalletAccountCache.observedTokenQuantity(wallet.publicKeyB58, ts.mint, wallet.getTokenAccountsWithDecimalsBounded()) }
             LiveTradeLogStore.log(
                 tradeKey, ts.mint, ts.symbol, "BUY",
                 LiveTradeLogStore.Phase.BUY_QUOTE_TRY,
@@ -33984,6 +33989,7 @@ class Executor(
                     intentId = submission8397?.attemptId ?: owner8418?.intentId.orEmpty(), route = com.lifecyclebot.network.PumpLocalProof9117.ROUTE_9206)
                 else com.lifecyclebot.network.SignedTxLedger8085.Intent(ts.mint, "BUY", positionId = owner8418?.positionId.orEmpty(), intentId = submission8397?.attemptId ?: owner8418?.intentId.orEmpty(), route = "PUMPPORTAL"))
             if (localSent9127) com.lifecyclebot.network.PumpLocalProof9117.inc9117("sent")   // V5.0.9210 — counted where it is broadcast
+            val preTokenQty = PreBuyRead9163.beforeSend(preTokenRead9163)
             val sig = BuySubmissionReceipt8397.observe8397(submission8397) {
                 wallet.signSendAndConfirm(
                     pumpEnv7311?.txBase64 ?: pumpTx8288,
@@ -34037,7 +34043,7 @@ class Executor(
             // the watchdog (below) handles the RPC-lag case anyway.
             // V5.0.8009 — the post-buy read must not be served the 5 s pre-buy snapshot (firstReadQty ~0).
             try { com.lifecyclebot.engine.WalletAccountCache.bustNow() } catch (_: Throwable) {}
-            val firstReadQty: Double = try {
+            val firstReadQty: Double = if (!preTokenQty.isFinite()) Double.NaN else try {
                 val cur = wallet.getTokenAccountsWithDecimalsBounded()[ts.mint]?.first ?: 0.0
                 (cur - preTokenQty).coerceAtLeast(0.0)
             } catch (_: Throwable) { 0.0 }
@@ -34083,7 +34089,7 @@ class Executor(
                     val deadlineMs = System.currentTimeMillis() + 45_000L
                     var poll = 0
                     var landed = false
-                    while (System.currentTimeMillis() < deadlineMs && !landed) {
+                    while (preTokenQty.isFinite() && System.currentTimeMillis() < deadlineMs && !landed) {
                         kotlinx.coroutines.delay(3_000)
                         poll++
                         val curTok = try {
@@ -34130,7 +34136,7 @@ class Executor(
                             LiveTradeLogStore.log(
                                 tradeKey, ts.mint, ts.symbol, "BUY",
                                 LiveTradeLogStore.Phase.SELL_VERIFY_INCONCLUSIVE_PENDING,
-                                "⏳ 45s post-broadcast: no token delta yet — registering for 2/5/10 min reconcile sig=${sig.take(16)}",
+                                "⏳ No proven token delta — registering for 2/5/10 min reconcile sig=${sig.take(16)}",
                                 sig = sig, traderTag = traderTag,
                             )
                             try {

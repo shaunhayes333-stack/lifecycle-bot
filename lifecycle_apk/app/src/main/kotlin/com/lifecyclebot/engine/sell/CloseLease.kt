@@ -565,8 +565,11 @@ object CloseLease {
      */
     fun preemptForEmergency8087(mint: String, runningReason: String): Boolean {
         val l = current(mint) ?: return false
-        if (l.emergencyWaiting8087 == null) return false
+        val waiting = l.emergencyWaiting8087 ?: return false
         if (ProtectiveExitClass7807.isEmergency(runningReason)) return false
+        // A repeated profit lock can request a retry if this attempt fails. It must not
+        // interrupt its own unsigned route. A queued hard stop still takes priority.
+        if (urgentProfitCapture7965(waiting) && waiting == canonicalReason(runningReason)) return false
         if (try { com.lifecyclebot.network.SignedTxLedger8085.unresolvedFor(mint, "SELL") != null } catch (_: Throwable) { true }) return false
         try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("EXIT_ATTEMPT_PREEMPTED_BY_EMERGENCY_8087") } catch (_: Throwable) {}
         return true

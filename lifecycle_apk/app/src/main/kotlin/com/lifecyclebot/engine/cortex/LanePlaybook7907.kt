@@ -962,7 +962,7 @@ object LanePlaybook7907 {
         // sells-only window still has zero buys; no new entry gate is introduced.
         val observedCountFlow9047 = flow?.takeIf { it.countsObserved9047(nowMs) }
         val opp = try { com.lifecyclebot.engine.market.MarketSweep7297.opportunityFor7777(ts.mint) } catch (_: Throwable) { null }
-        val social = try { com.lifecyclebot.network.DexScreenerSocialSource.peek7895(ts.mint) } catch (_: Throwable) { null }
+        val social = try { com.lifecyclebot.network.DexScreenerSocialSource.peek7895(ts.mint, nowMs) } catch (_: Throwable) { null }
         val creator = try {
             com.lifecyclebot.engine.OperatorRegistry.getDevWallet(ts.mint)?.let { com.lifecyclebot.network.HeliusCreatorHistory.peek7895(it) }
         } catch (_: Throwable) { null }
@@ -1075,7 +1075,7 @@ object LanePlaybook7907 {
             oppTxAccel = opp?.txAcceleration ?: Double.NaN,
             oppLiqDelta = opp?.liquidityDeltaPct ?: Double.NaN,
             boost = social?.boostTotal ?: Double.NaN,
-            socials = social?.socialCount?.toDouble() ?: Double.NaN,
+            socials = social?.links() ?: Double.NaN,
             cto = social?.communityTakeover == true,
             devTokens = creator?.takeIf { it.tokensCreated > 0 }?.tokensCreated?.toDouble() ?: Double.NaN,
             devRugRate = creator?.takeIf { it.tokensCreated > 0 }?.rugRate ?: Double.NaN,

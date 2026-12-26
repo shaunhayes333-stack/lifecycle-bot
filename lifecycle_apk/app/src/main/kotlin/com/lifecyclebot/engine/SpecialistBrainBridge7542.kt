@@ -28,6 +28,7 @@ object SpecialistBrainBridge7542 {
         /** V5.0.8535 §P0-06 — the playbook predicate that actually fired for this lane at evaluation (null = none). [setup] is the lane's STYLE plan, not the fired strategy. */
         val firedSetup8535:String?=null,
         val signalAtMs8535:Long=0L,
+        val dipRow: com.lifecyclebot.engine.market.DipHistory8535.RowRef? = null,
     )
     data class Snapshot(val mint:String,val fingerprint:Int,val evaluatedAtMs:Long,val opinions:Map<String,Opinion>,
                         val marketInputs8522: SpecialistMarketInputs8522.Read? = null,
@@ -674,6 +675,8 @@ object SpecialistBrainBridge7542 {
                 val x=DipHunterAI.evaluate(ts.mint,ts.symbol,price,dipHigh8535,ts.lastMcap,liquidity9467,bp,volVs,ageMin/60.0,holders,null,devSelling,bounce,liquidityContext9467("DIP_HUNTER"))
                 val basis8535 = if (dipState8535 == com.lifecyclebot.engine.market.DipHistory8535.State.ROW_REFERENCE) " basis=ROW_REF_8535" else ""
                 op("DIP_HUNTER",x.shouldBuy,x.confidence,x.confidence,x.positionSizeSol,x.reason+basis8535,"PANIC_REVERSION_BOUNCE","dip_native_reclaim","dip_native_recovery_exit",1.25,x.dipQuality.sizeMult.coerceIn(0.3,1.15),1.05,TAGS_DIP_9662)
+                    .copy(dipRow = dipRef8535?.takeIf { x.shouldBuy && bounce &&
+                        dipState8535 == com.lifecyclebot.engine.market.DipHistory8535.State.ROW_REFERENCE })
             }}catch(t:Throwable){err("DIP_HUNTER",t)}
         if (owns7828("MANIPULATED")) out["MANIPULATED"]=try{val x=SpecialistInputParity8527.manipulated8527(ts, marketInputs8522, paper);op("MANIPULATED",x.shouldEnter,x.manipScore,x.manipScore,x.positionSizeSol,x.reason,"VOLUME_IGNITION_SCALP","manipulated_native_pump_ride","manipulated_native_fast_exit",0.4,0.6,0.82,TAGS_MANIP_9662)}catch(t:Throwable){err("MANIPULATED",t)}
         if (owns7828("TREASURY")) out["TREASURY"]=try{val x=TreasuryBrain.evaluate(ts);val floor8031=treasuryFloorOk8031(ts);val ok=x.category!="SKIP"&&x.score>=50.0&&floor8031;op("TREASURY",ok,x.score.toInt(),x.score.toInt(),0.0,if(!floor8031)"TREASURY_ROLE_FLOOR_8031" else x.reasons.joinToString(";").ifBlank{x.category},"CASHFLOW_SCALP","treasury_native_confirmed_scalp","treasury_native_bank",0.75,x.sizeMultiplier.coerceIn(0.3,1.15),0.9,TAGS_TREASURY_9662)}catch(t:Throwable){err("TREASURY",t)}

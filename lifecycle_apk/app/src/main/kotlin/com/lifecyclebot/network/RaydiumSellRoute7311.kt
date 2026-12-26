@@ -5,7 +5,6 @@ import com.lifecyclebot.engine.PipelineHealthCollector
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
-import org.json.JSONArray
 import org.json.JSONObject
 import java.util.concurrent.TimeUnit
 
@@ -91,27 +90,6 @@ object RaydiumSellRoute7311 {
         }
     }
 
-    /** The owner's token account holding [mint], via hedged 4s getTokenAccountsByOwner (fallback rpcCall only if null). */
-    private fun sourceTokenAccount(wallet: SolanaWallet, mint: String): String? {
-        val params = JSONArray()
-            .put(wallet.publicKeyB58)
-            .put(JSONObject().put("mint", mint))
-            .put(JSONObject().put("encoding", "jsonParsed").put("commitment", "confirmed"))
-        // V5.0.9664 — bounded hedged read avoids unbounded stalls on slow/dead RPC ladder rungs during urgent exits.
-        val res = wallet.boundedTradeRead9292("getTokenAccountsByOwner", params, 4_000L)
-            ?: wallet.rpcCall("getTokenAccountsByOwner", params)
-        val arr = res.optJSONObject("result")?.optJSONArray("value") ?: return null
-        var best: String? = null
-        var bestRaw = -1L
-        for (i in 0 until arr.length()) {
-            val acct = arr.optJSONObject(i) ?: continue
-            val raw = acct.optJSONObject("account")?.optJSONObject("data")?.optJSONObject("parsed")
-                ?.optJSONObject("info")?.optJSONObject("tokenAmount")?.optString("amount", "0")?.toLongOrNull() ?: 0L
-            if (raw > bestRaw) { bestRaw = raw; best = acct.optString("pubkey", "").takeIf { it.isNotBlank() } }
-        }
-        return best
-    }
-
     /** Build token -> SOL sell transaction(s). Throws with a named reason on any miss. */
     fun buildSell(wallet: SolanaWallet, mint: String, rawAmount: Long, slippageBps: Int): Built {
         require(rawAmount > 0L) { "raydium_sell_zero_amount" }
@@ -124,8 +102,7 @@ object RaydiumSellRoute7311 {
         }
         val outLamports = quote.optJSONObject("data")?.optString("outputAmount", "0")?.toLongOrNull() ?: 0L
         val cuPrice = cuPriceFrom(try { get(FEE_URL, feeHttp) } catch (_: Throwable) { null })
-        val inputAccount = sourceTokenAccount(wallet, mint)
-            ?: throw RuntimeException("Raydium sell: no token account for ${mint.take(10)}")
+        val inputAccount = wallet.raydiumSellAccount(mint, rawAmount)
         val built = post(
             BUILD_URL,
             JSONObject()

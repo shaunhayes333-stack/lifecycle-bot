@@ -25,7 +25,8 @@ object LiquidityFragilityAI {
 
     private const val TAG = "FragilityAI"
 
-    // Cached reports per symbol
+    // A display ticker can equal another token’s mint. Keep the indexes separate.
+    private val mintReports = ConcurrentHashMap<String, FragilityReport>()
     private val reports = ConcurrentHashMap<String, FragilityReport>()
 
     // Historical wick data per symbol
@@ -128,7 +129,7 @@ object LiquidityFragilityAI {
         // used otherwise, so either feed path works.
         val wickKey = id.ifBlank { symbol }
         val wickWindow = if (recentWickPcts.isNotEmpty()) recentWickPcts else {
-            val h = wickHistory[wickKey] ?: wickHistory[symbol]
+            val h = wickHistory[wickKey]
             if (h == null) emptyList() else synchronized(h) { h.takeLast(30).map { it.wickPct } }
         }
         val wickFrequency = if (wickWindow.isNotEmpty()) {
@@ -140,7 +141,7 @@ object LiquidityFragilityAI {
         val breakoutWindow = if (recentBreakoutsTotal > 0) {
             recentBreakoutsFailed to recentBreakoutsTotal
         } else {
-            val h = breakoutHistory[wickKey] ?: breakoutHistory[symbol]
+            val h = breakoutHistory[wickKey]
             if (h == null) 0 to 0 else synchronized(h) {
                 val w = h.takeLast(25)
                 w.count { it.failed } to w.size
@@ -210,7 +211,7 @@ object LiquidityFragilityAI {
         // Index under the caller's stable id (mint) AND the display symbol, so both
         // mint-aware and legacy symbol-keyed readers resolve. See the KDoc above on
         // why a symbol-only index would cross-contaminate meme tokens.
-        if (id.isNotBlank()) reports[id] = report
+        if (id.isNotBlank()) mintReports[id] = report
         if (symbol.isNotBlank()) reports[symbol] = report
 
         // Publish to CrossTalk
@@ -255,35 +256,28 @@ object LiquidityFragilityAI {
     // QUERY API
     // ═══════════════════════════════════════════════════════════════════════
 
-    fun getReport(symbol: String): FragilityReport? = reports[symbol]
+    fun getReport(symbol: String): FragilityReport? = reports[symbol] ?: mintReports[symbol]
 
     // V5.9.56: default 0.1 (STABLE) — unknown symbols should not be pre-penalised as MODERATE
     fun getFragilityScore(symbol: String): Double =
-        reports[symbol]?.fragilityScore ?: 0.1
+        getReport(symbol)?.fragilityScore ?: 0.1
 
-    /**
-     * V5.0.6853 — mint-first lookup. Prefer the canonical mint; fall back to the
-     * display symbol only when the mint has no report yet. Callers that hold a mint
-     * must use this: two live tokens sharing a ticker would otherwise read each
-     * other's fragility.
-     */
+    // A known mint without a report is unknown. Only callers without a mint
+    // can use legacy ticker evidence, including on the first tick of a new token.
     fun getFragilityScoreFor(mint: String, symbol: String): Double =
-        (if (mint.isNotBlank()) reports[mint] else null)?.fragilityScore
-            ?: (if (symbol.isNotBlank()) reports[symbol] else null)?.fragilityScore
-            ?: 0.1
+        getReportFor(mint, symbol)?.fragilityScore ?: 0.1
 
     fun getReportFor(mint: String, symbol: String): FragilityReport? =
-        (if (mint.isNotBlank()) reports[mint] else null)
-            ?: (if (symbol.isNotBlank()) reports[symbol] else null)
+        if (mint.isNotBlank()) mintReports[mint] else reports[symbol]
 
     fun getMaxSafeSize(symbol: String): Double =
-        reports[symbol]?.maxSafeSize ?: 1.0
+        getReport(symbol)?.maxSafeSize ?: 1.0
 
     fun getMaxSafeSizeFor(mint: String, symbol: String): Double =
         getReportFor(mint, symbol)?.maxSafeSize ?: 1.0
 
     fun isTradeAllowed(symbol: String): Boolean {
-        val report = reports[symbol] ?: return true
+        val report = getReport(symbol) ?: return true
         return report.fragilityLevel != FragilityLevel.CRITICAL
     }
 
@@ -301,6 +295,7 @@ object LiquidityFragilityAI {
         (1.0 - getFragilityScoreFor(mint, symbol) * 0.5).coerceIn(0.2, 1.0)
 
     fun clear() {
+        mintReports.clear()
         reports.clear()
         wickHistory.clear()
         breakoutHistory.clear()

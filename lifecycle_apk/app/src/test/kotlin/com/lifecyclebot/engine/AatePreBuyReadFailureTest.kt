@@ -44,4 +44,17 @@ class AatePreBuyReadFailureTest {
         assertEquals(10.0, 110.0 - reads.await(previous), 0.0)
         assertEquals("100.0000", reads.peek(previous))
     }
+
+    @Test fun beforeSendDoesNotWaitForOrConsumeItsOwnNewBalance() {
+        val late = java.util.concurrent.CompletableFuture<Double>()
+        val before = reads.beforeSend(late)
+        late.complete(110.0)
+        assertTrue(before.isNaN())
+        assertTrue(late.isCancelled)
+        assertEquals(0.0, reads.beforeSend(java.util.concurrent.CompletableFuture.completedFuture(0.0)), 0.0)
+        assertEquals(100.0, reads.beforeSend(java.util.concurrent.CompletableFuture.completedFuture(100.0)), 0.0)
+        val failed = java.util.concurrent.CompletableFuture<Double>()
+        failed.completeExceptionally(IllegalArgumentException())
+        assertTrue(reads.beforeSend(failed).isNaN())
+    }
 }

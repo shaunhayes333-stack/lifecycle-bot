@@ -52,19 +52,44 @@ object DexScreenerSocialSource {
         val dexPaid: Int = -1,
         /** V5.0.8809 — when the earliest approved order was paid (ms; 0 when unknown). */
         val paidAtMs: Long = 0L,
-    )
+        val boostAt: Long = 0L, val linksAt: Long = 0L, val takeoverAt: Long = 0L, val orderAt: Long = 0L,
+    ) {
+        fun links(): Double? = if (linksAt > 0L) socialCount.toDouble() else null
+        fun socialObserved() = boostAt > 0L || linksAt > 0L || takeoverAt > 0L
+
+        /** The existing trim age also applies below the size cap. Independent reads cannot renew one another. */
+        internal fun current(now: Long): Social {
+            fun recent(at: Long) = at > 0L && now - at in 0L until SOCIAL_TTL
+            val boost = recent(boostAt)
+            val links = recent(linksAt)
+            val takeover = recent(takeoverAt)
+            val orders = ordersFresh8809(dexPaid, orderAt, now)
+            if ((boostAt == 0L || boost) && (linksAt == 0L || links) &&
+                (takeoverAt == 0L || takeover) && (orderAt == 0L || orders)) return this
+            return copy(boostTotal = if (boost) boostTotal else Double.NaN, boostAt = if (boost) boostAt else 0L,
+                socialCount = if (links) socialCount else 0, linksAt = if (links) linksAt else 0L,
+                communityTakeover = takeover, takeoverAt = if (takeover) takeoverAt else 0L,
+                dexPaid = if (orders) dexPaid else -1, orderAt = if (orders) orderAt else 0L,
+                paidAtMs = if (orders) paidAtMs else 0L)
+        }
+    }
+
+    private const val SOCIAL_TTL = 30L * 60_000L
 
     private val cache = ConcurrentHashMap<String, Social>()
 
     /** V5.0.7895 — read-only peek for the Cortex (no refresh, no network). */
-    fun peek7895(mint: String): Social? = cache[mint] ?: cache[mint.lowercase()]
+    fun peek7895(mint: String, now: Long = System.currentTimeMillis()): Social? =
+        cache[mint]?.current(now)?.takeIf { it.socialObserved() || it.dexPaid >= 0 }
     @Volatile private var lastRefreshMs = 0L
 
     fun searchBySymbol(symbol: String, mint: String): List<MentionEvent> {
         refreshIfDue()
-        val key = mint.lowercase()
-        val s = cache[key] ?: return emptyList()
-        val now = System.currentTimeMillis()
+        val s = peek7895(mint) ?: return emptyList()
+        return mentions(symbol, s)
+    }
+
+    internal fun mentions(symbol: String, s: Social): List<MentionEvent> {
         val events = mutableListOf<MentionEvent>()
 
         if (s.boostTotal > 0) {
@@ -73,15 +98,15 @@ object DexScreenerSocialSource {
                 s.boostTotal >= 100 -> 0.65
                 else                -> 0.45
             }
-            events.add(MentionEvent("dexsocial", now, sent,
+            events.add(MentionEvent("dexsocial", s.boostAt, sent,
                 "DexScreener boost ${s.boostTotal.toInt()} on $symbol"))
         }
         if (s.communityTakeover) {
-            events.add(MentionEvent("dexsocial", now, 0.80,
+            events.add(MentionEvent("dexsocial", s.takeoverAt, 0.80,
                 "Community takeover active for $symbol"))
         }
         if (s.socialCount >= 2) {
-            events.add(MentionEvent("dexsocial", now, 0.30,
+            events.add(MentionEvent("dexsocial", s.linksAt, 0.30,
                 "$symbol has ${s.socialCount} social links"))
         }
         return events
@@ -115,9 +140,16 @@ object DexScreenerSocialSource {
     fun observePair8809(mint: String, links: Int, boostsActive: Double) {
         if (mint.isBlank()) return
         pairsObserved8809.incrementAndGet()
-        merge(mint.lowercase()) {
-            it.copy(boostTotal = if (boostsActive.isFinite() && boostsActive > it.boostTotal) boostsActive else it.boostTotal,
-                socialCount = maxOf(it.socialCount, links))
+        observePairAt(mint, links, boostsActive, System.currentTimeMillis())
+    }
+
+    internal fun observePairAt(mint: String, links: Int, boostsActive: Double, at: Long) {
+        merge(mint, at) { prior, now ->
+            val refreshBoost = boostsActive.isFinite() && boostsActive >= 0.0 &&
+                (!prior.boostTotal.isFinite() || boostsActive >= prior.boostTotal)
+            prior.copy(boostTotal = if (refreshBoost) boostsActive else prior.boostTotal,
+                boostAt = if (refreshBoost) now else prior.boostAt,
+                socialCount = maxOf(prior.socialCount, links), linksAt = if (links >= prior.socialCount) now else prior.linksAt)
         }
     }
 
@@ -155,7 +187,7 @@ object DexScreenerSocialSource {
     /** A decision is being made on [mint]: its Dex Paid status is wanted (cheap; the newest ask is served first). */
     fun wantOrders8809(mint: String, nowMs: Long = System.currentTimeMillis()) {
         if (mint.length !in 32..44) return
-        val key = mint.lowercase()
+        val key = mint
         if (ordersFresh8809(cache[key]?.dexPaid ?: -1, orderAskedAt8809[key] ?: 0L, nowMs)) return
         orderAskedAt8809[key] = nowMs
         if (orderAskedAt8809.size > 6_000) orderAskedAt8809.entries.removeIf { nowMs - it.value > PAID_TTL_MS_8809 }
@@ -201,7 +233,7 @@ object DexScreenerSocialSource {
             else {
                 ordersAnswered8809.incrementAndGet()
                 if (got.first == 1) ordersPaid8809.incrementAndGet()
-                merge(mint.lowercase()) { it.copy(dexPaid = got.first, paidAtMs = got.second) }
+                merge(mint) { prior, at -> prior.copy(dexPaid = got.first, paidAtMs = got.second, orderAt = at) }
             }
             Thread.sleep(ORDER_GAP_MS_8809)
         }
@@ -233,11 +265,14 @@ object DexScreenerSocialSource {
         for (i in 0 until arr.length()) {
             val o = arr.optJSONObject(i) ?: continue
             if (o.optString("chainId") != "solana") continue
-            val mint = o.optString("tokenAddress").lowercase()
+            val mint = o.optString("tokenAddress")
             if (mint.isBlank()) continue
             val total = o.optDouble("totalAmount", o.optDouble("amount", 0.0))
             val links = o.optJSONArray("links")?.length() ?: 0
-            merge(mint) { it.copy(boostTotal = total, socialCount = maxOf(it.socialCount, links)) }
+            merge(mint) { prior, at ->
+                prior.copy(boostTotal = total, boostAt = at, socialCount = maxOf(prior.socialCount, links),
+                    linksAt = if (links >= prior.socialCount) at else prior.linksAt)
+            }
         }
     }
 
@@ -246,10 +281,11 @@ object DexScreenerSocialSource {
         for (i in 0 until arr.length()) {
             val o = arr.optJSONObject(i) ?: continue
             if (o.optString("chainId") != "solana") continue
-            val mint = o.optString("tokenAddress").lowercase()
+            val mint = o.optString("tokenAddress")
             if (mint.isBlank()) continue
             val links = o.optJSONArray("links")?.length() ?: 0
-            merge(mint) { it.copy(socialCount = maxOf(it.socialCount, links)) }
+            merge(mint) { prior, at -> prior.copy(socialCount = maxOf(prior.socialCount, links),
+                linksAt = if (links >= prior.socialCount) at else prior.linksAt) }
         }
     }
 
@@ -258,16 +294,19 @@ object DexScreenerSocialSource {
         for (i in 0 until arr.length()) {
             val o = arr.optJSONObject(i) ?: continue
             if (o.optString("chainId") != "solana") continue
-            val mint = o.optString("tokenAddress").lowercase()
+            val mint = o.optString("tokenAddress")
             if (mint.isBlank()) continue
-            merge(mint) { it.copy(communityTakeover = true) }
+            merge(mint) { prior, at -> prior.copy(communityTakeover = true, takeoverAt = at) }
         }
     }
 
-    private inline fun merge(mint: String, f: (Social) -> Social) {
-        val now = System.currentTimeMillis()
-        val cur = cache[mint] ?: Social(0.0, 0, false, now)
-        cache[mint] = f(cur).copy(ts = now)
+    private fun merge(mint: String, now: Long = System.currentTimeMillis(), update: (Social, Long) -> Social) {
+        cache.compute(mint) { _, cached ->
+            if (cached != null && cached.ts > now) cached else {
+                val current = cached?.current(now) ?: Social(Double.NaN, 0, false, now)
+                update(current, now).copy(ts = now)
+            }
+        }
         if (cache.size > CACHE_MAX_8809) prune8809(now)
     }
 
@@ -285,7 +324,7 @@ object DexScreenerSocialSource {
     private fun prune8809(now: Long) {
         val last = lastPruneMs8809.get()
         if (now - last < PRUNE_GAP_MS_8809 || !lastPruneMs8809.compareAndSet(last, now)) return
-        val cutoff = now - 30 * 60_000L
+        val cutoff = now - SOCIAL_TTL
         cache.entries.removeIf { it.value.ts < cutoff }
         val drop = pruneCount8809(cache.size, CACHE_MAX_8809)
         if (drop > 0) cache.entries.sortedBy { it.value.ts }.take(drop).forEach { cache.remove(it.key, it.value) }

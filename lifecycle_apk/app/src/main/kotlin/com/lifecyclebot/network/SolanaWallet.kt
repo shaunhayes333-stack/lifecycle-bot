@@ -1258,17 +1258,34 @@ class SolanaWallet(privateKeyB58: String, val rpcUrl: String) {
         if (endpoints.isEmpty()) return null
         val body = JSONObject().put("jsonrpc", "2.0").put("id", idGen.getAndIncrement()).put("method", method).put("params", params).toString()
         return TxRead9742.first<JSONObject>(endpoints.size, hedgeMs, TxRead9742.BUDGET_MS_9742) { i, done ->
-            val call = tradeHttp9258.newCall(Request.Builder().url(endpoints[i]).header("Content-Type", "application/json")
-                .header(com.lifecyclebot.network.HostCircuitInterceptor.PROBE_HEADER_6976, "1").post(body.toRequestBody(JSON_MT)).build())
-            call.enqueue(object : okhttp3.Callback {
-                override fun onFailure(call: okhttp3.Call, e: java.io.IOException) { done(null) }
-                override fun onResponse(call: okhttp3.Call, response: okhttp3.Response) {
-                    done(try { response.use { r -> if (r.code == 200) r.body?.string() else null }?.let { JSONObject(it).optJSONObject("result") } }
-                         catch (_: Exception) { null })
-                }
-            })
-            TxRead9742.Started { call.cancel() }
+            startTradeResult(endpoints[i], body, done)
         }
+    }
+
+    /** Keep the full configured provider order for this exit. No general retry ladder after the read expires. */
+    internal fun raydiumSellAccount(mint: String, rawAmount: Long): String {
+        val owner = publicKeyB58
+        val params = JSONArray().put(owner).put(JSONObject().put("mint", mint))
+            .put(JSONObject().put("encoding", "jsonParsed").put("commitment", "confirmed"))
+        val endpoints = com.lifecyclebot.engine.RuntimeProviderAuthority6685.rpcCandidates(rpcUrl)
+        val body = JSONObject().put("jsonrpc", "2.0").put("id", idGen.getAndIncrement())
+            .put("method", "getTokenAccountsByOwner").put("params", params).toString()
+        return RaydiumSellSource.resolve(owner, mint, rawAmount, endpoints.size) { i, done ->
+            startTradeResult(endpoints[i], body, done)
+        }
+    }
+
+    private fun startTradeResult(endpoint: String, body: String, done: (JSONObject?) -> Unit): TxRead9742.Started {
+        val call = tradeHttp9258.newCall(Request.Builder().url(endpoint).header("Content-Type", "application/json")
+            .header(com.lifecyclebot.network.HostCircuitInterceptor.PROBE_HEADER_6976, "1").post(body.toRequestBody(JSON_MT)).build())
+        call.enqueue(object : okhttp3.Callback {
+            override fun onFailure(call: okhttp3.Call, e: java.io.IOException) { done(null) }
+            override fun onResponse(call: okhttp3.Call, response: okhttp3.Response) {
+                done(try { response.use { r -> if (r.code == 200) r.body?.string() else null }?.let { JSONObject(it).optJSONObject("result") } }
+                     catch (_: Exception) { null })
+            }
+        })
+        return TxRead9742.Started { call.cancel() }
     }
 
     private fun hedged9258(method: String, params: JSONArray, budgetMs: Long = TRADE_BUDGET_MS_9258): Pair<JSONObject, Int>? {
@@ -1766,6 +1783,7 @@ class SolanaWallet(privateKeyB58: String, val rpcUrl: String) {
         val failures = mutableListOf<String>()
         var splProgramOk = false
         var token2022Ok = false
+        var fullyParsed = true
 
         fun mergeFrom(programId: String, json: JSONObject) {
             val err = json.optJSONObject("error")
@@ -1775,7 +1793,8 @@ class SolanaWallet(privateKeyB58: String, val rpcUrl: String) {
             for (i in 0 until arr.length()) {
                 val info = arr.optJSONObject(i)
                     ?.optJSONObject("account")?.optJSONObject("data")
-                    ?.optJSONObject("parsed")?.optJSONObject("info") ?: continue
+                    ?.optJSONObject("parsed")?.optJSONObject("info")
+                if (info == null) { fullyParsed = false; continue }
                 val mint = info.optString("mint", "")
                 if (mint.isNotBlank()) {
                     parsedMints7253 += mint
@@ -1795,6 +1814,7 @@ class SolanaWallet(privateKeyB58: String, val rpcUrl: String) {
                 val rawAmount = tokenAmount?.optString("amount", "") ?: ""
                 val decimals = tokenAmount?.optInt("decimals", -1) ?: -1
                 val amount = try { CanonicalTokenAmount.fromRpcAmount(rawAmount, decimals) } catch (_: Throwable) { null }
+                if (mint.isBlank() || amount == null || info.optString("owner") != publicKeyB58) fullyParsed = false
                 if (mint.isNotBlank() && mint !in frozenMints7253 && amount != null && amount.raw.signum() > 0) out[mint] = amount
             }
         }
@@ -1838,12 +1858,13 @@ class SolanaWallet(privateKeyB58: String, val rpcUrl: String) {
         frozenMints7253.forEach(out::remove)
         com.lifecyclebot.engine.truth.WalletTokenAccountStateAuthority7253
             .applyParsedSnapshot(parsedMints7253, frozenMints7253)
-        com.lifecyclebot.engine.truth.WalletTokenAccountStateAuthority7253
-            .snapshot().forEach(out::remove)
-        if (!com.lifecyclebot.engine.WalletAccountCache.put(out.toMap(), walletReadStartedAtMs,
-                complete = token2022Ok, owner = publicKeyB58, expectedGeneration = walletReadGeneration)) {
-            throw IllegalStateException("Wallet observation superseded by a transaction or newer read; refresh required")
-        }
+        val excluded = com.lifecyclebot.engine.truth.WalletTokenAccountStateAuthority7253.snapshot()
+        excluded.forEach(out::remove)
+        // A one-page DAS fallback and a malformed row cannot prove a previously held mint was absent.
+        val published = com.lifecyclebot.engine.WalletAccountCache.publish(out, walletReadStartedAtMs,
+            complete = token2022Ok, owner = publicKeyB58, expectedGeneration = walletReadGeneration,
+            absenceExclusions = if (failures.isEmpty() && fullyParsed) excluded + frozenMints7253 else null)
+            ?: throw IllegalStateException("Wallet observation superseded by a transaction or newer read; refresh required")
         // V5.0.7140 — the snapshot now carries whether it is whole.
         //
         // Continuing on a Token-2022 failure is correct; calling the result
@@ -1872,7 +1893,7 @@ class SolanaWallet(privateKeyB58: String, val rpcUrl: String) {
         try { com.lifecyclebot.engine.ForensicLogger.lifecycle("WALLET_TOKENS_ROBUST_OK", "spl=true token2022=$token2022Ok count=${out.size}") } catch (_: Throwable) {}
         // V5.0.4173 — populate the wallet snapshot cache so subsequent
         // reads within 5s skip the RPC entirely.
-        return out
+        return published.tokens
     }
 
     /**

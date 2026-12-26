@@ -175,11 +175,13 @@ class SolanaWallet {
     fun signSendAndConfirm(tx: String, useJito: Boolean, tip: Long, request: String?, key: String,
         rfq: Boolean, sender: Boolean): String = Transport9528.submit()
 }
+class SellSourceUnavailable : java.io.IOException()
 object RaydiumSellRoute7311 {
+    var failure: Exception? = null
     data class Built(val transactions: List<String>, val outLamports: Long, val quoteAtMs: Long)
     var builds = 0
     fun buildSell(w: SolanaWallet, mint: String, raw: Long, slip: Int): Built {
-        builds++; return Built(listOf("RAYDIUM"), 1_000L, System.currentTimeMillis())
+        builds++; failure?.let { throw it }; return Built(listOf("RAYDIUM"), 1_000L, System.currentTimeMillis())
     }
 }
 '''
@@ -226,6 +228,7 @@ class StopRouteWitness9528Test {
         EmergencySellRoute8308.resetForTest8308(); ProfitExitTruth8163.accepts = true
         SellRouteVenueProbe8144.venue = SellRouteEndpoint8144.Venue8144.RAYDIUM
         RaydiumSellRoute7311.builds = 0
+        RaydiumSellRoute7311.failure = null
     }
     @Test fun catastropheHonoursTheAlreadySelectedJupiterRoute() {
         val r = race(10L)
@@ -361,6 +364,27 @@ TESTS_9736 = r'''    @Test fun aQuoteInHandIsSentThoughTheAggregatorIsSlow() {
 '''
 
 
+SOURCE_PROOF = r'''
+    @Test fun transientSourceMissDoesNotDisableTheOnlyUsableVenue() {
+        blockedJupiter()
+        RaydiumSellRoute7311.failure = SellSourceUnavailable()
+        assertNull(owner.serial(ts, null, "PROFIT_LOCK_GREEN_FLOOR"))
+        assertTrue(Transport9528.signed.isEmpty())
+        assertFalse(StopRoute8189.skipRaydium8189(ts.mint, hard))
+        RaydiumSellRoute7311.failure = null
+        assertNotNull(owner.serial(ts, null, hard))
+        assertEquals(listOf("RAYDIUM"), Transport9528.signed)
+    }
+    @Test fun actualVenueFailureStillCoolsDown() {
+        RaydiumSellRoute7311.failure = IllegalStateException("route failed")
+        try { owner.serial(ts, null, hard); fail("missing venue failure") } catch (_: IllegalStateException) {}
+        assertTrue(Transport9528.signed.isEmpty())
+        assertTrue(StopRoute8189.skipRaydium8189(ts.mint, hard))
+    }
+}
+'''
+
+
 def run(args, out: Path) -> None:
     source_hashes = {}
     def read(name: str) -> str:
@@ -394,7 +418,8 @@ object RuntimeBasisSync8308 { fun statusLine8308() = "adapted" }
     intent = read("engine/sell/SellIntent.kt")
     reason = "enum class ExitReason {" + intent.split("enum class ExitReason {", 1)[1].split("\n}", 1)[0] + "\n}"
     write("ExitReason.kt", "package com.lifecyclebot.engine.sell\n" + reason)
-    write("WitnessTest.kt", TESTS.rstrip()[:-1] + TESTS_9736 if told9736 else TESTS)
+    witness = (TESTS.rstrip()[:-1] + TESTS_9736).rstrip()[:-1] + SOURCE_PROOF if told9736 else TESTS
+    write("WitnessTest.kt", witness)
     # Verify the actual live caller still adopts an existing route before this helper,
     # skips its Jupiter ladder when a signature exists, and preserves post-Jupiter Raydium.
     early = source.index("if (sig == null) sig = raceOrResend8308(ts, wallet, c, race8083,")
@@ -415,8 +440,8 @@ object RuntimeBasisSync8308 { fun statusLine8308() = "adapted" }
     (out / "result.log").write_text(result.stdout)
     manifest = {"source_ref": args.ref or "working-tree", "scope": __doc__, "production_sha256": source_hashes,
         "verbatim_methods_sha256": {name: hashlib.sha256(body.encode()).hexdigest() for name, body in functions.items()},
-        "witness_sha256": hashlib.sha256(TESTS.encode()).hexdigest(), "exit_code": result.returncode,
-        "caller_order_preserved": True, "tests": 18 if told9736 else 16}
+        "witness_sha256": hashlib.sha256(witness.encode()).hexdigest(), "exit_code": result.returncode,
+        "caller_order_preserved": True, "tests": 20 if told9736 else 16}
     (out / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
     print(result.stdout)
     if args.expect_regression:

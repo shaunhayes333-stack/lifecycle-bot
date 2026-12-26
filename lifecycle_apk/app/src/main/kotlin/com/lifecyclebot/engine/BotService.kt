@@ -14416,13 +14416,15 @@ class BotService : Service() {
         ts: com.lifecyclebot.data.TokenState, cfg: BotConfig, wallet: SolanaWallet?,
         lastSuccessfulPollMs: Long, effectiveBalance: Double,
         primaryLane: String, sheet: ToolkitSignalSheet.Sheet,
-        base: com.lifecyclebot.data.CandidateDecision, canPropose: Boolean,
+        base: com.lifecyclebot.data.CandidateDecision, canPropose: Boolean, classification: ModeRouter.Classification,
     ): Boolean {
         if (!primaryLane.equals("CORE", true)) return false
         val version = LaneExecutionCoordinator.candidateVersionFor(ts.mint)
         val snapshot = sheet.nativeSnapshot8522
         cycleMark9238("NATIVE_CORE_SCOPE")
-        val current = SpecialistBrainBridge7542.evaluate(ts)
+        // Resolve the elected sheet and its revalidation in the same classification scope.
+        // Dropping the type here forces a cache miss and restamps every lane's signal.
+        val current = SpecialistBrainBridge7542.evaluate(ts, classification)
         cycleMark9238("NATIVE_CORE_SPECIALIST")
         val ready = com.lifecyclebot.engine.market.SpecialistCandidateBooks7803.entry("CORE", ts.mint)
             ?.takeIf { it.state == com.lifecyclebot.engine.market.SpecialistCandidateBooks7803.State.READY }
@@ -29451,7 +29453,7 @@ if (hotExitHandledSweep) {
             // CYCLIC remains owned by its ring; specialist lanes retain their own blocks below.
             cycleMark9238("V3_TO_NATIVE")   // V5.0.9238
             if (executeNativeCore8527(ts, cfg, wallet, lastSuccessfulPollMs, effectiveBalance,
-                    cyclePrimaryLane, cycleSheet8522, decision, canProposeEarly)) return cycleExit8869("NATIVE_CORE_PATH")   // V5.0.8869
+                    cyclePrimaryLane, cycleSheet8522, decision, canProposeEarly, modeClassification)) return cycleExit8869("NATIVE_CORE_PATH")   // V5.0.8869
             cycleMark9238("NATIVE_CORE")   // V5.0.9238
 
             // ═══════════════════════════════════════════════════════════════════
@@ -32491,10 +32493,11 @@ if (hotExitHandledSweep) {
                         // ═══════════════════════════════════════════════════════════
                         val dipHistory9304 = EntryHistory9304.dip(ts.history15m, ts.history)
                         val candleHigh = dipHistory9304.candleHigh
-                        // Honest high: real peak from history, never below current price,
-                        // never a fabricated multiple. If nothing higher exists it equals
-                        // current → DipHunterAI computes 0% dip → clean NOT_A_DIP reject.
-                        val recentHigh = maxOf(candleHigh, ts.ref)
+                        val dipSheet = cycleSheet8522.nativeSnapshot8522?.takeIf { it.mint == ts.mint }
+                        val rowWitness = dipSheet?.originalOpinions8522?.get("DIP_HUNTER")
+                            ?.takeIf { it.authoritative && it.eligible && it.lane == "DIP_HUNTER" }?.dipRow
+                        val recentHigh = com.lifecyclebot.engine.market.DipHistory8535.entryHigh(
+                            ts.mint, ts.ref, candleHigh, dipSheet?.evaluatedAtMs ?: 0L, rowWitness, System.currentTimeMillis())
                         // Real volume ratio: latest candle volume vs trailing average.
                         val dipVolVsAvg = dipHistory9304.volumeVsAverage
                         

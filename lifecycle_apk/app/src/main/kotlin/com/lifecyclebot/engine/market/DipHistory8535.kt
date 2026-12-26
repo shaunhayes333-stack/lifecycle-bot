@@ -29,11 +29,15 @@ object DipHistory8535 {
     private val refs = ConcurrentHashMap<String, RowRef>()
 
     fun noteRow(mint: String, priceUsd: Double, h1Pct: Double, h24Pct: Double, atMs: Long, venue: String) {
-        if (mint.isBlank() || !priceUsd.isFinite() || priceUsd <= 0.0) return
-        if (refs.size >= MAX_REFS) refs.entries.removeIf { atMs - it.value.atMs > REF_TTL_MS }
-        if (refs.size >= MAX_REFS) return
-        val prior = refs[mint]
-        if (prior == null || atMs >= prior.atMs) refs[mint] = RowRef(priceUsd, h1Pct, h24Pct, atMs, venue)
+        if (mint.isBlank() || atMs <= 0L || !priceUsd.isFinite() || priceUsd <= 0.0) return
+        if (refs.size >= MAX_REFS && !refs.containsKey(mint)) {
+            refs.entries.removeIf { atMs - it.value.atMs > REF_TTL_MS }
+            if (refs.size >= MAX_REFS) return
+        }
+        val next = RowRef(priceUsd, h1Pct, h24Pct, atMs, venue)
+        refs.compute(mint) { _, prior ->
+            if (prior == null || (atMs >= prior.atMs && next != prior)) next else prior
+        }
     }
 
     fun ref(mint: String, nowMs: Long): RowRef? = refs[mint]?.takeIf { nowMs - it.atMs in 0L..REF_TTL_MS }
@@ -54,9 +58,22 @@ object DipHistory8535 {
     /** Pure: which read the lane gets. */
     fun stateOf(observedHigh: Double?, bouncePoints: Int, ref: RowRef?, price: Double): State = when {
         bouncePoints < MIN_BOUNCE_POINTS -> State.WAIT
+        // Four points necessarily produce a local maximum. A just-recovered last print at
+        // that maximum cannot describe the earlier drawdown that selected the mint.
+        observedHigh != null && observedHigh.isFinite() && observedHigh > price && price > 0.0 -> State.OBSERVED_HIGH
+        ref != null && ref.atMs > 0L && ref.venue.isNotBlank() && referenceHigh(ref, price) != null -> State.ROW_REFERENCE
         observedHigh != null && observedHigh.isFinite() && observedHigh > 0.0 -> State.OBSERVED_HIGH
-        referenceHigh(ref, price) != null -> State.ROW_REFERENCE
         else -> State.WAIT
+    }
+
+    /** The entry door may use only the very row that the elected native dip read.
+     * Any larger independent candle peak still enters the falling-knife test. */
+    internal fun entryHigh(mint: String, price: Double, candleHigh: Double, evaluatedAt: Long,
+                           witness: RowRef?, now: Long): Double {
+        val local = maxOf(candleHigh, price)
+        if (witness == null || now - evaluatedAt !in 0L..5_000L || witness.atMs > evaluatedAt ||
+            witness !== ref(mint, now)) return local
+        return maxOf(local, referenceHigh(witness, price) ?: local)
     }
 
     internal fun clearForTests() = refs.clear()

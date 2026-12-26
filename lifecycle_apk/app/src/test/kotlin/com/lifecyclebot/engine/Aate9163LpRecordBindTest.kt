@@ -83,8 +83,13 @@ class Aate9163LpRecordBindTest {
         assertEquals(7.0, PreBuyRead9163.await(slow), 0.0)
         assertTrue("a failed read is unknown", PreBuyRead9163.await(PreBuyRead9163.start { throw RuntimeException("rpc") }).isNaN())
         val exec = src("engine/Executor.kt")
-        assertTrue(exec.contains("val preTokenRead9163 = PreBuyRead9163.start { wallet.getTokenAccountsWithDecimalsBounded()[ts.mint]?.first ?: 0.0 }"))
-        assertTrue(exec.contains("val preTokenQty: Double by lazy { PreBuyRead9163.await(preTokenRead9163) }"))
+        assertTrue(exec.contains("val preTokenRead9163 = PreBuyRead9163.start { WalletAccountCache.observedTokenQuantity(wallet.publicKeyB58, ts.mint, wallet.getTokenAccountsWithDecimalsBounded()) }"))
+        val pump = exec.indexOf("val preTokenQty = PreBuyRead9163.beforeSend(preTokenRead9163)")
+        val ray = exec.indexOf("val preTokenQty = PreBuyRead9163.beforeSend(preRead9235)")
+        assertTrue(pump > exec.indexOf("val preTokenRead9163 = PreBuyRead9163.start") && pump > 0)
+        assertTrue(ray > exec.indexOf("val preRead9235 = PreBuyRead9163.start") && ray > 0)
+        assertTrue(exec.substring(pump, pump + 230).contains("wallet.signSendAndConfirm("))
+        assertTrue(exec.substring(ray, ray + 230).contains("RaydiumSellRoute7311.sendBuilt("))
         assertTrue(src("engine/DiagnosisBrief8438.kt").contains("PreBuyRead9163.statusLine9163()"))
     }
 }
