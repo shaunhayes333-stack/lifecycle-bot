@@ -12015,3 +12015,24 @@ Each launch of the recorded trades replayed on its own tape against 5.0.9750's r
 - Report: `early (9751): ... waitingNow= held= moneyCame= callsSpared=`.
 
 Downside: the fastest runs move before any outside money can be counted and are missed (AhkqDU, 5oyBbw, 6ejNms). Most ordinary launches that pass the trigger still lost in the replay. After an app restart a launch needs 2 SOL of new money. It limits losses; it does not show a profit.
+
+## 5.0.9753. A trade proves its own price move (R234)
+
+Owner: "moving forward you find thrm you fux thrm - hard rule."; 27 December 2026: "keep working on the discovery changes while it builds."
+
+A trade whose own size explains a price move is taped at once, up or down. A constant-product venue prices a trade at the geometric mean of the price before and after it, so a pump.fun curve trade states the price it started from (executed squared / price after), and a PumpSwap event names its pool's reserves before the swap. When that starting price is within 3x of the coin's own recent trades, the print is accepted and the coin's price consensus restarts from the price the trade left. A price that is wrong at the start as well is refused as before.
+
+5oyBbw, 130 s after birth: one buy of 64.2 SOL took the curve from 17 to 82 SOL (read from the chain; its event was ordinary and complete). The 3x price band dropped it and the next two trades. On the recorded tapes 1,008 of 8,628 coins fell more than 3x between two neighbouring trades and 788 rose as much. Five live PumpSwap events named reserves equal to the vaults' balances before the swap; the decoder compared a swap's price only with those, so one that moved it more than 25 % was refused as unreadable.
+
+5.0.9751's entry rule replayed on each launch's own tape with the dropped trades put back and a buy-out not counted as outside money. No longer bought: 43UHrA -6 %, 3vkx9C -59 %, 8wdRnT -57 %, 4dG6nX -35 %, 22ZGWQ -13 %, Bmkmy9 -5 %. Better: 2NDFoa -54 to +3 %. Given up: 1MBLMp +15 %. No other launch changed.
+
+5.0.9751 called AhkqDU, 5oyBbw, 84CcPq and GBJzKB runs that move in their first seconds. They did not: their tapes were quiet until one wallet bought most of the curve (AhkqDU 25 to 79 SOL, 84CcPq 13 to 72). Buying behind such a buy-out was replayed and dropped: of nine ordinary launches with one, EaQF4c +50 % and AJhxDM +4 % won; 5cZZfU -20, FFQzBy -4, 7tHb1x -6, AcCBof -19, mxQ5MW -7, 72aDMz -6 and 4mjpaY -88 % lost.
+
+- Judged in `PrintWitness8750.check8750` (`provesOwnMove9753`), the one route onto the tape. Not for a trade older than the coin's newest accepted one, nor for a coin with fewer than five recent prints.
+- Pool swaps: `PumpSwapEvents8191.decode8191` accepts a swap priced as its size implies from the reserves the event states, and hands over the pool's price before and after (`moved9753`).
+- A market cap or a pool reading taken before a proven move no longer judges the prices after it.
+- Early launches (R233): `ChartDirection9607.Swings9744.observe`. One buy that more than triples the price is one wallet taking the curve, not buyers arriving: its SOL is not counted towards the 2 SOL. A sale of any size is.
+- Tested and not built: counting money from the coin's own low (JDm5xe -64 %, 13tWAN -76 %, GcQXoJ -71 % come back); reading money from the curve alone (42cLrq -73 %, GcQXoJ -71 % come back); the age of the creator's wallet (84CcPq +4438 % and the losers 296on6, 7EU65h and 5zSFVr all came from new wallets).
+- Report: `ownMoves9753=` on the `printWitness8750[...]` line.
+
+Downside: charts, buyer flow, holder shares, the hunter and the learner now see trades they never saw, so their readings of these coins change. A coin that falls to nothing in one trade is seen at once but cannot be sold ahead of it. The replay is not a live result.

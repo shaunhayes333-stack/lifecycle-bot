@@ -704,7 +704,8 @@
         "Trading is still blocked about 13 % of the time (70 % before)",
         "An Android app cannot replace the system collector; it can only give it less to do",
         "The build before this one changed this in source with a controlled test; no phone has run it",
-        "5.0.9751 holds early launches in probation until 2 SOL of outside money is in; it needs a phone report naming the launches held, brought back and bought"
+        "5.0.9751 holds early launches in probation until 2 SOL of outside money is in; it needs a phone report naming the launches held, brought back and bought",
+        "5.0.9753 tapes single trades that move the price more than 3x; it needs a phone report with ownMoves9753 above zero and the coins named"
       ]
     },
     {
