@@ -204,10 +204,10 @@ class Aate9465ProfitConsumerTest {
             val exits = mutableListOf<String>()
             f.mark(100.0, atMs = at)
             RunnerGrab7967.heldExit7967(ts, ts.lastPrice, at) { _, _, why -> exits += why }
-            f.mark(45.0, atMs = at + 1L)
+            f.mark(70.0, atMs = at + 1L)
             RunnerGrab7967.heldExit7967(ts, ts.lastPrice, at + 1L) { _, _, why -> exits += why }
             assertTrue(exits.toString(), exits.isEmpty())
-            f.mark(39.0, atMs = at + 2L)
+            f.mark(64.0, atMs = at + 2L)
             RunnerGrab7967.heldExit7967(ts, ts.lastPrice, at + 2L) { _, _, why -> exits += why }
             assertEquals(1, exits.size)
             assertTrue(exits.single().startsWith("RUNNER_GREEN_FLOOR_8363"))
@@ -307,7 +307,7 @@ class Aate9465ProfitConsumerTest {
         val paper = token("paper", paper = true)
         paper.position.peakGainPct = 25.0
         paper.lastPrice = 1.09
-        assertEquals(10.0, GreenFloor8363.floorFor8363(paper), 1e-9)
+        assertEquals(16.25, GreenFloor8363.floorFor8363(paper), 1e-9)
         assertTrue(GreenFloor8363.breachedFor8363(paper, 9.0))
         val live = token("hard")
         LiveProfitFixture9465(live).use { f ->

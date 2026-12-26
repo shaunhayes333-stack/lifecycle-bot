@@ -11909,3 +11909,37 @@ Limits: no phone report for this build. No backtest shows the weighting or the p
 ## 5.0.9739. Release receipt for the second 5.0.9738 commit (R228)
 
 Commit 54780429e was pushed as 5.0.9738, the same version as its parent 84b39f270, so the release check (the plan must name the actual parent) stopped the GitHub build in its first step. No production source differs between 54780429e and this release. Its changes: the final sign's sell-back quote is raced (SellProof9115.takeOrQuote9738); a green live close returns the coin to probation (GreenExitReturn9738); the profit floor and paired curve reads count the input they wait on. None is phone-tested.
+
+## 5.0.9741. A stalled launch still needs buyers (R227)
+
+Owner, 26 December 2026 17:11: "change any rules that no longer apply or make sense".
+
+Before: `ChartDirection9607.liveWait9607` returned one reason. A coin flat at its own high returned `STALLED_AT_HIGH` first, and its buyers and sellers were not read. The launch door (R20) passes `STALLED_AT_HIGH`, so a launch nobody was buying was bought although R227 says no launch pass goes round that. The 26 December report (5.0.9739, 30 minutes) shows 93 launch decisions admitted past `STALLED_AT_HIGH`, and three live buys whose own rows read `waited=STALLED_AT_HIGH` with no buyers read beside it.
+
+After: for a coin stalled at its high the wave is read too. Under 3 buys, or no more SOL bought than sold, is the answer returned, and no door passes it. With buyers ahead the answer stays `STALLED_AT_HIGH` and R20 passes it as before. A RED coin is still not read twice.
+
+Evidence, coin by coin (live, 26 December):
+- Gemini (DkTQGi), -52.0 %: its kept trades are 4, 2 of them buys. Refused now on those trades (the buy row counted 7 tape entries, which include price readings).
+- WAR (BufbGK), -30.3 %, and SOLARA (Ag4gsR), -49.8 %: same door, same reading. Their trades are not in the report, so whether they had 3 buys is not known. The buy row now prints it.
+- 5PTAjr, +113.3 %, sold by hand: flat within 1 % of its high at 146 s with 3 buys in its last 30 s, so the buyer count does not refuse it; whether its last minute had more SOL bought than sold is not known. The door that admitted it is not in the report. All its prices to then lay within about 7 %, so the top check of R227 would have refused it; that check is therefore still not asked of a stalled launch.
+
+Downside: it stops a launch whose trades the phone has not heard. It is measured on four coins, one of them certain. No stop, stake, exit, holder limit or floor changed. Not run on a phone.
+
+Also repaired: `Aate6614MemeTraderOnlyAcceptanceTest` failed once on GitHub at 07:53:00.1. A lane's owner is kept per 30 s of the wall clock and the test asked twice across the edge of one. The test now starts clear of the edge; its assertions are the same. The sell-back quote pool that failed 5.0.9739's unit gate is bounded in 5.0.9740 on main; that repair is kept as it is. 5.0.9740 left `Executor.requestPartialSellWithDelivery8527` at 602 lines against the 600 limit the phone's class loader is held to; the partial sale's clock record is now built in one place, from the same values at the same moment. 5.0.9740 also did not compile: two values named `isCapitalRecovery` met in one scope of `executeProfitLockSell`, and `SealedLayerTrust.exportState` passed a typed map the compiler refuses. The booking's value is renamed and keeps its own case-sensitive test; the map is written key by key. Neither changes what is sold, booked or saved.
+
+Found and not repaired here: a buy confirmed on chain was booked 46.5 s (Gemini), 28.4 s (ˣFly), 25.3 s (CASTRO) and 8.9 s (Spikeloop) later. ˣFly's stop fired 10.4 s after its confirmation, was refused as an unknown position for 16.5 s, and landed 113.6 s after it fired.
+
+## 5.0.9741. The profit lock ratchets with the peak, and no live buy without a setup (R229, R130)
+
+Owner, 26 December 2026 17:51: "the no set up bullshit needs to be fixed now! the ratcheting profit locks do not slide up and lock peak profits".
+
+**The lock.** Before: on a runner lane the floor was `max(40 % of the peak gain, 35 % under the peak price)` from a +20 % peak (`GreenFloor8363.floor8370`). A +49 % peak kept +19.6 %, a +100 % peak +40 %. Past +100 % the lifecycle hold owns the coin and `LiveProfitLock9499` no longer runs for it; that hold read the same 40 % floor. After: `peakLock9741` keeps 65 % of the peak gain up to +100 %, then 35 points for each further 100. From about +214 % the trail under the peak price is above it, so a big runner has the room it had. It sits in the one shared floor, so the live lock, the lifecycle hold, the runner hold, the tail bag and paper read the same level. Under +20 % nothing changed: arming there would have sold CASTRO (+108.9 %) at +2 %.
+
+Replay, 26 December live paths (net %, recorded marks; a sale is taken at the next mark): BUBBLE old +4, new +19 (whole trade banked +11.4); E93x78 old +5, new +24, though its price later rose to about 5.5x; CASTRO, 5PTAjr and the owner's three manual winners in Aate9499LiveProfitTest are held as before. ALIEN fell from +20.5 % to -21.7 % between two marks: no lock sells inside a gap. CqWwmM peaked under +8 %: unchanged.
+
+Replay, the coins charted in the same report, bought at 30, 60 or 120 s of the chart, 5 % cost, on coarse bar closes (a dip inside a bar is not seen), so this is a screen and not a proof. Of 223 / 200 / 181 coins that reached +20 %, the new level did better on 13 / 9 / 11 and worse on 6 / 3 / 2; the rest were the same. Better, bought at 60 s: 8EAFNu -6 to +275, DBTMXn -42 to +152, ATkL7Q +27 to +119, 9RwRiE -22 to +51, CBDKuM +2 to +33, 8siAMY -15 to +17, M2PZbu, 3E1R5U, A6C14g. Worse: 7dwDRT +73 to +9, 9Cdtd4 +80 to +56, 2bvMWL -3 to -5. Worst of all entries: BesbnK +565 to +82 (30 s). A flat 65 % at every peak was tried and refused: 8RXajq +847 to +182.
+
+**The setup.** The launch door (R20) and the early desk admit before the admission's own setup check runs. WAR (BufbGK) was bought live at stage NO_SETUP, -30.3 %. `NamedSetup9741` asks last, of every LIVE admission: a named setup fired on this coin or was named by its own lane. The launch door never passes stage NO_SETUP. It reads no setup's record. Of the live buys in the 26 December file only WAR is certain to be refused: every other coin carried a setup name in its close record or has none in the report (SOLARA). A name is not proof of a good one: Gemini was labelled VOLUME_IGNITION_SCALP on two buys, which the buyer check above refuses.
+
+Downside: a coin that dips more than 35 % of its gain and then runs is sold earlier. A real launch the setup readers cannot name waits. Not run on a phone.
+

@@ -45,7 +45,7 @@ class Aate8521RunnerHoldingContinuityTest {
                     assertEquals(45.5, RunnerTrail8419.holdLayerTrailPoints8419(lane, lane, 10.0, 0.65, 30.0,
                         runnerPosition = runner), 1e-9)
                     val level = RunnerTrail8419.holdLayerLevelFor8419(ts, lane, lane)!!
-                    assertTrue(level.levelPct in 12.0..15.0)
+                    assertTrue(level.levelPct in 19.0..20.0)
                     assertFalse(LaneHolds8418.clockBinds8418(lane, lane, 20.0, 30.0, runnerPosition = runner))
                     for (pnl in listOf(-1.0, 0.0, Double.NaN)) {
                         assertTrue(LaneHolds8418.clockBinds8418(lane, lane, pnl, 30.0, runnerPosition = runner))

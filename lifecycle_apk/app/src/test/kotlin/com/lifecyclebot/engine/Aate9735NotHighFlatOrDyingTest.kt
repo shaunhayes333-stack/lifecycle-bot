@@ -98,6 +98,27 @@ class Aate9735NotHighFlatOrDyingTest {
             assertEquals(why, cd.recheck9735(null, why))
     }
 
+    /** V5.0.9741 — "stalled at its high" passes a launch door, so it may not hide that nobody is buying. 26 Dec, 5.0.9739. */
+    @Test fun aStalledLaunchStillNeedsBuyers() {
+        // DkTQGi (Gemini): 4 trades in its life, 2 of them buys (0.04 SOL), flat; bought at 31 s; creator price gone at 38 s; -52.0 %.
+        // The two buys are both put before the buy here, which is the reading kindest to the coin.
+        val gemini = wait(listOf(p(31, 1.0, 0.02, true), p(5, 1.0, 0.02, true)), life = 1.0)
+        assertEquals(cd.NO_BUYERS_REASON_9735, gemini)
+        val now9741 = cd.recheck9735(cd.HIGH_REASON_9607, gemini)
+        assertEquals(cd.NO_BUYERS_REASON_9735, now9741)
+        assertFalse("the launch door does not pass it", LaneAuthority8577.fireAdvisory9025(now9741))
+        assertEquals(cd.SELLERS_REASON_9735, cd.recheck9735(cd.HIGH_REASON_9607, cd.SELLERS_REASON_9735))
+        // A launch holding at its high with buyers ahead keeps R20's pass, topped or not.
+        assertEquals(cd.HIGH_REASON_9607, cd.recheck9735(cd.HIGH_REASON_9607, null))
+        assertEquals(cd.HIGH_REASON_9607, cd.recheck9735(cd.HIGH_REASON_9607, cd.TOP_REASON_9735))
+        assertTrue(LaneAuthority8577.fireAdvisory9025(cd.HIGH_REASON_9607))
+        // RED stays RED and is not read twice.
+        assertEquals(cd.RED_REASON_9607, cd.recheck9735(cd.RED_REASON_9607, cd.NO_BUYERS_REASON_9735))
+        assertTrue(cd.readsWave9741(null)); assertTrue(cd.readsWave9741(cd.HIGH_REASON_9607)); assertFalse(cd.readsWave9741(cd.RED_REASON_9607))
+        assertTrue(File("src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt").readText()
+            .contains("val wave = if (readsWave9741(direction)) waveOfCoin9735("))
+    }
+
     @Test fun noDoorWalksPastIt() {
         for (r in listOf(cd.NO_BUYERS_REASON_9735, cd.SELLERS_REASON_9735, cd.TOP_REASON_9735)) {
             val full = "CANDIDATE_ADMISSION_8136_$r"

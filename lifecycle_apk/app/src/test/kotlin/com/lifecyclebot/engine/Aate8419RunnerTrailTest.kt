@@ -53,7 +53,7 @@ class Aate8419RunnerTrailTest {
     @Test fun theHoldLayerLevelIsGreenFloorsMaxOfTheOwnersRuleAndTheTrail() {
         val at100 = RunnerTrail8419.holdLayerLevel8419(100.0, Double.NaN)
         assertNotNull(at100)
-        assertEquals(40.0, at100!!.levelPct, eps)                       // owner 8337 3a (40 % of the peak) above the +30 trail
+        assertEquals(65.0, at100!!.levelPct, eps)                       // V5.0.9741 ratchet (65 % of the peak) above the +30 trail
         assertEquals(RunnerTrail8419.SOURCE_RULE_3A_8419, at100.source)
         val at500 = RunnerTrail8419.holdLayerLevel8419(500.0, Double.NaN)!!
         assertEquals(290.0, at500.levelPct, eps)                        // the trail owns it from +300 % up
@@ -80,11 +80,11 @@ class Aate8419RunnerTrailTest {
 
     @Test fun theTickLockIsHeldToTheTrailOnARunnerLaneOnly() {
         assertEquals(290.0, RunnerTrail8419.tickLockLevel8419("EXPRESS", 500.0, 487.0), eps)   // fluidProfitFloor's +487 at a +500 peak
-        assertEquals(40.0, RunnerTrail8419.tickLockLevel8419("SHITCOIN", 100.0, 91.0), eps)
+        assertEquals(65.0, RunnerTrail8419.tickLockLevel8419("SHITCOIN", 100.0, 91.0), eps)
         assertEquals(91.0, RunnerTrail8419.tickLockLevel8419("TREASURY", 100.0, 91.0), eps)
         assertEquals(91.0, RunnerTrail8419.tickLockLevel8419("", 100.0, 91.0), eps)
         // superseded by V5.0.8468 — a +30 peak runner reads floor 12 (MOONSHOT); EXPRESS under its +50 promotion keeps its own level.
-        assertEquals(26.0, RunnerTrail8419.tickLockLevel8419("MOONSHOT", 30.0, 26.0) + 14.0, eps)   // +30 peak: floor 12
+        assertEquals(19.5, RunnerTrail8419.tickLockLevel8419("MOONSHOT", 30.0, 26.0), eps)   // V5.0.9741 — +30 peak: floor 19.5 (was 12)
         assertEquals(26.0, RunnerTrail8419.tickLockLevel8419("EXPRESS", 30.0, 26.0), eps)
     }
 

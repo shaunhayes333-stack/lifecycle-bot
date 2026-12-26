@@ -42,9 +42,9 @@ class Aate9499LiveProfitTest {
                 return LiveProfitLock9499.saved(p, now)
             }
             assertNull(step(2.0, 0))
-            assertEquals(8.4, step(21.0, 1)!!, 1e-6)
-            assertEquals(24.0, step(60.0, 2)!!, 1e-6)
-            assertEquals(24.0, step(59.0, 3)!!, 1e-6)
+            assertEquals(13.65, step(21.0, 1)!!, 1e-6)
+            assertEquals(39.0, step(60.0, 2)!!, 1e-6)
+            assertEquals(39.0, step(59.0, 3)!!, 1e-6)
             assertTrue(reasons.isEmpty())
             step(22.0, 4)
             val r = reasons.single()
@@ -135,11 +135,11 @@ class Aate9499LiveProfitTest {
 
     @Test fun manualWinnerPathsCannotBecomeAutomaticFullExits() {
         for ((path, expected) in listOf(
-            listOf(-6.0, 11.2, 13.6, 7.1, 82.6, 84.9, 86.2, 84.2) to 34.48,
-            listOf(-4.1, 20.7, 34.5, 23.3, 29.0, 49.0, 42.0, 41.4) to 19.6,
-            listOf(-11.6, 12.5, 1.6, 15.1, 5.1, 24.8, 27.0, 53.1, 80.8, 71.7) to 32.32
+            listOf(-6.0, 11.2, 13.6, 7.1, 82.6, 84.9, 86.2, 84.2) to 56.03,
+            listOf(-4.1, 20.7, 34.5, 23.3, 29.0, 49.0, 42.0, 41.4) to 31.85,
+            listOf(-11.6, 12.5, 1.6, 15.1, 5.1, 24.8, 27.0, 53.1, 80.8, 71.7) to 52.52
         )) {
-            val ts = token(if (expected == 32.32) "MOONSHOT" else "SHITCOIN")
+            val ts = token(if (expected == 52.52) "MOONSHOT" else "SHITCOIN")
             val now = System.currentTimeMillis()
             val banks = mutableListOf<Double>()
             LiveProfitFixture9465(ts).use { fixture ->
@@ -155,8 +155,8 @@ class Aate9499LiveProfitTest {
                 }
             }
             assertTrue(banks.size <= 1)
-            if (expected == 19.6) assertEquals(listOf(23.3), banks)
-            if (expected == 34.48) assertTrue(banks.isEmpty())
+            if (expected == 31.85) assertEquals(listOf(23.3), banks)
+            if (expected == 56.03) assertTrue(banks.isEmpty())
         }
     }
 
@@ -180,8 +180,8 @@ class Aate9499LiveProfitTest {
             val raised = mark(60.0, 2)!!
             assertTrue(raised > first)
             assertTrue(calls.isEmpty())
-            assertEquals(raised, mark(35.0, 3)!!, 1e-9)
-            mark(35.0, 4)
+            assertEquals(raised, mark(45.0, 3)!!, 1e-9)
+            mark(45.0, 4)
             val r = calls.single()
             assertTrue(ProfitExitTruth8163.profitTaking(r))
             assertFalse(CoinExit9452.partialHeld9452(ts, r))
@@ -191,12 +191,12 @@ class Aate9499LiveProfitTest {
             assertFalse(LiveProfitLock9499.validRequest(ts, r))
             val x = ExitTruthArbiter8144.Intent8144(r, 0.25)
             val hard = ExitTruthArbiter8144.Intent8144("COINEXIT_9452_HARD_STOP_R15", 1.0)
-            val input = ExitTruthArbiter8144.Inputs8144("", "", true, 60.0, false, 35.0, 1.0, 1.0, true)
+            val input = ExitTruthArbiter8144.Inputs8144("", "", true, 60.0, false, 45.0, 1.0, 1.0, true)
             assertEquals(0.25, ExitTruthArbiter8144.decide8144(listOf(x), input).act!!.fraction, 1e-9)
             assertEquals(hard.reason, ExitTruthArbiter8144.decide8144(listOf(x, hard), input).act!!.reason)
             mark(61.0, 5)
             assertFalse(RunnerBank9499.valid(ts, r, 0.25))
-            mark(35.0, 6)
+            mark(45.0, 6)
             assertEquals(2, calls.size)
             val next = calls.last()
             assertTrue(RunnerBank9499.valid(ts, next, 0.25))

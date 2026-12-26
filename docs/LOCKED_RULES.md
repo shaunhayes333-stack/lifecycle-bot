@@ -913,6 +913,14 @@ Changed with these on the same authority: R145, with its own 5.0.9733 history en
 
 Owner, 26 December 2026 00:31: "I want you to change any rule costing money."; "you built it to buy high flat or dying coins". A LIVE buy, launches and launch fires included, waits (CHART_NOT_GREEN_9607_...) while the coin has under 3 buys, or no more SOL bought than sold, on its own trades in the last 60 seconds (10 minutes once the coin is proven over an hour old), and while it is within 5 % of its own high without having pulled back 10 % from it. A coin with no trades on the tape waits. No lane, pick, rank, fire or launch pass goes round it.
 
+**9741 addition.** Owner, 26 December 2026 17:11: "change any rules that no longer apply or make sense". A launch flat at its own high answers for its buyers and sellers too; before, "stalled at its high", which R20 passes, was returned first and hid them (Gemini, DkTQGi: 2 buys in its life, -52.0 %). With buyers ahead R20 passes it as before, and the pullback check is not asked of it: that check would have refused 5PTAjr (+113.3 %).
+
 Downside: about four buys in five wait, winners among them, and the buys left over also lost. It limits losses; it does not show a profit.
 
 Changed with it on the same authority: R20 and R177, each with its own 5.0.9735 history entry.
+
+## R229. The lock follows the peak, and no setup is no buy
+
+Owner, 26 December 2026 17:51: "the no set up bullshit needs to be fixed now! the ratcheting profit locks do not slide up and lock peak profits". From a +20 % peak a runner's floor keeps 65 % of the peak gain, then 35 points more for each 100 past +100 %; from about +214 % the 35 % trail under the peak price is higher and stays. Every hold reads the same floor and it only rises. Under +20 % the floor is break-even as before. A LIVE buy, whatever door admits it, needs a named setup that fired on the coin or that its own lane named; a launch door never passes stage NO_SETUP.
+
+Downside: a coin that gives back over 35 % of its gain and then runs is sold earlier (7dwDRT, BesbnK in the replay). A lock cannot sell inside a gap (ALIEN). It changes R130's level, on the owner's word.

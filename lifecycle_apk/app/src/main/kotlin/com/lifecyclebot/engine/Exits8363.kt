@@ -77,17 +77,31 @@ object GreenFloor8363 {
     /**
      * Pure: the floor (gross %) of a green hold at confirmed peak [peakPct] with round trip [costPct], or NaN while it is
      * not armed. V5.0.8370 (owner: "Runner trail 35% from peak", as 8114): max(the 8337 rule, the 8114 trail at 65 % of
-     * the peak price). Peak +100 % -> max(+40, +30) = +40 %; peak +300 % -> max(+120, +160) = +160 %.
+     * the peak price). Peak +100 % -> +65 % (9741; was +40); peak +300 % -> max(+120, +160) = +160 %.
      * superseded by V5.0.8370 — owner restored 8114 behaviour (was max(8169 floor, 50 % of the peak gain)).
      */
     fun floor8363(peakPct: Double, costPct: Double): Double = floor8370(peakPct, costPct)
+
+    /**
+     * V5.0.9741 — the ratchet: from a +20 % peak, 65 % of the peak gain up to +100 %, then 35 points more for each further
+     * 100. From about +214 % the 35 % trail under the peak price is above it and owns the floor, so a big runner keeps the room
+     * it had. Owner, 26 Dec 2026: "the ratcheting profit locks do not slide up and lock peak profits". Before, a peak of +49 %
+     * kept +19.6 % and one of +100 % kept +40 %.
+     */
+    private const val PEAK_KEEP_9741 = 0.65
+    private const val PEAK_KEEP_OVER_9741 = 0.35
+    private fun peakLock9741(peakPct: Double): Double =
+        if (!peakPct.isFinite() || peakPct < RULE_3A_PEAK_PCT_8370) Double.NaN
+        else PEAK_KEEP_9741 * minOf(peakPct, 100.0) + PEAK_KEEP_OVER_9741 * maxOf(0.0, peakPct - 100.0)
 
     /** Pure (V5.0.8370): see [floor8363]. The trail never arms a floor alone; the 8337 rule arms it. */
     fun floor8370(peakPct: Double, costPct: Double): Double {
         val base = rule8337Floor8370(peakPct, costPct)
         if (!base.isFinite()) return Double.NaN
         val trail = trail8370(peakPct)
-        return if (trail.isFinite()) maxOf(base, trail) else base
+        val held = if (trail.isFinite()) maxOf(base, trail) else base
+        val lock = peakLock9741(peakPct)   // V5.0.9741 — one ratchet for the live lock and for every hold that reads this floor
+        return if (lock.isFinite()) maxOf(held, lock) else held
     }
 
     /** Pure: has gross [grossPct] fallen to the armed floor? */
@@ -184,7 +198,7 @@ object GreenFloor8363 {
         try { PipelineHealthCollector.labelInc("GREEN_FLOOR_8363_$site") } catch (_: Throwable) {}
     }
 
-    fun statusLine8363(): String = "greenFloor8363=${fired.get()} priceFallback9633=${fallback9633.get()} rule8370=max(8337_3a,trail${((1.0 - TRAIL_KEEP_PRICE_FRACTION_8370) * 100).toInt()}%underPeakPrice)"
+    fun statusLine8363(): String = "greenFloor8363=${fired.get()} priceFallback9633=${fallback9633.get()} rule8370=max(8337_3a,trail${((1.0 - TRAIL_KEEP_PRICE_FRACTION_8370) * 100).toInt()}%underPeakPrice) peakLock9741=keep${(PEAK_KEEP_9741 * 100).toInt()}%ofPeakGainFrom+20"
 }
 
 object ScalpStop8363 {

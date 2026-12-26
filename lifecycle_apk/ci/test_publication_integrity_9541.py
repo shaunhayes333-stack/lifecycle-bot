@@ -19,9 +19,10 @@ EXECUTOR = ROOT / "app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt"
 # Private 9739 clock witness attached to partial callbacks only (+571 bytes, +7 lines).
 # Private lock comparison. Bind the owner immediately and protect setup with the cleanup.
 # Private comparison. Keep paper and unowned refusals out of execution lock cleanup.
-EXPECTED_BYTES = 2_265_529
-EXPECTED_LINES = 34_193
-EXPECTED_SHA256 = '33785f56bf50622376b175baf8fa4cbd7781ff2aeaf4bbf8a0002fc4f3853ff5'
+# Refreshed V5.0.9741: the partial sale's clock record is built in one place; the function is back under 600 lines, and one of two values named isCapitalRecovery is renamed (-131 bytes, -3 lines).
+EXPECTED_BYTES = 2_265_398
+EXPECTED_LINES = 34_190
+EXPECTED_SHA256 = '40dcf830890015908b1549087ba169588db10da78b574b4970ead1057d249952'
 
 
 def main() -> None:

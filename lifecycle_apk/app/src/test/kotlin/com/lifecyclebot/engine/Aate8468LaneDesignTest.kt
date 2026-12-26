@@ -45,9 +45,10 @@ class Aate8468LaneDesignTest {
     }
 
     @Test fun anUnpromotedFastLaneKeepsItsOwnGiveBackLockAndTrail() {
-        // +40 peak, now +21: the lane's own 40 % give-back fires; MOONSHOT's runner floor (<= +20 there) holds
+        // +40 peak, now +21: the lane's own 40 % give-back fires; MOONSHOT's runner floor is +26 (V5.0.9741)
         assertTrue(PeakDrawdownLock.shouldLock(40.0, 21.0, "EXPRESS"))
-        assertFalse(PeakDrawdownLock.shouldLock(40.0, 21.0, "MOONSHOT"))
+        assertFalse(PeakDrawdownLock.shouldLock(40.0, 27.0, "MOONSHOT"))
+        assertTrue(PeakDrawdownLock.shouldLock(40.0, 25.0, "MOONSHOT"))
         // promoted (+500 peak) the fast lane rides the runner trail exactly as before
         assertFalse(PeakDrawdownLock.shouldLock(500.0, 410.0, "EXPRESS"))
         assertTrue(PeakDrawdownLock.shouldLock(500.0, 289.0, "EXPRESS"))

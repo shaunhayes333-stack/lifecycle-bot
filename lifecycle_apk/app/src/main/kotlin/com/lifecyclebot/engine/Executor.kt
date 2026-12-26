@@ -8682,10 +8682,10 @@ class Executor(
             val newQty = profitLockAcct.newQty
             val newCost = profitLockAcct.newCost
             
-            val isCapitalRecovery = reason.contains("capital_recovery")
-            val realizedCapitalRecovery4585 = isCapitalRecovery && pos.costSol > 0.0 && solBack >= pos.costSol * 0.98 && netPnl >= -0.000_001
-            val realizedProfitLock4585 = !isCapitalRecovery && netPnl > 0.0 && solBack > 0.0
-            if (isCapitalRecovery && !realizedCapitalRecovery4585) {
+            val recoverySlice9741 = reason.contains("capital_recovery")
+            val realizedCapitalRecovery4585 = recoverySlice9741 && pos.costSol > 0.0 && solBack >= pos.costSol * 0.98 && netPnl >= -0.000_001
+            val realizedProfitLock4585 = !recoverySlice9741 && netPnl > 0.0 && solBack > 0.0
+            if (recoverySlice9741 && !realizedCapitalRecovery4585) {
                 try {
                     ForensicLogger.lifecycle(
                         "CAPITAL_RECOVERY_STATE_SUPPRESSED_UNREALIZED_4585",
@@ -25241,9 +25241,7 @@ class Executor(
         rehydratePositionFromSubTraders(ts)
 
         val expectedLot = ts.position
-        val partialPositionId = expectedLot.positionId
-        val partialOpenedAt = expectedLot.entryTime
-        val partialMint = ts.mint
+        val partialClock = com.lifecyclebot.network.SignedTxLedger8085.PartialCall(ts.mint, expectedLot.positionId, expectedLot.entryTime, partialCalledAt, ts.symbol, reason)
         if ((requestedLot.positionId.isNotBlank() || requestedLot.entryTime > 0L) &&
             !com.lifecyclebot.engine.sell.SellLot.matches(requestedLot, expectedLot)) return
         val originalHolding = expectedLot.qtyToken
@@ -25731,8 +25729,7 @@ class Executor(
                             )
                             val sent8087 = sellSend8085(activeWallet, ts.mint, txResult, useJito, jitoTip, ultraReqId, c, sellTradeKey,
                                 RunnerLive8153.sellIntent9043(ts, reason, sellUnits, "JUPITER"),
-                                partialClock = com.lifecyclebot.network.SignedTxLedger8085.PartialCall(
-                                    partialMint, partialPositionId, partialOpenedAt, partialCalledAt, ts.symbol, reason))
+                                partialClock = partialClock)
                     sig = sent8087.signature
                             LiveTradeLogStore.log(
                                 sellTradeKey, ts.mint, ts.symbol, "SELL",

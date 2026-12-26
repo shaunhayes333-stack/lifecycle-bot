@@ -35,13 +35,13 @@ class Aate8527RunnerFloorLearningAlignmentTest {
         LiveProfitFixture9465(ts).use { f ->
             val at = System.currentTimeMillis() - 1_000L
             f.mark(100.0, atMs = at)
-            assertEquals(40.0, GreenFloor8363.floorFor8363(ts), 1e-9)
+            assertEquals(65.0, GreenFloor8363.floorFor8363(ts), 1e-9)   // V5.0.9741 — was 40
             RunnerGrab7967.heldExit7967(ts, 2.0, at) { _, fraction, why -> exits += fraction to why }
-            f.mark(45.0, atMs = at + 1L)
-            RunnerGrab7967.heldExit7967(ts, 1.45, at + 1L) { _, fraction, why -> exits += fraction to why }
-            assertTrue("Old +50% half-peak branch must not pre-empt the +40% shared floor: $exits", exits.isEmpty())
-            f.mark(39.0, atMs = at + 2L)
-            RunnerGrab7967.heldExit7967(ts, 1.39, at + 2L) { _, fraction, why -> exits += fraction to why }
+            f.mark(70.0, atMs = at + 1L)
+            RunnerGrab7967.heldExit7967(ts, 1.70, at + 1L) { _, fraction, why -> exits += fraction to why }
+            assertTrue("Old +50% half-peak branch must not pre-empt the +65% shared floor: $exits", exits.isEmpty())
+            f.mark(64.0, atMs = at + 2L)
+            RunnerGrab7967.heldExit7967(ts, 1.64, at + 2L) { _, fraction, why -> exits += fraction to why }
             assertEquals(1, exits.size)
             assertEquals(1.0, exits.single().first, 0.0)
             assertTrue(exits.single().second.startsWith("RUNNER_GREEN_FLOOR_8363"))

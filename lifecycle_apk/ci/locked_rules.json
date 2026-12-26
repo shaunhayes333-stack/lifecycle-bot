@@ -7816,7 +7816,7 @@
     },
     {
       "id": "R227_NOT_HIGH_NOT_FLAT_NOT_DYING_9735",
-      "rule": "A LIVE buy, launches and launch fires included, waits (CHART_NOT_GREEN_9607_...) while the coin has under 3 buys, or no more SOL bought than sold, on its own trades in the last 60 seconds (10 minutes once the coin is proven over an hour old), and while it is within 5 % of its own high without having pulled back 10 % from it. A coin with no trades on the tape waits. No lane, pick, rank, fire or launch pass goes round it.",
+      "rule": "A LIVE buy, launches and launch fires included, waits (CHART_NOT_GREEN_9607_...) while the coin has under 3 buys, or no more SOL bought than sold, on its own trades in the last 60 seconds (10 minutes once the coin is proven over an hour old), and while it is within 5 % of its own high without having pulled back 10 % from it. A coin with no trades on the tape waits. No lane, pick, rank, fire or launch pass goes round it. Since 5.0.9741 a launch flat at its own high answers for its buyers and sellers as well (STALLED_AT_HIGH, which R20 passes, no longer hides them); with buyers ahead R20 passes it as before and the pullback check is not asked of it.",
       "owner": "Owner, 26 December 2026 00:31: \"I want you to change any rule costing money.\"; \"you built it to buy high flat or dying coins\".",
       "evidence": "His 344 closed live buys of 15 to 25 December, each read on its own chart bars that had ended before the buy: 280 were one of the three (71 won, -0.418 SOL; -0.086 to the 21st, -0.331 from the 22nd). The other 64 also lost (22 won, -0.136 SOL). Stopped losers include ESDSyW -78 %, 6gXPdM -61 %, E55wwj -52 %; stopped winners include 84CcPq +379 %, HtZLTV +118 %, 4Ry24R +58 %, DCzzug +43 %. Aate9735NotHighFlatOrDyingTest.",
       "datamap": "## 5.0.9735. A live buy is not taken high, flat or dying (R227)",
@@ -7840,6 +7840,14 @@
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
           "contains": "val unheld = wait9607(read, share, pastFirstHour = old) ?: waveWait"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "val wave = if (readsWave9741(direction)) waveOfCoin9735("
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "if (direction == HIGH_REASON_9607 && (waveWait == NO_BUYERS_REASON_9735 || waveWait == SELLERS_REASON_9735)) waveWait"
         }
       ],
       "history": [
@@ -7848,6 +7856,49 @@
           "change": "locked",
           "datamap": "## 5.0.9735. A live buy is not taken high, flat or dying (R227)",
           "approval": "Owner, 26 December 2026 00:31: \"I want you to change any rule costing money.\"; \"you built it to buy high flat or dying coins\"."
+        },
+        {
+          "version": "5.0.9741",
+          "change": "A coin stalled at its high is also read for its buyers and sellers, and those two answers are returned ahead of STALLED_AT_HIGH, so a launch door cannot pass a coin nobody is buying. The pullback check stays unasked of a stalled launch, as the running build does.",
+          "datamap": "## 5.0.9741. A stalled launch still needs buyers (R227)",
+          "approval": "Owner, 26 December 2026 17:11: \"change any rules that no longer apply or make sense\"."
+        }
+      ]
+    },
+    {
+      "id": "R229_LOCK_FOLLOWS_PEAK_AND_NO_SETUP_NO_BUY_9741",
+      "rule": "From a +20 % peak a runner's floor keeps 65 % of the peak gain up to +100 %, then 35 points for each further 100, or the 35 % trail under the peak price when that is higher. The live lock and every hold read this one floor and it only rises. Under +20 % the floor is break-even. A LIVE buy, whatever door admits it, needs a named setup that fired on the coin or that its own lane named; a launch door never passes stage NO_SETUP.",
+      "owner": "Owner, 26 December 2026 17:51: \"the no set up bullshit needs to be fixed now! the ratcheting profit locks do not slide up and lock peak profits\".",
+      "evidence": "26 December live paths: BUBBLE peak +49 % kept +5.6 %, replay +19; E93x78 peak +30 % kept +10 %, replay +24; CASTRO +108.9 % and 5PTAjr +113.3 % still held. WAR (BufbGK) bought at stage NO_SETUP, -30.3 %. Charted coins at 60 s: 9 better, 3 worse, 188 the same, on coarse bars. Aate9741RatchetAndSetupTest.",
+      "datamap": "## 5.0.9741. The profit lock ratchets with the peak, and no live buy without a setup (R229, R130)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/Exits8363.kt",
+          "contains": "const val PEAK_KEEP_9741 = 0.65"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/Exits8363.kt",
+          "contains": "return if (lock.isFinite()) maxOf(held, lock) else held"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchEdge9275.kt",
+          "contains": "\"PAST_PEAK\", \"NO_SETUP\")"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchEdge9275.kt",
+          "contains": "return NamedSetup9741.require(c, evaluated)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/NamedSetup9741.kt",
+          "contains": "return if (c.stage.equals(\"NO_SETUP\", true)) !own else !own && !named(chosen) && !named(c.selectedSetup)"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9741",
+          "change": "locked",
+          "datamap": "## 5.0.9741. The profit lock ratchets with the peak, and no live buy without a setup (R229, R130)",
+          "approval": "Owner, 26 December 2026 17:51: \"the no set up bullshit needs to be fixed now! the ratcheting profit locks do not slide up and lock peak profits\"."
         }
       ]
     }
