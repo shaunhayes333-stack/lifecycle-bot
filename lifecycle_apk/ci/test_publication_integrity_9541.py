@@ -22,9 +22,10 @@ EXECUTOR = ROOT / "app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt"
 # Refreshed V5.0.9742: a confirmed buy is booked on the receipt read since its confirmation; the older poll moved to landedArrival9742; a sale without a blockhash is offered again in 2 s (R230, R231; +2301 bytes, +27 lines).
 # Private verifier ownership and single receipt reuse, byte-compared with independent patch application.
 # Private ticket setup attribution and explicit paper source (+520 bytes, +7 lines).
-EXPECTED_BYTES = 2_269_470
-EXPECTED_LINES = 34_241
-EXPECTED_SHA256 = '9882ea292fd05f130f630bfcd037f52a758717b7a50a8bcc50a9cb1f90835330'
+# 9746 re-identifies an unnamed sale row. Reconstructed from 9745 plus this single 135-byte insertion.
+EXPECTED_BYTES = 2_269_605
+EXPECTED_LINES = 34_242
+EXPECTED_SHA256 = 'f0c1c2582cd1bd8162683be51c73706e042729a9e0570b8c6046a93b7126a8f3'
 
 
 def main() -> None:
@@ -38,6 +39,7 @@ def main() -> None:
             f"sha256={actual[2]}/{EXPECTED_SHA256}"
         )
     for marker in (
+        b"HeldLotOwner9703.nameRow9746(ts)",
         b"private fun rejectPartial9539(",
         b"private fun requestPartialSellWithDelivery8527(",
         b"private fun Double.fmtPct()",

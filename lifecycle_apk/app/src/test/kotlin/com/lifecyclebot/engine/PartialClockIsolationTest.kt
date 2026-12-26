@@ -74,4 +74,67 @@ class PartialClockIsolationTest {
         assertNull(Trace.journalLeg9278("N","PARTIAL_SELL","slow"))
         assertNull(Trace.journalLeg9278("M","BUY","slow"))
     }
+
+    private val bank = "COINEXIT_9452_RUNNER_BANK_TAKE_PROFIT_9499_1000_3"
+
+    @Test fun aRefusedBankCannotEraseAnIndependentFullStop() {
+        val tick = System.currentTimeMillis()
+        Trace.sellTrigger9087("M", "STOP", tick - 100L)
+        kotlinx.coroutines.runBlocking {
+            assertTrue(LiveSellLane9511.launch9511(this, false, "M", bank) { false })
+        }
+        Trace.sellStart9087("M", "S", "STOP", 1.0, tick, tick + 10L)
+        Trace.onTx9087("M", "SELL", "SUBMIT_ATTEMPTED", "JUPITER", tick + 30L, "stop")
+        Trace.onTx9087("M", "SELL", "CONFIRMED", "JUPITER", tick + 50L, "stop")
+        val leg = requireNotNull(Trace.journalLeg9278("M", "SELL", "stop"))
+        assertEquals(150L, Trace.strictFillSpan9564(leg))
+    }
+
+    private fun quarter(reason: String = bank, id: String = "one", opened: Long = 100L,
+                        sig: String = "quarter", mint: String = "M"): Trace.Leg9087 {
+        Trace.confirmedPartial(mint, id, opened, "S", reason, 4_500L, 6_000L, 7_700L, 11_096L, sig, "JUPITER")
+        return requireNotNull(Trace.journalLeg9278(mint, "PARTIAL_SELL", sig))
+    }
+
+    @Test fun bankMarkAndFirstOfferHaveIndependentClocks() {
+        Trace.sellTrigger9087("M", "STOP", 15L)
+        Trace.bankOffer("M", "one", 100L, bank, 1_040L)
+        Trace.bankOffer("M", "one", 100L, bank, 4_100L)
+        val row = quarter()
+        for (leg in listOf(row, Trace.readLeg9311(JSONObject(row.json())))) {
+            assertEquals(" bankMarkMs=1000 markToConfirmMs=10096", Trace.bankMarkLine(leg))
+            assertEquals(1_040L, leg.decidedMs)
+            assertEquals(10_056L, Trace.strictFillSpan9564(leg))
+        }
+        full()
+        finish()
+    }
+
+    @Test fun aSignedBankMarkAloneDoesNotProveDecisionTime() {
+        val row = quarter()
+        assertEquals(" bankMarkMs=1000 markToConfirmMs=10096", Trace.bankMarkLine(row))
+        assertNull(Trace.strictFillSpan9564(row))
+        assertEquals(0L, row.decidedMs)
+        row.confirmedSignature9278 = "other"
+        assertEquals("", Trace.bankMarkLine(row))
+    }
+
+    @Test fun bankClocksCannotLeakAcrossLotsEpochsOrInvalidTimes() {
+        Trace.bankOffer("M", "one", 100L, bank, 1_001L)
+        assertNull(Trace.strictFillSpan9564(quarter(mint="N", sig="mint")))
+        assertNull(Trace.strictFillSpan9564(quarter(id="two", sig="id")))
+        assertNull(Trace.strictFillSpan9564(quarter(opened=200L, sig="opened")))
+        assertNull(Trace.strictFillSpan9564(quarter(bank.dropLast(1) + "4", sig="epoch")))
+        Trace.bankOffer("M", "early", 100L, bank, 999L)
+        assertNull(Trace.strictFillSpan9564(quarter(id="early", sig="early")))
+        Trace.bankOffer("M", "late", 100L, bank, 4_501L)
+        assertNull(Trace.strictFillSpan9564(quarter(id="late", sig="late")))
+        listOf("x$bank", bank + "_1", bank + "x", bank.dropLast(1) + "0",
+            bank.replace("1000","99"), bank.replace("1000","4501")).forEachIndexed { i, invalid ->
+            Trace.bankOffer("M", "one", 100L, invalid, 1_020L)
+            val leg = quarter(invalid, sig="bad$i")
+            assertEquals("", Trace.bankMarkLine(leg))
+            assertNull(Trace.strictFillSpan9564(leg))
+        }
+    }
 }

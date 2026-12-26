@@ -26,10 +26,12 @@ object Queue9644 {
     ) + section("    private val exec: java.util.concurrent.ThreadPoolExecutor", "    private val http: OkHttpClient") + """
     // No cache approaches its eviction threshold in the fixture.
     private fun trim8895(nowMs: Long) { check(lastAsk.size <= 38) }
+    private val initialReads = CountDownLatch(4)
     private val release = Semaphore(0)
     private val seen = ConcurrentLinkedQueue<String>()
     private fun read8895(mint: String, pool: String) {
         seen.add("$mint|$pool")
+        initialReads.countDown()
         release.acquire()
         if (pool == "p2") error("controlled read failure")
     }
@@ -56,7 +58,10 @@ object Queue9644 {
             check(constructed - 36 == 1) // the 13,771 repeats of a waiting pool allocate nothing
             check(queueDropped9408.get() == 1L && exec.queue.size == 32 && inFlight.size == 36)
             check("now" in inFlight && "p4" !in inFlight && !lastAsk.containsKey("p4"))
-            // One reader is let go first: four at once raced to write down what they had taken (6 of 150 runs on unchanged code).
+            // poolSize includes workers that have not entered read8895 yet. Make the first four
+            // observable before releasing one, so index 4 really is the first queued job.
+            check(initialReads.await(10, TimeUnit.SECONDS))
+            check(seen.sorted() == listOf("a|p0", "a|p1", "a|p2", "a|p3"))
             release.release()
             val limit = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
             while (seen.size < 5 && System.nanoTime() < limit) Thread.sleep(1)

@@ -315,6 +315,34 @@ object ExecTrace9087 {
         }
     }
 
+    // The quote in the bank reason is an observation, not the decision. The first evaluation
+    // that offered this quarter is separate from the mint-wide trigger used by full exits.
+    private data class BankKey(val mint: String, val pid: String, val opened: Long, val reason: String)
+    private val bankOffers = object : LinkedHashMap<BankKey, Long>() {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<BankKey, Long>?) = size > 256
+    }
+
+    private fun bankMark(reason: String, opened: Long, through: Long): Long? {
+        val prefix = com.lifecyclebot.engine.RunnerBank9499.PREFIX
+        if (!reason.startsWith(prefix) || opened <= 0L) return null
+        val proof = reason.removePrefix(prefix)
+        val mark = proof.substringBefore('_').toLongOrNull() ?: return null
+        val epoch = proof.substringAfter('_', "").toLongOrNull() ?: return null
+        return mark.takeIf { epoch > 0L && mark in opened..through && proof == "${mark}_$epoch" }
+    }
+
+    internal fun bankOffer(mint: String, pid: String, opened: Long, reason: String, evaluated: Long) {
+        if (mint.isBlank() || pid.isBlank() || bankMark(reason, opened, evaluated) == null) return
+        synchronized(bankOffers) { bankOffers.putIfAbsent(BankKey(mint, pid, opened, reason), evaluated) }
+    }
+
+    internal fun bankMarkLine(l: Leg9087): String {
+        if (l.partialPosition.isNullOrBlank() || l.side != "SELL" || !validSendTimeline9564(l) ||
+            l.sendsBySignature[l.confirmedSignature9278]?.callReason9465 != l.reason) return ""
+        val mark = bankMark(l.reason, l.partialOpened, l.callMs) ?: return ""
+        return " bankMarkMs=$mark markToConfirmMs=${l.confirmMs - mark}"
+    }
+
     // Each row represents only this confirmed signed leg. No mint-level open state, trigger
     // consumption, replacement call, inferred price or synthetic decision. Other failed tries
     // remain in the ledger. A process restart before confirmation leaves the call unknown.
@@ -322,10 +350,12 @@ object ExecTrace9087 {
                                   called: Long, signed: Long, sent: Long, confirmed: Long, sig: String, route: String) {
         if (mint.isBlank() || pid.isBlank() || sig.isBlank() || opened <= 0L ||
             opened > called || called > signed || signed > sent || sent > confirmed) return
-        val leg = Leg9087("SELL", mint, symbol, reason, called, 0.0, -1L, 0L, 0L)
+        val decision = synchronized(bankOffers) { bankOffers[BankKey(mint, pid, opened, reason)] }
+            ?.takeIf { it in opened..called }
+        val leg = Leg9087("SELL", mint, symbol, reason, called, 0.0, -1L, decision ?: 0L, 0L)
         leg.partialPosition = pid
         leg.partialOpened = opened
-        leg.observedTrigger9497 = false
+        leg.observedTrigger9497 = decision != null
         leg.confirmedSignature9278 = sig
         leg.confirmedSubmitMs9465 = sent
         leg.submitMs = sent
@@ -913,7 +943,7 @@ object ExecTrace9087 {
                     null -> "LEGACY_UNKNOWN"
                     false -> if (l.partialPosition != null) "PARTIAL_TRIGGER_UNKNOWN" else "CALL_FALLBACK"
                     true -> "TRIGGER " + (span9497(l)?.line() ?: "EXACT_TIMELINE_UNAVAILABLE")
-                } + "}" else "") +
+                } + "}" + bankMarkLine(l) else "") +
                 (if (receipt == null) " receipt9607{UNRESOLVED}" else
                     " receipt9607{SIGNED positionId=${receipt.positionId} eventMs=${receipt.eventMs} eventMinusConfirmMs=${receipt.eventMs - l.confirmMs}}") +
                 (l.hunter9498?.let { " hunter9498{nativeScoredMs=${it.scoredMs} tier=${it.tier} signals=${it.signals}}" } ?: "") +
@@ -1005,5 +1035,5 @@ object ExecTrace9087 {
         return sorted[kotlin.math.ceil((sorted.size - 1) * 0.9).toInt()] > BUDGET_MS_9115
     }
 
-    internal fun resetForTest9087() { HunterTrace9498.clear(); triggers.clear(); open.clear(); synchronized(buyByAttempt9555) { buyByAttempt9555.clear() }; synchronized(done) { done.clear() }; loaded.set(true) }
+    internal fun resetForTest9087() { synchronized(bankOffers) { bankOffers.clear() }; HunterTrace9498.clear(); triggers.clear(); open.clear(); synchronized(buyByAttempt9555) { buyByAttempt9555.clear() }; synchronized(done) { done.clear() }; loaded.set(true) }
 }

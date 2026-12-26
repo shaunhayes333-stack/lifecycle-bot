@@ -14,7 +14,7 @@ import java.util.concurrent.atomic.AtomicLong
 internal object RunnerBank9499 {
     const val ARM = 25.0
     const val FRACTION = 0.25
-    private const val PREFIX = "COINEXIT_9452_RUNNER_BANK_TAKE_PROFIT_9499_"
+    internal const val PREFIX = "COINEXIT_9452_RUNNER_BANK_TAKE_PROFIT_9499_"
     private val book = ProfitFloorBook9499()
     private val changes = ExitAudit9497.Events(24)
     private val requests = AtomicLong()
@@ -68,12 +68,22 @@ internal object RunnerBank9499 {
             if (taught9648.size > 500) taught9648.clear()
             taught9648[key] = p.markAtMs
             requests.incrementAndGet(); taughtRequests9648.incrementAndGet()
+            noteOffer(ts.mint, lot.positionId, lot.entryTime, p.markAtMs, key, now)
             sell(ts, FRACTION, PREFIX + p.markAtMs + "_" + key.substringAfterLast('|'))
             return
         }
         if (p.pnlPct <= 0.0 || p.pnlPct <= wholeFloor || ts.position !== lot) return
         requests.incrementAndGet()
+        // Retrying a breach on a later quote must not start a new decision clock.
+        if (trigger == p.markAtMs) noteOffer(ts.mint, lot.positionId, lot.entryTime, trigger, key, now)
         sell(ts, FRACTION, PREFIX + trigger + "_" + key.substringAfterLast('|'))
+    }
+
+    private fun noteOffer(mint: String, pid: String, opened: Long, mark: Long, key: String, evaluated: Long) {
+        try {
+            com.lifecyclebot.engine.truth.ExecTrace9087.bankOffer(mint, pid, opened,
+                PREFIX + mark + "_" + key.substringAfterLast('|'), evaluated)
+        } catch (_: Exception) { /* A timing failure cannot prevent a sale. */ }
     }
 
     /** Verify the same crossing and remaining quantity again under the sell lock and before signing. */

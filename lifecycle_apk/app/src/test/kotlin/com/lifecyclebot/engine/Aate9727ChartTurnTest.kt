@@ -15,7 +15,7 @@ class Aate9727ChartTurnTest {
     private val green = { _: String, _: Long -> true }
     private val red = { _: String, _: Long -> false }
 
-    @Before fun setUp() { ChartTurn9727.resetForTest(); woken.clear(); ChartTurn9727.rerun = { m, k -> woken += "$m $k" } }
+    @Before fun setUp() { ChartTurn9727.resetForTest(); woken.clear(); ChartTurn9727.dispatchGreen = { m, wake -> woken += "$m ${wake.key}"; wake.taken() } }
     @After fun tearDown() = ChartTurn9727.resetForTest()
 
     @Test fun theTradeThatTurnsTheChartWakesTheCoinOncePerRefusal() {

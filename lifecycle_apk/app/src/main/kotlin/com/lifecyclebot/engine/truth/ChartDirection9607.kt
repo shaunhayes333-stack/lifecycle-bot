@@ -87,7 +87,7 @@ object ChartDirection9607 {
      * order, so the walk ends with the flow window unless the coin has buyers ahead and may be at its top; only then is its
      * place under its high (first print of the high, lowest after it) read, and otherwise that is unread (NaN).
      */
-    internal fun waveOf9735(q: TradeTape8100.TapeBuf9652, nowMs: Long, flowMs: Long, lifeShare: Double): Wave9735 {
+    internal fun waveOf9735(q: TradeTape8100.TapeBuf9652, nowMs: Long, flowMs: Long, lifeShare: Double, flowOnly: Boolean = false): Wave9735 {
         val venueId = TradeTape8100.venueIdLocked9652(q, false, nowMs)
         val underLifeHigh = lifeShare.isFinite() && lifeShare <= TOP_SHARE_9735
         var buys = 0; var buySol = 0.0; var sellSol = 0.0
@@ -99,7 +99,7 @@ object ChartDirection9607 {
             val age = nowMs - at
             if (inFlow && age > flowMs) {
                 inFlow = false
-                if (buys < MIN_BUYS_9735 || buySol <= sellSol || underLifeHigh) return Wave9735(buys, buySol, sellSol, Double.NaN, Double.NaN)
+                if (flowOnly || buys < MIN_BUYS_9735 || buySol <= sellSol || underLifeHigh) return Wave9735(buys, buySol, sellSol, Double.NaN, Double.NaN)
             }
             if (age > WAVE_MS_9735) break
             val px = q.priceSolAt(i)
@@ -124,11 +124,25 @@ object ChartDirection9607 {
      * more SOL bought than sold. High: within 5 % of its high without having pulled back 10 % from it. [lifeShare] is the
      * share of the coin's whole-life high ([CoinLife9603]); a coin well under that is not at its top whatever the tape holds.
      */
-    fun waveWait9735(w: Wave9735, lifeShare: Double): String? = when {
-        w.buys < MIN_BUYS_9735 -> NO_BUYERS_REASON_9735
-        w.buySol <= w.sellSol -> SELLERS_REASON_9735
+    fun waveWait9735(w: Wave9735, lifeShare: Double): String? = demandWait(w) ?: when {
         w.share > TOP_SHARE_9735 && w.pulledBack < PULLBACK_9735 && !(lifeShare.isFinite() && lifeShare <= TOP_SHARE_9735) -> TOP_REASON_9735
         else -> null
+    }
+
+    // R227 is common to admission and each live route. A ticket, a reserve price,
+    // or another lane's last diagnostic cannot certify demand when the order is built.
+    internal fun demandWait(w: Wave9735?): String? = when {
+        w == null || w.buys < MIN_BUYS_9735 -> NO_BUYERS_REASON_9735
+        !w.buySol.isFinite() || !w.sellSol.isFinite() || w.buySol <= w.sellSol -> SELLERS_REASON_9735
+        else -> null
+    }
+
+    internal fun demandBeforeSigning(ts: TokenState, nowMs: Long): String? {
+        val window = if (olderFlow(ts, nowMs)) OLDER_FLOW_MS_9735 else LAUNCH_FLOW_MS_9735
+        val wave = try {
+            TradeTape8100.onTape9737(ts.mint) { waveOf9735(it, nowMs, window, Double.NaN, flowOnly = true) }
+        } catch (_: Throwable) { null }
+        return demandWait(wave)
     }
 
     // ── V5.0.9744 §A_COIN_IS_BOUGHT_IN_ITS_FIRST_WAVE_OR_AFTER_ITS_RUN_HAS_RESET — owner, 26 Dec 23:46: "it still doesn't
@@ -179,26 +193,106 @@ object ChartDirection9607 {
                 else -> if (p < ext) ext = p else if (p >= ext * (1.0 + swing)) { dir = 1; ext = p }
             }
         }
-    }
 
-    /** Pure: the run of the tape [q] (its deciding venue) at [nowMs]: one walk in time order over its [RUN_BAR_MS_9744] closes, nothing copied but the walker. */
-    internal fun runOf9744(q: TradeTape8100.TapeBuf9652, nowMs: Long): Run9744 {
-        val venueId = TradeTape8100.venueIdLocked9652(q, false, nowMs)
-        val z = Swings9744()
-        var buys = 0; var third = 0L; var bucket = Long.MIN_VALUE; var close = Double.NaN
-        for (i in 0 until q.size) {
+        // Carry the open bucket across a ring eviction. Only the copy used for
+        // the current read may finish it, as the next print can change its close.
+        private var buys = 0
+        private var third = 0L
+        private var bucket = Long.MIN_VALUE
+        private var close = Double.NaN
+        fun snapshot(): Swings9744 = Swings9744(swing).also {
+            it.dir = dir; it.lo = lo; it.hi = hi; it.ext = ext
+            it.highs = highs; it.lastHigh = lastHigh; it.prevHigh = prevHigh
+            it.buys = buys; it.third = third; it.bucket = bucket; it.close = close
+        }
+
+        fun observe(q: TradeTape8100.TapeBuf9652, i: Int) {
             val at = q.atMsAt(i)
-            if (at <= 0L || at > nowMs) continue
             val px = q.priceSolAt(i)
-            val pid = q.poolIdAt(i)
-            if (!px.isFinite() || px <= 0.0 || !(venueId == 0 || pid == 0 || pid == venueId)) continue
-            if (third == 0L && !q.isPriceOnlyAt(i) && q.isBuyAt(i) && ++buys == MIN_BUYS_9735) third = at
+            if (at <= 0L || !px.isFinite() || px <= 0.0) return
+            if (third == 0L && !q.isPriceOnlyAt(i) && q.isBuyAt(i)) {
+                val sol = q.solAt(i)
+                if (sol.isFinite() && sol > 0.0 && ++buys == MIN_BUYS_9735) third = at
+            }
             val b = at / RUN_BAR_MS_9744
-            if (b != bucket) { z.add(if (close.isNaN()) px else close); bucket = b }
+            if (b != bucket) {
+                if (!close.isNaN()) add(close)
+                bucket = b
+            }
             close = px
         }
-        if (!close.isNaN()) z.add(close)
-        return Run9744(third, z.highs, z.highsFalling)
+
+        fun finish(): Run9744 {
+            if (!close.isNaN()) add(close)
+            return Run9744(third, highs, highsFalling)
+        }
+    }
+
+    /**
+     * A full tape is not a new launch. Fold discarded prints into at most four
+     * named venue states, plus an unnamed-only seed for venues seen later.
+     * No trade objects or price series are retained. A backfill crossing the
+     * cut, an unknown pool after named history or a missing venue at capacity
+     * falls back to the retained tape rather than guessing a new refusal.
+     */
+    internal class RunPrefix {
+        private val unnamed = Swings9744()
+        private val ids = IntArray(4)
+        private val states = arrayOfNulls<Swings9744>(ids.size)
+        private var count = 0
+        private var first = 0L
+        private var last = 0L
+        private var received = 0L
+        private var namedTrade = false
+        private var ordered = true
+
+        fun evict(q: TradeTape8100.TapeBuf9652) {
+            if (!ordered) return
+            val at = q.atMsAt(0)
+            if (at <= 0L || at < last) { ordered = false; return }
+            if (first == 0L) first = at
+            last = at
+            received = maxOf(received, q.recvMsAt(0))
+            if (at - first > LAUNCH_HOUR_MS_9744) { ordered = false; return }
+            val pid = q.poolIdAt(0)
+            if (pid == 0) {
+                unnamed.observe(q, 0)
+                for (i in 0 until count) states[i]?.observe(q, 0)
+                return
+            }
+            if (!q.isPriceOnlyAt(0)) namedTrade = true
+            var i = 0
+            while (i < count && ids[i] != pid) i++
+            if (i == ids.size) return
+            if (i == count) {
+                ids[i] = pid
+                states[i] = unnamed.snapshot()
+                count++
+            }
+            states[i]?.observe(q, 0)
+        }
+
+        fun resume(q: TradeTape8100.TapeBuf9652, venue: Int, nowMs: Long): Swings9744? {
+            if (!ordered || q.size == 0 || nowMs < last || nowMs < received ||
+                q.firstAtMs() < last || nowMs - first > LAUNCH_HOUR_MS_9744) return null
+            if (venue == 0 && count != 0) return null
+            // A price-only pool cannot replace an earlier named trade as venue evidence.
+            if (namedTrade && TradeTape8100.venueIdLocked9652(q, true, nowMs) != venue) return null
+            for (i in 0 until count) if (ids[i] == venue) return states[i]?.snapshot()
+            return if (count < ids.size) unnamed.snapshot() else null
+        }
+    }
+
+    /** Pure: replay the retained prints over an independent copy of their venue's evicted prefix. */
+    internal fun runOf9744(q: TradeTape8100.TapeBuf9652, nowMs: Long): Run9744 {
+        val venueId = TradeTape8100.venueIdLocked9652(q, false, nowMs)
+        val z = q.runPrefix?.resume(q, venueId, nowMs) ?: Swings9744()
+        for (i in 0 until q.size) {
+            if (q.atMsAt(i) > nowMs) break
+            val pid = q.poolIdAt(i)
+            if (venueId == 0 || pid == 0 || pid == venueId) z.observe(q, i)
+        }
+        return z.finish()
     }
 
     /** Pure: why a LIVE buy of a launch-hour coin waits on its run, or null: past its first wave and its run has not reset. */
@@ -222,6 +316,12 @@ object ChartDirection9607 {
         if (direction == HIGH_REASON_9607 && (waveWait == NO_BUYERS_REASON_9735 || waveWait == SELLERS_REASON_9735)) waveWait
         else if (direction == HIGH_REASON_9607 && waveWait == SAME_RUN_REASON_9744) waveWait
         else direction ?: waveWait
+
+    // A stalled launch can pass the top check under R20, so that check must
+    // not short-circuit the independent late-run test. recheck9735 retains
+    // STALLED_AT_HIGH itself unless a binding reason takes priority.
+    internal fun bindingFlowWait(direction: String?, wait: String?): String? =
+        if (direction == HIGH_REASON_9607 && wait == TOP_REASON_9735) null else wait
 
     /** Pure: is the wave read? Not for a RED coin: nothing passes RED, so its wave cannot change the answer (9737). */
     internal fun readsWave9742(direction: String?): Boolean = direction == null || direction == HIGH_REASON_9607
@@ -423,7 +523,7 @@ object ChartDirection9607 {
         val read = readOf9608(ts, nowMs)
         val share = try { CoinLife9603.position9603(ts.mint, nowMs).share } catch (_: Throwable) { Double.NaN }
         val clearedAgo = cleared[ts.mint]?.let { nowMs - it } ?: -1L
-        val pastHour9735 = (try { AdmissionBirth8144.provenMinAgeMs8144(ts, nowMs) } catch (_: Throwable) { null })?.let { it >= FIRST_HOUR_MS_9705 } == true
+        val pastHour9735 = olderFlow(ts, nowMs)
         val old = !read.real && read.steady9705 && pastHour9735
         // V5.0.9735 — the coin's wave answers wherever the direction read lets the buy through. The authorizer's second look
         // inside [CLEAR_HOLD_MS_9609] may carry direction only. Always use current wave evidence.
@@ -431,8 +531,8 @@ object ChartDirection9607 {
         // its high, which a launch passes: its buyers and sellers are read first.
         val direction = wait9607(read, share, clearedAgo, old)
         val wave = if (readsWave9742(direction)) waveOfCoin9735(ts.mint, nowMs, pastHour9735, share) else null
-        val flowWait = wave?.let { waveWait9735(it, share) }
-        // V5.0.9744 — buyers are ahead and the coin is not at its top: is this its first wave, or a run that has reset?
+        val flowWait = wave?.let { bindingFlowWait(direction, waveWait9735(it, share)) }
+        // Check run age even when a launch door may pass a stalled high.
         val run = if (wave != null && flowWait == null && launchHour9744(ts, nowMs))
             (try { TradeTape8100.onTape9737(ts.mint) { runOf9744(it, nowMs) } } catch (_: Throwable) { null }) else null
         val runWait = run?.let { runWait9744(it, nowMs) }
@@ -470,6 +570,9 @@ object ChartDirection9607 {
         }
         return note
     }
+
+    private fun olderFlow(ts: TokenState, nowMs: Long): Boolean =
+        (try { AdmissionBirth8144.provenMinAgeMs8144(ts, nowMs) } catch (_: Throwable) { null })?.let { it >= FIRST_HOUR_MS_9705 } == true
 
     /** The last chart read the admission took of [mint], for the buy leg opened at [nowMs]; "" when none is fresh. */
     fun lastCompact9607(mint: String, nowMs: Long): String {

@@ -198,8 +198,13 @@ object TradeTape8100 {
             flags[s] = f.toByte()
         }
 
+        // Lazily allocated on first eviction. The tape lock protects updates and reads.
+        internal var runPrefix: ChartDirection9607.RunPrefix? = null
+            private set
         fun removeFirst() {
             if (size == 0) return
+            val prefix = runPrefix ?: ChartDirection9607.RunPrefix().also { runPrefix = it }
+            prefix.evict(this)
             version9727++
             head = if (head + 1 == cap()) 0 else head + 1
             size--

@@ -11315,9 +11315,16 @@ class BotService : Service() {
             if (status.running && status.tokens.containsKey(mint)) fastLaneEvaluate7277(mint, cfg, "PROOF_LANDED_9409", onceKey = "$mint|9409|$slot")
         }
         // V5.0.9727 — a coin its own chart refused runs its full pipeline on the trade that turns it green (every gate stands)
-        com.lifecyclebot.engine.truth.ChartTurn9727.rerun = { mint, wakeKey ->
+        com.lifecyclebot.engine.truth.ChartTurn9727.rerun = { mint, historyKey ->
             if (status.running && BotRuntimeController.isLiveGeneration(streamGeneration) && status.tokens.containsKey(mint))
-                fastLaneEvaluate7277(mint, cfg, com.lifecyclebot.engine.truth.ChartTurn9727.ORIGIN, onceKey = wakeKey)
+                fastLaneEvaluate7277(mint, cfg, com.lifecyclebot.engine.truth.ChartTurn9727.ORIGIN, onceKey = historyKey,
+                    evidenceCurrent9645 = { BotRuntimeController.isLiveGeneration(streamGeneration) && RuntimeModeAuthority.isLive() })
+        }
+        com.lifecyclebot.engine.truth.ChartTurn9727.dispatchGreen = { mint, wake ->
+            if (status.running && BotRuntimeController.isLiveGeneration(streamGeneration) && status.tokens.containsKey(mint))
+                fastLaneEvaluate7277(mint, cfg, com.lifecyclebot.engine.truth.ChartTurn9727.ORIGIN, onceKey = wake.key,
+                    chartWake = wake, evidenceCurrent9645 = { BotRuntimeController.isLiveGeneration(streamGeneration) && RuntimeModeAuthority.isLive() })
+            else wake.retry()
         }
         // V5.0.8957 — a coin whose missing inputs were pinged on chain runs its full pipeline when the answers land
         com.lifecyclebot.engine.truth.ChainConfirm8950.answered8957 = { mint, onceKey ->
@@ -26844,10 +26851,12 @@ if (hotExitHandledSweep) {
                                      review9499: com.lifecyclebot.engine.truth.RunnerReview9499.Event? = null,
                                      reviewSession9499: Long = 0L,
                                      cross9645: com.lifecyclebot.engine.truth.EntryZone9627.Cross9645? = null,
-                                     evidenceCurrent9645: (() -> Boolean)? = null) {
+                                     evidenceCurrent9645: (() -> Boolean)? = null,
+                                     chartWake: com.lifecyclebot.engine.truth.ChartTurn9727.Wake? = null) {
         fun abandoned9645() {
             heardNudge9321?.claim?.releaseNoSlot9644()
             cross9645?.release()
+            chartWake?.retry()
         }
         if (mint.isBlank() || !status.running) { abandoned9645(); curveAnswer9327?.finish(false); return }
         val generation9054 = BotRuntimeController.currentGeneration()
@@ -26865,6 +26874,7 @@ if (hotExitHandledSweep) {
         fun valid9054(): Boolean {
             if (!status.running || !BotRuntimeController.isLiveGeneration(generation9054) ||
                 !status.tokens.containsKey(mint) || deadline9054 - System.nanoTime() <= 0L) return false
+            if (!completedHeardPass9321 && chartWake?.current() == false) return false
             if (evidenceCurrent9645?.invoke() == false || (!completedHeardPass9321 && cross9645 != null && !cross9645.current())) return false
             if (offer9499 != null && (completedHeardPass9321 || !currentOffer9499(offer9499, generation9054))) return false
             if (review9499 != null && (completedHeardPass9321 || cfg.paperMode || generation9054 != reviewSession9499 ||
@@ -26900,7 +26910,7 @@ if (hotExitHandledSweep) {
         val scheduled9321 = fastLaneOnce7277.launch(scope, Dispatchers.IO + CoroutineName("fast-lane-7277"), key9054,
             cooldownAfterPass = com.lifecyclebot.engine.truth.FastLaneClaims9321.cooldownAfterPass9508(
                 replayKey9302 != null, heardNudge9321 != null),
-            onNotStarted9645 = if (heardNudge9321 != null || cross9645 != null) ::abandoned9645 else null,
+            onNotStarted9645 = if (heardNudge9321 != null || cross9645 != null || chartWake != null) ::abandoned9645 else null,
             onFinished = { heardNudge9321?.finish9321(it); curveAnswer9327?.finish(it) }) {
             val t0 = System.currentTimeMillis()
             try {
@@ -26954,8 +26964,18 @@ if (hotExitHandledSweep) {
                     seedPriceFromTape9217(mint)   // V5.0.9217 — a coin with no price yet is judged on the print the tape holds
                     fastLanePass9238.set(true)   // V5.0.9238
                     fastLaneOrigin9302.set(origin)
-                    val completed9302 = try { processTokenCycleTraced8869(mint, cycleCfg8779(cfg), wallet, System.currentTimeMillis()) }
-                        finally { fastLanePass9238.set(null); fastLaneOrigin9302.set(null) }
+                    val completed9302 = try {
+                        if (chartWake == null) {
+                            processTokenCycleTraced8869(mint, cycleCfg8779(cfg), wallet, System.currentTimeMillis())
+                        } else {
+                            // Seeding the tape and loading configuration can outlast this particular refusal.
+                            val liveCfg = cycleCfg8779(cfg)
+                            if (liveCfg.paperMode || !kotlinx.coroutines.currentCoroutineContext().isActive || !valid9054()) return@launch
+                            processTokenCycleTraced8869(mint, liveCfg, wallet, System.currentTimeMillis())
+                        }
+                    } finally { fastLanePass9238.set(null); fastLaneOrigin9302.set(null) }
+                    // A coalesced entry is already retained by DecisionCycleQueue9302 for this mint.
+                    chartWake?.taken()
                     if (!completed9302) { cross9645?.joined9727(); heardNudge9321?.claim?.why9727 = "RUNNING_CYCLE_TOOK_IT" }
                     if (!completed9302) return@launch  // latest request is retained; do not schedule a duplicate follow-up
                     completedHeardPass9321 = true
@@ -26966,6 +26986,7 @@ if (hotExitHandledSweep) {
                     PipelineHealthCollector.labelInc("FAST_LANE_EVALUATED_7277_$origin")
                     com.lifecyclebot.engine.truth.FastLane8962.notePassEnd9209(origin, onceKey)   // V5.0.9209
                 } finally {
+                    chartWake?.retry() // no-op once the cycle or its retained replay took ownership
                     cross9645?.unfinished9727()   // V5.0.9727 — a pass that threw or was cancelled leaves its coin waiting
                     com.lifecyclebot.engine.truth.FastLane8962.release9054(slotOrigin9302, fastLaneSemaphore7277)
                     DecisionWait9478.record(mint, origin, generation9054, cfg.paperMode, t0, nowNs9311,

@@ -92,6 +92,80 @@ class Aate9744FirstWaveAndPairedTest {
         assertEquals(cd.SAME_RUN_REASON_9744, cd.recheck9735(null, cd.SAME_RUN_REASON_9744))
     }
 
+    @Test fun openingTickIsNotAnExtraCloseInEitherDirection() {
+        // 69 s and 61 s ago are in the same ten-second bar. Its close is 1.0.
+        fun withOpeningTick(closes: List<Double>): ChartDirection9607.Run9744 {
+            val q = tape(closes)
+            val at = now - 69_000L
+            q.insertOrdered(at, 1.50, 0.5, true, false, 0, 0, at, 0.0, false, false)
+            return cd.runOf9744(q, now)
+        }
+        val rising = withOpeningTick(listOf(1.0, 1.01, 1.02, 1.03, 1.05, 1.12, 1.14))
+        assertEquals(0, rising.swingHighs)
+        assertEquals(now - 51_000L, rising.thirdBuyAtMs)
+        assertNull(cd.runWait9744(rising, now))
+        val unreset = withOpeningTick(listOf(1.0, 1.10, 1.30, 1.10, 1.12, 1.15, 1.18))
+        assertEquals(1, unreset.swingHighs)
+        assertFalse(unreset.highsFalling)
+        assertEquals(cd.SAME_RUN_REASON_9744, cd.runWait9744(unreset, now))
+    }
+
+    @Test fun onlyRealPositiveBuySizeStartsTheFirstWaveClock() {
+        val q = tape(listOf(1.0, 1.4, 1.2, 1.5))
+        for ((i, sol) in listOf(0.0, Double.NaN, Double.POSITIVE_INFINITY, -1.0, 0.5).withIndex()) {
+            val at = now - 55_000L + i
+            q.insertOrdered(at, 1.0, sol, true, i == 4, 0, 0, at, 0.0, false, false)
+        }
+        assertEquals(4, cd.waveOf9735(q, now, cd.LAUNCH_FLOW_MS_9735, 1.0).buys)
+        val r = cd.runOf9744(q, now)
+        assertEquals(now - 11_000L, r.thirdBuyAtMs)
+        assertNull(cd.runWait9744(r, now))
+        assertNull(cd.runWait9744(r, r.thirdBuyAtMs + 29_999L))
+        assertEquals(cd.SAME_RUN_REASON_9744, cd.runWait9744(r, r.thirdBuyAtMs + 30_000L))
+    }
+
+    @Test fun launchExceptionCannotMaskALateRunAtTheTop() {
+        val q = tape(listOf(1.24, 1.0, 1.16, 1.12, 1.17, 1.25, 1.24))
+        val share = 1.24 / 1.25
+        val marks = TradeTape8100.chartMarksOf9609(q, now, 60_000L, 300_000L, 300_000L, 1_800_000L, 3_000L)
+        val direction = cd.wait9607(requireNotNull(cd.tapeRead9609(marks, now)), share)
+        assertEquals(cd.HIGH_REASON_9607, direction)
+        val flow = cd.waveWait9735(cd.waveOf9735(q, now, cd.LAUNCH_FLOW_MS_9735, share), share)
+        assertEquals(cd.TOP_REASON_9735, flow)
+        val binding = cd.bindingFlowWait(direction, flow)
+        assertNull(binding)
+        val reason = cd.recheck9735(direction, binding ?: cd.runWait9744(cd.runOf9744(q, now), now))
+        assertEquals(cd.SAME_RUN_REASON_9744, reason)
+        assertFalse(com.lifecyclebot.engine.truth.LaneAuthority8577.fireAdvisory9025(reason!!))
+        assertEquals(cd.TOP_REASON_9735, cd.bindingFlowWait(null, flow))
+        assertEquals(cd.HIGH_REASON_9607, cd.recheck9735(direction, binding))
+        for (r in listOf(cd.NO_BUYERS_REASON_9735, cd.SELLERS_REASON_9735))
+            assertEquals(r, cd.recheck9735(direction, cd.bindingFlowWait(direction, r)))
+    }
+
+    @Test fun routeChecksUseCurrentExecutedFlowEvenWithoutAPriceChange() {
+        // The same buy/sell observations must give the same demand answer
+        // irrespective of the lane, cap or age of the sealed ticket.
+        assertEquals(cd.NO_BUYERS_REASON_9735, cd.demandWait(null))
+        assertNull(cd.demandWait(ChartDirection9607.Wave9735(12, 7.98, 3.83, 1.26, Double.NaN)))
+        assertNull(cd.demandWait(ChartDirection9607.Wave9735(93, 34.75, 27.06, 0.89, Double.NaN)))
+        val q = tape(listOf(1.0, 1.0, 1.0), 40)
+        fun demand(at: Long, span: Long = cd.LAUNCH_FLOW_MS_9735) =
+            cd.demandWait(cd.waveOf9735(q, at, span, Double.NaN, flowOnly = true))
+        assertNull(demand(now))
+        assertEquals(cd.NO_BUYERS_REASON_9735, demand(now + 1L))
+        assertNull(demand(now + 1L, cd.OLDER_FLOW_MS_9735))
+        q.insertOrdered(now, 1.0, 1.5, false, false, 0, 0, now, 0.0, false, false)
+        assertEquals(cd.SELLERS_REASON_9735, demand(now))
+        q.insertOrdered(now + 1L, 1.0, 0.5, true, false, 0, 0, now + 1L, 0.0, false, false)
+        assertEquals(cd.SELLERS_REASON_9735, demand(now))
+        assertNull(demand(now + 1L, cd.OLDER_FLOW_MS_9735))
+        val route = src("engine/truth/TradePlan7739.kt").substringAfter("fun preBroadcastStageRefusal8850(")
+        val check = route.indexOf("ChartDirection9607.demandBeforeSigning(ts, nowMs)")
+        assertTrue(check >= 0 && check < route.indexOf("val moved = postDecisionMark8850"))
+        assertTrue(route.substring(check, route.indexOf("val moved = postDecisionMark8850")).contains("return reason"))
+    }
+
     @Test fun routedRateRespectsCanonicalUnitBounds() {
         val q = QuoteRouteRate9744
         assertEquals(2.0, q.rateOf9744(40.0, 20.0), 0.0)
@@ -133,6 +207,7 @@ class Aate9744FirstWaveAndPairedTest {
 
     @Test fun wired() {
         val chart = src("engine/truth/ChartDirection9607.kt")
+        assertTrue(chart.contains("bindingFlowWait(direction, waveWait9735(it, share))"))
         assertTrue(chart.contains("val run = if (wave != null && flowWait == null && launchHour9744(ts, nowMs))"))
         assertTrue(chart.contains("val waveWait = flowWait ?: runWait"))
         assertTrue(chart.contains("CanonicalTokenBirthTime7440.launchAgeMs7767(ts, nowMs)?.let { it in 0L..LAUNCH_HOUR_MS_9744 } == true"))

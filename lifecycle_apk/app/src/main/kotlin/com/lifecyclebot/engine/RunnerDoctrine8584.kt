@@ -136,6 +136,8 @@ object RunnerDoctrine8584 {
         if (trail8759.size > 2_000) trail8759.clear()
         val s = trail8759.getOrPut(key) { Trail8759(Double.NaN, 0L, Double.NEGATIVE_INFINITY) }
         synchronized(s) {
+            // Never move the pair clock backwards, even when workers finish out of order.
+            if (markAtMs < s.prevMarkAt) return false
             if (markAtMs == s.prevMarkAt) {
                 s.audit.repeats++
                 return false   // the same mark again: nothing new to pair

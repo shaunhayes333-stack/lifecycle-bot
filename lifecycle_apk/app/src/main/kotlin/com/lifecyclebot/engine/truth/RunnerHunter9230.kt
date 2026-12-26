@@ -1274,7 +1274,8 @@ object RunnerHunter9230 {
         if (marks.size > 2_000) marks.clear()
         val s = marks.getOrPut(key) { TwoMark(Double.NaN, 0L) }
         synchronized(s) {
-            if (markAtMs == s.prevAt) return false
+            // A delayed quote must not replace a newer breach or make its replay look distinct.
+            if (markAtMs <= s.prevAt) return false
             val prev = s.prevPnl
             val paired = prev.isFinite() && markAtMs - s.prevAt in 1L..30_000L
             s.prevPnl = pnlPct; s.prevAt = markAtMs

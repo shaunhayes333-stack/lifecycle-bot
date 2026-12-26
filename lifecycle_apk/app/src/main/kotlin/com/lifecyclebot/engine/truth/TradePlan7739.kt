@@ -587,6 +587,11 @@ object TradePlan7739 {
     fun preBroadcastStageRefusal8850(ts: TokenState, decisionAtMs: Long, nowMs: Long = System.currentTimeMillis()): String? {
         // A long build can outlive the buyer evidence even without a new price.
         EntryZone9627.beforeSigning(ts, nowMs)?.let { return it }
+        ChartDirection9607.demandBeforeSigning(ts, nowMs)?.let { reason ->
+            // Wait for a new read of this mint. Never reuse the old ticket on a chart turn.
+            try { ChartTurn9727.refused(ts.mint, reason, nowMs) } catch (_: Throwable) {}
+            return reason
+        }
         val moved = postDecisionMark8850(ts.lastPriceUpdate, decisionAtMs, nowMs)
         val bars = barsFrom(ts, nowMs, entry8317 = true)
         val read = readForEntry7837(ts, nowMs, bars)
