@@ -359,6 +359,9 @@ object CollectiveLearning {
     } catch (_: Exception) { false }
 
     fun isEnabled(): Boolean {
+        // Disconnected scans cannot share. Skip configuration and repeated debug strings.
+        // Still recheck both volatile fields after reading the current sharing preference.
+        if (!isInitialized || client == null) return false
         val enabled = sharingEnabled8077() && isInitialized && client != null
         if (!enabled) {
             Log.d(TAG, "isEnabled=false | init=$isInitialized | client=${client != null}")

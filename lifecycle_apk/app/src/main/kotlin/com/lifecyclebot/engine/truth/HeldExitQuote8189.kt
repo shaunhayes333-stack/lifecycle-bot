@@ -50,7 +50,13 @@ object HeldExitQuote8189 {
                          val positionId8521: String = "", val estimatedSellCostSol8521: Double? = null,
                          // Cache identity only. Never grants the stop proof carried by positionId8521.
                          val lotId9496: String = "", val openedAt9496: Long = 0L, val scale9496: Int = -1,
-                         val reservePool9499: String = "")
+                         val reservePool9499: String = "",
+                         // copy() must not turn damaged stop feedback into an ordinary background quote.
+                         val stopFeedback9743: Boolean = positionId8521.isNotEmpty()) {
+        fun consistentIdentity9743(): Boolean = if (stopFeedback9743)
+            positionId8521.isNotBlank() && positionId8521 == lotId9496
+        else positionId8521.isEmpty()
+    }
 
     // ── pure ──
 
@@ -142,13 +148,14 @@ object HeldExitQuote8189 {
     /** The cached quote of [mint] while it is fresh. Never blocks, never asks. */
     fun fresh8189(mint: String, nowMs: Long = System.currentTimeMillis()): Quote8189? =
         quotes[mint]?.takeIf { q ->
-            usable8189(q, nowMs) && (q.positionId8521.isEmpty() || q.positionId8521 == q.lotId9496) &&
+            usable8189(q, nowMs) && q.consistentIdentity9743() &&
                 (q.lotId9496.isEmpty() ||
                 bound9496(q, mint, CanonicalPositionAuthority6441.getPosition(q.lotId9496)))
         }
 
     internal fun bound9496(q: Quote8189, mint: String, p: CanonicalPositionAuthority6441.Position?): Boolean =
-        p != null && p.mint == mint && p.mode.equals("live", true) && p.positionId == q.lotId9496 &&
+        p != null && q.consistentIdentity9743() && q.lotId9496.isNotBlank() &&
+            p.mint == mint && p.mode.equals("live", true) && p.positionId == q.lotId9496 &&
             q.openedAt9496 > 0L && p.openedAtMs == q.openedAt9496 && q.observedAtMs >= p.openedAtMs &&
             p.quantityScale == q.scale9496 && p.remainingQtyRaw == q.rawQty &&
             (p.lifecycle == CanonicalPositionAuthority6441.Lifecycle.OPEN ||

@@ -251,21 +251,35 @@ object ExecutionSpineAcceptanceWindow6647 {
         return false
     }
 
+    private val publicationRetick9743 = PublicationRetick9743()
+    internal fun accountingPublished9743() = publicationRetick9743.published()
+
     /** The window's own later tick: the single-shot 6668 closer has none. Same window (baseline identity) and same runtime generation only. */
     private fun scheduleRetry8339(start: Baseline) {
         if (!retryPending8339.compareAndSet(false, true)) return
         val generation = try { com.lifecyclebot.engine.BotRuntimeController.currentGeneration() } catch (_: Throwable) { -1L }
+        val retick = Runnable {
+            val sameGeneration = generation < 0L ||
+                (try { com.lifecyclebot.engine.BotRuntimeController.currentGeneration() } catch (_: Throwable) { generation }) == generation
+            if (baseline === start && sameGeneration) {
+                try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("EXECUTION_SPINE_CLOSE_RETICKED_8339") } catch (_: Throwable) {}
+                try { closeCompletedWindow() } catch (_: Throwable) {}
+            }
+        }
+        // A busy book can move again before every 5 s poll. Observe the first new pass,
+        // successful or failed, without cancelling the poll or extending the deadline.
+        val wake = Runnable {
+            try { retryExecutor8339.execute(retick) } catch (_: Exception) { /* timer still owns retry */ }
+        }
+        publicationRetick9743.arm(wake)
         try {
             retryExecutor8339.schedule({
+                publicationRetick9743.disarm(wake)
                 retryPending8339.set(false)
-                val sameGeneration = generation < 0L ||
-                    (try { com.lifecyclebot.engine.BotRuntimeController.currentGeneration() } catch (_: Throwable) { generation }) == generation
-                if (baseline === start && sameGeneration) {
-                    try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("EXECUTION_SPINE_CLOSE_RETICKED_8339") } catch (_: Throwable) {}
-                    try { closeCompletedWindow() } catch (_: Throwable) {}
-                }
+                retick.run()
             }, IN_FLIGHT_RETRY_MS_8339, java.util.concurrent.TimeUnit.MILLISECONDS)
         } catch (_: Throwable) {
+            publicationRetick9743.disarm(wake)
             retryPending8339.set(false)
         }
     }
