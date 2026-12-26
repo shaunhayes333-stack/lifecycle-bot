@@ -956,3 +956,15 @@ Downside: the fastest runs move before any outside money can be counted and are 
 Changed with it on the same authority: R227's same-run clock, with its own 5.0.9751 history entry.
 
 Changed only with a backtest and the owner's word.
+
+**9753 addition.** Owner: "moving forward you find thrm you fux thrm - hard rule."; 27 December 2026: "keep working on the discovery changes while it builds." One buy that more than triples the price is one wallet taking the curve, not buyers arriving: its SOL is not counted towards the 2 SOL. A sale of any size is.
+
+## R234. A trade proves its own price move
+
+Owner: "moving forward you find thrm you fux thrm - hard rule."; 27 December 2026: "keep working on the discovery changes while it builds." A trade whose own size explains a price move is taped at once, up or down. A constant-product venue prices a trade at the geometric mean of the price before and after it, so a pump.fun curve trade states the price it started from (executed squared / price after), and a PumpSwap event names its pool's reserves before the swap. When that starting price is within 3x of the coin's own recent trades, the print is accepted and the coin's price consensus restarts from the price the trade left. A price that is wrong at the start as well is refused as before.
+
+Downside: charts, buyer flow, holder shares, the hunter and the learner now see trades they never saw, so their readings of these coins change. A coin that falls to nothing in one trade is seen at once but cannot be sold ahead of it. The replay is not a live result.
+
+Changed with it on the same authority: R233's outside money, with its own 5.0.9753 history entry.
+
+Changed only with a backtest and the owner's word.

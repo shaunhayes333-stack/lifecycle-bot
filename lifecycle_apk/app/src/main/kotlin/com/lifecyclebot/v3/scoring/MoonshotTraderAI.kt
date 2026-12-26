@@ -697,7 +697,7 @@ object MoonshotTraderAI {
                 // Feed names, dex labels and discovery sources do not prove distinct observations.
                 val safe=ts.safety.freezeAuthorityDisabled==true&&ts.safety.mintAuthorityDisabled==true&&ts.safety.tier!=com.lifecyclebot.engine.SafetyTier.HARD_BLOCK
                 val holders7798 = if (ts.holderDataResolved) ts.history.lastOrNull()?.holderCount ?: 0 else 0
-                val top7798=ts.topHolderPct?:ts.safety.topHolderPct
+                val top7798 = com.lifecyclebot.engine.PreTradeHardGate.moonshotHolder9751(ts, System.currentTimeMillis())
                 val launch7798=try{com.lifecyclebot.engine.truth.LaunchPhaseAuthority7401.snapshot(ts)}catch(_:Throwable){null}
                 val smart7798=launch7798?.smartMoneyBuyers60s?:try{com.lifecyclebot.engine.truth.SmartMoneyFeed6394.smartMoneyBuysLast60s(mint)}catch(_:Throwable){0}
                 val momentum7798=try{com.lifecyclebot.engine.MomentumPredictorAI.getMomentumScore(mint)}catch(_:Throwable){50.0}

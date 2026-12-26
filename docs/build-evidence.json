@@ -1,70 +1,69 @@
 {
-  "version": "5.0.9751",
-  "baseline": "ff44c9882558d36c77353a0547380c62164d4dea",
+  "version": "5.0.9753",
+  "baseline": "f0ac272d0c471e9075ce875777dfc053da64fe5e",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "A launch bought while only its opener's money is in it falls when the opener sells. Keep each early launch in probation, listening to its trades, and judge it in full on the trade that brings its outside net buying to 2 SOL. This should remove buys like DkTQGi, DrguLM and 26tw7K; it gives up runs like AhkqDU.",
+  "hypothesis": "The trade tape dropped the largest trades on a coin because they moved the price more than 3x, and pool swaps that moved it more than 25 %. Charts, buyer flow, the early-launch trigger and the stop's tape check then read a coin without the trade that made or broke it. A trade carries the proof of its own move; read it and tape it at once.",
   "authority": {
-    "entry": "Owner, 27 December 2026. R233 is new: no LIVE buy of a pump.fun launch of known birth under an hour old before 2 SOL net outside money. R227's same-run clock starts at that money. Every other gate stands.",
-    "exit": "Unchanged. A held or pending coin is never moved.",
+    "entry": "R234 is new and R233 is amended on the owner's standing rule that a fault found is fixed. No gate is loosened: the tape gains real trades, and a one-wallet buy-out is kept out of R233's outside money.",
+    "exit": "No exit rule changes. The tape a stop confirms on now holds the trade that made the fall.",
     "accounting": "Unchanged."
   },
   "regression_risks": [
-    "Runs that move in their first seconds are missed: AhkqDU, 5oyBbw, 84CcPq, 6ejNms. Name each missed run in the phone report.",
-    "A coin whose trades are not heard stays in probation until it is an hour old.",
-    "The re-look starts on the trade that completes the trigger; its own time to a decision must be read by coin.",
-    "After a restart a launch needs 2 SOL of new money."
+    "Readings of coins with a very large trade change in every reader of the tape; name such coins in the phone report.",
+    "1MBLMp +15 % is given up in the replay.",
+    "A pool swap whose event states wrong reserves would prove a wrong move; it must still start within 3x of the coin's own recent trades.",
+    "A coin sold to nothing in one trade is seen at once and still cannot be sold ahead of it."
   ],
   "metrics": {
     "discovery": {
-      "mechanism": "Early launches are watched in probation by their own trades and come back on their money trigger.",
+      "mechanism": "The tape keeps the largest trades, so an early launch is judged with the trade that made or broke it.",
       "measure": "Count by mint the first observed print, unpriced assets and recovered tape with source times.",
-      "acceptance": "Once the old green budget is filled, inspect at most one more green-budget slice of eligible mints. Keep all first observations, caps, forced open coins and pending requests. No missing or failed discovery is a success.",
+      "acceptance": "Record the first observation, unidentified launches, all referrals and missed turns by mint.",
       "missing": "Candidate device run unavailable. Original signals, per-provider delays, actual route quotes, wallet holdings and live after-cost effect remain unproven where not independently witnessed."
     },
     "buys": {
-      "mechanism": "A LIVE launch buy needs 2 SOL net of outside money on the coin's own tape.",
+      "mechanism": "A LIVE launch buy still needs 2 SOL of outside money; one wallet's buy-out does not count and a dump does.",
       "measure": "Follow each qualified offer through final verdict to confirmed buy and whole-lot receipt. Distinguish rejected, delayed and unfilled.",
-      "acceptance": "Compare every proposal with same-mint sales and missed moves. Preserve safety, owner, setup, quote and admission on recovery.",
+      "acceptance": "Retain dated improvements, fresh warnings, valid cost margins and healthy controls. Include deferred, consumed and absent forecasts.",
       "missing": "Candidate device run unavailable. Original signals, per-provider delays, actual route quotes, wallet holdings and live after-cost effect remain unproven where not independently witnessed."
     },
     "decision_delay": {
-      "mechanism": "Unchanged from 5.0.9750.",
+      "mechanism": "Unchanged from 5.0.9752.",
       "measure": "First heard to verdict, qualification, seal and all waits on original clocks.",
-      "acceptance": "Check first signal to decision by mint at five seconds and under ten including missing, deferred, idle and lost cases.",
+      "acceptance": "Check the same first clocks at five and strictly under ten seconds. Include refusals, unknowns and never-decided cases.",
       "missing": "Candidate device run unavailable. Original signals, per-provider delays, actual route quotes, wallet holdings and live after-cost effect remain unproven where not independently witnessed."
     },
     "buy_delay": {
-      "mechanism": "Unchanged from 5.0.9750.",
+      "mechanism": "Unchanged from 5.0.9752.",
       "measure": "Decision through call, every send and proof. Report five seconds and strictly under ten, retaining unknowns and timeouts.",
-      "acceptance": "Verify each side, quote, call, send and first proof. Count expired, failed and refused tickets. Measure at five seconds and strictly under ten per order.",
+      "acceptance": "Compare call, route failure, signing and confirmation by attempt including retired unsigned cases and unknown sends. Count five and strictly under ten seconds.",
       "missing": "Candidate device run unavailable. Original signals, per-provider delays, actual route quotes, wallet holdings and live after-cost effect remain unproven where not independently witnessed."
     },
     "speed": {
-      "mechanism": "Unchanged from 5.0.9750.",
+      "mechanism": "Unchanged from 5.0.9752.",
       "measure": "Route reads, local conversion cost, queue delay and GC pauses per device window.",
-      "acceptance": "Check queue debt, no extra work for non-green coins and no cross-mode hits. Verify over sustained memory and CPU pressure.",
+      "acceptance": "Check hot-path cost, expiry and cache invalidation. Measure provider and queue load under device pressure.",
       "missing": "Candidate device run unavailable. Original signals, per-provider delays, actual route quotes, wallet holdings and live after-cost effect remain unproven where not independently witnessed."
     },
     "profit_capture": {
-      "mechanism": "Unchanged from 5.0.9750.",
+      "mechanism": "Unchanged from 5.0.9752.",
       "measure": "Follow exact-size quote and partials through peak, floor, trigger, signature and applied proceeds, separating manual closes.",
-      "acceptance": "Trace peak, protected level, actual executable quote, partial net, final net and delay for each entry. Separate mixed and manual outcomes.",
+      "acceptance": "Keep the recovery wick, prompt second print and stale-snapshot controls. Compare trigger to signed confirmation, partial cash, true drawdown and realized net.",
       "missing": "Candidate device run unavailable. Original signals, per-provider delays, actual route quotes, wallet holdings and live after-cost effect remain unproven where not independently witnessed."
     },
     "net_equity": {
-      "mechanism": "Unchanged from 5.0.9750.",
+      "mechanism": "Unchanged from 5.0.9752.",
       "measure": "Reconcile all costs and transfers with open risk, drawdown, loss frequency and realized 25 to 200 percent and larger wins.",
-      "acceptance": "Compare filled amounts after recorded costs by exact lot, reconcile cash and exposure, and report all open or unresolved positions.",
+      "acceptance": "Reconcile every receipt and open lot, report costs, partials and unobserved outcomes. Separate automated, mixed and manual results.",
       "missing": "Candidate device run unavailable. Original signals, per-provider delays, actual route quotes, wallet holdings and live after-cost effect remain unproven where not independently witnessed."
     }
   },
   "sources": [
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PrintWitness8750.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartTurn9727.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EarlyProbation9751.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/GlobalTradeRegistry.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/FreshLaunchIntake8303.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusWebSocket.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/PumpSwapTape8307.kt"
   ],
   "tests": [
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9744FirstWaveAndPairedTest.kt",
@@ -151,27 +150,36 @@
     "lifecycle_apk/ci/check_native_cache.py",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9306StrategyCleanTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9309StrategyEligibilityTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9751EarlyProbationTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9751EarlyProbationTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9751HeldStopTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateJupiterProofContinuityTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9751MoonshotHolderTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9751PaperReceiptOrderTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateLaunchSetupEconomicsTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9751FollowWaveTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateLocalSellFallbackTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8419ReviewTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8486ReliableSourcesTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/Aate9753OwnMoveTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9751EarlyProbationTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartTurn9727.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9751EarlyProbationTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EarlyProbation9751.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9751EarlyProbationTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/GlobalTradeRegistry.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9751EarlyProbationTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/FreshLaunchIntake8303.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9751EarlyProbationTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9751EarlyProbationTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PrintWitness8750.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/Aate9753OwnMoveTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/Aate9753OwnMoveTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/Aate9753OwnMoveTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusWebSocket.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/Aate9753OwnMoveTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/PumpSwapTape8307.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/Aate9753OwnMoveTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "3c31cbae89b702b1426519e2316aaa6c76f31ab60b504f161b14603f831e4ee6",
+    "tested_change": "6a53e63d60b7df9eeb9985b7a1f09c04ecf5c5d011bfa9388b7966c51ca8f5b0",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "Each launch of the recorded trades replayed on its own tape against 5.0.9750's rules, with a 3 s fill delay and the same exit. No longer bought: JDm5xe -64 %, ApFvSg -57 %, 42cLrq -73 %, 9y4rKL -53 %, 72aDMz -53 %, fBfUB4 -79 %, 2BbbBx -60 %. Better: 13tWAN -76 to +2 %, GcQXoJ -73 to +25 %, EGyNbG not bought to +1282 %, kjAxFy not bought to +455 %, Frb5uZ +3 to +361 %. Given up: AhkqDU, 5oyBbw, 84CcPq, 6ejNms, GBJzKB, DR7DZE, AzZssi. Of his live buys of 26 December with almost only the opener's money in: DkTQGi -53 %, DrguLM -50 %, 26tw7K -53 %, E55wwj -53 %, 7H9uoa -28 %, D4wKoM -44 %; B8oaW9 +16 % and E93x78 +12 % also wait. Not separated: Frdrpr -50 % and 9vSCAK -32 % had their money and are still bought. Aate9751EarlyProbationTest.",
-    "Launches first heard 5 s or more after birth were replayed apart. Better: BX7oac, GBrutL, Cp2WYk, F2waa4, DaX6rq. Worse: 9m5B8x, 2s97sG, 2aBhJU, Gw4Np7, 8ToZf7.",
-    "Dropped idea: a wait of five one-minute candles. It gave up more of the runs, and the owner withdrew it."
+    "5oyBbw, 130 s after birth: one buy of 64.2 SOL took the curve from 17 to 82 SOL (read from the chain; its event was ordinary and complete). The 3x price band dropped it and the next two trades. On the recorded tapes 1,008 of 8,628 coins fell more than 3x between two neighbouring trades and 788 rose as much. Five live PumpSwap events named reserves equal to the vaults' balances before the swap; the decoder compared a swap's price only with those, so one that moved it more than 25 % was refused as unreadable.",
+    "5.0.9751's entry rule replayed on each launch's own tape with the dropped trades put back and a buy-out not counted as outside money. No longer bought: 43UHrA -6 %, 3vkx9C -59 %, 8wdRnT -57 %, 4dG6nX -35 %, 22ZGWQ -13 %, Bmkmy9 -5 %. Better: 2NDFoa -54 to +3 %. Given up: 1MBLMp +15 %. No other launch changed.",
+    "5.0.9751 called AhkqDU, 5oyBbw, 84CcPq and GBJzKB runs that move in their first seconds. They did not: their tapes were quiet until one wallet bought most of the curve (AhkqDU 25 to 79 SOL, 84CcPq 13 to 72). Buying behind such a buy-out was replayed and dropped: of nine ordinary launches with one, EaQF4c +50 % and AJhxDM +4 % won; 5cZZfU -20, FFQzBy -4, 7tHb1x -6, AcCBof -19, mxQ5MW -7, 72aDMz -6 and 4mjpaY -88 % lost. Aate9753OwnMoveTest."
   ]
 }

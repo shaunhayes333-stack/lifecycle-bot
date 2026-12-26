@@ -2710,12 +2710,19 @@ class Executor(
     /** V5.0.8085 — every Jupiter live BUY send: bound to (mint, BUY); unknown outcomes propagate to liveBuy's 7733 path. */
     private fun buySend8085(wallet: SolanaWallet, ts: TokenState, tx: com.lifecyclebot.network.SwapTxResult, useJito: Boolean,
                             jitoTip: Long, ultraReqId: String?, c: com.lifecyclebot.data.BotConfig,
-                            submission8397: BuySubmissionReceipt8397? = null, owner8418: com.lifecyclebot.network.SignedTxLedger8085.Intent? = null): String {
+                            submission8397: BuySubmissionReceipt8397? = null, owner8418: com.lifecyclebot.network.SignedTxLedger8085.Intent? = null,
+                            afterSellProof: (() -> String?)? = null): String {
         BuyRouteSafety8522.requireAllowed(ts, BuyRouteSafety8522.jupiter(tx.executionQuote8521), "JUPITER_FINAL_SIGN")
         BuyRouteSafety8522.requireSellable8736(ts, tx.executionQuote8521,
             { raw -> com.lifecyclebot.engine.truth.SellProof9115.takeOrQuote9738(ts.mint, raw, { r -> jupiter.getQuote(ts.mint, JupiterApi.SOL_MINT, r, 1_500) }) }, "JUPITER_FINAL_SIGN")   // V5.0.9115 — the prefetched proof; V5.0.9738 — an unanswered one is raced, not waited on
         // V5.0.9604 — the sell-back proof's end is a step on this buy's own path (DuQSvq, 17 Dec: 3.7 s between submit start and the send, unnamed).
         try { com.lifecyclebot.engine.truth.ExecTrace9087.mark9115(ts.mint, "BUY", "SELL_PROOF_DONE_9604") } catch (_: Throwable) {}
+        // The sell-back proof may have needed another quote. Recheck a new entry here, while
+        // still unsigned and before the reservation or ledger is touched. Top-ups have no entry ticket.
+        if (submission8397 != null) {
+            val recheck = afterSellProof ?: throw com.lifecyclebot.engine.truth.LaunchSniper8748.DispatchRefused9043(EntryContinuity8418.PREFIX + "NO_APPROVAL")
+            recheck()?.let { throw com.lifecyclebot.engine.truth.LaunchSniper8748.DispatchRefused9043(it) }
+        }
         // A resumed order may have crossed Stop/restart while the route was being built. This is still unsigned:
         // use the existing revalidation cancellation, never a provider failure or a replacement send.
         TicketRetry8327.resumedRuntimeRefusal9304()?.let { throw com.lifecyclebot.engine.truth.LaunchSniper8748.DispatchRefused9043(it) }
@@ -17792,6 +17799,7 @@ class Executor(
         var ledgerDebited6485 = false
         var canonicalCreated6485 = false
         val pid6485: String
+        val paperFillAt9751: Long
         fun rollbackPaperEntry6485(reason: String) {
             ts.position = preBuyPosition6485
             val pid = try { com.lifecyclebot.engine.truth.ExecutorCanonicalMirror6442.positionIdOf(tradeId.mint) } catch (_: Throwable) { "" }
@@ -17930,6 +17938,9 @@ class Executor(
             }
             ledgerDebited6485 = true
             com.lifecyclebot.engine.truth.EpisodeTrace8395.submissionSafe8395(executionAttemptId6514, "PAPER", tradeId.mint, tradeId.fdgCandidateVersion, layerTag, actualSol)
+            // The debit is in place. Stamp the fill before publishing inventory that a
+            // concurrent shutdown can sell. Persistence can finish after that sale.
+            paperFillAt9751 = System.currentTimeMillis()
             if (!com.lifecyclebot.engine.truth.ExecutorCanonicalMirror6442.mirrorBuyFill(
                     mint = tradeId.mint, actualQtyRaw = buyQtyRaw6485, actualCostSol = actualSol,
                     actualFeesSol = fee6485, tokenDecimals = paperTokenDecimals6509, paperMode = true,
@@ -17987,7 +17998,7 @@ class Executor(
                 mint = tradeId.mint, canonicalMint = com.lifecyclebot.engine.truth.ExecutorCanonicalMirror6442.canonicalMint(tradeId.mint),
                 symbol = ts.symbol.ifBlank { tradeId.symbol }, mode = "paper", lane = entryLane6485,
                 side = com.lifecyclebot.engine.truth.CanonicalEconomicEvent6635.Side.BUY,
-                timestampMs = System.currentTimeMillis(), qtyRaw = buyQtyRaw6485,
+                timestampMs = paperFillAt9751, qtyRaw = buyQtyRaw6485,
                 decimals = paperTokenDecimals6509, executionPriceUsd = effectivePrice,
                 executionPriceSol = fillPrice6485, notionalSol = actualSol, feeSol = fee6485,
                 cashDeltaSol = -(actualSol + fee6485), positionQtyDeltaRaw = buyQtyRaw6485,
@@ -18092,7 +18103,8 @@ class Executor(
             mode = if (routeIsShadow) "shadow" else "paper",
             sol = actualSol, 
             price = price, 
-            ts = System.currentTimeMillis(),
+            ts = paperFillAt9751,
+            entryTsMs = fundedPaperPosition6485.entryTime,
             score = score,
             feeSol = fee6485,
             // V5.9.386 — sub-trader tag overrides ExtendedMode when provided
@@ -21958,7 +21970,9 @@ class Executor(
                     PipelineHealthCollector.labelInc("LIVE_BUY_SUBMITTED")
                 } catch (_: Throwable) {}
                 liveStage("TX_SUBMIT_START", "route=${q.router}")
-                sig = buySend8085(wallet, ts, tx, useJito, jitoTip, ultraReqId, c, submission8397)
+                sig = buySend8085(wallet, ts, tx, useJito, jitoTip, ultraReqId, c, submission8397) {
+                    EntryContinuity8418.afterSellProofRefusal(ts, sealedIntent7835)
+                }
                 broadcastSig7733 = sig; landedRead9742 = com.lifecyclebot.engine.truth.LandedBuy9742.begin(wallet, sig, ts.mint)   // V5.0.9742
                 // V5.0.9116 — the wallet spend is confirmed on chain: the one-buy-at-a-time wallet mutex is released NOW, not
                 //    after this buy's token-arrival poll, journal and book work (17:08: CONFIRMED->VERIFY_POLL avg 2.1 s,
@@ -33697,7 +33711,9 @@ class Executor(
     private fun localPumpSell9118(ts: TokenState, wallet: SolanaWallet, raw: Long?, slipPct: Int, priorityFeeSol: Double): com.lifecyclebot.network.PumpFunDirectApi.BuiltTx? {
         // V5.0.9206 — a coin held off the local route (its local sell just missed, or it has none) is not built locally again here
         if (!com.lifecyclebot.network.PumpLocalProof9117.sellEligible9206(ts.mint)) return null
-        return localSellBuild9206(ts, wallet, raw, slipPct, priorityFeeSol, null)?.built
+        // A slow quote can outlast the local retry delay. Bound this second build exactly
+        // like the first. Its worker can only build. The caller alone chooses and signs.
+        return localSellBuildBounded9625 { localSellBuild9206(ts, wallet, raw, slipPct, priorityFeeSol, null) }?.built
     }
 
     /**

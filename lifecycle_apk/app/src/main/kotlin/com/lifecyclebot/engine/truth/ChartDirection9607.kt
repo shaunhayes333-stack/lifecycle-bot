@@ -237,6 +237,7 @@ object ChartDirection9607 {
     const val EARLY_REASON_9751 = "CHART_NOT_GREEN_9607_EARLY_PROBATION_9751"
     internal const val OUTSIDE_SOL_9751 = 2.0
     internal const val OPENER_MS_9751 = 3_000L
+    internal const val BUYOUT_X_9753 = 3.0
 
     /** Pure: is this launch still waiting for money that is not its opener's? An unknown sum is not a wait. */
     internal fun earlyWait9751(r: Run9744?): String? =
@@ -299,7 +300,10 @@ object ChartDirection9607 {
                 val buy = q.isBuyAt(i)
                 if (third == 0L && buy && ++buys == MIN_BUYS_9735) third = at
                 if (firstTrade == 0L) firstTrade = at
-                if (at - firstTrade >= OPENER_MS_9751) {
+                // V5.0.9753 — one wallet buying the curve out (the price left more than [BUYOUT_X_9753]x higher by one trade) is not
+                // buyers arriving: its SOL opens no launch. A sale always counts.
+                val buyout = buy && px > close * BUYOUT_X_9753
+                if (at - firstTrade >= OPENER_MS_9751 && !buyout) {
                     outside += if (buy) sol else -sol
                     if (moneyAt == 0L && outside >= OUTSIDE_SOL_9751) moneyAt = at
                 }

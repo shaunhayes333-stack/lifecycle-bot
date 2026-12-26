@@ -1,6 +1,8 @@
 package com.lifecyclebot.engine
 
 import com.lifecyclebot.data.TokenState
+import com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441
+import com.lifecyclebot.engine.truth.HeldExitQuote8189
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -20,7 +22,7 @@ import java.util.concurrent.ConcurrentHashMap
  *     NO_ROUTE_7301) held a -15 % / -25 % stop until -60 %. An unconfirmed stop now fires on its mark once the executable
  *     price has been asked for [AWAIT_MAX_MS_8419] without an answer; a refutation counts only from a quote observed AFTER
  *     the ask (a 60 s-cached quote that pre-dates the mark cannot answer for it — 8094 H9NC5D: a lagging cached quote held a
- *     catastrophe stop from -23 % to -43 %), and a refuted stop asks again every [REASK_GAP_MS_8419], not every 30 s.
+ *     catastrophe stop from -23 % to -43 %), and a refuted stop now uses the held SELL refresh cadence.
  *  2. The coin's own chain state was off-basis. CurveTicks7968 (the bonding-curve account) and the decoded pump trades all
  *     carry PUMP_PORTAL_TRADE_WS_7278 (StopFeed8327: "those prints ARE the executable price"; 3,434 of the 8418 session's
  *     held marks), which the 7385 heuristic reads as a trade-stream observation — so every pump-curve stop was quote-gated
@@ -32,7 +34,6 @@ object StopMarkConfirm8418 {
     private val CHAIN_8418 = listOf("CURVE_RPC", "CURVE_ACCOUNT", "VAULT", "POOL_STATE", "ONCHAIN", "LOCKED_VENUE", "EXEC_QUOTE", "JUPITER_QUOTE", "EXECUTABLE")
     // V5.0.8419
     private const val AWAIT_MAX_MS_8419 = 5_000L   // V5.0.8487: was 15 s — the venue reserves answer first now
-    private const val REASK_GAP_MS_8419 = 5_000L
     private const val MAX_AWAITS_8419 = 2_048
     private const val RESERVE_ASK_MS_8486 = 3_000L   // a pending stop asks the venue for a read no older than this
     private val awaitSince8419 = ConcurrentHashMap<String, Long>()   // mint|entryTime -> when the executable price was first asked
@@ -118,11 +119,12 @@ object StopMarkConfirm8418 {
     }
 
     fun cachedSellQuoteVerdict8521(ts: TokenState, thresholdPct: Double, nowMs: Long = System.currentTimeMillis()): Boolean? {
-        if (ts.position.isPaperPosition) return null
-        val p = try { com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.firstOpenForMint(ts.mint, "live") }
-            catch (_: Throwable) { null } ?: return null
-        return feedbackVerdict8521(com.lifecyclebot.engine.truth.HeldExitQuote8189.last8189(ts.mint), p.positionId,
-            p.remainingQtyRaw, p.entryCostSol - p.soldCostBasisSol, ts.lastPriceUpdate, nowMs, thresholdPct)
+        val p = stopLot9751(ts) ?: return null
+        val markMs = ts.lastPriceUpdate
+        val q = heldStopQuote9751(ts, markMs, nowMs) ?: return null
+        if (!HeldExitQuote8189.bound9496(q, ts.mint, p)) return null
+        return feedbackVerdict8521(q, p.positionId, p.remainingQtyRaw, p.entryCostSol - p.soldCostBasisSol,
+            markMs, nowMs, thresholdPct)
     }
 
     /** V5.0.8419 — pure: an unconfirmed loss stop fires on its own mark once the ask is [AWAIT_MAX_MS_8419] old. */
@@ -155,9 +157,9 @@ object StopMarkConfirm8418 {
         if (awaitSince8419.size > MAX_AWAITS_8419) awaitSince8419.entries.removeIf { nowMs - it.value > 10L * 60_000L }
         awaitSince8419.putIfAbsent(key, nowMs)
         val asked = awaitSince8419[key] ?: nowMs
-        // V5.0.8485/8486 — the coin's own pool or curve reserves (chain-read within the last 20 s) answer first: they price what
+        // V5.0.8485/8486 — the coin's own pool or curve reserves (chain-read inside the stop window) answer first: they price what
         // selling this bag at its venue returns now, and they do not 429. Jupiter's quote is the second answer. Same rule as the
-        // quote: a breach confirms at any age; a refutation counts only from a read made at or after the ask.
+        // quote: a live answer must have been observed at or after this breach (R163).
         // V5.0.8756 — the coin's own executed trades answer before any read is asked for: two witnessed prints on the
         // position's venue, the newest received in the last [TAPE_FRESH_MS_8756], both at or past the stop, are what selling
         // there returns now (a single wick print is not enough). They only confirm; a refutation still needs the venue or route.
@@ -171,8 +173,8 @@ object StopMarkConfirm8418 {
             if (breached) awaitSince8419.remove(key) else awaitSince8419[key] = nowMs
             return breached
         }
-        val exec = try { com.lifecyclebot.engine.truth.MarkIdentityRepairAuthority7236.executableSnapshot7301(ts.mint, nowMs) } catch (_: Throwable) { null }
-        quoteVerdict8419(exec?.priceUsd, exec?.tsMs ?: 0L, asked, pos.entryPrice, thresholdPct)?.let { breached ->
+        val exec = heldStopQuote9751(ts, asked, nowMs)
+        quoteVerdict8419(exec?.priceUsd, exec?.observedAtMs ?: 0L, asked, pos.entryPrice, thresholdPct)?.let { breached ->
             try { PipelineHealthCollector.labelInc(if (breached) "STOP_MARK_CONFIRMED_EXECUTABLE_8418" else "STOP_MARK_REFUTED_EXECUTABLE_8418") } catch (_: Throwable) {}
             // refuted: the market said "not breached" at the request time; only a NEWER quote may answer the next ask
             if (breached) awaitSince8419.remove(key) else awaitSince8419[key] = nowMs
@@ -188,10 +190,7 @@ object StopMarkConfirm8418 {
             return true
         }
         try { com.lifecyclebot.engine.truth.OnChainDepth8038.request8038(ts, RESERVE_ASK_MS_8486) } catch (_: Throwable) {}
-        try {
-            val dec = com.lifecyclebot.engine.truth.MintDecimalsAuthority6392.get(ts.mint) ?: ts.tokenMap.decimals ?: 6
-            com.lifecyclebot.engine.truth.MarkIdentityRepairAuthority7236.requestExecutableQuote7301(ts.mint, dec, minGapMs = REASK_GAP_MS_8419)
-        } catch (_: Throwable) {}
+        refreshStopProbe(ts)
         try { PipelineHealthCollector.labelInc("STOP_MARK_AWAITING_EXECUTABLE_8418") } catch (_: Throwable) {}
         return false
     }
@@ -227,18 +226,9 @@ object StopMarkConfirm8418 {
             pos.entryPrice, thresholdPct, nowMs) { tapeOnVenue8756(it, pos.entryPoolAddress, onCurve, curveKey) }
     } catch (_: Throwable) { false }
 
-    /** V5.0.8485 — the venue-reserve leg: null when no fresh pool / curve read exists (or it pre-dates the ask unbreached). */
-    private fun reserveVerdict8485(ts: TokenState, askedAtMs: Long, nowMs: Long, thresholdPct: Double): Boolean? {
-        val pos = ts.position
-        if (pos.qtyToken <= 0.0 || pos.entryPrice <= 0.0) return null
-        return try {
-            val dec = com.lifecyclebot.engine.truth.MintDecimalsAuthority6392.get(ts.mint) ?: ts.tokenMap.decimals ?: return null
-            val raw = java.math.BigDecimal.valueOf(pos.qtyToken).movePointRight(dec).toBigInteger()
-            val est = com.lifecyclebot.engine.truth.HeldHotMarkAuthority7419.venueReserveSellEstimate(
-                ts.mint, raw, dec, WalletManager.lastKnownSolPrice, nowMs, countMiss = false) ?: return null
-            quoteVerdict8419(est.priceUsd, est.observedAtMs, askedAtMs, pos.entryPrice, thresholdPct)
-        } catch (_: Throwable) { null }
-    }
+    /** Use the same breach clock and quantity as the request and sell-time checks. */
+    private fun reserveVerdict8485(ts: TokenState, askedAtMs: Long, nowMs: Long, thresholdPct: Double): Boolean? =
+        venuePnlPct8489(ts, nowMs, notBeforeMs = askedAtMs)?.let { it <= thresholdPct }
 
     // ── V5.0.8489 — every price-based loss stop is checked against the coin's own pool / curve before it sells ──
     // 8488 live: 2gTbp2 STRICT_SL_-4 sold at +2.7 % on chain; 3qjBR3 RUNNER_HARD_STOP_7967_-99PCT fired on a mark of
@@ -270,9 +260,13 @@ object StopMarkConfirm8418 {
             r.contains("_STOP") || r.contains("STOP_") || r.contains("FLOOR")
     }
 
-    /** Pure: the stop depth named in [reason] (e.g. STRICT_SL_-4 -> -4.0), or null. */
+    // R names the line. The trailing signed percentage is the loss on this print.
+    private val coinRisk9751 = Regex("""^COINEXIT_9452_HARD_STOP_R(\d+(?:\.\d+)?)_-\d+PCT$""")
+
     fun stopDepthPct8489(reason: String): Double? =
-        STOP_PCT_8489.findAll(reason).lastOrNull()?.groupValues?.get(1)?.toDoubleOrNull()?.let { -it }?.takeIf { it < 0.0 && it >= -100.0 }
+        coinRisk9751.matchEntire(reason)?.groupValues?.get(1)?.toDoubleOrNull()
+            ?.takeIf { it > 0.0 && it <= 100.0 }?.let { -it }
+        ?: STOP_PCT_8489.findAll(reason).lastOrNull()?.groupValues?.get(1)?.toDoubleOrNull()?.let { -it }?.takeIf { it < 0.0 && it >= -100.0 }
 
     /**
      * Pure (V5.0.8681): the depth a catastrophe-family stop implies when its reason names none. 8680 live: all four
@@ -327,13 +321,18 @@ object StopMarkConfirm8418 {
     private fun venuePnlPct8489(ts: TokenState, nowMs: Long = System.currentTimeMillis(), maxAgeMs: Long = VENUE_STOP_READ_MAX_AGE_MS_8489,
                                 notBeforeMs: Long = 0L): Double? {
         val pos = ts.position
-        if (pos.qtyToken <= 0.0 || pos.entryPrice <= 0.0) return null
+        if (!pos.qtyToken.isFinite() || pos.qtyToken <= 0.0 || !pos.entryPrice.isFinite() || pos.entryPrice <= 0.0) return null
         return try {
-            val dec = com.lifecyclebot.engine.truth.MintDecimalsAuthority6392.get(ts.mint) ?: ts.tokenMap.decimals ?: return null
-            val raw = java.math.BigDecimal.valueOf(pos.qtyToken).movePointRight(dec).toBigInteger()
+            val lot = stopLot9751(ts)
+            val dec = lot?.quantityScale ?: com.lifecyclebot.engine.truth.MintDecimalsAuthority6392.get(ts.mint)
+                ?: ts.tokenMap.decimals ?: return null
+            val raw = lot?.remainingQtyRaw ?: java.math.BigDecimal.valueOf(pos.qtyToken).movePointRight(dec).toBigInteger()
             val est = com.lifecyclebot.engine.truth.HeldHotMarkAuthority7419.venueReserveSellEstimate(
                 ts.mint, raw, dec, WalletManager.lastKnownSolPrice, nowMs, countMiss = false) ?: return null
-            if (nowMs - est.observedAtMs !in 0L..maxAgeMs || !readAnswersBreach9580(est.observedAtMs, notBeforeMs)) return null
+            if (nowMs - est.observedAtMs !in 0L..maxAgeMs || !readAnswersBreach9580(est.observedAtMs, notBeforeMs) ||
+                est.observedAtMs < pos.entryTime || !est.priceUsd.isFinite() || est.priceUsd <= 0.0 || pos !== ts.position) return null
+            if (lot != null && (est.observedAtMs < lot.openedAtMs ||
+                !HeldExitQuote8189.sameLot9496(lot, stopLot9751(ts), ts.mint, dec))) return null
             (est.priceUsd / pos.entryPrice - 1.0) * 100.0
         } catch (_: Throwable) { null }
     }
@@ -346,13 +345,8 @@ object StopMarkConfirm8418 {
         val asked = breachSince9580[key] ?: noReadSince8631[key] ?: return null
         val entry = ts.position.entryPrice
         if (!entry.isFinite() || entry <= 0.0) return null
-        return try {
-            // The generic mark cache lasts 60 s. A small buy probe must not overrule
-            // a falling stop for longer than a sell estimate on its own reserves.
-            val quote = com.lifecyclebot.engine.truth.MarkIdentityRepairAuthority7236.executableSnapshot7301(ts.mint, nowMs) ?: return null
-            if (quote.tsMs < asked || nowMs - quote.tsMs > VENUE_STOP_READ_MAX_AGE_MS_8489 ||
-                !quote.priceUsd.isFinite() || quote.priceUsd <= 0.0) null else (quote.priceUsd / entry - 1.0) * 100.0
-        } catch (_: Throwable) { null }
+        val quote = heldStopQuote9751(ts, asked, nowMs) ?: return null
+        return (quote.priceUsd / entry - 1.0) * 100.0
     }
 
     /** Executor: true when this live loss stop holds this tick ([stopVenueHold9580] names why). */
@@ -398,11 +392,35 @@ object StopMarkConfirm8418 {
     private fun stopDepth9647(ts: TokenState, reason: String): Double? =
         stopDepthPct8489(reason) ?: shallowerDepth9647(impliedStopDepthPct8681(reason), latchedDepth9647(ts, reason))
 
+    // 7301 prices SOL -> token. It cannot confirm or refute selling this position.
+    // Reuse the existing nonblocking held-quote lane and its original observation time.
+    private fun stopLot9751(ts: TokenState): CanonicalPositionAuthority6441.Position? {
+        val pos = ts.position
+        if (!pos.isOpen || pos.isPaperPosition || pos.positionId.isBlank() || pos.entryTime <= 0L) return null
+        val lot = CanonicalPositionAuthority6441.getPosition(pos.positionId) ?: return null
+        // Runtime may be projected at a different instant. Bind the ID and the
+        // canonical opening exactly and require the observation to postdate both.
+        return lot.takeIf { it.remainingQtyRaw.signum() > 0 && it.positionId == pos.positionId &&
+            HeldExitQuote8189.sameLot9496(it, it, ts.mint, it.quantityScale) && pos === ts.position }
+    }
+
+    internal fun heldStopQuote9751(ts: TokenState, asked: Long, nowMs: Long): HeldExitQuote8189.Quote8189? {
+        if (asked <= 0L || asked > nowMs) return null
+        return try {
+            val lot = stopLot9751(ts) ?: return null
+            val q = HeldExitQuote8189.last8189(ts.mint) ?: return null
+            if (q.observedAtMs < maxOf(asked, ts.position.entryTime) || nowMs - q.observedAtMs !in 0L..VENUE_STOP_READ_MAX_AGE_MS_8489 ||
+                !HeldExitQuote8189.bound9496(q, ts.mint, lot) ||
+                !HeldExitQuote8189.eligible9496(q, lot, nowMs, 0L) ||
+                !HeldExitQuote8189.sameLot9496(lot, stopLot9751(ts), ts.mint, lot.quantityScale)) null else q
+        } catch (_: Exception) { null }
+    }
+
     private fun refreshStopProbe(ts: TokenState) {
         try {
-            val dec = com.lifecyclebot.engine.truth.MintDecimalsAuthority6392.get(ts.mint) ?: ts.tokenMap.decimals ?: 6
-            com.lifecyclebot.engine.truth.MarkIdentityRepairAuthority7236.requestExecutableQuote7301(ts.mint, dec, minGapMs = REASK_GAP_MS_8419)
-        } catch (_: Throwable) {}
+            val lot = stopLot9751(ts) ?: return
+            HeldExitQuote8189.take8189(ts.mint, lot.remainingQtyRaw, lot.quantityScale)
+        } catch (_: Exception) {}
     }
 
     fun stopVenueHold9580(ts: TokenState, reason: String, nowMs: Long = System.currentTimeMillis()): String? {

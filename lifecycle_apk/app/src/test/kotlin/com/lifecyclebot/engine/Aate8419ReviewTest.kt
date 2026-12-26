@@ -36,19 +36,27 @@ class Aate8419ReviewTest {
         assertFalse("no ask yet", StopMarkConfirm8418.awaitExpired8419(0L, 999_999L))
     }
 
-    @Test fun aRefutingQuoteMustBeNewerThanTheAskAndABreachingOneFiresAtAnyAge() {
+    @Test fun aLiveQuoteMustAnswerThisAskAndPureVerdictsRetainTheOldArithmetic() {
         val mint = "Aate8419QuoteMint111111111111111111111111111"
         val ts = heldOffBasis(mint)
         val now = System.currentTimeMillis()   // the quote cache is judged fresh (60 s) against the wall clock
-        // -3 % quote 20 s old: it pre-dates the ask, so it cannot answer for the mark that followed it — wait, not fire
-        MarkIdentityRepairAuthority7236.recordExecutableForTest8419(mint, 0.97e-5, now - 20_000L)
-        assertFalse(StopMarkConfirm8418.confirmed8418(ts, -30.0, -25.0, paper = false, nowMs = now))
-        // the same price observed after the ask refutes the stop
-        MarkIdentityRepairAuthority7236.recordExecutableForTest8419(mint, 0.97e-5, now + 1_000L)
-        assertFalse(StopMarkConfirm8418.confirmed8418(ts, -30.0, -25.0, paper = false, nowMs = now + 2_000L))
-        // a breaching quote confirms whatever its age inside the cache window
-        MarkIdentityRepairAuthority7236.recordExecutableForTest8419(mint, 0.70e-5, now - 30_000L)
-        assertTrue(StopMarkConfirm8418.confirmed8418(ts, -30.0, -25.0, paper = false, nowMs = now + 3_000L))
+        ts.position = ts.position.copy(positionId = "LIVE:$mint:8419", isPaperPosition = false, costSol = 1.0)
+        LiveProfitFixture9465(ts).use { fixture ->
+            fixture.loseQuote()
+            fun answer(px: Double, at: Long) {
+                MarkIdentityRepairAuthority7236.recordExecutableForTest8419(mint, px, at)
+                heldStopSample9751(ts, px, at)
+            }
+            answer(0.97e-5, now - 20_000L)
+            assertFalse(StopMarkConfirm8418.confirmed8418(ts, -30.0, -25.0, paper = false, nowMs = now))
+            answer(0.97e-5, now + 1_000L)
+            assertFalse(StopMarkConfirm8418.confirmed8418(ts, -30.0, -25.0, paper = false, nowMs = now + 2_000L))
+            answer(0.70e-5, now - 30_000L)
+            // The legacy arithmetic below remains pinned. R163 requires a new read for a live breach.
+            assertFalse(StopMarkConfirm8418.confirmed8418(ts, -30.0, -25.0, paper = false, nowMs = now + 3_000L))
+            answer(0.70e-5, now + 3_001L)
+            assertTrue(StopMarkConfirm8418.confirmed8418(ts, -30.0, -25.0, paper = false, nowMs = now + 3_002L))
+        }
         // pure verdicts
         assertNull(StopMarkConfirm8418.quoteVerdict8419(null, 0L, 10L, 1.0e-5, -25.0))
         assertNull("older than the ask and not breached", StopMarkConfirm8418.quoteVerdict8419(0.97e-5, 5L, 10L, 1.0e-5, -25.0))
