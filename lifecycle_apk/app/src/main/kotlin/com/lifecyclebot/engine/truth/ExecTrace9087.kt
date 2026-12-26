@@ -32,6 +32,11 @@ object ExecTrace9087 {
         // reference is separately bound to its own sealed ticket; never relabel or overwrite the old raw observation.
         // null = pre-9497 or not a sell. A missing trigger used callMs as the legacy clock origin.
         internal var observedTrigger9497: Boolean? = null
+        // Keep the stored call anchor for retries and old journals. A known missing trigger
+        // cannot time a decision. Legacy clocks retain their recorded value and remain
+        // outside strictFillSpan9564 unless their trigger and send were witnessed.
+        internal val reportedDecisionMs9745: Long
+            get() = if (side == "SELL" && observedTrigger9497 == false) 0L else decidedMs
         internal var partialPosition: String? = null
         internal var partialOpened = 0L
         internal fun matchesJournal(positionId: String, opened: Long): Boolean =
@@ -169,9 +174,21 @@ object ExecTrace9087 {
     private fun file9087(): java.io.File? = try { com.lifecyclebot.AATEApp.appContextOrNull()?.filesDir?.let { java.io.File(it, FILE_9087) } } catch (_: Throwable) { null }
 
     /** ExitTelemetryStamper6732.noteTrigger7807: the exit condition for [mint] was first actionable at [atMs] ([reason]). */
-    fun sellTrigger9087(mint: String, reason: String, atMs: Long) {
-        if (mint.isBlank() || atMs <= 0L) return
-        triggers.merge(mint, atMs to reason) { old, new -> if (new.first - old.first > LEG_MAX_MS_9087 || new.first < old.first) new else old }
+    fun sellTrigger9087(mint: String, reason: String, atMs: Long): Pair<Long, String>? {
+        if (mint.isBlank() || atMs <= 0L) return null
+        val stamp = atMs to reason
+        // The first actionable trigger owns the clock. A coalesced launch
+        // did not install it and cannot withdraw it on a delayed refusal.
+        val active = triggers.merge(mint, stamp) { old, new ->
+            if (new.first - old.first > LEG_MAX_MS_9087 || new.first < old.first) new else old
+        }
+        return stamp.takeIf { active === it }
+    }
+
+    /** An older worker finishing after consumption cannot erase the next launch,
+     * even if the new reason and millisecond happen to be identical. */
+    internal fun withdrawLaunch9747(mint: String, stamp: Pair<Long, String>?) {
+        if (stamp != null) triggers.computeIfPresent(mint) { _, active -> if (active === stamp) null else active }
     }
 
     /**
@@ -850,10 +867,10 @@ object ExecTrace9087 {
             if (decisionPx.isFinite() && decisionPx > 0.0) decisionPx.toString() else "",
             if (priceAge >= 0L) priceAge.toString() else "",
             ms(leg.heardMs, leg.firstDecidedMs.takeIf { it > 0L } ?: leg.decidedMs),   // V5.0.9114 — heard -> the coin's first lane decision
-            ms(leg.decidedMs, leg.callMs),
+            ms(leg.reportedDecisionMs9745, leg.callMs),
             ms(leg.callMs, leg.submitMs),
             ms(confirmedSendAt9465(leg), leg.confirmMs),   // superseded by V5.0.9465 — first-send span is separate below.
-            ms(leg.decidedMs, leg.confirmMs),
+            ms(leg.reportedDecisionMs9745, leg.confirmMs),
             slip,
             leg.route,
             leg.submits.toString(),
@@ -930,8 +947,8 @@ object ExecTrace9087 {
             val opened = pos.buy(l)
             val sold = pos.sale(l)
             val receipt = opened ?: sold
-            "${l.side} ${l.symbol.take(10)} ${l.reason.take(36)}: decided->call ${s(l.decidedMs, l.callMs)} call->send ${s(l.callMs, l.submitMs)} " +
-                "send->confirmed ${s(confirmedSendAt9465(l), l.confirmMs)} firstSend->confirmed ${s(l.submitMs, l.confirmMs)} total ${s(l.decidedMs, l.confirmMs)} priceAge ${if (decisionAge9311(l) >= 0) "%.1fs".format(java.util.Locale.US, decisionAge9311(l) / 1000.0) else "-"} " +
+            "${l.side} ${l.symbol.take(10)} ${l.reason.take(36)}: decided->call ${s(l.reportedDecisionMs9745, l.callMs)} call->send ${s(l.callMs, l.submitMs)} " +
+                "send->confirmed ${s(confirmedSendAt9465(l), l.confirmMs)} firstSend->confirmed ${s(l.submitMs, l.confirmMs)} total ${s(l.reportedDecisionMs9745, l.confirmMs)} priceAge ${if (decisionAge9311(l) >= 0) "%.1fs".format(java.util.Locale.US, decisionAge9311(l) / 1000.0) else "-"} " +
                 "route=${l.route.ifBlank { "-" }} sends=${l.submits} mint=${l.mint} confirmMs=${l.confirmMs}" +
                 (if (l.side == "SELL") " calls=${l.calls9465} firstCall->confirmedCall=${s(l.callMs, l.confirmedCallMs9465)} " +
                     "confirmedCall->send=${s(l.confirmedCallMs9465, confirmedSendAt9465(l))} confirmedReason=${l.confirmedCallReason9465.take(60).ifBlank { "?" }}" else "") +
@@ -967,7 +984,7 @@ object ExecTrace9087 {
 
     /** Pure: [side]'s 5-second record over [legs] — n timed, within 5 s, p50 / p90 decision->confirmed and each segment's p50. */
     internal fun budget9115(legs: List<Leg9087>, side: String): String {
-        val l = legs.filter { it.side == side && it.decidedMs > 0L && it.confirmMs >= it.decidedMs }
+        val l = legs.filter { it.side == side && it.reportedDecisionMs9745 > 0L && it.confirmMs >= it.decidedMs }
         if (l.isEmpty()) return "$side{n=0}"
         fun q(xs: List<Long>, p: Double): String {
             if (xs.isEmpty()) return "-"
@@ -1007,7 +1024,7 @@ object ExecTrace9087 {
     fun line9115(n: Int = 200): String {
         ensureLoaded9087()
         val legs = tail9487(n)
-        return "exec5s9115{${budget9115(legs, "BUY")} ${budget9115(legs, "SELL")} unfilledBuyLegs9201=${refusedLegs9201.get()} rule=decision (buy ticket / sell trigger) -> confirmed on chain, target <= 5 s; segment values are p50, call->send ends at first send, legacy fallback uses call time, partials without a trigger have unknown totals} " +
+        return "exec5s9115{${budget9115(legs, "BUY")} ${budget9115(legs, "SELL")} unfilledBuyLegs9201=${refusedLegs9201.get()} rule=decision (buy ticket / sell trigger) -> confirmed on chain, target <= 5 s; segment values are p50, call->send ends at first send, known call fallbacks have unknown totals, legacy clocks retained separately from strict proof} " +
             strictFillLine9564(legs) + " " + sellCoverage9497(legs) + " " +
             try { com.lifecyclebot.engine.LiveSellLane9511.statusLine9511() } catch (_: Throwable) { "liveSellLane9511{-}" } + " " +
             try { com.lifecyclebot.engine.sell.HeldStopReask9727.line9727() } catch (_: Throwable) { "" } + " " +   // V5.0.9511

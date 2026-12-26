@@ -57,7 +57,7 @@ object StopFill9441 {
         // superseded by V5.0.9465 — row9441's price-only fill cannot be subtracted from a held SOL-economic return.
         val hold = PositionExcursion8082.hold9397(positionId)
         val basis = hold?.returnBasis9465 ?: ExitReturnBasis9465.UNKNOWN
-        val r = row9465(PositionExcursion8082.points9441(positionId), leg.decidedMs, leg.confirmMs,
+        val r = row9465(PositionExcursion8082.points9441(positionId), leg.reportedDecisionMs9745, leg.confirmMs,
             basis, receiptNetPct9465, entryPx, fillPx, hold?.denominator9465 ?: Double.NaN,
             if (basis == ExitReturnBasis9465.NET_SOL_ON_COST) receiptUnitSol9465 else entryPx)
         fun f(v: Double) = if (v.isFinite()) "%.2f".format(java.util.Locale.US, v) else ""
@@ -97,7 +97,7 @@ object StopFill9441 {
                 catch (_: Throwable) { null } ?: return@mapNotNull null
             val hold = PositionExcursion8082.hold9397(sale.positionId)
             val basis = hold?.returnBasis9465 ?: ExitReturnBasis9465.UNKNOWN
-            row9465(PositionExcursion8082.points9441(sale.positionId), leg.decidedMs, leg.confirmMs,
+            row9465(PositionExcursion8082.points9441(sale.positionId), leg.reportedDecisionMs9745, leg.confirmMs,
                 basis, sale.receiptNetPct9465, sale.entryPx, sale.fillPx, hold?.denominator9465 ?: Double.NaN,
                 if (basis == ExitReturnBasis9465.NET_SOL_ON_COST) sale.receiptUnitSol9465 else sale.entryPx).takeIf { it[2].isFinite() }
         }

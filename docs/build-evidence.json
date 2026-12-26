@@ -1,80 +1,73 @@
 {
- "version": "5.0.9747",
- "baseline": "3e2de8855ee7b005b8c3cb6e6dbc402aefa27b68",
+ "version": "5.0.9748",
+ "baseline": "befab8a8cec336343f4de6e7f957b46086b29a70",
  "behavioral_baseline": "0bf026832",
- "hypothesis": "Count each ten-second close once and preserve the third buy and prior swings when the 800-print ring rolls over. Demand requires positive executed buys at admission and before broadcast. A turn on the current mint earns a fresh full review if a worker is available, with the original bounded wait on contention. Only newer marks can complete or break a two-mark trail.",
+ "hypothesis": "Keep delayed lot lookups on the same opening and unchanged quantity. A replacement while reading or resolving ownership cannot inherit a former row’s identity or cost. Keep sell calls with an explicitly absent trigger out of trigger timing and price comparisons. Preserve the existing partial bank clock and the exact Executor publication guard.",
  "authority": {
-  "entry": "Owner requested preserving good signals while removing recurring bad entries. R20, R177 and R227 retain the stalled-high launch exception on a first wave or a reset. That exception cannot waive the separate late-run rule. The same demand rule applies again to every route. Freshness, safety, cap, size, slippage, route and signed-buyer requirements remain independent.",
-  "dispatch": "Keep 9746 history completion separate from green reservations. A failed reservation can be retried on a fresh trade. No additional permits or order authority. A retained cycle owns the replay. A successful callback alone proves neither a verdict nor a fill.",
-  "exit": "Both runner trail owners ignore delayed observations. Same position, same two-mark window and original thresholds. Separate the first observed partial decision from its quote and the full stop. Preserve full stops, partials and manual exits. No change to wallet, exposure, accounting or learning authority.",
-  "valuation": "Routed quote assets use the shared SOL conversion. Keep the original liquidity and price source priority.",
-  "build": "Reproduce the sole 9746 executor insertion byte for byte. Preserve exact publication checks and require the new marker. Use the JVM workflow Central mirror first for plugin and library downloads, with the same coordinates."
+  "entry": "No changes to qualification, admission, buyer identity, R227, R232, pricing, strategy or position sizing.",
+  "exit": "Recheck the requesting opening with SellLot.matches and the original quantity before owner resolution and before assigning the result. A replacement uses the next normal evaluation. For an unfunded reservation require an exact confirmed buy position or linked attempt and compare the pending object under the canonical lock. Keep the existing dispatch, trigger, balance, authority and receipt rules.",
+  "accounting": "No receipt or capital changes. Report only supported decision intervals. Retain the original call, sends, retries and confirmations. Preserve legacy clock fields and the strict evidence criteria.",
+  "research": "Track gaps in trigger observation separately from the actual confirmation delay. A delayed unapplied lane launch may withdraw only the trigger it installed."
  },
  "regression_risks": [
-  "A real opportunity can lose its demand proof during route preparation. Wait for new evidence on the same mint and repeat full admission. Check lost winners, exhausted runs and unfilled attempts separately.",
-  "Additional reviews compete for existing slots. Reject extra concurrent passes, stale reservations or a later decision on comparable inputs. Preserve the original 500 ms read gap and six accepted wakes per window.",
-  "A live tape can remember its own evicted closes. Missing, time-reversed or ambiguous venue history must fall back to the retained data. A provider clock reversal may delay confirmation until two increasing marks are available. Reject an erased breach, a duplicate trigger or a lost recovery.",
-  "Withdraw the affected change if paired inputs lose eligible fills or cash, loosen safety, or regress latency. A missing or invalid SOL reference remains unknown."
+  "An unbound legacy buy cannot supply ownership to a pending entry. Preserve funded protection and check restored attempt linkage and the next recovery pass. A different row, changed quantity or replacement with unknown opening waits for its own evidence. Check the next protective dispatch and receipt per lot. A dirty or changed row may need another pass.",
+  "A missing trigger now leaves blank intervals. Keep calls and confirmations visible and retain all unproven legs in strict coverage.",
+  "Verify the original 9746 recovery call and every other Executor byte independently of its publication guard."
  ],
  "metrics": {
   "discovery": {
-   "mechanism": "Retain each specific chart refusal across dispatcher rejection and cancellation. Preserve the existing price source order.",
+   "mechanism": "No discovery, entry or timing policy change. Keep the original lot on delayed recovery and distinguish observed sell trigger clocks from calls.",
    "measure": "Count by mint the first observed print, unpriced assets and recovered tape with source times.",
-   "acceptance": "Retain first-heard identities and the same current tape, missing quotes and eligible setup reads.",
-   "missing": "No matched candidate phone run. The prior report does not contain the full point-in-time tape, every queue outcome, all fill clocks or independent equity reconciliation."
+   "acceptance": "Check each original and subsequent lot, including adverse records, late and unknowns. No lost protection, cross-lot attribution, hidden latency or unsupported price claim.",
+   "missing": "Need exact parent and candidate device events, original inputs, receipt proofs, costs and equity including open positions."
   },
   "buys": {
-   "mechanism": "Use a single close per occupied bar, positive size for the third buy and a fresh demand check before signing.",
+   "mechanism": "No discovery, entry or timing policy change. Keep the original lot on delayed recovery and distinguish observed sell trigger clocks from calls.",
    "measure": "Follow each qualified offer through final verdict to confirmed buy and whole-lot receipt. Distinguish rejected, delayed and unfilled.",
-   "acceptance": "Keep qualifying launches and reset signals. Reject a late same-run pass and absent or seller-led flow. Never buy from a wake alone.",
-   "missing": "No matched candidate phone run. The prior report does not contain the full point-in-time tape, every queue outcome, all fill clocks or independent equity reconciliation."
+   "acceptance": "Check each original and subsequent lot, including adverse records, late and unknowns. No lost protection, cross-lot attribution, hidden latency or unsupported price claim.",
+   "missing": "Need exact parent and candidate device events, original inputs, receipt proofs, costs and equity including open positions."
   },
   "decision_delay": {
-   "mechanism": "Wait under the ordinary deadline and only while the same wake is current.",
+   "mechanism": "No discovery, entry or timing policy change. Keep the original lot on delayed recovery and distinguish observed sell trigger clocks from calls.",
    "measure": "First heard to verdict, qualification, seal and all waits on original clocks.",
-   "acceptance": "Report the five-second control and require strictly under ten seconds for each original decision including retries.",
-   "missing": "No matched candidate phone run. The prior report does not contain the full point-in-time tape, every queue outcome, all fill clocks or independent equity reconciliation."
+   "acceptance": "Check each original and subsequent lot, including adverse records, late and unknowns. No lost protection, cross-lot attribution, hidden latency or unsupported price claim.",
+   "missing": "Need exact parent and candidate device events, original inputs, receipt proofs, costs and equity including open positions."
   },
   "buy_delay": {
-   "mechanism": "Read demand from the in-memory tape before route broadcast without network work.",
-   "measure": "Decision through call, every send and proof. Report five seconds and strictly under ten, retaining unknowns and timeouts.",
-   "acceptance": "Retain all timeouts, failures and missing clocks. Check five seconds and strictly under ten through confirmation.",
-   "missing": "No matched candidate phone run. The prior report does not contain the full point-in-time tape, every queue outcome, all fill clocks or independent equity reconciliation."
+   "mechanism": "No discovery, entry or timing policy change. Keep the original lot on delayed recovery and distinguish observed sell trigger clocks from calls.",
+   "measure": "Decision through call, every send and proof. Report five seconds and strictly under ten, retaining unknowns and timeouts. Keep trigger to call, retries and exact confirmed sends separate for each sale. Report unknown trigger counts independently. Retain all sell attempts through trigger, call, retries and confirmation, with unresolved clocks separate.",
+   "acceptance": "Check each original and subsequent lot, including adverse records, late and unknowns. No lost protection, cross-lot attribution, hidden latency or unsupported price claim.",
+   "missing": "Need exact parent and candidate device events, original inputs, receipt proofs, costs and equity including open positions."
   },
   "speed": {
-   "mechanism": "Share existing ordinary permits, heap controls and deadlines. Stop the signing read at the flow horizon.",
-   "measure": "Route reads, local conversion cost, queue delay and GC pauses per device window.",
-   "acceptance": "No leaked slot or reservation, no additional armed capacity and no unexplained slower matched decision.",
-   "missing": "No matched candidate phone run. The prior report does not contain the full point-in-time tape, every queue outcome, all fill clocks or independent equity reconciliation."
+   "mechanism": "No discovery, entry or timing policy change. Keep the original lot on delayed recovery and distinguish observed sell trigger clocks from calls.",
+   "measure": "Recovery calls and queue timings per lot. Compare process GC, allocator load, held quote latency and missed sweeps on like-for-like windows.",
+   "acceptance": "Check each original and subsequent lot, including adverse records, late and unknowns. No lost protection, cross-lot attribution, hidden latency or unsupported price claim.",
+   "missing": "Need exact parent and candidate device events, original inputs, receipt proofs, costs and equity including open positions."
   },
   "profit_capture": {
-   "mechanism": "Keep the two most recent distinct increasing marks of this position through out-of-order returns.",
+   "mechanism": "No discovery, entry or timing policy change. Keep the original lot on delayed recovery and distinguish observed sell trigger clocks from calls.",
    "measure": "Follow exact-size quote and partials through peak, floor, trigger, signature and applied proceeds, separating manual closes.",
-   "acceptance": "No replayed trigger or missed second breach. Preserve prior recoveries, stop priority and 30 second gap boundaries.",
-   "missing": "No matched candidate phone run. The prior report does not contain the full point-in-time tape, every queue outcome, all fill clocks or independent equity reconciliation."
+   "acceptance": "Check each original and subsequent lot, including adverse records, late and unknowns. No lost protection, cross-lot attribution, hidden latency or unsupported price claim.",
+   "missing": "Need exact parent and candidate device events, original inputs, receipt proofs, costs and equity including open positions."
   },
   "net_equity": {
-   "mechanism": "Separate automatic, mixed and manual receipts. Retain failed and unpriced routes and all fees.",
+   "mechanism": "No discovery, entry or timing policy change. Keep the original lot on delayed recovery and distinguish observed sell trigger clocks from calls.",
    "measure": "Reconcile all costs and transfers with open risk, drawdown, loss frequency and realized 25 to 200 percent and larger wins.",
-   "acceptance": "No unexplained deterioration on matched automatic cash or account equity. No attribution of a manual remainder to the automatic exit.",
-   "missing": "No matched candidate phone run. The prior report does not contain the full point-in-time tape, every queue outcome, all fill clocks or independent equity reconciliation."
+   "acceptance": "Check each original and subsequent lot, including adverse records, late and unknowns. No lost protection, cross-lot attribution, hidden latency or unsupported price claim.",
+   "missing": "Need exact parent and candidate device events, original inputs, receipt proofs, costs and equity including open positions."
   }
  },
  "sources": [
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LiveSellLane9511.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RunnerBank9499.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RunnerDoctrine8584.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartTurn9727.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EconomicUnitInvariant7061.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TradeJournal.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/sell/HeldLotOwner9703.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/sell/SellLot.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalPositionAuthority6441.kt",
   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ExecTrace9087.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/FastLaneRetry9054.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHunter9230.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradePlan7739.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/PumpSwapTape8307.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/QuoteRouteRate9744.kt"
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/IdempotencyKeyStore6437.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/StopFill9441.kt"
  ],
  "tests": [
   "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9744FirstWaveAndPairedTest.kt",
@@ -130,35 +123,37 @@
   "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateTapeRunHistoryTest.kt",
   "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727ChartTurnTest.kt",
   "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9746LiveYesTest.kt",
-  "lifecycle_apk/ci/test_pool_queue_9644.py"
+  "lifecycle_apk/ci/test_pool_queue_9644.py",
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9745SellClockTest.kt",
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9497ReceiptTimingTest.kt",
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9465SignatureClockTest.kt",
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9115FiveSecondsTest.kt",
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9441StopFillTest.kt",
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9703HeldLotOwnerTest.kt"
  ],
  "non_regression": {
   "coverage": {
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateChartTurnReservationTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LiveSellLane9511.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/PartialClockIsolationTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RunnerBank9499.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/PartialClockIsolationTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RunnerDoctrine8584.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateRunnerTrailOrderTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9744FirstWaveAndPairedTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartTurn9727.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateChartTurnReservationTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ExecTrace9087.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/PartialClockIsolationTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/FastLaneRetry9054.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9054FastLaneRetryTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHunter9230.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateRunnerTrailOrderTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradePlan7739.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9744FirstWaveAndPairedTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateTapeRunHistoryTest.kt"
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LiveSellLane9511.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9745SellClockTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TradeJournal.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9745SellClockTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/sell/HeldLotOwner9703.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9746LiveYesTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalPositionAuthority6441.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9703HeldLotOwnerTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ExecTrace9087.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9745SellClockTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/IdempotencyKeyStore6437.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9703HeldLotOwnerTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/StopFill9441.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9745SellClockTest.kt"
   },
   "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-  "tested_change": "d4b9d476d5db900421df4049c9db4458fff3d5eaec3158e59755d680b7ac0189",
+  "tested_change": "c21540075b5efe1e1ffcd9f8ac46447beae9d7bd2bd267005b26d7e98f556d22",
   "controls": 144,
   "historical_failure_flips": 36,
   "unexplained_changes": [],
   "phone_status": "unproven"
  },
  "controlled_comparison": [
-  "Compared 24 controlled chart paths with 9746. The first tick no longer creates a phantom high in either direction. A stalled high no longer hides a late run. Zero and invalid sizes cannot age the third buy. The other 20 paths kept their outcome, including two lower-high resets and the adverse red and thin-flow cases.",
-  "Inject an unavailable dispatcher, cancellation, no slot and coalescing. The same refusal now retains the next eligible review without overriding safety. Recheck demand at signing as its window expires and after a seller catches up.",
-  "Four delayed-mark tests failed on the original trail implementations. They pass with strictly increasing timestamps. Compare ordered, recovered, duplicate and gap cases. Controlled checks do not establish an execution result.",
-  "With 803 prints the old ring erased a completed high and restarted the third-buy clock. Match the full same-venue path for that run and a later lower-high recovery. Test synchronous cancellation, delisting and an intervening admission before passing a chart review to the worker.",
-  "The parent lost a full trigger after a refused quarter and had an unknown bank decision. Retain the 150 ms full stop and the first observed quarter across retry. No decision inferred from a quote. Invalid lineage or order stays unknown.",
-  "The pool queue control could release a worker before all initial reads were visible. Require exactly p0 through p3 before releasing one reader. Retain newest-first, displacement, deduplication and cooldown assertions."
+  "9746 differs from 9745 in Executor by a single 135 byte line before reserveLot9645. Independent reconstruction matches all 2269605 bytes. Verify the full digest, line and marker checks including rejection of a one-byte change.",
+  "22 Kotlin control cases against befab8a8c with a stubbed amount and owner. Both delay points previously assigned the old ID and cost after a different opening, lost opening identity or quantity change. All six stale assignments are now absent. All 16 controls including the stable POP recovery shape and existing known cost retain their results. Also exercise the actual funded lot fixture in the Android suite.",
+  "Keep the 9747 lot-specific runner-bank clock and run PartialClockIsolationTest alongside the sell timing controls. Re-evaluate the duration and budget logic on 154 recorded sale keys and 18 boundary controls. 46 explicit call fallbacks, including 24 with an apparent five-second pass, now have unknown trigger duration. Retain all 108 observed spans including 51 at least ten seconds. The PQC protective sale remains late at 12419 ms.",
+  "No matched post-change device or account receipts. Run the full preflight and Android tests on this exact source. No claim of improved latency, safety outcome or return.",
+  "For the same mint the parent accepts a historical confirmed buy against a new pending row. Test exact and conflicting IDs, active and restored attempts, and replaced reservations. Compare each protected funded lot separately. A trail without a linked signature or original reservation remains unresolved.",
+  "Delayed failure after a second stamp with identical time and reason, or a coalesced refusal, clears another launch in the parent. Bind the withdrawal to the inserted stamp. Test both cases, a genuine withdrawal and an explicit cancellation. The observed missing triggers have no causal worker trace."
  ]
 }
