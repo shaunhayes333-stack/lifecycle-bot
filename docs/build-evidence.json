@@ -6,7 +6,7 @@
  "authority": {
   "entry": "Owner requested stronger evidence before early launch buys. EntryZone9627 and TradePlan7739 require three signed buyer addresses in 60 seconds with a buy in 20 seconds and one second of activity. Preserve assessment and the active floor. No sizing or safety override. Keep native mint evidence distinct from pooled predictions, including in the runner fallback. Read each setup once per decision.",
   "exit": "Owner requested protection through quiet feeds. The rapid loop may request held curve and pool data independently of router occupancy. HeldExitQuote8189 revalidates position, remaining amount and decimals. No new sale path or stale execution authority.",
-  "accounting": "Apply the matched receipt once, retain the original clocks and prevent late verification from clearing a replacement holding. Credit the live ticket setup. Keep paper observations isolated.",
+  "accounting": "Apply the matched receipt once, retain the original clocks and prevent late verification from clearing a replacement holding. Credit the live ticket setup. Keep paper observations isolated. Allocate sold basis only after reconciling the exact receipt, require the same priced row under the canonical mutation lock and source final slice PnL from the applied transition. Fees, quantity validation, duplicate checks and confirmations retain their existing authorities.",
   "research": "Bound error log reservations. Keep collective observations as research and preserve ungraded rows. No new order path, wallet powers or increased limits."
  },
  "regression_risks": [
@@ -15,7 +15,8 @@
   "Rejecting an invalid quote can leave no usable valuation. Preserve provider fallbacks and the stop path.",
   "Roll back the affected change on an unexplained lost winner, new stale sale, skipped protection, blocked observation or latency regression.",
   "Loss of pooled influence can change rankings, missed runners and timing. Require mint-matched decisions before release.",
-  "Unmatched receipts may stay pending. Replay first verification, rescue, missing proof and same-size re-entry. Verify the Hive cursor on ties and restart."
+  "Unmatched receipts may stay pending. Replay first verification, rescue, missing proof and same-size re-entry. Verify the Hive cursor on ties and restart.",
+  "A changed lot between pricing and mutation must retry. A conflicting prior fee assessment must stay refused. Exercise persistence, recovery and competing callbacks before accepting this path."
  ],
  "metrics": {
   "discovery": {
@@ -80,8 +81,10 @@
   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/SetupAuthority8535.kt",
   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/market/BuyerFlow8666.kt",
   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/sell/SellFinalizationCoordinator.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/sell/SellForensicsWriter.kt",
   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalExecutionTruth6394.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalPartialReceipt8527.kt",
   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ConfirmedHold.kt",
   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EarlyMoonshotHunter6415.kt",
   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EntryZone9627.kt",
@@ -141,7 +144,8 @@
   "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateHiveBoundaryTest.kt",
   "ci/fixtures/canonical_exit_9508/ActualVerifiedBuyContinuationTest.kt",
   "lifecycle_apk/ci/test_discovery_9645.py",
-  "lifecycle_apk/ci/test_publication_integrity_9541.py"
+  "lifecycle_apk/ci/test_publication_integrity_9541.py",
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateAppliedSaleBasisTest.kt"
  ],
  "non_regression": {
   "coverage": {
@@ -162,9 +166,11 @@
    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/LanePlaybook7907.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateSetupBoundaryTest.kt",
    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/SetupAuthority8535.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateSetupBoundaryTest.kt",
    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/market/BuyerFlow8666.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateLaunchBreadthTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/sell/SellFinalizationCoordinator.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateConfirmedHoldTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/sell/SellFinalizationCoordinator.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateAppliedSaleBasisTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/sell/SellForensicsWriter.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateAppliedSaleBasisTest.kt",
    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateRunnerAdmissionBoundaryTest.kt",
    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalExecutionTruth6394.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateJournalBuyEvidenceTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalPartialReceipt8527.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateAppliedSaleBasisTest.kt",
    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ConfirmedHold.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateConfirmedHoldTest.kt",
    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EarlyMoonshotHunter6415.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateNativeMoonshotEvidenceTest.kt",
    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EntryZone9627.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateLaunchBreadthTest.kt",
@@ -195,7 +201,7 @@
    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v4/meta/TradeLessonRecorder.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateConfirmedHoldTest.kt"
   },
   "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-  "tested_change": "93d6b8148ca09d312564fc03030535a7d1886fe541b9c1fa3b279c22d6d6696f",
+  "tested_change": "47ab4d4f511987d45b2af8c1eb9806483db389374d491c14510a6292bf072b2a",
   "controls": 144,
   "historical_failure_flips": 36,
   "unexplained_changes": [],
@@ -205,6 +211,7 @@
   "Run the unchanged 144 controls and 36 historical failures. Keep all existing test expectations.",
   "Compare repeated signed buys, distinct buys, single bursts, unobserved addresses, wrong sides and a delayed signing attempt. Retain all rejected and missed opportunities.",
   "Replay a first partial during a route wait, equal-sized re-entry, quiet stream and a crossed fresh floor after stale evidence. The unrelated historical dynamic floor inputs remain missing.",
-  "Recheck late marks at the confirmation boundary, receipt identity, independent setup labels, pooled score contamination, cursor ties, owner protection, missing outcomes and queue pressure."
+  "Recheck late marks at the confirmation boundary, receipt identity, independent setup labels, pooled score contamination, cursor ties, owner protection, missing outcomes and queue pressure.",
+  "Compare single and repeated sales with equal and conflicting intent and settled bases. Verify pro rata slices, final remainder, duplicate delivery, fee conflict rejection and terminal receipt identity."
  ]
 }

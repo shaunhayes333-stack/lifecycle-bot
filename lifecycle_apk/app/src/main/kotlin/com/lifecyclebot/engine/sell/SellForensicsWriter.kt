@@ -15,10 +15,10 @@ import java.math.BigInteger
  *   actualConsumedUi=...
  *   remainingUi=...
  *   entrySolSpent=...
- *   proportionalCostBasis=...
+ *   intentCostEstimate=...
  *   solReceived=...
- *   realizedPnlSol=...
- *   realizedPnlPct=...
+ *   intentNetEstimateSol=...
+ *   intentNetEstimatePct=...
  *   sellAmountViolation=true/false
  *   slippageUsedBps=...
  *   exitReason=...
@@ -46,11 +46,12 @@ object SellForensicsWriter {
             append("  requestedSellUi=${"%.4f".format(intent.requestedSellUi)}\n")
             append("  actualConsumedUi=${"%.4f".format(actualUi)}\n")
             append("  remainingUi=${"%.4f".format(remainUi)}\n")
-            append("  entrySolSpent=${"%.6f".format(intent.entrySolSpent)}\n")
-            append("  proportionalCostBasis=${"%.6f".format(pnl.proportionalCostBasisSol)}\n")
+            append("  accounting=AWAITING_APPLIED_RECEIPT\n")
+            append("  intentEntrySolSpent=${"%.6f".format(intent.entrySolSpent)}\n")
+            append("  intentCostEstimate=${"%.6f".format(pnl.proportionalCostBasisSol)}\n")
             append("  solReceived=${"%.6f".format(solReceived)}\n")
-            append("  realizedPnlSol=${"%.6f".format(pnl.realizedPnlSol)}\n")
-            append("  realizedPnlPct=${if (pnl.degenerate) "n/a" else "%.2f%%".format(pnl.realizedPnlPct)}\n")
+            append("  intentNetEstimateSol=${"%.6f".format(pnl.realizedPnlSol)}\n")
+            append("  intentNetEstimatePct=${if (pnl.degenerate) "n/a" else "%.2f%%".format(pnl.realizedPnlPct)}\n")
             append("  sellAmountViolation=$sellAmountViolation\n")
             append("  slippageUsedBps=$slippageUsedBps\n")
             append("  exitReason=${intent.reason}\n")
@@ -65,7 +66,7 @@ object SellForensicsWriter {
                 side = "SELL",
                 phase = if (sellAmountViolation)
                     LiveTradeLogStore.Phase.WARNING
-                else if (pnl.isProfit)
+                else if (solReceived.isFinite() && solReceived > 0.0)
                     LiveTradeLogStore.Phase.SELL_VERIFY_SOL_RETURNED
                 else
                     LiveTradeLogStore.Phase.INFO,

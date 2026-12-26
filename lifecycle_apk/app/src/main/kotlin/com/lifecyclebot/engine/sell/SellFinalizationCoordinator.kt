@@ -316,12 +316,18 @@ object SellFinalizationCoordinator {
                             canonicalPosition6522.realizedProceedsSol + sellSolReceived - canonicalPosition6522.entryCostSol - canonicalPosition6522.feesSol - feesSol)
                         else 0.0
                     val settlementFees8391 = feesSol + performanceFee8391
+                    // Freeze the row after reconciliation. The earlier intent may include fees or predate a slice.
+                    val bookedBasis = com.lifecyclebot.engine.ReceiptBooking8418.soldBasisSol8418(
+                        canonicalPosition6522.entryCostSol, canonicalPosition6522.soldCostBasisSol,
+                        canonicalPosition6522.remainingQtyRaw, actualConsumedRaw,
+                    )
+                    capture8527.expectedBefore8418 = canonicalPosition6522
                     val positionApplied6486 = com.lifecyclebot.engine.truth.ExecutorCanonicalMirror6442.mirrorSell(
                         mint = intent.mint,
                         generation = canonicalPosition6522.openedAtMs,
                         soldQtyRaw = actualConsumedRaw,
                         proceedsSol = sellSolReceived,
-                        soldCostBasisSol = pnl.proportionalCostBasisSol,
+                        soldCostBasisSol = bookedBasis,
                         feesSol = settlementFees8391,
                         paperMode = false,
                         terminal = !partial,
@@ -423,6 +429,15 @@ object SellFinalizationCoordinator {
             intent.entrySolSpent, intent.entryTokenRaw, actualConsumedRaw, sellSolReceived, feesSol + assessedFee8391)) else result6486
         if (canonicalMutationFailed6486) return netResult8391.copy(pendingRetry = true)
         // Return evidence only. Executor completes native terminal bookkeeping before publishing any callback.
+        val applied = capture8527.receipt
+        if (applied != null) {
+            // Net accounting for this confirmed slice uses exactly the booked cost, proceeds and fees.
+            val bookedPnl = RealizedPnLCalculator.calculate(
+                applied.soldCostSol, applied.consumedRaw, applied.consumedRaw,
+                applied.grossProceedsSol, applied.feesSol,
+            )
+            return netResult8391.copy(realizedPnl = bookedPnl, canonicalSlice8527 = applied)
+        }
         return netResult8391.copy(canonicalSlice8527 = capture8527.receipt)
     }
 }
