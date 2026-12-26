@@ -242,7 +242,7 @@ object TokenMetricStageRouter {
             !dumping && !pumpThenFade7425 &&
             ageMin <= 3.0 && lifecycleEarly7401 &&
             (history9311.validCount < 5 || currentVsPeak >= 0.88) &&
-            phaseLiq >= 800.0 && sp <= 65.0 && acute5m7425 > -12.0
+            phaseLiq >= 800.0 && bookObserved8464 && sp in 0.0..65.0 && acute5m7425 > -12.0
         // V5.0.8473 §THE_CHART_NOT_THE_CLOCK — owner: "its not buying or discovering tokens in the right part of the chart /
         // token life cycle". The bands above left the two best entries without a stage: a coin AT its high early in a move
         // (markup needs 8 % under the high, exhaustion +70 %) and a tight base after the first 12 minutes or with an unread
@@ -393,7 +393,13 @@ object TokenMetricStageRouter {
      * chart never had a phase in that hour. On an active curve the chart, the buyers and the clock name the phase; what the
      * depth costs stays with the cost and impact doors.
      */
-    internal fun phaseLiq9742(liqUsd: Double, onActiveCurve: Boolean): Double = if (onActiveCurve) maxOf(liqUsd, 8_000.0) else liqUsd
+    internal fun phaseLiq9742(liqUsd: Double, onActiveCurve: Boolean): Double = when {
+        !liqUsd.isFinite() || liqUsd <= 0.0 -> 0.0
+        // Positive observed curve depth may satisfy the phase-only pool threshold.
+        // This value is never a quote, impact input or record of actual dollars.
+        onActiveCurve -> maxOf(liqUsd, 8_000.0)
+        else -> liqUsd
+    }
     /** V5.0.8473 — the history prints a chart-position stage needs (fewer reads every coin as "at its high, flat"). */
     private const val CHART_MIN_PRINTS_8473 = 5
 

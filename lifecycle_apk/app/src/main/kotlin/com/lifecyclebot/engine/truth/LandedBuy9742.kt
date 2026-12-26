@@ -18,6 +18,8 @@ import java.util.concurrent.atomic.AtomicLong
  */
 object LandedBuy9742 {
     const val READ_FOR_MS_9742 = 12_000L
+    private const val HANDOFF_MS = READ_FOR_MS_9742 + 3_000L
+    private fun elapsedMs(start: Long) = (System.nanoTime() - start) / 1_000_000L
     private const val THREADS = 6
 
     private val readers = IdleThreads9728.fixed(THREADS) { r -> Thread(r, "landed-buy-read-9742").apply { isDaemon = true } }
@@ -26,10 +28,13 @@ object LandedBuy9742 {
         IdleThreads9728.fixed(THREADS) { r -> Thread(r, "landed-buy-book-9742").apply { isDaemon = true } }.asCoroutineDispatcher()
 
     /** A read under way for one confirmed signature. */
-    class Read internal constructor(val confirmedAtMs: Long, private val answer: CompletableFuture<TradeVerifier.BuyResult?>) {
+    class Read internal constructor(val confirmedAtMs: Long, private val answer: CompletableFuture<TradeVerifier.BuyResult?>,
+                                    private val start: Long = System.nanoTime()) {
+        internal val noted = java.util.concurrent.atomic.AtomicBoolean()
+        internal fun ageMs() = elapsedMs(start)
         /** The receipt, waiting for it at most [ms]; null when there is none by then. */
         fun await(ms: Long): TradeVerifier.BuyResult? = try { answer.get(ms.coerceAtLeast(0L), TimeUnit.MILLISECONDS) } catch (_: Exception) { null }
-        internal fun awaitToEnd(): TradeVerifier.BuyResult? = await(confirmedAtMs + READ_FOR_MS_9742 + 3_000L - System.currentTimeMillis())
+        internal fun awaitToEnd(): TradeVerifier.BuyResult? = await(HANDOFF_MS - ageMs())
     }
 
     fun begin(wallet: SolanaWallet, sig: String, mint: String): Read =
@@ -37,14 +42,15 @@ object LandedBuy9742 {
 
     internal fun begin(nowMs: Long, look: () -> TradeVerifier.BuyResult?): Read {
         val answer = CompletableFuture<TradeVerifier.BuyResult?>()
+        val read = Read(nowMs, answer)
         try {
             readers.execute {
-                val r = try { until(nowMs + READ_FOR_MS_9742, System::currentTimeMillis, Thread::sleep, look) } catch (_: Exception) { null }
-                if (r != null) note(receipts, System.currentTimeMillis() - nowMs) else noReceipt.incrementAndGet()
+                val r = try { until(READ_FOR_MS_9742, read::ageMs, Thread::sleep, look) } catch (_: Exception) { null }
+                if (r != null) note(receipts, read.ageMs()) else noReceipt.incrementAndGet()
                 answer.complete(r)
             }
-        } catch (_: java.util.concurrent.RejectedExecutionException) { answer.complete(null) }
-        return Read(nowMs, answer)
+        } catch (_: java.util.concurrent.RejectedExecutionException) { noReceipt.incrementAndGet(); answer.complete(null) }
+        return read
     }
 
     /** Pure of any clock: looks until one look answers or [endMs] is reached. */
@@ -66,13 +72,19 @@ object LandedBuy9742 {
     private val booked = ArrayDeque<Long>()
     private val noReceipt = AtomicLong()
     private fun note(to: ArrayDeque<Long>, ms: Long) = synchronized(to) { to.addLast(ms); while (to.size > 200) to.removeFirst() }
-    fun booked(read: Read?) { if (read != null) note(booked, System.currentTimeMillis() - read.confirmedAtMs) }
+    private val rejectedApplies = AtomicLong()
+    private val unknownClock = AtomicLong()
+    internal fun recordApply9742(read: Read?, applied: Boolean) {
+        if (!applied) { rejectedApplies.incrementAndGet(); return }
+        if (read == null) { unknownClock.incrementAndGet(); return }
+        if (read.noted.compareAndSet(false, true)) note(booked, read.ageMs())
+    }
 
     fun statusLine9742(): String {
         fun of(x: ArrayDeque<Long>): String = synchronized(x) {
             if (x.isEmpty()) "n=0" else x.sorted().let { "n=${it.size} p50=${it[it.size / 2]}ms max=${it.last()}ms" } + " last=[${x.takeLast(8).joinToString(",")}]"
         }
-        return "landedBuy9742{confirmed->receipt ${of(receipts)} confirmed->booked ${of(booked)} noReceiptIn12s=${noReceipt.get()} " +
+        return "landedBuy9742{confirmed->receipt ${of(receipts)} confirmed->booked ${of(booked)} noFastReceipt=${noReceipt.get()} rejectedApplies=${rejectedApplies.get()} unknownBookedClock=${unknownClock.get()} " +
             "rule=a confirmed buy's receipt is read at once from several nodes and booked on its own threads}"
     }
 }

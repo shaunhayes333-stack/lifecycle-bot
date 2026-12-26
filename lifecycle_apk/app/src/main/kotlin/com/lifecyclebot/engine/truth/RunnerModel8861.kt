@@ -261,18 +261,25 @@ object RunnerModel8861 {
 
     /** HiveRunnerRows8862: this install's own rows born after [afterBornMs], oldest first, at most [limit]. */
     @Synchronized
-    internal fun ownRowsAfter8862(afterBornMs: Long, limit: Int): List<Row> {
+    internal fun ownRowsAfter8862(afterBornMs: Long, limit: Int, afterMint: String? = null): List<Row> {
         load()
-        return rows.filter { it.mine && it.bornMs > afterBornMs }.sortedBy { it.bornMs }.take(limit)
+        return rows.filter {
+            it.mine && (it.bornMs > afterBornMs ||
+                (afterMint != null && it.bornMs == afterBornMs && it.mint > afterMint))
+        }.sortedWith(compareBy<Row> { it.bornMs }.thenBy { it.mint }).take(limit)
     }
+
+    @Synchronized
+    internal fun hiveRoom8862(): Int = (MAX_ROWS - hiveInbox.size).coerceAtLeast(0)
 
     /** HiveRunnerRows8862: rows another install graded, for launches this install has no row for. Returns how many were taken. */
     @Synchronized
     internal fun offerHive8862(rs: List<Row>): Int {
         load()
         var n = 0
+        val pending = hiveInbox.mapTo(HashSet()) { it.mint }
         for (r in rs) {
-            if (r.mine || r.x.size != FEATURES_8861.size || !r.net.isFinite() || r.mint in known || hiveInbox.any { it.mint == r.mint }) continue
+            if (r.mine || r.x.size != FEATURES_8861.size || !r.net.isFinite() || r.mint in known || !pending.add(r.mint)) continue
             if (hiveInbox.size >= MAX_ROWS) break
             hiveInbox.add(r); n++
         }

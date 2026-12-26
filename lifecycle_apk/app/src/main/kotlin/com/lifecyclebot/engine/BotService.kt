@@ -9627,16 +9627,9 @@ class BotService : Service() {
             )
             addLog("🧠 V4 Meta-Intelligence: ${com.lifecyclebot.v4.meta.CrossTalkFusionEngine.getStats()}")
             
-            // Wire Turso persistence + load saved memory
-            com.lifecyclebot.v4.meta.TradeLessonRecorder.tursoClient = com.lifecyclebot.collective.CollectiveLearning.getClient()
-            scope.launch(kotlinx.coroutines.Dispatchers.IO) {
-                try {
-                    com.lifecyclebot.v4.meta.TradeLessonRecorder.loadFromTurso()
-                    addLog("🧠 V4 Memory loaded from Turso: ${com.lifecyclebot.v4.meta.TradeLessonRecorder.getTotalLessons()} lessons")
-                } catch (e: Exception) {
-                    ErrorLogger.debug("BotService", "V4 Turso load (non-fatal): ${e.message}")
-                }
-            }
+            // A null startup snapshot must not permanently disconnect V4.
+            com.lifecyclebot.v4.meta.TradeLessonRecorder.onV4Ready()
+
         } catch (e: Exception) {
             ErrorLogger.error("BotService", "V4 Meta init failed (non-fatal): ${e.message}", e)
         }
@@ -20310,6 +20303,7 @@ class BotService : Service() {
                         backoffMs = 20_000L
                         delay(120_000L)
                     } else {
+                        val reconnectStarted = android.os.SystemClock.elapsedRealtime()
                         val ok = try {
                             com.lifecyclebot.collective.CollectiveLearning.ensureConnected(force = true)
                         } catch (_: Throwable) { false }
@@ -20318,7 +20312,7 @@ class BotService : Service() {
                             // every other provider. TursoClient reported to
                             // ApiHealthMonitor nowhere, which is why a silent
                             // fallback to local cache surfaced nowhere either.
-                            if (ok) ApiHealthMonitor.record("turso", 200, 0L)
+                            if (ok) ApiHealthMonitor.record("turso", 200, android.os.SystemClock.elapsedRealtime() - reconnectStarted)
                             else ApiHealthMonitor.recordNetworkError(
                                 "turso",
                                 com.lifecyclebot.collective.CollectiveLearning.lastInitErrorPublic6943(),
@@ -30641,9 +30635,6 @@ if (hotExitHandledSweep) {
                             // 8527 — the native opinion and actual entry read identical volume and lifecycle evidence.
                             val moonshotInputs8527 = SpecialistInputParity8527.moonshotInputs8527(ts)
                             
-                            // Check for collective intelligence boost
-                            val isCollectiveWinner = com.lifecyclebot.v3.scoring.MoonshotTraderAI.isCollectiveWinner(ts.mint)
-                            
                             var moonshotScore = laneDoor8105(com.lifecyclebot.v3.scoring.MoonshotTraderAI.scoreToken(
                                 mint = ts.mint,
                                 symbol = ts.symbol,
@@ -30659,18 +30650,8 @@ if (hotExitHandledSweep) {
                                 runnerShaped7266 = runnerShaped7266,
                             ), ts.mint)
 
-                            // V5.9.618 — BRIDGE ADVISORY BOOST for Moonshot (additive).
-                            // When the proven 79% WR architecture (MemeUnifiedScorerBridge)
-                            // agrees, bump confidence by +0.05 and score by +3. Never
-                            // creates eligibility the evaluator rejected.
-                            if (ts.bridgeAdvisoryAgrees && moonshotScore.eligible) {
-                                moonshotScore = moonshotScore.copy(
-                                    score = (moonshotScore.score + 3).coerceAtMost(150),
-                                    // V5.0.7389 — confidence is 0-100 here; the old 0-1 clamp collapsed it to <=1.
-                                    confidence = (moonshotScore.confidence + 5.0).coerceAtMost(100.0)
-                                )
-                            }
-
+                            // Keep the native grade through FDG. A second interpretation
+                            // of the same frame is not independent confirmation.
                             // V5.9.619 — MEME EDGE AI for Moonshot. Same bounded
                             // pattern-readback / WR sizing / streak / cluster guard
                             // pipeline as ShitCoin. Cold-start no-op; ramps to 20%.
@@ -30702,16 +30683,10 @@ if (hotExitHandledSweep) {
                                 openClusterCount = moonshotOpenInCluster,
                                 executionMode = if (cfg.paperMode) "PAPER" else "LIVE",
                             )
-                            if (moonshotScore.eligible &&
-                                (moonshotEdge.scoreNudge != 0.0 ||
-                                 moonshotEdge.confidenceNudge != 0.0 ||
-                                 moonshotEdge.sizeMultiplier != 1.0)) {
+                            if (moonshotScore.eligible && moonshotEdge.sizeMultiplier != 1.0) {
                                 val edgeSized = (moonshotScore.suggestedSizeSol * moonshotEdge.sizeMultiplier)
                                     .coerceAtLeast(0.01)
-                                moonshotScore = moonshotScore.resized9320(edgeSized).copy(
-                                    score = (moonshotScore.score + moonshotEdge.scoreNudge.toInt()).coerceIn(0, 150),
-                                    confidence = (moonshotScore.confidence + moonshotEdge.confidenceNudge).coerceIn(0.0, 100.0), // V5.0.7389 — 0-100 scale
-                                )
+                                moonshotScore = moonshotScore.resized9320(edgeSized)
                             }
 
                             // V5.9.1575 — Agentic style shaping for Moonshot. Same lane,

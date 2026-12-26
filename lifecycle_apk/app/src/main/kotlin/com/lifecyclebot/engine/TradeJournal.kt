@@ -585,12 +585,7 @@ class TradeJournal(private val ctx: Context) {
         val seen7063 = HashSet<String>()
         var dupes7063 = 0
         val entries = reconcileQuantities9279(filtered7063.filter { e ->
-            val key = if (e.economicEventId.isNotBlank()) {
-                "EVT|${e.positionId}|${e.economicEventId}"
-            } else {
-                "RAW|${e.positionId}|${e.mint}|${e.side}|${e.ts}|${e.soldQtyToken}|" +
-                    "${e.grossProceedsSol}|${e.soldCostBasisSol}|${e.reason}"
-            }
+            val key = JournalBuyEvidence.projectionKey(e)
             if (seen7063.add(key)) true else { dupes7063++; false }
         })
         if (dupes7063 > 0) {
@@ -658,7 +653,7 @@ class TradeJournal(private val ctx: Context) {
                 "Entry Price Source",
                 "Entry Pool"
             ).plus(com.lifecyclebot.engine.truth.ExecTrace9087.COLUMNS_9087).plus(com.lifecyclebot.engine.truth.AfterExit9088.COLUMNS_9088)
-                .plus(listOf("Transaction Signature", "Economic Event ID", "Proceeds (SOL)", "Approved Buy Price (USD)", "Pre-send Buy Quote (USD)", "Finalized Whole Position Net (SOL)")).plus(com.lifecyclebot.engine.truth.PositionExcursion8082.HOLD_COLUMNS_9397).plus(com.lifecyclebot.engine.truth.PositionExcursion8082.PATH_COLUMNS_9428).plus(com.lifecyclebot.engine.truth.StopFill9441.COLUMNS_9441).joinToString(",") + "," + com.lifecyclebot.engine.truth.ExecTrace9087.COLUMNS_9465.joinToString(",") + "," + (receiptColumns9465 + clocks9499 + com.lifecyclebot.engine.truth.ExecTrace9087.SHEET_FENCE_COLUMNS8323).joinToString(",")   // V5.0.9465 — append provenance after all 81 original columns.
+                .plus(listOf("Transaction Signature", "Economic Event ID", "Proceeds (SOL)", "Approved Buy Price (USD)", "Pre-send Buy Quote (USD)", "Finalized Whole Position Net (SOL)")).plus(com.lifecyclebot.engine.truth.PositionExcursion8082.HOLD_COLUMNS_9397).plus(com.lifecyclebot.engine.truth.PositionExcursion8082.PATH_COLUMNS_9428).plus(com.lifecyclebot.engine.truth.StopFill9441.COLUMNS_9441).joinToString(",") + "," + com.lifecyclebot.engine.truth.ExecTrace9087.COLUMNS_9465.joinToString(",") + "," + (receiptColumns9465 + clocks9499 + com.lifecyclebot.engine.truth.ExecTrace9087.SHEET_FENCE_COLUMNS8323 + JournalBuyEvidence.columns).joinToString(",")   // V5.0.9465 — append provenance after all 81 original columns.
         )
 
         // Canonical row emission. Each row uses deriveRowAccounting; rows that
@@ -669,11 +664,15 @@ class TradeJournal(private val ctx: Context) {
         val slices9465 = entries.filter { it.mode.equals("live", true) && isSellLike(it.side) }
             .map(::receiptSlice9465).groupBy { it.scope }   // export-local, no new trade-path I/O
 
+        val cashEvents = if (entries.any { it.mode.equals("live", true) && (it.side.equals("BUY", true) || it.side == "SELL") })
+            try { com.lifecyclebot.engine.truth.EconomicEventSchema6464.snapshot() } catch (_: Exception) { null }
+            else null
+        val buyEvidence = JournalBuyEvidence(entries, cashEvents, System.currentTimeMillis())
         val index9496 = try {
             val signatures = entries.asSequence().filter { it.side == "SELL" && it.mode.equals("live", true) }
                 .map { it.signature9278 }.filter { it.isNotBlank() }.toSet()
-            if (signatures.isEmpty()) null else com.lifecyclebot.engine.truth.JournalTerminal9496(
-                com.lifecyclebot.engine.truth.EconomicEventSchema6464.snapshot(), signatures)
+            if (signatures.isEmpty() || cashEvents == null) null else com.lifecyclebot.engine.truth.JournalTerminal9496(
+                cashEvents, signatures)
         } catch (_: Exception) { null }
         val whole9499 = WholeExitExport9499()
         entries.forEach { e ->
@@ -760,7 +759,7 @@ class TradeJournal(private val ctx: Context) {
                         leg?.takeIf { it.side == "BUY" && it.approvedPrice9294 > 0 }?.quote9190?.toString().orEmpty(),
                         finalizedPositionNet9295(e))).plus(hold9397(e)).joinToString(",") + "," + stopFill9441(e, leg).joinToString(",") + "," + exec9465(leg).joinToString(",") + "," +
                         (receiptColumns9465(e, slices9465[receiptScope9465(e)].orEmpty()) + clockCells9499(e, leg) +
-                            com.lifecyclebot.engine.truth.ExecTrace9087.sheetFenceColumns8323(leg)).joinToString(",") { it.csvEscape() }   // V5.0.9397 — the hold; 9441 — trigger vs fill
+                            com.lifecyclebot.engine.truth.ExecTrace9087.sheetFenceColumns8323(leg) + buyEvidence.cells(e, leg)).joinToString(",") { it.csvEscape() }   // V5.0.9397 — the hold; 9441 — trigger vs fill
             )
             if (acct.invariantViolations.isEmpty() && !legacyInvalid) {
                 emitted += EmittedRow(e, acct)
@@ -812,6 +811,9 @@ class TradeJournal(private val ctx: Context) {
         summary("Buy Transactions", tradeRows.count { it.side.equals("BUY", true) }.toString())
         summary("Sell Transactions", sells.size.toString())
         summary("Export build only (trade build may differ)", com.lifecyclebot.BuildConfig.VERSION_NAME + "@" + com.lifecyclebot.BuildConfig.GIT_SHA)
+        summary("Hold observation window", "Retained chart extremes may include reads after sell confirmation. Require signed timestamps before using them as held returns.")
+        summary("BUY clock basis", "Journal At may equal position entry before send. Cash event time can reflect recovery. Neither measures storage latency.")
+        summary("Journal fee scope", "Fee and Total Fees cover journal fields only. A live BUY can show only the app fee. Its cash event records entry fees separately. Do not add both or subtract fees again from whole net.")
         summary("Trigger Gain and Fill vs Trigger", "Uses the latest retained hold point up to 5 s before the decision. A blank has no usable comparison.")
         summary("=== WHOLE LIVE POSITIONS ===", "Verified terminal net once per position. Ownership uses all visible sell reasons.")
         whole9499.rows().forEach { (label, value) -> summary(label, value) }

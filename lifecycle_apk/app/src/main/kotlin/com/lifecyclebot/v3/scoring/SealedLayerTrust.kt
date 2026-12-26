@@ -41,7 +41,11 @@ internal object SealedLayerTrust {
     private var through = 0L
     @Volatile private var epoch = 0L
     @Volatile private var views: Map<String, View> = emptyMap()
-    class View(private val inner: Map<String, Double>, private val outer: Map<String, Double>) {
+    class View(private val inner: Map<String, Double>, private val outer: Map<String, Double>,
+               private val originMint: String? = null) {
+        // Existing mode/lane publications have no single mint provenance.
+        // They stay readable for regression and research only.
+        fun forCandidate(mint: String): View? = takeIf { mint.isNotBlank() && originMint == mint }
         fun vote(c: ScoreComponent, outside: Boolean): ScoreComponent {
             if (c.fatal || c.value == 0) return c
             val factor = (if (outside) outer else inner)[EducationSubLayerAI.componentNameToLayer(c.name)] ?: return c

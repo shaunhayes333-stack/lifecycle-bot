@@ -30,7 +30,25 @@ object TradeLessonRecorder {
     private const val MAX_LESSONS_PER_LANE = 500
 
     // Turso client reference for persistence
-    var tursoClient: com.lifecyclebot.collective.TursoClient? = null
+    private val binding = HiveBinding<com.lifecyclebot.collective.TursoClient>()
+    private val tursoClient get() = binding.active()?.takeIf {
+        it === com.lifecyclebot.collective.CollectiveLearning.getClient() &&
+            com.lifecyclebot.collective.CollectiveLearning.isEnabled()
+    }
+
+    fun onV4Ready() { binding.ready()?.let { restore(it) } }
+    fun onHiveReady(client: com.lifecyclebot.collective.TursoClient) {
+        if (client === com.lifecyclebot.collective.CollectiveLearning.getClient())
+            binding.connected(client)?.let { restore(it) }
+    }
+    fun detachHive() = binding.detach()
+
+    private val restoreScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO + kotlinx.coroutines.SupervisorJob())
+    private fun restore(client: com.lifecyclebot.collective.TursoClient) {
+        restoreScope.launch {
+            if (client === tursoClient) loadFromTurso()
+        }
+    }
 
     // Separate memory lanes
     private val strategyLane = ConcurrentHashMap<String, MutableList<TradeLesson>>()
@@ -448,7 +466,9 @@ object TradeLessonRecorder {
         try {
             // Load trade lessons
             val lessons = client.loadRecentTradeLessons(limit = 500)
+            if (client !== tursoClient) return
             lessons.forEach { rawLesson ->
+                if (client !== binding.active()) return
                 val lesson = normalizeLessonMode7803(rawLesson)
                 val added = synchronized(allLessons) {
                     if (allLessons.any { it.id == lesson.id }) false else { allLessons.add(lesson); true }
@@ -464,6 +484,7 @@ object TradeLessonRecorder {
 
             // Load strategy trust records → feed to StrategyTrustAI
             val trustRecords = client.loadAllStrategyTrust()
+            if (client !== tursoClient) return
             trustRecords.forEach { record ->
                 StrategyTrustAI.restoreTrustRecord(record)
             }
@@ -471,6 +492,7 @@ object TradeLessonRecorder {
 
             // Load lead-lag pairs
             val pairs = client.loadLeadLagPairs()
+            if (client !== tursoClient) return
             pairs.forEach { pair ->
                 CrossAssetLeadLagAI.restorePair(pair)
             }

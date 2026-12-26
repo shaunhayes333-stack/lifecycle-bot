@@ -374,7 +374,9 @@ object CandidateAdmission8136 {
     internal fun selectMarketEvidence8961(records: Sequence<Evidence8136?>, shortfall: Double, cost: Double): Evidence8136? {
         var first: Evidence8136? = null
         for (record in records) {
-            if (record == null) continue
+            // A fresh fire time does not make the fitted model's pooled return a mint receipt.
+            // Filter before remembering the fallback as well as before checking support.
+            if (record == null || record.kind == RunnerModel8861.KIND_8861) continue
             if (first == null) first = record
             if (supported8136(LiveAdmissionProof8290.shift8290(record, shortfall), cost)) return record
         }
@@ -2828,9 +2830,20 @@ object CandidateAdmission8136 {
             frame.specialistEdge7978 = try { SpecialistMiner7972.peek7978(ts, lane, nowMs) } catch (_: Throwable) { false }
         } } catch (_: Throwable) { null }
         val pick8153 = try { pb.strategyPick8153(ts, lane, nowMs, features8535) } catch (_: Throwable) { null }
-        fun triggered8535(id: String): Boolean =
-            com.lifecyclebot.engine.cortex.SetupAuthority8535.executable8535(id, features8535) &&
+        // V5.0.8260 — the forming runner on an unlearned book is the runner lanes' own qualification.
+        val runnerForming8260 = if (lane.uppercase() in RUNNER_LANES_8260) try {
+            com.lifecyclebot.engine.RunnerGrab7967.formingNative8260(ts, nowMs)
+        } catch (_: Throwable) { null } else null
+        // Never share answers across tokens, lanes, attempts or feature snapshots.
+        // Record both dissent and support so re-reading a selected/fired/native ID
+        // in this same decision cannot call the underlying predicate again.
+        val answers8535 = HashMap<String, Boolean>(8)
+        fun triggered8535(id: String): Boolean = answers8535.getOrPut(id) {
+            (id != RUNNER_FORMING_8260 || id == runnerForming8260) &&
+                (id != ChartDirection9607.GREEN_SETUP_9608 || nativeOpinion8213?.firedSetup8535 == id) &&
+                com.lifecyclebot.engine.cortex.SetupAuthority8535.executable8535(id, features8535) &&
                 pb.namedSetupFires9325(lane, id, features8535) != false
+        }
         val options8153 = try { pb.strategyOptions8153(ts, lane, nowMs).filter { triggered8535(it.id) } } catch (_: Throwable) { emptyList() }
         val selectedRaw8535 = pick8153?.id
         val selected = selectedRaw8535?.takeIf { triggered8535(it) }
@@ -2872,10 +2885,6 @@ object CandidateAdmission8136 {
             nativeBook8217.reason.isNotBlank() && !nativeBook8217.reason.equals("NONE", true) -> "${com.lifecyclebot.engine.cortex.SetupAuthority8535.NATIVE_READY_PREFIX_8727}${nativeBook8217.reason.take(40)}"
             else -> null
         }
-        // V5.0.8260 — the forming runner on an unlearned book is the runner lanes' own qualification.
-        val runnerForming8260 = if (lane.uppercase() in RUNNER_LANES_8260) try {
-            com.lifecyclebot.engine.RunnerGrab7967.formingNative8260(ts, nowMs)
-        } catch (_: Throwable) { null } else null
         val nativeIdentity8650 = (nativeOpinionId8650 ?: nativeSetupBook8217 ?: runnerForming8260)
             ?.takeIf { it.isNotBlank() && !it.equals("NONE", true) && triggered8535(it) }
         if (nativeSetupBook8217 != null) try {

@@ -15504,6 +15504,8 @@ class Executor(
         reasons: List<String> = emptyList(),
         extra: String = "",
         learningWitness8527: LearningEntryWitness8527,
+        liveTicket: ExecutableOpenGate.ExecutionIntent? = null,
+        liveAttempt: String = "",
     ): String {
         val safeLane = normalizeExecutionLane(lane).ifBlank { "STANDARD" }
         // V5.0.7427 — one canonical strategy identity for PAPER and LIVE.
@@ -15515,6 +15517,10 @@ class Executor(
         // V5.0.8080 — seal only a setup this lane can run. A token-wide sheet setup declared for another desk
         // (CASHFLOW_SCALP on MOONSHOT) is replaced by the coin's own lane setup, and its exit rule is not inherited.
         val laneSetup8080 = AgenticStyleRouter.sealedSetup8080(ts, strategyDecision7427?.toolkit, safeLane)
+        // The later router view still describes the observed style. Only the
+        // admitting ticket can name the LIVE setup for the final reward.
+        val creditSetup = if (mode == "LIVE") EntrySetupCredit.live(liveTicket, liveAttempt, ts.mint, safeLane)
+            else laneSetup8080
         val sheetFit8080 = AgenticStyleRouter.toolkitFitsLane8080(strategyDecision7427?.toolkit, safeLane)
         val strategySheet7427 = strategyDecision7427?.toolkit?.takeIf { sheetFit8080 }
         val safeStyle = strategyDecision7427?.style?.name ?: style.ifBlank { safeLane }
@@ -15540,7 +15546,7 @@ class Executor(
             "lane=$safeLane",
             "style=$safeStyle",
             "tradeType7427=${strategyClass7427?.tradeType?.name ?: "UNKNOWN"}",
-            "setup7427=$laneSetup8080",
+            "setup7427=$creditSetup",
             "entryStyle7427=${strategySheet7427?.entryStyle?.replace(";", "_")?.take(80) ?: ""}",
             "exitStyle7427=${strategySheet7427?.exitStyle?.replace(";", "_")?.take(80) ?: ""}",
             "entryTactic=$electedTactic6568",
@@ -22064,6 +22070,7 @@ class Executor(
 
             val livePolicySnapshot = buildTradePolicySnapshot(
                 ts = ts, learningWitness8527 = liveLearningWitness8527,
+                liveTicket = sealedIntent7835, liveAttempt = attemptId,
                 mode = "LIVE",
                 lane = routedLaneTag,
                 style = routedStyleTag,
@@ -22481,9 +22488,10 @@ class Executor(
                     )
                 }
 
-                fun completeVerifiedLiveBuyWithProof(candidateProof: com.lifecyclebot.engine.sell.BalanceProof, candidateQtyUi: Double, stage: String): Boolean {
+                fun completeVerifiedLiveBuyWithProof(receipt9742: TradeVerifier.BuyResult?, candidateProof: com.lifecyclebot.engine.sell.BalanceProof, candidateQtyUi: Double, stage: String): Boolean {
                     val txTruth6486 = receipt9742 ?: try { TradeVerifier.verifyBuy(verifyWallet, verifySig, verifyMint, timeoutMs = 15_000L) } catch (_: Throwable) { null }
                     if (txTruth6486 == null || txTruth6486.outcome != TradeVerifier.Outcome.LANDED ||
+                        txTruth6486.sig != verifySig || txTruth6486.mint != verifyMint ||
                         txTruth6486.rawTokenDelta.signum() <= 0 || txTruth6486.solSpentLamports <= 0L || txTruth6486.decimals < 0
                     ) {
                         try { ForensicLogger.lifecycle("LIVE_BUY_CANONICAL_COMMIT_DEFERRED_6486", "mint=${verifyMint.take(10)} stage=$stage outcome=${txTruth6486?.outcome} raw=${txTruth6486?.rawTokenDelta} spent=${txTruth6486?.solSpentLamports}") } catch (_: Throwable) {}
@@ -22616,10 +22624,10 @@ class Executor(
                         candidateVersion7863 = sealedIntent7835.candidateVersion,
                         committedReceipt9508 = committedReceipt9508,
                     )
-                    com.lifecyclebot.engine.truth.LandedBuy9742.booked(landedRead9742)
                     // APPLIED is recorded before diagnostic hooks. A later logging failure
                     // cannot turn this exact confirmed fill into a mint-latest retry.
                     val canonicalOpen6486 = committedReceipt9508.positionId.isNotBlank()
+                    com.lifecyclebot.engine.truth.LandedBuy9742.recordApply9742(landedRead9742, canonicalOpen6486)
                     val pidLive6486 = if (canonicalOpen6486) committedReceipt9508.positionId
                         else canonicalAttemptPosition7863
                     if (canonicalOpen6486) com.lifecyclebot.engine.truth.EpisodeTrace8395.fillSafe8395("LIVE", verifyMint, sealedIntent7835.candidateVersion, sealedIntent7835.canonicalLane, pidLive6486, actualCostSol6486, attemptId)
@@ -22815,7 +22823,7 @@ class Executor(
                             try { com.lifecyclebot.engine.ForensicLogger.lifecycle("BUY_PENDING_BALANCE_PROOF", "mint=${verifyMint.take(10)} symbol=$verifySymbol reason=NO_AUTHORITATIVE_PROOF_AT_DIRECT_VERIFY qty=$verifiedQty") } catch (_: Throwable) {}
                             return@launch
                         }
-                        if (!completeVerifiedLiveBuyWithProof(proof, verifiedQty, "DIRECT_VERIFY")) return@launch
+                        if (!completeVerifiedLiveBuyWithProof(receipt9742, proof, verifiedQty, "DIRECT_VERIFY")) return@launch
                         ErrorLogger.info(
                             "Executor",
                             "✅ POST-BUY OK: $verifySymbol | ${"%.4f".format(verifiedQty)} tokens confirmed with ${proof.source} — position now live"
@@ -22930,7 +22938,7 @@ class Executor(
                     val lastChanceMapEmpty = lastChanceBalances?.isEmpty() == true
                     if (lastChanceAmount != null && lastChanceAmount.raw.signum() > 0) {
                         val lastChanceProof = buildOwnerAccountProof(lastChanceAmount, "LAST_CHANCE_ATA_RESCUE")
-                        if (lastChanceProof == null || !completeVerifiedLiveBuyWithProof(lastChanceProof, lastChanceQty, "LAST_CHANCE_ATA_RESCUE")) {
+                        if (lastChanceProof == null || !completeVerifiedLiveBuyWithProof(receipt9742, lastChanceProof, lastChanceQty, "LAST_CHANCE_ATA_RESCUE")) {
                             try { HostWalletTokenTracker.recordBuyPending(verifyMint, verifySymbol, verifySig) } catch (_: Throwable) {}
                             try { com.lifecyclebot.engine.ForensicLogger.lifecycle("BUY_PENDING_BALANCE_PROOF", "mint=${verifyMint.take(10)} symbol=$verifySymbol reason=LAST_CHANCE_PROOF_BUILD_FAILED qty=$lastChanceQty") } catch (_: Throwable) {}
                             return@launch
@@ -22969,6 +22977,7 @@ class Executor(
                     // the reconciler.
                     try {
                         val vr = TradeVerifier.verifyBuy(verifyWallet, verifySig, verifyMint, timeoutMs = 30_000L)
+                        if (vr.sig != verifySig || vr.mint != verifyMint) return@launch
                         when (vr.outcome) {
                             TradeVerifier.Outcome.LANDED -> {
                                 val rescueProof = com.lifecyclebot.engine.sell.BalanceProof(
@@ -22988,11 +22997,11 @@ class Executor(
                                     "🛟 TX-PARSE RESCUE: tokens proven on-chain | rawDelta=${vr.rawTokenDelta} ui=${vr.uiTokenDelta.fmt(4)} dec=${vr.decimals}",
                                     tokenAmount = vr.uiTokenDelta, sig = verifySig, traderTag = "MEME",
                                 )
-                                if (!completeVerifiedLiveBuyWithProof(rescueProof, vr.uiTokenDelta, "TX_PARSE_RESCUE")) {
+                                if (!completeVerifiedLiveBuyWithProof(vr, rescueProof, vr.uiTokenDelta, "TX_PARSE_RESCUE")) {
                                     try { HostWalletTokenTracker.recordBuyPending(verifyMint, verifySymbol, verifySig) } catch (_: Throwable) {}
                                     return@launch
                                 }
-                                try { TokenLifecycleTracker.onTokenLanded(verifyMint, vr.uiTokenDelta) } catch (_: Throwable) {}
+                                if (verifiedCurrentLot9508()) try { TokenLifecycleTracker.onTokenLanded(verifyMint, vr.uiTokenDelta) } catch (_: Throwable) {}
                                 return@launch
                             }
                             TradeVerifier.Outcome.INCONCLUSIVE_PENDING,
@@ -23016,8 +23025,15 @@ class Executor(
                             }
                         }
                     } catch (vfx: Throwable) {
-                        ErrorLogger.warn("Executor", "TradeVerifier.verifyBuy threw, falling back to legacy wipe path: ${vfx.message?.take(80)}")
+                        // A callback error is not a failed transaction. Even logging
+                        // or publication after a successful apply can throw here.
+                        if (vfx is java.util.concurrent.CancellationException || vfx is Error) throw vfx
+                        ErrorLogger.warn("Executor", "Buy verification interrupted, retaining state for reconciliation: ${vfx.javaClass.name}")
+                        return@launch
                     }
+                    // A late rejection may only refer to its own still-pending draft.
+                    // Never discard a replacement, a projected holding, or a funded canonical lot.
+                    if (!VerifiedBuyContinuation9508.clearFailedDraft(ts, capturedEntry9508)) return@launch
                     ErrorLogger.warn(
                         "Executor",
                         "🚨 PHANTOM DETECTED: $verifySymbol — 0 tokens after ${maxPolls * pollIntervalMs / 1000}s + last-chance check (map non-empty, mint absent). Discarding pending position."
@@ -23029,7 +23045,6 @@ class Executor(
                         "🚨 PHANTOM — tx confirmed but 0 tokens after ${maxPolls * pollIntervalMs / 1000}s. SOL spent on fees, no tokens received.",
                         traderTag = "MEME",
                     )
-                    ts.position = Position()
                     // V5.9.255 FIX: Set lastExitTs so BotService's 300s re-buy cooldown fires.
                     // Without this, the cooldown was never set for phantom cases — only real
                     // sells set lastExitTs. This lets the scanner re-buy instantly.
@@ -28110,16 +28125,16 @@ class Executor(
             if (pnlP <= -15.0) {
                 kotlinx.coroutines.GlobalScope.launch(AppDispatchers.sideEffect) {
                     try {
-                        com.lifecyclebot.collective.CollectiveLearning.broadcastHotToken(
+                        val shared = com.lifecyclebot.collective.CollectiveLearning.broadcastHotToken(
                             mint = ts.mint,
                             symbol = ts.symbol,
                             pnlPct = pnlP,
                             confidence = 0,
                             liquidityUsd = ts.lastLiquidityUsd,
-                            mode = pos.tradingMode.ifBlank { "PAPER" },
-                            reason = "AVOID_${(-pnlP).toInt()}%_LOSS"
+                            mode = "PAPER",
+                            reason = "lane=${pos.tradingMode} " + "AVOID_${(-pnlP).toInt()}%_LOSS"
                         )
-                        ErrorLogger.info("Executor", "⚠️ BROADCAST AVOID: ${ts.symbol} ${pnlP.toInt()}% → Network warned!")
+                        if (shared) ErrorLogger.info("Executor", "⚠️ BROADCAST AVOID: ${ts.symbol} ${pnlP.toInt()}% → paper report stored")
                     } catch (e: Exception) {
                         ErrorLogger.debug("Executor", "Broadcast avoid error: ${e.message}")
                     }
@@ -28156,16 +28171,16 @@ class Executor(
             if (pnlP >= 20.0) {
                 kotlinx.coroutines.GlobalScope.launch(AppDispatchers.sideEffect) {
                     try {
-                        com.lifecyclebot.collective.CollectiveLearning.broadcastHotToken(
+                        val shared = com.lifecyclebot.collective.CollectiveLearning.broadcastHotToken(
                             mint = ts.mint,
                             symbol = ts.symbol,
                             pnlPct = pnlP,
                             confidence = pos.entryScore.toInt().coerceIn(0, 100),
                             liquidityUsd = ts.lastLiquidityUsd,
-                            mode = pos.tradingMode.ifBlank { "PAPER" },
-                            reason = if (pnlP >= 50) "MEGA_WINNER_${pnlP.toInt()}%" else "BIG_WIN_${pnlP.toInt()}%"
+                            mode = "PAPER",
+                            reason = "lane=${pos.tradingMode} " + if (pnlP >= 50) "MEGA_WINNER_${pnlP.toInt()}%" else "BIG_WIN_${pnlP.toInt()}%"
                         )
-                        ErrorLogger.info("Executor", "📡 BROADCAST TO NETWORK: ${ts.symbol} +${pnlP.toInt()}% → All bots notified!")
+                        if (shared) ErrorLogger.info("Executor", "📡 BROADCAST TO NETWORK: ${ts.symbol} +${pnlP.toInt()}% → paper report stored")
                         TradeAlerts.onBigWin(cfg(), ts.symbol, pnl, pnlP, isPaper = true)
                     } catch (e: Exception) {
                         ErrorLogger.debug("Executor", "Broadcast error: ${e.message}")

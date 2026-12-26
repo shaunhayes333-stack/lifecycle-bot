@@ -147,27 +147,27 @@ object PumpLanding8288 {
 
     // ── V5.0.8337 — blockhash cache (2 s) and the read that runs in parallel with the PumpPortal build ──
 
-    @Volatile private var cachedHash8337: String = ""
-    @Volatile private var cachedAtMs8337: Long = 0L
+    // Publish a single immutable observation. Two volatile fields can combine
+    // the previous value with the next timestamp during a concurrent refresh.
+    private data class Observation(val hash: String, val atMs: Long)
+    @Volatile private var observed = Observation("", 0L)
     @Volatile private var inflight8337: java.util.concurrent.Future<String>? = null
 
     /** Pure: the blockhash noted within [cacheMs] of [nowMs], or "" when there is none / it is older. */
     fun cachedBlockhash8337(nowMs: Long, cacheMs: Long = BLOCKHASH_CACHE_MS_8337): String {
-        val h = cachedHash8337
-        return if (h.isNotBlank() && nowMs - cachedAtMs8337 in 0L..cacheMs) h else ""
+        val sample = observed
+        return if (sample.hash.isNotBlank() && nowMs - sample.atMs in 0L..cacheMs) sample.hash else ""
     }
 
     /** A blockhash just read from the chain; a blank read notes nothing. */
     fun noteBlockhash8337(hash: String, nowMs: Long) {
         if (hash.isBlank()) return
-        cachedHash8337 = hash
-        cachedAtMs8337 = nowMs
+        observed = Observation(hash, nowMs)
     }
 
     /** Tests only. */
     fun resetBlockhashCacheForTest8337() {
-        cachedHash8337 = ""
-        cachedAtMs8337 = 0L
+        observed = Observation("", 0L)
         inflight8337 = null
     }
 
@@ -207,10 +207,24 @@ object PumpLanding8288 {
         // V5.0.9742 §A_BUILT_SALE_IS_NOT_LOST_FOR_A_BLOCKHASH (R231) — 26 Dec: 10 local sells built, 1 sent; the other nine waited
         // 0.8 s here for one node, were dropped and sold through Jupiter 11-31 s later. A slow read is no longer cancelled: its
         // answer is kept, and a hash read in the last [RESERVE_MS_9742] is used when the new one is not there at once.
-        val reserve = reserve9742(cachedHash8337, cachedAtMs8337, System.currentTimeMillis())
-        val read = try { f.get(if (reserve.isBlank()) WAIT_MS_9742 else WAIT_WITH_RESERVE_MS_9742, TimeUnit.MILLISECONDS) } catch (_: Exception) { "" }
-        if (f.isDone) inflight8337 = null
-        if (read.isNotBlank()) return read
+        val reserve = waitForHash9742(System::currentTimeMillis) { limit ->
+            try { f.get(limit, TimeUnit.MILLISECONDS) } catch (_: Exception) { "" }
+        }
+        if (f.isDone && inflight8337 === f) inflight8337 = null
+        return reserve
+    }
+
+    internal fun waitForHash9742(clock: () -> Long, waitForRead: (Long) -> String): String {
+        val before = clock()
+        val limit = if (cachedBlockhash8337(before, RESERVE_MS_9742).isBlank()) WAIT_MS_9742 else WAIT_WITH_RESERVE_MS_9742
+        val read = waitForRead(limit)
+        val after = clock()
+        if (after < before) return ""
+        // The reader publishes before completing. Re-evaluate the current pair
+        // even if the future completed after the caller's wait expired.
+        val sample = observed
+        val reserve = reserve9742(sample.hash, sample.atMs, after)
+        if (read.isNotBlank() && read == reserve) return read
         label(if (reserve.isBlank()) "PUMP_BLOCKHASH_NONE_9742" else "PUMP_BLOCKHASH_RESERVE_USED_9742")
         return reserve
     }
@@ -226,6 +240,6 @@ object PumpLanding8288 {
 
     /** A held live coin keeps a blockhash at hand, so its sale never waits for one: one small read every 10 s for all of them. */
     fun keepWarm9742(wallet: com.lifecyclebot.network.SolanaWallet) {
-        if (System.currentTimeMillis() - cachedAtMs8337 >= WARM_EVERY_MS_9742) prefetchBlockhash8337(wallet)
+        if (System.currentTimeMillis() - observed.atMs >= WARM_EVERY_MS_9742) prefetchBlockhash8337(wallet)
     }
 }

@@ -52,7 +52,7 @@ object SmartSystemRuntimeRegistry {
         SmartSystem("FlowImbalanceModel", RuntimeClass.INTERFACE_USED, "arb_deck", "V5.0.4334 ArbCoordinator evaluates flow imbalance into cached opportunity deck"),
         SmartSystem("PanicReversionModel", RuntimeClass.INTERFACE_USED, "arb_deck", "V5.0.4334 ArbCoordinator evaluates panic reversion into cached opportunity deck"),
         SmartSystem("SourceTimingRegistry", RuntimeClass.INTERFACE_USED, "arb_deck", "V5.0.4334 ArbScannerAI.recordSourceSeen feeds VenueLagModel source timing"),
-        SmartSystem("CloudLearningSync", RuntimeClass.ACTIVE, "hive_sync", "BotService upload/download plus UnifiedScorer communityPatternMultiplier consumer"),
+        SmartSystem("CloudLearningSync", RuntimeClass.ACTIVE, "hive_sync", "BotService sync and compatible AdaptiveLearningEngine transfer only. No direct UnifiedScorer pattern multiplier."),
         SmartSystem("StrategyVariantStore", RuntimeClass.INTERFACE_USED, "strategy_genome", "V5.0.4342 consumed by StrategyHypothesisEngine size bias and terminal outcome fanout"),
         SmartSystem("PatchWriterAI", RuntimeClass.FUTURE, "repair_brain", "operator-only/future bounded repair classification"),
         SmartSystem("HotfixRules", RuntimeClass.FUTURE, "repair_brain", "operator-only/future bounded repair classification"),
@@ -70,7 +70,7 @@ object SmartSystemRuntimeRegistry {
 
     fun status(): String {
         val byClass = allSystems().groupingBy { it.runtimeClass.name }.eachCount().toSortedMap()
-        return "SMART_SYSTEM_RUNTIME_REGISTRY_4348 total=${allSystems().size} routeProviders=${routeProviders.size} dormantCandidates=${dormantCandidates.size} sentinels=${sentinels.size} classes=$byClass arb_deck_reclassified=true arb_learning_active=true cloud_and_cold_streak_active=true provider_gate_deprecated=true telegram_sidecar_no_auto_send=true report_only=true no_execution_authority=true"
+        return "SMART_SYSTEM_RUNTIME_REGISTRY_4348 total=${allSystems().size} routeProviders=${routeProviders.size} dormantCandidates=${dormantCandidates.size} sentinels=${sentinels.size} classes=$byClass arb_deck_reclassified=true arb_learning_active=true cloud_sync_active=true cloud_pattern_score=false cold_streak_active=true provider_gate_deprecated=true telegram_sidecar_no_auto_send=true report_only=true no_execution_authority=true"
     }
 
     fun emitStartupProof() {

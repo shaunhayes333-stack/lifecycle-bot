@@ -848,7 +848,8 @@ object LanePlaybook7907 {
      * Null means an external native identity, whose own event authority remains with its owner.
      */
     fun namedSetupFires9325(lane: String, setup: String, f: F?): Boolean? {
-        val named = menuOf7962(canon(lane))?.firstOrNull { it.id == setup } ?: namedSetups9325[setup] ?: return null
+        val named = menuOf7962(canon(lane))?.firstOrNull { it.id == setup } ?: namedSetups9325[setup]
+            ?: return if (SetupAuthority8535.externalEvent8535(lane, setup, f)) null else false
         if (f == null) return false
         return try { named.fires(f) } catch (_: Throwable) { false }
     }

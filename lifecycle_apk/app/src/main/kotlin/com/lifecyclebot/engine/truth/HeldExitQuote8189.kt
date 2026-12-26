@@ -50,7 +50,13 @@ object HeldExitQuote8189 {
                          val positionId8521: String = "", val estimatedSellCostSol8521: Double? = null,
                          // Cache identity only. Never grants the stop proof carried by positionId8521.
                          val lotId9496: String = "", val openedAt9496: Long = 0L, val scale9496: Int = -1,
-                         val reservePool9499: String = "")
+                         val reservePool9499: String = "",
+                         // copy() must not turn damaged stop feedback into an ordinary background quote.
+                         val stopFeedback9743: Boolean = positionId8521.isNotEmpty()) {
+        fun consistentIdentity9743(): Boolean = if (stopFeedback9743)
+            positionId8521.isNotBlank() && positionId8521 == lotId9496
+        else positionId8521.isEmpty()
+    }
 
     // ── pure ──
 
@@ -142,12 +148,14 @@ object HeldExitQuote8189 {
     /** The cached quote of [mint] while it is fresh. Never blocks, never asks. */
     fun fresh8189(mint: String, nowMs: Long = System.currentTimeMillis()): Quote8189? =
         quotes[mint]?.takeIf { q ->
-            usable8189(q, nowMs) && (q.lotId9496.isEmpty() ||
+            usable8189(q, nowMs) && q.consistentIdentity9743() &&
+                (q.lotId9496.isEmpty() ||
                 bound9496(q, mint, CanonicalPositionAuthority6441.getPosition(q.lotId9496)))
         }
 
     internal fun bound9496(q: Quote8189, mint: String, p: CanonicalPositionAuthority6441.Position?): Boolean =
-        p != null && p.mint == mint && p.mode.equals("live", true) && p.positionId == q.lotId9496 &&
+        p != null && q.consistentIdentity9743() && q.lotId9496.isNotBlank() &&
+            p.mint == mint && p.mode.equals("live", true) && p.positionId == q.lotId9496 &&
             q.openedAt9496 > 0L && p.openedAtMs == q.openedAt9496 && q.observedAtMs >= p.openedAtMs &&
             p.quantityScale == q.scale9496 && p.remainingQtyRaw == q.rawQty &&
             (p.lifecycle == CanonicalPositionAuthority6441.Lifecycle.OPEN ||
@@ -164,8 +172,14 @@ object HeldExitQuote8189 {
         val ui = java.math.BigDecimal(raw).movePointLeft(scale).toDouble()
         val px = proceedsSol * solUsd / ui
         if (!px.isFinite() || px <= 0.0) return
+        // The stop identity alone does not protect generic price readers on an equal-size re-entry.
+        // Bind to the lot as observed here and recheck on each read. Missing lots are diagnostic only.
+        val lot = CanonicalPositionAuthority6441.getPosition(positionId)
         val q = Quote8189(px, askedAtMs, raw, proceedsSol, SOURCE_8189, positionId,
-            estimatedSellCostSol.takeIf { it.isFinite() && it >= 0.0 })
+            estimatedSellCostSol.takeIf { it.isFinite() && it >= 0.0 },
+            lotId9496 = positionId, openedAt9496 = lot?.openedAtMs ?: 0L, scale9496 = scale)
+        if (lot != null && !bound9496(q, mint, lot)) return
+        if (lot == null && CanonicalPositionAuthority6441.firstOpenForMint(mint, "live") != null) return
         publish8527(mint, q)
         if (quotes.size > 2_000) quotes.entries.removeIf { askedAtMs - it.value.observedAtMs > QUOTE_FRESH_MS_8189 }
     }
@@ -177,7 +191,7 @@ object HeldExitQuote8189 {
     fun take8189(mint: String, canonicalRaw: BigInteger, scale: Int, nowMs: Long = System.currentTimeMillis()): Quote8189? {
         if (mint.isBlank() || scale !in 0..18) return null
         val readAt9727 = venueReadAt9512(mint, nowMs)
-        val have9727 = quotes[mint]
+        val have9727 = fresh8189(mint, nowMs)
         if (readAt9727 > 0L && (have9727 == null || readAt9727 > have9727.observedAtMs || have9727.rawQty != canonicalRaw))
             priceFromOwnVenue9727(mint, canonicalRaw, scale, nowMs, readAt9727)
         val cached = fresh8189(mint, nowMs)?.takeIf { matchesQuantity(it, canonicalRaw, nowMs) }
@@ -265,13 +279,13 @@ object HeldExitQuote8189 {
             .copy(lotId9496 = lot?.positionId.orEmpty(), openedAt9496 = lot?.openedAtMs ?: 0L, scale9496 = scale,
                 reservePool9499 = estimate.reservePool9499)
         val current = CanonicalPositionAuthority6441.firstOpenForMint(mint, "live")
-        if (lot != null && !sameLot9496(lot, current, mint, scale)) return null
+        if (lot == null || !sameLot9496(lot, current, mint, scale)) return null
         // A slow background answer must not roll back a newer stop/mark observation.
         if (!publish8527(mint, q)) return null
         if (quotes.size > 2_000) quotes.entries.removeIf { askedAtMs - it.value.observedAtMs > QUOTE_FRESH_MS_8189 }
         // A fresh spot observation can keep the fallback branch asleep indefinitely.
         // Publish the exact holding separately without changing quote or stop authority.
-        if (lot != null && current != null) try {
+        if (current != null) try {
             if (!com.lifecyclebot.engine.RuntimeModeAuthority.isPaper()) refreshExact9496(q, current, System.currentTimeMillis())
         } catch (_: Exception) { try { PipelineHealthCollector.labelInc("HELD_EXACT_ERROR_9496") } catch (_: Exception) {} }
         return q

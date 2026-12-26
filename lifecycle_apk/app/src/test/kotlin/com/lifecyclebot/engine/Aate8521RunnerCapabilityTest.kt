@@ -104,7 +104,8 @@ class Aate8521RunnerCapabilityTest {
                 val raw = BigDecimal.valueOf(ts.position.qtyToken).movePointRight(6).toBigIntegerExact()
                 HeldExitQuote8189.putForTest8189(ts.mint, HeldExitQuote8189.Quote8189(
                     2.5, at + 1L, raw, 2.5 + CostMeter8151.sellLegFixedSol8151(),
-                    positionId8521 = ts.position.positionId))
+                    positionId8521 = ts.position.positionId, lotId9496 = ts.position.positionId,
+                    openedAt9496 = ts.position.entryTime, scale9496 = 6))
                 val pair = PositionDisplayTruth8078.profitReturn9465(ts, now)!!
                 assertEquals(0.0, pair.peakPct, 1e-9)
                 assertEquals(150.0, pair.pnlPct, 1e-9)

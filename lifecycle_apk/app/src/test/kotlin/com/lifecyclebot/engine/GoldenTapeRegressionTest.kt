@@ -5327,7 +5327,9 @@ class GoldenTapeRegressionTest {
         val moon = java.io.File("src/main/kotlin/com/lifecyclebot/v3/scoring/MoonshotTraderAI.kt").readText()
         val quality = java.io.File("src/main/kotlin/com/lifecyclebot/v3/scoring/QualityTraderAI.kt").readText()
         assertTrue("V5.0.4317: Manipulated expectancy reject must soft-size", manip.contains("MANIP_EXPECTANCY_RECOVERY_PROBE_4317") && manip.contains("manipExpectancySoftSize4317 = 0.25") && manip.contains("manipExpectancySoftSize4317 * dangerSoftSize"))
-        assertTrue("V5.0.4317: Moonshot expectancy reject must soft-size", moon.contains("MOONSHOT_EXPECTANCY_RECOVERY_PROBE_4317") && moon.contains("moonshotExpectancySoftSize4317 = 0.60") && moon.contains("moonshotExpectancySoftSize4317 * moonshotPatternSizeMult7791"))
+        assertTrue("V5.0.4317: Moonshot expectancy reject must soft-size", moon.contains("MOONSHOT_EXPECTANCY_RECOVERY_PROBE_4317") && moon.contains("moonshotExpectancySoftSize4317 = 0.60") && moon.contains("ScoreExpectancyTracker.shouldReject(\"MOONSHOT\", score)") &&
+            moon.contains("min(baseSizeAdj * behaviorSizeMult * behaviorGradeMult * moonshotExpectancySoftSize4317, MAX_POSITION_SOL)") &&
+            !moon.contains("moonshotPatternSizeMult7791"))
         assertTrue("V5.0.4317: Quality expectancy reject must soft-size", quality.contains("QUALITY_EXPECTANCY_RECOVERY_PROBE_4317") && quality.contains("qualityExpectancySoftSize4317 = 0.25") && quality.contains("positionSize * qualityExpectancySoftSize4317 * dangerSoftSize"))
         assertFalse("V5.0.4317: stale expectancy hard-return literals must not survive in these three lanes", manip.contains("EXPECTANCY_REJECT_score_") || moon.contains("expectancy_reject_score_") || quality.contains("reason = \"EXPECTANCY_REJECT: score="))
     }
@@ -5493,8 +5495,18 @@ class GoldenTapeRegressionTest {
         val scorer = java.io.File("src/main/kotlin/com/lifecyclebot/v3/scoring/UnifiedScorer.kt").readText()
         val sizer = java.io.File("src/main/kotlin/com/lifecyclebot/engine/SmartSizer.kt").readText()
         val finalizedBridge = java.io.File("src/main/kotlin/com/lifecyclebot/engine/truth/FinalizedBusConsumerBridge6465.kt").readText()
-        assertTrue("V5.0.4343: CloudLearningSync must be classified active only if BotService and UnifiedScorer consume it", registry.contains("CloudLearningSync") && registry.contains("RuntimeClass.ACTIVE") && bot.contains("CloudLearningSync.init") && bot.contains("CloudLearningSync.downloadCommunityWeights") && scorer.contains("CloudLearningSync") && scorer.contains("downloads community pattern multipliers"))
-        assertTrue("V5.0.6568: ColdStreakDamper must be classified active only if sizing and eligible canonical outcomes consume it", registry.contains("ColdStreakDamper") && registry.contains("cloud_and_cold_streak_active=true") && sizer.contains("ColdStreakDamper.sizeMultiplier") && finalizedBridge.contains("ColdStreakDamper.noteOutcome") && finalizedBridge.contains("!env.learningEligible"))
+        val adaptive = java.io.File("src/main/kotlin/com/lifecyclebot/engine/AdaptiveLearningEngine.kt").readText()
+        assertTrue("Cloud sync must name the active transfer consumer and prove its compatibility guard",
+            registry.contains("SmartSystem(\"CloudLearningSync\", RuntimeClass.ACTIVE, \"hive_sync\", \"BotService sync and compatible AdaptiveLearningEngine") &&
+            registry.contains("cloud_sync_active=true cloud_pattern_score=false") &&
+            bot.contains("CloudLearningSync.init") && bot.contains("CloudLearningSync.downloadCommunityWeights") &&
+            bot.contains("CloudLearningSync.isUsingCommunityWeights()") &&
+            bot.contains("AdaptiveLearningEngine.applyCommunityWeights(weights.featureWeights, weights.totalTrades, compatible8527 = weights.adaptive8527)") &&
+            bot.contains("AdaptiveLearningEngine.applyCommunityWeights(communityWeights.featureWeights, communityWeights.totalTrades, compatible8527 = communityWeights.adaptive8527)") &&
+            adaptive.contains("AdaptiveWeightTransfer8527.communityBlend8527(current, compatible8527, getTradeCount())"))
+        assertFalse("A community multiplier cannot supply this mint's score",
+            scorer.contains("CloudLearningSync") || scorer.contains("getCommunityPatternMultiplier") || scorer.contains("community_weight"))
+        assertTrue("V5.0.6568: ColdStreakDamper must be classified active only if sizing and eligible canonical outcomes consume it", registry.contains("SmartSystem(\"ColdStreakDamper\", RuntimeClass.ACTIVE") && registry.contains("cold_streak_active=true") && sizer.contains("ColdStreakDamper.sizeMultiplier") && finalizedBridge.contains("ColdStreakDamper.noteOutcome") && finalizedBridge.contains("!env.learningEligible"))
     }
 
 

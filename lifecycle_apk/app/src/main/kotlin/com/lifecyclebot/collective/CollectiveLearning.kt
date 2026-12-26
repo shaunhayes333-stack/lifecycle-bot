@@ -49,7 +49,9 @@ object CollectiveLearning {
     @Volatile private var client: TursoClient? = null
     @Volatile private var runnerJob8000: kotlinx.coroutines.Job? = null
     @Volatile private var isInitialized = false
-    private var lastSyncTime = 0L
+    @Volatile private var lastSyncTime = 0L
+    @Volatile private var downloadState = "Awaiting downloads"
+    private val downloadLock = kotlinx.coroutines.sync.Mutex()
 
     private var appContext: Context? = null
     private var lastReconnectAttempt = 0L
@@ -76,7 +78,8 @@ object CollectiveLearning {
     /** V5.0.6943 — one line of hive truth for the operator snapshot. */
     fun statusLine6943(): String = try {
         val age = lastSyncAgeMs6943()
-        "HIVE(§6943): connected=" + isEnabled() +
+        "HIVE(§6943): connected=" + (isEnabled() && downloadState == "Downloads verified") +
+            " state=" + downloadState +
             " init=" + isInitialized +
             " client=" + (client != null) +
             " patterns=" + cachedPatterns.size +
@@ -262,14 +265,18 @@ object CollectiveLearning {
                 return@withLock false
             }
 
+            lastInitError = ""
+            downloadState = "Awaiting downloads"
+            censusAtMs8930 = 0L
+            census8930 = "hiveCensus8930[not read yet]"
             client = handshakeClient
             isInitialized = true
-            Log.i(TAG, "COLLECTIVE LEARNING ONLINE - HIVE MIND ACTIVE")
+            Log.i(TAG, "Hive schema ready, downloads pending")
 
             uploadLocalPatternAggregates()
-            downloadAll()
+            val downloaded = downloadAll()
 
-            try {
+            if (downloaded) try {
                 Log.i(TAG, "Triggering CollectiveIntelligenceAI refresh...")
                 com.lifecyclebot.v3.scoring.CollectiveIntelligenceAI.refresh()
                 Log.i(TAG, "CollectiveIntelligenceAI caches populated")
@@ -279,6 +286,7 @@ object CollectiveLearning {
 
             startBackgroundSync()
             registerInstance(ctx)
+            com.lifecyclebot.v4.meta.TradeLessonRecorder.onHiveReady(handshakeClient)
 
             true
         } catch (e: Exception) {
@@ -351,6 +359,9 @@ object CollectiveLearning {
     } catch (_: Exception) { false }
 
     fun isEnabled(): Boolean {
+        // Disconnected scans cannot share. Skip configuration and repeated debug strings.
+        // Still recheck both volatile fields after reading the current sharing preference.
+        if (!isInitialized || client == null) return false
         val enabled = sharingEnabled8077() && isInitialized && client != null
         if (!enabled) {
             Log.d(TAG, "isEnabled=false | init=$isInitialized | client=${client != null}")
@@ -360,7 +371,15 @@ object CollectiveLearning {
 
     suspend fun ensureConnected(force: Boolean = false): Boolean {
         if (!sharingEnabled8077()) return false
-        if (isEnabled()) return true
+        if (isEnabled()) {
+            if (!force) return true
+            val active = client ?: return false
+            val result = active.testConnectionResult()
+            if (active !== client || !sharingEnabled8077()) return false
+            lastInitError = if (result.success) "" else "Probe failed: " + (result.error ?: "unknown")
+            if (!result.success) downloadState = "Connection probe failed"
+            return result.success
+        }
 
         val now = System.currentTimeMillis()
         if (!force && now - lastReconnectAttempt < RECONNECT_COOLDOWN_MS) {
@@ -427,6 +446,8 @@ object CollectiveLearning {
     }
 
     fun shutdown() {
+        com.lifecyclebot.v4.meta.TradeLessonRecorder.detachHive()
+        downloadState = "Disconnected"
         syncJob?.cancel()
         syncJob = null
         runnerJob8000?.cancel()
@@ -1570,7 +1591,7 @@ object CollectiveLearning {
     // ── V5.0.8930 §WHAT_THE_HIVE_HOLDS — owner, 22 Nov 04:53: "we also should have a huge database of trade data in the hive it
     // could build edge off it the data is clean". Before any edge is built on it, its size and shape are counted (hourly,
     // read-only): collective_trades — rows, installs, live vs paper, sells, rows with a mint, the span, extreme pnl (|pnl| >
-    // 1000 %), and the live sells' mean and win share; the clean hive ledger (HiveEdge8000.EDGE_TABLE_8028) — keys, builds,
+    // 1000 %), and all live sell legs with explicit mode; the clean hive ledger (HiveEdge8000.EDGE_TABLE_8028) — keys, builds,
     // labels. Nothing is changed or trusted by it. ──
     @Volatile private var census8930 = "hiveCensus8930[not read yet]"
     @Volatile private var censusAtMs8930 = 0L
@@ -1579,38 +1600,58 @@ object CollectiveLearning {
 
     private suspend fun hiveCensus8930() {
         val now = System.currentTimeMillis()
-        if (now - censusAtMs8930 < 60L * 60_000L) return
+        if (censusAtMs8930 > 0L && now - censusAtMs8930 in 0L until 3_600_000L) return
         val c = client ?: return
-        censusAtMs8930 = now
-        val t = c.query("SELECT COUNT(*) AS n, COUNT(DISTINCT instance_id) AS inst, " +
-            "SUM(CASE WHEN paper_mode = 0 THEN 1 ELSE 0 END) AS live, " +
-            "SUM(CASE WHEN UPPER(side) IN ('SELL','PARTIAL_SELL') THEN 1 ELSE 0 END) AS sells, " +
-            "SUM(CASE WHEN mint != '' THEN 1 ELSE 0 END) AS withMint, " +
-            "SUM(CASE WHEN ABS(pnl_pct) > 1000 THEN 1 ELSE 0 END) AS extreme, MIN(timestamp) AS t0, MAX(timestamp) AS t1 FROM collective_trades")
-        val l = c.query("SELECT COUNT(*) AS n, AVG(pnl_pct) AS mean, SUM(CASE WHEN pnl_pct > 0.5 THEN 1 ELSE 0 END) AS wins FROM collective_trades " +
-            "WHERE paper_mode = 0 AND UPPER(side) IN ('SELL','PARTIAL_SELL') AND ABS(pnl_pct) <= 1000")
+        // One trade scan. A sale leg is not a closed lot, and no win label is derived from it.
+        val t = c.query("""SELECT COUNT(*) AS n, COUNT(DISTINCT instance_id) AS inst,
+            COUNT(CASE WHEN paper_mode = 0 THEN 1 END) AS live,
+            COUNT(CASE WHEN UPPER(side) IN ('SELL','PARTIAL_SELL') THEN 1 END) AS sells,
+            COUNT(CASE WHEN paper_mode = 0 AND UPPER(side) IN ('SELL','PARTIAL_SELL') THEN 1 END) AS legs,
+            COUNT(CASE WHEN mint != '' THEN 1 END) AS withMint,
+            COUNT(CASE WHEN ABS(pnl_pct) > 1000 THEN 1 END) AS extreme,
+            MIN(timestamp) AS t0, MAX(timestamp) AS t1 FROM collective_trades""")
         val e = c.query("SELECT COUNT(*) AS n, COUNT(DISTINCT build) AS builds, SUM(n) AS labels, MIN(updated_ms) AS t0 FROM ${com.lifecyclebot.engine.truth.HiveEdge8000.EDGE_TABLE_8028}")
+        if (client !== c || !isEnabled()) return
         fun day(ms: Long) = if (ms > 0L) java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date(ms)) else "-"
-        val tr = t.rows.firstOrNull(); val lr = l.rows.firstOrNull(); val er = e.rows.firstOrNull()
-        val ln = parseInt(lr?.get("n"))
-        census8930 = "hiveCensus8930[trades{" + (if (t.success && tr != null) "rows=${parseInt(tr["n"])} installs=${parseInt(tr["inst"])} " +
-            "live=${parseInt(tr["live"])} sells=${parseInt(tr["sells"])} withMint=${parseInt(tr["withMint"])} extremePnl=${parseInt(tr["extreme"])} " +
-            "span=${day(parseLong(tr["t0"]))}..${day(parseLong(tr["t1"]))}" else "unread") + "} " +
-            "liveSells{" + (if (l.success && lr != null) "n=$ln mean=${"%+.1f".format(parseDouble(lr["mean"]))}% wins=${parseInt(lr["wins"])}" else "unread") + "} " +
-            "cleanHive{" + (if (e.success && er != null) "keys=${parseInt(er["n"])} builds=${parseInt(er["builds"])} labels=${parseLong(er["labels"])} since=${day(parseLong(er["t0"]))}" else "unread") + "} " +
-            "read=${java.text.SimpleDateFormat("HH:mm", java.util.Locale.US).format(java.util.Date(now))} rule=counted hourly, read-only; trades rows carry no entry state (cap, origin, stage, forecast, flow)]"
+        fun failure(result: TursoClient.QueryResult): String {
+            val reason = result.error.orEmpty().lowercase()
+            return when {
+                "data_budget" in reason -> "budget"
+                "401" in reason || "403" in reason -> "auth"
+                "no such" in reason -> "schema"
+                "timeout" in reason || "timed out" in reason -> "timeout"
+                result.success -> "shape"
+                else -> "query"
+            }
+        }
+        fun counts(result: TursoClient.QueryResult, vararg names: String) = result.rows.singleOrNull()?.takeIf { row ->
+            result.success && names.all { (row[it]?.toString()?.toLongOrNull() ?: -1L) >= 0L }
+        }
+        val tr = counts(t, "n", "inst", "live", "sells", "legs", "withMint", "extreme")
+        val er = counts(e, "n", "builds")
+        val complete = tr != null && er != null
+        census8930 = "hiveCensus8930[trades{" + (if (tr != null) "rows=${tr["n"]} installs=${tr["inst"]} " +
+            "live=${tr["live"]} sells=${tr["sells"]} withMint=${tr["withMint"]} extremePnl=${tr["extreme"]} " +
+            "span=${day(parseLong(tr["t0"]))}..${day(parseLong(tr["t1"]))}" else "unread reason=${failure(t)}") + "} " +
+            "liveSells{" + (if (tr != null) "n=${tr["legs"]} unit=legs" else "unread") + "} " +
+            "cleanHive{" + (if (er != null) "keys=${er["n"]} builds=${er["builds"]} labels=${er["labels"] ?: "-"} since=${day(parseLong(er["t0"]))}" else "unread reason=${failure(e)}") + "} " +
+            "read=${java.text.SimpleDateFormat("HH:mm", java.util.Locale.US).format(java.util.Date(now))} complete=$complete readOnly=true]"
+        if (complete) censusAtMs8930 = now
     }
 
-    suspend fun downloadAll() {
-        if (!isEnabled()) return
-
+    suspend fun downloadAll(): Boolean = downloadLock.withLock {
+        val active = client ?: return@withLock false
+        if (!isEnabled()) return@withLock false
         try {
-            downloadBlacklist()
-            downloadPatterns()
-            downloadModeStats()
-            downloadWhaleStats()
-            downloadTokenMints()
-
+            val missed = mutableListOf<String>()
+            if (!downloadBlacklist(active)) missed.add("blacklist")
+            if (!downloadPatterns(active)) missed.add("patterns")
+            if (!downloadModeStats(active)) missed.add("modes")
+            if (!downloadWhaleStats(active)) missed.add("whales")
+            if (!downloadTokenMints(active)) missed.add("mints")
+            if (client !== active || !isEnabled()) return@withLock false
+            downloadState = if (missed.isEmpty()) "Downloads verified" else "Unread " + missed.joinToString()
+            if (missed.isNotEmpty()) return@withLock false
             lastSyncTime = System.currentTimeMillis()
             totalDownloadsThisSession++
             saveCacheToPrefs()
@@ -1620,7 +1661,7 @@ object CollectiveLearning {
 
             Log.i(
                 TAG,
-                "Full sync completed ($activeInstances active instances) | CACHED TO LOCAL STORAGE"
+                "Five downloads answered ($activeInstances active instances), see separate Hive census"
             )
 
             try {
@@ -1661,16 +1702,21 @@ object CollectiveLearning {
             } catch (e: Exception) {
                 Log.d(TAG, "CollectiveAnalytics update error: ${e.message}")
             }
+            true
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
-            Log.e(TAG, "Download all error: ${e.message}")
+            Log.e(TAG, "Download all error: ${e.javaClass.simpleName}")
+            false
         }
     }
 
-    private suspend fun downloadBlacklist() {
+    private suspend fun downloadBlacklist(active: TursoClient): Boolean {
+        if (active !== client || !isEnabled()) return false
         try {
-            val result = client!!.query("SELECT mint FROM token_blacklist WHERE report_count >= 3")
+            val result = active.query("SELECT mint FROM token_blacklist WHERE report_count >= 3")
 
-            if (result.success) {
+            if (result.success && active === client && isEnabled()) {
                 cachedBlacklist.clear()
                 for (row in result.rows) {
                     val mint = parseString(row["mint"])
@@ -1679,17 +1725,22 @@ object CollectiveLearning {
                     }
                 }
                 Log.i(TAG, "Downloaded ${cachedBlacklist.size} blacklisted tokens")
+                return true
             }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.e(TAG, "Download blacklist error: ${e.message}")
         }
+        return false
     }
 
-    private suspend fun downloadPatterns() {
+    private suspend fun downloadPatterns(active: TursoClient): Boolean {
+        if (active !== client || !isEnabled()) return false
         try {
-            val result = client!!.query("SELECT * FROM collective_patterns WHERE total_trades >= 10")
+            val result = active.query("SELECT * FROM collective_patterns WHERE total_trades >= 10")
 
-            if (result.success) {
+            if (result.success && active === client && isEnabled()) {
                 cachedPatterns.clear()
                 for (row in result.rows) {
                     val pattern = CollectivePattern(
@@ -1711,17 +1762,22 @@ object CollectiveLearning {
                     }
                 }
                 Log.i(TAG, "Downloaded ${cachedPatterns.size} patterns")
+                return true
             }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.e(TAG, "Download patterns error: ${e.message}")
         }
+        return false
     }
 
-    private suspend fun downloadModeStats() {
+    private suspend fun downloadModeStats(active: TursoClient): Boolean {
+        if (active !== client || !isEnabled()) return false
         try {
-            val result = client!!.query("SELECT * FROM mode_performance WHERE total_trades >= 20")
+            val result = active.query("SELECT * FROM mode_performance WHERE total_trades >= 20")
 
-            if (result.success) {
+            if (result.success && active === client && isEnabled()) {
                 cachedModeStats.clear()
                 for (row in result.rows) {
                     val key =
@@ -1744,17 +1800,22 @@ object CollectiveLearning {
                     cachedModeStats[key] = stat
                 }
                 Log.i(TAG, "Downloaded ${cachedModeStats.size} mode stats")
+                return true
             }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.e(TAG, "Download mode stats error: ${e.message}")
         }
+        return false
     }
 
-    private suspend fun downloadWhaleStats() {
+    private suspend fun downloadWhaleStats(active: TursoClient): Boolean {
+        if (active !== client || !isEnabled()) return false
         try {
-            val result = client!!.query("SELECT * FROM whale_effectiveness WHERE total_follows >= 5")
+            val result = active.query("SELECT * FROM whale_effectiveness WHERE total_follows >= 5")
 
-            if (result.success) {
+            if (result.success && active === client && isEnabled()) {
                 cachedWhaleStats.clear()
                 for (row in result.rows) {
                     val stat = WhaleEffectiveness(
@@ -1771,16 +1832,21 @@ object CollectiveLearning {
                     }
                 }
                 Log.i(TAG, "Downloaded ${cachedWhaleStats.size} whale stats")
+                return true
             }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.e(TAG, "Download whale stats error: ${e.message}")
         }
+        return false
     }
 
-    private suspend fun downloadTokenMints() {
+    private suspend fun downloadTokenMints(active: TursoClient): Boolean {
+        if (active !== client || !isEnabled()) return false
         try {
             val cutoff = System.currentTimeMillis() - 7L * 24L * 60L * 60L * 1000L
-            val result = client!!.query(
+            val result = active.query(
                 """
                 SELECT mint, symbol, name, source, creator_address, logo_url,
                        twitter, telegram, discord, website, coingecko_id, social_count,
@@ -1794,7 +1860,7 @@ object CollectiveLearning {
                 """.trimIndent(),
                 listOf(cutoff)
             )
-            if (result.success) {
+            if (result.success && active === client && isEnabled()) {
                 cachedTokenMints.clear()
                 var seeded6908 = 0
                 for (row in result.rows) {
@@ -1887,10 +1953,14 @@ object CollectiveLearning {
                     com.lifecyclebot.engine.PipelineHealthCollector
                         .labelInc("HIVE_TOKEN_ARCHIVE_SEEDED_6908")
                 } catch (_: Throwable) {}
+                return true
             }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.e(TAG, "Download token mints error: ${e.message}")
         }
+        return false
     }
 
     fun isBlacklisted(mint: String): Boolean {
@@ -2307,7 +2377,8 @@ object CollectiveLearning {
         val mint: String,
         val signal: String,
         val instanceId: String,
-        val timestamp: Long
+        val timestamp: Long,
+        val expiresAt: Long
     )
 
     suspend fun downloadAllPatterns(): List<AIPattern> {
@@ -2695,11 +2766,11 @@ object CollectiveLearning {
                 val cutoff = System.currentTimeMillis() - 24 * 60 * 60 * 1000L
                 val result = client!!.query(
                     """
-                    SELECT mint, signal_type as signal, broadcaster_id as instance_id, timestamp
+                    SELECT mint, signal_type as signal, broadcaster_id as instance_id, timestamp, expires_at
                     FROM network_signals
-                    WHERE timestamp > ? AND expires_at > ?
+                    WHERE timestamp > ? AND expires_at > ? AND broadcaster_id != ?
                     """.trimIndent(),
-                    listOf(cutoff, cutoff)
+                    listOf(cutoff, System.currentTimeMillis(), instanceId)
                 )
 
                 if (result.success) {
@@ -2708,7 +2779,8 @@ object CollectiveLearning {
                             mint = parseString(row["mint"]),
                             signal = parseString(row["signal"]),
                             instanceId = parseString(row["instance_id"]),
-                            timestamp = parseLong(row["timestamp"])
+                            timestamp = parseLong(row["timestamp"]),
+                            expiresAt = parseLong(row["expires_at"])
                         )
                     }
                 } else {
@@ -3056,6 +3128,8 @@ object CollectiveLearning {
     suspend fun getNetworkSignals(limit: Int): List<NetworkSignal> {
         if (!isEnabled()) return emptyList()
 
+        // Keep the original bounded page. Resolve same-mint dissent in the same
+        // read, before publication. Never backfill it with a different positive.
         val safeLimit = limit.coerceIn(1, 100)
 
         return withContext(Dispatchers.IO) {
@@ -3064,13 +3138,35 @@ object CollectiveLearning {
 
                 val result = client!!.query(
                     """
-                    SELECT * FROM network_signals
-                    WHERE expires_at > ?
-                      AND broadcaster_id != ?
-                    ORDER BY pnl_pct DESC, timestamp DESC
-                    LIMIT $safeLimit
+                    WITH page AS (
+                        SELECT * FROM network_signals
+                        WHERE expires_at > ? AND broadcaster_id != ?
+                        ORDER BY pnl_pct DESC, timestamp DESC
+                        LIMIT $safeLimit
+                    ), candidates AS (
+                        SELECT p.id, p.mint,
+                          (SELECT w.id FROM network_signals w
+                           WHERE w.mint = p.mint AND w.signal_type = 'AVOID'
+                             AND w.broadcaster_id != ? AND trim(w.broadcaster_id) != ''
+                             AND w.timestamp > 0 AND w.timestamp <= ? AND w.expires_at > ?
+                           ORDER BY w.timestamp DESC, w.id DESC LIMIT 1) AS warning
+                        FROM page p
+                        WHERE p.timestamp > 0 AND p.timestamp <= ? AND trim(p.broadcaster_id) != ''
+                    )
+                    SELECT s.* FROM network_signals s
+                    WHERE s.id IN (SELECT coalesce(warning,id) FROM candidates)
+                      AND (s.signal_type = 'AVOID' OR NOT EXISTS (
+                        SELECT 1 FROM network_signals r
+                        WHERE r.mint = s.mint AND r.broadcaster_id = s.broadcaster_id
+                          AND r.timestamp <= ? AND r.expires_at > ?
+                          AND (r.timestamp > s.timestamp OR
+                               (r.timestamp = s.timestamp AND
+                                (r.signal_type != s.signal_type OR r.pnl_pct != s.pnl_pct OR
+                                 r.mode != s.mode OR r.confidence != s.confidence)))
+                      ))
+                    ORDER BY s.pnl_pct DESC, s.timestamp DESC, s.id DESC
                     """.trimIndent(),
-                    listOf(now, instanceId)
+                    listOf(now, instanceId, instanceId, now, now, now, now, now)
                 )
 
                 if (result.success) {
@@ -3101,62 +3197,28 @@ object CollectiveLearning {
         }
     }
 
-    suspend fun acknowledgeSignal(signalId: Long) {
-        if (!isEnabled()) return
-
-        withContext(Dispatchers.IO) {
-            try {
-                client!!.execute(
-                    "UPDATE network_signals SET ack_count = ack_count + 1 WHERE id = ?",
-                    listOf(signalId)
-                )
-            } catch (_: Exception) {
-            }
-        }
-    }
-
-    suspend fun getNetworkBoostForMint(mint: String): Int {
-        if (!isEnabled()) return 0
+    suspend fun acknowledgeSignal(signalId: Long): Boolean {
+        if (!isEnabled() || signalId <= 0L) return false
 
         return withContext(Dispatchers.IO) {
             try {
                 val now = System.currentTimeMillis()
-
-                val result = client!!.query(
-                    """
-                    SELECT signal_type, pnl_pct, ack_count
-                    FROM network_signals
-                    WHERE mint = ? AND expires_at > ?
-                    ORDER BY pnl_pct DESC
-                    LIMIT 1
-                    """.trimIndent(),
-                    listOf(mint, now)
+                val result = client!!.execute(
+                    """UPDATE network_signals SET ack_count = ack_count + 1
+                       WHERE id = ? AND broadcaster_id != ? AND timestamp > 0 AND timestamp <= ?
+                         AND expires_at > ? AND mode = 'PAPER'""",
+                    listOf(signalId, instanceId, now, now)
                 )
-
-                if (result.success && result.rows.isNotEmpty()) {
-                    val row = result.rows[0]
-                    val signalType = parseString(row["signal_type"])
-                    val pnlPct = parseDouble(row["pnl_pct"])
-                    val ackCount = parseInt(row["ack_count"])
-
-                    when {
-                        signalType == "MEGA_WINNER" -> 20 + (ackCount * 2).coerceAtMost(10)
-                        signalType == "HOT_TOKEN" -> 12 + (ackCount * 2).coerceAtMost(8)
-                        signalType == "AVOID" -> -15
-                        pnlPct > 30.0 -> 15
-                        pnlPct > 15.0 -> 10
-                        pnlPct > 5.0 -> 5
-                        pnlPct < -10.0 -> -10
-                        else -> 0
-                    }
-                } else {
-                    0
-                }
+                result.success && result.rowsAffected == 1
             } catch (_: Exception) {
-                0
+                false
             }
         }
     }
+
+    /** Keep binary callers neutral. Acknowledgements are neither receipts nor independent witnesses. */
+    @Deprecated("Use timestamped observations for research only")
+    suspend fun getNetworkBoostForMint(mint: String): Int = 0
 
     suspend fun cleanupExpiredSignals() {
         if (!isEnabled()) return
@@ -3336,16 +3398,18 @@ object CollectiveLearning {
         // still async, even though defaults/config credentials exist. That hid the
         // real issue and made Hive Mind look disabled. Check config separately.
         val configuredByPrefs = isConfigured()
-        val connected = isInitialized && client != null
-        val tursoConfigured = configuredByPrefs || client != null
+        val connected = isEnabled() && downloadState == "Downloads verified"
+        val tursoConfigured = configuredByPrefs
 
         val message = when {
+            !sharingEnabled8077() -> "Hive disabled or configuration unavailable"
             !tursoConfigured -> "Turso credentials missing - LOCAL ONLY mode"
+            isEnabled() && !connected -> downloadState
             !connected -> "Turso configured but not connected - reconnect pending"
             lastSyncTime == 0L -> "Connected but never synced"
             else -> {
                 val ago = (System.currentTimeMillis() - lastSyncTime) / 60000L
-                "Connected | Last sync: ${ago}m ago"
+                "Last verified download: ${ago}m ago"
             }
         }
 
@@ -3364,7 +3428,7 @@ object CollectiveLearning {
     }
 
     suspend fun forceSyncNow(): String {
-        if (!isEnabled()) {
+        run {
             val reconnected = try { ensureConnected(force = true) } catch (e: Throwable) {
                 lastInitError = describeThrowable7692(e)
                 false
@@ -3386,7 +3450,7 @@ Last init error: ${lastInitError.ifBlank { "none captured" }}
             val beforePatterns = cachedPatterns.size
             val uploadedPatterns = uploadLocalPatternAggregates()
 
-            downloadAll()
+            if (!downloadAll()) return "SYNC INCOMPLETE — $downloadState"
             try { com.lifecyclebot.v3.scoring.CollectiveIntelligenceAI.refresh() } catch (_: Throwable) {}
 
             val afterBlacklist = cachedBlacklist.size
@@ -3396,7 +3460,7 @@ Last init error: ${lastInitError.ifBlank { "none captured" }}
             val patternDelta = afterPatterns - beforePatterns
 
             val sb = StringBuilder()
-            sb.append("SYNC COMPLETE\n")
+            sb.append("FIVE DOWNLOADS COMPLETE\n")
             sb.append("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n")
             sb.append("Instance: ").append(instanceId).append('\n')
             sb.append("Blacklist: ").append(afterBlacklist).append(" (+").append(blacklistDelta).append(" new)\n")
@@ -3410,10 +3474,8 @@ Last init error: ${lastInitError.ifBlank { "none captured" }}
     }
 
     suspend fun runDiagnostics(): String {
-        if (!isEnabled()) {
-            try { ensureConnected(force = true) } catch (e: Throwable) { lastInitError = describeThrowable7692(e) }
-        }
-        if (!isEnabled()) {
+        val verified = try { ensureConnected(force = true) } catch (e: Exception) { lastInitError = describeThrowable7692(e); false }
+        if (!verified || !isEnabled()) {
             val cfg = try { appContext?.let { ConfigStore.load(it) } } catch (_: Throwable) { null }
             return """
 COLLECTIVE DIAGNOSTICS FAILED

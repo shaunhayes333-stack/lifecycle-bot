@@ -41,6 +41,9 @@ object HiveRunnerRows8862 {
     private var loaded = false
     private var sharedToBornMs = 0L
     private var pullMs = 0L
+    private var sharedMint = ""
+    private var pullMint = ""
+    private val syncing = java.util.concurrent.atomic.AtomicBoolean()
     @Volatile private var otherInstalls = -1
     private val sent = AtomicLong(); private val pulled = AtomicLong(); private val taken = AtomicLong(); private val refused = AtomicLong()
     private val syncs = AtomicLong(); private val failed = AtomicLong()
@@ -53,7 +56,7 @@ object HiveRunnerRows8862 {
         val parts = s?.split(',') ?: return null
         if (parts.size != n) return null
         val out = DoubleArray(n)
-        for (i in 0 until n) out[i] = parts[i].trim().let { if (it == "NaN") Double.NaN else it.toDoubleOrNull() ?: return null }
+        for (i in 0 until n) out[i] = parts[i].trim().let { if (it == "NaN") Double.NaN else it.toDoubleOrNull()?.takeIf { x -> x.isFinite() } ?: return null }
         return out
     }
 
@@ -64,11 +67,12 @@ object HiveRunnerRows8862 {
     fun rowOf8862(row: Map<String, Any?>, nowMs: Long): RunnerModel8861.Row? {
         fun num(k: String): Double? = row[k]?.toString()?.toDoubleOrNull()
         val mint = row["mint"]?.toString().orEmpty()
-        val born = num("born")?.toLong() ?: return null
+        val born = row["born"]?.toString()?.toLongOrNull() ?: return null
         val net = num("net") ?: return null
         val x = decodeX8862(row["x"]?.toString(), RunnerModel8861.FEATURES_8861.size) ?: return null
         if (mint.length !in 32..44 || !net.isFinite() || net < NET_FLOOR_PCT_8862 || born <= 0L || born > nowMs || nowMs - born > MAX_ROW_AGE_MS_8862) return null
-        return RunnerModel8861.Row(mint, born, x, (num("doubled") ?: 0.0) >= 0.5, net, (num("past") ?: 0.0) >= 0.5, mine = false)
+        fun bit(k: String) = when (num(k)) { 1.0 -> true; 0.0 -> false; else -> null }
+        return RunnerModel8861.Row(mint, born, x, bit("doubled") ?: return null, net, bit("past") ?: return null, mine = false)
     }
 
     private fun file(): File? = AATEApp.appContextOrNull()?.filesDir?.let { File(it, FILE) }
@@ -79,16 +83,23 @@ object HiveRunnerRows8862 {
         try {
             val p = file()?.takeIf { it.isFile }?.readText()?.trim()?.split('|') ?: return
             sharedToBornMs = p.getOrNull(0)?.toLongOrNull() ?: 0L; pullMs = p.getOrNull(1)?.toLongOrNull() ?: 0L
+            sharedMint = p.getOrNull(2).orEmpty()
+            pullMint = p.getOrNull(3).orEmpty()
         } catch (_: Throwable) {}
     }
 
-    private fun save() { try { file()?.writeText("$sharedToBornMs|$pullMs") } catch (_: Throwable) {} }
+    private fun save() {
+        val path = checkNotNull(file())
+        val tmp = File(path.parentFile, path.name + ".tmp")
+        tmp.writeText("$sharedToBornMs|$pullMs|$sharedMint|$pullMint")
+        check(tmp.renameTo(path))
+    }
 
     private suspend fun ensureTables(client: com.lifecyclebot.collective.TursoClient) {
         if (tablesReady) return
-        client.execute("CREATE TABLE IF NOT EXISTS $ROWS_TABLE_8862 (mint TEXT PRIMARY KEY, born INTEGER, x TEXT, doubled INTEGER, net REAL, past INTEGER, updated_ms INTEGER, instance TEXT, build TEXT)")
-        client.execute("CREATE INDEX IF NOT EXISTS ${ROWS_TABLE_8862}_upd ON $ROWS_TABLE_8862(updated_ms)")
-        client.execute("CREATE TABLE IF NOT EXISTS $INSTALLS_TABLE_8862 (instance TEXT PRIMARY KEY, build TEXT, updated_ms INTEGER)")
+        check(client.execute("CREATE TABLE IF NOT EXISTS $ROWS_TABLE_8862 (mint TEXT PRIMARY KEY, born INTEGER, x TEXT, doubled INTEGER, net REAL, past INTEGER, updated_ms INTEGER, instance TEXT, build TEXT)").success)
+        check(client.execute("CREATE INDEX IF NOT EXISTS ${ROWS_TABLE_8862}_upd ON $ROWS_TABLE_8862(updated_ms)").success)
+        check(client.execute("CREATE TABLE IF NOT EXISTS $INSTALLS_TABLE_8862 (instance TEXT PRIMARY KEY, build TEXT, updated_ms INTEGER)").success)
         tablesReady = true
     }
 
@@ -97,41 +108,47 @@ object HiveRunnerRows8862 {
 
     /** HiveEdge8000.sync8000 (every ~10 minutes): mark this install, send its own new rows, take the rows of launches it did not grade. */
     suspend fun sync8862(client: com.lifecyclebot.collective.TursoClient, instanceId: String, nowMs: Long = System.currentTimeMillis()) {
-        if (instanceId.isBlank()) return
+        if (instanceId.isBlank() || !syncing.compareAndSet(false, true)) return
         syncs.incrementAndGet()
         try {
             ensureTables(client)
             val build = try { com.lifecyclebot.BuildConfig.VERSION_NAME } catch (_: Throwable) { "?" }
-            client.execute("INSERT INTO $INSTALLS_TABLE_8862 (instance, build, updated_ms) VALUES (?, ?, ?) " +
-                "ON CONFLICT(instance) DO UPDATE SET build = excluded.build, updated_ms = excluded.updated_ms", listOf<Any?>(instanceId, build, nowMs))
+            check(client.execute("INSERT INTO $INSTALLS_TABLE_8862 (instance, build, updated_ms) VALUES (?, ?, ?) " +
+                "ON CONFLICT(instance) DO UPDATE SET build = excluded.build, updated_ms = excluded.updated_ms", listOf<Any?>(instanceId, build, nowMs)).success)
             val census = client.query("SELECT COUNT(*) AS n FROM $INSTALLS_TABLE_8862 WHERE updated_ms > ? AND instance != ?", listOf<Any?>(nowMs - ACTIVE_MS, instanceId))
-            if (census.success) otherInstalls = census.rows.firstOrNull()?.get("n")?.toString()?.toDoubleOrNull()?.toInt() ?: otherInstalls
-            var (sharedTo, lastPull) = marks()
+            otherInstalls = -1
+            check(census.success)
+            otherInstalls = checkNotNull(census.rows.singleOrNull()?.get("n")?.toString()?.toIntOrNull())
+            val (sharedTo, lastPull) = marks()
             // this install's own rows, oldest first; the first install to grade a launch keeps its row
-            val own = RunnerModel8861.ownRowsAfter8862(sharedTo, SEND_BATCH * 5)
+            val own = RunnerModel8861.ownRowsAfter8862(sharedTo, SEND_BATCH * 5, sharedMint)
             for (chunk in own.chunked(SEND_BATCH)) {
                 val stmts = chunk.map { r ->
                     "INSERT OR IGNORE INTO $ROWS_TABLE_8862 (mint, born, x, doubled, net, past, updated_ms, instance, build) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)" to
                         listOf<Any?>(r.mint, r.bornMs, encodeX8862(r.x), if (r.doubled) 1 else 0, r.net, if (r.pastHour) 1 else 0, nowMs, instanceId, build)
                 }
-                if (!(try { client.batch(stmts).all { it.success } } catch (_: Throwable) { false })) break
-                sent.addAndGet(chunk.size.toLong()); sharedTo = chunk.last().bornMs
+                val results = client.batch(stmts)
+                check(results.size == chunk.size && results.all { it.success })
+                sharedToBornMs = chunk.last().bornMs
+                sharedMint = chunk.last().mint
+                save()
+                sent.addAndGet(chunk.size.toLong())
             }
-            // the rows of launches another install graded
-            val res = client.query("SELECT mint, born, x, doubled, net, past, updated_ms FROM $ROWS_TABLE_8862 WHERE updated_ms > ? AND instance != ? ORDER BY updated_ms LIMIT $PULL_LIMIT",
-                listOf<Any?>(lastPull, instanceId))
-            if (res.success) {
-                val got = ArrayList<RunnerModel8861.Row>(res.rows.size)
-                for (row in res.rows) {
-                    lastPull = maxOf(lastPull, row["updated_ms"]?.toString()?.toDoubleOrNull()?.toLong() ?: 0L)
-                    val r = rowOf8862(row, nowMs)
-                    if (r == null) refused.incrementAndGet() else got.add(r)
-                }
-                pulled.addAndGet(res.rows.size.toLong())
-                taken.addAndGet(RunnerModel8861.offerHive8862(got).toLong())
-            }
-            synchronized(this) { sharedToBornMs = sharedTo; pullMs = lastPull; save() }
+            val room = RunnerModel8861.hiveRoom8862()
+            if (room == 0) return
+            val res = client.query("SELECT mint, born, x, doubled, net, past, updated_ms FROM $ROWS_TABLE_8862 WHERE (updated_ms, mint) > (?, ?) AND updated_ms <= ? AND instance != ? ORDER BY updated_ms, mint LIMIT ?",
+                listOf<Any?>(lastPull, pullMint, nowMs, instanceId, minOf(room, PULL_LIMIT)))
+            check(res.success)
+            val last = res.rows.lastOrNull()?.let { HiveCursor.after(it, "mint") } ?: return
+            val got = res.rows.mapNotNull { rowOf8862(it, nowMs) }
+            refused.addAndGet((res.rows.size - got.size).toLong())
+            taken.addAndGet(RunnerModel8861.offerHive8862(got).toLong())
+            pulled.addAndGet(res.rows.size.toLong())
+            pullMs = last.ms
+            pullMint = last.key
+            save()
         } catch (_: Throwable) { failed.incrementAndGet() }
+        finally { syncing.set(false) }
     }
 
     fun statusLine8862(): String = "hiveRunnerRows8862[otherInstalls7d=${if (otherInstalls < 0) "unread" else otherInstalls.toString()} " +
