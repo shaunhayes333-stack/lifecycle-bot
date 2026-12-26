@@ -740,6 +740,7 @@ class SolanaWallet(privateKeyB58: String, val rpcUrl: String) {
     /** One scheduled read per unresolved signature; waiting consumes no worker thread. */
     fun scheduleResolve8085(sig: String, recovered: Boolean = false) {
         if (!resolving8085.add(sig)) return
+        val firstLook9742 = System.currentTimeMillis()
         fun enqueue(delaySeconds: Long) {
             try {
                 resolver8085.schedule({
@@ -758,7 +759,7 @@ class SolanaWallet(privateKeyB58: String, val rpcUrl: String) {
                     } catch (_: Exception) {
                         // A failed read is UNKNOWN, not expiry. Preserve identity and try again.
                     }
-                    if (e.unresolved) enqueue(15L) else resolving8085.remove(sig)
+                    if (e.unresolved) enqueue(UnlandedSend9727.nextLookS9742(e.side, System.currentTimeMillis() - firstLook9742)) else resolving8085.remove(sig)
                 }, delaySeconds, TimeUnit.SECONDS)
             } catch (_: java.util.concurrent.RejectedExecutionException) { resolving8085.remove(sig) }
         }
@@ -1239,6 +1240,35 @@ class SolanaWallet(privateKeyB58: String, val rpcUrl: String) {
     internal fun boundedTradeRead9292(method: String, params: JSONArray, budgetMs: Long): JSONObject? {
         if (budgetMs < 1L) return null
         return hedged9258(method, params, budgetMs.coerceAtMost(TRADE_BUDGET_MS_9258))?.first
+    }
+
+    /** V5.0.9742 — the confirmed transaction [signature], jsonParsed, from the first RPC that has it; null when none has it yet. */
+    internal fun confirmedTransaction9742(signature: String): JSONObject? = firstResult9742("getTransaction",
+        JSONArray().put(signature).put(JSONObject().put("encoding", "jsonParsed").put("commitment", "confirmed")
+            .put("maxSupportedTransactionVersion", ChainLaunchFeed8179.MARKET_TX_VERSION_9101)), TxRead9742.HEDGE_MS_9742)
+
+    /** V5.0.9742 — a confirmed recent blockhash from the first RPC that answers; "" when none does in 2.5 s. */
+    internal fun recentBlockhash9742(): String =
+        firstResult9742("getLatestBlockhash", JSONArray().put(JSONObject().put("commitment", "confirmed")), TxRead9742.BLOCKHASH_HEDGE_MS_9742)
+            ?.optJSONObject("value")?.optString("blockhash").orEmpty()
+
+    /** The first JSON object any of three RPCs returns as [method]'s result, each asked [hedgeMs] after the one before. */
+    private fun firstResult9742(method: String, params: JSONArray, hedgeMs: Long): JSONObject? {
+        val endpoints = com.lifecyclebot.engine.RuntimeProviderAuthority6685.rpcCandidates(rpcUrl).take(3)
+        if (endpoints.isEmpty()) return null
+        val body = JSONObject().put("jsonrpc", "2.0").put("id", idGen.getAndIncrement()).put("method", method).put("params", params).toString()
+        return TxRead9742.first<JSONObject>(endpoints.size, hedgeMs, TxRead9742.BUDGET_MS_9742) { i, done ->
+            val call = tradeHttp9258.newCall(Request.Builder().url(endpoints[i]).header("Content-Type", "application/json")
+                .header(com.lifecyclebot.network.HostCircuitInterceptor.PROBE_HEADER_6976, "1").post(body.toRequestBody(JSON_MT)).build())
+            call.enqueue(object : okhttp3.Callback {
+                override fun onFailure(call: okhttp3.Call, e: java.io.IOException) { done(null) }
+                override fun onResponse(call: okhttp3.Call, response: okhttp3.Response) {
+                    done(try { response.use { r -> if (r.code == 200) r.body?.string() else null }?.let { JSONObject(it).optJSONObject("result") } }
+                         catch (_: Exception) { null })
+                }
+            })
+            TxRead9742.Started { call.cancel() }
+        }
     }
 
     private fun hedged9258(method: String, params: JSONArray, budgetMs: Long = TRADE_BUDGET_MS_9258): Pair<JSONObject, Int>? {

@@ -14,6 +14,10 @@ class Aate6614MemeTraderOnlyAcceptanceTest {
 
     @Test fun every_enabled_specialist_can_seal_its_own_immutable_election() {
         LaneExecutionCoordinator.resetForTests()
+        // V5.0.9742 — candidateVersionFor counts 30 s of the wall clock. Asked across the edge of one, the second request is a new
+        // candidate and not a rewrite of the first (CI, 26 Dec 2026, 07:53:00.1). Start clear of the edge; the assertions are the same.
+        val leftMs = 30_000L - System.currentTimeMillis() % 30_000L
+        if (leftMs < 8_000L) Thread.sleep(leftMs + 50L)
         desks.forEachIndexed { i, lane ->
             val mint = "M6614_${lane}_${System.nanoTime()}_$i"
             val elected = LaneExecutionCoordinator.canRequestExecution(mint, lane)

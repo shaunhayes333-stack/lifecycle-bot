@@ -120,6 +120,31 @@ object TradeVerifier {
     // Public verifier API
     // ─────────────────────────────────────────────────────────────────────
 
+    /** V5.0.9742 — one look at a confirmed buy: its receipt when the chain shows the tokens arrived, else null. Never waits. */
+    internal fun lookOnce9742(wallet: SolanaWallet, sig: String, mint: String): BuyResult? = try {
+        wallet.confirmedTransaction9742(sig)?.let { parseTransactionForOwner(it, wallet.publicKeyB58, mint, sig) }
+            ?.takeIf { it.metaErr == null }?.let { landedBuy9742(it, sig, mint) }
+    } catch (_: Exception) { null }
+
+    /** The receipt of a buy whose tokens arrived, with its one-time records; null when this transaction brought none. */
+    private fun landedBuy9742(parsed: TxParse, sig: String, mint: String): BuyResult? {
+        val rawDelta = parsed.rawAfter - parsed.rawBefore
+        if (rawDelta <= BigInteger.ZERO) return null
+        val ui = if (parsed.decimals > 0) {
+            rawDelta.toBigDecimal().movePointLeft(parsed.decimals).toDouble()
+        } else rawDelta.toDouble()
+        // V5.0.7928 — the rent of a token account this buy opened is a deposit
+        // (RentReclaimer7927 takes it back), not a price paid for the tokens: it
+        // inflated every live entry basis by ~4.6% on a 0.044 SOL position.
+        val solSpent = buySolSpent7928(parsed.solBefore, parsed.solAfter, parsed.ataRentLamports)
+        try { CostMeter8151.noteLeg8151(parsed.feeLamports, parsed.ataRentLamports, 0L); CostMeter8151.noteTicket8151(solSpent / 1e9) } catch (_: Throwable) {}  // V5.0.8151
+        try { RealisedSlip8418.noteBuyFill8418(mint, rawDelta, solSpent, parsed.feeLamports) } catch (_: Throwable) {}  // V5.0.8418 — fill vs quote
+        try { com.lifecyclebot.engine.truth.HeardClock9075.filled9080(mint, System.currentTimeMillis()) } catch (_: Throwable) {}  // V5.0.9080 — decision -> fill
+        try { com.lifecyclebot.engine.truth.RunnerCapture8017.noteFill9417(mint, solSpent / 1e9, ui, System.currentTimeMillis()) } catch (_: Throwable) {}  // V5.0.9417 — the runner table's entry
+        WalletAccountCache.bustNow()
+        return BuyResult(Outcome.LANDED, sig, mint, rawDelta, ui, parsed.decimals, solSpent, parsed.solBefore, parsed.solAfter, parsed.feeLamports, null, parsed.ataRentLamports)
+    }
+
     /**
      * Verify a buy by tx-parse. Polls getSignatureStatuses then getTransaction
      * with exponential backoff up to [timeoutMs]. Spec item 1.
@@ -146,22 +171,7 @@ object TradeVerifier {
                     try { CostMeter8151.noteFailedLeg8151(parsed.feeLamports) } catch (_: Throwable) {}  // V5.0.8151 — a failed tx still paid
                     return BuyResult(Outcome.FAILED_CONFIRMED, sig, mint, BigInteger.ZERO, 0.0, parsed.decimals, 0L, parsed.solBefore, parsed.solAfter, parsed.feeLamports, parsed.metaErr)
                 }
-                val rawDelta = parsed.rawAfter - parsed.rawBefore
-                if (rawDelta > BigInteger.ZERO) {
-                    val ui = if (parsed.decimals > 0) {
-                        rawDelta.toBigDecimal().movePointLeft(parsed.decimals).toDouble()
-                    } else rawDelta.toDouble()
-                    // V5.0.7928 — the rent of a token account this buy opened is a deposit
-                    // (RentReclaimer7927 takes it back), not a price paid for the tokens: it
-                    // inflated every live entry basis by ~4.6% on a 0.044 SOL position.
-                    val solSpent = buySolSpent7928(parsed.solBefore, parsed.solAfter, parsed.ataRentLamports)
-                    try { CostMeter8151.noteLeg8151(parsed.feeLamports, parsed.ataRentLamports, 0L); CostMeter8151.noteTicket8151(solSpent / 1e9) } catch (_: Throwable) {}  // V5.0.8151
-                    try { RealisedSlip8418.noteBuyFill8418(mint, rawDelta, solSpent, parsed.feeLamports) } catch (_: Throwable) {}  // V5.0.8418 — fill vs quote
-                    try { com.lifecyclebot.engine.truth.HeardClock9075.filled9080(mint, System.currentTimeMillis()) } catch (_: Throwable) {}  // V5.0.9080 — decision -> fill
-                    try { com.lifecyclebot.engine.truth.RunnerCapture8017.noteFill9417(mint, solSpent / 1e9, ui, System.currentTimeMillis()) } catch (_: Throwable) {}  // V5.0.9417 — the runner table's entry
-                    WalletAccountCache.bustNow()
-                    return BuyResult(Outcome.LANDED, sig, mint, rawDelta, ui, parsed.decimals, solSpent, parsed.solBefore, parsed.solAfter, parsed.feeLamports, null, parsed.ataRentLamports)
-                }
+                landedBuy9742(parsed, sig, mint)?.let { return it }
                 // tx confirmed err==null but ZERO token delta for our owner — could be a non-direct route.
                 // Treat as INCONCLUSIVE_PENDING and let reconciler retry; never declare phantom on this alone.
                 lastTxErr = null
@@ -337,8 +347,9 @@ object TradeVerifier {
                     .put("encoding", "jsonParsed")
                     .put("commitment", "confirmed")
                     .put("maxSupportedTransactionVersion", com.lifecyclebot.network.ChainLaunchFeed8179.MARKET_TX_VERSION_9101))
-            val resp = wallet.rpcCall("getTransaction", params)
-            val result = resp.optJSONObject("result") ?: return null
+            // V5.0.9742 — the RPCs are asked beside each other first (2.5 s at most); the ladder, up to 25 s a node, only after.
+            val result = wallet.confirmedTransaction9742(sig)
+                ?: wallet.rpcCall("getTransaction", params).optJSONObject("result") ?: return null
             parseTransactionForOwner(result, wallet.publicKeyB58, mint, sig)
         } catch (e: Throwable) {
             ErrorLogger.debug(TAG, "parseTxForOwner($sig, $mint) failed: ${e.message?.take(60)}")

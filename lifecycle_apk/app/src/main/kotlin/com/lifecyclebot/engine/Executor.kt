@@ -2561,7 +2561,12 @@ class Executor(
             LiveTradeLogStore.log(sellTradeKey, ts.mint, ts.symbol, "SELL", LiveTradeLogStore.Phase.SELL_TX_BUILT,
                 "Tx built | router=${proof.ROUTE_9206} [$labelTag] | slip=${slipPct}% | size=$tokenUnits | minSol=${b.minSol}lam", traderTag = traderTag)
             val tx = PumpLanding8288.freshen8288(wallet, built.txBase64, "SELL")
-            if (tx == built.txBase64) { proof.inc9117("fallback"); proof.noteSellMiss9206(ts.mint, noRoute = false); return null }   // no blockhash of ours: not sent
+            if (tx == built.txBase64) {   // no blockhash of ours: not sent. V5.0.9742 — that says nothing about the route: offered again in 2 s, was held off for 60 s
+                proof.inc9117("fallback"); proof.inc9117("sellNoBlockhash9742"); proof.noteSellUnanswered9729(ts.mint)
+                LiveTradeLogStore.log(sellTradeKey, ts.mint, ts.symbol, "SELL", LiveTradeLogStore.Phase.SELL_ROUTE_SKIPPED,
+                    "${proof.ROUTE_9206} [$labelTag] no blockhash in time — the quoted routes sell", traderTag = traderTag)
+                return null
+            }
             if (proof.mustSimulateSell9206()) {
                 val simErr = CostMeter8151.simulateBounded9421(CostMeter8151.SELL_SIM_BUDGET_MS_9421) { jupiter.simulateSwap(tx, wallet.rpcUrl) }   // V5.0.9421 — bounded
                 if (simErr != null && !CostTrim8151.simDefiniteReject8151(simErr)) {   // the simulator did not answer: unproven, so not sent
@@ -15666,6 +15671,7 @@ class Executor(
     private fun capitalRotation7948(ts: TokenState, currentPrice: Double, posAgeMs: Long, wallet: SolanaWallet?, walletSol: Double): Boolean {
         val p = ts.position
         if (p.isPaperPosition || !p.isOpen || p.qtyToken <= 0.0 || currentPrice <= 0.0) return false
+        if (wallet != null) PumpLanding8288.keepWarm9742(wallet)   // V5.0.9742 — this pass sees every held live coin: its sale has a blockhash at hand
         if (opportunityRotation8098(ts, wallet, walletSol)) return true  // V5.0.8098 — a full lane, a better trade waiting
         val solUsd = try { WalletManager.lastKnownSolPrice } catch (_: Throwable) { 0.0 }
         if (!solUsd.isFinite() || solUsd <= 0.0) return false
@@ -15834,6 +15840,120 @@ class Executor(
 
     /** V5.0.7708 — last RECOVERED_DUST_LIQUIDATION_7708 attempt per mint. */
     private val recoveredDustSellAt7708 = java.util.concurrent.ConcurrentHashMap<String, Long>()
+
+    /** V5.0.9742 — what a confirmed buy's token arrival looked like: the chain proof, the quantity, and why there is none. */
+    private class Arrival9742(val proof: com.lifecyclebot.engine.sell.BalanceProof?, val qty: Double, val rpcError: Boolean, val parsedZero: Boolean)
+
+    /** V5.0.9742 — the receipt read since the confirmation is the proof. Only without one does the older poll below run (moved from liveBuyBody9574, unchanged). */
+    private fun landedArrival9742(receipt: TradeVerifier.BuyResult?, verifyWallet: SolanaWallet, verifySig: String, verifyMint: String,
+                                  verifySymbol: String, verifyTradeKey: String, maxPolls: Int, pollIntervalMs: Long): Arrival9742 {
+        if (receipt != null) {
+            LiveTradeLogStore.log(verifyTradeKey, verifyMint, verifySymbol, "BUY", LiveTradeLogStore.Phase.BUY_VERIFY_POLL,
+                "RECEIPT_9742 qty=${receipt.uiTokenDelta} raw=${receipt.rawTokenDelta}", tokenAmount = receipt.uiTokenDelta, traderTag = "MEME")
+            return Arrival9742(com.lifecyclebot.engine.sell.BalanceProof(
+                mint = verifyMint, owner = verifyWallet.publicKeyB58, ata = null, amountRaw = receipt.rawTokenDelta, decimals = receipt.decimals,
+                source = com.lifecyclebot.engine.sell.BalanceProofSource.TX_META_OWNER_DELTA, authoritative = receipt.rawTokenDelta.signum() > 0,
+                observedAtMs = System.currentTimeMillis(), signature = verifySig), receipt.uiTokenDelta, rpcError = false, parsedZero = false)
+        }
+        var verifiedQty = 0.0
+        var verifiedProof: com.lifecyclebot.engine.sell.BalanceProof? = null
+        var anyRpcError = false
+        var sigParseConfirmedZero = false  // V5.9.265: only TRUE phantom if tx parse explicitly says 0
+        // V5.9.750 — extended verify window. Operator screenshots
+        // 23:36 show multiple live buys reaching BUY_CONFIRMED (tx
+        // mined on-chain) but never reaching BUY_VERIFIED_LANDED.
+        // Tokens DID arrive in the host wallet (Phantom screenshot
+        // confirms Fartcoin / 8hPe…pump / 8RT6…TdhL / CwhP…vWdN
+        // all present), so the failure mode is RPC indexer lag
+        // beyond the original 30s window (5 polls × 6s). pump.fun
+        // mints in particular hit indexer lag past 45s during hot
+        // scanner storms, AND Helius rate-limit responses cause
+        // tx-parse fallback to fail too. Extend to 10 polls × 6s
+        // = 60s. Still well under the 90s periodic reconciler so
+        // the safety net stays consistent. If verify still fails,
+        // the position stays pendingVerify and the V5.9.748
+        // RECONCILE-PROMOTE path picks it up at the next 90s tick.
+        for (pollNum in 1..maxPolls) {
+            try {
+                // V5.0.8009 — the tx is already confirmed: the first proof read goes at 1.5 s, not 6 s.
+                Thread.sleep(if (pollNum == 1) 1_500L else pollIntervalMs)
+
+                // V5.9.265 — AUTHORITATIVE sig-based verification first.
+                // Jupiter Ultra/RFQ swaps deliver tokens but
+                // getTokenAccountsByOwner is often stale for 30+s after
+                // confirmation. The forensics tile proved real tokens
+                // were landing while the ATA poll returned 0. We now
+                // parse postTokenBalances from the tx itself — that's
+                // the on-chain ground truth, no indexer lag.
+                val ownerDeltaProof = try {
+                    com.lifecyclebot.engine.sell.SellAmountAuthority.txMetaOwnerDeltaProof(
+                        mint = verifyMint,
+                        owner = verifyWallet.publicKeyB58,
+                        wallet = verifyWallet,
+                        sig = verifySig,
+                    )
+                } catch (_: Exception) { null }
+                if (ownerDeltaProof != null && ownerDeltaProof.amountRaw.signum() > 0) {
+                    verifiedProof = ownerDeltaProof
+                    verifiedQty = try { java.math.BigDecimal(ownerDeltaProof.amountRaw).movePointLeft(ownerDeltaProof.decimals).toDouble() } catch (_: Throwable) { 0.0 }
+                    LiveTradeLogStore.log(
+                        verifyTradeKey, verifyMint, verifySymbol, "BUY",
+                        LiveTradeLogStore.Phase.BUY_VERIFY_POLL,
+                        "Poll $pollNum/$maxPolls — OWNER_DELTA_PROOF qty=${verifiedQty} raw=${ownerDeltaProof.amountRaw}",
+                        tokenAmount = verifiedQty, traderTag = "MEME",
+                    )
+                    break
+                }
+                val genericSigQty = try { verifyWallet.getTokenAmountFromSig(verifySig, verifyMint) } catch (_: Exception) { null }
+                if (genericSigQty != null && genericSigQty == 0.0) sigParseConfirmedZero = true
+                if (genericSigQty != null && genericSigQty > 0.0) {
+                    try { com.lifecyclebot.engine.ForensicLogger.lifecycle("BALANCE_PROOF_REJECTED", "reason=GENERIC_TX_PARSE_NOT_OWNER_FILTERED mint=${verifyMint.take(10)} sig=${verifySig.take(12)}") } catch (_: Throwable) {}
+                }
+
+                // Fallback: owner token account poll
+                val balances = verifyWallet.getTokenAccountsWithDecimalsBounded()
+                val tokenData = balances[verifyMint]
+                val qty = tokenData?.first ?: 0.0
+                LiveTradeLogStore.log(
+                    verifyTradeKey, verifyMint, verifySymbol, "BUY",
+                    LiveTradeLogStore.Phase.BUY_VERIFY_POLL,
+                    "Poll $pollNum/$maxPolls — wallet qty=${qty.fmt(4)}" +
+                        if (ownerDeltaProof == null) " (owner-delta proof not ready yet)" else "",
+                    tokenAmount = qty, traderTag = "MEME",
+                )
+                if (qty > 0.0) {
+                    verifiedQty = qty
+                    val decimals = tokenData?.second ?: 9
+                    val raw = try { java.math.BigDecimal(qty).movePointRight(decimals).toBigInteger() } catch (_: Throwable) { java.math.BigInteger.ZERO }
+                    verifiedProof = com.lifecyclebot.engine.sell.BalanceProof(
+                        mint = verifyMint,
+                        owner = verifyWallet.publicKeyB58,
+                        ata = null,
+                        amountRaw = raw,
+                        decimals = decimals,
+                        source = com.lifecyclebot.engine.sell.BalanceProofSource.RPC_CONFIRMED_OWNER_TOKEN_ACCOUNT,
+                        authoritative = raw.signum() > 0,
+                        observedAtMs = System.currentTimeMillis(),
+                        signature = null,
+                    )
+                    break
+                }
+            } catch (e: Exception) {
+                anyRpcError = true
+                ErrorLogger.warn(
+                    "Executor",
+                    "⚠️ POST-BUY RPC poll $pollNum/$maxPolls failed for $verifySymbol: ${e.message} — will retry"
+                )
+                LiveTradeLogStore.log(
+                    verifyTradeKey, verifyMint, verifySymbol, "BUY",
+                    LiveTradeLogStore.Phase.BUY_VERIFY_POLL,
+                    "Poll $pollNum/$maxPolls — RPC error: ${e.message?.take(80)}",
+                    traderTag = "MEME",
+                )
+            }
+        }
+        return Arrival9742(verifiedProof, verifiedQty, anyRpcError, sigParseConfirmedZero)
+    }
 
     /**
      * V5.0.7733 §A_THROW_AFTER_THE_SEND_IS_NOT_A_FAILED_BUY.
@@ -20858,7 +20978,7 @@ class Executor(
         }
         var buyTerminalRecorded = false
         // V5.0.7733 — the signature of the transaction this attempt sent, once it exists.
-        var broadcastSig7733: String? = null
+        var broadcastSig7733: String? = null; var landedRead9742: com.lifecyclebot.engine.truth.LandedBuy9742.Read? = null
         val submission8397 = BuySubmissionReceipt8397(recoveredLiveAttemptId).also { it.bindReservation9527(liveReservation9527) }
         fun buyAttemptTrace4576(stage: String, detail: String = "") {
             try {
@@ -21777,7 +21897,7 @@ class Executor(
                 liveStage("TX_SUBMIT_START", "route=$directVenue7325")
                 // V5.9.495 — PUMP-FIRST landed; skip the entire Jupiter pipeline.
                 sig = directFill7325.first
-                broadcastSig7733 = sig
+                broadcastSig7733 = sig; landedRead9742 = com.lifecyclebot.engine.truth.LandedBuy9742.begin(wallet, sig, ts.mint)   // V5.0.9742
                 qty = directFill7325.second
                 // V5.0.9116 — the wallet spend is confirmed on chain: the one-buy-at-a-time wallet mutex is released NOW, not
                 //    after this buy's token-arrival poll, journal and book work (17:08: CONFIRMED->VERIFY_POLL avg 2.1 s,
@@ -21829,7 +21949,7 @@ class Executor(
                 } catch (_: Throwable) {}
                 liveStage("TX_SUBMIT_START", "route=${q.router}")
                 sig = buySend8085(wallet, ts, tx, useJito, jitoTip, ultraReqId, c, submission8397)
-                broadcastSig7733 = sig
+                broadcastSig7733 = sig; landedRead9742 = com.lifecyclebot.engine.truth.LandedBuy9742.begin(wallet, sig, ts.mint)   // V5.0.9742
                 // V5.0.9116 — the wallet spend is confirmed on chain: the one-buy-at-a-time wallet mutex is released NOW, not
                 //    after this buy's token-arrival poll, journal and book work (17:08: CONFIRMED->VERIFY_POLL avg 2.1 s,
                 //    VERIFY_POLL->VERIFIED_LANDED avg 3.7 s), so the next cleared buy is not deferred behind them.
@@ -21896,7 +22016,7 @@ class Executor(
                     // 6310-corrected inference (with SOL-price units).
                     val buyExplicitDecimals: Int? = try {
                         val fromMeta = getTokenDecimals(ts).takeIf { it >= 0 }
-                        fromMeta ?: wallet.getTokenAccountsWithDecimalsBounded()[ts.mint]?.second?.takeIf { it >= 0 }
+                        fromMeta ?: landedRead9742?.await(2_500L)?.decimals ?: wallet.getTokenAccountsWithDecimalsBounded()[ts.mint]?.second?.takeIf { it >= 0 }
                     } catch (_: Throwable) { null }
                     rawTokenAmountToUiAmount(ts, quote!!.outAmount, solAmount = sol, priceUsd = price, explicitDecimals = buyExplicitDecimals)
                 }
@@ -22249,109 +22369,15 @@ class Executor(
             val verifyTradeSymbol = tradeId.symbol
             val verifyTradeKey = tradeKey
             val verifySig = sig  // V5.9.265: capture sig for authoritative tx-based verification
-            GlobalScope.launch(AppDispatchers.sideEffect) {
+            GlobalScope.launch(com.lifecyclebot.engine.truth.LandedBuy9742.booking) {
                 try { com.lifecyclebot.engine.ForensicLogger.lifecycle("BALANCE_PROOF_START", "mint=${verifyMint.take(10)} symbol=$verifySymbol signature=${verifySig.take(16)} owner=${verifyWallet.publicKeyB58.take(8)}") } catch (_: Throwable) {}
-                var verifiedQty = 0.0
+                val pollIntervalMs = 6_000L; val maxPolls = 10
+                val receipt9742 = landedRead9742?.awaitToEnd()
+                val arrival9742 = landedArrival9742(receipt9742, verifyWallet, verifySig, verifyMint, verifySymbol, verifyTradeKey, maxPolls, pollIntervalMs)
+                var verifiedQty = arrival9742.qty; val verifiedProof = arrival9742.proof
                 var verifiedActualCostSol6486 = sol
                 var verifiedEntryFeeSol6486 = 0.0
-                var verifiedProof: com.lifecyclebot.engine.sell.BalanceProof? = null
-                var anyRpcError = false
-                var sigParseConfirmedZero = false  // V5.9.265: only TRUE phantom if tx parse explicitly says 0
-                // V5.9.750 — extended verify window. Operator screenshots
-                // 23:36 show multiple live buys reaching BUY_CONFIRMED (tx
-                // mined on-chain) but never reaching BUY_VERIFIED_LANDED.
-                // Tokens DID arrive in the host wallet (Phantom screenshot
-                // confirms Fartcoin / 8hPe…pump / 8RT6…TdhL / CwhP…vWdN
-                // all present), so the failure mode is RPC indexer lag
-                // beyond the original 30s window (5 polls × 6s). pump.fun
-                // mints in particular hit indexer lag past 45s during hot
-                // scanner storms, AND Helius rate-limit responses cause
-                // tx-parse fallback to fail too. Extend to 10 polls × 6s
-                // = 60s. Still well under the 90s periodic reconciler so
-                // the safety net stays consistent. If verify still fails,
-                // the position stays pendingVerify and the V5.9.748
-                // RECONCILE-PROMOTE path picks it up at the next 90s tick.
-                val pollIntervalMs = 6_000L
-                val maxPolls = 10
-                for (pollNum in 1..maxPolls) {
-                    try {
-                        // V5.0.8009 — the tx is already confirmed: the first proof read goes at 1.5 s, not 6 s.
-                        Thread.sleep(if (pollNum == 1) 1_500L else pollIntervalMs)
-
-                        // V5.9.265 — AUTHORITATIVE sig-based verification first.
-                        // Jupiter Ultra/RFQ swaps deliver tokens but
-                        // getTokenAccountsByOwner is often stale for 30+s after
-                        // confirmation. The forensics tile proved real tokens
-                        // were landing while the ATA poll returned 0. We now
-                        // parse postTokenBalances from the tx itself — that's
-                        // the on-chain ground truth, no indexer lag.
-                        val ownerDeltaProof = try {
-                            com.lifecyclebot.engine.sell.SellAmountAuthority.txMetaOwnerDeltaProof(
-                                mint = verifyMint,
-                                owner = verifyWallet.publicKeyB58,
-                                wallet = verifyWallet,
-                                sig = verifySig,
-                            )
-                        } catch (_: Exception) { null }
-                        if (ownerDeltaProof != null && ownerDeltaProof.amountRaw.signum() > 0) {
-                            verifiedProof = ownerDeltaProof
-                            verifiedQty = try { java.math.BigDecimal(ownerDeltaProof.amountRaw).movePointLeft(ownerDeltaProof.decimals).toDouble() } catch (_: Throwable) { 0.0 }
-                            LiveTradeLogStore.log(
-                                verifyTradeKey, verifyMint, verifySymbol, "BUY",
-                                LiveTradeLogStore.Phase.BUY_VERIFY_POLL,
-                                "Poll $pollNum/$maxPolls — OWNER_DELTA_PROOF qty=${verifiedQty} raw=${ownerDeltaProof.amountRaw}",
-                                tokenAmount = verifiedQty, traderTag = "MEME",
-                            )
-                            break
-                        }
-                        val genericSigQty = try { verifyWallet.getTokenAmountFromSig(verifySig, verifyMint) } catch (_: Exception) { null }
-                        if (genericSigQty != null && genericSigQty == 0.0) sigParseConfirmedZero = true
-                        if (genericSigQty != null && genericSigQty > 0.0) {
-                            try { com.lifecyclebot.engine.ForensicLogger.lifecycle("BALANCE_PROOF_REJECTED", "reason=GENERIC_TX_PARSE_NOT_OWNER_FILTERED mint=${verifyMint.take(10)} sig=${verifySig.take(12)}") } catch (_: Throwable) {}
-                        }
-
-                        // Fallback: owner token account poll
-                        val balances = verifyWallet.getTokenAccountsWithDecimalsBounded()
-                        val tokenData = balances[verifyMint]
-                        val qty = tokenData?.first ?: 0.0
-                        LiveTradeLogStore.log(
-                            verifyTradeKey, verifyMint, verifySymbol, "BUY",
-                            LiveTradeLogStore.Phase.BUY_VERIFY_POLL,
-                            "Poll $pollNum/$maxPolls — wallet qty=${qty.fmt(4)}" +
-                                if (ownerDeltaProof == null) " (owner-delta proof not ready yet)" else "",
-                            tokenAmount = qty, traderTag = "MEME",
-                        )
-                        if (qty > 0.0) {
-                            verifiedQty = qty
-                            val decimals = tokenData?.second ?: 9
-                            val raw = try { java.math.BigDecimal(qty).movePointRight(decimals).toBigInteger() } catch (_: Throwable) { java.math.BigInteger.ZERO }
-                            verifiedProof = com.lifecyclebot.engine.sell.BalanceProof(
-                                mint = verifyMint,
-                                owner = verifyWallet.publicKeyB58,
-                                ata = null,
-                                amountRaw = raw,
-                                decimals = decimals,
-                                source = com.lifecyclebot.engine.sell.BalanceProofSource.RPC_CONFIRMED_OWNER_TOKEN_ACCOUNT,
-                                authoritative = raw.signum() > 0,
-                                observedAtMs = System.currentTimeMillis(),
-                                signature = null,
-                            )
-                            break
-                        }
-                    } catch (e: Exception) {
-                        anyRpcError = true
-                        ErrorLogger.warn(
-                            "Executor",
-                            "⚠️ POST-BUY RPC poll $pollNum/$maxPolls failed for $verifySymbol: ${e.message} — will retry"
-                        )
-                        LiveTradeLogStore.log(
-                            verifyTradeKey, verifyMint, verifySymbol, "BUY",
-                            LiveTradeLogStore.Phase.BUY_VERIFY_POLL,
-                            "Poll $pollNum/$maxPolls — RPC error: ${e.message?.take(80)}",
-                            traderTag = "MEME",
-                        )
-                    }
-                }
+                val anyRpcError = arrival9742.rpcError; val sigParseConfirmedZero = arrival9742.parsedZero
                 var verifiedCurrentLot9508: () -> Boolean = { false }
                 fun promoteVerifiedLiveBuy(
                     qtyUi: Double,
@@ -22456,7 +22482,7 @@ class Executor(
                 }
 
                 fun completeVerifiedLiveBuyWithProof(candidateProof: com.lifecyclebot.engine.sell.BalanceProof, candidateQtyUi: Double, stage: String): Boolean {
-                    val txTruth6486 = try { TradeVerifier.verifyBuy(verifyWallet, verifySig, verifyMint, timeoutMs = 15_000L) } catch (_: Throwable) { null }
+                    val txTruth6486 = receipt9742 ?: try { TradeVerifier.verifyBuy(verifyWallet, verifySig, verifyMint, timeoutMs = 15_000L) } catch (_: Throwable) { null }
                     if (txTruth6486 == null || txTruth6486.outcome != TradeVerifier.Outcome.LANDED ||
                         txTruth6486.rawTokenDelta.signum() <= 0 || txTruth6486.solSpentLamports <= 0L || txTruth6486.decimals < 0
                     ) {
@@ -22590,6 +22616,7 @@ class Executor(
                         candidateVersion7863 = sealedIntent7835.candidateVersion,
                         committedReceipt9508 = committedReceipt9508,
                     )
+                    com.lifecyclebot.engine.truth.LandedBuy9742.booked(landedRead9742)
                     // APPLIED is recorded before diagnostic hooks. A later logging failure
                     // cannot turn this exact confirmed fill into a mint-latest retry.
                     val canonicalOpen6486 = committedReceipt9508.positionId.isNotBlank()

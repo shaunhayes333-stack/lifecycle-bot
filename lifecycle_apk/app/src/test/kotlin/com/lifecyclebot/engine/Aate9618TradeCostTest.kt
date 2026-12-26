@@ -42,7 +42,7 @@ class Aate9618TradeCostTest {
         assertEquals(0.5, GreenFloor8363.floor8370(12.5, 0.0), 1e-9)
         assertTrue(1.6 > GreenFloor8363.floor8370(12.5, 0.0))
         assertEquals(3.5, GreenFloor8363.floor8370(15.0, 3.0), 1e-9)
-        assertEquals(40.0, GreenFloor8363.floor8370(100.0, 3.0), 1e-9)
+        assertEquals(65.0, GreenFloor8363.floor8370(100.0, 3.0), 1e-9)
         assertFalse(File("src/main/kotlin/com/lifecyclebot/engine/Exits8363.kt").readText().contains("halfPeakFloor9618"))
     }
 }

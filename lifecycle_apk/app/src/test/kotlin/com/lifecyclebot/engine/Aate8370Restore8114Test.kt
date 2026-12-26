@@ -94,12 +94,12 @@ class Aate8370Restore8114Test {
         assertEquals(3.5, GreenFloor8363.rule8337Floor8370(15.0, 3.0), 1e-9)
         assertEquals(30.0, GreenFloor8363.trail8370(100.0), 1e-9)          // 0.65 x 2.0 = 1.3
         assertEquals(160.0, GreenFloor8363.trail8370(300.0), 1e-9)         // 0.65 x 4.0 = 2.6
-        // peak +100 %: max(3a 40 % of 100, trail +30) = +40 %
-        assertEquals(40.0, GreenFloor8363.floor8363(100.0, 3.0), 1e-9)
+        // peak +100 %: max(3a 40 % of 100, trail +30, V5.0.9742 ratchet 65 % of the peak) = +65 %
+        assertEquals(65.0, GreenFloor8363.floor8363(100.0, 3.0), 1e-9)
         // peak +300 %: max(3a +120, trail +160) = +160 %
         assertEquals(160.0, GreenFloor8363.floor8363(300.0, 3.0), 1e-9)
-        // the 3a rule binds when the cost model reads high: +22 % peak, 50 % round trip -> max(min(50.5, 11), 8.8) = +11
-        assertEquals(11.0, GreenFloor8363.floor8363(22.0, 50.0), 1e-9)
+        // the 3a rule binds when the cost model reads high: +22 % peak, 50 % round trip -> max(min(50.5, 11), 8.8) = +11; the 9742 ratchet +14.3
+        assertEquals(14.3, GreenFloor8363.floor8363(22.0, 50.0), 1e-9)
         assertTrue(GreenFloor8363.floor8363(22.0, 50.0) >= 22.0 * 0.4 - 1e-9)
         // under +20 % the 8169 break-even floor; not armed before the peak clears it
         assertEquals(3.5, GreenFloor8363.floor8363(15.0, 3.0), 1e-9)
@@ -110,8 +110,8 @@ class Aate8370Restore8114Test {
         assertFalse(GreenFloor8363.breached8363(161.0, 300.0, 3.0))
         assertTrue(RunnerGrab7967.peakGiveback7980(300.0, 159.0))
         assertFalse(RunnerGrab7967.peakGiveback7980(300.0, 161.0))
-        assertTrue(GreenFloor8363.breached8363(39.0, 100.0, 3.0))
-        assertFalse(GreenFloor8363.breached8363(45.0, 100.0, 3.0))
+        assertTrue(GreenFloor8363.breached8363(64.0, 100.0, 3.0))
+        assertFalse(GreenFloor8363.breached8363(66.0, 100.0, 3.0))
         assertTrue(GreenFloor8363.statusLine8363().contains("rule8370=max(8337_3a,trail35%underPeakPrice)"))
     }
 

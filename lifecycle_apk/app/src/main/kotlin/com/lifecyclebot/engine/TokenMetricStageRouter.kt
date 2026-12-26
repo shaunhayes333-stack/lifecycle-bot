@@ -211,10 +211,11 @@ object TokenMetricStageRouter {
         val peakExhaustion = (currentVsPeak >= 0.88 && runup >= 70.0 &&
             ((bookObserved8464 && (sp >= 52.0 || bp < 52.0)) || hour >= 80.0)) || pumpThenFade7425
         val dumping = acute5m7425 <= -18.0 || (dd >= 24.0 && bookObserved8464 && (bp < 52.0 || sp >= 55.0))
+        val phaseLiq = phaseLiq9742(liq, onActiveCurve8698)   // V5.0.9742 — a curve's depth is not its pool dollars
         val baseStart = (flow == null || flow.active) && ageMin <= 12.0 && runup <= 45.0 && dd <= 18.0 && bp >= 54.0 && sp <= 50.0 &&
-            acute5m7425 > -8.0 && liq >= 3_000.0
-        val midAccum = currentVsPeak in 0.45..0.82 && dd in 8.0..35.0 && bookObserved8464 && bp >= 50.0 && sp <= 54.0 && liq >= 8_000.0
-        val markup = currentVsPeak in 0.68..0.92 && runup in 25.0..120.0 && bp >= 55.0 && sp <= 50.0 && liq >= 6_000.0
+            acute5m7425 > -8.0 && phaseLiq >= 3_000.0
+        val midAccum = currentVsPeak in 0.45..0.82 && dd in 8.0..35.0 && bookObserved8464 && bp >= 50.0 && sp <= 54.0 && phaseLiq >= 8_000.0
+        val markup = currentVsPeak in 0.68..0.92 && runup in 25.0..120.0 && bp >= 55.0 && sp <= 50.0 && phaseLiq >= 6_000.0
         // V5.0.4076 — FRESH_LAUNCH stage. Operator P0: bot starves on
         // pump.fun firehose because the classifier requires price history
         // bands that simply do not exist for age=0-2m tokens. peakPos always
@@ -241,7 +242,7 @@ object TokenMetricStageRouter {
             !dumping && !pumpThenFade7425 &&
             ageMin <= 3.0 && lifecycleEarly7401 &&
             (history9311.validCount < 5 || currentVsPeak >= 0.88) &&
-            liq >= 800.0 && sp <= 65.0 && acute5m7425 > -12.0
+            phaseLiq >= 800.0 && sp <= 65.0 && acute5m7425 > -12.0
         // V5.0.8473 §THE_CHART_NOT_THE_CLOCK — owner: "its not buying or discovering tokens in the right part of the chart /
         // token life cycle". The bands above left the two best entries without a stage: a coin AT its high early in a move
         // (markup needs 8 % under the high, exhaustion +70 %) and a tight base after the first 12 minutes or with an unread
@@ -256,12 +257,12 @@ object TokenMetricStageRouter {
         } catch (_: Throwable) { null }
         val tapeLive8476 = !(try { FlatChart8027.deadTape8476(ts.mint, now) } catch (_: Throwable) { true })
         val chart8473 = chartStage8473(history9311.recentRealCount, bookObserved8464, ageMin, currentVsPeak, runup, dd, bp, sp,
-            acute5m7425, liq, tapeLive = tapeLive8476)
+            acute5m7425, phaseLiq, tapeLive = tapeLive8476)
             ?: shape9727?.let { chartStage8473(it.prints, bookObserved8464, ageMin, it.vsPeak, it.runupPct, it.ddPct, bp, sp,
-                acute5m7425, liq, tapeLive = tapeLive8476) }
+                acute5m7425, phaseLiq, tapeLive = tapeLive8476) }
         // A reported intrawindow rise is a lower bound on run-up, even before five local candles arrive.
         val flowMarkup = current > 0.0 && flow != null && flow.active && flow.buys >= 3 && flow.buyPct >= 55.0 && flow.move > 15.0 && flow.move < 70.0 &&
-            currentVsPeak >= 0.92 && liq >= 6_000.0 && runup < 70.0
+            currentVsPeak >= 0.92 && phaseLiq >= 6_000.0 && runup < 70.0
         val baseAnyAge8473 = chart8473 == Stage.BASE_START
         val breakout8473 = chart8473 == Stage.CONTROLLED_MARKUP || flowMarkup
         // V5.0.8316 — no clean metric stage (bp / chg / shape never arrived): a young coin's OWN executed prints name the
@@ -383,6 +384,16 @@ object TokenMetricStageRouter {
     }
 
     private const val REROUTE_MIN_N_7940 = 50
+
+    /**
+     * Pure (V5.0.9742 §A_CURVE_COIN_HAS_PHASES_TOO): the liquidity a phase test reads. Owner, 26 Dec 2026 19:11: "thete should
+     * never be no setup". The phases ask 3,000 / 6,000 / 8,000 USD (a launch 800), which are pool dollars; a pump.fun coin on
+     * its curve shows only the SOL raised so far, and trades against 30 virtual SOL on top of it (8698). In the phone's own
+     * records of 24-26 December the middle curve coin of its first hour showed 527 USD, and 4,444 of 5,544 with a readable
+     * chart never had a phase in that hour. On an active curve the chart, the buyers and the clock name the phase; what the
+     * depth costs stays with the cost and impact doors.
+     */
+    internal fun phaseLiq9742(liqUsd: Double, onActiveCurve: Boolean): Double = if (onActiveCurve) maxOf(liqUsd, 8_000.0) else liqUsd
     /** V5.0.8473 — the history prints a chart-position stage needs (fewer reads every coin as "at its high, flat"). */
     private const val CHART_MIN_PRINTS_8473 = 5
 

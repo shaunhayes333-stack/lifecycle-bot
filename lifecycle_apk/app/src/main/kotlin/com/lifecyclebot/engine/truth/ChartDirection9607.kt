@@ -55,7 +55,7 @@ import java.util.concurrent.atomic.AtomicLong
  *             launches, whose thin early reads still never make a buy wait.
  * The wait binds for a lane's own buy and a model pick (LaneAuthority8577, PaperMirror8757, PerTokenRank9144). An armed
  * launch fire and a launch door pass are not stopped by it (LaneAuthority8577.FIRE_ADVISORY_9025, LaunchEdge9275): R20
- * is unchanged for a coin stalled at its high; the three waits of [waveWait9735] bind there too. Not a learned door; it changes with a backtest and the owner's word (LOCKED RULE R177). Paper is not
+ * is unchanged for a coin stalled at its high; since V5.0.9742 its buyers and sellers ([waveWait9735]) bind there too. Not a learned door; it changes with a backtest and the owner's word (LOCKED RULE R177). Paper is not
  * held. Every wait is kept by coin, by reason, with the first and the latest read, so the report grades it coin by coin.
  */
 object ChartDirection9607 {
@@ -132,7 +132,14 @@ object ChartDirection9607 {
     }
 
     // R177 carries a stalled direction, never a standing R227 waiver for fresh flow or a new top.
-    internal fun recheck9735(direction: String?, waveWait: String?): String? = direction ?: waveWait
+    // V5.0.9742 — a launch door and an armed fire pass STALLED_AT_HIGH (R20), so that answer must not stand in front of "nobody is
+    // buying" or "sellers are ahead", which nothing passes (R227). Gemini (DkTQGi, 26 Dec, two buys in its life) was bought that way.
+    internal fun recheck9735(direction: String?, waveWait: String?): String? =
+        if (direction == HIGH_REASON_9607 && (waveWait == NO_BUYERS_REASON_9735 || waveWait == SELLERS_REASON_9735)) waveWait
+        else direction ?: waveWait
+
+    /** Pure: is the wave read? Not for a RED coin: nothing passes RED, so its wave cannot change the answer (9737). */
+    internal fun readsWave9742(direction: String?): Boolean = direction == null || direction == HIGH_REASON_9607
 
     // Keep the same conservative wait while distinguishing an unavailable tape
     // from a successful observation with fewer than three qualifying buys.
@@ -334,9 +341,10 @@ object ChartDirection9607 {
         val old = !read.real && read.steady9705 && pastHour9735
         // V5.0.9735 — the coin's wave answers wherever the direction read lets the buy through. The authorizer's second look
         // inside [CLEAR_HOLD_MS_9609] may carry direction only. Always use current wave evidence.
-        // V5.0.9737 — a coin already waiting on its direction is not read again for its wave.
+        // V5.0.9737 — a coin already waiting on its direction is not read again for its wave; V5.0.9742 — unless it is stalled at
+        // its high, which a launch passes: its buyers and sellers are read first.
         val direction = wait9607(read, share, clearedAgo, old)
-        val wave = if (direction == null) waveOfCoin9735(ts.mint, nowMs, pastHour9735, share) else null
+        val wave = if (readsWave9742(direction)) waveOfCoin9735(ts.mint, nowMs, pastHour9735, share) else null
         val waveWait = wave?.let { waveWait9735(it, share) }
         val unheld = wait9607(read, share, pastFirstHour = old) ?: waveWait
         val reason = recheck9735(direction, waveWait)
@@ -392,7 +400,7 @@ object ChartDirection9607 {
         appendLine("CHART DIRECTION (§9607, R177 as rewritten in 9609): the coin's own trade history is read before every LIVE buy")
         appendLine("  green = up ${MOVE_PCT_9607}%+ against the price 60 s ago and not below the price 5 min ago; red = down ${MOVE_PCT_9607}%+ against both.")
         appendLine("  prices: the lanes' trade tape (the coin's full witnessed history; a coin younger than a window uses its first trade); polled candles only when the tape has under 2 prints or none in ${TAPE_FRESH_MS_9609 / 1000} s.")
-        appendLine("  direction: a buy waits on a tape read of $REAL_MIN_PRINTS_9609+ prints (past a coin's first hour also two fresh prints or $STEADY_MIN_MARKS_9705+ polled prices): while red, and at ${HIGH_SHARE_9607}+ of the coin's own high unless green. Launch fires and launch door passes (R20) are not stopped for holding at the high.")
+        appendLine("  direction: a buy waits on a tape read of $REAL_MIN_PRINTS_9609+ prints (past a coin's first hour also two fresh prints or $STEADY_MIN_MARKS_9705+ polled prices): while red, and at ${HIGH_SHARE_9607}+ of the coin's own high unless green. Launch fires and launch door passes (R20) are not stopped for holding at the high while buyers are there (9742).")
         appendLine("  wave (9735): every LIVE buy, launches included, also waits with under $MIN_BUYS_9735 buys or no more SOL bought than sold in ${LAUNCH_FLOW_MS_9735 / 1000} s (${OLDER_FLOW_MS_9735 / 60_000} min past the first hour), and within 5 % of its high with no 10 % pullback. No trades on the tape waits too.")
         appendLine("  reads=${reads.get()} green=${greens.get()} source{tape=${tapeReads.get()} polled=${polledReads.get()} unread=${unreadReads.get()}} waits{${waits.entries.sortedBy { it.key }.joinToString(" ") { "${it.key.removePrefix(REASON_9607 + "_")}=${it.value.get()}" }.ifBlank { "-" }}} heldAfterClear=${heldClear.get()} coinsWaited=${waited.size}")
         appendLine("  greenFirst9609: passes=${greenFirstPasses9609.get()} coinsPutFirst=${greenFirstCoins9609.get()} (green coins go ahead of the other watched coins, up to half a pass)")

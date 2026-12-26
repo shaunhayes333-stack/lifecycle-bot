@@ -913,6 +913,26 @@ Changed with these on the same authority: R145, with its own 5.0.9733 history en
 
 Owner, 26 December 2026 00:31: "I want you to change any rule costing money."; "you built it to buy high flat or dying coins". A LIVE buy, launches and launch fires included, waits (CHART_NOT_GREEN_9607_...) while the coin has under 3 buys, or no more SOL bought than sold, on its own trades in the last 60 seconds (10 minutes once the coin is proven over an hour old), and while it is within 5 % of its own high without having pulled back 10 % from it. A coin with no trades on the tape waits. No lane, pick, rank, fire or launch pass goes round it.
 
+**9742 addition.** Owner, 26 December 2026 17:11: "change any rules that no longer apply or make sense". A launch flat at its own high answers for its buyers and sellers too; before, "stalled at its high", which R20 passes, was returned first and hid them (Gemini, DkTQGi: 2 buys in its life, -52.0 %). With buyers ahead R20 passes it as before, and the pullback check is not asked of it: that check would have refused 5PTAjr (+113.3 %).
+
 Downside: about four buys in five wait, winners among them, and the buys left over also lost. It limits losses; it does not show a profit.
 
 Changed with it on the same authority: R20 and R177, each with its own 5.0.9735 history entry.
+
+## R229. The lock follows the peak, and no setup is no buy
+
+Owner, 26 December 2026 17:51: "the no set up bullshit needs to be fixed now! the ratcheting profit locks do not slide up and lock peak profits". From a +20 % peak a runner's floor keeps 65 % of the peak gain, then 35 points more for each 100 past +100 %; from about +214 % the 35 % trail under the peak price is higher and stays. Every hold reads the same floor and it only rises. Under +20 % the floor is break-even as before. A LIVE buy, whatever door admits it, needs a named setup that fired on the coin or that its own lane named; a launch door never passes stage NO_SETUP. Owner, 26 December 2026 19:11: "thete should never be no setup wtf". A coin on its pump.fun curve is named by its chart, buyers and clock, never left without a phase for its pool dollars.
+
+Downside: a coin that gives back over 35 % of its gain and then runs is sold earlier (7dwDRT, BesbnK in the replay). A lock cannot sell inside a gap (ALIEN). It changes R130's level, on the owner's word.
+
+## R230. A confirmed buy is booked at once
+
+Owner, 26 December 2026 18:33: "fix it", of "Buys are booked up to 46 seconds late, and the bot can't sell until they are. ˣFly's stop took 113 seconds to land. That's the next build." The receipt of a confirmed buy is read from the moment it confirms, from several nodes, and a node that has not got it does not answer for the others. The booking runs on its own threads, never in the shared side-effect queue, and uses that receipt without reading it again. A sale whose wait ended is looked at every 3 s for two minutes; a new one is still signed only when the old one is proven dead.
+
+Downside: more small reads while a node is slow. Without a receipt in 12 s the older poll decides, as before.
+
+## R231. A built sale is not lost for a blockhash
+
+Owner, 26 December 2026 18:33: "fix it", of "ˣFly's stop took 113 seconds to land". The blockhash is asked of several nodes beside each other, a slow read keeps its answer, one read in the last 20 s is used when a new one is not there, and one is kept at hand while a live coin is held. A sale without one says so and its coin is offered to the fast route again in 2 s.
+
+Downside: a transaction may carry a blockhash up to 20 s old and so has about 40 s to land.

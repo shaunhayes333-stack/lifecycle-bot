@@ -73,10 +73,10 @@ class Aate8367DirectiveRegressionTest {
         val floor = ExitDoctrine8169.runnerProtectFloor8169(22.0, 50.0)
         assertTrue("floor=$floor", floor >= 22.0 * 0.4 - 1e-9)
         // superseded by V5.0.8370 — owner restored 8114 behaviour ("Runner trail 35% from peak"): the runner hold floor is
-        // max(8337 3a, 65 % of the peak price). A +60 % hold keeps the 3a floor, 40 % of the peak = +24 % (trail +4 %).
-        assertEquals(24.0, GreenFloor8363.floor8363(60.0, 6.0), 1e-9)
-        assertTrue(GreenFloor8363.breached8363(23.9, 60.0, 6.0))
-        assertFalse(GreenFloor8363.breached8363(25.0, 60.0, 6.0))
+        // max(8337 3a, 65 % of the peak price). V5.0.9742 — and the ratchet: a +60 % hold keeps 65 % of its peak = +39 % (was +24 %).
+        assertEquals(39.0, GreenFloor8363.floor8363(60.0, 6.0), 1e-9)
+        assertTrue(GreenFloor8363.breached8363(38.9, 60.0, 6.0))
+        assertFalse(GreenFloor8363.breached8363(40.0, 60.0, 6.0))
         assertFalse(GreenFloor8363.breached8363(45.0, 60.0, 6.0))
     }
 
@@ -233,7 +233,7 @@ class Aate8367DirectiveRegressionTest {
     }
 
     @Test fun d20_runnerTrailThirtyFivePercentFromPeakOverThe3aRule() {
-        assertEquals(40.0, GreenFloor8363.floor8363(100.0, 3.0), 1e-9)    // max(3a +40, trail +30)
+        assertEquals(65.0, GreenFloor8363.floor8363(100.0, 3.0), 1e-9)    // max(3a +40, trail +30, 9742 ratchet +65)
         assertEquals(160.0, GreenFloor8363.floor8363(300.0, 3.0), 1e-9)   // max(3a +120, trail 0.65 x 4.0 -> +160)
         assertTrue(GreenFloor8363.floor8363(22.0, 50.0) >= 22.0 * 0.4 - 1e-9)   // the owner's 3a rule stays
     }

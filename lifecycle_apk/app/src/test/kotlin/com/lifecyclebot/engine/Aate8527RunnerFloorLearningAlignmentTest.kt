@@ -35,13 +35,13 @@ class Aate8527RunnerFloorLearningAlignmentTest {
         LiveProfitFixture9465(ts).use { f ->
             val at = System.currentTimeMillis() - 1_000L
             f.mark(100.0, atMs = at)
-            assertEquals(40.0, GreenFloor8363.floorFor8363(ts), 1e-9)
+            assertEquals(65.0, GreenFloor8363.floorFor8363(ts), 1e-9)   // V5.0.9742 — was 40
             RunnerGrab7967.heldExit7967(ts, 2.0, at) { _, fraction, why -> exits += fraction to why }
-            f.mark(45.0, atMs = at + 1L)
-            RunnerGrab7967.heldExit7967(ts, 1.45, at + 1L) { _, fraction, why -> exits += fraction to why }
-            assertTrue("Old +50% half-peak branch must not pre-empt the +40% shared floor: $exits", exits.isEmpty())
-            f.mark(39.0, atMs = at + 2L)
-            RunnerGrab7967.heldExit7967(ts, 1.39, at + 2L) { _, fraction, why -> exits += fraction to why }
+            f.mark(70.0, atMs = at + 1L)
+            RunnerGrab7967.heldExit7967(ts, 1.70, at + 1L) { _, fraction, why -> exits += fraction to why }
+            assertTrue("Old +50% half-peak branch must not pre-empt the +65% shared floor: $exits", exits.isEmpty())
+            f.mark(64.0, atMs = at + 2L)
+            RunnerGrab7967.heldExit7967(ts, 1.64, at + 2L) { _, fraction, why -> exits += fraction to why }
             assertEquals(1, exits.size)
             assertEquals(1.0, exits.single().first, 0.0)
             assertTrue(exits.single().second.startsWith("RUNNER_GREEN_FLOOR_8363"))
@@ -61,33 +61,33 @@ class Aate8527RunnerFloorLearningAlignmentTest {
         assertFalse(RunnerGrab7967.hardStopWaits8337(-40.0, 10_000L, true))
     }
 
-    @Test fun currentChronologicalReplaysHold45ThenSellOnlyAtAnObservedCrossing() {
-        val held = listOf(Mark8153(1.0), Mark8153(2.0), Mark8153(1.45))
+    @Test fun currentChronologicalReplaysHold70ThenSellOnlyAtAnObservedCrossing() {
+        val held = listOf(Mark8153(1.0), Mark8153(2.0), Mark8153(1.70))
         val before = RunnerReplay8153.replay8153(held, style, sellCostPct = 0.0)
         assertTrue(before.residualShare > 0.0)
         assertTrue(before.exits.none { it.contains("GIVEBACK_8104") || it.contains("GREEN_FLOOR") })
         val crossed = RunnerReplay8153.replay8153(
-            held + Mark8153(1.39, execPx = 1.35, verifiedPx = 1.39), style, sellCostPct = 0.0)
+            held + Mark8153(1.64, execPx = 1.60, verifiedPx = 1.64), style, sellCostPct = 0.0)
         assertTrue(crossed.exits.last().startsWith("RUNNER_GREEN_FLOOR_8363"))
         assertEquals(0.0, crossed.residualShare, 1e-12)
-        // Actual executable mark, not the theoretical +40% floor, prices the remaining fill.
-        assertEquals(before.proceeds + before.residualShare * 1.35, crossed.proceeds, 1e-12)
+        // Actual executable mark, not the theoretical +65% floor (V5.0.9742), prices the remaining fill.
+        assertEquals(before.proceeds + before.residualShare * 1.60, crossed.proceeds, 1e-12)
         assertEquals(crossed.proceeds, crossed.bookedProceeds, 1e-12)
 
-        val path = listOf(Mark8136(1.0), Mark8136(2.0), Mark8136(1.45))
+        val path = listOf(Mark8136(1.0), Mark8136(2.0), Mark8136(1.70))
         val current = RunnerExitContract8136.replay8136(path, Policy8136.CONTRACT_8136, style, 0.0)
         assertTrue(current.exits.none { it.contains("GIVEBACK_8104") || it.contains("GREEN_FLOOR") })
-        val after = RunnerExitContract8136.replay8136(path + Mark8136(1.39), Policy8136.CONTRACT_8136, style, 0.0)
+        val after = RunnerExitContract8136.replay8136(path + Mark8136(1.64), Policy8136.CONTRACT_8136, style, 0.0)
         assertTrue(after.exits.any { it.contains("RUNNER_GREEN_FLOOR_8363") })
         // Intentionally historical comparison stays historical, not an active exit authority.
-        val legacy = RunnerExitContract8136.replay8136(path, Policy8136.LEGACY_LANE_RUNNER, style, 0.0)
+        val legacy = RunnerExitContract8136.replay8136(listOf(Mark8136(1.0), Mark8136(2.0), Mark8136(1.45)), Policy8136.LEGACY_LANE_RUNNER, style, 0.0)
         assertTrue(legacy.exits.any { it.contains("RUNNER_FROM_ENTRY_GIVEBACK_8104") })
     }
 
     @Test fun failedFloorSaleCannotInventProceedsAndEmergencyStillOverrides() {
-        val held = listOf(Mark8153(1.0), Mark8153(2.0), Mark8153(1.45))
+        val held = listOf(Mark8153(1.0), Mark8153(2.0), Mark8153(1.70))
         val before = RunnerReplay8153.replay8153(held, style, sellCostPct = 0.0)
-        val failed = RunnerReplay8153.replay8153(held + Mark8153(1.39, sellFails = true),
+        val failed = RunnerReplay8153.replay8153(held + Mark8153(1.64, sellFails = true),
             style, sellCostPct = 0.0)
         assertEquals(before.proceeds, failed.proceeds, 1e-12)
         assertEquals(before.residualShare, failed.residualShare, 1e-12)

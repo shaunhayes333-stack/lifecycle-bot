@@ -173,6 +173,7 @@ object TradePath9074 {
         { com.lifecyclebot.engine.truth.EdgeTruth9248.statusLine9248() },   // V5.0.9248 — the edge model graded on real paths
         { com.lifecyclebot.engine.truth.PerCoinTruth9256.statusLine9256() },   // V5.0.9256 — every record door graded on the coins it refused
         { com.lifecyclebot.network.HeliusCurveTape8354.hydrateLine9257() },   // V5.0.9257 — each coin's whole history in the lanes' tape
+        { com.lifecyclebot.engine.truth.LandedBuy9742.statusLine9742() },   // V5.0.9742 — confirmed buy -> receipt -> booked
         { com.lifecyclebot.network.TradeRead9258.statusLine9258() },   // V5.0.9258 — the live trade's account read, hedged and timed
         { com.lifecyclebot.engine.truth.OnChainDepth8038.openCurveLine9260() },
         { com.lifecyclebot.engine.StallSentinel9268.statusLine9268() },

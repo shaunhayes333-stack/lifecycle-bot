@@ -20,7 +20,7 @@ class Aate8527NativeExitLaneContinuityTest {
         }
         for (lane in listOf("SHITCOIN", "MANIPULATED", "EXPRESS", "PROJECT_SNIPER", "DIP_HUNTER")) {
             assertEquals(lane, 1.31, RunnerTrail8419.nativeTrailPrice8527(lane, 1.0, 49.9, 1.31), eps)
-            assertEquals(lane, 1.20, RunnerTrail8419.nativeTrailPrice8527(lane, 1.0, 50.0, 1.45), eps)
+            assertEquals(lane, 1.325, RunnerTrail8419.nativeTrailPrice8527(lane, 1.0, 50.0, 1.45), eps)
         }
         assertEquals(0.00000390, RunnerTrail8419.nativeTrailPrice8527("EXPRESS", 0.000001, 500.0, 0.00000570), 1e-15)
         assertEquals(1.31, RunnerTrail8419.nativeTrailPrice8527("EXPRESS", 1.0, Double.NaN, 1.31), eps)

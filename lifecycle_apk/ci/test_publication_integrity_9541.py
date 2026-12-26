@@ -19,9 +19,10 @@ EXECUTOR = ROOT / "app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt"
 # Private 9739 clock witness attached to partial callbacks only (+571 bytes, +7 lines).
 # Private lock comparison. Bind the owner immediately and protect setup with the cleanup.
 # 9741 preserves the two recovery predicates and extracts paper ledger validation.
-EXPECTED_BYTES = 2_265_784
-EXPECTED_LINES = 34_199
-EXPECTED_SHA256 = 'a41734036ccdde5c3f2f2bc2f57ed1a0ce934fa567675cf8f705c7187a0b2eac'
+# Refreshed V5.0.9742: a confirmed buy is booked on the receipt read since its confirmation; the older poll moved to landedArrival9742; a sale without a blockhash is offered again in 2 s (R230, R231; +2301 bytes, +27 lines).
+EXPECTED_BYTES = 2_268_085
+EXPECTED_LINES = 34_226
+EXPECTED_SHA256 = '21a30b9e8f780e3ecda641ce898f892c985697b0834d18f18293642d843822fc'
 
 
 def main() -> None:
