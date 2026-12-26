@@ -7,7 +7,7 @@
   "entry": "Owner requested stronger evidence before early launch buys. EntryZone9627 and TradePlan7739 require three signed buyer addresses in 60 seconds with a buy in 20 seconds and one second of activity. Preserve assessment and the active floor. No sizing or safety override. Keep native mint evidence distinct from pooled predictions, including in the runner fallback. Read each setup once per decision.",
   "exit": "Owner requested protection through quiet feeds. The rapid loop may request held curve and pool data independently of router occupancy. HeldExitQuote8189 revalidates position, remaining amount and decimals. No new sale path or stale execution authority.",
   "accounting": "Apply the matched receipt once, retain the original clocks and prevent late verification from clearing a replacement holding. Credit the live ticket setup. Keep paper observations isolated. Allocate sold basis only after reconciling the exact receipt, require the same priced row under the canonical mutation lock and source final slice PnL from the applied transition. Fees, quantity validation, duplicate checks and confirmations retain their existing authorities.",
-  "research": "Bound error log reservations. Keep collective observations as research and preserve ungraded rows. No new order path, wallet powers or increased limits."
+  "research": "Bound error log reservations. Keep collective observations as research and preserve ungraded rows. No new order path, wallet powers or increased limits. Name the compatible adaptive transfer in the runtime registry. The former community score reader is disconnected."
  },
  "regression_risks": [
   "A missing address or delayed print may exclude a real early runner. Three accounts may share one controller.",
@@ -45,7 +45,7 @@
   },
   "speed": {
    "mechanism": "Independently queue a reserve read when the live mark ages. Bound retained logs and queued work under pressure.",
-   "measure": "Measure per-mint age, queue occupancy, held RPC calls, CPU and protected send times.",
+   "measure": "Measure per-mint age, queue occupancy, held RPC calls, CPU and protected send times. Count local observation refusals once per deferred lookup instead of per rejected host. Compare GC, compiler overflow, report and restart.",
    "acceptance": "No waiting on the route worker for a due reserve request. Keep the three-second emergency send objective.",
    "missing": "No matched 9743 device capture. Original signed buyer availability, peak quotes, latency and independent realised cash remain unproven."
   },
@@ -72,6 +72,7 @@
   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/JournalBuyEvidence.kt",
   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PumpLanding8288.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SmartSystemRuntimeRegistry.kt",
   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SymbolicExitReasoner.kt",
   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TokenMetricStageRouter.kt",
   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TradeJournal.kt",
@@ -103,6 +104,7 @@
   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradePlan7739.kt",
   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt",
   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/learning/LayerVoteSampler.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/JupiterApi.kt",
   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/perps/NetworkSignalAutoBuyer.kt",
   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/ui/CollectiveBrainActivity.kt",
   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/CollectiveIntelligenceAI.kt",
@@ -145,7 +147,12 @@
   "ci/fixtures/canonical_exit_9508/ActualVerifiedBuyContinuationTest.kt",
   "lifecycle_apk/ci/test_discovery_9645.py",
   "lifecycle_apk/ci/test_publication_integrity_9541.py",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateAppliedSaleBasisTest.kt"
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateAppliedSaleBasisTest.kt",
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/GoldenTapeRegressionTest.kt",
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9743ObservationPauseTest.kt",
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8493JupiterLatencyTruthTest.kt",
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9465ProfitConsumerTest.kt",
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8521RunnerCapabilityTest.kt"
  ],
  "non_regression": {
   "coverage": {
@@ -158,6 +165,7 @@
    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateReceiptBoundaryTest.kt",
    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/JournalBuyEvidence.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateJournalBuyEvidenceTest.kt",
    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PumpLanding8288.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateReceiptBoundaryTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SmartSystemRuntimeRegistry.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/GoldenTapeRegressionTest.kt",
    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SymbolicExitReasoner.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateHiveBoundaryTest.kt",
    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TokenMetricStageRouter.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateNativeDemandClockTest.kt",
    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TradeJournal.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateJournalBuyEvidenceTest.kt",
@@ -189,6 +197,7 @@
    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradePlan7739.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateLaunchBreadthTest.kt",
    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateLaunchBreadthTest.kt",
    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/learning/LayerVoteSampler.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateHiveBoundaryTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/JupiterApi.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9743ObservationPauseTest.kt",
    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/perps/NetworkSignalAutoBuyer.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateHiveBoundaryTest.kt",
    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/ui/CollectiveBrainActivity.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateHiveBoundaryTest.kt",
    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/CollectiveIntelligenceAI.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateHiveBoundaryTest.kt",
@@ -201,7 +210,7 @@
    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v4/meta/TradeLessonRecorder.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateConfirmedHoldTest.kt"
   },
   "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-  "tested_change": "47ab4d4f511987d45b2af8c1eb9806483db389374d491c14510a6292bf072b2a",
+  "tested_change": "02bbc33997f4aed50a597fad2997def647960d1c4a7c68f8d5a8726f0e78c83a",
   "controls": 144,
   "historical_failure_flips": 36,
   "unexplained_changes": [],
@@ -212,6 +221,9 @@
   "Compare repeated signed buys, distinct buys, single bursts, unobserved addresses, wrong sides and a delayed signing attempt. Retain all rejected and missed opportunities.",
   "Replay a first partial during a route wait, equal-sized re-entry, quiet stream and a crossed fresh floor after stale evidence. The unrelated historical dynamic floor inputs remain missing.",
   "Recheck late marks at the confirmation boundary, receipt identity, independent setup labels, pooled score contamination, cursor ties, owner protection, missing outcomes and queue pressure.",
-  "Compare single and repeated sales with equal and conflicting intent and settled bases. Verify pro rata slices, final remainder, duplicate delivery, fee conflict rejection and terminal receipt identity."
+  "Compare single and repeated sales with equal and conflicting intent and settled bases. Verify pro rata slices, final remainder, duplicate delivery, fee conflict rejection and terminal receipt identity.",
+  "The parent multiplied the reduced Moonshot size by a constant one. Require the exact 0.60 factor, score bucket and capped formula without the obsolete identity factor. Check both opt-in cloud transfers and the compatible learner. Reject the former direct pooled scorer read. Keep the independent ColdStreak checks.",
+  "A locally paused observation must end at the pause, including during V6 fallback. Check repeated pauses, real provider failures, trade exemption, active exit exemption and success. The Android 11 compiler abort and restart failure still require fresh device evidence.",
+  "Exercise exact-lot marks through promotion and floor readers. Compare an unbound stop with a current bound stop and reject conflicting identity, open clock, scale and remaining quantity. Preserve the original price and return expectations."
  ]
 }

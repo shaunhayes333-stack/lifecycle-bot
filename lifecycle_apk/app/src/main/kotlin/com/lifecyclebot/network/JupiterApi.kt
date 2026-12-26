@@ -61,6 +61,16 @@ data class SwapTxResult(
     val dynSlipOtherAmountRaw8521: Long? = null,
 )
 
+/** A local pause covers every observation host. A real provider error still uses the route ladder. */
+internal class ObservationDeferred9743(message: String) : RuntimeException(message) {
+    override fun fillInStackTrace(): Throwable = this
+}
+
+internal inline fun <T> withQuoteFallback9743(request: () -> T, fallback: (Exception) -> T): T =
+    try { request() }
+    catch (pause: ObservationDeferred9743) { throw pause }
+    catch (failure: Exception) { fallback(failure) }
+
 class JupiterApi(
     apiKey: String = "",
     // V5.0.7397 — price/mark lookups only. They yield the Jupiter quota to
@@ -317,13 +327,16 @@ class JupiterApi(
         require(outputMint.isNotBlank()) { "outputMint blank" }
         require(amountRaw > 0L) { "amountRaw must be > 0" }
 
-        return try {
+        // Skip URL building and logging while the observation quota is known to be paused.
+        // Keep the GET guard as well for a 429 racing an active lookup.
+        yieldObservation9743()
+        return withQuoteFallback9743({
             getUltraQuote(
                 inputMint = inputMint,
                 outputMint = outputMint,
                 amountRaw = amountRaw,
             )
-        } catch (e: Exception) {
+        }) { e ->
             log("⚠️ v2 quote failed, falling back to v6: ${e.message}")
             getQuoteV6(
                 inputMint = inputMint,
@@ -674,6 +687,8 @@ class JupiterApi(
                 body = getOrThrow(url)
                 picked = params
                 break@hosts
+            } catch (pause: ObservationDeferred9743) {
+                throw pause
             } catch (e: Exception) {
                 lastErr = e
                 val msg = e.message.orEmpty()
@@ -1257,14 +1272,18 @@ class JupiterApi(
     private fun v6Hosts7397(): List<String> =
         if (apiKey.isNotBlank()) listOf(KEYED_V6_7397, BASE_V6) else listOf(BASE_V6)
 
-    private fun getOrThrow(url: String): String {
-        val endpoint = "JUPITER_QUOTE"
+    private fun yieldObservation9743() {
         if (observationOnly7397 && !ExitHttpScope7314.active() &&
             System.currentTimeMillis() - last429AtMs7397 < OBSERVATION_YIELD_MS_7397
         ) {
             try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("JUPITER_OBSERVATION_YIELDED_TO_TRADES_7397") } catch (_: Throwable) {}
-            throw RuntimeException("Jupiter observation quote yielded after 429 (quota reserved for trades)")
+            throw ObservationDeferred9743("Jupiter observation quote yielded after 429 (quota reserved for trades)")
         }
+    }
+
+    private fun getOrThrow(url: String): String {
+        val endpoint = "JUPITER_QUOTE"
+        yieldObservation9743()
         // V5.0.3959 — Jupiter quote is core Solana routing and must never be
         // endpoint-disabled. Transient 429/503s are retried/fail this candidate,
         // not cached as a global/silent provider backoff.
@@ -1299,7 +1318,7 @@ class JupiterApi(
         // MOONSHOT tickets ended unopened. The lockout still sheds OBSERVATION quotes (marks / labels); a trade quote goes
         // to the wire and fails only on Jupiter's real answer.
         if (quoteLockedOut && observationOnly7397 && !ExitHttpScope7314.active()) {
-            throw RuntimeException("Jupiter GET skipped: jupiter_quote in backoff lockout")
+            throw ObservationDeferred9743("Jupiter GET skipped: jupiter_quote in backoff lockout")
         }
         if (quoteLockedOut && !observationOnly7397) try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("JUPITER_TRADE_QUOTE_THROUGH_LOCKOUT_8496") } catch (_: Throwable) {}
         if (quoteLockedOut && ExitHttpScope7314.active()) ExitHttpScope7314.noteBypass("JUPITER_QUOTE_PRECHECK")
