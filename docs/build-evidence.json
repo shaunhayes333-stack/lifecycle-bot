@@ -1,114 +1,82 @@
 {
- "version": "5.0.9742",
- "baseline": "021e45192db8faba6649abb72e9cea0b7f0559b3",
+ "version": "5.0.9743",
+ "baseline": "bbb868e1c6a8333d3857b6333696a9acb8547e45",
  "behavioral_baseline": "0bf026832",
- "hypothesis": "A launch flat at its own high is no longer bought with nobody buying it. ChartDirection9607 returned STALLED_AT_HIGH before it read the coin's buyers and sellers; the launch door (R20) passes STALLED_AT_HIGH, so R227's buyer check never reached it. 26 Dec phone report on 5.0.9739: 93 launch decisions admitted that way; Gemini (DkTQGi, two buys among its kept trades) -52.0 %, WAR -30.3 %, SOLARA -49.8 % carry the reading on their own buy rows. Whether this raises profit is for the phone to show. A confirmed buy was booked 9 to 46 s after its confirmation on 26 December, and no stop can sell it before that. Its booking waited in the shared side-effect queue, slept 1.5 s then 6 s between reads, and read the same transaction twice. Read at once from several nodes and booked on its own threads with that one receipt, it should be sellable a second or two after it confirms. For the phone to show. Nine of ten sales built on the phone in the afternoon were dropped for want of a blockhash inside 0.8 s and sold through Jupiter, most in 11 to 31 s against 1 to 3 s that morning; asked of several nodes and kept at hand, they should go out on the fast route. 4,444 of 5,544 curve coins never had a named phase in their first hour because the phases ask for pool dollars a curve does not show; read without that floor, 2,147 of them do.",
+ "hypothesis": "On a Pump launch below USD 10000, require distinct recent signed demand at execution and after route building. When an exact live quote ages during a route wait, request independent venue data for the current holding. A stop quote stays with its original lot.",
  "authority": {
-  "entry": "A LIVE launch stalled at its high is refused with under 3 buys, or no more SOL bought than sold, on its own trades. With buyers ahead R20 passes it as before; the pullback check is not asked of it. No other door changes. A LIVE admission from any door is refused when no named setup fired on the coin and its lane named none. On an active pump.fun curve the phase tests no longer ask for pool dollars; every other door is unchanged.",
-  "exit": "From a +20 % peak a runner's floor is 65 % of the peak gain, then 35 points per further 100 (was 40 %). It is higher than the old floor up to about +214 % and equal above. Stops, sizes and rungs unchanged. A sale whose own wait ended is looked at every 3 s for two minutes (was 15 s); a new one is still signed only when the old one is proven dead.",
-  "accounting": "Same parser, signature check, cost, fee and quantity. The receipt is read once instead of twice."
+  "entry": "Owner requested stronger evidence before early launch buys. EntryZone9627 and TradePlan7739 require three signed buyer addresses in 60 seconds with a buy in 20 seconds and one second of activity. Preserve assessment and the active floor. No sizing or safety override.",
+  "exit": "Owner requested protection through quiet feeds. The rapid loop may request held curve and pool data independently of router occupancy. HeldExitQuote8189 revalidates position, remaining amount and decimals. No new sale path or stale execution authority.",
+  "accounting": "No changes to signing, fee accounting, receipts, verified partial quantities or live credit."
  },
  "regression_risks": [
-  "A stalled launch whose trades the phone has not heard now waits.",
-  "5PTAjr (+113.3 %, sold by hand) was bought flat at its high; it had 3 buys in its last 30 s, but its last-minute buy and sell SOL are not known, so it may have been refused.",
-  "One more tape walk for a coin stalled at its high (2,880 such reads in the 30 minute report).",
-  "No phone report exists for this build. Live effect unproven.",
-  "A coin that gives back over 35 % of its gain and then runs is sold earlier: 7dwDRT +73 to +9, BesbnK +565 to +82 in the chart replay.",
-  "The chart replay reads coarse bar closes and cannot see a dip inside a bar.",
-  "A launch the setup readers cannot name waits.",
-  "Up to about 20 small RPC reads for a buy a node is slow to index.",
-  "Booking now overlaps the end of the entry's own work more often; it still starts only after the position is installed.",
-  "With every RPC down the booking is as late as before.",
-  "A transaction may carry a blockhash up to 20 s old and has about 40 s to land instead of 60.",
-  "More curve coins reach the later doors, losers among them (2wQW8fNt, 4S9Uwdfi in the research file)."
+  "A missing address or delayed print may exclude a real early runner. Three accounts may share one controller.",
+  "Extra reads while routes are slow can compete with RPC work. Coalesce per venue and pace per holding.",
+  "Rejecting an invalid quote can leave no usable valuation. Preserve provider fallbacks and the stop path.",
+  "Roll back the affected change on an unexplained lost winner, new stale sale, skipped protection, blocked observation or latency regression."
  ],
  "metrics": {
   "discovery": {
-   "mechanism": "Unchanged.",
-   "measure": "Of the 30 paired coins named in the 9736 report, how many are eligible for review with a fresh quote.",
-   "acceptance": "No worse than 5.0.9741.",
-   "missing": "No phone report for this build. Live effect unproven."
+   "mechanism": "Discovery and handoff remain available below the execution band.",
+   "measure": "Follow each observed mint from first source time through lane election.",
+   "acceptance": "Keep early assessments from USD 2000 with unchanged safety.",
+   "missing": "No matched 9743 device capture. Original signed buyer availability, peak quotes, latency and independent realised cash remain unproven."
   },
   "buys": {
-   "mechanism": "A stalled launch answers for its buyers and sellers.",
-   "measure": "Live buys per coin with the chart read at the buy.",
-   "acceptance": "No LIVE BUY row reads waited=STALLED_AT_HIGH with a wave under 3 buys or sellers ahead.",
-   "missing": "No phone report for this build. Live effect unproven."
+   "mechanism": "Reject thin or unobservable demand at the two live doors.",
+   "measure": "Replay signed receipts, route delays, failed attempts and actual landed positions for the same lot.",
+   "acceptance": "Do not count repeats, backfill, a single burst or unknown times as three buyers. Preserve qualified winners.",
+   "missing": "No matched 9743 device capture. Original signed buyer availability, peak quotes, latency and independent realised cash remain unproven."
   },
   "decision_delay": {
-   "mechanism": "Unchanged.",
-   "measure": "First heard to first decision per coin.",
-   "acceptance": "No worse than 5.0.9741.",
-   "missing": "No phone report for this build. Live effect unproven."
+   "mechanism": "A bounded per-mint scan reads locally available prints.",
+   "measure": "First heard to first lane verdict and sealed decision including refusals and misses.",
+   "acceptance": "Retain five-second controls and require strictly under ten seconds with all late decisions visible.",
+   "missing": "No matched 9743 device capture. Original signed buyer availability, peak quotes, latency and independent realised cash remain unproven."
   },
   "buy_delay": {
-   "mechanism": "The receipt is read from the confirmation and booked once.",
-   "measure": "Confirmation to receipt and to booking per coin (landedBuy9742).",
-   "acceptance": "Every live buy in landedBuy9742 last=[...] booked within 5 s of its confirmation, each named; no WAIT_RESERVE_REJECTED_UNKNOWN on a stop later than that.",
-   "missing": "No phone report for this build. Live effect unproven."
+   "mechanism": "Check buyer availability again immediately before broadcast.",
+   "measure": "Ticket, send and proof times from the original attempt including refusals, drops and retries.",
+   "acceptance": "No expired evidence accepted. Keep the five-second control and require under ten seconds.",
+   "missing": "No matched 9743 device capture. Original signed buyer availability, peak quotes, latency and independent realised cash remain unproven."
   },
   "speed": {
-   "mechanism": "A built local sale is sent with a blockhash kept at hand. A sale whose wait ended is looked at every 3 s.",
-   "measure": "Trigger to confirmed sale per lot.",
-   "acceptance": "localRoute9206 sellSent equals sellBuilt less named refusals, sellNoBlockhash9742 at or near 0; each pump-coin sale PUMP_LOCAL, trigger to confirmed 5 s or less, exceptions named.",
-   "missing": "No phone report for this build. Live effect unproven."
+   "mechanism": "Independently queue a reserve read when the live mark ages.",
+   "measure": "Measure per-mint age, queue occupancy, held RPC calls, CPU and protected send times.",
+   "acceptance": "No waiting on the route worker for a due reserve request. Keep the three-second emergency send objective.",
+   "missing": "No matched 9743 device capture. Original signed buyer availability, peak quotes, latency and independent realised cash remain unproven."
   },
   "profit_capture": {
-   "mechanism": "The runner floor ratchets at 65 % of the peak gain.",
-   "measure": "Realised net per lot against its peak.",
-   "acceptance": "No runner-lane close from a +20 to +200 % peak sold by the lock with a trigger under its ratcheted floor except across a gap; each named with its peak and its banked share.",
-   "missing": "No phone report for this build. Live effect unproven."
+   "mechanism": "Reprice a changed remainder and bind stop feedback to its position.",
+   "measure": "Trace peak, first partial, exact remaining quote, lock offer and verified proceeds on the same cost basis.",
+   "acceptance": "No cross-lot quote reuse. Preserve eligible later rungs and the full floor through gaps.",
+   "missing": "No matched 9743 device capture. Original signed buyer availability, peak quotes, latency and independent realised cash remain unproven."
   },
   "net_equity": {
-   "mechanism": "Fewer launches bought with no buyers.",
-   "measure": "Net SOL per lot after every cost.",
-   "acceptance": "Profit is not claimed: read net SOL per lot.",
-   "missing": "No phone report for this build. Live effect unproven."
+   "mechanism": "No changes to stake or bookkeeping.",
+   "measure": "Compare reconciled live net equity in USD after transfers, all fees, partial and final sales and open exposure per position.",
+   "acceptance": "Require independent positive after-cost evidence and no unexplained deterioration on matched positions.",
+   "missing": "No matched 9743 device capture. Original signed buyer availability, peak quotes, latency and independent realised cash remain unproven."
   }
  },
  "sources": [
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Exits8363.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PumpLanding8288.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RunnerTrail8419.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TokenMetricStageRouter.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TradePath9074.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TradeVerifier.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LandedBuy9742.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchEdge9275.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/NamedSetup9742.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/PumpLocalTx9117.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/SolanaWallet.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/TxRead9742.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/UnlandedSend9727.kt"
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/market/BuyerFlow8666.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EntryZone9627.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeldExitQuote8189.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeldRefresh9743.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/OnChainDepth8038.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PositionDisplayTruth8078.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradePlan7739.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt"
  ],
  "tests": [
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9054FastLaneRetryTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9414PassInputsTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8366CortexTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8522V3ScorerParityTest.kt",
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateLaunchBreadthTest.kt",
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateStopFeedbackLotTest.kt",
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateHeldRefresh9743Test.kt",
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727HeldValueAndReceiptTest.kt",
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9730TopBuyTest.kt",
   "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8527RunnerExitEvidenceTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9116HedgedQuoteTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9211TapeReadAllocationTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9230RunnerHunterTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9231PairedMarketAndStrongTrailTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9292LaunchWindowTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9308LanePocketBasisTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9342SetupBandTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9377ShadowFiresLiveTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9483ExitEvidenceTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9499RunnerTapeTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9564RunnerDispatchTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9619EarlyDeskLiveTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9649SecondWaveTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9718SameAnswerLessGarbageTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727SharedReadTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9730FlowsSurviveRestartTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9730HeldCurveReadTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9735NotHighFlatOrDyingTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateSealedTrustTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/GoldenTapeRegressionTest.kt",
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8675BuyerFlowTest.kt",
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8850FreshEntryBarsTest.kt",
   "lifecycle_apk/ci/EntryReplay9529.kt.inc",
   "lifecycle_apk/ci/entry_guard_9529.py",
   "lifecycle_apk/ci/test_spent_move_9527.py",
@@ -116,53 +84,29 @@
   "tools/test_no_regression.py",
   "tools/build_evidence.py",
   "tools/paired_evidence.py",
-  "lifecycle_apk/ci/cortex-jvm/run.sh",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9115FiveSecondsTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9738GreenExitReturnTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9738PairedReviewTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9742RatchetAndSetupTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8419RunnerTrailTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9499LiveProfitTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8370Restore8114Test.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9465ProfitConsumerTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9277LaunchEdgeIsBoughtTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate6614MemeTraderOnlyAcceptanceTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/PartialClockIsolationTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/SealedTrustOrderTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9742BuyBookedAtOnceTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8527PaperExitOrderTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9633ProfitLockFallbackTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8527RunnerFloorLearningAlignmentTest.kt"
+  "lifecycle_apk/ci/cortex-jvm/run.sh"
  ],
  "non_regression": {
   "coverage": {
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9735NotHighFlatOrDyingTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Exits8363.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9742RatchetAndSetupTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RunnerTrail8419.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8419RunnerTrailTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchEdge9275.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9742RatchetAndSetupTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/NamedSetup9742.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9742RatchetAndSetupTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9742BuyBookedAtOnceTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/TxRead9742.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9742BuyBookedAtOnceTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/SolanaWallet.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9742BuyBookedAtOnceTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/UnlandedSend9727.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9742BuyBookedAtOnceTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TradeVerifier.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9742BuyBookedAtOnceTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LandedBuy9742.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9742BuyBookedAtOnceTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TradePath9074.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9742BuyBookedAtOnceTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PumpLanding8288.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9742BuyBookedAtOnceTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/PumpLocalTx9117.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9742BuyBookedAtOnceTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TokenMetricStageRouter.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9742RatchetAndSetupTest.kt"
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/market/BuyerFlow8666.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateLaunchBreadthTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EntryZone9627.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateLaunchBreadthTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeldExitQuote8189.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateStopFeedbackLotTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeldRefresh9743.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateHeldRefresh9743Test.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/OnChainDepth8038.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateHeldRefresh9743Test.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PositionDisplayTruth8078.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateHeldRefresh9743Test.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradePlan7739.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateLaunchBreadthTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateLaunchBreadthTest.kt"
   },
   "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-  "tested_change": "9c2d48d8d380629c51c1fd6d5acaba5a728ce3c492b224af8c691d3bec0dfce6",
+  "tested_change": "760b298952d12ee58be5bc0d2a77124d1956fb46d829268e69dc7f1118c0e6b5",
   "controls": 144,
   "historical_failure_flips": 36,
   "unexplained_changes": [],
   "phone_status": "unproven"
  },
  "controlled_comparison": [
-  "Keep all 144 frozen cases across 12 lanes, 36 historical failure flips, protected winners, recovery and adverse fixtures. Require zero unexplained changes.",
-  "Compare stale reserve ages one by one and reuse original successful sale legs alongside damaged variants. Verify durable recovery and ownership for unresolved records.",
-  "Compare current-price arithmetic per token and timing of the same as-of inputs at 250 and 1250 ms. A screen match or later price cannot count as a fill. Compare realized outcomes only with verified matched legs and clocks."
+  "Run the unchanged 144 controls and 36 historical failures. Keep all existing test expectations.",
+  "Compare repeated signed buys, distinct buys, single bursts, unobserved addresses, wrong sides and a delayed signing attempt. Retain all rejected and missed opportunities.",
+  "Replay a first partial during a route wait, equal-sized re-entry, quiet stream and a crossed fresh floor after stale evidence. The unrelated historical dynamic floor inputs remain missing."
  ]
 }

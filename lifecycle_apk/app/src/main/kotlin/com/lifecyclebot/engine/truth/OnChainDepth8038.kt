@@ -327,8 +327,10 @@ object OnChainDepth8038 {
      */
     fun requestHeld9512(mint: String, maxAgeMs: Long) {
         val m = mint.trim()
-        if (m.isBlank() || freshRead8198(m, maxAgeMs, System.currentTimeMillis()) != null) return
-        heldCurveRead9730(m, maxAgeMs)   // V5.0.9730 — its curve, beside any pool
+        if (m.isBlank()) return
+        // A fresh pool observation is not proof that an active curve is still streaming.
+        heldCurveRead9730(m, maxAgeMs)
+        if (freshRead8198(m, maxAgeMs, System.currentTimeMillis()) != null) return
         if (!inFlight.add(m)) {
             // An analytics request already owns this mint. It may still be queued: promote that same request
             // atomically. An ACTIVE read keeps its existing I/O and completion; never issue a duplicate here.

@@ -585,6 +585,8 @@ object TradePlan7739 {
      * V5.0.9730 (R035) — except a top: with no new price the coin is still on it ([standsUnmoved9730]).
      */
     fun preBroadcastStageRefusal8850(ts: TokenState, decisionAtMs: Long, nowMs: Long = System.currentTimeMillis()): String? {
+        // A long build can outlive the buyer evidence even without a new price.
+        EntryZone9627.beforeSigning(ts, nowMs)?.let { return it }
         val moved = postDecisionMark8850(ts.lastPriceUpdate, decisionAtMs, nowMs)
         val bars = barsFrom(ts, nowMs, entry8317 = true)
         val read = readForEntry7837(ts, nowMs, bars)

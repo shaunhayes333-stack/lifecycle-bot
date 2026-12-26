@@ -351,7 +351,7 @@ object TradeTape8100 {
             if (sig.isNotBlank() && tokenQty.isFinite() && tokenQty > 0.0 &&
                 sol.isFinite() && sol > 0.0 && available9058-eventMs in 0L..5_000L)
                 com.lifecyclebot.engine.market.BuyerFlow8666.noteBeforeWake9058(mint, wallet, sol, isBuy,
-                    eventMs, sig, recvMs, available9058)
+                    eventMs, sig, recvMs, available9058, liveIdentity = !backfill9515)
             // V5.0.9515 — a REST backfill print is history: filed as such, never read as a live (late) print
             if (backfill9515) LaunchHour8628.trade(mint, eventMs, sig, isBuy, sol, tokenQty, priceSol, recvMs, src, wallet, venue, historyOnly = true)
             else LaunchHour8628.trade(mint, eventMs, sig, isBuy, sol, tokenQty, priceSol, recvMs, src, wallet, venue)
@@ -471,7 +471,7 @@ object TradeTape8100 {
                 if (wallet.isNotBlank() && tokenQty.isFinite() && tokenQty > 0.0 && sol.isFinite() && sol > 0.0)
                     com.lifecyclebot.engine.market.BuyerFlow8666.note(mint, wallet, sol, isBuy,
                         if (eventMs > 0L) eventMs else recvMs, sig, recvMs,
-                        availableAtMs9058 = maxOf(recvMs,System.currentTimeMillis()), sourceTimeKnown9058 = eventMs > 0L)
+                        availableAtMs9058 = maxOf(recvMs,System.currentTimeMillis()), sourceTimeKnown9058 = eventMs > 0L, liveIdentity = !historyOnly8751 && !backfill9515)
                 (if (prior == src) sameFeedDup8285 else crossFeedDup8285).incrementAndGet()
                 return false
             }
@@ -483,7 +483,7 @@ object TradeTape8100 {
         // check above is authoritative for the complete event, not just the tape.
         if (tokenQty.isFinite() && tokenQty > 0.0) com.lifecyclebot.engine.market.BuyerFlow8666.note(mint, wallet, sol, isBuy,
             if (eventMs > 0L) eventMs else recvMs, sig, recvMs,
-            availableAtMs9058 = maxOf(recvMs,System.currentTimeMillis()), sourceTimeKnown9058 = eventMs > 0L)
+            availableAtMs9058 = maxOf(recvMs,System.currentTimeMillis()), sourceTimeKnown9058 = eventMs > 0L, liveIdentity = !historyOnly8751 && !backfill9515)
         val eventKnown = eventMs > 0L && eventMs <= recvMs
         val at = if (eventKnown) eventMs else recvMs
         if (eventKnown) noteLatency8285(src, (recvMs - eventMs).coerceAtLeast(0L))
