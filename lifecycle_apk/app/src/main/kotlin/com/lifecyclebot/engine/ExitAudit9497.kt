@@ -68,7 +68,8 @@ internal object ExitAudit9497 {
     fun floorRow(key: String, mark: Long, evaluated: Long, net: Double, peak: Double, saved: Double,
                  before: Double?, restored: Double?, prior: Double?, trigger: Long?, lane: String,
                  calculated: Boolean, runner: Boolean, sliding: Boolean, vol: Double?, dynamic: Double,
-                 fluid: Double, candidate: Double, policy: Double, unitCost: Double): String = buildString(512) {
+                 fluid: Double, candidate: Double, policy: Double, unitCost: Double,
+                 runnerEntryFeePct: Double = 0.0, bankedLevel: Double? = null): String = buildString(512) {
         append("key=").append(key).append(" mark=").append(mark).append(" net=").append(net)
         append(" peak=").append(peak).append(" floor=").append(saved)
         append(" event=").append(if (trigger != null) "OFFER" else if (before == null) "ARM" else "RAISE")
@@ -82,6 +83,8 @@ internal object ExitAudit9497 {
                 append(" observedVol=").append(vol ?: "MISSING").append(" usedVol=").append(vol ?: 50.0)
                 append(" dynamic=").append(dynamic).append(" fluid=").append(fluid)
             }
+            if (runner && runnerEntryFeePct > 0.0) append(" entryFeePct=").append(runnerEntryFeePct)
+            if (runner && bankedLevel != null) append(" bankedPeakFloor=").append(bankedLevel)
             append(" candidate=").append(candidate).append(" policy=").append(policy)
         }
     }

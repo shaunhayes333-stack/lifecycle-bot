@@ -1,6 +1,8 @@
 package com.lifecyclebot.engine
 
 import com.lifecyclebot.engine.truth.ChartTurn9727
+import com.lifecyclebot.engine.truth.ChartDirection9607
+import com.lifecyclebot.engine.truth.TradeTape8100
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Before
@@ -79,6 +81,62 @@ class AateChartTurnReservationTest {
         assertTrue(gate.onTrade(mint, t + 1001L, green))
         assertTrue(gate.line().contains("wokenOnGreen=1"))
         assertEquals(1, history.size)
+    }
+
+    @Test fun alreadyGreenButStillRefusedDoesNotExhaustTheWakeForReturningBuyers() {
+        val cd = ChartDirection9607
+        // 9frRyB's buy/sell totals and a two-buy tape, each followed by synthetic
+        // green prints. The seventh print is the first to clear demand.
+        try {
+            for (thin in listOf(false, true)) {
+                val m = if (thin) "thin" else "sellers"
+                val blocked = if (thin) cd.NO_BUYERS_REASON_9735 else cd.SELLERS_REASON_9735
+                TradeTape8100.note8100(m, 3.4, 8.0, true, t - 50_000L)
+                TradeTape8100.note8100(m, 3.5, 7.6, true, t - 40_000L)
+                if (!thin) TradeTape8100.note8100(m, 3.6, 7.0, true, t - 30_000L)
+                TradeTape8100.note8100(m, 3.65, if (thin) 0.01 else 23.8, false, t - 20_000L)
+                gate.refused(m, "CANDIDATE_ADMISSION_8136_$blocked", t)
+                val keys = mutableListOf<String>()
+                var at = t
+                gate.dispatchGreen = { token, wake ->
+                    keys += wake.key
+                    val reasonNow = TradeTape8100.onTape9737(token) {
+                        cd.demandWait(cd.waveOf9735(it, at, cd.LAUNCH_FLOW_MS_9735, Double.NaN))
+                    }
+                    if (reasonNow != null) gate.refused(token, reasonNow, at)
+                    wake.taken()
+                }
+                repeat(6) { i ->
+                    at += 1_000L
+                    TradeTape8100.note8100(m, 3.70 + i * 0.01, 0.10, !thin, at)
+                    assertTrue(cd.turnedOnTape9727(m, at))
+                    gate.onTrade(m, at)
+                }
+                at += 1_000L
+                TradeTape8100.note8100(m, 3.76, 2.0, true, at)
+                assertTrue("the genuine recovery must still dispatch", gate.onTrade(m, at))
+                assertEquals(listOf("$m|9727|$t|1"), keys)
+                assertFalse(gate.onTrade(m, at + 1_000L))
+            }
+        } finally { TradeTape8100.resetForTest8100() }
+    }
+
+    @Test fun eitherAgeWindowCanWakeAndUnrelatedRefusalsStillOnlyNeedGreen() {
+        try {
+            gate.dispatchGreen = { _, wake -> wake.taken() }
+            for (launch in listOf(true, false)) {
+                val m = if (launch) "launch" else "older"
+                gate.refused(m, ChartDirection9607.SELLERS_REASON_9735, t)
+                TradeTape8100.note8100(m, 1.0, 10.0, !launch, t - 100_000L)
+                repeat(3) { TradeTape8100.note8100(m, 1.05, 1.0, true, t - 5_000L + it) }
+                TradeTape8100.note8100(m, 1.1, if (launch) 1.0 else 4.0, false, t + 1_000L)
+                assertTrue(m, gate.onTrade(m, t + 1_000L))
+            }
+            gate.refused(mint, ChartDirection9607.NO_BUYERS_REASON_9735, t)
+            assertFalse(gate.onTrade(mint, t + 1_000L, green))
+            gate.refused(mint, ChartDirection9607.RED_REASON_9607, t + 1_500L)
+            assertTrue(gate.onTrade(mint, t + 2_500L, green))
+        } finally { TradeTape8100.resetForTest8100() }
     }
 
     @Test fun dispatcherReleasesOnCancellationAndConsumesARetainedReplayOnlyOnce() {

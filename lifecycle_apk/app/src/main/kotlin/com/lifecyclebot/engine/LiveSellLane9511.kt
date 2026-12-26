@@ -26,9 +26,10 @@ internal object LiveSellLane9511 {
         if (paper || mint.isBlank()) return false
         // A quarter has its own lot-bound clock. It must never overwrite or withdraw a full stop.
         val bank = RunnerBank9499.bank(reason)
+        var stamp: Pair<Long, String>? = null
         lane.launch(scope, reason, System.currentTimeMillis(),
-            stamp = { decided -> if (!bank) ExecTrace9087.sellTrigger9087(mint, reason, decided) },
-            withdraw = { if (!bank) ExecTrace9087.withdrawTrigger9142(mint) },
+            stamp = { decided -> if (!bank) stamp = ExecTrace9087.sellTrigger9087(mint, reason, decided) },
+            withdraw = { if (!bank) ExecTrace9087.withdrawLaunch9747(mint, stamp) },
             sale = sale)
         return true
     }

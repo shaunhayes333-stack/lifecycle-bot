@@ -97,6 +97,15 @@ class Aate9746LiveYesTest {
         assertEquals(Authority.MutateResult.APPLIED, Authority.openPosition(idempotencyKey = "O:$pid", positionId = pid, mint = mint, symbol = "POP",
             lane = "MOONSHOT", runId = "t9746", entryCostSol = .0176, openedQtyRaw = held.raw, tokenDecimals = 6, feesSol = 0.0, paperMode = false,
             modeOverride = "live", entryPriceUsd = 2.2e-6, entryPriceSource = "TEST_9746"))
+        // The answer for the old row is still a perfect match for the funded lot.
+        // A replacement during the read must not inherit its id or cost.
+        for (replacement in listOf(rebuilt.copy(entryTime = 6_000L), rebuilt.copy(qtyToken = 1.25),
+                rebuilt.copy(isPaperPosition = true), rebuilt.copy(positionId = "already-named"))) {
+            ts.position = rebuilt
+            HeldLotOwner9703.nameRow9746(ts) { ts.position = replacement; held }
+            assertSame(replacement, ts.position)
+        }
+        ts.position = rebuilt
         HeldLotOwner9703.nameRow9746(ts) { CanonicalTokenAmount(BigInteger.TEN, 6) }
         assertEquals("another quantity names nobody", "", ts.position.positionId)
         HeldLotOwner9703.nameRow9746(ts) { held }

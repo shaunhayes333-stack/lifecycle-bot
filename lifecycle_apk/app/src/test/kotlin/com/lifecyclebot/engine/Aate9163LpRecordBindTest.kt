@@ -81,7 +81,7 @@ class Aate9163LpRecordBindTest {
         val slow = PreBuyRead9163.start { Thread.sleep(300); 7.0 }
         assertEquals("pending", PreBuyRead9163.peek(slow))
         assertEquals(7.0, PreBuyRead9163.await(slow), 0.0)
-        assertEquals("a failed read is 0, as before", 0.0, PreBuyRead9163.await(PreBuyRead9163.start { throw RuntimeException("rpc") }), 0.0)
+        assertTrue("a failed read is unknown", PreBuyRead9163.await(PreBuyRead9163.start { throw RuntimeException("rpc") }).isNaN())
         val exec = src("engine/Executor.kt")
         assertTrue(exec.contains("val preTokenRead9163 = PreBuyRead9163.start { wallet.getTokenAccountsWithDecimalsBounded()[ts.mint]?.first ?: 0.0 }"))
         assertTrue(exec.contains("val preTokenQty: Double by lazy { PreBuyRead9163.await(preTokenRead9163) }"))

@@ -1501,6 +1501,10 @@ object CanonicalPositionAuthority6441 {
         protectiveExitScope7809("live").mapTo(HashSet()) { it.mint },
     )
 
+    /** Only the reservation for this exact pending object can supply the in-process attempt. */
+    internal fun pendingAttempt9747(row: Position): String? =
+        pendingEntryReservations9527[row.positionId]?.takeIf { it.reservedPosition === row }?.owner?.attemptId
+
     /** V5.0.7807 — outcome of [ensureProtectiveLiveOwnership7807]. */
     enum class ProtectiveOwnership7807 { ALREADY_OPEN, ALREADY_PROTECTED, ATTACHED_TO_EXISTING_ROW, CREATED, REFUSED }
 
@@ -1528,12 +1532,18 @@ object CanonicalPositionAuthority6441 {
         reason: String,
         walletRecovery8527: Boolean = false,
         holdingRead8527: WalletHoldingRead8527? = null,
+        expectedPending9747: Position? = null,
     ): ProtectiveOwnership7807 {
         if (mint.isBlank() || actualQtyRaw <= BigInteger.ONE || tokenDecimals !in 0..18) return ProtectiveOwnership7807.REFUSED
         var target7807: Position? = null
         var outcome7807 = ProtectiveOwnership7807.REFUSED
         lock.lock()
         try {
+            // A delayed lookup for a reservation cannot transfer to a sibling or create a new owner.
+            if (expectedPending9747 != null && (positions[positionIdHint] !== expectedPending9747 ||
+                    expectedPending9747.lifecycle != Lifecycle.PENDING_ENTRY || expectedPending9747.mint != mint ||
+                    expectedPending9747.mode != "live" || expectedPending9747.soldCostBasisSol != 0.0 ||
+                    expectedPending9747.realizedProceedsSol != 0.0)) return ProtectiveOwnership7807.REFUSED
             // An asynchronous receipt for a CLOSED position must never create a sibling owner.
             // Genuine post-sale residuals use wallet recovery with a new owner-account observation.
             if (positionIdHint.isNotBlank() && positions[positionIdHint]?.let {

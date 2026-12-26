@@ -213,7 +213,9 @@ object EconomicScorecard9037 {
     /** The report's money block (DiagnosisBrief8438, section A). */
     fun block9037(nowMs: Long = System.currentTimeMillis()): String {
         val sb = StringBuilder(1024)
-        val (day, open, now) = try { LiveRiskPolicy7807.dayEquity9037() } catch (_: Throwable) { Triple("", 0.0, 0.0) }
+        val upnlNow = try { HeroSnapshotAuthority6503.current()?.liveTotalUnrealizedSol } catch (_: Throwable) { null }
+        val (day, open, now) = try { LiveRiskPolicy7807.dayEquity9037(nowMs, upnlNow) }
+            catch (_: Throwable) { Triple("", Double.NaN, Double.NaN) }
         val dayStart = utcDayStartMs9037(nowMs)
         val flows = try { CapitalDrawdown7948.flowsSince8136(dayStart, nowMs) } catch (_: Throwable) { Double.NaN }
         sb.append("               money9037 equity: UTC day ").append(day.ifBlank { "-" }).append(" open=").append(f4(open))
@@ -222,16 +224,20 @@ object EconomicScorecard9037 {
         // V5.0.9040 — the change, split; growth is not printed as trading growth unless the parts add up
         val rec = openFor9040(day)
         sb.append("               money9040 ")
-        if (rec == null || !(open > 0.0) || !(now > 0.0)) {
+        if (!now.isFinite() || !open.isFinite() || open <= 0.0) {
+            sb.append("UNAVAILABLE (missing current wallet, live mark or UTC opening); tradingGrowth=-\n")
+        } else if (rec != null && (rec.atMs !in dayStart..nowMs || rec.equitySol != open)) {
+            sb.append("UNAVAILABLE (day opening records disagree); tradingGrowth=-\n")
+        } else if (rec == null) {
             val growth = tradingGrowthPct9037(open, now, flows)
             sb.append("equity change ").append(if (growth.isFinite()) "%+.2f%%".format(growth) else "-")
                 .append(" NOT reconciled: this day's opening was recorded before 9040 without its parts (the next UTC day's is)\n")
         } else {
-            val upnlNow = try { HeroSnapshotAuthority6503.current()?.liveTotalUnrealizedSol } catch (_: Throwable) { null }
             val realised = all?.filter { it.atMs >= rec.atMs }?.sumOf { it.sol }
             val flowsSince = try { CapitalDrawdown7948.flowsSince8136(rec.atMs, nowMs) } catch (_: Throwable) { null }
             val split = observedSplit9320(rec, now, realised, upnlNow, flowsSince)
             sb.append(splitLine9040(split, rec.equitySol))
+                .append(" | fromMs=").append(rec.atMs).append(" throughMs=").append(nowMs)
             // V5.0.9730 — SOL seen arriving that no trade explains; shown, never counted as trading
             val arrived9730 = try { CapitalDrawdown7948.inflowsSeenSince9730(rec.atMs, nowMs) } catch (_: Throwable) { 0.0 }
             if (arrived9730 > 0.0) sb.append(" | arrived in the wallet and matched to no trade: +").append(f4(arrived9730)).append(" SOL")

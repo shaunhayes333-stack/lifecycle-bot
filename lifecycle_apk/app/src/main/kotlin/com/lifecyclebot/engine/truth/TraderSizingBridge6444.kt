@@ -67,6 +67,14 @@ object TraderSizingBridge6444 {
         invocations.incrementAndGet()
         perLaneInvocations.computeIfAbsent(laneName) { AtomicLong(0L) }.incrementAndGet()
         val laneKey = laneName.uppercase()
+        // No fallback to an earlier wallet observation or a caller's paper bankroll during settlement.
+        if (!paperMode && (com.lifecyclebot.engine.WalletManager.liveBuyBalancePending() ||
+                com.lifecyclebot.engine.WalletManager.reportBalance(System.currentTimeMillis()) == 0.0)) {
+            return OrderSizeResolver6441.Resolution(
+                requestedSol = requestedSol, riskSol = 0.0, ladderSol = 0.0, cashCapSol = 0.0,
+                laneCapSol = 0.0, finalSizeSol = 0.0, executable = false, reason = "WALLET_BALANCE_PENDING_OR_ZERO_DEFER",
+            )
+        }
         // V5.0.7226 §A_LIVE_RESOLVE_SIZED_AGAINST_THE_PAPER_BANKROLL.
         //
         // Operator 5.0.7225 (LIVE, wallet 0.0973 SOL): the resolver's own trace

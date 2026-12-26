@@ -652,6 +652,11 @@ object TradeTape8100 {
     data class Read(
         val bp: Double?, val chg: Pair<Double, Double>?, val shape: Shape?,
         val bpTx8285: Double? = null, val buys8285: Int = 0, val sells8285: Int = 0, val venue8285: String = "",
+        // A price-only tick can move the close but cannot refresh executed buyer evidence.
+        val flowAtMs: Long = 0L, val markAtMs: Long = 0L,
+        internal val validThroughMs: Long = Long.MAX_VALUE,
+        // Keep the raw volume and side-count diagnostics. Lanes need six sized trades.
+        val executedBp: Double? = null,
     )
 
     /** Pure: SOL-volume buy share (0..100) of [trades], or null below [MIN_TRADES_BP] trades / no volume. */
@@ -743,7 +748,8 @@ object TradeTape8100 {
         // V5.0.8681 — every lane reads the same coin in the same cycle (8680: reads=257,124 in 98 min, ~86 feature evals/s).
         val version = tapeVersion8681[mint]?.get() ?: 0L
         readCache8681[mint]?.let { c ->
-            if (c.version == version && nowMs - c.atMs in 0L..READ_TTL_MS_8681) {
+            if (c.version == version && nowMs - c.atMs in 0L..READ_TTL_MS_8681 &&
+                (c.read == null || nowMs <= c.read.validThroughMs)) {
                 readCacheHits8681.incrementAndGet()
                 c.read?.let { r -> reads.incrementAndGet(); if (r.bp != null || r.chg != null || r.shape != null) filled.incrementAndGet() }
                 return c.read
@@ -777,6 +783,9 @@ object TradeTape8100 {
         val venueId: Int
         val lastAt: Long
         val lastPx: Double
+        var flowAt = 0L
+        var validThrough = Long.MAX_VALUE
+        var sized = 0
         val flowBuys9333: Int
         val flowSells9333: Int
         val flowSol9333: Double
@@ -812,8 +821,13 @@ object TradeTape8100 {
                 val t = q.atMsAt(i)
                 val px = q.priceSolAt(i)
                 val age = nowMs - t
+                // Even without another print the rolling base can change during a cached second.
+                if (t > cut5m) validThrough = minOf(validThrough, t + 300_000L - 1L)
+                if (t > cut1h) validThrough = minOf(validThrough, t + 3_600_000L - 1L)
                 if (!q.isPriceOnlyAt(i) && age in 0L..BP_WINDOW_MS) {
                     val s = q.solAt(i)
+                    if (s > 0.0 && s.isFinite()) { flowAt = t; sized++ }
+                    validThrough = minOf(validThrough, t + BP_WINDOW_MS)
                     flowSol += s
                     if (q.isBuyAt(i)) { buys++; buySol += s } else sells++
                 }
@@ -868,10 +882,16 @@ object TradeTape8100 {
             val launchPx = try { com.lifecyclebot.network.PumpCurveKeys7269.createPriceSol7280(mint) } catch (_: Throwable) { null }
             val base5m = LaunchCohort8173.windowBase8173(px5m.takeIf { it.isFinite() }, launchPx, launchAt, nowMs, 5L * 60_000L) ?: return@run null
             val base1h = LaunchCohort8173.windowBase8173(px1h.takeIf { it.isFinite() }, launchPx, launchAt, nowMs, 60L * 60_000L) ?: return@run null
+            if (launchAt != null) {
+                if (!px5m.isFinite()) validThrough = minOf(validThrough, launchAt + 300_000L)
+                if (!px1h.isFinite()) validThrough = minOf(validThrough, launchAt + 3_600_000L)
+            }
             (lastPx / base5m - 1.0) * 100.0 to (lastPx / base1h - 1.0) * 100.0
         }
         if (bp != null || chg != null || shape != null) filled.incrementAndGet()
-        return Read(bp, chg, shape, bpTx8285, flowBuys9333, flowSells9333, venue8285)
+        return Read(bp, chg, shape, bpTx8285, flowBuys9333, flowSells9333, venue8285,
+            flowAt, lastAt, minOf(validThrough, lastAt + FRESH_MS),
+            bp?.takeIf { sized >= MIN_TRADES_BP && flowSol9333.isFinite() && it.isFinite() && it in 0.0..100.0 })
     }
 
     /** LanePlaybook7907: an input the usual source left unobserved was filled from the trade tape. */

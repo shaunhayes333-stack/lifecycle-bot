@@ -21,6 +21,7 @@ import java.util.concurrent.atomic.AtomicLong
 internal object LiveProfitLock9499 {
     private const val PREFIX = "COINEXIT_9452_PROFIT_LOCK_GREEN_FLOOR_8363_9499_"
     private val book = ProfitFloorBook9499()
+    internal val banked = BankedRunnerFloor()
     private val offers = AtomicLong()
     private val waiting = AtomicLong()
     private val waitingWhy9738 = ConcurrentHashMap<String, AtomicLong>()
@@ -63,6 +64,16 @@ internal object LiveProfitLock9499 {
         val proved = ExitStyle9175.forecastSlideBound9565(lot.positionId, ts.mint, lane, lot.entryTime, saved)
         return saved?.copy(forecastSlide = proved) ?: if (proved)
             PositionSlidingLock9565(ts.mint, lot.positionId, lot.entryTime, lane, true) else null
+    }
+
+    /** Keep the existing arm and ratchet. Below the first ratchet, cover the same lot's
+     * separately booked entry fee when the peak also clears the runner's existing margin. */
+    internal fun runnerFloor(p: ProfitReturn9465): Double {
+        val base = GreenFloor8363.floor8370(p.peakPct, 0.0)
+        if (!base.isFinite() || p.peakPct >= GreenFloor8363.RULE_3A_PEAK_PCT_8370 ||
+            !p.runnerEntryFeePct.isFinite() || p.runnerEntryFeePct <= 0.0) return base
+        val covered = GreenFloor8363.floor8370(p.peakPct, p.runnerEntryFeePct)
+        return if (covered.isFinite()) maxOf(base, covered) else base
     }
 
     fun offer(ts: TokenState, p: ProfitReturn9465?, now: Long, sell: (TokenState, Double, String) -> Unit) {
@@ -109,10 +120,14 @@ internal object LiveProfitLock9499 {
         var observedVol: Double? = null
         var dynamicLevel = Double.NaN
         var fluidLevel = Double.NaN
+        var bankedLevel: Double? = null
         val candidate = if (!newPositiveMark) Double.NaN else {
             if (usesRunnerFloor) {
-                // The return is already net of remaining basis and estimated sell costs.
-                GreenFloor8363.floor8370(p.peakPct, 0.0)
+                val base = runnerFloor(p)
+                if (riding && p.pnlPct >= LifecycleHold8065.PROMOTE_PCT && p.pnlPct == p.peakPct) {
+                    bankedLevel = banked.level(p, now, com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.getPosition(lot.positionId))
+                }
+                maxOf(base, bankedLevel ?: base)
             } else {
                 // The dynamic stop starts above +3%, earlier than the explicit
                 // profit-floor curve. Use both and keep only positive levels.
@@ -143,7 +158,7 @@ internal object LiveProfitLock9499 {
             try {
                 changes.add(ExitAudit9497.floorRow(key, p.markAtMs, now, p.pnlPct, p.peakPct, floor,
                     before, restoreFloor, prior, trigger, lane, newPositiveMark, usesRunnerFloor, sliding,
-                    observedVol, dynamicLevel, fluidLevel, candidate, candidate9593, p.unitCost9565))
+                    observedVol, dynamicLevel, fluidLevel, candidate, candidate9593, p.unitCost9565, p.runnerEntryFeePct, bankedLevel))
             } catch (_: Exception) { errors.incrementAndGet() }
         }
         if (ts.position !== lot) return

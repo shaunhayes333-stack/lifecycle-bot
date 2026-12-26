@@ -6,6 +6,8 @@ import com.lifecyclebot.engine.sell.HeldLotOwner9703
 import com.lifecyclebot.engine.truth.CanonicalTokenAmount
 import com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441 as Authority
 import com.lifecyclebot.engine.truth.PositionStateLedger6454
+import com.lifecyclebot.engine.truth.IdempotencyKeyStore6437
+import com.lifecyclebot.network.SignedTxLedger8085 as Ledger
 import java.io.File
 import java.math.BigInteger
 import org.junit.Assert.*
@@ -35,6 +37,46 @@ class Aate9703HeldLotOwnerTest {
         assertNull(id(held(10), emptyList(), listOf(pending, pending.copy(positionId = "q")), true))
         assertNull(id(held(10), listOf(open.copy(mode = "paper")), emptyList(), true))
         assertNull(id(held(10), listOf(open.copy(mint = "other")), emptyList(), true))
+    }
+
+    @Test fun aHistoricalBuyCannotNameTheNextReservation() {
+        val pending = row("new", 0, Authority.Lifecycle.PENDING_ENTRY)
+        fun binds(id: String, intent: String, attempt: String? = "buy-2", side: String = "BUY",
+                  mint: String = "m", state: Ledger.State = Ledger.State.CONFIRMED): Boolean =
+            HeldLotOwner9703.confirms9747(pending, attempt,
+                Ledger.Entry("sig", "", "", mint, side, 0L, id, intent, "TEST", 105L, state, 120L))
+        assertFalse(binds("old", "buy-1"))
+        assertFalse(binds("old", "buy-2"))
+        assertFalse(binds("new", "buy-1"))
+        assertFalse(binds("", "buy-1"))
+        assertFalse(binds("", "buy-2", null))
+        assertFalse(binds("", ""))
+        assertFalse(binds("new", "buy-2", side = "SELL"))
+        assertFalse(binds("new", "buy-2", mint = "other"))
+        assertFalse(binds("new", "buy-2", state = Ledger.State.ACCEPTED))
+        assertTrue(binds("new", "buy-2"))
+        assertTrue(binds("new", "", null))
+        assertTrue(binds("", "buy-2"))
+        assertTrue(binds("", "buy-2", IdempotencyKeyStore6437.attemptNote9747("buy_attempt:buy-2")))
+        assertNull(IdempotencyKeyStore6437.attemptNote9747("buy_attempt:"))
+        assertNull(IdempotencyKeyStore6437.attemptNote9747("other:buy-2"))
+    }
+
+    @Test fun aStalePendingSnapshotCannotCreateOrTransferProtection() {
+        val mint = "stale9747$run"
+        val pid = "LIVE:$mint:1"
+        assertEquals(Authority.MutateResult.APPLIED, Authority.openPosition(
+            idempotencyKey = "O:$pid", positionId = pid, mint = mint, symbol = "X", lane = "EXPRESS", runId = run,
+            entryCostSol = .011, openedQtyRaw = BigInteger.ZERO, tokenDecimals = 6, feesSol = 0.0, paperMode = false,
+            modeOverride = "live", entryPriceUsd = 4.5e-5, entryPriceSource = "TEST_9747"))
+        val owner = Authority.getPosition(pid)!!
+        fun bind(p: Authority.Position) = Authority.ensureProtectiveLiveOwnership7807(pid, mint, "X", "EXPRESS",
+            BigInteger.valueOf(13_498L), 6, .011, 4.5e-5, "", "WALLET_REHYDRATE_9703", expectedPending9747 = p)
+        assertEquals(Authority.ProtectiveOwnership7807.REFUSED, bind(owner.copy()))
+        assertSame(owner, Authority.getPosition(pid))
+        assertEquals(Authority.ProtectiveOwnership7807.ATTACHED_TO_EXISTING_ROW, bind(owner))
+        assertEquals(Authority.ProtectiveOwnership7807.REFUSED, bind(owner))
+        assertEquals(BigInteger.valueOf(13_498L), Authority.getPosition(pid)!!.remainingQtyRaw)
     }
 
     @Test fun aGuardedReservationCanBeSoldAndTheBuyProofStillCompletesIt() {

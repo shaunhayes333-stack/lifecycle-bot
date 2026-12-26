@@ -34,7 +34,7 @@ class Aate8681RepairTest {
         assertFalse(StopMarkConfirm8418.venueRefutes8489(-75.0, StopMarkConfirm8418.impliedStopDepthPct8681("DEEP_CATASTROPHE_NET")))
         val src = File("src/main/kotlin/com/lifecyclebot/engine/StopMarkConfirm8418.kt").readText()
         // superseded by V5.0.9647 — the implied depth still applies; a shallower latched risk-clock line replaces it
-        assertTrue(src.contains("val depth9647 = stopDepthPct8489(reason) ?: shallowerDepth9647(impliedStopDepthPct8681(reason), latchedDepth9647(ts, reason))"))
+        assertTrue(src.contains("stopDepthPct8489(reason) ?: shallowerDepth9647(impliedStopDepthPct8681(reason), latchedDepth9647(ts, reason))"))
     }
 
     @Test fun poolIdentityOutranksAChainFeedName() {

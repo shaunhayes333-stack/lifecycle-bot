@@ -23,9 +23,10 @@ EXECUTOR = ROOT / "app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt"
 # Private verifier ownership and single receipt reuse, byte-compared with independent patch application.
 # Private ticket setup attribution and explicit paper source (+520 bytes, +7 lines).
 # 9746 re-identifies an unnamed sale row. Reconstructed from 9745 plus this single 135-byte insertion.
-EXPECTED_BYTES = 2_269_605
-EXPECTED_LINES = 34_242
-EXPECTED_SHA256 = 'f0c1c2582cd1bd8162683be51c73706e042729a9e0570b8c6046a93b7126a8f3'
+# Verified post-bank remainder hook, reconstructed from b7063086 with a single 391-byte insertion.
+EXPECTED_BYTES = 2_269_996
+EXPECTED_LINES = 34_246
+EXPECTED_SHA256 = '5a0cb08bd57cea6e4c201674c698346735dbb8e184a5ccbec4c922222eb2aeba'
 
 
 def main() -> None:
@@ -39,6 +40,7 @@ def main() -> None:
             f"sha256={actual[2]}/{EXPECTED_SHA256}"
         )
     for marker in (
+        b"LiveProfitLock9499.banked.confirm(reason, settled7835.canonicalSlice8527, partialCompletion8527.afterPosition)",
         b"HeldLotOwner9703.nameRow9746(ts)",
         b"private fun rejectPartial9539(",
         b"private fun requestPartialSellWithDelivery8527(",

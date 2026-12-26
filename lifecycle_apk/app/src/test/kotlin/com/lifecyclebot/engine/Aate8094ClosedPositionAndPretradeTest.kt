@@ -617,7 +617,7 @@ class Aate8094ClosedPositionAndPretradeTest {
         val r = t.read8100("TAPE_8100", now + 2_000L)!!
         assertTrue(r.shape != null && r.bp != null)
         val pb = src("engine/cortex/LanePlaybook7907.kt")
-        assertTrue(pb.contains("val tapeBp8100 = if (!bpKnown) tape8100?.bp else null"))
+        assertTrue(pb.contains("val tapeBp8100 = if (!bpKnown) tape8100?.executedBp else null"))
         // superseded by V5.0.8285 — the PumpPortal frame reaches the tape with its provenance (signature, venue, token size)
         assertTrue(src("network/PumpFunWS.kt").contains("tapeFrame8285(j, mint, priceSol, sol7743, tok7743, txType == \"buy\")"))
         t.resetForTest8100()

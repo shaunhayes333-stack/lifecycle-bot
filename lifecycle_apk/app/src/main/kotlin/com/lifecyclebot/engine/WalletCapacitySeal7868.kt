@@ -92,6 +92,7 @@ internal object WalletCapacitySeal7868 {
 
     /** Wallet SOL this mint may size against: wallet minus other mints' live reservations. */
     fun freeCashFor(mint: String, walletSol: Double, nowMs: Long = System.currentTimeMillis()): Double {
+        if (WalletManager.liveBuyBalancePending()) return 0.0
         if (!walletSol.isFinite()) return walletSol
         // Only a candidate with a live sealed BUY intent holds capital.
         reservations.entries.removeIf { (m, v) ->
@@ -157,6 +158,11 @@ internal object WalletCapacitySeal7868 {
 
     /** The live spend boundary: the sealed size against the capacity it was sealed on. */
     fun executionRefusal(mint: String, sol: Double, walletNow: Double, capNow: Double, minNow: Double, attemptId8198: String): String? {
+        if (WalletManager.liveBuyBalancePending()) {
+            WalletRecoveryReviews.waiting(mint, tokens = false)
+            release(mint, attemptId = attemptId8198)
+            return "WALLET_BALANCE_REFRESH_PENDING_DEFER"
+        }
         val base = SealedExecutionSize7835.boundsRefusal(sol, capNow, minNow)
         val verdict = decide(
             sealOf9731(mint, attemptId8198), sol, walletNow, WalletManager.lastKnownSolPrice,

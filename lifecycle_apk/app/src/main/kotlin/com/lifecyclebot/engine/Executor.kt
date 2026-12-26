@@ -25916,6 +25916,10 @@ class Executor(
                     val proof7835 = verifiedSlice7835 ?: return
                     val partialCompletion8527 = com.lifecyclebot.engine.truth.CanonicalPartialReceipt8527.Capture8527(delivery8527)
                     val settled7835 = commitVerifiedLiveSlice7835(ts, proof7835, reason, expectedLot, partialCompletion8527) ?: return
+                    // Arm no exit here. Only an applied bank can qualify its exact remainder on a later mark.
+                    if (bank9499 && proof7835.sig.isNotBlank()) try {
+                        LiveProfitLock9499.banked.confirm(reason, settled7835.canonicalSlice8527, partialCompletion8527.afterPosition)
+                    } catch (_: Exception) { LiveProfitLock9499.failed() }
                     // Only chain-verified token consumption graduates a spike tier.
                     try { SpikeCapture7943.onConfirmedPartial8081(ts, reason, settled7835.actualConsumedRaw, alreadyCommitted8397 = true) } catch (_: Throwable) {}
                     val solBack = settled7835.solReceived

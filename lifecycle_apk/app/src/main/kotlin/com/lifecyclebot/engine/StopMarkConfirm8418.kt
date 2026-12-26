@@ -171,11 +171,10 @@ object StopMarkConfirm8418 {
             if (breached) awaitSince8419.remove(key) else awaitSince8419[key] = nowMs
             return breached
         }
-        val exec = try { com.lifecyclebot.engine.truth.MarkIdentityRepairAuthority7236.getExecutablePriceIfFresh7301(ts.mint) } catch (_: Throwable) { null }
-        val execAt = try { com.lifecyclebot.engine.truth.MarkIdentityRepairAuthority7236.executableObservedAtMs7884(ts.mint) } catch (_: Throwable) { 0L }
-        quoteVerdict8419(exec, execAt, asked, pos.entryPrice, thresholdPct)?.let { breached ->
+        val exec = try { com.lifecyclebot.engine.truth.MarkIdentityRepairAuthority7236.executableSnapshot7301(ts.mint, nowMs) } catch (_: Throwable) { null }
+        quoteVerdict8419(exec?.priceUsd, exec?.tsMs ?: 0L, asked, pos.entryPrice, thresholdPct)?.let { breached ->
             try { PipelineHealthCollector.labelInc(if (breached) "STOP_MARK_CONFIRMED_EXECUTABLE_8418" else "STOP_MARK_REFUTED_EXECUTABLE_8418") } catch (_: Throwable) {}
-            // refuted: the market said "not breached" at execAt; only a NEWER quote may answer the next ask
+            // refuted: the market said "not breached" at the request time; only a NEWER quote may answer the next ask
             if (breached) awaitSince8419.remove(key) else awaitSince8419[key] = nowMs
             return breached
         }
@@ -343,14 +342,16 @@ object StopMarkConfirm8418 {
      * V5.0.8681 — the bag's PnL % from an executable quote observed at or after this breach began, else null.
      * V5.0.9580: timed from [breachSince9580] (was the first unanswered ask, which a refuting read cleared).
      */
-    private fun executablePnlSinceAsk8681(ts: TokenState, key: String): Double? {
+    private fun executablePnlSinceAsk8681(ts: TokenState, key: String, nowMs: Long): Double? {
         val asked = breachSince9580[key] ?: noReadSince8631[key] ?: return null
         val entry = ts.position.entryPrice
         if (!entry.isFinite() || entry <= 0.0) return null
         return try {
-            val px = com.lifecyclebot.engine.truth.MarkIdentityRepairAuthority7236.getExecutablePriceIfFresh7301(ts.mint) ?: return null
-            val at = com.lifecyclebot.engine.truth.MarkIdentityRepairAuthority7236.executableObservedAtMs7884(ts.mint)
-            if (at < asked || !px.isFinite() || px <= 0.0) null else (px / entry - 1.0) * 100.0
+            // The generic mark cache lasts 60 s. A small buy probe must not overrule
+            // a falling stop for longer than a sell estimate on its own reserves.
+            val quote = com.lifecyclebot.engine.truth.MarkIdentityRepairAuthority7236.executableSnapshot7301(ts.mint, nowMs) ?: return null
+            if (quote.tsMs < asked || nowMs - quote.tsMs > VENUE_STOP_READ_MAX_AGE_MS_8489 ||
+                !quote.priceUsd.isFinite() || quote.priceUsd <= 0.0) null else (quote.priceUsd / entry - 1.0) * 100.0
         } catch (_: Throwable) { null }
     }
 
@@ -394,21 +395,29 @@ object StopMarkConfirm8418 {
         } catch (_: Throwable) { null }
     }
 
+    private fun stopDepth9647(ts: TokenState, reason: String): Double? =
+        stopDepthPct8489(reason) ?: shallowerDepth9647(impliedStopDepthPct8681(reason), latchedDepth9647(ts, reason))
+
+    private fun refreshStopProbe(ts: TokenState) {
+        try {
+            val dec = com.lifecyclebot.engine.truth.MintDecimalsAuthority6392.get(ts.mint) ?: ts.tokenMap.decimals ?: 6
+            com.lifecyclebot.engine.truth.MarkIdentityRepairAuthority7236.requestExecutableQuote7301(ts.mint, dec, minGapMs = REASK_GAP_MS_8419)
+        } catch (_: Throwable) {}
+    }
+
     fun stopVenueHold9580(ts: TokenState, reason: String, nowMs: Long = System.currentTimeMillis()): String? {
         if (ts.position.isPaperPosition || !ts.position.isOpen || !priceLossStop8489(reason)) return null
         val key8631 = ts.position.positionId.ifBlank { ts.mint }
-        val depth9647 = stopDepthPct8489(reason) ?: shallowerDepth9647(impliedStopDepthPct8681(reason), latchedDepth9647(ts, reason))
+        val depth9647 = stopDepth9647(ts, reason)
         val since = noteBreach9580(key8631, nowMs, depth9647)
         // V5.0.8681 — a pool the reserve reader cannot price (concentrated / depth-only venues) never answered, so the stop
         // fired on its mark after the wait (8680 DACITYCOIN: CATASTROPHIC_HARD_BACKSTOP_-25 filled at -7.5 %). The executable
-        // sell quote asked during the same wait answers too, when it was observed after the first ask.
-        val pnl = venuePnlPct8489(ts, nowMs, notBeforeMs = since) ?: executablePnlSinceAsk8681(ts, key8631)
+        // probe can answer too when requested during this breach and within the reserve freshness window.
+        val venue = venuePnlPct8489(ts, nowMs, notBeforeMs = since)
+        val pnl = venue ?: executablePnlSinceAsk8681(ts, key8631, nowMs)
         if (pnl == null) {
             try { com.lifecyclebot.engine.truth.OnChainDepth8038.request8038(ts, RESERVE_ASK_MS_8486) } catch (_: Throwable) {}
-            try {
-                val dec = com.lifecyclebot.engine.truth.MintDecimalsAuthority6392.get(ts.mint) ?: ts.tokenMap.decimals ?: 6
-                com.lifecyclebot.engine.truth.MarkIdentityRepairAuthority7236.requestExecutableQuote7301(ts.mint, dec, minGapMs = REASK_GAP_MS_8419)
-            } catch (_: Throwable) {}
+            refreshStopProbe(ts)
             return if (!holdForVenueRead8631(ts, key8631, nowMs, depth9647)) null
                 else if (nowMs - (noReadSince8631[key8631] ?: nowMs) < NO_READ_HOLD_MS_8631) HOLD_AWAITING_9580 else HOLD_OFF_VENUE_9580
         }
@@ -426,6 +435,7 @@ object StopMarkConfirm8418 {
                 "mint=${ts.mint.take(10)} reason=${reason.take(60)} venuePnl=${"%.1f".format(pnl)} depth=${depth ?: "-"} markSource=${ts.lastPriceSource} action=hold_bad_mark_reask")
         } catch (_: Throwable) {}
         try { com.lifecyclebot.engine.truth.OnChainDepth8038.request8038(ts, RESERVE_ASK_MS_8486) } catch (_: Throwable) {}
+        if (venue == null) refreshStopProbe(ts)
         return HOLD_REFUTED_9580
     }
 
@@ -602,15 +612,18 @@ object StopMarkConfirm8418 {
         // whatever it said. A fresh venue read, else the executable quote asked since this breach began, now decides by its
         // value: one that refutes the stop holds it ([venueRefutes8489], the same rule the request path applies).
         val key9580 = ts.position.positionId.ifBlank { ts.mint }
-        val since9580 = noteBreach9580(key9580, nowMs, stopDepthPct8489(reason) ?: impliedStopDepthPct8681(reason))
-        val read8728 = venuePnlPct8489(ts, nowMs, notBeforeMs = since9580) ?: executablePnlSinceAsk8681(ts, key9580)
+        val depth9647 = stopDepth9647(ts, reason)
+        val since9580 = noteBreach9580(key9580, nowMs, depth9647)
+        val venue = venuePnlPct8489(ts, nowMs, notBeforeMs = since9580)
+        val read8728 = venue ?: executablePnlSinceAsk8681(ts, key9580, nowMs)
         if (read8728 != null) {
-            val refutes = venueRefutes8489(read8728, stopDepthPct8489(reason) ?: impliedStopDepthPct8681(reason))
+            val refutes = venueRefutes8489(read8728, depth9647)
+            if (refutes && venue == null) refreshStopProbe(ts)
             if (refutes) try { PipelineHealthCollector.labelInc("STOP_HELD_NO_QUOTE_READ_REFUTES_8728") } catch (_: Throwable) {}
             return !refutes
         }
         // V5.0.8759 — the request path's breach clock, shared; a stop that sells from doSell directly starts it here.
-        val fires = !holdForVenueRead8631(ts, ts.position.positionId.ifBlank { ts.mint }, nowMs, stopDepthPct8489(reason) ?: impliedStopDepthPct8681(reason))
+        val fires = !holdForVenueRead8631(ts, key9580, nowMs, depth9647)
         if (!fires) try { PipelineHealthCollector.labelInc("STOP_HELD_NO_ROUTE_QUOTE_OFF_VENUE_MARK_8706") } catch (_: Throwable) {}
         return fires
     }

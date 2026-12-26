@@ -182,7 +182,7 @@ class TradeJournal(private val ctx: Context) {
     private fun clockCells9499(e: JournalEntry, leg: com.lifecyclebot.engine.truth.ExecTrace9087.Leg9087?): List<String> {
         val confirmed = leg?.confirmMs?.takeIf { it > 0L }
         return listOf(e.ts.takeIf { it > 0L }?.toString().orEmpty(), e.entryTsMs.takeIf { it > 0L }?.toString().orEmpty(),
-            leg?.decidedMs?.takeIf { it > 0L }?.toString().orEmpty(), leg?.callMs?.takeIf { it > 0L }?.toString().orEmpty(),
+            leg?.reportedDecisionMs9745?.takeIf { it > 0L }?.toString().orEmpty(), leg?.callMs?.takeIf { it > 0L }?.toString().orEmpty(),
             confirmed?.toString().orEmpty(), if (confirmed != null && e.ts > 0L) (e.ts - confirmed).toString() else "",
             com.lifecyclebot.BuildConfig.VERSION_NAME + "@" + com.lifecyclebot.BuildConfig.GIT_SHA)
     }

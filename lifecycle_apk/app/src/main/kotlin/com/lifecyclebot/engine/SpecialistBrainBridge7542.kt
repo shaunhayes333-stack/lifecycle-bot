@@ -2,6 +2,7 @@ package com.lifecyclebot.engine
 
 import com.lifecyclebot.AATEApp
 import com.lifecyclebot.engine.cortex.LaneCheatSheet8323
+import com.lifecyclebot.engine.truth.ChartTurn9727
 import com.lifecyclebot.data.TokenState
 import com.lifecyclebot.v3.scoring.*
 import java.util.concurrent.ConcurrentHashMap
@@ -36,7 +37,13 @@ object SpecialistBrainBridge7542 {
                         val hunterPickKey9465: String? = null)
     /** The assessment clock stays causal; cache freshness starts only after the build completes. */
     private data class Cached(val snapshot: Snapshot, val completedAtMs9638: Long,
-                              val paper: Boolean, val shadow: Boolean, val requestedType: ModeRouter.TradeType?)
+                              val paper: Boolean, val shadow: Boolean, val requestedType: ModeRouter.TradeType?) {
+        // Several prints may share one throttled tape revision. Do not reuse the
+        // deferral when the observed sixth trade has just completed its sample.
+        private val pressureDeferred = !paper && !shadow &&
+            snapshot.originalOpinions8522.values.any { it.reason == ChartTurn9727.NATIVE_PRESSURE }
+        fun pressureLanded(nowMs: Long) = pressureDeferred && ChartTurn9727.pressureAvailable(snapshot.mint, nowMs)
+    }
     private fun shadowContext() = com.lifecyclebot.engine.truth.FdgGate8365.shadowOnly8393()
     private val cache=ConcurrentHashMap<String,Cached>()
     private val initialized=AtomicBoolean(false)
@@ -567,7 +574,9 @@ object SpecialistBrainBridge7542 {
                 val it = cached9638.snapshot
                 if (hunterPickKey9465 == null || it.hunterPickKey9465 != hunterPickKey9465 ||
                     !RunnerGrabLane8343.refreshNative9499(ts, hunterPickKey9465, now)) {
-                    if (completedCacheReusable9638(it, cached9638.completedAtMs9638, f, now, hunterPickKey9465)) return it
+                    if (!cached9638.pressureLanded(now)) {
+                        if (completedCacheReusable9638(it, cached9638.completedAtMs9638, f, now, hunterPickKey9465)) return it
+                    }
                 }
             }
         } finally {
@@ -712,6 +721,9 @@ object SpecialistBrainBridge7542 {
             if (!o.eligible || !o.authoritative) continue
             val defer8535 = LaneInputTruth8236.eligibleOnUnobserved8535(lane, inputs8236, volumeObserved = measuredVolume != null) ?: continue
             out[lane] = o.copy(eligible = false, reason = defer8535, gradeable = false)
+            if (defer8535 == ChartTurn9727.NATIVE_PRESSURE && !paper && !shadow && !cryptoDesk8549 &&
+                !ts.safety.isBlocked && ts.safety.tier != SafetyTier.HARD_BLOCK && ts.safety.hardBlockReasons.isEmpty() &&
+                !ts.position.isOpen && RuntimeModeAuthority.isLive()) ChartTurn9727.refused(ts.mint, defer8535, now)
         }
         // V5.0.9411 — remember which inputs the lanes deferred on: a landed supply / curve reading / birth re-runs the coin
         try { com.lifecyclebot.engine.truth.InputLanded9411.noteOpinions9411(ts.mint, out.values.map { it.reason }, now) } catch (_: Throwable) {}

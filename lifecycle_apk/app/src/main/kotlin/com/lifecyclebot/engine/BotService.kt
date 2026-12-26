@@ -11299,6 +11299,8 @@ class BotService : Service() {
                     delay(250L)
                     if (status.running && BotRuntimeController.isLiveGeneration(streamGeneration))
                         clock9478.pulse9478(listener, System.currentTimeMillis())
+                    try { reviewWalletRecovery(cfg, streamGeneration) }
+                    catch (_: Exception) { PipelineHealthCollector.labelInc("WALLET_RECOVERY_REVIEW_ERROR") }
                     try { reviewOpenOffer9499(cfg, streamGeneration) }
                     catch (_: Exception) { PipelineHealthCollector.labelInc("OFFER_REVIEW_ERROR_9499") }
                 }
@@ -22022,8 +22024,8 @@ class BotService : Service() {
             scope.launch {
                 try {
                     walletManager.refreshBalance()
-                    val freshSol = walletManager.state.value.solBalance
-                    status.walletSol = freshSol
+                    val freshSol = walletManager.publishCurrentBalance { status.walletSol = it }
+                        ?: if (cfg.paperMode) walletManager.state.value.solBalance else Double.NaN
 
                     // V5.0.4586 — DAILY COMPOUND RULE 4 tracker feed. Read-only
                     // shaper: snapshots UTC-day-open wallet balance so
@@ -22093,7 +22095,7 @@ class BotService : Service() {
                             } catch (_: Throwable) {}
                             return@run
                         }
-                        val balanceSol = if (cfg.paperMode) paperAccount6647!!.equitySol else freshSol
+                        val balanceSol = if (cfg.paperMode) paperAccount6647!!.equitySol else freshSol.takeIf { it.isFinite() } ?: return@run
                         TreasuryManager.onWalletUpdate(
                             walletSol    = balanceSol,
                             solPrice     = solPx,
@@ -26843,6 +26845,26 @@ if (hotExitHandledSweep) {
         job.invokeOnCompletion { if (!handedToPromotion.get()) claim.releaseNoSlot9644() }
     }
 
+    private fun reviewWalletRecovery(cfg: BotConfig, generation: Long) {
+        if (!status.running) return
+        val w = WalletRecoveryReviews.next(generation, System.currentTimeMillis()) ?: return
+        val token = status.tokens[w.mint]
+        if (token == null || token.position.isOpen) {
+            WalletRecoveryReviews.done(w, true)
+            return
+        }
+        try {
+            fastLaneEvaluate7277(w.mint, cfg, "WALLET_RECOVERED", onceKey = "${w.mint}|${w.sinceMs}",
+                walletReview = w, evidenceCurrent9645 = {
+                    status.tokens[w.mint] === token && !token.position.isOpen &&
+                        WalletRecoveryReviews.valid(w, System.currentTimeMillis())
+                })
+        } catch (e: Exception) {
+            WalletRecoveryReviews.done(w, false)
+            throw e
+        }
+    }
+
     private fun fastLaneEvaluate7277(mint: String, cfg: BotConfig, origin: String, onceKey: String = mint,
                                      slotOrigin9302: String = origin,
                                      heardNudge9321: com.lifecyclebot.engine.truth.HeardNudgeDispatch9321? = null,
@@ -26852,11 +26874,13 @@ if (hotExitHandledSweep) {
                                      reviewSession9499: Long = 0L,
                                      cross9645: com.lifecyclebot.engine.truth.EntryZone9627.Cross9645? = null,
                                      evidenceCurrent9645: (() -> Boolean)? = null,
-                                     chartWake: com.lifecyclebot.engine.truth.ChartTurn9727.Wake? = null) {
+                                     chartWake: com.lifecyclebot.engine.truth.ChartTurn9727.Wake? = null,
+                                     walletReview: WalletRecoveryReviews.Wait? = null) {
         fun abandoned9645() {
             heardNudge9321?.claim?.releaseNoSlot9644()
             cross9645?.release()
             chartWake?.retry()
+            walletReview?.let { WalletRecoveryReviews.done(it, false) }
         }
         if (mint.isBlank() || !status.running) { abandoned9645(); curveAnswer9327?.finish(false); return }
         val generation9054 = BotRuntimeController.currentGeneration()
@@ -26910,7 +26934,7 @@ if (hotExitHandledSweep) {
         val scheduled9321 = fastLaneOnce7277.launch(scope, Dispatchers.IO + CoroutineName("fast-lane-7277"), key9054,
             cooldownAfterPass = com.lifecyclebot.engine.truth.FastLaneClaims9321.cooldownAfterPass9508(
                 replayKey9302 != null, heardNudge9321 != null),
-            onNotStarted9645 = if (heardNudge9321 != null || cross9645 != null || chartWake != null) ::abandoned9645 else null,
+            onNotStarted9645 = if (heardNudge9321 != null || cross9645 != null || walletReview != null || chartWake != null) ::abandoned9645 else null,
             onFinished = { heardNudge9321?.finish9321(it); curveAnswer9327?.finish(it) }) {
             val t0 = System.currentTimeMillis()
             try {
@@ -26965,7 +26989,7 @@ if (hotExitHandledSweep) {
                     fastLanePass9238.set(true)   // V5.0.9238
                     fastLaneOrigin9302.set(origin)
                     val completed9302 = try {
-                        if (chartWake == null) {
+                        if (chartWake == null && walletReview == null) {
                             processTokenCycleTraced8869(mint, cycleCfg8779(cfg), wallet, System.currentTimeMillis())
                         } else {
                             // Seeding the tape and loading configuration can outlast this particular refusal.
@@ -26976,6 +27000,7 @@ if (hotExitHandledSweep) {
                     } finally { fastLanePass9238.set(null); fastLaneOrigin9302.set(null) }
                     // A coalesced entry is already retained by DecisionCycleQueue9302 for this mint.
                     chartWake?.taken()
+                    walletReview?.let { WalletRecoveryReviews.done(it, true) }
                     if (!completed9302) { cross9645?.joined9727(); heardNudge9321?.claim?.why9727 = "RUNNING_CYCLE_TOOK_IT" }
                     if (!completed9302) return@launch  // latest request is retained; do not schedule a duplicate follow-up
                     completedHeardPass9321 = true
@@ -26986,6 +27011,7 @@ if (hotExitHandledSweep) {
                     PipelineHealthCollector.labelInc("FAST_LANE_EVALUATED_7277_$origin")
                     com.lifecyclebot.engine.truth.FastLane8962.notePassEnd9209(origin, onceKey)   // V5.0.9209
                 } finally {
+                    walletReview?.let { WalletRecoveryReviews.done(it, false) }
                     chartWake?.retry() // no-op once the cycle or its retained replay took ownership
                     cross9645?.unfinished9727()   // V5.0.9727 — a pass that threw or was cancelled leaves its coin waiting
                     com.lifecyclebot.engine.truth.FastLane8962.release9054(slotOrigin9302, fastLaneSemaphore7277)
@@ -26999,7 +27025,7 @@ if (hotExitHandledSweep) {
                 // generic 1.5 s second pass here doubled unchanged work and kept the
                 // claim alive across the next one-second clock sweep (9530: 741
                 // handoffs / 89 CREATE episodes). It never created a lane verdict.
-                if (offer9499 != null || replayKey9302 != null || heardNudge9321 != null ||
+                if (walletReview != null || offer9499 != null || replayKey9302 != null || heardNudge9321 != null ||
                     (origin == "CHAIN_ANSWER_8957" && onceKey.contains("|market8959|"))) return@launch
                 delay(1_500L)
                 if (!valid9054()) return@launch

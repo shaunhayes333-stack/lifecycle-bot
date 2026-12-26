@@ -67,7 +67,8 @@ class WalletManager private constructor(private val ctx: Context) {
     private val _state = MutableStateFlow(WalletState())
     val state: StateFlow<WalletState> = _state
 
-    private var wallet: SolanaWallet? = null
+    @Volatile private var wallet: SolanaWallet? = null
+    private val reads get() = EfficiencyLayer.walletReads
     private var currentRpcUrl: String = ""
     
     // Fallback public RPC endpoints (free, no API key needed)
@@ -262,6 +263,51 @@ class WalletManager private constructor(private val ctx: Context) {
 
         // SINGLETON: One wallet manager for the entire app
         @Volatile private var INSTANCE: WalletManager? = null
+
+        /** One uncached balance observation per accepted live leg. No trade amount is credited locally. */
+        internal fun onSettledWalletLeg() {
+            val manager = INSTANCE ?: return
+            val generation = BotRuntimeController.currentGeneration()
+            fun current() = RuntimeModeAuthority.isLive() && BotRuntimeController.isLiveGeneration(generation)
+            if (!current()) return
+            val read = synchronized(manager.reads) {
+                val owner = manager.wallet ?: return
+                manager.reads.afterFill(owner)
+            }
+            GlobalScope.launch(Dispatchers.IO) {
+                val owner = read.owner as SolanaWallet
+                if (!current() || manager.wallet !== owner) return@launch
+                val sol = try { owner.getSolBalanceOf7694(owner.publicKeyB58) } catch (_: Exception) { null }
+                if (sol == null) {
+                    // A lost first poll should not strand all lanes until the next service cycle.
+                    kotlinx.coroutines.delay(300L)
+                    if (current() && manager.reads.current(read, manager.wallet)) manager.refreshBalance(force = true)
+                    return@launch
+                }
+                synchronized(manager.reads) {
+                    if (!current() || manager.state.value.publicKey != owner.publicKeyB58) return@synchronized
+                    manager.reads.publish(read, manager.wallet, sol, System.currentTimeMillis()) {
+                        val old = manager._state.value
+                        manager._state.value = old.copy(solBalance = it.sol, balanceUsd = it.sol * old.solPriceUsd, lastRefreshed = it.atMs)
+                        BotService.status.walletSol = it.sol
+                    }
+                }
+            }
+        }
+
+        /** Only a settled live leg can leave an account waiting for a fresh balance. */
+        internal fun liveBuyBalancePending(): Boolean {
+            val manager = INSTANCE ?: return false
+            return synchronized(manager.reads) { manager.reads.pending(manager.wallet) } && RuntimeModeAuthority.isLive()
+        }
+
+        /** For a report, missing or pre-fill cash stays unknown. Never fall back to a past sizing decision. */
+        internal fun reportBalance(nowMs: Long): Double? {
+            val manager = INSTANCE ?: return null
+            return synchronized(manager.reads) {
+                manager.reads.cached(manager.wallet, nowMs)?.sol?.takeIf { it == BotService.status.walletSol }
+            }
+        }
         
         fun getInstance(ctx: Context): WalletManager {
             return INSTANCE ?: synchronized(this) {
@@ -438,7 +484,10 @@ class WalletManager private constructor(private val ctx: Context) {
                 val testBalance = candidate.getSolBalancePrimaryOnly6685()
 
                 currentRpcUrl = tryRpc
-                wallet = candidate
+                synchronized(reads) {
+                    reads.accountChanged()
+                    wallet = candidate
+                }
                 // V5.0.8085 — a restart with unresolved signed transactions resumes their finality reads now.
                 candidate.restoreSignedLedger8085()
 
@@ -456,15 +505,18 @@ class WalletManager private constructor(private val ctx: Context) {
                     ErrorLogger.debug("Wallet", "SOL price refresh non-fatal: ${priceErr.message}")
                 }
 
-                _state.value = previousState.copy(
-                    connectionState = WalletConnectionState.CONNECTED,
-                    publicKey = pubkey,
-                    solBalance = testBalance,
-                    balanceUsd = testBalance * solPrice,
-                    solPriceUsd = solPrice,
-                    lastRefreshed = System.currentTimeMillis(),
-                    errorMessage = "",
-                )
+                synchronized(reads) {
+                    if (wallet !== candidate) return false
+                    _state.value = previousState.copy(
+                        connectionState = WalletConnectionState.CONNECTED,
+                        publicKey = pubkey,
+                        solBalance = testBalance,
+                        balanceUsd = testBalance * solPrice,
+                        solPriceUsd = solPrice,
+                        lastRefreshed = System.currentTimeMillis(),
+                        errorMessage = "",
+                    )
+                }
                 try {
                     ForensicLogger.lifecycle(
                         "WALLET_CONNECTED_RUNTIME_RPC_6685",
@@ -491,7 +543,8 @@ class WalletManager private constructor(private val ctx: Context) {
         return false
     }
 
-    fun disconnect() {
+    fun disconnect() = synchronized(reads) {
+        reads.accountChanged()
         wallet = null
         currentRpcUrl = ""
         _state.value = WalletState(connectionState = WalletConnectionState.DISCONNECTED)
@@ -503,83 +556,47 @@ class WalletManager private constructor(private val ctx: Context) {
 
     // ── balance refresh ───────────────────────────────────────────────
 
+    internal fun publishCurrentBalance(write: (Double) -> Unit): Double? = synchronized(reads) {
+        val fresh = reads.cached(wallet, System.currentTimeMillis()) ?: return@synchronized null
+        fresh.sol.also(write)
+    }
+
     suspend fun refreshBalance(force: Boolean = false) {
-        var w = wallet
-        
-        // If wallet is null, try to reconnect using saved credentials
-        if (w == null) {
-            // V5.9.22: paper-mode silences this warn — no wallet needed for paper trading.
-            // BotViewModel auto-reconnect handles this for live mode.
-            ErrorLogger.debug("Wallet", "refreshBalance: wallet is null (expected in paper mode)")
-            return
-        }
-        
-        // V4.20: Check cache first (unless forced refresh)
-        if (!force) {
-            val cachedWallet = EfficiencyLayer.getCachedWallet()
-            val cachedPrice = EfficiencyLayer.getCachedPrice()
-            
-            if (cachedWallet != null && cachedPrice != null) {
-                // Use cached values - no I/O needed
-                _state.value = _state.value.copy(
-                    solBalance    = cachedWallet.solBalance,
-                    balanceUsd    = cachedWallet.solBalance * cachedPrice.solPriceUsd,
-                    solPriceUsd   = cachedPrice.solPriceUsd,
-                    lastRefreshed = cachedWallet.timestamp,
-                    treasurySol   = TreasuryManager.treasurySol,
-                    treasuryUsd   = TreasuryManager.treasurySol * cachedPrice.solPriceUsd,
-                    highestMilestoneName = TreasuryManager.MILESTONES
-                        .getOrNull(TreasuryManager.highestMilestoneHit)?.label ?: "—",
-                    nextMilestoneUsd = TreasuryManager.MILESTONES
-                        .getOrNull(TreasuryManager.highestMilestoneHit + 1)
-                        ?.thresholdUsd ?: 0.0,
-                )
-                // No log spam - cache hit is silent
-                return
-            }
-        }
-        
+        val w = wallet ?: return
+        val read = reads.begin(w)
         try {
-            ErrorLogger.debug("Wallet", "Refreshing balance (force=$force)...")
-            
-            // V4.20: Only refresh wallet if cache is stale
-            val solBal = if (!force && EfficiencyLayer.isCachedWalletFresh()) {
-                EfficiencyLayer.getCachedWallet()!!.solBalance
-            } else {
-                val bal = kotlinx.coroutines.withContext(Dispatchers.IO + kotlinx.coroutines.NonCancellable) { 
-                    w.getSolBalance() 
-                }
-                EfficiencyLayer.updateWalletCache(bal)
-                ErrorLogger.info("Wallet", "SOL Balance: $bal")
-                bal
+            val cached = if (force) null else reads.cached(w, System.currentTimeMillis())
+            val solBal = cached?.sol ?: withContext(Dispatchers.IO) {
+                // A fill can land while the shorter planner cache is still warm.
+                if (!force && !reads.pending(w)) w.getSolBalance()
+                else w.getSolBalanceOf7694(w.publicKeyB58) ?: error("No wallet balance returned")
             }
-            
-            // V4.20: Only refresh price if cache is stale
-            val solPrice = if (!force && EfficiencyLayer.isCachedPriceFresh()) {
-                EfficiencyLayer.getCachedPrice()!!.solPriceUsd
-            } else {
-                val price = kotlinx.coroutines.withContext(Dispatchers.IO + kotlinx.coroutines.NonCancellable) { 
-                    fetchSolPrice() 
-                }
-                EfficiencyLayer.updatePriceCache(price)
-                ErrorLogger.debug("Wallet", "SOL Price: $$price")
-                price
-            }
-            
+            val observedAt = cached?.atMs ?: System.currentTimeMillis()
+            val cachedPrice = if (force) null else EfficiencyLayer.getCachedPrice()
+            val solPrice = cachedPrice?.solPriceUsd ?: withContext(Dispatchers.IO) { fetchSolPrice() }
+                .also { EfficiencyLayer.updatePriceCache(it) }
             if (solPrice in 50.0..1000.0) WalletManager.lastKnownSolPrice = solPrice
-            _state.value = _state.value.copy(
-                solBalance    = solBal,
-                balanceUsd    = solBal * solPrice,
-                solPriceUsd   = solPrice,
-                lastRefreshed = System.currentTimeMillis(),
-                treasurySol   = TreasuryManager.treasurySol,
-                treasuryUsd   = TreasuryManager.treasurySol * solPrice,
-                highestMilestoneName = TreasuryManager.MILESTONES
-                    .getOrNull(TreasuryManager.highestMilestoneHit)?.label ?: "—",
-                nextMilestoneUsd = TreasuryManager.MILESTONES
-                    .getOrNull(TreasuryManager.highestMilestoneHit + 1)
-                    ?.thresholdUsd ?: 0.0,
-            )
+            synchronized(reads) {
+                if (_state.value.publicKey != w.publicKeyB58) return
+                fun update(fresh: WalletReadWindow.Balance) {
+                    if (reads.pending(w) && RuntimeModeAuthority.isLive()) BotService.status.walletSol = fresh.sol
+                    _state.value = _state.value.copy(
+                        solBalance = fresh.sol,
+                        balanceUsd = fresh.sol * solPrice,
+                        solPriceUsd = solPrice,
+                        lastRefreshed = fresh.atMs,
+                        treasurySol = TreasuryManager.treasurySol,
+                        treasuryUsd = TreasuryManager.treasurySol * solPrice,
+                        highestMilestoneName = TreasuryManager.MILESTONES.getOrNull(TreasuryManager.highestMilestoneHit)?.label ?: "—",
+                        nextMilestoneUsd = TreasuryManager.MILESTONES.getOrNull(TreasuryManager.highestMilestoneHit + 1)?.thresholdUsd ?: 0.0,
+                    )
+                }
+                if (cached != null) {
+                    if (reads.cached(wallet, System.currentTimeMillis()) !== cached) return
+                    update(cached)
+                } else if (!reads.publish(read, wallet, solBal, observedAt, ::update)) return
+            }
+            if (cached != null && cachedPrice != null) return
             ErrorLogger.info("Wallet", "Balance refresh complete: $solBal SOL ($${"%.2f".format(solBal * solPrice)})")
             // V5.0.6256 — feed live wallet balance into the MEME compound
             // target tracker. Operator directive: "meme trader must target
@@ -598,10 +615,9 @@ class WalletManager private constructor(private val ctx: Context) {
             ErrorLogger.debug("Wallet", "refreshBalance cancelled (expected during shutdown)")
         } catch (e: Exception) {
             ErrorLogger.error("Wallet", "refreshBalance FAILED: ${e.message}", e)
-            // Update state with error
-            _state.value = _state.value.copy(
-                errorMessage = "Balance refresh failed: ${e.message}"
-            )
+            synchronized(reads) {
+                if (reads.current(read, wallet)) _state.value = _state.value.copy(errorMessage = "Balance refresh failed: ${e.message}")
+            }
         }
     }
     

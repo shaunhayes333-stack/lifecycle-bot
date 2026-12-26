@@ -306,9 +306,8 @@ object LiveRiskPolicy7807 {
     private const val DAY_START_KEY_8308 = "day_start_equity_8308"
     @Volatile private var dayKey8057 = ""
     @Volatile private var dayStartEquity8057 = 0.0
-    @Volatile private var dayLastEquity8057 = 0.0
 
-    private fun noteEquity8057(equitySol: Double, nowMs: Long) {
+    @Synchronized private fun noteEquity8057(equitySol: Double, nowMs: Long) {
         if (!equitySol.isFinite() || equitySol <= 0.0) return
         val day = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }.format(java.util.Date(nowMs))
         if (dayKey8057.isEmpty()) try {
@@ -321,7 +320,6 @@ object LiveRiskPolicy7807 {
             try { com.lifecyclebot.engine.LearningPersistence.save(DAY_START_KEY_8308, "$day,$equitySol") } catch (_: Throwable) {}
             try { EconomicScorecard9037.noteDayOpen9040(day, equitySol, nowMs) } catch (_: Throwable) {}   // V5.0.9040 — the opening's parts
         }
-        dayLastEquity8057 = equitySol
     }
 
     /**
@@ -344,14 +342,32 @@ object LiveRiskPolicy7807 {
         if (markedEquitySol.isFinite() && markedEquitySol > 0.0) markedEquitySol else sizingEquitySol
 
     /** V5.0.9037 — the UTC day, its opening and its latest marked live equity (EconomicScorecard9037). */
-    fun dayEquity9037(): Triple<String, Double, Double> = Triple(dayKey8057, dayStartEquity8057, dayLastEquity8057)
+    fun dayEquity9037(): Triple<String, Double, Double> =
+        dayEquity9037(System.currentTimeMillis(), try { HeroSnapshotAuthority6503.current()?.liveTotalUnrealizedSol } catch (_: Throwable) { null })
+
+    /** A report uses the latest observed cash and the same live mark as its P&L split. */
+    internal fun dayEquity9037(nowMs: Long, upnl: Double?): Triple<String, Double, Double> {
+        val day = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).apply {
+            timeZone = java.util.TimeZone.getTimeZone("UTC")
+        }.format(java.util.Date(nowMs))
+        val start = synchronized(this) { if (dayKey8057 == day) dayStartEquity8057 else Double.NaN }
+        val liquid = try { com.lifecyclebot.engine.WalletManager.reportBalance(nowMs) } catch (_: Throwable) { null }
+        val principal = if (liquid == null) Double.NaN else liveEquitySol(0.0)
+        val current = reportEquity(liquid, principal, upnl)
+        return Triple(day, start, current)
+    }
+
+    internal fun reportEquity(liquid: Double?, principal: Double, upnl: Double?): Double =
+        if (liquid == null || !liquid.isFinite() || liquid < 0.0 || !principal.isFinite() || principal < 0.0 ||
+            upnl == null || !upnl.isFinite()) Double.NaN
+        else CapitalDrawdown7948.markedEquitySol7948(liquid, principal, upnl)
 
     /** V5.0.8057 — today's equity multiple against the 2x floor / 5x stretch (CapitalPreservationCreed6439). */
     fun dailyScoreLine8057(): String {
-        val start = dayStartEquity8057; val now = dayLastEquity8057
-        if (start <= 0.0 || now <= 0.0) return "day=- (no live equity read yet)"
+        val (day, start, now) = dayEquity9037()
+        if (!start.isFinite() || start <= 0.0 || !now.isFinite() || now <= 0.0) return "day=$day (current equity or day opening unavailable)"
         val x = now / start
-        return "day=$dayKey8057 start=${"%.4f".format(start)} now=${"%.4f".format(now)} multiple=${"%.2f".format(x)}x " +
+        return "day=$day start=${"%.4f".format(start)} now=${"%.4f".format(now)} multiple=${"%.2f".format(x)}x " +
             "target=${CapitalPreservationCreed6439.DAILY_TARGET_MULTIPLE_7223}x stretch=${CapitalPreservationCreed6439.DAILY_STRETCH_MULTIPLE_7223}x " +
             "doublingsToday=${"%.2f".format(kotlin.math.ln(x) / kotlin.math.ln(2.0))} sizing=proven-edge quarter-Kelly of equity (target never sizes)"
     }

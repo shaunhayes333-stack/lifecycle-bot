@@ -556,7 +556,8 @@ object LiveEdgeGate7877 {
         val shadowOnly8393 = !paper && hold != null &&
             (hold.startsWith("EVIDENCE_HOLD_8336_") || hold.contains("LANE_REALISED_LOSING"))
         val lockout = if (paper) null else com.lifecyclebot.engine.RebuyLockout8019.refusal8019(ts.mint, nowMs)
-        val key = FdgGate8365.memoKey8365(ts.mint, l, candidateVersion, paper) + "|$basis|$hold|$lockout"
+        val key = FdgGate8365.memoKey8365(ts.mint, l, candidateVersion, paper) + "|$basis|$hold|$lockout" +
+            (if (paper) "" else "|blind=${LiveBootRecovery8074.blindNow(nowMs)}")
         // A verdict-only memo cannot return the different admission made inside a held/shadow policy. Ordinary callers
         // retain their memo; an observing caller can reuse it only when the supplied LIVE admission is the one consumed.
         if (onAdmission8871 == null || (candidateAdmission != null && !paper && !shadowOnly8393)) {
@@ -785,7 +786,7 @@ object LiveEdgeGate7877 {
             val l8059 = CanonicalLaneIdentity6506.canonical(lane).uppercase().ifBlank { lane.trim().uppercase() }
             // V5.0.8074 — unmanaged live buys from before a restart are handed to wallet adoption; a blind wallet buys nothing.
             if (!paper) try { LiveBootRecovery8074.tick8074(nowMs) } catch (_: Throwable) {}
-            if (!paper) (try { LiveBootRecovery8074.blind8074(nowMs) } catch (_: Throwable) { null })?.let { observeTail7996(ts, lane, it, nowMs); return it }
+            if (!paper) (try { LiveBootRecovery8074.blind8074(nowMs, ts.mint) } catch (_: Throwable) { null })?.let { observeTail7996(ts, lane, it, nowMs); return it }
             // V5.0.8083 §NO_LANE_WIDE_DEADLOCK (replaces the 8064 lane-wide refusal and its 8078 full-authority-only escape).
             // The lane's live book is a bounded NEGATIVE PRIOR: it shapes size and demands this candidate's OWN validated
             // positive evidence below, but never refuses every token, setup and strategy of the lane on its own. Only the
