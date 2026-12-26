@@ -7816,7 +7816,7 @@
     },
     {
       "id": "R227_NOT_HIGH_NOT_FLAT_NOT_DYING_9735",
-      "rule": "A LIVE buy, launches and launch fires included, waits (CHART_NOT_GREEN_9607_...) while the coin has under 3 buys, or no more SOL bought than sold, on its own trades in the last 60 seconds (10 minutes once the coin is proven over an hour old), and while it is within 5 % of its own high without having pulled back 10 % from it. A coin with no trades on the tape waits. No lane, pick, rank, fire or launch pass goes round it. Since 5.0.9742 a launch flat at its own high answers for its buyers and sellers as well (STALLED_AT_HIGH, which R20 passes, no longer hides them); with buyers ahead R20 passes it as before and the pullback check is not asked of it. Changed in 5.0.9744: a pump.fun coin of known birth under an hour old, 30 seconds or more past its third buy, also waits until its run has reset.",
+      "rule": "A LIVE buy, launches and launch fires included, waits (CHART_NOT_GREEN_9607_...) while the coin has under 3 buys, or no more SOL bought than sold, on its own trades in the last 60 seconds (10 minutes once the coin is proven over an hour old), and while it is within 5 % of its own high without having pulled back 10 % from it. A coin with no trades on the tape waits. No lane, pick, rank, fire or launch pass goes round it. Since 5.0.9742 a launch flat at its own high answers for its buyers and sellers as well (STALLED_AT_HIGH, which R20 passes, no longer hides them); with buyers ahead R20 passes it as before and the pullback check is not asked of it. Changed in 5.0.9744: a pump.fun coin of known birth under an hour old, 30 seconds or more past its third buy, also waits until its run has reset. Since 5.0.9751 that clock starts when 2 SOL of outside money was first in, if later than the third buy.",
       "owner": "Owner, 26 December 2026 00:31: \"I want you to change any rule costing money.\"; \"you built it to buy high flat or dying coins\".",
       "evidence": "His 344 closed live buys of 15 to 25 December, each read on its own chart bars that had ended before the buy: 280 were one of the three (71 won, -0.418 SOL; -0.086 to the 21st, -0.331 from the 22nd). The other 64 also lost (22 won, -0.136 SOL). Stopped losers include ESDSyW -78 %, 6gXPdM -61 %, E55wwj -52 %; stopped winners include 84CcPq +379 %, HtZLTV +118 %, 4Ry24R +58 %, DCzzug +43 %. Aate9735NotHighFlatOrDyingTest.",
       "datamap": "## 5.0.9735. A live buy is not taken high, flat or dying (R227)",
@@ -7856,6 +7856,10 @@
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
           "contains": "if (r.thirdBuyAtMs > 0L && nowMs - r.thirdBuyAtMs >= FIRST_WAVE_MS_9744 && !r.reset) SAME_RUN_REASON_9744 else null"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "val runWait = run?.let { runWait9744(it.fromMoney9751(), nowMs) }"
         }
       ],
       "history": [
@@ -7876,6 +7880,12 @@
           "change": "Records the 5.0.9744 change, which shipped no lock of its own: the same-run wait is part of this rule and is returned ahead of STALLED_AT_HIGH too.",
           "datamap": "## 5.0.9746. A live buy needs a live yes (R232)",
           "approval": "Owner, 27 December 2026 01:11: \"maintain the good behaviour, while eliminating the bad behaviour it keeps repeating\", \"i want proper fixes\"; 26 December 2026 00:31: \"I want you to change any rule costing money.\""
+        },
+        {
+          "version": "5.0.9751",
+          "change": "The same-run clock starts when the coin's outside money first reached 2 SOL if that is later than its third buy: a launch held in probation (R233) has its first wave when the money comes.",
+          "datamap": "## 5.0.9751. An early launch waits in probation for its money (R233)",
+          "approval": "Owner, 27 December 2026: \"they can go to probation and be watched. we dont use the relook or probation lane features enough.\"; \"scratch the candles just probate early launches until they show a quality trigger\"."
         }
       ]
     },
@@ -8020,6 +8030,47 @@
           "change": "locked",
           "datamap": "## 5.0.9746. A live buy needs a live yes (R232)",
           "approval": "Owner, 27 December 2026 01:11: \"maintain the good behaviour, while eliminating the bad behaviour it keeps repeating\", \"i want proper fixes\"; 26 December 2026 00:31: \"I want you to change any rule costing money.\""
+        }
+      ]
+    },
+    {
+      "id": "R233_EARLY_LAUNCH_WAITS_IN_PROBATION_9751",
+      "rule": "A LIVE pump.fun launch of known birth under an hour old is not bought until its own tape holds 2 SOL more bought than sold after its opener's first 3 seconds (CHART_NOT_GREEN_9607_EARLY_PROBATION_9751). Until then it leaves the watchlist for the probation lane, where its trades are still heard. No timer, second scanner, price tick or other engine's fire brings it back: the trade that completes the trigger does, as one ordinary full re-look with every gate standing. The same-run clock of R227 then starts at that money, not at the third dust buy. A held coin, paper, a coin of unknown birth and a coin with no tape are not moved by this rule.",
+      "owner": "Owner, 27 December 2026: \"they can go to probation and be watched. we dont use the relook or probation lane features enough.\"; \"scratch the candles just probate early launches until they show a quality trigger\".",
+      "evidence": "Each launch of the recorded trades replayed on its own tape against 5.0.9750's rules, with a 3 s fill delay and the same exit. No longer bought: JDm5xe -64 %, ApFvSg -57 %, 42cLrq -73 %, 9y4rKL -53 %, 72aDMz -53 %, fBfUB4 -79 %, 2BbbBx -60 %. Better: 13tWAN -76 to +2 %, GcQXoJ -73 to +25 %, EGyNbG not bought to +1282 %, kjAxFy not bought to +455 %, Frb5uZ +3 to +361 %. Given up: AhkqDU, 5oyBbw, 84CcPq, 6ejNms, GBJzKB, DR7DZE, AzZssi. Of his live buys of 26 December with almost only the opener's money in: DkTQGi -53 %, DrguLM -50 %, 26tw7K -53 %, E55wwj -53 %, 7H9uoa -28 %, D4wKoM -44 %; B8oaW9 +16 % and E93x78 +12 % also wait. Not separated: Frdrpr -50 % and 9vSCAK -32 % had their money and are still bought. Aate9751EarlyProbationTest.",
+      "datamap": "## 5.0.9751. An early launch waits in probation for its money (R233)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "internal const val OUTSIDE_SOL_9751 = 2.0"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "val flowWait = early ?: wave?.let {"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "return earlyWait9751(run) ?: runWait9744(run.fromMoney9751(), nowMs)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartTurn9727.kt",
+          "contains": "if (w.needsMoney) moneyCame(mint, nowMs) && buyersPossible(mint, nowMs)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/GlobalTradeRegistry.kt",
+          "contains": "return AddResult(false, \"EARLY_PROBATION_9751\", probation = true)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+          "contains": "if (!ts.position.isOpen && !cfg.paperMode && earlyToProbation9751(ts)) return cycleExit8869(\"EARLY_PROBATION_9751\")"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9751",
+          "change": "locked",
+          "datamap": "## 5.0.9751. An early launch waits in probation for its money (R233)",
+          "approval": "Owner, 27 December 2026: \"they can go to probation and be watched. we dont use the relook or probation lane features enough.\"; \"scratch the candles just probate early launches until they show a quality trigger\"."
         }
       ]
     }

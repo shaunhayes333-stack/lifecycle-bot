@@ -919,6 +919,8 @@ Downside: about four buys in five wait, winners among them, and the buys left ov
 
 Changed with it on the same authority: R20 and R177, each with its own 5.0.9735 history entry.
 
+**9751 addition.** Owner, 27 December 2026: "they can go to probation and be watched. we dont use the relook or probation lane features enough."; "scratch the candles just probate early launches until they show a quality trigger". The same-run clock starts when the coin's outside money first reached 2 SOL if that is later than its third buy: a launch held in probation (R233) has its first wave when the money comes.
+
 ## R229. The lock follows the peak, and no setup is no buy
 
 Owner, 26 December 2026 17:51: "the no set up bullshit needs to be fixed now! the ratcheting profit locks do not slide up and lock peak profits". From a +20 % peak a runner's floor keeps 65 % of the peak gain, then 35 points more for each 100 past +100 %; from about +214 % the 35 % trail under the peak price is higher and stays. Every hold reads the same floor and it only rises. Under +20 % the floor is break-even as before. A LIVE buy, whatever door admits it, needs a named setup that fired on the coin or that its own lane named; a launch door never passes stage NO_SETUP. Owner, 26 December 2026 19:11: "thete should never be no setup wtf". A coin on its pump.fun curve is named by its chart, buyers and clock, never left without a phase for its pool dollars.
@@ -942,5 +944,15 @@ Downside: a transaction may carry a blockhash up to 20 s old and so has about 40
 Owner, 27 December 2026 01:11: "maintain the good behaviour, while eliminating the bad behaviour it keeps repeating", "i want proper fixes"; 26 December 2026 00:31: "I want you to change any rule costing money." A LIVE buy of a meme coin goes on only when its own live admission says ADMIT. A refusal is obeyed whether or not it is marked specific, an admission that could not be read is LIVE_ADMISSION_UNREAD_9746, and a coin on a confirmed run or with a measured edge may answer only its unread flow or stage: every later check still reads it.
 
 Downside: fewer live buys. It closes the ways round the checks; it does not show a profit.
+
+Changed only with a backtest and the owner's word.
+
+## R233. An early launch waits in probation for its money
+
+Owner, 27 December 2026: "they can go to probation and be watched. we dont use the relook or probation lane features enough."; "scratch the candles just probate early launches until they show a quality trigger". A LIVE pump.fun launch of known birth under an hour old is not bought until its own tape holds 2 SOL more bought than sold after its opener's first 3 seconds (CHART_NOT_GREEN_9607_EARLY_PROBATION_9751). Until then it leaves the watchlist for the probation lane, where its trades are still heard. No timer, second scanner, price tick or other engine's fire brings it back: the trade that completes the trigger does, as one ordinary full re-look with every gate standing. The same-run clock of R227 then starts at that money, not at the third dust buy. A held coin, paper, a coin of unknown birth and a coin with no tape are not moved by this rule.
+
+Downside: the fastest runs move before any outside money can be counted and are missed (AhkqDU, 5oyBbw, 6ejNms). Most ordinary launches that pass the trigger still lost in the replay. After an app restart a launch needs 2 SOL of new money. It limits losses; it does not show a profit.
+
+Changed with it on the same authority: R227's same-run clock, with its own 5.0.9751 history entry.
 
 Changed only with a backtest and the owner's word.

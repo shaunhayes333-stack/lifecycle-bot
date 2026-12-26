@@ -74,7 +74,8 @@ object FreshLaunchIntake8303 {
     fun calledForDecision9729(source: String, liquidityUsd: Double): Boolean =
         liquidityUsd.isFinite() && liquidityUsd >= 1.0 && source.trim().uppercase() in CALLED_9729
 
-    private val CALLED_9729 = setOf("HEARD_NUDGE_9079", "LAUNCH_PRINTS_8942", "CHAIN_CURVE_READ_8951", "SURVIVOR_RELOOK_9582")
+    private val CALLED_9729 = setOf("HEARD_NUDGE_9079", "LAUNCH_PRINTS_8942", "CHAIN_CURVE_READ_8951", "SURVIVOR_RELOOK_9582",
+        com.lifecyclebot.engine.truth.ChartTurn9727.ORIGIN)   // V5.0.9751 — a launch coming back on its own money trigger
 
     /** Pure: fewer than [perMin] fresh creates went hot in the minute before [nowMs]. */
     fun budgetOpen8303(recentHotMs: Collection<Long>, nowMs: Long, perMin: Int = HOT_PER_MIN_8303): Boolean =

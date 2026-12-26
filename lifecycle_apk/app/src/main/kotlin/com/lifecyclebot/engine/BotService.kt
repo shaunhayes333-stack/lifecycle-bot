@@ -11326,6 +11326,22 @@ class BotService : Service() {
             if (status.running && BotRuntimeController.isLiveGeneration(streamGeneration) && status.tokens.containsKey(mint))
                 fastLaneEvaluate7277(mint, cfg, com.lifecyclebot.engine.truth.ChartTurn9727.ORIGIN, onceKey = wake.key,
                     chartWake = wake, evidenceCurrent9645 = { BotRuntimeController.isLiveGeneration(streamGeneration) && RuntimeModeAuthority.isLive() })
+            else if (status.running && BotRuntimeController.isLiveGeneration(streamGeneration) && RuntimeModeAuthority.isLive() &&
+                (GlobalTradeRegistry.isInProbation(mint) || com.lifecyclebot.engine.truth.EarlyProbation9751.parked(mint))) {
+                // V5.0.9751 — the coin turned while it was being watched in probation: it comes back for its full re-look now
+                val key9751 = wake.key
+                wake.taken()
+                scope.launch(Dispatchers.IO) {
+                    val (sym9751, name9751) = com.lifecyclebot.engine.market.LaunchTape7921.symbolName8945(mint)
+                    GlobalTradeRegistry.promoteFromProbation(mint, "OWN_TRIGGER_9751")
+                    if (BotRuntimeController.isLiveGeneration(streamGeneration))
+                        promoteHotLaunchNow7921(mint, sym9751, name9751, streamGeneration,
+                            source8945 = com.lifecyclebot.engine.truth.ChartTurn9727.ORIGIN, onceKey8945 = key9751)
+                    // intake did not seat it: its next trade may ask again, inside the same capped wakes
+                    if (!status.tokens.containsKey(mint)) com.lifecyclebot.engine.truth.ChartTurn9727.refused(mint,
+                        com.lifecyclebot.engine.truth.ChartDirection9607.EARLY_REASON_9751, System.currentTimeMillis())
+                }
+            }
             else wake.retry()
         }
         // V5.0.8957 — a coin whose missing inputs were pinged on chain runs its full pipeline when the answers land
@@ -11349,6 +11365,10 @@ class BotService : Service() {
             // Stream callbacks only enqueue. The fast-lane worker's cycleCfg8779
             // reloads current config/mode; do not block the trade feed on a duplicate load.
             if (!status.running || !BotRuntimeController.isLiveGeneration(streamGeneration)) return
+            // V5.0.9751 — a launch waiting in probation is called back by its own trigger, not by another engine's early fire
+            if (com.lifecyclebot.engine.truth.EarlyProbation9751.holds(mint, System.currentTimeMillis())) {
+                com.lifecyclebot.engine.truth.EarlyProbation9751.spare(); return
+            }
             if (status.tokens.containsKey(mint))
                 fastLaneEvaluate7277(mint, cfg, source, onceKey = fireKey)
             else {
@@ -27118,7 +27138,7 @@ if (hotExitHandledSweep) {
 
     /** V5.0.9726 — a Mayhem coin leaves the watchlist (paper and live); a held one stays until its position is sold. */
     /** V5.0.9738 — the row of a coin just sold in profit moves to probation at the price it holds now; false: it stays where it is. */
-    private fun returnGreenToProbation9738(ts: TokenState): Boolean = try {
+    private fun returnGreenToProbation9738(ts: TokenState, early9751: Boolean = false): Boolean = try {
         val mint = ts.mint
         val blocked = com.lifecyclebot.engine.BannedTokens.isBanned(mint) || com.lifecyclebot.engine.QuarantineStore.isQuarantined(mint) ||
             com.lifecyclebot.engine.TokenBlacklist.isBlocked(mint) || ts.safety.isBlocked || ts.safety.hardBlockReasons.isNotEmpty()
@@ -27126,13 +27146,28 @@ if (hotExitHandledSweep) {
             val now = System.currentTimeMillis()
             val liq = ts.lastLiquidityUsd.takeIf { it.isFinite() && it > 0.0 } ?: 0.0
             val px = ts.lastPrice.takeIf { it.isFinite() && it > 0.0 && ts.lastPriceUpdate > 0L && now - ts.lastPriceUpdate in 0L..15_000L } ?: 0.0
-            val ok = GlobalTradeRegistry.demoteWatchlistToProbation(mint, "SOLD_GREEN_9738", liq, 0, px, liq <= 0.0)
+            val ok = if (early9751) GlobalTradeRegistry.demoteWatchlistToProbation(mint, "EARLY_9751", liq, 0, px, liq <= 0.0)
+                else GlobalTradeRegistry.demoteWatchlistToProbation(mint, "SOLD_GREEN_9738", liq, 0, px, liq <= 0.0)
             if (ok) {
                 synchronized(status.tokens) { if (status.tokens[mint]?.position?.isOpen == false) status.tokens.remove(mint) }
-                PipelineHealthCollector.labelInc("SOLD_GREEN_TO_PROBATION_9738")
+                PipelineHealthCollector.labelInc(if (early9751) "EARLY_TO_PROBATION_9751" else "SOLD_GREEN_TO_PROBATION_9738")
             }
             ok
         }
+    } catch (_: Throwable) { false }
+
+    /** V5.0.9751 — a LIVE launch without its money trigger leaves this pass for probation; its own trade brings it back (R233). */
+    private fun earlyToProbation9751(ts: TokenState): Boolean = try {
+        val now = System.currentTimeMillis()
+        val why = if (ts.position.pendingVerify || GlobalTradeRegistry.isMintHeldAnywhere(ts.mint)) null
+            else com.lifecyclebot.engine.truth.ChartDirection9607.earlyOf9751(ts, now)
+        if (why != null) {
+            com.lifecyclebot.engine.truth.CanonicalTokenBirthTime7440.launchAgeMs7767(ts, now)
+                ?.let { com.lifecyclebot.engine.truth.EarlyProbation9751.hold(ts.mint, now - it, now) }
+            com.lifecyclebot.engine.truth.ChartTurn9727.refused(ts.mint, why, now)
+            returnGreenToProbation9738(ts, early9751 = true)
+        }
+        why != null
     } catch (_: Throwable) { false }
 
     private fun dropBanned9726(mint: String) {
@@ -28811,6 +28846,8 @@ if (hotExitHandledSweep) {
         ErrorLogger.info("BotService", "[FATAL] ${identity.symbol} | BLOCK | $reason")
         return cycleExit8869("FATAL_SUPPRESSION")   // V5.0.8869
     }
+    // V5.0.9751 — an early launch waits in probation for money that is not its opener's (EarlyProbation9751)
+    if (!ts.position.isOpen && !cfg.paperMode && earlyToProbation9751(ts)) return cycleExit8869("EARLY_PROBATION_9751")
     // V5.0.9628 — a live pump.fun coin under $10k is answered once here for every lane; its cap crossing $10k wakes it.
     if (!ts.position.isOpen && !cfg.paperMode) {
         val zone9628 = try { com.lifecyclebot.engine.truth.EntryZone9627.refuseBeforeLanes9628(ts) } catch (_: Throwable) { null }

@@ -11999,3 +11999,19 @@ Evidence, coin by coin: In his three reports of 25 to 27 December, three live bu
 Looked for and not changed, because it did not hold: selling all, half or a quarter at +10 % to +100 %, stops of 4 to 15 %, and leaving a coin that has not lifted in 20 to 600 s, each on 175 trades with a full price path in three periods. One part did hold: on the 151 trades the bot closed itself, a full sale at +30 % was better in every period (+0.014, +0.089, +0.013 SOL, 16 trades). On all 175 it was worse by 0.044, because it sells the coins the owner rode. The 9742 lock, made after those trades, keeps 65 % of the peak and has to be read on new trades before anything is added to it. Of the 151 the bot closed itself, 99 never reached +5 % and lost 0.474 SOL; the other 52 made 0.018. The loss is at the buy.
 
 Downside: fewer live buys. The three buys are few. The trades the rules still let through have not been shown to make a profit. Not run on a phone.
+
+## 5.0.9751. An early launch waits in probation for its money (R233)
+
+Owner, 27 December 2026: "they can go to probation and be watched. we dont use the relook or probation lane features enough."; "scratch the candles just probate early launches until they show a quality trigger".
+
+A LIVE pump.fun launch of known birth under an hour old is not bought until its own tape holds 2 SOL more bought than sold after its opener's first 3 seconds (CHART_NOT_GREEN_9607_EARLY_PROBATION_9751). Until then it leaves the watchlist for the probation lane, where its trades are still heard. No timer, second scanner, price tick or other engine's fire brings it back: the trade that completes the trigger does, as one ordinary full re-look with every gate standing. The same-run clock of R227 then starts at that money, not at the third dust buy. A held coin, paper, a coin of unknown birth and a coin with no tape are not moved by this rule.
+
+Each launch of the recorded trades replayed on its own tape against 5.0.9750's rules, with a 3 s fill delay and the same exit. No longer bought: JDm5xe -64 %, ApFvSg -57 %, 42cLrq -73 %, 9y4rKL -53 %, 72aDMz -53 %, fBfUB4 -79 %, 2BbbBx -60 %. Better: 13tWAN -76 to +2 %, GcQXoJ -73 to +25 %, EGyNbG not bought to +1282 %, kjAxFy not bought to +455 %, Frb5uZ +3 to +361 %. Given up: AhkqDU, 5oyBbw, 84CcPq, 6ejNms, GBJzKB, DR7DZE, AzZssi. Of his live buys of 26 December with almost only the opener's money in: DkTQGi -53 %, DrguLM -50 %, 26tw7K -53 %, E55wwj -53 %, 7H9uoa -28 %, D4wKoM -44 %; B8oaW9 +16 % and E93x78 +12 % also wait. Not separated: Frdrpr -50 % and 9vSCAK -32 % had their money and are still bought. Aate9751EarlyProbationTest.
+
+- Sum: `ChartDirection9607.Run9744.outsideSol9751`, folded with the swing read from the coin's executed trades (`TradeTape8100`), venue by venue, across the ring's evictions. Price-only marks do not count. Unknown (NaN) when the tape's start is gone and cannot be resumed: no wait.
+- Moved by: `BotService.earlyToProbation9751`, before any lane runs. Held by `EarlyProbation9751`, read by `GlobalTradeRegistry.promoteFromProbation` and `processProbation`, and by armed calls.
+- Brought back by: `ChartTurn9727.onTrade` (needsMoney), then the protected intake and the fast lane. Its wakes stay capped at 6; the coin's own window starts when the money has come.
+- Read again by `liveWait9607` at admission and by `signingWait9750` before signing.
+- Report: `early (9751): ... waitingNow= held= moneyCame= callsSpared=`.
+
+Downside: the fastest runs move before any outside money can be counted and are missed (AhkqDU, 5oyBbw, 6ejNms). Most ordinary launches that pass the trigger still lost in the replay. After an app restart a launch needs 2 SOL of new money. It limits losses; it does not show a profit.

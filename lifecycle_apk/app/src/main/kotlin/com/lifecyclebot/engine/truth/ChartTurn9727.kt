@@ -31,6 +31,8 @@ object ChartTurn9727 {
         var pending: Wake? = null
         var needsBuyers = false
         var nativePressure = false
+        /** V5.0.9751 — an early launch in probation: the trade that completes its money trigger wakes it. */
+        var needsMoney = false
     }
 
     /** Only the exact reservation can spend a wake or put it back. Never reinsert a removed wait. */
@@ -79,10 +81,12 @@ object ChartTurn9727 {
         val nativePressure = reason == NATIVE_PRESSURE
         val needsBuyers = nativePressure || reason.contains(ChartDirection9607.NO_BUYERS_REASON_9735, ignoreCase = true) ||
             reason.contains(ChartDirection9607.SELLERS_REASON_9735, ignoreCase = true)
+        val needsMoney = reason.contains(ChartDirection9607.EARLY_REASON_9751, ignoreCase = true)
         waits.compute(mint) { _, old ->
-            if (old == null || nowMs - old.windowAtMs !in 0L..WINDOW_MS) {
+            // V5.0.9751 — the launch hour is one wait; the refusal after the money came starts the coin's own window and wakes.
+            if (old == null || nowMs - old.windowAtMs !in 0L..window(old) || old.needsMoney && !needsMoney) {
                 parked.incrementAndGet()
-                Wait(nowMs, true, nowMs, 0).also { it.needsBuyers = needsBuyers; it.nativePressure = nativePressure }
+                Wait(nowMs, true, nowMs, 0).also { it.needsBuyers = needsBuyers; it.nativePressure = nativePressure; it.needsMoney = needsMoney }
             } else old.also { synchronized(it) {
                 // A native deferral must not narrow a pending chart review.
                 if (nativePressure && it.armed && !it.nativePressure) return@synchronized
@@ -92,19 +96,22 @@ object ChartTurn9727 {
                 }
                 it.needsBuyers = needsBuyers
                 it.nativePressure = nativePressure
+                it.needsMoney = needsMoney
             } }
         }
-        if (waits.size > CAP) waits.entries.removeIf { nowMs - it.value.windowAtMs !in 0L..WINDOW_MS }
+        if (waits.size > CAP) waits.entries.removeIf { nowMs - it.value.windowAtMs !in 0L..window(it.value) }
         if (waits.size > CAP) waits.entries.minByOrNull { it.value.atMs }?.let { waits.remove(it.key, it.value) }
     }
 
     /** An admitted coin waits for nothing. */
     fun admitted(mint: String) { waits.remove(mint) }
 
+    private fun window(w: Wait): Long = if (w.needsMoney) 2 * WINDOW_MS else WINDOW_MS
+
     /** Pure: may this print read the tape for [w]? */
     internal fun due(w: Wait, nowMs: Long): Boolean =
         w.armed && w.pending == null && w.wakes < MAX_WAKES &&
-            nowMs - w.atMs in SETTLE_MS..(if (w.nativePressure) InputLanded9411.MEMORY_MS_9411 else WINDOW_MS) &&
+            nowMs - w.atMs in SETTLE_MS..(if (w.nativePressure) InputLanded9411.MEMORY_MS_9411 else window(w)) &&
             nowMs - w.readAtMs >= READ_GAP_MS
 
     // The price may already be green throughout a demand refusal. Six passes on
@@ -118,6 +125,8 @@ object ChartTurn9727 {
         }
     } == true
 
+    @Volatile internal var moneyCame: (String, Long) -> Boolean = ChartDirection9607::moneyCame9751
+
     /** Every executed print passes here; a coin that is not waiting costs one map lookup. */
     fun onTrade(mint: String, nowMs: Long, greenNow: (String, Long) -> Boolean = ChartDirection9607::turnedOnTape9727): Boolean {
         val w = waits[mint] ?: return false
@@ -129,7 +138,8 @@ object ChartTurn9727 {
             if (w.nativePressure && !pressureAvailable(mint, nowMs)) return false
             w.readAtMs = nowMs
             val ready = try {
-                greenNow(mint, nowMs) && (!w.needsBuyers || buyersPossible(mint, nowMs))
+                if (w.needsMoney) moneyCame(mint, nowMs) && buyersPossible(mint, nowMs)
+                else greenNow(mint, nowMs) && (!w.needsBuyers || buyersPossible(mint, nowMs))
             } catch (_: Throwable) { false }
             if (!ready) return false
             w.armed = false
