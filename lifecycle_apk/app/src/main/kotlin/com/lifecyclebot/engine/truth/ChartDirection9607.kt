@@ -219,7 +219,8 @@ object ChartDirection9607 {
     // V5.0.9742 — a launch door and an armed fire pass STALLED_AT_HIGH (R20), so that answer must not stand in front of "nobody is
     // buying" or "sellers are ahead", which nothing passes (R227). Gemini (DkTQGi, 26 Dec, two buys in its life) was bought that way.
     internal fun recheck9735(direction: String?, waveWait: String?): String? =
-        if (direction == HIGH_REASON_9607 && (waveWait == NO_BUYERS_REASON_9735 || waveWait == SELLERS_REASON_9735 || waveWait == SAME_RUN_REASON_9744)) waveWait
+        if (direction == HIGH_REASON_9607 && (waveWait == NO_BUYERS_REASON_9735 || waveWait == SELLERS_REASON_9735)) waveWait
+        else if (direction == HIGH_REASON_9607 && waveWait == SAME_RUN_REASON_9744) waveWait
         else direction ?: waveWait
 
     /** Pure: is the wave read? Not for a RED coin: nothing passes RED, so its wave cannot change the answer (9737). */

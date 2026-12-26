@@ -1,72 +1,63 @@
 {
- "version": "5.0.9744",
- "baseline": "0a3d0bd67f4f9119eba4c92d0c67c1c3e4f6ef7a",
+ "version": "5.0.9745",
+ "baseline": "24b9d50379d55fe9c6280a55dad9b39986137182",
  "behavioral_baseline": "0bf026832",
- "hypothesis": "A LIVE buy of a pump.fun coin under an hour old is taken within 30 s of its third buy (its first wave) or after its run has reset on its own 10-second closes; later buys inside the same run wait. A paired coin's quote asset with no pool, curve or print rate in hand takes its routed USD price over SOL's, 60 s at most. A paired coin whose lane holds fewer than 30 paired coins (100 for a rule ledger) is read on that lane's pump.fun record until its own fills.",
+ "hypothesis": "Build 51964504720 rejected the inline quote-asset conversion. Apply the same SOL price validity check as every other consumer, so USD per quote unit becomes SOL per quote unit only when both inputs and the result are valid. Preserve the original R227 buyer and seller priority and the added late-run refusal independently.",
  "authority": {
-  "entry": "Owner, 26 Dec: wrong wave and paired coins not bought. ChartDirection9607.liveWait9607 adds runWait9744 after the buyers read; live only, known birth under an hour. QuoteRouteRate9744 is the last rate source in PumpSwapTape8307.quoteRate9100. LanePocket8934, FilterLedger9078 and MarketCohort8701 back off to the pump.fun record. No size, stop, score floor or safety change. Owner requested stronger evidence before early launch buys. EntryZone9627 and TradePlan7739 require three signed buyer addresses in 60 seconds with a buy in 20 seconds and one second of activity. Preserve assessment and the active floor. No sizing or safety override. Keep native mint evidence distinct from pooled predictions, including in the runner fallback. Read each setup once per decision.",
-  "exit": "Owner requested protection through quiet feeds. The rapid loop may request held curve and pool data independently of router occupancy. HeldExitQuote8189 revalidates position, remaining amount and decimals. No new sale path or stale execution authority.",
-  "accounting": "Apply the matched receipt once, retain the original clocks and prevent late verification from clearing a replacement holding. Credit the live ticket setup. Keep paper observations isolated. Allocate sold basis only after reconciling the exact receipt, require the same priced row under the canonical mutation lock and source final slice PnL from the applied transition. Fees, quantity validation, duplicate checks and confirmations retain their existing authorities.",
-  "research": "Bound error log reservations. Keep collective observations as research and preserve ungraded rows. No new order path, wallet powers or increased limits. Name the compatible adaptive transfer in the runtime registry. The former community score reader is disconnected."
+  "entry": "The last fallback of PumpSwapTape8307 consults the economic unit authority for each routed quote asset. No change to launch, discovery priority or admission rules. ChartDirection9607 keeps the same refusals as the parent.",
+  "exit": "No change to sale or risk authority. Invalid valuation stays unpriced. Check freshness and exact mint, pool and position before measuring any effect on execution."
  },
  "regression_risks": [
-  "The run rule rests on one saved hour of tape (20 Dec, 225 coins); the same-run group lost in both coin halves but the first-wave group was positive in only one half without its best three.",
-  "A first-wave buy made late by slow decisions now waits instead of buying; fewer live buys until decisions land inside 30 s.",
-  "A routed USD price can differ from the pool the paired curve settles against; it is used only when no pool, curve or print rate exists and expires at 60 s.",
-  "Pump.fun cells and rule stand-downs may not transfer to paired coins; the backoff ends at 30 paired coins (100 graded for a rule).",
-  "A missing address or delayed print may exclude a real early runner. Three accounts may share one controller.",
-  "Extra reads while routes are slow can compete with RPC work. Coalesce per venue and pace per holding.",
-  "Rejecting an invalid quote can leave no usable valuation. Preserve provider fallbacks and the stop path."
+  "A routed quote may now remain missing when the SOL reference is below the economic floor. Record unresolved cases and recover only on fresh evidence.",
+  "A quote retrieval time does not prove exchange observation time. Follow paired inputs through the actual held path."
  ],
  "metrics": {
   "discovery": {
-   "mechanism": "Discovery and handoff remain available below the execution band. Check native fire and Hive timing per mint.",
-   "measure": "Follow each observed mint from first source time through lane election.",
-   "acceptance": "Keep early assessments from USD 2000 with unchanged safety.",
-   "missing": "No matched 9743 device capture. Original signed buyer availability, peak quotes, latency and independent realised cash remain unproven."
+   "mechanism": "Keep original source order and 60 second age checks. Enforce shared valuation at the paired route fallback.",
+   "measure": "Count by mint the first observed print, unpriced assets and recovered tape with source times.",
+   "acceptance": "Retain valid paired results on the same mint and lot and no unexplained changes or missing controls. Reject invalid conversions.",
+   "missing": "Need matched device and route evidence for every affected mint and position against the current parent and accepted source."
   },
   "buys": {
-   "mechanism": "run9744 on each live admission note; firstWave / reset / sameRunWaits counters; quoteRouteRate9744 priced / used; quoteRateBy9515 ROUTE.",
-   "measure": "Replay signed receipts, route delays, failed attempts and actual landed positions for the same lot.",
-   "acceptance": "Do not count repeats, backfill, a single burst or unknown times as three buyers. Preserve qualified winners.",
-   "missing": "No 9744 device capture. Replay is the saved runner tape only: next-trade fill, 5.5 % cost, 15 % stop, 35 % trail past +50 %. Paired pricing and paired buys are unmeasured."
+   "mechanism": "Keep original source order and 60 second age checks. Enforce shared valuation at the paired route fallback.",
+   "measure": "Follow each qualified offer through final verdict to confirmed buy and whole-lot receipt. Distinguish rejected, delayed and unfilled.",
+   "acceptance": "Retain valid paired results on the same mint and lot and no unexplained changes or missing controls. Reject invalid conversions.",
+   "missing": "Need matched device and route evidence for every affected mint and position against the current parent and accepted source."
   },
   "decision_delay": {
-   "mechanism": "A bounded per-mint scan reads locally available prints. Measure repeated setup reads and retained dissent.",
-   "measure": "First heard to first lane verdict and sealed decision including refusals and misses.",
-   "acceptance": "Retain five-second controls and require strictly under ten seconds with all late decisions visible.",
-   "missing": "No matched 9743 device capture. Original signed buyer availability, peak quotes, latency and independent realised cash remain unproven."
+   "mechanism": "Keep original source order and 60 second age checks. Enforce shared valuation at the paired route fallback.",
+   "measure": "First heard to verdict, qualification, seal and all waits on original clocks.",
+   "acceptance": "Retain valid paired results on the same mint and lot and no unexplained changes or missing controls. Reject invalid conversions.",
+   "missing": "Need matched device and route evidence for every affected mint and position against the current parent and accepted source."
   },
   "buy_delay": {
-   "mechanism": "Check buyer availability again immediately before broadcast. Retain original clocks through late callbacks and duplicate receipts.",
-   "measure": "Ticket, send and proof times from the original attempt including refusals, drops and retries.",
-   "acceptance": "No expired evidence accepted. Keep the five-second control and require under ten seconds.",
-   "missing": "No matched 9743 device capture. Original signed buyer availability, peak quotes, latency and independent realised cash remain unproven."
+   "mechanism": "Keep original source order and 60 second age checks. Enforce shared valuation at the paired route fallback.",
+   "measure": "Decision through call, every send and proof. Report five seconds and strictly under ten, retaining unknowns and timeouts.",
+   "acceptance": "Retain valid paired results on the same mint and lot and no unexplained changes or missing controls. Reject invalid conversions.",
+   "missing": "Need matched device and route evidence for every affected mint and position against the current parent and accepted source."
   },
   "speed": {
-   "mechanism": "Independently queue a reserve read when the live mark ages. Bound retained logs and queued work under pressure.",
-   "measure": "Measure per-mint age, queue occupancy, held RPC calls, CPU and protected send times. Count local observation refusals once per deferred lookup instead of per rejected host. Compare GC, compiler overflow, report and restart. Compare dashboard inflation and first focus handoff, frame gaps, allocations, and stale versus current accounting at identical deadlines.",
-   "acceptance": "No waiting on the route worker for a due reserve request. Keep the three-second emergency send objective.",
-   "missing": "No matched 9743 device capture. Original signed buyer availability, peak quotes, latency and independent realised cash remain unproven."
+   "mechanism": "Keep original source order and 60 second age checks. Enforce shared valuation at the paired route fallback.",
+   "measure": "Route reads, local conversion cost, queue delay and GC pauses per device window.",
+   "acceptance": "Retain valid paired results on the same mint and lot and no unexplained changes or missing controls. Reject invalid conversions.",
+   "missing": "Need matched device and route evidence for every affected mint and position against the current parent and accepted source."
   },
   "profit_capture": {
-   "mechanism": "Reprice a changed remainder and bind stop feedback to its position. Exclude prices first observed after confirmation from the held return.",
-   "measure": "Trace peak, first partial, exact remaining quote, lock offer and verified proceeds on the same cost basis.",
-   "acceptance": "No cross-lot quote reuse. Preserve eligible later rungs and the full floor through gaps.",
-   "missing": "No matched 9743 device capture. Original signed buyer availability, peak quotes, latency and independent realised cash remain unproven."
+   "mechanism": "Keep original source order and 60 second age checks. Enforce shared valuation at the paired route fallback.",
+   "measure": "Follow exact-size quote and partials through peak, floor, trigger, signature and applied proceeds, separating manual closes.",
+   "acceptance": "Retain valid paired results on the same mint and lot and no unexplained changes or missing controls. Reject invalid conversions.",
+   "missing": "Need matched device and route evidence for every affected mint and position against the current parent and accepted source."
   },
   "net_equity": {
-   "mechanism": "No changes to stake or bookkeeping. Keep conflicting costs and incomplete receipts separate and unresolved.",
-   "measure": "Compare reconciled live net equity in USD after transfers, all fees, partial and final sales and open exposure per position.",
-   "acceptance": "Require independent positive after-cost evidence and no unexplained deterioration on matched positions.",
-   "missing": "No matched 9743 device capture. Original signed buyer availability, peak quotes, latency and independent realised cash remain unproven."
+   "mechanism": "Keep original source order and 60 second age checks. Enforce shared valuation at the paired route fallback.",
+   "measure": "Reconcile all costs and transfers with open risk, drawdown, loss frequency and realized 25 to 200 percent and larger wins.",
+   "acceptance": "Retain valid paired results on the same mint and lot and no unexplained changes or missing controls. Reject invalid conversions.",
+   "missing": "Need matched device and route evidence for every affected mint and position against the current parent and accepted source."
   }
  },
  "sources": [
   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/FilterLedger9078.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LanePocket8934.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/MarketCohort8701.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EconomicUnitInvariant7061.kt",
   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/PumpSwapTape8307.kt",
   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/QuoteRouteRate9744.kt"
  ],
@@ -115,27 +106,24 @@
   "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8397AccountingFreshnessTest.kt",
   "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8339SmokeTest.kt",
   "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9465ProfitConsumerTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8521RunnerCapabilityTest.kt"
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8521RunnerCapabilityTest.kt",
+  "lifecycle_apk/ci/economic_units_scan.py"
  ],
  "non_regression": {
   "coverage": {
    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9744FirstWaveAndPairedTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/FilterLedger9078.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9744FirstWaveAndPairedTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LanePocket8934.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9744FirstWaveAndPairedTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/MarketCohort8701.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9744FirstWaveAndPairedTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/PumpSwapTape8307.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9744FirstWaveAndPairedTest.kt",
    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/QuoteRouteRate9744.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9744FirstWaveAndPairedTest.kt"
   },
   "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-  "tested_change": "616caddced43d7022716fbc5c57260d68dbb8e8389952accf014e0641075b795",
+  "tested_change": "21075c051360121fe5ca7b0a97f58b4971174406c42c06eac2eff59c2ddf85ce",
   "controls": 144,
   "historical_failure_flips": 36,
   "unexplained_changes": [],
   "phone_status": "unproven"
  },
  "controlled_comparison": [
-  "Saved tape replay of every read the buyers gate passes: first wave n105 +29.7 % (+12.7 % without best three); later, run reset n131 +5.8 %; later, same run n230 -9.4 % (-5.1 % / -14.9 % by coin half; -7.5 % to -12.1 % at 60 s window and 7 % / 15 % swings).",
-  "Rule kept n236 +16.4 % against n466 +3.7 % for every pass.",
-  "Paired pricing: no replay; 26 Dec report had 5,343 of 11,396 rate asks unanswered."
+  "Kotlin authority and rate controls on 24b9d5037 and proposed source. The existing case passes both. Additional boundary test fails on the parent and passes after routing the conversion through usdToSol. USD 40 at USD 20 per SOL equals 2 SOL. At USD 19.99 per SOL the result becomes unknown. Invalid and underflow cases cannot manufacture a price.",
+  "The economic scan failed at QuoteRouteRate9744.kt line 44 before and passed across 2321 files after. Run the entire existing suite. No claim of restored live behavior.",
+  "Parent 24b9d5037 merged the late-run reason into R227, breaking the required buyer and seller check. Restore that exact check first. Keep the same-run refusal on a separate branch. Compare null, red and stalled directions with every cause and unrelated values. No change to refusal precedence or owner rule."
  ]
 }

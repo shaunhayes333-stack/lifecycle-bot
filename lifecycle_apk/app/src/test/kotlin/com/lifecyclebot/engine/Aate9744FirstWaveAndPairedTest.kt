@@ -92,6 +92,15 @@ class Aate9744FirstWaveAndPairedTest {
         assertEquals(cd.SAME_RUN_REASON_9744, cd.recheck9735(null, cd.SAME_RUN_REASON_9744))
     }
 
+    @Test fun routedRateRespectsCanonicalUnitBounds() {
+        val q = QuoteRouteRate9744
+        assertEquals(2.0, q.rateOf9744(40.0, 20.0), 0.0)
+        for (invalid in listOf(19.99, 1.0, -1.0, 0.0, Double.NaN, Double.POSITIVE_INFINITY))
+            assertTrue(q.rateOf9744(40.0, invalid).isNaN())
+        for (invalid in listOf(-1.0, 0.0, Double.NaN, Double.POSITIVE_INFINITY, Double.MIN_VALUE))
+            assertTrue(q.rateOf9744(invalid, 100.0).isNaN())
+    }
+
     @Test fun aQuoteAssetIsPricedByItsRouteOnlyFromARealPrice() {
         val q = QuoteRouteRate9744
         assertEquals(1.2, q.rateOf9744(180.0, 150.0), 1e-12)

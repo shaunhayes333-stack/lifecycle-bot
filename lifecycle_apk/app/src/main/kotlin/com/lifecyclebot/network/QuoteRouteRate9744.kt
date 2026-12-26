@@ -1,5 +1,6 @@
 package com.lifecyclebot.network
 
+import com.lifecyclebot.engine.truth.EconomicUnitInvariant7061
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
@@ -41,7 +42,8 @@ object QuoteRouteRate9744 {
 
     /** Pure: SOL per whole unit of an asset worth [quoteUsd] with SOL at [solUsd]; NaN when either is not a price. */
     fun rateOf9744(quoteUsd: Double, solUsd: Double): Double =
-        if (quoteUsd.isFinite() && quoteUsd > 0.0 && solUsd.isFinite() && solUsd > 0.0) quoteUsd / solUsd else Double.NaN
+        if (!quoteUsd.isFinite() || quoteUsd <= 0.0) Double.NaN
+        else EconomicUnitInvariant7061.usdToSol(quoteUsd, solUsd).takeIf { it.isFinite() && it > 0.0 } ?: Double.NaN
 
     /** Pure: is a price read at [atMs] usable at [nowMs]? */
     internal fun fresh9744(atMs: Long, nowMs: Long, maxAgeMs: Long = FRESH_MS_9744): Boolean = atMs > 0L && nowMs - atMs in 0L..maxAgeMs
