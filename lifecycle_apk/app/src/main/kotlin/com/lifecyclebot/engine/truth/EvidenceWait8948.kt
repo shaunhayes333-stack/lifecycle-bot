@@ -67,6 +67,7 @@ object EvidenceWait8948 {
     private val kinds = ConcurrentHashMap<String, AtomicLong>()
 
     /** Pure: does a wait first seen at [firstMs] still ride at [nowMs]? */
+    private val flowAsked9769 = AtomicLong(0L)
     internal fun riding8948(firstMs: Long, nowMs: Long): Boolean = nowMs - firstMs in 0L..WINDOW_MS_8948
 
     /** A real completed trade opens a new entry episode; price/quote/candidate version churn does not. */
@@ -133,7 +134,7 @@ object EvidenceWait8948 {
                 waits.none { it.key.mint == m && !it.value.ended } }
             ready
         }
-        ask8948(ts, nowMs)
+        ask8948(ts, nowMs, causes)
         try { ChainConfirm8950.confirm8950(ts, causes, "EVIDENCE", nowMs) } catch (_: Throwable) {}   // V5.0.8950 — each named input on chain
         try { com.lifecyclebot.network.PumpFunWS.deserve8952(mint, "PROVEN_WAIT", nowMs) } catch (_: Throwable) {}   // V5.0.8952 — its own prints, live
         if (sendDirect) {
@@ -152,8 +153,11 @@ object EvidenceWait8948 {
      * (SafetyProofPriority8310's prospect rule, at most one forced report per 30 s, so RugCheck is not asked every pass),
      * a fresh price, the authority read.
      */
-    private fun ask8948(ts: TokenState, nowMs: Long) {
+    private fun ask8948(ts: TokenState, nowMs: Long, causes: List<String>) {
         asked.incrementAndGet()
+        // V5.0.9769 — phone, 28 Dec: 13 of the 28 pocket coins held on data were held on FLOW_UNOBSERVED, their own trades, and this asked for
+        //    every other proof. The coin's reader answers that wait; the flow check then judges what it reads as it always did.
+        if (causes.any { "FLOW_UNOBSERVED" in it }) try { if (ChartDirection9607.askBuying9769?.invoke(ts.mint) == true) flowAsked9769.incrementAndGet() } catch (_: Throwable) {}
         try { com.lifecyclebot.engine.SafetyProofPriority8310.noteDeferred8310(ts.mint, "EVIDENCE_WAIT_8948", nowMs) } catch (_: Throwable) {}
         try { CandidateMarkFresh8094.ensureFresh8094(ts, nowMs) } catch (_: Throwable) {}
         try { AuthorityProofPrefetch8136.prefetchIfLive8136(ts.mint) } catch (_: Throwable) {}
@@ -203,7 +207,7 @@ object EvidenceWait8948 {
             "${if (a > 0L) " meanWaitS=${waitMsAdmitted.get() / a / 1000L}" else ""} refused{${top(refused)}} expired{${top(expired)}} " +
             "rule=a LIVE coin its lane qualified, or with market-cell evidence, that defers on data has its proofs requested directly (fresh safety report with the " +
             "chain reads, its own pipeline pass now and 1.5 s on, price, authority; at most every ${DIRECT_GAP_MS_8948 / 1000}s) and keeps a cycle " +
-            "slot up to ${WINDOW_MS_8948 / 1000}s per lane/opportunity (source deadline preserved); suppressedReopen9043=${suppressedReopen9043.get()} capacityDeclined9043=${capacityDeclined9043.get()}; nothing admitted here, every gate unchanged]"
+            "slot up to ${WINDOW_MS_8948 / 1000}s per lane/opportunity (source deadline preserved); flowTradesAsked9769=${flowAsked9769.get()} suppressedReopen9043=${suppressedReopen9043.get()} capacityDeclined9043=${capacityDeclined9043.get()}; nothing admitted here, every gate unchanged]"
     }
 
     internal fun resetForTest8948() {

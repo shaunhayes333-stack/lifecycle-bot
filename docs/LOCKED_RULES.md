@@ -1030,3 +1030,11 @@ Owner, 27 December 2026: "the scanners hunters and runner Hunter need rebuilding
 A process moved to native code gives the same answer as the Kotlin it replaces, to the last bit. The Kotlin stays in the source as the reference; the phone runs both until a set number of answers in a row agreed, then still compares a share of them; one difference puts the Kotlin back for the rest of the process and is counted in the report. A missing library means the Kotlin runs. No score, threshold, gate or size changes by moving a process.
 
 Downside: a native fault ends the process where a Kotlin error would be caught, so every read in the library is bounds-checked and sizes that do not add up return a refusal. The library adds about 160 KB. The compile uses the phone's processor for a minute or more and its result is used only from the next start. None of the savings is measured on the phone yet, and no trading result is claimed.
+
+## R242. A launch is seen before it is signed (5.0.9770)
+
+Owner: "it cant buy blind"; 26 December 2026: "scratch the candles just probate early launches until they show a quality trigger"; 27 December 2026: "implement them but on a per Token state that would work. same as the bands and pockets they should be starting to show"; "fix all remaining known issues. sweep for more additive work while you go."
+
+A LIVE buy of a pump.fun launch of known birth under an hour old with no trade on file reads the coin's own trades just before signing, for at most 2 seconds, and the launch probation (R233) then answers on them. Unread after that, the buy goes on as before. An older coin, a coin of unknown birth and a launch already seen wait for nothing. A history whose first trades are missing gives an unknown sum, which is not a wait. A coin its own lane qualified that waits only on its trades asks for them. No removed chart gate returns.
+
+Downside: a launch nobody has seen trade can be signed up to 2 seconds later, inside the ten-second limit, and its price can move in that time. One that shows no outside money waits in probation and can be missed if it runs before the money is seen. Up to six more reads of 100 credits a minute can be spent, inside the paced share. No profit is claimed.

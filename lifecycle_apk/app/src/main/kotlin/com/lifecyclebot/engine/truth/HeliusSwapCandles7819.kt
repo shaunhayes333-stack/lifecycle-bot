@@ -238,11 +238,11 @@ object HeliusSwapCandles7819 {
      * moment ago); false when it cannot take it, and the caller asks elsewhere. Never blocks. Paid from SWAP_CANDLES' paced share,
      * then the half of the decision reserve that stage reads may use; never from a held coin's.
      */
-    fun requestTrades9760(ts: TokenState, nowMs: Long): Boolean {
+    fun requestTrades9760(ts: TokenState, nowMs: Long, buying9769: Boolean = false): Boolean {
         val mint = ts.mint
         if (!com.lifecyclebot.network.HeliusSolanaScope7819.isSolanaMint7819(mint)) return false
         val market = activeMarketAddress8269(ts) ?: return false
-        when (buyReads9760.ask(mint, nowMs)) {
+        when (buyReads9760.ask(mint, nowMs, buying9769)) {
             BuyTradeReads9760.Turn.WAITING -> return true
             BuyTradeReads9760.Turn.FULL -> return false
             BuyTradeReads9760.Turn.START -> {}
@@ -275,7 +275,9 @@ object HeliusSwapCandles7819 {
         val body = get("$BASE/$market/transactions?api-key=$key&limit=$PAGE_LIMIT&gte-time=${(at - WINDOW_MS) / 1000L}", credits, doorRead = true) ?: return -1
         val page = try { JSONArray(body.trim()) } catch (_: Exception) { return -1 }
         val prints = parseSwapPrints7819(page, mint)
+        val unseen9769 = ChartDirection9607.unseen9769(mint, at)
         val added = tapeBackfill8307(mint, prints, market)
+        if (added > 0) ChartDirection9607.notePartHistory9769(mint, unseen9769, page.length(), PAGE_LIMIT, at)
         return tapeAnswer9761(page.length(), added)
     }
 

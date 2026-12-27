@@ -6,24 +6,35 @@ package com.lifecyclebot.engine.truth
  * answer them, GeckoTerminal's six a minute (R235), had read 10. The coin's own pool history on Helius, already paid for and at 17 %
  * of its day, writes the same tape: this is who may ask for it, when, and how often. It reads trades; it allows no buy.
  */
-internal class BuyTradeReads9760(private val perMin: Int = PER_MIN, private val workers: Int = WORKERS) {
+internal class BuyTradeReads9760(private val perMin: Int = PER_MIN, private val workers: Int = WORKERS,
+                                 private val buyingPerMin: Int = BUYING_PER_MIN_9769) {
     /** START: read it now. WAITING: this coin's read runs or its last answer still stands. FULL: not from here; ask elsewhere. */
     enum class Turn { START, WAITING, FULL }
 
     private class Row(var atMs: Long) { var gapMs = GAP_MS; var running = true; var failed = false }
     private val rows = HashMap<String, Row>()
     private val starts = ArrayList<Long>()
+    private val buyingStarts9769 = ArrayList<Long>()
+    private var buyingAsked9769 = 0L
     private var asked = 0L; private var heard = 0L; private var quiet = 0L; private var failed = 0L; private var full = 0L
 
-    @Synchronized fun ask(mint: String, nowMs: Long): Turn {
+    /**
+     * [buying] (V5.0.9769): this coin is at its live buy, or its own lane qualified it and only its trades are missing. Phone, 5.0.9766,
+     * 28 Dec, 9 min: every coin whose chart was looked at drew from the same ten turns, 2,258 asks found none, and eight coins were
+     * bought with no trade on file. Those few have [buyingPerMin] turns and one reader of their own; the others keep all of theirs.
+     */
+    @Synchronized fun ask(mint: String, nowMs: Long, buying: Boolean = false): Turn {
         val row = rows[mint]
         if (row != null && (row.running || nowMs - row.atMs in 0L until row.gapMs)) return if (row.failed) Turn.FULL else Turn.WAITING
         starts.removeAll { nowMs - it !in 0L until 60_000L }
-        if (starts.size >= perMin || rows.values.count { it.running } >= workers) { full++; return Turn.FULL }
+        buyingStarts9769.removeAll { nowMs - it !in 0L until 60_000L }
+        val running = rows.values.count { it.running }
+        val own9769 = starts.size >= perMin || running >= workers
+        if (own9769 && (!buying || buyingStarts9769.size >= buyingPerMin || running > workers)) { full++; return Turn.FULL }
         if (rows.size >= CAP) rows.entries.removeAll { !it.value.running && nowMs - it.value.atMs !in 0L until it.value.gapMs }
         if (rows.size >= CAP) { full++; return Turn.FULL }
         rows[mint] = Row(nowMs)
-        starts.add(nowMs)
+        if (own9769) { buyingStarts9769.add(nowMs); buyingAsked9769++ } else starts.add(nowMs)
         asked++
         return Turn.START
     }
@@ -31,7 +42,7 @@ internal class BuyTradeReads9760(private val perMin: Int = PER_MIN, private val 
     /** Nothing went on the wire: the coin and the minute get their turn back. */
     @Synchronized fun release(mint: String) {
         val row = rows.remove(mint) ?: return
-        starts.remove(row.atMs)
+        if (!starts.remove(row.atMs)) buyingStarts9769.remove(row.atMs)
         asked--
     }
 
@@ -45,12 +56,13 @@ internal class BuyTradeReads9760(private val perMin: Int = PER_MIN, private val 
         if (trades < 0) failed++ else if (trades == 0) quiet++ else heard++
     }
 
-    @Synchronized fun line(): String = "buyReads9760{asked=$asked heard=$heard quiet=$quiet unanswered=$failed noTurn=$full " +
-        "rule=a coin whose live buy waits on trades nobody heard is read from its own pool on chain, $perMin a minute}"
+    @Synchronized fun line(): String = "buyReads9760{asked=$asked heard=$heard quiet=$quiet unanswered=$failed noTurn=$full buyingTurns9769=$buyingAsked9769 " +
+        "rule=a coin whose live buy waits on trades nobody heard is read from its own pool on chain, $perMin a minute, and $buyingPerMin more for a coin at its buy}"
 
     companion object {
         const val PER_MIN = 10
         const val WORKERS = 3
+        const val BUYING_PER_MIN_9769 = 6
         const val GAP_MS = 90_000L
         /** A pool that had no swap in half an hour is asked again only this much later. */
         const val QUIET_GAP_MS = 5L * 60_000L

@@ -8417,6 +8417,39 @@
           "approval": "Owner, 27 December 2026: \"the scanners hunters and runner Hunter need rebuilding. same deal move them to rust or something super fast\"; \"find more processes we can flip to rust test and prove while continuing the process\"; \"theres others things than rust we can use! ... just make sure they are andriod compatible\"; \"any thing that can be flipped to an advanced pr9cess ... far faster, less memory isdues and shows compatible if not better trading results\"."
         }
       ]
+    },
+    {
+      "id": "R242_LAUNCH_SEEN_BEFORE_SIGNED_9769",
+      "rule": "A LIVE buy of a pump.fun launch of known birth under an hour old with no trade on file reads the coin's own trades just before signing, for at most 2 seconds, and the launch probation (R233) then answers on them. Unread after that, the buy goes on as before. An older coin, a coin of unknown birth and a launch already seen wait for nothing. A history whose first trades are missing gives an unknown sum, which is not a wait. A coin its own lane qualified that waits only on its trades asks for them. No removed chart gate returns.",
+      "owner": "Owner: \"it cant buy blind\"; 26 December 2026: \"scratch the candles just probate early launches until they show a quality trigger\"; 27 December 2026: \"implement them but on a per Token state that would work. same as the bands and pockets they should be starting to show\"; \"fix all remaining known issues. sweep for more additive work while you go.\"",
+      "evidence": "The fault: coins were bought with no trade of theirs on file. With a known result: 85CXWi -10.9 %, HmCxqp -5.3 %, FThrNp -3.7 %, 2CFufW -21.5 %, 42cHUC -13.4 %, 7vyEg5 +1.6 %. The reports do not show which of these were launches of known birth, so it is not claimed that this change would have stopped any of them. The before-buy reader has ten turns a minute; every coin whose chart was looked at drew on them and 2,258 asks found none. The launch probation (R233) let a launch through when it had no trades to judge. The change: a launch under an hour old with no trade on file is read from its own pool just before signing, for at most 2 s, and the probation then answers on those trades. Unread after 2 s, the buy goes on as before. Coins at their buy have six reads a minute and one reader of their own, paid from the same paced credit share; the ordinary ten are untouched. A page that is full does not hold the coin's first trades, so its sum is unknown and is not a wait. Pockets: 13 of the 28 LANE_POCKET coins held on data were held on FLOW_UNOBSERVED, their own trades. The wait asked for safety, price and holder proofs and never for the trades. It asks for them now; the flow check judges what comes back as before. Downside: a launch nobody has seen trade can be signed up to 2 seconds later, inside the ten-second limit, and its price can move in that time. One that shows no outside money waits in probation and can be missed if it runs before the money is seen. Up to six more reads of 100 credits a minute can be spent, inside the paced share. No profit is claimed.",
+      "datamap": "## 5.0.9770. A launch is seen before it is bought; a coin short only of its trades asks for them (R242)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/TradePlan7739.kt",
+          "contains": "if (ChartDirection9607.seeLaunch9769(ts, nowMs)) System.currentTimeMillis() else nowMs"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "if (!launchHour9744(ts, nowMs) || runOfCoin9751(ts.mint, nowMs) != null) return false"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "internal const val SEE_LAUNCH_MS_9769 = 2_000L"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/EvidenceWait8948.kt",
+          "contains": "if (causes.any { \"FLOW_UNOBSERVED\" in it }) try { if (ChartDirection9607.askBuying9769?.invoke(ts.mint) == true)"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9770",
+          "change": "New rule on the owner's word.",
+          "datamap": "## 5.0.9770. A launch is seen before it is bought; a coin short only of its trades asks for them (R242)",
+          "approval": "Owner: \"it cant buy blind\"; 26 December 2026: \"scratch the candles just probate early launches until they show a quality trigger\"; 27 December 2026: \"implement them but on a per Token state that would work. same as the bands and pockets they should be starting to show\"; \"fix all remaining known issues. sweep for more additive work while you go.\""
+        }
+      ]
     }
   ]
 }

@@ -1,70 +1,71 @@
 {
-  "version": "5.0.9768",
-  "baseline": "743acb43b1269e225758517e105a573492839ad8",
+  "version": "5.0.9770",
+  "baseline": "54596adfea5883775a3a427f9128f16a5e1cf98a",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "Coins on venues that were never read cannot be judged, coins crossing the floor can wait for a sweep, and paired reads were dropped while a rate loaded. Closing those three gaps gives the same gates more coins, sooner. No profit is claimed.",
+  "hypothesis": "A launch bought with no trade on file cannot be judged by the launch probation, and a qualified coin waiting on its trades never asked for them. Reading those trades first lets the existing checks answer. No profit is claimed.",
   "authority": {
-    "entry": "No gate, floor, size or approval rule changes. More coins are found, and a crossing coin is judged at once instead of at the next sweep.",
+    "entry": "The launch probation (R233) now also answers for a launch whose trades had not been heard, after a read of at most 2 s (R242). No other gate, floor, size or approval rule changes.",
     "exit": "No stop, profit lock or hold rule changes.",
     "accounting": "No accounting rule changes."
   },
   "regression_risks": [
-    "More coins from more venues add work to intake and to the free index's request budget; the page read shares the existing Gecko limiter and runs off the launch batch.",
-    "A floor crossing takes a fast-lane slot it did not take before.",
-    "A paired read retried after its rate lands is filed at the retry time and can be up to 15 s old; a newer read always replaces it."
+    "An unseen launch can be signed up to 2 s later.",
+    "A launch whose read shows no outside money now waits in probation where it was bought before.",
+    "Up to six more history reads a minute, inside the paced credit share.",
+    "The specialist search was rewritten; old and new were compared on generated coins."
   ],
   "metrics": {
     "discovery": {
-      "mechanism": "Unchanged from 5.0.9767.",
+      "mechanism": "Unchanged from 5.0.9768.",
       "measure": "Original first-heard, source, pool, executed tape additions, missing and coalesced by full mint.",
       "acceptance": "No missing input or invented label. Unchanged requests and bounded retry windows.",
       "missing": "No matched phone run, complete causal clocks, fills, open-risk ledger or independent account reconciliation. Preserve unknowns. Crypto: No matching phone run for this tree, complete under-ten-second clocks or reconciled whole-account after-cost result. Unfilled or unknown stages stay in scope."
     },
     "buys": {
-      "mechanism": "Unchanged from 5.0.9767.",
+      "mechanism": "Unchanged from 5.0.9768.",
       "measure": "By mint and original clock compare native qualified, FDG receipt, signed call and actual confirmed position.",
       "acceptance": "Same per-candidate verdict, original stamps, grade, execution and safety outcome.",
       "missing": "No matched phone run, complete causal clocks, fills, open-risk ledger or independent account reconciliation. Preserve unknowns. Crypto: No matching phone run for this tree, complete under-ten-second clocks or reconciled whole-account after-cost result. Unfilled or unknown stages stay in scope."
     },
     "decision_delay": {
-      "mechanism": "Unchanged from 5.0.9767.",
+      "mechanism": "Unchanged from 5.0.9768.",
       "measure": "First heard to first lane and qualified verdict including never answered. Measure 5 s and strict <10 s.",
       "acceptance": "No regression per paired episode. Preserve the 5 s measure, require every original clock under 10 s.",
       "missing": "No matched phone run, complete causal clocks, fills, open-risk ledger or independent account reconciliation. Preserve unknowns. Crypto: No matching phone run for this tree, complete under-ten-second clocks or reconciled whole-account after-cost result. Unfilled or unknown stages stay in scope."
     },
     "buy_delay": {
-      "mechanism": "Unchanged from 5.0.9767.",
+      "mechanism": "Unchanged from 5.0.9768.",
       "measure": "Decision to call, send and confirmation by attempt including unsigned, expired, retry and unknown.",
       "acceptance": "Check 5 s and strict under 10 s including unknown, refused, retried, late and unfilled attempts.",
       "missing": "No matched phone run, complete causal clocks, fills, open-risk ledger or independent account reconciliation. Preserve unknowns. Crypto: No matching phone run for this tree, complete under-ten-second clocks or reconciled whole-account after-cost result. Unfilled or unknown stages stay in scope."
     },
     "speed": {
-      "mechanism": "Unchanged from 5.0.9767.",
+      "mechanism": "Unchanged from 5.0.9768.",
       "measure": "Compare CPU, allocation, GC, native abort and restart by PID on identical journal and device.",
       "acceptance": "No added per-mint registry or slower comparable CPU, waits, processing or GC.",
       "missing": "No matched phone run, complete causal clocks, fills, open-risk ledger or independent account reconciliation. Preserve unknowns. A matching ART restart trace and device GC comparison are still required. PID 13847 was aborted at nice -8 for the compiler. Crypto: No matching phone run for this tree, complete under-ten-second clocks or reconciled whole-account after-cost result. Unfilled or unknown stages stay in scope."
     },
     "profit_capture": {
-      "mechanism": "Unchanged from 5.0.9767.",
+      "mechanism": "Unchanged from 5.0.9768.",
       "measure": "Trace fresh net quote, arm, raise, breach, unsent, signature and applied proceeds by lot.",
       "acceptance": "Unchanged per-lot cash, separate manual, mixed, incomplete, 25–200%, smaller, larger and losses.",
       "missing": "No matched phone run, complete causal clocks, fills, open-risk ledger or independent account reconciliation. Preserve unknowns. Crypto: No matching phone run for this tree, complete under-ten-second clocks or reconciled whole-account after-cost result. Unfilled or unknown stages stay in scope."
     },
     "net_equity": {
-      "mechanism": "Unchanged from 5.0.9767.",
+      "mechanism": "Unchanged from 5.0.9768.",
       "measure": "Reconcile after-cost start and end equity with open positions, transfers, frequency and drawdown.",
       "acceptance": "No reduced net equity or increased drawdown on an equal transfer-adjusted account window.",
       "missing": "No matched phone run, complete causal clocks, fills, open-risk ledger or independent account reconciliation. Preserve unknowns. Crypto: No matching phone run for this tree, complete under-ten-second clocks or reconciled whole-account after-cost result. Unfilled or unknown stages stay in scope."
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/EstablishedIntake9273.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SolanaMarketScanner.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/VenuePages9768.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/FloorWatch8856.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/CurveTicks7968.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/PumpSwapTape8307.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DataOrchestrator.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/BuyTradeReads9760.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EvidenceWait8948.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeliusSwapCandles7819.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SpecialistMiner7972.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradePlan7739.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -163,31 +164,33 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9767BuyDecimalsTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9767LockRereadTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9767StopNotDelayedTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9768CoverageAndWakeTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9768CoverageAndWakeTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9769SeenBeforeBoughtTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9768CoverageAndWakeTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/EstablishedIntake9273.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9768CoverageAndWakeTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SolanaMarketScanner.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9768CoverageAndWakeTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/VenuePages9768.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9768CoverageAndWakeTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/FloorWatch8856.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9768CoverageAndWakeTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/CurveTicks7968.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9768CoverageAndWakeTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/PumpSwapTape8307.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9768CoverageAndWakeTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DataOrchestrator.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9769SeenBeforeBoughtTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/BuyTradeReads9760.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9769SeenBeforeBoughtTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9769SeenBeforeBoughtTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EvidenceWait8948.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9769SeenBeforeBoughtTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeliusSwapCandles7819.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9769SeenBeforeBoughtTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SpecialistMiner7972.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9769SeenBeforeBoughtTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradePlan7739.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9769SeenBeforeBoughtTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "42fdbe70cadc1f8b91a850dd974ba1e579ae60adf05a52b8efd0f6fbe7962b34",
+    "tested_change": "a855dbb64463665e56e9afd8ed2c4274cda340df07d33c0285776976768d3db1",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "Evidence: the owner's 5.0.9763 pipeline report of 28 December 01:17, the hours file of the same export, and 219 recorded live buys replayed one by one. Entry gates, floors, sizes, stops and profit locks are unchanged.",
-    "Solana coverage: the free pool index was read at page 1 of its new, trending and Meteora lists and pages 1 to 3 of its top list. One further page is now read per deep scan, in turn, from 27: LaunchLab, Bonk, Stonkfun, Bags, Moonshot, Moonit, Boop, Meteora DAMM and DBC, Raydium and Raydium CLMM, Orca, PumpSwap, Heaven and later new and trending pages. Asked on 27 December, LaunchLab, Stonkfun, Bags, Moonshot, Moonit, DAMM, Orca and Raydium listed 20 pools each; Heaven listed none, so it is asked again hourly but is not covered in practice.",
-    "Floor crossing: a coin reaching the floor watch's USD 5,000 mark was only seated for the next sweep. Of 23 crossings the slowest tenth waited over 43.7 s and one 250.1 s. The crossing now asks for the coin's full pass at once through the launch-print door. 329 of the coins counted as undecided were waiting under the owner's USD 2,000 floor; they stay in the count.",
-    "Paired coins: Bg91dS, a coin paired with another coin, was priced, bought and sold at +8.9 %. 1,928 account reads of coins paired with a pump.fun coin were dropped because the quote coin had no rate at that instant. The newest read of each coin now waits up to 15 s for the rate. A quote coin with no market anywhere still has no price, and its pairs stay unpriced.",
-    "Stops, tested and left alone. Against the 15 % stop, a 25 % stop did better on 2FJMuX, 8g7Bgs, 57t2zV, 7bRLMF, 2T7JCN, 6n6cTt, 56GLyL, s24Nkr, D5d2br, 5kMez1, GF3XUJ, CRcLjn, 6RmDL8, 7JmUG1, EQ1Rkn and BnXzsr, and worse on 5d9CSr, Af5awS, 7bRLMF, EjTveW, 9zcByR, 65WPNM, 7EU65h, Hmonn6, HH2qjV, GwZaMu, Gav85i, 3Fhbkk, 9x3Tp6, EfTC9D, A2yKG4, QsRnKw, 2WqJ35, 76rQ9e, 44oR3f, 7yV9Jz, 88t67P, CniBEF and yVbdSW. A stop that waits while buyers lead did better on 5 coins and worse on 10. No rule separated them before the sale.",
-    "Re-buying a coin sold in profit when it makes a new high: 84CcPq, GefgY4 and 9mzY9r gained 3 to 6 %; 8i51XN, 6DHFFG, FYoP8i, 6n6cTt, 5f8DVe and 8sjsGH lost 9 to 52 %. The ten-minute lockout stays."
+    "Evidence: the owner's 5.0.9766 pipeline report of 28 December 02:45 (under 9 minutes of running), earlier phone reports, and recorded trades replayed one coin at a time. Floors, sizes, stops and profit locks are unchanged.",
+    "The fault: coins were bought with no trade of theirs on file. With a known result: 85CXWi -10.9 %, HmCxqp -5.3 %, FThrNp -3.7 %, 2CFufW -21.5 %, 42cHUC -13.4 %, 7vyEg5 +1.6 %. The reports do not show which of these were launches of known birth, so it is not claimed that this change would have stopped any of them. The before-buy reader has ten turns a minute; every coin whose chart was looked at drew on them and 2,258 asks found none. The launch probation (R233) let a launch through when it had no trades to judge.",
+    "The change: a launch under an hour old with no trade on file is read from its own pool just before signing, for at most 2 s, and the probation then answers on those trades. Unread after 2 s, the buy goes on as before. Coins at their buy have six reads a minute and one reader of their own, paid from the same paced credit share; the ordinary ten are untouched. A page that is full does not hold the coin's first trades, so its sum is unknown and is not a wait.",
+    "Pockets: 13 of the 28 LANE_POCKET coins held on data were held on FLOW_UNOBSERVED, their own trades. The wait asked for safety, price and holder proofs and never for the trades. It asks for them now; the flow check judges what comes back as before.",
+    "Less work: the phone had one proven specialist combination, and every lane's look at every coin built about 300 text keys to search for it, the most run method in the report. The proven combination is now checked against the coin directly. 120 random coins against 37 keys each gave the same answer both ways. The saving on the phone is not measured.",
+    "Tested and not shipped: selling 75 % at the profit lock and letting 25 % ride, on the coin's own state at the sale. On live winners up 30 % or more, better: 7NUo73 618>669, HtZLTV 203>234, 84CcPq 735>761, 5pBq27 70>91, F1GWmp 25>45, 5f8DVe 40>49, 9692Tc 35>42, JCXE5M 16>20. Worse: 6t91Xm 39>4, 3zugrF 18>-3, 6CTVRy 31>19, BpqKHf 71>60, 8i51XN 10>-1, 4re5WE 88>77, 3Ytvf1 36>25, DoGeMa 51>42, 6RmDL8 60>54, 4dZicc 29>24, 9mzY9r 22>19, Frdrpr -7>-10, 5cFa6g 22>19, 6gJUpP 13>11, 2Zajwe 23>21, Er9NvZ -45>-48. No reading of the coin separated them. It would also move the lock's sale to the partial route, which has mostly been refused or gone unsold on the phone. The runner's existing quarter bank stays.",
+    "Downside: a launch nobody has seen trade can be signed up to 2 seconds later, inside the ten-second limit, and its price can move in that time. One that shows no outside money waits in probation and can be missed if it runs before the money is seen. Up to six more reads of 100 credits a minute can be spent, inside the paced share. No profit is claimed."
   ]
 }

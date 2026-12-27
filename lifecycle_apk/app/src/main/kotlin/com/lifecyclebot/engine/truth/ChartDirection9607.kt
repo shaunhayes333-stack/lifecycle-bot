@@ -251,7 +251,20 @@ object ChartDirection9607 {
 
     /** Why a LIVE launch stays in probation, or null: it is older, of unknown birth, has no tape, or its money came. */
     internal fun earlyOf9751(ts: TokenState, nowMs: Long): String? =
-        if (launchHour9744(ts, nowMs)) earlyWait9751(runOfCoin9751(ts.mint, nowMs)) else null
+        if (launchHour9744(ts, nowMs) && !partHistory9769.containsKey(ts.mint)) earlyWait9751(runOfCoin9751(ts.mint, nowMs)) else null
+
+    /**
+     * V5.0.9769 — [mint]'s tape starts with one full page of its newest trades: its first ones, and so its opener and its early money,
+     * are not on it. As with a tape whose start was dropped (9751), an unknown sum is not a wait.
+     */
+    private val partHistory9769 = ConcurrentHashMap<String, Long>()
+    internal fun unseen9769(mint: String, nowMs: Long): Boolean = runOfCoin9751(mint, nowMs) == null
+    internal fun notePartHistory9769(mint: String, wasUnseen: Boolean, rows: Int, pageLimit: Int, nowMs: Long): Boolean {
+        if (!wasUnseen || rows < pageLimit) return false
+        if (partHistory9769.size >= CAP_9607) partHistory9769.clear()
+        partHistory9769[mint] = nowMs
+        return true
+    }
 
     /** Releases an already parked coin only when its own tape witnesses the net demand trigger. */
     internal fun hasOutsideMoney9751(run: Run9744?): Boolean {
@@ -445,6 +458,44 @@ object ChartDirection9607 {
     // from a successful observation with fewer than three qualifying buys.
     /** V5.0.9757 — a buy waits only because no trade of the coin was ever read: ask for them (DataOrchestrator). Never blocks. */
     @Volatile internal var askTrades9757: ((String) -> Unit)? = null
+
+    /** V5.0.9769 — the same for a coin at its live buy or qualified and short only of its trades; true when a reader has it in hand. */
+    @Volatile internal var askBuying9769: ((String) -> Boolean)? = null
+    internal const val SEE_LAUNCH_MS_9769 = 2_000L
+    private const val SEEN_GAP_MS_9769 = 60_000L
+    private val signingSeen9769 = ConcurrentHashMap<String, Long>()
+    private val launchesSeen9769 = AtomicLong(0L); private val launchesUnseen9769 = AtomicLong(0L)
+
+    /** Pure: waits for [seen] up to [maxMs] on [clock]; true once it holds. A reader that has nothing in hand is not waited for. */
+    internal fun awaitSeen9769(inHand: Boolean, maxMs: Long, clock: () -> Long, pause: (Long) -> Unit, seen: () -> Boolean): Boolean {
+        if (seen()) return true
+        if (!inHand) return false
+        val from = clock()
+        while (clock() - from in 0L until maxMs) { pause(50L); if (seen()) return true }
+        return false
+    }
+
+    /**
+     * V5.0.9769 §A_LAUNCH_IS_SEEN_BEFORE_IT_IS_SIGNED — the owner's probation (9751) asks whether anyone but the opener has bought. For a
+     * launch with no trade on file it had no answer and let the buy through: "it cant buy blind". The coin's own trades are read here,
+     * just before signing, for at most [SEE_LAUNCH_MS_9769]; the probation then answers on them. Unread after that, the buy goes on as
+     * before. A launch already seen, an older coin and a coin looked at within a minute wait for nothing. True when it waited.
+     */
+    internal fun seeLaunch9769(ts: TokenState, nowMs: Long): Boolean {
+        val ask = askBuying9769 ?: return false
+        if (!launchHour9744(ts, nowMs) || runOfCoin9751(ts.mint, nowMs) != null) return false
+        if (signingSeen9769.size >= CAP_9607) signingSeen9769.clear()
+        val last = signingSeen9769[ts.mint]
+        if (last != null && nowMs - last in 0L until SEEN_GAP_MS_9769) return false
+        signingSeen9769[ts.mint] = nowMs
+        val saw = try {
+            awaitSeen9769(ask(ts.mint), SEE_LAUNCH_MS_9769, { System.nanoTime() / 1_000_000L }, { Thread.sleep(it) }) {
+                runOfCoin9751(ts.mint, System.currentTimeMillis()) != null
+            }
+        } catch (e: InterruptedException) { Thread.currentThread().interrupt(); false } catch (_: Exception) { false }
+        (if (saw) launchesSeen9769 else launchesUnseen9769).incrementAndGet()
+        return true
+    }
 
     /**
      * Pure (V5.0.9760): the coin's polled price moved in the last minute while its own tape has nothing that recent ([tapeRead9609]

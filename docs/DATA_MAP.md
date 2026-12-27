@@ -12261,3 +12261,19 @@ Paired coins: Bg91dS, a coin paired with another coin, was priced, bought and so
 Stops, tested and left alone. Against the 15 % stop, a 25 % stop did better on 2FJMuX, 8g7Bgs, 57t2zV, 7bRLMF, 2T7JCN, 6n6cTt, 56GLyL, s24Nkr, D5d2br, 5kMez1, GF3XUJ, CRcLjn, 6RmDL8, 7JmUG1, EQ1Rkn and BnXzsr, and worse on 5d9CSr, Af5awS, 7bRLMF, EjTveW, 9zcByR, 65WPNM, 7EU65h, Hmonn6, HH2qjV, GwZaMu, Gav85i, 3Fhbkk, 9x3Tp6, EfTC9D, A2yKG4, QsRnKw, 2WqJ35, 76rQ9e, 44oR3f, 7yV9Jz, 88t67P, CniBEF and yVbdSW. A stop that waits while buyers lead did better on 5 coins and worse on 10. No rule separated them before the sale.
 
 Re-buying a coin sold in profit when it makes a new high: 84CcPq, GefgY4 and 9mzY9r gained 3 to 6 %; 8i51XN, 6DHFFG, FYoP8i, 6n6cTt, 5f8DVe and 8sjsGH lost 9 to 52 %. The ten-minute lockout stays.
+
+## 5.0.9770. A launch is seen before it is bought; a coin short only of its trades asks for them (R242)
+
+Evidence: the owner's 5.0.9766 pipeline report of 28 December 02:45 (under 9 minutes of running), earlier phone reports, and recorded trades replayed one coin at a time. Floors, sizes, stops and profit locks are unchanged.
+
+The fault: coins were bought with no trade of theirs on file. With a known result: 85CXWi -10.9 %, HmCxqp -5.3 %, FThrNp -3.7 %, 2CFufW -21.5 %, 42cHUC -13.4 %, 7vyEg5 +1.6 %. The reports do not show which of these were launches of known birth, so it is not claimed that this change would have stopped any of them. The before-buy reader has ten turns a minute; every coin whose chart was looked at drew on them and 2,258 asks found none. The launch probation (R233) let a launch through when it had no trades to judge.
+
+The change: a launch under an hour old with no trade on file is read from its own pool just before signing, for at most 2 s, and the probation then answers on those trades. Unread after 2 s, the buy goes on as before. Coins at their buy have six reads a minute and one reader of their own, paid from the same paced credit share; the ordinary ten are untouched. A page that is full does not hold the coin's first trades, so its sum is unknown and is not a wait.
+
+Pockets: 13 of the 28 LANE_POCKET coins held on data were held on FLOW_UNOBSERVED, their own trades. The wait asked for safety, price and holder proofs and never for the trades. It asks for them now; the flow check judges what comes back as before.
+
+Less work: the phone had one proven specialist combination, and every lane's look at every coin built about 300 text keys to search for it, the most run method in the report. The proven combination is now checked against the coin directly. 120 random coins against 37 keys each gave the same answer both ways. The saving on the phone is not measured.
+
+Tested and not shipped: selling 75 % at the profit lock and letting 25 % ride, on the coin's own state at the sale. On live winners up 30 % or more, better: 7NUo73 618>669, HtZLTV 203>234, 84CcPq 735>761, 5pBq27 70>91, F1GWmp 25>45, 5f8DVe 40>49, 9692Tc 35>42, JCXE5M 16>20. Worse: 6t91Xm 39>4, 3zugrF 18>-3, 6CTVRy 31>19, BpqKHf 71>60, 8i51XN 10>-1, 4re5WE 88>77, 3Ytvf1 36>25, DoGeMa 51>42, 6RmDL8 60>54, 4dZicc 29>24, 9mzY9r 22>19, Frdrpr -7>-10, 5cFa6g 22>19, 6gJUpP 13>11, 2Zajwe 23>21, Er9NvZ -45>-48. No reading of the coin separated them. It would also move the lock's sale to the partial route, which has mostly been refused or gone unsold on the phone. The runner's existing quarter bank stays.
+
+Downside: a launch nobody has seen trade can be signed up to 2 seconds later, inside the ten-second limit, and its price can move in that time. One that shows no outside money waits in probation and can be missed if it runs before the money is seen. Up to six more reads of 100 credits a minute can be spent, inside the paced share. No profit is claimed.

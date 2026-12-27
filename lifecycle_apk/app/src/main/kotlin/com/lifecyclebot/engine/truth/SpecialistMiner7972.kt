@@ -115,7 +115,39 @@ object SpecialistMiner7972 {
         }
     }
 
-    class Spec(val key: String, val promotedAtMs: Long, val disc: Stat, val live: Stat = Stat())
+    class Spec(val key: String, val promotedAtMs: Long, val disc: Stat, val live: Stat = Stat()) {
+        /** V5.0.9769 — the key's own pieces: lane, its market when it has one, and its two or three facts. */
+        internal val parts9769: List<String> = key.split('|')
+    }
+
+    /**
+     * Pure (V5.0.9769): would [combos7972] of [lane] and [facts] hold this key? The same rules read from the key's side: one market and it
+     * is the key's, facts in order, every fact held, a triple of CORE facts only. The phone (28 Dec) had one proven specialist, and every
+     * lane's look at every coin built some 300 keys to look for it: the most run method of the app.
+     */
+    internal fun fits9769(parts: List<String>, lane: String, facts: List<String>): Boolean {
+        var market: String? = null
+        for (f in facts) if (f.startsWith("mkt=")) { if (market != null && market != f) return false; market = f }
+        if (market != null && (market == "mkt=" || market == "mkt=NA" || market.endsWith("UNKNOWN"))) return false
+        val from = if (market == null) 1 else 2
+        val n = parts.size - from
+        if (n !in 2..3 || parts[0] != lane || (market != null && parts[1] != market)) return false
+        for (i in from until parts.size) {
+            val p = parts[i]
+            if (p.startsWith("mkt=") || p !in facts || (i > from && parts[i - 1] >= p)) return false
+            if (n == 3 && p.substringBefore('=') !in CORE) return false
+        }
+        return true
+    }
+
+    /** Pure: the order [combos7972] lists two keys in: pairs before triples, then fact by fact. */
+    private fun before9769(a: List<String>, b: List<String>): Boolean {
+        if (a.size != b.size) return a.size < b.size
+        for (i in a.indices) { val c = a[i].compareTo(b[i]); if (c != 0) return c < 0 }
+        return false
+    }
+
+    private fun laneProven9769(lane: String): Boolean = promoted.values.any { it.parts9769[0] == lane }
 
     // ── pure ──
 
@@ -476,20 +508,28 @@ object SpecialistMiner7972 {
         val scope = paper9320?.let { sizingScope9320(ts.mint, lane, it, candidateVersion9320) }
         if (promoted.isEmpty()) { rememberMatch9320(scope, null, nowMs, Double.NaN); return null }
         val l = lane.trim().uppercase()
+        if (!laneProven9769(l)) { rememberMatch9320(scope, null, nowMs, Double.NEGATIVE_INFINITY); return null }   // V5.0.9769
         val facts = features7972(ts, l, nowMs)
-        var best: Spec? = null
-        var bestLo = Double.NEGATIVE_INFINITY
-        for (k in combos7972(l, facts)) {
-            val sp = promoted[k] ?: continue
-            val lo = sp.disc.mean() - 2.0 * sp.disc.se()
-            if (lo > bestLo) { best = sp; bestLo = lo }
-        }
+        val (best, bestLo) = best9769(l, facts)
         rememberMatch9320(scope, best, nowMs, bestLo)
         if (best != null) {
             liveMatches.incrementAndGet()
             try { PipelineHealthCollector.labelInc("SPECIALIST_MATCH_7972_$l") } catch (_: Throwable) {}
         }
         return best
+    }
+
+    /** V5.0.9769 — the best proven specialist [facts] hold in [lane] and its floor; on equal floors the one [combos7972] lists first. */
+    internal fun best9769(lane: String, facts: List<String>): Pair<Spec?, Double> {
+        var best: Spec? = null
+        var bestLo = Double.NEGATIVE_INFINITY
+        for (sp in promoted.values) {
+            if (!fits9769(sp.parts9769, lane, facts)) continue
+            val lo = sp.disc.mean() - 2.0 * sp.disc.se()
+            val b = best
+            if (lo > bestLo || (b != null && lo == bestLo && before9769(sp.parts9769, b.parts9769))) { best = sp; bestLo = lo }
+        }
+        return best to bestLo
     }
 
     internal data class SizingScope9320(val mint: String, val lane: String, val paper: Boolean, val candidateVersion: Long)
@@ -545,7 +585,9 @@ object SpecialistMiner7972 {
     fun peek7978(ts: TokenState, lane: String, nowMs: Long = System.currentTimeMillis()): Boolean {
         if (promoted.isEmpty()) return false
         val l = lane.trim().uppercase()
-        return combos7972(l, features7972(ts, l, nowMs)).any { promoted.containsKey(it) }
+        if (!laneProven9769(l)) return false   // V5.0.9769
+        val facts = features7972(ts, l, nowMs)
+        return promoted.values.any { fits9769(it.parts9769, l, facts) }
     }
 
     /**

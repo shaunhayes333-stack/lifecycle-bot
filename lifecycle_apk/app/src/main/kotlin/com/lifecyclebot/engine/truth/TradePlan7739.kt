@@ -618,7 +618,11 @@ object TradePlan7739 {
      * or failed-reclaim chart is a retryable WAIT, not a fabricated historical risk or an execution permission.
      * V5.0.9730 (R035) — except a top: with no new price the coin is still on it ([standsUnmoved9730]).
      */
-    fun preBroadcastStageRefusal8850(ts: TokenState, decisionAtMs: Long, nowMs: Long = System.currentTimeMillis()): String? {
+    fun preBroadcastStageRefusal8850(ts: TokenState, decisionAtMs: Long, nowMs: Long = System.currentTimeMillis()): String? =
+        // V5.0.9769 — a launch nobody has seen trade is read first, then everything below judges it on the clock of that read
+        stageRefusalNow8850(ts, decisionAtMs, if (ChartDirection9607.seeLaunch9769(ts, nowMs)) System.currentTimeMillis() else nowMs)
+
+    private fun stageRefusalNow8850(ts: TokenState, decisionAtMs: Long, nowMs: Long): String? {
         // A long build can outlive the buyer evidence even without a new price.
         EntryZone9627.beforeSigning(ts, nowMs)?.let { return it }
         ChartDirection9607.demandBeforeSigning(ts, nowMs)?.let { reason ->
