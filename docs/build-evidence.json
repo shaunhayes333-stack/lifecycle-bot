@@ -1,69 +1,62 @@
 {
-  "version": "5.0.9762",
-  "baseline": "4c75a1dd8398f2427725971129201ddc7e0e4651",
+  "version": "5.0.9763",
+  "baseline": "cb744bbae1b64d94e445c96a2f008c2f94dff11b",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "A coin whose trades were never read was refused as having no buyers, so rising coins were not bought. With the chart read recorded instead of refusing, a coin that clears every other gate reaches its order. No profit is claimed.",
+  "hypothesis": "Repairs two failing tests of the previous two builds so the chart gate's removal (R237) can be released. No trading behaviour changes.",
   "authority": {
-    "entry": "R237 (owner, 27 December 2026): no chart reading refuses a live buy at approval or before signing. R233 probation, safety, floor, zones, stage, economics and the send's checks stand.",
+    "entry": "No entry rule changes from 5.0.9762; R237 stands.",
     "exit": "No exit rule changes.",
-    "accounting": "No accounting rule changes. A paper close reads the same ledger rows through the per-coin index."
+    "accounting": "No accounting rule changes."
   },
   "regression_risks": [
-    "Coins that read red, late or without buyers can now be bought; many of the replayed ones fell 15 %. Name each buy and its result.",
-    "New chart windows join the library 4 minutes after a start instead of 90 seconds."
+    "None new; those of 5.0.9762 stand: coins that read red, late or without buyers can be bought and may be stopped out."
   ],
   "metrics": {
     "discovery": {
-      "mechanism": "Unchanged from 5.0.9761.",
+      "mechanism": "Unchanged from 5.0.9762.",
       "measure": "Original first-heard, source, pool, executed tape additions, missing and coalesced by full mint.",
       "acceptance": "No lost initial sight or provider gap violation.",
       "missing": "No paired device run, complete attempt timeline or independently reconciled equity. Unknowns stay in scope."
     },
     "buys": {
-      "mechanism": "A coin that clears every other gate is no longer refused on its chart reading.",
+      "mechanism": "Unchanged from 5.0.9762.",
       "measure": "By mint and original clock compare native qualified, FDG receipt, signed call and actual confirmed position.",
       "acceptance": "Keep holder, LP, original gate and quote refusals. No duplicate or unsupported new admission.",
       "missing": "No paired device run, complete attempt timeline or independently reconciled equity. Unknowns stay in scope."
     },
     "decision_delay": {
-      "mechanism": "Unchanged from 5.0.9761.",
+      "mechanism": "Unchanged from 5.0.9762.",
       "measure": "First heard to first lane and qualified verdict including never answered. Measure 5 s and strict <10 s.",
       "acceptance": "No displaced eligible cases. Count all late and absent verdicts. Queue stress breaches remain open.",
       "missing": "No paired device run, complete attempt timeline or independently reconciled equity. Unknowns stay in scope."
     },
     "buy_delay": {
-      "mechanism": "Unchanged from 5.0.9761.",
+      "mechanism": "Unchanged from 5.0.9762.",
       "measure": "Decision to call, send and confirmation by attempt including unsigned, expired, retry and unknown.",
       "acceptance": "Keep 5 s checks. Require strict <10 s including protective sales.",
       "missing": "No paired device run, complete attempt timeline or independently reconciled equity. Unknowns stay in scope."
     },
     "speed": {
-      "mechanism": "Unchanged from 5.0.9761.",
+      "mechanism": "Unchanged from 5.0.9762.",
       "measure": "Compare CPU, allocation, GC, native abort and restart by PID on identical journal and device.",
       "acceptance": "Exact metric parity and no restart crash. Check release emulator separately.",
       "missing": "No paired device run, complete attempt timeline or independently reconciled equity. Unknowns stay in scope."
     },
     "profit_capture": {
-      "mechanism": "Unchanged from 5.0.9761.",
+      "mechanism": "Unchanged from 5.0.9762.",
       "measure": "Trace fresh net quote, arm, raise, breach, unsent, signature and applied proceeds by lot.",
       "acceptance": "Protect manual and automated controls separately. Grade 25–200%, larger, losses and missing.",
       "missing": "No paired device run, complete attempt timeline or independently reconciled equity. Unknowns stay in scope."
     },
     "net_equity": {
-      "mechanism": "Unchanged from 5.0.9761.",
+      "mechanism": "Unchanged from 5.0.9762.",
       "measure": "Reconcile after-cost start and end equity with open positions, transfers, frequency and drawdown.",
       "acceptance": "No changed cash or exposure authority. Missing receipts stay unresolved.",
       "missing": "No paired device run, complete attempt timeline or independently reconciled equity. Unknowns stay in scope."
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PipelineHealthCollector.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CompilerPriority9726.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/chart/ChartLibraryBuilder7950.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PaperTerminalProjectionConvergence6509.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalPositionAuthority6441.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeliusSwapCandles7819.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -118,29 +111,21 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9761TapeReceiptTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/GoldenTapeRegressionTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8144AdmissionTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9762ChartGateRemovedTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9762ChartGateRemovedTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9762ChartGateRemovedTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9762ChartGateRemovedTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PipelineHealthCollector.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9762ChartGateRemovedTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CompilerPriority9726.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9762ChartGateRemovedTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/chart/ChartLibraryBuilder7950.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9762ChartGateRemovedTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PaperTerminalProjectionConvergence6509.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9762ChartGateRemovedTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalPositionAuthority6441.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9762ChartGateRemovedTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeliusSwapCandles7819.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "cb75b6885d2d43d311cf3462bcc0b786c19df5613fade33b0a1965f198638567",
+    "tested_change": "2ab1318f0edfb95776e74a2e51ade7ae8fc3e9f11020e7c3bd519abd07bff49a",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "5.0.9759, 18 minutes: 115 coins judged and none approved, 94 stopped for no buyers. 6oC6iD rose 99.7 % and read GREEN while it was refused 469 times for having no trades on the tape; 96gQGy rose 39 % (128 times), C2A448 15.4 % (254), HRgXGX 10.3 % (37 times under three buys).",
-    "Coins the gate refused in the 5.0.9755 to 5.0.9756 reports, each replayed on its own minute candles from the minute after its first refusal (15 % stop, 20 % trail once 25 % up, up to 4 hours, before costs; other gates might also have refused it):  AT_TOP_NO_PULLBACK_9735 | up: Cvwx6r+55(pk+116) 4q5Go3+31(pk+67) FWi8E8+29(pk+113) 6fC9oF+26(pk+64) GWtr9j+19(pk+48) 2mQbnQ+9(pk+36)    down: 4wwqyA-9 7JH9x5-15 GXGgox-15 CNMmxv-15 AQZyM4-15 A5TArn-15 9drpQV-15 9HzRnn-15 8nvb91-15 84caJn-15 6nbokM-15 5Ubfnw-15 5HX8bY-15 2L6Zx6-15    flat (under 5 either way): 1 NO_BUYERS_9735 | up: HK1MGt+453(pk+592) 2XBwY3+166(pk+1468) MPfRCf+156(pk+252) DEmiRu+127(pk+183) 6KP5Fy+46(pk+82) 85CXWi+42(pk+78) 2tCcEZ+31(pk+168) V87jrq+30(pk+289) 5UPruf+27(pk+31) 3nYpJ7+26(pk+57) aqQRs3+20(pk+20) 3yYxV7+18(pk+47) 8XEwD3+18(pk+29) 7V97mt+17(pk+18) 6LqgMn+17(pk+169) FntxLN+16(pk+33) 9tVxVh+14(pk+43) 7NoU8D+14(pk+43) 3umHFk+12(pk+40) D6rn9J+12(pk+40) F1GWmp+11(pk+14) 2nB8hR+11(pk+39) 27zU3g+11(pk+39) 2c6vrL+11(pk+11) 2s9ycN+11(pk+12) 8sQjjL+10(pk+12) L9B9aP+10(pk+10) 4xiJeo+9(pk+49) B3WDZn+9(pk+68) 6nHt6P+9(pk+36) 9GC5eq+8(pk+36) 6uhpRe+8(pk+15) Bwwc9n+8(pk+17) 4jD4Sr+7(pk+34) CEoAH7+7(pk+34) Ain8W5+6(pk+73) 4eidqp+6(pk+25) BxrVt9+6(pk+22) 2KMKKT+6(pk+7) 4fLuSi+6(pk+19) J7Zw7B+6(pk+7) 5wsjHx+5(pk+5) 55QRhw+5(pk+109)    down: 4a1Wde-5 2j5SaS-5 2u6j2H-6 EGaDff-7 2GtbAq-7 2KBoDm-7 9Pq7aL-8 H9RWDT-9 ngwxpG-10 9VY2rD-10 BxhRFA-10 9Cdtd4-11 DUoGiZ-12 Gav85i-12 HmCxqp-13 7eMVZw-13 BKHBqj-15 rRwu79-15 mamZzm-15 TBnddt-15 LugqJP-15 HEU3Gb-15 H2PGKd-15 GnZSDG-15 GcaJTU-15 GRLjYt-15 GHichs-15 FrGoTH-15 Fgr7Q4-15 FTm1bf-15 FThrNp-15 F4qNi7-15 EbbzMs-15 EPtvcF-15 E3VtA5-15 DyZ2xa-15 DspwqY-15 Dpat5E-15 DUMRVq-15 DKTPwb-15 DKFj4a-15 D2EHj2-15 Cras9L-15 CkEznD-15 C2A448-15 BMvdYX-15 BK9AJo-15 BJL6Ug-15 ATJwBr-15 AD32X2-15 A4tsbR-15 9pxxZh-15 9LyFrn-15 923HNS-15 8vr16d-15 8vNF7p-15 8Lb4r1-15 7aNcSg-15 7WHBEq-15 7SqL35-15 7GwzRc-15 75di7C-15 6tnF34-15 6hSipV-15 6eU2KG-15 6JzYqB-15 699K4k-15 63jDWW-15 5qDY8A-15 5cYrC4-15 5b5prU-15 5BFe4b-15 56GLyL-15 4FZcoZ-15 434VSE-15 3yUVSd-15 3r5cMY-15 2dSSA3-15 2DJHA6-15 2CRkQy-15 14nWwa-15    flat (under 5 either way): 77 RED | up: 85iwpM+31(pk+77)    down: BdZwdG-7 EXJUjp-7 G8as6Y-15 67Wboo-15 4CZzk2-15    flat (under 5 either way): 2 SAME_RUN_LATE_9744 | up:     down: RSHK8t-15 6zAtX6-15    flat (under 5 either way): 0 SELLERS_AHEAD_9735 | up: 5Jv8q8+10(pk+172)    down: Hu7o93-15 4txJYG-15    flat (under 5 either way): 1 STALLED_AT_HIGH | up: 21vKPv+20(pk+47)    down: 3fEhGJ-8 3sBWZv-15    flat (under 5 either way): 0 Not graded: 28 without candles at the refusal, and broken candles on 2scEft, JAtws8.",
-    "The 5.0.9759 device test ended when Android 11's compiler queue filled its table of 51,200 references. The saved 5.0.9750 dump of the same end, 95 s after a restart, names what was queueing: ChartMotif7950 and CandleColors7968, the learner that read every live chart 90 s after the start, while the bulk download of old charts also ran. Both now begin 4 minutes after the start; the library is loaded from disk as before and the charts of held and candidate coins are fetched as before. The compiler thread runs at nice -8 (was -4), and a paper close asks the ledger for its own coin instead of walking every position ever held. Whether this ends the overflow is for the device test to show. Not repaired: BotService.processTokenCycle (59,566 instructions) and FinalDecisionGate.evaluate (39,214) are over Android's 10,000 limit, so they always run interpreted.",
-    "Downside: more of the coins named above fell than rose, so live buys resume and some will be stopped out. This makes the bot trade; it does not show a profit. That needs the phone, coin by coin."
+    "5.0.9761 rewrote the line that counts a pool-history trade put on the tape and broke Aate9572FeedFaultsTest's pin on it; the count is written on that line again and does the same. 5.0.9762's probation test gave its launch a pool creation time, which is no proof of birth here, so the launch read as unknown and was not in probation; it now uses the create event. No trading rule or behaviour changes from 5.0.9762."
   ]
 }

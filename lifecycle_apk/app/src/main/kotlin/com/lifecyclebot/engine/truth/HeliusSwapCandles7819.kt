@@ -549,10 +549,7 @@ object HeliusSwapCandles7819 {
             if (!(p.priceSol > 0.0 && p.sol > 0.0)) continue
             if (TradeTape8100.note8285(mint, p.priceSol, p.sol, p.sol / p.priceSol, p.isBuy, TradeTape8100.SRC_HELIUS_8169,
                     pool = venue, signature = p.signature, eventMs = p.tsMs, recvMs = now,
-                    backfill9515 = true)) {
-                added++
-                backfillTaped8307.incrementAndGet()   // V5.0.9515 — REST history, never a live (late) print
-            }
+                    backfill9515 = true)) backfillTaped8307.incrementAndGet().also { added++ }   // V5.0.9515 — REST history, never a live (late) print
         } catch (_: Throwable) {}
         return added
     }

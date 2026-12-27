@@ -1,8 +1,8 @@
 package com.lifecyclebot.engine
 
 import com.lifecyclebot.data.TokenState
+import com.lifecyclebot.engine.truth.AdmissionBirth8144
 import com.lifecyclebot.engine.truth.ChartDirection9607
-import com.lifecyclebot.engine.truth.PoolCreationTime7385
 import com.lifecyclebot.engine.truth.TradeTape8100
 import org.junit.After
 import org.junit.Assert.*
@@ -41,7 +41,7 @@ class Aate9762ChartGateRemovedTest {
     }
 
     @Test fun aLaunchWithoutMoneyStillWaitsInProbationAtApprovalAndAtTheSend() {
-        PoolCreationTime7385.record(launch, t - 50_000L, "TEST")
+        AdmissionBirth8144.noteCreateFrame8144(launch, t - 50_000L)   // the create event: a pool's time is no proof of birth
         val coin = TokenState(mint = launch)
         for (i in 0 until 4) TradeTape8100.note8100(launch, 3e-8 * (1 + i * 0.001), if (i == 0) 5.0 else 0.02, true, t - 50_000L + i * 5_000L)
         assertEquals(cd.EARLY_REASON_9751, cd.liveWait9607(coin, "MOONSHOT", t).wait)
