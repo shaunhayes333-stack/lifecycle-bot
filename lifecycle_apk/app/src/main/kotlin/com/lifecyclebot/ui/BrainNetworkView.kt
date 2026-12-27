@@ -198,7 +198,7 @@ class BrainNetworkView @JvmOverloads constructor(
     private var animationPhase = 0f
     private var brainPulsePhase = 0f
     // This canvas uses software blurs. Limit both pulse simulation and painting to eight updates per second.
-    private val motion = AateLoopAnim7027(this, durationMs = 4_000L, frameMs = 125L) { phase ->
+    private val motion = AateLoopAnim7027(this, durationMs = 4_000L) { phase ->
         animationPhase = phase
         brainPulsePhase = phase
         updatePulses()

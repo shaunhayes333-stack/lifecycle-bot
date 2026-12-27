@@ -61,6 +61,6 @@ internal class NativeZoneFeedback9059(private val capacity: Int = 96, private va
 internal data class NativeZoneSignal9059(val lane: String,val firedSetup: String?,val signalAtMs: Long,val mode: String) {
     fun validFor(decisionLane: String,at: Long): Boolean = lane==decisionLane && signalAtMs>0L &&
         at-signalAtMs in 0L..5_000L && mode in setOf("LIVE","PAPER")
-    fun setup(): String = firedSetup?.trim()?.uppercase()?.takeIf { it.matches(com.lifecyclebot.engine.Rx9764.of("[A-Z0-9_@.-]{1,64}")) &&
+    fun setup(): String = firedSetup?.trim()?.uppercase()?.takeIf { it.matches(Regex("[A-Z0-9_@.-]{1,64}")) &&
         it !in setOf("NONE","UNKNOWN","NO_SETUP","NO_TRIGGER") } ?: "UNCLASSIFIED"
 }

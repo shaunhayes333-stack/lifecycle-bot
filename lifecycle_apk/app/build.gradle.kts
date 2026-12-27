@@ -185,6 +185,7 @@ dependencies {
     // UI
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.appcompat:appcompat:1.7.0")
+    implementation("androidx.profileinstaller:profileinstaller:1.3.1")   // V5.0.9765 — hands src/main/baseline-prof.txt to Android
     implementation("com.google.android.material:material:1.12.0")
     implementation("androidx.constraintlayout:constraintlayout:2.1.4")
     implementation("androidx.recyclerview:recyclerview:1.3.2")

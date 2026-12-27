@@ -12,18 +12,9 @@ import java.util.concurrent.atomic.AtomicInteger
 // ═══════════════════════════════════════════════════════════════════════════════
 //
 // Allows the bot to operate from ANY token in the wallet — not just SOL.
-// Execution flow:
-//
-//   1. Wallet holds ANY combination: SOL, USDC, USDT, BTC, ETH, BNB, etc.
-//   2. UniversalBridgeEngine.prepareCapital(targetMint, sizeUsd) is called
-//      → scans all token balances
-//      → finds the best source token (prefers USDC > SOL > other stables > other tokens)
-//      → if source ≠ USDC: Jupiter swap source → USDC in one hop
-//      → if target ≠ USDC: Jupiter swap USDC → target in second hop
-//      → returns lamport amount of target token ready for trade
-//
-//   3. releaseCapital(sourceMint, amount) reverses the process on trade close
-//      → swaps target back to USDC (or held as target if preferred)
+// Crypto funds a single target-bound order in SOL. Markets may select a fully
+// funded stablecoin balance. Jupiter can use SOL → USDC → target internally.
+// A separate USDC funding operation is reserved for explicit collateral requests.
 //
 // Jupiter handles all routing — single-hop or multi-hop as needed.
 // No bridge contracts, no external bridges, pure DEX aggregation.
@@ -105,6 +96,8 @@ object UniversalBridgeEngine {
         // V5.0.7673 — exact output amount from the quote actually used to build
         // the submitted Jupiter transaction. Zero means no measured swap.
         val expectedTargetRaw7673: Long = 0L,
+        val receiptPrincipalSol9764: Double = 0.0,
+        val receiptFeeSol9764: Double = 0.0,
     )
 
     data class WalletCapacity(
@@ -193,12 +186,9 @@ object UniversalBridgeEngine {
 
         if (sourceMint == USDC_MINT) {
             // Already USDC — just confirm balance is enough
-            val usdcBal = try {
-                wallet.getTokenAccountsWithDecimalsBounded()[USDC_MINT]?.first ?: 0.0
-            } catch (_: Exception) { 0.0 }
-
-            if (usdcBal >= sizeUsd * 0.99) {
-                val rawAmount = (minOf(usdcBal, sizeUsd) * 1_000_000).toLong()
+            val row = try { wallet.getTokenAccountsWithDecimalsBounded()[USDC_MINT] } catch (_: Exception) { null }
+            val rawAmount = CryptoBridgeReceipt9764.fullUsdcRaw(sizeUsd, row?.raw, row?.decimals)
+            if (rawAmount != null) {
                 return@withContext BridgeResult(
                     success        = true,
                     sourceMint     = USDC_MINT,
@@ -213,8 +203,6 @@ object UniversalBridgeEngine {
                 return@withContext BridgeResult(false, USDC_MINT, USDC_MINT, 0, 0.0, null, "Insufficient USDC balance")
             }
         }
-
-        val preUsdcUi6486 = try { wallet.getTokenAccountsWithDecimalsBounded()[USDC_MINT]?.first ?: 0.0 } catch (_: Throwable) { 0.0 }
 
         // Calculate how much of source token = sizeUsd
         val sourcePrice = priceUsd8418(sourceMint)
@@ -252,7 +240,7 @@ object UniversalBridgeEngine {
             return@withContext BridgeResult(false, sourceMint, USDC_MINT, 0, 0.0, null, "Jupiter swap failed")
         }
 
-        val fill6486 = verifyTargetDelta6486(wallet, USDC_MINT, preUsdcUi6486, txSig)
+        val fill6486 = verifyTargetDelta6486(wallet, USDC_MINT, txSig, sourceMint, sourceAmountRaw)
             ?: run {
                 bridgesFailed.incrementAndGet()
                 return@withContext BridgeResult(false, sourceMint, USDC_MINT, 0, 0.0, txSig,
@@ -266,51 +254,21 @@ object UniversalBridgeEngine {
 
     private data class VerifiedDelta6486(val raw: Long, val ui: Double, val decimals: Int, val proof: String)
 
-    private suspend fun verifyTargetDelta6486(
-        wallet: SolanaWallet, targetMint: String, preUi: Double, signature: String,
-    ): VerifiedDelta6486? {
-        try {
-            kotlinx.coroutines.delay(1_200L)
-            val parsed = com.lifecyclebot.engine.execution.TxParseHelper.parseAll(wallet, signature)
-            val d = parsed?.tokenDeltas?.get(targetMint)
-            if (d != null && d.rawDelta.signum() > 0) {
-                val raw = try { d.rawDelta.toLongExactCompat6487() } catch (_: ArithmeticException) {
-                    ErrorLogger.warn(TAG, "Rejected unrepresentable target delta for ${targetMint.take(8)}; proof not finalized")
-                    return null
-                }
-                val ui = java.math.BigDecimal(d.rawDelta).movePointLeft(d.decimals).toDouble()
-                return VerifiedDelta6486(raw, ui, d.decimals, "TX_META_DELTA_CONFIRMED")
-            }
-        } catch (_: Throwable) {}
-        repeat(5) { attempt ->
-            kotlinx.coroutines.delay(longArrayOf(1_500L, 2_500L, 4_000L, 5_000L, 6_000L)[attempt])
-            val row = try { wallet.getTokenAccountsWithDecimalsBounded()[targetMint] } catch (_: Throwable) { null }
-            if (row != null && row.first > preUi) {
-                val ui = row.first - preUi
-                val raw = try {
-                    java.math.BigDecimal.valueOf(ui).movePointRight(row.second).toBigInteger().toLongExactCompat6487()
-                } catch (_: ArithmeticException) {
-                    ErrorLogger.warn(TAG, "Rejected unrepresentable wallet target delta for ${targetMint.take(8)}")
-                    return@repeat
-                }
-                if (raw > 0L) return VerifiedDelta6486(raw, ui, row.second, "WALLET_DELTA_CONFIRMED_${attempt + 1}")
-            }
-        }
-        return null
+    private fun verifyTargetDelta6486(
+        wallet: SolanaWallet, targetMint: String, signature: String, sourceMint: String, sourceRaw: Long,
+    ): VerifiedDelta6486? = confirmedFill9764(wallet, signature, targetMint, sourceMint, sourceRaw)?.let {
+        VerifiedDelta6486(it.raw, it.ui, it.decimals, CryptoBridgeReceipt9764.TARGET_PROOF)
     }
 
-    /**
-     * Full pipeline: ANY held token → target token (2 hops max: source → USDC → target).
-     *
-     * For SOL purchases (the main meme engine): sourceMint=SOL, targetMint=SOL → direct swap.
-     * For crypto alts: source → USDC → target token mint.
-     * For stocks/commodities/forex: source → USDC (used as collateral, tracked in-app).
-     *
-     * @param wallet       Connected wallet
-     * @param targetMint   Token you want to end up with (USDC for collateral-based trades)
-     * @param sizeUsd      USD value to allocate
-     * @param sourceMint   Force a specific source (null = auto-select best)
-     */
+    // Bounded, parallel RPC read, no fixed sleeps. A missing receipt is pending.
+    // Never infer a fill or ownership of intermediate funds from unrelated wallet inventory.
+    private fun confirmedFill9764(wallet: SolanaWallet, signature: String, target: String, source: String, raw: Long) =
+        try {
+            CryptoBridgeReceipt9764.buy(wallet.confirmedTransaction9742(signature), wallet.publicKeyB58, signature,
+                target, source, raw, SOL_MINT)?.also { WalletAccountCache.bustNow() }
+        } catch (_: Exception) { null }
+
+    /** A single atomic swap. Explicit SOL tickets skip automatic wallet source selection. */
     suspend fun prepareCapital(
         wallet: SolanaWallet,
         targetMint: String,
@@ -318,11 +276,27 @@ object UniversalBridgeEngine {
         sourceMint: String? = null,
         prevalidatedQuote7444: com.lifecyclebot.network.SwapQuote? = null,
         cryptoBuyImpactLimit8870: Double? = null,
+        spotTicketSol9764: Double? = null,
+        allowSpot9764: (() -> Boolean)? = null,
     ): BridgeResult = withContext(Dispatchers.IO) {
 
-        // Step 1: scan wallet to find best source
-        val capacity = scanWalletCapacity(wallet)
-        val src      = sourceMint ?: capacity.bestSourceMint
+        if (!sizeUsd.isFinite() || sizeUsd <= 0.0) return@withContext BridgeResult(
+            false, sourceMint.orEmpty(), targetMint, 0, 0.0, null, "Invalid order size")
+        val src = sourceMint ?: run {
+            val capacity = scanWalletCapacity(wallet)
+            // The ticket must fit entirely in one source. A small stable balance
+            // never trims an order, and SOL must still cover rent and fees.
+            val availableSol = capacity.allBalances[SOL_MINT] ?: 0.0
+            if (spotTicketSol9764 != null && (!spotTicketSol9764.isFinite() || spotTicketSol9764 <= 0.0 ||
+                    availableSol < 0.012)) return@withContext BridgeResult(
+                false, "", targetMint, 0, 0.0, null, "Missing spot ticket or SOL reserve")
+            val sources = if (spotTicketSol9764 == null) SOURCE_PRIORITY else listOf(USDC_MINT, USDT_MINT, SOL_MINT)
+            sources.firstOrNull {
+                it != targetMint && if (it == SOL_MINT && spotTicketSol9764 != null)
+                    availableSol - 0.012 >= spotTicketSol9764 else (capacity.allUsdValues[it] ?: 0.0) >= sizeUsd
+            }
+                ?: return@withContext BridgeResult(false, "", targetMint, 0, 0.0, null, "No single source covers full order")
+        }
 
         ErrorLogger.info(TAG, "🌉 prepareCapital: \$${"%.2f".format(sizeUsd)} | src=${mintLabel(src)} → target=${mintLabel(targetMint)}")
 
@@ -351,23 +325,6 @@ object UniversalBridgeEngine {
         // Step 3: if target == USDC, single hop source → USDC
         if (targetMint == USDC_MINT && cryptoBuyImpactLimit8870 == null) {
             return@withContext bridgeToUsdc(wallet, src, sizeUsd)
-        }
-
-        // Step 4: if source == USDC, single hop USDC → target
-        if (src == USDC_MINT) {
-            val accountsBefore = try { wallet.getTokenAccountsWithDecimalsBounded() } catch (_: Exception) { emptyMap() }
-            val usdcBal = accountsBefore[USDC_MINT]?.first ?: 0.0
-            val preTarget = accountsBefore[targetMint]?.first ?: 0.0
-            val usdcRaw = (minOf(usdcBal, sizeUsd) * 1_000_000).toLong()
-            if (usdcRaw <= 0) return@withContext BridgeResult(false, USDC_MINT, targetMint, 0, 0.0, null, "No USDC available")
-            val txSig = executeJupiterSwap(wallet, USDC_MINT, targetMint, usdcRaw, 150)
-                ?: return@withContext BridgeResult(false, USDC_MINT, targetMint, 0, 0.0, null, "USDC→target swap failed")
-            val fill = verifyTargetDelta6486(wallet, targetMint, preTarget, txSig)
-                ?: return@withContext BridgeResult(false, USDC_MINT, targetMint, 0, 0.0, txSig,
-                    "USDC→target signature exists but target delta is unproved", proofState = "SIGNATURE_ONLY_UNPROVED")
-            bridgesExecuted.incrementAndGet()
-            return@withContext BridgeResult(true, USDC_MINT, targetMint, fill.raw, fill.ui, txSig,
-                targetDecimals = fill.decimals, proofState = fill.proof)
         }
 
         // ════════════════════════════════════════════════════════════════════
@@ -402,8 +359,12 @@ object UniversalBridgeEngine {
         val proven7444 = prevalidatedQuote7444?.takeIf {
             it.inputMint == src && it.outputMint == targetMint && it.inAmount > 0L
         }
-        val sourceAmountRaw: Long = proven7444?.inAmount ?: if (src == SOL_MINT) {
-            (sourceAmount * 1_000_000_000L).toLong()
+        val sourceAmountRaw: Long = proven7444?.inAmount ?: if (src == USDC_MINT) {
+            val row = try { wallet.getTokenAccountsWithDecimalsBounded()[USDC_MINT] } catch (_: Exception) { null }
+            CryptoBridgeReceipt9764.fullUsdcRaw(sizeUsd, row?.raw, row?.decimals)
+                ?: return@withContext BridgeResult(false, src, targetMint, 0, 0.0, null, "Full USDC balance unproved")
+        } else if (src == SOL_MINT) {
+            ((spotTicketSol9764 ?: sourceAmount) * 1_000_000_000L).toLong()
         } else {
             (sourceAmount * Math.pow(10.0, sourceDecimals.toDouble())).toLong()
         }
@@ -411,11 +372,6 @@ object UniversalBridgeEngine {
             return@withContext BridgeResult(false, src, targetMint, 0, 0.0, null,
                 "Computed source amount is 0 (${mintLabel(src)} bal too low for \$${"%.2f".format(sizeUsd)})")
         }
-
-        // Pre-trade target balance — used to verify the swap actually delivered.
-        val preTargetBal: Double = try {
-            wallet.getTokenAccountsWithDecimalsBounded()[targetMint]?.first ?: 0.0
-        } catch (_: Exception) { 0.0 }
 
         com.lifecyclebot.engine.execution.Forensics.log(
             com.lifecyclebot.engine.execution.Forensics.Event.JUPITER_V2_ORDER_REQUEST,
@@ -428,9 +384,11 @@ object UniversalBridgeEngine {
             inputMint   = src,
             outputMint  = targetMint,        // ← SINGLE atomic call to the real target
             amountRaw   = sourceAmountRaw,
-            slippageBps = 200,
+            slippageBps = if (src == USDC_MINT) 150 else 200,
             prevalidatedQuote7444 = proven7444,
             cryptoBuyImpactLimit8870 = cryptoBuyImpactLimit8870,
+            spotBuy9764 = spotTicketSol9764 != null,
+            allowSpot9764 = allowSpot9764,
         ) ?: run {
             bridgesFailed.incrementAndGet()
             com.lifecyclebot.engine.execution.ExecutionStatusRegistry.stamp(
@@ -447,133 +405,19 @@ object UniversalBridgeEngine {
         }
         val txSig = swap7673.signature
 
-        // ── Post-trade verification: did the target token actually land? ──
-        // V5.9.495z46 P0 — operator forensics 0508_143519 spec item B.
-        //
-        // Old code did a single 2.5s RPC poll then declared BUY_FAILED if
-        // delta=0. Forensics showed TRUMP/KMNO marked BUY_FAILED while the
-        // wallet UI clearly held the tokens — a stale RPC read was killing
-        // legitimate buys.
-        //
-        // New flow:
-        //   1. Parse the confirmed transaction's pre/postTokenBalances via
-        //      TxParseHelper. This is the on-chain ground truth and is not
-        //      subject to RPC token-account propagation lag.
-        //   2. If parser shows positive target delta → BUY_CONFIRMED.
-        //   3. Otherwise retry wallet RPC with backoff over up to ~22s
-        //      (5 attempts at 2/4/6/4/6s) before declaring failure.
-        //
-        // The combined window covers the operator-spec 15–30s requirement
-        // while still surfacing a hard failure when the swap genuinely
-        // didn't land.
-        var deltaUi: Double = 0.0
-        var deltaRaw: Long = 0L
-        var targetDecimals: Int = TOKEN_DECIMALS[targetMint] ?: 6
-        var verifySource: String = "tx_parse_pending"
-
-        // Step 1 — chain-truth parse via TxParseHelper.
-        try {
-            kotlinx.coroutines.delay(1_500)   // brief settle for RPC to see the tx
-            val parsed = com.lifecyclebot.engine.execution.TxParseHelper.parseAll(wallet, txSig)
-            val targetDelta = parsed?.tokenDeltas?.get(targetMint)
-            if (targetDelta != null && targetDelta.rawDelta.signum() > 0) {
-                targetDecimals = targetDelta.decimals
-                deltaRaw = targetDelta.rawDelta.toLong().coerceAtLeast(0L)
-                deltaUi = java.math.BigDecimal(targetDelta.rawDelta)
-                    .movePointLeft(targetDecimals).toDouble()
-                verifySource = "tx_parse_meta"
-                com.lifecyclebot.engine.execution.Forensics.log(
-                    com.lifecyclebot.engine.execution.Forensics.Event.TX_PARSE_INTERMEDIATE_ONLY,
-                    mint = targetMint,
-                    msg = "tx_parse_OK target+=$deltaRaw raw (${"%.6f".format(deltaUi)} ui) sig=${txSig.take(12)}",
+        val fill9764 = confirmedFill9764(wallet, txSig, targetMint, src, sourceAmountRaw)
+            ?: run {
+                com.lifecyclebot.engine.execution.ExecutionStatusRegistry.stamp(
+                    targetMint, com.lifecyclebot.engine.execution.ExecutionStatus.BROADCAST)
+                return@withContext BridgeResult(
+                    false, src, targetMint, 0L, 0.0, txSig, "Signed swap awaiting its target receipt",
+                    proofState = "SIGNATURE_ONLY_UNPROVED",
+                    expectedTargetRaw7673 = swap7673.expectedOutRaw,
                 )
             }
-        } catch (_: Throwable) { /* fall through to RPC retry */ }
-
-        // Step 2 — only if tx_parse missed, retry wallet RPC with backoff.
-        if (deltaRaw <= 0L) {
-            val backoffsMs = longArrayOf(2_000L, 4_000L, 6_000L, 4_000L, 6_000L)
-            var attempt = 0
-            while (attempt < backoffsMs.size && deltaRaw <= 0L) {
-                kotlinx.coroutines.delay(backoffsMs[attempt])
-                attempt++
-                val postEntry = try { wallet.getTokenAccountsWithDecimalsBounded()[targetMint] } catch (_: Exception) { null }
-                val postTargetBal = postEntry?.uiDoubleForDisplay() ?: 0.0
-                targetDecimals = postEntry?.second ?: targetDecimals
-                val attemptDeltaUi = postTargetBal - preTargetBal
-                if (attemptDeltaUi > 0.0) {
-                    deltaUi = attemptDeltaUi
-                    deltaRaw = (deltaUi * Math.pow(10.0, targetDecimals.toDouble())).toLong().coerceAtLeast(0L)
-                    verifySource = "rpc_retry_attempt_$attempt"
-                    com.lifecyclebot.engine.execution.Forensics.log(
-                        com.lifecyclebot.engine.execution.Forensics.Event.TX_PARSE_INTERMEDIATE_ONLY,
-                        mint = targetMint,
-                        msg = "rpc_retry_OK attempt=$attempt postTarget=$postTargetBal preTarget=$preTargetBal",
-                    )
-                    break
-                }
-            }
-        }
-
-        if (deltaRaw <= 0L) {
-            // Target token did NOT land. This should be impossible on an atomic
-            // route, but we double-check the wallet for residual USDC/USDT
-            // and create an IntermediateAssetRecovery so the orphan asset is
-            // tracked, not silently ignored.
-            val accounts = try { wallet.getTokenAccountsWithDecimalsBounded() } catch (_: Exception) { emptyMap() }
-            val usdcUi = accounts[USDC_MINT]?.first ?: 0.0
-            val usdtUi = accounts[USDT_MINT]?.first ?: 0.0
-            if (targetMint != USDC_MINT && usdcUi > 0.001) {
-                val usdcRaw = (usdcUi * 1_000_000).toLong()
-                com.lifecyclebot.engine.execution.IntermediateAssetRecovery.create(
-                    originalIntentId = "legacy-prep-$txSig",
-                    intendedTargetMint = targetMint,
-                    intermediateMint = USDC_MINT,
-                    intermediateRawAmount = usdcRaw,
-                    firstLegSignature = txSig,
-                )
-                com.lifecyclebot.engine.execution.Forensics.log(
-                    com.lifecyclebot.engine.execution.Forensics.Event.TX_PARSE_INTERMEDIATE_ONLY,
-                    mint = targetMint,
-                    msg = "USDC residue=$usdcUi after target-bound swap (atomic route violated?)",
-                )
-            } else if (targetMint != USDT_MINT && usdtUi > 0.001) {
-                val usdtRaw = (usdtUi * 1_000_000).toLong()
-                com.lifecyclebot.engine.execution.IntermediateAssetRecovery.create(
-                    originalIntentId = "legacy-prep-$txSig",
-                    intendedTargetMint = targetMint,
-                    intermediateMint = USDT_MINT,
-                    intermediateRawAmount = usdtRaw,
-                    firstLegSignature = txSig,
-                )
-            }
-            bridgesFailed.incrementAndGet()
-            com.lifecyclebot.engine.execution.ExecutionStatusRegistry.stamp(
-                targetMint,
-                com.lifecyclebot.engine.execution.ExecutionStatus.INTERMEDIATE_ASSET_HELD,
-            )
-            com.lifecyclebot.engine.execution.Forensics.log(
-                com.lifecyclebot.engine.execution.Forensics.Event.BUY_FAILED_NO_TARGET_TOKEN,
-                mint = targetMint,
-                msg = "tx=${txSig.take(12)} preTarget=$preTargetBal verify=$verifySource (no positive delta after tx_parse + rpc retry)",
-            )
-            return@withContext BridgeResult(
-                success = false,
-                sourceMint = src,
-                targetMint = targetMint,
-                targetAmountRaw = 0,
-                targetAmountUi = 0.0,
-                swapTxSig = txSig,
-                errorMsg = "Target token did not land after Jupiter swap — recovery record created if intermediate held",
-                // V5.0.7326 — a CONFIRMED swap whose delta was not yet seen is
-                // signature-only, not a failure: the executor's 7313 branch
-                // then books it VerifyPending instead of EXEC_FAILED (which
-                // left the tokens unmanaged and armed the failure cooldown).
-                proofState = "SIGNATURE_ONLY_UNPROVED",
-                expectedTargetRaw7673 = swap7673.expectedOutRaw,
-            )
-        }
-
+        com.lifecyclebot.network.SignedTxLedger8085.transition(txSig, com.lifecyclebot.network.SignedTxLedger8085.State.CONFIRMED)
+        val deltaRaw = fill9764.raw
+        val deltaUi = fill9764.ui
         bridgesExecuted.incrementAndGet()
         com.lifecyclebot.engine.execution.ExecutionStatusRegistry.stamp(
             targetMint,
@@ -594,8 +438,10 @@ object UniversalBridgeEngine {
             targetAmountRaw= deltaRaw,
             targetAmountUi = deltaUi,
             swapTxSig      = txSig,
-            targetDecimals = targetDecimals,
-            proofState     = verifySource.uppercase(),
+            targetDecimals = fill9764.decimals,
+            proofState     = CryptoBridgeReceipt9764.TARGET_PROOF,
+            receiptPrincipalSol9764 = fill9764.principalSol,
+            receiptFeeSol9764 = fill9764.feeSol,
             expectedTargetRaw7673 = swap7673.expectedOutRaw,
         )
     }
@@ -628,8 +474,6 @@ object UniversalBridgeEngine {
                 proofState = "RAW_QUANTITY_OVERFLOW_REJECTED_6487")
         }
         if (balRaw <= 0L) return@withContext BridgeResult(false, targetMint, returnToMint, 0, 0.0, null, "Nothing to release")
-        val preOutputUi = if (returnToMint == SOL_MINT) try { wallet.getSolBalance() } catch (_: Throwable) { 0.0 }
-            else accountsBefore[returnToMint]?.first ?: 0.0
         val txSig = executeJupiterSwap(wallet, targetMint, returnToMint, balRaw, 200)
             ?: return@withContext BridgeResult(false, targetMint, returnToMint, 0, 0.0, null, "Release swap failed")
         val fill = if (returnToMint == SOL_MINT) {
@@ -638,7 +482,7 @@ object UniversalBridgeEngine {
             com.lifecyclebot.engine.execution.TxParseHelper.parseAllWithBackoff(wallet, txSig, 20_000L)
                 ?.takeIf { it.metaErr == null && it.solDeltaLamports > 0L }
                 ?.let { VerifiedDelta6486(it.solDeltaLamports, it.solDeltaLamports.toDouble() / 1_000_000_000.0, 9, "TX_RECEIPT_OWNER_SOL_DELTA_8418") }
-        } else verifyTargetDelta6486(wallet, returnToMint, preOutputUi, txSig)
+        } else verifyTargetDelta6486(wallet, returnToMint, txSig, targetMint, balRaw)
         if (fill == null || fill.raw <= 0L) {
             bridgesFailed.incrementAndGet()
             return@withContext BridgeResult(false, targetMint, returnToMint, 0, 0.0, txSig,
@@ -672,6 +516,8 @@ object UniversalBridgeEngine {
         slippageBps: Int,
         prevalidatedQuote7444: com.lifecyclebot.network.SwapQuote? = null,
         cryptoBuyImpactLimit8870: Double? = null,
+        spotBuy9764: Boolean = false,
+        allowSpot9764: (() -> Boolean)? = null,
     ): JupiterSwapMeasurement7673? = withContext(Dispatchers.IO) {
         // V5.0.7326 — the crypto / markets swap now runs the meme pipeline:
         // execution scope (our own backoff can't refuse it), a BINDING quote
@@ -687,6 +533,7 @@ object UniversalBridgeEngine {
                     it.inAmount == amountRaw && it.outAmount > 0L
             }
             for (attempt7444 in 0..1) {
+                var signing9764 = false
                 try {
                     val quote = supplied7444 ?: jupiter.getQuoteWithTaker(
                         inputMint  = inputMint,
@@ -695,6 +542,7 @@ object UniversalBridgeEngine {
                         slippageBps= slippageBps,
                         taker      = wallet.publicKeyB58,
                     )
+                    if (!CryptoBridgeReceipt9764.exactQuote(quote.raw, inputMint, outputMint, amountRaw, quote.outAmount)) return@withContext null
                     if (quote.outAmount <= 0) {
                         ErrorLogger.warn(TAG, "Quote returned 0 output for ${mintLabel(inputMint)} → ${mintLabel(outputMint)}")
                         return@withContext null
@@ -718,12 +566,26 @@ object UniversalBridgeEngine {
                         )
                     } catch (_: Throwable) {}
 
+                    val execution = txResult.executionQuote8521 ?: return@withContext null
+                    if (!CryptoBridgeReceipt9764.exactQuote(execution.raw, inputMint, outputMint, amountRaw, execution.outAmount) ||
+                        !execution.priceImpactPct.isFinite() || execution.priceImpactPct > 5.0) return@withContext null
+                    if (spotBuy9764) {
+                        if (allowSpot9764?.invoke() == false) return@withContext null
+                        if (WalletManager.getWallet()?.publicKeyB58 != wallet.publicKeyB58 ||
+                            !BuyRouteSafety8522.quoteFresh8522(execution.receivedAtMs8521, System.currentTimeMillis()) ||
+                            outputMint in com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.pendingEntryLivePositions8418() ||
+                            com.lifecyclebot.network.SignedTxLedger8085.unresolvedFor(outputMint, "BUY") != null)
+                            return@withContext null
+                        com.lifecyclebot.network.SignedTxLedger8085.intend(
+                            com.lifecyclebot.network.SignedTxLedger8085.Intent(outputMint, "BUY", route = "MARKETS_SPOT_BUY"))
+                    }
+                    signing9764 = true
                     val sig7673 = try {
                         wallet.signSendAndConfirm(
                             txBase64 = txResult.txBase64,
                             useJito = false,
                             jitoTipLamports = 0,
-                            ultraRequestId = if (quote.isUltra) txResult.requestId else null,
+                            ultraRequestId = if (execution.isUltra) txResult.requestId else null,
                             jupiterApiKey = "",
                             isRfqRoute = txResult.isRfqRoute,
                             senderCompatible = txResult.senderCompatible,
@@ -734,10 +596,10 @@ object UniversalBridgeEngine {
                         e.signature
                     }
                     return@withContext sig7673?.takeIf { it.isNotBlank() }?.let {
-                        JupiterSwapMeasurement7673(it, quote.outAmount)
+                        JupiterSwapMeasurement7673(it, execution.outAmount)
                     }
                 } catch (e: Exception) {
-                    if (attempt7444 == 0 && e.message?.contains("422") == true) {
+                    if (!signing9764 && attempt7444 == 0 && e.message?.contains("422") == true) {
                         // Binding tx went stale. Drop the supplied quote and retry
                         // once from a fresh quote, matching MarketsLiveExecutor.
                         supplied7444 = null
@@ -752,6 +614,15 @@ object UniversalBridgeEngine {
         }
     }
 
+    private fun cryptoExitQuote9764(mint: String, raw: Long): com.lifecyclebot.network.SwapQuote {
+        val budget = com.lifecyclebot.network.ExitQuoteBudget7863.begin(budgetMs = 2_000L)
+        try {
+            return com.lifecyclebot.network.ExitHttpScope7314.run { jupiter.getQuote(mint, SOL_MINT, raw, 1_500) }.also {
+                require(CryptoBridgeReceipt9764.exactQuote(it.raw, mint, SOL_MINT, raw, it.outAmount))
+            }
+        } finally { budget.close() }
+    }
+
     /** Crypto's exact unsigned quote may be refreshed once; confirmed/uncertain sends never return to this build loop. */
     private fun executeCryptoBuySwap8870(
         wallet: SolanaWallet, inputMint: String, outputMint: String, amountRaw: Long, slippageBps: Int,
@@ -762,16 +633,40 @@ object UniversalBridgeEngine {
         fetchQuote = { jupiter.getQuoteWithTaker(inputMint, outputMint, amountRaw, slippageBps, wallet.publicKeyB58) },
         observe = { q -> CryptoLiveQuoteBoundary8870.Observation(q.inputMint, q.outputMint, q.inAmount,
             q.outAmount, q.receivedAtMs8521, q.priceImpactPct) },
-        build = { q -> jupiter.buildSwapTx(q, wallet.publicKeyB58, senderTipLamports = SENDER_TIP_LAMPORTS_7326).also {
-            require(it.txBase64.isNotEmpty()) { "CRYPTO_BUY_BUILD_EMPTY_8870" }
-        } },
+        build = { q ->
+            require(CryptoBridgeReceipt9764.exactQuote(q.raw, inputMint, outputMint, amountRaw, q.outAmount)) {
+                "CRYPTO_QUOTE_PROVIDER_MISMATCH_9764"
+            }
+            com.lifecyclebot.engine.truth.SellProof9115.start9115("crypto:$outputMint:${q.outAmount}", q.outAmount,
+                { raw -> cryptoExitQuote9764(outputMint, raw) })
+            jupiter.buildSwapTx(q, wallet.publicKeyB58, senderTipLamports = SENDER_TIP_LAMPORTS_7326).also {
+                require(it.txBase64.isNotEmpty()) { "CRYPTO_BUY_BUILD_EMPTY_8870" }
+            }
+        },
         builtQuote = { built, _ -> built.executionQuote8521
             ?: throw CryptoLiveQuoteBoundary8870.Wait("BUILT_QUOTE_UNPROVEN") },
         send = { built, quote ->
+            require(CryptoBridgeReceipt9764.exactQuote(quote.raw, inputMint, outputMint, amountRaw, quote.outAmount)) {
+                "CRYPTO_BUILT_PROVIDER_MISMATCH_9764"
+            }
+            val reverse = try {
+                com.lifecyclebot.engine.truth.SellProof9115.takeOrQuote9738("crypto:$outputMint:${quote.outAmount}",
+                    quote.outAmount, { raw -> cryptoExitQuote9764(outputMint, raw) })
+            } catch (ce: java.util.concurrent.CancellationException) { throw ce } catch (_: Exception) { null }
+            BuyRouteSafety8522.sellableRefusal8736(quote, reverse)?.let { throw CryptoLiveQuoteBoundary8870.Wait(it.first) }
+            if (!BuyRouteSafety8522.quoteFresh8522(quote.receivedAtMs8521, System.currentTimeMillis()))
+                throw CryptoLiveQuoteBoundary8870.Wait("CRYPTO_BUY_EXPIRED_AFTER_SELL_PROOF_9764")
+            com.lifecyclebot.perps.CryptoAltTrader.liveEntryRefusal9764()?.let { throw CryptoLiveQuoteBoundary8870.Wait(it) }
+            if (WalletManager.getWallet()?.publicKeyB58 != wallet.publicKeyB58)
+                throw CryptoLiveQuoteBoundary8870.Wait("CRYPTO_SIGNER_CHANGED_9764")
+            if (com.lifecyclebot.network.SignedTxLedger8085.unresolvedFor(outputMint, "BUY") != null)
+                throw CryptoLiveQuoteBoundary8870.Wait("CRYPTO_PRIOR_SIGNED_BUY_9764")
             try { PipelineHealthCollector.labelInc(
                 if (built.senderCompatible) "BRIDGE_SWAP_SENDER_ENVELOPE_7326" else "BRIDGE_SWAP_NO_SENDER_ENVELOPE_7326")
             } catch (_: Throwable) {}
             val signature = try {
+                com.lifecyclebot.network.SignedTxLedger8085.intend(
+                    com.lifecyclebot.network.SignedTxLedger8085.Intent(outputMint, "BUY", route = "CU_JUPITER"))
                 wallet.signSendAndConfirm(
                     txBase64 = built.txBase64, useJito = false, jitoTipLamports = 0,
                     ultraRequestId = if (quote.isUltra) built.requestId else null,

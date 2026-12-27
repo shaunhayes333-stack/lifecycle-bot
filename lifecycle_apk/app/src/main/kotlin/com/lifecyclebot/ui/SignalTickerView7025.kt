@@ -95,7 +95,6 @@ class SignalTickerView7025 @JvmOverloads constructor(
 
     private val sweepLoop = AateLoopAnim7027(
         host = this, durationMs = 3_200L, from = -0.45f, to = 1.45f,
-        frameMs = AateLoopAnim7027.FRAME_MS_SLOW,
     ) { v -> sweepX = v }
 
     init {

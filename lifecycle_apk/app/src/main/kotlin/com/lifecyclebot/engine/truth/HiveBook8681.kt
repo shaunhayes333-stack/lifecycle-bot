@@ -54,10 +54,14 @@ internal class HiveSqlRows8681(internal val db: SQLiteDatabase) : HiveRows8681 {
         if (rows.isEmpty()) return true
         return try {
             transaction {
-                for ((k, v) in rows) {
-                    if (k.isBlank() || v.size < 6) continue
-                    db.execSQL("INSERT OR REPLACE INTO $table(k,n,s,ss,w,r,b) VALUES(?,?,?,?,?,?,?)",
-                        arrayOf<Any?>(k, v[0], v[1], v[2], v[3], v[4], v[5]))
+                // V5.0.9765 — one prepared statement for the page; each row looked its SQL up again and boxed six numbers
+                db.compileStatement("INSERT OR REPLACE INTO $table(k,n,s,ss,w,r,b) VALUES(?,?,?,?,?,?,?)").use { st ->
+                    for ((k, v) in rows) {
+                        if (k.isBlank() || v.size < 6) continue
+                        st.bindString(1, k)
+                        for (i in 0 until 6) st.bindDouble(i + 2, v[i])
+                        st.executeInsert()
+                    }
                 }
             }
             true

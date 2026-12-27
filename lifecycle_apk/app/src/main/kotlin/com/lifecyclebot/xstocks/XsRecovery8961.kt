@@ -12,6 +12,12 @@ internal object XsRecovery8961 {
                     previousCosts: Set<String>, availableCosts: Set<String>): Boolean =
         now >= nextAttempt && (failed || previousCosts != availableCosts)
 
+    // The accepted ticket is immutable. A settings change can revoke it, never raise or silently trim it.
+    fun maySign9764(gate: String?, exactTarget: Boolean, occupied: Boolean, budget: Double, committed: Double,
+                    requested: Double, minimum: Double): Boolean =
+        gate == null && exactTarget && !occupied && requested.isFinite() && requested >= minimum &&
+            budget.isFinite() && committed.isFinite() && committed >= 0.0 && committed + requested <= budget + 1e-12
+
     /** Existing positions (including failed closes and unanswered instruments) retain their capital allocation. */
     fun boundOpenSizes(proposed: Map<String, Double>, budget: Double, committed: Double,
                        minimum: Double): Map<String, Double> {

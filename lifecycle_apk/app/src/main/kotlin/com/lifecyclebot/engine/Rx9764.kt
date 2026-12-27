@@ -21,27 +21,6 @@ internal object Rx9764 {
         return withOptions[key] ?: Regex(pattern, options).let { withOptions.putIfAbsent(key, it) ?: it }
     }
 
-    /** [text] with every char outside A-Z, 0-9 and _ made '_'; the same string back when there is none. */
-    fun upperName(text: String): String {
-        var i = 0
-        while (i < text.length && plainUpper(text[i])) i++
-        if (i == text.length) return text
-        val out = text.toCharArray()
-        while (i < out.size) { if (!plainUpper(out[i])) out[i] = '_'; i++ }
-        return String(out)
-    }
-
-    /** Index after the first `_dddd` tag at or after [from] that ends a name (next char '_' or the end); -1 when there is none. */
-    fun versionTagEnd(text: String, from: Int = 0): Int {
-        var i = from
-        while (i <= text.length - 5) {
-            if (text[i] == '\n') return -1
-            if (text[i] == '_' && fourDigits(text, i + 1) && (i + 5 == text.length || text[i + 5] == '_')) return i + 5
-            i++
-        }
-        return -1
-    }
-
     /** Index after the first `_dddd` in [text] whose last digit stands at [lastAt] or later; -1 when there is none. */
     fun tagEndingFrom(text: String, lastAt: Int): Int {
         var i = maxOf(0, lastAt - 4)
@@ -50,8 +29,4 @@ internal object Rx9764 {
     }
 
     private fun fourDigits(t: String, at: Int): Boolean = t[at] in '0'..'9' && t[at + 1] in '0'..'9' && t[at + 2] in '0'..'9' && t[at + 3] in '0'..'9'
-
-    private fun plainUpper(c: Char): Boolean = c in 'A'..'Z' || c in '0'..'9' || c == '_'
-
-    internal fun size(): Int = plain.size + withOptions.size
 }

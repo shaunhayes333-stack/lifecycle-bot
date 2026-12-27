@@ -39,7 +39,8 @@ class Aate8029LaneParticipationTest {
         assertFalse(LaneParticipation8029.pumpFamily8029("RAYDIUM_NEW_POOL"))
         assertEquals(0.5, LaneParticipation8029.PUMP_MAX_SHARE, 0.0)
         assertTrue(src("engine/GlobalTradeRegistry.kt").contains("LaneParticipation8029.PUMP_MAX_SHARE * watchlist.size"))
-        assertTrue(src("engine/market/MarketSweep7297.kt").contains("\"/toptraded/24h?limit=50\""))
+        // V5.0.9764 — owner, 27 Dec 2026: "theres lots of tokens on sol we never look at" (was 50 rows)
+        assertTrue(src("engine/market/MarketSweep7297.kt").contains("\"/toptraded/24h?limit=100\""))
     }
 
     @Test fun quickAndLongContractsInTheSameLaneUseDifferentStopFamilies() {

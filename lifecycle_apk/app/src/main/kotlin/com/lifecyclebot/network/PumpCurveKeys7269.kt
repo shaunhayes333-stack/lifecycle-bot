@@ -129,28 +129,9 @@ object PumpCurveKeys7269 {
             md.update(program)
             md.update(marker)
             val hash = md.digest()
-            if (!isOnCurve7392(hash)) return io.github.novacrypto.base58.Base58.base58Encode(hash)
+            if (!com.lifecyclebot.engine.truth.EdCurve9765.isOnCurve(hash)) return io.github.novacrypto.base58.Base58.base58Encode(hash)
         }
         return null
-    }
-
-    private val P_7392: java.math.BigInteger = java.math.BigInteger.ONE.shiftLeft(255).subtract(java.math.BigInteger.valueOf(19))
-    private val D_7392: java.math.BigInteger = java.math.BigInteger.valueOf(-121665).mod(P_7392)
-        .multiply(java.math.BigInteger.valueOf(121666).modInverse(P_7392)).mod(P_7392)
-
-    /** ed25519 point decompression test (same rule as OnChainHolderConcentration7379.isOnCurve). */
-    private fun isOnCurve7392(bytes: ByteArray): Boolean {
-        if (bytes.size != 32) return true
-        val le = bytes.copyOf()
-        le[31] = (le[31].toInt() and 0x7f).toByte()
-        val y = java.math.BigInteger(1, le.reversedArray())
-        if (y >= P_7392) return false
-        val y2 = y.multiply(y).mod(P_7392)
-        val u = y2.subtract(java.math.BigInteger.ONE).mod(P_7392)
-        val v = D_7392.multiply(y2).add(java.math.BigInteger.ONE).mod(P_7392)
-        val x2 = u.multiply(v.modInverse(P_7392)).mod(P_7392)
-        if (x2.signum() == 0) return true
-        return x2.modPow(P_7392.subtract(java.math.BigInteger.ONE).shiftRight(1), P_7392) == java.math.BigInteger.ONE
     }
 
     fun size(): Int = keys.size

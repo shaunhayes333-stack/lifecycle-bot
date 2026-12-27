@@ -509,6 +509,15 @@ object ConfigStore {
         )
     }
 
+    // Only explicit operator controls own this preference. A stale full-config
+    // autosave must never switch live crypto entries back on or undo an enable.
+    fun saveCryptoEntries9764(ctx: Context, enabled: Boolean) {
+        snapshot8864.write(
+            change = { prefs(ctx).edit().putBoolean("crypto_alts_enabled", enabled).apply() },
+            reread = { read8864(ctx) },
+        )
+    }
+
     // ── V5.0.9030 §A_SAVE_NEVER_ERASES_A_SAVED_CREDENTIAL ───────────────────────────────────────────────────────────────
     // Owner, 26 Nov 19:44: "its randomly dropping the connected wallet pumpfun api and others".
     //
@@ -736,7 +745,8 @@ object ConfigStore {
             putInt("trading_mode",                     cfg.tradingMode)
             putBoolean("meme_trader_enabled",          cfg.memeTraderEnabled)
             putBoolean("markets_trader_enabled",       cfg.marketsTraderEnabled)
-            putBoolean("crypto_alts_enabled",          cfg.cryptoAltsEnabled)
+            if (!prefs(ctx).contains("crypto_alts_enabled"))
+                putBoolean("crypto_alts_enabled", cfg.cryptoAltsEnabled)
             // V5.7.7: Individual Markets sub-trader toggles
             putBoolean("stocks_enabled",               cfg.stocksEnabled)
             putBoolean("commodities_enabled",          cfg.commoditiesEnabled)

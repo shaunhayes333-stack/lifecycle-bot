@@ -28,6 +28,9 @@ import com.lifecyclebot.v3.scoring.BehaviorAI
 import kotlinx.coroutines.*
 import java.util.concurrent.atomic.AtomicBoolean
 
+/** V5.0.6724 — a Solana mint's letters and length; V5.0.9764 — compiled once for the stale-mark refresh. */
+private val base58Solana6724 = Regex("^[1-9A-HJ-NP-Za-km-z]{32,44}$")
+
 class BotService : Service() {
 
     companion object {
@@ -23611,7 +23614,6 @@ if (hotExitHandledSweep) {
                             // succeed (no matching observation was ever
                             // published). Clamp the refresh to genuine
                             // Solana base58 mints.
-                            val base58Solana6724 = com.lifecyclebot.engine.Rx9764.of("^[1-9A-HJ-NP-Za-km-z]{32,44}$")
                             val allOpens6902 = HeldPositionSupervisor7246.solanaHeldPositions()
                                 .filter { base58Solana6724.matches(it.mint) }
                             // Bounded rotating slice — the same device the exit

@@ -1715,17 +1715,14 @@ object DynamicAltTokenRegistry {
             } catch (_: Throwable) { emptyMap() }
             var repaired = 0
             if (marks.isNotEmpty()) {
-                // One pass over the registry, not one per mark: the universe
-                // holds thousands of identities and this runs on the scan path.
-                val byAddress7167 = HashMap<String, DynToken>(marks.size * 2)
-                for (t in registry.values) {
-                    val a = t.tokenAddress.trim()
-                    if (a.isNotBlank() && marks.containsKey(a)) byAddress7167[a] = t
-                }
+                // Solana fanout cannot write a same-address row on another chain.
                 for ((mint, mark) in marks) {
+                    if (mint !in mints) continue
+                    val tok = registry[canonicalIdentity6544("solana", mint)] ?: continue
                     val px = mark.priceUsd
-                    if (!px.isFinite() || px <= 0.0) continue
-                    val tok = byAddress7167[mint] ?: continue
+                    if (!tok.chainId.equals("solana", true) || !CryptoEntryFlow9764.usable(mint,
+                            tok.tokenAddress, px, mark.observedAtMs8521, System.currentTimeMillis(), PRICE_TTL_MS,
+                            mark.sourceCount, mark.corroborated)) continue
                     // The fan-out has carried its observation clock since 8521. Dropping it here made a
                     // successful live read become an unobserved price at the canonical admission boundary.
                     if (observeHeldMarkAt8800(tok.canonicalIdentity6544, px, mark.observedAtMs8521)) repaired++

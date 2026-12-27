@@ -15,7 +15,7 @@ internal class NativeZoneSequence9058(
         const val HEADS = 18
         private val horizons = longArrayOf(300_000L, 900_000L, HOUR)
         private val multiples = doubleArrayOf(.5, 1.0, 1.5, 2.0, 3.0, 5.0)
-        private val component = com.lifecyclebot.engine.Rx9764.of("[A-Z0-9_@.-]{1,64}")
+        private val component = Regex("[A-Z0-9_@.-]{1,64}")
         fun clean(s: String) = s.isNotBlank() && s.length <= 256 && s.none { it == '\t' || it == '\r' || it == '\n' }
     }
     data class Scope(val lane: String, val setup: String, val market: String, val source: String, val direction: String) {

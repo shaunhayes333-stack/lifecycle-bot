@@ -92,6 +92,27 @@ object RunnerHunter9230 {
                     private val left: Array<IntArray>, private val right: Array<IntArray>, private val leaf: Array<BooleanArray>,
                     private val value: Array<DoubleArray>) {
         val trees: Int get() = feat.size
+        /** V5.0.9765 — these trees as native/aate_core reads them: trees, base, roots, then 3 words a node. Null when it cannot hold them. */
+        fun packed9765(): java.nio.ByteBuffer? {
+            val nodes = feat.sumOf { it.size }
+            val b = java.nio.ByteBuffer.allocateDirect((2 + feat.size + nodes * 3) * 8).order(java.nio.ByteOrder.nativeOrder())
+            val d = b.asDoubleBuffer()
+            d.put(feat.size.toDouble()).put(base)
+            var at = 2 + feat.size
+            for (t in feat.indices) { d.put(at.toDouble()); at += feat[t].size * 3 }
+            at = 2 + feat.size
+            for (t in feat.indices) {
+                for (k in feat[t].indices) {
+                    val lf = leaf[t][k]
+                    if (!lf && (feat[t][k] !in 0..255 || left[t][k] !in feat[t].indices || right[t][k] !in feat[t].indices)) return null
+                    d.put(if (lf) value[t][k] else thr[t][k])
+                    d.put(((if (lf) 512 else feat[t][k]) or (if (missLeft[t][k]) 256 else 0)).toDouble())
+                    d.put(if (lf) 0.0 else ((at + left[t][k] * 3).toLong() or ((at + right[t][k] * 3).toLong() shl 24)).toDouble())
+                }
+                at += feat[t].size * 3
+            }
+            return b
+        }
         fun predict(x: DoubleArray): Double {
             var s = base
             for (t in feat.indices) {
@@ -439,8 +460,10 @@ object RunnerHunter9230 {
             if (c.crossed and (1 shl t) != 0 || cap < THR_SOL_9230[t]) continue
             c.crossed = c.crossed or (1 shl t)
             if (t == LLM_LEVEL_9252) firstCross = true
-            val x = features9230(c.bars, i, t, factAt(c, c.bars[i][0] + 10.0), c.dev)
-            val score = m.predict(x)
+            // V5.0.9765 — the same 45 readings and score, from the Rust core once this phone has proven it bit for bit
+            val read9765 = NativeHunter9765.read(m, c.bars, t, factAt(c, c.bars[i][0] + 10.0), c.dev)
+            val x = read9765.x
+            val score = read9765.score
             scoredN.incrementAndGet()
             // V5.0.9462 — the self-trained trees serve the pick while their walk-forward on this tape says they select
             val self9462: HunterSelf9462.Self9462? = if (c.paired) null else synchronized(this) {
@@ -528,11 +551,13 @@ object RunnerHunter9230 {
         val p = pick ?: shadowFire9377(mint, c) ?: return reviewClosed9499(c, closed.index)
         if (p.shadow9377 != null) { dispatchPick9377(mint, p); return }
         if (pairedNow9231(c)) {
-            if (!pairedArmed9231()) {
-                HunterCoins9570.noteHeld9570(mint, p.atMs, "PAIRED_BOOK_UNARMED")
-                pairedShadowPicks.incrementAndGet()
+            // V5.0.9764 (R240) — R155 for a paired coin too: its own score on its own SOL-converted bars dispatches it. The record of
+            // other paired coins' picks still grades and prints; it was a veto on every one of them (superseded: PAIRED_BOOK_UNARMED).
+            if (!ownScore9561(p.score)) {
+                HunterCoins9570.noteHeld9570(mint, p.atMs, "OWN_SCORE_OUTSIDE_BAND_R155")
                 return reviewClosed9499(c, closed.index)
             }
+            if (!pairedArmed9231()) pairedShadowPicks.incrementAndGet()
             p.markPairedBeforeSeat()
         } else {
             // R155 must apply at seating as well as activePick9311. The pooled
@@ -1418,7 +1443,7 @@ object RunnerHunter9230 {
             "seated{${seatedBy.entries.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" }}} evidenceServed=${served.get()} admitted=${admitted.get()} firstGate{$gates} countersStage=FIRST_LABELER_VERDICT_NOT_FDG_OR_FILL " +
             "band{in=${bandIn.get()} out=${bandOut.get()}} trailSells=${trails.get()} skipped{notPump=${notPump.get()} noBirth=${noBirth.get()}} " + line9416() + " " +
             "dispatched9234=${dispatched9234.get()} undispatched9234=${undispatched9234.get()}} " + lagLine9460() + " " +
-            "paired9231{${if (pairedArmed9231()) "ARMED" else "SHADOW"} tracked=${nonSol.get()} shadowPicks=${pairedShadowPicks.get()} forward{picks n${ppr.first}/${f(ppr.second)}±${f(ppr.third)}% " +
+            NativeHunter9765.line() + " " + EdCurve9765.line() + " " + NativeTrees9765.line() + " " + NativeRows9765.line() + " " + com.lifecyclebot.engine.CompiledAhead9765.line() + " paired9231{OWN_SCORE_R240 bookProven=${pairedArmed9231()} tracked=${nonSol.get()} picksBeforeBookProven=${pairedShadowPicks.get()} forward{picks n${ppr.first}/${f(ppr.second)}±${f(ppr.third)}% " +
             "of every first cross n${par.first}/${f(par.second)}±${f(par.third)}%} measured{walk-forward picks n51/-13.3±5.6% vs SOL n166/+28.0±9.8%} " +
             "arms at n$MIN_FORWARD_N_9230 with mean-2SE>0} " +
             "${RunnerLlm9230.line9230()} rule=pump.fun launches: a launch's first 10 s bar and each bar closing over a cap (35..1,100 SOL) is scored by trees trained on 57,077 launches' paths; " +

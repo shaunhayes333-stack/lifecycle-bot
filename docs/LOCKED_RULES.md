@@ -1014,3 +1014,19 @@ Owner, 27 December 2026: "the watchlist needs to be bigger obviously same as pro
 The watchlist holds 400 coins (was 220) and probation 1,500 (was 500). A LIVE pump.fun curve coin, seated at least a minute, gives up its seat when its own tape has had no trade for 90 s or its trades stayed inside 3 % for 3 minutes, and a full list drops such a coin before it turns a new one away. It waits in probation, where its next move wakes it and seats it again (R238); the 90 s probation timer does not seat a coin that is still flat. After 30 minutes without a trade it leaves probation too, unless the re-look follows it. A held coin, a coin holding above the floor after crossing it, a base being watched, a graduated coin, a coin with no trade of its own on the tape, and any coin while the trade feed itself is silent are not judged flat.
 
 Downside: three named risers would not have been woken by the approximation, and a longer list costs memory and pass time if its coins all move at once; in 5.0.6286 a list of 331 without a flat rule averaged 25 s a cycle.
+
+## R240. A paired coin's pick stands on its own score (5.0.9764)
+
+Owner, 27 December 2026: "please remember it still not trading paired coins on pumpfun and its still ignoring pretty much the entire sol network. theres lots of tokens on sol we never look at." Earlier: "no aggregate data ever."
+
+A runner hunter pick on a paired pump.fun coin (quoted in USDC, another coin or another asset) is dispatched on that coin's own score on its own SOL-converted bars, as R155 already says for every pick. The record of other paired coins' picks grades and prints only. Every coin-level gate after the dispatch is unchanged: the $2,000 floor, safety, the route, one unproven paired sell at a time.
+
+Downside: the paired picks of the 4 December walk-forward lost as a group; a losing paired coin can now reach the ordinary gates. The wider sweep reads more data and offers more coins to judge; what those coins do is not yet measured.
+
+## R241. A process moved to native code gives the same answer (5.0.9765)
+
+Owner, 27 December 2026: "the scanners hunters and runner Hunter need rebuilding. same deal move them to rust or something super fast"; "find more processes we can flip to rust test and prove while continuing the process"; "theres others things than rust we can use! ... just make sure they are andriod compatible"; "any thing that can be flipped to an advanced pr9cess ... far faster, less memory isdues and shows compatible if not better trading results".
+
+A process moved to native code gives the same answer as the Kotlin it replaces, to the last bit. The Kotlin stays in the source as the reference; the phone runs both until a set number of answers in a row agreed, then still compares a share of them; one difference puts the Kotlin back for the rest of the process and is counted in the report. A missing library means the Kotlin runs. No score, threshold, gate or size changes by moving a process.
+
+Downside: a native fault ends the process where a Kotlin error would be caught, so every read in the library is bounds-checked and sizes that do not add up return a refusal. The library adds about 160 KB. The compile uses the phone's processor for a minute or more and its result is used only from the next start. None of the savings is measured on the phone yet, and no trading result is claimed.

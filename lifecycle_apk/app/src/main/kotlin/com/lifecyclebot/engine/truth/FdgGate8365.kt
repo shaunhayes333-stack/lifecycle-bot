@@ -321,21 +321,27 @@ object FdgGate8365 {
     private fun consensusVetoKey8690(reasonUpper: String): String {
         val names = reasonUpper.removePrefix(CONSENSUS_VETO_PREFIX_8690).split('+')
             .map { it.substringBefore('=').trim() }.filter { OBJECTION_NAME_8690.matches(it) }.distinct().sorted()
-        return ("BRAIN_CONSENSUS_VETO_" + names.joinToString("_")).let(com.lifecyclebot.engine.Rx9764::upperName).take(96)
+        return ("BRAIN_CONSENSUS_VETO_" + names.joinToString("_")).replace(NOT_NAME_9764, "_").take(96)
     }
     private const val CONSENSUS_VETO_PREFIX_8690 = "BRAIN_CONSENSUS_VETO:"
     /** An objection name; "+" also appears inside a signed number ("E=+2.0"), whose fragment is not a name. */
     private val OBJECTION_NAME_8690 = Regex("^[A-Z][A-Z0-9_]*$")
+    // V5.0.9764 — compiled once: naming one refused gate compiled three of these on every call
+    private val NOT_NAME_9764 = Regex("[^A-Z0-9_]")
+    private val VERSION_TAG_9764 = Regex("^(.*?_\\d{4})(?:_|$)")
+    private val ADMISSION_TAG_9764 = Regex("^ADMISSION8136_(.*?_\\d{4})(?:_|$)")
 
     /** Pure: the gate a refusal belongs to, for ENTRY8114_BYPASSED_<gate>. */
     fun gateKey8392(reason: String): String {
         val r = reason.uppercase().trim()
         if (r.startsWith(CONSENSUS_VETO_PREFIX_8690)) return consensusVetoKey8690(r)
         val body = if (r.startsWith("CANDIDATE_ADMISSION_8136_")) "ADMISSION8136_" + r.removePrefix("CANDIDATE_ADMISSION_8136_") else r
-        // V5.0.9764 — up to and including the first version tag that ends a name, read without a pattern (every refusal passes here)
-        var end = if (body.startsWith("ADMISSION8136_")) com.lifecyclebot.engine.Rx9764.versionTagEnd(body, "ADMISSION8136_".length) else -1
-        if (end < 0) end = com.lifecyclebot.engine.Rx9764.versionTagEnd(body)
-        return com.lifecyclebot.engine.Rx9764.upperName(if (end < 0) body else body.substring(0, end)).take(56)
+        val m = VERSION_TAG_9764.find(body)
+        val head = m?.groupValues?.getOrNull(1) ?: body
+        val key = if (body.startsWith("ADMISSION8136_")) {
+            ADMISSION_TAG_9764.find(body)?.groupValues?.getOrNull(1)?.let { "ADMISSION8136_$it" } ?: head
+        } else head
+        return key.replace(NOT_NAME_9764, "_").take(56)
     }
 
 }

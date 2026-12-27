@@ -50,6 +50,8 @@ object CryptoTwin8883 {
         @Volatile var trailPeak: Double? = null
         @Volatile var strike = false
         @Volatile var lastFreshAtMs = System.currentTimeMillis()
+        // Recheck the original feed observation before a later eviction grades this price.
+        var lastStaticQuote: PerpsMarketData? = null
     }
 
     private val open = ConcurrentHashMap<String, Twin>()                        // asset key -> twin
@@ -102,10 +104,20 @@ object CryptoTwin8883 {
         } finally { ticking.set(false) }
     }
 
+    /** Static twins and their hold extensions use the same market and source clock as funded positions. */
+    internal fun staticMark9764(market: PerpsMarket, entry: Double, data: PerpsMarketData?, nowMs: Long,
+                                earliestMs: Long = 0L): Pair<Double, Long>? {
+        if (data == null || market == PerpsMarket.DYN || !entry.isFinite() || entry <= 0.0) return null
+        return CryptoAltTrader.staticHeldMark9321(market, data, nowMs)
+            ?.takeIf { (price, at) -> at >= earliestMs && price / entry in 0.1..10.0 }
+    }
+
     private suspend fun step8883(key: String, t: Twin, nowMs: Long) {
         val pos = t.pos
         // the eviction pass on the previous mark, as the live monitor runs it before it refreshes the mark
-        if (!pos.isDynamic || pos.hasTrustedMark(nowMs)) {
+        val previousValid = if (pos.isDynamic) pos.hasTrustedMark(nowMs)
+            else staticMark9764(pos.market, pos.entryPrice, t.lastStaticQuote, nowMs) != null
+        if (previousValid) {
             val ev = CryptoAltTrader.evict8883(pos.getPnlPct(), nowMs - pos.openTime, t.rungIdx, t.trailPeak)
             t.trailPeak = ev.trailPeak
             if (ev.rungFired >= 0) t.rungIdx = ev.rungIdx
@@ -121,12 +133,13 @@ object CryptoTwin8883 {
             mark = m.price; markKey = pos.canonicalAssetKey; markAtMs = m.observedAtMs
         } else {
             val d = PerpsMarketDataFetcher.getMarketData(pos.market)
-            if (!d.price.isFinite() || d.price <= 0.0) { lostIfStale8883(key, t, nowMs); return }
-            val ratio = d.price / pos.entryPrice
-            if (ratio > 10.0 || ratio < 0.1) return   // the static feeds' spike guard
-            mark = d.price; markKey = pos.market.name; markAtMs = nowMs
+            val observed = staticMark9764(pos.market, pos.entryPrice, d, System.currentTimeMillis(),
+                t.lastStaticQuote?.lastUpdate ?: 0L)
+            if (observed == null) { lostIfStale8883(key, t, nowMs); return }
+            t.lastStaticQuote = d
+            mark = observed.first; markKey = pos.market.name; markAtMs = observed.second
         }
-        t.lastFreshAtMs = nowMs
+        t.lastFreshAtMs = markAtMs
         val updated = pos.copy(currentPrice = mark, markAssetKey = markKey, markUpdatedAtMs = markAtMs)
         t.pos = updated
         val v = CryptoAltTrader.exitTick8883(updated.id, updated, mark, markKey, t.strike, NO_SINK_8883)
@@ -178,16 +191,31 @@ object CryptoTwin8883 {
     private val ghosts8924 = java.util.concurrent.ConcurrentHashMap<String, Ghost8924>()
     private val holdPairs8924 = java.util.concurrent.ConcurrentHashMap<String, ArrayDeque<DoubleArray>>()
 
+    /** A hold extension needs its own observed price and timestamp together, including on dynamic assets. */
+    internal fun extensionMark9764(pos: CryptoAltTrader.AltPosition, observed: Pair<Double, Long>?,
+                                   dueAt: Long, nowMs: Long): CryptoAltTrader.AltPosition? {
+        if (observed == null || observed.second !in dueAt..nowMs) return null
+        return pos.copy(currentPrice = observed.first, markUpdatedAtMs = observed.second,
+            markAssetKey = if (pos.isDynamic) pos.canonicalAssetKey else pos.market.name)
+            .takeIf { it.hasTrustedMark(nowMs) }
+    }
+
     private suspend fun stepGhost8924(key: String, g: Ghost8924, nowMs: Long) {
         if (nowMs - g.atMs < HOLD_EXT_MS_8924) return
-        val mark = if (g.pos.isDynamic) CryptoAltTrader.twinMark8883(g.pos.canonicalAssetKey)?.price
-            else PerpsMarketDataFetcher.getMarketData(g.pos.market).price.takeIf { it.isFinite() && it > 0.0 && it / g.pos.entryPrice in 0.1..10.0 }
-        if (mark == null || !mark.isFinite() || mark <= 0.0) {
+        val dueAt = g.atMs + HOLD_EXT_MS_8924
+        val observed = if (g.pos.isDynamic) {
+            CryptoAltTrader.twinMark8883(g.pos.canonicalAssetKey)?.let { it.price to it.observedAtMs }
+        } else {
+            val data = PerpsMarketDataFetcher.getMarketData(g.pos.market)
+            staticMark9764(g.pos.market, g.pos.entryPrice, data, System.currentTimeMillis(), dueAt)
+        }
+        val extended = extensionMark9764(g.pos, observed, dueAt, System.currentTimeMillis())
+        if (extended == null) {
             if (nowMs - g.atMs > HOLD_EXT_MS_8924 + GHOST_GRACE_MS_8924) ghosts8924.remove(key)   // no mark within the grace: no pair, never a guess
             return
         }
         ghosts8924.remove(key)
-        val ext = g.pos.copy(currentPrice = mark).getPnlPct()
+        val ext = extended.getPnlPct()
         if (!ext.isFinite()) return
         loadPairs8924()
         val q = holdPairs8924.computeIfAbsent(g.lane) { ArrayDeque() }

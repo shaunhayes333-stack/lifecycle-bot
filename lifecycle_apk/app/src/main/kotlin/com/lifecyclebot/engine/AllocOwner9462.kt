@@ -40,6 +40,15 @@ object AllocOwner9462 {
         return sb.toString().take(48)
     }
 
+    /** V5.0.9765 — a thread's family is worked out when its name changes, not on every counted label: that text was the meter's own cost. */
+    private class Named9765 { var name: String? = null; var family = "" }
+    private val named9765 = object : ThreadLocal<Named9765>() { override fun initialValue() = Named9765() }
+    internal fun familyNow9765(): String {
+        val n = named9765.get()!!; val now = Thread.currentThread().name
+        if (n.name != now) { n.family = family9462(now); n.name = now }
+        return n.family
+    }
+
     class Owner9462(val name: String) : ThreadContextElement<Long>, AbstractCoroutineContextElement(Key) {
         companion object Key : CoroutineContext.Key<Owner9462>
 
@@ -72,6 +81,8 @@ object AllocOwner9462 {
     internal const val MAX_SLICE_9462 = 3_500_000_000L
     private const val MAX_KEYS_9462 = 400
 
+    init { com.lifecyclebot.util.SharedClock9730.laneChange9765 = Runnable { noteThread9462() } }   // V5.0.9765 — a borrowed thread's bytes stay with the lane that used them
+
     /** The owner element for a scope built in [where] (a class name). */
     fun of(where: String): CoroutineContext = Owner9462(where)
 
@@ -84,7 +95,7 @@ object AllocOwner9462 {
         if (l[2] == epoch) {
             val d = AllocMeter9261.wrapDelta9366(l[1], now)
             if (d in 1L..MAX_SLICE_9462) {
-                val fam = family9462(Thread.currentThread().name)
+                val fam = familyNow9765()
                 if (threadBytes.size < MAX_KEYS_9462 || threadBytes.containsKey(fam)) threadBytes.computeIfAbsent(fam) { AtomicLong(0L) }.addAndGet(d)
             }
         }

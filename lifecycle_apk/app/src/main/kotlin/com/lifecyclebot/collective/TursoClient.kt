@@ -53,7 +53,10 @@ class TursoClient(
         val rowsAffected: Int = 0,
         val lastInsertId: Long? = null,
         val error: String? = null
-    )
+    ) {
+        /** V5.0.9765 — the rows in place, for a reader that asked for them ([queryPacked9765]); null otherwise. */
+        internal var packed9765: com.lifecyclebot.engine.truth.NativeRows9765.Rows? = null
+    }
 
     suspend fun execute(sql: String, args: List<Any?> = emptyList()): QueryResult {
         return executeRequest(sql = sql, args = args, expectRows = false)
@@ -61,6 +64,16 @@ class TursoClient(
 
     suspend fun query(sql: String, args: List<Any?> = emptyList()): QueryResult {
         return executeRequest(sql = sql, args = args, expectRows = true)
+    }
+
+    /** V5.0.9765 — [query] for a large read: [QueryResult.packed9765] holds the rows in place and [QueryResult.rows] is empty; or the maps, when the Rust reader is not in use. */
+    internal suspend fun queryPacked9765(sql: String, args: List<Any?>): QueryResult = executeRequest(sql, args, expectRows = true, packed = true)
+
+    internal fun parseRowsAnswer9765(answer: ByteArray, packed: Boolean): QueryResult {
+        var ref: QueryResult? = null
+        fun reference() = ref ?: parseSingleResponse(String(answer, Charsets.UTF_8), true).also { ref = it }
+        val r = com.lifecyclebot.engine.truth.NativeRows9765.read(answer) { reference().takeIf { it.success }?.rows } ?: return reference()
+        return QueryResult(success = true, rows = if (packed) emptyList() else r.maps(), rowsAffected = r.affected, lastInsertId = r.lastId, error = null).also { if (packed) it.packed9765 = r }
     }
 
     suspend fun batch(statements: List<Pair<String, List<Any?>>>): List<QueryResult> {
@@ -79,7 +92,7 @@ class TursoClient(
                     .toString()
 
                 val responseText = requestBudget8077.run { httpPost(body) }
-                parseBatchResponse(responseText, statements.size)
+                parseBatchResponse(String(responseText, Charsets.UTF_8), statements.size)
             } catch (cancelled: kotlinx.coroutines.CancellationException) {
                 throw cancelled
             } catch (e: Exception) {
@@ -211,7 +224,8 @@ class TursoClient(
     private suspend fun executeRequest(
         sql: String,
         args: List<Any?>,
-        expectRows: Boolean
+        expectRows: Boolean,
+        packed: Boolean = false,
     ): QueryResult {
         return withContext(Dispatchers.IO) {
             try {
@@ -225,7 +239,7 @@ class TursoClient(
 
 
                 val responseText = requestBudget8077.run { httpPost(body) }
-                parseSingleResponse(responseText, expectRows)
+                if (expectRows) parseRowsAnswer9765(responseText, packed) else parseSingleResponse(String(responseText, Charsets.UTF_8), false)
             } catch (cancelled: kotlinx.coroutines.CancellationException) {
                 throw cancelled
             } catch (e: Exception) {
@@ -334,7 +348,7 @@ class TursoClient(
         return obj
     }
 
-    private fun httpPost(body: String): String {
+    private fun httpPost(body: String): ByteArray {
         val url = "$httpDbUrl$PIPELINE_PATH"
         val request = Request.Builder()
             .url(url)
@@ -349,9 +363,9 @@ class TursoClient(
             .post(body.toRequestBody("application/json".toMediaType()))
             .build()
         httpClient.newCall(request).execute().use { response ->
-            val responseText = response.body?.string() ?: "HTTP ${response.code} with empty body"
+            val responseText = response.body?.bytes() ?: ByteArray(0)
             Log.d(TAG, "HTTP ${response.code}")
-            if (!response.isSuccessful) throw RuntimeException("HTTP ${response.code}" + if (responseText.contains("DATA_BUDGET_9369")) " DATA_BUDGET_9369" else "")
+            if (!response.isSuccessful) throw RuntimeException("HTTP ${response.code}" + if (String(responseText, Charsets.UTF_8).contains("DATA_BUDGET_9369")) " DATA_BUDGET_9369" else "")
             return responseText
         }
     }

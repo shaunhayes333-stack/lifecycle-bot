@@ -3131,7 +3131,6 @@ for legal compliance.
                     val agoM = (System.currentTimeMillis() - refl.timestamp) / 60_000L
                     pilotTicker.setTextIfChanged("🧠 PILOT [${agoM}m ago] ${refl.monologue}")
                     pilotTicker.visibility = android.view.View.VISIBLE
-                    pilotTicker.isSelected = true  // required for marquee scroll
                 } else {
                     pilotTicker.visibility = android.view.View.GONE
                 }
@@ -11042,16 +11041,13 @@ This cannot be undone!
 
         // Wire up callbacks
         sheet.onSettingsSaved = { newConfig ->
-            vm.saveConfig(newConfig)
+            vm.saveSettings9764(newConfig,
+                cryptoChange9764 = newConfig.cryptoAltsEnabled.takeIf { it != shown9030.cryptoAltsEnabled })
             settingsPopulated = false
             // Refresh UI with new active token if changed
             if (newConfig.activeToken != shown9030.activeToken) {
                 etActiveToken.setText(newConfig.activeToken)
             }
-            // V5.9.362 — apply Markets Trader per-asset switches (Perps/Stocks/
-            // Commodities/Metals/Forex/Alts) immediately so the user doesn't
-            // have to restart the bot service to enable/disable a trader.
-            try { com.lifecyclebot.engine.BotService.reapplyMarketsTraderSwitches(applicationContext) } catch (_: Exception) {}
         }
 
         sheet.onExportRequested = {
