@@ -358,7 +358,9 @@ object SolanaOhlcvFeed6916 {
 
     private val slotWaits8191 = AtomicLong(0L)
 
-    private fun fetch6982(url: String): Fetched6982 {
+    private fun fetch6982(url: String, waited9757: Boolean = false): Fetched6982 {
+        val trades = url.endsWith("/trades")
+        if (trades && !waited9757) return readTrades9757(url)
         val started = System.currentTimeMillis()
         // A capped Gecko history read cannot go on the wire. Return the same
         // local wait before consuming a provider slot. Cached and independent
@@ -381,7 +383,12 @@ object SolanaOhlcvFeed6916 {
             .build()
         // V5.0.6944 — the request budget gate. Without this the feed ran 7x over
         // GeckoTerminal's free-tier allowance and the host shed ~99% of calls.
+        if (!trades && tradesTurn9757(tradesWaitingAt9757, lastSlotTrades9757, started)) {
+            candlesYielded9757.incrementAndGet()
+            return Fetched6982(null, askedProvider = false)
+        }
         if (!rateGateOpen6944()) return Fetched6982(null, askedProvider = false)
+        lastSlotTrades9757 = trades
         return try {
             http.newCall(req).execute().use { resp ->
                 // V5.0.8382 — a local host-budget refusal (GeckoHostBudget8382 / the circuit's synthetic 599) is not the
@@ -712,7 +719,7 @@ object SolanaOhlcvFeed6916 {
             "cooldownLeftMs=${(cooldownUntilMs.get() - System.currentTimeMillis()).coerceAtLeast(0L)}] " +
             "note7819=rateLimited6944_is_our_own_slot_gate_not_provider_429 " +
             "gecko8285[intervalMs=${geckoIntervalMs8285.get()} localTapeServed=${localServed8285.get()} " +
-            "trades{asked=${tradesAsked8285.get()} taped=${tradesTaped8285.get()} invalid=${tradesInvalid8285.get()} " +
+            "trades{candlesYielded9757=${candlesYielded9757.get()} asked=${tradesAsked8285.get()} taped=${tradesTaped8285.get()} invalid=${tradesInvalid8285.get()} " +
             "skipped=${tradesSkipped8285.get()}}] " + OhlcvRoute8332.statusLine8332()
 
     internal fun resetForTest() {
@@ -804,6 +811,44 @@ object SolanaOhlcvFeed6916 {
         if (!tradesSlotFree8285(tradesMinute8285.toList(), nowMs)) false else { tradesMinute8285.addLast(nowMs); true }
     }
 
+    // ── V5.0.9757 §THE_TRADES_A_BUY_WAITS_ON_ARE_READ — phone, 27 Dec, 278 s: 25 pool-trade reads were wanted and none was sent. A
+    //    declined slot dropped the read ("the next caller may ask") while candle reads took every slot, so a coin no stream carries
+    //    waited for buyers nobody had looked for. The read now waits for its slot, and candles give up every other one to it.
+    private const val TRADES_WAIT_MS_9757 = 15_000L
+    @Volatile private var tradesWaitingAt9757 = 0L
+    @Volatile private var lastSlotTrades9757 = false
+    private val candlesYielded9757 = AtomicLong(0L)
+
+    /** Pure: does the next slot belong to the pool-trade read waiting since [waitingAt] (0 = none)? */
+    internal fun tradesTurn9757(waitingAt: Long, lastSlotTrades: Boolean, nowMs: Long): Boolean =
+        waitingAt > 0L && nowMs - waitingAt in 0L..TRADES_WAIT_MS_9757 && !lastSlotTrades
+
+    /** How long until one more pool-trade read fits its share of the minute. */
+    fun tradesShareWaitMs9757(nowMs: Long = System.currentTimeMillis()): Long = synchronized(tradesMinute8285) {
+        val recent = tradesMinute8285.filter { nowMs - it in 0L until 60_000L }
+        if (recent.size < TRADES_PER_MIN_8285) 0L else 60_000L - (nowMs - recent[recent.size - TRADES_PER_MIN_8285])
+    }
+
+    /** Is a pool-trade read of [mint] due (not asked inside [TRADES_GAP_MS_8285])? */
+    fun tradesDue9757(mint: String, nowMs: Long): Boolean = tradesAt8285[mint]?.let { nowMs - it !in 0L until TRADES_GAP_MS_8285 } ?: true
+
+    /** Runs on the trades lane's own worker, one read at a time. */
+    private fun readTrades9757(url: String): Fetched6982 {
+        val since = System.currentTimeMillis()
+        tradesWaitingAt9757 = since
+        try {
+            while (true) {
+                val f = fetch6982(url, waited9757 = true)
+                val now = System.currentTimeMillis()
+                val slot = providerSlotWait7809(now)
+                if (f.askedProvider || slot.cooldown || DataBudget9369.spent9369(now)) return f
+                val wait = slot.waitMs.coerceIn(250L, 6_000L)
+                if (now + wait - since > TRADES_WAIT_MS_9757) return f
+                Thread.sleep(wait)
+            }
+        } finally { tradesWaitingAt9757 = 0L }
+    }
+
     /** One GeckoTerminal pool trade with its provenance (SOL side and token side observed; price = SOL / tokens). */
     data class PoolTrade8285(val signature: String, val eventMs: Long, val isBuy: Boolean, val sol: Double, val tokens: Double)
 
@@ -861,6 +906,7 @@ object SolanaOhlcvFeed6916 {
         if (tradesAt8285.size > MAX_CACHE_KEYS) tradesAt8285.entries.removeIf { nowMs - it.value > TRADES_GAP_MS_8285 }
         FeatureSourceCounters8285.note8285("tape", "geckoTrades", FeatureSourceCounters8285.ATTEMPT)
         val f = fetch6982("$BASE/pools/$p/trades")
+        val answeredAt9757 = maxOf(nowMs, System.currentTimeMillis())   // the read may have waited: trades since the ask are not from the future
         if (!f.askedProvider) {
             tradesAt8285.remove(mint)   // our own slot declined: nothing was asked, the next caller may ask
             FeatureSourceCounters8285.note8285("tape", "geckoTrades", FeatureSourceCounters8285.THROTTLED)
@@ -876,7 +922,7 @@ object SolanaOhlcvFeed6916 {
             val ok = try {
                 com.lifecyclebot.engine.truth.TradeTape8100.note8285(mint, t.sol / t.tokens, t.sol, t.tokens, t.isBuy,
                     com.lifecyclebot.engine.truth.TradeTape8100.SRC_GECKO_8285, pool = p, signature = t.signature,
-                    eventMs = t.eventMs, recvMs = nowMs)
+                    eventMs = t.eventMs, recvMs = answeredAt9757)
             } catch (_: Throwable) { false }
             if (ok) taped++
         }

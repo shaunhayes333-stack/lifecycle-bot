@@ -115,7 +115,9 @@ class Aate9751EarlyProbationTest {
         val promoteDispatch = bot.substringAfter("val (symbol, name) = com.lifecyclebot.engine.market.LaunchTape7921.symbolName8945(mint)")
             .substringBefore("// V5.0.8957 — a coin whose missing inputs")
         assertTrue(promoteDispatch.contains("onceKey8945 = wake.key, chartWake = wake"))
-        assertTrue(promoteDispatch.contains("cause != null) wake.retry()"))
+        // 5.0.9756: every end of the job that did not hand the wake on gives it back, a cancelled job included
+        assertTrue(promoteDispatch.contains("job.invokeOnCompletion { if (!handedToPromotion.get()) wake.retry() }"))
+        assertTrue(promoteDispatch.indexOf("handedToPromotion.set(true)") in 1 until promoteDispatch.indexOf("onceKey8945 = wake.key, chartWake = wake"))
         assertFalse(promoteDispatch.contains("wake.taken()"))
         val promotion = bot.substringAfter("private fun promoteHotLaunchNow7921(")
             .substringBefore("private fun catastrophicConfirmed7927(")

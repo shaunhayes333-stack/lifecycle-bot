@@ -434,6 +434,9 @@ object ChartDirection9607 {
 
     // Keep the same conservative wait while distinguishing an unavailable tape
     // from a successful observation with fewer than three qualifying buys.
+    /** V5.0.9757 — a buy waits only because no trade of the coin was ever read: ask for them (DataOrchestrator). Never blocks. */
+    @Volatile internal var askTrades9757: ((String) -> Unit)? = null
+
     private val absentTape = Wave9735(0, 0.0, 0.0, Double.NaN, Double.NaN)
     private val failedTape = absentTape.copy()
     private fun waveOfCoin9735(mint: String, nowMs: Long, older: Boolean, lifeShare: Double): Wave9735 =
@@ -710,6 +713,7 @@ object ChartDirection9607 {
             (if (reason != null) " waited=${reason.removePrefix(REASON_9607 + "_")}" else ""), reason)
         notes[ts.mint] = note
         if (reason != null) {
+            if (wave === absentTape) try { askTrades9757?.invoke(ts.mint) } catch (_: Throwable) {}
             waits.getOrPut(reason) { AtomicLong(0L) }.incrementAndGet()
             if (waited.size >= CAP_9607) waited.clear()
             val w = waited.getOrPut(ts.mint) { Waited(lane.uppercase(), read.compact, ts.lastPrice, nowMs) }

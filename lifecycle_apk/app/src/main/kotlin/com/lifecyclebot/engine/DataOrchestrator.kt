@@ -66,6 +66,11 @@ class DataOrchestrator(
         com.lifecyclebot.engine.cortex.LanePlaybook7907.inputRefresher8085 = { mint, symbol, missing ->
             refreshMissingInputs8087(mint, symbol, missing)
         }
+        // V5.0.9757 — a buy waiting only on trades nobody read asks for them ahead of the other pool-trade reads
+        com.lifecyclebot.engine.truth.ChartDirection9607.askTrades9757 = { mint ->
+            if (com.lifecyclebot.network.SolanaOhlcvFeed6916.tradesDue9757(mint, System.currentTimeMillis()) &&
+                com.lifecyclebot.network.HeliusSolanaScope7819.isSolanaMint7819(mint)) geckoTradesFallback8285(mint, buyWaits9757 = true)
+        }
         val c = cfg()
         // V5.0.4169 — DUPLICATE PUMP WS REMOVED.
         // BotService.kt:7242 already starts the primary PumpFunWS client.
@@ -1520,23 +1525,30 @@ class DataOrchestrator(
      * adaptive slot, never waited on while that provider cools. The pool is the DexScreener data pool (identity kept)
      * or the token's own pair address; nothing is asked without a pool.
      */
-    private fun geckoTradesFallback8285(mint: String) {
-        val prio = ProviderLanes8285.prioFor8285(mint)
+    private fun geckoTradesFallback8285(mint: String, buyWaits9757: Boolean = false) {
+        val own = ProviderLanes8285.prioFor8285(mint)
+        val prio = if (buyWaits9757 && own != ProviderLanes8285.Prio8285.HELD) ProviderLanes8285.Prio8285.NEAR_DECISION else own
         if (prio != ProviderLanes8285.Prio8285.HELD && prio != ProviderLanes8285.Prio8285.NEAR_DECISION) return
         if (ProviderLanes8285.cooling8285(ProviderLanes8285.GECKO_8285)) {
             FeatureSourceCounters8285.note8285("tape", "geckoTrades", FeatureSourceCounters8285.THROTTLED); return
         }
         val why = try { com.lifecyclebot.engine.truth.TradeTape8100.absentWhy8169(mint) } catch (_: Throwable) { "NO_PRINTS" }
         if (why == "TOO_FEW" || tradesPool8285(mint).isBlank()) return
-        if (!ProviderLanes8285.enqueue8285(ProviderLanes8285.GECKO_8285, ProviderLanes8285.KIND_TRADES_8285, mint, prio)) return
+        if (!ProviderLanes8285.enqueue8285(ProviderLanes8285.GECKO_8285, ProviderLanes8285.KIND_TRADES_8285, mint,
+                if (prio != own || buyWaits9757 && own == ProviderLanes8285.Prio8285.NEAR_DECISION) ProviderLanes8285.Prio8285.BUY_WAITS else prio)) return
         if (!tradesLaneRunning8285.compareAndSet(false, true)) return
         scope.launch {
             try {
                 var n = 0
                 while (n++ < 16 && !ProviderLanes8285.cooling8285(ProviderLanes8285.GECKO_8285)) {
+                    delay(com.lifecyclebot.network.SolanaOhlcvFeed6916.tradesShareWaitMs9757())   // V5.0.9757 — a coin taken out of the queue is read
                     val m = ProviderLanes8285.drain8285(ProviderLanes8285.GECKO_8285, ProviderLanes8285.KIND_TRADES_8285, 1).firstOrNull() ?: break
                     val taped = try { com.lifecyclebot.network.SolanaOhlcvFeed6916.fetchPoolTrades8285(m, tradesPool8285(m)) } catch (_: Throwable) { 0 }
-                    if (taped > 0) FeatureSourceCounters8285.note8285("tape", "geckoTrades", FeatureSourceCounters8285.REPAIRED)
+                    if (taped > 0) {
+                        FeatureSourceCounters8285.note8285("tape", "geckoTrades", FeatureSourceCounters8285.REPAIRED)
+                        // V5.0.9757 — the trades it waited for are here: the coin is checked again on them, every gate as it stands
+                        try { com.lifecyclebot.engine.truth.ChartTurn9727.onTrade(m, System.currentTimeMillis()) } catch (_: Throwable) {}
+                    }
                     delay(com.lifecyclebot.network.SolanaOhlcvFeed6916.providerSlotWait7809().waitMs.coerceIn(0L, 6_000L))
                 }
             } finally { tradesLaneRunning8285.set(false) }

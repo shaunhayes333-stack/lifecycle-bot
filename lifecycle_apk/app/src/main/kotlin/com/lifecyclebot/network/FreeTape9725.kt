@@ -30,6 +30,11 @@ import java.util.concurrent.atomic.AtomicLongArray
  *
  * While it delivers it carries the program tape ([HeliusCurveTape8354.Transport8354.FREE_NODE]) and Helius is not asked for it, so
  * no credits are spent. When it does not, Helius, PumpPortal and the per-coin streams carry the tape exactly as before.
+ *
+ * V5.0.9757 — "delivers" was one trade of any age in 15 s. Phone, 27 Dec: 753 trades in 235 s, most of them 12 to 20 s late, read
+ * as carrying, so the coins under decision were refused their own streams as second copies and every buy waited for buyers the phone
+ * could not see. It now means on time and without holes ([Coverage]). A link too slow for the whole stream (about 24 MB a minute)
+ * is not given a second one: the stream rests ([Relay.tick]) and the per-coin streams carry the coins being decided.
  */
 object FreeTape9725 {
     private const val TAG = "FreeTape9725"
@@ -52,6 +57,10 @@ object FreeTape9725 {
      * be off, so the delay is read against the smallest one the connection showed in its first [BASELINE_MS].
      */
     class Slip {
+        /** [sessionBestMs]: the smallest delay any connection showed. One that BEGINS late slips too (V5.0.9757). */
+        fun note(delayMs: Long, nowMs: Long, sessionBestMs: Long): Boolean =
+            note(if (delayMs - sessionBestMs > Coverage.ON_TIME_MS) Long.MAX_VALUE / 4 else delayMs, nowMs)
+
         private var firstMs = 0L
         private var baseline = Long.MAX_VALUE
         private var lateSinceMs = 0L
@@ -69,6 +78,57 @@ object FreeTape9725 {
             const val BASELINE_MS = 5_000L
             const val BEHIND_MS = 4_000L
             const val LATE_FOR_MS = 3_000L
+        }
+    }
+
+    /**
+     * V5.0.9757 — is the stream bringing the chain's trades on time and without holes? pump.fun trades every second, so each chain
+     * second of the last [WINDOW_S] must have brought one within [ON_TIME_MS] of the best delay seen; the count needs no guess of
+     * how busy the market is. A phone clock that is wrong by a constant changes nothing.
+     */
+    class Coverage {
+        private val seconds = AtomicLongArray(SLOTS)
+        @Volatile var bestMs = Long.MAX_VALUE; private set
+        @Volatile private var firstSec = 0L
+        @Volatile private var readLagMs = 0L
+        @Volatile private var good = false
+
+        fun reset() { for (i in 0 until SLOTS) seconds.set(i, 0L); bestMs = Long.MAX_VALUE; firstSec = 0L; readLagMs = 0L; good = false }
+
+        fun note(chainSec: Long, arrivedMs: Long, nowMs: Long) {
+            val delay = arrivedMs - chainSec * 1_000L
+            if (delay < bestMs) bestMs = delay
+            if (firstSec == 0L) firstSec = chainSec
+            readLagMs = (nowMs - arrivedMs).coerceAtLeast(0L)
+            if (delay - bestMs <= ON_TIME_MS) seconds.set((chainSec % SLOTS).toInt(), chainSec)
+        }
+
+        /** Seconds covered and seconds due at [nowMs]. The newest [ON_TIME_MS] are not due yet. */
+        fun read(nowMs: Long, window: Long = WINDOW_S): Pair<Int, Int> {
+            if (firstSec == 0L) return 0 to 0
+            val last = (nowMs - readLagMs - bestMs - ON_TIME_MS) / 1_000L
+            val from = maxOf(firstSec, last - window + 1)
+            var got = 0
+            for (s in from..last) if (seconds.get((s % SLOTS).toInt()) == s) got++
+            return got to (last - from + 1).coerceAtLeast(0L).toInt()
+        }
+
+        /** Good at three quarters covered, and until under half. A stream just begun has nothing due yet and is given its start. */
+        fun onTime(nowMs: Long): Boolean {
+            val (got, due) = read(nowMs)
+            val now = if (due < START_S) firstSec > 0L else if (good) got * 2 >= due else got * 4 >= due * 3
+            good = now
+            return now
+        }
+
+        /** The last ten due seconds came on time: a link that recovers is not rested while the half minute fills. */
+        fun recovering(nowMs: Long): Boolean = read(nowMs, 10L).let { (got, due) -> due >= 10 && got * 4 >= due * 3 }
+
+        companion object {
+            const val WINDOW_S = 30L
+            const val ON_TIME_MS = 8_000L
+            private const val START_S = 5
+            private const val SLOTS = 64
         }
     }
 
@@ -92,25 +152,61 @@ object FreeTape9725 {
         @Volatile private var lastTradeMs = 0L
         val opened = AtomicLong(); val lost = AtomicLong(); val handovers = AtomicLong(); val gaps = AtomicLong(); val quiet = AtomicLong()
         @Volatile var lastEnd = "-"; private set
+        val coverage = Coverage()
+        @Volatile private var restUntilMs = 0L
+        private var shortSinceMs = 0L
+        private var goodSinceMs = 0L
+        private var restsInARow = 0
+        val rests = AtomicLong()
 
         @Synchronized fun start() { wanted = true }
+
+        /** The phone's clock was set: delays read before it mean nothing after it. */
+        @Synchronized fun clockMoved() { coverage.reset(); shortSinceMs = 0L }
 
         @Synchronized fun stop() {
             wanted = false
             links.toList().forEach { end(it) }
             lastTradeMs = 0L
+            coverage.reset(); restUntilMs = 0L; shortSinceMs = 0L; goodSinceMs = 0L; restsInARow = 0
         }
 
-        /** A trade decoded inside [QUIET_MS], from whichever connection. */
-        fun delivering(nowMs: Long): Boolean = lastTradeMs > 0L && nowMs - lastTradeMs in 0L..QUIET_MS
+        /** A trade inside [QUIET_MS] from whichever connection, and the last half minute on time without holes (V5.0.9757). */
+        fun delivering(nowMs: Long): Boolean = lastTradeMs > 0L && nowMs - lastTradeMs in 0L..QUIET_MS && coverage.onTime(nowMs)
 
-        @Synchronized fun openIfNone(nowMs: Long) { if (wanted && links.isEmpty() && nowMs >= notBeforeMs) open(nowMs) }
+        /** V5.0.9757 — trades still come, late or with holes, or the stream rests: this link cannot carry the whole program's trades. */
+        fun overloaded(nowMs: Long): Boolean = !delivering(nowMs) &&
+            (nowMs < restUntilMs || lastTradeMs > 0L && nowMs - lastTradeMs in 0L..TRICKLE_MS)
+
+        @Synchronized fun openIfNone(nowMs: Long) { if (wanted && links.isEmpty() && nowMs >= maxOf(notBeforeMs, restUntilMs)) open(nowMs) }
+
+        /** Overloaded for [REST_AFTER_MS]: every connection ends and the stream rests, one minute doubling to four. */
+        private fun restIfOverloaded(nowMs: Long) {
+            if (delivering(nowMs)) {
+                shortSinceMs = 0L
+                if (goodSinceMs == 0L) goodSinceMs = nowMs
+                if (nowMs - goodSinceMs >= REST_BASE_MS) restsInARow = 0
+                return
+            }
+            goodSinceMs = 0L
+            if (nowMs < restUntilMs || !overloaded(nowMs) || coverage.recovering(nowMs)) { shortSinceMs = 0L; return }
+            if (shortSinceMs == 0L) shortSinceMs = nowMs
+            if (nowMs - shortSinceMs < REST_AFTER_MS) return
+            shortSinceMs = 0L
+            restUntilMs = nowMs + (REST_BASE_MS shl restsInARow.coerceAtMost(2))
+            restsInARow++
+            rests.incrementAndGet()
+            lastEnd = "REST"
+            links.toList().forEach { end(it) }
+            missed()
+        }
 
         @Synchronized fun tick(nowMs: Long) {
             for (l in links.toList()) {
                 if (l.endByMs in 1L..nowMs) { end(l); missed() }   // it never caught up with its successor's start
                 else if (nowMs - maxOf(l.openedMs, l.lastTradeMs) > 2 * QUIET_MS) { quiet.incrementAndGet(); wire.close(l.id); onLost(l.id, "QUIET", nowMs) }
             }
+            restIfOverloaded(nowMs)
             openIfNone(nowMs)
         }
 
@@ -128,8 +224,9 @@ object FreeTape9725 {
             }
             l.lastTradeMs = nowMs
             lastTradeMs = nowMs
+            coverage.note(chainSec, arrivedMs, nowMs)
             if (l.endAfterSec > 0L) { if (chainSec > l.endAfterSec) end(l); return }
-            if (l.slip.note(arrivedMs - chainSec * 1_000L, arrivedMs) && links.size == 1 && nowMs - lastOpenMs >= BETWEEN_MS) open(nowMs)
+            if (l.slip.note(arrivedMs - chainSec * 1_000L, arrivedMs, coverage.bestMs) && links.size == 1 && nowMs - lastOpenMs >= BETWEEN_MS) open(nowMs)
         }
 
         /** Connection [id] ended by itself. One that had brought trades is followed at once; one that never did waits longer each time. */
@@ -165,6 +262,10 @@ object FreeTape9725 {
             /** How long a slipping connection may take to reach its successor's first trade. */
             const val FINISH_MS = 15_000L
             const val AGAIN_MS = 200L
+            /** Trades seen this recently mean the node answers and the link is short, not that the stream is down. */
+            const val TRICKLE_MS = 60_000L
+            const val REST_AFTER_MS = 30_000L
+            const val REST_BASE_MS = 60_000L
         }
     }
 
@@ -204,16 +305,41 @@ object FreeTape9725 {
     fun stop() = relay.stop()
 
     /** [HeliusCurveTape8354.sync8354], every 10 s while the bot runs. */
-    fun tick(nowMs: Long) { countWireBytes(nowMs); relay.tick(nowMs) }
+    fun tick(nowMs: Long) {
+        countWireBytes(nowMs)
+        relay.tick(nowMs)
+        val now = carries(nowMs)
+        // V5.0.9757 — a stream that lost trades no longer proves that a coin's last one still stands.
+        if (carried && !now) try { com.lifecyclebot.engine.truth.QuietCurve8750.streamRestarted9725() } catch (_: Throwable) {}
+        carried = now
+    }
+    private var carried = false
 
-    /** Is the free node carrying the program tape now? */
+    /** Is the free node carrying the program tape now, on time and whole? */
     fun carries(nowMs: Long): Boolean = relay.delivering(nowMs)
+
+    /** V5.0.9757 — the node answers but this link cannot carry the whole stream: the per-coin streams carry the tape. */
+    fun overloaded(nowMs: Long): Boolean = relay.overloaded(nowMs)
+
+    /** V5.0.9757 — the same question of Helius's program stream: selected and acknowledged is not delivering. */
+    private val heliusCoverage = Coverage()
+    fun heliusOnTime(nowMs: Long): Boolean = heliusCoverage.onTime(nowMs)
+
+    @Volatile private var clockGap = Long.MIN_VALUE
+    /** A phone clock set by more than two seconds between two trades voids the delays read before it. */
+    private fun watchClock() {
+        val gap = System.currentTimeMillis() - System.nanoTime() / 1_000_000L
+        val was = clockGap
+        clockGap = gap
+        if (was != Long.MIN_VALUE && kotlin.math.abs(gap - was) > 2_000L) { relay.clockMoved(); heliusCoverage.reset() }
+    }
 
     /** A socket's reader took a trade of [chainSec] from a frame that arrived at [arrivedMs]; [link] 0 = from Helius. */
     fun noteArrival(chainSec: Long, arrivedMs: Long, link: Long) {
         if (chainSec <= 0L) return
         (if (link > 0L) arrivalFree else arrivalHelius).incrementAndGet(bucket(arrivedMs - chainSec * 1_000L))
-        if (link <= 0L) return
+        watchClock()
+        if (link <= 0L) { heliusCoverage.note(chainSec, arrivedMs, arrivedMs); return }
         trades.incrementAndGet()
         relay.onTrade(link, chainSec, arrivedMs, System.currentTimeMillis())
     }
@@ -270,10 +396,11 @@ object FreeTape9725 {
         EDGES_S.indices.joinToString(" ") { "<${EDGES_S[it]}s=${h.get(it)}" } + " >=${EDGES_S.last()}s=${h.get(EDGES_S.size)}"
 
     fun statusLine(nowMs: Long = System.currentTimeMillis()): String =
-        "freeTape9725[carries=${carries(nowMs)} frames=${frames.get()} trades=${trades.get()} wireMB=${WireSockets9391.inBytes9725(WIRE_ROW) / 1_048_576L} " +
+        "freeTape9725[carries=${carries(nowMs)} overloaded9757=${overloaded(nowMs)} onTime30s=${relay.coverage.read(nowMs).let { "${it.first}/${it.second}" }} rests=${relay.rests.get()} frames=${frames.get()} trades=${trades.get()} wireMB=${WireSockets9391.inBytes9725(WIRE_ROW) / 1_048_576L} " +
             "opened=${relay.opened.get()} handovers=${relay.handovers.get()} lost=${relay.lost.get()} quiet=${relay.quiet.get()} gaps=${relay.gaps.get()} " +
             "lastEnd=${relay.lastEnd} arrival{free: ${line(arrivalFree)} | helius: ${line(arrivalHelius)}} " +
             "rule=every pump.fun trade from the free node, compressed; a slipping connection gets a successor and ends when it has " +
-            "caught up with it; gaps = times trades were missed; Helius carries the tape only while this does not deliver; " +
+            "caught up with it; gaps = times trades were missed; it carries only while the last half minute came on time without holes; while overloaded it rests " +
+            "and per-coin streams carry the tape; Helius carries it while the node does not answer; " +
             "arrival = chain second to the phone's socket, before any wait inside the app]"
 }

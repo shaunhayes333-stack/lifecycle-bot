@@ -10,6 +10,7 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 import javax.net.ssl.SSLHandshakeException
 
@@ -288,6 +289,14 @@ class SolanaWallet(privateKeyB58: String, val rpcUrl: String) {
         java.util.concurrent.SynchronousQueue()) { r -> Thread(r, "aate-tx-fanout-8083").apply { isDaemon = true } }
         .apply { rejectedExecutionHandler = java.util.concurrent.ThreadPoolExecutor.CallerRunsPolicy() }
 
+    /** V5.0.9757 — a hung endpoint held a fan-out worker for up to 25 s; six of them stopped every later re-send. */
+    private val sendHttp9757 by lazy { http.newBuilder().callTimeout(5, TimeUnit.SECONDS).build() }
+
+    /** V5.0.9757 — the Sender and ladder copies of a transaction the fan-out already carries. */
+    private val alsoSend9757 = java.util.concurrent.ThreadPoolExecutor(0, 4, 30L, TimeUnit.SECONDS,
+        java.util.concurrent.SynchronousQueue(), java.util.concurrent.ThreadFactory { r -> Thread(r, "aate-tx-also-9757").apply { isDaemon = true } },
+        java.util.concurrent.ThreadPoolExecutor.AbortPolicy())
+
     /** The same signed bytes again (idempotent: one signature lands at most once), off the caller's thread. */
     private fun echoSend8009(sig: String, signedB64: String, viaSender: Boolean) {
         if (!echoing8009.add(sig)) return
@@ -316,7 +325,7 @@ class SolanaWallet(privateKeyB58: String, val rpcUrl: String) {
                     val latch8083 = java.util.concurrent.CountDownLatch(targets8083.size)
                     for (endpoint in targets8083) fanout8083.execute {
                         try {
-                            http.newCall(Request.Builder().url(endpoint).header("Content-Type", "application/json")
+                            sendHttp9757.newCall(Request.Builder().url(endpoint).header("Content-Type", "application/json")
                                 .post(body8083.toRequestBody(JSON_MT)).build()).execute().use { r ->
                                 // V5.0.8085 — HTTP 200 is transport only: acceptance is a JSON-RPC result equal to the
                                 // signature. A failing endpoint never erases another endpoint's acceptance.
@@ -491,7 +500,6 @@ class SolanaWallet(privateKeyB58: String, val rpcUrl: String) {
         val local8085 = signTracked8085(txBase64, SignedTxLedger8085.consumeIntent())
         val signedB64   = local8085.signedBase64
         val localSig8085 = local8085.signature
-        var maybeElsewhere8085 = false
         fun finalized(signature: String): String {
             if (awaitFinality) awaitConfirmationKeepingSignature7733(signature)
             return signature
@@ -503,9 +511,30 @@ class SolanaWallet(privateKeyB58: String, val rpcUrl: String) {
         // so it still lands at most once; the primary paths below now race the fan-out instead of gating it.
         SignedTxLedger8085.transition(localSig8085, SignedTxLedger8085.State.SUBMIT_ATTEMPTED, "fanout_8094")
         echoSend8009(localSig8085, signedB64, viaSender = false)
-        maybeElsewhere8085 = true
         try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("TX_FANOUT_AT_SIGN_8094") } catch (_: Throwable) {}
         val heliusExhausted8094 = try { com.lifecyclebot.engine.truth.HeliusCreditEconomy7881.exhaustedLatched8094() } catch (_: Throwable) { false }
+
+        // V5.0.9757 — with copies already out, no answer to the sends below can end this transaction: only the chain decides, and
+        // the confirmation reads the chain. Happyfeet, 27 Dec: landed 10 s after its decision, known 20 s later, the difference being
+        // the wait for a hung endpoint's acknowledgement and then for its status answer. They now run beside the confirmation.
+        if (inFlight8009.size > 200) inFlight8009.clear()
+        inFlight8009[localSig8085] = signedB64 to (senderCompatible && !heliusExhausted8094)
+        solBalance8009 = null
+        val beside9757 = try {
+            alsoSend9757.execute {
+                try { alsoSubmit9757(signedB64, localSig8085, useJito, jitoTipLamports, senderCompatible, heliusExhausted8094) } catch (_: Throwable) {}
+            }
+            true
+        } catch (_: java.util.concurrent.RejectedExecutionException) { false }
+        return finalized(if (beside9757) localSig8085
+            else alsoSubmit9757(signedB64, localSig8085, useJito, jitoTipLamports, senderCompatible, heliusExhausted8094))
+    }
+
+    /** The Sender / Jito / RPC-ladder copies of a transaction the fan-out already carries. Returns its signature; never a verdict. */
+    private fun alsoSubmit9757(signedB64: String, localSig8085: String, useJito: Boolean, jitoTipLamports: Long,
+                               senderCompatible: Boolean, heliusExhausted8094: Boolean): String {
+        val maybeElsewhere8085 = true
+        fun finalized(signature: String): String = signature
 
         // V5.0.7250 — HELIUS SENDER FIRST only after the v0 message has proved
         // both AATE fee-contract instructions: Jupiter's CU price plus a locally
@@ -517,7 +546,6 @@ class SolanaWallet(privateKeyB58: String, val rpcUrl: String) {
                 com.lifecyclebot.network.HeliusSender.send8085(signedB64, localSig8085)
             } catch (_: Throwable) { null to SignedTxLedger8085.Submit.UNKNOWN }
             val senderSig = if (sent8085.second == SignedTxLedger8085.Submit.ACCEPTED) localSig8085 else null
-            if (sent8085.second == SignedTxLedger8085.Submit.UNKNOWN) maybeElsewhere8085 = true
             if (!senderSig.isNullOrBlank()) {
                 SignedTxLedger8085.transition(localSig8085, SignedTxLedger8085.State.ACCEPTED, acceptedBy = "helius_sender")
                 com.lifecyclebot.engine.ErrorLogger.info("SolanaWallet",
@@ -651,7 +679,7 @@ class SolanaWallet(privateKeyB58: String, val rpcUrl: String) {
             status.first.isNotBlank() && confirmedEnough7980(status.second) -> SignedTxLedger8085.transition(e.signature, SignedTxLedger8085.State.FAILED_ON_CHAIN, status.first.take(120))
             confirmedEnough7980(status.second) -> SignedTxLedger8085.transition(e.signature, SignedTxLedger8085.State.CONFIRMED, "status=${status.second}")
         }
-        if (status == null && SignedTxLedger8085.expiredProven(false, blockhashValid8085(e.blockhash)))
+        if (status == null && SignedTxLedger8085.expiredProven(false, blockhashValid8085(e.blockhash)) && !maybeSeen9757(e.signature))
             SignedTxLedger8085.transition(e.signature, SignedTxLedger8085.State.EXPIRED_PROVEN, "blockhash_invalid_signature_unseen")
         return e.state
     }
@@ -663,7 +691,33 @@ class SolanaWallet(privateKeyB58: String, val rpcUrl: String) {
         return err to v.optString("confirmationStatus", "")
     }
 
+    private class StatusUnread9757 : java.io.IOException("SIGNATURE_STATUS_UNREAD_9757")
+
+    /**
+     * V5.0.9757 — [sig]'s status from the first of three RPCs that has SEEN it. Null = every one that answered has not seen it;
+     * throws when none answered. One RPC was asked at a time, 25 s and twice each when it hung, so a landed trade stayed unknown.
+     */
+    private fun statusFromAny9757(sig: String): JSONObject? {
+        val endpoints = com.lifecyclebot.engine.RuntimeProviderAuthority6685.rpcCandidates(rpcUrl).take(3)
+        val body = JSONObject().put("jsonrpc", "2.0").put("id", idGen.getAndIncrement()).put("method", "getSignatureStatuses")
+            .put("params", JSONArray().put(JSONArray().put(sig)).put(JSONObject().put("searchTransactionHistory", true))).toString()
+        val answered = AtomicInteger()
+        val seen = TxRead9742.first<JSONObject>(endpoints.size, TxRead9742.HEDGE_MS_9742, TxRead9742.BUDGET_MS_9742) { i, done ->
+            startTradeResult(endpoints[i], body) { r ->
+                val v = r?.optJSONArray("value")?.takeIf { it.length() == 1 }
+                if (v != null) answered.incrementAndGet()
+                done(v?.optJSONObject(0))
+            }
+        }
+        if (seen == null && answered.get() == 0) throw StatusUnread9757()
+        return seen
+    }
+
+    /** Before a signature is called expired: has any of three RPCs seen it? Unread counts as seen — no proof, no second order. */
+    private fun maybeSeen9757(sig: String): Boolean = try { statusFromAny9757(sig) != null } catch (_: Exception) { true }
+
     private fun signatureStatusObject8090(sig: String): JSONObject? {
+        try { return statusFromAny9757(sig) } catch (_: StatusUnread9757) {}
         val resp = rpc("getSignatureStatuses", JSONArray().put(JSONArray().put(sig)).put(JSONObject().put("searchTransactionHistory", true)))
         check(!resp.has("error")) { "SIGNATURE_STATUS_RPC_ERROR" }
         val values = resp.getJSONObject("result").getJSONArray("value")
@@ -675,7 +729,9 @@ class SolanaWallet(privateKeyB58: String, val rpcUrl: String) {
     private fun blockhashValid8085(blockhash: String): Boolean? {
         if (blockhash.isBlank()) return null
         return try {
-            val r = rpc("isBlockhashValid", JSONArray().put(blockhash).put(JSONObject().put("commitment", "finalized")))
+            // V5.0.9757 — side by side inside 2.5 s; unanswered is unknown and asked again, never a wait on one hung RPC
+            val r = boundedTradeRead9292("isBlockhashValid", JSONArray().put(blockhash).put(JSONObject().put("commitment", "finalized")), TRADE_BUDGET_MS_9258)
+                ?: return null
             val v = r.optJSONObject("result") ?: return null
             v.opt("value") as? Boolean
         } catch (_: Throwable) { null }
@@ -909,7 +965,7 @@ class SolanaWallet(privateKeyB58: String, val rpcUrl: String) {
                 echoSend8009(signature, echo.first, echo.second)
             }
             try {
-                val value = signatureStatusObject8090(signature)
+                val value = statusFromAny9757(signature)   // V5.0.9757 — an unread status is a pause, not the end of the wait
 
                 when {
                     value == null -> {
@@ -920,7 +976,7 @@ class SolanaWallet(privateKeyB58: String, val rpcUrl: String) {
                         if (UnlandedSend9727.askExpiry(elapsed, System.currentTimeMillis() - lastExpiryCheck8085)) {
                             lastExpiryCheck8085 = System.currentTimeMillis()
                             val bh = SignedTxLedger8085.get(signature)?.blockhash.orEmpty()
-                            if (SignedTxLedger8085.expiredProven(false, blockhashValid8085(bh))) {
+                            if (SignedTxLedger8085.expiredProven(false, blockhashValid8085(bh)) && !maybeSeen9757(signature)) {
                                 SignedTxLedger8085.transition(signature, SignedTxLedger8085.State.EXPIRED_PROVEN, "await_unseen_blockhash_invalid")
                                 throw TxExpiredProven8085(signature, elapsed / 1000)
                             }

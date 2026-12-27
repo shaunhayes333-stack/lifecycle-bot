@@ -968,3 +968,17 @@ Downside: charts, buyer flow, holder shares, the hunter and the learner now see 
 Changed with it on the same authority: R233's outside money, with its own 5.0.9754 history entry.
 
 Changed only with a backtest and the owner's word.
+
+**9757 addition.** Owner, 27 December 2026: "yes build the feed fix and push it when green. thete has to be more to this tho. this is just another stack of stupid fucking regressions that should never ever happen". R198: Since 5.0.9757 delivering means on time and without holes: of the last 30 chain seconds, three quarters must each have brought a trade within 8 s of the best delay seen, and it stops when under half did. A link that answers but stays short for 30 s is given a rest (1 minute, doubling to 4) instead of a second full stream; meanwhile the per-coin streams and PumpPortal carry the tape and Helius's uncompressed copy is not opened. A silent node is still replaced by Helius.
+
+## R235. A buy that waits on unread trades gets them read
+
+Owner, 27 December 2026: "yes build the feed fix and push it when green. thete has to be more to this tho. this is just another stack of stupid fucking regressions that should never ever happen". A coin whose LIVE buy waits only because no trade of it was ever read has its pool's trades read: the request goes ahead of other pool-trade reads except a held coin's, waits up to 15 s for its GeckoTerminal slot instead of being dropped, and candle reads give up every other slot while it waits. When the trades land the coin is checked again with every gate standing. The limits stay at 6 trade reads a minute and one per coin per 90 s. A coin whose trades were read and show no buyers still waits (R227).
+
+Downside: while the stream rests, launches are heard only from PumpPortal and coins not under decision have thinner tapes. A coin whose own trades show buyers can now be bought where it was refused, winners and losers alike. The link itself is not made faster: a send over a slow link still takes what the link takes. Whether the cause is the phone's connection is not proven. Not yet run on the phone.
+
+## R236. A live trade never waits on one hung server
+
+Owner, 27 December 2026: "yes build the feed fix and push it when green. thete has to be more to this tho. this is just another stack of stupid fucking regressions that should never ever happen". A live trade never waits on one hung server. Once the signed copies are out to every endpoint, the Sender and ladder copies run beside the confirmation instead of before it: their answers could never end the transaction. The confirmation takes a signature's status from the first of three RPCs that has seen it, an unread status is a pause and not the end of the wait, and a signature is called expired only when its blockhash is proven dead and every RPC that answers has not seen it (no answer counts as seen). A trial simulation asks the next RPC after 600 ms instead of after a timeout; no answer is still not a pass.
+
+Changed only with a backtest and the owner's word.

@@ -88,6 +88,12 @@ class JupiterApi(
     }
 
     companion object {
+        private const val SIM_HEDGE_MS_9757 = 600L
+        private const val SIM_BUDGET_MS_9757 = 12_000L
+        private val simPool9757 = java.util.concurrent.ThreadPoolExecutor(0, 8, 30L, TimeUnit.SECONDS,
+            java.util.concurrent.SynchronousQueue(), java.util.concurrent.ThreadFactory { r -> Thread(r, "AATE-sim-9757").apply { isDaemon = true } },
+            java.util.concurrent.ThreadPoolExecutor.AbortPolicy())
+
         // ── V5.0.9239 §A_BUY_IS_BUILT_IN_ONE_CALL ─────────────────────────────────────────────────────────────────────────────
         // Jupiter's Swap V2 docs (developers.jup.ag/docs/swap/build): GET /swap/v2/build returns the route (inAmount, outAmount,
         // otherAmountThreshold, routePlan), computeBudgetInstructions (unit price only), setupInstructions, swapInstruction,
@@ -1152,16 +1158,29 @@ class JupiterApi(
                 err.contains("blockhash", true) || err.contains("Method not found", true) ||
                 err.contains("failed to", true) || err.contains("connection", true))
 
+        // V5.0.9757 — the next RPC is asked SIM_HEDGE_MS_9757 after the one before when that one has not answered, not after it has
+        // timed out: a first live build is always simulated, and a hung RPC held it for seconds with the price moving. The first
+        // pass or genuine reject still decides; an RPC that does not answer still proves nothing.
         var lastErr: String? = null
-        for ((i, rpc) in ladder.withIndex()) {
-            val res = simulateSwapOnce(swapTxB64, rpc)
+        val answers = java.util.concurrent.LinkedBlockingQueue<Pair<String, String?>>()
+        val deadline = System.currentTimeMillis() + SIM_BUDGET_MS_9757
+        var next = 0
+        var open = 0
+        while (System.currentTimeMillis() < deadline && (next < ladder.size || open > 0)) {
+            if (next < ladder.size) {
+                val rpc = ladder[next++]
+                try { simPool9757.execute { answers.offer(rpc to simulateSwapOnce(swapTxB64, rpc)) }; open++ }
+                catch (_: java.util.concurrent.RejectedExecutionException) { if (open == 0) { answers.offer(rpc to simulateSwapOnce(swapTxB64, rpc)); open++ } }
+            }
+            val wait = if (next < ladder.size) SIM_HEDGE_MS_9757 else deadline - System.currentTimeMillis()
+            val (rpc, res) = answers.poll(wait.coerceAtLeast(0L), TimeUnit.MILLISECONDS) ?: continue
+            open--
             if (res == null) return null            // sim OK — preflight passed
             lastErr = res
             if (!isTransient(res)) return res       // genuine reject → block (safety)
-            if (i < ladder.size - 1) {
-                log("🔁 SIMULATE transient on ${rpc.take(32)} (${res.take(40)}) → failover RPC ${i + 2}/${ladder.size}")
-            }
+            log("🔁 SIMULATE transient on ${rpc.take(32)} (${res.take(40)}) → next RPC $next/${ladder.size}")
         }
+        if (lastErr == null) lastErr = "RPC error: simulate timeout: unavailable"
         // Every RPC in the ladder returned a TRANSIENT error. We still must not skip
         // preflight, so we report unavailable — but this is now only reached after a
         // full multi-RPC failover, not on a single Helius blip.
