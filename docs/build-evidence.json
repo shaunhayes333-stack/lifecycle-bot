@@ -1,68 +1,63 @@
 {
-  "version": "5.0.9771",
-  "baseline": "a93cb4fdf50e124ff663f890f00ca35a746182af",
+  "version": "5.0.9773",
+  "baseline": "65661fa21c327e6e2d194c9d38ad7c06790c9d62",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "Older coins were bought although hardly anyone was trading them, and pretend trades moved the layer weights a live score uses. Reading the coin's own trades before signing and keeping pretend results out removes both. No profit is claimed.",
+  "hypothesis": "2krFa5 was bought with $1,157 of depth and sold 3.7 s later as a liquidity collapse because a flat $3,000 line reads any thinner coin as collapsed. Measuring the fall from the position's own entry depth removes that sale. No profit is claimed.",
   "authority": {
-    "entry": "A coin past its launch hour that traded in fewer than six of the last ten minutes waits for buyers (R243). Shadow outcomes grade no live scoring layer (R244). No other gate, floor, size or approval rule changes.",
-    "exit": "No stop, profit lock or hold rule changes.",
+    "entry": "No entry rule changes.",
+    "exit": "The two flat depth lines in the mode exits ($3,000 graduation, $1,500 fresh launch) sell only when depth is also under half the position's own entry depth. Entry depth not on file: as before. No stop, lock, rug, LP-pull or curve exit-safety rule changes.",
     "accounting": "No accounting rule changes."
   },
   "regression_risks": [
-    "An older coin with no trades on file can be signed up to 2 s later.",
-    "A quiet coin that then runs can be missed; 7vyEg5 +2.1 % is the known example.",
-    "Layer accuracies move more slowly without shadow outcomes.",
-    "The minute line was chosen on the coins it is reported on."
+    "A thin coin whose depth slides by less than half is held to its other exits, so it can lose up to its price stop instead of the round-trip cost.",
+    "Only one live lot in the capture was sold by this rule; the wider effect is not measured."
   ],
   "metrics": {
     "discovery": {
-      "mechanism": "Unchanged from 5.0.9770.",
+      "mechanism": "Unchanged from 5.0.9771.",
       "measure": "Original first-heard, source, pool, executed tape additions, missing and coalesced by full mint.",
       "acceptance": "No missing input or invented label. Unchanged requests and bounded retry windows.",
       "missing": "No matched phone run, complete causal clocks, fills, open-risk ledger or independent account reconciliation. Preserve unknowns. Crypto: No matching phone run for this tree, complete under-ten-second clocks or reconciled whole-account after-cost result. Unfilled or unknown stages stay in scope."
     },
     "buys": {
-      "mechanism": "Unchanged from 5.0.9770.",
+      "mechanism": "Unchanged from 5.0.9771.",
       "measure": "By mint and original clock compare native qualified, FDG receipt, signed call and actual confirmed position.",
       "acceptance": "Same per-candidate verdict, original stamps, grade, execution and safety outcome.",
       "missing": "No matched phone run, complete causal clocks, fills, open-risk ledger or independent account reconciliation. Preserve unknowns. Crypto: No matching phone run for this tree, complete under-ten-second clocks or reconciled whole-account after-cost result. Unfilled or unknown stages stay in scope."
     },
     "decision_delay": {
-      "mechanism": "Unchanged from 5.0.9770.",
+      "mechanism": "Unchanged from 5.0.9771.",
       "measure": "First heard to first lane and qualified verdict including never answered. Measure 5 s and strict <10 s.",
       "acceptance": "No regression per paired episode. Preserve the 5 s measure, require every original clock under 10 s.",
       "missing": "No matched phone run, complete causal clocks, fills, open-risk ledger or independent account reconciliation. Preserve unknowns. Crypto: No matching phone run for this tree, complete under-ten-second clocks or reconciled whole-account after-cost result. Unfilled or unknown stages stay in scope."
     },
     "buy_delay": {
-      "mechanism": "Unchanged from 5.0.9770.",
+      "mechanism": "Unchanged from 5.0.9771.",
       "measure": "Decision to call, send and confirmation by attempt including unsigned, expired, retry and unknown.",
       "acceptance": "Check 5 s and strict under 10 s including unknown, refused, retried, late and unfilled attempts.",
       "missing": "No matched phone run, complete causal clocks, fills, open-risk ledger or independent account reconciliation. Preserve unknowns. Crypto: No matching phone run for this tree, complete under-ten-second clocks or reconciled whole-account after-cost result. Unfilled or unknown stages stay in scope."
     },
     "speed": {
-      "mechanism": "Unchanged from 5.0.9770.",
+      "mechanism": "Unchanged from 5.0.9771.",
       "measure": "Compare CPU, allocation, GC, native abort and restart by PID on identical journal and device.",
       "acceptance": "No added per-mint registry or slower comparable CPU, waits, processing or GC.",
       "missing": "No matched phone run, complete causal clocks, fills, open-risk ledger or independent account reconciliation. Preserve unknowns. A matching ART restart trace and device GC comparison are still required. PID 13847 was aborted at nice -8 for the compiler. Crypto: No matching phone run for this tree, complete under-ten-second clocks or reconciled whole-account after-cost result. Unfilled or unknown stages stay in scope."
     },
     "profit_capture": {
-      "mechanism": "Unchanged from 5.0.9770.",
+      "mechanism": "A position is no longer closed seconds after its buy on the depth it was bought with.",
       "measure": "Trace fresh net quote, arm, raise, breach, unsent, signature and applied proceeds by lot.",
       "acceptance": "Unchanged per-lot cash, separate manual, mixed, incomplete, 25–200%, smaller, larger and losses.",
       "missing": "No matched phone run, complete causal clocks, fills, open-risk ledger or independent account reconciliation. Preserve unknowns. Crypto: No matching phone run for this tree, complete under-ten-second clocks or reconciled whole-account after-cost result. Unfilled or unknown stages stay in scope."
     },
     "net_equity": {
-      "mechanism": "Unchanged from 5.0.9770.",
+      "mechanism": "Unchanged from 5.0.9771.",
       "measure": "Reconcile after-cost start and end equity with open positions, transfers, frequency and drawdown.",
       "acceptance": "No reduced net equity or increased drawdown on an equal transfer-adjusted account window.",
       "missing": "No matched phone run, complete causal clocks, fills, open-risk ledger or independent account reconciliation. Preserve unknowns. Crypto: No matching phone run for this tree, complete under-ten-second clocks or reconciled whole-account after-cost result. Unfilled or unknown stages stay in scope."
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeliusSwapCandles7819.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradePlan7739.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/EducationSubLayerAI.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ModeSpecificExits.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -163,28 +158,24 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9767StopNotDelayedTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9768CoverageAndWakeTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9769SeenBeforeBoughtTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9771QuietCoinTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9771QuietCoinTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9773DepthCollapseTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9771QuietCoinTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeliusSwapCandles7819.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9771QuietCoinTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradePlan7739.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9771QuietCoinTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/EducationSubLayerAI.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9771QuietCoinTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ModeSpecificExits.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9773DepthCollapseTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "ca2f788cf98d479fe085a4ae33c3813603b2fc796c90f5b1d2376fdaedd9734e",
+    "tested_change": "e54997fb149e0d47f6026e2cf417510b15eb36994409d3a04457d935c7951ee6",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "Evidence: the owner's phone reports up to 5.0.9767 and the public minute candles before each buy made with no trade of the coin on file. 116 such buys; candles were found for 51 of them. Each coin was judged on its own candles with the age and minute rule as shipped. The line was chosen on these same coins, so it is not an out-of-sample result.",
-    "Coins past their first ten minutes that had traded in fewer than six of the last ten minutes, and wait now (result of the buy, %): 2akXpu -2.8, rushTu -6.5, Hnv13n -5.0, EMuNS9 -4.0, Q1vecE -3.2, HBoNJ5 -0.7, F4qNi7 -12.2, FKw3bY -19.2, JB2wez -0.9, 81LiD2 -12.3, E28eQF result not on file. The one winner that waits: 7vyEg5 +2.1.",
-    "Winners that go on, by minutes traded: HBo4vh +4.7 (8), 9pxxZh +29.1 (9), HQZKYH +15.4 (9), 5kzdAd +4.7 (10), EpFTb2 +12.4 (10), HhAzD3 +8.0 (10), 7bRLMF +8.6, 2dSSA3 +4.1, Depxqk +25.8, 4L5kLF +4.0, 6zzzG4 +10.3 (11 each). Too new for the rule and untouched: 5697cV +41.7, GBKUjF +32.6, E6RL8m +22.9, GX2CAf +20.1, 5f8DVe +4.5, 4Ry24R +57.1. Losers it does not stop, traded every minute: 8bYVQe -29.6, 2ZdKQh -21.4, B7k17i -16.5, efqTwk -15.7, 2CWbZQ -13.6, 8bKtTZ -9.8, 4zNvaR -6.7.",
-    "Pretend trades: a refused coin's shadow outcome was graded into every layer's accuracy at 0.4 weight, and UnifiedScorer reads that accuracy to weigh a live coin. It no longer does. Grades already saved on the phone keep what they were taught. Cortex itself has zero authority over live buys in the owner's screenshots, and that is unchanged.",
-    "Correction to 5.0.9770: of the coins it listed as bought with no trade on file, 2CFufW and 42cHUC did have trades on file (7 and 800).",
-    "Downside: a buy of an older coin with no trades on file can be signed up to 2 seconds later. A quiet coin that then runs is bought only once its buyers show, or missed. The reads use the turns 5.0.9770 already set aside. No profit is claimed."
+    "Evidence: the owner's phone capture of 5.0.9771, 28 December 2026, 56 finalised live lots read one by one. The rule closed exactly one of them: 2krFa5 (MOONSHOT), bought 01:13:04 phone time, sold 3.7 s later, -4.2 %, -0.0026 SOL. The last depth read before the buy was $1,157.",
+    "What 2krFa5 did next on its own tape, from the buy: -2 % at 3.5 min, +14 % at 11.7 min, +2 % at 18 min, +101 % at 25.7 min, +9 % at 40 min. Held on this bot's tight lock it could still have closed about flat; a wide trail closed +27 % to +47 % in replay at 10 s prints with 5.5 % cost. That replay is not a fill.",
+    "Unchanged live lots bought under the same lines, each closed by another rule: 5697cV +41.1, TfDzBa +19.3, Bg91dS +7.3, HW6Wvp 0.0, 44WKmV -2.1, 42cHUC -13.6, E4fR6Z -18.7, 2CFufW -21.8, DjoKmK -41.8, 7Pmm7V -49.9.",
+    "Downside: a thin coin that loses less than half its depth is no longer sold here and falls to its price stop or curve exit-safety. No profit is claimed."
   ]
 }
