@@ -90,6 +90,11 @@ object RaydiumSellRoute7311 {
         }
     }
 
+    /** One bounded quote before a Crypto buy. The target account need not exist yet. */
+    internal fun quoteExit9773(mint: String, rawAmount: Long, slippageBps: Int): JSONObject =
+        get("$COMPUTE_URL?inputMint=$mint&outputMint=${JupiterApi.SOL_MINT}" +
+            "&amount=$rawAmount&slippageBps=${slippageBps.coerceIn(50, 5_000)}&txVersion=V0", feeHttp)
+
     /** Build token -> SOL sell transaction(s). Throws with a named reason on any miss. */
     fun buildSell(wallet: SolanaWallet, mint: String, rawAmount: Long, slippageBps: Int): Built {
         require(rawAmount > 0L) { "raydium_sell_zero_amount" }

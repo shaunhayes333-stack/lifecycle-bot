@@ -625,8 +625,8 @@ object CanonicalEntryAuthority6551 {
      * proves the holding after an async verification-pending buy.
      *
      * Never guesses: confirmation is allowed only when exactly one dispatched,
-     * non-terminal LIVE CRYPTO_ALT intent matches either the canonical asset id
-     * or its symbol. Ambiguous/no-match recovery stays position-safe but leaves
+     * non-terminal LIVE CRYPTO_ALT intent matches the exact asset, allowing a
+     * Solana prefix. Symbols are diagnostic only. Ambiguous/no-match recovery leaves
      * the intent pending for its normal timeout/forensics.
      */
     internal fun confirmRecoveredCryptoOpen7803(
@@ -642,8 +642,7 @@ object CanonicalEntryAuthority6551 {
                 intentAssetClass6569(intent) == AssetClass.CRYPTO_ALT &&
                 intent.attemptId in dispatchedAttempts6569 &&
                 !terminalByAttempt6647.containsKey(intent.attemptId) &&
-                (intent.mint == assetId ||
-                    (cleanSymbol.isNotBlank() && intent.symbol.equals(cleanSymbol, true)))
+                com.lifecyclebot.perps.DynamicAltTokenRegistry.sameAsset8866(intent.mint, assetId)
         }.distinctBy { it.attemptId }
         if (matches.size != 1) {
             try {

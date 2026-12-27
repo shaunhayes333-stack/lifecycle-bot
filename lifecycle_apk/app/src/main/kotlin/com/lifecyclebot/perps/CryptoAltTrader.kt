@@ -789,6 +789,7 @@ object CryptoAltTrader {
                 }
                 if (positions.putIfAbsent(pos.id, pos) != null) return@forEach
                 if (pos.isSpot) spotPositions[pos.id] = pos else leveragePositions[pos.id] = pos
+                refreshCryptoHeat9773(pos.id)
                 // Only LIVE positions hold live wallet exposure: paper crypto books trade beside LIVE, and their paper sizes
                 // filled the live CryptoAlt cap (8480: every live crypto entry refused CRYPTO_LIVE_REFUSED_WALLET_LOCK_7977).
                 if (!pos.isPaper) com.lifecyclebot.engine.WalletPositionLock.recordOpen("CryptoAlt", pos.sizeSol)
@@ -876,6 +877,24 @@ object CryptoAltTrader {
         return draft.copy(entryPrice = cp.entryPriceUsd, sizeSol = cp.entryCostSol, openTime = cp.openedAtMs)
     }
 
+    // One entry per actual lot. A signal, refused order or ticker match never
+    // represents funds at risk. Serialize publication with the per-lot reducer.
+    private fun refreshCryptoHeat9773(id: String) {
+        try {
+            positions.compute(id) { _, pos ->
+                val key = "ALT_LOT_$id"
+                if (pos == null) PortfolioHeatAI.removePosition(key)
+                else PortfolioHeatAI.addPosition(id = key, symbol = pos.marketSymbol,
+                    market = "CRYPTO", sector = if (!pos.isDynamic) pos.market.emoji
+                        else strategyFromReasons7803(pos.reasons).takeUnless { it == "CRYPTO_NATIVE" }
+                            ?: "asset|${pos.canonicalAssetKey}",
+                    direction = pos.direction.name, paper9773 = pos.isPaper,
+                    sizeSol = pos.sizeSol, leverage = pos.leverage)
+                pos
+            }
+        } catch (_: Exception) {}
+    }
+
     /**
      * V5.0.7255 — canonical Crypto inventory must not disappear merely because
      * the optional CryptoAlt presentation JSON missed a write. Wallet recovery
@@ -924,6 +943,7 @@ object CryptoAltTrader {
                                     com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.Lifecycle.PARTIALLY_CLOSED)
                         } == true
                     }, create = { projected }, publishSecondary = { spotPositions[it.id] = it })) continue
+            refreshCryptoHeat9773(projected.id)
             added++
             try {
                 PipelineHealthCollector.labelInc("CRYPTO_CANONICAL_POSITION_PROJECTED_7255")
@@ -1438,6 +1458,7 @@ object CryptoAltTrader {
         if (!CryptoCloseOutcome9320.prune(positions, pos.id, owner,
                 sameLot = { it.openTime == pos.openTime && it.isPaper == pos.isPaper && it.canonicalAssetKey == pos.canonicalAssetKey },
                 removeSecondary = { spotPositions.remove(pos.id); leveragePositions.remove(pos.id) })) return false
+        refreshCryptoHeat9773(pos.id)
         liveCloseRetryAt8866.remove(pos.id)
         heldEval8866.remove(pos.id)
         tickFloorStrike7264.remove(pos.id)
@@ -2798,7 +2819,7 @@ object CryptoAltTrader {
 
                 analyzed++
 
-                val signal = analyzeAlt(market, data)
+                val signal = analyzeAlt(market, data, scanPaper7803)
                 if (!pass.current()) return
                 // V5.0.8910 — the majors playbook on the real hourly tape (MajorSetups8910): a fired setup is its own candidate,
                 // a named strategy with its own stop, target and hold, beside whatever the classic analyser found
@@ -2942,6 +2963,22 @@ object CryptoAltTrader {
 
         for ((signal, verdict) in v3Filtered) {
             if (!pass.current()) return
+            // Retain the ranked observations, including the original clock. Reject a
+            // proven static PAPER_ONLY route before it can evict a held position
+            // or run expensive sizing. Dynamic and live dispatch retain their checks.
+            if (scanPaper7803 && !LEVERAGE_VENUE_AVAILABLE_7183 &&
+                signal.direction == PerpsDirection.LONG && signal.market != PerpsMarket.DYN &&
+                signal.dynMint.isNullOrBlank() && signal.dynAssetKey.isNullOrBlank() &&
+                signal.dynChainId.isNullOrBlank() &&
+                CryptoUniverseRouteResolver.staticPaperOnly9773(signal.marketSymbol)) {
+                drop8135("STATIC_NO_REAL_ROUTE")
+                try {
+                    PipelineHealthCollector.labelInc("CRYPTO_ENTRY_REFUSED_NOT_REAL_TRADEABLE_7005_PAPER_ONLY")
+                    ForensicLogger.lifecycle("CRYPTO_ENTRY_REFUSED_NOT_REAL_TRADEABLE_7005",
+                        "symbol=${signal.marketSymbol} route=PAPER_ONLY mode=PAPER action=refuse_before_replacement")
+                } catch (_: Exception) {}
+                continue
+            }
             // A dynamic holding has market DYN. Checking only the static enum can
             // miss it on restart and even evict another lot for an occupied slot.
             val mint9769 = DynamicAltTokenRegistry.solanaMintOf8866(cryptoAssetKey(signal, true))
@@ -3009,15 +3046,6 @@ object CryptoAltTrader {
                     leverage = 1.0
                     ErrorLogger.info(TAG, "🪙 V4 META: leverage suppressed for ${signal.market.symbol}")
                 }
-                PortfolioHeatAI.addPosition(
-                    id       = "ALT_${signal.market.symbol}",
-                    symbol   = signal.market.symbol,
-                    market   = "CRYPTO",
-                    sector   = signal.market.emoji,
-                    direction= signal.direction.name,
-                    sizeSol  = getEffectiveBalance() * (DEFAULT_SIZE_PCT / 100) * fluidSizeMultiplier(signal.score, signal.confidence),
-                    leverage = leverage
-                )
             } catch (_: Exception) {}
 
             if (signal.direction == PerpsDirection.SHORT && useSpot) {
@@ -3053,7 +3081,7 @@ object CryptoAltTrader {
     // ANALYSIS — CryptoAltScannerAI embedded
     // ═══════════════════════════════════════════════════════════════════════════
 
-    private suspend fun analyzeAlt(market: PerpsMarket, data: PerpsMarketData): AltSignal? {
+    private suspend fun analyzeAlt(market: PerpsMarket, data: PerpsMarketData, paperStatic8832: Boolean): AltSignal? {
         val reasons    = mutableListOf<String>()
         val layerVotes = mutableMapOf<String, PerpsDirection>()
         var score      = 50
@@ -3280,7 +3308,6 @@ object CryptoAltTrader {
 
         // ── Layer 7: Fluid Learning (V5.9.1442 — isolated crypto brain) ──────
         try {
-            val paperStatic8832 = authoritativePaperMode7425()
             val progress = com.lifecyclebot.perps.crypto.brain.CryptoBrain.progressForMode8832(paperStatic8832)
             if (progress > 50) { confidence += 5; reasons.add("📚 Crypto Learning: $progress%") }
             val crossBoost = com.lifecyclebot.perps.crypto.brain.CryptoBrain.crossLearnedConfidence(confidence.toDouble(), paperStatic8832) - confidence
@@ -3324,8 +3351,8 @@ object CryptoAltTrader {
 
         // ── Layer 11: BehaviorAI — session sentiment (V5.9.1442 — isolated) ──
         try {
-            val bAdj    = com.lifecyclebot.perps.crypto.brain.CryptoBrain.scoreAdjustment()
-            val confMod = com.lifecyclebot.perps.crypto.brain.CryptoBrain.confidenceModifier()
+            val bAdj    = com.lifecyclebot.perps.crypto.brain.CryptoBrain.scoreAdjustment(paperStatic8832)
+            val confMod = com.lifecyclebot.perps.crypto.brain.CryptoBrain.confidenceModifier(paperStatic8832)
             if (bAdj != 0 || confMod != 0) {
                 score += bAdj; confidence += confMod
                 reasons.add("🧠 CryptoBrain: ${com.lifecyclebot.perps.crypto.brain.CryptoBrain.sentimentClassification()} (${if (bAdj >= 0) "+" else ""}$bAdj)")
@@ -3449,7 +3476,7 @@ object CryptoAltTrader {
             (techRsiForGate > 55.0 || techMacdBullish)
         val reversalSetup   = techRsiForGate < 30.0 && change > 0.0  // oversold bounce only
         val shortSetup      = techRsiForGate > 70.0 && change < 0.0  // overbought fade only
-        val paperLearningCandidate6562 = isPaperMode.get() && score >= 50 && confidence >= 40
+        val paperLearningCandidate6562 = isPaperMode.get() && score >= 50 && confidence >= 40 && paperStatic8832
         if (!strongLongSetup && !reversalSetup && !shortSetup && !paperLearningCandidate6562) {
             ErrorLogger.debug(TAG,
                 "🚫 MOMENTUM GATE: ${market.symbol} change=${"%.2f".format(change)}% RSI=${"%.0f".format(techRsiForGate)} MACD=${if (techMacdBullish) "BULL" else "NA"} — no directional edge")
@@ -4247,6 +4274,7 @@ object CryptoAltTrader {
         // setup may re-enter; ordinary repeated signals wait their turn while
         // resident hunters and universe rotation surface alternatives.
         val reentryKey7825 = cryptoAssetKey(signal, isSpot).trim()
+            .let { CryptoMintOccupancy9769.cooldownKey9773(it, paper7803) }
         val lastClose7825 = cryptoLastClosedAt7825[reentryKey7825] ?: 0L
         val reentryAge7825 = System.currentTimeMillis() - lastClose7825
         val escape7825 = signal.score >= CRYPTO_REENTRY_ESCAPE_SCORE_7825 &&
@@ -4808,7 +4836,17 @@ object CryptoAltTrader {
             }
             com.lifecyclebot.engine.truth.CanonicalEntryAuthority6551.markDispatch(canonicalCryptoIntent6565)
             val liveResult7434 = try {
-                executeLiveTradeAtSize(position.id, signal, isSpot, canonicalFinalSize6570, canonicalCryptoIntent6565)
+                executeLiveTradeAtSize(position.id, signal, isSpot, canonicalFinalSize6570, canonicalCryptoIntent6565) { mint ->
+                    // A detached route build can outlive a mode round trip, a stopped worker or its ticket.
+                    // Re-read this exact dispatch after the last quote, before each Solana signature.
+                    val ticket = canonicalCryptoIntent6565
+                    val authority = com.lifecyclebot.engine.truth.CanonicalEntryAuthority6551
+                    ticket.mode == "LIVE" && DynamicAltTokenRegistry.solanaMintOf8866(ticket.mint) == mint &&
+                        authority.findPending(ticket.mint, ticket.mode, ticket.candidateVersion) == ticket &&
+                        authority.isDispatchedNonTerminal7809(ticket.attemptId) &&
+                        com.lifecyclebot.engine.DecisionWindow9145.timeRefusal9562(ticket.createdAt, System.currentTimeMillis()) == null &&
+                        currentSignal9764()
+                }
             } catch (t: Throwable) {
                 com.lifecyclebot.engine.truth.CanonicalEntryAuthority6551.markFailed(
                     canonicalCryptoIntent6565,
@@ -4888,6 +4926,7 @@ object CryptoAltTrader {
         positions[position.id]         = position
         if (isSpot) spotPositions[position.id]     = position
         else        leveragePositions[position.id]  = position
+        refreshCryptoHeat9773(position.id)
         // V5.0.6583 §P0-11 — REMOVED DIRECT markOpenConfirmed CALL.
         // CanonicalEntryAuthority6551.markConfirmed above (paper: line 2441,
         // live: line 2457) already cascades to markOpenConfirmedFor6551 which
@@ -4899,7 +4938,8 @@ object CryptoAltTrader {
         // learning drift and preventing clean maturity/threshold adaptation. Fire
         // only after the paper debit or live execution has actually committed.
         try { com.lifecyclebot.perps.crypto.brain.CryptoBrain.onTradeStart() } catch (_: Throwable) {}
-        if (!position.isPaper) com.lifecyclebot.engine.WalletPositionLock.recordOpen("CryptoAlt", canonicalFinalSize6570)
+        // canonicalFinalSize6570 is the sealed request. Use the same confirmed cost as restore and recordClose.
+        if (!position.isPaper) com.lifecyclebot.engine.WalletPositionLock.recordOpen("CryptoAlt", position.sizeSol)
 
         // V5.9.320: After a successful LIVE leveraged open, look up the Flash.trade
         // position key so we can close it properly via the Flash close-position endpoint.
@@ -5034,12 +5074,13 @@ object CryptoAltTrader {
         signal: AltSignal,
         isSpot: Boolean,
         sizeSol: Double,
-        ticket7918: com.lifecyclebot.engine.ExecutableOpenGate.ExecutionIntent? = null,
+        ticket7918: com.lifecyclebot.engine.ExecutableOpenGate.ExecutionIntent,
+        currentCrypto9773: (String) -> Boolean,
     ): LiveCryptoOpenResult7434 {
         // V5.0.7318 — null = opened; otherwise the exact reason it was not.
         return try {
             // V5.0.7918 — Phase 0 seal: the dispatched order must fit its sealed ticket.
-            ticket7918?.let { t ->
+            ticket7918.let { t ->
                 MarketsLiveExecutor.ticketRefusal7914(t, sizeSol)?.let { why ->
                     try { PipelineHealthCollector.labelInc(why) } catch (_: Throwable) {}
                     return LiveCryptoOpenResult7434.Failed(why)
@@ -5113,6 +5154,7 @@ object CryptoAltTrader {
                 targetMint6493 = signal.dynMint,
                 targetChainId6544 = signal.dynChainId,
                 liquidityUsd6493 = exactAssetMetrics6493(signal).liquidityUsd,
+                currentCrypto9773 = currentCrypto9773,
             )
             when (outcome) {
                 is com.lifecyclebot.perps.crypto.CryptoUniverseExecutor.Outcome.Executed -> {
@@ -5472,10 +5514,21 @@ object CryptoAltTrader {
     private fun managesLot9764(paper: Boolean): Boolean =
         monitorJob.active() && RuntimeModeAuthority.isPaper() == paper
 
+    // Price-driven eviction runs before refresh. Use the same static source clock and spike
+    // bounds as the tick. A changed snapshot must be ranked again. Other close owners are independent.
+    internal fun staticEvictionAllowed9773(pos: AltPosition, current: AltPosition?, nowMs: Long): Boolean =
+        pos.isDynamic || (current === pos && pos.hasTrustedMark(nowMs) && pos.markAssetKey == pos.market.name &&
+            pos.markUpdatedAtMs > 0L && nowMs >= pos.markUpdatedAtMs && nowMs - pos.markUpdatedAtMs <= 30_000L &&
+            pos.currentPrice / pos.entryPrice in 0.1..10.0)
+
+    private fun evictionCurrent9773(pos: AltPosition, nowMs: Long = System.currentTimeMillis()): Boolean =
+        staticEvictionAllowed9773(pos, positions[pos.id], nowMs)
+
     private fun evictStagnantAndLosers() {
-        val now = System.currentTimeMillis()
         for ((id, pos) in positions.toMap()) {
             if (!managesLot9764(pos.isPaper)) continue
+            val now = System.currentTimeMillis()
+            if (!evictionCurrent9773(pos, now)) continue
             // A stale/mismatched DYN mark is a HOLD, never a zero-PnL exit.
             if (pos.isDynamic && !pos.hasTrustedMark(now)) continue
             val holdMs = now - pos.openTime
@@ -5490,7 +5543,7 @@ object CryptoAltTrader {
                     "🪙 🎯 PARTIAL_RUNG ${pos.market.symbol} @ +${"%.1f".format(ev8883.trailPeak)}% (rung ${ev8883.rungFired + 1}/${PARTIAL_LADDER_PCTS.size}, ${PARTIAL_LADDER_PCTS[ev8883.rungFired].toInt()}%)")
             }
             val why8883 = ev8883.reason ?: continue
-            if (!managesLot9764(pos.isPaper)) continue
+            if (!managesLot9764(pos.isPaper) || !evictionCurrent9773(pos)) continue
             closePosition(id, why8883)
             when (ev8883.kind) {
                 "FLUID_TRAIL" -> ErrorLogger.info(TAG, "🪙 🔒 FLUID_TRAIL ${pos.market.symbol} peak+${ev8883.trailPeak.toInt()}% → +${pnlPct.toInt()}%")
@@ -5512,6 +5565,7 @@ object CryptoAltTrader {
         val now = System.currentTimeMillis()
         val candidate = activeModePositions7256(positions.values)
             .filter { (now - it.openTime) >= 3 * 60 * 1000L }  // held at least 3 min
+            .filter { evictionCurrent9773(it, now) }
             .minByOrNull { it.getPnlPct() + (it.aiScore / 10.0) }
 
         if (candidate == null) return false
@@ -5529,6 +5583,7 @@ object CryptoAltTrader {
             if (!managesLot9764(candidate.isPaper) ||
                 (!candidate.isPaper && liveEntryRefusal9764() != null)) return false
             if (!pass.current()) return false
+            if (!evictionCurrent9773(candidate)) return false
             closePosition(candidate.id, reason)
             true
         } else false
@@ -5547,6 +5602,7 @@ object CryptoAltTrader {
         val candidate = activeModePositions7256(positions.values).asSequence()
             .filter { it.isPaper }
             .filter { now - it.openTime >= 3 * 60 * 1000L }
+            .filter { evictionCurrent9773(it, now) }
             .filter { it.getPnlPct() < 1.0 }
             .minByOrNull { it.getPnlPct() + (it.aiScore / 10.0) }
             ?: return false
@@ -5554,6 +5610,7 @@ object CryptoAltTrader {
         val incomingBeats = incomingScore >= candidate.aiScore + REPLACE_SCORE_MARGIN
         val losing = pnlPct <= -1.5
         if (!incomingBeats && !losing) return false
+        if (!evictionCurrent9773(candidate)) return false
         closePosition(
             candidate.id,
             "CRYPTO_UNIVERSE_EXPOSURE_ROTATION_7244 pnl=" + pnlPct.toInt() +
@@ -5756,6 +5813,7 @@ object CryptoAltTrader {
                 if (updated.isSpot) spotPositions[positionId] = updated else leveragePositions[positionId] = updated
             })
         if (!partial9320) return
+        refreshCryptoHeat9773(positionId)
         persistAltPositions()
         try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("CROSS_ASSET_PARTIAL_APPLIED_6566_CRYPTO") } catch (_: Throwable) {}
     }
@@ -5921,6 +5979,7 @@ object CryptoAltTrader {
         val closedOutcome9320 = CryptoCloseOutcome9320.consume(positions, positionId, pos.isPaper, canonicalClose9320,
             sameLot = { it.openTime == pos.openTime && it.isPaper == pos.isPaper && it.canonicalAssetKey == pos.canonicalAssetKey },
             removeSecondary = { spotPositions.remove(positionId); leveragePositions.remove(positionId) }) ?: return
+        refreshCryptoHeat9773(positionId)
         val paper = pos.isPaper
         val timestamp = System.currentTimeMillis()
         liveCloseRetryAt8866.remove(positionId)
@@ -6165,6 +6224,7 @@ object CryptoAltTrader {
         // one another. This feeds only the entry scheduling cooldown above.
         try {
             val closedKey7825 = pos.canonicalAssetKey.trim().ifBlank { pos.dynMint.orEmpty().trim() }
+                .let { CryptoMintOccupancy9769.cooldownKey9773(it, pos.isPaper) }
             if (closedKey7825.isNotBlank()) {
                 cryptoLastClosedAt7825[closedKey7825] = timestamp
                 if (cryptoLastClosedAt7825.size > 8_192) {
@@ -6184,8 +6244,6 @@ object CryptoAltTrader {
 
         // V5.9.401 — Sentience hook #4: cross-engine telegraph (ALTS).
         try { com.lifecyclebot.engine.SentienceHooks.recordEngineOutcome("ALTS", pnlSol, isWin) } catch (_: Exception) {}
-
-        try { PortfolioHeatAI.removePosition("ALT_${mktSym}") } catch (_: Exception) {}
 
         // ── BehaviorAI (V5.9.1442 — isolated crypto brain) ───────────────────
         try {

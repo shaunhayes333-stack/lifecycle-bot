@@ -278,6 +278,7 @@ object UniversalBridgeEngine {
         cryptoBuyImpactLimit8870: Double? = null,
         spotTicketSol9764: Double? = null,
         allowSpot9764: (() -> Boolean)? = null,
+        currentCrypto9773: ((String) -> Boolean)? = null,
     ): BridgeResult = withContext(Dispatchers.IO) {
 
         if (!sizeUsd.isFinite() || sizeUsd <= 0.0) return@withContext BridgeResult(
@@ -389,6 +390,7 @@ object UniversalBridgeEngine {
             cryptoBuyImpactLimit8870 = cryptoBuyImpactLimit8870,
             spotBuy9764 = spotTicketSol9764 != null,
             allowSpot9764 = allowSpot9764,
+            currentCrypto9773 = currentCrypto9773,
         ) ?: run {
             bridgesFailed.incrementAndGet()
             com.lifecyclebot.engine.execution.ExecutionStatusRegistry.stamp(
@@ -518,6 +520,7 @@ object UniversalBridgeEngine {
         cryptoBuyImpactLimit8870: Double? = null,
         spotBuy9764: Boolean = false,
         allowSpot9764: (() -> Boolean)? = null,
+        currentCrypto9773: ((String) -> Boolean)? = null,
     ): JupiterSwapMeasurement7673? = withContext(Dispatchers.IO) {
         // V5.0.7326 — the crypto / markets swap now runs the meme pipeline:
         // execution scope (our own backoff can't refuse it), a BINDING quote
@@ -527,7 +530,8 @@ object UniversalBridgeEngine {
         // at build time and sent with no Sender, no Jito.
         com.lifecyclebot.network.ExitHttpScope7314.run {
             if (cryptoBuyImpactLimit8870 != null) return@run executeCryptoBuySwap8870(
-                wallet, inputMint, outputMint, amountRaw, slippageBps, prevalidatedQuote7444, cryptoBuyImpactLimit8870)
+                wallet, inputMint, outputMint, amountRaw, slippageBps, prevalidatedQuote7444, cryptoBuyImpactLimit8870,
+                currentCrypto9773)
             var supplied7444 = prevalidatedQuote7444?.takeIf {
                 it.inputMint == inputMint && it.outputMint == outputMint &&
                     it.inAmount == amountRaw && it.outAmount > 0L
@@ -627,6 +631,7 @@ object UniversalBridgeEngine {
     private fun executeCryptoBuySwap8870(
         wallet: SolanaWallet, inputMint: String, outputMint: String, amountRaw: Long, slippageBps: Int,
         initialQuote: com.lifecyclebot.network.SwapQuote?, impactLimit: Double,
+        currentCrypto9773: ((String) -> Boolean)?,
     ): JupiterSwapMeasurement7673? = CryptoLiveQuoteBoundary8870.execute(
         request = CryptoLiveQuoteBoundary8870.Request(inputMint, outputMint, amountRaw, impactLimit),
         initialQuote = initialQuote,
@@ -664,6 +669,7 @@ object UniversalBridgeEngine {
             try { PipelineHealthCollector.labelInc(
                 if (built.senderCompatible) "BRIDGE_SWAP_SENDER_ENVELOPE_7326" else "BRIDGE_SWAP_NO_SENDER_ENVELOPE_7326")
             } catch (_: Throwable) {}
+            CryptoLiveQuoteBoundary8870.requireCurrent9773(outputMint, currentCrypto9773)
             val signature = try {
                 com.lifecyclebot.network.SignedTxLedger8085.intend(
                     com.lifecyclebot.network.SignedTxLedger8085.Intent(outputMint, "BUY", route = "CU_JUPITER"))

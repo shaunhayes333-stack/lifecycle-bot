@@ -33,6 +33,14 @@ internal class CryptoMintOccupancy9769 {
     }
 
     companion object {
+        // The same cooldown applies across scanner aliases, never across books.
+        fun cooldownKey9773(asset: String, paper: Boolean): String {
+            val key = asset.trim()
+            if (key.isBlank()) return ""
+            val exact = DynamicAltTokenRegistry.solanaMintOf8866(key) ?: key
+            return (if (paper) "PAPER:" else "LIVE:") + exact
+        }
+
         fun samePaperAsset(held: String, heldClass: AssetClass, incoming: String, incomingClass: AssetClass): Boolean =
             held == incoming || (heldClass == AssetClass.CRYPTO_ALT && incomingClass == AssetClass.CRYPTO_ALT &&
                 DynamicAltTokenRegistry.sameAsset8866(held, incoming))
