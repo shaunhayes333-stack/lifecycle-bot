@@ -5,6 +5,7 @@ import com.lifecyclebot.network.SharedHttpClient
 import com.lifecyclebot.engine.ErrorLogger
 import com.lifecyclebot.engine.WalletManager
 import com.lifecyclebot.engine.UniversalBridgeEngine
+import com.lifecyclebot.engine.AtomicSpotRoute9774
 import com.lifecyclebot.engine.CryptoBridgeReceipt9764
 import com.lifecyclebot.network.SignedTxLedger8085
 import com.lifecyclebot.network.JupiterApi
@@ -905,7 +906,9 @@ object MarketsLiveExecutor {
         return try {
             val built = com.lifecyclebot.network.RaydiumSellRoute7311.buildSell(wallet, inputMint, amountLamports, slippageBps.coerceAtLeast(300))
             // Only a single transaction can be attributed unambiguously to this sale.
-            if (built.transactions.size != 1 || built.outLamports <= 0L || WalletManager.getWallet()?.publicKeyB58 != walletAddress) return null
+            if (built.transactions.size != 1 || !AtomicSpotRoute9774.raydium(built.spotQuote9774, inputMint,
+                    outputMint, amountLamports, built.outLamports, slippageBps.coerceAtLeast(300)) ||
+                WalletManager.getWallet()?.publicKeyB58 != walletAddress) return null
             val sig = com.lifecyclebot.network.ExitHttpScope7314.run {
                 com.lifecyclebot.network.RaydiumSellRoute7311.sendBuilt(wallet, built, 200_000L, false, 0L, intent8085 = intent)
             }
@@ -944,20 +947,22 @@ object MarketsLiveExecutor {
                 val quote = try {
                     // V5.0.7326 — binding (taker) quote, in the execution scope.
                     com.lifecyclebot.network.ExitHttpScope7314.run {
-                        api.getQuoteWithTaker(
-                            inputMint = inputMint,
-                            outputMint = outputMint,
-                            amountRaw = amountLamports,
-                            slippageBps = slippageBps,
-                            taker = walletAddress,
-                        )
+                        api.spotQuote9774(inputMint, outputMint, amountLamports, slippageBps, 3.0) {
+                            api.getQuoteWithTaker(
+                                inputMint = inputMint,
+                                outputMint = outputMint,
+                                amountRaw = amountLamports,
+                                slippageBps = slippageBps,
+                                taker = walletAddress,
+                            )
+                        }
                     }
                 } catch (e: Exception) {
                     ErrorLogger.warn(TAG, "  Quote failed: ${e.message}")
                     return null
                 }
 
-                if (!CryptoBridgeReceipt9764.exactQuote(quote.raw, inputMint, outputMint, amountLamports, quote.outAmount)) {
+                if (!AtomicSpotRoute9774.exact(quote, inputMint, outputMint, amountLamports, 2_500)) {
                     ErrorLogger.warn(TAG, "  Quote does not match the requested sale")
                     return null
                 }
@@ -987,7 +992,7 @@ object MarketsLiveExecutor {
                 }
 
                 val execution = txResult.executionQuote8521 ?: return null
-                if (!CryptoBridgeReceipt9764.exactQuote(execution.raw, inputMint, outputMint, amountLamports, execution.outAmount) ||
+                if (!AtomicSpotRoute9774.exact(execution, inputMint, outputMint, amountLamports, 2_500) ||
                     !execution.priceImpactPct.isFinite() || execution.priceImpactPct > 3.0 ||
                     WalletManager.getWallet()?.publicKeyB58 != walletAddress) return null
                 // Step 3: Sign and send

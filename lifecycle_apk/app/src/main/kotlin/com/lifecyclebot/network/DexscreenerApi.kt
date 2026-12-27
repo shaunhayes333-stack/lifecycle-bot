@@ -116,6 +116,11 @@ class DexscreenerApi {
     internal fun freshLocalPair9756(timestamp: Long, now: Long): Boolean =
         timestamp > 0L && now - timestamp in 0L until CACHE_TTL_MS
 
+    /** Cache only. Crypto intake cannot schedule or consume a Meme provider turn. */
+    internal fun cachedSolanaPair9773(mint: String, nowMs: Long): PairInfo? =
+        pairCache["solana|$mint"]?.takeIf { freshLocalPair9756(it.timestamp, nowMs) }?.pair
+            ?.takeIf { freshLocalPair9756(it.candle.ts, nowMs) }
+
     /**
      * V5.0.9727 — P0-01: the read of a coin whose own tape is complete (OwnTape9727): created in front of us minutes ago and
      * its price a chain tick: every trade it ever had is on its own tape, so its first decision does not wait on this host

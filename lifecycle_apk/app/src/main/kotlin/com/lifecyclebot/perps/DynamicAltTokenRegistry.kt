@@ -561,6 +561,13 @@ object DynamicAltTokenRegistry {
         "PAXG"     to "GGisdTfU4QFtUEbuvUsxH5iMaGhLdXM3GTFqRa3KZPGH",
     )
 
+    /** Legacy display aliases are not executable identities, even after a price refresh. */
+    internal fun pinnedStaticMint9771(symbol: String): String? {
+        if (symbol == "AAVE" || symbol == "SHIB") return null
+        val mint = KNOWN_SOLANA_MINTS[symbol] ?: return null
+        return mint.takeIf { solanaMintOf8866(it) == mint }
+    }
+
     /** Call once at startup — seeds the 56 static PerpsMarket tokens immediately */
     fun seedStaticTokens() {
         PerpsMarket.values()
@@ -794,7 +801,9 @@ object DynamicAltTokenRegistry {
                     sells24h       = o.optInt("sells24h", 0),
                     change24hObservedAtMs8752 = o.optLong("change24hObservedAtMs8752", 0L),
                     txns24hObservedAtMs8752 = o.optLong("txns24hObservedAtMs8752", 0L),
-                    ageHours       = o.optDouble("ageHours", 0.0),
+                    // Old DEX/Gecko rows used 999 hours for an unknown pool age.
+                    ageHours       = o.optDouble("ageHours", 0.0)
+                        .takeUnless { it == 999.0 && o.optLong("pairCreatedAtMs", 0L) <= 0L } ?: 0.0,
                     source         = o.optString("source", "restored"),
                     isTrending     = o.optBoolean("isTrending", false),
                     trendingRank   = o.optInt("trendingRank", -1),
@@ -1084,6 +1093,44 @@ object DynamicAltTokenRegistry {
     fun getNewTokens(maxAgeHours: Double=24.0) = registry.values
         .filter { !it.isStatic && it.discoveryAgeHours6544 <= maxAgeHours }
         .sortedByDescending { it.opportunityScore6544 }
+
+    /**
+     * MarketSweep can put FDV in its cap column. Resolve handoffs from an existing
+     * base-pair observation before the established-coin filter runs.
+     */
+    internal fun observedHandoff9773(row: DynToken, pair: PairInfo, nowMs: Long): DynToken? {
+        if (row.isStatic || row.chainId != "solana" || row.tokenAddress != row.mint ||
+            solanaMintOf8866(row.mint) != row.mint || row.mcap > 0.0 ||
+            (row.source != "meme_watch_8789" && row.source != "market_hunt_7807")) return null
+        if (pair.chainId != "solana" || pair.baseTokenAddress != row.mint || pair.tokenAddress != row.mint ||
+            pair.pairAddress.isBlank() || (row.pairAddress.isNotBlank() && row.pairAddress != pair.pairAddress)) return null
+        val c = pair.candle
+        if (c.synthetic || !dex.freshLocalPair9756(c.ts, nowMs) || c.ts < row.priceObservedAtMs8372 ||
+            !(c.marketCap.isFinite() && c.marketCap > 0.0 && c.priceUsd.isFinite() && c.priceUsd > 0.0) ||
+            !pair.liquidity.isFinite() || pair.liquidity < 100_000.0 ||
+            !c.volume24h.isFinite() || c.volume24h < MIN_VOL_24H) return null
+        val created = pair.pairCreatedAt.takeIf { it in 1L..c.ts } ?: 0L
+        if (!establishedSolana8970((nowMs - created) / 60_000.0, c.marketCap, created > 0L)) return null
+        return mergePairObservation8870(row, pair, nowMs).copy(
+            pairCreatedAtMs = created, ageHours = 0.0, source = "dex_handoff_9773",
+        )
+    }
+
+    internal fun hydrateHandoffs9773(
+        rows: ConcurrentHashMap<String, DynToken>, now: Long,
+        cachedPair: (String, Long) -> PairInfo?,
+    ) {
+        for (row in rows.values) {
+            if (row.isStatic || row.mcap > 0.0 ||
+                (row.source != "meme_watch_8789" && row.source != "market_hunt_7807")) continue
+            val pair = cachedPair(row.mint, now) ?: continue
+            val observed = observedHandoff9773(row, pair, now) ?: continue
+            rows.computeIfPresent(row.canonicalIdentity6544) { _, current ->
+                if (current === row) observed else current
+            }
+        }
+    }
+
     /** Existing registry's blended queue: fresh, trending/boosted, changed, then established by opportunity strength.
      *
      *  V5.0.6588 §P0-5 — FRESH-DISCOVERY PRIORITY.
@@ -1095,17 +1142,20 @@ object DynamicAltTokenRegistry {
      *  then opportunityScore, then volume — every top-25 scan is guaranteed
      *  to include every currently-fresh token before falling through to
      *  established ranking. */
-    fun getBlendedOpportunityQueue6544(): List<DynToken> = registry.values.filter { (cryptoMayTrade8789(it.mint) || it.isStatic) && cryptoAsset8970(it) }.sortedWith(  // V5.0.8789 (was 8019); 8970: the crypto trader's own assets
-        compareByDescending<DynToken> { it.isFresh6544 }
-            // V5.0.7244 — preserve fresh-first discovery, but within each
-            // cohort spend scan slots on already-priced/routable evidence first.
-            // Unpriced discovery remains in the queue and is hydrated later.
-            .thenByDescending { it.price.isFinite() && it.price > 0.0 }
-            .thenByDescending { it.liquidityUsd.isFinite() && it.liquidityUsd > 0.0 }
-            .thenByDescending { it.opportunityScore6544 }
-            .thenByDescending { it.volume24h }
-            .thenByDescending { it.lastUpdatedMs }
-    )
+    fun getBlendedOpportunityQueue6544(): List<DynToken> {
+        hydrateHandoffs9773(registry, System.currentTimeMillis(), dex::cachedSolanaPair9773)
+        return registry.values.filter { (cryptoMayTrade8789(it.mint) || it.isStatic) && cryptoAsset8970(it) }.sortedWith(  // V5.0.8789 (was 8019); 8970: the crypto trader's own assets
+            compareByDescending<DynToken> { it.isFresh6544 }
+                // V5.0.7244 — preserve fresh-first discovery, but within each
+                // cohort spend scan slots on already-priced/routable evidence first.
+                // Unpriced discovery remains in the queue and is hydrated later.
+                .thenByDescending { it.price.isFinite() && it.price > 0.0 }
+                .thenByDescending { it.liquidityUsd.isFinite() && it.liquidityUsd > 0.0 }
+                .thenByDescending { it.opportunityScore6544 }
+                .thenByDescending { it.volume24h }
+                .thenByDescending { it.lastUpdatedMs }
+        )
+    }
     fun getTokensBySector(sector: String)      = registry.values.filter { it.sector.equals(sector, true) }.sortedByDescending { it.qualityScore }
     fun getStats()                             = "Total: ${registry.size} | Static: ${getStaticCount()} | Dynamic: ${getDynamicCount()} | Trending: ${getTrendingTokens().size} | Boosted: ${getBoostedTokens().size}"
 
@@ -1132,6 +1182,10 @@ object DynamicAltTokenRegistry {
         tok.priceChange24h.toBits(), tok.mcap.toBits(), tok.liquidityUsd.toBits(), tok.volume24h.toBits(),
         tok.buys24h, tok.sells24h, tok.source.trim().uppercase(), tok.isTrending, tok.isBoosted,
     ).joinToString("|")
+
+    /** A queued proposal can outlive its evaluation lease while the scanner refreshes prices. */
+    internal fun ownsEvaluation9774(tok: DynToken): Boolean =
+        evaluationInflight6615[tok.canonicalIdentity6544] == evaluationGeneration6615(tok)
 
     /** V5.0.6692 — terminalize the exact ownership generation without
      * reconstructing it from a newer mutable token row. This is the missing
@@ -2014,7 +2068,7 @@ object DynamicAltTokenRegistry {
             trendObservedAtMs8886 = if (pair.priceChangeH1.isFinite() || pair.priceChangeH6.isFinite()) pair.candle.ts else 0L,
             liquidityUsd = pair.liquidity, volume24h = pair.candle.volume24h,
             buys24h = pair.candle.buys24h, sells24h = pair.candle.sells24h,
-            ageHours = if (createdAt > 0L) ((System.currentTimeMillis() - createdAt).coerceAtLeast(0L) / 3_600_000.0) else 999.0,
+            ageHours = if (createdAt > 0L) ((System.currentTimeMillis() - createdAt).coerceAtLeast(0L) / 3_600_000.0) else 0.0,
             isBoosted = boosted, isTrending = trending, source = source,
             sector = inferSector(symbol),
         )
@@ -2137,7 +2191,7 @@ object DynamicAltTokenRegistry {
             val symbol = name.substringBefore('/').trim().uppercase().ifBlank { token.take(8).uppercase() }
             val createdAt = try { java.time.Instant.parse(attrs.optString("pool_created_at", "")).toEpochMilli()
                 .takeIf { it in 1L..nowMs } ?: 0L } catch (_: Throwable) { 0L }
-            val ageHours = if (createdAt > 0L) (nowMs - createdAt) / 3_600_000.0 else 999.0
+            val ageHours = if (createdAt > 0L) (nowMs - createdAt) / 3_600_000.0 else 0.0
             val transactions = attrs.optJSONObject("transactions")
             val tx24 = transactions?.optJSONObject("h24")
             val tx5 = transactions?.optJSONObject("m5")
@@ -2427,7 +2481,7 @@ object DynamicAltTokenRegistry {
         if (tok.isStatic) return true
         if (tok.chainId.isNotBlank() && !tok.chainId.equals("solana", ignoreCase = true)) return true
         if (inferSector(tok.symbol) == "Stablecoin") return true
-        val cap = if (tok.mcap > 0.0) tok.mcap else tok.fdv
+        val cap = tok.mcap
         val ageMin = tok.discoveryAgeHours6544 * 60.0
         return establishedSolana8970(ageMin, cap, tok.pairCreatedAtMs > 0L || tok.ageHours > 0.0)
     }

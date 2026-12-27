@@ -67,3 +67,20 @@ internal class CryptoWorker9764(
             if (id > 0L && running && loopActive && !stopping && ready) id else 0L
     }
 }
+
+/** Bind one pass to its original worker and paper/live book, even across a round trip.
+ * Only use read for observations. A submitted trade must always finish its receipt.
+ */
+internal class CryptoScan9769(
+    private val owner: CryptoWorker9764.Run,
+    private val epochNow: () -> Long,
+) {
+    val epoch = epochNow()
+    fun current(): Boolean = owner.current() && epoch == epochNow()
+
+    suspend inline fun <T : Any> read(fetch: () -> T): T? {
+        if (!current()) return null
+        val result = fetch()
+        return if (current()) result else null
+    }
+}

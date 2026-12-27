@@ -391,6 +391,8 @@ object QuantityInvariantAuthority6500 {
             try { PipelineHealthCollector.labelInc("RUNTIME_OPEN_SKIPPED_NOT_A_POSITION_7155") } catch (_: Throwable) {}
             return false
         }
+        // A sell may replace this immutable lot while the projection is being validated.
+        val owner9771 = if (pos.positionId.isBlank()) null else CanonicalPositionAuthority6441.getPosition(pos.positionId)
         val check = check(mint, pos)
         val quarantined6636 = isQuarantined(mint)
         if (!check.ok || quarantined6636) {
@@ -454,8 +456,19 @@ object QuantityInvariantAuthority6500 {
             } catch (_: Throwable) {}
             return false
         }
-        if (pos.positionId.isNotBlank() && LockedEntryMetrics6634.read6634(pos.positionId) == null) {
-            markInvariantBroken(mint, "LOCKED_ENTRY_MISSING_6636 positionId=${pos.positionId.take(24)}")
+        if (pos.positionId.isBlank()) return true // Earlier schemas passed the canonical mint and mode checks above.
+        return owner9771 != null && currentEntryLocked9771(owner9771)
+    }
+
+    /** The close publishes CLOSED before unlocking. Reject a stale read without quarantining the
+     * mint mid-settlement. Only a missing lock on the same validated open lot is a broken invariant. */
+    internal fun currentEntryLocked9771(pos: CanonicalPositionAuthority6441.Position): Boolean {
+        val locked = LockedEntryMetrics6634.read6634(pos.positionId)
+        if (CanonicalPositionAuthority6441.getPosition(pos.positionId) !== pos) return false
+        if (pos.lifecycle != CanonicalPositionAuthority6441.Lifecycle.OPEN &&
+            pos.lifecycle != CanonicalPositionAuthority6441.Lifecycle.PARTIALLY_CLOSED) return false
+        if (locked == null) {
+            markInvariantBroken(pos.mint, "LOCKED_ENTRY_MISSING_6636 positionId=${pos.positionId.take(24)}")
             try { PipelineHealthCollector.labelInc("RUNTIME_OPEN_REJECTED_LOCK_MISSING_6636") } catch (_: Throwable) {}
             return false
         }

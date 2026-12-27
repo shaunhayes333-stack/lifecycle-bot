@@ -12,6 +12,27 @@ internal object CryptoLiveQuoteBoundary8870 {
     data class Observation(val inputMint: String, val outputMint: String, val amountRaw: Long,
                            val outputRaw: Long, val observedAtMs: Long, val priceImpactPct: Double = Double.NaN)
 
+    /** Run last, after async quote/build/settings reads and before publishing a signing intent. */
+    fun requireCurrent9773(mint: String, current: ((String) -> Boolean)?) {
+        if (current?.invoke(mint) != true) throw Wait("CRYPTO_DISPATCH_CHANGED_9773")
+    }
+
+    /** A buy fallback must be independently sellable, including during Jupiter outages. No wallet or sell build. */
+    fun requireRaydiumExit9773(invalid: String?, mint: String, sol: String, spent: Long, bought: Long,
+                               quote: (Long) -> org.json.JSONObject) {
+        if (invalid == null || invalid.isNotEmpty() || mint.isBlank() || mint == sol || bought <= 0L || spent <= 0L)
+            throw Wait("RAYDIUM_BUY_ROUTE_UNPROVED_9773")
+        val response = try { quote(bought) }
+            catch (ce: java.util.concurrent.CancellationException) { throw ce }
+            catch (e: Exception) { throw Wait("RAYDIUM_EXIT_UNAVAILABLE_9773", e) }
+        val data = response.optJSONObject("data")
+        if (!response.optBoolean("success", false) || data == null || data.optString("inputMint") != mint ||
+            data.optString("outputMint") != sol || data.optString("inputAmount").toLongOrNull() != bought)
+            throw Wait("RAYDIUM_EXIT_MISMATCH_9773")
+        val returned = data.optString("outputAmount").toLongOrNull()
+        BuyRouteSafety8522.sellableRawRefusal9773(spent, bought, returned)?.let { throw Wait(it.first) }
+    }
+
     private fun validate(request: Request, observation: Observation) {
         require(request.inputMint == observation.inputMint && request.outputMint == observation.outputMint &&
             request.amountRaw > 0L && request.amountRaw == observation.amountRaw) { "CRYPTO_QUOTE_IDENTITY_OR_AMOUNT_MISMATCH_8870" }

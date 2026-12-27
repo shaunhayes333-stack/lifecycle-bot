@@ -23,6 +23,13 @@ import com.lifecyclebot.perps.PerpsMarket
  * are emitted as WARNING forensics with an exact diagnostic code.
  */
 object CryptoUniverseRouteResolver {
+    /** A static symbol has no chain or address for a round trip. A pinned mint
+     * or a configured exchange still needs a full ticket and route decision. */
+    internal fun staticPaperOnly9773(symbol: String): Boolean =
+        !CryptoExecutionRoute.PAPER_ONLY.isRealTradeable7005() &&
+            CryptoWrappedAssetMapper.resolveWrappedMint(symbol) == null &&
+            !CryptoCexAdapter.isConfigured()
+
 
     private const val TAG = "CryptoUniverseRouteResolver"
 

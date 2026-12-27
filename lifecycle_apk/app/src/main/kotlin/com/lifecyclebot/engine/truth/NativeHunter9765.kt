@@ -7,6 +7,10 @@ import java.nio.ByteOrder
 object NativeCore9765 {
     const val ABI = 9765
     external fun abi(): Int
+    /** Append-only methods, individually guarded if an older ABI-9765 library lacks the new exports. */
+    external fun cryptoRank9774(work: ByteBuffer, n: Int): Int
+    external fun cryptoRsi9774(work: ByteBuffer, n: Int, period: Int): Double
+    external fun cryptoMacd9774(work: ByteBuffer, n: Int): Int
     external fun hunterScore(model: ByteBuffer, work: ByteBuffer, n: Int, thrIdx: Int, lnCap: Double): Double
     /** The key as four little-endian longs: 1 on the ed25519 curve, 0 off it. */
     external fun onCurve(a: Long, b: Long, c: Long, d: Long): Int
@@ -95,7 +99,7 @@ internal object NativeHunter9765 {
         a.x.indices.all { java.lang.Double.doubleToLongBits(a.x[it]) == java.lang.Double.doubleToLongBits(b.x[it]) }
 
     @Synchronized fun line(): String = "nativeHunter9765{${if (mismatches > 0L) "KOTLIN_AFTER_MISMATCH" else if (!NativeCore9765.loaded()) "KOTLIN_NO_LIBRARY:${NativeCore9765.why}" else if (same >= PROVE_N) "RUST" else "PROVING $same/$PROVE_N"} " +
-        "computed=$served compared=$compared mismatches=$mismatches tooLong=$tooLong}"
+        "computed=$served compared=$compared mismatches=$mismatches tooLong=$tooLong} " + com.lifecyclebot.perps.NativeCrypto9774.line()
 
     @Synchronized internal fun resetForTest() { packedFor = null; packed = null; same = 0; served = 0; compared = 0; mismatches = 0; tooLong = 0 }
 }

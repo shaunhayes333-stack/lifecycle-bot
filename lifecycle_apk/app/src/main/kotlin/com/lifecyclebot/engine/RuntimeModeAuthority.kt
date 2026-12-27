@@ -57,9 +57,16 @@ object RuntimeModeAuthority {
 
     private fun mode(paper: Boolean): Mode = if (paper) Mode.PAPER else Mode.LIVE
 
+    // Registered only when the heat tracker is first used. Run after the
+    // atomic write, never from its retryable update function.
+    @Volatile internal var onHeatBookChanged9773: (() -> Unit)? = null
+    private fun notifyHeatBook9773(before: Mode, after: Mode) {
+        if (before != after) try { onHeatBookChanged9773?.invoke() } catch (_: Exception) {}
+    }
+
     /** Authoritative write. Called by ConfigStore.save() / BotService. */
     fun publishConfig(paperMode: Boolean, autoTrade: Boolean) {
-        state.updateAndGet {
+        val old = state.getAndUpdate {
             it.copy(
                 authority = mode(paperMode),
                 bookEpoch9553 = it.bookEpoch9553 + if (it.authority != mode(paperMode)) 1L else 0L,
@@ -67,6 +74,7 @@ object RuntimeModeAuthority {
                 updatedAtMs = System.currentTimeMillis(),
             )
         }
+        notifyHeatBook9773(old.authority, mode(paperMode))
     }
 
     fun publishUiMode(paperMode: Boolean) {
@@ -92,7 +100,7 @@ object RuntimeModeAuthority {
      */
     fun publishRuntimeStart(paperMode: Boolean, autoTrade: Boolean) {
         val m = mode(paperMode)
-        state.updateAndGet { previous ->
+        val old = state.getAndUpdate { previous ->
             Snapshot(
                 authority = m,
                 ui = m,
@@ -103,6 +111,7 @@ object RuntimeModeAuthority {
                 bookEpoch9553 = previous.bookEpoch9553 + 1L,
             )
         }
+        notifyHeatBook9773(old.authority, m)
     }
 
     fun current(): Snapshot = state.get()

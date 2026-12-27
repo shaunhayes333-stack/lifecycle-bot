@@ -655,11 +655,28 @@ class JupiterApi(
     /** Pure (V5.0.8062): a buy's widest slippage — its own tolerance, never above 500 bps (5%). */
     private fun buyMaxSlippageBps8062(requestedBps: Int): Int = requestedBps.coerceIn(50, 500)
 
+    /** Spot-only. Let binding orders win normally. If the venue fails early or the pool is too thin,
+     * ask Metis for a multi-hop exact-in order within the ORIGINAL deadline and verify the USDC legs.
+     * Neither an observation quote nor a signed submission can enter this fallback. */
+    internal fun spotQuote9774(input: String, target: String, raw: Long, slip: Int, maxImpact: Double,
+                               primary: () -> SwapQuote): SwapQuote {
+        check(!observationOnly7397)
+        val deadline = ExitQuoteBudget7863.leftMs9116() ?: QuoteHedge9116.DEADLINE_MS_9116
+        return com.lifecyclebot.engine.AtomicSpotRoute9774.select(input, target, raw, slip, maxImpact,
+            deadline, primary, retry = { left ->
+                val scope = ExitQuoteBudget7863.begin(budgetMs = left)
+                try {
+                    timedQuote8489 { getQuoteV6(input, target, raw, slip, usdcOnly9774 = true) }
+                } finally { scope.close() }
+            })
+    }
+
     private fun getQuoteV6(
         inputMint: String,
         outputMint: String,
         amountRaw: Long,
         slippageBps: Int,
+        usdcOnly9774: Boolean = false,
     ): SwapQuote {
         val startMs = System.currentTimeMillis()
 
@@ -680,7 +697,9 @@ class JupiterApi(
         val buy8062 = inputMint == SOL_MINT
         val widen1 = if (buy8062) buyMaxSlippageBps8062(slippageBps) else maxOf(slippageBps, 1500).coerceIn(50, 5000)
         val widen2 = if (buy8062) buyMaxSlippageBps8062(slippageBps) else maxOf(slippageBps, 2500).coerceIn(50, 8000)
-        val attempts = listOf(
+        val attempts = if (usdcOnly9774) listOf(
+            "slippageBps=$slippageBps&swapMode=ExactIn&onlyDirectRoutes=false&restrictIntermediateTokens=false&maxAccounts=$MAX_ROUTE_ACCOUNTS_8045",
+        ) else listOf(
             "slippageBps=${slippageBps.coerceIn(50, 2500)}&restrictIntermediateTokens=true&maxAccounts=$MAX_ROUTE_ACCOUNTS_8045",
             "slippageBps=$widen1&restrictIntermediateTokens=false&maxAccounts=$MAX_ROUTE_ACCOUNTS_8045",
             "slippageBps=$widen2&onlyDirectRoutes=true",

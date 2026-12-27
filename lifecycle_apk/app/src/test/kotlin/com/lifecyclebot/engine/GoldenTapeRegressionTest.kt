@@ -11813,7 +11813,7 @@ class GoldenTapeRegressionTest {
         val ct = java.io.File("src/main/kotlin/com/lifecyclebot/engine/AICrossTalk.kt").readText()
         assertTrue(ct.contains("insights.topBadPatterns.firstOrNull { patternAppliesToLane7329(it.signature, lane) }"))
         val ca = java.io.File("src/main/kotlin/com/lifecyclebot/perps/CryptoAltTrader.kt").readText()
-        assertTrue(ca.contains("maxOf(updated.highestPnlPct, updated.getPnlPct()) >= _tpImpliedPct * 1.5"))
+        assertTrue(ca.contains("maxOf(updated.highestPnlPct, tickPnl) >= _tpImpliedPct * 1.5"))
     }
 
     @Test

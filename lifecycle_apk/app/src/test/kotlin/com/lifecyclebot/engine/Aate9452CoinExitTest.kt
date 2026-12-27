@@ -77,7 +77,11 @@ class Aate9452CoinExitTest {
     @Test fun itIsWiredIntoEverySellDoorAndTheRapidMark() {
         val e = src("engine/Executor.kt")
         assertTrue(e.contains("if (!own9452 && (try { CoinExit9452.defer9452(ts, reason) } catch (_: Throwable) { null }) != null) {"))
-        assertTrue(e.contains("if (!CoinExit9452.ownReason9452(reason) && (try { CoinExit9452.defer9452(ts, reason) } catch (_: Throwable) { null }) != null) {"))
+        val owned = "try { CoinExit9452.stopOwned9773(ts, reason) } catch (_: Throwable) { CoinExit9452.ownReason9452(reason) }"
+        assertTrue(e.contains("val own9452 = $owned"))
+        assertTrue(e.contains("val own9773 = $owned"))
+        assertTrue(e.contains("if (!own9773 && try { LaunchWindow8379.defer8379(ts, reason) }"))
+        assertTrue(e.contains("if (!own9773 && (try { CoinExit9452.defer9452(ts, reason) } catch (_: Throwable) { null }) != null) {"))
         assertTrue(e.contains("if (try { CoinExit9452.partialHeld9452(ts, reason) } catch (_: Throwable) { false }) {"))
         val core = e.substringAfter("private fun requestSellCore7948(").substringBefore("val bypass7807 = protectiveEmergencyAdmit7807(ts, reason)")
         assertTrue(core.indexOf("CoinExit9452.defer9452(ts, reason)") in 0 until core.indexOf("LifecycleHold8065.defer8065(ts, reason)"))

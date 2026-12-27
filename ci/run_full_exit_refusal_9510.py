@@ -104,6 +104,13 @@ def main():
     sale_noted = '            com.lifecyclebot.engine.sell.SellExecutionLocks.noteSale9730(ts.mint, lease)\n'
     assert authority.count(sale_noted) == 1 and authority.count(lease_taken + sale_noted) == 1, 'The sale note moved'
     authority = authority.replace(sale_noted, '', 1)
+    # 9773 also recognises the latched scheduler stop owned by this position. Only
+    # normalise that exact edit. The request hash still pins its place and all other guards.
+    stop_owner = (
+        "        // V5.0.9773 — a stop CoinExit9452 owns (its own, or the latched scheduler stop it hands on) is held by no other exit's hold below.\n"
+        "        val own9452 = try { CoinExit9452.stopOwned9773(ts, reason) } catch (_: Throwable) { CoinExit9452.ownReason9452(reason) }\n")
+    assert authority.count(stop_owner) == 1, 'The position-owned stop check changed'
+    authority = authority.replace(stop_owner, '        val own9452 = CoinExit9452.ownReason9452(reason)\n', 1)
     assert hashlib.sha256(authority.encode()).hexdigest() == REQUEST_CORE_9509_SHA256, 'Request authority/order changed'
     for name in ['FullExitRefusal9510.kt', 'RungRefusal9134.kt']:
         put(name[:-3], read(name))

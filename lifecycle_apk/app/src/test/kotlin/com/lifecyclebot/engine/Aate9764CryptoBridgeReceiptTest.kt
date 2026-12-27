@@ -55,6 +55,20 @@ class Aate9764CryptoBridgeReceiptTest {
         assertEquals(0.000005, fill.feeSol, 0.0)
     }
 
+    @Test fun excessNativeDebitMustMatchOnlyTheSignedEnvelopeTip() {
+        fun tipped(extra: Long, tip: Long) = CryptoBridgeReceipt9764.buy(tx().apply {
+            getJSONObject("meta").getJSONArray("postBalances").put(0, 89995000L - extra)
+        }, owner, sig, mint, sol, 10_000_000L, sol, tip)
+        assertNull(tipped(10_000_000L, 0L))
+        assertNull(tipped(25_001L, 25_000L))
+        assertNull(tipped(24_999L, 25_000L))
+        assertNull(tipped(0L, -1L))
+        val fill = requireNotNull(tipped(25_000L, 25_000L))
+        assertEquals(0.010025, fill.principalSol, 0.0)
+        assertEquals(0.000005, fill.feeSol, 0.0)
+        assertEquals(0.010030, fill.principalSol + fill.feeSol, 1e-15)
+    }
+
     @Test fun newAccountRentDoesNotInflatePrincipal() {
         val json = tx()
         json.getJSONObject("meta").apply {
@@ -74,6 +88,17 @@ class Aate9764CryptoBridgeReceiptTest {
         assertNull(stable("12000000"))
         assertNull(stable("9500001"))
         assertEquals(2250000L, requireNotNull(stable("9500000")).raw)
+    }
+
+    @Test fun intermediateStableBalanceMustBeUnchangedForSolFundedEntryAndSolExit() {
+        for (post in listOf("11999999", "12000001")) {
+            assertNull(buy(tx(usdcPost = post)))
+            val sale = tx(pre = "9250000", post = "7000000", usdcPost = post).apply {
+                getJSONObject("meta").getJSONArray("postBalances").put(0, 110000000)
+            }
+            assertNull(CryptoBridgeReceipt9764.fullSale(sale, owner, sig, mint, 6, BigInteger.valueOf(2250000L)))
+        }
+        assertNull(buy(tx().apply { getJSONObject("meta").getJSONArray("postTokenBalances").remove(1) }))
     }
 
     @Test fun absentFailedUnrelatedOrMalformedMetadataRemainUnproved() {

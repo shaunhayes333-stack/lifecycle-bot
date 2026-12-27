@@ -27,18 +27,33 @@ internal object CryptoBridgeReceipt9764 {
         val ui: Double get() = java.math.BigDecimal.valueOf(raw).movePointLeft(decimals).toDouble()
     }
 
+    /** A stablecoin used inside an atomic route cannot change the owner's unrelated inventory.
+     * Reuse the owner-account decoder so a missing half of a balance row is never treated as zero. */
+    private fun unchangedStables(result: JSONObject, owner: String, sig: String, input: String, output: String): Boolean {
+        for (mint in listOf(UniversalBridgeEngine.USDC_MINT, UniversalBridgeEngine.USDT_MINT)) {
+            if (mint == input || mint == output) continue
+            val tx = TradeVerifier.parseTransactionForOwner(result, owner, mint, sig) ?: return false
+            if (tx.rawBefore != tx.rawAfter) return false
+        }
+        return true
+    }
+
     /** The meme verifier checks the signature, owner, mint, decimals and both sides of every token account. */
     fun buy(result: JSONObject?, owner: String, sig: String, target: String, source: String,
-            sourceRaw: Long, nativeSol: String): Fill? {
+            sourceRaw: Long, nativeSol: String, senderTipLamports: Long = 0L): Fill? {
         if (result == null || source == target || source.isBlank() || sourceRaw <= 0L) return null
         val tx = TradeVerifier.parseTransactionForOwner(result, owner, target, sig) ?: return null
-        if (tx.metaErr != null || !tx.postExisted) return null
+        if (tx.metaErr != null || !tx.postExisted || !unchangedStables(result, owner, sig, source, target)) return null
         val raw = tx.rawAfter - tx.rawBefore
         if (raw.signum() <= 0 || raw.bitLength() > 63) return null
         val principal = if (source == nativeSol) {
             val spent = TradeVerifier.buySolSpent7928(tx.solBefore, tx.solAfter, tx.ataRentLamports)
-            if (spent <= tx.feeLamports || spent - tx.feeLamports < sourceRaw) return null
-            (spent - tx.feeLamports) / 1e9
+            // Only the actual signed envelope can explain a debit beyond the exact-in ticket.
+            // Preserve the real wallet cost including that tip. The network fee is booked separately.
+            if (spent <= tx.feeLamports || senderTipLamports < 0L) return null
+            val principalAndTip = spent - tx.feeLamports
+            if (principalAndTip - senderTipLamports != sourceRaw) return null
+            principalAndTip / 1e9
         } else {
             val debit = TradeVerifier.parseTransactionForOwner(result, owner, source, sig) ?: return null
             if (debit.rawBefore - debit.rawAfter != BigInteger.valueOf(sourceRaw)) return null
@@ -53,7 +68,8 @@ internal object CryptoBridgeReceipt9764 {
         if (result == null || remainingRaw.signum() <= 0) return null
         val tx = TradeVerifier.parseTransactionForOwner(result, owner, mint, sig) ?: return null
         if (tx.metaErr != null || !tx.preExisted || tx.decimals != decimals ||
-            tx.rawBefore - tx.rawAfter != remainingRaw) return null
+            tx.rawBefore - tx.rawAfter != remainingRaw ||
+            !unchangedStables(result, owner, sig, mint, UniversalBridgeEngine.SOL_MINT)) return null
         val parsed = try { TxParseHelper.parseTransaction8090(owner, sig, result) } catch (_: Exception) { null }
         if (parsed == null || parsed.tokenDeltas[mint]?.rawDelta != remainingRaw.negate()) return null
         // SOL is the final asset of a spot exit. Refunded account rent is not profit.

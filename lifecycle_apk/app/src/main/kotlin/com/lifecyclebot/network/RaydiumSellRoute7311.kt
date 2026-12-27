@@ -55,7 +55,8 @@ object RaydiumSellRoute7311 {
 
     data class Built(val transactions: List<String>, val outLamports: Long, val cuPrice: Long,
                      val buyRoute8522: com.lifecyclebot.engine.BuyRouteSafety8522.Route? = null,
-                     val buyInputAmountRaw8870: Long = 0L)
+                     val buyInputAmountRaw8870: Long = 0L,
+                     val spotQuote9774: JSONObject? = null)
 
     private fun get(url: String, client: okhttp3.OkHttpClient = http): JSONObject {
         val req = Request.Builder().url(url).get().build()
@@ -85,10 +86,15 @@ object RaydiumSellRoute7311 {
     private fun transactionsFrom(buildJson: JSONObject): List<String> {
         if (!buildJson.optBoolean("success", false)) return emptyList()
         val arr = buildJson.optJSONArray("data") ?: return emptyList()
-        return (0 until arr.length()).mapNotNull { i ->
-            arr.optJSONObject(i)?.optString("transaction", "")?.takeIf { it.isNotBlank() }
+        return (0 until arr.length()).map { i ->
+            arr.optJSONObject(i)?.optString("transaction", "")?.takeIf { it.isNotBlank() } ?: return emptyList()
         }
     }
+
+    /** One bounded quote before a Crypto buy. The target account need not exist yet. */
+    internal fun quoteExit9773(mint: String, rawAmount: Long, slippageBps: Int): JSONObject =
+        get("$COMPUTE_URL?inputMint=$mint&outputMint=${JupiterApi.SOL_MINT}" +
+            "&amount=$rawAmount&slippageBps=${slippageBps.coerceIn(50, 5_000)}&txVersion=V0", feeHttp)
 
     /** Build token -> SOL sell transaction(s). Throws with a named reason on any miss. */
     fun buildSell(wallet: SolanaWallet, mint: String, rawAmount: Long, slippageBps: Int): Built {
@@ -123,7 +129,7 @@ object RaydiumSellRoute7311 {
                 "mint=${mint.take(10)} raw=$rawAmount outLamports=$outLamports txs=${txs.size} cuPrice=$cuPrice slipBps=$slippageBps",
             )
         } catch (_: Throwable) {}
-        return Built(txs, outLamports, cuPrice)
+        return Built(txs, outLamports, cuPrice, spotQuote9774 = quote)
     }
 
     /**
@@ -169,7 +175,7 @@ object RaydiumSellRoute7311 {
         } catch (_: Throwable) {}
         return Built(txs, outRaw, cuPrice,
             com.lifecyclebot.engine.BuyRouteSafety8522.raydium(quote, mint, quoteStarted8522),
-            quote.optJSONObject("data")?.optString("inputAmount", "")?.toLongOrNull() ?: 0L)
+            quote.optJSONObject("data")?.optString("inputAmount", "")?.toLongOrNull() ?: 0L, spotQuote9774 = quote)
     }
 
     /**

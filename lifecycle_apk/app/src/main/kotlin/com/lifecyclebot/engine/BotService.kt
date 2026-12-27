@@ -35267,7 +35267,7 @@ if (hotExitHandledSweep) {
             if (mark > w.CATASTROPHE_PCT_9774) false else {
                 val window = (nowMs - entryMs + w.ENTRY_SPAN_MS_9774).coerceIn(w.ENTRY_SPAN_MS_9774, 6L * 3_600_000L)
                 val trades = com.lifecyclebot.engine.truth.TradeTape8100.observedPrints8287(ts.mint, nowMs, window).orEmpty()
-                    .filter { !it.priceOnly }.map { w.Trade9774(it.atMs, it.priceSol) }
+                    .filter { !it.priceOnly }.map { com.lifecyclebot.engine.sell.OwnTradeWitness9774.Trade9774(it.atMs, it.priceSol) }
                 val own = w.ownMovePct9774(trades, entryMs, nowMs)
                 w.disputes9774(mark, own).also { denied ->
                     if (denied) try {

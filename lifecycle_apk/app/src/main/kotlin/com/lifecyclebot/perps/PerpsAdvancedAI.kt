@@ -237,7 +237,10 @@ object PerpsAdvancedAI {
         )
     }
     
-    private fun calculateRSI(prices: List<Double>, period: Int): Double {
+    private fun calculateRSI(prices: List<Double>, period: Int): Double =
+        NativeCrypto9774.rsi(prices, period) { referenceRsi9774(prices, period) }
+
+    internal fun referenceRsi9774(prices: List<Double>, period: Int): Double {
         // V5.9.68: require 2× the period of history so cold-start feeds
         // (freshly-connected BINANCE streams) don't immediately pin to 100
         // after a few ticks of one-directional drift. The downstream
@@ -317,7 +320,8 @@ object PerpsAdvancedAI {
         }
     }
 
-    private fun calculateMACD(prices: List<Double>): MacdSignal = macdSignal8926(prices)   // V5.0.8926
+    private fun calculateMACD(prices: List<Double>): MacdSignal =
+        NativeCrypto9774.macd(prices) { macdSignal8926(prices) }
 
     // V5.0.8926 — calculateEMA (one EMA value) is superseded by emaSeries8926, which the MACD signal line needs.
 

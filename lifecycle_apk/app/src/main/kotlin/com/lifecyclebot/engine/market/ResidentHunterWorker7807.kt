@@ -52,7 +52,7 @@ object ResidentHunterWorker7807 {
     /** Crypto desk overlays receive at most this many hunted rows per lane per sweep. */
     private const val CRYPTO_HANDOFF_PER_LANE_7807 = 4
 
-    /** Lanes the Crypto Universe desk (CryptoLaneDesk7391) can elect. CASHGEN folds into TREASURY there. */
+    /** Lanes the Crypto Universe desk (CryptoLaneDesk7391) can elect. CASHGEN and TREASURY have separate strategy books. */
     internal val CRYPTO_DESK_LANES_7807 = setOf(
         "CORE", "EXPRESS", "DIP_HUNTER", "TREASURY", "CASHGEN", "QUALITY", "BLUECHIP", "SHITCOIN", "MOONSHOT",
     )
@@ -185,7 +185,7 @@ object ResidentHunterWorker7807 {
         var n = 0
         for ((lane, rows) in picks) {
             if (lane !in CRYPTO_DESK_LANES_7807) continue
-            val deskLane = if (lane == "CASHGEN") "TREASURY" else lane
+            val deskLane = lane
             for (r in rows.take(CRYPTO_HANDOFF_PER_LANE_7807)) {
                 val admitted = try {
                     com.lifecyclebot.perps.DynamicAltTokenRegistry.ingestMarketHunt7807(
