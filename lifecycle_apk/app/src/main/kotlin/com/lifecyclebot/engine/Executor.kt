@@ -19622,6 +19622,7 @@ class Executor(
         if (zone9627 != null) {
             try { PipelineHealthCollector.labelInc("LIVE_BUY_REFUSED_${zone9627.substringBefore(':')}") } catch (_: Throwable) {}
             try { ForensicLogger.lifecycle("ENTRY_ZONE_REFUSED_9627", "symbol=${ts.symbol} mint=${ts.mint.take(10)} mcap=${ts.lastMcap.toInt()} liq=${ts.lastLiquidityUsd.toInt()} reason=$zone9627") } catch (_: Throwable) {}
+            lastLiveBuyStop8252[ts.mint] = zone9627   // V5.0.9758 — the ticket names this stop (was UNNAMED_8330)
             onLog("🛑 Entry zone: ${ts.symbol} mcap=\$${ts.lastMcap.toInt()} — $zone9627", ts.mint)
             return false
         }

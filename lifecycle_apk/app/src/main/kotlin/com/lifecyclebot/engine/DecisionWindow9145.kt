@@ -60,7 +60,10 @@ object DecisionWindow9145 {
         timeRefusal9562(createdAtMs, nowMs)?.let { return it }
         if (!(execPx.isFinite() && execPx > 0.0 && decisionPx.isFinite() && decisionPx > 0.0)) return MOVED_9145
         val impact = if (impactPct.isFinite()) impactPct.coerceIn(0.0, MAX_IMPACT_NETTED_PCT_9158) / 100.0 else 0.0
-        val move = execPx / (decisionPx * (1.0 + impact)) - 1.0
+        // V5.0.9758 — impact explains a price ABOVE the decision, up to that rise. Netted from a price that never rose it turned a
+        // quote 0.2 % under the decision into a fall past the band (Hu7o93, 27 Dec 18:26: approved 2.0174E-4, route 2.0130E-4).
+        val raw = execPx / decisionPx - 1.0
+        val move = if (raw > 0.0) maxOf(0.0, execPx / (decisionPx * (1.0 + impact)) - 1.0) else raw
         if (kotlin.math.abs(move) > BAND_FRAC_9145) return MOVED_9145
         return null
     }

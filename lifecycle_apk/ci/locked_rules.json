@@ -5854,7 +5854,7 @@
     },
     {
       "id": "R170_STALE_DECISION_IS_NOT_A_FAILED_COIN_9592",
-      "rule": "A BUY ended by DecisionWindow9145's age or price-band check clears its lease with no backoff and no failure counted, at most three times a minute per coin. Nothing is sent on the old decision; the 30 s and 2 % limits are unchanged; every other ending keeps its backoff.",
+      "rule": "A BUY ended by DecisionWindow9145's age or price-band check clears its lease with no backoff and no failure counted, at most three times a minute per coin. Nothing is sent on the old decision; the 30 s and 2 % limits are unchanged; every other ending keeps its backoff. Since 5.0.9758 a quote's own price impact explains only a price above the decision, up to that rise. A quote at or under the decision is measured as it is: within 2 % it is sent, beyond 2 % below it is not.",
       "owner": "Owner, 17 December: the late buy issue \"should be fixed by using either the probation lane, watching the coin or a relook or a combo of every thing\".",
       "evidence": "5.0.9568: 14 of the last 16 failed buys ended at this door or its neighbours; ExecutionAttemptLease backoff 5/15/45/300 s. Aate9592StaleDecisionTest.",
       "datamap": "## 5.0.9592. A stale buy decision is not a failed coin",
@@ -5874,6 +5874,10 @@
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/DecisionWindow9145.kt",
           "contains": "if (kotlin.math.abs(move) > BAND_FRAC_9145) return MOVED_9145"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/DecisionWindow9145.kt",
+          "contains": "val move = if (raw > 0.0) maxOf(0.0, execPx / (decisionPx * (1.0 + impact)) - 1.0) else raw"
         }
       ],
       "history": [
@@ -5882,6 +5886,12 @@
           "change": "New.",
           "datamap": "## 5.0.9592. A stale buy decision is not a failed coin",
           "approval": "Owner 17 December: “watching the coin or a relook or a combo of every thing”."
+        },
+        {
+          "version": "5.0.9758",
+          "change": "Since 5.0.9758 a quote's own price impact explains only a price above the decision, up to that rise. A quote at or under the decision is measured as it is: within 2 % it is sent, beyond 2 % below it is not.",
+          "datamap": "## 5.0.9758. A quote under its decision is not a fall, and a zone stop is named (R170, R180)",
+          "approval": "Owner, 27 December 2026: \"thete has to be more to this tho. this is just another stack of stupid fucking regressions that should never ever happen\" and \"not test fixes\"; standing word: \"you can modify anyrule that is costing money and good trades\"."
         }
       ]
     },
@@ -6398,7 +6408,7 @@
     },
     {
       "id": "R180_A_PATH_AWARE_GRADE_AND_ONE_POCKET_SIGNAL_9613",
-      "rule": "A coin's window is graded with its peak and low as well as its endpoint, uncapped, with both orders of the peak and low bounded (PathGrade9613); the frozen receipt stays beside it and no golden result moves. The off-pump pocket (R179) is one pure per-coin signal (PocketSignal9613) carried in the admission trace and counted by the final decision gate; it adds no veto and changes no stop, size, exit or order authority. A pocket is accepted only if tools/pocket_backtest.py shows pessimistic win of at least 50 % with positive EV overall and on every day of at least five coins.",
+      "rule": "A coin's window is graded with its peak and low as well as its endpoint, uncapped, with both orders of the peak and low bounded (PathGrade9613); the frozen receipt stays beside it and no golden result moves. The off-pump pocket (R179) is one pure per-coin signal (PocketSignal9613) carried in the admission trace and counted by the final decision gate; it adds no veto and changes no stop, size, exit or order authority. A pocket is accepted only if tools/pocket_backtest.py shows pessimistic win of at least 50 % with positive EV overall and on every day of at least five coins. Since 5.0.9758 a live buy stopped by the entry zone gives its reason to its ticket. What the zone refuses is unchanged.",
       "owner": "Owner, 18 December: \"the grading tools are wrong, so is the trade calculator. i keep saying theres a heap of wrong things and im ignored\"; \"use the actual full fucking memetrader to back test trades\"; \"build an advanced data tool inside the existing code using already existing components that csn accurately identify this pocket of coins, the right time to enter the coin , generate a reliable buy signal , a clean signal to the fdg to check before buy and a fully simulated back tested code that runs at 50% or better win rate with positive ev\"; \"you need to be smarter and look deeper on pumpfun\".",
       "evidence": "Grader. FrozenEdgeTarget9043.compute grades the endpoint of the one-hour window (pathKind SAMPLED_ENDPOINT_ONLY), floors a coin at the stop whether or not the path touched it, and caps a win at +400 %. On the 16-17 Dec edge rows (2,360 coins), 72 of the 163 coins that ran +100 % carry a label at or below zero, the 14 coins that ran +800 % carry a median label of +400 %, 11 labels sit on the cap while 26 coins peaked above +400 %, and the whole population reads win 14 % / EV -15.2 % on the frozen label against 16 % / -2.7 % path-aware (pessimistic). Signal data. In the 16,582 edge rows seven decision inputs are zero on every row (secondWave, namedBuyers30m, ladderProven, devRugger, expert, beta, hlReclaim), llmP is absent on every row, volatility, holderVel, volAccel and solChg1h are absent on 80-89 %, liquidity exceeds market cap on 800 rows, the price is at its own peak on 25 %, and the age is zero or negative on 3 %. The writers exist (LearnerColumns8798, LanePlaybook7907); whether each is rarely true or never wired is not established, and devKnownRugger reads false when the creator is unknown. Not fixed in this build. Pocket. On the union of both hours exports (5,781 coins, four days), first one-hour decision per coin, path-aware: off-pump, cap $10k to under $30k, pool $15k to under $50k: 72 coins, pessimistic win 62 % (optimistic 72 %), EV +41.3 % (optimistic +45.2 %), 14 ran +100 %, 3 ran +800 %, 17 touched the 15 % stop; per day 59 %, 63 %, 66 %, 50 % win, every day positive EV; 3 more coins in the same band are stale-reference and are listed, not counted. tools/pocket_backtest.py reproduces this and fails the gate for pump.fun mints (3,894 coins graded, win 12 % pessimistic, EV -3.8 %; 238 stale-reference coins listed, not counted). Pump.fun, looked at deeper. 32 of the 49 coins that ran +800 % are pump.fun mints. On the edge rows 11 pump.fun coins ran +800 % in a window (0.7 % of 1,686), their readings at that look were ordinary (cap $2.4k-$15k, pool under $6k, age under 5 minutes), 5 of the 11 and 14 of 18 that ran +300 % to +800 % touched the 15 % stop inside the same hour, and a search of 361 readings and their pairs found no rule at 50 % wins with positive EV on the second day; the best positive-EV leads were 20-30 % win, +3 to +9 % EV, 15 to 75 coins. Buying every fresh pump.fun launch with a 15 % stop, half at +50 % and the rest trailing grades between -3 % and +5 % EV depending on the unrecorded order of the low and the peak; wider stops grade worse. The exports record the window's endpoint, peak and low, not the path, so the order, and therefore a real pump.fun entry-timing backtest, cannot be settled from them.",
       "datamap": "## 5.0.9613. A path-aware grade and one pocket signal for the final gate (hours exports 15-18 Dec, coin by coin)",
@@ -6414,6 +6424,10 @@
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt",
           "contains": "FDG_POCKET_SIGNAL_9613_"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
+          "contains": "lastLiveBuyStop8252[ts.mint] = zone9627"
         }
       ],
       "history": [
@@ -6422,6 +6436,12 @@
           "change": "New.",
           "datamap": "## 5.0.9613. A path-aware grade and one pocket signal for the final gate (hours exports 15-18 Dec, coin by coin)",
           "approval": "Owner, 18 December: \"the grading tools are wrong, so is the trade calculator. i keep saying theres a heap of wrong things and im ignored\"; \"use the actual full fucking memetrader to back test trades\"; \"build an advanced data tool inside the existing code using already existing components that csn accurately identify this pocket of coins, the right time to enter the coin , generate a reliable buy signal , a clean signal to the fdg to check before buy and a fully simulated back tested code that runs at 50% or better win rate with positive ev\"; \"you need to be smarter and look deeper on pumpfun\"."
+        },
+        {
+          "version": "5.0.9758",
+          "change": "Since 5.0.9758 a live buy stopped by the entry zone gives its reason to its ticket. What the zone refuses is unchanged.",
+          "datamap": "## 5.0.9758. A quote under its decision is not a fall, and a zone stop is named (R170, R180)",
+          "approval": "Owner, 27 December 2026: \"thete has to be more to this tho. this is just another stack of stupid fucking regressions that should never ever happen\" and \"not test fixes\"; standing word: \"you can modify anyrule that is costing money and good trades\"."
         }
       ]
     },
