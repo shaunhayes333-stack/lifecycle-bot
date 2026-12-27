@@ -1,58 +1,57 @@
 {
-  "version": "5.0.9767",
-  "baseline": "8107231410034ea5d8f74944e94cb2c6d53cf2da",
+  "version": "5.0.9768",
+  "baseline": "743acb43b1269e225758517e105a573492839ad8",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "Approved buys were lost to a side pool on the route, to missing decimals and to slow lock reads, and one stop waited on a check that could not have refused it. Removing those waits lets the same decisions reach the chain. No profit is claimed.",
+  "hypothesis": "Coins on venues that were never read cannot be judged, coins crossing the floor can wait for a sweep, and paired reads were dropped while a rate loaded. Closing those three gaps gives the same gates more coins, sooner. No profit is claimed.",
   "authority": {
-    "entry": "No gate, floor, size or approval rule changes. A buy refused for one venue is asked once more without it; decimals come from the chain; a failed lock read is asked again sooner.",
-    "exit": "No stop line, profit lock or hold rule changes. A catastrophe sale skips the provider check only when the lot's best held price is under twice the mark, where the check could not refuse on any price the lot had seen.",
+    "entry": "No gate, floor, size or approval rule changes. More coins are found, and a crossing coin is judged at once instead of at the next sweep.",
+    "exit": "No stop, profit lock or hold rule changes.",
     "accounting": "No accounting rule changes."
   },
   "regression_risks": [
-    "A catastrophe sale on a false mark between 0 and 50 % below the lot's best held price is no longer checked with the providers. The stop's own venue and quote checks still run.",
-    "A coin that truly doubled past its best held price while its mark read low would now sell without the provider check.",
-    "The retried route may fill worse than the one refused. The impact, minimum-proceeds and price limits still apply.",
-    "Lock reads that fail are asked once more, which adds requests while providers are failing."
+    "More coins from more venues add work to intake and to the free index's request budget; the page read shares the existing Gecko limiter and runs off the launch batch.",
+    "A floor crossing takes a fast-lane slot it did not take before.",
+    "A paired read retried after its rate lands is filed at the retry time and can be up to 15 s old; a newer read always replaces it."
   ],
   "metrics": {
     "discovery": {
-      "mechanism": "Unchanged from 5.0.9766.",
+      "mechanism": "Unchanged from 5.0.9767.",
       "measure": "Original first-heard, source, pool, executed tape additions, missing and coalesced by full mint.",
       "acceptance": "No missing input or invented label. Unchanged requests and bounded retry windows.",
       "missing": "No matched phone run, complete causal clocks, fills, open-risk ledger or independent account reconciliation. Preserve unknowns. Crypto: No matching phone run for this tree, complete under-ten-second clocks or reconciled whole-account after-cost result. Unfilled or unknown stages stay in scope."
     },
     "buys": {
-      "mechanism": "Unchanged from 5.0.9766.",
+      "mechanism": "Unchanged from 5.0.9767.",
       "measure": "By mint and original clock compare native qualified, FDG receipt, signed call and actual confirmed position.",
       "acceptance": "Same per-candidate verdict, original stamps, grade, execution and safety outcome.",
       "missing": "No matched phone run, complete causal clocks, fills, open-risk ledger or independent account reconciliation. Preserve unknowns. Crypto: No matching phone run for this tree, complete under-ten-second clocks or reconciled whole-account after-cost result. Unfilled or unknown stages stay in scope."
     },
     "decision_delay": {
-      "mechanism": "Unchanged from 5.0.9766.",
+      "mechanism": "Unchanged from 5.0.9767.",
       "measure": "First heard to first lane and qualified verdict including never answered. Measure 5 s and strict <10 s.",
       "acceptance": "No regression per paired episode. Preserve the 5 s measure, require every original clock under 10 s.",
       "missing": "No matched phone run, complete causal clocks, fills, open-risk ledger or independent account reconciliation. Preserve unknowns. Crypto: No matching phone run for this tree, complete under-ten-second clocks or reconciled whole-account after-cost result. Unfilled or unknown stages stay in scope."
     },
     "buy_delay": {
-      "mechanism": "Unchanged from 5.0.9766.",
+      "mechanism": "Unchanged from 5.0.9767.",
       "measure": "Decision to call, send and confirmation by attempt including unsigned, expired, retry and unknown.",
       "acceptance": "Check 5 s and strict under 10 s including unknown, refused, retried, late and unfilled attempts.",
       "missing": "No matched phone run, complete causal clocks, fills, open-risk ledger or independent account reconciliation. Preserve unknowns. Crypto: No matching phone run for this tree, complete under-ten-second clocks or reconciled whole-account after-cost result. Unfilled or unknown stages stay in scope."
     },
     "speed": {
-      "mechanism": "Unchanged from 5.0.9766.",
+      "mechanism": "Unchanged from 5.0.9767.",
       "measure": "Compare CPU, allocation, GC, native abort and restart by PID on identical journal and device.",
       "acceptance": "No added per-mint registry or slower comparable CPU, waits, processing or GC.",
       "missing": "No matched phone run, complete causal clocks, fills, open-risk ledger or independent account reconciliation. Preserve unknowns. A matching ART restart trace and device GC comparison are still required. PID 13847 was aborted at nice -8 for the compiler. Crypto: No matching phone run for this tree, complete under-ten-second clocks or reconciled whole-account after-cost result. Unfilled or unknown stages stay in scope."
     },
     "profit_capture": {
-      "mechanism": "Unchanged from 5.0.9766.",
+      "mechanism": "Unchanged from 5.0.9767.",
       "measure": "Trace fresh net quote, arm, raise, breach, unsent, signature and applied proceeds by lot.",
       "acceptance": "Unchanged per-lot cash, separate manual, mixed, incomplete, 25–200%, smaller, larger and losses.",
       "missing": "No matched phone run, complete causal clocks, fills, open-risk ledger or independent account reconciliation. Preserve unknowns. Crypto: No matching phone run for this tree, complete under-ten-second clocks or reconciled whole-account after-cost result. Unfilled or unknown stages stay in scope."
     },
     "net_equity": {
-      "mechanism": "Unchanged from 5.0.9766.",
+      "mechanism": "Unchanged from 5.0.9767.",
       "measure": "Reconcile after-cost start and end equity with open positions, transfers, frequency and drawdown.",
       "acceptance": "No reduced net equity or increased drawdown on an equal transfer-adjusted account window.",
       "missing": "No matched phone run, complete causal clocks, fills, open-risk ledger or independent account reconciliation. Preserve unknowns. Crypto: No matching phone run for this tree, complete under-ten-second clocks or reconciled whole-account after-cost result. Unfilled or unknown stages stay in scope."
@@ -60,15 +59,12 @@
   },
   "sources": [
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BuyRouteSafety8522.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ExecutionAttemptLease.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PipelineHealthCollector.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RouteVenues9767.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/sell/ProtectiveExitHandoff9311.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/MintSupply8418.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PoolLock8895.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/JupiterApi.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/EstablishedIntake9273.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SolanaMarketScanner.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/VenuePages9768.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/FloorWatch8856.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/CurveTicks7968.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/PumpSwapTape8307.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -166,35 +162,32 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9767RouteVenueTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9767BuyDecimalsTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9767LockRereadTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9767StopNotDelayedTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9767StopNotDelayedTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9768CoverageAndWakeTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9767StopNotDelayedTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BuyRouteSafety8522.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9767RouteVenueTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ExecutionAttemptLease.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9767BuyDecimalsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9767BuyDecimalsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PipelineHealthCollector.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9767BuyDecimalsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RouteVenues9767.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9767RouteVenueTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/sell/ProtectiveExitHandoff9311.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9767StopNotDelayedTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/MintSupply8418.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9767BuyDecimalsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PoolLock8895.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9767LockRereadTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/JupiterApi.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9767RouteVenueTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9768CoverageAndWakeTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/EstablishedIntake9273.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9768CoverageAndWakeTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SolanaMarketScanner.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9768CoverageAndWakeTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/VenuePages9768.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9768CoverageAndWakeTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/FloorWatch8856.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9768CoverageAndWakeTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/CurveTicks7968.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9768CoverageAndWakeTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/PumpSwapTape8307.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9768CoverageAndWakeTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "259576fec3d83c2b5ea19f895d2c4428065b9285ba2de87b0d077f72c069d08e",
+    "tested_change": "42fdbe70cadc1f8b91a850dd974ba1e579ae60adf05a52b8efd0f6fbe7962b34",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "Evidence: the owner's 5.0.9763 pipeline report of 28 December 01:17 and trades export of 28 December 01:52, coin by coin. No entry rule, floor, size, stop line or profit lock changes.",
-    "HYP (DjoKmK, SHITCOIN): bought 01:43:47, stop decided 209.7 s later at -26.7 %, sell begun 3.6 s after that, filled at -40.8 %. On chain its curve fell in steps: -9.5 % at 201 s, -18.5 % at 205 s, -24.5 % at 208 s, -31 % at 211 s, -38 % at 217 s. The decision was a stop and the sale went out as a catastrophe, so the provider check that a catastrophe takes (up to 4 s) ran in between; the export has no per-stage clock, so the check is the best-fitting cause and not a measured one. That check can only refuse when a price is twice the mark. When the best price the lot ever saw is below that, it is no longer asked. Bg91dS, marked -97 % while its price stood, is far outside that and is still checked. Compared with before, a quicker sell would have met HYP near -31 to -38 %, not -40.8 %; the replay cannot fix the fill.",
-    "FORK (5aXKxK): a later approved buy (QUALITY, 01:13:50) ended because the quote went through a $414 side pool while its $21,784 pool was read fully locked. The buy is now held for one retry that asks the route without that venue. The same venue refused again ends the buy as before. The safety rule is unchanged.",
-    "2krFa5 and BxTE4r: approved MOONSHOT buys ended as PRE_BROADCAST_QUOTE_PRICE_UNAVAILABLE. The likely cause is the coin's decimals, which the chain read held and the buy path never copied to the coin. A live buy or top-up now reads them first. With no chain read the buy is still refused and the read is asked for; nothing is guessed.",
-    "EcoGPT (93Sspv) stood at LP proof pending while it ran to +1075 % by the phone's reading. On that phone 130 of 609 lock reads came back empty, and each held the next ask for 30 s. The first failure is now asked again after 5 s; a second in a row waits 30 s. What proves a lock is unchanged. Which read EcoGPT waited on was not kept, so this may not be what stopped it.",
-    "A buy the entry zone stops is now named in the failed live buys list, which keeps 32 rows instead of 16.",
-    "Seen and left alone: Hedwig sold at +8.4 % by its profit lock and reached +37 % 15 minutes later; PLAY sold at +6.7 % and traded at +5 to +6 % after; OpiumBird went from +12 % to -4.5 % within a second or two of its lock. One coin each way is not a case for changing the lock."
+    "Evidence: the owner's 5.0.9763 pipeline report of 28 December 01:17, the hours file of the same export, and 219 recorded live buys replayed one by one. Entry gates, floors, sizes, stops and profit locks are unchanged.",
+    "Solana coverage: the free pool index was read at page 1 of its new, trending and Meteora lists and pages 1 to 3 of its top list. One further page is now read per deep scan, in turn, from 27: LaunchLab, Bonk, Stonkfun, Bags, Moonshot, Moonit, Boop, Meteora DAMM and DBC, Raydium and Raydium CLMM, Orca, PumpSwap, Heaven and later new and trending pages. Asked on 27 December, LaunchLab, Stonkfun, Bags, Moonshot, Moonit, DAMM, Orca and Raydium listed 20 pools each; Heaven listed none, so it is asked again hourly but is not covered in practice.",
+    "Floor crossing: a coin reaching the floor watch's USD 5,000 mark was only seated for the next sweep. Of 23 crossings the slowest tenth waited over 43.7 s and one 250.1 s. The crossing now asks for the coin's full pass at once through the launch-print door. 329 of the coins counted as undecided were waiting under the owner's USD 2,000 floor; they stay in the count.",
+    "Paired coins: Bg91dS, a coin paired with another coin, was priced, bought and sold at +8.9 %. 1,928 account reads of coins paired with a pump.fun coin were dropped because the quote coin had no rate at that instant. The newest read of each coin now waits up to 15 s for the rate. A quote coin with no market anywhere still has no price, and its pairs stay unpriced.",
+    "Stops, tested and left alone. Against the 15 % stop, a 25 % stop did better on 2FJMuX, 8g7Bgs, 57t2zV, 7bRLMF, 2T7JCN, 6n6cTt, 56GLyL, s24Nkr, D5d2br, 5kMez1, GF3XUJ, CRcLjn, 6RmDL8, 7JmUG1, EQ1Rkn and BnXzsr, and worse on 5d9CSr, Af5awS, 7bRLMF, EjTveW, 9zcByR, 65WPNM, 7EU65h, Hmonn6, HH2qjV, GwZaMu, Gav85i, 3Fhbkk, 9x3Tp6, EfTC9D, A2yKG4, QsRnKw, 2WqJ35, 76rQ9e, 44oR3f, 7yV9Jz, 88t67P, CniBEF and yVbdSW. A stop that waits while buyers lead did better on 5 coins and worse on 10. No rule separated them before the sale.",
+    "Re-buying a coin sold in profit when it makes a new high: 84CcPq, GefgY4 and 9mzY9r gained 3 to 6 %; 8i51XN, 6DHFFG, FYoP8i, 6n6cTt, 5f8DVe and 8sjsGH lost 9 to 52 %. The ten-minute lockout stays."
   ]
 }

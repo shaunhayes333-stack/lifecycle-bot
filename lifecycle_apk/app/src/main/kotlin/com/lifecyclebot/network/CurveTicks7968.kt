@@ -327,13 +327,40 @@ object CurveTicks7968 {
     private val pairedUnpriced9106 = AtomicLong(0)
 
     /**
+     * V5.0.9768 §A_PAIRED_READ_WAITS_FOR_ITS_RATE — 27 Dec phone: 1,928 reads of coins paired with a pump.fun coin were dropped
+     * because the quote coin had no rate at that instant; the drop itself asked for the rate, and nothing came back to the read.
+     * The latest read of each coin waits [KEEP_MS] for it, the age limit a paired trade already has. A newer read replaces it.
+     */
+    internal class PairedReads9768 {
+        private val reads = LinkedHashMap<String, Pair<ByteArray, Long>>()
+        @Synchronized fun keep(mint: String, bytes: ByteArray, nowMs: Long) {
+            val first = reads.remove(mint)?.takeIf { it.first.contentEquals(bytes) }?.second ?: nowMs
+            if (reads.size >= CAP) reads.remove(reads.keys.first())
+            reads[mint] = bytes to first
+        }
+        @Synchronized fun drop(mint: String) { reads.remove(mint) }
+        @Synchronized fun due(nowMs: Long): List<Pair<String, ByteArray>> {
+            reads.entries.removeIf { nowMs - it.value.second !in 0L..KEEP_MS }
+            return reads.map { it.key to it.value.first }
+        }
+        companion object { const val KEEP_MS = 15_000L; const val CAP = 128 }
+    }
+    private val waitingPaired9768 = PairedReads9768()
+
+    /** PumpSwapTape8307.warmQuotes9726, after it asked for the rates in use. */
+    internal fun retryPaired9768(nowMs: Long) {
+        for ((mint, bytes) in waitingPaired9768.due(nowMs)) try { pairedTick9106(mint, bytes) } catch (_: Throwable) {}
+    }
+
+    /**
      * V5.0.9106 — one account tick of a paired curve: its reserves valued in SOL at the quote asset's decimals and chain
      * rate (QuoteTruth8952.lamportFactor9106), then the price tick and the reserve reading exactly as a SOL curve's. No
      * tick at all while the quote asset has no rate; the program tape carries the trades.
      */
     private fun pairedTick9106(mint: String, bytes: ByteArray) {
         val now = System.currentTimeMillis()
-        val f = QuoteTruth8952.lamportFactor9106(mint, now) ?: run { pairedUnpriced9106.incrementAndGet(); return }
+        val f = QuoteTruth8952.lamportFactor9106(mint, now) ?: run { pairedUnpriced9106.incrementAndGet(); waitingPaired9768.keep(mint, bytes, now); return }
+        waitingPaired9768.drop(mint)
         val raw = decode7968(bytes) ?: return
         val cur = decodeReserves8252(bytes) ?: return
         val px = raw.first * f

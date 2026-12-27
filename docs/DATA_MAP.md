@@ -12247,3 +12247,17 @@ EcoGPT (93Sspv) stood at LP proof pending while it ran to +1075 % by the phone's
 A buy the entry zone stops is now named in the failed live buys list, which keeps 32 rows instead of 16.
 
 Seen and left alone: Hedwig sold at +8.4 % by its profit lock and reached +37 % 15 minutes later; PLAY sold at +6.7 % and traded at +5 to +6 % after; OpiumBird went from +12 % to -4.5 % within a second or two of its lock. One coin each way is not a case for changing the lock.
+
+## 5.0.9768. Venues never read, crossings that waited, paired reads that were dropped
+
+Evidence: the owner's 5.0.9763 pipeline report of 28 December 01:17, the hours file of the same export, and 219 recorded live buys replayed one by one. Entry gates, floors, sizes, stops and profit locks are unchanged.
+
+Solana coverage: the free pool index was read at page 1 of its new, trending and Meteora lists and pages 1 to 3 of its top list. One further page is now read per deep scan, in turn, from 27: LaunchLab, Bonk, Stonkfun, Bags, Moonshot, Moonit, Boop, Meteora DAMM and DBC, Raydium and Raydium CLMM, Orca, PumpSwap, Heaven and later new and trending pages. Asked on 27 December, LaunchLab, Stonkfun, Bags, Moonshot, Moonit, DAMM, Orca and Raydium listed 20 pools each; Heaven listed none, so it is asked again hourly but is not covered in practice.
+
+Floor crossing: a coin reaching the floor watch's USD 5,000 mark was only seated for the next sweep. Of 23 crossings the slowest tenth waited over 43.7 s and one 250.1 s. The crossing now asks for the coin's full pass at once through the launch-print door. 329 of the coins counted as undecided were waiting under the owner's USD 2,000 floor; they stay in the count.
+
+Paired coins: Bg91dS, a coin paired with another coin, was priced, bought and sold at +8.9 %. 1,928 account reads of coins paired with a pump.fun coin were dropped because the quote coin had no rate at that instant. The newest read of each coin now waits up to 15 s for the rate. A quote coin with no market anywhere still has no price, and its pairs stay unpriced.
+
+Stops, tested and left alone. Against the 15 % stop, a 25 % stop did better on 2FJMuX, 8g7Bgs, 57t2zV, 7bRLMF, 2T7JCN, 6n6cTt, 56GLyL, s24Nkr, D5d2br, 5kMez1, GF3XUJ, CRcLjn, 6RmDL8, 7JmUG1, EQ1Rkn and BnXzsr, and worse on 5d9CSr, Af5awS, 7bRLMF, EjTveW, 9zcByR, 65WPNM, 7EU65h, Hmonn6, HH2qjV, GwZaMu, Gav85i, 3Fhbkk, 9x3Tp6, EfTC9D, A2yKG4, QsRnKw, 2WqJ35, 76rQ9e, 44oR3f, 7yV9Jz, 88t67P, CniBEF and yVbdSW. A stop that waits while buyers lead did better on 5 coins and worse on 10. No rule separated them before the sale.
+
+Re-buying a coin sold in profit when it makes a new high: 84CcPq, GefgY4 and 9mzY9r gained 3 to 6 %; 8i51XN, 6DHFFG, FYoP8i, 6n6cTt, 5f8DVe and 8sjsGH lost 9 to 52 %. The ten-minute lockout stays.

@@ -1953,6 +1953,7 @@ class SolanaMarketScanner(
                     // established Solana assets that Dex profile/boost endpoints miss.
                     // V5.0.8703 — Meteora's own keyless pool API, every rotation and off the Gecko budget (MeteoraPools8703).
                     deepScans += "scanMeteoraPools8703" to { scanMeteoraPools8703() }
+                    deepScans += "scanVenuePages9768" to { scanVenuePages9768() }
                     when (rot % 4) {
                         0 -> deepScans += "scanGeckoTrendingPools" to { scanGeckoTrendingPools() }
                         1 -> deepScans += "scanGeckoTopPoolsByVolume" to { scanGeckoTopPoolsByVolume() }
@@ -4317,14 +4318,27 @@ class SolanaMarketScanner(
         meteoraDirectFound8703 = found
     }
 
-    private suspend fun scanMeteoraPoolsViaGecko() {
+    /** V5.0.9768 — one page of a venue or list this scanner never read, in turn ([VenuePages9768]). */
+    private suspend fun scanVenuePages9768() {
+        val page = VenuePages9768.next9768(System.currentTimeMillis()) ?: return
+        val source = when {
+            page.startsWith("dexes/raydium") -> TokenSource.RAYDIUM_NEW_POOL
+            page.startsWith("dexes/meteora") -> TokenSource.METEORA_POOL
+            else -> TokenSource.DEX_TRENDING
+        }
+        VenuePages9768.answered9768(page, scanMeteoraPoolsViaGecko(page, source), System.currentTimeMillis())
+    }
+
+    /** Pools the page listed, or null when it could not be read. */
+    private suspend fun scanMeteoraPoolsViaGecko(page9768: String = "dexes/meteora/pools?page=1",
+                                                 source9768: TokenSource = TokenSource.METEORA_POOL): Int? {
         // Meteora is a distinct Solana DEX (DLMM pools) with a token set that
         // barely overlaps with Raydium/Pump.fun. This brings fresh variety to
         // the watchlist.
         try {
-            val url = "https://api.geckoterminal.com/api/v2/networks/solana/dexes/meteora/pools?page=1"
-            val body = getGecko(url) ?: return
-            val pools = JSONObject(body).optJSONArray("data") ?: return
+            val url = "https://api.geckoterminal.com/api/v2/networks/solana/$page9768"
+            val body = getGecko(url) ?: return null
+            val pools = JSONObject(body).optJSONArray("data") ?: return null
             var found = 0
             for (i in 0 until minOf(pools.length(), 40)) {
                 if (found >= 25) break
@@ -4363,7 +4377,7 @@ class SolanaMarketScanner(
                     mint = mint,
                     symbol = name.substringBefore("/").trim(),
                     name = name,
-                    source = TokenSource.METEORA_POOL,  // V5.0.8633 — GeckoTerminal Meteora pools (was RAYDIUM_NEW_POOL)
+                    source = source9768,  // V5.0.8633 — GeckoTerminal Meteora pools (was RAYDIUM_NEW_POOL); 9768: the page's own venue
                     liquidityUsd = liqUsd,
                     volumeH1 = volH1,
                     mcapUsd = mcap,
@@ -4378,14 +4392,16 @@ class SolanaMarketScanner(
                 if (passesFilter(token)) {
                     emitWithRugcheck(token)
                     found++
-                    onLog("🌊 Meteora: ${token.symbol} | age=${ScannerLearning.ageDisplay9465(ageHours)} | liq=\$${liqUsd.toInt()}")
+                    onLog("🌊 ${token.dexId.ifBlank { "Meteora" }}: ${token.symbol} | age=${ScannerLearning.ageDisplay9465(ageHours)} | liq=\$${liqUsd.toInt()}")
                 }
             }
-            if (found > 0) ErrorLogger.info("Scanner", "scanMeteoraPoolsViaGecko: found $found tokens")
+            if (found > 0) ErrorLogger.info("Scanner", "scanMeteoraPoolsViaGecko $page9768: found $found tokens")
+            return pools.length()
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            ErrorLogger.debug("Scanner", "scanMeteoraPoolsViaGecko error: ${e.message}")
+            ErrorLogger.debug("Scanner", "scanMeteoraPoolsViaGecko $page9768 error: ${e.message}")
+            return null
         }
     }
 
