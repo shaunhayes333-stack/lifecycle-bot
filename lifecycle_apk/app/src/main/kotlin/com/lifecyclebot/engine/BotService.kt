@@ -35213,7 +35213,8 @@ if (hotExitHandledSweep) {
         } catch (_: Throwable) { null }
         // V5.0.8327 — a mark from the coin's own chain state (curve account / PumpPortal trade / PumpSwap vault stream)
         // skips the blocking provider fan-out (up to 4 s before a catastrophe sell); the cached repair read still applies.
-        val fanout = if (StopFeed8327.chainMark8327(src)) null else try {
+        val fanout = if (StopFeed8327.chainMark8327(src) || !ProtectiveExitHandoff9311.worthAsking9767(askedMark.price,
+                ts.position.highestPrice, ts.position.entryPrice)) null else try {
             com.lifecyclebot.network.ParallelMarkFanout7088.resolve7088(listOf(ts.mint))[ts.mint]
         } catch (_: Throwable) { null }
         // A retry can arrive while a provider is blocked. Keep the newest actual

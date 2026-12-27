@@ -310,6 +310,20 @@ object MintSupply8418 {
         return s
     }
 
+    /**
+     * V5.0.9767 §A_BUY_READS_THE_DECIMALS_THE_CHAIN_GAVE — phone, 5.0.9763: approved MOONSHOT buys of 2krFa5 and BxTE4r ended as
+     * PRE_BROADCAST_QUOTE_PRICE_UNAVAILABLE. A quote has no price without the coin's decimals; this record held them from the
+     * mint-account read and nothing on the buy path copied them to the row. Null when no chain read exists: never guessed, and asked for.
+     */
+    fun decimalsForBuy9767(ts: com.lifecyclebot.data.TokenState): Int? {
+        try { stamp8418(ts) } catch (_: Throwable) {}
+        ts.tokenMap.decimals?.takeIf { it in 0..18 }?.let { return it }
+        val proven = try { MintDecimalsAuthority6392.get(ts.mint) } catch (_: Throwable) { null }?.takeIf { it in 0..18 }
+        if (proven != null) ts.tokenMap.decimals = proven
+        else try { OnChainSupplyAuthority7075.requestAsync7075(ts.mint) } catch (_: Throwable) {}
+        return proven
+    }
+
     private fun trim8418() {
         try { held.entries.sortedBy { it.value.observedAtMs }.take(MAX_MINTS_8418 / 10).forEach { held.remove(it.key) } } catch (_: Throwable) {}
     }

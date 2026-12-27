@@ -12231,3 +12231,19 @@ The memory meter charges a borrowed clock thread to the lane that used it (5.0.9
 An approved live buy whose safety proof was still on its way at signing is held for its retry, as one deferred at the pre-trade check already was; the signing step names its stop with a LIVE_BUY_DEFERRED prefix the retry list did not read, so the ticket was ended. Phone: one MOONSHOT ticket on 5.0.9756, one QUALITY ticket on 5.0.9763. The same 4 holds and 90 s apply and the same checks run again; no proof is skipped, and every aborted, refused or exhausted stop still ends the ticket.
 
 Kept from 5.0.9763 (owner, 27 December 2026: "bro there is some seriously good changes showing!!!! preserve them"). Closed live lots on that build's phone report, 14 minutes: 5697cV +40.9 %, 4wDAvK +19.5 %, 7zkB5M +12.2 %, 6zzzG4 +9.7 % (sold by the owner), 7vyEg5 +1.6 %, HW6Wvp +0.0 %, 2krFa5 -4.1 %, HmCxqp -5.3 %, 9GC5eq -16.1 %. The buy and sell code, the entry zone, the admission and the exits were compared line by line with that build: only pattern compilation, two method splits, and the changes named here differ.
+
+## 5.0.9767. Approved buys and a stop that waited for nothing
+
+Evidence: the owner's 5.0.9763 pipeline report of 28 December 01:17 and trades export of 28 December 01:52, coin by coin. No entry rule, floor, size, stop line or profit lock changes.
+
+HYP (DjoKmK, SHITCOIN): bought 01:43:47, stop decided 209.7 s later at -26.7 %, sell begun 3.6 s after that, filled at -40.8 %. On chain its curve fell in steps: -9.5 % at 201 s, -18.5 % at 205 s, -24.5 % at 208 s, -31 % at 211 s, -38 % at 217 s. The decision was a stop and the sale went out as a catastrophe, so the provider check that a catastrophe takes (up to 4 s) ran in between; the export has no per-stage clock, so the check is the best-fitting cause and not a measured one. That check can only refuse when a price is twice the mark. When the best price the lot ever saw is below that, it is no longer asked. Bg91dS, marked -97 % while its price stood, is far outside that and is still checked. Compared with before, a quicker sell would have met HYP near -31 to -38 %, not -40.8 %; the replay cannot fix the fill.
+
+FORK (5aXKxK): a later approved buy (QUALITY, 01:13:50) ended because the quote went through a $414 side pool while its $21,784 pool was read fully locked. The buy is now held for one retry that asks the route without that venue. The same venue refused again ends the buy as before. The safety rule is unchanged.
+
+2krFa5 and BxTE4r: approved MOONSHOT buys ended as PRE_BROADCAST_QUOTE_PRICE_UNAVAILABLE. The likely cause is the coin's decimals, which the chain read held and the buy path never copied to the coin. A live buy or top-up now reads them first. With no chain read the buy is still refused and the read is asked for; nothing is guessed.
+
+EcoGPT (93Sspv) stood at LP proof pending while it ran to +1075 % by the phone's reading. On that phone 130 of 609 lock reads came back empty, and each held the next ask for 30 s. The first failure is now asked again after 5 s; a second in a row waits 30 s. What proves a lock is unchanged. Which read EcoGPT waited on was not kept, so this may not be what stopped it.
+
+A buy the entry zone stops is now named in the failed live buys list, which keeps 32 rows instead of 16.
+
+Seen and left alone: Hedwig sold at +8.4 % by its profit lock and reached +37 % 15 minutes later; PLAY sold at +6.7 % and traded at +5 to +6 % after; OpiumBird went from +12 % to -4.5 % within a second or two of its lock. One coin each way is not a case for changing the lock.

@@ -55,12 +55,26 @@ internal class ProtectiveExitHandoff9311 {
     fun release(flight: Flight) { flights.remove(flight.key, flight) }
 
     companion object {
+        private const val CONTRADICTION_RATIO_9767 = 2.0
+
+        /**
+         * V5.0.9767 §A_CHECK_THAT_CANNOT_CHANGE_THE_ANSWER_IS_ONLY_DELAY — HYP (DjoKmK), 28 Dec, 5.0.9763: its stop was decided
+         * 209.7 s into the hold at -26.7 %, worsened to a catastrophe while the worker prepared, and waited 3.6 s before the sell
+         * began; it filled at -40.8 %. The provider check can only refuse when a price is [CONTRADICTION_RATIO_9767] times the
+         * mark. When the best price this lot ever saw is below that, no price it has traded at could refuse it, so the providers
+         * are not asked. A lost or absurd mark (Bg91dS, -97 % on a coin still at its price) is far outside it and is still checked.
+         */
+        fun worthAsking9767(markPrice: Double, highestHeldPrice: Double, entryPrice: Double): Boolean {
+            val best = maxOf(highestHeldPrice.takeIf { it.isFinite() } ?: 0.0, entryPrice.takeIf { it.isFinite() } ?: 0.0)
+            return !(markPrice.isFinite() && markPrice > 0.0 && best > 0.0 && best / markPrice < CONTRADICTION_RATIO_9767)
+        }
+
         /** A pre-collapse, future-dated or contested price cannot refute today's stop. */
         fun contradicts(mark: Mark, triggerAtMs: Long, price: Double?, observedAtMs: Long,
                         nowMs: Long, contested: Boolean = false): Boolean =
             !contested && mark.price.isFinite() && mark.price > 0.0 && price != null &&
                 price.isFinite() && price > 0.0 && observedAtMs > 0L &&
                 observedAtMs >= maxOf(triggerAtMs, mark.observedAtMs) &&
-                nowMs - observedAtMs in 0L..30_000L && price / mark.price >= 2.0
+                nowMs - observedAtMs in 0L..30_000L && price / mark.price >= CONTRADICTION_RATIO_9767
     }
 }

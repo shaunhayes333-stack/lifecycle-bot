@@ -485,6 +485,22 @@ object PoolLock8895 {
         return true
     }
 
+    // V5.0.9767 §A_FAILED_READ_IS_NOT_AN_ANSWER — phone, 5.0.9763: 130 of 609 lock reads came back empty and each held the pool's
+    // next ask for the full 30 s an ANSWER earns, while the coin stood at "LP proof pending" (EcoGPT 93Sspv, +1075 %, stopped there).
+    // The first failure is asked again after [FAILED_REREAD_MS_9767]; a second in a row waits the usual 30 s. What proves a lock is unchanged.
+    internal const val FAILED_REREAD_MS_9767 = 5_000L
+    private val failedOnce9767: MutableSet<String> = ConcurrentHashMap.newKeySet()
+
+    internal fun unread9767(pool: String, nowMs: Long = System.currentTimeMillis()) {
+        rpcFailed.incrementAndGet()
+        if (failedOnce9767.size > 4_000) failedOnce9767.clear()
+        if (failedOnce9767.add(pool)) lastAsk[pool] = nowMs - REREAD_MS_8895 + FAILED_REREAD_MS_9767
+        else failedOnce9767.remove(pool)
+    }
+
+    internal fun failedOnceForTest9767(pool: String): Boolean = failedOnce9767.contains(pool)
+    internal fun askableForTest9767(mint: String, pool: String, nowMs: Long): Boolean = askable(mint, pool, nowMs)
+
     internal fun readableAccount(owner: String, data: ByteArray?): Boolean =
         owner.isNotBlank() && data != null && data.isNotEmpty()
 
@@ -539,12 +555,12 @@ object PoolLock8895 {
     private fun read8895(mint: String, pool: String) {
         asked.incrementAndGet()
         val res = rpc("getAccountInfo", JSONArray().put(pool).put(JSONObject().put("encoding", "base64").put("commitment", "confirmed")))
-            ?: run { rpcFailed.incrementAndGet(); return }
+            ?: run { unread9767(pool); return }
         val v = res.optJSONObject("value")
         val owner = v?.optString("owner").orEmpty()
         val data = OnChainDepth8038.accountData8418(v)
         // A missing account or unusable payload tells us nothing about the venue.
-        if (!readableAccount(owner, data)) { rpcFailed.incrementAndGet(); return }
+        if (!readableAccount(owner, data)) { unread9767(pool); return }
         val now = System.currentTimeMillis()
         when (owner) {
             DAMM_V2_PROGRAM_8895 -> {
@@ -578,27 +594,27 @@ object PoolLock8895 {
     private fun readDlmm(mint: String, pool: String, activationType: Int) {
         val clock = rpc("getAccountInfo", JSONArray().put(CLOCK_SYSVAR_8895).put(JSONObject().put("encoding", "base64").put("commitment", "confirmed")))
             ?.optJSONObject("value")?.let { OnChainDepth8038.accountData8418(it) }
-        if (clock == null || clock.size < 40) { rpcFailed.incrementAndGet(); return }
+        if (clock == null || clock.size < 40) { unread9767(pool); return }
         val minPoint = minReleasePoint8895(activationType, u64Clamp8895(clock, 0), u64Clamp8895(clock, 32))
         val filters = JSONArray()
             .put(JSONObject().put("memcmp", JSONObject().put("offset", 0).put("bytes", discBase58(DLMM_POSITION_DISC_8895))))
             .put(JSONObject().put("memcmp", JSONObject().put("offset", 8).put("bytes", pool)))
         // first the bins and the lock of every position (88 bytes each), which also counts them
         val head = gpa(JSONObject().put("encoding", "base64").put("commitment", "confirmed").put("withContext", true)
-            .put("filters", filters).put("dataSlice", JSONObject().put("offset", 7912).put("length", 88))) ?: run { rpcFailed.incrementAndGet(); return }
+            .put("filters", filters).put("dataSlice", JSONObject().put("offset", 7912).put("length", 88))) ?: run { unread9767(pool); return }
         val now = System.currentTimeMillis()
         if (head.length() > MAX_POSITIONS_8895) { tooMany.incrementAndGet(); other(pool, now); return }
         if (head.length() == 0) { store(Lock8895(mint, pool, VENUE_DLMM_8895, 0.0, now, "no positions")); return }
         val lockedFlags = (0 until head.length()).mapNotNull { i ->
             OnChainDepth8038.accountData8418(head.optJSONObject(i)?.optJSONObject("account"))?.takeIf { it.size >= 88 }?.let { u64Clamp8895(it, 80) > minPoint }
         }
-        if (lockedFlags.size != head.length()) { rpcFailed.incrementAndGet(); return }
+        if (lockedFlags.size != head.length()) { unread9767(pool); return }
         if (lockedFlags.none { it }) { store(Lock8895(mint, pool, VENUE_DLMM_8895, 0.0, now, "positions=${head.length()} locked=0")); return }
         // some positions are locked: the shares decide how much of every bin is
         val full = gpa(JSONObject().put("encoding", "base64").put("commitment", "confirmed").put("withContext", true).put("filters", filters))
-            ?: run { rpcFailed.incrementAndGet(); return }
+            ?: run { unread9767(pool); return }
         val positions = (0 until full.length()).mapNotNull { i -> dlmmPosition8895(pool, OnChainDepth8038.accountData8418(full.optJSONObject(i)?.optJSONObject("account"))) }
-        if (positions.size != full.length()) { rpcFailed.incrementAndGet(); return }
+        if (positions.size != full.length()) { unread9767(pool); return }
         val pct = dlmmLockedPct8895(positions, minPoint) ?: 0.0
         store(Lock8895(mint, pool, VENUE_DLMM_8895, pct, System.currentTimeMillis(), "positions=${positions.size} locked=${positions.count { it.lockReleasePoint > minPoint }}"))
     }
@@ -839,7 +855,7 @@ object PoolLock8895 {
     /** V5.0.8925 — a DAMM v2 pool under 70 % permanently locked: its positions' permanent and vesting locks, past the hold. */
     private fun readDammVesting8925(mint: String, pool: String, poolData: ByteArray, permanentPct: Double) {
         val type = dammActivationType8925(poolData) ?: run { store(Lock8895(mint, pool, VENUE_DAMM_V2_8895, permanentPct, System.currentTimeMillis(), "permanent/liquidity")); return }
-        val (slot, unixS) = clock8925() ?: run { rpcFailed.incrementAndGet(); return }
+        val (slot, unixS) = clock8925() ?: run { unread9767(pool); return }
         val point = minReleasePoint8895(type, slot, unixS)
         val nowMs = System.currentTimeMillis()
         val cached = schedules8925[pool]?.takeIf { nowMs - it.atMs in 0L until SCHEDULE_CACHE_MS_8925 }
@@ -849,7 +865,7 @@ object PoolLock8895 {
                 .put(JSONObject().put("memcmp", JSONObject().put("offset", 0).put("bytes", discBase58(DAMM_V2_POSITION_DISC_8925))))
                 .put(JSONObject().put("memcmp", JSONObject().put("offset", 8).put("bytes", pool)))
             val rows = gpa(DAMM_V2_PROGRAM_8895, JSONObject().put("encoding", "base64").put("commitment", "confirmed").put("filters", filters))
-                ?: run { rpcFailed.incrementAndGet(); return }
+                ?: run { unread9767(pool); return }
             if (rows.length() > MAX_POSITIONS_8895) {
                 tooMany.incrementAndGet()
                 store(Lock8895(mint, pool, VENUE_DAMM_V2_8895, permanentPct, System.currentTimeMillis(), "permanent/liquidity positions>${MAX_POSITIONS_8895}"))
@@ -859,7 +875,7 @@ object PoolLock8895 {
                 val r = rows.optJSONObject(i) ?: return@mapNotNull null
                 dammPosition8925(pool, r.optString("pubkey"), OnChainDepth8038.accountData8418(r.optJSONObject("account")))
             }
-            if (positions.size != rows.length()) { rpcFailed.incrementAndGet(); return }
+            if (positions.size != rows.length()) { unread9767(pool); return }
             // a position whose vested liquidity its own schedule does not explain has external Vesting accounts: read those
             val external = HashMap<String, List<Vesting8925>>()
             for (p in positions.filter { pp -> pp.vested > (pp.inner?.let { remaining8925(it) } ?: BigInteger.ZERO) }.take(MAX_EXTERNAL_VESTING_READS_8925)) {
@@ -884,26 +900,26 @@ object PoolLock8895 {
         val cached = cpmmLocked8925[pool]?.takeIf { it.lpMint == lpMint && nowMs - it.atMs in 0L until SCHEDULE_CACHE_MS_8925 }
         val lockedUnits = cached?.burnedPlusVault ?: run {
             val supply = rpc("getAccountInfo", JSONArray().put(lpMint).put(JSONObject().put("encoding", "base64").put("commitment", "confirmed")))
-                ?.optJSONObject("value")?.let { mintSupply8925(OnChainDepth8038.accountData8418(it)) } ?: run { rpcFailed.incrementAndGet(); return }
+                ?.optJSONObject("value")?.let { mintSupply8925(OnChainDepth8038.accountData8418(it)) } ?: run { unread9767(pool); return }
             val largest = rpc("getTokenLargestAccounts", JSONArray().put(lpMint).put(JSONObject().put("commitment", "confirmed")))
-                ?.optJSONArray("value") ?: run { rpcFailed.incrementAndGet(); return }
+                ?.optJSONArray("value") ?: run { unread9767(pool); return }
             val addrs = JSONArray(); for (i in 0 until largest.length()) largest.optJSONObject(i)?.optString("address")?.takeIf { it.isNotBlank() }?.let { addrs.put(it) }
             var vault = BigInteger.ZERO
             if (addrs.length() > 0) {
                 val accts = rpc("getMultipleAccounts", JSONArray().put(addrs).put(JSONObject().put("encoding", "base64").put("commitment", "confirmed")))
-                    ?.optJSONArray("value") ?: run { rpcFailed.incrementAndGet(); return }
+                    ?.optJSONArray("value") ?: run { unread9767(pool); return }
                 for (i in 0 until accts.length()) {
                     val (m, owner, amount) = tokenAccount8925(accts.optJSONObject(i)?.let { OnChainDepth8038.accountData8418(it) }) ?: continue
                     if (m == lpMint && owner == CPMM_LOCK_AUTH_8925) vault = vault.add(amount)
                 }
             }
-            if (supply > lpSupply || vault > supply) { rpcFailed.incrementAndGet(); return }
+            if (supply > lpSupply || vault > supply) { unread9767(pool); return }
             lpSupply.subtract(supply).add(vault).also { cpmmLocked8925[pool] = CpmmLocked8925(nowMs, lpMint, it) }
         }
         // burned and locked LP only ever grow; fresh lp_supply carries every later deposit, so a cached amount is a lower bound
         val pct = if (lpSupply.signum() <= 0 || lockedUnits > lpSupply) null
             else lockedUnits.multiply(BigInteger.valueOf(10_000L)).divide(lpSupply).toDouble() / 100.0
-        if (pct == null) { rpcFailed.incrementAndGet(); return }
+        if (pct == null) { unread9767(pool); return }
         store(Lock8895(mint, pool, VENUE_CPMM_8925, pct, System.currentTimeMillis(), "burned+burnAndEarn/lp_supply"))
     }
 
@@ -911,20 +927,20 @@ object PoolLock8895 {
     private fun readAmmV4_8926(mint: String, pool: String, data: ByteArray?) {
         val (lpMint, lpAmount) = ammV4Pool8926(mint, data) ?: run { other(pool, System.currentTimeMillis()); return }
         val supply = rpc("getAccountInfo", JSONArray().put(lpMint).put(JSONObject().put("encoding", "base64").put("commitment", "confirmed")))
-            ?.optJSONObject("value")?.let { mintSupply8925(OnChainDepth8038.accountData8418(it)) } ?: run { rpcFailed.incrementAndGet(); return }
-        val pct = cpmmLockedPct8925(lpAmount, supply, BigInteger.ZERO) ?: run { rpcFailed.incrementAndGet(); return }
+            ?.optJSONObject("value")?.let { mintSupply8925(OnChainDepth8038.accountData8418(it)) } ?: run { unread9767(pool); return }
+        val pct = cpmmLockedPct8925(lpAmount, supply, BigInteger.ZERO) ?: run { unread9767(pool); return }
         store(Lock8895(mint, pool, VENUE_AMM_V4_8926, pct, System.currentTimeMillis(), "burned/lp_amount"))
     }
 
     /** Read both supplies at one RPC context; an intervening withdrawal must not look like a direct LP burn. */
     private fun readPumpSwap8937(mint: String, pool: String, data: ByteArray?) {
         val (lpMint, _) = pumpSwapPool8937(mint, data) ?: run { other(pool, System.currentTimeMillis()); return }
-        if (pumpSwapLpMint9302(pool) != lpMint) { rpcFailed.incrementAndGet(); return }
+        if (pumpSwapLpMint9302(pool) != lpMint) { unread9767(pool); return }
         val result = rpc("getMultipleAccounts", JSONArray().put(JSONArray().put(pool).put(lpMint))
             .put(JSONObject().put("encoding", "base64").put("commitment", "confirmed")))
-            ?: run { rpcFailed.incrementAndGet(); return }
+            ?: run { unread9767(pool); return }
         val lock = pumpSwapLockFromResult9302(mint, pool, lpMint, result, System.currentTimeMillis())
-            ?: run { rpcFailed.incrementAndGet(); return }
+            ?: run { unread9767(pool); return }
         store(lock)
     }
 
@@ -945,20 +961,20 @@ object PoolLock8895 {
             .put(JSONObject().put("dataSize", if (whirlpool) ConcentratedLock9032.WHIRLPOOL_POSITION_SIZE_9032 else ConcentratedLock9032.CLMM_POSITION_SIZE_9032))
             .put(at(if (whirlpool) 8 else 41, pool))
         val head = gpa(program, cfg(positionFilters, if (whirlpool) ConcentratedLock9032.WHIRLPOOL_POSITION_SLICE_AT_9032 else ConcentratedLock9032.CLMM_POSITION_SLICE_AT_9032,
-            ConcentratedLock9032.POSITION_SLICE_LEN_9032)) ?: run { rpcFailed.incrementAndGet(); return }
+            ConcentratedLock9032.POSITION_SLICE_LEN_9032)) ?: run { unread9767(pool); return }
         if (head.length() > ConcentratedLock9032.MAX_POSITIONS_9032) { tooMany.incrementAndGet(); other(pool, now); return }
         val positions = (0 until head.length()).mapNotNull { i ->
             val o = head.optJSONObject(i) ?: return@mapNotNull null
             val slice = OnChainDepth8038.accountData8418(o.optJSONObject("account"))
             if (whirlpool) ConcentratedLock9032.whirlpoolPosition9032(o.optString("pubkey"), slice) else ConcentratedLock9032.clmmPosition9032(o.optString("pubkey"), slice)
         }
-        if (positions.size != head.length()) { rpcFailed.incrementAndGet(); return }
+        if (positions.size != head.length()) { unread9767(pool); return }
         if (positions.none { it.liquidity.signum() > 0 }) { store(Lock8895(mint, pool, venue, 0.0, now, "no positions with liquidity")); return }
         // the lock records of this pool: Orca's LockConfig (whirlpool @72, position @8); Raydium's lock program (poolId @41, positionId @73)
         val lockRows = if (whirlpool)
             gpa(program, cfg(JSONArray().put(JSONObject().put("dataSize", ConcentratedLock9032.WHIRLPOOL_LOCK_SIZE_9032)).put(at(72, pool)), 8, 32))
         else gpa(ConcentratedLock9032.CLMM_LOCK_PROGRAM_9032, cfg(JSONArray().put(at(41, pool)), 73, 32))
-        if (lockRows == null) { rpcFailed.incrementAndGet(); return }
+        if (lockRows == null) { unread9767(pool); return }
         val locked = (0 until lockRows.length()).mapNotNull { i ->
             OnChainDepth8038.accountData8418(lockRows.optJSONObject(i)?.optJSONObject("account"))?.let { key(it, 0) }
         }.toSet()
@@ -982,6 +998,7 @@ object PoolLock8895 {
 
     private fun store(l: Lock8895) {
         val before = locks.put(l.pool, l)
+        failedOnce9767.remove(l.pool)
         val state = if (l.lockedPct >= MIN_LOCKED_PCT_8895) "LOCKED" else "UNLOCKED"
         // V5.0.8937 — a lock newly proven re-makes the coin's safety report on its next pass, so a provider's lower figure for
         // this pool stops standing as the report's LP lock (TokenSafetyChecker reads the proof); a re-read of a held lock does not
@@ -994,7 +1011,7 @@ object PoolLock8895 {
         try { PipelineHealthCollector.labelInc("POOL_LOCK_8895_${l.venue}_$state") } catch (_: Throwable) {}
     }
 
-    private fun other(pool: String, nowMs: Long) { otherVenue[pool] = nowMs; notOurs.incrementAndGet(); locks.remove(pool) }
+    private fun other(pool: String, nowMs: Long) { failedOnce9767.remove(pool); otherVenue[pool] = nowMs; notOurs.incrementAndGet(); locks.remove(pool) }
 
     private fun trim8895(nowMs: Long) {
         if (lastAsk.size > 4_000) lastAsk.entries.removeIf { nowMs - it.value > REREAD_MS_8895 }
@@ -1051,5 +1068,5 @@ object PoolLock8895 {
             "unreadable pool stays unproven and is not bought]"
 
     internal fun putForTest8895(l: Lock8895) { locks[l.pool] = l }
-    internal fun resetForTest8895() { unsupportedByPool.clear(); corrected8937.clear(); otherPrograms8937.clear(); schedules8925.clear(); cpmmLocked8925.clear(); locks.clear(); otherVenue.clear(); lastAsk.clear(); inFlight.clear(); outcome.clear() }
+    internal fun resetForTest8895() { failedOnce9767.clear(); unsupportedByPool.clear(); corrected8937.clear(); otherPrograms8937.clear(); schedules8925.clear(); cpmmLocked8925.clear(); locks.clear(); otherVenue.clear(); lastAsk.clear(); inFlight.clear(); outcome.clear() }
 }
