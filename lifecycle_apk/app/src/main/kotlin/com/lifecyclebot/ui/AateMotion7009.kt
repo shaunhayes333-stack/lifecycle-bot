@@ -433,7 +433,6 @@ class RingGaugeView7010 @JvmOverloads constructor(
     // is a quarter.
     private val orbitLoop = AateLoopAnim7027(
         host = this, durationMs = 6_000L, to = 360f,
-        frameMs = AateLoopAnim7027.FRAME_MS_SLOW,
     ) { v -> orbitDeg = v }
 
     /**

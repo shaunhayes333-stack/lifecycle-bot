@@ -1,0 +1,23 @@
+# V5.0.9765 — the trading code a phone compiles to machine code ahead of time instead of interpreting it (engine/CompiledAhead9765.kt).
+# The build maps these names through R8. H = compile the method; L = the class. Screens, research and the lab are left out.
+HSPLcom/lifecyclebot/engine/*;->**(**)**
+HSPLcom/lifecyclebot/engine/truth/**;->**(**)**
+HSPLcom/lifecyclebot/engine/cortex/**;->**(**)**
+HSPLcom/lifecyclebot/engine/market/**;->**(**)**
+HSPLcom/lifecyclebot/engine/sell/**;->**(**)**
+HSPLcom/lifecyclebot/engine/learning/**;->**(**)**
+HSPLcom/lifecyclebot/network/**;->**(**)**
+HSPLcom/lifecyclebot/data/**;->**(**)**
+HSPLcom/lifecyclebot/v3/**;->**(**)**
+HSPLcom/lifecyclebot/v4/**;->**(**)**
+HSPLcom/lifecyclebot/collective/**;->**(**)**
+HSPLkotlin/collections/**;->**(**)**
+HSPLkotlin/text/**;->**(**)**
+HSPLkotlin/coroutines/**;->**(**)**
+HSPLkotlinx/coroutines/**;->**(**)**
+HSPLokhttp3/**;->**(**)**
+HSPLokio/**;->**(**)**
+Lcom/lifecyclebot/engine/**;
+Lcom/lifecyclebot/network/**;
+Lcom/lifecyclebot/data/**;
+Lcom/lifecyclebot/v3/**;

@@ -53,7 +53,7 @@ object LlmProviderHealth8418 {
 
     /** Pure: "1 reply every 30 seconds" / "every 30 sec" -> 30 000 ms, or null. */
     internal fun statedIntervalMs8418(body: String): Long? {
-        val m = Regex("""every\s+(\d{1,4})\s*(s\b|sec|second)""", RegexOption.IGNORE_CASE).find(body) ?: return null
+        val m = com.lifecyclebot.engine.Rx9764.of("""every\s+(\d{1,4})\s*(s\b|sec|second)""", RegexOption.IGNORE_CASE).find(body) ?: return null
         val n = m.groupValues[1].toLongOrNull() ?: return null
         return if (n <= 0L) null else (n * 1000L).coerceAtMost(PACING_MAX_MS_8418)
     }
@@ -94,7 +94,7 @@ object LlmProviderHealth8418 {
         val b = body.lowercase()
         val paced = (code == 402 || code == 429) && (
             b.contains("free_limit") || b.contains("free limit reached") || b.contains("queue full") ||
-                Regex("""reply every\s+\d""").containsMatchIn(b) ||
+                com.lifecyclebot.engine.Rx9764.of("""reply every\s+\d""").containsMatchIn(b) ||
                 (code == 402 && retryAfterMs8418(retryAfter) != null)
             )
         if (paced) {

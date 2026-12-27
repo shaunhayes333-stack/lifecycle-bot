@@ -5365,7 +5365,7 @@ class Executor(
                         "originalReason=$originalReason6312 rewritten=FALLBACK_AFTER_FAILED_PROFIT_EXIT_6312 pnlSol=${realisedPnl6312.fmt(6)} mint=${tradeWithMint.mint.take(10)} sym=${ts.symbol}",
                     )
                     PipelineHealthCollector.labelInc("EXIT_REASON_INVARIANT_FAILED")
-                    PipelineHealthCollector.labelInc("EXIT_REASON_INVARIANT_ORIGINAL_${originalReason6312.uppercase().replace(Regex("[^A-Z0-9_]"), "_").take(60)}")
+                    PipelineHealthCollector.labelInc("EXIT_REASON_INVARIANT_ORIGINAL_${originalReason6312.uppercase().replace(com.lifecyclebot.engine.Rx9764.of("[^A-Z0-9_]"), "_").take(60)}")
                 } catch (_: Throwable) {}
             }
 
@@ -9192,112 +9192,7 @@ class Executor(
         // (peakGain≥20% with trend intact); (3) only fires when feed is GENUINELY
         // dead (lastPriceUpdate age), never on a moving position. Frees slots →
         // directly serves the 500-1000/day volume target. Fail-open.
-        run {
-            try {
-                val nowMs = System.currentTimeMillis()
-                val heldMin = if (ts.position.entryTime > 0L)
-                    (nowMs - ts.position.entryTime) / 60_000.0 else 0.0
-                // V5.0.3843 — UNKNOWN price timestamp is not an astronomically
-                // stale feed. Do not let Long.MAX_VALUE become an exit trigger or
-                // journal reason. Restored positions stamp lastPriceUpdate; if a
-                // legacy row still has none, stale-feed eviction waits for a real tick.
-                val feedAgeMs = staleFeedAge9509(ts, nowMs)   // V5.0.9509 — silent time counts from this session at the earliest
-                // V5.9.1264 — FAST-EVICT TIER for genuinely-dead paper micros.
-                // Runtime evidence (build 3228, 21:52): 20/20 slots pinned by
-                // pump.fun micros with vol1h=$0 that NEVER tick → PnL stuck at
-                // exactly 0% → forcedOpen=20 every cycle, fresh=0, EXEC stalled at
-                // 33. The conservative 10min/20min tier below is correct for LIVE
-                // and for positions that have at least moved, but a PAPER token
-                // whose feed has been dead for minutes AND has never moved off 0%
-                // is a zombie squatting a slot — recycle it far sooner so the
-                // firehose of candidates can enter. Tighter, paper-only, flat-PnL-
-                // gated, runner-bypass still applies. Directly serves volume.
-                val nowPnlFastVerdict6038 = OpenPnlSanity.inspectPosition(ts.position, currentPrice, "Executor.dead_feed_fast_6038/${ts.symbol}/${ts.mint.take(8)}", emit = true, mint = ts.mint)
-                val nowPnlFast = if (nowPnlFastVerdict6038.ok) nowPnlFastVerdict6038.pnlPct else 0.0
-                val fastDeadFeed = isPaperRT() &&
-                    feedAgeMs != null && feedAgeMs >= 3L * 60_000L &&      // feed silent ≥3min
-                    heldMin >= 4.0 &&                 // held ≥4min (well past 90s settle-in)
-                    kotlin.math.abs(nowPnlFast) < 2.0 && // never moved off entry (dead, not a runner)
-                    ts.position.peakGainPct < 20.0      // never ran
-                val FEED_DEAD_MS = 10L * 60_000L
-                val MIN_HELD_MIN = 20.0
-                if (fastDeadFeed || (feedAgeMs != null && feedAgeMs >= FEED_DEAD_MS && heldMin >= MIN_HELD_MIN)) {
-                    val executableFresh6651 = try {
-                        com.lifecyclebot.engine.truth.QuoteFreshnessGuard6452.isFresh(ts.mint, 60_000L)
-                    } catch (_: Throwable) { false }
-                    // A 4-minute fast cull may recycle only after a trusted
-                    // fresh quote confirms the flat mark. Otherwise the exit
-                    // snapshot refresh path gets time to recover the provider.
-                    if (fastDeadFeed && !executableFresh6651) {
-                        try {
-                            PipelineHealthCollector.labelInc("STALE_FEED_FAST_EVICT_HELD_FOR_REFRESH_6651")
-                            ForensicLogger.lifecycle("STALE_FEED_FAST_EVICT_HELD_FOR_REFRESH_6651", "mint=${ts.mint.take(10)} feedAgeMs=${feedAgeMs ?: -1L} action=refresh_before_exit")
-                        } catch (_: Throwable) {}
-                        return@run
-                    }
-                    // RUNNER BYPASS — don't evict a position that ran and is
-                    // still near its peak (mirrors maybeAct runner-bypass).
-                    val curPnlVerdict6038 = OpenPnlSanity.inspectPosition(ts.position, currentPrice, "Executor.dead_feed_runner_6038/${ts.symbol}/${ts.mint.take(8)}", emit = true)
-                    val curPnl = if (curPnlVerdict6038.ok) curPnlVerdict6038.pnlPct else 0.0
-                    val peak = ts.position.peakGainPct
-                    // V5.0.6670 §RUNNER_BYPASS_PROVENANCE_GUARD — operator dumps
-                    //   showed phantom PnLs like +604,752,538% and +3,414% on
-                    //   positions whose current mark had NON_AUTHORITATIVE
-                    //   provenance (sentinel prices, dead feeds, stale
-                    //   tokenmap routes). Those phantom numbers pushed
-                    //   `peak >= 20.0 && curPnl >= peak * 0.70` to true and
-                    //   runner-bypass kept the position alive past every
-                    //   stop — the operator's "tokens bought and never sold"
-                    //   choke.
-                    //
-                    //   MarketDataProvenance6471 is the authority. If the
-                    //   quote backing this PnL isn't AUTHORITATIVE, distrust
-                    //   the peak/curPnl and let the stale-feed evict path
-                    //   drain the position — the same authority
-                    //   §ENTRY_PRICE_PROVENANCE_ENFORCEMENT uses to reject
-                    //   sentinel entries. Fail-open on classifier exceptions
-                    //   so a classifier bug never blocks a legitimate
-                    //   runner. AUTHORITATIVE runners still bypass.
-                    val markProvenance6670 = try {
-                        com.lifecyclebot.engine.truth.MarketDataProvenance6471.classify(
-                            price = currentPrice, mcap = ts.lastMcap, liquidity = ts.lastLiquidityUsd,
-                            source = ts.source,
-                            poolAddress = ts.tokenMap.poolAddress.ifBlank { ts.tokenMap.routeStatus },
-                            identity = ts.mint,
-                        )
-                    } catch (_: Throwable) { com.lifecyclebot.engine.truth.MarketDataProvenance6471.Provenance.AUTHORITATIVE }
-                    val markTrusted6670 = markProvenance6670 == com.lifecyclebot.engine.truth.MarketDataProvenance6471.Provenance.AUTHORITATIVE
-                    val runnerIntact = markTrusted6670 && peak >= 20.0 && curPnl >= peak * 0.70
-                    if (!markTrusted6670 && peak >= 20.0) {
-                        try {
-                            PipelineHealthCollector.labelInc("RUNNER_BYPASS_UNTRUSTED_MARK_6670")
-                            PipelineHealthCollector.labelInc("RUNNER_BYPASS_UNTRUSTED_MARK_6670|${markProvenance6670.name}")
-                        } catch (_: Throwable) {}
-                    }
-                    // Paper settle-in: brand-new paper entries are born at the
-                    // slippage-band PnL; never evict before they've settled.
-                    val settleIn = run {
-                        if (!isPaperRT()) return@run false
-                        val ageMs = nowMs - ts.position.entryTime
-                        ageMs < 90_000L  // 90s hard floor; heldMin>=20 already exceeds this
-                    }
-                    if (!runnerIntact && !settleIn) {
-                        val feedAgeMin = (feedAgeMs ?: 0L) / 60_000L
-                        onLog("💀 STALE_FEED_EVICT: ${ts.symbol} feedAge=${feedAgeMin}min held=${heldMin.toInt()}min pnl=${"%+.0f".format(curPnl)}% — dead feed, recycling slot", ts.mint)
-                        // Long-dead positions still close to free canonical
-                        // inventory, but the terminal is explicitly a data-
-                        // quality exit and is excluded from strategy WR/learning.
-                        // V5.0.9188 — paper: a dead feed with no executable quote either is a pool nothing can sell into (2 Dec:
-                        //    "Bonk" / "The Bat" flat with liquidity unreadable); it books as the total loss live took, not at the
-                        //    last pre-pull mark. Still a data-quality exit (excluded from strategy WR / learning as before).
-                        val poolGone9188 = isPaperRT() && poolGone9188(executableFresh6651)
-                        doSell(ts, (if (poolGone9188) "${POOL_GONE_9188}feedAge${feedAgeMin}m_held${heldMin.toInt()}m"
-                            else "data_quality_stale_feed_evict_feedAge${feedAgeMin}m_held${heldMin.toInt()}m"), wallet, walletSol)
-                        return
-                    }
-                }
-            } catch (_: Throwable) { /* fail-open: eviction must never break exit management */ }
-        }
+        if (manageDeadFeed9764(ts, currentPrice, wallet, walletSol)) return
 
         // V5.9.495z5 — STRICT PER-TRADER SL FIRES UNIVERSALLY (no settle-in
         // grace). Operator (06 May 2026, COMPANY -16.5% with SL -5% never
@@ -9351,662 +9246,7 @@ class Executor(
         // immediately, regardless of quote freshness, learning state,
         // or trader settle-in. There is no scenario where holding a
         // -25% bag through a quote outage is correct behaviour.
-        run {
-            val pos = ts.position
-            val observedQuickRunnerLot9562 = pos.positionId
-            val observedQuickRunnerEntry9562 = pos.entryTime
-            if (!pos.isOpen || pos.entryPrice <= 0.0) return@run
-            val livePnlVerdict6038 = if (currentPrice > 0.0) OpenPnlSanity.inspectPosition(pos, currentPrice, "Executor.quote_outage_live_6038/${ts.symbol}/${ts.mint.take(8)}", emit = true, mint = ts.mint) else OpenPnlSanity.Verdict(false, reason = "NO_LIVE_PRICE")
-            val livePnl = if (livePnlVerdict6038.ok) livePnlVerdict6038.pnlPct else Double.NaN
-            val cachedPx = ts.lastPrice
-            // V5.0.6245 — DATA INTEGRITY: route-lock the cached price branch.
-            // Prior impl fed raw ts.lastPrice into cachedPnl. When a cross-
-            // source WS/scanner tick (wrong pool, wrong DEX) landed on
-            // ts.lastPrice, cachedPnl spiked to phantom +1000% while livePnl
-            // (route-locked) stayed at the real market. `bestPnl = max(...)`
-            // then fired QUICK_RUNNER_10X_FULL_EXIT and the sell filled at
-            // the true market — journal recorded the true PnL with the
-            // wrong tag ("10X FULL EXIT" -> -17.9%). Route-lock the cached
-            // branch the same way getActualPrice() does so phantom ticks
-            // never contribute to positive-exit triggers.
-            val cachedOnRoute = try {
-                val entrySrc = pos.entryPriceSource
-                val tickSrc = ts.lastPriceSource
-                when {
-                    pos.isPaperPosition -> true                              // paper: no route-lock
-                    entrySrc.isBlank() || tickSrc.isBlank() -> true          // unknown source: assume on-route (existing behaviour)
-                    !isRealPriceSource(entrySrc) -> true                    // entry stamp is symbolic/recovery: no lock possible
-                    // V5.0.7166 — the same basis, not the same label. This
-                    // read gates whether a cached price may feed a positive
-                    // exit trigger; a provider rotation must not suppress a
-                    // real one, and a bonding-curve tick must not authorize one.
-                    else -> sameBasis7166(entrySrc, tickSrc)
-                }
-            } catch (_: Throwable) { true }
-            val cachedPnlVerdict6038 = if (cachedPx > 0.0 && cachedOnRoute) OpenPnlSanity.inspectPosition(pos, cachedPx, "Executor.quote_outage_cached_6038/${ts.symbol}/${ts.mint.take(8)}", emit = true, mint = ts.mint) else OpenPnlSanity.Verdict(false, reason = if (!cachedOnRoute) "CACHED_OFF_ROUTE_6245" else "NO_CACHED_PRICE")
-            val cachedPnl = if (cachedPnlVerdict6038.ok) cachedPnlVerdict6038.pnlPct else Double.NaN
-            val candidates = listOf(livePnl, cachedPnl).filter { it.isFinite() }
-
-            // V5.0.4594 — STALE-QUOTE EMERGENCY BACKSTOP (operator P0).
-            // Root cause of -99.4% / -96.1% / -95% exits (field report
-            // 2026-07-02): BOTH the live Jupiter quote AND the cached scanner
-            // price go stale during a rug/liquidity collapse. When both
-            // reads are NaN, the existing SL / rug / -25% checks return
-            // early on `if (candidates.isEmpty()) return@run`, so NONE of
-            // them fire — the bag then bleeds until maxHold trips and the
-            // realized fill is catastrophic. This backstop fires an
-            // unconditional force-exit if:
-            //   • position has been open for > 15s (long enough for a
-            //     legit quote to have arrived at least once), AND
-            //   • BOTH live and cached prices are non-finite (no signal
-            //     for at least one full status check window).
-            // We assume the worst (rug in progress) and cut immediately.
-            // Threshold: force-exit at the -25% floor already accepted as
-            // "no scenario where holding this makes sense". Safe fallback:
-            // no assumption about price direction — just call doSell and
-            // let the executor's sell path use its own last-known-good
-            // price for slippage math.
-            // V5.0.7003 §THE_BACKSTOP_THAT_SOLD_ON_ITS_OWN_BLINDNESS.
-            //
-            // Operator 5.0.6997 snapshot, and the reason the win rate is 9.1%
-            // with a 13-trade losing streak:
-            //
-            //     STALE_QUOTE_EMERGENCY_25PCT_BACKSTOP_4594   167
-            //     JOURNALED_SELL|PROJECT_SNIPER|STALE_QUOTE…    7
-            //     JOURNALED_SELL|QUALITY|STALE_QUOTE…           3
-            //     "Cut losses faster — losers held 1.7min vs winners 0.2min"
-            //
-            // Winners held twelve seconds. That is not a strategy outcome, it
-            // is this block firing, and two separate defects made it fire on
-            // healthy positions.
-            //
-            // 1. IT MEASURED THE POSITION'S AGE, NOT THE OUTAGE'S DURATION.
-            //    The comment above says "no signal for at least one full
-            //    status check window", but `holdMs >= 15_000` only asks how
-            //    long the position has been OPEN. Nothing checked how long the
-            //    feed had actually been dark. So any position older than 15
-            //    seconds that hit a SINGLE tick with no usable read was
-            //    force-sold at an assumed -25%. A freshly bought memecoin
-            //    routinely has no indexed quote for its first minute — the
-            //    pool is new, DexScreener has not listed it, the keyless chain
-            //    has not caught up. The bot bought, blinked, and sold itself.
-            //
-            // 2. "NO PRICE" AND "PRICE I DISTRUST" WERE THE SAME BRANCH.
-            //    `candidates` is empty when OpenPnlSanity REJECTS the basis
-            //    too, and that snapshot carries OPEN_PNL_BASIS_REJECTED=659.
-            //    A rejected basis is a bookkeeping fault about our own cost
-            //    record; force-selling turns it into a realised loss and
-            //    teaches every learner that the entry was bad. Those are
-            //    opposite problems and only one of them is an emergency.
-            //
-            // The backstop's real purpose is intact and worth keeping: during
-            // a rug the feed genuinely goes dark and holding is never right.
-            // A rug's outage is permanent, so requiring it to PERSIST costs
-            // essentially nothing on a real rug and saves every position whose
-            // quote is merely late.
-            val outageMs7003 = try {
-                val lastMark = ts.lastPriceUpdate.takeIf { it > 0L } ?: pos.entryTime
-                (System.currentTimeMillis() - maxOf(lastMark, pos.entryTime)).coerceAtLeast(0L)
-            } catch (_: Throwable) { 0L }
-            val trulyPriceless7003 = currentPrice <= 0.0 && cachedPx <= 0.0
-            if (candidates.isEmpty() && pos.isOpen && pos.entryPrice > 0.0 &&
-                !trulyPriceless7003
-            ) {
-                // A price exists; the basis is what was refused. Say so and
-                // hold — this is a ledger repair, not an exit.
-                try {
-                    PipelineHealthCollector.labelInc("STALE_QUOTE_BACKSTOP_HELD_BASIS_REJECTED_7003")
-                    ForensicLogger.lifecycle(
-                        "STALE_QUOTE_BACKSTOP_HELD_BASIS_REJECTED_7003",
-                        "mint=${ts.mint.take(10)} sym=${ts.symbol} livePx=$currentPrice cachedPx=$cachedPx " +
-                            "entry=${pos.entryPrice} action=hold_not_an_outage reason=pnl_basis_refused_not_missing_price",
-                    )
-                } catch (_: Throwable) {}
-                return@run
-            }
-            if (candidates.isEmpty() && pos.isOpen && pos.entryPrice > 0.0 &&
-                outageMs7003 < STALE_QUOTE_OUTAGE_MIN_MS_7003
-            ) {
-                try {
-                    PipelineHealthCollector.labelInc("STALE_QUOTE_BACKSTOP_HELD_OUTAGE_TOO_SHORT_7003")
-                } catch (_: Throwable) {}
-                return@run
-            }
-            if (candidates.isEmpty() && pos.isOpen && pos.entryPrice > 0.0) {
-                val holdMs = try { System.currentTimeMillis() - pos.entryTime } catch (_: Throwable) { 0L }
-                if (holdMs >= 15_000L) {
-                    try {
-                        ForensicLogger.lifecycle(
-                            "STALE_QUOTE_EMERGENCY_25PCT_BACKSTOP_4594",
-                            "mint=${ts.mint.take(10)} sym=${ts.symbol} holdMs=$holdMs outageMs7003=$outageMs7003 entry=${pos.entryPrice} livePx=${currentPrice} cachedPx=${cachedPx} — no price at all for ${outageMs7003 / 1000}s, force-exiting at -25% assumption",
-                        )
-                        PipelineHealthCollector.labelInc("STALE_QUOTE_EMERGENCY_25PCT_BACKSTOP")
-                    } catch (_: Throwable) {}
-                    onLog(
-                        "☠ STALE-QUOTE EMERGENCY: ${ts.symbol} hold=${holdMs / 1000}s — no price feed, cutting NOW (assumed -25%)",
-                        ts.mint,
-                    )
-                    doSell(ts, "STALE_QUOTE_EMERGENCY_25PCT_BACKSTOP", wallet, walletSol)
-                    return
-                }
-            }
-
-            if (candidates.isEmpty()) return@run
-            val worstPnl = candidates.min()
-            val bestPnl = candidates.max()
-
-            // V5.0.4585 — QUICK RUNNER EMERGENCY EXIT (operator P0).
-            // Operator: "theres nothing wrong with grabbing a quick snipe when
-            // a coins up 2000% in the first 30 seconds after buying. grab the
-            // full exit move on. time locks and min hold are irrelevant if
-            // the conditions say take the win now!!!"
-            // If ANY finite pnl reads >= +500%, fire FULL EXIT immediately,
-            // bypassing style-hold, min-hold, time-lock, and lane-specific
-            // hold rules. Real Price Lock still validates the price is real
-            // via a Jupiter sanity route inside runManageOnly / doSell path;
-            // but the DECISION to exit at this level is unconditional.
-            // Threshold tiers:
-            //   +500%   → 95% exit (bank the 6x)
-            //   +1000%  → 100% exit (bank the 11x, no partials, no runner
-            //             leftover — the pumps that go 10x reverse hard)
-            run quickRunner@{
-                // V5.0.6310 — LIQUIDITY-HALVED MARK INVALIDATION (root fix
-                // for the "WADDLE" fake-10x label). When a rug drains the
-                // pool, the WebSocket / cached price may still print a
-                // phantom "up" tick for one or more windows before catching
-                // up. Dual-source route-lock catches most, but not all,
-                // because both sources can be reading the same drained pool.
-                // The definitive tell is LIQUIDITY: if entryLiquidityUsd was
-                // e.g. $60k and now the pool has $8k, no positive PnL read
-                // is trustworthy for a full/95% exit — the sell will punch
-                // straight through the remaining depth and fill catastrophic.
-                // Block the runner gate entirely; STRICT_SL / rug / stale-
-                // quote backstops still fire on their own paths.
-                val entryLiq6310 = pos.entryLiquidityUsd
-                val currentLiq6310 = ts.lastLiquidityUsd
-                val liqHalved6310 = entryLiq6310 > 0.0 &&
-                    currentLiq6310 > 0.0 &&
-                    currentLiq6310 < entryLiq6310 * 0.5
-                if (liqHalved6310 && bestPnl >= 500.0) {
-                    try {
-                        ForensicLogger.lifecycle(
-                            "LIQ_HALVED_MARK_INVALIDATED_6310",
-                            "mint=${ts.mint.take(10)} sym=${ts.symbol} bestPnl=${bestPnl.fmt(1)}% entryLiq=\$${entryLiq6310.fmt(0)} nowLiq=\$${currentLiq6310.fmt(0)} halvedTo=${(currentLiq6310 / entryLiq6310 * 100.0).fmt(1)}% — runner gate blocked (rug in progress, positive mark is phantom)",
-                        )
-                        PipelineHealthCollector.labelInc("LIQ_HALVED_MARK_INVALIDATED_6310")
-                    } catch (_: Throwable) {}
-                    // V5.0.6499 §3 — MARK AUTHORITY INVALID LATCH.
-                    // Propagate the invalidation upstream so downstream
-                    // TP / partial / reward computation bails BEFORE
-                    // it can emit `pnl=+0.32 PARTIAL_SELL` phantoms.
-                    try {
-                        com.lifecyclebot.engine.truth.MarkAuthorityInvalidLatch6499.mark(
-                            ts.mint,
-                            "LIQ_HALVED_${(currentLiq6310 / entryLiq6310 * 100.0).toInt()}pct",
-                        )
-                    } catch (_: Throwable) {}
-                    onLog("🛑 LIQ HALVED: ${ts.symbol} pool \$${entryLiq6310.fmt(0)}→\$${currentLiq6310.fmt(0)} — +${bestPnl.toInt()}% mark discarded, runner exit blocked", ts.mint)
-                    return@quickRunner
-                }
-                // V5.0.6245 — DUAL-SOURCE CONFIRMATION for positive runner
-                // exits. The phantom-tick bug (see cachedOnRoute route-lock
-                // above) can still slip through if only one source has a
-                // valid on-route quote — a phantom on ts.lastPrice while
-                // Jupiter is temporarily silent. Real 10x moves show up on
-                // BOTH sources within the same tick window. Require the
-                // route-locked livePnl to independently confirm at least
-                // 70% of the trigger threshold so a lone spike never fires.
-                // If livePnl is unavailable (NaN) but cachedPnl is present
-                // AND on-route, cachedPnl alone still qualifies (the route-
-                // lock in the cached branch is the safety net).
-                val bothConfirm10x = bestPnl >= 1000.0 &&
-                    (livePnl.isFinite() && livePnl >= 700.0 || !livePnl.isFinite() && cachedPnl.isFinite() && cachedPnl >= 1000.0)
-                val bothConfirm6x = bestPnl >= 500.0 &&
-                    (livePnl.isFinite() && livePnl >= 350.0 || !livePnl.isFinite() && cachedPnl.isFinite() && cachedPnl >= 500.0)
-                val livePnlFmt = if (livePnl.isFinite()) livePnl.fmt(1) else "NaN"
-                val cachedPnlFmt = if (cachedPnl.isFinite()) cachedPnl.fmt(1) else "NaN"
-                // V5.0.7349 §A_RUNNER_LANE_IS_NOT_SOLD_OUT_AT_6X.
-                //
-                // Operator: "moonshot was and has found 600x runs." This block
-                // sold the WHOLE position at +500% (6x) or +1,000% (11x) on every
-                // lane, every 2s — "BANK_95PCT" was a label, doSell closes all of
-                // it — so a MOONSHOT could never be holding when the 600x came.
-                // On a runner lane it now banks MoonbagRunner7322.BANK_FRACTION the
-                // first time (the same bank the sell door already applies to live
-                // give-back exits) and the moonbag rides on the lane's own exits;
-                // once banked this block stands aside. Non-runner lanes unchanged.
-                // V5.0.8468 — a fast contract lane banks a moonbag only once promoted (RunnerExitProfile7277.runnerExits8468).
-                // A fresh position for the same mint cannot inherit a previous holding's profit shortcut.
-                if (ts.position !== pos || pos.positionId != observedQuickRunnerLot9562 ||
-                    pos.entryTime != observedQuickRunnerEntry9562) return@quickRunner
-                val runnerLane7349 = try { RunnerTrail8419.runnerPosition8521(ts) } catch (_: Throwable) { false }
-                val runnerKey7349 = ts.position.positionId.ifBlank { ts.mint }
-                val runnerBanked7349 = runnerLane7349 && MoonbagRunner7322.bankedPeakFor8769(ts) != null   // V5.0.8769
-                if (runnerBanked7349) {
-                    try { MoonbagRunner7322.notePeak(runnerKey7349, bestPnl) } catch (_: Throwable) {}
-                }
-                if (!runnerBanked7349 && runnerLane7349 && (bothConfirm10x || bothConfirm6x)) {
-                    val bankFraction7349=MoonbagRunner7322.bankFractionFor7791(ts.position.tradingMode)
-                    val bank7349 = requestPartialSellConfirmed6566(
-                        ts = ts,
-                        sellPercentage = bankFraction7349,
-                        reason = "QUICK_RUNNER_MOONBAG_BANK_7349_${bestPnl.toInt()}PCT",
-                        wallet = wallet,
-                        walletBalance = walletSol,
-                    )
-                    if (bank7349.applied) {
-                        MoonbagRunner7322.markBanked(runnerKey7349, bestPnl)
-                        try {
-                            PipelineHealthCollector.labelInc("QUICK_RUNNER_MOONBAG_BANKED_7349")
-                            ForensicLogger.lifecycle(
-                                "QUICK_RUNNER_MOONBAG_BANKED_7349",
-                                "mint=${ts.mint.take(10)} sym=${ts.symbol} lane=${ts.position.tradingMode} bestPnl=${bestPnl.fmt(1)}% " +
-                                    "banked=$bankFraction7349 action=moonbag_rides_on_lane_exits",
-                            )
-                        } catch (_: Throwable) {}
-                        onLog("🚀 RUNNER BANKED: ${ts.symbol} +${bestPnl.toInt()}% — ${(bankFraction7349 * 100).toInt()}% banked, moonbag rides", ts.mint)
-                        return
-                    }
-                    // The partial did not apply. A refused (or still pending) slice does not
-                    // delegate authority over the remainder to the non-runner 6x/10x exits.
-                }
-                if (runnerLane7349) {
-                    // Whether banked or not, this lane's ladder and protective exits own the rest.
-                } else if (bestPnl >= 500.0 && !bothConfirm10x && !bothConfirm6x) {
-                    try {
-                        ForensicLogger.lifecycle(
-                            "PRICE_DIVERGENCE_QUICK_RUNNER_BLOCK_6245",
-                            "mint=${ts.mint.take(10)} sym=${ts.symbol} bestPnl=${bestPnl.fmt(1)}% livePnl=${livePnlFmt}% cachedPnl=${cachedPnlFmt}% entrySrc=${ts.position.entryPriceSource} tickSrc=${ts.lastPriceSource} — phantom-tick suppressed, not firing runner exit",
-                        )
-                        PipelineHealthCollector.labelInc("PRICE_DIVERGENCE_QUICK_RUNNER_BLOCK")
-                    } catch (_: Throwable) {}
-                    // fall through — regular exit logic runs on true livePnl
-                } else if (bothConfirm10x) {
-                    // V5.0.6405 §18 — ENTRY BASIS TRUST GATE.
-                    // Screenshot showed a QUICK_RUNNER_10X_FULL_EXIT firing on
-                    // NUCWAR at +22 944.5 % phantom PnL then selling at +15.2%
-                    // real — the entry basis was 2 500× off (priceNative
-                    // mistaken for priceUsd). Refuse to fire the runner exit
-                    // when the entry basis is untrustworthy so the position
-                    // gets a chance to reconcile before we crystallise the
-                    // loss.
-                    val basisTrust6405 = try {
-                        val knownSolUsd = try { WalletManager.lastKnownSolPrice } catch (_: Throwable) { 0.0 }
-                        com.lifecyclebot.engine.truth.EntryPriceIntegrityAuthority6405
-                            .isTrustworthyForRunnerExit(
-                                mint = ts.mint,
-                                symbol = ts.symbol,
-                                stampedEntryUsd = ts.position.entryPrice,
-                                entrySource = ts.position.entryPriceSource,
-                                costSol = ts.position.costSol,
-                                qtyUi = ts.position.qtyToken,
-                                knownSolUsd = knownSolUsd,
-                            )
-                    } catch (_: Throwable) { true }
-                    if (!basisTrust6405) {
-                        try {
-                            ForensicLogger.lifecycle(
-                                "QUICK_RUNNER_10X_BLOCKED_BASIS_UNTRUSTED_6405",
-                                "mint=${ts.mint.take(10)} sym=${ts.symbol} bestPnl=${bestPnl.fmt(1)}% entrySrc=${ts.position.entryPriceSource} stampedEntry=${ts.position.entryPrice} — refusing runner exit until basis reconciles",
-                            )
-                            PipelineHealthCollector.labelInc("QUICK_RUNNER_10X_BLOCKED_BASIS_UNTRUSTED_6405")
-                        } catch (_: Throwable) {}
-                        // Fall through to regular exit gating instead of firing
-                        // the profit-lock branch on a lie.
-                        // V5.0.7392 — this `return` left runManageOnly entirely,
-                        // skipping stops, locks and culls for the position. It now
-                        // skips only the 10x exit and the rest of management runs.
-                    } else {
-                    try {
-                        ForensicLogger.lifecycle(
-                            "QUICK_RUNNER_EMERGENCY_FULL_EXIT",
-                            "mint=${ts.mint.take(10)} sym=${ts.symbol} bestPnl=${bestPnl.fmt(1)}% livePnl=${livePnlFmt}% cachedPnl=${cachedPnlFmt}% reason=operator_10x_bank_bypass_holds_dual_confirmed_6245 — 100% exit NOW",
-                        )
-                        PipelineHealthCollector.labelInc("QUICK_RUNNER_EMERGENCY_FULL_EXIT")
-                    } catch (_: Throwable) {}
-                    onLog("🚀🚀 QUICK RUNNER 10x EXIT: ${ts.symbol} +${bestPnl.toInt()}% — dual-source confirmed, full exit NOW", ts.mint)
-                    doSell(ts, "QUICK_RUNNER_10X_FULL_EXIT", wallet, walletSol)
-                    return
-                    }
-                } else if (bothConfirm6x) {
-                    try {
-                        ForensicLogger.lifecycle(
-                            "QUICK_RUNNER_EMERGENCY_BANK_95PCT",
-                            "mint=${ts.mint.take(10)} sym=${ts.symbol} bestPnl=${bestPnl.fmt(1)}% livePnl=${livePnlFmt}% cachedPnl=${cachedPnlFmt}% reason=operator_6x_bank_bypass_holds_dual_confirmed_6245 — bank 95% NOW",
-                        )
-                        PipelineHealthCollector.labelInc("QUICK_RUNNER_EMERGENCY_BANK_95PCT")
-                    } catch (_: Throwable) {}
-                    onLog("🚀 QUICK RUNNER 6x BANK: ${ts.symbol} +${bestPnl.toInt()}% — dual-source confirmed, banking 95%", ts.mint)
-                    // V5.0.9538 — this is a slice, not a labelled full exit.
-                    // 5.0.9537 sent it through doSell; runner doctrine held that
-                    // request, then a later floor sold 100% and left no tail.
-                    // PAPER reports synchronously; LIVE reports only from its
-                    // confirmed partial finalizer through this callback.
-                    requestPartialSell(
-                        ts = ts,
-                        sellPercentage = RunnerExitContract8136.QUICK_RUNNER_6X_BANK_FRACTION_9538,
-                        reason = RunnerExitContract8136.QUICK_RUNNER_6X_BANK_REASON_9538,
-                        wallet = wallet,
-                        walletBalance = walletSol,
-                    ) { reportSixXBankReceipt9539(ts, it) }
-                    return
-                }
-            }
-
-            // V5.0.4585 — HARD -15% SL FOR CATASTROPHIC LANES (operator P0
-            // "Rule 2"). Operator V5.0.4584 dump: MANIPULATED -0.347 SOL,
-            // SHITCOIN -0.133, EXPRESS -0.113 combined -0.593 SOL bleed
-            // versus +0.157 SOL from winners. Recent closes show -99.4% /
-            // -96.1% / -95.5% on these three lanes because their existing
-            // stop bars are lane-specific and fire too late. Universal
-            // hard-cap: for any position in MANIPULATED / SHITCOIN /
-            // EXPRESS, exit at -15% absolute PnL regardless of lane rules.
-            // Winners (STANDARD/MOONSHOT/BLUECHIP) keep their -25% for
-            // more room to breathe.
-            run laneHardCap@{
-                val laneName = try {
-                    ts.position.tradingMode.uppercase()
-                } catch (_: Throwable) { "" }
-                if (worstPnl <= laneHardCap9007(ts, laneName)) {
-                    try {
-                        ForensicLogger.lifecycle(
-                            "LANE_HARD_15PCT_SL",
-                            "mint=${ts.mint.take(10)} sym=${ts.symbol} lane=$laneName worstPnl=${worstPnl.fmt(2)} — catastrophic-lane hard cap fired",
-                        )
-                        PipelineHealthCollector.labelInc("LANE_HARD_15PCT_SL_$laneName")
-                    } catch (_: Throwable) {}
-                    onLog("🛑 LANE HARD-15% SL: ${ts.symbol} lane=$laneName worstPnl=${worstPnl.toInt()}% — cutting NOW", ts.mint)
-                    doSell(ts, "LANE_HARD_15PCT_SL_$laneName", wallet, walletSol)
-                    return
-                }
-            }
-
-            // V5.0.4187 — THIN-LIQ EARLY RUG GUARD (Fix B2). Operator V5.0.4186
-            // dump: BCLiquFq lost -96.1% (reason=CATASTROPHIC_STOP_LOSS_OVERRUN_-95pct_FROM_RAPID).
-            // The existing -25% backstop fires correctly but post-rug
-            // exits realise at -90% to -96% because liquidity is already
-            // gone by the time we broadcast. Mitigation: for tokens with
-            // thin liquidity (< $5K) in their first 60s on the book,
-            // fire HARD-EXIT at -10%. Thin-liq fresh tokens are the
-            // rug-prone class; cutting losses at -10% rather than -25%
-            // saves 2-3x on each rug while having near-zero false-positive
-            // cost on legit runners (a legit runner that dips 10% in the
-            // first minute on $5K liq isn't a high-conviction trade anyway).
-            //
-            // V5.0.4551 — UNIVERSAL RUG BACKSTOP. Operator V5.0.4545 audit:
-            // closes show MANIPULATED/EXPRESS hitting -96%. Extended window
-            // 60s → 10 min (most rugs occur in first 10 min of life on the
-            // book; the 60s window only caught the fastest rugs).
-            // Threshold ALSO triggers if liq has DROPPED >50% from last
-            // recorded value (= liquidity-drain rug in progress regardless
-            // of token age). Universal across all lanes.
-            run earlyRug@{
-                val liqUsd = try { ts.lastLiquidityUsd } catch (_: Throwable) { 0.0 }
-                val ageMs = try { System.currentTimeMillis() - pos.entryTime } catch (_: Throwable) { Long.MAX_VALUE }
-                val freshThinLiq = liqUsd > 0.0 && liqUsd < 5_000.0 && ageMs in 0..600_000L && worstPnl <= -10.0
-                // Liquidity-drain check: pos may persist a snapshot of entry-time liq via
-                // peakLiqUsd / entryLiquidityUsd. Conservative path: trigger on -15% PnL
-                // when current liq is < 50% of $5K threshold (i.e., < $2.5K) regardless
-                // of age — this captures lanes (MANIPULATED, EXPRESS) where rug occurs
-                // past the 60s but pool drain is the smoking gun.
-                val liqDrainRug = liqUsd > 0.0 && liqUsd < 2_500.0 && worstPnl <= -15.0
-                // V5.0.9000 §A_CURVE_HAS_NO_LP_TO_PULL — owner, 25 Nov 15:01: "fix the back stop". This guard exists to get
-                // out before an LP pull. A pump.fun coin still on its bonding curve has no LP anyone can withdraw: the curve
-                // IS the pool, and its "liquidity" falling is holders selling, which the position's own stop and the -25 %
-                // catastrophic backstop below already read. Live, the guard cut 9 positions, 7 of them pump.fun coins, at
-                // -2 % to -19 %; the forward labels of those it cut: 4V77Yjpr sold -14 %, +283 % an hour later (peak +286 %),
-                // DE6jZSwe sold -2 % (peak +90 %), Gs47zYRE sold +6 % (peak +41 %) — and HVzypN16 sold -19 % went to -73 %.
-                // So a coin whose ACTIVE curve was read fresh (CurveReserves7951.realSolIfActive8046: not graduated, inside
-                // the curve TTL) is left to its own stop; a graduated or off-pump coin keeps this guard (venue-checked, 8996).
-                if ((freshThinLiq || liqDrainRug) && !onActiveCurve9000(ts.mint)) {
-                    val reason = if (freshThinLiq) "THIN_LIQ_FRESH_TOKEN" else "LIQ_DRAIN_IN_PROGRESS"
-                    try {
-                        ForensicLogger.lifecycle(
-                            "THIN_LIQ_EARLY_RUG_BACKSTOP_10",
-                            "mint=${ts.mint.take(10)} sym=${ts.symbol} worstPnl=${worstPnl.fmt(2)} liqUsd=${liqUsd.toInt()} ageMs=$ageMs reason=$reason — cut losses early before realised slippage compounds",
-                        )
-                        PipelineHealthCollector.labelInc("THIN_LIQ_EARLY_RUG_BACKSTOP_10")
-                    } catch (_: Throwable) {}
-                    onLog(
-                        "☠ EARLY-RUG BACKSTOP: ${ts.symbol} worstPnl=${worstPnl.toInt()}% liq=\$${liqUsd.toInt()} reason=$reason — cutting NOW",
-                        ts.mint
-                    )
-                    doSell(ts, "THIN_LIQ_EARLY_RUG_BACKSTOP_-${if (freshThinLiq) "10" else "15"}", wallet, walletSol)
-                    return
-                }
-            }
-
-            // V5.0.6903 §THE_CATASTROPHE_WAS_NEVER_CORROBORATED.
-            //
-            // worstPnl is candidates.min() — deliberately the WORSE of the live
-            // (executable) read and the cached read. That conservatism is right
-            // for DETECTING danger. It is wrong as the sole trigger for a full
-            // catastrophic exit, because the sell that follows executes at the
-            // EXECUTABLE price, not at the worst-case one.
-            //
-            // Operator 5.0.6899, a genuinely fresh install (lifetime closes=25,
-            // QUARANTINED=0, no inherited book) — every one of these is a
-            // CATASTROPHIC_HARD_BACKSTOP_-25 that realised a small loss:
-            //   6JrR1i cost=0.0500 sol=0.049 pnl=-0.002   ->  -4.0%
-            //   7GPGqs cost=0.0889 sol=0.087 pnl=-0.004   ->  -4.5%
-            //   j1AntP cost=0.0769 sol=0.074 pnl=-0.004   ->  -5.0%
-            //   DvdmEn cost=0.0500 sol=0.049 pnl=-0.002   ->  -4.0%
-            //   RAwqiv cost=0.0559 sol=0.054 pnl=-0.003   ->  -5.0%
-            // with EXIT_TRIGGER_BASIS_REBASED_4481=463,
-            // OPEN_PNL_BASIS_REJECTED=400 and
-            // CANONICAL_MARK_RATIO_QUARANTINE_6727=206 alongside.
-            //
-            // That is the whole 0% win rate. 19 consecutive losses of 2-5% each,
-            // every one labelled -25%: positions were being guillotined on a
-            // phantom catastrophe before any of them could reach profit. No
-            // entry filter, sizing rule or learner can produce a win when the
-            // exit layer cuts every position at -4%.
-            //
-            // The executable read is ground truth for what a sell will realise,
-            // so it is what must agree before we call something catastrophic.
-            // When it disagrees with the worst-case read, the -25% is an
-            // artefact of a divergent feed and the position is handed back to
-            // the normal ladder — STRICT_SL, LANE_HARD_15PCT_SL, the trailing
-            // stop and the risk clock all remain fully armed and will still cut
-            // it at its real level. Nothing is disabled and no exit is removed;
-            // a genuine rug reads catastrophic on BOTH sources and still fires
-            // instantly (CATASTROPHIC_EXIT latency in that same snapshot is
-            // 3ms). When only one source is finite, worstPnl == livePnl and
-            // behaviour is unchanged.
-            val execPnlForCatastrophe6903 = livePnl
-            val catastropheCorroborated6903 =
-                if (execPnlForCatastrophe6903.isFinite()) execPnlForCatastrophe6903 <= -25.0
-                else worstPnl <= -25.0
-
-            // V5.0.6904 §A_PRICE_GOING_DOWN_IS_NOT_A_REASON_TO_SELL.
-            //
-            // Operator directive: "price movement down should not equal sell
-            // immediately unless allowed metrics agree that it's sell time."
-            //
-            // The block immediately above (earlyRug, V5.0.4551) already gets
-            // this right — it requires LIQUIDITY evidence beside the price
-            // drop: thin liquidity on a fresh token, or a pool drained under
-            // $2.5K. This backstop, ten lines below it, required nothing but a
-            // number. Same file, same function, opposite standard of proof.
-            //
-            // A memecoin down 25% with an intact pool, normal depth and no
-            // distress signal is a DIP. Selling it is not risk management, it
-            // is handing the position to whoever is buying it. The stack even
-            // has the concept already: RUG_PRICE_COLLAPSE_UNCONFIRMED fired 91
-            // times in the 5.0.6899 snapshot — it knows the difference between
-            // a confirmed collapse and a price print, and this gate was
-            // ignoring the distinction.
-            //
-            // Rug protection is NOT weakened. Three independent escapes keep
-            // firing instantly:
-            //   * liquidity distress — a real rug drains the pool, and that is
-            //     what the earlyRug block above already catches at -10%/-15%,
-            //     BEFORE this gate is even reached
-            //   * unambiguous depth — past CATASTROPHE_UNAMBIGUOUS_PCT no dip
-            //     recovers, so price alone is sufficient evidence
-            //   * persistence — a drop still present on the next management
-            //     pass is confirmed, not a single-tick artefact (the same
-            //     two-strike device V5.9.1564 already uses for TICK_HARD_FLOOR)
-            // And every other floor stays fully armed underneath: STRICT_SL,
-            // LANE_HARD_15PCT_SL, UNIVERSAL_HARD_FLOOR, the trailing stop and
-            // the risk clock. A position that keeps falling still gets cut at
-            // its real level — it just is not branded catastrophic and
-            // full-exited on one price read.
-            val liqUsdForEvidence6904 = try { ts.lastLiquidityUsd } catch (_: Throwable) { 0.0 }
-            val liqSignal6904 = try {
-                LiquidityDepthAI.getSignal(ts.mint, ts.symbol, isOpenPosition = true)
-            } catch (_: Throwable) { null }
-            val liqDistress6904 =
-                (liqUsdForEvidence6904 > 0.0 && liqUsdForEvidence6904 < CATASTROPHE_LIQ_FLOOR_USD_6904) ||
-                liqSignal6904?.signal == LiquidityDepthAI.SignalType.LIQUIDITY_COLLAPSE ||
-                liqSignal6904?.signal == LiquidityDepthAI.SignalType.LIQUIDITY_DRAINING ||
-                liqSignal6904?.depthQuality == LiquidityDepthAI.DepthQuality.POOR ||
-                liqSignal6904?.depthQuality == LiquidityDepthAI.DepthQuality.DANGEROUS
-            val unambiguousDepth6904 = worstPnl <= CATASTROPHE_UNAMBIGUOUS_PCT_6904
-            val persistedBreach6904 = pos.catastropheStrike6904
-            val evidenceAgrees6904 = liqDistress6904 || unambiguousDepth6904 || persistedBreach6904
-
-            val priceSaysCatastrophe6904 = worstPnl <= -25.0 && catastropheCorroborated6903
-            // Arm/clear the strike so the NEXT pass counts as confirmation.
-            // Cleared the moment the position is no longer breaching, so a
-            // recovered dip never carries a stale strike into the future.
-            if (priceSaysCatastrophe6904 && !evidenceAgrees6904) {
-                pos.catastropheStrike6904 = true
-            } else if (worstPnl > -25.0) {
-                pos.catastropheStrike6904 = false
-            }
-
-            if (worstPnl <= -25.0 && !catastropheCorroborated6903) {
-                try {
-                    PipelineHealthCollector.labelInc("CATASTROPHIC_BACKSTOP_UNCORROBORATED_6903")
-                    ForensicLogger.lifecycle(
-                        "CATASTROPHIC_BACKSTOP_UNCORROBORATED_6903",
-                        "mint=${ts.mint.take(10)} sym=${ts.symbol} " +
-                            "worstPnl=${worstPnl.fmt(2)} execPnl=${execPnlForCatastrophe6903.fmt(2)} " +
-                            "cachedPnl=${if (cachedPnl.isFinite()) cachedPnl.fmt(2) else "NaN"} " +
-                            "entry=${pos.entryPrice} execPx=$currentPrice cachedPx=$cachedPx " +
-                            "action=refuse_catastrophic_label_defer_to_normal_stop_ladder",
-                    )
-                } catch (_: Throwable) {}
-            } else if (priceSaysCatastrophe6904 && !evidenceAgrees6904) {
-                try {
-                    PipelineHealthCollector.labelInc("CATASTROPHIC_BACKSTOP_NO_EVIDENCE_6904")
-                    ForensicLogger.lifecycle(
-                        "CATASTROPHIC_BACKSTOP_NO_EVIDENCE_6904",
-                        "mint=${ts.mint.take(10)} sym=${ts.symbol} worstPnl=${worstPnl.fmt(2)} " +
-                            "liqUsd=${liqUsdForEvidence6904.toInt()} liqFloor=${CATASTROPHE_LIQ_FLOOR_USD_6904.toInt()} " +
-                            "liqSignal=${liqSignal6904?.signal} depth=${liqSignal6904?.depthQuality} " +
-                            "strikeArmed=true unambiguousAt=${CATASTROPHE_UNAMBIGUOUS_PCT_6904} " +
-                            "action=dip_not_catastrophe_hold_for_confirmation_normal_ladder_still_armed",
-                    )
-                } catch (_: Throwable) {}
-            }
-
-            if (priceSaysCatastrophe6904 && evidenceAgrees6904) {
-                if (heldQuoteRefutesCatastrophe8266(ts, pos, worstPnl, execPnlForCatastrophe6903)) return
-                // V5.0.6835 §MISSING_MARK_EXIT_VETO — refuse to
-                // materialise a synthetic -N% closure when the mark
-                // that would justify it is stale/missing/frozen.
-                // Poisons downstream learners as documented in the
-                // 5.0.6834 operator diagnosis (65k stale quotes, 71/83
-                // exit-visible positions with missing marks).
-                val markPriceForVeto6835 = when {
-                    currentPrice.isFinite() && currentPrice > 0.0 -> currentPrice
-                    cachedPx.isFinite() && cachedPx > 0.0 -> cachedPx
-                    else -> ts.lastPrice
-                }
-                val markUpdatedAtMs6835 = ts.lastPriceUpdate
-                val veto6835 = try {
-                    com.lifecyclebot.engine.truth.MissingMarkExitVeto6835.evaluate(
-                        mintKey = ts.mint,
-                        markPrice = markPriceForVeto6835,
-                        markUpdatedAtMs = markUpdatedAtMs6835,
-                        exitReason = "CATASTROPHIC_HARD_BACKSTOP_-25",
-                    )
-                } catch (_: Throwable) {
-                    com.lifecyclebot.engine.truth.MissingMarkExitVeto6835.Verdict(true, "VETO_ERR_FALLBACK_ALLOW")
-                }
-                if (!veto6835.allow) {
-                    onLog(
-                        "🛡 EXIT_DEFERRED_MISSING_MARK_6835: ${ts.symbol} " +
-                            "worstPnl=${worstPnl.toInt()}% reason=CATASTROPHIC_HARD_BACKSTOP_-25 " +
-                            "detail=${veto6835.reason6835} — holding until fresh mark",
-                        ts.mint,
-                    )
-                    return
-                }
-                // V5.0.7229 §CANONICAL_FILL_BASIS_SEAL — refuse a
-                // catastrophic exit when the entry basis the exit
-                // engine is using disagrees materially with the sealed
-                // buy-finality basis.  This is the EYMBTN fix: the
-                // exit engine received a 6.19x-larger entry (0.000894
-                // vs 0.000144) and turned a -1.5% move into -84%.
-                val basisVeto7229 = try {
-                    com.lifecyclebot.engine.truth.CanonicalFillBasisSeal7229.exitBasisAllowed(
-                        mint = ts.mint,
-                        positionId = pos.positionId,
-                        proposedEntryPrice = pos.entryPrice,
-                        exitReason = "CATASTROPHIC_HARD_BACKSTOP_-25",
-                    )
-                } catch (_: Throwable) {
-                    com.lifecyclebot.engine.truth.CanonicalFillBasisSeal7229.Verdict(
-                        true, "VETO_ERR_FALLBACK_ALLOW", 0.0, 0.0, 0.0,
-                    )
-                }
-                if (!basisVeto7229.allow) {
-                    onLog(
-                        "🛡 EXIT_DEFERRED_BASIS_MISMATCH_7229: ${ts.symbol} " +
-                            "worstPnl=${worstPnl.toInt()}% " +
-                            "sealed=${basisVeto7229.sealedEntry} " +
-                            "proposed=${basisVeto7229.proposedEntry} " +
-                            "delta=${"%.2f".format(basisVeto7229.relativeDelta * 100.0)}% " +
-                            "detail=${basisVeto7229.reason7229} — holding for basis repair",
-                        ts.mint,
-                    )
-                    return
-                }
-                // V5.0.6882 §DEFERRAL_IS_NOT_A_DISPOSITION — the veto let this
-                // through only because its deferral bound expired, not because
-                // a fresh mark arrived. Release the capital but brand the
-                // closure so `accountingTrainable` keeps it out of every
-                // learner (the exact poisoning 6835 was built to prevent).
-                val markUntrustedSuffix6882 = if (veto6835.markUntrusted6882) {
-                    onLog(
-                        "⏳ EXIT_DEFERRAL_BOUND_RELEASED_6882: ${ts.symbol} " +
-                            "worstPnl=${worstPnl.toInt()}% detail=${veto6835.reason6835} — " +
-                            "releasing position, closure excluded from learning",
-                        ts.mint,
-                    )
-                    "_MARK_UNTRUSTED_6882"
-                } else ""
-                // V5.0.6325 — CATASTROPHIC EXIT LATENCY TRACE onDetect.
-                // Records the fast-risk-price age + confirming source so
-                // the operator can see how quickly the exit reached each
-                // stage. Finalisation is stamped by the exit dispatcher
-                // when finality confirms. See CatastrophicExitLatency.kt.
-                try {
-                    com.lifecyclebot.engine.CatastrophicExitLatency.onDetect(
-                        mint = ts.mint,
-                        detectionSource = ts.lastPriceSource.ifBlank { "UI_TICK" },
-                        confirmingSource = "PRE_EXIT_MARK",
-                        detectedLossPct = worstPnl,
-                        priceAgeMs = (System.currentTimeMillis() - ts.lastPriceUpdate).coerceAtLeast(0L),
-                    )
-                } catch (_: Throwable) {}
-                try {
-                    ForensicLogger.lifecycle(
-                        "CATASTROPHIC_HARD_BACKSTOP_25",
-                        "mint=${ts.mint.take(10)} sym=${ts.symbol} worstPnl=${worstPnl.fmt(2)} livePnl=${if (livePnl.isFinite()) livePnl.fmt(2) else "NaN"} cachedPnl=${if (cachedPnl.isFinite()) cachedPnl.fmt(2) else "NaN"} entry=${pos.entryPrice} currentPx=${currentPrice} cachedPx=${cachedPx}"
-                    )
-                } catch (_: Throwable) {}
-                onLog(
-                    "☠ CATASTROPHIC -25% BACKSTOP: ${ts.symbol} worstPnl=${worstPnl.toInt()}% — last-line force-exit (quote freshness ignored)",
-                    ts.mint
-                )
-                doSell(ts, "CATASTROPHIC_HARD_BACKSTOP_-25$markUntrustedSuffix6882", wallet, walletSol)
-                return
-            }
-        }
+        if (manageOutageAndRunner9764(ts, currentPrice, wallet, walletSol)) return
 
         val paperSettleInActive = run {
             // V5.0.7366 — paper proved its runner lanes (PROJECT_SNIPER +85%/trade,
@@ -10641,6 +9881,776 @@ class Executor(
                 doSell(ts, "SWEEP_FLUID_FLOOR_${floor.toInt()}", wallet, walletSol)
             }
         }
+    }
+
+    /** V5.0.9764 — the held coin's dead-feed eviction, moved out of [runManageOnly] as it stood (Android never compiles a method over 10,000 units);
+     *  true when the pass is done with the coin. */
+    private fun manageDeadFeed9764(ts: TokenState, currentPrice: Double, wallet: SolanaWallet?, walletSol: Double): Boolean {
+        try {
+            val nowMs = System.currentTimeMillis()
+            val heldMin = if (ts.position.entryTime > 0L)
+                (nowMs - ts.position.entryTime) / 60_000.0 else 0.0
+            // V5.0.3843 — UNKNOWN price timestamp is not an astronomically
+            // stale feed. Do not let Long.MAX_VALUE become an exit trigger or
+            // journal reason. Restored positions stamp lastPriceUpdate; if a
+            // legacy row still has none, stale-feed eviction waits for a real tick.
+            val feedAgeMs = staleFeedAge9509(ts, nowMs)   // V5.0.9509 — silent time counts from this session at the earliest
+            // V5.9.1264 — FAST-EVICT TIER for genuinely-dead paper micros.
+            // Runtime evidence (build 3228, 21:52): 20/20 slots pinned by
+            // pump.fun micros with vol1h=$0 that NEVER tick → PnL stuck at
+            // exactly 0% → forcedOpen=20 every cycle, fresh=0, EXEC stalled at
+            // 33. The conservative 10min/20min tier below is correct for LIVE
+            // and for positions that have at least moved, but a PAPER token
+            // whose feed has been dead for minutes AND has never moved off 0%
+            // is a zombie squatting a slot — recycle it far sooner so the
+            // firehose of candidates can enter. Tighter, paper-only, flat-PnL-
+            // gated, runner-bypass still applies. Directly serves volume.
+            val nowPnlFastVerdict6038 = OpenPnlSanity.inspectPosition(ts.position, currentPrice, "Executor.dead_feed_fast_6038/${ts.symbol}/${ts.mint.take(8)}", emit = true, mint = ts.mint)
+            val nowPnlFast = if (nowPnlFastVerdict6038.ok) nowPnlFastVerdict6038.pnlPct else 0.0
+            val fastDeadFeed = isPaperRT() &&
+                feedAgeMs != null && feedAgeMs >= 3L * 60_000L &&      // feed silent ≥3min
+                heldMin >= 4.0 &&                 // held ≥4min (well past 90s settle-in)
+                kotlin.math.abs(nowPnlFast) < 2.0 && // never moved off entry (dead, not a runner)
+                ts.position.peakGainPct < 20.0      // never ran
+            val FEED_DEAD_MS = 10L * 60_000L
+            val MIN_HELD_MIN = 20.0
+            if (fastDeadFeed || (feedAgeMs != null && feedAgeMs >= FEED_DEAD_MS && heldMin >= MIN_HELD_MIN)) {
+                val executableFresh6651 = try {
+                    com.lifecyclebot.engine.truth.QuoteFreshnessGuard6452.isFresh(ts.mint, 60_000L)
+                } catch (_: Throwable) { false }
+                // A 4-minute fast cull may recycle only after a trusted
+                // fresh quote confirms the flat mark. Otherwise the exit
+                // snapshot refresh path gets time to recover the provider.
+                if (fastDeadFeed && !executableFresh6651) {
+                    try {
+                        PipelineHealthCollector.labelInc("STALE_FEED_FAST_EVICT_HELD_FOR_REFRESH_6651")
+                        ForensicLogger.lifecycle("STALE_FEED_FAST_EVICT_HELD_FOR_REFRESH_6651", "mint=${ts.mint.take(10)} feedAgeMs=${feedAgeMs ?: -1L} action=refresh_before_exit")
+                    } catch (_: Throwable) {}
+                    return false
+                }
+                // RUNNER BYPASS — don't evict a position that ran and is
+                // still near its peak (mirrors maybeAct runner-bypass).
+                val curPnlVerdict6038 = OpenPnlSanity.inspectPosition(ts.position, currentPrice, "Executor.dead_feed_runner_6038/${ts.symbol}/${ts.mint.take(8)}", emit = true)
+                val curPnl = if (curPnlVerdict6038.ok) curPnlVerdict6038.pnlPct else 0.0
+                val peak = ts.position.peakGainPct
+                // V5.0.6670 §RUNNER_BYPASS_PROVENANCE_GUARD — operator dumps
+                //   showed phantom PnLs like +604,752,538% and +3,414% on
+                //   positions whose current mark had NON_AUTHORITATIVE
+                //   provenance (sentinel prices, dead feeds, stale
+                //   tokenmap routes). Those phantom numbers pushed
+                //   `peak >= 20.0 && curPnl >= peak * 0.70` to true and
+                //   runner-bypass kept the position alive past every
+                //   stop — the operator's "tokens bought and never sold"
+                //   choke.
+                //
+                //   MarketDataProvenance6471 is the authority. If the
+                //   quote backing this PnL isn't AUTHORITATIVE, distrust
+                //   the peak/curPnl and let the stale-feed evict path
+                //   drain the position — the same authority
+                //   §ENTRY_PRICE_PROVENANCE_ENFORCEMENT uses to reject
+                //   sentinel entries. Fail-open on classifier exceptions
+                //   so a classifier bug never blocks a legitimate
+                //   runner. AUTHORITATIVE runners still bypass.
+                val markProvenance6670 = try {
+                    com.lifecyclebot.engine.truth.MarketDataProvenance6471.classify(
+                        price = currentPrice, mcap = ts.lastMcap, liquidity = ts.lastLiquidityUsd,
+                        source = ts.source,
+                        poolAddress = ts.tokenMap.poolAddress.ifBlank { ts.tokenMap.routeStatus },
+                        identity = ts.mint,
+                    )
+                } catch (_: Throwable) { com.lifecyclebot.engine.truth.MarketDataProvenance6471.Provenance.AUTHORITATIVE }
+                val markTrusted6670 = markProvenance6670 == com.lifecyclebot.engine.truth.MarketDataProvenance6471.Provenance.AUTHORITATIVE
+                val runnerIntact = markTrusted6670 && peak >= 20.0 && curPnl >= peak * 0.70
+                if (!markTrusted6670 && peak >= 20.0) {
+                    try {
+                        PipelineHealthCollector.labelInc("RUNNER_BYPASS_UNTRUSTED_MARK_6670")
+                        PipelineHealthCollector.labelInc("RUNNER_BYPASS_UNTRUSTED_MARK_6670|${markProvenance6670.name}")
+                    } catch (_: Throwable) {}
+                }
+                // Paper settle-in: brand-new paper entries are born at the
+                // slippage-band PnL; never evict before they've settled.
+                val settleIn = run {
+                    if (!isPaperRT()) return@run false
+                    val ageMs = nowMs - ts.position.entryTime
+                    ageMs < 90_000L  // 90s hard floor; heldMin>=20 already exceeds this
+                }
+                if (!runnerIntact && !settleIn) {
+                    val feedAgeMin = (feedAgeMs ?: 0L) / 60_000L
+                    onLog("💀 STALE_FEED_EVICT: ${ts.symbol} feedAge=${feedAgeMin}min held=${heldMin.toInt()}min pnl=${"%+.0f".format(curPnl)}% — dead feed, recycling slot", ts.mint)
+                    // Long-dead positions still close to free canonical
+                    // inventory, but the terminal is explicitly a data-
+                    // quality exit and is excluded from strategy WR/learning.
+                    // V5.0.9188 — paper: a dead feed with no executable quote either is a pool nothing can sell into (2 Dec:
+                    //    "Bonk" / "The Bat" flat with liquidity unreadable); it books as the total loss live took, not at the
+                    //    last pre-pull mark. Still a data-quality exit (excluded from strategy WR / learning as before).
+                    val poolGone9188 = isPaperRT() && poolGone9188(executableFresh6651)
+                    doSell(ts, (if (poolGone9188) "${POOL_GONE_9188}feedAge${feedAgeMin}m_held${heldMin.toInt()}m"
+                        else "data_quality_stale_feed_evict_feedAge${feedAgeMin}m_held${heldMin.toInt()}m"), wallet, walletSol)
+                    return true
+                }
+            }
+        } catch (_: Throwable) { /* fail-open: eviction must never break exit management */ }
+        return false
+    }
+
+    /** V5.0.9764 — the held coin's quote-outage and fast-runner checks, moved out of [runManageOnly] as it stood (Android never compiles a method over 10,000 units);
+     *  true when the pass is done with the coin. */
+    private fun manageOutageAndRunner9764(ts: TokenState, currentPrice: Double, wallet: SolanaWallet?, walletSol: Double): Boolean {
+        val pos = ts.position
+        val observedQuickRunnerLot9562 = pos.positionId
+        val observedQuickRunnerEntry9562 = pos.entryTime
+        if (!pos.isOpen || pos.entryPrice <= 0.0) return false
+        val livePnlVerdict6038 = if (currentPrice > 0.0) OpenPnlSanity.inspectPosition(pos, currentPrice, "Executor.quote_outage_live_6038/${ts.symbol}/${ts.mint.take(8)}", emit = true, mint = ts.mint) else OpenPnlSanity.Verdict(false, reason = "NO_LIVE_PRICE")
+        val livePnl = if (livePnlVerdict6038.ok) livePnlVerdict6038.pnlPct else Double.NaN
+        val cachedPx = ts.lastPrice
+        // V5.0.6245 — DATA INTEGRITY: route-lock the cached price branch.
+        // Prior impl fed raw ts.lastPrice into cachedPnl. When a cross-
+        // source WS/scanner tick (wrong pool, wrong DEX) landed on
+        // ts.lastPrice, cachedPnl spiked to phantom +1000% while livePnl
+        // (route-locked) stayed at the real market. `bestPnl = max(...)`
+        // then fired QUICK_RUNNER_10X_FULL_EXIT and the sell filled at
+        // the true market — journal recorded the true PnL with the
+        // wrong tag ("10X FULL EXIT" -> -17.9%). Route-lock the cached
+        // branch the same way getActualPrice() does so phantom ticks
+        // never contribute to positive-exit triggers.
+        val cachedOnRoute = try {
+            val entrySrc = pos.entryPriceSource
+            val tickSrc = ts.lastPriceSource
+            when {
+                pos.isPaperPosition -> true                              // paper: no route-lock
+                entrySrc.isBlank() || tickSrc.isBlank() -> true          // unknown source: assume on-route (existing behaviour)
+                !isRealPriceSource(entrySrc) -> true                    // entry stamp is symbolic/recovery: no lock possible
+                // V5.0.7166 — the same basis, not the same label. This
+                // read gates whether a cached price may feed a positive
+                // exit trigger; a provider rotation must not suppress a
+                // real one, and a bonding-curve tick must not authorize one.
+                else -> sameBasis7166(entrySrc, tickSrc)
+            }
+        } catch (_: Throwable) { true }
+        val cachedPnlVerdict6038 = if (cachedPx > 0.0 && cachedOnRoute) OpenPnlSanity.inspectPosition(pos, cachedPx, "Executor.quote_outage_cached_6038/${ts.symbol}/${ts.mint.take(8)}", emit = true, mint = ts.mint) else OpenPnlSanity.Verdict(false, reason = if (!cachedOnRoute) "CACHED_OFF_ROUTE_6245" else "NO_CACHED_PRICE")
+        val cachedPnl = if (cachedPnlVerdict6038.ok) cachedPnlVerdict6038.pnlPct else Double.NaN
+        val candidates = listOf(livePnl, cachedPnl).filter { it.isFinite() }
+
+        // V5.0.4594 — STALE-QUOTE EMERGENCY BACKSTOP (operator P0).
+        // Root cause of -99.4% / -96.1% / -95% exits (field report
+        // 2026-07-02): BOTH the live Jupiter quote AND the cached scanner
+        // price go stale during a rug/liquidity collapse. When both
+        // reads are NaN, the existing SL / rug / -25% checks return
+        // early on `if (candidates.isEmpty()) return@run`, so NONE of
+        // them fire — the bag then bleeds until maxHold trips and the
+        // realized fill is catastrophic. This backstop fires an
+        // unconditional force-exit if:
+        //   • position has been open for > 15s (long enough for a
+        //     legit quote to have arrived at least once), AND
+        //   • BOTH live and cached prices are non-finite (no signal
+        //     for at least one full status check window).
+        // We assume the worst (rug in progress) and cut immediately.
+        // Threshold: force-exit at the -25% floor already accepted as
+        // "no scenario where holding this makes sense". Safe fallback:
+        // no assumption about price direction — just call doSell and
+        // let the executor's sell path use its own last-known-good
+        // price for slippage math.
+        // V5.0.7003 §THE_BACKSTOP_THAT_SOLD_ON_ITS_OWN_BLINDNESS.
+        //
+        // Operator 5.0.6997 snapshot, and the reason the win rate is 9.1%
+        // with a 13-trade losing streak:
+        //
+        //     STALE_QUOTE_EMERGENCY_25PCT_BACKSTOP_4594   167
+        //     JOURNALED_SELL|PROJECT_SNIPER|STALE_QUOTE…    7
+        //     JOURNALED_SELL|QUALITY|STALE_QUOTE…           3
+        //     "Cut losses faster — losers held 1.7min vs winners 0.2min"
+        //
+        // Winners held twelve seconds. That is not a strategy outcome, it
+        // is this block firing, and two separate defects made it fire on
+        // healthy positions.
+        //
+        // 1. IT MEASURED THE POSITION'S AGE, NOT THE OUTAGE'S DURATION.
+        //    The comment above says "no signal for at least one full
+        //    status check window", but `holdMs >= 15_000` only asks how
+        //    long the position has been OPEN. Nothing checked how long the
+        //    feed had actually been dark. So any position older than 15
+        //    seconds that hit a SINGLE tick with no usable read was
+        //    force-sold at an assumed -25%. A freshly bought memecoin
+        //    routinely has no indexed quote for its first minute — the
+        //    pool is new, DexScreener has not listed it, the keyless chain
+        //    has not caught up. The bot bought, blinked, and sold itself.
+        //
+        // 2. "NO PRICE" AND "PRICE I DISTRUST" WERE THE SAME BRANCH.
+        //    `candidates` is empty when OpenPnlSanity REJECTS the basis
+        //    too, and that snapshot carries OPEN_PNL_BASIS_REJECTED=659.
+        //    A rejected basis is a bookkeeping fault about our own cost
+        //    record; force-selling turns it into a realised loss and
+        //    teaches every learner that the entry was bad. Those are
+        //    opposite problems and only one of them is an emergency.
+        //
+        // The backstop's real purpose is intact and worth keeping: during
+        // a rug the feed genuinely goes dark and holding is never right.
+        // A rug's outage is permanent, so requiring it to PERSIST costs
+        // essentially nothing on a real rug and saves every position whose
+        // quote is merely late.
+        val outageMs7003 = try {
+            val lastMark = ts.lastPriceUpdate.takeIf { it > 0L } ?: pos.entryTime
+            (System.currentTimeMillis() - maxOf(lastMark, pos.entryTime)).coerceAtLeast(0L)
+        } catch (_: Throwable) { 0L }
+        val trulyPriceless7003 = currentPrice <= 0.0 && cachedPx <= 0.0
+        if (candidates.isEmpty() && pos.isOpen && pos.entryPrice > 0.0 &&
+            !trulyPriceless7003
+        ) {
+            // A price exists; the basis is what was refused. Say so and
+            // hold — this is a ledger repair, not an exit.
+            try {
+                PipelineHealthCollector.labelInc("STALE_QUOTE_BACKSTOP_HELD_BASIS_REJECTED_7003")
+                ForensicLogger.lifecycle(
+                    "STALE_QUOTE_BACKSTOP_HELD_BASIS_REJECTED_7003",
+                    "mint=${ts.mint.take(10)} sym=${ts.symbol} livePx=$currentPrice cachedPx=$cachedPx " +
+                        "entry=${pos.entryPrice} action=hold_not_an_outage reason=pnl_basis_refused_not_missing_price",
+                )
+            } catch (_: Throwable) {}
+            return false
+        }
+        if (candidates.isEmpty() && pos.isOpen && pos.entryPrice > 0.0 &&
+            outageMs7003 < STALE_QUOTE_OUTAGE_MIN_MS_7003
+        ) {
+            try {
+                PipelineHealthCollector.labelInc("STALE_QUOTE_BACKSTOP_HELD_OUTAGE_TOO_SHORT_7003")
+            } catch (_: Throwable) {}
+            return false
+        }
+        if (candidates.isEmpty() && pos.isOpen && pos.entryPrice > 0.0) {
+            val holdMs = try { System.currentTimeMillis() - pos.entryTime } catch (_: Throwable) { 0L }
+            if (holdMs >= 15_000L) {
+                try {
+                    ForensicLogger.lifecycle(
+                        "STALE_QUOTE_EMERGENCY_25PCT_BACKSTOP_4594",
+                        "mint=${ts.mint.take(10)} sym=${ts.symbol} holdMs=$holdMs outageMs7003=$outageMs7003 entry=${pos.entryPrice} livePx=${currentPrice} cachedPx=${cachedPx} — no price at all for ${outageMs7003 / 1000}s, force-exiting at -25% assumption",
+                    )
+                    PipelineHealthCollector.labelInc("STALE_QUOTE_EMERGENCY_25PCT_BACKSTOP")
+                } catch (_: Throwable) {}
+                onLog(
+                    "☠ STALE-QUOTE EMERGENCY: ${ts.symbol} hold=${holdMs / 1000}s — no price feed, cutting NOW (assumed -25%)",
+                    ts.mint,
+                )
+                doSell(ts, "STALE_QUOTE_EMERGENCY_25PCT_BACKSTOP", wallet, walletSol)
+                return true
+            }
+        }
+
+        if (candidates.isEmpty()) return false
+        val worstPnl = candidates.min()
+        val bestPnl = candidates.max()
+
+        // V5.0.4585 — QUICK RUNNER EMERGENCY EXIT (operator P0).
+        // Operator: "theres nothing wrong with grabbing a quick snipe when
+        // a coins up 2000% in the first 30 seconds after buying. grab the
+        // full exit move on. time locks and min hold are irrelevant if
+        // the conditions say take the win now!!!"
+        // If ANY finite pnl reads >= +500%, fire FULL EXIT immediately,
+        // bypassing style-hold, min-hold, time-lock, and lane-specific
+        // hold rules. Real Price Lock still validates the price is real
+        // via a Jupiter sanity route inside runManageOnly / doSell path;
+        // but the DECISION to exit at this level is unconditional.
+        // Threshold tiers:
+        //   +500%   → 95% exit (bank the 6x)
+        //   +1000%  → 100% exit (bank the 11x, no partials, no runner
+        //             leftover — the pumps that go 10x reverse hard)
+        run quickRunner@{
+            // V5.0.6310 — LIQUIDITY-HALVED MARK INVALIDATION (root fix
+            // for the "WADDLE" fake-10x label). When a rug drains the
+            // pool, the WebSocket / cached price may still print a
+            // phantom "up" tick for one or more windows before catching
+            // up. Dual-source route-lock catches most, but not all,
+            // because both sources can be reading the same drained pool.
+            // The definitive tell is LIQUIDITY: if entryLiquidityUsd was
+            // e.g. $60k and now the pool has $8k, no positive PnL read
+            // is trustworthy for a full/95% exit — the sell will punch
+            // straight through the remaining depth and fill catastrophic.
+            // Block the runner gate entirely; STRICT_SL / rug / stale-
+            // quote backstops still fire on their own paths.
+            val entryLiq6310 = pos.entryLiquidityUsd
+            val currentLiq6310 = ts.lastLiquidityUsd
+            val liqHalved6310 = entryLiq6310 > 0.0 &&
+                currentLiq6310 > 0.0 &&
+                currentLiq6310 < entryLiq6310 * 0.5
+            if (liqHalved6310 && bestPnl >= 500.0) {
+                try {
+                    ForensicLogger.lifecycle(
+                        "LIQ_HALVED_MARK_INVALIDATED_6310",
+                        "mint=${ts.mint.take(10)} sym=${ts.symbol} bestPnl=${bestPnl.fmt(1)}% entryLiq=\$${entryLiq6310.fmt(0)} nowLiq=\$${currentLiq6310.fmt(0)} halvedTo=${(currentLiq6310 / entryLiq6310 * 100.0).fmt(1)}% — runner gate blocked (rug in progress, positive mark is phantom)",
+                    )
+                    PipelineHealthCollector.labelInc("LIQ_HALVED_MARK_INVALIDATED_6310")
+                } catch (_: Throwable) {}
+                // V5.0.6499 §3 — MARK AUTHORITY INVALID LATCH.
+                // Propagate the invalidation upstream so downstream
+                // TP / partial / reward computation bails BEFORE
+                // it can emit `pnl=+0.32 PARTIAL_SELL` phantoms.
+                try {
+                    com.lifecyclebot.engine.truth.MarkAuthorityInvalidLatch6499.mark(
+                        ts.mint,
+                        "LIQ_HALVED_${(currentLiq6310 / entryLiq6310 * 100.0).toInt()}pct",
+                    )
+                } catch (_: Throwable) {}
+                onLog("🛑 LIQ HALVED: ${ts.symbol} pool \$${entryLiq6310.fmt(0)}→\$${currentLiq6310.fmt(0)} — +${bestPnl.toInt()}% mark discarded, runner exit blocked", ts.mint)
+                return@quickRunner
+            }
+            // V5.0.6245 — DUAL-SOURCE CONFIRMATION for positive runner
+            // exits. The phantom-tick bug (see cachedOnRoute route-lock
+            // above) can still slip through if only one source has a
+            // valid on-route quote — a phantom on ts.lastPrice while
+            // Jupiter is temporarily silent. Real 10x moves show up on
+            // BOTH sources within the same tick window. Require the
+            // route-locked livePnl to independently confirm at least
+            // 70% of the trigger threshold so a lone spike never fires.
+            // If livePnl is unavailable (NaN) but cachedPnl is present
+            // AND on-route, cachedPnl alone still qualifies (the route-
+            // lock in the cached branch is the safety net).
+            val bothConfirm10x = bestPnl >= 1000.0 &&
+                (livePnl.isFinite() && livePnl >= 700.0 || !livePnl.isFinite() && cachedPnl.isFinite() && cachedPnl >= 1000.0)
+            val bothConfirm6x = bestPnl >= 500.0 &&
+                (livePnl.isFinite() && livePnl >= 350.0 || !livePnl.isFinite() && cachedPnl.isFinite() && cachedPnl >= 500.0)
+            val livePnlFmt = if (livePnl.isFinite()) livePnl.fmt(1) else "NaN"
+            val cachedPnlFmt = if (cachedPnl.isFinite()) cachedPnl.fmt(1) else "NaN"
+            // V5.0.7349 §A_RUNNER_LANE_IS_NOT_SOLD_OUT_AT_6X.
+            //
+            // Operator: "moonshot was and has found 600x runs." This block
+            // sold the WHOLE position at +500% (6x) or +1,000% (11x) on every
+            // lane, every 2s — "BANK_95PCT" was a label, doSell closes all of
+            // it — so a MOONSHOT could never be holding when the 600x came.
+            // On a runner lane it now banks MoonbagRunner7322.BANK_FRACTION the
+            // first time (the same bank the sell door already applies to live
+            // give-back exits) and the moonbag rides on the lane's own exits;
+            // once banked this block stands aside. Non-runner lanes unchanged.
+            // V5.0.8468 — a fast contract lane banks a moonbag only once promoted (RunnerExitProfile7277.runnerExits8468).
+            // A fresh position for the same mint cannot inherit a previous holding's profit shortcut.
+            if (ts.position !== pos || pos.positionId != observedQuickRunnerLot9562 ||
+                pos.entryTime != observedQuickRunnerEntry9562) return@quickRunner
+            val runnerLane7349 = try { RunnerTrail8419.runnerPosition8521(ts) } catch (_: Throwable) { false }
+            val runnerKey7349 = ts.position.positionId.ifBlank { ts.mint }
+            val runnerBanked7349 = runnerLane7349 && MoonbagRunner7322.bankedPeakFor8769(ts) != null   // V5.0.8769
+            if (runnerBanked7349) {
+                try { MoonbagRunner7322.notePeak(runnerKey7349, bestPnl) } catch (_: Throwable) {}
+            }
+            if (!runnerBanked7349 && runnerLane7349 && (bothConfirm10x || bothConfirm6x)) {
+                val bankFraction7349=MoonbagRunner7322.bankFractionFor7791(ts.position.tradingMode)
+                val bank7349 = requestPartialSellConfirmed6566(
+                    ts = ts,
+                    sellPercentage = bankFraction7349,
+                    reason = "QUICK_RUNNER_MOONBAG_BANK_7349_${bestPnl.toInt()}PCT",
+                    wallet = wallet,
+                    walletBalance = walletSol,
+                )
+                if (bank7349.applied) {
+                    MoonbagRunner7322.markBanked(runnerKey7349, bestPnl)
+                    try {
+                        PipelineHealthCollector.labelInc("QUICK_RUNNER_MOONBAG_BANKED_7349")
+                        ForensicLogger.lifecycle(
+                            "QUICK_RUNNER_MOONBAG_BANKED_7349",
+                            "mint=${ts.mint.take(10)} sym=${ts.symbol} lane=${ts.position.tradingMode} bestPnl=${bestPnl.fmt(1)}% " +
+                                "banked=$bankFraction7349 action=moonbag_rides_on_lane_exits",
+                        )
+                    } catch (_: Throwable) {}
+                    onLog("🚀 RUNNER BANKED: ${ts.symbol} +${bestPnl.toInt()}% — ${(bankFraction7349 * 100).toInt()}% banked, moonbag rides", ts.mint)
+                    return true
+                }
+                // The partial did not apply. A refused (or still pending) slice does not
+                // delegate authority over the remainder to the non-runner 6x/10x exits.
+            }
+            if (runnerLane7349) {
+                // Whether banked or not, this lane's ladder and protective exits own the rest.
+            } else if (bestPnl >= 500.0 && !bothConfirm10x && !bothConfirm6x) {
+                try {
+                    ForensicLogger.lifecycle(
+                        "PRICE_DIVERGENCE_QUICK_RUNNER_BLOCK_6245",
+                        "mint=${ts.mint.take(10)} sym=${ts.symbol} bestPnl=${bestPnl.fmt(1)}% livePnl=${livePnlFmt}% cachedPnl=${cachedPnlFmt}% entrySrc=${ts.position.entryPriceSource} tickSrc=${ts.lastPriceSource} — phantom-tick suppressed, not firing runner exit",
+                    )
+                    PipelineHealthCollector.labelInc("PRICE_DIVERGENCE_QUICK_RUNNER_BLOCK")
+                } catch (_: Throwable) {}
+                // fall through — regular exit logic runs on true livePnl
+            } else if (bothConfirm10x) {
+                // V5.0.6405 §18 — ENTRY BASIS TRUST GATE.
+                // Screenshot showed a QUICK_RUNNER_10X_FULL_EXIT firing on
+                // NUCWAR at +22 944.5 % phantom PnL then selling at +15.2%
+                // real — the entry basis was 2 500× off (priceNative
+                // mistaken for priceUsd). Refuse to fire the runner exit
+                // when the entry basis is untrustworthy so the position
+                // gets a chance to reconcile before we crystallise the
+                // loss.
+                val basisTrust6405 = try {
+                    val knownSolUsd = try { WalletManager.lastKnownSolPrice } catch (_: Throwable) { 0.0 }
+                    com.lifecyclebot.engine.truth.EntryPriceIntegrityAuthority6405
+                        .isTrustworthyForRunnerExit(
+                            mint = ts.mint,
+                            symbol = ts.symbol,
+                            stampedEntryUsd = ts.position.entryPrice,
+                            entrySource = ts.position.entryPriceSource,
+                            costSol = ts.position.costSol,
+                            qtyUi = ts.position.qtyToken,
+                            knownSolUsd = knownSolUsd,
+                        )
+                } catch (_: Throwable) { true }
+                if (!basisTrust6405) {
+                    try {
+                        ForensicLogger.lifecycle(
+                            "QUICK_RUNNER_10X_BLOCKED_BASIS_UNTRUSTED_6405",
+                            "mint=${ts.mint.take(10)} sym=${ts.symbol} bestPnl=${bestPnl.fmt(1)}% entrySrc=${ts.position.entryPriceSource} stampedEntry=${ts.position.entryPrice} — refusing runner exit until basis reconciles",
+                        )
+                        PipelineHealthCollector.labelInc("QUICK_RUNNER_10X_BLOCKED_BASIS_UNTRUSTED_6405")
+                    } catch (_: Throwable) {}
+                    // Fall through to regular exit gating instead of firing
+                    // the profit-lock branch on a lie.
+                    // V5.0.7392 — this `return` left runManageOnly entirely,
+                    // skipping stops, locks and culls for the position. It now
+                    // skips only the 10x exit and the rest of management runs.
+                } else {
+                try {
+                    ForensicLogger.lifecycle(
+                        "QUICK_RUNNER_EMERGENCY_FULL_EXIT",
+                        "mint=${ts.mint.take(10)} sym=${ts.symbol} bestPnl=${bestPnl.fmt(1)}% livePnl=${livePnlFmt}% cachedPnl=${cachedPnlFmt}% reason=operator_10x_bank_bypass_holds_dual_confirmed_6245 — 100% exit NOW",
+                    )
+                    PipelineHealthCollector.labelInc("QUICK_RUNNER_EMERGENCY_FULL_EXIT")
+                } catch (_: Throwable) {}
+                onLog("🚀🚀 QUICK RUNNER 10x EXIT: ${ts.symbol} +${bestPnl.toInt()}% — dual-source confirmed, full exit NOW", ts.mint)
+                doSell(ts, "QUICK_RUNNER_10X_FULL_EXIT", wallet, walletSol)
+                return true
+                }
+            } else if (bothConfirm6x) {
+                try {
+                    ForensicLogger.lifecycle(
+                        "QUICK_RUNNER_EMERGENCY_BANK_95PCT",
+                        "mint=${ts.mint.take(10)} sym=${ts.symbol} bestPnl=${bestPnl.fmt(1)}% livePnl=${livePnlFmt}% cachedPnl=${cachedPnlFmt}% reason=operator_6x_bank_bypass_holds_dual_confirmed_6245 — bank 95% NOW",
+                    )
+                    PipelineHealthCollector.labelInc("QUICK_RUNNER_EMERGENCY_BANK_95PCT")
+                } catch (_: Throwable) {}
+                onLog("🚀 QUICK RUNNER 6x BANK: ${ts.symbol} +${bestPnl.toInt()}% — dual-source confirmed, banking 95%", ts.mint)
+                // V5.0.9538 — this is a slice, not a labelled full exit.
+                // 5.0.9537 sent it through doSell; runner doctrine held that
+                // request, then a later floor sold 100% and left no tail.
+                // PAPER reports synchronously; LIVE reports only from its
+                // confirmed partial finalizer through this callback.
+                requestPartialSell(
+                    ts = ts,
+                    sellPercentage = RunnerExitContract8136.QUICK_RUNNER_6X_BANK_FRACTION_9538,
+                    reason = RunnerExitContract8136.QUICK_RUNNER_6X_BANK_REASON_9538,
+                    wallet = wallet,
+                    walletBalance = walletSol,
+                ) { reportSixXBankReceipt9539(ts, it) }
+                return true
+            }
+        }
+
+        // V5.0.4585 — HARD -15% SL FOR CATASTROPHIC LANES (operator P0
+        // "Rule 2"). Operator V5.0.4584 dump: MANIPULATED -0.347 SOL,
+        // SHITCOIN -0.133, EXPRESS -0.113 combined -0.593 SOL bleed
+        // versus +0.157 SOL from winners. Recent closes show -99.4% /
+        // -96.1% / -95.5% on these three lanes because their existing
+        // stop bars are lane-specific and fire too late. Universal
+        // hard-cap: for any position in MANIPULATED / SHITCOIN /
+        // EXPRESS, exit at -15% absolute PnL regardless of lane rules.
+        // Winners (STANDARD/MOONSHOT/BLUECHIP) keep their -25% for
+        // more room to breathe.
+        run laneHardCap@{
+            val laneName = try {
+                ts.position.tradingMode.uppercase()
+            } catch (_: Throwable) { "" }
+            if (worstPnl <= laneHardCap9007(ts, laneName)) {
+                try {
+                    ForensicLogger.lifecycle(
+                        "LANE_HARD_15PCT_SL",
+                        "mint=${ts.mint.take(10)} sym=${ts.symbol} lane=$laneName worstPnl=${worstPnl.fmt(2)} — catastrophic-lane hard cap fired",
+                    )
+                    PipelineHealthCollector.labelInc("LANE_HARD_15PCT_SL_$laneName")
+                } catch (_: Throwable) {}
+                onLog("🛑 LANE HARD-15% SL: ${ts.symbol} lane=$laneName worstPnl=${worstPnl.toInt()}% — cutting NOW", ts.mint)
+                doSell(ts, "LANE_HARD_15PCT_SL_$laneName", wallet, walletSol)
+                return true
+            }
+        }
+
+        // V5.0.4187 — THIN-LIQ EARLY RUG GUARD (Fix B2). Operator V5.0.4186
+        // dump: BCLiquFq lost -96.1% (reason=CATASTROPHIC_STOP_LOSS_OVERRUN_-95pct_FROM_RAPID).
+        // The existing -25% backstop fires correctly but post-rug
+        // exits realise at -90% to -96% because liquidity is already
+        // gone by the time we broadcast. Mitigation: for tokens with
+        // thin liquidity (< $5K) in their first 60s on the book,
+        // fire HARD-EXIT at -10%. Thin-liq fresh tokens are the
+        // rug-prone class; cutting losses at -10% rather than -25%
+        // saves 2-3x on each rug while having near-zero false-positive
+        // cost on legit runners (a legit runner that dips 10% in the
+        // first minute on $5K liq isn't a high-conviction trade anyway).
+        //
+        // V5.0.4551 — UNIVERSAL RUG BACKSTOP. Operator V5.0.4545 audit:
+        // closes show MANIPULATED/EXPRESS hitting -96%. Extended window
+        // 60s → 10 min (most rugs occur in first 10 min of life on the
+        // book; the 60s window only caught the fastest rugs).
+        // Threshold ALSO triggers if liq has DROPPED >50% from last
+        // recorded value (= liquidity-drain rug in progress regardless
+        // of token age). Universal across all lanes.
+        run earlyRug@{
+            val liqUsd = try { ts.lastLiquidityUsd } catch (_: Throwable) { 0.0 }
+            val ageMs = try { System.currentTimeMillis() - pos.entryTime } catch (_: Throwable) { Long.MAX_VALUE }
+            val freshThinLiq = liqUsd > 0.0 && liqUsd < 5_000.0 && ageMs in 0..600_000L && worstPnl <= -10.0
+            // Liquidity-drain check: pos may persist a snapshot of entry-time liq via
+            // peakLiqUsd / entryLiquidityUsd. Conservative path: trigger on -15% PnL
+            // when current liq is < 50% of $5K threshold (i.e., < $2.5K) regardless
+            // of age — this captures lanes (MANIPULATED, EXPRESS) where rug occurs
+            // past the 60s but pool drain is the smoking gun.
+            val liqDrainRug = liqUsd > 0.0 && liqUsd < 2_500.0 && worstPnl <= -15.0
+            // V5.0.9000 §A_CURVE_HAS_NO_LP_TO_PULL — owner, 25 Nov 15:01: "fix the back stop". This guard exists to get
+            // out before an LP pull. A pump.fun coin still on its bonding curve has no LP anyone can withdraw: the curve
+            // IS the pool, and its "liquidity" falling is holders selling, which the position's own stop and the -25 %
+            // catastrophic backstop below already read. Live, the guard cut 9 positions, 7 of them pump.fun coins, at
+            // -2 % to -19 %; the forward labels of those it cut: 4V77Yjpr sold -14 %, +283 % an hour later (peak +286 %),
+            // DE6jZSwe sold -2 % (peak +90 %), Gs47zYRE sold +6 % (peak +41 %) — and HVzypN16 sold -19 % went to -73 %.
+            // So a coin whose ACTIVE curve was read fresh (CurveReserves7951.realSolIfActive8046: not graduated, inside
+            // the curve TTL) is left to its own stop; a graduated or off-pump coin keeps this guard (venue-checked, 8996).
+            if ((freshThinLiq || liqDrainRug) && !onActiveCurve9000(ts.mint)) {
+                val reason = if (freshThinLiq) "THIN_LIQ_FRESH_TOKEN" else "LIQ_DRAIN_IN_PROGRESS"
+                try {
+                    ForensicLogger.lifecycle(
+                        "THIN_LIQ_EARLY_RUG_BACKSTOP_10",
+                        "mint=${ts.mint.take(10)} sym=${ts.symbol} worstPnl=${worstPnl.fmt(2)} liqUsd=${liqUsd.toInt()} ageMs=$ageMs reason=$reason — cut losses early before realised slippage compounds",
+                    )
+                    PipelineHealthCollector.labelInc("THIN_LIQ_EARLY_RUG_BACKSTOP_10")
+                } catch (_: Throwable) {}
+                onLog(
+                    "☠ EARLY-RUG BACKSTOP: ${ts.symbol} worstPnl=${worstPnl.toInt()}% liq=\$${liqUsd.toInt()} reason=$reason — cutting NOW",
+                    ts.mint
+                )
+                doSell(ts, "THIN_LIQ_EARLY_RUG_BACKSTOP_-${if (freshThinLiq) "10" else "15"}", wallet, walletSol)
+                return true
+            }
+        }
+
+        // V5.0.6903 §THE_CATASTROPHE_WAS_NEVER_CORROBORATED.
+        //
+        // worstPnl is candidates.min() — deliberately the WORSE of the live
+        // (executable) read and the cached read. That conservatism is right
+        // for DETECTING danger. It is wrong as the sole trigger for a full
+        // catastrophic exit, because the sell that follows executes at the
+        // EXECUTABLE price, not at the worst-case one.
+        //
+        // Operator 5.0.6899, a genuinely fresh install (lifetime closes=25,
+        // QUARANTINED=0, no inherited book) — every one of these is a
+        // CATASTROPHIC_HARD_BACKSTOP_-25 that realised a small loss:
+        //   6JrR1i cost=0.0500 sol=0.049 pnl=-0.002   ->  -4.0%
+        //   7GPGqs cost=0.0889 sol=0.087 pnl=-0.004   ->  -4.5%
+        //   j1AntP cost=0.0769 sol=0.074 pnl=-0.004   ->  -5.0%
+        //   DvdmEn cost=0.0500 sol=0.049 pnl=-0.002   ->  -4.0%
+        //   RAwqiv cost=0.0559 sol=0.054 pnl=-0.003   ->  -5.0%
+        // with EXIT_TRIGGER_BASIS_REBASED_4481=463,
+        // OPEN_PNL_BASIS_REJECTED=400 and
+        // CANONICAL_MARK_RATIO_QUARANTINE_6727=206 alongside.
+        //
+        // That is the whole 0% win rate. 19 consecutive losses of 2-5% each,
+        // every one labelled -25%: positions were being guillotined on a
+        // phantom catastrophe before any of them could reach profit. No
+        // entry filter, sizing rule or learner can produce a win when the
+        // exit layer cuts every position at -4%.
+        //
+        // The executable read is ground truth for what a sell will realise,
+        // so it is what must agree before we call something catastrophic.
+        // When it disagrees with the worst-case read, the -25% is an
+        // artefact of a divergent feed and the position is handed back to
+        // the normal ladder — STRICT_SL, LANE_HARD_15PCT_SL, the trailing
+        // stop and the risk clock all remain fully armed and will still cut
+        // it at its real level. Nothing is disabled and no exit is removed;
+        // a genuine rug reads catastrophic on BOTH sources and still fires
+        // instantly (CATASTROPHIC_EXIT latency in that same snapshot is
+        // 3ms). When only one source is finite, worstPnl == livePnl and
+        // behaviour is unchanged.
+        val execPnlForCatastrophe6903 = livePnl
+        val catastropheCorroborated6903 =
+            if (execPnlForCatastrophe6903.isFinite()) execPnlForCatastrophe6903 <= -25.0
+            else worstPnl <= -25.0
+
+        // V5.0.6904 §A_PRICE_GOING_DOWN_IS_NOT_A_REASON_TO_SELL.
+        //
+        // Operator directive: "price movement down should not equal sell
+        // immediately unless allowed metrics agree that it's sell time."
+        //
+        // The block immediately above (earlyRug, V5.0.4551) already gets
+        // this right — it requires LIQUIDITY evidence beside the price
+        // drop: thin liquidity on a fresh token, or a pool drained under
+        // $2.5K. This backstop, ten lines below it, required nothing but a
+        // number. Same file, same function, opposite standard of proof.
+        //
+        // A memecoin down 25% with an intact pool, normal depth and no
+        // distress signal is a DIP. Selling it is not risk management, it
+        // is handing the position to whoever is buying it. The stack even
+        // has the concept already: RUG_PRICE_COLLAPSE_UNCONFIRMED fired 91
+        // times in the 5.0.6899 snapshot — it knows the difference between
+        // a confirmed collapse and a price print, and this gate was
+        // ignoring the distinction.
+        //
+        // Rug protection is NOT weakened. Three independent escapes keep
+        // firing instantly:
+        //   * liquidity distress — a real rug drains the pool, and that is
+        //     what the earlyRug block above already catches at -10%/-15%,
+        //     BEFORE this gate is even reached
+        //   * unambiguous depth — past CATASTROPHE_UNAMBIGUOUS_PCT no dip
+        //     recovers, so price alone is sufficient evidence
+        //   * persistence — a drop still present on the next management
+        //     pass is confirmed, not a single-tick artefact (the same
+        //     two-strike device V5.9.1564 already uses for TICK_HARD_FLOOR)
+        // And every other floor stays fully armed underneath: STRICT_SL,
+        // LANE_HARD_15PCT_SL, UNIVERSAL_HARD_FLOOR, the trailing stop and
+        // the risk clock. A position that keeps falling still gets cut at
+        // its real level — it just is not branded catastrophic and
+        // full-exited on one price read.
+        val liqUsdForEvidence6904 = try { ts.lastLiquidityUsd } catch (_: Throwable) { 0.0 }
+        val liqSignal6904 = try {
+            LiquidityDepthAI.getSignal(ts.mint, ts.symbol, isOpenPosition = true)
+        } catch (_: Throwable) { null }
+        val liqDistress6904 =
+            (liqUsdForEvidence6904 > 0.0 && liqUsdForEvidence6904 < CATASTROPHE_LIQ_FLOOR_USD_6904) ||
+            liqSignal6904?.signal == LiquidityDepthAI.SignalType.LIQUIDITY_COLLAPSE ||
+            liqSignal6904?.signal == LiquidityDepthAI.SignalType.LIQUIDITY_DRAINING ||
+            liqSignal6904?.depthQuality == LiquidityDepthAI.DepthQuality.POOR ||
+            liqSignal6904?.depthQuality == LiquidityDepthAI.DepthQuality.DANGEROUS
+        val unambiguousDepth6904 = worstPnl <= CATASTROPHE_UNAMBIGUOUS_PCT_6904
+        val persistedBreach6904 = pos.catastropheStrike6904
+        val evidenceAgrees6904 = liqDistress6904 || unambiguousDepth6904 || persistedBreach6904
+
+        val priceSaysCatastrophe6904 = worstPnl <= -25.0 && catastropheCorroborated6903
+        // Arm/clear the strike so the NEXT pass counts as confirmation.
+        // Cleared the moment the position is no longer breaching, so a
+        // recovered dip never carries a stale strike into the future.
+        if (priceSaysCatastrophe6904 && !evidenceAgrees6904) {
+            pos.catastropheStrike6904 = true
+        } else if (worstPnl > -25.0) {
+            pos.catastropheStrike6904 = false
+        }
+
+        if (worstPnl <= -25.0 && !catastropheCorroborated6903) {
+            try {
+                PipelineHealthCollector.labelInc("CATASTROPHIC_BACKSTOP_UNCORROBORATED_6903")
+                ForensicLogger.lifecycle(
+                    "CATASTROPHIC_BACKSTOP_UNCORROBORATED_6903",
+                    "mint=${ts.mint.take(10)} sym=${ts.symbol} " +
+                        "worstPnl=${worstPnl.fmt(2)} execPnl=${execPnlForCatastrophe6903.fmt(2)} " +
+                        "cachedPnl=${if (cachedPnl.isFinite()) cachedPnl.fmt(2) else "NaN"} " +
+                        "entry=${pos.entryPrice} execPx=$currentPrice cachedPx=$cachedPx " +
+                        "action=refuse_catastrophic_label_defer_to_normal_stop_ladder",
+                )
+            } catch (_: Throwable) {}
+        } else if (priceSaysCatastrophe6904 && !evidenceAgrees6904) {
+            try {
+                PipelineHealthCollector.labelInc("CATASTROPHIC_BACKSTOP_NO_EVIDENCE_6904")
+                ForensicLogger.lifecycle(
+                    "CATASTROPHIC_BACKSTOP_NO_EVIDENCE_6904",
+                    "mint=${ts.mint.take(10)} sym=${ts.symbol} worstPnl=${worstPnl.fmt(2)} " +
+                        "liqUsd=${liqUsdForEvidence6904.toInt()} liqFloor=${CATASTROPHE_LIQ_FLOOR_USD_6904.toInt()} " +
+                        "liqSignal=${liqSignal6904?.signal} depth=${liqSignal6904?.depthQuality} " +
+                        "strikeArmed=true unambiguousAt=${CATASTROPHE_UNAMBIGUOUS_PCT_6904} " +
+                        "action=dip_not_catastrophe_hold_for_confirmation_normal_ladder_still_armed",
+                )
+            } catch (_: Throwable) {}
+        }
+
+        if (priceSaysCatastrophe6904 && evidenceAgrees6904) {
+            if (heldQuoteRefutesCatastrophe8266(ts, pos, worstPnl, execPnlForCatastrophe6903)) return true
+            // V5.0.6835 §MISSING_MARK_EXIT_VETO — refuse to
+            // materialise a synthetic -N% closure when the mark
+            // that would justify it is stale/missing/frozen.
+            // Poisons downstream learners as documented in the
+            // 5.0.6834 operator diagnosis (65k stale quotes, 71/83
+            // exit-visible positions with missing marks).
+            val markPriceForVeto6835 = when {
+                currentPrice.isFinite() && currentPrice > 0.0 -> currentPrice
+                cachedPx.isFinite() && cachedPx > 0.0 -> cachedPx
+                else -> ts.lastPrice
+            }
+            val markUpdatedAtMs6835 = ts.lastPriceUpdate
+            val veto6835 = try {
+                com.lifecyclebot.engine.truth.MissingMarkExitVeto6835.evaluate(
+                    mintKey = ts.mint,
+                    markPrice = markPriceForVeto6835,
+                    markUpdatedAtMs = markUpdatedAtMs6835,
+                    exitReason = "CATASTROPHIC_HARD_BACKSTOP_-25",
+                )
+            } catch (_: Throwable) {
+                com.lifecyclebot.engine.truth.MissingMarkExitVeto6835.Verdict(true, "VETO_ERR_FALLBACK_ALLOW")
+            }
+            if (!veto6835.allow) {
+                onLog(
+                    "🛡 EXIT_DEFERRED_MISSING_MARK_6835: ${ts.symbol} " +
+                        "worstPnl=${worstPnl.toInt()}% reason=CATASTROPHIC_HARD_BACKSTOP_-25 " +
+                        "detail=${veto6835.reason6835} — holding until fresh mark",
+                    ts.mint,
+                )
+                return true
+            }
+            // V5.0.7229 §CANONICAL_FILL_BASIS_SEAL — refuse a
+            // catastrophic exit when the entry basis the exit
+            // engine is using disagrees materially with the sealed
+            // buy-finality basis.  This is the EYMBTN fix: the
+            // exit engine received a 6.19x-larger entry (0.000894
+            // vs 0.000144) and turned a -1.5% move into -84%.
+            val basisVeto7229 = try {
+                com.lifecyclebot.engine.truth.CanonicalFillBasisSeal7229.exitBasisAllowed(
+                    mint = ts.mint,
+                    positionId = pos.positionId,
+                    proposedEntryPrice = pos.entryPrice,
+                    exitReason = "CATASTROPHIC_HARD_BACKSTOP_-25",
+                )
+            } catch (_: Throwable) {
+                com.lifecyclebot.engine.truth.CanonicalFillBasisSeal7229.Verdict(
+                    true, "VETO_ERR_FALLBACK_ALLOW", 0.0, 0.0, 0.0,
+                )
+            }
+            if (!basisVeto7229.allow) {
+                onLog(
+                    "🛡 EXIT_DEFERRED_BASIS_MISMATCH_7229: ${ts.symbol} " +
+                        "worstPnl=${worstPnl.toInt()}% " +
+                        "sealed=${basisVeto7229.sealedEntry} " +
+                        "proposed=${basisVeto7229.proposedEntry} " +
+                        "delta=${"%.2f".format(basisVeto7229.relativeDelta * 100.0)}% " +
+                        "detail=${basisVeto7229.reason7229} — holding for basis repair",
+                    ts.mint,
+                )
+                return true
+            }
+            // V5.0.6882 §DEFERRAL_IS_NOT_A_DISPOSITION — the veto let this
+            // through only because its deferral bound expired, not because
+            // a fresh mark arrived. Release the capital but brand the
+            // closure so `accountingTrainable` keeps it out of every
+            // learner (the exact poisoning 6835 was built to prevent).
+            val markUntrustedSuffix6882 = if (veto6835.markUntrusted6882) {
+                onLog(
+                    "⏳ EXIT_DEFERRAL_BOUND_RELEASED_6882: ${ts.symbol} " +
+                        "worstPnl=${worstPnl.toInt()}% detail=${veto6835.reason6835} — " +
+                        "releasing position, closure excluded from learning",
+                    ts.mint,
+                )
+                "_MARK_UNTRUSTED_6882"
+            } else ""
+            // V5.0.6325 — CATASTROPHIC EXIT LATENCY TRACE onDetect.
+            // Records the fast-risk-price age + confirming source so
+            // the operator can see how quickly the exit reached each
+            // stage. Finalisation is stamped by the exit dispatcher
+            // when finality confirms. See CatastrophicExitLatency.kt.
+            try {
+                com.lifecyclebot.engine.CatastrophicExitLatency.onDetect(
+                    mint = ts.mint,
+                    detectionSource = ts.lastPriceSource.ifBlank { "UI_TICK" },
+                    confirmingSource = "PRE_EXIT_MARK",
+                    detectedLossPct = worstPnl,
+                    priceAgeMs = (System.currentTimeMillis() - ts.lastPriceUpdate).coerceAtLeast(0L),
+                )
+            } catch (_: Throwable) {}
+            try {
+                ForensicLogger.lifecycle(
+                    "CATASTROPHIC_HARD_BACKSTOP_25",
+                    "mint=${ts.mint.take(10)} sym=${ts.symbol} worstPnl=${worstPnl.fmt(2)} livePnl=${if (livePnl.isFinite()) livePnl.fmt(2) else "NaN"} cachedPnl=${if (cachedPnl.isFinite()) cachedPnl.fmt(2) else "NaN"} entry=${pos.entryPrice} currentPx=${currentPrice} cachedPx=${cachedPx}"
+                )
+            } catch (_: Throwable) {}
+            onLog(
+                "☠ CATASTROPHIC -25% BACKSTOP: ${ts.symbol} worstPnl=${worstPnl.toInt()}% — last-line force-exit (quote freshness ignored)",
+                ts.mint
+            )
+            doSell(ts, "CATASTROPHIC_HARD_BACKSTOP_-25$markUntrustedSuffix6882", wallet, walletSol)
+            return true
+        }
+        return false
     }
 
     /**
@@ -20163,7 +20173,7 @@ class Executor(
             // V5.0.8259 — every staged abort / defer names the stop the ticket terminal will carry (8257: QUALITY's five
             // LIVE_BUY_NOT_OPENED_7948 tickets named nothing because these returns bypass emitLiveBuyFail).
             if (stage.startsWith("LIVE_BUY_ABORTED") || stage.startsWith("LIVE_BUY_DEFERRED") || stage.startsWith("LIVE_BUY_REFUSED")) {
-                val reason = Regex("reason=([A-Za-z0-9_:.-]+)").find(detail)?.groupValues?.get(1)
+                val reason = com.lifecyclebot.engine.Rx9764.of("reason=([A-Za-z0-9_:.-]+)").find(detail)?.groupValues?.get(1)
                 lastLiveBuyStop8252[ts.mint] = if (reason != null) "$stage:$reason" else stage
             }
             try {
@@ -20836,7 +20846,7 @@ class Executor(
             val pivotReasonBucket = liveEntryDecision.reasons.firstOrNull()
                 ?.substringBefore(":")
                 ?.uppercase()
-                ?.replace(Regex("[^A-Z0-9_]+"), "_")
+                ?.replace(com.lifecyclebot.engine.Rx9764.of("[^A-Z0-9_]+"), "_")
                 ?.take(56)
                 ?.ifBlank { null } ?: "UNSPECIFIED"
             try {
@@ -30565,7 +30575,7 @@ class Executor(
             val finalSellReason = run {
                 val rU = reason.uppercase()
                 val stopLike = rU.contains("STOP") || rU.contains("STRICT_SL") || rU.contains("HARD_FLOOR")
-                val configuredStop = Regex("-?\\d+").find(rU)?.value?.toDoubleOrNull()?.let { kotlin.math.abs(it) } ?: 10.0
+                val configuredStop = com.lifecyclebot.engine.Rx9764.of("-?\\d+").find(rU)?.value?.toDoubleOrNull()?.let { kotlin.math.abs(it) } ?: 10.0
                 val catastrophicAllowance = -(configuredStop + 20.0).coerceAtLeast(30.0)
                 if (stopLike && pnlP <= catastrophicAllowance) {
                     try { ForensicLogger.lifecycle("STOP_LOSS_OVERRUN_CATASTROPHIC", "mint=${ts.mint.take(10)} symbol=${ts.symbol} originalReason=$reason pnl=${pnlP.fmt(2)} configuredStop=${configuredStop.fmt(1)} action=journal_catastrophic_not_normal_sl") } catch (_: Throwable) {}

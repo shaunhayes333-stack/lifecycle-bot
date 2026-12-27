@@ -558,6 +558,10 @@ object SpecialistBrainBridge7542 {
         // V5.0.8094 — a candidate priced more than 15 s ago gets a fresh mark requested before the next cycle.
         if (!cryptoDesk8549) try { com.lifecyclebot.engine.truth.CandidateMarkFresh8094.ensureFresh8094(ts) } catch (_: Throwable) {}
         val now = System.currentTimeMillis()
+        // V5.0.9765 — the tape's own buy pressure and 5 m change are written to the coin when first read (LaneInputTruth8236). Read
+        // after the fingerprint, they changed it during the build, so a coin's first answer after a trade was never kept and the
+        // next question ran every lane again. Read here, the fingerprint already holds what the lanes will read.
+        if (!cryptoDesk8549) { LaneInputTruth8236.buyPressure8491(ts, now); LaneInputTruth8236.change5m8491(ts, now) }
         val wave = com.lifecyclebot.engine.market.KineticFlow8506.current(ts.mint, now)
         val residentLanes9655 = try {
             com.lifecyclebot.engine.market.SpecialistCandidateBooks7803.residentLanes(ts.mint)

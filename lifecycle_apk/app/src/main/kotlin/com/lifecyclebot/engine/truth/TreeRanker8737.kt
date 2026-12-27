@@ -341,13 +341,14 @@ object TreeRanker8737 {
         // The residuals, the row sample, the column sample and each node's two row sets are primitive arrays now; the draws
         // are taken in the same order (rows, then columns), so a fit is the same fit.
         val g = DoubleArray(n)
+        val fast9765 = if (kotlinOnly9765) null else NativeTrees9765.open(bins, w, BINS, DEPTH, MIN_LEAF_W, L2, LR)   // V5.0.9765 — null: the Kotlin grows every tree
         repeat(trees) { k ->
             com.lifecyclebot.engine.JobCost8813.cooperate9043()
             for (i in 0 until n) g[i] = y[i] - f[i]
             val rnd = java.util.Random(8798L + k)
             val rows = if (rowFrac >= 1.0) idx else sample9218(idx, rnd, rowFrac).takeIf { it.size >= 2 } ?: idx
             val feats = if (colFrac >= 1.0) allFeats else sample9218(allFeats, rnd, colFrac).takeIf { it.isNotEmpty() } ?: allFeats
-            val t = grow(bins, g, w, rows, feats)
+            val t = fast9765?.grow(g, rows, feats) { grow(bins, g, w, rows, feats) } ?: grow(bins, g, w, rows, feats)
             out.add(t)
             for (i in 0 until n) f[i] += t.eval(bins[i])
         }
@@ -360,6 +361,10 @@ object TreeRanker8737 {
         for (v in src) if (rnd.nextDouble() < frac) out[k++] = v
         return if (k == src.size) out else out.copyOf(k)
     }
+
+    @Volatile private var kotlinOnly9765 = false
+    internal fun <T> withoutNativeForTest9765(block: () -> T): T { kotlinOnly9765 = true; try { return block() } finally { kotlinOnly9765 = false } }
+    internal fun growForTest9765(bins: Array<IntArray>, g: DoubleArray, w: DoubleArray, rows: IntArray, feats: IntArray): Tree = grow(bins, g, w, rows, feats)
 
     private fun grow(bins: Array<IntArray>, g: DoubleArray, w: DoubleArray, all: IntArray, feats: IntArray): Tree {
         // V5.0.9218 — a tree of depth DEPTH holds fewer than MAX_NODES_8865 nodes: its columns are written in place

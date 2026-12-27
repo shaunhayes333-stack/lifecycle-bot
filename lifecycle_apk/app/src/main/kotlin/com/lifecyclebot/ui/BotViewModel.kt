@@ -350,6 +350,11 @@ class BotViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun saveConfig(cfg: BotConfig, allowRestart: Boolean = true, clears9030: Set<String> = emptySet()) {
+        saveSettings9764(cfg, allowRestart, clears9030, applyTraderSettings9764 = false)
+    }
+
+    fun saveSettings9764(cfg: BotConfig, allowRestart: Boolean = true, clears9030: Set<String> = emptySet(),
+                         applyTraderSettings9764: Boolean = true, cryptoChange9764: Boolean? = null) {
         // V5.9.702 — ANR FIX: saveConfig was called from MainActivity.onPause/onStop
         // (main thread). The previous body did runBlocking { withContext(IO) { load() } }
         // which parked the main thread for the full disk-read duration — observed up to
@@ -383,7 +388,12 @@ class BotViewModel(app: Application) : AndroidViewModel(app) {
                 // Always save the config on IO thread (no longer blocks main thread).
                 // V5.0.9030 — a saved wallet or provider key is erased only when this save names it ([clears9030]: change key,
                 // Clear API keys); a blank from a screen that had not read the saved config leaves the saved key.
+                if (applyTraderSettings9764 && cryptoChange9764 == false) ConfigStore.saveCryptoEntries9764(ctx, false)
                 if (clears9030.isEmpty()) ConfigStore.save(ctx, cfg) else ConfigStore.saveClearing9030(ctx, cfg, clears9030)
+                if (applyTraderSettings9764) {
+                    if (cryptoChange9764 == true) ConfigStore.saveCryptoEntries9764(ctx, true)
+                    com.lifecyclebot.perps.CryptoAltTrader.reapplySettings9764(ctx)
+                }
 
                 // Apply saved keys immediately. A provider-key edit must not
                 // wait for (or depend on) a bot restart before Sentient Mind

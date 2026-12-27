@@ -39,7 +39,7 @@ object LlmAnalyst8746 {
      * A number over 1 without a percent sign is read as a percent only when it is a whole number up to 100.
      */
     fun parse8746(text: String?): Double? {
-        val m = Regex("p_up[\"']?\\s*[:=]\\s*[\"']?\\s*([0-9]*\\.?[0-9]+)\\s*(%?)", RegexOption.IGNORE_CASE).find(text ?: return null) ?: return null
+        val m = com.lifecyclebot.engine.Rx9764.of("p_up[\"']?\\s*[:=]\\s*[\"']?\\s*([0-9]*\\.?[0-9]+)\\s*(%?)", RegexOption.IGNORE_CASE).find(text ?: return null) ?: return null
         val v = m.groupValues[1].toDoubleOrNull() ?: return null
         val p = when {
             m.groupValues[2] == "%" -> v / 100.0

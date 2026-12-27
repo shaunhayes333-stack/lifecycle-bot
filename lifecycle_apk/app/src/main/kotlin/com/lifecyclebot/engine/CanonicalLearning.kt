@@ -287,7 +287,7 @@ object CanonicalOutcomeNormalizer {
 
     fun normalizeMode(raw: String?): TradeMode {
         if (raw.isNullOrBlank()) return TradeMode.UNKNOWN
-        val k = raw.uppercase().replace("[^A-Z0-9]".toRegex(), "")
+        val k = raw.uppercase().replace(com.lifecyclebot.engine.Rx9764.of("[^A-Z0-9]"), "")
         return when {
             k.contains("SHITCOIN") || k == "SHIT" -> TradeMode.SHITCOIN
             k.contains("BLUECHIP") -> TradeMode.BLUECHIP
@@ -310,7 +310,7 @@ object CanonicalOutcomeNormalizer {
 
     fun normalizeAssetClass(raw: String?): AssetClass {
         if (raw.isNullOrBlank()) return AssetClass.UNKNOWN
-        val k = raw.uppercase().replace("[^A-Z0-9]".toRegex(), "")
+        val k = raw.uppercase().replace(com.lifecyclebot.engine.Rx9764.of("[^A-Z0-9]"), "")
         return when {
             k.contains("MEME") -> AssetClass.MEME
             k.contains("BLUECHIP") -> AssetClass.BLUECHIP

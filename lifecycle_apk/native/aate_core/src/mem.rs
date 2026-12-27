@@ -1,0 +1,20 @@
+//! The three functions the compiler may call for copies and compares. The library links no libc, so it carries them; volatile
+//! accesses keep the compiler from turning each loop back into a call to itself.
+use core::ptr::{read_volatile as rd, write_volatile as wr};
+
+#[no_mangle]
+pub unsafe extern "C" fn memcpy(d: *mut u8, s: *const u8, n: usize) -> *mut u8 {
+    const W: usize = core::mem::size_of::<usize>();
+    let mut i = 0;
+    if (d as usize | s as usize) % W == 0 { while i + W <= n { wr(d.add(i) as *mut usize, rd(s.add(i) as *const usize)); i += W; } }
+    while i < n { wr(d.add(i), rd(s.add(i))); i += 1; }
+    d
+}
+#[no_mangle]
+pub unsafe extern "C" fn memset(d: *mut u8, c: i32, n: usize) -> *mut u8 { let mut i = 0; while i < n { wr(d.add(i), c as u8); i += 1; } d }
+#[no_mangle]
+pub unsafe extern "C" fn memcmp(a: *const u8, b: *const u8, n: usize) -> i32 {
+    let mut i = 0;
+    while i < n { let (x, y) = (rd(a.add(i)), rd(b.add(i))); if x != y { return x as i32 - y as i32; } i += 1; }
+    0
+}

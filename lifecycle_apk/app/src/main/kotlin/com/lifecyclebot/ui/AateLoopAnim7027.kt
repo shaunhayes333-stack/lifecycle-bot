@@ -51,9 +51,8 @@ import android.view.ViewTreeObserver
  *     view is visible, every ancestor is visible, and the window is
  *     visible. Backgrounded, navigated-away-from and scrolled-off views
  *     cost nothing;
- *   • calls back at most once per `frameMs` (default ~20fps) no matter how
- *     often the Choreographer ticks it, so the expensive half — onDraw —
- *     runs at the rate the motion actually needs;
+ *   • moves on ONE clock shared by every loop in the app, ten ticks a second
+ *     (V5.0.9765), so ten decorated views cost one redraw a tick, not ten;
  *   • is cancelled and released on detach rather than left holding the view.
  *
  * The throttle skips the `invalidate()`, not the animation clock, so the
@@ -74,25 +73,29 @@ class AateLoopAnim7027(
     private val from: Float = 0f,
     private val to: Float = 1f,
     private val reverse: Boolean = false,
-    private val frameMs: Long = FRAME_MS_DEFAULT,
     private val onFrame: (Float) -> Unit,
 ) {
 
     companion object {
-        /** ~20fps. Ample for orbits, tapes, sweeps and slow pulses. */
-        const val FRAME_MS_DEFAULT = 50L
-        /** ~15fps. For the slowest decoration — long tapes, dashed orbits. */
-        const val FRAME_MS_SLOW = 66L
+        /** V5.0.9765 — ten shared ticks a second for every loop (was 15-20 for each, on its own phase). */
+        const val FRAME_MS_SHARED = 100L
+
+        /** Pure: the pass number and the 0..1 position after [elapsedMs] of a linear loop; every other pass runs back when [reverse]. */
+        internal fun position9765(elapsedMs: Long, durationMs: Long, reverse: Boolean): Pair<Long, Float> {
+            val d = durationMs.coerceAtLeast(1L); val e = elapsedMs.coerceAtLeast(0L)
+            val turn = e / d; val at = (e % d).toFloat() / d
+            return turn to (if (reverse && turn % 2L == 1L) 1f - at else at)
+        }
     }
 
-    private var anim: ValueAnimator? = null
+    private var startedAt = 0L   // 0 = not running
+    private var pass = 0L
     /** What the OWNER wants. Visibility can still veto it. */
     private var wanted = false
     private val visibleBounds = android.graphics.Rect()
     private var observer: ViewTreeObserver? = null
     private val onScroll = ViewTreeObserver.OnScrollChangedListener { syncViewport() }
     private val onLayout = ViewTreeObserver.OnGlobalLayoutListener { syncViewport() }
-    private var lastEmitMs = 0L
     private var repeatFn: (() -> Unit)? = null
 
     /** Called once per full pass. Used by the signal ticker to advance its index. */
@@ -102,7 +105,7 @@ class AateLoopAnim7027(
     }
 
     /** True when the animator is currently running. */
-    fun isRunning(): Boolean = anim != null
+    fun isRunning(): Boolean = startedAt != 0L
 
     /** Owner intent. Re-evaluates immediately against current visibility. */
     fun request(on: Boolean) {
@@ -144,31 +147,49 @@ class AateLoopAnim7027(
     }
 
     private fun start() {
-        if (anim != null) return
-        anim = ValueAnimator.ofFloat(from, to).apply {
-            duration = durationMs
-            repeatCount = ValueAnimator.INFINITE
-            if (reverse) repeatMode = ValueAnimator.REVERSE
-            interpolator = android.view.animation.LinearInterpolator()
-            addUpdateListener { a ->
-                val now = android.os.SystemClock.uptimeMillis()
-                // The clock keeps running; only the DRAW is rate-limited.
-                if (now - lastEmitMs < frameMs) return@addUpdateListener
-                lastEmitMs = now
-                onFrame(a.animatedValue as Float)
-                host.invalidate()
-            }
-            repeatFn?.let { fn ->
-                addListener(object : android.animation.AnimatorListenerAdapter() {
-                    override fun onAnimationRepeat(a: android.animation.Animator) { fn() }
-                })
-            }
-            start()
-        }
+        if (startedAt != 0L) return
+        startedAt = android.os.SystemClock.uptimeMillis()
+        pass = 0L
+        Clock9765.add(this)
     }
 
     private fun stop() {
-        anim?.cancel()
-        anim = null
+        if (startedAt == 0L) return
+        startedAt = 0L
+        Clock9765.remove(this)
+    }
+
+    /** One frame of the shared clock: the value a linear, repeating animator would hold now, then one redraw. */
+    private fun frame(now: Long) {
+        if (startedAt == 0L) return
+        val (turn, at) = position9765(now - startedAt, durationMs, reverse)
+        val turned = turn != pass
+        pass = turn
+        if (turned) repeatFn?.invoke()
+        if (startedAt == 0L) return
+        onFrame(from + (to - from) * at)
+        host.invalidate()
+    }
+
+    /**
+     * V5.0.9765 §ONE_CLOCK_FOR_ALL_DECORATION. Each loop owned a ValueAnimator: limited to 15-20 redraws a second, but each on its own
+     * phase, so a screen with ten dots, rings and lines was redrawn on nearly every display frame. Phone, 5.0.9756, 469 s: the render
+     * thread used 231 s of processor time, more than any other thread family (workers 140 s, garbage collector 69 s). Every loop now moves on the
+     * same tick, [FRAME_MS_SHARED] apart: however many are on screen, they cost one redraw a tick, and no display callback between.
+     */
+    private object Clock9765 : Runnable {
+        private val main = android.os.Handler(android.os.Looper.getMainLooper())
+        private val active = LinkedHashSet<AateLoopAnim7027>()
+        fun add(a: AateLoopAnim7027) { if (active.add(a) && active.size == 1) next() }
+        fun remove(a: AateLoopAnim7027) { active.remove(a); if (active.isEmpty()) main.removeCallbacks(this) }
+        private fun next() {
+            main.removeCallbacks(this)
+            main.postAtTime(this, (android.os.SystemClock.uptimeMillis() / FRAME_MS_SHARED + 1L) * FRAME_MS_SHARED)
+        }
+        override fun run() {
+            val now = android.os.SystemClock.uptimeMillis()
+            for (a in active.toTypedArray()) a.frame(now)
+            if (active.isNotEmpty()) next()
+        }
     }
 }

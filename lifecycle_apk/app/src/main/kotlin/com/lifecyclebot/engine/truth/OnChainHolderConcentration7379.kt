@@ -548,25 +548,9 @@ object OnChainHolderConcentration7379 {
         return com.lifecyclebot.network.KeylessRpc8359.post8359(http, method, params, "holders-7379", maxRungs = 4, cacheKey = mintKey8359)
     }
 
-    // ── ed25519: is this 32-byte public key a point on the curve? ──────────────
-    private val P: BigInteger = BigInteger.ONE.shiftLeft(255).subtract(BigInteger.valueOf(19))
-    private val D: BigInteger = BigInteger.valueOf(-121665).mod(P)
-        .multiply(BigInteger.valueOf(121666).modInverse(P)).mod(P)
-
     /** True for a normal wallet key; false for a program-derived address (off-curve). */
     internal fun isOnCurve(base58: String): Boolean {
         val bytes = try { io.github.novacrypto.base58.Base58.base58Decode(base58) } catch (_: Throwable) { return true }
-        if (bytes.size != 32) return true
-        val le = bytes.copyOf()
-        le[31] = (le[31].toInt() and 0x7f).toByte()
-        val y = BigInteger(1, le.reversedArray())
-        if (y >= P) return false
-        val y2 = y.multiply(y).mod(P)
-        val u = y2.subtract(BigInteger.ONE).mod(P)
-        val v = D.multiply(y2).add(BigInteger.ONE).mod(P)
-        val x2 = u.multiply(v.modInverse(P)).mod(P)
-        if (x2.signum() == 0) return true
-        // Euler's criterion: x2 is a square mod p iff x2^((p-1)/2) == 1.
-        return x2.modPow(P.subtract(BigInteger.ONE).shiftRight(1), P) == BigInteger.ONE
+        return EdCurve9765.isOnCurve(bytes)
     }
 }

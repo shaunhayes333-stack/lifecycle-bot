@@ -170,5 +170,5 @@ object EvmBridgeTransactionEngine6649 {
         return Outcome.Confirmed(confirmed, receipt)
     }
 
-    private fun isAddress(value: String): Boolean = value.matches(Regex("^0x[0-9a-fA-F]{40}$"))
+    private fun isAddress(value: String): Boolean = value.matches(com.lifecyclebot.engine.Rx9764.of("^0x[0-9a-fA-F]{40}$"))
 }

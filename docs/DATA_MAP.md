@@ -12166,3 +12166,64 @@ Downside: more of the coins named above fell than rose, so live buys resume and 
 ## 5.0.9763. Two test failures of 5.0.9761 and 5.0.9762 repaired
 
 5.0.9761 rewrote the line that counts a pool-history trade put on the tape and broke Aate9572FeedFaultsTest's pin on it; the count is written on that line again and does the same. 5.0.9762's probation test gave its launch a pool creation time, which is no proof of birth here, so the launch read as unknown and was not in probation; it now uses the create event. No trading rule or behaviour changes from 5.0.9762.
+
+## 5.0.9764. A coin in probation is checked when its own trades move (R238); fixed patterns are compiled once
+
+Owner, 27 December 2026: "a probation coin gets checked when the metrics trigger a move". Same day: "need more changes like this that will boost the mechanicals. and work on the trading logic tied to the drag".
+
+A LIVE coin in probation gets one full check at once when its own trades move: a pump.fun launch under an hour old when its money comes (R233, 2 SOL more bought than sold after its first seconds), any other coin when at least three buyers turn its tape green. It does not wait for a timer, a second scanner or a price poll. At most six checks in its window. The check approves nothing by itself: every gate stands, the $2,000 floor included.
+
+Phone, 5.0.9756, 52 minutes: 377 of 571 launch promotions ended as INTAKE_REFUSED_PRICED, and a full watchlist sent coins to probation 956 times. Such a coin had no listener: only a pass that had already refused it left one. Its later trades met the intake's already-seen filter and did nothing.
+
+Every launch of that report whose recorded trades reached 2 SOL net above the $2,000 floor while the bot was deciding, replayed from the next ten-second bar (15 % stop, 20 % trail once 25 % up, before costs), the coin's own result in per cent. Never judged: JCiMtZ +108, FTeCMt +35, 3zBSm8 +31, J2911X +9 (refused by the chart gate since removed), EWvpWm +8, GXnHPz +1, AoHFcL -15, 9Ly15r -15, By3JRR -15. Judged late: 9Batgs +50 (137 s late), GnZSDG +24 (52 s), 59EDQP +4 (181 s), RSHK8t -15 (103 s), FWi8E8 -15 (56 s), FckiHM -15 (921 s), 923HNS -15 (59 s), A3SQvD -15 (12 s). Judged on time: 6fC9oF +69, 5qDY8A +45, A5TArn +1, Jdyiuq -2, 6zAtX6 -3, 7JH9x5 -15, 9HzRnn -15, 4CZzk2 -15, WVwpTa -15.
+
+Owner, 27 December 2026: "the watchlist needs to be bigger obviously same as probation. shit coins flat etc get dropped faster".
+
+The watchlist holds 400 coins (was 220) and probation 1,500 (was 500). A LIVE pump.fun curve coin, seated at least a minute, gives up its seat when its own tape has had no trade for 90 s or its trades stayed inside 3 % for 3 minutes, and a full list drops such a coin before it turns a new one away. It waits in probation, where its next move wakes it and seats it again (R238); the 90 s probation timer does not seat a coin that is still flat. After 30 minutes without a trade it leaves probation too, unless the re-look follows it. A held coin, a coin holding above the floor after crossing it, a base being watched, a graduated coin, a coin with no trade of its own on the tape, and any coin while the trade feed itself is silent are not judged flat.
+
+Phone, 5.0.9756: the full list routed 956 arrivals to probation and evicted 57, and WATCHLIST_HARDCAP_OVERRUN stood at 54. The 320 launches of that report, each on its own ten-second bars: with the 90 s and 3 % readings 318 went quiet or flat inside their first hour; those that later rose 50 % or more from that price were Eyf5Vn +414, GXGgox +365, 7dq9JY +336, CXi2fV +101, A5TArn +88, FTeCMt +82, 5qDY8A +73, 6fC9oF +69, FWi8E8 +66, 9HzRnn +58. An approximation of the wake brought seven of them back (GXGgox with +279 left, 5qDY8A +149, FWi8E8 +111, 9HzRnn +78, A5TArn +44, 7dq9JY +23, 6fC9oF +16) and not Eyf5Vn, CXi2fV or FTeCMt. After 30 silent minutes one coin of 287 later rose that far (A5TArn +88); after 20 minutes three of 310 (5qDY8A +149, A5TArn +88, 9HzRnn +80).
+
+Downside: three named risers would not have been woken by the approximation, and a longer list costs memory and pass time if its coins all move at once; in 5.0.6286 a list of 331 without a flat rule averaged 25 s a cycle.
+
+Owner, 27 December 2026: "please remember it still not trading paired coins on pumpfun and its still ignoring pretty much the entire sol network. theres lots of tokens on sol we never look at." Earlier: "no aggregate data ever."
+
+A runner hunter pick on a paired pump.fun coin (quoted in USDC, another coin or another asset) is dispatched on that coin's own score on its own SOL-converted bars, as R155 already says for every pick. The record of other paired coins' picks grades and prints only. Every coin-level gate after the dispatch is unchanged: the $2,000 floor, safety, the route, one unproven paired sell at a time.
+
+Phone, 5.0.9756: HTCiKT (cap about $1,430), 2CmZ6o ($210) and AyxsLB ($483) were the hunter's paired picks and all ended PAIRED_BOOK_UNARMED. After the pick AyxsLB fell 70 %, HTCiKT and 2CmZ6o had no later trade; all three stand below the $2,000 floor, so none becomes a buy by this change. 7dq9JY, also paired, rose 251 % after real money and reached no lane decision; no line of the report names why, so it is not claimed as fixed. Solana outside pump.fun: the market sweep held 331 rows, 95 of them stocks or pegged tokens, and the lanes handed on 74 coins. Jupiter's rankings are now asked for 100 rows (were 50) and a lane hands on 20 (was 12).
+
+Downside: the paired picks of the 4 December walk-forward lost as a group; a losing paired coin can now reach the ordinary gates. The wider sweep reads more data and offers more coins to judge; what those coins do is not yet measured.
+
+- Flat reading: `FlatSeat9764`; report line `flatSeat9764{...}`.
+- Listener: `ChartTurn9727.watchProbation9764`, called where a probation row is made (`GlobalTradeRegistry.addToProbation`).
+- Report: `chartTurn9727{... watchedFromProbation9764=n}`; promotions that end in probation read `PROBATION_WATCHED_9764`.
+
+Downside: coins that fell are checked sooner as well, and more checks run. The replay shows when a check would come, not that the gates would approve the coin or that a buy would profit.
+
+Mechanical: 180 places in 86 files compiled a fixed text pattern on every call; each is now compiled once (Rx9764). The names of a refused gate, a ledger row and a feed are built by plain character reads, checked against the old patterns on 8,000 generated texts. BotService.rapidStopLossMonitor and Executor.runManageOnly, which watch held coins, were over Android's 10,000-instruction limit and could never be compiled; they are split and now under it, with the same steps in the same order. TensorFlow Lite and libsql, which no code used, and the 32-bit x86 libraries are out of the APK. How much time or memory this saves on the phone is not measured. BotService.processTokenCycle, FinalDecisionGate.evaluate and Executor.liveBuyBody9574 are still over the limit; on the test bench the limit made no measurable difference to approval time.
+
+## 5.0.9765. The first processes in Rust, the trading code compiled ahead of time, one clock for decoration (R241)
+
+Owner, 27 December 2026: "the scanners hunters and runner Hunter need rebuilding. same deal move them to rust or something super fast"; "find more processes we can flip to rust test and prove while continuing the process"; "theres others things than rust we can use! ... just make sure they are andriod compatible"; "any thing that can be flipped to an advanced pr9cess ... far faster, less memory isdues and shows compatible if not better trading results".
+
+A process moved to native code gives the same answer as the Kotlin it replaces, to the last bit. The Kotlin stays in the source as the reference; the phone runs both until a set number of answers in a row agreed, then still compares a share of them; one difference puts the Kotlin back for the rest of the process and is counted in the report. A missing library means the Kotlin runs. No score, threshold, gate or size changes by moving a process.
+
+Why these: phone, 5.0.9756, 8 minutes after a fresh install. The CollectiveLearning scope allocated 1,859 MB of the 3,950 MB the owner meter saw, most of it while paging 144,393 shared rows in; screen drawing took 231 s of processor time, background workers 140 s, the garbage collector 69 s. The hunters themselves were small (resident-hunters 67 MB), so Rust in the hunter alone will not be felt.
+
+Checked here, same input both ways. Runner hunter (34 readings, 150 trees): 20,000 generated launches and every bar of the 320 recorded launches (1,405 readings) identical; 8.8 to 7.3 microseconds, 1,549 to 457 bytes a score. Wallet or program address (buy route and holders; two BigInteger copies became one): 20,000 random keys and the edges of the field identical; 52 to 7 microseconds, 5.8 KB to nothing. Tree training: 72 single trees and a 40-tree fit identical; 170 to 136 ms, 7.0 to 5.7 MB. A page of 5,000 shared rows: identical rows; 123 to 8 ms, 76.8 to 3.2 MB. These are times on a test computer, not on the phone.
+
+Not Rust: shared rows are stored with one prepared statement a page instead of one SQL text a row. Every looping decoration moves on one clock, ten ticks a second, instead of each on its own at 15 to 20. The APK carries a baseline profile, so Android can compile the trading code before it runs instead of interpreting it; on Android 9 to 13 the app asks the package manager for that once a build, only while charging, with no live position open, ten minutes after start (CompiledAhead9765).
+
+One answer a coin: the lanes' evaluation wrote the tape's buy pressure and 5 m change to the coin while it ran, after its fingerprint was taken, so its first answer after a trade was never kept and the next question ran every lane again. Those two readings are now taken before the fingerprint. Probe, 24 generated coins asked twice after each of 6 trades: 0 of 144 second questions were answered from the first before, 120 of 144 after; the other 24 had a new hand-off lane to read. A new trade still makes a new evaluation. On the 5.0.9756 phone 765 evaluations served 787 passes, so the saving there is small. The pilot bar at the top of the main screen used Android's marquee, which redraws at the screen's full rate for as long as it shows; it now scrolls on the shared clock at the same speed, in ten steps a second.
+
+Downside: a native fault ends the process where a Kotlin error would be caught, so every read in the library is bounds-checked and sizes that do not add up return a refusal. The library adds about 160 KB. The compile uses the phone's processor for a minute or more and its result is used only from the next start. None of the savings is measured on the phone yet, and no trading result is claimed.
+
+Left as it is, and why: the coin sheet (415 MB) spends in many small steps, none large enough to move alone; the Cortex commit rewrites its whole book on every close (17 MB of its own a run) and needs an append-only log, a change of its own; the databases already use write-ahead logging.
+
+- Source `lifecycle_apk/native/aate_core`; build `lifecycle_apk/native/build.sh`; checksums `lifecycle_apk/native/SHA256SUMS`.
+- Report: `nativeHunter9765`, `edCurve9765`, `nativeTrees9765`, `nativeRows9765`, `compiledAhead9765`.
+
+## 5.0.9766. What the merged build carries
+
+Parent 5.0.9764 (e82afb8f5, the checkpoint and evidence build). Two builds were prepared as 5.0.9764 at the same time; the sections above that name 5.0.9764 with R238 to R240 and 5.0.9765 with R241 describe work that first ships here, in 5.0.9766. It also contains the crypto repair of branch repair/crypto-bridge-9764 (5992f8f93: worker lifecycle, saved entry switch, route selection, SOL/USDC receipts), merged at the owner's word on 27 December 2026: "once this round is done merge all changes catch up to main and branch builds and push to main". The crypto switch keeps the value the owner saved.
+
+The memory meter charges a borrowed clock thread to the lane that used it (5.0.9756 showed 56 MB under the counter flush, which had moved 302 counts; the bytes were the label clock's), and works a thread's family name out once per name instead of on every counted label. Measurement only.

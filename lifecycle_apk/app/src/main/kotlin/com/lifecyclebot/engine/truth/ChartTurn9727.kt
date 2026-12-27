@@ -143,6 +143,27 @@ object ChartTurn9727 {
         if (waits.size > CAP) waits.entries.minByOrNull { it.value.atMs }?.let { waits.remove(it.key, it.value) }
     }
 
+    /**
+     * V5.0.9764 §A_PROBATION_COIN_IS_CHECKED_WHEN_ITS_OWN_TRADES_MOVE — owner, 27 Dec: "a probation coin gets checked when the
+     * metrics trigger a move". A new or rotated-out coin sat in probation with nothing listening to its trades: only a pass that had
+     * already refused it left a wait here, so its later prints met the intake dedupe and it stayed unjudged until a timer, a 5 %
+     * poll or a second scanner (phone, 27 Dec: 306 of 505 hand-offs; JCiMtZ, FTeCMt and 3zBSm8 had their money and no decision).
+     * A [launch] is woken by its own money (R233), any other coin by three buyers on a tape that turned GREEN. An existing wait
+     * keeps its own reason and its wakes. The wake is the ordinary full pass; nothing is bought and no gate is lifted here. LIVE only,
+     * as the wake is; called from the one place a probation row is made (GlobalTradeRegistry.addToProbation).
+     */
+    fun watchProbation9764(mint: String, nowMs: Long, live: Boolean = com.lifecyclebot.engine.RuntimeModeAuthority.isLive()) {
+        if (mint.isBlank() || !live) return
+        val old = waits[mint]
+        if (old != null && nowMs - old.windowAtMs in 0L..window(old)) return
+        val launch = ChartDirection9607.launchHourOf9764(mint, nowMs)
+        val fresh = Wait(nowMs, true, nowMs, 0).also { it.needsMoney = launch; it.needsBuyers = !launch }
+        if (if (old == null) waits.putIfAbsent(mint, fresh) == null else waits.replace(mint, old, fresh)) probationWatched9764.incrementAndGet()
+        if (waits.size > CAP) waits.entries.removeIf { nowMs - it.value.windowAtMs !in 0L..window(it.value) }
+        if (waits.size > CAP) waits.entries.minByOrNull { it.value.atMs }?.let { waits.remove(it.key, it.value) }
+    }
+    private val probationWatched9764 = AtomicLong(0L)
+
     /** An admitted coin waits for nothing. */
     fun admitted(mint: String) { waits.remove(mint) }
 
@@ -172,6 +193,7 @@ object ChartTurn9727 {
 
     /** Every executed print passes here; a coin that is not waiting costs one map lookup. */
     fun onTrade(mint: String, nowMs: Long, greenNow: (String, Long) -> Boolean = ChartDirection9607::turnedOnTape9727): Boolean {
+        FlatSeat9764.heard(nowMs)
         val w = waits[mint] ?: return false
         val f = dispatchGreen ?: return false
         val wake = synchronized(w) {
@@ -200,7 +222,7 @@ object ChartTurn9727 {
         return !wake.rejected
     }
 
-    fun line(): String = "chartTurn9727{waiting=${waits.values.count { it.armed }} parked=${parked.get()} wokenOnGreen=${woken.get()} capped=${capped.get()} ofWhichUnseated=${unseatedAttempts.get()}}"
+    fun line(): String = "chartTurn9727{waiting=${waits.values.count { it.armed }} parked=${parked.get()} wokenOnGreen=${woken.get()} capped=${capped.get()} ofWhichUnseated=${unseatedAttempts.get()} watchedFromProbation9764=${probationWatched9764.get()}}"
 
-    internal fun resetForTest() { waits.clear(); parked.set(0L); woken.set(0L); capped.set(0L); unseatedAttempts.set(0L); rerun = null; dispatchGreen = null }
+    internal fun resetForTest() { waits.clear(); parked.set(0L); woken.set(0L); capped.set(0L); unseatedAttempts.set(0L); probationWatched9764.set(0L); rerun = null; dispatchGreen = null }
 }

@@ -252,14 +252,8 @@ class SettingsBottomSheet : BottomSheetDialogFragment() {
             val subPanel = view?.findViewById<android.view.View>(R.id.layoutMarketsSubTraders)
             subPanel?.visibility = if (isChecked) android.view.View.VISIBLE else android.view.View.GONE
         }
-        switchCryptoAltsTrader.setOnCheckedChangeListener { _, isChecked ->
-            if (isChecked) {
-                if (!com.lifecyclebot.perps.CryptoAltTrader.isRunning()) {
-                    com.lifecyclebot.perps.CryptoAltTrader.init(requireContext())
-                    com.lifecyclebot.perps.CryptoAltTrader.start()
-                }
-            } else { com.lifecyclebot.perps.CryptoAltTrader.stop() }
-        }
+        // Crypto entry permission changes on Save. Rendering the switch
+        // must never start trading or stop an existing position's monitor.
         // V5.7.7: Sub-trader toggles — apply immediately to live traders
         switchPerpsEnabled.setOnCheckedChangeListener { _, isChecked ->
             com.lifecyclebot.perps.PerpsTraderAI.setEnabled(isChecked)

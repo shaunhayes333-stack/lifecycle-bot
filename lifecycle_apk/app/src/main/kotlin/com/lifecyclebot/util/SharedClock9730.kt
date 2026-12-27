@@ -31,6 +31,9 @@ internal object SharedClock9730 {
     /** A drop-in for Executors.newSingleThreadScheduledExecutor: one task at a time, in the order given. */
     fun lane(name: String, priority: Int = Thread.NORM_PRIORITY): ScheduledExecutorService = Lane(name, priority)
 
+    /** V5.0.9765 — run on a borrowed thread just before it takes a lane's name and just before it gives it back (the memory meter). */
+    @Volatile internal var laneChange9765: Runnable? = null
+
     internal fun workerCount(): Int = workers.poolSize
 
     /** True when [lane] is timed by this clock, whose queue lets a cancelled task go at once. */
@@ -56,6 +59,7 @@ internal object SharedClock9730 {
 
         private fun drain() {
             val t = Thread.currentThread()
+            laneChange9765?.run()   // the last lane's bytes are not this lane's
             t.name = name
             if (t.priority != priority) t.priority = priority
             try {
@@ -67,6 +71,7 @@ internal object SharedClock9730 {
                 }
             } finally {
                 Thread.interrupted()
+                laneChange9765?.run()   // charged while the thread still carries this lane's name
                 t.name = "aate-lane-9730"
                 t.priority = Thread.NORM_PRIORITY
             }

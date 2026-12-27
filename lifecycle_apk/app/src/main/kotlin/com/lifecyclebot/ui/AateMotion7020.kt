@@ -288,7 +288,6 @@ class TickerTapeView7020 @JvmOverloads constructor(
     // advances a couple of pixels a frame; nobody can tell it from 60.
     private val scrollLoop = AateLoopAnim7027(
         host = this, durationMs = 22_000L,
-        frameMs = AateLoopAnim7027.FRAME_MS_SLOW,
     ) { phase -> offset = phase * runWidth }
 
     var symColor: Int = 0xFFC8D6EE.toInt()

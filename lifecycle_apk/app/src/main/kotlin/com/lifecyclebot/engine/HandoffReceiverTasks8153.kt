@@ -443,7 +443,7 @@ object HandoffReceiverTasks8153 {
     /** Pure (V5.0.8345): the stable name of a block for the whyNotResumed tally ("DEFERRED:" dropped, digits folded). */
     fun blockKey8345(block: String): String =
         if (block.isEmpty()) "NOT_BLOCKED"
-        else "BLOCK_" + verdictKey8169(block.removePrefix(DEFERRED_PREFIX_8153).replace(Regex("_\\d{4}(?=$|[^A-Za-z0-9])"), ""))   // V5.0.8346 — a build-number suffix is not part of the why
+        else "BLOCK_" + verdictKey8169(block.removePrefix(DEFERRED_PREFIX_8153).replace(com.lifecyclebot.engine.Rx9764.of("_\\d{4}(?=$|[^A-Za-z0-9])"), ""))   // V5.0.8346 — a build-number suffix is not part of the why
 
     fun whyNotResumedCounts8345(): Map<String, Long> = whyNotResumed8345.mapValues { it.value.get() }
 
@@ -548,7 +548,7 @@ object HandoffReceiverTasks8153 {
      * so one rule with varying numbers is one key.
      */
     fun verdictKey8169(verdict: String): String =
-        verdict.split(':').take(2).joinToString(":") { it.trim().substringBefore(' ').take(40).replace(Regex("[0-9]+"), "#") }
+        verdict.split(':').take(2).joinToString(":") { it.trim().substringBefore(' ').take(40).replace(com.lifecyclebot.engine.Rx9764.of("[0-9]+"), "#") }
             .trim(':').ifBlank { "UNNAMED" }
 
     /** Pure (V5.0.8169): "KEY=n,..." for the [top] largest tallies whose key starts with [prefix] (prefix removed). */

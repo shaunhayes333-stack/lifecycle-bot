@@ -1,0 +1,194 @@
+//! AATE native core. No runtime, no allocation, no libc: every buffer belongs to the caller and no
+//! Java object is made. Nothing here decides a trade; it computes the numbers engine/truth/RunnerHunter9230.kt computes, in the
+//! same order of operations, so the two can be compared bit for bit (engine/truth/NativeHunter9765.kt does so on the phone).
+#![no_std]
+
+use core::ffi::c_void;
+
+mod curve;
+mod mem;
+mod rows;
+mod trees;
+
+#[panic_handler]
+fn panic(_: &core::panic::PanicInfo) -> ! { loop {} }
+
+type Env = *mut *const [usize; 232];
+const GET_DIRECT_BUFFER_ADDRESS: usize = 230;
+const GET_DIRECT_BUFFER_CAPACITY: usize = 231;
+
+/// The caller's direct buffer as words of T, or None when it is not direct or not aligned.
+unsafe fn words<'a, T>(env: Env, buf: *mut c_void) -> Option<&'a mut [T]> {
+    let w = core::mem::size_of::<T>();
+    if env.is_null() || buf.is_null() { return None; }
+    let table = &**env;
+    let addr: extern "system" fn(Env, *mut c_void) -> *mut c_void = core::mem::transmute(table[GET_DIRECT_BUFFER_ADDRESS]);
+    let cap: extern "system" fn(Env, *mut c_void) -> i64 = core::mem::transmute(table[GET_DIRECT_BUFFER_CAPACITY]);
+    let p = addr(env, buf) as *mut T;
+    let n = cap(env, buf);
+    if p.is_null() || n < w as i64 || (p as usize) % w != 0 { return None; }
+    Some(core::slice::from_raw_parts_mut(p, (n as usize) / w))
+}
+
+/// Four little-endian words of a 32-byte key: 1 on the ed25519 curve (a wallet), 0 off it (a program address).
+#[no_mangle]
+pub extern "system" fn Java_com_lifecyclebot_engine_truth_NativeCore9765_onCurve(_env: Env, _c: *mut c_void, a: i64, b: i64, c: i64, d: i64) -> i32 {
+    curve::on_curve([a as u64, b as u64, c as u64, d as u64]) as i32
+}
+
+/// One tree grown in the caller's buffers: the node count, or -1.
+#[no_mangle]
+pub extern "system" fn Java_com_lifecyclebot_engine_truth_NativeCore9765_growTree(env: Env, _c: *mut c_void, d: *mut c_void, ix: *mut c_void, bins: *mut c_void) -> i32 {
+    unsafe { match (words::<f64>(env, d), words::<i32>(env, ix), words::<u8>(env, bins)) { (Some(d), Some(ix), Some(b)) => trees::grow(d, ix, b), _ => -1 } }
+}
+
+/// `json` (a byte array) as rows (rows.rs): the words written into `out` (a long array), or a negative code.
+#[no_mangle]
+pub extern "system" fn Java_com_lifecyclebot_engine_truth_NativeCore9765_readRows(env: Env, _c: *mut c_void, json: *mut c_void, out: *mut c_void) -> i32 {
+    unsafe {
+        let b = match Pinned::<u8>::open(env, json) { Some(b) => b, None => return -1 };
+        let o = match Pinned::<i64>::open(env, out) { Some(o) => o, None => return -1 };
+        rows::read(b.all(), o.all())
+    }
+}
+
+const GET_ARRAY_LENGTH: usize = 171;
+const GET_CRITICAL: usize = 222;
+const RELEASE_CRITICAL: usize = 223;
+
+/// A Java array read in place for the length of one call that makes no other JNI call and does not wait.
+struct Pinned<T> { env: Env, arr: *mut c_void, p: *mut T, n: usize }
+impl<T> Pinned<T> {
+    unsafe fn open(env: Env, arr: *mut c_void) -> Option<Self> {
+        if env.is_null() || arr.is_null() { return None; }
+        let len: extern "system" fn(Env, *mut c_void) -> i32 = core::mem::transmute((&**env)[GET_ARRAY_LENGTH]);
+        let get: extern "system" fn(Env, *mut c_void, *mut u8) -> *mut c_void = core::mem::transmute((&**env)[GET_CRITICAL]);
+        let n = len(env, arr);
+        let p = get(env, arr, core::ptr::null_mut()) as *mut T;
+        if p.is_null() { None } else { Some(Pinned { env, arr, p, n: n.max(0) as usize }) }
+    }
+    #[allow(clippy::mut_from_ref)]
+    unsafe fn all(&self) -> &mut [T] { core::slice::from_raw_parts_mut(self.p, self.n) }
+}
+impl<T> Drop for Pinned<T> {
+    fn drop(&mut self) {
+        let release: extern "system" fn(Env, *mut c_void, *mut c_void, i32) = unsafe { core::mem::transmute((&**self.env)[RELEASE_CRITICAL]) };
+        release(self.env, self.arr, self.p as *mut c_void, 0);
+    }
+}
+
+#[cfg(target_arch = "aarch64")]
+#[inline(always)]
+fn sqrt(x: f64) -> f64 { let r: f64; unsafe { core::arch::asm!("fsqrt {0:d}, {1:d}", out(vreg) r, in(vreg) x, options(pure, nomem, nostack)) }; r }
+#[cfg(target_arch = "x86_64")]
+#[inline(always)]
+fn sqrt(x: f64) -> f64 { let r: f64; unsafe { core::arch::asm!("sqrtsd {0}, {1}", out(xmm_reg) r, in(xmm_reg) x, options(pure, nomem, nostack)) }; r }
+#[cfg(target_arch = "arm")]
+#[inline(always)]
+fn sqrt(x: f64) -> f64 { let r: f64; unsafe { core::arch::asm!("vsqrt.f64 {0}, {1}", out(dreg) r, in(dreg) x, options(pure, nomem, nostack)) }; r }
+
+// java.lang.Math.min / max: NaN wins, and -0.0 < 0.0
+#[inline(always)]
+fn jmin(a: f64, b: f64) -> f64 { if a.is_nan() || b.is_nan() { f64::NAN } else if a == 0.0 && b == 0.0 { if a.is_sign_negative() { a } else { b } } else if a <= b { a } else { b } }
+#[inline(always)]
+fn jmax(a: f64, b: f64) -> f64 { if a.is_nan() || b.is_nan() { f64::NAN } else if a == 0.0 && b == 0.0 { if a.is_sign_negative() { b } else { a } } else if a >= b { a } else { b } }
+
+/// One bar: start second, open, high, low, close, buys, sells, SOL bought, SOL sold.
+const W: usize = 9;
+pub const INPUTS: usize = 45;
+const MARKET_INPUTS: usize = 34;
+
+struct Bars<'a> { d: &'a [f64], n: usize }
+impl Bars<'_> {
+    #[inline(always)]
+    fn at(&self, k: usize, f: usize) -> f64 { match self.d.get(k * W + f) { Some(v) => *v, None => f64::NAN } }
+    fn win(&self, from: f64) -> [f64; 4] {
+        let mut s = [0.0; 4];
+        for k in 0..self.n { if self.at(k, 0) + 10.0 > from { for j in 0..4 { s[j] += self.at(k, 5 + j); } } }
+        s
+    }
+    fn ret(&self, to: f64, c: f64) -> f64 {
+        let mut p = f64::NAN; let mut seen = false;
+        for k in 0..self.n { if self.at(k, 0) + 10.0 <= to { p = self.at(k, 4); seen = true; } }
+        if seen && p > 0.0 { c / p - 1.0 } else { f64::NAN }
+    }
+}
+
+/// features9230: the 34 market inputs at the last of [n] bars. `ln_cap` is the caller's ln(close x supply).
+fn features(d: &[f64], n: usize, thr_idx: f64, ln_cap: f64, out: &mut [f64; MARKET_INPUTS]) {
+    let b = Bars { d, n };
+    let i = n - 1;
+    let sec = b.at(i, 0) + 10.0;
+    let c = b.at(i, 4);
+    let mut cum = [0.0f64; 4];
+    let (mut lo, mut hi, mut pk, mut dd, mut ih) = (f64::INFINITY, 0.0f64, 0.0f64, 0.0f64, 0usize);
+    for k in 0..n {
+        for j in 0..4 { cum[j] += b.at(k, 5 + j); }
+        lo = jmin(lo, b.at(k, 3));
+        if b.at(k, 2) > hi { hi = b.at(k, 2); ih = k; }
+        pk = jmax(pk, b.at(k, 2));
+        dd = jmax(dd, 1.0 - b.at(k, 3) / pk);
+    }
+    let (w30, w60, w120) = (b.win(sec - 30.0), b.win(sec - 60.0), b.win(sec - 120.0));
+    let (mut pb, mut ps) = (0.0f64, 0.0f64);
+    for k in 0..n { let e = b.at(k, 0) + 10.0; if e > sec - 120.0 && e <= sec - 60.0 { pb += b.at(k, 5); ps += b.at(k, 7); } }
+    // the close-to-close moves of the last 120 s: mean, then spread, in the same order as the Kotlin
+    let each = |f: &mut dyn FnMut(f64)| {
+        let mut prev = f64::NAN; let mut has = false;
+        for k in 0..n { if b.at(k, 0) + 10.0 > sec - 120.0 { let x = b.at(k, 4); if has { f(x / prev - 1.0); } prev = x; has = true; } }
+    };
+    let (mut m, mut cnt) = (0.0f64, 0u32);
+    each(&mut |r| { m += r; cnt += 1; });
+    let vol = if cnt > 1 {
+        let mean = m / cnt as f64; let mut s = 0.0f64;
+        each(&mut |r| { s += (r - mean) * (r - mean); });
+        sqrt(s / cnt as f64)
+    } else { f64::NAN };
+    let span = jmax(sec, 10.0);
+    let tot = cum[2] + cum[3];
+    let nan = f64::NAN;
+    *out = [thr_idx, ln_cap, sec, b.ret(sec - 10.0, c), b.ret(sec - 30.0, c), b.ret(sec - 60.0, c), b.ret(sec - 120.0, c), b.ret(sec - 300.0, c),
+        c / lo - 1.0, c / hi, dd, vol,
+        cum[0], cum[1], cum[2], cum[3], w30[0], w30[1], w30[2], w30[3], w60[0], w60[2], w60[3], w120[0], w120[2],
+        if tot > 0.0 { (cum[2] - cum[3]) / tot } else { nan }, if cum[0] + cum[1] > 0.0 { cum[0] / (cum[0] + cum[1]) } else { nan },
+        if cum[0] > 0.0 { cum[2] / cum[0] } else { nan }, (cum[0] + cum[1]) / span * 60.0,
+        (w60[0] - pb) / (pb + 1.0), (w60[2] - ps) / (ps + 0.1), n as f64 / (span / 10.0),
+        if i > 0 { b.at(i, 0) - b.at(i - 1, 0) } else { nan }, (i - ih) as f64];
+}
+
+/// A packed model: [trees, base, root of each tree..., nodes...]; a node is 3 words: value (threshold or leaf value), then
+/// feature | missing-goes-left << 8 | leaf << 9, then left | right << 24 (word indexes, exact in an f64).
+fn predict(m: &[f64], x: &[f64]) -> f64 {
+    let trees = match m.first() { Some(v) => *v as usize, None => return f64::NAN };
+    let mut s = match m.get(1) { Some(v) => *v, None => return f64::NAN };
+    for t in 0..trees {
+        let mut k = match m.get(2 + t) { Some(v) => *v as usize, None => return f64::NAN };
+        let mut steps = 0;
+        loop {
+            let (v, meta, kids) = match m.get(k..k + 3) { Some(n) => (n[0], n[1] as u32, n[2] as u64), None => return f64::NAN };
+            if meta & 512 != 0 { s += v; break; }
+            let f = match x.get((meta & 255) as usize) { Some(f) => *f, None => return f64::NAN };
+            let left = if f.is_nan() { meta & 256 != 0 } else { f <= v };
+            k = if left { (kids & 0xFF_FFFF) as usize } else { (kids >> 24) as usize };
+            steps += 1;
+            if steps > 64 { return f64::NAN; }
+        }
+    }
+    s
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_lifecyclebot_engine_truth_NativeCore9765_abi(_env: Env, _c: *mut c_void) -> i32 { 9765 }
+
+/// `work`: 45 inputs (the 11 facts at 34.. are the caller's), then `n` bars. Fills the 34 market inputs and returns the score.
+#[no_mangle]
+pub extern "system" fn Java_com_lifecyclebot_engine_truth_NativeCore9765_hunterScore(
+    env: Env, _c: *mut c_void, model: *mut c_void, work: *mut c_void, n: i32, thr_idx: i32, ln_cap: f64) -> f64 {
+    let (m, w) = unsafe { match (words::<f64>(env, model), words::<f64>(env, work)) { (Some(m), Some(w)) => (m, w), _ => return f64::NAN } };
+    if n < 1 || w.len() < INPUTS + n as usize * W { return f64::NAN; }
+    let (x, bars) = w.split_at_mut(INPUTS);
+    let mut out = [0.0f64; MARKET_INPUTS];
+    features(bars, n as usize, thr_idx as f64, ln_cap, &mut out);
+    for (a, b) in x.iter_mut().zip(out.iter()) { *a = *b; }
+    predict(m, x)
+}

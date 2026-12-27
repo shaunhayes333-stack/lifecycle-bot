@@ -75,13 +75,13 @@ object LlmPaperTradeExecutor {
     // The JSON payload is captured once; everything else is wrapper noise.
     private val BLOCK_REGEXES: List<Regex> = listOf(
         // canonical: <<TRADE>>{...}<<ENDTRADE>>
-        Regex("<<\\s*TRADE\\s*>>\\s*`{0,3}\\s*(\\{[\\s\\S]*?\\})\\s*`{0,3}\\s*<<\\s*ENDTRADE\\s*>>", RegexOption.IGNORE_CASE),
+        com.lifecyclebot.engine.Rx9764.of("<<\\s*TRADE\\s*>>\\s*`{0,3}\\s*(\\{[\\s\\S]*?\\})\\s*`{0,3}\\s*<<\\s*ENDTRADE\\s*>>", RegexOption.IGNORE_CASE),
         // single brackets: <TRADE>{...}</TRADE>
-        Regex("<\\s*TRADE\\s*>\\s*`{0,3}\\s*(\\{[\\s\\S]*?\\})\\s*`{0,3}\\s*<\\s*/?\\s*(?:END)?TRADE\\s*>", RegexOption.IGNORE_CASE),
+        com.lifecyclebot.engine.Rx9764.of("<\\s*TRADE\\s*>\\s*`{0,3}\\s*(\\{[\\s\\S]*?\\})\\s*`{0,3}\\s*<\\s*/?\\s*(?:END)?TRADE\\s*>", RegexOption.IGNORE_CASE),
         // doubled square: [[TRADE]]{...}[[ENDTRADE]]
-        Regex("\\[\\[\\s*TRADE\\s*\\]\\]\\s*`{0,3}\\s*(\\{[\\s\\S]*?\\})\\s*`{0,3}\\s*\\[\\[\\s*ENDTRADE\\s*\\]\\]", RegexOption.IGNORE_CASE),
+        com.lifecyclebot.engine.Rx9764.of("\\[\\[\\s*TRADE\\s*\\]\\]\\s*`{0,3}\\s*(\\{[\\s\\S]*?\\})\\s*`{0,3}\\s*\\[\\[\\s*ENDTRADE\\s*\\]\\]", RegexOption.IGNORE_CASE),
         // single square: [TRADE]{...}[/TRADE]
-        Regex("\\[\\s*TRADE\\s*\\]\\s*`{0,3}\\s*(\\{[\\s\\S]*?\\})\\s*`{0,3}\\s*\\[\\s*/?\\s*(?:END)?TRADE\\s*\\]", RegexOption.IGNORE_CASE),
+        com.lifecyclebot.engine.Rx9764.of("\\[\\s*TRADE\\s*\\]\\s*`{0,3}\\s*(\\{[\\s\\S]*?\\})\\s*`{0,3}\\s*\\[\\s*/?\\s*(?:END)?TRADE\\s*\\]", RegexOption.IGNORE_CASE),
     )
 
     data class Applied(

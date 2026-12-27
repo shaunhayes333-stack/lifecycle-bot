@@ -380,8 +380,8 @@ object VoiceManager {
     ): Boolean {
         if (text.length > 80) return false
         val norm = text.lowercase(Locale.US)
-            .replace(Regex("[^a-z0-9 ]"), " ")
-            .replace(Regex("\\s+"), " ")
+            .replace(com.lifecyclebot.engine.Rx9764.of("[^a-z0-9 ]"), " ")
+            .replace(com.lifecyclebot.engine.Rx9764.of("\\s+"), " ")
             .trim()
         if (norm.isBlank()) return false
 
@@ -395,7 +395,7 @@ object VoiceManager {
             val slug = filename.substringBeforeLast('.').lowercase(Locale.US)
                 .replace('_', ' ')
                 .replace('-', ' ')
-                .replace(Regex("\\s+"), " ")
+                .replace(com.lifecyclebot.engine.Rx9764.of("\\s+"), " ")
                 .trim()
             slug.isNotBlank() && (norm == slug || norm.startsWith(slug) || norm.contains(slug))
         } ?: return false
@@ -1666,17 +1666,17 @@ object VoiceManager {
 
     private fun cleanForSpeech(raw: String): String {
         var s = raw
-        s = s.replace(Regex("```[\\s\\S]*?```"), " ")
-        s = s.replace(Regex("`([^`]*)`"), "$1")
-        s = s.replace(Regex("\\[([^\\]]+)]\\(([^)]+)\\)"), "$1")
-        s = s.replace(Regex("https?://\\S+"), "link")
+        s = s.replace(com.lifecyclebot.engine.Rx9764.of("```[\\s\\S]*?```"), " ")
+        s = s.replace(com.lifecyclebot.engine.Rx9764.of("`([^`]*)`"), "$1")
+        s = s.replace(com.lifecyclebot.engine.Rx9764.of("\\[([^\\]]+)]\\(([^)]+)\\)"), "$1")
+        s = s.replace(com.lifecyclebot.engine.Rx9764.of("https?://\\S+"), "link")
         s = s.replace("&", " and ")
         s = s.replace("@", " at ")
-        s = s.replace(Regex("[*_#>`~]"), " ")
-        s = s.replace(Regex("\\b([A-Z]{2,})\\b")) { match ->
+        s = s.replace(com.lifecyclebot.engine.Rx9764.of("[*_#>`~]"), " ")
+        s = s.replace(com.lifecyclebot.engine.Rx9764.of("\\b([A-Z]{2,})\\b")) { match ->
             match.value.toCharArray().joinToString(" ") { it.toString() }
         }
-        s = s.replace(Regex("\\s+"), " ").trim()
+        s = s.replace(com.lifecyclebot.engine.Rx9764.of("\\s+"), " ").trim()
         return s
     }
 }

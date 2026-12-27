@@ -47,7 +47,7 @@ internal object UnifiedPositionRegistry {
     )
 
     private fun familyRoot9538(symbol: String): String =
-        symbol.uppercase().replace(Regex("[^A-Z0-9]"), "").take(4)
+        symbol.uppercase().replace(com.lifecyclebot.engine.Rx9764.of("[^A-Z0-9]"), "").take(4)
 
     /**
      * V5.0.9538 — one immutable census answers both entry-dedup questions.

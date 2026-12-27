@@ -41,7 +41,7 @@ object RentReclaimer7927 {
     private val unclosable8102 = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
 
     /** Pure: does a close failure say the account holds withheld Token-2022 transfer fees (error 0x23)? */
-    fun withheldFeesRefusal8102(message: String?): Boolean = message != null && Regex("custom program error: 0x23\\b").containsMatchIn(message)
+    fun withheldFeesRefusal8102(message: String?): Boolean = message != null && com.lifecyclebot.engine.Rx9764.of("custom program error: 0x23\\b").containsMatchIn(message)
     private val worker = com.lifecyclebot.util.IdleThreads9728.single { r -> Thread(r, "rent-reclaim-7927").apply { isDaemon = true } }
 
     /** Pure: is a tracked wallet position still in play (not terminal)? */

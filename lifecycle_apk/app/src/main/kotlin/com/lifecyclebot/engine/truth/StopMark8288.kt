@@ -35,7 +35,7 @@ object StopMark8288 {
         if (reasonUpper.contains("TAKE_PROFIT") || reasonUpper.contains("PROFIT_LOCK") || reasonUpper.contains("PEAK_LOCK") ||
             reasonUpper.contains("TARGET_HIT") || reasonUpper.contains("TRAIL")) return false
         return reasonUpper.contains("STOP") || reasonUpper.contains("FLOOR") || reasonUpper.contains("CATASTROPH") ||
-            Regex("(?:^|_)SL(?:_|$)").containsMatchIn(reasonUpper)
+            com.lifecyclebot.engine.Rx9764.of("(?:^|_)SL(?:_|$)").containsMatchIn(reasonUpper)
     }
 
     /**

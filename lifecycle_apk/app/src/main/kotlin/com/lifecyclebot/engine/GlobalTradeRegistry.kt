@@ -133,8 +133,8 @@ object GlobalTradeRegistry {
     // fanout to saturate the bot loop, driving avg cycle above the 30s
     // watchdog threshold and starving intake→FDG→EXEC throughput. 220 keeps
     // ample bench for source-balance policies while restoring sub-15s cycles.
-    const val MAX_WATCHLIST_SIZE = 220  // V5.0.6480: canonical cap shared by admission/selector/config/audit
-    private const val MAX_PROBATION_SIZE = 500
+    const val MAX_WATCHLIST_SIZE = 400  // V5.0.9764 (R239, was 220): flat coins give up their seats, FlatSeat9764. V5.0.6480: canonical cap shared by admission/selector/config/audit
+    private const val MAX_PROBATION_SIZE = 1_500   // V5.0.9764 (R239, was 500)
 
     // V5.0.3708 — STRICT SOURCE-BALANCED HOT WATCHLIST CAP.
     // Operator: "it isn't just a pumpfun bot — where are all the other exchanges,
@@ -581,6 +581,7 @@ object GlobalTradeRegistry {
         // hist accumulates), and recently-processed entries (< 30s
         // means the pipeline is actively working the candidate) from
         // the eviction pool.
+        if (watchlist.size >= MAX_WATCHLIST_SIZE) flatSeat9764(mint, System.currentTimeMillis())   // V5.0.9764 — a flat coin goes first
         if (watchlist.size >= MAX_WATCHLIST_SIZE) {
             val openMints6598: Set<String> = try {
                 com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.openPositions()
@@ -931,6 +932,8 @@ object GlobalTradeRegistry {
             entry.laneAffinity.addAll(laneAffinity.map { it.uppercase() })
             entry.toolAffinity.addAll(toolAffinity.map { it.uppercase() })
         }
+        // V5.0.9764 — its own trades wake it from here on: a probation coin is checked when its metrics move, not when a timer ends
+        try { com.lifecyclebot.engine.truth.ChartTurn9727.watchProbation9764(mint, now) } catch (_: Throwable) {}
 
         val reason = when {
             isSingleSource -> "SINGLE_SOURCE"
@@ -1069,6 +1072,39 @@ object GlobalTradeRegistry {
             laneAffinity = laneAffinity,
             toolAffinity = toolAffinity,
         )
+    }
+
+    /** V5.0.9764 (R239) — the list is full and [incoming] wants in: the longest-seated coin that is flat on its own trades leaves. */
+    private fun flatSeat9764(incoming: String, nowMs: Long) {
+        try {
+            val flat = watchlist.values.sortedBy { it.addedAt }.firstOrNull { it.mint != incoming && flatOnList9764(it.mint, it.addedAt, nowMs) != null } ?: return
+            dropFlat9764(flat.mint, "FULL", nowMs)
+        } catch (_: Throwable) {}
+    }
+
+    private fun flatOnList9764(mint: String, addedAt: Long, nowMs: Long): String? =
+        com.lifecyclebot.engine.truth.FlatSeat9764.of(mint, addedAt, nowMs)
+            ?.takeIf { !isMintHeldAnywhere(mint) && !com.lifecyclebot.engine.truth.FloorWatch8856.holding8856(mint, nowMs) }
+
+    /** A seated coin that is flat now goes to probation, where its next move wakes it. False: it moves, is held, or is unread. */
+    internal fun dropFlat9764(mint: String, by: String, nowMs: Long): Boolean {
+        val entry = watchlist[mint] ?: return false
+        val why = flatOnList9764(mint, entry.addedAt, nowMs) ?: return false
+        if (!demoteWatchlistToProbation(mint, "${why}_$by")) return false
+        com.lifecyclebot.engine.truth.FlatSeat9764.gaveSeat()
+        return true
+    }
+
+    /** A parked coin that is flat stays parked and listened to; a dead one no one follows leaves. True: the timer does not promote it. */
+    private fun flatParked9764(mint: String, entry: ProbationEntry, nowMs: Long): Boolean {
+        val why = try { com.lifecyclebot.engine.truth.FlatSeat9764.of(mint, entry.addedAt, nowMs) } catch (_: Throwable) { null } ?: return false
+        if (why == "DEAD_9764" && !followKeeps9595(mint, nowMs)) {
+            if (probation.remove(mint, entry)) com.lifecyclebot.engine.truth.FlatSeat9764.droppedDead()
+            return true
+        }
+        if (entry.promotionReason != why) { entry.promotionReason = why; com.lifecyclebot.engine.truth.FlatSeat9764.stayedParked() }
+        com.lifecyclebot.engine.truth.ChartTurn9727.watchProbation9764(mint, nowMs)
+        return true
     }
 
     private fun floorWatched8856(entry: ProbationEntry, mint: String, nowMs: Long): Boolean {
@@ -1330,6 +1366,7 @@ object GlobalTradeRegistry {
                 }
                 // V5.0.9728 — a curve coin nobody has bought yet stays parked and observable; its first trade releases it.
                 if (ScannerSourceQuality8292.timeoutPromoteWithheld8292(entry)) continue
+                if (flatParked9764(mint, entry, now)) continue   // V5.0.9764 (R239)
                 promoteFromProbation(mint, "TIMEOUT_AUTO_PROMOTE")
                 results.add(ProbationResult(mint, entry.symbol, "PROMOTED", "TIMEOUT_AUTO_PROMOTE", entry.initialMcap, entry.initialLiquidity).withSource8292(entry))
                 continue

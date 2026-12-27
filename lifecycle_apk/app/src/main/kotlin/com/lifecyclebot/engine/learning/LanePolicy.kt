@@ -561,12 +561,12 @@ object LanePolicy {
     private fun loadFromPersistenceIfAny(kind: String, key: String, cell: Cell) {
         try {
             val raw = LearningPersistence.load("${kind}_policy_${key}") ?: return
-            val policy = Regex(""""policy":(\d+)""").find(raw)?.groupValues?.getOrNull(1)?.toIntOrNull()
-            val lw     = Regex(""""lw":(\d+)""").find(raw)?.groupValues?.getOrNull(1)?.toLongOrNull()
-            val ew     = Regex(""""ew":(\d+)""").find(raw)?.groupValues?.getOrNull(1)?.toLongOrNull()
-            val last   = Regex(""""last":(\d+)""").find(raw)?.groupValues?.getOrNull(1)?.toLongOrNull()
-            val rsc    = Regex(""""rsc":(\d+)""").find(raw)?.groupValues?.getOrNull(1)?.toIntOrNull()
-            val rc     = Regex(""""rc":(\d+)""").find(raw)?.groupValues?.getOrNull(1)?.toLongOrNull()
+            val policy = com.lifecyclebot.engine.Rx9764.of(""""policy":(\d+)""").find(raw)?.groupValues?.getOrNull(1)?.toIntOrNull()
+            val lw     = com.lifecyclebot.engine.Rx9764.of(""""lw":(\d+)""").find(raw)?.groupValues?.getOrNull(1)?.toLongOrNull()
+            val ew     = com.lifecyclebot.engine.Rx9764.of(""""ew":(\d+)""").find(raw)?.groupValues?.getOrNull(1)?.toLongOrNull()
+            val last   = com.lifecyclebot.engine.Rx9764.of(""""last":(\d+)""").find(raw)?.groupValues?.getOrNull(1)?.toLongOrNull()
+            val rsc    = com.lifecyclebot.engine.Rx9764.of(""""rsc":(\d+)""").find(raw)?.groupValues?.getOrNull(1)?.toIntOrNull()
+            val rc     = com.lifecyclebot.engine.Rx9764.of(""""rc":(\d+)""").find(raw)?.groupValues?.getOrNull(1)?.toLongOrNull()
             if (policy != null && policy in State.values().indices) cell.policy.set(policy)
             if (lw != null) cell.learningWeight.set(lw)
             if (ew != null) cell.executionWeight.set(ew)

@@ -1524,7 +1524,15 @@ object ForwardReturnLabeler7731 {
 
     // ── cell naming (pure) ──
 
-    fun sourceFamily(source: String): String {
+    /** V5.0.9764 — one answer a source text (a handful of feed names); the list is dropped if odd names ever fill it. */
+    private val familyOf9764 = java.util.concurrent.ConcurrentHashMap<String, String>()
+
+    fun sourceFamily(source: String): String = familyOf9764[source] ?: sourceFamilyUncached9764(source).also {
+        if (familyOf9764.size >= 512) familyOf9764.clear()
+        familyOf9764[source] = it
+    }
+
+    internal fun sourceFamilyUncached9764(source: String): String {
         val first = source.split(',').firstOrNull()?.trim().orEmpty().uppercase()
         val stripped = first.removePrefix("SCANNER_DIRECT_").removePrefix("SCANNER_HEAL_").removePrefix("SCANNER_")
         val clean = stripped.replace(RX8949_1, "_").trim('_')
@@ -1694,7 +1702,7 @@ object ForwardReturnLabeler7731 {
 
     /** Pure (V5.0.9013): the desk's own setup name from its strategy and trend cell ("" when it named no strategy). */
     internal fun deskSetup9013(strategy: String?, trend: String?): String {
-        fun clean(v: String?, max: Int) = v.orEmpty().trim().uppercase().replace(Regex("[^A-Z0-9_]+"), "_").trim('_').take(max)
+        fun clean(v: String?, max: Int) = v.orEmpty().trim().uppercase().replace(com.lifecyclebot.engine.Rx9764.of("[^A-Z0-9_]+"), "_").trim('_').take(max)
         val s = clean(strategy, 24)
         if (s.isBlank()) return ""
         val t = clean(trend, 10)
