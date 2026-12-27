@@ -84,10 +84,10 @@ object TokenBirthHydrator7441 {
     private fun request9310(mint: String, launchFacts: Boolean, recheck9515: Boolean) {
         val m = mint.trim()
         if (m.length !in 32..44) return
-        noteAsk9515(m, recheck9515)
         // V5.0.9512 — 9512 smoke 13:06 ANR: the UI's runner text read a birth on the main thread and waited on the walk
         // queue's lock. A walk is asked from the scanners' threads; the main thread only reads what is already known.
         if (onMainThread9512()) { mainThreadSkipped9512.incrementAndGet(); return }
+        noteAsk9515(m, recheck9515)
         val now = System.currentTimeMillis()
         if (establishedWitness8417(m, now)) {
             try { PipelineHealthCollector.labelInc("TOKEN_BIRTH_WALK_ALREADY_ESTABLISHED_8417") } catch (_: Throwable) {}
@@ -151,7 +151,11 @@ object TokenBirthHydrator7441 {
     private val pageAnswer9645 = java.util.concurrent.atomic.AtomicLong()
     private val pageFailure9645 = java.util.concurrent.atomic.AtomicLong()
 
-    private class Walk8287(val ticket: BirthHydrationRequests9310.Ticket) : Runnable {
+    internal interface BirthWalk9755 : Runnable {
+        val ticket: BirthHydrationRequests9310.Ticket
+    }
+
+    private class Walk8287(override val ticket: BirthHydrationRequests9310.Ticket) : BirthWalk9755 {
         private val offeredNs = System.nanoTime()
         override fun run() {
             val purpose = inFlight.begin(ticket) ?: return
@@ -188,13 +192,46 @@ object TokenBirthHydrator7441 {
         private val joinsTail9515: (Runnable) -> Boolean = { false },
     ) : java.util.concurrent.LinkedBlockingDeque<Runnable>(capacity) {
         // V5.0.9515 — a stored-row re-check joins the tail: it runs after every live walk and is the first a full queue drops.
-        override fun offer(e: Runnable): Boolean = if (joinsTail9515(e)) super.offerLast(e) else super.offerFirst(e)
+        @Synchronized override fun offer(e: Runnable): Boolean = if (joinsTail9515(e)) super.offerLast(e) else super.offerFirst(e)
+
+        // An age read already in the queue can become the missing proof for a lane. Check the
+        // ticket at consumption time so promotion needs neither a second job nor a free slot.
+        private fun facts(e: Runnable) = (e as? BirthWalk9755)?.ticket?.launchFactsWanted == true
+        private fun nextFacts(): Runnable? {
+            for (e in this) if (facts(e) && super.removeFirstOccurrence(e)) return e
+            return null
+        }
+
+        override fun poll(): Runnable? = nextFacts() ?: super.poll()
+        override fun poll(timeout: Long, unit: TimeUnit): Runnable? = nextFacts() ?: super.poll(timeout, unit)
+        override fun take(): Runnable = nextFacts() ?: super.take()
+
+        // A queued recheck must never lose ownership if another producer fills its seat mid-move.
+        @Synchronized fun moveFirst9755(e: Runnable): Boolean = super.removeFirstOccurrence(e) && super.offerFirst(e)
+
+        // Keep a promoted proof ahead of age-only work even when the deque fills.
+        fun canReplace9755(e: Runnable): Boolean = facts(e) ||
+            if (joinsTail9515(e)) any { !facts(it) && joinsTail9515(it) } else any { !facts(it) }
+
+        override fun pollLast(): Runnable? {
+            val backwards = descendingIterator()
+            while (backwards.hasNext()) {
+                val e = backwards.next()
+                if (!facts(e) && super.removeLastOccurrence(e)) return e
+            }
+            return super.pollLast()
+        }
     }
 
     /** Queue full: the oldest queued walk is dropped (its mint may be asked again), the new one is queued. */
     private val dropOldest8287 = java.util.concurrent.RejectedExecutionHandler { r, ex ->
         if (ex.isShutdown) {
             (r as? Walk8287)?.let { inFlight.drop(it.ticket) }
+            return@RejectedExecutionHandler
+        }
+        val q = ex.queue as? NewestFirstQueue8509
+        if (q != null && !q.canReplace9755(r)) {
+            (r as? Walk8287)?.let { inFlight.drop(it.ticket); dropped8287.incrementAndGet(); noteDropped9515(it.ticket.mint) }
             return@RejectedExecutionHandler
         }
         val evicted = (ex.queue as? java.util.concurrent.LinkedBlockingDeque<Runnable>)?.pollLast() ?: ex.queue.poll()
@@ -827,6 +864,8 @@ object TokenBirthHydrator7441 {
         for (i in com.lifecyclebot.network.HeliusCurveTape8354.pumpEmitted9105(logs)) {
             val create = com.lifecyclebot.network.ChainLaunchFeed8179.decodeCreateEventLine8840(logs[i]) ?: continue
             if (create.mint != mint || create.creator.isBlank()) continue
+            // Publish the signed transaction's contribution before a lane can start its window.
+            LaunchWindow9292.rememberCreate9755(mint, create.creator, signature, atMs, tx, logs)
             LaunchFacts8840.recoveredCreate9289(mint, create.creator, signature, atMs)
             return true
         }
@@ -922,9 +961,9 @@ object TokenBirthHydrator7441 {
 
     /** A queued re-check walk of [mint] moves to the head now that a live ask wants the same birth. */
     private fun promote9515(mint: String) {
-        val q = pool8287.queue as? java.util.concurrent.LinkedBlockingDeque<Runnable> ?: return
+        val q = pool8287.queue as? NewestFirstQueue8509 ?: return
         val w = q.firstOrNull { (it as? Walk8287)?.ticket?.mint == mint } ?: return
-        if (q.remove(w) && q.offerFirst(w)) promoted9515.incrementAndGet()
+        if (q.moveFirst9755(w)) promoted9515.incrementAndGet()
     }
 
     private fun isRecheckWalk9515(r: Runnable): Boolean = (r as? Walk8287)?.let { it.ticket.mint in recheck9515 } == true

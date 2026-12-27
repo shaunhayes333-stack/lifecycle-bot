@@ -14,6 +14,28 @@ import org.json.JSONObject
 /** Recover only a fully bracketed create-to-two-second window from the program-owned curve's history. */
 internal object LaunchWindow9292 {
     private data class Seen(val birth: Long, val signature: String, val creator: String, val received: Long, val pct: Double, val final9728: Boolean)
+    // Keep only the proven contribution of the create itself. The full history still has
+    // to bracket the opening, and every subsequent transaction still has to be read.
+    private class Creation9755(val creator: String, val signature: String, val birth: Long,
+                               val slot: Long, val supply: Double, val buyers: Map<String, Pair<Long, Double>>)
+    private val creations9755 = LinkedHashMap<String, Creation9755>()
+
+    /** Called after the birth reader verifies the signed mint initialization and complete event logs. */
+    internal fun rememberCreate9755(mint: String, creator: String, signature: String, birth: Long,
+                                    tx: JSONObject, logs: List<String>) {
+        val slot = tx.optLong("slot", 0L)
+        if (slot <= 0L) return
+        val supply = createdSupply9728(tx, mint)
+        if (supply <= 0.0) return
+        val buys = HashMap<String, Pair<Long, Double>>()
+        if (!collectWindowTrade(mint, creator, true, birth / 1000L, logs, buys) || buys.size > MAX_WINDOW_TX_9728) return
+        val proof = Creation9755(creator, signature, birth, slot, supply, buys)
+        synchronized(creations9755) {
+            creations9755[mint] = proof
+            if (creations9755.size > 128) creations9755.remove(creations9755.keys.first())
+        }
+    }
+
     private val answers = ConcurrentHashMap<String, Seen>()
     private val pending = ConcurrentHashMap.newKeySet<String>()
     private val worker by lazy {
@@ -103,11 +125,17 @@ internal object LaunchWindow9292 {
         //    slot; a block a few seconds later gives a signature to ask the curve's history FROM, so one small page is the
         //    opening itself however busy the coin became (29 ended CREATE_PAST_4000_TX after four pages of 220 KB). Read on
         //    seven launches of the day: seven openings complete, the same rows as the whole history where that still fitted.
-        val created = transaction(signature) ?: run { note9346("CREATE_TX_UNREAD_9728"); return null }
-        val supply = createdSupply9728(created, mint)
+        if (System.nanoTime() >= deadline) return null
+        val proof = synchronized(creations9755) { creations9755[mint] }?.takeIf {
+            it.birth == birth && it.creator == creator && it.signature == signature &&
+                System.currentTimeMillis() - birth in 3_000L..3_600_000L
+        }
+        val created = if (proof == null) transaction(signature) else null
+        if (proof == null && created == null) { note9346("CREATE_TX_UNREAD_9728"); return null }
+        val supply = proof?.supply ?: createdSupply9728(checkNotNull(created), mint)
         if (!(supply > 0.0)) { note9346("SUPPLY_UNREAD_9436"); return null }
         var before: String? = null
-        val slot = created.optLong("slot", 0L)
+        val slot = proof?.slot ?: checkNotNull(created).optLong("slot", 0L)
         if (slot > 0L) for (ahead in ANCHOR_SLOTS_9728) {
             if (System.nanoTime() >= deadline) break
             val block = get("getBlock", JSONArray().put(slot + ahead).put(JSONObject().put("transactionDetails", "signatures")
@@ -135,19 +163,30 @@ internal object LaunchWindow9292 {
         }
         if (!reached) { note9346("CREATE_PAST_${MAX_PAGES_9346 * PAGE_9346}_TX"); return null }
         val sigs = bracket(kept, signature, born, anchored) ?: run { note9346("NO_BRACKET"); return null }
+        if (proof != null) {
+            // A signature at a different slot cannot inherit an earlier RPC view of the create.
+            val row = (0 until kept.length()).asSequence().map { kept.getJSONObject(it) }
+                .first { it.optString("signature") == signature }
+            if (row.optLong("slot", 0L) != proof.slot) { note9346("CREATE_SLOT_UNPROVEN_9755"); return null }
+            note9346("CREATE_REUSED_9755")
+        }
         note9346("BRACKETED")
         val buys = HashMap<String, Pair<Long, Double>>()
         // A padded opening (24 Dec: 200 to 373 transactions in two seconds, most naming the curve and trading nothing) is not read
         // one by one and not asked again: the launch's hour passes with its first buyers unread, as it did past 12 before.
         if (sigs.size > MAX_WINDOW_TX_9728) { note9346("OPENING_PADDED_9728"); return Double.NaN }
         for ((sig, t) in sigs) {
-            val tx = (if (sig == signature) created else transaction(sig)) ?: run { note9346("WINDOW_TX_UNREAD_9728"); return null }
-            if (tx.optLong("blockTime") != t || tx.optJSONObject("transaction")?.optJSONArray("signatures")?.optString(0) != sig) return null
-            val meta = tx.optJSONObject("meta") ?: return null
-            if (!meta.has("err") || !meta.isNull("err")) return null
-            val raw = meta.optJSONArray("logMessages") ?: return null
-            val logs = List(raw.length()) { raw.optString(it) }
-            if (!collectWindowTrade(mint, creator, sig == signature, t, logs, buys)) { note9346("WINDOW_TX_UNPROVEN_9728"); return null }
+            if (sig == signature && proof != null) {
+                buys.putAll(proof.buyers)
+            } else {
+                val tx = (if (sig == signature) created else transaction(sig)) ?: run { note9346("WINDOW_TX_UNREAD_9728"); return null }
+                if (tx.optLong("blockTime") != t || tx.optJSONObject("transaction")?.optJSONArray("signatures")?.optString(0) != sig) return null
+                val meta = tx.optJSONObject("meta") ?: return null
+                if (!meta.has("err") || !meta.isNull("err")) return null
+                val raw = meta.optJSONArray("logMessages") ?: return null
+                val logs = List(raw.length()) { raw.optString(it) }
+                if (!collectWindowTrade(mint, creator, sig == signature, t, logs, buys)) { note9346("WINDOW_TX_UNPROVEN_9728"); return null }
+            }
             // Buys only add: once the opening already holds the refusing share, the rest of it cannot change the answer.
             val soFar = 100.0 * buys.values.sumOf { it.second } / supply
             if (soFar.isFinite() && soFar >= LaunchEdge9275.MAX_SNIPER_PCT_9275 && soFar <= 100.0) return soFar

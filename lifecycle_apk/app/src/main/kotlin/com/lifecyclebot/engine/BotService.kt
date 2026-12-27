@@ -11327,20 +11327,27 @@ class BotService : Service() {
                 fastLaneEvaluate7277(mint, cfg, com.lifecyclebot.engine.truth.ChartTurn9727.ORIGIN, onceKey = wake.key,
                     chartWake = wake, evidenceCurrent9645 = { BotRuntimeController.isLiveGeneration(streamGeneration) && RuntimeModeAuthority.isLive() })
             else if (status.running && BotRuntimeController.isLiveGeneration(streamGeneration) && RuntimeModeAuthority.isLive() &&
-                (GlobalTradeRegistry.isInProbation(mint) || com.lifecyclebot.engine.truth.EarlyProbation9751.parked(mint))) {
-                // V5.0.9751 — the coin turned while it was being watched in probation: it comes back for its full re-look now
-                val key9751 = wake.key
-                wake.taken()
-                scope.launch(Dispatchers.IO) {
+                wake.claimProbation(GlobalTradeRegistry.isInProbation(mint) || com.lifecyclebot.engine.truth.EarlyProbation9751.parked(mint))) {
+                // Keep this reservation until protected intake answers or the fast lane takes ownership.
+                val handedToPromotion = AtomicBoolean(false)
+                val job = scope.launch(Dispatchers.IO) {
+                    fun current9751() = status.running && BotRuntimeController.isLiveGeneration(streamGeneration) &&
+                        RuntimeModeAuthority.isLive() && wake.current()
+                    if (!current9751()) return@launch
                     val (sym9751, name9751) = com.lifecyclebot.engine.market.LaunchTape7921.symbolName8945(mint)
-                    GlobalTradeRegistry.promoteFromProbation(mint, "OWN_TRIGGER_9751")
-                    if (BotRuntimeController.isLiveGeneration(streamGeneration))
-                        promoteHotLaunchNow7921(mint, sym9751, name9751, streamGeneration,
-                            source8945 = com.lifecyclebot.engine.truth.ChartTurn9727.ORIGIN, onceKey8945 = key9751)
-                    // intake did not seat it: its next trade may ask again, inside the same capped wakes
-                    if (!status.tokens.containsKey(mint)) com.lifecyclebot.engine.truth.ChartTurn9727.refused(mint,
-                        com.lifecyclebot.engine.truth.ChartDirection9607.EARLY_REASON_9751, System.currentTimeMillis())
+                    if (!current9751()) return@launch
+                    val result = GlobalTradeRegistry.promoteFromProbation(mint, "OWN_TRIGGER_9751")
+                    // A displaced row may return through protected intake. An explicit hold still stands.
+                    if (!result.added && result.reason != "NOT_IN_PROBATION") {
+                        wake.rejectedByProbation()
+                        return@launch
+                    }
+                    if (!current9751()) return@launch
+                    handedToPromotion.set(true)
+                    promoteHotLaunchNow7921(mint, sym9751, name9751, streamGeneration,
+                        source8945 = com.lifecyclebot.engine.truth.ChartTurn9727.ORIGIN, onceKey8945 = wake.key, chartWake = wake)
                 }
+                job.invokeOnCompletion { if (!handedToPromotion.get()) wake.retry() }
             }
             else wake.retry()
         }
@@ -26343,12 +26350,15 @@ if (hotExitHandledSweep) {
                                         pxSolOverride9234: Double = 0.0,
                                         runnerPick9311: com.lifecyclebot.engine.truth.RunnerHunter9230.Pick9230? = null,
                                         heardNudge9321: com.lifecyclebot.engine.truth.HeardNudgeDispatch9321? = null,
-                                        curveAnswer9327: com.lifecyclebot.engine.truth.CurveAnswerClaims9327.Dispatch? = null) {
+                                        curveAnswer9327: com.lifecyclebot.engine.truth.CurveAnswerClaims9327.Dispatch? = null,
+                                        chartWake: com.lifecyclebot.engine.truth.ChartTurn9727.Wake? = null) {
         var handedToFastLane9321 = false
         var fate9346 = "CLAIM_LAPSED_BEFORE_INTAKE"   // V5.0.9346 — what this promotion ended on (PromoteFate9346), noted once in finally
         heardNudge9321?.claim?.whyOf9727 = { fate9346 }   // V5.0.9727 — a hand-off this promotion ends says what ended it
         var px9346 = Double.NaN; var liq9346 = Double.NaN; var cap9346 = Double.NaN
         fun currentRunner9311(): Boolean =
+            (chartWake == null || (status.running && BotRuntimeController.isLiveGeneration(streamGeneration) &&
+                RuntimeModeAuthority.isLive() && chartWake.current())) &&
             (curveAnswer9327 == null || (status.running && BotRuntimeController.isLiveGeneration(curveAnswer9327.generation) &&
                 RuntimeModeAuthority.isLive() && curveAnswer9327.current())) &&
             (heardNudge9321 == null || (status.running && BotRuntimeController.isLiveGeneration(heardNudge9321.generation) &&
@@ -26398,6 +26408,7 @@ if (hotExitHandledSweep) {
             }
             if (!status.tokens.containsKey(mint)) {
                 PipelineHealthCollector.labelInc("${source8945}_NO_WATCH_ROW_8958")
+                if (chartWake != null && currentRunner9311()) chartWake.unseated(System.currentTimeMillis())
                 curveAnswer9327?.intakeParked()   // V5.0.9333 — the intake answered: not re-run on every later curve frame
                 fate9346 = com.lifecyclebot.engine.truth.PromoteFate9346.fateOf9346(
                     try { if (ScannerHardRejectStore.isRejected(mint)) ScannerHardRejectStore.reason(mint) else null } catch (_: Throwable) { null },
@@ -26411,11 +26422,14 @@ if (hotExitHandledSweep) {
             if (source8945 == "LAUNCH_PRINTS_8942" && status.tokens.containsKey(mint))   // V5.0.8949 — the print milestones' own count
                 com.lifecyclebot.engine.truth.LaunchPrints8942.noteAdmitted8945()
             fastLaneEvaluate7277(mint, cfg, source8945, onceKey = onceKey8945,
-                heardNudge9321 = heardNudge9321, curveAnswer9327 = curveAnswer9327)
+                heardNudge9321 = heardNudge9321, curveAnswer9327 = curveAnswer9327, chartWake = chartWake,
+                evidenceCurrent9645 = if (chartWake == null) null else {
+                    { BotRuntimeController.isLiveGeneration(streamGeneration) && RuntimeModeAuthority.isLive() }
+                })
             handedToFastLane9321 = true
         } catch (_: Throwable) {
         } finally {
-            if (!handedToFastLane9321) { heardNudge9321?.finish9321(false); curveAnswer9327?.finish(false) }
+            if (!handedToFastLane9321) { heardNudge9321?.finish9321(false); curveAnswer9327?.finish(false); chartWake?.retry() }
         }
         } finally { try { com.lifecyclebot.engine.truth.PromoteFate9346.note9346(source8945, fate9346) } catch (_: Throwable) {} }
     }
@@ -27987,6 +28001,8 @@ if (hotExitHandledSweep) {
                     liquidityObservedAtMs8522 = liquidity8522?.observedAtMs ?: 0L,
                 )
                 val newSafety = synchronized(ts) {
+                    // An older async answer cannot roll the same live pool back after a newer proof landed.
+                    if (TokenSafetyChecker.superseded9755(ts.safety, r, System.currentTimeMillis())) return ts.safety
                     val newer = r.checkedAt > ts.safety.checkedAt
                     ts.safety       = r
                     ts.lastSafetyCheck = System.currentTimeMillis()

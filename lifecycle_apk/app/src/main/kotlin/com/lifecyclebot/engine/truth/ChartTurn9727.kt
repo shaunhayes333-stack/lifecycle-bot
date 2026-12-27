@@ -33,6 +33,8 @@ object ChartTurn9727 {
         var nativePressure = false
         /** V5.0.9751 — an early launch in probation: the trade that completes its money trigger wakes it. */
         var needsMoney = false
+        // The registry can remove the probation row before protected intake seats the coin.
+        var returningFromProbation = false
     }
 
     /** Only the exact reservation can spend a wake or put it back. Never reinsert a removed wait. */
@@ -40,6 +42,37 @@ object ChartTurn9727 {
         @Volatile internal var rejected = false
             private set
         fun current(): Boolean = synchronized(wait) { wait.pending === this && waits[mint] === wait }
+        /** Only a real probation row or this same interrupted return may enter protected intake. */
+        fun claimProbation(parked: Boolean): Boolean = synchronized(wait) {
+            if (!current() || (!parked && !wait.returningFromProbation)) return false
+            wait.returningFromProbation = true
+            true
+        }
+
+        /** Protected intake answered but left no token row. Keep the same cap and require money again.
+         * A stale coroutine cannot recreate a removed wait or replace a new refusal. */
+        fun unseated(nowMs: Long) = synchronized(wait) {
+            if (!current() || !wait.returningFromProbation) return@synchronized
+            val refusedAgain = wait.armed
+            taken()
+            if (!refusedAgain && wait.wakes < MAX_WAKES) {
+                wait.atMs = nowMs
+                wait.needsMoney = true
+                wait.needsBuyers = false
+                wait.nativePressure = false
+                wait.returningFromProbation = true
+                wait.armed = true
+            }
+        }
+
+        /** The held supervisor may have removed the row when it refused promotion.
+         * That refusal cannot authorize another intake after the registry has forgotten it. */
+        fun rejectedByProbation() = synchronized(wait) {
+            if (wait.pending !== this) return@synchronized
+            wait.returningFromProbation = false
+            retry()
+        }
+
         fun retry() = synchronized(wait) {
             if (wait.pending !== this) return@synchronized
             wait.pending = null
@@ -49,6 +82,7 @@ object ChartTurn9727 {
         fun taken() = synchronized(wait) {
             if (wait.pending !== this) return@synchronized
             wait.pending = null
+            wait.returningFromProbation = false
             if (++wait.wakes == MAX_WAKES) capped.incrementAndGet()
             woken.incrementAndGet()
             // A fresh refusal issued inside the cycle owns its own arm and settle time.
@@ -97,6 +131,7 @@ object ChartTurn9727 {
                 it.needsBuyers = needsBuyers
                 it.nativePressure = nativePressure
                 it.needsMoney = needsMoney
+                if (!needsMoney) it.returningFromProbation = false
             } }
         }
         if (waits.size > CAP) waits.entries.removeIf { nowMs - it.value.windowAtMs !in 0L..window(it.value) }
@@ -108,11 +143,14 @@ object ChartTurn9727 {
 
     private fun window(w: Wait): Long = if (w.needsMoney) 2 * WINDOW_MS else WINDOW_MS
 
-    /** Pure: may this print read the tape for [w]? */
-    internal fun due(w: Wait, nowMs: Long): Boolean =
-        w.armed && w.pending == null && w.wakes < MAX_WAKES &&
-            nowMs - w.atMs in SETTLE_MS..(if (w.nativePressure) InputLanded9411.MEMORY_MS_9411 else window(w)) &&
+    /** The first real trade after a launch was parked can itself finish R233.
+     * Keep the normal settle time for chart reads and re-arming after an intake refusal. */
+    internal fun due(w: Wait, nowMs: Long): Boolean {
+        if (!w.armed || w.pending != null || w.wakes >= MAX_WAKES) return false
+        val settle = if (w.needsMoney && w.wakes == 0) 0L else SETTLE_MS
+        return nowMs - w.atMs in settle..(if (w.nativePressure) InputLanded9411.MEMORY_MS_9411 else window(w)) &&
             nowMs - w.readAtMs >= READ_GAP_MS
+    }
 
     // The price may already be green throughout a demand refusal. Six passes on
     // unchanged flow would spend every wake before buyers arrive. Skip only when
@@ -136,12 +174,15 @@ object ChartTurn9727 {
             // An incomplete sample cannot consume the chart read interval.
             // The very next executed print may be the sixth and last one.
             if (w.nativePressure && !pressureAvailable(mint, nowMs)) return false
-            w.readAtMs = nowMs
+            // An incomplete launch trigger must not silence the next buy, even in the same millisecond.
+            // A dispatched attempt (including a refused slot) still pays the normal retry interval.
+            if (!w.needsMoney) w.readAtMs = nowMs
             val ready = try {
                 if (w.needsMoney) moneyCame(mint, nowMs) && buyersPossible(mint, nowMs)
                 else greenNow(mint, nowMs) && (!w.needsBuyers || buyersPossible(mint, nowMs))
             } catch (_: Throwable) { false }
             if (!ready) return false
+            if (w.needsMoney) w.readAtMs = nowMs
             w.armed = false
             Wake(mint, w, "$mint|9727|${w.windowAtMs}|${w.wakes + 1}").also { w.pending = it }
         }

@@ -8,7 +8,8 @@ package com.lifecyclebot.engine.truth
  */
 internal class BirthHydrationRequests9310 {
     internal class Ticket(val mint: String, launchFacts: Boolean, generation: Long) {
-        internal var launchFactsWanted = launchFacts
+        // A worker can see an upgrade while the ticket is still waiting in the shared deque.
+        @Volatile internal var launchFactsWanted = launchFacts
         internal var launchFactsStartedGeneration: Long? = null
         internal var generation = generation
     }
