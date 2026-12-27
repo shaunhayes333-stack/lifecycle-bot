@@ -377,6 +377,12 @@ class Aate8144AdmissionTest {
         val a = base.copy(refusedBy = "PHASE_HANDOFF_8136_EXPANDING_TO_MOONSHOT", handoff = "EXPIRED_NOT_EVALUATED:MOONSHOT:X")
         val b = base.copy(mint = "RUN8144bpump", symbol = "RUNB", peakPct = 591.0, held = true)
         val text = listOf(a, b).joinToString("\n") { r.toJson8144(it).toString() } + "\nnot json\n"
+        for (flag in listOf(true, false)) {
+            val window = r.toJson8144(a.copy(windowCostMeasured = flag))
+            assertEquals(flag, window.getBoolean("windowCostMeasured"))
+            assertEquals("LANE_DEFAULT_TICKET_HISTORY", window.getString("windowCostMeasuredScope"))
+            assertTrue(window.has("windowMintCostReceipt") && window.isNull("windowMintCostReceipt"))
+        }
         val back = r.parseJsonl8144(text)
         assertEquals(listOf(a, b), back)
         assertEquals(listOf(Miss8144.WRONGLY_REFUSED, Miss8144.CAPTURED), back.map { r.classify8144(it).miss })

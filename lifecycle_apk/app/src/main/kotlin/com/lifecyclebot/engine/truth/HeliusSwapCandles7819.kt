@@ -275,8 +275,15 @@ object HeliusSwapCandles7819 {
         val body = get("$BASE/$market/transactions?api-key=$key&limit=$PAGE_LIMIT&gte-time=${(at - WINDOW_MS) / 1000L}", credits, doorRead = true) ?: return -1
         val page = try { JSONArray(body.trim()) } catch (_: Exception) { return -1 }
         val prints = parseSwapPrints7819(page, mint)
-        tapeBackfill8307(mint, prints, market)
-        return prints.size
+        val added = tapeBackfill8307(mint, prints, market)
+        return tapeAnswer9761(page.length(), added)
+    }
+
+    // Empty history is quiet. A nonempty page with no new tape evidence is inconclusive.
+    internal fun tapeAnswer9761(rows: Int, added: Int): Int = when {
+        added in 1..rows -> added
+        rows == 0 && added == 0 -> 0
+        else -> -1
     }
 
     /**
@@ -530,8 +537,9 @@ object HeliusSwapCandles7819 {
      * side, SOL, token size, block time) instead of being dropped after the bars: a newly evaluated coin has 30 minutes of
      * tape (bp / change / shape) at once. Signature dedup keeps a swap another feed already taped as one trade.
      */
-    private fun tapeBackfill8307(mint: String, prints: List<SwapPrint7819>, marketAddress: String) {
-        if (prints.isEmpty()) return
+    private fun tapeBackfill8307(mint: String, prints: List<SwapPrint7819>, marketAddress: String): Int {
+        if (prints.isEmpty()) return 0
+        var added = 0
         val curve = try {
             com.lifecyclebot.network.PumpCurveKeys7269.keyFor(mint) ?: com.lifecyclebot.network.PumpCurveKeys7269.canonicalCurveKey7392(mint)
         } catch (_: Throwable) { null }
@@ -541,8 +549,12 @@ object HeliusSwapCandles7819 {
             if (!(p.priceSol > 0.0 && p.sol > 0.0)) continue
             if (TradeTape8100.note8285(mint, p.priceSol, p.sol, p.sol / p.priceSol, p.isBuy, TradeTape8100.SRC_HELIUS_8169,
                     pool = venue, signature = p.signature, eventMs = p.tsMs, recvMs = now,
-                    backfill9515 = true)) backfillTaped8307.incrementAndGet()   // V5.0.9515 — REST history, never a live (late) print
+                    backfill9515 = true)) {
+                added++
+                backfillTaped8307.incrementAndGet()   // V5.0.9515 — REST history, never a live (late) print
+            }
         } catch (_: Throwable) {}
+        return added
     }
 
     /**

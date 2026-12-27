@@ -229,7 +229,10 @@ object AdmissionRunnerTrace8144 {
         .put("qualified", t.qualified).put("setup", t.setup).put("admission", t.admission).put("fdgLane", t.fdgLane)
         .put("fdgVerdict", t.fdgVerdict).put("handoff", t.handoff).put("refusedBy", t.refusedBy).put("downstream", t.downstream)
         .put("markPx", fin8144(t.markPx)).put("windowAtMs", t.windowAtMs).put("windowCostPct", fin8144(t.windowCostPct))
-        .put("windowCostMeasured", t.windowCostMeasured).put("route", t.route).put("held", t.held)
+        .put("windowCostMeasured", t.windowCostMeasured) // historical lane flag, retained for old readers
+        .put("windowCostMeasuredScope", "LANE_DEFAULT_TICKET_HISTORY")
+        .put("windowMintCostReceipt", JSONObject.NULL)
+        .put("route", t.route).put("held", t.held)
         .put("binding", t.binding).put("bindingEvidence", t.bindingEvidence).put("identity", t.identity)
         .put("exitDepthUsd", fin8144(t.exitDepthUsd)).put("expectedNetPct", fin8144(t.expectedNetPct)).put("hardSafetyPassed", t.hardSafetyPassed)  // V5.0.8331
         .put("safety9114", t.safety9114)  // V5.0.9114

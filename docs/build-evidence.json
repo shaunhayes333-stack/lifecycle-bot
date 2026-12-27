@@ -1,69 +1,70 @@
 {
- "version": "5.0.9760",
- "baseline": "568646b9407612e51d726bf092be84241478480a",
+ "version": "5.0.9761",
+ "baseline": "4e9608534dc62bf3f0a8dcd16ec5586a89525879",
  "behavioral_baseline": "0bf026832",
- "hypothesis": "5.0.9757 switched the whole pump.fun trade stream off for 1 to 4 minutes whenever it ran late, so live buys waited for buyers the phone could not hear, and the only reader that could answer them read 10 pools in 18 minutes for 244 waiting coins. Keep the stream on with one fresh connection instead of a rest, and read a waiting coin's own pool on Helius.",
+ "hypothesis": "27 Dec 2026. The waiting buy reader counted parsed swaps even if the local tape rejected all of them. Count only tape acknowledgements. Continue a bounded worker when coalescing or a full batch leaves pending requests. Remove repeated paper history scans and duplicate generation-key creation during journal restoration. Show where a window cost measurement came from.",
  "authority": {
-  "entry": "No gate, threshold, score, size or lane rule changes. R227, R233, the three-buyers check, safety and the price band read more of the coin's own trades and answer as before. REST trades are history and never count as live buyers.",
-  "exit": "No exit, stop, lock or sale change. Held coins keep first call on Helius credits.",
-  "accounting": "No change to fills, journal or cash."
+  "entry": "Same gates, votes, first-heard time, lane, data sources, pacing limits and quote constraints. Existing reads may complete sooner or later. A historical swap is never a new live trade.",
+  "exit": "No exit decision, sale, floor, claim or receipt change.",
+  "accounting": "Reuse the same forensic generation key before lane normalisation. Keep cash and percentage reductions in group order. Preserve the existing lane history flag and explicitly leave the mint receipt unknown."
  },
  "regression_risks": [
-  "A slow link stays busy where it used to rest. Compare send and confirmation times and netBytes9368 on the phone.",
-  "Up to 1,000 more Helius credits a minute inside the paced share. Watch the credit economy line and held-coin reads.",
-  "Coins refused for want of data can now be bought and can lose. Grade each by its own lot.",
-  "A renewed connection misses the seconds of its handshake; gaps counts them."
+  "Revert worker change if new provider pressure delays held-lot data, or incomplete evidence silences a queued read. Check both feeds on the same mint.",
+  "Rollback history change on any changed partial, metric, rank or live influence. Reduced JVM allocation cannot establish an Android crash fix.",
+  "A page with only previously seen or unusable rows may use the existing fallback. Inspect unanswered and duplicate rates. Genuine empty pages keep their quiet interval."
  ],
  "metrics": {
   "discovery": {
-   "mechanism": "Launches and trades are heard while the link is slow.",
-   "measure": "renewed9760, trades and arrival on freeTape9725; launch-hour prints per minute.",
-   "acceptance": "No minute without trades while the node answers.",
-   "missing": "No phone run of this build. Unanswered, late, unfilled and missing observations stay unknown. Net equity and drawdown are unverified."
+   "mechanism": "Continue queued pool reads without changing discovery authority.",
+   "measure": "Original first-heard, source, pool, executed tape additions, missing and coalesced by full mint.",
+   "acceptance": "No lost initial sight or provider gap violation.",
+   "missing": "No paired device run, complete attempt timeline or independently reconciled equity. Unknowns stay in scope."
   },
   "buys": {
-   "mechanism": "Coins waiting on unheard trades get them read; every gate stands.",
-   "measure": "buyReads9760 asked, heard, quiet; NO_TAPE per coin in CHART DIRECTION.",
-   "acceptance": "Each waiting coin read or named as not taken; every later buy graded on its own receipts.",
-   "missing": "No phone run of this build. Unanswered, late, unfilled and missing observations stay unknown. Net equity and drawdown are unverified."
+   "mechanism": "Unusable history leaves the alternative reader available. Recheck onboard pressure before a queued read.",
+   "measure": "By mint and original clock compare native qualified, FDG receipt, signed call and actual confirmed position.",
+   "acceptance": "Keep holder, LP, original gate and quote refusals. No duplicate or unsupported new admission.",
+   "missing": "No paired device run, complete attempt timeline or independently reconciled equity. Unknowns stay in scope."
   },
   "decision_delay": {
-   "mechanism": "A read that finds trades runs one full pass at once.",
-   "measure": "First heard to verdict with never, late and waiting kept.",
-   "acceptance": "Strictly under 10 s with every late and never-decided coin kept.",
-   "missing": "No phone run of this build. Unanswered, late, unfilled and missing observations stay unknown. Net equity and drawdown are unverified."
+   "mechanism": "One worker rechecks pending keys at completion and after finite cooldown.",
+   "measure": "First heard to first lane and qualified verdict including never answered. Measure 5 s and strict <10 s.",
+   "acceptance": "No displaced eligible cases. Count all late and absent verdicts. Queue stress breaches remain open.",
+   "missing": "No paired device run, complete attempt timeline or independently reconciled equity. Unknowns stay in scope."
   },
   "buy_delay": {
-   "mechanism": "Not changed. A busier link could slow a send.",
-   "measure": "Ticket to call, send and confirmation for every attempt.",
-   "acceptance": "No slower than 5.0.9759 per attempt; strictly under 10 s.",
-   "missing": "No phone run of this build. Unanswered, late, unfilled and missing observations stay unknown. Net equity and drawdown are unverified."
+   "mechanism": "No execution clock or priority change. Watch shared capacity.",
+   "measure": "Decision to call, send and confirmation by attempt including unsigned, expired, retry and unknown.",
+   "acceptance": "Keep 5 s checks. Require strict <10 s including protective sales.",
+   "missing": "No paired device run, complete attempt timeline or independently reconciled equity. Unknowns stay in scope."
   },
   "speed": {
-   "mechanism": "One short thread per read, 3 at once, 10 a minute.",
-   "measure": "gc9246, netBytes9368, credits.",
-   "acceptance": "No higher blocked GC share and no credit refusal of a held coin.",
-   "missing": "No phone run of this build. Unanswered, late, unfilled and missing observations stay unknown. Net equity and drawdown are unverified."
+   "mechanism": "One pass through each paper group. Reuse the original position key.",
+   "measure": "Compare CPU, allocation, GC, native abort and restart by PID on identical journal and device.",
+   "acceptance": "Exact metric parity and no restart crash. Check release emulator separately.",
+   "missing": "No paired device run, complete attempt timeline or independently reconciled equity. Unknowns stay in scope."
   },
   "profit_capture": {
-   "mechanism": "Not changed.",
-   "measure": "Peak, floor, trigger and proceeds per lot.",
-   "acceptance": "Each lot graded on its own cash, losers included.",
-   "missing": "No phone run of this build. Unanswered, late, unfilled and missing observations stay unknown. Net equity and drawdown are unverified."
+   "mechanism": "Separate lane history from mint cost proof. No stop or cash change.",
+   "measure": "Trace fresh net quote, arm, raise, breach, unsent, signature and applied proceeds by lot.",
+   "acceptance": "Protect manual and automated controls separately. Grade 25–200%, larger, losses and missing.",
+   "missing": "No paired device run, complete attempt timeline or independently reconciled equity. Unknowns stay in scope."
   },
   "net_equity": {
-   "mechanism": "No account claim.",
-   "measure": "Equity net of transfers, all fees and open lots.",
-   "acceptance": "Measured on the phone only.",
-   "missing": "No phone run of this build. Unanswered, late, unfilled and missing observations stay unknown. Net equity and drawdown are unverified."
+   "mechanism": "Preserve sale basis and permissions.",
+   "measure": "Reconcile after-cost start and end equity with open positions, transfers, frequency and drawdown.",
+   "acceptance": "No changed cash or exposure authority. Missing receipts stay unresolved.",
+   "missing": "No paired device run, complete attempt timeline or independently reconciled equity. Unknowns stay in scope."
   }
  },
  "sources": [
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotImprovementReport8168.kt",
   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DataOrchestrator.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/BuyTradeReads9760.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeliusSwapCandles7819.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/FreeTape9725.kt"
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DataPipeline8191.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/StrategyTelemetry.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/StrategyTruthLedger.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/AdmissionRunnerTrace8144.kt",
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeliusSwapCandles7819.kt"
  ],
  "tests": [
   "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -114,26 +115,32 @@
   "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/SignatureReplies9759Test.kt",
   "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8330LastMileTest.kt",
   "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9760HeardAgainTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9725FreeTapeTest.kt"
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9725FreeTapeTest.kt",
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9761TapeReceiptTest.kt",
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/GoldenTapeRegressionTest.kt",
+  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8144AdmissionTest.kt"
  ],
  "non_regression": {
   "coverage": {
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DataOrchestrator.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9760HeardAgainTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/BuyTradeReads9760.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9760HeardAgainTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9760HeardAgainTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeliusSwapCandles7819.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9760HeardAgainTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/FreeTape9725.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9757FeedHealthTest.kt"
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotImprovementReport8168.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9761TapeReceiptTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DataOrchestrator.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9761TapeReceiptTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DataPipeline8191.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9761TapeReceiptTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/StrategyTelemetry.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9761TapeReceiptTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/StrategyTruthLedger.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/GoldenTapeRegressionTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/AdmissionRunnerTrace8144.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8144AdmissionTest.kt",
+   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeliusSwapCandles7819.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9761TapeReceiptTest.kt"
   },
   "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-  "tested_change": "dfdfabf9f8b843b794ed76aa354a71ed554a2dc6bc53fd6115e321056e49ddc0",
+  "tested_change": "f2dbe8da1862e98e68164d21907b5c1a889af825f23a5879edca3cd74c69adb0",
   "controls": 144,
   "historical_failure_flips": 36,
   "unexplained_changes": [],
   "phone_status": "unproven"
  },
  "controlled_comparison": [
-  "Same 60 % link, 18 minutes: the parent hears 5,760 trades with minutes of 0, this build 19,800 with none. Aate9760HeardAgainTest, run on both.",
-  "A link that fits the stream: 33,000 of 33,000 trades, one connection, no renewal, before and after. Aate9725FreeTapeTest and the kept cases of Aate9757FeedHealthTest pass.",
-  "A coin whose trades were read and show two buys still waits; a REST trade is filed as history. Named coins, up and down, are in DATA_MAP 5.0.9760."
+  "12 simulated reader cases against the parent. Four pages with only refused, duplicate, future or throwing writes no longer say heard. Mixed 4 to 2, duplicate pair 2 to 1, single accepted 1 to 1. Two nonempty unreadable pages no longer classified quiet.",
+  "Virtual queue. Burst 16/17 to 17/17. In a 75 s cooldown the seventh read moves from 60001 ms to 75501 ms. Six per minute preserved. 32 requests still take 300002 ms. This fails the 10 s objective.",
+  "2048 full synthetic group equalities. 100 calls of 10000 rows on the test JVM allocated 132612000 versus 24011200 bytes. Replay of generation keys over 589 lots and 16 synthetic cases produced no fold mismatch. No outcome comparison on Android yet.",
+  "385 archived research traces retain old fields on roundtrip. 16 true history flags now carry an explicit scope. No inferred fills."
  ]
 }

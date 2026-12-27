@@ -560,18 +560,34 @@ object StrategyTelemetry {
                 // 6838 admission floor and for the 6841 election priority.
                 fun sanePct(p: Double): Double =
                     if (!p.isFinite()) 0.0 else p.coerceIn(-100.0, LEARNABLE_GAIN_CEILING_PCT_7349)
-                val wins = trades.count { rowPnlSol(it) > 0.0 }
-                val losses = trades.count { rowPnlSol(it) < 0.0 }
+                // Preserve input order separately for every reduction. The paper board used eight
+                // traversals and boxed both tails while the journal was being restored.
+                var wins = 0
+                var losses = 0
+                var sumPnlPct = 0.0
+                var totalSol = 0.0
+                var weighted = 0.0
+                var weightSum = 0.0
+                var winSum = 0.0
+                var lossSum = 0.0
+                var winCount = 0
+                var lossCount = 0
+                for (trade in trades) {
+                    val sol = rowPnlSol(trade)
+                    val pct = sanePct(trade.pnlPct)
+                    val weight = rowNotionalSol7184(trade)
+                    if (sol > 0.0) wins++ else if (sol < 0.0) losses++
+                    sumPnlPct += pct
+                    totalSol += sol
+                    weightSum += weight
+                    weighted += pct * weight
+                    if (pct >= 0.5) { winSum += pct; winCount++ }
+                    if (pct <= -2.0) { lossSum += pct; lossCount++ }
+                }
                 val scratches = trades.size - wins - losses
-                val sumPnlPct = trades.sumOf { sanePct(it.pnlPct) }
-                // V5.0.7184 — notional weighted, not trade-count weighted.
-                // sumPnlPct is kept unchanged for report continuity.
-                val meanPnlPct = notionalWeightedMeanPct7184(trades)
+                val meanPnlPct = if (weightSum.isFinite() && weightSum > 0.0) weighted / weightSum else sumPnlPct / trades.size
                 val wlDenom = wins + losses
                 val wr = if (wlDenom > 0) wins * 100.0 / wlDenom else 0.0
-                val totalSol = trades.sumOf { rowPnlSol(it) }
-                val winPcts = trades.asSequence().map { sanePct(it.pnlPct) }.filter { it >= 0.5 }.toList()
-                val lossPcts = trades.asSequence().map { sanePct(it.pnlPct) }.filter { it <= -2.0 }.toList()
                 StrategyMetric(
                     strategy = strategy,
                     trades = trades.size,
@@ -582,8 +598,8 @@ object StrategyTelemetry {
                     meanPnlPct = meanPnlPct,
                     winRatePct = wr,
                     totalSolPnl = totalSol,
-                    avgWinPct = if (winPcts.isNotEmpty()) winPcts.sum() / winPcts.size else 0.0,
-                    avgLossPct = if (lossPcts.isNotEmpty()) lossPcts.sum() / lossPcts.size else 0.0,
+                    avgWinPct = if (winCount > 0) winSum / winCount else 0.0,
+                    avgLossPct = if (lossCount > 0) lossSum / lossCount else 0.0,
                 )
             }
     }

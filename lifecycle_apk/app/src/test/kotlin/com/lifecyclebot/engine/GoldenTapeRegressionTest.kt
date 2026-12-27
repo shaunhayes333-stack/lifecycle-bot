@@ -11850,7 +11850,9 @@ class GoldenTapeRegressionTest {
     @Test
     fun V5_0_7333_a_position_is_judged_on_its_whole_result() {
         val st = java.io.File("src/main/kotlin/com/lifecyclebot/engine/StrategyTruthLedger.kt").readText()
-        assertTrue(st.contains("out += foldPartialLegs7333(normalizedStrategyRow(row), partialsByPosition7333)"))
+        assertTrue(st.contains("out += foldPartialLegs7333(normalizedStrategyRow(row), partialsByPosition7333, generationKey)"))
+        assertTrue(st.contains("val generationKey = forensicReject.generationKey"))
+        assertTrue(st.contains("val l = legs[generation] ?: return t"))
         assertTrue(st.contains("pnlPct = positionPnl * 100.0 / positionCost,"))
         val th = java.io.File("src/main/kotlin/com/lifecyclebot/engine/TradeHistoryStore.kt").readText()
         assertFalse(th.contains("getRecentValidClosedTradesRaw(limit = (limit * 4).coerceAtLeast(limit), includePartials = false),"))

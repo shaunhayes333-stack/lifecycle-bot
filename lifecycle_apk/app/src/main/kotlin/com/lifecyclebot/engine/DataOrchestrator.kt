@@ -1537,24 +1537,50 @@ class DataOrchestrator(
         }
         val why = try { com.lifecyclebot.engine.truth.TradeTape8100.absentWhy8169(mint) } catch (_: Throwable) { "NO_PRINTS" }
         if (why == "TOO_FEW" || tradesPool8285(mint).isBlank()) return
-        if (!ProviderLanes8285.enqueue8285(ProviderLanes8285.GECKO_8285, ProviderLanes8285.KIND_TRADES_8285, mint,
-                if (prio != own || buyWaits9757 && own == ProviderLanes8285.Prio8285.NEAR_DECISION) ProviderLanes8285.Prio8285.BUY_WAITS else prio)) return
+        ProviderLanes8285.enqueue8285(ProviderLanes8285.GECKO_8285, ProviderLanes8285.KIND_TRADES_8285, mint,
+                if (prio != own || buyWaits9757 && own == ProviderLanes8285.Prio8285.NEAR_DECISION) ProviderLanes8285.Prio8285.BUY_WAITS else prio)
+        // A coalesced key retains its place and can also wake an idle lane.
+        wakePendingTrades()
+    }
+
+    private fun wakePendingTrades() {
+        if (!scope.isActive) return
         if (!tradesLaneRunning8285.compareAndSet(false, true)) return
         scope.launch {
-            try {
-                var n = 0
-                while (n++ < 16 && !ProviderLanes8285.cooling8285(ProviderLanes8285.GECKO_8285)) {
-                    delay(com.lifecyclebot.network.SolanaOhlcvFeed6916.tradesShareWaitMs9757())   // V5.0.9757 — a coin taken out of the queue is read
-                    val m = ProviderLanes8285.drain8285(ProviderLanes8285.GECKO_8285, ProviderLanes8285.KIND_TRADES_8285, 1).firstOrNull() ?: break
-                    val taped = try { com.lifecyclebot.network.SolanaOhlcvFeed6916.fetchPoolTrades8285(m, tradesPool8285(m)) } catch (_: Throwable) { 0 }
-                    if (taped > 0) {
-                        FeatureSourceCounters8285.note8285("tape", "geckoTrades", FeatureSourceCounters8285.REPAIRED)
-                        // V5.0.9757 — the trades it waited for are here: the coin is checked again on them, every gate as it stands
-                        try { com.lifecyclebot.engine.truth.ChartTurn9727.onTrade(m, System.currentTimeMillis()) } catch (_: Throwable) {}
-                    }
-                    delay(com.lifecyclebot.network.SolanaOhlcvFeed6916.providerSlotWait7809().waitMs.coerceIn(0L, 6_000L))
+            val provider = ProviderLanes8285.GECKO_8285
+            var reads = 0
+            while (isActive) {
+                if (ProviderLanes8285.pendingTotal8289() == 0 || !ProviderLanes8285.hasPendingTrades9761()) break
+                val backoff = ProviderLanes8285.coolingLeftMs8287(provider)
+                if (backoff == Long.MAX_VALUE) break
+                if (backoff > 0L) {
+                    delay(backoff)
+                    continue
                 }
-            } finally { tradesLaneRunning8285.set(false) }
+                if (++reads > 16) break
+                delay(com.lifecyclebot.network.SolanaOhlcvFeed6916.tradesShareWaitMs9757())
+                if (!isActive || ProviderLanes8285.cooling8285(provider)) continue
+                val m = ProviderLanes8285.drain8285(ProviderLanes8285.GECKO_8285, ProviderLanes8285.KIND_TRADES_8285, 1).firstOrNull() ?: break
+                // A single fresh print may still be insufficient. Skip only a readable local
+                // sample or a coin this provider has already read inside its normal gap.
+                if (!com.lifecyclebot.network.SolanaOhlcvFeed6916.tradesDue9757(m, System.currentTimeMillis())) continue
+                if (try { com.lifecyclebot.engine.truth.TradeTape8100.read8100(m)?.bp != null } catch (_: Exception) { false }) continue
+                val taped = try { com.lifecyclebot.network.SolanaOhlcvFeed6916.fetchPoolTrades8285(m, tradesPool8285(m)) } catch (_: Throwable) { 0 }
+                if (taped > 0) {
+                    FeatureSourceCounters8285.note8285("tape", "geckoTrades", FeatureSourceCounters8285.REPAIRED)
+                    // V5.0.9757 — the trades it waited for are here: the coin is checked again on them, every gate as it stands
+                    try { com.lifecyclebot.engine.truth.ChartTurn9727.onTrade(m, System.currentTimeMillis()) } catch (_: Throwable) {}
+                }
+                delay(com.lifecyclebot.network.SolanaOhlcvFeed6916.providerSlotWait7809().waitMs.coerceIn(0L, 6_000L))
+            }
+        }.invokeOnCompletion { failure ->
+            // Release even when cancellation beat the coroutine's first instruction.
+            tradesLaneRunning8285.set(false)
+            if (failure == null && scope.isActive &&
+                ProviderLanes8285.coolingLeftMs8287(ProviderLanes8285.GECKO_8285) != Long.MAX_VALUE &&
+                ProviderLanes8285.hasPendingTrades9761()) {
+                wakePendingTrades()
+            }
         }
     }
 

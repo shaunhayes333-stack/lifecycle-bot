@@ -278,6 +278,9 @@ object ProviderLanes8285 {
     /** The actual first admission time, not the most recent coalesced ask. */
     fun pendingAt8527(provider: String, kind: String, key: String): Long? = pending["$provider|$kind|$key"]?.atMs
 
+    private const val TRADES_PREFIX_9761 = "$GECKO_8285|$KIND_TRADES_8285|"
+    internal fun hasPendingTrades9761(): Boolean = pending.keys.any { it.startsWith(TRADES_PREFIX_9761) }
+
     fun pendingCount8285(provider: String, kind: String): Int = pending.keys.count { it.startsWith("$provider|$kind|") }
 
     /** V5.0.8287 — how long the oldest pending [provider]/[kind] request has waited (0 when none). */
