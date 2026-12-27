@@ -11042,16 +11042,13 @@ This cannot be undone!
 
         // Wire up callbacks
         sheet.onSettingsSaved = { newConfig ->
-            vm.saveConfig(newConfig)
+            vm.saveSettings9764(newConfig,
+                cryptoChange9764 = newConfig.cryptoAltsEnabled.takeIf { it != shown9030.cryptoAltsEnabled })
             settingsPopulated = false
             // Refresh UI with new active token if changed
             if (newConfig.activeToken != shown9030.activeToken) {
                 etActiveToken.setText(newConfig.activeToken)
             }
-            // V5.9.362 — apply Markets Trader per-asset switches (Perps/Stocks/
-            // Commodities/Metals/Forex/Alts) immediately so the user doesn't
-            // have to restart the bot service to enable/disable a trader.
-            try { com.lifecyclebot.engine.BotService.reapplyMarketsTraderSwitches(applicationContext) } catch (_: Exception) {}
         }
 
         sheet.onExportRequested = {

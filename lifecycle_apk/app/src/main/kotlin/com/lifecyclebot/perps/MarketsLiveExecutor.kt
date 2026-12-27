@@ -5,6 +5,8 @@ import com.lifecyclebot.network.SharedHttpClient
 import com.lifecyclebot.engine.ErrorLogger
 import com.lifecyclebot.engine.WalletManager
 import com.lifecyclebot.engine.UniversalBridgeEngine
+import com.lifecyclebot.engine.CryptoBridgeReceipt9764
+import com.lifecyclebot.network.SignedTxLedger8085
 import com.lifecyclebot.network.JupiterApi
 import com.lifecyclebot.network.SolanaWallet
 import com.lifecyclebot.network.SwapQuote
@@ -133,126 +135,17 @@ object MarketsLiveExecutor {
     }
 
     // ═══════════════════════════════════════════════════════════════════
-    // V5.9.105: POST-SWAP TOKEN VERIFICATION
-    // Same class of fix as Executor.kt phantom guard (V5.9.102). On Alt /
-    // Forex / Metals / Commodities / Stocks live paths, a Jupiter swap can
-    // return a valid signature but deliver 0 tokens (rug / pool drain /
-    // MEV sandwich). Previously we recorded a phantom position and kept
-    // burning tx fees trying to "manage" it. Now: poll the on-chain
-    // balance of the target mint. If it didn't increase, we return null
-    // so the caller never records the phantom.
-    //
-    // Poll strategy: 3 polls × 4s = up to 12s. On RPC error, keep polling
-    // (inconclusive != phantom — never wipe on error alone).
-    // ═══════════════════════════════════════════════════════════════════
-    private fun readTokenUi(wallet: SolanaWallet, mint: String): Double? {
-        return try {
-            wallet.getTokenAccountsWithDecimalsBounded()[mint]?.first ?: 0.0
-        } catch (e: Exception) {
-            ErrorLogger.warn(TAG, "  RPC read failed for ${mint.take(6)}…: ${e.message}")
-            null  // null = inconclusive (RPC error), not zero
-        }
-    }
+    // V5.0.9764 — the owner transaction is the spot receipt. Never infer a fill from
+    // unrelated wallet movements or treat an unavailable balance as a zero baseline.
+    private val closing9764 = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+    private const val SPOT_EXIT9764 = "MARKETS_SPOT_SELL"
 
-    /**
-     * Verify a BUY actually delivered tokens on-chain. Returns true if
-     * the target mint balance increased by at least minDelta above the
-     * pre-swap snapshot.
-     *
-     * Returns false ONLY when ALL polls returned a definitive 0-delta
-     * reading (no RPC errors). On any inconclusive result we return true
-     * and log a warning — the position will be adopted later by
-     * StartupReconciler rather than wiped silently.
-     */
-    private suspend fun verifyBuyDelivered(
-        wallet: SolanaWallet,
-        targetMint: String,
-        balanceBefore: Double,
-        symbol: String,
-        minDelta: Double = 0.0,
-    ): Boolean {
-        val maxPolls = 3
-        val pollIntervalMs = 4_000L
-        var anyRpcError = false
-        for (attempt in 1..maxPolls) {
-            kotlinx.coroutines.delay(pollIntervalMs)
-            val now = readTokenUi(wallet, targetMint)
-            if (now == null) {
-                anyRpcError = true
-                continue
-            }
-            val delta = now - balanceBefore
-            if (delta > minDelta) {
-                ErrorLogger.info(
-                    TAG,
-                    "  ✅ POST-BUY OK: $symbol | +${"%.6f".format(delta)} tokens confirmed on-chain (poll $attempt/$maxPolls)"
-                )
-                return true
-            }
+    private fun unbookedExit9764(mint: String, positionId: String) =
+        SignedTxLedger8085.historyFor8090(mint).firstOrNull {
+            it.positionId == positionId && it.side == "SELL" && it.route == SPOT_EXIT9764 &&
+                (it.unresolved || it.state == SignedTxLedger8085.State.CONFIRMED) && !SignedTxLedger8085.isBooked8418(it)
         }
-        return if (anyRpcError) {
-            ErrorLogger.warn(
-                TAG,
-                "  ⚠️ POST-BUY INCONCLUSIVE: $symbol — RPC errors masked verification. Treating as delivered so reconciler can adopt."
-            )
-            true  // inconclusive → let StartupReconciler / periodic loop adopt
-        } else {
-            ErrorLogger.warn(
-                TAG,
-                "  🚨 PHANTOM BUY: $symbol — 0 tokens delivered after ${maxPolls * pollIntervalMs / 1000}s. Discarding."
-            )
-            false
-        }
-    }
 
-    /**
-     * Verify a SELL actually reduced the holding. Returns true if the
-     * input mint balance decreased by at least minDelta.
-     *
-     * Same inconclusive-on-error policy as verifyBuyDelivered — we do
-     * NOT want to double-sell because an RPC blip hid the burn.
-     */
-    private suspend fun verifySellExecuted(
-        wallet: SolanaWallet,
-        inputMint: String,
-        balanceBefore: Double,
-        symbol: String,
-        minDelta: Double = 0.0,
-    ): Boolean {
-        val maxPolls = 3
-        val pollIntervalMs = 4_000L
-        var anyRpcError = false
-        for (attempt in 1..maxPolls) {
-            kotlinx.coroutines.delay(pollIntervalMs)
-            val now = readTokenUi(wallet, inputMint)
-            if (now == null) {
-                anyRpcError = true
-                continue
-            }
-            val delta = balanceBefore - now
-            if (delta > minDelta) {
-                ErrorLogger.info(
-                    TAG,
-                    "  ✅ POST-SELL OK: $symbol | -${"%.6f".format(delta)} tokens burned on-chain (poll $attempt/$maxPolls)"
-                )
-                return true
-            }
-        }
-        return if (anyRpcError) {
-            ErrorLogger.warn(
-                TAG,
-                "  ⚠️ POST-SELL INCONCLUSIVE: $symbol — RPC errors masked verification. Trusting tx sig."
-            )
-            true
-        } else {
-            ErrorLogger.warn(
-                TAG,
-                "  🚨 PHANTOM SELL: $symbol — balance unchanged after ${maxPolls * pollIntervalMs / 1000}s. Tx landed but no burn detected."
-            )
-            false
-        }
-    }
-    
     /**
      * Initialize with Jupiter API key (optional)
      */
@@ -313,46 +206,28 @@ object MarketsLiveExecutor {
             ?: return@withContext MarketsFill6486(FillState6486.FAILED, positionId, null, "NONE", "",
                 java.math.BigInteger.ZERO, 0, sizeSol, 0.0, "NO_WALLET", reason = "No wallet")
         val walletAddress = wallet.publicKeyB58 ?: ""
-        val targetMint = if (market.isCrypto) {
+        val requestedMint9764 = if (market.isCrypto) {
             com.lifecyclebot.perps.crypto.CryptoWrappedAssetMapper.resolveWrappedMint(market.symbol)
         } else TokenizedAssetRegistry.mintFor(market.symbol)
-        val preTarget = if (targetMint != null) try {
-            wallet.getTokenAccountsWithDecimalsBounded()[targetMint]
-        } catch (_: Throwable) { null } else null
-        val core = executeLiveTradeCore6486(market, direction, sizeSol, leverage, priceUsd, traderType)
+        var spot9764: UniversalBridgeEngine.BridgeResult? = null
+        val core = executeLiveTradeCore6486(market, direction, sizeSol, leverage, priceUsd, traderType) { spot9764 = it }
+        val receipt = spot9764
+        val targetMint = receipt?.targetMint ?: requestedMint9764
         val sig = core.second
         if (!core.first || sig.isNullOrBlank()) {
             return@withContext MarketsFill6486(FillState6486.FAILED, positionId, sig, "NONE", targetMint ?: "",
-                java.math.BigInteger.ZERO, preTarget?.second ?: 0, sizeSol, sizeSol * if (leverage <= 1.0) SPOT_TRADING_FEE_PERCENT else LEVERAGE_TRADING_FEE_PERCENT,
+                java.math.BigInteger.ZERO, 0, sizeSol, sizeSol * if (leverage <= 1.0) SPOT_TRADING_FEE_PERCENT else LEVERAGE_TRADING_FEE_PERCENT,
                 "EXECUTION_FAILED", reason = "Route did not return a signature")
         }
 
-        // A Flash request may transparently degrade to spot. Target delta wins route attribution.
-        var qty = java.math.BigInteger.ZERO
-        var decimals = preTarget?.second ?: 0
-        var proof = ""
-        if (targetMint != null) {
-            try {
-                val parsed = com.lifecyclebot.engine.execution.TxParseHelper.parseAll(wallet, sig)
-                val d = parsed?.tokenDeltas?.get(targetMint)
-                if (d != null && d.rawDelta.signum() > 0) {
-                    qty = d.rawDelta
-                    decimals = d.decimals
-                    proof = "TX_META_TARGET_DELTA"
-                }
-            } catch (_: Throwable) {}
-            if (qty.signum() <= 0) {
-                val post = try { wallet.getTokenAccountsWithDecimalsBounded()[targetMint] } catch (_: Throwable) { null }
-                val deltaUi = (post?.first ?: 0.0) - (preTarget?.first ?: 0.0)
-                if (post != null && deltaUi > 0.0) {
-                    decimals = post.second
-                    qty = java.math.BigDecimal.valueOf(deltaUi).movePointRight(decimals).toBigInteger()
-                    proof = "WALLET_TARGET_DELTA"
-                }
-            }
-        }
-        val principal = if (!market.isCrypto && leverage > 1.0) sizeSol * leverage else sizeSol
-        val fee = sizeSol * if (leverage <= 1.0) SPOT_TRADING_FEE_PERCENT else LEVERAGE_TRADING_FEE_PERCENT
+        val fill = receipt?.takeIf { it.success && it.swapTxSig == sig && it.proofState == CryptoBridgeReceipt9764.TARGET_PROOF }
+        val qty = java.math.BigInteger.valueOf(fill?.targetAmountRaw ?: 0L)
+        val decimals = fill?.targetDecimals ?: 0
+        val proof = fill?.proofState.orEmpty()
+        val principal = fill?.receiptPrincipalSol9764?.takeIf { it > 0.0 }
+            ?: if (!market.isCrypto && leverage > 1.0) sizeSol * leverage else sizeSol
+        val fee = sizeSol * (if (leverage <= 1.0) SPOT_TRADING_FEE_PERCENT else LEVERAGE_TRADING_FEE_PERCENT) +
+            (fill?.receiptFeeSol9764 ?: 0.0)
         if (qty.signum() > 0 && targetMint != null) {
             val qtyUi7132 = try {
                 qty.toBigDecimal().movePointLeft(decimals.coerceIn(0, 18)).toDouble()
@@ -369,6 +244,7 @@ object MarketsLiveExecutor {
             )
             val accepted = mutation == com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.MutateResult.APPLIED ||
                 mutation == com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.MutateResult.DUPLICATE
+            if (accepted) SignedTxLedger8085.markBooked8418(sig)
             return@withContext MarketsFill6486(if (accepted) FillState6486.CONFIRMED else FillState6486.FAILED,
                 positionId, sig, "SPOT", targetMint, qty, decimals, principal, fee,
                 proof.ifBlank { "TARGET_DELTA_UNPROVED" }, reason = if (accepted) "" else "Canonical live open rejected: $mutation").also { fill ->
@@ -379,7 +255,7 @@ object MarketsLiveExecutor {
                 }
         }
 
-        if (market.isCrypto && leverage > 1.0 && walletAddress.isNotBlank()) {
+        if (receipt == null && market.isCrypto && leverage > 1.0 && walletAddress.isNotBlank()) {
             repeat(4) { attempt ->
                 if (attempt > 0) kotlinx.coroutines.delay(1_500L * attempt)
                 val key = findFlashPositionKey(walletAddress, market.symbol, direction)
@@ -475,6 +351,7 @@ object MarketsLiveExecutor {
         leverage: Double,
         priceUsd: Double,
         traderType: String = "Markets",
+        receive9764: (UniversalBridgeEngine.BridgeResult) -> Unit,
     ): Pair<Boolean, String?> = withContext(Dispatchers.IO) {
         
         totalExecutions.incrementAndGet()
@@ -569,11 +446,15 @@ object MarketsLiveExecutor {
         // Step 2: Determine execution strategy based on market type
         // V5.9.16: Real tokenized asset routing. For non-crypto markets we look
         // up the real on-chain mint via TokenizedAssetRegistry.
-        // V5.9.45: Crypto now also routes via Jupiter SPOT swap (leverage<=1)
-        // instead of the dead Jupiter Perps v2 endpoint. For leveraged crypto
-        // trades with no mint available we fall back to SPOT at 1x leverage
-        // and log a warning — the user explicitly wants live execution over
-        // silent failure.
+        // Leveraged crypto uses Flash. Spot entries use one target-bound order.
+        var awaitingReceipt9764 = false
+        fun submitted9764(result: UniversalBridgeEngine.BridgeResult?): String? {
+            if (result == null) return null
+            val sig = result.swapTxSig?.takeIf { it.isNotBlank() } ?: return null
+            receive9764(result)
+            awaitingReceipt9764 = !result.success || result.proofState != CryptoBridgeReceipt9764.TARGET_PROOF
+            return sig
+        }
         val txSignature = when {
             market.isCrypto -> {
                 // Resolve Solana mint for the crypto symbol
@@ -583,16 +464,12 @@ object MarketsLiveExecutor {
                     leverage > 1.0 -> {
                         // V5.9.230: Jupiter Perps v2 is dead. Route to Flash.trade perps API
                         // which is active on Solana mainnet (SOL, BTC, ETH, etc.).
-                        // For symbols not supported on Flash, degrade to SPOT (transparent).
                         executeFlashTradePerps(wallet, walletAddress, market, direction, sizeSol, leverage, forensicsKey, forensicsMint)
                     }
-                    mint != null -> executeCryptoSpotSwap(wallet, walletAddress, market, direction, sizeSol, mint)
+                    mint != null -> submitted9764(executeCryptoSpotSwap(wallet, market, direction, sizeSol, mint))
                     else -> {
-                        // V5.9.310: No static mint — try UniversalBridgeEngine two-hop route.
-                        // Routes SOL→USDC→target via Jupiter. Covers entire Solana DeFi universe:
-                        // any token with Jupiter liquidity is reachable even without a cached mint.
-                        ErrorLogger.info(TAG, "🌉 No static mint for ${market.symbol} — trying UniversalBridge two-hop")
-                        executeCryptoViaBridge(wallet, walletAddress, market, direction, sizeSol)
+                        ErrorLogger.info(TAG, "No static mint for ${market.symbol} — checking runtime registry")
+                        submitted9764(executeCryptoViaBridge(wallet, market, direction, sizeSol))
                     }
                 }
             }
@@ -640,7 +517,7 @@ object MarketsLiveExecutor {
                     null
                 } else {
                     // SPOT 1x — no scaling needed
-                    executeTokenizedAssetTrade(wallet, walletAddress, market, direction, sizeSol, mint)
+                    submitted9764(executeTokenizedAssetTrade(wallet, market, direction, sizeSol, mint, traderType))
                 }
             }
 
@@ -650,6 +527,7 @@ object MarketsLiveExecutor {
             }
         }
 
+        if (txSignature != null && awaitingReceipt9764) return@withContext Pair(true, txSignature)
         if (txSignature != null) {
             collectTradingFee(wallet, feeAmountSol, market.symbol, "OPEN")
             successfulExecutions.incrementAndGet()
@@ -848,12 +726,11 @@ object MarketsLiveExecutor {
      */
     private suspend fun executeCryptoSpotSwap(
         wallet: SolanaWallet,
-        walletAddress: String,
         market: PerpsMarket,
         direction: PerpsDirection,
         sizeSol: Double,
         targetMint: String,
-    ): String? {
+    ): UniversalBridgeEngine.BridgeResult? {
         // V5.0.8802 — a SOL -> USDC swap is not a short of this token (it bets against SOL): refused, as for tokenized
         // shares. Crypto shorts are perps (Flash, Hyperliquid); CryptoAltTrader already keeps spot shorts as observations.
         if (direction == PerpsDirection.SHORT) {
@@ -872,64 +749,27 @@ object MarketsLiveExecutor {
             }
             else -> { /* Ok */ }
         }
-        // V5.9.310: Use UniversalBridgeEngine to pick best source token from wallet.
-        // Previously always used SOL_MINT as input — if wallet had USDC/USDT but low SOL,
-        // the swap would fail or get trimmed to near-zero.
-        // Now: scan wallet, pick best source (USDC→SOL→other), bridge to USDC if needed,
-        // then USDC→target. This makes the entire Solana DeFi universe accessible from
-        // any held token.
         val sizeUsd = com.lifecyclebot.engine.SolUsd8418.liveUsdNotionalOrRefuse(sizeSol, "MARKETS_CRYPTO_SPOT") ?: return null
 
         ErrorLogger.info(TAG, "  💱 SPOT swap: ${market.symbol} LONG | \$${sizeUsd.fmt(2)} via UniversalBridge → ${targetMint.take(8)}...")
 
-        val balanceBefore = readTokenUi(wallet, targetMint) ?: 0.0
-
-        val bridge = com.lifecyclebot.engine.UniversalBridgeEngine.prepareCapital(
-            wallet     = wallet,
-            targetMint = targetMint,
-            sizeUsd    = sizeUsd,
-        )
-
-        if (!bridge.success) {
-            // UniversalBridge failed — fall back to direct SOL→target with rent reserve
-            ErrorLogger.warn(TAG, "  Bridge failed (${bridge.errorMsg}) — SOL direct fallback")
-            val walletSol = try { wallet.getSolBalance() } catch (_: Exception) { 0.0 }
-            val RENT_RESERVE_SOL = 0.012
-            val effectiveSizeSol = minOf(sizeSol, walletSol - RENT_RESERVE_SOL)
-            if (effectiveSizeSol < 0.005) {
-                ErrorLogger.warn(TAG, "⛔ ${market.symbol} SPOT skipped: insufficient SOL for fallback (${walletSol.fmt(4)} SOL)")
-                return null
-            }
-            if (!com.lifecyclebot.engine.truth.SizeTriple8418.check("MARKETS_SPOT_FALLBACK_TRIM", sizeSol, effectiveSizeSol, sizeSol)) return null
-            val amountLamports = (effectiveSizeSol * 1_000_000_000L).toLong()
-            val sig = executeJupiterSwap(
-                wallet         = wallet,
-                walletAddress  = walletAddress,
-                inputMint      = SOL_MINT,
-                outputMint     = targetMint,
-                amountLamports = amountLamports,
-                slippageBps    = configuredSlippageBps(),
-            ) ?: return null
-            return if (verifyBuyDelivered(wallet, targetMint, balanceBefore, market.symbol)) sig else null
-        }
-
-        val sig = bridge.swapTxSig ?: return null
-        return if (verifyBuyDelivered(wallet, targetMint, balanceBefore, market.symbol)) sig else null
+        // A single atomic route can include USDC. If the signed order is awaiting
+        // proof, propagate its signature to PENDING_ENTRY without another order.
+        return UniversalBridgeEngine.prepareCapital(wallet, targetMint, sizeUsd, spotTicketSol9764 = sizeSol)
     }
 
     /**
      * V5.9.310: Bridge-only crypto swap — for tokens with no static Solana mint.
-     * Routes SOL (or best wallet token) → USDC → target via UniversalBridgeEngine two-hop.
+     * Jupiter can route via USDC inside a single order for the final token.
      * Jupiter discovers the target mint from its strict token list at runtime.
-     * If still no mint found after runtime lookup, parks capital as USDC collateral.
+     * An unresolved mint refuses the order before signing.
      */
     private suspend fun executeCryptoViaBridge(
         wallet: SolanaWallet,
-        walletAddress: String,
         market: PerpsMarket,
         direction: PerpsDirection,
         sizeSol: Double,
-    ): String? {
+    ): UniversalBridgeEngine.BridgeResult? {
         if (direction == PerpsDirection.SHORT) {
             ErrorLogger.warn(TAG, "⚠️ ${market.symbol} SHORT via bridge not supported on SPOT — skipping")
             return null
@@ -958,19 +798,8 @@ object MarketsLiveExecutor {
             return null
         }
 
-        ErrorLogger.info(TAG, "🌉 ${market.symbol}: runtime mint=${runtimeMint.take(8)}... | \$${sizeUsd.fmt(2)} two-hop bridge")
-        val balanceBefore = readTokenUi(wallet, runtimeMint) ?: 0.0
-        val bridge = com.lifecyclebot.engine.UniversalBridgeEngine.prepareCapital(
-            wallet     = wallet,
-            targetMint = runtimeMint,
-            sizeUsd    = sizeUsd,
-        )
-        if (!bridge.success) {
-            ErrorLogger.warn(TAG, "🌉 ${market.symbol} bridge failed: ${bridge.errorMsg}")
-            return null
-        }
-        val sig = bridge.swapTxSig ?: return null
-        return if (verifyBuyDelivered(wallet, runtimeMint, balanceBefore, market.symbol)) sig else null
+        ErrorLogger.info(TAG, "🌉 ${market.symbol}: runtime mint=${runtimeMint.take(8)}... | \$${sizeUsd.fmt(2)} atomic bridge")
+        return executeCryptoSpotSwap(wallet, market, direction, sizeSol, runtimeMint)
     }
 
     /**
@@ -981,12 +810,12 @@ object MarketsLiveExecutor {
      */
     private suspend fun executeTokenizedAssetTrade(
         wallet: SolanaWallet,
-        walletAddress: String,
         market: PerpsMarket,
         direction: PerpsDirection,
         sizeSol: Double,
         targetMint: String,
-    ): String? {
+        traderType: String,
+    ): UniversalBridgeEngine.BridgeResult? {
         // V5.0.8802 (GPT's audit of 8800, verified): the "SHORT" here swapped SOL into USDC — a bet against SOL, not against
         // the share, so the trader's stock P&L and the wallet's real exposure diverged. A spot token cannot be shorted:
         // refused. Stock shorts are HIP-3 perps on the Hyperliquid desk.
@@ -1005,45 +834,41 @@ object MarketsLiveExecutor {
             else -> { /* Ok */ }
         }
         val label = TokenizedAssetRegistry.routeLabel(market.symbol)
-        // V5.9.309: WALLET BALANCE PRE-CHECK with RENT_RESERVE (same fix as crypto SPOT path)
-        val walletSol = try { wallet.getSolBalance() } catch (_: Exception) { 0.0 }
-        val RENT_RESERVE_SOL = 0.012
-        val effectiveSizeSol = minOf(sizeSol, walletSol - RENT_RESERVE_SOL)
-        if (effectiveSizeSol < 0.005) {
-            ErrorLogger.warn(TAG,
-                "⛔ ${market.symbol} ${label} skipped: wallet=${walletSol.fmt(4)} SOL, reserve=${RENT_RESERVE_SOL} SOL — not enough for swap+fees")
-            return null
-        }
-        // V5.0.8418 — a post-seal rent trim made the submitted size differ from the sealed and
-        // recorded size (canonical entryCostSol = sizeSol). Refuse instead of silently trimming.
-        if (!com.lifecyclebot.engine.truth.SizeTriple8418.check("MARKETS_TOKENIZED_RENT_TRIM", sizeSol, effectiveSizeSol, sizeSol)) return null
-        ErrorLogger.info(TAG, "  🧾 REAL tokenized trade: ${market.symbol} LONG via $label | ${effectiveSizeSol.fmt(4)} SOL")
+        // The bridge checks the full ticket against its selected funding asset.
+        // A stablecoin-funded order needs only the SOL fee/rent reserve in SOL.
+        if (!sizeSol.isFinite() || sizeSol < 0.005) return null
+        ErrorLogger.info(TAG, "Tokenized trade: ${market.symbol} LONG via $label | ${sizeSol.fmt(4)} SOL")
         // V5.0.6545 — canonical bridge rail for every tokenized asset entry.
         // Do not hard-wire SOL as the funding asset: UniversalBridgeEngine may
-        // select SOL/USDC/USDT/another verified wallet source and routes atomically.
+        // select SOL or a fully funded stablecoin balance and routes atomically.
         // The target delta remains mandatory; a signature alone never opens a position.
-        val sizeUsd = com.lifecyclebot.engine.SolUsd8418.liveUsdNotionalOrRefuse(effectiveSizeSol, "MARKETS_TOKENIZED") ?: return null
-        val balanceBefore = readTokenUi(wallet, targetMint) ?: 0.0
+        val sizeUsd = com.lifecyclebot.engine.SolUsd8418.liveUsdNotionalOrRefuse(sizeSol, "MARKETS_TOKENIZED") ?: return null
         val bridge = try {
             UniversalBridgeEngine.prepareCapital(
                 wallet = wallet,
                 targetMint = targetMint,
                 sizeUsd = sizeUsd,
+                spotTicketSol9764 = sizeSol,
+                allowSpot9764 = {
+                    TokenizedAssetRegistry.mintFor(market.symbol) == targetMint &&
+                        (!traderType.equals("XSTOCKS", true) ||
+                            com.lifecyclebot.xstocks.XsDesk.maySign9764(market.symbol, targetMint, sizeSol))
+                },
             )
         } catch (t: Throwable) {
             ErrorLogger.warn(TAG, "🌉 ${market.symbol} canonical bridge threw: ${t.message}")
             return null
         }
         if (!bridge.success) {
-            ErrorLogger.warn(TAG, "🌉 ${market.symbol} canonical bridge rejected: ${bridge.errorMsg}")
-            return null
+            ErrorLogger.warn(TAG, "🌉 ${market.symbol} canonical bridge: ${bridge.errorMsg}")
+            return bridge.takeIf { !it.swapTxSig.isNullOrBlank() }
         }
         val sig = bridge.swapTxSig?.trim().orEmpty()
         if (sig.isBlank()) {
             ErrorLogger.warn(TAG, "🌉 ${market.symbol} canonical bridge returned no swap signature; refusing open")
             return null
         }
-        return if (verifyBuyDelivered(wallet, targetMint, balanceBefore, market.symbol)) sig else null
+        return bridge
     }
     
     /**
@@ -1068,16 +893,21 @@ object MarketsLiveExecutor {
         outputMint: String,
         amountLamports: Long,
         slippageBps: Int,
+        positionId: String,
     ): String? {
-        executeJupiterSwapCore7326(wallet, walletAddress, inputMint, outputMint, amountLamports, slippageBps)?.let { return it }
-        // Sells only: a Jupiter BUY that was sent but not confirmed may still
-        // land, and a second venue would double the position. A duplicate SELL
-        // of an already-sold bag simply fails on chain.
+        val intent = SignedTxLedger8085.Intent(inputMint, "SELL", amountLamports, positionId, route = SPOT_EXIT9764)
+        executeJupiterSwapCore7326(wallet, walletAddress, inputMint, outputMint, amountLamports, slippageBps, intent)?.let { return it }
+        // A failed acknowledgement can hide a signed sell. Never submit a second
+        // venue against another lot of this mint while the first debit is unsettled.
+        unbookedExit9764(inputMint, positionId)?.let { return it.signature }
+        if (SignedTxLedger8085.unresolvedFor(inputMint, "SELL") != null) return null
         if (outputMint != JupiterApi.SOL_MINT) return null
         return try {
             val built = com.lifecyclebot.network.RaydiumSellRoute7311.buildSell(wallet, inputMint, amountLamports, slippageBps.coerceAtLeast(300))
+            // Only a single transaction can be attributed unambiguously to this sale.
+            if (built.transactions.size != 1 || built.outLamports <= 0L || WalletManager.getWallet()?.publicKeyB58 != walletAddress) return null
             val sig = com.lifecyclebot.network.ExitHttpScope7314.run {
-                com.lifecyclebot.network.RaydiumSellRoute7311.sendBuilt(wallet, built, 200_000L, false, 0L)
+                com.lifecyclebot.network.RaydiumSellRoute7311.sendBuilt(wallet, built, 200_000L, false, 0L, intent8085 = intent)
             }
             try {
                 com.lifecyclebot.engine.PipelineHealthCollector.labelInc(
@@ -1103,9 +933,10 @@ object MarketsLiveExecutor {
         outputMint: String,
         amountLamports: Long,
         slippageBps: Int,
+        intent: SignedTxLedger8085.Intent,
     ): String? {
         val api = jupiterApi ?: JupiterApi("")
-        // Retry once on 422 (stale blockhash) by fetching a completely fresh quote+tx
+        // Only an unsigned build may be refreshed.
         for (attempt in 0..1) {
             try {
                 // Step 1: Get quote
@@ -1126,8 +957,8 @@ object MarketsLiveExecutor {
                     return null
                 }
 
-                if (quote.outAmount <= 0) {
-                    ErrorLogger.warn(TAG, "  Quote returned 0 output")
+                if (!CryptoBridgeReceipt9764.exactQuote(quote.raw, inputMint, outputMint, amountLamports, quote.outAmount)) {
+                    ErrorLogger.warn(TAG, "  Quote does not match the requested sale")
                     return null
                 }
 
@@ -1145,6 +976,7 @@ object MarketsLiveExecutor {
                         api.buildSwapTx(quote, walletAddress, senderTipLamports = 200_000L)
                     }
                 } catch (e: Exception) {
+                    if (attempt == 0 && e.message?.contains("422") == true) continue
                     ErrorLogger.warn(TAG, "  Build tx failed: ${e.message}")
                     return null
                 }
@@ -1154,15 +986,20 @@ object MarketsLiveExecutor {
                     return null
                 }
 
+                val execution = txResult.executionQuote8521 ?: return null
+                if (!CryptoBridgeReceipt9764.exactQuote(execution.raw, inputMint, outputMint, amountLamports, execution.outAmount) ||
+                    !execution.priceImpactPct.isFinite() || execution.priceImpactPct > 3.0 ||
+                    WalletManager.getWallet()?.publicKeyB58 != walletAddress) return null
                 // Step 3: Sign and send
                 ErrorLogger.debug(TAG, "  Signing and sending transaction...")
                 val signature = try {
                     com.lifecyclebot.network.ExitHttpScope7314.run {
+                        SignedTxLedger8085.intend(intent)
                         wallet.signSendAndConfirm(
                             txBase64 = txResult.txBase64,
                             useJito = false,
                             jitoTipLamports = 0,
-                            ultraRequestId = if (quote.isUltra) txResult.requestId else null,
+                            ultraRequestId = if (execution.isUltra) txResult.requestId else null,
                             jupiterApiKey = "",
                             isRfqRoute = txResult.isRfqRoute,
                             senderCompatible = txResult.senderCompatible,  // V5.0.7326 — Helius Sender
@@ -1173,16 +1010,11 @@ object MarketsLiveExecutor {
                     try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("TX_SUBMIT_OUTCOME_UNKNOWN_ADOPTED_MARKETS_JUPITER_8085") } catch (_: Throwable) {}
                     e.signature
                 } catch (e: Exception) {
-                    // 422 means the transaction was stale — retry with a fresh quote
-                    if (attempt == 0 && e.message?.contains("422") == true) {
-                        ErrorLogger.warn(TAG, "  422 invalid signature — retrying with fresh quote")
-                        continue
-                    }
                     ErrorLogger.error(TAG, "  Sign/send failed: ${e.message}", e)
                     return null
                 }
 
-                ErrorLogger.info(TAG, "  Transaction confirmed: ${signature.take(24)}...")
+                ErrorLogger.info(TAG, "  Transaction awaiting receipt: ${signature.take(24)}...")
                 return signature
 
             } catch (e: Exception) {
@@ -1654,92 +1486,133 @@ object MarketsLiveExecutor {
                 ?: return@withContext MarketsClose6486(false, positionId, null, 0.0,
                     java.math.BigInteger.ZERO, "FLASH_CLOSE_KEY_UNVERIFIED")
         } else flashPositionKey
-        val core = closeLivePositionCore6486(positionId, market, direction, sizeSol, leverage, traderType,
-            flashCloseKey9549, cryptoTargetMintOverride, cryptoSymbolOverride)
-        val sig = core.second
-        if (!core.first || sig.isNullOrBlank()) return@withContext MarketsClose6486(false, positionId, sig, 0.0,
-            java.math.BigInteger.ZERO, "EXECUTION_FAILED")
-        kotlinx.coroutines.delay(1_500L)
-        var flashProof9549 = if (isFlashLot9549) FlashAccountProof9549.UNKNOWN else FlashAccountProof9549.ABSENT
-        if (isFlashLot9549) {
-            for (attempt in 0 until 4) {
-                if (attempt > 0) kotlinx.coroutines.delay(1_500L * attempt)
-                flashProof9549 = flashAccountProof9549(fetchFlashPositions(flashOwner9549), flashCloseKey9549)
-                if (flashProof9549 == FlashAccountProof9549.ABSENT) break
+        if (!closing9764.add(positionId)) return@withContext MarketsClose6486(false, positionId, null, 0.0,
+            java.math.BigInteger.ZERO, "CLOSE_ALREADY_IN_FLIGHT")
+        try {
+            if (com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.getPosition(positionId) != pos)
+                return@withContext MarketsClose6486(false, positionId, null, 0.0, java.math.BigInteger.ZERO, "CLOSE_POSITION_CHANGED")
+            val prior = if (isFlashLot9549) null else unbookedExit9764(pos.mint, positionId)
+            val core = if (prior != null) Pair(true, prior.signature) else closeLivePositionCore6486(positionId, market, direction, sizeSol, leverage, traderType,
+                flashCloseKey9549, cryptoTargetMintOverride, cryptoSymbolOverride)
+            val sig = core.second
+            if (!core.first || sig.isNullOrBlank()) return@withContext MarketsClose6486(false, positionId, sig, 0.0,
+                java.math.BigInteger.ZERO, "EXECUTION_FAILED")
+            if (isFlashLot9549) kotlinx.coroutines.delay(1_500L)
+            var flashProof9549 = if (isFlashLot9549) FlashAccountProof9549.UNKNOWN else FlashAccountProof9549.ABSENT
+            if (isFlashLot9549) {
+                for (attempt in 0 until 4) {
+                    if (attempt > 0) kotlinx.coroutines.delay(1_500L * attempt)
+                    flashProof9549 = flashAccountProof9549(fetchFlashPositions(flashOwner9549), flashCloseKey9549)
+                    if (flashProof9549 == FlashAccountProof9549.ABSENT) break
+                }
             }
-        }
-        // V5.0.8418 — proceeds from THIS close transaction's receipt (owner lamport + USDC deltas), never a whole-wallet
-        // before/after diff (any concurrent transfer or other position's trade leaked into it) nor a $150 SOL stand-in.
-        // A USDC leg converts only at the live, observed SOL/USD (SolUsd8418); unknown refuses by name, never a constant.
-        val solPrice8418 = com.lifecyclebot.engine.SolUsd8418.liveOrNull()
-        val closeParse8418 = com.lifecyclebot.engine.execution.TxParseHelper.parseAllWithBackoff(wallet, sig, 20_000L)
-        val usdcLeg8418 = (closeParse8418?.tokenDeltas?.get(USDC_MINT)?.rawDelta?.signum() ?: 0) != 0
-        if (usdcLeg8418 && solPrice8418 == null) {
-            com.lifecyclebot.engine.SolUsd8418.refuse("MARKETS_CLOSE_PROCEEDS")
-            return@withContext MarketsClose6486(false, positionId, sig, 0.0, java.math.BigInteger.ZERO, "SOL_USD_UNKNOWN_8418")
-        }
-        val proceedsSol = com.lifecyclebot.engine.Settlement8418.closeProceedsSol8418(
-            closeParse8418, USDC_MINT, solPrice8418 ?: Double.NaN) ?: 0.0
-        if (flashProof9549 != FlashAccountProof9549.ABSENT || proceedsSol <= 0.0) {
-            try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("MARKETS_CLOSE_PENDING_PROOF_6486") } catch (_: Throwable) {}
-            return@withContext MarketsClose6486(false, positionId, sig, proceedsSol, java.math.BigInteger.ZERO,
-                when (flashProof9549) {
-                    FlashAccountProof9549.UNKNOWN -> "FLASH_ACCOUNT_PROOF_UNAVAILABLE"
-                    FlashAccountProof9549.PRESENT -> "FLASH_ACCOUNT_STILL_OPEN"
-                    FlashAccountProof9549.ABSENT -> "NO_POSITIVE_RETURN_DELTA"
+            // V5.0.8418 — proceeds from THIS close transaction's receipt (owner lamport + USDC deltas), never a whole-wallet
+            // before/after diff (any concurrent transfer or other position's trade leaked into it) nor a $150 SOL stand-in.
+            // A USDC leg converts only at the live, observed SOL/USD (SolUsd8418); unknown refuses by name, never a constant.
+            val solPrice8418 = com.lifecyclebot.engine.SolUsd8418.liveOrNull()
+            val closeParse8418 = if (isFlashLot9549) {
+                com.lifecyclebot.engine.execution.TxParseHelper.parseAllWithBackoff(wallet, sig, 20_000L)
+            } else {
+                val result = try { wallet.confirmedTransaction9742(sig) } catch (_: Exception) { null }
+                val sale = CryptoBridgeReceipt9764.fullSale(result, wallet.publicKeyB58, sig, pos.mint,
+                    pos.tokenDecimals, pos.remainingQtyRaw)
+                if (sale == null) {
+                    // Let the canonical receipt booker apply an actual partial exactly once.
+                    // Keep the signed intent blocking a second sale until it is resolved.
+                    try {
+                        com.lifecyclebot.engine.PendingReconcileQueue.registerSell(sig, pos.mint, pos.symbol,
+                            "MARKETS6486:CLOSE:$positionId:$sig", traderType, wallet)
+                    } catch (_: Throwable) {}
+                    return@withContext MarketsClose6486(false, positionId, sig, 0.0, java.math.BigInteger.ZERO,
+                        "SPOT_CLOSE_AWAITING_DEBIT_AND_RETURN")
+                }
+                SignedTxLedger8085.transition(sig, SignedTxLedger8085.State.CONFIRMED)
+                sale
+            }
+            val usdcLeg8418 = (closeParse8418?.tokenDeltas?.get(USDC_MINT)?.rawDelta?.signum() ?: 0) != 0
+            if (usdcLeg8418 && solPrice8418 == null) {
+                com.lifecyclebot.engine.SolUsd8418.refuse("MARKETS_CLOSE_PROCEEDS")
+                return@withContext MarketsClose6486(false, positionId, sig, 0.0, java.math.BigInteger.ZERO, "SOL_USD_UNKNOWN_8418")
+            }
+            val proceedsSol = com.lifecyclebot.engine.Settlement8418.closeProceedsSol8418(
+                closeParse8418, USDC_MINT, solPrice8418 ?: Double.NaN) ?: 0.0
+            if (flashProof9549 != FlashAccountProof9549.ABSENT || proceedsSol <= 0.0) {
+                try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("MARKETS_CLOSE_PENDING_PROOF_6486") } catch (_: Throwable) {}
+                return@withContext MarketsClose6486(false, positionId, sig, proceedsSol, java.math.BigInteger.ZERO,
+                    when (flashProof9549) {
+                        FlashAccountProof9549.UNKNOWN -> "FLASH_ACCOUNT_PROOF_UNAVAILABLE"
+                        FlashAccountProof9549.PRESENT -> "FLASH_ACCOUNT_STILL_OPEN"
+                        FlashAccountProof9549.ABSENT -> "NO_POSITIVE_RETURN_DELTA"
+                    })
+            }
+            val soldQty = pos.remainingQtyRaw
+            val basis = (pos.entryCostSol - pos.soldCostBasisSol).coerceAtLeast(0.0)
+            val mutation = com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.partialSell(
+                "MARKETS6486:CLOSE:$positionId:$sig", positionId, soldQty, proceedsSol, basis, 0.0, false,
+                receiptCapture8527 = com.lifecyclebot.engine.truth.CanonicalPartialReceipt8527.Capture8527().apply {
+                    expectedBefore8418 = pos
                 })
+            if (mutation != com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.MutateResult.APPLIED &&
+                mutation != com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.MutateResult.DUPLICATE) {
+                return@withContext MarketsClose6486(false, positionId, sig, proceedsSol, soldQty, "CANONICAL_REDUCER_$mutation")
+            }
+            val closed = com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.getPosition(positionId)
+                ?: return@withContext MarketsClose6486(false, positionId, sig, proceedsSol, soldQty, "CANONICAL_ROW_MISSING")
+            if (closed.lifecycle != com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.Lifecycle.CLOSED) {
+                return@withContext MarketsClose6486(false, positionId, sig, proceedsSol, soldQty, "NOT_TERMINAL_${closed.lifecycle}")
+            }
+            if (!isFlashLot9549) {
+                SignedTxLedger8085.markBooked8418(sig)
+                if (mutation == com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.MutateResult.APPLIED) {
+                    val feePercent = if (leverage <= 1.0) SPOT_TRADING_FEE_PERCENT else LEVERAGE_TRADING_FEE_PERCENT
+                    collectTradingFee(wallet, sizeSol * feePercent, market.symbol, "CLOSE")
+                    if (traderType.equals("CryptoAlt", true)) try {
+                        com.lifecyclebot.perps.crypto.CryptoUniverseForensics.logClosePhase("CU_CLOSE_OK", pos.symbol,
+                            pos.mint, pos.mint, SOL_MINT, soldQty.toLong(), sig, true, "exact debit and proceeds confirmed")
+                    } catch (_: Throwable) {}
+                }
+            }
+            if (traderType.equals("CryptoAlt", true)) com.lifecyclebot.engine.truth.EconomicEventSchema6464.recordSell(
+                mode = "live", positionId = positionId, mint = closed.mint, symbol = closed.symbol,
+                idempotencyKey = "MARKETS6486:CLOSE:$positionId:$sig", partial = false,
+                soldQty = soldQty, preRemainingQty = pos.remainingQtyRaw, preRemainingCostBasisSol = basis,
+                grossProceedsSol = proceedsSol, exitFeesSol = 0.0, solUsdAtExit = solPrice8418 ?: 0.0,
+                confirmedSignature8422 = sig, exitReason8422 = exitReason,
+            )
+            val economics = com.lifecyclebot.engine.truth.WholePositionEconomics7835.from(closed)
+            val pnl = economics.netSol
+            val pct = economics.returnPct
+            com.lifecyclebot.engine.truth.CanonicalTradeFinalizedBus6450.publish(
+                com.lifecyclebot.engine.truth.CanonicalTradeFinalizedBus6450.Event(
+                    positionId, closed.mint,
+                    when { pnl > 0.0 -> com.lifecyclebot.engine.truth.CanonicalTradeFinalizedBus6450.Outcome.WIN
+                        pnl < 0.0 -> com.lifecyclebot.engine.truth.CanonicalTradeFinalizedBus6450.Outcome.LOSS
+                        else -> com.lifecyclebot.engine.truth.CanonicalTradeFinalizedBus6450.Outcome.BREAKEVEN },
+                    pnl, economics.grossSol,
+                    if (closed.entryCostSol > 0.0) pnl / closed.entryCostSol else 0.0, pct,
+                    closed.feesSol, closed.lane, closed.runId, entryTactic, exitReason,
+                    (System.currentTimeMillis() - closed.openedAtMs).coerceAtLeast(0L),
+                    "CONFIRMED_WALLET_RETURN_DELTA", "ROUTE_VERIFIED_SELLABLE", "live", System.currentTimeMillis()))
+            MarketsClose6486(true, positionId, sig, proceedsSol, soldQty, "INPUT_BURN_AND_RETURN_DELTA_CONFIRMED",
+                soldCostBasisSol = basis, feesSol = 0.0,
+                exactMetalReturnPctA11 = if (traderType == "Metals") MetalLiveOutcomeA11.confirmedPercent(
+                    positionId, market.symbol,
+                    mutation == com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.MutateResult.APPLIED,
+                    sig, pos, closed, closeParse8418?.tokenDeltas?.get(pos.mint)?.rawDelta, proceedsSol,
+                ) else null,
+                exactForexReturnPctA11 = if (traderType == "Forex") ForexLiveOutcomeA11.confirmedPercent(
+                    positionId, market.symbol,
+                    mutation == com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.MutateResult.APPLIED,
+                    sig, pos, closed, closeParse8418?.tokenDeltas?.get(pos.mint)?.rawDelta, proceedsSol,
+                ) else null,
+                exactStockReturnPctA11 = if (traderType == "TokenizedStocks") StockLiveOutcomeA11.confirmedPercent(
+                    positionId, market.symbol,
+                    mutation == com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.MutateResult.APPLIED,
+                    sig, pos, closed, closeParse8418?.tokenDeltas?.get(pos.mint)?.rawDelta, proceedsSol,
+                ) else null)
+        } finally {
+            closing9764.remove(positionId)
         }
-        val soldQty = pos.remainingQtyRaw
-        val basis = (pos.entryCostSol - pos.soldCostBasisSol).coerceAtLeast(0.0)
-        val mutation = com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.partialSell(
-            "MARKETS6486:CLOSE:$positionId:$sig", positionId, soldQty, proceedsSol, basis, 0.0, false)
-        if (mutation != com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.MutateResult.APPLIED &&
-            mutation != com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.MutateResult.DUPLICATE) {
-            return@withContext MarketsClose6486(false, positionId, sig, proceedsSol, soldQty, "CANONICAL_REDUCER_$mutation")
-        }
-        val closed = com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.getPosition(positionId)
-            ?: return@withContext MarketsClose6486(false, positionId, sig, proceedsSol, soldQty, "CANONICAL_ROW_MISSING")
-        if (closed.lifecycle != com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.Lifecycle.CLOSED) {
-            return@withContext MarketsClose6486(false, positionId, sig, proceedsSol, soldQty, "NOT_TERMINAL_${closed.lifecycle}")
-        }
-        if (traderType.equals("CryptoAlt", true)) com.lifecyclebot.engine.truth.EconomicEventSchema6464.recordSell(
-            mode = "live", positionId = positionId, mint = closed.mint, symbol = closed.symbol,
-            idempotencyKey = "MARKETS6486:CLOSE:$positionId:$sig", partial = false,
-            soldQty = soldQty, preRemainingQty = pos.remainingQtyRaw, preRemainingCostBasisSol = basis,
-            grossProceedsSol = proceedsSol, exitFeesSol = 0.0, solUsdAtExit = solPrice8418 ?: 0.0,
-            confirmedSignature8422 = sig, exitReason8422 = exitReason,
-        )
-        val economics = com.lifecyclebot.engine.truth.WholePositionEconomics7835.from(closed)
-        val pnl = economics.netSol
-        val pct = economics.returnPct
-        com.lifecyclebot.engine.truth.CanonicalTradeFinalizedBus6450.publish(
-            com.lifecyclebot.engine.truth.CanonicalTradeFinalizedBus6450.Event(
-                positionId, closed.mint,
-                when { pnl > 0.0 -> com.lifecyclebot.engine.truth.CanonicalTradeFinalizedBus6450.Outcome.WIN
-                    pnl < 0.0 -> com.lifecyclebot.engine.truth.CanonicalTradeFinalizedBus6450.Outcome.LOSS
-                    else -> com.lifecyclebot.engine.truth.CanonicalTradeFinalizedBus6450.Outcome.BREAKEVEN },
-                pnl, economics.grossSol,
-                if (closed.entryCostSol > 0.0) pnl / closed.entryCostSol else 0.0, pct,
-                closed.feesSol, closed.lane, closed.runId, entryTactic, exitReason,
-                (System.currentTimeMillis() - closed.openedAtMs).coerceAtLeast(0L),
-                "CONFIRMED_WALLET_RETURN_DELTA", "ROUTE_VERIFIED_SELLABLE", "live", System.currentTimeMillis()))
-        MarketsClose6486(true, positionId, sig, proceedsSol, soldQty, "INPUT_BURN_AND_RETURN_DELTA_CONFIRMED",
-            soldCostBasisSol = basis, feesSol = 0.0,
-            exactMetalReturnPctA11 = if (traderType == "Metals") MetalLiveOutcomeA11.confirmedPercent(
-                positionId, market.symbol,
-                mutation == com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.MutateResult.APPLIED,
-                sig, pos, closed, closeParse8418?.tokenDeltas?.get(pos.mint)?.rawDelta, proceedsSol,
-            ) else null,
-            exactForexReturnPctA11 = if (traderType == "Forex") ForexLiveOutcomeA11.confirmedPercent(
-                positionId, market.symbol,
-                mutation == com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.MutateResult.APPLIED,
-                sig, pos, closed, closeParse8418?.tokenDeltas?.get(pos.mint)?.rawDelta, proceedsSol,
-            ) else null,
-            exactStockReturnPctA11 = if (traderType == "TokenizedStocks") StockLiveOutcomeA11.confirmedPercent(
-                positionId, market.symbol,
-                mutation == com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.MutateResult.APPLIED,
-                sig, pos, closed, closeParse8418?.tokenDeltas?.get(pos.mint)?.rawDelta, proceedsSol,
-            ) else null)
     }
 
     @Deprecated("Use closeLivePositionProof6486 with canonical positionId")
@@ -1800,10 +1673,9 @@ object MarketsLiveExecutor {
         //   Flash leveraged crypto (leverage>1, posKey provided) → closeFlashPosition API
         //   Tokenized asset (xStocks / PAXG / EURC) → Jupiter swap <mint> → SOL
         //   Crypto SPOT (V5.9.310 opens)            → Jupiter swap <crypto_mint> → SOL
-        //   Legacy USDC-parked positions            → Jupiter swap USDC → SOL
 
         // ── Flash leveraged close (fastest path) ──────────────────────────────
-        if (leverage > 1.0 && market != PerpsMarket.DYN && market.isCrypto && closeSymbol in FLASH_SUPPORTED_PUBLIC) {
+        if (canonicalPos6486.mint.startsWith("flash:") && leverage > 1.0 && market != PerpsMarket.DYN && market.isCrypto && closeSymbol in FLASH_SUPPORTED_PUBLIC) {
             val sizeUsd  = (com.lifecyclebot.engine.SolUsd8418.liveUsdNotionalOrRefuse(sizeSol, "MARKETS_FLASH_CLOSE") ?: return@withContext Pair(false, null)) * leverage  // full notional
             val (flashOk, flashSig) = closeFlashPosition(
                 wallet           = wallet,
@@ -1822,27 +1694,20 @@ object MarketsLiveExecutor {
                 return@withContext Pair(true, flashSig)
             }
             if (canonicalPos6486.mint.startsWith("flash:")) return@withContext Pair(false, flashSig)
-            ErrorLogger.warn(TAG, "⚠️ Flash close failed for ${closeSymbol} — falling through to Jupiter SPOT close")
-            // Fall through to Jupiter close if Flash fails
         }
 
         if (canonicalPos6486.mint.startsWith("flash:")) return@withContext Pair(false, null)
 
-        // V5.9.600 BUG-3 FIX: SHORT positions were opened via SOL→USDC bridge (not
-        // into the target token). On close we therefore swap USDC→SOL, not targetMint→SOL.
-        // Force useTokenized=false for non-Flash SHORTs so we hit the USDC close path.
-        val isShortBridge = direction == PerpsDirection.SHORT &&
-            !(leverage > 1.0 && market != PerpsMarket.DYN && market.isCrypto && closeSymbol in FLASH_SUPPORTED_PUBLIC)
-
-        val tokenizedMint = if (isShortBridge) null else TokenizedAssetRegistry.mintFor(market.symbol)
-        val cryptoMint = if (!isShortBridge && (market.isCrypto || !cryptoTargetMintOverride.isNullOrBlank())) {
-            cryptoTargetMintOverride
-                ?.takeIf { it.isNotBlank() && !it.startsWith("cg:") && !it.startsWith("static:") }
+        // Only the position's exact traded mint can be debited. A missing
+        // mapping or legacy SHORT must never default to the wallet's USDC.
+        val tokenizedMint = TokenizedAssetRegistry.mintFor(market.symbol)
+        val cryptoMint = if (market.isCrypto || !cryptoTargetMintOverride.isNullOrBlank()) {
+            cryptoTargetMintOverride?.takeIf { it.isNotBlank() }
                 ?: com.lifecyclebot.perps.crypto.CryptoWrappedAssetMapper.resolveWrappedMint(closeSymbol)
         } else null
-        val targetMint = tokenizedMint ?: cryptoMint
-        val useTokenized = !isShortBridge && targetMint != null &&
-            (market.isStock || market.isCommodity || market.isMetal || market.isForex || market.isCrypto || !cryptoTargetMintOverride.isNullOrBlank())
+        val targetMint = canonicalPos6486.mint
+        if (!com.lifecyclebot.engine.execution.MintIntegrityGate.isLikelyMint(targetMint) ||
+            (targetMint != tokenizedMint && targetMint != cryptoMint)) return@withContext Pair(false, null)
 
         val (inputMint, amountUnits) = try {
             val balances = wallet.getTokenAccountsWithDecimalsBounded()
@@ -1863,8 +1728,8 @@ object MarketsLiveExecutor {
                 if (cryptoDiagClose) try { com.lifecyclebot.perps.crypto.CryptoUniverseForensics.logClosePhase("CU_CLOSE_BALANCE_RPC_EMPTY", closeSymbol, targetMint, null, SOL_MINT, null, null, false, "balance map empty; retry") } catch (_: Throwable) {}
                 return@withContext Pair(false, null)
             }
-            if (useTokenized) {
-                val tokenData = balances[targetMint!!]
+            run {
+                val tokenData = balances[targetMint]
                 if (tokenData == null || tokenData.first <= 0) {
                     ErrorLogger.warn(TAG, "No ${closeSymbol} (${targetMint.take(6)}…) balance to close — non-empty map, mint genuinely absent. Skipping (token not held).")
                     if (cryptoDiagClose) try { com.lifecyclebot.perps.crypto.CryptoUniverseForensics.logClosePhase("CU_CLOSE_TARGET_ABSENT", closeSymbol, targetMint, targetMint, SOL_MINT, null, null, false, "target token absent from wallet") } catch (_: Throwable) {}
@@ -1872,7 +1737,8 @@ object MarketsLiveExecutor {
                 }
                 val walletRaw = tokenData.raw   // V5.0.8802 — the wallet's own raw amount, never a double round trip
                 val canonicalRaw = canonicalPos6486.remainingQtyRaw
-                if (canonicalRaw <= java.math.BigInteger.ZERO || walletRaw < canonicalRaw) {
+                if (tokenData.decimals != canonicalPos6486.tokenDecimals ||
+                    canonicalRaw <= java.math.BigInteger.ZERO || walletRaw < canonicalRaw) {
                     ErrorLogger.warn(TAG, "Canonical close quantity unavailable: positionId=$positionId canonical=$canonicalRaw wallet=$walletRaw")
                     return@withContext Pair(false, null)
                 }
@@ -1882,21 +1748,6 @@ object MarketsLiveExecutor {
                     return@withContext Pair(false, null)
                 }
                 Pair(targetMint, units)
-            } else {
-                // V5.9.310: USDC-parked or no-mint position close.
-                // Use UniversalBridgeEngine.releaseCapital to swap back to SOL.
-                // Cap USDC sell at the position's proportional value — not the whole wallet USDC.
-                val usdcData = balances[USDC_MINT]
-                if (usdcData == null || usdcData.first <= 0) {
-                    ErrorLogger.warn(TAG, "No USDC balance to close position ${closeSymbol} — skipping.")
-                    if (cryptoDiagClose) try { com.lifecyclebot.perps.crypto.CryptoUniverseForensics.logClosePhase("CU_CLOSE_USDC_ABSENT", closeSymbol, USDC_MINT, USDC_MINT, SOL_MINT, null, null, false, "USDC fallback absent") } catch (_: Throwable) {}
-                    return@withContext Pair(false, null)
-                }
-                val positionUsdcValue = com.lifecyclebot.engine.SolUsd8418.liveUsdNotionalOrRefuse(sizeSol, "MARKETS_USDC_CLOSE") ?: return@withContext Pair(false, null)
-                // Cap at actual USDC balance but never over-sell (protects other concurrent USDC positions)
-                val usdcToSell = minOf(positionUsdcValue, usdcData.first * 0.95)  // 5% safety margin
-                ErrorLogger.info(TAG, "  🌉 ${closeSymbol}: USDC-parked close | \$${usdcToSell.fmt(2)} USDC → SOL")
-                Pair(USDC_MINT, (usdcToSell * 1_000_000).toLong())
             }
         } catch (e: Exception) {
             ErrorLogger.warn(TAG, "Failed to read balances on close: ${e.message}")
@@ -1909,46 +1760,11 @@ object MarketsLiveExecutor {
             return@withContext Pair(false, null)
         }
 
-        val label = if (useTokenized) TokenizedAssetRegistry.routeLabel(market.symbol) else "USDC-legacy"
+        val label = TokenizedAssetRegistry.routeLabel(market.symbol)
         ErrorLogger.info(TAG, "  🧾 CLOSE ${closeSymbol} via $label | units=$amountUnits")
         if (cryptoDiagClose) try { com.lifecyclebot.perps.crypto.CryptoUniverseForensics.logClosePhase("CU_CLOSE_INPUT_RESOLVED", closeSymbol, targetMint, inputMint, SOL_MINT, amountUnits, null, null, "label=$label") } catch (_: Throwable) {}
 
-        // V5.9.105: snapshot input-mint balance BEFORE swap so we can
-        // verify the burn actually happened on-chain. Prevents the sell
-        // side of the same phantom class that Executor.kt V5.9.102 fixed.
-        val sellBalanceBefore = readTokenUi(wallet, inputMint) ?: 0.0
-
-        // V5.0.6986 §THE_RETURN_LEG_PROVED_THE_BURN_AND_NEVER_THE_PROCEEDS.
-        //
-        // The bridge round trip is "source -> USDC -> target" out and
-        // "target -> SOL/USDC" back. UniversalBridgeEngine.releaseCapital is
-        // the documented return leg and proves BOTH sides of the swap: it
-        // snapshots the output balance, retries the delta read five times with
-        // backoff, and returns proofState=SIGNATURE_ONLY_UNPROVED when the
-        // proceeds cannot be shown to have landed.
-        //
-        // It has zero callers. This close path reimplements it inline — the
-        // comment forty lines up literally says "Use
-        // UniversalBridgeEngine.releaseCapital to swap back to SOL" — and the
-        // reimplementation kept only half the proof. verifySellExecuted below
-        // confirms the input BURNED; nothing confirms the SOL ARRIVED. A swap
-        // that burns the target and lands nothing (failed route leg, output
-        // stranded as intermediate USDC) is recorded as CLOSE SUCCESS.
-        //
-        // Deliberately NOT calling releaseCapital instead: it sells the whole
-        // wallet balance of the mint, while this path correctly sells only
-        // canonicalPos6486.remainingQtyRaw. Swapping to it would over-sell any
-        // concurrent position on the same mint. The missing half is the proof,
-        // not the sizing, so the proof is what gets added.
-        //
-        // Control flow is unchanged: the burn is verified, so the close is
-        // real and the position must still be marked closed. An unproved
-        // OUTPUT is reported, never silently swallowed, and never used to
-        // reopen a position whose tokens are already gone.
-        // Native SOL is not an SPL token account, so read it directly rather
-        // than through readTokenUi (which only sees token accounts).
-        val outBalanceBefore6986 = try { wallet.getSolBalance() } catch (_: Throwable) { Double.NaN }
-
+        if (SignedTxLedger8085.unresolvedFor(inputMint, "SELL") != null) return@withContext Pair(false, null)
         val signature = executeJupiterSwap(
             wallet        = wallet,
             walletAddress = walletAddress,
@@ -1956,76 +1772,12 @@ object MarketsLiveExecutor {
             outputMint    = SOL_MINT,
             amountLamports = amountUnits,
             slippageBps   = configuredSlippageBps(),
+            positionId    = positionId,
         )
 
-        // V5.9.105: verify sell actually burned the input mint on-chain
-        if (signature != null && sellBalanceBefore > 0.0) {
-            val sellOk = verifySellExecuted(wallet, inputMint, sellBalanceBefore, market.symbol)
-            if (!sellOk) {
-                ErrorLogger.warn(TAG, "CLOSE FAILED VERIFY: ${closeSymbol} — tx sig landed but no burn. Not recording close.")
-                if (cryptoDiagClose) try { com.lifecyclebot.perps.crypto.CryptoUniverseForensics.logClosePhase("CU_CLOSE_VERIFY_FAILED", closeSymbol, targetMint, inputMint, SOL_MINT, amountUnits, signature, false, "tx landed but input burn not verified") } catch (_: Throwable) {}
-                return@withContext Pair(false, null)
-            }
-        }
-        
-        // V5.0.6986 — prove the PROCEEDS landed, the half releaseCapital had
-        // and this path lost. Same shape as releaseCapital's SOL branch:
-        // retry the delta read with backoff, because the balance lags the
-        // signature. Reports only; the burn is already verified above so the
-        // close itself stands either way.
-        if (signature != null && outBalanceBefore6986.isFinite()) {
-            var outDelta6986 = 0.0
-            for (attempt in 0 until 5) {
-                kotlinx.coroutines.delay(longArrayOf(1_200L, 2_000L, 3_000L, 4_000L, 5_000L)[attempt])
-                val now = try { wallet.getSolBalance() } catch (_: Throwable) { Double.NaN }
-                if (now.isFinite()) {
-                    outDelta6986 = now - outBalanceBefore6986
-                    if (outDelta6986 > 0.0) break
-                }
-            }
-            if (outDelta6986 > 0.0) {
-                try {
-                    com.lifecyclebot.engine.PipelineHealthCollector.labelInc("CLOSE_OUTPUT_PROVED_6986")
-                } catch (_: Throwable) {}
-            } else {
-                try {
-                    com.lifecyclebot.engine.PipelineHealthCollector.labelInc("CLOSE_OUTPUT_UNPROVED_6986")
-                    com.lifecyclebot.engine.ForensicLogger.lifecycle(
-                        "CLOSE_OUTPUT_UNPROVED_6986",
-                        "symbol=$closeSymbol inputMint=${inputMint.take(10)} units=$amountUnits " +
-                            "sig=${signature.take(20)} solBefore=${"%.6f".format(outBalanceBefore6986)} " +
-                            "deltaAfterRetries=${"%.6f".format(outDelta6986)} " +
-                            "read=input_burn_verified_but_proceeds_never_observed_check_for_stranded_intermediate",
-                    )
-                } catch (_: Throwable) {}
-                if (cryptoDiagClose) try {
-                    com.lifecyclebot.perps.crypto.CryptoUniverseForensics.logClosePhase(
-                        "CU_CLOSE_OUTPUT_UNPROVED_6986", closeSymbol, targetMint, inputMint, SOL_MINT,
-                        amountUnits, signature, true, "burn verified; SOL delta never observed",
-                    )
-                } catch (_: Throwable) {}
-            }
-        }
-
+        // Signed is not booked. The outer proof checks this transaction's
+        // complete canonical debit and positive proceeds before recording a sale.
         return@withContext if (signature != null) {
-            // V5.7.7: Collect fee on close as well
-            val feePercent = if (leverage <= 1.0) SPOT_TRADING_FEE_PERCENT else LEVERAGE_TRADING_FEE_PERCENT
-            val feeAmountSol = sizeSol * feePercent
-            collectTradingFee(wallet, feeAmountSol, market.symbol, "CLOSE")
-            
-            ErrorLogger.info(TAG, "CLOSE SUCCESS: ${signature.take(24)}...")
-            if (cryptoDiagClose) try { com.lifecyclebot.perps.crypto.CryptoUniverseForensics.logClosePhase("CU_CLOSE_OK", closeSymbol, targetMint, inputMint, SOL_MINT, amountUnits, signature, true, "target sold back to SOL") } catch (_: Throwable) {}
-            // V5.9.495p — SELL forensics
-            try {
-                val sellMint = inputMint
-                val sellKey = com.lifecyclebot.engine.LiveTradeLogStore.keyFor(sellMint, System.currentTimeMillis())
-                com.lifecyclebot.engine.LiveTradeLogStore.log(
-                    tradeKey = sellKey, mint = sellMint, symbol = market.symbol, side = "SELL",
-                    phase = com.lifecyclebot.engine.LiveTradeLogStore.Phase.SELL_VERIFY_SOL_RETURNED,
-                    message = "✅ ${traderType} close ${closeSymbol} | tx=${signature.take(20)}…",
-                    sig = signature, solAmount = sizeSol, traderTag = "PERPS_${traderType.uppercase()}",
-                )
-            } catch (_: Throwable) {}
             Pair(true, signature)
         } else {
             if (cryptoDiagClose) try { com.lifecyclebot.perps.crypto.CryptoUniverseForensics.logClosePhase("CU_CLOSE_NO_SIGNATURE", closeSymbol, targetMint, inputMint, SOL_MINT, amountUnits, null, false, "Jupiter swap returned no signature") } catch (_: Throwable) {}

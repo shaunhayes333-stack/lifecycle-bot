@@ -1,5 +1,6 @@
 package com.lifecyclebot.perps.crypto
 
+import com.lifecyclebot.engine.CryptoBridgeReceipt9764
 import com.lifecyclebot.engine.ErrorLogger
 import com.lifecyclebot.engine.HostWalletTokenTracker
 import com.lifecyclebot.engine.LiveExecutionScope
@@ -46,6 +47,13 @@ object CryptoUniverseExecutor {
                             if (!com.lifecyclebot.engine.BuyRouteSafety8522.quoteFresh8522(
                                     built.buyRoute8522?.observedAtMs ?: 0L, System.currentTimeMillis()))
                                 throw com.lifecyclebot.engine.CryptoLiveQuoteBoundary8870.Wait("RAYDIUM_QUOTE_OUTLIVED_ENVELOPE")
+                            com.lifecyclebot.perps.CryptoAltTrader.liveEntryRefusal9764()?.let {
+                                throw com.lifecyclebot.engine.CryptoLiveQuoteBoundary8870.Wait(it)
+                            }
+                            if (WalletManager.getWallet()?.publicKeyB58 != wallet.publicKeyB58)
+                                throw com.lifecyclebot.engine.CryptoLiveQuoteBoundary8870.Wait("CRYPTO_SIGNER_CHANGED_9764")
+                            if (com.lifecyclebot.network.SignedTxLedger8085.unresolvedFor(mint, "BUY") != null)
+                                throw com.lifecyclebot.engine.CryptoLiveQuoteBoundary8870.Wait("CRYPTO_PRIOR_SIGNED_BUY_9764")
                             send().also { signature -> if (signature.isNotBlank()) completedSignature8870 = signature }
                         })
                 } catch (pending: SolanaWallet.SentButUnconfirmed7733) {
@@ -161,7 +169,7 @@ object CryptoUniverseExecutor {
             symbol = symbol,
             intendedMint = mint,
             resolvedMint = mint,
-            inputMint = USDC_MINT,
+            inputMint = SOL_MINT,
             outputMint = mint,
             routeType = resolution.route.name,
             slippageBps = SLIPPAGE_BPS,
@@ -179,6 +187,9 @@ object CryptoUniverseExecutor {
                     humanMessage = "Cross-chain spot opens LONG only; short routes remain unavailable.",
                     executable = false,
                 ))
+            }
+            com.lifecyclebot.perps.CryptoAltTrader.liveEntryRefusal9764()?.let {
+                return@runAwaited quoteWait8870(resolution, com.lifecyclebot.engine.CryptoLiveQuoteBoundary8870.Wait(it))
             }
             val bridge = CryptoBridgeAdapter.buySolToEvm(
                 wallet = wallet,
@@ -218,7 +229,7 @@ object CryptoUniverseExecutor {
                 symbol = symbol,
                 intendedMint = mint,
                 resolvedMint = mint,
-                inputMint = USDC_MINT,
+                inputMint = SOL_MINT,
                 outputMint = mint,
                 routeType = resolution.route.name,
                 slippageBps = SLIPPAGE_BPS,
@@ -244,7 +255,7 @@ object CryptoUniverseExecutor {
                     symbol = symbol,
                     intendedMint = mint,
                     resolvedMint = mint,
-                    inputMint = USDC_MINT,
+                    inputMint = SOL_MINT,
                     outputMint = mint,
                     routeType = paper.route.name,
                     slippageBps = SLIPPAGE_BPS,
@@ -275,7 +286,7 @@ object CryptoUniverseExecutor {
                 JupiterApi("").getQuoteWithTaker(UniversalBridgeEngine.SOL_MINT, mint, sizeLamports7326, SLIPPAGE_BPS, wallet.publicKeyB58)
             }
         } catch (ce: CancellationException) {
-            CryptoUniverseForensics.logPhase("CU_QUOTE_REJECTED", symbol, mint, mint, USDC_MINT, mint, resolution.route.name, SLIPPAGE_BPS, null, null, job.id, "cancelled: ${ce.message}")
+            CryptoUniverseForensics.logPhase("CU_QUOTE_REJECTED", symbol, mint, mint, SOL_MINT, mint, resolution.route.name, SLIPPAGE_BPS, null, null, job.id, "cancelled: ${ce.message}")
             throw ce
         } catch (t: Throwable) {
             // V5.0.7326 — Jupiter is not the only venue: try Raydium (Sender-first).
@@ -293,13 +304,14 @@ object CryptoUniverseExecutor {
                 humanMessage = "No Jupiter SOL→target route (Raydium also failed): ${t.message ?: t.javaClass.simpleName}",
                 executable = false,
             )
-            CryptoUniverseForensics.logPhase("CU_QUOTE_REJECTED", symbol, mint, mint, USDC_MINT, mint, paper.route.name, SLIPPAGE_BPS, null, null, job.id, paper.humanMessage)
+            CryptoUniverseForensics.logPhase("CU_QUOTE_REJECTED", symbol, mint, mint, SOL_MINT, mint, paper.route.name, SLIPPAGE_BPS, null, null, job.id, paper.humanMessage)
             CryptoUniverseForensics.logRouteOutcome(symbol, mint, paper.diagCode, paper.humanMessage, sizeSol)
             return@runAwaited Outcome.RouteDeferred(paper)
         }
 
         val outputCheck = MintIntegrityGate.validateQuoteOutput(symbol, mint, routeQuote.outputMint)
-        val routeIdentityMatches8870 = routeQuote.inputMint == SOL_MINT && routeQuote.inAmount == sizeLamports7326
+        val routeIdentityMatches8870 = routeQuote.inputMint == SOL_MINT && routeQuote.inAmount == sizeLamports7326 &&
+            CryptoBridgeReceipt9764.exactQuote(routeQuote.raw, SOL_MINT, mint, sizeLamports7326, routeQuote.outAmount)
         if (outputCheck is MintIntegrityGate.Result.Reject || !routeIdentityMatches8870 || routeQuote.priceImpactPct > MAX_PRICE_IMPACT_PCT) {
             val why = if (outputCheck is MintIntegrityGate.Result.Reject) outputCheck.reason
                 else if (!routeIdentityMatches8870) "Quote input mint/amount differs from the sealed SOL ticket"
@@ -333,11 +345,10 @@ object CryptoUniverseExecutor {
                 humanMessage = "Crypto Universe spot live executor only opens LONG target-token positions; SHORT remains paper/perps-adapter only.",
                 executable = false,
             )
-            CryptoUniverseForensics.logPhase("CU_ROUTE_FORCED_PAPER", symbol, mint, mint, USDC_MINT, mint, paper.route.name, SLIPPAGE_BPS, routeQuote.priceImpactPct, null, job.id, paper.humanMessage)
+            CryptoUniverseForensics.logPhase("CU_ROUTE_FORCED_PAPER", symbol, mint, mint, SOL_MINT, mint, paper.route.name, SLIPPAGE_BPS, routeQuote.priceImpactPct, null, job.id, paper.humanMessage)
             return@runAwaited Outcome.RouteDeferred(paper)
         }
 
-        val before = readTokenUi(wallet, mint) ?: 0.0
         CryptoUniverseForensics.logPhase("CU_TX_BUILD_START", symbol, mint, mint, "CAPITAL_RAIL", mint, resolution.route.name, SLIPPAGE_BPS, routeQuote.priceImpactPct, null, job.id, "UniversalBridge prepareCapital sizeUsd=${"%.2f".format(sizeUsd)}")
 
         val bridge = try {
@@ -395,8 +406,11 @@ object CryptoUniverseExecutor {
         CryptoUniverseForensics.logPhase("CU_TX_SEND_OK_SIGNATURE", symbol, mint, mint, bridge.sourceMint, bridge.targetMint, resolution.route.name, SLIPPAGE_BPS, routeQuote.priceImpactPct, sig, job.id, "signature non-empty")
         CryptoUniverseForensics.logPhase("CU_CONFIRM_OK", symbol, mint, mint, bridge.sourceMint, bridge.targetMint, resolution.route.name, SLIPPAGE_BPS, routeQuote.priceImpactPct, sig, job.id, "signSendAndConfirm returned")
 
-        if (bridge.targetAmountRaw <= 0L || bridge.targetDecimals <= 0 ||
-            !bridge.proofState.contains("CONFIRMED", ignoreCase = true)) {
+        if (bridge.targetAmountRaw <= 0L || bridge.targetDecimals !in 0..18 ||
+            bridge.sourceMint != SOL_MINT || bridge.targetMint != mint ||
+            bridge.proofState != CryptoBridgeReceipt9764.TARGET_PROOF ||
+            !bridge.receiptPrincipalSol9764.isFinite() || bridge.receiptPrincipalSol9764 <= 0.0 ||
+            !bridge.receiptFeeSol9764.isFinite() || bridge.receiptFeeSol9764 < 0.0) {
             val reason = "Confirmed signature awaiting target quantity proof: raw=${bridge.targetAmountRaw} decimals=${bridge.targetDecimals} proof=${bridge.proofState}"
             CryptoUniverseForensics.logPhase("CU_VERIFY_PENDING", symbol, mint, mint, bridge.sourceMint, bridge.targetMint,
                 resolution.route.name, SLIPPAGE_BPS, routeQuote.priceImpactPct, sig, job.id, reason)
@@ -446,15 +460,15 @@ object CryptoUniverseExecutor {
         // the canonical authority to log rather than a zero written down.
         val entryUsd7132 = com.lifecyclebot.engine.truth.EntryPriceIntegrityAuthority6405
             .deriveTrustedEntryUsd(
-                costSol = sizeSol,
+                costSol = bridge.receiptPrincipalSol9764,
                 qtyUi = bridge.targetAmountUi,
                 knownSolUsd = try { WalletManager.lastKnownSolPrice } catch (_: Throwable) { 0.0 },
             )
         val mutation = com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.openPosition(
             idempotencyKey = "CRYPTO_UNIVERSE6486:OPEN:$positionId:$sig", positionId = positionId,
             mint = mint, symbol = symbol, lane = traderType.uppercase(), runId = sig,
-            entryCostSol = sizeSol, openedQtyRaw = filledRaw, tokenDecimals = bridge.targetDecimals,
-            feesSol = 0.0, paperMode = false,
+            entryCostSol = bridge.receiptPrincipalSol9764, openedQtyRaw = filledRaw, tokenDecimals = bridge.targetDecimals,
+            feesSol = bridge.receiptFeeSol9764, paperMode = false,
             entryPriceUsd = entryUsd7132?.usdPerToken ?: priceUsd,
             entryPriceSource = entryUsd7132?.source ?: "CRYPTO_UNIVERSE_CALLER_MARK_7132",
             assetClass = com.lifecyclebot.engine.truth.AssetClass.CRYPTO_ALT,
@@ -475,6 +489,7 @@ object CryptoUniverseExecutor {
         try { TokenLifecycleTracker.onTokenLanded(mint, bridge.targetAmountUi) } catch (_: Throwable) {}
         try { HostWalletTokenTracker.recordBuyPending(mint, symbol, sig) } catch (_: Throwable) {}
         try { com.lifecyclebot.engine.sell.LiveWalletReconciler.recordBuySignature(mint, sig) } catch (_: Throwable) {}
+        try { com.lifecyclebot.network.SignedTxLedger8085.markBooked8418(sig) } catch (_: Exception) {}
         CryptoExecFailureTracker.recordMintSuccess9063(mint)
         Outcome.Executed(sig, mint, filledRaw, bridge.targetDecimals, bridge.proofState)
     }
@@ -485,34 +500,5 @@ object CryptoUniverseExecutor {
         return Outcome.RouteDeferred(resolution.copy(
             diagCode = com.lifecyclebot.engine.CryptoLiveQuoteBoundary8870.WAIT_REASON,
             humanMessage = wait.detail, executable = false))
-    }
-
-    private fun readTokenUi(wallet: SolanaWallet, mint: String): Double? = try {
-        wallet.getTokenAccountsWithDecimalsBounded()[mint]?.first ?: 0.0
-    } catch (_: Throwable) { null }
-
-    private suspend fun verifyWalletDelta(
-        wallet: SolanaWallet,
-        mint: String,
-        before: Double,
-        symbol: String,
-        jobId: String,
-        sig: String,
-        impact: Double?,
-    ): Boolean {
-        // V5.9.665 — extended from 5×3s = 15s to 8×3s = 24s to give Jupiter
-        // ATA settlement more breathing room before the reconciler-async
-        // fallback path kicks in.
-        repeat(8) { idx ->
-            kotlinx.coroutines.delay(3_000L)
-            val now = readTokenUi(wallet, mint)
-            if (now != null && now > before) {
-                CryptoUniverseForensics.logPhase("CU_WALLET_DELTA_OK", symbol, mint, mint, "CAPITAL_RAIL", mint, CryptoExecutionRoute.JUPITER_ROUTABLE.name, SLIPPAGE_BPS, impact, sig, jobId, "before=$before now=$now poll=${idx + 1}/8")
-                return true
-            }
-        }
-        val now = readTokenUi(wallet, mint)
-        CryptoUniverseForensics.logPhase("CU_WALLET_DELTA_FAILED", symbol, mint, mint, "CAPITAL_RAIL", mint, CryptoExecutionRoute.JUPITER_ROUTABLE.name, SLIPPAGE_BPS, impact, sig, jobId, "before=$before now=${now ?: -1.0} (24s polled)")
-        return false
     }
 }

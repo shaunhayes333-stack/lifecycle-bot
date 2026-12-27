@@ -23,7 +23,8 @@ class Aate8135CryptoAltFunnelTest {
 
     @Test fun paperRoutesAgainstPaperBalanceNotTheRealWallet() {
         assertTrue(src("perps/CryptoAltTrader.kt").contains(
-            "val walletSol = if (authoritativePaperMode7425()) getEffectiveBalance() else try { WalletManager.getWallet()?.getSolBalance()"))
+            "val walletSol = if (authoritativePaperMode7425()) getEffectiveBalance() else try { WalletManager.getWallet()?.planningSolBalance9235()"))
+        assertTrue(src("perps/crypto/CryptoUniverseExecutor.kt").contains("val walletSol = try { wallet.getSolBalance() }"))
     }
 
     @Test fun everyPreSubmitDropHasANamedReason() {

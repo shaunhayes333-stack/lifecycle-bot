@@ -10,7 +10,6 @@ import androidx.lifecycle.lifecycleScope
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import com.google.android.material.tabs.TabLayout
 import com.lifecyclebot.R
-import com.lifecyclebot.engine.BotService
 import com.lifecyclebot.engine.ErrorLogger
 import com.lifecyclebot.engine.WalletManager
 import com.lifecyclebot.perps.*
@@ -68,6 +67,8 @@ class MultiAssetActivity : AppCompatActivity() {
     
     private lateinit var tabLayout: TabLayout
     private lateinit var swipeRefresh: SwipeRefreshLayout
+    private var cryptoStatus9764: TextView? = null
+    private var xStocksStatus9764: TextView? = null
     private lateinit var tvTotalBalance: TextView
     private lateinit var tvActivePositions: TextView
     private lateinit var tvTodayPnl: TextView
@@ -135,13 +136,6 @@ class MultiAssetActivity : AppCompatActivity() {
     private lateinit var balanceContainer: View
     private var marketsRunning = false
     private var isLiveMode = false  // V5.7.6b: Track LIVE vs PAPER mode
-    /** True if the user explicitly pressed STOP on the markets toggle.
-     *  When set, the auto-follow logic will NOT restart markets even if the main bot is running. */
-    private var userManuallyStopped = false
-    private val marketsPrefs by lazy {
-        getSharedPreferences("markets_state", android.content.Context.MODE_PRIVATE)
-    }
-    
     private lateinit var tvLayerCorrel: TextView
     private lateinit var tvMarketsLearningEvents: TextView
     private lateinit var tvMarketsCrossSync: TextView
@@ -226,8 +220,6 @@ class MultiAssetActivity : AppCompatActivity() {
             ErrorLogger.crash(TAG, "isLiveMode CRASH: ${e.javaClass.simpleName}: ${e.message}", e)
             android.widget.Toast.makeText(this, "Markets liveMode: ${e.javaClass.simpleName}: ${e.message?.take(60)}", android.widget.Toast.LENGTH_LONG).show()
         }
-        // Restore manually-stopped preference so auto-start respects user's last choice
-        try { userManuallyStopped = marketsPrefs.getBoolean("user_manually_stopped", false) } catch (_: Exception) {}
         // V5.9.5: Init FluidLearning so balance is available immediately
         try { com.lifecyclebot.engine.FluidLearning.init(applicationContext) } catch (_: Exception) {}
         // V5.9.5: Init FluidLearningAI and restore Markets trade counters from SharedPrefs
@@ -250,26 +242,8 @@ class MultiAssetActivity : AppCompatActivity() {
             android.widget.Toast.makeText(this, "Markets updateLoop: ${e.javaClass.simpleName}: ${e.message?.take(60)}", android.widget.Toast.LENGTH_LONG).show()
         }
         ErrorLogger.info(TAG, "📊 MultiAssetActivity CREATED")
-
-        // V5.9.5: Auto-start on create — same logic as onResume (idempotent start calls)
-        lifecycleScope.launch(Dispatchers.IO) {
-            try {
-                val mainBotRunning = try { BotService.status.running } catch (_: Exception) { false }
-                val wasRunning = marketsPrefs.getBoolean("markets_was_running", false)
-                val shouldStart = (mainBotRunning || wasRunning) && !userManuallyStopped
-                if (shouldStart) {
-                    val cfg = com.lifecyclebot.data.ConfigStore.load(this@MultiAssetActivity)
-                    if (cfg.cryptoAltsEnabled)   CryptoAltTrader.start()
-                    marketsPrefs.edit().putBoolean("markets_was_running", true).apply()
-                    try { checkAndRefreshBalance() } catch (_: Exception) {}
-                    ErrorLogger.info(TAG, "V5.9.5 Markets auto-started on create: mainBot=$mainBotRunning wasRunning=$wasRunning")
-                }
-            } catch (e: Exception) {
-                ErrorLogger.warn(TAG, "Markets auto-start on create failed: ${e.message}")
-            }
-        }
     }
-    
+
     override fun onResume() {
         super.onResume()
         updateEngineStatus()
@@ -278,34 +252,8 @@ class MultiAssetActivity : AppCompatActivity() {
         if (updateJob?.isActive != true) {
             try { startUpdateLoop() } catch (_: Exception) {}
         }
-        // V5.9.5: Always attempt to start traders on resume.
-        // start() on each trader is idempotent — if already running it returns immediately.
-        // This means: come back from MainActivity? Traders start. Every time. No conditions missed.
-        lifecycleScope.launch(Dispatchers.IO) {
-            try {
-                val mainBotRunning = try { BotService.status.running } catch (_: Exception) { false }
-                val wasRunning = marketsPrefs.getBoolean("markets_was_running", false)
-                val userStopped = marketsPrefs.getBoolean("user_manually_stopped", false)
-
-                // V5.9.5: Do NOT override userManuallyStopped — user's explicit STOP is always respected.
-                // If user pressed STOP on markets, keep them stopped even if main bot is running.
-
-                val shouldRun = (mainBotRunning || wasRunning) &&
-                                !marketsPrefs.getBoolean("user_manually_stopped", false)
-
-                if (shouldRun) {
-                    val cfg = com.lifecyclebot.data.ConfigStore.load(this@MultiAssetActivity)
-                    // start() is safe to call even if already running — it checks internally
-                    if (cfg.cryptoAltsEnabled)   CryptoAltTrader.start()
-                    marketsPrefs.edit().putBoolean("markets_was_running", true).apply()
-                    try { checkAndRefreshBalance() } catch (_: Exception) {}
-                    ErrorLogger.info(TAG, "V5.9.5 Markets start-on-resume: mainBot=$mainBotRunning wasRunning=$wasRunning")
-                }
-                withContext(Dispatchers.Main) { updateToggleButton() }
-            } catch (e: Exception) {
-                ErrorLogger.warn(TAG, "onResume auto-start failed: ${e.message}")
-            }
-        }
+        // Rendering a desk cannot restart its trader. BotService owns scanner recovery.
+        updateToggleButton()
     }
 
     override fun onStop() {
@@ -380,14 +328,19 @@ class MultiAssetActivity : AppCompatActivity() {
         // V5.0.8804 — the Hyperliquid and xStocks desks: their positions show in the PERPS and STOCKS tabs here, and their
         // settings, records and orders are one tap away.
         try {
-            val parent = positionsContainer.parent as? android.view.ViewGroup
-            parent?.addView(TextView(this).apply {
-                text = "HYPERLIQUID PERPS & XSTOCKS DESKS  ›"
-                setTextColor(AateUi.TEXT); textSize = 11f; typeface = android.graphics.Typeface.MONOSPACE
-                setPadding(14, 14, 14, 14); setBackgroundResource(R.drawable.section_card_bg)
-                isClickable = true; isFocusable = true
-                setOnClickListener { startActivity(android.content.Intent(this@MultiAssetActivity, HyperliquidActivity::class.java)) }
-            }, parent.indexOfChild(positionsContainer))
+            val deskContainer = positionsContainer.parent as? android.view.ViewGroup
+            if (deskContainer != null) {
+                fun deskLink(label: String, destination: Class<*>): TextView = TextView(this).apply {
+                    text = label
+                    setTextColor(AateUi.TEXT); textSize = 12f
+                    setPadding(16, 18, 16, 18); setBackgroundResource(R.drawable.section_card_bg)
+                    isClickable = true; isFocusable = true
+                    setOnClickListener { startActivity(android.content.Intent(this@MultiAssetActivity, destination)) }
+                    deskContainer.addView(this, deskContainer.indexOfChild(positionsContainer))
+                }
+                xStocksStatus9764 = deskLink("Hyperliquid & xStocks  ›", HyperliquidActivity::class.java)
+                cryptoStatus9764 = deskLink("Crypto controls  ›", CryptoAltActivity::class.java)
+            }
         } catch (_: Throwable) {}
         
         // Top Movers
@@ -586,7 +539,7 @@ class MultiAssetActivity : AppCompatActivity() {
                 isLiveMode = true
                 updateModeButton()
                 android.widget.Toast.makeText(this@MultiAssetActivity, 
-                    "🔴 LIVE MODE ENABLED - Real trades will execute!", android.widget.Toast.LENGTH_LONG).show()
+                    "Legacy Markets live mode set. Crypto, xStocks and Hyperliquid have separate controls.", android.widget.Toast.LENGTH_LONG).show()
             }
             .setNegativeButton("Cancel", null)
             .show()
@@ -608,7 +561,7 @@ class MultiAssetActivity : AppCompatActivity() {
         CommoditiesTrader.setLiveMode(live)
         MetalsTrader.setLiveMode(live)
         ForexTrader.setLiveMode(live)
-        CryptoAltTrader.setLiveMode(live)
+        // CryptoAlt follows AATE global mode. Legacy Markets controls have no crypto mode authority.
         // FIX: Also update PerpsTraderAI so the SOL Perps tab actually trades live
         PerpsTraderAI.setTradingMode(isPaper = !live)
         
@@ -628,98 +581,51 @@ class MultiAssetActivity : AppCompatActivity() {
         }
     }
     
-    // V5.7.6b: Toggle all Markets traders on/off
+    // The legacy button used to start only CryptoAlt, then report all Markets started.
+    // The active desks have separate controls. Keep wind-down available for legacy holdings.
     private fun toggleMarketsTrading() {
-        marketsRunning = !marketsRunning
-        
+        if (!marketsRunning) {
+            startActivity(android.content.Intent(this, HyperliquidActivity::class.java))
+            return
+        }
         lifecycleScope.launch(Dispatchers.IO) {
-            if (marketsRunning) {
-                // User manually started — clear the manual-stop flag so auto-follow can work again
-                userManuallyStopped = false
-                marketsPrefs.edit().putBoolean("user_manually_stopped", false).apply()
-                // Check and refresh balance before starting
-                checkAndRefreshBalance()
-                
-                // Start all Markets traders (V5.7.7: respect individual sub-trader flags)
-                val startCfg = com.lifecyclebot.data.ConfigStore.load(this@MultiAssetActivity)
-                if (startCfg.cryptoAltsEnabled)  CryptoAltTrader.start()
-                
-                marketsPrefs.edit().putBoolean("markets_was_running", true).apply()
-                withContext(Dispatchers.Main) {
-                    android.widget.Toast.makeText(this@MultiAssetActivity,
-                        "✅ Markets Trading STARTED", android.widget.Toast.LENGTH_SHORT).show()
-                }
-            } else {
-                // User manually stopped — persist so auto-follow won't restart them even after reopen
-                userManuallyStopped = true
-                marketsPrefs.edit().putBoolean("user_manually_stopped", true).apply()
-                // V5.9.5: Close ALL open positions before stopping engines.
-                // V5.0.7884 — Cortex Phase 0 (Concurrency C2), mirroring rule 7433:
-                // closes follow each position's own flag, so a stop pressed while the
-                // runtime is PAPER was selling LIVE forex/metals/stock/perps on-chain.
-                // A paper-runtime stop now keeps every position; only a live-runtime
-                // stop liquidates.
-                val liquidate7884 = try {
-                    !com.lifecyclebot.engine.RuntimeModeAuthority.isPaper()
-                } catch (_: Throwable) { false }
-                if (liquidate7884) {
-                    try { TokenizedStockTrader.closeAllPositions() } catch (_: Exception) {}
-                    try { CommoditiesTrader.closeAllPositions() } catch (_: Exception) {}
-                    try { MetalsTrader.closeAllPositions() } catch (_: Exception) {}
-                    try { ForexTrader.closeAllPositions() } catch (_: Exception) {}
-                    try { CryptoAltTrader.closeAllPositions() } catch (_: Exception) {}
-                    try { PerpsExecutionEngine.closeAllPositions() } catch (_: Exception) {}
-                }
-                // Stop all Markets traders
-                TokenizedStockTrader.stop()
-                CommoditiesTrader.stop()
-                MetalsTrader.stop()
-                ForexTrader.stop()
-                CryptoAltTrader.stop()
-                PerpsExecutionEngine.stop()
-                
-                marketsPrefs.edit().putBoolean("markets_was_running", false).apply()
-                withContext(Dispatchers.Main) {
-                    android.widget.Toast.makeText(this@MultiAssetActivity,
-                        "⏹️ Markets Trading STOPPED — all positions closed", android.widget.Toast.LENGTH_SHORT).show()
-                }
+            // A paper-runtime stop keeps open positions. Only a live-runtime stop requests sales.
+            val liquidate7884 = try {
+                !com.lifecyclebot.engine.RuntimeModeAuthority.isPaper()
+            } catch (_: Throwable) { false }
+            if (liquidate7884) {
+                try { TokenizedStockTrader.closeAllPositions() } catch (_: Exception) {}
+                try { CommoditiesTrader.closeAllPositions() } catch (_: Exception) {}
+                try { MetalsTrader.closeAllPositions() } catch (_: Exception) {}
+                try { ForexTrader.closeAllPositions() } catch (_: Exception) {}
+                try { PerpsExecutionEngine.closeAllPositions() } catch (_: Exception) {}
             }
-            
+            TokenizedStockTrader.stop()
+            CommoditiesTrader.stop()
+            MetalsTrader.stop()
+            ForexTrader.stop()
+            PerpsExecutionEngine.stop()
             withContext(Dispatchers.Main) {
+                android.widget.Toast.makeText(this@MultiAssetActivity,
+                    "Legacy Markets stopped. Crypto, xStocks and Hyperliquid run separately.",
+                    android.widget.Toast.LENGTH_LONG).show()
                 updateToggleButton()
                 refreshData()
             }
         }
     }
-    
+
     // V5.7.6b: Update the toggle button state
-    // V5.8.1: Markets follow the main bot — auto-start when main bot is running (unless user manually stopped)
     private fun updateToggleButton() {
         val anyRunning = TokenizedStockTrader.isRunning() ||
                         CommoditiesTrader.isRunning() ||
                         MetalsTrader.isRunning() ||
                         ForexTrader.isRunning() ||
-                        CryptoAltTrader.isRunning() ||
                         PerpsExecutionEngine.isRunning()
         
         marketsRunning = anyRunning
         
-        // V5.9.5: Auto-follow — start() is idempotent, safe to call every toggle update
-        val mainBotRunning = try { BotService.status.running } catch (_: Exception) { false }
-        if ((mainBotRunning || marketsPrefs.getBoolean("markets_was_running", false)) && !userManuallyStopped) {
-            lifecycleScope.launch(Dispatchers.IO) {
-                try {
-                    val followCfg = com.lifecyclebot.data.ConfigStore.load(this@MultiAssetActivity)
-                    if (followCfg.cryptoAltsEnabled)  CryptoAltTrader.start()
-                    try { checkAndRefreshBalance() } catch (_: Exception) {}
-                } catch (e: Exception) {
-                    ErrorLogger.error(TAG, "Markets auto-start failed: ${e.message}", e)
-                }
-            }
-            marketsRunning = true
-        }
-        
-        btnMarketsToggle.text = if (marketsRunning) "STOP" else "START"
+        btnMarketsToggle.text = if (marketsRunning) "STOP" else "DESKS"
         btnMarketsToggle.setBackgroundResource(
             if (marketsRunning) R.drawable.pill_bg_yellow else R.drawable.pill_bg_green
         )
@@ -2513,7 +2419,23 @@ class MultiAssetActivity : AppCompatActivity() {
     }
     
     private fun updateEngineStatus() {
-        // Update dots based on engine running state
+        // Keep the independently configured desks distinct from the retired stock/perps engines.
+        try {
+            val crypto = cryptoEntryPanel9764(applicationContext)
+            cryptoStatus9764?.text = "Crypto · ${crypto.mode} · ${crypto.status}  ›"
+            val xsRunning = com.lifecyclebot.xstocks.XsDesk.isRunning8804()
+            val xsLive = com.lifecyclebot.xstocks.XsSettings.read(applicationContext)?.live
+            val xsState = when {
+                !xsRunning -> "inactive"
+                xsLive == null -> "settings unavailable"
+                xsLive -> "live switch on"
+                else -> "paper"
+            }
+            xStocksStatus9764?.text = "Hyperliquid & xStocks  ›  ·  xStocks $xsState"
+        } catch (_: Exception) {
+            cryptoStatus9764?.text = "Crypto status unavailable  ›"
+            xStocksStatus9764?.text = "Hyperliquid & xStocks  ›"
+        }
         try {
             dotStocks.setStatus(TokenizedStockTrader.isRunning() || com.lifecyclebot.xstocks.XsDesk.isRunning8804(), AateUi.RED)
             dotCommodities.setStatus(CommoditiesTrader.isRunning(), AateUi.RED)
@@ -2891,7 +2813,11 @@ class MultiAssetActivity : AppCompatActivity() {
             |
             |Today's P&L: ${if (pnl >= 0) "+" else ""}${"%.4f".format(pnl)} SOL
             |
-            |📈 Active Engines:
+            |Crypto · ${cryptoEntryPanel9764(applicationContext).status}
+            |xStocks · ${if (com.lifecyclebot.xstocks.XsDesk.isRunning8804()) "Running" else "Inactive"}
+            |Hyperliquid · ${if (com.lifecyclebot.hyperliquid.HlDesk.isRunning8804()) "Running" else "Inactive"}
+            |
+            |Legacy exit monitors
             |• Stocks: ${if (TokenizedStockTrader.isRunning()) "✅" else "❌"}
             |• Commodities: ${if (CommoditiesTrader.isRunning()) "✅" else "❌"}
             |• Metals: ${if (MetalsTrader.isRunning()) "✅" else "❌"}
