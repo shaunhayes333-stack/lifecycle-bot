@@ -19,6 +19,11 @@ internal object RunnerProof9498 {
         return other(bindingLane) || other(admission.substringAfterLast('@', "")) || other(fdgLane)
     }
 
+    /** Keys filed by LpStateRecord8725, ExpertSetups8692 and TradePlan7739. */
+    fun researchCohort(lane: String): Boolean =
+        lane.startsWith("LPSTATE8725_") || lane.startsWith("SETUP8692_") ||
+            lane.startsWith("PLANWAIT_") || lane.startsWith("PLANADMIT_")
+
     fun comparison(lane: String, setupLane: String, windowLane: String, nativeMs: Long, windowMs: Long,
                    priceMs: Long, detectedMs: Long): String = when {
         detectedMs <= 0L -> "NO_DETECTION_CLOCK"

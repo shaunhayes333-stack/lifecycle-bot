@@ -109,6 +109,20 @@ class Aate9498RunnerTest {
         }
     }
 
+    @Test fun aResearchCohortCannotEstablishARejectionByATrader() {
+        for (key in listOf("LPSTATE8725_PROVEN", "LPSTATE8725_LP_BLOCKED",
+                "SETUP8692_FOLLOW_SIZE", "PLANWAIT_LAUNCH", "PLANADMIT_FLOW")) {
+            val r = R.Run(native.mint, native.symbol, key, native.markPx, native.detectedAtMs, "$key:ALLOW")
+            assertEquals("RESEARCH_COHORT", R.attribution8297(r, null).gate)
+            val same = native.copy(lane = key, binding = "SAFETY_HARD_BLOCK", bindingEvidence = "")
+            assertEquals(Stage8297.UNVERIFIED, R.attribution8297(r, same).stage)
+            assertEquals("SPLIT_LANES", R.attribution8297(r, same.copy(fdgLane = "CORE")).gate)
+            r.holding("lot", true, 1500L, native.markPx, native.markPx)
+            assertEquals(Stage8297.HOLDING, R.attribution8297(r, same).stage)
+        }
+        assertEquals(Stage8297.SAFETY, R.attribution8297(run, native.copy(binding = "SAFETY_HARD_BLOCK")).stage)
+    }
+
     @Test fun preserveAllowAndExplicitSafetyRefusal() {
         val allow = native.copy(fdgVerdict = "ALLOW", fdgLane = "SHITCOIN")
         assertEquals(Stage8297.ADMITTED_NOT_BOUGHT, R.attribution8297(run, allow).stage)

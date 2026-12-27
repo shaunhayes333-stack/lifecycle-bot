@@ -15,6 +15,13 @@ import java.io.File
  * those coins pay (2 Dec 02:50: LP_BLOCKED n558 +29.0 % +- 3.5; PROVEN n916 -9.8 %).
  */
 class Aate9163LpRecordBindTest {
+    @Test fun recordStatisticsDoNotAdvertiseDisabledLpAuthority() {
+        val line = LpStateRecord8725.statusLine9163()
+        assertTrue(line.contains("recordLiftEnabled=false"))
+        assertTrue(line.contains("LP blocks and pending checks stand"))
+        assertFalse(line.contains("is answered by"))
+    }
+
     private fun src(p: String) = File("src/main/kotlin/com/lifecyclebot/$p").readText()
     private fun r(st: LiquidityOwnership8522.Status, reason: String) = LiquidityOwnership8522.Result(st, reason, "d")
 

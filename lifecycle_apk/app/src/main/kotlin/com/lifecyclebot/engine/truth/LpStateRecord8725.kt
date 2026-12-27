@@ -373,8 +373,10 @@ object LpStateRecord8725 {
         ReadyPocket9161.SAFETY_ANSWERED_9185 && carriesCell9163(mint, nowMs) && blockedPays9163()   // V5.0.9185
 
     fun statusLine9163(): String = "lpBind9163{recordPays=${blockedPays9163()} lifted=${lifted9163.get()} keptBlocked=${keptBlocked9163.get()} " +
-        "cellCoins=${cellCoin9163.size} rule=a paying-cell coin's LP lock block is answered by lpState8725 LP_BLOCKED while that record proves " +
-        "(n>=30, mean>2SE); authorities, safety, holders, exit depth unchanged; pending not lifted}"
+        "cellCoins=${cellCoin9163.size} recordLiftEnabled=${ReadyPocket9161.SAFETY_ANSWERED_9185} " +
+        if (ReadyPocket9161.SAFETY_ANSWERED_9185)
+            "rule=only eligible lock blocks in the measured cell can change when the record passes, pending stays pending}"
+        else "rule=research only, LP blocks and pending checks stand, lift counters exclude disabled checks}"
 
     internal fun resetForTests9163() { cellCoin9163.clear(); lifted9163.set(0L); keptBlocked9163.set(0L) }
     internal fun markCellForTest9163(mint: String, atMs: Long) { cellCoin9163[mint] = atMs }

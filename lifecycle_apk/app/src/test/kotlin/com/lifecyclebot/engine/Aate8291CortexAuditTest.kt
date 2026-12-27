@@ -6,6 +6,7 @@ import com.lifecyclebot.engine.cortex.CortexLabelFeed8291
 import com.lifecyclebot.engine.cortex.CortexLabelHygiene8144
 import com.lifecyclebot.engine.cortex.CortexVoters7885
 import com.lifecyclebot.engine.cortex.LanePlaybook7907
+import com.lifecyclebot.engine.cortex.PlaybookStatusRow
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -146,7 +147,20 @@ class Aate8291CortexAuditTest {
         val pb = src("engine/cortex/LanePlaybook7907.kt")
         assertTrue(pb.contains("if (st == null) null else doubleArrayOf(setupAuthority8291(lane, setup, st), st.n)"))
         assertTrue(pb.contains("val f = setupAuthority8291(lane, setup, st)"))
-        assertTrue(pb.contains("realisedCap8291"))
+        val authority = pb.substringAfter("private fun setupAuthority8291(").substringBefore("fun classifiedAuthority7955(")
+        assertTrue(authority.contains("Cortex7885.setupRealisedCap8291(lane, setup)"))
+        assertTrue(authority.contains("return minOf(f, cap)"))
+        val capture = pb.substringAfter("private fun statusRow(").substringBefore("fun statusLine()")
+        assertTrue(capture.contains("val auth = setupAuthority8291(lane, id, exec)"))
+        assertTrue(capture.contains("val labelAuth = setupFraction7955(exec)"))
+        assertTrue(capture.contains("auth, labelAuth, hiveNote8291(lane, id)"))
+        assertTrue(pb.contains("statusRow(lane, id).render()"))
+        // The row now renders after the playbook releases its lock.
+        fun report(cap: Double) = PlaybookStatusRow("S", 0.0, 2, -20.0, null, null,
+            minOf(0.75, cap), 0.75, "").render()
+        val losing = cx.setupRealisedCap8291(2.0, -20.0, 2.0, -20.0, 2.0)
+        assertTrue(report(losing).contains("auth=%.2f(labels %.2f, realisedCap8291)".format(0.0, 0.75)))
+        assertFalse(report(1.0).contains("realisedCap8291"))
         assertTrue(src("engine/cortex/Cortex7885.kt").contains("realisedByLane8291[lane] = laneRealised8291(gradeBook8144.realisedSeries(lane, null, null, mode))"))
     }
 

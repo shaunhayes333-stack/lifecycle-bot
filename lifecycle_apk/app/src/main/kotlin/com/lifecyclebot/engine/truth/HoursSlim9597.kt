@@ -13,7 +13,7 @@ object HoursSlim9597 {
     private val NUMBERS = arrayOf("t", "horizonMs", "mcap", "liq", "cost", "net", "gross", "peakPct", "heldPeakPct", "minPct",
         "age", "pred", "v3", "observationMs9480")
     private val TEXTS = arrayOf("lane", "stage", "setup", "quality9043", "witness9075", "verdict9075", "mkt9107", "mode9347",
-        "pathKind9050", "originalReason9043")
+        "pathKind9050", "originalReason9043", "clockBasis9480", "labelRecipeOrigin9043")
 
     /** Pure: the slim form of one research row, or null when the line is not a row (no coin, no time, not JSON). */
     fun slimLine9597(line: String): String? {
@@ -23,9 +23,19 @@ object HoursSlim9597 {
         val out = org.json.JSONObject()
         out.put("mint", mint)   // the full, case-sensitive mint: never shortened
         for (k in NUMBERS) if (o.has(k) && !o.isNull(k)) out.put(k, o.get(k))
-        for (k in TEXTS) { val v = o.optString(k, ""); if (v.isNotEmpty()) out.put(k, v) }
-        val reason = o.optString("reason", ""); if (reason.isNotEmpty()) out.put("reason", reason.take(80))
-        if (o.has("admitted") && !o.isNull("admitted")) out.put("admitted", o.optBoolean("admitted"))
+        // Keep the writer's clock and recipe provenance. Older rows cannot recover absent fields.
+        for (k in TEXTS) {
+            val value = o.opt(k) as? String ?: continue
+            if (value.isNotEmpty()) out.put(k, value)
+        }
+        (o.opt("reason") as? String)?.takeIf { it.isNotEmpty() }?.let { out.put("reason", it.take(80)) }
+        // optBoolean defaults unreadable values to false, which looks like an observed refusal.
+        when (val value = o.opt("admitted")) {
+            is Boolean -> out.put("admitted", value)
+            is String -> if (value.equals("true", true) || value.equals("false", true)) {
+                out.put("admitted", value.equals("true", true))
+            }
+        }
         o.optJSONObject("path9013")?.let { out.put("path9013", it) }   // dip before the peak, seconds to the peak, giveback
         return out.toString()
     }

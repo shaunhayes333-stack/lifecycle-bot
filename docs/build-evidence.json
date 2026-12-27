@@ -1,74 +1,68 @@
 {
-  "version": "5.0.9778",
-  "baseline": "3571dc7591f093a4a1b9943a7a892daad889e3f6",
+  "version": "5.0.9779",
+  "baseline": "298706fada24669f40fe48da5fd9a17b42304ec4",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "The 9776 restart log at 20:54:27 UTC names the playbook report as monitor owner during evaluation and selection waits over four seconds. Read each setup coherently and release the lock before rendering. Count Cortex diagnostic activity directly to avoid a second full render. Bind JNI deaths to process lifetimes even if debuggerd is truncated. A frozen first FDG verdict and later binding can refer to different lanes. Flag explicit cross-lane conflicts in the 8297 report.",
+  "hypothesis": "28 Dec 2026 Brisbane. The slim hours export drops recorded observation clock and recipe provenance and treats malformed admission as refusal. The runner report attributes research labels to trading lanes. The LP report advertises a record override even with its authority disabled. Preserve the observed inputs and make unresolved attribution explicit. The 9778 XML failure at Aate8291CortexAuditTest line 149 searched for a label in the previous renderer. Verify active realised authority, argument order and both rendered outcomes without changing the cap.",
   "authority": {
-    "entry": "Diagnostics only. No change to classification, setup records, timing thresholds, offers, guards or order authority.",
-    "exit": "Stop, floor, lease, quote and receipt paths unchanged.",
-    "accounting": "No cash or ledger changes. Display process classification calls separately from grades and fills.",
-    "release": "Require process survival even when compiler frames explain a native death. Preserve the platform diagnostic.",
-    "attribution": "Research-only runner stage attribution. Preserve held-lot outcomes and raw veto fields. A cross-lane refusal cannot establish the losing stage for an unheld runner."
+    "entry": "No change to classification, offers, vetoes, limits or orders. Report the existing LP enable switch independently of record performance.",
+    "exit": "No change to stop, floor, leases, quote, dispatch or receipt paths.",
+    "accounting": "No ledger or cash changes. Unknown admission remains unknown.",
+    "attribution": "Research labels alone cannot establish refusal by a trader. Preserve split-lane conflicts, original evidence and held position handling."
   },
   "regression_risks": [
-    "Different setups can be read at different times. Verify each coherent row, current process scope and unknown fields. Do not use this report as decision input.",
-    "A single record can still block in Hive. Verify lock waits, GC, startup, restart and application survival on device.",
-    "An unrelated crash or PID reuse could misattribute a death. Test interleaved debugger IDs, exact package, truncated dumps, relaunch and repeated lines.",
-    "Do not erase underlying refusals. Missing lane identity remains unresolved. Even matching lanes cannot bind two different attempts. Keep the raw 8144 assessment separate."
+    "Retaining provenance increases export size. Check device export memory and speed. Historical missing facts remain missing. Verify both booleans, explicit nulls, string values and malformed records.",
+    "Research labels can coexist with real later refusals. Keep the raw finding and downstream evidence, separate split lanes and verify held attribution.",
+    "The LP record can pass while the lift is disabled. Verify both record outcomes and retain pending, LP and holder vetoes."
   ],
   "metrics": {
     "discovery": {
-      "mechanism": "Separate process classification calls and matches from unique mints and qualified offers. Preserve every lane.",
+      "mechanism": "Keep research observations distinct from lane decisions. Preserve actual qualification and offer denominators.",
       "measure": "Original first-heard, source, pool, executed tape additions, missing and coalesced by full mint.",
       "acceptance": "No missing input or invented label. Unchanged requests and bounded retry windows.",
-      "missing": "No paired phone capture on this trial. Keep unknown, late and failed cases, open exposure and unresolved transfers. No independent net equity evidence."
+      "missing": "No matched candidate phone inputs. Retain unknown stages, retries, failures, open exposure and unresolved costs. Independent account reconciliation still missing."
     },
     "buys": {
-      "mechanism": "No decision changes. Retest for scheduling regressions during concurrent report generation.",
+      "mechanism": "No authority changes. Compare exact lots and retain missing facts independently of report formatting.",
       "measure": "By mint and original clock compare native qualified, FDG receipt, signed call and actual confirmed position.",
       "acceptance": "Same per-candidate verdict, original stamps, grade, execution and safety outcome.",
-      "missing": "No paired phone capture on this trial. Keep unknown, late and failed cases, open exposure and unresolved transfers. No independent net equity evidence."
+      "missing": "No matched candidate phone inputs. Retain unknown stages, retries, failures, open exposure and unresolved costs. Independent account reconciliation still missing."
     },
     "decision_delay": {
-      "mechanism": "Allow evaluations between diagnostic setup reads. Check first heard through each verdict including waits.",
+      "mechanism": "Preserve the original clock basis where written. Do not manufacture missing timestamps or negative decisions.",
       "measure": "First heard to first lane and qualified verdict including never answered. Measure 5 s and strict <10 s.",
       "acceptance": "No regression per paired episode. Preserve the 5 s measure, require every original clock under 10 s.",
-      "missing": "No paired phone capture on this trial. Keep unknown, late and failed cases, open exposure and unresolved transfers. No independent net equity evidence."
+      "missing": "No matched candidate phone inputs. Retain unknown stages, retries, failures, open exposure and unresolved costs. Independent account reconciliation still missing."
     },
     "buy_delay": {
-      "mechanism": "No decision changes. Retest for scheduling regressions during concurrent report generation.",
+      "mechanism": "No authority changes. Compare exact lots and retain missing facts independently of report formatting.",
       "measure": "Decision to call, send and confirmation by attempt including unsigned, expired, retry and unknown.",
       "acceptance": "Check 5 s and strict under 10 s including unknown, refused, retried, late and unfilled attempts.",
-      "missing": "No paired phone capture on this trial. Keep unknown, late and failed cases, open exposure and unresolved transfers. No independent net equity evidence."
+      "missing": "No matched candidate phone inputs. Retain unknown stages, retries, failures, open exposure and unresolved costs. Independent account reconciliation still missing."
     },
     "speed": {
-      "mechanism": "Shorten playbook monitor scope and remove one redundant report per generation. Compare allocation, contention, GC and fatal episodes by process generation.",
+      "mechanism": "Measure size, GC and export time for the additional optional text. No new producer reads.",
       "measure": "Compare CPU, allocation, GC, native abort and restart by PID on identical journal and device.",
       "acceptance": "No added per-mint registry or slower comparable CPU, waits, processing or GC.",
-      "missing": "No paired phone capture on this trial. Keep unknown, late and failed cases, open exposure and unresolved transfers. No independent net equity evidence."
+      "missing": "No matched candidate phone inputs. Retain unknown stages, retries, failures, open exposure and unresolved costs. Independent account reconciliation still missing."
     },
     "profit_capture": {
-      "mechanism": "No decision changes. Retest for scheduling regressions during concurrent report generation.",
+      "mechanism": "No authority changes. Compare exact lots and retain missing facts independently of report formatting.",
       "measure": "Trace fresh net quote, arm, raise, breach, unsent, signature and applied proceeds by lot.",
       "acceptance": "Unchanged per-lot cash, separate manual, mixed, incomplete, 25–200%, smaller, larger and losses.",
-      "missing": "No paired phone capture on this trial. Keep unknown, late and failed cases, open exposure and unresolved transfers. No independent net equity evidence."
+      "missing": "No matched candidate phone inputs. Retain unknown stages, retries, failures, open exposure and unresolved costs. Independent account reconciliation still missing."
     },
     "net_equity": {
-      "mechanism": "No decision changes. Retest for scheduling regressions during concurrent report generation.",
+      "mechanism": "No authority changes. Compare exact lots and retain missing facts independently of report formatting.",
       "measure": "Reconcile after-cost start and end equity with open positions, transfers, frequency and drawdown.",
       "acceptance": "No reduced net equity or increased drawdown on an equal transfer-adjusted account window.",
-      "missing": "No paired phone capture on this trial. Keep unknown, late and failed cases, open exposure and unresolved transfers. No independent net equity evidence."
+      "missing": "No matched candidate phone inputs. Retain unknown stages, retries, failures, open exposure and unresolved costs. Independent account reconciliation still missing."
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/CortexAudit8169.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/LanePlaybook7907.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/PlaybookActivity.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/PlaybookStatusRow.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HoursSlim9597.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LpStateRecord8725.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerCapture8017.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerProof9498.kt",
-    "ci/runtime_device_checks_8418.py",
-    "ci/runtime_device_checks_8418.sh"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerProof9498.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -179,28 +173,29 @@
     "tools/test_publication_identity.py",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/cortex/PlaybookStatusRowTest.kt",
     "ci/test_runtime_device_checks_8418.py",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9498RunnerTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9498RunnerTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8291CortexAuditTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9163LpRecordBindTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9596HoursSlimTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/CortexAudit8169.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/cortex/PlaybookStatusRowTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/LanePlaybook7907.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/cortex/PlaybookStatusRowTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/PlaybookActivity.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/cortex/PlaybookStatusRowTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/PlaybookStatusRow.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/cortex/PlaybookStatusRowTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HoursSlim9597.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9596HoursSlimTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LpStateRecord8725.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9163LpRecordBindTest.kt",
       "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerCapture8017.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9498RunnerTest.kt",
       "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerProof9498.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9498RunnerTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "cc16cb917039bd0651de24916c4bd94602c6dbd482af5ef20adfeebb5ce0b5e7",
+    "tested_change": "02fda4fedbd7dd242684a32370c5a7f3ec0ca1a1979be506ee1b0e6a4a660375",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "Replay 63,680 printed setup rows. Require identical baseline and trial rendering from the same inputs. Preserve two ambiguous rounded authority values. For 85 populated captures the governor and outcome formatting probes held the evaluation monitor on the parent and zero did in the trial. Measure Android separately.",
-    "Replay each visible outcome counter once. In the latest frozen input the first MATCHED was 99. Visible lane counters contained 1,678 matches over 4,907 classification events. The report now names the process scope and omits the duplicate playbook render. No unique token or buy count is inferred.",
-    "Six attributable JNI overflows across 16 archived device captures. The parent flagged one as a native fault and the trial blocks all six. Preserve unrelated ANRs and the separate compiler diagnosis. Recheck untruncated device logs on the candidate.",
-    "On the same 6,917 printed rows, conditional unheld replay flags 3,841 of 6,057 earlier and 682 of 860 later rows as split. All same-lane and incomplete rows without a conflict must match the parent. Check held and outside-hold cases independently. These are repeated observations, not unique fills."
+    "On five distinct historical archives the valid slim output remains equal for 1,023,984 of 1,028,974 records with the remainder excluded by timestamp. No backfill. In 320 controlled inputs compare preservation of both provenance keys, lost on parent and retained on trial. Targeted Kotlin checks failed two of seven on parent and passed seven of seven on trial.",
+    "400 trace scenarios with controlled holding inputs. Two unheld research records previously counted as gate refusals move to unresolved. Require agreement for the remaining 398 including held cases. These are attribution tests only.",
+    "Exercise paying and nonpaying records with disabled authority. Both parent reports described a lift, both trial reports preserve the disabled switch. Run protected floor, entry and veto comparisons and retain missing evidence.",
+    "Parent XML failed one of 15,033 historical tests. Preserve every numeric cap assertion and check the rendered capped and uncapped states. Require the full Android suite before acceptance."
   ]
 }

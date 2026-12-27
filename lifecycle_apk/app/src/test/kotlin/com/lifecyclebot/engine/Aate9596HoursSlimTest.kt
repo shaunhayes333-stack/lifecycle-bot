@@ -35,6 +35,33 @@ class Aate9596HoursSlimTest {
         assertFalse("an unread value stays absent, never zero", o.has("heldPeakPct"))
     }
 
+    @Test fun equalObservationTimesStillKeepTheirDistinctSourcesAndRecipeOrigins() {
+        for (source in listOf("CHAIN_READ", "JUP_RECEIPT", "FOLLOW_CHECK", "LABEL_MARK")) {
+            val input = org.json.JSONObject(row).put("observationMs9480", 1797376153000L)
+                .put("clockBasis9480", source).put("labelRecipeOrigin9043", "DECISION_FROZEN")
+            val result = org.json.JSONObject(HoursSlim9597.slimLine9597(input.toString())!!)
+            assertEquals(1797376153000L, result.getLong("observationMs9480"))
+            assertEquals(source, result.getString("clockBasis9480"))
+            assertEquals("DECISION_FROZEN", result.getString("labelRecipeOrigin9043"))
+            assertFalse(result.has("priceProof9043"))
+        }
+    }
+
+    @Test fun missingAndInvalidFactsDoNotTurnIntoRefusalsOrTextLabels() {
+        for (v in listOf(org.json.JSONObject.NULL, "unknown", 3)) {
+            val input = org.json.JSONObject(row).put("admitted", v)
+                .put("clockBasis9480", org.json.JSONObject.NULL).put("mode9347", org.json.JSONObject.NULL)
+            val result = org.json.JSONObject(HoursSlim9597.slimLine9597(input.toString())!!)
+            for (key in listOf("admitted", "mode9347", "observationMs9480", "clockBasis9480", "labelRecipeOrigin9043")) {
+                assertFalse(key, result.has(key))
+            }
+        }
+        for (v in listOf(true, false, "true", "false")) {
+            val input = org.json.JSONObject(row).put("admitted", v)
+            assertEquals(v.toString().toBoolean(), org.json.JSONObject(HoursSlim9597.slimLine9597(input.toString())!!).getBoolean("admitted"))
+        }
+    }
+
     @Test fun theBulkyDetailIsLeftOut() {
         val slim = HoursSlim9597.slimLine9597(row)!!
         assertFalse(slim.contains("diag8891")); assertFalse(slim.contains("flow8924")); assertFalse(slim.contains("priceProof9043"))

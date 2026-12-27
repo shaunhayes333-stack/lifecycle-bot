@@ -283,6 +283,11 @@ object RunnerCapture8017 {
                 AdmissionRunnerTrace8144.evidence8153(trace, "lane"), trace.admission, trace.fdgLane)) {
             return RunnerFunnel8297.Attribution8297(RunnerFunnel8297.Stage8297.UNVERIFIED, "SPLIT_LANES")
         }
+        // Forward-label cohorts can seed the first observation without being a trader.
+        // Preserve that observation, its raw safety finding and any later position evidence.
+        if (!r.held && RunnerProof9498.researchCohort(r.lane)) {
+            return RunnerFunnel8297.Attribution8297(RunnerFunnel8297.Stage8297.UNVERIFIED, "RESEARCH_COHORT")
+        }
         val down = downstream8047[r.mint].orEmpty()
         val binding = trace?.let { AdmissionRunnerTrace8144.refusingGate8144(it.copy(refusedBy = r.refusedBy)) } ?: r.refusedBy
         val evaluated = trace != null && (trace.nativeAtMs > 0L || trace.admission.isNotBlank() || trace.fdgVerdict.isNotBlank())
