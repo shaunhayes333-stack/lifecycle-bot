@@ -14,6 +14,11 @@ import android.view.ViewGroup
 import android.widget.*
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -31,10 +36,14 @@ class ErrorLogActivity : AppCompatActivity() {
 
     private lateinit var recyclerView: RecyclerView
     private lateinit var adapter: LogAdapter
-    private lateinit var filterSpinner: Spinner
+    // Only the newest pending selection matters. A single reader bounds database work.
+    private val loads = Channel<Long>(Channel.CONFLATED)
+    private val selection = DisplayRequests()
+
     private lateinit var statsText: TextView
     private lateinit var emptyText: TextView
     
+    private var screenStarted = false
     private var currentFilter: ErrorLogger.Level = ErrorLogger.Level.DEBUG
 
     private companion object {
@@ -46,12 +55,37 @@ class ErrorLogActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_error_log)
         
-        // Initialize ErrorLogger if not already done
-        ErrorLogger.init(this)
-        
         setupViews()
-        setupFilter()
+        wireSeverityPills7031()
+        lifecycleScope.launch {
+            for (request in loads) {
+                if (!selection.current(request)) continue
+                val level = currentFilter
+                val (logs, stats) = withContext(Dispatchers.IO) {
+                    val rows = try {
+                        ErrorLogger.init(applicationContext)
+                        ErrorLogger.getRecentLogs(200, level).map { UiLog.from(it) }
+                    } catch (t: Exception) {
+                        android.util.Log.e("ErrorLogActivity", "loadLogs failed", t)
+                        emptyList()
+                    }
+                    rows to try { ErrorLogger.getStats() } catch (_: Exception) { emptyMap<String, Any>() }
+                }
+                if (selection.current(request) && !isFinishing && !isDestroyed) showLogs(logs, stats)
+            }
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        screenStarted = true
         loadLogs()
+    }
+
+    override fun onStop() {
+        screenStarted = false
+        selection.invalidate()
+        super.onStop()
     }
 
     private fun setupViews() {
@@ -77,9 +111,6 @@ class ErrorLogActivity : AppCompatActivity() {
         }
         recyclerView.adapter = adapter
         
-        // Filter spinner
-        filterSpinner = findViewById(R.id.filterSpinner)
-        
         // Export button
         findViewById<Button>(R.id.exportButton).setOnClickListener {
             exportLogs()
@@ -103,50 +134,15 @@ class ErrorLogActivity : AppCompatActivity() {
         }
     }
 
-    private fun setupFilter() {
-        val levels = listOf("All (DEBUG+)", "Info+", "Warnings+", "Errors+", "Crashes Only")
-        val spinnerAdapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, levels)
-        spinnerAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
-        filterSpinner.adapter = spinnerAdapter
-        
-        filterSpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
-            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
-                currentFilter = when (position) {
-                    0 -> ErrorLogger.Level.DEBUG
-                    1 -> ErrorLogger.Level.INFO
-                    2 -> ErrorLogger.Level.WARN
-                    3 -> ErrorLogger.Level.ERROR
-                    4 -> ErrorLogger.Level.CRASH
-                    else -> ErrorLogger.Level.DEBUG
-                }
-                loadLogs()
-            }
-            override fun onNothingSelected(parent: AdapterView<*>?) {}
-        }
-        wireSeverityPills7031()
-    }
-
-    /**
-     * V5.0.7031 — project/Logs.dc.html's severity pills.
-     *
-     * They do not own the filter. Each sets the Spinner's selection, which
-     * fires the listener above, which sets currentFilter and reloads — so the
-     * existing filter path is the only filter path, and this method never
-     * needs to know what an ErrorLogger.Level is. A second place that decided
-     * the level would be a second definition of the same fact, which is the
-     * shape of half the defects this session has removed.
-     *
-     * Positions match the Spinner's own mapping: 0 DEBUG (= everything, since
-     * getRecentLogs treats it as a floor), 1 INFO, 2 WARN, 3 ERROR.
-     */
     private fun wireSeverityPills7031() {
         val pills = listOf(
-            findViewById<TextView>(R.id.sevAll) to 0,
-            findViewById<TextView>(R.id.sevInfo) to 1,
-            findViewById<TextView>(R.id.sevWarn) to 2,
-            findViewById<TextView>(R.id.sevErr) to 3,
+            findViewById<TextView>(R.id.sevAll) to ErrorLogger.Level.DEBUG,
+            findViewById<TextView>(R.id.sevInfo) to ErrorLogger.Level.INFO,
+            findViewById<TextView>(R.id.sevWarn) to ErrorLogger.Level.WARN,
+            findViewById<TextView>(R.id.sevErr) to ErrorLogger.Level.ERROR,
+            findViewById<TextView>(R.id.sevCrash) to ErrorLogger.Level.CRASH,
         )
-        val restColours = listOf(0xFF9DB8E4.toInt(), 0xFF9DB8E4.toInt(), 0xFFFDE68A.toInt(), 0xFFFCA5A5.toInt())
+        val restColours = listOf(0xFF9DB8E4.toInt(), 0xFF9DB8E4.toInt(), 0xFFFDE68A.toInt(), 0xFFFCA5A5.toInt(), 0xFFFCA5A5.toInt())
         fun paint(selected: Int) {
             pills.forEachIndexed { i, (pill, _) ->
                 if (pill == null) return@forEachIndexed
@@ -159,45 +155,37 @@ class ErrorLogActivity : AppCompatActivity() {
                 }
             }
         }
-        pills.forEachIndexed { i, (pill, position) ->
+        pills.forEachIndexed { i, (pill, level) ->
             pill?.setOnClickListener {
                 paint(i)
-                filterSpinner.setSelection(position)
+                currentFilter = level
+                loadLogs()
             }
         }
         paint(0)
     }
 
     private fun loadLogs() {
-        // V5.9.724 — was synchronous SQLite cursor on main thread (43% uptime stall in V5.9.722 dump).
-        // Now: query runs on a background thread; results posted back to the UI thread.
+        if (!screenStarted) return
         statsText.text = "Loading…"
-        Thread {
-            val logs = try {
-                ErrorLogger.getRecentLogs(200, currentFilter).map { UiLog.from(it) }
-            } catch (t: Throwable) {
-                android.util.Log.e("ErrorLogActivity", "loadLogs failed: ${t.message}")
-                emptyList()
-            }
-            val stats = try { ErrorLogger.getStats() } catch (_: Throwable) { emptyMap<String, Any>() }
-            Handler(Looper.getMainLooper()).post {
-                if (isFinishing || isDestroyed) return@post
-                adapter.updateLogs(logs)
-                // V5.0.7031 — the render splits this one long line in two:
-                // the header carries the run identity (runId · epoch in the
-                // artboard; session id here, which is the same idea and is
-                // what this app actually has), and the counts move into
-                // their own chip row where they can be read at a glance
-                // instead of parsed out of a pipe-delimited sentence.
-                statsText.text = "session ${stats["sessionId"] ?: "—"}"
-                findViewById<TextView>(R.id.chipTotal)?.text = "TOTAL ${stats["total"] ?: 0}"
-                findViewById<TextView>(R.id.chipErrors)?.text = "ERR ${stats["errors"] ?: 0}"
-                findViewById<TextView>(R.id.chipCrashes)?.text = "CRASH ${stats["crashes"] ?: 0}"
-                findViewById<TextView>(R.id.chipShown)?.text = "SHOWN ${logs.size}"
-                emptyText.visibility = if (logs.isEmpty()) View.VISIBLE else View.GONE
-                recyclerView.visibility = if (logs.isEmpty()) View.GONE else View.VISIBLE
-            }
-        }.start()
+        loads.trySend(selection.next())
+    }
+
+    private fun showLogs(logs: List<UiLog>, stats: Map<String, Any>) {
+        adapter.updateLogs(logs)
+        // V5.0.7031 — the render splits this one long line in two:
+        // the header carries the run identity (runId · epoch in the
+        // artboard; session id here, which is the same idea and is
+        // what this app actually has), and the counts move into
+        // their own chip row where they can be read at a glance
+        // instead of parsed out of a pipe-delimited sentence.
+        statsText.text = "session ${stats["sessionId"] ?: "—"}"
+        findViewById<TextView>(R.id.chipTotal)?.text = "TOTAL ${stats["total"] ?: 0}"
+        findViewById<TextView>(R.id.chipErrors)?.text = "ERR ${stats["errors"] ?: 0}"
+        findViewById<TextView>(R.id.chipCrashes)?.text = "CRASH ${stats["crashes"] ?: 0}"
+        findViewById<TextView>(R.id.chipShown)?.text = "SHOWN ${logs.size}"
+        emptyText.visibility = if (logs.isEmpty()) View.VISIBLE else View.GONE
+        recyclerView.visibility = if (logs.isEmpty()) View.GONE else View.VISIBLE
     }
 
     private fun showLogDetail(log: UiLog) {

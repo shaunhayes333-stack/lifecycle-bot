@@ -76,8 +76,32 @@ class Aate9452CoinExitTest {
 
     @Test fun itIsWiredIntoEverySellDoorAndTheRapidMark() {
         val e = src("engine/Executor.kt")
-        assertTrue(e.contains("if (!own9452 && (try { CoinExit9452.defer9452(ts, reason) } catch (_: Throwable) { null }) != null) {"))
-        assertTrue(e.contains("if (!CoinExit9452.ownReason9452(reason) && (try { CoinExit9452.defer9452(ts, reason) } catch (_: Throwable) { null }) != null) {"))
+        // The scheduler can own a latched protective stop. Each door must use the
+        // current lot's ownership, retain the fallback and still defer ordinary exits.
+        fun verifyDoor(method: String, owner: String, prerequisite: String, refusal: String) {
+            val start = e.indexOf("private fun $method(")
+            assertTrue("missing $method", start >= 0)
+            val body = e.substring(start).substringBefore("\n    }")
+                .lineSequence().map { it.trim() }.filterNot { it.startsWith("//") }.toList()
+            fun line(code: String): Int {
+                val at = body.indexOf(code)
+                assertTrue("$method missing $code", at >= 0)
+                return at
+            }
+            val owned = line("val $owner = try { CoinExit9452.stopOwned9773(ts, reason) } catch (_: Throwable) { CoinExit9452.ownReason9452(reason) }")
+            val guard = line("if (!$owner && (try { CoinExit9452.defer9452(ts, reason) } catch (_: Throwable) { null }) != null) {")
+            val lifecycle = line("if (try { LifecycleHold8065.defer8065(ts, reason) } catch (_: Throwable) { null } != null) {")
+            val launch = line("if (!$owner && try { LaunchWindow8379.defer8379(ts, reason) } catch (_: Throwable) { null } != null) {")
+            assertTrue("$method prerequisite", line(prerequisite) < owned)
+            assertEquals("$method ownership immediately before deferral", owned + 1, guard)
+            assertTrue("$method hold order", guard < lifecycle && lifecycle < launch)
+            assertTrue("$method must return on deferral", refusal in body.subList(guard + 1, lifecycle).takeWhile { it != "}" })
+        }
+        verifyDoor("requestSellCore7948", "own9452",
+            "if (!LiveProfitLock9499.validRequest(ts, reason)) return SellResult.SIGNAL_INVALIDATED",
+            """return FullExitRefusal9510.result(ts, SellResult.FAILED_RETRYABLE, "COINEXIT_OWNS_9452")""")
+        verifyDoor("doSellCore9510", "own9773", "val checked8521 = freshExitDecision8521(ts, reason)",
+            "return SellResult.FAILED_RETRYABLE")
         assertTrue(e.contains("if (try { CoinExit9452.partialHeld9452(ts, reason) } catch (_: Throwable) { false }) {"))
         val core = e.substringAfter("private fun requestSellCore7948(").substringBefore("val bypass7807 = protectiveEmergencyAdmit7807(ts, reason)")
         assertTrue(core.indexOf("CoinExit9452.defer9452(ts, reason)") in 0 until core.indexOf("LifecycleHold8065.defer8065(ts, reason)"))

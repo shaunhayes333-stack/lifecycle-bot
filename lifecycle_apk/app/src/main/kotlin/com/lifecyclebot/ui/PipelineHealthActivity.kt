@@ -18,6 +18,8 @@ import com.lifecyclebot.R
 import com.lifecyclebot.engine.PipelineHealthCollector
 import com.lifecyclebot.engine.RuntimePipelineBadges8144
 
+private val pipelineCopy = PipelineCopy()
+
 /**
  * V5.9.666 — In-app Pipeline Health panel.
  *
@@ -469,9 +471,14 @@ class PipelineHealthActivity : AppCompatActivity() {
         // simply needs longer, not a stripped emergency fallback. The
         // reason label token `full_builder_timeout_8s` is retained
         // verbatim because Golden Tape still asserts it.
-        com.lifecyclebot.engine.PipelineHealthCollector.copyRequestedMs8398 = System.currentTimeMillis()
+        val request = pipelineCopy.attach { text, error ->
+            deliverReport6308(text, "full_builder", error)
+        }
+        if (request.startsBuilder) {
+            com.lifecyclebot.engine.PipelineHealthCollector.copyRequestedMs8398 = System.currentTimeMillis()
+        }
         bgHandler.postDelayed({
-            if (delivered.get() || destroyed) return@postDelayed
+            if (delivered.get() || destroyed || !pipelineCopy.latest(request)) return@postDelayed
             var fallback = try { buildEmergencyPipelineReport6308("full_builder_timeout_8s") } catch (_: Throwable) { "(emergency builder crashed — Main-thread ANR fallback)" }
             try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("UNIFIED_REPORT_WATCHDOG_FALLBACK_6308") } catch (_: Throwable) {}
             // V5.0.8398 — ship the full report built so far; its last line names the section that did not return.
@@ -484,19 +491,34 @@ class PipelineHealthActivity : AppCompatActivity() {
             deliverReport6308(fallback, "watchdog_fallback", "full_builder_timeout_8s")
         }, 20_000L)
 
-        Thread({
-            var text: String
-            var buildErr = ""
-            com.lifecyclebot.engine.PipelineHealthCollector.copyThreadStartedMs8398 = System.currentTimeMillis()
-            try {
-                text = com.lifecyclebot.engine.PipelineHealthCollector.pasteSafeSnapshot()
-                if (text.isBlank()) text = buildEmergencyPipelineReport6308("blank_full_dump")
-            } catch (t: Throwable) {
-                buildErr = t.javaClass.simpleName + ":" + (t.message?.take(80) ?: "")
-                text = buildEmergencyPipelineReport6308("full_builder_error_$buildErr")
+        if (!request.startsBuilder) {
+            Toast.makeText(this, "Using the pipeline report already in progress", Toast.LENGTH_SHORT).show()
+            return
+        }
+        try {
+            Thread({
+                var buildErr = ""
+                val text = try {
+                    com.lifecyclebot.engine.PipelineHealthCollector.copyThreadStartedMs8398 = System.currentTimeMillis()
+                    com.lifecyclebot.engine.PipelineHealthCollector.pasteSafeSnapshot().ifBlank {
+                        buildEmergencyPipelineReport6308("blank_full_dump")
+                    }
+                } catch (t: Throwable) {
+                    buildErr = t.javaClass.simpleName + ":" + (t.message?.take(80) ?: "")
+                    buildEmergencyPipelineReport6308("full_builder_error_$buildErr")
+                }
+                pipelineCopy.finish(request, text, buildErr)
+            }, "PipelineHealth-GenerateCopy-6308").apply { isDaemon = true }.start()
+        } catch (t: Throwable) {
+            // Release the slot even if the dedicated worker could not start.
+            pipelineCopy.abort(request)
+            val detail = t.javaClass.simpleName
+            bgHandler.post {
+                if (pipelineCopy.latest(request)) {
+                    deliverReport6308(buildEmergencyPipelineReport6308("worker_start_failed"), "worker_start_failed", detail)
+                }
             }
-            deliverReport6308(text, "full_builder", buildErr)
-        }, "PipelineHealth-GenerateCopy-6308").apply { isDaemon = true }.start()
+        }
     }
 
     private fun buildEmergencyPipelineReport6308(reason: String): String = try {

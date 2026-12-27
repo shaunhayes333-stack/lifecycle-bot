@@ -36,15 +36,9 @@ class JournalActivity : AppCompatActivity() {
 
     private var pollJob: Job? = null
 
-    // V5.9.330 OOM FIX: Paginate the trade list. Building thousands of Views
-    // at once (every 2s polling loop) causes OOM → process kill → START_STICKY
-    // → bot appears to "randomly start". Show only the most recent PAGE_SIZE
-    // trades; user can tap "Load More" to see older ones.
-    private val PAGE_SIZE = 30  // V5.9.1057: was 100 — 300 addView calls/poll caused 15s UI freeze
-    private var currentPage = 1          // number of pages currently visible (grows on "Load More")
-    private var lastRenderedTradeCount: Int = -1  // V5.9.1057: skip rebuild if count unchanged
-    private var cachedSellEntries = listOf<com.lifecyclebot.engine.TradeJournal.JournalEntry>()
-    @Volatile private var journalRefreshInFlight: Boolean = false
+    private var currentPage = 0
+    private var lastRenderedTradeCount = -1
+    private var visible = false
     private var lastRenderedStoreCount: Int = -1
     private var lastRenderedRev8015: Long = -2L
     private var lastRenderedNewest8015: String = ""
@@ -127,7 +121,6 @@ class JournalActivity : AppCompatActivity() {
         findViewById<View>(R.id.btnClearJournal).setOnClickListener { showClearConfirmDialog() }
         findViewById<View>(R.id.btnRestoreStats).setOnClickListener { showRestoreStatsDialog() }
 
-        startPolling()
         setupModeFilterTabs()
     }
 
@@ -160,8 +153,10 @@ class JournalActivity : AppCompatActivity() {
                 setTextColor(if (filter == currentModeFilter) AateUi.GREEN else AateUi.TEXT_SECONDARY)
                 setOnClickListener {
                     currentModeFilter = filter
-                    currentPage = 1  // V5.9.330: reset pagination on filter change
-                    lastRenderedTradeCount = -1  // V5.9.1057: force re-render on filter change
+                    currentPage = 0
+                    lastRenderedTradeCount = -1
+                    llJournalTrades.removeAllViews()
+                    reattachTabBar()
                     updateTabColors()
                     refreshTrades()
                 }
@@ -201,9 +196,16 @@ class JournalActivity : AppCompatActivity() {
         tvFilterPaper?.setTextColor(if (currentModeFilter == "paper") active else inactive)
     }
 
-    override fun onDestroy() {
+    override fun onStart() {
+        super.onStart()
+        visible = true
+        startPolling()
+    }
+
+    override fun onStop() {
+        visible = false
         pollJob?.cancel()
-        super.onDestroy()
+        super.onStop()
     }
 
     private fun startPolling() {
@@ -219,21 +221,22 @@ class JournalActivity : AppCompatActivity() {
                         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                             com.lifecyclebot.engine.TradeHistoryStore.getTotalTradeCount()
                         }
-                    } catch (_: Throwable) { -1 }
+                    } catch (cancel: kotlinx.coroutines.CancellationException) {
+                        throw cancel
+                    } catch (_: Exception) { -1 }
                     // V5.0.8015 — the store's revision moves on every journal change; its row count stops moving
                     // once the in-memory cap is reached, which froze the screen.
                     val rev8015 = try { com.lifecyclebot.engine.TradeHistoryStore.journalRevision7343() } catch (_: Throwable) { -1L }
-                    val revUnchanged8015 = rev8015 == lastRenderedRev8015
-                    lastRenderedRev8015 = rev8015
-                    if (revUnchanged8015 && storeSize == lastRenderedStoreCount && currentModeFilter == lastRenderedFilter && lastRenderedTradeCount >= 0) {
+                    val mode = currentModeFilter
+                    if (JournalWindow.reusable(rev8015, lastRenderedRev8015, storeSize, lastRenderedStoreCount,
+                            mode, lastRenderedFilter) && lastRenderedTradeCount >= 0) {
                         delay(10_000)
                         continue
                     }
                     val tokens = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                         getTokensSnapshot()
                     }
-                    // buildJournal renders on the main thread (required for View ops)
-                    refreshTradesWithTokens(tokens, storeSize)
+                    buildJournal(tokens, storeSize, rev8015, mode)
                     // V5.9.658 — operator triage: user reports Journal screen
                     // shows 0 trades but bot is clearly trading (875 24h
                     // trades, 15 open positions). The previous catch
@@ -248,7 +251,10 @@ class JournalActivity : AppCompatActivity() {
                         "JournalActivity",
                         "📓 JOURNAL_POLL #${++pollCount} ok | tokens=${tokens.size} | storeTrades=$storeSize | filter=${currentModeFilter ?: "ALL"}",
                     )
+                } catch (cancel: kotlinx.coroutines.CancellationException) {
+                    throw cancel
                 } catch (e: Exception) {
+                    lastRenderedTradeCount = -1
                     // V5.9.658 — was: catch (_: Exception) {} (silent).
                     // If buildJournal/Render throws, log it with the class
                     // and message so the bug is diagnosable instead of
@@ -384,156 +390,102 @@ class JournalActivity : AppCompatActivity() {
     }
 
     private fun refreshTrades() {
-        try {
-            buildJournal(getTokensSnapshot())
-        } catch (e: Exception) {
-            // V5.9.658 — was silent. Log loudly so we know whether the
-            // pristine-XML-layout state is from buildJournal crashing or
-            // from the polling loop never firing.
-            com.lifecyclebot.engine.ErrorLogger.error(
-                "JournalActivity",
-                "📓 refreshTrades EXCEPTION cls=${e.javaClass.simpleName} msg=${e.message}",
-                e,
-            )
-            showEmptyJournal()
-        }
+        lastRenderedTradeCount = -1
+        if (visible) startPolling()
     }
 
-    /** V5.9.330: Called from IO-prefetched polling path with pre-fetched tokens. */
-    private fun refreshTradesWithTokens(tokens: Map<String, TokenState>, knownStoreCount: Int = -1) {
-        try {
-            buildJournal(tokens, knownStoreCount)
-        } catch (e: Exception) {
-            // V5.9.658 — see refreshTrades comment.
-            com.lifecyclebot.engine.ErrorLogger.error(
-                "JournalActivity",
-                "📓 refreshTradesWithTokens EXCEPTION cls=${e.javaClass.simpleName} msg=${e.message}",
-                e,
-            )
-            showEmptyJournal()
-        }
-    }
-
-    private fun buildJournal(tokens: Map<String, TokenState>, knownStoreCount: Int = -1) {
-        // V5.0.3869 — UI must not copy the full in-memory journal on refresh.
-        // instead of going through TradeJournal.buildJournal(tokens).
-        //
-        // Root cause of blank journal: TradeJournal.buildJournal(tokens) had two
-        // data sources: (1) in-memory token.trades (empty when bot is stopped because
-        // status.tokens is cleared on stopBot) and (2) TradeHistoryStore bounded snapshots.
-        // When the bot is stopped and the process was freshly started, the in-memory
-        // token map is empty AND TradeHistoryStore may not have loaded from SQLite yet
-        // (init called async in fix 1). The TradeJournal path also depended on the
-        // tokens snapshot for symbol lookup, adding another failure point.
-        //
-        // New path: read getAllTrades() directly on IO thread, map Trade→JournalEntry
-        // inline (same field mapping TradeJournal.buildJournal uses), sort descending.
-        // This works whether bot is running, stopped, or never started.
-        if (journalRefreshInFlight) return
-        journalRefreshInFlight = true
-        lifecycleScope.launch {
-            try {
-                val allEntries = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                    // V5.9.1079 — In-memory list is the source of truth while the
-                    // bot is running. recordTrade() populates it synchronously,
-                    // but insertTradeAsync() flushes to SQLite via the IO
-                    // HandlerThread — there is a wall-clock window where 198
-                    // TRADEJRNL_REC counter increments have happened but the
-                    // SQLite rows have not yet been committed. Reading from
-                    // disk first in that window returns 0 even though the
-                    // trades are live in memory (the V5.9.1078 snapshot symptom).
-                    // Read in-memory first; fall back to SQLite only when memory
-                    // is empty (bot stopped / fresh open before init() finished).
-                    val rawTrades = run {
-                        // V5.0.4497 — lifecycle journal visibility. Trade Journal must
-                        // show BUY + SELL + PARTIAL rows. getRecentValidTrades() is a
-                        // close-row helper, so using it here hid all BUY entries while
-                        // the bot was running. Read the full valid in-memory ledger and
-                        // fall back to SQLite only when memory is empty.
-                        val mem = com.lifecyclebot.engine.TradeHistoryStore.getAllValidTradesSnapshot(5_000)
-                        if (mem.isNotEmpty()) mem
-                        else com.lifecyclebot.engine.TradeHistoryStore.getAllTradesFromDb()
-                    }
-                    // Also merge any in-memory token trades not yet persisted (running bot)
-                    val tokenTrades = mutableListOf<com.lifecyclebot.data.Trade>()
-                    try {
-                        val seenKeys = rawTrades.map { "${it.ts}_${it.mint}_${it.side}" }.toHashSet()
-                        tokens.values.forEach { ts ->
-                            ts.trades.forEach { t ->
-                                val k = "${t.ts}_${t.mint}_${t.side}"
-                                if (k !in seenKeys) tokenTrades.add(t)
-                            }
-                        }
-                    } catch (_: Throwable) {}
-                    (rawTrades + tokenTrades)
-                        .filter { com.lifecyclebot.engine.TradeHistoryStore.isValidAccountingTrade(it) }
-                        .sortedByDescending { it.ts }
-                        .map { t ->
-                            com.lifecyclebot.engine.TradeJournal.JournalEntry(
-                                ts              = t.ts,
-                                symbol          = tokens.values.find { it.mint == t.mint }?.symbol
-                                                    ?: t.mint.take(8),
-                                mint            = t.mint,
-                                side            = t.side,
-                                entryPrice      = t.entryPriceSnapshot.takeIf { it > 0.0 } ?: if (!isSellLike(t.side)) t.price else 0.0,
-                                exitPrice       = if (isSellLike(t.side)) t.price else 0.0,
-                                solAmount       = t.sol,
-                                pnlSol          = t.pnlSol,
-                                pnlPct          = t.pnlPct,
-                                reason          = t.reason,
-                                mode            = t.mode,
-                                score           = t.score,
-                                durationMins    = 0.0,
-                                phase           = "",
-                                tradingMode     = t.tradingMode,
-                                tradingModeEmoji = t.tradingModeEmoji,
-                                feeSol          = t.feeSol,
-                                netPnlSol       = t.netPnlSol,
-                                proofState      = t.proofState,
-                                positionId      = t.positionId,
-                                entryTsMs       = t.entryTsMs,
-                                entryMcapUsd    = t.entryMcapUsd,
-                                entryQtyToken   = t.entryQtyToken,
-                                entryCostSol    = t.entryCostSol,
-                                entryDecimals   = t.entryDecimals,
-                                soldQtyToken    = t.soldQtyToken,
-                                remainingQtyToken = t.remainingQtyToken,
-                                entryPriceSource = t.entryPriceSource,
-                                entryPoolAddress = t.entryPoolAddress,
-                            )
-                        }
-                }
-                val validEntries = allEntries.filter { isValidJournalAccounting(it) }
-                val filtered = when (currentModeFilter) {
-                    "live"  -> validEntries.filter { it.mode.equals("live",  ignoreCase = true) }
-                    "paper" -> validEntries.filter { it.mode.equals("paper", ignoreCase = true) }
-                    else    -> validEntries
-                }
-                // V5.0.4497 — re-render on lifecycle row count, not sell-only count.
-                // BUY rows arriving between sells must show up immediately.
-                val lifecycleRowCount = filtered.size
-                val newest8015 = filtered.firstOrNull()?.let { "${it.ts}|${it.side}|${it.mint}" }.orEmpty()
-                if (lifecycleRowCount == lastRenderedTradeCount && lastRenderedTradeCount >= 0 && newest8015 == lastRenderedNewest8015) return@launch
-                lastRenderedNewest8015 = newest8015
-                val stats = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                    journal.getStatsFiltered(filtered)
-                }
-                if (isActive) {
-                    lastRenderedTradeCount = lifecycleRowCount
-                    lastRenderedStoreCount = if (knownStoreCount >= 0) knownStoreCount else try { com.lifecyclebot.engine.TradeHistoryStore.getTotalTradeCount() } catch (_: Throwable) { lifecycleRowCount }
-                    lastRenderedFilter = currentModeFilter
-                    renderJournalBody(filtered, stats)
-                }
-            } catch (e: Exception) {
-                com.lifecyclebot.engine.ErrorLogger.error(
-                    "JournalActivity",
-                    "📓 buildJournal EXCEPTION cls=${e.javaClass.simpleName} msg=${e.message}", e
-                )
-                if (isActive) showEmptyJournal()
-            } finally {
-                journalRefreshInFlight = false
+    // A filter change or onStop cancels the caller, including its suspended read.
+    // Only a completed render consumes the revision, even if just an older receipt changed.
+    private suspend fun buildJournal(tokens: Map<String, TokenState>, knownStoreCount: Int, revision: Long, mode: String?) {
+        val (filtered, stats) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            // V5.9.1079 — In-memory list is the source of truth while the
+            // bot is running. recordTrade() populates it synchronously,
+            // but insertTradeAsync() flushes to SQLite via the IO
+            // HandlerThread — there is a wall-clock window where 198
+            // TRADEJRNL_REC counter increments have happened but the
+            // SQLite rows have not yet been committed. Reading from
+            // disk first in that window returns 0 even though the
+            // trades are live in memory (the V5.9.1078 snapshot symptom).
+            // Read in-memory first; fall back to SQLite only when memory
+            // is empty (bot stopped / fresh open before init() finished).
+            val rawTrades = run {
+                // V5.0.4497 — lifecycle journal visibility. Trade Journal must
+                // show BUY + SELL + PARTIAL rows. getRecentValidTrades() is a
+                // close-row helper, so using it here hid all BUY entries while
+                // the bot was running. Read the full valid in-memory ledger and
+                // fall back to SQLite only when memory is empty.
+                val mem = com.lifecyclebot.engine.TradeHistoryStore.getAllValidTradesSnapshot(5_000)
+                if (mem.isNotEmpty()) mem
+                else com.lifecyclebot.engine.TradeHistoryStore.getAllTradesFromDb()
             }
+            // Also merge any in-memory token trades not yet persisted (running bot)
+            val tokenTrades = mutableListOf<com.lifecyclebot.data.Trade>()
+            try {
+                fun key(t: Trade) = JournalRowKey(t.mode.lowercase(Locale.ROOT), t.mint, t.positionId, t.side, t.ts, t.sig)
+                val seenKeys = rawTrades.mapTo(HashSet()) { key(it) }
+                tokens.values.forEach { ts ->
+                    ts.trades.forEach { t ->
+                        if (com.lifecyclebot.engine.TradeHistoryStore.isValidAccountingTrade(t) && seenKeys.add(key(t))) {
+                            tokenTrades.add(t)
+                        }
+                    }
+                }
+            } catch (_: Throwable) {}
+            val symbols = HashMap<String, String>()
+            for (token in tokens.values) if (token.mint !in symbols) symbols[token.mint] = token.symbol
+            val allEntries = (rawTrades + tokenTrades)
+                .filter { com.lifecyclebot.engine.TradeHistoryStore.isValidAccountingTrade(it) }
+                .sortedByDescending { it.ts }
+                .map { t ->
+                    com.lifecyclebot.engine.TradeJournal.JournalEntry(
+                        ts              = t.ts,
+                        symbol          = symbols[t.mint]
+                                            ?: t.mint.take(8),
+                        mint            = t.mint,
+                        side            = t.side,
+                        entryPrice      = t.entryPriceSnapshot.takeIf { it > 0.0 } ?: if (!isSellLike(t.side)) t.price else 0.0,
+                        exitPrice       = if (isSellLike(t.side)) t.price else 0.0,
+                        solAmount       = t.sol,
+                        pnlSol          = t.pnlSol,
+                        pnlPct          = t.pnlPct,
+                        reason          = t.reason,
+                        mode            = t.mode,
+                        score           = t.score,
+                        durationMins    = 0.0,
+                        phase           = "",
+                        tradingMode     = t.tradingMode,
+                        tradingModeEmoji = t.tradingModeEmoji,
+                        feeSol          = t.feeSol,
+                        netPnlSol       = t.netPnlSol,
+                        proofState      = t.proofState,
+                        positionId      = t.positionId,
+                        entryTsMs       = t.entryTsMs,
+                        entryMcapUsd    = t.entryMcapUsd,
+                        entryQtyToken   = t.entryQtyToken,
+                        entryCostSol    = t.entryCostSol,
+                        entryDecimals   = t.entryDecimals,
+                        soldQtyToken    = t.soldQtyToken,
+                        remainingQtyToken = t.remainingQtyToken,
+                        entryPriceSource = t.entryPriceSource,
+                        entryPoolAddress = t.entryPoolAddress,
+                    )
+                }
+            val validEntries = allEntries.filter { isValidJournalAccounting(it) }
+            val rows = if (mode == null) validEntries else validEntries.filter { it.mode.equals(mode, true) }
+            rows to journal.getStatsFiltered(rows)
         }
+        val lifecycleRowCount = filtered.size
+        val newest8015 = filtered.firstOrNull()?.let { "${it.ts}|${it.side}|${it.mint}" }.orEmpty()
+        if (lifecycleRowCount == lastRenderedTradeCount && newest8015 == lastRenderedNewest8015 &&
+            JournalWindow.reusable(revision, lastRenderedRev8015, knownStoreCount, lastRenderedStoreCount,
+                mode, lastRenderedFilter)) return
+
+        renderJournalBody(filtered, stats)
+        lastRenderedTradeCount = lifecycleRowCount
+        lastRenderedStoreCount = knownStoreCount
+        lastRenderedFilter = mode
+        lastRenderedNewest8015 = newest8015
+        lastRenderedRev8015 = revision
     }
 
     private fun isPartialSell(side: String): Boolean = side.equals("PARTIAL_SELL", ignoreCase = true)
@@ -651,22 +603,35 @@ class JournalActivity : AppCompatActivity() {
         tvJournalCount.text = terminal8015.size.toString()
         tvJournalAvgWin.text = if (wins8015.isNotEmpty()) "%+.1f%%".format(wins8015.average()) else "0.0%"
 
-        llJournalTrades.removeAllViews()
-        reattachTabBar()  // V5.9.264: keep the filter tabs visible across refreshes
+        renderPage(entries, currentPage)
+    }
 
+    private fun renderPage(entries: List<TradeJournal.JournalEntry>, requested: Int) {
+        llJournalTrades.removeAllViews()
+        reattachTabBar()
+        val page = JournalWindow.of(entries.size, requested)
+        currentPage = page.index
         if (entries.isEmpty()) {
             showEmptyTradeList()
             return
         }
 
-        // V5.9.330 OOM FIX: Only render up to (PAGE_SIZE * currentPage) most-recent
-        // trades. "Load More" button below list bumps currentPage by 1.
-        // Building 5000+ Views on the main thread every 2s caused OOM crashes.
-        cachedSellEntries = entries
-        // V5.9.701 — takeLast was showing OLDEST trades (tail of descending list).
-        // V5.0.4497 — page lifecycle rows, not sell-only rows.
-        val pagedEntries = entries.take(PAGE_SIZE * currentPage)
-
+        fun navigation(label: String, target: Int) {
+            llJournalTrades.addView(TextView(this).apply {
+                text = label
+                textSize = 13f
+                setTextColor(buyBlue)
+                setPadding(dp(16), dp(14), dp(16), dp(14))
+                gravity = Gravity.CENTER
+                setOnClickListener {
+                    if (parent == null) return@setOnClickListener
+                    renderPage(entries, target)
+                    (llJournalTrades.parent as? android.widget.ScrollView)?.scrollTo(0, 0)
+                }
+            })
+        }
+        if (page.start > 0) navigation("Newer journal rows (${page.start})", page.index - 1)
+        val pagedEntries = entries.subList(page.start, page.end)
         pagedEntries.forEach { entry ->
             val isBuyRow = entry.side.equals("BUY", ignoreCase = true)
             val outcome = if (isBuyRow) TradeOutcome.SCRATCH else classifyOutcome(entry.pnlPct)
@@ -788,42 +753,7 @@ class JournalActivity : AppCompatActivity() {
             })
         }
 
-        // V5.9.330: "Load More" button — shows if there are older trades beyond current page
-        val totalShowing = PAGE_SIZE * currentPage
-        if (cachedSellEntries.size > totalShowing) {
-            val loadMoreBtn = TextView(this).apply {
-                text = "⬆️  Load ${minOf(PAGE_SIZE, cachedSellEntries.size - totalShowing)} older journal rows  (${cachedSellEntries.size - totalShowing} remaining)"
-                textSize = 13f
-                setPadding(dp(16), dp(14), dp(16), dp(14))
-                setTextColor(0xFF60A5FA.toInt())
-                gravity = android.view.Gravity.CENTER
-                typeface = Typeface.DEFAULT_BOLD
-                setBackgroundColor(AateUi.SURFACE_3)
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                ).also { it.topMargin = dp(8) }
-                setOnClickListener {
-                    currentPage++
-                    lastRenderedTradeCount = -1
-                    refreshTrades()
-                }
-            }
-            llJournalTrades.addView(loadMoreBtn)
-        } else if (cachedSellEntries.size > PAGE_SIZE) {
-            // All trades loaded — show count label
-            llJournalTrades.addView(TextView(this).apply {
-                text = "— all ${cachedSellEntries.size} journal rows loaded —"
-                textSize = 11f
-                setPadding(dp(16), dp(10), dp(16), dp(10))
-                setTextColor(muted)
-                gravity = android.view.Gravity.CENTER
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                )
-            })
-        }
+        if (page.end < entries.size) navigation("Older journal rows (${entries.size - page.end})", page.index + 1)
     }
 
     private fun showClearConfirmDialog() {

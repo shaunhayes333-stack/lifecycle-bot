@@ -137,13 +137,15 @@ def run(deps, wd, parent):
  object LaunchFacts8840 {fun needsCreateRecovery9310(m:String)=false;fun recoveredCreate9289(m:String,c:String,s:String,t:Long){}}
  object ChainConfirm8950 {fun rerun8957(m:String,t:Long,g:Long){}}
  object StoredBirth8418 {fun statusLine8418()=""}
- object CanonicalTokenBirthTime7440 {fun statusLine9515()=""}   // V5.0.9712: the 5.0.9572 hydrator's status line names the birth owner; the parent never did
+ object CanonicalTokenBirthTime7440 {
+    var ages = mapOf<String, Long>()
+    fun launchAgeMs7767(ts:com.lifecyclebot.data.TokenState, nowMs:Long):Long? = ages[ts.mint]
+    fun statusLine9515()=""
+ }   // V5.0.9712: the 5.0.9572 hydrator's status line names the birth owner; the parent never did
  object AdmissionBirth8144 {var published=0;fun existenceFloorMs8417(m:String):Long?=null;fun epochMs8144(t:Long)=t;fun notePumpCoinRecord8144(m:String,t:Long){};fun noteHistoryFloor8144(m:String,t:Long){};fun noteOldestSignature8144(m:String,t:Long){published++}}
  object MarketEvidence8346 {fun noteWalkSkippedKnown8346(){}}
  object LaunchBirth8169 {class Birth(val birthMs:Long);fun launchBirth8169(m:String,t:Long):Birth?=null}
  object InputLanded9411 {const val BIRTH_9411="b";fun landed9411(m:String,k:String){}}
- object ChartDirection9607 {fun launchHour9744(ts:com.lifecyclebot.data.TokenState,t:Long)=false}   // V5.0.9773: signing asks a launch's buyers only in its launch hour
- object ChartTurn9727 {fun refused(m:String,r:String?,t:Long){}}   // V5.0.9773: a launch waiting for its buyers is parked for them
  ''' + 'object TokenFacts {\n' + truth('TokenFacts', '    fun poolVaultUnderActiveCurve9628(source:', '    private const val CURVE_OWNS_DEPTH_MAX_AGE_MS_9628') + '}\nobject OnChainDepth8038 {\n' + truth('OnChainDepth8038', '    data class Read(', '    private val vaultsOf') + '}\n')
     K('Diagnostics.kt','''package com.lifecyclebot.engine.truth
  object CoinGrades9286 {
@@ -161,6 +163,87 @@ def run(deps, wd, parent):
     K('StubCortex.kt','''package com.lifecyclebot.engine.cortex
  object LaneCheatSheet8323 { fun mcapMin8323(s:String)=0.0;fun mcapMax8323(s:String)=1e9 }
  ''')
+    if not parent:
+        # Compile the real caller and its nested trade type together. The
+        # standalone witness tests cannot catch Kotlin resolution at the caller.
+        service = (eng / "BotService.kt").read_text()
+        begin = service.index("    private fun ownTradesDeny9774(")
+        end = service.index("    private fun dispatchProtectiveExit7176(", begin)
+        K("OwnTradeWitness9774.kt", (eng / "sell/OwnTradeWitness9774.kt").read_text())
+        K("TradeInput.kt", """package com.lifecyclebot.engine.truth
+object TradeTape8100 {
+    data class Print(val atMs: Long, val priceSol: Double, val priceOnly: Boolean)
+    var rows = emptyList<Print>()
+    fun observedPrints8287(mint: String, now: Long, window: Long) = rows
+}
+""")
+        K("WitnessCaller.kt", """package com.lifecyclebot.engine
+import com.lifecyclebot.data.TokenState
+import com.lifecyclebot.engine.truth.TradeTape8100
+import com.lifecyclebot.engine.truth.TradeTape8100.Print
+import org.junit.Assert.*
+import org.junit.Test
+class WitnessCallerTest {
+    private object ForensicLogger { fun lifecycle(tag: String, details: String) {} }
+    private class Entry(val entryTime: Long, val entryPrice: Double)
+    private val TokenState.position get() = Entry(100000L, 1.0)
+""" + service[begin:end] + """
+    @Test fun onlyExecutedTradesEnterTheWitness() {
+        val token = TokenState("offline")
+        val entry = Print(99000L, 1.0, false)
+        val recent = Print(139000L, 1.1, false)
+        try {
+            TradeTape8100.rows = listOf(entry, recent.copy(priceOnly = true))
+            assertFalse(ownTradesDeny9774(token, 0.01, 140000L))
+            TradeTape8100.rows = listOf(entry, recent)
+            assertTrue(ownTradesDeny9774(token, 0.01, 140000L))
+            assertFalse(ownTradesDeny9774(token, 0.95, 140000L))
+            assertFalse(ownTradesDeny9774(token, 0.01, 160000L))
+        } finally { TradeTape8100.rows = emptyList() }
+    }
+}
+""")
+        # Exercise the production age predicate and buyer check. The birth store
+        # and downstream chart worker are fixtures. No network or Android service.
+        hour = truth("ChartDirection9607", "    private const val LAUNCH_HOUR_MS_9744 =", "\n")
+        age = truth("ChartDirection9607", "    internal fun launchHour9744(", "    /** V5.0.9764")
+        K("LaunchScope.kt", '''package com.lifecyclebot.engine.truth
+import com.lifecyclebot.data.TokenState
+import org.junit.Assert.*
+import org.junit.Test
+
+object ChartDirection9607 {
+''' + hour + '\n' + age + '''
+}
+object ChartTurn9727 {
+    val calls = mutableListOf<Triple<String, String?, Long>>()
+    fun refused(mint: String, reason: String?, nowMs: Long) {
+        calls.add(Triple(mint, reason, nowMs))
+    }
+}
+class LaunchScopeTest {
+    @Test fun buyerWaitReportsItsExactMintReasonAndTime() {
+        val coin = TokenState("discovery-fixture-pump", lastMcap = 4097.0)
+        val now = 4000000L
+        val why = "ENTRY_ZONE_BUYER_EVIDENCE_UNAVAILABLE"
+        ChartTurn9727.calls.clear()
+        try {
+            CanonicalTokenBirthTime7440.ages = mapOf(coin.mint to 3600000L)
+            assertTrue(ChartDirection9607.launchHour9744(coin, now))
+            assertEquals(why, EntryZone9627.beforeSigning(coin, now))
+            assertEquals(listOf(Triple(coin.mint, why, now)), ChartTurn9727.calls)
+            CanonicalTokenBirthTime7440.ages = mapOf(coin.mint to 3600001L)
+            assertFalse(ChartDirection9607.launchHour9744(coin, now))
+            assertEquals("ENTRY_ZONE_PUMP_LAUNCH_BELOW_FLOOR_9673",
+                         EntryZone9627.beforeSigning(coin.copy(lastMcap = 1999.0), now))
+            assertEquals(1, ChartTurn9727.calls.size)
+        } finally {
+            ChartTurn9727.calls.clear()
+            CanonicalTokenBirthTime7440.ages = emptyMap()
+        }
+    }
+}
+''')
     K('Pair.kt','''package com.lifecyclebot.engine
  import com.lifecyclebot.engine.truth.*
  import com.lifecyclebot.network.*
@@ -198,7 +281,8 @@ def run(deps, wd, parent):
         *([str(test / (n + ".kt")) for n in tests] if not parent else []),
     ], check=True)
     for names in [["com.lifecyclebot.engine.PairKt"]] + (
-        [["org.junit.runner.JUnitCore", *["com.lifecyclebot.engine." + n for n in tests]]] if not parent else []
+        [["org.junit.runner.JUnitCore", *["com.lifecyclebot.engine." + n for n in tests],
+          "com.lifecyclebot.engine.truth.LaunchScopeTest", "com.lifecyclebot.engine.WitnessCallerTest"]] if not parent else []
     ):
         result = sp.run(["java", "-cp", str(wd / "run.jar") + os.pathsep + cp, *names],
                         cwd=app, text=True, stdout=sp.PIPE)

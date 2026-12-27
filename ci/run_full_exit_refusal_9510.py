@@ -104,13 +104,17 @@ def main():
     sale_noted = '            com.lifecyclebot.engine.sell.SellExecutionLocks.noteSale9730(ts.mint, lease)\n'
     assert authority.count(sale_noted) == 1 and authority.count(lease_taken + sale_noted) == 1, 'The sale note moved'
     authority = authority.replace(sale_noted, '', 1)
-    # 5.0.9773 (R245): a stop CoinExit9452 owns, its own or the latched scheduler stop it hands on, is held by no other exit's
-    # hold. The ownership test is the only change; pinned once in its exact place, everything else and its order stay frozen.
-    owned_stop = ("        // V5.0.9773 — a stop CoinExit9452 owns (its own, or the latched scheduler stop it hands on) is held by no other exit's hold below.\n"
-                  '        val own9452 = try { CoinExit9452.stopOwned9773(ts, reason) } catch (_: Throwable) { CoinExit9452.ownReason9452(reason) }\n')
-    historical_owner = '        val own9452 = CoinExit9452.ownReason9452(reason)\n'
-    assert authority.count(owned_stop) == 1, 'The 9773 owned-stop test moved'
-    authority = authority.replace(owned_stop, historical_owner, 1)
+    # The 9773 scheduler stop now shares CoinExit ownership. Verify the exact
+    # latch, lot checks and caller before comparing the rest to frozen 9509.
+    ownership = cut(read('CoinExit9452.kt'), '    private const val LATCHED_STOP_REASON',
+                    '    /** Executor.requestSellCore7948 / doSell: non-null')
+    assert hashlib.sha256(ownership.encode()).hexdigest() == (
+        '8cafa73ce5d03bab5ced8e9c20e0954509731fa19da282b0417f2ca969e18834'
+    ), 'Stop owner or latch proof changed'
+    owned = ('        // V5.0.9773 — a stop CoinExit9452 owns (its own, or the latched scheduler stop it hands on) is held by no other exit\'s hold below.\n'
+             '        val own9452 = try { CoinExit9452.stopOwned9773(ts, reason) } catch (_: Throwable) { CoinExit9452.ownReason9452(reason) }\n')
+    assert authority.count(owned) == 1, 'The scheduler stop handoff changed'
+    authority = authority.replace(owned, '        val own9452 = CoinExit9452.ownReason9452(reason)\n', 1)
     assert hashlib.sha256(authority.encode()).hexdigest() == REQUEST_CORE_9509_SHA256, 'Request authority/order changed'
     for name in ['FullExitRefusal9510.kt', 'RungRefusal9134.kt']:
         put(name[:-3], read(name))
@@ -354,7 +358,8 @@ class FullDoorRouting9510Test {
     compile_run = subprocess.run(command + list(map(str, generated)), text=True, capture_output=True)
     (out / 'compile.log').write_text(compile_run.stdout + compile_run.stderr)
     evidence = {'scope': __doc__, 'parent_commit': 'ba6a3c9c465f0e5d62819aa067b30e08d228eced',
-                'source_sha256': hashes, 'canonical_guard_unchanged': True, 'request_authority_unchanged': True,
+                'source_sha256': hashes, 'canonical_guard_unchanged': True, 'remaining_request_order_unchanged': True,
+                'reviewed_stop_handoff': '9773 exact latch and canonical lot predicate',
                 'request_core_lines_before': 443, 'request_core_lines_after': len(body.splitlines()),
                 'compile_exit': compile_run.returncode}
     if compile_run.returncode:
