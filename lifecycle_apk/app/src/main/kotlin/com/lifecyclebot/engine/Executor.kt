@@ -5677,53 +5677,27 @@ class Executor(
             try { com.lifecyclebot.engine.truth.BigHolderWatch9445.noteSale(tradeWithMint.mint, tradeWithMint.entryTsMs, tradeWithMint.pnlPct,
                 tradeWithMint.side.equals("SELL", true)) } catch (_: Throwable) {}   // V5.0.9445 — coins the opened holder rule passed, graded apart
         }
-        // V5.0.6337 — DECIMAL SKEW RETRO-BACKFILL AT SELL WRITE.
-        //
-        // 6311's wallet-verified backfill only fires on promoteVerifiedLiveBuy,
-        // which requires the wallet to sync 15-45s after the BUY confirms. For
-        // fast RAPID_CATASTROPHE_STOP sells (see vTKXhk: BUY 02:08:34 → SELL
-        // 02:08:56, 22s later) the wallet verify hadn't landed yet, so the BUY
-        // row kept its pre-verify heuristic qty and the SELL row shipped with
-        // the true wallet qty — giving the operator's QTY_DECIMAL_SKEW_6309
-        // audit rows like BUY=8686 vs SELL=43.11 (200× ratio).
-        //
-        // Retro-fix at SELL time: when we now have both the buy row and the
-        // sell qty in front of us, if they disagree by >10× and we hold a
-        // wallet-verified decimals, run the same backfill retroactively so the
-        // trainer / dashboard / LearningEligibility never see the skewed row.
+        // An exit quantity may be a partial or the last remainder. Never write it into the BUY.
+        // Use the original identity before journal fallbacks can supply another opening clock.
         try {
-            val isSellSide =
-                tradeWithMint.side.equals("SELL", true) ||
-                tradeWithMint.side.equals("PARTIAL_SELL", true)
-            val sellQty = if (isSellSide) {
-                if (tradeWithMint.soldQtyToken > 0.0) tradeWithMint.soldQtyToken
-                else tradeWithMint.entryQtyToken
-            } else 0.0
-            if (isSellSide && sellQty > 0.0) {
-                val mint = tradeWithMint.mint.ifBlank { ts.mint }
-                val walletDecimals = walletDecimalsByMint6311[mint]?.takeIf { it >= 0 }
-                    ?: ts.tokenMap.decimals?.takeIf { it >= 0 }
-                    ?: -1
-                if (walletDecimals >= 0) {
-                    // Ask the store what the last BUY qty was for this mint.
-                    val lastBuyQty = try {
-                        TradeHistoryStore.getLastBuyQtyForMint(mint)
-                    } catch (_: Throwable) { -1.0 }
-                    if (lastBuyQty > 0.0) {
-                        val ratio = maxOf(lastBuyQty, sellQty) / minOf(lastBuyQty, sellQty)
-                        if (ratio > 10.0) {
+            if (EntryQuantityRepair.terminal(trade) && trade.mint == ts.mint) {
+                val buy = TradeHistoryStore.getLatestBuyByMintSnapshot()[trade.mint]
+                if (buy != null && EntryQuantityRepair.eligible(trade, buy)) {
+                    val lot = com.lifecyclebot.engine.truth.FillLotLedger6386.entryForSignature(
+                        "AATE_PRIMARY_WALLET", buy.mint, buy.sig)
+                    if (lot != null) {
+                        val quantity = EntryQuantityRepair.verifiedQuantity(trade, buy, lot)
+                        if (quantity != null) {
                             val backfilled = TradeHistoryStore.backfillLastBuyEntryQty6311(
-                                mint = mint,
-                                walletVerifiedQty = sellQty,
-                                walletDecimals = walletDecimals,
+                                mint = buy.mint, walletVerifiedQty = quantity, walletDecimals = lot.decimals.count,
+                                expectedSignature9508 = buy.sig, expectedPositionId9508 = buy.positionId,
                             )
-                            try {
-                                PipelineHealthCollector.labelInc("BUY_QTY_BACKFILL_ON_SELL_WRITE_6337")
-                                ForensicLogger.lifecycle(
-                                    "BUY_QTY_BACKFILL_ON_SELL_WRITE_6337",
-                                    "mint=${mint.take(10)} sym=${ts.symbol} buyQtyStale=${lastBuyQty.fmt(4)} sellQtyTruth=${sellQty.fmt(4)} ratio=${ratio.fmt(1)}× decimals=$walletDecimals backfilledRows=$backfilled reason=fast_sell_before_promote_verify",
-                                )
-                            } catch (_: Throwable) {}
+                            PipelineHealthCollector.labelInc("BUY_QTY_BACKFILL_ON_SELL_WRITE_6337")
+                            ForensicLogger.lifecycle(
+                                "BUY_QTY_BACKFILL_ON_SELL_WRITE_6337",
+                                "mint=${buy.mint} positionId=${buy.positionId} recorded=${buy.entryQtyToken} " +
+                                    "verifiedEntry=$quantity backfilledRows=$backfilled source=ENTRY_FILL_6386",
+                            )
                         }
                     }
                 }

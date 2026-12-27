@@ -89,13 +89,26 @@ object LaunchTraded9726 {
     }
 
     fun launched(mint: String, tradedAtBirth: Boolean, nowMs: Long) {
-        if (synchronized(seen) { seen.put(mint, true) } != null) return
-        if (tradedAtBirth) return
-        com.lifecyclebot.engine.truth.HeardClock9075.let { c ->
+        if (!tradedAtBirth) com.lifecyclebot.engine.truth.HeardClock9075.let { c ->
             if (c.untradedLaunch9726 == null) { c.untradedLaunch9726 = ::untraded; c.launchExpired9726 = ::expired }
         }
-        if (waiting.size >= CAP) waiting.keys.take(CAP / 10).forEach { waiting.remove(it) }
-        waiting.putIfAbsent(mint, nowMs)
+        // Serialize wait publication with the first trade, but keep bulk eviction off the trade monitor.
+        while (true) {
+            synchronized(seen) {
+                if (tradedAtBirth || waiting.size < CAP) {
+                    if (seen.put(mint, true) == null && !tradedAtBirth) waiting.putIfAbsent(mint, nowMs)
+                    return
+                }
+                if (seen.containsKey(mint)) return
+            }
+            synchronized(waiting) {
+                if (waiting.size >= CAP) {
+                    val keys = waiting.keys.iterator()
+                    repeat(CAP / 10) { if (keys.hasNext()) waiting.remove(keys.next()) }
+                }
+            }
+            // Recheck seen after eviction in case a trade arrived during the trim.
+        }
     }
 
     fun traded(mint: String, nowMs: Long) {

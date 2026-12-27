@@ -116,6 +116,10 @@ object FillLotLedger6386 {
             .sortedBy { it.value.timestamp }
             .map { it.value }
 
+    /** The immutable opening quantity survives FIFO consumption. Never sum adjacent lots here. */
+    internal fun entryForSignature(wallet: String, mint: String, signature: String): FillLot6386? =
+        lots[LotIndex(wallet, mint, signature)]
+
     fun remainingRaw(walletAddress: String, mintAddress: String, signature: String): RawTokenAmount =
         remaining[LotIndex(walletAddress, mintAddress, signature)] ?: RawTokenAmount.ZERO
 

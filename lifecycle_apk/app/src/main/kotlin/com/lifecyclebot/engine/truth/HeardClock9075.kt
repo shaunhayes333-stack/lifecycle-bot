@@ -610,6 +610,7 @@ object HeardClock9075 {
         nudges9079.set(0L); firstNudges9533.set(0L); retryNudges9533.set(0L)
         fullPassNudges9533.set(0L); noFullPassNudges9533.set(0L); noSlotReleased9644.set(0L); nudge9079 = null; ends9727.clear()
         obsoleteRelease9645.set(0L); replacedListener9645.set(0L)
+        bannedN9726.set(0L)
         synchronized(slow9773) { slow9773.clear() }
         open.clear(); resolved.clear(); rings.clear(); heardN.clear(); decidedN.set(0L); neverN.set(0L); overflow.set(0L); lastSweep.set(0L)
     }

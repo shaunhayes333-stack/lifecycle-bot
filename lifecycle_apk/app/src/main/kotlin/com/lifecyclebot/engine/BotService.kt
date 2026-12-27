@@ -35342,6 +35342,7 @@ if (hotExitHandledSweep) {
                 var requestAt9311 = 0L
                 var outcome9311 = "OBSOLETE_POSITION_OR_RUNTIME"
                 var requestIntentAt9497 = triggerAt9311
+                var observation9510: FullExitRefusal9510.Observation? = null
                 var reason9311 = sellReason6882
                 try {
                     if (!current9311()) return@launch
@@ -35391,8 +35392,16 @@ if (hotExitHandledSweep) {
                                 "triggerAt=${ready9311.triggerAtMs} queuedAt=$queuedAt9311 workerAt=$workerAt9311 " +
                                 "proofAt=$proofAt9311 requestAt=$requestAt9311")
                     } catch (_: Throwable) {}
-                    outcome9311 = executor.requestSell(ts, reason9311, wallet9311, balance9311,
-                        expectedLot = flight9311.lot).toString()
+                    // Use the same request-scoped attempt carrier as the full exit from a partial.
+                    observation9510 = try {
+                        FullExitRefusal9510.Observation().apply {
+                            attempt = FullExitRefusal9510.begin(ts, flight9311.lot, reason9311)
+                        }
+                    } catch (_: Throwable) { null }
+                    outcome9311 = FullExitRefusal9510.within(observation9510?.attempt) {
+                        executor.requestSell(ts, reason9311, wallet9311, balance9311,
+                            expectedLot = flight9311.lot).toString()
+                    }
                 } catch (t: Throwable) {
                     outcome9311 = "ERROR_${t.javaClass.simpleName}"
                     try {
@@ -35406,12 +35415,16 @@ if (hotExitHandledSweep) {
                     try {
                         com.lifecyclebot.engine.truth.ExitStageTiming7876.handoff9311(reason9311,
                             queuedAt9311, workerAt9311, proofAt9311, requestAt9311, returnedAt9311)
+                        val proof9510 = try {
+                            observation9510?.fields(mint, positionId, flight9311.lot.entryTime, paperMode,
+                                reason9311, outcome9311, returnedAt9311) ?: "attempt=UNKNOWN door=UNOBSERVED"
+                        } catch (_: Throwable) { "attempt=UNKNOWN door=READ_FAILED" }
                         ExitAudit9497.request(mint, generation9311, positionId, paperMode, requestIntentAt9497, queuedAt9311,
-                            workerAt9311, proofAt9311, requestAt9311, returnedAt9311, reason9311, outcome9311)
+                            workerAt9311, proofAt9311, requestAt9311, returnedAt9311, reason9311, outcome9311, proof9510)
                         ForensicLogger.lifecycle("PROTECTIVE_HANDOFF_9311",
                             "mint=$mint positionId=$positionId generation=$generation9311 paper=$paperMode reason=$reason9311 " +
-                                "triggerAt=${flight9311.snapshot().triggerAtMs} queuedAt=$queuedAt9311 workerAt=$workerAt9311 " +
-                                "proofAt=$proofAt9311 requestAt=$requestAt9311 returnedAt=$returnedAt9311 outcome=$outcome9311")
+                                "triggerAt=$requestIntentAt9497 queuedAt=$queuedAt9311 workerAt=$workerAt9311 " +
+                                "proofAt=$proofAt9311 requestAt=$requestAt9311 returnedAt=$returnedAt9311 outcome=$outcome9311 $proof9510")
                     } catch (_: Throwable) {}
                 }
             }

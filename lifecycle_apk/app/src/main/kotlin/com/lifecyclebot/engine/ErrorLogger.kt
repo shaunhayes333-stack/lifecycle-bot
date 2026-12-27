@@ -82,8 +82,20 @@ object ErrorLogger {
     }
     // V5.0.8821 — rows offered per component, so the report names what floods the log (bounded to 256 components).
     private val byComponent8821 = java.util.concurrent.ConcurrentHashMap<String, AtomicLong>()
+    // A size check followed by computeIfAbsent let many distinct components take the final slot.
+    // Only first publication needs a monitor. All keys are retained for the life of this process.
+    internal inline fun <T : Any> componentCell(
+        cells: java.util.concurrent.ConcurrentHashMap<String, T>, key: String, limit: Int, create: () -> T
+    ): T? {
+        cells[key]?.let { return it }
+        if (cells.size >= limit) return cells[key]
+        return synchronized(cells) {
+            cells[key] ?: if (cells.size >= limit) null else create().also { cells[key] = it }
+        }
+    }
+
     private fun noteComponent8821(component: String) {
-        val c = byComponent8821[component] ?: if (byComponent8821.size >= 256) return else byComponent8821.computeIfAbsent(component) { AtomicLong(0L) }
+        val c = componentCell(byComponent8821, component, 256) { AtomicLong(0L) } ?: return
         c.incrementAndGet()
     }
 
@@ -98,7 +110,7 @@ object ErrorLogger {
     private val infoHeld9732 = AtomicLong(0L)
     internal fun infoRoom9732(component: String, nowMs: Long): Boolean {
         if (component in NEVER_HELD_9732) return true
-        val s = seconds9732[component] ?: if (seconds9732.size >= 512) return true else seconds9732.computeIfAbsent(component) { Second9732() }
+        val s = componentCell(seconds9732, component, 512) { Second9732() } ?: return true
         val second = nowMs / 1_000L
         val room = synchronized(s) { if (s.at != second) { s.at = second; s.n = 0 }; ++s.n <= INFO_PER_SECOND_9732 }
         if (!room) infoHeld9732.incrementAndGet()

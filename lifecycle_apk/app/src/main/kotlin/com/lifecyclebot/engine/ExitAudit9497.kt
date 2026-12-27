@@ -108,10 +108,10 @@ internal object ExitAudit9497 {
     }
 
     fun request(mint: String, generation: Long, pid: String, paper: Boolean, intentAt: Long, queued: Long,
-                worker: Long, proof: Long, call: Long, returned: Long, reason: String, outcome: String) {
+                worker: Long, proof: Long, call: Long, returned: Long, reason: String, outcome: String, evidence: String) {
         requests.add("${if (paper) "PAPER" else "LIVE"} mint=$mint gen=$generation pid=${pid.ifBlank { "UNKNOWN" }} " +
             "intentAt=${stamp(intentAt)} queued=$queued worker=$worker proof=${stamp(proof)} request=${stamp(call)} " +
-            "returned=$returned rule=${rule(reason)} result=${rule(outcome)}")
+            "returned=$returned rule=${rule(reason)} result=${rule(outcome)} $evidence")
     }
 
     private fun stamp(at: Long) = if (at > 0L) at.toString() else "UNKNOWN"

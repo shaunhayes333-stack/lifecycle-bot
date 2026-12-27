@@ -164,6 +164,27 @@ object FullExitRefusal9510 {
         return task
     }
 
+    /** Request-local, read only after requestSell returns. Nothing here starts a worker or accepts a sale. */
+    class Observation internal constructor() {
+        internal var attempt: Attempt? = null
+
+        internal fun fields(mint: String, pid: String, entry: Long, paper: Boolean, reason: String,
+                            result: String, returned: Long): String {
+            val a = attempt ?: return "attempt=UNKNOWN door=UNOBSERVED"
+            if (pid.isBlank() || entry <= 0L || a.mint != mint || a.positionId != pid ||
+                a.entryMs != entry || a.paper != paper || a.reason != reason) {
+                return "attempt=UNKNOWN door=IDENTITY_CONFLICT"
+            }
+            val row = a.receipt(result, returned)
+            val refused = if (row.refusedMs > 0L) row.refusedMs.toString() else "UNKNOWN"
+            val done = if (row.workerCompletedMs9644 > 0L) row.workerCompletedMs9644.toString() else "UNKNOWN"
+            val door = row.door.takeIf { it.length in 1..96 && it.all { c -> c.isLetterOrDigit() || c == '_' } }
+                ?: "UNCLASSIFIED"
+            return "attempt=${row.attempt} entryMs=$entry startedMs=${row.startedMs} door=$door " +
+                "refusedMs=$refused exitWorker=${row.workerState9644} workerDoneMs=$done"
+        }
+    }
+
     private val serial = AtomicLong()
     private val active = ThreadLocal<Attempt?>()
 
