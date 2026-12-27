@@ -946,6 +946,13 @@ object EducationSubLayerAI {
             )
             return
         }
+        // V5.0.9771 §A_PRETEND_TRADE_GRADES_NO_LIVE_LAYER (R244) — a refused coin's shadow outcome was graded into every layer's
+        // accuracy, which UnifiedScorer reads to weigh a LIVE coin. Its own record stays with ShadowLearningEngine; only the
+        // bot's own positions teach these layers. It returns before the dedupe key, so it cannot use up a real close's turn.
+        if (outcome.isShadowTrade) {
+            try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("SHADOW_OUTCOME_NOT_TAUGHT_9771") } catch (_: Throwable) {}
+            return
+        }
         // Claim dedupe only after economic validation and trainability gates.
         // Previously a quarantined/route-failure callback consumed the key and
         // suppressed the later valid canonical settlement for the same entry.

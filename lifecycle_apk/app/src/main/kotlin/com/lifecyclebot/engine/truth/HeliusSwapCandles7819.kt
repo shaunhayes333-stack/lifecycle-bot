@@ -276,6 +276,7 @@ object HeliusSwapCandles7819 {
         val page = try { JSONArray(body.trim()) } catch (_: Exception) { return -1 }
         val prints = parseSwapPrints7819(page, mint)
         val unseen9769 = ChartDirection9607.unseen9769(mint, at)
+        ChartDirection9607.noteTraded9771(mint, page.length(), prints.map { it.tsMs }, page.length() >= PAGE_LIMIT, at)
         val added = tapeBackfill8307(mint, prints, market)
         if (added > 0) ChartDirection9607.notePartHistory9769(mint, unseen9769, page.length(), PAGE_LIMIT, at)
         return tapeAnswer9761(page.length(), added)

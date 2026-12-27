@@ -8450,6 +8450,52 @@
           "approval": "Owner: \"it cant buy blind\"; 26 December 2026: \"scratch the candles just probate early launches until they show a quality trigger\"; 27 December 2026: \"implement them but on a per Token state that would work. same as the bands and pockets they should be starting to show\"; \"fix all remaining known issues. sweep for more additive work while you go.\""
         }
       ]
+    },
+    {
+      "id": "R243_HARDLY_TRADED_WAITS_9771",
+      "rule": "A LIVE buy of a coin past its launch hour, or of unknown birth, whose own tape does not show it trading reads the coin's own trades just before signing, for at most 2 seconds. Read, with trades older than ten minutes and trades in fewer than six of the last ten minutes, it waits for buyers and every gate stands when it returns. Not read, or a page that cannot say, it goes on as before. One coin's own read, never a group's.",
+      "owner": "Owner: \"it cant buy blind\"; 28 December 2026 (phone time): \"9763 was trading a lot better than this\"; \"keep working on trading please\".",
+      "evidence": "Evidence: the owner's phone reports up to 5.0.9767 and the public minute candles before each buy made with no trade of the coin on file. 116 such buys; candles were found for 51 of them. Each coin was judged on its own candles with the age and minute rule as shipped. The line was chosen on these same coins, so it is not an out-of-sample result. Coins past their first ten minutes that had traded in fewer than six of the last ten minutes, and wait now (result of the buy, %): 2akXpu -2.8, rushTu -6.5, Hnv13n -5.0, EMuNS9 -4.0, Q1vecE -3.2, HBoNJ5 -0.7, F4qNi7 -12.2, FKw3bY -19.2, JB2wez -0.9, 81LiD2 -12.3, E28eQF result not on file. The one winner that waits: 7vyEg5 +2.1. Winners that go on, by minutes traded: HBo4vh +4.7 (8), 9pxxZh +29.1 (9), HQZKYH +15.4 (9), 5kzdAd +4.7 (10), EpFTb2 +12.4 (10), HhAzD3 +8.0 (10), 7bRLMF +8.6, 2dSSA3 +4.1, Depxqk +25.8, 4L5kLF +4.0, 6zzzG4 +10.3 (11 each). Too new for the rule and untouched: 5697cV +41.7, GBKUjF +32.6, E6RL8m +22.9, GX2CAf +20.1, 5f8DVe +4.5, 4Ry24R +57.1. Losers it does not stop, traded every minute: 8bYVQe -29.6, 2ZdKQh -21.4, B7k17i -16.5, efqTwk -15.7, 2CWbZQ -13.6, 8bKtTZ -9.8, 4zNvaR -6.7. Downside: a buy of an older coin with no trades on file can be signed up to 2 seconds later. A quiet coin that then runs is bought only once its buyers show, or missed. The reads use the turns 5.0.9770 already set aside. No profit is claimed.",
+      "datamap": "## 5.0.9771. A coin hardly anyone trades is not signed; a pretend trade grades no live layer (R243, R244)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/TradePlan7739.kt",
+          "contains": "if (ChartDirection9607.seeQuiet9771(ts, seenAtMs)) System.currentTimeMillis() else seenAtMs"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "TRADED_MINUTES_9771 = 6"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9771",
+          "change": "New rule on the owner's word.",
+          "datamap": "## 5.0.9771. A coin hardly anyone trades is not signed; a pretend trade grades no live layer (R243, R244)",
+          "approval": "Owner: \"it cant buy blind\"; 28 December 2026 (phone time): \"9763 was trading a lot better than this\"; \"keep working on trading please\"."
+        }
+      ]
+    },
+    {
+      "id": "R244_SHADOW_NOT_TAUGHT_9771",
+      "rule": "A shadow outcome, of a coin the bot refused and never held, grades no scoring layer that a live decision reads. Its own record stays with the shadow engine.",
+      "owner": "Owner, 28 December 2026 (phone time): \"Cortex trades are absute garbage and its training the live bot\".",
+      "evidence": "Pretend trades: a refused coin's shadow outcome was graded into every layer's accuracy at 0.4 weight, and UnifiedScorer reads that accuracy to weigh a live coin. It no longer does. Grades already saved on the phone keep what they were taught. Cortex itself has zero authority over live buys in the owner's screenshots, and that is unchanged.",
+      "datamap": "## 5.0.9771. A coin hardly anyone trades is not signed; a pretend trade grades no live layer (R243, R244)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/v3/scoring/EducationSubLayerAI.kt",
+          "contains": "SHADOW_OUTCOME_NOT_TAUGHT_9771"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9771",
+          "change": "New rule on the owner's word.",
+          "datamap": "## 5.0.9771. A coin hardly anyone trades is not signed; a pretend trade grades no live layer (R243, R244)",
+          "approval": "Owner, 28 December 2026 (phone time): \"Cortex trades are absute garbage and its training the live bot\"."
+        }
+      ]
     }
   ]
 }

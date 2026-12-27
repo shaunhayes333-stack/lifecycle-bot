@@ -1038,3 +1038,19 @@ Owner: "it cant buy blind"; 26 December 2026: "scratch the candles just probate 
 A LIVE buy of a pump.fun launch of known birth under an hour old with no trade on file reads the coin's own trades just before signing, for at most 2 seconds, and the launch probation (R233) then answers on them. Unread after that, the buy goes on as before. An older coin, a coin of unknown birth and a launch already seen wait for nothing. A history whose first trades are missing gives an unknown sum, which is not a wait. A coin its own lane qualified that waits only on its trades asks for them. No removed chart gate returns.
 
 Downside: a launch nobody has seen trade can be signed up to 2 seconds later, inside the ten-second limit, and its price can move in that time. One that shows no outside money waits in probation and can be missed if it runs before the money is seen. Up to six more reads of 100 credits a minute can be spent, inside the paced share. No profit is claimed.
+
+## R243. A coin hardly anyone trades is not signed (5.0.9771)
+
+Owner: "it cant buy blind"; 28 December 2026 (phone time): "9763 was trading a lot better than this"; "keep working on trading please".
+
+A LIVE buy of a coin past its launch hour, or of unknown birth, whose own tape does not show it trading reads the coin's own trades just before signing, for at most 2 seconds. Read, with trades older than ten minutes and trades in fewer than six of the last ten minutes, it waits for buyers and every gate stands when it returns. Not read, or a page that cannot say, it goes on as before. One coin's own read, never a group's.
+
+Downside: a buy of an older coin with no trades on file can be signed up to 2 seconds later. A quiet coin that then runs is bought only once its buyers show, or missed. The reads use the turns 5.0.9770 already set aside. No profit is claimed.
+
+## R244. A pretend trade grades no live layer (5.0.9771)
+
+Owner, 28 December 2026 (phone time): "Cortex trades are absute garbage and its training the live bot".
+
+A shadow outcome, of a coin the bot refused and never held, grades no scoring layer that a live decision reads. Its own record stays with the shadow engine.
+
+Pretend trades: a refused coin's shadow outcome was graded into every layer's accuracy at 0.4 weight, and UnifiedScorer reads that accuracy to weigh a live coin. It no longer does. Grades already saved on the phone keep what they were taught. Cortex itself has zero authority over live buys in the owner's screenshots, and that is unchanged.

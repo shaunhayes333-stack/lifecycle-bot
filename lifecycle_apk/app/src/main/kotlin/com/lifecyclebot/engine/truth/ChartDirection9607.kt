@@ -497,6 +497,69 @@ object ChartDirection9607 {
         return true
     }
 
+    // ── V5.0.9771 §A_COIN_HARDLY_ANYONE_TRADES_IS_NOT_SIGNED (R243) — owner: "it cant buy blind". Coins past their launch hour were
+    //    bought with none of their trades read; their own minutes before the buy (docs/DATA_MAP.md, 5.0.9771) show many had traded in
+    //    two to five of the last ten. The coin's own trades are read just before signing, for at most [SEE_LAUNCH_MS_9769]. Read, and
+    //    traded in fewer than [TRADED_MINUTES_9771] of its last ten minutes, it waits for buyers (ChartTurn9727) with every gate standing.
+    //    Not read, it goes on as before. One coin's own read, never a group's. ──
+    const val QUIET_REASON_9771 = NO_BUYERS_REASON_9735 + "_HARDLY_TRADED_9771"
+    internal const val TRADED_MINUTES_9771 = 6
+    internal const val TRADED_WINDOW_MS_9771 = 600_000L
+    /** One page of the coin's own trades: the minutes it traded in the window (-1: the page cannot say), and when it was read. */
+    internal data class Traded9771(val minutes: Int, val atMs: Long)
+    private val traded9771 = ConcurrentHashMap<String, Traded9771>()
+    private val quietReads9771 = AtomicLong(0L); private val quietUnread9771 = AtomicLong(0L); private val quietWaits9771 = AtomicLong(0L)
+
+    /**
+     * Pure: in how many different minutes of the window before [nowMs] did [tradesAtMs] fall? -1 (unknown) when rows came and none is a
+     * trade, when a [full] page does not reach back over the window, or when nothing older than the window is on it: a coin just born.
+     */
+    internal fun tradedMinutes9771(rows: Int, tradesAtMs: List<Long>, full: Boolean, nowMs: Long): Int {
+        if (rows <= 0) return 0
+        val from = nowMs - TRADED_WINDOW_MS_9771
+        if (tradesAtMs.none { it in 1L until from }) return -1
+        return tradesAtMs.asSequence().filter { it in from..nowMs }.map { it / 60_000L }.distinct().count().let { if (full && it == 0) -1 else it }
+    }
+
+    internal fun noteTraded9771(mint: String, rows: Int, tradesAtMs: List<Long>, full: Boolean, nowMs: Long) {
+        if (traded9771.size >= CAP_9607) traded9771.clear()
+        traded9771[mint] = Traded9771(tradedMinutes9771(rows, tradesAtMs, full, nowMs), nowMs)
+    }
+
+    private fun tapeTraded9771(mint: String, nowMs: Long): Boolean =
+        TradeTape8100.tradesAcrossMinutes9727(mint, nowMs, TRADED_WINDOW_MS_9771, TRADED_MINUTES_9771)
+
+    /** Reads the trades of a coin past its launch hour whose own tape does not show it trading. True when it waited for them. */
+    internal fun seeQuiet9771(ts: TokenState, nowMs: Long): Boolean {
+        val ask = askBuying9769 ?: return false
+        if (launchHour9744(ts, nowMs) || tapeTraded9771(ts.mint, nowMs)) return false
+        val read = traded9771[ts.mint]
+        if (read != null && nowMs - read.atMs in 0L until SEEN_GAP_MS_9769) return false
+        if (signingSeen9769.size >= CAP_9607) signingSeen9769.clear()
+        val last = signingSeen9769[ts.mint]
+        if (last != null && nowMs - last in 0L until SEEN_GAP_MS_9769) return false
+        signingSeen9769[ts.mint] = nowMs
+        val saw = try {
+            awaitSeen9769(ask(ts.mint), SEE_LAUNCH_MS_9769, { System.nanoTime() / 1_000_000L }, { Thread.sleep(it) }) {
+                (traded9771[ts.mint]?.atMs ?: 0L) >= nowMs || tapeTraded9771(ts.mint, System.currentTimeMillis())
+            }
+        } catch (e: InterruptedException) { Thread.currentThread().interrupt(); false } catch (_: Exception) { false }
+        (if (saw) quietReads9771 else quietUnread9771).incrementAndGet()
+        return true
+    }
+
+    /** Why a LIVE coin past its launch hour waits, or null: not read in the last minute, trading, or a page that cannot say. */
+    internal fun quietOf9771(ts: TokenState, nowMs: Long): String? {
+        val read = traded9771[ts.mint] ?: return null
+        if (nowMs - read.atMs !in 0L until SEEN_GAP_MS_9769 || read.minutes !in 0 until TRADED_MINUTES_9771) return null
+        if (launchHour9744(ts, nowMs) || tapeTraded9771(ts.mint, nowMs)) return null
+        quietWaits9771.incrementAndGet()
+        return QUIET_REASON_9771
+    }
+
+    internal fun seenLine9771(): String = "seenBeforeBuy{launchRead9769=${launchesSeen9769.get()} launchUnread9769=${launchesUnseen9769.get()} " +
+        "olderRead9771=${quietReads9771.get()} olderUnread9771=${quietUnread9771.get()} hardlyTradedWaits9771=${quietWaits9771.get()}}"
+
     /**
      * Pure (V5.0.9760): the coin's polled price moved in the last minute while its own tape has nothing that recent ([tapeRead9609]
      * gave no read, so the polled one stands). Somebody traded it and it was not heard: HRgXGX +10.6 % in 60 s, 37 times "no buyers".
@@ -847,6 +910,7 @@ object ChartDirection9607 {
         appendLine("  GATE REMOVED (9762, owner): the chart refuses no buy; only a new launch's probation (9751) still waits. Below, what each coin's chart read. signed{${signedReading9762.entries.sortedBy { it.key }.joinToString(" ") { "${it.key.removePrefix(REASON_9607 + "_")}=${it.value.get()}" }.ifBlank { "-" }}} = pre-sign checks, including retries and refusals. A check gives no proof of a signature or fill.")
         appendLine("  direction: read on a tape of $REAL_MIN_PRINTS_9609+ prints (past a coin's first hour also two fresh prints or $STEADY_MIN_MARKS_9705+ polled prices): red, or at ${HIGH_SHARE_9607}+ of the coin's own high and not green.")
         appendLine("  wave (9735): read as weak with under $MIN_BUYS_9735 buys or no more SOL bought than sold in ${LAUNCH_FLOW_MS_9735 / 1000} s (${OLDER_FLOW_MS_9735 / 60_000} min past the first hour), within 5 % of its high with no 10 % pullback, or with no trades on the tape.")
+        appendLine("  ${seenLine9771()}")
         appendLine("  reads=${reads.get()} green=${greens.get()} source{tape=${tapeReads.get()} polled=${polledReads.get()} unread=${unreadReads.get()}} waits{${waits.entries.sortedBy { it.key }.joinToString(" ") { "${it.key.removePrefix(REASON_9607 + "_")}=${it.value.get()}" }.ifBlank { "-" }}} heldAfterClear=${heldClear.get()} coinsWaited=${waited.size}")
         appendLine("  run (9744): a pump.fun coin under an hour old, past ${FIRST_WAVE_MS_9744 / 1000} s from its third buy, reads late unless its run has reset (no ${(SWING_9744 * 100).toInt()} % swing high completed yet, or its last swing high under the one before). firstWave=${firstWavePasses9744.get()} reset=${resetPasses9744.get()} sameRunWaits=${sameRunWaits9744.get()}")
         appendLine("  " + EarlyProbation9751.line())

@@ -12277,3 +12277,17 @@ Less work: the phone had one proven specialist combination, and every lane's loo
 Tested and not shipped: selling 75 % at the profit lock and letting 25 % ride, on the coin's own state at the sale. On live winners up 30 % or more, better: 7NUo73 618>669, HtZLTV 203>234, 84CcPq 735>761, 5pBq27 70>91, F1GWmp 25>45, 5f8DVe 40>49, 9692Tc 35>42, JCXE5M 16>20. Worse: 6t91Xm 39>4, 3zugrF 18>-3, 6CTVRy 31>19, BpqKHf 71>60, 8i51XN 10>-1, 4re5WE 88>77, 3Ytvf1 36>25, DoGeMa 51>42, 6RmDL8 60>54, 4dZicc 29>24, 9mzY9r 22>19, Frdrpr -7>-10, 5cFa6g 22>19, 6gJUpP 13>11, 2Zajwe 23>21, Er9NvZ -45>-48. No reading of the coin separated them. It would also move the lock's sale to the partial route, which has mostly been refused or gone unsold on the phone. The runner's existing quarter bank stays.
 
 Downside: a launch nobody has seen trade can be signed up to 2 seconds later, inside the ten-second limit, and its price can move in that time. One that shows no outside money waits in probation and can be missed if it runs before the money is seen. Up to six more reads of 100 credits a minute can be spent, inside the paced share. No profit is claimed.
+
+## 5.0.9771. A coin hardly anyone trades is not signed; a pretend trade grades no live layer (R243, R244)
+
+Evidence: the owner's phone reports up to 5.0.9767 and the public minute candles before each buy made with no trade of the coin on file. 116 such buys; candles were found for 51 of them. Each coin was judged on its own candles with the age and minute rule as shipped. The line was chosen on these same coins, so it is not an out-of-sample result.
+
+Coins past their first ten minutes that had traded in fewer than six of the last ten minutes, and wait now (result of the buy, %): 2akXpu -2.8, rushTu -6.5, Hnv13n -5.0, EMuNS9 -4.0, Q1vecE -3.2, HBoNJ5 -0.7, F4qNi7 -12.2, FKw3bY -19.2, JB2wez -0.9, 81LiD2 -12.3, E28eQF result not on file. The one winner that waits: 7vyEg5 +2.1.
+
+Winners that go on, by minutes traded: HBo4vh +4.7 (8), 9pxxZh +29.1 (9), HQZKYH +15.4 (9), 5kzdAd +4.7 (10), EpFTb2 +12.4 (10), HhAzD3 +8.0 (10), 7bRLMF +8.6, 2dSSA3 +4.1, Depxqk +25.8, 4L5kLF +4.0, 6zzzG4 +10.3 (11 each). Too new for the rule and untouched: 5697cV +41.7, GBKUjF +32.6, E6RL8m +22.9, GX2CAf +20.1, 5f8DVe +4.5, 4Ry24R +57.1. Losers it does not stop, traded every minute: 8bYVQe -29.6, 2ZdKQh -21.4, B7k17i -16.5, efqTwk -15.7, 2CWbZQ -13.6, 8bKtTZ -9.8, 4zNvaR -6.7.
+
+Pretend trades: a refused coin's shadow outcome was graded into every layer's accuracy at 0.4 weight, and UnifiedScorer reads that accuracy to weigh a live coin. It no longer does. Grades already saved on the phone keep what they were taught. Cortex itself has zero authority over live buys in the owner's screenshots, and that is unchanged.
+
+Correction to 5.0.9770: of the coins it listed as bought with no trade on file, 2CFufW and 42cHUC did have trades on file (7 and 800).
+
+Downside: a buy of an older coin with no trades on file can be signed up to 2 seconds later. A quiet coin that then runs is bought only once its buyers show, or missed. The reads use the turns 5.0.9770 already set aside. No profit is claimed.
