@@ -104,6 +104,13 @@ def main():
     sale_noted = '            com.lifecyclebot.engine.sell.SellExecutionLocks.noteSale9730(ts.mint, lease)\n'
     assert authority.count(sale_noted) == 1 and authority.count(lease_taken + sale_noted) == 1, 'The sale note moved'
     authority = authority.replace(sale_noted, '', 1)
+    # 5.0.9773 (R245): a stop CoinExit9452 owns, its own or the latched scheduler stop it hands on, is held by no other exit's
+    # hold. The ownership test is the only change; pinned once in its exact place, everything else and its order stay frozen.
+    owned_stop = ("        // V5.0.9773 — a stop CoinExit9452 owns (its own, or the latched scheduler stop it hands on) is held by no other exit's hold below.\n"
+                  '        val own9452 = try { CoinExit9452.stopOwned9773(ts, reason) } catch (_: Throwable) { CoinExit9452.ownReason9452(reason) }\n')
+    historical_owner = '        val own9452 = CoinExit9452.ownReason9452(reason)\n'
+    assert authority.count(owned_stop) == 1, 'The 9773 owned-stop test moved'
+    authority = authority.replace(owned_stop, historical_owner, 1)
     assert hashlib.sha256(authority.encode()).hexdigest() == REQUEST_CORE_9509_SHA256, 'Request authority/order changed'
     for name in ['FullExitRefusal9510.kt', 'RungRefusal9134.kt']:
         put(name[:-3], read(name))
