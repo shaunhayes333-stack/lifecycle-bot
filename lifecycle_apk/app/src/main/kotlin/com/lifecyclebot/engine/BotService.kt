@@ -11248,6 +11248,14 @@ class BotService : Service() {
         // V5.0.8942 — a launch is run through the full pipeline again at its 20th, 40th and 80th witnessed print
         // V5.0.8945 — a milestone launch that is not on the watchlist (345 of 762 milestones on the 19:34 capture) goes through
         // the same protected intake a heat promotion uses (admitProtectedMemeIntake: every intake gate), then the same fast lane
+        com.lifecyclebot.engine.truth.FloorWatch8856.onCross9768 = { mint ->
+            if (status.running && status.tokens.containsKey(mint))
+                scope.launch(Dispatchers.IO) { fastLaneEvaluate7277(mint, ConfigStore.load(applicationContext), "LAUNCH_PRINTS_8942_FLOOR", onceKey = "$mint|8942|FLOOR") }
+            else if (status.running) {
+                val (sym9768, name9768) = com.lifecyclebot.engine.market.LaunchTape7921.symbolName8945(mint)
+                scope.launch(Dispatchers.IO) { promoteHotLaunchNow7921(mint, sym9768, name9768, streamGeneration, source8945 = "LAUNCH_PRINTS_8942", onceKey8945 = "$mint|8942|FLOOR") }
+            }
+        }
         com.lifecyclebot.engine.truth.LaunchPrints8942.listener8942 = listener8942@{ mint, n ->
             if (status.running && status.tokens.containsKey(mint))
                 scope.launch(Dispatchers.IO) { fastLaneEvaluate7277(mint, ConfigStore.load(applicationContext), "LAUNCH_PRINTS_8942_$n", onceKey = "$mint|8942|$n") }

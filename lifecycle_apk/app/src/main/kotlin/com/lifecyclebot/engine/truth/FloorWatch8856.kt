@@ -167,12 +167,20 @@ object FloorWatch8856 {
         } catch (_: Throwable) {}
     }
 
+    /**
+     * V5.0.9768 §A_CROSSING_WAKES_ITS_COIN — the crossing only gave a seat, so the first look waited for the next sweep to reach
+     * it: 27 Dec phone, 23 crossings, most judged in about 4 s but one tenth waited over 43.7 s and one 250 s. The crossing now
+     * asks for the coin's full pass at once, through the launch-print door. Nothing is approved by it.
+     */
+    @Volatile var onCross9768: ((String) -> Unit)? = null
+
     private fun seat(mint: String, capUsd: Double, nowMs: Long) {
         crossed.incrementAndGet()
         val how = try { com.lifecyclebot.engine.GlobalTradeRegistry.seatFloorCross8856(mint, capUsd, nowMs) } catch (_: Throwable) { "ERROR" }
         seats.computeIfAbsent(how.substringBefore(':')) { AtomicLong() }.incrementAndGet()
         try { com.lifecyclebot.network.HeliusCurveTape8354.ask8354(mint, nowMs) } catch (_: Throwable) {}
         try { PipelineHealthCollector.labelInc("FLOOR_CROSS_8856_${how.substringBefore(':')}") } catch (_: Throwable) {}
+        try { onCross9768?.invoke(mint) } catch (_: Throwable) {}
     }
 
     // ── the readers ──

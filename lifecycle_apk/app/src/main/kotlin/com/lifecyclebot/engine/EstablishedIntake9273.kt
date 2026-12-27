@@ -27,6 +27,7 @@ object EstablishedIntake9273 {
     internal const val CUT_MS_9273 = 20_000L
     internal val SOURCES_9273: Set<String> = setOf(
         "scanSolanaBlueChipWatchlist", "scanTopVolumeTokens", "scanCoinGeckoEstablished", "scanGeckoTopPoolsByVolume",
+        "scanVenuePages9768",   // V5.0.9768 — never on the launch batch's budget
     )
     private val ownerLock9320 = Any()
     private var ownerScope9320: CoroutineScope? = null

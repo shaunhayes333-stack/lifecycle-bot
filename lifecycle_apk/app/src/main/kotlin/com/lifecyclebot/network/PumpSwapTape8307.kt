@@ -209,6 +209,7 @@ object PumpSwapTape8307 {
     internal fun warmQuotes9726(nowMs: Long) {
         if (nowMs - warmedAt9726 in 0L until WARM_EVERY_MS_9726) return
         warmedAt9726 = nowMs
+        try { CurveTicks7968.retryPaired9768(nowMs) } catch (_: Throwable) {}   // V5.0.9768 — reads that waited for a rate
         for (q in warmDue9726(asked9726, nowMs) { rateFresh9726(it, nowMs) }) {
             warmReads9726.incrementAndGet()
             if (QuoteTruth8952.kind8952(q) == QuoteTruth8952.PUMP && !PumpCurveKeys7269.isGraduated7392(q))
