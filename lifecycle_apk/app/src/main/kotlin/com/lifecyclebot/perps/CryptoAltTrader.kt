@@ -635,27 +635,29 @@ object CryptoAltTrader {
             if (!entryPrice.isFinite() || entryPrice <= 0.0 ||
                 !currentPrice.isFinite() || currentPrice <= 0.0) return false
             if (!isDynamic) return true
-            val positionKey = canonicalAssetKey.trim().lowercase()
-            val markKey = markAssetKey.trim().lowercase()
-            if (positionKey.isBlank() || markKey.isBlank() || positionKey != markKey) return false
+            if (!DynamicAltTokenRegistry.sameAsset8866(canonicalAssetKey, markAssetKey)) return false
             return markUpdatedAtMs > 0L &&
                 nowMs - markUpdatedAtMs in 0L..DYNAMIC_MARK_MAX_AGE_MS_6654
         }
 
-        fun getPnlPct(): Double {
-            if (!hasTrustedMark()) return 0.0
+        internal fun priceVerdict9774(price: Double, key: String): com.lifecyclebot.engine.OpenPnlSanity.Verdict {
             val identity = if (isDynamic) canonicalAssetKey else market.name
-            val verdict = com.lifecyclebot.engine.OpenPnlSanity.inspect(
+            return com.lifecyclebot.engine.OpenPnlSanity.inspect(
                 entryPrice = entryPrice,
-                currentPrice = currentPrice,
+                currentPrice = price,
                 entrySource = "CRYPTO_ALT_CANONICAL",
                 currentSource = "CRYPTO_ALT_CANONICAL",
                 entryPool = identity,
-                currentPool = if (isDynamic) markAssetKey else identity,
+                currentPool = if (isDynamic) key else identity,
                 context = "CryptoAltTrader/${marketSymbol}/${canonicalAssetKey.take(24)}",
                 emit = false,
                 mint = canonicalAssetKey,
             )
+        }
+
+        fun getPnlPct(): Double {
+            if (!hasTrustedMark()) return 0.0
+            val verdict = priceVerdict9774(currentPrice, markAssetKey)
             if (!verdict.ok) return 0.0
             val dir = if (direction == PerpsDirection.LONG) 1.0 else -1.0
             return verdict.pnlPct * dir * leverage
@@ -5310,6 +5312,23 @@ object CryptoAltTrader {
         }
     }
 
+    /** Both the book and the twin publish only the mark that survived the P&L check. */
+    internal fun dynamicExitMark9774(position: AltPosition, price: Double, observedAtMs: Long,
+                                     nowMs: Long = System.currentTimeMillis()): Pair<Double, Long>? {
+        val key = position.canonicalAssetKey
+        if (!position.isDynamic || key.isBlank() || observedAtMs <= 0L ||
+            nowMs - observedAtMs !in 0L..DYNAMIC_MARK_MAX_AGE_MS_6654 ||
+            !price.isFinite() || price <= 0.0) return null
+        val verdict = position.priceVerdict9774(price, key)
+        if (!verdict.ok || !verdict.pnlPct.isFinite()) return null
+        val effective = verdict.effectivePrice9774
+        if (effective == price) return price to observedAtMs
+        val authority = com.lifecyclebot.engine.truth.MarkIdentityRepairAuthority7236
+        return CryptoExitMark9774.select(price, observedAtMs, nowMs, effective,
+            executable = authority.executableSnapshot7301(key, nowMs)?.let { it.priceUsd to it.tsMs },
+            repaired = authority.repairedObservation9311(key)?.let { it.priceUsd to it.sourceObservedAtMs9311 })
+    }
+
     /**
      * The tick on a fresh, validated mark ([updated] already carries it; [markPrice], [validatedMarkKey]): the -10 % floor
      * (two reads under -50 %, [priorStrike7264]), the peak give-back lock, the desk lane's exits, the hard SL and TP, the peak
@@ -5318,7 +5337,16 @@ object CryptoAltTrader {
      */
     internal fun exitTick8883(id: String, updated: AltPosition, markPrice: Double, validatedMarkKey: String,
                               priorStrike7264: Boolean, sink: ExitSink8883): ExitTick8883 {
-        val tickPnl = updated.getPnlPct()
+        // A changed or rejected basis must never fall through to a raw-price TP/SL with zero P&L.
+        val tickPnl = if (updated.isDynamic) {
+            fun waitForMark() = ExitTick8883(ExitAct8883.HOLD, "", "MARK_BASIS_WAIT_9774", priorStrike7264)
+            if (!updated.hasTrustedMark() || updated.currentPrice != markPrice ||
+                !DynamicAltTokenRegistry.sameAsset8866(updated.canonicalAssetKey, validatedMarkKey)) return waitForMark()
+            val verdict = updated.priceVerdict9774(markPrice, validatedMarkKey)
+            if (!verdict.ok || verdict.effectivePrice9774 != markPrice) return waitForMark()
+            val dir = if (updated.direction == PerpsDirection.LONG) 1.0 else -1.0
+            (verdict.pnlPct * dir * updated.leverage).takeIf { it.isFinite() } ?: return waitForMark()
+        } else updated.getPnlPct()
         if (tickPnl <= -10.0) {
             // V5.0.7264 — a read under -50 % needs a second consecutive sub-floor read before it may fire; -10..-50 % fires
             // on the first tick. V5.0.8867 — the strike stands until the position is gone.
@@ -5396,7 +5424,7 @@ object CryptoAltTrader {
                 com.lifecyclebot.perps.PerpsDirection.SHORT -> markPrice >= updated.stopLossPrice
             }
             if (hitSl) return ExitTick8883(ExitAct8883.CLOSE,
-                "HARD_SL: price=${markPrice.fmt(6)} crossed SL=${updated.stopLossPrice.fmt(6)} (${updated.getPnlPct().let { if (it>=0) "+${"%.2f".format(it)}" else "${"%.2f".format(it)}" }}%)",
+                "HARD_SL: price=${markPrice.fmt(6)} crossed SL=${updated.stopLossPrice.fmt(6)} (${tickPnl.let { if (it>=0) "+${"%.2f".format(it)}" else "${"%.2f".format(it)}" }}%)",
                 "HARD_SL", false)
         }
         // V5.9.272: HARD TP; V5.9.903 / V5.0.7329 — skipped for a runner already 1.5x past its TP (current PnL counts as peak)
@@ -5409,14 +5437,14 @@ object CryptoAltTrader {
                 val raw = (kotlin.math.abs(updated.takeProfitPrice - updated.entryPrice) / updated.entryPrice) * 100.0 * updated.leverage
                 raw.coerceAtLeast(0.01)
             } else 999.0
-            val _runnerProven = maxOf(updated.highestPnlPct, updated.getPnlPct()) >= _tpImpliedPct * 1.5
+            val _runnerProven = maxOf(updated.highestPnlPct, tickPnl) >= _tpImpliedPct * 1.5
             if (hitTp && !_runnerProven) return ExitTick8883(ExitAct8883.CLOSE,
-                "HARD_TP: price=${markPrice.fmt(6)} crossed TP=${updated.takeProfitPrice.fmt(6)} (+${"%.2f".format(updated.getPnlPct())}%)",
+                "HARD_TP: price=${markPrice.fmt(6)} crossed TP=${updated.takeProfitPrice.fmt(6)} (+${"%.2f".format(tickPnl)}%)",
                 "HARD_TP", false)
         }
 
         // V5.9.9: Track peak PnL for trailing stop
-        val currentPnl = updated.getPnlPct()
+        val currentPnl = tickPnl
         if (currentPnl > updated.highestPnlPct) {
             updated.highestPnlPct = currentPnl
         }
@@ -5426,12 +5454,12 @@ object CryptoAltTrader {
 
         // V5.9.9: FULLY AGENTIC EXIT — SymbolicExitReasoner evaluates every cycle
         val holdSec = (System.currentTimeMillis() - updated.openTime) / 1000
-        val peakPnl = if (updated.highestPnlPct > updated.getPnlPct()) updated.highestPnlPct else updated.getPnlPct()
+        val peakPnl = if (updated.highestPnlPct > tickPnl) updated.highestPnlPct else tickPnl
 
         // V5.0.6663 — the learned hold horizon (one hour for legacy restores); V5.0.7332 — a running winner past its TP and
         // holding half its peak is left to the trail / peak-drawdown exits.
         val adaptiveMaxHold6663 = updated.adaptiveMaxHoldSeconds.takeIf { it > 0 } ?: 3_600
-        val pnlNow7332 = updated.getPnlPct()
+        val pnlNow7332 = tickPnl
         val runningWinner7332 = tpPct > 0.0 && pnlNow7332 >= tpPct && pnlNow7332 >= peakPnl * 0.5
         if (holdSec >= adaptiveMaxHold6663 && runningWinner7332) {
             try { sink.label("CRYPTO_HOLD_MAX_DEFERRED_RUNNING_WINNER_7332") } catch (_: Throwable) {}
@@ -5444,13 +5472,13 @@ object CryptoAltTrader {
         } catch (_: Throwable) { false }
         if (holdSupported8964) try { sink.label("CRYPTO_HOLD_MAX_HELD_SUPPORTED_8964") } catch (_: Throwable) {}
         if (holdSec >= adaptiveMaxHold6663 && !runningWinner7332 && !holdSupported8964) return ExitTick8883(ExitAct8883.CLOSE,
-            "ADAPTIVE_HOLD_MAX_6663:${adaptiveMaxHold6663}s pnl=${"%.2f".format(updated.getPnlPct())}%", "ADAPTIVE_HOLD_MAX", false)
+            "ADAPTIVE_HOLD_MAX_6663:${adaptiveMaxHold6663}s pnl=${"%.2f".format(tickPnl)}%", "ADAPTIVE_HOLD_MAX", false)
 
         // Calculate price velocity (% change per minute over hold period)
-        val priceVelocity = if (holdSec > 30) updated.getPnlPct() / (holdSec / 60.0) else 0.0
+        val priceVelocity = if (holdSec > 30) tickPnl / (holdSec / 60.0) else 0.0
 
         val assessment = com.lifecyclebot.engine.SymbolicExitReasoner.assess(
-            currentPnlPct   = updated.getPnlPct(),
+            currentPnlPct   = tickPnl,
             peakPnlPct      = peakPnl,
             entryConfidence = updated.aiConfidence.toDouble(),
             tradingMode     = strategyFromReasons7803(updated.reasons),
@@ -5485,8 +5513,8 @@ object CryptoAltTrader {
                         "FLUID_LOCK: peak=+${peakPnl.toInt()}% now=+${currentPnl.toInt()}% lock=+${dynamicLock.toInt()}%", "FLUID_LOCK", false)
                     peakDrawdownFired -> return ExitTick8883(ExitAct8883.CLOSE,
                         "PEAK_DRAWDOWN: peak=+${peakPnl.toInt()}% now=+${currentPnl.toInt()}% (gave back ${(peakPnl - currentPnl).toInt()}%)", "PEAK_DRAWDOWN", false)
-                    (updated.shouldTakeProfit(tpPct * 2.5) && updated.highestPnlPct < tpPct * 3.0) -> return ExitTick8883(ExitAct8883.CLOSE,
-                        "TP_SAFETY: +${"%.2f".format(updated.getPnlPct())}% exceeded ${tpPct * 2.5}% peak=+${peakPnl.toInt()}%", "TP_SAFETY", false)
+                    (tickPnl >= tpPct * 2.5 && updated.highestPnlPct < tpPct * 3.0) -> return ExitTick8883(ExitAct8883.CLOSE,
+                        "TP_SAFETY: +${"%.2f".format(tickPnl)}% exceeded ${tpPct * 2.5}% peak=+${peakPnl.toInt()}%", "TP_SAFETY", false)
                 }
             }
         }
@@ -5520,8 +5548,15 @@ object CryptoAltTrader {
             pos.markUpdatedAtMs > 0L && nowMs >= pos.markUpdatedAtMs && nowMs - pos.markUpdatedAtMs <= 30_000L &&
             pos.currentPrice / pos.entryPrice in 0.1..10.0)
 
+    // Restored lots can predate the publication guard. Let the monitor publish a dated
+    // repair before a cached value may request a discretionary close or replacement.
+    internal fun cachedDynamicMark9774(pos: AltPosition, nowMs: Long): Boolean =
+        pos.isDynamic && pos.hasTrustedMark(nowMs) &&
+            dynamicExitMark9774(pos, pos.currentPrice, pos.markUpdatedAtMs, nowMs)?.first == pos.currentPrice
+
     private fun evictionCurrent9773(pos: AltPosition, nowMs: Long = System.currentTimeMillis()): Boolean =
-        staticEvictionAllowed9773(pos, positions[pos.id], nowMs)
+        if (pos.isDynamic) positions[pos.id] === pos && cachedDynamicMark9774(pos, nowMs)
+        else staticEvictionAllowed9773(pos, positions[pos.id], nowMs)
 
     private fun evictStagnantAndLosers() {
         for ((id, pos) in positions.toMap()) {
@@ -5658,12 +5693,8 @@ object CryptoAltTrader {
                     // V5.0.8866 — a held position's asset is a registry row: found by the position's own key in either
                     // spelling, re-created from that key when a restart cut it from the file (ensureHeld8866).
                     val resolved = DynamicAltTokenRegistry.ensureHeld8866(positionKey, position.dynMint, position.marketSymbol)
-                    val identityMatches = resolved != null && (
-                        resolved.canonicalIdentity6544.equals(positionKey, true) ||
-                        resolved.mint.equals(positionKey, true) ||
-                        resolved.tokenAddress.equals(positionKey, true) ||
+                    val identityMatches = resolved != null &&
                         DynamicAltTokenRegistry.sameAsset8866(resolved.canonicalIdentity6544, positionKey)
-                    )
                     if (!identityMatches) {
                         try { PipelineHealthCollector.labelInc("CRYPTO_DYN_MARK_IDENTITY_REJECTED_6654") } catch (_: Throwable) {}
                         ErrorLogger.warn(TAG, "🪙 DYN MARK BLOCKED: ${position.marketSymbol} positionKey=${positionKey.take(28)} resolved=${resolved?.canonicalIdentity6544?.take(28)}")
@@ -5691,7 +5722,7 @@ object CryptoAltTrader {
                         observedAt8866 = heldMark7251.observedAtMs
                         // "solana|<mint>" and "<mint>" are one asset (sameAsset8866): a live position rebuilt from the ledger
                         // is keyed by the bare mint, and its own registry mark was refused here on every tick.
-                        val exactIdentity7251 = heldMark7251.canonicalIdentity.equals(positionKey, true) ||
+                        val exactIdentity7251 =
                             DynamicAltTokenRegistry.sameAsset8866(heldMark7251.canonicalIdentity, positionKey)
                         fresh8800 = heldMark7251.freshObservation && exactIdentity7251 && refreshedPrice.isFinite() && refreshedPrice > 0.0
                         if (fresh8800) markSource8866 = "REGISTRY"
@@ -5710,6 +5741,15 @@ object CryptoAltTrader {
                         noteHeld8866(id, "MARK_STALE_OR_MISSING", "-", observedAt8866, Double.NaN)
                         continue
                     }
+                    val approved9774 = dynamicExitMark9774(position, refreshedPrice, observedAt8866)
+                    if (approved9774 == null) {
+                        holdUntrustedDynamicPosition7245(position, "MARK_BASIS_WAIT_9774")
+                        noteHeld8866(id, "MARK_BASIS_WAIT_9774", "-", observedAt8866, Double.NaN)
+                        continue
+                    }
+                    if (approved9774.first != refreshedPrice) markSource8866 = "REPAIRED_9774"
+                    refreshedPrice = approved9774.first
+                    observedAt8866 = approved9774.second
                     markSourceNow8866 = markSource8866
                     markObservedAt8866 = observedAt8866
                     markPrice = refreshedPrice

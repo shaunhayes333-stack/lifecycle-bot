@@ -115,7 +115,7 @@ object CryptoTwin8883 {
     private suspend fun step8883(key: String, t: Twin, nowMs: Long) {
         val pos = t.pos
         // the eviction pass on the previous mark, as the live monitor runs it before it refreshes the mark
-        val previousValid = if (pos.isDynamic) pos.hasTrustedMark(nowMs)
+        val previousValid = if (pos.isDynamic) CryptoAltTrader.cachedDynamicMark9774(pos, nowMs)
             else staticMark9764(pos.market, pos.entryPrice, t.lastStaticQuote, nowMs) != null
         if (previousValid) {
             val ev = CryptoAltTrader.evict8883(pos.getPnlPct(), nowMs - pos.openTime, t.rungIdx, t.trailPeak)
@@ -130,7 +130,9 @@ object CryptoTwin8883 {
         if (pos.isDynamic) {
             val m = CryptoAltTrader.twinMark8883(pos.canonicalAssetKey)
             if (m == null) { lostIfStale8883(key, t, nowMs); return }
-            mark = m.price; markKey = pos.canonicalAssetKey; markAtMs = m.observedAtMs
+            val approved = CryptoAltTrader.dynamicExitMark9774(pos, m.price, m.observedAtMs)
+            if (approved == null) { lostIfStale8883(key, t, nowMs); return }
+            mark = approved.first; markKey = pos.canonicalAssetKey; markAtMs = approved.second
         } else {
             val d = PerpsMarketDataFetcher.getMarketData(pos.market)
             val observed = staticMark9764(pos.market, pos.entryPrice, d, System.currentTimeMillis(),
@@ -204,7 +206,9 @@ object CryptoTwin8883 {
         if (nowMs - g.atMs < HOLD_EXT_MS_8924) return
         val dueAt = g.atMs + HOLD_EXT_MS_8924
         val observed = if (g.pos.isDynamic) {
-            CryptoAltTrader.twinMark8883(g.pos.canonicalAssetKey)?.let { it.price to it.observedAtMs }
+            CryptoAltTrader.twinMark8883(g.pos.canonicalAssetKey)?.let {
+                CryptoAltTrader.dynamicExitMark9774(g.pos, it.price, it.observedAtMs)
+            }
         } else {
             val data = PerpsMarketDataFetcher.getMarketData(g.pos.market)
             staticMark9764(g.pos.market, g.pos.entryPrice, data, System.currentTimeMillis(), dueAt)

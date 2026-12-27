@@ -27,6 +27,7 @@ object OpenPnlSanity {
         val ok: Boolean,
         val pnlPct: Double = 0.0,
         val reason: String = "",
+        val effectivePrice9774: Double = Double.NaN,
     )
 
     data class PricingTruth(
@@ -329,7 +330,7 @@ object OpenPnlSanity {
         if (ratio > ASTRONOMICAL_RATIO_REPROOF_6680 && !samePool) {
             return reject("ASTRONOMICAL_RATIO_REQUIRES_SAME_POOL_PROOF_6680", entryPrice, currentPrice, context, emit, mint)
         }
-        return Verdict(true, pnl)
+        return Verdict(true, pnl, effectivePrice9774 = currentPriceEffective7236)
     }
 
     /**
