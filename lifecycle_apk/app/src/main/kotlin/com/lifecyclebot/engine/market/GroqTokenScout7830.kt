@@ -414,7 +414,7 @@ At most 15 tokens and 15 channels. For dumps/fallouts/suspected rugs start the r
 
     private fun onHttpFailure7830(code: Int, retryAfterSec: Long?, err: String, usedModel: String) {
         val now = System.currentTimeMillis()
-        lastError = "http_$code:${err.replace(Regex("\\s+"), " ").take(80)}"
+        lastError = "http_$code:${err.replace(com.lifecyclebot.engine.Rx9764.of("\\s+"), " ").take(80)}"
         when (code) {
             429 -> {
                 rateLimited.incrementAndGet()
@@ -490,9 +490,9 @@ At most 15 tokens and 15 channels. For dumps/fallouts/suspected rugs start the r
                     symbol = o.optString("symbol", "").trim().removePrefix("$").take(16),
                     contractAddress = ca,
                     chain = o.optString("chain", "").trim().lowercase(),
-                    narrative = o.optString("narrative", "").replace(Regex("\\s+"), " ").take(80),
+                    narrative = o.optString("narrative", "").replace(com.lifecyclebot.engine.Rx9764.of("\\s+"), " ").take(80),
                     sourceUrl = o.optString("sourceUrl", "").trim().take(200),
-                    reason = o.optString("reason", "").replace(Regex("\\s+"), " ").take(160),
+                    reason = o.optString("reason", "").replace(com.lifecyclebot.engine.Rx9764.of("\\s+"), " ").take(160),
                     freshnessMinutes = o.optInt("freshnessMinutes", -1),
                 )
             }

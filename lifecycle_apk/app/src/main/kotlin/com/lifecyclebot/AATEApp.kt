@@ -484,6 +484,7 @@ class AATEApp : Application() {
             ErrorLogger.error("App", "Failed to schedule watchdog: ${e.message}", e)
         }
         
+        try { com.lifecyclebot.engine.CompiledAhead9765.start(this, com.lifecyclebot.BuildConfig.VERSION_NAME) } catch (_: Throwable) {}   // V5.0.9765
         ErrorLogger.info("App", "AATE Application started successfully")
     }
     

@@ -42,7 +42,7 @@ object NativeOpportunityPolicy8522 {
             "CASHGEN" -> cashflowScoreReason8522(r)
             "TREASURY" -> cashflowScoreReason8522(r) || (r.startsWith("NEUTRAL_MOMENTUM;") && r.endsWith("NO_CONFIRMED_SCALP_SETUP_7547") &&
                 r.split(';').all { it in setOf("NEUTRAL_MOMENTUM", "STEADY_VELOCITY", "NO_CONFIRMED_SCALP_SETUP_7547") ||
-                    it.matches(Regex("(?:BALANCED_BOOK|POSITIVE_PRESSURE|STRONG_BUY_PRESSURE)_[0-9]+")) })
+                    it.matches(com.lifecyclebot.engine.Rx9764.of("(?:BALANCED_BOOK|POSITIVE_PRESSURE|STRONG_BUY_PRESSURE)_[0-9]+")) })
             "CORE" -> r == RunnerGrabLane8343.CORE_OWN_BAR_8343
             else -> false
         }
@@ -51,8 +51,8 @@ object NativeOpportunityPolicy8522 {
     private fun cashflowScoreReason8522(reason: String): Boolean = reason.startsWith("REJECTED:_") &&
         reason.removePrefix("REJECTED:_").split(',').all { component ->
             val r = component.trim('_')
-            r.matches(Regex("(?:SCORE|CONF)=-?[0-9]+<-?[0-9]+")) ||
-                r.matches(Regex("WR_RECOVERY_SCORE_FLOOR=-?[0-9]+<-?[0-9]+_\\(BASE=[0-9]+\\+[0-9]+_BAND=(?:AGGRESSIVE|MODERATE)\\)"))
+            r.matches(com.lifecyclebot.engine.Rx9764.of("(?:SCORE|CONF)=-?[0-9]+<-?[0-9]+")) ||
+                r.matches(com.lifecyclebot.engine.Rx9764.of("WR_RECOVERY_SCORE_FLOOR=-?[0-9]+<-?[0-9]+_\\(BASE=[0-9]+\\+[0-9]+_BAND=(?:AGGRESSIVE|MODERATE)\\)"))
         }
 
     fun canConsider8522(opinion: SpecialistBrainBridge7542.Opinion): Boolean =

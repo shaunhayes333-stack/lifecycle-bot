@@ -24,7 +24,7 @@ internal fun pretradeSubReason8094(raw: String): String {
         // ("$0", "35%", "12.5") starts with a digit or a symbol. 4abd6b13a: every coded reason read UNSPECIFIED.
         .takeWhile { w -> w.isNotEmpty() && w.first().isLetter() && w.none { it == '$' || it == '%' || it == '=' } }
         .joinToString("_") { w -> w.map { if (it.isLetterOrDigit() || it == '_') it else '_' }.joinToString("") }
-        .replace(Regex("_+"), "_").trim('_').take(40)
+        .replace(com.lifecyclebot.engine.Rx9764.of("_+"), "_").trim('_').take(40)
     return t.ifBlank { "UNSPECIFIED" }
 }
 

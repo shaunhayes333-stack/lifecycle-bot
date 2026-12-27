@@ -1,6 +1,11 @@
 package com.lifecyclebot.ui
 
+import com.lifecyclebot.data.ConfigStore
+import com.lifecyclebot.engine.BotService
 import com.lifecyclebot.engine.ErrorLogger
+import com.lifecyclebot.engine.RuntimeConfigOverlay
+import com.lifecyclebot.engine.RuntimeModeAuthority
+import com.lifecyclebot.engine.ToxicModeCircuitBreaker
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
@@ -52,6 +57,56 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.*
+
+/** Display the saved buy switch independently of scanner health. Neither grants a trade. */
+internal data class CryptoEntryPanel9764(
+    val allowLive: Boolean,
+    val paper: Boolean,
+    val botRunning: Boolean,
+    val scannerHealthy: Boolean,
+    val hasRuntime: Boolean,
+    val autoTrade: Boolean,
+    val paused: Boolean,
+    val consistent: Boolean,
+    val epoch: Long,
+) {
+    val status: String get() = when {
+        !botRunning -> "AATE stopped"
+        !hasRuntime -> "Meme & Markets off"
+        !consistent -> "Mode changing"
+        !scannerHealthy -> "Scanner inactive"
+        paper -> "Paper study"
+        !allowLive -> "Live buys off"
+        !autoTrade -> "Auto trade off"
+        paused -> "Entries paused"
+        else -> "Scanning"
+    }
+
+    val mode: String get() = if (!consistent) "SYNC" else if (paper) "PAPER" else "LIVE"
+
+    // A dialog left open across a restart or book change must be confirmed again.
+    fun acceptsConfirmation(current: CryptoEntryPanel9764): Boolean =
+        !allowLive && !current.allowLive && consistent && current.consistent &&
+            paper == current.paper && epoch == current.epoch
+}
+
+internal fun cryptoEntryPanel9764(ctx: android.content.Context): CryptoEntryPanel9764 {
+    val cfg = ConfigStore.load(ctx)
+    val mode = RuntimeModeAuthority.current()
+    val paper = mode.authority == RuntimeModeAuthority.Mode.PAPER
+    return CryptoEntryPanel9764(
+        allowLive = cfg.cryptoAltsEnabled,
+        paper = paper,
+        botRunning = BotService.isRuntimeActive() && !BotService.stopInProgress && !BotService.isShuttingDown,
+        scannerHealthy = CryptoAltTrader.isHealthy(),
+        hasRuntime = cfg.memeTraderEnabled || cfg.marketsTraderEnabled,
+        autoTrade = cfg.autoTrade && mode.autoTrade,
+        paused = !paper && (RuntimeConfigOverlay.isTradingPaused() || RuntimeConfigOverlay.isPreAuthDisabled() ||
+            ToxicModeCircuitBreaker.currentEntryPause().active),
+        consistent = cfg.paperMode == paper && RuntimeModeAuthority.detectDesync() == null,
+        epoch = mode.bookEpoch9553,
+    )
+}
 
 /**
  * ═══════════════════════════════════════════════════════════════════════
@@ -132,6 +187,8 @@ class CryptoAltActivity : AppCompatActivity() {
     private lateinit var tvWalletDot        : View
 
     // State
+    private var settingsEntryPanel9764: CryptoEntryPanel9764? = null
+    private var savingEntrySwitch9764 = false
     private var currentTab       = 0
     private var scannerSortMode  = SortMode.QUALITY
     private var scannerSector    = "All"
@@ -196,7 +253,7 @@ class CryptoAltActivity : AppCompatActivity() {
         // V5.9.1: Sync real wallet balance immediately on open
         lifecycleScope.launch(Dispatchers.IO) {
             try {
-                if (CryptoAltTrader.isLiveMode()) {
+                if (RuntimeModeAuthority.isLive()) {
                     // Live mode — always fetch real on-chain balance
                     val sol = com.lifecyclebot.engine.WalletManager.getWallet()?.getSolBalance() ?: 0.0
                     if (sol > 0.0) {
@@ -261,17 +318,6 @@ class CryptoAltActivity : AppCompatActivity() {
                     android.widget.Toast.makeText(this@CryptoAltActivity, "🔄 ${DynamicAltTokenRegistry.getTokenCount()} tokens loaded", android.widget.Toast.LENGTH_SHORT).show()
                 }
             }
-        }
-
-        // Bottom bar: Start / Stop toggle
-        btnToggle.setOnClickListener {
-            if (CryptoAltTrader.isRunning()) {
-                CryptoAltTrader.stop()
-            } else {
-                try { CryptoAltTrader.init(applicationContext) } catch (_: Exception) {}
-                CryptoAltTrader.start()
-            }
-            updateBottomBar()
         }
 
         // Wallet pill tap → show wallet info
@@ -373,7 +419,7 @@ class CryptoAltActivity : AppCompatActivity() {
 
     private fun refreshHeroStats() {
         // V5.9.1: Keep live balance in sync — fetch wallet in background, update when ready
-        if (CryptoAltTrader.isLiveMode()) {
+        if (RuntimeModeAuthority.isLive()) {
             lifecycleScope.launch(Dispatchers.IO) {
                 try {
                     val sol = com.lifecyclebot.engine.WalletManager.getWallet()?.getSolBalance() ?: 0.0
@@ -395,7 +441,7 @@ class CryptoAltActivity : AppCompatActivity() {
         //   the same journal revision. CryptoAltTrader.getBalance()
         //   already delegates to PaperCapitalAuthority6577 in paper
         //   mode, so the fallback preserves live-mode behaviour.
-        val isLive = CryptoAltTrader.isLiveMode()
+        val isLive = RuntimeModeAuthority.isLive()
         val unified = if (!isLive) try {
             com.lifecyclebot.engine.truth.UnifiedAccountSnapshot6635.read("CRYPTO")
         } catch (_: Throwable) { null } else null
@@ -473,43 +519,80 @@ class CryptoAltActivity : AppCompatActivity() {
     // ═══════════════════════════════════════════════════════════════════════════
 
     private fun updateBottomBar() {
-        val running = CryptoAltTrader.isRunning()
-        val live    = !com.lifecyclebot.data.ConfigStore.load(applicationContext).paperMode
-        val open    = CryptoAltTrader.getAllPositions().count { it.closeTime == null }
-        val phase   = getPhaseLabel()
-
-        // Status dot: green = running, red = stopped
-        statusDot.setStatus(running)
-
-        // Status text
-        tvBotStatus.text = if (running) {
-            "Scanning $open open"
-        } else {
-            "Alt trader stopped"
+        val state = cryptoEntryPanel9764(applicationContext)
+        val open = CryptoAltTrader.getAllPositions().count { it.closeTime == null }
+        statusDot.setStatus(state.botRunning && state.scannerHealthy)
+        tvBotStatus.text = "${state.status} · $open open"
+        tvBotStatus.setTextColor(if (state.botRunning && state.scannerHealthy) green else muted)
+        tvMode.text = state.mode
+        tvMode.setTextColor(if (state.paper || !state.consistent) amber else green)
+        tvAutoMode.text = if (state.autoTrade) "AUTO" else "AUTO OFF"
+        btnToggle.text = when {
+            savingEntrySwitch9764 -> "Saving…"
+            state.allowLive -> "Disable live crypto buys"
+            else -> "Allow live crypto buys"
         }
-        tvBotStatus.setTextColor(if (running) AateUi.GREEN else AateUi.TEXT_MUTED)
+        btnToggle.isEnabled = !savingEntrySwitch9764
+        btnToggle.backgroundTintList = android.content.res.ColorStateList.valueOf(if (state.allowLive) red else purple)
+        btnToggle.setOnClickListener { requestEntries9764(!state.allowLive) }
+        if (currentTab == 3 && settingsEntryPanel9764 != state) selectTab(3)
+    }
 
-        // Mode badge: PAPER / LIVE
-        tvMode.text = if (live) "LIVE" else "PAPER"
-        tvMode.setTextColor(if (live) AateUi.GREEN else AateUi.AMBER)
-
-        // Auto mode badge
-        val phaseShort = when {
-            phase.contains("READY")      -> "READY"
-            phase.contains("MATURING")   -> "MATURE"
-            phase.contains("VALIDATING") -> "VALID"
-            phase.contains("LEARNING")   -> "LEARN"
-            phase.contains("BOOTSTRAP")  -> "BOOT"
-            phase.contains("SEEDING")    -> "SEED"
-            else                         -> "SCAN"
+    private fun requestEntries9764(enable: Boolean) {
+        if (savingEntrySwitch9764) return
+        val shown = cryptoEntryPanel9764(applicationContext)
+        if (shown.allowLive == enable) {
+            updateBottomBar()
+            return
         }
-        tvAutoMode.text = phaseShort
+        if (!enable) {
+            saveEntries9764(false, shown)
+            return
+        }
+        if (!shown.consistent) {
+            Toast.makeText(this, "Wait for AATE to finish changing mode.", Toast.LENGTH_LONG).show()
+            updateBottomBar()
+            return
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Allow live crypto buys?")
+            .setMessage("AATE is in ${shown.mode} mode. This setting stays on across restarts. " +
+                "When AATE runs in LIVE with auto trade on, the crypto trader can spend real SOL. " +
+                "You can lose the entire amount. This switch leaves the global mode and all limits unchanged.")
+            .setPositiveButton("Allow live buys") { _, _ -> saveEntries9764(true, shown) }
+            .setNegativeButton("Cancel", null)
+            .setOnDismissListener { if (!savingEntrySwitch9764 && !isFinishing && !isDestroyed) updateBottomBar() }
+            .show()
+    }
 
-        // Toggle button
-        btnToggle.text = if (running) "Stop Crypto Trader" else "Start Crypto Trader"
-        btnToggle.backgroundTintList = android.content.res.ColorStateList.valueOf(
-            if (running) AateUi.RED else AateUi.PURPLE
-        )
+    private fun saveEntries9764(enable: Boolean, shown: CryptoEntryPanel9764) {
+        if (savingEntrySwitch9764) return
+        savingEntrySwitch9764 = true
+        btnToggle.isEnabled = false
+        val ctx = applicationContext
+        lifecycleScope.launch {
+            try {
+                val result = withContext(Dispatchers.IO) {
+                    if (enable && !shown.acceptsConfirmation(cryptoEntryPanel9764(ctx))) {
+                        return@withContext "AATE changed. Review the current settings and try again."
+                    }
+                    ConfigStore.saveCryptoEntries9764(ctx, enable)
+                    check(ConfigStore.load(ctx).cryptoAltsEnabled == enable)
+                    // Service owns the scanner and exit monitor, including when new live buys are off.
+                    if (BotService.isRuntimeActive() && !BotService.isShuttingDown)
+                        CryptoAltTrader.reapplySettings9764(ctx)
+                    if (enable) "Live crypto permission saved." else "New live crypto buys disabled."
+                }
+                Toast.makeText(this@CryptoAltActivity, result, Toast.LENGTH_LONG).show()
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Toast.makeText(this@CryptoAltActivity, "Check the live crypto setting. Update could not be verified.", Toast.LENGTH_LONG).show()
+            } finally {
+                savingEntrySwitch9764 = false
+                if (!isFinishing && !isDestroyed) updateBottomBar()
+            }
+        }
     }
 
     private fun updateBrainIndicator() {
@@ -968,7 +1051,7 @@ class CryptoAltActivity : AppCompatActivity() {
     }
 
     private fun buildHeroSection() {
-        val isLive = CryptoAltTrader.isLiveMode()
+        val isLive = RuntimeModeAuthority.isLive()
         val unified = if (!isLive) try {
             com.lifecyclebot.engine.truth.UnifiedAccountSnapshot6635.read("CRYPTO")
         } catch (_: Throwable) { null } else null
@@ -1023,14 +1106,14 @@ class CryptoAltActivity : AppCompatActivity() {
         balRow.addView(tvHeroBalance)
 
         // PAPER / LIVE badge — V5.9.1: show "LIVE" in green, "PAPER" in amber
-        val modeLabel  = if (CryptoAltTrader.isLiveMode()) "LIVE" else "PAPER"
-        val modeBg     = if (CryptoAltTrader.isLiveMode()) 0xFF052E16.toInt() else 0xFF1C1400.toInt()
-        val badgeColor = if (CryptoAltTrader.isLiveMode()) green else amber
+        val modeLabel  = if (isLive) "LIVE" else "PAPER"
+        val modeBg     = if (isLive) 0xFF052E16.toInt() else 0xFF1C1400.toInt()
+        val badgeColor = if (isLive) green else amber
         val midCol = vBox().apply {
             layoutParams = llp(wrap, wrap).apply { marginEnd = 8; bottomMargin = 4 }
             gravity = Gravity.END
         }
-        midCol.addView(tv("${if (CryptoAltTrader.isLiveMode()) "🟢" else "📝"} $modeLabel ◎ ${"%.4f".format(bal)}", 10f, badgeColor, mono = true).apply {
+        midCol.addView(tv("${if (isLive) "🟢" else "📝"} $modeLabel ◎ ${"%.4f".format(bal)}", 10f, badgeColor, mono = true).apply {
             setBackgroundColor(modeBg); setPadding(6, 3, 6, 3)
         })
         balRow.addView(midCol)
@@ -3675,34 +3758,15 @@ class CryptoAltActivity : AppCompatActivity() {
     private fun buildSettingsTab() {
         // ── Engine Controls ────────────────────────────────────────────────────
         addSectionHeader("⚙️ Engine Controls", AateUi.TEXT_SECONDARY)
-        addToggleRow("🤖 Crypto Trader Running", CryptoAltTrader.isRunning()) { on ->
-            if (on) CryptoAltTrader.start() else CryptoAltTrader.stop(); selectTab(3)
-        }
-        addToggleRow("💰 Live Mode (real money)", CryptoAltTrader.isLiveMode()) { on ->
-            if (on) AlertDialog.Builder(this)
-                .setTitle("⚠️ Enable Live Trading?")
-                .setMessage("This will use REAL SOL. Win rate must be > 55% before enabling.\n\nCurrent WR: ${CryptoAltTrader.getWinRate().toInt()}%")
-                .setPositiveButton("Enable Live") { _, _ ->
-                    CryptoAltTrader.setLiveMode(true)
-                    // Propagate live mode to all sub-AIs
-                    ShitCoinTraderAI.setTradingMode(false)
-                    BlueChipTraderAI.setTradingMode(false)
-                    ShitCoinExpress.init(false)
-                    MoonshotTraderAI.setTradingMode(false)
-                    ManipulatedTraderAI.init(false)
-                    selectTab(3)
-                }
-                .setNegativeButton("Cancel") { _, _ -> selectTab(3) }.show()
-            else {
-                CryptoAltTrader.setLiveMode(false)
-                ShitCoinTraderAI.setTradingMode(true)
-                BlueChipTraderAI.setTradingMode(true)
-                ShitCoinExpress.init(true)
-                MoonshotTraderAI.setTradingMode(true)
-                ManipulatedTraderAI.init(true)
-                selectTab(3)
-            }
-        }
+        val state = cryptoEntryPanel9764(applicationContext)
+        settingsEntryPanel9764 = state
+        addToggleRow("Allow live crypto buys", state.allowLive, ::requestEntries9764)
+        addInfoRow("AATE", if (state.botRunning) "Running" else "Stopped")
+        addInfoRow("Global mode", state.mode)
+        addInfoRow("Auto trade", if (state.autoTrade) "On" else "Off")
+        addInfoRow("Crypto scanner", if (state.scannerHealthy) "Running" else "Inactive")
+        llContent.addView(tv("Change global mode and auto trade in AATE Settings. Disabling live buys leaves paper study and exit monitoring available while AATE runs.", 12f, muted)
+            .apply { setPadding(16, 10, 16, 14) })
 
         // ── Sub-AI Mode Controls ───────────────────────────────────────────────
         addSectionHeader("🧠 Sub-AI Engine States", purple)
@@ -4038,7 +4102,15 @@ class CryptoAltActivity : AppCompatActivity() {
             layoutParams = llp(match, wrap).apply { bottomMargin = 2 }
             gravity = Gravity.CENTER_VERTICAL
             addView(tv(label, 13f, white).apply { layoutParams = llp(0, wrap, 1f) })
-            addView(Switch(this@CryptoAltActivity).apply { isChecked = current; setOnCheckedChangeListener { _, v -> onChange(v) } })
+            addView(Switch(this@CryptoAltActivity).apply {
+                isChecked = current
+                contentDescription = label
+                setOnClickListener {
+                    // Only a verified save can move the switch, including after a cancelled confirmation.
+                    isChecked = current
+                    onChange(!current)
+                }
+            })
         })
         llContent.addView(thinDivider())
     }

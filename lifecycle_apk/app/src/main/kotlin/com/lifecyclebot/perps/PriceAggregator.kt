@@ -290,7 +290,7 @@ object PriceAggregator {
                 "ORCA", "DRIFT", "NEAR", "ALGO") -> AssetType.CRYPTO
             
             // Forex detection
-            symbol.length == 6 && symbol.matches(Regex("[A-Z]{6}")) -> AssetType.FOREX
+            symbol.length == 6 && symbol.matches(com.lifecyclebot.engine.Rx9764.of("[A-Z]{6}")) -> AssetType.FOREX
             
             // Commodity/Metal detection
             symbol in listOf("XAU", "XAG", "XPT", "XPD", "WTI", "BRENT", "NATGAS", 
@@ -977,7 +977,7 @@ object PriceAggregator {
         return when {
             futuresMap.containsKey(symbol) -> futuresMap[symbol]!!
             // Forex 6-char pairs: EURUSD → EURUSD=X
-            symbol.length == 6 && symbol.matches(Regex("[A-Z]{6}")) -> "$symbol=X"
+            symbol.length == 6 && symbol.matches(com.lifecyclebot.engine.Rx9764.of("[A-Z]{6}")) -> "$symbol=X"
             else -> symbol
         }
     }
@@ -1136,7 +1136,7 @@ object PriceAggregator {
                 val response = client.newCall(request).execute()
                 if (response.isSuccessful) {
                     val body = response.body?.string()
-                    val regex = "data-last-price=\"([0-9.]+)\"".toRegex()
+                    val regex = com.lifecyclebot.engine.Rx9764.of("data-last-price=\"([0-9.]+)\"")
                     val match = regex.find(body ?: "")
                     if (match != null) {
                         val price = match.groupValues[1].toDoubleOrNull() ?: 0.0

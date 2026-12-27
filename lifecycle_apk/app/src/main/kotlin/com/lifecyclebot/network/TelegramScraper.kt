@@ -65,10 +65,10 @@ class TelegramScraper(private val botToken: String = "") {
             """<div class="tgme_widget_message_text[^"]*"[^>]*>(.*?)</div>""",
             setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE)
         )
-        private val TIME_RE_9301 = Regex("datetime=\"([^\"]+)\"")
-        private val BR_RE_9301 = Regex("<br\\s*/?>")
-        private val TAG_RE_9301 = Regex("<[^>]+>")
-        private val WS_RE_9301 = Regex("\\s+")
+        private val TIME_RE_9301 = com.lifecyclebot.engine.Rx9764.of("datetime=\"([^\"]+)\"")
+        private val BR_RE_9301 = com.lifecyclebot.engine.Rx9764.of("<br\\s*/?>")
+        private val TAG_RE_9301 = com.lifecyclebot.engine.Rx9764.of("<[^>]+>")
+        private val WS_RE_9301 = com.lifecyclebot.engine.Rx9764.of("\\s+")
 
         /** One message of a channel page: [idx] is its place on the page (the timestamp fallback counts from it). */
         internal class Msg9301(val idx: Int, val text: String, val lower: String, val tsMs: Long?, val scored: SentimentAnalyzer.TextScore)

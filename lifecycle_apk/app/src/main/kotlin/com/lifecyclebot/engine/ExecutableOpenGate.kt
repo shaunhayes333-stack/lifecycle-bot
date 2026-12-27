@@ -220,7 +220,7 @@ object ExecutableOpenGate {
      */
     private fun sanitizeMintForKey(mint: String): String {
         val m = mint.trim()
-        val base58 = Regex("^[1-9A-HJ-NP-Za-km-z]{32,44}$")
+        val base58 = com.lifecyclebot.engine.Rx9764.of("^[1-9A-HJ-NP-Za-km-z]{32,44}$")
         if (base58.matches(m)) return m
         if (m.startsWith("unresolved:", true) || m.startsWith("perps:", true) || m.startsWith("multichain:", true)) {
             return "ASSET_${m.hashCode().toUInt().toString(16)}"
@@ -234,7 +234,7 @@ object ExecutableOpenGate {
         // the real identity). We now accept the canonical shape and pass
         // through the hashed ASSET_ token — same secret-safety contract
         // as the perps/multichain branch above.
-        val crossAsset = Regex("^[a-z0-9]{2,16}\\|[A-Za-z0-9_\\-.:/@]{1,100}$")
+        val crossAsset = com.lifecyclebot.engine.Rx9764.of("^[a-z0-9]{2,16}\\|[A-Za-z0-9_\\-.:/@]{1,100}$")
         if (crossAsset.matches(m)) {
             return "ASSET_${m.hashCode().toUInt().toString(16)}"
         }

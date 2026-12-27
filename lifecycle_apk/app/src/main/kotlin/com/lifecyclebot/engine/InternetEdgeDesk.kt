@@ -117,7 +117,7 @@ Bias values must be soft, -8..+8 max. No hard blocks.
             Brief(
                 confidence = 15.0,
                 riskMode = "neutral",
-                summary = raw.replace(Regex("\\s+"), " ").take(260),
+                summary = raw.replace(com.lifecyclebot.engine.Rx9764.of("\\s+"), " ").take(260),
                 source = "llm_text"
             )
         } else {
@@ -126,7 +126,7 @@ Bias values must be soft, -8..+8 max. No hard blocks.
             Brief(
                 confidence = obj.optDouble("confidence", 0.0).coerceIn(0.0, 100.0),
                 riskMode = obj.optString("riskMode", "unknown").take(32),
-                summary = obj.optString("summary", "").replace(Regex("\\s+"), " ").take(260),
+                summary = obj.optString("summary", "").replace(com.lifecyclebot.engine.Rx9764.of("\\s+"), " ").take(260),
                 watchThemes = obj.optJSONArray("watchThemes")?.toList(8) ?: emptyList(),
                 avoidThemes = obj.optJSONArray("avoidThemes")?.toList(8) ?: emptyList(),
                 setupBias = obj.optJSONObject("setupBias")?.toBiasMap() ?: emptyMap(),

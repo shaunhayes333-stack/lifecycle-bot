@@ -82,7 +82,7 @@ object MultiAgentCriticStack {
     }
 
     private fun summarize(raw: String): String {
-        val s = raw.trim().replace(Regex("\\s+"), " ")
+        val s = raw.trim().replace(com.lifecyclebot.engine.Rx9764.of("\\s+"), " ")
         if (s.isBlank()) return "no_closed_trade_context"
         return s.take(700)
     }

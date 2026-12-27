@@ -129,8 +129,8 @@ class HeliusWebSocket(
         const val MAX_UNSUB_DEDUPE_7807 = 512
         const val HEALTHY_INBOUND_WINDOW_MS_7819 = 120_000L
         const val HELIUS_PING_INTERVAL_SEC_7948 = 30L
-        val swapBuyRegex7807 = Regex("""Buy\s+([\d.]+)\s+tokens?\s+for\s+([\d.]+)\s+SOL""", RegexOption.IGNORE_CASE)
-        val swapSellRegex7807 = Regex("""Sell\s+([\d.]+)\s+tokens?\s+for\s+([\d.]+)\s+SOL""", RegexOption.IGNORE_CASE)
+        val swapBuyRegex7807 = com.lifecyclebot.engine.Rx9764.of("""Buy\s+([\d.]+)\s+tokens?\s+for\s+([\d.]+)\s+SOL""", RegexOption.IGNORE_CASE)
+        val swapSellRegex7807 = com.lifecyclebot.engine.Rx9764.of("""Sell\s+([\d.]+)\s+tokens?\s+for\s+([\d.]+)\s+SOL""", RegexOption.IGNORE_CASE)
         val reconnectScheduler7803: ScheduledExecutorService =
             Executors.newSingleThreadScheduledExecutor { task ->
                 Thread(task, "AATE-HeliusWS-Reconnect").apply { isDaemon = true }

@@ -288,7 +288,7 @@ object SellRouteSpine8144 {
 
     /** Pure: a countable cause from a logged sell row — its phase and the first NAME in its message. */
     fun causeKey8435(phase: String, message: String): String {
-        val head = Regex("[A-Z][A-Z0-9_]{3,}").find(message.uppercase())?.value.orEmpty().take(40)
+        val head = com.lifecyclebot.engine.Rx9764.of("[A-Z][A-Z0-9_]{3,}").find(message.uppercase())?.value.orEmpty().take(40)
         return phase.trim().take(40) + if (head.isNotEmpty()) ":$head" else ""
     }
 

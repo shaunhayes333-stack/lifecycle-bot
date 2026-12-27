@@ -71,7 +71,6 @@ class FlowGraphView7028 @JvmOverloads constructor(
     // the caption said it was arriving.
     private val marchLoop = AateLoopAnim7027(
         host = this, durationMs = 1_400L, to = 28f,
-        frameMs = AateLoopAnim7027.FRAME_MS_SLOW,
     ) { p ->
         phase = p
         val d = resources.displayMetrics.density
@@ -225,7 +224,6 @@ class PulseRingsView7028 @JvmOverloads constructor(
 
     private val pulseLoop = AateLoopAnim7027(
         host = this, durationMs = 2_600L,
-        frameMs = AateLoopAnim7027.FRAME_MS_SLOW,
     ) { p -> phase = p }
 
     init {

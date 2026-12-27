@@ -301,13 +301,13 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="🪙 Crypto Alts Trader"
+                        android:text="🪙 Allow live crypto entries"
                         android:textColor="@color/aate_text"
                         android:textSize="12sp"/>
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="BNB • ETH • SOL alts — learns &amp; trades 24/7"
+                        android:text="Uses bot mode and Auto Trade. Off keeps exits and study active."
                         android:textColor="@color/aate_text_muted"
                         android:textSize="9sp"/>
                 </LinearLayout>

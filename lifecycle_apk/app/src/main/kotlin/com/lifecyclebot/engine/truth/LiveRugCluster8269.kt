@@ -18,7 +18,7 @@ object LiveRugCluster8269 {
     const val FIVE_DANGER_REFUSAL = "FIVE_CONFIRMED_DANGER_RISKS_8269"
 
     private fun normalized(s: String): String = s.lowercase(java.util.Locale.ROOT)
-        .replace(Regex("[_\\-]+"), " ").replace(Regex("\\s+"), " ").trim()
+        .replace(com.lifecyclebot.engine.Rx9764.of("[_\\-]+"), " ").replace(com.lifecyclebot.engine.Rx9764.of("\\s+"), " ").trim()
 
     private fun severe(f: Flag): Boolean =
         normalized(f.level) in setOf("danger", "high", "critical", "severe")
@@ -29,7 +29,7 @@ object LiveRugCluster8269 {
         if (confirmed.isEmpty()) return null
         val names = confirmed.map { normalized(it.name + " " + it.description) }
         val top10 = names.any {
-            Regex("\\btop\\s*(10|ten)\\b").containsMatchIn(it) &&
+            com.lifecyclebot.engine.Rx9764.of("\\btop\\s*(10|ten)\\b").containsMatchIn(it) &&
                 (it.contains("holder") || it.contains("user") || it.contains("supply"))
         }
         val singleHolder = names.any {

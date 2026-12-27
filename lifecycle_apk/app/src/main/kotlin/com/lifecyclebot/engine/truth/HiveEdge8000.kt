@@ -402,6 +402,24 @@ object HiveEdge8000 {
         } finally { pageInFlight8505.set(false) }
     }
 
+    /** The page's columns, in the order the query names them: k, n, s, ss, w, r, b, updated_ms. */
+    private fun packedCursor9765(p: NativeRows9765.Rows, row: Int): HiveCursor {
+        val ms = p.value(row, 7)?.toString()?.toLongOrNull()
+        val key = p.value(row, 0) as? String
+        require(ms != null && ms > 0 && !key.isNullOrBlank())
+        return HiveCursor(ms, key)
+    }
+
+    internal fun packedPage9765(p: NativeRows9765.Rows): List<Pair<String, DoubleArray>> {
+        check(p.columns == PAGE_COLUMNS_9765) { "Hive page columns" }
+        return List(p.size) { r ->
+            val v = DoubleArray(6) { p.number(r, it + 1) }
+            check(v.all { it.isFinite() })
+            packedCursor9765(p, r).key to v
+        }
+    }
+    private val PAGE_COLUMNS_9765 = listOf("k", "n", "s", "ss", "w", "r", "b", "updated_ms")
+
     private suspend fun pageIn8094(client: com.lifecyclebot.collective.TursoClient, start: Long) =
         pageIn8094(client, HiveCursor(start, ""))
 
@@ -411,7 +429,7 @@ object HiveEdge8000 {
         lastPageOk8681 = false
         pageInError8505 = "incomplete"
         repeat(maxPages) {
-            val res = client.query(
+            val res = client.queryPacked9765(
                 "SELECT k, n, s, ss, w, r, b, updated_ms FROM $EDGE_TABLE_8028 " +
                     HiveCursor.WINDOW + " LIMIT $PULL_LIMIT", listOf<Any?>(from.ms, from.key)
             )
@@ -419,10 +437,12 @@ object HiveEdge8000 {
                 pageInError8505 = "query failed"
                 return count to from
             }
-            if (res.rows.isNotEmpty()) {
-                val next = HiveCursor.after(res.rows.last())
+            val packed = res.packed9765
+            val got = packed?.size ?: res.rows.size
+            if (got > 0) {
+                val next = if (packed != null) packedCursor9765(packed, got - 1) else HiveCursor.after(res.rows.last())
                 check(next != from)
-                val page = res.rows.map { row ->
+                val page = if (packed != null) packedPage9765(packed) else res.rows.map { row ->
                     val key = HiveCursor.after(row).key
                     check(ROW_COLUMNS_8681.all { row[it]?.toString()?.toDoubleOrNull()?.isFinite() == true })
                     key to rowValues8681(row)
@@ -436,7 +456,7 @@ object HiveEdge8000 {
                 count += page.size
                 capAggregate8144(aggregateCapNow8144())
             }
-            if (res.rows.size < PULL_LIMIT) {
+            if (got < PULL_LIMIT) {
                 lastPageOk8681 = true
                 pageInError8505 = "-"
                 return count to from

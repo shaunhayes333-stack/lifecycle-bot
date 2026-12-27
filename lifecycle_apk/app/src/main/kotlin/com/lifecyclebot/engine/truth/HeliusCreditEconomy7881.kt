@@ -324,7 +324,7 @@ object HeliusCreditEconomy7881 {
      * missed launch coverage). The independent daily credit budget remains.
      */
     fun providerRecovered8196(code: Int, body: String): Boolean =
-        code in 200..299 && !Regex("\\\"error\\\"\\s*:\\s*\\{", RegexOption.IGNORE_CASE).containsMatchIn(body)
+        code in 200..299 && !com.lifecyclebot.engine.Rx9764.of("\\\"error\\\"\\s*:\\s*\\{", RegexOption.IGNORE_CASE).containsMatchIn(body)
 
     fun clearExhaustionOnProof8196(nowMs: Long = System.currentTimeMillis()) {
         if (exhaustedUntilMs8094 <= 0L) return

@@ -336,7 +336,7 @@ object SpecialistElection8136 {
     private fun yieldRefused8136(r: Record8136, reason: String) {
         if (r.yieldResolved) return
         r.yieldResolved = true
-        val key = reason.substringBefore(':').uppercase().replace(Regex("[^A-Z0-9_]"), "_").take(48).ifBlank { "UNNAMED" }
+        val key = reason.substringBefore(':').uppercase().replace(com.lifecyclebot.engine.Rx9764.of("[^A-Z0-9_]"), "_").take(48).ifBlank { "UNNAMED" }
         if (yieldRefusals8136.size > 64 && key !in yieldRefusals8136) return
         yieldRefusals8136[key] = (yieldRefusals8136[key] ?: 0L) + 1L
     }

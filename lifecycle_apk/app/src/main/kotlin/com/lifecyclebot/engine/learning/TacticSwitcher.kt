@@ -169,9 +169,9 @@ object TacticSwitcher {
             try {
                 val raw = LearningPersistence.load("tactic_hist_$histKey")
                 if (raw != null) {
-                    Regex(""""n":(\d+)""").find(raw)?.groupValues?.getOrNull(1)?.toIntOrNull()?.let { row.trades.set(it) }
-                    Regex(""""w":(\d+)""").find(raw)?.groupValues?.getOrNull(1)?.toIntOrNull()?.let { row.wins.set(it) }
-                    Regex(""""pnl":(-?\d+)""").find(raw)?.groupValues?.getOrNull(1)?.toLongOrNull()?.let { row.pnlBps.set(it) }
+                    com.lifecyclebot.engine.Rx9764.of(""""n":(\d+)""").find(raw)?.groupValues?.getOrNull(1)?.toIntOrNull()?.let { row.trades.set(it) }
+                    com.lifecyclebot.engine.Rx9764.of(""""w":(\d+)""").find(raw)?.groupValues?.getOrNull(1)?.toIntOrNull()?.let { row.wins.set(it) }
+                    com.lifecyclebot.engine.Rx9764.of(""""pnl":(-?\d+)""").find(raw)?.groupValues?.getOrNull(1)?.toLongOrNull()?.let { row.pnlBps.set(it) }
                 }
             } catch (_: Throwable) {}
             row
@@ -763,15 +763,15 @@ object TacticSwitcher {
     private fun loadFromPersistenceIfAny(key: String, cell: Cell) {
         try {
             val raw = LearningPersistence.load("tactic_$key") ?: return
-            Regex(""""t":(\d+)""").find(raw)?.groupValues?.getOrNull(1)?.toIntOrNull()?.let {
+            com.lifecyclebot.engine.Rx9764.of(""""t":(\d+)""").find(raw)?.groupValues?.getOrNull(1)?.toIntOrNull()?.let {
                 if (it in Tactic.values().indices) cell.tactic.set(it)
             }
-            Regex(""""start":(\d+)""").find(raw)?.groupValues?.getOrNull(1)?.toLongOrNull()?.let { cell.trialStartedAt.set(it) }
-            Regex(""""n":(\d+)""").find(raw)?.groupValues?.getOrNull(1)?.toIntOrNull()?.let { cell.tradesSinceRotation.set(it) }
-            Regex(""""pnl":(-?\d+)""").find(raw)?.groupValues?.getOrNull(1)?.toLongOrNull()?.let { cell.pnlSumSinceRotation.set(it) }
-            Regex(""""w":(\d+)""").find(raw)?.groupValues?.getOrNull(1)?.toIntOrNull()?.let { cell.winsSinceRotation.set(it) }
-            Regex(""""l":(\d+)""").find(raw)?.groupValues?.getOrNull(1)?.toIntOrNull()?.let { cell.lossesSinceRotation.set(it) }
-            Regex(""""r":"([^"]*)"""").find(raw)?.groupValues?.getOrNull(1)?.let { cell.lastRotationReason.set(it) }
+            com.lifecyclebot.engine.Rx9764.of(""""start":(\d+)""").find(raw)?.groupValues?.getOrNull(1)?.toLongOrNull()?.let { cell.trialStartedAt.set(it) }
+            com.lifecyclebot.engine.Rx9764.of(""""n":(\d+)""").find(raw)?.groupValues?.getOrNull(1)?.toIntOrNull()?.let { cell.tradesSinceRotation.set(it) }
+            com.lifecyclebot.engine.Rx9764.of(""""pnl":(-?\d+)""").find(raw)?.groupValues?.getOrNull(1)?.toLongOrNull()?.let { cell.pnlSumSinceRotation.set(it) }
+            com.lifecyclebot.engine.Rx9764.of(""""w":(\d+)""").find(raw)?.groupValues?.getOrNull(1)?.toIntOrNull()?.let { cell.winsSinceRotation.set(it) }
+            com.lifecyclebot.engine.Rx9764.of(""""l":(\d+)""").find(raw)?.groupValues?.getOrNull(1)?.toIntOrNull()?.let { cell.lossesSinceRotation.set(it) }
+            com.lifecyclebot.engine.Rx9764.of(""""r":"([^"]*)"""").find(raw)?.groupValues?.getOrNull(1)?.let { cell.lastRotationReason.set(it) }
             val n6495 = cell.tradesSinceRotation.get()
             val sum6495 = cell.pnlSumSinceRotation.get()
             val mean6495 = if (n6495 > 0) (sum6495.toDouble() / 100.0) / n6495 else 0.0

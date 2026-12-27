@@ -68,8 +68,8 @@ object ExitTruthArbiter8144 {
      */
     fun trancheKey8144(reason: String): String =
         reason.trim().uppercase()
-            .replace(Regex("_-?\\d+(\\.\\d+)?(PCT|PK)"), "")
-            .replace(Regex("_\\d+(\\.\\d+)?X$"), "")
+            .replace(com.lifecyclebot.engine.Rx9764.of("_-?\\d+(\\.\\d+)?(PCT|PK)"), "")
+            .replace(com.lifecyclebot.engine.Rx9764.of("_\\d+(\\.\\d+)?X$"), "")
             .take(64)
 
     /**

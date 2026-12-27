@@ -123,7 +123,7 @@ object SentientPersonality {
         category: Category,
         intensity: Double = 0.5
     ) {
-        val clean = message.replace(Regex("\\s+"), " ").trim().take(600)
+        val clean = message.replace(com.lifecyclebot.engine.Rx9764.of("\\s+"), " ").trim().take(600)
 
         val thought = Thought(
             mood = mood,

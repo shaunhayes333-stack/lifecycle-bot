@@ -1792,7 +1792,7 @@ object ToolkitSignalSheet {
     }
 
     fun recordContributorSummary(summary: String, stage: String, eventId: String = "") {
-        Regex("(?:^|\\|)([A-Z_]+):[A-Z0-9_]+:").findAll(summary.uppercase()).forEach { m ->
+        com.lifecyclebot.engine.Rx9764.of("(?:^|\\|)([A-Z_]+):[A-Z0-9_]+:").findAll(summary.uppercase()).forEach { m ->
             recordDeskStage(m.groupValues[1], stage, eventId)
         }
     }
@@ -1802,7 +1802,7 @@ object ToolkitSignalSheet {
     private val causalIssueCounts6600 = java.util.concurrent.ConcurrentHashMap<String, java.util.concurrent.atomic.AtomicLong>()
 
     fun recordCausalIssue6600(issue: String, lane: String = "UNKNOWN", detail: String = "") {
-        val key = issue.trim().replace(Regex("[^A-Za-z0-9_]"), "_")
+        val key = issue.trim().replace(com.lifecyclebot.engine.Rx9764.of("[^A-Za-z0-9_]"), "_")
         causalIssueCounts6600.computeIfAbsent(key) { java.util.concurrent.atomic.AtomicLong(0L) }.incrementAndGet()
         try {
             PipelineHealthCollector.labelInc("MEME_SPECIALIST_CAUSAL_$key")

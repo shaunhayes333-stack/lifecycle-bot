@@ -419,6 +419,22 @@ object XsDesk {
         }
     }
 
+    /** Re-read this desk's own switch after quote/build, including outstanding signed entries in its budget. */
+    internal fun maySign9764(symbol: String, mint: String, sizeSol: Double): Boolean {
+        val config = cfg() ?: return false
+        val gate = liveGate(XsSettings.liveRefusal(config, hasWallet()), evaluation?.armed == true, killed)
+        val book = com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441
+        val opened = book.openPositions().filter { it.lane == LANE && it.mode == "live" }
+        val pending = book.pendingEntryLivePositions8418().values.map { id ->
+            book.getPosition(id) ?: return false
+        }.filter { it.lane == LANE }
+        val committed = (opened + pending).distinctBy { it.positionId }
+        return XsRecovery8961.maySign9764(gate,
+            universe.any { it.symbol == symbol && it.mint == mint } && symbol in targets && symbol !in unansweredSymbols8961,
+            committed.any { it.mint == mint || it.symbol == symbol }, config.budgetSol,
+            committed.sumOf { (it.entryCostSol - it.soldCostBasisSol).coerceAtLeast(0.0) }, sizeSol, MIN_LIVE_SOL)
+    }
+
     private fun open(s: Sym, sizeSol: Double, why: String, now: Long) {
         val sol = solUsd() ?: run { note("$why ${s.symbol}: SOL/USD unknown, no order"); return }
         val ask = quotes[s.symbol]?.let { q -> mints[s.symbol]?.let { q.askUsd(it.decimals, sol) } } ?: Double.NaN
