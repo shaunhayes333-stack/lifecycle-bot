@@ -365,12 +365,12 @@ object TradeTape8100 {
      */
     fun launchEvidence8750(mint: String, priceSol: Double, sol: Double, tokenQty: Double, isBuy: Boolean, src: String, sig: String,
                            eventMs: Long, recvMs: Long, basis: PrintWitness8750.Basis, wallet: String = "", venue: String = "",
-                           backfill9515: Boolean = false): PrintWitness8750.Verdict {
+                           backfill9515: Boolean = false, moved9754: PrintWitness8750.Moved9754? = null): PrintWitness8750.Verdict {
         // V5.0.9515 — a print stamped ahead of this clock by no more than FUTURE_STAMP_TOL_MS_9515 is taken at its receipt
         if (recvMs > 0L && eventMs > recvMs) {
             val at9515 = admitStamp9515(eventMs, recvMs)
             if (at9515 < 0L) return PrintWitness8750.Verdict.OUT_OF_BAND
-            return launchEvidence8750(mint, priceSol, sol, tokenQty, isBuy, src, sig, at9515, recvMs, basis, wallet, venue, backfill9515)
+            return launchEvidence8750(mint, priceSol, sol, tokenQty, isBuy, src, sig, at9515, recvMs, basis, wallet, venue, backfill9515, moved9754)
         }
         // A future event is not a recent trade and must never seed the witness or launch path.
         if (recvMs <= 0L || eventMs < 0L || eventMs > recvMs) return PrintWitness8750.Verdict.OUT_OF_BAND
@@ -380,7 +380,7 @@ object TradeTape8100 {
         var fresh8841 = key8841 == null
         var v = PrintWitness8750.Verdict.UNWITNESSED
         if (key8841 == null) {
-            v = PrintWitness8750.check8750(mint, priceSol, sol, tokenQty, if (eventMs > 0L) eventMs else recvMs, recvMs, basis, src, sig, wallet)
+            v = PrintWitness8750.check8750(mint, priceSol, sol, tokenQty, if (eventMs > 0L) eventMs else recvMs, recvMs, basis, src, sig, wallet, moved9754)
         } else {
             synchronized(launchStripe8841(key8841)) {
                 val prior = launchPublished8841[key8841]
@@ -388,7 +388,7 @@ object TradeTape8100 {
                     v = if (sameSignedPrice8841(priceSol, prior)) prior.verdict else PrintWitness8750.Verdict.OUT_OF_BAND
                     countDuplicate8841(priceSol, prior)
                 } else {
-                    v = PrintWitness8750.check8750(mint, priceSol, sol, tokenQty, if (eventMs > 0L) eventMs else recvMs, recvMs, basis, src, sig, wallet)
+                    v = PrintWitness8750.check8750(mint, priceSol, sol, tokenQty, if (eventMs > 0L) eventMs else recvMs, recvMs, basis, src, sig, wallet, moved9754)
                     if ((v == PrintWitness8750.Verdict.RESERVES || v == PrintWitness8750.Verdict.WITNESSED) && eventMs in 1L..recvMs) {
                         launchPublished8841[key8841] = Published8841(priceSol, v)
                         fresh8841 = true
@@ -472,11 +472,12 @@ object TradeTape8100 {
         witness8750: PrintWitness8750.Verdict? = null,
         historyOnly8751: Boolean = false,
         backfill9515: Boolean = false,
+        moved9754: PrintWitness8750.Moved9754? = null,
     ): Boolean {
         if (mint.isBlank() || !priceSol.isFinite() || priceSol <= 0.0) return false
         if (recvMs > 0L && eventMs > recvMs)   // V5.0.9515 — the same future-stamp tolerance as the witnessed route
             return admitStamp9515(eventMs, recvMs).let { at -> at >= 0L && note8285(mint, priceSol, sol, tokenQty, isBuy, source, pool, signature,
-                at, recvMs, wallet, priceBasis8750, witness8750, historyOnly8751, backfill9515) }
+                at, recvMs, wallet, priceBasis8750, witness8750, historyOnly8751, backfill9515, moved9754) }
         if (recvMs <= 0L || eventMs < 0L || eventMs > recvMs || (historyOnly8751 && eventMs == 0L)) return false
         val src = MemoryBounds8289.intern8289(source.ifBlank { "other" })
         val sig = signature.trim()
@@ -487,10 +488,10 @@ object TradeTape8100 {
         val resolvedPool = MemoryBounds8289.intern8289(poolKey8285(src, pool))
         var reusedKey9652: SigKey9652? = null
         val verdict8750 = witness8750 ?: if (historyOnly8751)
-            PrintWitness8750.check8750(mint, priceSol, sol, tokenQty, if (eventMs > 0L) eventMs else recvMs, recvMs, priceBasis8750, src, sig, wallet)
+            PrintWitness8750.check8750(mint, priceSol, sol, tokenQty, if (eventMs > 0L) eventMs else recvMs, recvMs, priceBasis8750, src, sig, wallet, moved9754)
         else {
             try {
-                launchEvidence8750(mint, priceSol, sol, tokenQty, isBuy, src, sig, eventMs, recvMs, priceBasis8750, wallet, resolvedPool, backfill9515)
+                launchEvidence8750(mint, priceSol, sol, tokenQty, isBuy, src, sig, eventMs, recvMs, priceBasis8750, wallet, resolvedPool, backfill9515, moved9754)
             } finally {
                 reusedKey9652 = lastSigKey9652.get()
                 lastSigKey9652.remove()

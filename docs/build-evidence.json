@@ -1,100 +1,105 @@
 {
- "version": "5.0.9753",
- "baseline": "f0ac272d0c471e9075ce875777dfc053da64fe5e",
- "behavioral_baseline": "0bf026832",
- "hypothesis": "Reduce work in two paths present in the 9752 Android 11 compiler queue failures while preserving the exact time, size, direction and market used in each decision. The crash trace alone does not quantify the contribution of either path.",
- "authority": {
-  "entry": "Read the same selected venue and untagged prints with the same clock, inference and size filters. Preserve the arrival order on time ties, the first and last execution and the sum in order. Fold the same 15 second plan bars directly on the locked tape. Continue to read SOL/USD after unlocking. Identical setup, R227 and R233 probation criteria.",
-  "dispatch": "Unchanged. Do not treat a stale tape, unknown price, unqualified setup or stale order as an approval. Compare the actual final unsigned verdicts.",
-  "exit": "Unchanged. Compare venue selection with executable and price-only observations, new sell pressure, partial sells, current holding marks, loss lines and profit locks. No exit is generated from a benchmark.",
-  "wallet": "No change to spend, safety, balance, ledger, pending entry, fees or liquidation authority.",
-  "learning": "No cache of final decisions, extra history or pooled inputs. Retain all execution timestamps and the minute fallback. No grade credit for a future move."
- },
- "regression_risks": [
-  "A physical wrap or a future venue can silently select a different pool. Compare the list oracle for inferred, venue-less, price-only, tied and delayed rows. Stop for any changed decision, value or ordering.",
-  "The cold minute fallback may scan twice. A hot cached print list previously let the 15 second fold run outside the monitor. A new read walks the bounded tape under the existing lock. Compare allocation, lock pressure, missed turns, decision and send delay under the same load. JVM measurements are mixed across compilation profiles.",
-  "The 9752 Android 11 failures include a preference writer. Its regular expression alternative was slower in a separate benchmark and is excluded. The device may still exhaust compiler references. Require unchanged emulator gates."
- ],
- "metrics": {
-  "discovery": {
-   "mechanism": "Keep the existing sorted tape and deferred birth rules.",
-   "measure": "Count by mint the first observed print, unpriced assets and recovered tape with source times.",
-   "acceptance": "Same mints and same source clocks under wrap, late prints and migration. No missing candidate may be treated as a pass.",
-   "missing": "Paired JVM evidence only. Live fills, delay, realized after-cost account change, device allocation and Android 11 sustained stability remain unproven."
+  "version": "5.0.9754",
+  "baseline": "b4041140e0bf75c7eef1e1a7c9dc0e3c3c1ea338",
+  "behavioral_baseline": "0bf026832",
+  "hypothesis": "The trade tape dropped the largest trades on a coin because they moved the price more than 3x, and pool swaps that moved it more than 25 %. Charts, buyer flow, the early-launch trigger and the stop's tape check then read a coin without the trade that made or broke it. A trade carries the proof of its own move; read it and tape it at once.",
+  "authority": {
+    "entry": "R234 is new and R233 is amended on the owner's standing rule that a fault found is fixed. No gate is loosened: the tape gains real trades, and a one-wallet buy-out is kept out of R233's outside money.",
+    "exit": "No exit rule changes. The tape a stop confirms on now holds the trade that made the fall.",
+    "accounting": "Unchanged."
   },
-  "buys": {
-   "mechanism": "Select the same current market, quantities, direction and USD bars.",
-   "measure": "Follow each qualified offer through final verdict to confirmed buy and whole-lot receipt. Distinguish rejected, delayed and unfilled.",
-   "acceptance": "Compare the elected setup, rejection, live eligibility and filled lot for each mint, including missing and refused orders.",
-   "missing": "Paired JVM evidence only. Live fills, delay, realized after-cost account change, device allocation and Android 11 sustained stability remain unproven."
+  "regression_risks": [
+    "Readings of coins with a very large trade change in every reader of the tape; name such coins in the phone report.",
+    "1MBLMp +15 % is given up in the replay.",
+    "A pool swap whose event states wrong reserves would prove a wrong move; it must still start within 3x of the coin's own recent trades.",
+    "A coin sold to nothing in one trade is seen at once and still cannot be sold ahead of it."
+  ],
+  "metrics": {
+    "discovery": {
+      "mechanism": "The tape keeps the largest trades, so an early launch is judged with the trade that made or broke it.",
+      "measure": "Count by mint the first observed print, unpriced assets and recovered tape with source times.",
+      "acceptance": "Same mints and same source clocks under wrap, late prints and migration. No missing candidate may be treated as a pass.",
+      "missing": "Paired JVM evidence only. Live fills, delay, realized after-cost account change, device allocation and Android 11 sustained stability remain unproven."
+    },
+    "buys": {
+      "mechanism": "A LIVE launch buy still needs 2 SOL of outside money; one wallet's buy-out does not count and a dump does.",
+      "measure": "Follow each qualified offer through final verdict to confirmed buy and whole-lot receipt. Distinguish rejected, delayed and unfilled.",
+      "acceptance": "Compare the elected setup, rejection, live eligibility and filled lot for each mint, including missing and refused orders.",
+      "missing": "Paired JVM evidence only. Live fills, delay, realized after-cost account change, device allocation and Android 11 sustained stability remain unproven."
+    },
+    "decision_delay": {
+      "mechanism": "Unchanged from 5.0.9753.",
+      "measure": "First heard to verdict, qualification, seal and all waits on original clocks.",
+      "acceptance": "Track every earliest signal to verdict clock and its five and ten second boundaries. Do not hide slow, unsigned or missing attempts.",
+      "missing": "Paired JVM evidence only. Live fills, delay, realized after-cost account change, device allocation and Android 11 sustained stability remain unproven."
+    },
+    "buy_delay": {
+      "mechanism": "Unchanged from 5.0.9753.",
+      "measure": "Decision through call, every send and proof. Report five seconds and strictly under ten, retaining unknowns and timeouts.",
+      "acceptance": "Compare every attempt through fill including waits, failures, incomplete clocks, expiry and seller reversals.",
+      "missing": "Paired JVM evidence only. Live fills, delay, realized after-cost account change, device allocation and Android 11 sustained stability remain unproven."
+    },
+    "speed": {
+      "mechanism": "Unchanged from 5.0.9753.",
+      "measure": "Route reads, local conversion cost, queue delay and GC pauses per device window.",
+      "acceptance": "Require exact results, fewer constructed objects and no capacity change. Examine clock, memory and lock contention on device.",
+      "missing": "Paired JVM evidence only. Live fills, delay, realized after-cost account change, device allocation and Android 11 sustained stability remain unproven."
+    },
+    "profit_capture": {
+      "mechanism": "Unchanged from 5.0.9753.",
+      "measure": "Follow exact-size quote and partials through peak, floor, trigger, signature and applied proceeds, separating manual closes.",
+      "acceptance": "Replay sell pressure, runner capture, invalid venue and partial-exit cases without borrowing post-exit moves.",
+      "missing": "Paired JVM evidence only. Live fills, delay, realized after-cost account change, device allocation and Android 11 sustained stability remain unproven."
+    },
+    "net_equity": {
+      "mechanism": "Unchanged from 5.0.9753.",
+      "measure": "Reconcile all costs and transfers with open risk, drawdown, loss frequency and realized 25 to 200 percent and larger wins.",
+      "acceptance": "Reconcile closed cash results and remaining inventory using the same prices, costs, lots and receipt identities.",
+      "missing": "Paired JVM evidence only. Live fills, delay, realized after-cost account change, device allocation and Android 11 sustained stability remain unproven."
+    }
   },
-  "decision_delay": {
-   "mechanism": "Avoid rebuilding the same list of prints and resolving unused source labels.",
-   "measure": "First heard to verdict, qualification, seal and all waits on original clocks.",
-   "acceptance": "Track every earliest signal to verdict clock and its five and ten second boundaries. Do not hide slow, unsigned or missing attempts.",
-   "missing": "Paired JVM evidence only. Live fills, delay, realized after-cost account change, device allocation and Android 11 sustained stability remain unproven."
+  "sources": [
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PrintWitness8750.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusWebSocket.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/PumpSwapTape8307.kt"
+  ],
+  "tests": [
+    "lifecycle_apk/ci/EntryReplay9529.kt.inc",
+    "lifecycle_apk/ci/entry_guard_9529.py",
+    "lifecycle_apk/ci/test_spent_move_9527.py",
+    "tools/no_regression.py",
+    "tools/test_no_regression.py",
+    "tools/build_evidence.py",
+    "tools/paired_evidence.py",
+    "lifecycle_apk/ci/cortex-jvm/run.sh",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateTapeExecutionTraversalTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateWaveEntryTimingTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9751EarlyProbationTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9751PaperReceiptOrderTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8317FreshCoinDataTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/Aate9754OwnMoveTest.kt"
+  ],
+  "non_regression": {
+    "coverage": {
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PrintWitness8750.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/Aate9754OwnMoveTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/Aate9754OwnMoveTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/Aate9754OwnMoveTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusWebSocket.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/Aate9754OwnMoveTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/PumpSwapTape8307.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/Aate9754OwnMoveTest.kt"
+    },
+    "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
+    "tested_change": "ad7c30a012412efb85f0653547150002bb9f0a214753f2e92619fc5965e2c5e0",
+    "controls": 144,
+    "historical_failure_flips": 36,
+    "unexplained_changes": [],
+    "phone_status": "unproven"
   },
-  "buy_delay": {
-   "mechanism": "Do not touch reservation, signing, routes or confirmations.",
-   "measure": "Decision through call, every send and proof. Report five seconds and strictly under ten, retaining unknowns and timeouts.",
-   "acceptance": "Compare every attempt through fill including waits, failures, incomplete clocks, expiry and seller reversals.",
-   "missing": "Paired JVM evidence only. Live fills, delay, realized after-cost account change, device allocation and Android 11 sustained stability remain unproven."
-  },
-  "speed": {
-   "mechanism": "Read the execution ring in at most two contiguous spans. Build the bars without allocating one print per row.",
-   "measure": "Route reads, local conversion cost, queue delay and GC pauses per device window.",
-   "acceptance": "Require exact results, fewer constructed objects and no capacity change. Examine clock, memory and lock contention on device.",
-   "missing": "Paired JVM evidence only. Live fills, delay, realized after-cost account change, device allocation and Android 11 sustained stability remain unproven."
-  },
-  "profit_capture": {
-   "mechanism": "Preserve the exact first, high, low, close and snapshot time.",
-   "measure": "Follow exact-size quote and partials through peak, floor, trigger, signature and applied proceeds, separating manual closes.",
-   "acceptance": "Replay sell pressure, runner capture, invalid venue and partial-exit cases without borrowing post-exit moves.",
-   "missing": "Paired JVM evidence only. Live fills, delay, realized after-cost account change, device allocation and Android 11 sustained stability remain unproven."
-  },
-  "net_equity": {
-   "mechanism": "No ledger or settlement change.",
-   "measure": "Reconcile all costs and transfers with open risk, drawdown, loss frequency and realized 25 to 200 percent and larger wins.",
-   "acceptance": "Reconcile closed cash results and remaining inventory using the same prices, costs, lots and receipt identities.",
-   "missing": "Paired JVM evidence only. Live fills, delay, realized after-cost account change, device allocation and Android 11 sustained stability remain unproven."
-  }
- },
- "sources": [
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradePlan7739.kt",
-  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt"
- ],
- "tests": [
-  "lifecycle_apk/ci/EntryReplay9529.kt.inc",
-  "lifecycle_apk/ci/entry_guard_9529.py",
-  "lifecycle_apk/ci/test_spent_move_9527.py",
-  "tools/no_regression.py",
-  "tools/test_no_regression.py",
-  "tools/build_evidence.py",
-  "tools/paired_evidence.py",
-  "lifecycle_apk/ci/cortex-jvm/run.sh",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateTapeExecutionTraversalTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateWaveEntryTimingTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9751EarlyProbationTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9751PaperReceiptOrderTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8317FreshCoinDataTest.kt",
-  "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt"
- ],
- "non_regression": {
-  "coverage": {
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradePlan7739.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateTapeExecutionTraversalTest.kt",
-   "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateTapeExecutionTraversalTest.kt"
-  },
-  "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-  "tested_change": "788673d7e70711ed993616c4a7b20fc560e082b02fce76b5f194ce29f16271c7",
-  "controls": 144,
-  "historical_failure_flips": 36,
-  "unexplained_changes": [],
-  "phone_status": "unproven"
- },
- "controlled_comparison": [
-  "Compare with 9752 at f0ac272d. The first Android 11 attempt found JitCompileTask at entryFlow8506 via TapeBuf9652.slot, in the preference writer, and from youngBars8317 via PrintMaker9728. No claim of sole cause or measured fix on a phone.",
-  "Keep the iLaunch and 8T2UgtEp controls, buyer and seller paths, unknown birth, first three seconds, 1.99 and 2.01 SOL and same-wave expiry. These are alternative paths, not known trades avoided.",
-  "Compare 17,600 exact flow and launch-bar snapshots including time ties and wrapped buffers, 336,600 venue comparisons per variant and 4,675 chart decisions. Compare raw numeric bits and times rather than portfolio averages.",
-  "Use the 9752 loss and winner controls including VC, WAVE, YAP, BENDSWAP and the ZECT paper replay. No recorded balance change follows from this implementation change. Check the same 144 economic controls and all 12 lanes."
- ]
+  "controlled_comparison": [
+    "5oyBbw, 130 s after birth: one buy of 64.2 SOL took the curve from 17 to 82 SOL (read from the chain; its event was ordinary and complete). The 3x price band dropped it and the next two trades. On the recorded tapes 1,008 of 8,628 coins fell more than 3x between two neighbouring trades and 788 rose as much. Five live PumpSwap events named reserves equal to the vaults' balances before the swap; the decoder compared a swap's price only with those, so one that moved it more than 25 % was refused as unreadable.",
+    "5.0.9751's entry rule replayed on each launch's own tape with the dropped trades put back and a buy-out not counted as outside money. No longer bought: 43UHrA -6 %, 3vkx9C -59 %, 8wdRnT -57 %, 4dG6nX -35 %, 22ZGWQ -13 %, Bmkmy9 -5 %. Better: 2NDFoa -54 to +3 %. Given up: 1MBLMp +15 %. No other launch changed.",
+    "5.0.9751 called AhkqDU, 5oyBbw, 84CcPq and GBJzKB runs that move in their first seconds. They did not: their tapes were quiet until one wallet bought most of the curve (AhkqDU 25 to 79 SOL, 84CcPq 13 to 72). Buying behind such a buy-out was replayed and dropped: of nine ordinary launches with one, EaQF4c +50 % and AJhxDM +4 % won; 5cZZfU -20, FFQzBy -4, 7tHb1x -6, AcCBof -19, mxQ5MW -7, 72aDMz -6 and 4mjpaY -88 % lost. Aate9754OwnMoveTest."
+  ]
 }

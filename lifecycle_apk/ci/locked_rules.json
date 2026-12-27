@@ -8035,7 +8035,7 @@
     },
     {
       "id": "R233_EARLY_LAUNCH_WAITS_IN_PROBATION_9751",
-      "rule": "A LIVE pump.fun launch of known birth under an hour old is not bought until its own tape holds 2 SOL more bought than sold after its opener's first 3 seconds (CHART_NOT_GREEN_9607_EARLY_PROBATION_9751). Until then it leaves the watchlist for the probation lane, where its trades are still heard. No timer, second scanner, price tick or other engine's fire brings it back: the trade that completes the trigger does, as one ordinary full re-look with every gate standing. The same-run clock of R227 then starts at that money, not at the third dust buy. A held coin, paper, a coin of unknown birth and a coin with no tape are not moved by this rule.",
+      "rule": "A LIVE pump.fun launch of known birth under an hour old is not bought until its own tape holds 2 SOL more bought than sold after its opener's first 3 seconds (CHART_NOT_GREEN_9607_EARLY_PROBATION_9751). Until then it leaves the watchlist for the probation lane, where its trades are still heard. No timer, second scanner, price tick or other engine's fire brings it back: the trade that completes the trigger does, as one ordinary full re-look with every gate standing. The same-run clock of R227 then starts at that money, not at the third dust buy. A held coin, paper, a coin of unknown birth and a coin with no tape are not moved by this rule. Since 5.0.9754 one buy that more than triples the price is not counted.",
       "owner": "Owner, 27 December 2026: \"they can go to probation and be watched. we dont use the relook or probation lane features enough.\"; \"scratch the candles just probate early launches until they show a quality trigger\".",
       "evidence": "Each launch of the recorded trades replayed on its own tape against 5.0.9750's rules, with a 3 s fill delay and the same exit. No longer bought: JDm5xe -64 %, ApFvSg -57 %, 42cLrq -73 %, 9y4rKL -53 %, 72aDMz -53 %, fBfUB4 -79 %, 2BbbBx -60 %. Better: 13tWAN -76 to +2 %, GcQXoJ -73 to +25 %, EGyNbG not bought to +1282 %, kjAxFy not bought to +455 %, Frb5uZ +3 to +361 %. Given up: AhkqDU, 5oyBbw, 84CcPq, 6ejNms, GBJzKB, DR7DZE, AzZssi. Of his live buys of 26 December with almost only the opener's money in: DkTQGi -53 %, DrguLM -50 %, 26tw7K -53 %, E55wwj -53 %, 7H9uoa -28 %, D4wKoM -44 %; B8oaW9 +16 % and E93x78 +12 % also wait. Not separated: Frdrpr -50 % and 9vSCAK -32 % had their money and are still bought. Aate9751EarlyProbationTest.",
       "datamap": "## 5.0.9751. An early launch waits in probation for its money (R233)",
@@ -8063,6 +8063,10 @@
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
           "contains": "if (!ts.position.isOpen && !cfg.paperMode && earlyToProbation9751(ts)) return cycleExit8869(\"EARLY_PROBATION_9751\")"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "val buyout = buy && px > close * BUYOUT_X_9754"
         }
       ],
       "history": [
@@ -8071,6 +8075,45 @@
           "change": "locked",
           "datamap": "## 5.0.9751. An early launch waits in probation for its money (R233)",
           "approval": "Owner, 27 December 2026: \"they can go to probation and be watched. we dont use the relook or probation lane features enough.\"; \"scratch the candles just probate early launches until they show a quality trigger\"."
+        },
+        {
+          "version": "5.0.9754",
+          "change": "One buy that more than triples the price is one wallet taking the curve, not buyers arriving: its SOL is not counted towards the 2 SOL. A sale of any size is.",
+          "datamap": "## 5.0.9754. A trade proves its own price move (R234)",
+          "approval": "Owner: \"moving forward you find thrm you fux thrm - hard rule.\"; 27 December 2026: \"keep working on the discovery changes while it builds.\""
+        }
+      ]
+    },
+    {
+      "id": "R234_A_TRADE_PROVES_ITS_OWN_MOVE_9754",
+      "rule": "A trade whose own size explains a price move is taped at once, up or down. A constant-product venue prices a trade at the geometric mean of the price before and after it, so a pump.fun curve trade states the price it started from (executed squared / price after), and a PumpSwap event names its pool's reserves before the swap. When that starting price is within 3x of the coin's own recent trades, the print is accepted and the coin's price consensus restarts from the price the trade left. A price that is wrong at the start as well is refused as before.",
+      "owner": "Owner: \"moving forward you find thrm you fux thrm - hard rule.\"; 27 December 2026: \"keep working on the discovery changes while it builds.\"",
+      "evidence": "5oyBbw, 130 s after birth: one buy of 64.2 SOL took the curve from 17 to 82 SOL (read from the chain; its event was ordinary and complete). The 3x price band dropped it and the next two trades. On the recorded tapes 1,008 of 8,628 coins fell more than 3x between two neighbouring trades and 788 rose as much. Five live PumpSwap events named reserves equal to the vaults' balances before the swap; the decoder compared a swap's price only with those, so one that moved it more than 25 % was refused as unreadable. 5.0.9751's entry rule replayed on each launch's own tape with the dropped trades put back and a buy-out not counted as outside money. No longer bought: 43UHrA -6 %, 3vkx9C -59 %, 8wdRnT -57 %, 4dG6nX -35 %, 22ZGWQ -13 %, Bmkmy9 -5 %. Better: 2NDFoa -54 to +3 %. Given up: 1MBLMp +15 %. No other launch changed.",
+      "datamap": "## 5.0.9754. A trade proves its own price move (R234)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/PrintWitness8750.kt",
+          "contains": "val before = executed * executed / priceAfter"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/PrintWitness8750.kt",
+          "contains": "val own = provesOwnMove9754(mint, priceSol, if (basis == Basis.RESERVES) curveMove9754(priceSol, sol, tokens) else moved9754, atMs, nowMs)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/HeliusWebSocket.kt",
+          "contains": "if (kotlin.math.abs(px / poolPx - 1.0) > 0.25 && !sized) return null"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/PumpSwapTape8307.kt",
+          "contains": "moved9754 = priced.moved9754,"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9754",
+          "change": "locked",
+          "datamap": "## 5.0.9754. A trade proves its own price move (R234)",
+          "approval": "Owner: \"moving forward you find thrm you fux thrm - hard rule.\"; 27 December 2026: \"keep working on the discovery changes while it builds.\""
         }
       ]
     }
