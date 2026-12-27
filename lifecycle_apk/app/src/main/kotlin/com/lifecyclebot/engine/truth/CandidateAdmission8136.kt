@@ -3046,8 +3046,8 @@ object CandidateAdmission8136 {
             freshTopFading9606 = if (live8290 && !lane.equals("DIP_HUNTER", ignoreCase = true))
                 (try { CoinLife9603.fading9606(ts.mint, nowMs) } catch (_: Throwable) { null }) else null,   // V5.0.9606
             flatHour9724 = if (live8290) (try { CoinLife9603.flatHour9724(ts.mint, nowMs) } catch (_: Throwable) { null }) else null,   // V5.0.9724
-            chartWait9607 = chart9607?.reason,
-            answersFlow9746 = live8290 && chart9607?.reason == null && (entry?.second == "FLOW_UNOBSERVED" || entry?.second == "STAGE_UNRESOLVED") &&
+            chartWait9607 = chart9607?.wait,
+            answersFlow9746 = live8290 && chart9607?.wait == null && (entry?.second == "FLOW_UNOBSERVED" || entry?.second == "STAGE_UNRESOLVED") &&
                 (try { LiveEdgeGate7877.answersFlow9746(ts, lane, nowMs) } catch (_: Throwable) { false }),
             capUsd9612 = ts.lastMcap,   // V5.0.9612
             liqUsd9612 = try { LiquidityTruth8037.hydrate8037(ts) } catch (_: Throwable) { ts.lastLiquidityUsd },   // V5.0.9612

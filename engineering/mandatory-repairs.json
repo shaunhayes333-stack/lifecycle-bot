@@ -19,7 +19,8 @@
       "acceptance_evidence": [],
       "remaining_blockers": [
         "Replaying the 5.0.8096 hold, 48 stop and lock settings and 30 dip entries over the same 110 live buys does not make them profitable: most of the damage is which coin is bought and when",
-        "5.0.9733 adds a source change here with controlled tests; it needs a phone report, and its commit id can be listed from the next build"
+        "5.0.9733 adds a source change here with controlled tests; it needs a phone report, and its commit id can be listed from the next build",
+        "5.0.9762 removes the chart gate on the owner's word; it needs a phone report naming each live buy and its result"
       ]
     },
     {

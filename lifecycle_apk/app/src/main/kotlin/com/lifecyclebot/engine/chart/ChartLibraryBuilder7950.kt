@@ -56,6 +56,7 @@ object ChartLibraryBuilder7950 {
                 val prefs = com.lifecyclebot.engine.OffloadedPrefs8501.of(app, PREFS)
                 val last = prefs.getLong("builtAtMs", 0L)
                 var pending = System.currentTimeMillis() - last > REBUILD_MS || n < ChartLibrary7950.CAPACITY / 4
+                if (pending) { phase = "loaded(download waits for the start)"; Thread.sleep(START_AFTER_MS_9762) }
                 // V5.0.9453 §TRADING_FIRST — in LIVE, short on memory, the download waits for its next 3-hour try (LiveFirst9269)
                 if (pending && !com.lifecyclebot.engine.LiveFirst9269.holds9453("CHART_LIBRARY_BUILD_7950", 3L * 60L * 60_000L, path = false))
                     pending = !buildAndMark7955(prefs)
@@ -126,7 +127,7 @@ object ChartLibraryBuilder7950 {
         Thread({
             var ticks = 0
             try {
-                Thread.sleep(90_000L)
+                Thread.sleep(START_AFTER_MS_9762)
                 while (true) {
                     // V5.0.9453 §TRADING_FIRST — in LIVE, short on memory, the live learner waits (LiveFirst9269, once per 5 min at HARD)
                     if (!com.lifecyclebot.engine.LiveFirst9269.holds9453("CHART_LIVE_LEARN_7954", LIVE_LEARN_MS_7954, path = false)) {
@@ -142,6 +143,15 @@ object ChartLibraryBuilder7950 {
         }, "chart-live-learner-7954").apply { isDaemon = true; priority = Thread.MIN_PRIORITY }.start()
     }
     private const val LIVE_LEARN_MS_7954 = 3L * 60_000L
+
+    /**
+     * V5.0.9762 — the live learner read every live chart 90 s after the start and the download began at once, while every
+     * feed, book and lane was starting too. 5.0.9750's device test ended 95 s after a restart with Android's compiler queue
+     * full (51,200 waiting methods, see CompilerPriority9726); the newest in it were this learner's (ChartMotif7950,
+     * CandleColors7968). The library is loaded from disk first and read as before; only adding to it waits. Charts of held
+     * and candidate coins are fetched by ChartSources7955's own worker, which is not moved.
+     */
+    internal const val START_AFTER_MS_9762 = 240_000L
 
     private fun learnLive7953() {
         lastLiveLearnMs7953 = System.currentTimeMillis()
