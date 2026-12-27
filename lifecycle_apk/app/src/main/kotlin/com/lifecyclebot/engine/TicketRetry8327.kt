@@ -53,7 +53,9 @@ object TicketRetry8327 {
     /** Pure: the transient cause named in a wrapper reason ("LIVE_BUY_NOT_OPENED_7948:<stop>"), else null. */
     fun transientCause8327(reason: String): String? {
         com.lifecyclebot.engine.truth.OnChainDepth8038.reserveCause8385(reason)?.let { return it }
-        val inner = reason.substringAfter(':', "").trim().uppercase()
+        // V5.0.9766 — the signing step names its stop "LIVE_BUY_DEFERRED:<cause>" (8259); unread, an approved buy whose proof was
+        // still on its way at signing was ended instead of held (27 Dec, MOONSHOT). An aborted or refused stop stays an ending.
+        val inner = reason.substringAfter(':', "").trim().uppercase().removePrefix("LIVE_BUY_DEFERRED:")
         if (inner.isBlank()) return null
         return TRANSIENT_CAUSES_8327.firstOrNull { inner == it || inner.startsWith("$it:") || inner.startsWith("${it}_") }
     }

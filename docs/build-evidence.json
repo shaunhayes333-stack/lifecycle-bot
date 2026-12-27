@@ -121,6 +121,7 @@
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpecialistElection8136.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/StrategyHypothesisEngine.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TicketExec8304.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TicketRetry8327.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TokenMetricStageRouter.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TokenSafetyChecker.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ToolkitSignalSheet.kt",
@@ -151,7 +152,6 @@
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/FlatSeat9764.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ForwardReturnLabeler7731.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeliusCreditEconomy7881.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HiveBook8681.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HiveEdge8000.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LiveRugCluster8269.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LlmAnalyst8746.kt",
@@ -303,7 +303,8 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8804MarketsDisplayTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7245HeldPositionOwnershipTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9330JsonStringerAbiTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9485RestartTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9485RestartTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9766SigningDeferTest.kt"
   ],
   "non_regression": {
     "coverage": {
@@ -360,6 +361,7 @@
       "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpecialistElection8136.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9764FixedPatternTest.kt",
       "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/StrategyHypothesisEngine.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9764FixedPatternTest.kt",
       "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TicketExec8304.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9764FixedPatternTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TicketRetry8327.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9766SigningDeferTest.kt",
       "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TokenMetricStageRouter.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9764FixedPatternTest.kt",
       "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TokenSafetyChecker.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9764FixedPatternTest.kt",
       "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ToolkitSignalSheet.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9764FixedPatternTest.kt",
@@ -390,7 +392,6 @@
       "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/FlatSeat9764.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9764FlatSeatTest.kt",
       "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ForwardReturnLabeler7731.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9764FixedPatternTest.kt",
       "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeliusCreditEconomy7881.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9764FixedPatternTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HiveBook8681.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9765NativeProcessTest.kt",
       "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HiveEdge8000.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9765NativeProcessTest.kt",
       "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LiveRugCluster8269.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9764FixedPatternTest.kt",
       "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LlmAnalyst8746.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9764FixedPatternTest.kt",
@@ -452,7 +453,7 @@
       "lifecycle_apk/app/src/main/res/layout/dialog_settings.xml": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9764CryptoEntryFlowTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "abb994c99f987aa6b626d780bbdcb410eb38d7f9397c60938150e2202acac547",
+    "tested_change": "aa942d98841960fa3aaee1880cc8be2135609eadb2cff2c190f4a417c4c445ce",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
@@ -469,7 +470,7 @@
     "Mechanical: 180 places in 86 files compiled a fixed text pattern on every call; each is now compiled once (Rx9764). The names of a refused gate, a ledger row and a feed are built by plain character reads, checked against the old patterns on 8,000 generated texts. BotService.rapidStopLossMonitor and Executor.runManageOnly, which watch held coins, were over Android's 10,000-instruction limit and could never be compiled; they are split and now under it, with the same steps in the same order. TensorFlow Lite and libsql, which no code used, and the 32-bit x86 libraries are out of the APK. How much time or memory this saves on the phone is not measured. BotService.processTokenCycle, FinalDecisionGate.evaluate and Executor.liveBuyBody9574 are still over the limit; on the test bench the limit made no measurable difference to approval time.",
     "Why these: phone, 5.0.9756, 8 minutes after a fresh install. The CollectiveLearning scope allocated 1,859 MB of the 3,950 MB the owner meter saw, most of it while paging 144,393 shared rows in; screen drawing took 231 s of processor time, background workers 140 s, the garbage collector 69 s. The hunters themselves were small (resident-hunters 67 MB), so Rust in the hunter alone will not be felt.",
     "Checked here, same input both ways. Runner hunter (34 readings, 150 trees): 20,000 generated launches and every bar of the 320 recorded launches (1,405 readings) identical; 8.8 to 7.3 microseconds, 1,549 to 457 bytes a score. Wallet or program address (buy route and holders; two BigInteger copies became one): 20,000 random keys and the edges of the field identical; 52 to 7 microseconds, 5.8 KB to nothing. Tree training: 72 single trees and a 40-tree fit identical; 170 to 136 ms, 7.0 to 5.7 MB. A page of 5,000 shared rows: identical rows; 123 to 8 ms, 76.8 to 3.2 MB. These are times on a test computer, not on the phone.",
-    "Not Rust: shared rows are stored with one prepared statement a page instead of one SQL text a row. Every looping decoration moves on one clock, ten ticks a second, instead of each on its own at 15 to 20. The APK carries a baseline profile, so Android can compile the trading code before it runs instead of interpreting it; on Android 9 to 13 the app asks the package manager for that once a build, only while charging, with no live position open, ten minutes after start (CompiledAhead9765).",
+    "Not Rust: every looping decoration moves on one clock, ten ticks a second, instead of each on its own at 15 to 20. The APK carries a baseline profile, so Android can compile the trading code before it runs instead of interpreting it; on Android 9 to 13 the app asks the package manager for that once a build, only while charging, with no live position open, ten minutes after start (CompiledAhead9765).",
     "One answer a coin: the lanes' evaluation wrote the tape's buy pressure and 5 m change to the coin while it ran, after its fingerprint was taken, so its first answer after a trade was never kept and the next question ran every lane again. Those two readings are now taken before the fingerprint. Probe, 24 generated coins asked twice after each of 6 trades: 0 of 144 second questions were answered from the first before, 120 of 144 after; the other 24 had a new hand-off lane to read. A new trade still makes a new evaluation. On the 5.0.9756 phone 765 evaluations served 787 passes, so the saving there is small. The pilot bar at the top of the main screen used Android's marquee, which redraws at the screen's full rate for as long as it shows; it now scrolls on the shared clock at the same speed, in ten steps a second.",
     "Downside: a native fault ends the process where a Kotlin error would be caught, so every read in the library is bounds-checked and sizes that do not add up return a refusal. The library adds about 160 KB. The compile uses the phone's processor for a minute or more and its result is used only from the next start. None of the savings is measured on the phone yet, and no trading result is claimed.",
     "Left as it is, and why: the coin sheet (415 MB) spends in many small steps, none large enough to move alone; the Cortex commit rewrites its whole book on every close (17 MB of its own a run) and needs an append-only log, a change of its own; the databases already use write-ahead logging.",
@@ -477,6 +478,8 @@
     "Current and revoked permissions, old generations, quote and mark loss, contradictory sources, stale and future clocks, wrong owners, partial debits, ambiguous signatures and failed sales stay explicit. Match each order by its own signature and lot.",
     "Rolling windows retain the original score and confidence decile exactly across warmup, 400-item eviction, ties and outliers. The inherited 9764 checkpoint writer is compared byte for byte including control characters, UTF-16 and reused buffers.",
     "Keep all unresolved items in the rolling audit and full register. Phone diagnostics include both disabled entries and price or route waits. No matched live results, no proven latency improvement and no reconciled net growth claim.",
-    "The memory meter charges a borrowed clock thread to the lane that used it (5.0.9756 showed 56 MB under the counter flush, which had moved 302 counts; the bytes were the label clock's), and works a thread's family name out once per name instead of on every counted label. Measurement only."
+    "The memory meter charges a borrowed clock thread to the lane that used it (5.0.9756 showed 56 MB under the counter flush, which had moved 302 counts; the bytes were the label clock's), and works a thread's family name out once per name instead of on every counted label. Measurement only.",
+    "An approved live buy whose safety proof was still on its way at signing is held for its retry, as one deferred at the pre-trade check already was; the signing step names its stop with a LIVE_BUY_DEFERRED prefix the retry list did not read, so the ticket was ended. Phone: one MOONSHOT ticket on 5.0.9756, one QUALITY ticket on 5.0.9763. The same 4 holds and 90 s apply and the same checks run again; no proof is skipped, and every aborted, refused or exhausted stop still ends the ticket.",
+    "Kept from 5.0.9763 (owner, 27 December 2026: \"bro there is some seriously good changes showing!!!! preserve them\"). Closed live lots on that build's phone report, 14 minutes: 5697cV +40.9 %, 4wDAvK +19.5 %, 7zkB5M +12.2 %, 6zzzG4 +9.7 % (sold by the owner), 7vyEg5 +1.6 %, HW6Wvp +0.0 %, 2krFa5 -4.1 %, HmCxqp -5.3 %, 9GC5eq -16.1 %. The buy and sell code, the entry zone, the admission and the exits were compared line by line with that build: only pattern compilation, two method splits, and the changes named here differ."
   ]
 }
