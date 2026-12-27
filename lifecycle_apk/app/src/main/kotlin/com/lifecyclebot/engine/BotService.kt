@@ -35235,7 +35235,8 @@ if (hotExitHandledSweep) {
             repaired?.priceUsd, repaired?.sourceObservedAtMs9311 ?: 0L, now9311) ||
             ProtectiveExitHandoff9311.contradicts(currentMark, triggerAtMs9311,
                 fanout?.priceUsd, fanout?.observedAtMs8521 ?: 0L, now9311,
-                contested = fanout != null && fanout.sourceCount >= 2 && !fanout.corroborated)
+                contested = fanout != null && fanout.sourceCount >= 2 && !fanout.corroborated) ||
+            ownTradesDeny9774(ts, currentMark.price, now9311)
         try {
             PipelineHealthCollector.labelInc(
                 if (contradicted) "PROTECTIVE_CATASTROPHE_REFUSED_CONTRADICTED_7289"
@@ -35252,6 +35253,32 @@ if (hotExitHandledSweep) {
         } catch (_: Throwable) {}
         return contradicted
     }
+
+    /**
+     * V5.0.9774 — the coin's own executed trades as a third witness of a catastrophe mark (OwnTradeWitness9774). Bg91dS
+     * (MOONSHOT, 27 Dec) was sold on TICK_CATASTROPHIC_CONFIRMED_-99PCT while its own trades had it up; the sale landed +7.15 %.
+     */
+    private fun ownTradesDeny9774(ts: com.lifecyclebot.data.TokenState, markPx: Double, nowMs: Long): Boolean = try {
+        val entry = ts.position.entryPrice
+        val entryMs = ts.position.entryTime
+        if (!(entry > 0.0) || entryMs <= 0L || !(markPx > 0.0)) false else {
+            val mark = (markPx / entry - 1.0) * 100.0
+            val w = com.lifecyclebot.engine.sell.OwnTradeWitness9774
+            if (mark > w.CATASTROPHE_PCT_9774) false else {
+                val window = (nowMs - entryMs + w.ENTRY_SPAN_MS_9774).coerceIn(w.ENTRY_SPAN_MS_9774, 6L * 3_600_000L)
+                val trades = com.lifecyclebot.engine.truth.TradeTape8100.observedPrints8287(ts.mint, nowMs, window).orEmpty()
+                    .filter { !it.priceOnly }.map { w.Trade9774(it.atMs, it.priceSol) }
+                val own = w.ownMovePct9774(trades, entryMs, nowMs)
+                w.disputes9774(mark, own).also { denied ->
+                    if (denied) try {
+                        PipelineHealthCollector.labelInc("PROTECTIVE_CATASTROPHE_OWN_TRADES_DENY_9774")
+                        ForensicLogger.lifecycle("PROTECTIVE_CATASTROPHE_OWN_TRADES_DENY_9774",
+                            "mint=${ts.mint} sym=${ts.symbol} markPct=${"%.1f".format(mark)} ownTradesPct=${"%.1f".format(own ?: Double.NaN)} trades=${trades.size}")
+                    } catch (_: Throwable) {}
+                }
+            }
+        }
+    } catch (_: Throwable) { false }
 
     private fun dispatchProtectiveExit7176(
         ts: com.lifecyclebot.data.TokenState,

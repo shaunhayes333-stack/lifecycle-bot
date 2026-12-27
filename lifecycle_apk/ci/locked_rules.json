@@ -8583,6 +8583,31 @@
           "approval": "Owner, 14 December 2026: \"you keep working on aggregate data which ive banned you from\"; \"you can't guess here it has to be exact\"."
         }
       ]
+    },
+    {
+      "id": "R248_OWN_TRADES_DENY_CRASH_MARK_9774",
+      "rule": "A catastrophe-sized mark, -50 % or worse, is contradicted when the coin's own executed trades within 15 s of its buy and a trade in the last 10 s show a move at least 40 points higher. The latch stays and is asked again. No fresh trade, no trade near the buy, or trades that fell too: the sale goes as before.",
+      "owner": "Owner: \"you can't guess here it has to be exact\"; 28 December 2026 (phone time): \"smaller losses bigger wins is the obvious target\".",
+      "evidence": "Bg91dS (Bg91dSnAKfF2hokTMZrChb5APabrzTmLRGpGeEd1zMP2, MOONSHOT, live, 27 Dec): sold on TICK_CATASTROPHIC_CONFIRMED_-99PCT while its own trades had it up; the sale landed +7.15 % of the cash spent. Downside: a real crash still printing trades above the mark waits until a mark agrees.",
+      "datamap": "## 5.0.9774. The publication pin follows 5.0.9773's Executor; a crash mark the coin's own trades deny (R248)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+          "contains": "ownTradesDeny9774(ts, currentMark.price, now9311)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/sell/OwnTradeWitness9774.kt",
+          "contains": "const val GAP_POINTS_9774 = 40.0"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9774",
+          "change": "New rule on the owner's word.",
+          "datamap": "## 5.0.9774. The publication pin follows 5.0.9773's Executor; a crash mark the coin's own trades deny (R248)",
+          "approval": "Owner: \"you can't guess here it has to be exact\"; 28 December 2026 (phone time): \"smaller losses bigger wins is the obvious target\"."
+        }
+      ]
     }
   ]
 }

@@ -142,6 +142,8 @@ def run(deps, wd, parent):
  object MarketEvidence8346 {fun noteWalkSkippedKnown8346(){}}
  object LaunchBirth8169 {class Birth(val birthMs:Long);fun launchBirth8169(m:String,t:Long):Birth?=null}
  object InputLanded9411 {const val BIRTH_9411="b";fun landed9411(m:String,k:String){}}
+ object ChartDirection9607 {fun launchHour9744(ts:com.lifecyclebot.data.TokenState,t:Long)=false}   // V5.0.9773: signing asks a launch's buyers only in its launch hour
+ object ChartTurn9727 {fun refused(m:String,r:String?,t:Long){}}   // V5.0.9773: a launch waiting for its buyers is parked for them
  ''' + 'object TokenFacts {\n' + truth('TokenFacts', '    fun poolVaultUnderActiveCurve9628(source:', '    private const val CURVE_OWNS_DEPTH_MAX_AGE_MS_9628') + '}\nobject OnChainDepth8038 {\n' + truth('OnChainDepth8038', '    data class Read(', '    private val vaultsOf') + '}\n')
     K('Diagnostics.kt','''package com.lifecyclebot.engine.truth
  object CoinGrades9286 {

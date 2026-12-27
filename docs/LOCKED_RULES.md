@@ -1078,3 +1078,11 @@ Owner, 14 December 2026: "you keep working on aggregate data which ive banned yo
 Every runner row carries the facts its last data wait named (waitedFor=[lane:wait:facts]), kept across a restart. The brief lists, by mint, the slowest decided coins and the longest-waiting open coins of the heard-to-decision clock, with what each coin's hand-offs ended on. Measurement only.
 
 Downside: the report is about 26 lines longer.
+
+## R248. A crash mark the coin's own trades deny does not sell (5.0.9774)
+
+Owner: "you can't guess here it has to be exact"; 28 December 2026 (phone time): "smaller losses bigger wins is the obvious target".
+
+A catastrophe-sized mark, -50 % or worse, is contradicted when the coin's own executed trades within 15 s of its buy and a trade in the last 10 s show a move at least 40 points higher. The latch stays and is asked again. No fresh trade, no trade near the buy, or trades that fell too: the sale goes as before.
+
+Downside: a real crash still printing trades above the mark waits until a mark agrees.

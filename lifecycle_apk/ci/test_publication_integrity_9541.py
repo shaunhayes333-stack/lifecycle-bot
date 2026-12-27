@@ -26,9 +26,10 @@ EXECUTOR = ROOT / "app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt"
 # Verified post-bank remainder hook, reconstructed from b7063086 with a single 391-byte insertion.
 # 9749 reapply the reviewed wallet, unsigned emergency and source-account edits to 9748.
 # 9751 reapply the unsigned Jupiter post-proof guard, paper fill clock and local sell fallback budget to 9750.
-EXPECTED_BYTES = 2_270_431
-EXPECTED_LINES = 34_283
-EXPECTED_SHA256 = 'bd44e34d32f04741450424f891ca2e6f91920b486821d0ce97a75e24a63bbb31'
+# Refreshed V5.0.9773: a stop CoinExit9452 owns passes the launch window at both sell doors (R245; +392 bytes, +3 lines).
+EXPECTED_BYTES = 2_270_823
+EXPECTED_LINES = 34_286
+EXPECTED_SHA256 = 'c9bd11441859ff97950124eaf9bf2fdd9971aeb9aac43cd0e85ab50beee5476d'
 
 
 def main() -> None:
