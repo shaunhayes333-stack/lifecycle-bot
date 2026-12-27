@@ -22,6 +22,7 @@ object BuyRouteSafety8522 {
         val source: String,
         val rfq: Boolean = false,
         val invalid: String = "",
+        val venues: Map<String, String> = emptyMap(),   // V5.0.9767 — pool to the venue label the quote gives it
     )
 
     class Refused(val reason: String, val detail: String, val status: LiquidityOwnership8522.Status) :
@@ -95,7 +96,7 @@ object BuyRouteSafety8522 {
             targetPools(quote.raw.optJSONArray("routePlan"), quote.outputMint, nested = true)
         return Route(quote.inputMint, quote.outputMint, quote.receivedAtMs8521, pools,
             "JUPITER_${quote.router}", pureRfq,
-            if (identityMismatch) "BUY_ROUTE_MINT_MISMATCH_8522" else missing)
+            if (identityMismatch) "BUY_ROUTE_MINT_MISMATCH_8522" else missing, RouteVenues9767.labels(quote))
     }
 
     fun raydium(quote: JSONObject, requestedMint: String, observedAtMs: Long): Route {
@@ -214,6 +215,11 @@ object BuyRouteSafety8522 {
     private const val MIN_ROUND_TRIP_8736 = 0.5
 
     fun requireAllowed(ts: TokenState, route: Route, callSite: String) {
+        try { requireRoute9767(ts, route, callSite) }
+        catch (e: Refused) { throw RouteVenues9767.retry(ts.mint, ts.safety, route, e, System.currentTimeMillis()) ?: e }
+    }
+
+    private fun requireRoute9767(ts: TokenState, route: Route, callSite: String) {
         // Deliberately read current safety after all asynchronous quote/build/freshen work.
         // Top-ups and route fallbacks have the same live prerequisite as the first buy.
         val (report, explore8735) = checkedReport(ts, route, callSite)

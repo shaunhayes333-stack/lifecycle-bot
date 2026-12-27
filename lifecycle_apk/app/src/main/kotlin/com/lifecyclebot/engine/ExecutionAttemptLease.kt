@@ -350,7 +350,7 @@ object ExecutionAttemptLease {
     // pool, what lock the provider reported, how far the quote had moved against which cap: none of it survived, so the
     // owner's "trace each of the six failures" could not be answered from the capture. The last [BUY_TERMINALS_KEPT_8726]
     // are kept with the coin's safety and pool facts at that moment and the chase check's own numbers.
-    private const val BUY_TERMINALS_KEPT_8726 = 16
+    private const val BUY_TERMINALS_KEPT_8726 = 32
     private val buyTerminals8726 = java.util.ArrayDeque<String>()
 
     /** Pure: one kept line. */
@@ -377,6 +377,10 @@ object ExecutionAttemptLease {
             while (buyTerminals8726.size > BUY_TERMINALS_KEPT_8726) buyTerminals8726.removeFirst()
         }
     }
+
+    /** V5.0.9767 — an approved buy the entry zone stopped is named here too: 11 of the 47 tickets of 28 Dec had a reason and no coin. */
+    internal fun noteNotOpened9767(mint: String, symbol: String, lane: String, reason: String) =
+        noteBuyTerminal8726(now(), mint, symbol, lane, reason)
 
     /** The report's block: the last failed live buys, oldest first. */
     fun buyTerminalsForReport8726(): String = synchronized(buyTerminals8726) {

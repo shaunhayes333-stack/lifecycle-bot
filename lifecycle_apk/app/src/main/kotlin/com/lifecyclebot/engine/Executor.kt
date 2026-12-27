@@ -14144,6 +14144,7 @@ class Executor(
 
     private fun liveTopUp(ts: TokenState, sol: Double,
                            wallet: SolanaWallet, walletSol: Double) {
+        com.lifecyclebot.engine.truth.MintSupply8418.decimalsForBuy9767(ts)
         val c = cfg()
         beginMemeExecutionStack(
             side = com.lifecyclebot.engine.execution.MemeExecutionRouteStack.Side.BUY,
@@ -19633,9 +19634,12 @@ class Executor(
             try { PipelineHealthCollector.labelInc("LIVE_BUY_REFUSED_${zone9627.substringBefore(':')}") } catch (_: Throwable) {}
             try { ForensicLogger.lifecycle("ENTRY_ZONE_REFUSED_9627", "symbol=${ts.symbol} mint=${ts.mint.take(10)} mcap=${ts.lastMcap.toInt()} liq=${ts.lastLiquidityUsd.toInt()} reason=$zone9627") } catch (_: Throwable) {}
             lastLiveBuyStop8252[ts.mint] = zone9627   // V5.0.9758 — the ticket names this stop (was UNNAMED_8330)
+            try { ExecutionAttemptLease.noteNotOpened9767(ts.mint, ts.symbol, resolveExecutionLane(ts, identity), zone9627) } catch (_: Throwable) {}
             onLog("🛑 Entry zone: ${ts.symbol} mcap=\$${ts.lastMcap.toInt()} — $zone9627", ts.mint)
             return false
         }
+        // V5.0.9767 — the quote's price needs the coin's decimals: the chain's own, before any quote is judged
+        com.lifecyclebot.engine.truth.MintSupply8418.decimalsForBuy9767(ts)
         return liveBuyHeld9627(ts, sol, score, wallet, walletSol, identity, quality, skipGraduated, layerTag, layerTagEmoji,
             finalityPrechecked, attemptId, executionContext)
     }

@@ -522,6 +522,7 @@ class JupiterApi(
             append("?inputMint=").append(inputMint)
             append("&outputMint=").append(outputMint)
             append("&amount=").append(amountRaw)
+            append(com.lifecyclebot.engine.RouteVenues9767.query(inputMint, outputMint))
         }
 
         log("🚀 V2 QUOTE: ${shortMint(inputMint)} -> ${shortMint(outputMint)} | amountRaw=$amountRaw")
@@ -590,6 +591,7 @@ class JupiterApi(
             append("&outputMint=").append(outputMint)
             append("&amount=").append(amountRaw)
             append("&taker=").append(taker)
+            append(com.lifecyclebot.engine.RouteVenues9767.query(inputMint, outputMint))   // V5.0.9767
         }
 
         log(
@@ -665,6 +667,7 @@ class JupiterApi(
             append("/quote?inputMint=").append(inputMint)
             append("&outputMint=").append(outputMint)
             append("&amount=").append(amountRaw)
+            append(com.lifecyclebot.engine.RouteVenues9767.query(inputMint, outputMint))
         }
         // V5.0.8045 — owner's notifications: "LIVE_BUY_BLOCKED_SIM_UNAVAILABLE: RPC error: base64 encoded
         // solana_transaction::... too large" — a multi-hop route plus our CU-price and sender-tip instructions went past
@@ -774,7 +777,7 @@ class JupiterApi(
         build9239Inc("asked")
         val url = "$BASE_URL/swap/v2/build?inputMint=$inputMint&outputMint=$outputMint&amount=$amountRaw&taker=$taker" +
             "&slippageBps=${buyMaxSlippageBps8062(slippageBps).coerceIn(50, 2500)}&mode=fast&maxAccounts=$MAX_ROUTE_ACCOUNTS_8045" +
-            "&computeUnitPricePercentile=high"
+            "&computeUnitPricePercentile=high" + com.lifecyclebot.engine.RouteVenues9767.query(inputMint, outputMint)
         val json = JSONObject(getOrThrow(url))
         if (json.has("error")) throw RuntimeException("Jupiter v2 build error: ${json.optString("error", "unknown")}")
         val outAmount = parseLongSafely(json.opt("outAmount"))
