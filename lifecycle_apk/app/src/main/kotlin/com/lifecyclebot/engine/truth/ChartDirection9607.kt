@@ -92,7 +92,7 @@ object ChartDirection9607 {
      * place under its high (first print of the high, lowest after it) read, and otherwise that is unread (NaN).
      */
     internal fun waveOf9735(q: TradeTape8100.TapeBuf9652, nowMs: Long, flowMs: Long, lifeShare: Double, flowOnly: Boolean = false): Wave9735 {
-        val venueId = TradeTape8100.venueIdLocked9652(q, false, nowMs)
+        val venueId = TradeTape8100.venueIdLocked9652(q, false, nowMs, observedByCutoff = true)
         val underLifeHigh = lifeShare.isFinite() && lifeShare <= TOP_SHARE_9735
         var buys = 0; var buySol = 0.0; var sellSol = 0.0
         var high = 0.0; var low = Double.NaN; var last = Double.NaN; var least = Double.MAX_VALUE
@@ -117,7 +117,7 @@ object ChartDirection9607 {
             if (age > WAVE_MS_9735) break
             val px = q.priceSolAt(i)
             val pid = q.poolIdAt(i)
-            if (age >= 0L && px.isFinite() && px > 0.0 && (venueId == 0 || pid == 0 || pid == venueId)) {
+            if (age >= 0L && q.recvMsAt(i) <= nowMs && px.isFinite() && px > 0.0 && (venueId == 0 || pid == 0 || pid == venueId)) {
                 if (last.isNaN()) last = px
                 if (px < least) least = px
                 if (px >= high) { high = px; low = least }
@@ -250,9 +250,14 @@ object ChartDirection9607 {
     internal fun earlyOf9751(ts: TokenState, nowMs: Long): String? =
         if (launchHour9744(ts, nowMs)) earlyWait9751(runOfCoin9751(ts.mint, nowMs)) else null
 
-    /** Has [mint]'s own tape reached the trigger? */
+    /** Releases an already parked coin only when its own tape witnesses the net demand trigger. */
+    internal fun hasOutsideMoney9751(run: Run9744?): Boolean {
+        val netSol = run?.outsideSol9751 ?: return false
+        return netSol.isFinite() && netSol >= OUTSIDE_SOL_9751
+    }
+
     internal fun moneyCame9751(mint: String, nowMs: Long): Boolean =
-        runOfCoin9751(mint, nowMs)?.let { earlyWait9751(it) == null } == true
+        hasOutsideMoney9751(runOfCoin9751(mint, nowMs))
 
     /** Pure: swings of [swing] or more over a price path fed in time order (a zigzag); only the last two completed highs are kept. */
     internal class Swings9744(private val swing: Double = SWING_9744, private val originMs: Long = 0L) {
@@ -373,7 +378,7 @@ object ChartDirection9607 {
                 q.firstAtMs() < last || nowMs - first > LAUNCH_HOUR_MS_9744) return null
             if (venue == 0 && count != 0) return null
             // A price-only pool cannot replace an earlier named trade as venue evidence.
-            if (namedTrade && TradeTape8100.venueIdLocked9652(q, true, nowMs) != venue) return null
+            if (namedTrade && TradeTape8100.venueIdLocked9652(q, true, nowMs, observedByCutoff = true) != venue) return null
             for (i in 0 until count) if (ids[i] == venue) return states[i]?.snapshot()
             return if (count < ids.size) unnamed.snapshot() else null
         }
@@ -381,11 +386,12 @@ object ChartDirection9607 {
 
     /** Pure: replay the retained prints over an independent copy of their venue's evicted prefix. */
     internal fun runOf9744(q: TradeTape8100.TapeBuf9652, nowMs: Long): Run9744 {
-        val venueId = TradeTape8100.venueIdLocked9652(q, false, nowMs)
+        val venueId = TradeTape8100.venueIdLocked9652(q, false, nowMs, observedByCutoff = true)
         val resumed = q.runPrefix?.resume(q, venueId, nowMs)
         val z = resumed ?: Swings9744(originMs = q.runOriginMs())
         for (i in 0 until q.size) {
             if (q.atMsAt(i) > nowMs) break
+            if (q.recvMsAt(i) > nowMs) continue
             val pid = q.poolIdAt(i)
             if (venueId == 0 || pid == 0 || pid == venueId) z.observe(q, i)
         }
@@ -638,7 +644,12 @@ object ChartDirection9607 {
         @Volatile var lastRead = firstRead
         val red = AtomicLong(0L)
         val high = AtomicLong(0L)
-        val dying = AtomicLong(0L)
+        val top = AtomicLong(0L)
+        val noTape = AtomicLong(0L)
+        val failedRead = AtomicLong(0L)
+        val thin = AtomicLong(0L)
+        val sellers = AtomicLong(0L)
+        val turn = AtomicLong(0L)
         val lateRun9744 = AtomicLong(0L)
         val early9751 = AtomicLong(0L)
     }
@@ -705,11 +716,19 @@ object ChartDirection9607 {
             w.lane = lane.uppercase(); w.lastAtMs = nowMs; w.lastRead = read.compact
             when (reason) {
                 RED_REASON_9607 -> w.red
-                NO_BUYERS_REASON_9735, SELLERS_REASON_9735, TURN_WAIT_9750 -> w.dying
+                HIGH_REASON_9607 -> w.high
+                TOP_REASON_9735 -> w.top
+                NO_BUYERS_REASON_9735 -> when {
+                    wave === absentTape -> w.noTape
+                    wave === failedTape -> w.failedRead
+                    else -> w.thin
+                }
+                SELLERS_REASON_9735 -> w.sellers
+                TURN_WAIT_9750 -> w.turn
                 SAME_RUN_REASON_9744 -> w.lateRun9744
                 EARLY_REASON_9751 -> w.early9751
-                else -> w.high
-            }.incrementAndGet()
+                else -> null
+            }?.incrementAndGet()
         }
         return note
     }
@@ -751,7 +770,9 @@ object ChartDirection9607 {
         for ((mint, w) in rows) {
             val nowPx = try { com.lifecyclebot.engine.BotService.status.tokens[mint]?.lastPrice ?: Double.NaN } catch (_: Throwable) { Double.NaN }
             appendLine(waitedLine9609(mint, w.lane, w.red.get(), w.high.get(), w.firstRead, w.lastRead, w.px, (nowMs - w.firstAtMs) / 60_000.0, nowPx) +
-                " NO_BUYERS_OR_SELLERS_AHEAD x${w.dying.get()} SAME_RUN_LATE x${w.lateRun9744.get()} EARLY_PROBATION x${w.early9751.get()}")
+                " AT_TOP_NO_PULLBACK x${w.top.get()} NO_TAPE x${w.noTape.get()} READ_FAILED x${w.failedRead.get()}" +
+                " UNDER_THREE_BUYS x${w.thin.get()} SELLERS_AHEAD x${w.sellers.get()} FRESH_TURN x${w.turn.get()}" +
+                " SAME_RUN_LATE x${w.lateRun9744.get()} EARLY_PROBATION x${w.early9751.get()} mint=$mint")
         }
     }
 

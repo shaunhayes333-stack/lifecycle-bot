@@ -52,13 +52,28 @@ class Aate9755BirthPriorityTest {
         val age = task("age")
         q.offer(facts)
         q.offer(age)
-        assertFalse(q.canReplace9755(saved))
-        assertTrue(q.canReplace9755(task("new")))
+        assertFalse(q.admitAfterRejection8287(saved).accepted)
         assertTrue(held.promote("age", 2L))
-        assertFalse(q.canReplace9755(task("overflow")))
+        val overflow = q.admitAfterRejection8287(task("overflow"))
+        assertFalse(overflow.accepted)
+        assertNull(overflow.evicted)
         assertSame(age, q.poll())
         assertTrue(q.offer(saved))
         assertSame(facts, q.poll())
         assertSame(saved, q.poll())
+    }
+
+    @Test fun aNewFactsRequestCanEvictOlderFactsWhenThereIsNoOrdinaryWork() {
+        val q = NewestFirstQueue8509(2)
+        val older = task("older", true)
+        val later = task("later", true)
+        val latest = task("latest", true)
+        assertTrue(q.offer(older))
+        assertTrue(q.offer(later))
+        val result = q.admitAfterRejection8287(latest)
+        assertTrue(result.accepted)
+        assertSame(older, result.evicted)
+        assertSame(latest, q.poll())
+        assertSame(later, q.poll())
     }
 }

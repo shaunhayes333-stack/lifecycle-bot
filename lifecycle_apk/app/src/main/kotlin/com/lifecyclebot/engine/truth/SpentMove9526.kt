@@ -1,7 +1,5 @@
 package com.lifecyclebot.engine.truth
 
-import java.util.concurrent.atomic.AtomicLong
-
 /**
  * V5.0.9526 §THE_MANDATE_MINUS_THE_RUN_IS_A_LEARNED_VERDICT — owner, 14 Dec 22:29: "youve made it read, scan, judge and score
  * and trade on aggregate data"; 23:12: "any locked rules that no longer make sense modify"; 13 Dec 00:33 (9461): "everything is
@@ -85,8 +83,6 @@ object SpentMove9526 {
     private val rows = LinkedHashMap<String, Row9526>()
     private val receipts9527 = LinkedHashMap<ReceiptKey9527, Retained9527>()
     private var evictedReceipts9527 = 0L
-    private val advisory = AtomicLong(0L)
-    private val bound = AtomicLong(0L)
 
     /**
      * The legacy view remains latest per coin/lane. Separately retain the first decision per exact admission/setup/verdict,
@@ -109,17 +105,11 @@ object SpentMove9526 {
             episode?.runtimeGeneration ?: -1L, if (episode == null) watchlistMs9527 else 0L,
             if (episode == null) lastExitMs9527 else 0L, bound)
         synchronized(rows) {
-            val was = rows.remove(key)
-            if (was == null) { if (bound) this.bound.incrementAndGet() else advisory.incrementAndGet() }
-            else if (was.bound != bound) {
-                if (bound) { this.bound.incrementAndGet(); advisory.decrementAndGet() }
-                else { advisory.incrementAndGet(); this.bound.decrementAndGet() }
-            }
+            rows.remove(key)
             rows[key] = row
             while (rows.size > MAX_ROWS_9526) {
                 val oldest = rows.entries.iterator().next()
                 rows.remove(oldest.key)
-                if (oldest.value.bound) this.bound.decrementAndGet() else advisory.decrementAndGet()
             }
             val retained = receipts9527[receiptKey]
             if (retained == null) {
@@ -203,7 +193,7 @@ object SpentMove9526 {
     }
 
     internal fun reset9526() { synchronized(rows) {
-        rows.clear(); receipts9527.clear(); evictedReceipts9527 = 0L; advisory.set(0L); bound.set(0L)
+        rows.clear(); receipts9527.clear(); evictedReceipts9527 = 0L
     }; synchronized(landed9529) { landed9529.clear(); evicted9529 = 0L }; episodeContext9527.remove() }
 
     private fun pct(v: Double) = if (v.isFinite()) "%+.1f".format(java.util.Locale.US, v) else "-"
@@ -230,23 +220,31 @@ object SpentMove9526 {
                 " join=${if (e == null) "UNJOINED" else "ADMISSION_INPUT"} watchlistMs=${r.watchlistMs9527} lastExitMs=${r.lastExitMs9527}" +
                 " run=${pct(r.runFromLowPct)}% room=${pct(r.roomToHighPct)}% mandate=${pct(r.mandatePct)}%" +
                 " left=${pct(r.leftPct)}% cost=${pct(r.costPct)}% margin=${pct(r.margin9527)}" +
-                " selected=${pct(r.leftPct)}% shadowGross=${pct(r.shadowGross9529)}%" +
+                " selected=${pct(r.leftPct)}% selectedBasis=CUT_COMPARISON shadowGross=${pct(r.shadowGross9529)}%" +
                 " lastReadMs=${receipt.latest.atMs} reads=${receipt.reads}"
         }.ifBlank { "none yet" }
         return "retainedMove9527[rows=${all.size}/$MAX_RECEIPTS_9527 printed=${shown.size}" +
-            " omitted=${all.size - shown.size} evicted=${snapshot.second} persistence=PROCESS_ONLY firstDecisions{$text}]"
+            " omitted=${all.size - shown.size} evicted=${snapshot.second} persistence=PROCESS_ONLY verdictScope=CUT_COMPARISON firstDecisions{$text}]"
     }
 
-    /** The report line: counts of coins held, then the newest coins one by one. Counts only; no average over the rows. */
+    /** Count distinct mints and lane rows from one bounded snapshot. One mint can have both verdicts. */
     fun line9526(): String {
         val all = rows9526()
+        val advisoryMints = HashSet<String>()
+        val boundMints = HashSet<String>()
+        for (row in all) {
+            if (row.bound) boundMints.add(row.mint) else advisoryMints.add(row.mint)
+        }
+        val shared = advisoryMints.count { it in boundMints }
+        val unique = advisoryMints.size + boundMints.size - shared
         val shown = all.takeLast(MAX_PRINT_9526).asReversed()
         val coins = if (shown.isEmpty()) "none yet" else shown.joinToString(" · ") { r ->
             PerCoinBind9520.census9526(r.mint, r.symbol, r.lane, r.atMs, r.bound, DOOR_9526, r.facts) +
                 " run=${pct(r.runFromLowPct)}% room=${pct(r.roomToHighPct)}% mandate=${pct(r.mandatePct)}% " +
                 "left=${pct(r.leftPct)}% cost=${pct(r.costPct)}%"
         }
-        return "spentMove9526[advisoryCoins=${advisory.get()} boundCoins=${bound.get()} rows=${all.size}/$MAX_ROWS_9526 " +
-            "printed=${shown.size} door=$DOOR_9526 rule=$RULE_9526 coins{$coins}] " + receiptLine9527() + " " + landedLine9529()
+        return "spentMove9526[advisoryCoins=${advisoryMints.size} boundCoins=${boundMints.size} rows=${all.size}/$MAX_ROWS_9526 " +
+            "printed=${shown.size} door=$DOOR_9526 verdictScope=CUT_COMPARISON " +
+            "rowUnit=LANE_MINT distinctCoins=$unique bothVerdicts=$shared rule=$RULE_9526 coins{$coins}] " + receiptLine9527() + " " + landedLine9529()
     }
 }

@@ -6,6 +6,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.math.BigInteger
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.LinkedBlockingDeque
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLong
 
@@ -406,7 +407,7 @@ object PoolLock8895 {
     private val locks = ConcurrentHashMap<String, Lock8895>()        // pool -> latest read
     private val otherVenue = ConcurrentHashMap<String, Long>()      // pool -> read as no pool of ours
     private val lastAsk = ConcurrentHashMap<String, Long>()
-    private val inFlight = ConcurrentHashMap.newKeySet<String>()
+    private val inFlight = ConcurrentHashMap<String, LockRead9408>()
     private val asked = AtomicLong(0L)
     private val rpcFailed = AtomicLong(0L)
     private val tooMany = AtomicLong(0L)
@@ -463,12 +464,12 @@ object PoolLock8895 {
      * it is judging whenever it needs it.
      */
     fun requestForReport9728(mint: String, pools: List<Pair<String, Double>>, nowMs: Long = System.currentTimeMillis()) {
-        reportAsks9728(mint.trim(), pools, nowMs).forEach { request8895(mint, it, nowMs) }
+        reportAsks9728(mint.trim(), pools, nowMs).forEach { requestRead9408(mint, it, nowMs, reportOnly = true) }
     }
 
     internal fun reportAsks9728(mint: String, pools: List<Pair<String, Double>>, nowMs: Long): List<String> =
         pools.asSequence().map { it.first.trim() to it.second }
-            .filter { (p, _) -> !inFlight.contains(p) && askable(mint, p, nowMs) &&
+            .filter { (p, _) -> !inFlight.containsKey(p) && askable(mint, p, nowMs) &&
                 locks[p]?.let { nowMs - it.atMs in 0L until REPORT_PROOF_MS_8937 } != true }
             .sortedByDescending { (_, depth) -> if (depth.isFinite()) depth else 0.0 }
             .take(REPORT_ASKS_9728).map { it.first }.toList()
@@ -488,40 +489,49 @@ object PoolLock8895 {
         owner.isNotBlank() && data != null && data.isNotEmpty()
 
     /** The LP door (a pool it could not prove): read [pool]'s lock for [mint] in the background. */
-    fun request8895(mint: String, pool: String, nowMs: Long = System.currentTimeMillis()) {
+    fun request8895(mint: String, pool: String, nowMs: Long = System.currentTimeMillis()) =
+        requestRead9408(mint, pool, nowMs, reportOnly = false)
+
+    private fun requestRead9408(mint: String, pool: String, nowMs: Long, reportOnly: Boolean) {
         val m = mint.trim(); val p = pool.trim()
-        if (!askable(m, p, nowMs)) return
-        if (inFlight.contains(p)) { duplicateHeld9645.incrementAndGet(); return }
-        // superseded by V5.0.9727 — a full queue refused the pool being judged NOW and kept the ones asked longest ago: 5.0.9724
-        // read 152 pools and refused 628, 23 Dec 735 and 3,672, each refusal a coin left on LP_OWNERSHIP_PROOF_PENDING. The newest
-        // ask is read first and displaces the oldest waiting one, whose cooldown is lifted so its next visit asks again. A pool
-        // already waiting or being read is still answered above without allocating anything.
-        if (!inFlight.add(p)) { duplicateHeld9645.incrementAndGet(); return }
-        // The previous reader may have completed after the optimistic check.
-        if (!askable(m, p, nowMs)) { inFlight.remove(p); return }
-        lastAsk[p] = nowMs
-        try {
-            trim8895(nowMs)
-            exec.execute(LockRead9408(m, p, nowMs))
-        } catch (t: Throwable) {
-            lastAsk.remove(p, nowMs)
-            inFlight.remove(p)
-            throw t
+        // Submit, overflow and promotion share this monitor. The worker only removes from the queue.
+        synchronized(inFlight) {
+            inFlight[p]?.let { pending ->
+                duplicateHeld9645.incrementAndGet()
+                if (!reportOnly && pending.mint == m && pending.reportOnly) {
+                    pending.reportOnly = false
+                    val queue = exec.queue
+                    if (queue.remove(pending)) queue.offer(pending)
+                }
+                return
+            }
+            if (!askable(m, p, nowMs)) return
+            val read = LockRead9408(m, p, nowMs, reportOnly)
+            inFlight[p] = read
+            lastAsk[p] = nowMs
+            try {
+                exec.execute(read)
+            } catch (t: Throwable) {
+                lastAsk.remove(p, nowMs)
+                inFlight.remove(p, read)
+                throw t
+            }
         }
+        trim8895(nowMs)
     }
 
     /** A full background queue leaves proof unknown. Do the same cleanup without
      * constructing an exception, a stack trace and an executor description per miss. */
-    private class LockRead9408(val mint: String, val pool: String, val askedAt: Long) : Runnable {
+    private class LockRead9408(val mint: String, val pool: String, val askedAt: Long, var reportOnly: Boolean) : Runnable {
         private val queuedNs = System.nanoTime()
         override fun run() {
             if (System.nanoTime() - queuedNs >= 10_000_000_000L) slowQueue9645.incrementAndGet()
-            try { read8895(mint, pool) } catch (_: Throwable) {} finally { inFlight.remove(pool) }
+            try { read8895(mint, pool) } catch (_: Throwable) {} finally { inFlight.remove(pool, this) }
         }
 
         fun rejected() {
             lastAsk.remove(pool, askedAt)
-            inFlight.remove(pool)
+            inFlight.remove(pool, this)
             queueDropped9408.incrementAndGet()
         }
     }
@@ -997,13 +1007,22 @@ object PoolLock8895 {
     private val exec: java.util.concurrent.ThreadPoolExecutor by lazy {
         java.util.concurrent.ThreadPoolExecutor(
             LOCK_READERS_9727, LOCK_READERS_9727, 30L, TimeUnit.SECONDS,   // V5.0.9408 — was 1 thread / 16; V5.0.9727 — was 2 / first come first read
-            object : java.util.concurrent.LinkedBlockingDeque<Runnable>(LOCK_QUEUE_9727) {
-                override fun offer(e: Runnable): Boolean = super.offerFirst(e)
+            object : LinkedBlockingDeque<Runnable>(LOCK_QUEUE_9727) {
+                override fun offer(e: Runnable): Boolean =
+                    if ((e as LockRead9408).reportOnly) super.offerLast(e) else super.offerFirst(e)
             },
             { r -> Thread(r, "pool-lock-8895").apply { isDaemon = true } },
             java.util.concurrent.RejectedExecutionHandler { task, ex ->
-                if (!ex.isShutdown) ((ex.queue as java.util.concurrent.LinkedBlockingDeque<Runnable>).pollLast() as? LockRead9408)?.rejected()
-                if (ex.isShutdown || !ex.queue.offer(task)) (task as LockRead9408).rejected()
+                val read = task as LockRead9408
+                if (!ex.isShutdown) {
+                    val queue = ex.queue as LinkedBlockingDeque<Runnable>
+                    if (queue.offer(read)) return@RejectedExecutionHandler
+                    if (!read.reportOnly) {
+                        (queue.pollLast() as? LockRead9408)?.rejected()
+                        if (queue.offer(read)) return@RejectedExecutionHandler
+                    }
+                }
+                read.rejected()
             },
         ).also { com.lifecyclebot.util.IdleThreads9728.release(it) }
     }

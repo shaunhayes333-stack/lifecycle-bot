@@ -1054,6 +1054,32 @@ class Aate8094ClosedPositionAndPretradeTest {
         assertTrue(src("engine/BotService.kt").contains("holderCount = com.lifecyclebot.network.JupiterHolders8128.holders8128(ts.mint) ?: 0,"))
     }
 
+    @Test fun concurrentHolderRequestsShareTheExistingHostAndMintSpacing() {
+        val refresh = com.lifecyclebot.network.JupiterHolders8128.REFRESH_MS_8128
+        val pace = com.lifecyclebot.network.JupiterHolders8128.RequestPacer8128()
+        val t = 10_000L
+        val executor = java.util.concurrent.Executors.newFixedThreadPool(8)
+        val start = java.util.concurrent.CountDownLatch(1)
+        try {
+            val accepted = (0 until 32).map { i ->
+                executor.submit(java.util.concurrent.Callable { start.await(); pace.reserve("mint-$i", t, refresh) })
+            }
+            start.countDown()
+            val winner = accepted.mapIndexedNotNull { i, future ->
+                i.takeIf { future.get(5, java.util.concurrent.TimeUnit.SECONDS) }
+            }.single()
+            assertFalse(pace.reserve("other", t + 2_999L, refresh))
+            assertTrue(pace.reserve("other", t + 3_000L, refresh))
+            assertFalse(pace.reserve("mint-$winner", t + 6_000L, refresh))
+            pace.rejected("mint-$winner", t - 1L)
+            assertFalse(pace.reserve("mint-$winner", t + 6_000L, refresh))
+            pace.rejected("mint-$winner", t)
+            assertTrue(pace.reserve("mint-$winner", t + 6_000L, refresh))
+        } finally {
+            executor.shutdownNow()
+        }
+    }
+
     @Test fun anUnsoldMarkNeverRaisesTheDrawdownPeakAndLiveBuysAskHeliusFirst() {
         val c = com.lifecyclebot.engine.truth.CapitalDrawdown7948
         assertEquals(0.40, c.gainFreeEquity8130(1.0777, 0.6777), 1e-9)   // 8127: SAC's phantom gain stays out of the peak

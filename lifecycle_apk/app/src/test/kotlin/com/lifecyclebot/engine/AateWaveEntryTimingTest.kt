@@ -107,6 +107,21 @@ class AateWaveEntryTimingTest {
         assertNull(sign(q, t, launch = false))
     }
 
+    @Test fun signingReadUsesOnlyPrintsReceivedAtOrBeforeItsClock() {
+        val q = tape.TapeBuf9652()
+        q.print(5_000, 1.0, 1.0)
+        q.print(4_000, 1.0, 1.0)
+        q.insertOrdered(t - 3_000, 1.0, 1.0, true, false, 0, 1, t + 1, 1.0, false, true)
+        assertEquals(chart.NO_BUYERS_REASON_9735, sign(q))
+        assertNull(sign(q, at = t + 1))
+        assertEquals(0L, chart.runOf9744(q, t).thirdBuyAtMs)
+        assertEquals(t - 3_000, chart.runOf9744(q, t + 1).thirdBuyAtMs)
+
+        q.insertOrdered(t - 1_000, 0.01, 1.0, false, false, 0, 2, t + 2, 1.0, false, true)
+        assertNull(sign(q, at = t + 1))
+        assertEquals(chart.NO_BUYERS_REASON_9735, sign(q, at = t + 2))
+    }
+
     @Test fun realFlowComesFirstInsideTheExistingReviewBudget() {
         val order = listOf("pending", "quiet", "red", "weak", "turn", "demand", "third")
         val backed = setOf("turn", "demand", "third")

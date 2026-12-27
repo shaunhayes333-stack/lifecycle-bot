@@ -52,6 +52,19 @@ class Aate9527SpentMoveReceiptTest {
         assertEquals(1, SpentMove9526.rows9526().size)
     }
 
+    @Test fun cutComparisonIsExplicitlyScopedEvenWhenTheReceiptSaysRefuse() {
+        scope {
+            SpentMove9526.note9526(mint, "TEST", lane, 99.0, 0.0, 30.0, 0.0, 6.0, true, 100L,
+                setup9527 = "BREAKOUT_RUNNER", proof9527 = SpentMove9526.Proof9527.LIVE_UNGRADED, shadowGross9529 = 30.0)
+        }
+        val report = SpentMove9526.line9526()
+        assertTrue(report, report.contains("door=MANDATE_MOVE_SPENT_9526 verdictScope=CUT_COMPARISON"))
+        assertTrue(report, report.contains("persistence=PROCESS_ONLY verdictScope=CUT_COMPARISON"))
+        assertTrue(report, report.contains("verdict=REFUSE"))
+        assertTrue(report, report.contains("proof=LIVE_UNGRADED"))
+        assertTrue(report, report.contains("selected=+0.0% selectedBasis=CUT_COMPARISON shadowGross=+30.0%"))
+    }
+
     @Test fun a_nested_scope_restores_outer_identity_after_exception_and_does_not_leak() {
         scope {
             try { scope(version = 8L) { note(101L); error("controlled") } } catch (_: IllegalStateException) {}

@@ -23,8 +23,29 @@ object JupiterHolders8128 {
 
     private class Entry8128(val holders: Int?, val atMs: Long)
     private val cache8128 = ConcurrentHashMap<String, Entry8128>()
-    private val askedAt8128 = ConcurrentHashMap<String, Long>()
-    @Volatile private var lastRequestAtMs8128 = 0L
+    private val asks8128 = RequestPacer8128()
+
+    internal class RequestPacer8128 {
+        private val askedAt = HashMap<String, Long>()
+        private var lastRequestAtMs = 0L
+
+        @Synchronized fun reserve(mint: String, nowMs: Long, refreshMs: Long): Boolean {
+            if (!askDue8128(askedAt[mint], lastRequestAtMs, nowMs, refreshMs)) return false
+            askedAt[mint] = nowMs
+            lastRequestAtMs = nowMs
+            return true
+        }
+
+        @Synchronized fun rejected(mint: String, nowMs: Long) {
+            askedAt.remove(mint, nowMs)
+        }
+
+        @Synchronized fun prune(nowMs: Long): Boolean {
+            if (askedAt.size <= 5_000) return false
+            askedAt.entries.removeIf { nowMs - it.value > REFRESH_MS_8128 }
+            return true
+        }
+    }
 
     private val http = SharedHttpClient.builder()
         .connectTimeout(4, TimeUnit.SECONDS)
@@ -78,9 +99,7 @@ object JupiterHolders8128 {
     const val YOUNG_REFRESH_MS_8798 = 2L * 60_000L
 
     private fun requestAsync8128(mint: String, nowMs: Long, refreshMs: Long = REFRESH_MS_8128) {
-        if (!askDue8128(askedAt8128[mint], lastRequestAtMs8128, nowMs, refreshMs)) return
-        askedAt8128[mint] = nowMs
-        lastRequestAtMs8128 = nowMs
+        if (!asks8128.reserve(mint, nowMs, refreshMs)) return
         try {
             worker8128.execute {
                 val h = parseHolders8128(get8128(SEARCH_URL_8128 + mint), mint)
@@ -91,10 +110,9 @@ object JupiterHolders8128 {
                 try { PipelineHealthCollector.labelInc(if (h == null) "JUP_HOLDERS_MISS_8128" else "JUP_HOLDERS_HIT_8128") } catch (_: Throwable) {}
             }
         } catch (_: Throwable) {
-            askedAt8128.remove(mint)   // shed: nothing reached the wire
+            asks8128.rejected(mint, nowMs)   // shed: nothing reached the wire
         }
-        if (askedAt8128.size > 5_000) {
-            askedAt8128.entries.removeIf { nowMs - it.value > REFRESH_MS_8128 }
+        if (asks8128.prune(nowMs)) {
             cache8128.entries.removeIf { nowMs - it.value.atMs > 3 * REFRESH_MS_8128 }
         }
     }

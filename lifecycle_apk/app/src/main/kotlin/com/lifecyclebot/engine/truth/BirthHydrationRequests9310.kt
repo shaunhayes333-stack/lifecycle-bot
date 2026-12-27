@@ -6,30 +6,40 @@ package com.lifecyclebot.engine.truth
  * bounded executor. There is no independent retry loop and a stale completion cannot erase a
  * replacement request.
  */
-internal class BirthHydrationRequests9310 {
-    internal class Ticket(val mint: String, launchFacts: Boolean, generation: Long) {
-        // A worker can see an upgrade while the ticket is still waiting in the shared deque.
+internal class BirthHydrationRequests9310(private val prioritize: (Ticket) -> Unit = {}) {
+    internal class Ticket(val mint: String, launchFacts: Boolean, generation: Long, recheck: Boolean) {
         @Volatile internal var launchFactsWanted = launchFacts
         internal var launchFactsStartedGeneration: Long? = null
         internal var generation = generation
+        @Volatile internal var recheck = recheck
     }
     internal data class Purpose(val launchFacts: Boolean, val generation: Long)
     private val held = HashMap<String, Ticket>()
 
-    @Synchronized fun admit(mint: String, launchFacts: Boolean, generation: Long): Ticket? {
+    @Synchronized fun admit(mint: String, launchFacts: Boolean, generation: Long, recheck: Boolean = false): Ticket? {
         held[mint]?.let {
-            if (launchFacts) { it.launchFactsWanted = true; it.generation = generation }
+            if (!recheck) prioritizeLive(it, launchFacts, generation)
             return null
         }
-        return Ticket(mint, launchFacts, generation).also { held[mint] = it }
+        return Ticket(mint, launchFacts, generation, recheck).also { held[mint] = it }
     }
 
     /** Upgrading work already in flight does not start a second read or spend a new cooldown slot. */
-    @Synchronized fun promote(mint: String, generation: Long): Boolean {
+    @Synchronized fun promote(mint: String, generation: Long, launchFacts: Boolean = true): Boolean {
         val ticket = held[mint] ?: return false
-        ticket.launchFactsWanted = true
-        ticket.generation = generation
+        prioritizeLive(ticket, launchFacts, generation)
         return true
+    }
+
+    private fun prioritizeLive(ticket: Ticket, launchFacts: Boolean, generation: Long) {
+        if (launchFacts) {
+            ticket.launchFactsWanted = true
+            ticket.generation = generation
+        }
+        if (ticket.recheck) {
+            ticket.recheck = false
+            prioritize(ticket)
+        }
     }
 
     @Synchronized fun begin(ticket: Ticket): Purpose? {

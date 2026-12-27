@@ -11320,7 +11320,9 @@ class BotService : Service() {
         com.lifecyclebot.engine.truth.ChartTurn9727.rerun = { mint, historyKey ->
             if (status.running && BotRuntimeController.isLiveGeneration(streamGeneration) && status.tokens.containsKey(mint))
                 fastLaneEvaluate7277(mint, cfg, com.lifecyclebot.engine.truth.ChartTurn9727.ORIGIN, onceKey = historyKey,
-                    evidenceCurrent9645 = { BotRuntimeController.isLiveGeneration(streamGeneration) && RuntimeModeAuthority.isLive() })
+                    evidenceCurrent9645 = { BotRuntimeController.isLiveGeneration(streamGeneration) && RuntimeModeAuthority.isLive() &&
+                        com.lifecyclebot.engine.truth.CoinLife9603.currentHistory9746(mint, historyKey) })
+            else com.lifecyclebot.engine.truth.CoinLife9603.retryHistory9746(mint, historyKey)
         }
         com.lifecyclebot.engine.truth.ChartTurn9727.dispatchGreen = { mint, wake ->
             if (status.running && BotRuntimeController.isLiveGeneration(streamGeneration) && status.tokens.containsKey(mint))
@@ -16699,6 +16701,7 @@ class BotService : Service() {
         expectedRuntimeGeneration: Long? = null,
         claims8394: IntakeClaims8394? = null,
         recovery8961: com.lifecyclebot.engine.market.PocketRecovery8961.Pending? = null,
+        returnWake9751: com.lifecyclebot.engine.truth.ChartTurn9727.Wake? = null,
     ): Boolean {
         if (recovery8961 != null && recovery8961.token.mint != mint) return false
         if (com.lifecyclebot.network.MayhemMark9726.banned(mint)) { com.lifecyclebot.network.MayhemMark9726.intakeRefused(); return false }   // V5.0.9726
@@ -17263,8 +17266,14 @@ class BotService : Service() {
             }
             // A runner may already have promoted this mint directly in the registry. The
             // protected intake still has to publish its TokenState before the fast lane can run.
+            // R233. A displaced probation row has nothing to refresh. Its reserved trade may
+            // still request the normal watchlist checks, including source balance and capacity.
+            val displacedReturn9751 = returnWake9751 != null && expectedRuntimeGeneration != null &&
+                source == com.lifecyclebot.engine.truth.ChartTurn9727.ORIGIN && status.running &&
+                BotRuntimeController.isLiveGeneration(expectedRuntimeGeneration) && RuntimeModeAuthority.isLive() &&
+                !GlobalTradeRegistry.isInProbation(mint) && returnWake9751.ownsReturn(mint)
             if (!IntakeFirstSight8317.needsRuntimeHydration(promoted6566, GlobalTradeRegistry.getEntry(mint) != null,
-                    recovery8961 != null, status.tokens.containsKey(mint))) return true
+                    recovery8961 != null, status.tokens.containsKey(mint), displacedReturn9751)) return true
         }
         markAccepted7986(mint, prevAt, nowMs)
 
@@ -26404,6 +26413,7 @@ if (hotExitHandledSweep) {
                     confidence = if (runnerPick9234(source8945, mint)) 60 else 45,   // V5.0.9234 — a live pick is not a low-confidence single source
                     allSources = FreshLaunchIntake8303.heatSourcesFor8303(mint) + (if (runnerPick9234(source8945, mint)) setOf(source8945) else emptySet()),  // V5.0.8303 — a witnessed PumpPortal create is filed under its feed
                     expectedRuntimeGeneration = streamGeneration,
+                    returnWake9751 = chartWake,
                 )
             }
             if (!status.tokens.containsKey(mint)) {
@@ -26421,17 +26431,24 @@ if (hotExitHandledSweep) {
             PipelineHealthCollector.labelInc("${source8945}_FAST_LANE")
             if (source8945 == "LAUNCH_PRINTS_8942" && status.tokens.containsKey(mint))   // V5.0.8949 — the print milestones' own count
                 com.lifecyclebot.engine.truth.LaunchPrints8942.noteAdmitted8945()
-            fastLaneEvaluate7277(mint, cfg, source8945, onceKey = onceKey8945,
-                heardNudge9321 = heardNudge9321, curveAnswer9327 = curveAnswer9327, chartWake = chartWake,
-                evidenceCurrent9645 = if (chartWake == null) null else {
-                    { BotRuntimeController.isLiveGeneration(streamGeneration) && RuntimeModeAuthority.isLive() }
-                })
+            if (chartWake == null) {
+                fastLaneEvaluate7277(mint, cfg, source8945, onceKey = onceKey8945,
+                    heardNudge9321 = heardNudge9321, curveAnswer9327 = curveAnswer9327)
+            } else {
+                // Only a returning probation claim has a live-only reservation to revalidate.
+                fastLaneEvaluate7277(mint, cfg, source8945, onceKey = onceKey8945,
+                    heardNudge9321 = heardNudge9321, curveAnswer9327 = curveAnswer9327, chartWake = chartWake,
+                    evidenceCurrent9645 = { BotRuntimeController.isLiveGeneration(streamGeneration) && RuntimeModeAuthority.isLive() })
+            }
             handedToFastLane9321 = true
         } catch (_: Throwable) {
         } finally {
-            if (!handedToFastLane9321) { heardNudge9321?.finish9321(false); curveAnswer9327?.finish(false); chartWake?.retry() }
+            if (!handedToFastLane9321) { heardNudge9321?.finish9321(false); curveAnswer9327?.finish(false) }
         }
-        } finally { try { com.lifecyclebot.engine.truth.PromoteFate9346.note9346(source8945, fate9346) } catch (_: Throwable) {} }
+        } finally {
+            if (!handedToFastLane9321) chartWake?.retry()
+            try { com.lifecyclebot.engine.truth.PromoteFate9346.note9346(source8945, fate9346) } catch (_: Throwable) {}
+        }
     }
 
     /**
@@ -26911,10 +26928,12 @@ if (hotExitHandledSweep) {
                                      evidenceCurrent9645: (() -> Boolean)? = null,
                                      chartWake: com.lifecyclebot.engine.truth.ChartTurn9727.Wake? = null,
                                      walletReview: WalletRecoveryReviews.Wait? = null) {
+        val history9746 = origin == com.lifecyclebot.engine.truth.ChartTurn9727.ORIGIN && chartWake == null
         fun abandoned9645() {
             heardNudge9321?.claim?.releaseNoSlot9644()
             cross9645?.release()
             chartWake?.retry()
+            if (history9746) com.lifecyclebot.engine.truth.CoinLife9603.retryHistory9746(mint, onceKey)
             walletReview?.let { WalletRecoveryReviews.done(it, false) }
         }
         if (mint.isBlank() || !status.running) { abandoned9645(); curveAnswer9327?.finish(false); return }
@@ -26969,7 +26988,7 @@ if (hotExitHandledSweep) {
         val scheduled9321 = fastLaneOnce7277.launch(scope, Dispatchers.IO + CoroutineName("fast-lane-7277"), key9054,
             cooldownAfterPass = com.lifecyclebot.engine.truth.FastLaneClaims9321.cooldownAfterPass9508(
                 replayKey9302 != null, heardNudge9321 != null),
-            onNotStarted9645 = if (heardNudge9321 != null || cross9645 != null || walletReview != null || chartWake != null) ::abandoned9645 else null,
+            onNotStarted9645 = if (heardNudge9321 != null || cross9645 != null || history9746 || walletReview != null || chartWake != null) ::abandoned9645 else null,
             onFinished = { heardNudge9321?.finish9321(it); curveAnswer9327?.finish(it) }) {
             val t0 = System.currentTimeMillis()
             try {
@@ -27035,6 +27054,7 @@ if (hotExitHandledSweep) {
                     } finally { fastLanePass9238.set(null); fastLaneOrigin9302.set(null) }
                     // A coalesced entry is already retained by DecisionCycleQueue9302 for this mint.
                     chartWake?.taken()
+                    if (history9746) com.lifecyclebot.engine.truth.CoinLife9603.takenHistory9746(mint, onceKey)
                     walletReview?.let { WalletRecoveryReviews.done(it, true) }
                     if (!completed9302) { cross9645?.joined9727(); heardNudge9321?.claim?.why9727 = "RUNNING_CYCLE_TOOK_IT" }
                     if (!completed9302) return@launch  // latest request is retained; do not schedule a duplicate follow-up
@@ -27048,6 +27068,7 @@ if (hotExitHandledSweep) {
                 } finally {
                     walletReview?.let { WalletRecoveryReviews.done(it, false) }
                     chartWake?.retry() // no-op once the cycle or its retained replay took ownership
+                    if (history9746) com.lifecyclebot.engine.truth.CoinLife9603.retryHistory9746(mint, onceKey)
                     cross9645?.unfinished9727()   // V5.0.9727 — a pass that threw or was cancelled leaves its coin waiting
                     com.lifecyclebot.engine.truth.FastLane8962.release9054(slotOrigin9302, fastLaneSemaphore7277)
                     DecisionWait9478.record(mint, origin, generation9054, cfg.paperMode, t0, nowNs9311,
@@ -27301,7 +27322,13 @@ if (hotExitHandledSweep) {
             // exactly these tokens; without this synthesize step we choke the
             // entire pre-graduation meme lane the operator wants us to trade.
             cycleMark9238("ENTRY_CHECKS")   // V5.0.9238
-            val pair = (if (OwnTape9727.fromBirth(status.tokens[mint], System.currentTimeMillis())) dex.knownPairElseAsk9727(mint)   // V5.0.9727
+            val onBoardAt9756 = System.currentTimeMillis()
+            val onBoardToken9756 = status.tokens[mint]
+            val fromBirth9756 = OwnTape9727.fromBirth(onBoardToken9756, onBoardAt9756)
+            val pair = (if (fromBirth9756 || LocalCurveChart9756.ready(onBoardToken9756, onBoardAt9756)) {
+                PipelineHealthCollector.labelInc(if (fromBirth9756) "ONBOARD_FROM_BIRTH_9756" else "ONBOARD_CURVE_REVIEW_9756")
+                dex.knownPairElseAsk9727(mint, onBoardToken9756?.lastPriceUpdate ?: 0L)
+            }
                 else CycleClock9238.timed9238("DEX_PAIR_READ") { dex.getBestPair(mint) }) ?: run {
                 val ts = status.tokens[mint] ?: return
                 // V5.9.656 — operator triage round 2: fast path for tokens

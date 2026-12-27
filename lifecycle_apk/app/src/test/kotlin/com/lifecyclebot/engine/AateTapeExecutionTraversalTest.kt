@@ -86,6 +86,20 @@ class AateTapeExecutionTraversalTest {
         for (clock in listOf(now - 1, now, now + 1, now)) compare(q, clock, 0, 1.0)
     }
 
+    @Test fun receiptCutoffKeepsKnownVenueAfterRingWrap() {
+        val q = TradeTape8100.TapeBuf9652(4, 4)
+        repeat(5) { q.put(now - (50 - it) * 1000L, 2.0, 1.0, true, 0) }
+        q.put(now - 10, 2.0, 1.0, true, a)
+        q.put(now - 1, 3.0, 1.0, true, b)
+
+        for (execOnly in listOf(true, false)) {
+            assertEquals(b, t.venueIdLocked9652(q, execOnly, now))
+            assertEquals(a, t.venueIdLocked9652(q, execOnly, now, observedByCutoff = true))
+            assertEquals(b, t.venueIdLocked9652(q, execOnly, now + 9, observedByCutoff = true))
+        }
+        compare(q, now, 0, 1.0)
+    }
+
     @Test fun fullWrappedLateMixedAndEvictedTape() {
         val r = Random(52)
         for (capacity in listOf(16, 63, 800)) {

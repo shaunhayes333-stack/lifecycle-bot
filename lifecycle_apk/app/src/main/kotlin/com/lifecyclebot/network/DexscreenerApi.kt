@@ -113,16 +113,23 @@ class DexscreenerApi {
     // V5.0.6946 — DexPaprika removed (HTTP 402, paid product). Never routed to.
     fun getBestPair(mint: String): PairInfo? = getBestPairInternal("solana", mint, allowDexPaprika = false)
 
+    internal fun freshLocalPair9756(timestamp: Long, now: Long): Boolean =
+        timestamp > 0L && now - timestamp in 0L until CACHE_TTL_MS
+
     /**
      * V5.0.9727 — P0-01: the read of a coin whose own tape is complete (OwnTape9727): created in front of us minutes ago and
      * its price a chain tick: every trade it ever had is on its own tape, so its first decision does not wait on this host
      * (5.0.9724: 961 of 9,610 passes waited 0.4-4.8 s here). The answer is asked for in the batch lane and used once it lands.
      */
-    fun knownPairElseAsk9727(mint: String): PairInfo? {
+    fun knownPairElseAsk9727(mint: String, priceAtMs: Long = 0L): PairInfo? {
         val cached = pairCache["solana|$mint"]
-        if (cached != null && System.currentTimeMillis() - cached.timestamp in 0L until CACHE_TTL_MS) return cached.pair
+        if (cached != null && freshLocalPair9756(cached.timestamp, System.currentTimeMillis())) {
+            // Keep the metadata refresh cadence independent of the rate of chain ticks.
+            return cached.pair?.takeIf { it.candle.ts >= priceAtMs && it.baseTokenAddress == mint }
+        }
         try { com.lifecyclebot.engine.DexBatchLane8287.enqueue8287(mint) } catch (_: Throwable) {}
-        return cached?.pair
+        // An expired answer must not displace the fresh on-device curve price.
+        return null
     }
 
     /**

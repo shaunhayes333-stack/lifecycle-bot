@@ -5,6 +5,7 @@ import com.lifecyclebot.engine.truth.ResearchRows8877
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -65,6 +66,30 @@ class Aate9075ReportTruthTest {
         assertTrue(src("engine/truth/AdmissionBirth8144.kt").contains("HeardClock9075.heard9075(mint, atMs, \"CREATE\")"))
         assertTrue(src("engine/truth/LaunchHour8628.kt").contains("if (!historyOnly && recvMs - at in 0L..30_000L) try { HeardClock9075.heard9075(mint, recvMs, \"PRINT\") }"))
         assertTrue(src("engine/truth/ForwardReturnLabeler7731.kt").contains("HeardClock9075.decided9075(ts.mint, nowMs, ts.addedToWatchlistAt)"))
+    }
+
+    @Test fun theFaultUsesTheSameCohortAsTheHeadlineDuringRestart() {
+        c.resetForTest9075()
+        try {
+            val ages = List(14) { 7_400L } + listOf(159_800L, 369_800L, 400_000L, 500_000L)
+            ages.forEachIndexed { i, age -> c.decided9075(mint(i), t0, t0 - age) }
+            val first = c.acceptanceReport9075(t0)
+            assertEquals(18, first.count)
+            assertEquals(369_800L, first.p90Ms)
+            assertTrue(first.line.contains("ALL n=18") && first.line.contains("p90=369.8s"))
+
+            repeat(6) { i -> c.decided9075(mint(18 + i), t0, t0 - 500L) }
+            val next = c.acceptanceReport9075(t0)
+            assertEquals(24, next.count)
+            assertEquals(159_800L, next.p90Ms)
+            assertTrue(next.line.contains("ALL n=24") && next.line.contains("p90=159.8s"))
+            assertNull(TradePath9074.heardAcceptanceFault9075(first))
+            assertTrue(TradePath9074.heardAcceptanceFault9075(next).orEmpty().contains("159.8 s over 24 coins"))
+
+            val fixes = ArrayList<DiagnosisBrief8438.Fix8438>()
+            assertTrue(TradePath9074.block9074(fixes, t0).contains("ALL n=24"))
+            assertEquals(1, fixes.count { it.text.contains("heard-to-decision p90 is 159.8 s over 24 coins") })
+        } finally { c.resetForTest9075() }
     }
 
     private val witnessed = "{\"t\":1800000000000,\"horizonMs\":3600000,\"mint\":\"Wpump\",\"lane\":\"SHITCOIN\",\"admitted\":false,\"cost\":3," +

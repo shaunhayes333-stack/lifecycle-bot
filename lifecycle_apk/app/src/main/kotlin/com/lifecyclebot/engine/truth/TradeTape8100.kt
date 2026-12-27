@@ -107,16 +107,16 @@ object TradeTape8100 {
         fun poolStrAt(i: Int): String = MintInterner9650.resolve(poolId[slot(i)])
         fun sourceStrAt(i: Int): String = MintInterner9650.resolve(sourceId[slot(i)])
 
-        /** Same reverse scan as venueLocked9211. Skip future rows before considering their venue.
+        /** Same reverse scan as venueLocked9211, with optional receipt-time cutoff for causal decisions.
          * An untagged tape can require every row. Wrap the physical cursor once, not once per field. */
-        internal fun venueIdLocked(execOnly: Boolean, asOf: Long): Int {
+        internal fun venueIdLocked(execOnly: Boolean, asOf: Long, observedByCutoff: Boolean): Int {
             var fallback = 0
             var p = head + size
             if (p >= atMs.size) p -= atMs.size
             for (i in 0 until size) {
                 if (p == 0) p = atMs.size
                 p--
-                if (atMs[p] > asOf) continue
+                if (atMs[p] > asOf || (observedByCutoff && recvMs[p] > asOf)) continue
                 val pool = poolId[p]
                 if (pool == 0) continue
                 if ((flags[p].toInt() and 2) == 0) return pool
@@ -1000,8 +1000,8 @@ object TradeTape8100 {
      * return. Same venue rule ([venueOf8285] / [sameVenue8285]), same window, same order, same values.
      */
     /** Pure (V5.0.9652): [venueLocked9211] returning interned venue ID directly over [TapeBuf9652]. */
-    internal fun venueIdLocked9652(q: TapeBuf9652, execOnly: Boolean, asOf: Long = Long.MAX_VALUE): Int =
-        q.venueIdLocked(execOnly, asOf)
+    internal fun venueIdLocked9652(q: TapeBuf9652, execOnly: Boolean, asOf: Long = Long.MAX_VALUE,
+        observedByCutoff: Boolean = false): Int = q.venueIdLocked(execOnly, asOf, observedByCutoff)
 
     /** Pure: [venueOf8285] read on the tape itself, newest first; [execOnly] = over its executed prints alone. */
     internal fun venueLocked9211(q: ArrayDeque<Trade>, execOnly: Boolean, asOf: Long = Long.MAX_VALUE): String {
@@ -1286,7 +1286,7 @@ object TradeTape8100 {
     /** Pure (V5.0.9652): [chartMarksOf9609] directly over [TapeBuf9652]. */
     internal fun chartMarksOf9609(q: TapeBuf9652, nowMs: Long, shortMs: Long, shortMaxAgeMs: Long, longMs: Long,
                                   longMaxAgeMs: Long, minSpanMs: Long): ChartMarks9609? {
-        val venueId = venueIdLocked9652(q, false, nowMs)
+        val venueId = venueIdLocked9652(q, false, nowMs, observedByCutoff = true)
         var n = 0
         var firstAt = 0L; var newestAt = 0L; var newestPx = Double.NaN
         var sOldAt = 0L; var sOldPx = Double.NaN; var sInAt = 0L; var sInPx = Double.NaN
@@ -1299,7 +1299,7 @@ object TradeTape8100 {
             val at = q.atMsAt(i)
             val px = q.priceSolAt(i)
             val age = nowMs - at
-            if (at <= 0L || age < 0L || age > longMaxAgeMs || !px.isFinite() || px <= 0.0) continue
+            if (at <= 0L || age < 0L || q.recvMsAt(i) > nowMs || age > longMaxAgeMs || !px.isFinite() || px <= 0.0) continue
             n++
             if (firstAt == 0L || at < firstAt) firstAt = at
             if (at >= newestAt) { newestAt = at; newestPx = px }

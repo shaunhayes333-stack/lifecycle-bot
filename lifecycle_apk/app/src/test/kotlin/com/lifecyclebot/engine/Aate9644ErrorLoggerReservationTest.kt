@@ -2,6 +2,7 @@ package com.lifecyclebot.engine
 
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -97,5 +98,16 @@ class Aate9644ErrorLoggerReservationTest {
         )
         assertEquals(false, writer.contains("ContentValues"))
         assertEquals(false, writer.contains("database.insert"))
+    }
+
+    @Test fun logcatAndSqliteUseTheSameBoundedExceptionRender() {
+        val source = File("src/main/kotlin/com/lifecyclebot/engine/ErrorLogger.kt").readText()
+        val flush = source.substringAfter("private fun flush8818(").substringBefore("private fun trim8818(")
+        val render = flush.indexOf("p.throwable?.let(Diagnostics9644::stackPrefix)")
+        val release = flush.indexOf("p.throwable = null")
+        val print = flush.indexOf("android.util.Log.e(tag, p.stack?.let")
+        assertTrue(render >= 0 && render < release && release < print)
+        assertEquals(1, Regex("Diagnostics9644::stackPrefix").findAll(flush).count())
+        assertFalse(Regex("Log\\.e\\([^\\n]*p\\.throwable").containsMatchIn(flush))
     }
 }

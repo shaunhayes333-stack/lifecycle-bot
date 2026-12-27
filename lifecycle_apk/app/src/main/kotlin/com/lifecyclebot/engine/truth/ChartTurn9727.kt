@@ -42,6 +42,9 @@ object ChartTurn9727 {
         @Volatile internal var rejected = false
             private set
         fun current(): Boolean = synchronized(wait) { wait.pending === this && waits[mint] === wait }
+        fun ownsReturn(candidate: String): Boolean = synchronized(wait) {
+            candidate == mint && wait.returningFromProbation && current()
+        }
         /** Only a real probation row or this same interrupted return may enter protected intake. */
         fun claimProbation(parked: Boolean): Boolean = synchronized(wait) {
             if (!current() || (!parked && !wait.returningFromProbation)) return false
@@ -55,6 +58,7 @@ object ChartTurn9727 {
             if (!current() || !wait.returningFromProbation) return@synchronized
             val refusedAgain = wait.armed
             taken()
+            unseatedAttempts.incrementAndGet()
             if (!refusedAgain && wait.wakes < MAX_WAKES) {
                 wait.atMs = nowMs
                 wait.needsMoney = true
@@ -92,6 +96,7 @@ object ChartTurn9727 {
     private val parked = AtomicLong(0L)
     private val woken = AtomicLong(0L)
     private val capped = AtomicLong(0L)
+    private val unseatedAttempts = AtomicLong(0L)
 
     private val OWN_CHART_REASONS = listOf(ChartDirection9607.REASON_9607, CoinLife9603.REASON_9603, "LIVE_DUMPING_UNPROVEN_9678",
         "MANDATE_MOVE_SPENT_9526", "EXECUTION_ECONOMICS_8136", "NO_PLAN_WAIT_7739:CURRENT_STAGE_")
@@ -176,10 +181,15 @@ object ChartTurn9727 {
             if (w.nativePressure && !pressureAvailable(mint, nowMs)) return false
             // An incomplete launch trigger must not silence the next buy, even in the same millisecond.
             // A dispatched attempt (including a refused slot) still pays the normal retry interval.
-            if (!w.needsMoney) w.readAtMs = nowMs
             val ready = try {
                 if (w.needsMoney) moneyCame(mint, nowMs) && buyersPossible(mint, nowMs)
-                else greenNow(mint, nowMs) && (!w.needsBuyers || buyersPossible(mint, nowMs))
+                else {
+                    // An incomplete demand sample cannot spend the direction read. The next
+                    // execution may be the third buy or the last print to overtake selling.
+                    if (w.needsBuyers && !buyersPossible(mint, nowMs)) return false
+                    w.readAtMs = nowMs
+                    greenNow(mint, nowMs)
+                }
             } catch (_: Throwable) { false }
             if (!ready) return false
             if (w.needsMoney) w.readAtMs = nowMs
@@ -190,7 +200,7 @@ object ChartTurn9727 {
         return !wake.rejected
     }
 
-    fun line(): String = "chartTurn9727{waiting=${waits.values.count { it.armed }} parked=${parked.get()} wokenOnGreen=${woken.get()} capped=${capped.get()}}"
+    fun line(): String = "chartTurn9727{waiting=${waits.values.count { it.armed }} parked=${parked.get()} wokenOnGreen=${woken.get()} capped=${capped.get()} ofWhichUnseated=${unseatedAttempts.get()}}"
 
-    internal fun resetForTest() { waits.clear(); parked.set(0L); woken.set(0L); capped.set(0L); rerun = null; dispatchGreen = null }
+    internal fun resetForTest() { waits.clear(); parked.set(0L); woken.set(0L); capped.set(0L); unseatedAttempts.set(0L); rerun = null; dispatchGreen = null }
 }

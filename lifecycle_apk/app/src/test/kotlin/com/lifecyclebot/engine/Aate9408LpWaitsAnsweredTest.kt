@@ -29,4 +29,18 @@ class Aate9408LpWaitsAnsweredTest {
         assertTrue(pl.contains("queueDropped9408.incrementAndGet()"))
         assertTrue(File("../../docs/DATA_MAP.md").readText().contains("## 5.0.9408."))
     }
+
+    @Test fun reportsAndDecisionReadsKeepDistinctQueuePriorityAndExactOwnership() {
+        val source = File("src/main/kotlin/com/lifecyclebot/engine/truth/PoolLock8895.kt").readText()
+        assertTrue(source.contains("requestRead9408(mint, it, nowMs, reportOnly = true)"))
+        assertTrue(source.contains("requestRead9408(mint, pool, nowMs, reportOnly = false)"))
+        val request = source.substringAfter("private fun requestRead9408(").substringBefore("private class LockRead9408")
+        assertTrue(request.contains("synchronized(inFlight)"))
+        assertTrue(request.indexOf("pending.mint == m && pending.reportOnly") in 0 until request.indexOf("if (!askable(m, p, nowMs))"))
+        assertTrue(request.contains("if (queue.remove(pending)) queue.offer(pending)"))
+        val executor = source.substringAfter("private val exec:").substringBefore("private val http:")
+        assertTrue(executor.contains("if ((e as LockRead9408).reportOnly) super.offerLast(e) else super.offerFirst(e)"))
+        assertTrue(executor.indexOf("if (!read.reportOnly)") in 0 until executor.indexOf("queue.pollLast()"))
+        assertTrue(source.contains("inFlight.remove(pool, this)"))
+    }
 }

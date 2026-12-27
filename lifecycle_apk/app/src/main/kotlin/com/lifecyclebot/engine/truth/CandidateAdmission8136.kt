@@ -2528,6 +2528,21 @@ object CandidateAdmission8136 {
         else assess8136(ts, laneRaw, nowMs, candidateVersion)
     }
 
+    /** A rehearsal evaluates a live policy but must not publish its notes or wake the live worker. */
+    internal fun noteLiveLife9746(mode: String, mint: String, lane: String, decision: Decision8136, nowMs: Long) {
+        if (mode != "LIVE" || FdgGate8365.shadowOnly8393()) return
+        try {
+            decision.let {
+                when {
+                    it.admitted -> CoinLife9603.noteAdmit9603(mint, lane, it.reason, it.evaluatedStage, nowMs)
+                    it.reason.contains(CoinLife9603.REASON_9603) -> CoinLife9603.noteRefusal9603(mint, lane, nowMs)
+                    it.reason.contains(CoinLife9603.PENDING_9603) -> CoinLife9603.notePending9603(mint)
+                    else -> Unit
+                }
+            }
+        } catch (_: Throwable) {}
+    }
+
     /** The admission record for [ts] in [laneRaw] now, decided. Null only on an internal failure. */
     fun assess8136(
         ts: TokenState, laneRaw: String, nowMs: Long = System.currentTimeMillis(), candidateVersion: Long = 0L,
@@ -2717,13 +2732,7 @@ object CandidateAdmission8136 {
             if (mode == "LIVE" && !FdgGate8365.shadowOnly8393()) try {
                 if (it.admitted) ChartTurn9727.admitted(ts.mint) else ChartTurn9727.refused(ts.mint, it.reason, nowMs)
             } catch (_: Throwable) {}
-            // V5.0.9603 — record only: a life refusal is kept to be graded per coin, and a LIVE admit's door, stage and
-            // life read are kept for the buy leg's own row in the report (ExecTrace9087).
-            if (mode == "LIVE") try {
-                if (it.admitted) CoinLife9603.noteAdmit9603(ts.mint, candidate.lane, it.reason, it.evaluatedStage, nowMs)
-                else if (it.reason.contains(CoinLife9603.REASON_9603)) CoinLife9603.noteRefusal9603(ts.mint, candidate.lane, nowMs)
-                else if (it.reason.contains(CoinLife9603.PENDING_9603)) CoinLife9603.notePending9603(ts.mint)
-            } catch (_: Throwable) {}
+            noteLiveLife9746(mode, ts.mint, candidate.lane, it, nowMs)
             // V5.0.9214 — in either mode (was LIVE only): a paper position exits by the style a live one would
             if (it.admitted) com.lifecyclebot.engine.ExitStyle9175.noteAdmit9175(ts.mint, candidate.lane, candidate.edge8537?.predPct ?: Double.NaN, nowMs)   // V5.0.9175
             if (mode == "LIVE" && !FdgGate8365.shadowOnly8393()) try { MemePaperTrader8544.consider8544(ts, candidate, nowMs) } catch (_: Throwable) {}

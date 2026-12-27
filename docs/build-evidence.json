@@ -1,72 +1,82 @@
 {
-  "version": "5.0.9755",
-  "baseline": "6f9d211c2dffffd7c702efa3b49a3f311b04ebf2",
+  "version": "5.0.9756",
+  "baseline": "8e08e05b670647b0a64745c0d597257bdf63e7b6",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "Return a launch to the existing lane on the execution that finishes its own demand. Prioritize pending creator proof, preserve verified opening buyers and deliver completed safety evidence without a missed notification. A review still needs every downstream approval.",
+  "hypothesis": "An incomplete demand read consumed the review interval, and a returning displaced coin could be acknowledged before reaching watchlist checks. Preserve the first eligible review on current local trade evidence. Keep discovery off the blocking DEX path on an active curve only with current same-mint proof. Reconcile a history reply to one review.",
   "authority": {
-    "entry": "Owner requested preservation of good signals and repair of missed buys and entry timing. R233 membership and R234 single-trade exclusions remain. Only the timing of an early review, queued reads and the transport of a proven receipt change. No token learns from another mint’s return.",
-    "dispatch": "Carry the same reservation through off-list intake and fast-lane rejection. Preserve the live generation, held owner, ordinary chart timing, attempt cap and all final ticket checks.",
-    "exit": "No change to stops, sliding floors, profit locks, partial sales, sale proofs or sell ownership. Do not credit a later price to an earlier lot.",
-    "wallet": "No changes to order size, balance, route or signing. Enforce the same opening, ownership and safety requirements, including repeat creators and unread data.",
-    "learning": "No new score, pooled label, paper promotion or retrospective signal. The creation proof exists only after the authenticated transaction arrives."
+    "entry": "A review only. Require original setup, wave, R233 and R234, seller, concentration, LP, quote, cost and safety checks. Ignore observations arriving after the decision clock. A previously parked mint needs its actual net demand trigger.",
+    "dispatch": "Carry the returning reservation to normal capacity checks. Separate a print milestone from a chart wake. Reuse the same history answer across lane reporters and return a failed claim. Retain worker and wake caps.",
+    "exit": "No change to stops, sliding floors, profit locks, partial sales, sale proofs or sell ownership. Exclude held rows from local discovery changes.",
+    "wallet": "No changes to balance, size, risk, route, transaction, signature, proceeds or mode. No new authority to trade.",
+    "learning": "Exclude rehearsals from live history attribution and callbacks. Report first decision from one snapshot and separate cost comparisons from entry verdicts."
   },
   "regression_risks": [
-    "Reads on each incomplete early trigger add tape work. Replay same-time buys, expired and stale signals, delayed reports, one-wallet jumps and negative controls. Compare original five and ten second clocks.",
-    "Priority can delay ordinary age requests. An expired or displaced opening receipt costs the original RPC. Reject a cross-pool or out-of-order answer, ambiguous holder list or incomplete opening.",
-    "A partial return could lose or double-spend its reservation. Exercise missing seats, rejected workers, a changed generation, cancellation, hard refusals and the existing six attempts. A newly visible candidate can still lose."
+    "Local history can be incomplete or mixed across venues. Check timestamps, measured quantities, current chain facts, curve reserves and migration. Repeat at the 120 second boundary and with incomplete demand. Roll back for any stale or incorrect venue decision.",
+    "More flow reads could slow dense markets. Log unanswered calls, same-mint duplicate claims, worker capacity, GC, ordinary queue latency and original clocks. Revert a lost valid review or delayed matched observation.",
+    "Repeated late history reports might suppress an independent request. Verify cancellation, re-arm and exact claim identity. No use of a later price or pooled score to clear an earlier setup."
   ],
   "metrics": {
     "discovery": {
-      "mechanism": "Let an existing queued launch ticket reach a worker ahead of routine age lookups.",
+      "mechanism": "Use the on-device curve tape when current. A pending launch fact or selected LP read keeps priority over routine reads.",
       "measure": "Count by mint the first observed print, unpriced assets and recovered tape with source times.",
-      "acceptance": "Trace every mint from the first received print including lost, unknown and ignored cases. Verify the original proof request and the first eligible read.",
-      "missing": "Source and controlled tests only. Matched live latency, fill, profit capture and after-cost account growth on the new release remain unknown."
+      "acceptance": "Retain the same full mint, venue, birth and first timestamp. Compare capacity refusals, unknown and stale data, no fills and displacement.",
+      "missing": "The controlled comparison tests the mechanism. Matched device observations, executable quotes, all receipts and independent equity for the new release remain unproven."
     },
     "buys": {
-      "mechanism": "Return a funded early launch through protected intake with its reservation.",
+      "mechanism": "Re-evaluate a completed demand sample through normal protected intake.",
       "measure": "Follow each qualified offer through final verdict to confirmed buy and whole-lot receipt. Distinguish rejected, delayed and unfilled.",
-      "acceptance": "Check the same mint, setup, lane, original time and available trades through rejection, retry, fill or no fill. Keep the ordinary chart and one-wallet exclusions.",
-      "missing": "Source and controlled tests only. Matched live latency, fill, profit capture and after-cost account growth on the new release remain unknown."
+      "acceptance": "Measure qualified offers, FDG, ticket and actual buy per lane and setup. Retain negative controls and vetoes. No change to seals.",
+      "missing": "The controlled comparison tests the mechanism. Matched device observations, executable quotes, all receipts and independent equity for the new release remain unproven."
     },
     "decision_delay": {
-      "mechanism": "Read demand at the completing print. Reuse the signed creation contribution only on an exact match.",
+      "mechanism": "A displaced launch gets a watchlist check. Avoid duplicate history callbacks. Report one clock cohort.",
       "measure": "First heard to verdict, qualification, seal and all waits on original clocks.",
-      "acceptance": "Report time to first verdict, qualifying decision and sealed ticket separately. Keep outstanding and expired clocks in the population.",
-      "missing": "Source and controlled tests only. Matched live latency, fill, profit capture and after-cost account growth on the new release remain unknown."
+      "acceptance": "Measure first verdict and qualification with 5s and strict under 10s targets. Retain timed out, waiting, never and unknown clocks.",
+      "missing": "The controlled comparison tests the mechanism. Matched device observations, executable quotes, all receipts and independent equity for the new release remain unproven."
     },
     "buy_delay": {
-      "mechanism": "Keep the existing worker receipt until it is consumed. Complete same-policy safety waits without a missed notification.",
+      "mechanism": "No new send authority. A chart read is bounded by its receipt clock.",
       "measure": "Decision through call, every send and proof. Report five seconds and strictly under ten, retaining unknowns and timeouts.",
-      "acceptance": "Match ticket, amount, call, send and confirmation. Check five seconds and strictly under ten including failures and unresolved sends.",
-      "missing": "Source and controlled tests only. Matched live latency, fill, profit capture and after-cost account growth on the new release remain unknown."
+      "acceptance": "Keep each decision through first call, send, retries and confirmation including no-fill. Check 5s and strict under 10s.",
+      "missing": "The controlled comparison tests the mechanism. Matched device observations, executable quotes, all receipts and independent equity for the new release remain unproven."
     },
     "speed": {
-      "mechanism": "Replace the transient safety wake with a retained answer. Do not re-request a known creation transaction.",
+      "mechanism": "Avoid serial DEX waits on supported local paths. Pace holder requests atomically and cap duplicate logcat stack formatting.",
       "measure": "Route reads, local conversion cost, queue delay and GC pauses per device window.",
-      "acceptance": "Measure time in queue and on providers separately. Verify the bounded opening projection and unchanged worker counts. Compare on-device read pressure and GC.",
-      "missing": "Source and controlled tests only. Matched live latency, fill, profit capture and after-cost account growth on the new release remain unknown."
+      "acceptance": "Compare queue ages, provider wait, allocations, GC, CPU and restart under identical load. Keep all safety proof and refresh limits.",
+      "missing": "The controlled comparison tests the mechanism. Matched device observations, executable quotes, all receipts and independent equity for the new release remain unproven."
     },
     "profit_capture": {
-      "mechanism": "No new exit rule. Retain actual marks and lot identity.",
+      "mechanism": "No sale or profit rule change. Keep each position and quantity distinct.",
       "measure": "Follow exact-size quote and partials through peak, floor, trigger, signature and applied proceeds, separating manual closes.",
-      "acceptance": "Replay stops, partial receipts, minimum proceeds, lock ownership and late fills. Preserve runner cases and adverse moves without giving credit for a post-sale peak.",
-      "missing": "Source and controlled tests only. Matched live latency, fill, profit capture and after-cost account growth on the new release remain unknown."
+      "acceptance": "Track fresh net quote, floor, trigger, dispatch, receipt and final cash. Separate automated, mixed, manual and paper, including adverse and missed examples.",
+      "missing": "The controlled comparison tests the mechanism. Matched device observations, executable quotes, all receipts and independent equity for the new release remain unproven."
     },
     "net_equity": {
-      "mechanism": "No new valuation or cash path.",
+      "mechanism": "No new valuation path or exposure. Preserve the original lot receipts.",
       "measure": "Reconcile all costs and transfers with open risk, drawdown, loss frequency and realized 25 to 200 percent and larger wins.",
-      "acceptance": "Reconcile each buy through final receipts, quantities, fees, open inventory and external flows. Record independent live evidence before claiming progress.",
-      "missing": "Source and controlled tests only. Matched live latency, fill, profit capture and after-cost account growth on the new release remain unknown."
+      "acceptance": "Check all acquisition costs, proceeds and fees with transfers removed, inventory marked, peak drawdown, open risk, 25–200 percent and larger winners plus losses and frequency.",
+      "missing": "The controlled comparison tests the mechanism. Matched device observations, executable quotes, all receipts and independent equity for the new release remain unproven."
     }
   },
   "sources": [
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TokenSafetyChecker.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ErrorLogger.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/IntakeFirstSight8317.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/OwnTape9727.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TradePath9074.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/BirthHydrationRequests9310.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartTurn9727.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchWindow9292.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/OnChainHolderConcentration7379.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TokenBirthHydrator7441.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinLife9603.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeardClock9075.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PoolLock8895.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SpentMove9526.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TokenBirthHydrator7441.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/DexscreenerApi.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/JupiterHolders8128.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -94,29 +104,54 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8522LiquidityOwnershipTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8509BirthPriorityTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9310LaunchFactsRecoveryTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9292LaunchWindowTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9292LaunchWindowTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8094ClosedPositionAndPretradeTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8287DataDeliveryTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9075ReportTruthTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9408LpWaitsAnsweredTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9526SpentMoveTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9527SpentMoveReceiptTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9644ErrorLoggerReservationTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateDemandBurstTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateLifeReviewOwnershipTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateLocalCurveChartTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateMilestoneHandoffTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8945MilestoneIntakeTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9746LiveYesTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateChartTurnReservationTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727LatencyRepairsTest.kt"
   ],
   "non_regression": {
     "coverage": {
       "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateProbationReturnTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TokenSafetyChecker.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9755SafetyReadTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/BirthHydrationRequests9310.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9755BirthPriorityTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartTurn9727.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateProbationTradeWakeTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchWindow9292.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9755OpeningTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/OnChainHolderConcentration7379.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/truth/HolderMissRetryTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TokenBirthHydrator7441.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9755BirthPriorityTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ErrorLogger.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9644ErrorLoggerReservationTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/IntakeFirstSight8317.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateProbationReturnTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/OwnTape9727.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateLocalCurveChartTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TradePath9074.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9075ReportTruthTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/BirthHydrationRequests9310.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8509BirthPriorityTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateLifeReviewOwnershipTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateWaveEntryTimingTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartTurn9727.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateDemandBurstTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinLife9603.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateLifeReviewOwnershipTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeardClock9075.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9075ReportTruthTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PoolLock8895.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9408LpWaitsAnsweredTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SpentMove9526.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9526SpentMoveTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TokenBirthHydrator7441.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9755BirthPriorityTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateTapeExecutionTraversalTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/DexscreenerApi.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateLocalCurveChartTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/JupiterHolders8128.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8094ClosedPositionAndPretradeTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "e3958c7fe3a3049b291ff4f17f95681ede07b21d0cd8f27f019154f6634c8e5f",
+    "tested_change": "8faa627c579c3ada0dab65271dec0670a7146f08986c328d6c535a7d6d3d74cd",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "Compare with 9754 at 6f9d211c. Preserve the 9754 single-wallet buyout exclusion and all the 9751 probation controls. A first incomplete read must not consume the final buy, even with a shared receive clock.",
-    "Compare an already queued age request promoted behind 179 later tasks. Replay an unavailable duplicate transaction at 7% and 11% opening share. Keep the same slot, creator, mint, signature and full bracket. A missing later trade cannot grant an entry.",
-    "Test a cached venue-only list invalidated by an actual subsequent trade, both low and high ownership, still unread owners, transport failure, interrupted safety waits and a late safety refusal. Preserve the unknown state and pool isolation.",
-    "Keep the existing positive and adverse controls, including the historical 9526 failure and 144 economics cases across all 12 lanes. Follow every matched position and every still-pending first clock independently. The phone report has no orders from its current session."
+    "Reference 9755. A second trade followed by the third 1 ms later missed the wake. The combined control delivers it once. A rejected worker still owes the existing interval.",
+    "The displaced probation control reached zero watchlist checks on two prints. The repair reaches one review on the first eligible print. No capacity still produces zero worker calls.",
+    "Four lane reporters for one history answer produced four callbacks. The candidate produces one and distinguishes a new request, cancellation and shadow rehearsal.",
+    "Compare live and paper separately. Require the 144 positive and adverse economics controls and the historical 9526 failure. Operator actions remain separate. Per-mint timestamps, protected lots and unmatched outcomes stay private."
   ]
 }

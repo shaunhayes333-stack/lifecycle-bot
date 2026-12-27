@@ -73,6 +73,8 @@ class AateProbationReturnTest {
             val wake = claims.last()
             assertTrue(wake.claimProbation(n == 0))
             wake.unseated(t + ms)
+            wake.unseated(t + ms)
+            assertTrue(turns.line().contains("ofWhichUnseated=${n + 1}"))
             assertFalse(print(ms + 999))
         }
         assertFalse(print(8_000))
@@ -94,6 +96,27 @@ class AateProbationReturnTest {
         turns.refused(m, chart.RED_REASON_9607, t + 4_000)
         pending.unseated(t + 4_001)
         assertFalse(turns.onTrade(m, t + 6_000) { _, _ -> false })
+    }
+
+    @Test fun aDisplacedLaunchCanRequestAnotherSeatOnlyWithItsOwnCurrentReturn() {
+        assertTrue(print(0))
+        val wake = claims.single()
+        fun eligible(mint: String, hasRow: Boolean = false) =
+            IntakeFirstSight8317.needsRuntimeHydration(false, false, false, hasRow, wake.ownsReturn(mint))
+        assertFalse(eligible(m))
+        assertTrue(wake.claimProbation(true))
+        assertTrue(eligible(m))
+        assertFalse(eligible(m + "other"))
+        assertFalse(eligible(m, true))
+        wake.retry()
+        assertFalse(eligible(m))
+        assertTrue(print(500))
+        val second = claims.last()
+        assertTrue(second.claimProbation(false))
+        assertFalse(eligible(m))
+        assertTrue(second.ownsReturn(m))
+        second.rejectedByProbation()
+        assertFalse(second.ownsReturn(m))
     }
 
     @Test fun offListReturnUsesTheExistingGuardedWorker() {
