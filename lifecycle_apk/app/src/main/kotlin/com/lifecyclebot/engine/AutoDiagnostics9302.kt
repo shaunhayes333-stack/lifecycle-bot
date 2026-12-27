@@ -64,7 +64,7 @@ object AutoDiagnostics9302 {
     fun statusLine(): String = status
     private fun directory(app: Context): File = File(app.filesDir, "automatic_diagnostics_9302").apply { mkdirs() }
     private fun snapshots(app: Context): List<File> = directory(app).listFiles()
-        ?.filter { it.isFile && it.name.matches(Regex("aate_auto_diagnostics_[0-9]+\\.jsonl\\.gz")) }
+        ?.filter { it.isFile && it.name.matches(com.lifecyclebot.engine.Rx9764.of("aate_auto_diagnostics_[0-9]+\\.jsonl\\.gz")) }
         ?.sortedBy { it.name } ?: emptyList()
 
     private fun instanceId(app: Context): String {
@@ -111,7 +111,7 @@ object AutoDiagnostics9302 {
 
     private fun configSecrets(cfg: BotConfig): List<String> = cfg.javaClass.declaredFields.mapNotNull { field ->
         if (field.type != String::class.java || field.name == "activeToken" ||
-            !Regex("(?i).*(key|secret|token|password|mnemonic|seed|b58).*").matches(field.name)) null
+            !com.lifecyclebot.engine.Rx9764.of("(?i).*(key|secret|token|password|mnemonic|seed|b58).*").matches(field.name)) null
         else { field.isAccessible = true; (field.get(cfg) as? String)?.takeIf { it.length >= 16 } }
     }.distinct()
 

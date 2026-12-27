@@ -583,7 +583,7 @@ object CloseLease {
     }
 
     fun canonicalReason(raw: String): String =
-        raw.replace(Regex("^(PENDING_RETRY_\\d+:\\s*)+"), "").trim().ifBlank { "exit" }
+        raw.replace(com.lifecyclebot.engine.Rx9764.of("^(PENDING_RETRY_\\d+:\\s*)+"), "").trim().ifBlank { "exit" }
 
     /** V5.0.7965 — pure: a sell into a spike / a runner lock that must not wait out a backoff. */
     fun urgentProfitCapture7965(reason: String?): Boolean {

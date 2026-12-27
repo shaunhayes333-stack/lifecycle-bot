@@ -240,9 +240,9 @@ object TelegramCallSweeper7830 {
             val id = ref.substring(slash + 1).toLongOrNull() ?: continue
             val rawText = TEXT_DIV_7830.find(seg)?.groupValues?.get(1).orEmpty()
             val text = unescape7830(
-                rawText.replace(Regex("<br\\s*/?>", RegexOption.IGNORE_CASE), "\n")
-                    .replace(Regex("<[^>]+>"), " ")
-            ).replace(Regex("[ \\t]+"), " ").trim()
+                rawText.replace(com.lifecyclebot.engine.Rx9764.of("<br\\s*/?>", RegexOption.IGNORE_CASE), "\n")
+                    .replace(com.lifecyclebot.engine.Rx9764.of("<[^>]+>"), " ")
+            ).replace(com.lifecyclebot.engine.Rx9764.of("[ \\t]+"), " ").trim()
             val hrefs = HREF_7830.findAll(seg).map { unescape7830(it.groupValues[1]) }.toList()
             val ts = DATETIME_7830.find(seg)?.groupValues?.get(1)?.let { parseTs7830(it) } ?: 0L
             val fwd = FORWARD_7830.find(seg)?.groupValues?.get(1)

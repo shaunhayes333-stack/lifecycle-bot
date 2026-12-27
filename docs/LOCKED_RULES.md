@@ -998,3 +998,19 @@ Owner, 27 December 2026, on the 5.0.9759 report: "new pipeline. it no longer tra
 No reading of a coin's chart refuses or holds a LIVE buy: not a red or stalled chart, not too few buyers or sellers ahead, not a place at its high, not a late run, and not a chart or tape that was never read. That holds at approval and again before signing. The chart is still read and written on the buy's row and in the report, and rising coins are still looked at first (R177). One wait stays, the owner's own: a new launch sits in probation until its money comes (R233). Safety, the $2,000 floor, lane zones, the three-buyer read under $10,000 (R180), life and stage reads, economics and the send's checks are unchanged.
 
 Supersedes the refusals of R177, R207, R227 and R235; their readings stay. Downside: more of the coins named above fell than rose, so live buys resume and some will be stopped out. This makes the bot trade; it does not show a profit. That needs the phone, coin by coin.
+
+## R238. A probation coin is checked when its own trades move (5.0.9764)
+
+Owner, 27 December 2026: "a probation coin gets checked when the metrics trigger a move". Same day: "need more changes like this that will boost the mechanicals. and work on the trading logic tied to the drag".
+
+A LIVE coin in probation gets one full check at once when its own trades move: a pump.fun launch under an hour old when its money comes (R233, 2 SOL more bought than sold after its first seconds), any other coin when at least three buyers turn its tape green. It does not wait for a timer, a second scanner or a price poll. At most six checks in its window. The check approves nothing by itself: every gate stands, the $2,000 floor included.
+
+Downside: coins that fell are checked sooner as well, and more checks run. The replay shows when a check would come, not that the gates would approve the coin or that a buy would profit.
+
+## R239. Longer lists, and a flat coin gives up its seat (5.0.9764)
+
+Owner, 27 December 2026: "the watchlist needs to be bigger obviously same as probation. shit coins flat etc get dropped faster".
+
+The watchlist holds 400 coins (was 220) and probation 1,500 (was 500). A LIVE pump.fun curve coin, seated at least a minute, gives up its seat when its own tape has had no trade for 90 s or its trades stayed inside 3 % for 3 minutes, and a full list drops such a coin before it turns a new one away. It waits in probation, where its next move wakes it and seats it again (R238); the 90 s probation timer does not seat a coin that is still flat. After 30 minutes without a trade it leaves probation too, unless the re-look follows it. A held coin, a coin holding above the floor after crossing it, a base being watched, a graduated coin, a coin with no trade of its own on the tape, and any coin while the trade feed itself is silent are not judged flat.
+
+Downside: three named risers would not have been woken by the approximation, and a longer list costs memory and pass time if its coins all move at once; in 5.0.6286 a list of 331 without a flat rule averaged 25 s a cycle.

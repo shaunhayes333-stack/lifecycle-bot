@@ -39,6 +39,7 @@ class Aate9595FollowedStaysInScopeTest {
         assertTrue("every row followed: the oldest still goes, the store stays bounded", g.contains("return free ?: any"))
         assertTrue(g.contains("if ((free9595 == null || e.addedAt < free9595.addedAt) && !followKeeps9595(e.mint, now9595)) free9595 = e"))
         assertTrue("a held coin is still never dropped", g.contains("if (activePositions.containsKey(e.mint)) continue"))
-        assertTrue("the size limits are unchanged", g.contains("private const val MAX_PROBATION_SIZE = 500"))
+        // V5.0.9764 (R239) — owner, 27 Dec 2026: "the watchlist needs to be bigger obviously same as probation" (was 500)
+        assertTrue("the store stays bounded", g.contains("private const val MAX_PROBATION_SIZE = 1_500"))
     }
 }

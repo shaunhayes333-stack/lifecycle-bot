@@ -391,10 +391,10 @@ object GeminiCopilot {
         }
 
         val copyCatPatterns = listOf(
-            Regex("(?i)(pepe|doge|shib|bonk|wif).*2"),
-            Regex("(?i)real.*(pepe|doge|shib|bonk|wif)"),
-            Regex("(?i)(pepe|doge|shib|bonk|wif).*real"),
-            Regex("(?i)official.*(pepe|doge|shib|bonk|wif)")
+            com.lifecyclebot.engine.Rx9764.of("(?i)(pepe|doge|shib|bonk|wif).*2"),
+            com.lifecyclebot.engine.Rx9764.of("(?i)real.*(pepe|doge|shib|bonk|wif)"),
+            com.lifecyclebot.engine.Rx9764.of("(?i)(pepe|doge|shib|bonk|wif).*real"),
+            com.lifecyclebot.engine.Rx9764.of("(?i)official.*(pepe|doge|shib|bonk|wif)")
         )
 
         for (pattern in copyCatPatterns) {

@@ -37,7 +37,7 @@ object PerCoinBind9520 {
     data class Facts9526(val priceUsd: Double = Double.NaN, val liquidityUsd: Double = Double.NaN, val mcapUsd: Double = Double.NaN,
                          val pool: String = "", val venue: String = "")
 
-    private fun word(s: String) = s.trim().replace(Regex("\\s+"), "_").ifBlank { "-" }
+    private fun word(s: String) = s.trim().replace(com.lifecyclebot.engine.Rx9764.of("\\s+"), "_").ifBlank { "-" }
     private fun price(v: Double) = if (v.isFinite() && v > 0.0) "%.12f".format(java.util.Locale.US, v).trimEnd('0').trimEnd('.') else "-"
     private fun usd(v: Double) = if (v.isFinite() && v > 0.0) "%.0f".format(java.util.Locale.US, v) else "-"
 

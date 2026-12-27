@@ -39,7 +39,7 @@ object RunnerLlm9230 {
 
     /** Pure: the grade (0-100) in an answer, or null. Reads `"grade": 72`, `"grade":"72"`, a fenced or prose-wrapped JSON. */
     fun parse9230(text: String?): Int? {
-        val m = Regex("\"?grade\"?\\s*[:=]\\s*\"?([0-9]{1,3})", RegexOption.IGNORE_CASE).find(text ?: return null) ?: return null
+        val m = com.lifecyclebot.engine.Rx9764.of("\"?grade\"?\\s*[:=]\\s*\"?([0-9]{1,3})", RegexOption.IGNORE_CASE).find(text ?: return null) ?: return null
         return m.groupValues[1].toIntOrNull()?.takeIf { it in 0..100 }
     }
 

@@ -414,6 +414,12 @@ object ChartDirection9607 {
             CanonicalTokenBirthTime7440.launchAgeMs7767(ts, nowMs)?.let { it in 0L..LAUNCH_HOUR_MS_9744 } == true
     } catch (_: Throwable) { false }
 
+    /** V5.0.9764 — the same launch hour for a coin intake parked in probation, which has no [TokenState] yet. Unknown is no. */
+    internal fun launchHourOf9764(mint: String, nowMs: Long): Boolean = try {
+        com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint) &&
+            CanonicalTokenBirthTime7440.resolve(mint, nowMs)?.let { nowMs - it.birthMs in 0L..LAUNCH_HOUR_MS_9744 } == true
+    } catch (_: Throwable) { false }
+
     private val sameRunWaits9744 = AtomicLong(0L)
     private val firstWavePasses9744 = AtomicLong(0L)
     private val resetPasses9744 = AtomicLong(0L)

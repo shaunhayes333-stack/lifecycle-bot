@@ -79,7 +79,7 @@ object TicketExec8304 {
 
     /** Pure: the drop reason as a stable counter key (the inner stop after ':' is kept, up to 64 chars). */
     fun reasonKey8304(reason: String): String =
-        reason.trim().uppercase().replace(Regex("[^A-Z0-9_:]"), "_").take(64).ifBlank { "UNNAMED" }
+        reason.trim().uppercase().replace(com.lifecyclebot.engine.Rx9764.of("[^A-Z0-9_:]"), "_").take(64).ifBlank { "UNNAMED" }
 
     // ── counting ──
 

@@ -246,7 +246,9 @@ object CoinLife9603 {
     data class Position9603(val share: Double, val peakAgeMin: Double, val seeded: Boolean) {
         val read: Boolean get() = share.isFinite() && peakAgeMin.isFinite()
         val pastPeak: Boolean get() = pastPeak9603(share, peakAgeMin)
-        val compact: String get() = if (read) "%.2f@%dm".format(java.util.Locale.US, share, peakAgeMin.toInt()) else "unread"
+        private var compactText9764: String? = null
+        val compact: String get() = compactText9764 ?: compactUncached9764().also { compactText9764 = it }
+        private fun compactUncached9764(): String = if (read) "%.2f@%dm".format(java.util.Locale.US, share, peakAgeMin.toInt()) else "unread"
     }
     private val UNREAD = Position9603(Double.NaN, Double.NaN, false)
 

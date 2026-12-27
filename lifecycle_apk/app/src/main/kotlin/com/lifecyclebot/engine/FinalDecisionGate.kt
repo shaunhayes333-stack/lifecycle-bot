@@ -3923,7 +3923,7 @@ object FinalDecisionGate {
 
                 if (behaviorBlock != null) {
                     val is100PctLoss = behaviorBlock.contains("100%")
-                    val sampleCountMatch = Regex("\\((\\d+) trades?\\)").find(behaviorBlock)
+                    val sampleCountMatch = com.lifecyclebot.engine.Rx9764.of("\\((\\d+) trades?\\)").find(behaviorBlock)
                     val sampleCount = sampleCountMatch?.groupValues?.get(1)?.toIntOrNull() ?: 0
                     val isReliable100PctLoss = is100PctLoss && sampleCount >= 5
 

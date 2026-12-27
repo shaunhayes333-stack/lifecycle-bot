@@ -22,7 +22,7 @@ object ExitCensus8747 {
     /** Pure: the exit-reason family (numbers and per-trade suffixes stripped). */
     fun family8747(reason: String?): String = reason.orEmpty().uppercase().split('_', ' ', ':')
         .filter { tok -> tok.isNotBlank() && tok.none { it.isDigit() } }.joinToString("_")
-        .replace(Regex("[^A-Z_]"), "").take(40).ifBlank { "UNKNOWN" }
+        .replace(com.lifecyclebot.engine.Rx9764.of("[^A-Z_]"), "").take(40).ifBlank { "UNKNOWN" }
 
     /** CanonicalOutcomeBus: a position on [mint] closed at [px] for [reason]. */
     fun noteClose8747(mint: String, reason: String?, px: Double?, atMs: Long?) {

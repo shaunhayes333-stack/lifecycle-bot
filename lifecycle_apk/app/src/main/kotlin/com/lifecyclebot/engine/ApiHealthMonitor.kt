@@ -154,10 +154,10 @@ object ApiHealthMonitor {
     // Authorization header / key. Strip anything that looks like a key/token
     // before it can reach a log, a snapshot, or a journal.
     private val SECRET_PATTERNS = listOf(
-        Regex("""(?i)(api[_-]?key|key|token|bearer|authorization|secret)\s*[:=]\s*[A-Za-z0-9._\-]{6,}"""),
-        Regex("""(?i)\bsk-[A-Za-z0-9]{8,}"""),          // OpenAI-style
-        Regex("""(?i)\bgsk_[A-Za-z0-9]{8,}"""),         // Groq-style
-        Regex("""\b[A-Za-z0-9_\-]{24,}\b"""),          // long opaque blobs
+        com.lifecyclebot.engine.Rx9764.of("""(?i)(api[_-]?key|key|token|bearer|authorization|secret)\s*[:=]\s*[A-Za-z0-9._\-]{6,}"""),
+        com.lifecyclebot.engine.Rx9764.of("""(?i)\bsk-[A-Za-z0-9]{8,}"""),          // OpenAI-style
+        com.lifecyclebot.engine.Rx9764.of("""(?i)\bgsk_[A-Za-z0-9]{8,}"""),         // Groq-style
+        com.lifecyclebot.engine.Rx9764.of("""\b[A-Za-z0-9_\-]{24,}\b"""),          // long opaque blobs
     )
     // RPC clients sometimes report just the path, truncated below the opaque-token threshold.
     private val rpcPath9496 = Regex("""(?i)/v2/[^/\s?#"']+""")

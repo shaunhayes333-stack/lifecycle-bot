@@ -66,7 +66,7 @@ object DegenHarvest9011 {
     fun family9011(reason: String?): String {
         val r = reason?.trim()?.uppercase().orEmpty()
         if (r.isBlank()) return "UNNAMED"
-        return r.replace(Regex("[-+]?\\d+(\\.\\d+)?(PCT|%)?"), "").replace(Regex("[^A-Z]+"), "_").trim('_').take(36).ifBlank { "UNNAMED" }
+        return r.replace(com.lifecyclebot.engine.Rx9764.of("[-+]?\\d+(\\.\\d+)?(PCT|%)?"), "").replace(com.lifecyclebot.engine.Rx9764.of("[^A-Z]+"), "_").trim('_').take(36).ifBlank { "UNNAMED" }
     }
 
     /** Pure (V5.0.9025): one booked close as a row — UTC "MMdd-HH", peak, banked, exit family, minutes held. */

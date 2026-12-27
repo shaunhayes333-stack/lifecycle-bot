@@ -75,7 +75,7 @@ object MultiChainWalletGenerator6546 {
             solSeed.fill(0)
 
             return GeneratedWallet(
-                mnemonic = mnemonic.trim().replace(Regex("\\s+"), " "),
+                mnemonic = mnemonic.trim().replace(com.lifecyclebot.engine.Rx9764.of("\\s+"), " "),
                 solanaAddress = solPublic,
                 ethereumAddress = evm,
                 bscAddress = evm,

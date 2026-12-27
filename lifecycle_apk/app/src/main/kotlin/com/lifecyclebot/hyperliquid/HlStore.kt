@@ -70,7 +70,7 @@ object HlStore {
         return h
     }
 
-    private fun fileOf(dir: File, coin: String) = File(File(dir, DIR), coin.replace(Regex("[^A-Za-z0-9_-]"), "_") + ".json")
+    private fun fileOf(dir: File, coin: String) = File(File(dir, DIR), coin.replace(com.lifecyclebot.engine.Rx9764.of("[^A-Za-z0-9_-]"), "_") + ".json")
 
     fun load(dir: File, coin: String): HlHistory = try {
         fileOf(dir, coin).takeIf { it.exists() }?.let { fromJson(JSONObject(it.readText())).takeIf { h -> h.coin == coin } } ?: HlHistory(coin)

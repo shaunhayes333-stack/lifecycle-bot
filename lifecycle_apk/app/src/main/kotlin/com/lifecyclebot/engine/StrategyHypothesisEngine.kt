@@ -174,7 +174,7 @@ object StrategyHypothesisEngine {
     private fun exactIdentityKey7430(raw: String): String = raw
         .trim()
         .uppercase()
-        .replace(Regex("[^A-Z0-9_>:+.-]"), "_")
+        .replace(com.lifecyclebot.engine.Rx9764.of("[^A-Z0-9_>:+.-]"), "_")
         .split('>')
         .filter { it.isNotBlank() }
         .take(5)

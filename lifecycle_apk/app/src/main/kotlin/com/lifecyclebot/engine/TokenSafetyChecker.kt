@@ -105,15 +105,15 @@ private val CLONE_INDICATOR_NAMES = setOf(
 )
 
 private val CLONE_PATTERNS = listOf(
-    Regex("""official\s+""", RegexOption.IGNORE_CASE),
-    Regex("""real\s+""", RegexOption.IGNORE_CASE),
-    Regex("""og\s+""", RegexOption.IGNORE_CASE),
-    Regex("""\bv[2-9]\b""", RegexOption.IGNORE_CASE),
-    Regex("""2\.0|3\.0"""),
-    Regex("""relaunch""", RegexOption.IGNORE_CASE),
-    Regex("""airdrop""", RegexOption.IGNORE_CASE),
-    Regex("""fork of""", RegexOption.IGNORE_CASE),
-    Regex("""by\s+(elon|vitalik|sam|sbf)""", RegexOption.IGNORE_CASE),
+    com.lifecyclebot.engine.Rx9764.of("""official\s+""", RegexOption.IGNORE_CASE),
+    com.lifecyclebot.engine.Rx9764.of("""real\s+""", RegexOption.IGNORE_CASE),
+    com.lifecyclebot.engine.Rx9764.of("""og\s+""", RegexOption.IGNORE_CASE),
+    com.lifecyclebot.engine.Rx9764.of("""\bv[2-9]\b""", RegexOption.IGNORE_CASE),
+    com.lifecyclebot.engine.Rx9764.of("""2\.0|3\.0"""),
+    com.lifecyclebot.engine.Rx9764.of("""relaunch""", RegexOption.IGNORE_CASE),
+    com.lifecyclebot.engine.Rx9764.of("""airdrop""", RegexOption.IGNORE_CASE),
+    com.lifecyclebot.engine.Rx9764.of("""fork of""", RegexOption.IGNORE_CASE),
+    com.lifecyclebot.engine.Rx9764.of("""by\s+(elon|vitalik|sam|sbf)""", RegexOption.IGNORE_CASE),
 )
 
 // ─────────────────────────────────────────────────────────────────────────────

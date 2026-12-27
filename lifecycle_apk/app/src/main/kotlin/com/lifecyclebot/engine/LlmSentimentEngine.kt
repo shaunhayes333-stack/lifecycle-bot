@@ -140,7 +140,7 @@ class LlmSentimentEngine(
 
             val rawText = event.text?.toString() ?: ""
             val text = rawText
-                .replace(Regex("\\s+"), " ")
+                .replace(com.lifecyclebot.engine.Rx9764.of("\\s+"), " ")
                 .trim()
                 .take(MAX_EVENT_CHARS)
 
@@ -259,7 +259,7 @@ class LlmSentimentEngine(
                 score = safeDouble(j, "score", 0.0).coerceIn(-100.0, 100.0),
                 confidence = safeDouble(j, "confidence", DEFAULT_CONFIDENCE).coerceIn(0.0, 100.0),
                 reasoning = j.optString("reasoning", "")
-                    .replace(Regex("\\s+"), " ")
+                    .replace(com.lifecyclebot.engine.Rx9764.of("\\s+"), " ")
                     .trim()
                     .take(MAX_REASONING_CHARS),
                 bullishSignals = bullish,

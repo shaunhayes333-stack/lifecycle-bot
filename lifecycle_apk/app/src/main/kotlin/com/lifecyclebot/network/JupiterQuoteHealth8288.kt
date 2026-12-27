@@ -40,7 +40,7 @@ object JupiterQuoteHealth8288 {
         val m = msg ?: return false
         if (m.contains("Cannot resolve Jupiter host") || m.contains("Jupiter GET network error") ||
             m.contains("Jupiter API 401") || m.contains("Empty Jupiter GET response") || m.contains("backoff lockout")) return true
-        return Regex("Jupiter GET (403|500|502|503|504)\\b").containsMatchIn(m)
+        return com.lifecyclebot.engine.Rx9764.of("Jupiter GET (403|500|502|503|504)\\b").containsMatchIn(m)
     }
 
     /** Pure: may a timed-out host fail over to the next one with [remainingMs] of the exit budget left (null = no budget)? */

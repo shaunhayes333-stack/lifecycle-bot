@@ -283,7 +283,7 @@ object LlmLabEngine {
         }
         val child = LabStrategy(
             id = LlmLabStore.newStrategyId(),
-            name = parent.name.replaceFirst(Regex("\\s*·\\s*Mut\\d+$"), "") + " · Mut${parent.generation}",
+            name = parent.name.replaceFirst(com.lifecyclebot.engine.Rx9764.of("\\s*·\\s*Mut\\d+$"), "") + " · Mut${parent.generation}",
             rationale = "Mutation of ${parent.name}: jittered TP/SL/hold to explore the local optimum.",
             asset = parent.asset,
             entryScoreMin = (parent.entryScoreMin + (-5..5).random()).coerceIn(40, 95),

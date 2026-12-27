@@ -164,7 +164,7 @@ object ChartSources7955 {
                 j.optJSONArray("errors")?.optJSONObject(0)?.optString("message", "")?.takeIf { it.isNotBlank() }
                     ?: j.optString("message", "").ifBlank { j.optString("error", "") }
             } catch (_: Throwable) { body.orEmpty().trim() }
-            val clean = msg.replace(Regex("\\s+"), " ").take(60)
+            val clean = msg.replace(com.lifecyclebot.engine.Rx9764.of("\\s+"), " ").take(60)
             if (clean.isBlank()) "auth$code" else "auth$code:$clean"
         }
         else -> code.toString()

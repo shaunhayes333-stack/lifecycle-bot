@@ -365,7 +365,7 @@ object DecisionEpisode8535 {
      * numbers folded to N so one rule counts as one ("HARD_BLOCK:LP only N% locked"); null when the trace names none.
      */
     internal fun safetyCause8943(trace: List<String>): String? =
-        trace.firstOrNull { it.startsWith("safety=") }?.removePrefix("safety=")?.replace(Regex("\\d+"), "N")?.take(44)?.trim()?.ifBlank { null }
+        trace.firstOrNull { it.startsWith("safety=") }?.removePrefix("safety=")?.replace(com.lifecyclebot.engine.Rx9764.of("\\d+"), "N")?.take(44)?.trim()?.ifBlank { null }
 
     /** V5.0.8943 — under this object's lock: one safety refusal's finding for an evidence coin of [kind]. */
     private fun safetyCount8943(kind: String, cause: String) {
