@@ -236,6 +236,19 @@ object ModeSpecificExits {
     // ═══════════════════════════════════════════════════════════════════
     
     /**
+     * V5.0.9773 — a collapse is this coin's depth falling from what the position was bought on, not a depth that was
+     * already under a flat line at the buy. 2krFa5 (MOONSHOT, live, 28 Dec 01:13 phone time) was bought with $1,157 in
+     * its curve and sold 3.7 s later as "Post-grad liquidity collapse" because $1,157 is under $3,000; nothing had left.
+     * Under [floorUsd] AND under half the entry depth = collapsed. Entry depth not on file, or not a number: the flat line
+     * alone decides, as before. Rug, LP pull, curve exit-safety and every price stop are separate exits and unchanged.
+     */
+    internal fun depthCollapsed9773(entryUsd: Double, nowUsd: Double, floorUsd: Double): Boolean {
+        if (!(nowUsd < floorUsd)) return false   // a depth that is not a number was never under the line
+        if (!entryUsd.isFinite() || entryUsd <= 0.0) return true
+        return nowUsd < entryUsd * 0.5
+    }
+
+    /**
      * Get exit recommendation based on trade type and current state.
      */
     fun getExitRecommendation(
@@ -292,7 +305,7 @@ object ModeSpecificExits {
         }
         
         // IMMEDIATE EXIT: Liquidity drain detected
-        if (ts.lastLiquidityUsd < 1500) {
+        if (depthCollapsed9773(ts.position.entryLiquidityUsd, ts.lastLiquidityUsd, 1_500.0)) {
             return ExitRecommendation(
                 shouldExit = true,
                 exitPct = 100.0,
@@ -791,7 +804,7 @@ object ModeSpecificExits {
         }
         
         // Post-graduation collapse
-        if (ts.lastLiquidityUsd < 3000) {
+        if (depthCollapsed9773(ts.position.entryLiquidityUsd, ts.lastLiquidityUsd, 3_000.0)) {
             return ExitRecommendation(
                 shouldExit = true,
                 exitPct = 100.0,
