@@ -1459,6 +1459,7 @@ object CryptoAltTrader {
                 sameLot = { it.openTime == pos.openTime && it.isPaper == pos.isPaper && it.canonicalAssetKey == pos.canonicalAssetKey },
                 removeSecondary = { spotPositions.remove(pos.id); leveragePositions.remove(pos.id) })) return false
         refreshCryptoHeat9773(pos.id)
+        PerpsUnifiedScorerBridge.discardScopedEntryA11(PerpsUnifiedScorerBridge.cryptoOwner9773(pos.id, pos.isPaper))
         liveCloseRetryAt8866.remove(pos.id)
         heldEval8866.remove(pos.id)
         tickFloorStrike7264.remove(pos.id)
@@ -4984,10 +4985,7 @@ object CryptoAltTrader {
                 )
             } catch (_: Exception) {}
         }
-        // V5.9.130: register entry with the V3 bridge so the real accuracy
-        // loop + ReflexAI gate have a record to close against.
-        // V5.9.170: push the real reason chain into the education layer so
-        // it learns why CryptoAltTrader opened, not just that it opened.
+        // Retain a diagnostic snapshot by position and book. CryptoBrain owns the lesson.
         try {
             PerpsUnifiedScorerBridge.registerEntry(
                 symbol = mktSym,
@@ -5003,6 +5001,7 @@ object CryptoAltTrader {
                 entryReason = signal.reasons.take(6).joinToString("|").ifBlank { "CryptoAlt:${signal.direction.name}" },
                 traderSource = "CryptoAlt",
                 canonicalAssetId6493 = position.canonicalAssetKey,
+                entryOwnerKeyA11 = PerpsUnifiedScorerBridge.cryptoOwner9773(position.id, position.isPaper),
             )
         } catch (_: Exception) {}
 
@@ -6016,6 +6015,7 @@ object CryptoAltTrader {
         // 10+ open positions causes the same 60-90s freeze as the main Executor did.
         // On bot stop: close fast, credit wallet, done. Learning runs on real closes.
         if (reason == "USER_STOP" || reason == "bot_shutdown" || com.lifecyclebot.engine.BotService.isShuttingDown) {
+            PerpsUnifiedScorerBridge.discardScopedEntryA11(PerpsUnifiedScorerBridge.cryptoOwner9773(pos.id, pos.isPaper))
             val pnlSolFast = closedOutcome9320.economics.netSol
             totalPnlSol += pnlSolFast
             if (pos.isPaper) {
@@ -6085,11 +6085,7 @@ object CryptoAltTrader {
             } catch (_: Exception) {}
         }
 
-        // V5.9.130: close the V3 bridge learning loop so every one of the 41
-        // AI layers gets its real-accuracy update based on how this alt trade
-        // played out vs what each layer predicted at entry.
-        // V5.9.170: include the real exit reason + loss cause so the
-        // education firehose learns WHY we closed, not just the magnitude.
+        // Retire the matching diagnostic snapshot. The mode-aware ALT path below owns grading.
         try {
             PerpsUnifiedScorerBridge.recordClose(
                 symbol = mktSym,
@@ -6098,6 +6094,7 @@ object CryptoAltTrader {
                 exitReason = reason.ifBlank { "crypto_alt_close" },
                 lossReason = if (closedOutcome9320.economics.returnPct < -2.0) reason else "",
                 canonicalAssetId6493 = pos.dynMint ?: pos.canonicalAssetKey,
+                entryOwnerKeyA11 = PerpsUnifiedScorerBridge.cryptoOwner9773(pos.id, pos.isPaper),
             )
         } catch (_: Exception) {}
 
