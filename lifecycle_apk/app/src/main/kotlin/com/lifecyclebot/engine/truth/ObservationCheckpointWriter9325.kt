@@ -95,16 +95,25 @@ internal class ObservationCheckpointText9325(private val sb: StringBuilder = Str
 
     private fun quote(s: String) {
         sb.append('"')
-        for (c in s) when {
-            c == '"' || c == '\\' -> sb.append('\\').append(c)
-            c == '\n' -> sb.append("\\n")
-            c < ' ' || c == '\u2028' || c == '\u2029' -> {
-                sb.append("\\u")
-                sb.append(HEX_9728[(c.code shr 12) and 0xF]).append(HEX_9728[(c.code shr 8) and 0xF])
-                    .append(HEX_9728[(c.code shr 4) and 0xF]).append(HEX_9728[c.code and 0xF])
+        // Copy ordinary spans in bulk. Retain the exact checkpoint escape alphabet,
+        // including JS line separators, and preserve UTF-16 code units verbatim.
+        var start = 0
+        for (i in s.indices) {
+            val c = s[i]
+            if (c >= ' ' && c != '"' && c != '\\' && c != '\u2028' && c != '\u2029') continue
+            if (i > start) sb.append(s, start, i)
+            when (c) {
+                '"', '\\' -> sb.append('\\').append(c)
+                '\n' -> sb.append("\\n")
+                else -> {
+                    sb.append("\\u")
+                    sb.append(HEX_9728[(c.code shr 12) and 0xF]).append(HEX_9728[(c.code shr 8) and 0xF])
+                        .append(HEX_9728[(c.code shr 4) and 0xF]).append(HEX_9728[c.code and 0xF])
+                }
             }
-            else -> sb.append(c)
+            start = i + 1
         }
+        if (start == 0) sb.append(s) else if (start < s.length) sb.append(s, start, s.length)
         sb.append('"')
     }
 

@@ -156,9 +156,16 @@ object EpisodeTrace8395 {
     fun onTicket(attemptId: String, mode: String, mint: String, version: Long, lane: String, atMs: Long, sizeSol: Double) {
         val ep = episodes[episodeKey(mode, mint, version, lane, generation())] ?: run { inc("EPISODE_TRACE_TICKET_UNBOUND_8395"); return }
         synchronized(ep) {
-            if (ep.attemptId != attemptId && ep.events.any { it.stage == Stage.TICKET }) ep.rebound9496 = true
+            if (attemptId.isBlank() || episodes[ep.key] !== ep || ep.positionId.isNotBlank()) {
+                inc("EPISODE_TRACE_TICKET_UNBOUND_8395"); return
+            }
+            val owner = byAttempt.putIfAbsent(attemptId, ep.key)
+            if (owner != null && owner != ep.key) { inc("EPISODE_TRACE_TICKET_CONFLICT_8395"); return }
+            if (ep.attemptId != attemptId && ep.attemptId.isNotBlank()) {
+                ep.rebound9496 = true
+                byAttempt.remove(ep.attemptId, ep.key)
+            }
             ep.attemptId = attemptId
-            byAttempt[attemptId] = ep.key
             add(ep, Event(Stage.TICKET, "SEALED", attemptId.take(40), Basis.DECISION, atMs, sizeSol, ep.lane))
         }
     }
@@ -169,7 +176,7 @@ object EpisodeTrace8395 {
         val ep = byAttempt[attemptId]?.let { episodes[it] } ?: episodes[exactKey]
             ?: run { inc("EPISODE_TRACE_SUBMISSION_UNBOUND_8395"); return }
         synchronized(ep) {
-            // An old attempt index survives a rebound; it points at the episode, not its current ticket.
+            // A reader may have located this episode just before a ticket rebound.
             if (ep.key != exactKey || ep.attemptId != attemptId || attemptId.isBlank()) {
                 inc("EPISODE_TRACE_SUBMISSION_UNBOUND_8395")
                 return
@@ -181,11 +188,27 @@ object EpisodeTrace8395 {
     /** The confirmed fill: actual cost is realised money (paper canonical ledger or the verified live receipt). */
     fun onFill(mode: String, mint: String, version: Long, lane: String, positionId: String, atMs: Long, actualCostSol: Double) {
         val ep = locate(mode, mint, version, lane) ?: run { inc("EPISODE_TRACE_FILL_UNBOUND_8395"); return }
-        add(ep, Event(Stage.FILL, "CONFIRMED", "", Basis.REALISED, atMs, actualCostSol, ep.lane))
-        if (positionId.isNotBlank()) {
-            ep.positionId = positionId; byPosition[positionId] = ep.key
-            add(ep, Event(Stage.POSITION, "OPEN", positionId.take(40), Basis.OBSERVED, atMs, Double.NaN, ep.lane))
+        synchronized(ep) { recordFill(ep, positionId, atMs, actualCostSol) }
+    }
+
+    // Caller holds the episode monitor. Publish the position and both stamps together.
+    // The canonical receipt is external to this diagnostic index and is never mutated here.
+    private fun recordFill(ep: Episode, positionId: String, atMs: Long, actualCostSol: Double) {
+        if (episodes[ep.key] !== ep || positionId.isBlank() || !actualCostSol.isFinite() || actualCostSol <= 0.0) {
+            inc("EPISODE_TRACE_FILL_UNBOUND_8395"); return
         }
+        if (ep.positionId.isNotBlank()) {
+            val prior = ep.events.firstOrNull { it.stage == Stage.FILL }
+            if (ep.positionId == positionId && prior?.value == actualCostSol) inc("EPISODE_TRACE_FILL_REPEAT_8395")
+            else inc("EPISODE_TRACE_FILL_CONFLICT_8395")
+            return
+        }
+        if (byPosition.putIfAbsent(positionId, ep.key) != null) {
+            inc("EPISODE_TRACE_FILL_CONFLICT_8395"); return
+        }
+        ep.positionId = positionId
+        add(ep, Event(Stage.FILL, "CONFIRMED", "", Basis.REALISED, atMs, actualCostSol, ep.lane))
+        add(ep, Event(Stage.POSITION, "OPEN", positionId.take(40), Basis.OBSERVED, atMs, Double.NaN, ep.lane))
     }
 
     fun onDisposition(positionId: String, mode: String, lane: String, atMs: Long, realizedPnlSol: Double,
@@ -212,9 +235,19 @@ object EpisodeTrace8395 {
 
     fun fillSafe8395(mode: String, mint: String, version: Long, lane: String, positionId: String, actualCostSol: Double, attemptId: String) {
         try {
+            // The sealed attempt can predate a newer assessment of this mint. Its own
+            // version wins, but no mint-only lookup can replace a missing or retired ticket.
             val ep = byAttempt[attemptId]?.let { episodes[it] }
-            if (ep != null) onFill(ep.mode, ep.mint, ep.version, ep.lane, positionId, System.currentTimeMillis(), actualCostSol)
-            else onFill(mode, mint, version, lane, positionId, System.currentTimeMillis(), actualCostSol)
+                ?: run { inc("EPISODE_TRACE_FILL_UNBOUND_8395"); return }
+            val gen = generation()
+            val desk = canonLane(lane)
+            synchronized(ep) {
+                if (attemptId.isBlank() || ep.attemptId != attemptId || ep.generation != gen ||
+                    !ep.mode.equals(mode, true) || ep.mint != mint || ep.lane != desk) {
+                    inc("EPISODE_TRACE_FILL_UNBOUND_8395"); return
+                }
+                recordFill(ep, positionId, System.currentTimeMillis(), actualCostSol)
+            }
         } catch (_: Throwable) {}
     }
 
@@ -242,7 +275,15 @@ object EpisodeTrace8395 {
         // disposed episodes leave first (they are already exported); open ones only when nothing else is left
         val victims = episodes.values.sortedWith(compareBy<Episode> { !it.has(Stage.DISPOSITION) }.thenBy { it.electedAtMs })
             .take(MAX_EPISODES_8395 / 10)
-        victims.forEach { ep -> episodes.remove(ep.key, ep); byAttempt.remove(ep.attemptId, ep.key); byPosition.remove(ep.positionId, ep.key) }
+        victims.forEach { ep ->
+            synchronized(ep) {
+                if (episodes[ep.key] === ep) {
+                    byAttempt.remove(ep.attemptId, ep.key)
+                    byPosition.remove(ep.positionId, ep.key)
+                    episodes.remove(ep.key, ep)
+                }
+            }
+        }
         inc("EPISODE_TRACE_EVICTED_8395")
     }
 

@@ -44,7 +44,9 @@ object DowntimeRecovery8430 {
     private val WAIT_8430 = Read8430(true, null)
 
     private val candles = ConcurrentHashMap<String, List<Candle>>()
-    private val attempted: MutableSet<String> = ConcurrentHashMap.newKeySet()
+    // Keep the terminal reason on the existing per-mint deduplication entry.
+    // A second capped map let capacity denials hide earlier queued requests at completion.
+    private val terminalByMint = ConcurrentHashMap<String, String>()
     private val queue: MutableSet<String> = java.util.Collections.synchronizedSet(LinkedHashSet())
     // A local refusal is not a completed attempt. These deadlines bound retries even while the provider stays unavailable.
     private val retryUntil8527 = ConcurrentHashMap<String, Long>()
@@ -64,25 +66,21 @@ object DowntimeRecovery8430 {
     // V5.0.8535 §P0-02 — every queued backfill ends with one named receipt (the labeler writes it on the unavailable terminal):
     // RECOVERED / FETCHED / PROVIDER_EMPTY / NO_CANDLE_IN_WINDOW / BOOT_WINDOW_CLOSED / BOOT_CAPACITY / RETRY_WINDOW_EXPIRED /
     // PROVIDER_FAILURES_n. A queued request is not a priced label; an unavailable one is not a negative return.
-    private val receipts8535 = ConcurrentHashMap<String, String>()
     private val gaveUpBy8535 = ConcurrentHashMap<String, AtomicLong>()
     private val slotReadFailed8535 = AtomicLong(0)
-    private const val MAX_RECEIPTS_8535 = 2_000
 
     private fun receipt8535(mint: String, why: String) {
-        if (receipts8535.size >= MAX_RECEIPTS_8535 && !receipts8535.containsKey(mint)) return
-        receipts8535[mint] = why
+        terminalByMint[mint] = why
     }
 
     /** The receipt of [mint]'s backfill request, or null when it was never queued here. */
-    fun receipt8535(mint: String): String? = receipts8535[mint]
+    fun receipt8535(mint: String): String? = terminalByMint[mint]
 
     private fun gaveUp8535(mint: String, why: String) {
         // A later label for this mint must not replace its actual terminal failure with boot expiry.
-        if (!attempted.add(mint)) return
+        if (terminalByMint.putIfAbsent(mint, why) != null) return
         gaveUp.incrementAndGet()
         gaveUpBy8535.computeIfAbsent(why) { AtomicLong() }.incrementAndGet()
-        receipt8535(mint, why)
     }
 
     /** Pure: did a window ending at [deadlineMs] close before this process started ([bootMs])? */
@@ -127,9 +125,9 @@ object DowntimeRecovery8430 {
                 return@synchronized NONE_8430
             }
             if (mint == inFlight8430 || queue.contains(mint)) return@synchronized WAIT_8430
-            if (attempted.contains(mint)) return@synchronized NONE_8430
-            val inFlight = if (inFlight8430.isNotBlank() && !attempted.contains(inFlight8430)) 1 else 0
-            if (attempted.size + queue.size + inFlight >= MAX_MINTS_PER_BOOT_8430) {
+            if (terminalByMint.containsKey(mint)) return@synchronized NONE_8430
+            val inFlight = if (inFlight8430.isNotBlank() && !terminalByMint.containsKey(inFlight8430)) 1 else 0
+            if (terminalByMint.size + queue.size + inFlight >= MAX_MINTS_PER_BOOT_8430) {
                 gaveUp8535(mint, "BOOT_CAPACITY")
                 return@synchronized NONE_8430
             }
@@ -195,7 +193,7 @@ object DowntimeRecovery8430 {
                 if (inFlight8430 != mint) return
                 if (series.isEmpty()) {
                     // Rotate without charging an actual attempt, resetting expiry or consuming a wire slot.
-                    if (retryUntil8527.containsKey(mint) && !attempted.contains(mint)) queue.add(mint)
+                    if (retryUntil8527.containsKey(mint) && !terminalByMint.containsKey(mint)) queue.add(mint)
                     inFlight8430 = ""
                 } else {
                     completeFetch8527(mint, OhlcvRequestQueue8401.Answer(OhlcvRequestQueue8401.State.ANSWERED_BARS, series), nowMs)
@@ -248,7 +246,6 @@ object DowntimeRecovery8430 {
         if (terminal) {
             if (answer.rows.isEmpty()) { empty.incrementAndGet(); receipt8535(mint, "PROVIDER_EMPTY") } else { fetched.incrementAndGet(); receipt8535(mint, "FETCHED") }
             candles[mint] = answer.rows
-            attempted.add(mint)
             retryUntil8527.remove(mint)
             providerFailures8527.remove(mint)
             if (candles.size > 400) candles.keys.take(100).forEach { candles.remove(it) }
@@ -257,7 +254,7 @@ object DowntimeRecovery8430 {
                 answer.state == OhlcvRequestQueue8401.State.ANSWERED_BARS || answer.state == OhlcvRequestQueue8401.State.ANSWERED_EMPTY
             val failures = if (failure) providerFailures8527.merge(mint, 1) { a, b -> a + b } ?: 1 else providerFailures8527[mint] ?: 0
             if (failure) failed8527.incrementAndGet() else localWaits8527.incrementAndGet()
-            if (nowMs > (retryUntil8527[mint] ?: 0L) || failures >= MAX_PROVIDER_FAILURES_8527 || attempted.contains(mint))
+            if (nowMs > (retryUntil8527[mint] ?: 0L) || failures >= MAX_PROVIDER_FAILURES_8527 || terminalByMint.containsKey(mint))
                 retire8527(mint, when {
                     failures >= MAX_PROVIDER_FAILURES_8527 -> "PROVIDER_FAILURES_$failures"
                     nowMs > (retryUntil8527[mint] ?: 0L) -> "RETRY_WINDOW_EXPIRED"
@@ -280,10 +277,10 @@ object DowntimeRecovery8430 {
 
     internal fun seedForTest8430(mint: String, cs: List<Candle>) { candles[mint] = cs }
     internal fun resetForTest8430() {
-        candles.clear(); attempted.clear(); queue.clear(); retryUntil8527.clear(); providerFailures8527.clear()
+        candles.clear(); terminalByMint.clear(); queue.clear(); retryUntil8527.clear(); providerFailures8527.clear()
         fetching.set(false); inFlight8430 = ""; lastFetchMs = 0L
         fetched.set(0); empty.set(0); recovered.set(0); gaveUp.set(0); yielded8439.set(0)
         requeued8527.set(0); localWaits8527.set(0); failed8527.set(0)
-        receipts8535.clear(); gaveUpBy8535.clear(); slotReadFailed8535.set(0); cachedDuringWait9645.set(0)
+        gaveUpBy8535.clear(); slotReadFailed8535.set(0); cachedDuringWait9645.set(0)
     }
 }

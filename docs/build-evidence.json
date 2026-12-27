@@ -1,62 +1,73 @@
 {
-  "version": "5.0.9763",
-  "baseline": "cb744bbae1b64d94e445c96a2f008c2f94dff11b",
+  "version": "5.0.9764",
+  "baseline": "d32b808b7654303e85ce58522a3cb1717cbc7729",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "Repairs two failing tests of the previous two builds so the chart gate's removal (R237) can be released. No trading behaviour changes.",
+  "hypothesis": "27 Dec 2026. A full secondary reason table hid outcomes of accepted downtime requests. Store the reason in the same entry that already deduplicates the terminal mint. Distinguish direct and carried decisions from ticket mirrors, conflicting stages and pre-sign checks. Keep the same requests, bars, marks and trade rules. An open clock can also reach the decision ring during snapshot collection. Compare each observed episode with the sampled ring sequence to count it once. A retired ticket could stamp a new decision as filled. Bind the trace once to its sealed attempt, generation, mode, mint and desk. Preserve a sealed older assessment across a newer election. 28 Dec Brisbane. On restart ART exhausted global references while compiling a checkpoint writer. During the same dump launch replay was polling its worker inside the rule loop. Copy ordinary string spans together and avoid worker polling for rule misses. Predict fewer calls under cold load. The aborting call does not identify all global reference producers.",
   "authority": {
-    "entry": "No entry rule changes from 5.0.9762; R237 stands.",
-    "exit": "No exit rule changes.",
-    "accounting": "No accounting rule changes."
+    "entry": "Process counters record overlapping evidence on existing chain records. The signed field is a legacy count of pre-sign checks. No admission, FDG, quote, clock, signal, chart gate or route change. The first-decision snapshot corrects a duplicate wait without changing clock starts, verdicts, retries or deadlines. The offline replay visits every triggered rule in order. No start schedule, rules, weights or entry signals change.",
+    "exit": "No change to ownership, floor, stop, execution, safeguards, retry or confirmation.",
+    "accounting": "Downtime reason is for the label export only. No change to recovered prices, sale receipts, accounting, weights, capacity or provider pacing. This changes the diagnostic episode index only. Neither the ledger nor the actual receipt application or learner acknowledgement changes."
   },
   "regression_risks": [
-    "None new; those of 5.0.9762 stand: coins that read red, late or without buyers can be bought and may be stopped out."
+    "Rollback on any changed admission, queue order, horizon, price, retry budget or economics. The reason is still the latest one per mint, not one per horizon.",
+    "Additional diagnostic writes can cost time under contention. Compare matched device CPU and GC before inferring a speed change. Source counts can overlap and cannot prove cross-generation lot lineage.",
+    "One long per open episode. Roll back on any lost overdue or unknown observation, lost expiry, changed timing or additional contention on matched phone data.",
+    "Late or unbound callbacks may decrease the diagnostic count. Retain unbound and conflicting counts and reconcile every case with the independent journal. Roll back on loss of an exact ticket or receipt. Evicted history, replay limits and real device frequency remain open.",
+    "Rollback on any checkpoint character mismatch, replay visit difference or reduction in responsive cancellation. Observe JNI and UI responsiveness during repeated cold restarts."
   ],
   "metrics": {
     "discovery": {
-      "mechanism": "Unchanged from 5.0.9762.",
+      "mechanism": "Same inputs, same clock and provider schedule. Track missing recovery reasons on already terminal mints.",
       "measure": "Original first-heard, source, pool, executed tape additions, missing and coalesced by full mint.",
-      "acceptance": "No lost initial sight or provider gap violation.",
-      "missing": "No paired device run, complete attempt timeline or independently reconciled equity. Unknowns stay in scope."
+      "acceptance": "No missing input or invented label. Unchanged requests and bounded retry windows.",
+      "missing": "No matched phone run, complete causal clocks, fills, open-risk ledger or independent account reconciliation. Preserve unknowns."
     },
     "buys": {
-      "mechanism": "Unchanged from 5.0.9762.",
+      "mechanism": "Separate desk stages, direct-version witnesses and dissent without editing a decision. A repeated callback must not multiply fills. A missing, retired or foreign attempt cannot witness confirmation.",
       "measure": "By mint and original clock compare native qualified, FDG receipt, signed call and actual confirmed position.",
-      "acceptance": "Keep holder, LP, original gate and quote refusals. No duplicate or unsupported new admission.",
-      "missing": "No paired device run, complete attempt timeline or independently reconciled equity. Unknowns stay in scope."
+      "acceptance": "Same per-candidate verdict, original stamps, grade, execution and safety outcome.",
+      "missing": "No matched phone run, complete causal clocks, fills, open-risk ledger or independent account reconciliation. Preserve unknowns."
     },
     "decision_delay": {
-      "mechanism": "Unchanged from 5.0.9762.",
+      "mechanism": "Mark the source sequence on each settled episode under the existing ring monitor. Keep later settlements waiting at the earlier cut.",
       "measure": "First heard to first lane and qualified verdict including never answered. Measure 5 s and strict <10 s.",
-      "acceptance": "No displaced eligible cases. Count all late and absent verdicts. Queue stress breaches remain open.",
-      "missing": "No paired device run, complete attempt timeline or independently reconciled equity. Unknowns stay in scope."
+      "acceptance": "No regression per paired episode. Preserve the 5 s measure, require every original clock under 10 s.",
+      "missing": "No matched phone run, complete causal clocks, fills, open-risk ledger or independent account reconciliation. Preserve unknowns."
     },
     "buy_delay": {
-      "mechanism": "Unchanged from 5.0.9762.",
+      "mechanism": "Pre-sign checks include failed checks. Count only actual signed sends and confirmed transactions.",
       "measure": "Decision to call, send and confirmation by attempt including unsigned, expired, retry and unknown.",
-      "acceptance": "Keep 5 s checks. Require strict <10 s including protective sales.",
-      "missing": "No paired device run, complete attempt timeline or independently reconciled equity. Unknowns stay in scope."
+      "acceptance": "Check 5 s and strict under 10 s including unknown, refused, retried, late and unfilled attempts.",
+      "missing": "No matched phone run, complete causal clocks, fills, open-risk ledger or independent account reconciliation. Preserve unknowns."
     },
     "speed": {
-      "mechanism": "Unchanged from 5.0.9762.",
+      "mechanism": "Use one existing terminal mint key per outcome and one source mask per existing chain record. Cut repeated writer calls and worker polling on empty rule matches. Retain cancellation checks for every launch and every simulation.",
       "measure": "Compare CPU, allocation, GC, native abort and restart by PID on identical journal and device.",
-      "acceptance": "Exact metric parity and no restart crash. Check release emulator separately.",
-      "missing": "No paired device run, complete attempt timeline or independently reconciled equity. Unknowns stay in scope."
+      "acceptance": "No added per-mint registry or slower comparable CPU, waits, processing or GC.",
+      "missing": "No matched phone run, complete causal clocks, fills, open-risk ledger or independent account reconciliation. Preserve unknowns. A matching ART restart trace and device GC comparison are still required. PID 13847 was aborted at nice -8 for the compiler."
     },
     "profit_capture": {
-      "mechanism": "Unchanged from 5.0.9762.",
+      "mechanism": "No change to stops, floors, ownership or confirmed cash.",
       "measure": "Trace fresh net quote, arm, raise, breach, unsent, signature and applied proceeds by lot.",
-      "acceptance": "Protect manual and automated controls separately. Grade 25–200%, larger, losses and missing.",
-      "missing": "No paired device run, complete attempt timeline or independently reconciled equity. Unknowns stay in scope."
+      "acceptance": "Unchanged per-lot cash, separate manual, mixed, incomplete, 25–200%, smaller, larger and losses.",
+      "missing": "No matched phone run, complete causal clocks, fills, open-risk ledger or independent account reconciliation. Preserve unknowns."
     },
     "net_equity": {
-      "mechanism": "Unchanged from 5.0.9762.",
+      "mechanism": "No balance, stake or exposure change. Only confirmed after-cost cash contributes to performance.",
       "measure": "Reconcile after-cost start and end equity with open positions, transfers, frequency and drawdown.",
-      "acceptance": "No changed cash or exposure authority. Missing receipts stay unresolved.",
-      "missing": "No paired device run, complete attempt timeline or independently reconciled equity. Unknowns stay in scope."
+      "acceptance": "No reduced net equity or increased drawdown on an equal transfer-adjusted account window.",
+      "missing": "No matched phone run, complete causal clocks, fills, open-risk ledger or independent account reconciliation. Preserve unknowns."
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeliusSwapCandles7819.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/MetricTag8535.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/OwnershipChain8364.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/DowntimeRecovery8430.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EpisodeTrace8395.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeardClock9075.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchReplay8744.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ObservationCheckpointWriter9325.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -112,20 +123,44 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/GoldenTapeRegressionTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8144AdmissionTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9762ChartGateRemovedTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/DecisionEvidenceScopeTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/DowntimeTerminalReceiptTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8527DowntimeRecoveryTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8528OwnershipReportTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/HeardSnapshotTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/EpisodeFillBindingTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8395EpisodeTraceTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9496EpisodeReturnsTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9114BuyClockTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/ColdWorkerParityTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeliusSwapCandles7819.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/MetricTag8535.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/DecisionEvidenceScopeTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/OwnershipChain8364.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/DecisionEvidenceScopeTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/DecisionEvidenceScopeTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/DowntimeRecovery8430.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/DowntimeTerminalReceiptTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeardClock9075.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/HeardSnapshotTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EpisodeTrace8395.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/EpisodeFillBindingTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchReplay8744.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/ColdWorkerParityTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ObservationCheckpointWriter9325.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/ColdWorkerParityTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "2ab1318f0edfb95776e74a2e51ade7ae8fc3e9f11020e7c3bd519abd07bff49a",
+    "tested_change": "6148f04d72c46fd150ba8c549a4b5d5e1271a62f418e1e0c808843c2f5f91f19",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "5.0.9761 rewrote the line that counts a pool-history trade put on the tape and broke Aate9572FeedFaultsTest's pin on it; the count is written on that line again and does the same. 5.0.9762's probation test gave its launch a pool creation time, which is no proof of birth here, so the launch read as unknown and was not in probation; it now uses the create event. No trading rule or behaviour changes from 5.0.9762."
+    "Offline recovery saturation test against d32b808b. Identical 150 admitted and 2930 rejected requests. Refusal reasons retained 2000 to 2930, expiry reasons 0 to 149 and recovered reason missing to present. Same single price and counter totals. No new price or fill inferred.",
+    "26 budget waits on a 150-mint queue with 199 refusals. Both versions leave 149 queued, one in flight and zero provider failures or recovered bars. Starvation unresolved.",
+    "Six isolated candidate sequences. Unchanged stage totals including duplicate, cross-version and conflicting stamps. Two ownership regressions retained and three source-meaning tests fail on the parent and pass on the isolated changes. No change to order paths.",
+    "Controlled overlap on two PRINT episodes at two and eleven seconds. Baseline reports three observations with two misses. Candidate reports two observations with the same late decision, one strict miss, no duplicate wait. No speedup inferred.",
+    "The 9763 repair retains the same acknowledged-write counts on 12 isolated cases, including duplicate, invalid, refused and mixed responses. The real launch probation, time source and trade handoff are unchanged in 9764. Keep both XML failures from 9762 as required checks.",
+    "Four diagnostic regressions against d32b808b. 474 of 510 position records with one buy and one lane, 36 incomplete or ambiguous. Six synthetic ticket sequences per retained position. Exact and later assessment preserve all 474 each, duplicate callbacks fall from two records to one, and missing, retired or wrong-mode tickets no longer supply a confirmed diagnostic fill. These are identity controls, not reconstructed decisions or proof of live trade counts.",
+    "d32b808b restart failed with 50835 class references out of 51200. The synthetic 6000-path grid control preserves 3857740 triggered visits in order including index zero. Worker checks 9060000 to 3863740 including the per-launch check. No estimate of real trigger frequency or JNI references saved.",
+    "Text writer parity against d32b808b for all UTF-16 units and 1048359 exported observation rows across five distinct archives. Overlapping files, not independent trades. Identical encoded strings on the host. Android restart survival, timing and GC still require verification."
   ]
 }

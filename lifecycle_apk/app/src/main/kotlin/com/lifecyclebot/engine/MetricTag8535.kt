@@ -16,7 +16,7 @@ object MetricTag8535 {
     val LANES60_8535 = Tag("pct_net_return", "forward_labels_all_decisions", "label_epoch_8169", "60m", "executable_mark_at_decision", "labelCostPct8534", "mint|lane")
     val NATIVE_COUNTERS_8535 = Tag("count", "native_opinions_post_review", "runtime_generation", "per_call", "specialist_brain_final", "none", "call")
     val MODEL_VS_MARK_8535 = Tag("pct_of_ticket", "lane_live_round_trips", "session", "fill_to_exit", "model_default_ticket_vs_measured_median", "model=all_in;measured=realised", "trip")
-    val CHAIN_8535 = Tag("count", "candidate_records_not_unique_tokens", "runtime_generation", "candidate_ttl", "stage_stamps", "none", "lane|mint|version")
+    val CHAIN_8535 = Tag("count", "candidate_records_not_unique_tokens", "process", "record_lifetime", "overlapping_stage_membership", "none", "lane|mint|record_version")
 
     fun tagged(label: String, tag: Tag): String = "$label${tag.line()}"
 

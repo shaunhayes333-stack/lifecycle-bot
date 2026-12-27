@@ -12145,7 +12145,7 @@ NO_BUYERS_9735 | up: HK1MGt+453(pk+592) 2XBwY3+166(pk+1468) MPfRCf+156(pk+252) D
 RED | up: 85iwpM+31(pk+77)
    down: BdZwdG-7 EXJUjp-7 G8as6Y-15 67Wboo-15 4CZzk2-15
    flat (under 5 either way): 2
-SAME_RUN_LATE_9744 | up: 
+SAME_RUN_LATE_9744 | up:
    down: RSHK8t-15 6zAtX6-15
    flat (under 5 either way): 0
 SELLERS_AHEAD_9735 | up: 5Jv8q8+10(pk+172)
