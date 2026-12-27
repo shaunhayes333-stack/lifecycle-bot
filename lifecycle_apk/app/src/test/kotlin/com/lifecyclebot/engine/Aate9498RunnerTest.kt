@@ -90,6 +90,25 @@ class Aate9498RunnerTest {
         assertNull(A.fromJson8144(JSONObject()).labelAdmit9498)
     }
 
+    @Test fun anotherLanesBindingCannotExplainThisRunnerOrEraseAHeldLot() {
+        val row = native.copy(admission = "REFUSE:SAFETY@SHITCOIN", fdgLane = "SHITCOIN",
+            fdgVerdict = "REFUSED:SAFETY", binding = "SAFETY_HARD_BLOCK",
+            bindingEvidence = "lane=SHITCOIN liq=20000", safety9114 = "holder veto")
+        assertEquals(Stage8297.SAFETY, R.attribution8297(run, row).stage)
+        for (split in listOf(row.copy(bindingEvidence = "lane=EXPRESS liq=20000"),
+                row.copy(admission = "ADMIT:EDGE@MOONSHOT"), row.copy(fdgLane = "CORE"))) {
+            val frozen = A.fromJson8144(A.toJson8144(split))
+            val a = R.attribution8297(run, frozen)
+            assertEquals(Stage8297.UNVERIFIED, a.stage)
+            assertEquals("SPLIT_LANES", a.gate)
+            assertEquals("SAFETY_HARD_BLOCK", frozen.binding)
+            assertEquals("holder veto", frozen.safety9114)
+            val held = R.Run(native.mint, native.symbol, native.lane, native.markPx, native.detectedAtMs, "")
+            held.holding("lot", true, 1500L, native.markPx, native.markPx)
+            assertEquals(Stage8297.HOLDING, R.attribution8297(held, frozen).stage)
+        }
+    }
+
     @Test fun preserveAllowAndExplicitSafetyRefusal() {
         val allow = native.copy(fdgVerdict = "ALLOW", fdgLane = "SHITCOIN")
         assertEquals(Stage8297.ADMITTED_NOT_BOUGHT, R.attribution8297(run, allow).stage)

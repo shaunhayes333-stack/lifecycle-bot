@@ -429,5 +429,11 @@ else
     record live_dashboard_motion FAIL "$motion"
 fi
 
+# The restart probe can start after a process launch or end before the tombstone.
+# Include the heap map and the gaps between checks, seeded by the PID seen before capture.
+if ! deaths=$(h crashes "$LOG" --initial-pid "$PID0"); then
+    echo "::error title=Device process survival::$deaths"
+    FAILED=1
+fi
 cat "$RESULTS"
 exit "$FAILED"

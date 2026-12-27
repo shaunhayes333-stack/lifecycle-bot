@@ -91,6 +91,30 @@ class Logs(unittest.TestCase):
         self.assertEqual(len(dc.crash_lines(died("stack corruption", "libc.so abort"))), 1)
         self.assertEqual(dc.crash_lines(died("stack corruption", "libc.so abort", "com.android.phone")), [])
 
+    def test_native_fatal_lifetimes_and_torn_dumps(self):
+        start = "I/ActivityManager( 210): Start proc 72:com.lifecyclebot.aate/u0a1 for service\n"
+        fatal = "F/fecyclebot.aat( 72): java_vm_ext.cc:673] JNI ERROR (app bug): global reference table overflow\n"
+        self.assertEqual(len(dc.crash_lines(start + fatal * 3 + start + fatal)), 2)
+        self.assertEqual(dc.crash_lines(start + start.replace(dc.PKG, dc.PKG + "fake") + fatal), [])
+        self.assertEqual(dc.crash_lines(fatal), [])
+        self.assertEqual(len(dc.crash_lines(fatal, 72)), 1)
+        self.assertEqual(len(dc.crash_lines(start.replace(dc.PKG, dc.PKG + ":lab") + fatal)), 1)
+
+    def test_native_compiler_notes_are_bound_and_fatal(self):
+        header = "F/DEBUG   (100): pid: 72, tid: 99, name: worker  >>> com.lifecyclebot.aate <<<\n"
+        overflow = "F/DEBUG   (100): Abort message: 'JNI ERROR (app bug): global reference table overflow'\n"
+        jit = "F/DEBUG   (100): #06 libart.so (art::jit::JitCompileTask)\n"
+        raw = "F/fecyclebot.aat( 72): java_vm_ext.cc:673] JNI ERROR (app bug): global reference table overflow\n"
+        self.assertEqual(len(dc.crash_lines("F/DEBUG   (100): >>> com.lifecyclebot.aate <<<")), 1)
+        self.assertEqual(len(dc.crash_lines("F/DEBUG: >>> com.lifecyclebot.aate <<<")), 1)
+        self.assertEqual(dc.crash_lines("F/DEBUG: >>> com.lifecyclebot.aate2 <<<"), [])
+        text = raw + header + overflow
+        self.assertEqual(len(dc.crash_lines(text + jit, 72)), 1)
+        self.assertEqual(len(dc.native_deaths(text + jit, 72)[1]), 1)
+        for suffix in (jit.replace("100", "101"), header.replace(dc.PKG, "other") + jit,
+                       "F/DEBUG   (100): *** *** ***\n" + jit):
+            self.assertEqual(tuple(map(len, dc.native_deaths(text + suffix, 72))), (1, 0))
+
     def test_bootstrap(self):
         line = "I/F: 🧬[LIFECYCLE] #4 CANONICAL_BOOTSTRAP_READY_6515  events=8192 positions=0 duplicateMints=0 durMs=12 thread=x"
         self.assertEqual(dc.bootstrap(line), {"events": 8192, "positions": 0, "duplicateMints": 0})
@@ -139,6 +163,17 @@ class Cli(unittest.TestCase):
         ok, detail = dc.heapmap_verdict(with_garbage)
         self.assertTrue(ok, detail)
         self.assertIn("traced=25%", detail)
+
+    def test_all_phases_include_initial_process(self):
+        with tempfile.TemporaryDirectory() as d:
+            log = pathlib.Path(d, "device_logcat.txt")
+            def scan():
+                return self.run_cli("crashes", str(log), "--initial-pid", "72").returncode
+            self.assertEqual(scan(), 1)
+            log.write_text("I/ActivityManager( 210): idle\n")
+            self.assertEqual(scan(), 0)
+            log.write_text("F/fecyclebot.aat(72): java_vm_ext.cc:673] JNI ERROR (app bug): global reference table overflow\n")
+            self.assertEqual(scan(), 1)
 
     def test_record_enforce_and_dup(self):
         with tempfile.TemporaryDirectory() as d:

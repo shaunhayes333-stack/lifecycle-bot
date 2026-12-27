@@ -3339,41 +3339,58 @@ object LanePlaybook7907 {
         } catch (_: Throwable) { false }
     }
 
+    // Process counters only. A cached classification need not increment count8084.
+    internal fun activityForAudit(): PlaybookActivity? = PlaybookActivity.read(outcomeCounts8084)
+
+    // A report used to block evaluation across every lane, including sorting, formatting
+    // and the governor summary. Capture one coherent record at a time. Never retain a live Stat.
+    private fun statusRow(lane: String, id: String): PlaybookStatusRow = synchronized(this) {
+        val st = statRaw8187(lane, id)
+        val exec = stat(lane, id)
+        val measured = st?.takeUnless { it.n < 1.0 }
+        val auth = setupAuthority8291(lane, id, exec)
+        val labelAuth = setupFraction7955(exec)
+        PlaybookStatusRow(
+            id, if (measured != null) expected(lane, id) else priorOf(lane, id),
+            measured?.n?.toInt(),
+            measured?.mean(),
+            measured?.takeIf { it.suspect8187() }?.rawMean8187(),
+            if (measured != null && exec !== st) exec?.mean() else null,
+            auth, labelAuth, hiveNote8291(lane, id)
+        )
+    }
+
     fun statusLine(): String {
         ensureLoaded()
         val sheet8323 = try { LaneCheatSheet8323.statusLines8323() } catch (_: Throwable) { "cheatSheet8323[unavailable]" }  // V5.0.8323 — outside the lock
-        return synchronized(this) {
-            val lanes = MENU.keys.joinToString("\n") { lane ->
-                val tags = tagged.entries.filter { it.key.startsWith("$lane|") }.sortedByDescending { it.value.get() }
-                    .joinToString(",") { "${it.key.substringAfter('|')}=${it.value.get()}" }.ifBlank { "-" } +
-                    " alsoFired{" + firedCount.entries.filter { it.key.startsWith("$lane|") }.sortedByDescending { it.value.get() }.take(8)
-                        .joinToString(",") { "${it.key.substringAfter('|')}=${it.value.get()}" }.ifBlank { "-" } + "}"
-                val rec = (menuIds(lane) + NO_TRIGGER).joinToString(" ") { id ->
-                    val st = statRaw8187(lane, id)
-                    val ex8187 = stat(lane, id)
-                    // V5.0.7955 — a setup holding graduated authority shows it (auth=0.62).
-                    // V5.0.8187 — the stored (raw, capped) record is shown; authority and "exec" are the executable read.
-                    val auth = setupAuthority8291(lane, id, ex8187)
-                    val labelAuth8291 = setupFraction7955(ex8187)  // V5.0.8291 — shown beside the realised-capped authority
-                    "$id[${if (st == null || st.n < 1.0) "prior ${"%+.1f".format(priorOf(lane, id))}" else "n${st.n.toInt()} ${"%+.1f".format(st.mean())}%${if (st.suspect8187()) "~raw${"%+.1f".format(st.rawMean8187())}%" else ""}${if (ex8187 != null && ex8187 !== st) " exec${"%+.1f".format(ex8187.mean())}%" else ""} exp ${"%+.1f".format(expected(lane, id))}"}${if (auth > 0.0 || labelAuth8291 > 0.0) " auth=${"%.2f".format(auth)}${if (auth < labelAuth8291) "(labels ${"%.2f".format(labelAuth8291)}, realisedCap8291)" else ""}" else ""}${hiveNote8291(lane, id)}]"
-                }
-                val oc = outcomeCounts8084.entries.filter { it.key.startsWith("$lane|") }.sortedByDescending { it.value.get() }
-                    .joinToString(",") { "${it.key.substringAfter('|')}=${it.value.get()}" }.ifBlank { "-" }
-                val miss = missingCounts8084.entries.filter { it.key.startsWith("$lane|") }.sortedByDescending { it.value.get() }.take(5)
-                    .joinToString(",") { "${it.key.substringAfter('|')}=${it.value.get()}" }.ifBlank { "-" }
-                val fwd = outcomeForward8084.entries.filter { it.key.startsWith("$lane|") }
-                    .joinToString(",") { (k, a) -> "${k.substringAfter('|')} n${a[0].toInt()} ${outcomeMean8187(a)}" }.ifBlank { "-" }
-                val env8383 = envelopeCounts8383.entries.filter { it.key.startsWith("$lane|") }.sortedByDescending { it.value.get() }
-                    .joinToString(",") { "${it.key.substringAfter('|')}=${it.value.get()}" }.ifBlank { "-" }
-                "      $lane tagged{$tags} record: $rec\n        8084 outcomes{$oc} missing{$miss} forward-by-outcome{$fwd}" +
-                    "\n        8383 outsideEnvelope{$env8383} retiredSkipped=${retiredSkips8383[lane]?.get() ?: 0L} retired=${RETIRED_8383[lane].orEmpty().size} menu8384=${menuIds(lane).size} sharedTools=${isEnsemble8384(lane)}"
+        val lanes = MENU.keys.joinToString("\n") { lane ->
+            val tags = tagged.entries.filter { it.key.startsWith("$lane|") }.sortedByDescending { it.value.get() }
+                .joinToString(",") { "${it.key.substringAfter('|')}=${it.value.get()}" }.ifBlank { "-" } +
+                " alsoFired{" + firedCount.entries.filter { it.key.startsWith("$lane|") }.sortedByDescending { it.value.get() }.take(8)
+                    .joinToString(",") { "${it.key.substringAfter('|')}=${it.value.get()}" }.ifBlank { "-" } + "}"
+            val rec = (menuIds(lane) + NO_TRIGGER).joinToString(" ") { id ->
+                statusRow(lane, id).render()
             }
-            "rule=live needs a lane setup (NO_TRIGGER refused unless proven positive) · proven-losing setups refused · measured setups expected to lose refused (7948) · setup auth>=0.5 admits over a smaller cell (7955) · paper never refused\n" +
-                "      refusals: ${refusals.entries.sortedByDescending { it.value.get() }.take(10).joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" }}\n" +
-                "      ${try { LaneRealisedGovernor8295.statusLine8295(MENU.keys, System.currentTimeMillis()) { l -> Cortex7885.laneRealised8295(l) } } catch (_: Throwable) { "realised8295[unavailable]" }}\n" +
-                sheet8323.lines().joinToString("\n") { "      $it" } + "\n" + lanes
+            val oc = outcomeCounts8084.entries.filter { it.key.startsWith("$lane|") }.sortedByDescending { it.value.get() }
+                .joinToString(",") { "${it.key.substringAfter('|')}=${it.value.get()}" }.ifBlank { "-" }
+            val miss = missingCounts8084.entries.filter { it.key.startsWith("$lane|") }.sortedByDescending { it.value.get() }.take(5)
+                .joinToString(",") { "${it.key.substringAfter('|')}=${it.value.get()}" }.ifBlank { "-" }
+            val fwd = outcomeForward8084.entries.filter { it.key.startsWith("$lane|") }
+                .joinToString(",") { (k, tally) ->
+                    val a = synchronized(tally) { tally.copyOf() }
+                    "${k.substringAfter('|')} n${a[0].toInt()} ${outcomeMean8187(a)}"
+                }.ifBlank { "-" }
+            val env8383 = envelopeCounts8383.entries.filter { it.key.startsWith("$lane|") }.sortedByDescending { it.value.get() }
+                .joinToString(",") { "${it.key.substringAfter('|')}=${it.value.get()}" }.ifBlank { "-" }
+            "      $lane tagged{$tags} record: $rec\n        8084 outcomes{$oc} missing{$miss} forward-by-outcome{$fwd}" +
+                "\n        8383 outsideEnvelope{$env8383} retiredSkipped=${retiredSkips8383[lane]?.get() ?: 0L} retired=${RETIRED_8383[lane].orEmpty().size} menu8384=${menuIds(lane).size} sharedTools=${isEnsemble8384(lane)}"
         }
+        return "rule=live needs a lane setup (NO_TRIGGER refused unless proven positive) · proven-losing setups refused · measured setups expected to lose refused (7948) · setup auth>=0.5 admits over a smaller cell (7955) · paper never refused\n" +
+            "      refusals: ${refusals.entries.sortedByDescending { it.value.get() }.take(10).joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" }}\n" +
+            "      ${try { LaneRealisedGovernor8295.statusLine8295(MENU.keys, System.currentTimeMillis()) { l -> Cortex7885.laneRealised8295(l) } } catch (_: Throwable) { "realised8295[unavailable]" }}\n" +
+            sheet8323.lines().joinToString("\n") { "      $it" } + "\n" + lanes
     }
+
     fun namedSetup8392(setup: String?): Boolean = !setup.isNullOrBlank() && setup.trim().uppercase() !in setOf(
         "NO_TRIGGER", "NONE", "UNK", "UNKNOWN", "NULL", "DATA_INCOMPLETE", "MATCHES_UNRANKABLE", "CLASSIFIER_ERROR")
 }

@@ -131,8 +131,11 @@ object CortexAudit8169 {
         row(sb, "Curve witness §8165", labelSum(labels, "FORWARD_LABEL_MARK_CURVE_CONTRADICTED_8165"), "forward label marks",
             "markContradicted=${labelSum(labels, "FORWARD_LABEL_MARK_CURVE_CONTRADICTED_8165")} (entry refusals in labeler curveWitness8165)")
         row(sb, "Median panel §8166", c.gradedCount8169(), "Learning screen Cortex panel (ui8069)", "verdict rows carry strong/neutral/refuse medians")
-        val pb = safe { LanePlaybook7907.statusLine() }
-        row(sb, "Lane playbooks §7907", numOf(pb, "MATCHED") ?: c.gradedCount8169(), "LiveEdgeGate playbook refusal / selected setup", pb)
+        // The full playbook already appears in the Cortex section. Parsing it here took the first
+        // lane's MATCHED value, or credited unrelated grades when no match was printed.
+        val pb = try { LanePlaybook7907.activityForAudit() } catch (_: Throwable) { null }
+        row(sb, "Lane playbooks §7907", pb?.evaluations, "LiveEdgeGate playbook refusal / selected setup",
+            pb?.detail() ?: "process classification counters unavailable")
         row(sb, "Stop authority §7887", 1L, "exit stops", safe { StopAuthority7887.statusLine() })
         row(sb, "Voters (static+lane+V3)", c.assessedCount8169(), "fusion", "voters=${safe { CortexVoters7885.votersLine8003() }} slow=${safe { CortexVoters7885.slowLine() }}")
 

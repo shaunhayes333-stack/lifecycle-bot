@@ -277,6 +277,12 @@ object RunnerCapture8017 {
     /** V5.0.8297 — [r]'s first losing stage, from the run's own record and its frozen decision trace. */
     internal fun attribution8297(r: Run, trace: AdmissionRunnerTrace8144.Trace8144?): RunnerFunnel8297.Attribution8297 {
         if (r.held && (r.positionId.isBlank() || r.closeAtMs > 0L && r.entryAt9471 > r.closeAtMs)) return RunnerFunnel8297.Attribution8297(RunnerFunnel8297.Stage8297.UNVERIFIED)
+        // Keep the original gate, safety evidence and lane strings in coinLine9395. They cannot
+        // establish one runner lane's losing stage when the recorded decisions belong to other lanes.
+        if (!r.held && trace != null && RunnerProof9498.splitLanes(r.lane,
+                AdmissionRunnerTrace8144.evidence8153(trace, "lane"), trace.admission, trace.fdgLane)) {
+            return RunnerFunnel8297.Attribution8297(RunnerFunnel8297.Stage8297.UNVERIFIED, "SPLIT_LANES")
+        }
         val down = downstream8047[r.mint].orEmpty()
         val binding = trace?.let { AdmissionRunnerTrace8144.refusingGate8144(it.copy(refusedBy = r.refusedBy)) } ?: r.refusedBy
         val evaluated = trace != null && (trace.nativeAtMs > 0L || trace.admission.isNotBlank() || trace.fdgVerdict.isNotBlank())

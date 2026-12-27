@@ -36,7 +36,7 @@ def ticks(text: str) -> list:
     return [int(m.group(1)) for m in TICK.finditer(text)]
 
 
-def crash_lines(text: str) -> list:
+def crash_lines(text: str, initial_pid=None) -> list:
     out = []
     lines = text.splitlines()
     for i, line in enumerate(lines):
@@ -44,25 +44,59 @@ def crash_lines(text: str) -> list:
             out.append(line.strip())
         elif CRASH[2].search(line) and any("FATAL EXCEPTION" in l for l in lines[max(0, i - 3):i + 1]):
             out.append(line.strip())
-    return out + native_deaths(text)[0]
+    faults, compiler = native_deaths(text, initial_pid)
+    # A compiler frame is useful diagnostic detail. The process still died.
+    return out + faults + compiler
 
 
-def native_deaths(text: str) -> tuple:
-    """V5.0.9723: native aborts of the app, as (faults, platform notes). 5.0.9722's run died of one that no check named.
-
-    Android 11 keeps one global class reference per method waiting for its compiler; on a starved emulator that queue filled
-    the 51,200-entry table (JitCompileTask -> AddGlobalRef). That exact stack is the platform's and is reported as a note.
-    Every other native abort of the app is a fault.
-    """
+def native_deaths(text: str, initial_pid=None) -> tuple:
+    """Attribute -v time records to a process lifetime, even if debuggerd never finishes."""
+    running = {str(initial_pid): (0, PKG)} if initial_pid else {}
+    writers, deaths = {}, {}
+    app_header = re.compile(r">>> " + re.escape(PKG) + r"(?=[: ]|$)")
+    for line_no, line in enumerate(text.splitlines(), 1):
+        if "Start proc " in line:
+            start = re.search(r"ActivityManager\( *\d+\): Start proc (\d+):([^/ ]+)", line)
+            if start:
+                running[start[1]] = (line_no, start[2])
+        if "F/DEBUG" in line:
+            debug = re.search(r"F/DEBUG *\( *(\d+)\): (.*)", line)
+            if not debug:
+                if app_header.search(line):
+                    deaths[("unknown", line_no)] = {"header": line.strip()}
+                continue
+            writer, body = debug.groups()
+            if body.startswith(("pid:", "*** ***")) or ">>> " in body:
+                writers.pop(writer, None)
+                head = re.match(r"pid: (\d+),.*>>> ([^ ]+) <<<", body)
+                if head and (head[2] == PKG or head[2].startswith(PKG + ":")):
+                    key = (head[1], running.get(head[1], (None, None))[0])
+                    entry = deaths.setdefault(key, {})
+                    entry.update(header=body, jit=False)
+                    writers[writer] = entry
+                elif app_header.search(body):
+                    deaths[("unknown", line_no)] = {"header": body}
+            elif writer in writers:
+                entry = writers[writer]
+                if "Abort message:" in body:
+                    entry["abort"] = body.split("Abort message:", 1)[1].strip()
+                if "JitCompileTask" in body and "abort" in entry:
+                    entry["jit"] = True
+        elif "global reference table overflow" in line:
+            raw = re.search(r"F/[^ ()]+\( *(\d+)\): .*JNI ERROR .*global reference table overflow", line)
+            if raw:
+                pid = raw[1]
+                start_line, proc = running.get(pid, (None, ""))
+                if proc == PKG or proc.startswith(PKG + ":"):
+                    # The VM prints the same fatal repeatedly while dumping its threads.
+                    entry = deaths.setdefault((pid, start_line), {})
+                    entry.setdefault("raw", f"JNI global reference table overflow at line {line_no}")
     faults, notes = [], []
-    lines = text.splitlines()
-    heads = [i for i, l in enumerate(lines) if "F/DEBUG" in l and f">>> {PKG}" in l]
-    for n, i in enumerate(heads):
-        end = heads[n + 1] if n + 1 < len(heads) else len(lines)
-        block = [l for l in lines[i:end] if "F/DEBUG" in l]
-        abort = next((l.split("Abort message:", 1)[1].strip() for l in block if "Abort message:" in l), "no abort message")
-        jit = "global reference table overflow" in abort and any("JitCompileTask" in l for l in block)
-        (notes if jit else faults).append((lines[i].split("F/DEBUG", 1)[1].strip() + " | " + abort)[:300])
+    for (pid, _), entry in deaths.items():
+        abort = entry.get("abort", entry.get("raw", "no abort message"))
+        jit = "global reference table overflow" in abort and entry.get("jit")
+        header = entry.get("header", f"pid: {pid}")
+        (notes if jit else faults).append(f"{header} | {abort}"[:300])
     return faults, notes
 
 
@@ -195,7 +229,7 @@ def main() -> int:
     sub = p.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("max-tick"); s.add_argument("log")
     s = sub.add_parser("tick-count"); s.add_argument("log")
-    s = sub.add_parser("crashes"); s.add_argument("log")
+    s = sub.add_parser("crashes"); s.add_argument("log"); s.add_argument("--initial-pid", type=int)
     s = sub.add_parser("platform-deaths"); s.add_argument("log")
     s = sub.add_parser("screen"); s.add_argument("dump"); s.add_argument("focus"); s.add_argument("activity"); s.add_argument("src_main")
     s = sub.add_parser("find"); s.add_argument("dump"); s.add_argument("mode", choices=["id", "text"]); s.add_argument("value")
@@ -221,7 +255,11 @@ def main() -> int:
         print("; ".join(native_deaths(pathlib.Path(a.log).read_text(errors="replace"))[1]))
         return 0
     if a.cmd == "crashes":
-        lines = crash_lines(read(a.log))
+        log = read(a.log)
+        if a.initial_pid is not None and not log.strip():
+            print("empty or missing crash evidence")
+            return 1
+        lines = crash_lines(log, a.initial_pid)
         for l in lines[:20]:
             print(l)
         return 1 if lines else 0
