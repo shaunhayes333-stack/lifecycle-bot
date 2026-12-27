@@ -37,18 +37,21 @@ object EntryZone9627 {
         return null
     }
 
-    /** The coin's trusted market cap and its lane's zone, read from held fields only. */
-    fun refusalFor9627(ts: com.lifecyclebot.data.TokenState, lane: String): String? =
-        checkZone(ts, lane, execution = true)
+    /**
+     * The coin's trusted market cap and its lane's zone, read from held fields only.
+     * V5.0.9773 §THE_BUYERS_ARE_READ_ONCE — this door no longer asks for a launch's buyers. It asked before the coin's own trades
+     * were read (TradePlan7739.stageRefusalNow8850 reads them, 9769 / 9771), so a coin nobody was hearing was refused here on every
+     * pass with nothing read: 4mHwer (4mHwerHbBhJQPhuFR4cRoaZ9FJLWW6tNnALn2aKopump, 242 min old, $4.1k, 28 Dec 04:56-04:57) was
+     * refused ENTRY_ZONE_BUYER_EVIDENCE_UNAVAILABLE 25 times, every 5 s, and never reached the read. The buyers are judged once, at
+     * signing, after the read ([beforeSigning]).
+     */
+    fun refusalFor9627(ts: com.lifecyclebot.data.TokenState, lane: String): String? = checkZone(ts, lane)
 
-    private fun checkZone(ts: com.lifecyclebot.data.TokenState, lane: String, execution: Boolean): String? {
+    private fun checkZone(ts: com.lifecyclebot.data.TokenState, lane: String): String? {
         val sheet = com.lifecyclebot.engine.cortex.LaneCheatSheet8323
         val l = lane.trim().uppercase()
-        val cap = trustedCap(ts)
-        val zone = refusal9627(ts.mint, l, cap, try { sheet.mcapMin8323(l) } catch (_: Throwable) { 0.0 },
+        return refusal9627(ts.mint, l, trustedCap(ts), try { sheet.mcapMin8323(l) } catch (_: Throwable) { 0.0 },
             try { sheet.mcapMax8323(l) } catch (_: Throwable) { Double.MAX_VALUE })
-        if (zone != null || !execution || cap == null) return zone
-        return launchWait(ts.mint, cap, System.currentTimeMillis())
     }
 
     private fun trustedCap(ts: com.lifecyclebot.data.TokenState): Double? = try {
@@ -60,8 +63,15 @@ object EntryZone9627 {
         val cap = trustedCap(ts) ?: return "ENTRY_ZONE_MCAP_UNREAD_9627"
         if (!cap.isFinite() || cap <= 0.0) return "ENTRY_ZONE_MCAP_UNREAD_9627"
         if (cap < activePumpFloorUsd9673()) return "ENTRY_ZONE_PUMP_LAUNCH_BELOW_FLOOR_9673"
-        return launchWait(ts.mint, cap, nowMs)
+        // V5.0.9773 — a launch's buyers are a launch's: past its first hour, or of unknown birth, the coin's own trades decide (R243,
+        //    ChartDirection9607.quietOf9771, just above in TradePlan7739). A coin that waits for its buyers is woken by them (ChartTurn9727).
+        if (!launchHourNow9773(ts, nowMs)) return null
+        return launchWait(ts.mint, cap, nowMs)?.also { why -> try { ChartTurn9727.refused(ts.mint, why, nowMs) } catch (_: Throwable) {} }
     }
+
+    @Volatile internal var launchHour9773: (com.lifecyclebot.data.TokenState, Long) -> Boolean = ChartDirection9607::launchHour9744
+    private fun launchHourNow9773(ts: com.lifecyclebot.data.TokenState, nowMs: Long): Boolean =
+        try { launchHour9773(ts, nowMs) } catch (_: Throwable) { false }
 
     // Candidate experiment. The early assessment band stays open to discovery and handoff.
     // Re-read on each live attempt. Three transactions by one wallet are still one buyer.
@@ -204,7 +214,7 @@ object EntryZone9627 {
      */
     fun receiverFits9628(mint: String, lane: String): Boolean {
         val ts = try { com.lifecyclebot.engine.BotService.status.tokens[mint] } catch (_: Throwable) { null } ?: return true
-        val why = try { checkZone(ts, lane, execution = false) } catch (_: Throwable) { null } ?: return true
+        val why = try { checkZone(ts, lane) } catch (_: Throwable) { null } ?: return true
         if (why == "ENTRY_ZONE_MCAP_UNREAD_9627") return true
         receiverExcluded9628.incrementAndGet()
         return false

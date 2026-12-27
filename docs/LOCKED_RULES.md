@@ -1054,3 +1054,27 @@ Owner, 28 December 2026 (phone time): "Cortex trades are absute garbage and its 
 A shadow outcome, of a coin the bot refused and never held, grades no scoring layer that a live decision reads. Its own record stays with the shadow engine.
 
 Pretend trades: a refused coin's shadow outcome was graded into every layer's accuracy at 0.4 weight, and UnifiedScorer reads that accuracy to weigh a live coin. It no longer does. Grades already saved on the phone keep what they were taught. Cortex itself has zero authority over live buys in the owner's screenshots, and that is unchanged.
+
+## R245. A stop the per-coin exit owns is held by nothing else (5.0.9773)
+
+Owner, 28 December 2026 (phone time): "smaller losses bigger wins is the obvious target"; on 5.0.9771: "massively improved but some suss".
+
+A loss stop that CoinExit9452 owns, its own line or the scheduler's latched stop it takes as its own, is held by no other exit's hold (the launch window, the runner hold, the net-profit hold) at either sell door. Money-safety and lot checks still run.
+
+Downside: a launch-window position's latched stop now sells at the scheduler's line, where the window used to hold it toward -35 %. A launch that would have recovered inside the window is sold.
+
+## R246. A launch's buyers are read once, after its trades (5.0.9773)
+
+Owner: "it cant buy blind"; 28 December 2026 (phone time): "massively improved but some suss".
+
+The live zone door checks the coin's market cap against its lane's zone and the pump.fun floor only. A launch's distinct buyers are judged once, at signing, after its own trades are read, and only for a pump.fun launch in its first hour under $10k. Past its launch hour, or of unknown birth, the coin's own traded minutes decide (R243). A launch that waits for its buyers is woken by them.
+
+Downside: a coin past its launch hour under $10k is no longer asked for three distinct buyers; R243's read is its check.
+
+## R247. A data wait names its facts, and the heard clock names its coins (5.0.9773)
+
+Owner, 14 December 2026: "you keep working on aggregate data which ive banned you from"; "you can't guess here it has to be exact".
+
+Every runner row carries the facts its last data wait named (waitedFor=[lane:wait:facts]), kept across a restart. The brief lists, by mint, the slowest decided coins and the longest-waiting open coins of the heard-to-decision clock, with what each coin's hand-offs ended on. Measurement only.
+
+Downside: the report is about 26 lines longer.

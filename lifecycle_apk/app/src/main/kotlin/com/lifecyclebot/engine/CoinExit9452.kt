@@ -269,6 +269,14 @@ object CoinExit9452 {
             ProtectiveExitScheduler6450.latch(pos.positionId))
     }
 
+    /**
+     * V5.0.9773 §ONE_STOP_LINE — a stop this exit owns: its own (COINEXIT_9452_*), or the scheduler's latched stop it takes as its
+     * own ([hasOwnedProtectiveStop]). The sell doors hold neither behind another exit's hold. FT (3iJ4r3, 28 Dec 04:58): the latched
+     * stop this exit handed on at 922003 was then held five times by the launch window (LaunchWindow8379, loss hold to -35 %) until
+     * this exit's own -15 % line and the catastrophe tick sold it 15.2 s later, at -21.4 % net.
+     */
+    fun stopOwned9773(ts: TokenState, reason: String): Boolean = ownReason9452(reason) || hasOwnedProtectiveStop(ts, reason)
+
     /** Executor.requestSellCore7948 / doSell: non-null when [reason] is held because this exit owns the position. */
     fun defer9452(ts: TokenState, reason: String): String? {
         if (passes9452(reason) || !ownsRunning9456(ts)) return null

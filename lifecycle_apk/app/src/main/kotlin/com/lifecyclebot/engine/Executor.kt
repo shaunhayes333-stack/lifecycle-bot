@@ -24662,7 +24662,8 @@ class Executor(
         if (try { FrozenHeldUnsellableLive8141.refusesSell8141(ts, reason) } catch (_: Throwable) { false }) return SellResult.WAITING_BALANCE_PROOF
         // V5.0.9452 — one per-coin exit owns every live meme position: every other ordinary exit is held (CoinExit9452).
         if (!LiveProfitLock9499.validRequest(ts, reason)) return SellResult.SIGNAL_INVALIDATED
-        val own9452 = CoinExit9452.ownReason9452(reason)
+        // V5.0.9773 — a stop CoinExit9452 owns (its own, or the latched scheduler stop it hands on) is held by no other exit's hold below.
+        val own9452 = try { CoinExit9452.stopOwned9773(ts, reason) } catch (_: Throwable) { CoinExit9452.ownReason9452(reason) }
         if (!own9452 && (try { CoinExit9452.defer9452(ts, reason) } catch (_: Throwable) { null }) != null) {
             try { DecisionReasons8031.hold8031(ts, "COINEXIT_OWNS_9452", reason) } catch (_: Throwable) {}
             try { com.lifecyclebot.engine.truth.ExitTelemetryStamper6732.withdrawDeferred7809(ts.mint, ts.position.positionId) } catch (_: Throwable) {}
@@ -26406,7 +26407,9 @@ class Executor(
         val checked8521 = freshExitDecision8521(ts, reason)
         val reason = checked8521.reason ?: return if (checked8521.quoteRefuted) SellResult.SIGNAL_INVALIDATED else SellResult.FAILED_RETRYABLE
         // V5.0.9452 — the per-coin exit's ownership at the lowest sell door too (STRICT_SL_* and riskCheck stops call doSell directly).
-        if (!CoinExit9452.ownReason9452(reason) && (try { CoinExit9452.defer9452(ts, reason) } catch (_: Throwable) { null }) != null) {
+        // V5.0.9773 — and a stop it owns passes the launch window below, as at requestSellCore7948.
+        val own9773 = try { CoinExit9452.stopOwned9773(ts, reason) } catch (_: Throwable) { CoinExit9452.ownReason9452(reason) }
+        if (!own9773 && (try { CoinExit9452.defer9452(ts, reason) } catch (_: Throwable) { null }) != null) {
             try { DecisionReasons8031.hold8031(ts, "COINEXIT_OWNS_9452", reason) } catch (_: Throwable) {}
             return SellResult.FAILED_RETRYABLE
         }
@@ -26417,7 +26420,7 @@ class Executor(
             return SellResult.FAILED_RETRYABLE
         }
         // V5.0.8379 — the launch window at the lowest sell door too (STRICT_SL_* and riskCheck stops call doSell directly).
-        if (!CoinExit9452.ownReason9452(reason) && try { LaunchWindow8379.defer8379(ts, reason) } catch (_: Throwable) { null } != null) {
+        if (!own9773 && try { LaunchWindow8379.defer8379(ts, reason) } catch (_: Throwable) { null } != null) {
             try { DecisionReasons8031.hold8031(ts, LaunchWindow8379.HOLD_LABEL_8379, reason) } catch (_: Throwable) {}
             return SellResult.FAILED_RETRYABLE
         }

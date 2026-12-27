@@ -8496,6 +8496,93 @@
           "approval": "Owner, 28 December 2026 (phone time): \"Cortex trades are absute garbage and its training the live bot\"."
         }
       ]
+    },
+    {
+      "id": "R245_OWNED_STOP_NOT_HELD_9773",
+      "rule": "A loss stop that CoinExit9452 owns, its own line or the scheduler's latched stop it takes as its own, is held by no other exit's hold (the launch window, the runner hold, the net-profit hold) at either sell door. Money-safety and lot checks still run.",
+      "owner": "Owner, 28 December 2026 (phone time): \"smaller losses bigger wins is the obvious target\"; on 5.0.9771: \"massively improved but some suss\".",
+      "evidence": "FT (3iJ4r3mUTdQhBXyoRg3zZfiTyEBhJyVGRwDGQUx91oFS, EXPRESS, 5.0.9771): the latched stop CoinExit9452 handed on at 1798397922003 was held five times by the launch window until 937247; it sold 15.2 s after the latch at -21.4 % of the cash spent, and its tape fell further after the exit. Downside: a launch-window position's latched stop now sells at the scheduler's line, where the window used to hold it toward -35 %.",
+      "datamap": "## 5.0.9773. One stop line, a launch's buyers read once, a data wait names its facts, the heard clock by coin (R245, R246, R247)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
+          "contains": "fun stopOwned9773(ts: TokenState, reason: String): Boolean = ownReason9452(reason) || hasOwnedProtectiveStop(ts, reason)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
+          "contains": "val own9452 = try { CoinExit9452.stopOwned9773(ts, reason) } catch (_: Throwable) { CoinExit9452.ownReason9452(reason) }"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
+          "contains": "if (!own9773 && try { LaunchWindow8379.defer8379(ts, reason) } catch (_: Throwable) { null } != null) {"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9773",
+          "change": "New rule on the owner's word.",
+          "datamap": "## 5.0.9773. One stop line, a launch's buyers read once, a data wait names its facts, the heard clock by coin (R245, R246, R247)",
+          "approval": "Owner, 28 December 2026 (phone time): \"smaller losses bigger wins is the obvious target\"; on 5.0.9771: \"massively improved but some suss\"."
+        }
+      ]
+    },
+    {
+      "id": "R246_LAUNCH_BUYERS_READ_ONCE_9773",
+      "rule": "The live zone door checks the coin's market cap against its lane's zone and the pump.fun floor only. A launch's distinct buyers are judged once, at signing, after its own trades are read, and only for a pump.fun launch in its first hour under $10k. Past its launch hour, or of unknown birth, the coin's own traded minutes decide (R243). A launch that waits for its buyers is woken by them.",
+      "owner": "Owner: \"it cant buy blind\"; 28 December 2026 (phone time): \"massively improved but some suss\".",
+      "evidence": "4mHwer (4mHwerHbBhJQPhuFR4cRoaZ9FJLWW6tNnALn2aKopump, 242 min old, $4.1k, 5.0.9771): refused ENTRY_ZONE_BUYER_EVIDENCE_UNAVAILABLE 25 times in 100 s at the zone door, before its trades were ever read. Downside: a coin past its launch hour under $10k is no longer asked for three distinct buyers; R243's read is its check.",
+      "datamap": "## 5.0.9773. One stop line, a launch's buyers read once, a data wait names its facts, the heard clock by coin (R245, R246, R247)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/EntryZone9627.kt",
+          "contains": "fun refusalFor9627(ts: com.lifecyclebot.data.TokenState, lane: String): String? = checkZone(ts, lane)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/EntryZone9627.kt",
+          "contains": "if (!launchHourNow9773(ts, nowMs)) return null"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartTurn9727.kt",
+          "contains": "LAUNCH_BUYER_REASONS_9773 = listOf(\"ENTRY_ZONE_BUYER_EVIDENCE_UNAVAILABLE\", \"ENTRY_ZONE_WAIT_FOR_DISTINCT_BUYERS\")"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9773",
+          "change": "New rule on the owner's word.",
+          "datamap": "## 5.0.9773. One stop line, a launch's buyers read once, a data wait names its facts, the heard clock by coin (R245, R246, R247)",
+          "approval": "Owner: \"it cant buy blind\"; 28 December 2026 (phone time): \"massively improved but some suss\"."
+        }
+      ]
+    },
+    {
+      "id": "R247_WAITS_AND_COINS_NAMED_9773",
+      "rule": "Every runner row carries the facts its last data wait named (waitedFor=[lane:wait:facts]), kept across a restart. The brief lists, by mint, the slowest decided coins and the longest-waiting open coins of the heard-to-decision clock, with what each coin's hand-offs ended on. Measurement only.",
+      "owner": "Owner, 14 December 2026: \"you keep working on aggregate data which ive banned you from\"; \"you can't guess here it has to be exact\".",
+      "evidence": "G7zPcj (G7zPcjd8RyuPEafvGsEr716UjxA4HPgUJ3xN692THARD, +663 %, 5.0.9771): held on DATA_INCOMPLETE_DEFER_8136 with no fact named. Heard to decision p50 132.4 s over 931 coins with no coin named. Downside: the report is about 26 lines longer.",
+      "datamap": "## 5.0.9773. One stop line, a launch's buyers read once, a data wait names its facts, the heard clock by coin (R245, R246, R247)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerCapture8017.kt",
+          "contains": "waitedFor=[${t.waitedFor9773.ifBlank { \"-\" }}]"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/HeardClock9075.kt",
+          "contains": "fun perCoin9773(nowMs: Long = System.currentTimeMillis(), n: Int = 12): List<String> {"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/TradePath9074.kt",
+          "contains": "clock.perCoin9773(nowMs).forEach"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9773",
+          "change": "New rule on the owner's word.",
+          "datamap": "## 5.0.9773. One stop line, a launch's buyers read once, a data wait names its facts, the heard clock by coin (R245, R246, R247)",
+          "approval": "Owner, 14 December 2026: \"you keep working on aggregate data which ive banned you from\"; \"you can't guess here it has to be exact\"."
+        }
+      ]
     }
   ]
 }

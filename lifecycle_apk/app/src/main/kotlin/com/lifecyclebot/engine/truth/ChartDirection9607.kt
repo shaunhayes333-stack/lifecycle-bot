@@ -422,7 +422,7 @@ object ChartDirection9607 {
         if (r.thirdBuyAtMs > 0L && nowMs - r.thirdBuyAtMs >= FIRST_WAVE_MS_9744 && !r.reset) SAME_RUN_REASON_9744 else null
 
     /** Is [ts] a pump.fun coin whose birth is known and under an hour ago (the coins the 9744 tape covers)? Unknown is no. */
-    private fun launchHour9744(ts: TokenState, nowMs: Long): Boolean = try {
+    internal fun launchHour9744(ts: TokenState, nowMs: Long): Boolean = try {
         com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(ts.mint) &&
             CanonicalTokenBirthTime7440.launchAgeMs7767(ts, nowMs)?.let { it in 0L..LAUNCH_HOUR_MS_9744 } == true
     } catch (_: Throwable) { false }

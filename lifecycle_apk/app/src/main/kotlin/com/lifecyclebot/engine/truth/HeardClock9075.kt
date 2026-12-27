@@ -45,6 +45,9 @@ object HeardClock9075 {
         @Volatile var fallbackAttempted9640 = false
         // A failed dispatch retains its original deadline but goes behind untouched peers.
         @Volatile var missedSlotAt9645 = 0L
+        /** V5.0.9773 — what this coin's last hand-off without a full pass ended on, and how many did. */
+        @Volatile var lastEnd9773: String? = null
+        @Volatile var ends9773 = 0
     }
     private class Ring { val ms = LongArray(KEEP_9075); var n = 0L }
 
@@ -151,13 +154,53 @@ object HeardClock9075 {
                     }
                     decidedN.incrementAndGet()
                     // Keep the decision but distinguish an invalid clock from a real zero span.
-                    add9075(h, if (h.atMs in 1L..atMs) atMs - h.atMs else -1L)
+                    val span = if (h.atMs in 1L..atMs) atMs - h.atMs else -1L
+                    add9075(h, span)
+                    if (span > TARGET_MS_9075) noteSlow9773(m, h, span)
                     timed = true
                 }
             }
             null
         }
         if (timed) sweep9075(atMs)
+    }
+
+    // ── V5.0.9773 §EACH_SLOW_COIN_BY_NAME — owner standard: speed is measured per coin before anything is changed. 5.0.9771's
+    //    acceptance line (28 Dec 05:00) read heard -> decision p50 132 s over 931 coins and gave only totals; 302 of the 421
+    //    hand-offs with no full pass ended PROBATION_WATCHED_9764, none named. Each coin that took longer than 5 s, or was never
+    //    decided, is kept with its source, its span and what its hand-offs ended on, and the longest-waiting open coins are
+    //    listed the same way. Measurement only: nothing here changes a decision. ──
+    internal data class Slow9773(val mint: String, val src: String, val heardAtMs: Long, val spanMs: Long, val tries: Int,
+                                 val lastEnd: String, val ends: Int)
+    private const val SLOW_KEEP_9773 = 200
+    private val slow9773 = ArrayDeque<Slow9773>()
+
+    private fun noteSlow9773(mint: String, h: Heard, spanMs: Long) {
+        val row = Slow9773(mint, h.src, h.atMs, spanMs, (if (h.attempted9321) 1 else 0) + (if (h.fallbackAttempted9640) 1 else 0),
+            h.lastEnd9773 ?: "-", h.ends9773)
+        synchronized(slow9773) { slow9773.addLast(row); while (slow9773.size > SLOW_KEEP_9773) slow9773.removeFirst() }
+    }
+
+    /** Pure: [rows]'s slowest [n] (never first), one line each. */
+    internal fun slowLines9773(rows: List<Slow9773>, n: Int, nowMs: Long, waiting: Boolean): List<String> =
+        rows.sortedByDescending { it.spanMs }.take(n).map { r ->
+            val span = if (r.spanMs == NEVER_9075) "never" else "%.1fs".format(java.util.Locale.US, r.spanMs / 1000.0)
+            "${r.mint} src=${r.src} ${if (waiting) "waiting" else "decidedAfter"}=$span heardAgo=${((nowMs - r.heardAtMs) / 1000L).coerceAtLeast(0L)}s " +
+                "handoffs=${r.tries} endedWithoutPass=${r.ends} lastEnd=${r.lastEnd}"
+        }
+
+    /** TradePath9074, under the acceptance line: the slowest decided coins and the longest-waiting open ones, by name. */
+    fun perCoin9773(nowMs: Long = System.currentTimeMillis(), n: Int = 12): List<String> {
+        val done = synchronized(slow9773) { slow9773.toList() }
+        val open9773 = ArrayList<Slow9773>()
+        for ((m, h) in open.entries) {
+            if (resolved.containsKey(m)) continue
+            val age = nowMs - h.atMs
+            if (age > TARGET_MS_9075) open9773 += Slow9773(m, h.src, h.atMs, age,
+                (if (h.attempted9321) 1 else 0) + (if (h.fallbackAttempted9640) 1 else 0), h.lastEnd9773 ?: "-", h.ends9773)
+        }
+        return listOf("slowest decided (§9773, of the last $SLOW_KEEP_9773 over 5 s or never):") + slowLines9773(done, n, nowMs, false).map { "  $it" } +
+            "longest waiting now (§9773, ${open9773.size} open past 5 s):" + slowLines9773(open9773, n, nowMs, true).map { "  $it" }
     }
 
     private val bannedN9726 = AtomicLong(0L)
@@ -226,6 +269,7 @@ object HeardClock9075 {
                 noFullPassNudges9533.incrementAndGet()
                 val why = why9727 ?: if (resolved.containsKey(mint)) "ALREADY_DECIDED" else whyOf9727?.invoke() ?: "UNNAMED"
                 if (ends9727.size < 64 || ends9727.containsKey(why)) ends9727.computeIfAbsent(why) { AtomicLong(0L) }.incrementAndGet()
+                heard.lastEnd9773 = why; heard.ends9773++   // V5.0.9773 — per coin
             }
             if (!completedPass || open[mint] === heard) heard.nudge9321.compareAndSet(this, null)
         }
@@ -313,6 +357,7 @@ object HeardClock9075 {
                             neverN.incrementAndGet()
                             try { launchExpired9726?.invoke(m) } catch (_: Throwable) {}
                             add9075(h, NEVER_9075)
+                            noteSlow9773(m, h, NEVER_9075)
                         }
                         null
                     }
@@ -565,6 +610,7 @@ object HeardClock9075 {
         nudges9079.set(0L); firstNudges9533.set(0L); retryNudges9533.set(0L)
         fullPassNudges9533.set(0L); noFullPassNudges9533.set(0L); noSlotReleased9644.set(0L); nudge9079 = null; ends9727.clear()
         obsoleteRelease9645.set(0L); replacedListener9645.set(0L)
+        synchronized(slow9773) { slow9773.clear() }
         open.clear(); resolved.clear(); rings.clear(); heardN.clear(); decidedN.set(0L); neverN.set(0L); overflow.set(0L); lastSweep.set(0L)
     }
 }

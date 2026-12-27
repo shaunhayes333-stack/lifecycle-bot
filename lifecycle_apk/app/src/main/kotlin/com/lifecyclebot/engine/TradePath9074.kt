@@ -59,6 +59,8 @@ object TradePath9074 {
         val upMs = if (started > 0L) (nowMs - started).coerceAtLeast(0L) else 0L
         val heard = try { clock.acceptanceReport9075(nowMs) } catch (_: Throwable) { null }
         sb.append("  0 ACCEPTANCE ").append(heard?.line ?: "heardToDecision9075{read failed}").append('\n')
+        // V5.0.9773 — the same clock, coin by coin: who was slow, and what each coin's hand-offs ended on
+        try { clock.perCoin9773(nowMs).forEach { sb.append("               ").append(it).append('\n') } } catch (_: Throwable) { sb.append("               perCoin9773{read failed}\n") }
         sb.append("               up ").append("%.1f".format(java.util.Locale.US, upMs / 60_000.0)).append(" min · ")
             .append(rate9075("heard", clock.heardTotal9075(), upMs)).append(" · ").append(rate9075("decided", clock.decidedTotal9075(), upMs))
             .append(" · research rows/coins ").append(try { com.lifecyclebot.engine.truth.ResearchRows8877.witnessLine9075() } catch (_: Throwable) { "-" })

@@ -98,8 +98,10 @@ object ChartTurn9727 {
     private val capped = AtomicLong(0L)
     private val unseatedAttempts = AtomicLong(0L)
 
+    /** V5.0.9773 — a launch waiting at signing for its distinct buyers (EntryZone9627.launchWait) is woken by them, not by the next pass. */
+    private val LAUNCH_BUYER_REASONS_9773 = listOf("ENTRY_ZONE_BUYER_EVIDENCE_UNAVAILABLE", "ENTRY_ZONE_WAIT_FOR_DISTINCT_BUYERS")
     private val OWN_CHART_REASONS = listOf(ChartDirection9607.REASON_9607, CoinLife9603.REASON_9603, "LIVE_DUMPING_UNPROVEN_9678",
-        "MANDATE_MOVE_SPENT_9526", "EXECUTION_ECONOMICS_8136", "NO_PLAN_WAIT_7739:CURRENT_STAGE_")
+        "MANDATE_MOVE_SPENT_9526", "EXECUTION_ECONOMICS_8136", "NO_PLAN_WAIT_7739:CURRENT_STAGE_") + LAUNCH_BUYER_REASONS_9773
 
     // Only a previously eligible native lane waiting for its buyer evidence.
     // A score refusal, missing volume or a safety decision is not this deferral.
@@ -119,7 +121,8 @@ object ChartTurn9727 {
         if (mint.isBlank() || reason == null || !answerable(reason)) return
         val nativePressure = reason == NATIVE_PRESSURE
         val needsBuyers = nativePressure || reason.contains(ChartDirection9607.NO_BUYERS_REASON_9735, ignoreCase = true) ||
-            reason.contains(ChartDirection9607.SELLERS_REASON_9735, ignoreCase = true)
+            reason.contains(ChartDirection9607.SELLERS_REASON_9735, ignoreCase = true) ||
+            LAUNCH_BUYER_REASONS_9773.any { reason.startsWith(it) }
         val needsMoney = reason.contains(ChartDirection9607.EARLY_REASON_9751, ignoreCase = true)
         waits.compute(mint) { _, old ->
             // V5.0.9751 — the launch hour is one wait; the refusal after the money came starts the coin's own window and wakes.

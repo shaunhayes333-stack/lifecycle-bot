@@ -86,6 +86,8 @@ object AdmissionRunnerTrace8144 {
         /** V5.0.9577 — the coin's own inputs at the first lane read: price with the age of its write, liquidity, market cap
          * and route, each `unread` when the token state never held one. "" = a trace written before 9577. */
         val read9577: String = "",
+        /** V5.0.9773 — the facts the last data wait named ("LANE:fact,fact"), from the admission decision's own missing list; "" = none. */
+        val waitedFor9773: String = "",
         val setupLane9479: String = "",
         val windowLane9479: String = "",
         val priceWriteMs9479: Long = 0L,
@@ -237,6 +239,7 @@ object AdmissionRunnerTrace8144 {
         .put("exitDepthUsd", fin8144(t.exitDepthUsd)).put("expectedNetPct", fin8144(t.expectedNetPct)).put("hardSafetyPassed", t.hardSafetyPassed)  // V5.0.8331
         .put("safety9114", t.safety9114)  // V5.0.9114
         .put("read9577", t.read9577)  // V5.0.9577
+        .put("waitedFor9773", t.waitedFor9773)  // V5.0.9773
         .put("peakObservedMs9487", t.peakObservedMs9487)
         .put("labelMs9498", t.labelMs9498).put("labelAdmit9498", t.labelAdmit9498 ?: JSONObject.NULL)
         .put("labelSetup9498", t.labelSetup9498).put("labelBasisMs9498", t.labelBasisMs9498)
@@ -261,6 +264,7 @@ object AdmissionRunnerTrace8144 {
         hardSafetyPassed = o.optBoolean("hardSafetyPassed", false),  // V5.0.8331
         safety9114 = o.optString("safety9114", ""),  // V5.0.9114
         read9577 = o.optString("read9577", ""),  // V5.0.9577
+        waitedFor9773 = o.optString("waitedFor9773", ""),  // V5.0.9773
         setupLane9479 = o.optString("setupLane9479", ""), windowLane9479 = o.optString("windowLane9479", ""),
         priceWriteMs9479 = o.optLong("priceWriteMs9479", 0L), heardMs9479 = o.optLong("heardMs9479", 0L),
         decisionMs9479 = o.optLong("decisionMs9479", 0L),
@@ -314,6 +318,7 @@ object AdmissionRunnerTrace8144 {
         @Volatile var hardSafetyPassed = false
         @Volatile var safety9114 = ""   // V5.0.9114 — the latest admission safety finding
         @Volatile var read9577 = ""     // V5.0.9577 — the coin's own inputs at the first lane read
+        @Volatile var waitedFor9773 = "" // V5.0.9773 — what the last data wait named (lane and facts)
     }
 
     private val early = ConcurrentHashMap<String, Early8144>()
@@ -489,7 +494,8 @@ object AdmissionRunnerTrace8144 {
     }
 
     /** CandidateAdmission8136.assess8136: the first terminal admission (a later one replaces only a data deferral). */
-    fun noteAdmission8144(mint: String, lane: String, terminal: String, reason: String, finding9114: String = "") {
+    fun noteAdmission8144(mint: String, lane: String, terminal: String, reason: String, finding9114: String = "",
+                          missing9773: List<String> = emptyList()) {
         EpisodeTrace8395.latestSafe8395(mint, lane, EpisodeTrace8395.Stage.ADMISSION, terminal, reason)
         val e = earlyFor8144(mint, System.currentTimeMillis()) ?: return
         // V5.0.9114 — a safety refusal's finding rides the persisted trace (the 17:08 report: 10 of 10 refused runners
@@ -497,10 +503,17 @@ object AdmissionRunnerTrace8144 {
         // V5.0.9577 — a holder finding keeps the shares the check read, their source and age (the 16:29 report, 5.0.9546:
         //    33 runner rows named the holder check and none kept a percentage; the in-memory record had not survived a restart)
         if (finding9114.isNotBlank() && reason == "SAFETY_REFUSED_8136") e.safety9114 = safetyRead9577(mint, finding9114)
+        // V5.0.9773 — G7zPcj (+663 %, 28 Dec): the row said DATA_INCOMPLETE_DEFER_8136 and never which fact it waited for.
+        if (terminal == CandidateAdmission8136.Terminal8136.DEFER_DATA.name) e.waitedFor9773 = waitedFor9773(lane, reason, missing9773)
         if (e.admission.isBlank() || e.admission.startsWith(CandidateAdmission8136.Terminal8136.DEFER_DATA.name)) {
             e.admission = "$terminal:$reason@$lane".take(90)
         }
     }
+
+    /** Pure (V5.0.9773): a data wait's record — lane, the wait's own name and every fact it named; "unnamed" when it named none. */
+    internal fun waitedFor9773(lane: String, reason: String, missing: List<String>): String =
+        "${lane.trim().uppercase().ifBlank { "-" }}:${reason.trim().ifBlank { "-" }}:" +
+            missing.map { it.trim() }.filter { it.isNotBlank() }.distinct().joinToString(",").ifBlank { "unnamed" }.take(160)
 
     /** AdmissionHandoff8144.onFdgVerdict8144: the first FinalDecisionGate verdict for this mint. */
     fun noteFdg8144(mint: String, lane: String, allow: Boolean, reason: String?, atMs: Long) {
@@ -622,6 +635,7 @@ object AdmissionRunnerTrace8144 {
             hardSafetyPassed = e?.hardSafetyPassed ?: false,  // V5.0.8331
             safety9114 = e?.safety9114.orEmpty(),  // V5.0.9114
             read9577 = e?.read9577.orEmpty(),  // V5.0.9577
+            waitedFor9773 = e?.waitedFor9773.orEmpty(),  // V5.0.9773
             setupLane9479 = e?.setupLane9479.orEmpty(), windowLane9479 = e?.windowLane9479.orEmpty(),
             priceWriteMs9479 = e?.priceWriteMs9479 ?: 0L,
             heardMs9479 = first9479?.get(0) ?: 0L, decisionMs9479 = first9479?.get(1) ?: 0L,
