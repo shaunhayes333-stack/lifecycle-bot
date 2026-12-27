@@ -190,6 +190,18 @@ class TokenSafetyChecker(private val cfg: () -> BotConfig) {
 
     companion object {
 
+        /** Resolve overlapped completions in one atomic cache operation.
+         * Do not import an answer across a mode, mint or pool, or turn a block into an allow. */
+        internal fun publishSafety(cache: ConcurrentHashMap<String, SafetyReport>, mint: String,
+                                   incoming: SafetyReport, nowMs: Long): SafetyReport =
+            cache.compute(mint) { _, current ->
+                val paper = incoming.evaluatedForPaper8522
+                val pool = incoming.evaluatedPool8522
+                if (current != null && paper != null && pool.isNotBlank() &&
+                    current.isBlocked && !incoming.isBlocked && current.checkedAt >= incoming.checkedAt &&
+                    cacheUsable8522(current, paper, 120_000L, nowMs, pool)) current else incoming
+            }!!
+
         // Only a more recent observation of the same pool and mode may supersede
         // this read. In particular, an older benign answer must not erase a hard stop.
         internal fun newerSafety9755(current: SafetyReport?, incoming: SafetyReport?, paper: Boolean,
@@ -538,10 +550,10 @@ class TokenSafetyChecker(private val cfg: () -> BotConfig) {
                 liquidityObservedAtMs8522 = liquidityObservedAtMs8522,
                 liquidityObservedPool8522 = selectedPoolAddress8522,
             ), holder8522, System.currentTimeMillis(), holderMaxAge8522)
-            cache[mint] = safeReport
-            ourLock.publish(safeReport)
+            val selected = publishSafety(cache, mint, safeReport, System.currentTimeMillis())
+            ourLock.publish(selected)
             try { TicketRetry8327.onProofLanded8330(mint) } catch (_: Throwable) {}
-            return safeReport
+            return selected
         }
 
         val hard = mutableListOf<String>()
@@ -1239,7 +1251,7 @@ class TokenSafetyChecker(private val cfg: () -> BotConfig) {
             } catch (_: Throwable) {}
         }
 
-        val report = SafetyReport(
+        val observed = SafetyReport(
             tier = tier,
             hardBlockReasons = hard,
             softPenalties = soft,
@@ -1276,10 +1288,10 @@ class TokenSafetyChecker(private val cfg: () -> BotConfig) {
             topHolderSource8522 = topHolderSource8522,
         )
 
-        cache[mint] = report
+        val report = publishSafety(cache, mint, observed, System.currentTimeMillis())
         try { TicketRetry8327.onProofLanded8330(mint) } catch (_: Throwable) {}  // V5.0.8330 — a proof-held ticket resumes now
         ourLock.publish(report)
-        recordLpLockPct(mint, lpLockPct, report.checkedAt)
+        if (report === observed) recordLpLockPct(mint, lpLockPct, observed.checkedAt)
         // V5.9.651 — forensic gate result for SafetyChecker. Operator can grep
         // "🧬[SAFETY]" to see every safety verdict in one place: which symbol,
         // allow/deny, hard reasons, soft reasons, total penalty.

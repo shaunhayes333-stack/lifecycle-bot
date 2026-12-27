@@ -695,26 +695,22 @@ class SolanaWallet(privateKeyB58: String, val rpcUrl: String) {
 
     /**
      * V5.0.9757 — [sig]'s status from the first of three RPCs that has SEEN it. Null = every one that answered has not seen it;
-     * throws when none answered. One RPC was asked at a time, 25 s and twice each when it hung, so a landed trade stayed unknown.
+     * throws on no valid answer. The final expiry check requires explicit absence from every selected node.
      */
-    private fun statusFromAny9757(sig: String): JSONObject? {
+    private fun statusFromAny9757(sig: String, expiryCheck: Boolean = false): JSONObject? {
         val endpoints = com.lifecyclebot.engine.RuntimeProviderAuthority6685.rpcCandidates(rpcUrl).take(3)
         val body = JSONObject().put("jsonrpc", "2.0").put("id", idGen.getAndIncrement()).put("method", "getSignatureStatuses")
             .put("params", JSONArray().put(JSONArray().put(sig)).put(JSONObject().put("searchTransactionHistory", true))).toString()
-        val answered = AtomicInteger()
+        val replies = SignatureReplies9759(endpoints.size)
         val seen = TxRead9742.first<JSONObject>(endpoints.size, TxRead9742.HEDGE_MS_9742, TxRead9742.BUDGET_MS_9742) { i, done ->
-            startTradeResult(endpoints[i], body) { r ->
-                val v = r?.optJSONArray("value")?.takeIf { it.length() == 1 }
-                if (v != null) answered.incrementAndGet()
-                done(v?.optJSONObject(0))
-            }
+            startTradeResult(endpoints[i], body) { r -> done(replies.record(i, r)) }
         }
-        if (seen == null && answered.get() == 0) throw StatusUnread9757()
+        if (seen == null && replies.unread(expiryCheck)) throw StatusUnread9757()
         return seen
     }
 
     /** Before a signature is called expired: has any of three RPCs seen it? Unread counts as seen — no proof, no second order. */
-    private fun maybeSeen9757(sig: String): Boolean = try { statusFromAny9757(sig) != null } catch (_: Exception) { true }
+    private fun maybeSeen9757(sig: String): Boolean = try { statusFromAny9757(sig, expiryCheck = true) != null } catch (_: Exception) { true }
 
     private fun signatureStatusObject8090(sig: String): JSONObject? {
         try { return statusFromAny9757(sig) } catch (_: StatusUnread9757) {}
@@ -2735,4 +2731,19 @@ internal fun rpcExhaustedReply8094(httpCode: Int, errMsg: String): Boolean {
     if (com.lifecyclebot.engine.truth.HeliusCreditEconomy7881.rateLimitWording8191(low)) return false
     return low.contains("credit") || low.contains("max usage") || low.contains("quota") ||
         low.contains("upgrade your plan") || low.contains("exceeded your") || low.contains("insufficient balance")
+}
+
+/** R236. Only an explicit null in the requested slot witnesses absence.
+ * Ordinary polling can continue with partial coverage. Expiry cannot use a missing node. */
+internal class SignatureReplies9759(count: Int) {
+    private val absent = BooleanArray(count)
+
+    @Synchronized fun record(node: Int, result: JSONObject?): JSONObject? {
+        val values = result?.optJSONArray("value")?.takeIf { it.length() == 1 }
+        absent[node] = values?.opt(0) === JSONObject.NULL
+        return values?.optJSONObject(0)
+    }
+
+    @Synchronized fun unread(expiryCheck: Boolean): Boolean =
+        absent.none { it } || (expiryCheck && !absent.all { it })
 }

@@ -1,64 +1,66 @@
 {
-  "version": "5.0.9758",
-  "baseline": "79c255779e63abe0baa2e0fa26440249ba0fdcfb",
+  "version": "5.0.9759",
+  "baseline": "c69e91dea4c27b3883ffea72d2fbfb65cb8f912c",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "The 2 % price band divided a quote by one plus its own impact even when the price had not risen, so a quote slightly under its decision read as a fall and an approved coin was refused. Measuring an unmoved or cheaper price as it is lets that coin reach its order. A buy stopped by the entry zone now names its reason.",
+  "hypothesis": "A delayed safety completion can replace a newer same-pool hard block. Resolve the write atomically and publish the selected report to the caller and waiters. On a dead blockhash, require a single explicit null per selected node before expiry. Explain a full-report outage independently from the actual mint decision.",
   "authority": {
-    "entry": "R170 amended: impact explains only a rise, so no price above the band becomes sendable. R180 adds the reason to the ticket and refuses exactly what it did. All other entry rules stand.",
-    "exit": "No exit rule changes.",
-    "accounting": "Unchanged."
+    "entry": "Existing holder, LP, pool, mode and freshness checks apply. A fresh hard veto survives an older or simultaneous benign completion. Discovery, onboard charts and ticket policy unchanged.",
+    "exit": "R236 applies to both signed sides. A missing status keeps ownership unresolved. No timeout, blockhash, floor, stop or retry limit change.",
+    "accounting": "No change to fill, journal or net cash authority. Receipt absence cannot create a fill. Diagnostics separate full-report health from summary and chain evidence."
   },
   "regression_risks": [
-    "A quote just under its decision is now sent and the coin may keep falling; name each one bought and its result.",
-    "The swap's own slippage cap and minimum proceeds still bind the fill."
+    "A retained block may delay a legitimate re-evaluation. Compare every displaced ticket and reason on device.",
+    "An unresponsive RPC can delay proof of expiry and a protective retry. Track each unfilled sale, later receipt, timing and open risk.",
+    "Atomic cache work and per-node state add bounded overhead. Measure contention and allocation under burst traffic."
   ],
   "metrics": {
     "discovery": {
-      "mechanism": "Unchanged from 5.0.9757.",
+      "mechanism": "No discovery, birth or chart read changes. Check for displaced work under contention.",
       "measure": "Count by mint the first observed print, unpriced assets and recovered tape with source times.",
       "acceptance": "Retain the same full mint, venue, birth and first timestamp. Compare capacity refusals, unknown and stale data, no fills and displacement.",
-      "missing": "The controlled comparison tests the mechanism. Matched device observations, executable quotes, all receipts and independent equity for the new release remain unproven."
+      "missing": "No matched device cohort for this change. Retain unanswered, late, unfilled and missing observations. Independent net equity and drawdown are unverified."
     },
     "buys": {
-      "mechanism": "An approved coin is no longer refused as moved by impact on a price that did not rise; every other gate stands.",
+      "mechanism": "A fresh veto survives delayed benign publication. Check actual refusals per mint instead of inferring them from a full-report outage.",
       "measure": "Follow each qualified offer through final verdict to confirmed buy and whole-lot receipt. Distinguish rejected, delayed and unfilled.",
       "acceptance": "Measure qualified offers, FDG, ticket and actual buy per lane and setup. Retain negative controls and vetoes. No change to seals.",
-      "missing": "The controlled comparison tests the mechanism. Matched device observations, executable quotes, all receipts and independent equity for the new release remain unproven."
+      "missing": "No matched device cohort for this change. Retain unanswered, late, unfilled and missing observations. Independent net equity and drawdown are unverified."
     },
     "decision_delay": {
-      "mechanism": "Unchanged from 5.0.9757.",
+      "mechanism": "Compare proof completion, wake and decision against the original heard time, including unresolved tickets.",
       "measure": "First heard to verdict, qualification, seal and all waits on original clocks.",
       "acceptance": "Measure first verdict and qualification with 5s and strict under 10s targets. Retain timed out, waiting, never and unknown clocks.",
-      "missing": "The controlled comparison tests the mechanism. Matched device observations, executable quotes, all receipts and independent equity for the new release remain unproven."
+      "missing": "No matched device cohort for this change. Retain unanswered, late, unfilled and missing observations. Independent net equity and drawdown are unverified."
     },
     "buy_delay": {
-      "mechanism": "Unchanged from 5.0.9757.",
+      "mechanism": "Partial replies keep expiry unresolved. Preserve send and confirmation clocks through all retries and assess both 5 s and strict under 10 s.",
       "measure": "Decision through call, every send and proof. Report five seconds and strictly under ten, retaining unknowns and timeouts.",
       "acceptance": "Keep each decision through first call, send, retries and confirmation including no-fill. Check 5s and strict under 10s.",
-      "missing": "The controlled comparison tests the mechanism. Matched device observations, executable quotes, all receipts and independent equity for the new release remain unproven."
+      "missing": "No matched device cohort for this change. Retain unanswered, late, unfilled and missing observations. Independent net equity and drawdown are unverified."
     },
     "speed": {
-      "mechanism": "Unchanged from 5.0.9757.",
+      "mechanism": "One atomic cache operation and one small per-read array. Measure GC and worker pressure during concurrent completions.",
       "measure": "Route reads, local conversion cost, queue delay and GC pauses per device window.",
       "acceptance": "Compare queue ages, provider wait, allocations, GC, CPU and restart under identical load. Keep all safety proof and refresh limits.",
-      "missing": "The controlled comparison tests the mechanism. Matched device observations, executable quotes, all receipts and independent equity for the new release remain unproven."
+      "missing": "No matched device cohort for this change. Retain unanswered, late, unfilled and missing observations. Independent net equity and drawdown are unverified."
     },
     "profit_capture": {
-      "mechanism": "Unchanged from 5.0.9757.",
+      "mechanism": "No floor change. Check whether withheld expiry delays a protective sale. Pair marks with dispatch, exact receipts and automated after-cost cash.",
       "measure": "Follow exact-size quote and partials through peak, floor, trigger, signature and applied proceeds, separating manual closes.",
       "acceptance": "Track fresh net quote, floor, trigger, dispatch, receipt and final cash. Separate automated, mixed, manual and paper, including adverse and missed examples.",
-      "missing": "The controlled comparison tests the mechanism. Matched device observations, executable quotes, all receipts and independent equity for the new release remain unproven."
+      "missing": "No matched device cohort for this change. Retain unanswered, late, unfilled and missing observations. Independent net equity and drawdown are unverified."
     },
     "net_equity": {
-      "mechanism": "Unchanged from 5.0.9757.",
+      "mechanism": "No account claim. Include delayed sales, open lots, costs and manual activity in the reconciliation.",
       "measure": "Reconcile all costs and transfers with open risk, drawdown, loss frequency and realized 25 to 200 percent and larger wins.",
       "acceptance": "Check all acquisition costs, proceeds and fees with transfers removed, inventory marked, peak drawdown, open risk, 25–200 percent and larger winners plus losses and frequency.",
-      "missing": "The controlled comparison tests the mechanism. Matched device observations, executable quotes, all receipts and independent equity for the new release remain unproven."
+      "missing": "No matched device cohort for this change. Retain unanswered, late, unfilled and missing observations. Independent net equity and drawdown are unverified."
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DecisionWindow9145.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TokenSafetyChecker.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TradePath9074.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/SolanaWallet.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -103,24 +105,28 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateChartTurnReservationTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727LatencyRepairsTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9757FeedHealthTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9758ApprovedCoinReachesTheRouteTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9758ApprovedCoinReachesTheRouteTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/DelayedPublicationTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/TradePath9759Test.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/SignatureReplies9759Test.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8330LastMileTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DecisionWindow9145.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9758ApprovedCoinReachesTheRouteTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9758ApprovedCoinReachesTheRouteTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TokenSafetyChecker.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/DelayedPublicationTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TradePath9074.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/TradePath9759Test.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/SolanaWallet.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/SignatureReplies9759Test.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "fb87b9a9a0312b14d7d3eccdc0c9f0462ef309e91bfbc74537bf6ee41a7eec1c",
+    "tested_change": "3d53a5e261d77ff4c336aa278322d6215f6a99419bb3a832d9e1fdc2b8a2de29",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "Hu7o93 (27 December 18:26, 5.0.9756): approved at 2.0174E-4, route price 2.0130E-4, 0.2 % cheaper, ended as PRICE_OUTSIDE_2PCT. The band divided the price by one plus the quote's impact although the price had not risen. This buy would not have made money: the coin traded between 2.16E-4 and 1.53E-4 over the next 17 minutes and ended lower. The other coins the band stopped in the saved reports (DoPhad, 7jz4gi, EbbzMs, 8UN2oS, 7Nd49L, Djaaob, HNsxvk, BR97qv) had moved 3 to 42 % and still stop. Aate9758ApprovedCoinReachesTheRouteTest.",
-    "5.0.9756's report counts 6 live buys stopped at the entry zone in 360 s, 5.0.9754's counts 7 in 278 s. None carried a reason, so a ticket ended as UNNAMED and the report does not say which coins they were.",
-    "The three-different-buyers read was tested for removal on coins proven past their first hour, and kept. Each coin approved on 27 December older than an hour and under $10k is read on its own chain trades at its approval, then followed from the next trade with a 15 % stop and a 20 % trail after +25 %, before costs. The read stopped two that rose, B7wekX +36 % (peak +88 %) and GMKbJJ +25 % (still open), and these that did not: A4tsbR -17 %, 5cYrC4 -16 %, DyZ2xa -16 %, DUMRVq -16 %, AteiPZ -16 %, V87jrq (08:04) -15 %, 8vr16d -8 %, BMvdYX -2 %, 2L6Zx6 -2 %, 55QRhw (07:47) +2 %. A public-trade replay does not prove what the phone held in its own buyer record at that second.",
-    "Looked at and left alone. (1) The falling-stage wait after approval (NO_RECLAIM, 52 of about 60 buy intents in 5.0.9756's report): by the stage recorded with each approval those are 5aXKxK, 2XBwY3 and 5qDY8A; 5aXKxK stood -10 % and 5qDY8A hit a 15 % stop, 2XBwY3 was not graded. (2) The spike wait of R220, 159 waits in the same report, followed from the first stop of each coin with trades on file: held back and fell, 5qDY8A -15 %, V87jrq -15 % twice, A4tsbR -17 %, DUMRVq -18 %, 6zAtX6 -19 %, 4FZcoZ -13 %, 75di7C -5 %; held back and rose, 2tCcEZ +21 % (still open) and A3SQvD +34 % (peak +70 %). Eight more stopped readings have no trades on file and are not graded."
+    "DelayedPublicationTest and Aate9755SafetyReadTest. Parent fails delayed and tied veto controls. Candidate passes 7 of 7, including unrelated pool, mode, invalid clocks and fresh replacements.",
+    "Offline signature responses with the production hedge. Parent misclassifies scalar, partial unavailable, partial malformed and partial timeout. Candidate matches 11 of 11 including full absence and positive receipts. SignatureReplies9759Test also checks duplicate slots and failed receipts.",
+    "TradePath9759Test. Full-report silence previously blamed every live wait. Require separate summary, chain and mint checks. No ticket decision follows from this message. These are controlled tests only."
   ]
 }
