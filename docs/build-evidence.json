@@ -1,62 +1,62 @@
 {
-  "version": "5.0.9775",
-  "baseline": "d2d16fa5efe925f99ab2abe47a4789588bf96d64",
+  "version": "5.0.9776",
+  "baseline": "cc5887da976e31dc725acd10e1066f026b0aa74c",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "5.0.9774's build stopped at ci/run_full_exit_refusal_9510.py, whose frozen sell-door hash still held 5.0.9771's ownership test; the check now pins 5.0.9773's owned-stop test once, in its exact place. App code is as 5.0.9774. No profit is claimed.",
+  "hypothesis": "5.0.9774's APK compile stopped at BotService.ownTradesDeny9774, which built each trade through the object's value (Unresolved reference: Trade9774). It now names OwnTradeWitness9774.Trade9774 in full. R248 behaves as written in 5.0.9774. No profit is claimed.",
   "authority": {
-    "entry": "No change from 5.0.9774.",
-    "exit": "No change from 5.0.9774.",
+    "entry": "No change from 5.0.9775.",
+    "exit": "No change from 5.0.9774's R248 as written: a catastrophe mark the coin's own fresh trades deny by 40 points or more waits for a mark that agrees.",
     "accounting": "No change."
   },
   "regression_risks": [
-    "None in the app: only a release check changed."
+    "None beyond 5.0.9774's R248: the change is the type name only."
   ],
   "metrics": {
     "discovery": {
-      "mechanism": "Unchanged from 5.0.9774.",
+      "mechanism": "Unchanged from 5.0.9775.",
       "measure": "Original first-heard, source, pool, executed tape additions, missing and coalesced by full mint.",
       "acceptance": "No missing input or invented label. Unchanged requests and bounded retry windows.",
       "missing": "No matched phone run, complete causal clocks, fills, open-risk ledger or independent account reconciliation. Preserve unknowns. Crypto: No matching phone run for this tree, complete under-ten-second clocks or reconciled whole-account after-cost result. Unfilled or unknown stages stay in scope."
     },
     "buys": {
-      "mechanism": "Unchanged from 5.0.9774.",
+      "mechanism": "Unchanged from 5.0.9775.",
       "measure": "By mint and original clock compare native qualified, FDG receipt, signed call and actual confirmed position.",
       "acceptance": "Same per-candidate verdict, original stamps, grade, execution and safety outcome.",
       "missing": "No matched phone run, complete causal clocks, fills, open-risk ledger or independent account reconciliation. Preserve unknowns. Crypto: No matching phone run for this tree, complete under-ten-second clocks or reconciled whole-account after-cost result. Unfilled or unknown stages stay in scope."
     },
     "decision_delay": {
-      "mechanism": "Unchanged from 5.0.9774.",
+      "mechanism": "Unchanged from 5.0.9775.",
       "measure": "First heard to first lane and qualified verdict including never answered. Measure 5 s and strict <10 s.",
       "acceptance": "No regression per paired episode. Preserve the 5 s measure, require every original clock under 10 s.",
       "missing": "No matched phone run, complete causal clocks, fills, open-risk ledger or independent account reconciliation. Preserve unknowns. Crypto: No matching phone run for this tree, complete under-ten-second clocks or reconciled whole-account after-cost result. Unfilled or unknown stages stay in scope."
     },
     "buy_delay": {
-      "mechanism": "Unchanged from 5.0.9774.",
+      "mechanism": "Unchanged from 5.0.9775.",
       "measure": "Decision to call, send and confirmation by attempt including unsigned, expired, retry and unknown.",
       "acceptance": "Check 5 s and strict under 10 s including unknown, refused, retried, late and unfilled attempts.",
       "missing": "No matched phone run, complete causal clocks, fills, open-risk ledger or independent account reconciliation. Preserve unknowns. Crypto: No matching phone run for this tree, complete under-ten-second clocks or reconciled whole-account after-cost result. Unfilled or unknown stages stay in scope."
     },
     "speed": {
-      "mechanism": "Unchanged from 5.0.9774.",
+      "mechanism": "Unchanged from 5.0.9775.",
       "measure": "Compare CPU, allocation, GC, native abort and restart by PID on identical journal and device.",
       "acceptance": "No added per-mint registry or slower comparable CPU, waits, processing or GC.",
       "missing": "No matched phone run, complete causal clocks, fills, open-risk ledger or independent account reconciliation. Preserve unknowns. A matching ART restart trace and device GC comparison are still required. PID 13847 was aborted at nice -8 for the compiler. Crypto: No matching phone run for this tree, complete under-ten-second clocks or reconciled whole-account after-cost result. Unfilled or unknown stages stay in scope."
     },
     "profit_capture": {
-      "mechanism": "Unchanged from 5.0.9774.",
+      "mechanism": "Unchanged from 5.0.9775.",
       "measure": "Trace fresh net quote, arm, raise, breach, unsent, signature and applied proceeds by lot.",
       "acceptance": "Unchanged per-lot cash, separate manual, mixed, incomplete, 25–200%, smaller, larger and losses.",
       "missing": "No matched phone run, complete causal clocks, fills, open-risk ledger or independent account reconciliation. Preserve unknowns. Crypto: No matching phone run for this tree, complete under-ten-second clocks or reconciled whole-account after-cost result. Unfilled or unknown stages stay in scope."
     },
     "net_equity": {
-      "mechanism": "Unchanged from 5.0.9774.",
+      "mechanism": "Unchanged from 5.0.9775.",
       "measure": "Reconcile after-cost start and end equity with open positions, transfers, frequency and drawdown.",
       "acceptance": "No reduced net equity or increased drawdown on an equal transfer-adjusted account window.",
       "missing": "No matched phone run, complete causal clocks, fills, open-risk ledger or independent account reconciliation. Preserve unknowns. Crypto: No matching phone run for this tree, complete under-ten-second clocks or reconciled whole-account after-cost result. Unfilled or unknown stages stay in scope."
     }
   },
   "sources": [
-    "ci/run_full_exit_refusal_9510.py"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -162,16 +162,18 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9774OwnTradesDenyCrashTest.kt"
   ],
   "non_regression": {
-    "coverage": {},
+    "coverage": {
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9774OwnTradesDenyCrashTest.kt"
+    },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "4793fc40b43e89ba7b032985cb2357966551f3ac5503672cc1b8ea8c56083a10",
+    "tested_change": "82e3d949a8b69333491be4e4cf07bf50ffb144a60cb1ea028f1c2241ae35efdc",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "FT 3iJ4r3mUTdQhBXyoRg3zZfiTyEBhJyVGRwDGQUx91oFS: the 5.0.9773 owned-stop line (R245) is the one change the sell-door check now allows; the check's other frozen order is unchanged.",
-    "No phone run of 5.0.9775 exists. No profit is claimed."
+    "Bg91dS Bg91dSnAKfF2hokTMZrChb5APabrzTmLRGpGeEd1zMP2 (MOONSHOT, 5.0.9771 report rows): sold on TICK_CATASTROPHIC_CONFIRMED_-99PCT at +7.15 % of cash; R248 holds it, and now compiles.",
+    "No phone run of 5.0.9776 exists. No profit is claimed."
   ]
 }

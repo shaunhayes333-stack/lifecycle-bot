@@ -12317,3 +12317,7 @@ Bg91dS (Bg91dSnAKfF2hokTMZrChb5APabrzTmLRGpGeEd1zMP2, MOONSHOT, live, 27 Dec 19:
 ## 5.0.9775. The sell-door release check follows 5.0.9773's owned-stop test
 
 5.0.9774's APK build stopped at `ci/run_full_exit_refusal_9510.py`. That check freezes the order inside `Executor.requestSellCore7948` by hash and lists each intended change once; it still held 5.0.9771's `CoinExit9452.ownReason9452(reason)` line. The check now pins the 5.0.9773 line (`CoinExit9452.stopOwned9773`, R245) once in its exact place and maps it back, so every other line and its order stay frozen. App code is as 5.0.9774. The whole cortex suite (`ci/cortex-jvm/run.sh`) passes here on this tree.
+
+## 5.0.9776. BotService builds again: the own-trades witness names its trade type in full
+
+5.0.9774's APK compile stopped at `BotService.ownTradesDeny9774`: it built each trade as `w.Trade9774(...)` through the object's value, which Kotlin does not resolve (Unresolved reference: Trade9774, BotService.kt:35270). It now names `com.lifecyclebot.engine.sell.OwnTradeWitness9774.Trade9774` in full. Behaviour is R248 as written in 5.0.9774 (Bg91dS); nothing else changes. 5.0.9775's release-check fix stays.
