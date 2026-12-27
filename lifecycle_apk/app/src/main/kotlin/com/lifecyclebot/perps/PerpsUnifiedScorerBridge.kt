@@ -74,6 +74,13 @@ object PerpsUnifiedScorerBridge {
     )
     private val openEntries = ConcurrentHashMap<String, EntrySnapshot>()
 
+    internal fun cryptoOwner9773(positionId: String, paper: Boolean): String =
+        "CryptoAlt:${if (paper) "PAPER" else "LIVE"}:$positionId"
+
+    // CryptoAltTrader already owns CryptoBrain and the mode-aware ALT close.
+    // The generic Education sub-trader fallback classifies CryptoAlt as MEME.
+    internal fun cryptoOwnsOutcome9773(source: String): Boolean = source.equals("CryptoAlt", true)
+
     private val defaultCtx: TradingContext by lazy {
         TradingContext(
             config = TradingConfigV3(),
@@ -289,7 +296,7 @@ object PerpsUnifiedScorerBridge {
             traderSource = source,
         )
         // V5.9.170 — feed entry reason straight into universal firehose.
-        if (entryReason.isNotBlank()) {
+        if (entryReason.isNotBlank() && !cryptoOwnsOutcome9773(source)) {
             try {
                 EducationSubLayerAI.recordEntryReason(
                     mint = key,
@@ -325,6 +332,9 @@ object PerpsUnifiedScorerBridge {
     ) {
         val key = canonicalAssetId6493?.takeIf { it.isNotBlank() } ?: makeMintKey(assetClass, symbol)
         val snap = openEntries.remove(entryOwnerKeyA11 ?: key) ?: return
+        // Retire this exact snapshot, including scratch and paper closes, without
+        // creating a second outcome that lacks position, proof and mode.
+        if (cryptoOwnsOutcome9773(snap.traderSource)) return
         try {
             val holdMin = ((System.currentTimeMillis() - snap.timestamp) / 60_000.0)
                 .coerceIn(0.0, 10080.0)  // guard against restored/stale entries

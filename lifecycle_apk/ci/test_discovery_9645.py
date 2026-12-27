@@ -137,14 +137,52 @@ def run(deps, wd, parent):
  object LaunchFacts8840 {fun needsCreateRecovery9310(m:String)=false;fun recoveredCreate9289(m:String,c:String,s:String,t:Long){}}
  object ChainConfirm8950 {fun rerun8957(m:String,t:Long,g:Long){}}
  object StoredBirth8418 {fun statusLine8418()=""}
- object CanonicalTokenBirthTime7440 {fun statusLine9515()=""}   // V5.0.9712: the 5.0.9572 hydrator's status line names the birth owner; the parent never did
+ object CanonicalTokenBirthTime7440 {
+     fun statusLine9515()=""
+     var ageMs: Long? = null
+     fun launchAgeMs7767(ts:com.lifecyclebot.data.TokenState,nowMs:Long):Long? = ageMs
+ }
  object AdmissionBirth8144 {var published=0;fun existenceFloorMs8417(m:String):Long?=null;fun epochMs8144(t:Long)=t;fun notePumpCoinRecord8144(m:String,t:Long){};fun noteHistoryFloor8144(m:String,t:Long){};fun noteOldestSignature8144(m:String,t:Long){published++}}
  object MarketEvidence8346 {fun noteWalkSkippedKnown8346(){}}
  object LaunchBirth8169 {class Birth(val birthMs:Long);fun launchBirth8169(m:String,t:Long):Birth?=null}
  object InputLanded9411 {const val BIRTH_9411="b";fun landed9411(m:String,k:String){}}
- object ChartDirection9607 {fun launchHour9744(ts:com.lifecyclebot.data.TokenState,t:Long)=false}   // V5.0.9773: signing asks a launch's buyers only in its launch hour
- object ChartTurn9727 {fun refused(m:String,r:String?,t:Long){}}   // V5.0.9773: a launch waiting for its buyers is parked for them
  ''' + 'object TokenFacts {\n' + truth('TokenFacts', '    fun poolVaultUnderActiveCurve9628(source:', '    private const val CURVE_OWNS_DEPTH_MAX_AGE_MS_9628') + '}\nobject OnChainDepth8038 {\n' + truth('OnChainDepth8038', '    data class Read(', '    private val vaultsOf') + '}\n')
+    if not parent:
+        # The 9773 signing check reads the launch clock and schedules a wake.
+        # Compile the real age predicate. Only birth input and the downstream
+        # notification sink are fixtures. The buyer tape is production code.
+        K('LaunchClock9774.kt', '''package com.lifecyclebot.engine.truth
+ import com.lifecyclebot.data.TokenState
+ object ChartTurn9727 {
+     var wake: Triple<String,String?,Long>? = null
+     fun refused(mint:String, reason:String?, nowMs:Long) { wake=Triple(mint,reason,nowMs) }
+ }
+ object ChartDirection9607 {
+ ''' + truth('ChartDirection9607','    private const val LAUNCH_HOUR_MS_9744','\n') + '\n'
+     + truth('ChartDirection9607','    internal fun launchHour9744(ts:', '\n    /**') + '''
+ }
+ class LaunchClockTest9774 {
+     @org.junit.Test fun theSigningGateReadsTheClockAndWakesOnlyTheWaitingCoin() {
+         val ts=TokenState("DiscoveryClock9774pump",lastMcap=4097.0)
+         val now=1800000000000L
+         try {
+             for(age in listOf(null,-1L,3600001L,3600000L,1L)) {
+                 CanonicalTokenBirthTime7440.ageMs=age
+                 ChartTurn9727.wake=null
+                 val why=EntryZone9627.beforeSigning(ts,now)
+                 if (age != null && age in 0L..3600000L) {
+                     check(why=="ENTRY_ZONE_BUYER_EVIDENCE_UNAVAILABLE")
+                     check(ChartTurn9727.wake==Triple(ts.mint,why,now))
+                 } else check(why==null && ChartTurn9727.wake==null)
+                 check(EntryZone9627.beforeSigning(ts.copy(lastMcap=1500.0),now)=="ENTRY_ZONE_PUMP_LAUNCH_BELOW_FLOOR_9673")
+             }
+         } finally {
+             CanonicalTokenBirthTime7440.ageMs=null
+             ChartTurn9727.wake=null
+         }
+     }
+ }
+ ''')
     K('Diagnostics.kt','''package com.lifecyclebot.engine.truth
  object CoinGrades9286 {
      fun decision(mint: String, lane: String, setup: String, mode: String,
@@ -198,7 +236,7 @@ def run(deps, wd, parent):
         *([str(test / (n + ".kt")) for n in tests] if not parent else []),
     ], check=True)
     for names in [["com.lifecyclebot.engine.PairKt"]] + (
-        [["org.junit.runner.JUnitCore", *["com.lifecyclebot.engine." + n for n in tests]]] if not parent else []
+        [["org.junit.runner.JUnitCore", "com.lifecyclebot.engine.truth.LaunchClockTest9774", *["com.lifecyclebot.engine." + n for n in tests]]] if not parent else []
     ):
         result = sp.run(["java", "-cp", str(wd / "run.jar") + os.pathsep + cp, *names],
                         cwd=app, text=True, stdout=sp.PIPE)

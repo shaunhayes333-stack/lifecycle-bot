@@ -755,7 +755,8 @@ object CanonicalPaperTransaction6486 {
         val incomingMode6605 = "paper"
         val duplicateOpenSameMode6605 = try {
             CanonicalPositionAuthority6441.openPositions().any { p ->
-                p.mint == mint && p.mode.equals(incomingMode6605, ignoreCase = true)
+                p.mode.equals(incomingMode6605, ignoreCase = true) &&
+                    com.lifecyclebot.perps.CryptoMintOccupancy9769.samePaperAsset(p.mint, p.assetClass, mint, assetClass)
             }
         } catch (_: Throwable) { false }
         if (duplicateOpenSameMode6605) {

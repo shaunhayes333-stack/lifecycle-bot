@@ -139,7 +139,8 @@ object UniversalBridgeEngine {
             val tokens = wallet.getTokenAccountsWithDecimalsBounded()
             tokens.forEach { (mint, tokenAmount) ->
                 val amount = tokenAmount.uiDoubleForDisplay()
-                if (tokenAmount.raw.signum() > 0) {
+                // An SPL wSOL account cannot replace the fee payer's native balance.
+                if (mint != SOL_MINT && tokenAmount.raw.signum() > 0) {
                     balances[mint] = amount
                     // Get USD value from known prices or Jupiter quote
                     val usdVal = estimateUsdValue(mint, amount)
@@ -227,7 +228,7 @@ object UniversalBridgeEngine {
 
         ErrorLogger.info(TAG, "🌉 Bridging ${mintLabel(sourceMint)} → USDC | \$${"%.2f".format(sizeUsd)} | ${sourceAmount.fmt(6)} ${mintLabel(sourceMint)}")
 
-        val txSig = executeJupiterSwap(
+        val swap = executeJupiterSwapMeasured7673(
             wallet        = wallet,
             inputMint     = sourceMint,
             outputMint    = USDC_MINT,
@@ -235,12 +236,13 @@ object UniversalBridgeEngine {
             slippageBps   = 150,
         )
 
-        if (txSig == null) {
+        if (swap == null) {
             bridgesFailed.incrementAndGet()
             return@withContext BridgeResult(false, sourceMint, USDC_MINT, 0, 0.0, null, "Jupiter swap failed")
         }
 
-        val fill6486 = verifyTargetDelta6486(wallet, USDC_MINT, txSig, sourceMint, sourceAmountRaw)
+        val txSig = swap.signature
+        val fill6486 = verifyTargetDelta6486(wallet, USDC_MINT, txSig, sourceMint, sourceAmountRaw, swap.senderTipLamports)
             ?: run {
                 bridgesFailed.incrementAndGet()
                 return@withContext BridgeResult(false, sourceMint, USDC_MINT, 0, 0.0, txSig,
@@ -256,16 +258,18 @@ object UniversalBridgeEngine {
 
     private fun verifyTargetDelta6486(
         wallet: SolanaWallet, targetMint: String, signature: String, sourceMint: String, sourceRaw: Long,
-    ): VerifiedDelta6486? = confirmedFill9764(wallet, signature, targetMint, sourceMint, sourceRaw)?.let {
+        senderTipLamports: Long = 0L,
+    ): VerifiedDelta6486? = confirmedFill9764(wallet, signature, targetMint, sourceMint, sourceRaw, senderTipLamports)?.let {
         VerifiedDelta6486(it.raw, it.ui, it.decimals, CryptoBridgeReceipt9764.TARGET_PROOF)
     }
 
     // Bounded, parallel RPC read, no fixed sleeps. A missing receipt is pending.
     // Never infer a fill or ownership of intermediate funds from unrelated wallet inventory.
-    private fun confirmedFill9764(wallet: SolanaWallet, signature: String, target: String, source: String, raw: Long) =
+    private fun confirmedFill9764(wallet: SolanaWallet, signature: String, target: String, source: String, raw: Long,
+                                  senderTipLamports: Long) =
         try {
             CryptoBridgeReceipt9764.buy(wallet.confirmedTransaction9742(signature), wallet.publicKeyB58, signature,
-                target, source, raw, SOL_MINT)?.also { WalletAccountCache.bustNow() }
+                target, source, raw, SOL_MINT, senderTipLamports)?.also { WalletAccountCache.bustNow() }
         } catch (_: Exception) { null }
 
     /** A single atomic swap. Explicit SOL tickets skip automatic wallet source selection. */
@@ -278,22 +282,26 @@ object UniversalBridgeEngine {
         cryptoBuyImpactLimit8870: Double? = null,
         spotTicketSol9764: Double? = null,
         allowSpot9764: (() -> Boolean)? = null,
+        currentCrypto9773: ((String) -> Boolean)? = null,
     ): BridgeResult = withContext(Dispatchers.IO) {
 
         if (!sizeUsd.isFinite() || sizeUsd <= 0.0) return@withContext BridgeResult(
             false, sourceMint.orEmpty(), targetMint, 0, 0.0, null, "Invalid order size")
+        if (cryptoBuyImpactLimit8870 != null && (sourceMint != SOL_MINT || targetMint == SOL_MINT ||
+                spotTicketSol9764 != null || prevalidatedQuote7444 == null))
+            return@withContext BridgeResult(false, sourceMint.orEmpty(), targetMint, 0, 0.0, null, "Missing exact SOL order")
         val src = sourceMint ?: run {
             val capacity = scanWalletCapacity(wallet)
             // The ticket must fit entirely in one source. A small stable balance
             // never trims an order, and SOL must still cover rent and fees.
             val availableSol = capacity.allBalances[SOL_MINT] ?: 0.0
             if (spotTicketSol9764 != null && (!spotTicketSol9764.isFinite() || spotTicketSol9764 <= 0.0 ||
-                    availableSol < 0.012)) return@withContext BridgeResult(
+                    !availableSol.isFinite() || availableSol < 0.012)) return@withContext BridgeResult(
                 false, "", targetMint, 0, 0.0, null, "Missing spot ticket or SOL reserve")
             val sources = if (spotTicketSol9764 == null) SOURCE_PRIORITY else listOf(USDC_MINT, USDT_MINT, SOL_MINT)
             sources.firstOrNull {
                 it != targetMint && if (it == SOL_MINT && spotTicketSol9764 != null)
-                    availableSol - 0.012 >= spotTicketSol9764 else (capacity.allUsdValues[it] ?: 0.0) >= sizeUsd
+                    AtomicSpotRoute9774.funded(availableSol, (spotTicketSol9764 * 1e9).toLong(), 0.012) else (capacity.allUsdValues[it] ?: 0.0) >= sizeUsd
             }
                 ?: return@withContext BridgeResult(false, "", targetMint, 0, 0.0, null, "No single source covers full order")
         }
@@ -323,7 +331,7 @@ object UniversalBridgeEngine {
         }
 
         // Step 3: if target == USDC, single hop source → USDC
-        if (targetMint == USDC_MINT && cryptoBuyImpactLimit8870 == null) {
+        if (targetMint == USDC_MINT && cryptoBuyImpactLimit8870 == null && spotTicketSol9764 == null) {
             return@withContext bridgeToUsdc(wallet, src, sizeUsd)
         }
 
@@ -359,10 +367,12 @@ object UniversalBridgeEngine {
         val proven7444 = prevalidatedQuote7444?.takeIf {
             it.inputMint == src && it.outputMint == targetMint && it.inAmount > 0L
         }
-        val sourceAmountRaw: Long = proven7444?.inAmount ?: if (src == USDC_MINT) {
-            val row = try { wallet.getTokenAccountsWithDecimalsBounded()[USDC_MINT] } catch (_: Exception) { null }
+        if (cryptoBuyImpactLimit8870 != null && proven7444 == null)
+            return@withContext BridgeResult(false, src, targetMint, 0, 0.0, null, "Missing exact SOL order")
+        val sourceAmountRaw: Long = proven7444?.inAmount ?: if (src == USDC_MINT || src == USDT_MINT) {
+            val row = try { wallet.getTokenAccountsWithDecimalsBounded()[src] } catch (_: Exception) { null }
             CryptoBridgeReceipt9764.fullUsdcRaw(sizeUsd, row?.raw, row?.decimals)
-                ?: return@withContext BridgeResult(false, src, targetMint, 0, 0.0, null, "Full USDC balance unproved")
+                ?: return@withContext BridgeResult(false, src, targetMint, 0, 0.0, null, "Full stablecoin balance unproved")
         } else if (src == SOL_MINT) {
             ((spotTicketSol9764 ?: sourceAmount) * 1_000_000_000L).toLong()
         } else {
@@ -387,8 +397,9 @@ object UniversalBridgeEngine {
             slippageBps = if (src == USDC_MINT) 150 else 200,
             prevalidatedQuote7444 = proven7444,
             cryptoBuyImpactLimit8870 = cryptoBuyImpactLimit8870,
-            spotBuy9764 = spotTicketSol9764 != null,
+            spotTicketSol9764 = spotTicketSol9764,
             allowSpot9764 = allowSpot9764,
+            currentCrypto9773 = currentCrypto9773,
         ) ?: run {
             bridgesFailed.incrementAndGet()
             com.lifecyclebot.engine.execution.ExecutionStatusRegistry.stamp(
@@ -405,7 +416,7 @@ object UniversalBridgeEngine {
         }
         val txSig = swap7673.signature
 
-        val fill9764 = confirmedFill9764(wallet, txSig, targetMint, src, sourceAmountRaw)
+        val fill9764 = confirmedFill9764(wallet, txSig, targetMint, src, sourceAmountRaw, swap7673.senderTipLamports)
             ?: run {
                 com.lifecyclebot.engine.execution.ExecutionStatusRegistry.stamp(
                     targetMint, com.lifecyclebot.engine.execution.ExecutionStatus.BROADCAST)
@@ -501,7 +512,23 @@ object UniversalBridgeEngine {
     internal data class JupiterSwapMeasurement7673(
         val signature: String,
         val expectedOutRaw: Long,
+        val senderTipLamports: Long = 0L,
     )
+
+    /** Last asynchronous read before the final signer, authority and age checks. A timeout
+     * is an unsigned hold. The bounded read bypasses the 1.5 s planning balance cache. */
+    internal fun requireSpotReserve9774(wallet: SolanaWallet, principalLamports: Long, markets: Boolean = false) {
+        val response = try {
+            val params = org.json.JSONArray().put(wallet.publicKeyB58)
+                .put(org.json.JSONObject().put("commitment", "confirmed"))
+            wallet.boundedTradeRead9292("getBalance", params, 1_500L)
+        } catch (ce: java.util.concurrent.CancellationException) { throw ce }
+          catch (_: Exception) { null }
+        val live = com.lifecyclebot.engine.truth.LiveSpendReserveAuthority7255.RESERVE_SOL
+        val reserve = if (markets) maxOf(0.012, live) else live
+        if (!AtomicSpotRoute9774.coversSpend(response, principalLamports, reserve))
+            throw CryptoLiveQuoteBoundary8870.Wait("SPOT_NATIVE_RESERVE_UNPROVEN_9774")
+    }
 
     /**
      * V5.0.7673 — execute and retain the exact quote that built the submitted tx.
@@ -516,8 +543,9 @@ object UniversalBridgeEngine {
         slippageBps: Int,
         prevalidatedQuote7444: com.lifecyclebot.network.SwapQuote? = null,
         cryptoBuyImpactLimit8870: Double? = null,
-        spotBuy9764: Boolean = false,
+        spotTicketSol9764: Double? = null,
         allowSpot9764: (() -> Boolean)? = null,
+        currentCrypto9773: ((String) -> Boolean)? = null,
     ): JupiterSwapMeasurement7673? = withContext(Dispatchers.IO) {
         // V5.0.7326 — the crypto / markets swap now runs the meme pipeline:
         // execution scope (our own backoff can't refuse it), a BINDING quote
@@ -527,7 +555,12 @@ object UniversalBridgeEngine {
         // at build time and sent with no Sender, no Jito.
         com.lifecyclebot.network.ExitHttpScope7314.run {
             if (cryptoBuyImpactLimit8870 != null) return@run executeCryptoBuySwap8870(
-                wallet, inputMint, outputMint, amountRaw, slippageBps, prevalidatedQuote7444, cryptoBuyImpactLimit8870)
+                wallet, inputMint, outputMint, amountRaw, slippageBps, prevalidatedQuote7444, cryptoBuyImpactLimit8870,
+                currentCrypto9773)
+            val spotBuy9764 = spotTicketSol9764 != null
+            val ticketLamports = ((spotTicketSol9764 ?: 0.0) * 1_000_000_000.0).toLong()
+            if (spotBuy9764 && (ticketLamports <= 0L || (inputMint == SOL_MINT && ticketLamports != amountRaw)))
+                return@withContext null
             var supplied7444 = prevalidatedQuote7444?.takeIf {
                 it.inputMint == inputMint && it.outputMint == outputMint &&
                     it.inAmount == amountRaw && it.outAmount > 0L
@@ -535,14 +568,19 @@ object UniversalBridgeEngine {
             for (attempt7444 in 0..1) {
                 var signing9764 = false
                 try {
-                    val quote = supplied7444 ?: jupiter.getQuoteWithTaker(
+                    fun primary() = jupiter.getQuoteWithTaker(
                         inputMint  = inputMint,
                         outputMint = outputMint,
                         amountRaw  = amountRaw,
                         slippageBps= slippageBps,
                         taker      = wallet.publicKeyB58,
                     )
+                    val quote = supplied7444 ?: if (spotBuy9764)
+                        jupiter.spotQuote9774(inputMint, outputMint, amountRaw, slippageBps, 5.0, ::primary)
+                    else primary()
                     if (!CryptoBridgeReceipt9764.exactQuote(quote.raw, inputMint, outputMint, amountRaw, quote.outAmount)) return@withContext null
+                    if (spotBuy9764 && !AtomicSpotRoute9774.exact(quote, inputMint, outputMint, amountRaw, slippageBps))
+                        return@withContext null
                     if (quote.outAmount <= 0) {
                         ErrorLogger.warn(TAG, "Quote returned 0 output for ${mintLabel(inputMint)} → ${mintLabel(outputMint)}")
                         return@withContext null
@@ -555,6 +593,8 @@ object UniversalBridgeEngine {
                         try { PipelineHealthCollector.labelInc("CRYPTO_PROVEN_QUOTE_REUSED_7444") } catch (_: Throwable) {}
                     }
 
+                    if (spotBuy9764) com.lifecyclebot.engine.truth.SellProof9115.start9115(
+                        "markets:$outputMint:${quote.outAmount}", quote.outAmount, { raw -> cryptoExitQuote9764(outputMint, raw) })
                     val txResult = jupiter.buildSwapTx(quote, wallet.publicKeyB58, senderTipLamports = SENDER_TIP_LAMPORTS_7326)
                     if (txResult.txBase64.isEmpty()) {
                         ErrorLogger.warn(TAG, "Empty swap tx for bridge")
@@ -570,6 +610,15 @@ object UniversalBridgeEngine {
                     if (!CryptoBridgeReceipt9764.exactQuote(execution.raw, inputMint, outputMint, amountRaw, execution.outAmount) ||
                         !execution.priceImpactPct.isFinite() || execution.priceImpactPct > 5.0) return@withContext null
                     if (spotBuy9764) {
+                        if (!AtomicSpotRoute9774.exact(execution, inputMint, outputMint, amountRaw, slippageBps))
+                            return@withContext null
+                        val reverse = com.lifecyclebot.engine.truth.SellProof9115.takeOrQuote9738(
+                            "markets:$outputMint:${execution.outAmount}", execution.outAmount,
+                            { raw -> cryptoExitQuote9764(outputMint, raw) })
+                        // Spot closes to native SOL, including a Markets ticket funded by six-decimal stables.
+                        if (BuyRouteSafety8522.sellableRawRefusal9773(ticketLamports, execution.outAmount, reverse.outAmount) != null)
+                            return@withContext null
+                        requireSpotReserve9774(wallet, if (inputMint == SOL_MINT) amountRaw else 0L, markets = true)
                         if (allowSpot9764?.invoke() == false) return@withContext null
                         if (WalletManager.getWallet()?.publicKeyB58 != wallet.publicKeyB58 ||
                             !BuyRouteSafety8522.quoteFresh8522(execution.receivedAtMs8521, System.currentTimeMillis()) ||
@@ -596,7 +645,7 @@ object UniversalBridgeEngine {
                         e.signature
                     }
                     return@withContext sig7673?.takeIf { it.isNotBlank() }?.let {
-                        JupiterSwapMeasurement7673(it, execution.outAmount)
+                        JupiterSwapMeasurement7673(it, execution.outAmount, txResult.senderTipLamports)
                     }
                 } catch (e: Exception) {
                     if (!signing9764 && attempt7444 == 0 && e.message?.contains("422") == true) {
@@ -617,8 +666,13 @@ object UniversalBridgeEngine {
     private fun cryptoExitQuote9764(mint: String, raw: Long): com.lifecyclebot.network.SwapQuote {
         val budget = com.lifecyclebot.network.ExitQuoteBudget7863.begin(budgetMs = 2_000L)
         try {
-            return com.lifecyclebot.network.ExitHttpScope7314.run { jupiter.getQuote(mint, SOL_MINT, raw, 1_500) }.also {
-                require(CryptoBridgeReceipt9764.exactQuote(it.raw, mint, SOL_MINT, raw, it.outAmount))
+            return com.lifecyclebot.network.ExitHttpScope7314.run {
+                jupiter.spotQuote9774(mint, SOL_MINT, raw, 1_500, 3.0) {
+                    jupiter.getQuote(mint, SOL_MINT, raw, 1_500)
+                }
+            }.also {
+                require(AtomicSpotRoute9774.exact(it, mint, SOL_MINT, raw, 2_500))
+                require(it.priceImpactPct in 0.0..3.0) { "Spot exit impact exceeds the close route limit" }
             }
         } finally { budget.close() }
     }
@@ -627,14 +681,19 @@ object UniversalBridgeEngine {
     private fun executeCryptoBuySwap8870(
         wallet: SolanaWallet, inputMint: String, outputMint: String, amountRaw: Long, slippageBps: Int,
         initialQuote: com.lifecyclebot.network.SwapQuote?, impactLimit: Double,
+        currentCrypto9773: ((String) -> Boolean)?,
     ): JupiterSwapMeasurement7673? = CryptoLiveQuoteBoundary8870.execute(
         request = CryptoLiveQuoteBoundary8870.Request(inputMint, outputMint, amountRaw, impactLimit),
         initialQuote = initialQuote,
-        fetchQuote = { jupiter.getQuoteWithTaker(inputMint, outputMint, amountRaw, slippageBps, wallet.publicKeyB58) },
+        fetchQuote = {
+            jupiter.spotQuote9774(inputMint, outputMint, amountRaw, slippageBps, impactLimit) {
+                jupiter.getQuoteWithTaker(inputMint, outputMint, amountRaw, slippageBps, wallet.publicKeyB58)
+            }
+        },
         observe = { q -> CryptoLiveQuoteBoundary8870.Observation(q.inputMint, q.outputMint, q.inAmount,
             q.outAmount, q.receivedAtMs8521, q.priceImpactPct) },
         build = { q ->
-            require(CryptoBridgeReceipt9764.exactQuote(q.raw, inputMint, outputMint, amountRaw, q.outAmount)) {
+            require(AtomicSpotRoute9774.exact(q, inputMint, outputMint, amountRaw, slippageBps)) {
                 "CRYPTO_QUOTE_PROVIDER_MISMATCH_9764"
             }
             com.lifecyclebot.engine.truth.SellProof9115.start9115("crypto:$outputMint:${q.outAmount}", q.outAmount,
@@ -646,7 +705,7 @@ object UniversalBridgeEngine {
         builtQuote = { built, _ -> built.executionQuote8521
             ?: throw CryptoLiveQuoteBoundary8870.Wait("BUILT_QUOTE_UNPROVEN") },
         send = { built, quote ->
-            require(CryptoBridgeReceipt9764.exactQuote(quote.raw, inputMint, outputMint, amountRaw, quote.outAmount)) {
+            require(AtomicSpotRoute9774.exact(quote, inputMint, outputMint, amountRaw, slippageBps)) {
                 "CRYPTO_BUILT_PROVIDER_MISMATCH_9764"
             }
             val reverse = try {
@@ -654,6 +713,7 @@ object UniversalBridgeEngine {
                     quote.outAmount, { raw -> cryptoExitQuote9764(outputMint, raw) })
             } catch (ce: java.util.concurrent.CancellationException) { throw ce } catch (_: Exception) { null }
             BuyRouteSafety8522.sellableRefusal8736(quote, reverse)?.let { throw CryptoLiveQuoteBoundary8870.Wait(it.first) }
+            requireSpotReserve9774(wallet, amountRaw)
             if (!BuyRouteSafety8522.quoteFresh8522(quote.receivedAtMs8521, System.currentTimeMillis()))
                 throw CryptoLiveQuoteBoundary8870.Wait("CRYPTO_BUY_EXPIRED_AFTER_SELL_PROOF_9764")
             com.lifecyclebot.perps.CryptoAltTrader.liveEntryRefusal9764()?.let { throw CryptoLiveQuoteBoundary8870.Wait(it) }
@@ -664,6 +724,7 @@ object UniversalBridgeEngine {
             try { PipelineHealthCollector.labelInc(
                 if (built.senderCompatible) "BRIDGE_SWAP_SENDER_ENVELOPE_7326" else "BRIDGE_SWAP_NO_SENDER_ENVELOPE_7326")
             } catch (_: Throwable) {}
+            CryptoLiveQuoteBoundary8870.requireCurrent9773(outputMint, currentCrypto9773)
             val signature = try {
                 com.lifecyclebot.network.SignedTxLedger8085.intend(
                     com.lifecyclebot.network.SignedTxLedger8085.Intent(outputMint, "BUY", route = "CU_JUPITER"))
@@ -676,7 +737,9 @@ object UniversalBridgeEngine {
                 try { PipelineHealthCollector.labelInc("TX_SUBMIT_OUTCOME_UNKNOWN_ADOPTED_BRIDGE_SWAP_8085") } catch (_: Throwable) {}
                 pending.signature
             }
-            signature?.takeIf { it.isNotBlank() }?.let { JupiterSwapMeasurement7673(it, quote.outAmount) }
+            signature?.takeIf { it.isNotBlank() }?.let {
+                JupiterSwapMeasurement7673(it, quote.outAmount).copy(senderTipLamports = built.senderTipLamports)
+            }
         },
         onRefresh = { try { PipelineHealthCollector.labelInc("CRYPTO_UNSIGNED_QUOTE_REFRESH_8870") } catch (_: Throwable) {} },
     )

@@ -39,5 +39,9 @@ class Aate9774OwnTradesDenyCrashTest {
         val bot = File("src/main/kotlin/com/lifecyclebot/engine/BotService.kt").readText()
         val fn = bot.substringAfter("private fun catastropheContradicted7289(").substringBefore("private fun ownTradesDeny9774(")
         assertTrue(fn.contains("ownTradesDeny9774(ts, currentMark.price, now9311)"))
+        val witness = bot.substringAfter("private fun ownTradesDeny9774(").substringBefore("private fun dispatchProtectiveExit7176(")
+        assertTrue(witness.contains(".filter { !it.priceOnly }"))
+        assertTrue(witness.contains("OwnTradeWitness9774.Trade9774(it.atMs, it.priceSol)"))
+        assertTrue(witness.contains("w.ownMovePct9774(trades, entryMs, nowMs)"))
     }
 }

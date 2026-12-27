@@ -34,6 +34,7 @@ object PortfolioHeatAI {
         val sizeSol: Double,
         val leverage: Double,
         val narrative: String?,     // Theme grouping
+        val paper9773: Boolean?,
         val correlationGroup: String // Beta grouping: "SOL_BETA", "BTC_BETA", "TECH_BETA", etc.
     )
 
@@ -54,11 +55,15 @@ object PortfolioHeatAI {
     // POSITION TRACKING
     // ═══════════════════════════════════════════════════════════════════════
 
-    fun addPosition(id: String, symbol: String, market: String, sector: String, direction: String, sizeSol: Double, leverage: Double, narrative: String? = null) {
+    init {
+        com.lifecyclebot.engine.RuntimeModeAuthority.onHeatBookChanged9773 = { recalculate() }
+    }
+
+    fun addPosition(id: String, symbol: String, market: String, sector: String, direction: String, sizeSol: Double, leverage: Double, narrative: String? = null, paper9773: Boolean? = null) {
         activePositions[id] = PositionExposure(
             id = id, symbol = symbol, market = market, sector = sector,
             direction = direction, sizeSol = sizeSol, leverage = leverage,
-            narrative = narrative,
+            narrative = narrative, paper9773 = paper9773,
             // V5.0.6853 §EVERY_MEME_LANDED_IN_ONE_BUCKET — the fallback was
             // "${market}_OTHER", and every spot entry registers with market="MEME"
             // and a symbol that is never in CORRELATION_GROUPS. So the entire meme
@@ -68,8 +73,8 @@ object PortfolioHeatAI {
             // The sector carried by the caller IS the lane/layer (QUALITY, MOONSHOT,
             // SHITCOIN, …), and positions sharing a lane genuinely are one bet, so
             // use it as the correlation group when the symbol is not a known beta.
-            correlationGroup = CORRELATION_GROUPS[symbol]
-                ?: "${market}_${sector.ifBlank { "UNSECTORED" }.uppercase()}"
+            correlationGroup = if (paper9773 != null && sector.startsWith("asset|")) sector
+                else CORRELATION_GROUPS[symbol] ?: "${market}_${sector.ifBlank { "UNSECTORED" }.uppercase()}"
         )
         recalculate()
     }
@@ -83,10 +88,19 @@ object PortfolioHeatAI {
     // RECALCULATE — Core portfolio heat assessment
     // ═══════════════════════════════════════════════════════════════════════
 
+    @Synchronized
     private fun recalculate() {
-        val positions = activePositions.values.toList()
+        val paper = com.lifecyclebot.engine.RuntimeModeAuthority.isPaper()
+        val mode6853 = if (paper) "PAPER" else "LIVE"
+        val positions = activePositions.values.filter { it.paper9773 == null || it.paper9773 == paper }
         if (positions.isEmpty()) {
             currentReport.set(PortfolioHeatReport(0.0, emptyMap(), 0.0, 0.0, false, 0.0, "NONE", 0))
+            try {
+                com.lifecyclebot.engine.truth.AdaptiveVetoConsensusAuthority6728.clear(
+                    com.lifecyclebot.engine.truth.AdaptiveVetoConsensusAuthority6728.Signal.CAPITAL_CREED_BREACH,
+                    mode = mode6853, lane = "", mint = "",
+                )
+            } catch (_: Exception) {}
             return
         }
 
@@ -204,7 +218,6 @@ object PortfolioHeatAI {
         // alone throttles via size + score floor, and only heat PLUS an advisor block
         // PLUS a losing-streak/outcome signal actually stops admission.
         try {
-            val mode6853 = if (com.lifecyclebot.engine.RuntimeModeAuthority.isPaper()) "PAPER" else "LIVE"
             // Read back through the public API so both outputs have real callers.
             val breach6853 = shouldDeRisk() || !isNewEntryAllowed()
             if (breach6853) {
@@ -225,6 +238,7 @@ object PortfolioHeatAI {
         CrossTalkFusionEngine.publish(AATESignal(
             source = TAG,
             market = "PORTFOLIO",
+            evidenceMode8491 = mode6853,
             confidence = 1.0 - portfolioHeat,
             horizonSec = 60,
             riskFlags = buildList {

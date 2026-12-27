@@ -1,10 +1,10 @@
 //! AATE native core. No runtime, no allocation, no libc: every buffer belongs to the caller and no
-//! Java object is made. Nothing here decides a trade; it computes the numbers engine/truth/RunnerHunter9230.kt computes, in the
-//! same order of operations, so the two can be compared bit for bit (engine/truth/NativeHunter9765.kt does so on the phone).
+//! Java object is made. Nothing here decides a trade. The Kotlin references verify native calculations on the phone.
 #![no_std]
 
 use core::ffi::c_void;
 
+mod crypto;
 mod curve;
 mod mem;
 mod rows;

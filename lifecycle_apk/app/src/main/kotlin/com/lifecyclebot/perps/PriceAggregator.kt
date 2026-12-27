@@ -916,20 +916,17 @@ object PriceAggregator {
      * V5.9.107: Shared Solana-mint resolver for Birdeye/DexScreener/Jupiter
      * by-address lookups. Order:
      *   1) xStockMints (xStocks/PAXG/EURC)
-     *   2) DynamicAltTokenRegistry — actual Solana mints for alts (BLAST, SCROLL,
-     *      PORTAL, BABYDOGE, WOJAK, etc). Entries prefixed with `cg:` or `static:`
-     *      are NOT real on-chain mints and are skipped.
+     *   2) A registry observation of the same pinned Solana asset as the static market.
+     *      A ticker alone cannot move dynamic prices onto an unrelated instrument.
      */
     private fun resolveSolanaMint(symbol: String): String? {
         xStockMints[symbol]?.let { return it }
         return try {
-            val tokMint = com.lifecyclebot.perps.DynamicAltTokenRegistry
-                .getUniqueExecutableTokenBySymbol6493(symbol)?.mint
-            if (tokMint != null
-                && tokMint.isNotBlank()
-                && !tokMint.startsWith("cg:")
-                && !tokMint.startsWith("static:")
-            ) tokMint else null
+            val pinned = com.lifecyclebot.perps.crypto.CryptoWrappedAssetMapper.resolveWrappedMint(symbol)
+                ?: return null
+            val row = com.lifecyclebot.perps.DynamicAltTokenRegistry
+                .getUniqueExecutableTokenBySymbol6493(symbol) ?: return null
+            pinned.takeIf { row.chainId.equals("solana", true) && row.mint == pinned && row.tokenAddress == pinned }
         } catch (_: Exception) { null }
     }
     

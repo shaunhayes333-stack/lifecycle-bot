@@ -200,17 +200,19 @@ object BuyRouteSafety8522 {
     }
 
     /** Pure: why a buy of [buy] whose tokens quote back as [sell] is refused, or null when the round trip is proven. */
-    fun sellableRefusal8736(buy: SwapQuote?, sell: SwapQuote?): Pair<String, String>? {
-        val spent = buy?.inAmount ?: 0L
-        return when {
-            buy == null || spent <= 0L || buy.outAmount <= 0L -> "BUY_SELL_UNPROVEN_NO_BUY_QUOTE_8736" to "buy quote missing"
-            sell == null -> "BUY_SELL_UNPROVEN_NO_SELL_ROUTE_8736" to "no sell quote for ${buy.outAmount} raw"
-            sell.outAmount <= 0L -> "BUY_SELL_UNPROVEN_ZERO_OUT_8736" to "sell quote returns 0"
-            sell.outAmount.toDouble() / spent.toDouble() < MIN_ROUND_TRIP_8736 ->
-                "BUY_ROUND_TRIP_LOSES_TOO_MUCH_8736" to "spent=$spent sellBack=${sell.outAmount}"
+    fun sellableRefusal8736(buy: SwapQuote?, sell: SwapQuote?): Pair<String, String>? =
+        sellableRawRefusal9773(buy?.inAmount ?: 0L, buy?.outAmount ?: 0L, sell?.outAmount)
+
+    /** Raydium returns raw provider amounts, not a Jupiter SwapQuote. Both use the same sell-back policy. */
+    internal fun sellableRawRefusal9773(spent: Long, bought: Long, returned: Long?): Pair<String, String>? =
+        when {
+            spent <= 0L || bought <= 0L -> "BUY_SELL_UNPROVEN_NO_BUY_QUOTE_8736" to "buy quote missing"
+            returned == null -> "BUY_SELL_UNPROVEN_NO_SELL_ROUTE_8736" to "no sell quote for $bought raw"
+            returned <= 0L -> "BUY_SELL_UNPROVEN_ZERO_OUT_8736" to "sell quote returns 0"
+            returned.toDouble() / spent.toDouble() < MIN_ROUND_TRIP_8736 ->
+                "BUY_ROUND_TRIP_LOSES_TOO_MUCH_8736" to "spent=$spent sellBack=$returned"
             else -> null
         }
-    }
 
     private const val MIN_ROUND_TRIP_8736 = 0.5
 

@@ -65,9 +65,10 @@ object HeliusSocketShare8191 {
 
     // Determine the number in the original frame. Substrings and regex groups formerly allocated on every notification.
     private fun field(text: String, key: String, start: Int, end: Int): Long? {
+        val first = key[0]
         var i = maxOf(0, start)
         while (i + key.length < end) {
-            if (!text.regionMatches(i, key, 0, key.length)) { i++; continue }
+            if (text[i] != first || !text.regionMatches(i, key, 0, key.length)) { i++; continue }
             i += key.length
             while (i < end && text[i].isWhitespace()) i++
             if (i >= end || text[i++] != ':') continue
@@ -84,8 +85,9 @@ object HeliusSocketShare8191 {
     }
 
     private fun header(text: String, key: String, limit: Int): Boolean {
+        val first = key[0]
         for (i in 0..minOf(text.length,limit)-key.length)
-            if (text.regionMatches(i,key,0,key.length)) return true
+            if (text[i] == first && text.regionMatches(i,key,0,key.length)) return true
         return false
     }
 
