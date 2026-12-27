@@ -1,70 +1,68 @@
 {
-  "version": "5.0.9768",
-  "baseline": "743acb43b1269e225758517e105a573492839ad8",
+  "version": "5.0.9769",
+  "baseline": "54596adfea5883775a3a427f9128f16a5e1cf98a",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "Coins on venues that were never read cannot be judged, coins crossing the floor can wait for a sweep, and paired reads were dropped while a rate loaded. Closing those three gaps gives the same gates more coins, sooner. No profit is claimed.",
+  "hypothesis": "A stopped crypto scanner continues price reads while its successor waits. Retire on the first read boundary, release only undispatched evaluations and bind selection through execution to the same book epoch. Prevent overlapping orders for one Solana spot mint offered by the dynamic and static paths.",
   "authority": {
-    "entry": "No gate, floor, size or approval rule changes. More coins are found, and a crossing coin is judged at once instead of at the next sweep.",
-    "exit": "No stop, profit lock or hold rule changes.",
-    "accounting": "No accounting rule changes."
+    "entry": "Owner requests crypto parity. Stop, restart or paper/live epoch changes retire the old scan. Its remaining exact registry leases can retry. Reserve one normalized Solana mint for the duration of its attempt, scoped to paper or live. Keep original identity on the receipt and check both spellings for pending claims. Handoff keeps all existing price, quote, wallet, FDG, risk, size and live-permission gates.",
+    "exit": "A stale static pass cannot replace a held lot for a new entry. The monitor, closing logic, operator stops, locks and emergency controls are unchanged.",
+    "accounting": "Receipt handling after submission must drain even when the scanner retires. Pending signatures remain owned by execution. Extend the atomic paper occupancy check for two crypto orders naming the same Solana mint with and without its chain prefix. No change to SOL, USDC, source debit, quantity, fee or proceeds evidence."
   },
   "regression_risks": [
-    "More coins from more venues add work to intake and to the free index's request budget; the page read shares the existing Gecko limiter and runs off the launch batch.",
-    "A floor crossing takes a fast-lane slot it did not take before.",
-    "A paired read retried after its rate lands is filed at the retry time and can be up to 15 s old; a newer read always replaces it."
+    "The same WBTC holding had two spellings across restart. A key collision could suppress a legitimate re-entry. Preserve chain, case, separate books and unrelated mints. Release the temporary claim after failure or receipt and retain the pending transaction check.",
+    "An interrupted pass could lose a candidate or release a pending order for duplicate spending. Compare exact generations, original observations and signatures. Reject duplicated dispatch, lost positions or leaked evaluation leases.",
+    "A real in-flight price lookup must finish before the restart. Monitor the first fresh scan after a stop and each late or missing decision. Reject a slower or cross-book entry.",
+    "The current book may change twice while waiting for a response. Preserve monotonic epoch and the existing entry consent. No reversal of an actual submission."
   ],
   "metrics": {
     "discovery": {
-      "mechanism": "Unchanged from 5.0.9767.",
+      "mechanism": "Stop at row boundaries. Release undispatched evaluation snapshots by exact identity and generation, retaining first-heard and re-entry identity.",
       "measure": "Original first-heard, source, pool, executed tape additions, missing and coalesced by full mint.",
       "acceptance": "No missing input or invented label. Unchanged requests and bounded retry windows.",
-      "missing": "No matched phone run, complete causal clocks, fills, open-risk ledger or independent account reconciliation. Preserve unknowns. Crypto: No matching phone run for this tree, complete under-ten-second clocks or reconciled whole-account after-cost result. Unfilled or unknown stages stay in scope."
+      "missing": "No matched phone run for the candidate, complete under-ten-second clocks, reconciled wallet or live after-cost comparison. Unknowns and unfilled cases remain open."
     },
     "buys": {
-      "mechanism": "Unchanged from 5.0.9767.",
+      "mechanism": "Pin the original book epoch. Drop retired proposals before slot replacement or execution. Preserve any existing order and all live controls.",
       "measure": "By mint and original clock compare native qualified, FDG receipt, signed call and actual confirmed position.",
       "acceptance": "Same per-candidate verdict, original stamps, grade, execution and safety outcome.",
-      "missing": "No matched phone run, complete causal clocks, fills, open-risk ledger or independent account reconciliation. Preserve unknowns. Crypto: No matching phone run for this tree, complete under-ten-second clocks or reconciled whole-account after-cost result. Unfilled or unknown stages stay in scope."
+      "missing": "No matched phone run for the candidate, complete under-ten-second clocks, reconciled wallet or live after-cost comparison. Unknowns and unfilled cases remain open."
     },
     "decision_delay": {
-      "mechanism": "Unchanged from 5.0.9767.",
+      "mechanism": "Return from the current observation after Stop without serially querying the remaining symbols or blocking the next generation.",
       "measure": "First heard to first lane and qualified verdict including never answered. Measure 5 s and strict <10 s.",
       "acceptance": "No regression per paired episode. Preserve the 5 s measure, require every original clock under 10 s.",
-      "missing": "No matched phone run, complete causal clocks, fills, open-risk ledger or independent account reconciliation. Preserve unknowns. Crypto: No matching phone run for this tree, complete under-ten-second clocks or reconciled whole-account after-cost result. Unfilled or unknown stages stay in scope."
+      "missing": "No matched phone run for the candidate, complete under-ten-second clocks, reconciled wallet or live after-cost comparison. Unknowns and unfilled cases remain open."
     },
     "buy_delay": {
-      "mechanism": "Unchanged from 5.0.9767.",
+      "mechanism": "Do not interrupt a dispatched order or reset its clock. Compare each decision, wait, send, receipt and missed fill on the same asset and attempt.",
       "measure": "Decision to call, send and confirmation by attempt including unsigned, expired, retry and unknown.",
       "acceptance": "Check 5 s and strict under 10 s including unknown, refused, retried, late and unfilled attempts.",
-      "missing": "No matched phone run, complete causal clocks, fills, open-risk ledger or independent account reconciliation. Preserve unknowns. Crypto: No matching phone run for this tree, complete under-ten-second clocks or reconciled whole-account after-cost result. Unfilled or unknown stages stay in scope."
+      "missing": "No matched phone run for the candidate, complete under-ten-second clocks, reconciled wallet or live after-cost comparison. Unknowns and unfilled cases remain open."
     },
     "speed": {
-      "mechanism": "Unchanged from 5.0.9767.",
+      "mechanism": "Bound retired work to the current read or order. Verify no repeated price reads by the old scanner and check pass-local evaluation ownership and heap use.",
       "measure": "Compare CPU, allocation, GC, native abort and restart by PID on identical journal and device.",
       "acceptance": "No added per-mint registry or slower comparable CPU, waits, processing or GC.",
-      "missing": "No matched phone run, complete causal clocks, fills, open-risk ledger or independent account reconciliation. Preserve unknowns. A matching ART restart trace and device GC comparison are still required. PID 13847 was aborted at nice -8 for the compiler. Crypto: No matching phone run for this tree, complete under-ten-second clocks or reconciled whole-account after-cost result. Unfilled or unknown stages stay in scope."
+      "missing": "No matched phone run for the candidate, complete under-ten-second clocks, reconciled wallet or live after-cost comparison. Unknowns and unfilled cases remain open."
     },
     "profit_capture": {
-      "mechanism": "Unchanged from 5.0.9767.",
+      "mechanism": "Require current scan ownership immediately before replacing a slot. Preserve independent exit controls and compare each lot through every partial and realized sale.",
       "measure": "Trace fresh net quote, arm, raise, breach, unsent, signature and applied proceeds by lot.",
       "acceptance": "Unchanged per-lot cash, separate manual, mixed, incomplete, 25–200%, smaller, larger and losses.",
-      "missing": "No matched phone run, complete causal clocks, fills, open-risk ledger or independent account reconciliation. Preserve unknowns. Crypto: No matching phone run for this tree, complete under-ten-second clocks or reconciled whole-account after-cost result. Unfilled or unknown stages stay in scope."
+      "missing": "No matched phone run for the candidate, complete under-ten-second clocks, reconciled wallet or live after-cost comparison. Unknowns and unfilled cases remain open."
     },
     "net_equity": {
-      "mechanism": "Unchanged from 5.0.9767.",
+      "mechanism": "No change to capital or settlement policy. Reconcile each exact lot, missed trade and fee separately with actual receipts and independent wallet evidence.",
       "measure": "Reconcile after-cost start and end equity with open positions, transfers, frequency and drawdown.",
       "acceptance": "No reduced net equity or increased drawdown on an equal transfer-adjusted account window.",
-      "missing": "No matched phone run, complete causal clocks, fills, open-risk ledger or independent account reconciliation. Preserve unknowns. Crypto: No matching phone run for this tree, complete under-ten-second clocks or reconciled whole-account after-cost result. Unfilled or unknown stages stay in scope."
+      "missing": "No matched phone run for the candidate, complete under-ten-second clocks, reconciled wallet or live after-cost comparison. Unknowns and unfilled cases remain open."
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/EstablishedIntake9273.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SolanaMarketScanner.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/VenuePages9768.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/FloorWatch8856.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/CurveTicks7968.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/PumpSwapTape8307.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalPaperTransaction6486.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/perps/CryptoAltTrader.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/perps/CryptoMintOccupancy9769.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/perps/CryptoWorker9764.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -75,119 +73,34 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/ci/test_discovery_9645.py",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateTapeExecutionTraversalTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateWaveEntryTimingTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9751EarlyProbationTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9751PaperReceiptOrderTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8317FreshCoinDataTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/Aate9754OwnMoveTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateProbationReturnTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateProbationTradeWakeTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9755OpeningTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9755BirthPriorityTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9755SafetyReadTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/truth/HolderMissRetryTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8522LiquidityOwnershipTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8509BirthPriorityTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9310LaunchFactsRecoveryTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9292LaunchWindowTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8094ClosedPositionAndPretradeTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8287DataDeliveryTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9075ReportTruthTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9408LpWaitsAnsweredTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9526SpentMoveTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9527SpentMoveReceiptTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9644ErrorLoggerReservationTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateDemandBurstTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateLifeReviewOwnershipTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateLocalCurveChartTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateMilestoneHandoffTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8945MilestoneIntakeTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9746LiveYesTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateChartTurnReservationTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727LatencyRepairsTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9757FeedHealthTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9758ApprovedCoinReachesTheRouteTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/DelayedPublicationTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/TradePath9759Test.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/SignatureReplies9759Test.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8330LastMileTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9760HeardAgainTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9725FreeTapeTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9761TapeReceiptTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/GoldenTapeRegressionTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8144AdmissionTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9762ChartGateRemovedTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/DecisionEvidenceScopeTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/DowntimeTerminalReceiptTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8527DowntimeRecoveryTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8528OwnershipReportTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/HeardSnapshotTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/EpisodeFillBindingTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8395EpisodeTraceTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9496EpisodeReturnsTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9114BuyClockTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/ColdWorkerParityTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9764ProbationHearsTradesTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9764FixedPatternTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9764FlatSeatTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9564RunnerDispatchTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8029LaneParticipationTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9765NativeHunterTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9765NativeProcessTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9765OneAnswerTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9764CheckpointQuoteTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/perps/Aate9764CryptoWorkerTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7400CryptoThroughputRecoveryTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8043CryptoToggleTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8870CryptoQuoteBoundaryTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9764CryptoBridgeReceiptTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9764CryptoEntryFlowTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9764CryptoEntryPanelTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/perps/Aate9764CryptoScoreWindowTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/perps/Aate9764CryptoTwinMarkTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/perps/Aate9764CryptoWorkerTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8135CryptoAltFunnelTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/perps/Aate7444CryptoProvenQuoteExecutionTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8870CryptoQuoteBoundaryTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7673ExecutionCostMeasuredFillRepairTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8043CryptoToggleTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/perps/Aate7823CryptoResidentConsumptionTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8961DeskRecoveryTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7400CryptoThroughputRecoveryTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8804MarketsDisplayTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7245HeldPositionOwnershipTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9330JsonStringerAbiTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9485RestartTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9766SigningDeferTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9767RouteVenueTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9767BuyDecimalsTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9767LockRereadTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9767StopNotDelayedTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9768CoverageAndWakeTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/perps/Aate9769CryptoMintOccupancyTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate6605RepairLBHCoverageTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9768CoverageAndWakeTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/EstablishedIntake9273.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9768CoverageAndWakeTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SolanaMarketScanner.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9768CoverageAndWakeTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/VenuePages9768.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9768CoverageAndWakeTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/FloorWatch8856.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9768CoverageAndWakeTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/CurveTicks7968.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9768CoverageAndWakeTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/PumpSwapTape8307.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9768CoverageAndWakeTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalPaperTransaction6486.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/perps/Aate9769CryptoMintOccupancyTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/perps/CryptoAltTrader.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/perps/Aate9769CryptoMintOccupancyTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/perps/CryptoMintOccupancy9769.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/perps/Aate9769CryptoMintOccupancyTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/perps/CryptoWorker9764.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/perps/Aate9764CryptoWorkerTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "42fdbe70cadc1f8b91a850dd974ba1e579ae60adf05a52b8efd0f6fbe7962b34",
+    "tested_change": "32485e13df9c6c77a736e820be296bc3e6a70c50d1ce3666b834fb1a699b12f7",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "Evidence: the owner's 5.0.9763 pipeline report of 28 December 01:17, the hours file of the same export, and 219 recorded live buys replayed one by one. Entry gates, floors, sizes, stops and profit locks are unchanged.",
-    "Solana coverage: the free pool index was read at page 1 of its new, trending and Meteora lists and pages 1 to 3 of its top list. One further page is now read per deep scan, in turn, from 27: LaunchLab, Bonk, Stonkfun, Bags, Moonshot, Moonit, Boop, Meteora DAMM and DBC, Raydium and Raydium CLMM, Orca, PumpSwap, Heaven and later new and trending pages. Asked on 27 December, LaunchLab, Stonkfun, Bags, Moonshot, Moonit, DAMM, Orca and Raydium listed 20 pools each; Heaven listed none, so it is asked again hourly but is not covered in practice.",
-    "Floor crossing: a coin reaching the floor watch's USD 5,000 mark was only seated for the next sweep. Of 23 crossings the slowest tenth waited over 43.7 s and one 250.1 s. The crossing now asks for the coin's full pass at once through the launch-print door. 329 of the coins counted as undecided were waiting under the owner's USD 2,000 floor; they stay in the count.",
-    "Paired coins: Bg91dS, a coin paired with another coin, was priced, bought and sold at +8.9 %. 1,928 account reads of coins paired with a pump.fun coin were dropped because the quote coin had no rate at that instant. The newest read of each coin now waits up to 15 s for the rate. A quote coin with no market anywhere still has no price, and its pairs stay unpriced.",
-    "Stops, tested and left alone. Against the 15 % stop, a 25 % stop did better on 2FJMuX, 8g7Bgs, 57t2zV, 7bRLMF, 2T7JCN, 6n6cTt, 56GLyL, s24Nkr, D5d2br, 5kMez1, GF3XUJ, CRcLjn, 6RmDL8, 7JmUG1, EQ1Rkn and BnXzsr, and worse on 5d9CSr, Af5awS, 7bRLMF, EjTveW, 9zcByR, 65WPNM, 7EU65h, Hmonn6, HH2qjV, GwZaMu, Gav85i, 3Fhbkk, 9x3Tp6, EfTC9D, A2yKG4, QsRnKw, 2WqJ35, 76rQ9e, 44oR3f, 7yV9Jz, 88t67P, CniBEF and yVbdSW. A stop that waits while buyers lead did better on 5 coins and worse on 10. No rule separated them before the sale.",
-    "Re-buying a coin sold in profit when it makes a new high: 84CcPq, GefgY4 and 9mzY9r gained 3 to 6 %; 8i51XN, 6DHFFG, FYoP8i, 6n6cTt, 5f8DVe and 8sjsGH lost 9 to 52 %. The ten-minute lockout stays."
+    "Emulator 9766 on 27 December: stop at 15:48:14.002 during scan 1, PENDLE signal at 15:48:22 and WBTC at 15:49:15.940, scan 2 delayed until 15:49:57.201. The scanner is unchanged through 9768. These are static market observations without proven fills. Reproduce stop during a read and a paper-live-paper switch in controlled coroutines.",
+    "9767 runtime smoke 8299: the WBTC lot entered 16:33:26 closed at 16:39:57. The dynamic 16:40:28 lot survived restart before a second static purchase at 16:42:43. Both name 3NZ9JMVBmGAqocybic2c7LQCJScmgsAZ6vQqTDzcqmJh. Test both alias orders, overlap, a pending signature, failure, a later re-entry, alternate books and KMNO. All observations are paper only.",
+    "Compare current book and retired service, late receipt, pending lease and replacement checks. Keep ZOGE, BBLX and PYON paper entries and the PYON loss as separate emulator observations. No same-mint live comparison or profit inference.",
+    "Preserve all unresolved audit and register items. Missing or timed out runtime log capture stays missing. Require device restart checks and token-specific receipt reconciliation."
   ]
 }
