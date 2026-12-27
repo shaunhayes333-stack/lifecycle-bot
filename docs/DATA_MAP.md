@@ -12076,3 +12076,24 @@ Happyfeet (HhAzD3), 27 December, the only live buy of the clean install: built 2
 - Report: `overloaded9757= onTime30s= rests=` on `freeTape9725[...]`, `candlesYielded9757=` in `trades{...}`.
 
 Downside: while the stream rests, launches are heard only from PumpPortal and coins not under decision have thinner tapes. A coin whose own trades show buyers can now be bought where it was refused, winners and losers alike. The link itself is not made faster: a send over a slow link still takes what the link takes. Whether the cause is the phone's connection is not proven. Not yet run on the phone.
+
+## 5.0.9758. A quote under its decision is not a fall, and a zone stop is named (R170, R180)
+
+Owner, 27 December 2026: "thete has to be more to this tho. this is just another stack of stupid fucking regressions that should never ever happen" and "not test fixes"; standing word: "you can modify anyrule that is costing money and good trades".
+
+Since 5.0.9758 a live buy stopped by the entry zone gives its reason to its ticket. What the zone refuses is unchanged.
+
+5.0.9756's report counts 6 live buys stopped at the entry zone in 360 s, 5.0.9754's counts 7 in 278 s. None carried a reason, so a ticket ended as UNNAMED and the report does not say which coins they were.
+
+The three-different-buyers read was tested for removal on coins proven past their first hour, and kept. Each coin approved on 27 December older than an hour and under $10k is read on its own chain trades at its approval, then followed from the next trade with a 15 % stop and a 20 % trail after +25 %, before costs. The read stopped two that rose, B7wekX +36 % (peak +88 %) and GMKbJJ +25 % (still open), and these that did not: A4tsbR -17 %, 5cYrC4 -16 %, DyZ2xa -16 %, DUMRVq -16 %, AteiPZ -16 %, V87jrq (08:04) -15 %, 8vr16d -8 %, BMvdYX -2 %, 2L6Zx6 -2 %, 55QRhw (07:47) +2 %. A public-trade replay does not prove what the phone held in its own buyer record at that second.
+
+Since 5.0.9758 a quote's own price impact explains only a price above the decision, up to that rise. A quote at or under the decision is measured as it is: within 2 % it is sent, beyond 2 % below it is not.
+
+Hu7o93 (27 December 18:26, 5.0.9756): approved at 2.0174E-4, route price 2.0130E-4, 0.2 % cheaper, ended as PRICE_OUTSIDE_2PCT. The band divided the price by one plus the quote's impact although the price had not risen. This buy would not have made money: the coin traded between 2.16E-4 and 1.53E-4 over the next 17 minutes and ended lower. The other coins the band stopped in the saved reports (DoPhad, 7jz4gi, EbbzMs, 8UN2oS, 7Nd49L, Djaaob, HNsxvk, BR97qv) had moved 3 to 42 % and still stop.
+
+Looked at and left alone. (1) The falling-stage wait after approval (NO_RECLAIM, 52 of about 60 buy intents in 5.0.9756's report): by the stage recorded with each approval those are 5aXKxK, 2XBwY3 and 5qDY8A; 5aXKxK stood -10 % and 5qDY8A hit a 15 % stop, 2XBwY3 was not graded. (2) The spike wait of R220, 159 waits in the same report, followed from the first stop of each coin with trades on file: held back and fell, 5qDY8A -15 %, V87jrq -15 % twice, A4tsbR -17 %, DUMRVq -18 %, 6zAtX6 -19 %, 4FZcoZ -13 %, 75di7C -5 %; held back and rose, 2tCcEZ +21 % (still open) and A3SQvD +34 % (peak +70 %). Eight more stopped readings have no trades on file and are not graded.
+
+- Price band: `DecisionWindow9145.refusal9145`, shared by live and paper buys.
+- Ticket reason: `lastLiveBuyStop8252`, printed as `drops=[LIVE_BUY_NOT_OPENED_7948:ENTRY_ZONE_...]` on `ticketExec8304`.
+
+Downside: a coin quoted just under its decision is now bought, whether it then rises or falls; Hu7o93 fell. Nothing here shows a profit; that needs the phone.

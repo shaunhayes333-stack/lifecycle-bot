@@ -13,7 +13,7 @@ EXECUTOR = ROOT / "app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt"
 # Refreshed V5.0.9708 for the observeOnlyLiveEntry change (a dropped sealed ticket is filed under its drop; +314 bytes, +2 lines).
 # Refreshed V5.0.9722 for the leftover-row retirement and the unbacked sale's wait (LeftoverHold9722; +3672 bytes, +46 lines).
 # Refreshed V5.0.9727: stops and profit locks sell on the recorded amount without a proof wait; an unlanded sale is re-sent (P0-04; +1441 bytes, +0 lines).
-# Refreshed V5.0.9730: a slice makes way for a stop, an outside build is simulated, a sale is built from file (R221, R224; +2331 bytes, +17 lines).
+# Refreshed V5.0.9730: a slice makes way for a stop, an outside build is simulated, a sale is built from file (R221, R224; +10104 bytes, +108 lines).
 # Refreshed V5.0.9738: one monotonic clock covers every unsigned exit-quote fallback, queue and retry time included (+161 bytes, +3 lines).
 # Private 9738 receipt comparison. Keep the original lot witness through confirmed projections.
 # Private 9739 clock witness attached to partial callbacks only (+571 bytes, +7 lines).
@@ -26,9 +26,9 @@ EXECUTOR = ROOT / "app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt"
 # Verified post-bank remainder hook, reconstructed from b7063086 with a single 391-byte insertion.
 # 9749 reapply the reviewed wallet, unsigned emergency and source-account edits to 9748.
 # 9751 reapply the unsigned Jupiter post-proof guard, paper fill clock and local sell fallback budget to 9750.
-EXPECTED_BYTES = 2_271_860
-EXPECTED_LINES = 34_268
-EXPECTED_SHA256 = '814fd80400493c753d6c9645bc83ab501fbda3c6ea8635a9f249c7d07e11f1a0'
+EXPECTED_BYTES = 2_271_977
+EXPECTED_LINES = 34_269
+EXPECTED_SHA256 = '32d2c87bf4980809179fe0cd8f686572a8cbb61b68e068bc2513f392f00b4eb7'
 
 
 def main() -> None:

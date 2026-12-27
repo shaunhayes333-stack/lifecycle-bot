@@ -706,7 +706,8 @@
         "The build before this one changed this in source with a controlled test; no phone has run it",
         "5.0.9751 holds early launches in probation until 2 SOL of outside money is in; it needs a phone report naming the launches held, brought back and bought",
         "5.0.9754 tapes single trades that move the price more than 3x; it needs a phone report with ownMoves9754 above zero and the coins named",
-        "5.0.9757 reads a waiting coin's own trades and stops trusting a late stream; it needs a phone report with trades asked above zero and the coins named"
+        "5.0.9757 reads a waiting coin's own trades and stops trusting a late stream; it needs a phone report with trades asked above zero and the coins named",
+        "5.0.9758 stops refusing a quote at or under its decision as moved and names entry-zone stops; it needs a phone report naming the coins that reach their order"
       ]
     },
     {
