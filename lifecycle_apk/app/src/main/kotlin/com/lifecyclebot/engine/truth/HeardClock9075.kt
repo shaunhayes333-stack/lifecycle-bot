@@ -37,6 +37,8 @@ object HeardClock9075 {
     private val SOURCES_9075 = listOf("CREATE", "PRINT", "WATCHLIST")
 
     internal class Heard(val atMs: Long, val src: String) {
+        // Sequence in the source ring. No mint kept by the ring and no reader lock on the open cohort.
+        @Volatile var recordedAt9075 = 0L
         val nudge9321 = AtomicReference<Nudge9321?>(null)
         @Volatile var attempted9321 = false
         @Volatile var attemptedAt9499 = 0L
@@ -149,7 +151,7 @@ object HeardClock9075 {
                     }
                     decidedN.incrementAndGet()
                     // Keep the decision but distinguish an invalid clock from a real zero span.
-                    add9075(h.src, if (h.atMs in 1L..atMs) atMs - h.atMs else -1L)
+                    add9075(h, if (h.atMs in 1L..atMs) atMs - h.atMs else -1L)
                     timed = true
                 }
             }
@@ -171,9 +173,10 @@ object HeardClock9075 {
         }
     }
 
-    private fun add9075(src: String, ms: Long) {
+    private fun add9075(h: Heard, ms: Long) {
+        val src = h.src
         val r = rings.computeIfAbsent(src) { Ring() }
-        synchronized(r) { r.ms[(r.n % KEEP_9075).toInt()] = ms; r.n++ }
+        synchronized(r) { r.ms[(r.n % KEEP_9075).toInt()] = ms; r.n++; h.recordedAt9075 = r.n }
     }
 
     // V5.0.9079 / 9640 — BotService wires this clock to the fast lane with one key per coin. The clock owns an initial
@@ -309,7 +312,7 @@ object HeardClock9075 {
                             resolved[m] = nowMs
                             neverN.incrementAndGet()
                             try { launchExpired9726?.invoke(m) } catch (_: Throwable) {}
-                            add9075(h.src, NEVER_9075)
+                            add9075(h, NEVER_9075)
                         }
                         null
                     }
@@ -430,10 +433,19 @@ object HeardClock9075 {
 
     private fun snapshot9075(nowMs: Long): Map<String, Pair<List<Long>, List<Long>>> {
         val out = HashMap<String, Pair<List<Long>, List<Long>>>()
-        val waiting = open.values.groupBy({ it.src }, { nowMs - it.atMs })
+        // An open episode can settle between the map walk and the ring read.
+        // Sample its membership alongside the ring cursor. Never lock a mint here.
+        val waiting = open.values.groupBy { it.src }
         for (src in (SOURCES_9075 + rings.keys + waiting.keys).distinct()) {
-            val done = rings[src]?.let { r -> synchronized(r) { (0 until minOf(r.n, KEEP_9075.toLong()).toInt()).map { r.ms[it] } } } ?: emptyList()
-            out[src] = done to (waiting[src] ?: emptyList())
+            val cohort = waiting[src].orEmpty()
+            val r = rings[src]
+            out[src] = if (r == null) emptyList<Long>() to cohort.map { nowMs - it.atMs }
+            else {
+                val (cursor, done) = synchronized(r) {
+                    r.n to (0 until minOf(r.n, KEEP_9075.toLong()).toInt()).map { r.ms[it] }
+                }
+                done to cohort.mapNotNull { if (it.recordedAt9075 in 1L..cursor) null else nowMs - it.atMs }
+            }
         }
         return out
     }

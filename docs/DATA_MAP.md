@@ -12145,7 +12145,7 @@ NO_BUYERS_9735 | up: HK1MGt+453(pk+592) 2XBwY3+166(pk+1468) MPfRCf+156(pk+252) D
 RED | up: 85iwpM+31(pk+77)
    down: BdZwdG-7 EXJUjp-7 G8as6Y-15 67Wboo-15 4CZzk2-15
    flat (under 5 either way): 2
-SAME_RUN_LATE_9744 | up: 
+SAME_RUN_LATE_9744 | up:
    down: RSHK8t-15 6zAtX6-15
    flat (under 5 either way): 0
 SELLERS_AHEAD_9735 | up: 5Jv8q8+10(pk+172)
@@ -12222,8 +12222,8 @@ Left as it is, and why: the coin sheet (415 MB) spends in many small steps, none
 - Source `lifecycle_apk/native/aate_core`; build `lifecycle_apk/native/build.sh`; checksums `lifecycle_apk/native/SHA256SUMS`.
 - Report: `nativeHunter9765`, `edCurve9765`, `nativeTrees9765`, `nativeRows9765`, `compiledAhead9765`.
 
-## 5.0.9765. What the merged build carries
+## 5.0.9766. What the merged build carries
 
-Parent 5.0.9763. It contains the unreleased 5.0.9764 (R238, R239, R240), the 5.0.9765 work (R241) and the crypto repair of branch repair/crypto-bridge-9764 (7545cd5c2: worker lifecycle, saved entry switch, route selection, SOL/USDC receipts), merged at the owner's word on 27 December 2026: "once this round is done merge all changes catch up to main and branch builds and push to main". The crypto switch keeps the value the owner saved.
+Parent 5.0.9764 (e82afb8f5, the checkpoint and evidence build). Two builds were prepared as 5.0.9764 at the same time; the sections above that name 5.0.9764 with R238 to R240 and 5.0.9765 with R241 describe work that first ships here, in 5.0.9766. It also contains the crypto repair of branch repair/crypto-bridge-9764 (5992f8f93: worker lifecycle, saved entry switch, route selection, SOL/USDC receipts), merged at the owner's word on 27 December 2026: "once this round is done merge all changes catch up to main and branch builds and push to main". The crypto switch keeps the value the owner saved.
 
 The memory meter charges a borrowed clock thread to the lane that used it (5.0.9756 showed 56 MB under the counter flush, which had moved 302 counts; the bytes were the label clock's), and works a thread's family name out once per name instead of on every counted label. Measurement only.

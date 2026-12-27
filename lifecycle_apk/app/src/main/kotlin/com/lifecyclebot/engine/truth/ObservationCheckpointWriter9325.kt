@@ -95,12 +95,13 @@ internal class ObservationCheckpointText9325(private val sb: StringBuilder = Str
 
     private fun quote(s: String) {
         sb.append('"')
-        // Append ordinary text in runs. Most checkpoint keys and values need just one append.
+        // Copy ordinary spans in bulk. Retain the exact checkpoint escape alphabet,
+        // including JS line separators, and preserve UTF-16 code units verbatim.
         var start = 0
         for (i in s.indices) {
             val c = s[i]
             if (c >= ' ' && c != '"' && c != '\\' && c != '\u2028' && c != '\u2029') continue
-            if (start < i) sb.append(s, start, i)
+            if (i > start) sb.append(s, start, i)
             when (c) {
                 '"', '\\' -> sb.append('\\').append(c)
                 '\n' -> sb.append("\\n")

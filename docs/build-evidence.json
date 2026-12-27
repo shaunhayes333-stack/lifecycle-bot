@@ -1,8 +1,8 @@
 {
-  "version": "5.0.9765",
-  "baseline": "d32b808b7654303e85ce58522a3cb1717cbc7729",
+  "version": "5.0.9766",
+  "baseline": "e82afb8f53e54140b627d60565e4efeae6135e37",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "One build from three pieces on 5.0.9763. Meme discovery: Launches with real money went unjudged because a coin parked in probation had nothing listening to its trades. Waking it on its own trades gives it its check when it moves. No profit is claimed. Phone load: The phone spends its processor and memory on drawing, on paging shared rows and on interpreting the trader. Moving four measured processes to native code with identical answers, one decoration clock and compiling ahead of time leave more of the phone for hearing, judging and sending. No profit is claimed. Crypto (repair/crypto-bridge-9764): Repair crypto scanning, permission propagation and the SOL-funded bridge shared with the active Markets desk. A dated eligible mint should reach the existing decision path without stale settings, cold-asset waits or an unrecognised transaction proof. Keep the operator's independent switches, size, sellability, risk and stop rules.",
+  "hypothesis": "One build from three pieces on 5.0.9764. Meme discovery: Launches with real money went unjudged because a coin parked in probation had nothing listening to its trades. Waking it on its own trades gives it its check when it moves. No profit is claimed. Phone load: The phone spends its processor and memory on drawing, on paging shared rows and on interpreting the trader. Moving four measured processes to native code with identical answers, one decoration clock and compiling ahead of time leave more of the phone for hearing, judging and sending. No profit is claimed. Crypto (repair/crypto-bridge-9764): Repair crypto scanning, permission propagation and the SOL-funded bridge shared with the active Markets desk. A dated eligible mint should reach the existing decision path without stale settings, cold-asset waits or an unrecognised transaction proof. Keep the operator's independent switches, size, sellability, risk and stop rules.",
   "authority": {
     "entry": "Meme: R240 (owner, 27 December 2026): a paired coin's pick stands on its own score. R239 (same day): a longer watchlist and probation; a flat or silent coin gives up its seat. R238 (same day): a probation coin's own trades earn it a full check. No gate, floor, size or approval rule changes. R241 (owner, 27 December 2026): a process moved to native code gives the same answer to the last bit or the Kotlin takes over. No gate, floor, size, score or approval rule changes. Crypto: Owner requested a working crypto trader and its Markets funding path. The saved crypto switch and current runtime must agree through signing. Scheduling gives plausible routes priority inside the same 25 slots. FDG, the sealed ticket, current wallet, route, liquidity and the exit quote still control execution. xStocks rechecks its own switch, brain, target, inventory and budget.",
     "exit": "Meme: No exit rule changes; two exit methods are split with the same steps in the same order. No exit rule changes. Crypto: One monitor per active service generation manages the current book even when new entries stop. The actual spot mint, lot and unresolved signature own recovery. A partial debit cannot close a full lot. Stops, trailing locks, runner policy and operator shutdown retain their separate authority.",
@@ -21,50 +21,50 @@
     "The live scheduling preference can move a formerly selected candidate behind a routable one. Retain ranked-out candidates. Compare each original discovery clock and every unfilled case. Roll back on lost identities or stalled recovery.",
     "Stricter quote, owner, debit, clock and sale checks can defer real orders. Hold release for any lost confirmed lot, duplicate submission, unprotected inventory, cross-book mutation or exposure change.",
     "Retiring a busy worker can delay a restart while it accounts for a signed transaction. Check generation transitions on device. A source test cannot prove bounded confirmation time.",
-    "The parent Android 11 smoke run exhausted ART compiler references during checkpoint writing. Shortening normal string append paths preserves bytes. Only the emulator and phone can establish stability."
+    "The earlier 9763 Android 11 smoke run exhausted ART compiler references. Retain the checkpoint optimization on main and verify its escaping on the new parent. Emulator and phone stability remain open."
   ],
   "metrics": {
     "discovery": {
-      "mechanism": "Meme: unchanged from 5.0.9763. Crypto: Keep the resident and fresh queues. Warm cold rows away from the live scan and return priced identities to the next bounded batch. Preserve the chain and full address.",
+      "mechanism": "Meme: unchanged from 5.0.9764. Crypto: Keep the resident and fresh queues. Warm cold rows away from the live scan and return priced identities to the next bounded batch. Preserve the chain and full address.",
       "measure": "Original first-heard, source, pool, executed tape additions, missing and coalesced by full mint.",
-      "acceptance": "No lost initial sight or provider gap violation.",
-      "missing": "No paired device run, complete attempt timeline or independently reconciled equity. Unknowns stay in scope. Crypto: No matching phone run for this tree, complete under-ten-second clocks or reconciled whole-account after-cost result. Unfilled or unknown stages stay in scope."
+      "acceptance": "No missing input or invented label. Unchanged requests and bounded retry windows.",
+      "missing": "No matched phone run, complete causal clocks, fills, open-risk ledger or independent account reconciliation. Preserve unknowns. Crypto: No matching phone run for this tree, complete under-ten-second clocks or reconciled whole-account after-cost result. Unfilled or unknown stages stay in scope."
     },
     "buys": {
       "mechanism": "A coin parked in probation gets its check when its own trades move, instead of waiting for a timer or never. Crypto: Reapply saved switches after publication. Require an active worker, current live authority, executable exact route, real wallet and confirmed target delta. Market entries revalidate the desk and full funding.",
       "measure": "By mint and original clock compare native qualified, FDG receipt, signed call and actual confirmed position.",
-      "acceptance": "Keep holder, LP, original gate and quote refusals. No duplicate or unsupported new admission.",
-      "missing": "No paired device run, complete attempt timeline or independently reconciled equity. Unknowns stay in scope. Crypto: No matching phone run for this tree, complete under-ten-second clocks or reconciled whole-account after-cost result. Unfilled or unknown stages stay in scope."
+      "acceptance": "Same per-candidate verdict, original stamps, grade, execution and safety outcome.",
+      "missing": "No matched phone run, complete causal clocks, fills, open-risk ledger or independent account reconciliation. Preserve unknowns. Crypto: No matching phone run for this tree, complete under-ten-second clocks or reconciled whole-account after-cost result. Unfilled or unknown stages stay in scope."
     },
     "decision_delay": {
-      "mechanism": "Meme: unchanged from 5.0.9763. Crypto: Batch selected marks with their observation clocks instead of serially refreshing every nomination. Retain downstream feed-aware freshness and original decision clocks.",
+      "mechanism": "Meme: unchanged from 5.0.9764. Crypto: Batch selected marks with their observation clocks instead of serially refreshing every nomination. Retain downstream feed-aware freshness and original decision clocks.",
       "measure": "First heard to first lane and qualified verdict including never answered. Measure 5 s and strict <10 s.",
-      "acceptance": "No displaced eligible cases. Count all late and absent verdicts. Queue stress breaches remain open.",
-      "missing": "No paired device run, complete attempt timeline or independently reconciled equity. Unknowns stay in scope. Crypto: No matching phone run for this tree, complete under-ten-second clocks or reconciled whole-account after-cost result. Unfilled or unknown stages stay in scope."
+      "acceptance": "No regression per paired episode. Preserve the 5 s measure, require every original clock under 10 s.",
+      "missing": "No matched phone run, complete causal clocks, fills, open-risk ledger or independent account reconciliation. Preserve unknowns. Crypto: No matching phone run for this tree, complete under-ten-second clocks or reconciled whole-account after-cost result. Unfilled or unknown stages stay in scope."
     },
     "buy_delay": {
-      "mechanism": "Meme: unchanged from 5.0.9763. Crypto: Use the send-invalidated planning balance until the real wallet check. Reuse the sealed quote and prove the target from the owner transaction. Count signed but unknown cases as pending.",
+      "mechanism": "Meme: unchanged from 5.0.9764. Crypto: Use the send-invalidated planning balance until the real wallet check. Reuse the sealed quote and prove the target from the owner transaction. Count signed but unknown cases as pending.",
       "measure": "Decision to call, send and confirmation by attempt including unsigned, expired, retry and unknown.",
-      "acceptance": "Keep 5 s checks. Require strict <10 s including protective sales.",
-      "missing": "No paired device run, complete attempt timeline or independently reconciled equity. Unknowns stay in scope. Crypto: No matching phone run for this tree, complete under-ten-second clocks or reconciled whole-account after-cost result. Unfilled or unknown stages stay in scope."
+      "acceptance": "Check 5 s and strict under 10 s including unknown, refused, retried, late and unfilled attempts.",
+      "missing": "No matched phone run, complete causal clocks, fills, open-risk ledger or independent account reconciliation. Preserve unknowns. Crypto: No matching phone run for this tree, complete under-ten-second clocks or reconciled whole-account after-cost result. Unfilled or unknown stages stay in scope."
     },
     "speed": {
-      "mechanism": "Meme: unchanged from 5.0.9763. Crypto: Avoid two copies and sorts per normal score evaluation. Keep one reader for cold assets and transfer checkpoint strings in contiguous runs. Check heap, queue pressure and restarts.",
+      "mechanism": "Meme: unchanged from 5.0.9764. Crypto: Avoid two copies and sorts per normal score evaluation. Keep one reader for cold assets and retain the checkpoint span writes inherited from 9764. Check heap, queue pressure and restarts.",
       "measure": "Compare CPU, allocation, GC, native abort and restart by PID on identical journal and device.",
-      "acceptance": "Exact metric parity and no restart crash. Check release emulator separately.",
-      "missing": "No paired device run, complete attempt timeline or independently reconciled equity. Unknowns stay in scope. Crypto: No matching phone run for this tree, complete under-ten-second clocks or reconciled whole-account after-cost result. Unfilled or unknown stages stay in scope."
+      "acceptance": "No added per-mint registry or slower comparable CPU, waits, processing or GC.",
+      "missing": "No matched phone run, complete causal clocks, fills, open-risk ledger or independent account reconciliation. Preserve unknowns. A matching ART restart trace and device GC comparison are still required. PID 13847 was aborted at nice -8 for the compiler. Crypto: No matching phone run for this tree, complete under-ten-second clocks or reconciled whole-account after-cost result. Unfilled or unknown stages stay in scope."
     },
     "profit_capture": {
-      "mechanism": "Meme: unchanged from 5.0.9763. Crypto: Keep current-book monitoring when the buy switch is off. Verify the traded mint, exact remaining quantity and actual proceeds before closing. Keep stop and lock thresholds fixed.",
+      "mechanism": "Meme: unchanged from 5.0.9764. Crypto: Keep current-book monitoring when the buy switch is off. Verify the traded mint, exact remaining quantity and actual proceeds before closing. Keep stop and lock thresholds fixed.",
       "measure": "Trace fresh net quote, arm, raise, breach, unsent, signature and applied proceeds by lot.",
-      "acceptance": "Protect manual and automated controls separately. Grade 25–200%, larger, losses and missing.",
-      "missing": "No paired device run, complete attempt timeline or independently reconciled equity. Unknowns stay in scope. Crypto: No matching phone run for this tree, complete under-ten-second clocks or reconciled whole-account after-cost result. Unfilled or unknown stages stay in scope."
+      "acceptance": "Unchanged per-lot cash, separate manual, mixed, incomplete, 25–200%, smaller, larger and losses.",
+      "missing": "No matched phone run, complete causal clocks, fills, open-risk ledger or independent account reconciliation. Preserve unknowns. Crypto: No matching phone run for this tree, complete under-ten-second clocks or reconciled whole-account after-cost result. Unfilled or unknown stages stay in scope."
     },
     "net_equity": {
-      "mechanism": "Meme: unchanged from 5.0.9763. Crypto: Book each proven lot and fee from the transaction evidence. Reconcile external flows, pending, refused and open inventory separately. Preserve the full after-cost objective.",
+      "mechanism": "Meme: unchanged from 5.0.9764. Crypto: Book each proven lot and fee from the transaction evidence. Reconcile external flows, pending, refused and open inventory separately. Preserve the full after-cost objective.",
       "measure": "Reconcile after-cost start and end equity with open positions, transfers, frequency and drawdown.",
-      "acceptance": "No changed cash or exposure authority. Missing receipts stay unresolved.",
-      "missing": "No paired device run, complete attempt timeline or independently reconciled equity. Unknowns stay in scope. Crypto: No matching phone run for this tree, complete under-ten-second clocks or reconciled whole-account after-cost result. Unfilled or unknown stages stay in scope."
+      "acceptance": "No reduced net equity or increased drawdown on an equal transfer-adjusted account window.",
+      "missing": "No matched phone run, complete causal clocks, fills, open-risk ledger or independent account reconciliation. Preserve unknowns. Crypto: No matching phone run for this tree, complete under-ten-second clocks or reconciled whole-account after-cost result. Unfilled or unknown stages stay in scope."
     }
   },
   "sources": [
@@ -160,7 +160,6 @@
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/NativeHunter9765.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/NativeRows9765.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/NativeTrees9765.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ObservationCheckpointWriter9325.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/OnChainHolderConcentration7379.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PerCoinBind9520.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PromoteFate9346.kt",
@@ -268,6 +267,16 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8144AdmissionTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9762ChartGateRemovedTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9572FeedFaultsTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/DecisionEvidenceScopeTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/DowntimeTerminalReceiptTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8527DowntimeRecoveryTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8528OwnershipReportTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/HeardSnapshotTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/EpisodeFillBindingTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8395EpisodeTraceTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9496EpisodeReturnsTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9114BuyClockTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/ColdWorkerParityTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9764ProbationHearsTradesTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9764FixedPatternTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9764FlatSeatTest.kt",
@@ -390,7 +399,6 @@
       "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/NativeHunter9765.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9765NativeHunterTest.kt",
       "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/NativeRows9765.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9765NativeProcessTest.kt",
       "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/NativeTrees9765.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9765NativeProcessTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ObservationCheckpointWriter9325.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9764CheckpointQuoteTest.kt",
       "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/OnChainHolderConcentration7379.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9765NativeProcessTest.kt",
       "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PerCoinBind9520.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9764FixedPatternTest.kt",
       "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PromoteFate9346.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9764ProbationHearsTradesTest.kt",
@@ -444,7 +452,7 @@
       "lifecycle_apk/app/src/main/res/layout/dialog_settings.xml": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9764CryptoEntryFlowTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "33ebe268a10952c87f982d79c278108ba8f682130c6c5e667c4171666847c263",
+    "tested_change": "abb994c99f987aa6b626d780bbdcb410eb38d7f9397c60938150e2202acac547",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
@@ -467,7 +475,7 @@
     "Left as it is, and why: the coin sheet (415 MB) spends in many small steps, none large enough to move alone; the Cortex commit rewrites its whole book on every close (17 MB of its own a run) and needs an append-only log, a change of its own; the databases already use write-ahead logging.",
     "Synthetic rank fixture keeps the identical study ordering and cap. With 25 higher scoring unroutable identities, two exact Solana offers reach the live review window. No order is inferred.",
     "Current and revoked permissions, old generations, quote and mark loss, contradictory sources, stale and future clocks, wrong owners, partial debits, ambiguous signatures and failed sales stay explicit. Match each order by its own signature and lot.",
-    "Rolling windows retain the original score and confidence decile exactly across warmup, 400-item eviction, ties and outliers. The checkpoint writer is compared byte for byte including control characters, UTF-16 and reused buffers.",
+    "Rolling windows retain the original score and confidence decile exactly across warmup, 400-item eviction, ties and outliers. The inherited 9764 checkpoint writer is compared byte for byte including control characters, UTF-16 and reused buffers.",
     "Keep all unresolved items in the rolling audit and full register. Phone diagnostics include both disabled entries and price or route waits. No matched live results, no proven latency improvement and no reconciled net growth claim.",
     "The memory meter charges a borrowed clock thread to the lane that used it (5.0.9756 showed 56 MB under the counter flush, which had moved 302 counts; the bytes were the label clock's), and works a thread's family name out once per name instead of on every counted label. Measurement only."
   ]

@@ -37,6 +37,7 @@ object OwnershipChain8364 {
 
     private class Cand8364(val lane: String, val mint: String, val version: Long, var touchedMs: Long) {
         val steps = HashSet<Step8364>()
+        var provenance = 0
         var terminal = ""
         var softTerminal = ""
     }
@@ -45,6 +46,13 @@ object OwnershipChain8364 {
     private val records8364 = LinkedHashMap<String, Cand8364>(256, 0.75f, true)
     private val latestByLaneMint8364 = HashMap<String, String>()
     private val stepCounts8364 = ConcurrentHashMap<String, AtomicLong>()
+    // One bit per evidence source per existing record. No additional mint retention.
+    private val provenanceCounts = ConcurrentHashMap<String, AtomicLong>()
+    private const val DIRECT_VERSION = 1
+    private const val OTHER_VERSION = 2
+    private const val DESK_ALLOW = 4
+    private const val DESK_BLOCK = 8
+    private const val BOTH_VERDICTS = 16
     private val terminalCounts8364 = ConcurrentHashMap<String, AtomicLong>()
     private val lostCounts8364 = ConcurrentHashMap<String, AtomicLong>()
     private val lostClosure8528 = ConcurrentHashMap<String, AtomicLong>()
@@ -177,8 +185,18 @@ object OwnershipChain8364 {
         m.computeIfAbsent(k) { AtomicLong(0L) }.incrementAndGet()
     }
 
+    private fun witness(c: Cand8364, bit: Int, key: String) {
+        if ((c.provenance and bit) != 0) return
+        c.provenance = c.provenance or bit
+        bump8364(provenanceCounts, "${c.lane}|$key")
+    }
+
     private fun addStep8364(c: Cand8364, s: Step8364) {
-        if (c.steps.add(s)) bump8364(stepCounts8364, "${c.lane}|${s.name}")
+        if (!c.steps.add(s)) return
+        bump8364(stepCounts8364, "${c.lane}|${s.name}")
+        if ((s == Step8364.FDG_ALLOW && Step8364.FDG_BLOCK in c.steps) ||
+            (s == Step8364.FDG_BLOCK && Step8364.FDG_ALLOW in c.steps))
+            witness(c, BOTH_VERDICTS, "both")
     }
 
     private fun close8364(c: Cand8364, cause: String = "TEST_FLUSH", nowMs: Long = c.touchedMs) {
@@ -297,6 +315,8 @@ object OwnershipChain8364 {
                 sweep8364(nowMs)
                 val c = recordFor8364(lane, id, qualify = step == Step8364.QUALIFIED,
                     create = step == Step8364.QUALIFIED || step == Step8364.OWNER || step == Step8364.INTENT, nowMs = nowMs) ?: return
+                if (step == Step8364.FDG_ALLOW) witness(c, DESK_ALLOW, "deskAllow")
+                if (step == Step8364.FDG_BLOCK) witness(c, DESK_BLOCK, "deskBlock")
                 if (step != null) addStep8364(c, step)
                 if (step != null) DecisionEpisode8535.noteStage8535(lane, id.mint, c.version, step.name, nowMs,
                     exactCandidate9326 = exactDeskEvent9326(lane, id.mint, c.version, eventId), eventId9326 = eventId)   // V5.0.8535 §P2-01
@@ -317,6 +337,8 @@ object OwnershipChain8364 {
                 sweep8364(nowMs)
                 val c = (if (version > 0L) recordFor8364(lane, CandidateId8364(mint, version), qualify = false, create = false, nowMs = nowMs) else
                     latestByLaneMint8364["$lane|$mint"]?.let { records8364[it] }) ?: return
+                if (version > 0L && c.version == version) witness(c, DIRECT_VERSION, "directVersion")
+                else witness(c, OTHER_VERSION, "carriedOrUnknown")
                 addStep8364(c, Step8364.FDG_SEEN)   // V5.0.8535 §P0-08 — the FDG saw this candidate, whatever it answered
                 DecisionEpisode8535.noteFdg8535(lane, mint, c.version, allow, reason, nowMs,
                     exactCandidate9326 = version > 0L && c.version == version)   // V5.0.8535 §P2-01
@@ -423,6 +445,8 @@ object OwnershipChain8364 {
     fun reportLine8364(laneRaw: String, nowMs: Long = System.currentTimeMillis()): String? {
         val lane = lane8364(laneRaw)
         val steps = laneMap8364(stepCounts8364, lane)
+        val evidence = laneMap8364(provenanceCounts, lane)
+        fun n(key: String) = evidence[key] ?: 0L
         if (steps.isEmpty()) return null
         val open = synchronized(lock8364) { sweep8364(nowMs); records8364.values.count { it.lane == lane } }
         fun s(x: Step8364) = steps[x.name] ?: 0L
@@ -436,7 +460,9 @@ object OwnershipChain8364 {
         return "$lane chain8364[nativeFired=${s(Step8364.NATIVE_FIRED)} qualified=${s(Step8364.QUALIFIED)} readyFinal=${s(Step8364.READY_FINAL)} " +
             "ownerOffered=${s(Step8364.OWNER_OFFERED)} fdgSeen=${s(Step8364.FDG_SEEN)} fdg=${s(Step8364.FDG_ALLOW)}/${s(Step8364.FDG_BLOCK)} " +
             "owner=${s(Step8364.OWNER)} intent=${s(Step8364.INTENT)} ticket=${s(Step8364.TICKET)} exec=${s(Step8364.EXEC)} close=${s(Step8364.CLOSE)} open=$open " +
-            "ended{$terms} lostNoTerminal{$lost} missingReceiptClosure{$closure} examples{$examples}] (candidate records, not unique tokens; owner/intent follow FDG allow) ${MetricTag8535.CHAIN_8535.line()}\n" +
+            "ended{$terms} lostNoTerminal{$lost} missingReceiptClosure{$closure} examples{$examples}] fdgSources{directVersion=${n("directVersion")} carriedOrUnknown=${n("carriedOrUnknown")} " +
+            "deskAllow=${n("deskAllow")} deskBlock=${n("deskBlock")} both=${n("both")}} " +
+            "(candidate records, not unique tokens. Overlapping counts across modes and generations, both means allow and block, open is current) ${MetricTag8535.CHAIN_8535.line()}\n" +
             "      ${DecisionEpisode8535.reportLine8535(lane)}"   // V5.0.8535 §P2-01
     }
 
@@ -460,6 +486,7 @@ object OwnershipChain8364 {
             lanes8869.clear()
         }
         cryptoDesk8869.clear()
+        provenanceCounts.clear()
         stepCounts8364.clear(); terminalCounts8364.clear(); lostCounts8364.clear(); lostClosure8528.clear(); versionCarried8364.set(0L)
     }
 }

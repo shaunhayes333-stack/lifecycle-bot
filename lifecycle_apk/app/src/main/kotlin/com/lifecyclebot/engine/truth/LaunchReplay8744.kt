@@ -357,6 +357,16 @@ object LaunchReplay8744 {
         return IntArray(rules.size) { at.getValue(Triple(rules[it].capUsd, rules[it].minBuys, rules[it].totalBuys)) }
     }
 
+    // A negative trigger has no simulation. Keep the per-launch yield and a yield before
+    // every simulation, without reading worker clocks and allocation counters for misses.
+    internal inline fun forTriggeredRules9764(ruleTrig9361: IntArray, trig: IntArray, visit: (Int, Int) -> Unit) {
+        if (trig.none { it >= 0 }) return
+        for (ri in ruleTrig9361.indices) {
+            val i = trig[ruleTrig9361[ri]]
+            if (i >= 0) visit(ri, i)
+        }
+    }
+
     /** Each rule's result over the launches, best first: n >= MIN_N, then the ex-top-3 mean less its SE. */
     private fun evaluate8748(launches: List<Path8748>, solUsd: Double, costPct: Double, rules: List<Rule> = GRID): List<Result> {
         val values = HashMap<Rule, ArrayList<Double>>()
@@ -368,11 +378,10 @@ object LaunchReplay8744 {
         for (x in launches) {
             com.lifecyclebot.engine.JobCost8813.cooperate9043()
             for (j in triggers.indices) { val (c, b, tot) = triggers[j]; trig[j] = trigger8748(x, c, b, solUsd, tot) }
-            for (ri in rules.indices) {
+            forTriggeredRules9764(ruleTrig9361, trig) { ri, i ->
                 com.lifecyclebot.engine.JobCost8813.cooperate9043()
                 val r = rules[ri]
-                val i = trig[ruleTrig9361[ri]]
-                if (i >= 0) run8748(x, i, r, costPct)?.let { values.getOrPut(r) { ArrayList() }.add(it) }
+                run8748(x, i, r, costPct)?.let { values.getOrPut(r) { ArrayList() }.add(it) }
             }
         }
         return values.mapNotNull { (r, v) -> stats8748(r, v) }
