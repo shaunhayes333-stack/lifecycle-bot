@@ -41,8 +41,14 @@ internal class CryptoMintOccupancy9769 {
             return (if (paper) "PAPER:" else "LIVE:") + exact
         }
 
-        fun samePaperAsset(held: String, heldClass: AssetClass, incoming: String, incomingClass: AssetClass): Boolean =
-            held == incoming || (heldClass == AssetClass.CRYPTO_ALT && incomingClass == AssetClass.CRYPTO_ALT &&
-                DynamicAltTokenRegistry.sameAsset8866(held, incoming))
+        // A shared paper wallet already refuses the same raw mint twice.
+        // Apply that rule to the registry spelling in either direction.
+        fun samePaperAsset(held: String, heldClass: AssetClass, incoming: String, incomingClass: AssetClass): Boolean {
+            if (held == incoming) return true
+            if (heldClass != AssetClass.CRYPTO_ALT && incomingClass != AssetClass.CRYPTO_ALT) return false
+            if (heldClass != AssetClass.CRYPTO_ALT && heldClass != AssetClass.SOLANA_TOKEN) return false
+            if (incomingClass != AssetClass.CRYPTO_ALT && incomingClass != AssetClass.SOLANA_TOKEN) return false
+            return DynamicAltTokenRegistry.sameAsset8866(held, incoming)
+        }
     }
 }

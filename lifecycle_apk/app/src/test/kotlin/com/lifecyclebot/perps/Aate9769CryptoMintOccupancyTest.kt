@@ -23,10 +23,25 @@ class Aate9769CryptoMintOccupancyTest {
         assertTrue(same("solana|$wbtc", wbtc))
         assertTrue(same(wbtc, "solana|$wbtc"))
         assertTrue(same(wbtc, wbtc, meme)) // preserve the existing exact-key guard
-        assertFalse(same(wbtc, "solana|$wbtc", meme))
+        assertTrue(same(wbtc, "solana|$wbtc", meme))
         assertFalse(same("solana|$wbtc", kmno))
         assertFalse(same("solana|$wbtc", wbtc.dropLast(1) + "H"))
         assertFalse(same("base|$wbtc", wbtc))
+    }
+
+    @Test fun pixelCannotBeDebitedTwiceAcrossCryptoAndMoonshot() {
+        val pixel = "EkDGB5fbPXiRmDDjxKcC7dFjzvFZj2KT9t7oeyyPx4SX"
+        val crypto = AssetClass.CRYPTO_ALT
+        val meme = AssetClass.SOLANA_TOKEN
+        fun matches(held: String, first: AssetClass, incoming: String, second: AssetClass) =
+            CryptoMintOccupancy9769.samePaperAsset(held, first, incoming, second)
+        assertTrue(matches("solana|$pixel", crypto, pixel, meme))
+        assertTrue(matches(pixel, meme, "solana|$pixel", crypto))
+        assertFalse(matches("solana|$pixel", crypto, wbtc, meme))
+        assertFalse(matches("solana|$pixel", crypto, pixel.dropLast(1) + 'x', meme))
+        assertFalse(matches("base|$pixel", crypto, pixel, meme))
+        assertFalse(matches("solana|$pixel", crypto, pixel, AssetClass.STOCK))
+        assertFalse(matches(pixel, AssetClass.FOREX, "solana|$pixel", crypto))
     }
 
     @Test fun overlapAndPendingConfirmationBlockOnlyThatMintAndBook() = runTest {
